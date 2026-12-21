@@ -12,6 +12,46 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Published component checkpoint and runtime boundary — 2026-12-20
+
+This update is bound to published main checkpoint
+[`89c7724ebb024ab33f052d32e7ceaf36306a4610`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/89c7724ebb024ab33f052d32e7ceaf36306a4610).
+The retained campaigns below remain attributed to their original sources.
+The newly published components have the following separate qualification:
+
+| Component | Completed evidence at this checkpoint | Default-runtime boundary |
+| --- | --- | --- |
+| [Serialized accounting owner](docs/native-task-accounting-owner.md) | Final r2: 2,194 native entries; three objects; maximum required stack 23,824/65,536 bytes; saved replay passed | Supplied PID/incarnation/revision and aggregate records are checked under exclusive serialization; live scheduler acquisition, physical usercopy and default routing are not qualified |
+| [Getrusage stack-v2](docs/native-task-getrusage-stack-v2.md) | 1,091 subject entries and three separately counted compiled controls; required stack 56,272 bytes for planner, 62,416 for copyout and 65,344 for frame | Both standalone production graphs fit the unchanged 65,536-byte rule; real guest copyout, actual runtime caller/stack ownership and default syscall 98 remain open |
+| [GS/SYSCALL startup](docs/native-disk-init-syscall-start.md) | 144 ordinary-provider subject entries and 576 control entries; 12 PC/Q35 boots, four actual SYSCALL entries and two SYSRET returns; required stack 18,304/65,536 bytes | The independent guest qualifies the component; the default runtime98 integration is not accepted |
+
+The fixed source's production builder still selects
+`arch/x86_64/disk_init_boot.S` and requires **97 native objects and 26 assembly
+CALL sites**. That assembly still calls the GS and SYSCALL setup providers
+separately. The separately prepared runtime98 candidate has no accepted
+default-image qualification in this published checkpoint. Component guest
+results do not substitute for its complete image, stack and regression evidence.
+
+The independently prepared loader-alias-retirement coordinator and its
+16-file evidence package remain local, awaiting recovery and independent
+integration readback after the executor became unavailable. They are not part
+of this published checkpoint or its default image. A separate local
+owner-to-getrusage composition is incomplete, has no qualified host subject
+campaign and is outside this published and accepted component set.
+
+The coverage ledger at this source contains **17 gates: 12 IN_PROGRESS and
+five NOT_IMPLEMENTED; 422 syscall-table rows: 40 IN_PROGRESS and 382
+NOT_IMPLEMENTED; and 347 source-family obligations: three IN_PROGRESS and
+344 NOT_IMPLEMENTED**. The three partial family rows are `drivers/block`,
+`drivers/virtio` and `fs/ext2`. No complete obligation is verified.
+Both completion flags remain false and full Linux acceptance remains **HOLD**.
+
+A read-only count of the complete Git tree finds **440 `src/` .hepta paths**
+and **41 non-HIA target-source paths** under the closure checker's suffix rule.
+This is a static path inventory, not a fresh complete closure-check execution
+or a completion percentage. Historical 424-source and older syscall-count
+snapshots below retain their exact-source attribution.
+
 ## Workspace retirement with owner v2 — 2026-12-20
 
 Main now includes the independently qualified owner-v2 retirement graph and
@@ -36,8 +76,9 @@ and [source manifest](compatibility/retirement-owner-v2-main-integration-2026122
 bind every imported blob and qualified input. A fresh unchanged-workflow
 [run 50617949873](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50617949873)
 was queued at integration candidate
-`9a8eac1a96b0b092362e0d26f770f189b6423386`; its execution result is separate
-from the historical component qualification.
+`9a8eac1a96b0b092362e0d26f770f189b6423386` and has since completed successfully.
+That execution credit belongs to the exact candidate and remains separate
+from the historical component qualification and later main sources.
 
 The standalone retirement stack blocker is resolved for this exact owner-v2
 graph. Physical ownership, live retirement, task activation and default-kernel
@@ -94,8 +135,9 @@ initial packaging attempt remain separate records with no complete-campaign
 credit. Successful saved replays add zero subject calls.
 
 Mapped/frame stack requirements are 29,152/37,504 bytes under the unchanged
-65,536-byte policy. The owned graph requires 72,880 bytes and retains its
-**65,536-byte HOLD**. Its separate profile checks component feasibility against
+65,536-byte policy. The original owned graph requires 72,880 bytes and retains
+its original **65,536-byte HOLD**. The separately qualified stack-v2 graph above
+requires 62,416 bytes. The original graph's separate profile checks feasibility against
 the existing source declaration of 262,144 bytes; the actual integrated caller
 and runtime image are still unqualified. The cached workflow has passed
 static source/pin/replay review; no remote CI execution success is claimed here.
@@ -119,10 +161,11 @@ stack graphs are bound in the [retained evidence](validation/task-getrusage-owne
 Together with the preceding three batches, the continuation retains **1,149
 top-level host HIA entries and 42 actual Linux calls**. The new 54 nested
 terminal-double routes add no separate top-level credit. Real privileged
-copies and guest executions remain zero in these host campaigns. The new
+copies and guest executions remain zero in these host campaigns. This original
 frontend requires 80,656 bytes under the separate source-declared 262,144-byte
-component profile; standalone 65,536 and the actual integrated caller/image
-remain **HOLD**. Default routing and live accounting remain integration work.
+component profile; its original standalone 65,536 and actual integrated caller/image
+remain **HOLD**. The additive stack-v2 frontend above independently fits 65,536
+bytes. Default routing and live accounting remain integration work.
 
 ### Independent cold reproduction and owned CI
 
@@ -231,8 +274,9 @@ including four unchanged-capacity stack proofs, 42 actual guest boots,
 qualified commit, retaining the runtime95 evidence commits. The
 [completed-job readback](validation/native-disk-init-runtime97-qualified-20261218/README.md)
 preserves the original job log, all successful step conclusions and the canonical
-report identity. The separate current-image 82-target matrix is tracked in
-[run 50422014620](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50422014620).
+report identity. The separate 82-target matrix at that source,
+[run 50422014620](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50422014620),
+completed with conclusion `cancelled`; it supplies no complete-matrix PASS.
 The [integration source and evidence](validation/native-disk-init-import-prepare-integration-20261218/README.md)
 keep component, transport, static and full-runtime results separate.
 
@@ -242,10 +286,11 @@ preserves the complete build and six PASS campaigns in a verified, reconstructib
 archive. Its normal/process SIGKILL outcomes remain unqualified; later-source
 success does not rewrite those historical results.
 
-The [current gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records
-424 HIA source files, including the task-domain, callback-dispatch and
-timer-activation components, and the remaining whole-Linux obligations. The
-complete rewrite remains **HOLD**.
+The retained `1a7bf423` snapshot in the
+[gap audit](docs/full-hia-rewrite-gap-audit-20261214.md) records 424 HIA source
+files, including task-domain, callback-dispatch and timer-activation components.
+The published-checkpoint update above separately records 440 .hepta paths.
+The remaining whole-Linux obligations and complete-rewrite **HOLD** are unchanged.
 
 The [cross-branch audit](docs/hia-branch-integration-audit-20261218.md) identified
 existing task authority, paired-pool and versioned task-memory implementations.

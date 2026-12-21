@@ -1,7 +1,55 @@
 # Native HIA getrusage integration status
 
-This snapshot records completed local component evidence reviewed on December
-20, 2026. Mapped copyout, captured-frame publication and an owned-page
+## Published standalone update — 2026-12-20
+
+Published main
+[`89c7724ebb024ab33f052d32e7ceaf36306a4610`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/89c7724ebb024ab33f052d32e7ceaf36306a4610)
+includes the additive [stack-v2 implementation](native-task-getrusage-stack-v2.md)
+and the separate [serialized accounting owner](native-task-accounting-owner.md).
+
+| Complete standalone graph | Original required stack | Stack-v2 required stack | Capacity and rule |
+| --- | ---: | ---: | --- |
+| Owned-page planner | 65,104 bytes | 56,272 bytes | Unchanged 65,536 bytes |
+| Owned getrusage copyout | 72,880 bytes | 62,416 bytes | Unchanged 65,536 bytes |
+| Captured-frame owned getrusage | 80,656 bytes | 65,344 bytes | Unchanged 65,536 bytes |
+
+All rows retain `3 * (reachable_stack_bytes + 8) + 4096`. The additive
+campaign completes 834 planner, 129 copyout and 128 frame entries:
+**1,091 subject entries**, plus **three separately counted compiled controls**.
+The complete saved replay passes with zero additional entries. The seven
+unique production objects and 192 source inputs are retained in the
+[stack-v2 evidence](../validation/native-task-getrusage-stack-v2-20261220/README.md).
+Ordinary terminal doubles provide no actual user-byte-copy or guest credit.
+
+The separate accounting-owner r2 campaign completes **2,194 native entries**
+and saved replay across three objects, with a maximum required stack of
+**23,824/65,536 bytes**. Its supplied PID/incarnation/revision checks establish
+serialized record identity and freshness, not authenticated current-task
+acquisition or live scheduler sampling. Its evidence is retained in the
+[owner campaign](../validation/task-accounting-owner-20261220/README.md).
+
+These are separately qualified components. A local owner-to-getrusage
+composition is incomplete and has no qualified host subject campaign.
+It is outside this published source and its accepted evidence.
+
+Standalone stack capacity is therefore closed for the exact stack-v2 graphs.
+Default syscall 98, live accounting, actual runtime caller/stack ownership,
+physical ownership and real guest transfer remain unqualified. No component
+result is promoted to full Linux acceptance.
+
+The same published checkpoint still selects the 97-object default image.
+Its GS/SYSCALL startup component has independent guest qualification, while
+the separate default-runtime98 candidate remains unaccepted. The local
+loader-alias-retirement coordinator and its 16-file package are awaiting
+recovery and independent integration readback and are absent from this
+published snapshot.
+
+The historical batch totals and original stack measurements below remain
+unchanged and source-specific; they do not include the new standalone
+campaigns.
+
+The historical batches below record completed local component evidence reviewed
+on December 20, 2026. Mapped copyout, captured-frame publication and an owned-page
 transport are implemented. Default syscall 98 routing and complete Linux
 `getrusage` behavior remain open. The totals below cover only the three listed
 batches; earlier accounting primitive campaigns retain their separate records.
@@ -134,7 +182,11 @@ delta members, all reread. No new kernel component host, Linux reference or
 guest entry is added by these builds and reviews. Actual GitHub Actions
 success remains separate from source review and the AI395 execution.
 
-## Stack scope and remaining integration obligations
+## Original stack scope and remaining integration obligations
+
+The next four rows describe the original graphs. The additive stack-v2 bounds
+are recorded separately in the published update above; original measurements
+and their historical qualification scopes are unchanged.
 
 | Component | Required bytes | Capacity represented by evidence | Scope |
 | --- | ---: | ---: | --- |

@@ -6,6 +6,56 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Published checkpoint and pending integrations — 2026-12-20
+
+The following current-source update is bound to published main
+[`89c7724ebb024ab33f052d32e7ceaf36306a4610`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/89c7724ebb024ab33f052d32e7ceaf36306a4610).
+It supplements the retained source-specific campaigns below.
+
+| Published standalone component | Qualified result | Still outside its qualification |
+| --- | --- | --- |
+| [Accounting owner](native-task-accounting-owner.md) | Final r2 completes 2,194 native entries, three objects and saved replay; maximum required stack is 23,824/65,536 bytes | Authenticated current-task acquisition, scheduler samples, thread-group/reap accounting, physical usercopy and default syscall routing |
+| [Owned getrusage stack-v2](native-task-getrusage-stack-v2.md) | 1,091 subjects and three compiled controls; planner/copyout/frame require 56,272/62,416/65,344 bytes under the original 65,536-byte rule | Real guest copyout, actual integrated caller debt, runtime stack ownership and default syscall 98 |
+| [GS/SYSCALL startup](native-disk-init-syscall-start.md) | 144 ordinary-provider subjects, 576 control entries and 12 PC/Q35 boots; four actual SYSCALL entries and two SYSRET returns | The separate runtime98 default-image integration and complete runtime regression |
+
+The accounting owner checks supplied identity and freshness; accepted supplied
+records are not proof of live scheduler accounting. The stack-v2 terminal is
+compiled and statically bound but is never executed in its ordinary host
+campaign. Neither increment grants a complete syscall or whole-system gate.
+
+At the inspected commit, `tools/build_disk_init_runtime.py` still selects
+`arch/x86_64/disk_init_boot.S`, requires **97 objects and 26 assembly CALL sites**,
+and uses separate GS and SYSCALL setup calls. Runtime98 is a separate
+unaccepted integration candidate, not the qualified default image. Object-count
+labels in older candidate records below remain tied to their own source
+commits and do not identify the new GS/SYSCALL candidate.
+
+The loader-alias-retirement coordinator's 16-file package remains local and
+awaiting recovery plus independent integration readback. It is not included
+in this published source. The separate local owner-to-getrusage composition
+is incomplete and has no qualified host subject campaign. It is excluded
+from this published source and all accepted-component counts.
+
+The exact coverage manifest contains **40 IN_PROGRESS and 382 NOT_IMPLEMENTED
+syscall rows**, **12 IN_PROGRESS and five NOT_IMPLEMENTED whole-system gates**,
+and **three IN_PROGRESS and 344 NOT_IMPLEMENTED source-family rows**. The
+three partial families are `drivers/block`, `drivers/virtio` and `fs/ext2`.
+All 422 syscall, 17 gate and 347 family obligations remain incomplete.
+The complete tree contains 440 `src/` .hepta paths and 41 non-HIA target paths
+under the existing suffix filter; these static counts do not replace a full
+closure-check execution.
+
+A later read-only GitHub observation records
+[run 50617949873](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50617949873)
+as completed/success at `9a8eac1a96b0b092362e0d26f770f189b6423386`.
+The separate 82-target
+[run 50422014620](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50422014620)
+is completed/cancelled at `61aaef44a4035141cdaa0827238610fbf999b045`.
+The former is exact-source owner-v2 execution evidence; the latter supplies
+no complete-matrix PASS. Runtime97's earlier 27 focused campaigns keep their
+separate successful receipt. Neither observation grants execution credit to
+this later published source.
+
 ## Process accounting components integrated on 2026-12-20
 
 The [accounting main campaign](../validation/native-task-accounting-main-20261220/README.md)

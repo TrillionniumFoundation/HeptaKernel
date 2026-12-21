@@ -1,6 +1,75 @@
 # Full HIA Linux Kernel Rewrite: Gap Audit
 
-## Current source and progress update — 2026-12-18
+## Published source and scope update — 2026-12-20
+
+This read-only update is bound to published main
+[`89c7724ebb024ab33f052d32e7ceaf36306a4610`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/89c7724ebb024ab33f052d32e7ceaf36306a4610).
+It preserves the historical records below and does not grant them credit for
+a different candidate.
+
+| Obligation or inventory | State at the inspected published source |
+| --- | --- |
+| Whole-system gates | 17: 12 IN_PROGRESS, five NOT_IMPLEMENTED; zero complete gates |
+| x86 syscall-table rows | 422: 40 IN_PROGRESS, 382 NOT_IMPLEMENTED; zero complete rows |
+| Source-family obligations | 347: three IN_PROGRESS, 344 NOT_IMPLEMENTED; zero complete families |
+| Source-family distribution | arch 21, drivers 144, fs 76, net 66, security 13, kernel 22, mm 5 |
+| Complete source inventory | `inventory_complete=false` |
+| Complete rewrite | `full_rewrite_complete=false`; full Linux acceptance HOLD |
+| Static target-source paths | 440 `src/` .hepta paths and 41 non-HIA paths under the existing closure suffix filter |
+
+The partial family rows are `drivers/block`, `drivers/virtio` and `fs/ext2`.
+The complete Git tree was read without truncation. These path counts do not
+mean the full closure checker was executed, and the overlapping inventories
+are not completion percentages. The five NOT_IMPLEMENTED gates still cover
+scheduler/processes, concurrency/ordering, upstream test compatibility,
+whole-system workloads and complete HIA closure.
+
+### Published components and the default-runtime boundary
+
+| Increment | Scoped completed evidence | Remaining default-runtime boundary |
+| --- | --- | --- |
+| [Accounting owner](native-task-accounting-owner.md) | Final r2: 2,194 native entries, three objects, saved replay and maximum 23,824/65,536-byte stack | Supplied identity and aggregates do not establish authenticated current-task acquisition or scheduler sampling; no guest usercopy or default routing |
+| [Getrusage stack-v2](native-task-getrusage-stack-v2.md) | 1,091 subjects plus three controls; planner/copyout/frame require 56,272/62,416/65,344 bytes | The standalone capacity blocker is closed for these exact graphs; actual caller/stack ownership, real guest transfer and default syscall 98 remain open |
+| [GS/SYSCALL startup](native-disk-init-syscall-start.md) | 144 ordinary-provider subjects, 576 control entries, 12 PC/Q35 boots, four actual SYSCALL entries and two SYSRET returns | Independent component qualification; the separate default-runtime98 candidate is not accepted |
+
+The production builder at this commit still selects
+`arch/x86_64/disk_init_boot.S` and requires **97 native objects and 26 assembly
+CALL sites**. The bootstrap still invokes the GS and SYSCALL setup providers
+as separate calls. No default-runtime98 success is implied by the component
+guest campaign or by its independently measured 18,304-byte stack reservation.
+
+The separately prepared loader-alias-retirement coordinator and its 16-file
+package remain local, awaiting recovery and independent integration readback.
+They are not part of this published source or default image. The separate
+local owner-to-getrusage composition is incomplete and has no qualified host
+subject campaign. It is outside this published source and accepted results.
+
+### Current observations and next integration boundaries
+
+The owner-v2
+[run 50617949873](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50617949873)
+has completed successfully at `9a8eac1a96b0b092362e0d26f770f189b6423386`.
+The separate 82-target
+[run 50422014620](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50422014620)
+has completed with conclusion `cancelled` at
+`61aaef44a4035141cdaa0827238610fbf999b045`; it supplies no complete-matrix
+PASS. The earlier 27 focused runtime97 campaigns retain their own successful
+receipt. These observations remain exact-source evidence.
+
+The remaining default integrations supported by already published components
+include GS/SYSCALL startup, timer activation and callback dispatch. Each needs
+its actual root/transport binding, complete image and unchanged-policy stack
+proof before guest and runtime qualification. The existing timer-import
+profile remains separate from the frozen bootcall allowlist. Callback terminal
+selection retains the full-width action contract. The published task-domain,
+paging and workspace components likewise still need genuine physical
+ownership, selected-address-space activation and cleanup evidence. None of
+these bounded integrations closes the whole-Linux gates by itself.
+
+The earlier 424-source, 39/383 syscall and historical missing-evidence counts
+below remain attributed to their original source snapshots.
+
+## Retained source and progress update — 2026-12-18
 
 Runtime93 source `d587079d7b23d7cb5756756c872e8c837f77171c` passed its
 unchanged 12-campaign descriptor-activation workflow. Main publication
@@ -22,9 +91,9 @@ A later successful campaign does not reclassify an earlier failed attempt.
 
 The main tree at `1a7bf42373cdd91b23827df26b89025aebfc22af` contains **424 HIA files under `src/`**, including task-domain, callback-dispatch and timer-activation components. The qualified runtime96 source `f0665c86` contains 412. The 318-file
 historical figure below belongs to the 2026-12-10 record. The whole-Linux
-`compatibility/coverage.json` ledger remains:
+`compatibility/coverage.json` ledger at that retained snapshot was:
 
-| Obligation | Current ledger state |
+| Obligation | Retained ledger state |
 | --- | --- |
 | Whole-system gates | 17 total: 12 `IN_PROGRESS`, 5 `NOT_IMPLEMENTED` |
 | x86 syscall-table rows | 422 total: 39 `IN_PROGRESS`, 383 `NOT_IMPLEMENTED` |
