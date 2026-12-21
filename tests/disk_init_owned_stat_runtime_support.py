@@ -113,7 +113,7 @@ def plan(variant):
         metadata('new-bad-fd-none-output',262,0,ANON+PAGE+31,fd=7,flags=MASK)
         protect('restore-reused-page',1,1,3)
         metadata('new-restored-beta',262,base+64,ANON+PAGE+31,flags=0x7900,fill=192,snapshot=192)
-        metadata('new-empty-at-fdcwd',262,base+37,initial,fd=-100,flags=0x1000)
+        metadata('new-empty-at-fdcwd',262,base+37,initial,fd=-100,flags=0x1000,fill=192,snapshot=192)
         metadata('new-empty-negative-fd',262,base+37,initial,fd=-1,flags=0x1000)
         metadata('new-relative-invalid-fd',262,base+32,initial,fd=7)
         metadata('new-full-width-path',262,HIGH|(base+32),initial,flags=0x1000)
@@ -121,7 +121,7 @@ def plan(variant):
         metadata('lstat-path-page-edge',6,base+PAGE-1,initial)
         metadata('new-owned-path-missing-name',262,support.DATA+8192,initial)
         metadata('lstat-null-path',6,0,initial)
-        metadata('stat-double-leading-slash',4,base+30,initial)
+        metadata('stat-double-leading-slash',4,base+30,initial,fill=192,snapshot=192)
         metadata('new-absolute-bad-fd-valid',262,base+31,initial,fd=MASK,fill=192,snapshot=192)
         metadata('legacy-lstat-last-record',6,base+64,base+PAGE-STAT_BYTES,snapshot=160)
         add('close-original',3,0)
@@ -193,7 +193,7 @@ def owned_path_plan(variant):
         meta('owned-empty-path-valid-descriptor',262,ANON+32,out,name=b'\0',fd=1,flags=MASK,fill=192)
         meta('empty-path-without-flag',262,ANON+32,out,fd=1,expect=-2,fill=192,snapshot=192)
         meta('empty-owned-bad-descriptor',262,ANON+32,out,fd=7,flags=MASK,expect=-9,fill=192,snapshot=192)
-        meta('empty-owned-fdcwd-unimplemented',262,ANON+32,out,flags=0x1000,expect=-95,fill=192,snapshot=192)
+        meta('empty-owned-fdcwd-root',262,ANON+32,out,flags=0x1000,fill=192,snapshot=192)
         meta('relative-owned-regular-dirfd',262,source,out,name=b'alpha\0',fd=0,expect=-20,fill=192,snapshot=192)
         meta('relative-owned-bad-dirfd',262,source,out,fd=7,expect=-9,fill=192,snapshot=192)
         meta('null-empty-fd-retained',262,0,out,fd=0,flags=MASK,fill=192)
@@ -235,6 +235,32 @@ def owned_path_start(address):
     return support.CODE<=address<support.CODE+8*PAGE or ANON<=address<ANON+64*PAGE
 
 
+def owned_metadata_reference(packet):
+    """Mirror the owned caller's documented stat/lstat-to-newfstatat request ABI."""
+    assert len(packet)==224
+    reference=bytearray(packet);number=struct.unpack_from('<Q',reference,0)[0]&0xffffffff
+    assert number in (4,6,262)
+    if number in (4,6):
+        pathname=struct.unpack_from('<Q',reference,24)[0]
+        for offset,value in ((0,262),(24,MASK-99),(32,pathname),(64,0 if number==4 else 0x100)):
+            struct.pack_into('<Q',reference,offset,value)
+    struct.pack_into('<Q',reference,40,support.COPY)
+    return reference
+
+
+def record_from_prediction(model,prediction):
+    """Pack the independently specified record selected by semantic resolution.
+
+    The current-directory and slash-only root have virtual directory metadata.
+    Their device/inode/mode/link/block fields come from the component contract,
+    never from the predicted output buffer or a native/guest observation.
+    """
+    if model is at_reference and prediction.get('phase') in ('publish-cwd','publish-root-path'):
+        assert prediction['inode']==3 and prediction['size']==96
+        return at_reference.cwd_stat_bytes()
+    return model.stat_bytes(prediction['inode'],prediction['size'])
+
+
 def expected(fixture,initial,claimed):
     program=fixture['program'];memory=Memory(initial,claimed,program)
     payloads=[Path(fixture['files'][name]['payload_path']).read_bytes() for name in ('/vfs/alpha.bin','/vfs/beta.bin')]
@@ -266,8 +292,7 @@ def expected(fixture,initial,claimed):
         elif owned:
             private_request=saved+bytes(8);packet=saved+namespace
             stage=legacy_before
-            output_at=40 if number==262 else 32
-            reference=bytearray(packet);struct.pack_into('<Q',reference,output_at,support.COPY)
+            reference=owned_metadata_reference(packet)
             if path_owned:
                 path_request=words(int.from_bytes(b'HKUCQ001','little'),1,0,pathname,PATH_BYTES,0,0,0)
                 path_copied,new_path_plan,path_segments=memory.copy_plan(0,pathname,PATH_BYTES)
@@ -276,13 +301,13 @@ def expected(fixture,initial,claimed):
                 captured=memory.read(pathname,path_copied,access=False)
                 stage=captured+stage[path_copied:]
                 if len(captured)==PATH_BYTES or b'\0' in captured:
-                    struct.pack_into('<Q',reference,32 if number==262 else 24,support.COPY)
-            model=at_reference if number==262 else path_reference
+                    struct.pack_into('<Q',reference,32,support.COPY)
+            model=at_reference
             prediction=model.expected(bytes(reference),stage,state)
             metadata_result=prediction['signed_status'];value=prediction['status'];stage=prediction['after'][1]
             assert prediction['after'][0]==bytes(reference) and prediction['after'][2]==state
             if metadata_result==0:
-                admitted=STAT_BYTES;stat_record=model.stat_bytes(prediction['inode'],prediction['size'])
+                admitted=STAT_BYTES;stat_record=record_from_prediction(model,prediction)
                 assert stage==stat_record+legacy_before[STAT_BYTES:]
                 if support.COPY<=output<support.COPY+PAGE:
                     if output+STAT_BYTES>support.COPY+PAGE:value=(-14)&MASK
@@ -307,7 +332,7 @@ def expected(fixture,initial,claimed):
             metadata_result=prediction['signed_status'];value=prediction['status']
             memory.legacy[:PAGE]=prediction['after'][1]
             assert prediction['after'][0]==packet and prediction['after'][2]==state
-            if not value:stat_record=model.stat_bytes(prediction['inode'],prediction['size'])
+            if not value:stat_record=record_from_prediction(model,prediction)
         else:
             model=rw.decode_file_state(state)
             value,packet,arena,state=support.unified.model_result(model,saved+namespace,legacy_before+arena[PAGE:],state)
@@ -365,10 +390,10 @@ def expected(fixture,initial,claimed):
         assert refusal['copied']==0 and refusal['signed_result']==-14
         assert struct.unpack_from('<Q',refusal['snapshot'],GUARD+8)[0]==2
         assert struct.unpack_from('<Q',refusal['stat_record'],8)[0]==1
-        for label,value in (('new-invalid-flags-before-output',-22),('new-empty-at-fdcwd',-95),
+        for label,value in (('new-invalid-flags-before-output',-22),('new-empty-at-fdcwd',0),
             ('new-empty-negative-fd',-9),('new-relative-invalid-fd',-9),('new-full-width-path',-14),
             ('stat-long-path',-36),('lstat-path-page-edge',-14),('new-owned-path-missing-name',-2),
-            ('lstat-null-path',-14),('stat-double-leading-slash',-95),('closed-empty-fd-retains-plan',-9)):
+            ('lstat-null-path',-14),('stat-double-leading-slash',0),('closed-empty-fd-retains-plan',-9)):
             assert by_label[label]['signed_result']==value,label
     else:
         for call,row in zip(program['plan'],rows,strict=True):

@@ -58,6 +58,34 @@ def fixtures():
             index+=1
 
 
+
+# The retained raw pathname owner predates these four normalized-caller paths.
+# Every other native differential remains exact; the old owner is always checked
+# against its original independent specification, including these four refusals.
+PATH_UPGRADES={
+    ('component-and-capture','5-4'):(4,b'/\0','publish-root-path'),
+    ('component-and-capture','5-6'):(6,b'/\0','publish-root-path'),
+    ('component-and-capture','6-4'):(4,b'//alpha\0','publish-path'),
+    ('component-and-capture','6-6'):(6,b'//alpha\0','publish-path'),
+}
+
+
+def path_upgrade(family,group,label,packet,user,state,reference,original,selected):
+    same=(original['status'],original['after'][1:])==(selected['status'],selected['after'][1:])
+    if same:return None
+    assert family=='path' and (group,label) in PATH_UPGRADES,('unlisted semantic change',family,group,label)
+    number,pathname,phase=PATH_UPGRADES[(group,label)]
+    assert word(packet,0)&0xffffffff==number
+    offset=word(packet,24)-BASE
+    assert 0<=offset and offset+len(pathname)<=len(user)
+    assert user[offset:offset+len(pathname)]==pathname
+    assert original['signed_status']==-95 and original['after']==(reference,user,state)
+    assert selected['signed_status']==0 and selected['phase']==phase
+    assert selected['after'][0]==normalized(packet) and selected['after'][2]==state
+    return dict(group=group,label=label,number=number,pathname_hex=pathname.hex(),
+        original_status=-95,selected_status=0,selected_phase=phase)
+
+
 def library(path,entry):
     path=Path(path).resolve();parsed=elf(path.read_bytes());loaded=C.CDLL(str(path))
     function=getattr(loaded,entry);function.argtypes=[C.c_void_p,C.c_size_t]*3;function.restype=C.c_uint64
@@ -125,29 +153,40 @@ def main():
             target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
             raw=(ROOT/name).read_bytes();assert sha(raw)==item['sha256'];target.write_bytes(raw)
         groups=collections.Counter();statuses=collections.Counter()
-        packet_calls=metadata_calls=differential_calls=compared=0
+        packet_calls=metadata_calls=differential_calls=compared=0;upgrades=[]
         with gzip.open(output/'complete-calls.jsonl.gz','wt',encoding='utf-8') as trace:
             for family,group,label,packet,user,state,reference,wanted in fixtures():
                 dirty=bytes((19*i+71)&255 for i in range(224))
                 produced=invoke(packet_function,packet[:128],packet[128:],dirty)
                 assert produced==(0,packet[:128],packet[128:],packet),(family,group,label,'packet')
                 packet_calls+=1;compared+=448
-                q=normalized(packet);observed=invoke(new_function,q,user,state)
-                assert observed==(wanted['status'],q,wanted['after'][1],state),(family,group,label,
-                    observed[0],wanted['status'],sha(observed[2]),sha(wanted['after'][1]))
+                q=normalized(packet);selected=at_reference.expected(q,user,state)
+                assert selected['after'][0]==q and selected['after'][2]==state
+                upgrade=path_upgrade(family,group,label,packet,user,state,reference,wanted,selected)
+                observed=invoke(new_function,q,user,state)
+                assert observed==(selected['status'],q,selected['after'][1],state),(family,group,label,
+                    observed[0],selected['status'],sha(observed[2]),sha(selected['after'][1]))
                 metadata_calls+=1;compared+=224+4096+9024
                 previous=None
                 if family=='path':
                     previous=invoke(old_function,reference,user,state)
                     assert previous==(wanted['status'],*wanted['after']),(group,label,'original owner')
-                    assert observed[0]==previous[0] and observed[2:]==previous[2:],(group,label,'native differential')
+                    if upgrade is None:
+                        assert observed[0]==previous[0] and observed[2:]==previous[2:],(group,label,'native differential')
+                    else:
+                        assert previous[0]==((-95)&MASK) and observed[0]==0
+                        assert previous[2:]==(user,state) and observed[3]==state
+                        upgrades.append(upgrade)
                     differential_calls+=1;compared+=224+4096+9024
                 groups[family+':'+group]+=1;statuses[str(at_reference.signed(observed[0]))]+=1
                 trace.write(json.dumps(dict(family=family,group=group,label=label,
                     original_packet=packet.hex(),normalized_packet=q.hex(),original_reference_packet=reference.hex(),
                     user_before=user.hex(),state_before=state.hex(),result=observed[0],
                     stage_after=observed[2].hex(),state_after=observed[3].hex(),
-                    native_original_path_compared=previous is not None,all_requests_and_state_preserved=True),sort_keys=True)+'\n')
+                    native_original_path_compared=previous is not None,
+                    original_native_status=None if previous is None else previous[0],
+                    declared_semantic_upgrade=upgrade,all_requests_and_state_preserved=True),sort_keys=True)+'\n')
+        assert len(upgrades)==len(PATH_UPGRADES) and {(x['group'],x['label']) for x in upgrades}==set(PATH_UPGRADES)
         bad=controls(new_function)
         check_new();check_old()
         native.verify(json.loads(report_path.read_bytes()));original_build.verify(json.loads(old_path.read_bytes()))
@@ -163,7 +202,10 @@ def main():
             original_path_source_and_compiled_text_retained=True,original_path_object_host_only=True,
             ordinary_input_pages_copied_by_host=True,complete_loaded_text_unchanged=True,
             metadata_results_and_complete_stage_equal_to_independent_models=True,
-            stat_lstat_equal_to_original_native_owner=True,canonical_state_and_requests_unchanged=True,
+            stat_lstat_equal_to_original_native_owner=False,
+            stat_lstat_equal_to_original_native_owner_outside_declared_upgrades=True,
+            original_native_owner_checked_against_unchanged_model_for_every_fixture=True,
+            declared_path_semantic_upgrades=upgrades,canonical_state_and_requests_unchanged=True,
             trace=identity(output/'complete-calls.jsonl.gz'))
     except BaseException as error:report['error']=repr(error);raise
     finally:native.write_json(output/'report.json',report)

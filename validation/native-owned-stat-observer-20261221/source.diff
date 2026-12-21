@@ -1,0 +1,791 @@
+--- a/tests/test_disk_init_owned_stat_runtime.py
++++ b/tests/test_disk_init_owned_stat_runtime.py
+@@ -273,11 +273,40 @@
+     return report
+ 
+ 
++
++def observer_sources(observer_root):
++    if observer_root is None:return {}
++    assert observer_root!=ROOT, 'overlay is a separate observer source domain'
++    paths=(Path(__file__).resolve(),Path(oracle.__file__).resolve(),
++        observer_root/'tools/run_disk_init_owned_stat_observer.py')
++    expected={'tests/test_disk_init_owned_stat_runtime.py','tests/disk_init_owned_stat_runtime_support.py',
++        'tools/run_disk_init_owned_stat_observer.py'}
++    result={str(path.relative_to(observer_root)):support.identity(path) for path in paths}
++    assert set(result)==expected
++    return result
++
++
++def verify_observer_inputs(report):
++    root=report.get('observer_source_root')
++    if root is None:
++        assert not report.get('observer_inputs')
++        return
++    root=Path(root)
++    assert root!=ROOT and report['native_source_root']==str(ROOT)
++    assert report['native_verifier']==support.identity(Path(support.runtime.__file__).resolve())
++    expected=observer_sources(root)
++    assert expected==report['observer_inputs']
++    for name,row in expected.items():
++        assert support.identity(row['path'])==row
++        assert sha((Path(report['output'])/'observer-inputs'/name).read_bytes())==row['sha256']
++
++
+ def main():
+     parser=argparse.ArgumentParser(description=__doc__)
+     for name in ('runtime-report','qemu','qemu-binary'):
+         parser.add_argument('--'+name,type=Path)
+     parser.add_argument('--output',type=Path,required=True)
++    parser.add_argument('--observer-source-root',type=Path,help='Explicit observer overlay; retained native verifier stays in its original source domain')
+     parser.add_argument('--smoke',action='store_true',help='Development-only PC first workload')
+     parser.add_argument('--prepare-only',action='store_true',help='Assemble and run pure independent models; no native or guest execution')
+     parser.add_argument('--owned-paths',action='store_true',help='Qualify the two owned pathname input workloads instead of output-only regression workloads')
+@@ -285,15 +314,18 @@
+     variants=('c','d') if args.owned_paths else ('a','b')
+     for name,value in vars(args).items():
+         if isinstance(value,Path):setattr(args,name,value.resolve())
++    observer_root=getattr(args,'observer_source_root',None)
+     if args.prepare_only:
++        if observer_root is not None:parser.error('--prepare-only does not select an observer overlay')
+         if args.smoke or any(getattr(args,name) is not None for name in ('runtime_report','qemu','qemu_binary')):
+             parser.error('--prepare-only takes only --output')
+         prepare(args.output,variants);return
+     if any(getattr(args,name) is None for name in ('runtime_report','qemu','qemu_binary')):
+         parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
++    overlay_sources=observer_sources(observer_root)
+     for path in (Path(__file__).resolve(),Path(oracle.__file__).resolve()):
+-        if not path.is_relative_to(ROOT):
+-            parser.error('runtime qualification requires candidate tests installed into the repository source set')
++        if not path.is_relative_to(ROOT) and observer_root is None:
++            parser.error('runtime qualification requires candidate tests installed into the repository source set or an explicit observer overlay')
+     built=support.runtime.verify_runtime(args.runtime_report)
+     assert built['status']=='BUILT' and built['runtime_qualified'] is False
+     assert built['native']['linked_object_count']==101
+@@ -308,6 +340,8 @@
+     output=args.output;output.mkdir(parents=True,exist_ok=False)
+     report=dict(schema='heptakernel.disk-init-owned-stat-runtime-qualification.v1',status='FAIL',
+         output=str(output),runtime_report=support.identity(args.runtime_report),
++        native_source_root=str(ROOT),observer_source_root=None if observer_root is None else str(observer_root),
++        observer_inputs=overlay_sources,native_verifier=support.identity(Path(support.runtime.__file__).resolve()),
+         runtime_image=built['executable']['image'],runtime_qualified=False,
+         bounded_owned_stat_qualified=False,development_filtered=args.smoke,
+         bounded_owned_pathname_qualified=False,owned_pathname_workloads=args.owned_paths,
+@@ -323,10 +357,14 @@
+     try:
+         sources={str(path.relative_to(ROOT)):support.identity(path) for path in ordinary.source_paths()}
+         for path in (Path(__file__).resolve(),Path(oracle.__file__).resolve()):
+-            assert str(path.relative_to(ROOT)) in sources
++            if path.is_relative_to(ROOT):assert str(path.relative_to(ROOT)) in sources
++            else:assert str(path.relative_to(observer_root)) in overlay_sources
+         for name,row in sources.items():
+             target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
+             raw=(ROOT/name).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
++        for name,row in overlay_sources.items():
++            target=output/'observer-inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
++            raw=Path(row['path']).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
+         tools={name:support.identity(executable(name)) for name in ('as','ld','objdump')}
+         tools.update(python=support.identity(Path(sys.executable).resolve()),
+             qemu=support.identity(args.qemu),qemu_binary=support.identity(args.qemu_binary))
+@@ -349,7 +387,7 @@
+         if args.smoke:cases=cases[:1]
+         for case in cases:
+             report['results'].append(run_case(output/case['name'],case,args,built,frozen));save()
+-        ordinary.verify_inputs(report)
++        ordinary.verify_inputs(report);verify_observer_inputs(report)
+         observations=[row['observations'] for row in report['results']]
+         assert len({row['runtime_image']['sha256'] for row in report['results']})==1
+         if not args.smoke:
+@@ -384,7 +422,7 @@
+             all_transferred_physical_pages_observed_in_full=True,
+             all_sources_tools_runtime_and_disk_inputs_reread=True,
+             artifact_manifest=artifact_manifest(output))
+-        ordinary.verify_inputs(report)
++        ordinary.verify_inputs(report);verify_observer_inputs(report)
+     except BaseException as error:
+         report['error']=repr(error);raise
+     finally:save()
+--- /dev/null
++++ b/tools/run_disk_init_owned_stat_observer.py
+@@ -0,0 +1,161 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-2.0-only
++"""Run the corrected metadata observer against a retained, strictly verified image.
++
++This explicit adapter selects only an independent Python observer. All native
++verifiers execute from the runtime's original source directory without function
++replacement, source-path rewriting or receipt modification. The receipt records
++both source domains and every imported repository module's actual __file__.
++"""
++from __future__ import annotations
++import argparse,hashlib,importlib,importlib.util,json,sys,time,traceback
++from pathlib import Path
++if sys.flags.optimize or not __debug__:raise SystemExit('Observer overlay requires assertions')
++ROOT=Path(__file__).resolve().parents[1]
++MODEL='disk_init_owned_stat_runtime_support'
++SCHEMA='heptakernel.disk-init-owned-stat-observer-overlay.v1'
++
++
++def identity(path):
++    path=Path(path).resolve();raw=path.read_bytes()
++    return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
++
++
++def write(path,value):
++    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
++    path.write_text(json.dumps(value,indent=2)+'\n')
++
++
++def load_file(name,path):
++    spec=importlib.util.spec_from_file_location(name,path)
++    assert spec is not None and spec.loader is not None
++    module=importlib.util.module_from_spec(spec);sys.modules[name]=module
++    spec.loader.exec_module(module);return module
++
++
++def module_origins(native_root):
++    result={}
++    for name,module in tuple(sys.modules.items()):
++        filename=getattr(module,'__file__',None)
++        if not filename:continue
++        path=Path(filename).resolve()
++        if path.is_file() and (path.is_relative_to(native_root) or path.is_relative_to(ROOT)):
++            result[name]=dict(domain='native-source' if path.is_relative_to(native_root) else 'observer-source',
++                file=identity(path))
++    return result
++
++
++def check_inputs(native_root,built):
++    result={}
++    for relative,row in built['source_inputs'].items():
++        original=native_root/relative;observer=ROOT/relative
++        assert original.resolve()==Path(row['path']).resolve(),('foreign native source',relative)
++        assert identity(original)==row,('native source identity',relative)
++        other=identity(observer)
++        assert (other['bytes'],other['sha256'])==(row['bytes'],row['sha256']),('observer changes a native build input',relative)
++        result[relative]=dict(native=row,observer_copy=other)
++    assert len(result)==553 and built['native_linked_object_count']==101
++    return result
++
++
++def main():
++    parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
++    for name in ('runtime-source-root','runtime-report','qemu','qemu-binary','output'):
++        parser.add_argument('--'+name,type=Path,required=True)
++    parser.add_argument('--owned-paths',action='store_true')
++    args=parser.parse_args()
++    for name,value in vars(args).items():
++        if isinstance(value,Path):setattr(args,name,value.resolve())
++    native_root=args.runtime_source_root
++    assert native_root!=ROOT
++    assert (native_root/'tools/build_disk_init_runtime.py').is_file()
++    assert not args.output.exists()
++    receipt=args.output.with_name(args.output.name+'-observer-binding.json')
++    assert not receipt.exists()
++    report_bytes=args.runtime_report.read_bytes();built=json.loads(report_bytes)
++    assert built['status']=='BUILT' and built['runtime_qualified'] is False
++    source_binding=check_inputs(native_root,built)
++    saved_path=list(sys.path);saved_argv=list(sys.argv);previous_model=sys.modules.get(MODEL)
++    selected_name='_heptakernel_owned_stat_overlay_consumer'
++    previous_consumer=sys.modules.get(selected_name)
++    report=dict(schema=SCHEMA,status='FAIL',native_source_root=str(native_root),observer_source_root=str(ROOT),
++        runtime_report=identity(args.runtime_report),image=built['executable']['image'],
++        native_build_inputs=source_binding,native_objects=101,native_source_inputs=553,
++        native_build_inputs_byte_identical=True,native_verifier_replaced=False,native_source_paths_rewritten=False,
++        native_receipt_modified=False,observer_selection_only=True,guest_executions=0,full_linux_acceptance='HOLD',
++        original_failure_not_erased=True,owned_pathname_workloads=args.owned_paths,
++        consumer_report=str(args.output/'report.json'),command=[str(Path(__file__).resolve()),*saved_argv[1:]])
++    started=time.monotonic();frozen_modules={};functions={}
++    try:
++        sys.path[:0]=[str(native_root/'tests'),str(native_root/'tools')]
++        for name in ('build_disk_init_runtime','disk_init_runtime_support','disk_init_pmm_observer',
++                     'disk_init_usercopy_runtime_support','test_x86_vfs_path_stat','test_x86_vfs_newfstatat',
++                     'test_disk_init_runtime','ext2_fixture_support','test_x86_virtio_blk_legacy'):
++            module=importlib.import_module(name)
++            assert Path(module.__file__).resolve().is_relative_to(native_root),(name,module.__file__)
++        runtime=sys.modules['build_disk_init_runtime']
++        assert runtime.ROOT==native_root
++        verified=runtime.verify_runtime(args.runtime_report)
++        assert verified==built and args.runtime_report.read_bytes()==report_bytes
++        report['original_native_preflight_before_observer_selection']=True
++        model=load_file(MODEL,ROOT/'tests/disk_init_owned_stat_runtime_support.py')
++        consumer=load_file(selected_name,ROOT/'tests/test_disk_init_owned_stat_runtime.py')
++        assert consumer.support.runtime is runtime and consumer.oracle is model
++        assert consumer.ROOT==native_root
++        assert Path(model.__file__).resolve()==ROOT/'tests/disk_init_owned_stat_runtime_support.py'
++        assert Path(consumer.__file__).resolve()==ROOT/'tests/test_disk_init_owned_stat_runtime.py'
++        for name,module in tuple(sys.modules.items()):
++            filename=getattr(module,'__file__',None)
++            if not filename or not Path(filename).resolve().is_relative_to(native_root):continue
++            for attribute in ('verify','verify_runtime','verify_build','verify_component','verify_inputs','source_paths'):
++                value=getattr(module,attribute,None)
++                if callable(value):functions[(name,attribute)]=value
++        assert functions[('build_disk_init_runtime','verify_runtime')] is runtime.verify_runtime
++        frozen_modules=module_origins(native_root)
++        for name,row in frozen_modules.items():
++            if row['domain']=='observer-source':
++                assert Path(row['file']['path']) in (
++                    ROOT/'tests/disk_init_owned_stat_runtime_support.py',
++                    ROOT/'tests/test_disk_init_owned_stat_runtime.py',
++                    Path(__file__).resolve()),('unexpected observer module',name)
++        report.update(module_origins=frozen_modules,selected_observer=identity(model.__file__),
++            selected_consumer=identity(consumer.__file__),runner=identity(__file__),
++            native_verifier=identity(runtime.__file__),preserved_verifier_functions=len(functions),
++            inputs_frozen_before_guest=True)
++        write(receipt,report)
++        sys.argv=[str(consumer.__file__),'--runtime-report',str(args.runtime_report),
++            '--qemu',str(args.qemu),'--qemu-binary',str(args.qemu_binary),'--output',str(args.output),
++            '--observer-source-root',str(ROOT)]
++        if args.owned_paths:sys.argv.append('--owned-paths')
++        report['consumer_argv']=list(sys.argv);write(receipt,report)
++        consumer.main()
++        original=json.loads((args.output/'report.json').read_bytes())
++        assert original['status']=='PASS' and original['boots']==4 and original['runtime_qualified'] is True
++        assert original['runtime_report']==report['runtime_report'] and original['runtime_image']==report['image']
++        assert original['observer_inputs'] and original['native_source_root']==str(native_root)
++        assert module_origins(native_root)==frozen_modules, 'repository modules changed during execution'
++        assert check_inputs(native_root,built)==source_binding
++        assert args.runtime_report.read_bytes()==report_bytes
++        for (name,attribute),function in functions.items():
++            assert getattr(sys.modules[name],attribute) is function,(name,attribute,'verifier changed')
++        report.update(status='PASS',guest_executions=4,actual_syscalls=original['actual_syscalls'],
++            completed_returns=original['completed_returns'],consumer_report_identity=identity(args.output/'report.json'),
++            all_modules_and_native_source_copies_reread=True,
++            original_consumer_preflight_and_final_native_verification_retained=True,
++            elapsed=time.monotonic()-started)
++    except BaseException as error:
++        report.update(error=repr(error),traceback=traceback.format_exc(),elapsed=time.monotonic()-started)
++        raise
++    finally:
++        sys.path[:]=saved_path;sys.argv[:]=saved_argv
++        if previous_model is None:sys.modules.pop(MODEL,None)
++        else:sys.modules[MODEL]=previous_model
++        if previous_consumer is None:sys.modules.pop(selected_name,None)
++        else:sys.modules[selected_name]=previous_consumer
++        report['import_and_argument_selection_restored']=True
++        write(receipt,report)
++    print(json.dumps(dict(status=report['status'],boots=report['guest_executions'],
++        actual_syscalls=report['actual_syscalls'],observer_binding=str(receipt))))
++
++
++if __name__=='__main__':main()
+--- a/tests/disk_init_owned_stat_runtime_support.py
++++ b/tests/disk_init_owned_stat_runtime_support.py
+@@ -113,7 +113,7 @@
+         metadata('new-bad-fd-none-output',262,0,ANON+PAGE+31,fd=7,flags=MASK)
+         protect('restore-reused-page',1,1,3)
+         metadata('new-restored-beta',262,base+64,ANON+PAGE+31,flags=0x7900,fill=192,snapshot=192)
+-        metadata('new-empty-at-fdcwd',262,base+37,initial,fd=-100,flags=0x1000)
++        metadata('new-empty-at-fdcwd',262,base+37,initial,fd=-100,flags=0x1000,fill=192,snapshot=192)
+         metadata('new-empty-negative-fd',262,base+37,initial,fd=-1,flags=0x1000)
+         metadata('new-relative-invalid-fd',262,base+32,initial,fd=7)
+         metadata('new-full-width-path',262,HIGH|(base+32),initial,flags=0x1000)
+@@ -121,7 +121,7 @@
+         metadata('lstat-path-page-edge',6,base+PAGE-1,initial)
+         metadata('new-owned-path-missing-name',262,support.DATA+8192,initial)
+         metadata('lstat-null-path',6,0,initial)
+-        metadata('stat-double-leading-slash',4,base+30,initial)
++        metadata('stat-double-leading-slash',4,base+30,initial,fill=192,snapshot=192)
+         metadata('new-absolute-bad-fd-valid',262,base+31,initial,fd=MASK,fill=192,snapshot=192)
+         metadata('legacy-lstat-last-record',6,base+64,base+PAGE-STAT_BYTES,snapshot=160)
+         add('close-original',3,0)
+@@ -193,7 +193,7 @@
+         meta('owned-empty-path-valid-descriptor',262,ANON+32,out,name=b'\0',fd=1,flags=MASK,fill=192)
+         meta('empty-path-without-flag',262,ANON+32,out,fd=1,expect=-2,fill=192,snapshot=192)
+         meta('empty-owned-bad-descriptor',262,ANON+32,out,fd=7,flags=MASK,expect=-9,fill=192,snapshot=192)
+-        meta('empty-owned-fdcwd-unimplemented',262,ANON+32,out,flags=0x1000,expect=-95,fill=192,snapshot=192)
++        meta('empty-owned-fdcwd-root',262,ANON+32,out,flags=0x1000,fill=192,snapshot=192)
+         meta('relative-owned-regular-dirfd',262,source,out,name=b'alpha\0',fd=0,expect=-20,fill=192,snapshot=192)
+         meta('relative-owned-bad-dirfd',262,source,out,fd=7,expect=-9,fill=192,snapshot=192)
+         meta('null-empty-fd-retained',262,0,out,fd=0,flags=MASK,fill=192)
+@@ -233,6 +233,32 @@
+ 
+ def owned_path_start(address):
+     return support.CODE<=address<support.CODE+8*PAGE or ANON<=address<ANON+64*PAGE
++
++
++def owned_metadata_reference(packet):
++    """Mirror the owned caller's documented stat/lstat-to-newfstatat request ABI."""
++    assert len(packet)==224
++    reference=bytearray(packet);number=struct.unpack_from('<Q',reference,0)[0]&0xffffffff
++    assert number in (4,6,262)
++    if number in (4,6):
++        pathname=struct.unpack_from('<Q',reference,24)[0]
++        for offset,value in ((0,262),(24,MASK-99),(32,pathname),(64,0 if number==4 else 0x100)):
++            struct.pack_into('<Q',reference,offset,value)
++    struct.pack_into('<Q',reference,40,support.COPY)
++    return reference
++
++
++def record_from_prediction(model,prediction):
++    """Pack the independently specified record selected by semantic resolution.
++
++    The current-directory and slash-only root have virtual directory metadata.
++    Their device/inode/mode/link/block fields come from the component contract,
++    never from the predicted output buffer or a native/guest observation.
++    """
++    if model is at_reference and prediction.get('phase') in ('publish-cwd','publish-root-path'):
++        assert prediction['inode']==3 and prediction['size']==96
++        return at_reference.cwd_stat_bytes()
++    return model.stat_bytes(prediction['inode'],prediction['size'])
+ 
+ 
+ def expected(fixture,initial,claimed):
+@@ -266,8 +292,7 @@
+         elif owned:
+             private_request=saved+bytes(8);packet=saved+namespace
+             stage=legacy_before
+-            output_at=40 if number==262 else 32
+-            reference=bytearray(packet);struct.pack_into('<Q',reference,output_at,support.COPY)
++            reference=owned_metadata_reference(packet)
+             if path_owned:
+                 path_request=words(int.from_bytes(b'HKUCQ001','little'),1,0,pathname,PATH_BYTES,0,0,0)
+                 path_copied,new_path_plan,path_segments=memory.copy_plan(0,pathname,PATH_BYTES)
+@@ -276,13 +301,13 @@
+                 captured=memory.read(pathname,path_copied,access=False)
+                 stage=captured+stage[path_copied:]
+                 if len(captured)==PATH_BYTES or b'\0' in captured:
+-                    struct.pack_into('<Q',reference,32 if number==262 else 24,support.COPY)
+-            model=at_reference if number==262 else path_reference
++                    struct.pack_into('<Q',reference,32,support.COPY)
++            model=at_reference
+             prediction=model.expected(bytes(reference),stage,state)
+             metadata_result=prediction['signed_status'];value=prediction['status'];stage=prediction['after'][1]
+             assert prediction['after'][0]==bytes(reference) and prediction['after'][2]==state
+             if metadata_result==0:
+-                admitted=STAT_BYTES;stat_record=model.stat_bytes(prediction['inode'],prediction['size'])
++                admitted=STAT_BYTES;stat_record=record_from_prediction(model,prediction)
+                 assert stage==stat_record+legacy_before[STAT_BYTES:]
+                 if support.COPY<=output<support.COPY+PAGE:
+                     if output+STAT_BYTES>support.COPY+PAGE:value=(-14)&MASK
+@@ -307,7 +332,7 @@
+             metadata_result=prediction['signed_status'];value=prediction['status']
+             memory.legacy[:PAGE]=prediction['after'][1]
+             assert prediction['after'][0]==packet and prediction['after'][2]==state
+-            if not value:stat_record=model.stat_bytes(prediction['inode'],prediction['size'])
++            if not value:stat_record=record_from_prediction(model,prediction)
+         else:
+             model=rw.decode_file_state(state)
+             value,packet,arena,state=support.unified.model_result(model,saved+namespace,legacy_before+arena[PAGE:],state)
+@@ -365,10 +390,10 @@
+         assert refusal['copied']==0 and refusal['signed_result']==-14
+         assert struct.unpack_from('<Q',refusal['snapshot'],GUARD+8)[0]==2
+         assert struct.unpack_from('<Q',refusal['stat_record'],8)[0]==1
+-        for label,value in (('new-invalid-flags-before-output',-22),('new-empty-at-fdcwd',-95),
++        for label,value in (('new-invalid-flags-before-output',-22),('new-empty-at-fdcwd',0),
+             ('new-empty-negative-fd',-9),('new-relative-invalid-fd',-9),('new-full-width-path',-14),
+             ('stat-long-path',-36),('lstat-path-page-edge',-14),('new-owned-path-missing-name',-2),
+-            ('lstat-null-path',-14),('stat-double-leading-slash',-95),('closed-empty-fd-retains-plan',-9)):
++            ('lstat-null-path',-14),('stat-double-leading-slash',0),('closed-empty-fd-retains-plan',-9)):
+             assert by_label[label]['signed_result']==value,label
+     else:
+         for call,row in zip(program['plan'],rows,strict=True):
+--- /dev/null
++++ b/tools/run_disk_init_owned_stat_metadata_observer.py
+@@ -0,0 +1,89 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-2.0-only
++"""Qualify a metadata observer overlay with retained native producer verifiers."""
++from __future__ import annotations
++import argparse,importlib,json,sys,time,traceback
++from pathlib import Path
++if sys.flags.optimize or not __debug__:raise SystemExit('Metadata observer overlay requires assertions')
++ROOT=Path(__file__).resolve().parents[1]
++sys.path.insert(0,str(ROOT/'tools'))
++import run_disk_init_owned_stat_observer as overlay
++
++
++def main():
++    parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
++    for name in ('runtime-source-root','runtime-report','original-path-report','output'):
++        parser.add_argument('--'+name,type=Path,required=True)
++    args=parser.parse_args()
++    for name,value in vars(args).items():setattr(args,name,value.resolve())
++    native_root=args.runtime_source_root;assert native_root!=ROOT
++    assert not args.output.exists()
++    receipt=args.output.with_name(args.output.name+'-observer-binding.json');assert not receipt.exists()
++    saved_path=list(sys.path);saved_argv=list(sys.argv);name='_heptakernel_owned_stat_metadata_observer'
++    assert name not in sys.modules
++    original_bytes=args.runtime_report.read_bytes();built=json.loads(original_bytes)
++    copies=overlay.check_inputs(native_root,built)
++    provider=built['native']['usercopy_providers_report']
++    assert overlay.identity(provider['path'])==provider
++    report=dict(schema='heptakernel.owned-stat-metadata-observer-overlay.v1',status='FAIL',
++        native_source_root=str(native_root),observer_source_root=str(ROOT),
++        runtime_report=overlay.identity(args.runtime_report),provider_report=provider,
++        original_path_report=overlay.identity(args.original_path_report),
++        native_build_inputs=copies,native_build_inputs_byte_identical=True,
++        native_verifier_replaced=False,native_source_paths_rewritten=False,native_receipts_modified=False,
++        observer_selection_only=True,guest_executions=0,full_linux_acceptance='HOLD',
++        command=[str(Path(__file__).resolve()),*saved_argv[1:]],runner=overlay.identity(__file__))
++    start=time.monotonic()
++    try:
++        sys.path[:0]=[str(native_root/'tests'),str(native_root/'tools')]
++        for module_name in ('build_disk_init_runtime','disk_init_usercopy_providers_build_support',
++            'vfs_path_stat_support','test_x86_vfs_path_stat','test_x86_vfs_newfstatat',
++            'test_disk_init_pio_providers','hia_link_scalar_support'):
++            module=importlib.import_module(module_name)
++            assert Path(module.__file__).resolve().is_relative_to(native_root)
++        runtime=sys.modules['build_disk_init_runtime']
++        assert runtime.ROOT==native_root and runtime.verify_runtime(args.runtime_report)==built
++        consumer=overlay.load_file(name,ROOT/'tests/test_disk_init_owned_stat_metadata.py')
++        assert Path(consumer.native.__file__).resolve().is_relative_to(native_root)
++        assert Path(consumer.original_build.__file__).resolve().is_relative_to(native_root)
++        assert consumer.ROOT==ROOT
++        modules=overlay.module_origins(native_root)
++        functions={}
++        for module_name,module in tuple(sys.modules.items()):
++            filename=getattr(module,'__file__',None)
++            if not filename or not Path(filename).resolve().is_relative_to(native_root):continue
++            for attribute in ('verify','verify_runtime','verify_build','verify_component','source_paths'):
++                value=getattr(module,attribute,None)
++                if callable(value):functions[(module_name,attribute)]=value
++        report.update(module_origins=modules,native_verifier=overlay.identity(runtime.__file__),
++            selected_consumer=overlay.identity(consumer.__file__),preserved_verifier_functions=len(functions),
++            original_full_native_preflight=True)
++        overlay.write(receipt,report)
++        sys.argv=[str(consumer.__file__),'--provider-report',provider['path'],
++            '--original-path-report',str(args.original_path_report),'--output',str(args.output)]
++        report['consumer_argv']=list(sys.argv);overlay.write(receipt,report)
++        consumer.main()
++        result=json.loads((args.output/'report.json').read_bytes());assert result['status']=='PASS'
++        assert result['provider_report']==provider and result['original_path_report']==report['original_path_report']
++        assert overlay.module_origins(native_root)==modules
++        assert overlay.check_inputs(native_root,built)==copies
++        assert args.runtime_report.read_bytes()==original_bytes
++        for (module_name,attribute),function in functions.items():
++            assert getattr(sys.modules[module_name],attribute) is function
++        assert runtime.verify_runtime(args.runtime_report)==built
++        report.update(status='PASS',total_native_calls=result['total_native_calls'],
++            original_path_native_calls=result['original_path_native_calls'],
++            complete_root_bytes_compared=result['complete_root_bytes_compared'],
++            declared_path_semantic_upgrades=result['declared_path_semantic_upgrades'],
++            all_modules_native_source_copies_and_artifacts_reread=True,
++            original_full_native_final_verification=True,
++            consumer_report=overlay.identity(args.output/'report.json'),elapsed=time.monotonic()-start)
++    except BaseException as error:
++        report.update(error=repr(error),traceback=traceback.format_exc(),elapsed=time.monotonic()-start);raise
++    finally:
++        sys.path[:]=saved_path;sys.argv[:]=saved_argv;sys.modules.pop(name,None)
++        report['import_and_argument_selection_restored']=True;overlay.write(receipt,report)
++    print(json.dumps(dict(status=report['status'],native_calls=report['total_native_calls'],binding=str(receipt))))
++
++
++if __name__=='__main__':main()
+--- a/tests/test_disk_init_owned_stat_metadata.py
++++ b/tests/test_disk_init_owned_stat_metadata.py
+@@ -56,6 +56,34 @@
+             assert expected['after'][0]==reference and expected['after'][2]==state
+             yield family,case.group,case.label,packet,user,state,reference,expected
+             index+=1
++
++
++
++# The retained raw pathname owner predates these four normalized-caller paths.
++# Every other native differential remains exact; the old owner is always checked
++# against its original independent specification, including these four refusals.
++PATH_UPGRADES={
++    ('component-and-capture','5-4'):(4,b'/\0','publish-root-path'),
++    ('component-and-capture','5-6'):(6,b'/\0','publish-root-path'),
++    ('component-and-capture','6-4'):(4,b'//alpha\0','publish-path'),
++    ('component-and-capture','6-6'):(6,b'//alpha\0','publish-path'),
++}
++
++
++def path_upgrade(family,group,label,packet,user,state,reference,original,selected):
++    same=(original['status'],original['after'][1:])==(selected['status'],selected['after'][1:])
++    if same:return None
++    assert family=='path' and (group,label) in PATH_UPGRADES,('unlisted semantic change',family,group,label)
++    number,pathname,phase=PATH_UPGRADES[(group,label)]
++    assert word(packet,0)&0xffffffff==number
++    offset=word(packet,24)-BASE
++    assert 0<=offset and offset+len(pathname)<=len(user)
++    assert user[offset:offset+len(pathname)]==pathname
++    assert original['signed_status']==-95 and original['after']==(reference,user,state)
++    assert selected['signed_status']==0 and selected['phase']==phase
++    assert selected['after'][0]==normalized(packet) and selected['after'][2]==state
++    return dict(group=group,label=label,number=number,pathname_hex=pathname.hex(),
++        original_status=-95,selected_status=0,selected_phase=phase)
+ 
+ 
+ def library(path,entry):
+@@ -125,29 +153,40 @@
+             target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
+             raw=(ROOT/name).read_bytes();assert sha(raw)==item['sha256'];target.write_bytes(raw)
+         groups=collections.Counter();statuses=collections.Counter()
+-        packet_calls=metadata_calls=differential_calls=compared=0
++        packet_calls=metadata_calls=differential_calls=compared=0;upgrades=[]
+         with gzip.open(output/'complete-calls.jsonl.gz','wt',encoding='utf-8') as trace:
+             for family,group,label,packet,user,state,reference,wanted in fixtures():
+                 dirty=bytes((19*i+71)&255 for i in range(224))
+                 produced=invoke(packet_function,packet[:128],packet[128:],dirty)
+                 assert produced==(0,packet[:128],packet[128:],packet),(family,group,label,'packet')
+                 packet_calls+=1;compared+=448
+-                q=normalized(packet);observed=invoke(new_function,q,user,state)
+-                assert observed==(wanted['status'],q,wanted['after'][1],state),(family,group,label,
+-                    observed[0],wanted['status'],sha(observed[2]),sha(wanted['after'][1]))
++                q=normalized(packet);selected=at_reference.expected(q,user,state)
++                assert selected['after'][0]==q and selected['after'][2]==state
++                upgrade=path_upgrade(family,group,label,packet,user,state,reference,wanted,selected)
++                observed=invoke(new_function,q,user,state)
++                assert observed==(selected['status'],q,selected['after'][1],state),(family,group,label,
++                    observed[0],selected['status'],sha(observed[2]),sha(selected['after'][1]))
+                 metadata_calls+=1;compared+=224+4096+9024
+                 previous=None
+                 if family=='path':
+                     previous=invoke(old_function,reference,user,state)
+                     assert previous==(wanted['status'],*wanted['after']),(group,label,'original owner')
+-                    assert observed[0]==previous[0] and observed[2:]==previous[2:],(group,label,'native differential')
++                    if upgrade is None:
++                        assert observed[0]==previous[0] and observed[2:]==previous[2:],(group,label,'native differential')
++                    else:
++                        assert previous[0]==((-95)&MASK) and observed[0]==0
++                        assert previous[2:]==(user,state) and observed[3]==state
++                        upgrades.append(upgrade)
+                     differential_calls+=1;compared+=224+4096+9024
+                 groups[family+':'+group]+=1;statuses[str(at_reference.signed(observed[0]))]+=1
+                 trace.write(json.dumps(dict(family=family,group=group,label=label,
+                     original_packet=packet.hex(),normalized_packet=q.hex(),original_reference_packet=reference.hex(),
+                     user_before=user.hex(),state_before=state.hex(),result=observed[0],
+                     stage_after=observed[2].hex(),state_after=observed[3].hex(),
+-                    native_original_path_compared=previous is not None,all_requests_and_state_preserved=True),sort_keys=True)+'\n')
++                    native_original_path_compared=previous is not None,
++                    original_native_status=None if previous is None else previous[0],
++                    declared_semantic_upgrade=upgrade,all_requests_and_state_preserved=True),sort_keys=True)+'\n')
++        assert len(upgrades)==len(PATH_UPGRADES) and {(x['group'],x['label']) for x in upgrades}==set(PATH_UPGRADES)
+         bad=controls(new_function)
+         check_new();check_old()
+         native.verify(json.loads(report_path.read_bytes()));original_build.verify(json.loads(old_path.read_bytes()))
+@@ -163,7 +202,10 @@
+             original_path_source_and_compiled_text_retained=True,original_path_object_host_only=True,
+             ordinary_input_pages_copied_by_host=True,complete_loaded_text_unchanged=True,
+             metadata_results_and_complete_stage_equal_to_independent_models=True,
+-            stat_lstat_equal_to_original_native_owner=True,canonical_state_and_requests_unchanged=True,
++            stat_lstat_equal_to_original_native_owner=False,
++            stat_lstat_equal_to_original_native_owner_outside_declared_upgrades=True,
++            original_native_owner_checked_against_unchanged_model_for_every_fixture=True,
++            declared_path_semantic_upgrades=upgrades,canonical_state_and_requests_unchanged=True,
+             trace=identity(output/'complete-calls.jsonl.gz'))
+     except BaseException as error:report['error']=repr(error);raise
+     finally:native.write_json(output/'report.json',report)
+--- /dev/null
++++ b/tests/test_disk_init_owned_stat_metadata_oracle.py
+@@ -0,0 +1,67 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-2.0-only
++"""Exact retained-versus-normalized metadata model boundary; no native calls."""
++from __future__ import annotations
++import copy,sys,unittest
++from pathlib import Path
++if sys.flags.optimize or not __debug__:raise SystemExit('Metadata model regressions require assertions')
++ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
++import test_disk_init_owned_stat_metadata as subject
++
++
++class MetadataBoundary(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.count=0;cls.upgrades=[];cls.changed=[]
++        for family,group,label,packet,user,state,reference,original in subject.fixtures():
++            cls.count+=1;selected=subject.at_reference.expected(subject.normalized(packet),user,state)
++            args=(family,group,label,packet,user,state,reference,original,selected)
++            upgrade=subject.path_upgrade(*args)
++            if upgrade is not None:
++                cls.upgrades.append(upgrade);cls.changed.append(args)
++
++    def test_only_four_explicit_paths_diverge(self):
++        self.assertEqual(self.count,33321)
++        actual={(x['group'],x['label'],x['number'],bytes.fromhex(x['pathname_hex'])) for x in self.upgrades}
++        expected={('component-and-capture','5-4',4,b'/\0'),('component-and-capture','5-6',6,b'/\0'),
++            ('component-and-capture','6-4',4,b'//alpha\0'),('component-and-capture','6-6',6,b'//alpha\0')}
++        self.assertEqual(actual,expected)
++        self.assertEqual(len(self.upgrades),4)
++
++    def test_old_refusal_and_all_roots_remain_fixed(self):
++        for family,group,label,packet,user,state,reference,original,selected in self.changed:
++            with self.subTest(label=label):
++                self.assertEqual(original['signed_status'],-95)
++                self.assertEqual(original['after'],(reference,user,state))
++                self.assertEqual(selected['signed_status'],0)
++                self.assertEqual(selected['after'][0],subject.normalized(packet))
++                self.assertEqual(selected['after'][2],state)
++
++    def test_unknown_differential_is_refused(self):
++        for args in self.changed:
++            mutated=list(args);mutated[2]='unlisted-path'
++            with self.subTest(label=args[2]),self.assertRaises(AssertionError):
++                subject.path_upgrade(*mutated)
++
++    def test_changed_old_errno_is_refused(self):
++        for args in self.changed:
++            mutated=list(args);mutated[7]=dict(args[7],signed_status=-22)
++            with self.subTest(label=args[2]),self.assertRaises(AssertionError):
++                subject.path_upgrade(*mutated)
++
++    def test_different_selected_phase_is_refused(self):
++        for args in self.changed:
++            mutated=list(args);mutated[8]=dict(args[8],phase='unlisted-resolution')
++            with self.subTest(label=args[2]),self.assertRaises(AssertionError):
++                subject.path_upgrade(*mutated)
++
++    def test_changed_original_user_root_is_refused(self):
++        for args in self.changed:
++            mutated=list(args);original=args[7]
++            changed=bytes([original['after'][1][0]^1])+original['after'][1][1:]
++            mutated[7]=dict(original,after=(args[6],changed,args[5]))
++            with self.subTest(label=args[2]),self.assertRaises(AssertionError):
++                subject.path_upgrade(*mutated)
++
++
++if __name__=='__main__':unittest.main()
+--- /dev/null
++++ b/tests/test_disk_init_owned_stat_root_oracle.py
+@@ -0,0 +1,148 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-2.0-only
++"""Independent root metadata packing and complete owned stat model regressions."""
++from __future__ import annotations
++import struct,sys,tempfile,time,unittest
++from pathlib import Path
++if sys.flags.optimize or not __debug__:raise SystemExit('Owned stat oracle regressions require assertions')
++ROOT=Path(__file__).resolve().parents[1]
++sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
++import disk_init_owned_stat_runtime_support as oracle
++import disk_init_pmm_observer as pmm
++
++
++def root_record():
++    # x86-64 stat layout from native-vfs-newfstatat-abi.json, independently packed.
++    record=bytearray(144)
++    for offset,value in ((0,1),(8,3),(16,2),(40,0),(48,96),(56,4096),(64,0)):
++        struct.pack_into('<Q',record,offset,value)
++    struct.pack_into('<I',record,24,0o040755)
++    return bytes(record)
++
++
++class MetadataPacking(unittest.TestCase):
++    def test_cwd_and_root_path_records_use_all_directory_fields(self):
++        for phase in ('publish-cwd','publish-root-path'):
++            with self.subTest(phase=phase):
++                prediction=dict(phase=phase,inode=3,size=96,after=(b'ignored',bytes([0xde])*4096,b'ignored'))
++                self.assertEqual(oracle.record_from_prediction(oracle.at_reference,prediction),root_record())
++
++    def test_regular_records_remain_independently_packed(self):
++        for model in (oracle.at_reference,oracle.path_reference):
++            for inode,size in ((1,0),(2,3073),(1,133)):
++                with self.subTest(model=model.__name__,inode=inode,size=size):
++                    prediction=dict(phase='publish-path',inode=inode,size=size,after=(None,root_record(),None))
++                    expected=bytearray(144)
++                    for offset,value in ((0,1),(8,inode),(16,1),(40,0),(48,size),(56,4096),(64,8)):
++                        struct.pack_into('<Q',expected,offset,value)
++                    struct.pack_into('<I',expected,24,0o100600)
++                    self.assertEqual(oracle.record_from_prediction(model,prediction),bytes(expected))
++
++    def test_directory_identity_does_not_follow_mutated_prediction(self):
++        for inode,size in ((1,96),(3,0),(2,3073)):
++            with self.subTest(inode=inode,size=size),self.assertRaises(AssertionError):
++                oracle.record_from_prediction(oracle.at_reference,dict(phase='publish-cwd',inode=inode,size=size))
++
++    def test_published_stage_cannot_supply_expected_record(self):
++        prediction=dict(phase='publish-cwd',inode=3,size=96,after=(b'',b'forged',b''))
++        self.assertEqual(oracle.record_from_prediction(oracle.at_reference,prediction),root_record())
++        prediction['after']=(b'',oracle.at_reference.stat_bytes(3,96),b'')
++        self.assertEqual(oracle.record_from_prediction(oracle.at_reference,prediction),root_record())
++
++
++class OwnedRequestNormalization(unittest.TestCase):
++    def test_directory_and_repeated_slash_are_explicit_owned_semantic_changes(self):
++        for number in (4,6):
++            for pathname in (b'/\0',b'//alpha\0'):
++                with self.subTest(number=number,path=pathname):
++                    case=oracle.path_reference.fixture('owned-normalization','case',nr=number,name=pathname,output=0x40006011)
++                    q,user,state=case.before
++                    old=oracle.path_reference.expected(q,user,state)
++                    self.assertEqual(old['signed_status'],-95)
++                    self.assertEqual(old['after'],(q,user,state))
++                    reference=oracle.owned_metadata_reference(q)
++                    new=oracle.at_reference.expected(bytes(reference),user,state)
++                    self.assertEqual(new['signed_status'],0)
++                    self.assertEqual(new['after'][0],bytes(reference))
++                    self.assertEqual(new['after'][2],state)
++                    self.assertEqual(struct.unpack_from('<Q',reference,40)[0],oracle.support.COPY)
++                    if pathname==b'/\0':
++                        self.assertEqual(oracle.record_from_prediction(oracle.at_reference,new),root_record())
++
++    def test_stat_and_lstat_normalize_only_documented_registers(self):
++        for number in (4,6):
++            case=oracle.path_reference.fixture('owned-normalization','high-number',nr=oracle.HIGH|number)
++            q,_,_=case.before
++            expected=bytearray(q);path=struct.unpack_from('<Q',q,24)[0]
++            for offset,value in ((0,262),(24,oracle.MASK-99),(32,path),(40,oracle.support.COPY),(64,0 if number==4 else 0x100)):
++                struct.pack_into('<Q',expected,offset,value)
++            self.assertEqual(oracle.owned_metadata_reference(q),expected)
++
++    def test_newfstatat_preserves_all_fields_except_staging_output(self):
++        case=oracle.at_reference.fixture('owned-normalization','at',dirfd=oracle.HIGH|0xffffff9c,flags=oracle.HIGH|0x7900,output=0x40006011)
++        q,_,_=case.before;expected=bytearray(q)
++        struct.pack_into('<Q',expected,40,oracle.support.COPY)
++        self.assertEqual(oracle.owned_metadata_reference(q),expected)
++
++
++class CompleteIndependentModels(unittest.TestCase):
++    def run_variant(self,variant,*,legacy_cwd=False):
++        with tempfile.TemporaryDirectory(prefix='owned-stat-root-oracle-') as temporary:
++            output=Path(temporary);frozen=time.monotonic_ns()
++            rows=oracle.plan(variant)
++            if legacy_cwd:
++                next(x for x in rows if x['label']=='new-empty-at-fdcwd')['rdx']=oracle.support.COPY+512
++            program=oracle.user_program(output/'program',frozen,variant,rows=rows);files={}
++            for name,size,stride in (('alpha',2399,37),('beta',3073,43)):
++                path=output/(name+'.bin');path.write_bytes(bytes((i*stride+17)&255 for i in range(size)))
++                files['/vfs/'+name+'.bin']=dict(payload_path=str(path),size=size)
++            initial=pmm.reference.reference([(0,64*1024*1024,1,1)],[],kernel_start=0x100000,kernel_end=0x300000)
++            claimed=pmm.claim_reference.reference(initial)
++            wanted=oracle.expected(dict(program=program,files=files),initial,claimed)
++            rows=wanted['rows'];self.assertEqual(len(rows),len(oracle.plan(variant)))
++            self.assertFalse(any(wanted['vm'].frames))
++            self.assertEqual(wanted['vm'].metadata(),claimed['metadata'])
++            for call,row in zip(program['plan'],rows,strict=True):
++                if 'expected_errno' in call:self.assertEqual(row['signed_result'],call['expected_errno'],call['label'])
++                if row['metadata']:
++                    self.assertEqual(row['state_before'],row['state_after'])
++                if row['metadata'] and row['signed_result']==0:
++                    self.assertEqual(row['snapshot'][oracle.GUARD:oracle.GUARD+144],row['stat_record'])
++            return rows,program
++
++    def test_output_a_keeps_existing_memory_oracle(self):
++        self.run_variant('a')
++
++    def test_output_b_cwd_success_has_complete_snapshot(self):
++        rows,program=self.run_variant('b')
++        row=next(x for x in rows if x['label']=='new-empty-at-fdcwd')
++        call=next(x for x in program['plan'] if x['label']=='new-empty-at-fdcwd')
++        self.assertEqual((row['signed_result'],row['metadata_result'],row['copied']),(0,0,144))
++        self.assertEqual(row['stat_record'],root_record())
++        self.assertEqual(call['snapshot_count'],192)
++        self.assertEqual(row['stage_after'][144:],row['legacy_before'][144:])
++        repeated=next(x for x in rows if x['label']=='stat-double-leading-slash')
++        self.assertEqual(repeated['signed_result'],0)
++        self.assertEqual(repeated['copied'],144)
++        self.assertEqual(len(repeated['snapshot']),192)
++
++    def test_legacy_output_cwd_record_uses_directory_layout(self):
++        rows,_=self.run_variant('b',legacy_cwd=True)
++        row=next(x for x in rows if x['label']=='new-empty-at-fdcwd')
++        self.assertEqual(row['signed_result'],0)
++        self.assertFalse(row['owned_stat'])
++        self.assertEqual(row['stat_record'],root_record())
++
++    def test_owned_path_c_keeps_existing_memory_oracle(self):
++        self.run_variant('c')
++
++    def test_owned_path_d_cwd_success_has_complete_snapshot(self):
++        rows,_=self.run_variant('d')
++        row=next(x for x in rows if x['label']=='empty-owned-fdcwd-root')
++        self.assertEqual((row['signed_result'],row['metadata_result'],row['copied']),(0,0,144))
++        self.assertTrue(row['path_owned'])
++        self.assertEqual(row['stat_record'],root_record())
++        self.assertEqual(row['snapshot'][oracle.GUARD:oracle.GUARD+144],root_record())
++
++
++if __name__=='__main__':unittest.main()

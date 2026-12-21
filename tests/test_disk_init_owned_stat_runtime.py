@@ -273,11 +273,40 @@ def prepare(output,variants=('a','b')):
     return report
 
 
+
+def observer_sources(observer_root):
+    if observer_root is None:return {}
+    assert observer_root!=ROOT, 'overlay is a separate observer source domain'
+    paths=(Path(__file__).resolve(),Path(oracle.__file__).resolve(),
+        observer_root/'tools/run_disk_init_owned_stat_observer.py')
+    expected={'tests/test_disk_init_owned_stat_runtime.py','tests/disk_init_owned_stat_runtime_support.py',
+        'tools/run_disk_init_owned_stat_observer.py'}
+    result={str(path.relative_to(observer_root)):support.identity(path) for path in paths}
+    assert set(result)==expected
+    return result
+
+
+def verify_observer_inputs(report):
+    root=report.get('observer_source_root')
+    if root is None:
+        assert not report.get('observer_inputs')
+        return
+    root=Path(root)
+    assert root!=ROOT and report['native_source_root']==str(ROOT)
+    assert report['native_verifier']==support.identity(Path(support.runtime.__file__).resolve())
+    expected=observer_sources(root)
+    assert expected==report['observer_inputs']
+    for name,row in expected.items():
+        assert support.identity(row['path'])==row
+        assert sha((Path(report['output'])/'observer-inputs'/name).read_bytes())==row['sha256']
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('runtime-report','qemu','qemu-binary'):
         parser.add_argument('--'+name,type=Path)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--observer-source-root',type=Path,help='Explicit observer overlay; retained native verifier stays in its original source domain')
     parser.add_argument('--smoke',action='store_true',help='Development-only PC first workload')
     parser.add_argument('--prepare-only',action='store_true',help='Assemble and run pure independent models; no native or guest execution')
     parser.add_argument('--owned-paths',action='store_true',help='Qualify the two owned pathname input workloads instead of output-only regression workloads')
@@ -285,15 +314,18 @@ def main():
     variants=('c','d') if args.owned_paths else ('a','b')
     for name,value in vars(args).items():
         if isinstance(value,Path):setattr(args,name,value.resolve())
+    observer_root=getattr(args,'observer_source_root',None)
     if args.prepare_only:
+        if observer_root is not None:parser.error('--prepare-only does not select an observer overlay')
         if args.smoke or any(getattr(args,name) is not None for name in ('runtime_report','qemu','qemu_binary')):
             parser.error('--prepare-only takes only --output')
         prepare(args.output,variants);return
     if any(getattr(args,name) is None for name in ('runtime_report','qemu','qemu_binary')):
         parser.error('runtime execution requires --runtime-report, --qemu and --qemu-binary')
+    overlay_sources=observer_sources(observer_root)
     for path in (Path(__file__).resolve(),Path(oracle.__file__).resolve()):
-        if not path.is_relative_to(ROOT):
-            parser.error('runtime qualification requires candidate tests installed into the repository source set')
+        if not path.is_relative_to(ROOT) and observer_root is None:
+            parser.error('runtime qualification requires candidate tests installed into the repository source set or an explicit observer overlay')
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
     assert built['native']['linked_object_count']==101
@@ -308,6 +340,8 @@ def main():
     output=args.output;output.mkdir(parents=True,exist_ok=False)
     report=dict(schema='heptakernel.disk-init-owned-stat-runtime-qualification.v1',status='FAIL',
         output=str(output),runtime_report=support.identity(args.runtime_report),
+        native_source_root=str(ROOT),observer_source_root=None if observer_root is None else str(observer_root),
+        observer_inputs=overlay_sources,native_verifier=support.identity(Path(support.runtime.__file__).resolve()),
         runtime_image=built['executable']['image'],runtime_qualified=False,
         bounded_owned_stat_qualified=False,development_filtered=args.smoke,
         bounded_owned_pathname_qualified=False,owned_pathname_workloads=args.owned_paths,
@@ -323,10 +357,14 @@ def main():
     try:
         sources={str(path.relative_to(ROOT)):support.identity(path) for path in ordinary.source_paths()}
         for path in (Path(__file__).resolve(),Path(oracle.__file__).resolve()):
-            assert str(path.relative_to(ROOT)) in sources
+            if path.is_relative_to(ROOT):assert str(path.relative_to(ROOT)) in sources
+            else:assert str(path.relative_to(observer_root)) in overlay_sources
         for name,row in sources.items():
             target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
             raw=(ROOT/name).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
+        for name,row in overlay_sources.items():
+            target=output/'observer-inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
+            raw=Path(row['path']).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
         tools={name:support.identity(executable(name)) for name in ('as','ld','objdump')}
         tools.update(python=support.identity(Path(sys.executable).resolve()),
             qemu=support.identity(args.qemu),qemu_binary=support.identity(args.qemu_binary))
@@ -349,7 +387,7 @@ def main():
         if args.smoke:cases=cases[:1]
         for case in cases:
             report['results'].append(run_case(output/case['name'],case,args,built,frozen));save()
-        ordinary.verify_inputs(report)
+        ordinary.verify_inputs(report);verify_observer_inputs(report)
         observations=[row['observations'] for row in report['results']]
         assert len({row['runtime_image']['sha256'] for row in report['results']})==1
         if not args.smoke:
@@ -384,7 +422,7 @@ def main():
             all_transferred_physical_pages_observed_in_full=True,
             all_sources_tools_runtime_and_disk_inputs_reread=True,
             artifact_manifest=artifact_manifest(output))
-        ordinary.verify_inputs(report)
+        ordinary.verify_inputs(report);verify_observer_inputs(report)
     except BaseException as error:
         report['error']=repr(error);raise
     finally:save()
