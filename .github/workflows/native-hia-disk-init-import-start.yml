@@ -160,6 +160,11 @@ jobs:
           PYCODE
           dpkg-query -W python3 gcc binutils e2fsprogs xz-utils \
             > build/import-start-ci/environment/packages.txt
+      - name: Assemble and bind the separate import-start bootstrap transport
+        run: |
+          python3 -I -S -B tests/test_disk_init_import_start_boot.py \
+            --output build/import-start-ci/bootstrap-transport \
+            2>&1 | tee build/import-start-ci/bootstrap-transport.log
       - name: Reproduce the independently locked Core and kernel producers
         run: |
           python3 -I -S -B tools/bootstrap_hia.py \
@@ -256,9 +261,17 @@ jobs:
           output = root / 'build/import-start-ci'
           native = json.loads((output / 'native/report.json').read_bytes())
           host = json.loads((output / 'host/report.json').read_bytes())
+          bootstrap = json.loads((output / 'bootstrap-transport/report.json').read_bytes())
           compact = json.loads((output / 'compact-compiler/report.json').read_bytes())
           frozen = json.loads((output / 'environment/source-receipt.json').read_bytes())
           assert native['status'] == 'COMPILED' and host['status'] == 'PASS'
+          assert bootstrap['schema'] == 'heptakernel.disk-init-import-start-bootstrap-assembly.v1'
+          assert bootstrap['status'] == 'PASS' and bootstrap['assembled_objects'] == 2
+          assert bootstrap['rejected_controls'] == 7
+          assert bootstrap['native_executions'] == bootstrap['guest_executions'] == bootstrap['changed_image_executions'] == 0
+          assert bootstrap['runtime_qualified'] is False and bootstrap['default_runtime_selected'] is False
+          assert bootstrap['complete_frozen_source_bytes_rechecked'] is True
+          assert bootstrap['assembled_source_hashes_match_derivation'] is True
           assert compact['status'] == 'PASS' and compact['released'] is True
           assert (host['actual_component_attempts'], host['actual_component_returns']) == (2600, 2599)
           replay = host['complete_readback']
@@ -281,6 +294,8 @@ jobs:
               compact_release_source=native['compact_release_source'], consumer_stack_checker=native['stack']['checker'],
               component_attempts=2600, component_returns=2599, expected_faults=1,
               independent_saved_native_verification=True, independent_saved_host_verification=True,
+              bootstrap_transport_assembled_objects=2, bootstrap_transport_static_controls=7,
+              bootstrap_transport_guest_executions=0,
               additional_saved_subject_entries=0, guest_executions=0, runtime_qualified=False,
               compiler_qualification_subject_calls=compact['qualification']['native_subject_calls'],
               full_linux_acceptance='HOLD')
