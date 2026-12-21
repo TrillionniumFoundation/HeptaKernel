@@ -1,0 +1,133 @@
+name: Native HIA workspace activation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-workspace-activation.yml
+      - src/default_task_workspace_activation.hepta
+      - arch/x86_64/workspace_activation_test.S
+      - tests/default_task_workspace_activation.ld
+      - tests/test_default_task_workspace_activation_stack.py
+      - tests/test_guest_workspace_activation.py
+      - tests/default_task_workspace_activation_verify.py
+      - tests/test_default_task_workspace_activation_saved.py
+      - validation/default-task-workspace-activation-20261221/report.json
+      - tests/virtio_blk_legacy_support.py
+      - tools/archive_qualified_qemu.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/check_disk_init_boot_stack.py
+      - compatibility/disk-init-boot-stack-abi.json
+      - compatibility/hia-kernel-toolchain-lock.json
+  pull_request:
+    paths:
+      - .github/workflows/native-workspace-activation.yml
+      - src/default_task_workspace_activation.hepta
+      - arch/x86_64/workspace_activation_test.S
+      - tests/default_task_workspace_activation.ld
+      - tests/test_default_task_workspace_activation_stack.py
+      - tests/test_guest_workspace_activation.py
+      - tests/default_task_workspace_activation_verify.py
+      - tests/test_default_task_workspace_activation_saved.py
+      - validation/default-task-workspace-activation-20261221/report.json
+      - tests/virtio_blk_legacy_support.py
+      - tools/archive_qualified_qemu.py
+      - tools/bootstrap_hia_kernel.py
+      - tools/check_disk_init_boot_stack.py
+      - compatibility/disk-init-boot-stack-abi.json
+      - compatibility/hia-kernel-toolchain-lock.json
+permissions:
+  contents: read
+concurrency:
+  group: workspace-activation-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  privileged-terminal:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install the pinned emulator and build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Check saved-command substitution refusals
+        run: python3 -B tests/test_default_task_workspace_activation_saved.py
+      - name: Prepare the exact compiler and emulator runtime
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          python3 -I -S -B tools/bootstrap_hia_kernel.py \
+            --root .upstream/hepta-kernel --output build/kernel-compiler
+          python3 -I -S -B tools/archive_qualified_qemu.py \
+            --output build/workspace-qualified-qemu
+      - name: Exercise real CR3, mapping, guards and deletion controls
+        run: |
+          python3 -I -S -B tests/test_guest_workspace_activation.py \
+            --kernel-compiler-dir build/kernel-compiler \
+            --qemu-wrapper build/workspace-qualified-qemu/runtime/run-qemu \
+            --qemu-binary build/workspace-qualified-qemu/runtime/usr/bin/qemu-system-x86_64 \
+            --output build/workspace-activation
+      - name: Read back complete evidence and bounded result
+        run: |
+          python3 -B tests/default_task_workspace_activation_verify.py \
+            --evidence build/workspace-activation \
+            --output build/workspace-activation-replay.json
+          python3 -I -S -B - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          out = Path('build/workspace-activation')
+          report = json.loads((out / 'report.json').read_bytes())
+          assert report['status'] == 'PASS'
+          assert report['isolated_terminal_guest_qualified'] is True
+          assert report['runtime_qualified'] is False
+          assert report['default_runtime_changed'] is False
+          assert report['full_linux_acceptance'] == 'HOLD'
+          assert (report['production_guest_boots'], report['control_guest_boots'],
+                  report['completed_production_terminal_calls']) == (52, 4, 54)
+          assert len(report['cases']) == 26 and len(report['controls']) == 2
+          for row in report['cases'] + report['controls']:
+              expected = 'DETECTED' if row in report['controls'] else 'PASS'
+              assert {item['machine'] for item in row['machines']} == {'pc', 'q35'}
+              assert len(row['machines']) == 2
+              assert all(item['status'] == expected for item in row['machines'])
+          for relative, identity in report['artifacts'].items():
+              path = out / relative
+              assert path.resolve().is_relative_to(out.resolve())
+              raw = path.read_bytes()
+              assert len(raw) == identity['bytes']
+              assert hashlib.sha256(raw).hexdigest() == identity['sha256'], relative
+          for relative, identity in report['source_inputs'].items():
+              raw = Path(relative).read_bytes()
+              assert raw == (out / 'sources' / relative).read_bytes()
+              assert len(raw) == identity['bytes']
+              assert hashlib.sha256(raw).hexdigest() == identity['sha256'], relative
+          print('52 production boots, 4 detected deletion controls, complete evidence read back')
+          PY
+      - name: Retain complete compiler and guest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-activation-${{ github.sha }}
+          path: |
+            build/kernel-compiler/
+            build/workspace-activation/
+            build/workspace-activation-replay.json
+            build/workspace-qualified-qemu/
+          if-no-files-found: error
+          retention-days: 14

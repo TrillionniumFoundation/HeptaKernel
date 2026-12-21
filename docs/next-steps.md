@@ -23,6 +23,13 @@ also passes all 31 tests after correcting fifteen obsolete 100-object entry
 guards and the ioctl receipt count. That preflight does not supply guest
 execution credit.
 
+The [callback-finish transport repair](../validation/callback-finish-transport-repair-20261221/README.md)
+now binds the preserved runtime100 direct-finish observer after runtime101
+moved the default call to native dispatch. The repaired transport completed
+96 actual owner calls and five separately counted wrapper refusals. Its six
+source regressions and the 31 current-consumer checks passed; the preserved
+direct-call result does not substitute for default-dispatch qualification.
+
 The [VM-transition ordinary-host campaign](../validation/default-task-domain-vm-transition-host-20261221/report.json)
 has completed 44 native compilations, all 6,136 actual calls and complete saved
 journal replay, including retained allocation lifetimes and whole guarded
@@ -30,6 +37,17 @@ buffers. Its [original behavior workflow](../.github/workflows/native-default-ta
 now runs on `main` for the complete dependency set. Physical allocation,
 zero/retain order, live publication, commit authority and default syscall
 completion remain separate obligations.
+
+The [privileged workspace activation terminal](native-default-task-workspace-activation.md)
+now has a fixed-QEMU isolated guest result: 52 PC/Q35 production boots,
+54 terminal calls, full 1 MiB write/read checks in 14 successful guests, and
+eight actual guard/NX/CPL3 page-fault cases. Four separately compiled deletion
+controls were detected. Complete native text, final CALL bindings and all 17
+machine entries are checked, with an 18,496-byte reserved stack budget inside
+the unchanged 65,536-byte capacity. The default runtime does not call this
+terminal yet. Its ordinary producer chain, physical allocation/zero/retain,
+exclusive task lease and mid-install recovery still need their own integration
+and execution results.
 
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete
@@ -48,7 +66,10 @@ qualification; the host review did not select it as the default runtime.
 3. Advance VM-transition integration beyond the completed ordinary-host
    prerequisite: establish resident placement, whole-image stack fit, physical
    allocation/zero/retain behavior and authenticated commit/syscall paths with
-   their own evidence.
+   their own evidence. Connect the separately qualified workspace activation
+   terminal to the unchanged mapping/retirement owners, and execute its
+   interference rollback and poisoned-state paths before admitting that
+   recovery behavior.
 The retained [runtime98 build and backing-dump archives](../validation/native-disk-init-syscall-start-runtime-20261220/README.md)
 are published as 52 ordered binary parts (60,895,016 compressed bytes). Both
 archives were restored into a new empty directory after rereading every part;

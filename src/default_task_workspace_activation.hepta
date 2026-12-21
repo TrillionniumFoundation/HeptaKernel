@@ -1,0 +1,353 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(root:u64,before:u64,candidate:u64,resident_end:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64,before:u64,candidate:u64,resident_end:u64)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  if_bits:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(if_bits,zero)
+  branch quiet geometry(root,before,candidate,resident_end) busy()
+block geometry(gr:u64,gb:u64,gc:u64,ge:u64)
+  numeric:bool = call(gr,gb,gc,ge) {"function":"wa_geometry"}
+  branch numeric mode(gr,gb,gc) invalid()
+block mode(mr:u64,mb:u64,mc:u64)
+  mode_ok:bool = call() {"function":"wa_mode"}
+  branch mode_ok active(mr,mb,mc) invalid()
+block active(ar:u64,ab:u64,ac:u64)
+  observed:u64 = x86.cr3.read()
+  is_current:bool = compare.eq(observed,ar)
+  branch is_current parents(ar,ab,ac) stale()
+block parents(pr:u64,pb:u64,pc:u64)
+  parents_ok:bool = call(pr) {"function":"wa_parents"}
+  branch parents_ok tables(pr,pb,pc) stale()
+block tables(tr:u64,tb:u64,tc:u64)
+  checked:u64 = call(tr,tb,tc) {"function":"wa_tables"}
+  success:u64 = const() {"value":0}
+  admitted:bool = compare.eq(checked,success)
+  branch admitted install(tr) refused(checked)
+block install(ir:u64)
+  installed:u64 = call(ir) {"function":"wa_install"}
+  ret(installed)
+block refused(error:u64)
+  ret(error)
+block invalid()
+  invalid_code:u64 = const() {"value":6}
+  ret(invalid_code)
+block stale()
+  stale_code:u64 = const() {"value":9}
+  ret(stale_code)
+block busy()
+  busy_code:u64 = const() {"value":16}
+  ret(busy_code)
+end
+fn wa_extent(base:u64,limit:u64) -> (bool) effects() entry(start)
+block start(base:u64,limit:u64)
+  minimum:u64 = const() {"value":4194304}
+  size:u64 = const() {"value":24576}
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  remainder:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(remainder,zero)
+  low:bool = compare.ge(base,minimum)
+  end:u64 = int.add.wrap(base,size)
+  no_wrap:bool = compare.ge(end,base)
+  high:bool = compare.le(end,limit)
+  a:bool = bool.and(aligned,low)
+  b:bool = bool.and(no_wrap,high)
+  valid:bool = bool.and(a,b)
+  ret(valid)
+end
+fn wa_disjoint(left:u64,right:u64) -> (bool) effects() entry(start)
+block start(left:u64,right:u64)
+  size:u64 = const() {"value":24576}
+  left_end:u64 = int.add.wrap(left,size)
+  right_end:u64 = int.add.wrap(right,size)
+  a:bool = compare.le(left_end,right)
+  b:bool = compare.le(right_end,left)
+  separate:bool = bool.or(a,b)
+  ret(separate)
+end
+fn wa_geometry(root:u64,before:u64,candidate:u64,limit:u64) -> (bool) effects() entry(start)
+block start(root:u64,before:u64,candidate:u64,limit:u64)
+  ceiling:u64 = const() {"value":6152192}
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  end_bits:u64 = bit.and(limit,mask)
+  end_aligned:bool = compare.eq(end_bits,zero)
+  end_bound:bool = compare.le(limit,ceiling)
+  a:bool = call(root,limit) {"function":"wa_extent"}
+  b:bool = call(before,limit) {"function":"wa_extent"}
+  c:bool = call(candidate,limit) {"function":"wa_extent"}
+  ab:bool = call(root,before) {"function":"wa_disjoint"}
+  ac:bool = call(root,candidate) {"function":"wa_disjoint"}
+  bc:bool = call(before,candidate) {"function":"wa_disjoint"}
+  v0:bool = bool.and(end_aligned,end_bound)
+  v1:bool = bool.and(v0,a)
+  v2:bool = bool.and(v1,b)
+  v3:bool = bool.and(v2,c)
+  v4:bool = bool.and(v3,ab)
+  v5:bool = bool.and(v4,ac)
+  valid:bool = bool.and(v5,bc)
+  ret(valid)
+end
+fn wa_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  cr0:u64 = x86.cr0.read()
+  cr4:u64 = x86.cr4.read()
+  efer_index:u32 = const() {"value":3221225600}
+  efer:u64 = x86.msr.read(efer_index)
+  cr0_required:u64 = const() {"value":2147549185}
+  cr4_mask:u64 = const() {"value":135328}
+  pae:u64 = const() {"value":32}
+  efer_required:u64 = const() {"value":3328}
+  cr0_bits:u64 = bit.and(cr0,cr0_required)
+  cr4_bits:u64 = bit.and(cr4,cr4_mask)
+  efer_bits:u64 = bit.and(efer,efer_required)
+  protected:bool = compare.eq(cr0_bits,cr0_required)
+  four_level_no_pcid_global:bool = compare.eq(cr4_bits,pae)
+  long_nx:bool = compare.eq(efer_bits,efer_required)
+  first:bool = bool.and(protected,four_level_no_pcid_global)
+  valid:bool = bool.and(first,long_nx)
+  ret(valid)
+end
+fn wa_load(base:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,index:u64)
+  stride:u64 = const() {"value":8}
+  four:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(index,stride)
+  address:u64 = int.add.wrap(base,offset)
+  upper:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(upper)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  word:u64 = bit.or(low,shifted)
+  ret(word)
+end
+fn wa_parent(root:u64,index:u64,offset:u64,flags:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64,index:u64,offset:u64,flags:u64)
+  value:u64 = call(root,index) {"function":"wa_load"}
+  without_a:u64 = const() {"value":18446744073709551583}
+  clean:u64 = bit.and(value,without_a)
+  child:u64 = int.add.wrap(root,offset)
+  expected:u64 = bit.or(child,flags)
+  valid:bool = compare.eq(clean,expected)
+  ret(valid)
+end
+fn wa_parents(root:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64)
+  zero:u64 = const() {"value":0}
+  user:u64 = const() {"value":7}
+  supervisor:u64 = const() {"value":3}
+  page:u64 = const() {"value":4096}
+  two:u64 = const() {"value":8192}
+  three:u64 = const() {"value":12288}
+  four:u64 = const() {"value":16384}
+  five:u64 = const() {"value":20480}
+  i0:u64 = const() {"value":256}
+  i1:u64 = const() {"value":512}
+  i2:u64 = const() {"value":513}
+  i3:u64 = const() {"value":1027}
+  i4:u64 = const() {"value":2048}
+  a:bool = call(root,zero,page,user) {"function":"wa_parent"}
+  b:bool = call(root,i0,page,supervisor) {"function":"wa_parent"}
+  c:bool = call(root,i1,two,user) {"function":"wa_parent"}
+  d:bool = call(root,i2,four,user) {"function":"wa_parent"}
+  e:bool = call(root,i3,three,user) {"function":"wa_parent"}
+  f:bool = call(root,i4,five,user) {"function":"wa_parent"}
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  abcd:bool = bool.and(ab,cd)
+  valid:bool = bool.and(abcd,ef)
+  ret(valid)
+end
+fn wa_leaf(index:u64,expected:u64) -> (bool) effects() entry(start)
+block start(index:u64,expected:u64)
+  first:u64 = const() {"value":1024}
+  after:u64 = const() {"value":1536}
+  pt_after:u64 = const() {"value":2048}
+  ps_mask:u64 = const() {"value":128}
+  user_first:u64 = const() {"value":2560}
+  a:bool = compare.ge(index,first)
+  b:bool = compare.lt(index,after)
+  ps:u64 = bit.and(expected,ps_mask)
+  c:bool = compare.eq(ps,ps_mask)
+  d:bool = compare.ge(index,user_first)
+  ab:bool = bool.and(a,b)
+  abc:bool = bool.and(ab,c)
+  pt_low:bool = compare.ge(index,after)
+  pt_high:bool = compare.lt(index,pt_after)
+  low_pt:bool = bool.and(pt_low,pt_high)
+  page_tables:bool = bool.or(low_pt,d)
+  leaf:bool = bool.or(abc,page_tables)
+  ret(leaf)
+end
+fn wa_same_current(actual:u64,expected:u64,index:u64) -> (bool) effects() entry(start)
+block start(actual:u64,expected:u64,index:u64)
+  leaf:bool = call(index,expected) {"function":"wa_leaf"}
+  ad_mask:u64 = const() {"value":18446744073709551519}
+  a_mask:u64 = const() {"value":18446744073709551583}
+  all:u64 = const() {"value":18446744073709551615}
+  zero:u64 = const() {"value":0}
+  present_mask:u64 = const() {"value":1}
+  present_bits:u64 = bit.and(expected,present_mask)
+  present:bool = compare.ne(present_bits,zero)
+  allowed_mask:u64 = select(leaf,ad_mask,a_mask)
+  selected_mask:u64 = select(present,allowed_mask,all)
+  actual_base:u64 = bit.and(actual,selected_mask)
+  expected_base:u64 = bit.and(expected,selected_mask)
+  same:bool = compare.eq(actual_base,expected_base)
+  union:u64 = bit.or(actual,expected)
+  monotone:bool = compare.eq(union,actual)
+  valid:bool = bool.and(same,monotone)
+  ret(valid)
+end
+fn wa_workspace_word(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  first:u64 = const() {"value":1568}
+  base:u64 = const() {"value":6422528}
+  page:u64 = const() {"value":4096}
+  flags:u64 = const() {"value":9223372036854775811}
+  relative:u64 = int.sub.wrap(index,first)
+  delta:u64 = int.mul.wrap(relative,page)
+  frame:u64 = int.add.wrap(base,delta)
+  value:u64 = bit.or(frame,flags)
+  ret(value)
+end
+fn wa_fixed_absent(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  loader_first:u64 = const() {"value":1552}
+  loader_after:u64 = const() {"value":1557}
+  guard_low:u64 = const() {"value":1567}
+  guard_high:u64 = const() {"value":1824}
+  a:bool = compare.ge(index,loader_first)
+  b:bool = compare.lt(index,loader_after)
+  c:bool = compare.eq(index,guard_low)
+  d:bool = compare.eq(index,guard_high)
+  loader:bool = bool.and(a,b)
+  guards:bool = bool.or(c,d)
+  absent:bool = bool.or(loader,guards)
+  ret(absent)
+end
+fn wa_tables(root:u64,before:u64,candidate:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(root:u64,before:u64,candidate:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(root,before,candidate,zero)
+block loop(lr:u64,lb:u64,lc:u64,index:u64)
+  total:u64 = const() {"value":3072}
+  more:bool = compare.lt(index,total)
+  branch more load(lr,lb,lc,index) done()
+block load(rr:u64,rb:u64,rc:u64,ri:u64)
+  actual:u64 = call(rr,ri) {"function":"wa_load"}
+  old:u64 = call(rb,ri) {"function":"wa_load"}
+  next:u64 = call(rc,ri) {"function":"wa_load"}
+  current:bool = call(actual,old,ri) {"function":"wa_same_current"}
+  branch current region(rr,rb,rc,ri,old,next) stale()
+block region(sr:u64,sb:u64,sc:u64,si:u64,so:u64,sn:u64)
+  first:u64 = const() {"value":1568}
+  after:u64 = const() {"value":1824}
+  a:bool = compare.ge(si,first)
+  b:bool = compare.lt(si,after)
+  target:bool = bool.and(a,b)
+  branch target target_word(sr,sb,sc,si,so,sn) retained(sr,sb,sc,si,so,sn)
+block target_word(tr:u64,tb:u64,tc:u64,ti:u64,to:u64,tn:u64)
+  empty:u64 = const() {"value":0}
+  was_absent:bool = compare.eq(to,empty)
+  wanted:u64 = call(ti) {"function":"wa_workspace_word"}
+  is_mapping:bool = compare.eq(tn,wanted)
+  target_ok:bool = bool.and(was_absent,is_mapping)
+  branch target_ok advance(tr,tb,tc,ti) mismatch()
+block retained(kr:u64,kb:u64,kc:u64,ki:u64,ko:u64,kn:u64)
+  unchanged:bool = compare.eq(ko,kn)
+  required_absent:bool = call(ki) {"function":"wa_fixed_absent"}
+  z:u64 = const() {"value":0}
+  is_absent:bool = compare.eq(ko,z)
+  not_required:bool = bool.not(required_absent)
+  retired:bool = bool.or(not_required,is_absent)
+  retained_ok:bool = bool.and(unchanged,retired)
+  branch retained_ok advance(kr,kb,kc,ki) mismatch()
+block advance(nr:u64,nb:u64,nc:u64,ni:u64)
+  one:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(ni,one)
+  jump loop(nr,nb,nc,increment)
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block stale()
+  changed:u64 = const() {"value":9}
+  ret(changed)
+block mismatch()
+  wrong:u64 = const() {"value":10}
+  ret(wrong)
+end
+fn wa_reload(root:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64)
+  _ = x86.fence.mfence()
+  _ = x86.cr3.write(root)
+  observed:u64 = x86.cr3.read()
+  matched:bool = compare.eq(observed,root)
+  ret(matched)
+end
+fn wa_rollback(root:u64,until:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64,until:u64)
+  first:u64 = const() {"value":1568}
+  yes:bool = const() {"value":true}
+  jump loop(root,until,first,yes)
+block loop(lr:u64,lu:u64,index:u64,clean:bool)
+  more:bool = compare.lt(index,lu)
+  branch more undo(lr,lu,index,clean) flush(lr,clean)
+block undo(ur:u64,uu:u64,ui:u64,uc:bool)
+  stride:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ui,stride)
+  address:u64 = int.add.wrap(ur,delta)
+  wanted:u64 = call(ui) {"function":"wa_workspace_word"}
+  zero:u64 = const() {"value":0}
+  observed:u64 = x86.atomic.cmpxchg64(address,wanted,zero)
+  removed:bool = compare.eq(observed,wanted)
+  all_clean:bool = bool.and(uc,removed)
+  one:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(ui,one)
+  jump loop(ur,uu,increment,all_clean)
+block flush(fr:u64,fc:bool)
+  reloaded:bool = call(fr) {"function":"wa_reload"}
+  restored:bool = bool.and(fc,reloaded)
+  recovered:u64 = const() {"value":9}
+  poisoned:u64 = const() {"value":13}
+  result:u64 = select(restored,recovered,poisoned)
+  ret(result)
+end
+fn wa_install(root:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64)
+  first:u64 = const() {"value":1568}
+  jump loop(root,first)
+block loop(lr:u64,index:u64)
+  after:u64 = const() {"value":1824}
+  more:bool = compare.lt(index,after)
+  branch more store(lr,index) flush(lr)
+block store(sr:u64,si:u64)
+  stride:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(si,stride)
+  address:u64 = int.add.wrap(sr,delta)
+  value:u64 = call(si) {"function":"wa_workspace_word"}
+  zero:u64 = const() {"value":0}
+  observed:u64 = x86.atomic.cmpxchg64(address,zero,value)
+  committed:bool = compare.eq(observed,zero)
+  branch committed advance(sr,si) rollback(sr,si)
+block advance(nr:u64,ni:u64)
+  one:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(ni,one)
+  jump loop(nr,increment)
+block rollback(rr:u64,ri:u64)
+  refused:u64 = call(rr,ri) {"function":"wa_rollback"}
+  ret(refused)
+block flush(fr:u64)
+  reloaded:bool = call(fr) {"function":"wa_reload"}
+  zero_result:u64 = const() {"value":0}
+  poisoned:u64 = const() {"value":13}
+  result:u64 = select(reloaded,zero_result,poisoned)
+  ret(result)
+end
