@@ -199,6 +199,24 @@ jobs:
             --output build/tls-owned/frame-normal
           python3 -I -S -B tests/test_disk_init_tls_frame_normal.py \
             --verify build/tls-owned/frame-normal/report.json
+      - name: Qualify the TLS callback v3 ordinary component and strict saved records
+        run: |
+          python3 -I -S -B tests/disk_init_callback_dispatch_build_support.py \
+            --core-compiler build/tls-owned/core/native-compiler \
+            --disjoint-compiler-dir build/tls-owned/disjoint \
+            --output build/tls-owned/callback-dispatch-native
+          python3 -I -S -B tests/disk_init_tls_callback_v3_build_support.py \
+            --frame-native-report build/tls-owned/frame-native/report.json \
+            --callback-native-report build/tls-owned/callback-dispatch-native/report.json \
+            --output build/tls-owned/callback-v3-native
+          python3 -I -S -B tests/test_disk_init_tls_callback_v3_host.py \
+            --native-report build/tls-owned/callback-v3-native/report.json \
+            --output build/tls-owned/callback-v3-host
+          python3 -I -S -B tests/test_disk_init_tls_callback_v3_saved_types.py \
+            --host-report build/tls-owned/callback-v3-host/report.json \
+            --output build/tls-owned/callback-v3-saved-types
+          python3 -I -S -B tests/test_disk_init_tls_callback_v3_saved_types.py \
+            --verify build/tls-owned/callback-v3-saved-types/report.json
       - name: Qualify actual CPL3 capture and protected retained-task TLS binding
         run: |
           python3 -I -S -B tools/author_disk_init_tls_capture_binding.py --check
@@ -286,6 +304,8 @@ jobs:
             --verify build/tls-owned/taskpair-normal/report.json
       - name: Reread complete source and retained output bindings
         run: |
+          python3 -I -S -B tests/test_disk_init_tls_callback_v3_saved_types.py \
+            --verify build/tls-owned/callback-v3-saved-types/report.json
           python3 -I -S -B tools/tlscall_released_source.py \
             --compiler-dir build/tls-owned/tlscall \
             --source-report build/tls-owned/tlscall-released-source/report.json \

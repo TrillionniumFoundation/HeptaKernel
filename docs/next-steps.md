@@ -167,6 +167,20 @@ dual-root guests and final source/output readback. Default runtime selection,
 actual physical workspace leases, asynchronous preemption, NMI/SMP/migration
 and postwrite recovery remain integration work.
 
+The [TLS callback v3 component](native-disk-init-tls-callback-v3.md)
+adds HIA admission and lifecycle checks around the original SET and callback
+providers. Its nine-object native graph passes the unchanged 24-object and
+1,024-record gate, with 42 ABI records, 18 external calls and a
+52,624 / 65,536-byte stack requirement. The ordinary host executes 1,155 calls:
+337 accepted, 818 refused and 259 continuations on the same allocations.
+All 5,784,240 backing bytes and 591,360 guard bytes are compared. A separate
+strict saved-record verifier rejects twelve bool/float controls while preserving
+the original host source and all records. The
+[complete component capsule](../validation/disk-init-tls-callback-v3-component-20261221/README.md)
+retains 3,858 members and 80,567,728 original bytes. This component's privileged
+inputs are explicit ordinary data doubles; actual CPL3 capture, protected
+configuration and complete default-bridge integration remain separate gates.
+
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete
 32-object dispatch graph. Its default-runtime guest candidate is still under
