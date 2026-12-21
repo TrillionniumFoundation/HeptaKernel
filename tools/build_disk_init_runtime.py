@@ -974,11 +974,18 @@ def physical_binding(path):
 
 def call_binding(linked,boot,symbols):
     rows={}
+    parsed_images=[None,None]
     for name,target in CALLS.items():
         site,end=symbols[name+'_call_site'],symbols[name+'_call_return'];assert end==site+5
         actual=[]
-        for path in (linked,boot):
-            parsed=elf(Path(path).read_bytes());section=parsed['sections']['.text']
+        for image_index,path in enumerate((linked,boot)):
+            # Keep every read; only identical complete bytes reuse a parse.
+            raw=Path(path).read_bytes()
+            cached=parsed_images[image_index]
+            if cached is None or raw!=cached[0]:
+                cached=(raw,elf(raw))
+                parsed_images[image_index]=cached
+            parsed=cached[1];section=parsed['sections']['.text']
             at=site-section['address'];code=section['data'][at:at+5]
             assert len(code)==5 and code[0]==0xe8 and end+struct.unpack_from('<i',code,1)[0]==symbols[target]
             actual.append(code)
