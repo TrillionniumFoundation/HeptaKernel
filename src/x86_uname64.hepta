@@ -1,0 +1,194 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_uname64)
+fn native_uname64(saved:readbuf,uts:readbuf,user:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(saved:readbuf,uts:readbuf,user:mutbuf)
+  v1:usize = buffer.len(saved)
+  v2:usize = const() {"value":128}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(uts)
+  v5:usize = const() {"value":390}
+  v6:bool = compare.eq(v4,v5)
+  v7:usize = buffer.len(user)
+  v8:usize = const() {"value":4096}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = const() {"value":true}
+  v11:bool = bool.and(v10,v3)
+  v12:bool = bool.and(v11,v6)
+  v13:bool = bool.and(v12,v9)
+  branch v13 number(saved,uts,user) invalid()
+block number(number_saved:readbuf,number_uts:readbuf,number_user:mutbuf)
+  v14:u64 = const() {"value":0}
+  v15:u64 = call(number_saved,v14) {"function":"uname_read64"}
+  v16:u64 = const() {"value":4294967295}
+  v17:u64 = bit.and(v15,v16)
+  v18:u64 = const() {"value":63}
+  v19:bool = compare.eq(v17,v18)
+  branch v19 terminators(number_saved,number_uts,number_user) unknown()
+block terminators(term_saved:readbuf,term_uts:readbuf,term_user:mutbuf)
+  v20:usize = const() {"value":64}
+  v21:u8 = buffer.load(term_uts,v20)
+  v22:u8 = const() {"value":0}
+  v23:bool = compare.eq(v21,v22)
+  v24:usize = const() {"value":129}
+  v25:u8 = buffer.load(term_uts,v24)
+  v26:u8 = const() {"value":0}
+  v27:bool = compare.eq(v25,v26)
+  v28:usize = const() {"value":194}
+  v29:u8 = buffer.load(term_uts,v28)
+  v30:u8 = const() {"value":0}
+  v31:bool = compare.eq(v29,v30)
+  v32:usize = const() {"value":259}
+  v33:u8 = buffer.load(term_uts,v32)
+  v34:u8 = const() {"value":0}
+  v35:bool = compare.eq(v33,v34)
+  v36:usize = const() {"value":324}
+  v37:u8 = buffer.load(term_uts,v36)
+  v38:u8 = const() {"value":0}
+  v39:bool = compare.eq(v37,v38)
+  v40:usize = const() {"value":389}
+  v41:u8 = buffer.load(term_uts,v40)
+  v42:u8 = const() {"value":0}
+  v43:bool = compare.eq(v41,v42)
+  v44:bool = const() {"value":true}
+  v45:bool = bool.and(v44,v23)
+  v46:bool = bool.and(v45,v27)
+  v47:bool = bool.and(v46,v31)
+  v48:bool = bool.and(v47,v35)
+  v49:bool = bool.and(v48,v39)
+  v50:bool = bool.and(v49,v43)
+  branch v50 identity(term_saved,term_uts,term_user) invalid()
+block identity(identity_saved:readbuf,identity_uts:readbuf,identity_user:mutbuf)
+  v51:u64 = const() {"value":0}
+  v52:u64 = call(identity_uts,v51) {"function":"uname_read64"}
+  v53:u64 = const() {"value":517366245708}
+  v54:bool = compare.eq(v52,v53)
+  v55:u64 = const() {"value":8}
+  v56:u64 = const() {"value":57}
+  v57:bool = call(identity_uts,v55,v56) {"function":"uname_zero_tail"}
+  v58:u64 = const() {"value":260}
+  v59:u64 = call(identity_uts,v58) {"function":"uname_read64"}
+  v60:u64 = const() {"value":57408130267256}
+  v61:bool = compare.eq(v59,v60)
+  v62:u64 = const() {"value":268}
+  v63:u64 = const() {"value":57}
+  v64:bool = call(identity_uts,v62,v63) {"function":"uname_zero_tail"}
+  v65:bool = const() {"value":true}
+  v66:bool = bool.and(v65,v54)
+  v67:bool = bool.and(v66,v57)
+  v68:bool = bool.and(v67,v61)
+  v69:bool = bool.and(v68,v64)
+  branch v69 address(identity_saved,identity_uts,identity_user) invalid()
+block address(address_saved:readbuf,address_uts:readbuf,address_user:mutbuf)
+  v70:u64 = const() {"value":24}
+  v71:u64 = call(address_saved,v70) {"function":"uname_read64"}
+  v72:u64 = const() {"value":6291456}
+  v73:bool = compare.ge(v71,v72)
+  v74:u64 = const() {"value":6295162}
+  v75:bool = compare.le(v71,v74)
+  v76:bool = const() {"value":true}
+  v77:bool = bool.and(v76,v73)
+  v78:bool = bool.and(v77,v75)
+  branch v78 publish(address_uts,address_user,v71) fault()
+block publish(publish_uts:readbuf,publish_user:mutbuf,publish_pointer:u64)
+  v79:u64 = const() {"value":6291456}
+  v80:u64 = int.sub.wrap(publish_pointer,v79)
+  v81:u64 = const() {"value":0}
+  v82:u64 = int.add.wrap(v80,v81)
+  v83:u32 = call(publish_uts,publish_user,v81,v82) {"function":"uname_copy65"}
+  v84:u64 = const() {"value":65}
+  v85:u64 = int.add.wrap(v80,v84)
+  v86:u32 = call(publish_uts,publish_user,v84,v85) {"function":"uname_copy65"}
+  v87:u64 = const() {"value":130}
+  v88:u64 = int.add.wrap(v80,v87)
+  v89:u32 = call(publish_uts,publish_user,v87,v88) {"function":"uname_copy65"}
+  v90:u64 = const() {"value":195}
+  v91:u64 = int.add.wrap(v80,v90)
+  v92:u32 = call(publish_uts,publish_user,v90,v91) {"function":"uname_copy65"}
+  v93:u64 = const() {"value":260}
+  v94:u64 = int.add.wrap(v80,v93)
+  v95:u32 = call(publish_uts,publish_user,v93,v94) {"function":"uname_copy65"}
+  v96:u64 = const() {"value":325}
+  v97:u64 = int.add.wrap(v80,v96)
+  v98:u32 = call(publish_uts,publish_user,v96,v97) {"function":"uname_copy65"}
+  v99:u64 = const() {"value":0}
+  ret(v99)
+block invalid()
+  v100:u64 = const() {"value":18446744073709551594}
+  ret(v100)
+block unknown()
+  v101:u64 = const() {"value":18446744073709551578}
+  ret(v101)
+block fault()
+  v102:u64 = const() {"value":18446744073709551602}
+  ret(v102)
+end
+fn uname_read64(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_at:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_zero,start_zero)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_loaded:u8 = buffer.load(byte_bytes,byte_index)
+  byte_wide:u64 = int.cast(byte_loaded) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_part:u64 = int.shl.checked(byte_wide,byte_shift)
+  byte_combined:u64 = bit.or(byte_value,byte_part)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_next,byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn uname_zero_tail(bytes:readbuf,offset:u64,length:u64) -> (bool) effects(read,trap) entry(start)
+block start(bytes:readbuf,offset:u64,length:u64)
+  first:u64 = const() {"value":0}
+  jump loop(bytes,offset,length,first)
+block loop(loop_bytes:readbuf,loop_offset:u64,loop_length:u64,loop_index:u64)
+  remaining:bool = compare.lt(loop_index,loop_length)
+  branch remaining read(loop_bytes,loop_offset,loop_length,loop_index) accepted()
+block read(read_bytes:readbuf,read_offset:u64,read_length:u64,read_index:u64)
+  position:u64 = int.add.wrap(read_offset,read_index)
+  index:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(read_bytes,index)
+  zero:u8 = const() {"value":0}
+  matches:bool = compare.eq(octet,zero)
+  branch matches next(read_bytes,read_offset,read_length,read_index) rejected()
+block next(next_bytes:readbuf,next_offset:u64,next_length:u64,next_index:u64)
+  one:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(next_index,one)
+  jump loop(next_bytes,next_offset,next_length,following)
+block accepted()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block rejected()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn uname_copy65(source:readbuf,destination:mutbuf,field:u64,output:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf,field:u64,output:u64)
+  first:u64 = const() {"value":0}
+  jump loop(source,destination,field,output,first)
+block loop(loop_source:readbuf,loop_destination:mutbuf,loop_field:u64,loop_output:u64,loop_index:u64)
+  width:u64 = const() {"value":65}
+  remaining:bool = compare.lt(loop_index,width)
+  branch remaining byte(loop_source,loop_destination,loop_field,loop_output,loop_index) done()
+block byte(byte_source:readbuf,byte_destination:mutbuf,byte_field:u64,byte_output:u64,byte_index:u64)
+  from_position:u64 = int.add.wrap(byte_field,byte_index)
+  from_index:usize = int.cast(from_position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_source,from_index)
+  to_position:u64 = int.add.wrap(byte_output,byte_index)
+  to_index:usize = int.cast(to_position) {"mode":"wrap"}
+  _ = buffer.store(byte_destination,to_index,octet)
+  one:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_source,byte_destination,byte_field,byte_output,following)
+block done()
+  okay:u32 = const() {"value":0}
+  ret(okay)
+end
