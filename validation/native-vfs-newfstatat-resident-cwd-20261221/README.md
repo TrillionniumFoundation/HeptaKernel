@@ -22,7 +22,7 @@ the emitter reuses the retained word writer. All 25 other component functions
 and 71 other previous-frame functions are byte-identical. The public roots,
 six-word machine ABI, effect mask and ordinary graph capacities are unchanged.
 
-## Completed offline checks
+## Completed source and native host checks
 
 | Observed check | Result |
 | --- | ---: |
@@ -30,8 +30,8 @@ six-word machine ABI, effect mask and ordinary graph capacities are unchanged.
 | Offline regression tests | 360 PASS |
 | Deterministic author checks | 4 PASS |
 | A priori model fixtures | 11,920 PASS |
-| Predicted fixed-root publications | 908 |
-| New native calls credited | 0 |
+| Actual fixed-root host publications | 908 |
+| New native calls credited | 11,920 |
 | New guest boots credited | 0 |
 
 The 17 root-contract tests include an independent stat record, pure source
@@ -44,7 +44,30 @@ empty-cwd expectations change from `-95` to success; 1,056 new fixtures cover
 cwd ownership, state independence, error ordering and publication boundaries.
 The exact inverse recovers both complete frozen `1a5da05` component and frame.
 
-## Fresh native and guest qualification pending
+## Source-bound native execution
+
+The frozen `b83547170fa662664b949d0a1e85c1751815fe98` component now passes
+**11,920 actual ordinary host calls**: 6,776 complete publications and 5,144
+expected refusals. The 908 fixed-root publications match the independent
+144-byte record. Complete roots contribute 159,033,570 compared bytes;
+canaries contribute 2,288,640 bytes, and successful stat records contribute
+975,744 bytes. All refusals preserve every request, user and state byte.
+
+The retained report rereads 89 source/tool inputs and the executed object,
+shared library and complete loaded text. Saved replay checks the same 11,920
+records but adds no native calls and is not an independent oracle. This is
+ordinary caller-owned-array execution, not user-copy or guest execution.
+Report, compiled-build, loaded-text and artifact-manifest identities are in
+[checkpoint.json](checkpoint.json).
+
+The initial new checkout was rejected before execution because cone-mode
+interpretation corrupted its copied non-cone sparse patterns and a shared
+partial clone omitted promisor flags. Restoring those flags and exact
+non-cone patterns reconciled 77 absent out-of-scope files; all 22 published
+files were verified and the previous frozen checkout remained unchanged.
+The failed launch and its successful bounded repair are retained.
+
+## Fresh runtime image and guest qualification pending
 
 Two existing guest slots become cwd successes without increasing the 47 slots
 per variant. The four-boot **plan**, not an execution receipt, contains 188

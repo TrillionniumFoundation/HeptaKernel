@@ -20,9 +20,12 @@ independently specified 144-byte stat record without treating root identity 3
 as a canonical file-inode slot. Existing file metadata and public ABI roots
 remain unchanged.
 
-The source increment passes **360 offline tests in 13 suites**, four
-deterministic author checks and 11,920 a priori model fixtures. Its four cwd
-guest requests are still **planned**, with no fresh native or guest credit.
+The source increment passes **360 offline tests in 13 suites** and four
+deterministic author checks. Frozen `b835471` now also passes **11,920 actual
+native host calls**: 6,776 publications, including 908 fixed-root records,
+and 5,144 expected refusals with complete roots and canaries preserved.
+The fresh runtime image and four cwd guest requests remain **pending**;
+ordinary caller-owned arrays are not guest or user-copy execution.
 See [the source-bound cwd checkpoint](validation/native-vfs-newfstatat-resident-cwd-20261221/README.md).
 
 Separately, the earlier frozen `1a5da05` image now passes **28 PC/Q35 boots,
