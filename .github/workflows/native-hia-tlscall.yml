@@ -9,6 +9,7 @@ on:
       - tests/**
       - compatibility/**
       - docs/native-hia-tlscall-qualification.md
+      - validation/hia-tlscall-released-20261214/source-inputs.json
       - src/guest_anon_map.hepta
       - src/x86_vfs_write_preflight.hepta
       - src/x86_vfs_write_commit.hepta
@@ -22,6 +23,7 @@ on:
       - tests/**
       - compatibility/**
       - docs/native-hia-tlscall-qualification.md
+      - validation/hia-tlscall-released-20261214/source-inputs.json
       - src/guest_anon_map.hepta
       - src/x86_vfs_write_preflight.hepta
       - src/x86_vfs_write_commit.hepta
@@ -69,11 +71,20 @@ jobs:
             /examples/hia_bootstrap/selfhost.hepta
             /docs/HIA_SELFHOST_CORE_SUPPORT.json
             /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Read the exact TLS-call release checkout
+        if: hashFiles('compatibility/hia-tlscall/toolchain-lock.json') != ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 3674c212e06ffd0466b3c8803ec6c21f128fe2be
+          path: .toolchain/tlscall-release-source
+          persist-credentials: false
       - name: Record exact sources and environment
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tlscall-release-source"
           mkdir -p build/tlscall-environment
           git rev-parse HEAD > build/tlscall-environment/source-commit.txt
           test "$(cat build/tlscall-environment/source-commit.txt)" = "$GITHUB_SHA"
@@ -98,16 +109,55 @@ jobs:
               subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
                   input=''.join('/'+name+'\n' for name in files),text=True,check=True)
           PYCODE
+      - name: Select the exact released or candidate source closure
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import json,os,shutil,subprocess,sys
+          from pathlib import Path
+          root=Path.cwd()
+          released=(root/'compatibility/hia-tlscall/toolchain-lock.json').exists()
+          source=receipt=root
+          environment=root/'build/tlscall-environment'
+          source_commit=os.environ['GITHUB_SHA']
+          if released:
+              subprocess.run([sys.executable,'-I','-S','-B','tests/test_materialize_released_source.py',
+                  '--output','build/tlscall-source-controls'],check=True)
+              subprocess.run([sys.executable,'-I','-S','-B','tools/materialize_released_source.py',
+                  '--release-checkout','.toolchain/tlscall-release-source',
+                  '--release-commit','3674c212e06ffd0466b3c8803ec6c21f128fe2be',
+                  '--source-inputs','validation/hia-tlscall-released-20261214/source-inputs.json',
+                  '--source-inputs-sha256','450a2ad6c48435898468d6b1aa76ad72c1f1ce3359ca7c8f78da76c81cdba360',
+                  '--release-lock','compatibility/hia-tlscall/toolchain-lock.json',
+                  '--release-lock-sha256','569522343333a3d6be0ddc5a150d4baaa59eeb21307415342e6689326a897c8f',
+                  '--output','build/tlscall-released-source'],check=True)
+              source=root/'build/tlscall-released-source/source'
+              receipt=root/'.toolchain/tlscall-release-source'
+              source_commit='3674c212e06ffd0466b3c8803ec6c21f128fe2be'
+              selected=root/'build/tlscall-released-environment'
+              shutil.copytree(environment,selected)
+              (selected/'workflow-source-commit.txt').write_text(os.environ['GITHUB_SHA']+'\n')
+              (selected/'source-commit.txt').write_text(source_commit+'\n')
+              environment=selected
+          selection=dict(workflow_source_commit=os.environ['GITHUB_SHA'],released=released,
+              producer_source_root=str(source),receipt_source_root=str(receipt),
+              producer_source_commit=source_commit,environment=str(environment))
+          (root/'build/tlscall-source-selection.json').write_text(json.dumps(selection,indent=2,sort_keys=True)+'\n')
+          with open(os.environ['GITHUB_ENV'],'a') as output:
+              for name,value in {'TLSCALL_SOURCE_ROOT':source,'TLSCALL_RECEIPT_ROOT':receipt,
+                  'TLSCALL_SOURCE_COMMIT':source_commit,'TLSCALL_ENVIRONMENT':environment}.items():
+                  output.write(name+'='+str(value)+'\n')
+          PYCODE
       - name: Check syntax and prepare source-only normal and refusal inputs
         run: |
           python3 -I -S -B - <<'PYCODE'
-          import ast,json,sys
+          import ast,json,os,sys
           from pathlib import Path
-          sys.path[:0]=[str(Path('tools').resolve()),str(Path('tests').resolve())]
+          source=Path(os.environ['TLSCALL_SOURCE_ROOT'])
+          sys.path[:0]=[str(source/'tools'),str(source/'tests')]
           for name in ('tools/hia_tlscall_overlay.py','tools/tlscall_contract.py',
               'tools/bootstrap_hia_tlscall.py','tools/record_hia_tlscall_ci.py',
               'tests/test_hia_tlscall_transport.py'):
-              ast.parse(Path(name).read_bytes(),filename=name)
+              ast.parse((source/name).read_bytes(),filename=name)
           import bootstrap_hia_tlscall as producer
           import test_hia_tlscall_transport as qualifier
           output=Path('build/tlscall-prepared');output.mkdir()
@@ -130,9 +180,9 @@ jobs:
       - name: Reproduce two bridge and four full compilers and normal transport
         run: |
           python3 -I -S -B - <<'PYCODE'
-          import subprocess,sys
+          import os,subprocess,sys
           from pathlib import Path
-          command=[sys.executable,'-I','-S','-B','tools/bootstrap_hia_tlscall.py',
+          command=[sys.executable,'-I','-S','-B',str(Path(os.environ['TLSCALL_SOURCE_ROOT'])/'tools/bootstrap_hia_tlscall.py'),
               '--root','.toolchain/hepta-core','--kernel-compiler-dir','build/tlscall-kernel',
               '--disjoint-compiler-dir','build/tlscall-disjoint','--output','build/tlscall-producer']
           if not Path('compatibility/hia-tlscall/toolchain-lock.json').exists():
@@ -141,12 +191,21 @@ jobs:
           PYCODE
       - name: Reread all retained evidence and print the exact proposed or released lock
         run: |
-          python3 -I -S -B tools/record_hia_tlscall_ci.py \
+          GITHUB_SHA="$TLSCALL_SOURCE_COMMIT" python3 -I -S -B "$TLSCALL_RECEIPT_ROOT/tools/record_hia_tlscall_ci.py" \
             --compiler-dir build/tlscall-producer \
             --kernel-checkout .toolchain/hepta-kernel \
             --author-checkout .toolchain/hepta-core \
-            --environment-dir build/tlscall-environment \
+            --environment-dir "$TLSCALL_ENVIRONMENT" \
             --output build/tlscall-ci
+      - name: Recheck the frozen closure and unchanged released validator
+        run: |
+          if test -f build/tlscall-released-source/report.json; then
+            python3 -I -S -B tools/tlscall_released_source.py \
+              --compiler-dir build/tlscall-producer \
+              --source-report build/tlscall-released-source/report.json \
+              --output build/tlscall-released-validation.json
+          fi
+          git diff --exit-code
       - name: Preserve complete original producer and transport evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -154,6 +213,11 @@ jobs:
           name: native-hia-tlscall-${{ github.sha }}
           path: |
             build/tlscall-environment/
+            build/tlscall-released-environment/
+            build/tlscall-released-source/
+            build/tlscall-source-controls/
+            build/tlscall-source-selection.json
+            build/tlscall-released-validation.json
             build/tlscall-prepared/
             build/tlscall-kernel/
             build/tlscall-disjoint/

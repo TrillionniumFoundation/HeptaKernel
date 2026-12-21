@@ -12,6 +12,7 @@ on:
       - compatibility/**
       - docs/native-disk-init-tls-*.md
       - docs/native-hia-tls-prelink.md
+      - validation/hia-tlscall-released-20261214/source-inputs.json
   pull_request:
     paths:
       - .github/workflows/native-disk-init-tls-set.yml
@@ -21,6 +22,7 @@ on:
       - compatibility/**
       - docs/native-disk-init-tls-*.md
       - docs/native-hia-tls-prelink.md
+      - validation/hia-tlscall-released-20261214/source-inputs.json
 
 permissions:
   contents: read
@@ -63,6 +65,13 @@ jobs:
           ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
           path: .toolchain/tls-owned-kernel-source
           persist-credentials: false
+      - name: Read the immutable TLS-call release source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 3674c212e06ffd0466b3c8803ec6c21f128fe2be
+          path: .toolchain/tls-owned-release-source
+          persist-credentials: false
       - name: Read the durable qualified typed-buffer seed archive
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -79,10 +88,12 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-owned-core-source"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-owned-kernel-source"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-owned-seed-source"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/tls-owned-release-source"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git -C .toolchain/tls-owned-core-source rev-parse HEAD)" = f33d8da316de8fdf27b504371f1a5310997ff548
           test "$(git -C .toolchain/tls-owned-kernel-source rev-parse HEAD)" = 565ee9bb13c06e6aaf748611747617379b76c4c2
           test "$(git -C .toolchain/tls-owned-seed-source rev-parse HEAD)" = 186f95939a37f129497d0369aee9e545f5a87870
+          test "$(git -C .toolchain/tls-owned-release-source rev-parse HEAD)" = 3674c212e06ffd0466b3c8803ec6c21f128fe2be
           git diff --exit-code
           mkdir -p build/tls-owned/environment
           git rev-parse HEAD > build/tls-owned/environment/source-commit.txt
@@ -102,10 +113,21 @@ jobs:
           python3 -I -S -B tools/bootstrap_hia_link_disjoint.py \
             --root .toolchain/tls-owned-core-source \
             --kernel-compiler-dir build/tls-owned/kernel --output build/tls-owned/disjoint
-          python3 -I -S -B tools/bootstrap_hia_tlscall.py \
-            --root .toolchain/tls-owned-core-source \
-            --kernel-compiler-dir build/tls-owned/kernel \
-            --disjoint-compiler-dir build/tls-owned/disjoint --output build/tls-owned/tlscall
+          python3 -I -S -B tests/test_materialize_released_source.py \
+            --output build/tls-owned-materializer-controls
+          python3 -I -S -B tools/materialize_released_source.py \
+            --release-checkout .toolchain/tls-owned-release-source \
+            --release-commit 3674c212e06ffd0466b3c8803ec6c21f128fe2be \
+            --source-inputs validation/hia-tlscall-released-20261214/source-inputs.json \
+            --source-inputs-sha256 450a2ad6c48435898468d6b1aa76ad72c1f1ce3359ca7c8f78da76c81cdba360 \
+            --release-lock compatibility/hia-tlscall/toolchain-lock.json \
+            --release-lock-sha256 569522343333a3d6be0ddc5a150d4baaa59eeb21307415342e6689326a897c8f \
+            --output build/tls-owned/tlscall-released-source
+          python3 -I -S -B build/tls-owned/tlscall-released-source/source/tools/bootstrap_hia_tlscall.py \
+            --root "$GITHUB_WORKSPACE/.toolchain/tls-owned-core-source" \
+            --kernel-compiler-dir "$GITHUB_WORKSPACE/build/tls-owned/kernel" \
+            --disjoint-compiler-dir "$GITHUB_WORKSPACE/build/tls-owned/disjoint" \
+            --output "$GITHUB_WORKSPACE/build/tls-owned/tlscall"
       - name: Rebuild the qualified typed privileged producer
         run: |
           python3 -I -S -B tools/prepare_x86_tls_snapshot_compiler.py \
@@ -121,6 +143,7 @@ jobs:
             --core-compiler build/tls-owned/core/native-compiler \
             --ordinary-compiler build/tls-owned/disjoint/compiler-rebuilt-2 \
             --tlscall-compiler build/tls-owned/tlscall/compiler-rebuilt-2 \
+            --tlscall-source-report build/tls-owned/tlscall-released-source/report.json \
             --tls-compiler build/tls-owned/kernel-tls/compiler-3 \
             --output build/tls-owned/prelink
       - name: Build the ordinary owner and verify complete transaction effects
@@ -141,6 +164,7 @@ jobs:
             --snapshot-native-report build/tls-owned/snapshot-native/report.json \
             --set-native-report build/tls-owned/set-native/report.json \
             --tlscall-compiler-dir build/tls-owned/tlscall \
+            --tlscall-source-report build/tls-owned/tlscall-released-source/report.json \
             --core-compiler build/tls-owned/core/native-compiler --output build/tls-owned/coordinator-native
       - name: Observe current-return and stale-receipt handling through ordinary doubles
         run: |
@@ -157,6 +181,10 @@ jobs:
             --output build/tls-owned/coordinator-normal
       - name: Reread complete source and retained output bindings
         run: |
+          python3 -I -S -B tools/tlscall_released_source.py \
+            --compiler-dir build/tls-owned/tlscall \
+            --source-report build/tls-owned/tlscall-released-source/report.json \
+            --output build/tls-owned/tlscall-released-validation.json
           python3 -I -S -B tools/record_disk_init_tls_set_ci.py \
             --campaign build/tls-owned --output build/tls-owned-ci
           git diff --exit-code
@@ -167,6 +195,7 @@ jobs:
           name: native-hia-owned-tls-set-${{ github.sha }}
           path: |
             build/tls-owned/
+            build/tls-owned-materializer-controls/
             build/tls-owned-ci/
           include-hidden-files: true
           if-no-files-found: error

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import author_disk_init_tls_set as author
 import bootstrap_hia_tlscall as producer
+import tlscall_released_source as released_producer
 import check_hia_kernel_tls_stack as stack
 import disk_init_tls_owner_build_support as owner
 import hia_tls_prelink as prelink
@@ -34,7 +35,7 @@ OBJECT_ROLES = ('coordinator', 'owner', 'planner', 'snapshot', 'set')
 
 def source_paths():
     return sorted(set(owner.source_paths()) | set(snapshot.source_paths()) | set(terminal.source_paths()) |
-                  set(producer.input_paths()) | set(stack.source_paths()) |
+                  set(producer.input_paths()) | set(stack.source_paths()) | set(released_producer.source_paths()) |
                   {SOURCE, ABI, DOC, Path(__file__).resolve(), Path(author.__file__).resolve(),
                    Path(prelink.__file__).resolve(), prelink.SOURCE, prelink.LOCK, producer.LOCK})
 
@@ -111,7 +112,7 @@ def verify_provider_reports(paths):
 
 
 def build(output, *, owner_native_report, snapshot_native_report, set_native_report,
-          tlscall_compiler_dir, core_compiler):
+          tlscall_compiler_dir, core_compiler, tlscall_source_report=None):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     result = dict(schema=SCHEMA, status='FAIL', output=str(output),
@@ -122,7 +123,9 @@ def build(output, *, owner_native_report, snapshot_native_report, set_native_rep
                          set=str(Path(set_native_report).resolve()))
         owned, sampled, applied = verify_provider_reports(providers)
         directory = Path(tlscall_compiler_dir).resolve()
-        qualification = producer.validate_compiler(directory)
+        source_receipt = identity(tlscall_source_report) if tlscall_source_report is not None else None
+        qualification = (released_producer.validate_compiler(directory, source_receipt['path'])
+                         if source_receipt is not None else producer.validate_compiler(directory))
         compiler = directory / 'compiler-rebuilt-2'
         core = Path(core_compiler).resolve()
         assert sha(core.read_bytes()) == json.loads(producer.CORE_LOCK.read_bytes())['compiler_sha256']
@@ -146,6 +149,7 @@ def build(output, *, owner_native_report, snapshot_native_report, set_native_rep
         result.update(status='COMPILED', source_binding=binding, source_inputs=inputs,
                       provider_reports={role: identity(path) for role, path in providers.items()},
                       compiler_qualification=qualification, compiler=identity(compiler), core_compiler=identity(core),
+                      tlscall_source_materialization=source_receipt,
                       coordinator=coordinator, objects=objects, object_roles=list(OBJECT_ROLES),
                       linked=linked, linked_image=identity(graph_path),
                       stack=measure_stack(graph_path))
@@ -174,7 +178,14 @@ def verify(result):
     assert result['objects']['set'] == applied['caller']['object']
     assert identity(result['compiler']['path']) == result['compiler']
     assert identity(result['core_compiler']['path']) == result['core_compiler']
-    assert result['compiler_qualification'] == producer.validate_compiler(Path(result['compiler']['path']).parent)
+    source_receipt = result.get('tlscall_source_materialization')
+    directory = Path(result['compiler']['path']).parent
+    if source_receipt is not None:
+        assert identity(source_receipt['path']) == source_receipt
+        qualification = released_producer.validate_compiler(directory, source_receipt['path'])
+    else:
+        qualification = producer.validate_compiler(directory)
+    assert result['compiler_qualification'] == qualification
     assert result['core_compiler']['sha256'] == json.loads(producer.CORE_LOCK.read_bytes())['compiler_sha256']
     caller = result['coordinator']
     assert caller['source'] == identity(SOURCE) and caller['compiler'] == result['compiler']
@@ -220,10 +231,12 @@ def main():
     for name in ('owner-native-report', 'snapshot-native-report', 'set-native-report',
                  'tlscall-compiler-dir', 'core-compiler', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--tlscall-source-report', type=Path)
     args = parser.parse_args()
     report = build(args.output, owner_native_report=args.owner_native_report,
                    snapshot_native_report=args.snapshot_native_report, set_native_report=args.set_native_report,
-                   tlscall_compiler_dir=args.tlscall_compiler_dir, core_compiler=args.core_compiler)
+                   tlscall_compiler_dir=args.tlscall_compiler_dir, core_compiler=args.core_compiler,
+                   tlscall_source_report=args.tlscall_source_report)
     verify(json.loads((args.output / 'report.json').read_bytes()))
     print(json.dumps(dict(status=report['status'], object=report['coordinator']['object'],
                           graph=report['linked']['graph'], required_stack_bytes=report['stack']['required_stack_bytes'])))

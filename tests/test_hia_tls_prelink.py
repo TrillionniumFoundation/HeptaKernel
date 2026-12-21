@@ -18,6 +18,7 @@ import kernel_buffer_contract
 import tlscall_contract
 import bootstrap_hia_link_disjoint
 import bootstrap_hia_tlscall
+import tlscall_released_source
 import bootstrap_hia_kernel_tls
 from hia_link_scalar_support import elf, gate_call, sha
 
@@ -94,6 +95,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('core-compiler', 'ordinary-compiler', 'tlscall-compiler', 'tls-compiler', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--tlscall-source-report', type=Path)
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -101,7 +103,9 @@ def main():
     assert tls_compiler.resolve() == args.tls_compiler.resolve()
     qualifications = dict(
         ordinary=bootstrap_hia_link_disjoint.validate_compiler(args.ordinary_compiler.resolve().parent),
-        tlscall=bootstrap_hia_tlscall.validate_compiler(args.tlscall_compiler.resolve().parent),
+        tlscall=(tlscall_released_source.validate_compiler(args.tlscall_compiler.resolve().parent,
+                  args.tlscall_source_report) if args.tlscall_source_report is not None else
+                  bootstrap_hia_tlscall.validate_compiler(args.tlscall_compiler.resolve().parent)),
         tls=dict(path=str(tls_compiler), compiler_sha256=sha(tls_compiler.read_bytes()),
                  report_sha256=sha((tls_compiler.parent / 'report.json').read_bytes())))
     for name, executable in (('ordinary', args.ordinary_compiler), ('tlscall', args.tlscall_compiler)):
@@ -201,6 +205,8 @@ def main():
         raise AssertionError('Changed linked text was accepted')
     report = dict(schema='heptakernel.hia-tls-prelink-qualification.v1', status='PASS',
                   gate=gate_receipt, compiler_qualifications=qualifications,
+                  tlscall_source_materialization=(tlscall_released_source.identity(args.tlscall_source_report)
+                      if args.tlscall_source_report is not None else None),
                   observations=observations, linked=linked,
                   original_tls_provider_objects=True, host_subject_calls=0,
                   altered_linked_text_rejected=True,
