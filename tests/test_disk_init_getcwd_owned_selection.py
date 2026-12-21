@@ -134,6 +134,72 @@ class OwnedSelectionTests(unittest.TestCase):
         return support.inspect_reports(*(self.paths[name] for name in support.REPORT_NAMES[:4]),
                                        vm_frame_report=vm_frame_report)
 
+    def add_real_boolean_claims(self):
+        """Boolean-path projection of fresh candidate/VM/provider reports.
+
+        Retain the fixture's synthetic ELF/provenance status. These are the
+        complete nested boolean ``*_count`` paths observed in those reports,
+        not permission to treat real integer counts as booleans.
+        """
+        self.original['schema'] = 'heptakernel.disk-init-vm-runtime-native-build.v1'
+        self.ordinary['schema'] = 'heptakernel.disk-init-usercopy-providers-build.v1'
+        self.candidate['schema'] = 'heptakernel.disk-init-getcwd-owned-frame-native-build.v1'
+        paths = {
+            'candidate': (
+                'binding.contract.getcwd.caller_capacity_never_used_as_transfer_count',
+                'binding.contract.predecessor.all_contract_fields_retained.positional_vectored.negative_offset_rejected_for_zero_count',
+                'binding.predecessor.contract.positional_vectored.negative_offset_rejected_for_zero_count',
+            ),
+            'original': (
+                'anon_coordinator.base_pmm.graph.prelink.selected_by_object_count',
+                'anon_coordinator.models.graph.prelink.selected_by_object_count',
+                'anon_coordinator.ownership.graph.prelink.selected_by_object_count',
+                'base_runtime_native.boot_graph.prelink.selected_by_object_count',
+                'base_runtime_native.boot_policy.graph.prelink.selected_by_object_count',
+                'base_runtime_native.boot_policy.paging_binding.contract.user_memory_claim.each_arena_index_below_arena_count',
+                'base_runtime_native.frame_bridge.graph.prelink.selected_by_object_count',
+                'base_runtime_native.init_pages.graph.prelink.selected_by_object_count',
+                'base_runtime_native.init_stack.graph.prelink.selected_by_object_count',
+                'base_runtime_native.ordinary_graph.prelink.selected_by_object_count',
+                'base_runtime_native.pmm.graph.prelink.selected_by_object_count',
+                'base_runtime_native.pmm_graph.prelink.selected_by_object_count',
+                'base_runtime_native.user_memory_claim.base_pmm.graph.prelink.selected_by_object_count',
+                'base_runtime_native.user_memory_claim.graph.prelink.selected_by_object_count',
+                'boot_graph.prelink.selected_by_object_count',
+                'boot_policy.graph.prelink.selected_by_object_count',
+                'boot_policy.paging_binding.contract.user_memory_claim.each_arena_index_below_arena_count',
+                'frame_bridge.graph.prelink.selected_by_object_count',
+                'init_pages.graph.prelink.selected_by_object_count',
+                'init_stack.graph.prelink.selected_by_object_count',
+                'ordinary_graph.prelink.selected_by_object_count',
+                'pmm.graph.prelink.selected_by_object_count',
+                'pmm_graph.prelink.selected_by_object_count',
+                'user_memory_claim.base_pmm.graph.prelink.selected_by_object_count',
+                'user_memory_claim.graph.prelink.selected_by_object_count',
+            ),
+            'ordinary': (
+                'graph.prelink.selected_by_object_count',
+                'planner.base_ownership.graph.prelink.selected_by_object_count',
+                'planner.binding.contract.request.vfs_preflight_already_admitted_count',
+                'planner.graph.prelink.selected_by_object_count',
+                'vfs.prelink.selected_by_object_count',
+                'vfs.read.prelink.selected_by_object_count',
+                'vfs.write.prelink.selected_by_object_count',
+                'vfs.write.source_binding.zero_prefix_sparse_hole_semantics.cursor_advances_only_after_positive_written_count',
+            ),
+        }
+        locations = []
+        for report_name, names in paths.items():
+            for name in names:
+                parts = name.split('.')
+                parent = getattr(self, report_name)
+                for part in parts[:-1]:
+                    parent = parent.setdefault(part, {})
+                parent[parts[-1]] = True
+                locations.append((report_name, name, parent, parts[-1]))
+        self.write_reports()
+        return locations
+
     def cli_arguments(self):
         return [argument for name in support.REPORT_NAMES[:4]
                 for argument in ('--' + name.replace('_', '-') + '-report', str(self.paths[name]))]
@@ -407,6 +473,64 @@ class OwnedSelectionTests(unittest.TestCase):
     def test_compiler_qualification_must_match_retained_original(self):
         self.ordinary['toolchains']['views']['fixture'] = 'different qualification'
         self.reject('Ordinary compiler qualification differs')
+
+    def test_real_report_boolean_paths_preserve_selection_and_provenance_checks(self):
+        locations = self.add_real_boolean_claims()
+        self.assertEqual(len(locations), 36)
+        before = self.snapshot()
+        observed = self.select()
+        self.assertEqual(observed['selected_object_count'], 77)
+        self.assertEqual(self.snapshot(), before)
+        self.verifiers['original'].assert_called_once_with(self.original)
+        for name in ('candidate', 'ordinary', 'vm_frame'):
+            self.verifiers[name].assert_called_once_with(getattr(self, name))
+        self.assertEqual(self.verifiers['transfer'].call_args_list,
+                         [mock.call(self.transfer), mock.call(self.transfer, self.original)])
+        for name in support.FALSE_CLAIMS:
+            self.assertIs(observed[name], False)
+
+    def test_real_boolean_claims_require_exact_true_not_integer_or_false(self):
+        for report_name, name, parent, field in self.add_real_boolean_claims():
+            for invalid in (False, 0, 1, 1.0, 'true', None, [], {}):
+                with self.subTest(report=report_name, field=name, invalid=invalid):
+                    parent[field] = invalid
+                    self.reject('Boolean admission claim differs')
+                    parent[field] = True
+
+    def test_same_boolean_names_outside_owner_paths_are_rejected(self):
+        locations = self.add_real_boolean_claims()
+        for field in sorted({row[3] for row in locations}):
+            for report_name in ('original', 'ordinary', 'candidate', 'transfer'):
+                with self.subTest(report=report_name, field=field):
+                    report = getattr(self, report_name)
+                    report['unrelated'] = {'prelink': {field: True}}
+                    self.reject('Boolean cannot replace an integer')
+                    del report['unrelated']
+
+    def test_boolean_path_exception_requires_the_exact_owner_schema(self):
+        self.add_real_boolean_claims()
+        for name in ('original', 'ordinary', 'candidate'):
+            report = getattr(self, name)
+            original_schema = report['schema']
+            for invalid in (None, 'heptakernel.unrelated-report.v1'):
+                with self.subTest(report=name, schema=invalid):
+                    report['schema'] = invalid
+                    self.reject('Boolean cannot replace an integer')
+                    report['schema'] = original_schema
+
+    def test_real_boolean_claims_do_not_allow_other_boolean_counts(self):
+        self.add_real_boolean_claims()
+        for invalid in (False, True):
+            with self.subTest(value=invalid):
+                self.original['unrecognized_count'] = invalid
+                self.reject('Boolean cannot replace an integer')
+        del self.original['unrecognized_count']
+
+    def test_real_boolean_claims_do_not_override_an_original_verifier_refusal(self):
+        self.add_real_boolean_claims()
+        self.verifiers['original'].side_effect = ValueError('original provenance refused')
+        with self.assertRaisesRegex(ValueError, 'original provenance refused'):
+            self.select()
 
     def test_boolean_source_bytes_cannot_equal_one(self):
         self.original['source_inputs'][str(self.common_source)]['bytes'] = True

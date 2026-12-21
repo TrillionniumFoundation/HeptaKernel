@@ -239,12 +239,18 @@ the saved selection evidence rather than being silently normalized away.
 ### Offline regression and qualification boundary
 
 The dedicated workflow retains the existing **23 + 34 + 18 + 42 = 117** tests
-and adds **61 selection tests**, for **178 offline test cases** in those five
+and includes **67 selection tests**, for **184 offline test cases** in those five
 suites. It also retains the deterministic author check and invokes the
-selection CLI with `--help`. The 61-test suite exercises normal selection,
+selection CLI with `--help`. The 67-test suite exercises normal selection,
 implicit and explicit VM-frame reports, JSON stdout, saved-report rebuilds,
 stale newfstatat, the old caller, missing inputs, path/export collisions,
 boolean/integer confusion, altered claims and input changes during readback.
+
+The [real-report type preflight repair](../validation/getcwd-owned-type-preflight-20261221/README.md)
+recognizes 36 exact boolean-declaration paths in three original schemas while
+retaining strict numeric counts and all original provenance verifiers. Five
+real native-build reports passed this type-only preflight. It adds no native
+or guest execution credit.
 
 Successful selection fixtures use synthetic ELF bytes and explicitly mocked
 compiler provenance while retaining real object parsers, sealed snapshots and

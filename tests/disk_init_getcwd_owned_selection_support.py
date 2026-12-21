@@ -35,6 +35,49 @@ INTEGER_FIELDS = frozenset(('bytes', 'kind', 'symbol', 'offset', 'addend', 'cont
     'empty_path_identical_compiles', 'native_calls', 'actual_privileged_calls', 'guest_executions',
     'actual_guest_executions', 'assembly_frame_adapter_calls', 'root_bytes', 'root_alignments'))
 
+# Boolean admission declarations with a ``_count`` suffix are scoped to their
+# complete report schema and JSON path. The original owners still verify the
+# complete source, compiler and native-prelink provenance below.
+# Owners: build_hia_linux_vfs_dispatch.py (prelink selection),
+# disk_init_memory_build_support.py (arena ABI), author_disk_init_usercopy_plan.py
+# (preflight ABI), vfs_write_commit_support.py (write-cursor semantics),
+# author_disk_init_getcwd_owned_frame.py (two-byte transfer), and
+# disk_init_usercopy_frame_build_support.py (retained positional-I/O ABI).
+_VM_PRELINK_PATHS = tuple(tuple(path.split('.')) for path in (
+    'boot_graph.prelink', 'boot_policy.graph.prelink', 'frame_bridge.graph.prelink',
+    'init_pages.graph.prelink', 'init_stack.graph.prelink', 'ordinary_graph.prelink',
+    'pmm.graph.prelink', 'pmm_graph.prelink',
+    'user_memory_claim.base_pmm.graph.prelink', 'user_memory_claim.graph.prelink'))
+TRUE_BOOLEAN_COUNT_PATHS = {
+    'heptakernel.disk-init-getcwd-owned-frame-native-build.v1': frozenset((
+        ('binding', 'contract', 'getcwd', 'caller_capacity_never_used_as_transfer_count'),
+        ('binding', 'contract', 'predecessor', 'all_contract_fields_retained',
+         'positional_vectored', 'negative_offset_rejected_for_zero_count'),
+        ('binding', 'predecessor', 'contract', 'positional_vectored',
+         'negative_offset_rejected_for_zero_count'),
+    )),
+    'heptakernel.disk-init-vm-runtime-native-build.v1': frozenset(
+        prefix + path + ('selected_by_object_count',)
+        for prefix in ((), ('base_runtime_native',)) for path in _VM_PRELINK_PATHS
+    ) | frozenset(
+        ('anon_coordinator', owner, 'graph', 'prelink', 'selected_by_object_count')
+        for owner in ('base_pmm', 'models', 'ownership')
+    ) | frozenset(
+        prefix + ('boot_policy', 'paging_binding', 'contract', 'user_memory_claim',
+                  'each_arena_index_below_arena_count')
+        for prefix in ((), ('base_runtime_native',))
+    ),
+    'heptakernel.disk-init-usercopy-providers-build.v1': frozenset(
+        tuple(path.split('.')) + ('selected_by_object_count',) for path in (
+            'graph.prelink', 'planner.base_ownership.graph.prelink',
+            'planner.graph.prelink', 'vfs.prelink', 'vfs.read.prelink', 'vfs.write.prelink')
+    ) | frozenset((
+        ('planner', 'binding', 'contract', 'request', 'vfs_preflight_already_admitted_count'),
+        ('vfs', 'write', 'source_binding', 'zero_prefix_sparse_hole_semantics',
+         'cursor_advances_only_after_positive_written_count'),
+    )),
+}
+
 
 def _json_bytes(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
@@ -82,16 +125,18 @@ def _integer(value, expected, name):
     require(type(value) is int and value == expected, 'Integer count differs: ' + name)
 
 
-def _reject_boolean_integers(value, field=''):
-    if type(value) is bool:
+def _reject_boolean_integers(value, field='', *, schema=None, path=()):
+    if path in TRUE_BOOLEAN_COUNT_PATHS.get(schema, ()):
+        require(value is True, 'Boolean admission claim differs: ' + '.'.join(path))
+    elif type(value) is bool:
         require(field not in INTEGER_FIELDS and not field.endswith('_count'),
                 'Boolean cannot replace an integer: ' + field)
     elif type(value) is dict:
         for name, child in value.items():
-            _reject_boolean_integers(child, name)
+            _reject_boolean_integers(child, name, schema=schema, path=path + (name,))
     elif type(value) is list:
-        for child in value:
-            _reject_boolean_integers(child, field)
+        for index, child in enumerate(value):
+            _reject_boolean_integers(child, field, schema=schema, path=path + (index,))
 
 
 def _input_scope(report):
@@ -246,7 +291,7 @@ def inspect_reports(original_report, candidate_report, ordinary_report, transfer
     require(len({receipt['path'] for receipt in receipts.values()}) == 5, 'Duplicate input report path')
     for name, report in reports.items():
         require(report.get('status') == 'COMPILED', 'Incomplete input report: ' + name)
-        _reject_boolean_integers(report)
+        _reject_boolean_integers(report, schema=report.get('schema'))
         _input_scope(report)
     _same(reports['vm_frame'], original['vm_frame'], 'Explicit VM frame differs from the retained original')
     _integer(original['linked_object_count'], 64, 'original linked_object_count')
