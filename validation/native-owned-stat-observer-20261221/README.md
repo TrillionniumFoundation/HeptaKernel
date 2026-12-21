@@ -35,12 +35,40 @@ The owned-pathname R2 campaign again received an external cancellation request a
 
 The default image is unchanged. This publication does not establish one-source 82-target success. Full Linux acceptance remains **HOLD**.
 
+## Independent saved-path completion
+
+The [new saved-evidence qualification](guest-r2-path-saved-completion/README.md)
+completed both original input verifiers and replayed the complete original
+memory observer for all four retained PC/Q35 cases. It qualifies **122 historical
+returns** with full readonly QMP/program binding, 553 frozen native source
+inputs, 233 module origins and 168 preserved verifier functions. The original
+R2 reports remain FAIL and the original process remains cancelled; the new
+qualification is recorded separately and performs zero new guest boots or
+syscalls.
+
+The [exact dependency recovery](exact-dependency-recovery/README.md) restored
+25 missing predecessor reports at their original lengths and SHA-256 digests.
+Three complete reports came from retained embedded objects; 22 came from the
+frozen additive producer chain. No surviving file was replaced. The resulting
+full inventory verifies 22,797 identities and 1,261,659,040 bytes.
+
+The source helper now rejects non-integer QMP IDs and preserves full-width
+integers while comparing the original JSON representation of tuples and lists.
+All 44 regression tests pass; the prior helper fails four newly added
+representation/type cases. The [root publication review](guest-r2-path-saved-completion/root-publication-review.json)
+binds all 23 supplied files, all 1,408 members of the recovery, interrupted and
+completion archives, all 865,000,753 original member bytes, and the complete
+compressed qualification report. Its retained first attempt used an incorrect
+receipt field name after finishing the archive readback; the corrected review
+preserves that receipt and changes no original qualification or evidence.
+
 ## Reproduction
 
 ```sh
 python3 -I -S -B tests/test_disk_init_owned_stat_root_oracle.py
 python3 -I -S -B tests/test_disk_init_owned_stat_metadata_oracle.py
 python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
+python3 -I -S -B tests/test_disk_init_owned_path_evidence_completion.py
 ```
 
 The existing Make targets use the current checkout. Separately retained runtimes use `tools/run_disk_init_owned_stat_observer.py` or `tools/run_disk_init_owned_stat_metadata_observer.py`; their receipts preserve the exact command, both source roots and all imported modules.

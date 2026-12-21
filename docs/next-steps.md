@@ -19,8 +19,9 @@ The independently rebuilt runtime101 image has prior complete saved-report
 verification. The current [source-attributed ledger](../validation/native-ioctl-cloexec-caller-r6-20261221/source-attributed-progress.json)
 records 80 of 82 completed targets against the same native image, using explicitly
 identified observer source revisions. It is not a single-current-source
-82-target result. The remaining targets are owned-path runtime and ioctl CLOEXEC
-runtime. The [original CLOEXEC caller target](../validation/native-ioctl-cloexec-caller-r6-20261221/README.md)
+82-target result. The original owned-path and ioctl CLOEXEC Make campaigns
+retain their interrupted status; a separate owned-path saved-evidence
+qualification is now complete. The [original CLOEXEC caller target](../validation/native-ioctl-cloexec-caller-r6-20261221/README.md)
 completed 734 native caller entries, 668 real-owner calls and 430 successful
 CLOEXEC calls, with all 360 source inputs and 860 complete root blobs retained.
 The retained frame campaign completed 7,004 native calls; the corrected metadata
@@ -41,11 +42,22 @@ The selected predecessor report was subsequently found missing and restored
 byte-for-byte from the physical-claim archive (38,362,570 bytes, SHA256
 `4b009f18e9f1b743aaa2bd7c56695fe0c6f41e2dc08cc3f2784c83b95179c398`).
 The original CLOEXEC caller Make target subsequently completed with exit zero,
-including its runtime prerequisite and final input checks. A later full dependency
-inventory found missing nested historical report files while every surviving
-artifact matched its recorded bytes. Exact report recovery and independent
-saved-case completion are still required for the two interrupted guest targets;
-file restoration itself adds no execution or qualification.
+including its runtime prerequisite and final input checks. The [exact dependency recovery](../validation/native-owned-stat-observer-20261221/exact-dependency-recovery/README.md)
+subsequently restored all 25 missing nested reports at their retained original
+lengths and SHA-256 digests, without replacing surviving files. The complete
+inventory now closes all 22,797 identities and 1,261,659,040 bytes.
+
+The [independent owned-path saved completion](../validation/native-owned-stat-observer-20261221/guest-r2-path-saved-completion/README.md)
+then completed both original input verifiers, all four original complete memory
+observers, full readonly QMP/program binding and final source/evidence rereads.
+It qualifies 122 historical returns against 553 frozen native source inputs,
+233 imported module origins and 168 original verifier-function bindings.
+All 44 replay regressions pass. The original FAIL/cancelled campaign and its
+Make exit remain unchanged; this separate qualification adds no guest boot or
+syscall execution. The CLOEXEC runtime still awaits its own complete saved
+evidence qualification. Recovery, original interrupted evidence and the new
+completion are retained in three complete capsules; the independent root review
+checked all 1,408 members and 865,000,753 original bytes.
 
 The [callback-finish transport repair](../validation/callback-finish-transport-repair-20261221/README.md)
 now binds the preserved runtime100 direct-finish observer after runtime101
