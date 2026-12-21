@@ -228,6 +228,18 @@ jobs:
             --output build/tls-owned/capture-normal
           python3 -I -S -B tests/test_disk_init_tls_capture.py \
             --verify build/tls-owned/capture-normal/report.json
+      - name: Qualify the retained-pair TLS transfer v2 state machine
+        run: |
+          python3 -I -S -B tools/author_tls_taskpair_transfer_v2.py --check
+          python3 -I -S -B tests/tls_taskpair_transfer_v2_build_support.py \
+            --core-compiler build/tls-owned/core/native-compiler \
+            --disjoint-compiler-dir build/tls-owned/disjoint \
+            --output build/tls-owned/taskpair-transfer-native
+          python3 -I -S -B tests/test_tls_taskpair_transfer_v2_host.py \
+            --native-report build/tls-owned/taskpair-transfer-native/report.json \
+            --output build/tls-owned/taskpair-transfer-host
+          python3 -I -S -B tests/test_tls_taskpair_transfer_v2_host.py \
+            --verify build/tls-owned/taskpair-transfer-host/report.json
       - name: Reread complete source and retained output bindings
         run: |
           python3 -I -S -B tools/tlscall_released_source.py \
