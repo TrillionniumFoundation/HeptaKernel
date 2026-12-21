@@ -1,0 +1,142 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_workspace_claim)
+import native_default_task_workspace_admit(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_workspace_claim(boot:readbuf,control:mutbuf,payload:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,control:mutbuf,payload:mutbuf)
+  boot_bytes:usize = buffer.len(boot)
+  want_boot:usize = const() {"value":16384}
+  boot_ok:bool = compare.eq(boot_bytes,want_boot)
+  control_bytes:usize = buffer.len(control)
+  want_control:usize = const() {"value":24640}
+  control_ok:bool = compare.eq(control_bytes,want_control)
+  payload_bytes:usize = buffer.len(payload)
+  want_payload:usize = const() {"value":1048576}
+  payload_ok:bool = compare.eq(payload_bytes,want_payload)
+  roots_ok:bool = bool.and(boot_ok,control_ok)
+  shapes_ok:bool = bool.and(roots_ok,payload_ok)
+  branch shapes_ok fresh(boot,control,payload) invalid()
+block fresh(fresh_boot:readbuf,fresh_control:mutbuf,fresh_payload:mutbuf)
+  pristine:bool = call(fresh_control) {"function":"workspace_claim_fresh"}
+  branch pristine admit(fresh_boot,fresh_control,fresh_payload) busy()
+block admit(admit_boot:readbuf,admit_control:mutbuf,admit_payload:mutbuf)
+  phase_at:usize = const() {"value":0}
+  admitting:u64 = const() {"value":1}
+  phase_written:u32 = call(admit_control,phase_at,admitting) {"function":"workspace_claim_write_word"}
+  calls_at:usize = const() {"value":16}
+  one_call:u64 = const() {"value":1}
+  calls_written:u32 = call(admit_control,calls_at,one_call) {"function":"workspace_claim_write_word"}
+  record_at:usize = const() {"value":64}
+  record_bytes:usize = const() {"value":24576}
+  record:mutbuf = borrow.mut_range(admit_control,record_at,record_bytes)
+  admitted:u64 = call(admit_boot,record) {"function":"native_default_task_workspace_admit"}
+  _ = loan.end(record)
+  status_at:usize = const() {"value":24}
+  status_written:u32 = call(admit_control,status_at,admitted) {"function":"workspace_claim_write_word"}
+  zero_status:u64 = const() {"value":0}
+  accepted:bool = compare.eq(admitted,zero_status)
+  branch accepted clear(admit_control,admit_payload) refused(admit_control,admitted)
+block refused(failed_control:mutbuf,failed_status:u64)
+  failed_phase_at:usize = const() {"value":0}
+  failed_phase:u64 = const() {"value":4}
+  failed_written:u32 = call(failed_control,failed_phase_at,failed_phase) {"function":"workspace_claim_write_word"}
+  ret(failed_status)
+block clear(clear_control:mutbuf,clear_payload:mutbuf)
+  clearing_at:usize = const() {"value":0}
+  clearing_phase:u64 = const() {"value":2}
+  clearing_written:u32 = call(clear_control,clearing_at,clearing_phase) {"function":"workspace_claim_write_word"}
+  cleared:u32 = call(clear_payload) {"function":"workspace_claim_zero"}
+  generation_at:usize = const() {"value":8}
+  generation:u64 = const() {"value":1}
+  generation_written:u32 = call(clear_control,generation_at,generation) {"function":"workspace_claim_write_word"}
+  zeroed_at:usize = const() {"value":32}
+  zeroed_bytes:u64 = const() {"value":1048576}
+  zeroed_written:u32 = call(clear_control,zeroed_at,zeroed_bytes) {"function":"workspace_claim_write_word"}
+  physical_at:usize = const() {"value":40}
+  physical_base:u64 = const() {"value":6422528}
+  physical_written:u32 = call(clear_control,physical_at,physical_base) {"function":"workspace_claim_write_word"}
+  length_at:usize = const() {"value":48}
+  length:u64 = const() {"value":1048576}
+  length_written:u32 = call(clear_control,length_at,length) {"function":"workspace_claim_write_word"}
+  retained_at:usize = const() {"value":0}
+  retained_phase:u64 = const() {"value":3}
+  retained_written:u32 = call(clear_control,retained_at,retained_phase) {"function":"workspace_claim_write_word"}
+  lease_at:usize = const() {"value":56}
+  lease:u64 = const() {"value":1}
+  lease_written:u32 = call(clear_control,lease_at,lease) {"function":"workspace_claim_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block busy()
+  ebusy:u64 = const() {"value":18446744073709551600}
+  ret(ebusy)
+end
+fn workspace_claim_fresh(control:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(control:mutbuf)
+  first:usize = const() {"value":0}
+  jump loop(control,first)
+block loop(loop_control:mutbuf,index:usize)
+  header_bytes:usize = const() {"value":64}
+  more:bool = compare.lt(index,header_bytes)
+  branch more byte(loop_control,index) yes()
+block byte(byte_control:mutbuf,byte_index:usize)
+  value:u8 = buffer.load(byte_control,byte_index)
+  zero:u8 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  branch empty next(byte_control,byte_index) no()
+block next(next_control:mutbuf,previous:usize)
+  step:usize = const() {"value":1}
+  following:usize = int.add.wrap(previous,step)
+  jump loop(next_control,following)
+block yes()
+  yes_zero:u64 = const() {"value":0}
+  yes_value:bool = compare.eq(yes_zero,yes_zero)
+  ret(yes_value)
+block no()
+  no_zero:u64 = const() {"value":0}
+  no_one:u64 = const() {"value":1}
+  no_value:bool = compare.eq(no_zero,no_one)
+  ret(no_value)
+end
+fn workspace_claim_zero(payload:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(payload:mutbuf)
+  first:usize = const() {"value":0}
+  jump loop(payload,first)
+block loop(loop_payload:mutbuf,index:usize)
+  payload_bytes:usize = const() {"value":1048576}
+  more:bool = compare.lt(index,payload_bytes)
+  branch more byte(loop_payload,index) done()
+block byte(byte_payload:mutbuf,byte_index:usize)
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(byte_payload,byte_index,zero)
+  step:usize = const() {"value":1}
+  following:usize = int.add.wrap(byte_index,step)
+  jump loop(byte_payload,following)
+block done()
+  result:u32 = const() {"value":0}
+  ret(result)
+end
+fn workspace_claim_write_word(control:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(control:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(control,at,value,first)
+block loop(loop_control:mutbuf,offset:usize,word:u64,index:usize)
+  width:usize = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more byte(loop_control,offset,word,index) done()
+block byte(byte_control:mutbuf,byte_at:usize,byte_word:u64,byte_index:usize)
+  position:usize = int.add.wrap(byte_at,byte_index)
+  bits:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(byte_index,bits)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(byte_word,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_control,position,octet)
+  step:usize = const() {"value":1}
+  following:usize = int.add.wrap(byte_index,step)
+  jump loop(byte_control,byte_at,byte_word,following)
+block done()
+  result:u32 = const() {"value":0}
+  ret(result)
+end

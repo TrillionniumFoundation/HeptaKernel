@@ -1,0 +1,93 @@
+{
+  "schema": "heptakernel.disk-init-workspace-claim-abi.v1",
+  "status": "SPECIFICATION_ONLY",
+  "source": "src/disk_init_workspace_claim.hepta",
+  "source_sha256": "3799876670c77450730976724b07264edb9110936febd35b51e2bc5ddaf39f7a",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "export": "native_disk_init_workspace_claim",
+  "parameters": [
+    "readbuf",
+    "mutbuf",
+    "mutbuf"
+  ],
+  "result": "u64",
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "root_count": 3,
+  "exact_root_bytes": [
+    16384,
+    24640,
+    1048576
+  ],
+  "control_header_bytes": 64,
+  "admission_record": [
+    64,
+    24576
+  ],
+  "control_words": {
+    "phase": 0,
+    "generation": 8,
+    "admit_calls": 16,
+    "admit_status": 24,
+    "zeroed_bytes": 32,
+    "physical_base": 40,
+    "physical_bytes": 48,
+    "retained": 56
+  },
+  "phases": {
+    "FRESH": 0,
+    "ADMITTING": 1,
+    "ZEROING": 2,
+    "RETAINED": 3,
+    "FAILED": 4
+  },
+  "physical_layout": {
+    "payload": [
+      6422528,
+      7471104
+    ],
+    "left_guard": [
+      6418432,
+      6422528
+    ],
+    "right_guard": [
+      7471104,
+      7475200
+    ]
+  },
+  "header_admission": "all 64 bytes must be zero before any mutation or imported call",
+  "shape_refusal_u64": "18446744073709551594",
+  "nonfresh_refusal_u64": "18446744073709551600",
+  "publication": "complete bytewise payload zero, then generation=1, zeroed_bytes, physical geometry, phase=3, retained=1 last",
+  "provider": "native_default_task_workspace_admit",
+  "closed_graph": {
+    "objects": 4,
+    "abi_records": 8,
+    "rel32_calls": 3,
+    "exports": 5,
+    "metadata_bytes": 2688,
+    "native_gate_capacity": 24,
+    "unchanged_provider_objects": 3
+  },
+  "caller_obligations": [
+    "complete immutable 16384-byte real boot snapshot",
+    "exclusive nonoverlapping roots",
+    "actual payload view must designate physical 0x620000..0x720000",
+    "control starts with 64 zero bytes and may never be reset or reused",
+    "BSP with IF clear throughout admission and publication",
+    "physical range and guards excluded from allocation and other roots"
+  ],
+  "limits": {
+    "ordinary_hia_has_no_pointer_authority": true,
+    "no_atomic_or_release_semantics": true,
+    "no_reset_or_reclaim_entry": true,
+    "no_active_workspace_paging_or_retirement": true,
+    "no_general_runtime_qualification": true,
+    "full_linux_acceptance": "HOLD"
+  },
+  "status_semantics": "save and return complete imported u64; only exact zero admits payload access",
+  "qualification": "This source contract asserts no execution counts; separate build and execution receipts contain measured counts."
+}

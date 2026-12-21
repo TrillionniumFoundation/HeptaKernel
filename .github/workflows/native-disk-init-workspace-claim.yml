@@ -1,0 +1,163 @@
+name: Native HIA physical workspace claim
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-disk-init-workspace-claim.yml
+      - src/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+  pull_request:
+    paths:
+      - .github/workflows/native-disk-init-workspace-claim.yml
+      - src/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+permissions:
+  contents: read
+concurrency:
+  group: native-workspace-claim-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ordinary-claim:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 45
+    steps:
+      - name: Install original compiler and ELF tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils python3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Freeze source and reproduce ordinary claim behavior
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, subprocess, sys, time
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          sys.path[:0] = [str(root/'tests'), str(root/'tools')]
+          import disk_init_workspace_claim_build_support as native
+          source = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert source == os.environ['GITHUB_SHA']
+          subprocess.run(['git','diff','--exit-code'],check=True)
+          assert subprocess.check_output(['git','status','--porcelain','--untracked-files=all']) == b''
+          for directory,expected in (('.toolchain/hepta-core','f33d8da316de8fdf27b504371f1a5310997ff548'),
+                  ('.toolchain/hepta-kernel','565ee9bb13c06e6aaf748611747617379b76c4c2')):
+              assert subprocess.check_output(['git','-C',directory,'rev-parse','HEAD'],text=True).strip() == expected
+          output = root/'build/workspace-claim-ci'
+          output.mkdir(parents=True,exist_ok=False)
+          paths = set(native.source_paths()) | {root/p for p in (
+              '.github/workflows/native-disk-init-workspace-claim.yml',
+              'tests/test_disk_init_workspace_claim.py',
+              'tests/replay_disk_init_workspace_claim.py',
+              'tests/test_guest_disk_init_workspace_claim.py',
+              'tools/build_disk_init_workspace_claim_runtime.py')}
+          identities = {str(p.relative_to(root)):native.identity(p) for p in sorted(paths)}
+          for name,row in identities.items():
+              target = output/'sources'/name
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes((root/name).read_bytes())
+              assert native.sha(target.read_bytes()) == row['sha256']
+          native.write_json(output/'source.json',dict(source_commit=source,source_inputs=identities))
+          commands = [
+              ('core',['tools/bootstrap_hia.py','--root','.toolchain/hepta-core','--output','build/claim-core']),
+              ('kernel',['tools/bootstrap_hia_kernel.py','--root','.toolchain/hepta-kernel','--output','build/claim-kernel']),
+              ('views',['tools/bootstrap_hia_link_views.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/claim-kernel','--output','build/claim-views']),
+              ('subviews',['tools/bootstrap_hia_link_subviews.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/claim-kernel','--output','build/claim-subviews']),
+              ('disjoint',['tools/bootstrap_hia_link_disjoint.py','--root','.toolchain/hepta-core',
+                  '--kernel-compiler-dir','build/claim-kernel','--output','build/claim-disjoint']),
+              ('native',['tests/disk_init_workspace_claim_build_support.py',
+                  '--core-compiler','build/claim-core/native-compiler',
+                  '--views-compiler-dir','build/claim-views','--disjoint-compiler-dir','build/claim-disjoint',
+                  '--output','build/workspace-claim-native']),
+              ('host',['tests/test_disk_init_workspace_claim.py',
+                  '--native-report','build/workspace-claim-native/report.json',
+                  '--output','build/workspace-claim-host'])]
+          receipts = []
+          for label,arguments in commands:
+              command = [sys.executable,'-I','-S','-B',*arguments]
+              row = dict(label=label,command=command,status='RUNNING',started_unix=time.time())
+              record = output/(label+'.json')
+              native.write_json(record,row)
+              stdout,stderr = output/(label+'.stdout'),output/(label+'.stderr')
+              try:
+                  with stdout.open('xb') as out,stderr.open('xb') as err:
+                      result = subprocess.run(command,stdout=out,stderr=err,timeout=1800)
+                  row.update(returncode=result.returncode,status='PASS' if result.returncode == 0 else 'FAIL')
+              except BaseException as error:
+                  row.update(status='FAIL',error=repr(error))
+                  raise
+              finally:
+                  row['finished_unix'] = time.time()
+                  for key,path in (('stdout',stdout),('stderr',stderr)):
+                      if path.is_file():
+                          row[key] = native.identity(path)
+                          print(path.read_text(errors='replace')[-8000:],end='',flush=True)
+                  native.write_json(record,row)
+                  print(json.dumps(row,sort_keys=True),flush=True)
+              assert row['returncode'] == 0,label
+              receipts.append(row)
+          import replay_disk_init_workspace_claim as replay
+          replayed = replay.replay_host(root/'build/workspace-claim-host/report.json')
+          assert replayed['status'] == 'PASS'
+          assert replayed['trace_rows'] == 153
+          assert replayed['new_native_subject_entries'] == 0
+          assert replayed['guards_independently_replayed_from_raw_bytes'] is False
+          native.write_json(output/'host-saved-replay.json',replayed)
+          built = native.verify(json.loads((root/'build/workspace-claim-native/report.json').read_bytes()))
+          assert built['status'] == 'COMPILED'
+          assert built['native_object_count'] == 4 and built['total_subject_object_compiles'] == 18
+          assert built['stack']['required_stack_bytes'] == 39520
+          for name,row in identities.items():
+              assert native.identity(root/name) == row
+              assert (output/'sources'/name).read_bytes() == (root/name).read_bytes()
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == source
+          subprocess.run(['git','diff','--exit-code'],check=True)
+          native.write_json(output/'report.json',dict(
+              schema='heptakernel.disk-init-workspace-claim-ordinary-ci.v1',status='PASS',
+              source_commit=source,source_inputs=identities,commands=receipts,
+              four_object_normally_returned_calls=145,four_object_interrupted_calls=2,
+              separate_substituted_provider_calls=6,saved_replayed_rows=153,
+              new_replay_subject_calls=0,guest_boots=0,physical_address_authority_qualified=False,
+              default_profile_changed=False,runtime_qualified=False,full_linux_acceptance='HOLD'))
+          print('Four-object claim, 145 normal returns, 2 child interruptions, 6 separate provider controls: PASS')
+          PY
+      - name: Retain complete producer, claim and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-claim-ordinary-${{ github.sha }}
+          path: |
+            build/claim-core/
+            build/claim-kernel/
+            build/claim-views/
+            build/claim-subviews/
+            build/claim-disjoint/
+            build/workspace-claim-native/
+            build/workspace-claim-host/
+            build/workspace-claim-ci/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

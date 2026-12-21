@@ -15,13 +15,30 @@ restoration are preserved; both callback paths retain the existing stack limits.
 The frozen `0950825` / `da1ceca` checkpoint completed 32 PC/Q35 boots,
 924 syscalls and 924 returns. Those totals belong to that frozen image.
 
-The fresh current-source 101-object build and complete saved-report verification
-have passed. Its 82-target matrix remains pending: 81 targets run separately
-from the cache campaign against the selected immutable report. The
+The independently rebuilt runtime101 image and its complete saved-report
+verification have passed. The current source-attributed ledger has 79 of 82
+targets qualified against the same native image, using explicitly identified
+observer source revisions. It is not a single-current-source 82-target result.
+The remaining targets are owned-path runtime and the two ioctl CLOEXEC targets.
+The retained frame campaign completed 7,004 native calls; the corrected metadata
+observer completed 85,293 native calls. The stat guest rerun completed four
+PC/Q35 boots, 146 syscalls and 146 returns, including every final input reread.
+Their [complete traces and stat artifacts](../validation/native-owned-stat-observer-20261221/README.md)
+retain source domains and earlier interrupted runs. The
 [current-consumer preflight](../validation/runtime101-current-consumers-20261221/README.md)
 also passes all 31 tests after correcting fifteen obsolete 100-object entry
-guards and the ioctl receipt count. That preflight does not supply guest
-execution credit.
+guards and the ioctl receipt count. That preflight supplies no guest execution.
+
+The interrupted CLOEXEC R5 campaign retains all eight passing PC/Q35 case
+reports and 344 completed syscalls, but its final whole-target reread was
+cancelled. The owned-path R2 campaign similarly retains four cases and 122
+returns. Neither incomplete outer qualification contributes to the 79 targets.
+Both original output sets were archived without changing their FAIL reports.
+The selected predecessor report was subsequently found missing and restored
+byte-for-byte from the physical-claim archive (38,362,570 bytes, SHA256
+`4b009f18e9f1b743aaa2bd7c56695fe0c6f41e2dc08cc3f2784c83b95179c398`).
+Independent saved-case completion and original environment re-verification are
+still required; file restoration itself adds no execution or qualification.
 
 The [callback-finish transport repair](../validation/callback-finish-transport-repair-20261221/README.md)
 now binds the preserved runtime100 direct-finish observer after runtime101
@@ -49,6 +66,28 @@ terminal yet. Its ordinary producer chain, physical allocation/zero/retain,
 exclusive task lease and mid-install recovery still need their own integration
 and execution results.
 
+The [physical workspace claim candidate](native-disk-init-workspace-claim.md)
+now binds the real reserved [0x620000, 0x720000) payload to the HIA RAM-admission,
+whole-payload zeroing and retained-state publication sequence. It preserves the
+101 original native objects and adds two objects. All four whole-image stack
+checks pass, including 65,056 bytes against the fixed 65,536-byte boot budget.
+Four positive PC/Q35 boots complete the full one-MiB zero and 308 original user
+syscalls; four separate initialized-data refusal boots preserve control, payload,
+guards and PMM before initialization. All eight boots and 153 separately
+categorized host entries have complete saved-observation replay. This candidate
+is not selected by the default runtime. The reserved range is excluded from the
+existing PMM rather than dynamically allocated. Mapping/retirement/activation,
+exclusive task leases and recovery remain the next integration boundary.
+
+The [CPL3 TLS capture binding](native-disk-init-tls-capture.md) has completed
+22 real SYSCALL captures in two PC/Q35 guests, including 16 FS/GS SET operations,
+four permission refusals and 20 user returns. Protected configuration and the
+full captured frame bind the retained single-task cache to actual hardware.
+The [GitHub workflow on commit 1b1ba0f](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50864010256)
+also passed the capture and complete-readback steps. Nonzero FS/GS restoration
+across two different task contexts is being implemented in a separate version;
+the old zero-TLS authority and its tests remain intact.
+
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete
 32-object dispatch graph. Its default-runtime guest candidate is still under
@@ -63,13 +102,16 @@ qualification; the host review did not select it as the default runtime.
 2. Finish current-image guest qualification and review before admitting the
    normalized-open candidate into the default runtime. Preserve the original
    provider, complete dispatch graph, ABI and unchanged unrelated objects.
-3. Advance VM-transition integration beyond the completed ordinary-host
-   prerequisite: establish resident placement, whole-image stack fit, physical
-   allocation/zero/retain behavior and authenticated commit/syscall paths with
-   their own evidence. Connect the separately qualified workspace activation
-   terminal to the unchanged mapping/retirement owners, and execute its
-   interference rollback and poisoned-state paths before admitting that
-   recovery behavior.
+3. Connect the qualified physical-claim candidate to the unchanged owner-v2
+   mapping/retirement graph and existing workspace activation terminal. Prove the
+   combined resident placement and all four complete-image stack bounds, then
+   qualify actual live page-table publication and exclusive task lease behavior.
+   Dynamic physical allocation, authenticated default commit/syscall completion,
+   interference rollback and poisoned-state recovery retain their own obligations.
+4. Complete versioned two-task nonzero FS/GS transfer and restoration with actual
+   CPL3 round trips, task/incarnation/epoch/generation identity checks and complete
+   hardware readback. Keep the existing single-task and zero-TLS authorities
+   separately qualified until the new complete context-switch path passes.
 The retained [runtime98 build and backing-dump archives](../validation/native-disk-init-syscall-start-runtime-20261220/README.md)
 are published as 52 ordered binary parts (60,895,016 compressed bytes). Both
 archives were restored into a new empty directory after rereading every part;
