@@ -623,5 +623,144 @@ class RuntimeConsumerTests(unittest.TestCase):
         self.assertEqual(selectors, 9)
 
 
+CURRENT_GUEST_CONSUMERS = (
+    'anon_runtime', 'exec_fetch_runtime', 'ioctl_cloexec_runtime',
+    'mprotect_faults', 'mprotect_runtime', 'owned_fionread_runtime',
+    'owned_fstat_runtime', 'owned_iovec_runtime', 'owned_open_runtime',
+    'owned_pio_runtime', 'owned_piov2_runtime', 'owned_piov_runtime',
+    'owned_stat_runtime', 'pmm_runtime', 'usercopy_runtime',
+)
+
+
+class GuestOutputBoundary(Exception):
+    """The real main reached output creation; no guest work has started."""
+    def __init__(self, local_values):
+        super().__init__('current guest consumer reached output creation')
+        self.local_values = local_values
+
+
+class CurrentGuestConsumerMainTests(unittest.TestCase):
+    def load_consumer(self, name):
+        path = ROOT / 'tests' / ('test_disk_init_' + name + '.py')
+        spec = importlib.util.spec_from_file_location('current_guest_consumer_' + name, path)
+        module = importlib.util.module_from_spec(spec)
+        with patch.object(sys, 'path', [str(ROOT / 'tests'), str(ROOT / 'tools'), *sys.path]):
+            spec.loader.exec_module(module)
+        return module
+
+    def verified_fixture(self, module, count):
+        """A verified-result fixture covering the existing pre-output contracts."""
+        imports = (
+            ('vfs_dupfd_syscalls', [6, 7, 7], 3),
+            ('vfs_fionread_syscalls', [6, 7, 7], 3),
+            ('native_vfs_fstat', [6, 7, 6], 1),
+            ('vfs_read_stage', [6, 7, 7], 1),
+            ('native_vfs_write_commit', [7, 7, 7], 1),
+            ('vfs_open_syscalls', [6, 7, 7], 3),
+            ('native_vfs_legacy_open', [7, 7, 7], 3),
+            ('native_vfs_open_packet', [6, 6, 7], 3),
+            ('native_vfs_newfstatat', [6, 7, 6], 1),
+        )
+        records = [dict(kind=1, name=name, parameters=parameters, result=result,
+                        effects=14, register_words=6) for name, parameters, result in imports]
+        symbols = ('native_disk_init_usercopy_frame', 'native_disk_init_usercopy',
+                   'native_vfs_fstat', 'vfs_pread_stage', 'vfs_pio_commit',
+                   'vfs_pio_preflight', 'native_vfs_open_packet', 'native_vfs_newfstatat')
+        first, window = getattr(module, 'VA', 0), getattr(module, 'WINDOW', 0)
+        return dict(status='BUILT', runtime_qualified=False, native_linked_object_count=count,
+            native=dict(linked_object_count=count,
+                preserved_vm_runtime_native=dict(linked_object_count=64),
+                vm_frame=dict(exports=['native_disk_init_vm_frame'],
+                              binding=dict(contract=dict(vm_numbers=[9, 10, 11]))),
+                usercopy_frame=dict(native=dict(contract=dict(records=records)),
+                    binding=dict(contract=dict(owned_ioctl_commands=[0x541b, 0x5450, 0x5451],
+                        descriptor_cloexec=dict(provider='vfs_dupfd_syscalls', argument_pointer_ignored=True),
+                        vectored_syscalls=[19, 20, 295, 296, 327, 328])))),
+            native_anonymous_binding=True, anonymous_virtual_window=[first, first + window],
+            stop_report_owned_by_hia=True, stop_formatting_in_assembly=False,
+            owned_ioctl_syscalls=[16], owned_fionread_contract=dict(
+                complete_admission_before_any_user_write=True,
+                provider_unsupported_command_errno=-95, unsupported_command_errno=-25),
+            owned_usercopy_sequential_vectored_syscalls=[19, 20],
+            owned_usercopy_positional_vectored_syscalls=[295, 296],
+            owned_usercopy_rwf_vectored_syscalls=[327, 328],
+            owned_usercopy_outer_context_bytes=122880, owned_usercopy_open_syscalls=[2, 257],
+            native_pmm_binding=True, native_memory_start_binding=dict(
+                native_export='native_disk_init_memory_start', root_bytes=[16384, 61504, 32],
+                status_bits=64, native_closed_graph_objects=5, assembly_pmm_claim_calls=0),
+            physical_binding=dict(symbols={name: {} for name in symbols}),
+            executable=dict(image={}), image_frozen_monotonic_ns=1, artifact_manifest={})
+
+    def invoke_to_output(self, module, count):
+        from contextlib import ExitStack
+        with tempfile.TemporaryDirectory(prefix='runtime-current-main-') as directory:
+            root = Path(directory).resolve()
+            output, runtime_report = root / 'output', root / 'verified-runtime.json'
+            reference = root / 'linux-reference.json'
+            reference.write_text(json.dumps(dict(
+                schema='heptakernel.linux-owned-cloexec-reference.v1', status='PASS')))
+            replacements = dict(output=output, runtime_report=runtime_report,
+                qemu=root / 'qemu', qemu_binary=root / 'qemu-binary',
+                linux_reference_report=reference)
+            def parsed(parser, *args, **kwargs):
+                values = {action.dest: replacements.get(action.dest, action.default)
+                          for action in parser._actions if action.dest != 'help'}
+                return module.argparse.Namespace(**values)
+            original_mkdir = Path.mkdir
+            def stop_at_output(path, *args, **kwargs):
+                if path.resolve() == output:
+                    raise GuestOutputBoundary(dict(sys._getframe(1).f_locals))
+                return original_mkdir(path, *args, **kwargs)
+            with ExitStack() as stack:
+                verified = stack.enter_context(patch.object(
+                    module.support.runtime, 'verify_runtime',
+                    return_value=self.verified_fixture(module, count)))
+                stack.enter_context(patch.object(module.argparse.ArgumentParser, 'parse_args', parsed))
+                stack.enter_context(patch.object(Path, 'mkdir', stop_at_output))
+                external = stack.enter_context(patch.object(
+                    subprocess, 'Popen', side_effect=AssertionError('unexpected external execution')))
+                if hasattr(module, 'linux_reference'):
+                    stack.enter_context(patch.object(module.linux_reference, 'verify_saved',
+                        return_value={'status': 'PASS', 'fixture_only': True}))
+                try:
+                    module.main()
+                finally:
+                    verified.assert_called_once_with(runtime_report)
+                    external.assert_not_called()
+
+    def test_current_guest_mains_accept_runtime101_before_output(self):
+        for name in CURRENT_GUEST_CONSUMERS:
+            with self.subTest(consumer=name):
+                with self.assertRaises(GuestOutputBoundary):
+                    self.invoke_to_output(self.load_consumer(name), 101)
+
+    def test_current_guest_mains_refuse_runtime100_and102_before_output(self):
+        for name in CURRENT_GUEST_CONSUMERS:
+            module = self.load_consumer(name)
+            for count in (100, 102):
+                with self.subTest(consumer=name, count=count):
+                    with self.assertRaises(AssertionError):
+                        self.invoke_to_output(module, count)
+
+    def test_cloexec_receipt_uses_the_verified_current_count(self):
+        module = self.load_consumer('ioctl_cloexec_runtime')
+        with self.assertRaises(GuestOutputBoundary) as observed:
+            self.invoke_to_output(module, 101)
+        # Evaluate the real report expression against the real main's locals at
+        # the boundary, including its deliberate pruning of the built record.
+        source = Path(module.__file__).read_text()
+        main = next(node for node in ast.parse(source).body
+                    if isinstance(node, ast.FunctionDef) and node.name == 'main')
+        values = [keyword.value for node in ast.walk(main)
+                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                  and isinstance(node.func.value, ast.Name) and node.func.value.id == 'report'
+                  and node.func.attr == 'update'
+                  for keyword in node.keywords if keyword.arg == 'native_object_count']
+        self.assertEqual(len(values), 1)
+        value = eval(compile(ast.Expression(values[0]), module.__file__, 'eval'),
+                     module.__dict__, observed.exception.local_values)
+        self.assertEqual(value, 101)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

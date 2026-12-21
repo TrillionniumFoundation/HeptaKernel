@@ -162,7 +162,7 @@ def main():
     reference_receipt=linux_reference.verify_saved(args.reference)
     built=support.runtime.verify_runtime(args.runtime_report)
     assert built['status']=='BUILT' and built['runtime_qualified'] is False
-    assert built['native']['linked_object_count']==100
+    assert built['native']['linked_object_count']==101
     contract=built['native']['usercopy_frame']['binding']['contract']
     assert contract['owned_ioctl_commands']==[0x541b,0x5450,0x5451]
     assert contract['descriptor_cloexec']['provider']=='vfs_dupfd_syscalls'
@@ -170,6 +170,7 @@ def main():
     records=built['native']['usercopy_frame']['native']['contract']['records']
     imported=[row for row in records if row['kind']==1 and row['name']=='vfs_dupfd_syscalls']
     assert len(imported)==1 and (imported[0]['parameters'],imported[0]['result'],imported[0]['effects'])==([6,7,7],3,14)
+    current_native_object_count=built['native_linked_object_count']
     # Native objects and ABI were fully verified above. Guest observers need
     # only these immutable bindings; both final full verifiers remain intact.
     built=dict(executable={'image':built['executable']['image']},
@@ -202,7 +203,7 @@ def main():
         commands=[];version=command(output,'qemu-version',[args.qemu,'--version'],commands).decode();assert '10.0.13' in version
         frozen=time.monotonic_ns();assert frozen>built['image_frozen_monotonic_ns']
         report.update(source_inputs=sources,tools=tools,commands=commands,all_inputs_frozen_monotonic_ns=frozen,
-            program_generation_after_input_freeze=True,native_object_count=82)
+            program_generation_after_input_freeze=True,native_object_count=current_native_object_count)
         support.write_json(output/'runtime-build-reference.json',dict(report=report['runtime_report'],image=report['runtime_image'],
             manifest=built['artifact_manifest'],external_native_artifacts_must_accompany_capsule=True,
             linux_reference_report=report['linux_reference_report'],external_linux_reference_artifacts_must_accompany_capsule=True));save()
