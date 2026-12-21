@@ -94,7 +94,7 @@ four permission refusals and 20 user returns. Protected configuration and the
 full captured frame bind the retained single-task cache to actual hardware.
 The [GitHub workflow on commit 1b1ba0f](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50864010256)
 also passed the capture and complete-readback steps. Nonzero FS/GS restoration
-across two different task contexts is being implemented in a separate version;
+across two different task contexts now has the separate v2 qualification below;
 the old zero-TLS authority and its tests remain intact.
 
 The [retained-pair TLS transfer v2 state machine](native-tls-taskpair-transfer-v2.md)
@@ -116,9 +116,29 @@ calls and 67 FAILED-state reentry refusals. Fourteen independent altered-evidenc
 controls were detected. All 3,465 capsule members and their 67,874,821 original
 bytes were independently reread; the original author and both native/host saved
 verifiers completed again without additional subject calls. Success stops at
-TLS_READY_AWAITING_CR3. Actual dual-root activation, protected user return and
-default runtime connection remain separate qualifications. The existing TLS
-workflow now rebuilds and qualifies this caller after the transfer component.
+TLS_READY_AWAITING_CR3. The existing TLS workflow rebuilds and qualifies this
+caller after the transfer component.
+
+The [protected dual-CR3 retained TLS pair v2](native-tls-taskpair-cpl3-v2.md)
+now connects that restore layer to a separately versioned HIA task authority,
+actual entry capture, original CR3 terminal and protected selected-frame return.
+Its current two PC/Q35 boots complete 32 actual CPL3 entries, 14 actual root
+switches, 16 applied SET requests, 28 restore receipts and 28 completed user
+syscalls. Thirty capture-terminal returns include two first entries into the
+other task; the two final parent yields remain pending and are not counted as
+completed syscalls. Every task's nonzero FS/GS data and complete return frame,
+both owners, all 5,120 page-table entries per boot, every configuration alias
+and the whole 16-object native text are checked. The eleven-object admitted
+graph and five separately qualified raw terminals retain their original bytes;
+the complete guest stack requirement is 54,544 / 65,536 bytes. A separate
+ordinary authority campaign completed 362 entries and 297 refusals.
+Forty-four saved-copy controls and fourteen independent outer controls detected
+altered evidence. Root review reran all five original saved verifiers and read
+all 5,353 capsule members against their 133,637,745 original bytes. Four earlier
+experimental boots remain separately recorded. This cooperative single-BSP
+candidate is now included in TLS CI. Default runtime selection, actual physical
+workspace leases, asynchronous preemption, NMI/SMP/migration and postwrite
+recovery remain integration work.
 
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete

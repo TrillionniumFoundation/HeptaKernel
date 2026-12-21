@@ -11,6 +11,7 @@ on:
       - tools/**
       - compatibility/**
       - docs/native-disk-init-tls-*.md
+      - docs/native-tls-taskpair-*.md
       - docs/native-hia-tls-prelink.md
       - validation/hia-tlscall-released-20261214/source-inputs.json
   pull_request:
@@ -21,6 +22,7 @@ on:
       - tools/**
       - compatibility/**
       - docs/native-disk-init-tls-*.md
+      - docs/native-tls-taskpair-*.md
       - docs/native-hia-tls-prelink.md
       - validation/hia-tlscall-released-20261214/source-inputs.json
 
@@ -252,6 +254,36 @@ jobs:
             --output build/tls-owned/taskpair-restore-host
           python3 -I -S -B tests/test_tls_taskpair_restore_v2_host.py \
             --verify build/tls-owned/taskpair-restore-host/report.json
+      - name: Qualify TLS-aware authority with the original task providers
+        run: |
+          python3 -I -S -B tests/default_task_authority_build_support.py \
+            --core-compiler build/tls-owned/core/native-compiler \
+            --disjoint-compiler-dir build/tls-owned/disjoint \
+            --output build/tls-owned/original-default-task-native
+          python3 -I -S -B tools/author_default_task_tls_authority_v2.py --check
+          python3 -I -S -B tests/default_task_tls_authority_v2_build_support.py \
+            --restore-native-report build/tls-owned/taskpair-restore-native/report.json \
+            --original-task-report build/tls-owned/original-default-task-native/report.json \
+            --output build/tls-owned/taskpair-authority-native
+          python3 -I -S -B tests/test_default_task_tls_authority_v2_host.py \
+            --native-report build/tls-owned/taskpair-authority-native/report.json \
+            --output build/tls-owned/taskpair-authority-host
+          python3 -I -S -B tests/test_default_task_tls_authority_v2_host.py \
+            --verify build/tls-owned/taskpair-authority-host/report.json
+      - name: Execute protected dual-root nonzero TLS in PC and Q35 guests
+        run: |
+          python3 -I -S -B tests/tls_taskpair_transport_v2_build_support.py \
+            --capture-compiler-dir build/tls-owned/capture-compiler \
+            --kernel-compiler-dir build/tls-owned/kernel \
+            --frame-compiler-dir build/tls-owned/frame-compiler \
+            --output build/tls-owned/taskpair-transport-native
+          python3 -I -S -B tests/test_tls_taskpair_v2.py \
+            --native-report build/tls-owned/taskpair-authority-native/report.json \
+            --transport-report build/tls-owned/taskpair-transport-native/report.json \
+            --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/tls-owned/taskpair-normal
+          python3 -I -S -B tests/test_tls_taskpair_v2.py \
+            --verify build/tls-owned/taskpair-normal/report.json
       - name: Reread complete source and retained output bindings
         run: |
           python3 -I -S -B tools/tlscall_released_source.py \
