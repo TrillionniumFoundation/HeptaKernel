@@ -6,6 +6,44 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Full-frame native and owned-getcwd compile closure — 2026-12-21
+
+The [full ordinary-frame campaign](../validation/native-vfs-frame-full-20261221/README.md)
+passes **7,004/7,004 actual calls** over six phases, including 5,374 newfstatat
+and 761 getcwd fixtures. All three roots and six surrounding canaries are
+compared, covering 125,811,936 root bytes and 1,344,768 canary bytes. A separate
+reader rechecks every retained call plus the original object-to-final-text
+bindings with no execution. The already qualified 32-object image is reused;
+new compilation and prelink invocations in this campaign are zero.
+
+The current newfstatat frame oracle is pinned to the updated standalone oracle.
+Component-only wrong-number and root-shape fixtures are excluded by exact,
+tested classification; an unrecognized exclusion fails closed. The earlier
+stale-oracle failure is not relabeled as a successful run. Eighteen additional
+tests exercise this binding and the complete 5,374-fixture frame projection.
+
+The [owned-getcwd compilation](../validation/disk-init-getcwd-owned-native-20261221/README.md)
+runs the already qualified User-view native compiler twice and obtains identical
+131,928-byte objects. The complete 527-file compiler closure and 92 candidate
+inputs are retained, with 20 ABI records and 37 external relocations checked.
+The saved-report and guarded readbacks add no compiler or candidate calls.
+
+A [structural provider reader](../validation/disk-init-getcwd-owned-provider-binding-20261221/README.md)
+reuses all four original provenance verifiers, seals and rereads complete object
+bytes, checks direct/transitive ordinary bindings, and refuses old newfstatat
+compiler inputs. Its 42 fixture/mutation tests do not establish an actual
+current-provider composition. The fresh focused run passes 117 tests across
+oracle binding, provider binding, source contracts and build/readback contracts.
+The first post-reset attempt failed on two missing recovered source files;
+its logs remain retained, and only the successful second attempt receives
+focused-test credit. The older 677-test joint run remains its own checkpoint,
+not a fresh complete-main regression.
+
+Remaining acceptance work is current-source provider requalification, the
+mixed privileged graph, owned-copy and refusal execution, stack/entry wiring
+and PC/Q35 guest qualification. These candidates do not replace the parallel
+default runtime101 work. No whole-Linux gate is closed by these results.
+
 ## Fixed-root getcwd frame regressions — 2026-12-21
 
 The canonical reversible syscall-79 route is retained byte-for-byte from

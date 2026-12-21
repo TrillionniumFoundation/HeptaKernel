@@ -25,7 +25,19 @@ FRAME_ORDER = ('r15', 'r14', 'r13', 'r12', 'r11', 'r10', 'r9', 'r8',
                'rip', 'cs', 'flags', 'rsp', 'ss')
 SAVED_ORDER = ('rax', 'rbx', 'rbp', 'rdi', 'rsi', 'rdx', 'r8', 'r9',
                'r10', 'r12', 'r13', 'r14', 'r15', 'rcx', 'r11', 'rsp')
-ORACLE_SHA256 = '93bcc78bf639634df974cfcab967278a5d09c95c98371f9e5cf7c42290d9a545'
+ORACLE_SHA256 = '6cb42036a3770d1c3beba25fffb1574b633cce6f7a24fed30fea50b843469ae9'
+COMPONENT_ROOT_BYTES = (224, USER_BYTES, 9024)
+COMPONENT_SHAPE_GROUPS = frozenset((
+    'exact-root-shapes', 'cwd-exact-root-shapes', 'root-exact-shapes'))
+COMPONENT_NUMBER_CASES = frozenset((
+    ('cwd-error-precedence', 'number-before-graph'),
+    ('root-error-precedence', 'number-before-graph')))
+SELECTION_REASONS = {
+    'component-root-shape': 'Malformed component roots belong to the component entry; frame root admission has separate outer-shape cases.',
+    'component-syscall-number': 'Non-nr262 component entry refusal; the frame dispatches other syscall numbers to their own owners.',
+    'bounded-fd-sample': 'Retain the existing five-mask sample of descriptor occupancy and capacity cases.',
+    'bounded-history-sample': 'Retain the existing five-step sample of each pure file history.',
+}
 
 
 def words(*values):
@@ -113,22 +125,68 @@ def _from_component(rng, captured, fixture):
                 known_inode=fixture.known_inode)
 
 
-def selected_component_cases():
+def _component_exclusion_reason(case):
+    lengths = tuple(map(len, case.before))
+    if case.group in COMPONENT_SHAPE_GROUPS:
+        allowed = ((0, 1, 127, 128, 223, 225), (0, 1, 4095, 4097), (0, 1, 8992, 9023, 9025)) \
+            if case.group == 'exact-root-shapes' else tuple((size - 1, size + 1) for size in COMPONENT_ROOT_BYTES)
+        labels = {f'{root}-{length}' for root, sizes in enumerate(allowed) for length in sizes}
+        assert case.label in labels, (case.group, case.label, 'unreviewed component shape label')
+        root, length = map(int, case.label.split('-'))
+        expected = list(COMPONENT_ROOT_BYTES)
+        expected[root] = length
+        assert lengths == tuple(expected), (case.group, case.label, 'component shape label mismatch')
+        assert case.known_status == -22, (case.group, case.label, 'component shape status')
+        return 'component-root-shape'
+    assert lengths == COMPONENT_ROOT_BYTES, (case.group, case.label, 'unclassified component root shape')
+    number = component.word(case.before[0], 0) & 0xffffffff
+    number_case = (case.group, case.label) in COMPONENT_NUMBER_CASES
+    if case.group == 'unsupported-low-number' or number_case:
+        assert number != 262, (case.group, case.label, 'component number must be unsupported')
+        assert case.known_status == -38, (case.group, case.label, 'component number status')
+        if number_case:
+            assert number == 4, (case.group, case.label, 'unreviewed component precedence number')
+        return 'component-syscall-number'
+    assert number == 262, (case.group, case.label, 'unclassified component syscall number')
+    if case.group in ('every-fd-occupancy-and-slot', 'pathname-independent-of-fd-capacity'):
+        if int(case.label.split('-')[0]) not in (0, 1, 0x55, 0xaa, 0xff):
+            return 'bounded-fd-sample'
+    if case.group == 'pure-file-histories' and int(case.label.split('-')[1]) not in (0, 7, 15, 23, 31):
+        return 'bounded-history-sample'
+    return None
+
+
+def selected_component_cases(selection=None):
     """Bounded attachment coverage, without repeating the entire component run."""
-    masks = {0, 1, 0x55, 0xaa, 0xff}
+    seen = selected = 0
+    selected_groups, exclusions = Counter(), Counter()
+    labels = {}
     for case in component.cases():
-        if case.group in ('unsupported-low-number', 'exact-root-shapes'):
+        seen += 1
+        reason = _component_exclusion_reason(case)
+        if reason is not None:
+            key = (case.group, reason)
+            exclusions[key] += 1
+            if reason in ('component-root-shape', 'component-syscall-number'):
+                labels.setdefault(key, []).append(case.label)
             continue
-        if case.group in ('every-fd-occupancy-and-slot', 'pathname-independent-of-fd-capacity'):
-            if int(case.label.split('-')[0]) not in masks:
-                continue
-        if case.group == 'pure-file-histories' and int(case.label.split('-')[1]) not in (0, 7, 15, 23, 31):
-            continue
+        selected += 1
+        selected_groups[case.group] += 1
         yield case
+    if selection is not None:
+        rows = [dict(group=group, reason=reason, count=count, explanation=SELECTION_REASONS[reason],
+                     **({'labels': labels[(group, reason)]} if (group, reason) in labels else {}))
+                for (group, reason), count in sorted(exclusions.items())]
+        selection.update(component_cases_seen=seen, mapped_component_cases=selected,
+            excluded_component_cases=sum(exclusions.values()),
+            mapped_group_counts=dict(selected_groups), exclusions=rows,
+            mapped_root_bytes=list(COMPONENT_ROOT_BYTES), mapped_syscall_low32=262,
+            all_component_cases_classified=True)
+        assert seen == selected + sum(exclusions.values())
 
 
-def frame_cases(rng, captured):
-    for fixture in selected_component_cases():
+def frame_cases(rng, captured, component_selection=None):
+    for fixture in selected_component_cases(component_selection):
         yield _from_component(rng, captured, fixture)
 
     # Preserve complete published bytes across consecutive metadata queries.
@@ -239,7 +297,8 @@ def qualify_frame_newfstatat(execute, rng, report, captured):
     binding = _oracle_binding()
     groups, statuses, values = Counter(), Counter(), Counter()
     calls = requests = publications = compared = 0
-    for case in frame_cases(rng, captured):
+    selection = {}
+    for case in frame_cases(rng, captured, selection):
         wanted = expected_frame_newfstatat(*case['before'], case['lengths'])
         _check_known(case, wanted)
         actual = execute('newfstatat-' + case['label'], *case['before'],
@@ -258,7 +317,7 @@ def qualify_frame_newfstatat(execute, rng, report, captured):
         stat_publications=publications, errno_returns=requests - publications,
         outer_refusals=calls - requests, groups=dict(groups),
         bridge_status_counts=dict(statuses), signed_metadata_returns=dict(values),
-        complete_root_bytes_compared=compared, component_oracle=binding,
+        complete_root_bytes_compared=compared, component_oracle=binding, component_selection=selection,
         original_arena_and_complete_canonical_state_retained=True,
         errno_still_publishes_packet_saved_and_full64_adapter_result=True,
         full_raw_frame_except_rax_retained=True, retained_byte_state_queries=True,
@@ -271,7 +330,8 @@ def preview(rng, captured):
     groups, statuses, values = Counter(), Counter(), Counter()
     requests = publications = expected_bytes = 0
     digest = hashlib.sha256()
-    for case in frame_cases(rng, captured):
+    selection = {}
+    for case in frame_cases(rng, captured, selection):
         wanted = expected_frame_newfstatat(*case['before'], case['lengths'])
         _check_known(case, wanted)
         before, after = case['before'], wanted['after']
@@ -303,6 +363,6 @@ def preview(rng, captured):
                 planned_publications=publications, planned_errno_returns=requests - publications,
                 outer_refusals=sum(groups.values()) - requests, groups=dict(groups),
                 bridge_status_counts=dict(statuses), signed_metadata_returns=dict(values),
-                expected_complete_root_bytes=expected_bytes, component_oracle=binding,
+                expected_complete_root_bytes=expected_bytes, component_oracle=binding, component_selection=selection,
                 fixture_expected_root_sha256=digest.hexdigest(), source_scope='future ordinary frame attachment',
                 runtime_integrated=False, native_calls=0, guest_boots=0, actual_syscalls=0)

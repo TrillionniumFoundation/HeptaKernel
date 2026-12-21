@@ -12,6 +12,30 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Complete-frame and owned-getcwd qualification — 2026-12-21
+
+The current ordinary frame passes **7,004 actual machine-code calls** across
+the base, process, fstat, path-stat, newfstatat and getcwd phases. The run checks
+**125,811,936 complete-root bytes**, **1,344,768 canary bytes** and 14,008 ordered
+trace events. Independent saved-trace readback repeats the full-byte and object
+binding checks without another native call. This campaign reuses the qualified
+32-object image; it is not another compiler or prelink run. Its 761 getcwd calls
+are a subset of 7,004, not additional coverage. See the
+[full-frame checkpoint](validation/native-vfs-frame-full-20261221/README.md).
+
+The additive owned-getcwd HIA candidate now has **two actual, identical native
+compiler outputs**, with 20 ABI records and 37 external relocations. Complete
+compiler/source evidence and a no-execution readback are retained. A new
+fail-closed provider reader binds 19 direct imports, 37 candidate call sites and
+10 ordinary internal relocations, while rejecting stale newfstatat evidence.
+Its 42 mutation tests use explicit object fixtures, not a newly qualified mixed
+runtime. A fresh targeted run passes **117 tests in four suites**. See the
+[owned compilation checkpoint](validation/disk-init-getcwd-owned-native-20261221/README.md)
+and [provider-binding checkpoint](validation/disk-init-getcwd-owned-provider-binding-20261221/README.md).
+Actual owned copies, privileged mixed-profile admission, stack/entry integration
+and guest syscall 79 remain open. The default image is unchanged; full Linux
+acceptance remains **HOLD**.
+
 ## Fixed-root getcwd frame source — 2026-12-21
 
 Syscall 79 now has an applied, exactly reversible frame-source route into the
@@ -54,7 +78,8 @@ existing locked User-view compiler, two identical outputs and the exact
 20-record/37-relocation contract; offline mock outputs are not native evidence.
 The fresh joint offline run passes **677 tests in 27 suites and four author
 checks**, with all 123 bound inputs unchanged. It is not installed in the
-default runtime and does not yet carry native or guest credit. See the
+default runtime. Subsequent actual compilation is recorded separately above;
+candidate native-execution and guest credit remain zero. See the
 [build-binding checkpoint](validation/disk-init-getcwd-owned-build-20261221/README.md).
 
 ## Standalone fixed-root getcwd owner — 2026-12-21

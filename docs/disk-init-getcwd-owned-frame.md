@@ -47,6 +47,8 @@ The dedicated offline workflow runs:
 python3 -I -S -B tools/author_disk_init_getcwd_owned_frame.py --check
 python3 -I -S -B tests/test_disk_init_getcwd_owned_frame_contract.py
 python3 -I -S -B tests/test_disk_init_getcwd_owned_frame_build_support.py
+python3 -I -S -B tests/test_newfstatat_frame_oracle_binding.py
+python3 -I -S -B tests/test_disk_init_getcwd_owned_provider_binding.py
 ```
 
 The 23-test suite compares complete roots and exercises precedence, high-width
@@ -102,8 +104,9 @@ or whole-language refinement evidence.
 
 Source/oracle results do not establish native compilation, native prelink
 admission, actual owned copies or guest execution. The default runtime graph
-is unchanged. The next acceptance steps are exact-source compilation, checked
-provider composition, negative ownership/mapping cases and a real guest
+is unchanged. Actual exact-source compilation is now retained in the separate checkpoint
+below. The next acceptance steps are checked current-provider composition,
+negative ownership/mapping cases and a real guest
 syscall/result-publication campaign. Mutable cwd, mounts, chdir, unreachable
 directories and complete Linux behavior remain open.
 
@@ -112,3 +115,47 @@ The [build/readback regression checkpoint](../validation/disk-init-getcwd-owned-
 records the additional offline admission checks separately from native results.
 `runtime_qualified=false`, `default_runtime_integrated=false` and
 `full_linux_acceptance=HOLD` remain explicit.
+
+## Observed native compiler outputs and provider reader
+
+The [actual native build](../validation/disk-init-getcwd-owned-native-20261221/README.md)
+uses the qualified compiler twice, not the mocked subprocesses in the unit
+suite. Both outputs are the same 131,928-byte object with SHA-256
+`96e070400e34aee220d316183e8b1b95302361a19ac9b5abbe1e2832e77d0cf1`.
+The captured compiler qualification contains 527 files and the candidate binds
+92 source inputs. Saved-report verification and a guarded reread complete with
+zero compiler, loader or subprocess attempts during the guarded phase. The
+candidate itself is not invoked.
+
+`tests/disk_init_getcwd_owned_provider_binding_support.py` accepts four
+existing reports: candidate, ordinary providers, VM frame and copy transfer.
+It invokes their original verifiers rather than accepting labels or hashes
+alone. It then reads and seals 25 complete objects (24 selected objects plus
+the original copy object), checks 19 direct bindings and 37 candidate rel32
+operands, and checks the ordinary providers' 10 internal relocations. It
+requires the currently checked-in newfstatat source, its captured compiler
+input and emitted object to agree; stale providers are refused.
+
+```bash
+python3 -I -S -B tests/disk_init_getcwd_owned_provider_binding_support.py \
+  --candidate-report "$CANDIDATE_REPORT" \
+  --ordinary-report "$CURRENT_ORDINARY_REPORT" \
+  --vm-frame-report "$VM_FRAME_REPORT" \
+  --transfer-report "$COPY_TRANSFER_REPORT"
+python3 -I -S -B tests/disk_init_getcwd_owned_provider_binding_support.py \
+  --verify-report "$SAVED_STRUCTURAL_REPORT"
+```
+
+This reader returns `STRUCTURALLY_BOUND` only for complete matching inputs.
+It does not link an image, prove rel32 displacement ranges, close the VM frame's
+transitive runtime imports or run any provider. The
+[42-test suite](../validation/disk-init-getcwd-owned-provider-binding-20261221/README.md)
+covers real object parsers against explicitly authored encoding fixtures and
+mutations; full-report assembly mocks provenance and is labeled accordingly.
+The exact candidate hash check rejects those fixture objects. No successful
+current-provider integration is inferred from that suite.
+
+After recovery, the combined 18 oracle-binding, 42 provider-binding, 23 source
+and 34 build/readback tests pass: 117 tests, with all recovered inputs unchanged.
+The first incomplete-source attempt is retained separately. The whole default
+runtime and all guest acceptance obligations remain open.
