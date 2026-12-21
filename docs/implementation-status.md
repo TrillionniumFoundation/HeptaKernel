@@ -31,8 +31,14 @@ closure are retained in a hash-bound archive. Saved-trace readback uses the
 same oracle and adds no execution or independent semantic-proof credit.
 
 After the owned-frame candidate publication, the complete 620-test callback
-workflow passes again. The candidate has its own separate 23-test offline
-workflow; it is not installed in the default image. Guest integration,
+workflow passes again. A subsequent joint run of both offline workflows passes
+**677 tests in 27 suites and four author checks**, with all 123 bound inputs
+unchanged. This adds the candidate's 23 source tests and 34 build/readback
+refusal tests. The new build entrypoint requires the existing qualified
+User-view compiler and two identical 20-record/37-relocation objects; its
+unit-test compiler outputs are explicitly mocked and add no native credit.
+See the [build/readback checkpoint](../validation/disk-init-getcwd-owned-build-20261221/README.md).
+The candidate is not installed in the default image. Guest integration,
 owned-usercopy execution, mutable cwd, mounts and deleted/unreachable
 directories remain open; the whole-Linux completion ledger is unchanged.
 

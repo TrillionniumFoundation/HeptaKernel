@@ -48,8 +48,14 @@ Full Linux acceptance remains HOLD.
 The separate [owned-frame candidate](docs/disk-init-getcwd-owned-frame.md)
 adds an ordinary-HIA two-byte staging/planner/transfer coordinator while
 preserving the existing owned frontend for non-79 calls. Its dedicated offline
-workflow checks exact derivation and full-root source contracts. It is not
-installed in the default runtime and does not yet carry native or guest credit.
+workflow checks exact derivation, full-root source contracts and 34 additional
+build/readback refusal tests. The reproducible build entrypoint requires the
+existing locked User-view compiler, two identical outputs and the exact
+20-record/37-relocation contract; offline mock outputs are not native evidence.
+The fresh joint offline run passes **677 tests in 27 suites and four author
+checks**, with all 123 bound inputs unchanged. It is not installed in the
+default runtime and does not yet carry native or guest credit. See the
+[build-binding checkpoint](validation/disk-init-getcwd-owned-build-20261221/README.md).
 
 ## Standalone fixed-root getcwd owner — 2026-12-21
 

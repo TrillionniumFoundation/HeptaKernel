@@ -46,6 +46,7 @@ The dedicated offline workflow runs:
 ```bash
 python3 -I -S -B tools/author_disk_init_getcwd_owned_frame.py --check
 python3 -I -S -B tests/test_disk_init_getcwd_owned_frame_contract.py
+python3 -I -S -B tests/test_disk_init_getcwd_owned_frame_build_support.py
 ```
 
 The 23-test suite compares complete roots and exercises precedence, high-width
@@ -53,6 +54,51 @@ inputs, two-byte staging, predecessor delegation, loan lifetime and mutations.
 Its interpreter stops at real external-provider boundaries; it does not inject
 provider results and describe them as an end-to-end owned copy. Source-block
 tests for post-provider result handling are separate finite checks.
+
+The additional 34-test build/readback suite covers complete source binding,
+the unchanged provider signatures, isolated CLI operation, optimization refusal,
+create-only output directories, failed and timed-out compilation, inconsistent
+outputs, source/compiler changes and mutated readback inputs. Its compiler
+processes and object-inspection results are deliberately mocked: those fixture
+bytes provide **zero native compilation or execution credit**.
+
+## Reproducible native compilation without candidate execution
+
+`tests/disk_init_getcwd_owned_frame_build_support.py` requires the exact
+qualified **User-view** compiler directory accepted by
+`tools/bootstrap_hia_user_views.py`. An ordinary disjoint-view compiler is not
+interchangeable. Compiler hashes alone are insufficient: the complete original
+bootstrap report, captured inputs, stage outputs, repeated compiler artifacts
+and contract-4 probe must still pass their existing locked checks. The builder
+does not rebuild a compiler, relax a lock or generate machine code in Python.
+
+```bash
+python3 -I -S -B tests/disk_init_getcwd_owned_frame_build_support.py \
+  --user-views-compiler-dir "$QUALIFIED_USER_VIEWS" \
+  --output "$FRESH_OWNED_GETCWD_BUILD"
+python3 -I -S -B tests/disk_init_getcwd_owned_frame_build_support.py \
+  --verify-report "$FRESH_OWNED_GETCWD_BUILD/report.json"
+```
+
+The build output directory must not already exist. The entrypoint binds the
+complete source closure and retains its input snapshots before invoking the
+qualified native compiler twice, each with the exact source on stdin, an empty
+PATH and a 90-second timeout. It retains every compiler stdout/stderr and
+failure receipt rather than silently retrying a failed attempt. Both outputs
+must be byte-identical. The existing strict User-view object observer checks
+the independently authored 19 imports, one export, **20 metadata records** and
+**37 external relocations**. Only the existing planner and transfer import
+call counts increase, from five to six each; their signatures and effect masks
+do not change.
+
+Saved-report verification rereads the current source closure, its snapshots,
+compiler qualification, original compiler streams, emitted object and observed
+object contract. It does not compile, link, load or execute the candidate.
+Successful status is deliberately `COMPILED`, not runtime `PASS`. Both modes
+require zero candidate native calls, actual privileged calls and guest
+executions; native-prelink, mixed-profile-gate, runtime and default-integration
+claims remain false. A structural compiler record is not provider-composition
+or whole-language refinement evidence.
 
 Source/oracle results do not establish native compilation, native prelink
 admission, actual owned copies or guest execution. The default runtime graph
@@ -62,5 +108,7 @@ syscall/result-publication campaign. Mutable cwd, mounts, chdir, unreachable
 directories and complete Linux behavior remain open.
 
 See the [candidate checkpoint](../validation/disk-init-getcwd-owned-frame-20261221/README.md).
+The [build/readback regression checkpoint](../validation/disk-init-getcwd-owned-build-20261221/README.md)
+records the additional offline admission checks separately from native results.
 `runtime_qualified=false`, `default_runtime_integrated=false` and
 `full_linux_acceptance=HOLD` remain explicit.
