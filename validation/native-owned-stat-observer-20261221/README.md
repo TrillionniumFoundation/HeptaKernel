@@ -27,7 +27,11 @@ The explicit observer-overlay runners execute the native verifier from its origi
 
 `source-and-evidence-readback.json` records independent rereading of every supplied blob, both copies of all 553 inputs and the imported modules. This adds zero execution credit.
 
-The corrected stat/path guest observers produced eight passing case reports in their first campaigns, then received external cancellation requests during complete qualification. Those campaigns remain unqualified. Fresh sequential campaigns must complete every original input reread before they can supply whole-target results.
+The corrected stat/path guest observers produced eight passing case reports in their first campaigns, then received external cancellation requests during complete qualification. Those campaigns remain unqualified.
+
+The fresh sequential **stat R2** campaign completed all original preflight and final checks: **four PC/Q35 boots, 146 completed syscall returns, 90 metadata calls and 4,476 copied bytes**. The [summary](guest-r2-stat/summary.json), [complete consumer report](guest-r2-stat/report.json.gz) and [observer binding](guest-r2-stat/observer-binding.json.gz) retain both source domains. Its [complete artifact archive](guest-r2-stat/complete-guest-artifacts.tar.xz) contains all 1,256 regular output files; every archived member was reread and compared byte for byte with the untouched output.
+
+The owned-pathname R2 campaign again received an external cancellation request after four passing case reports (122 returns), before whole-target qualification finished. It remains unqualified. [This task's interruption record](interruption-r2-path.json) preserves the cancellation request, authoritative terminal status and report identities without attributing an unknown caller.
 
 The default image is unchanged. This publication does not establish one-source 82-target success. Full Linux acceptance remains **HOLD**.
 
@@ -41,4 +45,10 @@ python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
 
 The existing Make targets use the current checkout. Separately retained runtimes use `tools/run_disk_init_owned_stat_observer.py` or `tools/run_disk_init_owned_stat_metadata_observer.py`; their receipts preserve the exact command, both source roots and all imported modules.
 
-Each `*.json.gz` expands to its exact original bytes; `summary.json` records compressed and original identities. The complete 33,421,949-byte call trace has SHA-256 `2b4d0467a33a0865ceb780ced14ccc13e7b48edbe31c486f20bd9f1776986382`. Its multipart delivery remains a separate pending artifact obligation at this source checkpoint.
+Each `*.json.gz` expands to its exact original bytes; `summary.json` records compressed and original identities. The complete 33,421,949-byte call trace has SHA-256 `2b4d0467a33a0865ceb780ced14ccc13e7b48edbe31c486f20bd9f1776986382`. Its [lossless trace capsule](metadata-trace/README.md) is now complete: a 1,086,276-byte XZ preserves all 1,806,708,141 raw JSONL bytes and 33,321 rows. The supplied restorer was executed and reproduced the exact original gzip bytes, using the preserved header and line-write pattern.
+
+The [independent main43056 full frame capsule](../native-vfs-frame-full-20261221/independent-main43056/README.md) separately retains all 7,004 frame calls, its complete trace, source map and byte-for-byte comparison of the 101 native objects and ELF. Those calls are not part of the 85,293 metadata calls above.
+
+`complete-evidence-readback.json` records the root review of all 48 delivered trace/stat files (42,561,686 stored bytes), both full raw streams (2,311,020,567 bytes), four decompressed original reports and all 1,256 stat archive members (88,313,648 original bytes). The complete XZ and original gzip streams match; the previously reconstructed gzip files were reread. These delivery checks execute no subject calls or guests.
+
+The archived reports and guest outputs do not replace the separately retained native build artifacts and qualified toolchains required by full native saved-report verification.
