@@ -6,7 +6,22 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Runtime100 default loader retirement — 2026-12-21
+## Runtime101 integration — 2026-12-21
+
+The working branch now selects the HIA callback dispatcher: **101 native
+objects and 25 assembly CALL sites**, preserving all 100 predecessor objects.
+Native host qualification and the real compiler-wrapper stack correction are
+published. The fresh runtime qualification and complete 87-target ext2 matrix
+are being rerun after a temporary-directory quota failure; they have no new
+complete PASS yet. The separate import-start successor is being bound to its
+original providers and complete images.
+
+The [current implementation and qualification checkpoint](hia-rewrite-progress-20261221.md)
+records the completed evidence, retained failed attempts and remaining
+whole-Linux obligations. The figures below remain attributed to their original
+qualified runtime100 campaign.
+
+## Retained runtime100 loader retirement — 2026-12-21
 
 Published [`64950595`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/64950595c9b3a13697d6dde5d1b70a4cd0bf7665)
 moves loader-alias retirement coordination and its complete count/status
@@ -50,9 +65,9 @@ origin. The attempt remains stopped and has no complete-matrix PASS. Its
 has two Linux boots and 492 calls, counted separately from the native HIA
 campaigns above.
 
-Native callback-dispatch integration is next. Its deterministic adapter and
-stack-proof preparation are separate from the qualified runtime100 image.
-The whole-Linux ledger remains open.
+The runtime101 callback-dispatch integration is tracked above. The retained
+runtime100 figures do not add execution credit to that successor. The
+whole-Linux ledger remains open.
 
 ## Retained runtime99 timer qualification — 2026-12-20
 
