@@ -1,7 +1,8 @@
 """Exercise consumer layer selection with synthetic saved-report readers.
 
 The four run() consumers stop at the first owner read after selecting their
-target. Image qualification and receipt authentication are outside this suite.
+target. Synthetic image-binding returns also exercise inventory accounting;
+real image qualification and receipt authentication are outside this suite.
 """
 from __future__ import annotations
 
@@ -218,6 +219,99 @@ for consumer in CONSUMERS:
         invalid_cases += 1
 if (len(CONSUMERS), valid_cases, invalid_cases) != (13, 44, 65):
     raise RuntimeError('runtime layer traversal case matrix changed')
+
+
+class ImportPrepareImageAccountingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.consumer = importlib.import_module('test_disk_init_import_prepare_runtime_binding')
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        directory = Path(self.temporary.name)
+        self.paths = [directory / 'guest.elf', directory / 'guest32.elf']
+        for path, content in zip(self.paths, (b'synthetic-64', b'synthetic-32'), strict=True):
+            path.write_bytes(content)
+
+    def aggregate(self, count):
+        return dict(object_inventory_count=count, contributing_objects=3, metadata_bytes=2656,
+                    metadata_records=8, external_call_sites=5, metadata_sha256='1' * 64)
+
+    def check_images(self, count, aggregates=None, images=None, bindings=None):
+        inputs = dict(object_paths=[f'object-{index}' for index in range(count)])
+        original = copy.deepcopy(inputs)
+        layer = dict(schema='synthetic-import-prepare-layer')
+        images = images if images is not None else [dict(bits=64), dict(bits=32)]
+        bindings = bindings if bindings is not None else [dict(relocations=[]), dict(relocations=[])]
+        aggregates = aggregates if aggregates is not None else [self.aggregate(count), self.aggregate(count)]
+        with ExitStack() as patches:
+            patches.enter_context(mock.patch(
+                'subprocess.Popen', side_effect=ReaderContractError('native processes are outside this test')))
+            decode = patches.enter_context(mock.patch.object(self.consumer.runtime, 'elf', side_effect=images))
+            text_binding = patches.enter_context(mock.patch.object(
+                self.consumer.owner, 'import_prepare_text_binding', side_effect=bindings))
+            bind = patches.enter_context(mock.patch.object(
+                self.consumer.bootcall, 'bind_image', side_effect=aggregates))
+            patches.enter_context(mock.patch.object(
+                self.consumer.owner, 'identity', side_effect=lambda path: dict(path=str(path))))
+            result = self.consumer.image_consistency(layer, self.paths, inputs)
+        self.assertEqual(inputs, original)
+        self.assertEqual(decode.call_args_list, [mock.call(b'synthetic-64'), mock.call(b'synthetic-32')])
+        self.assertEqual(text_binding.call_args_list, [mock.call(layer, image) for image in images])
+        self.assertEqual(bind.call_args_list, [mock.call(inputs, image) for image in images])
+        return result
+
+    def test_legacy_runtime100_inventory_is_accepted(self):
+        binding, aggregate, checks = self.check_images(100)
+        self.assertEqual(binding, dict(relocations=[]))
+        self.assertEqual(aggregate, self.aggregate(100))
+        self.assertEqual([row['bits'] for row in checks], [64, 32])
+        self.assertTrue(all(row['executed'] is False for row in checks))
+
+    def test_callback_dispatch_runtime101_inventory_is_accepted(self):
+        binding, aggregate, checks = self.check_images(101)
+        self.assertEqual(binding, dict(relocations=[]))
+        self.assertEqual(aggregate, self.aggregate(101))
+        self.assertEqual([row['bits'] for row in checks], [64, 32])
+        self.assertTrue(all(row['complete_added_text_bound'] and row['complete_metadata_bound']
+                            for row in checks))
+
+    def test_stale_aggregate_inventory_is_rejected(self):
+        for runtime_count, aggregate_count in ((101, 100), (100, 101)):
+            with self.subTest(runtime_count=runtime_count, aggregate_count=aggregate_count):
+                with self.assertRaises(AssertionError):
+                    self.check_images(runtime_count, aggregates=[self.aggregate(aggregate_count)] * 2)
+
+    def test_unchanged_bootcall_dimensions_are_required(self):
+        for field, value in (('contributing_objects', 4), ('metadata_bytes', 2976),
+                             ('metadata_records', 9), ('external_call_sites', 6)):
+            with self.subTest(field=field):
+                changed = self.aggregate(101)
+                changed[field] = value
+                with self.assertRaises(AssertionError):
+                    self.check_images(101, aggregates=[changed, changed])
+
+    def test_complete_aggregate_must_agree_across_images(self):
+        changed = self.aggregate(101)
+        changed['metadata_sha256'] = '2' * 64
+        with self.assertRaises(AssertionError):
+            self.check_images(101, aggregates=[self.aggregate(101), changed])
+
+    def test_complete_native_text_must_agree_across_images(self):
+        with self.assertRaises(AssertionError):
+            self.check_images(101, bindings=[dict(relocations=[], sha256='1' * 64),
+                                            dict(relocations=[], sha256='2' * 64)])
+
+    def test_unexpected_native_relocations_are_rejected(self):
+        with self.assertRaises(AssertionError):
+            self.check_images(101, bindings=[dict(relocations=[dict(offset=8)]), dict(relocations=[])])
+
+    def test_both_elf_classes_in_order_are_required(self):
+        for bitness in ((64, 64), (32, 64), (32, 32)):
+            with self.subTest(bitness=bitness):
+                with self.assertRaises(AssertionError):
+                    self.check_images(101, images=[dict(bits=value) for value in bitness])
 
 
 if __name__ == '__main__':

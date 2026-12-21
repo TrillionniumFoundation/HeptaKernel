@@ -1,6 +1,6 @@
 # Native newfstatat in the disk runtime
 
-## Scope and result
+## Scope and historical result
 
 The ordinary HIA frame bridge now routes actual syscall 262 to the bounded
 `newfstatat` owner. It uses the existing two-file resident namespace, descriptor
@@ -8,13 +8,23 @@ graph and fixed 4096-byte VFS user window. Named queries and `AT_EMPTY_PATH`
 queries through an existing regular-file descriptor publish the retained
 144-byte stat format without opening or closing a descriptor.
 
-**This bounded runtime attachment passes its native frame and guest campaigns.**
-The final current-input matrix contains **30 boots, 890 syscall captures and
+**The 2026-12-12 source-bound attachment passed its native frame and guest campaigns.**
+Its historical final matrix contains **30 boots, 890 syscall captures and
 880 returns**. The separate frame host campaign contains **2,182 native
 entries and 39,206,176 complete-root bytes compared**. The
 [runtime receipt](../validation/native-disk-init-newfstatat-20261212.json)
 binds these results, the frozen image and the retained earlier attempts.
 Whole-Linux acceptance remains **HOLD**.
+
+Those frozen images and all historical execution counts below contain the
+earlier single-leading-slash owner, whose standalone source SHA-256 is
+`29888358f277e9fc003a1cb78fb355064d1efbd82358f6a67b5cbbd3bebcad6e`.
+They do not qualify component candidate
+`71cfc7941148670484f485d0b7373caf8d4b4065` or the revised test plan below.
+The [leading-slash checkpoint](../validation/native-vfs-newfstatat-leading-slashes-20261221/README.md)
+separately records 10,864 actual ordinary component calls and tracks fresh
+frame/runtime execution. Component calls are not guest boots or syscall
+entries; the test-plan totals below are expectations, not execution evidence.
 
 The [standalone component contract](native-vfs-newfstatat.md) and its
 [earlier receipt](../validation/native-vfs-newfstatat-20261212.json) describe
@@ -22,6 +32,48 @@ the preceding one-object qualification. That component-only checkpoint did
 not attach syscall 262. Its 10,640 host calls remain a separate historical
 campaign. The [stat/lstat runtime document](native-disk-init-path-stat.md)
 likewise records the earlier image and its own execution counts.
+
+## Revised leading-slash test plan: expected results only
+
+The [focused runtime test](../tests/test_disk_init_newfstatat_runtime.py)
+changes the existing `new-double-leading` expectation from `-95` to success
+and adds seven requests. It reuses the original page initialization: fill
+byte 47 (`/`), `alpha` at offset 32 and `beta` at offset 64. Each request
+reinitializes that page through the existing protocol. No guest author,
+runtime layout or observation-record format changes are required.
+
+The fixed sizes below refer to the pure-preflight sample files: 2,399 bytes
+for alpha and 3,073 bytes for beta before variant A's writes and truncations.
+Guest expectations continue to derive initial sizes from the actual frozen
+disk payloads, not from guest results.
+
+| Variant and label | Path offset from COPY | Required result | Required size |
+| --- | ---: | ---: | ---: |
+| A: `new-double-leading` | 30: `//alpha` | 0 | 513 |
+| A: `new-triple-leading` | 29: `///alpha` | 0 | 513 |
+| A: `new-32-leading-ignore-dirfd` | 0: 32 slashes then `alpha` | 0; signed-low32 dirfd -1 ignored | 513 |
+| A: `new-leading-flags-before-output` | 0: 32 slashes then `alpha` | -22; flags 1 before NULL output | No publication |
+| B: `new-triple-leading-beta-full` | 61: `///beta` | 0; live regular-file dirfd 0 ignored | 3073 |
+| B: `new-32-leading-full-ignore-dirfd` | 0: 32 slashes then `alpha` | 0; dirfd 8 ignored with all slots occupied | 2399 |
+| B: `new-leading-capture-limit` | 72: unterminated slash run | -36; capture stops after 64 nonzero bytes | No publication |
+| B: `new-leading-flags-before-capture` | 72: unterminated slash run | -22; flags 1 before the retained capture error | No publication |
+
+The success cases join complete 144-byte stat agreement groups and have
+independent fixed size assertions. Expected results come from file contents,
+request history and the component's Python oracle before any guest runs.
+
+Both variants now have exactly 47 rows. The existing return area ends at
+`512 + 47 * 160 = 8032`, within its 8192-byte boundary. The stat area ends at
+`8192 + 47 * 144 = 14960`, before the unchanged scratch offset 14976.
+Variant A plans 47 captures and 47 returns; variant B plans 47 captures and
+46 returns, followed by its retained terminal cleanup observation.
+
+Across the planned PC/Q35 pair for each variant, the model predicts four
+boots, 188 captures, 186 returns, 106 newfstatat requests, 132 metadata
+requests and 84 successful stat records (12,096 bytes). These are planned
+totals, not executions, and are not added to any historical matrix below.
+Running this plan requires a separately qualified image containing the
+leading-slash owner and fresh source-bound execution receipts.
 
 ## Frame routing and register contract
 
@@ -95,17 +147,23 @@ of the five admitted flag bits are accepted. The no-follow and no-automount
 bits have no additional effect in this regular-file namespace; the sync bits
 do not provide remote-filesystem or timestamp semantics.
 
-An optional single leading slash ignores `dirfd`. Relative lookup accepts
+For the leading-slash candidate, a sequence of leading slashes collapses to
+one root starting point and ignores `dirfd`. Relative lookup accepts
 `AT_FDCWD`; another invalid or missing descriptor returns `EBADF`, while any
 live regular-file descriptor returns `ENOTDIR` before the relative path-form
 check. With `AT_EMPTY_PATH` and a negative descriptor, an empty path reaches
 the normal checks: `AT_FDCWD` returns `EOPNOTSUPP`, and another negative
-descriptor returns `EBADF`. Root, nested, trailing-slash, multiple-slash,
-dot and dot-dot forms remain bounded `EOPNOTSUPP` cases. A missing name or
+descriptor returns `EBADF`. Slash-only paths, internal or trailing
+separators, dot and dot-dot forms remain bounded `EOPNOTSUPP` cases. A missing name or
 empty path without the empty-path flag returns `ENOENT`; NULL without that
 flag returns `EFAULT`. The scan stops at 64 bytes: no NUL within that bound
 returns `ENAMETOOLONG`, while reaching the fixed user-window boundary first
 returns `EFAULT`.
+
+Every leading slash counts toward that capture bound. Only after successful
+capture does the resolver skip further leading slashes; it checks remaining
+length before each read and strictly decreases it on each loop back-edge.
+A slash-only path remains a pathname refusal even with `AT_EMPTY_PATH`.
 
 All pathname reads and metadata selection finish before the first output
 store, so pathname/output overlap is supported. Queries preserve descriptor
@@ -119,9 +177,9 @@ timestamps, padding and reserved fields are zero. Namespace aliases do not
 change the fixed link count. These values describe the bounded resident
 objects; they do not expose the original ext2 inode identity or metadata.
 
-## Frozen image and native composition
+## Historical frozen image and native composition
 
-The image still has 64 native objects. Relative to the preceding pathname
+The recorded historical image has 64 native objects. Relative to the preceding pathname
 runtime, only **unlinked object 26**, the ordinary frame bridge, changes.
 Unlinked VM object 63, the boot object and all nine compiler identities remain
 equal. The new frame has 72 functions and 109,190 text bytes. The final
@@ -154,9 +212,9 @@ The default builder continues to report `BUILT` with
 `runtime_qualified: false`; the execution receipts provide the separate
 runtime qualification.
 
-## Native frame and guest evidence
+## Historical native frame and guest evidence
 
-The actual native frame campaign passes 2,182 calls against the current
+The recorded native frame campaign passed 2,182 calls against its historical
 ordinary graph, retaining all 869 earlier frame cases. Its new group adds
 1,313 calls: 1,249 metadata requests, comprising 598 publications and 651
 metadata errors, plus 64 outer refusals. This added group compares
@@ -168,7 +226,7 @@ capture and context publication independently and explicitly reuse the
 earlier independent component semantics. This host campaign has zero guest
 entries and does not execute privileged code.
 
-The final guest matrix is:
+The final guest matrix for that historical source is:
 
 | Campaign | Boots | Syscall captures | Completed returns |
 | --- | ---: | ---: | ---: |
@@ -177,7 +235,7 @@ The final guest matrix is:
 | Existing mprotect lifetimes, r1 | 4 | 140 | 140 |
 | Corrected pathname metadata cases, r2 | 4 | 118 | 116 |
 | New newfstatat lifetimes, r2 | 4 | 174 | 172 |
-| **Final current-input total** | **30** | **890** | **880** |
+| **Final historical source-bound total** | **30** | **890** | **880** |
 
 Every campaign uses the same ELF32 identity above. The ten nonreturning
 calls are terminal exits: six process cases, two pathname cases and two
@@ -185,7 +243,7 @@ newfstatat cases. Final reports retain their campaign-specific input sets;
 the two affected four-boot campaigns were rerun after the test-only change
 described below.
 
-The [new focused test](../tests/test_disk_init_newfstatat_runtime.py) runs
+The historical revision of the [focused test](../tests/test_disk_init_newfstatat_runtime.py) ran
 two normal disk-loaded `/bin/init` lifetimes on PC and Q35. Its four boots
 record 92 newfstatat requests: 48 successes and 44 expected errors. Sixteen
 stat/lstat and ten fstat requests give 118 total metadata queries and 74
@@ -239,7 +297,7 @@ rerun against the corrected input identity. Their final **eight boots,
 | --- | --- | ---: | ---: |
 | First focused newfstatat campaign, r1 | PASS with earlier test dependency | 4 | 174 / 172 |
 | First pathname regression, r1 | FAIL: obsolete unsupported-262 expectation | 1 | 30 / 30 |
-| Final current-input matrix | PASS | 30 | 890 / 880 |
+| Final historical source-bound matrix | PASS | 30 | 890 / 880 |
 | **All actual attempts, including history** | **One retained failure** | **35** | **1,094 / 1,082** |
 
 The failed pathname report has SHA-256

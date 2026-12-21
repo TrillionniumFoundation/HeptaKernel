@@ -73,6 +73,9 @@ def plan(variant):
             ('new-relative-bad-fd', 262, 8, base + 33, base + 512, 0),
             ('new-absolute-ignore-dirfd', 262, HIGH | 0xffffffff, base + 31, base + 512, 0),
             ('new-double-leading', 262, -100, base + 30, base + 512, 0),
+            ('new-triple-leading', 262, -100, base + 29, base + 512, 0),
+            ('new-32-leading-ignore-dirfd', 262, HIGH | 0xffffffff, base, base + 512, 0),
+            ('new-leading-flags-before-output', 262, HIGH | 0xffffffff, base, 0, 1),
             ('new-full-width-path', 262, -100, HIGH | (base + 32), base + 512, 0),
             ('new-full-width-output', 262, -100, base + 32, HIGH | (base + 512), 0),
             ('new-output-overrun', 262, -100, base + 32, base + 3953, 0),
@@ -96,6 +99,10 @@ def plan(variant):
         rows += [
             ('new-relative-full-live-fd', 262, 0, base + 32, base + 512, 0),
             ('new-absolute-full', 262, 8, base + 31, base + 512, 0),
+            ('new-triple-leading-beta-full', 262, 0, base + 61, base + 3952, 0),
+            ('new-32-leading-full-ignore-dirfd', 262, 8, base, base + 512, HIGH | ALLOWED),
+            ('new-leading-capture-limit', 262, 8, base + 72, base + 512, 0),
+            ('new-leading-flags-before-capture', 262, 8, base + 72, 0, 1),
             ('new-empty-full-first', 262, 0, base + 37, base + 512, EMPTY),
             ('new-empty-full-last', 262, 7, 0, base + 3952, MASK),
             ('fstat-full-last', 5, 7, base + 3952, 0, 0),
@@ -132,7 +139,11 @@ def plan(variant):
     assert len(rows) <= 47
     result = []
     for index, (label, nr, rdi, rsi, rdx, r10) in enumerate(rows):
-        fill = (47 if label in ('new-absolute-ignore-dirfd', 'new-double-leading', 'new-absolute-full')
+        fill = (47 if label in ('new-absolute-ignore-dirfd', 'new-double-leading', 'new-absolute-full',
+                               'new-triple-leading', 'new-32-leading-ignore-dirfd',
+                               'new-leading-flags-before-output', 'new-triple-leading-beta-full',
+                               'new-32-leading-full-ignore-dirfd', 'new-leading-capture-limit',
+                               'new-leading-flags-before-capture')
                 else 0 if label == 'new-last-byte-nul' else 0x51 + index)
         result.append(dict(label=label, nr=nr, rdi=rdi, rsi=rsi, rdx=rdx, r10=r10, fill=fill))
     return result
@@ -236,6 +247,8 @@ def pure_preflight():
     reports = []
     for variant in ('a', 'b'):
         program = dict(plan=plan(variant), symbols=dict(user_return=0x40000400))
+        assert len(program['plan']) == 47
+        assert len({call['label'] for call in program['plan']}) == 47
         wanted = expected_from_contents((b'A' * 2399, b'B' * 3073), program)
         rows = wanted['returned']
         by_label = {row['label']: row for row in rows}
@@ -244,10 +257,14 @@ def pure_preflight():
             'new-empty-at-fdcwd': -95, 'new-empty-negative-fd': -9,
             'new-empty-without-flag': -2, 'new-null-without-flag': -14,
             'new-relative-live-fd': -20, 'new-relative-bad-fd': -9,
-            'new-double-leading': -95, 'new-full-width-path': -14,
+            'new-double-leading': 0, 'new-triple-leading': 0,
+            'new-32-leading-ignore-dirfd': 0, 'new-leading-flags-before-output': -22,
+            'new-full-width-path': -14,
             'new-full-width-output': -14, 'new-output-overrun': -14, 'new-empty-closed-fd': -9,
         } if variant == 'a' else {
             'new-relative-full-live-fd': -20, 'open-ninth-emfile': -24,
+            'new-triple-leading-beta-full': 0, 'new-32-leading-full-ignore-dirfd': 0,
+            'new-leading-capture-limit': -36, 'new-leading-flags-before-capture': -22,
             'seek-first-current': 17, 'seek-second-current': 13,
             'new-empty-bad-fd-before-flags': -9, 'new-empty-signed-negative-fd': -9,
             'new-empty-at-fdcwd-nul': -95, 'new-flags-before-live-dirfd': -22,
@@ -268,19 +285,25 @@ def pure_preflight():
                 ('new-name-written', 'stat-written', 'lstat-written', 'fstat-written',
                  'new-null-all-flags', 'new-nul-unknown-flag'),
                 ('new-high-number-grown', 'fstat-grown', 'new-sync-second', 'new-no-automount',
+                  'new-absolute-ignore-dirfd', 'new-double-leading', 'new-triple-leading',
+                  'new-32-leading-ignore-dirfd',
                  'new-path-after-close', 'new-path-output-overlap'),
                 ('new-sync-first', 'lstat-beta', 'new-final-beta'))
             for label, size in (('new-empty-fd-nul', 0), ('new-name-written', 24),
-                                ('new-high-number-grown', 513)):
+                                ('new-high-number-grown', 513), ('new-double-leading', 513),
+                                ('new-triple-leading', 513), ('new-32-leading-ignore-dirfd', 513)):
                 assert struct.unpack_from('<Q', by_label[label]['stat_record'], 48)[0] == size
             assert not wanted['exited']
         else:
             groups = (
                 ('new-before-full', 'new-absolute-full', 'new-empty-full-first', 'stat-full-alpha',
-                 'new-empty-preserve-cursor', 'new-high-only-flags'),
+                  'new-empty-preserve-cursor', 'new-high-only-flags', 'new-32-leading-full-ignore-dirfd'),
                 ('lstat-beta-before-full', 'new-empty-full-last', 'fstat-full-last', 'lstat-full-beta',
                  'new-empty-full-high-fd', 'new-name-full-beta', 'new-fast-last-output',
-                 'new-last-byte-nul', 'new-final-overlap', 'fstat-final-beta'))
+                  'new-last-byte-nul', 'new-final-overlap', 'fstat-final-beta', 'new-triple-leading-beta-full'))
+            for label, size in (('new-32-leading-full-ignore-dirfd', 2399),
+                                ('new-triple-leading-beta-full', 3073)):
+                assert struct.unpack_from('<Q', by_label[label]['stat_record'], 48)[0] == size
             assert wanted['exited'] and wanted['exit_status'] == 0x42
         for labels in groups:
             records = [by_label[label]['stat_record'] for label in labels]

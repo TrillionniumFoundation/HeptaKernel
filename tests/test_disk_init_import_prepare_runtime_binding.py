@@ -108,7 +108,7 @@ def image_consistency(layer,paths,inputs):
         row=owner.import_prepare_text_binding(layer,image);aggregate=bootcall.bind_image(inputs,image)
         assert row['relocations']==[]
         assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
-            aggregate['metadata_records'],aggregate['external_call_sites'])==(100,3,2656,8,5)
+            aggregate['metadata_records'],aggregate['external_call_sites'])==(len(inputs['object_paths']),3,2656,8,5)
         rows.append(row);aggregates.append(aggregate)
         checks.append(dict(image=owner.identity(path),bits=image['bits'],
             complete_added_text_bound=True,complete_metadata_bound=True,executed=False))

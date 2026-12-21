@@ -13,13 +13,16 @@ frozen independently of subsequent main-branch tooling changes.
 | --- | ---: | ---: | ---: |
 | Normal media | 12 | 308 | 308 |
 | Read-only media | 12 | 308 | 308 |
-| Completed total | **24** | **616** | **616** |
+| Timer interrupts | 4 | 308 | 308 |
+| Loader retirement refusals | 4 | 0 | 0 |
+| Completed total | **32** | **924** | **924** |
 
-Both campaigns passed full source/tool/runtime/disk readback and bind the
-same finalized report and complete ELF32 image. The separate native host
-campaign passed 1,125 dispatch calls. No runtime100 execution is carried over.
-Timer and loader-retirement-refusal jobs are still running at this checkpoint;
-their provisional on-disk reports receive no completed execution credit.
+These four campaigns passed their full source/tool/runtime readbacks and bind
+the same finalized report and complete ELF32 image. Timer execution observed
+722 CPL3 interrupts and 36 additional idle interrupts. Loader refusal execution
+contains six native retirement calls but no syscalls. The separate native host
+campaign passed 1,125 dispatch calls. No runtime100 execution is carried over,
+and no provisional running report receives completed execution credit.
 
 ## Completed static controls
 
@@ -28,15 +31,28 @@ their provisional on-disk reports receive no completed execution credit.
 | Boot stack | 48 |
 | Callback-finish binding | 62 |
 | Exit-publish binding | 53 |
+| Callback-observe binding | 44 |
+| Syscall-start binding | 164 |
 | Syscall-exit stack | 57 |
 | Callback-finish stack | 19 |
 | Fault stack | 40 |
+| Loader-alias-start binding | 186 |
+| Timer-activate binding | 308 |
 | Callback-dispatch image binding | 22 |
-| Completed total | **301** |
+| Activation-start binding | 81 |
+| Paging-activate binding | 98 |
+| Stop-start binding | 68 |
+| Device-prepare binding | 18 |
+| Completed total | **1,268** |
 
 The boot-stack checks are included once in this total. Static controls are
-not guest or native execution. Remaining binding campaigns are recorded as
-pending rather than assigned expected or predecessor counts.
+not guest or native execution. The import-prepare campaign failed because its
+image-consistency check still
+hard-coded 100 objects after accepting the 101-object runtime. Its original
+FAIL report and terminal exit code 1 are retained, with zero refusal-control
+credit. A focused fix preserves the exact validated inventory and all four
+unchanged bootcall dimensions; 117 synthetic traversal/accounting tests pass.
+That repair still requires fresh native-image qualification.
 
 ## Build and entrypoint
 

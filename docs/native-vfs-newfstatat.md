@@ -5,19 +5,47 @@ The ordinary HIA component
 bounded x86-64 **newfstatat(262)** contract for the two resident regular files.
 It supports named lookup and `AT_EMPTY_PATH` metadata through an existing
 regular-file descriptor, without opening, closing or changing any descriptor.
-The closed native build and independent ordinary-array host campaign **PASS**:
+The historical 2026-12-12 native build and ordinary-array host campaign **PASS**:
 **10,640 actual native calls, 5,722 publications and 4,918 preserving refusals**.
 
-This component is standalone. This increment does not attach syscall 262 to
-the current default runtime and qualifies no guest syscall, privileged
-instruction, page-table access or user-memory transport. Full Linux acceptance
-remains **HOLD**.
+Those results bind the earlier single-leading-slash source
+`29888358f277e9fc003a1cb78fb355064d1efbd82358f6a67b5cbbd3bebcad6e`.
+They do not qualify the leading-slash candidate
+`71cfc7941148670484f485d0b7373caf8d4b4065` or the revised runtime test plan.
+The historical standalone checkpoint did not attach syscall 262 to the
+default runtime. The separate
+[2026-12-21 checkpoint](../validation/native-vfs-newfstatat-leading-slashes-20261221/README.md)
+records **10,864 actual native component calls: 5,868 publications and 4,996
+preserving refusals** for the leading-slash source. Its complete root and
+canary comparisons are independent of the planned guest campaign. That
+checkpoint tracks fresh frame/runtime execution separately; historical guest
+counts cannot qualify changed source. Full Linux acceptance remains **HOLD**.
 
 The [ABI](../compatibility/native-vfs-newfstatat-abi.json) records the exact
 policy, primary Linux references, source lineage and limits. The
-[qualification receipt](../validation/native-vfs-newfstatat-20261212.json)
-indexes the evidence. Metadata and pathname helpers retain the qualified
+[historical qualification receipt](../validation/native-vfs-newfstatat-20261212.json)
+indexes the earlier evidence. Metadata and pathname helpers derive from the qualified
 [fstat](native-vfs-fstat.md) and [pathname-stat](native-vfs-path-stat.md) owners.
+
+## Leading-slash candidate and runtime test plan
+
+The candidate collapses a nonempty sequence of leading `/` bytes to the same
+root starting point. All slash bytes still count toward the unchanged
+64-byte pathname capture limit. The resolver reads only the successfully
+captured name, checks remaining length before each additional read and
+decreases that length on every loop back-edge. Empty-path, slash-only,
+relative-dirfd, internal-separator and two-file namespace constraints remain
+as specified below.
+
+The revised [focused runtime plan](native-disk-init-newfstatat.md) corrects
+`new-double-leading` to success and adds seven requests across the two
+lifetimes: three leading slashes, 32 leading slashes with ignored dirfd,
+the original capture limit and invalid-flags precedence. Both variants use
+47 plan rows and the existing guest observation protocol. Fixed status and
+file-size assertions are authored before execution; native outputs never
+provide expected values. The plan and its pure model checks add no native
+or guest execution evidence. Historical receipts below remain attached to
+their original source, objects and inputs.
 
 ## Ordinary boundary
 
@@ -117,7 +145,7 @@ names must be unique. Names can alias one inode or swap inode selections.
 There is no hardcoded `alpha`/`beta` lookup.
 
 The retained scanner examines at most 64 bytes. Successful nonempty captures
-have 1..63 bytes, including an optional leading slash. Sixty-four nonzero
+have 1..63 bytes, including every leading slash. Sixty-four nonzero
 bytes return `ENAMETOOLONG`; reaching the page end sooner returns `EFAULT`.
 The scan limit is checked before the next boundary check: starting at offset
 4032 with 64 nonzero bytes gives `ENAMETOOLONG`, while offset 4033 with 63
@@ -139,8 +167,10 @@ After the preceding admission steps, dirfd/path-form results are:
 | Empty with `AT_EMPTY_PATH`, `AT_FDCWD` | `EOPNOTSUPP` after normal flags/namespace checks |
 | Empty with `AT_EMPTY_PATH`, other negative dirfd | `EBADF` after normal flags/namespace checks |
 
-One leading slash is supported. Root-only `/`, nested, trailing or multiple
-slashes, `.` and `..` are `EOPNOTSUPP`. For a relative form, invalid/regular-FD
+The leading-slash candidate accepts repeated leading slashes. Slash-only
+paths, internal or trailing separators, `.` and `..` remain `EOPNOTSUPP`.
+Removing the leading slashes does not turn a slash-only path into the
+`AT_EMPTY_PATH` descriptor shortcut. For a relative form, invalid/regular-FD
 errors precede those syntax refusals; absolute forms ignore dirfd first.
 An empty `AT_FDCWD` directory query is explicitly unsupported. There is no
 directory traversal, symlink, mount or general Linux pathname implementation.
@@ -200,18 +230,23 @@ newfstatat call chain; `vfs_getattr_nosec` masks query flags before the filesyst
 callback. This establishes the selected source-order policy, not a universal
 filesystem behavior claim. No raw Linux reference syscall was executed.
 
-The [author](../tools/author_x86_vfs_newfstatat.py) retains all **23 complete
+The historical [author](../tools/author_x86_vfs_newfstatat.py) retained all **23 complete
 private helper functions** from the published pathname-stat source. Function
 and call names become private `nfat_` names. The explicit pathname reader
 changes one actual-register offset from 24 to 32; its other selector retains
 implicit `AT_FDCWD` after the new entry has admitted the real dirfd. Inverse
 adaptation restores every original complete helper body.
 
-That chain preserves the fstat canonical readers, pin/writer predicates and
+That historical chain preserves the fstat canonical readers, pin/writer predicates and
 stat emitter, plus the pathname scanner, namespace checks and resolver. The
 three new functions own the new syscall sequence, EMPTY_PATH capture and FD
-selection. Their source has **50,522 bytes, 26 functions, 138 blocks and 701
+selection. That recorded source has **50,522 bytes, 26 functions, 138 blocks and 701
 operation or terminator lines**, within the unchanged compiler limits.
+
+The leading-slash candidate instead records 22 retained helpers and one
+explicitly modified newfstatat-private resolver. Its deterministic author
+updates the source, ABI and lineage together while retaining 26 functions.
+The original pathname-stat author, source and helpers are unchanged.
 
 | Retained pathname-stat input | SHA-256 |
 | --- | --- |
@@ -225,7 +260,7 @@ and verifier functions are retained from the pathname-stat helper with only
 component/report/artifact label substitutions; gate and readback checks remain
 unchanged. No compiler profile, toolchain lock or previous component is edited.
 
-## Actual native build
+## Historical native build: 2026-12-12 source
 
 The first authoring attempt, `newfstatat-native-r1`, was rejected by the existing
 compiler before emitting an ELF. The newly authored blocks reused SSA value
@@ -256,7 +291,7 @@ register words. Complete object, linked and loaded native text are bound.
 This build itself invokes zero newfstatat entries. The following host campaign
 executes that exact complete native object.
 
-## Independent host campaign: PASS
+## Historical independent host campaign: PASS
 
 [`tests/test_x86_vfs_newfstatat.py`](../tests/test_x86_vfs_newfstatat.py) freezes
 its independent register, path, dirfd, flags and error-order oracle before
@@ -381,10 +416,10 @@ The helper exposes `build(output,args)`, `verify(built)`, `binding()`,
 `built['objects']['newfstatat']`. Build arguments are `core_compiler` and
 `views_compiler_dir`. Pure-model preflight is kept separate from native counts.
 
-The evidence is finite ordinary-array qualification. It includes no protected
+The historical evidence is finite ordinary-array qualification. It includes no protected
 page experiment, signal-fault transport, raw Linux reference syscall, kernel
 entry, physical-memory access or guest execution. General pathname resolution,
 directory metadata, symlinks, mounted-filesystem metadata, faultable user copies,
 concurrency and complete Linux syscall behavior remain open. A future runtime
-attachment requires its own exact source/image binding and host/guest evidence;
-the current runtime is not changed by this standalone component.
+attachment or changed owner requires its own exact source/image binding and
+host/guest evidence. The revised runtime test plan does not supply that evidence.
