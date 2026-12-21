@@ -58,13 +58,20 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates curl
           printf '%s\n' 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg check-valid-until=no] https://snapshot.debian.org/archive/debian/20261204T015000Z/ trixie main' > /tmp/hepta-snapshot.list
           apt-get -o Dir::Etc::sourcelist=/tmp/hepta-snapshot.list -o Dir::Etc::sourceparts=- update
-          apt-get -o Dir::Etc::sourcelist=/tmp/hepta-snapshot.list -o Dir::Etc::sourceparts=- install -y --no-install-recommends \
+          # A floating base image may already contain a newer libc than this snapshot.
+          # Select the complete build dependency set from the signed snapshot.
+          printf '%s\n' 'Package: *' 'Pin: origin "snapshot.debian.org"' 'Pin-Priority: 1001' > /tmp/hepta-snapshot.pref
+          apt-get -o Dir::Etc::sourcelist=/tmp/hepta-snapshot.list -o Dir::Etc::sourceparts=- \
+            -o Dir::Etc::preferences=/tmp/hepta-snapshot.pref -o Dir::Etc::preferencesparts=- \
+            install -y --allow-downgrades --no-install-recommends \
+            libc6 libc-bin libc6-dev libc-dev-bin \
             git build-essential binutils python3 python3-venv meson ninja-build \
             python3-pycotap python3-packaging libglib2.0-dev libpixman-1-dev zlib1g-dev \
             qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
             qemu-system-common=1:10.0.13+ds-0+deb13u1 \
             qemu-system-data=1:10.0.13+ds-0+deb13u1 \
             seabios=1.16.3-2 ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          dpkg-query -W > /tmp/hepta-pf-build-packages.txt
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -78,7 +85,8 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
-          mkdir -p build/qemu-source-inputs build/pf-runtime-firmware
+          mkdir -p build/qemu-source-inputs build/pf-runtime-firmware build/pf-runtime-environment
+          cp /tmp/hepta-snapshot.list /tmp/hepta-snapshot.pref /tmp/hepta-pf-build-packages.txt build/pf-runtime-environment/
           curl -fL --retry 3 -o build/qemu-source-inputs/qemu_10.0.13+ds.orig.tar.xz https://snapshot.debian.org/archive/debian/20261204T015000Z/pool/main/q/qemu/qemu_10.0.13+ds.orig.tar.xz
           curl -fL --retry 3 -o build/qemu-source-inputs/qemu_10.0.13+ds-0+deb13u1.debian.tar.xz https://snapshot.debian.org/archive/debian/20261204T015000Z/pool/main/q/qemu/qemu_10.0.13+ds-0+deb13u1.debian.tar.xz
           cp -a /usr/share/qemu/. build/pf-runtime-firmware/
@@ -125,5 +133,6 @@ jobs:
             build/qemu-pf-rsvd-runtime/build/config-host.h
             build/qemu-pf-rsvd-runtime/build/config-host.mak
             build/pf-rsvd-guest/
+            build/pf-runtime-environment/
           if-no-files-found: error
           retention-days: 7
