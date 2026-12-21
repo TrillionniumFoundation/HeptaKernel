@@ -12,7 +12,55 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Runtime99 default timer activation — 2026-12-20
+## Runtime100 default loader retirement — 2026-12-21
+
+Published [`64950595`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/64950595c9b3a13697d6dde5d1b70a4cd0bf7665)
+moves loader-alias retirement coordination and its complete count/status
+publication into native HIA. The default image retains all 99 predecessor
+objects in order and appends one closed coordinator: **100 native objects and
+25 assembly CALL sites**.
+
+The fresh build, independent saved verification and every selected core
+qualification completed successfully. The primary static inventory contains
+**962 refusal checks**: 468 existing checks, 308 timer checks and 186 loader
+checks. A separate saved replay verifies those same 186 loader cases without
+adding execution credit.
+
+| Actual guest campaign | PC/Q35 boots | Syscalls | Completed returns |
+| --- | ---: | ---: | ---: |
+| Normal media | 12 | 308 | 308 |
+| Read-only media | 12 | 308 | 308 |
+| Timer | 4 | 308 | 308 |
+| Loader retirement refusal | 4 | 0 | 0 |
+| Total | **32** | **924** | **924** |
+
+All 538 runtime inputs and both complete ELF images are bound to the build
+record. Qualification covers 13 compiler profiles: 12 top-level compiler
+identities plus the separately recorded IRQ profile; 11 top-level directory
+qualifications are counted in their own scope. All four original stack
+reservations and margins are unchanged.
+
+The [integration contract](docs/native-disk-init-loader-alias-start-runtime.md) and
+[complete report package](validation/native-disk-init-loader-alias-start-runtime-20261220/README.md)
+contain the source, image and process identities. The
+[targeted CI evidence](validation/native-disk-init-loader-alias-start-runtime-20261220/ci-compatibility/README.md)
+has its own executed assertion-prefix checks. The independently repeated
+runtime cache reproduces the same 538 source identities, ordered 100 objects
+and both ELF byte images.
+
+The 82-target matrix remains a separate obligation. Its current 75-target
+execution attempt passed nine targets before cancellation during
+`test-disk-init-fault-stack`; the cancellation record does not identify its
+origin. The attempt remains stopped and has no complete-matrix PASS. Its
+[pinned Linux reference](validation/native-disk-init-loader-alias-start-runtime-20261220/linux-reference/README.md)
+has two Linux boots and 492 calls, counted separately from the native HIA
+campaigns above.
+
+Native callback-dispatch integration is next. Its deterministic adapter and
+stack-proof preparation are separate from the qualified runtime100 image.
+The whole-Linux ledger remains open.
+
+## Retained runtime99 timer qualification — 2026-12-20
 
 Published [`0317e44`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/0317e44eae8d1325b16c9bc3645fc8b75d0cd36d)
 moves default timer activation and full 64-bit count/status publication into HIA.
@@ -31,9 +79,9 @@ bind all 529 runtime inputs, both images and actual process outcomes. The
 separate targeted CI run passed its current-runtime assertion prefixes.
 Complete workflow/matrix execution retains its own qualification.
 
-The published loader-alias retirement coordinator is the next default-image
-integration. The whole-Linux ledger remains open; retained checkpoint counts
-below stay attributed to their original sources and campaigns.
+The runtime100 loader-alias successor is qualified above. The whole-Linux
+ledger remains open; retained checkpoint counts below stay attributed to
+their original sources and campaigns.
 
 ## Retained runtime98 startup qualification — 2026-12-20
 

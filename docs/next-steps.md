@@ -7,16 +7,23 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
-The published default is [runtime99](../validation/native-disk-init-timer-activate-runtime-20261220/README.md):
-99 objects, 25 assembly CALL sites, 776 selected static refusals and 28 PC/Q35
-boots completing 924 syscalls and returns.
+The published default is [runtime100](../validation/native-disk-init-loader-alias-start-runtime-20261220/README.md):
+100 objects, 25 assembly CALL sites, 962 selected static refusals and 32 PC/Q35
+boots completing 924 syscalls and returns. The saved loader replay verifies
+186 already-counted cases. Its 538 source identities, 100 ordered objects and
+both ELF images also match an independently built runtime cache.
 
-1. Integrate the published loader-alias retirement coordinator into the default
-   image, preserving the complete predecessor, four physical roots, full-width
-   transport and original stack limits; qualify actual normal/refusal guests.
-2. Complete the 82-target runtime matrix on frozen current source. Identify
-   actual executions and verified reuse separately, including exact cache
-   layout, source/image identities and independent pinned-Linux comparison.
+1. Integrate native callback dispatch into the default image. Preserve the
+   original finish-provider object, six full-width argument words, original
+   exit publication and captured-frame restoration. Bind both terminal and
+   normal-return stack paths under the existing limits. Deterministic adapter
+   generation/assembly and 37 legacy-image stack projections already passed;
+   the complete new native image and guest qualification remain separate.
+2. Resolve the recorded cancellation of the 75-target matrix attempt before
+   continuing the 82-target obligation. Nine targets passed before
+   `test-disk-init-fault-stack` was terminated. Preserve the partial outputs
+   and identify actual execution and verified reuse separately. The pinned
+   Linux reference package is already published with two boots and 492 calls.
 3. Finish publishing the runtime98 binary/backing-dump archives, ordered-part
    identities and verified restoration record alongside its existing reports.
 
