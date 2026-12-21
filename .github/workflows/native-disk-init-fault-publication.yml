@@ -11,6 +11,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -56,6 +62,8 @@ jobs:
           ref: f33d8da316de8fdf27b504371f1a5310997ff548
           path: .upstream/hepta-core
           persist-credentials: false
+      - name: Check runtime inventory consumers without a guest
+        run: python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
       - name: Record exact source and environment identities
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -184,6 +192,7 @@ jobs:
       - name: Bind every focused observation to the exact fresh image
         run: |
           python3 -B tools/build_disk_init_runtime.py --verify-only build/fault-publication-runtime/report.json
+          python3 -I -S -B tools/qualify_disk_init_descriptor_start.py --runtime-inventory-only --runtime-report build/fault-publication-runtime/report.json
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --exit-code
           git diff --cached --exit-code
@@ -211,8 +220,12 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == native['linked_object_count'] == 100
-          assert native['linked_object_count'] == 100
+          runtime_count = {
+              'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1': 100,
+              'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1': 101,
+          }[built['native']['schema']]
+          assert built['native_linked_object_count'] == native['linked_object_count'] == runtime_count
+          assert native['linked_object_count'] == runtime_count
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -264,7 +277,7 @@ jobs:
           assert binding['component_report'] == component
           assert binding['rejected_controls'] == len(binding['controls']) == 37
           assert binding['native_object_count'] == 88 and binding['preserved_predecessor_objects'] == 87
-          assert binding['current_native_object_count'] == 100
+          assert binding['current_native_object_count'] == runtime_count
           assert binding['native_executions'] == binding['qemu_boots'] == binding['changed_image_executions'] == 0
           assert binding['production_transport_binding'] == built['native_fault_publish_binding']
           assert controls['capture_path_kind'] == 'hia-fault-publish-v1'
@@ -315,7 +328,7 @@ jobs:
               guest_reports[name] = report
               guests[name] = dict(report=receipt, actual_guest_executions=expected_count,
                   actual_syscalls=report['actual_syscalls'], qualification=qualified_key)
-          assert guest_reports['stop-paths']['unchanged_native_object_count'] == 100
+          assert guest_reports['stop-paths']['unchanged_native_object_count'] == runtime_count
           assert guest_reports['stop-paths']['delivered_exceptions'] == guest_reports['stop-paths']['native_stop_report_calls'] == 4
           assert guest_reports['mprotect-faults']['delivered_page_faults'] == guest_reports['mprotect-faults']['native_stop_report_calls'] == 4
           assert guest_reports['mprotect-faults']['actual_syscalls'] == guest_reports['mprotect-faults']['completed_returns'] == 8
@@ -335,7 +348,7 @@ jobs:
               workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-fault-publication.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=100, preserved_predecessor_objects=89,
+              native_object_count=runtime_count, preserved_predecessor_objects=89,
               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
               preserved_exit_runtime_report=exit_layer_receipt,
               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
@@ -378,6 +391,17 @@ jobs:
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
+            arch/x86_64/disk_init_callback_dispatch_boot.S
+            tools/author_disk_init_callback_dispatch_boot.py
+            tools/check_disk_init_callback_dispatch_stack.py
+            compatibility/disk-init-callback-dispatch-stack-abi.json
+            tests/disk_init_callback_dispatch_runtime_build_support.py
+            tests/test_disk_init_callback_dispatch_runtime_binding.py
+            src/disk_init_callback_dispatch.hepta
+            compatibility/disk-init-callback-dispatch-abi.json
+            tests/disk_init_callback_dispatch_build_support.py
+            tests/test_runtime_callback_dispatch_consumers.py
+            tools/qualify_disk_init_descriptor_start.py
             build/fault-publication-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/fault-publication-environment/

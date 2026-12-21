@@ -270,6 +270,7 @@ test-disk-init-syscall-exit-stack: disk-init-runtime
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --exit-kind hia-exit-publish-v1 \
 	  --callback-kind hia-callback-observe-v1 \
+	  --dispatch-kind native-dispatch \
 	  --output "$(DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT)"
 
 .PHONY: test-native-disk-init-fault-publish test-disk-init-fault-publish-transport test-disk-init-fault-publish-binding

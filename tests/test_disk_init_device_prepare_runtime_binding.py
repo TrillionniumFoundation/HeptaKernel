@@ -9,6 +9,10 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatch_owner
+import disk_init_loader_alias_start_runtime_build_support as loader_owner
+import disk_init_timer_activate_runtime_build_support as timer_owner
+import disk_init_syscall_start_runtime_build_support as syscall_owner
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as owner
 import disk_init_device_prepare_build_support as component
@@ -17,15 +21,19 @@ import disk_init_bootcall_runtime_binding as bootcall
 
 def device_prepare_layer(current):
     if current['schema']==owner.SCHEMA:return current
-    if current['schema']==runtime.native.SCHEMA:
+    if current['schema']==dispatch_owner.SCHEMA:
+        assert current['linked_object_count']==101
+        current=dispatch_owner.read_preserved_runtime(current)
+        assert current['schema']==loader_owner.SCHEMA and current['linked_object_count']==100
+    if current['schema']==loader_owner.SCHEMA:
         assert current['linked_object_count']==100
-        current=runtime.native.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.SCHEMA:
+        current=loader_owner.read_preserved_runtime(current)
+    if current['schema']==timer_owner.SCHEMA:
         assert current['linked_object_count']==99
-        current=runtime.native.base.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.base.SCHEMA:
+        current=timer_owner.read_preserved_runtime(current)
+    if current['schema']==syscall_owner.SCHEMA:
         assert current['linked_object_count']==98
-        current=runtime.native.base.base.read_preserved_runtime(current)
+        current=syscall_owner.read_preserved_runtime(current)
     assert current['schema']==importing.SCHEMA and current['linked_object_count']==97
     layer=importing.read_preserved_runtime(current)
     assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==96
@@ -118,6 +126,8 @@ def run(runtime_report,output):
         changed_image_executions=0,changed_images_created=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report);layer=device_prepare_layer(built['native']);part=layer['device_prepare']
+        runtime_count={loader_owner.SCHEMA:100,dispatch_owner.SCHEMA:101}[built['native']['schema']]
+        assert built['native_linked_object_count']==built['native']['linked_object_count']==runtime_count
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==96
         previous=owner.read_preserved_runtime(layer)
         assert previous['linked_object_count']==95
@@ -181,19 +191,19 @@ def run(runtime_report,output):
         assert views['device_view_outside_every_elf_load'] and views['device_view_outside_every_elf_resident_root']
         assert views['mapping']['identity_pde_index']==2 and views['mapping']['global_table_word_index']==1026
         assert views['new_allocations']==views['new_elf_resident_roots']==0
-        inputs=runtime.native.bootcall_inputs(built['native'])
+        inputs=(dispatch_owner if built['native']['schema']==dispatch_owner.SCHEMA else loader_owner).bootcall_inputs(built['native'])
         bootcall.require_extension(owner.bootcall_inputs(layer),inputs)
         prior_inputs=owner.base.bootcall_inputs(previous)
         bootcall.require_extension(prior_inputs,inputs)
-        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==100
+        assert inputs['callers']==prior_inputs['callers'] and len(inputs['object_paths'])==runtime_count
         text,aggregate,checks=image_consistency(layer,paths,inputs)
         assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
         executable=built['executable']['executable_binding']
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
-            executable['total_native_object_count'])==(99,1,100)
+            executable['total_native_object_count'])==(runtime_count-1,1,runtime_count)
         assert text==executable['device_prepare_native_text'] and aggregate==executable['bootcall_aggregate']
         for image in executable['images']:
-            assert len(image['native'])==100 and image['native'][95]==text
+            assert len(image['native'])==runtime_count and image['native'][95]==text
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
         assert stack['minimum_capacity_multiple']==3 and stack['additional_reserve_bytes']==4096
@@ -207,7 +217,7 @@ def run(runtime_report,output):
         for path,digest in zip(layer['object_paths'],layer['object_sha256'],strict=True):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
-        report.update(status='PASS',native_object_count=96,current_runtime_native_object_count=100,
+        report.update(status='PASS',native_object_count=96,current_runtime_native_object_count=runtime_count,
             preserved_predecessor_objects=95,assembly_call_sites=25,native_report=layer['device_prepare_report'],
             preserved_predecessor_report=layer['preserved_descriptor_start_runtime_report'],
             rejected_controls=len(controls),controls=controls,

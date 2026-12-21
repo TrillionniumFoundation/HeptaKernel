@@ -16,6 +16,8 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatch_owner
+import disk_init_loader_alias_start_runtime_build_support as loader_owner
 import check_disk_init_boot_stack as stack
 import check_disk_init_syscall_exit_stack as proof
 
@@ -26,8 +28,8 @@ def write_json(path,value):
     Path(path).write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
 
 
-def source_paths():
-    paths={Path(__file__).resolve(),*proof.source_paths()}
+def source_paths(*,callback_kind='legacy'):
+    paths={Path(__file__).resolve(),*proof.source_paths(callback_kind=callback_kind)}
     pending,seen=[Path(__file__).resolve()],set()
     while pending:
         path=pending.pop().resolve()
@@ -113,7 +115,7 @@ def changed_images(output,name,executable,patches,*,both=True,raw_objects=False,
 
 def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,raw_objects=False,
            physical_change=None,executable_change=None,symbols=None,stage='complete_proof',reason=None,
-           expected_callback_kind=proof.CALLBACK_KINDS[1]):
+           expected_callback_kind=proof.CALLBACK_KINDS[1],callback_kind='legacy'):
     changed=changed_images(output,name,executable,patches,both=both,raw_objects=raw_objects,symbols=symbols)
     binding=copy.deepcopy(physical)
     if physical_change is not None:physical_change(binding)
@@ -129,7 +131,8 @@ def reject(output,name,executable,physical,expected_kind,*,patches=(),both=True,
             proof.capture_entry(instructions,binding['symbols'])
         else:
             assert stage=='complete_proof'
-            proof.prove(changed,binding,expected_exit_kind=expected_kind,expected_callback_kind=expected_callback_kind)
+            proof.prove(changed,binding,expected_exit_kind=expected_kind,
+                expected_callback_kind=expected_callback_kind,callback_kind=callback_kind)
     except (stack.ProofError,AssertionError) as error:
         observed=str(error)
         if reason is not None:
@@ -173,7 +176,7 @@ def policy_reject(output,name,field,value):
 
 
 def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
-                 expected_callback_kind=proof.CALLBACK_KINDS[1]):
+                 expected_callback_kind=proof.CALLBACK_KINDS[1],callback_kind='legacy'):
     runtime_report=Path(runtime_report).resolve();output=Path(output).resolve()
     output.mkdir(parents=True,exist_ok=False)
     result=dict(schema=SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
@@ -182,17 +185,28 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
     try:
         original_report=runtime_report.read_bytes()
         built=runtime.verify_runtime(runtime_report)
+        native=built['native']
+        runtime_count,required_callback_kind={loader_owner.SCHEMA:(100,'legacy'),
+            dispatch_owner.SCHEMA:(101,'native-dispatch')}[native['schema']]
+        assert built['native_linked_object_count']==native['linked_object_count']==runtime_count
+        assert callback_kind==required_callback_kind
         executable,physical=built['executable'],built['physical_binding'];s=physical['symbols']
         result['runtime_report']=stack.identity(runtime_report)
-        inputs={str(path.relative_to(ROOT)):stack.identity(path) for path in source_paths()}
+        inputs={str(path.relative_to(ROOT)):stack.identity(path) for path in source_paths(callback_kind=callback_kind)}
         for name,row in inputs.items():
             target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
             raw=(ROOT/name).read_bytes();assert stack.sha(raw)==row['sha256'];target.write_bytes(raw)
         tools=dict(objdump=stack.identity(Path(shutil.which('objdump')).resolve()),
                    python=stack.identity(Path(sys.executable).resolve()))
         baseline=proof.prove(executable,physical,expected_exit_kind=expected_exit_kind,
-            expected_callback_kind=expected_callback_kind)
+            expected_callback_kind=expected_callback_kind,callback_kind=callback_kind)
         write_json(output/'proof.json',baseline)
+        if callback_kind=='native-dispatch':
+            assert baseline['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v3'
+            assert baseline['actual_dispatch_kind']==baseline['expected_dispatch_kind']=='hia-callback-dispatch-v1'
+            assert baseline['dispatch_peak_stack_bytes']==baseline['component_bounds']['callback_dispatch']==224+8+baseline['dispatch_transitive_bound_bytes']
+        else:
+            assert baseline['schema']=='heptakernel.disk-init-syscall-exit-stack-proof.v2'
         assert baseline['status']=='PASS' and baseline['actual_exit_kind']==expected_exit_kind
         assert baseline['actual_callback_kind']==expected_callback_kind
         assert baseline['required_fault_capture_kind']==proof.FAULT_CAPTURE_KIND=='hia-fault-publish-v1'
@@ -208,6 +222,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         controls=[]
         def reject_case(*arguments,**options):
             options.setdefault('expected_callback_kind',expected_callback_kind)
+            options.setdefault('callback_kind',callback_kind)
             return reject(*arguments,**options)
         def patch(name,address,after,*,before=None,**options):
             before=raw_at(executable,address,len(after)) if before is None else before
@@ -250,7 +265,9 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         patch('bridge-call-mid-function',address+1,struct.pack('<i',struct.unpack_from('<i',raw,1)[0]+1),
               before=raw[1:])
         comparison=baseline['callback']['terminal_compare']
-        patch('exit-selector-status-changed',comparison['address']+2,b'\x11',before=b'\x10')
+        selector=bytes.fromhex(comparison['hex'])
+        assert selector==bytes.fromhex('48 83 f8 10' if callback_kind=='native-dispatch' else '83 f8 10')
+        patch('exit-selector-status-changed',comparison['address']+len(selector)-1,b'\x11',before=b'\x10')
         branch=baseline['callback']['terminal_branch'];raw=bytes.fromhex(branch['hex']);address=branch['address']
         opcode_bytes=1 if len(raw)==2 else 2
         assert len(raw) in (2,6)
@@ -416,7 +433,7 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
         assert len(controls)==len({row['name'] for row in controls})==expected_controls
         assert all(row['status']=='REJECT' and row['changed_images_executed']==0 for row in controls)
         assert runtime_report.read_bytes()==original_report
-        assert {str(path.relative_to(ROOT)) for path in source_paths()}==set(inputs)
+        assert {str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind)}==set(inputs)
         for name,row in inputs.items():
             assert stack.identity(ROOT/name)==row
             assert stack.sha((output/'inputs'/name).read_bytes())==row['sha256']
@@ -456,9 +473,10 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--exit-kind',choices=proof.KINDS,default=proof.KINDS[1])
     parser.add_argument('--callback-kind',choices=proof.CALLBACK_KINDS,default=proof.CALLBACK_KINDS[1])
+    parser.add_argument('--dispatch-kind',choices=proof.CALLBACK_MODES,default='legacy')
     args=parser.parse_args()
     result=run_controls(args.runtime_report,args.output,expected_exit_kind=args.exit_kind,
-        expected_callback_kind=args.callback_kind)
+        expected_callback_kind=args.callback_kind,callback_kind=args.dispatch_kind)
     print(json.dumps({key:result[key] for key in ('status','rejection_controls','actual_exit_kind','actual_callback_kind',
         'initial_stack_bytes','maximum_stack_bytes','required_stack_bytes',
         'reserved_stack_bytes','guest_executions','runtime_qualified')}))

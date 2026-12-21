@@ -11,6 +11,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -56,6 +62,8 @@ jobs:
           ref: f33d8da316de8fdf27b504371f1a5310997ff548
           path: .upstream/hepta-core
           persist-credentials: false
+      - name: Check runtime inventory consumers without a guest
+        run: python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
       - name: Record exact source and environment identities
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -183,6 +191,7 @@ jobs:
       - name: Bind every campaign to the exact source and runtime
         run: |
           python3 -B tools/build_disk_init_runtime.py --verify-only build/stop-start-runtime/report.json
+          python3 -I -S -B tools/qualify_disk_init_descriptor_start.py --runtime-inventory-only --runtime-report build/stop-start-runtime/report.json
           git diff --exit-code
           git diff --cached --exit-code
           python3 -I -S -B - <<'PYCODE'
@@ -195,8 +204,12 @@ jobs:
           assert commit==os.environ['GITHUB_SHA']
           runtime_path=Path('build/stop-start-runtime/report.json')
           built=json.loads(runtime_path.read_bytes());native=built['native']
-          assert built['status']=='BUILT' and built['native_linked_object_count']==100
-          assert native['linked_object_count']==100 and native['stop_start_existing_objects_unchanged']==91
+          runtime_count = {
+              'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1': 100,
+              'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1': 101,
+          }[built['native']['schema']]
+          assert built['status']=='BUILT' and built['native_linked_object_count']==runtime_count
+          assert native['linked_object_count']==runtime_count and native['stop_start_existing_objects_unchanged']==91
           assert native['stop_start_added_object_count']==1 and native['stop_start_original_reporter_shared'] is True
           assert native['fatal_publication_owned_by_hia'] is True
           assert native['stop_report_observations_owned_by_hia'] is True
@@ -229,20 +242,20 @@ jobs:
           assert reports['transport']['report']['native_entries']==768
           assert reports['transport']['report']['controlled_terminal_calls']==768
           assert reports['binding']['report']['native_object_count']==92
-          assert reports['binding']['report']['current_runtime_native_object_count']==100
+          assert reports['binding']['report']['current_runtime_native_object_count']==runtime_count
           assert reports['binding']['report']['preserved_predecessor_objects']==91
           assert reports['binding']['report']['rejected_controls']==68
           stop=reports['stop-paths']['report']
           assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
-          assert stop['unchanged_native_object_count']==100
+          assert stop['unchanged_native_object_count']==runtime_count
           assert stop['exact_debug_bytes_compared']==264
           out=Path('build/stop-start-ci');out.mkdir()
           receipt=dict(schema='heptakernel.disk-init-stop-start-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-stop-start.yml'),
-              runtime=runtime_identity,native_objects=100,preserved_predecessor_objects=91,
+              runtime=runtime_identity,native_objects=runtime_count,preserved_predecessor_objects=91,
               source=identity('src/disk_init_stop_start.hepta'),reports=reports,full_linux_acceptance='HOLD')
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=100,report=identity(out/'report.json')),sort_keys=True))
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=runtime_count,report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence
         if: always()
@@ -252,6 +265,17 @@ jobs:
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
+            arch/x86_64/disk_init_callback_dispatch_boot.S
+            tools/author_disk_init_callback_dispatch_boot.py
+            tools/check_disk_init_callback_dispatch_stack.py
+            compatibility/disk-init-callback-dispatch-stack-abi.json
+            tests/disk_init_callback_dispatch_runtime_build_support.py
+            tests/test_disk_init_callback_dispatch_runtime_binding.py
+            src/disk_init_callback_dispatch.hepta
+            compatibility/disk-init-callback-dispatch-abi.json
+            tests/disk_init_callback_dispatch_build_support.py
+            tests/test_runtime_callback_dispatch_consumers.py
+            tools/qualify_disk_init_descriptor_start.py
             build/stop-start-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/stop-start-*

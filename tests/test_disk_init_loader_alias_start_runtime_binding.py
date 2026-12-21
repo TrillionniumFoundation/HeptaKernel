@@ -17,6 +17,7 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatch_owner
 import disk_init_loader_alias_start_runtime_build_support as owner
 SYMBOLS=('paging_request','pml4','loader_alias_retire_receipt','loader_alias_retire_state',
     'pages_call_return','elf_pages_guard_return','fatal_status',
@@ -239,7 +240,12 @@ def run(runtime_report,output):
         guest_executions=0,changed_image_executions=0,runtime_qualified=False,
         full_linux_acceptance='HOLD')
     try:
-        built=runtime.verify_runtime(runtime_report);layer=built['native']
+        built=runtime.verify_runtime(runtime_report);current=built['native'];layer=current
+        runtime_count={owner.SCHEMA:100,dispatch_owner.SCHEMA:101}[current['schema']]
+        assert built['native_linked_object_count']==current['linked_object_count']==runtime_count
+        if current['schema']==dispatch_owner.SCHEMA:
+            assert current['linked_object_count']==101
+            layer=dispatch_owner.read_preserved_runtime(current)
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==100
         previous=owner.read_preserved_runtime(layer);part=layer['loader_alias_start']
         assert previous['schema']==owner.base.SCHEMA and previous['linked_object_count']==99
@@ -277,7 +283,29 @@ def run(runtime_report,output):
         timer_inputs=owner.timercall_inputs(layer)
         assert timer_inputs==owner.base.timercall_inputs(previous)
         assert len(timer_inputs['object_paths'])==99
-        executable=built['executable']['executable_binding']
+        complete=built['executable']['executable_binding']
+        executable=complete
+        if runtime_count==101:
+            executable=owner.linked_binding(layer,*paths)
+            assert (complete['base_native_object_count'],complete['new_native_object_count'],
+                complete['total_native_object_count'])==(100,1,101)
+            assert complete['loader_alias_start_inventory_extension']==extension
+            assert complete['timercall_aggregate']==executable['timercall_aggregate']
+            assert complete['timercall_images']==executable['timercall_images']
+            full_inputs=dispatch_owner.bootcall_inputs(current)
+            owner.bootcall.require_extension(inputs,full_inputs)
+            assert len(full_inputs['object_paths'])==101 and full_inputs['callers']==inputs['callers']
+            assert [image['bits'] for image in complete['images']]==[64,32]
+            for image,loader_image,current_image in zip(parsed,executable['images'],complete['images'],strict=True):
+                assert len(loader_image['native'])==100 and len(current_image['native'])==101
+                assert current_image['native'][:100]==loader_image['native']
+                assert current_image['native'][100]==dispatch_owner.callback_dispatch_graph_text_binding(current,image)[dispatch_owner.EXPORT]
+                assert owner.bootcall.bind_image(full_inputs,image)==complete['bootcall_aggregate']
+            old_aggregate,new_aggregate=executable['bootcall_aggregate'],complete['bootcall_aggregate']
+            assert (old_aggregate['object_inventory_count'],new_aggregate['object_inventory_count'])==(100,101)
+            assert set(old_aggregate)==set(new_aggregate)
+            assert all(old_aggregate[key]==new_aggregate[key] for key in old_aggregate
+                if key not in ('object_inventory_count','input_sha256'))
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
                 executable['total_native_object_count'])==(99,1,100)
         assert executable['loader_alias_start_inventory_extension']==extension
@@ -324,7 +352,7 @@ def run(runtime_report,output):
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
         assert not (output/'unexecuted-transport-control.elf').exists()
         assert not (output/'unexecuted-text-control.elf').exists()
-        report.update(status='PASS',native_object_count=100,current_runtime_native_object_count=100,
+        report.update(status='PASS',native_object_count=100,current_runtime_native_object_count=runtime_count,
             preserved_predecessor_objects=99,assembly_call_sites=25,
             native_report=layer['loader_alias_start_report'],
             preserved_predecessor_report=layer['preserved_timer_activate_runtime_report'],

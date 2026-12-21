@@ -15,6 +15,10 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatch_owner
+import disk_init_loader_alias_start_runtime_build_support as loader_owner
+import disk_init_timer_activate_runtime_build_support as timer_owner
+import disk_init_syscall_start_runtime_build_support as syscall_owner
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
 import disk_init_descriptor_start_runtime_build_support as describing
@@ -31,15 +35,19 @@ ABI = ROOT / 'compatibility/disk-init-exit-publish-runtime-abi.json'
 def exit_publish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
-    if current['schema']==runtime.native.SCHEMA:
+    if current['schema']==dispatch_owner.SCHEMA:
+        assert current['linked_object_count']==101
+        current=dispatch_owner.read_preserved_runtime(current)
+        assert current['schema']==loader_owner.SCHEMA and current['linked_object_count']==100
+    if current['schema']==loader_owner.SCHEMA:
         assert current['linked_object_count']==100
-        current=runtime.native.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.SCHEMA:
+        current=loader_owner.read_preserved_runtime(current)
+    if current['schema']==timer_owner.SCHEMA:
         assert current['linked_object_count']==99
-        current=runtime.native.base.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.base.SCHEMA:
+        current=timer_owner.read_preserved_runtime(current)
+    if current['schema']==syscall_owner.SCHEMA:
         assert current['linked_object_count']==98
-        current=runtime.native.base.base.read_preserved_runtime(current)
+        current=syscall_owner.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
@@ -119,6 +127,14 @@ def run(runtime_report, output):
         assert binding['success_status'] == contract['success_status'] == 0
         assert binding['terminal_bridge_status_bits'] == contract['terminal_bridge_status_bits'] == 32
         assert binding['terminal_bridge_status'] == contract['terminal_bridge_status'] == 16
+        assert binding['terminal_bridge_return'] == symbols['bridge_call_return']
+        is_dispatch = built['native']['schema'] == dispatch_owner.SCHEMA
+        if is_dispatch:
+            assert built['native']['linked_object_count'] == 101
+            assert binding['terminal_selection_site'] == symbols['callback_dispatch_action_site']
+            assert binding['terminal_selection_status_bits'] == 64
+            assert binding['terminal_selection_kind'] == 'hia-callback-dispatch-v1'
+            assert binding['terminal_action'] == 16 and binding['complete_bridge_status_transported'] is True
         for name in ('process_view_readonly', 'root_views_pairwise_disjoint', 'root_views_disjoint_from_all_stacks',
                      'root_backing_writable_nonexecutable', 'process_exit_publication_owned_by_hia',
                      'architecture_halt_retained', 'syscall_exit_stack_proof_required', 'terminal_path_only'):
@@ -164,12 +180,13 @@ def run(runtime_report, output):
             change(changed)
             reject(name, lambda: owner.read_preserved_runtime(changed), controls)
         site, returned = symbols['exit_publish_arguments_site'], symbols['exit_publish_call_return']
-        bridge = symbols['bridge_call_return']
+        bridge = symbols['callback_dispatch_action_site'] if is_dispatch else symbols['bridge_call_return']
+        selector_prefix = 1 if is_dispatch else 0
         targets = [('process-register', site + 2), ('process-address', site + 3), ('process-length', site + 8),
                    ('runtime-register', site + 14), ('runtime-address', site + 15), ('runtime-length', site + 20),
                    ('native-call-target', symbols['exit_publish_call_site'] + 1),
                    ('guard-width', returned), ('guard-condition', returned + 4), ('guard-target', returned + 5),
-                   ('terminal-status', bridge + 2), ('terminal-condition', bridge + 3), ('terminal-target', bridge + 4),
+                   ('terminal-status', bridge + 2 + selector_prefix), ('terminal-condition', bridge + 3 + selector_prefix), ('terminal-target', bridge + 4 + selector_prefix),
                    ('terminal-cli', symbols['exit_publish_guard_return']),
                    ('terminal-hlt', symbols['process_halt']), ('terminal-loop', symbols['process_halt'] + 1)]
         assert len(targets) == 16

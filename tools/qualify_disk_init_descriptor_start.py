@@ -42,6 +42,22 @@ def authenticated(receipt):
     return json.loads(raw)
 
 
+def runtime_object_count(built):
+    native = built['native']
+    counts = {
+        'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1': 100,
+        'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1': 101,
+    }
+    count = counts[native['schema']]
+    assert built['status'] == 'BUILT' and native['status'] == 'COMPILED'
+    assert type(built['native_linked_object_count']) is int
+    assert type(native['linked_object_count']) is int
+    assert built['native_linked_object_count'] == native['linked_object_count'] == count
+    assert len(native['object_paths']) == len(native['object_sha256']) == count
+    assert len(built['native_call_binding']) == 25
+    return count
+
+
 def check_count_inventory(expected, reports, scope='descriptor-start'):
     assert expected['schema'] == 'heptakernel.' + scope + '-ci-counts.v1'
     assert set(expected['campaigns']) == {'host', 'transport', 'binding'}
@@ -595,7 +611,7 @@ def check_device_reports(built, component, reports, runtime_identity):
     binding = reports['binding']['report']
     assert binding['schema'] == 'heptakernel.disk-init-device-prepare-runtime-binding.v1'
     assert binding['runtime_report'] == runtime_identity
-    assert binding['native_object_count'] == 96 and binding['current_runtime_native_object_count'] == 100
+    assert binding['native_object_count'] == 96 and binding['current_runtime_native_object_count'] == runtime_object_count(built)
     assert binding['preserved_predecessor_objects'] == 95 and binding['assembly_call_sites'] == 25
     assert binding['native_executions'] == binding['guest_executions'] == 0
     assert binding['changed_images_created'] == binding['changed_image_executions'] == 0
@@ -617,6 +633,149 @@ def check_device_reports(built, component, reports, runtime_identity):
     assert len(binding['controls']) == len({row['name'] for row in binding['controls']}) == binding['rejected_controls'] > 0
     assert all(row['status'] == 'REJECT' and row['executed'] is False for row in binding['controls'])
     return readback
+
+
+def check_loader_alias_start_predecessor(current):
+    if current['schema'] == 'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1':
+        assert current['status'] == 'COMPILED' and current['linked_object_count'] == 100
+        assert not any(key in current for key in (
+            'callback_dispatch', 'callback_dispatch_report', 'original_runtime_build',
+            'callback_dispatch_predecessor_storage', 'preserved_loader_alias_start_runtime_report',
+            'callback_dispatch_inventory_extension_file'))
+        return current
+    assert current['schema'] == 'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1'
+    assert current['status'] == 'COMPILED' and current['linked_object_count'] == 101
+    assert current['callback_dispatch_predecessor_storage'] == 'sha256-bound-json-report'
+    assert 'original_runtime_build' not in current
+    assert 'preserved_loader_alias_start_runtime_native' not in current
+    receipt = current['preserved_loader_alias_start_runtime_report']
+    assert Path(receipt['path']).resolve() == (Path(current['output']) / 'loader-alias-start-runtime/report.json').resolve()
+    previous = authenticated(receipt)
+    assert previous['schema'] == 'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1'
+    assert type(previous['linked_object_count']) is int
+    assert previous['status'] == 'COMPILED' and previous['linked_object_count'] == 100
+    assert Path(previous['output']).resolve() == Path(receipt['path']).resolve().parent
+    assert len(previous['object_paths']) == len(previous['object_sha256']) == 100
+    assert len(current['object_paths']) == len(current['object_sha256']) == 101
+    part_receipt = current['callback_dispatch_report']
+    assert Path(part_receipt['path']).resolve() == (Path(current['output']) / 'callback-dispatch/report.json').resolve()
+    part = authenticated(part_receipt)
+    assert part == current['callback_dispatch'] and part['status'] == 'COMPILED'
+    assert part['schema'] == 'heptakernel.disk-init-callback-dispatch-native.v1'
+    assert Path(part['output']).resolve() == Path(part_receipt['path']).resolve().parent
+    assert part['original_provider_build'] == previous['callback_finish']
+    assert part['original_provider_report'] == previous['callback_finish_report']
+    assert authenticated(part['original_provider_report']) == part['original_provider_build']
+    caller = part['caller']
+    original_provider = previous['callback_finish']['caller']
+    assert part['providers'] == {'native_disk_init_callback_finish': original_provider}
+    shared_provider = part['providers']['native_disk_init_callback_finish']
+    assert shared_provider == original_provider
+    assert current['object_paths'] == previous['object_paths'] + [caller['path']]
+    assert current['object_sha256'] == previous['object_sha256'] + [caller['object_sha256']]
+    assert current['new_object_paths'] == [caller['path']]
+    assert current['new_object_sha256'] == [caller['object_sha256']]
+    assert len(current['object_paths']) == len(set(current['object_paths'])) == 101
+    assert [str(Path(path).resolve()) for path in current['object_paths']] == current['object_paths']
+    assert current['object_paths'].count(original_provider['path']) == 1
+    assert current['object_paths'].count(shared_provider['path']) == 1
+    assert current['object_sha256'].count(original_provider['object_sha256']) == 1
+    assert caller['object_sha256'] not in previous['object_sha256']
+    assert all(type(current[key]) is int for key in (
+        'linked_object_count', 'base_native_object_count', 'new_native_object_count'))
+    assert current['base_native_object_count'] == 100 and current['new_native_object_count'] == 1
+    assert current['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2]
+    assert current['compiler_identities'] == previous['compiler_identities']
+    assert current['toolchains'] == previous['toolchains']
+    assert part['compilers'] == previous['callback_finish']['compilers']
+    assert part['compiler_qualification'] == previous['callback_finish']['compiler_qualification']
+    assert type(part['native_object_count']) is type(part['original_provider_count']) is int
+    assert (part['native_object_count'], part['original_provider_count']) == (2, 1)
+    assert part['provider_object_shared_without_recompilation'] is True
+    gate = part['graph']['prelink']
+    assert all(type(gate[key]) is int for key in ('objects', 'records', 'relocations', 'object_capacity', 'code'))
+    assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (2, 3, 1, 24, 0)
+    assert part['graph']['object_paths'] == [caller['path'], shared_provider['path']]
+    assert part['graph']['object_sha256'] == [caller['object_sha256'], shared_provider['object_sha256']]
+    assert gate['admitted_object_sha256'] == part['graph']['object_sha256']
+    for path, digest in zip(current['object_paths'], current['object_sha256'], strict=True):
+        assert identity(path)['sha256'] == digest
+    for key in ('loader_alias_start_report', 'loader_alias_start', 'loader_alias_start_inventory_extension_file',
+                'preserved_timer_activate_runtime_report', 'timer_activate_report', 'timer_activate',
+                'preserved_syscall_start_runtime_report', 'syscall_start_report', 'syscall_start',
+                'callback_finish_report', 'callback_finish', 'timercall_runtime_inputs_file'):
+        assert current[key] == previous[key], key
+    tests_root = str(ROOT / 'tests')
+    if tests_root not in sys.path:
+        sys.path.insert(0, tests_root)
+    import disk_init_callback_dispatch_build_support as dispatch_component
+    import disk_init_callback_dispatch_runtime_build_support as dispatch_runtime
+    dispatch_component.verify(part)
+    assert dispatch_runtime.read_preserved_runtime(current) == previous
+    extension_receipt = current['callback_dispatch_inventory_extension_file']
+    assert Path(extension_receipt['path']).resolve() == (Path(current['output']) / 'inventory-extension.json').resolve()
+    extension = authenticated(extension_receipt)
+    assert extension == dispatch_runtime.inventory_extension(current)
+    assert extension['schema'] == 'heptakernel.disk-init-callback-dispatch-inventory-extension.v1'
+    assert all(type(extension[key]) is int for key in (
+        'certified_prefix_count', 'current_inventory_count', 'appended_object_index', 'guest_executions'))
+    assert (extension['certified_prefix_count'], extension['current_inventory_count'],
+            extension['appended_object_index']) == (100, 101, 100)
+    assert extension['appended_object'] == identity(caller['path'])
+    assert extension['appended_export'] == 'native_disk_init_callback_dispatch'
+    assert extension['timercall_inventory_scope'] == 'authenticated-99-object-prefix'
+    assert extension['bootcall_inventory_scope'] == 'current-101-object-inventory'
+    assert extension['timercall_input_sha256'] == authenticated(previous['loader_alias_start_inventory_extension_file'])['timercall_input_sha256']
+    for key in ('exact_prefix_order_and_digests_preserved', 'appended_bootcall_metadata_absent',
+                'appended_timercall_metadata_absent', 'fixed_timercall_validator_unchanged'):
+        assert extension[key] is True, key
+    assert extension['runtime_qualified'] is False
+    assert extension['guest_executions'] == 0
+    return previous
+
+
+def check_runtime_consumer(built, *, expected_count=None):
+    count = runtime_object_count(built)
+    if expected_count is not None:
+        assert type(expected_count) is int and count == expected_count
+    native = built['native']
+    previous = check_loader_alias_start_predecessor(native)
+    check_timer_activate_predecessor(previous)
+    assert built['closed_ordinary_graphs'] == native['ordinary_graph_sizes']
+    executable = built['executable']['executable_binding']
+    assert all(type(executable[key]) is int for key in (
+        'total_native_object_count', 'base_native_object_count', 'new_native_object_count'))
+    assert executable['total_native_object_count'] == count
+    assert executable['base_native_object_count'] == count - 1
+    assert executable['new_native_object_count'] == 1
+    assert [row['bits'] for row in executable['images']] == [64, 32]
+    assert all(len(row['native']) == count for row in executable['images'])
+    extension = authenticated(native['loader_alias_start_inventory_extension_file'])
+    assert executable['loader_alias_start_inventory_extension'] == extension
+    assert executable['timercall_aggregate']['object_inventory_count'] == 99
+    assert executable['timercall_aggregate']['input_sha256'] == extension['timercall_input_sha256']
+    aggregate = executable['bootcall_aggregate']
+    assert aggregate['schema'] == 'heptakernel.disk-init-bootcall-runtime-aggregate.v1'
+    assert all(type(aggregate[key]) is int for key in (
+        'metadata_bytes', 'metadata_records', 'external_call_sites', 'contributing_objects', 'object_inventory_count'))
+    assert (aggregate['metadata_bytes'], aggregate['metadata_records'],
+            aggregate['external_call_sites'], aggregate['contributing_objects'],
+            aggregate['object_inventory_count']) == (2656, 8, 5, 3, count)
+    if count == 101:
+        targets = [row['target_symbol'] for row in built['native_call_binding'].values()]
+        assert targets.count('native_disk_init_callback_dispatch') == 1
+        assert 'native_disk_init_callback_finish' not in targets
+        assert executable['callback_dispatch_inventory_extension'] == authenticated(native['callback_dispatch_inventory_extension_file'])
+        proof = built['callback_finish_stack_proof']
+        assert proof['schema'] == 'heptakernel.disk-init-callback-dispatch-stack-proof.v1'
+        assert proof['status'] == 'PASS'
+        assert proof['callback_dispatch_transport_bound'] is True and proof['original_finish_provider_shared'] is True
+        syscall_proof = built['syscall_exit_stack_proof']
+        assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v3'
+        assert syscall_proof['status'] == 'PASS'
+        assert syscall_proof['actual_dispatch_kind'] == syscall_proof['expected_dispatch_kind'] == 'hia-callback-dispatch-v1'
+        assert syscall_proof['dispatch_peak_stack_bytes'] == syscall_proof['component_bounds']['callback_dispatch'] == 224 + 8 + syscall_proof['dispatch_transitive_bound_bytes']
+    return count
 
 
 def check_timer_activate_predecessor(current):
@@ -679,7 +838,7 @@ def check_timer_activate_predecessor(current):
 
 
 def check_syscall_start_predecessor(current):
-    current = check_timer_activate_predecessor(current)
+    current = check_timer_activate_predecessor(check_loader_alias_start_predecessor(current))
     assert current['schema'] == 'heptakernel.disk-init-timer-activate-runtime-native-build.v1'
     assert current['status'] == 'COMPILED' and current['linked_object_count'] == 99
     assert current['timer_activate_predecessor_storage'] == 'sha256-bound-json-report'
@@ -877,7 +1036,7 @@ def check_import_host_and_binding(built, component, reports, runtime_identity):
     binding = reports['binding']['report']
     assert binding['schema'] == 'heptakernel.disk-init-import-prepare-runtime-binding.v1'
     assert binding['runtime_report'] == runtime_identity
-    assert binding['native_object_count'] == 97 and binding['current_runtime_native_object_count'] == 100
+    assert binding['native_object_count'] == 97 and binding['current_runtime_native_object_count'] == runtime_object_count(built)
     assert binding['preserved_predecessor_objects'] == 96 and binding['assembly_call_sites'] == 25
     assert binding['native_executions'] == binding['guest_executions'] == 0
     assert binding['changed_images_created'] == binding['changed_image_executions'] == 0
@@ -1320,8 +1479,9 @@ def main(*, device_prepare=False, import_prepare=False):
     runtime_identity = identity(args.runtime_report)
     built = authenticated(runtime_identity)
     native = built['native']
+    runtime_count = check_runtime_consumer(built)
     assert built['status'] == 'BUILT'
-    assert built['native_linked_object_count'] == native['linked_object_count'] == 100
+    assert built['native_linked_object_count'] == native['linked_object_count'] == runtime_count
     assert len(built['native_call_binding']) == 25
     assert native['descriptor_start_existing_objects_unchanged'] == 94
     assert native['descriptor_start_added_object_count'] == 1
@@ -1339,7 +1499,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert {key: value for key, value in native['compiler_identities'].items() if key != 'timercall'} == previous['compiler_identities']
     assert {key: value for key, value in native['toolchains'].items() if key != 'timercall'} == previous['toolchains']
     compiler_profiles = check_compiler_profiles(native, previous, timer_activate=True)
-    assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2, 1, 1]
+    assert native['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [2, 1, 1] + ([2] if runtime_count == 101 else [])
     assert built['closed_ordinary_graphs'] == native['ordinary_graph_sizes']
     import_component, import_predecessor_receipt = check_import_component(built)
     device_component, device_predecessor_receipt = check_device_component(built)
@@ -1384,11 +1544,11 @@ def main(*, device_prepare=False, import_prepare=False):
         assert all(end <= first or last <= start for start, end in intervals)
     assert built['native_call_binding']['descriptors']['target_symbol'] == 'native_disk_init_descriptor_start'
     executable = built['executable']['executable_binding']
-    assert executable['total_native_object_count'] == 100
-    assert executable['base_native_object_count'] == 99
+    assert executable['total_native_object_count'] == runtime_count
+    assert executable['base_native_object_count'] == runtime_count - 1
     assert executable['new_native_object_count'] == 1
     assert [row['bits'] for row in executable['images']] == [64, 32]
-    assert all(len(row['native']) == 100 for row in executable['images'])
+    assert all(len(row['native']) == runtime_count for row in executable['images'])
     extension = authenticated(native['loader_alias_start_inventory_extension_file'])
     assert executable['loader_alias_start_inventory_extension'] == extension
     assert executable['timercall_aggregate']['object_inventory_count'] == 99
@@ -1399,7 +1559,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert aggregate['metadata_magic'] == 'HIABCW01' and aggregate['contract'] == 6
     assert (aggregate['metadata_bytes'], aggregate['metadata_records'],
             aggregate['external_call_sites'], aggregate['contributing_objects'],
-            aggregate['object_inventory_count']) == (2656, 8, 5, 3, 100)
+            aggregate['object_inventory_count']) == (2656, 8, 5, 3, runtime_count)
     blocks = aggregate['metadata_blocks']
     assert [(r['object_index'], r['offset'], r['end'], r['bytes'],
              r['records'], r['external_call_sites']) for r in blocks] == [
@@ -1488,7 +1648,7 @@ def main(*, device_prepare=False, import_prepare=False):
         assert transport['production_transport_binding'][name] == transport_binding[name], name
     binding = reports['binding']['report']
     assert binding['native_object_count'] == 95 and binding['preserved_predecessor_objects'] == 94
-    assert binding['current_runtime_native_object_count'] == 100
+    assert binding['current_runtime_native_object_count'] == runtime_count
     assert binding['assembly_call_sites'] == 25
     assert len(binding['controls']) == binding['rejected_controls']
     assert len({row['name'] for row in binding['controls']}) == len(binding['controls'])
@@ -1500,7 +1660,7 @@ def main(*, device_prepare=False, import_prepare=False):
         value = reports[name]['report']
         assert value['native_object_count'] == objects
         assert value['preserved_predecessor_objects'] == preserved
-        assert value['current_runtime_native_object_count'] == 100
+        assert value['current_runtime_native_object_count'] == runtime_count
         assert value['assembly_call_sites'] == 25 and value['rejected_controls'] == rejected
         assert value['native_report'] == native[component_key]
     for name, objects, preserved in (('paging-binding', 87, 86), ('pages-binding', 85, 84)):
@@ -1509,7 +1669,7 @@ def main(*, device_prepare=False, import_prepare=False):
         assert value['rejected_controls'] == 62 and value['qemu_boots'] == 0
         assert value['original_images_and_sources_preserved'] is True
         assert value['boot_stack_proof'] == built['boot_stack_proof']
-    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == 100
+    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == runtime_count
     for name, proof_name in (('boot-stack', 'boot'), ('fault-stack', 'fault'),
                              ('exit-stack', 'syscall_exit'), ('callback-stack', 'callback_finish')):
         checked = authenticated(reports[name]['report']['proof'])
@@ -1537,7 +1697,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert cr3['original_image'] == built['executable']['image']
     assert cr3['actual_guest_executions'] == cr3['native_cr3_refusals'] == len(cr3['results']) == 4
     assert all(row['status'] == 'PASS' for row in cr3['results'])
-    assert cr3['unchanged_native_object_count'] == 100
+    assert cr3['unchanged_native_object_count'] == runtime_count
     assert cr3['actual_syscalls'] == cr3['device_initialization_calls'] == 0
     assert cr3['original_runtime_reverified'] is True and cr3['all_sources_tools_and_images_reread'] is True
     for name in ('stop-paths', 'normal', 'process', 'readonly', 'timer'):
@@ -1546,7 +1706,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert stop['actual_guest_executions'] == stop['delivered_exceptions'] == stop['native_stop_report_calls'] == 4
     assert len(stop['results']) == 4 and all(row['status'] == 'PASS' for row in stop['results'])
     assert stop['bounded_cpl3_fail_stop_qualified'] is True
-    assert stop['unchanged_native_object_count'] == 100 and stop['exact_debug_bytes_compared'] == 264
+    assert stop['unchanged_native_object_count'] == runtime_count and stop['exact_debug_bytes_compared'] == 264
     assert stop['actual_syscalls'] == 0
     for name, count, qualification in (('normal', 12, 'runtime_qualified'),
                                        ('process', 6, 'process_runtime_qualified'),
@@ -1609,6 +1769,10 @@ def main(*, device_prepare=False, import_prepare=False):
     assert identity(import_predecessor_receipt['path']) == import_predecessor_receipt
     assert identity(device_predecessor_receipt['path']) == device_predecessor_receipt
     assert identity(previous_receipt['path']) == previous_receipt
+    if runtime_count == 101:
+        for key in ('callback_dispatch_report', 'preserved_loader_alias_start_runtime_report',
+                    'callback_dispatch_inventory_extension_file'):
+            assert identity(native[key]['path']) == native[key]
     for receipt in compiler_profiles['compiler_identities'].values():
         assert identity(receipt['path']) == receipt
     for receipt in compiler_profiles['supporting_identities']:
@@ -1623,7 +1787,7 @@ def main(*, device_prepare=False, import_prepare=False):
         source_commit=commit, workflow=identity(workflow), checker=identity(__file__),
         entrypoint=identity(ROOT / ('tools/qualify_disk_init_' + scope.replace('-', '_') + '.py')),
         expected_counts=counts_identity, descriptor_expected_counts=descriptor_counts_identity,
-        device_expected_counts=device_counts_identity, runtime=runtime_identity, native_objects=100,
+        device_expected_counts=device_counts_identity, runtime=runtime_identity, native_objects=runtime_count,
         compiler_profile_inventory=compiler_profiles,
         preserved_timer_activate_runtime_report=native['preserved_timer_activate_runtime_report'],
         loader_alias_start_inventory_extension=extension,
@@ -1654,9 +1818,26 @@ def main(*, device_prepare=False, import_prepare=False):
     args.output.mkdir(parents=True, exist_ok=False)
     report_path = args.output / 'report.json'
     report_path.write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
-    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=100,
+    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=runtime_count,
         campaigns=len(all_reports), actual_guest_boots=guest_boots, report=identity(report_path)), sort_keys=True))
 
 
+def check_runtime_consumer_main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--runtime-inventory-only', action='store_true', required=True)
+    parser.add_argument('--runtime-report', type=Path, required=True)
+    parser.add_argument('--expected-native-objects', type=int, choices=(100, 101))
+    args = parser.parse_args()
+    receipt = identity(args.runtime_report)
+    built = authenticated(receipt)
+    count = check_runtime_consumer(built, expected_count=args.expected_native_objects)
+    assert identity(args.runtime_report) == receipt
+    print(json.dumps(dict(status='PASS', native_objects=count, assembly_call_sites=25,
+        runtime=receipt, runtime_qualified=False, guest_executions=0), sort_keys=True))
+
+
 if __name__ == '__main__':
-    main()
+    if '--runtime-inventory-only' in sys.argv:
+        check_runtime_consumer_main()
+    else:
+        main()

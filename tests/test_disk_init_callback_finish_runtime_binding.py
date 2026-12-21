@@ -13,6 +13,10 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatch_owner
+import disk_init_loader_alias_start_runtime_build_support as loader_owner
+import disk_init_timer_activate_runtime_build_support as timer_owner
+import disk_init_syscall_start_runtime_build_support as syscall_owner
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
 import disk_init_descriptor_start_runtime_build_support as describing
@@ -25,15 +29,19 @@ import disk_init_callback_finish_runtime_build_support as owner
 def callback_finish_layer(current):
     if current['schema']==owner.SCHEMA:
         return current
-    if current['schema']==runtime.native.SCHEMA:
+    if current['schema']==dispatch_owner.SCHEMA:
+        assert current['linked_object_count']==101
+        current=dispatch_owner.read_preserved_runtime(current)
+        assert current['schema']==loader_owner.SCHEMA and current['linked_object_count']==100
+    if current['schema']==loader_owner.SCHEMA:
         assert current['linked_object_count']==100
-        current=runtime.native.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.SCHEMA:
+        current=loader_owner.read_preserved_runtime(current)
+    if current['schema']==timer_owner.SCHEMA:
         assert current['linked_object_count']==99
-        current=runtime.native.base.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.base.SCHEMA:
+        current=timer_owner.read_preserved_runtime(current)
+    if current['schema']==syscall_owner.SCHEMA:
         assert current['linked_object_count']==98
-        current=runtime.native.base.base.read_preserved_runtime(current)
+        current=syscall_owner.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
@@ -83,18 +91,49 @@ def run(runtime_report, output):
         assert layer['object_sha256'][:90] == previous['object_sha256']
         assert layer['ordinary_graph_sizes'] == previous['ordinary_graph_sizes'] + [1]
         part = layer['callback_finish']
+        assert layer['object_paths'][90:] == [part['caller']['path']]
+        assert layer['object_sha256'][90:] == [part['caller']['object_sha256']]
+        current = built['native']
+        assert current['object_paths'][90] == part['caller']['path']
+        assert current['object_sha256'][90] == part['caller']['object_sha256']
+        assert current['object_paths'].count(part['caller']['path']) == 1
         gate = part['graph']['prelink']
         assert (gate['objects'], gate['records'], gate['relocations'], gate['object_capacity'], gate['code']) == (1, 1, 0, 24, 0)
         physical = built['physical_binding']; symbols = physical['symbols']
         paths = [Path(built['executable'][name]['path']) for name in ('linked', 'image')]
-        binding = runtime.callback_finish_binding(*paths, symbols)
-        assert binding == built['native_callback_finish_binding']
+        is_dispatch = current['schema'] == dispatch_owner.SCHEMA
+        if is_dispatch:
+            assert current['linked_object_count'] == built['native_linked_object_count'] == 101
+            assert current['callback_dispatch']['providers'] == {owner.EXPORT: part['caller']}
+            assert current['callback_dispatch']['original_provider_build'] == part
+            assert current['callback_dispatch']['original_provider_report'] == layer['callback_finish_report']
+            binding_check = runtime.callback_dispatch_binding
+            binding = binding_check(*paths, symbols)
+            assert binding == built['native_callback_dispatch_binding']
+            assert binding['native_export'] == dispatch_owner.EXPORT and binding['provider_export'] == owner.EXPORT
+            assert binding['machine_argument_words'] == 6 and binding['root_bytes'] == [160, 512]
+            assert binding['bridge_status_bits'] == binding['terminal_action_bits'] == binding['status_bits'] == 64
+            assert binding['bridge_classification_bits'] == 32 and binding['terminal_action'] == 16
+            assert binding['original_finish_provider_shared'] is True and binding['assembly_direct_finish_call'] is False
+            assert binding['bridge_result_saved_before_root_materialization'] is True
+            assert binding['frame_scalar_matches_passed_root'] is True
+            calls = built['native_call_binding']
+            assert len(calls) == 25 and calls['callback_dispatch']['target_symbol'] == dispatch_owner.EXPORT
+            assert owner.EXPORT not in {row['target_symbol'] for row in calls.values()}
+        else:
+            assert current['schema'] == loader_owner.SCHEMA and current['linked_object_count'] == 100
+            binding_check = runtime.callback_finish_binding
+            binding = binding_check(*paths, symbols)
+            assert binding == built['native_callback_finish_binding']
         views = runtime.callback_finish_physical_views(symbols, physical['allocated_load_segments'], physical['resident_roots'])
         assert views == physical['native_callback_finish_containment']
         assert views['frame_scalar'] == symbols['syscall_top'] - 160
         assert views['new_resident_roots'] == 0 and views['frame_and_runtime_pairwise_disjoint']
         assert binding['captured_frame_reloaded_after_success'] and not binding['architectural_return_is_status']
         stack = built['callback_finish_stack_proof']
+        if is_dispatch:
+            assert stack['schema'] == 'heptakernel.disk-init-callback-dispatch-stack-proof.v1'
+            assert stack['callback_dispatch_transport_bound'] is True and stack['original_finish_provider_shared'] is True
         assert stack['captured_frame_return_restored'] and not stack['ordinary_user_return_qualified']
         assert stack['required_stack_bytes'] <= stack['configured_stack_bytes'] == 262144
         controls = []
@@ -108,6 +147,22 @@ def run(runtime_report, output):
             reject(label, lambda: owner.read_preserved_runtime(changed), controls)
         parsed = [runtime.elf(path.read_bytes()) for path in paths]
         targets = (
+            ('terminal-status', symbols['callback_dispatch_action_site'] + 3),
+            ('terminal-target', symbols['callback_dispatch_action_site'] + 5),
+            ('bridge-status-transfer', symbols['callback_dispatch_arguments_site']),
+            ('frame-root', symbols['callback_dispatch_arguments_site'] + 6),
+            ('frame-length', symbols['callback_dispatch_arguments_site'] + 11),
+            ('runtime-root', symbols['callback_dispatch_arguments_site'] + 18),
+            ('runtime-length', symbols['callback_dispatch_arguments_site'] + 23),
+            ('frame-scalar-width', symbols['callback_dispatch_arguments_site'] + 27),
+            ('native-target', symbols['callback_dispatch_call_site'] + 1),
+            ('full-status-width', symbols['callback_dispatch_action_return']),
+            ('status-refusal-target', symbols['callback_dispatch_action_return'] + 5),
+            ('restored-frame-root', symbols['callback_finish_restore_frame_site'] + 3),
+            ('restored-frame-width', symbols['callback_finish_restore_frame_site']),
+            ('saved-register-restore', symbols['callback_finish_restore_return'] + 5),
+            ('callback-ret', symbols['callback_finish_return_end'] - 1),
+        ) if is_dispatch else (
             ('terminal-status', symbols['bridge_call_return'] + 2),
             ('terminal-target', symbols['bridge_call_return'] + 4),
             ('bridge-refusal-target', symbols['bridge_call_return'] + 9),
@@ -133,7 +188,7 @@ def run(runtime_report, output):
                 raw[offset] ^= 1
                 target = output / f'{image["bits"]}-{label}.elf'; target.write_bytes(raw)
                 pair = list(paths); pair[index] = target
-                reject(f'{image["bits"]}-{label}', lambda: runtime.callback_finish_binding(*pair, symbols), controls)
+                reject(f'{image["bits"]}-{label}', lambda: binding_check(*pair, symbols), controls)
             row = owner.callback_finish_graph_text_binding(layer, image)[owner.EXPORT]
             raw = bytearray(original)
             raw[section['offset'] + row['text_base'] - section['address']] ^= 1
@@ -147,13 +202,17 @@ def run(runtime_report, output):
             target = output / f'{image["bits"]}-native-metadata.elf'; target.write_bytes(raw)
             reject(f'{image["bits"]}-native-metadata',
                 lambda: owner.callback_finish_graph_text_binding(layer, runtime.elf(target.read_bytes())), controls)
-        symbol_names = ('bridge_call_return', 'callback_finish_arguments_site',
+        symbol_names = ('bridge_call_return', 'callback_dispatch_arguments_site',
+            'callback_dispatch_call_site', 'callback_dispatch_call_return', 'callback_dispatch_guard_return',
+            'callback_finish_restore_frame_site', 'callback_finish_restore_return', 'callback_finish_return_end',
+            'process_exit', 'fatal_status', 'captured_frame', 'exec_fetch_context', 'exec_fetch_context_end', 'runtime_state') if is_dispatch else (
+            'bridge_call_return', 'callback_finish_arguments_site',
             'callback_finish_call_site', 'callback_finish_call_return', 'callback_finish_guard_return',
             'callback_finish_restore_frame_site', 'callback_finish_restore_return', 'callback_finish_return_end',
             'process_exit', 'fatal_status', 'captured_frame', 'exec_fetch_context', 'exec_fetch_context_end', 'runtime_state')
         for name in symbol_names:
             changed = dict(symbols); changed[name] += 1
-            reject('symbol-' + name, lambda: runtime.callback_finish_binding(*paths, changed), controls)
+            reject('symbol-' + name, lambda: binding_check(*paths, changed), controls)
         physical_names = ('runtime_state', 'exec_fetch_context', 'exec_fetch_context_end',
                           'captured_frame', 'user_context_end', 'syscall_stack', 'syscall_top')
         for name in physical_names:

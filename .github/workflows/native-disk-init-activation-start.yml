@@ -11,6 +11,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -56,6 +62,8 @@ jobs:
           ref: f33d8da316de8fdf27b504371f1a5310997ff548
           path: .upstream/hepta-core
           persist-credentials: false
+      - name: Check runtime inventory consumers without a guest
+        run: python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
       - name: Record exact source and environment identities
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -184,6 +192,7 @@ jobs:
       - name: Bind every campaign to the exact source and runtime
         run: |
           python3 -B tools/build_disk_init_runtime.py --verify-only build/activation-start-runtime/report.json
+          python3 -I -S -B tools/qualify_disk_init_descriptor_start.py --runtime-inventory-only --runtime-report build/activation-start-runtime/report.json
           git diff --exit-code
           git diff --cached --exit-code
           python3 -I -S -B - <<'PYCODE'
@@ -200,8 +209,12 @@ jobs:
           runtime_path=Path('build/activation-start-runtime/report.json')
           runtime_identity=identity(runtime_path)
           built=authenticated_report(runtime_identity);native=built['native']
-          assert built['status']=='BUILT' and built['native_linked_object_count']==100
-          assert native['linked_object_count']==100 and native['activation_start_existing_objects_unchanged']==92
+          runtime_count = {
+              'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1': 100,
+              'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1': 101,
+          }[built['native']['schema']]
+          assert built['status']=='BUILT' and built['native_linked_object_count']==runtime_count
+          assert native['linked_object_count']==runtime_count and native['activation_start_existing_objects_unchanged']==92
           assert native['activation_start_added_object_count']==1 and len(built['native_call_binding'])==25
           assert built['descriptor_activation_coordination_owned_by_hia'] is True
           assert built['assembly_activation_observation_publications'] is False
@@ -224,7 +237,7 @@ jobs:
           assert previous['linked_object_count']==92
           assert native['object_paths'][:92]==previous['object_paths']
           assert native['object_sha256'][:92]==previous['object_sha256']
-          assert native['ordinary_graph_sizes']==previous['ordinary_graph_sizes']+[2,1,1]==built['closed_ordinary_graphs']
+          assert native['ordinary_graph_sizes']==previous['ordinary_graph_sizes']+[2,1,1]+([2] if runtime_count == 101 else [])==built['closed_ordinary_graphs']
           assert native['object_paths'][92:93]==[native['activation_start']['caller']['path']]
           assert native['stop_start_report']==previous['stop_start_report']
           for key in ('activation_start_report','stop_start_report'):
@@ -235,10 +248,10 @@ jobs:
           assert built['native_activation_start_binding']['memory_rsp_capture_only_after_zero'] is True
           assert built['physical_binding']['native_activation_start_containment']['all_four_active_stacks_excluded'] is True
           executable=built['executable']['executable_binding']
-          assert executable['total_native_object_count']==100 and executable['base_native_object_count']==99
+          assert executable['total_native_object_count']==runtime_count and executable['base_native_object_count']==runtime_count - 1
           assert executable['new_native_object_count']==1
           assert [row['bits'] for row in executable['images']]==[64,32]
-          assert all(len(row['native'])==100 for row in executable['images'])
+          assert all(len(row['native'])==runtime_count for row in executable['images'])
           for key in ('activation_start_complete_added_native_text_bound','activation_start_complete_added_metadata_bound',
                       'activation_start_whole_provider_objects_preserved','activation_start_original_terminals_shared'):
               assert executable[key] is True,key
@@ -247,7 +260,7 @@ jobs:
           assert aggregate['metadata_section']=='.hia.babi' and aggregate['metadata_magic']=='HIABCW01'
           assert aggregate['contract']==6
           assert (aggregate['metadata_bytes'],aggregate['metadata_records'],aggregate['external_call_sites'],
-                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,100)
+                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,runtime_count)
           blocks=aggregate['metadata_blocks']
           assert [(row['object_index'],row['offset'],row['end'],row['bytes'],row['records'],row['external_call_sites'])
                   for row in blocks]==[(91,0,672,672,2,1),(92,672,1664,992,3,2),(93,1664,2656,992,3,2)]
@@ -300,11 +313,11 @@ jobs:
                   transport['memory_capture_entries'],transport['refusal_entries'])==(368,560,16,352)
           activation=reports['binding']['report'];stop_binding=reports['stop-binding']['report']
           assert activation['native_object_count']==93 and activation['preserved_predecessor_objects']==92
-          assert activation['current_runtime_native_object_count']==100
+          assert activation['current_runtime_native_object_count']==runtime_count
           assert activation['assembly_call_sites']==25 and activation['rejected_controls']==81
           assert activation['aggregate_bootcall_metadata_bound'] is True
           assert activation['original_idt_terminal_instances']==activation['original_tss_terminal_instances']==1
-          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==100
+          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==runtime_count
           assert stop_binding['preserved_predecessor_objects']==91
           assert stop_binding['assembly_call_sites']==25 and stop_binding['rejected_controls']==68
           for name in ('stop-paths','normal','process','readonly'):
@@ -313,7 +326,7 @@ jobs:
           assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
           assert len(stop['results'])==4 and all(row['status']=='PASS' for row in stop['results'])
           assert stop['bounded_cpl3_fail_stop_qualified'] is True
-          assert stop['unchanged_native_object_count']==100 and stop['exact_debug_bytes_compared']==264
+          assert stop['unchanged_native_object_count']==runtime_count and stop['exact_debug_bytes_compared']==264
           for name,count,qualification in (('normal',12,'runtime_qualified'),
                                           ('process',6,'process_runtime_qualified'),('readonly',12,'runtime_qualified')):
               guest=reports[name]['report']
@@ -334,14 +347,14 @@ jobs:
           out=Path('build/activation-start-ci');out.mkdir()
           receipt=dict(schema='heptakernel.disk-init-activation-start-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-activation-start.yml'),
-              runtime=runtime_identity,native_objects=100,preserved_predecessor_objects=92,
+              runtime=runtime_identity,native_objects=runtime_count,preserved_predecessor_objects=92,
               preserved_activation_start_runtime_report=activation_predecessor_receipt,
               preserved_stop_start_runtime_report=previous_receipt,assembly_call_sites=25,
               source=identity('src/disk_init_activation_start.hepta'),bootcall_aggregate=aggregate,
               stacks={name:built[name+'_stack_proof'] for name in capacities},reports=reports,
               complete_runtime_matrix_qualified=False,full_hia_rewrite_complete=False,full_linux_acceptance='HOLD')
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=100,
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=runtime_count,
               report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence
@@ -352,6 +365,17 @@ jobs:
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
+            arch/x86_64/disk_init_callback_dispatch_boot.S
+            tools/author_disk_init_callback_dispatch_boot.py
+            tools/check_disk_init_callback_dispatch_stack.py
+            compatibility/disk-init-callback-dispatch-stack-abi.json
+            tests/disk_init_callback_dispatch_runtime_build_support.py
+            tests/test_disk_init_callback_dispatch_runtime_binding.py
+            src/disk_init_callback_dispatch.hepta
+            compatibility/disk-init-callback-dispatch-abi.json
+            tests/disk_init_callback_dispatch_build_support.py
+            tests/test_runtime_callback_dispatch_consumers.py
+            tools/qualify_disk_init_descriptor_start.py
             build/activation-start-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/activation-start-*

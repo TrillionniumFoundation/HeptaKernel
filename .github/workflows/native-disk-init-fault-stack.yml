@@ -11,6 +11,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -24,6 +30,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -69,6 +81,8 @@ jobs:
           ref: f33d8da316de8fdf27b504371f1a5310997ff548
           path: .upstream/hepta-core
           persist-credentials: false
+      - name: Check runtime inventory consumers without a guest
+        run: python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
       - name: Record exact source and environment identities
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -172,6 +186,7 @@ jobs:
             DISK_INIT_FAULT_STACK_TEST_OUTPUT=build/fault-stack-controls
       - name: Retain the exact fault-stack result without guest-execution credit
         run: |
+          python3 -I -S -B tools/qualify_disk_init_descriptor_start.py --runtime-inventory-only --runtime-report build/fault-stack-runtime/report.json
           python3 -I -S -B - <<'PYCODE'
           import hashlib,json,os
           from pathlib import Path
@@ -189,8 +204,12 @@ jobs:
           assert controls['capture_path_kind']=='hia-fault-publish-v1'
           assert controls['runtime_report']==identity('build/fault-stack-runtime/report.json')
           native=built['native']
-          assert built['native_linked_object_count']==native['linked_object_count']==100
-          assert native['linked_object_count'] == 100
+          runtime_count = {
+              'heptakernel.disk-init-loader-alias-start-runtime-native-build.v1': 100,
+              'heptakernel.disk-init-callback-dispatch-runtime-native-build.v1': 101,
+          }[built['native']['schema']]
+          assert built['native_linked_object_count']==native['linked_object_count']==runtime_count
+          assert native['linked_object_count'] == runtime_count
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -265,6 +284,17 @@ jobs:
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
+            arch/x86_64/disk_init_callback_dispatch_boot.S
+            tools/author_disk_init_callback_dispatch_boot.py
+            tools/check_disk_init_callback_dispatch_stack.py
+            compatibility/disk-init-callback-dispatch-stack-abi.json
+            tests/disk_init_callback_dispatch_runtime_build_support.py
+            tests/test_disk_init_callback_dispatch_runtime_binding.py
+            src/disk_init_callback_dispatch.hepta
+            compatibility/disk-init-callback-dispatch-abi.json
+            tests/disk_init_callback_dispatch_build_support.py
+            tests/test_runtime_callback_dispatch_consumers.py
+            tools/qualify_disk_init_descriptor_start.py
             build/ext2-syscall-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/ext2-syscall-environment

@@ -16,6 +16,10 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatch_owner
+import disk_init_loader_alias_start_runtime_build_support as loader_owner
+import disk_init_timer_activate_runtime_build_support as timer_owner
+import disk_init_syscall_start_runtime_build_support as syscall_owner
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
 import disk_init_descriptor_start_runtime_build_support as describing
@@ -26,15 +30,19 @@ import disk_init_activation_start_build_support as component
 
 def activation_start_layer(current):
     if current['schema']==owner.SCHEMA:return current
-    if current['schema']==runtime.native.SCHEMA:
+    if current['schema']==dispatch_owner.SCHEMA:
+        assert current['linked_object_count']==101
+        current=dispatch_owner.read_preserved_runtime(current)
+        assert current['schema']==loader_owner.SCHEMA and current['linked_object_count']==100
+    if current['schema']==loader_owner.SCHEMA:
         assert current['linked_object_count']==100
-        current=runtime.native.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.SCHEMA:
+        current=loader_owner.read_preserved_runtime(current)
+    if current['schema']==timer_owner.SCHEMA:
         assert current['linked_object_count']==99
-        current=runtime.native.base.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.base.SCHEMA:
+        current=timer_owner.read_preserved_runtime(current)
+    if current['schema']==syscall_owner.SCHEMA:
         assert current['linked_object_count']==98
-        current=runtime.native.base.base.read_preserved_runtime(current)
+        current=syscall_owner.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
@@ -185,7 +193,7 @@ def run(runtime_report,output):
             changed=dict(layer);changed[key]=dict(layer[key]);changed[key][field]=value
             reject(label,lambda:owner.read_preserved_runtime(changed),controls)
         controls.extend(transport_controls(paths,symbols,output))
-        controls.extend(native_controls(layer,paths,output,bootcall_inputs=runtime.native.bootcall_inputs(built['native'])))
+        controls.extend(native_controls(layer,paths,output,bootcall_inputs=(dispatch_owner if built['native']['schema']==dispatch_owner.SCHEMA else loader_owner).bootcall_inputs(built['native'])))
         controls.extend(physical_controls(physical))
         controls.extend(constructor_controls(paths,symbols,output))
         assert len(controls)==81
