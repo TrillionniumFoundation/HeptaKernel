@@ -268,3 +268,167 @@ integration claims remain false; `full_linux_acceptance=HOLD`. The existing
 **default 101-object graph is unchanged**. The 77-object inventory describes
 the checked selection contract, not a claim that real current-provider
 integration, owned-copy execution or guest acceptance has succeeded.
+
+
+## Separate 77-object image and guest candidate
+
+The independent linker, `tests/disk_init_getcwd_owned_link_support.py`,
+consumes the five real input reports and preserves the original 64-object
+linked-image proof. It adds the eleven nonshared ordinary providers, the
+owned caller and renamed transfer provider. It binds all 77 complete text
+ranges, the 46 new external relocations, all 37 candidate call sites, and
+every ordered/aligned `.hia.*` metadata section in both images. Linux sealed
+snapshots cover the native objects, observer and linker script. All commands,
+exit statuses, output streams, failures and timeouts are retained. Link
+readback starts no compiler, linker or guest.
+
+The fixed observer in `tests/fixtures/disk_init_getcwd_owned_boot.S` comes
+from commit `f0974c2adb60015aa7fb902fad9ae24cb70af470` with exactly one call
+target changed to `native_disk_init_getcwd_owned_frame`. Reversing that
+substitution must reproduce the complete 22,728-byte original and its Git
+blob. The author also checks the unchanged bounded linker. The default
+observer is unchanged.
+
+```bash
+python3 -I -S -B tools/author_disk_init_getcwd_owned_boot.py --check
+# Assemble the fixed observer in a fresh directory and retain both streams.
+as --64 -o "$FRESH_GETCWD_OBSERVER/observer.o" \
+  tests/fixtures/disk_init_getcwd_owned_boot.S \
+  > "$FRESH_GETCWD_OBSERVER/assemble.stdout" \
+  2> "$FRESH_GETCWD_OBSERVER/assemble.stderr"
+python3 -I -S -B tests/disk_init_getcwd_owned_link_support.py \
+  --selection-report "$SAVED_SELECTION_REPORT" \
+  --observer "$FRESH_GETCWD_OBSERVER/observer.o" \
+  --linker arch/x86_64/disk_init_boot.ld --output "$FRESH_GETCWD_LINK"
+python3 -I -S -B tests/disk_init_getcwd_owned_link_support.py \
+  --verify-report "$FRESH_GETCWD_LINK/link-report.json"
+python3 -I -S -B tests/disk_init_getcwd_owned_guest_support.py \
+  --link-report "$FRESH_GETCWD_LINK/link-report.json" \
+  --qemu "$QUALIFIED_QEMU_WRAPPER" --qemu-binary "$QUALIFIED_QEMU_BINARY" \
+  --output "$FRESH_GETCWD_GUEST"
+python3 -I -S -B tests/disk_init_getcwd_owned_guest_support.py \
+  --verify-report "$FRESH_GETCWD_GUEST/report.json"
+```
+
+The independent guest runner reassembles the pinned observer, requires
+complete input-byte equivalence, and reconstructs every allocated observer
+section and relocation in both final images. It retains the original boot
+stack proof. The existing syscall-entry decoder derives the 160-byte raw
+frame and 168-byte callback entry debt; the owned call graph must fit the
+original 262,144-byte stack with the same three-times-bound plus 4096-byte
+reserve. Historical descriptor geometry includes the original 48-byte
+file-stat slot. The existing default-runtime proof is not altered.
+
+The QEMU wrapper must equal the reviewed archive launcher byte for byte.
+Its manifest, binary path, existing binary pin, loader, libraries, modules
+and firmware are reread. The actual argv is bound to that wrapper, this
+image, the actual disk, board, RAM and optional module; only the inherited
+QMP socket descriptor varies.
+
+Two ordinary ext2 user programs are generated after freezing all inputs.
+Their 28 and 23 raw syscalls run on both PC and Q35, yielding 102 returns
+and 58 getcwd calls. Full qualification requires 22 positive owned transfers
+totalling 44 bytes and eight incomplete-plan refusals without prefix writes.
+Cases cover initial, stack and anonymous pages, a physically noncontiguous
+crossing, full-width sizes/addresses, zero/one capacities, readonly,
+PROT_NONE, unmapped and incomplete spans, and retained descriptor/legacy
+routes. Success writes precisely a slash and a NUL byte.
+
+Owners derive from actual loader records through an independent allocator,
+never from native allocation replies or PTEs. Observations compare all six
+initial pages, predicted anonymous frames, full return registers, VFS state,
+private request, copy plan, VM publication, immutable kernel bytes and the
+whole disk snapshot. QMP only reads, stops, resumes and quits.
+
+There are 27 offline image-link tests and 17 offline guest-preparation tests.
+They use real binutils with explicitly synthetic provider objects; they run
+no guest or native HIA. Compiler provenance and the original VM proof are
+mocked only in the linker regression fixtures, which the unmodified real
+candidate identity gate rejects.
+
+Only four passing actual guest cases grant
+`bounded_owned_getcwd_qualified`; `--smoke` cannot grant it. Saved replay
+recomputes all observations and reruns only the host objdump stack decoder.
+It starts no guest or compiler and rewrites no artifact. Default-runtime
+integration, general Linux compatibility, supervisor fault recovery and the
+unified mixed-profile gate remain false. Full Linux acceptance remains
+**HOLD**.
+
+## Actual 77-object owned-getcwd guest checkpoint (2026-12-21)
+
+Fresh same-source input selection, image linking, all four actual guest cases
+and saved-evidence replay now pass. The source-only and structural-only
+sections above retain the scope of their earlier checkpoints. This checkpoint
+adds bounded native guest evidence and leaves the default 101-object runtime
+unchanged.
+
+The candidate is the retained 131,928-byte object
+`96e070400e34aee220d316183e8b1b95302361a19ac9b5abbe1e2832e77d0cf1`.
+Its current providers and original 64-object ancestry were compiled from the
+same frozen source tree. The selector retains all original report verifiers.
+Its current 74-test suite also checks the exact schema paths of historical
+boolean declarations and the original owner's richer object receipts; real
+integer fields still reject booleans, and ordinary file receipts still require
+complete path, byte count and hash identities.
+
+| Actual observation | Retained result |
+| --- | --- |
+| Linked native objects | 77, complete original 64-object proof retained |
+| Real guest executions | 4: PC A/B and Q35 A/B |
+| System calls / complete returns | 102 / 102 |
+| getcwd calls | 58 |
+| Positive owned transfers | 22, exactly 44 bytes |
+| Incomplete-plan refusals | 8, no prefix writes |
+| Positive two-segment transfers | 4, including 2 physically noncontiguous |
+| Error returns | 34 |
+| Complete return-register bytes compared | 16,320 |
+| Guest disk snapshots | Four complete 4 MiB snapshots, unchanged |
+| Saved replay | PASS; zero new guests, zero compiles, no artifact rewrites |
+
+For each board, A uses 64 MiB RAM, 1 KiB ext2 blocks and no module; B uses
+32 MiB RAM, 4 KiB blocks and a 1024-byte module. Every program is ordinary
+disk input generated after freezing the source, image, tools and qualified
+QEMU chain. The final ELF32 carrier preserves every ordinary symbol record.
+The only permitted width change is the exact historical `HIGH_ALIAS`
+`SHN_ABS` constant, from `0xffff800000000000` to zero. Real binutils
+regressions reject changed ordinary addresses and changed low bits of that
+absolute constant.
+
+The complete boot proof observes a maximum of 20,032 bytes and requires
+64,192 bytes including the three-times bound and 4096-byte reserve, within
+the original 65,536-byte boot stack. The owned syscall graph observes
+59,752 native bytes plus 232 outer bytes: its required 184,048 bytes fit the
+original 262,144-byte syscall stack. IRQ or fault recovery is not requalified.
+
+The complete offline workflow was rerun on the final sources: **235 tests**
+(23 source, 34 build/readback, 18 oracle-binding, 42 provider-binding,
+74 selection, 27 link and 17 guest-preparation), both deterministic author
+checks and all three CLI help checks pass. These offline tests grant zero
+guest-execution credit; the four actual guests are recorded separately.
+
+Retained remote evidence is under
+`/home/qq/heptakernel-279157f5dc56/`:
+
+- `getcwd-selection-full-preflight-r4/selection.json`:
+  `1ae3b739eb348d9b8ad236bb5d1c16710df64d832d7e2984264c5a2144c7a942`.
+- `getcwd-link-r4/link-report.json`:
+  `2d69f6b077130ad9ecc11e28a29be90db33d56695c46c3599b1f8eff78bbbcb7`.
+- `getcwd-guest-r2/report.json`:
+  `ff556c27b3a117269106b4aab54d57d50e7502d63ec876cd87f36dcf347157f5`.
+- `getcwd-guest-execution-r2/saved-replay.json` retains saved replay;
+  `getcwd-owned-final-regressions-r1/` retains every offline command,
+  exit status and output stream.
+- `getcwd-independent-review-r1/report.json`:
+  `4470d2cf6282beca59b92c85ff47fb50029b9ba0da333d9fdaec179353544182`.
+  The independent read-only review binds 238 source inputs, 916 artifacts,
+  169 QEMU files, 82 successful pmemsave replies and all 66 declared machine
+  dumps, with no additional guest execution.
+
+Earlier selection refusals and the initial carrier-symbol preflight refusal
+remain separate retained attempts. No QEMU guest ran for that failed
+preflight. The passing report sets `bounded_owned_getcwd_qualified=true`;
+`runtime_qualified`, `default_runtime_integrated` and
+`unified_mixed_profile_gate_claimed` remain false, and
+`full_linux_acceptance=HOLD`. Mutable cwd, chdir, mounts, unreachable
+directories, broader Linux coverage and integration into the current runtime
+remain separate obligations.
