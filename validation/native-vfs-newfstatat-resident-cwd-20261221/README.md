@@ -1,0 +1,62 @@
+# Fixed resident-root newfstatat metadata
+
+Date: 2026-12-21.
+
+The native HIA component now selects the immutable resident namespace root for
+empty-path `AT_FDCWD` requests with `AT_EMPTY_PATH`. Both NULL and a captured
+NUL pathname are covered. This root belongs to the fixed resident namespace,
+not to a mounted filesystem or an open directory descriptor.
+
+## Ownership and exact publication
+
+The independent 144-byte oracle defines device 1, inode identity 3, link
+count 2, mode `040755`, uid/gid/rdev 0, size 96, block size 4096, blocks 0,
+and zero timestamps, padding and reserved words. Size 96 describes the fixed
+namespace record, not the backing ext2 root size. Metadata is clockless and
+immutable; file contents, descriptor occupancy and execution-pin epoch do not
+alter it.
+
+Root identity 3 is deliberately outside the two canonical file-inode slots.
+The HIA entry branches to `nfat_cwd_emit` before canonical inode addressing;
+the emitter reuses the retained word writer. All 25 other component functions
+and 71 other previous-frame functions are byte-identical. The public roots,
+six-word machine ABI, effect mask and ordinary graph capacities are unchanged.
+
+## Completed offline checks
+
+| Observed check | Result |
+| --- | ---: |
+| Offline test suites | 13 PASS |
+| Offline regression tests | 360 PASS |
+| Deterministic author checks | 4 PASS |
+| A priori model fixtures | 11,920 PASS |
+| Predicted fixed-root publications | 908 |
+| New native calls credited | 0 |
+| New guest boots credited | 0 |
+
+The 17 root-contract tests include an independent stat record, pure source
+emitter evaluation and canaries. The ten frame-integration tests preserve the
+saved-register contract and request/state roots. Pure emitter evaluation uses
+an abstract word writer; it is not compiled execution.
+
+The existing 10,864 fixture inputs remain byte-identical. Exactly four prior
+empty-cwd expectations change from `-95` to success; 1,056 new fixtures cover
+cwd ownership, state independence, error ordering and publication boundaries.
+The exact inverse recovers both complete frozen `1a5da05` component and frame.
+
+## Fresh native and guest qualification pending
+
+Two existing guest slots become cwd successes without increasing the 47 slots
+per variant. The four-boot **plan**, not an execution receipt, contains 188
+captures, 186 returns, 106 newfstatat calls, 132 metadata calls, four fixed-root
+publications and 88 complete stat records (12,672 compared bytes).
+
+The previous frozen `1a5da05` runtime's actual native and guest evidence remains
+separate. It does not qualify these new component bytes. Source hashes, test
+receipts, the isolated-author launch failure and its corrected explicit import
+bootstrap are retained in [checkpoint.json](checkpoint.json).
+
+`fixed_resident_cwd_runtime_qualified=false`, `runtime_qualified=false`, and
+`full_linux_acceptance=HOLD`. General directory descriptors, `chdir`, mounts,
+symlinks, arbitrary user-copy transport and full Linux compatibility remain
+outside this increment.

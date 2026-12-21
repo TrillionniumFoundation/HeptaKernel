@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind and compile an ordinary resident pathname-stat component."""
+"""Bind and compile ordinary resident file and fixed-root newfstatat."""
 from __future__ import annotations
 import argparse
 import ast
@@ -68,7 +68,7 @@ def binding():
     source,contract=author.compose()
     assert SOURCE.read_bytes()==source
     assert ABI.read_bytes()==(json.dumps(contract,indent=2,sort_keys=True)+'\n').encode()
-    assert contract['schema']=='heptakernel.native-vfs-newfstatat-abi.v1'
+    assert contract['schema']=='heptakernel.native-vfs-newfstatat-abi.v2'
     assert contract['source_sha256']==sha(source)
     assert contract['export']==EXPORT and contract['profile']=='hepta.hia.program.link-views.v1'
     assert contract['arguments']==['q:readbuf','user:mutbuf','state:readbuf']
@@ -88,9 +88,11 @@ def binding():
     assert contract['flags']['normal_mask_precedes_retained_capture_error']
     assert contract['flags']['empty_nonnegative_fd_fast_path_skips_every_flag_mask_check']
     assert contract['state']['graph_guard_precedes_flags_and_retained_capture_errors']
-    assert contract['state']['pin_and_writer_checked_only_after_live_fd_or_successful_lookup']
+    assert contract['state']['pin_and_writer_checked_only_after_live_fd_successful_lookup_or_fixed_cwd']
     assert contract['pathname']['empty_fast_path']['namespace_ignored']
-    assert contract['pathname']['empty_negative_dirfd']['at_fdcwd_result']==-95
+    assert contract['pathname']['empty_negative_dirfd']==dict(namespace_checked=True,
+        at_fdcwd_result=0,other_negative_result=-9,directory_metadata_supported=True,
+        fixed_resident_root_only=True,pin_writer_and_output_checked=True)
     assert contract['pathname']['nonempty_dirfd']['relative_live_regular_fd_result']==-20
     assert contract['pathname']['maximum_scan_bytes']==64
     assert contract['pathname']['leading_slashes_collapsed']
@@ -103,11 +105,31 @@ def binding():
         native_gate_capacity=24,imports=0,ordinary_contract=1)
     assert contract['output']['bytes']==144 and contract['output']['last_valid_address']==0x600f70
     assert contract['metadata']['nlink']==1 and contract['metadata']['blocks']==8
+    root=contract['resident_root'];metadata=contract['cwd_metadata']
+    assert (root['stat_device'],root['stat_inode'],root['canonical_inode_ids'])==(1,3,[1,2])
+    assert root['namespace_child_inode_ids']==[1,2] and root['namespace_bytes']==96
+    assert root['immutable'] and root['clockless'] and root['caller_supplies_namespace_snapshot_of_this_root']
+    assert root['stat_identity_outside_canonical_inode_slots'] and root['selected_before_canonical_inode_addressing']
+    assert root['no_fd_or_ofd_representation'] and root['no_additional_state_bytes']
+    assert root['nonempty_path_policy_unchanged'] and not root['mounted_ext2_identity_or_metadata']
+    assert not root['cwd_changes_supported']
+    assert tuple(metadata[name] for name in
+        ('device','inode','nlink','mode','uid','gid','rdev','size','blksize','blocks'))==(
+            1,3,2,0o040755,0,0,0,96,4096,0)
+    assert metadata['fields']==contract['metadata']['fields']
+    assert metadata['timestamps_and_padding_and_reserved_zero']
+    assert metadata['metadata_is_component_defined_not_observed_ext2']
+    assert contract['scope']['fixed_resident_cwd_only'] and contract['scope']['at_empty_path_directory_metadata']
+    assert not any(contract['scope'][name] for name in
+        ('directory_fds','mutable_cwd','mounted_ext2_metadata','general_directory_traversal'))
     assert contract['refusal_preserves_all_roots'] and contract['success_preserves_request_and_complete_state']
     assert contract['state']['open_close_operations']==contract['state']['fd_ofd_reference_cursor_and_generation_changes']==0
     assert contract['full_linux_acceptance']=='HOLD' and not contract['runtime_qualified']
     functions=author.functions(source)
-    assert len(functions)==26 and contract['shape']['functions']==26
+    assert len(functions)==27 and contract['shape']['functions']==27
+    assert functions['nfat_cwd_emit']==author.CWD_EMIT
+    assert contract['source_lineage']['new_cwd_emit_sha256']==sha(author.CWD_EMIT)
+    assert author.CWD_EMIT.count(b'"function":"nfat_write_word"')==18
     assert contract['shape']['blocks']<1536 and contract['shape']['operation_and_terminator_lines']<8192
     assert len(source)<1048576
     assert set(re.findall(rb'"function":"([^"]+)"',source)) <= {name.encode() for name in functions}

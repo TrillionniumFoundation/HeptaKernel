@@ -165,7 +165,7 @@ def frame_source_binding():
     assert at_contract['exact_root_bytes']==[224,4096,9024] and at_contract['result']=='u64'
     assert at_contract['local_function']=='native_vfs_newfstatat'
     assert at_contract['original_body_unchanged'] and at_contract['complete_body_sha256']==sha(at_body)
-    assert at_contract['complete_functions']==26 and at_contract['provider_calls_in_object']==2
+    assert at_contract['complete_functions']==27 and at_contract['provider_calls_in_object']==2
     assert at_contract['context_views']==path_contract['context_views']
     assert at_contract['register_offsets']==dict(number=0,dirfd=24,pathname=32,output=40,flags=64)
     assert at_contract['dirfd_signed_low32'] and at_contract['flags_low32'] and at_contract['pathname_and_output_full64']

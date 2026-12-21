@@ -20,14 +20,15 @@ import disk_init_usercopy_frame_build_support as usercopy
 import vfs_newfstatat_support as component
 
 PUBLISHED_FRAME_SHA256 = '3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778'
+LEADING_SLASH_FRAME_SHA256 = '6fd35cc325be8a932dc8383209f71a4d0f6046439ea9a4293671a828ba68159f'
 RETAINED_FRAME_SHA256 = '83e5e5b95b38e1d1293dc8a7ac5d1bfdd4e3613eb3d487fc3c41d36eb4776f41'
 RETAINED_CONTRACT_SHA256 = '4f2c62602e51e56f632b2b39a2b8359925eae7089cdcbe9f21c6b8e394c7f085'
 EXPECTED_PINS = {
     frame.PREVIOUS_AUTHOR: '9aec9b0350d2a8060e1d42bd5e0256fe16b184dccc004ff38815814e466a1dbf',
-    frame.COMPONENT_SOURCE: '237f383083a5827574297fedbb5ef683056ebe9cd1a51ecd1d212590864677a5',
-    frame.COMPONENT_ABI: '12376b6c3ba045141e08da856a9bb6e48dcd82f6757930b4ba589b5dcf248a6e',
-    frame.COMPONENT_AUTHOR: '4eb8142a721fd0b092893b5a522799d4c571497549fc2e2c9b8ce92b910c891c',
-    frame.COMPONENT_SUPPORT: '99c3d7cf4caec3b73a02455fbec6308a635360caacd93ec057ca92d63e325ee9',
+    frame.COMPONENT_SOURCE: '3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d',
+    frame.COMPONENT_ABI: 'ca813fa57f93586db6805958a9167e5e43ef39fc66f11349892bbee85e729d6e',
+    frame.COMPONENT_AUTHOR: '55c5a73d79c218a47ecff22725601e1cd76270b091c89dcff4de01c94431cbcc',
+    frame.COMPONENT_SUPPORT: '98cac23c3dd1cc7a6f9972fb7ee6b7f02b56c78678d27b5d6b53a310bb3781f6',
 }
 UPDATED_CONTRACT_FIELDS = (
     ('source_sha256',), ('shape', 'bytes'), ('shape', 'blocks'),
@@ -56,14 +57,25 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
 
         return patch.object(Path, 'read_bytes', read_bytes)
 
+    def leading_slash_frame(self):
+        self.assertEqual(self.source.count(component.author.ENTRY), 1)
+        self.assertEqual(self.source.count(component.author.CWD_EMIT), 1)
+        self.assertEqual(self.functions['native_vfs_newfstatat'], component.author.ENTRY)
+        self.assertEqual(self.functions['nfat_cwd_emit'], component.author.CWD_EMIT)
+        result = self.source.replace(component.author.ENTRY, component.author.PRE_CWD_ENTRY, 1)
+        result = result.replace(component.author.CWD_EMIT, b'', 1)
+        self.assertEqual(frame.sha(result), LEADING_SLASH_FRAME_SHA256)
+        return result
+
     def published_frame(self):
+        leading = self.leading_slash_frame()
         current = component.author.RESOLVE_LEADING_SLASHES
         previous = component.author.RESOLVE_SINGLE_SLASH
-        resolver = self.functions['nfat_path_resolve']
-        self.assertEqual(self.source.count(current), 1)
+        resolver = frame.functions(leading)['nfat_path_resolve']
+        self.assertEqual(leading.count(current), 1)
         self.assertEqual(resolver.count(current), 1)
         self.assertNotIn(previous, resolver)
-        result = self.source.replace(resolver, resolver.replace(current, previous, 1), 1)
+        result = leading.replace(resolver, resolver.replace(current, previous, 1), 1)
         self.assertEqual(frame.sha(result), PUBLISHED_FRAME_SHA256)
         return result
 
@@ -87,25 +99,40 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
         self.assertEqual(frame.COMPONENT_SOURCE.read_bytes(), header + self.body)
         self.assertTrue(self.source.endswith(frame.SELECTOR + self.body))
         component_functions = frame.functions(self.body)
-        self.assertEqual(len(component_functions), 26)
+        self.assertEqual(len(component_functions), 27)
         self.assertEqual(b''.join(component_functions.values()), self.body)
         for name, original in component_functions.items():
             with self.subTest(function=name):
                 self.assertEqual(self.functions[name], original)
 
     def test_only_resolver_changes_from_published_frame(self):
+        leading = self.leading_slash_frame()
+        leading_functions = frame.functions(leading)
         original = self.published_frame()
         original_functions = frame.functions(original)
-        self.assertEqual(list(self.functions), list(original_functions))
-        self.assertEqual(len(self.functions), 72)
-        changed = [name for name in self.functions
-                   if self.functions[name] != original_functions[name]]
+        self.assertEqual(list(leading_functions), list(original_functions))
+        self.assertEqual(len(leading_functions), 72)
+        changed = [name for name in leading_functions
+                   if leading_functions[name] != original_functions[name]]
         self.assertEqual(changed, ['nfat_path_resolve'])
-        self.assertEqual(len(self.functions) - len(changed), 71)
-        retained = self.source.replace(self.functions['nfat_path_resolve'], b'', 1)
+        self.assertEqual(len(leading_functions) - len(changed), 71)
+        retained = leading.replace(leading_functions['nfat_path_resolve'], b'', 1)
         self.assertEqual(retained, original.replace(original_functions['nfat_path_resolve'], b'', 1))
         self.assertEqual(frame.sha(retained), RETAINED_FRAME_SHA256)
         self.assertEqual(self.functions['frame_path_metadata_select'], frame.SELECTOR)
+
+    def test_only_cwd_entry_and_private_emitter_change_from_leading_frame(self):
+        leading = self.leading_slash_frame()
+        leading_functions = frame.functions(leading)
+        self.assertEqual(len(self.functions), 73)
+        self.assertEqual(set(self.functions) - set(leading_functions), {'nfat_cwd_emit'})
+        self.assertEqual(set(leading_functions) - set(self.functions), set())
+        changed = [name for name in leading_functions
+                   if leading_functions[name] != self.functions[name]]
+        self.assertEqual(changed, ['native_vfs_newfstatat'])
+        retained = self.source.replace(component.author.ENTRY, b'', 1)
+        retained = retained.replace(component.author.CWD_EMIT, b'', 1)
+        self.assertEqual(retained, leading.replace(component.author.PRE_CWD_ENTRY, b'', 1))
 
     def test_composition_matches_checked_in_source_and_abi(self):
         source, contract = frame.compose()
@@ -134,6 +161,10 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
 
     def test_all_other_contract_fields_are_unchanged(self):
         retained = copy.deepcopy(self.contract)
+        self.assertEqual(retained['shape']['functions'], 73)
+        self.assertEqual(retained['newfstatat_owner']['complete_functions'], 27)
+        retained['shape']['functions'] = 72
+        retained['newfstatat_owner']['complete_functions'] = 26
         for fields in UPDATED_CONTRACT_FIELDS:
             parent = retained
             for field in fields[:-1]:
@@ -220,6 +251,10 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
         original = self.published_frame()
         with self.assertRaises(AssertionError):
             frame.compose(original)
+
+    def test_preceding_leading_slash_frame_is_not_accepted_by_updated_pins(self):
+        with self.assertRaises(AssertionError):
+            frame.compose(self.leading_slash_frame())
 
     def test_memory_binding_rejects_old_frame_with_current_contract(self):
         with self.replaced_bytes({frame.SOURCE: self.published_frame()}):

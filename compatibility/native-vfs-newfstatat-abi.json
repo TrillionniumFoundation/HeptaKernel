@@ -12,6 +12,92 @@
     "ordinary_contract": 1,
     "rel32_calls": 0
   },
+  "cwd_metadata": {
+    "blksize": 4096,
+    "block_policy": "virtual directory metadata has no allocated data blocks",
+    "blocks": 0,
+    "device": 1,
+    "fields": [
+      {
+        "bytes": 8,
+        "name": "st_dev",
+        "offset": 0
+      },
+      {
+        "bytes": 8,
+        "name": "st_ino",
+        "offset": 8
+      },
+      {
+        "bytes": 8,
+        "name": "st_nlink",
+        "offset": 16
+      },
+      {
+        "bytes": 4,
+        "name": "st_mode",
+        "offset": 24
+      },
+      {
+        "bytes": 4,
+        "name": "st_uid",
+        "offset": 28
+      },
+      {
+        "bytes": 4,
+        "name": "st_gid",
+        "offset": 32
+      },
+      {
+        "bytes": 4,
+        "name": "padding",
+        "offset": 36
+      },
+      {
+        "bytes": 8,
+        "name": "st_rdev",
+        "offset": 40
+      },
+      {
+        "bytes": 8,
+        "name": "st_size",
+        "offset": 48
+      },
+      {
+        "bytes": 8,
+        "name": "st_blksize",
+        "offset": 56
+      },
+      {
+        "bytes": 8,
+        "name": "st_blocks",
+        "offset": 64
+      },
+      {
+        "bytes": 48,
+        "name": "timestamp_pairs",
+        "offset": 72
+      },
+      {
+        "bytes": 24,
+        "name": "reserved",
+        "offset": 120
+      }
+    ],
+    "gid": 0,
+    "inode": 3,
+    "link_policy": "fixed root self and parent links; namespace children are regular files",
+    "metadata_is_component_defined_not_observed_ext2": true,
+    "mode": 16877,
+    "nlink": 2,
+    "ownership_policy": "root created with uid 0 and gid 0; not inferred from caller credentials",
+    "rdev": 0,
+    "size": 96,
+    "size_policy": "two resident namespace records of 48 bytes; implicit self and parent links are not stored records",
+    "timestamp_policy": "immutable clockless resident root; all timestamp pairs are zero",
+    "timestamps_and_padding_and_reserved_zero": true,
+    "uid": 0
+  },
   "dirfd_signed_low32": true,
   "effect_mask": 14,
   "effects": [
@@ -44,7 +130,7 @@
   "full_linux_acceptance": "HOLD",
   "linux_reference": {
     "actual_linux_execution": false,
-    "bounded_64_byte_capture_and_no_directory_policy_are_component_limits": true,
+    "bounded_64_byte_capture_and_fixed_resident_namespace_policy_are_component_limits": true,
     "canonical_graph_and_namespace_guards_are_component_protocol": true,
     "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
     "direct_primary_source_read": true,
@@ -110,6 +196,7 @@
         "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/fcntl.h"
       }
     },
+    "fixed_resident_root_metadata_is_component_policy": true,
     "source_lock": "compatibility/linux-source-lock.json",
     "source_lock_sha256": "6ad81e258afdd275df6b51739cea1ea47230879921179c44873d7940121bae27",
     "version": "7.3.4"
@@ -245,10 +332,12 @@
       "unknown_flags_ignored": true
     },
     "empty_negative_dirfd": {
-      "at_fdcwd_result": -95,
-      "directory_metadata_supported": false,
+      "at_fdcwd_result": 0,
+      "directory_metadata_supported": true,
+      "fixed_resident_root_only": true,
       "namespace_checked": true,
-      "other_negative_result": -9
+      "other_negative_result": -9,
+      "pin_writer_and_output_checked": true
     },
     "empty_without_flag_result": -2,
     "first_nul_is_empty_only_with_at_empty_path": true,
@@ -293,6 +382,16 @@
       "capture attempt with AT_EMPTY_PATH NULL/first-NUL handling",
       "whole canonical graph"
     ],
+    "cwd": [
+      "normal low32 flags mask 0x7900",
+      "retained capture error",
+      "complete dynamic namespace",
+      "empty AT_FDCWD selects fixed resident root",
+      "execution pin",
+      "absence of active executable writer",
+      "complete output interval",
+      "publish immutable resident root without canonical inode addressing"
+    ],
     "fast": [
       "captured empty and signed-low32 nonnegative dirfd",
       "covered live regular FD",
@@ -306,11 +405,11 @@
       "retained capture error",
       "complete dynamic namespace",
       "empty-negative-dirfd or nonempty dirfd/path-form decision",
-      "bounded leading-slash collapse, component syntax and inode lookup",
+      "bounded leading-slash collapse, component syntax and inode lookup for nonempty names",
       "execution pin",
       "absence of active executable writer",
       "complete output interval",
-      "read current inode size and publish exact stat bytes"
+      "read current regular inode size or select immutable resident root and publish exact stat bytes"
     ]
   },
   "private_path_reader": {
@@ -342,6 +441,33 @@
     "output": 40,
     "pathname": 32
   },
+  "resident_root": {
+    "caller_supplies_namespace_snapshot_of_this_root": true,
+    "canonical_inode_ids": [
+      1,
+      2
+    ],
+    "clockless": true,
+    "cwd_binding": "AT_FDCWD is permanently bound to this root for the admitted resident namespace instance",
+    "cwd_changes_supported": false,
+    "immutable": true,
+    "mounted_ext2_identity_or_metadata": false,
+    "namespace_bytes": 96,
+    "namespace_child_inode_ids": [
+      1,
+      2
+    ],
+    "namespace_row_bytes": 48,
+    "namespace_rows": 2,
+    "no_additional_state_bytes": true,
+    "no_fd_or_ofd_representation": true,
+    "nonempty_path_policy_unchanged": true,
+    "owner": "resident filesystem namespace owner; object defined by this component contract",
+    "selected_before_canonical_inode_addressing": true,
+    "stat_device": 1,
+    "stat_identity_outside_canonical_inode_slots": true,
+    "stat_inode": 3
+  },
   "result": "u64",
   "root_bytes": [
     224,
@@ -350,17 +476,20 @@
   ],
   "runtime_qualified": false,
   "scalar_register_words": 6,
-  "schema": "heptakernel.native-vfs-newfstatat-abi.v1",
+  "schema": "heptakernel.native-vfs-newfstatat-abi.v2",
   "scope": {
     "actual_user_memory_transport": false,
-    "at_empty_path_directory_metadata": false,
+    "at_empty_path_directory_metadata": true,
     "at_empty_path_regular_fd": true,
+    "directory_fds": false,
     "exact_accessible_nonaliasing_roots_are_caller_preconditions": true,
     "exclusive_stable_snapshot_required": true,
+    "fixed_resident_cwd_only": true,
     "full_linux_pathname_or_link_semantics": false,
     "general_directory_traversal": false,
     "kernel_entry": false,
     "mounted_ext2_metadata": false,
+    "mutable_cwd": false,
     "ordinary_caller_owned_buffers_only": true,
     "pathname_and_output_may_overlap_inside_user": true,
     "privileged_instructions": false,
@@ -372,10 +501,10 @@
     "syscall_execution": false
   },
   "shape": {
-    "blocks": 141,
-    "functions": 26,
-    "operation_and_terminator_lines": 713,
-    "source_bytes": 51796
+    "blocks": 143,
+    "functions": 27,
+    "operation_and_terminator_lines": 792,
+    "source_bytes": 56536
   },
   "source": "src/x86_vfs_newfstatat.hepta",
   "source_lineage": {
@@ -401,10 +530,20 @@
       }
     },
     "new_capture_sha256": "5aa7f01c6bc9e19b31b8fe97aeb8a40845c41d872266e4f3439ca286d2f94040",
-    "new_entry_sha256": "2bbe2d7d64e8fc122e4c31189ddb1d0f362fc0a595a85a9d9cc7067f2d0b0f7b",
+    "new_cwd_emit_sha256": "fd7c684894ee02175b38e83450190c5aa0acce95772dbd05b7df303ba9a08a5d",
+    "new_entry_sha256": "57d72b24c8a28d14156944992e9415644a35f2c1d60b7b16bc829ee481451f0d",
     "new_fd_object_sha256": "e2d7c72ec544c6c4a1cc8505c751f0e81141ef4aa0ea10fc7d4ed1bd9e0ee61e",
     "parent_fstat_and_open_lineage_sha256": "5f6a28a6effdd21152572ba8f0f70e1224c3aaf12e740a9cf20837f7e3dfdba3",
     "published_parent_commit": "a05e12f796a7f3f776c98923412c936b76b75eb0",
+    "resident_cwd_increment": {
+      "added_function": "nfat_cwd_emit",
+      "base_entry_sha256": "2bbe2d7d64e8fc122e4c31189ddb1d0f362fc0a595a85a9d9cc7067f2d0b0f7b",
+      "base_source_sha256": "237f383083a5827574297fedbb5ef683056ebe9cd1a51ecd1d212590864677a5",
+      "complete_inverse_restores_base": true,
+      "inverse": "replace ENTRY with PRE_CWD_ENTRY and remove CWD_EMIT exactly once",
+      "replaced_entry": "native_vfs_newfstatat",
+      "unchanged_function_count": 25
+    },
     "retained_helper_count": 22,
     "retained_helpers": {
       "pst_count_refs": {
@@ -654,7 +793,7 @@
     "source": "src/x86_vfs_path_stat.hepta",
     "source_sha256": "50f20db8d2b603d8c49c237c76117e7edac6d97dff703c7460f021639a26ccf0"
   },
-  "source_sha256": "237f383083a5827574297fedbb5ef683056ebe9cd1a51ecd1d212590864677a5",
+  "source_sha256": "3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d",
   "state": {
     "active_executable_writer_is_invalid_state": true,
     "bytes": 9024,
@@ -668,7 +807,7 @@
       8992,
       32
     ],
-    "pin_and_writer_checked_only_after_live_fd_or_successful_lookup": true,
+    "pin_and_writer_checked_only_after_live_fd_successful_lookup_or_fixed_cwd": true,
     "readonly": true
   },
   "statuses": {
@@ -678,7 +817,7 @@
     "pathname_or_output_fault": -14,
     "relative_regular_fd": -20,
     "success": 0,
-    "unsupported_component_or_cwd_metadata": -95,
+    "unsupported_component": -95,
     "unsupported_syscall": -38,
     "unterminated_bounded_name": -36,
     "wrong_root_extent_or_normal_invalid_flags": -22

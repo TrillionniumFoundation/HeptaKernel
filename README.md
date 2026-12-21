@@ -12,6 +12,24 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Fixed resident-root cwd metadata — 2026-12-21
+
+The HIA newfstatat owner now defines immutable root-directory metadata for
+empty-path `AT_FDCWD` with `AT_EMPTY_PATH`. Its private emitter publishes an
+independently specified 144-byte stat record without treating root identity 3
+as a canonical file-inode slot. Existing file metadata and public ABI roots
+remain unchanged.
+
+The source increment passes **360 offline tests in 13 suites**, four
+deterministic author checks and 11,920 a priori model fixtures. Its four cwd
+guest requests are still **planned**, with no fresh native or guest credit.
+See [the source-bound cwd checkpoint](validation/native-vfs-newfstatat-resident-cwd-20261221/README.md).
+
+Separately, the earlier frozen `1a5da05` image now passes **28 PC/Q35 boots,
+804 syscall entries and 802 returns** across newfstatat, normal and read-only
+campaigns, plus seven static campaigns with 446 refusal controls. Those counts
+do not qualify the changed cwd source. Full Linux acceptance remains HOLD.
+
 ## Runtime101 native callback dispatch — 2026-12-21
 
 The default image now appends the native HIA callback dispatcher while

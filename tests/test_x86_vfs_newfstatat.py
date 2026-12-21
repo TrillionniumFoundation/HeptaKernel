@@ -117,6 +117,13 @@ def stat_bytes(inode, size):
     return bytes(result)
 
 
+def cwd_stat_bytes():
+    """Independent x86-64 field packing for the component-defined resident root."""
+    return struct.pack('<QQQIIIIQqqq6q3q',
+        1, 3, 2, 0o040755, 0, 0, 0, 0, 96, 4096, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+
 def expected(q, user, state):
     before = tuple(map(bytes, (q, user, state)))
 
@@ -133,6 +140,7 @@ def expected(q, user, state):
     if not graph_valid(state):
         return refuse(-5, 'canonical-graph')
     fast = captured == 0 and name == b'' and bool(flags & EMPTY) and fd >= 0
+    cwd = False
     if fast:
         inode = descriptor_inode(state, fd)
         if inode is None:
@@ -145,17 +153,21 @@ def expected(q, user, state):
         rows = namespace_rows(q[128:])
         if rows is None:
             return refuse(-5, 'namespace')
-        absolute = name.startswith(b'/')
-        if not absolute and fd != -100:
-            if descriptor_inode(state, fd) is None:
-                return refuse(-9, 'relative-descriptor')
-            return refuse(-20, 'regular-file-dirfd')
-        component = name.lstrip(b'/') if absolute else name
-        if not component or b'/' in component or component in (b'.', b'..'):
-            return refuse(-95, 'component')
-        inode = next((inode for inode, entry in rows if entry == component), None)
-        if inode is None:
-            return refuse(-2, 'lookup')
+        cwd = name == b'' and fd == -100
+        if cwd:
+            inode = 3
+        else:
+            absolute = name.startswith(b'/')
+            if not absolute and fd != -100:
+                if descriptor_inode(state, fd) is None:
+                    return refuse(-9, 'relative-descriptor')
+                return refuse(-20, 'regular-file-dirfd')
+            component = name.lstrip(b'/') if absolute else name
+            if not component or b'/' in component or component in (b'.', b'..'):
+                return refuse(-95, 'component')
+            inode = next((inode for inode, entry in rows if entry == component), None)
+            if inode is None:
+                return refuse(-2, 'lookup')
     if not pin_valid(state):
         return refuse(-5, 'execution-pin')
     if active_writer(state):
@@ -163,11 +175,12 @@ def expected(q, user, state):
     output = word(q, 40)
     if not BASE <= output <= BASE + PAGE - STAT:
         return refuse(-14, 'output')
-    size = word(state, 768 + 4112 * (inode - 1) + 8)
+    size = 96 if cwd else word(state, 768 + 4112 * (inode - 1) + 8)
     offset = output - BASE
-    after_user = user[:offset] + stat_bytes(inode, size) + user[offset + STAT:]
+    record = cwd_stat_bytes() if cwd else stat_bytes(inode, size)
+    after_user = user[:offset] + record + user[offset + STAT:]
     return dict(status=0, signed_status=0, after=(before[0], after_user, before[2]),
-                publication=True, phase='publish-empty-fd' if fast else 'publish-path',
+                publication=True, phase='publish-cwd' if cwd else 'publish-empty-fd' if fast else 'publish-path',
                 inode=inode, size=size, output_offset=offset, fast_empty_descriptor=fast)
 
 
@@ -252,8 +265,116 @@ def leading_slash_cases(normal, live):
             name=name, state=normal, known_status=0, known_inode=inode)
 
 
+def resident_cwd_cases():
+    normal, live = state_of(Model()), state_of(layout())
+    fds = (-100, 0xffffff9c, HIGH | 0xffffff9c, 0x80000000ffffff9c)
+    forms = ((0, 256), (BASE, 0), (BASE + 256, 256), (BASE + 4095, 4095))
+    for flags, fd, (pointer, offset) in itertools.product(
+            (value for value in accepted_flags() if value & EMPTY), fds, forms):
+        yield fixture('cwd-flag-forms', f'{flags}-{fd}-{pointer}', name=b'\0',
+            pointer=pointer, offset=offset, dirfd=fd, flags=HIGH | flags, nr=HIGH | 262,
+            state=normal, known_status=0, known_inode=3)
+
+    for flags in (value for value in accepted_flags() if not value & EMPTY):
+        for pointer in (0, BASE + 256):
+            yield fixture('cwd-needs-empty-flag', f'{flags}-{pointer}', name=b'\0',
+                pointer=pointer, flags=HIGH | flags, known_status=-14 if pointer == 0 else -2)
+    for bit in range(32):
+        if not ALLOWED & (1 << bit):
+            for pointer in (0, BASE + 256):
+                yield fixture('cwd-rejects-unknown-flags', f'{bit}-{pointer}', name=b'\0',
+                    pointer=pointer, flags=EMPTY | (1 << bit), known_status=-22)
+
+    sizes = ((0, 0), (1, 4096), (511, 512), (513, 4095), (4096, 0))
+    epochs = (1, 2, 96, 1 << 63, MASK)
+    for mask, shared, sizes_pair, epoch in itertools.product(
+            (0, 1, 0x80, 0x55, 0xaa, 255), (False, True), sizes, epochs):
+        model = occupied(mask, shared)
+        for inode, size in zip(model.inodes, sizes_pair):
+            inode[1] = size
+        state = state_of(model, epoch=epoch)
+        for pointer in (0, BASE + 256):
+            yield fixture('cwd-independent-file-state', f'{mask}-{shared}-{sizes_pair}-{epoch}-{pointer}',
+                name=b'\0', pointer=pointer, flags=EMPTY, state=state,
+                known_status=0, known_inode=3)
+
+    for index, rows in enumerate((
+            ((2, b'alpha'), (1, b'beta')), ((1, b'alpha'), (1, b'beta')),
+            ((2, b'alpha'), (2, b'beta')), ((1, b'x'), (2, b'y' * 31)),
+            ((1, b'.'), (2, b'..')), ((1, b'\x80\xfe'), (2, b'\x01\xff')))):
+        for pointer in (0, BASE + 256):
+            yield fixture('cwd-namespace-snapshot', f'{index}-{pointer}', name=b'\0',
+                pointer=pointer, namespace=catalog(rows), flags=EMPTY, known_status=0, known_inode=3)
+
+    for output in (0, BASE - 1, BASE, BASE + 1, BASE + 17, BASE + 3951, BASE + 3952,
+                   BASE + 3953, BASE + 4095, BASE + PAGE, HIGH | BASE, 1 << 47, 1 << 63, MASK - 143, MASK):
+        status = 0 if BASE <= output <= BASE + PAGE - STAT else -14
+        for pointer in (0, BASE + 256):
+            yield fixture('cwd-complete-output-interval', f'{output}-{pointer}', name=b'\0',
+                pointer=pointer, output=output, flags=EMPTY, state=normal, known_status=status,
+                known_inode=3 if status == 0 else None)
+    for offset, output in ((0, 0), (17, 17), (17, 18), (100, 0), (100, 99),
+                           (100, 105), (100, 106), (144, 0), (143, 0),
+                           (3952, 3952), (4090, 3952), (4095, 3952)):
+        yield fixture('cwd-path-output-overlap', f'{offset}-{output}', name=b'\0',
+            offset=offset, output=BASE + output, flags=EMPTY, known_status=0, known_inode=3)
+    for pointer in (BASE - 1, BASE + PAGE, HIGH | BASE, 1 << 47, 1 << 63, MASK):
+        yield fixture('cwd-full-width-path', str(pointer), pointer=pointer, flags=EMPTY,
+            known_status=-14)
+
+    for offset, value in ((0, 99), (8, 9), (16, 0), (24, 1), (256, 99), (264, 2),
+                          (384, 0), (392, 3), (400, 1 << 63), (408, 0), (408, 4),
+                          (416, 1), (424, 0), (424, 3), (776, 4097), (4888, 4097)):
+        yield fixture('cwd-canonical-graph', f'{offset}-{value}', name=b'\0', pointer=0,
+            state=with_word(live, offset, value), flags=EMPTY, known_status=-5)
+    for offset, value in ((8992, 0), (9000, 0), (9008, 3), (9016, 1)):
+        yield fixture('cwd-execution-pin', f'{offset}-{value}', name=b'\0', pointer=0,
+            state=with_word(live, offset, value), flags=EMPTY, known_status=-5)
+    for active, mode, inode in itertools.product((0, 1, 2), (1, 2, 3), (0, 1)):
+        status = -5 if active == inode + 1 and mode & 2 else 0
+        yield fixture('cwd-active-writer', f'{active}-{mode}-{inode}', name=b'\0', pointer=0,
+            state=state_of(layout(mode=mode, inode=inode), active=active), flags=EMPTY,
+            known_status=status, known_inode=3 if status == 0 else None)
+
+    bad_graph = with_word(live, 424, 0)
+    bad_namespace = with_word(catalog(), 0, 3)
+    bad_pin = with_word(live, 9000, 0)
+    writer = state_of(layout(), active=1)
+    orders = (
+        dict(label='graph-before-flags-namespace-output', state=bad_graph, flags=MASK,
+             namespace=bad_namespace, output=0, known_status=-5),
+        dict(label='flags-before-namespace-pin-output', flags=EMPTY | 1, state=bad_pin,
+             namespace=bad_namespace, output=0, known_status=-22),
+        dict(label='flags-before-capture', flags=EMPTY | 1, pointer=BASE + PAGE,
+             namespace=bad_namespace, output=0, known_status=-22),
+        dict(label='capture-before-namespace', pointer=BASE + PAGE, namespace=bad_namespace,
+             state=bad_pin, output=0, known_status=-14),
+        dict(label='namespace-before-pin-output', namespace=bad_namespace, state=bad_pin,
+             output=0, known_status=-5),
+        dict(label='other-negative-before-pin-output', dirfd=-1, state=bad_pin,
+             output=0, known_status=-9),
+        dict(label='pin-before-output', state=bad_pin, output=0, known_status=-5),
+        dict(label='writer-before-output', state=writer, output=0, known_status=-5),
+        dict(label='output-after-selection', state=normal, output=0, known_status=-14),
+        dict(label='number-before-graph', nr=4, state=bad_graph, flags=MASK,
+             namespace=bad_namespace, output=0, known_status=-38),
+    )
+    for row in orders:
+        options = dict(name=b'\0', pointer=0, flags=EMPTY)
+        options.update(row)
+        yield fixture('cwd-error-precedence', **options)
+    base = fixture('cwd-shape', 'base', name=b'\0', pointer=0, flags=EMPTY,
+                   known_status=0, known_inode=3)
+    for root, lengths in ((0, (223, 225)), (1, (4095, 4097)), (2, (9023, 9025))):
+        for length in lengths:
+            roots = list(base.before)
+            roots[root] = roots[root][:length].ljust(length, b'Q')
+            yield Case('cwd-exact-root-shapes', f'{root}-{length}', tuple(roots), -22)
+
+
 def cases():
     normal, live = state_of(Model()), state_of(layout())
+    yield from resident_cwd_cases()
     yield from leading_slash_cases(normal, live)
     for flags in accepted_flags():
         for name, fd, inode in ((b'alpha\0', -100, 1), (b'/beta\0', 0xffffffff, 2)):
@@ -323,10 +444,11 @@ def cases():
             state=live, flags=ALLOWED, known_status=status, known_inode=1 if status == 0 else None)
     for fd, pointer in itertools.product(fds, (0, BASE + 256)):
         narrowed = signed32(fd)
-        status = 0 if narrowed in (0, 7) else -95 if narrowed == -100 else -9
+        status = 0 if narrowed in (0, 7, -100) else -9
+        inode = 3 if narrowed == -100 else 1
         yield fixture('empty-signed-dirfd', f'{fd}-{pointer}', name=b'\0', pointer=pointer,
             dirfd=fd, flags=EMPTY, state=live, known_status=status,
-            known_inode=1 if status == 0 else None)
+            known_inode=inode if status == 0 else None)
     for fd in (-100, -1, 0, 1, 7, 8):
         yield fixture('empty-needs-flag', str(fd), name=b'\0', dirfd=fd,
                       state=live, flags=0, known_status=-2)
@@ -567,8 +689,13 @@ def pure_preflight():
             output = au[offset:offset + STAT]
             assert len(au) == len(user)
             assert au[:offset] == user[:offset] and au[offset + STAT:] == user[offset + STAT:]
-            assert struct.unpack_from('<QQQIIIIQqqq', output) == (
-                1, wanted['inode'], 1, 0o100600, 0, 0, 0, 0, wanted['size'], PAGE, 8)
+            if wanted['phase'] == 'publish-cwd':
+                assert output == cwd_stat_bytes() and (wanted['inode'], wanted['size']) == (3, 96)
+                assert struct.unpack_from('<QQQIIIIQqqq', output) == (
+                    1, 3, 2, 0o040755, 0, 0, 0, 0, 96, PAGE, 0)
+            else:
+                assert struct.unpack_from('<QQQIIIIQqqq', output) == (
+                    1, wanted['inode'], 1, 0o100600, 0, 0, 0, 0, wanted['size'], PAGE, 8)
             assert output[72:] == bytes(72)
         if case.group == 'all-allowed-flag-combinations':
             flag_values.add(word(q, 64) & 0xffffffff)
@@ -582,6 +709,9 @@ def pure_preflight():
         digest.update(struct.pack('<Q', wanted['status']))
     assert groups['every-fd-occupancy-and-slot'] == 256 * 2 * 8 * 2
     assert flag_values == set(accepted_flags()) and len(flag_values) == 32
+    assert groups['cwd-flag-forms'] == 16 * 4 * 4
+    assert groups['cwd-independent-file-state'] == 6 * 2 * 5 * 5 * 2
+    assert groups['cwd-path-output-overlap'] == 12 and phases['publish-cwd'] > 0
     assert set(statuses) == {'0', '-2', '-5', '-9', '-14', '-20', '-22', '-36', '-38', '-95'}
     return dict(status='PASS', model_cases=sum(groups.values()), a_priori_status_assertions=known,
                 groups=dict(groups), signed_status_counts=dict(statuses), phases=dict(phases),

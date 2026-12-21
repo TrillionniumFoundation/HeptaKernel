@@ -65,11 +65,12 @@ block namespace(namespace__nq:readbuf,namespace__nu:mutbuf,namespace__ns:readbuf
 block pathname(pathname__pq:readbuf,pathname__pu:mutbuf,pathname__ps:readbuf,pathname__pfd:u64,pathname__pname:u64)
   pathname__zero:u64 = const() {"value":0}
   pathname__is_empty:bool = compare.eq(pathname__pname,pathname__zero)
-  branch pathname__is_empty empty_directory(pathname__pfd) nonempty(pathname__pq,pathname__pu,pathname__ps,pathname__pfd,pathname__pname)
-block empty_directory(empty_directory__efd:u64)
+  branch pathname__is_empty empty_directory(pathname__pq,pathname__pu,pathname__ps,pathname__pfd) nonempty(pathname__pq,pathname__pu,pathname__ps,pathname__pfd,pathname__pname)
+block empty_directory(empty_directory__eq:readbuf,empty_directory__eu:mutbuf,empty_directory__es:readbuf,empty_directory__efd:u64)
   empty_directory__cwd:u64 = const() {"value":4294967196}
   empty_directory__is_cwd:bool = compare.eq(empty_directory__efd,empty_directory__cwd)
-  branch empty_directory__is_cwd unsupported() badfd()
+  empty_directory__root:u64 = const() {"value":3}
+  branch empty_directory__is_cwd pin(empty_directory__eq,empty_directory__eu,empty_directory__es,empty_directory__root) badfd()
 block nonempty(nonempty__eq:readbuf,nonempty__eu:mutbuf,nonempty__es:readbuf,nonempty__efd:u64,nonempty__ename:u64)
   nonempty__pointer_at:u64 = const() {"value":32}
   nonempty__pointer:u64 = call(nonempty__eq,nonempty__pointer_at) {"function":"nfat_request_at"}
@@ -111,12 +112,20 @@ block output(output__oq:readbuf,output__ou:mutbuf,output__os:readbuf,output__oin
   output__good:bool = bool.and(output__above,output__below)
   branch output__good metadata(output__ou,output__os,output__oinode,output__address,output__base) fault()
 block metadata(metadata__mu:mutbuf,metadata__ms:readbuf,metadata__minode:u64,metadata__maddress:u64,metadata__mbase:u64)
-  metadata__inode_base:u64 = call(metadata__minode) {"function":"nfat_inode_base"}
-  metadata__size_at:u64 = const() {"value":8}
-  metadata__size:u64 = call(metadata__ms,metadata__inode_base,metadata__size_at) {"function":"nfat_field"}
-  metadata__offset:u64 = int.sub.wrap(metadata__maddress,metadata__mbase)
-  metadata__result:u64 = call(metadata__mu,metadata__offset,metadata__minode,metadata__size) {"function":"nfat_emit"}
-  ret(metadata__result)
+  metadata__root:u64 = const() {"value":3}
+  metadata__is_cwd:bool = compare.eq(metadata__minode,metadata__root)
+  branch metadata__is_cwd cwd_metadata(metadata__mu,metadata__maddress,metadata__mbase) regular_metadata(metadata__mu,metadata__ms,metadata__minode,metadata__maddress,metadata__mbase)
+block cwd_metadata(cwd_metadata__cu:mutbuf,cwd_metadata__caddress:u64,cwd_metadata__cbase:u64)
+  cwd_metadata__offset:u64 = int.sub.wrap(cwd_metadata__caddress,cwd_metadata__cbase)
+  cwd_metadata__result:u64 = call(cwd_metadata__cu,cwd_metadata__offset) {"function":"nfat_cwd_emit"}
+  ret(cwd_metadata__result)
+block regular_metadata(regular_metadata__mu:mutbuf,regular_metadata__ms:readbuf,regular_metadata__minode:u64,regular_metadata__maddress:u64,regular_metadata__mbase:u64)
+  regular_metadata__inode_base:u64 = call(regular_metadata__minode) {"function":"nfat_inode_base"}
+  regular_metadata__size_at:u64 = const() {"value":8}
+  regular_metadata__size:u64 = call(regular_metadata__ms,regular_metadata__inode_base,regular_metadata__size_at) {"function":"nfat_field"}
+  regular_metadata__offset:u64 = int.sub.wrap(regular_metadata__maddress,regular_metadata__mbase)
+  regular_metadata__result:u64 = call(regular_metadata__mu,regular_metadata__offset,regular_metadata__minode,regular_metadata__size) {"function":"nfat_emit"}
+  ret(regular_metadata__result)
 block error(error__value:u64)
   ret(error__value)
 block invalid()
@@ -134,9 +143,6 @@ block badfd()
 block not_directory()
   not_directory__value:u64 = const() {"value":18446744073709551596}
   ret(not_directory__value)
-block unsupported()
-  unsupported__value:u64 = const() {"value":18446744073709551521}
-  ret(unsupported__value)
 block fault()
   fault__value:u64 = const() {"value":18446744073709551602}
   ret(fault__value)
@@ -199,6 +205,83 @@ block badfd()
 block internal()
   internal__value:u64 = const() {"value":18446744073709551611}
   ret(internal__value)
+end
+fn nfat_cwd_emit(user:mutbuf,offset:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(user:mutbuf,offset:u64)
+  at_0:u64 = const() {"value":0}
+  address_0:u64 = int.add.wrap(offset,at_0)
+  value_0:u64 = const() {"value":1}
+  written_0:u32 = call(user,address_0,value_0) {"function":"nfat_write_word"}
+  at_1:u64 = const() {"value":8}
+  address_1:u64 = int.add.wrap(offset,at_1)
+  value_1:u64 = const() {"value":3}
+  written_1:u32 = call(user,address_1,value_1) {"function":"nfat_write_word"}
+  at_2:u64 = const() {"value":16}
+  address_2:u64 = int.add.wrap(offset,at_2)
+  value_2:u64 = const() {"value":2}
+  written_2:u32 = call(user,address_2,value_2) {"function":"nfat_write_word"}
+  at_3:u64 = const() {"value":24}
+  address_3:u64 = int.add.wrap(offset,at_3)
+  value_3:u64 = const() {"value":16877}
+  written_3:u32 = call(user,address_3,value_3) {"function":"nfat_write_word"}
+  at_4:u64 = const() {"value":32}
+  address_4:u64 = int.add.wrap(offset,at_4)
+  value_4:u64 = const() {"value":0}
+  written_4:u32 = call(user,address_4,value_4) {"function":"nfat_write_word"}
+  at_5:u64 = const() {"value":40}
+  address_5:u64 = int.add.wrap(offset,at_5)
+  value_5:u64 = const() {"value":0}
+  written_5:u32 = call(user,address_5,value_5) {"function":"nfat_write_word"}
+  at_6:u64 = const() {"value":48}
+  address_6:u64 = int.add.wrap(offset,at_6)
+  value_6:u64 = const() {"value":96}
+  written_6:u32 = call(user,address_6,value_6) {"function":"nfat_write_word"}
+  at_7:u64 = const() {"value":56}
+  address_7:u64 = int.add.wrap(offset,at_7)
+  value_7:u64 = const() {"value":4096}
+  written_7:u32 = call(user,address_7,value_7) {"function":"nfat_write_word"}
+  at_8:u64 = const() {"value":64}
+  address_8:u64 = int.add.wrap(offset,at_8)
+  value_8:u64 = const() {"value":0}
+  written_8:u32 = call(user,address_8,value_8) {"function":"nfat_write_word"}
+  at_9:u64 = const() {"value":72}
+  address_9:u64 = int.add.wrap(offset,at_9)
+  value_9:u64 = const() {"value":0}
+  written_9:u32 = call(user,address_9,value_9) {"function":"nfat_write_word"}
+  at_10:u64 = const() {"value":80}
+  address_10:u64 = int.add.wrap(offset,at_10)
+  value_10:u64 = const() {"value":0}
+  written_10:u32 = call(user,address_10,value_10) {"function":"nfat_write_word"}
+  at_11:u64 = const() {"value":88}
+  address_11:u64 = int.add.wrap(offset,at_11)
+  value_11:u64 = const() {"value":0}
+  written_11:u32 = call(user,address_11,value_11) {"function":"nfat_write_word"}
+  at_12:u64 = const() {"value":96}
+  address_12:u64 = int.add.wrap(offset,at_12)
+  value_12:u64 = const() {"value":0}
+  written_12:u32 = call(user,address_12,value_12) {"function":"nfat_write_word"}
+  at_13:u64 = const() {"value":104}
+  address_13:u64 = int.add.wrap(offset,at_13)
+  value_13:u64 = const() {"value":0}
+  written_13:u32 = call(user,address_13,value_13) {"function":"nfat_write_word"}
+  at_14:u64 = const() {"value":112}
+  address_14:u64 = int.add.wrap(offset,at_14)
+  value_14:u64 = const() {"value":0}
+  written_14:u32 = call(user,address_14,value_14) {"function":"nfat_write_word"}
+  at_15:u64 = const() {"value":120}
+  address_15:u64 = int.add.wrap(offset,at_15)
+  value_15:u64 = const() {"value":0}
+  written_15:u32 = call(user,address_15,value_15) {"function":"nfat_write_word"}
+  at_16:u64 = const() {"value":128}
+  address_16:u64 = int.add.wrap(offset,at_16)
+  value_16:u64 = const() {"value":0}
+  written_16:u32 = call(user,address_16,value_16) {"function":"nfat_write_word"}
+  at_17:u64 = const() {"value":136}
+  address_17:u64 = int.add.wrap(offset,at_17)
+  value_17:u64 = const() {"value":0}
+  written_17:u32 = call(user,address_17,value_17) {"function":"nfat_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
 end
 fn nfat_path_request_at(q:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
 block start(q:readbuf,at:u64)

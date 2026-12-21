@@ -68,12 +68,27 @@ The exact-inventory import-prepare validator also passes on this actual
 Its older 100-versus-101 assertion failure remains historical evidence, with
 no refusal-control credit.
 
+## General guest and static-image regressions
+
+The same frozen `1a5da05` image also passes normal and read-only-media
+campaigns: **12 PC/Q35 boots, 308 entries and 308 completed returns each**.
+Together with the metadata campaign, this source revision has **28 completed
+boots, 804 entries and 802 returns**; the two terminal metadata calls do not
+return. Both general reports reread 562 source inputs, nine tools and all
+runtime/disk artifacts, using one runtime image across their cases.
+
+Seven current-image static campaigns pass **446 refusal controls**:
+import-prepare (18), boot-stack (48), callback-finish (62), exit-publish (53),
+callback-observe (44), syscall-start (164) and syscall-exit-stack (57).
+These validators add no native calls or guest boots. Report identities and
+per-campaign observations are retained under `integration` in the checkpoint.
+
 ## Scope and remaining work
 
 The standalone component's 10,864 ordinary calls remain separate from the
 188 actual guest entries. No counts from the earlier frozen `da1ceca`
-runtime are transferred to this source revision. Other current-source static
-and general guest campaigns are still in progress.
+runtime are transferred to this source revision. The remaining current-source static, timer
+and loader-refusal campaigns are still in progress.
 
 This guest campaign qualifies the existing fixed user window and single init
 process. It does not establish arbitrary owned-usercopy transport, actual
@@ -82,3 +97,7 @@ successful stat record and the final canonical state, not every intermediate
 canonical state or every intermediate full user page. The narrow
 `newfstatat_runtime_qualified` observation is true; aggregate
 `runtime_qualified` stays false and `full_linux_acceptance` stays `HOLD`.
+
+The newer [resident-cwd source increment](../native-vfs-newfstatat-resident-cwd-20261221/README.md)
+changes metadata semantics and requires its own fresh native and guest evidence.
+None of the frozen `1a5da05` counts qualify that newer source.

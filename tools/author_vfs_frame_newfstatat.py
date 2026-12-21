@@ -36,10 +36,10 @@ BASE_SOURCE_SHA256 = '975611e1e6cc7b26f08a5dcdde6beac12f1c4c973c7a3c9edbf5bc08ab
 BASE_ABI_SHA256 = '85a0efee9503de226873ec95d9dc254432e0f6a0b90c8ea68a8e65453cbe53c5'
 PINNED = {
     PREVIOUS_AUTHOR: '9aec9b0350d2a8060e1d42bd5e0256fe16b184dccc004ff38815814e466a1dbf',
-    COMPONENT_SOURCE: '237f383083a5827574297fedbb5ef683056ebe9cd1a51ecd1d212590864677a5',
-    COMPONENT_ABI: '12376b6c3ba045141e08da856a9bb6e48dcd82f6757930b4ba589b5dcf248a6e',
-    COMPONENT_AUTHOR: '4eb8142a721fd0b092893b5a522799d4c571497549fc2e2c9b8ce92b910c891c',
-    COMPONENT_SUPPORT: '99c3d7cf4caec3b73a02455fbec6308a635360caacd93ec057ca92d63e325ee9',
+    COMPONENT_SOURCE: '3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d',
+    COMPONENT_ABI: 'ca813fa57f93586db6805958a9167e5e43ef39fc66f11349892bbee85e729d6e',
+    COMPONENT_AUTHOR: '55c5a73d79c218a47ecff22725601e1cd76270b091c89dcff4de01c94431cbcc',
+    COMPONENT_SUPPORT: '98cac23c3dd1cc7a6f9972fb7ee6b7f02b56c78678d27b5d6b53a310bb3781f6',
 }
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
 functions = previous.functions
@@ -93,7 +93,7 @@ def component_body():
     assert source.startswith(header)
     body = source[len(header):]
     parts = functions(body)
-    assert len(parts) == 26 and b''.join(parts.values()) == body
+    assert len(parts) == 27 and b''.join(parts.values()) == body
     assert body.startswith(b'fn native_vfs_newfstatat(')
     assert all(name == 'native_vfs_newfstatat' or name.startswith('nfat_') for name in parts)
     return body
@@ -121,10 +121,10 @@ def compose(current=None):
     edited = predecessor.replace(OLD_PREDICATE, NEW_PREDICATE, 1).replace(OLD_CALL, NEW_CALL, 1)
     source = edited + SELECTOR + body
     old_functions, added_functions, available = functions(predecessor), functions(body), functions(source)
-    assert len(old_functions) == 45 and len(added_functions) == 26
+    assert len(old_functions) == 45 and len(added_functions) == 27
     assert set(old_functions).isdisjoint(added_functions)
     assert 'frame_path_metadata_select' not in old_functions and 'frame_path_metadata_select' not in added_functions
-    assert len(available) == 72
+    assert len(available) == 73
     retained = {name: original for name, original in old_functions.items() if name != 'native_vfs_frame_bridge'}
     assert len(retained) == 44
     assert all(available[name] == original for name, original in retained.items())
@@ -173,7 +173,7 @@ def compose(current=None):
             exact_root_bytes=[224, 4096, 9024], result='u64', stat_bytes=144,
             register_offsets=dict(number=0, dirfd=24, pathname=32, output=40, flags=64),
             dirfd_signed_low32=True, flags_low32=True, pathname_and_output_full64=True,
-            original_body_unchanged=True, complete_body_sha256=sha(body), complete_functions=26,
+            original_body_unchanged=True, complete_body_sha256=sha(body), complete_functions=27,
             context_views=copy.deepcopy(previous_contract['path_stat_owner']['context_views']),
             packet_provider='native_vfs_open_packet', provider_calls_in_object=2,
             all_packet_loans_end_before_metadata=True, readonly_packet_and_canonical_state=True,

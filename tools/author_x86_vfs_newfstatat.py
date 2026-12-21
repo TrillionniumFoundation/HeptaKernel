@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Author bounded ordinary newfstatat over resident regular files.
+"""Author bounded newfstatat over resident regular files and their fixed root.
 
 Twenty-two pathname-stat helpers retain their complete bodies through private
 names and one explicit pathname-register adaptation. The newfstatat-private
@@ -178,11 +178,12 @@ block namespace(nq:readbuf,nu:mutbuf,ns:readbuf,nfd:u64,nname:u64)
 block pathname(pq:readbuf,pu:mutbuf,ps:readbuf,pfd:u64,pname:u64)
   zero:u64 = const() {"value":0}
   is_empty:bool = compare.eq(pname,zero)
-  branch is_empty empty_directory(pfd) nonempty(pq,pu,ps,pfd,pname)
-block empty_directory(efd:u64)
+  branch is_empty empty_directory(pq,pu,ps,pfd) nonempty(pq,pu,ps,pfd,pname)
+block empty_directory(eq:readbuf,eu:mutbuf,es:readbuf,efd:u64)
   cwd:u64 = const() {"value":4294967196}
   is_cwd:bool = compare.eq(efd,cwd)
-  branch is_cwd unsupported() badfd()
+  root:u64 = const() {"value":3}
+  branch is_cwd pin(eq,eu,es,root) badfd()
 '''
 
 ENTRY_TAIL = b'''block nonempty(eq:readbuf,eu:mutbuf,es:readbuf,efd:u64,ename:u64)
@@ -226,6 +227,14 @@ block output(oq:readbuf,ou:mutbuf,os:readbuf,oinode:u64)
   good:bool = bool.and(above,below)
   branch good metadata(ou,os,oinode,address,base) fault()
 block metadata(mu:mutbuf,ms:readbuf,minode:u64,maddress:u64,mbase:u64)
+  root:u64 = const() {"value":3}
+  is_cwd:bool = compare.eq(minode,root)
+  branch is_cwd cwd_metadata(mu,maddress,mbase) regular_metadata(mu,ms,minode,maddress,mbase)
+block cwd_metadata(cu:mutbuf,caddress:u64,cbase:u64)
+  offset:u64 = int.sub.wrap(caddress,cbase)
+  result:u64 = call(cu,offset) {"function":"nfat_cwd_emit"}
+  ret(result)
+block regular_metadata(mu:mutbuf,ms:readbuf,minode:u64,maddress:u64,mbase:u64)
   inode_base:u64 = call(minode) {"function":"nfat_inode_base"}
   size_at:u64 = const() {"value":8}
   size:u64 = call(ms,inode_base,size_at) {"function":"nfat_field"}
@@ -249,15 +258,81 @@ block badfd()
 block not_directory()
   value:u64 = const() {"value":18446744073709551596}
   ret(value)
-block unsupported()
-  value:u64 = const() {"value":18446744073709551521}
-  ret(value)
 block fault()
   value:u64 = const() {"value":18446744073709551602}
   ret(value)
 end
 '''
 ENTRY = ENTRY_HEAD + ENTRY_TAIL
+
+CWD_SELECTION_BEFORE = b'''block pathname(pq:readbuf,pu:mutbuf,ps:readbuf,pfd:u64,pname:u64)
+  zero:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(pname,zero)
+  branch is_empty empty_directory(pfd) nonempty(pq,pu,ps,pfd,pname)
+block empty_directory(efd:u64)
+  cwd:u64 = const() {"value":4294967196}
+  is_cwd:bool = compare.eq(efd,cwd)
+  branch is_cwd unsupported() badfd()
+'''
+
+CWD_SELECTION_AFTER = b'''block pathname(pq:readbuf,pu:mutbuf,ps:readbuf,pfd:u64,pname:u64)
+  zero:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(pname,zero)
+  branch is_empty empty_directory(pq,pu,ps,pfd) nonempty(pq,pu,ps,pfd,pname)
+block empty_directory(eq:readbuf,eu:mutbuf,es:readbuf,efd:u64)
+  cwd:u64 = const() {"value":4294967196}
+  is_cwd:bool = compare.eq(efd,cwd)
+  root:u64 = const() {"value":3}
+  branch is_cwd pin(eq,eu,es,root) badfd()
+'''
+
+CWD_METADATA_BEFORE = b'''block metadata(mu:mutbuf,ms:readbuf,minode:u64,maddress:u64,mbase:u64)
+  inode_base:u64 = call(minode) {"function":"nfat_inode_base"}
+  size_at:u64 = const() {"value":8}
+  size:u64 = call(ms,inode_base,size_at) {"function":"nfat_field"}
+  offset:u64 = int.sub.wrap(maddress,mbase)
+  result:u64 = call(mu,offset,minode,size) {"function":"nfat_emit"}
+  ret(result)
+'''
+
+CWD_METADATA_AFTER = b'''block metadata(mu:mutbuf,ms:readbuf,minode:u64,maddress:u64,mbase:u64)
+  root:u64 = const() {"value":3}
+  is_cwd:bool = compare.eq(minode,root)
+  branch is_cwd cwd_metadata(mu,maddress,mbase) regular_metadata(mu,ms,minode,maddress,mbase)
+block cwd_metadata(cu:mutbuf,caddress:u64,cbase:u64)
+  offset:u64 = int.sub.wrap(caddress,cbase)
+  result:u64 = call(cu,offset) {"function":"nfat_cwd_emit"}
+  ret(result)
+block regular_metadata(mu:mutbuf,ms:readbuf,minode:u64,maddress:u64,mbase:u64)
+  inode_base:u64 = call(minode) {"function":"nfat_inode_base"}
+  size_at:u64 = const() {"value":8}
+  size:u64 = call(ms,inode_base,size_at) {"function":"nfat_field"}
+  offset:u64 = int.sub.wrap(maddress,mbase)
+  result:u64 = call(mu,offset,minode,size) {"function":"nfat_emit"}
+  ret(result)
+'''
+
+CWD_UNSUPPORTED_BEFORE = b'''block unsupported()
+  value:u64 = const() {"value":18446744073709551521}
+  ret(value)
+'''
+
+CWD_BASE_SOURCE_SHA256 = '237f383083a5827574297fedbb5ef683056ebe9cd1a51ecd1d212590864677a5'
+CWD_BASE_ENTRY_SHA256 = '2bbe2d7d64e8fc122e4c31189ddb1d0f362fc0a595a85a9d9cc7067f2d0b0f7b'
+
+
+CWD_WORDS = (1, 3, 2, 0o040755, 0, 0, 96, 4096) + (0,) * 10
+CWD_EMIT = b'''fn nfat_cwd_emit(user:mutbuf,offset:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(user:mutbuf,offset:u64)
+''' + ''.join(
+    f'  at_{index}:u64 = const() {{"value":{index * 8}}}\n'
+    f'  address_{index}:u64 = int.add.wrap(offset,at_{index})\n'
+    f'  value_{index}:u64 = const() {{"value":{value}}}\n'
+    f'  written_{index}:u32 = call(user,address_{index},value_{index}) {{"function":"nfat_write_word"}}\n'
+    for index, value in enumerate(CWD_WORDS)).encode() + b'''  success:u64 = const() {"value":0}
+  ret(success)
+end
+'''
 
 
 def unique_block_values(raw):
@@ -299,6 +374,17 @@ def unique_block_values(raw):
 
 
 ENTRY, CAPTURE, FD_OBJECT = map(unique_block_values,(ENTRY,CAPTURE,FD_OBJECT))
+
+assert ENTRY_HEAD.count(CWD_SELECTION_AFTER) == 1
+assert ENTRY_TAIL.count(CWD_METADATA_AFTER) == 1
+assert ENTRY_TAIL.count(b'block fault()\n') == 1
+assert CWD_UNSUPPORTED_BEFORE not in ENTRY_TAIL
+PRE_CWD_ENTRY_HEAD = ENTRY_HEAD.replace(CWD_SELECTION_AFTER, CWD_SELECTION_BEFORE, 1)
+PRE_CWD_ENTRY_TAIL = ENTRY_TAIL.replace(CWD_METADATA_AFTER, CWD_METADATA_BEFORE, 1)
+PRE_CWD_ENTRY_TAIL = PRE_CWD_ENTRY_TAIL.replace(b'block fault()\n',
+    CWD_UNSUPPORTED_BEFORE + b'block fault()\n', 1)
+PRE_CWD_ENTRY = unique_block_values(PRE_CWD_ENTRY_HEAD + PRE_CWD_ENTRY_TAIL)
+assert sha(PRE_CWD_ENTRY) == CWD_BASE_ENTRY_SHA256
 
 
 RESOLVE_SINGLE_SLASH = b'''  branch start_absolute component(start_q,start_u,start_next,start_shorter) relative(start_q,start_u,start_offset,start_length)
@@ -368,9 +454,13 @@ def compose():
             proofs[name] = proof
     assert len(proofs) == 22 and set(modified) == {'pst_path_resolve'}
     header = ('hia-asm.v1 ' + PROFILE + ' selfhost_elf\nexports(' + EXPORT + ')\n').encode()
-    source = header + ENTRY + CAPTURE + FD_OBJECT + b''.join(retained)
+    source = header + ENTRY + CAPTURE + FD_OBJECT + CWD_EMIT + b''.join(retained)
     final = functions(source)
-    assert len(final) == 26 and set(final) == {EXPORT, 'nfat_capture', 'nfat_fd_object', *names.values()}
+    assert len(final) == 27 and set(final) == {
+        EXPORT, 'nfat_capture', 'nfat_fd_object', 'nfat_cwd_emit', *names.values()}
+    assert source.count(ENTRY) == source.count(CWD_EMIT) == 1
+    restored = source.replace(ENTRY, PRE_CWD_ENTRY, 1).replace(CWD_EMIT, b'', 1)
+    assert sha(restored) == CWD_BASE_SOURCE_SHA256
     assert not any(token in source for token in (b'import ', b'x86.', b'privilege', b'atomic', b'borrow.'))
     assert set(re.findall(rb'"function":"([^"]+)"', source)) <= {name.encode() for name in final}
     assert source.count(b'buffer.store(') == 2
@@ -381,7 +471,7 @@ def compose():
     assert shape['functions'] < 128 and shape['blocks'] < 1536
     assert shape['operation_and_terminator_lines'] < 8192 and len(source) < 1048576
     contract = dict(
-        schema='heptakernel.native-vfs-newfstatat-abi.v1', source=str(SOURCE.relative_to(ROOT)),
+        schema='heptakernel.native-vfs-newfstatat-abi.v2', source=str(SOURCE.relative_to(ROOT)),
         source_sha256=sha(source), profile=PROFILE, export=EXPORT,
         arguments=['q:readbuf', 'user:mutbuf', 'state:readbuf'], root_bytes=[224,4096,9024],
         result='u64', effects=['read','write','trap'], effect_mask=14, scalar_register_words=6,
@@ -391,6 +481,28 @@ def compose():
         unrelated_registers_ignored=True,
         q=dict(bytes=224, saved=[0,128], namespace=[128,96], readonly=True),
         namespace=parent_contract['namespace'], metadata=parent_contract['metadata'],
+        resident_root=dict(
+            owner='resident filesystem namespace owner; object defined by this component contract',
+            cwd_binding='AT_FDCWD is permanently bound to this root for the admitted resident namespace instance',
+            caller_supplies_namespace_snapshot_of_this_root=True,
+            immutable=True, clockless=True, cwd_changes_supported=False,
+            stat_device=1, stat_inode=3, canonical_inode_ids=[1,2],
+            stat_identity_outside_canonical_inode_slots=True,
+            selected_before_canonical_inode_addressing=True,
+            no_fd_or_ofd_representation=True, no_additional_state_bytes=True,
+            namespace_bytes=96, namespace_rows=2, namespace_row_bytes=48,
+            namespace_child_inode_ids=[1,2], nonempty_path_policy_unchanged=True,
+            mounted_ext2_identity_or_metadata=False),
+        cwd_metadata=dict(device=1, inode=3, nlink=2, mode=0o040755, uid=0, gid=0,
+            rdev=0, size=96, blksize=4096, blocks=0,
+            fields=parent_contract['metadata']['fields'],
+            ownership_policy='root created with uid 0 and gid 0; not inferred from caller credentials',
+            link_policy='fixed root self and parent links; namespace children are regular files',
+            size_policy='two resident namespace records of 48 bytes; implicit self and parent links are not stored records',
+            block_policy='virtual directory metadata has no allocated data blocks',
+            timestamp_policy='immutable clockless resident root; all timestamp pairs are zero',
+            timestamps_and_padding_and_reserved_zero=True,
+            metadata_is_component_defined_not_observed_ext2=True),
         output=parent_contract['output'],
         flags=dict(normal_allowed_mask=0x7900, AT_SYMLINK_NOFOLLOW=0x100,
             AT_NO_AUTOMOUNT=0x800, AT_EMPTY_PATH=0x1000, AT_STATX_SYNC_TYPE=0x6000,
@@ -419,8 +531,9 @@ def compose():
             empty_fast_path=dict(requires_at_empty_path=True, nonnegative_signed_dirfd=True,
                 namespace_ignored=True, unknown_flags_ignored=True,
                 fd_range=[0,7], live_regular_fd_required=True, bad_fd_result=-9),
-            empty_negative_dirfd=dict(namespace_checked=True, at_fdcwd_result=-95,
-                other_negative_result=-9, directory_metadata_supported=False),
+            empty_negative_dirfd=dict(namespace_checked=True, at_fdcwd_result=0,
+                other_negative_result=-9, directory_metadata_supported=True,
+                fixed_resident_root_only=True, pin_writer_and_output_checked=True),
             nonempty_dirfd=dict(absolute_ignores_dirfd=True, relative_at_fdcwd_low32=0xffffff9c,
                 relative_invalid_fd_result=-9, relative_live_regular_fd_result=-20,
                 relative_fd_checked_before_bounded_component_syntax=True),
@@ -429,14 +542,14 @@ def compose():
         state=dict(bytes=9024, canonical_bytes=8992, pin=[8992,32], readonly=True,
             complete_canonical_graph_guard_before_both_paths=True,
             graph_guard_precedes_flags_and_retained_capture_errors=True,
-            pin_and_writer_checked_only_after_live_fd_or_successful_lookup=True,
+            pin_and_writer_checked_only_after_live_fd_successful_lookup_or_fixed_cwd=True,
             active_executable_writer_is_invalid_state=True,
             named_lookup_needs_no_free_fd_or_generation=True,
             open_close_operations=0, fd_ofd_reference_cursor_and_generation_changes=0),
         statuses=dict(success=0, wrong_root_extent_or_normal_invalid_flags=-22,
             unsupported_syscall=-38, invalid_graph_namespace_pin_or_writer=-5,
             pathname_or_output_fault=-14, missing_or_unflagged_empty_path=-2,
-            unterminated_bounded_name=-36, unsupported_component_or_cwd_metadata=-95,
+            unterminated_bounded_name=-36, unsupported_component=-95,
             invalid_or_missing_fd=-9, relative_regular_fd=-20),
         precedence=dict(common=['exact root extents','low32 syscall number',
             'capture attempt with AT_EMPTY_PATH NULL/first-NUL handling','whole canonical graph'],
@@ -445,9 +558,13 @@ def compose():
                 'read current inode size and publish exact stat bytes'],
             normal=['normal low32 flags mask 0x7900','retained capture error',
                 'complete dynamic namespace','empty-negative-dirfd or nonempty dirfd/path-form decision',
-                'bounded leading-slash collapse, component syntax and inode lookup','execution pin',
+                'bounded leading-slash collapse, component syntax and inode lookup for nonempty names','execution pin',
                 'absence of active executable writer','complete output interval',
-                'read current inode size and publish exact stat bytes']),
+                'read current regular inode size or select immutable resident root and publish exact stat bytes'],
+            cwd=['normal low32 flags mask 0x7900','retained capture error',
+                'complete dynamic namespace','empty AT_FDCWD selects fixed resident root',
+                'execution pin','absence of active executable writer','complete output interval',
+                'publish immutable resident root without canonical inode addressing']),
         private_path_reader=dict(original_actual_path_offset=24, actual_path_offset=32,
             old_selector_32_reads_actual_path=True, old_selector_24_returns_implicit_at_fdcwd=True,
             actual_dirfd_admitted_before_retained_resolver=True,
@@ -458,7 +575,8 @@ def compose():
             processor_or_page_table_access=False, privileged_instructions=False, kernel_entry=False,
             syscall_execution=False, runtime_integrated=False, full_linux_pathname_or_link_semantics=False,
             symbolic_links=False, general_directory_traversal=False, at_empty_path_regular_fd=True,
-            at_empty_path_directory_metadata=False, mounted_ext2_metadata=False, statx=False, smp=False))
+            at_empty_path_directory_metadata=True, fixed_resident_cwd_only=True,
+            directory_fds=False, mutable_cwd=False, mounted_ext2_metadata=False, statx=False, smp=False))
     contract.update(
         source_lineage=dict(published_parent_commit='a05e12f796a7f3f776c98923412c936b76b75eb0',
             source=str(prior.SOURCE.relative_to(ROOT)), source_sha256=PINNED_SOURCE,
@@ -468,6 +586,12 @@ def compose():
             modified_helpers=modified, modified_helper_count=1,
             parent_fstat_and_open_lineage_sha256=sha(encoded(parent_contract['source_lineage'])),
             new_entry_sha256=sha(ENTRY), new_capture_sha256=sha(CAPTURE), new_fd_object_sha256=sha(FD_OBJECT),
+            new_cwd_emit_sha256=sha(CWD_EMIT),
+            resident_cwd_increment=dict(base_source_sha256=CWD_BASE_SOURCE_SHA256,
+                base_entry_sha256=CWD_BASE_ENTRY_SHA256,
+                replaced_entry='native_vfs_newfstatat', added_function='nfat_cwd_emit',
+                unchanged_function_count=25, complete_inverse_restores_base=True,
+                inverse='replace ENTRY with PRE_CWD_ENTRY and remove CWD_EMIT exactly once'),
             machine_code_authored_by_python=False),
         linux_reference=dict(version='7.3.4', commit=LINUX_COMMIT,
             source_lock=str(LINUX_LOCK.relative_to(ROOT)), source_lock_sha256=sha(LINUX_LOCK.read_bytes()),
@@ -475,7 +599,8 @@ def compose():
                 relevant_ranges=ranges) for path,(blob,ranges) in PRIMARY_FILES.items()},
             direct_primary_source_read=True, actual_linux_execution=False,
             canonical_graph_and_namespace_guards_are_component_protocol=True,
-            bounded_64_byte_capture_and_no_directory_policy_are_component_limits=True))
+            bounded_64_byte_capture_and_fixed_resident_namespace_policy_are_component_limits=True,
+            fixed_resident_root_metadata_is_component_policy=True))
     return source, contract
 
 

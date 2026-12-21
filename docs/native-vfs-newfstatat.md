@@ -1,10 +1,14 @@
-# Native newfstatat for resident regular files
+# Native newfstatat for resident files and the fixed root
 
 The ordinary HIA component
 [`src/x86_vfs_newfstatat.hepta`](../src/x86_vfs_newfstatat.hepta) implements a
-bounded x86-64 **newfstatat(262)** contract for the two resident regular files.
+bounded x86-64 **newfstatat(262)** contract for two resident regular files and
+their component-defined fixed resident root.
 It supports named lookup and `AT_EMPTY_PATH` metadata through an existing
-regular-file descriptor, without opening, closing or changing any descriptor.
+regular-file descriptor. With `AT_FDCWD`, NULL or an empty pathname and
+`AT_EMPTY_PATH` select the fixed root. None of these operations opens, closes
+or changes a descriptor.
+
 The historical 2026-12-12 native build and ordinary-array host campaign **PASS**:
 **10,640 actual native calls, 5,722 publications and 4,918 preserving refusals**.
 
@@ -21,13 +25,21 @@ canary comparisons are independent of the planned guest campaign. That
 checkpoint tracks fresh frame/runtime execution separately; historical guest
 counts cannot qualify changed source. Full Linux acceptance remains **HOLD**.
 
+The current resident-cwd increment has **offline and pure checks only: zero
+native component calls, zero guest boots and zero actual syscalls**. Its source
+SHA-256 is
+`3da42e312f657d793c0279b5121a57463341e751254ffa139faf2732f604f03d`.
+The semantic contract schema is `heptakernel.native-vfs-newfstatat-abi.v2`;
+the public machine ABI is unchanged. The historical native receipts below
+remain bound to their recorded sources.
+
 The [ABI](../compatibility/native-vfs-newfstatat-abi.json) records the exact
 policy, primary Linux references, source lineage and limits. The
 [historical qualification receipt](../validation/native-vfs-newfstatat-20261212.json)
 indexes the earlier evidence. Metadata and pathname helpers derive from the qualified
 [fstat](native-vfs-fstat.md) and [pathname-stat](native-vfs-path-stat.md) owners.
 
-## Leading-slash candidate and runtime test plan
+## Retained leading-slash behavior and runtime test plan
 
 The candidate collapses a nonempty sequence of leading `/` bytes to the same
 root starting point. All slash bytes still count toward the unchanged
@@ -46,6 +58,11 @@ file-size assertions are authored before execution; native outputs never
 provide expected values. The plan and its pure model checks add no native
 or guest execution evidence. Historical receipts below remain attached to
 their original source, objects and inputs.
+
+The resident-cwd increment leaves that nonempty-path policy unchanged.
+Frame propagation, usercopy providers and guest expectations are separate
+integration owners; changed component source still needs fresh native and
+guest qualification.
 
 ## Ordinary boundary
 
@@ -76,6 +93,42 @@ Other registers are ignored. In particular, upper halves of RDI and R10 do
 not change their low 32-bit arguments, while pathname/output addresses are
 never truncated. Results retain all 64 bits: zero or a two's-complement errno.
 Other syscall numbers return `ENOSYS` through this export.
+
+## Fixed resident root ownership
+
+The resident filesystem namespace owner defines one root for each admitted
+resident namespace instance. The caller supplies a stable snapshot of that
+root's two namespace records in q. `AT_FDCWD` is permanently bound to that
+root; there is no mutable cwd selector, chdir operation or directory FD.
+The root is immutable and clockless. Its metadata is explicitly created by
+this component contract, including uid/gid 0, rather than inferred from
+caller credentials or copied from a mounted filesystem.
+
+The root shares resident device identity 1 with its two files, and has stat
+inode identity **3**. That identity is outside the canonical inode table.
+Namespace child IDs remain strictly 1 and 2, and neither an OFD nor an inode
+state slot is added. The root has directory mode `040755`, nlink 2 for its
+implicit self and parent links, and no subdirectories. Its size 96 describes
+two 48-byte resident namespace records; implicit self and parent links are
+not extra stored records. Virtual directory metadata allocates no data
+blocks, so `st_blocks` is 0. Timestamps, padding and reserved fields are zero.
+These values are **component-defined resident metadata, not observed ext2
+metadata**.
+
+The component selects this identity only after normal flags, capture and
+namespace validation. It retains the existing execution-pin, active-writer
+and output guards. A separate metadata dispatch then calls the private
+`nfat_cwd_emit` before canonical inode addressing. This distinction matters:
+the regular-file formula `768 + (inode - 1) * 4112` gives 8992 for identity 3,
+which is the execution-pin start, and its size offset would read the pin
+epoch at 9000. The root branch never performs that addressing or uses any
+file size, FD occupancy or pin epoch as root metadata.
+
+The private emitter writes all 144 bytes through 18 calls to the retained
+`nfat_write_word`. The regular-file `nfat_emit`, canonical readers, pathname
+resolver and namespace validator remain byte-identical to the pre-cwd
+component. All nonempty acceptance and refusal rules remain in force,
+including refusal of `/`, `.`, `..` and directory traversal.
 
 ## Exact admission and error order
 
@@ -111,11 +164,14 @@ Every other case checks the following, in order:
 1. Normal low32 flags mask `0x7900`; unknown bits return `EINVAL`.
 2. The retained pathname capture error, if any.
 3. Both complete namespace rows, including padding and name uniqueness.
-4. Empty-negative-dirfd handling, or nonempty dirfd/path-form handling.
-5. Bounded component syntax and inode lookup.
+4. For an empty name, select the fixed resident root only for `AT_FDCWD`;
+   other negative dirfds return `EBADF`. Otherwise apply nonempty
+   dirfd/path-form handling.
+5. For nonempty names, check bounded component syntax and inode lookup.
 6. Execution pin and the active-executable-writer invariant.
 7. The complete 144-byte output interval.
-8. Current inode size and exact metadata publication.
+8. Publish immutable root metadata, or read the selected regular inode size
+   and publish its existing metadata.
 
 Consequently, normal invalid flags can win over an already attempted pathname
 capture error. A valid captured name that fails lookup returns its lookup
@@ -124,7 +180,7 @@ retain their explicitly declared positions.
 
 ## Flags and pathname scope
 
-| Normal flag | Value | Effect in this resident regular-file component |
+| Normal flag | Value | Effect in this resident component |
 | --- | ---: | --- |
 | `AT_SYMLINK_NOFOLLOW` | `0x0100` | Accepted; there are no symbolic links |
 | `AT_NO_AUTOMOUNT` | `0x0800` | Accepted; there are no automounts |
@@ -164,7 +220,7 @@ After the preceding admission steps, dirfd/path-form results are:
 | Nonempty relative name, invalid/missing FD | `EBADF` |
 | Nonempty relative name, live regular-file FD | `ENOTDIR`, before bounded syntax |
 | Empty with `AT_EMPTY_PATH`, nonnegative FD | FD fast path described above |
-| Empty with `AT_EMPTY_PATH`, `AT_FDCWD` | `EOPNOTSUPP` after normal flags/namespace checks |
+| Empty with `AT_EMPTY_PATH`, `AT_FDCWD` | Fixed resident root after normal flags, namespace, pin, writer and output checks |
 | Empty with `AT_EMPTY_PATH`, other negative dirfd | `EBADF` after normal flags/namespace checks |
 
 The leading-slash candidate accepts repeated leading slashes. Slash-only
@@ -172,8 +228,9 @@ paths, internal or trailing separators, `.` and `..` remain `EOPNOTSUPP`.
 Removing the leading slashes does not turn a slash-only path into the
 `AT_EMPTY_PATH` descriptor shortcut. For a relative form, invalid/regular-FD
 errors precede those syntax refusals; absolute forms ignore dirfd first.
-An empty `AT_FDCWD` directory query is explicitly unsupported. There is no
-directory traversal, symlink, mount or general Linux pathname implementation.
+Only the fixed resident root is supported as directory metadata. There is
+no directory traversal, directory FD, mutable cwd, symlink, mount or general
+Linux pathname implementation.
 
 ## Publication and preservation
 
@@ -187,25 +244,26 @@ reads finish before publication. The last admitted output start is
 `0x600f70`. The full interval must lie in the represented user window; there
 is no partial output or modeled machine-fault rollback.
 
-| Offset | Bytes | Field | Resident value |
-| --- | ---: | --- | --- |
-| 0 | 8 | `st_dev` | 1 |
-| 8 | 8 | `st_ino` | Selected canonical inode 1 or 2 |
-| 16 | 8 | `st_nlink` | Fixed 1 |
-| 24 | 4 | `st_mode` | `0100600` |
-| 28, 32 | 4 each | `st_uid`, `st_gid` | 0 |
-| 36 | 4 | Padding | 0 |
-| 40 | 8 | `st_rdev` | 0 |
-| 48 | 8 | `st_size` | Current canonical size, 0..4096 |
-| 56 | 8 | `st_blksize` | 4096 |
-| 64 | 8 | `st_blocks` | Fixed 8 units of 512 bytes |
-| 72..119 | 48 | Timestamp pairs | 0 |
-| 120..143 | 24 | Reserved words | 0 |
+| Offset | Bytes | Field | Resident regular file | Fixed resident root |
+| --- | ---: | --- | --- | --- |
+| 0 | 8 | `st_dev` | 1 | 1 |
+| 8 | 8 | `st_ino` | Selected canonical inode 1 or 2 | Stat identity 3 outside canonical slots |
+| 16 | 8 | `st_nlink` | Fixed 1 | Fixed 2 |
+| 24 | 4 | `st_mode` | `0100600` | `040755` |
+| 28, 32 | 4 each | `st_uid`, `st_gid` | 0 | 0 |
+| 36 | 4 | Padding | 0 | 0 |
+| 40 | 8 | `st_rdev` | 0 | 0 |
+| 48 | 8 | `st_size` | Current canonical size, 0..4096 | Fixed 96 |
+| 56 | 8 | `st_blksize` | 4096 | 4096 |
+| 64 | 8 | `st_blocks` | Fixed 8 units of 512 bytes | 0 |
+| 72..119 | 48 | Timestamp pairs | 0 | 0 |
+| 120..143 | 24 | Reserved words | 0 | 0 |
 
-This is the qualified resident-copy metadata policy. It does not preserve
-original disk metadata. Fixed block accounting reflects the full resident
-allocation, including when logical size is zero; fixed nlink does not count
-dynamic namespace aliases.
+The regular-file column retains the qualified resident-copy policy. Its fixed
+block accounting reflects the full resident allocation, including when
+logical size is zero; fixed nlink does not count dynamic namespace aliases.
+The root column is the newly defined immutable virtual-root policy. Neither
+column preserves original disk metadata.
 
 ## Pinned Linux source and retained HIA
 
@@ -247,6 +305,44 @@ The leading-slash candidate instead records 22 retained helpers and one
 explicitly modified newfstatat-private resolver. Its deterministic author
 updates the source, ABI and lineage together while retaining 26 functions.
 The original pathname-stat author, source and helpers are unchanged.
+
+The current cwd increment replaces only `native_vfs_newfstatat` and adds
+`nfat_cwd_emit`. All other **25 complete functions** in that 26-function
+component remain byte-identical, including the leading-slash resolver and
+regular-file emitter. The new source has **56,536 bytes, 27 functions,
+143 blocks and 792 operation or terminator lines**. The two direct store
+sites remain in the retained emit/write helpers; the new emitter adds no
+store instruction or external import.
+
+### Exact cwd inverse for historical binding proofs
+
+The author retains `CWD_SELECTION_BEFORE` / `CWD_SELECTION_AFTER`,
+`CWD_METADATA_BEFORE` / `CWD_METADATA_AFTER`, and
+`CWD_UNSUPPORTED_BEFORE` as exact raw entry segments. It derives
+`PRE_CWD_ENTRY` with the same function-local value naming used for `ENTRY`.
+Use the complete normalized entry for a source inverse:
+
+```python
+assert current.count(author.ENTRY) == 1
+assert current.count(author.CWD_EMIT) == 1
+before_cwd = current.replace(author.ENTRY, author.PRE_CWD_ENTRY, 1)
+before_cwd = before_cwd.replace(author.CWD_EMIT, b'', 1)
+```
+
+For a complete component source, the result is byte-identical to the frozen
+pre-cwd component, SHA-256
+`237f383083a5827574297fedbb5ef683056ebe9cd1a51ecd1d212590864677a5`.
+The retained complete entry hashes to
+`2bbe2d7d64e8fc122e4c31189ddb1d0f362fc0a595a85a9d9cc7067f2d0b0f7b`.
+`compose()` checks the full-source inverse on every invocation.
+
+The same two exact operations can remove only cwd from an assembled frame,
+without altering its selector or any other function. Frame integration adds
+one function, from 72 to 73. After the cwd inverse, apply the existing
+historical leading-slash proof to the restored 72-function frame, retaining
+its original 71-unchanged-function assertion and exact historical hashes.
+The cwd inverse must precede that proof; replacing old hashes or relaxing
+the historical function-count check would not establish the same lineage.
 
 | Retained pathname-stat input | SHA-256 |
 | --- | --- |
@@ -391,6 +487,64 @@ scope and identity are included in the qualification receipt.
 
 ## Reproduce and interpret
 
+### Current offline checks
+
+The current source has passed author `--check`, the support helper's complete
+`binding()` chain, and 17 tests in
+[`tests/test_newfstatat_resident_cwd_contract.py`](../tests/test_newfstatat_resident_cwd_contract.py).
+The contract tests include the exact source inverse, independent 144-byte
+field packing, a straight-line source evaluation of the emitter with an
+abstract eight-byte writer, output boundaries, overlaps, pure canaries and
+seven incorrect-field negative controls. That source evaluation does not
+execute compiled HIA or qualify the native writer.
+
+The complete pure preflight passes **11,920 fixtures**, each with an authored
+expected status. This includes 1,056 new cwd fixtures: 256 flag/dirfd/name
+forms; 600 combinations of five pin epochs, five file-size pairs, six FD
+occupancy masks, shared/independent OFDs and NULL/first-NUL names; and 200
+additional namespace, malformed-state, ordering, shape, overlap and
+pointer-boundary cases. The independent oracle predicts 908 cwd publications,
+4,536 empty-FD publications, 1,332 named-file publications and 5,144 refusals.
+These are model predictions, not observed native results.
+
+The fixture/expected-status digest is
+`b454a40f6787fe4d939ca6b80ce44a729f22def5da21a914b9405ffbe6c95b10`.
+An in-memory comparison against the saved pre-edit host test confirms that
+all 10,864 original fixture inputs are identical. Exactly four historical
+empty-`AT_FDCWD` cases change from -95 to the fixed root result; the other
+10,860 complete model results and authored outcomes remain unchanged.
+Only `binding()` changes in the support helper; its other nine complete
+functions remain byte-identical.
+
+```sh
+python3 -B tools/author_x86_vfs_newfstatat.py --check
+python3 -B tests/test_newfstatat_resident_cwd_contract.py -v
+python3 -B - <<'PY'
+import json
+import sys
+sys.path.insert(0, 'tests')
+import vfs_newfstatat_support as support
+import test_x86_vfs_newfstatat as test
+assert support.binding()['complete_recomposition_byte_identical']
+print(json.dumps(test.pure_preflight(), sort_keys=True))
+PY
+```
+
+All of these checks use ordinary local source and Python models. Their
+native-call, guest-boot and actual-syscall counts are each zero.
+
+### Fresh native and guest qualification still required
+
+The minimum integration matrix for this changed source is:
+
+| Layer | Required check | Evidence boundary |
+| --- | --- | --- |
+| Ordinary component | Compile and gate the exact new source; execute all 11,920 fixtures, compare complete roots, all 144 stat bytes and surrounding canaries, then replay saved observations | Pure model counts above supply expectations only |
+| Frame | Rebind component source/ABI/author/support hashes, retain the exact cwd and historical resolver inverses, compose 73 functions, and execute the changed frame | Old 72-function evidence stays attached to its original bytes |
+| Usercopy provider | Recompose the provider contract against the new component and exercise complete output admission, overlap and refusal preservation with existing transport guards | The public three-view ABI remains unchanged |
+| Focused guest, normal and readonly | Execute NULL and first-NUL `AT_FDCWD` requests against independently packed root records, in both existing lifetimes; retain the ordinary file cases, error-order cases and full observation comparisons | Changed expectations or pure plan checks supply no boot or syscall evidence |
+| Runtime binding | Bind the final frame/provider source and built image, then rerun the existing general runtime gates against that image | Qualification of a frozen pre-cwd source cannot qualify this increment |
+
 `make test-native-vfs-newfstatat` builds and qualifies this standalone ordinary
 component. It takes `HEPTA_COMPILER`, `HEPTA_LINK_VIEWS_COMPILER_DIR` and
 `VFS_NEWFSTATAT_TEST_OUTPUT` (default `build/vfs-newfstatat-host`), with no
@@ -419,7 +573,8 @@ The helper exposes `build(output,args)`, `verify(built)`, `binding()`,
 The historical evidence is finite ordinary-array qualification. It includes no protected
 page experiment, signal-fault transport, raw Linux reference syscall, kernel
 entry, physical-memory access or guest execution. General pathname resolution,
-directory metadata, symlinks, mounted-filesystem metadata, faultable user copies,
+directory metadata beyond the fixed resident root, symlinks,
+mounted-filesystem metadata, faultable user copies,
 concurrency and complete Linux syscall behavior remain open. A future runtime
 attachment or changed owner requires its own exact source/image binding and
 host/guest evidence. The revised runtime test plan does not supply that evidence.

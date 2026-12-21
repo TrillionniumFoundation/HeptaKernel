@@ -32,6 +32,12 @@ from test_x86_virtio_blk_legacy import QEMU_SHA256, artifact_manifest, command, 
 
 ROOT, MASK, sha, words = support.ROOT, support.MASK, support.sha, support.words
 IDENTITIES = {39: 1, 186: 1, 110: 0, 102: 0, 104: 0, 107: 0, 108: 0}
+CWD_LABELS = ('new-empty-at-fdcwd', 'new-empty-at-fdcwd-nul')
+
+
+def resident_cwd_stat():
+    return words(1, 3, 2, 0o40755, 0, 0, 96, 4096, 0,
+                 0, 0, 0, 0, 0, 0, 0, 0, 0)
 HIGH, EMPTY, ALLOWED = 0x13579bdf00000000, 0x1000, 0x7900
 STAT_NUMBERS = (4, 5, 6, 262)
 
@@ -254,7 +260,7 @@ def pure_preflight():
         by_label = {row['label']: row for row in rows}
         known = ({
             'write-shared': 7, 'new-invalid-flags': -22, 'new-flags-before-null': -22,
-            'new-empty-at-fdcwd': -95, 'new-empty-negative-fd': -9,
+            'new-empty-at-fdcwd': 0, 'new-empty-negative-fd': -9,
             'new-empty-without-flag': -2, 'new-null-without-flag': -14,
             'new-relative-live-fd': -20, 'new-relative-bad-fd': -9,
             'new-double-leading': 0, 'new-triple-leading': 0,
@@ -267,13 +273,17 @@ def pure_preflight():
             'new-leading-capture-limit': -36, 'new-leading-flags-before-capture': -22,
             'seek-first-current': 17, 'seek-second-current': 13,
             'new-empty-bad-fd-before-flags': -9, 'new-empty-signed-negative-fd': -9,
-            'new-empty-at-fdcwd-nul': -95, 'new-flags-before-live-dirfd': -22,
+            'new-empty-at-fdcwd-nul': 0, 'new-flags-before-live-dirfd': -22,
             'new-missing': -2, 'new-empty-before-live-dirfd': -2,
             'new-full-width-path-with-empty': -14, 'new-fast-invalid-output': -14,
             'unsupported': -38,
         })
         for label, value in known.items():
             assert by_label[label]['result'] == value & MASK, (variant, label)
+        cwd_rows = [row for row in rows if row['label'] in CWD_LABELS]
+        assert len(cwd_rows) == 1
+        assert cwd_rows[0]['stat_record'] == resident_cwd_stat()
+        assert cwd_rows[0]['state'] == cwd_rows[0]['before_state']
         assert all(row['state'] == row['before_state'] for row in rows if row['metadata'])
         assert support.RESULT_OFFSET + len(program['plan']) * 160 <= 8192
         assert STAT_OBSERVATIONS_AT + len(program['plan']) * STAT_BYTES <= support.SCRATCH_OFFSET
@@ -319,6 +329,8 @@ def pure_preflight():
             fstat_requests=sum(row['number'] == 5 for row in rows),
             metadata_requests=sum(row['metadata'] for row in rows),
             stat_records=sum(row['stat_record'] is not None for row in rows),
+            fixed_resident_cwd_requests=len(cwd_rows),
+            fixed_resident_cwd_stat_hex=resident_cwd_stat().hex(),
             newfstatat_results=dict(Counter(str(support.host.signed(row['result']))
                                            for row in rows if row['newfstatat'])),
             complete_stat_agreement_groups=agreements, exited=wanted['exited'],
@@ -510,8 +522,13 @@ def observe(output, built, fixture, machine):
     metadata = [row for row in returned if row['metadata']]
     pathname = [row for row in returned if row['path_stat']]
     at_requests = [row for row in returned if row['newfstatat']]
+    cwd_requests = [row for row in at_requests if row['label'] in CWD_LABELS]
+    assert len(cwd_requests) == 1
+    assert cwd_requests[0]['stat_record'] == resident_cwd_stat()
     return dict(status='PASS', actual_syscalls=wanted['captures'], completed_returns=len(returned),
         newfstatat_calls=len(at_requests),
+        fixed_resident_cwd_calls=len(cwd_requests),
+        fixed_resident_cwd_stat_hex=resident_cwd_stat().hex(),
         newfstatat_successes=sum(row['result'] == 0 for row in at_requests),
         newfstatat_errno_returns=sum(row['result'] != 0 for row in at_requests),
         newfstatat_result_counts=dict(Counter(str(support.host.signed(row['result'])) for row in at_requests)),
@@ -590,6 +607,7 @@ def planned_totals(preflight):
         planned_returns=2 * sum(row['planned_returns'] for row in variants),
         planned_newfstatat_requests=2 * sum(row['newfstatat_requests'] for row in variants),
         planned_metadata_requests=2 * sum(row['metadata_requests'] for row in variants),
+        planned_fixed_resident_cwd_requests=2 * sum(row['fixed_resident_cwd_requests'] for row in variants),
         planned_stat_records=2 * sum(row['stat_records'] for row in variants),
         planned_complete_stat_bytes=2 * STAT_BYTES * sum(row['stat_records'] for row in variants))
 
@@ -608,7 +626,8 @@ def main():
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema='heptakernel.disk-init-newfstatat-runtime.v1', status='FAIL', output=str(output),
-        newfstatat_runtime_qualified=False, single_init_process=True, fixed_user_window=True,
+        newfstatat_runtime_qualified=False, fixed_resident_cwd_runtime_qualified=False,
+        single_init_process=True, fixed_user_window=True,
         metadata_numbers=list(STAT_NUMBERS), user_stat_snapshot_bytes=STAT_BYTES,
         syscall_262_output_register='rdx', syscall_262_output_plan_offset=24,
         legacy_stat_output_register='rsi', legacy_stat_output_plan_offset=16,
@@ -678,6 +697,7 @@ def main():
             assert len(report['results']) == 4
             assert len({row['runtime_image']['sha256'] for row in report['results']}) == 1
             fields = ('actual_syscalls', 'completed_returns', 'newfstatat_calls', 'newfstatat_successes',
+                      'fixed_resident_cwd_calls',
                       'newfstatat_errno_returns', 'path_stat_calls', 'stat_calls', 'lstat_calls',
                       'fstat_calls', 'metadata_calls', 'successful_stat_records', 'complete_stat_bytes_compared',
                       'path_stat_errno_returns', 'full_return_register_bytes_compared', 'terminal_calls',
@@ -686,10 +706,12 @@ def main():
             planned = report['planned_totals']
             for actual, expected_key in (('actual_syscalls', 'planned_captures'),
                     ('completed_returns', 'planned_returns'), ('newfstatat_calls', 'planned_newfstatat_requests'),
+                    ('fixed_resident_cwd_calls', 'planned_fixed_resident_cwd_requests'),
                     ('metadata_calls', 'planned_metadata_requests'), ('successful_stat_records', 'planned_stat_records'),
                     ('complete_stat_bytes_compared', 'planned_complete_stat_bytes')):
                 assert totals[actual] == planned[expected_key], (actual, totals[actual], planned[expected_key])
-            report.update(status='PASS', newfstatat_runtime_qualified=True, boots=4, **totals,
+            report.update(status='PASS', newfstatat_runtime_qualified=True,
+                fixed_resident_cwd_runtime_qualified=True, boots=4, **totals,
                 all_sources_tools_runtime_and_disks_reread=True, artifact_manifest=artifact_manifest(output))
             original.verify_inputs(report)
     except BaseException as error:
@@ -703,7 +725,8 @@ def main():
         summary.update(report['planned_totals'], native_calls=0, guest_boots=0, generated_programs=0)
     else:
         summary.update({name: report[name] for name in ('boots', 'actual_syscalls', 'completed_returns',
-                       'newfstatat_calls', 'successful_stat_records', 'complete_stat_bytes_compared')})
+                       'newfstatat_calls', 'fixed_resident_cwd_calls',
+                       'successful_stat_records', 'complete_stat_bytes_compared')})
     print(json.dumps(summary, sort_keys=True))
 
 

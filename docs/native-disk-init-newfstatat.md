@@ -7,6 +7,9 @@ The ordinary HIA frame bridge now routes actual syscall 262 to the bounded
 graph and fixed 4096-byte VFS user window. Named queries and `AT_EMPTY_PATH`
 queries through an existing regular-file descriptor publish the retained
 144-byte stat format without opening or closing a descriptor.
+The current candidate also defines one fixed resident-root cwd for an empty
+pathname with `AT_FDCWD` and `AT_EMPTY_PATH`; it adds neither a directory slot
+to canonical state nor mounted-filesystem metadata.
 
 **The 2026-12-12 source-bound attachment passed its native frame and guest campaigns.**
 Its historical final matrix contains **30 boots, 890 syscall captures and
@@ -33,7 +36,7 @@ not attach syscall 262. Its 10,640 host calls remain a separate historical
 campaign. The [stat/lstat runtime document](native-disk-init-path-stat.md)
 likewise records the earlier image and its own execution counts.
 
-## Revised leading-slash test plan: expected results only
+## Current bounded test plan: expected results only
 
 The [focused runtime test](../tests/test_disk_init_newfstatat_runtime.py)
 changes the existing `new-double-leading` expectation from `-95` to success
@@ -70,10 +73,40 @@ Variant A plans 47 captures and 47 returns; variant B plans 47 captures and
 
 Across the planned PC/Q35 pair for each variant, the model predicts four
 boots, 188 captures, 186 returns, 106 newfstatat requests, 132 metadata
-requests and 84 successful stat records (12,096 bytes). These are planned
+requests, four fixed resident-cwd queries and 88 successful stat records
+(12,672 bytes). These are planned
 totals, not executions, and are not added to any historical matrix below.
 Running this plan requires a separately qualified image containing the
-leading-slash owner and fresh source-bound execution receipts.
+leading-slash and resident-cwd owner and fresh source-bound execution receipts.
+
+The earlier frozen source `1a5da050a2de486888cf77b9a042c49cbe4182c7`
+passed its separately recorded four-boot leading-slash campaign with
+188 captures, 186 returns and 84 stat records. It still refused empty
+`AT_FDCWD` requests. Those receipts do not qualify the current cwd candidate.
+
+### Fixed resident-cwd requests
+
+The existing `new-empty-at-fdcwd` slot in variant A uses a NULL pathname;
+`new-empty-at-fdcwd-nul` in variant B uses the retained NUL byte while all
+eight descriptors are occupied. Both now require success instead of `-95`.
+No request or observation slot is added: each variant still has 47 rows.
+
+The expected 144-byte record is independently constructed from device1,
+inode3, link count2, mode040755, size96 and block size4096; block count,
+UID/GID, timestamps, special-device fields and padding are zero. Size96 is
+the two-row resident namespace representation, not an ext2 directory size.
+The selected cwd is immutable for this admitted namespace instance. Neither
+the execution-pin epoch nor either regular-file size may enter this record.
+In particular, inode3 is a metadata identity only: canonical inode addressing
+for that number would overlap the execution-pin region and is never used.
+
+The guest observer checks this complete constant record before granting
+`fixed_resident_cwd_runtime_qualified`; pure preparation leaves that flag
+false. The offline frame tests independently encode raw160/saved128 order,
+packet publication, every unchanged context region and the final RAX result.
+They cover NULL/NUL paths, overlap, the last valid output interval, full and
+empty descriptor tables, varied epochs and file sizes, refusal precedence,
+stopped processes and capture errors. They execute no HIA or guest code.
 
 ## Frame routing and register contract
 
@@ -152,7 +185,7 @@ one root starting point and ignores `dirfd`. Relative lookup accepts
 `AT_FDCWD`; another invalid or missing descriptor returns `EBADF`, while any
 live regular-file descriptor returns `ENOTDIR` before the relative path-form
 check. With `AT_EMPTY_PATH` and a negative descriptor, an empty path reaches
-the normal checks: `AT_FDCWD` returns `EOPNOTSUPP`, and another negative
+the normal checks: `AT_FDCWD` selects the fixed resident cwd, and another negative
 descriptor returns `EBADF`. Slash-only paths, internal or trailing
 separators, dot and dot-dot forms remain bounded `EOPNOTSUPP` cases. A missing name or
 empty path without the empty-path flag returns `ENOENT`; NULL without that
@@ -171,7 +204,7 @@ occupancy, cursor positions, reference counts, generations and file contents,
 including when all eight descriptor slots are occupied. They observe current
 resident sizes after earlier writes and truncations.
 
-The output retains device1, inode1 or2, link count1, regular-file mode0100600,
+Regular-file output retains device1, inode1 or2, link count1, regular-file mode0100600,
 size0..4096, block size4096 and block count8. IDs, special-device fields,
 timestamps, padding and reserved fields are zero. Namespace aliases do not
 change the fixed link count. These values describe the bounded resident
@@ -358,7 +391,8 @@ readback add no native or guest executions to the counts above.
 
 ## Remaining boundary
 
-The component remains limited to two resident regular files, eight
+The component remains limited to two resident regular files, one immutable
+resident-root metadata identity, eight
 descriptors, the fixed user window and one init process on one BSP. General
 directory objects and traversal, symbolic links, mounts, statx, original
 ext2 metadata, arbitrary or faultable usercopy, concurrent mutation,
