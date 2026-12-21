@@ -140,6 +140,16 @@ def finish_check(value):
 
 
 class ReceiptTests(unittest.TestCase):
+    def test_production_source_closure_excludes_later_consumer_imports(self):
+        # Both this test and the consumer are already imported here. The
+        # production enumeration must occur in its own real import context.
+        sources = ci.producer_source_inputs()
+        self.assertNotIn('tools/qualify_ext2_runtime101_ci.py', sources)
+        self.assertNotIn('tests/test_ext2_runtime101_ci.py', sources)
+        self.assertIn('tools/check_disk_init_syscall_exit_stack.py', sources)
+        self.assertEqual(sources['tools/build_disk_init_runtime.py'],
+                         ci.identity(ROOT/'tools/build_disk_init_runtime.py'))
+
     def test_original_inline_receipt_guards_are_preserved_in_order(self):
         # Canonical ordered AST of the 116 top-level-body assertions at e4587fa1.
         # The original remaining assertion is passed_report's default PASS gate.

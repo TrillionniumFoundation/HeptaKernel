@@ -630,6 +630,30 @@ def legacy_receipt(source_commit):
     return report, built
 
 
+def producer_source_inputs():
+    """Enumerate the production import graph without later consumer modules.
+
+    Some historical builders discover inputs through sys.modules. The CI
+    consumer has its own identity and must not silently become a build input
+    when checking a report produced before this consumer was imported.
+    """
+    program = (
+        'import json,pathlib,sys\n'
+        'root=pathlib.Path(sys.argv[1]).resolve()\n'
+        'sys.path[:0]=[str(root/"tools"),str(root/"tests")]\n'
+        'import build_disk_init_runtime as runtime\n'
+        'assert runtime.ROOT == root\n'
+        'assert pathlib.Path(runtime.__file__).resolve() == root/"tools/build_disk_init_runtime.py"\n'
+        'rows={str(p.relative_to(root)):runtime.identity(p) for p in runtime.source_paths()}\n'
+        'print(json.dumps(rows,sort_keys=True))\n'
+    )
+    process = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', program, str(ROOT)],
+                             capture_output=True, timeout=300)
+    assert process.returncode == 0, process.stderr.decode(errors='replace')
+    assert process.stderr == b''
+    return json.loads(process.stdout)
+
+
 def qualify(source_commit, output):
     assert Path.cwd().resolve() == ROOT
     observed = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
@@ -645,8 +669,9 @@ def qualify(source_commit, output):
     assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
     counts(built, native_linked_object_count=101)
     counts(built['native'], linked_object_count=101)
-    expected_sources = {str(path.relative_to(ROOT)) for path in runtime.source_paths()}
-    assert set(built['source_inputs']) == expected_sources
+    expected_inputs = producer_source_inputs()
+    expected_sources = set(expected_inputs)
+    assert built['source_inputs'] == expected_inputs
     bind_sources(built['source_inputs'], ROOT, retained=Path(built['output']) / 'inputs')
     report, previous_read = legacy_receipt(source_commit)
     assert previous_read == built and report['build_report_sha256'] == runtime_id['sha256']
@@ -672,6 +697,7 @@ def qualify(source_commit, output):
         added_runtime_targets=list(ADDED_TARGETS), callback_dispatch_completion=callback,
         guest_campaigns=guests, existing_guest_boots=30,
         additional_native_executions=0, additional_guest_executions=0,
+        source_closure_scope='isolated-production-runtime-imports',
         source_inputs_rechecked=len(expected_sources), all_guest_source_snapshots_rechecked=True,
         all_guest_machine_images_bound=True, all_guest_artifact_manifests_rechecked=True)
     output = Path(output).resolve()
