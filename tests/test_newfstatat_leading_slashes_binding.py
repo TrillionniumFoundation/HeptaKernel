@@ -15,6 +15,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tests'), str(ROOT / 'tools')]
 import author_vfs_frame_newfstatat as frame
+import author_vfs_frame_getcwd as current_frame
 import disk_init_memory_build_support as memory
 import disk_init_usercopy_frame_build_support as usercopy
 import vfs_newfstatat_support as component
@@ -44,8 +45,10 @@ UPDATED_CONTRACT_FIELDS = (
 class LeadingSlashFrameBindingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = frame.SOURCE.read_bytes()
-        cls.contract_bytes = frame.ABI.read_bytes()
+        cls.current_source = frame.SOURCE.read_bytes()
+        cls.current_contract_bytes = frame.ABI.read_bytes()
+        cls.current_contract = json.loads(cls.current_contract_bytes)
+        cls.source, cls.contract_bytes = current_frame.inverse(cls.current_source, cls.current_contract_bytes)
         cls.contract = json.loads(cls.contract_bytes)
         cls.body = frame.component_body()
         cls.functions = frame.functions(cls.source)
@@ -155,8 +158,8 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
         self.assertEqual(self.source.replace(self.functions['nfat_path_resolve'], b'', 1),
                          resident.replace(resident_functions['nfat_path_resolve'], b'', 1))
 
-    def test_composition_matches_checked_in_source_and_abi(self):
-        source, contract = frame.compose()
+    def test_composition_matches_exact_checked_in_predecessor(self):
+        source, contract = frame.compose(self.source)
         self.assertEqual(source, self.source)
         self.assertEqual(frame.encoded(contract), self.contract_bytes)
         self.assertEqual(frame.compose(source), (source, contract))
@@ -198,9 +201,11 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
 
     def test_complete_memory_source_binding_uses_current_component(self):
         bound = memory.frame_source_binding()
-        self.assertEqual(bound['contract'], self.contract)
-        self.assertEqual(bound['source']['sha256'], frame.sha(self.source))
-        self.assertEqual(bound['abi']['sha256'], frame.sha(self.contract_bytes))
+        self.assertEqual(bound['contract'], self.current_contract)
+        self.assertEqual(bound['source']['sha256'], frame.sha(self.current_source))
+        self.assertEqual(bound['abi']['sha256'], frame.sha(self.current_contract_bytes))
+        self.assertEqual(bound['getcwd_exact_predecessor']['source_sha256'], frame.sha(self.source))
+        self.assertEqual(bound['getcwd_exact_predecessor']['abi_sha256'], frame.sha(self.contract_bytes))
         self.assertEqual(bound['newfstatat_body_sha256'], frame.sha(self.body))
         self.assertTrue(bound['newfstatat_validation']['complete_recomposition_byte_identical'])
         self.assertEqual(bound['newfstatat_validation'], component.binding())
@@ -241,14 +246,17 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
                 usercopy.source_binding()
 
     def test_author_check_does_not_rewrite_inputs(self):
-        paths = {frame.SOURCE, frame.ABI, Path(frame.__file__), *EXPECTED_PINS}
+        paths = {frame.SOURCE, frame.ABI, Path(frame.__file__), Path(current_frame.__file__),
+                 current_frame.COMPONENT_SOURCE, current_frame.COMPONENT_ABI, *EXPECTED_PINS}
         before = {path: path.read_bytes() for path in paths}
-        result = subprocess.run([sys.executable, '-I', '-S', '-B', str(Path(frame.__file__)),
+        result = subprocess.run([sys.executable, '-I', '-S', '-B', str(Path(current_frame.__file__)),
             '--check'], cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, timeout=30,
             check=True)
         receipt = json.loads(result.stdout)
         self.assertEqual(receipt['status'], 'PASS')
-        self.assertTrue(receipt['checked'])
+        self.assertEqual(receipt['mode'], 'check')
+        self.assertTrue(receipt['candidate_installed'])
+        self.assertFalse(receipt['generated_files_written'])
         self.assertEqual((receipt['native_calls'], receipt['guest_boots']), (0, 0))
         self.assertEqual({path: path.read_bytes() for path in paths}, before)
 
@@ -279,7 +287,7 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
 
     def test_memory_binding_rejects_old_frame_with_current_contract(self):
         with self.replaced_bytes({frame.SOURCE: self.published_frame()}):
-            with self.assertRaises(AssertionError):
+            with self.assertRaises((AssertionError, ValueError)):
                 memory.frame_source_binding()
 
     def test_incomplete_extended_or_reordered_component_suffix_is_rejected(self):
@@ -327,13 +335,13 @@ class LeadingSlashFrameBindingTests(unittest.TestCase):
         )
         for fields, value in mutations:
             with self.subTest(field='.'.join(fields)):
-                contract = copy.deepcopy(self.contract)
+                contract = copy.deepcopy(self.current_contract)
                 parent = contract
                 for field in fields[:-1]:
                     parent = parent[field]
                 parent[fields[-1]] = value
                 with self.replaced_bytes({frame.ABI: frame.encoded(contract)}):
-                    with self.assertRaises(AssertionError):
+                    with self.assertRaises((AssertionError, ValueError)):
                         memory.frame_source_binding()
 
     def test_memory_binding_rejects_component_source_drift(self):

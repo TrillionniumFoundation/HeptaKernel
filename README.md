@@ -12,6 +12,24 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Fixed-root getcwd frame source — 2026-12-21
+
+Syscall 79 now has an applied, exactly reversible frame-source route into the
+unchanged two-view getcwd owner. The memory build checks the complete current
+source/ABI pair, pinned prior author, exact predecessor recomposition and full
+owner-input closure. All existing non-79 routes and external providers remain
+unchanged. The expanded isolated offline workflow passes **591 tests in 24
+suites plus three author checks**; it performs no native calls or guest boots.
+
+The separately published Linux reference retains **60 actual owned-buffer
+calls** on host Linux 6.18.64: 48 successes and 12 ERANGE refusals. This is neither
+HIA execution nor validation against the pinned Linux 7.3.4 source. See the
+[reversible frame contract](docs/native-vfs-frame-getcwd.md),
+[frame source checkpoint](validation/native-vfs-frame-getcwd-20261221/README.md)
+and [bounded Linux reference](docs/getcwd-linux-reference.md).
+The new frame still requires frozen compilation, native/guest execution and
+owned-usercopy qualification. Full Linux acceptance remains HOLD.
+
 ## Standalone fixed-root getcwd owner — 2026-12-21
 
 Ordinary HIA now owns the standalone syscall-79 contract for the immutable
@@ -29,8 +47,8 @@ Frozen `14f71c9` now also passes **4,651 actual HIA native calls**: 4,281
 publications and 370 preserving refusals. A separately completed reader rehashes
 all 132 retained artifact members and replays 9,302 ordered trace events without
 additional native calls. It compares complete roots and canaries with the same
-oracle; replay is not an independent semantic proof. Frame/usercopy integration,
-real guest syscall 79 and a mutable cwd remain separate obligations. See the
+oracle; replay is not an independent semantic proof. Native frame qualification,
+owned usercopy, real guest syscall 79 and a mutable cwd remain separate obligations. See the
 [fixed-root getcwd contract](docs/native-vfs-getcwd.md),
 [native execution harness](docs/native-vfs-getcwd-execution.md) and
 [source-bound checkpoint](validation/native-vfs-getcwd-20261221/README.md).
