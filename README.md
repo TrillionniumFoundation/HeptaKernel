@@ -12,7 +12,41 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Runtime100 default loader retirement — 2026-12-21
+## Runtime101 native callback dispatch — 2026-12-21
+
+The default image now appends the native HIA callback dispatcher while
+preserving the complete 100-object predecessor: **101 native objects and
+25 assembly CALL sites**. Assembly transports the full bridge result from
+RAX to R9; the dispatcher reuses the original finish provider at index 90.
+All four stack capacities and their original safety margins are unchanged.
+
+The native host campaign passed **1,125 executed dispatch calls**: 885
+ordinary-buffer, 232 protected-dispatch and eight compiled-control calls.
+Eight offline suites passed **260 regression cases**. Two complete
+finalization readbacks and an independent saved verification/inventory
+passed, binding **548 captured inputs**, both complete ELF images and
+21,936 retained build artifacts. Current-image boot-stack controls passed
+**48 actual refusal checks**.
+
+The original build encountered a temporary-file quota failure during full
+readback. Its FAIL record is preserved; the reviewed finalizer publishes a
+separate create-only BUILT record after complete re-verification, without
+recompiling native objects or claiming guest execution.
+
+Fresh runtime101 image-binding, stack and normal/read-only guest campaigns
+are running separately. **No runtime100 boot or syscall count is credited to
+runtime101.** The first runtime101 checkpoint remains
+`runtime_qualified=false` and `full_linux_acceptance=HOLD`; timer,
+loader-refusal, remaining bindings and the full target matrix remain open.
+
+See the [integration contract](docs/native-disk-init-callback-dispatch-runtime.md)
+and [identity checkpoint](validation/native-disk-init-callback-dispatch-runtime-20261221/README.md).
+The whole-Linux ledger still contains **17 gates (12 in progress, five not
+implemented), 422 syscall rows (40 in progress, 382 not implemented), and
+347 families (three in progress, 344 not implemented)**. Neither the complete
+inventory nor the full kernel rewrite is marked finished.
+
+## Retained runtime100 loader retirement qualification — 2026-12-21
 
 Published [`64950595`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/64950595c9b3a13697d6dde5d1b70a4cd0bf7665)
 moves loader-alias retirement coordination and its complete count/status
@@ -56,8 +90,8 @@ origin. The attempt remains stopped and has no complete-matrix PASS. Its
 has two Linux boots and 492 calls, counted separately from the native HIA
 campaigns above.
 
-Native callback-dispatch integration is next. Its deterministic adapter and
-stack-proof preparation are separate from the qualified runtime100 image.
+The runtime101 callback-dispatch successor is integrated above; its fresh
+qualification remains separate from this retained runtime100 evidence.
 The whole-Linux ledger remains open.
 
 ## Retained runtime99 timer qualification — 2026-12-20
