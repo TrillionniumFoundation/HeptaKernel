@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Exercise the production normal-return suffix with its unchanged HIA owner.
+"""Exercise the retained runtime100 normal-return suffix with its HIA owner.
 
 Every frame and runtime root is a live, guarded host allocation. The fixture
-supplies the bridge result and returns through the exact production epilogue;
-no privileged frame bridge or architectural user return runs here.
+supplies the bridge result and returns through the exact retained epilogue.
+Runtime101 calls the separate callback-dispatch owner, so this direct-finish
+qualification must not select its transport from the current default BOOT.
+No privileged frame bridge or architectural user return runs here.
 """
 from __future__ import annotations
 import argparse
@@ -23,8 +25,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_runtime as runtime
 import disk_init_callback_finish_build_support as native
+import author_disk_init_callback_dispatch_boot as dispatch_derivation
 from hia_object_snapshot import sealed_objects, verify_originals
 
+TRANSPORT_BOOT = ROOT / 'arch/x86_64/disk_init_loader_alias_start_boot.S'
+TRANSPORT_SCOPE = 'preserved-runtime100-direct-finish'
 MASK = (1 << 64) - 1
 RESULTS = (0, 1, 255, 65535, 0xffffffff, 1 << 32, (1 << 32) + 1,
            (1 << 47) - 1, 1 << 47, (1 << 63) - 1, 1 << 63, MASK)
@@ -33,7 +38,13 @@ GUARD = b'\xa7' * 32
 
 
 def fixture_source():
-    source = runtime.BOOT.read_text()
+    # The dispatcher derivation already pins this complete predecessor file.
+    # Keep that original identity and the direct-call machine-code checker;
+    # neither a new default nor a similarly shaped template may replace it.
+    raw = TRANSPORT_BOOT.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == dispatch_derivation.ORIGINAL_SHA256, \
+        'retained runtime100 callback-finish transport identity'
+    source = raw.decode('utf-8')
     prefix = source[source.index('syscall_callback:'):source.index('callback_observe_arguments_site:')]
     suffix = source[source.index('bridge_call_return:'):source.index('/* The sole process has terminated.')]
     assert suffix.count('call native_disk_init_callback_finish') == 1 and 'PHASE' not in suffix
@@ -84,6 +95,9 @@ def run(native_report, output):
     result = dict(schema='heptakernel.disk-init-callback-finish-transport.v1',
                   status='FAIL', native_entries=0, privileged_calls=0,
                   frame_bridge_calls=0, guest_executions=0,
+                  transport_scope=TRANSPORT_SCOPE,
+                  current_default_transport_selected=False,
+                  callback_dispatch_qualified=False,
                   runtime_qualified=False, full_linux_acceptance='HOLD')
     try:
         native_report = Path(native_report).resolve()
@@ -92,7 +106,8 @@ def run(native_report, output):
         part = json.loads(report_bytes)
         native.verify(part)
         source_inputs = {str(p.relative_to(ROOT)): native.identity(p) for p in
-                         (Path(__file__).resolve(), runtime.BOOT,
+                         (Path(__file__).resolve(), TRANSPORT_BOOT,
+                          Path(dispatch_derivation.__file__).resolve(),
                           ROOT / 'tools/build_disk_init_runtime.py')}
         raw = fixture_source()
         source, observer, library = (output / 'transport.S', output / 'transport.o', output / 'transport.so')
@@ -186,6 +201,7 @@ def run(native_report, output):
             excluded_branch_entries=len(excluded), excluded_branches=excluded,
             payload_bytes_compared=96 * 672, guard_bytes_compared=96 * 128,
             source_inputs=source_inputs, fixture_source=native.identity(source),
+            transport_boot=native.identity(TRANSPORT_BOOT),
             fixture_observer=native.identity(observer), library=native.identity(library),
             native_report=report_identity,
             traces=native.identity(output / 'traces.json'), commands=commands,
