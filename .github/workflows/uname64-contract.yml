@@ -1,0 +1,71 @@
+name: Native uname64 offline contracts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/uname64-contract.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+      - validation/native-uname64-20261221/**
+  pull_request:
+    paths:
+      - .github/workflows/uname64-contract.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+      - validation/native-uname64-20261221/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify deterministic source, contracts and pure model
+        run: make test-uname64-contract
+      - name: Verify original retained native evidence bytes
+        shell: bash
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import json
+          import subprocess
+          import sys
+          import tempfile
+          root = Path('validation/native-uname64-20261221')
+          record = json.loads((root / 'archive-parts.json').read_bytes())
+          assert record['status'] == 'PASS'
+          with tempfile.TemporaryDirectory(prefix='heptakernel-uname-evidence-') as temporary:
+              archive = Path(temporary) / record['original']['filename']
+              digest, total = hashlib.sha256(), 0
+              with archive.open('xb') as stream:
+                  for index, row in enumerate(record['parts']):
+                      assert row['index'] == index
+                      data = (root / row['relative_path']).read_bytes()
+                      assert len(data) == row['bytes']
+                      assert hashlib.sha256(data).hexdigest() == row['sha256']
+                      stream.write(data)
+                      digest.update(data)
+                      total += len(data)
+              assert total == record['original']['bytes']
+              assert digest.hexdigest() == record['original']['sha256']
+              subprocess.run([sys.executable, '-I', '-S', '-B', str(root / 'verify_evidence.py'),
+                              '--archive-only', '--archive', str(archive)], check=True)
+          PY

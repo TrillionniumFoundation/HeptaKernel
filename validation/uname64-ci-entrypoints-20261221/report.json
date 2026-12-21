@@ -1,0 +1,169 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "make",
+        "test-uname64-contract"
+      ],
+      "elapsed_seconds": 5.998803137001232,
+      "exit_code": 0,
+      "expected_exit": 0,
+      "name": "contracts",
+      "stderr": {
+        "bytes": 112,
+        "file": "contracts.stderr",
+        "sha256": "cfdbbab47a3940285ec4521fe67c2e20a1eb7857491e520b9186aad943950c40"
+      },
+      "stdout": {
+        "bytes": 6067,
+        "file": "contracts.stdout",
+        "sha256": "dda6da6fb92921f890e63ed16181c1c45e24c6e4c4096b93291f0847d1aa56e1"
+      }
+    },
+    {
+      "argv": [
+        "bash",
+        "-e",
+        "-c",
+        "python3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib\nimport json\nimport subprocess\nimport sys\nimport tempfile\nroot = Path('validation/native-uname64-20261221')\nrecord = json.loads((root / 'archive-parts.json').read_bytes())\nassert record['status'] == 'PASS'\nwith tempfile.TemporaryDirectory(prefix='heptakernel-uname-evidence-') as temporary:\n    archive = Path(temporary) / record['original']['filename']\n    digest, total = hashlib.sha256(), 0\n    with archive.open('xb') as stream:\n        for index, row in enumerate(record['parts']):\n            assert row['index'] == index\n            data = (root / row['relative_path']).read_bytes()\n            assert len(data) == row['bytes']\n            assert hashlib.sha256(data).hexdigest() == row['sha256']\n            stream.write(data)\n            digest.update(data)\n            total += len(data)\n    assert total == record['original']['bytes']\n    assert digest.hexdigest() == record['original']['sha256']\n    subprocess.run([sys.executable, '-I', '-S', '-B', str(root / 'verify_evidence.py'),\n                    '--archive-only', '--archive', str(archive)], check=True)\nPY\n"
+      ],
+      "elapsed_seconds": 0.9470324379944941,
+      "exit_code": 0,
+      "expected_exit": 0,
+      "name": "historical-evidence",
+      "stderr": {
+        "bytes": 0,
+        "file": "historical-evidence.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1033,
+        "file": "historical-evidence.stdout",
+        "sha256": "3bf8e4eef8fedd6adbd400d914035506ce990808ec735efc4757a15b13a3a254"
+      }
+    },
+    {
+      "argv": [
+        "make",
+        "-n",
+        "test-native-uname64",
+        "UNAME64_CORE_COMPILER=/review/core",
+        "UNAME64_DISJOINT_COMPILER=/review/disjoint",
+        "UNAME64_NATIVE_OUTPUT=/review/native-uname64"
+      ],
+      "elapsed_seconds": 0.04032255600031931,
+      "exit_code": 0,
+      "expected_exit": 0,
+      "name": "native-dryrun",
+      "stderr": {
+        "bytes": 0,
+        "file": "native-dryrun.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 159,
+        "file": "native-dryrun.stdout",
+        "sha256": "37cf1e255dc9d403a462e61e332340c3544a042db9bf499921c24cf4eccfa3c8"
+      }
+    },
+    {
+      "argv": [
+        "make",
+        "-n",
+        "verify-native-uname64",
+        "UNAME64_NATIVE_REPORT=/review/native-uname64/report.json"
+      ],
+      "elapsed_seconds": 0.10820146599144209,
+      "exit_code": 0,
+      "expected_exit": 0,
+      "name": "saved-dryrun",
+      "stderr": {
+        "bytes": 0,
+        "file": "saved-dryrun.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 112,
+        "file": "saved-dryrun.stdout",
+        "sha256": "7f95519bea20e42b5f648016946e7bb5e8aecc7ce143b6a59878939ecc6db123"
+      }
+    },
+    {
+      "argv": [
+        "make",
+        "-n",
+        "test-native-uname64"
+      ],
+      "elapsed_seconds": 0.22236775800411124,
+      "exit_code": 2,
+      "expected_exit": 2,
+      "name": "missing-core",
+      "stderr": {
+        "bytes": 92,
+        "file": "missing-core.stderr",
+        "sha256": "e11bd8bf10972e65e98343bb3206120d05e6bed3f403d42326e4d600d2fbc827"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "missing-core.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "make",
+        "-n",
+        "test-native-uname64",
+        "UNAME64_CORE_COMPILER=/review/core"
+      ],
+      "elapsed_seconds": 0.13588115900347475,
+      "exit_code": 2,
+      "expected_exit": 2,
+      "name": "missing-disjoint",
+      "stderr": {
+        "bytes": 103,
+        "file": "missing-disjoint.stderr",
+        "sha256": "2113faf7886194c1e0d679973016e9569e7f2fc728eef41b1a9102f78cdf2a3e"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "missing-disjoint.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "argv": [
+        "make",
+        "-n",
+        "verify-native-uname64"
+      ],
+      "elapsed_seconds": 0.25375154400535394,
+      "exit_code": 2,
+      "expected_exit": 2,
+      "name": "missing-report",
+      "stderr": {
+        "bytes": 100,
+        "file": "missing-report.stderr",
+        "sha256": "48bdc2dec50d4723dd8a9ee5adce69e0596330a8a0be2a042ff29191857e74f1"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "missing-report.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "compiler_invocations": 0,
+  "default_dependency": "disk-init-runtime",
+  "default_goal": "all",
+  "full_linux_acceptance": "HOLD",
+  "guest_executions": 0,
+  "historical_archive_check_claims_current_native_execution": false,
+  "historical_archive_members_verified": 291,
+  "make_dry_runs": 5,
+  "native_calls": 0,
+  "pure_contract_tests": 13,
+  "schema": "heptakernel.uname64-ci-entrypoints.v1",
+  "status": "PASS",
+  "workflow_yaml_parsed": 2
+}
