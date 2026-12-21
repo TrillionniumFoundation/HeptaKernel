@@ -33,7 +33,7 @@ readback. Its FAIL record is preserved; the reviewed finalizer publishes a
 separate create-only BUILT record after complete re-verification, without
 recompiling native objects or claiming guest execution.
 
-Fresh qualification of the pinned runtime101 image has passed **32 real
+Fresh qualification of the earlier frozen `da1ceca` runtime101 image has passed **32 real
 PC/Q35 boots, 924 syscalls and 924 completed returns**: 12 boots and 308
 calls/returns each on normal and read-only media, four timer boots with 308
 calls/returns, and four loader-retirement-refusal boots with zero syscalls.
@@ -44,8 +44,9 @@ Fifteen completed static campaigns have passed **1,268 refusal checks**.
 Import-prepare binding found an old
 100-object assertion inside the validator; its FAIL report is preserved and
 receives no refusal-control credit. The exact-inventory fix passes 117
-synthetic traversal/accounting tests and awaits current-source native-image
-qualification. Provisional reports receive no completed-case credit.
+synthetic traversal/accounting tests and now also passes on the fresh
+101-object `1a5da05` runtime: 18 refusal controls and both ELF consistency
+checks. Provisional reports receive no completed-case credit.
 **No runtime100 boot or syscall count is credited to runtime101.** The
 aggregate checkpoint remains `runtime_qualified=false` and
 `full_linux_acceptance=HOLD`; the individual normal/read-only campaign PASS
@@ -55,10 +56,15 @@ The Make entrypoint also accepts an explicit `DISK_INIT_RUNTIME_REPORT`
 without rebuilding or mutating the managed cache. Its 14 new offline tests
 bring the entrypoint regression run to **274 cases in nine suites**. Full
 production readback remains mandatory; stale source identities still fail.
-The integrated leading-slash and exact-inventory changes now pass **302
-offline tests in ten suites** and four deterministic author checks. These later
-source changes are not inserted into the frozen image-qualification checkout
-and require their own current-source native build.
+The integrated leading-slash and exact-inventory changes, plus the explicit
+Linux pathname reference, now pass **331 offline tests in eleven suites** and
+four deterministic author checks. A separate source-frozen `1a5da05` image
+has completed a fresh 101-object build and independent saved verification.
+Its updated newfstatat campaign passes **four actual PC/Q35 boots, 188 entries
+and 186 completed returns**, including 106 newfstatat calls and bytewise
+comparison of 84 complete stat records (12,096 bytes). Two terminal calls do
+not return. These are new-image observations, not additions to the old
+`da1ceca` campaign totals; other current-source campaigns remain in progress.
 
 See the [integration contract](docs/native-disk-init-callback-dispatch-runtime.md)
 and [identity checkpoint](validation/native-disk-init-callback-dispatch-runtime-20261221/README.md).
@@ -1901,9 +1907,12 @@ updates only `nfat_path_resolve` to normalize repeated leading slashes within
 the original 64-byte capture bound. Its fresh native component campaign passes
 **10,864 calls: 5,868 publications and 4,996 refusals** with complete root and
 canary comparison. The other 25 component functions remain byte-identical.
-This is ordinary native component evidence, not a guest qualification of the
-changed source; embedded-frame propagation and fresh runtime execution are
-tracked separately from the historical runtime receipt below.
+The separately rebuilt `1a5da05` runtime now passes four PC/Q35 boots,
+188 actual entries and 186 completed returns, including 106 newfstatat calls.
+It compares all 84 successful 144-byte stat records. This fixed-window guest
+evidence is distinct from the 10,864 ordinary calls and from the historical
+runtime receipt below; arbitrary owned-usercopy and directory objects remain
+unqualified.
 
 ### Native newfstatat in the disk runtime
 
