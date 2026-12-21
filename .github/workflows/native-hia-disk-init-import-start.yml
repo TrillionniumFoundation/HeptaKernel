@@ -1,0 +1,321 @@
+name: Native HIA standalone import-start
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-import-start-*"]
+    paths:
+      - .github/workflows/native-hia-disk-init-import-start.yml
+      - compatibility/**
+      - arch/**
+      - src/**
+      - tests/**
+      - tools/**
+      - docs/native-disk-init-import-start*.md
+  pull_request:
+    paths:
+      - .github/workflows/native-hia-disk-init-import-start.yml
+      - compatibility/**
+      - arch/**
+      - src/**
+      - tests/**
+      - tools/**
+      - docs/native-disk-init-import-start*.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-import-start:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install native compiler and filesystem tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs xz-utils
+      - name: Check out the current consumer
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Makefile
+            /.gitignore
+            /.github/
+            /compatibility/
+            !/compatibility/evidence/
+            /arch/
+            /src/
+            /tests/
+            /tools/
+            /docs/
+      - name: Check out the original Core producer source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - name: Check out the original kernel producer source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Check out the frozen compact release source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaKernel
+          ref: 58a796fcc9a5b62eabc6abe0ed2f32f5c135ca07
+          path: .upstream/heptakernel-compact-release
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitignore
+            /compatibility/
+            !/compatibility/evidence/
+            /src/
+            /tests/
+            /tools/
+      - name: Bind source checkouts and retain the current consumer inputs
+        run: |
+          for source in "$GITHUB_WORKSPACE" \
+            "$GITHUB_WORKSPACE/.upstream/hepta-core" \
+            "$GITHUB_WORKSPACE/.upstream/hepta-kernel" \
+            "$GITHUB_WORKSPACE/.upstream/heptakernel-compact-release"; do
+            git config --global --add safe.directory "$source"
+          done
+          python3 -I -S -B - <<'PYCODE'
+          import ast, hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          output = root / 'build/import-start-ci/environment'
+          output.mkdir(parents=True, exist_ok=False)
+          pins = {
+              '.': os.environ['GITHUB_SHA'],
+              '.upstream/hepta-core': 'f33d8da316de8fdf27b504371f1a5310997ff548',
+              '.upstream/hepta-kernel': '565ee9bb13c06e6aaf748611747617379b76c4c2',
+              '.upstream/heptakernel-compact-release': '58a796fcc9a5b62eabc6abe0ed2f32f5c135ca07',
+          }
+          for name, commit in pins.items():
+              checkout = root / name
+              observed = subprocess.check_output(['git', '-C', str(checkout), 'rev-parse', 'HEAD'], text=True).strip()
+              assert observed == commit, (name, observed, commit)
+              subprocess.run(['git', '-C', str(checkout), 'diff', '--exit-code'], check=True)
+              subprocess.run(['git', '-C', str(checkout), 'diff', '--cached', '--exit-code'], check=True)
+          for name in ('.upstream/hepta-core', '.upstream/hepta-kernel'):
+              checkout = root / name
+              tree = ast.parse((checkout / 'tools/hia_selfhost_contract.py').read_bytes())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(name, str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git', '-C', str(checkout), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + name + '\n' for name in files), text=True, check=True)
+          sys.path[:0] = [str(root / 'tests'), str(root / 'tools')]
+          import test_disk_init_import_start as host
+          import qualified_compact_source as release
+          frozen = root / '.upstream/heptakernel-compact-release'
+          lock = (frozen / release.LOCK_NAME).read_bytes()
+          assert lock == release.LOCK.read_bytes()
+          assert hashlib.sha256(lock).hexdigest() == release.RELEASE_LOCK_SHA256
+          paths = set(host.source_paths()) | {root / 'tools/bootstrap_hia.py',
+              root / '.github/workflows/native-hia-disk-init-import-start.yml'}
+          inputs = {}
+          for path in sorted(paths):
+              name = str(path.relative_to(root))
+              raw = path.read_bytes()
+              inputs[name] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+              saved = output / 'consumer-source' / name
+              saved.parent.mkdir(parents=True, exist_ok=True)
+              saved.write_bytes(raw)
+          receipt = dict(source_commits=pins, consumer_inputs=inputs,
+              workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+              compact_release_lock_sha256=release.RELEASE_LOCK_SHA256,
+              component_entries=0, guest_executions=0)
+          (output / 'source-receipt.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+          PYCODE
+          dpkg-query -W python3 gcc binutils e2fsprogs xz-utils \
+            > build/import-start-ci/environment/packages.txt
+      - name: Reproduce the independently locked Core and kernel producers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py \
+            --root .upstream/hepta-core --output build/import-start-ci/core-compiler \
+            2>&1 | tee build/import-start-ci/core-bootstrap.log
+          python3 -I -S -B tools/bootstrap_hia_kernel.py \
+            --root .upstream/hepta-kernel --output build/import-start-ci/kernel-compiler \
+            2>&1 | tee build/import-start-ci/kernel-bootstrap.log
+      - name: Reproduce the independently locked original providers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/import-start-ci/kernel-compiler \
+            --output build/import-start-ci/disjoint-compiler \
+            2>&1 | tee build/import-start-ci/disjoint-bootstrap.log
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py \
+            --root .upstream/hepta-core \
+            --kernel-compiler-dir build/import-start-ci/kernel-compiler \
+            --output build/import-start-ci/subviews-compiler \
+            2>&1 | tee build/import-start-ci/subviews-bootstrap.log
+      - name: Authenticate all original compact release inputs
+        working-directory: .upstream/heptakernel-compact-release
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          validator = root / 'tools/bootstrap_hia_compact.py'
+          assert hashlib.sha256(validator.read_bytes()).hexdigest() == '2312cbf42d499264295e4b812c4ae264b6b4d95f8946e0650afea268534493a4'
+          sys.path[:0] = [str(root / 'tools'), str(root / 'tests')]
+          import bootstrap_hia_compact as original
+          assert original.ROOT == root and Path(original.__file__).resolve() == validator
+          inputs = original.identities()
+          digest = original.identity_digest(inputs)
+          assert len(inputs) == 53
+          assert digest == '7a8f73d58d59ef31fefce625760caf7f6f280072c6c6441930e2c5c6e26d6ce2'
+          lock_raw = original.LOCK.read_bytes()
+          assert hashlib.sha256(lock_raw).hexdigest() == '7bf317594c28c466d557713f909d3428eee7b74e1bba3b562f3edc1f3c61b6ac'
+          assert json.loads(lock_raw)['source_inputs_sha256'] == digest
+          output = Path(os.environ['GITHUB_WORKSPACE']) / 'build/import-start-ci/environment'
+          for name in [*inputs, 'compatibility/hia-compact/toolchain-lock.json']:
+              raw = (root / name).read_bytes()
+              if name in inputs:
+                  assert hashlib.sha256(raw).hexdigest() == inputs[name]
+              saved = output / 'release-origin-source' / name
+              saved.parent.mkdir(parents=True, exist_ok=True)
+              saved.write_bytes(raw)
+          (output / 'release-source-inputs.json').write_text(json.dumps(dict(
+              source_root=str(root), release_commit='58a796fcc9a5b62eabc6abe0ed2f32f5c135ca07',
+              source_inputs=inputs, source_inputs_sha256=digest), indent=2, sort_keys=True) + '\n')
+          PYCODE
+      - name: Reproduce compact with the unchanged public release bootstrap
+        working-directory: .upstream/heptakernel-compact-release
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_compact.py \
+            --root "$GITHUB_WORKSPACE/.upstream/hepta-core" \
+            --disjoint-compiler-dir "$GITHUB_WORKSPACE/build/import-start-ci/disjoint-compiler" \
+            --kernel-compiler-dir "$GITHUB_WORKSPACE/build/import-start-ci/kernel-compiler" \
+            --core-compiler "$GITHUB_WORKSPACE/build/import-start-ci/core-compiler/native-compiler" \
+            --output "$GITHUB_WORKSPACE/build/import-start-ci/compact-compiler" \
+            2>&1 | tee "$GITHUB_WORKSPACE/build/import-start-ci/compact-bootstrap.log"
+      - name: Build the current consumer with both source domains bound
+        run: |
+          python3 -I -S -B tests/disk_init_import_start_build_support.py \
+            --core-compiler build/import-start-ci/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/import-start-ci/disjoint-compiler \
+            --subviews-compiler-dir build/import-start-ci/subviews-compiler \
+            --compact-compiler-dir build/import-start-ci/compact-compiler \
+            --compact-source-root .upstream/heptakernel-compact-release \
+            --output build/import-start-ci/native \
+            2>&1 | tee build/import-start-ci/native-build.log
+      - name: Independently verify the saved native graph
+        run: |
+          python3 -I -S -B tests/disk_init_import_start_build_support.py \
+            --verify-only build/import-start-ci/native/report.json \
+            2>&1 | tee build/import-start-ci/native-verify.log
+      - name: Run the complete 2600-attempt host qualification
+        run: |
+          python3 -I -S -B tests/test_disk_init_import_start.py \
+            --native-report build/import-start-ci/native/report.json \
+            --output build/import-start-ci/host \
+            2>&1 | tee build/import-start-ci/host.log
+      - name: Independently replay all saved host observations
+        run: |
+          python3 -I -S -B tests/test_disk_init_import_start.py \
+            --verify-only build/import-start-ci/host \
+            2>&1 | tee build/import-start-ci/host-verify.log
+      - name: Bind execution counts and the current stack checker
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path.cwd().resolve()
+          output = root / 'build/import-start-ci'
+          native = json.loads((output / 'native/report.json').read_bytes())
+          host = json.loads((output / 'host/report.json').read_bytes())
+          compact = json.loads((output / 'compact-compiler/report.json').read_bytes())
+          frozen = json.loads((output / 'environment/source-receipt.json').read_bytes())
+          assert native['status'] == 'COMPILED' and host['status'] == 'PASS'
+          assert compact['status'] == 'PASS' and compact['released'] is True
+          assert (host['actual_component_attempts'], host['actual_component_returns']) == (2600, 2599)
+          replay = host['complete_readback']
+          assert replay['status'] == 'PASS' and replay['expected_faults'] == 1
+          assert replay['additional_native_entries'] == replay['additional_guest_executions'] == 0
+          assert host['runtime_qualified'] is False and host['guest_executions'] == 0
+          checker = root / 'tools/check_disk_init_boot_stack.py'
+          assert native['stack']['checker']['path'] == str(checker)
+          assert native['stack']['checker']['sha256'] == hashlib.sha256(checker.read_bytes()).hexdigest()
+          assert native['stack']['fixed_stack_bytes'] == 65536
+          for name, row in frozen['consumer_inputs'].items():
+              raw = (root / name).read_bytes()
+              assert (len(raw), hashlib.sha256(raw).hexdigest()) == (row['bytes'], row['sha256'])
+          for report in (native, host):
+              for name, row in report['source_inputs'].items():
+                  assert frozen['consumer_inputs'][name] == dict(bytes=row['bytes'], sha256=row['sha256'])
+          summary = dict(schema='heptakernel.import-start-ci.v1', status='PASS',
+              source_commit=os.environ['GITHUB_SHA'], native_source_files=len(native['source_inputs']),
+              host_source_files=len(host['source_inputs']), required_stack_bytes=native['stack']['required_stack_bytes'],
+              compact_release_source=native['compact_release_source'], consumer_stack_checker=native['stack']['checker'],
+              component_attempts=2600, component_returns=2599, expected_faults=1,
+              independent_saved_native_verification=True, independent_saved_host_verification=True,
+              additional_saved_subject_entries=0, guest_executions=0, runtime_qualified=False,
+              compiler_qualification_subject_calls=compact['qualification']['native_subject_calls'],
+              full_linux_acceptance='HOLD')
+          (output / 'summary.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+          print(json.dumps({key: value for key, value in summary.items()
+                            if key not in ('compact_release_source', 'consumer_stack_checker')}, sort_keys=True))
+          PYCODE
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Archive all results and retained source inputs
+        if: always()
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import hashlib, json, tarfile
+          from pathlib import Path
+          directory = Path('build/import-start-ci')
+          if not directory.is_dir():
+              raise SystemExit('No qualification output exists to archive')
+          destination = Path('build/import-start-ci.tar.xz')
+          with tarfile.open(destination, 'x:xz', preset=6) as archive:
+              archive.add(directory, arcname='import-start-ci')
+          raw = destination.read_bytes()
+          receipt = dict(path=destination.name, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+              result_files=sum(path.is_file() for path in directory.rglob('*')))
+          Path('build/import-start-ci-archive.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(receipt, sort_keys=True))
+          PYCODE
+      - name: Upload complete qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-hia-import-start-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/import-start-ci.tar.xz
+            build/import-start-ci-archive.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
