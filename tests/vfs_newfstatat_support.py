@@ -92,6 +92,13 @@ def binding():
     assert contract['pathname']['empty_fast_path']['namespace_ignored']
     assert contract['pathname']['empty_negative_dirfd']['at_fdcwd_result']==-95
     assert contract['pathname']['nonempty_dirfd']['relative_live_regular_fd_result']==-20
+    assert contract['pathname']['maximum_scan_bytes']==64
+    assert contract['pathname']['leading_slashes_collapsed']
+    assert contract['pathname']['leading_slash_scan']==dict(bound='captured pathname length',
+        maximum_additional_reads=62,remaining_checked_before_load=True,
+        remaining_strictly_decreases=True,reads_nul=False,only_slashes_result=-95)
+    assert contract['pathname']['root_only_internal_or_trailing_slash_or_dot_or_dotdot_result']==-95
+    assert 'one_optional_leading_slash' not in contract['pathname']
     assert contract['closed_graph']==dict(objects=1,abi_records=1,rel32_calls=0,
         native_gate_capacity=24,imports=0,ordinary_contract=1)
     assert contract['output']['bytes']==144 and contract['output']['last_valid_address']==0x600f70
@@ -110,11 +117,16 @@ def binding():
     assert source.count(b'buffer.store(')==2
     assert all(b'buffer.store(' not in body for name,body in functions.items()
                if name not in ('nfat_emit','nfat_write_word'))
-    # The reused path caller has exactly the three original selector calls.
+    # Capture and the modified resolver retain the three original selector calls.
     capture=functions['nfat_path_capture_name'];resolve=functions['nfat_path_resolve']
     assert capture.count(b'"function":"nfat_path_request_at"')==1
     assert resolve.count(b'"function":"nfat_path_request_at"')==2
-    assert contract['source_lineage']['retained_helper_count']==23
+    assert contract['source_lineage']['retained_helper_count']==22
+    assert len(contract['source_lineage']['retained_helpers'])==22
+    assert 'pst_path_resolve' not in contract['source_lineage']['retained_helpers']
+    assert contract['source_lineage']['modified_helper_count']==1
+    assert set(contract['source_lineage']['modified_helpers'])=={'pst_path_resolve'}
+    assert contract['source_lineage']['modified_helpers']['pst_path_resolve']['functional_semantics_changed']
     assert contract['linux_reference']['commit']==author.LINUX_COMMIT
     return dict(source=identity(SOURCE),abi=identity(ABI),author=identity(AUTHOR),contract=contract,
         complete_recomposition_byte_identical=True,

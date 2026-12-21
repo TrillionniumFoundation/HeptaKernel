@@ -677,7 +677,22 @@ block start(start_q:readbuf,start_u:mutbuf,start_length:u64)
   start_one:u64 = const() {"value":1}
   start_next:u64 = int.add.wrap(start_offset,start_one)
   start_shorter:u64 = int.sub.wrap(start_length,start_one)
-  branch start_absolute component(start_q,start_u,start_next,start_shorter) relative(start_q,start_u,start_offset,start_length)
+  branch start_absolute leading_slashes(start_q,start_u,start_next,start_shorter) relative(start_q,start_u,start_offset,start_length)
+block leading_slashes(slashes_q:readbuf,slashes_u:mutbuf,slashes_offset:u64,slashes_length:u64)
+  slashes_zero:u64 = const() {"value":0}
+  slashes_more:bool = compare.ne(slashes_length,slashes_zero)
+  branch slashes_more leading_slash_byte(slashes_q,slashes_u,slashes_offset,slashes_length) unsupported()
+block leading_slash_byte(slash_byte_q:readbuf,slash_byte_u:mutbuf,slash_byte_offset:u64,slash_byte_length:u64)
+  slash_byte_index:usize = int.cast(slash_byte_offset) {"mode":"wrap"}
+  slash_byte_value:u8 = buffer.load(slash_byte_u,slash_byte_index)
+  slash_byte_slash:u8 = const() {"value":47}
+  slash_byte_is_slash:bool = compare.eq(slash_byte_value,slash_byte_slash)
+  branch slash_byte_is_slash leading_slash_next(slash_byte_q,slash_byte_u,slash_byte_offset,slash_byte_length) component(slash_byte_q,slash_byte_u,slash_byte_offset,slash_byte_length)
+block leading_slash_next(slash_next_q:readbuf,slash_next_u:mutbuf,slash_next_offset:u64,slash_next_length:u64)
+  slash_next_one:u64 = const() {"value":1}
+  slash_next_offset_value:u64 = int.add.wrap(slash_next_offset,slash_next_one)
+  slash_next_length_value:u64 = int.sub.wrap(slash_next_length,slash_next_one)
+  jump leading_slashes(slash_next_q,slash_next_u,slash_next_offset_value,slash_next_length_value)
 block relative(relative_q:readbuf,relative_u:mutbuf,relative_offset:u64,relative_length:u64)
   relative_at:u64 = const() {"value":24}
   relative_raw:u64 = call(relative_q,relative_at) {"function":"nfat_path_request_at"}

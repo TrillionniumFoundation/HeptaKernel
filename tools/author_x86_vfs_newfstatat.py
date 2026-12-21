@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Author bounded ordinary newfstatat over resident regular files.
 
-Qualified pathname-stat helpers retain their complete bodies through private
-names and one explicit pathname-register adaptation. The unchanged native
-views compiler emits all machine code. No runtime or transport is attached.
+Twenty-two pathname-stat helpers retain their complete bodies through private
+names and one explicit pathname-register adaptation. The newfstatat-private
+resolver additionally collapses leading slashes within the captured name.
+The unchanged native views compiler emits all machine code. No runtime or
+transport is attached.
 """
 from __future__ import annotations
 import argparse
@@ -299,6 +301,27 @@ def unique_block_values(raw):
 ENTRY, CAPTURE, FD_OBJECT = map(unique_block_values,(ENTRY,CAPTURE,FD_OBJECT))
 
 
+RESOLVE_SINGLE_SLASH = b'''  branch start_absolute component(start_q,start_u,start_next,start_shorter) relative(start_q,start_u,start_offset,start_length)
+'''
+RESOLVE_LEADING_SLASHES = b'''  branch start_absolute leading_slashes(start_q,start_u,start_next,start_shorter) relative(start_q,start_u,start_offset,start_length)
+block leading_slashes(slashes_q:readbuf,slashes_u:mutbuf,slashes_offset:u64,slashes_length:u64)
+  slashes_zero:u64 = const() {"value":0}
+  slashes_more:bool = compare.ne(slashes_length,slashes_zero)
+  branch slashes_more leading_slash_byte(slashes_q,slashes_u,slashes_offset,slashes_length) unsupported()
+block leading_slash_byte(slash_byte_q:readbuf,slash_byte_u:mutbuf,slash_byte_offset:u64,slash_byte_length:u64)
+  slash_byte_index:usize = int.cast(slash_byte_offset) {"mode":"wrap"}
+  slash_byte_value:u8 = buffer.load(slash_byte_u,slash_byte_index)
+  slash_byte_slash:u8 = const() {"value":47}
+  slash_byte_is_slash:bool = compare.eq(slash_byte_value,slash_byte_slash)
+  branch slash_byte_is_slash leading_slash_next(slash_byte_q,slash_byte_u,slash_byte_offset,slash_byte_length) component(slash_byte_q,slash_byte_u,slash_byte_offset,slash_byte_length)
+block leading_slash_next(slash_next_q:readbuf,slash_next_u:mutbuf,slash_next_offset:u64,slash_next_length:u64)
+  slash_next_one:u64 = const() {"value":1}
+  slash_next_offset_value:u64 = int.add.wrap(slash_next_offset,slash_next_one)
+  slash_next_length_value:u64 = int.sub.wrap(slash_next_length,slash_next_one)
+  jump leading_slashes(slash_next_q,slash_next_u,slash_next_offset_value,slash_next_length_value)
+'''
+
+
 def encoded(value):
     return (json.dumps(value, indent=2, sort_keys=True) + '\n').encode()
 
@@ -315,21 +338,35 @@ def compose():
     names = {name: 'nfat_' + name[len('pst_'):] for name in selected}
     old_reader = b'  actual_path:u64 = const() {"value":24}\n'
     new_reader = b'  actual_path:u64 = const() {"value":32}\n'
-    retained, proofs = [], {}
+    retained, proofs, modified = [], {}, {}
     for name, body in selected.items():
         adapted = rename(body, names)
         reader = name == 'pst_path_request_at'
+        resolver = name == 'pst_path_resolve'
         if reader:
             assert adapted.count(old_reader) == 1
             adapted = adapted.replace(old_reader, new_reader, 1)
+        if resolver:
+            assert adapted.count(RESOLVE_SINGLE_SLASH) == 1
+            adapted = adapted.replace(RESOLVE_SINGLE_SLASH, RESOLVE_LEADING_SLASHES, 1)
         inverse = adapted.replace(new_reader, old_reader, 1) if reader else adapted
+        if resolver:
+            assert inverse.count(RESOLVE_LEADING_SLASHES) == 1
+            inverse = inverse.replace(RESOLVE_LEADING_SLASHES, RESOLVE_SINGLE_SLASH, 1)
         assert rename(inverse, {new: old for old, new in names.items()}) == body
         retained.append(adapted)
-        proofs[name] = dict(private_name=names[name], original_sha256=sha(body),
+        proof = dict(private_name=names[name], original_sha256=sha(body),
             original_bytes=len(body), adapted_sha256=sha(adapted), adapted_bytes=len(adapted),
             inverse_restores_complete_body=True,
             adaptations=['private function and call names'] +
                 (['actual_path constant 24 to 32 in explicit private request reader'] if reader else []))
+        if resolver:
+            proof['adaptations'].append('bounded leading-slash collapse after unchanged pathname capture')
+            proof['functional_semantics_changed'] = True
+            modified[name] = proof
+        else:
+            proofs[name] = proof
+    assert len(proofs) == 22 and set(modified) == {'pst_path_resolve'}
     header = ('hia-asm.v1 ' + PROFILE + ' selfhost_elf\nexports(' + EXPORT + ')\n').encode()
     source = header + ENTRY + CAPTURE + FD_OBJECT + b''.join(retained)
     final = functions(source)
@@ -369,7 +406,10 @@ def compose():
         runtime_qualified=False, full_linux_acceptance='HOLD')
     contract.update(
         pathname=dict(virtual_window=[0x600000,0x601000], maximum_scan_bytes=64,
-            successful_nonempty_name_bytes=[1,63], one_optional_leading_slash=True,
+            successful_nonempty_name_bytes=[1,63], leading_slashes_collapsed=True,
+            leading_slash_scan=dict(bound='captured pathname length', maximum_additional_reads=62,
+                remaining_checked_before_load=True, remaining_strictly_decreases=True,
+                reads_nul=False, only_slashes_result=-95),
             pathname_null_is_empty_only_with_at_empty_path=True,
             first_nul_is_empty_only_with_at_empty_path=True,
             empty_without_flag_result=-2, null_without_flag_result=-14,
@@ -384,7 +424,7 @@ def compose():
             nonempty_dirfd=dict(absolute_ignores_dirfd=True, relative_at_fdcwd_low32=0xffffff9c,
                 relative_invalid_fd_result=-9, relative_live_regular_fd_result=-20,
                 relative_fd_checked_before_bounded_component_syntax=True),
-            root_only_nested_trailing_multiple_slash_or_dot_or_dotdot_result=-95,
+            root_only_internal_or_trailing_slash_or_dot_or_dotdot_result=-95,
             absolute_unsupported_syntax_ignores_invalid_or_regular_dirfd=True),
         state=dict(bytes=9024, canonical_bytes=8992, pin=[8992,32], readonly=True,
             complete_canonical_graph_guard_before_both_paths=True,
@@ -405,7 +445,7 @@ def compose():
                 'read current inode size and publish exact stat bytes'],
             normal=['normal low32 flags mask 0x7900','retained capture error',
                 'complete dynamic namespace','empty-negative-dirfd or nonempty dirfd/path-form decision',
-                'bounded component syntax and inode lookup','execution pin',
+                'bounded leading-slash collapse, component syntax and inode lookup','execution pin',
                 'absence of active executable writer','complete output interval',
                 'read current inode size and publish exact stat bytes']),
         private_path_reader=dict(original_actual_path_offset=24, actual_path_offset=32,
@@ -424,7 +464,8 @@ def compose():
             source=str(prior.SOURCE.relative_to(ROOT)), source_sha256=PINNED_SOURCE,
             abi=str(prior.ABI.relative_to(ROOT)), abi_sha256=PINNED_ABI,
             author=str(Path(prior.__file__).relative_to(ROOT)), author_sha256=PINNED_AUTHOR,
-            retained_helpers=proofs, retained_helper_count=23,
+            retained_helpers=proofs, retained_helper_count=22,
+            modified_helpers=modified, modified_helper_count=1,
             parent_fstat_and_open_lineage_sha256=sha(encoded(parent_contract['source_lineage'])),
             new_entry_sha256=sha(ENTRY), new_capture_sha256=sha(CAPTURE), new_fd_object_sha256=sha(FD_OBJECT),
             machine_code_authored_by_python=False),

@@ -150,7 +150,7 @@ def expected(q, user, state):
             if descriptor_inode(state, fd) is None:
                 return refuse(-9, 'relative-descriptor')
             return refuse(-20, 'regular-file-dirfd')
-        component = name[1:] if absolute else name
+        component = name.lstrip(b'/') if absolute else name
         if not component or b'/' in component or component in (b'.', b'..'):
             return refuse(-95, 'component')
         inode = next((inode for inode, entry in rows if entry == component), None)
@@ -196,8 +196,65 @@ def accepted_flags():
     return [sum(bit for at, bit in enumerate(FLAG_BITS) if mask & (1 << at)) for mask in range(32)]
 
 
+def leading_slash_cases(normal, live):
+    short_namespace = catalog(((1, b'x'), (2, b'y' * 31)))
+    for count in range(2, 64):
+        for component, inode in ((b'x', 1), (b'y' * 31, 2)):
+            status = 0 if count + len(component) < 64 else -36
+            yield fixture('leading-slash-length', f'{count}-{len(component)}',
+                name=b'/' * count + component + b'\0', namespace=short_namespace,
+                dirfd=HIGH | 0xffffffff, flags=ALLOWED, state=normal,
+                known_status=status, known_inode=inode if status == 0 else None)
+
+    fds = (-100, -101, -1, -2147483648, 0, 1, 7, 8, 2147483647, 0x100000000,
+           HIGH, HIGH | 7, HIGH | 0xffffff9c, HIGH | 0xffffffff)
+    for fd in fds:
+        for name, status, inode in ((b'//alpha\0', 0, 1), (b'///beta\0', 0, 2),
+                                    (b'//missing\0', -2, None)):
+            yield fixture('leading-slash-dirfd', f'{fd}-{name.hex()}', name=name,
+                dirfd=fd, nr=HIGH | 262, flags=HIGH | ALLOWED, state=live,
+                known_status=status, known_inode=inode)
+
+    for name in (b'/', b'//', b'/' * 63, b'//.', b'///..', b'//alpha/',
+                 b'///alpha/beta', b'//alpha//beta'):
+        for fd in (-100, -1, 0):
+            yield fixture('leading-slash-component-refusals', f'{fd}-{name.hex()}',
+                name=name + b'\0', dirfd=fd, flags=EMPTY, state=live, known_status=-95)
+    for fd, status in ((-100, -95), (-1, -9), (0, -20)):
+        yield fixture('leading-slash-relative-unchanged', str(fd), name=b'alpha//beta\0',
+            dirfd=fd, flags=ALLOWED, state=live, known_status=status)
+
+    for offset, name, status, inode in (
+            (0, b'//x\0', 0, 1), (4092, b'//x\0', 0, 1),
+            (4093, b'//x\0', -14, None),
+            (4032, b'/' * 62 + b'x\0', 0, 1),
+            (4033, b'/' * 62 + b'x\0', -14, None),
+            (256, b'/' * 63 + b'x\0', -36, None),
+            (4032, b'/' * 64, -36, None),
+            (4033, b'/' * 63, -14, None),
+            (4032, b'/' * 63 + b'\0', -95, None),
+            (4094, b'/\0', -95, None), (4095, b'/', -14, None)):
+        yield fixture('leading-slash-capture-boundaries', f'{offset}-{name.hex()}',
+            offset=offset, name=name, namespace=short_namespace, state=normal,
+            known_status=status, known_inode=inode)
+
+    for offset, output in ((0, 0), (17, 17), (100, 99), (100, 103), (4087, 3952)):
+        yield fixture('leading-slash-output-overlap', f'{offset}-{output}',
+            name=b'///alpha\0', offset=offset, output=BASE + output, state=normal,
+            dirfd=-1, known_status=0, known_inode=1)
+
+    for index, (rows, name, inode) in enumerate((
+            (((2, b'alpha'), (1, b'beta')), b'////alpha\0', 2),
+            (((1, b'alpha'), (1, b'beta')), b'///beta\0', 1),
+            (((1, b'\x80\xfe'), (2, b'omega')), b'//\x80\xfe\0', 1),
+            (((2, b'...'), (1, b'omega')), b'///...\0', 2))):
+        yield fixture('leading-slash-dynamic-namespace', str(index), namespace=catalog(rows),
+            name=name, state=normal, known_status=0, known_inode=inode)
+
+
 def cases():
     normal, live = state_of(Model()), state_of(layout())
+    yield from leading_slash_cases(normal, live)
     for flags in accepted_flags():
         for name, fd, inode in ((b'alpha\0', -100, 1), (b'/beta\0', 0xffffffff, 2)):
             yield fixture('all-allowed-flag-combinations', f'{flags}-{fd}', name=name,
@@ -256,7 +313,7 @@ def cases():
         narrowed = signed32(fd)
         if not name.startswith(b'/') and narrowed != -100:
             status = -20 if narrowed in (0, 7) else -9
-        elif name.rstrip(b'\0') in (b'alpha', b'/alpha'):
+        elif name.rstrip(b'\0') in (b'alpha', b'/alpha', b'//alpha'):
             status = 0
         elif name.rstrip(b'\0') in (b'missing', b'/missing'):
             status = -2
@@ -425,6 +482,28 @@ def cases():
              output=0, known_status=-2),
         dict(label='normal-pin-before-output', state=bad_pin, output=0, known_status=-5),
         dict(label='normal-writer-before-output', state=writer, output=0, known_status=-5),
+        dict(label='graph-before-leading-slashes-and-flags', name=b'//alpha\0',
+             state=bad_graph, flags=1, known_status=-5),
+        dict(label='flags-before-leading-slash-capture-limit', name=b'/' * 64,
+             flags=1, known_status=-22),
+        dict(label='leading-slash-capture-limit-before-namespace', name=b'/' * 64,
+             namespace=bad_namespace, known_status=-36),
+        dict(label='leading-slash-page-end-before-namespace', name=b'//alpha\0', offset=4093,
+             namespace=bad_namespace, known_status=-14),
+        dict(label='namespace-before-leading-slash-lookup', name=b'//alpha\0',
+             namespace=bad_namespace, output=0, known_status=-5),
+        dict(label='leading-slash-root-before-pin', name=b'///\0', dirfd=0,
+             flags=EMPTY, state=bad_pin, output=0, known_status=-95),
+        dict(label='leading-slash-internal-separator-before-pin', name=b'//alpha/beta\0',
+             state=bad_pin, output=0, known_status=-95),
+        dict(label='leading-slash-lookup-before-pin', name=b'//missing\0', dirfd=8,
+             state=bad_pin, output=0, known_status=-2),
+        dict(label='leading-slash-pin-before-output', name=b'//alpha\0',
+             state=bad_pin, output=0, known_status=-5),
+        dict(label='leading-slash-writer-before-output', name=b'//alpha\0',
+             state=writer, output=0, known_status=-5),
+        dict(label='leading-slash-complete-output-interval', name=b'//alpha\0',
+             output=BASE + PAGE - STAT + 1, known_status=-14),
     ]
     for options in orders:
         yield fixture('error-precedence', **options)
