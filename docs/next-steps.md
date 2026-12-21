@@ -103,9 +103,22 @@ and requires a destination-root witness before advancing its separate transfer
 serial. The original one-object gate, seven ABI records and 36,256-byte stack
 bound pass with 1,858 ordinary machine-code calls and complete saved replay.
 All 1,082 evidence members and their original bytes were independently reread.
-The existing TLS workflow now includes this component. Synthetic witness success
-does not authenticate hardware; real two-address-space TLS restore and default
-runtime connection remain in the integration queue.
+The [TLS workflow on commit 3f50519](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50873290432)
+passed this component, original provider rebuilds, earlier PC/Q35 guests and
+complete readback. Synthetic witness success does not authenticate hardware.
+
+The [typed retained-pair TLS restore v2 caller](native-tls-taskpair-restore-v2.md)
+now binds the original typed snapshot and FS/GS SET providers to the transfer
+guards. Its eight-object native graph has 37 ABI records and 17 calls, with a
+49,168-byte stack requirement inside the unchanged 65,536-byte capacity. The
+ordinary graph completed 332 entries, including 198 refusals, 163 same-allocation
+calls and 67 FAILED-state reentry refusals. Fourteen independent altered-evidence
+controls were detected. All 3,465 capsule members and their 67,874,821 original
+bytes were independently reread; the original author and both native/host saved
+verifiers completed again without additional subject calls. Success stops at
+TLS_READY_AWAITING_CR3. Actual dual-root activation, protected user return and
+default runtime connection remain separate qualifications. The existing TLS
+workflow now rebuilds and qualifies this caller after the transfer component.
 
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete

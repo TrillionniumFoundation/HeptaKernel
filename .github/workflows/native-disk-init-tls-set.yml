@@ -240,6 +240,18 @@ jobs:
             --output build/tls-owned/taskpair-transfer-host
           python3 -I -S -B tests/test_tls_taskpair_transfer_v2_host.py \
             --verify build/tls-owned/taskpair-transfer-host/report.json
+      - name: Qualify typed retained-pair TLS restore v2 with original providers
+        run: |
+          python3 -I -S -B tools/author_tls_taskpair_restore_v2.py --check
+          python3 -I -S -B tests/tls_taskpair_restore_v2_build_support.py \
+            --frame-native-report build/tls-owned/frame-native/report.json \
+            --transfer-native-report build/tls-owned/taskpair-transfer-native/report.json \
+            --output build/tls-owned/taskpair-restore-native
+          python3 -I -S -B tests/test_tls_taskpair_restore_v2_host.py \
+            --native-report build/tls-owned/taskpair-restore-native/report.json \
+            --output build/tls-owned/taskpair-restore-host
+          python3 -I -S -B tests/test_tls_taskpair_restore_v2_host.py \
+            --verify build/tls-owned/taskpair-restore-host/report.json
       - name: Reread complete source and retained output bindings
         run: |
           python3 -I -S -B tools/tlscall_released_source.py \
