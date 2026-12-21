@@ -8,6 +8,7 @@ on:
       - .github/workflows/native-disk-init-fault-stack.yml
       - Makefile
       - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -18,6 +19,7 @@ on:
       - .github/workflows/native-disk-init-fault-stack.yml
       - Makefile
       - arch/x86_64/disk_init_boot.S
+      - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -168,8 +170,8 @@ jobs:
           assert controls['capture_path_kind']=='hia-fault-publish-v1'
           assert controls['runtime_report']==identity('build/fault-stack-runtime/report.json')
           native=built['native']
-          assert built['native_linked_object_count']==native['linked_object_count']==97
-          assert native['linked_object_count'] == 97
+          assert built['native_linked_object_count']==native['linked_object_count']==98
+          assert native['linked_object_count'] == 98
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -242,6 +244,7 @@ jobs:
         with:
           name: native-fault-stack-${{ github.sha }}
           path: |
+            arch/x86_64/disk_init_syscall_start_boot.S
             build/ext2-syscall-environment
             build/ext2-syscall-core-compiler
             build/ext2-syscall-kernel-compiler

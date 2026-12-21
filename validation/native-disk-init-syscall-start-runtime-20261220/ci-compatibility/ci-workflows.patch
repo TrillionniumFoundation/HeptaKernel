@@ -1,0 +1,640 @@
+--- a/.github/workflows/native-disk-init-activation-start.yml
++++ b/.github/workflows/native-disk-init-activation-start.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-activation-start.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -133,7 +134,7 @@
+             --anoncall-compiler-dir build/activation-start-anoncall-compiler \
+             --core-compiler build/activation-start-core-compiler/native-compiler \
+             --output build/activation-start-bootcall-compiler
+-      - name: Build runtime97 and qualify descriptor activation
++      - name: Build runtime98 and qualify descriptor activation
+         run: |
+           make test-native-disk-init-activation-start test-disk-init-activation-start-transport test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+             PYTHON=python3 \
+@@ -182,9 +183,9 @@
+           runtime_path=Path('build/activation-start-runtime/report.json')
+           runtime_identity=identity(runtime_path)
+           built=authenticated_report(runtime_identity);native=built['native']
+-          assert built['status']=='BUILT' and built['native_linked_object_count']==97
+-          assert native['linked_object_count']==97 and native['activation_start_existing_objects_unchanged']==92
+-          assert native['activation_start_added_object_count']==1 and len(built['native_call_binding'])==26
++          assert built['status']=='BUILT' and built['native_linked_object_count']==98
++          assert native['linked_object_count']==98 and native['activation_start_existing_objects_unchanged']==92
++          assert native['activation_start_added_object_count']==1 and len(built['native_call_binding'])==25
+           assert built['descriptor_activation_coordination_owned_by_hia'] is True
+           assert built['assembly_activation_observation_publications'] is False
+           assert built['assembly_direct_activation_terminal_calls']==0
+@@ -217,10 +218,10 @@
+           assert built['native_activation_start_binding']['memory_rsp_capture_only_after_zero'] is True
+           assert built['physical_binding']['native_activation_start_containment']['all_four_active_stacks_excluded'] is True
+           executable=built['executable']['executable_binding']
+-          assert executable['total_native_object_count']==97 and executable['base_native_object_count']==96
++          assert executable['total_native_object_count']==98 and executable['base_native_object_count']==97
+           assert executable['new_native_object_count']==1
+           assert [row['bits'] for row in executable['images']]==[64,32]
+-          assert all(len(row['native'])==97 for row in executable['images'])
++          assert all(len(row['native'])==98 for row in executable['images'])
+           for key in ('activation_start_complete_added_native_text_bound','activation_start_complete_added_metadata_bound',
+                       'activation_start_whole_provider_objects_preserved','activation_start_original_terminals_shared'):
+               assert executable[key] is True,key
+@@ -229,7 +230,7 @@
+           assert aggregate['metadata_section']=='.hia.babi' and aggregate['metadata_magic']=='HIABCW01'
+           assert aggregate['contract']==6
+           assert (aggregate['metadata_bytes'],aggregate['metadata_records'],aggregate['external_call_sites'],
+-                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,97)
++                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,98)
+           blocks=aggregate['metadata_blocks']
+           assert [(row['object_index'],row['offset'],row['end'],row['bytes'],row['records'],row['external_call_sites'])
+                   for row in blocks]==[(91,0,672,672,2,1),(92,672,1664,992,3,2),(93,1664,2656,992,3,2)]
+@@ -282,20 +283,20 @@
+                   transport['memory_capture_entries'],transport['refusal_entries'])==(368,560,16,352)
+           activation=reports['binding']['report'];stop_binding=reports['stop-binding']['report']
+           assert activation['native_object_count']==93 and activation['preserved_predecessor_objects']==92
+-          assert activation['current_runtime_native_object_count']==97
+-          assert activation['assembly_call_sites']==26 and activation['rejected_controls']==81
++          assert activation['current_runtime_native_object_count']==98
++          assert activation['assembly_call_sites']==25 and activation['rejected_controls']==81
+           assert activation['aggregate_bootcall_metadata_bound'] is True
+           assert activation['original_idt_terminal_instances']==activation['original_tss_terminal_instances']==1
+-          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==97
++          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==98
+           assert stop_binding['preserved_predecessor_objects']==91
+-          assert stop_binding['assembly_call_sites']==26 and stop_binding['rejected_controls']==68
++          assert stop_binding['assembly_call_sites']==25 and stop_binding['rejected_controls']==68
+           for name in ('stop-paths','normal','process','readonly'):
+               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
+           stop=reports['stop-paths']['report']
+           assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
+           assert len(stop['results'])==4 and all(row['status']=='PASS' for row in stop['results'])
+           assert stop['bounded_cpl3_fail_stop_qualified'] is True
+-          assert stop['unchanged_native_object_count']==97 and stop['exact_debug_bytes_compared']==264
++          assert stop['unchanged_native_object_count']==98 and stop['exact_debug_bytes_compared']==264
+           for name,count,qualification in (('normal',12,'runtime_qualified'),
+                                           ('process',6,'process_runtime_qualified'),('readonly',12,'runtime_qualified')):
+               guest=reports[name]['report']
+@@ -316,14 +317,14 @@
+           out=Path('build/activation-start-ci');out.mkdir()
+           receipt=dict(schema='heptakernel.disk-init-activation-start-runtime-ci.v1',status='PASS',
+               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-activation-start.yml'),
+-              runtime=runtime_identity,native_objects=97,preserved_predecessor_objects=92,
++              runtime=runtime_identity,native_objects=98,preserved_predecessor_objects=92,
+               preserved_activation_start_runtime_report=activation_predecessor_receipt,
+-              preserved_stop_start_runtime_report=previous_receipt,assembly_call_sites=26,
++              preserved_stop_start_runtime_report=previous_receipt,assembly_call_sites=25,
+               source=identity('src/disk_init_activation_start.hepta'),bootcall_aggregate=aggregate,
+               stacks={name:built[name+'_stack_proof'] for name in capacities},reports=reports,
+               complete_runtime_matrix_qualified=False,full_hia_rewrite_complete=False,full_linux_acceptance='HOLD')
+           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=97,
++          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=98,
+               report=identity(out/'report.json')),sort_keys=True))
+           PYCODE
+       - name: Retain complete original build and execution evidence
+@@ -332,6 +333,7 @@
+         with:
+           name: native-activation-start-runtime-${{ github.sha }}
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/activation-start-*
+             .github/workflows/native-disk-init-activation-start.yml
+           include-hidden-files: true
+--- a/.github/workflows/native-disk-init-callback-finish.yml
++++ b/.github/workflows/native-disk-init-callback-finish.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-callback-finish.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -133,7 +134,7 @@
+             --anoncall-compiler-dir build/callback-finish-anoncall-compiler \
+             --core-compiler build/callback-finish-core-compiler/native-compiler \
+             --output build/callback-finish-bootcall-compiler
+-      - name: Build runtime93 and qualify completion, stacks and guest execution
++      - name: Build runtime98 and qualify completion, stacks and guest execution
+         run: |
+           make test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+             PYTHON=python3 \
+@@ -174,9 +175,9 @@
+           assert commit==os.environ['GITHUB_SHA']
+           runtime_path=Path('build/callback-finish-runtime/report.json')
+           built=json.loads(runtime_path.read_bytes())
+-          assert built['status']=='BUILT' and built['native_linked_object_count']==97
++          assert built['status']=='BUILT' and built['native_linked_object_count']==98
+           native=built['native']
+-          assert native['linked_object_count']==97 and native['callback_finish_existing_objects_unchanged']==90
++          assert native['linked_object_count']==98 and native['callback_finish_existing_objects_unchanged']==90
+           assert native['callback_completion_owned_by_hia'] is True
+           assert native['assembly_callback_completion_publications'] is False
+           proof=built['callback_finish_stack_proof']
+@@ -188,7 +189,7 @@
+               path=Path('build/callback-finish-'+name+'/report.json')
+               value=json.loads(path.read_bytes()); assert value['status']=='PASS',name
+               reports[name]=dict(receipt=identity(path),report=value)
+-          # Transport calls are independent of the 97-object runtime inventory.
++          # Transport calls are independent of the 98-object runtime inventory.
+           assert reports['transport']['report']['native_entries']==96
+           assert reports['binding']['report']['rejected_controls']==62
+           assert reports['stack']['report']['rejection_controls']==19
+@@ -201,12 +202,12 @@
+               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
+           receipt=dict(schema='heptakernel.disk-init-callback-finish-runtime-ci.v1',status='PASS',
+               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-callback-finish.yml'),
+-              runtime=identity(runtime_path),native_objects=97,preserved_predecessor_objects=90,
++              runtime=identity(runtime_path),native_objects=98,preserved_predecessor_objects=90,
+               completion_source=native['callback_finish']['binding']['source'],
+               stack=proof,reports=reports,full_linux_acceptance='HOLD')
+           out=Path('build/callback-finish-ci');out.mkdir()
+           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=97,
++          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=98,
+               report=identity(out/'report.json')),sort_keys=True))
+           PYCODE
+       - name: Retain complete original build and execution evidence
+@@ -215,6 +216,7 @@
+         with:
+           name: native-callback-finish-runtime-${{ github.sha }}
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/callback-finish-*
+             .github/workflows/native-disk-init-callback-finish.yml
+           include-hidden-files: true
+--- a/.github/workflows/native-disk-init-callback-observe.yml
++++ b/.github/workflows/native-disk-init-callback-observe.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-callback-observe.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -133,7 +134,7 @@
+             --anoncall-compiler-dir build/callback-observe-anoncall-compiler \
+             --core-compiler build/callback-observe-core-compiler/native-compiler \
+             --output build/callback-observe-bootcall-compiler
+-      - name: Build a fresh 97-object image and run the seven observer campaigns
++      - name: Build a fresh 98-object image and run the seven observer campaigns
+         run: |
+           test ! -e build/callback-observe-runtime
+           test ! -L build/callback-observe-runtime
+@@ -189,8 +190,8 @@
+           built = json.loads(runtime_path.read_bytes())
+           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+           native = built['native']
+-          assert built['native_linked_object_count'] == 97
+-          assert native['linked_object_count'] == 97
++          assert built['native_linked_object_count'] == 98
++          assert native['linked_object_count'] == 98
+           assert native['callback_observe_existing_objects_unchanged'] == 89
+           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+@@ -269,7 +270,7 @@
+           assert observer_transport['production_callback_prefix_copied_verbatim'] is True
+           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
+           assert observer_binding['runtime_report'] == runtime_identity
+-          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 97
++          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 98
+           assert observer_binding['preserved_predecessor_objects'] == 89
+           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
+           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
+@@ -325,7 +326,7 @@
+               workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+               workflow=identity('.github/workflows/native-disk-init-callback-observe.yml'),
+               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
+-              native_object_count=97, preserved_predecessor_objects=89,
++              native_object_count=98, preserved_predecessor_objects=89,
+               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
+               preserved_exit_runtime_report=exit_layer_receipt,
+               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
+@@ -377,6 +378,7 @@
+           name: native-callback-observe-${{ github.sha }}
+           include-hidden-files: true
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/callback-observe-environment/
+             build/callback-observe-*-compiler/
+             build/callback-observe-runtime/
+--- a/.github/workflows/native-disk-init-exit-publication.yml
++++ b/.github/workflows/native-disk-init-exit-publication.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-exit-publication.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -133,7 +134,7 @@
+             --anoncall-compiler-dir build/exit-publication-anoncall-compiler \
+             --core-compiler build/exit-publication-core-compiler/native-compiler \
+             --output build/exit-publication-bootcall-compiler
+-      - name: Build a fresh 97-object image and run the seven exit campaigns
++      - name: Build a fresh 98-object image and run the seven exit campaigns
+         run: |
+           test ! -e build/exit-publication-runtime
+           test ! -L build/exit-publication-runtime
+@@ -189,8 +190,8 @@
+           built = json.loads(runtime_path.read_bytes())
+           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+           native = built['native']
+-          assert built['native_linked_object_count'] == 97
+-          assert native['linked_object_count'] == 97
++          assert built['native_linked_object_count'] == 98
++          assert native['linked_object_count'] == 98
+           assert native['callback_observe_existing_objects_unchanged'] == 89
+           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+@@ -243,7 +244,7 @@
+           assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
+           assert exit_binding['component_report'] == exit_component
+           assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
+-          assert exit_binding['current_native_object_count'] == 97
++          assert exit_binding['current_native_object_count'] == 98
+           assert exit_binding['rejected_controls'] == 53
+           assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
+           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
+@@ -311,7 +312,7 @@
+               workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+               workflow=identity('.github/workflows/native-disk-init-exit-publication.yml'),
+               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
+-              native_object_count=97, preserved_predecessor_objects=89,
++              native_object_count=98, preserved_predecessor_objects=89,
+               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
+               preserved_exit_runtime_report=exit_layer_receipt,
+               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
+@@ -361,6 +362,7 @@
+           name: native-exit-publication-${{ github.sha }}
+           include-hidden-files: true
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/exit-publication-environment/
+             build/exit-publication-*-compiler/
+             build/exit-publication-runtime/
+--- a/.github/workflows/native-disk-init-fault-publication.yml
++++ b/.github/workflows/native-disk-init-fault-publication.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-fault-publication.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -133,7 +134,7 @@
+             --anoncall-compiler-dir build/fault-publication-anoncall-compiler \
+             --core-compiler build/fault-publication-core-compiler/native-compiler \
+             --output build/fault-publication-bootcall-compiler
+-      - name: Build a fresh 97-object image and run the nine focused campaigns
++      - name: Build a fresh 98-object image and run the nine focused campaigns
+         run: |
+           test ! -e build/fault-publication-runtime
+           test ! -L build/fault-publication-runtime
+@@ -193,8 +194,8 @@
+           built = json.loads(runtime_path.read_bytes())
+           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+           native = built['native']
+-          assert built['native_linked_object_count'] == native['linked_object_count'] == 97
+-          assert native['linked_object_count'] == 97
++          assert built['native_linked_object_count'] == native['linked_object_count'] == 98
++          assert native['linked_object_count'] == 98
+           assert native['callback_observe_existing_objects_unchanged'] == 89
+           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+@@ -246,7 +247,7 @@
+           assert binding['component_report'] == component
+           assert binding['rejected_controls'] == len(binding['controls']) == 37
+           assert binding['native_object_count'] == 88 and binding['preserved_predecessor_objects'] == 87
+-          assert binding['current_native_object_count'] == 97
++          assert binding['current_native_object_count'] == 98
+           assert binding['native_executions'] == binding['qemu_boots'] == binding['changed_image_executions'] == 0
+           assert binding['production_transport_binding'] == built['native_fault_publish_binding']
+           assert controls['capture_path_kind'] == 'hia-fault-publish-v1'
+@@ -297,7 +298,7 @@
+               guest_reports[name] = report
+               guests[name] = dict(report=receipt, actual_guest_executions=expected_count,
+                   actual_syscalls=report['actual_syscalls'], qualification=qualified_key)
+-          assert guest_reports['stop-paths']['unchanged_native_object_count'] == 97
++          assert guest_reports['stop-paths']['unchanged_native_object_count'] == 98
+           assert guest_reports['stop-paths']['delivered_exceptions'] == guest_reports['stop-paths']['native_stop_report_calls'] == 4
+           assert guest_reports['mprotect-faults']['delivered_page_faults'] == guest_reports['mprotect-faults']['native_stop_report_calls'] == 4
+           assert guest_reports['mprotect-faults']['actual_syscalls'] == guest_reports['mprotect-faults']['completed_returns'] == 8
+@@ -317,7 +318,7 @@
+               workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+               workflow=identity('.github/workflows/native-disk-init-fault-publication.yml'),
+               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
+-              native_object_count=97, preserved_predecessor_objects=89,
++              native_object_count=98, preserved_predecessor_objects=89,
+               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
+               preserved_exit_runtime_report=exit_layer_receipt,
+               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
+@@ -358,6 +359,7 @@
+           name: native-fault-publication-${{ github.sha }}
+           include-hidden-files: true
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/fault-publication-environment/
+             build/fault-publication-*-compiler/
+             build/fault-publication-runtime/
+--- a/.github/workflows/native-disk-init-fault-stack.yml
++++ b/.github/workflows/native-disk-init-fault-stack.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-fault-stack.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -18,6 +19,7 @@
+       - .github/workflows/native-disk-init-fault-stack.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -168,8 +170,8 @@
+           assert controls['capture_path_kind']=='hia-fault-publish-v1'
+           assert controls['runtime_report']==identity('build/fault-stack-runtime/report.json')
+           native=built['native']
+-          assert built['native_linked_object_count']==native['linked_object_count']==97
+-          assert native['linked_object_count'] == 97
++          assert built['native_linked_object_count']==native['linked_object_count']==98
++          assert native['linked_object_count'] == 98
+           assert native['callback_observe_existing_objects_unchanged'] == 89
+           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+@@ -242,6 +244,7 @@
+         with:
+           name: native-fault-stack-${{ github.sha }}
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/ext2-syscall-environment
+             build/ext2-syscall-core-compiler
+             build/ext2-syscall-kernel-compiler
+--- a/.github/workflows/native-disk-init-paging-activate.yml
++++ b/.github/workflows/native-disk-init-paging-activate.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-paging-activate.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -133,7 +134,7 @@
+             --anoncall-compiler-dir build/paging-activate-anoncall-compiler \
+             --core-compiler build/paging-activate-core-compiler/native-compiler \
+             --output build/paging-activate-bootcall-compiler
+-      - name: Build runtime97 and qualify paging activation
++      - name: Build runtime98 and qualify paging activation
+         run: |
+           make -j1 test-native-disk-init-paging-activate test-disk-init-paging-activate-transport test-disk-init-paging-activate-binding test-disk-init-activation-start-binding test-disk-init-stop-start-binding test-disk-init-paging-start-binding test-disk-init-pages-start-binding test-disk-init-cr3-refusal test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+             PYTHON=python3 \
+@@ -199,9 +200,9 @@
+           runtime_path=Path('build/paging-activate-runtime/report.json')
+           runtime_identity=identity(runtime_path)
+           built=authenticated_report(runtime_identity);native=built['native']
+-          assert built['status']=='BUILT' and built['native_linked_object_count']==97
+-          assert native['linked_object_count']==97 and native['paging_activate_existing_objects_unchanged']==93
+-          assert native['paging_activate_added_object_count']==1 and len(built['native_call_binding'])==26
++          assert built['status']=='BUILT' and built['native_linked_object_count']==98
++          assert native['linked_object_count']==98 and native['paging_activate_existing_objects_unchanged']==93
++          assert native['paging_activate_added_object_count']==1 and len(built['native_call_binding'])==25
+           assert built['paging_activation_coordination_owned_by_hia'] is True
+           assert built['assembly_paging_activation_observation_publications'] is False
+           assert built['assembly_direct_paging_activation_terminal_calls']==0
+@@ -239,10 +240,10 @@
+           assert [row['bytes'] for row in paging_physical['observation_resident_roots']]==[16,16]
+           assert built['physical_binding']['native_paging_activate_containment']['all_four_active_stacks_excluded'] is True
+           executable=built['executable']['executable_binding']
+-          assert executable['total_native_object_count']==97 and executable['base_native_object_count']==96
++          assert executable['total_native_object_count']==98 and executable['base_native_object_count']==97
+           assert executable['new_native_object_count']==1
+           assert [row['bits'] for row in executable['images']]==[64,32]
+-          assert all(len(row['native'])==97 for row in executable['images'])
++          assert all(len(row['native'])==98 for row in executable['images'])
+           for key in ('paging_activate_complete_added_native_text_bound','paging_activate_complete_added_metadata_bound',
+                       'paging_activate_whole_provider_objects_preserved','paging_activate_original_terminals_shared'):
+               assert executable[key] is True,key
+@@ -251,7 +252,7 @@
+           assert aggregate['metadata_section']=='.hia.babi' and aggregate['metadata_magic']=='HIABCW01'
+           assert aggregate['contract']==6
+           assert (aggregate['metadata_bytes'],aggregate['metadata_records'],aggregate['external_call_sites'],
+-                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,97)
++                  aggregate['contributing_objects'],aggregate['object_inventory_count'])==(2656,8,5,3,98)
+           blocks=aggregate['metadata_blocks']
+           assert [(row['object_index'],row['offset'],row['end'],row['bytes'],row['records'],row['external_call_sites'])
+                   for row in blocks]==[(91,0,672,672,2,1),(92,672,1664,992,3,2),(93,1664,2656,992,3,2)]
+@@ -321,8 +322,8 @@
+           paging=reports['binding']['report'];activation=reports['activation-binding']['report']
+           stop_binding=reports['stop-binding']['report']
+           assert paging['native_object_count']==94 and paging['preserved_predecessor_objects']==93
+-          assert paging['current_runtime_native_object_count']==97
+-          assert paging['assembly_call_sites']==26 and paging['rejected_controls']==98
++          assert paging['current_runtime_native_object_count']==98
++          assert paging['assembly_call_sites']==25 and paging['rejected_controls']==98
+           assert len(paging['controls'])==98 and all(row['status']=='REJECT' and row['executed'] is False for row in paging['controls'])
+           assert paging['original_cr3_terminal_instances']==paging['original_pic_terminal_instances']==1
+           assert (paging['bootcall_metadata_blocks'],paging['bootcall_metadata_bytes'])==(3,2656)
+@@ -331,13 +332,13 @@
+                       'device_and_snapshot_only_after_coordinator_zero','original_loader_alias_lifetime_binding_preserved'):
+               assert paging[key] is True,key
+           assert activation['native_object_count']==93 and activation['preserved_predecessor_objects']==92
+-          assert activation['current_runtime_native_object_count']==97
+-          assert activation['assembly_call_sites']==26 and activation['rejected_controls']==81
++          assert activation['current_runtime_native_object_count']==98
++          assert activation['assembly_call_sites']==25 and activation['rejected_controls']==81
+           assert activation['aggregate_bootcall_metadata_bound'] is True
+           assert activation['original_idt_terminal_instances']==activation['original_tss_terminal_instances']==1
+-          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==97
++          assert stop_binding['native_object_count']==92 and stop_binding['current_runtime_native_object_count']==98
+           assert stop_binding['preserved_predecessor_objects']==91
+-          assert stop_binding['assembly_call_sites']==26 and stop_binding['rejected_controls']==68
++          assert stop_binding['assembly_call_sites']==25 and stop_binding['rejected_controls']==68
+           assert (transport['controlled_cr3_calls'],transport['controlled_pic_calls'],transport['repeated_root_calls'])==(368,192,184)
+           for name,old_objects,old_preserved in (('paging-binding',87,86),('pages-binding',85,84)):
+               value=reports[name]['report']
+@@ -345,12 +346,12 @@
+               assert value['rejected_controls']==62 and value['qemu_boots']==0,name
+               assert value['original_images_and_sources_preserved'] is True,name
+               assert value['boot_stack_proof']==built['boot_stack_proof'],name
+-          assert reports['paging-binding']['report']['current_runtime_native_object_count']==97
++          assert reports['paging-binding']['report']['current_runtime_native_object_count']==98
+           cr3=reports['cr3-refusal']['report']
+           assert cr3['original_image']==built['executable']['image']
+           assert cr3['actual_guest_executions']==cr3['native_cr3_refusals']==len(cr3['results'])==4
+           assert all(row['status']=='PASS' for row in cr3['results'])
+-          assert cr3['unchanged_native_object_count']==97 and cr3['actual_syscalls']==cr3['device_initialization_calls']==0
++          assert cr3['unchanged_native_object_count']==98 and cr3['actual_syscalls']==cr3['device_initialization_calls']==0
+           assert cr3['original_runtime_reverified'] is True and cr3['all_sources_tools_and_images_reread'] is True
+           for name in ('stop-paths','normal','process','readonly'):
+               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
+@@ -358,7 +359,7 @@
+           assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
+           assert len(stop['results'])==4 and all(row['status']=='PASS' for row in stop['results'])
+           assert stop['bounded_cpl3_fail_stop_qualified'] is True
+-          assert stop['unchanged_native_object_count']==97 and stop['exact_debug_bytes_compared']==264
++          assert stop['unchanged_native_object_count']==98 and stop['exact_debug_bytes_compared']==264
+           for name,count,qualification in (('normal',12,'runtime_qualified'),
+                                           ('process',6,'process_runtime_qualified'),('readonly',12,'runtime_qualified')):
+               guest=reports[name]['report']
+@@ -379,13 +380,13 @@
+           out=Path('build/paging-activate-ci');out.mkdir()
+           receipt=dict(schema='heptakernel.disk-init-paging-activate-runtime-ci.v1',status='PASS',
+               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-paging-activate.yml'),
+-              runtime=runtime_identity,native_objects=97,preserved_predecessor_objects=93,
+-              preserved_activation_start_runtime_report=previous_receipt,assembly_call_sites=26,
++              runtime=runtime_identity,native_objects=98,preserved_predecessor_objects=93,
++              preserved_activation_start_runtime_report=previous_receipt,assembly_call_sites=25,
+               source=identity('src/disk_init_paging_activate.hepta'),bootcall_aggregate=aggregate,
+               stacks={name:built[name+'_stack_proof'] for name in capacities},reports=reports,
+               complete_runtime_matrix_qualified=False,full_hia_rewrite_complete=False,full_linux_acceptance='HOLD')
+           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=97,
++          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=98,
+               report=identity(out/'report.json')),sort_keys=True))
+           PYCODE
+       - name: Retain complete original build and execution evidence
+@@ -394,6 +395,7 @@
+         with:
+           name: native-paging-activate-runtime-${{ github.sha }}
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/paging-activate-*
+             .github/workflows/native-disk-init-paging-activate.yml
+           include-hidden-files: true
+--- a/.github/workflows/native-disk-init-stop-start.yml
++++ b/.github/workflows/native-disk-init-stop-start.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-disk-init-stop-start.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -133,7 +134,7 @@
+             --anoncall-compiler-dir build/stop-start-anoncall-compiler \
+             --core-compiler build/stop-start-core-compiler/native-compiler \
+             --output build/stop-start-bootcall-compiler
+-      - name: Build runtime93 and qualify fatal-stop ownership
++      - name: Build runtime98 and qualify fatal-stop ownership
+         run: |
+           make test-native-disk-init-stop-start test-disk-init-stop-start-transport test-disk-init-stop-start-binding test-disk-init-boot-stack test-disk-init-fault-stack test-disk-init-syscall-exit-stack test-disk-init-callback-finish-stack test-disk-init-stop-paths test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+             PYTHON=python3 \
+@@ -177,8 +178,8 @@
+           assert commit==os.environ['GITHUB_SHA']
+           runtime_path=Path('build/stop-start-runtime/report.json')
+           built=json.loads(runtime_path.read_bytes());native=built['native']
+-          assert built['status']=='BUILT' and built['native_linked_object_count']==97
+-          assert native['linked_object_count']==97 and native['stop_start_existing_objects_unchanged']==91
++          assert built['status']=='BUILT' and built['native_linked_object_count']==98
++          assert native['linked_object_count']==98 and native['stop_start_existing_objects_unchanged']==91
+           assert native['stop_start_added_object_count']==1 and native['stop_start_original_reporter_shared'] is True
+           assert native['fatal_publication_owned_by_hia'] is True
+           assert native['stop_report_observations_owned_by_hia'] is True
+@@ -211,20 +212,20 @@
+           assert reports['transport']['report']['native_entries']==768
+           assert reports['transport']['report']['controlled_terminal_calls']==768
+           assert reports['binding']['report']['native_object_count']==92
+-          assert reports['binding']['report']['current_runtime_native_object_count']==97
++          assert reports['binding']['report']['current_runtime_native_object_count']==98
+           assert reports['binding']['report']['preserved_predecessor_objects']==91
+           assert reports['binding']['report']['rejected_controls']==68
+           stop=reports['stop-paths']['report']
+           assert stop['actual_guest_executions']==stop['delivered_exceptions']==stop['native_stop_report_calls']==4
+-          assert stop['unchanged_native_object_count']==97
++          assert stop['unchanged_native_object_count']==98
+           assert stop['exact_debug_bytes_compared']==264
+           out=Path('build/stop-start-ci');out.mkdir()
+           receipt=dict(schema='heptakernel.disk-init-stop-start-runtime-ci.v1',status='PASS',
+               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-stop-start.yml'),
+-              runtime=runtime_identity,native_objects=97,preserved_predecessor_objects=91,
++              runtime=runtime_identity,native_objects=98,preserved_predecessor_objects=91,
+               source=identity('src/disk_init_stop_start.hepta'),reports=reports,full_linux_acceptance='HOLD')
+           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
+-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=97,report=identity(out/'report.json')),sort_keys=True))
++          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=98,report=identity(out/'report.json')),sort_keys=True))
+           PYCODE
+       - name: Retain complete original build and execution evidence
+         if: always()
+@@ -232,6 +233,7 @@
+         with:
+           name: native-stop-start-runtime-${{ github.sha }}
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/stop-start-*
+             .github/workflows/native-disk-init-stop-start.yml
+           include-hidden-files: true
+--- a/.github/workflows/native-ext2-vfs-syscall.yml
++++ b/.github/workflows/native-ext2-vfs-syscall.yml
+@@ -8,6 +8,7 @@
+       - .github/workflows/native-ext2-vfs-syscall.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -18,6 +19,7 @@
+       - .github/workflows/native-ext2-vfs-syscall.yml
+       - Makefile
+       - arch/x86_64/disk_init_boot.S
++      - arch/x86_64/disk_init_syscall_start_boot.S
+       - arch/x86_64/disk_init_boot.ld
+       - src/**
+       - tests/**
+@@ -328,7 +330,7 @@
+           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
+           native = built['native']
+           runtime_identity = identity(path)
+-          assert native['linked_object_count'] == 97
++          assert native['linked_object_count'] == 98
+           assert native['callback_observe_existing_objects_unchanged'] == 89
+           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
+           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
+@@ -379,7 +381,7 @@
+           assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
+           assert exit_binding['component_report'] == exit_component
+           assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
+-          assert exit_binding['current_native_object_count'] == 97
++          assert exit_binding['current_native_object_count'] == 98
+           assert exit_binding['rejected_controls'] == 53
+           assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
+           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
+@@ -428,7 +430,7 @@
+           assert observer_transport['production_callback_prefix_copied_verbatim'] is True
+           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
+           assert observer_binding['runtime_report'] == runtime_identity
+-          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 97
++          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 98
+           assert observer_binding['preserved_predecessor_objects'] == 89
+           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
+           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
+@@ -454,7 +456,7 @@
+           assert fault_stack_controls['capture_path_kind'] == 'hia-fault-publish-v1'
+           assert fault_stack_controls['rejection_controls'] == 40
+           assert fault_binding['native_object_count'] == 88
+-          assert fault_binding['current_native_object_count'] == 97
++          assert fault_binding['current_native_object_count'] == 98
+           assert fault_binding['preserved_predecessor_objects'] == 87
+           assert fault_binding['runtime_report'] == runtime_identity
+           assert fault_binding['component_report'] == fault_layer['fault_publish_report']
+@@ -543,6 +545,7 @@
+           name: native-ext2-vfs-syscall-${{ github.sha }}
+           include-hidden-files: true
+           path: |
++            arch/x86_64/disk_init_syscall_start_boot.S
+             build/ext2-syscall-environment/
+             build/pinned-linux-shmem-cloexec/
+             build/linux-owned-cloexec-reference/
