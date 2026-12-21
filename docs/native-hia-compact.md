@@ -142,6 +142,57 @@ privileged, guest, original ext2 runtime or Linux-wide acceptance. Each consumer
 still requires its released-compiler build, source/object custody, host contract
 campaign, final-image stack proof and actual guest results.
 
+## Reproducing the frozen release after shared tooling changes
+
+The released compact lock binds all 53 qualification source files, including the
+shared boot-stack checker imported by the frame observer. A later change to that
+checker invalidates the current tree's source digest even when the compact
+compiler executable and the observer's two imported decoder functions are
+unchanged. Reproducing the old release requires its exact source closure.
+
+The workflow checks out commit `58a796fcc9a5b62eabc6abe0ed2f32f5c135ca07`
+separately. `tools/materialize_released_source.py` reads the
+[recorded 53-file map](../validation/hia-compact-released-20261214/source-inputs.json),
+checks its canonical digest against the explicit pin and the frozen lock, and
+materializes those Git blobs plus the exact lock into a new directory. The
+workflow then runs the unchanged bootstrap from that directory with absolute
+paths to the qualified producer artifacts. It reruns the full native campaign,
+requires exact released-lock equality and the original strict validator, and
+rechecks the materialization after execution. The complete source and identity
+receipt are retained with the new build artifacts.
+
+This path preserves the current runtime's shared stack checker and the old
+compact lock. The TLS-call and timer-call locks continue to bind the same compact
+lock bytes. An explicit candidate without a released lock still runs from its
+current source tree; a successor released lock requires a new explicit source
+binding. No frozen source digest or consumer verifier is relaxed.
+
+Each successful execution is a fresh reproduction of the original compact
+release. Its native observations are recorded separately from the December 14
+run below. They do not qualify newer shared runtime tooling, a current kernel
+graph or guest execution. To validate a reproduced compiler, invoke the original
+`validate_compiler` from its materialized source root with the source and artifact
+files still present.
+
+## Fresh frozen-release reproduction on 2026-12-21
+
+An operator-host execution of the updated workflow's release build step passed
+with qualified cached Core, kernel and disjoint producers. It materialized the
+exact 53-file closure and separate lock, rebuilt all four primary compact
+compiler generations, executed 204 new native subject calls and 24 new native
+compiler-entry calls, passed the unchanged strict validator, and reverified the
+materialized source. All four executables were 867,375 bytes with the released
+`cb51f78a...` SHA-256. The source-map, qualification and lock digests reproduced
+the exact values recorded below. The current shared stack checker stayed at its
+newer identity throughout.
+
+[This run's complete report and source receipt](../validation/hia-compact-release-reproduction-20261221/README.md)
+record the actual commands and artifact identities. The counts describe this
+fresh compact execution only; producer bootstrap stages reused qualified cache
+artifacts, and the historical December 14 counts are not added. Guest and
+privileged execution counts remain zero. This operator-host receipt covers the
+release build step; GitHub workflow execution has its own CI record.
+
 ## Observed candidate and released qualification on 2026-12-14
 
 The [candidate run 49234937402](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49234937402) passed on source `653f795dbb7bd92d63b6f3c0d4271bd4956b2d17` with released:false. After its measured lock was frozen, [run 49274113424](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49274113424) / [job 151599662844](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/49274113424/job/151599662844) passed on `58a796fcc9a5b62eabc6abe0ed2f32f5c135ca07` with **released:true**. Every job step succeeded; the strict validator reproduced the full frozen lock.
