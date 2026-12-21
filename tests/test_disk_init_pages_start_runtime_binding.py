@@ -114,7 +114,7 @@ def main():
         for label,change in (
             ('old-phase-in-assembly',lambda s:s.update(elf_pages_phase_site=s['elf_pages_arguments_site'])),
             ('old-count-in-assembly',lambda s:s.update(elf_pages_count_site=s['elf_pages_arguments_site'])),
-            ('unbound-postcall-publication',lambda s:s.update(loader_alias_retire_count_site=s['loader_alias_retire_count_site']+8)),
+            ('gap-before-loader-coordinator',lambda s:s.update(loader_alias_retire_arguments_site=s['loader_alias_retire_arguments_site']+8)),
             ('gap-before-arguments',lambda s:s.update(elf_pages_arguments_site=s['elf_pages_arguments_site']+1)),
             ('user-entry-before-alias-retirement',lambda s:s.update(enter_call_site=s['loader_alias_retire_guard_return']))):
             altered=dict(symbols);change(altered)

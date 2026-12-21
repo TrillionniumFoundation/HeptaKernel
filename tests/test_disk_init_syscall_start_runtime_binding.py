@@ -136,8 +136,10 @@ def run(runtime_report,output):
         privileged_host_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report);current=built['native']
-        assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==99
-        layer=runtime.native.read_preserved_runtime(current)
+        assert current['schema']==runtime.native.SCHEMA and current['linked_object_count']==100
+        timer_activate=runtime.native.read_preserved_runtime(current)
+        assert timer_activate['schema']==runtime.native.base.SCHEMA and timer_activate['linked_object_count']==99
+        layer=runtime.native.base.read_preserved_runtime(timer_activate)
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==98
         previous=owner.read_preserved_runtime(layer);part=layer['syscall_start']
         assert previous['schema']==owner.base.SCHEMA and previous['linked_object_count']==97
@@ -204,7 +206,7 @@ def run(runtime_report,output):
         inputs=runtime.native.bootcall_inputs(current)
         bootcall.require_extension(old_inputs,layer_inputs)
         bootcall.require_extension(layer_inputs,inputs)
-        assert len(old_inputs['object_paths'])==97 and len(layer_inputs['object_paths'])==98 and len(inputs['object_paths'])==99
+        assert len(old_inputs['object_paths'])==97 and len(layer_inputs['object_paths'])==98 and len(inputs['object_paths'])==100
         assert inputs['callers']==old_inputs['callers']
         rows=[];aggregates=[];checks=[]
         for path in paths:
@@ -214,7 +216,7 @@ def run(runtime_report,output):
             aggregate=bootcall.bind_image(inputs,parsed)
             assert row['relocations']==[] and row['original_text_sha256']==row['loaded_text_sha256']
             assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],
-                aggregate['metadata_bytes'],aggregate['metadata_records'],aggregate['external_call_sites'])==(99,3,2656,8,5)
+                aggregate['metadata_bytes'],aggregate['metadata_records'],aggregate['external_call_sites'])==(100,3,2656,8,5)
             assert [entry['object_index'] for entry in aggregate['metadata_blocks']]==[91,92,93]
             rows.append(row);aggregates.append(aggregate)
             checks.append(dict(image=owner.identity(path),bits=parsed['bits'],
@@ -223,13 +225,13 @@ def run(runtime_report,output):
         assert rows[0]==rows[1] and aggregates[0]==aggregates[1]
         executable=built['executable']['executable_binding']
         assert (executable['base_native_object_count'],executable['new_native_object_count'],
-            executable['total_native_object_count'])==(98,1,99)
+            executable['total_native_object_count'])==(99,1,100)
         assert executable['syscall_start_native_text']==rows[0]
         assert executable['syscall_start_binding']==part['binding']
         assert executable['syscall_start_existing_objects_unchanged']==97
         assert executable['syscall_start_complete_added_native_text_bound'] is True
         assert executable['bootcall_aggregate']==aggregates[0]
-        assert all(len(image['native'])==99 and image['native'][97]==rows[0] for image in executable['images'])
+        assert all(len(image['native'])==100 and image['native'][97]==rows[0] for image in executable['images'])
         stack=built['boot_stack_proof']
         assert not stack['candidate_only']
         assert stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536
@@ -248,7 +250,7 @@ def run(runtime_report,output):
             assert owner.sha(Path(path).read_bytes())==digest
         for name,receipt in built['source_inputs'].items():assert owner.identity(ROOT/name)==receipt
         assert not (output/'unexecuted-transport-control.elf').exists()
-        report.update(status='PASS',native_object_count=98,current_runtime_native_object_count=99,
+        report.update(status='PASS',native_object_count=98,current_runtime_native_object_count=100,
             preserved_predecessor_objects=97,assembly_call_sites=25,
             native_report=layer['syscall_start_report'],
             preserved_predecessor_report=layer['preserved_import_prepare_runtime_report'],

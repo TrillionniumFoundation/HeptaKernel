@@ -18,16 +18,14 @@ from test_x86_virtio_blk_legacy import QEMU_SHA256,artifact_manifest,command,exe
 ROOT,sha,identity,words=support.ROOT,support.sha,support.identity,support.words
 ARGUMENTS=b'loader_alias_retire_arguments_site:\n    leaq paging_request(%rip),%rdi\n'
 GUARD=b'loader_alias_retire_guard_return:\n'
-REPLAY=b'''loader_alias_replay_count_site:
-    incq loader_alias_retire_state(%rip)
-loader_alias_replay_arguments_site:
+REPLAY=b'''loader_alias_replay_arguments_site:
     leaq paging_request(%rip),%rdi
     leaq pml4(%rip),%rsi
     leaq loader_alias_retire_receipt(%rip),%rdx
+    leaq loader_alias_retire_state(%rip),%rcx
 loader_alias_replay_call_site:
-    call native_disk_init_loader_alias_retire
+    call native_disk_init_loader_alias_retire_start
 loader_alias_replay_call_return:
-    movq %rax,loader_alias_retire_state+8(%rip)
     testq %rax,%rax
     jne fatal_status
 loader_alias_replay_guard_return:
@@ -50,25 +48,25 @@ def bind_variant(original,linked,physical,case):
     symbols=physical['symbols'];segments=[]
     assert linked['sealed_inputs']['object_sha256']==original['native']['object_sha256']
     assert linked['sealed_inputs']['objects']==len(original['native']['object_paths'])
-    assert symbols['loader_alias_retire_count_site']==symbols['elf_pages_guard_return']
+    assert symbols['loader_alias_retire_arguments_site']==symbols['elf_pages_guard_return']
+    assert 'loader_alias_retire_count_site' not in symbols
     for prefix,delta in [('loader_alias_retire',case['request_delta'])]+([('loader_alias_replay',0)] if case['calls']==2 else []):
-        count_site=symbols[prefix+'_count_site'];args_site=symbols[prefix+'_arguments_site']
-        count=b'\x48\xff\x05'+struct.pack('<i',symbols['loader_alias_retire_state']-(count_site+7))
-        assert args_site==count_site+7
+        args_site=symbols[prefix+'_arguments_site']
+        assert prefix+'_count_site' not in symbols
         arguments=bytearray()
         for opcode,target,offset in ((b'\x48\x8d\x3d','paging_request',delta),
-            (b'\x48\x8d\x35','pml4',0),(b'\x48\x8d\x15','loader_alias_retire_receipt',0)):
+            (b'\x48\x8d\x35','pml4',0),(b'\x48\x8d\x15','loader_alias_retire_receipt',0),
+            (b'\x48\x8d\x0d','loader_alias_retire_state',0)):
             arguments.extend(opcode+struct.pack('<i',symbols[target]+offset-(args_site+len(arguments)+7)))
         call_site=symbols[prefix+'_call_site'];returned=symbols[prefix+'_call_return']
-        assert call_site==args_site+21 and returned==call_site+5
-        call=b'\xe8'+struct.pack('<i',symbols['native_disk_init_loader_alias_retire']-returned)
-        guard=(b'\x48\x89\x05'+struct.pack('<i',symbols['loader_alias_retire_state']+8-(returned+7))+
-            b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+16)))
-        assert symbols[prefix+'_guard_return']==returned+16
-        for address,data in ((count_site,count),(args_site,bytes(arguments)),(call_site,call),(returned,guard)):
+        assert call_site==args_site+28 and returned==call_site+5
+        call=b'\xe8'+struct.pack('<i',symbols['native_disk_init_loader_alias_retire_start']-returned)
+        guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',symbols['fatal_status']-(returned+9))
+        assert symbols[prefix+'_guard_return']==returned+9
+        for address,data in ((args_site,bytes(arguments)),(call_site,call),(returned,guard)):
             segments.append((address,data))
     if case['calls']==2:
-        assert symbols['loader_alias_retire_guard_return']==symbols['loader_alias_replay_count_site']
+        assert symbols['loader_alias_retire_guard_return']==symbols['loader_alias_replay_arguments_site']
         assert symbols['loader_alias_replay_guard_return']==symbols['anon_init_arguments_site']
     else:assert symbols['loader_alias_retire_guard_return']==symbols['anon_init_arguments_site']
     for key in ('linked','image'):
@@ -82,6 +80,8 @@ def bind_variant(original,linked,physical,case):
     return dict(test_only_caller_variant=True,standard_caller_binding_claimed=False,
         same_native_objects=True,native_object_count=len(original['native']['object_paths']),unchanged_native_object_sha256=original['native']['object_sha256'],
         retirement_calls_bound=case['calls'],request_pointer_delta=case['request_delta'],
+        coordinator_export='native_disk_init_loader_alias_retire_start',four_full64_arguments=True,
+        count_and_status_publication_owned_by_hia=True,assembly_observation_publications=0,
         first_call_after_successful_elf_fill=True,all_calls_before_stack_phase=True,
         repeated_call_uses_identical_valid_arguments=case['calls']==2,
         native_call_binding=standard_calls,stack_binding=stack,boot_policy_binding=policy,
@@ -107,7 +107,8 @@ def build_variant(output,name,case,original):
         test_only_caller_variant=True,standard_caller_binding_claimed=False,
         original_boot_source=identity(support.runtime.BOOT),caller_source=identity(source_path),
         executable=linked,physical_binding=physical,argument_binding=bind_variant(original,linked,physical,case),
-        native_object_sha256=original['native']['object_sha256'],commands=commands)
+        native_object_sha256=original['native']['object_sha256'],commands=commands,
+        boot_stack_proof=support.runtime.boot_stack.prove(linked,physical['symbols']))
     support.write_json(output/'variant.json',result);return result
 
 
@@ -248,6 +249,8 @@ def main():
             assert support.runtime.native.linked_binding(original['native'],linked['linked']['path'],linked['image']['path'])==linked['executable_binding']
             assert support.runtime.physical_binding(linked['linked']['path'])==candidate['physical_binding']
             assert bind_variant(original,linked,candidate['physical_binding'],CASES[name])==candidate['argument_binding']
+            assert support.runtime.boot_stack.prove(linked,candidate['physical_binding']['symbols'])==candidate['boot_stack_proof']
+            assert candidate['boot_stack_proof']['required_stack_bytes']<=candidate['boot_stack_proof']['configured_stack_bytes']==65536
             for field in ('linked','image','observer','linker'):assert identity(linked[field]['path'])==linked[field]
             assert identity(candidate['caller_source']['path'])==candidate['caller_source']
         assert len(report['results'])==4 and all(row['status']=='PASS' for row in report['results'])

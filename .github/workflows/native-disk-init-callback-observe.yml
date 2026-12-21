@@ -10,6 +10,7 @@ on:
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
+      - arch/x86_64/disk_init_loader_alias_start_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -149,7 +150,7 @@ jobs:
             --core-compiler build/callback-observe-core-compiler/native-compiler \
             --bootcall-compiler-dir build/callback-observe-bootcall-compiler \
             --output build/callback-observe-timercall-compiler
-      - name: Build a fresh 99-object image and run the seven observer campaigns
+      - name: Build a fresh 100-object image and run the seven observer campaigns
         run: |
           test ! -e build/callback-observe-runtime
           test ! -L build/callback-observe-runtime
@@ -206,8 +207,8 @@ jobs:
           built = json.loads(runtime_path.read_bytes())
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
-          assert built['native_linked_object_count'] == 99
-          assert native['linked_object_count'] == 99
+          assert built['native_linked_object_count'] == 100
+          assert native['linked_object_count'] == 100
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -286,7 +287,7 @@ jobs:
           assert observer_transport['production_callback_prefix_copied_verbatim'] is True
           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
           assert observer_binding['runtime_report'] == runtime_identity
-          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 99
+          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 100
           assert observer_binding['preserved_predecessor_objects'] == 89
           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
@@ -342,7 +343,7 @@ jobs:
               workflow_run_id=os.environ['GITHUB_RUN_ID'], workflow_run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],
               workflow=identity('.github/workflows/native-disk-init-callback-observe.yml'),
               runtime_report=runtime_identity, runtime_image=built['executable']['image'],
-              native_object_count=99, preserved_predecessor_objects=89,
+              native_object_count=100, preserved_predecessor_objects=89,
               exit_publication_layer_native_objects=89, preserved_exit_predecessor_objects=88,
               preserved_exit_runtime_report=exit_layer_receipt,
               fault_publication_layer_native_objects=88, preserved_fault_predecessor_objects=87,
@@ -395,6 +396,7 @@ jobs:
           include-hidden-files: true
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
+            arch/x86_64/disk_init_loader_alias_start_boot.S
             build/callback-observe-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/callback-observe-environment/

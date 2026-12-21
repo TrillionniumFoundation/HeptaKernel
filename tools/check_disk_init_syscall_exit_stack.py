@@ -57,6 +57,8 @@ def source_paths():
         SYSCALL_START_SOURCE, SYSCALL_START_ABI, Path(syscall_start_author.__file__).resolve(),
         ROOT / 'arch/x86_64/disk_init_syscall_start_boot.S',
         ROOT / 'arch/x86_64/disk_init_timer_activate_boot.S',
+        ROOT / 'arch/x86_64/disk_init_loader_alias_start_boot.S',
+        ROOT / 'tools/author_disk_init_loader_alias_start_boot.py',
         ROOT / 'tools/author_disk_init_timer_activate_boot.py',
         ROOT / 'tools/author_disk_init_syscall_start_boot.py',
         PUBLISHER_SOURCE, PUBLISHER_ABI, ROOT / 'tests/disk_init_exit_publish_build_support.py',

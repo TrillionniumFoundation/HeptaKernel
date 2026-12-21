@@ -10,6 +10,7 @@ on:
       - arch/x86_64/disk_init_boot.S
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
+      - arch/x86_64/disk_init_loader_alias_start_boot.S
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -149,7 +150,7 @@ jobs:
             --core-compiler build/callback-finish-core-compiler/native-compiler \
             --bootcall-compiler-dir build/callback-finish-bootcall-compiler \
             --output build/callback-finish-timercall-compiler
-      - name: Build runtime99 and qualify completion, stacks and guest execution
+      - name: Build runtime100 and qualify completion, stacks and guest execution
         run: |
           make test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
             PYTHON=python3 \
@@ -191,9 +192,9 @@ jobs:
           assert commit==os.environ['GITHUB_SHA']
           runtime_path=Path('build/callback-finish-runtime/report.json')
           built=json.loads(runtime_path.read_bytes())
-          assert built['status']=='BUILT' and built['native_linked_object_count']==99
+          assert built['status']=='BUILT' and built['native_linked_object_count']==100
           native=built['native']
-          assert native['linked_object_count']==99 and native['callback_finish_existing_objects_unchanged']==90
+          assert native['linked_object_count']==100 and native['callback_finish_existing_objects_unchanged']==90
           assert native['callback_completion_owned_by_hia'] is True
           assert native['assembly_callback_completion_publications'] is False
           proof=built['callback_finish_stack_proof']
@@ -205,7 +206,7 @@ jobs:
               path=Path('build/callback-finish-'+name+'/report.json')
               value=json.loads(path.read_bytes()); assert value['status']=='PASS',name
               reports[name]=dict(receipt=identity(path),report=value)
-          # Transport calls are independent of the 99-object runtime inventory.
+          # Transport calls are independent of the 100-object runtime inventory.
           assert reports['transport']['report']['native_entries']==96
           assert reports['binding']['report']['rejected_controls']==62
           assert reports['stack']['report']['rejection_controls']==19
@@ -218,12 +219,12 @@ jobs:
               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
           receipt=dict(schema='heptakernel.disk-init-callback-finish-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-callback-finish.yml'),
-              runtime=identity(runtime_path),native_objects=99,preserved_predecessor_objects=90,
+              runtime=identity(runtime_path),native_objects=100,preserved_predecessor_objects=90,
               completion_source=native['callback_finish']['binding']['source'],
               stack=proof,reports=reports,full_linux_acceptance='HOLD')
           out=Path('build/callback-finish-ci');out.mkdir()
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=99,
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=100,
               report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence
@@ -233,6 +234,7 @@ jobs:
           name: native-callback-finish-runtime-${{ github.sha }}
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
+            arch/x86_64/disk_init_loader_alias_start_boot.S
             build/callback-finish-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/callback-finish-*

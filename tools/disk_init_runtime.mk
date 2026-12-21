@@ -823,3 +823,16 @@ test-disk-init-timer-activate-binding: disk-init-runtime
 	$(PYTHON) -B tests/test_disk_init_timer_activate_runtime_binding.py \
 	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
 	  --output "$(DISK_INIT_TIMER_ACTIVATE_BINDING_TEST_OUTPUT)"
+
+DISK_INIT_LOADER_ALIAS_START_BINDING_TEST_OUTPUT ?= build/disk-init-loader-alias-start-binding
+DISK_INIT_LOADER_ALIAS_START_BINDING_REPLAY_OUTPUT ?= build/disk-init-loader-alias-start-binding-replay
+.PHONY: test-disk-init-loader-alias-start-binding verify-disk-init-loader-alias-start-binding
+test-disk-init-loader-alias-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_loader_alias_start_runtime_binding.py \
+	  --runtime-report "$(DISK_INIT_RUNTIME_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_LOADER_ALIAS_START_BINDING_TEST_OUTPUT)"
+
+verify-disk-init-loader-alias-start-binding: disk-init-runtime
+	$(PYTHON) -B tests/test_disk_init_loader_alias_start_runtime_binding.py \
+	  --verify-only "$(DISK_INIT_LOADER_ALIAS_START_BINDING_TEST_OUTPUT)/report.json" \
+	  --output "$(DISK_INIT_LOADER_ALIAS_START_BINDING_REPLAY_OUTPUT)"

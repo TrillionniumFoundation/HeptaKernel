@@ -27,11 +27,14 @@ import disk_init_activation_start_build_support as component
 def activation_start_layer(current):
     if current['schema']==owner.SCHEMA:return current
     if current['schema']==runtime.native.SCHEMA:
-        assert current['linked_object_count']==99
+        assert current['linked_object_count']==100
         current=runtime.native.read_preserved_runtime(current)
     if current['schema']==runtime.native.base.SCHEMA:
-        assert current['linked_object_count']==98
+        assert current['linked_object_count']==99
         current=runtime.native.base.read_preserved_runtime(current)
+    if current['schema']==runtime.native.base.base.SCHEMA:
+        assert current['linked_object_count']==98
+        current=runtime.native.base.base.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
