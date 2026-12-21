@@ -3495,3 +3495,5 @@ check-task-accounting-main-integration:
 # Qualified standalone accounting and stack-v2 entry points.
 include tools/task_accounting_owner.mk
 include tools/task_getrusage_stack_v2.mk
+
+include tools/vfs_open_normalized.mk

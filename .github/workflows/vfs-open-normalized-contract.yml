@@ -1,0 +1,40 @@
+name: Normalized open owner source contracts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - Makefile
+      - .github/workflows/vfs-open-normalized-contract.yml
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+  pull_request:
+    paths:
+      - Makefile
+      - .github/workflows/vfs-open-normalized-contract.yml
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check deterministic source and exact donor identities
+        run: |
+          make test-vfs-open-normalized-contract
