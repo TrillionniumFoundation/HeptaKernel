@@ -68,6 +68,7 @@ def identity(path):
 def source_paths():
     return {Path(__file__).resolve(), POLICY,
             ROOT / 'tests/test_disk_init_boot_stack.py',
+            ROOT / 'tests/test_disk_init_boot_stack_repeat_decode.py',
             ROOT / 'tests/virtio_blk_legacy_support.py'}
 
 
@@ -321,10 +322,21 @@ class Analyzer:
                 require(mode == 'boot' and address == self.symbols['halt_forever'] + 1 and instruction.raw == b'\xf4',
                         'unmodeled halt path')
             elif op == 'rep':
-                require(args in ('movs QWORD PTR es:[rdi],QWORD PTR ds:[rsi]',
-                                 'stos QWORD PTR es:[rdi],rax',
-                                 'stos BYTE PTR es:[rdi],al',
-                                 'movs BYTE PTR es:[rdi],BYTE PTR ds:[rsi]'),
+                # Binutils 2.46 omits the default ES/DS segment names in
+                # 64-bit string operands. Bind either spelling to the same
+                # exact encoding; prefixes, widths and other REP operations
+                # remain outside this model.
+                renderings = {
+                    b'\xf3\x48\xa5': ('movs QWORD PTR es:[rdi],QWORD PTR ds:[rsi]',
+                                       'movs QWORD PTR [rdi],QWORD PTR [rsi]'),
+                    b'\xf3\x48\xab': ('stos QWORD PTR es:[rdi],rax',
+                                       'stos QWORD PTR [rdi],rax'),
+                    b'\xf3\xaa': ('stos BYTE PTR es:[rdi],al',
+                                   'stos BYTE PTR [rdi],al'),
+                    b'\xf3\xa4': ('movs BYTE PTR es:[rdi],BYTE PTR ds:[rsi]',
+                                   'movs BYTE PTR [rdi],BYTE PTR [rsi]'),
+                }
+                require(args in renderings.get(instruction.raw, ()),
                         'unmodeled repeated instruction')
             elif op == 'xchg':
                 require(args == 'ax,ax' and instruction.raw == b'\x66\x90', 'unmodeled register exchange')
