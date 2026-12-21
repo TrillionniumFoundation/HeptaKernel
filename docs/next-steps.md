@@ -15,11 +15,14 @@ restoration are preserved; both callback paths retain the existing stack limits.
 The frozen `0950825` / `da1ceca` checkpoint completed 32 PC/Q35 boots,
 924 syscalls and 924 returns. Those totals belong to that frozen image.
 
-The independently rebuilt runtime101 image and its complete saved-report
-verification have passed. The current source-attributed ledger has 79 of 82
-targets qualified against the same native image, using explicitly identified
-observer source revisions. It is not a single-current-source 82-target result.
-The remaining targets are owned-path runtime and the two ioctl CLOEXEC targets.
+The independently rebuilt runtime101 image has prior complete saved-report
+verification. The current [source-attributed ledger](../validation/native-ioctl-cloexec-caller-r6-20261221/source-attributed-progress.json)
+records 80 of 82 completed targets against the same native image, using explicitly
+identified observer source revisions. It is not a single-current-source
+82-target result. The remaining targets are owned-path runtime and ioctl CLOEXEC
+runtime. The [original CLOEXEC caller target](../validation/native-ioctl-cloexec-caller-r6-20261221/README.md)
+completed 734 native caller entries, 668 real-owner calls and 430 successful
+CLOEXEC calls, with all 360 source inputs and 860 complete root blobs retained.
 The retained frame campaign completed 7,004 native calls; the corrected metadata
 observer completed 85,293 native calls. The stat guest rerun completed four
 PC/Q35 boots, 146 syscalls and 146 returns, including every final input reread.
@@ -32,13 +35,17 @@ guards and the ioctl receipt count. That preflight supplies no guest execution.
 The interrupted CLOEXEC R5 campaign retains all eight passing PC/Q35 case
 reports and 344 completed syscalls, but its final whole-target reread was
 cancelled. The owned-path R2 campaign similarly retains four cases and 122
-returns. Neither incomplete outer qualification contributes to the 79 targets.
+returns. Neither incomplete outer qualification contributes to the 80 targets.
 Both original output sets were archived without changing their FAIL reports.
 The selected predecessor report was subsequently found missing and restored
 byte-for-byte from the physical-claim archive (38,362,570 bytes, SHA256
 `4b009f18e9f1b743aaa2bd7c56695fe0c6f41e2dc08cc3f2784c83b95179c398`).
-Independent saved-case completion and original environment re-verification are
-still required; file restoration itself adds no execution or qualification.
+The original CLOEXEC caller Make target subsequently completed with exit zero,
+including its runtime prerequisite and final input checks. A later full dependency
+inventory found missing nested historical report files while every surviving
+artifact matched its recorded bytes. Exact report recovery and independent
+saved-case completion are still required for the two interrupted guest targets;
+file restoration itself adds no execution or qualification.
 
 The [callback-finish transport repair](../validation/callback-finish-transport-repair-20261221/README.md)
 now binds the preserved runtime100 direct-finish observer after runtime101
@@ -74,8 +81,10 @@ checks pass, including 65,056 bytes against the fixed 65,536-byte boot budget.
 Four positive PC/Q35 boots complete the full one-MiB zero and 308 original user
 syscalls; four separate initialized-data refusal boots preserve control, payload,
 guards and PMM before initialization. All eight boots and 153 separately
-categorized host entries have complete saved-observation replay. This candidate
-is not selected by the default runtime. The reserved range is excluded from the
+categorized host entries have complete saved-observation replay. The
+[physical-claim CI workflow](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50870395861)
+also passed the ordinary component rebuild, claim behavior and evidence retention
+steps. This candidate is not selected by the default runtime. The reserved range is excluded from the
 existing PMM rather than dynamically allocated. Mapping/retirement/activation,
 exclusive task leases and recovery remain the next integration boundary.
 
@@ -87,6 +96,16 @@ The [GitHub workflow on commit 1b1ba0f](https://github.com/TrillionniumFoundatio
 also passed the capture and complete-readback steps. Nonzero FS/GS restoration
 across two different task contexts is being implemented in a separate version;
 the old zero-TLS authority and its tests remain intact.
+
+The [retained-pair TLS transfer v2 state machine](native-tls-taskpair-transfer-v2.md)
+now freezes both complete owner roots, checks the full snapshot and FS/GS receipts,
+and requires a destination-root witness before advancing its separate transfer
+serial. The original one-object gate, seven ABI records and 36,256-byte stack
+bound pass with 1,858 ordinary machine-code calls and complete saved replay.
+All 1,082 evidence members and their original bytes were independently reread.
+The existing TLS workflow now includes this component. Synthetic witness success
+does not authenticate hardware; real two-address-space TLS restore and default
+runtime connection remain in the integration queue.
 
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete
