@@ -81,21 +81,36 @@ def observation_fixture(case):
     return value
 
 
-def journal_fixture(root):
+def journal_fixture(root, *, with_module=False):
     """Synthetic zero-filled parser specimen with independently supplied pages."""
     root = Path(root)
     _, machine, view, _ = ordinary_fixtures.journal_fixture(root)
-    case = subject.case_matrix()[0]
+    case = subject.case_matrix()[int(with_module)]
     symbols = view['physical_binding']['symbols']
     symbols.update(boot_request=0x5dd000, boot_work=0x5dd100)
     initial_pages = [0x1000000 + index * 4096 for index in range(6)]
     anonymous_pages = [0x1100000, 0x1102000]
-    loader = dict(rows=[[0, 67108864, 1, 1]], modules=[])
+    # Decode a synthetic loader through the original production parser so
+    # the journal fixture cannot invent a competing module record schema.
+    low = bytearray(1048576)
+    flags = 64 | (8 if with_module else 0)
+    struct.pack_into('<I', low, 0x1000, flags)
+    struct.pack_into('<II', low, 0x1000 + 44, 24, 0x1100)
+    struct.pack_into('<IQQI', low, 0x1100, 20, 0, 67108864, 1)
+    if with_module:
+        struct.pack_into('<II', low, 0x1000 + 20, 1, 0x1200)
+        struct.pack_into('<4I', low, 0x1200, 0x1200000, 0x1200000 + case['module_bytes'], 0, 0)
+    request = struct.pack('<4Q', 0x2badb002, 0x1000, 0x100000, 0x5de000)
+    loader = subject.original.pmm_observer.parse_handoff(
+        bytes(low), bytes(4096), request, request + bytes(16384 - 32), False)
     initial = dict(metadata=b'synthetic allocator metadata')
     claimed = dict(physical_pages=initial_pages)
     expected = dict(vm=SimpleNamespace(contents={p: bytes(4096) for p in anonymous_pages}))
     machine['dumps'].pop('snapshot-left-page')
     geometry = {'snapshot-reservation': (0x7ff000, 0x402000)}
+    if with_module:
+        first, last = loader['modules'][0]
+        geometry['module-0'] = (first, last - first)
     geometry.update({'allocated-user-' + n: (p, 4096) for n, p in zip(subject.support.USER_FRAME_NAMES, initial_pages, strict=True)})
     geometry.update({f'owned-fstat-anonymous-{p:08x}': (p, 4096) for p in anonymous_pages})
     for name, (address, size) in geometry.items():
@@ -104,7 +119,7 @@ def journal_fixture(root):
     machine['user_memory_dump_prediction'] = dict(physical_pages=initial_pages, bytes=24576,
         from_actual_loader_records_and_independent_allocator=True, from_native_claim_receipt=False)
     machine['owned_fstat_page_prediction'] = dict(initial_frames=initial_pages, anonymous_frames=anonymous_pages,
-        actual_loader_rows=loader['rows'], actual_loader_modules=[], original_metadata_sha256=subject.sha(initial['metadata']),
+        actual_loader_rows=loader['rows'], actual_loader_modules=loader['modules'], original_metadata_sha256=subject.sha(initial['metadata']),
         from_requests_and_independent_allocator=True, from_native_reply_or_page_tables=False,
         includes_freed_pages_with_retained_contents=True)
     early_dir = root / 'user-memory-prediction'; early_dir.mkdir(); roots = {}
@@ -289,6 +304,33 @@ class CurrentFstatBoundaries(unittest.TestCase):
             (self.root / 'qmp.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in changed_records))
             with self.assertRaises(ValueError):
                 subject.journal_binding(self.root, case, machine, view, {})
+
+    def test_module_journal_uses_original_parser_endpoints(self):
+        case, machine, view, records, predicted = journal_fixture(self.root, with_module=True)
+        self.assertEqual(predicted[0]['modules'], [(0x1200000, 0x1200400)])
+        with mock.patch.object(subject, '_predictions', return_value=predicted):
+            binding = subject.journal_binding(self.root, case, machine, view, {})
+            self.assertEqual(binding['dump_requests'], 19)
+            self.assertEqual(binding['guest_memory_or_register_writes'], 0)
+            saved_machine = json.loads(json.dumps(machine))
+            self.assertEqual(saved_machine['owned_fstat_page_prediction']['actual_loader_modules'],
+                             [[0x1200000, 0x1200400]])
+            self.assertEqual(subject.journal_binding(self.root, case, saved_machine, view, {}), binding)
+            for field, value in (('address', 0x1201000), ('bytes', 1023)):
+                changed = copy.deepcopy(machine); changed['dumps']['module-0'][field] = value
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    subject.journal_binding(self.root, case, changed, view, {})
+
+    def test_module_journal_rejects_changed_extent_and_record_schema(self):
+        case, machine, view, records, predicted = journal_fixture(self.root, with_module=True)
+        for module in ((0x1200000, 0x12003ff), [0x1200000, 0x1200400],
+                       dict(start=0x1200000, end=0x1200400, bytes=1024)):
+            changed_prediction = copy.deepcopy(predicted)
+            changed_prediction[0]['modules'] = [module]
+            changed = copy.deepcopy(machine)
+            changed['owned_fstat_page_prediction']['actual_loader_modules'] = [module]
+            with self.subTest(module=module), mock.patch.object(subject, '_predictions', return_value=changed_prediction), self.assertRaises(ValueError):
+                subject.journal_binding(self.root, case, changed, view, {})
 
     def test_journal_rejects_reply_mismatch_and_changed_source_dump(self):
         case, machine, view, records, predicted = journal_fixture(self.root)

@@ -407,8 +407,15 @@ def journal_binding(output, case, machine, view, fixture):
     geometry.update({f'owned-fstat-anonymous-{p:08x}': (p, 4096) for p in anonymous_pages})
     require(len(loader['modules']) == int(bool(case['module_bytes'])), 'Fstat module inventory differs')
     if case['module_bytes']:
-        module = loader['modules'][0]; integer(module['bytes'], case['module_bytes'], 'fstat module bytes')
-        geometry['module-0'] = (module['start'], module['bytes'])
+        # predictions() uses the unchanged PMM parser: (start, end) pairs,
+        # rather than the separate support.handoff() display dictionaries.
+        module = loader['modules'][0]
+        require(type(module) is tuple and len(module) == 2 and
+                all(type(value) is int for value in module) and
+                0 <= module[0] < module[1] <= 0xffffffff, 'Fstat module endpoint pair differs')
+        first, last = module
+        integer(last - first, case['module_bytes'], 'fstat module bytes')
+        geometry['module-0'] = (first, last - first)
     declared = machine['dumps']; require(set(declared) == set(geometry), 'Complete fstat dump inventory differs')
     expected_commands = {}
     def bind_dump(name, row, pair, directory, final):
