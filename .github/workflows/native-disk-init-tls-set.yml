@@ -179,6 +179,24 @@ jobs:
             --native-report build/tls-owned/coordinator-native/report.json \
             --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 \
             --output build/tls-owned/coordinator-normal
+      - name: Qualify the current syscall-frame adapter with the original owned providers
+        run: |
+          python3 -I -S -B tools/author_disk_init_tls_frame.py --check
+          python3 -I -S -B tests/disk_init_tls_frame_build_support.py \
+            --original-native-report build/tls-owned/coordinator-native/report.json \
+            --disjoint-compiler-dir build/tls-owned/disjoint \
+            --output build/tls-owned/frame-native
+          python3 -I -S -B tests/test_disk_init_tls_frame_host.py \
+            --native-report build/tls-owned/frame-native/report.json \
+            --output build/tls-owned/frame-host
+          python3 -I -S -B tests/test_disk_init_tls_frame_host.py \
+            --verify build/tls-owned/frame-host/report.json
+          python3 -I -S -B tests/test_disk_init_tls_frame_normal.py \
+            --native-report build/tls-owned/frame-native/report.json \
+            --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/tls-owned/frame-normal
+          python3 -I -S -B tests/test_disk_init_tls_frame_normal.py \
+            --verify build/tls-owned/frame-normal/report.json
       - name: Reread complete source and retained output bindings
         run: |
           python3 -I -S -B tools/tlscall_released_source.py \
