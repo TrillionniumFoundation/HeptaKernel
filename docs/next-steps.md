@@ -7,25 +7,73 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
-The published default is [runtime100](../validation/native-disk-init-loader-alias-start-runtime-20261220/README.md):
-100 objects, 25 assembly CALL sites, 962 selected static refusals and 32 PC/Q35
-boots completing 924 syscalls and returns. The saved loader replay verifies
-186 already-counted cases. Its 538 source identities, 100 ordered objects and
-both ELF images also match an independently built runtime cache.
+The published default is [runtime101](../validation/native-disk-init-callback-dispatch-runtime-20261221/README.md):
+101 native objects, 25 assembly CALL sites and 13 qualified compiler profiles.
+Native callback dispatch is integrated. The original finish-provider object,
+six full-width argument words, terminal exit publication and captured-frame
+restoration are preserved; both callback paths retain the existing stack limits.
+The frozen `0950825` / `da1ceca` checkpoint completed 32 PC/Q35 boots,
+924 syscalls and 924 returns. Those totals belong to that frozen image.
 
-1. Integrate native callback dispatch into the default image. Preserve the
-   original finish-provider object, six full-width argument words, original
-   exit publication and captured-frame restoration. Bind both terminal and
-   normal-return stack paths under the existing limits. Deterministic adapter
-   generation/assembly and 37 legacy-image stack projections already passed;
-   the complete new native image and guest qualification remain separate.
-2. Resolve the recorded cancellation of the 75-target matrix attempt before
-   continuing the 82-target obligation. Nine targets passed before
-   `test-disk-init-fault-stack` was terminated. Preserve the partial outputs
-   and identify actual execution and verified reuse separately. The pinned
-   Linux reference package is already published with two boots and 492 calls.
-3. Finish publishing the runtime98 binary/backing-dump archives, ordered-part
-   identities and verified restoration record alongside its existing reports.
+The fresh current-source 101-object build and complete saved-report verification
+have passed. Its 82-target matrix remains pending: 81 targets run separately
+from the cache campaign against the selected immutable report. The
+[current-consumer preflight](../validation/runtime101-current-consumers-20261221/README.md)
+also passes all 31 tests after correcting fifteen obsolete 100-object entry
+guards and the ioctl receipt count. That preflight does not supply guest
+execution credit.
+
+The [VM-transition ordinary-host campaign](../validation/default-task-domain-vm-transition-host-20261221/report.json)
+has completed 44 native compilations, all 6,136 actual calls and complete saved
+journal replay, including retained allocation lifetimes and whole guarded
+buffers. Its [original behavior workflow](../.github/workflows/native-default-task-domain-vm-transition-behavior.yml)
+now runs on `main` for the complete dependency set. Physical allocation,
+zero/retain order, live publication, commit authority and default syscall
+completion remain separate obligations.
+
+The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
+passed 905 fresh native invocations through the direct owner and complete
+32-object dispatch graph. Its default-runtime guest candidate is still under
+qualification; the host review did not select it as the default runtime.
+
+1. Complete and retain the current 82-target matrix on its exact source and
+   image. Preserve the earlier cancelled 75-target attempt and its nine completed
+   targets and the `test-disk-init-fault-stack` termination record under their
+   original identities. Record new execution and verified
+   reuse separately, including the separately run cache target. The pinned Linux
+   reference package retains its own two boots and 492 calls.
+2. Finish current-image guest qualification and review before admitting the
+   normalized-open candidate into the default runtime. Preserve the original
+   provider, complete dispatch graph, ABI and unchanged unrelated objects.
+3. Advance VM-transition integration beyond the completed ordinary-host
+   prerequisite: establish resident placement, whole-image stack fit, physical
+   allocation/zero/retain behavior and authenticated commit/syscall paths with
+   their own evidence.
+4. Finish publishing the retained runtime98 binary/backing-dump archives,
+   ordered-part identities and verified restoration record alongside its
+   existing reports.
+
+The [whole-Linux ledger](../compatibility/coverage.json) remains unchanged:
+
+| Obligation set | Total | In progress | Not implemented |
+| --- | ---: | ---: | ---: |
+| Acceptance gates | 17 | 12 | 5 |
+| x86-64 syscall rows | 422 | 40 | 382 |
+| Source families | 347 | 3 | 344 |
+
+`inventory_complete` and `full_rewrite_complete` remain false; full Linux
+acceptance remains **HOLD**.
+
+### Retained predecessor evidence
+
+The earlier [runtime100 loader-start checkpoint](../validation/native-disk-init-loader-alias-start-runtime-20261220/README.md)
+retains its 100 objects, 25 assembly CALL sites, 962 selected static refusals and
+32 PC/Q35 boots completing 924 syscalls and returns. Its saved loader replay
+verifies 186 already-counted cases. Its 538 source identities, 100 ordered
+objects and both ELF images also matched an independently built runtime cache.
+The callback preparation separately passed deterministic adapter generation
+and assembly plus 37 legacy-image stack projections. These historical results
+keep their original source and image identities.
 
 ## Remaining whole-Linux work
 

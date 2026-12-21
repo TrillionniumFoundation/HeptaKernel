@@ -158,8 +158,29 @@ stores the complete proof and rereads it by recomputation. Run
 `make test-disk-init-boot-stack` for independent analyzer controls and
 `make test-disk-init-runtime-cache` for stable-cache and proof-readback checks.
 
-The current composition binds 79 native objects over a 64-object base
-built under the same selected resource profile:
+The current default uses the [runtime101 callback-dispatch composition](native-disk-init-callback-dispatch-runtime.md):
+**101 native objects, 25 assembly CALL sites, and 13 qualified compiler profiles**.
+The new ordinary HIA dispatcher extends the exact 100-object predecessor and
+reuses the original callback-finish provider at object index 90. Its normal and
+terminal paths keep the existing captured-frame restoration, exit publication,
+stack capacities and margins.
+
+The [frozen runtime101 checkpoint](../validation/native-disk-init-callback-dispatch-runtime-20261221/README.md)
+records 32 PC/Q35 boots and 924 completed syscalls and returns on the
+`0950825` / `da1ceca` source pair. Those results retain that image identity.
+The fresh current-source build and complete saved verification have also
+completed; the current 82-target qualification matrix remains open. Build
+reports remain `BUILT` with `runtime_qualified: false`, and guest campaigns
+retain their own source and image bindings.
+
+### Retained 79-object ELF-preparation checkpoint
+
+The following composition and campaign counts describe their named predecessor
+checkpoints. Their nested preservation checks remain mandatory when the current
+101-object report authenticates those layers.
+
+The 79-object ELF-preparation checkpoint bound a 64-object base
+under the same selected resource profile:
 the unchanged-capacity
 32-object ordinary graph, an eight-object boot graph, a separate four-object
 PMM graph, two anonymous-policy objects, one ownership guard, sixteen
@@ -191,7 +212,7 @@ records thirty boots and 554 returns on its exact acquisition image, with the
 22 real-parser host cases distinguished from 297 controlled-parser cases.
 The acquisition build declared 355 inputs, including the previously omitted
 original binding, IRQ qualification and read-stage files. ELF preparation adds
-four source declarations, bringing the current total to 359. Retained usercopy frame and
+four source declarations, bringing that checkpoint's total to 359. Retained usercopy frame and
 provider reports are nested below `current/native/usercopy-runtime/`; the Make
 targets and workflow pass those current paths to existing host campaigns.
 
@@ -211,15 +232,15 @@ records 3,317 native calls and 56 actual boots with 1,692 completed returns,
 including retained regressions on the changed image. These finite campaigns
 leave the global Linux gate at HOLD.
 
-The current [ELF preparation contract](native-disk-init-exec-prepare.md) moves
+The [ELF preparation checkpoint](native-disk-init-exec-prepare.md) moved
 loader/layout ordering and entry publication into an ordinary HIA coordinator.
 Run `make test-native-disk-init-exec-prepare` and `make test-disk-init-runtime`.
 The [79-object checkpoint](../validation/native-disk-init-exec-prepare-20261213/README.md)
 records 208 native calls and 20 actual boots with 520 completed returns,
 including the retained FIONREAD runtime. All 78 predecessor object bytes remain
-identical. The nested predecessor verifier still requires exactly 78 objects;
-the outer composition and current entry points require exactly 79. The stack
-analyzer keeps its existing 64,192-byte reservation requirement.
+identical. Its nested predecessor verifier requires exactly 78 objects;
+that checkpoint's outer composition and entry points require exactly 79.
+Its stack analyzer requires the recorded 64,192-byte reservation.
 
 Bounded owned-page `pread64`/`pwrite64` are described in the
 [positional I/O contract](native-disk-init-owned-pio.md). The source-bound build
@@ -308,9 +329,11 @@ uses the separately locked exact privileged-import profile; the build binds its
 complete native text, metadata and imports without claiming a unified
 mixed-profile gate. See [the anonymous-runtime contract](native-disk-init-anon-runtime.md).
 
-This target needs twelve locked compiler profiles. The build records eleven
-top-level compiler identities and the separate IRQ-user compiler under its
-timer component. After the Core and
+### Reproduce the current compiler profiles
+
+The current target needs thirteen locked compiler profiles. The build records
+twelve top-level compiler identities and the separate IRQ-user compiler under
+its timer component. After the Core and
 kernel bootstraps above, reproduce the remaining profiles with the same two
 pinned source checkouts:
 
@@ -376,6 +399,18 @@ python3 -I -S -B tools/bootstrap_hia_bootcall.py \
   --anoncall-compiler-dir .toolchain/anoncall-compiler \
   --core-compiler .toolchain/compiler/native-compiler \
   --output .toolchain/bootcall-compiler
+python3 -I -S -B tools/bootstrap_hia_timercall.py \
+  --root .toolchain/hepta \
+  --kernel-compiler-dir .toolchain/kernel-compiler \
+  --views-compiler-dir .toolchain/link-views-compiler \
+  --subviews-compiler-dir .toolchain/link-subviews-compiler \
+  --disjoint-compiler-dir .toolchain/link-disjoint-compiler \
+  --vm-views-compiler-dir .toolchain/vm-views-compiler \
+  --user-views-compiler-dir .toolchain/user-views-compiler \
+  --anoncall-compiler-dir .toolchain/anoncall-compiler \
+  --bootcall-compiler-dir .toolchain/bootcall-compiler \
+  --core-compiler .toolchain/compiler/native-compiler \
+  --output .toolchain/timercall-compiler
 ```
 
 Each compiler bootstrap requires a fresh output directory. Existing validated
@@ -395,7 +430,8 @@ make disk-init-runtime \
   HEPTA_VM_VIEWS_COMPILER_DIR="$PWD/.toolchain/vm-views-compiler" \
   HEPTA_USER_VIEWS_COMPILER_DIR="$PWD/.toolchain/user-views-compiler" \
   HEPTA_ANONCALL_COMPILER_DIR="$PWD/.toolchain/anoncall-compiler" \
-  HEPTA_BOOTCALL_COMPILER_DIR="$PWD/.toolchain/bootcall-compiler"
+  HEPTA_BOOTCALL_COMPILER_DIR="$PWD/.toolchain/bootcall-compiler" \
+  HEPTA_TIMERCALL_COMPILER_DIR="$PWD/.toolchain/timercall-compiler"
 ```
 
 | Stable output path | Purpose |
@@ -412,11 +448,11 @@ compiler arguments selects a new revision. The report and both images share
 one atomically updated `current` selector. `DISK_INIT_RUNTIME_OUTPUT` selects
 another cache root, which must be empty or already managed by this wrapper.
 
-The direct builder, `tools/build_disk_init_runtime.py`, takes the same twelve
+The direct builder, `tools/build_disk_init_runtime.py`, takes the same thirteen
 compiler selections, including `--irq-compiler-dir`, `--vm-views-compiler-dir`,
-`--user-views-compiler-dir`, `--anoncall-compiler-dir` and
-`--bootcall-compiler-dir`, and `--output` for a fresh single-build directory. Its
-`--verify-only REPORT` operation reads back an existing build without QEMU and
+`--user-views-compiler-dir`, `--anoncall-compiler-dir`, `--bootcall-compiler-dir`
+and `--timercall-compiler-dir`. Use `--output` for a fresh single-build directory.
+Its `--verify-only REPORT` operation reads back an existing build without QEMU and
 accepts the stable report link above.
 
 `make test-native-disk-boot-memory test-disk-init-runtime-cache test-disk-init-runtime` adds the native
@@ -580,7 +616,7 @@ for direct commands, scalar caller preconditions and local-only evidence.
 
 ### Qualify the current anonymous-memory lifecycle
 
-With the ten compiler selections above, the current Make targets separate
+With the thirteen compiler selections above, the current Make targets separate
 ordinary-array reader qualification, host transactions and actual guest
 execution:
 

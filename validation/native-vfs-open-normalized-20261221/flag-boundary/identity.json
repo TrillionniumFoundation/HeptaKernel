@@ -1,0 +1,58 @@
+{
+  "admitted_low32_flag_mask": 591363,
+  "docs_baseline": {
+    "commit": "26a18ebbf7f22d2d700bf23bbfe5858ca58a9ca4",
+    "git_blob_sha1": "8477ab7544c6ffb5539bdf7ff3ea1ca14ef4af77",
+    "path": "docs/native-vfs-open-normalized.md"
+  },
+  "evidence": {
+    "compressed_sha256": "0a66d79b9c952aa3d5be2a72104a879c04be86bb18084dbc3c4175838c1ce996",
+    "compression": "gzip level 9; mtime=0",
+    "file": "report.json.gz",
+    "uncompressed_bytes": 14757,
+    "uncompressed_sha256": "829692fc92e75c79ad6581dc060b724bcc6e0f2b8ba4ee63b84caa85a3187e45"
+  },
+  "guest_calls": 0,
+  "host_linux_openat_calls": 70,
+  "interpretation": [
+    "Legacy Linux open/openat normalize O_PATH through build_open_how before build_open_flags tests O_CREAT|O_DIRECTORY.",
+    "The native raw O_CREAT|O_DIRECTORY precheck can return EINVAL for unsupported O_PATH/__O_TMPFILE combinations whose Linux errno differs.",
+    "These observations limit Linux equivalence to the declared profile and do not claim guest or pinned-kernel execution."
+  ],
+  "native_calls": 70,
+  "negative_control_flag": 64,
+  "observed_out_of_profile_flags": [
+    "O_PATH",
+    "__O_TMPFILE"
+  ],
+  "pinned_linux_calls": 0,
+  "schema": "heptakernel-native-vfs-open-flag-boundary-v1",
+  "scope": "Unsupported-flag semantic boundary; no admitted-profile widening",
+  "source_identity": {
+    "bytes": 41201,
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "excerpts": [
+      {
+        "first_line": 1182,
+        "last_line": 1199,
+        "text": "#define WILL_CREATE(flags)\t(flags & (O_CREAT | __O_TMPFILE))\n#define O_PATH_FLAGS\t\t(O_DIRECTORY | O_NOFOLLOW | O_PATH | O_CLOEXEC | O_EMPTYPATH)\n\ninline struct open_how build_open_how(int flags, umode_t mode)\n{\n\tstruct open_how how = {\n\t\t.flags = flags & VALID_OPEN_FLAGS,\n\t\t.mode = mode & S_IALLUGO,\n\t};\n\n\t/* O_PATH beats everything else. */\n\tif (how.flags & O_PATH)\n\t\thow.flags &= O_PATH_FLAGS;\n\t/* Modes should only be set for create-like flags. */\n\tif (!WILL_CREATE(how.flags))\n\t\thow.mode = 0;\n\treturn how;\n}"
+      },
+      {
+        "first_line": 1243,
+        "last_line": 1268,
+        "text": "\t} else {\n\t\tif (how->mode != 0)\n\t\t\treturn -EINVAL;\n\t\top->mode = 0;\n\t}\n\n\t/*\n\t * Block bugs where O_DIRECTORY | O_CREAT created regular files.\n\t * Note, that blocking O_DIRECTORY | O_CREAT here also protects\n\t * O_TMPFILE below which requires O_DIRECTORY being raised.\n\t */\n\tif ((flags & (O_DIRECTORY | O_CREAT)) == (O_DIRECTORY | O_CREAT))\n\t\treturn -EINVAL;\n\n\t/* Now handle the creative implementation of O_TMPFILE. */\n\tif (flags & __O_TMPFILE) {\n\t\t/*\n\t\t * In order to ensure programs get explicit errors when trying\n\t\t * to use O_TMPFILE on old kernels we enforce that O_DIRECTORY\n\t\t * is raised alongside __O_TMPFILE.\n\t\t */\n\t\tif (!(flags & O_DIRECTORY))\n\t\t\treturn -EINVAL;\n\t\tif (!(acc_mode & MAY_WRITE))\n\t\t\treturn -EINVAL;\n\t}"
+      },
+      {
+        "first_line": 1408,
+        "last_line": 1424,
+        "text": "static int do_sys_openat2(int dfd, const char __user *filename,\n\t\t\t  struct open_how *how)\n{\n\tstruct open_flags op;\n\tint err = build_open_flags(how, &op);\n\tif (unlikely(err))\n\t\treturn err;\n\n\tCLASS(filename_flags, name)(filename, op.lookup_flags);\n\treturn FD_ADD(how->flags, do_file_open(dfd, name, &op));\n}\n\nint do_sys_open(int dfd, const char __user *filename, int flags, umode_t mode)\n{\n\tstruct open_how how = build_open_how(flags, mode);\n\treturn do_sys_openat2(dfd, filename, &how);\n}"
+      }
+    ],
+    "git_blob_sha1": "6b1c14e684a93b2ec74e3b5f22fe7dd562a249e1",
+    "path": "fs/open.c",
+    "repository": "gregkh/linux",
+    "sha256": "cb7fb8c14ecdad66a3bd1c83f1c520dcf498991288edb597c12e67cd9f7371d6",
+    "url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/open.c"
+  },
+  "status": "PASS_SCOPE_CHECK"
+}

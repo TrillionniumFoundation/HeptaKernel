@@ -18,7 +18,7 @@ inode mappings are read from the request, rather than hardcoded in the resolver.
 | missing, missing/, missing/child | ENOENT when the first component is absent |
 | alpha with O_DIRECTORY | ENOTDIR |
 | missing with O_DIRECTORY | ENOENT |
-| O_CREAT combined with O_DIRECTORY | EINVAL before pathname, namespace, state or descriptor allocation |
+| O_CREAT combined with O_DIRECTORY within the declared flag profile | EINVAL before pathname, namespace, state or descriptor allocation |
 | O_CREAT without O_DIRECTORY | EOPNOTSUPP; creation remains unsupported |
 | /, ////, . or .. | EOPNOTSUPP; directory traversal remains unsupported |
 
@@ -39,6 +39,28 @@ The Linux sources used to establish the pathname and flag rules are the pinned
 and [fs/open.c](https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/open.c).
 The differential test records the kernel actually executed on the host and does
 not claim execution of that pinned source revision.
+
+### Flag-profile boundary
+
+Linux differential claims are limited to the declared low-32-bit flag mask
+591363 (0x90603: access mode, O_TRUNC, O_APPEND, O_CLOEXEC and O_DIRECTORY),
+plus the explicit negative controls for O_CREAT, within the supported resident
+namespace. O_PATH and O_TMPFILE creation are unsupported.
+
+In the pinned Linux source, legacy open/openat first call build_open_how, which
+removes O_CREAT and the tmpfile bit when O_PATH is present, before
+build_open_flags checks O_CREAT combined with O_DIRECTORY. The native owner
+checks that raw combination before rejecting unsupported flag bits. Its EINVAL
+outside the declared profile therefore does not establish Linux-equivalent
+error precedence. For example, O_PATH | O_CREAT | O_DIRECTORY produces ENOTDIR
+for a regular file and EFAULT for an invalid pathname pointer on the recorded
+Linux host, while this owner returns EINVAL for both.
+
+The retained [70-pair boundary evidence](../validation/native-vfs-open-normalized-20261221/flag-boundary/identity.json)
+records 70 actual native-owner calls and 70 raw host-Linux openat calls, and binds
+the exact pinned fs/open.c file. It is a scope check, with no guest execution or
+execution of the pinned Linux kernel. These unsupported combinations do not
+extend the provider's admitted flag profile.
 
 ## Source and selection identity
 
