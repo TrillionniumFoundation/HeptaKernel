@@ -21,6 +21,7 @@ include tools/ext2_vfs_disk_exec.mk
 include tools/disk_boot_memory.mk
 include tools/disk_init_runtime.mk
 include tools/disk_init_getcwd_owned_current_runtime.mk
+include tools/disk_init_getcwd_owned_current_fstat.mk
 include tools/brk_components.mk
 include tools/vm_views.mk
 include tools/crypto.mk
