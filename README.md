@@ -33,11 +33,27 @@ readback. Its FAIL record is preserved; the reviewed finalizer publishes a
 separate create-only BUILT record after complete re-verification, without
 recompiling native objects or claiming guest execution.
 
-Fresh runtime101 image-binding, stack and normal/read-only guest campaigns
-are running separately. **No runtime100 boot or syscall count is credited to
-runtime101.** The first runtime101 checkpoint remains
-`runtime_qualified=false` and `full_linux_acceptance=HOLD`; timer,
-loader-refusal, remaining bindings and the full target matrix remain open.
+Fresh qualification of the pinned runtime101 image has passed **24 real
+PC/Q35 boots, 616 syscalls and 616 completed returns**: 12 boots and 308
+calls/returns each on normal and read-only media. Both campaigns bind the
+same finalized report and full image bytes. Seven completed static campaigns
+have passed **301 refusal checks**: boot stack 48, callback-finish binding 62,
+exit-publish binding 53, syscall-exit stack 57, callback-finish stack 19,
+fault stack 40 and actual-image callback dispatch 22.
+
+Timer, loader-retirement refusal and the remaining binding campaigns are
+still running. Their provisional reports receive no completed-case credit.
+**No runtime100 boot or syscall count is credited to runtime101.** The
+aggregate checkpoint remains `runtime_qualified=false` and
+`full_linux_acceptance=HOLD`; the individual normal/read-only campaign PASS
+records do not close the full target matrix or Linux compatibility ledger.
+
+The Make entrypoint also accepts an explicit `DISK_INIT_RUNTIME_REPORT`
+without rebuilding or mutating the managed cache. Its 14 new offline tests
+bring the entrypoint regression run to **274 cases in nine suites**. Full
+production readback remains mandatory; stale source identities still fail.
+This later source change is not inserted into the frozen image-qualification
+checkout and requires its own current-source native build.
 
 See the [integration contract](docs/native-disk-init-callback-dispatch-runtime.md)
 and [identity checkpoint](validation/native-disk-init-callback-dispatch-runtime-20261221/README.md).
