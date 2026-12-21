@@ -12,6 +12,29 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Runtime101 source-attributed qualification — 2026-12-21
+
+The [runtime101 ledger](validation/runtime101-source-attributed-completion-20261221/README.md)
+now retains all **82 scoped qualification records**: 80 original completed
+targets and two independent saved-evidence completions. All 80 original
+reports were reread at their exact recorded identities; the archive preserves
+all 82 complete reports in 85 members and 142,974,789 original bytes.
+
+The [owned-path completion](validation/native-owned-stat-observer-20261221/guest-r2-path-saved-completion/README.md)
+qualifies 122 historical returns. The
+[CLOEXEC completion](validation/native-ioctl-cloexec-saved-completion-20261221/README.md)
+qualifies 344 historical returns across eight original PC/Q35 cases, with
+both original input-verifier calls, two Linux-reference replays, and all 40
+original/replayed observer outputs byte-identical. Its eight positive controls
+and 38 preserving refusals pass. Independent root readback covers all 2,172
+members and 197,847,280 original bytes in the two CLOEXEC evidence generations.
+
+These records retain their explicit source revisions and the same frozen
+101-object image. Saved completion adds no guest boot or syscall execution;
+the original failed reports and cancelled Make records remain unchanged.
+The next selected default candidate still requires its own current-source
+82-target execution. Full Linux acceptance remains **HOLD**.
+
 ## Complete-frame and owned-getcwd qualification — 2026-12-21
 
 The current ordinary frame passes **7,004 actual machine-code calls** across

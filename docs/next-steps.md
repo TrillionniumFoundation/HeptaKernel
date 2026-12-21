@@ -15,13 +15,15 @@ restoration are preserved; both callback paths retain the existing stack limits.
 The frozen `0950825` / `da1ceca` checkpoint completed 32 PC/Q35 boots,
 924 syscalls and 924 returns. Those totals belong to that frozen image.
 
-The independently rebuilt runtime101 image has prior complete saved-report
-verification. The current [source-attributed ledger](../validation/native-ioctl-cloexec-caller-r6-20261221/source-attributed-progress.json)
-records 80 of 82 completed targets against the same native image, using explicitly
-identified observer source revisions. It is not a single-current-source
-82-target result. The original owned-path and ioctl CLOEXEC Make campaigns
-retain their interrupted status; a separate owned-path saved-evidence
-qualification is now complete. The [original CLOEXEC caller target](../validation/native-ioctl-cloexec-caller-r6-20261221/README.md)
+The independently rebuilt runtime101 image now has a complete
+[source-attributed 82-target ledger](../validation/runtime101-source-attributed-completion-20261221/source-attributed-qualification.json).
+It combines 80 original completed targets with two independent saved-evidence
+qualifications for owned-path and CLOEXEC. All 80 prior complete reports were
+reread at their original identities (136,264,541 bytes); all 82 complete reports
+are retained in the [scoped receipt archive](../validation/runtime101-source-attributed-completion-20261221/README.md).
+The collection retains its explicit observer source domains and the original
+interrupted Make records; it is not a fresh single-current-source 82-target run.
+The [original CLOEXEC caller target](../validation/native-ioctl-cloexec-caller-r6-20261221/README.md)
 completed 734 native caller entries, 668 real-owner calls and 430 successful
 CLOEXEC calls, with all 360 source inputs and 860 complete root blobs retained.
 The retained frame campaign completed 7,004 native calls; the corrected metadata
@@ -54,10 +56,21 @@ It qualifies 122 historical returns against 553 frozen native source inputs,
 233 imported module origins and 168 original verifier-function bindings.
 All 44 replay regressions pass. The original FAIL/cancelled campaign and its
 Make exit remain unchanged; this separate qualification adds no guest boot or
-syscall execution. The CLOEXEC runtime still awaits its own complete saved
-evidence qualification. Recovery, original interrupted evidence and the new
+syscall execution. Recovery, original interrupted evidence and the path
 completion are retained in three complete capsules; the independent root review
 checked all 1,408 members and 865,000,753 original bytes.
+
+The [independent CLOEXEC saved completion](../validation/native-ioctl-cloexec-saved-completion-20261221/README.md)
+also completed both original input verifiers, both Linux-reference verifications,
+and the original complete memory observer for all eight retained PC/Q35 cases.
+It qualifies 344 historical returns, 96 ioctl calls and 64 CLOEXEC calls against
+579 source inputs, 237 module origins and 168 original verifier functions.
+All 40 generated observer files exactly reproduce their original bytes; eight
+saved-transport positive cases and 38 refusal controls pass. The original R5
+FAIL/cancelled result is retained separately. The two independent completions
+add no new guest execution and close the two remaining scoped evidence gaps.
+The aggregate archive preserves all 82 complete reports in 85 members totaling
+142,974,789 original bytes; full Linux acceptance remains HOLD.
 
 The [callback-finish transport repair](../validation/callback-finish-transport-repair-20261221/README.md)
 now binds the preserved runtime100 direct-finish observer after runtime101
@@ -147,22 +160,25 @@ ordinary authority campaign completed 362 entries and 297 refusals.
 Forty-four saved-copy controls and fourteen independent outer controls detected
 altered evidence. Root review reran all five original saved verifiers and read
 all 5,353 capsule members against their 133,637,745 original bytes. Four earlier
-experimental boots remain separately recorded. This cooperative single-BSP
-candidate is now included in TLS CI. Default runtime selection, actual physical
-workspace leases, asynchronous preemption, NMI/SMP/migration and postwrite
-recovery remain integration work.
+experimental boots remain separately recorded. The cooperative single-BSP
+candidate also passed the [complete TLS workflow on commit 60b21e6](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/50881510605),
+including original provider rebuilds, restore and authority checks, both protected
+dual-root guests and final source/output readback. Default runtime selection,
+actual physical workspace leases, asynchronous preemption, NMI/SMP/migration
+and postwrite recovery remain integration work.
 
 The [normalized-open independent review](../validation/native-vfs-open-normalized-20261221/independent/README.md)
 passed 905 fresh native invocations through the direct owner and complete
 32-object dispatch graph. Its default-runtime guest candidate is still under
 qualification; the host review did not select it as the default runtime.
 
-1. Complete and retain the current 82-target matrix on its exact source and
-   image. Preserve the earlier cancelled 75-target attempt and its nine completed
-   targets and the `test-disk-init-fault-stack` termination record under their
-   original identities. Record new execution and verified
-   reuse separately, including the separately run cache target. The pinned Linux
-   reference package retains its own two boots and 492 calls.
+1. Freeze the next selected default candidate's complete current source domain
+   and linked image, then qualify its 82-target matrix. The source-attributed
+   runtime101 evidence ledger is complete; a fresh single-current-source run
+   remains a distinct integration gate. Preserve the earlier cancelled campaigns
+   and termination records at their original identities. Record new execution
+   and verified reuse separately. The pinned Linux reference package retains
+   its own two boots and 492 calls.
 2. Finish current-image guest qualification and review before admitting the
    normalized-open candidate into the default runtime. Preserve the original
    provider, complete dispatch graph, ABI and unchanged unrelated objects.

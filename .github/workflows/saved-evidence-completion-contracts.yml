@@ -8,11 +8,15 @@ on:
       - .github/workflows/saved-evidence-completion-contracts.yml
       - tools/complete_disk_init_owned_path_evidence.py
       - tests/test_disk_init_owned_path_evidence_completion.py
+      - tools/complete_disk_init_ioctl_cloexec_evidence.py
+      - tests/test_disk_init_ioctl_cloexec_evidence_completion.py
   pull_request:
     paths:
       - .github/workflows/saved-evidence-completion-contracts.yml
       - tools/complete_disk_init_owned_path_evidence.py
       - tests/test_disk_init_owned_path_evidence_completion.py
+      - tools/complete_disk_init_ioctl_cloexec_evidence.py
+      - tests/test_disk_init_ioctl_cloexec_evidence_completion.py
 
 permissions:
   contents: read
@@ -31,3 +35,5 @@ jobs:
           persist-credentials: false
       - name: Check readonly QMP and exact saved-path replay contracts
         run: python3 -I -S -B tests/test_disk_init_owned_path_evidence_completion.py
+      - name: Check the exact shared helper binding for CLOEXEC replay
+        run: python3 -I -S -B -c 'import runpy; runpy.run_path("tools/complete_disk_init_ioctl_cloexec_evidence.py")["load_helpers"]()'
