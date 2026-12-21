@@ -113,6 +113,19 @@ steps. This candidate is not selected by the default runtime. The reserved range
 existing PMM rather than dynamically allocated. Mapping/retirement/activation,
 exclusive task leases and recovery remain the next integration boundary.
 
+The [shared kernel-configuration table planner](native-default-task-kernel-config-plan.md)
+now constructs and checks all 512 supervisor/NX leaves of the 4–6 MiB interval,
+including the read-only configuration page and all 16 receipt words. Its original
+one-object, two-ABI admission retains the fixed 24-object gate capacity and
+24,112/65,536-byte stack bound. The [ordinary host campaign](../validation/default-task-kernel-config-plan-host-20261221/README.md)
+completes 7,749 actual native calls in 5,783 groups, covering all 478 admissible
+configuration placements, all 4,224 nonempty-output byte positions, all 512
+corrupted leaves and all 16 corrupted receipt words. Whole backing buffers and
+guards are compared before and after every call; all 36 saved-record refusal
+controls pass. The complete trace and independent replay retain their exact
+inputs. This prepares the shared table bytes; actual two-root installation,
+physical ownership, TLB refresh and hardware permissions remain the next gate.
+
 The [CPL3 TLS capture binding](native-disk-init-tls-capture.md) has completed
 22 real SYSCALL captures in two PC/Q35 guests, including 16 FS/GS SET operations,
 four permission refusals and 20 user returns. Protected configuration and the

@@ -13,6 +13,7 @@ on:
       - docs/native-disk-init-tls-*.md
       - docs/native-tls-taskpair-*.md
       - docs/native-hia-tls-prelink.md
+      - docs/native-default-task-kernel-config-plan.md
       - validation/hia-tlscall-released-20261214/source-inputs.json
   pull_request:
     paths:
@@ -24,6 +25,7 @@ on:
       - docs/native-disk-init-tls-*.md
       - docs/native-tls-taskpair-*.md
       - docs/native-hia-tls-prelink.md
+      - docs/native-default-task-kernel-config-plan.md
       - validation/hia-tlscall-released-20261214/source-inputs.json
 
 permissions:
@@ -130,6 +132,18 @@ jobs:
             --kernel-compiler-dir "$GITHUB_WORKSPACE/build/tls-owned/kernel" \
             --disjoint-compiler-dir "$GITHUB_WORKSPACE/build/tls-owned/disjoint" \
             --output "$GITHUB_WORKSPACE/build/tls-owned/tlscall"
+      - name: Qualify the shared configuration page-table planner
+        run: |
+          python3 -I -S -B tools/author_default_task_kernel_config_plan.py
+          python3 -I -S -B tests/default_task_kernel_config_plan_build_support.py \
+            --core-compiler build/tls-owned/core/native-compiler \
+            --disjoint-compiler-dir build/tls-owned/disjoint \
+            --output build/tls-owned/config-plan-native
+          python3 -I -S -B tests/test_default_task_kernel_config_plan_host.py \
+            --native-report build/tls-owned/config-plan-native/report.json \
+            --output build/tls-owned/config-plan-host
+          python3 -I -S -B tests/test_default_task_kernel_config_plan_host.py \
+            --verify build/tls-owned/config-plan-host/report.json
       - name: Rebuild the qualified typed privileged producer
         run: |
           python3 -I -S -B tools/prepare_x86_tls_snapshot_compiler.py \
@@ -321,6 +335,8 @@ jobs:
             --verify build/tls-owned/taskpair-normal/report.json
       - name: Reread complete source and retained output bindings
         run: |
+          python3 -I -S -B tests/test_default_task_kernel_config_plan_host.py \
+            --verify build/tls-owned/config-plan-host/report.json
           python3 -I -S -B tests/test_disk_init_tls_callback_v3_capture.py \
             --verify build/tls-owned/callback-v3-capture/report.json
           python3 -I -S -B tests/test_disk_init_tls_callback_v3_saved_types.py \

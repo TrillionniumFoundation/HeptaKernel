@@ -1,0 +1,435 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_default_task_kernel_config_plan,native_default_task_kernel_config_plan_check)
+fn native_default_task_kernel_config_plan(request:readbuf,table:mutbuf,receipt:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,table:mutbuf,receipt:mutbuf)
+  request_len:usize = buffer.len(request)
+  request_size:usize = const() {"value":64}
+  request_ok:bool = compare.eq(request_len,request_size)
+  table_len:usize = buffer.len(table)
+  table_size:usize = const() {"value":4096}
+  table_ok:bool = compare.eq(table_len,table_size)
+  receipt_len:usize = buffer.len(receipt)
+  receipt_size:usize = const() {"value":128}
+  receipt_ok:bool = compare.eq(receipt_len,receipt_size)
+  pair:bool = bool.and(request_ok,table_ok)
+  shapes:bool = bool.and(pair,receipt_ok)
+  branch shapes admit(request,table,receipt) shape()
+block admit(a_request:readbuf,a_table:mutbuf,a_receipt:mutbuf)
+  valid:bool = call(a_request) {"function":"kcp_request_valid"}
+  branch valid work(a_request,a_table,a_receipt) shape()
+block work(w_request:readbuf,w_table:mutbuf,w_receipt:mutbuf)
+  result:u64 = call(w_request,w_table,w_receipt) {"function":"kcp_prepare"}
+  ret(result)
+block shape()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_default_task_kernel_config_plan_check(request:readbuf,table:readbuf,receipt:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(request:readbuf,table:readbuf,receipt:readbuf)
+  request_len:usize = buffer.len(request)
+  request_size:usize = const() {"value":64}
+  request_ok:bool = compare.eq(request_len,request_size)
+  table_len:usize = buffer.len(table)
+  table_size:usize = const() {"value":4096}
+  table_ok:bool = compare.eq(table_len,table_size)
+  receipt_len:usize = buffer.len(receipt)
+  receipt_size:usize = const() {"value":128}
+  receipt_ok:bool = compare.eq(receipt_len,receipt_size)
+  pair:bool = bool.and(request_ok,table_ok)
+  shapes:bool = bool.and(pair,receipt_ok)
+  branch shapes admit(request,table,receipt) shape()
+block admit(a_request:readbuf,a_table:readbuf,a_receipt:readbuf)
+  valid:bool = call(a_request) {"function":"kcp_request_valid"}
+  branch valid work(a_request,a_table,a_receipt) shape()
+block work(w_request:readbuf,w_table:readbuf,w_receipt:readbuf)
+  result:u64 = call(w_request,w_table,w_receipt) {"function":"kcp_check"}
+  ret(result)
+block shape()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn kcp_read(bytes:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:readbuf,at:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,zero,zero)
+block loop(loop_bytes:readbuf,base:usize,index:u64,value:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,base,index,value) done(value)
+block octet(octet_bytes:readbuf,octet_base:usize,octet_index:u64,octet_value:u64)
+  index_size:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,index_size)
+  byte:u8 = buffer.load(octet_bytes,position)
+  widened:u64 = int.cast(byte) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  assembled:u64 = bit.or(octet_value,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,next,assembled)
+block done(result:u64)
+  ret(result)
+end
+fn kcp_read_mut(bytes:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(bytes:mutbuf,at:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,zero,zero)
+block loop(loop_bytes:mutbuf,base:usize,index:u64,value:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(index,width)
+  branch more octet(loop_bytes,base,index,value) done(value)
+block octet(octet_bytes:mutbuf,octet_base:usize,octet_index:u64,octet_value:u64)
+  index_size:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,index_size)
+  byte:u8 = buffer.load(octet_bytes,position)
+  widened:u64 = int.cast(byte) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shl.checked(widened,shift)
+  assembled:u64 = bit.or(octet_value,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,next,assembled)
+block done(result:u64)
+  ret(result)
+end
+fn kcp_write(bytes:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(bytes:mutbuf,at:usize,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(bytes,at,value,zero)
+block loop(loop_bytes:mutbuf,base:usize,data:u64,index:u64)
+  count:u64 = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more octet(loop_bytes,base,data,index) done()
+block octet(octet_bytes:mutbuf,octet_base:usize,octet_data:u64,octet_index:u64)
+  at_index:usize = int.cast(octet_index) {"mode":"wrap"}
+  position:usize = int.add.wrap(octet_base,at_index)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(octet_index,eight)
+  shifted:u64 = int.shr.checked(octet_data,shift)
+  byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(octet_bytes,position,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(octet_index,one)
+  jump loop(octet_bytes,octet_base,octet_data,next)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn kcp_request_valid(request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(request:readbuf)
+  off0:usize = const() {"value":0}
+  q0:u64 = call(request,off0) {"function":"kcp_read"}
+  off1:usize = const() {"value":8}
+  q1:u64 = call(request,off1) {"function":"kcp_read"}
+  off2:usize = const() {"value":16}
+  q2:u64 = call(request,off2) {"function":"kcp_read"}
+  off3:usize = const() {"value":24}
+  q3:u64 = call(request,off3) {"function":"kcp_read"}
+  off4:usize = const() {"value":32}
+  q4:u64 = call(request,off4) {"function":"kcp_read"}
+  off5:usize = const() {"value":40}
+  q5:u64 = call(request,off5) {"function":"kcp_read"}
+  off6:usize = const() {"value":48}
+  q6:u64 = call(request,off6) {"function":"kcp_read"}
+  off7:usize = const() {"value":56}
+  q7:u64 = call(request,off7) {"function":"kcp_read"}
+  want0:u64 = const() {"value":3544386032604760904}
+  check0:bool = compare.eq(q0,want0)
+  want1:u64 = const() {"value":1}
+  check1:bool = compare.eq(q1,want1)
+  want2:u64 = const() {"value":4194304}
+  check2:bool = compare.eq(q2,want2)
+  want3:u64 = const() {"value":2097152}
+  check3:bool = compare.eq(q3,want3)
+  want7:u64 = const() {"value":0}
+  check7:bool = compare.eq(q7,want7)
+  lower:u64 = const() {"value":4194304}
+  ceiling:u64 = const() {"value":6152192}
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  joined0:u64 = bit.or(q4,q5)
+  joined1:u64 = bit.or(joined0,q6)
+  bits:u64 = bit.and(joined1,mask)
+  aligned:bool = compare.eq(bits,zero)
+  config_lower:bool = compare.ge(q4,lower)
+  table_lower:bool = compare.ge(q5,lower)
+  config_upper:bool = compare.lt(q4,q6)
+  table_upper:bool = compare.lt(q5,q6)
+  end_lower:bool = compare.gt(q6,lower)
+  end_upper:bool = compare.le(q6,ceiling)
+  distinct:bool = compare.ne(q4,q5)
+  all0:bool = bool.and(check0,check1)
+  all1:bool = bool.and(all0,check2)
+  all2:bool = bool.and(all1,check3)
+  all3:bool = bool.and(all2,check7)
+  all4:bool = bool.and(all3,aligned)
+  all5:bool = bool.and(all4,config_lower)
+  all6:bool = bool.and(all5,table_lower)
+  all7:bool = bool.and(all6,config_upper)
+  all8:bool = bool.and(all7,table_upper)
+  all9:bool = bool.and(all8,end_lower)
+  all10:bool = bool.and(all9,end_upper)
+  all11:bool = bool.and(all10,distinct)
+  ret(all11)
+end
+fn kcp_leaf(config:u64,index:u64) -> (u64) effects() entry(start)
+block start(config:u64,index:u64)
+  base:u64 = const() {"value":4194304}
+  page:u64 = const() {"value":4096}
+  offset:u64 = int.mul.wrap(index,page)
+  physical:u64 = int.add.wrap(base,offset)
+  readonly:bool = compare.eq(physical,config)
+  read_flags:u64 = const() {"value":9223372036854775809}
+  write_flags:u64 = const() {"value":9223372036854775811}
+  flags:u64 = select(readonly,read_flags,write_flags)
+  entry:u64 = bit.or(physical,flags)
+  ret(entry)
+end
+fn kcp_zero(bytes:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(bytes:mutbuf)
+  zero:usize = const() {"value":0}
+  jump loop(bytes,zero)
+block loop(loop_bytes:mutbuf,index:usize)
+  length:usize = buffer.len(loop_bytes)
+  more:bool = compare.lt(index,length)
+  branch more octet(loop_bytes,index) valid()
+block octet(octet_bytes:mutbuf,at:usize)
+  value:u8 = buffer.load(octet_bytes,at)
+  blank:u8 = const() {"value":0}
+  equal:bool = compare.eq(value,blank)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,one)
+  branch equal loop(octet_bytes,next) invalid()
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn kcp_receipt_word(request:readbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(request:readbuf,index:u64)
+  jump choose0(request,index)
+block choose0(req0:readbuf,idx0:u64)
+  number0:u64 = const() {"value":0}
+  match0:bool = compare.eq(idx0,number0)
+  branch match0 value0(req0) choose1(req0,idx0)
+block choose1(req1:readbuf,idx1:u64)
+  number1:u64 = const() {"value":1}
+  match1:bool = compare.eq(idx1,number1)
+  branch match1 value1(req1) choose2(req1,idx1)
+block choose2(req2:readbuf,idx2:u64)
+  number2:u64 = const() {"value":2}
+  match2:bool = compare.eq(idx2,number2)
+  branch match2 value2(req2) choose3(req2,idx2)
+block choose3(req3:readbuf,idx3:u64)
+  number3:u64 = const() {"value":3}
+  match3:bool = compare.eq(idx3,number3)
+  branch match3 value3(req3) choose4(req3,idx3)
+block choose4(req4:readbuf,idx4:u64)
+  number4:u64 = const() {"value":4}
+  match4:bool = compare.eq(idx4,number4)
+  branch match4 value4(req4) choose5(req4,idx4)
+block choose5(req5:readbuf,idx5:u64)
+  number5:u64 = const() {"value":5}
+  match5:bool = compare.eq(idx5,number5)
+  branch match5 value5(req5) choose6(req5,idx5)
+block choose6(req6:readbuf,idx6:u64)
+  number6:u64 = const() {"value":6}
+  match6:bool = compare.eq(idx6,number6)
+  branch match6 value6(req6) choose7(req6,idx6)
+block choose7(req7:readbuf,idx7:u64)
+  number7:u64 = const() {"value":7}
+  match7:bool = compare.eq(idx7,number7)
+  branch match7 value7(req7) choose8(req7,idx7)
+block choose8(req8:readbuf,idx8:u64)
+  number8:u64 = const() {"value":8}
+  match8:bool = compare.eq(idx8,number8)
+  branch match8 value8(req8) choose9(req8,idx8)
+block choose9(req9:readbuf,idx9:u64)
+  number9:u64 = const() {"value":9}
+  match9:bool = compare.eq(idx9,number9)
+  branch match9 value9(req9) choose10(req9,idx9)
+block choose10(req10:readbuf,idx10:u64)
+  number10:u64 = const() {"value":10}
+  match10:bool = compare.eq(idx10,number10)
+  branch match10 value10(req10) choose11(req10,idx10)
+block choose11(req11:readbuf,idx11:u64)
+  number11:u64 = const() {"value":11}
+  match11:bool = compare.eq(idx11,number11)
+  branch match11 value11(req11) choose12(req11,idx11)
+block choose12(req12:readbuf,idx12:u64)
+  number12:u64 = const() {"value":12}
+  match12:bool = compare.eq(idx12,number12)
+  branch match12 value12(req12) choose13(req12,idx12)
+block choose13(req13:readbuf,idx13:u64)
+  number13:u64 = const() {"value":13}
+  match13:bool = compare.eq(idx13,number13)
+  branch match13 value13(req13) choose14(req13,idx13)
+block choose14(req14:readbuf,idx14:u64)
+  number14:u64 = const() {"value":14}
+  match14:bool = compare.eq(idx14,number14)
+  branch match14 value14(req14) choose15(req14,idx14)
+block choose15(req15:readbuf,idx15:u64)
+  jump value15(req15)
+block value0(value_req0:readbuf)
+  result0:u64 = const() {"value":3544386028309793608}
+  ret(result0)
+block value1(value_req1:readbuf)
+  result1:u64 = const() {"value":1}
+  ret(result1)
+block value2(value_req2:readbuf)
+  result2:u64 = const() {"value":128}
+  ret(result2)
+block value3(value_req3:readbuf)
+  result3:u64 = const() {"value":4096}
+  ret(result3)
+block value4(value_req4:readbuf)
+  value_offset4:usize = const() {"value":32}
+  input4:u64 = call(value_req4,value_offset4) {"function":"kcp_read"}
+  ret(input4)
+block value5(value_req5:readbuf)
+  value_offset5:usize = const() {"value":40}
+  input5:u64 = call(value_req5,value_offset5) {"function":"kcp_read"}
+  ret(input5)
+block value6(value_req6:readbuf)
+  value_offset6:usize = const() {"value":48}
+  input6:u64 = call(value_req6,value_offset6) {"function":"kcp_read"}
+  ret(input6)
+block value7(value_req7:readbuf)
+  value_offset7:usize = const() {"value":40}
+  input7:u64 = call(value_req7,value_offset7) {"function":"kcp_read"}
+  flags7:u64 = const() {"value":9223372036854775811}
+  result7:u64 = bit.or(input7,flags7)
+  ret(result7)
+block value8(value_req8:readbuf)
+  result8:u64 = const() {"value":4194304}
+  ret(result8)
+block value9(value_req9:readbuf)
+  result9:u64 = const() {"value":2097152}
+  ret(result9)
+block value10(value_req10:readbuf)
+  value_offset10:usize = const() {"value":32}
+  input10:u64 = call(value_req10,value_offset10) {"function":"kcp_read"}
+  base10:u64 = const() {"value":4194304}
+  delta10:u64 = int.sub.wrap(input10,base10)
+  shift10:u64 = const() {"value":12}
+  result10:u64 = int.shr.checked(delta10,shift10)
+  ret(result10)
+block value11(value_req11:readbuf)
+  value_offset11:usize = const() {"value":32}
+  input11:u64 = call(value_req11,value_offset11) {"function":"kcp_read"}
+  flags11:u64 = const() {"value":9223372036854775809}
+  result11:u64 = bit.or(input11,flags11)
+  ret(result11)
+block value12(value_req12:readbuf)
+  result12:u64 = const() {"value":9223372036854775811}
+  ret(result12)
+block value13(value_req13:readbuf)
+  result13:u64 = const() {"value":512}
+  ret(result13)
+block value14(value_req14:readbuf)
+  result14:u64 = const() {"value":6152192}
+  ret(result14)
+block value15(value_req15:readbuf)
+  result15:u64 = const() {"value":0}
+  ret(result15)
+end
+fn kcp_prepare(request:readbuf,table:mutbuf,receipt:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,table:mutbuf,receipt:mutbuf)
+  table_blank:bool = call(table) {"function":"kcp_zero"}
+  branch table_blank receipt_test(request,table,receipt) busy()
+block receipt_test(r_request:readbuf,r_table:mutbuf,r_receipt:mutbuf)
+  receipt_blank:bool = call(r_receipt) {"function":"kcp_zero"}
+  branch receipt_blank write(r_request,r_table,r_receipt) busy()
+block write(w_request:readbuf,w_table:mutbuf,w_receipt:mutbuf)
+  result:u64 = call(w_request,w_table,w_receipt) {"function":"kcp_emit"}
+  ret(result)
+block busy()
+  error:u64 = const() {"value":18446744073709551600}
+  ret(error)
+end
+fn kcp_emit(request:readbuf,table:mutbuf,receipt:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,table:mutbuf,receipt:mutbuf)
+  config_offset:usize = const() {"value":32}
+  config:u64 = call(request,config_offset) {"function":"kcp_read"}
+  zero:u64 = const() {"value":0}
+  jump tables(request,table,receipt,config,zero)
+block tables(t_request:readbuf,t_table:mutbuf,t_receipt:mutbuf,t_config:u64,t_index:u64)
+  count:u64 = const() {"value":512}
+  more:bool = compare.lt(t_index,count)
+  first:u64 = const() {"value":1}
+  branch more table_word(t_request,t_table,t_receipt,t_config,t_index) receipts(t_request,t_table,t_receipt,first)
+block table_word(w_request:readbuf,w_table:mutbuf,w_receipt:mutbuf,w_config:u64,w_index:u64)
+  leaf:u64 = call(w_config,w_index) {"function":"kcp_leaf"}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(w_index,eight)
+  position:usize = int.cast(offset) {"mode":"wrap"}
+  written:u32 = call(w_table,position,leaf) {"function":"kcp_write"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(w_index,one)
+  jump tables(w_request,w_table,w_receipt,w_config,next)
+block receipts(r_request:readbuf,r_table:mutbuf,r_receipt:mutbuf,r_index:u64)
+  receipt_count:u64 = const() {"value":16}
+  receipt_more:bool = compare.lt(r_index,receipt_count)
+  branch receipt_more receipt_word(r_request,r_table,r_receipt,r_index) publish(r_table,r_receipt)
+block receipt_word(v_request:readbuf,v_table:mutbuf,v_receipt:mutbuf,v_index:u64)
+  value:u64 = call(v_request,v_index) {"function":"kcp_receipt_word"}
+  width:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(v_index,width)
+  at:usize = int.cast(displacement) {"mode":"wrap"}
+  saved:u32 = call(v_receipt,at,value) {"function":"kcp_write"}
+  step:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(v_index,step)
+  jump receipts(v_request,v_table,v_receipt,following)
+block publish(p_table:mutbuf,p_receipt:mutbuf)
+  magic:u64 = const() {"value":3544386028309793608}
+  origin:usize = const() {"value":0}
+  committed:u32 = call(p_receipt,origin,magic) {"function":"kcp_write"}
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn kcp_check(request:readbuf,table:readbuf,receipt:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(request:readbuf,table:readbuf,receipt:readbuf)
+  config_at:usize = const() {"value":32}
+  config:u64 = call(request,config_at) {"function":"kcp_read"}
+  zero:u64 = const() {"value":0}
+  jump tables(request,table,receipt,config,zero)
+block tables(t_request:readbuf,t_table:readbuf,t_receipt:readbuf,t_config:u64,t_index:u64)
+  count:u64 = const() {"value":512}
+  more:bool = compare.lt(t_index,count)
+  first:u64 = const() {"value":0}
+  branch more table_word(t_request,t_table,t_receipt,t_config,t_index) receipts(t_request,t_table,t_receipt,first)
+block table_word(w_request:readbuf,w_table:readbuf,w_receipt:readbuf,w_config:u64,w_index:u64)
+  expected:u64 = call(w_config,w_index) {"function":"kcp_leaf"}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(w_index,eight)
+  position:usize = int.cast(offset) {"mode":"wrap"}
+  actual:u64 = call(w_table,position) {"function":"kcp_read"}
+  equal:bool = compare.eq(actual,expected)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(w_index,one)
+  branch equal tables(w_request,w_table,w_receipt,w_config,next) mismatch()
+block receipts(r_request:readbuf,r_table:readbuf,r_receipt:readbuf,r_index:u64)
+  receipt_count:u64 = const() {"value":16}
+  receipt_more:bool = compare.lt(r_index,receipt_count)
+  branch receipt_more receipt_word(r_request,r_table,r_receipt,r_index) success()
+block receipt_word(v_request:readbuf,v_table:readbuf,v_receipt:readbuf,v_index:u64)
+  wanted:u64 = call(v_request,v_index) {"function":"kcp_receipt_word"}
+  width:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(v_index,width)
+  at:usize = int.cast(displacement) {"mode":"wrap"}
+  got:u64 = call(v_receipt,at) {"function":"kcp_read"}
+  same:bool = compare.eq(got,wanted)
+  step:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(v_index,step)
+  branch same receipts(v_request,v_table,v_receipt,following) mismatch()
+block success()
+  okay:u64 = const() {"value":0}
+  ret(okay)
+block mismatch()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+end
