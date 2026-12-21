@@ -1,0 +1,24 @@
+{
+  "schema": "heptakernel.task-accounting-owner-abi.v1",
+  "source": "src/task_accounting_owner.hepta",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source_sha256": "0090b0b85d9d158923210bbfdc8dec128623842af3d08c015140b6af3d75561b",
+  "exports": [
+    {"name": "native_task_accounting_init", "parameters": ["readbuf", "mutbuf"], "root_bytes": [32, 328], "result": "u64", "effects": ["read", "write", "trap"]},
+    {"name": "native_task_accounting_publish", "parameters": ["readbuf", "mutbuf"], "root_bytes": [208, 328], "result": "u64", "effects": ["read", "write", "trap"]},
+    {"name": "native_task_accounting_snapshot", "parameters": ["readbuf", "readbuf", "mutbuf"], "root_bytes": [32, 328, 264], "result": "u64", "effects": ["read", "write", "trap"]}
+  ],
+  "imports": [],
+  "config_words": ["version_1", "pid_1_to_INT_MAX", "nonzero_incarnation", "page_shift_10_to_63"],
+  "owner_bytes": 328,
+  "owner_header_words": ["magic_HIAACO01", "version_1", "pid", "incarnation", "nonzero_revision", "page_shift", "reserved_0", "reserved_0"],
+  "records": [{"name": "SELF", "offset": 64, "bytes": 88}, {"name": "CHILDREN", "offset": 152, "bytes": 88}, {"name": "THREAD", "offset": 240, "bytes": 88}],
+  "request_prefix_words": ["version_1", "pid", "incarnation", "expected_revision"],
+  "publication_payload": [{"name": "own", "offset": 32, "bytes": 88}, {"name": "children", "offset": 120, "bytes": 88}],
+  "status_codes_signed": {"success": 0, "invalid": -22, "owner_noncanonical": -5, "stale": -11, "revision_exhausted": -75, "initial_allocation_nonzero": -114},
+  "invariants": {"single_thread_process_leader_only": true, "SELF_equals_THREAD_complete_bytes": true, "CHILDREN_independent": true, "revision_nonwrapping": true, "all_fallible_checks_precede_stores": true, "normal_refusal_preserves_entire_mutable_root": true, "snapshot_has_three_raw88_records": true},
+  "ownership": {"exclusive_serialization_required": true, "live_stable_fully_allocated_roots_required": true, "mutable_roots_disjoint_from_all_roots": true, "supplied_handle_comparison_is_not_scheduler_authentication": true, "publication_is_concurrently_atomic": false},
+  "unchanged_providers": {"src/task_getrusage_values_step.hepta": "1bf2290e7227ad3b87535c918fff91745c0fb7822c5f492d2590f041add49836", "src/task_rusage_values.hepta": "037eba66890910ecf296688865dc14f69cbcdb2330ae73d28189d72e11ebf27f"},
+  "stack_policy": {"fixed_bytes": 65536, "minimum_capacity_multiple": 3, "additional_reserve_bytes": 4096, "complete_graph_fresh_measurement_required": true},
+  "runtime_scope": {"default_dispatch_changed": false, "live_accounting_sampled": false, "guest_execution_claimed": false, "physical_usercopy_claimed": false, "full_linux_acceptance": "HOLD"}
+}

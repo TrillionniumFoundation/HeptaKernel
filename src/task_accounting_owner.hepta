@@ -1,0 +1,495 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_accounting_init,native_task_accounting_publish,native_task_accounting_snapshot)
+fn native_task_accounting_init(config:readbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,state:mutbuf)
+  v1:usize = buffer.len(config)
+  v2:usize = const() {"value":32}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(state)
+  v5:usize = const() {"value":328}
+  v6:bool = compare.eq(v4,v5)
+  v7:bool = const() {"value":true}
+  v8:bool = bool.and(v7,v3)
+  v9:bool = bool.and(v8,v6)
+  branch v9 valid(config,state) invalid()
+block valid(vconfig:readbuf,vstate:mutbuf)
+  v10:bool = call(vconfig) {"function":"ao_config_valid"}
+  branch v10 empty(vconfig,vstate) invalid()
+block empty(econfig:readbuf,estate:mutbuf)
+  v11:usize = const() {"value":0}
+  v12:usize = const() {"value":328}
+  v13:readbuf = borrow.read_range(estate,v11,v12)
+  v14:bool = call(v13) {"function":"ao_zero"}
+  _ = loan.end(v13)
+  branch v14 write(econfig,estate) occupied()
+block write(wconfig:readbuf,wstate:mutbuf)
+  v15:u64 = const() {"value":24}
+  v16:u64 = call(wconfig,v15) {"function":"ao_read64"}
+  v17:u64 = const() {"value":1}
+  v18:u64 = const() {"value":8}
+  v19:u32 = call(wstate,v18,v17) {"function":"ao_write64"}
+  v20:u64 = const() {"value":8}
+  v21:u64 = call(wconfig,v20) {"function":"ao_read64"}
+  v22:u64 = const() {"value":16}
+  v23:u32 = call(wstate,v22,v21) {"function":"ao_write64"}
+  v24:u64 = const() {"value":16}
+  v25:u64 = call(wconfig,v24) {"function":"ao_read64"}
+  v26:u64 = const() {"value":24}
+  v27:u32 = call(wstate,v26,v25) {"function":"ao_write64"}
+  v28:u64 = const() {"value":1}
+  v29:u64 = const() {"value":32}
+  v30:u32 = call(wstate,v29,v28) {"function":"ao_write64"}
+  v31:u64 = const() {"value":40}
+  v32:u32 = call(wstate,v31,v16) {"function":"ao_write64"}
+  v33:u64 = const() {"value":1}
+  v34:u64 = const() {"value":64}
+  v35:u32 = call(wstate,v34,v33) {"function":"ao_write64"}
+  v36:u64 = const() {"value":72}
+  v37:u32 = call(wstate,v36,v16) {"function":"ao_write64"}
+  v38:u64 = const() {"value":1}
+  v39:u64 = const() {"value":152}
+  v40:u32 = call(wstate,v39,v38) {"function":"ao_write64"}
+  v41:u64 = const() {"value":160}
+  v42:u32 = call(wstate,v41,v16) {"function":"ao_write64"}
+  v43:u64 = const() {"value":1}
+  v44:u64 = const() {"value":240}
+  v45:u32 = call(wstate,v44,v43) {"function":"ao_write64"}
+  v46:u64 = const() {"value":248}
+  v47:u32 = call(wstate,v46,v16) {"function":"ao_write64"}
+  v48:u64 = const() {"value":3544420057016781128}
+  v49:u64 = const() {"value":0}
+  v50:u32 = call(wstate,v49,v48) {"function":"ao_write64"}
+  v51:u64 = const() {"value":0}
+  ret(v51)
+block invalid()
+  v52:u64 = const() {"value":18446744073709551594}
+  ret(v52)
+block occupied()
+  v53:u64 = const() {"value":18446744073709551502}
+  ret(v53)
+end
+fn native_task_accounting_publish(request:readbuf,state:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,state:mutbuf)
+  v1:usize = buffer.len(request)
+  v2:usize = const() {"value":208}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(state)
+  v5:usize = const() {"value":328}
+  v6:bool = compare.eq(v4,v5)
+  v7:bool = const() {"value":true}
+  v8:bool = bool.and(v7,v3)
+  v9:bool = bool.and(v8,v6)
+  branch v9 valid(request,state) invalid()
+block valid(vrequest:readbuf,vstate:mutbuf)
+  v10:usize = const() {"value":0}
+  v11:usize = const() {"value":328}
+  v12:readbuf = borrow.read_range(vstate,v10,v11)
+  v13:u64 = call(vrequest,v12) {"function":"ao_admit"}
+  _ = loan.end(v12)
+  v14:u64 = const() {"value":0}
+  v15:bool = compare.eq(v13,v14)
+  branch v15 headroom(vrequest,vstate) returned(v13)
+block headroom(hrequest:readbuf,hstate:mutbuf)
+  v16:u64 = const() {"value":24}
+  v17:u64 = call(hrequest,v16) {"function":"ao_read64"}
+  v18:u64 = const() {"value":18446744073709551615}
+  v19:bool = compare.lt(v17,v18)
+  branch v19 payload(hrequest,hstate) overflow()
+block payload(prequest:readbuf,pstate:mutbuf)
+  v20:usize = const() {"value":0}
+  v21:usize = const() {"value":328}
+  v22:readbuf = borrow.read_range(pstate,v20,v21)
+  v23:u64 = const() {"value":40}
+  v24:u64 = call(v22,v23) {"function":"ao_read64"}
+  _ = loan.end(v22)
+  v25:usize = const() {"value":32}
+  v26:usize = const() {"value":88}
+  v27:readbuf = borrow.read_range(prequest,v25,v26)
+  v28:bool = call(v27,v24) {"function":"ao_raw_valid"}
+  _ = loan.end(v27)
+  v29:usize = const() {"value":120}
+  v30:usize = const() {"value":88}
+  v31:readbuf = borrow.read_range(prequest,v29,v30)
+  v32:bool = call(v31,v24) {"function":"ao_raw_valid"}
+  _ = loan.end(v31)
+  v33:bool = const() {"value":true}
+  v34:bool = bool.and(v33,v28)
+  v35:bool = bool.and(v34,v32)
+  branch v35 commit(prequest,pstate) invalid()
+block commit(crequest:readbuf,cstate:mutbuf)
+  v36:usize = const() {"value":32}
+  v37:usize = const() {"value":88}
+  v38:readbuf = borrow.read_range(crequest,v36,v37)
+  v39:usize = const() {"value":64}
+  v40:usize = const() {"value":88}
+  v41:mutbuf = borrow.mut_range(cstate,v39,v40)
+  v42:u32 = call(v38,v41) {"function":"ao_copy"}
+  _ = loan.end(v41)
+  _ = loan.end(v38)
+  v43:usize = const() {"value":120}
+  v44:usize = const() {"value":88}
+  v45:readbuf = borrow.read_range(crequest,v43,v44)
+  v46:usize = const() {"value":152}
+  v47:usize = const() {"value":88}
+  v48:mutbuf = borrow.mut_range(cstate,v46,v47)
+  v49:u32 = call(v45,v48) {"function":"ao_copy"}
+  _ = loan.end(v48)
+  _ = loan.end(v45)
+  v50:usize = const() {"value":32}
+  v51:usize = const() {"value":88}
+  v52:readbuf = borrow.read_range(crequest,v50,v51)
+  v53:usize = const() {"value":240}
+  v54:usize = const() {"value":88}
+  v55:mutbuf = borrow.mut_range(cstate,v53,v54)
+  v56:u32 = call(v52,v55) {"function":"ao_copy"}
+  _ = loan.end(v55)
+  _ = loan.end(v52)
+  v57:u64 = const() {"value":24}
+  v58:u64 = call(crequest,v57) {"function":"ao_read64"}
+  v59:u64 = const() {"value":1}
+  v60:u64 = int.add.wrap(v58,v59)
+  v61:u64 = const() {"value":32}
+  v62:u32 = call(cstate,v61,v60) {"function":"ao_write64"}
+  v63:u64 = const() {"value":0}
+  ret(v63)
+block returned(status:u64)
+  ret(status)
+block invalid()
+  v64:u64 = const() {"value":18446744073709551594}
+  ret(v64)
+block overflow()
+  v65:u64 = const() {"value":18446744073709551541}
+  ret(v65)
+end
+fn native_task_accounting_snapshot(request:readbuf,state:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,state:readbuf,output:mutbuf)
+  v1:usize = buffer.len(request)
+  v2:usize = const() {"value":32}
+  v3:bool = compare.eq(v1,v2)
+  v4:usize = buffer.len(state)
+  v5:usize = const() {"value":328}
+  v6:bool = compare.eq(v4,v5)
+  v7:usize = buffer.len(output)
+  v8:usize = const() {"value":264}
+  v9:bool = compare.eq(v7,v8)
+  v10:bool = const() {"value":true}
+  v11:bool = bool.and(v10,v3)
+  v12:bool = bool.and(v11,v6)
+  v13:bool = bool.and(v12,v9)
+  branch v13 valid(request,state,output) invalid()
+block valid(vrequest:readbuf,vstate:readbuf,voutput:mutbuf)
+  v14:u64 = call(vrequest,vstate) {"function":"ao_admit"}
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 copy(vstate,voutput) returned(v14)
+block copy(cstate:readbuf,coutput:mutbuf)
+  v17:usize = const() {"value":64}
+  v18:usize = const() {"value":264}
+  v19:readbuf = borrow.read_range(cstate,v17,v18)
+  v20:u32 = call(v19,coutput) {"function":"ao_copy"}
+  _ = loan.end(v19)
+  v21:u64 = const() {"value":0}
+  ret(v21)
+block returned(status:u64)
+  ret(status)
+block invalid()
+  v22:u64 = const() {"value":18446744073709551594}
+  ret(v22)
+end
+fn ao_config_valid(config:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(config:readbuf)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(config,v1) {"function":"ao_read64"}
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(config,v3) {"function":"ao_read64"}
+  v5:u64 = const() {"value":16}
+  v6:u64 = call(config,v5) {"function":"ao_read64"}
+  v7:u64 = const() {"value":24}
+  v8:u64 = call(config,v7) {"function":"ao_read64"}
+  v9:u64 = const() {"value":1}
+  v10:bool = compare.eq(v2,v9)
+  v11:u64 = const() {"value":1}
+  v12:bool = compare.ge(v4,v11)
+  v13:u64 = const() {"value":2147483647}
+  v14:bool = compare.le(v4,v13)
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.ge(v6,v15)
+  v17:u64 = const() {"value":10}
+  v18:bool = compare.le(v17,v8)
+  v19:u64 = const() {"value":64}
+  v20:bool = compare.lt(v8,v19)
+  v21:bool = const() {"value":true}
+  v22:bool = bool.and(v21,v18)
+  v23:bool = bool.and(v22,v20)
+  v24:bool = const() {"value":true}
+  v25:bool = bool.and(v24,v10)
+  v26:bool = bool.and(v25,v12)
+  v27:bool = bool.and(v26,v14)
+  v28:bool = bool.and(v27,v16)
+  v29:bool = bool.and(v28,v23)
+  ret(v29)
+end
+fn ao_header_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(state,v1) {"function":"ao_read64"}
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(state,v3) {"function":"ao_read64"}
+  v5:u64 = const() {"value":16}
+  v6:u64 = call(state,v5) {"function":"ao_read64"}
+  v7:u64 = const() {"value":24}
+  v8:u64 = call(state,v7) {"function":"ao_read64"}
+  v9:u64 = const() {"value":32}
+  v10:u64 = call(state,v9) {"function":"ao_read64"}
+  v11:u64 = const() {"value":40}
+  v12:u64 = call(state,v11) {"function":"ao_read64"}
+  v13:u64 = const() {"value":48}
+  v14:u64 = call(state,v13) {"function":"ao_read64"}
+  v15:u64 = const() {"value":56}
+  v16:u64 = call(state,v15) {"function":"ao_read64"}
+  v17:u64 = const() {"value":3544420057016781128}
+  v18:bool = compare.eq(v2,v17)
+  v19:u64 = const() {"value":1}
+  v20:bool = compare.eq(v4,v19)
+  v21:u64 = const() {"value":1}
+  v22:bool = compare.ge(v6,v21)
+  v23:u64 = const() {"value":2147483647}
+  v24:bool = compare.le(v6,v23)
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.ge(v8,v25)
+  v27:u64 = const() {"value":1}
+  v28:bool = compare.ge(v10,v27)
+  v29:u64 = const() {"value":10}
+  v30:bool = compare.le(v29,v12)
+  v31:u64 = const() {"value":64}
+  v32:bool = compare.lt(v12,v31)
+  v33:bool = const() {"value":true}
+  v34:bool = bool.and(v33,v30)
+  v35:bool = bool.and(v34,v32)
+  v36:u64 = const() {"value":0}
+  v37:bool = compare.eq(v14,v36)
+  v38:u64 = const() {"value":0}
+  v39:bool = compare.eq(v16,v38)
+  v40:bool = const() {"value":true}
+  v41:bool = bool.and(v40,v18)
+  v42:bool = bool.and(v41,v20)
+  v43:bool = bool.and(v42,v22)
+  v44:bool = bool.and(v43,v24)
+  v45:bool = bool.and(v44,v26)
+  v46:bool = bool.and(v45,v28)
+  v47:bool = bool.and(v46,v35)
+  v48:bool = bool.and(v47,v37)
+  v49:bool = bool.and(v48,v39)
+  ret(v49)
+end
+fn ao_raw_valid(raw:readbuf,page:u64) -> (bool) effects(read,trap) entry(start)
+block start(raw:readbuf,page:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(raw,v1) {"function":"ao_read64"}
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.eq(v2,v3)
+  v5:u64 = const() {"value":8}
+  v6:u64 = call(raw,v5) {"function":"ao_read64"}
+  v7:bool = compare.eq(v6,page)
+  v8:bool = const() {"value":true}
+  v9:bool = bool.and(v8,v4)
+  v10:bool = bool.and(v9,v7)
+  ret(v10)
+end
+fn ao_state_valid(state:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(state:readbuf)
+  v1:bool = call(state) {"function":"ao_header_valid"}
+  branch v1 raws(state) bad()
+block raws(raw_state:readbuf)
+  v2:u64 = const() {"value":40}
+  v3:u64 = call(raw_state,v2) {"function":"ao_read64"}
+  v4:usize = const() {"value":64}
+  v5:usize = const() {"value":88}
+  v6:readbuf = borrow.read_range(raw_state,v4,v5)
+  v7:bool = call(v6,v3) {"function":"ao_raw_valid"}
+  _ = loan.end(v6)
+  v8:usize = const() {"value":152}
+  v9:usize = const() {"value":88}
+  v10:readbuf = borrow.read_range(raw_state,v8,v9)
+  v11:bool = call(v10,v3) {"function":"ao_raw_valid"}
+  _ = loan.end(v10)
+  v12:usize = const() {"value":240}
+  v13:usize = const() {"value":88}
+  v14:readbuf = borrow.read_range(raw_state,v12,v13)
+  v15:bool = call(v14,v3) {"function":"ao_raw_valid"}
+  _ = loan.end(v14)
+  v16:usize = const() {"value":64}
+  v17:usize = const() {"value":88}
+  v18:readbuf = borrow.read_range(raw_state,v16,v17)
+  v19:usize = const() {"value":240}
+  v20:usize = const() {"value":88}
+  v21:readbuf = borrow.read_range(raw_state,v19,v20)
+  v22:bool = call(v18,v21) {"function":"ao_equal"}
+  _ = loan.end(v21)
+  _ = loan.end(v18)
+  v23:bool = const() {"value":true}
+  v24:bool = bool.and(v23,v7)
+  v25:bool = bool.and(v24,v11)
+  v26:bool = bool.and(v25,v15)
+  v27:bool = bool.and(v26,v22)
+  ret(v27)
+block bad()
+  v28:bool = const() {"value":false}
+  ret(v28)
+end
+fn ao_admit(request:readbuf,state:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(request:readbuf,state:readbuf)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(request,v1) {"function":"ao_read64"}
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.eq(v2,v3)
+  branch v4 owner(request,state) invalid()
+block owner(owner_request:readbuf,owner_state:readbuf)
+  v5:bool = call(owner_state) {"function":"ao_state_valid"}
+  branch v5 handle(owner_request,owner_state) internal()
+block handle(handle_request:readbuf,handle_state:readbuf)
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(handle_request,v6) {"function":"ao_read64"}
+  v8:u64 = const() {"value":16}
+  v9:u64 = call(handle_state,v8) {"function":"ao_read64"}
+  v10:bool = compare.eq(v7,v9)
+  v11:u64 = const() {"value":16}
+  v12:u64 = call(handle_request,v11) {"function":"ao_read64"}
+  v13:u64 = const() {"value":24}
+  v14:u64 = call(handle_state,v13) {"function":"ao_read64"}
+  v15:bool = compare.eq(v12,v14)
+  v16:u64 = const() {"value":24}
+  v17:u64 = call(handle_request,v16) {"function":"ao_read64"}
+  v18:u64 = const() {"value":32}
+  v19:u64 = call(handle_state,v18) {"function":"ao_read64"}
+  v20:bool = compare.eq(v17,v19)
+  v21:bool = const() {"value":true}
+  v22:bool = bool.and(v21,v10)
+  v23:bool = bool.and(v22,v15)
+  v24:bool = bool.and(v23,v20)
+  branch v24 good() stale()
+block good()
+  v25:u64 = const() {"value":0}
+  ret(v25)
+block invalid()
+  v26:u64 = const() {"value":18446744073709551594}
+  ret(v26)
+block internal()
+  v27:u64 = const() {"value":18446744073709551611}
+  ret(v27)
+block stale()
+  v28:u64 = const() {"value":18446744073709551605}
+  ret(v28)
+end
+fn ao_zero(root:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(root:readbuf)
+  zero:usize = const() {"value":0}
+  jump loop(root,zero)
+block loop(r:readbuf,i:usize)
+  n:usize = buffer.len(r)
+  more:bool = compare.lt(i,n)
+  branch more byte(r,i) good()
+block byte(r1:readbuf,i1:usize)
+  b:u8 = buffer.load(r1,i1)
+  z:u8 = const() {"value":0}
+  same:bool = compare.eq(b,z)
+  branch same next(r1,i1) bad()
+block next(r2:readbuf,i2:usize)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i2,one)
+  jump loop(r2,following)
+block good()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn ao_equal(left:readbuf,right:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  zero:usize = const() {"value":0}
+  jump loop(left,right,zero)
+block loop(a:readbuf,b:readbuf,i:usize)
+  n:usize = buffer.len(a)
+  more:bool = compare.lt(i,n)
+  branch more byte(a,b,i) good()
+block byte(a1:readbuf,b1:readbuf,i1:usize)
+  x:u8 = buffer.load(a1,i1)
+  y:u8 = buffer.load(b1,i1)
+  same:bool = compare.eq(x,y)
+  branch same next(a1,b1,i1) bad()
+block next(a2:readbuf,b2:readbuf,i2:usize)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i2,one)
+  jump loop(a2,b2,following)
+block good()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn ao_copy(source:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf)
+  zero:usize = const() {"value":0}
+  jump loop(source,destination,zero)
+block loop(s:readbuf,d:mutbuf,i:usize)
+  n:usize = buffer.len(s)
+  more:bool = compare.lt(i,n)
+  branch more byte(s,d,i) done()
+block byte(s1:readbuf,d1:mutbuf,i1:usize)
+  b:u8 = buffer.load(s1,i1)
+  _ = buffer.store(d1,i1,b)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i1,one)
+  jump loop(s1,d1,following)
+block done()
+  status:u32 = const() {"value":0}
+  ret(status)
+end
+fn ao_read64(start_bytes:readbuf,start_at:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_bytes:readbuf,start_at:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_zero,start_zero)
+block loop(loop_bytes:readbuf,loop_at:u64,loop_i:u64,loop_value:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_i,loop_value) done(loop_value)
+block byte(byte_bytes:readbuf,byte_at:u64,byte_i:u64,byte_value:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_loaded:u8 = buffer.load(byte_bytes,byte_index)
+  byte_wide:u64 = int.cast(byte_loaded) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_part:u64 = int.shl.checked(byte_wide,byte_shift)
+  byte_combined:u64 = bit.or(byte_value,byte_part)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_next,byte_combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn ao_write64(start_bytes:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_bytes:mutbuf,start_at:u64,start_value:u64)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_bytes,start_at,start_value,start_zero)
+block loop(loop_bytes:mutbuf,loop_at:u64,loop_value:u64,loop_i:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more byte(loop_bytes,loop_at,loop_value,loop_i) done()
+block byte(byte_bytes:mutbuf,byte_at:u64,byte_value:u64,byte_i:u64)
+  byte_offset:u64 = int.add.wrap(byte_at,byte_i)
+  byte_index:usize = int.cast(byte_offset) {"mode":"wrap"}
+  byte_eight:u64 = const() {"value":8}
+  byte_shift:u64 = int.mul.wrap(byte_i,byte_eight)
+  byte_shifted:u64 = int.shr.checked(byte_value,byte_shift)
+  byte_narrow:u8 = int.cast(byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_bytes,byte_index,byte_narrow)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_i,byte_one)
+  jump loop(byte_bytes,byte_at,byte_value,byte_next)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end
