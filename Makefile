@@ -3498,3 +3498,6 @@ include tools/task_getrusage_stack_v2.mk
 
 # Qualified standalone waitid scalar admission.
 include tools/task_waitid_admit.mk
+
+# Qualified standalone prepare-then-import coordination.
+include tools/disk_init_import_start.mk
