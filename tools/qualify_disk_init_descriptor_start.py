@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Bind descriptor, device, or import preparation campaigns to one unchanged runtime100."""
+"""Bind descriptor, device, or import preparation campaigns to one unchanged runtime101."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -595,7 +595,7 @@ def check_device_reports(built, component, reports, runtime_identity):
     binding = reports['binding']['report']
     assert binding['schema'] == 'heptakernel.disk-init-device-prepare-runtime-binding.v1'
     assert binding['runtime_report'] == runtime_identity
-    assert binding['native_object_count'] == 96 and binding['current_runtime_native_object_count'] == 100
+    assert binding['native_object_count'] == 96 and binding['current_runtime_native_object_count'] == 101
     assert binding['preserved_predecessor_objects'] == 95 and binding['assembly_call_sites'] == 25
     assert binding['native_executions'] == binding['guest_executions'] == 0
     assert binding['changed_images_created'] == binding['changed_image_executions'] == 0
@@ -948,7 +948,7 @@ def check_import_host_and_binding(built, component, reports, runtime_identity):
     binding = reports['binding']['report']
     assert binding['schema'] == 'heptakernel.disk-init-import-prepare-runtime-binding.v1'
     assert binding['runtime_report'] == runtime_identity
-    assert binding['native_object_count'] == 97 and binding['current_runtime_native_object_count'] == 100
+    assert binding['native_object_count'] == 97 and binding['current_runtime_native_object_count'] == 101
     assert binding['preserved_predecessor_objects'] == 96 and binding['assembly_call_sites'] == 25
     assert binding['native_executions'] == binding['guest_executions'] == 0
     assert binding['changed_images_created'] == binding['changed_image_executions'] == 0
@@ -1459,7 +1459,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert executable['base_native_object_count'] == 100
     assert executable['new_native_object_count'] == 1
     assert [row['bits'] for row in executable['images']] == [64, 32]
-    assert all(len(row['native']) == 100 for row in executable['images'])
+    assert all(len(row['native']) == 101 for row in executable['images'])
     extension = authenticated(native['loader_alias_start_inventory_extension_file'])
     assert executable['loader_alias_start_inventory_extension'] == extension
     assert executable['timercall_aggregate']['object_inventory_count'] == 99
@@ -1470,7 +1470,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert aggregate['metadata_magic'] == 'HIABCW01' and aggregate['contract'] == 6
     assert (aggregate['metadata_bytes'], aggregate['metadata_records'],
             aggregate['external_call_sites'], aggregate['contributing_objects'],
-            aggregate['object_inventory_count']) == (2656, 8, 5, 3, 100)
+            aggregate['object_inventory_count']) == (2656, 8, 5, 3, 101)
     blocks = aggregate['metadata_blocks']
     assert [(r['object_index'], r['offset'], r['end'], r['bytes'],
              r['records'], r['external_call_sites']) for r in blocks] == [
@@ -1559,7 +1559,7 @@ def main(*, device_prepare=False, import_prepare=False):
         assert transport['production_transport_binding'][name] == transport_binding[name], name
     binding = reports['binding']['report']
     assert binding['native_object_count'] == 95 and binding['preserved_predecessor_objects'] == 94
-    assert binding['current_runtime_native_object_count'] == 100
+    assert binding['current_runtime_native_object_count'] == 101
     assert binding['assembly_call_sites'] == 25
     assert len(binding['controls']) == binding['rejected_controls']
     assert len({row['name'] for row in binding['controls']}) == len(binding['controls'])
@@ -1571,7 +1571,7 @@ def main(*, device_prepare=False, import_prepare=False):
         value = reports[name]['report']
         assert value['native_object_count'] == objects
         assert value['preserved_predecessor_objects'] == preserved
-        assert value['current_runtime_native_object_count'] == 100
+        assert value['current_runtime_native_object_count'] == 101
         assert value['assembly_call_sites'] == 25 and value['rejected_controls'] == rejected
         assert value['native_report'] == native[component_key]
     for name, objects, preserved in (('paging-binding', 87, 86), ('pages-binding', 85, 84)):
@@ -1580,7 +1580,7 @@ def main(*, device_prepare=False, import_prepare=False):
         assert value['rejected_controls'] == 62 and value['qemu_boots'] == 0
         assert value['original_images_and_sources_preserved'] is True
         assert value['boot_stack_proof'] == built['boot_stack_proof']
-    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == 100
+    assert reports['paging-binding']['report']['current_runtime_native_object_count'] == 101
     for name, proof_name in (('boot-stack', 'boot'), ('fault-stack', 'fault'),
                              ('exit-stack', 'syscall_exit'), ('callback-stack', 'callback_finish')):
         checked = authenticated(reports[name]['report']['proof'])
@@ -1608,7 +1608,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert cr3['original_image'] == built['executable']['image']
     assert cr3['actual_guest_executions'] == cr3['native_cr3_refusals'] == len(cr3['results']) == 4
     assert all(row['status'] == 'PASS' for row in cr3['results'])
-    assert cr3['unchanged_native_object_count'] == 100
+    assert cr3['unchanged_native_object_count'] == 101
     assert cr3['actual_syscalls'] == cr3['device_initialization_calls'] == 0
     assert cr3['original_runtime_reverified'] is True and cr3['all_sources_tools_and_images_reread'] is True
     for name in ('stop-paths', 'normal', 'process', 'readonly', 'timer'):
@@ -1617,7 +1617,7 @@ def main(*, device_prepare=False, import_prepare=False):
     assert stop['actual_guest_executions'] == stop['delivered_exceptions'] == stop['native_stop_report_calls'] == 4
     assert len(stop['results']) == 4 and all(row['status'] == 'PASS' for row in stop['results'])
     assert stop['bounded_cpl3_fail_stop_qualified'] is True
-    assert stop['unchanged_native_object_count'] == 100 and stop['exact_debug_bytes_compared'] == 264
+    assert stop['unchanged_native_object_count'] == 101 and stop['exact_debug_bytes_compared'] == 264
     assert stop['actual_syscalls'] == 0
     for name, count, qualification in (('normal', 12, 'runtime_qualified'),
                                        ('process', 6, 'process_runtime_qualified'),
@@ -1694,7 +1694,7 @@ def main(*, device_prepare=False, import_prepare=False):
         source_commit=commit, workflow=identity(workflow), checker=identity(__file__),
         entrypoint=identity(ROOT / ('tools/qualify_disk_init_' + scope.replace('-', '_') + '.py')),
         expected_counts=counts_identity, descriptor_expected_counts=descriptor_counts_identity,
-        device_expected_counts=device_counts_identity, runtime=runtime_identity, native_objects=100,
+        device_expected_counts=device_counts_identity, runtime=runtime_identity, native_objects=101,
         compiler_profile_inventory=compiler_profiles,
         preserved_timer_activate_runtime_report=native['preserved_timer_activate_runtime_report'],
         loader_alias_start_inventory_extension=extension,
@@ -1725,7 +1725,7 @@ def main(*, device_prepare=False, import_prepare=False):
     args.output.mkdir(parents=True, exist_ok=False)
     report_path = args.output / 'report.json'
     report_path.write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
-    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=100,
+    print(json.dumps(dict(status='PASS', source_commit=commit, native_objects=101,
         campaigns=len(all_reports), actual_guest_boots=guest_boots, report=identity(report_path)), sort_keys=True))
 
 
