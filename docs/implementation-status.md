@@ -6,9 +6,32 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Runtime98 default startup integration — 2026-12-20
+## Runtime99 default timer activation — 2026-12-20
 
-The default disk-init path now selects `disk_init_syscall_start_boot.S`,
+Published [`0317e44`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/0317e44eae8d1325b16c9bc3645fc8b75d0cd36d)
+moves default timer activation and full 64-bit count/status publication into HIA.
+The default image preserves its 98-object predecessor and links one caller:
+**99 native objects and 25 assembly CALL sites**.
+
+Fresh R3 build and independent saved readback passed, together with **776 static
+refusal checks**. Normal media, read-only media and the timer campaign completed
+**28 PC/Q35 boots, 924 actual syscalls and 924 returns**. Timer observations
+recorded 760 CPL3 IRQs and 34 additional idle IRQs. All four stack capacities
+retain their original three-times-maximum plus 4,096-byte reserve.
+
+The [integration contract](native-disk-init-timer-activate-runtime.md) and
+[complete report package](../validation/native-disk-init-timer-activate-runtime-20261220/README.md)
+bind all 529 runtime inputs, both images and actual process outcomes. The
+separate targeted CI run passed its current-runtime assertion prefixes.
+Complete workflow/matrix execution retains its own qualification.
+
+The published loader-alias retirement coordinator is the next default-image
+integration. The whole-Linux ledger remains open; retained checkpoint counts
+below stay attributed to their original sources and campaigns.
+
+## Retained runtime98 startup qualification — 2026-12-20
+
+The runtime98 checkpoint selects `disk_init_syscall_start_boot.S`,
 links the unchanged 97-object prefix plus one closed native HIA startup
 coordinator, and uses 25 assembly CALL sites. The coordinator preserves the
 GS-before-setup order and complete 64-bit status propagation.
@@ -22,9 +45,9 @@ stack bytes remain 65,056/65,536 for boot, 16,048/16,384 for fault, and
 The [integration contract](native-disk-init-syscall-start-runtime.md) and
 [qualification records](../validation/native-disk-init-syscall-start-runtime-20261220/README.md)
 bind this increment's actual source and image identities. The 82-target matrix
-and whole-Linux obligations retain their separate status. Timer activation,
-callback dispatch, loader-alias startup and general task/process semantics
-remain active work. The older checkpoint below retains its own evidence.
+and whole-Linux obligations retain their separate status. Its timer-activation
+successor is qualified above. Callback dispatch, loader-alias startup and general
+task/process semantics retain their own work and evidence. The older checkpoint below retains its own evidence.
 
 ## Retained checkpoint and pending integrations — 2026-12-20
 

@@ -5,6 +5,23 @@ allocator milestone closes only its stated component tests. Work proceeds in
 dependency order, preserving the exact baseline and every unmet obligation in
 `compatibility/coverage.json`.
 
+## Current integration queue
+
+The published default is [runtime99](../validation/native-disk-init-timer-activate-runtime-20261220/README.md):
+99 objects, 25 assembly CALL sites, 776 selected static refusals and 28 PC/Q35
+boots completing 924 syscalls and returns.
+
+1. Integrate the published loader-alias retirement coordinator into the default
+   image, preserving the complete predecessor, four physical roots, full-width
+   transport and original stack limits; qualify actual normal/refusal guests.
+2. Complete the 82-target runtime matrix on frozen current source. Identify
+   actual executions and verified reuse separately, including exact cache
+   layout, source/image identities and independent pinned-Linux comparison.
+3. Finish publishing the runtime98 binary/backing-dump archives, ordered-part
+   identities and verified restoration record alongside its existing reports.
+
+## Remaining whole-Linux work
+
 1. Extend the actual upstream HIA verifier, native compiler and target profile
    for privilege instructions, interrupt entry/return, control registers,
    port I/O, MMIO, atomics/fences, static storage and linking. Test encodings
@@ -48,9 +65,12 @@ dependency order, preserving the exact baseline and every unmet obligation in
    at selector 0x20 with an independent stale-word negative control. The
    bridge loads IDT (`lidt`), samples CRx,
    enters exceptions, and never returns; these are not HIA backend closure.
-2. Import the complete source/Kconfig/UAPI/driver/ABI baseline inventory without
-   truncation. The present first-level families and x86-64 syscall table are
-   initial coverage obligations, not a complete translation inventory.
+2. Complete the semantic Kconfig/UAPI/driver/ABI inventory. All 96,081 tracked
+   leaves and 6,285 tree positions of the pinned source are already reconstructed,
+   and 1,938 selected Kconfig blobs are rehashed. Continue from those identities
+   to evaluated Kconfig, all-architecture ABI, generated/exported UAPI semantics
+   and resolved driver IDs. The ledger's `inventory_complete` flag remains false
+   until these semantic obligations are met.
 3. Extend the actual Multiboot-v1 QEMU handoff admission bridge to verified
    provenance on real hardware, UEFI and other platform transports. The
    current non-HIA `boot.S` obtains bounded Multiboot rows, copies them

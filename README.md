@@ -12,9 +12,32 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Default HIA GS/SYSCALL startup integration — 2026-12-20
+## Runtime99 default timer activation — 2026-12-20
 
-The default disk-init builder now uses
+Published [`0317e44`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/0317e44eae8d1325b16c9bc3645fc8b75d0cd36d)
+moves default timer activation and full 64-bit count/status publication into HIA.
+The default image preserves its 98-object predecessor and links one caller:
+**99 native objects and 25 assembly CALL sites**.
+
+Fresh R3 build and independent saved readback passed, together with **776 static
+refusal checks**. Normal media, read-only media and the timer campaign completed
+**28 PC/Q35 boots, 924 actual syscalls and 924 returns**. Timer observations
+recorded 760 CPL3 IRQs and 34 additional idle IRQs. All four stack capacities
+retain their original three-times-maximum plus 4,096-byte reserve.
+
+The [integration contract](docs/native-disk-init-timer-activate-runtime.md) and
+[complete report package](validation/native-disk-init-timer-activate-runtime-20261220/README.md)
+bind all 529 runtime inputs, both images and actual process outcomes. The
+separate targeted CI run passed its current-runtime assertion prefixes.
+Complete workflow/matrix execution retains its own qualification.
+
+The published loader-alias retirement coordinator is the next default-image
+integration. The whole-Linux ledger remains open; retained checkpoint counts
+below stay attributed to their original sources and campaigns.
+
+## Retained runtime98 startup qualification — 2026-12-20
+
+The runtime98 checkpoint uses
 `arch/x86_64/disk_init_syscall_start_boot.S`: **98 native objects and 25
 assembly CALL sites**. One native HIA coordinator owns the GS-before-SYSCALL
 setup sequence, while the unchanged 97-object prefix and both complete loaded
@@ -28,7 +51,8 @@ three-times-maximum plus 4,096-byte reserve remain unchanged.
 
 See the [runtime integration contract](docs/native-disk-init-syscall-start-runtime.md)
 and [source-bound results](validation/native-disk-init-syscall-start-runtime-20261220/README.md).
-Timer activation and callback-dispatch integration continue separately. The
+Its timer-activation successor is qualified above; callback-dispatch integration
+continues separately. The
 whole-Linux ledger remains open. Earlier sections retain the results and
 runtime boundaries of their explicitly named source checkpoints.
 
