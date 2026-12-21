@@ -119,8 +119,10 @@ copied digest labels. Together the twelve static campaigns pass 1,021 controls.
 The completed timer guest job `1a2987563e2-d253-359b` passes four real PC/Q35
 boots, 308 syscall captures and 308 completed returns. It observes 710 actual
 CPL3 interrupts and 35 additional idle interrupts. Its independent reader
-`1a2988050dd-d253-363c` rereads 572 inputs, nine tools, all four results and
-all 1,347 retained artifacts. Both processes finish with exit zero and complete,
+`1a2988050dd-d253-363c` rehashes the retained report and its referenced runtime,
+image and artifact-manifest bytes. The primary campaign reports its own full
+572-input, nine-tool, four-result and 1,347-artifact rereads; the separate reader
+does not independently reread all those members. Both processes finish with exit zero and complete,
 durable, untruncated logs. Report SHA-256:
 `d409b2131c80459e49bba2269c1a9a0d3bf74373f958dc4b8031afa5a937738c`;
 manifest SHA-256:
@@ -128,8 +130,31 @@ manifest SHA-256:
 The initial reader assumed an optional manifest `bytes` field and failed before
 awarding credit. Its replacement always verifies SHA-256, independently measures
 file sizes and also checks a declared size when present; the failed attempt is
-retained separately. Loader and remaining validation are not credited.
+retained separately. Remaining activation and memory static campaigns stay open.
 These b835471 results do not qualify the later root-path source.
+
+## Completed loader-refusal qualification
+
+Loader-refusal job `1a2988044b6-d253-363b` and independent retained-identity reader
+`1a29894dfa7-d253-3746` both exit zero with complete, durable, untruncated logs.
+The campaign adds **four real guest boots and six native retirement calls**
+(four preserving refusals and two successes), with **zero guest syscalls**. It
+keeps all 101 native objects unchanged and compares 81,920 initialized code/data
+bytes. Test-only caller variants do not establish standard caller binding or
+general loader compatibility. No live CPU control state or guest memory is
+modified by the test harness.
+
+The report SHA-256 is
+`d2a7795e415b7a73e00ef85a5fc26da72ec34b52ab7f78357bedd9dc89875a53`.
+The primary campaign reports complete input and artifact rereads; the separate
+reader rehashes the report, runtime-report and manifest bytes, not every original
+source or artifact member. Exact identities and process receipts are in
+[loader-refusal-execution.json](loader-refusal-execution.json).
+
+Five completed b835471 guest campaigns now total **36 boots, 1,112 captures and
+1,110 completed returns**. The six native retirement calls remain separately
+counted and do not increase the guest syscall totals. None of this evidence is
+transferred to eb007516's root-path image or the standalone getcwd owner.
 
 ## Completed metadata guest qualification
 

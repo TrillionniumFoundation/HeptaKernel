@@ -25,9 +25,12 @@ repaired and covered by its own regression. The opt-in native harness retains
 ordered complete-root/canary observations and saved-trace replay; its default
 entry point does not compile, load or execute native code.
 
-These are source and offline checks, not native or guest calls. Compilation,
-native invocation, frame/usercopy integration, real guest syscall 79 and a
-mutable cwd remain separate obligations. See the
+Frozen `14f71c9` now also passes **4,651 actual HIA native calls**: 4,281
+publications and 370 preserving refusals. A separately completed reader rehashes
+all 132 retained artifact members and replays 9,302 ordered trace events without
+additional native calls. It compares complete roots and canaries with the same
+oracle; replay is not an independent semantic proof. Frame/usercopy integration,
+real guest syscall 79 and a mutable cwd remain separate obligations. See the
 [fixed-root getcwd contract](docs/native-vfs-getcwd.md),
 [native execution harness](docs/native-vfs-getcwd-execution.md) and
 [source-bound checkpoint](validation/native-vfs-getcwd-20261221/README.md).
@@ -49,11 +52,14 @@ records, and 5,362 preserving refusals. Current follow-up validation passes
 A separate Linux 6.18.64 host reference passes **240 explicit libc syscall
 cases**: 222 successes and 18 expected flag errors. It compares independently
 opened host-root metadata, not the HIA root's attributes or pinned Linux 7.3.4.
-Two fresh-image attempts stopped at Python 3.14 mock context-manager fixture
-incompatibilities before image compilation: first the output-report stub,
-then the newly added root-path fixture. Both concrete test-only replacements
-pass on Python 3.12, 3.13 and 3.14. The new guest plan still has **zero
-executed boots**. See the
+Two initial fresh-image attempts stopped at Python 3.14 mock context-manager
+fixture incompatibilities before compilation; both test-only repairs pass on
+Python 3.12, 3.13 and 3.14, and both failed attempts remain recorded. The third
+frozen snapshot, `eb007516`, builds a separately verified **101-object image**.
+Its root-path metadata campaign passes **four real PC/Q35 boots, 188 captures,
+186 completed returns, eight absolute-root and four cwd calls**. It compares
+96 complete stat records and 29,760 return-register bytes. Other fresh-image
+regression campaigns remain separately pending. See the
 [root-path checkpoint](validation/native-vfs-newfstatat-root-path-20261221/README.md).
 Full Linux acceptance remains HOLD.
 
@@ -77,9 +83,11 @@ The two terminal calls do not return; 88 successful stat records contribute
 boots and 308 completed returns; twelve static campaigns pass 1,021 refusal
 controls. A separately completed timer campaign adds four boots, 308 captures
 and returns, 710 actual CPL3 interrupts and 35 additional idle interrupts.
-The four completed guest campaigns total 32 boots, 1,112 captures and 1,110
-returns. Remaining campaigns
-stay separate; these b835471 receipts do not qualify the later root-path source.
+The separately completed loader-refusal campaign adds four guest boots and six
+native retirement calls, but no guest syscalls. Five completed guest campaigns
+therefore total **36 boots, 1,112 captures and 1,110 returns**; the six native
+retirement calls are counted separately. Remaining static campaigns stay open;
+these b835471 receipts do not qualify the later root-path source.
 See [the source-bound cwd checkpoint](validation/native-vfs-newfstatat-resident-cwd-20261221/README.md).
 
 Separately, the earlier frozen `1a5da05` image now passes **36 PC/Q35 boots,

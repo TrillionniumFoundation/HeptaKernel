@@ -3,15 +3,19 @@
 This sidecar qualifies the already authored `native_vfs_getcwd` owner on ordinary,
 accessible host arrays. Its only successful pathname is `/`; the raw return is
 **2**, including the NUL. The implementation adds an opt-in execution harness and
-offline contract tests. Actual native compilation, admission and fixture execution
-remain for the parent's published, frozen snapshot on ai395. No native result is
-claimed by these offline tests.
+offline contract tests. Its separately completed ai395 campaign on published,
+frozen `14f71c9e1d02243b6ab8fa4814fdc33898988d33` passes 4,651 actual HIA native
+calls. These actual executions are not inferred from offline fixture counts.
 
-The requested main baseline is `0bc74e96c728810208fd5f3fd89aaa914a1cd790`.
 The harness records exact input bytes rather than inferring a Git revision from a
-workspace copy. Publishing and identifying the frozen commit remain the parent's
-responsibility. This addition changes no runtime gate, dispatch source, existing
-getcwd file or Linux reference test.
+workspace copy. The completed execution retains exact source, object, linked and
+loaded-text identities, complete-root/canary observations and saved-trace replay.
+A separate reader rehashes all 132 artifact members and replays the saved bytes
+with native entrypoints disabled. Replay adds zero native calls and does not
+constitute an independent semantic proof. See the
+[source-bound execution receipt](../validation/native-vfs-getcwd-20261221/native-execution.json).
+This qualification changes no runtime gate, dispatch source, existing getcwd
+owner or Linux reference test, and credits no guest syscall execution.
 
 ## Entry points and opt-in boundary
 

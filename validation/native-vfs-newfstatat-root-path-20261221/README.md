@@ -112,7 +112,33 @@ checks that cleanup closes it on success and failure. That suite passes
 on Python 3.12, 3.13 and a separate Python 3.14.4 in-memory overlay;
 job `1a2987b3bc9-d253-35ee` exits zero with complete durable logs.
 Neither frozen checkout was edited. Both failed attempts remain recorded
-as failures before image compilation. A fresh frozen-source build is required.
+as failures before image compilation.
+
+## Completed third build and root-path guest campaign
+
+A new frozen `eb007516ce53d8b260f725e6273442fb0ec9d651` checkout completes build
+job `1a2987fb4bc-d253-3634`: 466 offline tests in 18 suites, four author checks
+and a fresh **101-object image** bound to 548 source inputs. Independent verify
+job `1a2988dbb02-d253-36ed` reports VERIFIED; separate reader
+`1a2988e4db8-d253-36f2` checks the 29 publication inputs and retained identities.
+All three jobs exit zero with complete, durable, untruncated logs. Runtime report
+SHA-256 is `cbb88ebf7ec68c5556344311766572edd9de1814a8b10ade82d8813394e40d4c`.
+The earlier failures and their unmodified checkouts remain separate history.
+
+Guest job `1a29891995b-d253-3727` then passes **four real PC/Q35 boots, 188 syscall
+captures, 186 completed returns, eight absolute-root calls and four cwd calls**.
+It compares 96 successful stat records (13,824 bytes) and 29,760 return-register
+bytes. There are 114 newfstatat calls: 70 successes and 44 expected refusals;
+the two terminal calls do not return.
+
+The separate reader `1a2989bb4b9-d253-3799` rehashes the retained report and its
+referenced runtime report, guest image and artifact-manifest bytes. The primary
+campaign reports its full 569-input and 1,220-artifact rereads; the independent
+reader does not independently reread every original source or artifact member.
+Both jobs exit zero with complete, durable, untruncated logs. Guest report
+SHA-256 is `6caf3c25bc722f2cc622b7a64ffe7b4052fa2f589ea523146101e778bc9c99a2`.
+Full identities and process receipts are retained in
+[runtime-execution.json](runtime-execution.json).
 
 ## Explicit guest preparation
 
@@ -134,8 +160,9 @@ packed metadata do not consume native or guest results.
 | Empty-cwd / absolute-root requests | 4 / 0 | 4 / 8 |
 | Stat records / bytes | 88 / 12,672 | 96 / 13,824 |
 
-Two terminal calls do not return. All values in this table are planned,
-not credited execution.
+Two terminal calls do not return. This table describes the two plans; the
+root-path column is now separately confirmed by the source-bound actual campaign
+recorded above. The default column is not additional execution credit.
 
 ## Separate predecessor evidence
 
@@ -143,20 +170,23 @@ Frozen b835471 has 11,920 actual component calls and its own independently
 verified 101-object image. Its metadata campaign has four actual boots,
 188 captures, 186 returns and four cwd records. Its separate normal campaign
 has 12 boots and 308 completed returns, and its readonly campaign adds the
-same counts. These three campaigns total 28 boots, 804 captures and 802 returns.
-Twelve static campaigns pass 1,021
+same counts. Its timer campaign adds four boots and 308 captures and returns;
+loader-refusal adds four boots and six separate native retirement calls, with no
+guest syscalls. The five guest campaigns total 36 boots, 1,112 captures and 1,110
+returns. Twelve static campaigns pass 1,021
 refusal controls without guest execution. See the
 [cwd checkpoint](../native-vfs-newfstatat-resident-cwd-20261221/README.md).
 None of these results qualifies the changed root-path source.
 
 ## Remaining work
 
-Standalone component execution now passes. A fresh source-bound runtime after
-the test-fixture repair, root-path guest execution and its runtime regressions
+Standalone component execution, the fresh third source-bound runtime and its
+four-boot root-path metadata campaign now pass. Independent normal, readonly,
+timer, loader and remaining static-image regressions against that exact image
 remain required. General
 directories, dot/dot-dot traversal, trailing separators after regular files,
 mounts, symlinks, arbitrary usercopy and whole-Linux workloads are not added.
 A nonterminated 64-byte capture retains its length error.
 
-`all_slash_root_path_runtime_qualified=false`,
+`all_slash_root_path_runtime_qualified=true` for the bounded fixed-root campaign,
 `runtime_qualified=false`, and `full_linux_acceptance=HOLD`.
