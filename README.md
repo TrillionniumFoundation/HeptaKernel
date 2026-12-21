@@ -12,20 +12,42 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Runtime101 integration — 2026-12-21
+## Runtime101 integration and runtime102 candidate — 2026-12-21
 
-The working branch now selects the HIA callback dispatcher: **101 native
-objects and 25 assembly CALL sites**, preserving all 100 predecessor objects.
-Native host qualification and the real compiler-wrapper stack correction are
-published. The fresh runtime qualification and complete 87-target ext2 matrix
-are being rerun after a temporary-directory quota failure; they have no new
-complete PASS yet. The separate import-start successor is being bound to its
-original providers and complete images.
+The default image selects the HIA callback dispatcher: **101 native objects
+and 25 assembly CALL sites**, preserving all 100 predecessor objects. The
+complete bridge result travels from RAX to R9, and the original finish
+provider remains at index 90. The proof includes the compiler export wrapper,
+its return addresses and the internal provider path with the original stack
+capacities and margins.
 
-The [current implementation and qualification checkpoint](docs/hia-rewrite-progress-20261221.md)
-records the completed evidence, retained failed attempts and remaining
-whole-Linux obligations. The figures below remain attributed to their original
-qualified runtime100 campaign.
+The frozen `d863f99c` campaign completed a fresh runtime build and a separate
+saved verification, binding all 101 objects and 548 source inputs. Its boot
+stack controls passed 48 refusal checks. The remaining current-image controls,
+guest campaigns and full 87-target ext2 matrix are being executed against that
+frozen source; they require their own complete results.
+
+The concurrent main integration also retained its original quota-failure
+record and a separately finalized build. Its exact counts and identities are
+recorded in the [main integration checkpoint](validation/native-disk-init-callback-dispatch-runtime-20261221/README.md).
+The subsequent main checkpoint reports 24 normal/read-only guest boots,
+616 syscalls and 301 static controls on that campaign, with complete original
+report identities. Its explicit saved-report Make entry point performs full
+verification before routing every consumer to the selected immutable report.
+These historical receipts remain tied to their own source revisions. This
+merge preserves both their additional checks and the candidate's complete
+64-bit transport, wrapper debt, 243 binding controls and 87-target inventory.
+
+The separate import-start successor has a shared 102-object graph and linked
+ELF64/ELF32 images. Its full image, four stack proofs and normal/read-only
+customer-program campaigns require qualification before default selection.
+
+The [implementation checkpoint](docs/hia-rewrite-progress-20261221.md) and
+[callback integration contract](docs/native-disk-init-callback-dispatch-runtime.md)
+record the evidence and remaining obligations. The whole-Linux ledger retains
+17 gates, 422 syscall rows and 347 source families; its inventory and full
+rewrite completion flags remain false. The runtime100 results below remain
+attributed to their original campaign.
 
 ## Retained runtime100 loader retirement — 2026-12-21
 

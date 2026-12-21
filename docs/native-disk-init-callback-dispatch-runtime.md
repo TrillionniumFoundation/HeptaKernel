@@ -56,3 +56,19 @@ implementation document. Standalone host results, predecessor guest counts,
 assembly-only preparation and static CI adaptation are not current-image guest
 qualification. Full Linux acceptance remains HOLD; SMP, scheduling, nested
 NMI/FPU behavior and physical-hardware execution are not claimed.
+
+## Concurrent main integration
+
+The merged checker authenticates the ELF64/ELF32 encoding order, each callback
+code symbol's `.text` ownership and the absence of removed assembly finish
+labels in both images. It retains the complete physical containment check and
+all 243 current binding controls. Historical callback-finish transport remains
+available for explicit legacy fixtures. The two published report spellings
+for bridge classification are checked consistently.
+
+The main branch's independent offline binding suite lives in
+`tests/test_disk_init_callback_dispatch_runtime_binding_contract.py`; the
+existing similarly named runtime-binding script retains its 243-control CLI.
+Both export-wrapper layouts have stack regression coverage. The complete ext2
+workflow retains its 87 targets and additionally checks the exact 101-object
+inventory before accepting its coordinated receipt.

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 """Append one dispatcher to runtime100, sharing its original finish provider.
 
@@ -46,6 +45,8 @@ def source_paths():
 
 def original_provider(original):
     assert original['schema']==base.SCHEMA and original['linked_object_count']==100
+    assert len(original['object_paths'])==len(original['object_sha256'])==100
+    assert len(set(original['object_paths']))==100
     part=original['callback_finish'];component.finish.verify(part)
     receipt=original['callback_finish_report']
     assert receipt==identity(receipt['path'])
@@ -93,39 +94,12 @@ def dispatch_object(caller):
 
 
 def build_component(output,original):
-    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
-    result=dict(schema=component.SCHEMA,status='FAIL',output=str(output),runtime_qualified=False,
-        guest_executions=0,full_linux_acceptance='HOLD')
-    try:
-        binding=component.source_binding()
-        inputs={str(p.relative_to(ROOT)):identity(p) for p in component.source_paths()}
-        for name,row in inputs.items():
-            target=output/'inputs'/name;target.parent.mkdir(parents=True,exist_ok=True)
-            raw=(ROOT/name).read_bytes();assert sha(raw)==row['sha256'];target.write_bytes(raw)
-        retained=original_provider(original)
-        core=Path(retained['compilers']['core']['path'])
-        compiler=Path(retained['compilers']['disjoint']['path'])
-        objects=output/'objects';objects.mkdir()
-        caller=unified.strict.compile_twice(compiler,objects,'callback-dispatch',SOURCE.read_bytes())
-        provider=retained['caller']
-        rows=[caller,provider];paths=[r['path'] for r in rows];hashes=[r['object_sha256'] for r in rows]
-        admission=output/'admission';admission.mkdir()
-        graph=unified.admit_and_link(core,admission,list(map(Path,paths)),exported=EXPORT,expected_object_sha256=hashes)
-        result.update(status='COMPILED',binding=binding,source_inputs=inputs,caller=caller,
-            providers={PROVIDER:provider},original_provider_build=retained,
-            original_provider_report=original['callback_finish_report'],
-            compilers=retained['compilers'],compiler_qualification=retained['compiler_qualification'],
-            graph=dict(object_paths=paths,object_sha256=hashes,**graph),native_object_count=2,
-            original_provider_count=1,provider_object_shared_without_recompilation=True,
-            shared_library=identity(graph['linked']['path']),
-            gate_files={n:identity(admission/n) for n in ('bundle.bin','gate-output.bin','gate-workspace.bin')},
-            compile_files={p.name:identity(p) for p in sorted(objects.iterdir()) if p.is_file()},
-            native_text_binding=component.text_bindings({EXPORT:caller,PROVIDER:provider},graph['linked']['path']),
-            stack=component.measure_stack(graph['linked']['path']))
-        verify_component(result,original)
-    except BaseException as error:result.update(status='FAIL',error=repr(error));raise
-    finally:write_json(output/'report.json',result)
-    return result
+    retained=original_provider(original)
+    part=component.build(output,core_compiler=retained['compilers']['core']['path'],
+        disjoint_compiler_dir=retained['compiler_qualification']['directory'],
+        original_provider_report=original['callback_finish_report']['path'])
+    verify_component(part,original)
+    return part
 
 
 def verify_component(part,original):
@@ -175,6 +149,7 @@ def read_preserved_runtime(built):
     assert built['schema']==SCHEMA
     assert built['callback_dispatch_predecessor_storage']=='sha256-bound-json-report'
     assert 'preserved_loader_alias_start_runtime_native' not in built
+    assert 'original_runtime_build' not in built
     receipt=built['preserved_loader_alias_start_runtime_report'];path=Path(receipt['path']).resolve()
     assert path==(Path(built['output'])/'loader-alias-start-runtime/report.json').resolve()
     raw=path.read_bytes()
@@ -192,7 +167,6 @@ def bootcall_inputs(built):
 
 
 def timercall_inputs(built):
-    # Never pad, rename or relax the certified fixed-99 timercall inventory.
     return base.timercall_inputs(read_preserved_runtime(built))
 
 
@@ -341,7 +315,8 @@ def callback_dispatch_graph_text_binding(built,final):
     for name,row in rows.items():
         raw=Path(row['path']).read_bytes();assert sha(raw)==row['object_sha256']
         parsed=object_elf(raw);section=parsed['sections']['.text']
-        exports={n:v for n,v in parsed['symbols'].items() if v['info']==18 and v['section']==section['index']}
+        exports={symbol_name:entry for symbol_name,entry in parsed['symbols'].items()
+            if entry['info']==18 and entry['section']==section['index']}
         assert set(exports)=={name}
         symbol=final['symbols'][name]
         assert (symbol['info'],symbol['other'],symbol['size'])==(exports[name]['info'],exports[name]['other'],exports[name]['size'])
@@ -350,7 +325,8 @@ def callback_dispatch_graph_text_binding(built,final):
         wanted=bytearray(section['data']);calls=[]
         relocations=parsed['sections'].get('.rela.text',dict(size=0,data=b''))
         assert relocations['size']==24*len(component.CALL_TARGETS[name])
-        assert all(not v['size'] or n=='.rela.text' for n,v in parsed['sections'].items() if v['type'] in (4,9))
+        assert all(not entry['size'] or section_name=='.rela.text'
+            for section_name,entry in parsed['sections'].items() if entry['type'] in (4,9))
         for offset in range(0,relocations['size'],24):
             at,info,addend=struct.unpack_from('<QQq',relocations['data'],offset)
             assert info&0xffffffff==4 and addend==-4 and 1<=at and at+4<=len(wanted)
@@ -360,7 +336,7 @@ def callback_dispatch_graph_text_binding(built,final):
             assert -(1<<31)<=displacement<(1<<31)
             struct.pack_into('<i',wanted,at,displacement)
             calls.append(dict(offset=at,target=target,address=destination,displacement=displacement))
-        assert [r['target'] for r in calls]==component.CALL_TARGETS[name]
+        assert [call['target'] for call in calls]==component.CALL_TARGETS[name]
         assert disk.block.section_bytes_at(final,address,len(wanted))==wanted
         intervals.append((address,address+len(wanted)))
         result[name]=dict(path=row['path'],object_sha256=row['object_sha256'],text_base=address,
@@ -376,7 +352,7 @@ def callback_dispatch_graph_text_binding(built,final):
         assert loaded['data'][at:at+metadata['size']]==metadata['data']
         result[name].update(metadata_section='.hia.abi',metadata_offset=at,
             metadata_bytes=metadata['size'],metadata_sha256=sha(metadata['data']),abi_records=records)
-    intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+    intervals.sort();assert all(left[1]<=right[0] for left,right in zip(intervals,intervals[1:]))
     return result
 
 

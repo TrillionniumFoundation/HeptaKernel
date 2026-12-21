@@ -62,6 +62,8 @@ jobs:
           ref: f33d8da316de8fdf27b504371f1a5310997ff548
           path: .upstream/hepta-core
           persist-credentials: false
+      - name: Check runtime inventory consumers without a guest
+        run: python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
       - name: Record exact source and environment identities
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -246,6 +248,7 @@ jobs:
       - name: Reverify the complete image and bind all campaign receipts
         run: |
           python3 -B tools/build_disk_init_runtime.py --verify-only build/import-prepare-runtime/report.json
+          python3 -I -S -B tools/qualify_disk_init_descriptor_start.py --runtime-inventory-only --expected-native-objects 101 --runtime-report build/import-prepare-runtime/report.json
           git diff --exit-code
           git diff --cached --exit-code
           python3 -I -S -B tools/qualify_disk_init_import_prepare.py \
@@ -260,6 +263,10 @@ jobs:
         with:
           name: native-import-prepare-runtime-${{ github.sha }}
           path: |
+            tests/test_runtime_callback_dispatch_consumers.py
+            tests/disk_init_callback_dispatch_build_support.py
+            src/disk_init_callback_dispatch.hepta
+            compatibility/disk-init-callback-dispatch-abi.json
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
             arch/x86_64/disk_init_callback_dispatch_boot.S

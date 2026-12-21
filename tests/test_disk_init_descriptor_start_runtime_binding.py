@@ -12,6 +12,10 @@ if sys.flags.optimize or not __debug__:
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 import build_disk_init_runtime as runtime
+import disk_init_callback_dispatch_runtime_build_support as dispatch_owner
+import disk_init_loader_alias_start_runtime_build_support as loader_owner
+import disk_init_timer_activate_runtime_build_support as timer_owner
+import disk_init_syscall_start_runtime_build_support as syscall_owner
 import disk_init_import_prepare_runtime_build_support as importing
 import disk_init_device_prepare_runtime_build_support as preparing
 import disk_init_descriptor_start_runtime_build_support as owner
@@ -21,18 +25,19 @@ import disk_init_bootcall_runtime_binding as bootcall
 
 def descriptor_start_layer(current):
     if current['schema']==owner.SCHEMA:return current
-    if current['schema']==runtime.native.SCHEMA:
+    if current['schema']==dispatch_owner.SCHEMA:
         assert current['linked_object_count']==101
-        current=runtime.native.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.SCHEMA:
+        current=dispatch_owner.read_preserved_runtime(current)
+        assert current['schema']==loader_owner.SCHEMA and current['linked_object_count']==100
+    if current['schema']==loader_owner.SCHEMA:
         assert current['linked_object_count']==100
-        current=runtime.native.base.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.base.SCHEMA:
+        current=loader_owner.read_preserved_runtime(current)
+    if current['schema']==timer_owner.SCHEMA:
         assert current['linked_object_count']==99
-        current=runtime.native.base.base.read_preserved_runtime(current)
-    if current['schema']==runtime.native.base.base.base.SCHEMA:
+        current=timer_owner.read_preserved_runtime(current)
+    if current['schema']==syscall_owner.SCHEMA:
         assert current['linked_object_count']==98
-        current=runtime.native.base.base.base.read_preserved_runtime(current)
+        current=syscall_owner.read_preserved_runtime(current)
     if current['schema']==importing.SCHEMA:
         assert current['linked_object_count']==97
         current=importing.read_preserved_runtime(current)
@@ -205,6 +210,8 @@ def run(runtime_report,output):
         changed_image_executions=0,runtime_qualified=False,full_linux_acceptance='HOLD')
     try:
         built=runtime.verify_runtime(runtime_report);layer=descriptor_start_layer(built['native']);part=layer['descriptor_start']
+        runtime_count={loader_owner.SCHEMA:100,dispatch_owner.SCHEMA:101}[built['native']['schema']]
+        assert built['native_linked_object_count']==built['native']['linked_object_count']==runtime_count
         assert layer['schema']==owner.SCHEMA and layer['linked_object_count']==95
         previous=owner.read_preserved_runtime(layer);assert previous['linked_object_count']==94
         assert layer['object_paths'][:94]==previous['object_paths']
@@ -246,21 +253,21 @@ def run(runtime_report,output):
         assert cross['exec']['reserved_preserved_gap']==cross['pages']['reserved_preserved_gap']==[736,16]
         assert cross['paging']['descriptor_observation_preserved_region']==[155672,16]
         assert cross['paging']['former_observation_slot_outside_startup_aggregate']
-        inputs=runtime.native.bootcall_inputs(built['native']);graphs=[];aggregates=[]
+        inputs=(dispatch_owner if built['native']['schema']==dispatch_owner.SCHEMA else loader_owner).bootcall_inputs(built['native']);graphs=[];aggregates=[]
         bootcall.require_extension(owner.bootcall_inputs(layer),inputs)
         for path in paths:
             parsed=runtime.elf(path.read_bytes())
             graphs.append(owner.descriptor_start_graph_text_binding(layer,parsed))
             aggregate=bootcall.bind_image(inputs,parsed)
             assert (aggregate['object_inventory_count'],aggregate['contributing_objects'],aggregate['metadata_bytes'],
-                aggregate['metadata_records'],aggregate['external_call_sites'])==(101,3,2656,8,5)
+                aggregate['metadata_records'],aggregate['external_call_sites'])==(runtime_count,3,2656,8,5)
             assert [row['object_index'] for row in aggregate['metadata_blocks']]==[91,92,93]
             aggregates.append(aggregate)
         assert graphs[0]==graphs[1] and aggregates[0]==aggregates[1]
         executable=built['executable']['executable_binding']
         assert graphs[0]==executable['descriptor_start_graph_native_text']
         assert aggregates[0]==executable['bootcall_aggregate']
-        assert executable['base_native_object_count']==100 and executable['total_native_object_count']==101
+        assert executable['base_native_object_count']==runtime_count-1 and executable['total_native_object_count']==runtime_count
         assert executable['descriptor_start_existing_objects_unchanged']==94
         stack=built['boot_stack_proof']
         assert not stack['candidate_only'] and stack['required_stack_bytes']<=stack['configured_stack_bytes']==65536

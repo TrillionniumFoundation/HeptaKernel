@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Build or reverify an immutable disk-init runtime revision.
+"""Build or reverify an immutable disk-init runtime revision or saved report.
 
 The native builder owns compilation and byte-identity checks. This command
 only serializes concurrent build requests and publishes a verified revision.
 Older attempts, including failed builds and failed cache verification, remain
-available. No QEMU process or test-disk generator is started here.
+available. Explicit saved reports are verified without touching the cache.
+No QEMU process or test-disk generator is started here.
 """
 from __future__ import annotations
 
@@ -222,16 +223,42 @@ def ensure(args: argparse.Namespace) -> Path:
         return report_path
 
 
+def verify_saved_report(path: Path) -> Path:
+    if sys.flags.optimize or not __debug__:
+        raise ValueError("Saved runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE")
+    path = path.resolve()
+    require_build_report(path)
+    status = subprocess.run(
+        [sys.executable, "-B", str(BUILDER), "--verify-only", str(path)],
+        cwd=ROOT, stdin=subprocess.DEVNULL, timeout=1800, check=False,
+    ).returncode
+    if status != 0:
+        raise ValueError(f"saved runtime verification failed with exit {status}: {path}")
+    require_build_report(path)
+    print(f"Verified saved runtime: {path}", flush=True)
+    return path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     for name in COMPILER_ARGUMENTS:
-        parser.add_argument("--" + name.replace("_", "-"), required=True)
-    parser.add_argument("--output", required=True)
+        parser.add_argument("--" + name.replace("_", "-"))
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--output")
+    selection.add_argument("--runtime-report", type=Path)
     parser.add_argument("--force-rebuild", action="store_true")
     args = parser.parse_args()
+    if args.runtime_report is not None:
+        if args.force_rebuild or any(getattr(args, name) is not None for name in COMPILER_ARGUMENTS):
+            parser.error("--runtime-report cannot be combined with --force-rebuild or compiler arguments")
+    elif any(getattr(args, name) is None for name in COMPILER_ARGUMENTS):
+        parser.error("building requires --output and all thirteen compiler arguments; saved reports use --runtime-report")
     try:
-        ensure(args)
-    except (OSError, ValueError) as error:
+        if args.runtime_report is not None:
+            verify_saved_report(args.runtime_report)
+        else:
+            ensure(args)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"disk-init build: {error}", file=sys.stderr)
         return 1
     return 0

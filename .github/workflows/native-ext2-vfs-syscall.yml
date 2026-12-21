@@ -84,6 +84,8 @@ jobs:
           ref: f33d8da316de8fdf27b504371f1a5310997ff548
           path: .upstream/hepta-core
           persist-credentials: false
+      - name: Check runtime inventory consumers without a guest
+        run: python3 -I -S -B tests/test_runtime_callback_dispatch_consumers.py
       - name: Record exact source and environment identities
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -343,6 +345,7 @@ jobs:
             --output build/disk-init-pio-providers-host
       - name: Record the exact coordinated runtime receipt
         run: |
+          python3 -I -S -B tools/qualify_disk_init_descriptor_start.py --runtime-inventory-only --expected-native-objects 101 --runtime-report build/disk-init-runtime/report.json
           python3 -I -S -B tools/qualify_ext2_runtime101_ci.py \
             --source-commit "$GITHUB_SHA" \
             --output build/disk-init-coordination-summary
@@ -352,6 +355,11 @@ jobs:
           name: native-ext2-vfs-syscall-${{ github.sha }}
           include-hidden-files: true
           path: |
+            tools/qualify_disk_init_descriptor_start.py
+            tests/test_runtime_callback_dispatch_consumers.py
+            tests/disk_init_callback_dispatch_build_support.py
+            src/disk_init_callback_dispatch.hepta
+            compatibility/disk-init-callback-dispatch-abi.json
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
             arch/x86_64/disk_init_callback_dispatch_boot.S
