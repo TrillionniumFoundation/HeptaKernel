@@ -114,6 +114,7 @@ def source_paths(*,callback_kind='legacy'):
     if expected_dispatch_kind==DISPATCH_KINDS[1]:
         paths.update(dispatch_component.source_paths())
         paths.add(ROOT / 'tests/test_disk_init_callback_dispatch_stack.py')
+        paths.add(ROOT / 'tests/test_disk_init_callback_dispatch_compiled_stack.py')
     return paths
 
 
@@ -595,10 +596,40 @@ def analyze_dispatch(analyzer,s,owners):
     caller,provider=owners[DISPATCH_EXPORT],owners[DISPATCH_PROVIDER]
     dispatch=analyzer.function(s[DISPATCH_EXPORT])
     relocation=caller['relocations'][0]
-    require(dispatch['return_sites']>0 and len(dispatch['calls'])==1 and
-            dispatch['calls'][0]['target']==s[DISPATCH_PROVIDER] and
-            dispatch['calls'][0]['address']==caller['text_base']+relocation['offset']-1,
-            'dispatch completion chain differs from its original provider call')
+    # The locked compiler exports an ABI wrapper. Its internal body owns the
+    # external relocation, so bind the complete same-object graph rather than
+    # assuming the export itself directly invokes the provider.
+    pending=[(s[DISPATCH_EXPORT],0,[])]
+    entry_debts={};external_calls={};selected=None
+    while pending:
+        address,entry_debt,path=pending.pop()
+        require(caller['text_base']<=address<caller['text_base']+caller['text_bytes'],
+                'dispatch function leaves the original bound object')
+        require((address,'native') in analyzer.functions,
+                'dispatch completion chain lacks an analyzed internal function')
+        function=analyzer.functions[(address,'native')]
+        require(function['return_sites']>0, 'dispatch internal function lacks an ordinary return')
+        if address in entry_debts and entry_debt<=entry_debts[address]:
+            continue
+        entry_debts[address]=entry_debt
+        for call in sorted(function['calls'],key=lambda row:row['address']):
+            step=dict(function=address,**call)
+            chain=path+[step]
+            if caller['text_base']<=call['target']<caller['text_base']+caller['text_bytes']:
+                pending.append((call['target'],entry_debt+call['caller_debt']+8,chain))
+                continue
+            require(call['target']==s[DISPATCH_PROVIDER] and
+                    call['address']==caller['text_base']+relocation['offset']-1,
+                    'dispatch completion chain differs from its original provider call')
+            external_calls[call['address']]=call
+            debt=entry_debt+call['caller_debt']
+            bound=entry_debt+call['bound']
+            if selected is None or bound>selected['entry_bound']:
+                selected=dict(call=call,path=chain,entry_debt=debt,entry_bound=bound)
+    require(len(external_calls)==1 and selected is not None,
+            'dispatch completion chain lacks its unique original provider call')
+    require(selected['entry_bound']<=dispatch['bytes'],
+            'dispatch provider path exceeds the analyzed entry bound')
     reached=set();pending=[s[DISPATCH_PROVIDER]]
     while pending:
         address=pending.pop()
@@ -612,7 +643,10 @@ def analyze_dispatch(analyzer,s,owners):
         reached.add(address)
         pending.extend(call['target'] for call in function['calls'])
     require(not analyzer.handoff_sites, 'callback dispatch reaches an unmodeled stack handoff')
-    return dispatch
+    return dict(dispatch,provider_call=selected['call'],provider_call_path=selected['path'],
+                provider_call_entry_debt=selected['entry_debt'],
+                provider_call_entry_bound=selected['entry_bound'],
+                internal_functions=sorted(entry_debts))
 
 
 def bind_callback(images,s,capture,instructions,expected_callback_kind,selection=_UNSPECIFIED,*,
@@ -960,7 +994,11 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
             callback_kind=callback_kind,
             expected_dispatch_kind=expected_dispatch_kind,actual_dispatch_kind=callback['dispatch_kind'],
             dispatch_transitive_bound_bytes=dispatch['bytes'],dispatch_peak_stack_bytes=bounds['callback_dispatch'],
-            dispatch_provider_call=dispatch['calls'][0],
+            dispatch_provider_call=dispatch['provider_call'],
+            dispatch_provider_call_path=dispatch['provider_call_path'],
+            dispatch_provider_call_entry_debt=dispatch['provider_call_entry_debt'],
+            dispatch_provider_call_entry_bound=dispatch['provider_call_entry_bound'],
+            dispatch_internal_functions=dispatch['internal_functions'],
             dispatch_complete_original_provider_chain_bound=True)
     return result
 

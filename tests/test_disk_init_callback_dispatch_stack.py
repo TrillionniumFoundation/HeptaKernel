@@ -42,7 +42,8 @@ LEGACY_PROJECTION_FIELDS = (
 
 class CallbackFixture:
     def __init__(self, *, native=True, observation=1, publication=1,
-                 terminal_short=False, refusal_short=False, dispatch_local=16):
+                 terminal_short=False, refusal_short=False, dispatch_local=16,
+                 dispatch_wrapper=False):
         self.native, self.observation, self.publication = native, observation, publication
         self.symbols = {
             'syscall_callback': BASE, 'boot_flow_end': BASE,
@@ -176,8 +177,12 @@ class CallbackFixture:
             if name in (exit_proof.PUBLISHER_EXPORT, 'native_disk_init_stop_report'):
                 local = 16
             if name == exit_proof.DISPATCH_EXPORT:
-                raw = routine(address, dispatch_local, s[exit_proof.DISPATCH_PROVIDER])
-                relocations = [dict(offset=12, target=exit_proof.DISPATCH_PROVIDER,
+                implementation = address + 32 if dispatch_wrapper else address
+                raw = routine(implementation, dispatch_local, s[exit_proof.DISPATCH_PROVIDER])
+                if dispatch_wrapper:
+                    wrapper = routine(address, 32, implementation)
+                    raw = wrapper + b'\x90' * (32 - len(wrapper)) + raw
+                relocations = [dict(offset=implementation-address+12, target=exit_proof.DISPATCH_PROVIDER,
                                     address=s[exit_proof.DISPATCH_PROVIDER])]
             elif name == exit_proof.DISPATCH_PROVIDER:
                 raw = routine(address, 32, address + 32)
@@ -566,6 +571,64 @@ class DispatchGraphTests(unittest.TestCase):
         owners[exit_proof.DISPATCH_EXPORT]['relocations'][0]['offset'] += 1
         with self.assertRaisesRegex(stack.ProofError, 'original provider call'):
             exit_proof.analyze_dispatch(self.fixture.analyzer(), self.fixture.symbols, owners)
+
+    def test_wrapper_provider_path_includes_every_frame_and_return_address(self):
+        fixture = CallbackFixture(dispatch_wrapper=True)
+        owners = exit_proof.bind_dispatch_objects(fixture.rows, fixture.symbols)
+        dispatch = exit_proof.analyze_dispatch(fixture.analyzer(), fixture.symbols, owners)
+        entry = fixture.symbols[exit_proof.DISPATCH_EXPORT]
+        self.assertEqual(dispatch['internal_functions'], [entry, entry + 32])
+        self.assertEqual(dispatch['provider_call']['address'], entry + 43)
+        self.assertEqual(dispatch['provider_call']['caller_debt'], 24)
+        self.assertEqual(dispatch['provider_call']['bound'], 136)
+        self.assertEqual(dispatch['provider_call_entry_debt'], 40 + 8 + 24)
+        self.assertEqual(dispatch['provider_call_entry_bound'], dispatch['bytes'])
+        self.assertEqual(dispatch['bytes'], 40 + 8 + 136)
+        self.assertEqual([row['function'] for row in dispatch['provider_call_path']], [entry, entry + 32])
+        with fixture.proof_inputs() as (executable, physical):
+            terminal = exit_proof.prove(executable, physical, callback_kind='native-dispatch')
+            normal = dispatch_proof.prove(executable, physical)
+        self.assertEqual(terminal['dispatch_provider_call'], dispatch['provider_call'])
+        self.assertEqual(normal['dispatch_provider_call_entry_debt'], 72)
+        self.assertEqual(normal['finish_peak_stack_bytes'], 224 + 8 + 184)
+        self.assertEqual(normal['finish_peak_stack_bytes'], normal['dispatch_peak_stack_bytes'])
+
+    def test_wrapper_cannot_hide_a_foreign_or_wrong_relocation_call(self):
+        fixture = CallbackFixture(dispatch_wrapper=True)
+        owners = exit_proof.bind_dispatch_objects(fixture.rows, fixture.symbols)
+        original = fixture.instructions()
+        entry = fixture.symbols[exit_proof.DISPATCH_EXPORT]
+        provider = fixture.symbols[exit_proof.DISPATCH_PROVIDER]
+        for address, target in ((entry + 11, fixture.symbols[exit_proof.BRIDGE_EXPORT]),
+                                (entry + 11, provider), (entry + 43, provider + 32)):
+            with self.subTest(address=address, target=target):
+                changed = dict(original)
+                call = changed[address]
+                changed[address] = replace(call, raw=b'\xe8' + struct.pack('<i', target-call.following),
+                                           operands=hex(target))
+                with self.assertRaisesRegex(stack.ProofError, 'original provider call'):
+                    exit_proof.analyze_dispatch(fixture.analyzer(changed), fixture.symbols, owners)
+
+    def test_wrapper_does_not_admit_recursion_missing_return_or_changed_relocation(self):
+        fixture = CallbackFixture(dispatch_wrapper=True)
+        owners = exit_proof.bind_dispatch_objects(fixture.rows, fixture.symbols)
+        original = fixture.instructions()
+        entry = fixture.symbols[exit_proof.DISPATCH_EXPORT]
+        changed = dict(original)
+        call = changed[entry + 43]
+        changed[call.address] = replace(call, raw=b'\xe8' + struct.pack('<i', entry-call.following),
+                                       operands=hex(entry))
+        with self.assertRaisesRegex(stack.ProofError, 'recursive call graph'):
+            exit_proof.analyze_dispatch(fixture.analyzer(changed), fixture.symbols, owners)
+        changed = dict(original)
+        ret = changed[entry + 48]
+        changed[ret.address] = replace(ret, raw=b'\x0f\x0b', operation='ud2', operands='')
+        with self.assertRaisesRegex(stack.ProofError, 'ordinary return'):
+            exit_proof.analyze_dispatch(fixture.analyzer(changed), fixture.symbols, owners)
+        changed_owners = copy.deepcopy(owners)
+        changed_owners[exit_proof.DISPATCH_EXPORT]['relocations'][0]['offset'] += 1
+        with self.assertRaisesRegex(stack.ProofError, 'original provider call'):
+            exit_proof.analyze_dispatch(fixture.analyzer(), fixture.symbols, changed_owners)
 
 
 class DispatchReportTests(unittest.TestCase):

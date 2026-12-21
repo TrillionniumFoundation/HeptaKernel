@@ -139,6 +139,26 @@ def prove(executable,physical_binding):
             provider_call['bound']==provider_call['caller_debt']+8+provider_functions[0]['bytes'] and
             provider_call['bound']<=previous['dispatch_transitive_bound_bytes'],
             'dispatch finish-provider frame or return-address cost changed')
+    path=previous['dispatch_provider_call_path']
+    require(path and path[0]['function']==symbols[EXPORT] and
+            {key:path[-1][key] for key in provider_call}==provider_call,
+            'dispatch provider path does not connect the entry to the original relocation')
+    functions={row['start']:row for row in previous['functions']}
+    entry_debt=0;address=symbols[EXPORT]
+    for index,step in enumerate(path):
+        call={key:step[key] for key in provider_call}
+        require(step['function']==address and call in functions[address]['calls'],
+                'dispatch provider path includes an unanalyzed call')
+        entry_debt+=call['caller_debt']
+        if index+1<len(path):
+            require(caller['text_base']<=call['target']<caller['text_base']+caller['text_bytes'],
+                    'dispatch wrapper call leaves the original object')
+            entry_debt+=8
+            address=call['target']
+    entry_bound=entry_debt+8+provider_functions[0]['bytes']
+    require(entry_debt==previous['dispatch_provider_call_entry_debt'] and
+            entry_bound==previous['dispatch_provider_call_entry_bound']<=previous['dispatch_transitive_bound_bytes'],
+            'dispatch wrapper frames or return-address costs changed')
     peak=previous['initial_stack_bytes']+8+previous['dispatch_transitive_bound_bytes']
     require(peak==previous['dispatch_peak_stack_bytes'], 'dispatch transitive stack contribution changed')
     bounds=dict(previous['component_bounds'],normal_callback_completion=peak)
@@ -167,8 +187,10 @@ def prove(executable,physical_binding):
         configured_stack_bytes=policy['syscall_stack_bytes'],initial_stack_bytes=previous['initial_stack_bytes'],
         dispatch_transitive_bound_bytes=previous['dispatch_transitive_bound_bytes'],
         dispatch_peak_stack_bytes=peak,finish_transitive_bound_bytes=provider_functions[0]['bytes'],
-        finish_peak_stack_bytes=previous['initial_stack_bytes']+8+provider_call['bound'],
+        finish_peak_stack_bytes=previous['initial_stack_bytes']+8+entry_bound,
         dispatch_provider_call=provider_call,return_addresses_included=True,
+        dispatch_provider_call_path=path,dispatch_provider_call_entry_debt=entry_debt,
+        dispatch_provider_call_entry_bound=entry_bound,
         dispatch_call_return_bytes=8,finish_provider_call_return_bytes=8,
         component_bounds=bounds,maximum_stack_bytes=maximum,required_stack_bytes=required,
         minimum_capacity_multiple=policy['minimum_capacity_multiple'],

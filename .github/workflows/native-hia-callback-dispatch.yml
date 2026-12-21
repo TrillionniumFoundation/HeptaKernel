@@ -106,6 +106,11 @@ jobs:
             HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler \
             DISK_INIT_CALLBACK_DISPATCH_OUTPUT=build/callback-dispatch-native \
             DISK_INIT_CALLBACK_DISPATCH_TEST_OUTPUT=build/callback-dispatch-host
+      - name: Bind the actual locked compiler wrapper and complete provider stack
+        run: |
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_compiled_stack.py \
+            --native-report build/callback-dispatch-native/report.json \
+            --output build/callback-dispatch-compiled-stack
       - name: Exercise complete bridge words through the production callback suffix
         run: |
           python3 -I -S -B tests/test_disk_init_callback_dispatch_bridge_words.py \
@@ -125,9 +130,19 @@ jobs:
           native_path=Path('build/callback-dispatch-native/report.json')
           host_path=Path('build/callback-dispatch-host/report.json')
           bridge_words_path=Path('build/callback-dispatch-bridge-words/report.json')
+          compiled_stack_path=Path('build/callback-dispatch-compiled-stack/report.json')
           native=component.verify(json.loads(native_path.read_bytes()))
           host=json.loads(host_path.read_bytes())
           bridge_words=json.loads(bridge_words_path.read_bytes())
+          compiled_stack=json.loads(compiled_stack_path.read_bytes())
+          assert compiled_stack['schema']=='heptakernel.disk-init-callback-dispatch-compiled-stack.v1'
+          assert compiled_stack['status']=='PASS' and compiled_stack['rejected_controls']==7
+          assert compiled_stack['native_report']==component.identity(native_path)
+          assert compiled_stack['export_wrapper_bytes_before_provider_body']==144
+          assert compiled_stack['external_provider_local_bound']==3208
+          assert compiled_stack['provider_entry_bound_from_dispatch']==3352
+          assert compiled_stack['callback_finish_peak_bytes']==3584
+          assert compiled_stack['native_executions']==compiled_stack['guest_executions']==compiled_stack['changed_image_executions']==0
           assert bridge_words['schema']=='heptakernel.disk-init-callback-dispatch-bridge-words.v1'
           assert bridge_words['status']=='PASS' and bridge_words['native_dispatcher_entries']==150
           assert bridge_words['high_half_normal_returns']==24
@@ -155,6 +170,7 @@ jobs:
               source_commit=os.environ['GITHUB_SHA'],workflow=component.identity(Path('.github/workflows/native-hia-callback-dispatch.yml')),
               native_report=component.identity(native_path),host_report=component.identity(host_path),
               bridge_words_report=component.identity(bridge_words_path),
+              compiled_stack_report=component.identity(compiled_stack_path),
               bridge_words_native_entries=150,
               offline_unit_logs={name:component.identity(Path('build/callback-dispatch-unit')/(name+'.log'))
                   for name in ('reuse','stack','api')},
@@ -181,6 +197,7 @@ jobs:
             build/callback-dispatch-unit
             build/callback-dispatch-host
             build/callback-dispatch-bridge-words
+            build/callback-dispatch-compiled-stack
             build/callback-dispatch-ci
             .github/workflows/native-hia-callback-dispatch.yml
             src/disk_init_callback_dispatch.hepta
@@ -188,6 +205,7 @@ jobs:
             tests/disk_init_callback_dispatch_build_support.py
             tests/test_disk_init_callback_dispatch.py
             tests/test_disk_init_callback_dispatch_bridge_words.py
+            tests/test_disk_init_callback_dispatch_compiled_stack.py
             tests/fixtures/disk_init_callback_dispatch_double.c
             tools/disk_init_callback_dispatch.mk
             Makefile
