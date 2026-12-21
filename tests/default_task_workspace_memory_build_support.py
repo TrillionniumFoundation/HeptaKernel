@@ -8,6 +8,8 @@ if sys.flags.optimize or not __debug__:raise SystemExit('Assertions required')
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
 import disk_init_exec_start_build_support as foundation
+import disk_init_memory_build_support as live_memory_builder
+import default_task_workspace_builder_basis as builder_basis
 from hia_link_views_support import abi_records
 sha,identity,elf=foundation.sha,foundation.identity,foundation.elf
 disjoint,views,stack,unified=foundation.disjoint,foundation.views,foundation.stack,foundation.unified
@@ -66,7 +68,7 @@ def composition(roles):
 
 def source_paths():
     paths={SOURCE,ABI,DOC,WORKFLOW,COMPILE_DOC,Path(__file__).resolve(),
-        ORIGINAL_MEMORY_BUILDER,ORIGINAL_MEMORY_SOURCE,DERIVATION_SOURCE,*ROLE_SOURCES.values(),
+        *builder_basis.source_paths(ROOT),ORIGINAL_MEMORY_BUILDER,ORIGINAL_MEMORY_SOURCE,DERIVATION_SOURCE,*ROLE_SOURCES.values(),
         ROOT/'compatibility/hia-toolchain-lock.json',
         *views.input_paths(),*stack.source_paths(),*disjoint.input_paths(),*unified.prelink_input_paths()}
     pending=[Path(__file__).resolve()];seen=set()
@@ -158,6 +160,9 @@ def provider_source_binding(role):
 
 def source_binding():
     raw=SOURCE.read_bytes();abi=ABI.read_bytes();c=json.loads(abi)
+    assert Path(live_memory_builder.__file__).resolve()==ORIGINAL_MEMORY_BUILDER
+    provenance=builder_basis.binding(ROOT,live_memory_builder=Path(live_memory_builder.__file__),
+        live_workspace_builder=Path(__file__))
     assert sha(raw)==SOURCE_SHA256 and sha(abi)==ABI_SHA256
     assert c['schema']=='heptakernel.default-task-workspace-memory-abi.v1'
     assert c['status']=='AUTHORED_UNCOMPILED_UNEXECUTED'
@@ -263,7 +268,9 @@ def source_binding():
         derived.append(dict(original=item['original'],derived=item['new'],
             original_identity=bytes_identity(before),derived_identity=bytes_identity(after),
             complete_forward_and_inverse_equal=True))
-    basis={row['path']:source_row(row) for row in derivation['source_basis']};assert len(basis)==4
+    basis={row['path']:(builder_basis.basis_row(row,provenance,workspace=False)
+        if row['path']==builder_basis.DISK_PATH else source_row(row))
+        for row in derivation['source_basis']};assert len(basis)==4
     names=[name.decode() for name in re.findall(rb'(?m)^fn (\w+)\(',raw)]
     assert len(names)==len(set(names))==26
     functions=derivation['all_function_identities']
@@ -290,7 +297,7 @@ def source_binding():
         sha256='a601fc8c921a3ca4979d674cc4e5bd432f3f257ce8f2bc65025b8a7da30dcdf6',
         git_blob_sha1='24326944274a84cd02e7d17b7d3ebd0bb0aecadc')
     assert refactor['preserved_complete_functions']==22 and refactor['new_compilation_or_subject_execution']==0
-    assert source_row(refactor['original_pattern_source'])==basis[str(ORIGINAL_MEMORY_BUILDER.relative_to(ROOT))]
+    assert builder_basis.basis_row(refactor['original_pattern_source'],provenance,workspace=False)==basis[str(ORIGINAL_MEMORY_BUILDER.relative_to(ROOT))]
     assert source_row(refactor['original_control_flow_source'])==basis[str(ORIGINAL_MEMORY_SOURCE.relative_to(ROOT))]
     for row in refactor['original_control_flow_functions']:
         assert bytes_identity(function_bytes(ORIGINAL_MEMORY_SOURCE.read_bytes(),row['name']))=={
@@ -352,6 +359,7 @@ def source_binding():
     assert limits['full_rewrite']=='HOLD'
     return dict(source=identity(SOURCE),abi=identity(ABI),doc=identity(DOC),contract=c,
         exact_derived_functions=derived,derivation_source=origin,complete_source_basis=basis,
+        builder_source_provenance=provenance,
         all_function_identities=functions,original_adaptation_function=bytes_identity(adapter),
         original_adaptation_function_preserved=True,providers=providers,borrow_refactor=refactor,
         complete_original_provider_sources_preserved=True,whole_reference_object_comparison_required=True,

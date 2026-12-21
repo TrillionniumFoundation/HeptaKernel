@@ -1,0 +1,34 @@
+name: Workspace builder source provenance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-workspace-builder-source-basis.yml
+      - tests/**
+      - src/**
+      - compatibility/**
+      - tools/**
+permissions:
+  contents: read
+concurrency:
+  group: workspace-builder-source-basis-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check exact historical and current builder identities
+        run: python3 -I -S -B tests/test_default_task_workspace_builder_basis.py --output build/workspace-builder-source-basis
+      - name: Retain provenance regression result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-builder-source-basis-${{ github.sha }}
+          path: build/workspace-builder-source-basis/report.json
+          if-no-files-found: error
+          retention-days: 14

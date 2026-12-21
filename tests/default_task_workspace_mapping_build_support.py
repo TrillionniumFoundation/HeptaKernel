@@ -212,13 +212,18 @@ def source_binding():
     assert raw.startswith(b'hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports('+','.join(CALLER_EXPORTS).encode()+b')\n')
     assert re.findall(rb'(?m)^import (\w+)\(',raw)==[name.encode() for name in IMPORTS]
     assert [raw.count(b'{"function":"'+name.encode()+b'"}') for name in IMPORTS]==[2,1]
-    assert all(bytes_identity((ROOT/name).read_bytes())==row for name,row in ORIGINAL_BUILDER_IDENTITIES.items())
+    provenance=ram.builder_basis.binding(ROOT,live_memory_builder=ram.ORIGINAL_MEMORY_BUILDER,
+        live_workspace_builder=Path(ram.__file__))
+    resolved_builders={name:(ram.builder_basis.basis_row(dict(path=name,**row),provenance,workspace=True)
+        if name==ram.builder_basis.WORKSPACE_PATH else source_row(dict(path=name,**row)))
+        for name,row in ORIGINAL_BUILDER_IDENTITIES.items()}
     assert Path(ram.__file__).resolve()==ROOT/'tests/default_task_workspace_memory_build_support.py'
     assert Path(paging.__file__).resolve()==ROOT/'tests/default_task_domain_paging_build_support.py'
     assert Path(owner.__file__).resolve()==ROOT/'tests/default_task_domain_owner_build_support.py'
     assert ram.foundation is paging.foundation is owner.foundation is foundation
     builder_derivation=builder_derivation_binding()
     original_ram=ram.source_binding();original_paging=paging.source_binding()
+    assert original_ram['builder_source_provenance']==provenance
     assert original_paging['original_owner_source_binding']['source']==identity(owner.SOURCE)
     assert (ram.SOURCE_SHA256,ram.ABI_SHA256)==(
         '5dcf845ad4698685c0b9fc055e77bc38483063aee64b2354dd135e0057c9650b',
@@ -387,6 +392,7 @@ def source_binding():
     return dict(source=identity(SOURCE),abi=identity(ABI),doc=identity(DOC),contract=c,
         original_ram_source_binding=original_ram,original_paging_source_binding=original_paging,
         exact_original_builder_identities=ORIGINAL_BUILDER_IDENTITIES,builder_derivation=builder_derivation,
+        resolved_original_builder_sources=resolved_builders,current_workspace_builder=provenance['current_workspace_builder'],
         exact_derived_functions=derived,all_function_identities=all_functions,literal_loans=loans,
         complete_snapshot_bytes=221696,complete_record_bytes=271104,
         complete_original_provider_sources_preserved=True,whole_reference_object_comparison_required=True,
