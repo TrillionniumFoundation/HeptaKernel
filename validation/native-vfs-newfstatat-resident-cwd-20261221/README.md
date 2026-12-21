@@ -67,7 +67,27 @@ non-cone patterns reconciled 77 absent out-of-scope files; all 22 published
 files were verified and the previous frozen checkout remained unchanged.
 The failed launch and its successful bounded repair are retained.
 
-## Fresh runtime image and guest qualification pending
+## Fresh runtime image built and independently verified
+
+The frozen `b83547170fa662664b949d0a1e85c1751815fe98` checkout now builds
+the complete **101-object** runtime and rereads **548 source inputs**. A
+separate `--verify-only` process passes on the saved report and confirms
+the report bytes and clean source revision remain unchanged. These checks
+execute no guest and do not set aggregate runtime qualification.
+
+| Retained artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Runtime `report.json` | 38,798,135 | `9b21d35a1cf14aac2627ff2e9d9f22ff4b748a3403ab1378e0c9450975935686` |
+| `guest.elf` | 2,520,224 | `d6eef5cfc0068126650c9bcea6b25512529ff772e53cc2d1447d956d3cc6382d` |
+| `guest32.elf` | 2,514,896 | `4f04e0be3c8dc4f03bb10246fce076e2aac43174ef65a39b4febdb274ef68940` |
+| `artifact-manifest.json` | 11,108,917 | `c6a7716c11a1a5164a53d1ef868278b2cb1cde3a5ebe1fdab078e5ea345a85bd` |
+
+The checkpoint retains both completed job identities and their terminal
+durable-log receipts. The metadata guest campaign and seven static-image
+checks have started against this new image. Their in-flight work receives
+no completed execution or control credit until its results are read back.
+
+## Guest qualification pending
 
 Two existing guest slots become cwd successes without increasing the 47 slots
 per variant. The four-boot **plan**, not an execution receipt, contains 188

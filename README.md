@@ -24,14 +24,23 @@ The source increment passes **360 offline tests in 13 suites** and four
 deterministic author checks. Frozen `b835471` now also passes **11,920 actual
 native host calls**: 6,776 publications, including 908 fixed-root records,
 and 5,144 expected refusals with complete roots and canaries preserved.
-The fresh runtime image and four cwd guest requests remain **pending**;
-ordinary caller-owned arrays are not guest or user-copy execution.
+Its fresh **101-object runtime image is built and independently verified**
+against 548 source inputs. The four cwd guest requests are now running;
+ordinary caller-owned arrays and image verification are not guest or user-copy
+execution, and no new guest count is credited before a completed receipt.
 See [the source-bound cwd checkpoint](validation/native-vfs-newfstatat-resident-cwd-20261221/README.md).
 
-Separately, the earlier frozen `1a5da05` image now passes **28 PC/Q35 boots,
-804 syscall entries and 802 returns** across newfstatat, normal and read-only
-campaigns, plus seven static campaigns with 446 refusal controls. Those counts
-do not qualify the changed cwd source. Full Linux acceptance remains HOLD.
+Separately, the earlier frozen `1a5da05` image now passes **36 PC/Q35 boots,
+1,112 syscall entries and 1,110 returns** across all five bounded guest
+campaigns, plus 12 static campaigns with 1,021 refusal controls. Its four
+loader-refusal boots execute zero guest syscalls; six separate native
+retirement calls are not included in the syscall total. Those counts do not
+qualify the changed cwd source. Full Linux acceptance remains HOLD.
+
+The separate [Linux empty-path reference](validation/newfstatat-empty-path-linux-reference-20261221/README.md)
+passes 22 explicit libc syscall cases on the current Linux 6.18.64 host and
+33 offline contracts. It is neither pinned Linux 7.3.4 execution nor HIA
+execution, and the workflow invokes only its default offline mode.
 
 ## Runtime101 native callback dispatch — 2026-12-21
 

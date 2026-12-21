@@ -72,14 +72,25 @@ no refusal-control credit.
 
 The same frozen `1a5da05` image also passes normal and read-only-media
 campaigns: **12 PC/Q35 boots, 308 entries and 308 completed returns each**.
-Together with the metadata campaign, this source revision has **28 completed
-boots, 804 entries and 802 returns**; the two terminal metadata calls do not
-return. Both general reports reread 562 source inputs, nine tools and all
+Both general reports reread 562 source inputs, nine tools and all
 runtime/disk artifacts, using one runtime image across their cases.
 
-Seven current-image static campaigns pass **446 refusal controls**:
+The same image also passes four timer boots with 308 entries, 308 returns,
+766 CPL3 interrupts and 36 additional idle interrupts. This is the default
+single-process timer fixture, not scheduler, SMP, nested-NMI, FPU or physical
+hardware qualification. Four loader-refusal boots execute zero guest syscalls;
+six separately counted native retirement calls produce two successes and four
+expected refusals, preserving the unchanged 101-object image.
+
+Across all five completed campaigns, this source revision has **36 completed
+boots, 1,112 entries and 1,110 returns**. The two terminal metadata calls do not
+return. Loader-native retirement calls are not guest syscall entries.
+
+Twelve current-image static campaigns pass **1,021 refusal controls**:
 import-prepare (18), boot-stack (48), callback-finish (62), exit-publish (53),
-callback-observe (44), syscall-start (164) and syscall-exit-stack (57).
+callback-observe (44), syscall-start (164), syscall-exit-stack (57),
+callback-finish-stack (19), fault-stack (40), loader-alias-start (186),
+timer-activate (308) and callback-dispatch-image (22).
 These validators add no native calls or guest boots. Report identities and
 per-campaign observations are retained under `integration` in the checkpoint.
 
@@ -87,8 +98,9 @@ per-campaign observations are retained under `integration` in the checkpoint.
 
 The standalone component's 10,864 ordinary calls remain separate from the
 188 actual guest entries. No counts from the earlier frozen `da1ceca`
-runtime are transferred to this source revision. The remaining current-source static, timer
-and loader-refusal campaigns are still in progress.
+runtime are transferred to this source revision. The remaining current-source
+activation and memory static campaigns are still pending. Completed timer and
+loader results are retained separately from the metadata guest campaign.
 
 This guest campaign qualifies the existing fixed user window and single init
 process. It does not establish arbitrary owned-usercopy transport, actual
