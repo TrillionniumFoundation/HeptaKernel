@@ -84,7 +84,7 @@ execute no guest and do not set aggregate runtime qualification.
 
 The checkpoint retains both completed build job identities and their terminal
 durable-log receipts. Metadata, normal and readonly guest qualification pass against this exact
-image, alongside seven source-bound static-image campaigns. Remaining campaigns
+image, alongside twelve source-bound static-image campaigns. Remaining campaigns
 are independent: in-flight work receives no execution or control credit.
 
 ## Completed normal, readonly and static regression campaigns
@@ -106,8 +106,18 @@ boot stack 48, callback finish 62, exit publication 53, callback observation 44,
 syscall start 164 and syscall-exit stack 57. Every report binds runtime SHA-256
 `9b21d35a1cf14aac2627ff2e9d9f22ff4b748a3403ab1378e0c9450975935686`.
 Their processes exit zero with complete, durable, untruncated logs. Static
-controls add no native executions or guest boots. The runtime-safety group
-remains in flight; timer, loader and remaining validation are not credited. These b835471 results do not qualify the later root-path source.
+controls add no native executions or guest boots.
+
+Five more source-bound runtime-safety campaigns pass **575 refusal controls**:
+callback-finish stack 19, fault stack 40, loader-alias/start binding 186,
+timer activation 308 and callback-dispatch image binding 22. The group job
+`1a2985a4cc4-d253-3486` and independent reader `1a298749e7e-d253-3592`
+both exit zero with complete durable logs. The reader streams and rehashes
+the exact referenced runtime report for each campaign instead of trusting
+copied digest labels. Together the twelve static campaigns pass 1,021 controls.
+The timer guest job is running; it receives no execution credit until its
+terminal report is verified. Loader and remaining validation are not credited.
+These b835471 results do not qualify the later root-path source.
 
 ## Completed metadata guest qualification
 

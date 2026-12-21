@@ -102,7 +102,17 @@ production reference code and all HIA bytes remain unchanged. The repaired
 33-test suite passes locally on Python 3.12 and 3.13 and in an explicit
 Python 3.14.4 in-memory test overlay on ai395. The complete local workflow
 then passes 466 tests again. The failed attempt is retained, not silently
-rewritten as a successful build. A fresh frozen-source image is still required.
+rewritten as a successful build.
+
+The second frozen-source attempt at `0bc74e9`, job
+`1a298773e60-d253-35b8`, passes that repaired suite, then stops at the same
+Python 3.14 binding incompatibility in the newly added root-path fixture.
+Its 32-test contract now uses a concrete owned-file context manager and
+checks that cleanup closes it on success and failure. That suite passes
+on Python 3.12, 3.13 and a separate Python 3.14.4 in-memory overlay;
+job `1a2987b3bc9-d253-35ee` exits zero with complete durable logs.
+Neither frozen checkout was edited. Both failed attempts remain recorded
+as failures before image compilation. A fresh frozen-source build is required.
 
 ## Explicit guest preparation
 
@@ -134,7 +144,7 @@ verified 101-object image. Its metadata campaign has four actual boots,
 188 captures, 186 returns and four cwd records. Its separate normal campaign
 has 12 boots and 308 completed returns, and its readonly campaign adds the
 same counts. These three campaigns total 28 boots, 804 captures and 802 returns.
-Seven static campaigns pass 446
+Twelve static campaigns pass 1,021
 refusal controls without guest execution. See the
 [cwd checkpoint](../native-vfs-newfstatat-resident-cwd-20261221/README.md).
 None of these results qualifies the changed root-path source.

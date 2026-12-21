@@ -15,7 +15,7 @@ import subprocess
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, mock_open, patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_newfstatat_root_path_linux_reference as reference
@@ -55,6 +55,21 @@ def supported_layout():
                              padding=36, st_rdev=40, st_size=48, st_blksize=56, st_blocks=64,
                              st_atime=72, st_atime_nsec=80, st_mtime=88, st_mtime_nsec=96,
                              st_ctime=104, st_ctime_nsec=112, reserved=120))
+
+
+class FixtureFileStub:
+    def __init__(self):
+        self.fileno = Mock(return_value=42)
+        self.write = Mock(return_value=len(reference.FIXTURE_CONTENT))
+        self.flush = Mock()
+        self.close = Mock()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exception_type, exception_value, traceback):
+        self.close()
+        return False
 
 
 class RootPathReferenceContractTests(unittest.TestCase):
@@ -106,9 +121,7 @@ class RootPathReferenceContractTests(unittest.TestCase):
         native = reference.NativeNewfstatat(Mock(side_effect=operation))
         temporary = Mock()
         temporary.name = '/tmp/nfat-root-offline-unused'
-        opening = mock_open()
-        opening().fileno.return_value = 42
-        opening().write.return_value = len(reference.FIXTURE_CONTENT)
+        opening = Mock(return_value=FixtureFileStub())
         baseline_results = [SimpleNamespace(**self.root), SimpleNamespace(**self.regular),
                             SimpleNamespace(**self.root)] if fstats is None else fstats
         sources = [{'source': 'offline'}, {'source': 'offline'}] if identities is None else identities
@@ -372,6 +385,7 @@ class RootPathReferenceContractTests(unittest.TestCase):
         operations.root_open.assert_called_once_with('/', reference.os.O_RDONLY | reference.os.O_DIRECTORY | reference.os.O_CLOEXEC)
         self.assertEqual([call.args for call in operations.fstat.call_args_list], [(40,), (42,), (40,)])
         operations.close.assert_called_once_with(40)
+        operations.opening.return_value.close.assert_called_once_with()
         operations.temporary.cleanup.assert_called_once_with()
         self.assertTrue(report['fixture_cleanup_complete'])
         self.assertTrue(report['root_baseline_unchanged'])
@@ -387,6 +401,7 @@ class RootPathReferenceContractTests(unittest.TestCase):
             self.assertEqual(report['status'], 'FAIL')
             self.assertIn('changed during the run', report['error']['message'])
             self.assertEqual((operations.native.attempts, operations.native.completed), (240, 240))
+            operations.opening.return_value.close.assert_called_once_with()
             operations.temporary.cleanup.assert_called_once_with()
 
     def test_setup_failure_and_deadline_keep_partial_counts_and_cleanup(self):

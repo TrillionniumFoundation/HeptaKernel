@@ -28,9 +28,10 @@ records, and 5,362 preserving refusals. Current follow-up validation passes
 A separate Linux 6.18.64 host reference passes **240 explicit libc syscall
 cases**: 222 successes and 18 expected flag errors. It compares independently
 opened host-root metadata, not the HIA root's attributes or pinned Linux 7.3.4.
-The first fresh-image attempt stopped at a Python 3.14 mock context-manager
-fixture incompatibility before image compilation; the test-only repair now
-passes on Python 3.12, 3.13 and 3.14. The new guest plan still has **zero
+Two fresh-image attempts stopped at Python 3.14 mock context-manager fixture
+incompatibilities before image compilation: first the output-report stub,
+then the newly added root-path fixture. Both concrete test-only replacements
+pass on Python 3.12, 3.13 and 3.14. The new guest plan still has **zero
 executed boots**. See the
 [root-path checkpoint](validation/native-vfs-newfstatat-root-path-20261221/README.md).
 Full Linux acceptance remains HOLD.
@@ -52,7 +53,7 @@ against 548 source inputs. Its metadata campaign now passes **four real PC/Q35
 boots, 188 syscall captures, 186 completed returns and all four cwd records**.
 The two terminal calls do not return; 88 successful stat records contribute
 12,672 compared bytes. Separate normal and readonly campaigns each add 12
-boots and 308 completed returns; seven static campaigns pass 446 refusal
+boots and 308 completed returns; twelve static campaigns pass 1,021 refusal
 controls. The three guest campaigns total 28 boots, 804 captures and 802
 returns. Remaining campaigns
 stay separate; these b835471 receipts do not qualify the later root-path source.
