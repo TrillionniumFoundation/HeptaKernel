@@ -30,6 +30,7 @@ from disk_init_process_host_support import qualify_process
 from disk_init_fstat_support import qualify_frame_fstat
 from disk_init_path_stat_support import qualify_frame_path_stat
 from disk_init_newfstatat_support import qualify_frame_newfstatat
+from disk_init_getcwd_support import qualify_frame_getcwd
 
 MASK=(1<<64)-1
 CONTEXT_BYTES=13712
@@ -151,6 +152,7 @@ def main():
         qualify_frame_fstat(execute,rng,report,captured)
         qualify_frame_path_stat(execute,rng,report,captured)
         qualify_frame_newfstatat(execute,rng,report,captured)
+        qualify_frame_getcwd(execute,rng,report,captured)
         trace.close()
         assert C.string_at(load+text['address'],text['size'])==text['data']
         runtime.verify_runtime(args.runtime_report.resolve())

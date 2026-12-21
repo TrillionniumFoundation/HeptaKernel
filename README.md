@@ -18,17 +18,27 @@ Syscall 79 now has an applied, exactly reversible frame-source route into the
 unchanged two-view getcwd owner. The memory build checks the complete current
 source/ABI pair, pinned prior author, exact predecessor recomposition and full
 owner-input closure. All existing non-79 routes and external providers remain
-unchanged. The expanded isolated offline workflow passes **591 tests in 24
+unchanged. The expanded isolated offline workflow passes **620 tests in 25
 suites plus three author checks**; it performs no native calls or guest boots.
+
+The added 29-test frame suite walks the actual seven-function HIA route over
+**761 fixtures**, comparing **13,637,712 complete-root bytes** with independent
+predictions. It checks logical loans, capture/size/pointer precedence and full
+64-bit result publication without substituting an owner stub. The existing
+native host harness now invokes the same fixture helper; its native execution
+must be qualified separately from these finite source checks.
 
 The separately published Linux reference retains **60 actual owned-buffer
 calls** on host Linux 6.18.64: 48 successes and 12 ERANGE refusals. This is neither
 HIA execution nor validation against the pinned Linux 7.3.4 source. See the
 [reversible frame contract](docs/native-vfs-frame-getcwd.md),
 [frame source checkpoint](validation/native-vfs-frame-getcwd-20261221/README.md)
-and [bounded Linux reference](docs/getcwd-linux-reference.md).
-The new frame still requires frozen compilation, native/guest execution and
-owned-usercopy qualification. Full Linux acceptance remains HOLD.
+and [bounded Linux reference](docs/getcwd-linux-reference.md). The new
+[complete-root regression checkpoint](validation/native-vfs-getcwd-frame-20261221/README.md)
+retains the current 620-test run, 761 source walks and a fresh separate 60-call
+Linux reference. Native frame execution is tracked separately from this source
+checkpoint. Guest and owned-usercopy integration remain unqualified.
+Full Linux acceptance remains HOLD.
 
 ## Standalone fixed-root getcwd owner — 2026-12-21
 

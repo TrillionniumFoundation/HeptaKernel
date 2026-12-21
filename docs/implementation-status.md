@@ -6,6 +6,26 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Fixed-root getcwd frame regressions — 2026-12-21
+
+The canonical reversible syscall-79 route is retained byte-for-byte from
+`1d3c34e796ecff3f18d78bf6d7f0a998d8a4d4cb`. The added 29-test suite executes
+its seven relevant HIA functions with bounded source interpretation and checks
+complete frame, user and context roots against independent predictions. The
+new fixture helper is also wired into the existing native frame host harness.
+
+The complete callback-contract workflow passes **620 tests in 25 suites and
+three deterministic author checks**. A separate replay passes **761 source
+walks**, comparing **13,637,712 bytes**: 241 successful publications, 112 ERANGE,
+62 EFAULT and 346 outer refusals. A fresh Linux reference observes 60 owned-buffer
+libc syscall calls, recorded separately from HIA execution. See the
+[source-bound checkpoint](../validation/native-vfs-getcwd-frame-20261221/README.md).
+
+This checkpoint does not claim native machine-code execution, guest integration
+or general cwd semantics. Native frame execution is tracked separately. The
+owned-usercopy path, mutable cwd, mounts and deleted/unreachable directories
+remain open; the whole-Linux completion ledger is unchanged.
+
 ## Runtime100 default loader retirement — 2026-12-21
 
 Published [`64950595`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/64950595c9b3a13697d6dde5d1b70a4cd0bf7665)

@@ -232,3 +232,34 @@ integration evidence. Standalone native getcwd qualification does not qualify
 this frame route. This source layer records zero native compilations, native calls and guest boots;
 `runtime_qualified=false`, `runtime_integrated=false` and
 `full_linux_acceptance=HOLD` remain explicit.
+
+## Complete-root frame regression extension
+
+`tests/disk_init_getcwd_support.py` adds an independent frame oracle and a
+restricted interpreter for the seven source functions reached by syscall 79.
+`tests/test_getcwd_frame_contract.py` adds 29 offline tests. Unlike the earlier
+selector-only walk, this extension executes capture, the unchanged getcwd body,
+saved-register writes and the full 64-bit result-publication path. Calls to the
+independent oracle are disabled during the complete source replay.
+
+The 761-case campaign compares all three complete roots, including opaque
+context bytes and process state, and checks redzones and logical loan release.
+Its outcomes are 241 successes, 112 ERANGE, 62 EFAULT and 346 outer refusals.
+The run compares 13,637,712 root bytes. Mutations cover branch selection,
+capacity truncation, pointer truncation, borrow range/type, return width and
+loan lifetime. The all-offset oracle sweep covers 4,095 valid two-byte output
+positions; the actual finite source campaign samples 30 of those positions
+and must not be described as executing all positions.
+
+`tests/test_vfs_frame_bridge.py` now calls `qualify_frame_getcwd` through its
+existing complete-root/canary callback. The helper does not load a library or
+grant native credit: the caller must establish the exact admitted native graph
+and preserve execution evidence. The helper's preview mode reports zero native
+calls. Existing non-79 source, the four imports and external providers are
+unchanged by this extension.
+
+The expanded isolated callback workflow passes 620 tests in 25 suites plus
+three author checks. The [complete-root checkpoint](../validation/native-vfs-getcwd-frame-20261221/README.md)
+contains the fresh workflow log, source-execution receipt and a separate 60-call
+owned-buffer host Linux reference. These checks do not establish generated
+machine-code correctness, guest mapping, owned usercopy or general cwd support.
