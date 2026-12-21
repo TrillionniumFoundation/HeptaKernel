@@ -36,7 +36,9 @@ try:
     inputs={**built['source_inputs'],**{row['path']:row for row in host['source_inputs'].values()}}
     for path in (Path(stack.__file__).resolve(),stack.POLICY,Path(__file__).resolve()):
         inputs[str(path)]=stack.identity(path)
-    assert inputs[str(Path(stack.__file__).resolve())]['sha256']=='bdd029a8dce12820d186d261c4095d6ae5fca880a2a56cc0f83f211485a20b37'
+    # Current analyzer binds REP encodings to both qualified objdump spellings.
+    # The unchanged stack policy and the complete native call graph remain required.
+    assert inputs[str(Path(stack.__file__).resolve())]['sha256']=='5a91d2da50399ad05544a6dc4bb3982d6e9255ecf958be374f3b9f6fe840b0bb'
     assert inputs[str(stack.POLICY)]['sha256']=='a56f11dccf46619b02291ae567058284c8d0a8d7bd6e8bf86cc1b863d1134972'
     for path,receipt in inputs.items():assert stack.identity(path)==receipt
     policy=stack.load_policy()

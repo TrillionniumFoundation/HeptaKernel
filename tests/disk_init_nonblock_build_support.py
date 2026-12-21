@@ -19,11 +19,11 @@ EXPORTS=('native_disk_init_nonblock_begin','native_disk_init_nonblock_end')
 EXPORT=EXPORTS[0]
 SCHEMA='heptakernel.disk-init-nonblock-native.v1'
 SOURCE_SHA256='bda4e5cb5830e7e21c17599a4376cfd06a9bcdd274fc98c7857caf35551d96e6'
-ABI_SHA256='6b3fa385517027ab67932e12a89e5fd561a4e0ea9ae6def0e19deac77290baac'
+ABI_SHA256='5e65550d4eae3c6b394558433082858f8be172ba2b99f0c124575e7c130333ac'
 PROVIDER_SOURCES={
     "src/disk_init_usercopy_frame.hepta": "d337fb70fba459929177a57875348ac942e35961797d6044142676f8bfeb285e",
     "src/disk_init_vm_frame.hepta": "58cccecc2d6810245e03d35ef57f0a0850a5cf587df2bc7e5c47a8635dccd774",
-    "src/x86_vfs_frame_bridge.hepta": "3e0c611cdab56650e32be10057f87fa53d790e419a4952299675e36f8f6b5778",
+    "src/x86_vfs_frame_bridge.hepta": "25ffda3eaa5a0b9c55ed7351c58161557cce8decdd1ca2d59026bae5a118bba6",
     "src/x86_linux_vfs_dispatch.hepta": "0e071e8b6bd18c86141df76ac9543ce178fed96fb295acebb47f9581dc434bbc",
     "src/x86_vfs_open_packet.hepta": "a0bb1ddfcb41151281741bbc55fcc5f28f86aca632b7cfe5f650034d5d31448b",
     "src/x86_vfs_open_syscalls.hepta": "fe18eec5c5e954fa87621171308a7ff2ee3192adcbef8d0ecf1e0b24d35ec635",
