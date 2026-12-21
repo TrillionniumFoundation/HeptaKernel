@@ -197,6 +197,37 @@ jobs:
             --output build/tls-owned/frame-normal
           python3 -I -S -B tests/test_disk_init_tls_frame_normal.py \
             --verify build/tls-owned/frame-normal/report.json
+      - name: Qualify actual CPL3 capture and protected retained-task TLS binding
+        run: |
+          python3 -I -S -B tools/author_disk_init_tls_capture_binding.py --check
+          python3 -I -S -B tests/disk_init_tls_capture_binding_build_support.py \
+            --frame-native-report build/tls-owned/frame-native/report.json \
+            --output build/tls-owned/capture-binding-native
+          python3 -I -S -B tests/test_disk_init_tls_capture_binding_host.py \
+            --native-report build/tls-owned/capture-binding-native/report.json \
+            --output build/tls-owned/capture-binding-host
+          python3 -I -S -B tests/test_disk_init_tls_capture_binding_host.py \
+            --verify build/tls-owned/capture-binding-host/report.json
+          python3 -I -S -B tools/bootstrap_hia_syscall_capture.py \
+            --root .toolchain/tls-owned-kernel-source \
+            --base-compiler-dir build/tls-owned/kernel \
+            --output build/tls-owned/capture-compiler
+          python3 -I -S -B tools/bootstrap_hia_user_frame.py \
+            --root .toolchain/tls-owned-kernel-source \
+            --base-compiler-dir build/tls-owned/kernel \
+            --output build/tls-owned/frame-compiler
+          python3 -I -S -B tests/disk_init_tls_capture_transport_build_support.py \
+            --capture-compiler-dir build/tls-owned/capture-compiler \
+            --kernel-compiler-dir build/tls-owned/kernel \
+            --frame-compiler-dir build/tls-owned/frame-compiler \
+            --output build/tls-owned/capture-transport-native
+          python3 -I -S -B tests/test_disk_init_tls_capture.py \
+            --native-report build/tls-owned/capture-binding-native/report.json \
+            --transport-report build/tls-owned/capture-transport-native/report.json \
+            --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/tls-owned/capture-normal
+          python3 -I -S -B tests/test_disk_init_tls_capture.py \
+            --verify build/tls-owned/capture-normal/report.json
       - name: Reread complete source and retained output bindings
         run: |
           python3 -I -S -B tools/tlscall_released_source.py \
