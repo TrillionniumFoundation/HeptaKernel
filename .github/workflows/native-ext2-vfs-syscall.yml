@@ -11,6 +11,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -24,6 +30,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -349,7 +361,7 @@ jobs:
           assert built['status'] == 'BUILT' and built['runtime_qualified'] is False
           native = built['native']
           runtime_identity = identity(path)
-          assert native['linked_object_count'] == 100
+          assert native['linked_object_count'] == 101
           assert native['callback_observe_existing_objects_unchanged'] == 89
           exit_layer_receipt = native['preserved_exit_publish_runtime_report']
           assert identity(exit_layer_receipt['path']) == exit_layer_receipt
@@ -382,7 +394,7 @@ jobs:
           assert exit_host['schema'] == 'heptakernel.disk-init-exit-publish-host.v1'
           assert exit_transport['schema'] == 'heptakernel.disk-init-exit-publish-transport.v1'
           assert exit_binding['schema'] == 'heptakernel.disk-init-exit-publish-runtime-binding.v1'
-          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v2'
+          assert syscall_controls['schema'] == 'heptakernel.disk-init-syscall-exit-stack-controls.v3'
           exit_component = native['exit_publish_report']
           assert identity(exit_component['path']) == exit_component
           assert exit_host['native_report'] == exit_transport['native_report'] == exit_component
@@ -400,15 +412,17 @@ jobs:
           assert exit_binding['runtime_report'] == syscall_controls['runtime_report'] == runtime_identity
           assert exit_binding['component_report'] == exit_component
           assert exit_binding['native_object_count'] == 89 and exit_binding['preserved_predecessor_objects'] == 88
-          assert exit_binding['current_native_object_count'] == 100
+          assert exit_binding['current_native_object_count'] == 101
           assert exit_binding['rejected_controls'] == 53
-          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 57
+          assert syscall_controls['rejection_controls'] == len(syscall_controls['controls']) == 70
           assert syscall_controls['actual_exit_kind'] == 'hia-exit-publish-v1'
           assert syscall_controls['actual_callback_kind'] == syscall_controls['expected_callback_kind'] == 'hia-callback-observe-v1'
           assert identity(syscall_controls['proof']['path']) == syscall_controls['proof']
           syscall_proof = json.loads(Path(syscall_controls['proof']['path']).read_bytes())
           assert syscall_proof == built['syscall_exit_stack_proof'] == exit_binding['syscall_exit_stack_proof']
-          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v2'
+          assert syscall_proof['schema'] == 'heptakernel.disk-init-syscall-exit-stack-proof.v3'
+          assert syscall_proof['actual_dispatch_kind'] == syscall_proof['expected_dispatch_kind'] == 'hia-callback-dispatch-v1'
+          assert syscall_proof['dispatch_peak_stack_bytes'] == syscall_proof['component_bounds']['callback_dispatch'] == 224 + 8 + syscall_proof['dispatch_transitive_bound_bytes']
           assert syscall_proof['status'] == 'PASS'
           assert syscall_proof['actual_exit_kind'] == syscall_proof['expected_exit_kind'] == 'hia-exit-publish-v1'
           assert syscall_proof['actual_callback_kind'] == syscall_proof['expected_callback_kind'] == 'hia-callback-observe-v1'
@@ -449,7 +463,7 @@ jobs:
           assert observer_transport['production_callback_prefix_copied_verbatim'] is True
           assert observer_transport['expected_rsp_derived_before_callback_call'] is True
           assert observer_binding['runtime_report'] == runtime_identity
-          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 100
+          assert observer_binding['native_object_count'] == 90 and observer_binding['current_native_object_count'] == 101
           assert observer_binding['preserved_predecessor_objects'] == 89
           assert observer_binding['rejected_controls'] == len(observer_binding['controls']) == 44
           assert observer_binding['native_executions'] == observer_binding['guest_executions'] == 0
@@ -475,7 +489,7 @@ jobs:
           assert fault_stack_controls['capture_path_kind'] == 'hia-fault-publish-v1'
           assert fault_stack_controls['rejection_controls'] == 40
           assert fault_binding['native_object_count'] == 88
-          assert fault_binding['current_native_object_count'] == 100
+          assert fault_binding['current_native_object_count'] == 101
           assert fault_binding['preserved_predecessor_objects'] == 87
           assert fault_binding['runtime_report'] == runtime_identity
           assert fault_binding['component_report'] == fault_layer['fault_publish_report']
@@ -566,6 +580,12 @@ jobs:
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
+            arch/x86_64/disk_init_callback_dispatch_boot.S
+            tools/author_disk_init_callback_dispatch_boot.py
+            tools/check_disk_init_callback_dispatch_stack.py
+            compatibility/disk-init-callback-dispatch-stack-abi.json
+            tests/disk_init_callback_dispatch_runtime_build_support.py
+            tests/test_disk_init_callback_dispatch_runtime_binding.py
             build/ext2-syscall-timercall-compiler/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/ext2-syscall-environment/

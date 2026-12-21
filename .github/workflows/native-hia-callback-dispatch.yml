@@ -6,6 +6,8 @@ on:
     paths:
       - .github/workflows/native-hia-callback-dispatch.yml
       - Makefile
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - arch/x86_64/disk_init_loader_alias_start_boot.S
       - src/**
       - compatibility/**
       - tests/**
@@ -15,6 +17,8 @@ on:
     paths:
       - .github/workflows/native-hia-callback-dispatch.yml
       - Makefile
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - arch/x86_64/disk_init_loader_alias_start_boot.S
       - src/**
       - compatibility/**
       - tests/**
@@ -96,6 +100,13 @@ jobs:
             HEPTA_LINK_DISJOINT_COMPILER_DIR=build/link-disjoint-compiler \
             DISK_INIT_CALLBACK_DISPATCH_OUTPUT=build/callback-dispatch-native \
             DISK_INIT_CALLBACK_DISPATCH_TEST_OUTPUT=build/callback-dispatch-host
+      - name: Exercise complete bridge words through the production callback suffix
+        run: |
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_bridge_words.py \
+            --native-report build/callback-dispatch-native/report.json \
+            --output build/callback-dispatch-bridge-words
+          python3 -I -S -B tests/test_disk_init_callback_dispatch_bridge_words.py \
+            --verify-saved build/callback-dispatch-bridge-words/report.json
       - name: Retain measured callback dispatch and explicit runtime boundaries
         run: |
           python3 -I -S -B - <<'PYCODE'
@@ -107,8 +118,16 @@ jobs:
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
           native_path=Path('build/callback-dispatch-native/report.json')
           host_path=Path('build/callback-dispatch-host/report.json')
+          bridge_words_path=Path('build/callback-dispatch-bridge-words/report.json')
           native=component.verify(json.loads(native_path.read_bytes()))
           host=json.loads(host_path.read_bytes())
+          bridge_words=json.loads(bridge_words_path.read_bytes())
+          assert bridge_words['schema']=='heptakernel.disk-init-callback-dispatch-bridge-words.v1'
+          assert bridge_words['status']=='PASS' and bridge_words['native_dispatcher_entries']==150
+          assert bridge_words['high_half_normal_returns']==24
+          assert bridge_words['categories']==dict(normal=30,terminal=30,refusal=90)
+          assert bridge_words['native_report']==component.identity(native_path)
+          assert bridge_words['guest_executions']==bridge_words['privileged_calls']==0
           assert host['schema']=='heptakernel.disk-init-callback-dispatch-host.v1' and host['status']=='PASS'
           expected=dict(ordinary_buffer_calls=885,protected_dispatch_calls=232,compiled_control_calls=8,
               total_native_dispatch_calls=1125,original_provider_calls=261,original_provider_admitted_calls=203,
@@ -129,6 +148,8 @@ jobs:
           receipt=dict(schema='heptakernel.disk-init-callback-dispatch-host-ci.v1',status='PASS',
               source_commit=os.environ['GITHUB_SHA'],workflow=component.identity(Path('.github/workflows/native-hia-callback-dispatch.yml')),
               native_report=component.identity(native_path),host_report=component.identity(host_path),
+              bridge_words_report=component.identity(bridge_words_path),
+              bridge_words_native_entries=150,
               native_graph={key:gate[key] for key in ('objects','records','relocations','object_capacity')},
               original_provider_object_sha256=native['providers'][component.PROVIDER]['object_sha256'],
               standalone_stack=native['stack'],counts=expected,independent_trace_readback=replay,
@@ -150,12 +171,14 @@ jobs:
             build/link-disjoint-compiler
             build/callback-dispatch-native
             build/callback-dispatch-host
+            build/callback-dispatch-bridge-words
             build/callback-dispatch-ci
             .github/workflows/native-hia-callback-dispatch.yml
             src/disk_init_callback_dispatch.hepta
             compatibility/disk-init-callback-dispatch-abi.json
             tests/disk_init_callback_dispatch_build_support.py
             tests/test_disk_init_callback_dispatch.py
+            tests/test_disk_init_callback_dispatch_bridge_words.py
             tests/fixtures/disk_init_callback_dispatch_double.c
             tools/disk_init_callback_dispatch.mk
             Makefile

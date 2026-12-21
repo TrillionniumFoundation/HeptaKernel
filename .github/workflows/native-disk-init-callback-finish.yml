@@ -11,6 +11,12 @@ on:
       - arch/x86_64/disk_init_syscall_start_boot.S
       - arch/x86_64/disk_init_timer_activate_boot.S
       - arch/x86_64/disk_init_loader_alias_start_boot.S
+      - arch/x86_64/disk_init_callback_dispatch_boot.S
+      - tools/author_disk_init_callback_dispatch_boot.py
+      - tools/check_disk_init_callback_dispatch_stack.py
+      - compatibility/disk-init-callback-dispatch-stack-abi.json
+      - tests/disk_init_callback_dispatch_runtime_build_support.py
+      - tests/test_disk_init_callback_dispatch_runtime_binding.py
       - arch/x86_64/disk_init_boot.ld
       - src/**
       - tests/**
@@ -150,9 +156,9 @@ jobs:
             --core-compiler build/callback-finish-core-compiler/native-compiler \
             --bootcall-compiler-dir build/callback-finish-bootcall-compiler \
             --output build/callback-finish-timercall-compiler
-      - name: Build runtime100 and qualify completion, stacks and guest execution
+      - name: Build runtime101 and qualify completion, stacks and guest execution
         run: |
-          make test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
+          make -j1 test-native-disk-init-callback-finish test-disk-init-callback-finish-transport test-disk-init-callback-finish-binding test-disk-init-callback-dispatch-binding verify-disk-init-callback-dispatch-binding test-disk-init-callback-finish-stack test-disk-init-syscall-exit-stack test-disk-init-runtime test-disk-init-process test-disk-init-runtime-readonly \
             PYTHON=python3 \
             HEPTA_COMPILER=build/callback-finish-core-compiler/native-compiler \
             HEPTA_KERNEL_COMPILER_DIR=build/callback-finish-kernel-compiler \
@@ -172,6 +178,8 @@ jobs:
             DISK_INIT_CALLBACK_FINISH_TEST_OUTPUT=build/callback-finish-host \
             DISK_INIT_CALLBACK_FINISH_TRANSPORT_TEST_OUTPUT=build/callback-finish-transport \
             DISK_INIT_CALLBACK_FINISH_BINDING_TEST_OUTPUT=build/callback-finish-binding \
+            DISK_INIT_CALLBACK_DISPATCH_BINDING_TEST_OUTPUT=build/callback-finish-dispatch-binding \
+            DISK_INIT_CALLBACK_DISPATCH_BINDING_REPLAY_OUTPUT=build/callback-finish-dispatch-binding-replay \
             DISK_INIT_CALLBACK_FINISH_STACK_TEST_OUTPUT=build/callback-finish-stack \
             DISK_INIT_SYSCALL_EXIT_STACK_TEST_OUTPUT=build/callback-finish-exit-stack \
             DISK_INIT_RUNTIME_TEST_OUTPUT=build/callback-finish-normal \
@@ -192,39 +200,81 @@ jobs:
           assert commit==os.environ['GITHUB_SHA']
           runtime_path=Path('build/callback-finish-runtime/report.json')
           built=json.loads(runtime_path.read_bytes())
-          assert built['status']=='BUILT' and built['native_linked_object_count']==100
+          assert built['status']=='BUILT' and built['native_linked_object_count']==101
           native=built['native']
-          assert native['linked_object_count']==100 and native['callback_finish_existing_objects_unchanged']==90
+          assert native['linked_object_count']==101 and native['callback_finish_existing_objects_unchanged']==90
           assert native['callback_completion_owned_by_hia'] is True
           assert native['assembly_callback_completion_publications'] is False
           proof=built['callback_finish_stack_proof']
+          assert proof['schema'] == 'heptakernel.disk-init-callback-dispatch-stack-proof.v1'
+          assert proof['callback_dispatch_transport_bound'] is True and proof['original_finish_provider_shared'] is True
           assert proof['status']=='PASS' and proof['captured_frame_return_restored'] is True
           assert proof['required_stack_bytes']<=proof['configured_stack_bytes']==262144
           assert proof['ordinary_user_return_qualified'] is False
           reports={}
-          for name in ('host','transport','binding','stack','exit-stack','normal','process','readonly'):
+          for name in ('host','transport','binding','dispatch-binding','stack','exit-stack','normal','process','readonly'):
               path=Path('build/callback-finish-'+name+'/report.json')
               value=json.loads(path.read_bytes()); assert value['status']=='PASS',name
               reports[name]=dict(receipt=identity(path),report=value)
-          # Transport calls are independent of the 100-object runtime inventory.
-          assert reports['transport']['report']['native_entries']==96
-          assert reports['binding']['report']['rejected_controls']==62
-          assert reports['stack']['report']['rejection_controls']==19
+          # Transport calls are independent of the 101-object runtime inventory.
+          assert reports['transport']['report']['native_entries']==reports['transport']['report']['dispatcher_entries']==103
+          assert reports['transport']['report']['schema']=='heptakernel.disk-init-callback-finish-transport.v2'
+          assert reports['transport']['report']['finish_entries']==96
+          assert reports['transport']['report']['excluded_branch_entries']==7
+          assert reports['transport']['report']['shared_finish_provider']==native['callback_finish']['caller']
+          assert reports['binding']['report']['schema']=='heptakernel.disk-init-callback-finish-runtime-binding.v2'
+          assert reports['stack']['report']['schema']=='heptakernel.disk-init-callback-finish-stack-controls.v2'
+          assert reports['binding']['report']['rejected_controls']==64
+          assert reports['stack']['report']['rejection_controls']==26
+          assert reports['exit-stack']['report']['schema']=='heptakernel.disk-init-syscall-exit-stack-controls.v3'
+          assert reports['exit-stack']['report']['rejection_controls']==70
           runtime_identity=identity(runtime_path)
-          for name in ('binding','stack','exit-stack','normal','process','readonly'):
+          for name in ('binding','dispatch-binding','stack','exit-stack','normal','process','readonly'):
               assert reports[name]['report']['runtime_report']==runtime_identity,name
-          for name in ('host','transport'):
-              assert reports[name]['report']['native_report']==native['callback_finish_report'],name
+          dispatch=reports['dispatch-binding']['report']
+          assert dispatch['schema']=='heptakernel.disk-init-callback-dispatch-runtime-binding.v1'
+          assert dispatch['checker']==identity('tests/test_disk_init_callback_dispatch_runtime_binding.py')
+          assert dispatch['native_report']==native['callback_dispatch_report']
+          assert dispatch['native_object_count']==dispatch['current_runtime_native_object_count']==101
+          assert dispatch['preserved_predecessor_objects']==100 and dispatch['shared_provider_index']==90
+          assert dispatch['assembly_call_sites']==25
+          assert dispatch['control_groups']==dict(custody=12,inventory=14,object=10,transport=172,complete_text_and_abi=18,physical=17)
+          assert dispatch['rejected_controls']==len(dispatch['controls'])==243
+          assert len({row['name'] for row in dispatch['controls']})==243
+          assert all(row['status']=='REJECT' and row['executed'] is False for row in dispatch['controls'])
+          assert dispatch['native_executions']==dispatch['guest_executions']==dispatch['privileged_host_executions']==dispatch['changed_image_executions']==0
+          assert dispatch['runtime_qualified'] is False and dispatch['full_linux_acceptance']=='HOLD'
+          assert dispatch['original_100_objects_preserved'] is True and dispatch['original_provider_row_and_path_shared'] is True
+          assert dispatch['provider_recompiled'] is False
+          assert dispatch['fixed_timercall_input_inventory']==99 and dispatch['current_bootcall_input_inventory']==101
+          assert (dispatch['unchanged_bootcall_metadata_bytes'],dispatch['unchanged_timercall_metadata_bytes'])==(2656,672)
+          predecessor=dispatch['preserved_predecessor_report']
+          assert predecessor==native['preserved_loader_alias_start_runtime_report']==identity(predecessor['path'])
+          previous=json.loads(Path(predecessor['path']).read_bytes())
+          assert previous['linked_object_count']==100
+          assert native['object_paths'][:100]==previous['object_paths']
+          assert native['object_sha256'][:100]==previous['object_sha256']
+          assert built['executable']['executable_binding']['timercall_aggregate']['object_inventory_count']==99
+          replay_path=Path('build/callback-finish-dispatch-binding-replay/report.json')
+          replay=json.loads(replay_path.read_bytes())
+          assert replay['status']=='VERIFIED' and replay['saved_report']==reports['dispatch-binding']['receipt']
+          assert replay['replayed_static_controls']==243
+          assert replay['native_executions']==replay['guest_executions']==replay['privileged_host_executions']==0
+          assert replay['unchanged_saved_artifacts']==len(dispatch['artifacts'])
+          assert replay['runtime_qualified'] is False and replay['full_linux_acceptance']=='HOLD'
+          reports['dispatch-binding-replay']=dict(receipt=identity(replay_path),report=replay)
+          for name, native_report_key in (('host', 'callback_finish_report'), ('transport', 'callback_dispatch_report')):
+              assert reports[name]['report']['native_report']==native[native_report_key],name
           for name in ('normal','process','readonly'):
               assert reports[name]['report']['runtime_image']==built['executable']['image'],name
           receipt=dict(schema='heptakernel.disk-init-callback-finish-runtime-ci.v1',status='PASS',
               source_commit=commit,workflow=identity('.github/workflows/native-disk-init-callback-finish.yml'),
-              runtime=identity(runtime_path),native_objects=100,preserved_predecessor_objects=90,
+              runtime=identity(runtime_path),native_objects=101,preserved_predecessor_objects=90,
               completion_source=native['callback_finish']['binding']['source'],
               stack=proof,reports=reports,full_linux_acceptance='HOLD')
           out=Path('build/callback-finish-ci');out.mkdir()
           (out/'report.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
-          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=100,
+          print(json.dumps(dict(status='PASS',source_commit=commit,native_objects=101,
               report=identity(out/'report.json')),sort_keys=True))
           PYCODE
       - name: Retain complete original build and execution evidence
@@ -235,7 +285,15 @@ jobs:
           path: |
             arch/x86_64/disk_init_timer_activate_boot.S
             arch/x86_64/disk_init_loader_alias_start_boot.S
+            arch/x86_64/disk_init_callback_dispatch_boot.S
+            tools/author_disk_init_callback_dispatch_boot.py
+            tools/check_disk_init_callback_dispatch_stack.py
+            compatibility/disk-init-callback-dispatch-stack-abi.json
+            tests/disk_init_callback_dispatch_runtime_build_support.py
+            tests/test_disk_init_callback_dispatch_runtime_binding.py
             build/callback-finish-timercall-compiler/
+            build/callback-finish-dispatch-binding/
+            build/callback-finish-dispatch-binding-replay/
             arch/x86_64/disk_init_syscall_start_boot.S
             build/callback-finish-*
             .github/workflows/native-disk-init-callback-finish.yml
