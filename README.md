@@ -12,7 +12,27 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Published component checkpoint and runtime boundary — 2026-12-20
+## Default HIA GS/SYSCALL startup integration — 2026-12-20
+
+The default disk-init builder now uses
+`arch/x86_64/disk_init_syscall_start_boot.S`: **98 native objects and 25
+assembly CALL sites**. One native HIA coordinator owns the GS-before-SYSCALL
+setup sequence, while the unchanged 97-object prefix and both complete loaded
+images remain bound to their build records.
+
+A fresh build and all seven selected binding/stack campaigns passed, including
+**468 rejection checks**. The normal-media and read-only-media campaigns each
+passed all 12 PC/Q35 cases: **24 boots, 616 actual SYSCALL entries and 616
+completed returns** in total. All four existing stack limits and their
+three-times-maximum plus 4,096-byte reserve remain unchanged.
+
+See the [runtime integration contract](docs/native-disk-init-syscall-start-runtime.md)
+and [source-bound results](validation/native-disk-init-syscall-start-runtime-20261220/README.md).
+Timer activation and callback-dispatch integration continue separately. The
+whole-Linux ledger remains open. Earlier sections retain the results and
+runtime boundaries of their explicitly named source checkpoints.
+
+## Retained component checkpoint and runtime boundary — 2026-12-20
 
 This update is bound to published main checkpoint
 [`89c7724ebb024ab33f052d32e7ceaf36306a4610`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/89c7724ebb024ab33f052d32e7ceaf36306a4610).

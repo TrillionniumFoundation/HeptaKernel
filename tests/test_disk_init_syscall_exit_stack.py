@@ -223,10 +223,14 @@ def run_controls(runtime_report,output,*,expected_exit_kind=proof.KINDS[1],
             value=struct.unpack_from('<i',raw,3)[0]
             patch(name,address+3,struct.pack('<i',value+amount),before=raw[3:])
         setup=baseline['msr_setup']
-        for label in ('descriptor','callback','stack_top'):
-            displace('setup-wrong-'+label,setup['gs_arguments'][label])
-        address,raw=part(setup['setup_arguments']['high_alias'])
-        patch('setup-wrong-lstar-alias',address+2,struct.pack('<Q',proof.HIGH_ALIAS+(1<<32)),before=raw[2:])
+        assert setup['coordinator_export']==proof.SYSCALL_START_EXPORT
+        assert setup['coordinator_machine_argument_words']==5 and setup['status_bits']==64
+        assert setup['msr_setup_owned_by_hia'] and setup['gs_refusal_returns_before_setup']
+        assert setup['original_provider_bodies_retained_by_hia'] and setup['assembly_direct_provider_calls']==0
+        assert [len(bytes.fromhex(setup[name])) for name in
+            ('coordinator_argument_hex','coordinator_call_hex','coordinator_guard_hex')]==[35,5,9]
+        for label in ('descriptor','callback','stack_top','native_capture'):
+            displace('setup-wrong-'+label,setup['coordinator_arguments'][label])
         cb=baseline['callback']['parts']
         address,raw=part(cb['push_rbx'])
         patch('callback-wrong-first-saved-register',address,b'\x50',before=b'\x53')

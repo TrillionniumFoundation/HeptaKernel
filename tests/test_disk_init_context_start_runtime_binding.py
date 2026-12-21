@@ -88,7 +88,7 @@ def main():
                     lambda:owner.context_start_graph_text_binding(layer,runtime.elf(target.read_bytes())),controls)
         for label,change in (
             ('old-count-in-assembly',lambda s:s.update(user_context_count_site=s['user_context_arguments_site'])),
-            ('unbound-postcall-publication',lambda s:s.update(gs_arguments_site=s['gs_arguments_site']+8)),
+            ('unbound-postcall-publication',lambda s:s.update(syscall_start_arguments_site=s['syscall_start_arguments_site']+8)),
             ('gap-before-arguments',lambda s:s.update(user_context_arguments_site=s['user_context_arguments_site']+1))):
             altered=dict(symbols);change(altered)
             reject(label,lambda:runtime.context_start_binding(*paths,altered),controls)

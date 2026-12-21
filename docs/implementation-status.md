@@ -6,9 +6,29 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
-## Published checkpoint and pending integrations — 2026-12-20
+## Runtime98 default startup integration — 2026-12-20
 
-The following current-source update is bound to published main
+The default disk-init path now selects `disk_init_syscall_start_boot.S`,
+links the unchanged 97-object prefix plus one closed native HIA startup
+coordinator, and uses 25 assembly CALL sites. The coordinator preserves the
+GS-before-setup order and complete 64-bit status propagation.
+
+The fresh 98-object build, seven binding/stack campaigns and two complete
+fixed disk-init guest campaigns passed: **468 rejection checks, 24 PC/Q35
+boots, 616 actual syscalls and 616 completed returns**. Required/configured
+stack bytes remain 65,056/65,536 for boot, 16,048/16,384 for fault, and
+172,048/262,144 for both syscall exit and callback completion.
+
+The [integration contract](native-disk-init-syscall-start-runtime.md) and
+[qualification records](../validation/native-disk-init-syscall-start-runtime-20261220/README.md)
+bind this increment's actual source and image identities. The 82-target matrix
+and whole-Linux obligations retain their separate status. Timer activation,
+callback dispatch, loader-alias startup and general task/process semantics
+remain active work. The older checkpoint below retains its own evidence.
+
+## Retained checkpoint and pending integrations — 2026-12-20
+
+The following retained update is bound to published main
 [`89c7724ebb024ab33f052d32e7ceaf36306a4610`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/89c7724ebb024ab33f052d32e7ceaf36306a4610).
 It supplements the retained source-specific campaigns below.
 

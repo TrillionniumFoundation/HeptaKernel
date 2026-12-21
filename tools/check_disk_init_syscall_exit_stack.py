@@ -21,12 +21,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import check_disk_init_boot_stack as stack
 import check_disk_init_fault_stack as image_binding
+import author_disk_init_syscall_start as syscall_start_author
 
 sha, identity, elf, require = stack.sha, stack.identity, stack.elf, stack.require
 POLICY = ROOT / 'compatibility/disk-init-syscall-exit-stack-abi.json'
 CAPTURE_LOCK = ROOT / 'compatibility/hia-syscall-capture-toolchain-lock.json'
 CAPTURE_OVERLAY = ROOT / 'tools/hia_syscall_capture_overlay.py'
 CAPTURE_EXPORT = 'native_syscall_capture'
+SYSCALL_START_EXPORT = 'native_disk_init_syscall_start'
+SYSCALL_START_SOURCE = ROOT / 'src/disk_init_syscall_start.hepta'
+SYSCALL_START_ABI = ROOT / 'compatibility/disk-init-syscall-start-abi.json'
 BRIDGE_EXPORT = 'native_disk_init_usercopy_frame'
 PUBLISHER_EXPORT = 'native_disk_init_exit_publish'
 OBSERVER_EXPORT = 'native_disk_init_callback_observe'
@@ -50,6 +54,9 @@ SOURCE_HASHES = {
 def source_paths():
     return set(image_binding.source_paths()) | {
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
+        SYSCALL_START_SOURCE, SYSCALL_START_ABI, Path(syscall_start_author.__file__).resolve(),
+        ROOT / 'arch/x86_64/disk_init_syscall_start_boot.S',
+        ROOT / 'tools/author_disk_init_syscall_start_boot.py',
         PUBLISHER_SOURCE, PUBLISHER_ABI, ROOT / 'tests/disk_init_exit_publish_build_support.py',
         OBSERVER_SOURCE, OBSERVER_ABI, ROOT / 'tests/disk_init_callback_observe_build_support.py',
         ROOT / 'tools/bootstrap_hia_syscall_capture.py',
@@ -375,48 +382,62 @@ def sequence(base):
 
 
 def bind_setup(images,s):
-    """Bind actual GS/MSR provider transport and success-only entry sequencing."""
-    gs,gs_parts,emit,rip=sequence(s['gs_arguments_site'])
+    """Bind the HIA coordinator transport and its retained provider semantics."""
+    removed={'gs_arguments_site','gs_call_site','gs_call_return','setup_call_site','setup_call_return'}
+    require(not removed & set(s), 'obsolete direct GS/MSR transport labels remain')
+    require(all(not removed & set(image['symbols']) for image in images),
+            'actual ELF retains obsolete direct GS/MSR transport labels')
+    raw=SYSCALL_START_SOURCE.read_bytes()
+    require(raw==syscall_start_author.source(), 'syscall-start source derivation changed')
+    contract=json.loads(SYSCALL_START_ABI.read_bytes())
+    require(contract['schema']=='heptakernel.disk-init-syscall-start-abi.v1' and
+            contract['source']=='src/disk_init_syscall_start.hepta' and
+            contract['source_sha256']==sha(raw) and contract['export']==SYSCALL_START_EXPORT,
+            'syscall-start source/ABI binding changed')
+    require(contract['profile']=='hepta.hia.program.kernel-tlb.v1' and
+            contract['parameters']==['descriptor:u64','callback:u64','stack:u64','gdt:u64','capture:u64'] and
+            contract['result']=='u64' and contract['status_bits']==64 and
+            contract['provider_order']==['gs','setup'] and
+            contract['gs_nonzero_returns_before_setup'] is True and contract['external_imports']==0 and
+            contract['high_alias']==HIGH_ALIAS and contract['setup_snapshot']==[0,0,0,0xd00],
+            'syscall-start retained provider contract changed')
+    retained=[]
+    for relative,body,renamed,mapping in syscall_start_author.retained_source():
+        retained.append(dict(source=relative,source_sha256=sha((ROOT/relative).read_bytes()),
+            original_functions_sha256=sha(body.encode()),retained_functions_sha256=sha(renamed.encode()),
+            renames=mapping))
+    require(contract['retained']==retained, 'syscall-start original provider source bodies changed')
+    arguments,parts,emit,rip=sequence(s['syscall_start_arguments_site'])
     for name,opcode,target in (('descriptor','48 8d 3d','gs_descriptor'),
-            ('callback','48 8d 35','syscall_callback'),('stack_top','48 8d 15','syscall_top')):
+            ('callback','48 8d 35','syscall_callback'),('stack_top','48 8d 15','syscall_top'),
+            ('gdt','48 8d 0d','gdt'),('native_capture','4c 8d 05',CAPTURE_EXPORT)):
         rip(name,bytes.fromhex(opcode),s[target])
-    require(s['gs_arguments_site']==s['user_context_guard_return'] and
-            s['gs_arguments_site']+len(gs)==s['gs_call_site'], 'GS call arguments are not adjacent')
-    gs_call=b'\xe8'+struct.pack('<i',s['native_vfs_syscall_gs']-s['gs_call_return'])
-    require(s['gs_call_return']==s['gs_call_site']+5, 'GS call-return boundary changed')
-    gs_guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',s['fatal_status']-(s['gs_call_return']+9))
-    base=s['gs_call_return']+len(gs_guard)
-    setup,setup_parts,emit,rip=sequence(base)
-    rip('gdt',bytes.fromhex('48 8d 3d'),s['gdt'])
-    rip('native_capture',bytes.fromhex('48 8d 35'),s[CAPTURE_EXPORT])
-    emit('high_alias',b'\x48\xb8'+struct.pack('<Q',HIGH_ALIAS))
-    emit('add_alias',bytes.fromhex('48 01 c6'))
-    emit('old_star',bytes.fromhex('31 d2'))
-    emit('old_fmask',bytes.fromhex('31 c9'))
-    emit('old_lstar',bytes.fromhex('45 31 c0'))
-    emit('old_efer',bytes.fromhex('41 b9')+struct.pack('<I',0xd00))
-    require(len(gs)==21 and len(setup)==40 and base+len(setup)==s['setup_call_site'],
-            'MSR setup arguments changed')
-    require(s['setup_call_return']==s['setup_call_site']+5, 'MSR setup call-return boundary changed')
-    setup_call=b'\xe8'+struct.pack('<i',s['native_syscall_setup']-s['setup_call_return'])
-    setup_guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',s['fatal_status']-(s['setup_call_return']+9))
-    require(s['setup_call_return']+len(setup_guard)==s['timer_start_count_site']<
-            s['enter_call_site']<s['boot_flow_end'], 'MSR activation does not precede user entry')
+    require(len(arguments)==35 and s['syscall_start_arguments_site']==s['user_context_guard_return'] and
+            s['syscall_start_arguments_site']+len(arguments)==s['syscall_start_call_site'],
+            'syscall-start five arguments are not adjacent')
+    require(s['syscall_start_call_return']==s['syscall_start_call_site']+5,
+            'syscall-start call-return boundary changed')
+    call=b'\xe8'+struct.pack('<i',s[SYSCALL_START_EXPORT]-s['syscall_start_call_return'])
+    guard=b'\x48\x85\xc0\x0f\x85'+struct.pack('<i',s['fatal_status']-(s['syscall_start_call_return']+9))
+    require(s['syscall_start_call_return']+len(guard)==s['syscall_start_guard_return']==
+            s['timer_start_count_site']<s['enter_call_site']<s['boot_flow_end'],
+            'syscall-start activation does not precede timer setup and user entry')
     for image in images:
-        for address,wanted in ((s['gs_arguments_site'],bytes(gs)),(s['gs_call_site'],gs_call),
-                (s['gs_call_return'],gs_guard),(base,bytes(setup)),(s['setup_call_site'],setup_call),
-                (s['setup_call_return'],setup_guard)):
+        for address,wanted in ((s['syscall_start_arguments_site'],bytes(arguments)),
+                (s['syscall_start_call_site'],call),(s['syscall_start_call_return'],guard)):
             require(image_binding.section_bytes(image,address,len(wanted))==wanted,
-                    'GS/MSR initialization instruction binding failed')
-    return dict(gs_arguments=gs_parts,setup_arguments=setup_parts,
-        gs_argument_hex=gs.hex(),setup_argument_hex=setup.hex(),
-        gs_call_hex=gs_call.hex(),gs_guard_hex=gs_guard.hex(),
-        setup_call_hex=setup_call.hex(),setup_guard_hex=setup_guard.hex(),
+                    'HIA GS/MSR coordinator instruction binding failed')
+    return dict(coordinator_arguments=parts,coordinator_argument_hex=arguments.hex(),
+        coordinator_call_hex=call.hex(),coordinator_guard_hex=guard.hex(),
+        coordinator_export=SYSCALL_START_EXPORT,coordinator_source=identity(SYSCALL_START_SOURCE),
+        coordinator_abi=identity(SYSCALL_START_ABI),coordinator_machine_argument_words=5,
         lstar=s[CAPTURE_EXPORT]+HIGH_ALIAS,kernel_gs_base=s['gs_descriptor'],
         callback=s['syscall_callback'],kernel_stack_top=s['syscall_top'],
         fmask=292608,if_and_df_cleared_by_original_setup=True,
         unchanged_providers=['native_vfs_syscall_gs','native_syscall_setup'],
-        msr_values_require_actual_successful_guest_execution=True)
+        original_provider_bodies_retained_by_hia=True,msr_setup_owned_by_hia=True,
+        gs_refusal_returns_before_setup=True,status_bits=64,assembly_direct_provider_calls=0,
+        setup_snapshot=[0,0,0,0xd00],msr_values_require_actual_successful_guest_execution=True)
 
 
 def bind_callback(images,s,capture,instructions,expected_callback_kind):
@@ -560,7 +581,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind):
     names={'process_exit','process_halt','process_state','frame_bridge_context','frame_bridge_context_end',
         'system_context','system_context_end','user_context','user_context_end','initial_frame',
         'user_context_request','user_context_guard_return','gs_descriptor','captured_frame',
-        'gs_arguments_site','gs_call_site','gs_call_return','setup_call_site','setup_call_return',
+        'syscall_start_arguments_site','syscall_start_call_site','syscall_start_call_return',
+        'syscall_start_guard_return',SYSCALL_START_EXPORT,
         'timer_start_count_site','enter_call_site','bridge_arguments_site','bridge_call_site','bridge_call_return',
         'native_vfs_syscall_gs','native_syscall_setup',CAPTURE_EXPORT,BRIDGE_EXPORT}
     if expected_kind==KINDS[1]:
@@ -605,7 +627,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     capture_release=bind_capture_lock(rows,policy)
     setup=bind_setup(images,s)
     critical={}
-    for name in ('native_vfs_syscall_gs','native_syscall_setup',BRIDGE_EXPORT):
+    for name in ('native_vfs_syscall_gs','native_syscall_setup',BRIDGE_EXPORT,SYSCALL_START_EXPORT):
         selected=[row for row in bound_objects if name in row['exports']]
         require(len(selected)==1, 'required syscall provider is not uniquely bound: '+name)
         critical[name]=selected[0]
