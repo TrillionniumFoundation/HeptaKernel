@@ -40,6 +40,12 @@ Linux reference. Native frame execution is tracked separately from this source
 checkpoint. Guest and owned-usercopy integration remain unqualified.
 Full Linux acceptance remains HOLD.
 
+The separate [owned-frame candidate](docs/disk-init-getcwd-owned-frame.md)
+adds an ordinary-HIA two-byte staging/planner/transfer coordinator while
+preserving the existing owned frontend for non-79 calls. Its dedicated offline
+workflow checks exact derivation and full-root source contracts. It is not
+installed in the default runtime and does not yet carry native or guest credit.
+
 ## Standalone fixed-root getcwd owner — 2026-12-21
 
 Ordinary HIA now owns the standalone syscall-79 contract for the immutable

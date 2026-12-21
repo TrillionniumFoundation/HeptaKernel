@@ -1,0 +1,39 @@
+name: Getcwd owned-frame offline contracts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/getcwd-owned-frame-contract.yml
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+  pull_request:
+    paths:
+      - .github/workflows/getcwd-owned-frame-contract.yml
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify deterministic owned-frame candidate
+        run: python3 -I -S -B tools/author_disk_init_getcwd_owned_frame.py --check
+      - name: Verify full-root source and loan contracts
+        run: python3 -I -S -B tests/test_disk_init_getcwd_owned_frame_contract.py
