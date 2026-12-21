@@ -49,9 +49,11 @@ qualification; the host review did not select it as the default runtime.
    prerequisite: establish resident placement, whole-image stack fit, physical
    allocation/zero/retain behavior and authenticated commit/syscall paths with
    their own evidence.
-4. Finish publishing the retained runtime98 binary/backing-dump archives,
-   ordered-part identities and verified restoration record alongside its
-   existing reports.
+The retained [runtime98 build and backing-dump archives](../validation/native-disk-init-syscall-start-runtime-20261220/README.md)
+are published as 52 ordered binary parts (60,895,016 compressed bytes). Both
+archives were restored into a new empty directory after rereading every part;
+complete sizes, SHA-256 and Git blob identities matched. This closes that
+artifact-delivery obligation and adds no native or guest execution credit.
 
 The [whole-Linux ledger](../compatibility/coverage.json) remains unchanged:
 
