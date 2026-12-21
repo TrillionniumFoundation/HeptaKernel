@@ -46,6 +46,13 @@ def write_json(path, value):
 def source_paths():
     paths = set(runtime.source_paths()) | set(candidate.source_paths())
     paths |= set(current.syscall_stack.source_paths(callback_kind='native-dispatch'))
+    # The retained source manifests include historical observer inputs as well
+    # as Python modules. Capture them before compilation, not after discovering
+    # them in the final selection or native ancestry report.
+    disk_observer = current.guest.support.disk
+    for observer in (disk_observer, disk_observer.previous, disk_observer.previous.previous):
+        paths.update((observer.FIXTURE, observer.LINKER))
+    paths.add(current.guest.boot_author.SOURCE)
     modules = (native, candidate, selection, selection.provider_binding,
                selection.runtime_owner, selection.original_owner, current,
                current.link, current.guest, current.author, runtime)

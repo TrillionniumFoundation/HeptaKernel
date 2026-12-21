@@ -155,6 +155,33 @@ class CurrentSourceBuildTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 owner.verify_sources(report)
 
+    def test_real_retained_observer_inputs_are_captured_before_the_build(self):
+        # Regression for the five actual ROG source-build R1 omissions.
+        expected = {'tests/fixtures/disk_init_getcwd_owned_boot.S',
+                    'tests/fixtures/x86_ext2_vfs_bridge.S',
+                    'tests/fixtures/x86_ext2_vfs_disk_exec.S',
+                    'tests/fixtures/x86_ext2_vfs_syscall.S',
+                    'tests/fixtures/x86_vfs_usercopy_syscall.ld'}
+        paths = {str(path.relative_to(ROOT)) for path in owner.source_paths()}
+        self.assertTrue(expected <= paths)
+        output = self.root / 'full-source-capture'
+        output.mkdir()
+        # Snapshot these real omitted files after checking the complete live
+        # inventory above; rebuilding that inventory for each byte control is
+        # unnecessary. The actual source-build verifier still checks it all.
+        with mock.patch.object(owner, 'source_paths', return_value=[ROOT / name for name in sorted(expected)]):
+            records = owner.capture_sources(output)
+            report = {'output': str(output), 'source_inputs': records}
+            self.assertEqual(owner.verify_sources(report), records)
+            for name in sorted(expected):
+                captured = output / 'inputs/source' / name
+                original = captured.read_bytes()
+                self.assertEqual(original, (ROOT / name).read_bytes())
+                captured.write_bytes(original + b'changed retained observer\n')
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    owner.verify_sources(report)
+                captured.write_bytes(original)
+
     def test_execution_claims_boolean_counts_and_incomplete_status_are_refused(self):
         report = self.scope()
         for key in owner.FALSE_CLAIMS:
