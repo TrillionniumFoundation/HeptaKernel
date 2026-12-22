@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Run real syscall61 and retained syscall workloads on the new default graph.
+
+This consumer accepts only the separately qualified 102-object image schema.
+It constructs a new observer view from that report's actual physical/image
+bindings. It never edits an old101 report or passes off old guest observations
+as execution of the new callback target.
+"""
+from __future__ import annotations
+import argparse
+import collections
+import hashlib
+import importlib
+import inspect
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import sys
+import time
+from types import SimpleNamespace
+
+if sys.flags.optimize or not __debug__:
+    raise SystemExit('Wait4 guest qualification requires assertions')
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
+import build_disk_init_wait4_nochild_runtime as image_owner
+require,same,identity,sha=image_owner.require,image_owner.same,image_owner.identity,image_owner.sha
+SCHEMA='heptakernel.disk-init-wait4-nochild-default102-guest.v1'
+PINS=ROOT/'compatibility/disk-init-wait4-nochild-guest-source-pins.json'
+QEMU_SHA='d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067'
+QEMU_WRAPPER_SHA='ba9d5121c0ad3c35f9f19bbdf9af34c22cc12c69a97d1c7192c8c8ce1deeaea6'
+FAMILIES=('test_disk_init_runtime','test_disk_init_anon_runtime','test_disk_init_mprotect_runtime',
+          'test_disk_init_usercopy_runtime','test_disk_init_owned_pio_runtime','test_disk_init_owned_iovec_runtime',
+          'test_disk_init_owned_piov_runtime','test_disk_init_owned_piov2_runtime','test_disk_init_owned_fstat_runtime',
+          'test_disk_init_owned_stat_runtime','test_disk_init_owned_open_runtime','test_disk_init_owned_fionread_runtime',
+          'test_disk_init_path_stat_runtime','test_disk_init_newfstatat_runtime')
+
+
+def import_observers():
+    global support,wait4_oracle,guest_author,process_observer
+    support=importlib.import_module('disk_init_runtime_support')
+    wait4_oracle=importlib.import_module('disk_init_wait4_nochild_guest_oracle')
+    guest_author=importlib.import_module('author_disk_init_wait4_nochild_guest')
+    process_observer=importlib.import_module('test_disk_init_process')
+    modules={name:importlib.import_module(name) for name in FAMILIES}
+    require(wait4_oracle.original is support,'Wait4 observer rebound the original runtime helper')
+    guest_author.check()
+    return modules
+
+
+def tools_binding(qualification_path,qemu,qemu_binary):
+    qraw=Path(qualification_path).read_bytes();qualification=json.loads(qraw)
+    require(qualification['schema']=='heptakernel.ai395-matrix-runtime-tool-qualification.v1' and
+            qualification['status']=='PASS_CURRENT_TOOL_BINDINGS','Tool qualification differs')
+    require(qualification['qemu_manifest_files']==len(qualification['qemu_complete_bindings'])==169,
+            'Expected the complete original QEMU runtime')
+    same(identity(qemu),qualification['qemu_wrapper'],'Actual QEMU wrapper differs')
+    same(identity(qemu_binary),qualification['qemu_binary'],'Actual QEMU executable differs')
+    require(qualification['qemu_wrapper']['sha256']==QEMU_WRAPPER_SHA and
+            qualification['qemu_binary']['sha256']==QEMU_SHA,'Qualified QEMU pin differs')
+    manifest_raw=image_owner.read_receipt(qualification['qemu_manifest']);manifest=json.loads(manifest_raw)
+    receipt_raw=image_owner.read_receipt(qualification['qemu_bundle_receipt']);receipt=json.loads(receipt_raw)
+    same(receipt,qualification['qemu_receipt_content'],'QEMU bundle receipt changed')
+    require(manifest['schema']=='heptakernel.qualified-qemu-runtime.v1' and manifest['qemu_sha256']==QEMU_SHA and
+            manifest['wrapper_sha256']==QEMU_WRAPPER_SHA and len(manifest['files'])==169,'QEMU runtime manifest differs')
+    runtime_root=Path(qemu).resolve().parent
+    bound=[]
+    for row in manifest['files']:
+        relative=Path(row['path']);require(not relative.is_absolute() and '..' not in relative.parts,'QEMU manifest path escaped')
+        path=runtime_root/relative;require(path.is_file() and not path.is_symlink(),'QEMU captured file is missing')
+        actual=identity(path);require(actual['bytes']==row['bytes'] and actual['sha256']==row['sha256'],
+                                     'Complete QEMU tool binding changed: '+str(relative))
+        bound.append(actual)
+    same(bound,qualification['qemu_complete_bindings'],'169 complete QEMU bindings differ')
+    e2fs={name:identity(row['tool']['path']) for name,row in qualification['e2fs'].items()}
+    same(e2fs,{name:row['tool'] for name,row in qualification['e2fs'].items()},'e2fs fixture tools changed')
+    dependencies={name:identity(name) for name in qualification['e2fs_dependencies']}
+    same(dependencies,qualification['e2fs_dependencies'],'e2fs shared dependencies changed')
+    require(Path(qualification_path).read_bytes()==qraw,'Tool report changed during complete read')
+    return dict(qualification=identity(qualification_path),qemu_wrapper=identity(qemu),qemu_binary=identity(qemu_binary),
+        manifest=identity(qualification['qemu_manifest']['path']),bundle_receipt=identity(qualification['qemu_bundle_receipt']['path']),
+        qemu_files=bound,e2fs=e2fs,e2fs_dependencies=dependencies,qemu_payloads_fully_reread=169,
+        archived_tar_payload_reread=False,guest_executions=0)
+
+
+def image_view(report,path):
+    require(report['schema']==image_owner.SCHEMA and report['status']=='LINKED','Wrong image qualification schema')
+    require(report['linked_object_count']==102 and report['preserved_object_count']==101 and report['appended_object_count']==1,
+            'Guest image must preserve101 and append the single new caller')
+    proof=report['static_proofs'];symbols=proof['physical_binding']['symbols']
+    require(proof['syscall_stack']['status']==proof['fault_stack']['status']==proof['callback_dispatch_stack']['status']=='PASS',
+            'A complete static image proof is missing')
+    require(proof['syscall_stack']['callback']['bridge_export']==image_owner.EXPORT and
+            symbols['system_context_end']-symbols['system_context']==122880 and
+            symbols['frame_bridge_context']-symbols['system_context']==65600,
+            'The actual guest callback target or root geometry changed')
+    return dict(schema='heptakernel.disk-init-wait4-nochild-guest-image-view.v1',
+        source_image_report=identity(path),native_object_count=102,preserved_object_count=101,
+        selected_callback=image_owner.EXPORT,physical_binding=proof['physical_binding'],
+        executable={key:report[key] for key in ('linked','image','executable_binding')},
+        image_frozen_monotonic_ns=time.monotonic_ns(),default_runtime_integrated=False,
+        source_report_is_unchanged_original101=False)
+
+
+def source_binding(image,modules):
+    pins=json.loads(PINS.read_bytes());require(pins['commit']=='0956416dfd9789696ed1ccac06ba23f29cd96f2f',
+                                            'Original guest source cohort differs')
+    result=dict(image['source_inputs'])
+    for module in tuple(sys.modules.values()):
+        filename=getattr(module,'__file__',None)
+        if not filename:continue
+        path=Path(filename).resolve()
+        if not path.is_file() or not (path.is_relative_to(ROOT) or path.is_relative_to(image_owner.BASELINE_ROOT)):
+            continue
+        root=ROOT if path.is_relative_to(ROOT) else image_owner.BASELINE_ROOT
+        name=path.relative_to(root).as_posix()
+        if name in pins['files']:
+            row=pins['files'][name];data=path.read_bytes()
+            require(len(data)==row['bytes'] and sha(data)==row['sha256'] and
+                    hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==row['gitblob'],
+                    'Pinned original observer/model changed: '+name)
+        elif str(path) in image['source_inputs']:
+            same(identity(path),image['source_inputs'][str(path)],'Retained default source differs')
+        else:
+            require('wait4_nochild' in name,'Unpinned original observer import: '+name)
+        result[str(path)]=identity(path)
+    for path in (Path(__file__).resolve(),PINS,support.disk.USER_PROGRAM_TEMPLATE):result[str(path)]=identity(path)
+    derivations={name:dict(module=identity(module.__file__),
+        run_case_sha256=sha(inspect.getsource(module.run_case).encode()),
+        original_run_case_called_directly=True) for name,module in modules.items()}
+    derivations['test_disk_init_process']=dict(module=identity(process_observer.__file__),
+        process_plan_sha256=sha(inspect.getsource(process_observer.process_plan).encode()),
+        observe_sha256=sha(inspect.getsource(process_observer.observe).encode()),original_functions_called_directly=True)
+    return dict(sorted(result.items())),derivations
+
+
+def case_inventory():
+    rows=[]
+    for index,name in enumerate(wait4_oracle.plans()):
+        variant='a' if index%2==0 else 'b'
+        rows.append(dict(name='wait4-'+name,kind='wait4',wait4_case=name,board='pc' if index%2==0 else 'q35',
+                         variant=variant,block_size=1024 if variant=='a' else 4096,ram_mib=64,module_bytes=0))
+    for family in FAMILIES:
+        for board,variant,block in (('pc','a',1024),('q35','b',4096)):
+            rows.append(dict(name=family.removeprefix('test_')+'-'+board+'-'+variant,kind='regression',
+                module=family,board=board,variant=variant,block_size=block,ram_mib=64,
+                module_bytes=0 if family in ('test_disk_init_path_stat_runtime','test_disk_init_newfstatat_runtime')
+                else 1024 if variant=='b' else 0))
+    for board in ('pc','q35'):
+        for number,status in ((60,0),(60,257),(231,-1)):
+            variant='a' if number==60 else 'b'
+            rows.append(dict(name=f'process-{board}-{number}-{status}',kind='process',board=board,variant=variant,
+                number=number,exit_status=status,block_size=1024 if variant=='a' else 4096,ram_mib=64,module_bytes=0))
+    require(len(rows)==41 and len({r['name'] for r in rows})==41,'Guest campaign inventory differs')
+    return rows
+
+
+def run_wait4_case(output,case,args,built,frozen):
+    output.mkdir();report=dict(case=case,status='FAIL',runtime_image=built['executable']['image'])
+    try:
+        program=support.user_program(output/'program',frozen,case['variant'],plan=wait4_oracle.plans()[case['wait4_case']])
+        program.update(wait4_case=case['wait4_case'],completion='guest-owned pause loop; no kernel completion service')
+        support.write_json(output/'program/program.json',program)
+        fixture=support.make_disk(output/'disk',program,case['block_size'],frozen)
+        before=Path(fixture['image']).read_bytes();report.update(program=program,fixture=fixture,disk_before_sha256=sha(before))
+        support.write_json(output/'report.json',report)
+        machine=support.run_machine(output,case['board'],case['ram_mib'],args.qemu,built,fixture,timeout=300)
+        report['machine']=machine;support.write_json(output/'report.json',report)
+        observed=wait4_oracle.observe(output,built,fixture,machine,'positive')
+        extra=wait4_oracle.extra_observations(output,built,fixture,machine,observed)
+        require(Path(fixture['image']).read_bytes()==before,'Wait4 backing disk changed')
+        report.update(status='PASS',observations=observed,wait4_observations=extra,disk_unchanged=True,
+                      disk_after_sha256=sha(before),external_qmp_observation_stop_and_quit=True)
+    except BaseException as error:report['error']=repr(error);raise
+    finally:support.write_json(output/'report.json',report)
+    return report
+
+
+def run_process_case(output,case,args,built,frozen):
+    output.mkdir();report=dict(case=case,status='FAIL',runtime_image=built['executable']['image'])
+    try:
+        program=support.user_program(output/'program',frozen,case['variant'],
+            plan=process_observer.process_plan(case['number'],case['exit_status']),observe_fstat=True)
+        fixture=support.make_disk(output/'disk',program,case['block_size'],frozen)
+        before=Path(fixture['image']).read_bytes();report.update(program=program,fixture=fixture,disk_before_sha256=sha(before))
+        support.write_json(output/'report.json',report)
+        machine=support.run_machine(output,case['board'],case['ram_mib'],args.qemu,built,fixture)
+        report['machine']=machine;support.write_json(output/'report.json',report)
+        observed=process_observer.observe(output,built,fixture,machine)
+        require(Path(fixture['image']).read_bytes()==before,'Process backing disk changed')
+        report.update(status='PASS',observations=observed,disk_unchanged=True,disk_after_sha256=sha(before))
+    except BaseException as error:report['error']=repr(error);raise
+    finally:support.write_json(output/'report.json',report)
+    return report
+
+
+def launch_binding(row,built,qemu):
+    machine=row['machine'];command=machine['command'];case=row['case']
+    require(machine['returncode']==0 and command[0]==str(qemu),'Actual guest process did not complete with qualified QEMU')
+    require(command.count('-kernel')==1 and command[command.index('-kernel')+1]==built['executable']['image']['path'],
+            'Actual launched image differs from separately verified102 image')
+    require(command[command.index('-machine')+1]==case['board'] and command[command.index('-accel')+1]=='tcg' and
+            command[command.index('-smp')+1]=='1' and command[command.index('-m')+1]=='64M','Actual guest machine differs')
+    require(machine['image']==built['executable']['image'],'Machine image receipt differs')
+    for forbidden in ('-loadvm','-incoming','-snapshot','-append'):
+        require(forbidden not in command,'Unexpected guest state injection')
+    require(not any('debug-exit' in argument for argument in command),'Guest exit oracle device is forbidden')
+    for receipt in machine['dumps'].values():
+        content=image_owner.read_receipt(receipt['file']);require(len(content)==receipt['bytes'],'Guest dump length differs')
+    require(machine['started_monotonic_ns']>=row['program']['created_monotonic_ns'] and
+            machine['finished_monotonic_ns']>machine['started_monotonic_ns'],'Actual guest ordering differs')
+    journal=journal_binding(Path(machine['cpu_registers_snapshot']['path']).parent,machine)
+    return dict(qemu_command=command,image=built['executable']['image'],qemu_returncode=0,
+        captured_kernel_memory_sha256=machine['dumps']['kernel-memory']['file']['sha256'],
+        actual_syscalls=row['observations']['actual_syscalls'],completed_returns=row['observations']['completed_returns'],
+        qmp_stop_dump_quit=True,guest_memory_mutation_by_observer=False,qmp_journal=journal)
+
+
+def journal_binding(directory,machine):
+    rows=[json.loads(line) for line in (directory/'qmp.jsonl').read_text().splitlines()]
+    require(rows and rows[0]['kind']=='greeting' and 'QMP' in rows[0]['value'],'Missing real QMP greeting')
+    requests={};replies={};commands=[];human={};last_time=0
+    for row in rows:
+        require(type(row['monotonic_ns']) is int and row['monotonic_ns']>=last_time,'QMP journal time went backwards')
+        last_time=row['monotonic_ns'];value=row['value']
+        if row['kind']=='greeting':continue
+        if row['kind']=='request':
+            number=value['id'];require(number not in requests and number==len(requests)+1,'QMP request sequence differs')
+            execute=value['execute'];require(execute in ('qmp_capabilities','human-monitor-command','stop','cont','query-status','quit'),
+                                             'QMP operation could change guest input state')
+            requests[number]=value;commands.append(execute)
+            if execute=='human-monitor-command':
+                text=value['arguments']['command-line']
+                require(text in ('info registers','info pic') or re.fullmatch(r'xp /[0-9]+gx 0x[0-9a-f]+',text) or
+                        re.fullmatch(r'pmemsave 0x[0-9a-f]+ [0-9]+ "[^"\n]+"',text),'Unexpected HMP mutation')
+                human[number]=text
+        elif row['kind']=='response':
+            if 'event' in value:continue
+            number=value['id'];require(number in requests and number not in replies and 'return' in value and 'error' not in value,
+                                       'Missing, duplicate or failed QMP reply')
+            replies[number]=value['return']
+        else:raise ValueError('Unexpected QMP journal record')
+    require(set(requests)==set(replies) and commands[0]=='qmp_capabilities' and commands[-1]=='quit' and
+            'stop' in commands and 'query-status' in commands,'Incomplete QMP stop/dump/quit journal')
+    dumps={f'pmemsave 0x{row["address"]:x} {row["bytes"]} "{row["file"]["path"]}"' for row in machine['dumps'].values()}
+    observed=[text for text in human.values() if text.startswith('pmemsave ')]
+    require(set(observed)==dumps and len(observed)==len(dumps),'Actual physical dump inventory differs')
+    for text,key in (('info registers','cpu_registers_snapshot'),('info pic','pic_registers_snapshot')):
+        selected=[number for number,value in human.items() if value==text];require(selected,'Missing actual CPU/PIC observation')
+        same(replies[selected[-1]].encode(),image_owner.read_receipt(machine[key]),'Saved CPU/PIC bytes differ from QMP')
+    stopped=[replies[number] for number,value in requests.items() if value['execute']=='query-status']
+    require(stopped and stopped[-1]['running'] is False,'Guest was not actually stopped for observation')
+    return dict(journal=identity(directory/'qmp.jsonl'),requests=len(requests),complete_replies=len(replies),
+                memory_dump_requests=len(dumps),read_only_memory_commands=True,stop_resume_quit_only_control=True)
+
+
+def artifact_manifest(output):
+    return {str(path.relative_to(output)):identity(path) for path in sorted(output.rglob('*'))
+            if path.is_file() and path!=output/'report.json' and path!=output/'progress.json'}
+
+
+def run(args):
+    output=args.output.resolve();output.mkdir(parents=True,exist_ok=False)
+    report=dict(schema=SCHEMA,status='FAIL',output=str(output),results=[],commands=[],guest_cases_started=0,guest_boots_started=0,
+        guest_boots_completed=0,actual_syscalls=0,completed_returns=0,actual_wait4_syscalls=0,
+        actual_component_host_calls=0,hia_compiler_invocations=0,default_runtime_integrated=False,
+        full_linux_acceptance='HOLD',fork_child_scheduler_qualified=False,child_reaping_executed=False,
+        original_main_test_matrix_executed=False,retained_matrix='all original a/b workloads on PC-a and Q35-b plus all six process cases')
+    save=lambda:support.write_json(output/'report.json',report)
+    try:
+        image_raw=args.image_report.read_bytes();image=json.loads(image_raw)
+        report['image_readback']=image_owner.verify(image);built=image_view(image,args.image_report)
+        require(args.image_report.read_bytes()==image_raw,'New image report changed during readback')
+        modules=import_observers();report['image_view']=built;report['image_report']=identity(args.image_report)
+        os.environ['PATH']='/usr/bin:/usr/sbin'
+        host_tools={name:identity(Path(shutil.which(name)).resolve()) for name in ('python3','as','ld','objdump')}
+        same(host_tools['python3'],image['tools']['python'],'Guest wrapper interpreter differs from original qualified interpreter')
+        for name in ('as','ld','objdump'):same(host_tools[name],image['tools'][name],'Original user-program tool differs: '+name)
+        report.update(host_tools=host_tools,guest_tool_environment=dict(PATH=os.environ['PATH']))
+        report['guest_observer_derivation']=guest_author.check()
+        report['tool_binding']=tools_binding(args.tool_qualification,args.qemu,args.qemu_binary)
+        sources,derivations=source_binding(image,modules);report.update(source_inputs=sources,retained_observers=derivations)
+        for filename,row in sources.items():
+            p=Path(filename);relative=(Path('candidate')/p.relative_to(ROOT) if p.is_relative_to(ROOT)
+                                      else Path('original')/p.relative_to(image_owner.BASELINE_ROOT))
+            destination=output/'inputs'/relative;destination.parent.mkdir(parents=True,exist_ok=True)
+            destination.write_bytes(image_owner.read_receipt(row))
+        version=image_owner.run(output,'qemu-version',[host_tools['python3']['path'],'-I','-S','-B',args.qemu,'--version'],report['commands'])
+        require(b'10.0.13' in version,'Qualified QEMU version differs')
+        cases=case_inventory();report['cases']=cases;frozen=time.monotonic_ns()
+        report['all_inputs_frozen_monotonic_ns']=frozen;save()
+        counters=collections.Counter();numbers=collections.Counter();case_args=SimpleNamespace(qemu=args.qemu,readonly_media=False,root_paths=False)
+        for case in cases:
+            directory=output/case['name'];report['guest_cases_started']+=1
+            support.write_json(output/'progress.json',dict(active=case['name'],completed=report['guest_boots_completed'],
+                total=len(cases),actual_wait4_syscalls=report['actual_wait4_syscalls'],actual_syscalls=report['actual_syscalls']))
+            save()
+            if case['kind']=='wait4':row=run_wait4_case(directory,case,case_args,built,frozen)
+            elif case['kind']=='process':row=run_process_case(directory,case,case_args,built,frozen)
+            else:
+                original_case=dict(case,kind='positive') if case['module']=='test_disk_init_runtime' else case
+                row=modules[case['module']].run_case(directory,original_case,case_args,built,frozen)
+                # Preserve its complete original case report and add only the
+                # selected campaign identity in this separately written row.
+                row=dict(row,case=case)
+            require(row['status']=='PASS','Original guest observer refused')
+            binding=launch_binding(row,built,args.qemu);observed=row['observations']
+            report['guest_boots_started']+=1
+            wait4=row.get('wait4_observations',{}).get('actual_wait4_syscalls',0)
+            plan=row['program']['plan'];goal=row['program']['actual_syscall_goal']
+            for index in range(observed['actual_syscalls']):numbers[str(plan[index%len(plan)]['nr']&0xffffffff)]+=1
+            if wait4:counters.update(row['wait4_observations']['linux_return_counts'])
+            report['guest_boots_completed']+=1;report['actual_syscalls']+=observed['actual_syscalls']
+            report['completed_returns']+=observed['completed_returns'];report['actual_wait4_syscalls']+=wait4
+            report['results'].append(dict(case=case,report=identity(directory/'report.json'),launch_binding=binding,
+                actual_syscalls=observed['actual_syscalls'],completed_returns=observed['completed_returns'],
+                actual_wait4_syscalls=wait4,original_program_goal=goal))
+            save()
+        require(report['guest_boots_started']==report['guest_boots_completed']==len(cases)==41,'Guest campaign was filtered')
+        require(report['actual_wait4_syscalls']==212 and numbers['61']==212,'Actual syscall61 count differs')
+        for filename,row in sources.items():same(identity(filename),row,'Guest source changed during campaign')
+        for row in host_tools.values():image_owner.read_receipt(row)
+        same(tools_binding(args.tool_qualification,args.qemu,args.qemu_binary),report['tool_binding'],
+             'Complete original tool set changed during guest campaign')
+        same(identity(args.image_report),report['image_report'],'Qualified image report changed during guest campaign')
+        for key in ('linked','image'):image_owner.read_receipt(image[key])
+        report.update(status='PASS',wait4_linux_return_counts=dict(counters),actual_syscall_numbers=dict(numbers),
+            new_wait4_guest_boots=7,retained_regression_guest_boots=34,one_new_image_for_all_guests=True,
+            complete_sources_and_tools_reread=True,all_observed_guests_bound_to_new_102_image=True)
+        support.write_json(output/'progress.json',dict(active=None,completed=41,total=41,
+            actual_wait4_syscalls=report['actual_wait4_syscalls'],actual_syscalls=report['actual_syscalls'],status='PASS'))
+    except BaseException as error:
+        report['error']=repr(error);raise
+    finally:
+        # A case can fail after an actual completed QEMU stop/dump/quit. Keep
+        # that execution count even when its functional observer rejects it.
+        completed_machines=[]
+        for machine_path in sorted(output.glob('*/machine.json')):
+            machine=json.loads(machine_path.read_bytes())
+            if machine.get('returncode')==0:
+                completed_machines.append(identity(machine_path))
+        report['actual_qemu_runs_completed']=len(completed_machines)
+        report['completed_qemu_records']=completed_machines
+        report['artifact_manifest']=artifact_manifest(output)
+        image_owner.write_json(output/'report.json',report)
+    return report
+
+
+def verify_saved(path,review_output):
+    """Replay every original observer from raw dumps without launching QEMU.
+
+    Original observers write their derived JSON summaries. Their output is
+    directed to a new review directory; all source evidence stays read-only.
+    """
+    path=Path(path).resolve();before=path.read_bytes();report=json.loads(before)
+    require(report['schema']==SCHEMA and report['status']=='PASS','Expected a completed102 guest campaign')
+    original_output=Path(report['output']);require(original_output==path.parent,'Saved guest output differs')
+    review_output=Path(review_output).resolve();review_output.mkdir(parents=True,exist_ok=False)
+    result=dict(schema='heptakernel.disk-init-wait4-nochild-guest-readback.v1',status='FAIL',
+                report=identity(path),new_guest_boots=0,new_component_calls=0,new_hia_compiles=0,results=[])
+    try:
+        image=json.loads(image_owner.read_receipt(report['image_report']))
+        result['image_readback']=image_owner.verify(image);modules=import_observers()
+        built=report['image_view'];expected_view=image_view(image,report['image_report']['path'])
+        for key,value in expected_view.items():
+            if key!='image_frozen_monotonic_ns':same(built[key],value,'Saved new-image observer view differs: '+key)
+        require(type(built['image_frozen_monotonic_ns']) is int and
+                built['image_frozen_monotonic_ns']<report['all_inputs_frozen_monotonic_ns'],
+                'Image/observer freeze order differs')
+        sources,derivations=source_binding(image,modules)
+        same(sources,report['source_inputs'],'Complete original/new guest source closure differs')
+        same(derivations,report['retained_observers'],'Original per-case observer source changed')
+        same(guest_author.check(),report['guest_observer_derivation'],'Full original observer inverse changed')
+        tools=report['tool_binding'];qemu=Path(tools['qemu_wrapper']['path'])
+        for row in report['host_tools'].values():image_owner.read_receipt(row)
+        same(report['guest_tool_environment'],dict(PATH='/usr/bin:/usr/sbin'),'Recorded guest tool environment differs')
+        same(tools_binding(tools['qualification']['path'],qemu,Path(tools['qemu_binary']['path'])),tools,
+             'Complete qualified guest tool set differs')
+        for filename,row in sources.items():
+            p=Path(filename);relative=(Path('candidate')/p.relative_to(ROOT) if p.is_relative_to(ROOT)
+                                      else Path('original')/p.relative_to(image_owner.BASELINE_ROOT))
+            same((original_output/'inputs'/relative).read_bytes(),image_owner.read_receipt(row),'Captured guest source differs')
+        same(artifact_manifest(original_output),report['artifact_manifest'],'Whole saved guest artifact manifest differs')
+        require(report['actual_component_host_calls']==report['hia_compiler_invocations']==0 and
+                report['default_runtime_integrated'] is False and report['full_linux_acceptance']=='HOLD' and
+                report['fork_child_scheduler_qualified'] is False and report['child_reaping_executed'] is False,
+                'Guest report scope was promoted')
+        cases=case_inventory();same(cases,report['cases'],'Saved actual campaign was filtered or changed')
+        require(len(report['results'])==len(cases)==41,'Saved guest case count differs')
+        numbers=collections.Counter();errors=collections.Counter();syscalls=returns=wait4_calls=0
+        for case,saved in zip(cases,report['results'],strict=True):
+            same(case,saved['case'],'Saved guest case order differs')
+            require(saved['report']['path']==str(original_output/case['name']/'report.json'),'Saved case report escaped output')
+            row=json.loads(image_owner.read_receipt(saved['report']));require(row['status']=='PASS','Original case did not pass')
+            row=dict(row,case=case);directory=review_output/case['name'];directory.mkdir()
+            source_directory=original_output/case['name']
+            for filename in ('debug.log','hardware.log'):
+                source=source_directory/filename
+                if source.exists():(directory/filename).write_bytes(source.read_bytes())
+            fixture,program,machine=row['fixture'],row['program'],row['machine']
+            same(json.loads((source_directory/'machine.json').read_bytes()),machine,'Saved actual machine report changed')
+            same(json.loads((source_directory/'program/program.json').read_bytes()),program,'Saved user program receipt differs')
+            same(json.loads((source_directory/'disk/runtime-fixture.json').read_bytes()),fixture,'Saved actual disk fixture differs')
+            same(fixture['program'],program,'Fixture did not contain the recorded ordinary disk input')
+            image_owner.read_receipt({k:program[k] for k in ('path','bytes','sha256')})
+            require(program['created_monotonic_ns']>report['all_inputs_frozen_monotonic_ns'] and
+                    program['frozen_monotonic_ns']==report['all_inputs_frozen_monotonic_ns'],'Program predates frozen image/oracle')
+            disk=Path(fixture['image']).read_bytes()
+            require(sha(disk)==fixture['image_sha256']==row['disk_before_sha256']==row['disk_after_sha256'] and
+                    row['disk_unchanged'] is True,'Backing disk changed')
+            module=Path(row['module']['path']) if row.get('module') else None
+            if module is not None:image_owner.read_receipt(row['module'])
+            if case['kind']=='wait4':
+                observed=wait4_oracle.observe(directory,built,fixture,machine,'positive')
+                extra=wait4_oracle.extra_observations(directory,built,fixture,machine,observed)
+                same(extra,row['wait4_observations'],'Saved actual syscall61 observations differ')
+                count=extra['actual_wait4_syscalls'];errors.update(extra['linux_return_counts'])
+            elif case['kind']=='process':
+                observed=process_observer.observe(directory,built,fixture,machine);count=0
+            elif case['module']=='test_disk_init_runtime':
+                observed=support.observe(directory,built,fixture,machine,'positive',module);count=0
+            elif case['module'] in ('test_disk_init_path_stat_runtime','test_disk_init_newfstatat_runtime'):
+                observed=modules[case['module']].observe(directory,built,fixture,machine);count=0
+            else:
+                observed=modules[case['module']].observe(directory,built,fixture,machine,module);count=0
+            canonical=json.loads(json.dumps(observed,sort_keys=True))
+            same(canonical,row['observations'],'Saved full original guest observation differs: '+case['name'])
+            binding=launch_binding(row,built,qemu);same(binding,saved['launch_binding'],'Actual QEMU transport differs')
+            require(saved['actual_syscalls']==observed['actual_syscalls'] and
+                    saved['completed_returns']==observed['completed_returns'] and saved['actual_wait4_syscalls']==count,
+                    'Saved per-case actual counters differ')
+            for index in range(observed['actual_syscalls']):
+                plan=program['plan'];numbers[str(plan[index%len(plan)]['nr']&0xffffffff)]+=1
+            syscalls+=observed['actual_syscalls'];returns+=observed['completed_returns'];wait4_calls+=count
+            result['results'].append(dict(case=case['name'],status='REPLAY_PASS',actual_syscalls=observed['actual_syscalls'],
+                completed_returns=observed['completed_returns'],actual_wait4_syscalls=count,complete_original_observer_reexecuted=True))
+            image_owner.write_json(review_output/'report.json',result)
+        for field,value in dict(guest_cases_started=41,guest_boots_started=41,guest_boots_completed=41,
+                actual_qemu_runs_completed=41,new_wait4_guest_boots=7,retained_regression_guest_boots=34,
+                actual_syscalls=syscalls,completed_returns=returns,actual_wait4_syscalls=212).items():
+            require(type(report[field]) is int and report[field]==value,'Saved actual counter differs: '+field)
+        require(wait4_calls==212 and numbers['61']==212,'Readback syscall61 count differs')
+        same(dict(numbers),report['actual_syscall_numbers'],'Saved syscall number inventory differs')
+        same(dict(errors),report['wait4_linux_return_counts'],'Saved Linux result counts differ')
+        same(artifact_manifest(original_output),report['artifact_manifest'],'Source guest evidence changed during readback')
+        require(path.read_bytes()==before,'Saved guest report changed during readback')
+        result.update(status='READBACK_PASS',observed_guest_boots=41,observed_actual_syscalls=syscalls,
+            observed_completed_returns=returns,observed_actual_wait4_syscalls=wait4_calls,
+            full_root_source_evidence_unchanged=True,original_observers_and_models_unchanged=True)
+    except BaseException as error:result['error']=repr(error);raise
+    finally:image_owner.write_json(review_output/'report.json',result)
+    return result
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('image-report','qemu','qemu-binary','tool-qualification','output'):
+        p.add_argument('--'+name,type=Path)
+    p.add_argument('--verify-report',type=Path)
+    args=p.parse_args()
+    for name,value in vars(args).items():
+        if isinstance(value,Path):setattr(args,name,value.resolve())
+    if args.verify_report:
+        require(args.output is not None and all(getattr(args,key) is None for key in
+                ('image_report','qemu','qemu_binary','tool_qualification')),'Readback requires only saved report and new output')
+        result=verify_saved(args.verify_report,args.output)
+        print(json.dumps({key:result[key] for key in ('status','observed_guest_boots','observed_actual_syscalls',
+            'observed_actual_wait4_syscalls','new_guest_boots')},sort_keys=True));return
+    require(all(getattr(args,key) is not None for key in ('image_report','qemu','qemu_binary','tool_qualification','output')),
+            'Image, original qualified tools and output are required')
+    result=run(args)
+    print(json.dumps({key:result[key] for key in ('status','guest_boots_completed','actual_syscalls',
+        'completed_returns','actual_wait4_syscalls','wait4_linux_return_counts')},sort_keys=True))
+
+
+if __name__=='__main__':main()

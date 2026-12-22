@@ -1,0 +1,38 @@
+name: Disk init wait4 no-child source contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'arch/x86_64/**'
+      - 'compatibility/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'validation/native-vfs-write-commit-20261208/linux-reference/**'
+      - '.github/workflows/disk-init-wait4-nochild-source.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'arch/x86_64/**'
+      - 'compatibility/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'validation/native-vfs-write-commit-20261208/linux-reference/**'
+      - '.github/workflows/disk-init-wait4-nochild-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check exact source derivation and closed-image admission
+        run: make -f tools/disk_init_wait4_nochild.mk check-disk-init-wait4-nochild-source
