@@ -19,7 +19,7 @@ DIRFD_STAT_V1_TOOLS_OUTPUT ?= $(DIRFD_STAT_V1_WORK)/restored-tools
  restore-ext2-dir-fd-stat-owner-v1-tools
 check-ext2-dir-fd-stat-owner-v1-source:
 	@test -d "$(DIRFD_STAT_V1_TMPDIR)" || (umask 077 && mkdir -p "$(DIRFD_STAT_V1_TMPDIR)")
-	TMPDIR="$(DIRFD_STAT_V1_TMPDIR)" $(DIRFD_STAT_V1_PYTHON) -I -S -B tools/author_ext2_dir_fd_stat_owner_v1.py --check
+	TMPDIR="$(DIRFD_STAT_V1_TMPDIR)" $(DIRFD_STAT_V1_PYTHON) -I -S -B tools/author_ext2_dir_fd_stat_owner_v1.py
 	TMPDIR="$(DIRFD_STAT_V1_TMPDIR)" $(DIRFD_STAT_V1_PYTHON) -I -S -B tests/test_author_ext2_dir_fd_stat_owner_v1.py
 	TMPDIR="$(DIRFD_STAT_V1_TMPDIR)" $(DIRFD_STAT_V1_PYTHON) -I -S -B tests/test_ext2_dir_fd_stat_owner_v1_ci.py
 	TMPDIR="$(DIRFD_STAT_V1_TMPDIR)" $(DIRFD_STAT_V1_PYTHON) -I -S -B tests/test_ext2_dir_fd_stat_owner_v1.py --source-only --output "$(DIRFD_STAT_V1_SOURCE_OUTPUT)"

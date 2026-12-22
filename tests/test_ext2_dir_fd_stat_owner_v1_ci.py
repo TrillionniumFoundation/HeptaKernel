@@ -143,5 +143,25 @@ class ContractTests(unittest.TestCase):
         self.assertIn("-I -S -B",saved)
         self.assertIn("include "+ci.MAKE,(ROOT/"Makefile").read_text())
 
+
+    def test_author_stage_executes_exact_cli_without_writing_sources(self):
+        with control_directory("author-cli") as name:
+            output=Path(name)
+            before={p.relative_to(ROOT).as_posix():ci.identity(p) for p in ci.input_paths()}
+            ci.save(output/"source-before.json",before)
+            label,argv=ci.command_plan(output)[0]
+            self.assertEqual(label,"author")
+            # Execute first: an unsupported flag must retain the real parser failure.
+            row=ci.run_stage(output,"author-cli",argv,timeout=120,environment=dict(os.environ))
+            self.assertEqual(row["exit_code"],0)
+            self.assertEqual(argv,[sys.executable,"-I","-S","-B",str(ROOT/ci.AUTHOR)])
+            proof=json.loads((output/"commands/author-cli.stdout").read_bytes())
+            self.assertTrue(proof["source_exact"] and proof["abi_exact"])
+            self.assertEqual((proof["context_bytes"],proof["output_bytes"],proof["stat_bytes"]),(1336192,4096,144))
+            after={p.relative_to(ROOT).as_posix():ci.identity(p) for p in ci.input_paths()}
+            self.assertEqual(before,after)
+            ci.save(output/"source-identities.json",dict(before=before,after=after,
+              exact_default_author_cli=True,new_hia_compiles=0,new_subject_calls=0))
+
 if __name__=="__main__":
     unittest.main()

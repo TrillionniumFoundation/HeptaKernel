@@ -169,7 +169,7 @@ def command_plan(output):
     output=Path(output);py=[sys.executable,"-I","-S","-B"]
     tools=output/"tools"/"qualified-tools"
     return [
-      ("author",py+[str(ROOT/AUTHOR),"--check"]),
+      ("author",py+[str(ROOT/AUTHOR)]),
       ("author-controls",py+[str(ROOT/AUTHOR_TEST)]),
       ("ci-controls",py+[str(ROOT/SOURCE_TEST)]),
       ("source",py+[str(ROOT/RUNNER),"--source-only","--output",str(output/"source")]),
