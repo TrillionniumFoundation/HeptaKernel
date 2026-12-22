@@ -1,0 +1,11 @@
+# Independent review of the unified directory guest CI
+
+Root review passed on both complete original archives: 262 members, 260 payload files, 11,960,566 original bytes and every mode. The 117 published source/input blobs are bound independently; the original tested 180-minute workflow and the final 210-minute workflow are retained separately. The final workflow is Git blob 4ff85ea5b6a700e2ddf345b857996254648dfc78.
+
+All 22 original stages remain in order. Twenty are byte-identical; only preparation and source/tool capture are amended. Three stages add exact QEMU restoration, twelve actual guest executions and saved guest verification. All 25 stage bodies remain identical between the tested candidate and the final budget adjustment. The 16 logged stage deadlines total 11,100 seconds, with 600 seconds for archival and 900 for preparation within the 12,600-second job limit.
+
+The review checks the 20 recorded Bash syntax commands and complete streams, reparses the six embedded Python blocks, binds the executed restorer to the exact workflow heredoc, and reads all original control/probe records. It compares every one of the 171 restored runtime files and its mode with the immutable 5221dd884bb907741b63c73abfa0c52c34668330 capsule. The original local evidence contains 12 lightweight checks, six budget checks, one QEMU version command and two CPU-paused machine initializations. Those initializations execute no guest.
+
+All three original local jobs have successful authoritative terminal records. The first root reviewer stopped because its pin-map merge selected three superseded guest source blobs; its source, original bindings, failure output and terminal record are retained. The corrected second reviewer uses the already-published unified guest blobs, performs the complete review and exits zero with durable output. No candidate source or original evidence was changed to resolve that review-input error.
+
+Root creates no child process, compiles no HIA, loads no native library and executes no QEMU or guest. It does not rerun or recredit the original controls or probes. Hosted Actions results belong to a separate subsequent execution cohort; this package claims none. Publishing the CI does not change the default runtime or any full-Linux acceptance gate.
