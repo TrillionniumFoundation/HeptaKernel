@@ -24,7 +24,7 @@ unified,write_json=fetch.unified,fetch.write_json
 sealed_objects,verify_originals=fetch.sealed_objects,fetch.verify_originals
 RETAINED_SHA256=(
  'c27b350cdd6e091556b1eddfc8bb6058ec4c258d7ccff62b4de4d436a41a274c',
- '5bb70ffee6607afa4d79c54e7fe7a347e86dfd8e36c2ce2d14bac08567100823',
+ 'b48750976701efae68bd40caafbd8286a85cea03567b3abfd2c2532e823dd290',
  '1caa13778f93c4356212cc9a5f6f6ae56901fc787982ca1de9804a82e24c0e0e',
  'f60b9da5ce77ed2ab1ad5166ac6bc28f60fe7e77b7653006ed90becf82424113',
  '029b291ed2df971abb56e1e045a98201b01c43902851008c21b29fccdfe843ee')

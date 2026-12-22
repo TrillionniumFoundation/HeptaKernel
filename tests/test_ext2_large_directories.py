@@ -204,6 +204,154 @@ def make_fixture(block_size: int, tier: str) -> DirectoryFixture:
                             tuple(bitmaps), entries, sites, target_stat, tier)
 
 
+@dataclass
+class VolumeAliasFixture:
+    image: bytes
+    block_size: int
+    declared_volume_bytes: int
+    directory_bytes: int
+    root_inode: int
+    target_stat: bytes
+    alias_data_block: int
+    alias_pointer_block: int
+    original_image_sha256: str
+
+    def directory_stat(self, image: bytes | None = None) -> bytes:
+        raw = self.image if image is None else image
+        at = self.root_inode
+        return native.STAT.pack(2, U16.unpack_from(raw, at)[0],
+                                U32.unpack_from(raw, at + 4)[0], self.block_size,
+                                U32.unpack_from(raw, at + 28)[0],
+                                U16.unpack_from(raw, at + 26)[0])
+
+    def with_word(self, offset: int, value: int) -> bytes:
+        raw = bytearray(self.image)
+        U32.pack_into(raw, offset, value)
+        return bytes(raw)
+
+    def manifest(self) -> dict:
+        return dict(schema='heptakernel.ext2-directory-volume-alias-fixture.v1',
+                    fixture_kind='intentionally-corrupt-physical-alias-negative',
+                    image_sha256=fixtures.sha(self.image), image_bytes=len(self.image),
+                    original_image_sha256=self.original_image_sha256,
+                    block_size=self.block_size,
+                    declared_volume_bytes=self.declared_volume_bytes,
+                    directory_bytes=self.directory_bytes,
+                    directory_logical_blocks=self.directory_bytes // self.block_size,
+                    oversized_by_bytes=self.directory_bytes - self.declared_volume_bytes,
+                    alias_data_block=self.alias_data_block,
+                    alias_pointer_block=self.alias_pointer_block,
+                    expected_target_stat_hex=self.target_stat.hex(),
+                    expected_terminal_directory_stat_hex=self.directory_stat().hex(),
+                    expected_payload_hex=PAYLOAD.hex(),
+                    physical_aliases=True, global_filesystem_consistent=False,
+                    fsck_verified=False, filesystem_mounts=0, linux_execution=False)
+
+
+def make_volume_alias_fixture() -> VolumeAliasFixture:
+    """Use a small selected image; claim only one block beyond its volume.
+
+    Existing free directory data block 2 is reused as an all-alias pointer
+    block. Its old logical data position is redirected to free data block1.
+    Neither target inode nor payload is changed, and all pointer values still
+    name blocks whose allocation bits were set by the independent author.
+    """
+    original = make_fixture(1024, 'double')
+    raw = bytearray(original.image)
+    bs, n = original.block_size, original.block_size // 4
+    volume = U32.unpack_from(raw, 1028)[0] * bs
+    assert volume == len(raw) and volume < 3 * 1024 * 1024
+    size = volume + bs
+    assert size // bs < 12 + n + n * n
+    data, table = original.directory_blocks[1:3]
+    empty = record_block(bs, [])
+    assert raw[data * bs:(data + 1) * bs] == empty
+    assert raw[table * bs:(table + 1) * bs] == empty
+    U32.pack_into(raw, original.root_inode + 40 + 2 * 4, data)
+    struct.pack_into('<' + 'I' * n, raw, table * bs, *([data] * n))
+    leaf = original.selected_pointer_sites['double-data']
+    for index in range(2, n):
+        U32.pack_into(raw, leaf + 4 * index, data)
+    double_root = original.selected_pointer_sites['double-leaf']
+    for index in range(1, n):
+        U32.pack_into(raw, double_root + 4 * index, table)
+    U32.pack_into(raw, original.root_inode + 4, size)
+    return VolumeAliasFixture(bytes(raw), bs, volume, size, original.root_inode,
+                              original.target_stat, data, table,
+                              fixtures.sha(original.image))
+
+
+def volume_bound_campaign(function, fixture: VolumeAliasFixture,
+                          observations: list) -> dict:
+    """Require the volume bound, while preserving prior admission order."""
+    prefix = 'volume-alias:'
+    calls = compared = successes = 0
+
+    def check(raw: bytes, cases: list):
+        nonlocal calls, compared, successes
+        h = native.Harness(function, raw, observations)
+        for label, req, capacity, expected, errno in cases:
+            h.call(prefix + label, req, capacity, expected=expected, errno=errno)
+            successes += expected is not None
+        calls += h.calls
+        compared += h.bytes_compared
+
+    check(fixture.image, [
+        ('oversize-stat', native.request('/first'), 67, None, 5),
+        ('oversize-pread', native.request('/first', 1, 0, len(PAYLOAD)),
+         len(PAYLOAD) + 17, None, 5),
+        ('oversize-missing', native.request('/not-present'), 67, None, 5),
+        ('oversize-zero-read', native.request('/first', 1, 0, 0), 17, None, 5),
+        ('terminal-directory-stat', native.request('/'), 67,
+         fixture.directory_stat(), None),
+        ('terminal-directory-pread', native.request('/', 1, 0, 8), 19, None, 21),
+        ('short-output-precedes-volume', native.request('/first'), 47, None, 22),
+        ('request-shape-precedes-volume', native.request('/first', 0, 1, 0),
+         67, None, 22),
+    ])
+    padded = fixture.image + bytes(2 * fixture.block_size)
+    check(padded, [
+        ('padding-does-not-enlarge-volume-stat', native.request('/first'), 67, None, 5),
+        ('padding-does-not-enlarge-volume-pread',
+         native.request('/first', 1, 0, len(PAYLOAD)), len(PAYLOAD) + 17, None, 5),
+    ])
+    exact = fixture.with_word(fixture.root_inode + 4, fixture.declared_volume_bytes)
+    check(exact, [
+        ('exact-volume-stat', native.request('/first'), 67, fixture.target_stat, None),
+        ('exact-volume-pread', native.request('/first', 1, 0, len(PAYLOAD)),
+         len(PAYLOAD) + 17, PAYLOAD, None),
+        ('exact-volume-missing', native.request('/not-present'), 67, None, 2),
+    ])
+    high = fixture.with_word(fixture.root_inode + 108, 1)
+    check(high, [
+        ('high-word-before-stat-volume', native.request('/first'), 67, None, 95),
+        ('high-word-before-pread-volume', native.request('/first', 1, 0, len(PAYLOAD)),
+         len(PAYLOAD) + 17, None, 95),
+        ('high-word-terminal-stat', native.request('/'), 67, None, 95),
+        ('high-word-terminal-pread', native.request('/', 1, 0, 8), 19, None, 95),
+    ])
+    for label, offset, value, errno in (
+        ('unsupported-super-before-volume', 1120, 0x40, 95),
+        ('unsupported-inode-before-volume', fixture.root_inode + 32, 0x80000, 95),
+        ('zero-directory-size', fixture.root_inode + 4, 0, 5),
+        ('unaligned-directory-size', fixture.root_inode + 4, fixture.directory_bytes - 1, 5),
+    ):
+        check(fixture.with_word(offset, value), [
+            (label, native.request('/first'), 67, None, errno),
+        ])
+    assert calls == 21 and successes == 3
+    return dict(native_calls=calls, preserving_refusals=calls - successes,
+                successful_output_bytes_compared=compared,
+                image_bytes=len(fixture.image), block_size=fixture.block_size,
+                directory_bytes=fixture.directory_bytes,
+                declared_volume_bytes=fixture.declared_volume_bytes,
+                physical_aliases=True, global_filesystem_consistent=False,
+                exact_volume_boundary_admitted=True,
+                image_padding_does_not_enlarge_declared_volume=True,
+                terminal_directory_behavior_preserved=True,
+                prior_request_superblock_inode_checks_preserved=True)
+
+
 def campaign(function, fixture: DirectoryFixture, observations: list) -> dict:
     h = native.Harness(function, fixture.image, observations)
     prefix = 'b' + str(fixture.block_size) + '-' + fixture.tier + ':'
@@ -295,6 +443,13 @@ def main() -> int:
             result = campaign(function, fixture, observations)
             results.append(result)
             del fixture
+        alias = make_volume_alias_fixture()
+        alias_dir = output / 'directory-volume-alias'
+        alias_dir.mkdir()
+        (alias_dir / 'image.img').write_bytes(alias.image)
+        (alias_dir / 'fixture.json').write_text(json.dumps(alias.manifest(), indent=2) + '\n')
+        results.append(volume_bound_campaign(function, alias, observations))
+        del alias
         for relative, before in snapshots.items():
             assert (ROOT / relative).read_bytes() == before, ('Source changed', relative)
         assert fixtures.sha(shared.read_bytes()) == receipt['shared_sha256']

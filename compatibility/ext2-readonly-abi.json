@@ -86,7 +86,7 @@
     "inode_flags_allowed_mask": 131320,
     "metadata_admission": "All primary descriptor bitmap/inode-table extents; selected inode allocation/link/deletion/type/flags and selected block allocation/range",
     "block_mapping": "12 direct pointers plus single, double and triple indirect trees; every nonzero selected metadata/data pointer is range/allocation checked",
-    "directories": "Nonindexed, block-aligned, nonempty, no holes; direct, single, double and triple indirect mappings within the complete pointer-tree capacity; directory size high word must be zero (at most 2^32-1 bytes before block alignment); full visited-directory record/name scan; duplicate matching names invalid",
+    "directories": "Nonindexed, block-aligned, nonempty, no holes; direct, single, double and triple indirect mappings; traversed directory size must not exceed s_blocks_count * block_size; directory size high word must be zero; full visited-directory record/name scan; duplicate matching names invalid. The volume bound applies to directory lookup scans, not terminal directory stat or pread type handling.",
     "stat_scope": "Linked allocated regular files and directories; reports permissions without credential enforcement",
     "mapping_capacity_blocks": "12+N+N*N+N*N*N, where N=block_size/4",
     "mapping_capacity_bytes": {
@@ -99,13 +99,13 @@
   },
   "errors": {
     "ENOENT_2": "Missing directory entry",
-    "EIO_5": "Truncated/invalid image, malformed geometry/metadata, invalid/unallocated selected inode/block",
+    "EIO_5": "Truncated/invalid image, malformed geometry/metadata, invalid/unallocated selected inode/block, or traversed directory size beyond the declared filesystem volume",
     "ENOTDIR_20": "Component/trailing separator requires directory",
     "EISDIR_21": "Pread selected directory",
     "EINVAL_22": "Malformed request, invalid operation/parameters/offset/count, nonabsolute/NUL pathname, short output",
     "ENAMETOOLONG_36": "Path exceeds4096 or component exceeds255",
     "ELOOP_40": "Symlink selected; following unsupported",
-    "EOPNOTSUPP_95": "Unsupported revision/creator/state/block size/features/inode flags/type/directory capacity, or selected logical block outside the complete pointer tree"
+    "EOPNOTSUPP_95": "Unsupported revision/creator/state/block size/features/inode flags/type, nonzero directory high size word, or selected logical block outside the complete pointer tree"
   },
   "error_atomicity": "Returned errors preserve every input/output byte under resident immutable disjoint buffer preconditions.",
   "not_established": [
