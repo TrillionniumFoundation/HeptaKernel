@@ -46,6 +46,24 @@ preserves the new matrix and both saved readers. R2 retains its original
 222-input identity. The interrupted R3 lost its unsealed raw records during
 executor replacement and contributes no replayable qualification.
 
+## Native 327-page directory workspace retirement — 2026-12-22
+
+The [complete retirement graph](docs/native-directory-workspace327-retirement-qualification.md)
+now qualifies the published HIA retirement contract with seven complete objects,
+fourteen exports and all original providers. The corrected R3 generation freezes
+265 source inputs and completes 47 actual compiler processes, seven positive
+admission calls and 48 actual native returns: forty checks, four prepares and
+four validations. Prepared proposals are consumed on the same retained roots;
+complete buffers, canaries, dormant records and releases are observed.
+
+The unchanged full-export stack rule requires at most 63,808 of 65,536 bytes.
+Both original and independent saved verification recompute all 48 observations
+without loading the subject library or adding executions. Four omitted inherited
+dependencies were found and captured before this fresh run. The failed R1 seal
+interop attempt and successful but incomplete-closure R2 remain separate original
+evidence. This validates the ordinary table-data graph; live alias retirement,
+guarded CR3 activation and an exclusive physical lease are the next boundary.
+
 ## Native selected-task callback completion — 2026-12-22
 
 The [V5 callback-return guest](docs/native-tls-taskpair-callback-return-v5-guest-20261222.md)

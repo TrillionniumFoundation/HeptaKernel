@@ -134,20 +134,26 @@ list: `src/default_task_workspace_activation.hepta`,
 `src/disk_init_workspace_claim.hepta`, and
 `compatibility/disk-init-workspace-claim-abi.json`. The original records remain
 intact; the listed set is not an independently restorable complete source
-closure. Rebuild the retirement graph with those dependencies captured and fresh
-source, observer and stack evidence. Its new stack proof must replace the old
-standalone 65,200-byte bound at the composition boundary.
+closure. The follow-up [complete retirement qualification](native-directory-workspace327-retirement-qualification.md)
+now captures the inherited author manifests and fixture-proof source in a
+265-file closure. Read/import auditing found four omissions in its earlier
+261-file R2 inventory; the fourth is
+`tests/default_task_workspace_mapping_cases.py`. Fresh R3 compilation and native
+execution pass with 47 compiler processes, seven positive gates, 48 fully observed
+returns and all fourteen complete export graphs. Its maximum required stack is
+63,808 bytes under the unchanged 65,536-byte limit. Original and independent
+saved readers recompute all 48 observations with zero new execution. The earlier
+R1 failure and R2 incomplete-closure generation retain their original identities.
 
-The separate [327-page retirement proposal](native-directory-workspace327-retirement.md)
-and [two-root lease](native-directory-workspace327-lease.md) are now compiled
-source checkpoints, each with two actual compiler invocations and complete
-original evidence. Independent reviews bind their respective 225 and 226 listed
-diagnostic inputs. The lease admits both complete table images, mutually binds
-its config and state, refuses reset and packed-token exhaustion, and preserves
-the full owner plus rounded tail. Actual loader-alias retirement, both guarded
-activations, exclusive lease execution and the final caller stack remain the
-next composed execution boundary. Reusable inherited validators must use the
-corrected complete source closure above.
+The published [327-page retirement proposal](native-directory-workspace327-retirement.md)
+is now exercised with actual retained proposal/validate/phase-2 continuations.
+The [two-root lease](native-directory-workspace327-lease.md) retains its separate
+two-compilation source checkpoint and 226 listed diagnostic inputs. It admits
+both complete table images, mutually binds config and state, refuses reset and
+packed-token exhaustion, and preserves the full owner plus rounded tail. Actual
+loader-alias retirement, both guarded activations, exclusive lease execution and
+the final physical caller stack remain the next composed execution boundary.
+Reusable inherited validators must capture the complete dependency closure.
 
 The [syscall32 task-pair authority](native-task-pair-syscall32.md) has completed
 710 native calls across 205 scenarios. Its [normal CPL3 integration](native-task-pair-syscall32-guest.md)
