@@ -3573,3 +3573,5 @@ include tools/ext2_dir_count_budget_guest.mk
 
 include tools/workspace_lease_v1.mk
 
+
+include tools/disk_init_usercopy_nonblock_v1.mk
