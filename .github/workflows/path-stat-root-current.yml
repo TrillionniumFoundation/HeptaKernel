@@ -60,6 +60,7 @@ jobs:
         run: |
           mkdir -p build/root-stat-source-logs
           set -o pipefail
+          make test-hia-kernel-bootstrap-preflight 2>&1 | tee build/root-stat-source-logs/bootstrap-preflight.txt
           python3 -I -S -B tests/test_disk_init_path_stat_root_successor_author.py 2>&1 | tee build/root-stat-source-logs/successor.txt
           python3 -I -S -B tests/test_disk_init_path_stat_root_current_support.py 2>&1 | tee build/root-stat-source-logs/image.txt
           python3 -I -S -B tests/test_disk_init_path_stat_root_current_transport.py 2>&1 | tee build/root-stat-source-logs/transport.txt
@@ -71,7 +72,7 @@ jobs:
         run: |
           python3 -I -S -B tools/bootstrap_hia.py \
             --root .toolchain/hepta-core --output build/root-stat-successor-core-compiler
-          python3 -I -S -B tools/bootstrap_hia_kernel.py \
+          python3 -I -S -B tools/bootstrap_hia_kernel_checked.py \
             --root .toolchain/hepta-kernel --output build/root-stat-successor-kernel-compiler
           python3 -I -S -B tools/bootstrap_hia_link_views.py \
             --root .toolchain/hepta-core \

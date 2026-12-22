@@ -5,6 +5,7 @@ QEMU ?= qemu-system-x86_64
 PYTHON ?= python3
 COMPILER_SHA256 := 87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54
 
+include tools/hia_kernel_bootstrap.mk
 include tools/vfs_fcntl.mk
 include tools/virtio_blk_legacy.mk
 include tools/virtio_blk_flush.mk

@@ -58,13 +58,14 @@ jobs:
           command -v nm
       - name: Check owner and frame inverses and independent source oracles
         run: |
+          make test-hia-kernel-bootstrap-preflight
           make test-vfs-path-stat-root-source
           make test-vfs-frame-path-stat-root-source
       - name: Reproduce the locked native compiler profiles
         run: |
           python3 -I -S -B tools/bootstrap_hia.py \
             --root .toolchain/hepta-core --output build/root-frame-core-compiler
-          python3 -I -S -B tools/bootstrap_hia_kernel.py \
+          python3 -I -S -B tools/bootstrap_hia_kernel_checked.py \
             --root .toolchain/hepta-kernel --output build/root-frame-kernel-compiler
           python3 -I -S -B tools/bootstrap_hia_link_views.py \
             --root .toolchain/hepta-core \
