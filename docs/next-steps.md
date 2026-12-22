@@ -12,13 +12,15 @@ implemented and has two identical native compilations plus strict saved
 readback. Its independent model covers 19 fixture families and 36 raw-frame
 transactions, with 13 injected model controls and 19 protocol checks. Those
 model checks add no native execution. The complete
-[normal physical-copy execution](native-ext2-dir-copyout-functional.md) retains
-its complete R2 result: 12 PC/Q35 boots, 38 raw-frame transactions, 194 native returns and 73,748
+[normal physical-copy execution](native-ext2-dir-copyout-functional.md) now passes
+its complete current R4 matrix: 12 PC/Q35 boots, 38 raw-frame transactions, 194 native returns and 73,748
 physical sector reads across six cases. Full retained roots, loaded native text,
-page tables, images and stimulus are checked. Independent saved verification
-passes and rejects all 11 modified report controls without new execution.
-Requalify the integrated case-aware helper on its expanded source domain after
-the interrupted R3 and executor-storage replacement. The next implementation
+page tables, images and stimulus are checked. Root and independent saved
+verification pass without new execution. All 223 current source inputs and six
+isolated full stack proofs are bound; R2's original 222-input qualification and
+11 report controls retain their separate identities. The unsealed, interrupted
+R3 records were lost during executor replacement and receive no replayable
+qualification credit. The next implementation
 boundary is the real CPL3 syscall capture/return, exclusive image/owner lifetime
 and live physical workspace before selecting a default route.
 

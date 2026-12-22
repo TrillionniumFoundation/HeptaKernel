@@ -4,9 +4,10 @@
 transaction to the ordered field planner and the existing owned-page usercopy
 planner and privileged terminal. Two actual locked User-view compilations have
 produced identical objects. The separate
-[normal device campaign](native-ext2-dir-copyout-functional.md) executes the
+[current R4 normal device campaign](native-ext2-dir-copyout-functional.md) executes the
 caller and its eleven original providers in 12 PC/Q35 boots, qualifying 194
-native returns and 73,748 sector reads. Compilation, independent models and
+native returns and 73,748 sector reads on 223 frozen source inputs, followed by
+two zero-execution saved readers. Compilation, independent models and
 guest execution retain separate original reports. Actual CPL3 capture/return,
 default-runtime adoption and full Linux acceptance remain open.
 

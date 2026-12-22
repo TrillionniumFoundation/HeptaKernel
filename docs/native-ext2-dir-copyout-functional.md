@@ -1,14 +1,16 @@
 # Owned-directory copyout: normal native execution
 
-The complete six-case PC/Q35 matrix passes: **12 real boots, 38 raw-frame
+The current R4 six-case PC/Q35 matrix passes: **12 real boots, 38 raw-frame
 transactions, 194 observed native returns and 73,748 physical sector reads**.
 The exact copyout caller and original eleven providers are linked as twelve
 HIA objects. Each guest uses a readonly ext2 image with networking disabled,
 retaining the same directory authority and physical pages between transactions.
 
-The [complete evidence](../validation/native-ext2-dir-copyout-functional-20261222/README.md)
-preserves the failed first guest, its byte diagnosis, the corrected matrix,
-original compilations, source snapshots, full traces and independent readers.
+The [current evidence](../validation/native-ext2-dir-copyout-functional-20261222/current-integration-r4/README.md)
+preserves all R4 raw outputs, 223 source inputs, exact recovery records and both
+saved readers. The [historical evidence](../validation/native-ext2-dir-copyout-functional-20261222/README.md)
+preserves the failed first guest, its byte diagnosis, the corrected R2 matrix,
+original compilations, source snapshots, full traces and original readers.
 This qualifies normal operation under the fixed stable-mapping contract.
 Default runtime101 selection and full Linux acceptance remain unchanged.
 
@@ -25,8 +27,9 @@ with Make exit 137 after ten passing guest subreports, before launching the
 last case. The executor was then replaced and its temporary storage disappeared.
 Those unsealed R3 artifacts are unavailable; the surviving tool-output history
 is not an independently replayable qualification. R3 contributes no complete
-current-source qualification. A fresh complete campaign remains required for
-this integrated helper generation. The sealed R1/R2 archive was recovered
+current-source qualification. The fresh R4 campaign now passes all twelve guests
+on this integrated 223-input generation, followed by root and independent
+file-only saved verification. The sealed R1/R2 archive was recovered
 byte-for-byte from the already uploaded Git objects; its original statuses and
 source identities remain unchanged.
 
@@ -38,6 +41,14 @@ retained. This bounds decoder-allocation lifetime; no instruction analysis,
 object binding, stack margin or source check is weakened. It does not establish
 the cause of the earlier external termination.
 
+R4 reuses the same twelve fully verified compiled objects and adds one actual
+Core gate compilation and one native prelink call. It performs no new subject
+compilations. All six fresh linked images pass the complete isolated proof with
+99,952 required stack bytes. Every R4 per-case observation agrees with R2 except
+the explicitly observed device poll/timing state; native counts, complete root
+and image comparisons, transactions and final logical-state hashes agree.
+The two campaigns are separate executions and their counts are not combined.
+
 ## Execution and coverage
 
 The implementation contract is in [the source design](native-ext2-dir-owned-copyout.md).
@@ -46,7 +57,7 @@ observations. The original HIA objects perform directory enumeration, state
 transitions, field planning, usercopy and publication. Independent Python models
 predict results; their actual outputs are never substituted for guest results.
 
-| Entry | R2 actual returns |
+| Entry | R4 actual returns |
 |---|---:|
 | Native virtio snapshot | 12 |
 | Directory owner init / open / dup dispatch | 12 / 12 / 4 |
@@ -93,7 +104,7 @@ regular FD 5 binding. The model evaluates init/open/dup instead of fabricating a
 already-opened authority. Only raw160 is replaced between transactions. Each
 verified actual raw/system/owner/physical root becomes the next model input.
 
-| R2 comparison | Bytes |
+| R4 comparison | Bytes |
 |---|---:|
 | Complete guarded roots | 293,545,280 |
 | Directory-owner payloads | 259,221,248 |
@@ -118,12 +129,13 @@ Before and after execution, binding covers all 12 texts, 10 external edges,
 19 ordinary ABI records, 5 User-view records and 9 entry sites. The unchanged stack
 analyzer proves each new linked image: 31,928 native bytes plus 24 transport bytes
 gives 31,952; the existing threefold margin plus 4,096 reserve requires 99,952 bytes,
-within 262,144 minus the 64-byte guard. R2 freezes 222 source inputs.
+within 262,144 minus the 64-byte guard. R4 freezes 223 source inputs; the historical
+R2 source closure contains 222.
 
 The original graph has 24 actual compilations, two per object. A fresh main-Make
 graph also performs 24; all 12 original and renamed-linked objects are identical.
-R2 executes the original graph and adds one Core gate compilation and one
-ordinary prelink gate call. It adds no subject recompilation.
+R2 and R4 each execute the original graph and each add one Core gate compilation
+and one ordinary prelink gate call. Neither adds subject recompilation.
 
 ## Preserved first failure and saved readers
 
@@ -141,8 +153,10 @@ recomputed counts. It rechecks sources and compiler/artifact identities with
 zero new compiler, native-gate, native-entry or VM calls. Subsets remain labelled
 as selected scopes; the full-matrix flag requires all six cases and both boards.
 
-The original saved reader and an independent reader both pass with zero new
-execution. The independent audit rejects all 11 copied-report controls at their
+The R4 root Make saved reader and an independent saved reader both pass with
+zero new compiler, gate, subject or guest execution. Each recomputes all twelve
+records and 194 native returns from complete frozen bytes. The original R2
+independent audit rejects all 11 copied-report controls at their
 intended assertions: empty or duplicated rows, wrong execution/return/sector
 counts, swapped boards, altered commands, and false CPL3, default-runtime,
 complete-matrix or full-Linux claims. Original reports, source snapshots and

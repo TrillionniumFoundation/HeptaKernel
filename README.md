@@ -28,19 +28,23 @@ calls and zero guest boots. Main Make targets expose source checking, the model,
 compilation and saved readback; the directory CI workflow runs the source/model
 stages.
 
-The [normal device execution](docs/native-ext2-dir-copyout-functional.md) retains
-the complete R2 six-case PC/Q35 matrix: 12 actual boots, 38 raw-frame
+The [normal device execution](docs/native-ext2-dir-copyout-functional.md) now
+passes the current R4 six-case PC/Q35 matrix: 12 actual boots, 38 raw-frame
 transactions, 194 native returns and 73,748 physical sector reads. The twelve
 unchanged HIA objects execute retained cursors, shared dup state, high32 input
 words, fully mapped page crossing and the complete 81-record real root. Full
 roots, loaded native text, page tables and immutable images are checked.
-Independent saved readback passes and rejects all 11 modified report controls
-without new execution. The original one-boot GDT accessed-bit failure is retained
+Root and independent saved readback pass without new execution. The original
+R2 reader's 11 modified-report controls remain separately preserved. The original
+one-boot GDT accessed-bit failure is retained
 separately from the corrected matrix. CPL3 routing, physical workspace lifetime
 and default syscall 217 integration remain open; runtime101 remains selected.
-R2 binds its original 222-input source generation. The integrated case-aware
-helper needs a fresh full campaign after an interrupted R3 and executor-storage
-replacement; the sealed R2 evidence is preserved without relabeling its source.
+R4 freezes all 223 current source inputs, including the case-aware owner helper,
+and uses six separately executed full stack proofs with unchanged analyzer and
+margin policy. Its [complete current evidence](validation/native-ext2-dir-copyout-functional-20261222/current-integration-r4/README.md)
+preserves the new matrix and both saved readers. R2 retains its original
+222-input identity. The interrupted R3 lost its unsealed raw records during
+executor replacement and contributes no replayable qualification.
 
 ## Native selected-task callback completion — 2026-12-22
 
