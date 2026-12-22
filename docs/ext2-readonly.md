@@ -7,6 +7,9 @@ contract is [ext2-readonly-abi.json](../compatibility/ext2-readonly-abi.json).
 The component reads a complete resident filesystem image. Device transport,
 mount ownership and default-boot adoption require separate integration evidence.
 
+The [large-directory increment](ext2-large-directories.md) qualifies lookup
+beyond the previous single-indirect directory boundary.
+
 ## Compiler and interface
 
 The source uses the existing pinned `hepta.hia.program.link-views.v1` compiler.
@@ -111,9 +114,14 @@ image bounds remain unchanged.
 The Linux comparison uses `ext2_max_size` and its `sb->s_maxbytes` assignment in
 [`fs/ext2/super.c` at the pinned Linux commit](https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/ext2/super.c).
 
-Directory size retains its separate limit: nonzero, block-aligned, and at most
-`(12 + N) * block_size`.
-Directory holes are refused. Every record in each visited directory is checked
+Directories use the same direct, single-, double- and triple-indirect mapper.
+Their size must be nonzero and block-aligned, fit the complete pointer-tree
+capacity, and retain a zero high size word. The last condition preserves the
+existing 32-bit directory-size limit; the largest aligned size is therefore
+`floor((2^32 - 1) / block_size) * block_size`. For each admitted block size,
+this is below the complete tree capacity. Every nonzero indirect pointer and
+data block is checked before dereference, and directory holes are refused.
+Every record in each visited directory is checked
 for alignment, block containment, name length, inode-number bounds and supported
 file-type encoding. Live names cannot contain NUL or slash. The scan continues
 after a matching name so later malformed records and duplicate matching names

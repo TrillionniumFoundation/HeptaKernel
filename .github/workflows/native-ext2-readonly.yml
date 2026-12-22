@@ -31,9 +31,12 @@ on:
       - tools/build_hia_virtio_snapshot.py
       - tools/bootstrap_hia_link_views.py
       - tools/bootstrap_hia_kernel.py
+      - tests/test_hia_kernel_bootstrap_preflight.py
       - tools/ext2*.mk
       - tests/ext2*.py
       - tests/test_ext2_readonly.py
+      - tests/test_ext2_large_directories.py
+      - tests/test_x86_ext2_large_directories.py
       - tests/test_ext2_indirect.py
       - tests/test_x86_ext2_indirect.py
       - tests/fixtures/ext2_indirect_reference.c
@@ -79,9 +82,12 @@ on:
       - tools/build_hia_virtio_snapshot.py
       - tools/bootstrap_hia_link_views.py
       - tools/bootstrap_hia_kernel.py
+      - tests/test_hia_kernel_bootstrap_preflight.py
       - tools/ext2*.mk
       - tests/ext2*.py
       - tests/test_ext2_readonly.py
+      - tests/test_ext2_large_directories.py
+      - tests/test_x86_ext2_large_directories.py
       - tests/test_ext2_indirect.py
       - tests/test_x86_ext2_indirect.py
       - tests/fixtures/ext2_indirect_reference.c
@@ -148,6 +154,7 @@ jobs:
           dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs libext2fs-dev comerr-dev > build/ext2-environment/packages.txt
       - name: Reproduce the unchanged native kernel compiler
         run: |
+          python3 -B tests/test_hia_kernel_bootstrap_preflight.py
           python3 -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/ext2-kernel-compiler
           python3 -B tools/bootstrap_hia_link_views.py --root .upstream/hepta-views --kernel-compiler-dir build/ext2-kernel-compiler --output build/ext2-views-compiler
           python3 -B tools/bootstrap_hia_link_subviews.py --root .upstream/hepta-views --kernel-compiler-dir build/ext2-kernel-compiler --output build/ext2-subviews-compiler
@@ -158,6 +165,9 @@ jobs:
       - name: Import real ext2 files into unchanged native VFS owners
         run: |
           python3 -B tests/test_ext2_vfs_import.py --compiler-dir build/ext2-views-compiler --subviews-compiler-dir build/ext2-subviews-compiler --output build/ext2-vfs-host
+      - name: Resolve complete indirect directory trees and preserving refusals
+        run: |
+          python3 -B tests/test_ext2_large_directories.py --compiler-dir build/ext2-views-compiler --output build/ext2-large-directories
       - name: Read complete indirect trees against the independent ext2 library
         run: |
           python3 -B tests/test_ext2_indirect.py --compiler-dir build/ext2-views-compiler --output build/ext2-indirect-host
@@ -170,6 +180,9 @@ jobs:
       - name: Load actual ext2 ELF files and enter CPL3 through native HIA
         run: |
           python3 -B tests/test_x86_ext2_exec.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-exec
+      - name: Traverse double-indirect directories through native virtio on PC and Q35
+        run: |
+          python3 -B tests/test_x86_ext2_large_directories.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-large-directories-guest
       - name: Read all ext2 pointer tiers through native virtio on PC and Q35
         run: |
           python3 -B tests/test_x86_ext2_indirect.py --compiler-dir build/ext2-kernel-compiler --views-compiler-dir build/ext2-views-compiler --qemu /usr/bin/qemu-system-x86_64 --qemu-binary /usr/bin/qemu-system-x86_64 --output build/ext2-indirect-guest
@@ -189,6 +202,8 @@ jobs:
             build/ext2-snapshot-admission/
             build/ext2-snapshot-runtime/
             build/ext2-host/
+            build/ext2-large-directories/
+            build/ext2-large-directories-guest/
             build/ext2-vfs-host/
             build/ext2-vfs-guest/
             build/ext2-guest/

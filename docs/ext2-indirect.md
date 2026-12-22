@@ -36,10 +36,36 @@ whose SHA-256 is
 High-end 4 KiB sparse cases qualify raw tree traversal; they do not establish
 Linux maximum-file-size equivalence.
 
-Other limits remain: one read requests at most 1 MiB, a resident image is at
-most 1 GiB, directories are capped at `(12 + N) * B`, and the resident importer
-accepts two distinct files of at most 4,096 bytes each. Wider mapping does not
-enlarge that inode store.
+At the regular-file checkpoint recorded below, directories retained a
+`(12 + N) * B` cap. The current directory extension removes that obsolete
+single-indirect cap, as described in the next section. Other limits remain:
+one read requests at most 1 MiB, a resident image is at most 1 GiB, and the
+resident importer accepts two distinct files of at most 4,096 bytes each.
+Wider mapping does not enlarge that inode store.
+
+## Complete directory pointer trees
+
+The directory scanner now admits the same `12 + N + N*N + N*N*N` mapping
+capacity as the regular-file mapper. It reuses the existing checked walk at
+every directory block; only the capacity calculation in `dir_find` changes.
+All other reader functions and the rest of the directory scanner retain
+their original bodies. The importer embeds the complete updated reader with
+the same private entry rename, and its source-closure identities are updated
+together with the parser.
+
+Directories still require a zero high size word, a nonzero block-aligned size,
+and no holes. Their effective maximum remains the largest block-aligned value
+below `2^32`; the one-GiB resident-image bound is unchanged. With admitted
+block sizes 1,024, 2,048 and 4,096, the capacity calculation is below `2^43`
+bytes and every intermediate fits u64. The retained per-block walk checks
+allocation and range for each selected indirect/data block. The retained
+per-record scan validates the complete visited directory even after finding
+a match, so an invalid later record or duplicate matching name still refuses
+before any output write.
+
+The historical native campaigns below bind the earlier regular-file source.
+They do not qualify the changed directory-capacity branch; current-source
+directory campaigns are recorded separately.
 
 ## Source-bound qualification
 
