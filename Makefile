@@ -3516,3 +3516,4 @@ include tools/vfs_open_normalized.mk
 include tools/task_wait4_mapped_copyout.mk
 include tools/linux_dirent64_batch.mk
 include tools/ext2_dir_snapshot.mk
+include tools/ext2_dir_linear.mk

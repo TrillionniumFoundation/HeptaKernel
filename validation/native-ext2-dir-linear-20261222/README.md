@@ -1,0 +1,21 @@
+# Complete directory mapper: new native and saved evidence
+
+This packet records a fresh native campaign and an independent saved replay on `ai395`. Both passed. The unchanged mapper source is 37,782 bytes, SHA-256 `28b6e511b40ce7302802f0cb29d1269bcc110111592f139adc7cbb72de8a1b9d`. Its prior compile-only source checkpoint remains unchanged and still claims zero native calls for that earlier execution.
+
+The new campaign made 13 actual compiler invocations: two for the mapper, two for the existing snapshot source, two for the existing dirent emitter, six for three diagnostic source mutants, and one for the original Core prelink gate. Saved replay compiled nothing. Each round executed 40 mapper, 107 snapshot, 673 emitter, three mutant, and six gate calls: 829 real native calls per round, 1,658 across both rounds. Guest, mounted Linux ext2, new e2fsprogs commands, new compiler bootstraps, and default-kernel integration counts are zero.
+
+The 33 independent model cases cover a complete one MiB directory with 1,024 distinct permuted data blocks and direct/single/double mapping, capacity and type errors, allocation and hole refusals, and the declared-volume bound. The maximum directory's 1,026 entries and six real e2fsprogs directories' 249 entries are completely drained through actual mapper, snapshot and emitter calls. The host orchestrates those three separately compiled HIA functions using their actual returned bytes. A single HIA coordinator is outside this packet's claim.
+
+The original image and request views are read-only and all roots use guarded native mappings. Independent full-buffer expected results include error nonmutation, output suffix preservation, snapshot cookies across tombstones and block boundaries, and dirent padding. Three separately compiled, admitted and executed faulty source variants are detected. A raw directory with a malformed record is returned by the mapper and then refused by the snapshot, as required by their separate contracts.
+
+Saved replay regenerates source-derived inputs and independent oracles, rechecks source/tool/artifact identities and native text bindings, repeats every native admission and call, and requires complete decoded stream equality. This claim is replay of retained execution, not authenticity for arbitrary maliciously authored reports.
+
+## Files and restoration
+
+`summary.json` binds the original reports and executable objects, provides exact category counts, and states scope. `manifest.json` inventories every raw payload path, size, SHA-256 and POSIX mode. `readback.json` is the remote full-archive readback. `primary-readback.json` records a second full inventory/byte/mode verification after 20 version-pinned binary-transfer chunks were reconstructed on the primary host; this transfer executed no native calls.
+
+`raw-evidence.tar.xz` is 1,301,432 bytes, SHA-256 `730e836222b0e43e5d269e0e4e584f7d97cbc21a10024eec1387db96bdbc8c77`. It contains 3,209 regular members: one manifest and 3,208 payload files totaling 12,862,633 bytes. Payload includes all 45 source inputs, original compressed filesystem inputs, observed/expected buffer blobs, full command/stdout/stderr/status records, objects and shared libraries, native gate outputs and workspace bytes, both case streams, process-service receipts, source transfer, and all nine qualified Core/Views loader inputs. Full image buffers remain losslessly compressed; no raw eight-MiB image was extracted to disk.
+
+The manifest's canonical base is `/home/qq/.heptakernel-active-6caa/ext2-dir-linear-native-r1`. Original reports keep their actual absolute paths. Restoring `payload/` under that base and retaining the recorded host Python/binutils/platform identities permits replay of the original saved report; this packet does not redistribute the host runtime. A different host or path should run a fresh campaign with its own receipts. The primary readable restoration is for inspection and does not relabel the AI395 execution as a primary execution.
+
+The command interface is documented in `docs/native-ext2-dir-linear-native.md`; the source-stage documentation and `validation/native-ext2-dir-linear-source-20261222` remain historical records. Full Linux acceptance stays **HOLD**.

@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "getrusage-owned-ci-cold-reproduction-20261220",
+  "snapshot": "ext2-directory-linear-native-20261222",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -7860,7 +7860,11 @@
         "src/ext2_dir_snapshot.hepta",
         "compatibility/native-ext2-dir-snapshot-abi.json",
         "tests/test_ext2_dir_snapshot.py",
-        "docs/native-ext2-dir-snapshot.md"
+        "docs/native-ext2-dir-snapshot.md",
+        "src/ext2_dir_linear.hepta",
+        "compatibility/native-ext2-dir-linear-abi.json",
+        "tests/test_ext2_dir_linear.py",
+        "docs/native-ext2-dir-linear-native.md"
       ],
       "evidence": [
         {
@@ -7870,6 +7874,10 @@
         {
           "path": "validation/native-ext2-dir-snapshot-20261222/summary.json",
           "sha256": "523dabb3ee7bc0b29e663a55965ca347d080af10cf5a282cb61e998f5bd543d1"
+        },
+        {
+          "path": "validation/native-ext2-dir-linear-20261222/summary.json",
+          "sha256": "16877e06d61c7815e8fb2a8a645156a16544750a7fa1c5d1f135d2eda58d5307"
         }
       ]
     },
@@ -11270,6 +11278,20 @@
         {
           "path": "validation/task-getrusage-owned-ci-v1-20261220/sparse-cold-local-readback.json",
           "sha256": "3b1332213ddff4993d887afa7ed0f993cd9abf7fbb54fc0db5e1b360ab55dc60"
+        }
+      ]
+    },
+    {
+      "base_commit": "5d75277d09900d0da77016f19c2d4155670d0a6a",
+      "scope": "The original-profile ext2 directory linearizer now has actual native and independent saved execution. Each round retains 40 image-to-directory calls, 107 snapshot calls, 673 dirent64 calls, three compiled controls and six original native prelink gate calls. Thirteen compiler invocations belong to the fresh campaign; saved replay compiles nothing. Actual outputs are consumed through all three HIA components, covering 1026 live records in a one-MiB direct/single/double-indirect directory and 249 live records from six original debugfs references over three complete images. Host Python still sequences these separate HIA calls. Root independently reread all 3209 archive members and recomputed every snapshot and emitter row. These records do not qualify a single HIA coordinator, guest, default syscall dispatch, FD/OFD ownership, usercopy or complete Linux getdents64. The earlier source-only record remains unchanged. All full-system gates remain pending and syscall statuses remain 41 IN_PROGRESS and 381 NOT_IMPLEMENTED.",
+      "evidence": [
+        {
+          "path": "validation/native-ext2-dir-linear-20261222/summary.json",
+          "sha256": "16877e06d61c7815e8fb2a8a645156a16544750a7fa1c5d1f135d2eda58d5307"
+        },
+        {
+          "path": "validation/native-ext2-dir-linear-20261222/raw-evidence.tar.xz",
+          "sha256": "730e836222b0e43e5d269e0e4e584f7d97cbc21a10024eec1387db96bdbc8c77"
         }
       ]
     }
