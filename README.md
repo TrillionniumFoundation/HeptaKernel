@@ -12,6 +12,29 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Native syscall32 task-pair qualification — 2026-12-22
+
+The [syscall32 HIA authority](docs/native-task-pair-syscall32.md) now dispatches
+the low 32 bits of RAX while retaining the complete captured register frame.
+Its [native campaign](validation/task-pair-syscall32-native-20261222/README.md)
+passes **710 actual calls across 205 scenarios**, including continuous state
+histories and the original full-width-number regression. Two HIA functions
+change; the remaining twenty functions and both complete providers are retained.
+
+The [normal CPL3 guest integration](docs/native-task-pair-syscall32-guest.md)
+passes **32 PC/Q35 boots and 240 observed owner entries**: 32 initialization,
+32 PIT transfers and 176 syscall entries, with 112 syscall returns. All sixteen
+images retain the original stack policy; the syscall requirement is
+59,152/262,144 bytes. The [complete guest evidence](validation/task-pair-syscall32-guest-20261222/README.md)
+retains the first failed high-RAX timer-arm case, its read-only comparison fix,
+the complete successful rerun and separate saved verification. Native and guest
+counts have separate source and execution attribution.
+
+Both source gates and the explicit build/test stages are available from the
+main Makefile. Physical task leases, default scheduling, fork/clone and resource
+reclamation remain integration work. Production still selects runtime101 and
+full Linux acceptance remains **HOLD**.
+
 ## Runtime101 source-attributed qualification — 2026-12-21
 
 The [runtime101 ledger](validation/runtime101-source-attributed-completion-20261221/README.md)

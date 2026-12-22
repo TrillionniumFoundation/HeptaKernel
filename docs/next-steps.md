@@ -7,6 +7,17 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
+The [syscall32 task-pair authority](native-task-pair-syscall32.md) has completed
+710 native calls across 205 scenarios. Its [normal CPL3 integration](native-task-pair-syscall32-guest.md)
+now passes all 32 PC/Q35 boots, 240 owner entries and 112 syscall returns,
+including every high-RAX variant. The [complete guest evidence](../validation/task-pair-syscall32-guest-20261222/README.md)
+retains the first timer-arm failure and the complete corrected rerun separately.
+The remaining process integration is physical task leases, the complete default
+syscall bridge, scheduling, fork/clone and resource reclamation. The optional
+[single-process wait4 frame](native-disk-init-wait4-nochild.md) has its own
+102-object image and execution gates; these task-pair results do not satisfy
+those gates or select a new default image.
+
 The [single HIA ext2 directory coordinator](native-ext2-dir-emit-batch-native.md)
 now completes 220 actual host calls per fresh/saved round, with complete
 context/output comparisons, 1,275 fully traversed directory records and three

@@ -3499,6 +3499,8 @@ include tools/shared_usercopy.mk
 
 include tools/disk_init_callback_dispatch.mk
 include tools/task_lifecycle.mk
+include tools/task_pair_syscall32.mk
+include tools/task_pair_syscall32_guest.mk
 include tools/disk_init_timer_activate.mk
 include tools/task_rusage_values.mk
 include tools/task_cputime_values.mk
