@@ -1,0 +1,235 @@
+{
+  "active_provider": {
+    "abi": "compatibility/native-ext2-dir-fd-stat-owner-v1-abi.json",
+    "abi_identity": {
+      "bytes": 15719,
+      "git_blob": "133a558cee4d0b426d96cd04dd106d16b4504ca8",
+      "sha256": "152baa3bcaa130ebd311c3150cc54a01141b6a5e22e04fcdcf031fb4f26be3c0"
+    },
+    "source": "src/ext2_dir_fd_stat_owner_v1.hepta",
+    "source_identity": {
+      "bytes": 218788,
+      "git_blob": "968c6d28b15852cf169bfad3a0497854e354d4dd",
+      "sha256": "3dabfe16902d1d147d492ae5c05cd697fbd3c89892543a3e7e31c87c9301036b"
+    },
+    "symbol": "native_ext2_dir_fd_dispatch"
+  },
+  "authority": {
+    "complete_backup_and_restore": true,
+    "nonpositive": "Actual unchanged provider cursor and generation remain committed.",
+    "owner_interval": [
+      128,
+      18560
+    ],
+    "positive": "Provisional whole owner transaction is restored before READY.",
+    "replay": "Only the original provider commits the filesystem cursor. Complete authority is compared with its exact expected transition."
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "contract": 1,
+  "default_runtime_integrated": false,
+  "effects": 14,
+  "excluded": [
+    "Raw syscall capture or normalization",
+    "Actual usercopy or ordered field transfer",
+    "Final last-record d_off patch",
+    "Guest boot, physical workspace allocation, default routing",
+    "Signals, SMP, general Linux directory acceptance"
+  ],
+  "exports": [
+    "native_ext2_dir_owned_probe",
+    "native_ext2_dir_owned_replay"
+  ],
+  "fatal_reasons": {
+    "1": "Probe provider changed request",
+    "2": "Positive probe candidate/authority mismatch; authority restored",
+    "3": "Replay provider changed request",
+    "4": "Replay return or cursor mismatch",
+    "5": "Replay authoritative-state mismatch"
+  },
+  "full_linux_acceptance": "HOLD",
+  "imports": [
+    {
+      "contract": 1,
+      "effects": 14,
+      "name": "native_ext2_dir_fd_dispatch",
+      "parameters": [
+        6,
+        7,
+        7
+      ],
+      "register_words": 6,
+      "result": 1,
+      "source_call_sites": 1
+    }
+  ],
+  "original_contract": {
+    "bytes": 5123,
+    "git_blob": "e714932d693a2b675609419c81a4a9bb05a3683b",
+    "path": "compatibility/native-ext2-dir-owned-enumeration-abi.json",
+    "sha256": "bc8bf76e4529d5fe12da1dcb275e863c72615105034b271a74ecbe2ee891b49f"
+  },
+  "parameter_codes": [
+    6,
+    7,
+    7
+  ],
+  "parameters": [
+    "image:readbuf",
+    "owner:mutbuf",
+    "system:mutbuf"
+  ],
+  "preconditions": [
+    "Three valid disjoint resident roots under original borrowed-view contract.",
+    "Protected exclusive caller retains all roots, backup, protocol, staged bytes and immutable image across both phases.",
+    "Caller changes only completed_bytes/copy_fault while READY; no original owner lifecycle, observers, interrupts, unmap or concurrent writer is allowed.",
+    "Protocol state is not authentication and does not make a forged DONE or coordinated replacement of saved evidence safe."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "protocol": {
+    "bytes": 416,
+    "caller_writable_ready_fields": [
+      "completed_bytes",
+      "copy_fault"
+    ],
+    "offset": 18784,
+    "phases": {
+      "DONE": 4,
+      "FATAL": 5,
+      "PROBING": 2,
+      "READY": 1,
+      "REPLAYING": 3
+    },
+    "request_snapshot": [
+      192,
+      128
+    ],
+    "sequence": "Fresh all-zero protocol starts at 1. Only DONE may start a subsequent nonwrapping sequence.",
+    "word_offsets": {
+      "0": "magic DIRENUM1",
+      "104": "replay_result",
+      "112": "replay_cursor",
+      "120": "linux_result",
+      "128": "fatal_reason",
+      "136": "image_bytes",
+      "144": "emitted_record_count",
+      "152": "first_live_cursor",
+      "16": "phase",
+      "160": "raw_original_count",
+      "24": "sequence",
+      "32": "candidate_result",
+      "40": "original_cursor",
+      "48": "candidate_cursor",
+      "56": "ofd_index",
+      "64": "original_generation",
+      "72": "candidate_generation",
+      "8": "version 1",
+      "80": "completed_bytes",
+      "88": "copy_fault",
+      "96": "expected_cursor"
+    },
+    "zero_reserved": [
+      [
+        168,
+        24
+      ],
+      [
+        320,
+        96
+      ]
+    ]
+  },
+  "register_words": 6,
+  "replay": {
+    "copy_fault": "copy_fault=1 and 0<=completed_bytes<candidate_result",
+    "final_d_off_patch_implemented": false,
+    "no_fault": "copy_fault=0 and completed_bytes=candidate_result",
+    "positive": "Require exact replay byte count, filesystem cursor and complete authoritative state.",
+    "prefix": "Must equal a complete emitted record boundary. The filesystem cursor is the corresponding snapshot cookie; prefix zero uses first live filesystem offset.",
+    "zero": "Call original owner at count zero, require EINVAL and exact first-live cursor; preserve copy fault as provisional EFAULT."
+  },
+  "request": {
+    "count": "Preserve complete raw u64. Original owner consumes low32. Replay temporarily substitutes prefix bytes on a copy fault, then restores original raw count.",
+    "exact_bytes": 128,
+    "immutable_across_ready": true,
+    "number": "Exact canonical u64 217 is required; architectural low32 normalization belongs to a separate caller."
+  },
+  "result": 1,
+  "returns": {
+    "actions": {
+      "0": "DONE; linux_result is a provisional iterator result",
+      "1": "COPY_READY; usercopy is not performed"
+    },
+    "fatal": "-EIO and FATAL; never pretend that replay output or already committed state rolled back",
+    "protocol_refusals": {
+      "EBUSY": -16,
+      "EINVAL": -22,
+      "EIO": -5,
+      "EOVERFLOW": -75
+    }
+  },
+  "roots": {
+    "image": "Actual immutable image extent",
+    "owner_bytes": 1336192,
+    "system_bytes": 122880
+  },
+  "schema": "heptakernel.native-ext2-dir-fd-stat-enumeration-stack-v1-abi.v1",
+  "source": "src/ext2_dir_fd_stat_enumeration_stack_v1.hepta",
+  "stack_decomposition": {
+    "captures_before_provider": true,
+    "internal_prepare_success": 0,
+    "large_prepare_and_finish_frames_span_provider_call": false,
+    "new_protocol_fields": 0,
+    "original_exports_reconstructed": 2,
+    "original_other_functions_preserved": 19,
+    "original_provider_output_borrow": [
+      66016,
+      4096
+    ],
+    "post_provider_protocol_reloads_replace_live_scalars": false,
+    "private_functions": [
+      "doe_probe_prepare_v1",
+      "doe_probe_finish_v1",
+      "doe_replay_prepare_v1",
+      "doe_replay_observe_v1",
+      "doe_replay_finish_v1"
+    ],
+    "private_parameter_machine_words_max": 6,
+    "probe_capture": {
+      "offset": 18840,
+      "origin": "pre-provider just-written original ofd index"
+    },
+    "probe_live_across_provider": [
+      "original_selected_index",
+      "actual_provider_return"
+    ],
+    "replay_capture_offsets": {
+      "completed": 18864,
+      "original_raw_count": 18944,
+      "prefix_cursor": 18880
+    },
+    "replay_commit": "Only after observe success: original authority check and DONE/fatal5.",
+    "replay_live_across_provider": [
+      "original_prefix_cursor",
+      "completed_bytes",
+      "original_raw_count",
+      "actual_provider_return"
+    ],
+    "replay_observe": "Restore original raw count first, then record/check actual provider results.",
+    "stack_policy": {
+      "budget_bytes": 65536,
+      "call_chain_multiplier": 3,
+      "reserve_bytes": 4096,
+      "source_does_not_establish_compiled_bound": true
+    }
+  },
+  "system": {
+    "authority_backup": [
+      81920,
+      18560
+    ],
+    "provider_output": [
+      66016,
+      4096
+    ]
+  }
+}
