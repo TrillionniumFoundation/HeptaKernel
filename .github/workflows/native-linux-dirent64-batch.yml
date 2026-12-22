@@ -1,0 +1,317 @@
+name: Native Linux dirent64 batch and saved native replay
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-linux-dirent64-batch.yml
+      - src/linux_dirent64_batch.hepta
+      - tests/*linux_dirent64_batch*.py
+      - compatibility/native-linux-dirent64-batch-*.json
+      - tests/linux_reference/dirent64_locked/**
+  pull_request:
+    paths:
+      - .github/workflows/native-linux-dirent64-batch.yml
+      - src/linux_dirent64_batch.hepta
+      - tests/*linux_dirent64_batch*.py
+      - compatibility/native-linux-dirent64-batch-*.json
+      - tests/linux_reference/dirent64_locked/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-linux-dirent64-batch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-batch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the exact kernel sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check out the released Core authoring tree
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/dirent64-core
+          persist-credentials: false
+      - name: Check out the released Kernel authoring tree
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/dirent64-kernel
+          persist-credentials: false
+      - name: Prepare separate raw command records
+        run: |
+          set -euo pipefail
+          mkdir -p build/dirent64-ci/logs build/dirent64-ci/environment
+          cat > build/dirent64-ci/run-stage.sh <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          name="$1"
+          budget="$2"
+          shift 2
+          directory="$PWD/build/dirent64-ci/logs/$name"
+          mkdir "$directory"
+          python3 -I -S -B - "$directory" "$budget" "$@" <<'PY'
+          import json, os, sys, time
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          row = dict(name=path.name, argv=sys.argv[3:], cwd=os.getcwd(),
+                     timeout_seconds=int(sys.argv[2]), started_unix=time.time(),
+                     status="RUNNING", timeout_owner="GNU timeout --signal=INT --kill-after=30s")
+          (path / "command.json").write_text(json.dumps(row, indent=2, sort_keys=True) + "\n")
+          PY
+          set +e
+          timeout --signal=INT --kill-after=30s "${budget}s" "$@" > "$directory/stdout" 2> "$directory/stderr"
+          code=$?
+          set -e
+          python3 -I -S -B - "$directory" "$code" <<'PY'
+          import hashlib, json, sys, time
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          row = json.loads((path / "command.json").read_bytes())
+          code = int(sys.argv[2])
+          row.update(status="PASS" if code == 0 else "FAIL",
+                     timeout_wrapper_exit_code=code, finished_unix=time.time())
+          row["seconds"] = row["finished_unix"] - row["started_unix"]
+          for name in ("stdout", "stderr"):
+              file = path / name
+              raw = file.read_bytes()
+              row[name] = dict(path=str(file), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          (path / "status.json").write_text(json.dumps(row, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(dict(stage=row["name"], status=row["status"],
+                               timeout_wrapper_exit_code=code, seconds=row["seconds"])), flush=True)
+          PY
+          cat "$directory/stdout"
+          cat "$directory/stderr" >&2
+          exit "$code"
+          SH
+          command -v python3
+          command -v timeout
+          command -v cc
+          command -v as
+          command -v ld
+          command -v nm
+      - name: Capture exact source, lock and host-tool identities
+        run: |
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, platform, shutil, subprocess, sys
+          from pathlib import Path
+          root = Path.cwd()
+          output = root / "build/dirent64-ci"
+          sys.path[:0] = [str(root / "tests"), str(root / "tools")]
+          import linux_dirent64_batch_support as native
+          assert sys.platform == "linux" and platform.machine() == "x86_64"
+          assert not any(name.startswith("HEPTA_HIA_") for name in os.environ)
+          def identity(path):
+              path = Path(path).resolve()
+              data = path.read_bytes()
+              return dict(path=str(path), bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+          def capture(arguments):
+              result = subprocess.run(arguments, check=True, capture_output=True)
+              return result.stdout
+          sources = set(native.source_paths()) | set(native.views.input_paths())
+          sources.update(root / name for name in (
+              ".github/workflows/native-linux-dirent64-batch.yml",
+              "tools/bootstrap_hia.py", "tools/bootstrap_hia_kernel_checked.py",
+              "tools/bootstrap_hia_kernel.py", "tools/bootstrap_hia_link_scalar.py",
+              "tools/bootstrap_hia_link_views.py", "tools/hia_link_scalar_overlay.py",
+              "tools/hia_link_views_overlay.py", "tests/test_linux_dirent64_batch_records.py"))
+          rows = {}
+          for path in sorted(sources):
+              relative = path.relative_to(root)
+              destination = output / "source" / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              raw = path.read_bytes()
+              destination.write_bytes(raw)
+              rows[str(relative)] = dict(path=str(path.resolve()), bytes=len(raw),
+                                         sha256=hashlib.sha256(raw).hexdigest())
+              assert path.read_bytes() == raw == destination.read_bytes()
+          repositories = {}
+          for name, path, expected in (
+              ("kernel", root, os.environ["GITHUB_SHA"]),
+              ("core-authoring", root / ".toolchain/dirent64-core", "f33d8da316de8fdf27b504371f1a5310997ff548"),
+              ("kernel-authoring", root / ".toolchain/dirent64-kernel", "565ee9bb13c06e6aaf748611747617379b76c4c2")):
+              head = capture(["git", "-C", str(path), "rev-parse", "HEAD"]).decode().strip()
+              assert head == expected
+              tracked_diff = capture(["git", "-C", str(path), "diff", "--binary", "HEAD"])
+              assert not tracked_diff
+              listing = output / "environment" / (name + ".git-tree")
+              listing.write_bytes(capture(["git", "-C", str(path), "ls-tree", "-r", "-z", "HEAD"]))
+              repositories[name] = dict(path=str(path), commit=head, tracked_diff_bytes=0,
+                                        tree=identity(listing))
+          report = dict(schema="heptakernel.linux-dirent64-batch-ci-inputs.v1", sources=rows,
+                        repositories=repositories, python=dict(version=sys.version, executable=identity(sys.executable)),
+                        platform=list(platform.uname()), contract=native.check_contract(),
+                        host_tools={name: identity(shutil.which(name)) for name in ("timeout", "cc", "as", "ld", "nm")},
+                        new_native_calls=0, new_guest_executions=0)
+          (output / "environment/inputs.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          PY
+      - name: Reproduce the unchanged Core compiler lock
+        run: |
+          bash build/dirent64-ci/run-stage.sh core 600 \
+            python3 -I -S -B tools/bootstrap_hia.py \
+            --root .toolchain/dirent64-core --output build/dirent64-ci/compilers/core
+      - name: Reproduce the unchanged Kernel compiler lock and original qualification
+        run: |
+          bash build/dirent64-ci/run-stage.sh kernel 600 \
+            python3 -I -S -B tools/bootstrap_hia_kernel_checked.py \
+            --root .toolchain/dirent64-kernel --output build/dirent64-ci/compilers/kernel
+      - name: Reproduce the unchanged Scalar compiler lock
+        run: |
+          bash build/dirent64-ci/run-stage.sh scalar 600 \
+            python3 -I -S -B tools/bootstrap_hia_link_scalar.py \
+            --root .toolchain/dirent64-core \
+            --kernel-compiler-dir build/dirent64-ci/compilers/kernel \
+            --output build/dirent64-ci/compilers/scalar
+      - name: Reproduce the unchanged Views compiler lock
+        run: |
+          bash build/dirent64-ci/run-stage.sh views 600 \
+            python3 -I -S -B tools/bootstrap_hia_link_views.py \
+            --root .toolchain/dirent64-core \
+            --kernel-compiler-dir build/dirent64-ci/compilers/kernel \
+            --output build/dirent64-ci/compilers/views
+      - name: Exercise native compiler failure accounting and actual timeout controls
+        run: |
+          bash build/dirent64-ci/run-stage.sh records-controls 300 \
+            python3 -I -S -B tests/test_linux_dirent64_batch_records.py \
+            --views-compiler-dir build/dirent64-ci/compilers/views \
+            --output build/dirent64-ci/records
+      - name: Execute native batches, real host Linux comparisons and compiled negative controls
+        run: |
+          bash build/dirent64-ci/run-stage.sh native-campaign 600 \
+            python3 -I -S -B tests/test_linux_dirent64_batch.py \
+            --core-compiler build/dirent64-ci/compilers/core/native-compiler-rebuilt-2 \
+            --views-compiler-dir build/dirent64-ci/compilers/views \
+            --output build/dirent64-ci/native
+      - name: Independently re-execute every saved native case without recompilation
+        run: |
+          bash build/dirent64-ci/run-stage.sh saved-replay 600 \
+            python3 -I -S -B tests/test_linux_dirent64_batch.py \
+            --verify-only build/dirent64-ci/native/report.json \
+            --output build/dirent64-ci/saved
+      - name: Archive all actual output with complete byte, mode and link readback
+        id: archive
+        if: always()
+        timeout-minutes: 10
+        run: |
+          python3 -I -S -B - <<'PY'
+          import hashlib, io, json, os, stat, tarfile
+          from pathlib import Path, PurePosixPath
+          output = Path("build/dirent64-ci").resolve()
+          output.mkdir(parents=True, exist_ok=True)
+          archive = output.parent / "dirent64-ci-evidence.tar.gz"
+          receipt = output.parent / "dirent64-ci-evidence.json"
+          partial = archive.with_suffix(archive.suffix + ".partial")
+          assert not archive.exists() and not partial.exists()
+          def digest(path):
+              value = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda: stream.read(1024 * 1024), b""):
+                      value.update(block)
+              return value.hexdigest()
+          def inventory():
+              rows = []
+              for path in sorted(output.rglob("*")):
+                  metadata = path.lstat()
+                  row = dict(path=path.relative_to(output).as_posix(), mode=stat.S_IMODE(metadata.st_mode))
+                  if stat.S_ISLNK(metadata.st_mode):
+                      target = os.readlink(path)
+                      assert not Path(target).is_absolute() and path.resolve().is_relative_to(output)
+                      row.update(kind="symlink", target=target)
+                  elif stat.S_ISDIR(metadata.st_mode):
+                      row.update(kind="directory")
+                  else:
+                      assert stat.S_ISREG(metadata.st_mode)
+                      row.update(kind="file", bytes=metadata.st_size, sha256=digest(path))
+                  rows.append(row)
+              return rows
+          rows = inventory()
+          manifest = dict(schema="heptakernel.linux-dirent64-batch-ci-archive.v1", canonical_output=str(output),
+                          members=rows, receipt_paths_rewritten=False, new_compiler_invocations=0,
+                          new_native_calls=0, new_guest_executions=0,
+                          scope="Archive integrity only. Original command and native report outcomes remain authoritative.",
+                          restore_note="Restore payload at canonical_output and check out all three recorded commits at their original paths.")
+          raw = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
+          with tarfile.open(partial, "w:gz", compresslevel=6) as tar:
+              item = tarfile.TarInfo("manifest.json")
+              item.size, item.mode = len(raw), 0o644
+              tar.addfile(item, io.BytesIO(raw))
+              for row in rows:
+                  item = tarfile.TarInfo("payload/" + row["path"])
+                  item.mode = row["mode"]
+                  if row["kind"] == "directory":
+                      item.type = tarfile.DIRTYPE
+                      tar.addfile(item)
+                  elif row["kind"] == "symlink":
+                      item.type, item.linkname = tarfile.SYMTYPE, row["target"]
+                      tar.addfile(item)
+                  else:
+                      item.size = row["bytes"]
+                      with (output / row["path"]).open("rb") as stream:
+                          tar.addfile(item, stream)
+          expected = {"payload/" + row["path"]: row for row in rows}
+          seen = set()
+          with tarfile.open(partial, "r|gz") as tar:
+              for item in tar:
+                  path = PurePosixPath(item.name)
+                  assert not path.is_absolute() and ".." not in path.parts and item.name not in seen
+                  seen.add(item.name)
+                  if item.name == "manifest.json":
+                      assert item.isfile() and tar.extractfile(item).read() == raw
+                      continue
+                  row = expected[item.name]
+                  assert item.mode == row["mode"]
+                  if row["kind"] == "file":
+                      assert item.isfile() and item.size == row["bytes"]
+                      value = hashlib.sha256()
+                      with tar.extractfile(item) as stream:
+                          for block in iter(lambda: stream.read(1024 * 1024), b""):
+                              value.update(block)
+                      assert value.hexdigest() == row["sha256"]
+                  elif row["kind"] == "directory":
+                      assert item.isdir()
+                  else:
+                      assert item.issym() and item.linkname == row["target"]
+          assert seen == set(expected) | {"manifest.json"} and inventory() == rows
+          partial.replace(archive)
+          result = dict(schema=manifest["schema"] + ".readback", status="PASS",
+                        archive=dict(path=str(archive), bytes=archive.stat().st_size, sha256=digest(archive)),
+                        manifest_sha256=hashlib.sha256(raw).hexdigest(), members=len(seen),
+                        complete_hash_size_mode_link_inventory_readback=True,
+                        new_compiler_invocations=0, new_native_calls=0, new_guest_executions=0)
+          receipt.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+          print(json.dumps(result, sort_keys=True))
+          PY
+      - name: Retain the fully checked archive and its readback
+        if: always() && steps.archive.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: heptakernel-linux-dirent64-batch-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            build/dirent64-ci-evidence.tar.gz
+            build/dirent64-ci-evidence.json
+      - name: Retain raw partial evidence if complete archival failed
+        if: always() && steps.archive.outcome != 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: heptakernel-linux-dirent64-batch-partial-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: warn
+          include-hidden-files: true
+          path: |
+            build/dirent64-ci/
+            build/dirent64-ci-evidence.*

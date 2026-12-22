@@ -1,0 +1,237 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_linux_dirent64_batch)
+fn native_linux_dirent64_batch(snapshot:readbuf,request:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(snapshot:readbuf,request:mutbuf,output:mutbuf)
+  request_length:usize = buffer.len(request)
+  request_extent:usize = const() {"value":32}
+  request_exact:bool = compare.eq(request_length,request_extent)
+  branch request_exact decode(snapshot,request,output) invalid()
+block decode(decode_snapshot:readbuf,decode_request:mutbuf,decode_output:mutbuf)
+  count_offset:u64 = const() {"value":0}
+  cursor_offset:u64 = const() {"value":8}
+  cookie_offset:u64 = const() {"value":16}
+  capacity_offset:u64 = const() {"value":24}
+  count:u64 = call(decode_request,count_offset) {"function":"dirent64_request_word"}
+  cursor:u64 = call(decode_request,cursor_offset) {"function":"dirent64_request_word"}
+  cookie:u64 = call(decode_request,cookie_offset) {"function":"dirent64_request_word"}
+  capacity:u64 = call(decode_request,capacity_offset) {"function":"dirent64_request_word"}
+  count_limit:u64 = const() {"value":64}
+  capacity_limit:u64 = const() {"value":2147483647}
+  count_valid:bool = compare.le(count,count_limit)
+  cursor_valid:bool = compare.le(cursor,count)
+  capacity_valid:bool = compare.le(capacity,capacity_limit)
+  count_cursor_valid:bool = bool.and(count_valid,cursor_valid)
+  fields_valid:bool = bool.and(count_cursor_valid,capacity_valid)
+  branch fields_valid extents(decode_snapshot,decode_request,decode_output,count,cursor,cookie,capacity) invalid()
+block extents(extents_snapshot:readbuf,extents_request:mutbuf,extents_output:mutbuf,extents_count:u64,extents_cursor:u64,extents_cookie:u64,extents_capacity:u64)
+  snapshot_length:usize = buffer.len(extents_snapshot)
+  output_length:usize = buffer.len(extents_output)
+  snapshot_bytes:u64 = int.cast(snapshot_length) {"mode":"wrap"}
+  output_bytes:u64 = int.cast(output_length) {"mode":"wrap"}
+  slot_bytes:u64 = const() {"value":4128}
+  snapshot_expected:u64 = int.mul.wrap(extents_count,slot_bytes)
+  snapshot_exact:bool = compare.eq(snapshot_bytes,snapshot_expected)
+  output_sufficient:bool = compare.le(extents_capacity,output_bytes)
+  extents_valid:bool = bool.and(snapshot_exact,output_sufficient)
+  initial_written:u64 = const() {"value":0}
+  branch extents_valid next(extents_snapshot,extents_request,extents_output,extents_count,extents_cursor,extents_cookie,extents_capacity,initial_written) invalid()
+block next(next_snapshot:readbuf,next_request:mutbuf,next_output:mutbuf,next_count:u64,next_cursor:u64,next_cookie:u64,next_capacity:u64,next_written:u64)
+  has_entry:bool = compare.lt(next_cursor,next_count)
+  eof_result:u64 = const() {"value":0}
+  branch has_entry name_length(next_snapshot,next_request,next_output,next_count,next_cursor,next_cookie,next_capacity,next_written) finish(next_request,next_cursor,next_cookie,next_written,eof_result)
+block name_length(length_snapshot:readbuf,length_request:mutbuf,length_output:mutbuf,length_count:u64,length_cursor:u64,length_cookie:u64,length_capacity:u64,length_written:u64)
+  length_stride:u64 = const() {"value":4128}
+  row_base:u64 = int.mul.wrap(length_cursor,length_stride)
+  length_member:u64 = const() {"value":16}
+  length_address:u64 = int.add.wrap(row_base,length_member)
+  length_width:u64 = const() {"value":4}
+  name_bytes:u64 = call(length_snapshot,length_address,length_width) {"function":"dirent64_snapshot_word"}
+  empty:u64 = const() {"value":0}
+  path_max:u64 = const() {"value":4096}
+  nonempty:bool = compare.gt(name_bytes,empty)
+  bounded:bool = compare.lt(name_bytes,path_max)
+  length_valid:bool = bool.and(nonempty,bounded)
+  corrupt_result:u64 = const() {"value":18446744073709551611}
+  branch length_valid name_check(length_snapshot,length_request,length_output,length_count,length_cursor,length_cookie,length_capacity,length_written,row_base,name_bytes) finish(length_request,length_cursor,length_cookie,length_written,corrupt_result)
+block name_check(check_snapshot:readbuf,check_request:mutbuf,check_output:mutbuf,check_count:u64,check_cursor:u64,check_cookie:u64,check_capacity:u64,check_written:u64,check_row:u64,check_length:u64)
+  name_member:u64 = const() {"value":32}
+  name_address:u64 = int.add.wrap(check_row,name_member)
+  name_status:u64 = call(check_snapshot,name_address,check_length) {"function":"dirent64_name_check"}
+  name_success:u64 = const() {"value":0}
+  name_valid:bool = compare.eq(name_status,name_success)
+  name_error:u64 = const() {"value":18446744073709551611}
+  branch name_valid capacity_check(check_snapshot,check_request,check_output,check_count,check_cursor,check_cookie,check_capacity,check_written,check_row,check_length) finish(check_request,check_cursor,check_cookie,check_written,name_error)
+block capacity_check(cap_snapshot:readbuf,cap_request:mutbuf,cap_output:mutbuf,cap_count:u64,cap_cursor:u64,cap_cookie:u64,cap_capacity:u64,cap_written:u64,cap_row:u64,cap_length:u64)
+  record_bias:u64 = const() {"value":27}
+  record_unaligned:u64 = int.add.wrap(cap_length,record_bias)
+  record_mask:u64 = const() {"value":18446744073709551608}
+  record_bytes:u64 = bit.and(record_unaligned,record_mask)
+  remaining:u64 = int.sub.wrap(cap_capacity,cap_written)
+  record_fits:bool = compare.le(record_bytes,remaining)
+  space_error:u64 = const() {"value":18446744073709551594}
+  branch record_fits emit(cap_snapshot,cap_request,cap_output,cap_count,cap_cursor,cap_capacity,cap_written,cap_row,cap_length,record_bytes) finish(cap_request,cap_cursor,cap_cookie,cap_written,space_error)
+block emit(emit_snapshot:readbuf,emit_request:mutbuf,emit_output:mutbuf,emit_count:u64,emit_cursor:u64,emit_capacity:u64,emit_written:u64,emit_row:u64,emit_length:u64,emit_record_bytes:u64)
+  emitted_cookie:u64 = call(emit_snapshot,emit_output,emit_row,emit_written,emit_length,emit_record_bytes) {"function":"dirent64_emit_record"}
+  increment:u64 = const() {"value":1}
+  advanced_cursor:u64 = int.add.wrap(emit_cursor,increment)
+  advanced_written:u64 = int.add.wrap(emit_written,emit_record_bytes)
+  jump next(emit_snapshot,emit_request,emit_output,emit_count,advanced_cursor,emitted_cookie,emit_capacity,advanced_written)
+block finish(finish_request:mutbuf,finish_cursor:u64,finish_cookie:u64,finish_written:u64,finish_error:u64)
+  no_bytes:u64 = const() {"value":0}
+  emitted_any:bool = compare.gt(finish_written,no_bytes)
+  branch emitted_any publish(finish_request,finish_cursor,finish_cookie,finish_written) failed(finish_error)
+block publish(publish_request:mutbuf,publish_cursor:u64,publish_cookie:u64,publish_written:u64)
+  publish_cursor_offset:u64 = const() {"value":8}
+  publish_cookie_offset:u64 = const() {"value":16}
+  publish_width:u64 = const() {"value":8}
+  cursor_written:u32 = call(publish_request,publish_cursor_offset,publish_cursor,publish_width) {"function":"dirent64_write_word"}
+  cookie_written:u32 = call(publish_request,publish_cookie_offset,publish_cookie,publish_width) {"function":"dirent64_write_word"}
+  ret(publish_written)
+block failed(failed_error:u64)
+  ret(failed_error)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551594}
+  ret(invalid_result)
+end
+fn dirent64_snapshot_word(word_snapshot:readbuf,word_offset:u64,word_width:u64) -> (u64) effects(read,trap) entry(start)
+block start(word_snapshot:readbuf,word_offset:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  empty_word:u64 = const() {"value":0}
+  jump loop(word_snapshot,word_offset,word_width,first,empty_word)
+block loop(loop_snapshot:readbuf,loop_offset:u64,loop_width:u64,loop_index:u64,loop_word:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more read_byte(loop_snapshot,loop_offset,loop_width,loop_index,loop_word) done(loop_word)
+block read_byte(byte_snapshot:readbuf,byte_offset:u64,byte_width:u64,byte_index:u64,byte_word:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_snapshot,byte_offset,byte_width,advanced,combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn dirent64_request_word(word_request:mutbuf,word_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(word_request:mutbuf,word_offset:u64)
+  first:u64 = const() {"value":0}
+  empty_word:u64 = const() {"value":0}
+  jump loop(word_request,word_offset,first,empty_word)
+block loop(loop_request:mutbuf,loop_offset:u64,loop_index:u64,loop_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(loop_index,width)
+  branch more read_byte(loop_request,loop_offset,loop_index,loop_word) done(loop_word)
+block read_byte(byte_request:mutbuf,byte_offset:u64,byte_index:u64,byte_word:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_request,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_request,byte_offset,advanced,combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn dirent64_name_check(name_snapshot:readbuf,name_offset:u64,name_length:u64) -> (u64) effects(read,trap) entry(start)
+block start(name_snapshot:readbuf,name_offset:u64,name_length:u64)
+  first:u64 = const() {"value":0}
+  jump loop(name_snapshot,name_offset,name_length,first)
+block loop(loop_snapshot:readbuf,loop_offset:u64,loop_length:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_length)
+  branch more read_byte(loop_snapshot,loop_offset,loop_length,loop_index) valid()
+block read_byte(byte_snapshot:readbuf,byte_offset:u64,byte_length:u64,byte_index:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_snapshot,address)
+  slash:u8 = const() {"value":47}
+  slash_found:bool = compare.eq(octet,slash)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  branch slash_found invalid() loop(byte_snapshot,byte_offset,byte_length,advanced)
+block valid()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  failure:u64 = const() {"value":1}
+  ret(failure)
+end
+fn dirent64_write_word(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64) -> (u32) effects(write,trap) entry(start)
+block start(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  jump loop(word_output,word_offset,word_value,word_width,first)
+block loop(loop_output:mutbuf,loop_offset:u64,loop_value:u64,loop_width:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more write_byte(loop_output,loop_offset,loop_value,loop_width,loop_index) done()
+block write_byte(byte_output:mutbuf,byte_offset:u64,byte_value:u64,byte_width:u64,byte_index:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_output,byte_offset,byte_value,byte_width,advanced)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn dirent64_emit_record(emit_snapshot:readbuf,emit_output:mutbuf,emit_row:u64,emit_at:u64,emit_name_length:u64,emit_record_bytes:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(emit_snapshot:readbuf,emit_output:mutbuf,emit_row:u64,emit_at:u64,emit_name_length:u64,emit_record_bytes:u64)
+  word_width:u64 = const() {"value":8}
+  inode:u64 = call(emit_snapshot,emit_row,word_width) {"function":"dirent64_snapshot_word"}
+  cookie_member:u64 = const() {"value":8}
+  cookie_address:u64 = int.add.wrap(emit_row,cookie_member)
+  cookie:u64 = call(emit_snapshot,cookie_address,word_width) {"function":"dirent64_snapshot_word"}
+  type_member:u64 = const() {"value":20}
+  type_address:u64 = int.add.wrap(emit_row,type_member)
+  type_width:u64 = const() {"value":4}
+  type_flags:u64 = call(emit_snapshot,type_address,type_width) {"function":"dirent64_snapshot_word"}
+  type_mask:u64 = const() {"value":15}
+  dtype:u64 = bit.and(type_flags,type_mask)
+  output_cookie:u64 = int.add.wrap(emit_at,cookie_member)
+  reclen_member:u64 = const() {"value":16}
+  output_reclen:u64 = int.add.wrap(emit_at,reclen_member)
+  dtype_member:u64 = const() {"value":18}
+  output_dtype:u64 = int.add.wrap(emit_at,dtype_member)
+  short_width:u64 = const() {"value":2}
+  byte_width:u64 = const() {"value":1}
+  inode_written:u32 = call(emit_output,emit_at,inode,word_width) {"function":"dirent64_write_word"}
+  offset_written:u32 = call(emit_output,output_cookie,cookie,word_width) {"function":"dirent64_write_word"}
+  reclen_written:u32 = call(emit_output,output_reclen,emit_record_bytes,short_width) {"function":"dirent64_write_word"}
+  dtype_written:u32 = call(emit_output,output_dtype,dtype,byte_width) {"function":"dirent64_write_word"}
+  source_name_member:u64 = const() {"value":32}
+  source_name:u64 = int.add.wrap(emit_row,source_name_member)
+  output_name_member:u64 = const() {"value":19}
+  output_name:u64 = int.add.wrap(emit_at,output_name_member)
+  first:u64 = const() {"value":0}
+  jump loop(emit_snapshot,emit_output,source_name,output_name,emit_name_length,cookie,first)
+block loop(loop_snapshot:readbuf,loop_output:mutbuf,loop_source:u64,loop_destination:u64,loop_length:u64,loop_cookie:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_length)
+  branch more copy_byte(loop_snapshot,loop_output,loop_source,loop_destination,loop_length,loop_cookie,loop_index) terminate(loop_output,loop_destination,loop_length,loop_cookie)
+block copy_byte(copy_snapshot:readbuf,copy_output:mutbuf,copy_source:u64,copy_destination:u64,copy_length:u64,copy_cookie:u64,copy_index:u64)
+  source_position:u64 = int.add.wrap(copy_source,copy_index)
+  destination_position:u64 = int.add.wrap(copy_destination,copy_index)
+  source_index:usize = int.cast(source_position) {"mode":"wrap"}
+  destination_index:usize = int.cast(destination_position) {"mode":"wrap"}
+  octet:u8 = buffer.load(copy_snapshot,source_index)
+  _ = buffer.store(copy_output,destination_index,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(copy_index,one)
+  jump loop(copy_snapshot,copy_output,copy_source,copy_destination,copy_length,copy_cookie,advanced)
+block terminate(terminate_output:mutbuf,terminate_destination:u64,terminate_length:u64,terminate_cookie:u64)
+  terminator_position:u64 = int.add.wrap(terminate_destination,terminate_length)
+  terminator_index:usize = int.cast(terminator_position) {"mode":"wrap"}
+  nul:u8 = const() {"value":0}
+  _ = buffer.store(terminate_output,terminator_index,nul)
+  ret(terminate_cookie)
+end
