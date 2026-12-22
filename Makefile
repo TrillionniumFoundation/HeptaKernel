@@ -3553,3 +3553,6 @@ include tools/tls_taskpair_pit_v3_guest.mk
 include tools/tls_taskpair_pit_wait_v4_guest.mk
 
 include tools/directory_workspace327_native.mk
+
+# Additive TLS task callback completion; default runtime selection is unchanged.
+include tools/default_task_callback_tls_v4.mk
