@@ -9,9 +9,12 @@ separate validation stage.
 ## Binding coverage
 
 The source author pins the complete original runtime builder at commit
-`4b40312efd58f929966d4296e5b6e0373e50406c`, then extracts all 29 image-binding
-assertions from its verifier. The additional checker invokes 26 functions
-unchanged. Three bridge-sensitive functions are derived byte for byte:
+`b3f7cc21ade77ce84e8ae1aa5de0d2463bf5fd19`, then extracts all 29 image-binding
+assertions from its verifier. The reviewed update from commit
+`4b40312efd58f929966d4296e5b6e0373e50406c` adds only the 40-byte source-tracking
+entry for `tools/runtime_build_processes.py`; the verifier and all three derived
+function bodies are byte-for-byte unchanged. The additional checker invokes 26
+functions unchanged. Three bridge-sensitive functions are derived byte for byte:
 
 | Function | Explicit change |
 | --- | --- |
