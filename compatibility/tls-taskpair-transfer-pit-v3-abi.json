@@ -1,0 +1,302 @@
+{
+  "config_magic": 3622941680301460564,
+  "config_words": [
+    "magic",
+    "version2",
+    "task0_id",
+    "task0_incarnation",
+    "task0_ownership_epoch",
+    "task1_id",
+    "task1_incarnation",
+    "task1_ownership_epoch",
+    "task0_cr3",
+    "task1_cr3",
+    "active_kernel_gs",
+    "syscall_stack_top",
+    "irq_stack_top",
+    "fault_stack_top",
+    "tr_selector32",
+    "reserved0"
+  ],
+  "derived_functions": [
+    {
+      "derived": "native_tls_taskpair_observe_irq_v3",
+      "derived_sha256": "b4a56f89e9ea643ececd034957cdb2c32a00a4acaecec1649294aa3946099c98",
+      "original": "native_tls_taskpair_observe_v2",
+      "original_sha256": "df8b885c8a992b38ba97358c6f1c26de38cdad7d60fcba7b553b76c0626c7422"
+    },
+    {
+      "derived": "native_tls_taskpair_activate_irq_v3",
+      "derived_sha256": "d284ba53ff13936db0594429821ea32af58666df2c36e09d35ef6ccadaa28bfc",
+      "original": "native_tls_taskpair_activate_v2",
+      "original_sha256": "dba94f01e56cb71023f4d4cb7594e16c4592d055a983d1d8a8f5c46b7e5cd226"
+    }
+  ],
+  "exports": [
+    "native_tls_taskpair_initialize_v2",
+    "native_tls_taskpair_observe_v2",
+    "native_tls_taskpair_prepare_v2",
+    "native_tls_taskpair_snapshot_ready_v2",
+    "native_tls_taskpair_fs_finish_v2",
+    "native_tls_taskpair_gs_finish_v2",
+    "native_tls_taskpair_activate_v2",
+    "native_tls_taskpair_observe_irq_v3",
+    "native_tls_taskpair_activate_irq_v3"
+  ],
+  "failure_rule": "Any post-attempt uncertainty is FAILED and nonreturnable. No activation, cache rewrite, retry, rollback or recovery API.",
+  "generation_rule": "Per-task generation/incarnation/ownership epoch unchanged by restore and full-byte frozen; independent nonwrapping transfer serial advances only after both TLS receipts and actual destination-root witness.",
+  "irq_hardware_derivation": {
+    "derived_sha256": "edccd337cd8065163aa0aeca96566b319e770b9e5ab7f5520be1e27835954495",
+    "explicit_edits": [
+      {
+        "after": "tls_v213:u64 = const() {\"value\":2}",
+        "before": "tls_v213:u64 = const() {\"value\":1}"
+      },
+      {
+        "after": "tls_v260:usize = const() {\"value\":224}",
+        "before": "tls_v260:usize = const() {\"value\":216}"
+      },
+      {
+        "after": "tls_v267:usize = const() {\"value\":224}",
+        "before": "tls_v267:usize = const() {\"value\":216}"
+      },
+      {
+        "after": "tls_v269:u64 = const() {\"value\":168}",
+        "before": "tls_v269:u64 = const() {\"value\":224}"
+      }
+    ],
+    "original_sha256": "4cc15b0753ac99f529976ac3e2d75c8586ab121ac30e0e1f557cc81836b08272"
+  },
+  "irq_sequence": [
+    "capture full original IRQ frame and advance authority serial without selecting",
+    "observe_irq only when the other protected task is RUNNABLE",
+    "ordinary PIT scheduler selects destination",
+    "unchanged typed restore prepares and applies both TLS values",
+    "guarded original CR3 switch installs destination",
+    "activate_irq consumes actual destination witness with same captured serial",
+    "selected-frame gate requires ACTIVE matching destination before native return"
+  ],
+  "irq_witness": {
+    "actual_hardware_origin_required": true,
+    "bytes": 128,
+    "cpu": 0,
+    "direct_callback_entry_rsp": "config.irq_stack_top -168",
+    "layout_words": [
+      "version2",
+      "cpu0",
+      "actual_cr3",
+      "actual_active_kernel_gs",
+      "actual_fs",
+      "actual_inactive_user_gs",
+      "actual_fs_selector",
+      "actual_gs_selector",
+      "kernel_rflags",
+      "actual_tss_rsp0",
+      "actual_tss_ist1",
+      "actual_tr",
+      "actual_raw_frame",
+      "actual_callback_rsp",
+      "authority_capture_serial",
+      "logical_authority_selected_slot"
+    ],
+    "raw_frame": "config.irq_stack_top -160",
+    "syscall_witness_version1_refused": true,
+    "version": 2
+  },
+  "native_graph": {
+    "abi_record_capacity": 1024,
+    "abi_records": 9,
+    "external_calls": 0,
+    "object_capacity": 24,
+    "objects": 1
+  },
+  "phases": {
+    "ACTIVE": 1,
+    "CAPTURED": 2,
+    "FAILED": 9,
+    "FS_APPLIED": 5,
+    "PREPARED": 3,
+    "SNAPSHOT_READY": 4,
+    "TLS_READY_AWAITING_CR3": 6,
+    "UNINITIALIZED": 0
+  },
+  "preserved_function_bodies": {
+    "native_tls_taskpair_activate_v2": "dba94f01e56cb71023f4d4cb7594e16c4592d055a983d1d8a8f5c46b7e5cd226",
+    "native_tls_taskpair_fs_finish_v2": "538cc21b08488a59ee60af29fc36e27c0c8c340fa0ccfd98c6d56cca13b82825",
+    "native_tls_taskpair_gs_finish_v2": "fa6de0c9c9d0ea526485da5dc970e8a1dc861335503b2a406f153651a540feb9",
+    "native_tls_taskpair_initialize_v2": "059db292c40376e2b12f5b99613a3e3f569e16f9ddabcf152534c7a9c2fd363d",
+    "native_tls_taskpair_observe_v2": "df8b885c8a992b38ba97358c6f1c26de38cdad7d60fcba7b553b76c0626c7422",
+    "native_tls_taskpair_prepare_v2": "ee6c2729913e859bbfa0e9c46a81f1ccff73de326f6b8fe1a16908e90d6678ed",
+    "native_tls_taskpair_snapshot_ready_v2": "f82ae03dd8e377a7fa0137d802b3b858e3c5c57c2e3907340e6320d7e916b61d",
+    "tp_binding_valid": "2c05446e0b87d536f3bb48bb2d90b6981e95fbfebf6ab60cb7eabe42d6cfb855",
+    "tp_config_valid": "b50169ab678a4a3a265425594f0d496eda199c243db169f3e2c82598fed54da4",
+    "tp_copy_into": "ad1b13de7ac6baf461a9f25387144473b00fd1ec7308766a134dbc4c780f60cf",
+    "tp_equal": "80310965323b1577de7a4e6e40cd353ea0ca5dbdc665956d9e97f6369edaae70",
+    "tp_fail": "8548dfffe57c51dbb9f7cfde9257b6b58e9d57bcae157cfd085d07e8c81ec659",
+    "tp_frozen_equal": "269c30ffe21fce8631d62648df8efef0793b6b8426c38c3781c56b72fc787eb9",
+    "tp_hardware_valid": "4cc15b0753ac99f529976ac3e2d75c8586ab121ac30e0e1f557cc81836b08272",
+    "tp_identity": "33ae88696ba69865121ad29f628357bf29a64eea47f479eaf555defa1404b262",
+    "tp_owner_valid": "ab1ddb6c720070bda38c9c10a1fdbd6e928eb1e42ab28748ed4be66aa41c0d8b",
+    "tp_phase": "fec4159cea58e0de50222ffae436e6e5c94f9c0f3040b6cfb44ae9197a57d857",
+    "tp_read": "5ad0a30e5f44679c9ec55e182e7acec56136ea853b5557a81ce52ace90f3a10e",
+    "tp_receipt_valid": "7555ef8d7884da9774a1915e0e266708b19c1be0fa1937b690f8cf48a8365449",
+    "tp_tail_check": "8e56251cd553d8781cac3a4c3b173316a281ddc05c80a60f29f295c62f24eeeb",
+    "tp_write": "3460dad2ad570a72285635988e6d37f187e9c54045c7e7b67880fb256af9e7d8",
+    "tp_zero": "d1116d220a3ff895bb7b41a6ca91e3c8e41d54228309471696e552d890e827e8"
+  },
+  "preserved_original_source": "src/tls_taskpair_transfer_v2.hepta",
+  "preserved_original_source_sha256": "fd6816bdf1fb225f4c2e7c01f529f5998ae8291bbde035f34519b42334e0574d",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "receipt_rule": "Full-u64 current return zero plus every one of 16 original receipt words; no surviving old APPLIED receipt authorizes nonzero return.",
+  "retained_config_version": 2,
+  "retained_helpers": [
+    {
+      "original": "tf_read",
+      "renamed": "tp_read",
+      "renamed_sha256": "5ad0a30e5f44679c9ec55e182e7acec56136ea853b5557a81ce52ace90f3a10e",
+      "source_sha256": "420cfa5c8a620b1b14628505eb56e0fab1393a4a558e4280d5dc86ff1e160e17"
+    },
+    {
+      "original": "tf_write",
+      "renamed": "tp_write",
+      "renamed_sha256": "3460dad2ad570a72285635988e6d37f187e9c54045c7e7b67880fb256af9e7d8",
+      "source_sha256": "6c6cb8419eefc5eca0cadc9ef2276f73648bca0be26b0c0b9369477b7aaf9129"
+    },
+    {
+      "original": "tf_zero",
+      "renamed": "tp_zero",
+      "renamed_sha256": "d1116d220a3ff895bb7b41a6ca91e3c8e41d54228309471696e552d890e827e8",
+      "source_sha256": "9220be107a9e953617656c15b4776a986488e01d35e68ba1ec325d22f3670259"
+    },
+    {
+      "original": "tf_equal",
+      "renamed": "tp_equal",
+      "renamed_sha256": "80310965323b1577de7a4e6e40cd353ea0ca5dbdc665956d9e97f6369edaae70",
+      "source_sha256": "4aed059750112a11d5b8999149eb787397f56bd6f9337e9dcd21e35f81a37a92"
+    },
+    {
+      "original": "tf_copy_into",
+      "renamed": "tp_copy_into",
+      "renamed_sha256": "ad1b13de7ac6baf461a9f25387144473b00fd1ec7308766a134dbc4c780f60cf",
+      "source_sha256": "648c56e26e8fe7870e129d7e99cde50d0f1f97172aaa31abfe4bc4bf04a0b55b"
+    },
+    {
+      "original": "tf_tail_check",
+      "renamed": "tp_tail_check",
+      "renamed_sha256": "8e56251cd553d8781cac3a4c3b173316a281ddc05c80a60f29f295c62f24eeeb",
+      "source_sha256": "a53cf782f94889513c1882fa5fdb1b9badc67825daeb11b1e6ad81291d44b317"
+    },
+    {
+      "original": "tls_binding_valid",
+      "renamed": "tp_binding_valid",
+      "renamed_sha256": "2c05446e0b87d536f3bb48bb2d90b6981e95fbfebf6ab60cb7eabe42d6cfb855",
+      "source_sha256": "bd88601b9318d9e1d475160a4def09785a7eb374da6b6704bd7f48ced173d464"
+    },
+    {
+      "original": "tls_identity",
+      "renamed": "tp_identity",
+      "renamed_sha256": "33ae88696ba69865121ad29f628357bf29a64eea47f479eaf555defa1404b262",
+      "source_sha256": "04075a5061736e15afdeadf43f4e94483a427f165ab0bf6bfc784a54f37a1b2b"
+    }
+  ],
+  "retained_state_version": 2,
+  "same_task_rule": "If no other task is RUNNABLE, skip transfer observe/restore, retain ACTIVE state, and return only through the existing authority selected-frame gate.",
+  "schema": "heptakernel.tls-taskpair-transfer-pit-v3-abi.v1",
+  "scope": {
+    "actual_interrupt_delivery_qualified": false,
+    "cooperative_retained_pair": true,
+    "default_runtime_connected": false,
+    "full_linux_acceptance": "HOLD",
+    "hardware_restore_qualified": false,
+    "irq_observation_entry_added": true,
+    "nmi_or_nested_exclusion_proved": false,
+    "old_default_zero_tls_authority_changed": false,
+    "old_tls_owner_changed": false,
+    "ordinary_success_authenticates_origin": false,
+    "protected_image_origin_required": true,
+    "runtime_qualified": false,
+    "scheduler_or_migration_qualified": false,
+    "selector_values": [
+      0
+    ],
+    "single_cpu": true
+  },
+  "sizes": {
+    "config": 128,
+    "owner_work": 1280,
+    "state": 3584,
+    "witness": 128
+  },
+  "source": "src/tls_taskpair_transfer_pit_v3.hepta",
+  "source_sha256": "fa3b0aa5e5298c43e96679f553af7ca92bbc66b629aaf175530bf73867443fd0",
+  "state": {
+    "config": [
+      128,
+      128
+    ],
+    "current_slot": 32,
+    "expected": [
+      384,
+      32
+    ],
+    "fresh_snapshot": [
+      672,
+      32
+    ],
+    "frozen_incoming": [
+      2304,
+      1280
+    ],
+    "frozen_outgoing": [
+      1024,
+      1280
+    ],
+    "fs_receipt": [
+      416,
+      128
+    ],
+    "fs_result": 80,
+    "gs_receipt": [
+      544,
+      128
+    ],
+    "gs_result": 88,
+    "last_authority_serial": 64,
+    "last_status": 48,
+    "magic": 0,
+    "partial_write_possible": 56,
+    "phase": 16,
+    "snapshot_result": 96,
+    "target_slot": 40,
+    "transfer_serial": 24,
+    "version": 8,
+    "witness_after": [
+      704,
+      128
+    ],
+    "witness_before": [
+      256,
+      128
+    ]
+  },
+  "state_magic": 3616480962861550676,
+  "version": 3,
+  "witness_words": [
+    "version1",
+    "cpu0",
+    "actual_cr3",
+    "actual_active_kernel_gs",
+    "actual_fs",
+    "actual_inactive_user_gs",
+    "actual_fs_selector",
+    "actual_gs_selector",
+    "kernel_rflags",
+    "actual_tss_rsp0",
+    "actual_tss_ist1",
+    "actual_tr",
+    "actual_raw_frame",
+    "actual_callback_rsp",
+    "authority_capture_serial",
+    "logical_authority_selected_slot"
+  ]
+}

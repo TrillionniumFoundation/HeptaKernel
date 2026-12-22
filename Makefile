@@ -3541,3 +3541,5 @@ include tools/default_task_authority_pit_v2.mk
 include tools/irq_switch.mk
 
 include tools/default_task_pit_guest.mk
+
+include tools/tls_taskpair_transfer_pit_v3.mk
