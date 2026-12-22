@@ -4,7 +4,7 @@
 
 This is a separate source-derived checker prototype. Complete source binding and 32 short source, byte-fixture, corruption, and invocation-isolation tests pass. No complete current102 image verification has run through it. Existing current101/102/103 sources, reports, default entries, and acceptance gates remain unchanged.
 
-Exact commands, complete output, identities, and post-test source readback are in [the source validation directory](../validation/current102-provenance-v2-source-20261222/). Its duration measures short tests under the current workload, not image-verifier speed.
+The preceding 6ffd cohort's exact commands, complete output, identities, and post-test source readback are in [the source validation directory](../validation/current102-provenance-v2-source-20261222/). Those historical results are not relabelled as tests of the exec-fetch refresh. Their duration measures short tests under the recorded workload, not image-verifier speed.
 
 The independent 27-node fixture observes 378 node verifier entries in the original recursive binding call. The new public phase executes 27 complete node bodies; its private binding phase invokes no provenance body. Component, inventory, bootcall, and timercall helper work remains. No real-image time or peak-RSS improvement is claimed.
 
@@ -32,7 +32,10 @@ become a new historical report or a claim that its unchanged public verifier ran
 
 ## Full source derivation
 
-The pinned revision is `6ffd63cc13385fa92c747b0a668727c687c38755`.
+The pinned source cohort is published at `17708b0b761c011e14e29fe0118a0cc1d7fc402c`.
+Thirty-two complete source pins retain their `6ffd63cc13385fa92c747b0a668727c687c38755`
+bytes. Only `tests/disk_init_exec_fetch_build_support.py` follows its
+published exact-report reader migration in the new cohort.
 Complete original lengths and SHA-256 values must match before transformation.
 Each native layer contributes `verify_build` and `linked_binding`; the outer
 current102 owner contributes `read_inputs`, `linked_binding`, and `verify`.
@@ -45,7 +48,7 @@ complete original assertion and call inventory.
 
 The 33 direct pins govern reversible derivation, not every transitive repository
 dependency. The experimental entry also captures the actual source bytes of its
-fresh import graph and includes them in final readback. The latest short-test
+fresh import graph and includes them in final readback. The previous 6ffd short-test
 capture, in `r7-6ffd/`, records all 238 loaded repository modules, the derived units,
 all direct pins, the test/capture code, and the Python executable before and
 after 32 prototype tests and 10 published receipt controls (274 source files).
@@ -55,7 +58,7 @@ outside these 33 direct pins but is an actual imported component. Its original
 source-input and component gates still apply; these tests cannot certify an old
 native report against changed helper bytes.
 
-The default prototype now follows published commit
+The preceding prototype cohort followed published commit
 `6ffd63cc13385fa92c747b0a668727c687c38755`. Its two six-del source pins and the
 exec-prepare predecessor-reader pin were updated explicitly, followed by full
 regeneration and inverse checks. The 238-module import graph comes from a fresh
@@ -68,6 +71,26 @@ relabelled as tests of this new cohort. The 6ffd exec-prepare node now runs its
 complete original path/length/hash/same-buffer/schema/78-object reader in both
 phases; no reader check was replaced by a cached predecessor.
 
+The exec-fetch cohort refresh changes one of the 33 direct pins from
+`16636 / 3c27979dd2076ea82cc51a0a512ed2349d0cc0755761336153333aedce5a0a11`
+to `17506 / a93896c3dca9af3e85737841482fc80671b4d8402f4b1255686cb8406f5c7e0f`.
+The new helper is copied unchanged from its published author commit
+`17708b0b761c011e14e29fe0118a0cc1d7fc402c`. The author regenerates the
+exec-fetch source unit and the contract with the same derivation rules; the
+other 27 source units remain byte-identical. All 68 pre-existing assertions
+in the 11 original exec-fetch functions retain their AST and order. Its new
+`read_preserved_runtime` adds eight assertions and authenticates the complete
+77-object predecessor report before parsing that same byte buffer. The old
+inline report layout is intentionally refused by that published migration;
+the preserved assertion inventory does not assert layout equivalence.
+
+This adds the 24th external predecessor reader. The 32 existing prototype
+test methods are retained, with exact cohort counts and the complete reader
+fixture extended to 24 owners. The 12 published exec-fetch receipt tests and
+10 existing exec-prepare receipt tests remain unchanged. These are source
+and byte-fixture controls; this refresh supplies no native compilation,
+provider execution, guest boot, or full-image differential qualification.
+
 | Original obligation | New boundary | Preserved requirement |
 | --- | --- | --- |
 | Outer `current.verify_build(original)` | Fresh `qualify` walk | All 27 complete bodies run in prefix/child/suffix order. |
@@ -79,10 +102,10 @@ phases; no reader check was replaced by a cached predecessor.
 | Candidate, metadata, observer, physical, and stack proofs | Original outer calls | No success placeholder or missing-check flag replaces them. |
 | Original source/tool rereads | Original statements plus final epoch pass | Every captured original byte is reread and compared with its same-invocation snapshot. |
 
-The 23 external predecessor readers execute in both original prefixes: once
+The 24 external predecessor readers execute in both original prefixes: once
 during qualification and once during binding. They are not replaced by a
 parsed-report cache. Binding compares the complete returned child value with
-this invocation's qualified capture. The remaining four nodes use their existing
+this invocation's qualified capture. The remaining three nodes use their existing
 embedded predecessor data or are the terminal memory node.
 
 The following columns count literal `assert` statements in selected bodies,
@@ -114,7 +137,7 @@ retain additional obligations. The contract contains the complete call lists.
 | `disk_init_memory_admit_runtime_build_support.py` | 18 | 2 | Yes |
 | `disk_init_memory_start_runtime_build_support.py` | 18 | 2 | Yes |
 | `disk_init_exec_prepare_runtime_build_support.py` | 18 | 2 | Yes |
-| `disk_init_exec_fetch_build_support.py` | 18 | 2 | No |
+| `disk_init_exec_fetch_build_support.py` | 18 | 2 | Yes |
 | `disk_init_usercopy_runtime_build_support.py` | 31 | 6 | No |
 | `disk_init_vm_runtime_build_support.py` | 29 | 7 | No |
 | `disk_init_memory_build_support.py` | 18 | 25 | No |
@@ -212,8 +235,8 @@ private loading, 27 real initial verifier refusals, 27 real unqualified binder
 refusals, and the real usercopy comprehension prefix.
 
 The full 27-node byte fixture compares original order, keyword forwarding, and
-binding result. A second fixture executes 23 original external readers in each
-phase and finally rereads all 52 original fixture inputs. Further controls
+binding result. A second fixture executes 24 original external readers in each
+phase and finally rereads all 53 original fixture inputs. Further controls
 exercise parent suffix failure, changed qualified data, corrupt snapshots,
 ownership/expiry, a fresh call after prior success, actual reader returns, text
 newlines, final external mutation, observer failure, and sealed aliases.

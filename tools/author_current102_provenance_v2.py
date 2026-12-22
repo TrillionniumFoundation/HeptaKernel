@@ -21,6 +21,9 @@ OUTER = "disk_init_getcwd_owned_current_support"
 HEADER = ("# GENERATED SOURCE UNIT: current102 provenance v2.\n"
           "# Only manifest-listed functions are extracted by the private loader.\n"
           "# Historical build/CLI functions in this unit are not entry points.\n")
+# Cohort at 17708b0b761c011e14e29fe0118a0cc1d7fc402c: 32 pins retain the
+# complete 6ffd63cc13385fa92c747b0a668727c687c38755 sources; only exec-fetch
+# follows its published exact-report reader migration.
 PINNED = json.loads(r'''{
   "tests/disk_init_activation_start_runtime_build_support.py": {
     "bytes": 20088,
@@ -55,8 +58,8 @@ PINNED = json.loads(r'''{
     "sha256": "1f6bcb05307bb6a0839dd6899901b5b0502353276f44ebeaae5faf19c3c39dd4"
   },
   "tests/disk_init_exec_fetch_build_support.py": {
-    "bytes": 16636,
-    "sha256": "3c27979dd2076ea82cc51a0a512ed2349d0cc0755761336153333aedce5a0a11"
+    "bytes": 17506,
+    "sha256": "a93896c3dca9af3e85737841482fc80671b4d8402f4b1255686cb8406f5c7e0f"
   },
   "tests/disk_init_exec_prepare_runtime_build_support.py": {
     "bytes": 16365,
@@ -438,7 +441,7 @@ def prepare(root=ROOT):
         files[target] = payload
     contract = dict(
         schema=SCHEMA,
-        original_revision="6ffd63cc13385fa92c747b0a668727c687c38755",
+        original_revision="17708b0b761c011e14e29fe0118a0cc1d7fc402c",
         original_sources=PINNED, chain=list(CHAIN), units=units,
         scope="Experimental invocation-local source derivation; no runtime promotion or differential acceptance.",
         full_image_differential_qualified=False,

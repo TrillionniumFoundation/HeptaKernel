@@ -332,8 +332,9 @@ class SourceDerivationTests(unittest.TestCase):
         self.assertEqual(total, 52)
         reader_owners = [name for name in author.CHAIN if self.contract["units"][name]["movements"].get(
             "Keep the exact predecessor reader and bind its complete result to this invocation.", 0)]
-        self.assertEqual(len(reader_owners), 23)
+        self.assertEqual(len(reader_owners), 24)
         self.assertIn("disk_init_exec_prepare_runtime_build_support", reader_owners)
+        self.assertIn("disk_init_exec_fetch_build_support", reader_owners)
         usercopy = self.contract["units"]["disk_init_usercopy_runtime_build_support"]
         self.assertNotIn("name", usercopy["continuations"]["verify_build"]["state_names"])
         bootcall = self.contract["units"]["disk_init_import_prepare_runtime_build_support"]
@@ -585,7 +586,7 @@ class ExternalReaderTests(unittest.TestCase):
         self.directory = Path(self.temp.name)
         self.trace = []
         self.units, self.built, self.original, self.left, self.right = fixture_units(
-            self.directory, self.trace, external_readers=23)
+            self.directory, self.trace, external_readers=24)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -600,19 +601,19 @@ class ExternalReaderTests(unittest.TestCase):
             invocation = runtime.Invocation(self.units, epoch)
             invocation.qualify(self.built)
             self.assertEqual(self.trace, expected_qualification)
-            self.assertEqual(invocation.predecessor_reader_calls, 23)
+            self.assertEqual(invocation.predecessor_reader_calls, 24)
             self.left.read_bytes(); self.right.read_bytes()
             self.trace.clear()
             actual = invocation.linked_binding(self.built, None, None, self.left, self.right)
             self.assertEqual(actual, expected)
-            self.assertEqual([index for kind, index in self.trace if kind == "reader-prefix"], list(range(23)))
-            self.assertEqual([index for kind, index in self.trace if kind == "reader-suffix"], list(range(23)))
+            self.assertEqual([index for kind, index in self.trace if kind == "reader-prefix"], list(range(24)))
+            self.assertEqual([index for kind, index in self.trace if kind == "reader-suffix"], list(range(24)))
             execution, observed = invocation.finish(), epoch.finish()
             invocation.close()
-        self.assertEqual(execution["original_predecessor_reader_calls"], 46)
-        self.assertEqual(observed["input_files"], 52)
-        self.assertEqual(observed["observed_complete_reads"], 156)
-        self.assertEqual(observed["final_complete_rereads"], 52)
+        self.assertEqual(execution["original_predecessor_reader_calls"], 48)
+        self.assertEqual(observed["input_files"], 53)
+        self.assertEqual(observed["observed_complete_reads"], 158)
+        self.assertEqual(observed["final_complete_rereads"], 53)
 
     def test_original_reader_receipt_failure_is_not_replaced_by_child_success(self):
         self.built["child_receipt"]["sha256"] = "0" * 64
