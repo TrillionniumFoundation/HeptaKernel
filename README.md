@@ -12,22 +12,32 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Typed directory fstat host qualification — 2026-12-22
+## Typed directory fstat and enumeration — 2026-12-22
 
 The [versioned HIA directory owner](docs/native-ext2-dir-fd-stat-owner-v1.md)
-now reads admitted ext2 inode metadata and publishes the 144-byte x86-64 stat
-prefix. Its five-object graph passes the unchanged 65,536-byte standalone
-stack budget. [Complete native and saved evidence](validation/ext2-dir-fd-stat-owner-v1-20261222/host-r1/README.md)
-retains **523 actual host calls**, including seven continuous 26-call descriptor
-lifecycles, and all 835 compressed full-buffer files. Saved replay checks the
-original observations with zero new library loads or HIA calls.
+reads admitted ext2 inode metadata and publishes the 144-byte x86-64 stat
+prefix. Its original five-object qualification retains
+[523 actual host calls](validation/ext2-dir-fd-stat-owner-v1-20261222/host-r1/README.md),
+including seven continuous 26-call descriptor lifecycles and all 835 compressed
+full-buffer files.
 
-The independent reference covers metadata, refusal ordering, shared cursors,
-close/reuse and six directory variants from three complete ext2 images.
-Success preserves the complete context and output suffix; refusals preserve
-the complete output. Default FD/image-lifetime integration and faultable user
-publication remain open. The full-Linux ledger keeps this component scope
-under `IN_PROGRESS`.
+The [six-object enumeration composition](docs/native-ext2-dir-fd-stat-enumeration-v1.md)
+now passes [**509 actual calls**](validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/host-r1/README.md)
+across eleven retained-allocation histories and
+the original fixture/protocol cases. Those histories include 221 fstat calls
+interleaved with enumeration, shared and independent cursors, close and reuse.
+All four complete buffers and guards are compared. Independent saved replay
+checks all 509 original observations with zero new loads or subject calls.
+
+The [complete graph](validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/README.md)
+passes all nine export stack analyses under the unchanged 65,536-byte policy:
+probe requires 65,248 bytes and replay exactly 65,536. The source transformation
+preserves all 19 original helper functions and reconstructs both original
+exported bodies. Both preceding stack failures remain preserved.
+
+The host composition uses an exclusive caller and scripted copy completion.
+Default FD/image-lifetime integration, faultable user publication and resident
+whole-image stack placement remain open. Coverage stays IN_PROGRESS.
 
 ## Owned directory copyout execution — 2026-12-22
 
