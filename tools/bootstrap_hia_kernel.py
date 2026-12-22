@@ -65,6 +65,20 @@ def source_identity(root: Path, commit: str) -> dict:
             "worktree_clean": True}
 
 
+def require_atomic_observer(root: Path) -> None:
+    # A clean sparse checkout can omit this non-Python qualification input.
+    # Check it before the expensive native generations, retaining the original
+    # upstream observer and every existing compiler qualification check.
+    observer = root / "tests/fixtures/hia_kernel_atomic64_observer.c"
+    if not observer.is_file():
+        raise SystemExit(
+            "Missing kernel-profile qualification input: " + str(observer)
+            + ". Include tests/fixtures in the pinned Hepta sparse checkout "
+            "or restore the file from that same commit using a full checkout, "
+            "then retry. Native compilation has not started."
+        )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, required=True)
@@ -78,6 +92,7 @@ def main() -> int:
     if any(key.startswith("HEPTA_HIA_") for key in os.environ):
         raise SystemExit("Run without HEPTA_HIA_ owner selectors")
     identity = source_identity(root, lock["commit"])
+    require_atomic_observer(root)
     command = [sys.executable, "-B", str(root / lock["qualification_script"]),
                "--output", str(output)]
     result = subprocess.run(command, capture_output=True, timeout=900,
