@@ -1,0 +1,1037 @@
+--- tests/disk_init_callback_dispatch_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_callback_dispatch_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ """Append one dispatcher to runtime100, sharing its original finish provider.
+ 
+ The ordinary graph has two objects, three ABI records and one relocation.
+@@ -254,10 +257,10 @@
+     return report
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['callback_dispatch']
+-    base.verify_build(original);verify_component(part,original)
++    original=_v2.predecessor('disk_init_callback_dispatch_runtime_build_support', built);part=built['callback_dispatch']
++    _v2.verify_child('disk_init_loader_alias_start_runtime_build_support', original);verify_component(part,original)
+     receipt=built['callback_dispatch_report'];path=Path(receipt['path']).resolve()
+     assert path==(Path(built['output'])/'callback-dispatch/report.json').resolve()
+     assert Path(part['output']).resolve()==path.parent
+@@ -355,10 +358,10 @@
+     return result
+ 
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    original=read_preserved_runtime(built)
+-    previous=base.linked_binding(original,linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_callback_dispatch_runtime_build_support', built)
++    original=_v2.predecessor('disk_init_callback_dispatch_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_loader_alias_start_runtime_build_support', original,linked,image)
+     boot_inputs=bootcall_inputs(built);extension=inventory_extension(built)
+     images=[];graphs=[];aggregates=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+--- tests/disk_init_loader_alias_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_loader_alias_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append a closed loader coordinator to the authenticated runtime99 prefix.
+@@ -225,10 +228,10 @@
+     return report
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['loader_alias_start']
+-    base.verify_build(original);verify_component(part,original)
++    original=_v2.predecessor('disk_init_loader_alias_start_runtime_build_support', built);part=built['loader_alias_start']
++    _v2.verify_child('disk_init_timer_activate_runtime_build_support', original);verify_component(part,original)
+     receipt=built['loader_alias_start_report'];path=Path(receipt['path']).resolve()
+     assert path==(Path(built['output'])/'loader-alias-start/report.json').resolve()
+     assert Path(part['output']).resolve()==path.parent
+@@ -296,10 +299,10 @@
+         loaded_text_sha256=sha(body),exports={EXPORT:loaded['value']},relocations=[])
+ 
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    original=read_preserved_runtime(built)
+-    previous=base.linked_binding(original,linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_loader_alias_start_runtime_build_support', built)
++    original=_v2.predecessor('disk_init_loader_alias_start_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_timer_activate_runtime_build_support', original,linked,image)
+     boot_inputs=bootcall_inputs(built);extension=inventory_extension(built)
+     images=[];rows=[];aggregates=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+--- tests/disk_init_timer_activate_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_timer_activate_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append timer activation to the authenticated 98-object runtime prefix.
+@@ -179,10 +182,10 @@
+         built['timer_activate']['caller'],original_provider(original))
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['timer_activate']
+-    base.verify_build(original);verify_component(part,original)
++    original=_v2.predecessor('disk_init_timer_activate_runtime_build_support', built);part=built['timer_activate']
++    _v2.verify_child('disk_init_syscall_start_runtime_build_support', original);verify_component(part,original)
+     receipt=built['timer_activate_report'];path=Path(receipt['path']).resolve()
+     assert path==(Path(built['output'])/'timer-activate/report.json').resolve()
+     assert Path(part['output']).resolve()==path.parent
+@@ -235,9 +238,9 @@
+     return built
+ 
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_timer_activate_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_syscall_start_runtime_build_support', _v2.predecessor('disk_init_timer_activate_runtime_build_support', built),linked,image)
+     boot_inputs=bootcall_inputs(built);timer_inputs=timercall_inputs(built)
+     images=[];rows=[];aggregates=[];timer_proofs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+--- tests/disk_init_syscall_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_syscall_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append the closed GS/SYSCALL coordinator to the exact 97-object prefix."""
+@@ -113,10 +116,10 @@
+     return bootcall.make_inputs(built['object_paths'],built['object_sha256'],previous['callers'])
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['syscall_start']
+-    base.verify_build(original);verify_component(part,original)
++    original=_v2.predecessor('disk_init_syscall_start_runtime_build_support', built);part=built['syscall_start']
++    _v2.verify_child('disk_init_import_prepare_runtime_build_support', original);verify_component(part,original)
+     receipt=built['syscall_start_report'];path=Path(receipt['path']).resolve()
+     assert path==(Path(built['output'])/'syscall-start/report.json').resolve()
+     assert Path(part['output']).resolve()==path.parent
+@@ -173,9 +176,9 @@
+         loaded_text_sha256=sha(section['data']),exports={EXPORT:after['value']},relocations=[])
+ 
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built);inputs=bootcall_inputs(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_syscall_start_runtime_build_support', built);inputs=bootcall_inputs(built)
++    previous=_v2.bind_child('disk_init_import_prepare_runtime_build_support', _v2.predecessor('disk_init_syscall_start_runtime_build_support', built),linked,image)
+     images=[];rows=[];aggregates=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_import_prepare_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_import_prepare_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append the import-free import-preparation owner to the exact 96-object prefix."""
+@@ -119,10 +122,10 @@
+     return bootcall.make_inputs(built['object_paths'],built['object_sha256'],previous['callers'])
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['import_prepare']
+-    base.verify_build(original);verify_component(part,original)
++    original=_v2.predecessor('disk_init_import_prepare_runtime_build_support', built);part=built['import_prepare']
++    _v2.verify_child('disk_init_device_prepare_runtime_build_support', original);verify_component(part,original)
+     receipt=built['import_prepare_report'];path=Path(receipt['path']).resolve()
+     assert path==(Path(built['output'])/'import-prepare/report.json').resolve()
+     assert Path(part['output']).resolve()==path.parent
+@@ -185,9 +188,9 @@
+         relocations=[])
+ 
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built);inputs=bootcall_inputs(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inputs=inputs)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_import_prepare_runtime_build_support', built);inputs=bootcall_inputs(built)
++    previous=_v2.bind_child('disk_init_device_prepare_runtime_build_support', _v2.predecessor('disk_init_import_prepare_runtime_build_support', built),linked,image,bootcall_inputs=inputs)
+     images=[];rows=[];aggregates=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_device_prepare_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_device_prepare_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append the import-free device-preparation owner to the exact 95-object prefix."""
+@@ -119,10 +122,10 @@
+     return bootcall.make_inputs(built['object_paths'],built['object_sha256'],previous['callers'])
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['device_prepare']
+-    base.verify_build(original);verify_component(part,original)
++    original=_v2.predecessor('disk_init_device_prepare_runtime_build_support', built);part=built['device_prepare']
++    _v2.verify_child('disk_init_descriptor_start_runtime_build_support', original);verify_component(part,original)
+     receipt=built['device_prepare_report'];path=Path(receipt['path']).resolve()
+     assert path==(Path(built['output'])/'device-prepare/report.json').resolve()
+     assert Path(part['output']).resolve()==path.parent
+@@ -190,9 +193,9 @@
+     return expected if supplied is None else bootcall.require_extension(expected,supplied)
+ 
+ 
+-def linked_binding(built,linked,image,*,bootcall_inputs=None):
+-    verify_build(built);inputs=_resolved_bootcall_inputs(built,bootcall_inputs)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inputs=inputs)
++def linked_binding(built,linked,image,*,bootcall_inputs=None, _v2):
++    _v2.require_qualified('disk_init_device_prepare_runtime_build_support', built);inputs=_resolved_bootcall_inputs(built,bootcall_inputs)
++    previous=_v2.bind_child('disk_init_descriptor_start_runtime_build_support', _v2.predecessor('disk_init_device_prepare_runtime_build_support', built),linked,image,bootcall_inputs=inputs)
+     images=[];rows=[];aggregates=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_descriptor_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_descriptor_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 94-object predecessor with ordinary descriptor-start ownership."""
+@@ -124,10 +127,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==94
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['descriptor_start']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_descriptor_start_runtime_build_support', built);part=built['descriptor_start']
++    _v2.verify_child('disk_init_paging_activate_runtime_build_support', original);verify_coordinator(part,original)
+     receipt=built['descriptor_start_report'];path=Path(receipt['path']).resolve()
+     assert path==(Path(built['output'])/'descriptor-start/report.json').resolve()
+     assert Path(part['output']).resolve()==path.parent
+@@ -217,10 +220,10 @@
+     return expected if supplied is None else bootcall.require_extension(expected,supplied)
+ 
+ 
+-def linked_binding(built,linked,image,*,bootcall_inputs=None):
+-    verify_build(built)
++def linked_binding(built,linked,image,*,bootcall_inputs=None, _v2):
++    _v2.require_qualified('disk_init_descriptor_start_runtime_build_support', built)
+     inputs=_resolved_bootcall_inputs(built,bootcall_inputs)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image,bootcall_inputs=inputs)
++    previous=_v2.bind_child('disk_init_paging_activate_runtime_build_support', _v2.predecessor('disk_init_descriptor_start_runtime_build_support', built),linked,image,bootcall_inputs=inputs)
+     images=[];graphs=[];aggregates=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_paging_activate_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_paging_activate_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append one bootcall paging owner to the authenticated 93-object runtime.
+@@ -165,10 +168,10 @@
+             imports=component.IMPORTS, exports=component.EXPORTS)])
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema'] == SCHEMA and built['status'] == 'COMPILED'
+-    original = read_preserved_runtime(built)
+-    base.verify_build(original)
++    original = _v2.predecessor('disk_init_paging_activate_runtime_build_support', built)
++    _v2.verify_child('disk_init_activation_start_runtime_build_support', original)
+     part = built['paging_activate']
+     assert verify_coordinator(part, original) == built['paging_activate_privileged_import_bindings']
+     receipt = built['paging_activate_report']
+@@ -262,10 +265,10 @@
+ paging_activate_graph_text_binding = paging_activate_text_binding
+ 
+ 
+-def linked_binding(built, linked, image, *, bootcall_inputs=None):
+-    verify_build(built)
++def linked_binding(built, linked, image, *, bootcall_inputs=None, _v2):
++    _v2.require_qualified('disk_init_paging_activate_runtime_build_support', built)
+     inputs = _resolved_bootcall_inputs(built, bootcall_inputs)
+-    previous = base.linked_binding(read_preserved_runtime(built), linked, image, bootcall_inputs=inputs)
++    previous = _v2.bind_child('disk_init_activation_start_runtime_build_support', _v2.predecessor('disk_init_paging_activate_runtime_build_support', built), linked, image, bootcall_inputs=inputs)
+     images, bindings, aggregates = [], [], []
+     for path, retained in zip((linked, image), previous['images'], strict=True):
+         final = image_elf(Path(path).read_bytes())
+--- tests/disk_init_activation_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_activation_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append one bootcall activation owner to the authenticated 92-object runtime.
+@@ -166,10 +169,10 @@
+             imports=component.IMPORTS, exports=component.EXPORTS)])
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema'] == SCHEMA and built['status'] == 'COMPILED'
+-    original = read_preserved_runtime(built)
+-    base.verify_build(original)
++    original = _v2.predecessor('disk_init_activation_start_runtime_build_support', built)
++    _v2.verify_child('disk_init_stop_start_runtime_build_support', original)
+     part = built['activation_start']
+     assert verify_coordinator(part, original) == built['activation_start_privileged_import_bindings']
+     receipt = built['activation_start_report']
+@@ -266,10 +269,10 @@
+ activation_start_graph_text_binding = activation_start_text_binding
+ 
+ 
+-def linked_binding(built, linked, image, *, bootcall_inputs=None):
+-    verify_build(built)
++def linked_binding(built, linked, image, *, bootcall_inputs=None, _v2):
++    _v2.require_qualified('disk_init_activation_start_runtime_build_support', built)
+     inputs = _resolved_bootcall_inputs(built, bootcall_inputs)
+-    previous = base.linked_binding(read_preserved_runtime(built), linked, image, bootcall_inputs=inputs)
++    previous = _v2.bind_child('disk_init_stop_start_runtime_build_support', _v2.predecessor('disk_init_activation_start_runtime_build_support', built), linked, image, bootcall_inputs=inputs)
+     images, bindings, aggregates = [], [], []
+     for path, retained in zip((linked, image), previous['images'], strict=True):
+         final = image_elf(Path(path).read_bytes())
+--- tests/disk_init_stop_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_stop_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append one contract-six stop owner to the exact 91-object runtime.
+@@ -162,10 +165,10 @@
+     return original
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema'] == SCHEMA and built['status'] == 'COMPILED'
+-    original = read_preserved_runtime(built)
+-    base.verify_build(original)
++    original = _v2.predecessor('disk_init_stop_start_runtime_build_support', built)
++    _v2.verify_child('disk_init_callback_finish_runtime_build_support', original)
+     part = built['stop_start']
+     assert verify_coordinator(part, original) == built['stop_start_privileged_import_binding']
+     receipt = built['stop_start_report']
+@@ -271,10 +274,10 @@
+ stop_start_graph_text_binding = stop_start_text_binding
+ 
+ 
+-def linked_binding(built, linked, image, *, bootcall_inputs=None):
+-    verify_build(built)
++def linked_binding(built, linked, image, *, bootcall_inputs=None, _v2):
++    _v2.require_qualified('disk_init_stop_start_runtime_build_support', built)
+     aggregate_inputs = _resolved_bootcall_inputs(built, bootcall_inputs)
+-    previous = base.linked_binding(read_preserved_runtime(built), linked, image)
++    previous = _v2.bind_child('disk_init_callback_finish_runtime_build_support', _v2.predecessor('disk_init_stop_start_runtime_build_support', built), linked, image)
+     images, bindings, aggregates = [], [], []
+     for path, retained in zip((linked, image), previous['images'], strict=True):
+         final = image_elf(Path(path).read_bytes())
+--- tests/disk_init_callback_finish_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_callback_finish_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 90-object runtime with the original HIA callback-completion owner."""
+@@ -91,10 +94,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==90
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['callback_finish']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_callback_finish_runtime_build_support', built);part=built['callback_finish']
++    _v2.verify_child('disk_init_callback_observe_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['callback_finish_report']['path'])==built['callback_finish_report']
+     assert json.loads(Path(built['callback_finish_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -150,9 +153,9 @@
+         metadata_section='.hia.abi',metadata_offset=offset,metadata_bytes=metadata['size'],
+         metadata_sha256=sha(metadata['data']),abi_records=records)}
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_callback_finish_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_callback_observe_runtime_build_support', _v2.predecessor('disk_init_callback_finish_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_callback_observe_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_callback_observe_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 89-object runtime with the original HIA callback observer."""
+@@ -91,10 +94,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==89
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['callback_observe']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_callback_observe_runtime_build_support', built);part=built['callback_observe']
++    _v2.verify_child('disk_init_exit_publish_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['callback_observe_report']['path'])==built['callback_observe_report']
+     assert json.loads(Path(built['callback_observe_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -150,9 +153,9 @@
+         metadata_section='.hia.abi',metadata_offset=offset,metadata_bytes=metadata['size'],
+         metadata_sha256=sha(metadata['data']),abi_records=records)}
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_callback_observe_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_exit_publish_runtime_build_support', _v2.predecessor('disk_init_callback_observe_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_exit_publish_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_exit_publish_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 88-object runtime with the original HIA exit publisher."""
+@@ -92,10 +95,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==88
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['exit_publish']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_exit_publish_runtime_build_support', built);part=built['exit_publish']
++    _v2.verify_child('disk_init_fault_publish_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['exit_publish_report']['path'])==built['exit_publish_report']
+     assert json.loads(Path(built['exit_publish_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -151,9 +154,9 @@
+         metadata_section='.hia.abi',metadata_offset=offset,metadata_bytes=metadata['size'],
+         metadata_sha256=sha(metadata['data']),abi_records=records)}
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_exit_publish_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_fault_publish_runtime_build_support', _v2.predecessor('disk_init_exit_publish_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_fault_publish_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_fault_publish_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 87-object runtime with the original HIA fault publisher."""
+@@ -91,10 +94,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==87
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['fault_publish']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_fault_publish_runtime_build_support', built);part=built['fault_publish']
++    _v2.verify_child('disk_init_paging_start_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['fault_publish_report']['path'])==built['fault_publish_report']
+     assert json.loads(Path(built['fault_publish_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -158,9 +161,9 @@
+         metadata_section='.hia.abi',metadata_offset=offset,metadata_bytes=metadata['size'],
+         metadata_sha256=sha(metadata['data']),abi_records=records)}
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_fault_publish_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_paging_start_runtime_build_support', _v2.predecessor('disk_init_fault_publish_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_paging_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_paging_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 86-object predecessor with ordinary paging-start ownership."""
+@@ -93,10 +96,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==86
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['paging_start']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_paging_start_runtime_build_support', built);part=built['paging_start']
++    _v2.verify_child('disk_init_anon_start_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['paging_start_report']['path'])==built['paging_start_report']
+     assert json.loads(Path(built['paging_start_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -157,9 +160,9 @@
+     intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+     return result
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_paging_start_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_anon_start_runtime_build_support', _v2.predecessor('disk_init_paging_start_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_anon_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_anon_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append one contract-five caller to the complete 85-object runtime.
+@@ -107,10 +110,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==85
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['anon_start']
+-    base.verify_build(original)
++    original=_v2.predecessor('disk_init_anon_start_runtime_build_support', built);part=built['anon_start']
++    _v2.verify_child('disk_init_pages_start_runtime_build_support', original)
+     assert verify_coordinator(part,original)==built['anon_start_privileged_import_binding']
+     assert identity(built['anon_start_report']['path'])==built['anon_start_report']
+     assert json.loads(Path(built['anon_start_report']['path']).read_bytes())==part
+@@ -184,9 +187,9 @@
+     assert len(provider['exports'])==3 and len(provider['relocations'])==11
+     return result
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_anon_start_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_pages_start_runtime_build_support', _v2.predecessor('disk_init_anon_start_runtime_build_support', built),linked,image)
+     images=[];bindings=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_pages_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_pages_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 84-object predecessor with ordinary pages-start ownership."""
+@@ -100,10 +103,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==84
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['pages_start']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_pages_start_runtime_build_support', built);part=built['pages_start']
++    _v2.verify_child('disk_init_context_start_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['pages_start_report']['path'])==built['pages_start_report']
+     assert json.loads(Path(built['pages_start_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -165,9 +168,9 @@
+     intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+     return result
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_pages_start_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_context_start_runtime_build_support', _v2.predecessor('disk_init_pages_start_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_context_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_context_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 83-object predecessor with ordinary context-start ownership."""
+@@ -93,10 +96,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==83
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['context_start']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_context_start_runtime_build_support', built);part=built['context_start']
++    _v2.verify_child('disk_init_stack_start_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['context_start_report']['path'])==built['context_start_report']
+     assert json.loads(Path(built['context_start_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -157,9 +160,9 @@
+     intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+     return result
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_context_start_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_stack_start_runtime_build_support', _v2.predecessor('disk_init_context_start_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_stack_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_stack_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 82-object predecessor with ordinary stack-start ownership."""
+@@ -93,10 +96,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==82
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['stack_start']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_stack_start_runtime_build_support', built);part=built['stack_start']
++    _v2.verify_child('disk_init_exec_start_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['stack_start_report']['path'])==built['stack_start_report']
+     assert json.loads(Path(built['stack_start_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -157,9 +160,9 @@
+     intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+     return result
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_stack_start_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_exec_start_runtime_build_support', _v2.predecessor('disk_init_stack_start_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_exec_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_exec_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 81-object predecessor with ordinary exec-start ownership."""
+@@ -95,10 +98,10 @@
+     assert len(original['object_paths'])==len(original['object_sha256'])==original['linked_object_count']==81
+     return original
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+-    original=read_preserved_runtime(built);part=built['exec_start']
+-    base.verify_build(original);verify_coordinator(part,original)
++    original=_v2.predecessor('disk_init_exec_start_runtime_build_support', built);part=built['exec_start']
++    _v2.verify_child('disk_init_memory_admit_runtime_build_support', original);verify_coordinator(part,original)
+     assert identity(built['exec_start_report']['path'])==built['exec_start_report']
+     assert json.loads(Path(built['exec_start_report']['path']).read_bytes())==part
+     sources={**original['source_inputs'],**component_sources(part),
+@@ -159,9 +162,9 @@
+     intervals.sort();assert all(a[1]<=b[0] for a,b in zip(intervals,intervals[1:]))
+     return result
+ 
+-def linked_binding(built,linked,image):
+-    verify_build(built)
+-    previous=base.linked_binding(read_preserved_runtime(built),linked,image)
++def linked_binding(built,linked,image, *, _v2):
++    _v2.require_qualified('disk_init_exec_start_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_memory_admit_runtime_build_support', _v2.predecessor('disk_init_exec_start_runtime_build_support', built),linked,image)
+     images=[];graphs=[]
+     for path,retained in zip((linked,image),previous['images'],strict=True):
+         final=image_elf(Path(path).read_bytes());assert final['bits']==retained['bits']
+--- tests/disk_init_memory_admit_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_memory_admit_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 80-object predecessor with one boot-memory admission caller."""
+@@ -170,10 +173,10 @@
+     return original
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built["schema"] == SCHEMA and built["status"] == "COMPILED"
+-    original, prepare = read_preserved_runtime(built), built["memory_admit"]
+-    base.verify_build(original)
++    original, prepare = _v2.predecessor('disk_init_memory_admit_runtime_build_support', built), built["memory_admit"]
++    _v2.verify_child('disk_init_memory_start_runtime_build_support', original)
+     verify_coordinator(prepare, original)
+     for field, content in (("memory_admit_report", prepare),):
+         assert identity(built[field]["path"]) == built[field]
+@@ -236,9 +239,9 @@
+         exports={EXPORT: final["symbols"][EXPORT]["value"]}, relocations=relocations)
+ 
+ 
+-def linked_binding(built, linked, image):
+-    verify_build(built)
+-    previous = base.linked_binding(read_preserved_runtime(built), linked, image)
++def linked_binding(built, linked, image, *, _v2):
++    _v2.require_qualified('disk_init_memory_admit_runtime_build_support', built)
++    previous = _v2.bind_child('disk_init_memory_start_runtime_build_support', _v2.predecessor('disk_init_memory_admit_runtime_build_support', built), linked, image)
+     images, added = [], []
+     for path, retained in zip((linked, image), previous["images"], strict=True):
+         final = image_elf(Path(path).read_bytes())
+--- tests/disk_init_memory_start_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_memory_start_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 79-object predecessor with one PMM/first-claim caller."""
+@@ -166,10 +169,10 @@
+     return original
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built["schema"] == SCHEMA and built["status"] == "COMPILED"
+-    original, prepare = read_preserved_runtime(built), built["memory_start"]
+-    base.verify_build(original)
++    original, prepare = _v2.predecessor('disk_init_memory_start_runtime_build_support', built), built["memory_start"]
++    _v2.verify_child('disk_init_exec_prepare_runtime_build_support', original)
+     verify_coordinator(prepare, original)
+     for field, content in (("memory_start_report", prepare),):
+         assert identity(built[field]["path"]) == built[field]
+@@ -232,9 +235,9 @@
+         exports={EXPORT: final["symbols"][EXPORT]["value"]}, relocations=relocations)
+ 
+ 
+-def linked_binding(built, linked, image):
+-    verify_build(built)
+-    previous = base.linked_binding(read_preserved_runtime(built), linked, image)
++def linked_binding(built, linked, image, *, _v2):
++    _v2.require_qualified('disk_init_memory_start_runtime_build_support', built)
++    previous = _v2.bind_child('disk_init_exec_prepare_runtime_build_support', _v2.predecessor('disk_init_memory_start_runtime_build_support', built), linked, image)
+     images, added = [], []
+     for path, retained in zip((linked, image), previous["images"], strict=True):
+         final = image_elf(Path(path).read_bytes())
+--- tests/disk_init_exec_prepare_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_exec_prepare_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the exact 78-object predecessor with one ELF preparation caller."""
+@@ -166,10 +169,10 @@
+     return original
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built["schema"] == SCHEMA and built["status"] == "COMPILED"
+-    original, prepare = read_preserved_runtime(built), built["exec_prepare"]
+-    base.verify_build(original)
++    original, prepare = _v2.predecessor('disk_init_exec_prepare_runtime_build_support', built), built["exec_prepare"]
++    _v2.verify_child('disk_init_exec_fetch_build_support', original)
+     verify_coordinator(prepare, original)
+     for field, content in (("exec_prepare_report", prepare),):
+         assert identity(built[field]["path"]) == built[field]
+@@ -232,9 +235,9 @@
+         exports={EXPORT: final["symbols"][EXPORT]["value"]}, relocations=relocations)
+ 
+ 
+-def linked_binding(built, linked, image):
+-    verify_build(built)
+-    previous = base.linked_binding(read_preserved_runtime(built), linked, image)
++def linked_binding(built, linked, image, *, _v2):
++    _v2.require_qualified('disk_init_exec_prepare_runtime_build_support', built)
++    previous = _v2.bind_child('disk_init_exec_fetch_build_support', _v2.predecessor('disk_init_exec_prepare_runtime_build_support', built), linked, image)
+     images, added = [], []
+     for path, retained in zip((linked, image), previous["images"], strict=True):
+         final = image_elf(Path(path).read_bytes())
+--- tests/disk_init_exec_fetch_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_exec_fetch_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Admit native init-file coordination with the exact retained ext2 parser."""
+@@ -176,10 +179,10 @@
+     return report
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema'] == SCHEMA and built['status'] == 'COMPILED'
+     original, fetch = built['preserved_usercopy_runtime_native'], built['exec_fetch']
+-    base.verify_build(original); verify_coordinator(fetch, original)
++    _v2.verify_child('disk_init_usercopy_runtime_build_support', original); verify_coordinator(fetch, original)
+     for field, content in (('preserved_usercopy_runtime_report', original), ('exec_fetch_report', fetch)):
+         assert identity(built[field]['path']) == built[field]
+         assert json.loads(Path(built[field]['path']).read_bytes()) == content
+@@ -236,9 +239,9 @@
+         exports={EXPORT: final['symbols'][EXPORT]['value']}, relocations=relocations)
+ 
+ 
+-def linked_binding(built, linked, image):
+-    verify_build(built)
+-    previous = base.linked_binding(built['preserved_usercopy_runtime_native'], linked, image)
++def linked_binding(built, linked, image, *, _v2):
++    _v2.require_qualified('disk_init_exec_fetch_build_support', built)
++    previous = _v2.bind_child('disk_init_usercopy_runtime_build_support', built['preserved_usercopy_runtime_native'], linked, image)
+     images, added = [], []
+     for path, retained in zip((linked, image), previous['images'], strict=True):
+         final = image_elf(Path(path).read_bytes()); assert final['bits'] == retained['bits']
+--- tests/disk_init_usercopy_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_usercopy_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Preserve 64 native runtime objects and separately bind owned-page usercopy."""
+@@ -150,11 +153,11 @@
+     finally:write_json(output/'report.json',report)
+     return report
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema']==SCHEMA and built['status']=='COMPILED'
+     original,providers,frame,transfer=(built[name] for name in
+         ('preserved_vm_runtime_native','usercopy_providers','usercopy_frame','usercopy_transfer'))
+-    base.verify_build(original);providers_owner.verify(providers);frame_owner.verify(frame);transfer_owner.verify(transfer,original)
++    _v2.verify_child('disk_init_vm_runtime_build_support', original);providers_owner.verify(providers);frame_owner.verify(frame);transfer_owner.verify(transfer,original)
+     for field,content in (('preserved_vm_runtime_report',original),('usercopy_providers_report',providers),
+                          ('usercopy_frame_report',frame),('usercopy_transfer_report',transfer)):
+         assert identity(built[field]['path'])==built[field]
+@@ -224,10 +227,10 @@
+     assert len(rows)==13 and sum(len(row['relocations']) for row in rows)==44
+     return rows
+ 
+-def linked_binding(built,linked,image):
++def linked_binding(built,linked,image, *, _v2):
+     """Run the original 64-object proof unchanged, then bind every added byte."""
+-    verify_build(built)
+-    previous=base.linked_binding(built['preserved_vm_runtime_native'],linked,image)
++    _v2.require_qualified('disk_init_usercopy_runtime_build_support', built)
++    previous=_v2.bind_child('disk_init_vm_runtime_build_support', built['preserved_vm_runtime_native'],linked,image)
+     caller=Path(built['usercopy_frame']['native']['path']).read_bytes()
+     observed=user_contract.inspect_object(caller,imports=frame_owner.IMPORTS,exports=frame_owner.EXPORTS)
+     assert observed==built['usercopy_frame']['native']['contract']
+--- tests/disk_init_vm_runtime_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_vm_runtime_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Extend the unchanged 58-object runtime with six separately bound VM objects.
+@@ -115,10 +118,10 @@
+     return report
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert built['schema'] == 'heptakernel.disk-init-vm-runtime-native-build.v1' and built['status'] == 'COMPILED'
+     original, anonymous, frame = built['base_runtime_native'], built['anon_coordinator'], built['vm_frame']
+-    base.verify_build(original)
++    _v2.verify_child('disk_init_memory_build_support', original)
+     coordinator_owner.verify(anonymous, original, base_pmm=original['pmm'])
+     frame_owner.verify(frame)
+     for field, content in (('base_runtime_report', original), ('anon_coordinator_report', anonymous),
+@@ -196,10 +199,10 @@
+     return rows
+ 
+ 
+-def linked_binding(built, linked, image):
++def linked_binding(built, linked, image, *, _v2):
+     """Delegate the exact original 58-object proof, then bind all six additions."""
+-    verify_build(built)
+-    previous = base.linked_binding(built['base_runtime_native'], linked, image)
++    _v2.require_qualified('disk_init_vm_runtime_build_support', built)
++    previous = _v2.bind_child('disk_init_memory_build_support', built['base_runtime_native'], linked, image)
+     caller = Path(built['vm_frame']['native']['path']).read_bytes()
+     observed = vm_contract.inspect_object(caller, imports=frame_owner.IMPORTS, exports=frame_owner.EXPORTS)
+     assert observed == built['vm_frame']['native']['contract']
+--- tests/disk_init_memory_build_support.py
++++ tests/current102_provenance_v2_sources/disk_init_memory_build_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Build a closed native boot-memory graph beside the frozen disk-init graph.
+@@ -731,7 +734,7 @@
+     return report
+ 
+ 
+-def verify_build(built):
++def verify_build(built, *, _v2):
+     assert {str(path) for path in resource_layout.source_paths()}<=set(built['source_inputs'])
+     resource_layout.binding()
+     for name in ('baseline_report','memory_report','baseline_verifier'):
+@@ -779,9 +782,9 @@
+ 
+ # Preserve all native-text, relocation, sealing and ELF load checks. The
+ # additions bind every closed graph and the actual page-rounded kernel end.
+-def linked_binding(built, linked, image):
++def linked_binding(built, linked, image, *, _v2):
+     """Resolve only declared rel32 calls, compare every native text/load byte."""
+-    verify_build(built)
++    _v2.require_qualified('disk_init_memory_build_support', built)
+     files = [Path(linked).read_bytes(), Path(image).read_bytes()]
+     parsed = [image_elf(raw) for raw in files]
+     assert [p['bits'] for p in parsed] == [64, 32]
+--- tests/disk_init_getcwd_owned_current_support.py
++++ tests/current102_provenance_v2_sources/disk_init_getcwd_owned_current_support.py
+@@ -1,3 +1,6 @@
++# GENERATED SOURCE UNIT: current102 provenance v2.
++# Only manifest-listed functions are extracted by the private loader.
++# Historical build/CLI functions in this unit are not entry points.
+ #!/usr/bin/env python3
+ # SPDX-License-Identifier: GPL-2.0-only
+ """Append one owned-getcwd caller while retaining the original 101-object proof.
+@@ -37,12 +40,12 @@
+                'native_calls', 'actual_privileged_calls', 'guest_executions')
+ 
+ 
+-def read_inputs(original_path, selection_path):
++def read_inputs(original_path, selection_path, *, _v2):
+     original_path = Path(original_path).resolve(); raw = original_path.read_bytes()
+     original = link.selection_owner._read_json(raw)
+     require(original.get('schema') == current.SCHEMA and original.get('status') == 'COMPILED',
+             'Expected the current callback-dispatch native report')
+-    current.verify_build(original)
++    _v2.qualify(original)
+     selected, selected_receipt, selected_raw = link._read_selection(selection_path)
+     for field, key in (('original', 'preserved_vm_runtime_report'),
+                        ('ordinary', 'usercopy_providers_report'), ('transfer', 'usercopy_transfer_report')):
+@@ -197,9 +200,9 @@
+     return spans
+ 
+ 
+-def linked_binding(original, selected, inventory, linked, image):
++def linked_binding(original, selected, inventory, linked, image, *, _v2):
+     # Execute the unchanged 101-object owner against BOTH actual new images.
+-    previous = current.linked_binding(original, linked, image)
++    previous = _v2.bind_top(original, linked, image)
+     images = []; additions = []; metadata = []; intervals = []
+     for path, retained in zip((linked, image), previous['images'], strict=True):
+         final = current.image_elf(Path(path).read_bytes())
+@@ -407,7 +410,7 @@
+     return report
+ 
+ 
+-def verify(report):
++def verify(report, *, _v2):
+     require(report.get('schema') == SCHEMA and report.get('status') == 'LINKED', 'Expected a current linked-image report')
+     for name in FALSE_CLAIMS:
+         require(report.get(name) is False, 'Unsupported qualification claim: ' + name)
+@@ -421,7 +424,7 @@
+     require(report.get('full_linux_acceptance') == 'HOLD', 'Full Linux acceptance differs')
+     same(identity(__file__), report['validator'], 'Current image validator changed')
+     same(author.check(), report['source_binding'], 'Derived observer/checker source changed')
+-    original, selected, inventory, receipts, raw_reports = read_inputs(
++    original, selected, inventory, receipts, raw_reports = _v2.read_inputs(
+         report['inputs']['original']['path'], report['inputs']['selection']['path'])
+     same(receipts, report['inputs'], 'Input report identities differ')
+     same(inventory, report['inventory'], '102-object inventory differs')
+@@ -486,7 +489,7 @@
+             content = read_receipt(row[stream])
+             if label == 'undefined' and stream == 'stdout':
+                 require(not content.strip(), 'Image retains an unresolved import')
+-    observed = linked_binding(original, selected, inventory, paths['linked'], paths['image'])
++    observed = _v2.linked_binding(original, selected, inventory, paths['linked'], paths['image'])
+     same(observed, report['executable_binding'], 'Complete original-plus-added image proof differs')
+     same(link.observer_linked_calls(raw_observer, paths['linked'], paths['image']), report['observer_linked_calls'],
+          'Actual observer call targets differ')
