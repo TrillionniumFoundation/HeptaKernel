@@ -27,3 +27,17 @@ remain environment prerequisites.
 See [the component contract and reproduction steps](../../docs/native-disk-init-workspace-lease-v1.md).
 The lease retains legacy `HKUSR001` identity and has no transferable paired-task
 or full-Linux acceptance claim.
+
+The subsequent [`full/`](full/README.md) experiment qualifies a separate 104-object
+image with the genuine original physical claim and completed loader retirement.
+All 14 actual PC/Q35 boots passed: six ACTIVE publications, six untouched
+preflight refusals and two declared post-install payload faults returning 23
+with POISONED phase 5. The complete saved replay and both independent reviews
+passed. The image stops before anonymous, syscall, timer and user consumers.
+The full archive is sealed and completely reread on the configured ai395 host.
+It preserves both successful and failed attempts, complete frozen inputs,
+native objects/compilers, qualified QEMU and all review evidence. Its five
+GitHub archive parts are still being transferred; this source/results batch
+does not claim that the complete archive is downloadable from the repository.
+See `full/publication-status.json` for the explicit delivery boundary. The
+native capsule above is already published and remains independently usable.

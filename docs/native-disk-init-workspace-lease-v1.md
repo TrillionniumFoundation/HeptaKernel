@@ -2,18 +2,19 @@
 
 This additive component joins the existing workspace activation implementation
 to a one-shot bootstrap lease protocol. Its HIA source has been compiled by the
-unchanged pinned kernel-profile compiler. The native evidence in this first
-publication qualifies the closed component, its exact retained activation body,
-and its complete reachable stack/call graph. It contains no privileged host
-execution and grants no general Linux, SMP, transferable task, or default-runtime
-acceptance.
+unchanged pinned kernel-profile compiler and bound into a separate 104-object
+boot image. Fourteen actual PC/Q35 guest executions qualify the path from the
+genuine original physical claim and completed original loader retirement to
+the new lease: six completed ACTIVE publications, six preflight refusals, and
+two post-install nonzero-payload controls that return 23 and remain POISONED.
 
 The default runtime's physical claim, loader retirement, consumer contracts,
-compiler locks, and four stack reservations remain unchanged. A separately
-qualified image and real guest execution are required to connect this component
-to their physical roots. In particular, the original `HKUSR001` user-memory
-claim must retain its original type. This lease does not synthesize `HKDDOM01`
-paired-domain ownership.
+compiler locks, and four stack reservations remain unchanged. The separately
+qualified image stops before anonymous initialization, syscall/timer setup,
+and user entry. The original `HKUSR001` user-memory claim retains its original
+type. This lease does not synthesize `HKDDOM01` paired-domain ownership, grant a
+transferable task lease, or establish SMP or general Linux acceptance. Subject
+privileged instructions execute only inside the actual guest.
 
 ## Native result
 
@@ -211,13 +212,205 @@ runtime dependencies. The archive is evidence and reconstruction input; it
 does not install system binaries or replace permission checks. Do not rewrite
 report paths or hashes to make a different environment appear identical.
 
+## Original physical producers and separate boot image
+
+`tools/build_disk_init_workspace_lease_v1_runtime.py` retains all 103 objects
+from the original physical-workspace claim image and appends this one closed
+object. All 133 original external relocations remain unchanged. The original
+103-object saved verifier runs before qualification, including its original
+native claim/provider validation and boot, fault, syscall-exit, and callback
+stack checks. Its fixed 101-object predecessor report, historical full-verifier
+PASS receipt, all 101 objects, complete source inputs, images and tool identities
+are reread. No report, historical source identity, original compiler lock, or
+original verification algorithm is rewritten.
+
+The original predecessor report SHA256 is
+`f5951b4459d1ddaad244a5409d5f71f86eda8e473ebd200ece45c089334d7de9`.
+Its exact 101-object baseline report is 38,362,570 bytes, SHA256
+`4b009f18e9f1b743aaa2bd7c56695fe0c6f41e2dc08cc3f2784c83b95179c398`.
+Missing original report/images were restored create-only from the already
+published authentic predecessor capsule, SHA256
+`3036585b7729dc2b0b7d0906c493c2f260623faa0488fb39e3de1961e4ca44f7`.
+The current qualification reruns the complete original 103-object saved gate;
+it does not claim a new execution of every nested historical 101-object build.
+
+Each new image binds every complete native text and metadata section, every
+declared relocation, all exported symbol attributes and the complete observer
+object to both ELF64 and the actual ELF32 boot image. The only wide absolute
+symbol representation rule is the original `HIGH_ALIAS` SHN_ABS constant:
+`0xffff800000000000` has the explicit low-32-bit representation zero in ELF32.
+Allocated addresses and all runtime symbols retain exact equality. The full
+diagnostic that established this distinction is preserved.
+
+The derived linker changes only the original resident ceiling from `0x5df000`
+to the stricter `0x5de000`. Forward and inverse source comparison prove this
+single change. All executable bytes remain below the original `0x400000` data
+base. Complete original writable symbol addresses and all four original stack
+capacities are compared against the predecessor, with the new resident-end
+symbol explicitly accounted for.
+
+| Root | Complete actual interval |
+|---|---|
+| Original claim control | `[0x4d2000, 0x4d8040)` |
+| New before-table snapshot | `[0x4d9000, 0x4df000)` |
+| New candidate table | `[0x4df000, 0x4e5000)` |
+| New lease | `[0x4e5000, 0x4e5080)` |
+| New result/done observations | Immediately after the lease; 24 bytes |
+| New request | `[0x4e6000, 0x4e6080)` |
+| Resident end | `0x4e7000` |
+
+Every added root excludes all original mutable roots and fixed stacks. The
+request is BSS, preserving the original 126,976 initialized writable bytes and
+the original loader-zero admission. A precisely bound 272-byte sequence of
+16 `movabs`/RIP-relative stores materializes the request after genuine loader
+retirement. Fixed argument setup, native call, result observation and an
+unconditional branch to the original halt complete the transport. There is no
+assembly replacement for the HIA lease or activation body.
+
+The complete reachable boot stack is 20,320 bytes. The unchanged full boot
+analyzer and margin policy require `3 * 20,320 + 4,096 = 65,056` bytes, within
+the original 65,536-byte reservation. Its full function/instruction graph and
+entry accounting are retained. All original claim, loader-retirement and new
+lease calls are reachable, while anonymous, syscall, timer and user-entry paths
+are unreachable. The observer also reads identical before/after RSP at the
+original boot-stack top; this endpoint observation does not replace the complete
+static maximum-stack proof.
+
+## Fourteen actual guest executions
+
+`tests/test_guest_disk_init_workspace_lease_v1.py` runs the fixed matrix below
+on both `pc` and `q35`, with one CPU and the original qualified QEMU runtime.
+The exact same production image is used for the poisoned-payload controls.
+
+| Case, on each board | RAM / ext2 | Actual outcome |
+|---|---|---|
+| Production stimulus a | 32 MiB / 1 KiB blocks | Status 0, ACTIVE phase 3 |
+| Production stimulus b | 64 MiB / 4 KiB blocks | Status 0, ACTIVE phase 3 |
+| Immediate repeat | 64 MiB / 1 KiB blocks | First 0/ACTIVE; second 16, complete lease and snapshots unchanged |
+| Wrong claim pointer | 64 MiB / 1 KiB blocks | Status 21, fresh lease and new snapshots untouched |
+| Wrong retirement pointer | 64 MiB / 1 KiB blocks | Status 22, fresh lease and new snapshots untouched |
+| Generation 2 | 64 MiB / 1 KiB blocks | Status 6, fresh lease and new snapshots untouched |
+| Post-install nonzero payload | 64 MiB / 1 KiB blocks | Status 23, POISONED phase 5, never ACTIVE |
+
+QEMU starts paused with an entirely nonzero payload and distinct guard bytes.
+The original claim must genuinely zero the payload and retain its actual
+physical admission record. The original loader maps and fills five ELF pages,
+then completes its real retirement protocol. An independent original PMM oracle
+predicts all six original selected user pages; all five ELF pages are compared
+against their actual program bytes. The sixth initial-stack page is observed
+as opaque because the original stack initializer has not run.
+
+The observer uses hardware breakpoints and read-only QMP memory observations.
+It captures complete original claim control (24,640 bytes), retirement receipt
+(64), retirement state (16), boot work (16,384), original user claim (12,288),
+runtime (512), system context (122,880), all live table words, the new snapshots,
+request and lease, the entire 1 MiB payload and both 4 KiB guards. Original
+ownership roots are compared before and after. CR3, IF=0, CPL0 and RSP are
+checked against the actual stopped CPU. Every complete RX segment is compared
+against the original loaded ELF, including while breakpoints are armed.
+
+Production, repeat and all preflight-refusal cases contain zero live guest
+memory writes by the observer. In each poisoned-payload control the observer
+stops at the genuine native `wl_payload_zero` entry, after original activation
+and the first full table check. It records an entirely zero payload, writes
+exactly one declared byte `0x7f` at `0x71ffff`, rereads the exact one-byte
+difference, removes the hardware breakpoint and resumes. The native zero-read
+rejects the payload and publishes POISONED with status 23. These are explicit
+data-fault controls, not production behavior. There are no software text
+breakpoints, register writes, code patches or undeclared memory writes.
+
+The final full guest report is 9,610,091 bytes, SHA256
+`57115f8666f0b20c286b684ab8d2e3d9422e345988c22cb457584b834b74ccb3`.
+A fresh process then reread the exact original native/runtime producers, all
+QEMU runtime files, every frozen source and every saved guest byte. This full
+replay passed with zero additional compiler calls or guest boots.
+
+## Independent review and retained failed attempts
+
+Two independent saved-evidence reviews ran the unchanged full verifier and
+original observer. The first actual PC guest refused 58 isolated saved
+mutations, including every one of the 16 lease words and the original claim,
+request, retirement, context, live table, snapshots, payload, guards, RX, RSP
+and QMP transcript bindings.
+
+The complete matrix review independently checked five images times 104 whole
+native objects times both ELF representations: 1,040 complete object bindings.
+It compared 43,008 before/after table-word pairs across all 14 runs, with the
+complete payload, guards and original ownership roots. Its 54 refused saved
+mutations include all status/phase and guard controls, candidate writes in all
+six preflight refusals, erased/undeclared writes in both poisoned cases, and
+both repeated-call status controls. Neither review compiled or booted anything.
+
+Both reviewer programs, complete reports and durable process stdout/stderr and
+exit witnesses are retained. Their source SHA256 values are respectively
+`b574f9cd5eca956fb179a49925df8d9e29df36502829519f685fe28419ccd974`
+and `eae41cc4d2e014130e58783baa4e7a467ef02e21d8ab86d09e579204492e3b0b`.
+
+The evidence also retains failed attempts: the initial initialized tail was
+rejected by the unchanged loader-zero gate; the next image exposed the explicit
+wide SHN_ABS representation difference; a later fresh replay rejected a
+tuple/list serialization mismatch in the new receipt. The accepted production
+image requires an actual on-disk saved reread before success. Two preflight
+attempts failed before QEMU, and the first full matrix attempt hit the remote
+`/tmp` quota while preparing images, before any machine was started. The final
+matrix was built in a separate fresh home-directory output; no bound old tree
+was moved, deleted or relabeled.
+
+## Guest reproduction and evidence reconstruction
+
+The Makefile entry `tools/workspace_lease_v1.mk` provides separate native,
+runtime, guest and saved-verification targets. Direct commands expose the same
+explicit prerequisites:
+
+```sh
+python3 -B tools/build_disk_init_workspace_lease_v1_runtime.py \
+  --prior-report /original/103-object/runtime/report.json \
+  --prior-readback /original/103-object/readback.json \
+  --component-report /qualified/lease-native/report.json \
+  --output /fresh/lease-runtime
+python3 -B tests/test_guest_disk_init_workspace_lease_v1.py \
+  --runtime-report /fresh/lease-runtime/report.json \
+  --qemu /qualified/qemu/runtime/run-qemu \
+  --qemu-binary /qualified/qemu/runtime/usr/bin/qemu-system-x86_64 \
+  --output /fresh/lease-guests
+python3 -B tests/replay_disk_init_workspace_lease_v1.py \
+  --report /fresh/lease-guests/report.json
+```
+
+The full experiment's source, results, independent review reports and sealed
+archive identities are published under
+[`validation/workspace-lease-v1-20261222/full`](../validation/workspace-lease-v1-20261222/full)
+while the complete compressed capsule is still being transferred from ai395
+in five parts. This source/results publication does not claim that all parts
+are already downloadable. The sealed archive retains actual outputs and logs,
+all used frozen source copies, native objects,
+compiler qualification artifacts, the original baseline and claim inputs,
+the entire qualified QEMU runtime, both independent reviews and failed attempts.
+Its `summary.json`, `archive-members.json`, `original-paths.json`, `inventory.json`
+and `archive-readback.json` give exact archive identities and reconstruction
+scope. `publication-status.json` separately records the incomplete GitHub
+delivery. Once all five parts are published, join them in lexical order to
+obtain `full-evidence.tar.xz` and check the full archive identity before use.
+
+Identical immutable file bytes with the same mode share a single regular-file
+archive member. The complete original-path map retains every distinct source,
+output and report identity. Every member's actual bytes and mode, every original
+file, and every split part were reread; the joined part hash must equal the full
+archive hash. Extraction to a staging directory alone does not satisfy the
+strict saved verifier's original absolute paths. Restore only authorized paths,
+preserve their exact bytes/modes, and retain matching Python and host-tool
+runtime dependencies. Do not edit reports to disguise relocation. The older
+nested full-101 build tree remains an explicit additional dependency for
+rerunning that historical verifier itself; the complete inputs consumed by the
+unchanged current 103-object saved gate are retained in this capsule.
+
 ## Remaining integration boundary
 
-This native publication closes the missing executable coordinator between a
-completed original activation and an explicitly root-bound bootstrap lease.
-Physical producer composition and privileged guest execution are separate
-acceptance gates. The complete default runtime still requires compatible
-versioned consumers for the additional workspace leaves before it can continue
-through anonymous initialization and user entry. Paired-domain retirement,
-task-pair physical ownership, lease transfer/release, SMP shootdown, and full
-Linux compatibility remain outside this component's demonstrated scope.
+This publication closes the executable and observed path from genuine physical
+claim and completed loader retirement through workspace activation to a
+root-bound bootstrap lease. The complete default runtime still requires
+compatible versioned consumers for the additional workspace leaves before it
+can continue through anonymous initialization and user entry. Actual paired
+pool production, ownership handoff for already staged old pages, task-pair page
+initialization, live grants, lease transfer/release, SMP shootdown and full Linux
+compatibility remain outside this component's demonstrated scope.

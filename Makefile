@@ -3570,3 +3570,6 @@ include tools/ext2_dir_count_budget_guest.mk
 
 # Ordinary domain bootstrap with explicit owner v2 and saved-only replay.
 -include tools/default_task_domain_bootstrap_v1.mk
+
+include tools/workspace_lease_v1.mk
+
