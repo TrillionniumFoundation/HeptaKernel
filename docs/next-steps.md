@@ -25,6 +25,31 @@ running child's transfer state unchanged. The final qualified-producer gate
 reconstructs each TLS image's 21-object composition from its five original
 dependency reports, in addition to the complete image and observation checks.
 
+The published [V5 callback-return guest](native-tls-taskpair-callback-return-v5-guest-20261222.md)
+at [b7014a85](https://github.com/TrillionniumFoundation/HeptaKernel/commit/b7014a859dc45d3c5822537d3620dcfc41a340fa)
+now connects genuine per-task callback observation and selected pending-syscall
+completion to those actual SYSCALL entries. Eight normal boots execute 128
+observations and 120 accepted completions, with 76 IRQs and 68 retained-current
+returns. Six controls obtain six full-width `-5` refusals and remain outside
+positive credit. The parent's eighth syscall stays pending; every IRQ preserves
+both complete runtimes and captured slots. Initial entry and PIT return use
+the original selected-frame gate. All 24 complete objects, both ELF forms,
+355 frozen inputs and fourteen captures pass the
+[retained independent and saved checks](../validation/tls-taskpair-callback-return-v5-guest-20261222/README.md).
+The earlier nonzero-TLS transfer campaign's 128 completed user syscalls are
+counted across its normal boots; the parent's final pending yield completes
+on the first actual IRQ, rather than before all IRQ transfers begin.
+
+The [ordinary coordinator](native-default-task-callback-tls-v4.md) retains its
+4,941 native host calls and qualified RETURN behavior. Its separate COMPLETE
+path has a concrete provider-contract mismatch to correct before full bridge
+adoption: the actual [NONBLOCK_END](../src/disk_init_nonblock.hepta) preserves
+the bridge result, returning 0 for delegation and 16 for exit cleanup, while
+V4 COMPLETE requires that provider to return zero. The additive COMPLETE-only
+V5 correction is under qualification; full-width failures and the actual
+exit/cleanup path still need connected bridge execution. The published V5
+guest exercises RETURN and remains valid independently of that correction.
+
 The next default-process integration must:
 
 1. Connect genuine reserved physical memory, complete loader retirement,
@@ -32,10 +57,12 @@ The next default-process integration must:
    single-process `HKUSR001` claim cannot be relabeled as either of the two
    `HKDDOM01` task domains required by the paired mapping/retirement graph.
 2. Keep the complete six-word default `native_disk_init_usercopy_frame` call
-   (`raw160`, `user4096`, `context122880`) while coordinating delegated
-   completion, real FD cleanup, wait/wake and selected-frame return. The current
-   default callback still reloads its captured frame and uses terminal
-   single-process exit publication.
+   (`raw160`, `user4096`, `context122880`) and qualify the corrected COMPLETE
+   provider contract through the actual NONBLOCK and bridge results. Then
+   connect real FD cleanup, wait completion/wake/reap and selected-frame return
+   using the physically bound pending runtime. The current default callback
+   still reloads its captured frame and uses terminal single-process exit
+   publication; the fixed V5 guest does not replace that default path.
 3. Recheck the linked resident layout, actual root/stack lifetimes and all four
    unchanged stack capacities before selecting a new default image. Then close
    fork/clone, resource reclamation, concurrency and the remaining Linux scope.

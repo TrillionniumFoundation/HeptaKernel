@@ -12,6 +12,42 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Native selected-task callback completion — 2026-12-22
+
+The [V5 callback-return guest](docs/native-tls-taskpair-callback-return-v5-guest-20261222.md)
+at [b7014a85](https://github.com/TrillionniumFoundation/HeptaKernel/commit/b7014a859dc45d3c5822537d3620dcfc41a340fa)
+connects the original HIA callback observer and the
+[selected pending-syscall RETURN owner](src/default_task_callback_tls_v4.hepta)
+to actual CPL3 SYSCALL entries. Its eight normal PC/Q35 boots execute **128
+callback observations and 120 accepted selected-task completions**, with
+76 hardware IRQs and 68 retained-current returns. Six separate control boots
+each obtain one full-width `-5` refusal for duplicate completion, initial entry
+or ordinary completion attempted from an IRQ; they receive zero positive credit.
+
+The parent's real `wait4` remains pending at phase 12 with eight observed and
+seven completed syscalls; the child completes eight. Initial child launch and
+PIT return retain their original gates. Every IRQ preserves both complete
+runtime roots and captured slots. The counter-wrap case checks the same
+pending-count relation modulo 64 bits. All fourteen complete captures, 355
+frozen source inputs and 24 native objects are bound; independent review checks
+both ELF forms of all seven images. The
+[complete evidence package](validation/tls-taskpair-callback-return-v5-guest-20261222/README.md)
+retains all raw payloads and saved reviews, which add no guest execution.
+
+The [ordinary callback coordinator](docs/native-default-task-callback-tls-v4.md)
+also retains 4,941 native calls over supplied receipts and runtime roots. Its
+post-bridge COMPLETE export still needs an integration correction:
+[NONBLOCK_END](src/disk_init_nonblock.hepta) returns the actual bridge value on
+success, **0 for ordinary delegation and 16 for exit cleanup**, while V4
+COMPLETE accepts only zero from that provider. An additive COMPLETE-only V5
+correction is undergoing qualification. This does not change the qualified V4
+RETURN export or the published callback-return guest.
+
+Production still selects runtime101. Physical task leases, the complete real
+syscall bridge, actual FD cleanup, wait completion/wake/reap and default image
+adoption remain open. The scheduler/process gate is **IN_PROGRESS** with scoped
+evidence; all complete-Linux gates remain pending and full acceptance is **HOLD**.
+
 ## Native PIT preemption and blocked-parent continuation — 2026-12-22
 
 The selected-frame IRQ terminal now connects the ordinary HIA task authority to
@@ -24,7 +60,7 @@ starting a TLS or address-space transfer.
 | Complete PC/Q35 campaign | Normal boots | Deliberate control boots | Normal hardware IRQs | Qualified normal behavior |
 | --- | ---: | ---: | ---: | --- |
 | [Default-frame PIT](docs/native-default-task-pit-guest.md) | 10 | 4 | 94 | 84 task transfers, including flags and stack-boundary cases |
-| [Nonzero-TLS PIT](docs/native-tls-taskpair-pit-v3-guest-20261222.md) | 8 | 6 | 76 | 68 task transfers after 128 completed user syscalls |
+| [Nonzero-TLS PIT](docs/native-tls-taskpair-pit-v3-guest-20261222.md) | 8 | 6 | 76 | 68 task transfers; 128 completed user syscalls across the normal boots |
 | [Pending wait4 and retained child](docs/native-tls-taskpair-pit-wait-v4-guest-20261222.md) | 8 | 4 | 76 | 68 returns to the running child; the parent stays blocked |
 
 These are 40 completed formal guest executions with separate positive and

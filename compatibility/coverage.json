@@ -1,6 +1,6 @@
 {
   "schema": "heptakernel.linux-coverage.v1",
-  "snapshot": "ext2-directory-fd-owner-native-20261222",
+  "snapshot": "native-task-callback-return-v5-guest-20261222",
   "scope": "entire pinned Linux source and behavior; first x86_64 tranche does not reduce this scope",
   "full_rewrite_complete": false,
   "baseline": {
@@ -1329,9 +1329,38 @@
       "id": "scheduler-processes",
       "title": "Task, scheduling and process semantics",
       "acceptance": "Preemption, SMP, timers, context switches, FPU/SIMD state, clone/fork/exec/wait, signals, restart semantics, affinity, priorities and accounting verified.",
-      "status": "NOT_IMPLEMENTED",
-      "implementation_paths": [],
-      "evidence": []
+      "status": "IN_PROGRESS",
+      "implementation_paths": [
+        "src/default_task_authority_pit_v2.hepta",
+        "src/default_task_irq_observe.hepta",
+        "src/tls_taskpair_transfer_pit_v3.hepta",
+        "src/default_task_tls_authority_pit_v3.hepta",
+        "src/disk_init_callback_observe.hepta",
+        "src/default_task_callback_tls_v4.hepta"
+      ],
+      "evidence": [
+        {
+          "path": "validation/default-task-pit-guest-20261222/summary.json",
+          "sha256": "9ea7a0fc38dc0a9bc83ef3247b73042ec65778184c6cab604687a2bd879461cf"
+        },
+        {
+          "path": "validation/tls-taskpair-pit-v3-guest-20261222/summary.json",
+          "sha256": "9e039dbc87bdf0e3ed2f4b70c1ad5527213b7275d76b6ca6f5703c1075c120e4"
+        },
+        {
+          "path": "validation/tls-taskpair-pit-wait-v4-guest-20261222/summary.json",
+          "sha256": "ffab5979b88adc4342596ae31e4fabebe8648804ae54fb8c2202dc1a966e79df"
+        },
+        {
+          "path": "validation/default-task-callback-tls-v4-20261222/summary.json",
+          "sha256": "a154d9425612b589365896b233550102aa38ccf825a5347b0688824c8032185a"
+        },
+        {
+          "path": "validation/tls-taskpair-callback-return-v5-guest-20261222/summary.json",
+          "sha256": "f77020526bae504225947c09192113317918a92714f4d99b939f4bae3cc040d5"
+        }
+      ],
+      "verified_subset": "Bounded single-BSP, two-task HIA authority now has actual selected-frame PIT return, nonzero FS/GS restoration, CR3 switching and active-state admission in fixed PC/Q35 guests. A real wait4 blocks the parent while later IRQs retain the child and preserve the entire pending frame and TLS owners. The V5 callback-return guest binds genuine callback observation and selected pending-syscall completion to actual CPL3 entries, preserves both runtimes across every IRQ, and checks modulo-64-bit pending counts. Each complete matrix retains original producer/source identities, whole object/ELF bindings, full memory observations and explicit positive/control counts. The ordinary V4 COMPLETE host campaign uses supplied receipts; actual NONBLOCK_END returns bridge status 0 for delegation and 16 for exit cleanup, whereas V4 COMPLETE accepts only zero from that provider. An additive COMPLETE-only correction remains under qualification; original V4 RETURN and the published V5 RETURN guest remain valid. These fixed loader-owned roots do not qualify general physical task leases, the complete real syscall bridge, actual FD cleanup, wait completion/wake/reap, default-runtime adoption, fork/clone/exec/signals/restart, FPU/SIMD, SMP, migration, affinity or full scheduling/accounting semantics. Production remains runtime101 and this complete-Linux gate is still pending."
     },
     {
       "id": "linux-user-abi",
@@ -11390,6 +11419,50 @@
         {
           "path": "validation/native-ext2-dir-fd-owner-native-20261222/root-review.json",
           "sha256": "6af161cb89df54ea756ce54dc543977a7a1b1c4f88ad6c11d03a5daaa6a6629d"
+        }
+      ]
+    },
+    {
+      "base_commit": "54a65be9929a4f965569acd1b42e9ba9faddde59",
+      "scope": "Two separate fixed two-root native PIT guest campaigns pass on PC and Q35. The earlier default-frame campaign has ten positive boots with 94 actual IRQs and 84 selected-task transfers, plus four controls with ten IRQs. The nonzero-TLS campaign has eight positive boots with 76 actual IRQs and 68 selected-task transfers, plus six controls with ten IRQs. Its 128 completed user syscalls are counted across the normal boots: the final pending parent yield completes on the first actual IRQ. The TLS images bind all 21 complete objects, eleven typed roles, 57 ABI records, 21 calls and ten raw terminals in both ELF forms. Actual FS/GS, CR3, raw/selected frames, protected root allocations, private pages, page tables and complete relevant IRQ traces are checked. All controls and historical preflights retain separate accounting; saved review adds no execution. Fixed loader-owned roots, physical task leases, default callback adoption and every full Linux obligation remain open.",
+      "evidence": [
+        {
+          "path": "validation/default-task-pit-guest-20261222/summary.json",
+          "sha256": "9ea7a0fc38dc0a9bc83ef3247b73042ec65778184c6cab604687a2bd879461cf"
+        },
+        {
+          "path": "validation/tls-taskpair-pit-v3-guest-20261222/summary.json",
+          "sha256": "9e039dbc87bdf0e3ed2f4b70c1ad5527213b7275d76b6ca6f5703c1075c120e4"
+        }
+      ]
+    },
+    {
+      "base_commit": "a791c85a53d376a65a8a6b8404d127891787f895",
+      "scope": "The actual V4 pending-wait continuation passes all six cases on PC and Q35. Eight positive boots execute real wait4(-1, status, 0, NULL), leave the parent BLOCKED with its complete saved frame unchanged, and retain the running child for 68 returns through 76 hardware IRQs. No TLS observe/restore/activate or CR3 switch is called during these IRQs. Four controls execute four IRQs and reject omitted scheduling or a pending transfer with full-width -11; they receive zero normal-return credit. All 341 frozen inputs, 21 native objects, both ELF forms, six exact producer compositions, full roots and private pages are checked; independent review binds 252 complete object texts and refuses 41 saved snapshot mutations. Original saved verification passes twelve executions with zero new boots. Wait completion, child exit/cleanup, wake/reap, physical leases and default runtime connection remain separate work.",
+      "evidence": [
+        {
+          "path": "validation/tls-taskpair-pit-wait-v4-guest-20261222/summary.json",
+          "sha256": "ffab5979b88adc4342596ae31e4fabebe8648804ae54fb8c2202dc1a966e79df"
+        }
+      ]
+    },
+    {
+      "base_commit": "ef9a8f0f2e75095900c63fdc61759a2627c42500",
+      "scope": "The additive ordinary HIA V4 callback coordinator retains 4,941 actual native calls: 2,699 accepted and 2,242 refused across fifteen complete roots per call, with 78,818,832 backing bytes and 9,486,720 guard bytes compared. Its six-object graph has 35 ABI records and nine calls; the 55,744-byte stack requirement fits the unchanged 65,536-byte component capacity. RETURN first gates the selected frame, requires runtime phase 12 and observed == completed + 1 modulo 64 bits, then completes exactly that selected frame and publishes phase 11. Supplied receipts do not authenticate a genuine bridge, FD cleanup or physical runtime identity. The actual NONBLOCK_END echoes bridge result 0 for delegation and 16 for exit cleanup; V4 COMPLETE requires zero from that provider, so its exit receipt contract is not ready for real bridge integration. The additive COMPLETE-only correction is under qualification, while the original RETURN remains unchanged. All host counts remain ordinary component evidence, with zero full bridge, privileged-provider or guest executions.",
+      "evidence": [
+        {
+          "path": "validation/default-task-callback-tls-v4-20261222/summary.json",
+          "sha256": "a154d9425612b589365896b233550102aa38ccf825a5347b0688824c8032185a"
+        }
+      ]
+    },
+    {
+      "base_commit": "b7014a859dc45d3c5822537d3620dcfc41a340fa",
+      "scope": "The V5 actual callback-return guest passes seven cases on PC and Q35. Eight positive boots execute 128 genuine callback observations and 120 accepted selected pending-syscall completions, followed by 76 hardware IRQs and 68 retained-current returns. Six separate controls execute 96 observations, 90 accepted completions, six full-width -5 refusals, 18 IRQs and twelve retained returns, with zero positive credit. The real waiting parent stays at phase 12 with one pending syscall; initial child launch and PIT return use original gates, and every IRQ preserves both complete runtimes/captured slots. Counter-wrap histories retain modulo-64-bit semantics. All 355 frozen inputs and 24 complete native objects are bound, with fourteen typed roles, 66 ABI records and 26 declared calls. Independent review checks 336 complete object bindings across seven images and both ELF forms, all fourteen captures totaling 22,992,056 bytes, and sixteen additional saved mutations. The original saved gate adds zero compiler/native/guest execution. This guest executes RETURN, not the post-bridge COMPLETE export; complete real bridge/FD cleanup and default-runtime adoption remain false. All seventeen whole-Linux gates remain pending, and all 422 syscall rows retain their prior statuses.",
+      "evidence": [
+        {
+          "path": "validation/tls-taskpair-callback-return-v5-guest-20261222/summary.json",
+          "sha256": "f77020526bae504225947c09192113317918a92714f4d99b939f4bae3cc040d5"
         }
       ]
     }
