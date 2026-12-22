@@ -48,12 +48,24 @@ NEW_CALL=('    call '+EXPORT+'\n').encode()
 OLD_PATHS="""    return set(original.source_paths(callback_kind=callback_kind)) | {
         Path(__file__).resolve(), Path(author.__file__).resolve(), author.BOOT, author.LINKER}"""
 NEW_PATHS="""    return set(original.source_paths(callback_kind=callback_kind)) | set(author.source_paths())"""
+LOAD_POLICY="""def load_policy():
+    # Reuse the complete original validator with this checker's policy path.
+    # The original function and its globals stay untouched by policy controls.
+    from types import FunctionType
+    namespace = dict(original.load_policy.__globals__)
+    namespace['POLICY'] = POLICY
+    bound = FunctionType(original.load_policy.__code__, namespace,
+                         original.load_policy.__name__, original.load_policy.__defaults__,
+                         original.load_policy.__closure__)
+    bound.__kwdefaults__ = original.load_policy.__kwdefaults__
+    return bound()"""
 STACK_CHANGES=(
     ('import author_disk_init_getcwd_owned_current as author',
      'import author_disk_init_path_stat_root_current as author'),
     ("BRIDGE_EXPORT = 'native_disk_init_getcwd_owned_frame'",
      "BRIDGE_EXPORT = '"+EXPORT+"'"),
     (OLD_PATHS,NEW_PATHS),
+    ('load_policy = original.load_policy',LOAD_POLICY),
     ("require(len(rows)==len(bound_objects)==102, 'owned current stack requires the full 102-object image')",
      "require(len(rows)==len(bound_objects)==103, 'root-stat stack requires the full 103-object image')"),
     ('heptakernel.disk-init-getcwd-owned-current-stack-proof.v1',

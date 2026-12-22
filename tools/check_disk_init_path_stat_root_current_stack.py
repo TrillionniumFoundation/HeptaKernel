@@ -43,7 +43,17 @@ dispatch_kind = original.dispatch_kind
 identity = original.identity
 image_binding = original.image_binding
 json = original.json
-load_policy = original.load_policy
+def load_policy():
+    # Reuse the complete original validator with this checker's policy path.
+    # The original function and its globals stay untouched by policy controls.
+    from types import FunctionType
+    namespace = dict(original.load_policy.__globals__)
+    namespace['POLICY'] = POLICY
+    bound = FunctionType(original.load_policy.__code__, namespace,
+                         original.load_policy.__name__, original.load_policy.__defaults__,
+                         original.load_policy.__closure__)
+    bound.__kwdefaults__ = original.load_policy.__kwdefaults__
+    return bound()
 require = original.require
 sequence = original.sequence
 sha = original.sha

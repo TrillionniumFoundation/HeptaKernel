@@ -247,4 +247,60 @@ class RootImageTests(unittest.TestCase):
         gate.assert_not_called()
 
 
+class CurrentPolicyNamespaceTests(unittest.TestCase):
+    def setUp(self):
+        import check_disk_init_path_stat_root_current_stack as current
+        import test_disk_init_syscall_exit_stack as controls
+        from types import FunctionType
+        self.current,self.controls=current,controls
+        namespace=dict(controls.policy_reject.__globals__)
+        namespace['proof']=current
+        self.reject=FunctionType(controls.policy_reject.__code__,namespace,
+                                 controls.policy_reject.__name__)
+        self.original_globals=dict(current.original.__dict__)
+        self.control_globals=dict(controls.__dict__)
+        self.policy=current.POLICY
+        self.raw=self.policy.read_bytes()
+        self.tmp=tempfile.TemporaryDirectory(prefix='current103-policy-controls-')
+        self.addCleanup(self.tmp.cleanup)
+
+    def tearDown(self):
+        self.assertEqual(self.current.original.__dict__,self.original_globals)
+        self.assertEqual(self.controls.__dict__,self.control_globals)
+        self.assertEqual(self.current.POLICY,self.policy)
+        self.assertEqual(self.policy.read_bytes(),self.raw)
+
+    def test_original_validator_and_actual_proof_use_current_policy(self):
+        self.assertEqual(self.current.load_policy(),self.current.original.load_policy())
+        self.assertIs(self.current.prove.__globals__['load_policy'],self.current.load_policy)
+        path=Path(self.tmp.name)/'current-policy.json'
+        value=json.loads(self.raw);value['current_namespace_probe']=103
+        path.write_text(json.dumps(value))
+        with patch.object(self.current,'POLICY',path):
+            self.assertEqual(self.current.load_policy()['current_namespace_probe'],103)
+            self.assertNotIn('current_namespace_probe',self.current.original.load_policy())
+
+    def test_complete_original_policy_refusals_use_private_namespace(self):
+        cases=(('larger-stack','syscall_stack_bytes',524288),
+               ('smaller-multiple','minimum_capacity_multiple',2),
+               ('no-reserve','additional_reserve_bytes',0),
+               ('invented-hardware-frame','hardware_entry_stack_bytes',8))
+        for name,field,value in cases:
+            with self.subTest(name=name):
+                result=self.reject(Path(self.tmp.name),name,field,value)
+                self.assertEqual(result['status'],'REJECT')
+                self.assertEqual(result['stage'],'policy')
+                self.assertEqual(result['guest_executions'],0)
+                self.assertEqual(result['changed_images_executed'],0)
+                target=Path(result['policy']['path'])
+                self.assertEqual(json.loads(target.read_bytes())[field],value)
+
+    def test_prior_alias_reproduces_the_policy_rebinding_gap(self):
+        with patch.object(self.current,'load_policy',self.current.original.load_policy):
+            with self.assertRaisesRegex(AssertionError,'changed stack policy accepted'):
+                self.reject(Path(self.tmp.name),'prior-alias','minimum_capacity_multiple',2)
+        result=self.reject(Path(self.tmp.name),'current-validator','minimum_capacity_multiple',2)
+        self.assertEqual(result['status'],'REJECT')
+
+
 if __name__=='__main__':unittest.main()
