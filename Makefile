@@ -3596,3 +3596,6 @@ include tools/x86_virtio_blk_snapshot64.mk
 
 # Ordinary directory metadata host qualification; explicit versioned entry points.
 include tools/ext2_dir_fd_stat_owner_v1.mk
+
+# Ordinary six-object directory fstat and enumeration host qualification.
+include tools/ext2_dir_fd_stat_enumeration_v1.mk
