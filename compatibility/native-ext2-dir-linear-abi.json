@@ -1,0 +1,71 @@
+{
+  "schema": "heptakernel.native-ext2-dir-linear-abi.v1",
+  "export": "native_ext2_dir_linear",
+  "profile": "hepta.hia.program.link-views.v1",
+  "parameters": [
+    "image:readbuf",
+    "request:readbuf",
+    "output:mutbuf"
+  ],
+  "scalar_register_words": 6,
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "effect_mask": 14,
+  "metadata_contract": 1,
+  "result": "u64 full directory payload length, or two's-complement negative Linux errno",
+  "request": {
+    "exact_bytes": 8,
+    "inode_number": [
+      0,
+      8
+    ],
+    "byte_order": "little"
+  },
+  "image": {
+    "profile": "Original ext2_readonly geometry, feature, allocation and inode checks",
+    "source_path": "src/ext2_readonly.hepta",
+    "source_bytes": 57666,
+    "source_sha256": "e2adb7b5079ab0aff9922b276f9522b72a20f57a5858c96a64fad6ad29fc7bf6",
+    "bytes_max": 1073741824,
+    "block_bytes": [
+      1024,
+      2048,
+      4096
+    ]
+  },
+  "directory": {
+    "bytes_max": 1048576,
+    "shape": "Nonempty, block-aligned and no larger than the declared filesystem volume; inode must be an allocated supported directory.",
+    "preflight": "Resolve and validate every mapped data and indirect block in the complete payload before writing output. Every logical directory data block must be nonzero; holes are EIO.",
+    "mapping": "Unchanged original direct/single/double/triple mapper; bounded directory size limits reachable tiers.",
+    "records": "Raw directory bytes only. ext2_dir_snapshot owns record structure, cookies and entry conversion."
+  },
+  "output": {
+    "minimum_bytes": "Complete directory byte length",
+    "writes": "Exactly output[0:directory_length]; remaining bytes unchanged.",
+    "errors": "Entire output unchanged for any preflight refusal."
+  },
+  "returns": {
+    "request_or_output_shape_error": -22,
+    "regular_inode": -20,
+    "malformed_geometry_or_directory_hole": -5,
+    "unsupported_profile_or_directory_over_1_MiB": -95,
+    "symlink": -40
+  },
+  "preconditions": [
+    "Three valid disjoint resident views under the borrowed-view ABI.",
+    "Complete immutable filesystem image; exclusive output; no concurrent mutation or unmap.",
+    "Caller keeps linear output private until ext2_dir_snapshot validates the full record payload."
+  ],
+  "excluded": [
+    "Path lookup; inode number is supplied by the caller.",
+    "Complete filesystem consistency, unique block ownership or metadata overlap detection beyond the original block mapper.",
+    "FD/OFD state, locking, usercopy and syscall publication.",
+    "Disk device I/O, mounted Linux ext2, default boot integration and guest qualification."
+  ],
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}
