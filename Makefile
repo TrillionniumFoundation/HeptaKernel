@@ -3534,3 +3534,5 @@ check-task-pair-syscall32-source build-task-pair-syscall32-native test-task-pair
 	+$(MAKE) -f tools/task_pair_syscall32.mk $@ \
 		CORE_COMPILER="$(TASK_PAIR_SYSCALL32_CORE_COMPILER)" \
 		DISJOINT_COMPILER_DIR="$(TASK_PAIR_SYSCALL32_DISJOINT_COMPILER_DIR)"
+
+include tools/default_task_authority_pit_v2.mk
