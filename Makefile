@@ -3588,3 +3588,5 @@ include tools/task_pair_bootstrap_v1.mk
 include tools/directory_workspace327_claim_retirement.mk
 
 -include tools/default_task_pair_domain_bootstrap_v1.mk
+
+include tools/directory_workspace327_owner_v2_alias_retire.mk
