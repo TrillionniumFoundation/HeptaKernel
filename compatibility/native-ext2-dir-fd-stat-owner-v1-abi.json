@@ -1,0 +1,469 @@
+{
+  "canonical": {
+    "abi_unchanged": true,
+    "bytes": 8992,
+    "directory_carrier_inode": 1,
+    "directory_operations_modify_inode_payload": false,
+    "ext2_inode_stored_here": false,
+    "fd_flag_rows": [
+      256,
+      8,
+      16
+    ],
+    "fd_rows": [
+      0,
+      8,
+      32
+    ],
+    "inode_rows": [
+      768,
+      2,
+      4112
+    ],
+    "ofd_rows": [
+      384,
+      8,
+      48
+    ]
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "context": {
+    "canonical": [
+      704,
+      8992
+    ],
+    "canonical_mirror": [
+      9696,
+      8992
+    ],
+    "coordinator": [
+      23296,
+      1312896
+    ],
+    "exact_bytes": 1336192,
+    "original_reply": [
+      18688,
+      96
+    ],
+    "owner_header": [
+      128,
+      64
+    ],
+    "request": [
+      0,
+      128
+    ],
+    "staged_output": [
+      19200,
+      4096
+    ],
+    "typed_rows": [
+      192,
+      512
+    ],
+    "unused_scratch": [
+      18784,
+      416
+    ]
+  },
+  "contract": 1,
+  "cursor": {
+    "authority": "Original canonical OFD cursor at row+16.",
+    "directory_seek": "SET(0) rewinds; CUR(0) returns current position; all others -EOPNOTSUPP unchanged.",
+    "generation": "A changed position increments OFD generation once; require generation<UINT64_MAX. Unchanged position permits terminal generation.",
+    "getdents": "Consume actual coordinator cursor on positive, zero and negative returns.",
+    "negative_and_eof": "Skipped leading tombstones on first-record error and EOF advancement are committed when generation permits.",
+    "output": "Copy complete caller output to private stage, then publish stage only after cursor transaction is admitted.",
+    "overflow": "Return -EOVERFLOW with canonical/typed rows/mirror/caller output unchanged, even after positive provider output.",
+    "shared_by_aliases": true
+  },
+  "default_runtime_integrated": false,
+  "derived_from": {
+    "abi": "compatibility/native-ext2-dir-fd-owner-abi.json",
+    "abi_sha256": "19fffe5e48a76ff4f4ba96546157d4f8003a2723a277d6275bb6b1f9fd9f7e2b",
+    "dispatcher_inverse": "Remove the three stat_v1 blocks and reverse its single outgoing nr5 routing edge.",
+    "preserved_complete_functions": 111,
+    "source": "src/ext2_dir_fd_owner.hepta",
+    "source_sha256": "28cb78b83d0f020e17fbaf108df9c7fdcff9a3e0235a1af0d893d5cad32a6700",
+    "unchanged_exports_imports_shapes": true
+  },
+  "dispatch": {
+    "0,17,19": "Directory -> -EISDIR; regular -> -EOPNOTSUPP.",
+    "1,18,20": "Read-only directory -> -EBADF; regular -> -EOPNOTSUPP.",
+    "217": "Directory: original coordinator with external inode and canonical cursor; regular -> -ENOTDIR. Count low32 >4096 -> -EINVAL.",
+    "292": "Original dup3 flags, precedence, references and generations.",
+    "3": "Original close and final OFD reclamation.",
+    "32": "Original lowest-free dup, shared OFD cursor.",
+    "33": "Original dup2, no-op and replaced-target final-close behavior.",
+    "5": "After the unchanged shape/common/fd guards: regular -> -EOPNOTSUPP without reading image; directory -> metadata-only fstat of its bound ext2 inode. No canonical carrier metadata.",
+    "72": "Only low32 F_GETFD=1 through original helper, other commands -> -EOPNOTSUPP.",
+    "77": "Read-only directory -> -EINVAL; regular -> -EOPNOTSUPP.",
+    "8": "Regular: original dense seek 0..4. Directory: offset exactly zero with low32 SEEK_SET or SEEK_CUR only."
+  },
+  "effects": 14,
+  "excluded": [
+    "Default syscall/kernel boot integration",
+    "Pathname openat and traversal",
+    "Arbitrary directory lseek and Linux revalidation cookies",
+    "Regular read/write/truncate in this bounded router",
+    "fcntl beyond F_GETFD",
+    "Faultable user copy/EFAULT",
+    "Signals/SMP/hardware atomicity",
+    "More than 64 records per provider call",
+    "Output capacity >4096",
+    "Filesystem profiles outside original mapper/coordinator limits",
+    "Claims about unseen bypass/ABA history",
+    "Regular-file fstat metadata in this router",
+    "Configurable mount device numbers, UID16 mode or user namespaces",
+    "Physical image adoption or lifetime proof"
+  ],
+  "exports": [
+    "native_ext2_dir_fd_init",
+    "native_ext2_dir_fd_open",
+    "native_ext2_dir_fd_dispatch"
+  ],
+  "full_linux_acceptance": "HOLD",
+  "header": {
+    "words": [
+      "le64 ASCII DIROFD01",
+      "version 1",
+      "zero",
+      "zero",
+      "zero",
+      "zero",
+      "zero",
+      "zero"
+    ]
+  },
+  "imports": [
+    {
+      "contract": 1,
+      "effects": 14,
+      "name": "native_ext2_dir_linear",
+      "parameters": [
+        6,
+        6,
+        7
+      ],
+      "register_words": 6,
+      "result": 1,
+      "source_call_sites": 1
+    },
+    {
+      "contract": 1,
+      "effects": 14,
+      "name": "native_ext2_dir_emit_batch",
+      "parameters": [
+        6,
+        7,
+        7
+      ],
+      "register_words": 6,
+      "result": 1,
+      "source_call_sites": 1
+    }
+  ],
+  "mirror": {
+    "bytes": 8992,
+    "detects_all_aba": false,
+    "exclusive_ownership_is_precondition": true,
+    "proves_no_bypass": false,
+    "purpose": "Reject currently observable differences from the last canonical state published here."
+  },
+  "mutation": {
+    "fstat": "The entire image and 1336192-byte context remain unchanged on every outcome. Every refusal preserves all 4096 output bytes. Success changes only [0:144], after all guards and metadata reads, including zeroing all stat padding and unused words. No OFD cursor or generation change, no scratch publication.",
+    "getdents": "Provider-authoritative cursor may change on a negative/zero result; transaction and staged output rules apply.",
+    "image": "Unchanged.",
+    "init": "Only header, typed rows and mirror.",
+    "inode_payload": "Preserved by all directory operations.",
+    "lifecycle": "Original canonical changes, refresh live row generation/carrier, clear every vacant typed row, then copy complete mirror.",
+    "open_failure": "Authoritative state and caller output unchanged; linear/coordinator scratch may change.",
+    "request": "Unchanged.",
+    "scratch": "Original reply, stage and complete coordinator context may change before a later refusal."
+  },
+  "order": {
+    "common": [
+      "Header and reserved fields",
+      "Original complete graph guard",
+      "Complete canonical/mirror equality",
+      "All 8 typed rows"
+    ],
+    "dispatch": [
+      "Common guard, any failure -EIO.",
+      "3/32/33/292 use unchanged original lifecycle/replacement helpers and error order.",
+      "Other known descriptor operations resolve fd low32, invalid -> -EBADF.",
+      "Unknown number -> -ENOSYS before fd lookup; no fallback to carrier regular-file semantics."
+    ],
+    "init": [
+      "Header, typed rows and mirror must be all zero, otherwise -EINVAL including reinitialization.",
+      "Original complete canonical graph guard; malformed -> -EIO.",
+      "Explicitly adopt current live OFDs as regular, bind generation/carrier, copy mirror, then publish header. Canonical/output unchanged."
+    ],
+    "open": [
+      "Common guard, any failure -EIO.",
+      "Low32 flags access bits nonzero -> -EISDIR; bits outside O_DIRECTORY|O_CLOEXEC -> -EOPNOTSUPP.",
+      "Original op_allocate: lowest free FD/OFD, no capacity -EMFILE; chosen FD or OFD generation == UINT64_MAX -> -EOVERFLOW.",
+      "Unchanged linearizer over requested full-width ext2 inode; return its error unchanged.",
+      "Unchanged op_publish with read-only carrier 1 and CLOEXEC only; publish directory binding, refresh generations and mirror."
+    ],
+    "shape": "Context/output exact lengths first; otherwise -EINVAL without reading their contents or image.",
+    "stat_v1": [
+      "Unchanged exact context/output shape, otherwise -EINVAL before contents/image.",
+      "Unchanged complete header/canonical/mirror/all-typed-row guard, otherwise -EIO.",
+      "Unchanged low32 fd lookup, otherwise -EBADF.",
+      "Typed regular kind -> -EOPNOTSUPP without reading image.",
+      "Complete original super_validate then inode_get; propagate their original negative errors.",
+      "Non-directory inode -> -ENOTDIR.",
+      "Original file_size >1MiB -> -EOPNOTSUPP.",
+      "Zero size, size not aligned to the actual block size, or size greater than declared volume -> -EIO.",
+      "Image inode size must equal the typed directory size; otherwise -EIO.",
+      "Read all inode metadata, then publish exactly output[0:144]; return zero."
+    ]
+  },
+  "output": {
+    "capacity_low_u32_max": 4096,
+    "direct_resident_root": true,
+    "exact_bytes": 4096,
+    "fstat": {
+      "all_refusals_preserve_full_output": true,
+      "bytes": 144,
+      "not_usercopy": true,
+      "offset": 0,
+      "request_pointer_ignored": true,
+      "suffix_144_4096_preserved": true
+    },
+    "padding_and_suffix_preserved": true,
+    "raw_pointer_argument_ignored": true,
+    "usercopy": false
+  },
+  "parameter_codes": [
+    6,
+    7,
+    7
+  ],
+  "parameters": [
+    "image:readbuf",
+    "context:mutbuf",
+    "output:mutbuf"
+  ],
+  "preconditions": [
+    "Three valid disjoint resident roots, exclusive context/output throughout each call.",
+    "After init, this owner has exclusive lifetime ownership of canonical state and typed bindings; every subsequent state-changing operation uses this router.",
+    "The ext2 image remains the same immutable mounted image throughout directory-binding lifetimes. External lifetime ownership enforces that identity.",
+    "No concurrent mutation, observer, interrupt publication, unmap, signal or faultable user access."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "register_words": 6,
+  "request": {
+    "dispatch_number": "Exact full u64. Architectural syscall-number normalization belongs to the outer caller.",
+    "exact_bytes": 128,
+    "format": "Existing saved-register request; only listed offsets are consumed.",
+    "full_u64": [
+      "open inode",
+      "seek offset"
+    ],
+    "init_ignores_all_fields": true,
+    "low_u32": [
+      "fd",
+      "getdents count",
+      "seek whence",
+      "fcntl command",
+      "open flags"
+    ],
+    "open_ignores_number": true,
+    "open_is_pathname_openat": false,
+    "used_offsets": {
+      "fd_or_open_inode": 24,
+      "number": 0,
+      "seek_offset_or_open_flags_or_fcntl_command": 32,
+      "seek_whence_or_getdents_count": 40
+    }
+  },
+  "result": 1,
+  "schema": "heptakernel.native-ext2-dir-fd-stat-owner-v1-abi.v1",
+  "stat_v1": {
+    "architecture": "Linux x86-64 stat, little-endian, 144 bytes",
+    "data_blocks_read_or_mapped": false,
+    "device_policy": {
+      "origin": "Explicit caller resident-namespace policy, not extracted from the ext2 image.",
+      "st_dev": 1,
+      "st_rdev": 0
+    },
+    "fields": [
+      {
+        "bytes": 8,
+        "name": "st_dev",
+        "offset": 0,
+        "value": "resident namespace 1"
+      },
+      {
+        "bytes": 8,
+        "name": "st_ino",
+        "offset": 8,
+        "value": "typed bound external inode"
+      },
+      {
+        "bytes": 8,
+        "name": "st_nlink",
+        "offset": 16,
+        "value": "inode le16 at +26"
+      },
+      {
+        "bytes": 4,
+        "name": "st_mode",
+        "offset": 24,
+        "value": "full inode mode le16"
+      },
+      {
+        "bytes": 4,
+        "name": "st_uid",
+        "offset": 28,
+        "value": "UID32 from inode +2/+120, munged invalid ID"
+      },
+      {
+        "bytes": 4,
+        "name": "st_gid",
+        "offset": 32,
+        "value": "GID32 from inode +24/+122, munged invalid ID"
+      },
+      {
+        "bytes": 4,
+        "name": "padding",
+        "offset": 36,
+        "value": "zero"
+      },
+      {
+        "bytes": 8,
+        "name": "st_rdev",
+        "offset": 40,
+        "value": "zero"
+      },
+      {
+        "bytes": 8,
+        "name": "st_size",
+        "offset": 48,
+        "value": "original file_size, equal typed size"
+      },
+      {
+        "bytes": 8,
+        "name": "st_blksize",
+        "offset": 56,
+        "value": "original actual block_size"
+      },
+      {
+        "bytes": 8,
+        "name": "st_blocks",
+        "offset": 64,
+        "value": "inode le32 at +28, already 512-byte units"
+      },
+      {
+        "bytes": 8,
+        "name": "st_atime",
+        "offset": 72,
+        "value": "signed inode le32 at +8"
+      },
+      {
+        "bytes": 8,
+        "name": "st_atime_nsec",
+        "offset": 80,
+        "value": "zero"
+      },
+      {
+        "bytes": 8,
+        "name": "st_mtime",
+        "offset": 88,
+        "value": "signed inode le32 at +16"
+      },
+      {
+        "bytes": 8,
+        "name": "st_mtime_nsec",
+        "offset": 96,
+        "value": "zero"
+      },
+      {
+        "bytes": 8,
+        "name": "st_ctime",
+        "offset": 104,
+        "value": "signed inode le32 at +12"
+      },
+      {
+        "bytes": 8,
+        "name": "st_ctime_nsec",
+        "offset": 112,
+        "value": "zero"
+      },
+      {
+        "bytes": 24,
+        "name": "unused",
+        "offset": 120,
+        "value": "zero"
+      }
+    ],
+    "image_lifetime_revalidated": false,
+    "linux_reference": {
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blobs": {
+        "arch/x86/include/uapi/asm/stat.h": "9e3982d95d0f18ebaceb38795a326778310c946f",
+        "fs/ext2/inode.c": "a9245f0cda4d46440be379cc4843c59763a2ce16",
+        "fs/stat.c": "e03954c36b33e1b8c73087b383f4fbc76ae011a1",
+        "include/linux/highuid.h": "50d383fd674d25b5ee4e39f85a44b2328bd3486c",
+        "include/linux/uidgid.h": "2dc767e08f54475df50e782a83e01dbc86e494a5",
+        "kernel/sys.c": "755bfa5ccd92c632298a84954e79e662cef0e442",
+        "kernel/user_namespace.c": "af06883dff0bd44ee0473a17ff92349e006b1e1f"
+      },
+      "qualification_scope": "Fixed documented metadata policy, not a configurable Linux mount or namespace."
+    },
+    "metadata_source": "Bound real ext2 inode; original canonical directory carrier is not metadata.",
+    "native_subject_execution_by_author": false,
+    "parser_dependency": {
+      "source": "src/ext2_dir_linear.hepta",
+      "source_sha256": "28b6e511b40ce7302802f0cb29d1269bcc110111592f139adc7cbb72de8a1b9d",
+      "whole_function_inverse_required": true,
+      "whole_functions_rename_only": [
+        "edl_r16",
+        "edl_r32",
+        "edl_div32",
+        "edl_block_size",
+        "edl_inode_size",
+        "edl_super_validate",
+        "edl_inode_get",
+        "edl_file_size"
+      ]
+    },
+    "same_immutable_image_is_original_precondition": true,
+    "seconds_policy": "Sign extend raw 32-bit atime/mtime/ctime to signed 64-bit; all nanoseconds zero.",
+    "uid_gid_policy": {
+      "initial_identity_namespace": true,
+      "invalid_raw_id": 4294967295,
+      "mount_or_namespace_configuration_supported": false,
+      "overflow_gid": 65534,
+      "overflow_uid": 65534,
+      "raw_formula": "lo16 | (hi16 << 16)",
+      "uid32_enabled": true
+    }
+  },
+  "typed_row": {
+    "bytes": 64,
+    "directory": "Exact current generation; canonical carrier 1, mode 1, flags 0; external inode 1..UINT32_MAX; size 1024..1MiB divisible by 1024; reserved words zero.",
+    "kinds": {
+      "directory": 2,
+      "regular": 1,
+      "vacant": 0
+    },
+    "regular": "Exact current generation/carrier, all other fields except kind zero.",
+    "rows": 8,
+    "size_origin": "Actual positive result of unchanged full directory linearizer at open.",
+    "slot": "Canonical object ID minus one.",
+    "vacant": "Canonical OFD vacant, all 64 row bytes zero.",
+    "words": [
+      "kind",
+      "current OFD generation",
+      "canonical carrier inode",
+      "external ext2 inode",
+      "directory bytes",
+      "zero",
+      "zero",
+      "zero"
+    ]
+  }
+}
