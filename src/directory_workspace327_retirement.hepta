@@ -1,0 +1,831 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_directory_workspace327_retirement_check,native_directory_workspace327_retirement_prepare,native_directory_workspace327_retirement_validate)
+import native_directory_workspace327_mapping_check(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_directory_workspace327_retirement_check(input:readbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,ramwork:mutbuf)
+  input_bytes:usize = buffer.len(input)
+  work_bytes:usize = buffer.len(ramwork)
+  shape:u64 = call(input_bytes,work_bytes) {"function":"d327r_shape_state"}
+  header:u64 = call(input,shape) {"function":"d327r_input_header"}
+  admitted:u64 = call(input,ramwork,header) {"function":"d327r_mapping"}
+  first:u64 = call(input,admitted) {"function":"d327r_table0"}
+  result:u64 = call(input,first) {"function":"d327r_table1"}
+  ret(result)
+end
+fn native_directory_workspace327_retirement_prepare(input:readbuf,record:mutbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf,ramwork:mutbuf)
+  input_bytes:usize = buffer.len(input)
+  record_bytes:usize = buffer.len(record)
+  work_bytes:usize = buffer.len(ramwork)
+  shape:u64 = call(input_bytes,record_bytes,work_bytes) {"function":"d327r_shape"}
+  header:u64 = call(input,shape) {"function":"d327r_input_header"}
+  admitted:u64 = call(input,ramwork,header) {"function":"d327r_mapping"}
+  first:u64 = call(input,admitted) {"function":"d327r_table0"}
+  second:u64 = call(input,first) {"function":"d327r_table1"}
+  retired:u64 = call(input,second) {"function":"d327r_unmapped"}
+  result:u64 = call(input,record,retired) {"function":"d327r_prepare_finish"}
+  ret(result)
+end
+fn native_directory_workspace327_retirement_validate(input:readbuf,record:readbuf,ramwork:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:readbuf,ramwork:mutbuf)
+  input_bytes:usize = buffer.len(input)
+  record_bytes:usize = buffer.len(record)
+  work_bytes:usize = buffer.len(ramwork)
+  shape:u64 = call(input_bytes,record_bytes,work_bytes) {"function":"d327r_shape"}
+  header:u64 = call(input,shape) {"function":"d327r_input_header"}
+  admitted:u64 = call(input,ramwork,header) {"function":"d327r_mapping"}
+  first:u64 = call(input,admitted) {"function":"d327r_table0"}
+  second:u64 = call(input,first) {"function":"d327r_table1"}
+  retired:u64 = call(input,second) {"function":"d327r_unmapped"}
+  result:u64 = call(input,record,retired) {"function":"d327r_validate_finish"}
+  ret(result)
+end
+fn d327r_shape_state(input_bytes:usize,work_bytes:usize) -> (u64) effects() entry(start)
+block start(input_bytes:usize,work_bytes:usize)
+  expected_input:usize = const() {"value":320320}
+  expected_work:usize = const() {"value":24576}
+  input_ok:bool = compare.eq(input_bytes,expected_input)
+  work_ok:bool = compare.eq(work_bytes,expected_work)
+  all:bool = bool.and(input_ok,work_ok)
+  branch all valid() invalid()
+block valid()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn d327r_shape(input_bytes:usize,record_bytes:usize,work_bytes:usize) -> (u64) effects() entry(start)
+block start(input_bytes:usize,record_bytes:usize,work_bytes:usize)
+  expected_input:usize = const() {"value":320320}
+  expected_record:usize = const() {"value":369728}
+  expected_work:usize = const() {"value":24576}
+  input_ok:bool = compare.eq(input_bytes,expected_input)
+  record_ok:bool = compare.eq(record_bytes,expected_record)
+  work_ok:bool = compare.eq(work_bytes,expected_work)
+  first:bool = bool.and(input_ok,record_ok)
+  all:bool = bool.and(first,work_ok)
+  branch all valid() invalid()
+block valid()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn d327r_input_header(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready inspect(input) refused(status)
+block inspect(packet:readbuf)
+  at0:u64 = const() {"value":0}
+  actual0:u64 = call(packet,at0) {"function":"d327r_word"}
+  wanted0:u64 = const() {"value":3551430469906352968}
+  same0:bool = compare.eq(actual0,wanted0)
+  at1:u64 = const() {"value":8}
+  actual1:u64 = call(packet,at1) {"function":"d327r_word"}
+  wanted1:u64 = const() {"value":1}
+  same1:bool = compare.eq(actual1,wanted1)
+  at2:u64 = const() {"value":16}
+  actual2:u64 = call(packet,at2) {"function":"d327r_word"}
+  wanted2:u64 = const() {"value":320320}
+  same2:bool = compare.eq(actual2,wanted2)
+  at3:u64 = const() {"value":24}
+  phase0:u64 = call(packet,at3) {"function":"d327r_word"}
+  highest:u64 = const() {"value":2}
+  phase0_ok:bool = compare.le(phase0,highest)
+  at4:u64 = const() {"value":32}
+  phase1:u64 = call(packet,at4) {"function":"d327r_word"}
+  phase1_ok:bool = compare.le(phase1,highest)
+  at5:u64 = const() {"value":40}
+  actual5:u64 = call(packet,at5) {"function":"d327r_word"}
+  wanted5:u64 = const() {"value":24576}
+  same5:bool = compare.eq(actual5,wanted5)
+  at6:u64 = const() {"value":48}
+  actual6:u64 = call(packet,at6) {"function":"d327r_word"}
+  same6:bool = compare.eq(actual6,highest)
+  at7:u64 = const() {"value":56}
+  actual7:u64 = call(packet,at7) {"function":"d327r_word"}
+  wanted7:u64 = const() {"value":0}
+  same7:bool = compare.eq(actual7,wanted7)
+  all01:bool = bool.and(same0,same1)
+  all23:bool = bool.and(same2,phase0_ok)
+  all45:bool = bool.and(phase1_ok,same5)
+  all67:bool = bool.and(same6,same7)
+  all03:bool = bool.and(all01,all23)
+  all47:bool = bool.and(all45,all67)
+  all:bool = bool.and(all03,all47)
+  branch all accepted() invalid()
+block accepted()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block refused(prior:u64)
+  ret(prior)
+end
+fn d327r_mapping(input:readbuf,ramwork:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,ramwork:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready invoke(input,ramwork) refused(status)
+block invoke(packet:readbuf,work:mutbuf)
+  mapping_at:usize = const() {"value":64}
+  mapping_bytes:usize = const() {"value":271104}
+  mapping:readbuf = borrow.read_range(packet,mapping_at,mapping_bytes)
+  original_at:usize = const() {"value":320}
+  original_bytes:usize = const() {"value":221696}
+  original:readbuf = borrow.read_range(packet,original_at,original_bytes)
+  result:u64 = call(original,mapping,work) {"function":"native_directory_workspace327_mapping_check"}
+  _ = loan.end(original)
+  _ = loan.end(mapping)
+  ret(result)
+block refused(prior:u64)
+  ret(prior)
+end
+fn d327r_table0(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready inspect(input) refused(status)
+block inspect(packet:readbuf)
+  initial:u64 = const() {"value":106944}
+  mapped:u64 = const() {"value":222016}
+  current:u64 = const() {"value":271168}
+  phase_at:u64 = const() {"value":24}
+  same:bool = call(packet,initial,mapped,current,phase_at) {"function":"d327r_table_match"}
+  branch same accepted() mismatch()
+block accepted()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block mismatch()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+block refused(prior:u64)
+  ret(prior)
+end
+fn d327r_table1(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready inspect(input) refused(status)
+block inspect(packet:readbuf)
+  initial:u64 = const() {"value":197312}
+  mapped:u64 = const() {"value":246592}
+  current:u64 = const() {"value":295744}
+  phase_at:u64 = const() {"value":32}
+  same:bool = call(packet,initial,mapped,current,phase_at) {"function":"d327r_table_match"}
+  branch same accepted() mismatch()
+block accepted()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block mismatch()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+block refused(prior:u64)
+  ret(prior)
+end
+fn d327r_expected(input:readbuf,canonical_base:u64,index:u64,phase:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,canonical_base:u64,index:u64,phase:u64)
+  first:u64 = const() {"value":1552}
+  after:u64 = const() {"value":1557}
+  lower:bool = compare.ge(index,first)
+  upper:bool = compare.lt(index,after)
+  loader:bool = bool.and(lower,upper)
+  zero:u64 = const() {"value":0}
+  retired:bool = compare.ne(phase,zero)
+  absent:bool = bool.and(loader,retired)
+  branch absent empty() saved(input,canonical_base,index)
+block empty()
+  value:u64 = const() {"value":0}
+  ret(value)
+block saved(packet:readbuf,base:u64,word:u64)
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(word,eight)
+  at:u64 = int.add.wrap(base,relative)
+  actual:u64 = call(packet,at) {"function":"d327r_word"}
+  ret(actual)
+end
+fn d327r_masked_equal(actual:u64,expected:u64,index:u64) -> (bool) effects() entry(start)
+block start(actual:u64,expected:u64,index:u64)
+  leaf:bool = call(index) {"function":"d327r_leaf"}
+  leaf_mask:u64 = const() {"value":18446744073709551519}
+  parent_mask:u64 = const() {"value":18446744073709551583}
+  present_mask:u64 = select(leaf,leaf_mask,parent_mask)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(expected,zero)
+  all_bits:u64 = const() {"value":18446744073709551615}
+  mask:u64 = select(absent,all_bits,present_mask)
+  normalized:u64 = bit.and(actual,mask)
+  same:bool = compare.eq(normalized,expected)
+  ret(same)
+end
+fn d327r_table_match(input:readbuf,initial_base:u64,mapped_base:u64,current_base:u64,phase_at:u64) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,initial_base:u64,mapped_base:u64,current_base:u64,phase_at:u64)
+  phase:u64 = call(input,phase_at) {"function":"d327r_word"}
+  final:u64 = const() {"value":2}
+  mapped:bool = compare.eq(phase,final)
+  base:u64 = select(mapped,mapped_base,initial_base)
+  first:u64 = const() {"value":0}
+  jump loop(input,base,current_base,phase,first)
+block loop(q:readbuf,canonical:u64,current:u64,state:u64,i:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(i,words)
+  branch more inspect(q,canonical,current,state,i) yes()
+block inspect(packet:readbuf,expected_base:u64,observed_base:u64,stage:u64,index:u64)
+  expected:u64 = call(packet,expected_base,index,stage) {"function":"d327r_expected"}
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(index,eight)
+  at:u64 = int.add.wrap(observed_base,relative)
+  actual:u64 = call(packet,at) {"function":"d327r_word"}
+  same:bool = call(actual,expected,index) {"function":"d327r_masked_equal"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  branch same loop(packet,expected_base,observed_base,stage,next) no()
+block yes()
+  valid:bool = const() {"value":true}
+  ret(valid)
+block no()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn d327r_unmapped(input:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready phases(input) refused(status)
+block phases(packet:readbuf)
+  first_at:u64 = const() {"value":24}
+  first:u64 = call(packet,first_at) {"function":"d327r_word"}
+  second_at:u64 = const() {"value":32}
+  second:u64 = call(packet,second_at) {"function":"d327r_word"}
+  wanted:u64 = const() {"value":1}
+  first_ok:bool = compare.eq(first,wanted)
+  second_ok:bool = compare.eq(second,wanted)
+  both:bool = bool.and(first_ok,second_ok)
+  branch both accepted() scope()
+block accepted()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block scope()
+  error:u64 = const() {"value":18446744073709551521}
+  ret(error)
+block refused(prior:u64)
+  ret(prior)
+end
+fn d327r_prepare_finish(input:readbuf,record:mutbuf,status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready build(input,record) refused(status)
+block build(packet:readbuf,output:mutbuf)
+  result:u64 = call(packet,output) {"function":"d327r_materialize"}
+  ret(result)
+block refused(prior:u64)
+  ret(prior)
+end
+fn d327r_validate_finish(input:readbuf,record:readbuf,status:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf,status:u64)
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.eq(status,zero)
+  branch ready header(input,record) refused(status)
+block header(packet:readbuf,saved:readbuf)
+  good:bool = call(saved) {"function":"d327r_record_header"}
+  branch good fresh(packet,saved) mismatch()
+block fresh(q:readbuf,r:readbuf)
+  same:bool = call(q,r) {"function":"d327r_snapshot_matches"}
+  branch same tables(q,r) stale()
+block tables(a:readbuf,b:readbuf)
+  canonical:bool = call(a,b) {"function":"d327r_record_tables"}
+  branch canonical accepted() mismatch()
+block accepted()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block mismatch()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+block stale()
+  changed:u64 = const() {"value":18446744073709551605}
+  ret(changed)
+block refused(prior:u64)
+  ret(prior)
+end
+fn d327r_candidate_expected(input:readbuf,slot:u64,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,slot:u64,index:u64)
+  zero:u64 = const() {"value":0}
+  first:bool = compare.eq(slot,zero)
+  current0:u64 = const() {"value":271168}
+  current1:u64 = const() {"value":295744}
+  current:u64 = select(first,current0,current1)
+  mapped0:u64 = const() {"value":222016}
+  mapped1:u64 = const() {"value":246592}
+  mapped:u64 = select(first,mapped0,mapped1)
+  low:u64 = const() {"value":1568}
+  high:u64 = const() {"value":1895}
+  lower:bool = compare.ge(index,low)
+  upper:bool = compare.lt(index,high)
+  workspace:bool = bool.and(lower,upper)
+  base:u64 = select(workspace,mapped,current)
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(index,eight)
+  at:u64 = int.add.wrap(base,relative)
+  value:u64 = call(input,at) {"function":"d327r_word"}
+  ret(value)
+end
+fn d327r_candidate_fill(input:readbuf,record:mutbuf,slot:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf,slot:u64)
+  first:u64 = const() {"value":0}
+  jump loop(input,record,slot,first)
+block loop(q:readbuf,r:mutbuf,s:u64,i:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(i,words)
+  branch more write(q,r,s,i) done()
+block write(packet:readbuf,output:mutbuf,part:u64,index:u64)
+  wanted:u64 = call(packet,part,index) {"function":"d327r_candidate_expected"}
+  zero:u64 = const() {"value":0}
+  first_slot:bool = compare.eq(part,zero)
+  base0:u64 = const() {"value":320576}
+  base1:u64 = const() {"value":345152}
+  base:u64 = select(first_slot,base0,base1)
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(index,eight)
+  at:u64 = int.add.wrap(base,relative)
+  wrote:u64 = call(output,at,wanted) {"function":"d327r_put"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  jump loop(packet,output,part,next)
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+end
+fn d327r_candidate_match(input:readbuf,record:readbuf,slot:u64) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf,slot:u64)
+  first:u64 = const() {"value":0}
+  jump loop(input,record,slot,first)
+block loop(q:readbuf,r:readbuf,s:u64,i:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(i,words)
+  branch more inspect(q,r,s,i) yes()
+block inspect(packet:readbuf,output:readbuf,part:u64,index:u64)
+  expected:u64 = call(packet,part,index) {"function":"d327r_candidate_expected"}
+  zero:u64 = const() {"value":0}
+  first_slot:bool = compare.eq(part,zero)
+  base0:u64 = const() {"value":320576}
+  base1:u64 = const() {"value":345152}
+  base:u64 = select(first_slot,base0,base1)
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(index,eight)
+  at:u64 = int.add.wrap(base,relative)
+  actual:u64 = call(output,at) {"function":"d327r_word"}
+  same:bool = compare.eq(actual,expected)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  branch same loop(packet,output,part,next) no()
+block yes()
+  valid:bool = const() {"value":true}
+  ret(valid)
+block no()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn d327r_header_word(index0:u64) -> (u64) effects() entry(test0)
+block test0(index0:u64)
+  ordinal0:u64 = const() {"value":0}
+  same0:bool = compare.eq(index0,ordinal0)
+  branch same0 value0() test1(index0)
+block value0()
+  value0:u64 = const() {"value":3553963744696748872}
+  ret(value0)
+block test1(index1:u64)
+  ordinal1:u64 = const() {"value":1}
+  same1:bool = compare.eq(index1,ordinal1)
+  branch same1 value1() test2(index1)
+block value1()
+  value1:u64 = const() {"value":1}
+  ret(value1)
+block test2(index2:u64)
+  ordinal2:u64 = const() {"value":2}
+  same2:bool = compare.eq(index2,ordinal2)
+  branch same2 value2() test3(index2)
+block value2()
+  value2:u64 = const() {"value":369728}
+  ret(value2)
+block test3(index3:u64)
+  ordinal3:u64 = const() {"value":3}
+  same3:bool = compare.eq(index3,ordinal3)
+  branch same3 value3() test4(index3)
+block value3()
+  value3:u64 = const() {"value":320320}
+  ret(value3)
+block test4(index4:u64)
+  ordinal4:u64 = const() {"value":4}
+  same4:bool = compare.eq(index4,ordinal4)
+  branch same4 value4() test5(index4)
+block value4()
+  value4:u64 = const() {"value":256}
+  ret(value4)
+block test5(index5:u64)
+  ordinal5:u64 = const() {"value":5}
+  same5:bool = compare.eq(index5,ordinal5)
+  branch same5 value5() test6(index5)
+block value5()
+  value5:u64 = const() {"value":320320}
+  ret(value5)
+block test6(index6:u64)
+  ordinal6:u64 = const() {"value":6}
+  same6:bool = compare.eq(index6,ordinal6)
+  branch same6 value6() test7(index6)
+block value6()
+  value6:u64 = const() {"value":320576}
+  ret(value6)
+block test7(index7:u64)
+  ordinal7:u64 = const() {"value":7}
+  same7:bool = compare.eq(index7,ordinal7)
+  branch same7 value7() test8(index7)
+block value7()
+  value7:u64 = const() {"value":320576}
+  ret(value7)
+block test8(index8:u64)
+  ordinal8:u64 = const() {"value":8}
+  same8:bool = compare.eq(index8,ordinal8)
+  branch same8 value8() test9(index8)
+block value8()
+  value8:u64 = const() {"value":345152}
+  ret(value8)
+block test9(index9:u64)
+  ordinal9:u64 = const() {"value":9}
+  same9:bool = compare.eq(index9,ordinal9)
+  branch same9 value9() test10(index9)
+block value9()
+  value9:u64 = const() {"value":24576}
+  ret(value9)
+block test10(index10:u64)
+  ordinal10:u64 = const() {"value":10}
+  same10:bool = compare.eq(index10,ordinal10)
+  branch same10 value10() test11(index10)
+block value10()
+  value10:u64 = const() {"value":3072}
+  ret(value10)
+block test11(index11:u64)
+  ordinal11:u64 = const() {"value":11}
+  same11:bool = compare.eq(index11,ordinal11)
+  branch same11 value11() test12(index11)
+block value11()
+  value11:u64 = const() {"value":2}
+  ret(value11)
+block test12(index12:u64)
+  ordinal12:u64 = const() {"value":12}
+  same12:bool = compare.eq(index12,ordinal12)
+  branch same12 value12() test13(index12)
+block value12()
+  value12:u64 = const() {"value":1}
+  ret(value12)
+block test13(index13:u64)
+  ordinal13:u64 = const() {"value":13}
+  same13:bool = compare.eq(index13,ordinal13)
+  branch same13 value13() test14(index13)
+block value13()
+  value13:u64 = const() {"value":2}
+  ret(value13)
+block test14(index14:u64)
+  ordinal14:u64 = const() {"value":14}
+  same14:bool = compare.eq(index14,ordinal14)
+  branch same14 value14() test15(index14)
+block value14()
+  value14:u64 = const() {"value":6422528}
+  ret(value14)
+block test15(index15:u64)
+  ordinal15:u64 = const() {"value":15}
+  same15:bool = compare.eq(index15,ordinal15)
+  branch same15 value15() test16(index15)
+block value15()
+  value15:u64 = const() {"value":7761920}
+  ret(value15)
+block test16(index16:u64)
+  ordinal16:u64 = const() {"value":16}
+  same16:bool = compare.eq(index16,ordinal16)
+  branch same16 value16() test17(index16)
+block value16()
+  value16:u64 = const() {"value":1339392}
+  ret(value16)
+block test17(index17:u64)
+  ordinal17:u64 = const() {"value":17}
+  same17:bool = compare.eq(index17,ordinal17)
+  branch same17 value17() test18(index17)
+block value17()
+  value17:u64 = const() {"value":1568}
+  ret(value17)
+block test18(index18:u64)
+  ordinal18:u64 = const() {"value":18}
+  same18:bool = compare.eq(index18,ordinal18)
+  branch same18 value18() test19(index18)
+block value18()
+  value18:u64 = const() {"value":327}
+  ret(value18)
+block test19(index19:u64)
+  ordinal19:u64 = const() {"value":19}
+  same19:bool = compare.eq(index19,ordinal19)
+  branch same19 value19() test20(index19)
+block value19()
+  value19:u64 = const() {"value":1552}
+  ret(value19)
+block test20(index20:u64)
+  ordinal20:u64 = const() {"value":20}
+  same20:bool = compare.eq(index20,ordinal20)
+  branch same20 value20() test21(index20)
+block value20()
+  value20:u64 = const() {"value":5}
+  ret(value20)
+block test21(index21:u64)
+  ordinal21:u64 = const() {"value":21}
+  same21:bool = compare.eq(index21,ordinal21)
+  branch same21 value21() test22(index21)
+block value21()
+  value21:u64 = const() {"value":1567}
+  ret(value21)
+block test22(index22:u64)
+  ordinal22:u64 = const() {"value":22}
+  same22:bool = compare.eq(index22,ordinal22)
+  branch same22 value22() test23(index22)
+block value22()
+  value22:u64 = const() {"value":1895}
+  ret(value22)
+block test23(index23:u64)
+  ordinal23:u64 = const() {"value":23}
+  same23:bool = compare.eq(index23,ordinal23)
+  branch same23 value23() test24(index23)
+block value23()
+  value23:u64 = const() {"value":271104}
+  ret(value23)
+block test24(index24:u64)
+  ordinal24:u64 = const() {"value":24}
+  same24:bool = compare.eq(index24,ordinal24)
+  branch same24 value24() test25(index24)
+block value24()
+  value24:u64 = const() {"value":0}
+  ret(value24)
+block test25(index25:u64)
+  ordinal25:u64 = const() {"value":25}
+  same25:bool = compare.eq(index25,ordinal25)
+  branch same25 value25() test26(index25)
+block value25()
+  value25:u64 = const() {"value":0}
+  ret(value25)
+block test26(index26:u64)
+  ordinal26:u64 = const() {"value":26}
+  same26:bool = compare.eq(index26,ordinal26)
+  branch same26 value26() test27(index26)
+block value26()
+  value26:u64 = const() {"value":0}
+  ret(value26)
+block test27(index27:u64)
+  ordinal27:u64 = const() {"value":27}
+  same27:bool = compare.eq(index27,ordinal27)
+  branch same27 value27() test28(index27)
+block value27()
+  value27:u64 = const() {"value":0}
+  ret(value27)
+block test28(index28:u64)
+  ordinal28:u64 = const() {"value":28}
+  same28:bool = compare.eq(index28,ordinal28)
+  branch same28 value28() test29(index28)
+block value28()
+  value28:u64 = const() {"value":0}
+  ret(value28)
+block test29(index29:u64)
+  ordinal29:u64 = const() {"value":29}
+  same29:bool = compare.eq(index29,ordinal29)
+  branch same29 value29() test30(index29)
+block value29()
+  value29:u64 = const() {"value":0}
+  ret(value29)
+block test30(index30:u64)
+  ordinal30:u64 = const() {"value":30}
+  same30:bool = compare.eq(index30,ordinal30)
+  branch same30 value30() test31(index30)
+block value30()
+  value30:u64 = const() {"value":0}
+  ret(value30)
+block test31(index31:u64)
+  jump value31()
+block value31()
+  value31:u64 = const() {"value":0}
+  ret(value31)
+end
+fn d327r_header_body(record:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(record:mutbuf)
+  first:u64 = const() {"value":1}
+  jump loop(record,first)
+block loop(r:mutbuf,i:u64)
+  words:u64 = const() {"value":32}
+  more:bool = compare.lt(i,words)
+  branch more write(r,i) done()
+block write(output:mutbuf,index:u64)
+  expected:u64 = call(index) {"function":"d327r_header_word"}
+  eight:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(index,eight)
+  wrote:u64 = call(output,at,expected) {"function":"d327r_put"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  jump loop(output,next)
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+end
+fn d327r_record_header(record:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(record:readbuf)
+  first:u64 = const() {"value":0}
+  jump loop(record,first)
+block loop(r:readbuf,i:u64)
+  words:u64 = const() {"value":32}
+  more:bool = compare.lt(i,words)
+  branch more inspect(r,i) yes()
+block inspect(saved:readbuf,index:u64)
+  expected:u64 = call(index) {"function":"d327r_header_word"}
+  eight:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(index,eight)
+  actual:u64 = call(saved,at) {"function":"d327r_word"}
+  same:bool = compare.eq(actual,expected)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index,one)
+  branch same loop(saved,next) no()
+block yes()
+  valid:bool = const() {"value":true}
+  ret(valid)
+block no()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn d327r_snapshot_matches(input:readbuf,record:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf)
+  at:usize = const() {"value":256}
+  bytes:usize = const() {"value":320320}
+  saved:readbuf = borrow.read_range(record,at,bytes)
+  same:bool = call(input,saved) {"function":"d327r_equal"}
+  _ = loan.end(saved)
+  ret(same)
+end
+fn d327r_record_tables(input:readbuf,record:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,record:readbuf)
+  first_slot:u64 = const() {"value":0}
+  first:bool = call(input,record,first_slot) {"function":"d327r_candidate_match"}
+  branch first second(input,record) no()
+block second(packet:readbuf,saved:readbuf)
+  second_slot:u64 = const() {"value":1}
+  result:bool = call(packet,saved,second_slot) {"function":"d327r_candidate_match"}
+  ret(result)
+block no()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn d327r_materialize(input:readbuf,record:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,record:mutbuf)
+  cleared:u64 = call(record) {"function":"d327r_clear"}
+  snapshot_at:usize = const() {"value":256}
+  snapshot_bytes:usize = const() {"value":320320}
+  snapshot:mutbuf = borrow.mut_range(record,snapshot_at,snapshot_bytes)
+  copied:u64 = call(input,snapshot) {"function":"d327r_copy"}
+  _ = loan.end(snapshot)
+  first_slot:u64 = const() {"value":0}
+  first:u64 = call(input,record,first_slot) {"function":"d327r_candidate_fill"}
+  second_slot:u64 = const() {"value":1}
+  second:u64 = call(input,record,second_slot) {"function":"d327r_candidate_fill"}
+  body:u64 = call(record) {"function":"d327r_header_body"}
+  zero:u64 = const() {"value":0}
+  magic:u64 = const() {"value":3553963744696748872}
+  published:u64 = call(record,zero,magic) {"function":"d327r_put"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+end
+fn d327r_word(v0:readbuf,v1:u64) -> (u64) effects(read,trap) entry(b0)
+block b0(v0:readbuf,v1:u64)
+  v2:u64 = const() {"value":0}
+  jump b1(v0,v1,v2,v2)
+block b1(v3:readbuf,v4:u64,v5:u64,v6:u64)
+  v7:u64 = const() {"value":8}
+  v8:bool = compare.lt(v6,v7)
+  branch v8 b2(v3,v4,v5,v6) b3(v3,v5)
+block b2(v9:readbuf,v10:u64,v11:u64,v12:u64)
+  v17:u64 = int.add.wrap(v10,v12)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = buffer.load(v9,v18)
+  v20:u64 = int.cast(v19) {"mode":"wrap"}
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(v12,v21)
+  v23:u64 = int.shl.checked(v20,v22)
+  v24:u64 = bit.or(v11,v23)
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(v12,v25)
+  jump b1(v9,v10,v24,v26)
+block b3(v13:readbuf,v15:u64)
+  ret(v15)
+end
+fn d327r_put(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:mutbuf,v5:u64,v6:u64,v7:u64)
+  v8:u64 = const() {"value":8}
+  v9:bool = compare.lt(v7,v8)
+  branch v9 body(v4,v5,v6,v7) done()
+block body(v10:mutbuf,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.shr.checked(v12,v15)
+  v17:u8 = int.cast(v16) {"mode":"wrap"}
+  v18:u64 = int.add.wrap(v11,v13)
+  v19:usize = int.cast(v18) {"mode":"wrap"}
+  _ = buffer.store(v10,v19,v17)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.add.wrap(v13,v20)
+  jump loop(v10,v11,v12,v21)
+block done()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
+fn d327r_clear(v0:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(v0:mutbuf)
+  v1:usize = buffer.len(v0)
+  v2:usize = const() {"value":0}
+  jump loop(v0,v1,v2)
+block loop(v3:mutbuf,v4:usize,v5:usize)
+  v6:bool = compare.lt(v5,v4)
+  branch v6 byte(v3,v4,v5) done()
+block byte(v7:mutbuf,v8:usize,v9:usize)
+  v10:u8 = const() {"value":0}
+  _ = buffer.store(v7,v9,v10)
+  v11:usize = const() {"value":1}
+  v12:usize = int.add.wrap(v9,v11)
+  jump loop(v7,v8,v12)
+block done()
+  v13:u64 = const() {"value":0}
+  ret(v13)
+end
+fn d327r_copy(v0:readbuf,v1:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(v0:readbuf,v1:mutbuf)
+  v2:usize = buffer.len(v0)
+  v3:usize = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:readbuf,v5:mutbuf,v6:usize,v7:usize)
+  v8:bool = compare.lt(v7,v6)
+  branch v8 byte(v4,v5,v6,v7) done()
+block byte(v9:readbuf,v10:mutbuf,v11:usize,v12:usize)
+  v13:u8 = buffer.load(v9,v12)
+  _ = buffer.store(v10,v12,v13)
+  v14:usize = const() {"value":1}
+  v15:usize = int.add.wrap(v12,v14)
+  jump loop(v9,v10,v11,v15)
+block done()
+  v16:u64 = const() {"value":0}
+  ret(v16)
+end
+fn d327r_equal(v0:readbuf,v1:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(v0:readbuf,v1:readbuf)
+  v2:usize = buffer.len(v0)
+  v3:usize = buffer.len(v1)
+  v4:bool = compare.eq(v2,v3)
+  v5:usize = const() {"value":0}
+  branch v4 loop(v0,v1,v2,v5) no()
+block loop(v6:readbuf,v7:readbuf,v8:usize,v9:usize)
+  v10:bool = compare.lt(v9,v8)
+  branch v10 byte(v6,v7,v8,v9) yes()
+block byte(v11:readbuf,v12:readbuf,v13:usize,v14:usize)
+  v15:u8 = buffer.load(v11,v14)
+  v16:u8 = buffer.load(v12,v14)
+  v17:usize = const() {"value":1}
+  v18:usize = int.add.wrap(v14,v17)
+  v19:bool = compare.eq(v15,v16)
+  branch v19 loop(v11,v12,v13,v18) no()
+block yes()
+  v20:bool = const() {"value":true}
+  ret(v20)
+block no()
+  v21:bool = const() {"value":false}
+  ret(v21)
+end
+fn d327r_leaf(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  retire_leaf__v1:u64 = const() {"value":1024}
+  retire_leaf__v2:bool = compare.ge(index,retire_leaf__v1)
+  retire_leaf__v3:u64 = const() {"value":1536}
+  retire_leaf__v4:bool = compare.lt(index,retire_leaf__v3)
+  retire_leaf__v5:u64 = const() {"value":1027}
+  retire_leaf__v6:bool = compare.ne(index,retire_leaf__v5)
+  retire_leaf__v7:bool = bool.and(retire_leaf__v2,retire_leaf__v4)
+  retire_leaf__v8:bool = bool.and(retire_leaf__v7,retire_leaf__v6)
+  retire_leaf__v9:u64 = const() {"value":1536}
+  retire_leaf__v10:bool = compare.ge(index,retire_leaf__v9)
+  retire_leaf__v11:u64 = const() {"value":2048}
+  retire_leaf__v12:bool = compare.lt(index,retire_leaf__v11)
+  retire_leaf__v13:bool = bool.and(retire_leaf__v10,retire_leaf__v12)
+  retire_leaf__v14:u64 = const() {"value":2560}
+  retire_leaf__v15:bool = compare.ge(index,retire_leaf__v14)
+  retire_leaf__v16:u64 = const() {"value":3072}
+  retire_leaf__v17:bool = compare.lt(index,retire_leaf__v16)
+  retire_leaf__v18:bool = bool.and(retire_leaf__v15,retire_leaf__v17)
+  retire_leaf__v19:bool = bool.or(retire_leaf__v8,retire_leaf__v13)
+  retire_leaf__v20:bool = bool.or(retire_leaf__v19,retire_leaf__v18)
+  ret(retire_leaf__v20)
+end
