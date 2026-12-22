@@ -25,6 +25,7 @@ include tools/disk_init_getcwd_owned_current_readonly.mk
 include tools/disk_init_getcwd_owned_current_fstat.mk
 include tools/disk_init_getcwd_owned_current_pio.mk
 include tools/disk_init_getcwd_owned_current_stat.mk
+include tools/vfs_path_stat_root.mk
 include tools/uname64.mk
 include tools/brk_components.mk
 include tools/vm_views.mk
