@@ -3,9 +3,10 @@
 """Run native double-indirect ext2 directory lookup on actual PC/Q35 guests.
 
 The original four-MiB snapshot, native call sites, register checks and complete
-byte observer are retained. Seven pathname literals select the independently
-authored raw-format directory fixture. This is neither fsck/Linux execution nor
-the default kernel, and triple-indirect guest execution is not claimed.
+byte observer are retained. Seven pathname literals select either the default
+independently authored raw-format directory or, with --e2fsprogs, a fresh
+fsck-clean directory whose target is independently read by debugfs. Neither
+mode executes Linux or the default kernel; both select double-indirect lookup.
 """
 from __future__ import annotations
 
@@ -36,18 +37,23 @@ PATH_REPLACEMENTS = (
     ('path_sparse', '/sparse.bin', '/first'),
     ('path_missing', '/nested/no-such-entry', '/no-such-entry'),
 )
+E2FSPROGS_PATH_REPLACEMENTS = tuple(
+    (label, old, '/no-such-entry' if label == 'path_missing' else '/tiny.txt')
+    for label, old, _ in PATH_REPLACEMENTS
+)
 
 
-def derive_observer(before: bytes) -> tuple[bytes, dict]:
+def derive_observer(before: bytes, *, e2fsprogs: bool = False) -> tuple[bytes, dict]:
     """Change exact pathname data only; retain every other source byte."""
+    replacements = E2FSPROGS_PATH_REPLACEMENTS if e2fsprogs else PATH_REPLACEMENTS
     after = before
-    for label, old, new in PATH_REPLACEMENTS:
+    for label, old, new in replacements:
         source = (label + ': .ascii "' + old + '"\n').encode()
         target = (label + ': .ascii "' + new + '"\n').encode()
         assert after.count(source) == 1, label
         after = after.replace(source, target, 1)
     stripped_before, stripped_after = before, after
-    for label, old, new in PATH_REPLACEMENTS:
+    for label, old, new in replacements:
         marker = (label + ': .ascii "<PATH>"\n').encode()
         stripped_before = stripped_before.replace(
             (label + ': .ascii "' + old + '"\n').encode(), marker, 1)
@@ -58,9 +64,9 @@ def derive_observer(before: bytes) -> tuple[bytes, dict]:
                  b'.set OUTPUT_BYTES, 131072\n', b'.set REQUEST_COUNT, 8\n'):
         assert before.count(line) == after.count(line) == 1
     return after, dict(original_sha256=sha(before), derived_sha256=sha(after),
-                       pathname_literals_changed=len(PATH_REPLACEMENTS),
+                       pathname_literals_changed=len(replacements),
                        replacements=[dict(label=a, before=b, after=c)
-                                     for a, b, c in PATH_REPLACEMENTS],
+                                     for a, b, c in replacements],
                        all_other_source_bytes_identical=True,
                        original_guest_windows_unchanged=True,
                        original_instruction_source_unchanged=True)
@@ -90,6 +96,49 @@ def expected_requests(fixture: directory.DirectoryFixture) -> list[dict]:
     return [dict(request=request, result=len(data) if error is None else error,
                  payload=data, output=data + b'\xa5' * (support.OUTPUT_BYTES - len(data)))
             for request, data, error in rows]
+
+
+def expected_e2fsprogs_requests(manifest: dict) -> list[dict]:
+    """Use the fsck-checked image's independent debugfs stat/dump metadata."""
+    assert manifest['block_size'] == 1024
+    assert manifest['fsck_verified'] and manifest['fsck_exit_code'] == 0
+    assert manifest['independent_debugfs_bmap_verified']
+    assert manifest['independent_debugfs_stat_verified']
+    assert manifest['independent_debugfs_dump_verified']
+    assert not manifest['native_parser_used_for_fixture']
+    n = manifest['block_size'] // 4
+    assert 12 + n <= manifest['target_logical_block'] < 12 + n + n * n
+    image = Path(manifest['image']).read_bytes()
+    payload = Path(manifest['target_payload']).read_bytes()
+    assert len(image) == manifest['image_bytes']
+    assert sha(image) == manifest['image_sha256']
+    assert sha(payload) == manifest['target_payload_sha256']
+    assert len(payload) == manifest['target_metadata'][2] >= 31
+    assert manifest['target_metadata'][3] == manifest['root_metadata'][3] == 1024
+    assert manifest['root_metadata'][2] == manifest['directory_logical_blocks'] * 1024
+    cross = 12 * manifest['block_size'] - 7
+    stat = struct.pack('<6Q', *manifest['target_metadata'])
+    root = struct.pack('<6Q', *manifest['root_metadata'])
+    rows = (
+        (support.request(0, 0, 0, '/tiny.txt'), stat, None),
+        (support.request(1, 0, support.OUTPUT_BYTES, '/tiny.txt'), payload, None),
+        (support.request(1, cross, 8192, '/tiny.txt'), payload[cross:cross + 8192], None),
+        (support.request(1, len(payload) - 31, 64, '/tiny.txt'), payload[-31:], None),
+        (support.request(1, len(payload) + 13, 128, '/tiny.txt'), b'', None),
+        (support.request(1, 0, support.OUTPUT_BYTES, '/tiny.txt'), payload, None),
+        (support.request(1, 0, 4096, '/no-such-entry'), b'', (1 << 64) - 2),
+        (support.request(0, 0, 0, '/'), root, None),
+    )
+    assert all(len(data) <= support.OUTPUT_BYTES for _, data, _ in rows)
+    return [dict(request=request, result=len(data) if error is None else error,
+                 payload=data, output=data + b'\xa5' * (support.OUTPUT_BYTES - len(data)))
+            for request, data, error in rows]
+
+
+def e2fsprogs_fixture_module():
+    # The default synthetic mode retains its original dependency set.
+    import test_ext2_large_directories_e2fsprogs
+    return test_ext2_large_directories_e2fsprogs
 
 
 def observe(trace: bytes, disk: bytes, expected: list[dict], binding: dict) -> dict:
@@ -155,31 +204,57 @@ def observe(trace: bytes, disk: bytes, expected: list[dict], binding: dict) -> d
                 controlled_context_fields=sorted(controlled), results=results)
 
 
-def source_paths() -> set[Path]:
-    return original.source_paths() | {
+def source_paths(*, e2fsprogs: bool = False) -> set[Path]:
+    paths = original.source_paths() | {
         Path(__file__).resolve(), Path(directory.__file__).resolve(),
         Path(directory.native.__file__).resolve(),
     }
+    if e2fsprogs:
+        paths.add(Path(e2fsprogs_fixture_module().__file__).resolve())
+    return paths
 
 
-def run_board(output: Path, board: str, qemu: Path, built: dict) -> dict:
+def run_board(output: Path, board: str, qemu: Path, built: dict, *,
+              e2fsprogs: bool = False, fixture_tools: dict | None = None) -> dict:
     output.mkdir()
     report = dict(board=board, block_size=1024, directory_tier='double', status='FAIL',
                   image_sha256=built['image']['sha256'], guest_launch_attempted=False,
-                  linux_execution=False, fsck_validation=False)
+                  linux_execution=False, fsck_validation=False, fsck_clean=False,
+                  fixture_mode='e2fsprogs' if e2fsprogs else 'synthetic')
 
     def save():
         support.write_json(output / 'board-report.json', report)
 
     try:
         original.verify_build(built)
-        fixture = directory.make_fixture(1024, 'double')
-        assert len(fixture.image) < support.IMAGE_BYTES
-        initial = fixture.image + bytes(support.IMAGE_BYTES - len(fixture.image))
+        if e2fsprogs:
+            manifest = e2fsprogs_fixture_module().generate(
+                output / 'clean-fixture', 1024, built['image_frozen_monotonic_ns'])
+            original_disk = Path(manifest['image']).read_bytes()
+            assert len(original_disk) == 2 * 1024 * 1024
+            expected = expected_e2fsprogs_requests(manifest)
+            baseline = json.loads(Path(manifest['baseline_manifest']).read_bytes())
+            assert fixture_tools is not None
+            for name in ('mke2fs', 'debugfs', 'e2fsck'):
+                assert baseline['tools'][name] == {
+                    key: fixture_tools[name][key] for key in ('path', 'sha256')}
+            assert baseline['created_monotonic_ns'] > built['image_frozen_monotonic_ns']
+            report.update(fsck_validation=True, fsck_clean=True,
+                          e2fsprogs_tools=fixture_tools,
+                          fixture_created_monotonic_ns=baseline['created_monotonic_ns'])
+        else:
+            fixture = directory.make_fixture(1024, 'double')
+            original_disk = fixture.image
+            expected = expected_requests(fixture)
+            manifest = fixture.manifest()
+        assert len(original_disk) < support.IMAGE_BYTES
+        padding = bytes(support.IMAGE_BYTES - len(original_disk))
+        initial = original_disk + padding
         disk = output / 'disk.img'
         disk.write_bytes(initial)
-        expected = expected_requests(fixture)
-        support.write_json(output / 'fixture.json', fixture.manifest())
+        assert disk.read_bytes()[:len(original_disk)] == original_disk
+        assert disk.read_bytes()[len(original_disk):] == padding
+        support.write_json(output / 'fixture.json', manifest)
         support.write_json(output / 'expected-requests.json', dict(requests=[
             dict(request_hex=row['request'].hex(), result=row['result'],
                  payload_hex=row['payload'].hex(), output_sha256=sha(row['output']))
@@ -202,7 +277,10 @@ def run_board(output: Path, board: str, qemu: Path, built: dict) -> dict:
                 '-device', 'isa-debugcon,iobase=0xea,chardev=trace',
                 '-device', 'isa-debug-exit,iobase=0xf4,iosize=4']
         assert all(',' not in str(path) for path in (debug, trace))
-        report.update(fixture=fixture.manifest(), initial_disk_sha256=sha(initial),
+        report.update(fixture=manifest, initial_disk_sha256=sha(initial),
+                      original_disk_bytes=len(original_disk),
+                      original_disk_sha256=sha(original_disk),
+                      zero_padding_bytes=len(padding), zero_padding_sha256=sha(padding),
                       padded_disk_bytes=len(initial), command=argv, timeout_seconds=180,
                       guest_started_monotonic_ns=time.monotonic_ns(),
                       guest_launch_attempted=True)
@@ -228,6 +306,10 @@ def run_board(output: Path, board: str, qemu: Path, built: dict) -> dict:
         assert debug.read_bytes() == b'EXT2_PASS\n', debug.read_bytes()
         observation = observe(trace.read_bytes(), initial, expected, built['executable_binding'])
         assert disk.read_bytes() == initial
+        if e2fsprogs:
+            assert Path(manifest['image']).read_bytes() == original_disk
+            assert sha(Path(manifest['target_payload']).read_bytes()) == manifest['target_payload_sha256']
+            assert expected_e2fsprogs_requests(manifest) == expected
         original.verify_build(built)
         report.update(status='PASS', observation=observation,
                       final_disk_bytes_compared=len(initial), trace=support.identity(trace),
@@ -249,6 +331,8 @@ def main() -> int:
     parser.add_argument('--qemu', required=True)
     parser.add_argument('--qemu-binary', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--e2fsprogs', action='store_true',
+                        help='Generate a fresh fsck-clean e2fsprogs directory for each board')
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -257,7 +341,9 @@ def main() -> int:
                   component_guest_qualified=False, guest_results=[],
                   boards=['pc', 'q35'], block_sizes=[1024], directory_tiers=['double'],
                   triple_indirect_guest_qualified=False, filesystem_writes=False,
-                  fsck_validation=False, linux_execution=False, default_boot_integrated=False,
+                  fixture_mode='e2fsprogs' if args.e2fsprogs else 'synthetic',
+                  fsck_validation=False, fsck_clean=False,
+                  linux_execution=False, default_boot_integrated=False,
                   assembly_role='Original Multiboot, requests, ABI checks and byte observer; pathname data changed',
                   native_hia_role='PCI virtio initialization, sector snapshot and ext2 lookup/stat/pread')
     try:
@@ -269,14 +355,14 @@ def main() -> int:
                          parser=views_dir / 'compiler-rebuilt-2')
         qemu, qemu_binary = executable(args.qemu), executable(args.qemu_binary)
         assert sha(qemu_binary.read_bytes()) == QEMU_SHA256
-        paths = source_paths()
+        paths = source_paths(e2fsprogs=args.e2fsprogs)
         sources = {str(path.relative_to(ROOT)): path.read_bytes() for path in paths}
         for name, data in sources.items():
             target = output / 'inputs' / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
         observer_path = str(support.FIXTURE.relative_to(ROOT))
-        observer, transformation = derive_observer(sources[observer_path])
+        observer, transformation = derive_observer(sources[observer_path], e2fsprogs=args.e2fsprogs)
         candidate = output / 'candidate'
         # Original build() deliberately reads its observer and linker from the
         # copied input tree beside its build directory. The preserved input
@@ -291,7 +377,13 @@ def main() -> int:
                      qemu_binary=qemu_binary, kernel_compiler=compilers['snapshot'],
                      views_compiler=compilers['parser'])
         tools.update({name: executable(name) for name in ('as', 'ld', 'objcopy', 'objdump')})
+        if args.e2fsprogs:
+            fixture_module = e2fsprogs_fixture_module()
+            tools.update({name: fixture_module.base.executable(name)
+                          for name in ('mke2fs', 'debugfs', 'e2fsck')})
         identities = {name: support.identity(path) for name, path in tools.items()}
+        fixture_tools = ({name: identities[name] for name in ('mke2fs', 'debugfs', 'e2fsck')}
+                         if args.e2fsprogs else None)
         report.update(compiler_qualifications=qualifications, tools=identities,
                       source_inputs={name: sha(data) for name, data in sources.items()},
                       observer_transformation=transformation)
@@ -306,7 +398,8 @@ def main() -> int:
         for board in ('pc', 'q35'):
             case = output / board
             try:
-                run_board(case, board, qemu, built)
+                run_board(case, board, qemu, built, e2fsprogs=args.e2fsprogs,
+                          fixture_tools=fixture_tools)
             finally:
                 receipt = case / 'board-report.json'
                 if receipt.is_file():
@@ -315,6 +408,9 @@ def main() -> int:
             print(board, 'double directory PASS', flush=True)
         assert len(report['guest_results']) == 2
         assert all(row['status'] == 'PASS' for row in report['guest_results'])
+        if args.e2fsprogs:
+            assert all(row['fsck_clean'] and row['fixture']['fsck_exit_code'] == 0
+                       for row in report['guest_results'])
         original.verify_build(built)
         assert {name: support.identity(path) for name, path in tools.items()} == identities
         assert {str(path.relative_to(ROOT)): path.read_bytes() for path in paths} == sources
@@ -322,8 +418,10 @@ def main() -> int:
         assert qualifications['parser'] == original.views_bootstrap.validate_compiler(views_dir)
         assert all((output / 'inputs' / name).read_bytes() == data for name, data in sources.items())
         assert (candidate / 'inputs' / observer_path).read_bytes() == observer
-        assert derive_observer(support.FIXTURE.read_bytes()) == (observer, transformation)
+        assert derive_observer(support.FIXTURE.read_bytes(), e2fsprogs=args.e2fsprogs) == (observer, transformation)
         report.update(status='PASS', component_guest_qualified=True,
+                      fsck_validation=args.e2fsprogs, fsck_clean=args.e2fsprogs,
+                      fsck_clean_images=2 if args.e2fsprogs else 0,
                       successful_guests=2, parser_calls=16, native_snapshot_calls=2,
                       native_sector_reads=2 * support.SECTORS,
                       whole_disk_bytes_compared=2 * support.IMAGE_BYTES,
