@@ -1,0 +1,33 @@
+{
+  "schema": "heptakernel.linux-dirent64-reference-evidence.v1",
+  "baseline_linux": {
+    "version": "7.3.4",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "source_url": "https://github.com/gregkh/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/fs/readdir.c"
+  },
+  "actual_host_kernel": "6.18.64",
+  "actual_host_syscall": 217,
+  "actual_linux_calls_in_failed_r1": 3,
+  "actual_linux_calls_in_completed_r2": 57,
+  "total_actual_linux_calls": 60,
+  "hia_compiler_invocations": 0,
+  "native_hia_calls": 0,
+  "guest_executions": 0,
+  "pinned_linux_734_executions": 0,
+  "original_failed_assumption": "EINVAL due to insufficient output capacity preserves file position zero",
+  "observed_counterexample": {
+    "count": 0,
+    "return_value": -1,
+    "errno": 22,
+    "file_position_before": 0,
+    "file_position_after": 853254792704469900
+  },
+  "completed_scope": "Whole output-buffer, preserved alignment padding, bounded complete-record prefix, opaque-cookie resume, duplicate-FD shared cursor, EOF and retry without lost records on the actual host filesystem.",
+  "limitations": [
+    "Source review covers the pinned 7.3.4 implementation; actual syscalls ran on host 6.18.64.",
+    "The resident HIA emitter does not yet establish filesystem position ownership, FD lifecycle, user-fault or syscall integration.",
+    "The revised test records backend-defined error positions rather than treating unchanged batch progress as a complete Linux f_pos guarantee."
+  ],
+  "full_linux_acceptance": "HOLD"
+}
+
