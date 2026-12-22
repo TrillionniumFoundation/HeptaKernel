@@ -1,0 +1,9 @@
+# Current103 owned-open source validation, revision 2
+
+The corrected current103 consumer passed 15 source and refusal tests. Two ordinary user-input ELF programs were actually assembled and linked, and the complete original Python memory model was exercised. This batch performed zero kernel HIA compilations, zero kernel-native executions and zero guest executions. Actual current103 image and guest qualification remain pending.
+
+Independent review reproduced a module-binding gap in revision 1: replacing the original runner oracle module could leave the former checks satisfied. Revision 2 requires `original.oracle is oracle`; its additional test really replaces the module and requires refusal. Revision 1's exact archive is retained here as historical evidence, not as the accepted consumer. The unchanged predecessor files and actual r2 candidate identities are recorded in the original `report.json`.
+
+`source-evidence-r2.tar.xz` contains all five corrected source files and all eleven original evidence files, including exact commands and raw outputs. Every archive member was read back; every r2 member matched its source file byte for byte. The r1 evidence members were also compared with retained original files. `publication.json` records sizes, SHA-256 hashes and member inventories for both archives. `entrypoints-check.json` records the integrated full-Make dry runs and YAML/bash syntax validation. These checks do not execute guests.
+
+The independent working tree began at 3db82b4 and includes the listed current103 additions. Concurrent main commits 6ee9679 (bootstrap preflight) d0d9f99 (ext2 large directories), and 3040f4d (fsck-clean ext2 fixtures) were preserved when publishing but were not in this source execution. This batch does not qualify all of the current main tree. Full Linux acceptance remains HOLD.

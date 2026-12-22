@@ -30,6 +30,7 @@ include tools/vfs_frame_path_stat_root.mk
 include tools/disk_init_path_stat_root_successor.mk
 include tools/disk_init_path_stat_root_current.mk
 include tools/disk_init_path_stat_root_current_boot_stack.mk
+include tools/disk_init_path_stat_root_current_owned_open.mk
 include tools/uname64.mk
 include tools/brk_components.mk
 include tools/vm_views.mk
