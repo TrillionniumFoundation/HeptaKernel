@@ -3566,6 +3566,7 @@ include tools/directory_workspace327_lease.mk
 
 include tools/default_task_callback_complete_tls_v5.mk
 include tools/ext2_dir_owned_count_budget.mk
+include tools/ext2_dir_count_budget_guest.mk
 
 # Ordinary domain bootstrap with explicit owner v2 and saved-only replay.
 -include tools/default_task_domain_bootstrap_v1.mk

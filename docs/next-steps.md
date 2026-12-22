@@ -29,9 +29,17 @@ published at `aaccc8317eb8fea9a7ec979dcbd72173840b5e82`. It retains the complete
 raw160 and saved128 while deriving the signed-low32 internal budget capped at
 4,096 bytes. Its two real User-view compilations, 14 source/model controls and
 [independent 74-input / 171-control-input readback](../validation/native-ext2-dir-owned-count-budget-20261222/root-review/root-independent-review.md)
-pass. This is the selected perimeter for the new real CPL3 campaign; the earlier
-count32-only compilation remains historical. Large-directory whole-call Linux
-equality and default routing require their own subsequent integration.
+pass. Its [complete device campaign](native-ext2-dir-count-budget-guest.md) now
+adds 24 fresh graph compilations and sixteen normal PC/Q35 boots: 72 requests,
+310 actual native returns and 90,140 physical sector reads, with 229 frozen
+inputs and eight new 99,952-byte full stack bounds. Root and independent saved
+readers pass without new execution. Original full-width raw counts, separate
+internal budgets, negative/zero provider outcomes and complete retained walks
+are checked. This remains the selected perimeter for real CPL3 integration;
+the earlier count32-only compilation remains historical. A whole-call outer
+continuation must preserve one original request, cross-batch predecessor writes,
+aggregate complete-record results and exclusive OFD commits across both the
+4,096-byte and 64-record limits. Default routing remains a separate boundary.
 
 The complete [nonzero-TLS PIT guest](native-tls-taskpair-pit-v3-guest-20261222.md)
 now qualifies eight normal PC/Q35 boots with 76 actual IRQs and 68 selected-task
@@ -790,15 +798,18 @@ See [the native qualification and commands](native-ext2-dir-fd-owner-native.md),
 The next dependency chain is concrete:
 
 1. Run the compiled [six-register-word captured-frame copy transaction](native-ext2-dir-owned-copyout.md) with the real owned-page planner and privileged transfer terminal in a CPL3 guest. Preserve legitimate negative/zero cursor progress, ordered field writes, complete-record replay and final architectural publication.
-2. Execute the separately compiled [count-budget perimeter](native-ext2-dir-owned-count-budget.md) in that CPL3 campaign, including high32 arguments, signed-int count conversion, valid counts above 4,096, first-live refusal and EOF. Its source/model and component compilation gates now pass; actual caller/terminal and architectural-return observations remain to be produced.
+2. Carry the [qualified count-budget device graph](native-ext2-dir-count-budget-guest.md) into that CPL3 campaign. Its sixteen mapped supervisor guests now observe actual caller/terminal execution, high32 arguments, signed-int conversion, counts above 4,096, first-live refusal and EOF. Genuine CPL3 architectural capture/return and a one-publication outer continuation across byte/record limits remain to be integrated.
 3. Compose the qualified 327-page RAM admission, zero/retain and mapping graph with complete loader retirement, guarded physical activation and a lifetime lease. The original 256-page contracts remain unchanged.
 4. Establish one authoritative FD/OFD graph across all default allocator, replacement, close_range, exec-pin and terminal cleanup routes, then qualify pathname openat and a new default image.
 
 The [coordinator cold CI](../validation/native-ext2-dir-emit-batch-ci-terminal-20261222/README.md) and [owner cold CI](../validation/native-ext2-dir-fd-owner-ci-terminal-20261222/README.md) have both completed their actual hosted runs, including all six original compiler bootstraps and their native/saved campaigns. The terminal reviews bind their original reports and artifact contents; these CI totals remain separate from the twelve guest boots above. Coverage remains 41 IN_PROGRESS and 381 NOT_IMPLEMENTED syscalls, with all 17 full-system gates pending and full_rewrite_complete=false.
 
-The extended owner workflow now contains 29 stages, including the unified
-12-guest campaign and both original-copyout and selected-count-budget source/model
-checks. Its 224-minute budget covers all 20 logged deadlines, archival and the
-original preparation reserve. The [count-budget CI addition](../validation/native-ext2-dir-owned-count-budget-ci-20261222/README.md)
-retains 24 local Bash syntax checks and six parsed Python blocks. Actual hosted
-execution and terminal artifacts are recorded separately for each exact commit.
+The extended owner workflow now contains 33 steps, including the original
+12-guest campaign, source/model checks and the new sixteen-guest count matrix.
+Its 294-minute budget covers all 24 logged deadlines totaling 16,140 seconds,
+plus the original 1,500-second preparation/archive allowance. Local validation
+retains 28 Bash syntax checks, six parsed Python blocks and trigger coverage for
+all 229 guest inputs in both event filters. The earlier
+[count-budget CI addition](../validation/native-ext2-dir-owned-count-budget-ci-20261222/README.md)
+retains its original identity. Actual hosted execution and terminal artifacts
+are recorded separately for each exact commit.

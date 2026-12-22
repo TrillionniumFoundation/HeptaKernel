@@ -46,6 +46,27 @@ preserves the new matrix and both saved readers. R2 retains its original
 222-input identity. The interrupted R3 lost its unsealed raw records during
 executor replacement and contributes no replayable qualification.
 
+## Bounded directory count device execution — 2026-12-22
+
+The [published HIA count-budget perimeter](docs/native-ext2-dir-count-budget-guest.md)
+now runs in the complete twelve-object device graph. Its eight fixed families
+pass on both PC and Q35: **16 boots, 72 requests, 310 actual native returns and
+90,140 physical sector reads**. Counts 4097, 65536 and INT_MAX, signed-negative
+and high32 words, FD/type error ordering, a retained dup cursor, mapped page
+crossing and the complete 81-record real directory are observed byte for byte.
+Original raw/saved RDX64 remains intact while the internal bounded request is
+bound independently.
+
+The graph made 24 fresh HIA compilations; guest admission adds one Core compile
+and one gate call. All 229 source inputs and eight new complete stack proofs
+are bound. Both saved readers pass with zero new execution. The original
+analyzer and margin policy require 99,952 bytes per linked case. The main Make
+and CI paths now run this graph and complete sixteen-guest matrix. The source,
+model, ordinary gate, physical device returns and saved readbacks retain their
+separate counts. The remaining whole-call integration must preserve one public
+request and cross-batch `d_off` ordering across the internal 4,096-byte/64-record
+boundaries; actual CPL3 routing and exclusive physical lifetime remain separate.
+
 ## Native 327-page directory workspace retirement — 2026-12-22
 
 The [complete retirement graph](docs/native-directory-workspace327-retirement-qualification.md)
