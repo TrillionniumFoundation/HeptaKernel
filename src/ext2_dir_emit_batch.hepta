@@ -1,0 +1,263 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_ext2_dir_emit_batch)
+import native_ext2_dir_linear(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_ext2_dir_snapshot(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_dirent64_batch(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_ext2_dir_emit_batch(start_image:readbuf,start_context:mutbuf,start_output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_image:readbuf,start_context:mutbuf,start_output:mutbuf)
+  v0:usize = buffer.len(start_context)
+  v1:usize = const() {"value":1312896}
+  v2:bool = compare.eq(v0,v1)
+  branch v2 controls(start_image,start_context,start_output) invalid()
+block controls(controls_image:readbuf,controls_context:mutbuf,controls_output:mutbuf)
+  v3:u64 = const() {"value":0}
+  v4:u64 = call(controls_context,v3) {"function":"edc_request_word"}
+  v5:u64 = const() {"value":8}
+  v6:u64 = call(controls_context,v5) {"function":"edc_request_word"}
+  v7:u64 = const() {"value":16}
+  v8:u64 = call(controls_context,v7) {"function":"edc_request_word"}
+  v9:usize = buffer.len(controls_output)
+  v10:u64 = int.cast(v9) {"mode":"wrap"}
+  v11:u64 = const() {"value":2147483647}
+  v12:bool = compare.le(v8,v11)
+  v13:bool = compare.le(v8,v10)
+  v14:bool = bool.and(v12,v13)
+  branch v14 query(controls_image,controls_context,controls_output,v4,v6,v8) invalid()
+block query(query_image:readbuf,query_context:mutbuf,query_output:mutbuf,query_inode:u64,query_cursor:u64,query_capacity:u64)
+  v15:u64 = const() {"value":32}
+  v16:u64 = const() {"value":8}
+  v17:u32 = call(query_context,v15,query_inode,v16) {"function":"edc_write_word"}
+  v18:usize = const() {"value":32}
+  v19:usize = const() {"value":8}
+  v20:readbuf = borrow.read_range(query_context,v18,v19)
+  v21:usize = const() {"value":128}
+  v22:usize = const() {"value":1048576}
+  v23:mutbuf = borrow.mut_range(query_context,v21,v22)
+  v24:u64 = call(query_image,v20,v23) {"function":"native_ext2_dir_linear"}
+  _ = loan.end(v23)
+  _ = loan.end(v20)
+  v25:u64 = const() {"value":9223372036854775808}
+  v26:bool = compare.lt(v24,v25)
+  branch v26 metadata(query_image,query_context,query_output,query_cursor,query_capacity,v24) returned(v24)
+block metadata(metadata_image:readbuf,metadata_context:mutbuf,metadata_output:mutbuf,metadata_cursor:u64,metadata_capacity:u64,metadata_size:u64)
+  v27:u64 = const() {"value":1048}
+  v28:u64 = const() {"value":4}
+  v29:u64 = call(metadata_image,v27,v28) {"function":"edc_read_word"}
+  v30:u64 = const() {"value":1024}
+  v31:u64 = const() {"value":4}
+  v32:u64 = call(metadata_image,v30,v31) {"function":"edc_read_word"}
+  v33:u64 = const() {"value":1120}
+  v34:u64 = const() {"value":4}
+  v35:u64 = call(metadata_image,v33,v34) {"function":"edc_read_word"}
+  v36:u64 = const() {"value":1024}
+  v37:u64 = int.shl.checked(v36,v29)
+  v38:u64 = const() {"value":2}
+  v39:u64 = bit.and(v35,v38)
+  v40:u64 = const() {"value":0}
+  v41:bool = compare.ne(v39,v40)
+  v42:u64 = const() {"value":1}
+  v43:u64 = const() {"value":0}
+  v44:u64 = select(v41,v42,v43)
+  v45:u64 = const() {"value":64}
+  v46:u64 = const() {"value":0}
+  v47:u64 = const() {"value":40}
+  v48:u64 = const() {"value":8}
+  v49:u32 = call(metadata_context,v47,v37,v48) {"function":"edc_write_word"}
+  v50:u64 = const() {"value":48}
+  v51:u64 = const() {"value":8}
+  v52:u32 = call(metadata_context,v50,metadata_cursor,v51) {"function":"edc_write_word"}
+  v53:u64 = const() {"value":56}
+  v54:u64 = const() {"value":8}
+  v55:u32 = call(metadata_context,v53,v32,v54) {"function":"edc_write_word"}
+  v56:u64 = const() {"value":64}
+  v57:u64 = const() {"value":8}
+  v58:u32 = call(metadata_context,v56,v44,v57) {"function":"edc_write_word"}
+  v59:u64 = const() {"value":72}
+  v60:u64 = const() {"value":8}
+  v61:u32 = call(metadata_context,v59,v45,v60) {"function":"edc_write_word"}
+  v62:u64 = const() {"value":80}
+  v63:u64 = const() {"value":8}
+  v64:u32 = call(metadata_context,v62,v46,v63) {"function":"edc_write_word"}
+  jump snapshot(metadata_context,metadata_output,metadata_cursor,metadata_capacity,metadata_size)
+block snapshot(snapshot_context:mutbuf,snapshot_output:mutbuf,snapshot_cursor:u64,snapshot_capacity:u64,snapshot_size:u64)
+  v65:usize = const() {"value":128}
+  v66:usize = const() {"value":1048576}
+  v67:readbuf = borrow.read_range(snapshot_context,v65,v66)
+  v68:usize = const() {"value":40}
+  v69:usize = const() {"value":48}
+  v70:mutbuf = borrow.mut_range(snapshot_context,v68,v69)
+  v71:usize = const() {"value":1048704}
+  v72:usize = const() {"value":264192}
+  v73:mutbuf = borrow.mut_range(snapshot_context,v71,v72)
+  v74:u64 = call(v67,v70,v73,snapshot_size) {"function":"edc_snapshot_call"}
+  _ = loan.end(v73)
+  _ = loan.end(v70)
+  _ = loan.end(v67)
+  v75:u64 = const() {"value":9223372036854775808}
+  v76:bool = compare.lt(v74,v75)
+  branch v76 counted(snapshot_context,snapshot_output,snapshot_cursor,snapshot_capacity,snapshot_size,v74) returned(v74)
+block counted(counted_context:mutbuf,counted_output:mutbuf,counted_cursor:u64,counted_capacity:u64,counted_size:u64,counted_count:u64)
+  v77:u64 = const() {"value":0}
+  v78:bool = compare.ne(counted_count,v77)
+  branch v78 first_live(counted_context,counted_output,counted_cursor,counted_capacity,counted_size,counted_count) eof(counted_context)
+block eof(eof_context:mutbuf)
+  v79:u64 = const() {"value":48}
+  v80:u64 = call(eof_context,v79) {"function":"edc_request_word"}
+  v81:u64 = const() {"value":8}
+  v82:u64 = const() {"value":8}
+  v83:u32 = call(eof_context,v81,v80,v82) {"function":"edc_write_word"}
+  v84:u64 = const() {"value":0}
+  ret(v84)
+block first_live(first_live_context:mutbuf,first_live_output:mutbuf,first_live_cursor:u64,first_live_capacity:u64,first_live_size:u64,first_live_count:u64)
+  v85:usize = const() {"value":128}
+  v86:usize = const() {"value":1048576}
+  v87:readbuf = borrow.read_range(first_live_context,v85,v86)
+  v88:u64 = call(v87,first_live_cursor,first_live_size) {"function":"edc_first_live"}
+  _ = loan.end(v87)
+  v89:u64 = const() {"value":0}
+  v90:u64 = const() {"value":88}
+  v91:u64 = const() {"value":8}
+  v92:u32 = call(first_live_context,v90,first_live_count,v91) {"function":"edc_write_word"}
+  v93:u64 = const() {"value":96}
+  v94:u64 = const() {"value":8}
+  v95:u32 = call(first_live_context,v93,v89,v94) {"function":"edc_write_word"}
+  v96:u64 = const() {"value":104}
+  v97:u64 = const() {"value":8}
+  v98:u32 = call(first_live_context,v96,v88,v97) {"function":"edc_write_word"}
+  v99:u64 = const() {"value":112}
+  v100:u64 = const() {"value":8}
+  v101:u32 = call(first_live_context,v99,first_live_capacity,v100) {"function":"edc_write_word"}
+  jump emitter(first_live_context,first_live_output,first_live_count)
+block emitter(emitter_context:mutbuf,emitter_output:mutbuf,emitter_count:u64)
+  v102:usize = const() {"value":1048704}
+  v103:usize = const() {"value":264192}
+  v104:readbuf = borrow.read_range(emitter_context,v102,v103)
+  v105:usize = const() {"value":88}
+  v106:usize = const() {"value":32}
+  v107:mutbuf = borrow.mut_range(emitter_context,v105,v106)
+  v108:u64 = call(v104,v107,emitter_output,emitter_count) {"function":"edc_emit_call"}
+  _ = loan.end(v107)
+  _ = loan.end(v104)
+  v109:u64 = const() {"value":104}
+  v110:u64 = call(emitter_context,v109) {"function":"edc_request_word"}
+  v111:u64 = const() {"value":8}
+  v112:u64 = const() {"value":8}
+  v113:u32 = call(emitter_context,v111,v110,v112) {"function":"edc_write_word"}
+  ret(v108)
+block returned(returned_result:u64)
+  ret(returned_result)
+block invalid()
+  v114:u64 = const() {"value":18446744073709551594}
+  ret(v114)
+end
+fn edc_snapshot_call(start_directory:readbuf,start_request:mutbuf,start_slots:mutbuf,start_size:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_directory:readbuf,start_request:mutbuf,start_slots:mutbuf,start_size:u64)
+  v115:usize = const() {"value":0}
+  v116:usize = int.cast(start_size) {"mode":"wrap"}
+  v117:readbuf = borrow.read_range(start_directory,v115,v116)
+  v118:u64 = call(v117,start_request,start_slots) {"function":"native_ext2_dir_snapshot"}
+  _ = loan.end(v117)
+  ret(v118)
+end
+fn edc_emit_call(start_slots:readbuf,start_request:mutbuf,start_output:mutbuf,start_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_slots:readbuf,start_request:mutbuf,start_output:mutbuf,start_count:u64)
+  v119:u64 = const() {"value":4128}
+  v120:u64 = int.mul.wrap(start_count,v119)
+  v121:usize = int.cast(v120) {"mode":"wrap"}
+  v122:usize = const() {"value":0}
+  v123:readbuf = borrow.read_range(start_slots,v122,v121)
+  v124:u64 = call(v123,start_request,start_output) {"function":"native_linux_dirent64_batch"}
+  _ = loan.end(v123)
+  ret(v124)
+end
+fn edc_first_live(start_directory:readbuf,start_cursor:u64,start_size:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_directory:readbuf,start_cursor:u64,start_size:u64)
+  jump scan(start_directory,start_cursor,start_size)
+block scan(scan_directory:readbuf,scan_cursor:u64,scan_size:u64)
+  v125:bool = compare.lt(scan_cursor,scan_size)
+  branch v125 inode(scan_directory,scan_cursor,scan_size) done(scan_cursor)
+block inode(inode_directory:readbuf,inode_cursor:u64,inode_size:u64)
+  v126:u64 = const() {"value":4}
+  v127:u64 = call(inode_directory,inode_cursor,v126) {"function":"edc_read_word"}
+  v128:u64 = const() {"value":0}
+  v129:bool = compare.ne(v127,v128)
+  branch v129 done(inode_cursor) next(inode_directory,inode_cursor,inode_size)
+block next(next_directory:readbuf,next_cursor:u64,next_size:u64)
+  v130:u64 = const() {"value":4}
+  v131:u64 = int.add.wrap(next_cursor,v130)
+  v132:u64 = const() {"value":2}
+  v133:u64 = call(next_directory,v131,v132) {"function":"edc_read_word"}
+  v134:u64 = int.add.wrap(next_cursor,v133)
+  jump scan(next_directory,v134,next_size)
+block done(done_cursor:u64)
+  ret(done_cursor)
+end
+fn edc_read_word(word_snapshot:readbuf,word_offset:u64,word_width:u64) -> (u64) effects(read,trap) entry(start)
+block start(word_snapshot:readbuf,word_offset:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  empty_word:u64 = const() {"value":0}
+  jump loop(word_snapshot,word_offset,word_width,first,empty_word)
+block loop(loop_snapshot:readbuf,loop_offset:u64,loop_width:u64,loop_index:u64,loop_word:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more read_byte(loop_snapshot,loop_offset,loop_width,loop_index,loop_word) done(loop_word)
+block read_byte(byte_snapshot:readbuf,byte_offset:u64,byte_width:u64,byte_index:u64,byte_word:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_snapshot,byte_offset,byte_width,advanced,combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn edc_request_word(word_request:mutbuf,word_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(word_request:mutbuf,word_offset:u64)
+  first:u64 = const() {"value":0}
+  empty_word:u64 = const() {"value":0}
+  jump loop(word_request,word_offset,first,empty_word)
+block loop(loop_request:mutbuf,loop_offset:u64,loop_index:u64,loop_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(loop_index,width)
+  branch more read_byte(loop_request,loop_offset,loop_index,loop_word) done(loop_word)
+block read_byte(byte_request:mutbuf,byte_offset:u64,byte_index:u64,byte_word:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_request,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_request,byte_offset,advanced,combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn edc_write_word(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64) -> (u32) effects(write,trap) entry(start)
+block start(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  jump loop(word_output,word_offset,word_value,word_width,first)
+block loop(loop_output:mutbuf,loop_offset:u64,loop_value:u64,loop_width:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more write_byte(loop_output,loop_offset,loop_value,loop_width,loop_index) done()
+block write_byte(byte_output:mutbuf,byte_offset:u64,byte_value:u64,byte_width:u64,byte_index:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_output,byte_offset,byte_value,byte_width,advanced)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

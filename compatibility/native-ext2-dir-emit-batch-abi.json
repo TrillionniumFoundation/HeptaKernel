@@ -1,0 +1,133 @@
+{
+  "schema": "heptakernel.native-ext2-dir-emit-batch-abi.v1",
+  "export": "native_ext2_dir_emit_batch",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "parameters": [
+    "image:readbuf",
+    "context:mutbuf",
+    "output:mutbuf"
+  ],
+  "scalar_register_words": 6,
+  "effect_mask": 14,
+  "metadata_contract": 1,
+  "imports": [
+    {
+      "name": "native_ext2_dir_linear",
+      "parameters": [
+        6,
+        6,
+        7
+      ]
+    },
+    {
+      "name": "native_ext2_dir_snapshot",
+      "parameters": [
+        6,
+        7,
+        7
+      ]
+    },
+    {
+      "name": "native_linux_dirent64_batch",
+      "parameters": [
+        6,
+        7,
+        7
+      ]
+    }
+  ],
+  "result": "u64 byte count or two's-complement Linux errno",
+  "batch_limit": 64,
+  "context": {
+    "exact_bytes": 1312896,
+    "control": {
+      "inode": [
+        0,
+        8
+      ],
+      "cursor": [
+        8,
+        8
+      ],
+      "capacity": [
+        16,
+        8
+      ],
+      "reserved": [
+        24,
+        8
+      ]
+    },
+    "scratch": {
+      "linear_request": [
+        32,
+        8
+      ],
+      "snapshot_request": [
+        40,
+        48
+      ],
+      "emitter_request": [
+        88,
+        32
+      ],
+      "unused_padding": [
+        120,
+        8
+      ],
+      "linear_directory": [
+        128,
+        1048576
+      ],
+      "snapshot_slots": [
+        1048704,
+        264192
+      ]
+    }
+  },
+  "capacity": "0..2147483647, at most the output view length",
+  "directory": "Original linearizer profile: complete immutable supported ext2 image, allocated directory inode, nonempty aligned payload at most 1 MiB and declared volume.",
+  "order": [
+    "Exact context shape and capacity",
+    "Original complete image/inode/block-map preflight and directory copy",
+    "Metadata derived from the validated same immutable image",
+    "Original full directory record preflight and bounded snapshot",
+    "Locate first live record after initial tombstones",
+    "Original Linux dirent64 emission",
+    "Commit only the actual emitter cookie, or EOF for zero entries"
+  ],
+  "cursor": {
+    "mapping_or_structure_error": "unchanged",
+    "positive": "next_cookie of last emitted complete record",
+    "eof": "complete directory byte length, including skipped trailing tombstones",
+    "first_name_or_capacity_error": "first live record offset after skipped leading tombstones",
+    "capacity_shortfall_after_prefix": "positive byte count; next actual unreturned live record offset"
+  },
+  "mutation": {
+    "image": "unchanged",
+    "authoritative_control": "only context[8:16] may change",
+    "scratch": "query and working regions may change even on a later refusal; callers must treat these as scratch",
+    "output": "original emitter semantics: prefix complete fields/name+NUL only; padding/suffix unchanged; zero or negative returns preserve output",
+    "reserved_and_padding": "context[24:32] and context[120:128] unchanged"
+  },
+  "ownership": [
+    "Three externally disjoint resident views; image stable and immutable for the entire call",
+    "Exclusive context and output; no concurrent mutation, observers or unmap",
+    "Only literal-constant sibling intervals are borrowed together",
+    "Private adapters trim dynamic lengths on separate already admitted roots before the original imports",
+    "No retained or returned borrowed view"
+  ],
+  "excluded": [
+    "FD/OFD resolution and ownership",
+    "faultable user-memory copy and EFAULT",
+    "Linux per-page partial-success behavior on later directory corruption",
+    "signals, SMP, namespace changes and lseek validation",
+    "more than 64 records in one call",
+    "default syscall or kernel boot adoption",
+    "general Linux getdents64 acceptance"
+  ],
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}
+
