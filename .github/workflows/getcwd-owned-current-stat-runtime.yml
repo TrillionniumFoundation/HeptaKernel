@@ -1,0 +1,153 @@
+name: Current102 cold build and real owned-stat guests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "work/hia-*"]
+    paths:
+      - .github/workflows/getcwd-owned-current-stat-runtime.yml
+      - tools/run_disk_init_getcwd_owned_current_stat_ci.py
+      - tests/test_disk_init_getcwd_owned_current_stat_ci.py
+permissions:
+  contents: read
+concurrency:
+  group: current102-stat-runtime-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  cold-build-and-guests:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 360
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install signed snapshot tools and the unchanged QEMU binary
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          evidence_dir=/tmp/hepta-current102-ci-environment
+          mkdir -p "$evidence_dir"
+          exec > >(tee "$evidence_dir/install.log") 2>&1
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl
+          printf '%s\n' 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg check-valid-until=no] https://snapshot.debian.org/archive/debian/20261204T015000Z/ trixie main' > "$evidence_dir/snapshot.list"
+          printf '%s\n' 'Package: *' 'Pin: origin "snapshot.debian.org"' 'Pin-Priority: 1001' > "$evidence_dir/snapshot.pref"
+          apt-get -o Dir::Etc::sourcelist="$evidence_dir/snapshot.list" -o Dir::Etc::sourceparts=- update
+          apt-get -o Dir::Etc::sourcelist="$evidence_dir/snapshot.list" -o Dir::Etc::sourceparts=- \
+            -o Dir::Etc::preferences="$evidence_dir/snapshot.pref" -o Dir::Etc::preferencesparts=- \
+            install -y --allow-downgrades --no-install-recommends \
+            libc6 libc-bin libc6-dev libc-dev-bin \
+            git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          dpkg-query -W > "$evidence_dir/packages.txt"
+          python3 --version > "$evidence_dir/python-version.txt"
+          uname -a > "$evidence_dir/uname.txt"
+          df -k > "$evidence_dir/filesystems.txt"
+          cat /proc/meminfo > "$evidence_dir/meminfo.txt"
+      - name: Check out the exact kernel sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check out the released Core compiler sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/current102-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - name: Check out the released kernel compiler sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/current102-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Materialize the declared original bootstrap sources
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/current102-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/current102-kernel"
+          python3 -I -S -B - <<'PY'
+          import ast, subprocess
+          from pathlib import Path
+          for root in (Path('.upstream/current102-core'), Path('.upstream/current102-kernel')):
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              declarations = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                  and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES'
+                          for target in node.targets)]
+              assert len(declarations) == 1
+              names = ast.literal_eval(declarations[0])
+              assert all(type(name) is str and not name.startswith('/')
+                         and '..' not in Path(name).parts for name in names)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                  input=''.join('/' + name + '\n' for name in names), text=True, check=True)
+          PY
+      - name: Check orchestration interfaces and refusal controls without kernel execution
+        timeout-minutes: 5
+        run: |
+          python3 -I -S -B tests/test_disk_init_getcwd_owned_current_stat_ci.py -v \
+            2>&1 | tee /tmp/hepta-current102-ci-environment/orchestration-tests.log
+      - name: Reproduce all locks, qualify the cold image and execute eight guests with saved replays
+        id: campaign
+        timeout-minutes: 300
+        run: |
+          mkdir -p build
+          python3 -I -S -B tools/run_disk_init_getcwd_owned_current_stat_ci.py run \
+            --core-root .upstream/current102-core \
+            --kernel-root .upstream/current102-kernel \
+            --environment-dir /tmp/hepta-current102-ci-environment \
+            --output build/current102-stat-ci \
+            2> >(tee build/current102-stat-ci-run.stderr >&2) \
+            | tee build/current102-stat-ci-run.stdout
+      - name: Preserve actual outcomes and every artifact byte with modes and links
+        id: pack
+        if: always() && steps.campaign.outcome != 'skipped'
+        timeout-minutes: 20
+        run: |
+          if test -d build/current102-stat-ci; then
+            mkdir -p build/current102-stat-ci/ci-driver-streams
+            cp build/current102-stat-ci-run.stdout build/current102-stat-ci-run.stderr \
+              build/current102-stat-ci/ci-driver-streams/
+          fi
+          python3 -I -S -B tools/run_disk_init_getcwd_owned_current_stat_ci.py pack \
+            --output build/current102-stat-ci \
+            --archive build/current102-stat-ci-evidence.tar.gz
+      - name: Upload the verified archive and environment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: current102-stat-cold-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/current102-stat-ci-evidence.tar.gz
+            build/current102-stat-ci-evidence.tar.gz.json
+            build/current102-stat-ci-run.stdout
+            build/current102-stat-ci-run.stderr
+            /tmp/hepta-current102-ci-environment/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 0
+      - name: Retain raw partial files when complete archival did not finish
+        if: always() && steps.pack.outcome != 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: current102-stat-incomplete-raw-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/current102-stat-ci/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
