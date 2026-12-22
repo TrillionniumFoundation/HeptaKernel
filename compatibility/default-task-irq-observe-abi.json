@@ -1,0 +1,164 @@
+{
+  "caller_preconditions": [
+    "Actual native kernel context, exclusive single-CPU nonnested invocation; FS/GS MSRs and TR readable.",
+    "The fixed wrapper supplies actual direct callback-entry RSP before its prologue, and zero-extended actual FS/GS selectors.",
+    "Frame points to the admitted160-byte IRQ frame; witness points to an exclusive writable112-byte supervisor extent.",
+    "TSS points to the actual loaded fixed GDT descriptor backing, readable through at least byte43.",
+    "Witness, frame, TSS, active stacks and executable text do not overlap physically; both relevant roots retain their mappings.",
+    "Pointers and selectors are trusted fixed-wrapper inputs; this producer is not a general scalar authorization predicate.",
+    "The ordinary PIT authority separately checks all expected values and raw/default frame semantics before selection."
+  ],
+  "export": "f0",
+  "frame_bytes": 160,
+  "hardware_reads": {
+    "active_gs_msr": "0xc0000101",
+    "cr3": true,
+    "fs_msr": "0xc0000100",
+    "inactive_gs_msr": "0xc0000102",
+    "rflags": "collector entry before witness writes",
+    "tr_u16_zero_extended": true,
+    "tss_ist1_offset": 36,
+    "tss_rsp0_offset": 4
+  },
+  "helper_derivation": {
+    "functions": [
+      {
+        "derived": "irq_observe_load64",
+        "derived_sha256": "62cf8e23104727d24ccb4beb1f57b12a7ba19d4e08a8716476031cb1de6c7c62",
+        "name_only": true,
+        "original": "f1",
+        "original_sha256": "e126aa2c86f5f2cc44bbb47fb34f64dee56449ffbeb20dc9a9b343f06d5ac02b"
+      },
+      {
+        "derived": "irq_observe_store64",
+        "derived_sha256": "a7d24deac037b5425385e13937730453de76c0037947831013c073ee3c218b55",
+        "name_only": true,
+        "original": "f2",
+        "original_sha256": "6b89beb02da4db915fa9a322d3e3449fe8a157b61e92bb74239a6c976a8bcacf"
+      }
+    ],
+    "source": "tests/fixtures/x86_irq_user_callback.hepta",
+    "source_sha256": "3c2a9a280d8d793036727056d0a05eba85a87893730f93aa61c3b143af4bedbd"
+  },
+  "parameters": [
+    {
+      "name": "frame",
+      "register": "rdi",
+      "type": "u64"
+    },
+    {
+      "name": "witness",
+      "register": "rsi",
+      "type": "u64"
+    },
+    {
+      "name": "tss",
+      "register": "rdx",
+      "type": "u64"
+    },
+    {
+      "name": "entry_rsp",
+      "register": "rcx",
+      "type": "u64"
+    },
+    {
+      "name": "fs_selector",
+      "register": "r8",
+      "type": "u64"
+    },
+    {
+      "name": "gs_selector",
+      "register": "r9",
+      "type": "u64"
+    }
+  ],
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "publication": {
+    "all_hardware_reads_before_first_witness_write": true,
+    "ordinary_multiword_stores_not_atomic": true,
+    "version_written_last": true
+  },
+  "refusal": {
+    "cr3_tr_msr_and_tss_reads_after_flags_check": true,
+    "forbidden_rflags_mask": 1536,
+    "required_rflags_mask": 2,
+    "witness_unchanged": true
+  },
+  "result": "u64",
+  "schema": "heptakernel.default-task-irq-observe-abi.v1",
+  "scope": {
+    "full_linux_acceptance": "HOLD",
+    "guest_execution_required_for_hardware_qualification": true,
+    "no_interrupt_acknowledgement": true,
+    "no_page_table_writes": true,
+    "no_task_selection": true,
+    "no_userspace_scalar_entry": true
+  },
+  "source": "src/default_task_irq_observe.hepta",
+  "source_sha256": "ac1507b25e45dc2bd8a663c0652c9fd60dd3f805a13a2c4470ce516049cbe7f6",
+  "status": {
+    "flags_refusal": "18446744073709551611",
+    "success": 0
+  },
+  "tss_minimum_readable_bytes": 44,
+  "version": 1,
+  "witness_bytes": 112,
+  "writes": [
+    {
+      "offset": 8,
+      "value": "kind"
+    },
+    {
+      "offset": 16,
+      "value": "actual_cr3"
+    },
+    {
+      "offset": 24,
+      "value": "actual_rsp0"
+    },
+    {
+      "offset": 32,
+      "value": "actual_ist1"
+    },
+    {
+      "offset": 40,
+      "value": "actual_tr"
+    },
+    {
+      "offset": 48,
+      "value": "actual_gs"
+    },
+    {
+      "offset": 56,
+      "value": "actual_kgs"
+    },
+    {
+      "offset": 64,
+      "value": "actual_fs"
+    },
+    {
+      "offset": 72,
+      "value": "o_frame"
+    },
+    {
+      "offset": 80,
+      "value": "o_entry_rsp"
+    },
+    {
+      "offset": 88,
+      "value": "o_flags"
+    },
+    {
+      "offset": 96,
+      "value": "o_fs_selector"
+    },
+    {
+      "offset": 104,
+      "value": "o_gs_selector"
+    },
+    {
+      "offset": 0,
+      "value": "version"
+    }
+  ]
+}

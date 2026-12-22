@@ -3538,3 +3538,5 @@ check-task-pair-syscall32-source build-task-pair-syscall32-native test-task-pair
 include tools/default_task_authority_pit_v2.mk
 
 include tools/irq_switch.mk
+
+include tools/default_task_pit_guest.mk

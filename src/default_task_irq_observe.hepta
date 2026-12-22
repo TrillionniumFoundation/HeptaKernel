@@ -1,0 +1,91 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(frame:u64,witness:u64,tss:u64,entry_rsp:u64,fs_selector:u64,gs_selector:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(frame:u64,witness:u64,tss:u64,entry_rsp:u64,fs_selector:u64,gs_selector:u64)
+  observed_flags:u64 = x86.rflags.read()
+  forbidden:u64 = const() {"value":1536}
+  required:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  forbidden_present:u64 = bit.and(observed_flags,forbidden)
+  required_present:u64 = bit.and(observed_flags,required)
+  clear:bool = compare.eq(forbidden_present,zero)
+  fixed_bit:bool = compare.eq(required_present,required)
+  valid:bool = bool.and(clear,fixed_bit)
+  branch valid observe(frame,witness,tss,entry_rsp,fs_selector,gs_selector,observed_flags) refused()
+block observe(o_frame:u64,o_witness:u64,o_tss:u64,o_entry_rsp:u64,o_fs_selector:u64,o_gs_selector:u64,o_flags:u64)
+  actual_cr3:u64 = x86.cr3.read()
+  actual_tr16:u16 = x86.tr.read()
+  actual_tr:u64 = int.cast(actual_tr16) {"mode":"wrap"}
+  fs_index:u32 = const() {"value":3221225728}
+  gs_index:u32 = const() {"value":3221225729}
+  kgs_index:u32 = const() {"value":3221225730}
+  actual_fs:u64 = x86.msr.read(fs_index)
+  actual_gs:u64 = x86.msr.read(gs_index)
+  actual_kgs:u64 = x86.msr.read(kgs_index)
+  rsp0_at:u64 = const() {"value":4}
+  ist1_at:u64 = const() {"value":36}
+  actual_rsp0:u64 = call(o_tss,rsp0_at) {"function":"irq_observe_load64"}
+  actual_ist1:u64 = call(o_tss,ist1_at) {"function":"irq_observe_load64"}
+  kind:u64 = const() {"value":2}
+  version:u64 = const() {"value":1}
+  output_at8:u64 = const() {"value":8}
+  _ = call(o_witness,output_at8,kind) {"function":"irq_observe_store64"}
+  output_at16:u64 = const() {"value":16}
+  _ = call(o_witness,output_at16,actual_cr3) {"function":"irq_observe_store64"}
+  output_at24:u64 = const() {"value":24}
+  _ = call(o_witness,output_at24,actual_rsp0) {"function":"irq_observe_store64"}
+  output_at32:u64 = const() {"value":32}
+  _ = call(o_witness,output_at32,actual_ist1) {"function":"irq_observe_store64"}
+  output_at40:u64 = const() {"value":40}
+  _ = call(o_witness,output_at40,actual_tr) {"function":"irq_observe_store64"}
+  output_at48:u64 = const() {"value":48}
+  _ = call(o_witness,output_at48,actual_gs) {"function":"irq_observe_store64"}
+  output_at56:u64 = const() {"value":56}
+  _ = call(o_witness,output_at56,actual_kgs) {"function":"irq_observe_store64"}
+  output_at64:u64 = const() {"value":64}
+  _ = call(o_witness,output_at64,actual_fs) {"function":"irq_observe_store64"}
+  output_at72:u64 = const() {"value":72}
+  _ = call(o_witness,output_at72,o_frame) {"function":"irq_observe_store64"}
+  output_at80:u64 = const() {"value":80}
+  _ = call(o_witness,output_at80,o_entry_rsp) {"function":"irq_observe_store64"}
+  output_at88:u64 = const() {"value":88}
+  _ = call(o_witness,output_at88,o_flags) {"function":"irq_observe_store64"}
+  output_at96:u64 = const() {"value":96}
+  _ = call(o_witness,output_at96,o_fs_selector) {"function":"irq_observe_store64"}
+  output_at104:u64 = const() {"value":104}
+  _ = call(o_witness,output_at104,o_gs_selector) {"function":"irq_observe_store64"}
+  output_at0:u64 = const() {"value":0}
+  _ = call(o_witness,output_at0,version) {"function":"irq_observe_store64"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block refused()
+  failure:u64 = const() {"value":18446744073709551611}
+  ret(failure)
+end
+fn irq_observe_load64(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,shifted)
+  ret(result)
+end
+fn irq_observe_store64(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
