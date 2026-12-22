@@ -3551,3 +3551,5 @@ include tools/default_task_tls_authority_pit_v3.mk
 include tools/tls_taskpair_pit_v3_guest.mk
 
 include tools/tls_taskpair_pit_wait_v4_guest.mk
+
+include tools/directory_workspace327_native.mk
