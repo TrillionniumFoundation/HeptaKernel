@@ -67,6 +67,26 @@ separate counts. The remaining whole-call integration must preserve one public
 request and cross-batch `d_off` ordering across the internal 4,096-byte/64-record
 boundaries; actual CPL3 routing and exclusive physical lifetime remain separate.
 
+## Cross-batch directory predecessor planning — 2026-12-22
+
+The additive [ordinary HIA field planner v2](docs/native-ext2-dir-owned-field-plan-v2.md)
+now admits the previous batch's final record with checked nonwrapping adjacency.
+Its `DIRFLD02` response gives an absolute predecessor address and preserves the
+original six-field write order. Initial mode produces the same descriptor bytes
+as v1; the three original helper bodies remain byte-identical. Every refusal
+preserves all roots and request bytes.
+
+The [complete native evidence](validation/native-ext2-dir-owned-field-plan-v2-20261222/README.md)
+records **136 actual subject returns**: 128 focused calls and eight retained
+continuation calls. The 65- and 129-record histories consume prior actual native
+outputs across one and two 64-slot boundaries. Two subject compilations produce
+the same 22,232-byte object; one unchanged Core compile and gate call admit its
+single ABI record with no imports or external relocations. Complete mapping
+comparison covers 37,613,568 bytes. All 61 inputs, 35,026 separate model checks,
+1,170 independent review comparisons, and both saved-only PASS results are
+retained in the lossless capsule. User stores, final `d_off` patching, aggregate
+whole-call publication, and default-runtime adoption remain caller work.
+
 ## Native 327-page directory workspace retirement — 2026-12-22
 
 The [complete retirement graph](docs/native-directory-workspace327-retirement-qualification.md)

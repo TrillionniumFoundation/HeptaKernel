@@ -41,6 +41,18 @@ continuation must preserve one original request, cross-batch predecessor writes,
 aggregate complete-record results and exclusive OFD commits across both the
 4,096-byte and 64-record limits. Default routing remains a separate boundary.
 
+The [versioned cross-batch field planner](native-ext2-dir-owned-field-plan-v2.md)
+now closes predecessor planning: its 136 actual native calls include retained
+65- and 129-record histories, and all six initial-mode descriptors remain equal
+to v1. Two identical subject compilations, the original positive gate, 61 frozen
+inputs, 35,026 separate model checks, independent source review and two saved
+readers pass. Its [complete capsule](../validation/native-ext2-dir-owned-field-plan-v2-20261222/README.md)
+preserves every actual buffer and failed preflight-auditor attempt. This ordinary
+component supplies checked plans only. The next copyout caller must bind the
+external predecessor to the protected outer request, perform the ordered stores,
+retain complete-record prefixes and defer final `d_off` and architectural
+publication until the outer call ends.
+
 The complete [nonzero-TLS PIT guest](native-tls-taskpair-pit-v3-guest-20261222.md)
 now qualifies eight normal PC/Q35 boots with 76 actual IRQs and 68 selected-task
 transfers, plus six separately checked failure controls. Its
