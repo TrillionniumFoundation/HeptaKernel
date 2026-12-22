@@ -64,6 +64,8 @@ The main Makefile includes [`tools/disk_init_wait4_nochild.mk`](../tools/disk_in
 
 ```sh
 make check-disk-init-wait4-nochild-source
+make test-disk-init-wait4-nochild-linux-reference
+make verify-disk-init-wait4-nochild-linux-reference
 make build-disk-init-wait4-nochild-frame
 make verify-disk-init-wait4-nochild-frame
 make build-disk-init-wait4-nochild-image
@@ -79,6 +81,14 @@ QEMU/tool report and fresh output paths explicitly. Stages have no implicit rebu
 prerequisites and refuse existing output directories. Each receipt retains its
 actual source and object identities. See the
 [compilation checkpoint](../validation/native-disk-init-wait4-nochild-20261222/README.md).
+
+The separate Linux reference records every raw request/result on the running host.
+It binds the complete retained pinned `kernel/exit.c` source and checks the empty
+child premise with two non-reaping waitid calls. This reference has its own host
+kernel/version attribution; it supplies no HIA or pinned-kernel execution credit.
+The guest runner selects Python, binutils and e2fsprogs only from the image/tool
+receipts, verifies every command resolution, and preserves that exact environment
+in saved-result verification. Portable qualified tools are supported explicitly.
 
 Child-event waiting, blocking/wakeup, rusage production, arbitrary user copyout,
 fork/clone, teardown and default promotion retain separate integration requirements.

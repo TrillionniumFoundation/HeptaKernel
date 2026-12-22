@@ -38,6 +38,8 @@ FAMILIES=('test_disk_init_runtime','test_disk_init_anon_runtime','test_disk_init
           'test_disk_init_owned_piov_runtime','test_disk_init_owned_piov2_runtime','test_disk_init_owned_fstat_runtime',
           'test_disk_init_owned_stat_runtime','test_disk_init_owned_open_runtime','test_disk_init_owned_fionread_runtime',
           'test_disk_init_path_stat_runtime','test_disk_init_newfstatat_runtime')
+HOST_TOOL_KEYS=(('python3','python'),('as','as'),('ld','ld'),('objdump','objdump'))
+E2FS_TOOLS=('mke2fs','debugfs','e2fsck')
 
 
 def import_observers():
@@ -85,6 +87,40 @@ def tools_binding(qualification_path,qemu,qemu_binary):
         manifest=identity(qualification['qemu_manifest']['path']),bundle_receipt=identity(qualification['qemu_bundle_receipt']['path']),
         qemu_files=bound,e2fs=e2fs,e2fs_dependencies=dependencies,qemu_payloads_fully_reread=169,
         archived_tar_payload_reread=False,guest_executions=0)
+
+
+def qualified_guest_environment(image,qualified_tools):
+    """Select only recorded tools, including portable fixture-tool wrappers.
+
+    The image's Python wins over any system alias; the fixture wrappers precede
+    system binutils directories.  Every command name must resolve to its exact
+    qualified file.  A conflicting alias fails instead of silently selecting
+    another executable or falling back to the caller's PATH.
+    """
+    require(set(qualified_tools['e2fs'])==set(E2FS_TOOLS),'Fixture tool inventory differs')
+    host={name:image['tools'][key] for name,key in HOST_TOOL_KEYS}
+    expected=dict(host,**qualified_tools['e2fs'])
+    for row in expected.values():image_owner.read_receipt(row)
+    ordered=[host['python3'],*(qualified_tools['e2fs'][name] for name in E2FS_TOOLS),
+             *(host[name] for name,_ in HOST_TOOL_KEYS if name!='python3')]
+    directories=[]
+    for row in ordered:
+        directory=str(Path(row['path']).parent)
+        require(os.pathsep not in directory,'Qualified tool directory cannot be represented in PATH')
+        if directory not in directories:directories.append(directory)
+    environment=dict(PATH=os.pathsep.join(directories),LC_ALL='C',MKE2FS_CONFIG='/dev/null')
+    for name,row in expected.items():
+        selected=shutil.which(name,path=environment['PATH'])
+        require(selected is not None,'Qualified guest command is missing: '+name)
+        same(identity(selected),row,'Qualified guest command is shadowed or changed: '+name)
+    return dict(environment=environment,host_tools=host,executables=expected)
+
+
+def active_guest_environment(image,qualified_tools,expected):
+    same(qualified_guest_environment(image,qualified_tools),expected,
+         'Qualified guest tool selection changed')
+    same({key:os.environ.get(key) for key in expected['environment']},expected['environment'],
+         'Active guest tool environment changed')
 
 
 def image_view(report,path):
@@ -276,13 +312,13 @@ def run(args):
         report['image_readback']=image_owner.verify(image);built=image_view(image,args.image_report)
         require(args.image_report.read_bytes()==image_raw,'New image report changed during readback')
         modules=import_observers();report['image_view']=built;report['image_report']=identity(args.image_report)
-        os.environ['PATH']='/usr/bin:/usr/sbin'
-        host_tools={name:identity(Path(shutil.which(name)).resolve()) for name in ('python3','as','ld','objdump')}
-        same(host_tools['python3'],image['tools']['python'],'Guest wrapper interpreter differs from original qualified interpreter')
-        for name in ('as','ld','objdump'):same(host_tools[name],image['tools'][name],'Original user-program tool differs: '+name)
-        report.update(host_tools=host_tools,guest_tool_environment=dict(PATH=os.environ['PATH']))
-        report['guest_observer_derivation']=guest_author.check()
         report['tool_binding']=tools_binding(args.tool_qualification,args.qemu,args.qemu_binary)
+        selected_tools=qualified_guest_environment(image,report['tool_binding'])
+        os.environ.update(selected_tools['environment']);host_tools=selected_tools['host_tools']
+        active_guest_environment(image,report['tool_binding'],selected_tools)
+        report.update(host_tools=host_tools,guest_tool_environment=selected_tools['environment'],
+                      guest_executable_bindings=selected_tools['executables'])
+        report['guest_observer_derivation']=guest_author.check()
         sources,derivations=source_binding(image,modules);report.update(source_inputs=sources,retained_observers=derivations)
         for filename,row in sources.items():
             p=Path(filename);relative=(Path('candidate')/p.relative_to(ROOT) if p.is_relative_to(ROOT)
@@ -295,6 +331,7 @@ def run(args):
         report['all_inputs_frozen_monotonic_ns']=frozen;save()
         counters=collections.Counter();numbers=collections.Counter();case_args=SimpleNamespace(qemu=args.qemu,readonly_media=False,root_paths=False)
         for case in cases:
+            active_guest_environment(image,report['tool_binding'],selected_tools)
             directory=output/case['name'];report['guest_cases_started']+=1
             support.write_json(output/'progress.json',dict(active=case['name'],completed=report['guest_boots_completed'],
                 total=len(cases),actual_wait4_syscalls=report['actual_wait4_syscalls'],actual_syscalls=report['actual_syscalls']))
@@ -326,6 +363,7 @@ def run(args):
         for row in host_tools.values():image_owner.read_receipt(row)
         same(tools_binding(args.tool_qualification,args.qemu,args.qemu_binary),report['tool_binding'],
              'Complete original tool set changed during guest campaign')
+        active_guest_environment(image,report['tool_binding'],selected_tools)
         same(identity(args.image_report),report['image_report'],'Qualified image report changed during guest campaign')
         for key in ('linked','image'):image_owner.read_receipt(image[key])
         report.update(status='PASS',wait4_linux_return_counts=dict(counters),actual_syscall_numbers=dict(numbers),
@@ -376,10 +414,13 @@ def verify_saved(path,review_output):
         same(derivations,report['retained_observers'],'Original per-case observer source changed')
         same(guest_author.check(),report['guest_observer_derivation'],'Full original observer inverse changed')
         tools=report['tool_binding'];qemu=Path(tools['qemu_wrapper']['path'])
-        for row in report['host_tools'].values():image_owner.read_receipt(row)
-        same(report['guest_tool_environment'],dict(PATH='/usr/bin:/usr/sbin'),'Recorded guest tool environment differs')
         same(tools_binding(tools['qualification']['path'],qemu,Path(tools['qemu_binary']['path'])),tools,
              'Complete qualified guest tool set differs')
+        selected_tools=qualified_guest_environment(image,tools)
+        same(selected_tools['host_tools'],report['host_tools'],'Saved qualified host tools differ')
+        same(selected_tools['environment'],report['guest_tool_environment'],'Recorded guest tool environment differs')
+        same(selected_tools['executables'],report['guest_executable_bindings'],
+             'Saved guest executable selection differs')
         for filename,row in sources.items():
             p=Path(filename);relative=(Path('candidate')/p.relative_to(ROOT) if p.is_relative_to(ROOT)
                                       else Path('original')/p.relative_to(image_owner.BASELINE_ROOT))

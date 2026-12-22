@@ -16,13 +16,23 @@ WAIT4_NOCHILD_READBACK_OUTPUT ?= build/disk-init-wait4-nochild-guest-readback
 WAIT4_NOCHILD_QEMU ?= qemu-system-x86_64
 WAIT4_NOCHILD_QEMU_BINARY ?= $(WAIT4_NOCHILD_QEMU)
 WAIT4_NOCHILD_TOOL_QUALIFICATION ?= build/disk-init-wait4-nochild-tools/report.json
+WAIT4_NOCHILD_LINUX_REFERENCE_OUTPUT ?= build/disk-init-wait4-nochild-linux-reference
 
 .PHONY: check-disk-init-wait4-nochild-source build-disk-init-wait4-nochild-frame verify-disk-init-wait4-nochild-frame build-disk-init-wait4-nochild-image verify-disk-init-wait4-nochild-image test-disk-init-wait4-nochild-native verify-disk-init-wait4-nochild-native test-disk-init-wait4-nochild-guest verify-disk-init-wait4-nochild-guest
+.PHONY: test-disk-init-wait4-nochild-linux-reference verify-disk-init-wait4-nochild-linux-reference
 
 check-disk-init-wait4-nochild-source:
 	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tools/author_disk_init_wait4_nochild_frame.py
 	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tests/test_disk_init_wait4_nochild_frame.py
 	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tests/test_disk_init_wait4_nochild_integration_sources.py
+	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tests/test_disk_init_wait4_nochild_routing.py
+	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tests/test_disk_init_wait4_nochild_tool_environment.py
+
+test-disk-init-wait4-nochild-linux-reference:
+	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tests/test_disk_init_wait4_nochild_linux_reference.py --output "$(WAIT4_NOCHILD_LINUX_REFERENCE_OUTPUT)"
+
+verify-disk-init-wait4-nochild-linux-reference:
+	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tests/test_disk_init_wait4_nochild_linux_reference.py --verify-existing "$(WAIT4_NOCHILD_LINUX_REFERENCE_OUTPUT)"
 
 build-disk-init-wait4-nochild-frame:
 	"$(WAIT4_NOCHILD_PYTHON)" -I -S -B tests/disk_init_wait4_nochild_frame_build_support.py --user-views-compiler-dir "$(WAIT4_NOCHILD_USER_VIEWS_COMPILER_DIR)" --output "$(WAIT4_NOCHILD_COMPILE_OUTPUT)"

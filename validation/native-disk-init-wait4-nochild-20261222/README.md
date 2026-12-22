@@ -22,3 +22,22 @@ execution environment. They are not rewritten to manufacture a later run.
 This checkpoint records **zero native caller invocations and zero guest boots**.
 The 102-object image, host calls and guest campaign retain separate requirements.
 The default runtime remains101; full Linux acceptance remains **HOLD**.
+
+## Independent Linux reference and portable guest tools
+
+The follow-up [reference-and-tools summary](reference-and-tools/summary.json)
+retains 37 passing source/inverse/routing/tool-selection tests. The independently
+launched Linux 6.18.64 worker completed 2,278 raw calls: 2,256 wait4 requests,
+20 separate ABI/routing aliases and two non-reaping waitid premise probes.
+The wait4 results are 1,792 ECHILD, 256 ESRCH and 208 EINVAL; all20 aliases returned
+ENOSYS on this host, and both premise probes returned ECHILD. Complete requests
+and results, the prior zero-subject-call environment refusal, and the pinned
+Linux source are preserved in `reference-and-tools/linux-reference.tar.xz`.
+Independent saved verification adds no calls.
+
+The guest runner now derives its command environment from qualified Python,
+binutils and portable e2fsprogs identities. It rejects missing, shadowed, changed
+or non-executable commands and checks the selected environment before every case.
+Saved verification regenerates and compares the same seven command bindings.
+This fixes the former hard-coded system PATH that discarded qualified portable
+tools. These reference/tool checks add zero HIA calls or guest boots.

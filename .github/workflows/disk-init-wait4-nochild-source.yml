@@ -36,3 +36,13 @@ jobs:
           python-version: '3.12'
       - name: Check exact source derivation and closed-image admission
         run: make -f tools/disk_init_wait4_nochild.mk check-disk-init-wait4-nochild-source
+      - name: Record current Linux reference and replay exact results
+        run: |
+          make -f tools/disk_init_wait4_nochild.mk test-disk-init-wait4-nochild-linux-reference WAIT4_NOCHILD_LINUX_REFERENCE_OUTPUT="$RUNNER_TEMP/wait4-linux-reference"
+          make -f tools/disk_init_wait4_nochild.mk verify-disk-init-wait4-nochild-linux-reference WAIT4_NOCHILD_LINUX_REFERENCE_OUTPUT="$RUNNER_TEMP/wait4-linux-reference"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wait4-nochild-linux-reference
+          path: ${{ runner.temp }}/wait4-linux-reference
+          if-no-files-found: error
