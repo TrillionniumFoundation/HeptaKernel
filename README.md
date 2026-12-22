@@ -12,6 +12,47 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Native PIT preemption and blocked-parent continuation — 2026-12-22
+
+The selected-frame IRQ terminal now connects the ordinary HIA task authority to
+actual CPL3 timer interrupts. The retained-pair TLS path restores the selected
+FS/GS state, changes CR3, admits the resulting active state, and returns the
+selected complete frame. A separate real `wait4(-1, status, 0, NULL)` guest
+blocks the parent and verifies that later IRQs continue the child without
+starting a TLS or address-space transfer.
+
+| Complete PC/Q35 campaign | Normal boots | Deliberate control boots | Normal hardware IRQs | Qualified normal behavior |
+| --- | ---: | ---: | ---: | --- |
+| [Default-frame PIT](docs/native-default-task-pit-guest.md) | 10 | 4 | 94 | 84 task transfers, including flags and stack-boundary cases |
+| [Nonzero-TLS PIT](docs/native-tls-taskpair-pit-v3-guest-20261222.md) | 8 | 6 | 76 | 68 task transfers after 128 completed user syscalls |
+| [Pending wait4 and retained child](docs/native-tls-taskpair-pit-wait-v4-guest-20261222.md) | 8 | 4 | 76 | 68 returns to the running child; the parent stays blocked |
+
+These are 40 completed formal guest executions with separate positive and
+control accounting. Controls cover wrong interrupt transport, omitted CR3
+switch, omitted activation, wrong returned frame, omitted scheduling and an
+unnecessary pending transfer. Their IRQs do not increase the normal-behavior
+totals. Debugging preflights and saved replays are retained separately.
+
+Each TLS image binds 21 complete native objects, the original 11-object typed
+graph with 57 ABI records and 21 calls, both ELF forms, all allocated fixture
+bytes and all three measured entry stacks. The saved qualification also derives
+the expected typed-role order and ten raw terminals directly from the qualified
+producer reports. Full raw/selected frames, protected root allocations, both
+private user-data/stack pages, all four TLS pages, page tables and actual CPU
+interrupt traces are compared. The existing stack capacities are unchanged.
+
+The [IRQ compiler](docs/native-irq-switch.md),
+[TLS transfer](docs/native-tls-taskpair-transfer-pit-v3.md) and
+[TLS task authority](docs/native-default-task-tls-authority-pit-v3.md) have
+separate native/host qualification; the
+[producer recovery capsule](docs/native-tls-pit-producer-recovery-20261222.md)
+preserves the exact original compiler and provider chain. Reproducible Make
+targets and complete saved evidence accompany each component and guest.
+
+Default routing still selects runtime101. Physical workspace activation and
+task leases, the complete default syscall bridge, task exit/resource cleanup,
+fork/clone, SMP and full Linux acceptance remain separate integration work.
+
 ## Native directory FD/OFD device guest — 2026-12-22
 
 The [six-object device guest](docs/native-ext2-dir-fd-owner-guest.md) now

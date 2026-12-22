@@ -7,6 +7,43 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
+The complete [nonzero-TLS PIT guest](native-tls-taskpair-pit-v3-guest-20261222.md)
+now qualifies eight normal PC/Q35 boots with 76 actual IRQs and 68 selected-task
+transfers, plus six separately checked failure controls. Its
+[pending-wait continuation](native-tls-taskpair-pit-wait-v4-guest-20261222.md)
+adds eight normal boots with 76 actual IRQs and 68 retained-child returns after
+a real parent `wait4` blocks; four failure controls reject omitted scheduling
+or a pending transfer. The earlier [default-frame PIT campaign](native-default-task-pit-guest.md)
+retains its own 14-boot result. All three complete matrices and their original
+saved gates pass. Controls and debugging preflights remain separately counted.
+
+The actual TLS boundary now includes complete IRQ capture, retained raw-frame
+ownership, selected-task scheduling, original typed FS/GS restoration, guarded
+CR3 switch, active-state admission and selected-frame architectural return.
+The waiting-parent branch preserves the entire blocked frame and leaves the
+running child's transfer state unchanged. The final qualified-producer gate
+reconstructs each TLS image's 21-object composition from its five original
+dependency reports, in addition to the complete image and observation checks.
+
+The next default-process integration must:
+
+1. Connect genuine reserved physical memory, complete loader retirement,
+   live workspace activation and a separately published task lease. The legacy
+   single-process `HKUSR001` claim cannot be relabeled as either of the two
+   `HKDDOM01` task domains required by the paired mapping/retirement graph.
+2. Keep the complete six-word default `native_disk_init_usercopy_frame` call
+   (`raw160`, `user4096`, `context122880`) while coordinating delegated
+   completion, real FD cleanup, wait/wake and selected-frame return. The current
+   default callback still reloads its captured frame and uses terminal
+   single-process exit publication.
+3. Recheck the linked resident layout, actual root/stack lifetimes and all four
+   unchanged stack capacities before selecting a new default image. Then close
+   fork/clone, resource reclamation, concurrency and the remaining Linux scope.
+
+The new retained-pair evidence closes these specific IRQ/TLS and pending-wait
+boundaries; it does not change runtime101 selection or the syscall coverage
+ledger.
+
 The [directory FD/OFD device guest](native-ext2-dir-fd-owner-guest.md) now passes
 the current 96-input source domain on PC and Q35 with both real and tombstone
 images: four boots, 160 owner calls and 40,964 physical sector reads. Retained
