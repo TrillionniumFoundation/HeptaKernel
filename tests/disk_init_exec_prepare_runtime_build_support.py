@@ -123,7 +123,7 @@ def build(output, args):
             sources[name] = receipt
         report = dict(original)
         report.update(schema=SCHEMA, status="COMPILED", output=str(output),
-            preserved_exec_fetch_runtime_native=original,
+            exec_prepare_predecessor_storage="sha256-bound-json-report",
             preserved_exec_fetch_runtime_report=identity(output / "exec-fetch-runtime/report.json"),
             exec_prepare=prepare, exec_prepare_report=identity(output / "exec-prepare/report.json"),
             source_inputs=sources, exports=EXPORTS,
@@ -150,12 +150,28 @@ def build(output, args):
     return report
 
 
+def read_preserved_runtime(built):
+    """Hash the exact byte buffer parsed as the immutable predecessor receipt."""
+    assert built["exec_prepare_predecessor_storage"] == "sha256-bound-json-report"
+    assert "preserved_exec_fetch_runtime_native" not in built
+    receipt = built["preserved_exec_fetch_runtime_report"]
+    path = Path(receipt["path"]).resolve()
+    assert path == (Path(built["output"]) / "exec-fetch-runtime/report.json").resolve()
+    raw = path.read_bytes()
+    assert receipt == dict(path=str(path), bytes=len(raw), sha256=sha(raw))
+    original = json.loads(raw)
+    assert original["schema"] == base.SCHEMA and original["status"] == "COMPILED"
+    assert Path(original["output"]).resolve() == path.parent
+    assert len(original["object_paths"]) == len(original["object_sha256"]) == original["linked_object_count"] == 78
+    return original
+
+
 def verify_build(built):
     assert built["schema"] == SCHEMA and built["status"] == "COMPILED"
-    original, prepare = built["preserved_exec_fetch_runtime_native"], built["exec_prepare"]
+    original, prepare = read_preserved_runtime(built), built["exec_prepare"]
     base.verify_build(original)
     verify_coordinator(prepare, original)
-    for field, content in (("preserved_exec_fetch_runtime_report", original), ("exec_prepare_report", prepare)):
+    for field, content in (("exec_prepare_report", prepare),):
         assert identity(built[field]["path"]) == built[field]
         assert json.loads(Path(built[field]["path"]).read_bytes()) == content
     sources = {**original["source_inputs"], **prepare["source_inputs"]}
@@ -218,7 +234,7 @@ def prepare_text_binding(built, final):
 
 def linked_binding(built, linked, image):
     verify_build(built)
-    previous = base.linked_binding(built["preserved_exec_fetch_runtime_native"], linked, image)
+    previous = base.linked_binding(read_preserved_runtime(built), linked, image)
     images, added = [], []
     for path, retained in zip((linked, image), previous["images"], strict=True):
         final = image_elf(Path(path).read_bytes())
