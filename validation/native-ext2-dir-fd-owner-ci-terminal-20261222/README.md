@@ -1,0 +1,13 @@
+# Hosted directory FD owner cold-build terminal result
+
+GitHub Actions run [51075019729](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/51075019729), attempt 1, completed successfully at commit `eda808f21d2e3be043b4dac146cc4eb90313e7af`. All six original Core, Kernel, Scalar, Views, Subviews and Disjoint bootstrap stages passed. Records controls passed six tests, including two real compiler processes (one intentional rejection) and one real host timeout.
+
+The fresh native campaign executed 453 directory owner calls, three negative-control calls and four admission calls after seventeen subject compiler processes. The saved stage actually re-executed 453 owner calls, three negative controls and four admission calls with zero recompilation. Complete owner-context and output observations pass; six real-fixture walks, the maximum 1 MiB directory with 1,026 live records, and replacement of the final directory alias remain covered. Internal provider calls are not independently counted. This workflow performs zero guest boots and zero new Linux mount/syscall comparisons.
+
+Root read the complete artifact 17557408003: every original byte, mode, link target and inventory entry, comprising 4,973 members, 4,847 payload files and 105,901,400 payload bytes. The ZIP is 19,954,976 bytes, SHA256 `89c474d430b23460973311b994a9841ab6699f3c39f22eae78b5d9fb03e24be1`. Its inner gzip archive is 20,894,920 bytes, SHA256 `cff32ed60bdf8a794d7dc0995335e6d4b02b6d4b1bde9b8a0fec25f8295afb6b`.
+
+Root bound all 84 captured source files to exact published Git blobs and checked the three pinned repository heads, nine full command/status/stdout/stderr stages, real compiler outcomes, saved-stage counts and 152 nested file-identity references. Root adds zero compiler, native or guest executions and did not independently re-execute the machine-call oracle. See `terminal-review.json`.
+
+`selected-original-evidence.tar.xz` retains selected original reports, captured source files, command/status records, stage logs, environment metadata, the complete original archive inventory/readback, public GitHub metadata and root review scripts/results. Its manifest lists the exact selection. The full original binary artifact remains identified at the GitHub run and original AI395 checkpoint; it is not included in this smaller Git archive. Temporary signed download URLs are excluded. The original artifact expires on 2027-01-21; the selected Git evidence persists with the repository.
+
+Qualification applies to the pinned original owner closure and workflow. Later workflow, directory-guest and transaction changes require their own results. Default-runtime integration and full Linux acceptance remain open.
