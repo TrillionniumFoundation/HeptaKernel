@@ -7,6 +7,14 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
+The [owned-directory field planner](native-ext2-dir-owned-field-plan.md) now
+qualifies the complete candidate validation and ordered six-field schedule with
+929 native production calls and one detected compiled omission control. Its
+current 54-source campaign and strict saved replay pass. Connect this ordinary
+planner to the unchanged owned usercopy plan and physical transfer terminal in
+an isolated guest, preserving partial field writes, complete-record replay and
+final `d_off` publication before default runtime integration.
+
 The [resident directory enumeration transaction](native-ext2-dir-owned-enumeration.md)
 now executes the original owner through a provisional probe, complete authority
 restore and record-prefix replay. Its final native campaign qualifies 108

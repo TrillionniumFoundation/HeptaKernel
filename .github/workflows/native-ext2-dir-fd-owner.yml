@@ -194,6 +194,7 @@ jobs:
           sys.path[:0] = [str(root / "tests"), str(root / "tools")]
           import ext2_dir_fd_owner_support as native
           import ext2_dir_owned_enumeration_support as enumeration
+          import test_ext2_dir_owned_field_plan as field_plan
           import bootstrap_hia_link_views as views
           import bootstrap_hia_link_subviews as subviews
           import bootstrap_hia_link_disjoint as disjoint
@@ -206,7 +207,7 @@ jobs:
           def capture(arguments):
               result = subprocess.run(arguments, check=True, capture_output=True)
               return result.stdout
-          sources = set(native.source_paths()) | set(enumeration.source_paths()) | set(views.input_paths()) | set(subviews.input_paths()) | set(disjoint.input_paths())
+          sources = set(native.source_paths()) | set(enumeration.source_paths()) | set(field_plan.source_paths()) | set(views.input_paths()) | set(subviews.input_paths()) | set(disjoint.input_paths())
           sources.update(root / name for name in (
               ".github/workflows/native-ext2-dir-fd-owner.yml",
               "tools/bootstrap_hia.py", "tools/bootstrap_hia_kernel_checked.py",
@@ -321,6 +322,20 @@ jobs:
             python3 -I -S -B tests/test_ext2_dir_owned_enumeration.py \
             --verify-only build/ext2-dirfd-ci/enumeration-native/report.json \
             --output build/ext2-dirfd-ci/enumeration-saved
+      - name: Execute ordered directory fields and compiled omitted-NUL control
+        run: |
+          bash build/ext2-dirfd-ci/run-stage.sh field-native 900 \
+            python3 -I -S -B tests/test_ext2_dir_owned_field_plan.py \
+            --core-compiler build/ext2-dirfd-ci/compilers/core/native-compiler-rebuilt-2 \
+            --views-compiler-dir build/ext2-dirfd-ci/compilers/views \
+            --disjoint-compiler-dir build/ext2-dirfd-ci/compilers/disjoint \
+            --output build/ext2-dirfd-ci/field-native
+      - name: Read back complete saved field plans without new native calls
+        run: |
+          bash build/ext2-dirfd-ci/run-stage.sh field-saved 300 \
+            python3 -I -S -B tests/test_ext2_dir_owned_field_plan.py \
+            --verify-only build/ext2-dirfd-ci/field-native/report.json \
+            --output build/ext2-dirfd-ci/field-saved
       - name: Recheck complete source and fixed repository identities after all stages
         if: always() && steps.inputs.outcome == 'success'
         env:

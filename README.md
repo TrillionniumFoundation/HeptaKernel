@@ -12,6 +12,22 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Native directory field scheduling — 2026-12-22
+
+The [ordinary HIA field planner](docs/native-ext2-dir-owned-field-plan.md)
+now validates a complete provisional directory batch and emits the six ordered
+write descriptors for one record: previous `d_off`, inode, record length, type,
+name terminator and name body. It excludes padding and checks both retained
+snapshot and stage bytes before publishing the plan.
+
+The [current native qualification](validation/native-ext2-dir-owned-field-plan-20261222/README.md)
+executes 929 production calls and detects one separately compiled omitted-NUL
+control. Five actual compilations and two native gate calls bind the exact
+objects; complete mapping comparisons cover 258,764,800 bytes. The current
+54-source campaign and two independent saved readbacks pass without weakening
+the source checks. Real user stores, owned-mapping faults and the final cursor
+patch are the next composition with the enumeration transaction below.
+
 ## Native directory enumeration transaction — 2026-12-22
 
 The [HIA probe/replay transaction](docs/native-ext2-dir-owned-enumeration.md)
