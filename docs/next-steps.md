@@ -22,6 +22,15 @@ the interrupted R3 and executor-storage replacement. The next implementation
 boundary is the real CPL3 syscall capture/return, exclusive image/owner lifetime
 and live physical workspace before selecting a default route.
 
+The [bounded count perimeter](native-ext2-dir-owned-count-budget.md) is now
+published at `aaccc8317eb8fea9a7ec979dcbd72173840b5e82`. It retains the complete
+raw160 and saved128 while deriving the signed-low32 internal budget capped at
+4,096 bytes. Its two real User-view compilations, 14 source/model controls and
+[independent 74-input / 171-control-input readback](../validation/native-ext2-dir-owned-count-budget-20261222/root-review/root-independent-review.md)
+pass. This is the selected perimeter for the new real CPL3 campaign; the earlier
+count32-only compilation remains historical. Large-directory whole-call Linux
+equality and default routing require their own subsequent integration.
+
 The complete [nonzero-TLS PIT guest](native-tls-taskpair-pit-v3-guest-20261222.md)
 now qualifies eight normal PC/Q35 boots with 76 actual IRQs and 68 selected-task
 transfers, plus six separately checked failure controls. Its
@@ -115,11 +124,28 @@ under stable owned mappings. Keep the real CPL3 request boundary, exclusive
 image/owner lifetime, physical workspace and default-route integration explicit.
 
 The [327-page ordinary workspace graph](native-directory-workspace327-native.md)
-now passes a fresh seven-object build, 10,887 actual native returns and a
-zero-call saved replay. Its [complete retained evidence and independent review](../validation/native-directory-workspace327-20261222/README.md)
-bind all 243 source inputs. The standalone stack bound is 65,200 of 65,536 bytes;
-the remaining composition must retire loader aliases in both domains before
-preparing the mapping, activate the actual reserved RAM and publish its lease.
+retains its seven-object R3 build, 10,887 actual native returns and zero-call
+saved replay. Its [published evidence](../validation/native-directory-workspace327-20261222/README.md)
+binds the 243 inputs listed at that checkpoint. A later restoration check found
+three original dependencies read by the inherited author but omitted from that
+list: `src/default_task_workspace_activation.hepta`,
+`src/disk_init_workspace_claim.hepta`, and
+`compatibility/disk-init-workspace-claim-abi.json`. The original records remain
+intact; the listed set is not an independently restorable complete source
+closure. Rebuild the retirement graph with those dependencies captured and fresh
+source, observer and stack evidence. Its new stack proof must replace the old
+standalone 65,200-byte bound at the composition boundary.
+
+The separate [327-page retirement proposal](native-directory-workspace327-retirement.md)
+and [two-root lease](native-directory-workspace327-lease.md) are now compiled
+source checkpoints, each with two actual compiler invocations and complete
+original evidence. Independent reviews bind their respective 225 and 226 listed
+diagnostic inputs. The lease admits both complete table images, mutually binds
+its config and state, refuses reset and packed-token exhaustion, and preserves
+the full owner plus rounded tail. Actual loader-alias retirement, both guarded
+activations, exclusive lease execution and the final caller stack remain the
+next composed execution boundary. Reusable inherited validators must use the
+corrected complete source closure above.
 
 The [syscall32 task-pair authority](native-task-pair-syscall32.md) has completed
 710 native calls across 205 scenarios. Its [normal CPL3 integration](native-task-pair-syscall32-guest.md)
@@ -756,8 +782,15 @@ See [the native qualification and commands](native-ext2-dir-fd-owner-native.md),
 The next dependency chain is concrete:
 
 1. Run the compiled [six-register-word captured-frame copy transaction](native-ext2-dir-owned-copyout.md) with the real owned-page planner and privileged transfer terminal in a CPL3 guest. Preserve legitimate negative/zero cursor progress, ordered field writes, complete-record replay and final architectural publication.
-2. Keep the original raw count separate from the bounded private-stage budget, including high32 arguments, signed-int count conversion, valid counts above 4,096, first-live refusal and EOF. Qualify the corrected perimeter on its own fresh machine-code cohort.
+2. Execute the separately compiled [count-budget perimeter](native-ext2-dir-owned-count-budget.md) in that CPL3 campaign, including high32 arguments, signed-int count conversion, valid counts above 4,096, first-live refusal and EOF. Its source/model and component compilation gates now pass; actual caller/terminal and architectural-return observations remain to be produced.
 3. Compose the qualified 327-page RAM admission, zero/retain and mapping graph with complete loader retirement, guarded physical activation and a lifetime lease. The original 256-page contracts remain unchanged.
 4. Establish one authoritative FD/OFD graph across all default allocator, replacement, close_range, exec-pin and terminal cleanup routes, then qualify pathname openat and a new default image.
 
 The [coordinator cold CI](../validation/native-ext2-dir-emit-batch-ci-terminal-20261222/README.md) and [owner cold CI](../validation/native-ext2-dir-fd-owner-ci-terminal-20261222/README.md) have both completed their actual hosted runs, including all six original compiler bootstraps and their native/saved campaigns. The terminal reviews bind their original reports and artifact contents; these CI totals remain separate from the twelve guest boots above. Coverage remains 41 IN_PROGRESS and 381 NOT_IMPLEMENTED syscalls, with all 17 full-system gates pending and full_rewrite_complete=false.
+
+The extended owner workflow now contains 27 stages, including the unified
+12-guest campaign and preserved copyout source/model stages. The 217-minute
+job budget covers all 18 logged deadlines, archival and the original preparation
+reserve. The [new hosted run](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/51116464204)
+for the count-budget commit is pending as last observed; its execution is not
+credited to either of the earlier completed cold-CI cohorts.
