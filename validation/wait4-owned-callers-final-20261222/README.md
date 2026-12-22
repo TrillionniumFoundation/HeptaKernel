@@ -1,0 +1,11 @@
+# Final owned-caller source evidence, r6
+
+The final five files passed 41 source tests in 2.207 seconds (2.371 seconds including the process boundary). The final natural-root source probe passed with baseline554 / observer607. All 3,851 original checkout files remain byte exact. This package records zero compiled HIA calls, zero compiler invocations and zero guests. The actual seven-family requirement remains 3,359 scenarios / 3,571 new-export calls.
+
+Four entrypoints now check all input domains before their first write. Campaign and worker inspect the image, identity-bound original/candidate reports and independent Linux reference JSON, including source keys/snapshots, kernel/configuration/build receipt, init/inputs/controls/initramfs, tools and observations. Declared output/directory fields, object paths, current Python/cc/ld/nm paths and all source domains are protected in both containment directions. Canonical readers and observer preparation have the corresponding checks, including final/.new receipt paths and symlink resolution.
+
+The independent static reviewer confirmed the two copied-receipt omissions closed; it did not claim another execution. Original cases, run_case/oracle objects, negative lengths, positional arguments, verification points and root checks remain complete.
+
+Included: final source; original 37/39/41-test raw streams/reports; complete r5/r6 job stdin, argv, raw stdout/stderr and durable exit records; full r5/r6 source-probe reports and observer receipts; exact r4-to-r5-to-r6 diffs; original Linux reference verifier source. Earlier passing tests keep their actual version scope. The probes enumerate 3,197 base scenarios / 3,409 planned calls and require 162 saved-reference calls separately. They do not execute original mains or replay saved Linux observations.
+
+No separate r4 archive is required. All 607 original source/data files and earlier history are in validation/wait4-owned-callers-host-source-20261222/evidence.tar.xz, 3,426,468 bytes, SHA256 f3e5c02b50fffc6e4b15addd8522d621a202804e76564beadae78d34d8760db7. That source bundle supplies no transferred execution credit. Every final tar member is read back against exact byte counts and SHA256. Full Linux acceptance remains HOLD.
