@@ -3,9 +3,12 @@
 `src/ext2_dir_owned_copyout.hepta` connects the separate probe/replay enumeration
 transaction to the ordered field planner and the existing owned-page usercopy
 planner and privileged terminal. Two actual locked User-view compilations have
-produced identical objects. This component compilation does not execute the
-caller or claim guest qualification, default-runtime adoption, arbitrary page
-fault recovery or complete Linux acceptance.
+produced identical objects. The separate
+[normal device campaign](native-ext2-dir-copyout-functional.md) executes the
+caller and its eleven original providers in 12 PC/Q35 boots, qualifying 194
+native returns and 73,748 sector reads. Compilation, independent models and
+guest execution retain separate original reports. Actual CPL3 capture/return,
+default-runtime adoption and full Linux acceptance remain open.
 
 The source implements the perimeter described in
 `native-ext2-dir-owned-copyout-design.md`, using the frozen enumeration and field
@@ -249,8 +252,32 @@ python3 -I -S -B tests/ext2_dir_owned_copyout_build_support.py \
 
 Saved readback rechecks the exact source closure, released compiler prerequisites,
 compiler commands and streams, original object and all structural metadata.
-It performs zero new compilations, native calls or guest launches. An isolated
-guest must additionally bind every actual provider, loaded text, physical root,
-page-table relationship, stack bound and retained observation. The default
-runtime101 route and its separate327-page workspace/retirement blockers remain
-outside this component compilation.
+It performs zero new compilations, native calls or guest launches. The separate
+normal guest binds every actual provider, loaded text, physical root, page-table
+relationship, stack bound and retained observation. The default runtime101
+route and the live 327-page workspace lifetime remain integration obligations.
+
+## Main Make and model reproduction
+
+The root Makefile includes the explicit candidate targets. Use a fresh output
+path for each model or compiler campaign; original reports are never overwritten.
+
+```sh
+make check-ext2-dir-owned-copyout-source
+make native-ext2-dir-owned-copyout-model \
+  EXT2_DIR_COPYOUT_MODEL_OUTPUT=/fresh/copyout-model.json
+make native-ext2-dir-owned-copyout-compile \
+  EXT2_DIR_COPYOUT_USER_VIEWS_COMPILER_DIR=/path/to/user-views-compiler \
+  EXT2_DIR_COPYOUT_COMPILE_OUTPUT=/fresh/copyout-build
+make native-ext2-dir-owned-copyout-compile-verify \
+  EXT2_DIR_COPYOUT_COMPILE_OUTPUT=/fresh/copyout-build
+```
+
+The independently authored reference imports earlier enumeration, field-plan and
+usercopy models. Its original campaign passes19 fixture families,36 raw-frame
+transactions,13 explicitly injected provider-control families and19 protocol
+checks. It records zero compiler invocations, zero native calls and zero guest
+executions. The count4097 refusal belongs to the existing bounded provider and
+does not define a general Linux getdents64 limit. The directory CI workflow
+captures all source/model inputs and runs source recomposition and model checks
+before the older native owner, enumeration and field-plan campaigns.

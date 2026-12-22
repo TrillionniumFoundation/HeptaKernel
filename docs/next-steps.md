@@ -7,6 +7,19 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
+The [owned-directory copyout coordinator](native-ext2-dir-owned-copyout.md) is
+implemented and has two identical native compilations plus strict saved
+readback. Its independent model covers 19 fixture families and 36 raw-frame
+transactions, with 13 injected model controls and 19 protocol checks. Those
+model checks add no native execution. The complete
+[normal physical-copy execution](native-ext2-dir-copyout-functional.md) now
+passes 12 PC/Q35 boots, 38 raw-frame transactions, 194 native returns and 73,748
+physical sector reads across six cases. Full retained roots, loaded native text,
+page tables, images and stimulus are checked. Independent saved verification
+passes and rejects all 11 modified report controls without new execution.
+The next boundary is the real CPL3 syscall capture/return, exclusive image/owner
+lifetime and live physical workspace before selecting a default route.
+
 The complete [nonzero-TLS PIT guest](native-tls-taskpair-pit-v3-guest-20261222.md)
 now qualifies eight normal PC/Q35 boots with 76 actual IRQs and 68 selected-task
 transfers, plus six separately checked failure controls. Its
@@ -54,20 +67,20 @@ from the later raw-frame and faultable-copy integration obligations.
 The [owned-directory field planner](native-ext2-dir-owned-field-plan.md) now
 qualifies the complete candidate validation and ordered six-field schedule with
 929 native production calls and one detected compiled omission control. Its
-current 54-source campaign and strict saved replay pass. Connect this ordinary
-planner to the unchanged owned usercopy plan and physical transfer terminal in
-an isolated guest, preserving partial field writes, complete-record replay and
-final `d_off` publication before default runtime integration.
+current 54-source campaign and strict saved replay pass. The owned-copyout
+source now connects this ordinary planner to the unchanged usercopy planner
+and terminal. Its complete normal guest matrix qualifies retained state and
+final `d_off` publication. Actual CPL3 and default runtime integration follow.
 
 The [resident directory enumeration transaction](native-ext2-dir-owned-enumeration.md)
 now executes the original owner through a provisional probe, complete authority
 restore and record-prefix replay. Its final native campaign qualifies 108
 transaction entries, 105 original-owner setup entries and 53 preserving controls;
-the complete saved readback adds no execution. Next connect its `COPY_READY`
-phase to ordered checked user stores, then perform the final `d_off` patch while
-preserving the already committed filesystem cursor. Keep the canonical request
-boundary, exclusive image/owner lifetime, physical workspace and default-route
-integration explicit.
+the complete saved readback adds no execution. The new source coordinator
+connects its `COPY_READY` phase to ordered checked user stores and final `d_off`
+publication after replay. The normal guest matrix qualifies this composition
+under stable owned mappings. Keep the real CPL3 request boundary, exclusive
+image/owner lifetime, physical workspace and default-route integration explicit.
 
 The [syscall32 task-pair authority](native-task-pair-syscall32.md) has completed
 710 native calls across 205 scenarios. Its [normal CPL3 integration](native-task-pair-syscall32-guest.md)
@@ -703,8 +716,8 @@ See [the native qualification and commands](native-ext2-dir-fd-owner-native.md),
 
 The next dependency chain is concrete:
 
-1. Extend the existing five-object device guest with this sixth HIA owner and retained open/enumerate/dup/seek/close state; bind all loaded code, whole context/output and image bytes.
-2. Specify and implement a six-register-word captured-frame perimeter whose checked copyout uses the existing resident system stage. Preserve legitimate negative/zero cursor progress and separate the copy decision from authoritative publication.
+1. The six-object device guest now qualifies retained open/enumerate/dup/seek/close state on PC and Q35, binding all loaded code, whole context/output and image bytes; preserve its completed evidence when extending the graph.
+2. The six-register-word captured-frame copyout coordinator is implemented, compiled twice identically and covered by an independent model. Qualify its real stores and publication in the enlarged graph while preserving legitimate negative/zero cursor progress and the separate authoritative replay.
 3. Derive and qualify the enlarged 327-page workspace through RAM admission, zero/retain, complete mapping, guarded activation and lifetime management. The original 256-page contracts remain unchanged.
 4. Establish one authoritative FD/OFD graph across all default allocator, replacement, close_range, exec-pin and terminal cleanup routes, then qualify pathname openat and a new default image.
 

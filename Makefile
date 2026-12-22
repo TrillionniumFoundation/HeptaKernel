@@ -3525,6 +3525,8 @@ include tools/ext2_dir_fd_owner.mk
 include tools/ext2_dir_fd_owner_guest.mk
 include tools/ext2_dir_owned_enumeration.mk
 include tools/ext2_dir_owned_field_plan.mk
+include tools/ext2_dir_owned_copyout_compile.mk
+include tools/ext2_dir_copyout_functional.mk
 include tools/vfs_directory_ofd.mk
 
 # Keep the additive task-pair compiler options scoped to its explicit targets.

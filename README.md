@@ -12,6 +12,33 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Owned directory copyout execution — 2026-12-22
+
+The [HIA copyout coordinator](docs/native-ext2-dir-owned-copyout.md) now composes
+raw-frame capture, retained directory probe, ordered field stores, completed-record
+replay and final cursor publication. Its User-view object has two byte-identical
+real compilations and complete saved artifact verification. The
+[compilation evidence](validation/native-ext2-dir-owned-copyout-20261222/compile-candidate/README.md)
+preserves original streams, source inputs and separate static-link reviews.
+
+The [independent model](validation/native-ext2-dir-owned-copyout-20261222/independent-model/README.md)
+passes 19 fixture families, 36 raw-frame transactions, 13 explicitly injected
+model controls and 19 protocol checks. These model counts contain zero native
+calls and zero guest boots. Main Make targets expose source checking, the model,
+compilation and saved readback; the directory CI workflow runs the source/model
+stages.
+
+The [normal device execution](docs/native-ext2-dir-copyout-functional.md) now
+qualifies the complete six-case PC/Q35 matrix: 12 actual boots, 38 raw-frame
+transactions, 194 native returns and 73,748 physical sector reads. The twelve
+unchanged HIA objects execute retained cursors, shared dup state, high32 input
+words, fully mapped page crossing and the complete 81-record real root. Full
+roots, loaded native text, page tables and immutable images are checked.
+Independent saved readback passes and rejects all 11 modified report controls
+without new execution. The original one-boot GDT accessed-bit failure is retained
+separately from the corrected matrix. CPL3 routing, physical workspace lifetime
+and default syscall 217 integration remain open; runtime101 remains selected.
+
 ## Native PIT preemption and blocked-parent continuation — 2026-12-22
 
 The selected-frame IRQ terminal now connects the ordinary HIA task authority to
@@ -83,8 +110,10 @@ executes 929 production calls and detects one separately compiled omitted-NUL
 control. Five actual compilations and two native gate calls bind the exact
 objects; complete mapping comparisons cover 258,764,800 bytes. The current
 54-source campaign and two independent saved readbacks pass without weakening
-the source checks. Real user stores, owned-mapping faults and the final cursor
-patch are the next composition with the enumeration transaction below.
+the source checks. The new owned-copyout coordinator implements the source
+composition with the enumeration transaction below. The complete
+[normal guest matrix](docs/native-ext2-dir-copyout-functional.md) qualifies its
+actual user stores and final cursor publication under stable owned mappings.
 
 ## Native directory enumeration transaction — 2026-12-22
 
@@ -100,9 +129,10 @@ qualifies 108 transaction entries and 105 original-owner setup entries across
 six-object graph has 15 ABI records and six relocations. Saved replay rechecks
 all 213 entries, 310,782,336 owner/system bytes and 2,208,384 canary bytes without
 new native execution. Two actual snapshot-binding failures are retained with
-their fixes and complete successful rerun. Ordered usercopy, final user `d_off`
-publication, physical workspace integration and default syscall 217 remain the
-next integration steps; production still selects runtime101.
+their fixes and complete successful rerun. The owned-copyout implementation adds
+ordered usercopy and final user `d_off` publication, with execution qualification,
+physical workspace integration and default syscall 217 still pending;
+production still selects runtime101.
 
 ## Native syscall32 task-pair qualification — 2026-12-22
 
