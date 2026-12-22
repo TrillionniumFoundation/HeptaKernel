@@ -1,0 +1,268 @@
+name: Native HIA syscall32 CPL3 task-pair exit and wait
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "codex/hia-task-pair-*"]
+    paths:
+      - .github/workflows/native-task-pair-syscall32.yml
+      - .github/workflows/native-task-pair-normal.yml
+      - docs/native-task-pair-syscall32-ci.md
+      - src/**
+      - arch/x86_64/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-pair-authority.md
+      - docs/native-task-wait4-plan.md
+      - docs/native-task-terminal-wait.md
+      - docs/native-task-pair-syscall32-guest.md
+      - docs/native-task-pair-syscall32-guest-observation.md
+  pull_request:
+    paths:
+      - .github/workflows/native-task-pair-syscall32.yml
+      - .github/workflows/native-task-pair-normal.yml
+      - docs/native-task-pair-syscall32-ci.md
+      - src/**
+      - arch/x86_64/**
+      - compatibility/**
+      - tools/**
+      - tests/**
+      - docs/native-task-pair-authority.md
+      - docs/native-task-wait4-plan.md
+      - docs/native-task-terminal-wait.md
+      - docs/native-task-pair-syscall32-guest.md
+      - docs/native-task-pair-syscall32-guest-observation.md
+permissions:
+  contents: read
+concurrency:
+  group: native-task-pair-syscall32-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-task-pair-syscall32:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 90
+    steps:
+      - name: Install exact existing emulator and native build tools
+        id: install
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -I -S -B -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - id: core_checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - id: kernel_checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust exact sources and record the unchanged environment
+        id: source_before
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+          mkdir -p build/task-pair-syscall32-environment build/task-pair-syscall32-source-state
+          git rev-parse HEAD > build/task-pair-syscall32-source-state/source-commit.txt
+          test "$(cat build/task-pair-syscall32-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-syscall32-source-state/before.txt
+          cat build/task-pair-syscall32-source-state/before.txt
+          test ! -s build/task-pair-syscall32-source-state/before.txt
+          qemu-system-x86_64 --version > build/task-pair-syscall32-environment/qemu-version.txt
+          sha256sum /usr/bin/qemu-system-x86_64 > build/task-pair-syscall32-environment/qemu-sha256.txt
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 binutils > build/task-pair-syscall32-environment/packages.txt
+      - name: Retain the exact emulator and runtime dependencies
+        id: qemu_archive
+        run: python3 -I -S -B tools/archive_qualified_qemu.py --output build/task-pair-syscall32-qualified-qemu
+      - name: Materialize explicit pinned bootstrap inputs
+        id: materialize
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast,subprocess
+          from pathlib import Path
+          for root in (Path('.toolchain/hepta-core'),Path('.toolchain/hepta-kernel')):
+              tree=ast.parse((root/'tools/hia_selfhost_contract.py').read_text())
+              entries=[node.value for node in tree.body if isinstance(node,ast.Assign)
+                  and any(isinstance(target,ast.Name) and target.id=='SOURCE_FILES' for target in node.targets)]
+              assert len(entries)==1
+              files=ast.literal_eval(entries[0])
+              assert all(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts for name in files)
+              subprocess.run(['git','-C',str(root),'sparse-checkout','add','--stdin'],
+                  input=''.join('/'+name+'\n' for name in files),text=True,check=True)
+          PYCODE
+      - name: Preserve original algorithms and construct sixteen source cases
+        id: source_checks
+        run: |
+          python3 -I -S -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          for name in ('tests/task_pair_authority_build_support.py', 'tests/task_pair_normal_guest_build_support.py', 'tests/task_pair_normal_guest_binding.py', 'tools/check_task_pair_normal_stacks.py', 'tests/task_pair_normal_oracle.py', 'tests/test_task_pair_normal_guest.py', 'tests/test_task_pair_tr_cache.py', 'tests/test_task_pair_qmp_stdio.py', 'tests/task_pair_syscall32_build_support.py', 'tests/test_task_pair_syscall32.py', 'tests/task_pair_syscall32_guest_build_support.py', 'tests/task_pair_syscall32_guest_binding.py', 'tools/check_task_pair_syscall32_stacks.py', 'tests/task_pair_syscall32_guest_oracle.py', 'tests/test_task_pair_syscall32_guest.py', 'tests/test_task_pair_syscall32_tr_cache.py', 'tests/test_task_pair_syscall32_qmp_stdio.py', 'tools/qualify_task_pair_syscall32_ci.py', 'tests/test_task_pair_syscall32_ci.py'):
+              ast.parse(Path(name).read_bytes(),filename=name)
+          PYCODE
+          python3 -I -S -B tools/generate_task_pair_syscall32.py
+          python3 -I -S -B tests/test_task_pair_syscall32.py --source-check
+          python3 -I -S -B tools/generate_task_pair_syscall32_guest.py --check
+          python3 -I -S -B tests/test_task_pair_syscall32_guest_source.py
+          python3 -I -S -B tests/test_task_pair_syscall32_ci.py
+          python3 -I -S -B tests/task_pair_syscall32_guest_build_support.py --prepare-only --output build/task-pair-syscall32-source-prepared
+          python3 -I -S -B tests/test_task_pair_syscall32_tr_cache.py --output build/task-pair-syscall32-tr-cache-text
+          python3 -I -S -B tests/test_task_pair_syscall32_tr_cache.py --verify build/task-pair-syscall32-tr-cache-text
+          python3 -I -S -B tests/test_task_pair_syscall32_qmp_stdio.py --output build/task-pair-syscall32-qmp-stdio
+      - name: Reproduce the unchanged Core and kernel producer locks
+        id: bootstrap
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py --root .toolchain/hepta-kernel --output build/kernel-compiler
+      - name: Reproduce unchanged borrowed-view compiler locks
+        id: borrowed_compilers
+        run: |
+          python3 -I -S -B tools/bootstrap_hia_link_views.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/link-disjoint-compiler
+      - name: Build the three-object syscall32 graph through the unchanged gate
+        id: native
+        run: |
+          python3 -I -S -B tests/task_pair_syscall32_build_support.py \
+            --core-compiler build/core-compiler/native-compiler \
+            --disjoint-compiler-dir build/link-disjoint-compiler \
+            --output build/task-pair-syscall32-native
+      - name: Execute every retained-allocation scenario and all 710 actual calls
+        id: host
+        run: |
+          python3 -I -S -B tests/test_task_pair_syscall32.py --native-report build/task-pair-syscall32-native/report.json \
+            --output build/task-pair-syscall32-host
+      - name: Reread all saved host calls without invoking the subject
+        id: host_replay
+        run: |
+          python3 -I -S -B tests/task_pair_syscall32_build_support.py --verify build/task-pair-syscall32-native/report.json
+          python3 -I -S -B tests/test_task_pair_syscall32.py --verify-existing build/task-pair-syscall32-host
+      - name: Build sixteen images with unchanged complete four-stack policy
+        id: images
+        run: |
+          python3 -I -S -B tests/task_pair_syscall32_guest_build_support.py --native-report build/task-pair-syscall32-native/report.json \
+            --output build/task-pair-syscall32-images
+      - name: Prepare and reread sixteen independent observation models
+        id: models
+        run: |
+          python3 -I -S -B tests/test_task_pair_syscall32_guest.py --image-report build/task-pair-syscall32-images/report.json \
+            --prepare-only --output build/task-pair-syscall32-prepared
+          python3 -I -S -B tests/test_task_pair_syscall32_guest.py --verify-prepared build/task-pair-syscall32-prepared
+      - name: Require exact source, host, static, model and tool receipts before guests
+        id: preflight
+        run: |
+          python3 -I -S -B tools/qualify_task_pair_syscall32_ci.py --phase preflight \
+            --native-report build/task-pair-syscall32-native/report.json \
+            --host-report build/task-pair-syscall32-host/report.json \
+            --image-report build/task-pair-syscall32-images/report.json \
+            --source-prepared-report build/task-pair-syscall32-source-prepared/report.json \
+            --prepared-report build/task-pair-syscall32-prepared/report.json \
+            --tr-text-report build/task-pair-syscall32-tr-cache-text/report.json \
+            --qmp-tests-report build/task-pair-syscall32-qmp-stdio/report.json \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --qemu-archive build/task-pair-syscall32-qualified-qemu \
+            --output build/task-pair-syscall32-preflight
+      - name: Run thirty-two normal PC and Q35 guests with read-only observation
+        id: guests
+        run: |
+          python3 -I -S -B tests/test_task_pair_syscall32_guest.py --image-report build/task-pair-syscall32-images/report.json \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --output build/task-pair-syscall32-guests
+      - name: Replay all 240 saved owner entries with zero new boots
+        id: guest_replay
+        run: |
+          python3 -I -S -B tests/test_task_pair_syscall32_guest.py --verify-existing build/task-pair-syscall32-guests
+      - name: Require exact HEAD and unchanged tracked and untracked sources
+        id: source_after
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(cat build/task-pair-syscall32-source-state/source-commit.txt)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git status --porcelain --untracked-files=all > build/task-pair-syscall32-source-state/after.txt
+          cat build/task-pair-syscall32-source-state/after.txt
+          test ! -s build/task-pair-syscall32-source-state/after.txt
+      - name: Record same-run PASS or an explicit failed CI receipt
+        id: receipt
+        if: always()
+        env:
+          HEPTAKERNEL_CI_STEPS: ${{ toJSON(steps) }}
+        run: |
+          python3 -I -S -B tools/qualify_task_pair_syscall32_ci.py --phase final \
+            --native-report build/task-pair-syscall32-native/report.json \
+            --host-report build/task-pair-syscall32-host/report.json \
+            --image-report build/task-pair-syscall32-images/report.json \
+            --source-prepared-report build/task-pair-syscall32-source-prepared/report.json \
+            --prepared-report build/task-pair-syscall32-prepared/report.json \
+            --tr-text-report build/task-pair-syscall32-tr-cache-text/report.json \
+            --qmp-tests-report build/task-pair-syscall32-qmp-stdio/report.json \
+            --guest-report build/task-pair-syscall32-guests/report.json \
+            --preflight-report build/task-pair-syscall32-preflight/report.json \
+            --qemu-binary /usr/bin/qemu-system-x86_64 \
+            --qemu-archive build/task-pair-syscall32-qualified-qemu \
+            --output build/task-pair-syscall32-ci
+      - name: Preserve complete failed or successful sources, objects and observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-task-pair-syscall32-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/core-compiler/
+            build/kernel-compiler/
+            build/link-views-compiler/
+            build/link-subviews-compiler/
+            build/link-disjoint-compiler/
+            build/task-pair-syscall32-environment/
+            build/task-pair-syscall32-qualified-qemu/
+            build/task-pair-syscall32-source-state/
+            build/task-pair-syscall32-source-prepared/
+            build/task-pair-syscall32-tr-cache-text/
+            build/task-pair-syscall32-qmp-stdio/
+            build/task-pair-syscall32-native/
+            build/task-pair-syscall32-host/
+            build/task-pair-syscall32-images/
+            build/task-pair-syscall32-prepared/
+            build/task-pair-syscall32-preflight/
+            build/task-pair-syscall32-guests/
+            build/task-pair-syscall32-ci/
+            .github/workflows/native-task-pair-normal.yml
+            .github/workflows/native-task-pair-syscall32.yml
+            src/task_pair_syscall32_authority.hepta
+            compatibility/task-pair-syscall32-abi.json
+            compatibility/task-pair-syscall32-guest-abi.json
+            compatibility/task-pair-normal-stack-abi.json
+            tests/*task_pair_syscall32*
+            tests/fixtures/task_pair_syscall32.inc.S
+            tools/*task_pair_syscall32*
+            tools/archive_qualified_qemu.py
+            docs/native-task-pair-syscall32*.md
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
