@@ -78,8 +78,10 @@ PINS={
 HELPERS=("doe_shape","doe_protocol","doe_lookup","doe_ofd","doe_authority","doe_provider",
  "doe_fatal","doe_first_live","doe_name","doe_candidate","doe_prefix","doe_read","doe_write",
  "doe_zero","doe_reset_protocol","doe_save_request","doe_request_same","doe_backup","doe_restore")
+CAPTURE_FIELDS={"doe_saved_replay_cursor_v1":18880,
+                "doe_saved_completed_v1":18864,"doe_saved_raw_count_v1":18944}
 PRIVATE=("doe_probe_prepare_v1","doe_probe_finish_v1","doe_replay_prepare_v1",
-         "doe_replay_observe_v1","doe_replay_finish_v1")
+         "doe_replay_observe_v1","doe_replay_finish_v1",*CAPTURE_FIELDS)
 
 PROBE_OUTER=b'''fn native_ext2_dir_owned_probe(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf) -> (u64) effects(read,write,trap) entry(start)
 block start(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf)
@@ -105,17 +107,12 @@ block start(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf)
   outer_ok:bool = compare.eq(outer_status,outer_zero)
   branch outer_ok prepared(start_image,start_owner,start_system) refused(outer_status)
 block prepared(prepared_image:readbuf,prepared_owner:mutbuf,prepared_system:mutbuf)
-  outer_width:u64 = const() {"value":8}
-  outer_cursor_at:u64 = const() {"value":18880}
-  outer_cursor:u64 = call(prepared_owner,outer_cursor_at,outer_width) {"function":"doe_read"}
-  outer_completed_at:u64 = const() {"value":18864}
-  outer_completed:u64 = call(prepared_owner,outer_completed_at,outer_width) {"function":"doe_read"}
-  outer_count_at:u64 = const() {"value":18944}
-  outer_original_count:u64 = call(prepared_owner,outer_count_at,outer_width) {"function":"doe_read"}
+  outer_cursor:u64 = call(prepared_owner) {"function":"doe_saved_replay_cursor_v1"}
+  outer_completed:u64 = call(prepared_owner) {"function":"doe_saved_completed_v1"}
+  outer_original_count:u64 = call(prepared_owner) {"function":"doe_saved_raw_count_v1"}
   outer_result:u64 = call(prepared_image,prepared_owner,prepared_system) {"function":"doe_provider"}
   outer_observed:u64 = call(prepared_owner,outer_cursor,outer_completed,outer_original_count,outer_result) {"function":"doe_replay_observe_v1"}
-  outer_observed_zero:u64 = const() {"value":0}
-  outer_observed_ok:bool = compare.eq(outer_observed,outer_observed_zero)
+  outer_observed_ok:bool = compare.le(outer_observed,outer_completed)
   branch outer_observed_ok commit(prepared_owner,prepared_system,outer_cursor,outer_completed) refused(outer_observed)
 block commit(commit_owner:mutbuf,commit_system:mutbuf,commit_cursor:u64,commit_completed:u64)
   outer_finished:u64 = call(commit_owner,commit_system,commit_cursor,commit_completed) {"function":"doe_replay_finish_v1"}
@@ -206,6 +203,15 @@ def original_parts(original):
       fatal_authority=b"block fatal_authority("+fatal_authority,
       replay_error=b"block invalid()\n"+replay_error)
 
+def capture_helper(name,offset):
+    if CAPTURE_FIELDS.get(name)!=offset:raise ValueError("Unknown saved-word reader")
+    return (f"fn {name}(saved_owner:mutbuf) -> (u64) effects(read,trap) entry(saved)\n"
+            "block saved(saved_owner:mutbuf)\n"
+            f'  saved_at:u64 = const() {{"value":{offset}}}\n'
+            '  saved_width:u64 = const() {"value":8}\n'
+            '  saved_value:u64 = call(saved_owner,saved_at,saved_width) {"function":"doe_read"}\n'
+            "  ret(saved_value)\nend\n").encode()
+
 def derive(original):
     prefix,old,p=original_parts(original)
     probe_prepare=replace_once(p["probe_pre"],("fn "+EXPORTS[0]+"(").encode(),("fn "+PRIVATE[0]+"(").encode())
@@ -218,6 +224,7 @@ def derive(original):
       PRIVATE[2]:replay_prepare+PREPARED+p["replay_error"],
       PRIVATE[3]:OBSERVE_HEADER+observed+OBSERVED+p["fatal_request"]+p["fatal_result"]+b"end\n",
       PRIVATE[4]:REPLAY_FINISH_HEADER+p["commit_body"]+p["fatal_authority"]+b"end\n"}
+    new.update({name:capture_helper(name,offset) for name,offset in CAPTURE_FIELDS.items()})
     return prefix+PROBE_OUTER+REPLAY_OUTER+b"".join(new[name] for name in PRIVATE)+b"".join(old[name] for name in HELPERS)
 
 def inverse(candidate,original):
@@ -226,6 +233,8 @@ def inverse(candidate,original):
         raise ValueError("Candidate header/function inventory changed")
     if new[EXPORTS[0]]!=PROBE_OUTER or new[EXPORTS[1]]!=REPLAY_OUTER:
         raise ValueError("Small outer provider boundary changed")
+    for name,offset in CAPTURE_FIELDS.items():
+        if new[name]!=capture_helper(name,offset):raise ValueError("Saved-word reader changed: "+name)
     for name in HELPERS:
         if new[name]!=old[name]:raise ValueError("Preserved helper changed: "+name)
     pre,error=split_once(new[PRIVATE[0]],PREPARED)
@@ -293,10 +302,10 @@ def author(root=ROOT):
     raw=derive(original)
     if inverse(raw,original)!=original:raise ValueError("Inverse failed")
     graph=call_closure(raw);measurements=metrics(raw)
-    if len(measurements)!=26 or len(raw)>1048576:raise ValueError("Released profile bounds exceeded")
+    if len(measurements)!=29 or len(raw)>1048576:raise ValueError("Released profile bounds exceeded")
     proof=dict(schema="heptakernel.ext2-dir-fd-stat-enumeration-stack-v1-authorship.v1",
       source=identity(raw),original_source=identity(original),inputs=inputs,
-      exports=EXPORTS,imports=IMPORTS,functions=26,preserved_functions=list(HELPERS),
+      exports=EXPORTS,imports=IMPORTS,functions=29,preserved_functions=list(HELPERS),
       preserved_full_functions=19,reconstructed_full_exports=2,whole_source_inverse_exact=True,
       private_functions=list(PRIVATE),private_parameter_machine_words_max=6,
       original_export_local_definitions={name:metrics(original)[name]["local_definitions"] for name in EXPORTS},
@@ -304,6 +313,10 @@ def author(root=ROOT):
       original_author_proof=old_proof,protocol_bytes=416,owner_bytes=1336192,system_bytes=122880,
       new_protocol_fields=0,provider_result_reread_from_protocol=False,
       scalar_values_captured_before_provider=True,compiled_stack_bound_established=False,
+      saved_word_readers=dict(CAPTURE_FIELDS),source_revision=3,
+      replay_observe_branch_equivalence=dict(original="observed == 0",candidate="observed <= completed",
+        observed_values=[0,18446744073709551611],captured_completed_range=[0,4096],
+        range_source="unchanged doe_candidate and successful doe_prefix before provider"),
       native_compilations=0,native_calls=0,guest_executions=0,privileged_operations=0,
       default_runtime_integrated=False,full_linux_acceptance="HOLD")
     if json.loads(json.dumps(proof,sort_keys=True))!=proof:raise ValueError("Non-JSON proof")
@@ -329,6 +342,10 @@ def abi_document(root=ROOT):
       probe_capture=dict(offset=18840,origin="pre-provider just-written original ofd index"),
       replay_capture_offsets=dict(prefix_cursor=18880,completed=18864,original_raw_count=18944),
       captures_before_provider=True,post_provider_protocol_reloads_replace_live_scalars=False,
+      saved_word_readers=dict(CAPTURE_FIELDS),source_revision=3,
+      replay_observe_success_test=dict(expression="observed <= original captured completed_bytes",
+        observe_return_values=[0,18446744073709551611],completed_inclusive_range=[0,4096],
+        exactly_equivalent_to="observed == 0 under unchanged prepare/observe contracts"),
       large_prepare_and_finish_frames_span_provider_call=False,
       replay_observe="Restore original raw count first, then record/check actual provider results.",
       replay_commit="Only after observe success: original authority check and DONE/fatal5.",

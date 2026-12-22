@@ -24,17 +24,12 @@ block start(start_image:readbuf,start_owner:mutbuf,start_system:mutbuf)
   outer_ok:bool = compare.eq(outer_status,outer_zero)
   branch outer_ok prepared(start_image,start_owner,start_system) refused(outer_status)
 block prepared(prepared_image:readbuf,prepared_owner:mutbuf,prepared_system:mutbuf)
-  outer_width:u64 = const() {"value":8}
-  outer_cursor_at:u64 = const() {"value":18880}
-  outer_cursor:u64 = call(prepared_owner,outer_cursor_at,outer_width) {"function":"doe_read"}
-  outer_completed_at:u64 = const() {"value":18864}
-  outer_completed:u64 = call(prepared_owner,outer_completed_at,outer_width) {"function":"doe_read"}
-  outer_count_at:u64 = const() {"value":18944}
-  outer_original_count:u64 = call(prepared_owner,outer_count_at,outer_width) {"function":"doe_read"}
+  outer_cursor:u64 = call(prepared_owner) {"function":"doe_saved_replay_cursor_v1"}
+  outer_completed:u64 = call(prepared_owner) {"function":"doe_saved_completed_v1"}
+  outer_original_count:u64 = call(prepared_owner) {"function":"doe_saved_raw_count_v1"}
   outer_result:u64 = call(prepared_image,prepared_owner,prepared_system) {"function":"doe_provider"}
   outer_observed:u64 = call(prepared_owner,outer_cursor,outer_completed,outer_original_count,outer_result) {"function":"doe_replay_observe_v1"}
-  outer_observed_zero:u64 = const() {"value":0}
-  outer_observed_ok:bool = compare.eq(outer_observed,outer_observed_zero)
+  outer_observed_ok:bool = compare.le(outer_observed,outer_completed)
   branch outer_observed_ok commit(prepared_owner,prepared_system,outer_cursor,outer_completed) refused(outer_observed)
 block commit(commit_owner:mutbuf,commit_system:mutbuf,commit_cursor:u64,commit_completed:u64)
   outer_finished:u64 = call(commit_owner,commit_system,commit_cursor,commit_completed) {"function":"doe_replay_finish_v1"}
@@ -405,6 +400,27 @@ block fatal_authority(fatal_authority_owner:mutbuf)
   v140:u64 = const() {"value":5}
   v141:u64 = call(fatal_authority_owner,v140) {"function":"doe_fatal"}
   ret(v141)
+end
+fn doe_saved_replay_cursor_v1(saved_owner:mutbuf) -> (u64) effects(read,trap) entry(saved)
+block saved(saved_owner:mutbuf)
+  saved_at:u64 = const() {"value":18880}
+  saved_width:u64 = const() {"value":8}
+  saved_value:u64 = call(saved_owner,saved_at,saved_width) {"function":"doe_read"}
+  ret(saved_value)
+end
+fn doe_saved_completed_v1(saved_owner:mutbuf) -> (u64) effects(read,trap) entry(saved)
+block saved(saved_owner:mutbuf)
+  saved_at:u64 = const() {"value":18864}
+  saved_width:u64 = const() {"value":8}
+  saved_value:u64 = call(saved_owner,saved_at,saved_width) {"function":"doe_read"}
+  ret(saved_value)
+end
+fn doe_saved_raw_count_v1(saved_owner:mutbuf) -> (u64) effects(read,trap) entry(saved)
+block saved(saved_owner:mutbuf)
+  saved_at:u64 = const() {"value":18944}
+  saved_width:u64 = const() {"value":8}
+  saved_value:u64 = call(saved_owner,saved_at,saved_width) {"function":"doe_read"}
+  ret(saved_value)
 end
 fn doe_shape(start_owner:mutbuf,start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
 block start(start_owner:mutbuf,start_system:mutbuf)

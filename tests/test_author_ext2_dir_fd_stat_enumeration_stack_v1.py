@@ -15,7 +15,7 @@ class SourceChecks(unittest.TestCase):
  def test_whole_original_inverse_and_inventory(self):
   proof=subject.check();self.assertEqual(proof,json.loads(json.dumps(proof)))
   self.assertEqual(subject.inverse(self.candidate,self.original),self.original)
-  self.assertEqual(proof["functions"],26)
+  self.assertEqual(proof["functions"],29)
   self.assertEqual((proof["preserved_full_functions"],proof["reconstructed_full_exports"]),(19,2))
   self.assertEqual(proof["native_compilations"],0);self.assertFalse(proof["compiled_stack_bound_established"])
   for name in subject.HELPERS:self.assertEqual(self.old[name],self.new[name])
@@ -40,7 +40,12 @@ class SourceChecks(unittest.TestCase):
  def test_pre_provider_capture_and_no_post_provider_reload(self):
   for name in subject.EXPORTS:
    before,after=self.new[name].split(b'{"function":"doe_provider"}',1)
-   self.assertNotIn(b'{"function":"doe_read"}',after);self.assertIn(b'{"function":"doe_read"}',before)
+   self.assertNotIn(b'{"function":"doe_read"}',after)
+   if name==subject.EXPORTS[0]:self.assertIn(b'{"function":"doe_read"}',before)
+   else:
+    for helper in subject.CAPTURE_FIELDS:
+     token=('{"function":"'+helper+'"}').encode()
+     self.assertEqual(before.count(token),1);self.assertNotIn(token,after)
   self.assertIn(b'call(prepared_owner,prepared_system,outer_index,outer_result)',self.new[subject.EXPORTS[0]])
   self.assertIn(b'call(prepared_owner,outer_cursor,outer_completed,outer_original_count,outer_result)',self.new[subject.EXPORTS[1]])
   self.assertIn(b'call(commit_owner,commit_system,commit_cursor,commit_completed)',self.new[subject.EXPORTS[1]])
@@ -98,4 +103,35 @@ class SourceChecks(unittest.TestCase):
    data=subject.abi_document(root);data["roots"]["owner_bytes"]+=8
    (root/subject.ABI.relative_to(ROOT)).write_text(json.dumps(data))
    with self.assertRaises(ValueError):subject.check(root)
+
+ def test_saved_word_helpers_are_exact_read_only_captures(self):
+  self.assertEqual(subject.CAPTURE_FIELDS,{"doe_saved_replay_cursor_v1":18880,
+    "doe_saved_completed_v1":18864,"doe_saved_raw_count_v1":18944})
+  for name,offset in subject.CAPTURE_FIELDS.items():
+   body=self.new[name];self.assertEqual(body,subject.capture_helper(name,offset))
+   self.assertIn(b"effects(read,trap)",body)
+   self.assertEqual(body.count(b'{"function":"doe_read"}'),1)
+   self.assertEqual(subject.metrics(self.candidate)[name]["parameter_machine_words"],2)
+   bad=body.replace(b'saved_width:u64 = const() {"value":8}',b'saved_width:u64 = const() {"value":4}')
+   self.assertNotEqual(body,bad)
+   with self.assertRaises(ValueError):subject.inverse(self.candidate.replace(body,bad,1),self.original)
+ def test_bounded_observe_success_predicate(self):
+  outer=self.new[subject.EXPORTS[1]]
+  expected=b'outer_observed_ok:bool = compare.le(outer_observed,outer_completed)'
+  self.assertEqual(outer.count(expected),1)
+  self.assertNotIn(b"outer_observed_zero",outer)
+  self.assertEqual(subject.metrics(self.candidate)[subject.EXPORTS[1]]["local_definitions"],10)
+  self.assertIn(b'{"value":18446744073709551611}',self.old["doe_fatal"])
+  self.assertIn(b'{"value":4096}',self.old["doe_candidate"])
+  for completed in range(4097):
+   for observed in (0,18446744073709551611):
+    self.assertEqual(observed<=completed,observed==0)
+  self.assertNotEqual(18446744073709551611<=18446744073709551615,
+                      18446744073709551611==0)
+  proof=subject.check()["replay_observe_branch_equivalence"]
+  self.assertEqual(proof["observed_values"],[0,18446744073709551611])
+  self.assertEqual(proof["captured_completed_range"],[0,4096])
+  with self.assertRaises(ValueError):
+   subject.inverse(self.candidate.replace(expected,expected.replace(b"compare.le",b"compare.lt"),1),self.original)
+
 if __name__=="__main__":unittest.main()
