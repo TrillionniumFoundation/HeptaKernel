@@ -48,9 +48,9 @@ def ancestor_fixture(root):
         exports, relocations = {}, []
         if index in (75, 101):
             exports[subject.old_caller.EXPORT if index == 75 else subject.common.EXPORT] = 0x160000 if index == 75 else 0x180000
-            relocations = [dict(offset=1 + 5 * (2 * n + copy), target=name,
+            relocations = [dict(offset=1 + 5 * (2 * n + occurrence), target=name,
                                 address=PROVIDER_ADDRESSES[name], displacement=0)
-                           for n, name in enumerate(subject.DIRECT_PROVIDERS) for copy in range(2)]
+                           for n, name in enumerate(subject.DIRECT_PROVIDERS) for occurrence in range(2)]
         for name, at in PROVIDER_INDICES.items():
             if index == at:
                 exports[name] = PROVIDER_ADDRESSES[name]
