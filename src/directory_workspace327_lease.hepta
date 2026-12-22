@@ -1,0 +1,837 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(config:u64,state:u64,expected:u64,operation:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(config:u64,state:u64,expected:u64,operation:u64)
+  highest:u64 = const() {"value":3}
+  known:bool = compare.le(operation,highest)
+  branch known quiet(config,state,expected,operation) invalid()
+block quiet(qc:u64,qs:u64,qe:u64,qo:u64)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  if_bits:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  excluded:bool = compare.eq(if_bits,zero)
+  branch excluded geometry(qc,qs,qe,qo) busy()
+block geometry(gc:u64,gs:u64,ge:u64,go:u64)
+  numeric:bool = call(gc,gs) {"function":"d327l_geometry"}
+  branch numeric mode(gc,gs,ge,go) invalid()
+block mode(mc:u64,ms:u64,me:u64,mo:u64)
+  supported:bool = call() {"function":"d327l_mode"}
+  branch supported active(mc,ms,me,mo) invalid()
+block active(ac:u64,ast:u64,ae:u64,ao:u64)
+  root0_at:u64 = const() {"value":3}
+  root1_at:u64 = const() {"value":4}
+  root0:u64 = call(ac,root0_at) {"function":"d327l_load"}
+  root1:u64 = call(ac,root1_at) {"function":"d327l_load"}
+  cr3:u64 = x86.cr3.read()
+  first:bool = compare.eq(cr3,root0)
+  second:bool = compare.eq(cr3,root1)
+  admitted:bool = bool.or(first,second)
+  domain0:u64 = const() {"value":0}
+  domain1:u64 = const() {"value":1}
+  domain:u64 = select(first,domain0,domain1)
+  branch admitted tables(ac,ast,ae,ao,domain) stale()
+block tables(tc:u64,ts:u64,te:u64,to:u64,td:u64)
+  mapped:bool = call(tc) {"function":"d327l_tables"}
+  branch mapped claim(tc,ts,te,to,td) corrupt()
+block claim(cc:u64,cs:u64,ce:u64,co:u64,cd:u64)
+  claimed:bool = call(cc) {"function":"d327l_claim_header"}
+  branch claimed current(cc,cs,ce,co,cd) corrupt()
+block current(rc:u64,rs:u64,re:u64,ro:u64,rd:u64)
+  still_current:bool = call(rc,rd) {"function":"d327l_active"}
+  branch still_current dispatch(rc,rs,re,ro,rd) stale()
+block dispatch(dc:u64,ds:u64,de:u64,do:u64,dd:u64)
+  init_op:u64 = const() {"value":0}
+  initialize:bool = compare.eq(do,init_op)
+  branch initialize init(dc,ds,de) bound(dc,ds,de,do,dd)
+block init(ic:u64,is:u64,ie:u64)
+  initialized:u64 = call(ic,is,ie) {"function":"d327l_initialize"}
+  ret(initialized)
+block bound(bc:u64,bs:u64,be:u64,bo:u64,bd:u64)
+  same:bool = call(bc,bs) {"function":"d327l_state_valid"}
+  branch same token(bs,be,bo,bd) corrupt()
+block token(ws:u64,we:u64,wo:u64,wd:u64)
+  result:u64 = call(ws,we,wd,wo) {"function":"d327l_token"}
+  ret(result)
+block invalid()
+  invalid_code:u64 = const() {"value":18446744073709551594}
+  ret(invalid_code)
+block busy()
+  busy_code:u64 = const() {"value":18446744073709551600}
+  ret(busy_code)
+block stale()
+  stale_code:u64 = const() {"value":18446744073709551605}
+  ret(stale_code)
+block corrupt()
+  corrupt_code:u64 = const() {"value":18446744073709551611}
+  ret(corrupt_code)
+end
+fn d327l_extent(base:u64,bytes:u64,mask:u64,limit:u64) -> (bool) effects() entry(start)
+block start(base:u64,bytes:u64,mask:u64,limit:u64)
+  minimum:u64 = const() {"value":4194304}
+  zero:u64 = const() {"value":0}
+  low:bool = compare.ge(base,minimum)
+  bits:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(bits,zero)
+  after:u64 = int.add.wrap(base,bytes)
+  nowrap:bool = compare.gt(after,base)
+  high:bool = compare.le(after,limit)
+  first:bool = bool.and(low,aligned)
+  second:bool = bool.and(nowrap,high)
+  valid:bool = bool.and(first,second)
+  ret(valid)
+end
+fn d327l_apart(left:u64,left_bytes:u64,right:u64,right_bytes:u64) -> (bool) effects() entry(start)
+block start(left:u64,left_bytes:u64,right:u64,right_bytes:u64)
+  left_after:u64 = int.add.wrap(left,left_bytes)
+  right_after:u64 = int.add.wrap(right,right_bytes)
+  first:bool = compare.le(left_after,right)
+  second:bool = compare.le(right_after,left)
+  apart:bool = bool.or(first,second)
+  ret(apart)
+end
+fn d327l_region_base(config:u64,state:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64,index:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  config_region:bool = compare.eq(index,zero)
+  state_region:bool = compare.eq(index,one)
+  immediate:bool = bool.or(config_region,state_region)
+  branch immediate local(config,state,config_region) indirect(config,index)
+block local(local_config:u64,local_state:u64,is_config:bool)
+  address:u64 = select(is_config,local_config,local_state)
+  ret(address)
+block indirect(packet:u64,ordinal:u64)
+  increment:u64 = const() {"value":1}
+  field:u64 = int.add.wrap(ordinal,increment)
+  pointer:u64 = call(packet,field) {"function":"d327l_load"}
+  ret(pointer)
+end
+fn d327l_region_size(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  selected0:u64 = const() {"value":0}
+  at1:u64 = const() {"value":0}
+  same1:bool = compare.eq(index,at1)
+  wanted1:u64 = const() {"value":128}
+  selected1:u64 = select(same1,wanted1,selected0)
+  at2:u64 = const() {"value":1}
+  same2:bool = compare.eq(index,at2)
+  wanted2:u64 = const() {"value":256}
+  selected2:u64 = select(same2,wanted2,selected1)
+  at3:u64 = const() {"value":2}
+  same3:bool = compare.eq(index,at3)
+  wanted3:u64 = const() {"value":24576}
+  selected3:u64 = select(same3,wanted3,selected2)
+  at4:u64 = const() {"value":3}
+  same4:bool = compare.eq(index,at4)
+  wanted4:u64 = const() {"value":24576}
+  selected4:u64 = select(same4,wanted4,selected3)
+  at5:u64 = const() {"value":4}
+  same5:bool = compare.eq(index,at5)
+  wanted5:u64 = const() {"value":24576}
+  selected5:u64 = select(same5,wanted5,selected4)
+  at6:u64 = const() {"value":5}
+  same6:bool = compare.eq(index,at6)
+  wanted6:u64 = const() {"value":24576}
+  selected6:u64 = select(same6,wanted6,selected5)
+  at7:u64 = const() {"value":6}
+  same7:bool = compare.eq(index,at7)
+  wanted7:u64 = const() {"value":24640}
+  selected7:u64 = select(same7,wanted7,selected6)
+  ret(selected7)
+end
+fn d327l_region_mask(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  selected0:u64 = const() {"value":0}
+  at1:u64 = const() {"value":0}
+  same1:bool = compare.eq(index,at1)
+  wanted1:u64 = const() {"value":7}
+  selected1:u64 = select(same1,wanted1,selected0)
+  at2:u64 = const() {"value":1}
+  same2:bool = compare.eq(index,at2)
+  wanted2:u64 = const() {"value":63}
+  selected2:u64 = select(same2,wanted2,selected1)
+  at3:u64 = const() {"value":2}
+  same3:bool = compare.eq(index,at3)
+  wanted3:u64 = const() {"value":4095}
+  selected3:u64 = select(same3,wanted3,selected2)
+  at4:u64 = const() {"value":3}
+  same4:bool = compare.eq(index,at4)
+  wanted4:u64 = const() {"value":4095}
+  selected4:u64 = select(same4,wanted4,selected3)
+  at5:u64 = const() {"value":4}
+  same5:bool = compare.eq(index,at5)
+  wanted5:u64 = const() {"value":4095}
+  selected5:u64 = select(same5,wanted5,selected4)
+  at6:u64 = const() {"value":5}
+  same6:bool = compare.eq(index,at6)
+  wanted6:u64 = const() {"value":4095}
+  selected6:u64 = select(same6,wanted6,selected5)
+  at7:u64 = const() {"value":6}
+  same7:bool = compare.eq(index,at7)
+  wanted7:u64 = const() {"value":7}
+  selected7:u64 = select(same7,wanted7,selected6)
+  ret(selected7)
+end
+fn d327l_config_header(config:u64,state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64)
+  at0:u64 = const() {"value":0}
+  actual0:u64 = call(config,at0) {"function":"d327l_load"}
+  wanted0:u64 = const() {"value":3549741620046089032}
+  same0:bool = compare.eq(actual0,wanted0)
+  at1:u64 = const() {"value":1}
+  actual1:u64 = call(config,at1) {"function":"d327l_load"}
+  wanted1:u64 = const() {"value":1}
+  same1:bool = compare.eq(actual1,wanted1)
+  agree1:bool = bool.and(same0,same1)
+  at2:u64 = const() {"value":8}
+  actual2:u64 = call(config,at2) {"function":"d327l_load"}
+  wanted2:u64 = const() {"value":6422528}
+  same2:bool = compare.eq(actual2,wanted2)
+  agree2:bool = bool.and(agree1,same2)
+  at3:u64 = const() {"value":9}
+  actual3:u64 = call(config,at3) {"function":"d327l_load"}
+  wanted3:u64 = const() {"value":1339392}
+  same3:bool = compare.eq(actual3,wanted3)
+  agree3:bool = bool.and(agree2,same3)
+  at4:u64 = const() {"value":10}
+  actual4:u64 = call(config,at4) {"function":"d327l_load"}
+  wanted4:u64 = const() {"value":1336192}
+  same4:bool = compare.eq(actual4,wanted4)
+  agree4:bool = bool.and(agree3,same4)
+  at5:u64 = const() {"value":11}
+  actual5:u64 = call(config,at5) {"function":"d327l_load"}
+  wanted5:u64 = const() {"value":6418432}
+  same5:bool = compare.eq(actual5,wanted5)
+  agree5:bool = bool.and(agree4,same5)
+  at6:u64 = const() {"value":12}
+  actual6:u64 = call(config,at6) {"function":"d327l_load"}
+  wanted6:u64 = const() {"value":7761920}
+  same6:bool = compare.eq(actual6,wanted6)
+  agree6:bool = bool.and(agree5,same6)
+  at7:u64 = const() {"value":13}
+  actual7:u64 = call(config,at7) {"function":"d327l_load"}
+  same7:bool = compare.eq(actual7,state)
+  agree7:bool = bool.and(agree6,same7)
+  at8:u64 = const() {"value":14}
+  actual8:u64 = call(config,at8) {"function":"d327l_load"}
+  wanted8:u64 = const() {"value":0}
+  same8:bool = compare.eq(actual8,wanted8)
+  agree8:bool = bool.and(agree7,same8)
+  at9:u64 = const() {"value":15}
+  actual9:u64 = call(config,at9) {"function":"d327l_load"}
+  wanted9:u64 = const() {"value":0}
+  same9:bool = compare.eq(actual9,wanted9)
+  agree9:bool = bool.and(agree8,same9)
+  ret(agree9)
+end
+fn d327l_ranges(config:u64,state:u64,limit:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64,limit:u64)
+  first:u64 = const() {"value":0}
+  jump loop(config,state,limit,first)
+block loop(lc:u64,ls:u64,ll:u64,index:u64)
+  total:u64 = const() {"value":7}
+  more:bool = compare.lt(index,total)
+  branch more inspect(lc,ls,ll,index) yes()
+block inspect(ic:u64,is:u64,il:u64,ii:u64)
+  base:u64 = call(ic,is,ii) {"function":"d327l_region_base"}
+  bytes:u64 = call(ii) {"function":"d327l_region_size"}
+  mask:u64 = call(ii) {"function":"d327l_region_mask"}
+  valid:bool = call(base,bytes,mask,il) {"function":"d327l_extent"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one)
+  branch valid loop(ic,is,il,next) no()
+block yes()
+  accepted:bool = const() {"value":true}
+  ret(accepted)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_pairs(config:u64,state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64)
+  zero:u64 = const() {"value":0}
+  jump outer(config,state,zero)
+block outer(oc:u64,os:u64,left:u64)
+  total:u64 = const() {"value":7}
+  more:bool = compare.lt(left,total)
+  branch more begin(oc,os,left) yes()
+block begin(bc:u64,bs:u64,bi:u64)
+  unit:u64 = const() {"value":1}
+  first_right:u64 = int.add.wrap(bi,unit)
+  jump inner(bc,bs,bi,first_right)
+block inner(ic:u64,is:u64,ii:u64,right:u64)
+  end:u64 = const() {"value":7}
+  another:bool = compare.lt(right,end)
+  branch another compare(ic,is,ii,right) next_left(ic,is,ii)
+block compare(cc:u64,cs:u64,ci:u64,cj:u64)
+  left_base:u64 = call(cc,cs,ci) {"function":"d327l_region_base"}
+  right_base:u64 = call(cc,cs,cj) {"function":"d327l_region_base"}
+  left_bytes:u64 = call(ci) {"function":"d327l_region_size"}
+  right_bytes:u64 = call(cj) {"function":"d327l_region_size"}
+  separate:bool = call(left_base,left_bytes,right_base,right_bytes) {"function":"d327l_apart"}
+  step:u64 = const() {"value":1}
+  next_right:u64 = int.add.wrap(cj,step)
+  branch separate inner(cc,cs,ci,next_right) no()
+block next_left(nc:u64,ns:u64,ni:u64)
+  next_step:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(ni,next_step)
+  jump outer(nc,ns,increment)
+block yes()
+  accepted:bool = const() {"value":true}
+  ret(accepted)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_geometry(config:u64,state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64)
+  ceiling:u64 = const() {"value":6152192}
+  config_bytes:u64 = const() {"value":128}
+  state_bytes:u64 = const() {"value":256}
+  config_mask:u64 = const() {"value":7}
+  state_mask:u64 = const() {"value":63}
+  cgood:bool = call(config,config_bytes,config_mask,ceiling) {"function":"d327l_extent"}
+  sgood:bool = call(state,state_bytes,state_mask,ceiling) {"function":"d327l_extent"}
+  basic:bool = bool.and(cgood,sgood)
+  branch basic header(config,state) no()
+block header(hc:u64,hs:u64)
+  header_ok:bool = call(hc,hs) {"function":"d327l_config_header"}
+  branch header_ok bound(hc,hs) no()
+block bound(bc:u64,bs:u64)
+  limit_at:u64 = const() {"value":2}
+  limit:u64 = call(bc,limit_at) {"function":"d327l_load"}
+  maximum:u64 = const() {"value":6152192}
+  page_mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  bits:u64 = bit.and(limit,page_mask)
+  aligned:bool = compare.eq(bits,zero)
+  bounded:bool = compare.le(limit,maximum)
+  bound_ok:bool = bool.and(aligned,bounded)
+  branch bound_ok ranges(bc,bs,limit) no()
+block ranges(rc:u64,rs:u64,rl:u64)
+  checked:bool = call(rc,rs,rl) {"function":"d327l_ranges"}
+  branch checked pairs(rc,rs) no()
+block pairs(pc:u64,ps:u64)
+  separate:bool = call(pc,ps) {"function":"d327l_pairs"}
+  ret(separate)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_reference_word(expected:u64,index:u64) -> (bool) effects() entry(start)
+block start(expected:u64,index:u64)
+  first:u64 = const() {"value":1568}
+  after:u64 = const() {"value":1895}
+  low:bool = compare.ge(index,first)
+  high:bool = compare.lt(index,after)
+  target:bool = bool.and(low,high)
+  branch target workspace(expected,index) retained(expected,index)
+block workspace(we:u64,wi:u64)
+  wanted:u64 = call(wi) {"function":"d327l_workspace_word"}
+  correct:bool = compare.eq(we,wanted)
+  ret(correct)
+block retained(re:u64,ri:u64)
+  absent:bool = call(ri) {"function":"d327l_fixed_absent"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(re,zero)
+  other:bool = bool.not(absent)
+  accepted:bool = bool.or(other,empty)
+  ret(accepted)
+end
+fn d327l_table(root:u64,reference:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64,reference:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(root,reference,zero)
+block loop(lr:u64,lf:u64,index:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(index,words)
+  branch more inspect(lr,lf,index) yes()
+block inspect(ir:u64,ip:u64,ii:u64)
+  actual:u64 = call(ir,ii) {"function":"d327l_load"}
+  expected:u64 = call(ip,ii) {"function":"d327l_load"}
+  reference_ok:bool = call(expected,ii) {"function":"d327l_reference_word"}
+  actual_ok:bool = call(actual,expected,ii) {"function":"d327l_same_current"}
+  valid:bool = bool.and(reference_ok,actual_ok)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one)
+  branch valid loop(ir,ip,next) no()
+block yes()
+  accepted:bool = const() {"value":true}
+  ret(accepted)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_tables(config:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64)
+  at0:u64 = const() {"value":3}
+  at1:u64 = const() {"value":4}
+  at2:u64 = const() {"value":5}
+  at3:u64 = const() {"value":6}
+  root0:u64 = call(config,at0) {"function":"d327l_load"}
+  root1:u64 = call(config,at1) {"function":"d327l_load"}
+  reference0:u64 = call(config,at2) {"function":"d327l_load"}
+  reference1:u64 = call(config,at3) {"function":"d327l_load"}
+  parents0:bool = call(root0) {"function":"d327l_parents"}
+  parents1:bool = call(root1) {"function":"d327l_parents"}
+  parents_ok:bool = bool.and(parents0,parents1)
+  branch parents_ok first(root0,root1,reference0,reference1) no()
+block first(fr0:u64,fr1:u64,fp0:u64,fp1:u64)
+  first_ok:bool = call(fr0,fp0) {"function":"d327l_table"}
+  branch first_ok second(fr1,fp1) no()
+block second(sr1:u64,sp1:u64)
+  second_ok:bool = call(sr1,sp1) {"function":"d327l_table"}
+  ret(second_ok)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_claim_header(config:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64)
+  claim_at:u64 = const() {"value":7}
+  claim:u64 = call(config,claim_at) {"function":"d327l_load"}
+  at0:u64 = const() {"value":0}
+  actual0:u64 = call(claim,at0) {"function":"d327l_load"}
+  wanted0:u64 = const() {"value":3}
+  same0:bool = compare.eq(actual0,wanted0)
+  at1:u64 = const() {"value":1}
+  actual1:u64 = call(claim,at1) {"function":"d327l_load"}
+  wanted1:u64 = const() {"value":1}
+  same1:bool = compare.eq(actual1,wanted1)
+  agree1:bool = bool.and(same0,same1)
+  at2:u64 = const() {"value":2}
+  actual2:u64 = call(claim,at2) {"function":"d327l_load"}
+  wanted2:u64 = const() {"value":1}
+  same2:bool = compare.eq(actual2,wanted2)
+  agree2:bool = bool.and(agree1,same2)
+  at3:u64 = const() {"value":3}
+  actual3:u64 = call(claim,at3) {"function":"d327l_load"}
+  wanted3:u64 = const() {"value":0}
+  same3:bool = compare.eq(actual3,wanted3)
+  agree3:bool = bool.and(agree2,same3)
+  at4:u64 = const() {"value":4}
+  actual4:u64 = call(claim,at4) {"function":"d327l_load"}
+  wanted4:u64 = const() {"value":1339392}
+  same4:bool = compare.eq(actual4,wanted4)
+  agree4:bool = bool.and(agree3,same4)
+  at5:u64 = const() {"value":5}
+  actual5:u64 = call(claim,at5) {"function":"d327l_load"}
+  wanted5:u64 = const() {"value":6422528}
+  same5:bool = compare.eq(actual5,wanted5)
+  agree5:bool = bool.and(agree4,same5)
+  at6:u64 = const() {"value":6}
+  actual6:u64 = call(claim,at6) {"function":"d327l_load"}
+  wanted6:u64 = const() {"value":1339392}
+  same6:bool = compare.eq(actual6,wanted6)
+  agree6:bool = bool.and(agree5,same6)
+  at7:u64 = const() {"value":7}
+  actual7:u64 = call(claim,at7) {"function":"d327l_load"}
+  wanted7:u64 = const() {"value":1}
+  same7:bool = compare.eq(actual7,wanted7)
+  agree7:bool = bool.and(agree6,same7)
+  ret(agree7)
+end
+fn d327l_state_word(index:u64,config:u64) -> (u64) effects() entry(start)
+block start(index:u64,config:u64)
+  selected0:u64 = const() {"value":0}
+  at1:u64 = const() {"value":0}
+  same1:bool = compare.eq(index,at1)
+  wanted1:u64 = const() {"value":3552274894836484936}
+  selected1:u64 = select(same1,wanted1,selected0)
+  at2:u64 = const() {"value":1}
+  same2:bool = compare.eq(index,at2)
+  wanted2:u64 = const() {"value":1}
+  selected2:u64 = select(same2,wanted2,selected1)
+  at3:u64 = const() {"value":2}
+  same3:bool = compare.eq(index,at3)
+  wanted3:u64 = const() {"value":256}
+  selected3:u64 = select(same3,wanted3,selected2)
+  at4:u64 = const() {"value":3}
+  same4:bool = compare.eq(index,at4)
+  wanted4:u64 = const() {"value":6422528}
+  selected4:u64 = select(same4,wanted4,selected3)
+  at5:u64 = const() {"value":4}
+  same5:bool = compare.eq(index,at5)
+  wanted5:u64 = const() {"value":1339392}
+  selected5:u64 = select(same5,wanted5,selected4)
+  at6:u64 = const() {"value":5}
+  same6:bool = compare.eq(index,at6)
+  selected6:u64 = select(same6,config,selected5)
+  at7:u64 = const() {"value":6}
+  same7:bool = compare.eq(index,at7)
+  wanted7:u64 = const() {"value":327}
+  selected7:u64 = select(same7,wanted7,selected6)
+  at8:u64 = const() {"value":7}
+  same8:bool = compare.eq(index,at8)
+  wanted8:u64 = const() {"value":2}
+  selected8:u64 = select(same8,wanted8,selected7)
+  ret(selected8)
+end
+fn d327l_state_header(config:u64,state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(config,state,zero)
+block loop(lc:u64,ls:u64,index:u64)
+  words:u64 = const() {"value":16}
+  more:bool = compare.lt(index,words)
+  branch more inspect(lc,ls,index) yes()
+block inspect(ic:u64,is:u64,ii:u64)
+  token_at:u64 = const() {"value":8}
+  token:bool = compare.eq(ii,token_at)
+  branch token advance(ic,is,ii) compare(ic,is,ii)
+block compare(cc:u64,cs:u64,ci:u64)
+  expected:u64 = call(ci,cc) {"function":"d327l_state_word"}
+  actual:u64 = call(cs,ci) {"function":"d327l_load"}
+  same:bool = compare.eq(actual,expected)
+  branch same advance(cc,cs,ci) no()
+block advance(ac:u64,ast:u64,ai:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,one)
+  jump loop(ac,ast,next)
+block yes()
+  accepted:bool = const() {"value":true}
+  ret(accepted)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_state_config(config:u64,state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(config,state,zero)
+block loop(lc:u64,ls:u64,index:u64)
+  words:u64 = const() {"value":16}
+  more:bool = compare.lt(index,words)
+  branch more inspect(lc,ls,index) yes()
+block inspect(ic:u64,is:u64,ii:u64)
+  start:u64 = const() {"value":16}
+  snapshot_at:u64 = int.add.wrap(start,ii)
+  expected:u64 = call(ic,ii) {"function":"d327l_load"}
+  actual:u64 = call(is,snapshot_at) {"function":"d327l_load"}
+  same:bool = compare.eq(actual,expected)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one)
+  branch same loop(ic,is,next) no()
+block yes()
+  accepted:bool = const() {"value":true}
+  ret(accepted)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_state_valid(config:u64,state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,state:u64)
+  header:bool = call(config,state) {"function":"d327l_state_header"}
+  snapshot:bool = call(config,state) {"function":"d327l_state_config"}
+  valid:bool = bool.and(header,snapshot)
+  ret(valid)
+end
+fn d327l_zero(state:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(state:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(state,zero)
+block loop(ls:u64,index:u64)
+  words:u64 = const() {"value":32}
+  more:bool = compare.lt(index,words)
+  branch more inspect(ls,index) yes()
+block inspect(is:u64,ii:u64)
+  actual:u64 = call(is,ii) {"function":"d327l_load"}
+  empty:u64 = const() {"value":0}
+  clear:bool = compare.eq(actual,empty)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one)
+  branch clear loop(is,next) no()
+block yes()
+  accepted:bool = const() {"value":true}
+  ret(accepted)
+block no()
+  rejected:bool = const() {"value":false}
+  ret(rejected)
+end
+fn d327l_initialize(config:u64,state:u64,expected:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(config:u64,state:u64,expected:u64)
+  zero:u64 = const() {"value":0}
+  initial:bool = compare.eq(expected,zero)
+  branch initial fresh(config,state) invalid()
+block fresh(fc:u64,fs:u64)
+  empty:bool = call(fs) {"function":"d327l_zero"}
+  first:u64 = const() {"value":1}
+  branch empty header(fc,fs,first) busy()
+block header(hc:u64,hs:u64,index:u64)
+  words:u64 = const() {"value":16}
+  more:bool = compare.lt(index,words)
+  branch more write_header(hc,hs,index) begin_snapshot(hc,hs)
+block write_header(wc:u64,ws:u64,wi:u64)
+  value:u64 = call(wi,wc) {"function":"d327l_state_word"}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(wi,eight)
+  _ = call(ws,offset,value) {"function":"d327l_store"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wi,one)
+  jump header(wc,ws,next)
+block begin_snapshot(bc:u64,bs:u64)
+  initial_word:u64 = const() {"value":0}
+  jump snapshot(bc,bs,initial_word)
+block snapshot(sc:u64,ss:u64,si:u64)
+  total:u64 = const() {"value":16}
+  another:bool = compare.lt(si,total)
+  branch another write_snapshot(sc,ss,si) publish(sc,ss)
+block write_snapshot(pc:u64,ps:u64,pi:u64)
+  raw:u64 = call(pc,pi) {"function":"d327l_load"}
+  base:u64 = const() {"value":16}
+  at:u64 = int.add.wrap(base,pi)
+  stride:u64 = const() {"value":8}
+  where:u64 = int.mul.wrap(at,stride)
+  _ = call(ps,where,raw) {"function":"d327l_store"}
+  unit:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(pi,unit)
+  jump snapshot(pc,ps,increment)
+block publish(out_config:u64,out_state:u64)
+  _ = x86.fence.mfence()
+  magic_at:u64 = const() {"value":0}
+  magic:u64 = call(magic_at,out_config) {"function":"d327l_state_word"}
+  _ = call(out_state,magic_at,magic) {"function":"d327l_store"}
+  _ = x86.fence.mfence()
+  result:u64 = const() {"value":0}
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":18446744073709551594}
+  ret(bad)
+block busy()
+  occupied:u64 = const() {"value":18446744073709551600}
+  ret(occupied)
+end
+fn d327l_active(config:u64,domain:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(config:u64,domain:u64)
+  first:u64 = const() {"value":3}
+  at:u64 = int.add.wrap(first,domain)
+  wanted:u64 = call(config,at) {"function":"d327l_load"}
+  actual:u64 = x86.cr3.read()
+  same:bool = compare.eq(actual,wanted)
+  ret(same)
+end
+fn d327l_exchange(state:u64,expected:u64,wanted:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(state:u64,expected:u64,wanted:u64)
+  offset:u64 = const() {"value":64}
+  address:u64 = int.add.wrap(state,offset)
+  observed:u64 = x86.atomic.cmpxchg64(address,expected,wanted)
+  exchanged:bool = compare.eq(observed,expected)
+  branch exchanged done() stale()
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+block stale()
+  changed:u64 = const() {"value":18446744073709551605}
+  ret(changed)
+end
+fn d327l_token(state:u64,expected:u64,domain:u64,operation:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(state:u64,expected:u64,domain:u64,operation:u64)
+  twice:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  selected:u64 = int.mul.wrap(domain,twice)
+  owner:u64 = int.add.wrap(selected,one)
+  acquire:bool = compare.eq(operation,one)
+  branch acquire free(state,expected,owner) held(state,expected,owner,operation)
+block free(fs:u64,fe:u64,fo:u64)
+  mask:u64 = const() {"value":3}
+  zero:u64 = const() {"value":0}
+  bits:u64 = bit.and(fe,mask)
+  aligned:bool = compare.eq(bits,zero)
+  branch aligned free_bound(fs,fe,fo) invalid()
+block free_bound(bs:u64,be:u64,bo:u64)
+  last_free:u64 = const() {"value":18446744073709551608}
+  safe:bool = compare.le(be,last_free)
+  branch safe acquire(bs,be,bo) overflow()
+block acquire(as:u64,ae:u64,ao:u64)
+  token:u64 = bit.or(ae,ao)
+  acquired:u64 = call(as,ae,token) {"function":"d327l_exchange"}
+  ret(acquired)
+block held(hs:u64,he:u64,ho:u64,hp:u64)
+  owner_mask:u64 = const() {"value":3}
+  actual_owner:u64 = bit.and(he,owner_mask)
+  correct_owner:bool = compare.eq(actual_owner,ho)
+  branch correct_owner held_bound(hs,he,hp) stale()
+block held_bound(ls:u64,le:u64,lp:u64)
+  last_held:u64 = const() {"value":18446744073709551611}
+  no_wrap:bool = compare.le(le,last_held)
+  branch no_wrap choose(ls,le,lp) overflow()
+block choose(cs:u64,ce:u64,cp:u64)
+  check_op:u64 = const() {"value":2}
+  check:bool = compare.eq(cp,check_op)
+  branch check observe(cs,ce) release(cs,ce)
+block observe(os:u64,oe:u64)
+  checked:u64 = call(os,oe,oe) {"function":"d327l_exchange"}
+  ret(checked)
+block release(rs:u64,re:u64)
+  epoch_mask:u64 = const() {"value":18446744073709551612}
+  epoch:u64 = bit.and(re,epoch_mask)
+  step:u64 = const() {"value":4}
+  next_free:u64 = int.add.wrap(epoch,step)
+  released:u64 = call(rs,re,next_free) {"function":"d327l_exchange"}
+  ret(released)
+block invalid()
+  invalid_code:u64 = const() {"value":18446744073709551594}
+  ret(invalid_code)
+block stale()
+  stale_code:u64 = const() {"value":18446744073709551605}
+  ret(stale_code)
+block overflow()
+  exhausted:u64 = const() {"value":18446744073709551541}
+  ret(exhausted)
+end
+fn d327l_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  cr0:u64 = x86.cr0.read()
+  cr4:u64 = x86.cr4.read()
+  efer_index:u32 = const() {"value":3221225600}
+  efer:u64 = x86.msr.read(efer_index)
+  cr0_required:u64 = const() {"value":2147549185}
+  cr4_mask:u64 = const() {"value":135328}
+  pae:u64 = const() {"value":32}
+  efer_required:u64 = const() {"value":3328}
+  cr0_bits:u64 = bit.and(cr0,cr0_required)
+  cr4_bits:u64 = bit.and(cr4,cr4_mask)
+  efer_bits:u64 = bit.and(efer,efer_required)
+  protected:bool = compare.eq(cr0_bits,cr0_required)
+  four_level_no_pcid_global:bool = compare.eq(cr4_bits,pae)
+  long_nx:bool = compare.eq(efer_bits,efer_required)
+  first:bool = bool.and(protected,four_level_no_pcid_global)
+  valid:bool = bool.and(first,long_nx)
+  ret(valid)
+end
+fn d327l_load(base:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,index:u64)
+  stride:u64 = const() {"value":8}
+  four:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(index,stride)
+  address:u64 = int.add.wrap(base,offset)
+  upper:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(upper)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  word:u64 = bit.or(low,shifted)
+  ret(word)
+end
+fn d327l_parent(root:u64,index:u64,offset:u64,flags:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64,index:u64,offset:u64,flags:u64)
+  value:u64 = call(root,index) {"function":"d327l_load"}
+  without_a:u64 = const() {"value":18446744073709551583}
+  clean:u64 = bit.and(value,without_a)
+  child:u64 = int.add.wrap(root,offset)
+  expected:u64 = bit.or(child,flags)
+  valid:bool = compare.eq(clean,expected)
+  ret(valid)
+end
+fn d327l_parents(root:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64)
+  zero:u64 = const() {"value":0}
+  user:u64 = const() {"value":7}
+  supervisor:u64 = const() {"value":3}
+  page:u64 = const() {"value":4096}
+  two:u64 = const() {"value":8192}
+  three:u64 = const() {"value":12288}
+  four:u64 = const() {"value":16384}
+  five:u64 = const() {"value":20480}
+  i0:u64 = const() {"value":256}
+  i1:u64 = const() {"value":512}
+  i2:u64 = const() {"value":513}
+  i3:u64 = const() {"value":1027}
+  i4:u64 = const() {"value":2048}
+  a:bool = call(root,zero,page,user) {"function":"d327l_parent"}
+  b:bool = call(root,i0,page,supervisor) {"function":"d327l_parent"}
+  c:bool = call(root,i1,two,user) {"function":"d327l_parent"}
+  d:bool = call(root,i2,four,user) {"function":"d327l_parent"}
+  e:bool = call(root,i3,three,user) {"function":"d327l_parent"}
+  f:bool = call(root,i4,five,user) {"function":"d327l_parent"}
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  abcd:bool = bool.and(ab,cd)
+  valid:bool = bool.and(abcd,ef)
+  ret(valid)
+end
+fn d327l_leaf(index:u64,expected:u64) -> (bool) effects() entry(start)
+block start(index:u64,expected:u64)
+  first:u64 = const() {"value":1024}
+  after:u64 = const() {"value":1536}
+  pt_after:u64 = const() {"value":2048}
+  ps_mask:u64 = const() {"value":128}
+  user_first:u64 = const() {"value":2560}
+  a:bool = compare.ge(index,first)
+  b:bool = compare.lt(index,after)
+  ps:u64 = bit.and(expected,ps_mask)
+  c:bool = compare.eq(ps,ps_mask)
+  d:bool = compare.ge(index,user_first)
+  ab:bool = bool.and(a,b)
+  abc:bool = bool.and(ab,c)
+  pt_low:bool = compare.ge(index,after)
+  pt_high:bool = compare.lt(index,pt_after)
+  low_pt:bool = bool.and(pt_low,pt_high)
+  page_tables:bool = bool.or(low_pt,d)
+  leaf:bool = bool.or(abc,page_tables)
+  ret(leaf)
+end
+fn d327l_same_current(actual:u64,expected:u64,index:u64) -> (bool) effects() entry(start)
+block start(actual:u64,expected:u64,index:u64)
+  leaf:bool = call(index,expected) {"function":"d327l_leaf"}
+  ad_mask:u64 = const() {"value":18446744073709551519}
+  a_mask:u64 = const() {"value":18446744073709551583}
+  all:u64 = const() {"value":18446744073709551615}
+  zero:u64 = const() {"value":0}
+  present_mask:u64 = const() {"value":1}
+  present_bits:u64 = bit.and(expected,present_mask)
+  present:bool = compare.ne(present_bits,zero)
+  allowed_mask:u64 = select(leaf,ad_mask,a_mask)
+  selected_mask:u64 = select(present,allowed_mask,all)
+  actual_base:u64 = bit.and(actual,selected_mask)
+  expected_base:u64 = bit.and(expected,selected_mask)
+  same:bool = compare.eq(actual_base,expected_base)
+  union:u64 = bit.or(actual,expected)
+  monotone:bool = compare.eq(union,actual)
+  valid:bool = bool.and(same,monotone)
+  ret(valid)
+end
+fn d327l_workspace_word(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  first:u64 = const() {"value":1568}
+  base:u64 = const() {"value":6422528}
+  page:u64 = const() {"value":4096}
+  flags:u64 = const() {"value":9223372036854775811}
+  relative:u64 = int.sub.wrap(index,first)
+  delta:u64 = int.mul.wrap(relative,page)
+  frame:u64 = int.add.wrap(base,delta)
+  value:u64 = bit.or(frame,flags)
+  ret(value)
+end
+fn d327l_fixed_absent(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  loader_first:u64 = const() {"value":1552}
+  loader_after:u64 = const() {"value":1557}
+  guard_low:u64 = const() {"value":1567}
+  guard_high:u64 = const() {"value":1895}
+  a:bool = compare.ge(index,loader_first)
+  b:bool = compare.lt(index,loader_after)
+  c:bool = compare.eq(index,guard_low)
+  d:bool = compare.eq(index,guard_high)
+  loader:bool = bool.and(a,b)
+  guards:bool = bool.or(c,d)
+  absent:bool = bool.or(loader,guards)
+  ret(absent)
+end
+fn d327l_store(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(value,shift)
+  low:u32 = int.cast(value) {"mode":"wrap"}
+  high:u32 = int.cast(shifted) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low)
+  _ = x86.mmio.write32(high_address,high)
+  ret()
+end
