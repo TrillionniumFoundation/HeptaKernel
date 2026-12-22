@@ -1,5 +1,14 @@
 # TLS task callback completion coordinator v4
 
+> Integration correction: the original NONBLOCK end owner returns the bridge
+> result on success, including 16 for exit cleanup. The zero-only NONBLOCK
+> assumption described below belongs to historical V4 COMPLETE and is
+> superseded by [COMPLETE v5](native-default-task-callback-complete-tls-v5.md).
+> Its ordinary native and actual original-NONBLOCK boundary qualification
+> preserves V4 RETURN, all original source/ABI files and this delivery's raw
+> evidence. Actual full-bridge execution and default-runtime adoption remain
+> separate acceptance work.
+
 This additive ordinary HIA component connects successful syscall completion to
 the retained task authority's cleanup, wake and selected-frame operations. It
 also admits a normal return only for a runtime with one pending syscall. It
