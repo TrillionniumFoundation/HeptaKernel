@@ -14,7 +14,7 @@ compiled cursor controls. The full [raw evidence and independent root review](..
 retain the failed first harness and both successful rounds. Directory FD/OFD
 lifecycle, shared cursor ownership, faultable usercopy and default syscall 217
 remain the next integration work; the current syscall ledger is 41 in progress
-and 381 not implemented. The isolated guest campaign is recorded separately.
+and 381 not implemented. The [isolated directory guest campaign](native-ext2-dir-emit-guest.md) now completes eight PC/Q35 boots, 84 coordinator calls and 106,500 native sector reads, with complete loaded-code and memory observations. Its [raw evidence and root review](../validation/native-ext2-dir-emit-guest-20261222/README.md) retain the failed first linker cohort, successful fresh execution and separate saved verification. The maximum-directory guest covers selected mapping boundaries and tail continuation; the complete maximum walk remains in the host campaign.
 
 The published default is [runtime101](../validation/native-disk-init-callback-dispatch-runtime-20261221/README.md):
 101 native objects, 25 assembly CALL sites and 13 qualified compiler profiles.
