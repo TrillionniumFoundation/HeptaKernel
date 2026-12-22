@@ -1,0 +1,68 @@
+{
+  "schema": "heptakernel.pmm-contiguous-abi.v1",
+  "source": "src/pmm_contiguous.hepta",
+  "profile": "hia-asm.v1 hepta.hia.program.v8 selfhost_elf",
+  "export": "f0",
+  "call": "u32 f0(const u8 *request, u64 request_length, u8 *reply, u64 reply_length, u8 *state, u64 state_length)",
+  "byte_order": "little-endian",
+  "page_bytes": 4096,
+  "physical_limit_exclusive": 4503599627370496,
+  "maximum_pages_per_arena": 65536,
+  "request_bytes": 32,
+  "request_words": ["operation", "argument_a", "argument_b", "reserved_zero"],
+  "operations": {
+    "0": {
+      "name": "claim",
+      "argument_a": "positive contiguous page count, at most 65536",
+      "argument_b": "power-of-two alignment in physical pages, from 1 through 2^40",
+      "selection": "lowest physical address satisfying alignment with the entire requested run free"
+    },
+    "1": {
+      "name": "release",
+      "argument_a": "page-aligned physical address below 2^52",
+      "argument_b": "positive contiguous page count, at most 65536",
+      "admission": "entire run belongs to this arena, starts beyond its reserved prefix, and every page is allocated"
+    }
+  },
+  "reply_bytes": 24,
+  "reply_words": ["full_u64_status", "physical_address", "page_count"],
+  "success_reply": "[0, physical_address, page_count]",
+  "failure_reply": "[status, 18446744073709551615, 0]",
+  "statuses": {
+    "0": "success",
+    "1": "reply size is not exactly 24; no buffer is modified",
+    "2": "request size is not exactly 32",
+    "3": "unknown operation",
+    "4": "invalid arguments or nonzero reserved request word",
+    "5": "invalid PMM state, geometry, reserved bitmap, padding or free count",
+    "6": "no complete aligned free run is available",
+    "7": "release range crosses the reserved prefix, arena boundary or an already free page"
+  },
+  "validation_order": ["reply_shape", "request_shape", "operation", "reserved_request_word", "operation_arguments", "complete_pmm_state", "range_selection_or_release_admission"],
+  "state_layout": {
+    "magic_offset": 0,
+    "magic_u64": 3552580688320940353,
+    "page_count_offset": 8,
+    "physical_base_offset": 16,
+    "reserved_prefix_offset": 24,
+    "free_count_offset": 32,
+    "zero_padding_offset": 40,
+    "zero_padding_bytes": 24,
+    "bitmap_offset": 64,
+    "bitmap_order": "least-significant bit first; 1 allocated, 0 free",
+    "bitmap_tail_bits": "unused bits in the final byte must be zero",
+    "trailing_bytes": "permitted and preserved"
+  },
+  "caller_obligations": [
+    "request, reply and state are valid pairwise-disjoint borrowed ranges",
+    "exclusive ownership of the PMM state or its external lock is held throughout the call",
+    "caller authenticates the arena and physical ownership; supplied metadata alone is not authority",
+    "caller owns every page being released and withdraws all mappings and references before release",
+    "caller scrubs or initializes newly allocated pages before exposing them"
+  ],
+  "failure_pmm_mutation": false,
+  "physical_page_contents_touched": false,
+  "allocator_is_lock_free": false,
+  "default_kernel_installed": false,
+  "full_linux_acceptance": "HOLD"
+}

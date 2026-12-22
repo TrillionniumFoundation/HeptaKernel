@@ -1,0 +1,91 @@
+name: Native HIA contiguous physical-page allocation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pmm-contiguous.yml
+      - Makefile
+      - src/pmm_contiguous.hepta
+      - src/e820_region.hepta
+      - compatibility/pmm-contiguous-abi.json
+      - compatibility/hia-toolchain-lock.json
+      - tools/bootstrap_hia.py
+      - tools/pmm_contiguous.mk
+      - tests/test_pmm_contiguous.py
+      - tests/test_pmm_contiguous_qemu.py
+      - tests/fixtures/pmm_contiguous.S
+      - arch/x86_64/linker.ld
+  pull_request:
+    paths:
+      - .github/workflows/pmm-contiguous.yml
+      - Makefile
+      - src/pmm_contiguous.hepta
+      - src/e820_region.hepta
+      - compatibility/pmm-contiguous-abi.json
+      - compatibility/hia-toolchain-lock.json
+      - tools/bootstrap_hia.py
+      - tools/pmm_contiguous.mk
+      - tests/test_pmm_contiguous.py
+      - tests/test_pmm_contiguous_qemu.py
+      - tests/fixtures/pmm_contiguous.S
+      - arch/x86_64/linker.ld
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pmm-contiguous-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-and-guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out kernel sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install native build and guest tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential binutils qemu-system-x86
+      - name: Check out the locked HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild and reproduce the native compiler
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py \
+            --root .toolchain/hepta --output .toolchain/compiler
+      - name: Execute the native allocator and independent whole-buffer oracle
+        run: |
+          make test-pmm-contiguous \
+            HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler-rebuilt-2"
+      - name: Execute PC and Q35 physical-memory and refusal controls
+        run: |
+          make test-pmm-contiguous-boot \
+            HEPTA_COMPILER="$GITHUB_WORKSPACE/.toolchain/compiler/native-compiler-rebuilt-2" \
+            QEMU=qemu-system-x86_64
+      - name: Retain complete compiler, host and guest evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: heptakernel-pmm-contiguous-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            .toolchain/compiler/
+            build/pmm-contiguous-*
