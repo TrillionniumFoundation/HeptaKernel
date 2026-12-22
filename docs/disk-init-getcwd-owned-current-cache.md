@@ -20,6 +20,14 @@ dependency inventory. Importing the extra transport modules in the source
 builder's own process would change that inventory. The publication wrapper
 does not import either verification module or alter their globals.
 
+All four stages share the default runtime's process cleanup implementation.
+Each stage starts a new session. Normal completion, failure, timeout and Python
+interruption stop that process group before reaping the leader; an already reaped leader cannot authorize a
+later group signal. The wrapper records both its timeout/interruption result
+and the actual child exit code. The cleanup helper is bound in the cache's
+source inventory. A child that creates a separate session is outside this
+bounded cleanup policy.
+
 ## Publication contract
 
 The cache format is `heptakernel.disk-init-getcwd-owned-current-cache.v1`.

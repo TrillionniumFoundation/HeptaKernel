@@ -13,6 +13,7 @@ import io
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
@@ -215,7 +216,7 @@ class PublicationTests(unittest.TestCase):
     def test_interruption_retains_the_actual_direct_child_exit(self):
         logs = self.base / 'interruption-logs'
         logs.mkdir()
-        original_wait = subprocess.Popen.wait
+        original_wait = cache.wait_without_reaping
         first = True
 
         def interrupt_once(process, *args, **kwargs):
@@ -225,7 +226,7 @@ class PublicationTests(unittest.TestCase):
                 raise KeyboardInterrupt('intentional test interruption')
             return original_wait(process, *args, **kwargs)
 
-        with patch.object(subprocess.Popen, 'wait', interrupt_once):
+        with patch.object(cache, 'wait_without_reaping', interrupt_once):
             with self.assertRaises(KeyboardInterrupt):
                 cache.run_logged([sys.executable, '-I', '-S', '-B', '-c',
                     'import time; time.sleep(30)'], logs, 'interrupt', 60)
@@ -262,6 +263,91 @@ class PublicationTests(unittest.TestCase):
                         'The timed-out compiler descendant remains runnable')
         self.assertFalse(escaped.exists())
         self.assertEqual(status['stdout'], cache.identity(logs / 'timeout.stdout'))
+
+    def test_exited_leader_is_not_reaped_before_interrupted_group_cleanup(self):
+        logs = self.base / 'exited-leader-logs'
+        logs.mkdir()
+        ready = self.base / 'exited-leader-child'
+        child = ("import os,pathlib,signal,time;"
+                 "signal.signal(signal.SIGTERM,signal.SIG_IGN);"
+                 f"pathlib.Path({str(ready)!r}).write_text(str(os.getpid()));"
+                 "time.sleep(30)")
+        parent = ("import subprocess,sys,pathlib,time;"
+                  f"subprocess.Popen([sys.executable,'-I','-S','-B','-c',{child!r}]);"
+                  f"ready=pathlib.Path({str(ready)!r});"
+                  "\nwhile not ready.exists(): time.sleep(0.01)\n")
+        original_wait = cache.wait_without_reaping
+
+        def interrupt_after_exit(process, timeout):
+            original_wait(process, timeout)
+            self.assertIsNone(process.returncode)
+            raise KeyboardInterrupt('leader exited before caller cancellation')
+
+        with patch.object(cache, 'wait_without_reaping', interrupt_after_exit):
+            with self.assertRaisesRegex(KeyboardInterrupt, 'leader exited'):
+                cache.run_logged([sys.executable, '-I', '-S', '-B', '-c', parent],
+                                 logs, 'exited-leader', 5)
+        status = cache.read_json(logs / 'exited-leader.status.json')
+        self.assertEqual(status['exit_code'], 130)
+        self.assertEqual(status['child_exit_code'], 0)
+        self.assertTrue(status['process_group_termination_requested'])
+        state = Path('/proc') / ready.read_text() / 'stat'
+        deadline = time.monotonic() + 3
+        while state.exists() and state.read_text().split(') ', 1)[1].split()[0] != 'Z':
+            self.assertLess(time.monotonic(), deadline, 'descendant escaped group cleanup')
+            time.sleep(0.01)
+
+    def test_cleanup_implementation_is_bound_in_cache_source_identity(self):
+        self.assertEqual(cache.own_sources()['tools/runtime_build_processes.py'],
+                         cache.identity(ROOT / 'tools/runtime_build_processes.py'))
+
+    def completed_leader_cleanup(self, exit_code):
+        logs = self.base / 'completed-leader-logs'
+        logs.mkdir()
+        ready = self.base / 'completed-leader-child'
+        child = ("import os,pathlib,signal,time;"
+                 "signal.signal(signal.SIGTERM,signal.SIG_IGN);"
+                 f"pathlib.Path({str(ready)!r}).write_text(str(os.getpid()));"
+                 "time.sleep(30)")
+        parent = ("import subprocess,sys,pathlib,time,os;"
+                  f"subprocess.Popen([sys.executable,'-I','-S','-B','-c',{child!r}]);"
+                  f"ready=pathlib.Path({str(ready)!r});"
+                  "\nwhile not ready.exists(): time.sleep(0.01)\n"
+                  f"os._exit({exit_code})")
+        argv = [sys.executable, '-I', '-S', '-B', '-c', parent]
+        if exit_code:
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
+                cache.run_logged(argv, logs, 'completed', 5)
+        else:
+            self.assertEqual(cache.run_logged(argv, logs, 'completed', 5)['exit_code'], 0)
+        status = cache.read_json(logs / 'completed.status.json')
+        self.assertEqual(status['exit_code'], exit_code)
+        self.assertEqual(status['status'], 'FAIL' if exit_code else 'PASS')
+        self.assertEqual(set(status), {'argv', 'cwd', 'status', 'timeout_seconds',
+                                      'inputs', 'exit_code', 'seconds', 'stdout', 'stderr'})
+        pid = int(ready.read_text())
+        state = Path('/proc') / str(pid) / 'stat'
+        def alive():
+            try:
+                return state.read_text().split(') ', 1)[1].split()[0] != 'Z'
+            except FileNotFoundError:
+                return False
+        try:
+            deadline = time.monotonic() + 3
+            while alive() and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertFalse(alive(), 'completed stage left a runnable descendant')
+        finally:
+            if alive():
+                os.kill(pid, signal.SIGKILL)
+        self.assertEqual(status['stdout'], cache.identity(logs / 'completed.stdout'))
+        self.assertEqual(status['stderr'], cache.identity(logs / 'completed.stderr'))
+
+    def test_successful_stage_cleans_completed_leaders_descendants(self):
+        self.completed_leader_cleanup(0)
+
+    def test_failed_stage_cleans_completed_leaders_descendants(self):
+        self.completed_leader_cleanup(17)
 
     def test_legacy_cache_and_existing_publication_files_are_refused(self):
         self.args.output.mkdir()

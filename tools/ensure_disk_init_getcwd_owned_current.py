@@ -15,7 +15,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -25,6 +24,9 @@ if sys.flags.optimize or not __debug__:
     raise SystemExit('Owned-current publication requires Python assertions')
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from runtime_build_processes import stop_process_group, wait_without_reaping
+
 BUILDER = ROOT / 'tools/build_disk_init_getcwd_owned_current.py'
 TRANSPORT = ROOT / 'tools/check_disk_init_getcwd_owned_current_transport.py'
 SCHEMA = 'heptakernel.disk-init-getcwd-owned-current-cache.v1'
@@ -100,7 +102,8 @@ def write_json(path, value):
 
 
 def own_sources():
-    paths = (Path(__file__).resolve(), ROOT / 'tools/disk_init_getcwd_owned_current_runtime.mk',
+    paths = (Path(__file__).resolve(), ROOT / 'tools/runtime_build_processes.py',
+        ROOT / 'tools/disk_init_getcwd_owned_current_runtime.mk',
         ROOT / 'tests/test_disk_init_getcwd_owned_current_cache.py',
         ROOT / 'docs/disk-init-getcwd-owned-current-cache.md')
     return {str(path.relative_to(ROOT)): identity(path) for path in paths}
@@ -142,21 +145,27 @@ def run_logged(argv, directory, name, timeout, *, inputs=None):
         try:
             process = subprocess.Popen(argv, cwd=ROOT, stdin=subprocess.DEVNULL,
                 stdout=out, stderr=err, start_new_session=True)
-            code = process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
+            wait_without_reaping(process, timeout)
+            # End all owned background writers before publishing complete logs,
+            # preserving this completed leader's status for both exit 0 and
+            # failure. Its unreaped PID is still authority for group cleanup.
             stop_process_group(process)
+            code = process.wait()
+        except subprocess.TimeoutExpired:
+            row['process_group_termination_requested'] = stop_process_group(process)
             code = 124
             row['timeout_expired'] = True
             row['child_exit_code'] = process.returncode
-            row['process_group_termination_requested'] = True
         except OSError as error:
+            if process is not None:
+                row['process_group_termination_requested'] = stop_process_group(process)
+                row['child_exit_code'] = process.returncode
             code = 127
             err.write((str(error) + '\n').encode())
         except BaseException as error:
             if process is not None:
-                stop_process_group(process)
+                row['process_group_termination_requested'] = stop_process_group(process)
                 row['child_exit_code'] = process.returncode
-                row['process_group_termination_requested'] = True
             code = 130
             row['interruption'] = repr(error)
             interrupted = error
@@ -171,26 +180,6 @@ def run_logged(argv, directory, name, timeout, *, inputs=None):
             file=sys.stderr, flush=True)
         raise ValueError('Owned-current ' + name + ' failed; evidence: ' + str(directory))
     return row
-
-
-def stop_process_group(process):
-    """Terminate only the new session created for this exact child."""
-    if process is None:
-        return
-    try:
-        os.killpg(process.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
-    try:
-        process.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        pass
-    # The session leader can exit before a descendant that ignores SIGTERM.
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    process.wait(timeout=30)
 
 
 def command(tool, *arguments):

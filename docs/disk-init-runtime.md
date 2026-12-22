@@ -71,6 +71,16 @@ revalidates the selected immutable revision before reuse. A changed input or
 compiler request creates a new revision; unsuccessful attempts retain their
 evidence and do not replace the selected revision.
 
+Builds, cache readbacks and explicit saved-report verification run in separate
+process sessions. After normal completion, failure, timeout or a Python
+interruption, the wrapper terminates that stage's process group before reaping
+its leader. `waitid(WNOWAIT)` retains the leader's
+PID until cleanup, so an old group number is never signalled after its leader
+has been reaped. Child processes that deliberately start another session remain
+outside this cleanup policy. The shared implementation is included in the
+runtime source inventory. The process regression suite executes real bounded
+host children, including a descendant that ignores SIGTERM; it starts no guest.
+
 The historical [58-object retirement receipt](../validation/native-disk-init-loader-alias-retire-20261212.json)
 binds 183 runtime inputs and ELF32 SHA-256
 `75c36e640d818b3e6bba69722a62fc794dd783e22cbc4c885de09dcc4fb5155d`:

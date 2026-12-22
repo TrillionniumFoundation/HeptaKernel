@@ -24,6 +24,9 @@ from uuid import uuid4
 
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from runtime_build_processes import stop_process_group, wait_without_reaping
+
 BUILDER = ROOT / "tools/build_disk_init_runtime.py"
 SCHEMA = "heptakernel.disk-init-build-cache.v1"
 COMPILER_ARGUMENTS = (
@@ -79,22 +82,45 @@ def exposed_links(output: Path) -> None:
     stable_link(output / "kernel.elf", "current/guest.elf")
 
 
-def run_logged(command: list[str], directory: Path, stem: str) -> int:
+def run_logged(command: list[str], directory: Path, stem: str,
+               *, timeout: float = 1800) -> int:
     write_json(directory / (stem + ".command.json"), command)
+    record = {}
+    interrupted = None
     with (directory / (stem + ".stdout")).open("xb") as stdout, \
          (directory / (stem + ".stderr")).open("xb") as stderr:
+        process = None
         try:
-            completed = subprocess.run(
+            process = subprocess.Popen(
                 command, cwd=ROOT, stdin=subprocess.DEVNULL,
-                stdout=stdout, stderr=stderr, timeout=1800, check=False,
+                stdout=stdout, stderr=stderr, start_new_session=True,
             )
-            status = completed.returncode
+            wait_without_reaping(process, timeout)
+            # A completed leader can leave writers behind even on exit 0.
+            # Stop its owned group while the unreaped PID still identifies it;
+            # cleanup preserves the leader's already-established exit status.
+            stop_process_group(process)
+            status = process.wait()
         except subprocess.TimeoutExpired:
+            record["process_group_termination_requested"] = stop_process_group(process)
+            record["child_exit_code"] = process.returncode
+            record["timeout_seconds"] = timeout
             status = 124
         except OSError as error:
+            if process is not None:
+                record["process_group_termination_requested"] = stop_process_group(process)
+                record["child_exit_code"] = process.returncode
             stderr.write((str(error) + "\n").encode())
             status = 127
-    write_json(directory / (stem + ".status.json"), {"exit_code": status})
+        except BaseException as error:
+            record["process_group_termination_requested"] = stop_process_group(process)
+            record["child_exit_code"] = process.returncode if process is not None else None
+            record["interruption"] = repr(error)
+            status = 130
+            interrupted = error
+    write_json(directory / (stem + ".status.json"), {"exit_code": status, **record})
+    if interrupted is not None:
+        raise interrupted
     return status
 
 
@@ -154,6 +180,8 @@ def ensure(args: argparse.Namespace) -> Path:
         "compiler_arguments": arguments,
         "builder_sha256": hashlib.sha256(BUILDER.read_bytes()).hexdigest(),
         "wrapper_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "cleanup_sha256": hashlib.sha256(
+            (ROOT / "tools/runtime_build_processes.py").read_bytes()).hexdigest(),
     }
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -223,15 +251,28 @@ def ensure(args: argparse.Namespace) -> Path:
         return report_path
 
 
+def run_saved_verifier(command: list[str], *, timeout: float = 1800) -> int:
+    """Run a read-only verifier with the same owned-group cleanup as a build."""
+    process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                               start_new_session=True)
+    try:
+        wait_without_reaping(process, timeout)
+        stop_process_group(process)
+        return process.wait()
+    except BaseException:
+        stop_process_group(process)
+        raise
+
+
 def verify_saved_report(path: Path) -> Path:
     if sys.flags.optimize or not __debug__:
         raise ValueError("Saved runtime verification requires Python assertions; disable -O and PYTHONOPTIMIZE")
     path = path.resolve()
     require_build_report(path)
-    status = subprocess.run(
+    status = run_saved_verifier(
         [sys.executable, "-B", str(BUILDER), "--verify-only", str(path)],
-        cwd=ROOT, stdin=subprocess.DEVNULL, timeout=1800, check=False,
-    ).returncode
+        timeout=1800,
+    )
     if status != 0:
         raise ValueError(f"saved runtime verification failed with exit {status}: {path}")
     require_build_report(path)

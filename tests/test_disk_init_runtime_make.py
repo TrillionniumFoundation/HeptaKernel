@@ -45,11 +45,10 @@ def record_make_invocation():
             if command != expected:
                 raise AssertionError(f"unexpected native command in routing test: {command}")
             record("mock-verifier", command)
-            return subprocess.CompletedProcess(
-                command, int(os.environ.get("HEPTA_RUNTIME_VERIFY_EXIT", "0")))
+            return int(os.environ.get("HEPTA_RUNTIME_VERIFY_EXIT", "0"))
 
         with mock.patch.object(sys, "argv", arguments), \
-             mock.patch.object(runtime_cache.subprocess, "run", side_effect=verify), \
+             mock.patch.object(runtime_cache, "run_saved_verifier", side_effect=verify), \
              mock.patch.object(runtime_cache, "ensure", side_effect=AssertionError("unexpected cache build")):
             return runtime_cache.main()
     if arguments[0].startswith("tests/"):
@@ -237,11 +236,11 @@ class RuntimeReportSelectionTests(ReportFixtureTests):
         before = self.snapshot()
         with mock.patch.object(runtime_cache, "ensure") as ensure, \
              mock.patch.object(runtime_cache, "resolve_arguments") as resolve, \
-             mock.patch.object(runtime_cache.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as verify:
+             mock.patch.object(runtime_cache, "run_saved_verifier", return_value=0) as verify:
             self.assertEqual(self.invoke(["--runtime-report", str(self.saved)]), 0)
         verify.assert_called_once_with(
             [sys.executable, "-B", str(runtime_cache.BUILDER), "--verify-only", str(self.saved)],
-            cwd=ROOT, stdin=subprocess.DEVNULL, timeout=1800, check=False)
+            timeout=1800)
         ensure.assert_not_called()
         resolve.assert_not_called()
         self.assertEqual(self.snapshot(), before)
@@ -255,7 +254,7 @@ class RuntimeReportSelectionTests(ReportFixtureTests):
                 self.saved.write_text(json.dumps(report))
                 before = self.snapshot()
                 with mock.patch.object(runtime_cache, "ensure") as ensure, \
-                     mock.patch.object(runtime_cache.subprocess, "run") as verify:
+                     mock.patch.object(runtime_cache, "run_saved_verifier") as verify:
                     self.assertEqual(self.invoke(["--runtime-report", str(self.saved)]), 1)
                 ensure.assert_not_called()
                 verify.assert_not_called()
@@ -271,21 +270,21 @@ class RuntimeReportSelectionTests(ReportFixtureTests):
                     self.saved.write_text(contents)
                 before = self.snapshot()
                 with mock.patch.object(runtime_cache, "ensure") as ensure, \
-                     mock.patch.object(runtime_cache.subprocess, "run") as verify:
+                     mock.patch.object(runtime_cache, "run_saved_verifier") as verify:
                     self.assertEqual(self.invoke(["--runtime-report", str(self.saved)]), 1)
                 ensure.assert_not_called()
                 verify.assert_not_called()
                 self.assertEqual(self.snapshot(), before)
 
     def test_verification_failure_timeout_and_launch_error_never_fall_back_or_write(self):
-        outcomes = (subprocess.CompletedProcess([], 19), subprocess.CompletedProcess([], -9),
+        outcomes = (19, -9,
                     subprocess.TimeoutExpired("mock-verifier", 1800), OSError("mock verifier launch failure"))
         for outcome in outcomes:
             with self.subTest(outcome=outcome):
                 before = self.snapshot()
                 options = dict(side_effect=outcome) if isinstance(outcome, Exception) else dict(return_value=outcome)
                 with mock.patch.object(runtime_cache, "ensure") as ensure, \
-                     mock.patch.object(runtime_cache.subprocess, "run", **options) as verify:
+                     mock.patch.object(runtime_cache, "run_saved_verifier", **options) as verify:
                     self.assertEqual(self.invoke(["--runtime-report", str(self.saved)]), 1)
                 ensure.assert_not_called()
                 self.assertEqual(verify.call_count, 1)
@@ -299,7 +298,7 @@ class RuntimeReportSelectionTests(ReportFixtureTests):
             with self.subTest(incompatible=incompatible):
                 before = self.snapshot()
                 with mock.patch.object(runtime_cache, "ensure") as ensure, \
-                     mock.patch.object(runtime_cache.subprocess, "run") as verify:
+                     mock.patch.object(runtime_cache, "run_saved_verifier") as verify:
                     with self.assertRaises(SystemExit) as failure:
                         self.invoke(["--runtime-report", str(self.saved), *incompatible])
                 self.assertEqual(failure.exception.code, 2)
