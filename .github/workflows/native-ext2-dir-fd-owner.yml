@@ -30,6 +30,38 @@ on:
       - tools/ext2_dir_owned_*.mk
       - tests/*ext2_dir_owned_*.py
       - compatibility/native-ext2-dir-owned-*.json
+      - compatibility/disk-init-anon-privileged-abi.json
+      - compatibility/disk-init-usercopy-plan-abi.json
+      - compatibility/disk-init-usercopy-transfer-abi.json
+      - compatibility/hia-view-prelink24-lock.json
+      - src/disk_init_anon_publish.hepta
+      - src/disk_init_anon_zero.hepta
+      - src/disk_init_pmm.hepta
+      - src/disk_init_user_memory_claim.hepta
+      - src/disk_init_usercopy_plan.hepta
+      - src/disk_init_usercopy_transfer.hepta
+      - src/guest_anon_map.hepta
+      - src/hia_view_prelink24.hepta
+      - src/x86_vfs_syscall_frame.hepta
+      - src/x86_vfs_write_commit.hepta
+      - src/x86_vfs_write_preflight.hepta
+      - tests/hia_link_disjoint_support.py
+      - tests/hia_link_subviews_support.py
+      - tests/test_disk_init_anon_coordinator.py
+      - tests/test_disk_init_anon_model.py
+      - tests/test_disk_init_anon_ownership.py
+      - tests/test_disk_init_usercopy_plan.py
+      - tests/test_hia_user_views.py
+      - tests/test_hia_vm_views.py
+      - tools/bootstrap_hia_kernel_views.py
+      - tools/bootstrap_hia_user_views.py
+      - tools/bootstrap_hia_vm_views.py
+      - tools/hia_kernel_views_overlay.py
+      - tools/hia_user_views_overlay.py
+      - tools/hia_view_prelink24.py
+      - tools/hia_vm_views_overlay.py
+      - tools/userviews_contract.py
+      - tools/vm_views_contract.py
       - src/x86_vfs_open_syscalls.hepta
       - src/x86_vfs_lifecycle_syscalls.hepta
       - src/x86_vfs_replace_syscalls.hepta
@@ -92,6 +124,38 @@ on:
       - tools/ext2_dir_owned_*.mk
       - tests/*ext2_dir_owned_*.py
       - compatibility/native-ext2-dir-owned-*.json
+      - compatibility/disk-init-anon-privileged-abi.json
+      - compatibility/disk-init-usercopy-plan-abi.json
+      - compatibility/disk-init-usercopy-transfer-abi.json
+      - compatibility/hia-view-prelink24-lock.json
+      - src/disk_init_anon_publish.hepta
+      - src/disk_init_anon_zero.hepta
+      - src/disk_init_pmm.hepta
+      - src/disk_init_user_memory_claim.hepta
+      - src/disk_init_usercopy_plan.hepta
+      - src/disk_init_usercopy_transfer.hepta
+      - src/guest_anon_map.hepta
+      - src/hia_view_prelink24.hepta
+      - src/x86_vfs_syscall_frame.hepta
+      - src/x86_vfs_write_commit.hepta
+      - src/x86_vfs_write_preflight.hepta
+      - tests/hia_link_disjoint_support.py
+      - tests/hia_link_subviews_support.py
+      - tests/test_disk_init_anon_coordinator.py
+      - tests/test_disk_init_anon_model.py
+      - tests/test_disk_init_anon_ownership.py
+      - tests/test_disk_init_usercopy_plan.py
+      - tests/test_hia_user_views.py
+      - tests/test_hia_vm_views.py
+      - tools/bootstrap_hia_kernel_views.py
+      - tools/bootstrap_hia_user_views.py
+      - tools/bootstrap_hia_vm_views.py
+      - tools/hia_kernel_views_overlay.py
+      - tools/hia_user_views_overlay.py
+      - tools/hia_view_prelink24.py
+      - tools/hia_vm_views_overlay.py
+      - tools/userviews_contract.py
+      - tools/vm_views_contract.py
       - src/x86_vfs_open_syscalls.hepta
       - src/x86_vfs_lifecycle_syscalls.hepta
       - src/x86_vfs_replace_syscalls.hepta
@@ -228,6 +292,8 @@ jobs:
           import ext2_dir_fd_owner_guest_support as guest
           import ext2_dir_owned_enumeration_support as enumeration
           import test_ext2_dir_owned_field_plan as field_plan
+          import ext2_dir_owned_copyout_reference as copyout_model
+          import ext2_dir_owned_copyout_build_support as copyout_build
           import bootstrap_hia_link_views as views
           import bootstrap_hia_link_subviews as subviews
           import bootstrap_hia_link_disjoint as disjoint
@@ -241,6 +307,8 @@ jobs:
               result = subprocess.run(arguments, check=True, capture_output=True)
               return result.stdout
           sources = set(native.source_paths()) | set(guest.source_paths()) | set(enumeration.source_paths()) | set(field_plan.source_paths()) | set(views.input_paths()) | set(subviews.input_paths()) | set(disjoint.input_paths())
+          sources.update(copyout_model.source_paths())
+          sources.update(copyout_build.source_paths())
           sources.update(root / name for name in (
               ".github/workflows/native-ext2-dir-fd-owner.yml",
               "tools/bootstrap_hia.py", "tools/bootstrap_hia_kernel_checked.py",
@@ -288,6 +356,15 @@ jobs:
               stream.write("inputs_sha256=" + digest + "\n")
           print(json.dumps(dict(inputs_sha256=digest, sources=len(rows), repositories=3)), flush=True)
           PY
+      - name: Check complete directory copyout source recomposition
+        run: |
+          bash build/ext2-dirfd-ci/run-stage.sh copyout-source 120 \
+            python3 -I -S -B tools/author_ext2_dir_owned_copyout.py
+      - name: Check independent directory copyout model without native execution
+        run: |
+          bash build/ext2-dirfd-ci/run-stage.sh copyout-model 300 \
+            python3 -I -S -B tests/ext2_dir_owned_copyout_reference.py \
+            --output build/ext2-dirfd-ci/copyout-model.json
       - name: Reproduce the unchanged Core compiler lock
         run: |
           bash build/ext2-dirfd-ci/run-stage.sh core 600 \
