@@ -3586,3 +3586,5 @@ include tools/ext2_dir_owned_count_budget_cpl3.mk
 include tools/task_pair_bootstrap_v1.mk
 
 include tools/directory_workspace327_claim_retirement.mk
+
+-include tools/default_task_pair_domain_bootstrap_v1.mk

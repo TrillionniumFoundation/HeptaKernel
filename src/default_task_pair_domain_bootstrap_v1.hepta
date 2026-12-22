@@ -1,0 +1,409 @@
+hia-asm.v1 hepta.hia.program.compact.v1 selfhost_elf
+exports(native_default_task_pair_domain_bootstrap_v1)
+import native_default_task_pool_pair_validate(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_default_task_domain_bootstrap_v2(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_default_task_pair_domain_bootstrap_v1(boot:readbuf,pair:readbuf,arena:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,pair:readbuf,arena:mutbuf)
+  pdbv1:u64 = call(boot,pair,arena) {"function":"pdb1_admit"}
+  pdbv2:u64 = const() {"value":0}
+  pdbv3:bool = compare.eq(pdbv1,pdbv2)
+  branch pdbv3 validate(boot,pair,arena) refused(pdbv1)
+block validate(validate_boot:readbuf,validate_pair:readbuf,validate_arena:mutbuf)
+  pdbv4:usize = const() {"value":4096}
+  pdbv5:usize = const() {"value":53504}
+  pdbv6:mutbuf = borrow.mut_range(validate_arena,pdbv4,pdbv5)
+  pdbv7:u64 = call(validate_boot,validate_pair,pdbv6) {"function":"native_default_task_pool_pair_validate"}
+  _ = loan.end(pdbv6)
+  pdbv8:bool = call(validate_arena,pdbv7) {"function":"pdb1_pair_result"}
+  branch pdbv8 left(validate_pair,validate_arena) refused(pdbv7)
+block left(left_pair:readbuf,left_arena:mutbuf)
+  pdbv9:usize = const() {"value":16640}
+  pdbv10:usize = const() {"value":16384}
+  pdbv11:readbuf = borrow.read_range(left_pair,pdbv9,pdbv10)
+  pdbv12:usize = const() {"value":192}
+  pdbv13:usize = const() {"value":64}
+  pdbv14:readbuf = borrow.read_range(left_arena,pdbv12,pdbv13)
+  pdbv15:usize = const() {"value":61440}
+  pdbv16:usize = const() {"value":163840}
+  pdbv17:mutbuf = borrow.mut_range(left_arena,pdbv15,pdbv16)
+  pdbv18:u64 = call(pdbv14,pdbv11,pdbv17) {"function":"native_default_task_domain_bootstrap_v2"}
+  _ = loan.end(pdbv17)
+  _ = loan.end(pdbv14)
+  _ = loan.end(pdbv11)
+  pdbv19:bool = call(left_arena,pdbv18) {"function":"pdb1_left_result"}
+  branch pdbv19 right(left_pair,left_arena) refused(pdbv18)
+block right(right_pair:readbuf,right_arena:mutbuf)
+  pdbv20:usize = const() {"value":33024}
+  pdbv21:usize = const() {"value":16384}
+  pdbv22:readbuf = borrow.read_range(right_pair,pdbv20,pdbv21)
+  pdbv23:usize = const() {"value":256}
+  pdbv24:usize = const() {"value":64}
+  pdbv25:readbuf = borrow.read_range(right_arena,pdbv23,pdbv24)
+  pdbv26:usize = const() {"value":225280}
+  pdbv27:usize = const() {"value":163840}
+  pdbv28:mutbuf = borrow.mut_range(right_arena,pdbv26,pdbv27)
+  pdbv29:u64 = call(pdbv25,pdbv22,pdbv28) {"function":"native_default_task_domain_bootstrap_v2"}
+  _ = loan.end(pdbv28)
+  _ = loan.end(pdbv25)
+  _ = loan.end(pdbv22)
+  pdbv30:u64 = call(right_arena,pdbv29) {"function":"pdb1_right_result"}
+  ret(pdbv30)
+block refused(status:u64)
+  ret(status)
+end
+fn pdb1_admit(boot:readbuf,pair:readbuf,arena:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,pair:readbuf,arena:mutbuf)
+  pdbv31:u64 = call(boot,pair,arena) {"function":"pdb1_preflight"}
+  pdbv32:u64 = const() {"value":0}
+  pdbv33:bool = compare.eq(pdbv31,pdbv32)
+  branch pdbv33 prepare(arena) refused(pdbv31)
+block prepare(prepare_arena:mutbuf)
+  pdbv34:u64 = call(prepare_arena) {"function":"pdb1_prepare"}
+  ret(pdbv34)
+block refused(status:u64)
+  ret(status)
+end
+fn pdb1_preflight(boot:readbuf,pair:readbuf,arena:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(boot:readbuf,pair:readbuf,arena:mutbuf)
+  pdbv1:bool = call(boot,pair,arena) {"function":"pdb1_shape"}
+  branch pdbv1 config(boot,arena) invalid()
+block config(config_boot:readbuf,config_arena:mutbuf)
+  pdbv2:usize = const() {"value":0}
+  pdbv3:usize = const() {"value":64}
+  pdbv4:readbuf = borrow.read_range(config_arena,pdbv2,pdbv3)
+  pdbv5:bool = call(config_boot,pdbv4) {"function":"pdb1_config"}
+  _ = loan.end(pdbv4)
+  branch pdbv5 empty(config_arena) invalid()
+block empty(empty_arena:mutbuf)
+  pdbv6:bool = call(empty_arena) {"function":"pdb1_empty"}
+  branch pdbv6 success() busy()
+block success()
+  pdbv7:u64 = const() {"value":0}
+  ret(pdbv7)
+block invalid()
+  pdbv8:u64 = const() {"value":18446744073709551594}
+  ret(pdbv8)
+block busy()
+  pdbv9:u64 = const() {"value":18446744073709551600}
+  ret(pdbv9)
+end
+fn pdb1_shape(boot:readbuf,pair:readbuf,arena:mutbuf) -> (bool) effects() entry(start)
+block start(boot:readbuf,pair:readbuf,arena:mutbuf)
+  pdbv1:usize = buffer.len(boot)
+  pdbv2:usize = const() {"value":16384}
+  pdbv3:bool = compare.eq(pdbv1,pdbv2)
+  pdbv4:usize = buffer.len(pair)
+  pdbv5:usize = const() {"value":49408}
+  pdbv6:bool = compare.eq(pdbv4,pdbv5)
+  pdbv7:usize = buffer.len(arena)
+  pdbv8:usize = const() {"value":389120}
+  pdbv9:bool = compare.eq(pdbv7,pdbv8)
+  pdbv10:bool = bool.and(pdbv3,pdbv6)
+  pdbv11:bool = bool.and(pdbv10,pdbv9)
+  ret(pdbv11)
+end
+fn pdb1_config(boot:readbuf,request:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(boot:readbuf,request:readbuf)
+  pdbv1:u64 = const() {"value":0}
+  pdbv2:u64 = call(request,pdbv1) {"function":"pdb1_word"}
+  pdbv3:u64 = const() {"value":8}
+  pdbv4:u64 = call(request,pdbv3) {"function":"pdb1_word"}
+  pdbv5:u64 = const() {"value":16}
+  pdbv6:u64 = call(request,pdbv5) {"function":"pdb1_word"}
+  pdbv7:u64 = const() {"value":24}
+  pdbv8:u64 = call(request,pdbv7) {"function":"pdb1_word"}
+  pdbv9:u64 = const() {"value":32}
+  pdbv10:u64 = call(request,pdbv9) {"function":"pdb1_word"}
+  pdbv11:u64 = const() {"value":40}
+  pdbv12:u64 = call(request,pdbv11) {"function":"pdb1_word"}
+  pdbv13:u64 = const() {"value":48}
+  pdbv14:u64 = call(request,pdbv13) {"function":"pdb1_word"}
+  pdbv15:u64 = const() {"value":56}
+  pdbv16:u64 = call(request,pdbv15) {"function":"pdb1_word"}
+  pdbv17:u64 = const() {"value":0}
+  pdbv18:u64 = const() {"value":1048576}
+  pdbv19:u64 = const() {"value":4095}
+  pdbv20:u64 = const() {"value":389120}
+  pdbv21:u64 = int.add.wrap(pdbv8,pdbv20)
+  pdbv22:u64 = const() {"value":1}
+  pdbv23:bool = compare.eq(pdbv2,pdbv22)
+  pdbv24:bool = compare.eq(pdbv4,pdbv18)
+  pdbv25:bool = compare.gt(pdbv6,pdbv18)
+  pdbv26:u64 = const() {"value":6156288}
+  pdbv27:bool = compare.le(pdbv6,pdbv26)
+  pdbv28:u64 = bit.and(pdbv6,pdbv19)
+  pdbv29:bool = compare.eq(pdbv28,pdbv17)
+  pdbv30:bool = compare.ge(pdbv8,pdbv18)
+  pdbv31:u64 = bit.and(pdbv8,pdbv19)
+  pdbv32:bool = compare.eq(pdbv31,pdbv17)
+  pdbv33:bool = compare.gt(pdbv21,pdbv8)
+  pdbv34:bool = compare.le(pdbv21,pdbv6)
+  pdbv35:u64 = const() {"value":389120}
+  pdbv36:bool = compare.eq(pdbv10,pdbv35)
+  pdbv37:bool = compare.eq(pdbv12,pdbv17)
+  pdbv38:bool = compare.eq(pdbv14,pdbv17)
+  pdbv39:bool = compare.eq(pdbv16,pdbv17)
+  pdbv40:u64 = const() {"value":16}
+  pdbv41:u64 = call(boot,pdbv40) {"function":"pdb1_word"}
+  pdbv42:bool = compare.eq(pdbv4,pdbv41)
+  pdbv43:u64 = const() {"value":24}
+  pdbv44:u64 = call(boot,pdbv43) {"function":"pdb1_word"}
+  pdbv45:bool = compare.eq(pdbv6,pdbv44)
+  pdbv46:bool = bool.and(pdbv23,pdbv24)
+  pdbv47:bool = bool.and(pdbv46,pdbv25)
+  pdbv48:bool = bool.and(pdbv47,pdbv27)
+  pdbv49:bool = bool.and(pdbv48,pdbv29)
+  pdbv50:bool = bool.and(pdbv49,pdbv30)
+  pdbv51:bool = bool.and(pdbv50,pdbv32)
+  pdbv52:bool = bool.and(pdbv51,pdbv33)
+  pdbv53:bool = bool.and(pdbv52,pdbv34)
+  pdbv54:bool = bool.and(pdbv53,pdbv36)
+  pdbv55:bool = bool.and(pdbv54,pdbv37)
+  pdbv56:bool = bool.and(pdbv55,pdbv38)
+  pdbv57:bool = bool.and(pdbv56,pdbv39)
+  pdbv58:bool = bool.and(pdbv57,pdbv42)
+  pdbv59:bool = bool.and(pdbv58,pdbv45)
+  ret(pdbv59)
+end
+fn pdb1_empty(arena:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(arena:mutbuf)
+  first:usize = const() {"value":64}
+  jump scan(arena,first)
+block scan(scan_arena:mutbuf,index:usize)
+  limit:usize = const() {"value":389120}
+  more:bool = compare.lt(index,limit)
+  branch more byte(scan_arena,index) yes()
+block byte(byte_arena:mutbuf,at:usize)
+  value:u8 = buffer.load(byte_arena,at)
+  zero:u8 = const() {"value":0}
+  clear:bool = compare.eq(value,zero)
+  branch clear advance(byte_arena,at) no()
+block advance(next_arena:mutbuf,old:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(old,one)
+  jump scan(next_arena,next)
+block yes()
+  yes_value:bool = const() {"value":true}
+  ret(yes_value)
+block no()
+  no_value:bool = const() {"value":false}
+  ret(no_value)
+end
+fn pdb1_prepare(arena:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf)
+  pdbv1:usize = const() {"value":0}
+  pdbv2:usize = const() {"value":64}
+  pdbv3:readbuf = borrow.read_range(arena,pdbv1,pdbv2)
+  pdbv4:u64 = const() {"value":16}
+  pdbv5:u64 = call(pdbv3,pdbv4) {"function":"pdb1_word"}
+  pdbv6:u64 = const() {"value":24}
+  pdbv7:u64 = call(pdbv3,pdbv6) {"function":"pdb1_word"}
+  _ = loan.end(pdbv3)
+  pdbv8:u64 = const() {"value":61440}
+  pdbv9:u64 = int.add.wrap(pdbv7,pdbv8)
+  pdbv10:u64 = const() {"value":1}
+  pdbv11:u64 = const() {"value":1048576}
+  pdbv12:u64 = const() {"value":122880}
+  pdbv13:u64 = int.add.wrap(pdbv9,pdbv12)
+  pdbv14:u64 = const() {"value":151552}
+  pdbv15:u64 = int.add.wrap(pdbv9,pdbv14)
+  pdbv16:u64 = const() {"value":159744}
+  pdbv17:u64 = int.add.wrap(pdbv9,pdbv16)
+  pdbv18:u64 = const() {"value":0}
+  pdbv19:u64 = const() {"value":192}
+  pdbv20:u64 = call(arena,pdbv19,pdbv10) {"function":"pdb1_put"}
+  pdbv21:u64 = const() {"value":200}
+  pdbv22:u64 = call(arena,pdbv21,pdbv11) {"function":"pdb1_put"}
+  pdbv23:u64 = const() {"value":208}
+  pdbv24:u64 = call(arena,pdbv23,pdbv5) {"function":"pdb1_put"}
+  pdbv25:u64 = const() {"value":216}
+  pdbv26:u64 = call(arena,pdbv25,pdbv13) {"function":"pdb1_put"}
+  pdbv27:u64 = const() {"value":224}
+  pdbv28:u64 = call(arena,pdbv27,pdbv15) {"function":"pdb1_put"}
+  pdbv29:u64 = const() {"value":232}
+  pdbv30:u64 = call(arena,pdbv29,pdbv17) {"function":"pdb1_put"}
+  pdbv31:u64 = const() {"value":240}
+  pdbv32:u64 = call(arena,pdbv31,pdbv9) {"function":"pdb1_put"}
+  pdbv33:u64 = const() {"value":248}
+  pdbv34:u64 = call(arena,pdbv33,pdbv18) {"function":"pdb1_put"}
+  pdbv35:u64 = const() {"value":225280}
+  pdbv36:u64 = int.add.wrap(pdbv7,pdbv35)
+  pdbv37:u64 = const() {"value":1}
+  pdbv38:u64 = const() {"value":1048576}
+  pdbv39:u64 = const() {"value":122880}
+  pdbv40:u64 = int.add.wrap(pdbv36,pdbv39)
+  pdbv41:u64 = const() {"value":151552}
+  pdbv42:u64 = int.add.wrap(pdbv36,pdbv41)
+  pdbv43:u64 = const() {"value":159744}
+  pdbv44:u64 = int.add.wrap(pdbv36,pdbv43)
+  pdbv45:u64 = const() {"value":1}
+  pdbv46:u64 = const() {"value":256}
+  pdbv47:u64 = call(arena,pdbv46,pdbv37) {"function":"pdb1_put"}
+  pdbv48:u64 = const() {"value":264}
+  pdbv49:u64 = call(arena,pdbv48,pdbv38) {"function":"pdb1_put"}
+  pdbv50:u64 = const() {"value":272}
+  pdbv51:u64 = call(arena,pdbv50,pdbv5) {"function":"pdb1_put"}
+  pdbv52:u64 = const() {"value":280}
+  pdbv53:u64 = call(arena,pdbv52,pdbv40) {"function":"pdb1_put"}
+  pdbv54:u64 = const() {"value":288}
+  pdbv55:u64 = call(arena,pdbv54,pdbv42) {"function":"pdb1_put"}
+  pdbv56:u64 = const() {"value":296}
+  pdbv57:u64 = call(arena,pdbv56,pdbv44) {"function":"pdb1_put"}
+  pdbv58:u64 = const() {"value":304}
+  pdbv59:u64 = call(arena,pdbv58,pdbv36) {"function":"pdb1_put"}
+  pdbv60:u64 = const() {"value":312}
+  pdbv61:u64 = call(arena,pdbv60,pdbv45) {"function":"pdb1_put"}
+  pdbv62:u64 = const() {"value":3544425606349475908}
+  pdbv63:u64 = const() {"value":1}
+  pdbv64:u64 = const() {"value":389120}
+  pdbv65:u64 = const() {"value":1}
+  pdbv66:u64 = const() {"value":18446744073709551501}
+  pdbv67:u64 = const() {"value":18446744073709551501}
+  pdbv68:u64 = const() {"value":18446744073709551501}
+  pdbv69:u64 = const() {"value":18446744073709551501}
+  pdbv70:u64 = const() {"value":49408}
+  pdbv71:u64 = const() {"value":16384}
+  pdbv72:u64 = const() {"value":53504}
+  pdbv73:u64 = const() {"value":0}
+  pdbv74:u64 = const() {"value":72}
+  pdbv75:u64 = call(arena,pdbv74,pdbv63) {"function":"pdb1_put"}
+  pdbv76:u64 = const() {"value":80}
+  pdbv77:u64 = call(arena,pdbv76,pdbv64) {"function":"pdb1_put"}
+  pdbv78:u64 = const() {"value":88}
+  pdbv79:u64 = call(arena,pdbv78,pdbv65) {"function":"pdb1_put"}
+  pdbv80:u64 = const() {"value":96}
+  pdbv81:u64 = call(arena,pdbv80,pdbv66) {"function":"pdb1_put"}
+  pdbv82:u64 = const() {"value":104}
+  pdbv83:u64 = call(arena,pdbv82,pdbv67) {"function":"pdb1_put"}
+  pdbv84:u64 = const() {"value":112}
+  pdbv85:u64 = call(arena,pdbv84,pdbv68) {"function":"pdb1_put"}
+  pdbv86:u64 = const() {"value":120}
+  pdbv87:u64 = call(arena,pdbv86,pdbv69) {"function":"pdb1_put"}
+  pdbv88:u64 = const() {"value":128}
+  pdbv89:u64 = call(arena,pdbv88,pdbv5) {"function":"pdb1_put"}
+  pdbv90:u64 = const() {"value":136}
+  pdbv91:u64 = call(arena,pdbv90,pdbv7) {"function":"pdb1_put"}
+  pdbv92:u64 = const() {"value":144}
+  pdbv93:u64 = call(arena,pdbv92,pdbv9) {"function":"pdb1_put"}
+  pdbv94:u64 = const() {"value":152}
+  pdbv95:u64 = call(arena,pdbv94,pdbv36) {"function":"pdb1_put"}
+  pdbv96:u64 = const() {"value":160}
+  pdbv97:u64 = call(arena,pdbv96,pdbv70) {"function":"pdb1_put"}
+  pdbv98:u64 = const() {"value":168}
+  pdbv99:u64 = call(arena,pdbv98,pdbv71) {"function":"pdb1_put"}
+  pdbv100:u64 = const() {"value":176}
+  pdbv101:u64 = call(arena,pdbv100,pdbv72) {"function":"pdb1_put"}
+  pdbv102:u64 = const() {"value":184}
+  pdbv103:u64 = call(arena,pdbv102,pdbv73) {"function":"pdb1_put"}
+  pdbv104:u64 = const() {"value":64}
+  pdbv105:u64 = call(arena,pdbv104,pdbv62) {"function":"pdb1_put"}
+  pdbv106:u64 = const() {"value":0}
+  ret(pdbv106)
+end
+fn pdb1_result(arena:mutbuf,at:u64,phase:u64,status:u64) -> (bool) effects(write,trap) entry(start)
+block start(arena:mutbuf,at:u64,phase:u64,status:u64)
+  pdbv1:u64 = const() {"value":64}
+  pdbv2:u64 = int.add.wrap(pdbv1,at)
+  pdbv3:u64 = call(arena,pdbv2,status) {"function":"pdb1_put"}
+  pdbv4:u64 = const() {"value":0}
+  pdbv5:bool = compare.eq(status,pdbv4)
+  branch pdbv5 success(arena,phase) failed(arena,status)
+block success(ok_arena:mutbuf,ok_phase:u64)
+  pdbv6:u64 = const() {"value":88}
+  pdbv7:u64 = call(ok_arena,pdbv6,ok_phase) {"function":"pdb1_put"}
+  pdbv8:bool = const() {"value":true}
+  ret(pdbv8)
+block failed(bad_arena:mutbuf,bad_status:u64)
+  pdbv9:u64 = const() {"value":120}
+  pdbv10:u64 = call(bad_arena,pdbv9,bad_status) {"function":"pdb1_put"}
+  pdbv11:u64 = const() {"value":5}
+  pdbv12:u64 = const() {"value":88}
+  pdbv13:u64 = call(bad_arena,pdbv12,pdbv11) {"function":"pdb1_put"}
+  pdbv14:bool = const() {"value":false}
+  ret(pdbv14)
+end
+fn pdb1_finish(arena:mutbuf,status:u64) -> (u64) effects(write,trap) entry(start)
+block start(arena:mutbuf,status:u64)
+  pdbv15:u64 = const() {"value":0}
+  pdbv16:bool = compare.eq(status,pdbv15)
+  branch pdbv16 publish(arena) refused(status)
+block publish(ready_arena:mutbuf)
+  pdbv17:u64 = const() {"value":0}
+  pdbv18:u64 = const() {"value":120}
+  pdbv19:u64 = call(ready_arena,pdbv18,pdbv17) {"function":"pdb1_put"}
+  pdbv20:u64 = const() {"value":4}
+  pdbv21:u64 = const() {"value":88}
+  pdbv22:u64 = call(ready_arena,pdbv21,pdbv20) {"function":"pdb1_put"}
+  pdbv23:u64 = const() {"value":0}
+  ret(pdbv23)
+block refused(refused_status:u64)
+  ret(refused_status)
+end
+fn pdb1_pair_result(arena:mutbuf,status:u64) -> (bool) effects(write,trap) entry(start)
+block start(arena:mutbuf,status:u64)
+  pdbv1:u64 = const() {"value":32}
+  pdbv2:u64 = const() {"value":2}
+  pdbv3:bool = call(arena,pdbv1,pdbv2,status) {"function":"pdb1_result"}
+  ret(pdbv3)
+end
+fn pdb1_left_result(arena:mutbuf,status:u64) -> (bool) effects(write,trap) entry(start)
+block start(arena:mutbuf,status:u64)
+  pdbv4:u64 = const() {"value":40}
+  pdbv5:u64 = const() {"value":3}
+  pdbv6:bool = call(arena,pdbv4,pdbv5,status) {"function":"pdb1_result"}
+  ret(pdbv6)
+end
+fn pdb1_right_result(arena:mutbuf,status:u64) -> (u64) effects(write,trap) entry(start)
+block start(arena:mutbuf,status:u64)
+  pdbv7:u64 = const() {"value":48}
+  pdbv8:u64 = const() {"value":3}
+  pdbv9:bool = call(arena,pdbv7,pdbv8,status) {"function":"pdb1_result"}
+  pdbv10:u64 = call(arena,status) {"function":"pdb1_finish"}
+  ret(pdbv10)
+end
+fn pdb1_word(v0:readbuf,v1:u64) -> (u64) effects(read,trap) entry(b0)
+block b0(v0:readbuf,v1:u64)
+  v2:u64 = const() {"value":0}
+  jump b1(v0,v1,v2,v2)
+block b1(v3:readbuf,v4:u64,v5:u64,v6:u64)
+  v7:u64 = const() {"value":8}
+  v8:bool = compare.lt(v6,v7)
+  branch v8 b2(v3,v4,v5,v6) b3(v3,v5)
+block b2(v9:readbuf,v10:u64,v11:u64,v12:u64)
+  v17:u64 = int.add.wrap(v10,v12)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = buffer.load(v9,v18)
+  v20:u64 = int.cast(v19) {"mode":"wrap"}
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(v12,v21)
+  v23:u64 = int.shl.checked(v20,v22)
+  v24:u64 = bit.or(v11,v23)
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(v12,v25)
+  jump b1(v9,v10,v24,v26)
+block b3(v13:readbuf,v15:u64)
+  ret(v15)
+end
+fn pdb1_put(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:mutbuf,v5:u64,v6:u64,v7:u64)
+  v8:u64 = const() {"value":8}
+  v9:bool = compare.lt(v7,v8)
+  branch v9 body(v4,v5,v6,v7) done()
+block body(v10:mutbuf,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.shr.checked(v12,v15)
+  v17:u8 = int.cast(v16) {"mode":"wrap"}
+  v18:u64 = int.add.wrap(v11,v13)
+  v19:usize = int.cast(v18) {"mode":"wrap"}
+  _ = buffer.store(v10,v19,v17)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.add.wrap(v13,v20)
+  jump loop(v10,v11,v12,v21)
+block done()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
