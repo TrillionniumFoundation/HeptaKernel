@@ -1,0 +1,955 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(request:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(request:u64)
+  flags:u64 = x86.rflags.read()
+  mask:u64 = const() {"value":512}
+  masked:u64 = bit.and(flags,mask)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(masked,zero)
+  branch quiet extent(request) busy()
+block extent(q:u64)
+  size:u64 = const() {"value":128}
+  ceiling:u64 = const() {"value":6152192}
+  numeric:bool = call(q,size,ceiling) {"function":"wl_extent"}
+  branch numeric geometry(q) invalid()
+block geometry(gq:u64)
+  geometry_ok:bool = call(gq) {"function":"wl_geometry"}
+  branch geometry_ok header(gq) invalid()
+block header(hq:u64)
+  header_ok:bool = call(hq) {"function":"wl_request"}
+  lease_at:u64 = const() {"value":80}
+  lease:u64 = call(hq,lease_at) {"function":"wl_read"}
+  branch header_ok fresh(hq,lease) invalid()
+block fresh(fq:u64,fl:u64)
+  empty:bool = call(fl) {"function":"wl_fresh"}
+  branch empty claim(fq,fl) busy()
+block claim(cq:u64,cl:u64)
+  claim_at:u64 = const() {"value":40}
+  claim_root:u64 = call(cq,claim_at) {"function":"wl_read"}
+  claim_ok:bool = call(claim_root) {"function":"wl_claim"}
+  branch claim_ok retirement(cq,cl) bad_claim()
+block retirement(rq:u64,rl:u64)
+  retired:bool = call(rq) {"function":"wl_retirement"}
+  branch retired current(rq,rl) bad_retirement()
+block current(iq:u64,il:u64)
+  root_at:u64 = const() {"value":24}
+  expected:u64 = call(iq,root_at) {"function":"wl_read"}
+  actual:u64 = x86.cr3.read()
+  same:bool = compare.eq(actual,expected)
+  branch same transaction(iq,il) stale()
+block transaction(tq:u64,tl:u64)
+  result:u64 = call(tq,tl) {"function":"wl_transaction"}
+  ret(result)
+block invalid()
+  invalid_result:u64 = const() {"value":6}
+  ret(invalid_result)
+block stale()
+  stale_result:u64 = const() {"value":9}
+  ret(stale_result)
+block busy()
+  busy_result:u64 = const() {"value":16}
+  ret(busy_result)
+block bad_claim()
+  claim_result:u64 = const() {"value":21}
+  ret(claim_result)
+block bad_retirement()
+  retirement_result:u64 = const() {"value":22}
+  ret(retirement_result)
+end
+fn wl_snapshot(root:u64,before:u64,candidate:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(root:u64,before:u64,candidate:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(root,before,candidate,zero)
+block loop(r:u64,b:u64,c:u64,index:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(index,words)
+  branch more copy(r,b,c,index) done()
+block copy(cr:u64,cb:u64,cc:u64,ci:u64)
+  stride:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(ci,stride)
+  old:u64 = call(cr,offset) {"function":"wl_read"}
+  _ = call(cb,offset,old) {"function":"wl_write"}
+  first:u64 = const() {"value":1568}
+  last:u64 = const() {"value":1824}
+  lower:bool = compare.ge(ci,first)
+  upper:bool = compare.lt(ci,last)
+  workspace:bool = bool.and(lower,upper)
+  branch workspace mapped(cr,cb,cc,ci,offset) retained(cr,cb,cc,ci,offset,old)
+block mapped(mr:u64,mb:u64,mc:u64,mi:u64,mo:u64)
+  mapping:u64 = call(mi) {"function":"wl_wa_workspace_word"}
+  jump retained(mr,mb,mc,mi,mo,mapping)
+block retained(rr:u64,rb:u64,rc:u64,ri:u64,ro:u64,value:u64)
+  _ = call(rc,ro,value) {"function":"wl_write"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ri,one)
+  jump loop(rr,rb,rc,next)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn wl_live(root:u64,candidate:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64,candidate:u64)
+  first:u64 = const() {"value":0}
+  jump loop(root,candidate,first)
+block loop(r:u64,c:u64,index:u64)
+  words:u64 = const() {"value":3072}
+  more:bool = compare.lt(index,words)
+  branch more compare(r,c,index) yes()
+block compare(cr:u64,cc:u64,ci:u64)
+  stride:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(ci,stride)
+  actual:u64 = call(cr,offset) {"function":"wl_read"}
+  expected:u64 = call(cc,offset) {"function":"wl_read"}
+  same:bool = call(actual,expected,ci) {"function":"wl_wa_same_current"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ci,one)
+  branch same loop(cr,cc,next) no()
+block yes()
+  good:bool = const() {"value":true}
+  ret(good)
+block no()
+  bad:bool = const() {"value":false}
+  ret(bad)
+end
+fn wl_payload_zero() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  first:u64 = const() {"value":0}
+  jump loop(first)
+block loop(offset:u64)
+  bytes:u64 = const() {"value":1048576}
+  more:bool = compare.lt(offset,bytes)
+  branch more inspect(offset) yes()
+block inspect(at:u64)
+  physical:u64 = const() {"value":6422528}
+  value:u64 = call(physical,at) {"function":"wl_read"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  stride:u64 = const() {"value":8}
+  next:u64 = int.add.wrap(at,stride)
+  branch empty loop(next) no()
+block yes()
+  good:bool = const() {"value":true}
+  ret(good)
+block no()
+  bad:bool = const() {"value":false}
+  ret(bad)
+end
+fn wl_read(base:u64,offset:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,offset:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(high_address)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  high_bits:u64 = int.shl.checked(high,shift)
+  result:u64 = bit.or(low,high_bits)
+  ret(result)
+end
+fn wl_write(base:u64,offset:u64,value:u64) -> () effects(privilege,write,trap) entry(start)
+block start(base:u64,offset:u64,value:u64)
+  address:u64 = int.add.wrap(base,offset)
+  four:u64 = const() {"value":4}
+  high_address:u64 = int.add.wrap(address,four)
+  shift:u64 = const() {"value":32}
+  high:u64 = int.shr.checked(value,shift)
+  low32:u32 = int.cast(value) {"mode":"wrap"}
+  high32:u32 = int.cast(high) {"mode":"wrap"}
+  _ = x86.mmio.write32(address,low32)
+  _ = x86.mmio.write32(high_address,high32)
+  ret()
+end
+fn wl_extent(base:u64,size:u64,limit:u64) -> (bool) effects() entry(start)
+block start(base:u64,size:u64,limit:u64)
+  minimum:u64 = const() {"value":4194304}
+  mask:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  bits:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(bits,zero)
+  low:bool = compare.ge(base,minimum)
+  end:u64 = int.add.wrap(base,size)
+  no_wrap:bool = compare.ge(end,base)
+  high:bool = compare.le(end,limit)
+  a:bool = bool.and(aligned,low)
+  b:bool = bool.and(no_wrap,high)
+  valid:bool = bool.and(a,b)
+  ret(valid)
+end
+fn wl_apart(a:u64,an:u64,b:u64,bn:u64) -> (bool) effects() entry(start)
+block start(a:u64,an:u64,b:u64,bn:u64)
+  ae:u64 = int.add.wrap(a,an)
+  be:u64 = int.add.wrap(b,bn)
+  left:bool = compare.le(ae,b)
+  right:bool = compare.le(be,a)
+  result:bool = bool.or(left,right)
+  ret(result)
+end
+fn wl_fresh(lease:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(lease:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(lease,zero)
+block loop(l:u64,index:u64)
+  end:u64 = const() {"value":128}
+  more:bool = compare.lt(index,end)
+  branch more inspect(l,index) yes()
+block inspect(p:u64,at:u64)
+  value:u64 = call(p,at) {"function":"wl_read"}
+  zero_value:u64 = const() {"value":0}
+  empty:bool = compare.eq(value,zero_value)
+  eight:u64 = const() {"value":8}
+  next:u64 = int.add.wrap(at,eight)
+  branch empty loop(p,next) no()
+block yes()
+  valid:bool = const() {"value":true}
+  ret(valid)
+block no()
+  invalid:bool = const() {"value":false}
+  ret(invalid)
+end
+fn wl_geometry(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  limit_at:u64 = const() {"value":16}
+  limit:u64 = call(request,limit_at) {"function":"wl_read"}
+  admitted:bool = const() {"value":true}
+  request_bytes:u64 = const() {"value":128}
+  request_valid:bool = call(request,request_bytes,limit) {"function":"wl_extent"}
+  request_all:bool = bool.and(admitted,request_valid)
+  root_at:u64 = const() {"value":24}
+  root:u64 = call(request,root_at) {"function":"wl_read"}
+  root_bytes:u64 = const() {"value":24576}
+  root_valid:bool = call(root,root_bytes,limit) {"function":"wl_extent"}
+  root_all:bool = bool.and(request_all,root_valid)
+  paging_at:u64 = const() {"value":32}
+  paging:u64 = call(request,paging_at) {"function":"wl_read"}
+  paging_bytes:u64 = const() {"value":320}
+  paging_valid:bool = call(paging,paging_bytes,limit) {"function":"wl_extent"}
+  paging_all:bool = bool.and(root_all,paging_valid)
+  claim_at:u64 = const() {"value":40}
+  claim:u64 = call(request,claim_at) {"function":"wl_read"}
+  claim_bytes:u64 = const() {"value":24640}
+  claim_valid:bool = call(claim,claim_bytes,limit) {"function":"wl_extent"}
+  claim_all:bool = bool.and(paging_all,claim_valid)
+  receipt_at:u64 = const() {"value":48}
+  receipt:u64 = call(request,receipt_at) {"function":"wl_read"}
+  receipt_bytes:u64 = const() {"value":64}
+  receipt_valid:bool = call(receipt,receipt_bytes,limit) {"function":"wl_extent"}
+  receipt_all:bool = bool.and(claim_all,receipt_valid)
+  retire_state_at:u64 = const() {"value":56}
+  retire_state:u64 = call(request,retire_state_at) {"function":"wl_read"}
+  retire_state_bytes:u64 = const() {"value":16}
+  retire_state_valid:bool = call(retire_state,retire_state_bytes,limit) {"function":"wl_extent"}
+  retire_state_all:bool = bool.and(receipt_all,retire_state_valid)
+  before_at:u64 = const() {"value":64}
+  before:u64 = call(request,before_at) {"function":"wl_read"}
+  before_bytes:u64 = const() {"value":24576}
+  before_valid:bool = call(before,before_bytes,limit) {"function":"wl_extent"}
+  before_all:bool = bool.and(retire_state_all,before_valid)
+  candidate_at:u64 = const() {"value":72}
+  candidate:u64 = call(request,candidate_at) {"function":"wl_read"}
+  candidate_bytes:u64 = const() {"value":24576}
+  candidate_valid:bool = call(candidate,candidate_bytes,limit) {"function":"wl_extent"}
+  candidate_all:bool = bool.and(before_all,candidate_valid)
+  lease_at:u64 = const() {"value":80}
+  lease:u64 = call(request,lease_at) {"function":"wl_read"}
+  lease_bytes:u64 = const() {"value":128}
+  lease_valid:bool = call(lease,lease_bytes,limit) {"function":"wl_extent"}
+  lease_all:bool = bool.and(candidate_all,lease_valid)
+  runtime_at:u64 = const() {"value":88}
+  runtime:u64 = call(request,runtime_at) {"function":"wl_read"}
+  runtime_bytes:u64 = const() {"value":512}
+  runtime_valid:bool = call(runtime,runtime_bytes,limit) {"function":"wl_extent"}
+  runtime_all:bool = bool.and(lease_all,runtime_valid)
+  context_at:u64 = const() {"value":96}
+  context:u64 = call(request,context_at) {"function":"wl_read"}
+  context_bytes:u64 = const() {"value":122880}
+  context_valid:bool = call(context,context_bytes,limit) {"function":"wl_extent"}
+  context_all:bool = bool.and(runtime_all,context_valid)
+  tables_valid:bool = call(root,before,candidate,limit) {"function":"wl_wa_geometry"}
+  tables_all:bool = bool.and(context_all,tables_valid)
+  apart_0_0:bool = call(before,before_bytes,request,request_bytes) {"function":"wl_apart"}
+  apart_0_0_all:bool = bool.and(tables_all,apart_0_0)
+  apart_0_1:bool = call(before,before_bytes,root,root_bytes) {"function":"wl_apart"}
+  apart_0_1_all:bool = bool.and(apart_0_0_all,apart_0_1)
+  apart_0_2:bool = call(before,before_bytes,paging,paging_bytes) {"function":"wl_apart"}
+  apart_0_2_all:bool = bool.and(apart_0_1_all,apart_0_2)
+  apart_0_3:bool = call(before,before_bytes,claim,claim_bytes) {"function":"wl_apart"}
+  apart_0_3_all:bool = bool.and(apart_0_2_all,apart_0_3)
+  apart_0_4:bool = call(before,before_bytes,receipt,receipt_bytes) {"function":"wl_apart"}
+  apart_0_4_all:bool = bool.and(apart_0_3_all,apart_0_4)
+  apart_0_5:bool = call(before,before_bytes,retire_state,retire_state_bytes) {"function":"wl_apart"}
+  apart_0_5_all:bool = bool.and(apart_0_4_all,apart_0_5)
+  apart_0_7:bool = call(before,before_bytes,candidate,candidate_bytes) {"function":"wl_apart"}
+  apart_0_7_all:bool = bool.and(apart_0_5_all,apart_0_7)
+  apart_0_8:bool = call(before,before_bytes,lease,lease_bytes) {"function":"wl_apart"}
+  apart_0_8_all:bool = bool.and(apart_0_7_all,apart_0_8)
+  apart_0_9:bool = call(before,before_bytes,runtime,runtime_bytes) {"function":"wl_apart"}
+  apart_0_9_all:bool = bool.and(apart_0_8_all,apart_0_9)
+  apart_0_10:bool = call(before,before_bytes,context,context_bytes) {"function":"wl_apart"}
+  apart_0_10_all:bool = bool.and(apart_0_9_all,apart_0_10)
+  apart_1_0:bool = call(candidate,candidate_bytes,request,request_bytes) {"function":"wl_apart"}
+  apart_1_0_all:bool = bool.and(apart_0_10_all,apart_1_0)
+  apart_1_1:bool = call(candidate,candidate_bytes,root,root_bytes) {"function":"wl_apart"}
+  apart_1_1_all:bool = bool.and(apart_1_0_all,apart_1_1)
+  apart_1_2:bool = call(candidate,candidate_bytes,paging,paging_bytes) {"function":"wl_apart"}
+  apart_1_2_all:bool = bool.and(apart_1_1_all,apart_1_2)
+  apart_1_3:bool = call(candidate,candidate_bytes,claim,claim_bytes) {"function":"wl_apart"}
+  apart_1_3_all:bool = bool.and(apart_1_2_all,apart_1_3)
+  apart_1_4:bool = call(candidate,candidate_bytes,receipt,receipt_bytes) {"function":"wl_apart"}
+  apart_1_4_all:bool = bool.and(apart_1_3_all,apart_1_4)
+  apart_1_5:bool = call(candidate,candidate_bytes,retire_state,retire_state_bytes) {"function":"wl_apart"}
+  apart_1_5_all:bool = bool.and(apart_1_4_all,apart_1_5)
+  apart_1_6:bool = call(candidate,candidate_bytes,before,before_bytes) {"function":"wl_apart"}
+  apart_1_6_all:bool = bool.and(apart_1_5_all,apart_1_6)
+  apart_1_8:bool = call(candidate,candidate_bytes,lease,lease_bytes) {"function":"wl_apart"}
+  apart_1_8_all:bool = bool.and(apart_1_6_all,apart_1_8)
+  apart_1_9:bool = call(candidate,candidate_bytes,runtime,runtime_bytes) {"function":"wl_apart"}
+  apart_1_9_all:bool = bool.and(apart_1_8_all,apart_1_9)
+  apart_1_10:bool = call(candidate,candidate_bytes,context,context_bytes) {"function":"wl_apart"}
+  apart_1_10_all:bool = bool.and(apart_1_9_all,apart_1_10)
+  apart_2_0:bool = call(lease,lease_bytes,request,request_bytes) {"function":"wl_apart"}
+  apart_2_0_all:bool = bool.and(apart_1_10_all,apart_2_0)
+  apart_2_1:bool = call(lease,lease_bytes,root,root_bytes) {"function":"wl_apart"}
+  apart_2_1_all:bool = bool.and(apart_2_0_all,apart_2_1)
+  apart_2_2:bool = call(lease,lease_bytes,paging,paging_bytes) {"function":"wl_apart"}
+  apart_2_2_all:bool = bool.and(apart_2_1_all,apart_2_2)
+  apart_2_3:bool = call(lease,lease_bytes,claim,claim_bytes) {"function":"wl_apart"}
+  apart_2_3_all:bool = bool.and(apart_2_2_all,apart_2_3)
+  apart_2_4:bool = call(lease,lease_bytes,receipt,receipt_bytes) {"function":"wl_apart"}
+  apart_2_4_all:bool = bool.and(apart_2_3_all,apart_2_4)
+  apart_2_5:bool = call(lease,lease_bytes,retire_state,retire_state_bytes) {"function":"wl_apart"}
+  apart_2_5_all:bool = bool.and(apart_2_4_all,apart_2_5)
+  apart_2_6:bool = call(lease,lease_bytes,before,before_bytes) {"function":"wl_apart"}
+  apart_2_6_all:bool = bool.and(apart_2_5_all,apart_2_6)
+  apart_2_7:bool = call(lease,lease_bytes,candidate,candidate_bytes) {"function":"wl_apart"}
+  apart_2_7_all:bool = bool.and(apart_2_6_all,apart_2_7)
+  apart_2_9:bool = call(lease,lease_bytes,runtime,runtime_bytes) {"function":"wl_apart"}
+  apart_2_9_all:bool = bool.and(apart_2_7_all,apart_2_9)
+  apart_2_10:bool = call(lease,lease_bytes,context,context_bytes) {"function":"wl_apart"}
+  apart_2_10_all:bool = bool.and(apart_2_9_all,apart_2_10)
+  ret(apart_2_10_all)
+end
+fn wl_request(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  end_at:u64 = const() {"value":16}
+  end:u64 = call(request,end_at) {"function":"wl_read"}
+  root_at:u64 = const() {"value":24}
+  root:u64 = call(request,root_at) {"function":"wl_read"}
+  paging_at:u64 = const() {"value":32}
+  paging:u64 = call(request,paging_at) {"function":"wl_read"}
+  accepted:bool = const() {"value":true}
+  v0_at:u64 = const() {"value":0}
+  v0:u64 = call(request,v0_at) {"function":"wl_read"}
+  want0:u64 = const() {"value":3544386032471853896}
+  equal0:bool = compare.eq(v0,want0)
+  all0:bool = bool.and(accepted,equal0)
+  v1_at:u64 = const() {"value":8}
+  v1:u64 = call(request,v1_at) {"function":"wl_read"}
+  want1:u64 = const() {"value":1}
+  equal1:bool = compare.eq(v1,want1)
+  all1:bool = bool.and(all0,equal1)
+  v2_at:u64 = const() {"value":104}
+  v2:u64 = call(request,v2_at) {"function":"wl_read"}
+  want2:u64 = const() {"value":6422528}
+  equal2:bool = compare.eq(v2,want2)
+  all2:bool = bool.and(all1,equal2)
+  v3_at:u64 = const() {"value":112}
+  v3:u64 = call(request,v3_at) {"function":"wl_read"}
+  want3:u64 = const() {"value":1048576}
+  equal3:bool = compare.eq(v3,want3)
+  all3:bool = bool.and(all2,equal3)
+  v4_at:u64 = const() {"value":120}
+  v4:u64 = call(request,v4_at) {"function":"wl_read"}
+  want4:u64 = const() {"value":1}
+  equal4:bool = compare.eq(v4,want4)
+  all4:bool = bool.and(all3,equal4)
+  v5_at:u64 = const() {"value":0}
+  v5:u64 = call(paging,v5_at) {"function":"wl_read"}
+  want5:u64 = const() {"value":3}
+  equal5:bool = compare.eq(v5,want5)
+  all5:bool = bool.and(all4,equal5)
+  v6_at:u64 = const() {"value":8}
+  v6:u64 = call(paging,v6_at) {"function":"wl_read"}
+  want6:u64 = const() {"value":1048576}
+  equal6:bool = compare.eq(v6,want6)
+  all6:bool = bool.and(all5,equal6)
+  v7_at:u64 = const() {"value":16}
+  v7:u64 = call(paging,v7_at) {"function":"wl_read"}
+  equal7:bool = compare.eq(v7,end)
+  all7:bool = bool.and(all6,equal7)
+  v8_at:u64 = const() {"value":24}
+  v8:u64 = call(paging,v8_at) {"function":"wl_read"}
+  equal8:bool = compare.eq(v8,root)
+  all8:bool = bool.and(all7,equal8)
+  ret(all8)
+end
+fn wl_claim(claim:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(claim:u64)
+  accepted:bool = const() {"value":true}
+  v0_at:u64 = const() {"value":0}
+  v0:u64 = call(claim,v0_at) {"function":"wl_read"}
+  want0:u64 = const() {"value":3}
+  equal0:bool = compare.eq(v0,want0)
+  all0:bool = bool.and(accepted,equal0)
+  v1_at:u64 = const() {"value":8}
+  v1:u64 = call(claim,v1_at) {"function":"wl_read"}
+  want1:u64 = const() {"value":1}
+  equal1:bool = compare.eq(v1,want1)
+  all1:bool = bool.and(all0,equal1)
+  v2_at:u64 = const() {"value":16}
+  v2:u64 = call(claim,v2_at) {"function":"wl_read"}
+  want2:u64 = const() {"value":1}
+  equal2:bool = compare.eq(v2,want2)
+  all2:bool = bool.and(all1,equal2)
+  v3_at:u64 = const() {"value":24}
+  v3:u64 = call(claim,v3_at) {"function":"wl_read"}
+  want3:u64 = const() {"value":0}
+  equal3:bool = compare.eq(v3,want3)
+  all3:bool = bool.and(all2,equal3)
+  v4_at:u64 = const() {"value":32}
+  v4:u64 = call(claim,v4_at) {"function":"wl_read"}
+  want4:u64 = const() {"value":1048576}
+  equal4:bool = compare.eq(v4,want4)
+  all4:bool = bool.and(all3,equal4)
+  v5_at:u64 = const() {"value":40}
+  v5:u64 = call(claim,v5_at) {"function":"wl_read"}
+  want5:u64 = const() {"value":6422528}
+  equal5:bool = compare.eq(v5,want5)
+  all5:bool = bool.and(all4,equal5)
+  v6_at:u64 = const() {"value":48}
+  v6:u64 = call(claim,v6_at) {"function":"wl_read"}
+  want6:u64 = const() {"value":1048576}
+  equal6:bool = compare.eq(v6,want6)
+  all6:bool = bool.and(all5,equal6)
+  v7_at:u64 = const() {"value":56}
+  v7:u64 = call(claim,v7_at) {"function":"wl_read"}
+  want7:u64 = const() {"value":1}
+  equal7:bool = compare.eq(v7,want7)
+  all7:bool = bool.and(all6,equal7)
+  ret(all7)
+end
+fn wl_retirement(request:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(request:u64)
+  root_at:u64 = const() {"value":24}
+  root:u64 = call(request,root_at) {"function":"wl_read"}
+  receipt_at:u64 = const() {"value":48}
+  receipt:u64 = call(request,receipt_at) {"function":"wl_read"}
+  state_at:u64 = const() {"value":56}
+  state:u64 = call(request,state_at) {"function":"wl_read"}
+  accepted:bool = const() {"value":true}
+  v0_at:u64 = const() {"value":0}
+  v0:u64 = call(receipt,v0_at) {"function":"wl_read"}
+  want0:u64 = const() {"value":3544386036631882568}
+  equal0:bool = compare.eq(v0,want0)
+  all0:bool = bool.and(accepted,equal0)
+  v1_at:u64 = const() {"value":8}
+  v1:u64 = call(receipt,v1_at) {"function":"wl_read"}
+  want1:u64 = const() {"value":1}
+  equal1:bool = compare.eq(v1,want1)
+  all1:bool = bool.and(all0,equal1)
+  v2_at:u64 = const() {"value":16}
+  v2:u64 = call(receipt,v2_at) {"function":"wl_read"}
+  equal2:bool = compare.eq(v2,root)
+  all2:bool = bool.and(all1,equal2)
+  v3_at:u64 = const() {"value":24}
+  v3:u64 = call(receipt,v3_at) {"function":"wl_read"}
+  want3:u64 = const() {"value":6356992}
+  equal3:bool = compare.eq(v3,want3)
+  all3:bool = bool.and(all2,equal3)
+  v4_at:u64 = const() {"value":32}
+  v4:u64 = call(receipt,v4_at) {"function":"wl_read"}
+  want4:u64 = const() {"value":5}
+  equal4:bool = compare.eq(v4,want4)
+  all4:bool = bool.and(all3,equal4)
+  v5_at:u64 = const() {"value":40}
+  v5:u64 = call(receipt,v5_at) {"function":"wl_read"}
+  equal5:bool = compare.eq(v5,root)
+  all5:bool = bool.and(all4,equal5)
+  v6_at:u64 = const() {"value":48}
+  v6:u64 = call(receipt,v6_at) {"function":"wl_read"}
+  equal6:bool = compare.eq(v6,root)
+  all6:bool = bool.and(all5,equal6)
+  v7_at:u64 = const() {"value":56}
+  v7:u64 = call(receipt,v7_at) {"function":"wl_read"}
+  want7:u64 = const() {"value":0}
+  equal7:bool = compare.eq(v7,want7)
+  all7:bool = bool.and(all6,equal7)
+  v8_at:u64 = const() {"value":0}
+  v8:u64 = call(state,v8_at) {"function":"wl_read"}
+  want8:u64 = const() {"value":1}
+  equal8:bool = compare.eq(v8,want8)
+  all8:bool = bool.and(all7,equal8)
+  v9_at:u64 = const() {"value":8}
+  v9:u64 = call(state,v9_at) {"function":"wl_read"}
+  want9:u64 = const() {"value":0}
+  equal9:bool = compare.eq(v9,want9)
+  all9:bool = bool.and(all8,equal9)
+  ret(all9)
+end
+fn wl_transaction(request:u64,lease:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(request:u64,lease:u64)
+  root_at:u64 = const() {"value":24}
+  root:u64 = call(request,root_at) {"function":"wl_read"}
+  before_at:u64 = const() {"value":64}
+  before:u64 = call(request,before_at) {"function":"wl_read"}
+  candidate_at:u64 = const() {"value":72}
+  candidate:u64 = call(request,candidate_at) {"function":"wl_read"}
+  resident_end_at:u64 = const() {"value":16}
+  resident_end:u64 = call(request,resident_end_at) {"function":"wl_read"}
+  claim_at:u64 = const() {"value":40}
+  claim:u64 = call(request,claim_at) {"function":"wl_read"}
+  retirement_at:u64 = const() {"value":48}
+  retirement:u64 = call(request,retirement_at) {"function":"wl_read"}
+  preparing_at:u64 = const() {"value":16}
+  preparing_value:u64 = const() {"value":1}
+  _ = call(lease,preparing_at,preparing_value) {"function":"wl_write"}
+  header0_at:u64 = const() {"value":0}
+  header0_value:u64 = const() {"value":3544386041061788488}
+  _ = call(lease,header0_at,header0_value) {"function":"wl_write"}
+  header1_at:u64 = const() {"value":8}
+  header1_value:u64 = const() {"value":1}
+  _ = call(lease,header1_at,header1_value) {"function":"wl_write"}
+  header3_at:u64 = const() {"value":24}
+  header3_value:u64 = const() {"value":1}
+  _ = call(lease,header3_at,header3_value) {"function":"wl_write"}
+  header4_at:u64 = const() {"value":32}
+  _ = call(lease,header4_at,root) {"function":"wl_write"}
+  header5_at:u64 = const() {"value":40}
+  _ = call(lease,header5_at,request) {"function":"wl_write"}
+  header6_at:u64 = const() {"value":48}
+  _ = call(lease,header6_at,claim) {"function":"wl_write"}
+  header7_at:u64 = const() {"value":56}
+  _ = call(lease,header7_at,retirement) {"function":"wl_write"}
+  header8_at:u64 = const() {"value":64}
+  _ = call(lease,header8_at,before) {"function":"wl_write"}
+  header9_at:u64 = const() {"value":72}
+  _ = call(lease,header9_at,candidate) {"function":"wl_write"}
+  header10_at:u64 = const() {"value":80}
+  _ = call(lease,header10_at,resident_end) {"function":"wl_write"}
+  header11_at:u64 = const() {"value":88}
+  header11_value:u64 = const() {"value":0}
+  _ = call(lease,header11_at,header11_value) {"function":"wl_write"}
+  header12_at:u64 = const() {"value":96}
+  header12_value:u64 = const() {"value":0}
+  _ = call(lease,header12_at,header12_value) {"function":"wl_write"}
+  header13_at:u64 = const() {"value":104}
+  header13_value:u64 = const() {"value":0}
+  _ = call(lease,header13_at,header13_value) {"function":"wl_write"}
+  header14_at:u64 = const() {"value":112}
+  header14_value:u64 = const() {"value":1}
+  _ = call(lease,header14_at,header14_value) {"function":"wl_write"}
+  header15_at:u64 = const() {"value":120}
+  header15_value:u64 = const() {"value":0}
+  _ = call(lease,header15_at,header15_value) {"function":"wl_write"}
+  copied:u64 = call(root,before,candidate) {"function":"wl_snapshot"}
+  installing_at:u64 = const() {"value":16}
+  installing_value:u64 = const() {"value":2}
+  _ = call(lease,installing_at,installing_value) {"function":"wl_write"}
+  activated:u64 = call(root,before,candidate,resident_end) {"function":"wl_activation"}
+  activation_status_at:u64 = const() {"value":88}
+  _ = call(lease,activation_status_at,activated) {"function":"wl_write"}
+  zero:u64 = const() {"value":0}
+  success:bool = compare.eq(activated,zero)
+  branch success post(request,lease,root,candidate) failure(lease,activated)
+block failure(l:u64,status:u64)
+  poison:u64 = const() {"value":13}
+  uncertain:bool = compare.eq(status,poison)
+  failed:u64 = const() {"value":4}
+  poisoned:u64 = const() {"value":5}
+  phase:u64 = select(uncertain,poisoned,failed)
+  phase_at:u64 = const() {"value":16}
+  _ = call(l,phase_at,phase) {"function":"wl_write"}
+  ret(status)
+block post(q:u64,l2:u64,r:u64,c:u64)
+  observed:u64 = x86.cr3.read()
+  same_root:bool = compare.eq(observed,r)
+  complete:bool = call(r,c) {"function":"wl_live"}
+  both:bool = bool.and(same_root,complete)
+  branch both zero_check(q,l2,r,c) bad_post(l2)
+block zero_check(q2:u64,l3:u64,r2:u64,c2:u64)
+  zeroed:bool = call() {"function":"wl_payload_zero"}
+  branch zeroed final_check(q2,l3,r2,c2) bad_zero(l3)
+block final_check(q3:u64,l4:u64,r3:u64,c3:u64)
+  final_root:u64 = x86.cr3.read()
+  root_stable:bool = compare.eq(final_root,r3)
+  final_tables:bool = call(r3,c3) {"function":"wl_live"}
+  stable:bool = bool.and(root_stable,final_tables)
+  branch stable publish(l4,r3) bad_post(l4)
+block publish(pl:u64,pr:u64)
+  post_root_at:u64 = const() {"value":96}
+  _ = call(pl,post_root_at,pr) {"function":"wl_write"}
+  observed_zero_bytes_at:u64 = const() {"value":104}
+  observed_zero_bytes_value:u64 = const() {"value":1048576}
+  _ = call(pl,observed_zero_bytes_at,observed_zero_bytes_value) {"function":"wl_write"}
+  publish_active_at:u64 = const() {"value":16}
+  publish_active_value:u64 = const() {"value":3}
+  _ = call(pl,publish_active_at,publish_active_value) {"function":"wl_write"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block bad_post(bp:u64)
+  bad_post_status:u64 = const() {"value":24}
+  jump poisoned(bp,bad_post_status)
+block bad_zero(bz:u64)
+  bad_zero_status:u64 = const() {"value":23}
+  jump poisoned(bz,bad_zero_status)
+block poisoned(bl:u64,error:u64)
+  post_failure_at:u64 = const() {"value":120}
+  _ = call(bl,post_failure_at,error) {"function":"wl_write"}
+  poisoned_phase_at:u64 = const() {"value":16}
+  poisoned_phase_value:u64 = const() {"value":5}
+  _ = call(bl,poisoned_phase_at,poisoned_phase_value) {"function":"wl_write"}
+  ret(error)
+end
+fn wl_activation(root:u64,before:u64,candidate:u64,resident_end:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64,before:u64,candidate:u64,resident_end:u64)
+  flags:u64 = x86.rflags.read()
+  if_mask:u64 = const() {"value":512}
+  if_bits:u64 = bit.and(flags,if_mask)
+  zero:u64 = const() {"value":0}
+  quiet:bool = compare.eq(if_bits,zero)
+  branch quiet geometry(root,before,candidate,resident_end) busy()
+block geometry(gr:u64,gb:u64,gc:u64,ge:u64)
+  numeric:bool = call(gr,gb,gc,ge) {"function":"wl_wa_geometry"}
+  branch numeric mode(gr,gb,gc) invalid()
+block mode(mr:u64,mb:u64,mc:u64)
+  mode_ok:bool = call() {"function":"wl_wa_mode"}
+  branch mode_ok active(mr,mb,mc) invalid()
+block active(ar:u64,ab:u64,ac:u64)
+  observed:u64 = x86.cr3.read()
+  is_current:bool = compare.eq(observed,ar)
+  branch is_current parents(ar,ab,ac) stale()
+block parents(pr:u64,pb:u64,pc:u64)
+  parents_ok:bool = call(pr) {"function":"wl_wa_parents"}
+  branch parents_ok tables(pr,pb,pc) stale()
+block tables(tr:u64,tb:u64,tc:u64)
+  checked:u64 = call(tr,tb,tc) {"function":"wl_wa_tables"}
+  success:u64 = const() {"value":0}
+  admitted:bool = compare.eq(checked,success)
+  branch admitted install(tr) refused(checked)
+block install(ir:u64)
+  installed:u64 = call(ir) {"function":"wl_wa_install"}
+  ret(installed)
+block refused(error:u64)
+  ret(error)
+block invalid()
+  invalid_code:u64 = const() {"value":6}
+  ret(invalid_code)
+block stale()
+  stale_code:u64 = const() {"value":9}
+  ret(stale_code)
+block busy()
+  busy_code:u64 = const() {"value":16}
+  ret(busy_code)
+end
+fn wl_wa_extent(base:u64,limit:u64) -> (bool) effects() entry(start)
+block start(base:u64,limit:u64)
+  minimum:u64 = const() {"value":4194304}
+  size:u64 = const() {"value":24576}
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  remainder:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(remainder,zero)
+  low:bool = compare.ge(base,minimum)
+  end:u64 = int.add.wrap(base,size)
+  no_wrap:bool = compare.ge(end,base)
+  high:bool = compare.le(end,limit)
+  a:bool = bool.and(aligned,low)
+  b:bool = bool.and(no_wrap,high)
+  valid:bool = bool.and(a,b)
+  ret(valid)
+end
+fn wl_wa_disjoint(left:u64,right:u64) -> (bool) effects() entry(start)
+block start(left:u64,right:u64)
+  size:u64 = const() {"value":24576}
+  left_end:u64 = int.add.wrap(left,size)
+  right_end:u64 = int.add.wrap(right,size)
+  a:bool = compare.le(left_end,right)
+  b:bool = compare.le(right_end,left)
+  separate:bool = bool.or(a,b)
+  ret(separate)
+end
+fn wl_wa_geometry(root:u64,before:u64,candidate:u64,limit:u64) -> (bool) effects() entry(start)
+block start(root:u64,before:u64,candidate:u64,limit:u64)
+  ceiling:u64 = const() {"value":6152192}
+  mask:u64 = const() {"value":4095}
+  zero:u64 = const() {"value":0}
+  end_bits:u64 = bit.and(limit,mask)
+  end_aligned:bool = compare.eq(end_bits,zero)
+  end_bound:bool = compare.le(limit,ceiling)
+  a:bool = call(root,limit) {"function":"wl_wa_extent"}
+  b:bool = call(before,limit) {"function":"wl_wa_extent"}
+  c:bool = call(candidate,limit) {"function":"wl_wa_extent"}
+  ab:bool = call(root,before) {"function":"wl_wa_disjoint"}
+  ac:bool = call(root,candidate) {"function":"wl_wa_disjoint"}
+  bc:bool = call(before,candidate) {"function":"wl_wa_disjoint"}
+  v0:bool = bool.and(end_aligned,end_bound)
+  v1:bool = bool.and(v0,a)
+  v2:bool = bool.and(v1,b)
+  v3:bool = bool.and(v2,c)
+  v4:bool = bool.and(v3,ab)
+  v5:bool = bool.and(v4,ac)
+  valid:bool = bool.and(v5,bc)
+  ret(valid)
+end
+fn wl_wa_mode() -> (bool) effects(privilege,read,trap) entry(start)
+block start()
+  cr0:u64 = x86.cr0.read()
+  cr4:u64 = x86.cr4.read()
+  efer_index:u32 = const() {"value":3221225600}
+  efer:u64 = x86.msr.read(efer_index)
+  cr0_required:u64 = const() {"value":2147549185}
+  cr4_mask:u64 = const() {"value":135328}
+  pae:u64 = const() {"value":32}
+  efer_required:u64 = const() {"value":3328}
+  cr0_bits:u64 = bit.and(cr0,cr0_required)
+  cr4_bits:u64 = bit.and(cr4,cr4_mask)
+  efer_bits:u64 = bit.and(efer,efer_required)
+  protected:bool = compare.eq(cr0_bits,cr0_required)
+  four_level_no_pcid_global:bool = compare.eq(cr4_bits,pae)
+  long_nx:bool = compare.eq(efer_bits,efer_required)
+  first:bool = bool.and(protected,four_level_no_pcid_global)
+  valid:bool = bool.and(first,long_nx)
+  ret(valid)
+end
+fn wl_wa_load(base:u64,index:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(base:u64,index:u64)
+  stride:u64 = const() {"value":8}
+  four:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(index,stride)
+  address:u64 = int.add.wrap(base,offset)
+  upper:u64 = int.add.wrap(address,four)
+  low32:u32 = x86.mmio.read32(address)
+  high32:u32 = x86.mmio.read32(upper)
+  low:u64 = int.cast(low32) {"mode":"wrap"}
+  high:u64 = int.cast(high32) {"mode":"wrap"}
+  shift:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high,shift)
+  word:u64 = bit.or(low,shifted)
+  ret(word)
+end
+fn wl_wa_parent(root:u64,index:u64,offset:u64,flags:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64,index:u64,offset:u64,flags:u64)
+  value:u64 = call(root,index) {"function":"wl_wa_load"}
+  without_a:u64 = const() {"value":18446744073709551583}
+  clean:u64 = bit.and(value,without_a)
+  child:u64 = int.add.wrap(root,offset)
+  expected:u64 = bit.or(child,flags)
+  valid:bool = compare.eq(clean,expected)
+  ret(valid)
+end
+fn wl_wa_parents(root:u64) -> (bool) effects(privilege,read,trap) entry(start)
+block start(root:u64)
+  zero:u64 = const() {"value":0}
+  user:u64 = const() {"value":7}
+  supervisor:u64 = const() {"value":3}
+  page:u64 = const() {"value":4096}
+  two:u64 = const() {"value":8192}
+  three:u64 = const() {"value":12288}
+  four:u64 = const() {"value":16384}
+  five:u64 = const() {"value":20480}
+  i0:u64 = const() {"value":256}
+  i1:u64 = const() {"value":512}
+  i2:u64 = const() {"value":513}
+  i3:u64 = const() {"value":1027}
+  i4:u64 = const() {"value":2048}
+  a:bool = call(root,zero,page,user) {"function":"wl_wa_parent"}
+  b:bool = call(root,i0,page,supervisor) {"function":"wl_wa_parent"}
+  c:bool = call(root,i1,two,user) {"function":"wl_wa_parent"}
+  d:bool = call(root,i2,four,user) {"function":"wl_wa_parent"}
+  e:bool = call(root,i3,three,user) {"function":"wl_wa_parent"}
+  f:bool = call(root,i4,five,user) {"function":"wl_wa_parent"}
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  abcd:bool = bool.and(ab,cd)
+  valid:bool = bool.and(abcd,ef)
+  ret(valid)
+end
+fn wl_wa_leaf(index:u64,expected:u64) -> (bool) effects() entry(start)
+block start(index:u64,expected:u64)
+  first:u64 = const() {"value":1024}
+  after:u64 = const() {"value":1536}
+  pt_after:u64 = const() {"value":2048}
+  ps_mask:u64 = const() {"value":128}
+  user_first:u64 = const() {"value":2560}
+  a:bool = compare.ge(index,first)
+  b:bool = compare.lt(index,after)
+  ps:u64 = bit.and(expected,ps_mask)
+  c:bool = compare.eq(ps,ps_mask)
+  d:bool = compare.ge(index,user_first)
+  ab:bool = bool.and(a,b)
+  abc:bool = bool.and(ab,c)
+  pt_low:bool = compare.ge(index,after)
+  pt_high:bool = compare.lt(index,pt_after)
+  low_pt:bool = bool.and(pt_low,pt_high)
+  page_tables:bool = bool.or(low_pt,d)
+  leaf:bool = bool.or(abc,page_tables)
+  ret(leaf)
+end
+fn wl_wa_same_current(actual:u64,expected:u64,index:u64) -> (bool) effects() entry(start)
+block start(actual:u64,expected:u64,index:u64)
+  leaf:bool = call(index,expected) {"function":"wl_wa_leaf"}
+  ad_mask:u64 = const() {"value":18446744073709551519}
+  a_mask:u64 = const() {"value":18446744073709551583}
+  all:u64 = const() {"value":18446744073709551615}
+  zero:u64 = const() {"value":0}
+  present_mask:u64 = const() {"value":1}
+  present_bits:u64 = bit.and(expected,present_mask)
+  present:bool = compare.ne(present_bits,zero)
+  allowed_mask:u64 = select(leaf,ad_mask,a_mask)
+  selected_mask:u64 = select(present,allowed_mask,all)
+  actual_base:u64 = bit.and(actual,selected_mask)
+  expected_base:u64 = bit.and(expected,selected_mask)
+  same:bool = compare.eq(actual_base,expected_base)
+  union:u64 = bit.or(actual,expected)
+  monotone:bool = compare.eq(union,actual)
+  valid:bool = bool.and(same,monotone)
+  ret(valid)
+end
+fn wl_wa_workspace_word(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  first:u64 = const() {"value":1568}
+  base:u64 = const() {"value":6422528}
+  page:u64 = const() {"value":4096}
+  flags:u64 = const() {"value":9223372036854775811}
+  relative:u64 = int.sub.wrap(index,first)
+  delta:u64 = int.mul.wrap(relative,page)
+  frame:u64 = int.add.wrap(base,delta)
+  value:u64 = bit.or(frame,flags)
+  ret(value)
+end
+fn wl_wa_fixed_absent(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  loader_first:u64 = const() {"value":1552}
+  loader_after:u64 = const() {"value":1557}
+  guard_low:u64 = const() {"value":1567}
+  guard_high:u64 = const() {"value":1824}
+  a:bool = compare.ge(index,loader_first)
+  b:bool = compare.lt(index,loader_after)
+  c:bool = compare.eq(index,guard_low)
+  d:bool = compare.eq(index,guard_high)
+  loader:bool = bool.and(a,b)
+  guards:bool = bool.or(c,d)
+  absent:bool = bool.or(loader,guards)
+  ret(absent)
+end
+fn wl_wa_tables(root:u64,before:u64,candidate:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(root:u64,before:u64,candidate:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(root,before,candidate,zero)
+block loop(lr:u64,lb:u64,lc:u64,index:u64)
+  total:u64 = const() {"value":3072}
+  more:bool = compare.lt(index,total)
+  branch more load(lr,lb,lc,index) done()
+block load(rr:u64,rb:u64,rc:u64,ri:u64)
+  actual:u64 = call(rr,ri) {"function":"wl_wa_load"}
+  old:u64 = call(rb,ri) {"function":"wl_wa_load"}
+  next:u64 = call(rc,ri) {"function":"wl_wa_load"}
+  current:bool = call(actual,old,ri) {"function":"wl_wa_same_current"}
+  branch current region(rr,rb,rc,ri,old,next) stale()
+block region(sr:u64,sb:u64,sc:u64,si:u64,so:u64,sn:u64)
+  first:u64 = const() {"value":1568}
+  after:u64 = const() {"value":1824}
+  a:bool = compare.ge(si,first)
+  b:bool = compare.lt(si,after)
+  target:bool = bool.and(a,b)
+  branch target target_word(sr,sb,sc,si,so,sn) retained(sr,sb,sc,si,so,sn)
+block target_word(tr:u64,tb:u64,tc:u64,ti:u64,to:u64,tn:u64)
+  empty:u64 = const() {"value":0}
+  was_absent:bool = compare.eq(to,empty)
+  wanted:u64 = call(ti) {"function":"wl_wa_workspace_word"}
+  is_mapping:bool = compare.eq(tn,wanted)
+  target_ok:bool = bool.and(was_absent,is_mapping)
+  branch target_ok advance(tr,tb,tc,ti) mismatch()
+block retained(kr:u64,kb:u64,kc:u64,ki:u64,ko:u64,kn:u64)
+  unchanged:bool = compare.eq(ko,kn)
+  required_absent:bool = call(ki) {"function":"wl_wa_fixed_absent"}
+  z:u64 = const() {"value":0}
+  is_absent:bool = compare.eq(ko,z)
+  not_required:bool = bool.not(required_absent)
+  retired:bool = bool.or(not_required,is_absent)
+  retained_ok:bool = bool.and(unchanged,retired)
+  branch retained_ok advance(kr,kb,kc,ki) mismatch()
+block advance(nr:u64,nb:u64,nc:u64,ni:u64)
+  one:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(ni,one)
+  jump loop(nr,nb,nc,increment)
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block stale()
+  changed:u64 = const() {"value":9}
+  ret(changed)
+block mismatch()
+  wrong:u64 = const() {"value":10}
+  ret(wrong)
+end
+fn wl_wa_reload(root:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64)
+  _ = x86.fence.mfence()
+  _ = x86.cr3.write(root)
+  observed:u64 = x86.cr3.read()
+  matched:bool = compare.eq(observed,root)
+  ret(matched)
+end
+fn wl_wa_rollback(root:u64,until:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64,until:u64)
+  first:u64 = const() {"value":1568}
+  yes:bool = const() {"value":true}
+  jump loop(root,until,first,yes)
+block loop(lr:u64,lu:u64,index:u64,clean:bool)
+  more:bool = compare.lt(index,lu)
+  branch more undo(lr,lu,index,clean) flush(lr,clean)
+block undo(ur:u64,uu:u64,ui:u64,uc:bool)
+  stride:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ui,stride)
+  address:u64 = int.add.wrap(ur,delta)
+  wanted:u64 = call(ui) {"function":"wl_wa_workspace_word"}
+  zero:u64 = const() {"value":0}
+  observed:u64 = x86.atomic.cmpxchg64(address,wanted,zero)
+  removed:bool = compare.eq(observed,wanted)
+  all_clean:bool = bool.and(uc,removed)
+  one:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(ui,one)
+  jump loop(ur,uu,increment,all_clean)
+block flush(fr:u64,fc:bool)
+  reloaded:bool = call(fr) {"function":"wl_wa_reload"}
+  restored:bool = bool.and(fc,reloaded)
+  recovered:u64 = const() {"value":9}
+  poisoned:u64 = const() {"value":13}
+  result:u64 = select(restored,recovered,poisoned)
+  ret(result)
+end
+fn wl_wa_install(root:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64)
+  first:u64 = const() {"value":1568}
+  jump loop(root,first)
+block loop(lr:u64,index:u64)
+  after:u64 = const() {"value":1824}
+  more:bool = compare.lt(index,after)
+  branch more store(lr,index) flush(lr)
+block store(sr:u64,si:u64)
+  stride:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(si,stride)
+  address:u64 = int.add.wrap(sr,delta)
+  value:u64 = call(si) {"function":"wl_wa_workspace_word"}
+  zero:u64 = const() {"value":0}
+  observed:u64 = x86.atomic.cmpxchg64(address,zero,value)
+  committed:bool = compare.eq(observed,zero)
+  branch committed advance(sr,si) rollback(sr,si)
+block advance(nr:u64,ni:u64)
+  one:u64 = const() {"value":1}
+  increment:u64 = int.add.wrap(ni,one)
+  jump loop(nr,increment)
+block rollback(rr:u64,ri:u64)
+  refused:u64 = call(rr,ri) {"function":"wl_wa_rollback"}
+  ret(refused)
+block flush(fr:u64)
+  reloaded:bool = call(fr) {"function":"wl_wa_reload"}
+  zero_result:u64 = const() {"value":0}
+  poisoned:u64 = const() {"value":13}
+  result:u64 = select(reloaded,zero_result,poisoned)
+  ret(result)
+end
