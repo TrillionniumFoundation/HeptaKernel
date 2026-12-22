@@ -1,0 +1,379 @@
+hia-asm.v1 hepta.hia.program.link-views.v1 selfhost_elf
+exports(native_ext2_dir_snapshot)
+fn native_ext2_dir_snapshot(directory:readbuf,request:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(directory:readbuf,request:mutbuf,output:mutbuf)
+  request_length:usize = buffer.len(request)
+  request_extent:usize = const() {"value":48}
+  request_exact:bool = compare.eq(request_length,request_extent)
+  branch request_exact decode(directory,request,output) invalid()
+block decode(decode_directory:readbuf,decode_request:mutbuf,decode_output:mutbuf)
+  block_offset:u64 = const() {"value":0}
+  cursor_offset:u64 = const() {"value":8}
+  inodes_offset:u64 = const() {"value":16}
+  feature_offset:u64 = const() {"value":24}
+  capacity_offset:u64 = const() {"value":32}
+  block_bytes:u64 = call(decode_request,block_offset) {"function":"ext2_snapshot_request_word"}
+  cursor:u64 = call(decode_request,cursor_offset) {"function":"ext2_snapshot_request_word"}
+  inodes:u64 = call(decode_request,inodes_offset) {"function":"ext2_snapshot_request_word"}
+  feature:u64 = call(decode_request,feature_offset) {"function":"ext2_snapshot_request_word"}
+  capacity:u64 = call(decode_request,capacity_offset) {"function":"ext2_snapshot_request_word"}
+  decode_one:u64 = const() {"value":1}
+  largest_inode:u64 = const() {"value":4294967295}
+  maximum_entries:u64 = const() {"value":64}
+  inodes_nonzero:bool = compare.ge(inodes,decode_one)
+  inodes_bounded:bool = compare.le(inodes,largest_inode)
+  inodes_valid:bool = bool.and(inodes_nonzero,inodes_bounded)
+  feature_valid:bool = compare.le(feature,decode_one)
+  capacity_nonzero:bool = compare.ge(capacity,decode_one)
+  capacity_bounded:bool = compare.le(capacity,maximum_entries)
+  capacity_valid:bool = bool.and(capacity_nonzero,capacity_bounded)
+  fields_left:bool = bool.and(inodes_valid,feature_valid)
+  fields_valid:bool = bool.and(fields_left,capacity_valid)
+  branch fields_valid block_shape(decode_directory,decode_request,decode_output,block_bytes,cursor,inodes,feature,capacity) invalid()
+block block_shape(shape_directory:readbuf,shape_request:mutbuf,shape_output:mutbuf,shape_block:u64,shape_cursor:u64,shape_inodes:u64,shape_feature:u64,shape_capacity:u64)
+  one_kib:u64 = const() {"value":1024}
+  two_kib:u64 = const() {"value":2048}
+  four_kib:u64 = const() {"value":4096}
+  block_one:bool = compare.eq(shape_block,one_kib)
+  block_two:bool = compare.eq(shape_block,two_kib)
+  block_four:bool = compare.eq(shape_block,four_kib)
+  first_two:bool = bool.or(block_one,block_two)
+  block_valid:bool = bool.or(first_two,block_four)
+  branch block_valid extents(shape_directory,shape_request,shape_output,shape_block,shape_cursor,shape_inodes,shape_feature,shape_capacity) invalid()
+block extents(extents_directory:readbuf,extents_request:mutbuf,extents_output:mutbuf,extents_block:u64,extents_cursor:u64,extents_inodes:u64,extents_feature:u64,extents_capacity:u64)
+  directory_length:usize = buffer.len(extents_directory)
+  output_length:usize = buffer.len(extents_output)
+  directory_bytes:u64 = int.cast(directory_length) {"mode":"wrap"}
+  output_bytes:u64 = int.cast(output_length) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  directory_limit:u64 = const() {"value":1048576}
+  stride:u64 = const() {"value":4128}
+  block_mask:u64 = int.sub.wrap(extents_block,one)
+  remainder:u64 = bit.and(directory_bytes,block_mask)
+  directory_nonempty:bool = compare.gt(directory_bytes,zero)
+  directory_bounded:bool = compare.le(directory_bytes,directory_limit)
+  directory_aligned:bool = compare.eq(remainder,zero)
+  cursor_bounded:bool = compare.le(extents_cursor,directory_bytes)
+  output_expected:u64 = int.mul.wrap(extents_capacity,stride)
+  output_exact:bool = compare.eq(output_bytes,output_expected)
+  directory_range:bool = bool.and(directory_nonempty,directory_bounded)
+  directory_shape:bool = bool.and(directory_range,directory_aligned)
+  request_shape:bool = bool.and(cursor_bounded,output_exact)
+  all_extents:bool = bool.and(directory_shape,request_shape)
+  branch all_extents preflight(extents_directory,extents_request,extents_output,extents_block,extents_cursor,extents_inodes,extents_feature,extents_capacity) invalid()
+block preflight(preflight_directory:readbuf,preflight_request:mutbuf,preflight_output:mutbuf,preflight_block:u64,preflight_cursor:u64,preflight_inodes:u64,preflight_feature:u64,preflight_capacity:u64)
+  preflight_result:u64 = call(preflight_directory,preflight_block,preflight_cursor,preflight_inodes) {"function":"ext2_snapshot_validate"}
+  success:u64 = const() {"value":0}
+  preflight_valid:bool = compare.eq(preflight_result,success)
+  branch preflight_valid emit(preflight_directory,preflight_request,preflight_output,preflight_cursor,preflight_feature,preflight_capacity) failed(preflight_result)
+block emit(emit_directory:readbuf,emit_request:mutbuf,emit_output:mutbuf,emit_cursor:u64,emit_feature:u64,emit_capacity:u64)
+  result:u64 = call(emit_directory,emit_request,emit_output,emit_cursor,emit_feature,emit_capacity) {"function":"ext2_snapshot_scan"}
+  ret(result)
+block failed(failure:u64)
+  ret(failure)
+block invalid()
+  invalid_result:u64 = const() {"value":18446744073709551594}
+  ret(invalid_result)
+end
+fn ext2_snapshot_validate(directory:readbuf,block_bytes:u64,cursor:u64,inodes:u64) -> (u64) effects(read,trap) entry(start)
+block start(directory:readbuf,block_bytes:u64,cursor:u64,inodes:u64)
+  first:u64 = const() {"value":0}
+  unseen:bool = compare.ne(first,first)
+  jump loop(directory,block_bytes,cursor,inodes,first,unseen)
+block loop(loop_directory:readbuf,loop_block:u64,loop_cursor:u64,loop_inodes:u64,loop_offset:u64,loop_seen:bool)
+  at_cursor:bool = compare.eq(loop_offset,loop_cursor)
+  cursor_seen:bool = bool.or(loop_seen,at_cursor)
+  length:usize = buffer.len(loop_directory)
+  extent:u64 = int.cast(length) {"mode":"wrap"}
+  more:bool = compare.lt(loop_offset,extent)
+  branch more header_extent(loop_directory,loop_block,loop_cursor,loop_inodes,loop_offset,cursor_seen,extent) done(cursor_seen)
+block header_extent(header_directory:readbuf,header_block:u64,header_cursor:u64,header_inodes:u64,header_offset:u64,header_seen:bool,header_extent:u64)
+  remaining:u64 = int.sub.wrap(header_extent,header_offset)
+  minimum:u64 = const() {"value":12}
+  header_fits:bool = compare.ge(remaining,minimum)
+  branch header_fits record(header_directory,header_block,header_cursor,header_inodes,header_offset,header_seen) corrupt()
+block record(record_directory:readbuf,record_block:u64,record_cursor:u64,record_inodes:u64,record_offset:u64,record_seen:bool)
+  four:u64 = const() {"value":4}
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  six:u64 = const() {"value":6}
+  inode:u64 = call(record_directory,record_offset,four) {"function":"ext2_snapshot_read_word"}
+  reclen_offset:u64 = int.add.wrap(record_offset,four)
+  reclen:u64 = call(record_directory,reclen_offset,two) {"function":"ext2_snapshot_read_word"}
+  namelen_offset:u64 = int.add.wrap(record_offset,six)
+  namelen:u64 = call(record_directory,namelen_offset,one) {"function":"ext2_snapshot_read_word"}
+  zero:u64 = const() {"value":0}
+  twelve:u64 = const() {"value":12}
+  three:u64 = const() {"value":3}
+  bias:u64 = const() {"value":11}
+  align_mask:u64 = const() {"value":18446744073709551612}
+  block_mask:u64 = int.sub.wrap(record_block,one)
+  block_used:u64 = bit.and(record_offset,block_mask)
+  block_remaining:u64 = int.sub.wrap(record_block,block_used)
+  alignment:u64 = bit.and(reclen,three)
+  name_biased:u64 = int.add.wrap(namelen,bias)
+  name_minimum:u64 = bit.and(name_biased,align_mask)
+  minimum_valid:bool = compare.ge(reclen,twelve)
+  alignment_valid:bool = compare.eq(alignment,zero)
+  name_valid:bool = compare.ge(reclen,name_minimum)
+  block_valid:bool = compare.le(reclen,block_remaining)
+  inode_valid:bool = compare.le(inode,record_inodes)
+  size_valid:bool = bool.and(minimum_valid,alignment_valid)
+  record_valid:bool = bool.and(size_valid,name_valid)
+  extent_valid:bool = bool.and(block_valid,inode_valid)
+  all_valid:bool = bool.and(record_valid,extent_valid)
+  next_offset:u64 = int.add.wrap(record_offset,reclen)
+  branch all_valid loop(record_directory,record_block,record_cursor,record_inodes,next_offset,record_seen) corrupt()
+block done(seen:bool)
+  branch seen valid() invalid()
+block valid()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_error:u64 = const() {"value":18446744073709551594}
+  ret(invalid_error)
+block corrupt()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+end
+fn ext2_snapshot_scan(directory:readbuf,request:mutbuf,output:mutbuf,cursor:u64,feature:u64,capacity:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(directory:readbuf,request:mutbuf,output:mutbuf,cursor:u64,feature:u64,capacity:u64)
+  first_count:u64 = const() {"value":0}
+  jump loop(directory,request,output,cursor,feature,capacity,first_count)
+block loop(loop_directory:readbuf,loop_request:mutbuf,loop_output:mutbuf,loop_offset:u64,loop_feature:u64,loop_capacity:u64,loop_count:u64)
+  length:usize = buffer.len(loop_directory)
+  extent:u64 = int.cast(length) {"mode":"wrap"}
+  more:bool = compare.lt(loop_offset,extent)
+  branch more record(loop_directory,loop_request,loop_output,loop_offset,loop_feature,loop_capacity,loop_count) finish(loop_request,loop_offset,loop_count)
+block record(record_directory:readbuf,record_request:mutbuf,record_output:mutbuf,record_offset:u64,record_feature:u64,record_capacity:u64,record_count:u64)
+  four:u64 = const() {"value":4}
+  inode:u64 = call(record_directory,record_offset,four) {"function":"ext2_snapshot_read_word"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(inode,zero)
+  branch live live_record(record_directory,record_request,record_output,record_offset,record_feature,record_capacity,record_count) advance(record_directory,record_request,record_output,record_offset,record_feature,record_capacity,record_count)
+block live_record(live_directory:readbuf,live_request:mutbuf,live_output:mutbuf,live_offset:u64,live_feature:u64,live_capacity:u64,live_count:u64)
+  patched:u32 = call(live_output,live_count,live_offset) {"function":"ext2_snapshot_patch_cookie"}
+  room:bool = compare.lt(live_count,live_capacity)
+  branch room append(live_directory,live_request,live_output,live_offset,live_feature,live_capacity,live_count) finish(live_request,live_offset,live_count)
+block append(append_directory:readbuf,append_request:mutbuf,append_output:mutbuf,append_offset:u64,append_feature:u64,append_capacity:u64,append_count:u64)
+  emitted:u32 = call(append_directory,append_output,append_offset,append_feature,append_count) {"function":"ext2_snapshot_emit"}
+  one:u64 = const() {"value":1}
+  count_next:u64 = int.add.wrap(append_count,one)
+  jump advance(append_directory,append_request,append_output,append_offset,append_feature,append_capacity,count_next)
+block advance(advance_directory:readbuf,advance_request:mutbuf,advance_output:mutbuf,advance_offset:u64,advance_feature:u64,advance_capacity:u64,advance_count:u64)
+  advance_four:u64 = const() {"value":4}
+  two:u64 = const() {"value":2}
+  record_address:u64 = int.add.wrap(advance_offset,advance_four)
+  record_bytes:u64 = call(advance_directory,record_address,two) {"function":"ext2_snapshot_read_word"}
+  next_offset:u64 = int.add.wrap(advance_offset,record_bytes)
+  jump loop(advance_directory,advance_request,advance_output,next_offset,advance_feature,advance_capacity,advance_count)
+block finish(finish_request:mutbuf,finish_offset:u64,finish_count:u64)
+  cursor_member:u64 = const() {"value":8}
+  count_member:u64 = const() {"value":40}
+  width:u64 = const() {"value":8}
+  cursor_written:u32 = call(finish_request,cursor_member,finish_offset,width) {"function":"ext2_snapshot_write_word"}
+  count_written:u32 = call(finish_request,count_member,finish_count,width) {"function":"ext2_snapshot_write_word"}
+  ret(finish_count)
+end
+fn ext2_snapshot_patch_cookie(output:mutbuf,count:u64,cookie:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,count:u64,cookie:u64)
+  zero:u64 = const() {"value":0}
+  any:bool = compare.gt(count,zero)
+  branch any write_cookie(output,count,cookie) done()
+block write_cookie(cookie_output:mutbuf,cookie_count:u64,cookie_value:u64)
+  one:u64 = const() {"value":1}
+  stride:u64 = const() {"value":4128}
+  member:u64 = const() {"value":8}
+  width:u64 = const() {"value":8}
+  previous:u64 = int.sub.wrap(cookie_count,one)
+  row:u64 = int.mul.wrap(previous,stride)
+  address:u64 = int.add.wrap(row,member)
+  written:u32 = call(cookie_output,address,cookie_value,width) {"function":"ext2_snapshot_write_word"}
+  jump done()
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn ext2_snapshot_emit(directory:readbuf,output:mutbuf,offset:u64,feature:u64,count:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(directory:readbuf,output:mutbuf,offset:u64,feature:u64,count:u64)
+  four:u64 = const() {"value":4}
+  one:u64 = const() {"value":1}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  stride:u64 = const() {"value":4128}
+  row:u64 = int.mul.wrap(count,stride)
+  inode:u64 = call(directory,offset,four) {"function":"ext2_snapshot_read_word"}
+  length_address:u64 = int.add.wrap(offset,six)
+  type_address:u64 = int.add.wrap(offset,seven)
+  namelen:u64 = call(directory,length_address,one) {"function":"ext2_snapshot_read_word"}
+  raw_type:u64 = call(directory,type_address,one) {"function":"ext2_snapshot_read_word"}
+  dtype:u64 = call(raw_type,feature) {"function":"ext2_snapshot_dtype"}
+  directory_length:usize = buffer.len(directory)
+  eof_cookie:u64 = int.cast(directory_length) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twenty:u64 = const() {"value":20}
+  twenty_four:u64 = const() {"value":24}
+  thirty_two:u64 = const() {"value":32}
+  zero:u64 = const() {"value":0}
+  cookie_member:u64 = int.add.wrap(row,eight)
+  length_member:u64 = int.add.wrap(row,sixteen)
+  type_member:u64 = int.add.wrap(row,twenty)
+  reserved_member:u64 = int.add.wrap(row,twenty_four)
+  name_destination:u64 = int.add.wrap(row,thirty_two)
+  name_source:u64 = int.add.wrap(offset,eight)
+  inode_written:u32 = call(output,row,inode,eight) {"function":"ext2_snapshot_write_word"}
+  cookie_written:u32 = call(output,cookie_member,eof_cookie,eight) {"function":"ext2_snapshot_write_word"}
+  length_written:u32 = call(output,length_member,namelen,four) {"function":"ext2_snapshot_write_word"}
+  type_written:u32 = call(output,type_member,dtype,four) {"function":"ext2_snapshot_write_word"}
+  reserved_written:u32 = call(output,reserved_member,zero,eight) {"function":"ext2_snapshot_write_word"}
+  jump copy_name(directory,output,name_source,name_destination,namelen,zero)
+block copy_name(copy_directory:readbuf,copy_output:mutbuf,copy_source:u64,copy_destination:u64,copy_length:u64,copy_index:u64)
+  more:bool = compare.lt(copy_index,copy_length)
+  branch more copy_byte(copy_directory,copy_output,copy_source,copy_destination,copy_length,copy_index) terminate(copy_output,copy_destination,copy_length)
+block copy_byte(byte_directory:readbuf,byte_output:mutbuf,byte_source:u64,byte_destination:u64,byte_length:u64,byte_index:u64)
+  source_position:u64 = int.add.wrap(byte_source,byte_index)
+  destination_position:u64 = int.add.wrap(byte_destination,byte_index)
+  source_index:usize = int.cast(source_position) {"mode":"wrap"}
+  destination_index:usize = int.cast(destination_position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_directory,source_index)
+  _ = buffer.store(byte_output,destination_index,octet)
+  copy_increment:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(byte_index,copy_increment)
+  jump copy_name(byte_directory,byte_output,byte_source,byte_destination,byte_length,next_index)
+block terminate(terminate_output:mutbuf,terminate_destination:u64,terminate_length:u64)
+  terminator:u64 = int.add.wrap(terminate_destination,terminate_length)
+  terminator_index:usize = int.cast(terminator) {"mode":"wrap"}
+  nul:u8 = const() {"value":0}
+  _ = buffer.store(terminate_output,terminator_index,nul)
+  success:u32 = const() {"value":0}
+  ret(success)
+end
+fn ext2_snapshot_dtype(raw:u64,feature:u64) -> (u64) effects() entry(start)
+block start(raw:u64,feature:u64)
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(feature,zero)
+  branch enabled type_1(raw) unknown()
+block type_1(type_raw_1:u64)
+  type_value_1:u64 = const() {"value":1}
+  type_match_1:bool = compare.eq(type_raw_1,type_value_1)
+  branch type_match_1 result_1() type_2(type_raw_1)
+block result_1()
+  dtype_1:u64 = const() {"value":8}
+  ret(dtype_1)
+block type_2(type_raw_2:u64)
+  type_value_2:u64 = const() {"value":2}
+  type_match_2:bool = compare.eq(type_raw_2,type_value_2)
+  branch type_match_2 result_2() type_3(type_raw_2)
+block result_2()
+  dtype_2:u64 = const() {"value":4}
+  ret(dtype_2)
+block type_3(type_raw_3:u64)
+  type_value_3:u64 = const() {"value":3}
+  type_match_3:bool = compare.eq(type_raw_3,type_value_3)
+  branch type_match_3 result_3() type_4(type_raw_3)
+block result_3()
+  dtype_3:u64 = const() {"value":2}
+  ret(dtype_3)
+block type_4(type_raw_4:u64)
+  type_value_4:u64 = const() {"value":4}
+  type_match_4:bool = compare.eq(type_raw_4,type_value_4)
+  branch type_match_4 result_4() type_5(type_raw_4)
+block result_4()
+  dtype_4:u64 = const() {"value":6}
+  ret(dtype_4)
+block type_5(type_raw_5:u64)
+  type_value_5:u64 = const() {"value":5}
+  type_match_5:bool = compare.eq(type_raw_5,type_value_5)
+  branch type_match_5 result_5() type_6(type_raw_5)
+block result_5()
+  dtype_5:u64 = const() {"value":1}
+  ret(dtype_5)
+block type_6(type_raw_6:u64)
+  type_value_6:u64 = const() {"value":6}
+  type_match_6:bool = compare.eq(type_raw_6,type_value_6)
+  branch type_match_6 result_6() type_7(type_raw_6)
+block result_6()
+  dtype_6:u64 = const() {"value":12}
+  ret(dtype_6)
+block type_7(type_raw_7:u64)
+  type_value_7:u64 = const() {"value":7}
+  type_match_7:bool = compare.eq(type_raw_7,type_value_7)
+  branch type_match_7 result_7() unknown()
+block result_7()
+  dtype_7:u64 = const() {"value":10}
+  ret(dtype_7)
+block unknown()
+  dtype_unknown:u64 = const() {"value":0}
+  ret(dtype_unknown)
+end
+fn ext2_snapshot_read_word(word_snapshot:readbuf,word_offset:u64,word_width:u64) -> (u64) effects(read,trap) entry(start)
+block start(word_snapshot:readbuf,word_offset:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  empty_word:u64 = const() {"value":0}
+  jump loop(word_snapshot,word_offset,word_width,first,empty_word)
+block loop(loop_snapshot:readbuf,loop_offset:u64,loop_width:u64,loop_index:u64,loop_word:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more read_byte(loop_snapshot,loop_offset,loop_width,loop_index,loop_word) done(loop_word)
+block read_byte(byte_snapshot:readbuf,byte_offset:u64,byte_width:u64,byte_index:u64,byte_word:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_snapshot,byte_offset,byte_width,advanced,combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn ext2_snapshot_request_word(word_request:mutbuf,word_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(word_request:mutbuf,word_offset:u64)
+  first:u64 = const() {"value":0}
+  empty_word:u64 = const() {"value":0}
+  jump loop(word_request,word_offset,first,empty_word)
+block loop(loop_request:mutbuf,loop_offset:u64,loop_index:u64,loop_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(loop_index,width)
+  branch more read_byte(loop_request,loop_offset,loop_index,loop_word) done(loop_word)
+block read_byte(byte_request:mutbuf,byte_offset:u64,byte_index:u64,byte_word:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_request,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_request,byte_offset,advanced,combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn ext2_snapshot_write_word(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64) -> (u32) effects(write,trap) entry(start)
+block start(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  jump loop(word_output,word_offset,word_value,word_width,first)
+block loop(loop_output:mutbuf,loop_offset:u64,loop_value:u64,loop_width:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more write_byte(loop_output,loop_offset,loop_value,loop_width,loop_index) done()
+block write_byte(byte_output:mutbuf,byte_offset:u64,byte_value:u64,byte_width:u64,byte_index:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_output,byte_offset,byte_value,byte_width,advanced)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

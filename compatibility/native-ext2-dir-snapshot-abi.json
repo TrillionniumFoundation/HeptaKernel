@@ -1,0 +1,170 @@
+{
+  "schema": "heptakernel.native-ext2-dir-snapshot-abi.v1",
+  "export": "native_ext2_dir_snapshot",
+  "profile": "hepta.hia.program.link-views.v1",
+  "parameters": [
+    "directory:readbuf",
+    "request:mutbuf",
+    "output:mutbuf"
+  ],
+  "scalar_register_words": 6,
+  "effects": [
+    "read",
+    "write",
+    "trap"
+  ],
+  "effect_mask": 14,
+  "metadata_contract": 1,
+  "result": "u64 emitted slot count 0..64, or two's-complement negative Linux errno",
+  "scope": "Bounded resident ext2 linear-directory record conversion; not a filesystem, OFD transaction or syscall.",
+  "request": {
+    "exact_bytes": 48,
+    "fields": {
+      "block_bytes": [
+        0,
+        8
+      ],
+      "cursor": [
+        8,
+        8
+      ],
+      "inode_limit": [
+        16,
+        8
+      ],
+      "filetype_feature": [
+        24,
+        8
+      ],
+      "capacity": [
+        32,
+        8
+      ],
+      "outcount": [
+        40,
+        8
+      ]
+    },
+    "block_bytes": [
+      1024,
+      2048,
+      4096
+    ],
+    "cursor": "Validated record boundary (including tombstones) or EOF.",
+    "inode_limit": [
+      1,
+      4294967295
+    ],
+    "filetype_feature": [
+      0,
+      1
+    ],
+    "capacity": [
+      1,
+      64
+    ],
+    "outcount_input": "Ignored; replaced on every success."
+  },
+  "directory": {
+    "bytes_max": 1048576,
+    "shape": "Nonempty and block-aligned.",
+    "byte_order": "little",
+    "fields": {
+      "inode": [
+        0,
+        4
+      ],
+      "rec_len": [
+        4,
+        2
+      ],
+      "name_len": [
+        6,
+        1
+      ],
+      "file_type": [
+        7,
+        1
+      ],
+      "name": [
+        8,
+        "name_len bytes"
+      ]
+    },
+    "preflight": "Every record in the complete payload has rec_len>=12, 4-byte alignment, enough aligned room for name_len, no block crossing, inode<=inode_limit, and complete payload coverage. Only then validate cursor.",
+    "tombstone": "inode 0 is validated and skipped.",
+    "name_validation": "Raw 0..255 name bytes are retained, including zero length, slash and embedded NUL. Downstream emitter performs Linux name validation."
+  },
+  "output": {
+    "exact_bytes": "capacity * 4128",
+    "slot_bytes": 4128,
+    "fields": {
+      "inode": [
+        0,
+        8
+      ],
+      "next_cookie": [
+        8,
+        8
+      ],
+      "name_length": [
+        16,
+        4
+      ],
+      "type_flags": [
+        20,
+        4
+      ],
+      "reserved": [
+        24,
+        8
+      ],
+      "name_storage": [
+        32,
+        4096
+      ]
+    },
+    "inode": "Zero-extended u32.",
+    "next_cookie": "Next live record's byte offset across tombstones/blocks, including entries beyond capacity; EOF if none.",
+    "dtype": "feature 0 or raw>=8 ->0; raw 0..7 -> [0,8,4,2,6,1,12,10].",
+    "writes": "Write all 32 header bytes (reserved eight bytes zero), name bytes and one NUL for emitted slots. Other bytes unchanged."
+  },
+  "returns": {
+    "shape_error": -22,
+    "structural_error": -5,
+    "in_range_nonboundary_cursor": -22,
+    "success": "Emitted count 0..capacity."
+  },
+  "precedence": [
+    "Shape/field/extent EINVAL.",
+    "Complete directory structural EIO, including corruption after capacity is satisfied.",
+    "In-range cursor boundary EINVAL."
+  ],
+  "commit": {
+    "error": "Both mutable views unchanged.",
+    "success": "Only request[8:16] and request[40:48] change: next unreturned live offset or EOF, and returned count.",
+    "zero": "Still commits EOF cursor and outcount zero; output unchanged.",
+    "atomicity": "Exclusive, fault-free resident logical preflight refusal. Not hardware atomicity, a two-stage transaction or Linux per-page error semantics."
+  },
+  "preconditions": [
+    "Three valid disjoint resident views under the existing borrowed-view ABI.",
+    "Immutable directory, exclusive request/output; no concurrent mutation or unmap.",
+    "Caller supplies complete linear payload and actual block size, inode limit and feature state from trusted filesystem metadata."
+  ],
+  "excluded": [
+    "Block mapping and sparse/hole handling",
+    "Inode allocation/table lookup",
+    "FD/OFD lifetime, locking and lseek",
+    "Usercopy and EFAULT",
+    "Signals and namespace mutation",
+    "64KiB blocks and unbounded directories",
+    "Default syscall/boot integration"
+  ],
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-ext2-dir-snapshot-linux-lock.json",
+    "source_execution_claimed": false
+  },
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}
