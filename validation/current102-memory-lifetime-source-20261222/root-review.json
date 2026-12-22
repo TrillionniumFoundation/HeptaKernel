@@ -1,0 +1,66 @@
+{
+  "schema": "heptakernel.current102-lifetime-root-readonly-review.v1",
+  "status": "PASS",
+  "source_files": [
+    {
+      "path": "tests/disk_init_getcwd_owned_current_support.py",
+      "base_commit": "10cce1390217a221b91af1fa5ef51d4fbe94b4a9",
+      "base_git_blob": "2ade2a7962f488ace677460b383055c0e37ddf5c",
+      "base_bytes": 35807,
+      "base_sha256": "3edc9959f1167fa4bdaa794179122998b396d06d60e2bb95166409a0ccdc0a91",
+      "candidate_bytes": 36172,
+      "candidate_sha256": "23ee00a1369e01dce60f47742f801a29f956b3966879a436251b2c937b5af9eb",
+      "added_delete_statements": [
+        {
+          "line": 439,
+          "statement": "del expected, raw_reports"
+        },
+        {
+          "line": 494,
+          "statement": "del original, selected, observed"
+        },
+        {
+          "line": 397,
+          "statement": "del original, selected, raw_reports, contents"
+        }
+      ],
+      "all_other_ast_identical": true,
+      "patch": "--- a/tests/disk_init_getcwd_owned_current_support.py\n+++ b/tests/disk_init_getcwd_owned_current_support.py\n@@ -393,6 +393,8 @@\n         report.update(linked=identity(linked), image=identity(image),\n             executable_binding=linked_binding(original, selected, inventory, linked, image),\n             observer_linked_calls=link.observer_linked_calls(observer.read_bytes(), linked, image))\n+        # Later proof stages reread the pinned reports through the complete gate.\n+        del original, selected, raw_reports, contents\n         report['static_proofs'] = static_proofs(report)\n         report.update(status='LINKED', preserved_object_count=101, appended_object_count=1, linked_object_count=102,\n             candidate_import_count=19, candidate_external_call_sites=37, complete_input_bytes_reread=True,\n@@ -433,6 +435,8 @@\n     for name, content in expected.items():\n         row = report['input_snapshots'][name]\n         require(row['path'] == str(inputs / name) and read_receipt(row) == content, 'Input snapshot differs: ' + name)\n+    # Both names retain the same raw report bytes after the snapshot comparison.\n+    del expected, raw_reports\n     captured = inputs / 'source'\n     require({str(p.relative_to(captured)) for p in captured.rglob('*') if p.is_file()} == set(sources),\n             'Source snapshot file inventory differs')\n@@ -486,6 +490,8 @@\n     same(observed, report['executable_binding'], 'Complete original-plus-added image proof differs')\n     same(link.observer_linked_calls(raw_observer, paths['linked'], paths['image']), report['observer_linked_calls'],\n          'Actual observer call targets differ')\n+    # All uses of these decoded reports and the computed binding have completed.\n+    del original, selected, observed\n     same(static_proofs(report), report['static_proofs'], 'Current callback/physical/stack proof differs')\n     for receipt in sources.values():\n         read_receipt(receipt)\n"
+    },
+    {
+      "path": "tools/build_disk_init_getcwd_owned_current.py",
+      "base_commit": "10cce1390217a221b91af1fa5ef51d4fbe94b4a9",
+      "base_git_blob": "993c551ac3576e05958ecdd1a113685950d07ad4",
+      "base_bytes": 14747,
+      "base_sha256": "6d6f44a9fd9a85365d41a1bb72a5ab2f5acf1555d6670c8378bc2d2635e5ef47",
+      "candidate_bytes": 14988,
+      "candidate_sha256": "1a5049404d4ec41b7498e4addbdb7464a1f4b1ce81ef86e19ec0f674b50018e7",
+      "added_delete_statements": [
+        {
+          "line": 189,
+          "statement": "del children, original, proposed, chosen"
+        },
+        {
+          "line": 250,
+          "statement": "del original, chosen"
+        },
+        {
+          "line": 260,
+          "statement": "del image"
+        }
+      ],
+      "all_other_ast_identical": true,
+      "patch": "--- a/tools/build_disk_init_getcwd_owned_current.py\n+++ b/tools/build_disk_init_getcwd_owned_current.py\n@@ -185,6 +185,8 @@\n         require(name in sources and sources[name] == row, 'Image source absent from build closure: ' + name)\n     # Preserve the original 101-object verifier and the complete 102-object,\n     # observer, metadata and current callback/stack proofs without substitution.\n+    # Keep the image, but release the other decoded children and their aliases.\n+    del children, original, proposed, chosen\n     current.verify(image)\n     same(report['image'], image['image'], 'Published ELF32 image differs')\n     same(report['linked'], image['linked'], 'Published ELF64 image differs')\n@@ -244,6 +246,8 @@\n             original['usercopy_transfer_report']['path']))\n         write_json(output / CHILDREN['selection'], chosen)\n         report['children']['selection'] = identity(output / CHILDREN['selection'])\n+        # The image stage independently rereads both pinned reports.\n+        del original, chosen\n         image = stage('image', lambda: current.build(\n             output / 'image', report['children']['native']['path'],\n             report['children']['selection']['path']))\n@@ -253,6 +257,7 @@\n                       preserved_object_count=101, appended_object_count=1,\n                       linked_object_count=102, candidate_compile_runs=2,\n                       linked=image['linked'], image=image['image'])\n+        del image\n         verify(report)\n         return report\n     except BaseException as error:\n"
+    }
+  ],
+  "complete_source_compared_with_git_blob": true,
+  "added_delete_statements": 6,
+  "all_other_ast_identical": true,
+  "tests_executed_during_review": 0,
+  "compiler_invocations": 0,
+  "native_kernel_calls": 0,
+  "guest_executions": 0,
+  "full_original_image_verifier_runs": 0,
+  "memory_effect_measured": false,
+  "prior_sigkill_cause_determined": false
+}

@@ -393,6 +393,8 @@ def build(output, original_report, selection_report):
         report.update(linked=identity(linked), image=identity(image),
             executable_binding=linked_binding(original, selected, inventory, linked, image),
             observer_linked_calls=link.observer_linked_calls(observer.read_bytes(), linked, image))
+        # Later proof stages reread the pinned reports through the complete gate.
+        del original, selected, raw_reports, contents
         report['static_proofs'] = static_proofs(report)
         report.update(status='LINKED', preserved_object_count=101, appended_object_count=1, linked_object_count=102,
             candidate_import_count=19, candidate_external_call_sites=37, complete_input_bytes_reread=True,
@@ -433,6 +435,8 @@ def verify(report):
     for name, content in expected.items():
         row = report['input_snapshots'][name]
         require(row['path'] == str(inputs / name) and read_receipt(row) == content, 'Input snapshot differs: ' + name)
+    # Both names retain the same raw report bytes after the snapshot comparison.
+    del expected, raw_reports
     captured = inputs / 'source'
     require({str(p.relative_to(captured)) for p in captured.rglob('*') if p.is_file()} == set(sources),
             'Source snapshot file inventory differs')
@@ -486,6 +490,8 @@ def verify(report):
     same(observed, report['executable_binding'], 'Complete original-plus-added image proof differs')
     same(link.observer_linked_calls(raw_observer, paths['linked'], paths['image']), report['observer_linked_calls'],
          'Actual observer call targets differ')
+    # All uses of these decoded reports and the computed binding have completed.
+    del original, selected, observed
     same(static_proofs(report), report['static_proofs'], 'Current callback/physical/stack proof differs')
     for receipt in sources.values():
         read_receipt(receipt)

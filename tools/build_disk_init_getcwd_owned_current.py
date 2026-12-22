@@ -185,6 +185,8 @@ def verify(report):
         require(name in sources and sources[name] == row, 'Image source absent from build closure: ' + name)
     # Preserve the original 101-object verifier and the complete 102-object,
     # observer, metadata and current callback/stack proofs without substitution.
+    # Keep the image, but release the other decoded children and their aliases.
+    del children, original, proposed, chosen
     current.verify(image)
     same(report['image'], image['image'], 'Published ELF32 image differs')
     same(report['linked'], image['linked'], 'Published ELF64 image differs')
@@ -244,6 +246,8 @@ def build(output, args):
             original['usercopy_transfer_report']['path']))
         write_json(output / CHILDREN['selection'], chosen)
         report['children']['selection'] = identity(output / CHILDREN['selection'])
+        # The image stage independently rereads both pinned reports.
+        del original, chosen
         image = stage('image', lambda: current.build(
             output / 'image', report['children']['native']['path'],
             report['children']['selection']['path']))
@@ -253,6 +257,7 @@ def build(output, args):
                       preserved_object_count=101, appended_object_count=1,
                       linked_object_count=102, candidate_compile_runs=2,
                       linked=image['linked'], image=image['image'])
+        del image
         verify(report)
         return report
     except BaseException as error:
