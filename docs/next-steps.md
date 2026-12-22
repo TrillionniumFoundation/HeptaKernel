@@ -7,6 +7,15 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
+The [single HIA ext2 directory coordinator](native-ext2-dir-emit-batch-native.md)
+now completes 220 actual host calls per fresh/saved round, with complete
+context/output comparisons, 1,275 fully traversed directory records and three
+compiled cursor controls. The full [raw evidence and independent root review](../validation/native-ext2-dir-emit-batch-20261222/README.md)
+retain the failed first harness and both successful rounds. Directory FD/OFD
+lifecycle, shared cursor ownership, faultable usercopy and default syscall 217
+remain the next integration work; the current syscall ledger is 41 in progress
+and 381 not implemented. The isolated guest campaign is recorded separately.
+
 The published default is [runtime101](../validation/native-disk-init-callback-dispatch-runtime-20261221/README.md):
 101 native objects, 25 assembly CALL sites and 13 qualified compiler profiles.
 Native callback dispatch is integrated. The original finish-provider object,
@@ -261,7 +270,7 @@ The [whole-Linux ledger](../compatibility/coverage.json) remains unchanged:
 | Obligation set | Total | In progress | Not implemented |
 | --- | ---: | ---: | ---: |
 | Acceptance gates | 17 | 12 | 5 |
-| x86-64 syscall rows | 422 | 40 | 382 |
+| x86-64 syscall rows | 422 | 41 | 381 |
 | Source families | 347 | 3 | 344 |
 
 `inventory_complete` and `full_rewrite_complete` remain false; full Linux

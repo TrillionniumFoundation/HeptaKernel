@@ -44,7 +44,7 @@ The author retains the three complete little-endian word helper bodies from the 
 
 ## Qualification boundary
 
-The two initial final-source compiler executions produced identical ELF objects. These compilation records alone do not establish native execution or guest qualification. Native host and guest receipts are recorded independently as those campaigns complete.
+The two initial final-source compiler executions produced identical ELF objects; their original compilation-only checkpoint is retained. The separate [native host qualification](native-ext2-dir-emit-batch-native.md) now executes this same source and object through 220 coordinator calls per fresh and saved round, with complete four-object binding and independent root readback. Guest execution and FD/OFD integration have their own qualification records.
 
 This is a bounded resident batch operation. It does not resolve file descriptors, own an open file description, copy through faultable user mappings, handle concurrent namespace changes, integrate the default syscall table, or qualify the complete Linux `getdents64` behavior. A single call returns at most 64 entries; a caller can continue with the committed byte cursor.
 
