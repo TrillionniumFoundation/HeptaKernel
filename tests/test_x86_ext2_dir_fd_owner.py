@@ -24,7 +24,7 @@ from test_x86_virtio_blk_legacy import QEMU_SHA256, executable
 common = support.common
 identity, sha, write_json = support.identity, support.sha, support.write_json
 run_logged = common.run_logged
-SCHEMA = 'heptakernel.native-ext2-dir-fd-owner-guest.v1'
+SCHEMA = 'heptakernel.native-ext2-dir-fd-owner-guest.v2'
 QEMU_MANIFEST_SHA = '05fa6f0487ada1243c86ec37d84eba601d4e703228053250ebc7f22fdfa98a24'
 QEMU_WRAPPER_SHA = 'ba9d5121c0ad3c35f9f19bbdf9af34c22cc12c69a97d1c7192c8c8ce1deeaea6'
 
@@ -117,10 +117,18 @@ def admit_objects(output, objects, gate):
         privileged_snapshot_outside_ordinary_gate=True, actual_native_gate_calls=1)
 
 
+def stack_proof(linked, disassembly):
+    """Recompute all reachable native stack debt from these exact six objects."""
+    roots = [*support.ENTRIES, support.original.EXPORTS['snapshot']]
+    proven = support.stack.prove(linked, disassembly, roots, capacity=262144, reserve=4096,
+        caller_debt=24, guard_bytes=64)
+    return json.loads(json.dumps(proven))
+
+
 def link_case(output, case, objects):
     output.mkdir()
     include = output/'case.inc'; include.write_bytes(support.case_include(case))
-    canonical = output/'canonical.bin'; canonical.write_bytes(support.canonical())
+    canonical = output/'canonical.bin'; canonical.write_bytes(support.canonical_for(case))
     observer, linked, image = (output/name for name in ('observer.o','guest.elf','guest32.elf'))
     run_logged(output, 'assemble', [executable('as'), '--64', '-I', output, '-o', observer, support.FIXTURE])
     parsed = support.elf(observer.read_bytes())
@@ -136,9 +144,16 @@ def link_case(output, case, objects):
             pass_fds=sealed['descriptors'])
         common.verify_originals(paths, sealed['payloads'])
     run_logged(output, 'convert', [executable('objcopy'), '-O', 'elf32-i386', linked, image])
-    binding = support.executable_binding(objects, linked.read_bytes(), image.read_bytes(), case['plan'])
+    binding = support.executable_binding(objects, linked.read_bytes(), image.read_bytes(), case)
+    extent = binding['complete_native_text']
+    run_logged(output, 'native-disassemble', [executable('objdump'), '-d', '-w', '-z', '-M', 'intel',
+        '--insn-width=16', '--start-address='+str(extent['address']),
+        '--stop-address='+str(extent['address']+extent['bytes']), linked])
+    native_disassembly = output/'native-disassemble.stdout'
+    proof = stack_proof(linked, native_disassembly)
     result = dict(observer=identity(observer), linked=identity(linked), image=identity(image),
         include=identity(include), canonical=identity(canonical), binding=binding, observer_io_binding=io,
+        native_disassembly=identity(native_disassembly),stack_proof=proof,
         image_input=dict(bytes=len(case['image']),sha256=sha(case['image'])), plan=case['plan'])
     write_json(output/'link-report.json', result)
     return result
@@ -161,13 +176,14 @@ def verify_objects(objects):
 
 def verify_case_build(built, case, objects):
     verify_objects(objects)
-    for field in ('observer','linked','image','include','canonical'):
+    for field in ('observer','linked','image','include','canonical','native_disassembly'):
         assert identity(built[field]['path']) == built[field]
     assert Path(built['include']['path']).read_bytes() == support.case_include(case)
-    assert Path(built['canonical']['path']).read_bytes() == support.canonical()
+    assert Path(built['canonical']['path']).read_bytes() == support.canonical_for(case)
     assert built['plan'] == case['plan'] and built['image_input'] == dict(bytes=len(case['image']),sha256=sha(case['image']))
     assert support.executable_binding(objects,Path(built['linked']['path']).read_bytes(),
-        Path(built['image']['path']).read_bytes(),case['plan']) == built['binding']
+        Path(built['image']['path']).read_bytes(),case) == built['binding']
+    assert stack_proof(Path(built['linked']['path']),Path(built['native_disassembly']['path'])) == built['stack_proof']
     disassembly = Path(built['observer']['path']).parent/'disassemble.stdout'
     assert support.original.original_guest.observer_io_binding(Path(built['observer']['path']).read_bytes(),
         disassembly.read_bytes()) == built['observer_io_binding']
@@ -175,7 +191,7 @@ def verify_case_build(built, case, objects):
 
 def run_board(output, board, case, built, objects, arguments):
     output.mkdir()
-    report = dict(schema='heptakernel.ext2-dir-fd-owner-guest-case.v1',status='FAIL',board=board,
+    report = dict(schema='heptakernel.ext2-dir-fd-owner-guest-case.v2',status='FAIL',board=board,
         case=case['name'],kind=case['kind'],guest_launch_attempted=False,
         guest_process_started=False,guest_return_code=None,timed_out=False)
     disk, debug, trace = (output/name for name in ('filesystem.ext2','debug.log','trace.bin'))
@@ -249,7 +265,9 @@ def observer_controls(output, case, built, trace):
     mutations=[('return-value',48),('typed-binding',192+40+support.GUARD_BYTES+support.reference.ROWS+3*64),
         ('canonical-cursor',192+40+support.GUARD_BYTES+support.reference.STATE+384+16),
         ('canonical-mirror',192+40+support.GUARD_BYTES+support.reference.MIRROR),
-        ('output-canary',first_output),('loaded-native-code',native_at)]
+        ('output-canary',first_output),('loaded-native-code',native_at),('actual-call-site',96),
+        ('shared-cursor',6*(192+40+support.CONTEXT_BYTES+support.OUTPUT_BYTES+4*support.GUARD_BYTES)
+            +192+40+support.GUARD_BYTES+support.reference.STATE+384+16)]
     rows=[]
     linked=Path(built['linked']['path']).read_bytes()
     for name,offset in mutations:
@@ -292,7 +310,8 @@ def run(arguments, output):
         report['admission']=admit_objects(output/'admission',objects,gate);save()
         (output/'builds').mkdir();(output/'guests').mkdir()
         selected=support.cases()
-        report['cases']=[dict(name=c['name'],kind=c['kind'],block_bytes=c['block_bytes'],
+        assert len(selected)==6 and [c['profile'] for c in selected]==['lifecycle40']*2+['complete-walk']*4
+        report['cases']=[dict(name=c['name'],kind=c['kind'],block_bytes=c['block_bytes'],profile=c['profile'],walks=c['walks'],
             image=dict(bytes=len(c['image']),sha256=sha(c['image'])),plan=c['plan'],fixture_receipt=c['fixture_receipt']) for c in selected]
         for case in selected:
             built=link_case(output/'builds'/case['name'],case,objects)
@@ -309,17 +328,20 @@ def run(arguments, output):
                 verify_sources(report)
                 print(json.dumps(dict(case=case['name'],board=board,status='PASS',
                     owner_calls=report['guest_results'][-1]['observation']['owner_calls'])),flush=True)
-        assert len(report['guest_results'])==4 and all(r['status']=='PASS' for r in report['guest_results'])
+        assert len(report['guest_results'])==12 and all(r['status']=='PASS' for r in report['guest_results'])
         first=selected[0];first_build=report['builds'][first['name']]
         report['observer_controls']=observer_controls(output/'observer-controls',first,first_build,
             (output/'guests'/(first['name']+'-pc')/'trace.bin').read_bytes())
         verify_sources(report);verify_objects(objects)
         report.update(execution_counts(output))
         assert (report['actual_subject_compilations'],report['actual_core_gate_compilations'],
-            report['actual_guest_executions'],report['qualified_guest_executions'])==(12,1,4,4)
+            report['actual_guest_executions'],report['qualified_guest_executions'])==(12,1,12,12)
         report.update(status='PASS',runtime_qualified=True,
             actual_owner_calls=sum(r['observation']['owner_calls'] for r in report['guest_results']),
-            actual_native_snapshot_calls=4,
+            actual_native_snapshot_calls=sum(r['observation']['native_snapshot_calls'] for r in report['guest_results']),
+            actual_full_walk_records=sum(r['observation']['full_walk_records'] for r in report['guest_results']),
+            actual_lifecycle40_guests=sum(r['observation']['preserved_lifecycle40'] for r in report['guest_results']),
+            all_linked_stack_proofs_passed=all(b['stack_proof']['status']=='PASS' for b in report['builds'].values()),
             actual_native_sector_reads=sum(r['observation']['native_sector_reads'] for r in report['guest_results']))
     except BaseException as error:
         report.update(status='FAIL',runtime_qualified=False,error=repr(error))
@@ -336,7 +358,7 @@ def run(arguments, output):
 def saved_verify(original, output):
     original=Path(original).resolve()
     before=original.read_bytes();report=json.loads(before)
-    result=dict(schema='heptakernel.native-ext2-dir-fd-owner-guest-saved.v1',status='FAIL',
+    result=dict(schema='heptakernel.native-ext2-dir-fd-owner-guest-saved.v2',status='FAIL',
         original_report=identity(original),actual_guest_executions=0,actual_native_owner_calls=0,
         actual_subject_compilations=0,actual_core_gate_compilations=0,
         default_runtime_integrated=False,full_linux_acceptance='HOLD')
@@ -374,10 +396,12 @@ def saved_verify(original, output):
             (original.parent/'guests'/(first['name']+'-pc')/'trace.bin').read_bytes())
         assert controls==report['observer_controls']
         assert execution_counts(original.parent)=={k:report[k] for k in execution_counts(original.parent)}
-        assert (report['actual_subject_compilations'],report['actual_core_gate_compilations'],report['actual_guest_executions'])==(12,1,4)
+        assert (report['actual_subject_compilations'],report['actual_core_gate_compilations'],report['actual_guest_executions'])==(12,1,12)
         assert original.read_bytes()==before and manifest(original.parent)==report['artifacts']
         verify_sources(report)
-        result.update(status='PASS',original_qualified_guests_reobserved=4,
+        result.update(status='PASS',original_qualified_guests_reobserved=len(observations),
+            original_full_walk_records_reobserved=sum(o['full_walk_records'] for o in observations),
+            all_original_lifecycle40_guests_reobserved=sum(o['preserved_lifecycle40'] for o in observations),
             original_owner_calls_reobserved=sum(o['owner_calls'] for o in observations),
             actual_native_gate_calls=1,admission=admission,observations=observations,observer_controls=controls,
             artifact_inventory_rechecked=True,source_tool_image_and_all_dump_bytes_rechecked=True)

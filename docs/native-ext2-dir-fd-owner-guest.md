@@ -14,7 +14,71 @@ faultable user copy. Its non-HIA assembly owns Multiboot startup, initial test
 state, request-word stimulus and byte observation. The directory algorithms and
 FD/OFD state transitions execute in the HIA objects.
 
-## Completed qualification
+## Combined current-source qualification
+
+The merged cohort is based on commit `5221dd884bb907741b63c73abfa0c52c34668330`.
+It keeps both original 40-call lifecycle histories, including their regular
+binding, tombstones and continuously retained output. Four additional histories
+walk the original 1,024-, 2,048- and 4,096-byte-block images, including root and
+lost+found, and the independent complete 1 MiB directory. All six histories run
+on PC and Q35. The main Make variable interface remains `EXT2_FD_GUEST_*`.
+
+The original `plan()`, `canonical()` and owner-object validator are unchanged.
+A reference-only comparison also checks all 80 original model returns, complete
+contexts and outputs against the published implementation before any new native
+execution. That comparison has no native or guest execution credit.
+
+The actual combined fresh campaign passes 12 guest boots, 332 owner entries,
+12 privileged snapshots and 147,464 sector completions. It compares every byte
+of 443,615,744 owner-context bytes and 1,359,872 output bytes. The whole-directory
+walks contain 2,718 records across both boards: the original 81-record real root
+and 3-record tombstone directory, the three real images' 249 root/lost+found
+records, and the complete 1,026-record maximum directory. These are execution
+counts; the real 1-KiB root is intentionally exercised in both the old lifecycle
+history and its additional complete-walk history.
+
+Twelve subject compiler executions produce two identical copies of each of the
+six objects. One Core compilation produces the unchanged admission gate, which
+is actually called once in the fresh campaign. Saved verification independently
+rereads all 12 traces, 332 owner returns, source and tool identities, every object
+and final linked image, and all stack proofs. It calls the original native gate
+once and launches zero new guests or subject compilers.
+
+The supplemental request plans contain only the same five input words as the
+original plan. A bounded independent reference expands the full-walk request
+groups before compilation. The guest receives no expected result, cookie or
+post-state. Each complete observed record list must equal the independently
+parsed directory, followed by an actual EOF return. All histories retain both
+context and output continuously between calls.
+
+### Stack and observation additions
+
+Every one of the six newly linked ELF64 images receives a separate complete
+native disassembly and reachable stack proof. The helper binds the actual
+decoder bytes and derives the debt through all three owner entries and the
+privileged snapshot. It checks 182 reachable functions and 39,169 instructions,
+with an 18,360-byte native chain. The actual fixture entry debt is 24 bytes;
+adding a 64-byte guard and 4,096-byte reserve requires 22,544 bytes within the
+262,144-byte stack. Unknown stack operations, recursion and unsupported edges
+remain refusals. This is not a proof of arbitrary pointer safety or interrupt
+and fault stack capacity.
+
+The new version-two trace retains the complete version-one observations and
+also emits the snapshot's actual pre-call stack pointer. Direct call sites,
+the initial stack allocation instruction and observed entry stack pointers bind
+the caller allowance. Snapshot arguments retain the original five-register
+contract. All six native texts, their rel32 edges and the ELF64-to-ELF32
+conversion are checked before execution and against the loaded guest bytes.
+
+All seven original observer refusal controls are kept. Two added controls alter
+an actual call-site address and the retained shared cursor after a partial read.
+Nine controls pass without additional guest execution. The unchanged standalone
+stack helper and its earlier refusal evidence remain available in the
+[independent cohort](../validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/README.md);
+the combined proof is recomputed for these new linked images, not transferred
+from that historical qualification.
+
+## Earlier qualifications
 
 The [complete execution capsule](../validation/native-ext2-dir-fd-owner-guest-20261222/README.md)
 retains all original cohorts, saved verification and independent archive readback.
@@ -49,7 +113,7 @@ rows or mirror between steps. The observer independently predicts every complete
 context and output, then consumes the actual recorded bytes as the next step's
 input.
 
-The fixed 40-call input plan covers initialization, read-only directory open,
+The two original 40-call input plans cover initialization, read-only directory open,
 capacity refusal, `dup`, `dup2`, `dup3`, close-on-exec flags, shared cursor
 observation and rewind, replacement of an existing regular binding, an
 independent second open, nonfinal close, final close and slot reuse. It checks
@@ -60,7 +124,7 @@ repeated EOF calls preserve canonical state and its generation, and an additiona
 zero-capacity call observes EOF. Directory read and invalid-FD
 refusals and repeated initialization are also observed.
 
-The selected images are the original locked 1-KiB-block e2fsprogs root directory
+The original lifecycle images are the locked 1-KiB-block e2fsprogs root directory
 and an independent raw-format image with leading, intervening and trailing
 tombstones. The same input plan runs on PC and Q35. The real root contains 81
 live records and requires three positive directory batches; the tombstone directory has
@@ -123,8 +187,9 @@ python3 -I -S -B tests/test_x86_ext2_dir_fd_owner.py \
 ```
 
 Both output directories must be new. The opt-in Make targets are in
-`tools/ext2_dir_fd_owner_guest.mk`. Successful execution records four boots,
-160 owner entries and four privileged snapshots. Reports retain actual process
+`tools/ext2_dir_fd_owner_guest.mk`. A complete combined execution records 12 boots,
+332 owner entries and 12 privileged snapshots. The older four-boot histories
+remain separately qualified historical evidence. Reports retain actual process
 and call counts when execution fails; failed generations are not overwritten.
 
 The first execution encountered a full workspace filesystem. Its guest reached

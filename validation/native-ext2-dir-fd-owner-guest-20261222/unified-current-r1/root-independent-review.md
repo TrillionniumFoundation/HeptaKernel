@@ -1,0 +1,9 @@
+# Independent review of the unified directory FD guest
+
+The root review passed on all 12 retained PC/Q35 guest traces and all six independently linked ELF images. It recomputed the unchanged original complete object, relocation, machine stack and byte observation checks, including 332 owner calls, 2,718 complete directory records and 147,464 sector reads. The four original 40-call lifecycle guests are present. Full context comparisons cover 443,615,744 bytes, and full output comparisons cover 1,359,872 bytes; guard, image and loaded native text checks are recorded separately.
+
+All 97 source inputs match their original frozen copies and their fixed Git blobs. The entire new archive was decompressed and all 659 members compared with original complete bytes and modes. The 222 retained compiler/emulator dependency copies were each checked against their old private source, the new private copy and the exact member of the already published 5221dd88 base capsule. Its original full archive identity is unchanged.
+
+This independent review executes no compiler, native gate, native subject or guest. Child-process creation and native library loads are trapped. The original saved campaign executed one real gate but zero guest boots or owner entries; it reobserved all 12 original traces. The nine original observation-refusal controls are retained and bound, but are not newly executed by the root review.
+
+Job `1a29e7877c3-d253-b5ef` completed with exit code zero and no cancellation or timeout. The complete source/input bindings, reviewer source, launch record, authoritative terminal state and original output are included in `root-review-evidence.tar.xz`. The six 22,544-byte stack bounds apply to the isolated guest's 262,144-byte stack. This campaign does not execute CPL3 directory usercopy or select a new default runtime.

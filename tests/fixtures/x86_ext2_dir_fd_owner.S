@@ -179,6 +179,7 @@ pass_exit:
 invoke_snapshot:
     subq $8,%rsp
     movq %rsp,saved_rsp(%rip)
+    movq %rsp,snapshot_saved_rsp(%rip)
     movl $IMAGE_BASE,%edi
     movl $IMAGE_BYTES,%esi
     xorl %edx,%edx
@@ -280,9 +281,9 @@ emit_result:
     xorl %eax,%eax
     movl $(RECORD_BYTES/8),%ecx
     rep stosq
-    movabsq $0x3152464432584548,%rax /* HEX2DFR1 */
+    movabsq $0x3252464432584548,%rax /* HEX2DFR2 */
     movq %rax,record(%rip)
-    movq $1,record+8(%rip)
+    movq $2,record+8(%rip)
     movq $(RECORD_BYTES+40+CONTEXT_BYTES+OUTPUT_BYTES+4*GUARD_BYTES),record+16(%rip)
     movq group_index(%rip),%rax
     movq %rax,record+24(%rip)
@@ -340,9 +341,9 @@ emit_final:
     xorl %eax,%eax
     movl $(RECORD_BYTES/8),%ecx
     rep stosq
-    movabsq $0x3146464432584548,%rax /* HEX2DFF1 */
+    movabsq $0x3246464432584548,%rax /* HEX2DFF2 */
     movq %rax,record(%rip)
-    movq $1,record+8(%rip)
+    movq $2,record+8(%rip)
     movq $IMAGE_BYTES,record+16(%rip)
     movq $(IMAGE_BYTES/512),record+24(%rip)
     movq owner_attempts(%rip),%rax
@@ -371,6 +372,8 @@ emit_final:
     leaq initial_canonical(%rip),%rax
     movq %rax,record+128(%rip)
     movq $8992,record+136(%rip)
+    movq snapshot_saved_rsp(%rip),%rax
+    movq %rax,record+144(%rip)
     leaq record(%rip),%rsi
     movl $RECORD_BYTES,%ecx
     call emit_trace
@@ -454,6 +457,7 @@ current_plan: .skip 8
 current_call_site: .skip 8
 current_return_site: .skip 8
 saved_rsp: .skip 8
+snapshot_saved_rsp: .skip 8
 saved_result: .skip 8
 fault_count: .skip 8
 record: .skip RECORD_BYTES

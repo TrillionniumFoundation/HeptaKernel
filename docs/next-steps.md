@@ -45,11 +45,14 @@ boundaries; it does not change runtime101 selection or the syscall coverage
 ledger.
 
 The [directory FD/OFD device guest](native-ext2-dir-fd-owner-guest.md) now passes
-the current 96-input source domain on PC and Q35 with both real and tombstone
-images: four boots, 160 owner calls and 40,964 physical sector reads. Retained
-alias cursor, independent open and final-close/reuse semantics are established
-before the new usercopy composition. Keep its complete device evidence separate
-from the later raw-frame and faultable-copy integration obligations.
+the unified 97-input source domain in twelve PC/Q35 boots: 332 owner calls,
+147,464 physical sector reads and 2,718 completely observed directory records.
+It preserves the four original 40-call real/tombstone lifecycle guests and adds
+complete walks for the 1,024-, 2,048- and 4,096-byte block images and the maximum
+1 MiB directory. All six linked images have complete stack proofs with a
+22,544-byte bound in the unchanged 262,144-byte isolated stack. Fresh execution,
+separate saved verification and the [independent complete-byte review](../validation/native-ext2-dir-fd-owner-guest-20261222/unified-current-r1/root-independent-review.md)
+pass. The next boundary is real raw-frame capture and owned usercopy.
 
 The [owned-directory field planner](native-ext2-dir-owned-field-plan.md) now
 qualifies the complete candidate validation and ordered six-field schedule with
@@ -68,6 +71,13 @@ phase to ordered checked user stores, then perform the final `d_off` patch while
 preserving the already committed filesystem cursor. Keep the canonical request
 boundary, exclusive image/owner lifetime, physical workspace and default-route
 integration explicit.
+
+The [327-page ordinary workspace graph](native-directory-workspace327-native.md)
+now passes a fresh seven-object build, 10,887 actual native returns and a
+zero-call saved replay. Its [complete retained evidence and independent review](../validation/native-directory-workspace327-20261222/README.md)
+bind all 243 source inputs. The standalone stack bound is 65,200 of 65,536 bytes;
+the remaining composition must retire loader aliases in both domains before
+preparing the mapping, activate the actual reserved RAM and publish its lease.
 
 The [syscall32 task-pair authority](native-task-pair-syscall32.md) has completed
 710 native calls across 205 scenarios. Its [normal CPL3 integration](native-task-pair-syscall32-guest.md)
@@ -703,9 +713,9 @@ See [the native qualification and commands](native-ext2-dir-fd-owner-native.md),
 
 The next dependency chain is concrete:
 
-1. Extend the existing five-object device guest with this sixth HIA owner and retained open/enumerate/dup/seek/close state; bind all loaded code, whole context/output and image bytes.
-2. Specify and implement a six-register-word captured-frame perimeter whose checked copyout uses the existing resident system stage. Preserve legitimate negative/zero cursor progress and separate the copy decision from authoritative publication.
-3. Derive and qualify the enlarged 327-page workspace through RAM admission, zero/retain, complete mapping, guarded activation and lifetime management. The original 256-page contracts remain unchanged.
+1. Run the compiled [six-register-word captured-frame copy transaction](native-ext2-dir-owned-copyout.md) with the real owned-page planner and privileged transfer terminal in a CPL3 guest. Preserve legitimate negative/zero cursor progress, ordered field writes, complete-record replay and final architectural publication.
+2. Keep the original raw count separate from the bounded private-stage budget, including high32 arguments, signed-int count conversion, valid counts above 4,096, first-live refusal and EOF. Qualify the corrected perimeter on its own fresh machine-code cohort.
+3. Compose the qualified 327-page RAM admission, zero/retain and mapping graph with complete loader retirement, guarded physical activation and a lifetime lease. The original 256-page contracts remain unchanged.
 4. Establish one authoritative FD/OFD graph across all default allocator, replacement, close_range, exec-pin and terminal cleanup routes, then qualify pathname openat and a new default image.
 
-The coordinator cold CI is separately published at dee53e71ef6108e0c6eda84e12aa87fea9871efa. It reproduces six original compiler profiles and then the original native/saved coordinator campaigns; its offline eight-control PASS is not a hosted native result. Coverage remains 41 IN_PROGRESS and 381 NOT_IMPLEMENTED syscalls, with all 17 full-system gates pending and full_rewrite_complete=false.
+The [coordinator cold CI](../validation/native-ext2-dir-emit-batch-ci-terminal-20261222/README.md) and [owner cold CI](../validation/native-ext2-dir-fd-owner-ci-terminal-20261222/README.md) have both completed their actual hosted runs, including all six original compiler bootstraps and their native/saved campaigns. The terminal reviews bind their original reports and artifact contents; these CI totals remain separate from the twelve guest boots above. Coverage remains 41 IN_PROGRESS and 381 NOT_IMPLEMENTED syscalls, with all 17 full-system gates pending and full_rewrite_complete=false.
