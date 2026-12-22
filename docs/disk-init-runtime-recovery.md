@@ -131,8 +131,18 @@ report is published. Filesystem atomic rename and directory fsync are required.
 
 ## Diagnostics and limits
 
-Workers record a Python traceback every 30 seconds. The controller samples Linux
-/proc every five seconds for RSS/HWM, available memory, child CPU ticks, and the
+Workers retain fatal-error tracebacks. Periodic traceback requests are disabled:
+an independent AST/pathlib probe on the retained Python 3.12 interpreter exited
+with SIGSEGV (-11) when repeated traceback requests were active, while its
+fatal-only control completed. Both probe runs and the interrupted real prefix
+verification are retained in
+[`validation/runtime101-fatal-only-diagnostics-20261222`](../validation/runtime101-fatal-only-diagnostics-20261222/).
+The real prefix failure is preserved separately; the probe executed no kernel
+verifier or native subject. Only the two periodic-diagnostic calls were removed
+from this helper. The original verification and publication checks remain intact.
+
+The controller samples Linux /proc every five seconds for RSS/HWM, available
+memory, child CPU ticks, and the
 shared oom_kill counter when readable. A sampled peak is a lower bound; shared
 OOM counters are not attribution to this worker. Exit -9 alone does not prove OOM.
 There is no verifier timeout or retry that skips an original verification check.

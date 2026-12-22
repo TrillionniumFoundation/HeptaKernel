@@ -890,11 +890,9 @@ def main(argv=None):
         require(attempt.parent == directory / "attempts", "Worker attempt escaped output")
         with (attempt / "python-stacks.log").open("x") as trace:
             faulthandler.enable(file=trace)
-            faulthandler.dump_traceback_later(30, repeat=True, file=trace)
             try:
                 worker(session, args.worker, attempt, tuple(map(int, args.lock_fds.split(","))))
             finally:
-                faulthandler.cancel_dump_traceback_later()
                 faulthandler.disable()
                 trace.flush()
                 os.fsync(trace.fileno())

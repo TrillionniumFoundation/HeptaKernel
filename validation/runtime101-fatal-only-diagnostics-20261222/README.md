@@ -1,0 +1,9 @@
+# Fatal-only recovery diagnostics — 2026-12-22
+
+An external continuation of the preserved original runtime101 build exited with SIGSEGV (-11) after 300.193 seconds while the original linked-image proof was running. Its sampled resident maximum was 385,448 KiB and the shared OOM counter stayed at 106. Ten periodic traceback dumps were observed; the final dump ended mid-line. The failed attempt produced no successful link proof and acquired no qualification credit.
+
+A separate pure Python AST/pathlib probe used the same interpreter and allocator environment. Its fatal-only control completed 781 iterations in 6.256 seconds. Repeated traceback requests at a 5 ms interval exited with SIGSEGV (-11) after 0.838 seconds. These retained observations establish an independently reproducible diagnostic failure. They do not establish a unique cause for the earlier prefix crash; no core dump was available. Neither probe called a kernel verifier, compiler, linker, HIA subject, or guest.
+
+The helper change removes only `dump_traceback_later` and its cancellation call. Fatal-error traceback capture and the controller's external RSS/CPU/shared-OOM sampling remain. An AST comparison verifies that every remaining node is identical to the previous helper. All 27 existing recovery protocol tests passed on the changed helper. Original source, report, checkpoint, subprocess, verifier and atomic-publication checks are unchanged.
+
+The archive retains the failed prefix, original and revised diagnostic sources, raw probe streams, controller checks, both helper versions, the AST comparison, and the 27-test execution. All members were read back against the complete manifest, including file modes. This increment repairs diagnostics; the separate real continuation and subsequent wait4 host/guest executions are still required. Full Linux acceptance remains HOLD.
