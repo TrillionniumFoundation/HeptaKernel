@@ -788,9 +788,9 @@ The next dependency chain is concrete:
 
 The [coordinator cold CI](../validation/native-ext2-dir-emit-batch-ci-terminal-20261222/README.md) and [owner cold CI](../validation/native-ext2-dir-fd-owner-ci-terminal-20261222/README.md) have both completed their actual hosted runs, including all six original compiler bootstraps and their native/saved campaigns. The terminal reviews bind their original reports and artifact contents; these CI totals remain separate from the twelve guest boots above. Coverage remains 41 IN_PROGRESS and 381 NOT_IMPLEMENTED syscalls, with all 17 full-system gates pending and full_rewrite_complete=false.
 
-The extended owner workflow now contains 27 stages, including the unified
-12-guest campaign and preserved copyout source/model stages. The 217-minute
-job budget covers all 18 logged deadlines, archival and the original preparation
-reserve. The [new hosted run](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/51116464204)
-for the count-budget commit is pending as last observed; its execution is not
-credited to either of the earlier completed cold-CI cohorts.
+The extended owner workflow now contains 29 stages, including the unified
+12-guest campaign and both original-copyout and selected-count-budget source/model
+checks. Its 224-minute budget covers all 20 logged deadlines, archival and the
+original preparation reserve. The [count-budget CI addition](../validation/native-ext2-dir-owned-count-budget-ci-20261222/README.md)
+retains 24 local Bash syntax checks and six parsed Python blocks. Actual hosted
+execution and terminal artifacts are recorded separately for each exact commit.
