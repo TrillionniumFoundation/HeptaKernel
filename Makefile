@@ -3520,3 +3520,4 @@ include tools/ext2_dir_linear.mk
 include tools/ext2_dir_emit_batch.mk
 include tools/disk_init_wait4_nochild.mk
 include tools/ext2_dir_emit_guest.mk
+include tools/ext2_dir_fd_owner.mk

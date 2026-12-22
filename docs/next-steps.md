@@ -620,3 +620,19 @@ under a different requested page. It does not authenticate any CPU execution,
 provide native IPI/INVLPG/atomics, or authorize frame reclamation; all
 17 Linux gates remain HOLD and all 422 syscall obligations remain in scope.
 See `docs/x86-shootdown-page-bound.md`.
+
+
+## December 22: typed directory FD/OFD resident owner
+
+The new owner binds ext2 directory identity and cursors to the unchanged canonical FD/OFD graph. The final native campaign and actual saved replay each complete 453 owner calls, three compiled semantic controls and four native gate calls. The 32-step retained lifecycle covers shared and independent cursors, dup/replace, final close and reuse; 13 capacity steps cover exhaustion and reuse. Seven complete directory walks compare all 1,275 live records. The original source-only six tests and both actual native cohorts remain in separate evidence packets.
+
+See [the native qualification and commands](native-ext2-dir-fd-owner-native.md), [the full retained evidence](../validation/native-ext2-dir-fd-owner-native-20261222/README.md), and [the default-runtime interface review](../validation/native-ext2-dir-fd-owner-native-20261222/runtime-interface-review.md). Root independently checked all 4,298 raw archive members, all 456 final journal rows and complete linked code without executing native code again. This closes the standalone resident owner qualification for its stated lifetime and immutable-image contract.
+
+The next dependency chain is concrete:
+
+1. Extend the existing five-object device guest with this sixth HIA owner and retained open/enumerate/dup/seek/close state; bind all loaded code, whole context/output and image bytes.
+2. Specify and implement a six-register-word captured-frame perimeter whose checked copyout uses the existing resident system stage. Preserve legitimate negative/zero cursor progress and separate the copy decision from authoritative publication.
+3. Derive and qualify the enlarged 327-page workspace through RAM admission, zero/retain, complete mapping, guarded activation and lifetime management. The original 256-page contracts remain unchanged.
+4. Establish one authoritative FD/OFD graph across all default allocator, replacement, close_range, exec-pin and terminal cleanup routes, then qualify pathname openat and a new default image.
+
+The coordinator cold CI is separately published at dee53e71ef6108e0c6eda84e12aa87fea9871efa. It reproduces six original compiler profiles and then the original native/saved coordinator campaigns; its offline eight-control PASS is not a hosted native result. Coverage remains 41 IN_PROGRESS and 381 NOT_IMPLEMENTED syscalls, with all 17 full-system gates pending and full_rewrite_complete=false.
