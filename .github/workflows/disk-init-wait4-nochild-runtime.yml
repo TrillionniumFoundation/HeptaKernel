@@ -1,0 +1,100 @@
+name: Disk init wait4 no-child native and guest execution
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'arch/x86_64/**'
+      - 'compatibility/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'validation/native-vfs-write-commit-20261208/linux-reference/**'
+      - '.github/workflows/disk-init-wait4-nochild-runtime.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  candidate102:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 355
+    steps:
+      - name: Install the original qualified emulator and build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential binutils python3 e2fsprogs \
+            qemu-system-x86=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-common=1:10.0.13+ds-0+deb13u1 \
+            qemu-system-data=1:10.0.13+ds-0+deb13u1 \
+            seabios=1.16.3-2 \
+            ipxe-qemu=1.21.1+git20250501.dad20602+dfsg-1
+          python3 -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/usr/bin/qemu-system-x86_64").read_bytes()).hexdigest() == "d3c1a558ad220e77a4412048c8d96b44f8c2b41c7ad2a4ecfe522a4b122fe067"'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .upstream/hepta-core
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .upstream/hepta-kernel
+          persist-credentials: false
+      - name: Record exact environment and validate the CI admission boundaries
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.upstream/hepta-kernel"
+          mkdir -p build/wait4-environment
+          git rev-parse HEAD > build/wait4-environment/source-commit.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          dpkg-query -W qemu-system-x86 qemu-system-common qemu-system-data seabios ipxe-qemu python3 e2fsprogs > build/wait4-environment/packages.txt
+          python3 -I -S -B tests/test_disk_init_wait4_nochild_ci.py
+      - name: Reproduce all thirteen compilers and execute the full candidate campaign
+        run: |
+          python3 -I -S -B tools/run_disk_init_wait4_nochild_ci.py run \
+            --core-root .upstream/hepta-core \
+            --kernel-root .upstream/hepta-kernel \
+            --output build/wait4-cold-ci
+      - name: Archive and reread all success or failure evidence
+        id: archive
+        if: always()
+        run: |
+          python3 -I -S -B tools/run_disk_init_wait4_nochild_ci.py pack \
+            --output build/wait4-cold-ci \
+            --archive build/wait4-cold-ci-evidence.tar.gz
+      - name: Retain complete evidence and environment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wait4-candidate102-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/wait4-cold-ci-evidence.tar.gz
+            build/wait4-cold-ci-evidence.tar.gz.json
+            build/wait4-environment/
+            build/wait4-cold-ci/report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve unarchived evidence if packing fails
+        if: always() && steps.archive.outcome != 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wait4-candidate102-partial-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/wait4-cold-ci/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
