@@ -3522,6 +3522,7 @@ include tools/ext2_dir_emit_batch.mk
 include tools/disk_init_wait4_nochild.mk
 include tools/ext2_dir_emit_guest.mk
 include tools/ext2_dir_fd_owner.mk
+include tools/ext2_dir_owned_enumeration.mk
 include tools/vfs_directory_ofd.mk
 
 # Keep the additive task-pair compiler options scoped to its explicit targets.

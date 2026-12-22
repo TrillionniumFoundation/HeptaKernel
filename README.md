@@ -12,6 +12,24 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Native directory enumeration transaction — 2026-12-22
+
+The [HIA probe/replay transaction](docs/native-ext2-dir-owned-enumeration.md)
+now retains provisional directory records, restores all 18,560 authoritative
+owner bytes before copying, and commits the completed-record prefix through the
+unchanged directory owner. Nonpositive results retain the actual filesystem
+cursor, including advancement over deleted entries and EOF.
+
+The [complete execution record](validation/native-ext2-dir-owned-enumeration-20261222/README.md)
+qualifies 108 transaction entries and 105 original-owner setup entries across
+34 retained scenarios, including 53 preserving protocol controls. The final
+six-object graph has 15 ABI records and six relocations. Saved replay rechecks
+all 213 entries, 310,782,336 owner/system bytes and 2,208,384 canary bytes without
+new native execution. Two actual snapshot-binding failures are retained with
+their fixes and complete successful rerun. Ordered usercopy, final user `d_off`
+publication, physical workspace integration and default syscall 217 remain the
+next integration steps; production still selects runtime101.
+
 ## Native syscall32 task-pair qualification — 2026-12-22
 
 The [syscall32 HIA authority](docs/native-task-pair-syscall32.md) now dispatches

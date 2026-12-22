@@ -1,0 +1,165 @@
+{
+  "schema": "heptakernel.native-ext2-dir-owned-enumeration-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "exports": [
+    "native_ext2_dir_owned_probe",
+    "native_ext2_dir_owned_replay"
+  ],
+  "parameters": [
+    "image:readbuf",
+    "owner:mutbuf",
+    "system:mutbuf"
+  ],
+  "parameter_codes": [
+    6,
+    7,
+    7
+  ],
+  "result": 1,
+  "register_words": 6,
+  "effects": 14,
+  "contract": 1,
+  "imports": [
+    {
+      "name": "native_ext2_dir_fd_dispatch",
+      "parameters": [
+        6,
+        7,
+        7
+      ],
+      "result": 1,
+      "register_words": 6,
+      "effects": 14,
+      "contract": 1,
+      "source_call_sites": 1
+    }
+  ],
+  "roots": {
+    "owner_bytes": 1336192,
+    "system_bytes": 122880,
+    "image": "Actual immutable image extent"
+  },
+  "protocol": {
+    "offset": 18784,
+    "bytes": 416,
+    "word_offsets": {
+      "0": "magic DIRENUM1",
+      "8": "version 1",
+      "16": "phase",
+      "24": "sequence",
+      "32": "candidate_result",
+      "40": "original_cursor",
+      "48": "candidate_cursor",
+      "56": "ofd_index",
+      "64": "original_generation",
+      "72": "candidate_generation",
+      "80": "completed_bytes",
+      "88": "copy_fault",
+      "96": "expected_cursor",
+      "104": "replay_result",
+      "112": "replay_cursor",
+      "120": "linux_result",
+      "128": "fatal_reason",
+      "136": "image_bytes",
+      "144": "emitted_record_count",
+      "152": "first_live_cursor",
+      "160": "raw_original_count"
+    },
+    "request_snapshot": [
+      192,
+      128
+    ],
+    "zero_reserved": [
+      [
+        168,
+        24
+      ],
+      [
+        320,
+        96
+      ]
+    ],
+    "phases": {
+      "READY": 1,
+      "PROBING": 2,
+      "REPLAYING": 3,
+      "DONE": 4,
+      "FATAL": 5
+    },
+    "caller_writable_ready_fields": [
+      "completed_bytes",
+      "copy_fault"
+    ],
+    "sequence": "Fresh all-zero protocol starts at 1. Only DONE may start a subsequent nonwrapping sequence."
+  },
+  "system": {
+    "authority_backup": [
+      81920,
+      18560
+    ],
+    "provider_output": [
+      66016,
+      4096
+    ]
+  },
+  "authority": {
+    "owner_interval": [
+      128,
+      18560
+    ],
+    "complete_backup_and_restore": true,
+    "positive": "Provisional whole owner transaction is restored before READY.",
+    "nonpositive": "Actual unchanged provider cursor and generation remain committed.",
+    "replay": "Only the original provider commits the filesystem cursor. Complete authority is compared with its exact expected transition."
+  },
+  "request": {
+    "exact_bytes": 128,
+    "number": "Exact canonical u64 217 is required; architectural low32 normalization belongs to a separate caller.",
+    "count": "Preserve complete raw u64. Original owner consumes low32. Replay temporarily substitutes prefix bytes on a copy fault, then restores original raw count.",
+    "immutable_across_ready": true
+  },
+  "returns": {
+    "actions": {
+      "0": "DONE; linux_result is a provisional iterator result",
+      "1": "COPY_READY; usercopy is not performed"
+    },
+    "protocol_refusals": {
+      "EINVAL": -22,
+      "EBUSY": -16,
+      "EOVERFLOW": -75,
+      "EIO": -5
+    },
+    "fatal": "-EIO and FATAL; never pretend that replay output or already committed state rolled back"
+  },
+  "replay": {
+    "no_fault": "copy_fault=0 and completed_bytes=candidate_result",
+    "copy_fault": "copy_fault=1 and 0<=completed_bytes<candidate_result",
+    "prefix": "Must equal a complete emitted record boundary. The filesystem cursor is the corresponding snapshot cookie; prefix zero uses first live filesystem offset.",
+    "zero": "Call original owner at count zero, require EINVAL and exact first-live cursor; preserve copy fault as provisional EFAULT.",
+    "positive": "Require exact replay byte count, filesystem cursor and complete authoritative state.",
+    "final_d_off_patch_implemented": false
+  },
+  "fatal_reasons": {
+    "1": "Probe provider changed request",
+    "2": "Positive probe candidate/authority mismatch; authority restored",
+    "3": "Replay provider changed request",
+    "4": "Replay return or cursor mismatch",
+    "5": "Replay authoritative-state mismatch"
+  },
+  "preconditions": [
+    "Three valid disjoint resident roots under original borrowed-view contract.",
+    "Protected exclusive caller retains all roots, backup, protocol, staged bytes and immutable image across both phases.",
+    "Caller changes only completed_bytes/copy_fault while READY; no original owner lifecycle, observers, interrupts, unmap or concurrent writer is allowed.",
+    "Protocol state is not authentication and does not make a forged DONE or coordinated replacement of saved evidence safe."
+  ],
+  "excluded": [
+    "Raw syscall capture or normalization",
+    "Actual usercopy or ordered field transfer",
+    "Final last-record d_off patch",
+    "Guest boot, physical workspace allocation, default routing",
+    "Signals, SMP, general Linux directory acceptance"
+  ],
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

@@ -7,6 +7,16 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
+The [resident directory enumeration transaction](native-ext2-dir-owned-enumeration.md)
+now executes the original owner through a provisional probe, complete authority
+restore and record-prefix replay. Its final native campaign qualifies 108
+transaction entries, 105 original-owner setup entries and 53 preserving controls;
+the complete saved readback adds no execution. Next connect its `COPY_READY`
+phase to ordered checked user stores, then perform the final `d_off` patch while
+preserving the already committed filesystem cursor. Keep the canonical request
+boundary, exclusive image/owner lifetime, physical workspace and default-route
+integration explicit.
+
 The [syscall32 task-pair authority](native-task-pair-syscall32.md) has completed
 710 native calls across 205 scenarios. Its [normal CPL3 integration](native-task-pair-syscall32-guest.md)
 now passes all 32 PC/Q35 boots, 240 owner entries and 112 syscall returns,
