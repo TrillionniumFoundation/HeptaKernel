@@ -12,6 +12,23 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Native directory FD/OFD device guest — 2026-12-22
+
+The [six-object device guest](docs/native-ext2-dir-fd-owner-guest.md) now
+reads an immutable ext2 image through the native virtio snapshot and executes
+the unchanged directory owner on a retained canonical FD/OFD graph. It covers
+shared dup/dup2/dup3 cursors, independent open, replacement, final close, row
+reuse, generation advancement and repeated EOF.
+
+The [current complete evidence](validation/native-ext2-dir-fd-owner-guest-20261222/current-closure-r4/README.md)
+qualifies four PC/Q35 boots, 160 owner calls and 40,964 actual sector reads
+against the real 81-record root and a separate tombstone image. All four full
+traces, complete contexts, outputs and loaded text pass independent checks.
+Saved verification adds one native prelink gate call and no guest execution;
+the independent integration replay passes the same checks. This fixture
+qualifies resident directory lifecycle composition; default routing still
+selects runtime101 while owned usercopy and raw syscall integration proceed.
+
 ## Native directory field scheduling — 2026-12-22
 
 The [ordinary HIA field planner](docs/native-ext2-dir-owned-field-plan.md)

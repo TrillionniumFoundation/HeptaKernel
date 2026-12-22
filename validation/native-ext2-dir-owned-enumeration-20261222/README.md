@@ -74,3 +74,16 @@ profiles; it creates new execution evidence.
 No actual usercopy, final user `d_off` patch, physical workspace allocation,
 CPL3 guest integration or default syscall 217 adoption is qualified here.
 Full Linux acceptance remains **HOLD** and the default runtime is unchanged.
+
+## Current source-inventory refresh (R4)
+
+A later upstream IRQ toolchain lock expanded the compiler input glob. The
+unchanged subject was therefore compiled and executed again with the new
+complete source inventory. R4 and its strict saved readback both pass: 108
+transaction entries, 105 original-owner setup entries, 13 actual compilations
+and two native gate calls; the saved reader adds zero native calls.
+
+`r4-evidence.tar.xz`, `r4-manifest.json`, `r4-archive-readback.json` and
+`r4-summary.json` retain this separate refresh. All earlier packet files and
+reports remain unchanged. Every new archive member was reread and compared
+byte-for-byte, including its mode, against its original path.

@@ -7,6 +7,13 @@ dependency order, preserving the exact baseline and every unmet obligation in
 
 ## Current integration queue
 
+The [directory FD/OFD device guest](native-ext2-dir-fd-owner-guest.md) now passes
+the current 96-input source domain on PC and Q35 with both real and tombstone
+images: four boots, 160 owner calls and 40,964 physical sector reads. Retained
+alias cursor, independent open and final-close/reuse semantics are established
+before the new usercopy composition. Keep its complete device evidence separate
+from the later raw-frame and faultable-copy integration obligations.
+
 The [owned-directory field planner](native-ext2-dir-owned-field-plan.md) now
 qualifies the complete candidate validation and ordered six-field schedule with
 929 native production calls and one detected compiled omission control. Its
