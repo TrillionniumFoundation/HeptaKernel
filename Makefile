@@ -3513,3 +3513,4 @@ include tools/task_accounting_owner.mk
 include tools/task_getrusage_stack_v2.mk
 
 include tools/vfs_open_normalized.mk
+include tools/task_wait4_mapped_copyout.mk

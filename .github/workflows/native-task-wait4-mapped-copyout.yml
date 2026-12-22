@@ -1,0 +1,248 @@
+name: Native HIA wait4 mapped copyout
+'on':
+  workflow_dispatch:
+  push:
+    branches: [main, 'codex/hia-kernel-continuation-*', 'codex/hia-task-wait4-*']
+    paths:
+      - .github/workflows/native-task-wait4-mapped-copyout.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+      - docs/**
+  pull_request:
+    paths:
+      - .github/workflows/native-task-wait4-mapped-copyout.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tools/**
+      - tests/**
+      - docs/**
+permissions:
+  contents: read
+concurrency:
+  group: native-task-wait4-mapped-copyout-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-wait4-mapped:
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 210
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install Python 3.12 and ordinary native build tools
+        timeout-minutes: 8
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential binutils coreutils python3.12
+          python3.12 -I -S -B -c 'import sys; assert sys.version_info[:2] == (3, 12) and __debug__ and not sys.flags.optimize; print(sys.version)'
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            .github
+            arch
+            compatibility
+            docs
+            src
+            tests
+            third_party
+            tools
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 2
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 2
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.py
+            /examples/hia_bootstrap/selfhost.hepta
+            /docs/HIA_SELFHOST_CORE_SUPPORT.json
+            /tests/fixtures/hia_kernel_atomic64_observer.c
+      - name: Trust checked out sources for exact Git receipts
+        timeout-minutes: 1
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-core"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/.toolchain/hepta-kernel"
+      - name: Materialize the original pinned bootstrap support files
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          mkdir -p build/wait4-mapped-execution
+          python3.12 -I -S -B - <<'PYCODE' 2>&1 | tee build/wait4-mapped-execution/bootstrap-inputs.log
+          import ast, subprocess
+          from pathlib import Path
+          revisions = {'.toolchain/hepta-core': 'f33d8da316de8fdf27b504371f1a5310997ff548',
+                       '.toolchain/hepta-kernel': '565ee9bb13c06e6aaf748611747617379b76c4c2'}
+          for name, revision in revisions.items():
+              root = Path(name)
+              assert subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip() == revision
+              tree = ast.parse((root / 'tools/hia_selfhost_contract.py').read_text())
+              entries = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                         and any(isinstance(target, ast.Name) and target.id == 'SOURCE_FILES' for target in node.targets)]
+              assert len(entries) == 1
+              files = ast.literal_eval(entries[0])
+              assert all(isinstance(item, str) and not item.startswith('/') and '..' not in Path(item).parts for item in files)
+              subprocess.run(['git', '-C', str(root), 'sparse-checkout', 'add', '--stdin'],
+                             input=''.join('/' + item + '\n' for item in files), text=True, check=True)
+          assert Path('.toolchain/hepta-kernel/tests/fixtures/hia_kernel_atomic64_observer.c').is_file()
+          PYCODE
+      - name: Check exact authored source and all current commit inputs
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          mkdir -p build/wait4-mapped-execution
+          python3.12 -I -S -B tools/author_task_wait4_mapped_copyout.py --check src/task_wait4_mapped_copyout.hepta 2>&1 | tee build/wait4-mapped-execution/source.log
+          python3.12 -I -S -B - <<'PYCODE' 2>&1 | tee build/wait4-mapped-execution/source-commit.log
+          import hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          root = Path.cwd().resolve(); sys.path[:0] = [str(root / 'tests'), str(root / 'tools')]
+          import task_wait4_mapped_copyout_build_support as native
+          commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert commit == os.environ['GITHUB_SHA']
+          names = sorted({'Makefile', '.github/workflows/native-task-wait4-mapped-copyout.yml',
+                          'tools/bootstrap_hia.py', 'tools/bootstrap_hia_kernel_checked.py'} |
+                         {str(path.relative_to(root)) for path in native.source_paths()})
+          raw = subprocess.check_output(['git', 'ls-tree', '-rz', commit, '--', *names]); blobs = {}
+          for row in raw.split(b'\0'):
+              if not row: continue
+              header, name = row.split(b'\t', 1); mode, kind, blob = header.decode().split()
+              assert kind == 'blob' and mode in ('100644', '100755'); blobs[name.decode()] = blob
+          assert set(names) == set(blobs)
+          for name in names:
+              data = (root / name).read_bytes()
+              assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == blobs[name], name
+          Path('build/wait4-mapped-source-commit.json').write_text(json.dumps(dict(commit=commit, files=blobs), sort_keys=True, indent=2) + '\n')
+          PYCODE
+      - name: Check the independent source-only oracle
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/test_task_wait4_mapped_copyout_oracle.py 2>&1 | tee build/wait4-mapped-execution/oracle.log
+      - name: Prepare exact 626-entry campaign without native execution
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/test_task_wait4_mapped_copyout.py --prepare-only --output build/wait4-mapped-prepared 2>&1 | tee build/wait4-mapped-execution/prepared.log
+      - name: Reproduce original Core and kernel producer locks
+        timeout-minutes: 32
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta-core --output build/core-compiler 2>&1 | tee build/wait4-mapped-execution/core-bootstrap.log
+          python3.12 -I -S -B tools/bootstrap_hia_kernel_checked.py --root .toolchain/hepta-kernel --output build/kernel-compiler 2>&1 | tee build/wait4-mapped-execution/kernel-bootstrap.log
+      - name: Reproduce the original disjoint producer lock
+        timeout-minutes: 31
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/bootstrap_hia_link_disjoint.py --root .toolchain/hepta-core --kernel-compiler-dir build/kernel-compiler --output build/disjoint-compiler 2>&1 | tee build/wait4-mapped-execution/disjoint-bootstrap.log
+      - name: Compile all five complete objects and ten export stack graphs
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/task_wait4_mapped_copyout_build_support.py --core-compiler build/core-compiler/native-compiler --disjoint-compiler-dir build/disjoint-compiler --output build/wait4-mapped-native 2>&1 | tee build/wait4-mapped-execution/native-build.log
+      - name: Execute 590 copyout and 36 original producer entries
+        timeout-minutes: 90
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/test_task_wait4_mapped_copyout.py --native-report build/wait4-mapped-native/report.json --output build/wait4-mapped-host 2>&1 | tee build/wait4-mapped-execution/native-host.log
+      - name: Independently reread original complete native and host evidence
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/task_wait4_mapped_copyout_build_support.py --verify-only build/wait4-mapped-native/report.json 2>&1 | tee build/wait4-mapped-execution/native-readback.log
+          python3.12 -I -S -B tests/test_task_wait4_mapped_copyout.py --verify-only build/wait4-mapped-host/report.json 2>&1 | tee build/wait4-mapped-execution/host-readback.log
+          python3.12 -I -S -B - <<'PYCODE' 2>&1 | tee build/wait4-mapped-execution/ci-receipt.log
+          import json, os, subprocess, sys
+          from pathlib import Path
+          root = Path.cwd().resolve(); sys.path[:0] = [str(root / 'tests'), str(root / 'tools')]
+          import task_wait4_mapped_copyout_build_support as native
+          prepared_path = Path('build/wait4-mapped-prepared/report.json')
+          native_path = Path('build/wait4-mapped-native/report.json')
+          host_path = Path('build/wait4-mapped-host/report.json')
+          prepared, built, host = [json.loads(path.read_bytes()) for path in (prepared_path, native_path, host_path)]
+          assert prepared['schema'] == host['schema'] == 'heptakernel.task-wait4-mapped-copyout-host.v1'
+          assert prepared['status'] == 'PREPARED' and built['status'] == 'COMPILED' and host['status'] == 'PASS'
+          assert built['schema'] == native.SCHEMA
+          assert prepared['subject_entry_calls'] == 0 and prepared['native_library_loaded'] is prepared['host_runtime_qualified'] is False
+          assert prepared['totals'] == host['totals'] and prepared['source_inputs'] == host['source_inputs']
+          assert prepared['totals']['entries'] == host['subject_entry_calls'] == 626
+          assert host['totals']['by_operation'] == dict(copyout=590, producer=36)
+          assert host['totals']['source_only_shape_exclusions'] == 6 and host['totals']['producer_to_copyout_histories'] == 14
+          assert host['totals']['journal_records'] == 2504 and host['totals']['entry_source_checks'] == 1252
+          assert host['verification']['copyout_entries'] == 590 and host['verification']['original_producer_entries'] == 36
+          assert host['verification']['controlled_replacement_provider_entries'] == 0
+          assert host['verification']['producer_public_prefix_used_in_same_live_allocation'] is True
+          assert host['host_runtime_qualified'] is host['all_roots_retained_to_final_readback'] is True
+          assert host['native_report'] == native.identity(native_path)
+          assert (built['object_count'], built['record_count'], built['export_count'], built['external_relocations'], built['metadata_bytes']) == (5, 15, 10, 5, 4960)
+          assert (built['completed_source_pairs'], built['completed_source_compiles']) == (5, 10)
+          assert built['subject_entry_calls'] == 0
+          assert set(built['stack']['exports']) == set(native.EXPORTS)
+          assert built['stack']['complete_export_graphs_analyzed'] is built['stack']['standalone_only'] is True
+          assert built['stack']['actual_syscall_stack_proved'] is False
+          assert 0 < built['stack']['required_stack_bytes'] <= built['stack']['fixed_stack_bytes'] == 65536
+          replay = json.loads(Path('build/wait4-mapped-execution/host-readback.log').read_text().splitlines()[-1])
+          assert replay['status'] == 'PASS' and replay['mode'] == 'saved-readback' and replay['new_subject_entry_calls'] == 0
+          for row in (prepared, host):
+              assert row['guest_executions'] == row['actual_wait4_calls'] == row['real_scheduler_samples'] == 0
+              assert row['default_syscalls_qualified'] is row['faultable_usercopy_qualified'] is row['cross_page_copy_qualified'] is False
+              assert row['full_linux_acceptance'] == 'HOLD'
+          assert built['guest_executions'] == built['actual_wait4_calls'] == 0 and built['full_linux_acceptance'] == 'HOLD'
+          assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == os.environ['GITHUB_SHA']
+          subprocess.run(['git', 'diff', '--exit-code'], check=True)
+          status = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], text=True)
+          Path('build/wait4-mapped-source-status.txt').write_text(status); assert status == ''
+          receipt = dict(schema='heptakernel.task-wait4-mapped-copyout-ci.v1', status='PASS', source_commit=os.environ['GITHUB_SHA'],
+              prepared_report=native.identity(prepared_path), native_report=native.identity(native_path), host_report=native.identity(host_path),
+              copyout_entries=590, original_producer_entries=36, actual_native_entries=626, saved_reader_new_entries=0,
+              original_four_objects_and_full_verifier_retained=True, ordinary_single_page_only=True,
+              guest_executions=0, actual_linux_wait4_calls=0, default_wait4_qualified=False, faultable_usercopy_qualified=False,
+              cross_page_copy_qualified=False, full_linux_acceptance='HOLD')
+          Path('build/wait4-mapped-ci.json').write_text(json.dumps(receipt, sort_keys=True, indent=2) + '\n')
+          print(json.dumps(receipt, sort_keys=True))
+          PYCODE
+      - name: Preserve complete inputs, objects, observations and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wait4-mapped-copyout-${{ github.sha }}
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            build/wait4-mapped-*
+            build/core-compiler
+            build/kernel-compiler
+            build/disjoint-compiler
+            Makefile
+            .github/workflows/native-task-wait4-mapped-copyout.yml
+            src/task_wait4_mapped_copyout.hepta
+            compatibility/task-wait4-mapped-copyout-abi.json
+            tools/author_task_wait4_mapped_copyout.py
+            tools/task_wait4_mapped_copyout.mk
+            tests/task_wait4_mapped_copyout_build_support.py
+            tests/task_wait4_mapped_copyout_oracle.py
+            tests/test_task_wait4_mapped_copyout.py
+            tests/test_task_wait4_mapped_copyout_oracle.py
+            docs/native-task-wait4-mapped-copyout.md
