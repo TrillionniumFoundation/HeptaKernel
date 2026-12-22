@@ -1,0 +1,15 @@
+# Directory FD stat owner: independent saved-graph audit R1
+
+This capsule preserves the one completed ordinary saved-only audit. The unchanged production verifier reread the existing five-object graph, its metadata, all call relocations, linked text and all seven export stack proofs. The audit finished with 303 declared source reads, 160 loaded project modules, 350 original graph artifacts and 16 Core/Views/Disjoint qualification files fully covered. Original bytes, permission modes and inventories remained unchanged.
+
+Actual new execution: one read-only objdump; zero HIA compiler processes, zero native gate calls, zero subject/library loads, zero privileged operations and zero guests. The stored original graph had 11 HIA compiler processes and one native gate call; those counts are historical and are not credited to this audit.
+
+The complete new decoder stdin/input/argv/tool identity/stdout/stderr/exit records are retained in audit/subprocesses/001. Its 3,308,383-byte stdout belongs only to this new audit. The original fresh build's internal decoder raw transcripts were not preserved and are not reconstructed here. The original helper replayed the gate result from saved bytes and did not execute it.
+
+All 21 frozen audit files, the exact derived auditor and its source basis/replacements, actual durable job start/status/raw streams, the new package driver, and a copy of the actual decoder binary are included. The auditor initializes only standard-library ctypes before installing the project hooks; later CDLL/PyDLL/dlopen/dlsym and native calls are denied. Only the exact pinned objdump process and original linked-text input are allowed. Project-source/graph writes and unrelated subprocesses are rejected. No claim of a malicious report author's authenticity is made.
+
+Stable graph/source/tool bytes are referenced, not duplicated, from commit 46f26f4c7051bab0716ba2502dc946f5a301b0a4, validation/ext2-dir-fd-stat-owner-v1-20261222/objects-r1/raw-evidence.tar.xz (SHA256 086b5cb12fcddd3c95e221c4a7fbd218b64140c66ff37e440c486705e881f608). The exact published manifest is included. external-dependency.json maps every one of this audit's 303 source paths, 350 artifact paths and 16 qualification paths to a byte- and mode-equal member of that archive. All 415 external archive members and its 410 original-path payloads were independently reread during packaging.
+
+For restoration, obtain and verify the published graph archive and its pinned manifest, then restore each bound original path using external-dependency.json; source inputs map from formal-build-r1/inputs into the original project root. Preserve all original bytes and permissions. Restore this audit directory separately from audit/. No path in any historical report has been rewritten. A compatible Python standard library and host loader remain environment requirements; this is an evidence capsule, not a standalone runtime image.
+
+Only this R1 audit is qualified here. No production source, ABI, default image or paused privileged work was changed. The unrelated 523-call host campaign is outside this audit's counts and evidence.
