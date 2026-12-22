@@ -625,6 +625,7 @@ class RuntimeConsumerTests(unittest.TestCase):
 
 CURRENT_GUEST_CONSUMERS = (
     'anon_runtime', 'exec_fetch_runtime', 'ioctl_cloexec_runtime',
+    'large_directories',
     'mprotect_faults', 'mprotect_runtime', 'owned_fionread_runtime',
     'owned_fstat_runtime', 'owned_iovec_runtime', 'owned_open_runtime',
     'owned_pio_runtime', 'owned_piov2_runtime', 'owned_piov_runtime',
@@ -760,6 +761,47 @@ class CurrentGuestConsumerMainTests(unittest.TestCase):
         value = eval(compile(ast.Expression(values[0]), module.__file__, 'eval'),
                      module.__dict__, observed.exception.local_values)
         self.assertEqual(value, 101)
+
+    def test_large_directory_late_reread_failure_marks_report_failed(self):
+        """A late refusal revokes publication; both cases are mocked, with no subprocess."""
+        from contextlib import ExitStack
+        module = self.load_consumer('large_directories')
+        with tempfile.TemporaryDirectory(prefix='large-directory-late-refusal-') as directory:
+            root = Path(directory).resolve()
+            output, runtime_report = root / 'output', root / 'runtime-report.json'
+            args = module.argparse.Namespace(output=output, runtime_report=runtime_report,
+                qemu=root / 'qemu', qemu_binary=root / 'qemu-binary', fixture_only=False)
+            built = self.verified_fixture(module, 101)
+            case = dict(status='PASS', guest_boots=1,
+                        observations=dict(actual_syscalls=66, completed_returns=66))
+            with ExitStack() as stack:
+                verified = stack.enter_context(patch.object(module.support.runtime, 'verify_runtime', return_value=built))
+                stack.enter_context(patch.object(module.argparse.ArgumentParser, 'parse_args', return_value=args))
+                stack.enter_context(patch.object(module, 'source_paths', return_value=[]))
+                stack.enter_context(patch.object(module, 'executable', side_effect=lambda name: root / name))
+                stack.enter_context(patch.object(module.base, 'executable', side_effect=lambda name: root / name))
+                stack.enter_context(patch.object(module.support, 'identity', side_effect=lambda path:
+                    dict(path=str(path), bytes=0, sha256=module.QEMU_SHA256)))
+                stack.enter_context(patch.object(module, 'command', return_value=b'QEMU emulator version 10.0.13\n'))
+                cases = stack.enter_context(patch.object(module, 'run_case', side_effect=lambda *args: copy.deepcopy(case)))
+                stack.enter_context(patch.object(module, 'artifact_manifest', return_value={}))
+                reread = stack.enter_context(patch.object(module, 'verify_sources_and_tools',
+                    side_effect=[None, RuntimeError('injected final source reread failure')]))
+                stack.enter_context(patch.object(module.original, 'verify_inputs'))
+                external = stack.enter_context(patch.object(subprocess, 'Popen',
+                    side_effect=AssertionError('unexpected external execution')))
+                with self.assertRaisesRegex(RuntimeError, 'injected final source reread failure'):
+                    module.main()
+                verified.assert_called_once_with(runtime_report)
+                self.assertEqual(cases.call_count, 2)
+                self.assertEqual(reread.call_count, 2)
+                external.assert_not_called()
+            saved = json.loads((output / 'report.json').read_bytes())
+            self.assertEqual(saved['status'], 'FAIL')
+            self.assertFalse(saved['default_large_directory_qualified'])
+            self.assertFalse(saved['all_sources_tools_runtime_and_disks_reread'])
+            self.assertEqual((saved['guest_boots'], saved['actual_syscalls'], saved['completed_returns']), (2, 132, 132))
+            self.assertIn('injected final source reread failure', saved['error'])
 
 
 if __name__ == '__main__':

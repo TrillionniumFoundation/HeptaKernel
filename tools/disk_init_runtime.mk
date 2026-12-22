@@ -23,6 +23,8 @@ DISK_INIT_RUNTIME_REPORT ?=
 disk_init_runtime_report = $(if $(strip $(DISK_INIT_RUNTIME_REPORT)),$(DISK_INIT_RUNTIME_REPORT),$(DISK_INIT_RUNTIME_OUTPUT)/report.json)
 DISK_INIT_RUNTIME_TEST_OUTPUT ?= build/disk-init-runtime-guest
 DISK_INIT_RUNTIME_READONLY_OUTPUT ?= build/disk-init-runtime-readonly-guest
+DISK_INIT_LARGE_DIRECTORIES_TEST_OUTPUT ?= build/disk-init-large-directories-guest
+DISK_INIT_LARGE_DIRECTORIES_FIXTURE_OUTPUT ?= build/disk-init-large-directories-fixture
 DISK_INIT_RUNTIME_CACHE_TEST_OUTPUT ?= build/disk-init-runtime-cache-test
 DISK_INIT_BOOT_STACK_TEST_OUTPUT ?= build/disk-init-boot-stack-host
 DISK_INIT_EXEC_FETCH_TEST_OUTPUT ?= build/disk-init-exec-fetch-host
@@ -735,6 +737,17 @@ test-native-vfs-frame-bridge: disk-init-runtime
 	$(disk_init_runtime_consumer) tests/test_vfs_frame_bridge.py \
 	  --runtime-report "$(disk_init_runtime_report)" \
 	  --output "$(VFS_FRAME_BRIDGE_TEST_OUTPUT)"
+
+.PHONY: test-disk-init-large-directories test-disk-init-large-directories-fixture
+test-disk-init-large-directories: disk-init-runtime
+	$(disk_init_runtime_consumer) tests/test_disk_init_large_directories.py \
+	  --runtime-report "$(disk_init_runtime_report)" \
+	  --qemu "$(QEMU)" --qemu-binary "$(if $(strip $(QEMU_BINARY)),$(QEMU_BINARY),$(QEMU))" \
+	  --output "$(DISK_INIT_LARGE_DIRECTORIES_TEST_OUTPUT)"
+
+test-disk-init-large-directories-fixture:
+	$(PYTHON) -B tests/test_disk_init_large_directories.py --fixture-only \
+	  --output "$(DISK_INIT_LARGE_DIRECTORIES_FIXTURE_OUTPUT)"
 
 test-disk-init-runtime-readonly: disk-init-runtime
 	$(disk_init_runtime_consumer) tests/test_disk_init_runtime.py \
