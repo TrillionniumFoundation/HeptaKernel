@@ -3580,3 +3580,5 @@ include tools/disk_init_usercopy_nonblock_v1.mk
 include tools/default_task_callback_route_tls_v6.mk
 
 include tools/default_task_domain_bootstrap_v2.mk
+
+include tools/ext2_dir_owned_count_budget_cpl3.mk
