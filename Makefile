@@ -3578,3 +3578,5 @@ include tools/workspace_lease_v1.mk
 include tools/disk_init_usercopy_nonblock_v1.mk
 
 include tools/default_task_callback_route_tls_v6.mk
+
+include tools/default_task_domain_bootstrap_v2.mk

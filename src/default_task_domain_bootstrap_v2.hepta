@@ -1,0 +1,412 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_default_task_domain_bootstrap_v2)
+import native_default_task_domain_owner_init(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_default_task_domain_paging_init(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_default_task_domain_paging_check(readbuf,readbuf,readbuf) -> (u64) effects(read,trap)
+import native_default_task_domain_vm_state_init(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_default_task_domain_vm_state_check(readbuf,readbuf) -> (u64) effects(read,trap)
+fn native_default_task_domain_bootstrap_v2(config:readbuf,domain:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,domain:readbuf,bundle:mutbuf)
+  dbv1:u64 = call(config,domain,bundle) {"function":"db2_prepare"}
+  dbv2:u64 = const() {"value":0}
+  dbv3:bool = compare.eq(dbv1,dbv2)
+  branch dbv3 paging(config,bundle) refused(dbv1)
+block paging(paging_config:readbuf,paging_bundle:mutbuf)
+  dbv4:u64 = call(paging_config,paging_bundle) {"function":"db2_paging"}
+  dbv5:u64 = const() {"value":0}
+  dbv6:bool = compare.eq(dbv4,dbv5)
+  branch dbv6 vm(paging_config,paging_bundle) refused(dbv4)
+block vm(vm_config:readbuf,vm_bundle:mutbuf)
+  vm_v19:usize = const() {"value":122880}
+  vm_v20:usize = const() {"value":24704}
+  vm_v21:readbuf = borrow.read_range(vm_bundle,vm_v19,vm_v20)
+  vm_v22:usize = const() {"value":0}
+  vm_v23:usize = const() {"value":122880}
+  vm_v24:mutbuf = borrow.mut_range(vm_bundle,vm_v22,vm_v23)
+  vm_v25:u64 = call(vm_config,vm_v21,vm_v24) {"function":"native_default_task_domain_vm_state_init"}
+  _ = loan.end(vm_v24)
+  _ = loan.end(vm_v21)
+  dbv7:u64 = const() {"value":56}
+  dbv8:u64 = const() {"value":5}
+  dbv9:bool = call(vm_bundle,dbv7,dbv8,vm_v25) {"function":"db1_result"}
+  branch dbv9 finish(vm_config,vm_bundle) refused(vm_v25)
+block finish(finish_config:readbuf,finish_bundle:mutbuf)
+  dbv10:u64 = call(finish_config,finish_bundle) {"function":"db2_finish"}
+  ret(dbv10)
+block refused(failure:u64)
+  ret(failure)
+end
+fn db2_prepare(config:readbuf,domain:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,domain:readbuf,bundle:mutbuf)
+  dbv1:u64 = call(config,domain,bundle) {"function":"db1_preflight"}
+  dbv2:u64 = const() {"value":0}
+  dbv3:bool = compare.eq(dbv1,dbv2)
+  branch dbv3 begin(config,domain,bundle) refused(dbv1)
+block begin(c:readbuf,d:readbuf,b:mutbuf)
+  dbv4:u64 = call(c,b) {"function":"db1_receipt"}
+  dbv5:u64 = call(d,b) {"function":"db1_call_0"}
+  dbv6:u64 = const() {"value":32}
+  dbv7:u64 = const() {"value":2}
+  dbv8:bool = call(b,dbv6,dbv7,dbv5) {"function":"db1_result"}
+  branch dbv8 copy(d,b) refused(dbv5)
+block copy(copy_domain:readbuf,copy_bundle:mutbuf)
+  dbv9:u64 = call(copy_domain,copy_bundle) {"function":"db1_copy_domain"}
+  ret(dbv9)
+block refused(failure:u64)
+  ret(failure)
+end
+fn db2_paging(config:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,bundle:mutbuf)
+  dbv1:u64 = call(config,bundle) {"function":"db1_call_1"}
+  dbv2:u64 = const() {"value":40}
+  dbv3:u64 = const() {"value":3}
+  dbv4:bool = call(bundle,dbv2,dbv3,dbv1) {"function":"db1_result"}
+  branch dbv4 check(config,bundle) refused(dbv1)
+block check(check_config:readbuf,check_bundle:mutbuf)
+  dbv5:u64 = call(check_config,check_bundle) {"function":"db1_call_2"}
+  dbv6:u64 = const() {"value":48}
+  dbv7:u64 = const() {"value":4}
+  dbv8:bool = call(check_bundle,dbv6,dbv7,dbv5) {"function":"db1_result"}
+  ret(dbv5)
+block refused(failure:u64)
+  ret(failure)
+end
+fn db2_finish(config:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,bundle:mutbuf)
+  dbv1:u64 = call(config,bundle) {"function":"db1_call_4"}
+  dbv2:u64 = const() {"value":64}
+  dbv3:u64 = const() {"value":5}
+  dbv4:bool = call(bundle,dbv2,dbv3,dbv1) {"function":"db1_result"}
+  branch dbv4 ready(bundle) refused(dbv1)
+block ready(ready_bundle:mutbuf)
+  dbv5:u64 = const() {"value":0}
+  dbv6:u64 = const() {"value":147656}
+  dbv7:u64 = call(ready_bundle,dbv6,dbv5) {"function":"db1_put"}
+  dbv8:u64 = const() {"value":6}
+  dbv9:u64 = const() {"value":147608}
+  dbv10:u64 = call(ready_bundle,dbv9,dbv8) {"function":"db1_put"}
+  ret(dbv5)
+block refused(failure:u64)
+  ret(failure)
+end
+fn db1_preflight(config:readbuf,domain:readbuf,bundle:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(config:readbuf,domain:readbuf,bundle:mutbuf)
+  dbv1:bool = call(config,domain,bundle) {"function":"db1_shape"}
+  branch dbv1 config_ok(config,domain,bundle) invalid()
+block config_ok(c:readbuf,d:readbuf,b:mutbuf)
+  dbv2:bool = call(c) {"function":"db1_config"}
+  branch dbv2 slot(c,d,b) invalid()
+block slot(slot_config:readbuf,slot_domain:readbuf,slot_bundle:mutbuf)
+  dbv3:u64 = const() {"value":56}
+  dbv4:u64 = call(slot_config,dbv3) {"function":"db1_word"}
+  dbv5:u64 = const() {"value":16}
+  dbv6:u64 = call(slot_domain,dbv5) {"function":"db1_word"}
+  dbv7:bool = compare.eq(dbv4,dbv6)
+  branch dbv7 empty(slot_config,slot_domain,slot_bundle) scope()
+block empty(empty_config:readbuf,empty_domain:readbuf,empty_bundle:mutbuf)
+  dbv8:bool = call(empty_bundle) {"function":"db1_empty"}
+  branch dbv8 success() busy()
+block success()
+  dbv9:u64 = const() {"value":0}
+  ret(dbv9)
+block invalid()
+  dbv10:u64 = const() {"value":18446744073709551594}
+  ret(dbv10)
+block scope()
+  dbv11:u64 = const() {"value":18446744073709551521}
+  ret(dbv11)
+block busy()
+  dbv12:u64 = const() {"value":18446744073709551600}
+  ret(dbv12)
+end
+fn db1_shape(config:readbuf,domain:readbuf,bundle:mutbuf) -> (bool) effects() entry(start)
+block start(config:readbuf,domain:readbuf,bundle:mutbuf)
+  dbv1:usize = buffer.len(config)
+  dbv2:usize = const() {"value":64}
+  dbv3:bool = compare.eq(dbv1,dbv2)
+  dbv4:usize = buffer.len(domain)
+  dbv5:usize = const() {"value":16384}
+  dbv6:bool = compare.eq(dbv4,dbv5)
+  dbv7:usize = buffer.len(bundle)
+  dbv8:usize = const() {"value":163840}
+  dbv9:bool = compare.eq(dbv7,dbv8)
+  dbv10:bool = bool.and(dbv3,dbv6)
+  dbv11:bool = bool.and(dbv10,dbv9)
+  ret(dbv11)
+end
+fn db1_config(config:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(config:readbuf)
+  dbv1:u64 = const() {"value":0}
+  dbv2:u64 = call(config,dbv1) {"function":"db1_word"}
+  dbv3:u64 = const() {"value":8}
+  dbv4:u64 = call(config,dbv3) {"function":"db1_word"}
+  dbv5:u64 = const() {"value":16}
+  dbv6:u64 = call(config,dbv5) {"function":"db1_word"}
+  dbv7:u64 = const() {"value":24}
+  dbv8:u64 = call(config,dbv7) {"function":"db1_word"}
+  dbv9:u64 = const() {"value":32}
+  dbv10:u64 = call(config,dbv9) {"function":"db1_word"}
+  dbv11:u64 = const() {"value":40}
+  dbv12:u64 = call(config,dbv11) {"function":"db1_word"}
+  dbv13:u64 = const() {"value":48}
+  dbv14:u64 = call(config,dbv13) {"function":"db1_word"}
+  dbv15:u64 = const() {"value":56}
+  dbv16:u64 = call(config,dbv15) {"function":"db1_word"}
+  dbv17:u64 = const() {"value":0}
+  dbv18:u64 = const() {"value":4095}
+  dbv19:u64 = const() {"value":1048576}
+  dbv20:u64 = const() {"value":6156288}
+  dbv21:u64 = const() {"value":163840}
+  dbv22:u64 = int.add.wrap(dbv14,dbv21)
+  dbv23:u64 = const() {"value":1}
+  dbv24:bool = compare.eq(dbv2,dbv23)
+  dbv25:bool = compare.eq(dbv4,dbv19)
+  dbv26:bool = compare.gt(dbv6,dbv19)
+  dbv27:bool = compare.le(dbv6,dbv20)
+  dbv28:u64 = bit.and(dbv6,dbv18)
+  dbv29:bool = compare.eq(dbv28,dbv17)
+  dbv30:bool = compare.ge(dbv14,dbv19)
+  dbv31:u64 = bit.and(dbv14,dbv18)
+  dbv32:bool = compare.eq(dbv31,dbv17)
+  dbv33:bool = compare.gt(dbv22,dbv14)
+  dbv34:bool = compare.le(dbv22,dbv6)
+  dbv35:u64 = const() {"value":1}
+  dbv36:bool = compare.le(dbv16,dbv35)
+  dbv37:u64 = const() {"value":122880}
+  dbv38:u64 = int.add.wrap(dbv14,dbv37)
+  dbv39:bool = compare.eq(dbv8,dbv38)
+  dbv40:u64 = const() {"value":151552}
+  dbv41:u64 = int.add.wrap(dbv14,dbv40)
+  dbv42:bool = compare.eq(dbv10,dbv41)
+  dbv43:u64 = const() {"value":159744}
+  dbv44:u64 = int.add.wrap(dbv14,dbv43)
+  dbv45:bool = compare.eq(dbv12,dbv44)
+  dbv46:bool = bool.and(dbv24,dbv25)
+  dbv47:bool = bool.and(dbv46,dbv26)
+  dbv48:bool = bool.and(dbv47,dbv27)
+  dbv49:bool = bool.and(dbv48,dbv29)
+  dbv50:bool = bool.and(dbv49,dbv30)
+  dbv51:bool = bool.and(dbv50,dbv32)
+  dbv52:bool = bool.and(dbv51,dbv33)
+  dbv53:bool = bool.and(dbv52,dbv34)
+  dbv54:bool = bool.and(dbv53,dbv36)
+  dbv55:bool = bool.and(dbv54,dbv39)
+  dbv56:bool = bool.and(dbv55,dbv42)
+  dbv57:bool = bool.and(dbv56,dbv45)
+  ret(dbv57)
+end
+fn db1_empty(bundle:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(bundle:mutbuf)
+  first:usize = const() {"value":0}
+  jump scan(bundle,first)
+block scan(scan_bundle:mutbuf,index:usize)
+  limit:usize = const() {"value":163840}
+  more:bool = compare.lt(index,limit)
+  branch more byte(scan_bundle,index) yes()
+block byte(byte_bundle:mutbuf,at:usize)
+  value:u8 = buffer.load(byte_bundle,at)
+  zero:u8 = const() {"value":0}
+  clear:bool = compare.eq(value,zero)
+  branch clear advance(byte_bundle,at) no()
+block advance(next_bundle:mutbuf,old:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(old,one)
+  jump scan(next_bundle,next)
+block yes()
+  yes_value:bool = const() {"value":true}
+  ret(yes_value)
+block no()
+  no_value:bool = const() {"value":false}
+  ret(no_value)
+end
+fn db1_copy_domain(domain:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(domain:readbuf,bundle:mutbuf)
+  first:usize = const() {"value":0}
+  jump copy(domain,bundle,first)
+block copy(copy_domain:readbuf,copy_bundle:mutbuf,index:usize)
+  count:usize = const() {"value":16384}
+  more:bool = compare.lt(index,count)
+  branch more byte(copy_domain,copy_bundle,index) done()
+block byte(byte_domain:readbuf,byte_bundle:mutbuf,at:usize)
+  value:u8 = buffer.load(byte_domain,at)
+  base:usize = const() {"value":40960}
+  to:usize = int.add.wrap(base,at)
+  _ = buffer.store(byte_bundle,to,value)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,one)
+  jump copy(byte_domain,byte_bundle,next)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn db1_receipt(config:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,bundle:mutbuf)
+  dbv1:u64 = const() {"value":1}
+  dbv2:u64 = const() {"value":147592}
+  dbv3:u64 = call(bundle,dbv2,dbv1) {"function":"db1_put"}
+  dbv4:u64 = const() {"value":163840}
+  dbv5:u64 = const() {"value":147600}
+  dbv6:u64 = call(bundle,dbv5,dbv4) {"function":"db1_put"}
+  dbv7:u64 = const() {"value":1}
+  dbv8:u64 = const() {"value":147608}
+  dbv9:u64 = call(bundle,dbv8,dbv7) {"function":"db1_put"}
+  dbv10:u64 = const() {"value":18446744073709551501}
+  dbv11:u64 = const() {"value":147616}
+  dbv12:u64 = call(bundle,dbv11,dbv10) {"function":"db1_put"}
+  dbv13:u64 = const() {"value":18446744073709551501}
+  dbv14:u64 = const() {"value":147624}
+  dbv15:u64 = call(bundle,dbv14,dbv13) {"function":"db1_put"}
+  dbv16:u64 = const() {"value":18446744073709551501}
+  dbv17:u64 = const() {"value":147632}
+  dbv18:u64 = call(bundle,dbv17,dbv16) {"function":"db1_put"}
+  dbv19:u64 = const() {"value":18446744073709551501}
+  dbv20:u64 = const() {"value":147640}
+  dbv21:u64 = call(bundle,dbv20,dbv19) {"function":"db1_put"}
+  dbv22:u64 = const() {"value":18446744073709551501}
+  dbv23:u64 = const() {"value":147648}
+  dbv24:u64 = call(bundle,dbv23,dbv22) {"function":"db1_put"}
+  dbv25:u64 = const() {"value":18446744073709551501}
+  dbv26:u64 = const() {"value":147656}
+  dbv27:u64 = call(bundle,dbv26,dbv25) {"function":"db1_put"}
+  dbv28:u64 = const() {"value":56}
+  dbv29:u64 = call(config,dbv28) {"function":"db1_word"}
+  dbv30:u64 = const() {"value":147664}
+  dbv31:u64 = call(bundle,dbv30,dbv29) {"function":"db1_put"}
+  dbv32:u64 = const() {"value":48}
+  dbv33:u64 = call(config,dbv32) {"function":"db1_word"}
+  dbv34:u64 = const() {"value":147672}
+  dbv35:u64 = call(bundle,dbv34,dbv33) {"function":"db1_put"}
+  dbv36:u64 = const() {"value":24}
+  dbv37:u64 = call(config,dbv36) {"function":"db1_word"}
+  dbv38:u64 = const() {"value":147680}
+  dbv39:u64 = call(bundle,dbv38,dbv37) {"function":"db1_put"}
+  dbv40:u64 = const() {"value":32}
+  dbv41:u64 = call(config,dbv40) {"function":"db1_word"}
+  dbv42:u64 = const() {"value":147688}
+  dbv43:u64 = call(bundle,dbv42,dbv41) {"function":"db1_put"}
+  dbv44:u64 = const() {"value":40}
+  dbv45:u64 = call(config,dbv44) {"function":"db1_word"}
+  dbv46:u64 = const() {"value":147696}
+  dbv47:u64 = call(bundle,dbv46,dbv45) {"function":"db1_put"}
+  dbv48:u64 = const() {"value":16}
+  dbv49:u64 = call(config,dbv48) {"function":"db1_word"}
+  dbv50:u64 = const() {"value":147704}
+  dbv51:u64 = call(bundle,dbv50,dbv49) {"function":"db1_put"}
+  dbv52:u64 = const() {"value":3544425606349472324}
+  dbv53:u64 = const() {"value":147584}
+  dbv54:u64 = call(bundle,dbv53,dbv52) {"function":"db1_put"}
+  dbv55:u64 = const() {"value":0}
+  ret(dbv55)
+end
+fn db1_result(bundle:mutbuf,at:u64,phase:u64,status:u64) -> (bool) effects(write,trap) entry(start)
+block start(bundle:mutbuf,at:u64,phase:u64,status:u64)
+  dbv56:u64 = const() {"value":147584}
+  dbv57:u64 = int.add.wrap(dbv56,at)
+  dbv58:u64 = call(bundle,dbv57,status) {"function":"db1_put"}
+  dbv59:u64 = const() {"value":0}
+  dbv60:bool = compare.eq(status,dbv59)
+  branch dbv60 success(bundle,phase) refused(bundle,status)
+block success(ok_bundle:mutbuf,ok_phase:u64)
+  dbv61:u64 = const() {"value":147608}
+  dbv62:u64 = call(ok_bundle,dbv61,ok_phase) {"function":"db1_put"}
+  dbv63:bool = const() {"value":true}
+  ret(dbv63)
+block refused(bad_bundle:mutbuf,bad_status:u64)
+  dbv64:u64 = const() {"value":147656}
+  dbv65:u64 = call(bad_bundle,dbv64,bad_status) {"function":"db1_put"}
+  dbv66:u64 = const() {"value":7}
+  dbv67:u64 = const() {"value":147608}
+  dbv68:u64 = call(bad_bundle,dbv67,dbv66) {"function":"db1_put"}
+  dbv69:bool = const() {"value":false}
+  ret(dbv69)
+end
+fn db1_call_0(domain:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(domain:readbuf,bundle:mutbuf)
+  dbv1:usize = const() {"value":4096}
+  dbv2:usize = const() {"value":4640}
+  dbv3:mutbuf = borrow.mut_range(bundle,dbv1,dbv2)
+  dbv4:u64 = call(domain,dbv3) {"function":"native_default_task_domain_owner_init"}
+  _ = loan.end(dbv3)
+  ret(dbv4)
+end
+fn db1_call_1(config:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,bundle:mutbuf)
+  dbv5:usize = const() {"value":0}
+  dbv6:usize = const() {"value":65600}
+  dbv7:readbuf = borrow.read_range(bundle,dbv5,dbv6)
+  dbv8:usize = const() {"value":122880}
+  dbv9:usize = const() {"value":24704}
+  dbv10:mutbuf = borrow.mut_range(bundle,dbv8,dbv9)
+  dbv11:u64 = call(config,dbv7,dbv10) {"function":"native_default_task_domain_paging_init"}
+  _ = loan.end(dbv10)
+  _ = loan.end(dbv7)
+  ret(dbv11)
+end
+fn db1_call_2(config:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,bundle:mutbuf)
+  dbv12:usize = const() {"value":0}
+  dbv13:usize = const() {"value":65600}
+  dbv14:readbuf = borrow.read_range(bundle,dbv12,dbv13)
+  dbv15:usize = const() {"value":122880}
+  dbv16:usize = const() {"value":24704}
+  dbv17:readbuf = borrow.read_range(bundle,dbv15,dbv16)
+  dbv18:u64 = call(config,dbv14,dbv17) {"function":"native_default_task_domain_paging_check"}
+  _ = loan.end(dbv17)
+  _ = loan.end(dbv14)
+  ret(dbv18)
+end
+fn db1_call_4(config:readbuf,bundle:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,bundle:mutbuf)
+  dbv26:usize = const() {"value":0}
+  dbv27:usize = const() {"value":122880}
+  dbv28:readbuf = borrow.read_range(bundle,dbv26,dbv27)
+  dbv29:u64 = call(config,dbv28) {"function":"native_default_task_domain_vm_state_check"}
+  _ = loan.end(dbv28)
+  ret(dbv29)
+end
+fn db1_word(v0:readbuf,v1:u64) -> (u64) effects(read,trap) entry(b0)
+block b0(v0:readbuf,v1:u64)
+  v2:u64 = const() {"value":0}
+  jump b1(v0,v1,v2,v2)
+block b1(v3:readbuf,v4:u64,v5:u64,v6:u64)
+  v7:u64 = const() {"value":8}
+  v8:bool = compare.lt(v6,v7)
+  branch v8 b2(v3,v4,v5,v6) b3(v3,v5)
+block b2(v9:readbuf,v10:u64,v11:u64,v12:u64)
+  v17:u64 = int.add.wrap(v10,v12)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = buffer.load(v9,v18)
+  v20:u64 = int.cast(v19) {"mode":"wrap"}
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(v12,v21)
+  v23:u64 = int.shl.checked(v20,v22)
+  v24:u64 = bit.or(v11,v23)
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(v12,v25)
+  jump b1(v9,v10,v24,v26)
+block b3(v13:readbuf,v15:u64)
+  ret(v15)
+end
+fn db1_put(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(write,trap) entry(start)
+block start(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  jump loop(v0,v1,v2,v3)
+block loop(v4:mutbuf,v5:u64,v6:u64,v7:u64)
+  v8:u64 = const() {"value":8}
+  v9:bool = compare.lt(v7,v8)
+  branch v9 body(v4,v5,v6,v7) done()
+block body(v10:mutbuf,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.shr.checked(v12,v15)
+  v17:u8 = int.cast(v16) {"mode":"wrap"}
+  v18:u64 = int.add.wrap(v11,v13)
+  v19:usize = int.cast(v18) {"mode":"wrap"}
+  _ = buffer.store(v10,v19,v17)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.add.wrap(v13,v20)
+  jump loop(v10,v11,v12,v21)
+block done()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+end
