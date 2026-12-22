@@ -1,0 +1,112 @@
+name: Native HIA root-stat successors and current-image sources
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/path-stat-root-current.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+  pull_request:
+    paths:
+      - .github/workflows/path-stat-root-current.yml
+      - Makefile
+      - compatibility/**
+      - src/**
+      - tests/**
+      - tools/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: path-stat-root-current-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-successors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out kernel sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check out the locked core authoring tree
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta-core
+          persist-credentials: false
+      - name: Check out the locked kernel compiler tree
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 565ee9bb13c06e6aaf748611747617379b76c4c2
+          path: .toolchain/hepta-kernel
+          persist-credentials: false
+      - name: Require native assembler and linker tools
+        run: |
+          command -v cc
+          command -v as
+          command -v ld
+          command -v nm
+      - name: Check native source derivations, complete ELF bindings and guest oracles
+        run: |
+          mkdir -p build/root-stat-source-logs
+          set -o pipefail
+          python3 -I -S -B tests/test_disk_init_path_stat_root_successor_author.py 2>&1 | tee build/root-stat-source-logs/successor.txt
+          python3 -I -S -B tests/test_disk_init_path_stat_root_current_support.py 2>&1 | tee build/root-stat-source-logs/image.txt
+          python3 -I -S -B tests/test_disk_init_path_stat_root_current_transport.py 2>&1 | tee build/root-stat-source-logs/transport.txt
+          make test-disk-init-path-stat-root-current-source 2>&1 | tee build/root-stat-source-logs/consumer.txt
+      - name: Reproduce the locked native compiler profiles
+        run: |
+          python3 -I -S -B tools/bootstrap_hia.py \
+            --root .toolchain/hepta-core --output build/root-stat-successor-core-compiler
+          python3 -I -S -B tools/bootstrap_hia_kernel.py \
+            --root .toolchain/hepta-kernel --output build/root-stat-successor-kernel-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_views.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/root-stat-successor-kernel-compiler \
+            --output build/root-stat-successor-views-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_subviews.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/root-stat-successor-kernel-compiler \
+            --output build/root-stat-successor-subviews-compiler
+          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/root-stat-successor-kernel-compiler \
+            --output build/root-stat-successor-disjoint-compiler
+          python3 -I -S -B tools/bootstrap_hia_user_views.py \
+            --root .toolchain/hepta-core \
+            --kernel-compiler-dir build/root-stat-successor-kernel-compiler \
+            --views-compiler-dir build/root-stat-successor-views-compiler \
+            --subviews-compiler-dir build/root-stat-successor-subviews-compiler \
+            --disjoint-compiler-dir build/root-stat-successor-disjoint-compiler \
+            --core-compiler build/root-stat-successor-core-compiler/native-compiler \
+            --output build/root-stat-successor-user-views-compiler
+      - name: Compile both native HIA successor profiles twice
+        run: |
+          make build-native-path-stat-root-successor \
+            HEPTA_LINK_DISJOINT_COMPILER_DIR="$GITHUB_WORKSPACE/build/root-stat-successor-disjoint-compiler" \
+            HEPTA_USER_VIEWS_COMPILER_DIR="$GITHUB_WORKSPACE/build/root-stat-successor-user-views-compiler"
+      - name: Independently verify complete native source and compiler receipts
+        run: |
+          make verify-native-path-stat-root-successor \
+            PATH_STAT_ROOT_SUCCESSOR_REPORT="$GITHUB_WORKSPACE/build/path-stat-root-successor-native/report.json"
+      - name: Retain compiler, native-object and source-fixture evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: heptakernel-root-stat-successors-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            build/root-stat-successor-*-compiler/
+            build/path-stat-root-successor-native/
+            build/root-stat-source-logs/
