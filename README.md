@@ -12,6 +12,23 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Typed directory fstat host qualification — 2026-12-22
+
+The [versioned HIA directory owner](docs/native-ext2-dir-fd-stat-owner-v1.md)
+now reads admitted ext2 inode metadata and publishes the 144-byte x86-64 stat
+prefix. Its five-object graph passes the unchanged 65,536-byte standalone
+stack budget. [Complete native and saved evidence](validation/ext2-dir-fd-stat-owner-v1-20261222/host-r1/README.md)
+retains **523 actual host calls**, including seven continuous 26-call descriptor
+lifecycles, and all 835 compressed full-buffer files. Saved replay checks the
+original observations with zero new library loads or HIA calls.
+
+The independent reference covers metadata, refusal ordering, shared cursors,
+close/reuse and six directory variants from three complete ext2 images.
+Success preserves the complete context and output suffix; refusals preserve
+the complete output. Default FD/image-lifetime integration and faultable user
+publication remain open. The full-Linux ledger keeps this component scope
+under `IN_PROGRESS`.
+
 ## Owned directory copyout execution — 2026-12-22
 
 The [HIA copyout coordinator](docs/native-ext2-dir-owned-copyout.md) now composes
@@ -947,8 +964,8 @@ The [memory admission integration guide](https://github.com/TrillionniumFoundati
 connects those source-bound results to the missing process/MM ownership,
 coherent policy capture and active-runtime requirements.
 
-The [coverage ledger](compatibility/coverage.json) records **40 syscall rows
-in progress and 382 not implemented**; `brk` remains bounded preparation and
+The [coverage ledger](compatibility/coverage.json) records **41 syscall rows
+in progress and 381 not implemented**; `brk` remains bounded preparation and
 `getrusage` remains supplied-accounting component work.
 No complete syscall obligation is accepted. All **17 whole-system gates,
 422 x86 syscall-table rows and 347 source-family obligations** remain pending

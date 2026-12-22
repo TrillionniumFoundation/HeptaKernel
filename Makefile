@@ -3593,3 +3593,6 @@ include tools/directory_workspace327_owner_v2_alias_retire.mk
 
 # Fixed 64 MiB HIA snapshot for separately qualified directory lease callers.
 include tools/x86_virtio_blk_snapshot64.mk
+
+# Ordinary directory metadata host qualification; explicit versioned entry points.
+include tools/ext2_dir_fd_stat_owner_v1.mk
