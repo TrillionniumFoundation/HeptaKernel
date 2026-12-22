@@ -1,0 +1,6 @@
+# Unified owner guest CI: enclosing deadline correction
+The locally validated r1 workflow added three stages but kept the original 180-minute job deadline. All logged stage budgets now sum to 185 minutes, before the 10-minute archive stage. This independent correction changes only the enclosing job timeout from 180 to 210 minutes, covering all existing stage deadlines, archival, and 15 minutes of preparation allowance. No individual stage budget, command, shell/Python block, compiler gate, source binding, permission, concurrency rule, or archive rule changes.
+
+Six actual source/control checks passed against the exact frozen r1 candidate. All 25 stage blocks are byte-identical. New execution counts are zero HIA compiles, zero native calls, zero QEMU commands, zero guest boots and zero hosted workflows. The r1 packet retains the actual 12 source/CLI controls, full runtime restoration and three non-guest QEMU probes; none are counted again.
+
+The complete r2 source, before/after workflow bytes, control program, original command/stdout/stderr/status and report are in this archive. The referenced immutable r1 archive and its manifest/readback are a separate required evidence dependency. This is a local configuration validation; GitHub Actions execution remains future work after publication.

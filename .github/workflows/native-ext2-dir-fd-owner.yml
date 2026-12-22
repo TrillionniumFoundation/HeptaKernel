@@ -1,4 +1,4 @@
-name: Native ext2 directory owner and copyout transactions
+name: Native ext2 directory owner, transactions and guests
 
 on:
   workflow_dispatch:
@@ -9,6 +9,21 @@ on:
       - src/ext2_dir_fd_owner.hepta
       - tools/author_ext2_dir_fd_owner.py
       - tests/*ext2_dir_fd_owner*.py
+      - tests/fixtures/x86_ext2_dir_fd_owner.S
+      - tests/fixtures/x86_ext2_dir_emit.S
+      - tests/fixtures/x86_ext2_dir_emit.ld
+      - tests/ext2_dir_emit_guest_support.py
+      - tests/test_x86_ext2_dir_emit.py
+      - tests/ext2_virtio_support.py
+      - tests/virtio_blk_legacy_support.py
+      - tests/test_x86_virtio_blk_legacy.py
+      - src/x86_virtio_blk_snapshot.hepta
+      - src/x86_virtio_blk_legacy_access.hepta
+      - tools/build_hia_virtio_snapshot.py
+      - compatibility/x86-virtio-blk-legacy-access-abi.json
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/archive-parts.json
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/manifest.json
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/raw-evidence.tar.xz.part-*
       - compatibility/native-ext2-dir-fd-owner-*.json
       - src/ext2_dir_owned_*.hepta
       - tools/author_ext2_dir_owned_*.py
@@ -56,6 +71,21 @@ on:
       - src/ext2_dir_fd_owner.hepta
       - tools/author_ext2_dir_fd_owner.py
       - tests/*ext2_dir_fd_owner*.py
+      - tests/fixtures/x86_ext2_dir_fd_owner.S
+      - tests/fixtures/x86_ext2_dir_emit.S
+      - tests/fixtures/x86_ext2_dir_emit.ld
+      - tests/ext2_dir_emit_guest_support.py
+      - tests/test_x86_ext2_dir_emit.py
+      - tests/ext2_virtio_support.py
+      - tests/virtio_blk_legacy_support.py
+      - tests/test_x86_virtio_blk_legacy.py
+      - src/x86_virtio_blk_snapshot.hepta
+      - src/x86_virtio_blk_legacy_access.hepta
+      - tools/build_hia_virtio_snapshot.py
+      - compatibility/x86-virtio-blk-legacy-access-abi.json
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/archive-parts.json
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/manifest.json
+      - validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/raw-evidence.tar.xz.part-*
       - compatibility/native-ext2-dir-fd-owner-*.json
       - src/ext2_dir_owned_*.hepta
       - tools/author_ext2_dir_owned_*.py
@@ -108,7 +138,7 @@ concurrency:
 jobs:
   native-directory-owner:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 210
     defaults:
       run:
         shell: bash
@@ -183,6 +213,8 @@ jobs:
           command -v as
           command -v ld
           command -v nm
+          command -v objcopy
+          command -v objdump
       - name: Capture exact source, lock and host-tool identities
         id: inputs
         run: |
@@ -193,6 +225,7 @@ jobs:
           output = root / "build/ext2-dirfd-ci"
           sys.path[:0] = [str(root / "tests"), str(root / "tools")]
           import ext2_dir_fd_owner_support as native
+          import ext2_dir_fd_owner_guest_support as guest
           import ext2_dir_owned_enumeration_support as enumeration
           import test_ext2_dir_owned_field_plan as field_plan
           import bootstrap_hia_link_views as views
@@ -207,14 +240,19 @@ jobs:
           def capture(arguments):
               result = subprocess.run(arguments, check=True, capture_output=True)
               return result.stdout
-          sources = set(native.source_paths()) | set(enumeration.source_paths()) | set(field_plan.source_paths()) | set(views.input_paths()) | set(subviews.input_paths()) | set(disjoint.input_paths())
+          sources = set(native.source_paths()) | set(guest.source_paths()) | set(enumeration.source_paths()) | set(field_plan.source_paths()) | set(views.input_paths()) | set(subviews.input_paths()) | set(disjoint.input_paths())
           sources.update(root / name for name in (
               ".github/workflows/native-ext2-dir-fd-owner.yml",
               "tools/bootstrap_hia.py", "tools/bootstrap_hia_kernel_checked.py",
               "tools/bootstrap_hia_kernel.py", "tools/bootstrap_hia_link_scalar.py",
               "tools/bootstrap_hia_link_views.py", "tools/bootstrap_hia_link_subviews.py",
               "tools/bootstrap_hia_link_disjoint.py", "tools/hia_link_scalar_overlay.py",
-              "tools/hia_link_views_overlay.py", "tests/test_linux_dirent64_batch_records.py"))
+              "tools/hia_link_views_overlay.py", "tests/test_linux_dirent64_batch_records.py",
+              "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/archive-parts.json",
+              "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/manifest.json",
+              "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/raw-evidence.tar.xz.part-00",
+              "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/raw-evidence.tar.xz.part-01",
+              "validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2/raw-evidence.tar.xz.part-02"))
           rows = {}
           for path in sorted(sources):
               relative = path.relative_to(root)
@@ -241,7 +279,7 @@ jobs:
           report = dict(schema="heptakernel.ext2-dir-fd-owner-ci-inputs.v1", sources=rows,
                         repositories=repositories, python=dict(version=sys.version, executable=identity(sys.executable)),
                         platform=list(platform.uname()), contract=native.check_contract(),
-                        host_tools={name: identity(shutil.which(name)) for name in ("timeout", "cc", "as", "ld", "nm", "git")},
+                        host_tools={name: identity(shutil.which(name)) for name in ("timeout", "cc", "as", "ld", "nm", "objcopy", "objdump", "git")},
                         new_native_calls=0, new_guest_executions=0)
           raw = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
           (output / "environment/inputs.json").write_bytes(raw)
@@ -336,6 +374,141 @@ jobs:
             python3 -I -S -B tests/test_ext2_dir_owned_field_plan.py \
             --verify-only build/ext2-dirfd-ci/field-native/report.json \
             --output build/ext2-dirfd-ci/field-saved
+      - name: Restore and qualify the exact published QEMU runtime
+        run: |
+          cat > build/ext2-dirfd-ci/restore-qemu.py <<'PY'
+          #!/usr/bin/env python3
+          """Restore the published pinned runtime; never substitute the host's QEMU."""
+          from pathlib import Path,PurePosixPath
+          import hashlib,io,json,stat,subprocess,sys,tarfile
+          if not __debug__ or sys.flags.optimize:
+              raise SystemExit('Qualified runtime restoration requires assertions')
+          ROOT=Path.cwd().resolve()
+          BASE=ROOT/'validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2'
+          OUTPUT=ROOT/'build/ext2-dirfd-ci/qualified-qemu'
+          PARTS=(
+           ('raw-evidence.tar.xz.part-00',9000000,'68be296ee22fe5518f103cefd4d02b8c2784789bc130bddf668e3283ce8f8fc5'),
+           ('raw-evidence.tar.xz.part-01',9000000,'4a8e2d08aac247c5cf61343092c58e44fbd161bcd379653d1e7ee79bd6830475'),
+           ('raw-evidence.tar.xz.part-02',6656740,'e68d39f9975909c50272395ad54aad0370a849b69570841c78157908355355ad'))
+          PREFIX='payload/r2/qualified-qemu/runtime/'
+          sha=lambda raw:hashlib.sha256(raw).hexdigest()
+          def receipt(path):
+              raw=path.read_bytes()
+              return dict(path=str(path),bytes=len(raw),sha256=sha(raw),mode=stat.S_IMODE(path.stat().st_mode))
+          def collect_parts(directory):
+              chunks=[]
+              for name,size,digest in PARTS:
+                  raw=(directory/name).read_bytes()
+                  assert len(raw)==size and sha(raw)==digest,('base archive part',name)
+                  chunks.append(raw)
+              raw=b''.join(chunks)
+              assert len(raw)==24656740 and sha(raw)=='5cb1129133fba5adec971ff8be7b83071876aec6996eeed768d42c5da793280e'
+              return raw
+          def run():
+              OUTPUT.mkdir(parents=True,exist_ok=False)
+              report=dict(schema='heptakernel.directory-guest-ci-qemu-restore.v1',status='FAIL',
+                  source_capsule_commit='5221dd884bb907741b63c73abfa0c52c34668330',
+                  actual_guest_executions=0,actual_hia_compilations=0,actual_owner_calls=0,probes=[])
+              try:
+                  raw=collect_parts(BASE)
+                  manifest_raw=(BASE/'manifest.json').read_bytes()
+                  assert sha(manifest_raw)=='8e8b36d58258bc764c558de9c348e00f12d442fec3e3cc71a959c36a07bf4deb'
+                  manifest=json.loads(manifest_raw)
+                  assert manifest['schema']=='heptakernel.native-ext2-dir-fd-owner-guest-raw.v1'
+                  files=manifest['files']
+                  assert manifest['file_count']==len(files)==1503
+                  assert manifest['payload_bytes']==sum(row['bytes'] for row in files.values())==1122304460
+                  selected={n:row for n,row in files.items() if n.startswith(PREFIX)}
+                  assert len(selected)==171
+                  seen=set();runtime=OUTPUT/'runtime';runtime.mkdir()
+                  with tarfile.open(fileobj=io.BytesIO(raw),mode='r|xz') as tar:
+                      for member in tar:
+                          name=PurePosixPath(member.name)
+                          assert not name.is_absolute() and '..' not in name.parts and member.name not in seen
+                          seen.add(member.name)
+                          assert member.isfile() and not member.issym() and not member.islnk()
+                          if member.name=='manifest.json':
+                              assert tar.extractfile(member).read()==manifest_raw
+                              continue
+                          row=files[member.name]
+                          assert member.size==row['bytes'] and member.mode==row['mode']
+                          h=hashlib.sha256();target=None
+                          if member.name in selected:
+                              target=runtime/member.name[len(PREFIX):]
+                              target.parent.mkdir(parents=True,exist_ok=True)
+                              assert not target.exists()
+                          with tar.extractfile(member) as stream:
+                              destination=target.open('wb') if target else None
+                              try:
+                                  for chunk in iter(lambda:stream.read(1048576),b''):
+                                      h.update(chunk)
+                                      if destination is not None:destination.write(chunk)
+                              finally:
+                                  if destination is not None:destination.close()
+                          assert h.hexdigest()==row['sha256']
+                          if target is not None:target.chmod(row['mode'])
+                  assert seen==set(files)|{'manifest.json'}
+                  sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tools')]
+                  import test_x86_ext2_dir_fd_owner as guest
+                  launcher=runtime/'run-qemu';binary=runtime/'usr/bin/qemu-system-x86_64'
+                  report['qualification']=guest.qemu_qualification(launcher,binary)
+                  probes=[('version',[str(launcher),'--version'],None)]
+                  for machine,nic in (('pc','e1000'),('q35','e1000e')):
+                      probes.append((machine,[str(launcher),'-machine',machine+',accel=tcg','-m','64M',
+                          '-display','none','-serial','none','-monitor','stdio','-S','-nic','none',
+                          '-device',nic+',romfile=efi-'+nic+'.rom'],b'quit\n'))
+                  for name,argv,stdin in probes:
+                      directory=OUTPUT/name;directory.mkdir()
+                      (directory/'command.json').write_text(json.dumps(dict(argv=argv,
+                          timeout_seconds=30,stdin_hex=stdin.hex() if stdin is not None else None),indent=2)+'\n')
+                      try:
+                          result=subprocess.run(argv,input=stdin,capture_output=True,timeout=30)
+                      except subprocess.TimeoutExpired as error:
+                          (directory/'stdout').write_bytes(error.stdout or b'')
+                          (directory/'stderr').write_bytes(error.stderr or b'')
+                          (directory/'status.json').write_text(json.dumps(dict(status='FAIL',timed_out=True))+'\n')
+                          raise
+                      (directory/'stdout').write_bytes(result.stdout);(directory/'stderr').write_bytes(result.stderr)
+                      (directory/'status.json').write_text(json.dumps(dict(returncode=result.returncode,timed_out=False))+'\n')
+                      report['probes'].append(dict(name=name,returncode=result.returncode,
+                          stdout=receipt(directory/'stdout'),stderr=receipt(directory/'stderr'),
+                          cpu_paused=name!='version',guest_executions=0))
+                      assert result.returncode==0,(name,result.returncode)
+                      if name=='version':
+                          assert result.stdout.decode()==json.loads((runtime/'manifest.json').read_bytes())['version']
+                  assert guest.qemu_qualification(launcher,binary)==report['qualification']
+                  report.update(status='PASS',verified_archive_members=len(seen),restored_runtime_files=171,
+                      all_base_member_bytes_sizes_modes_verified=True,complete_runtime_reread=True,
+                      parts=[receipt(BASE/name) for name,_,_ in PARTS],base_manifest=receipt(BASE/'manifest.json'))
+              except BaseException as error:
+                  report['error']=repr(error)
+                  raise
+              finally:
+                  (OUTPUT/'report.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+              print(json.dumps(dict(status=report['status'],archive_members=len(seen),
+                  runtime_files=171,actual_guest_executions=0),sort_keys=True))
+          if __name__=='__main__':
+              run()
+          PY
+          bash build/ext2-dirfd-ci/run-stage.sh qemu-runtime 300 \
+            python3 -I -S -B build/ext2-dirfd-ci/restore-qemu.py
+      - name: Execute the original lifecycle and complete directory walks in twelve real guests
+        run: |
+          bash build/ext2-dirfd-ci/run-stage.sh guest-fresh 1800 \
+            python3 -I -S -B tests/test_x86_ext2_dir_fd_owner.py \
+            --core-compiler build/ext2-dirfd-ci/compilers/core/native-compiler-rebuilt-2 \
+            --views-compiler-dir build/ext2-dirfd-ci/compilers/views \
+            --kernel-compiler-dir build/ext2-dirfd-ci/compilers/kernel \
+            --disjoint-compiler-dir build/ext2-dirfd-ci/compilers/disjoint \
+            --qemu build/ext2-dirfd-ci/qualified-qemu/runtime/run-qemu \
+            --qemu-binary build/ext2-dirfd-ci/qualified-qemu/runtime/usr/bin/qemu-system-x86_64 \
+            --output build/ext2-dirfd-ci/guest-native
+      - name: Reobserve all guest bytes and stack proofs with one new admission call
+        run: |
+          bash build/ext2-dirfd-ci/run-stage.sh guest-saved 900 \
+            python3 -I -S -B tests/test_x86_ext2_dir_fd_owner.py \
+            --verify-only build/ext2-dirfd-ci/guest-native/report.json \
+            --output build/ext2-dirfd-ci/guest-saved
       - name: Recheck complete source and fixed repository identities after all stages
         if: always() && steps.inputs.outcome == 'success'
         env:
