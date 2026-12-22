@@ -3499,7 +3499,6 @@ include tools/shared_usercopy.mk
 
 include tools/disk_init_callback_dispatch.mk
 include tools/task_lifecycle.mk
-include tools/task_pair_syscall32.mk
 include tools/task_pair_syscall32_guest.mk
 include tools/disk_init_timer_activate.mk
 include tools/task_rusage_values.mk
@@ -3523,3 +3522,15 @@ include tools/ext2_dir_emit_batch.mk
 include tools/disk_init_wait4_nochild.mk
 include tools/ext2_dir_emit_guest.mk
 include tools/ext2_dir_fd_owner.mk
+include tools/vfs_directory_ofd.mk
+
+# Keep the additive task-pair compiler options scoped to its explicit targets.
+# Other included accounting components intentionally define empty CORE_COMPILER
+# and DISJOINT_COMPILER_DIR defaults; do not inherit those into this component.
+TASK_PAIR_SYSCALL32_CORE_COMPILER ?= $(HEPTA_COMPILER)
+TASK_PAIR_SYSCALL32_DISJOINT_COMPILER_DIR ?= $(HEPTA_LINK_DISJOINT_COMPILER_DIR)
+.PHONY: check-task-pair-syscall32-source build-task-pair-syscall32-native test-task-pair-syscall32 verify-task-pair-syscall32-saved task-pair-syscall32-all
+check-task-pair-syscall32-source build-task-pair-syscall32-native test-task-pair-syscall32 verify-task-pair-syscall32-saved task-pair-syscall32-all:
+	+$(MAKE) -f tools/task_pair_syscall32.mk $@ \
+		CORE_COMPILER="$(TASK_PAIR_SYSCALL32_CORE_COMPILER)" \
+		DISJOINT_COMPILER_DIR="$(TASK_PAIR_SYSCALL32_DISJOINT_COMPILER_DIR)"
