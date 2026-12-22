@@ -3556,3 +3556,5 @@ include tools/directory_workspace327_native.mk
 
 # Additive TLS task callback completion; default runtime selection is unchanged.
 include tools/default_task_callback_tls_v4.mk
+
+include tools/tls_taskpair_callback_return_v5_guest.mk
