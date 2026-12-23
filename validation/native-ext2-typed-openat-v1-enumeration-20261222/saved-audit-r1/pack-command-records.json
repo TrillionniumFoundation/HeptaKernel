@@ -1,0 +1,275 @@
+{
+  "schema": "heptakernel.typed-openat-saved-audit-pack-original-records.v1",
+  "scope": "Pure evidence I/O only; no verifier/decoder/compiler/gate/subject execution",
+  "pack_job_id": "1a2a1726fee-d253-10590",
+  "exact_pack_request": {
+    "host": "desktop",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,io,json,os,stat,sys,tarfile,time\nfrom pathlib import Path,PurePosixPath\nD=json.load(sys.stdin);A=Path(D[\"base\"]);E=A/\"evidence-r1\";E.mkdir(exist_ok=False)\nB=Path(D[\"graph_base\"]);R=B/\"HeptaKernel\";G=B/\"formal-build-r1\";Q=B/\"qualified-tools\"\ndef sh(b):return hashlib.sha256(b).hexdigest()\ndef gh(b):return hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()\ndef rec(b,mode):return {\"bytes\":len(b),\"sha256\":sh(b),\"git_blob\":gh(b),\"mode\":mode}\ndef read(p):\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode) and not p.is_symlink(),str(p)\n b=p.read_bytes();t=p.lstat()\n assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_mode)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_mode)\n assert len(b)==s.st_size\n return b,rec(b,stat.S_IMODE(s.st_mode))\ndef js(x):return (json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\ndef save(name,b,mode=0o600):\n p=E/name\n with p.open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n p.chmod(mode);assert read(p)==(b,rec(b,mode))\n return dict(path=str(p),**rec(b,mode))\ndep_archive=Path(D[\"dependency\"][\"archive\"][\"path\"]);dep_manifest=Path(D[\"dependency\"][\"manifest\"][\"path\"])\nda,da_id=read(dep_archive);dm,dm_id=read(dep_manifest)\nfor got,want in ((da_id,D[\"dependency\"][\"archive\"]),(dm_id,D[\"dependency\"][\"manifest\"])):\n assert all(got[k]==want[k] for k in (\"bytes\",\"sha256\",\"git_blob\"))\ndep=json.loads(dm)\nassert len(dep[\"members\"])==1012\nverified_members={};extra=[]\nwith tarfile.open(fileobj=io.BytesIO(da),mode=\"r:xz\") as tar:\n members=tar.getmembers();assert len(members)==1013\n assert len({m.name for m in members})==len(members)\n for m in members:\n  assert m.isfile() and not m.issym() and not m.islnk()\n  name=PurePosixPath(m.name);assert not name.is_absolute() and \"..\" not in name.parts\n  raw=tar.extractfile(m).read();got=rec(raw,m.mode);assert len(raw)==m.size\n  if m.name in dep[\"members\"]:\n   assert got==dep[\"members\"][m.name],m.name\n  else:extra.append((m.name,got,raw))\n  verified_members[m.name]=got\nassert set(dep[\"members\"])<set(verified_members) and len(extra)==1\nfirst=dep[\"first_member_manifest\"]\nfor k in (\"bytes\",\"sha256\",\"git_blob\"):\n assert extra[0][1][k]==first[k],(k,first)\nif \"mode\" in first:assert extra[0][1][\"mode\"]==first[\"mode\"]\naudit_raw,audit_id=read(A/\"audit-r1/audit-report.json\");audit=json.loads(audit_raw)\nassert audit_id[\"sha256\"]==\"ba7d50bc4998ccb1b1262f322012af8b8117d5f2fe5e0483fa7344fa4f7a34a9\"\nassert audit[\"status\"]==\"PASS\"\nassert audit[\"coverage\"][\"declared_source_count\"]==audit[\"coverage\"][\"existing_project_read_count\"]==370\nassert audit[\"coverage\"][\"loaded_project_module_count\"]==172\nassert audit[\"checked_frozen_artifacts\"]==435 and audit[\"actual_new_objdump_processes\"]==1\nassert audit[\"full_decoder_input_output_preserved\"] and not audit[\"policy_rejections\"]\nfor k in (\"new_hia_compiler_processes\",\"new_native_gate_calls\",\"new_subject_host_calls\",\"new_privileged_subject_calls\",\"new_guest_boots\"):\n assert audit[k]==0\nfor k in (\"source\",\"output\",\"qualified_tools\"):assert audit[\"helper_phase_coverage\"][\"missing\"][k]==[]\nexternal_before=json.loads((A/\"final-preparation-r1/inventory-before.json\").read_bytes())\nexternal={}\nfor category,prefix,root,wanted in ((\"source\",\"source\",R,381),(\"graph\",\"graph\",G,435),(\"qualified_tools\",\"qualified-tools\",Q,43)):\n rows=external_before[category];assert len(rows)==wanted\n current_names={str(p.relative_to(root)) for p in root.rglob(\"*\") if p.is_file()}\n assert current_names==set(rows)\n for rel,old in rows.items():\n  name=prefix+\"/\"+rel;raw,row=read(root/rel)\n  assert all(row[k]==old[k] for k in (\"bytes\",\"sha256\",\"mode\"))\n  assert str((root/rel).resolve())==old[\"path\"]==dep[\"source_paths\"][name]\n  assert row==dep[\"members\"][name],name\n  external[old[\"path\"]]=dict(row,archive_member=name)\nassert len(external)==859\ndependency=dict(D[\"dependency\"],verified_archive_members=len(verified_members),verified_payload_members=len(dep[\"members\"]),\n external_originals=external,external_original_count=len(external),source_files=381,graph_files=435,qualified_files=43,\n full_tar_member_bytes_modes_and_inventory_verified=True,original_decoder_stream_gap_preserved=True,\n graph_publication_status_at_pack=D[\"dependency\"][\"publication_status\"])\npaths={}\nfor name in (\"draft-r1\",\"final-preparation-r1\",\"audit-r1\",\"original-records-r1\"):\n for p in sorted((A/name).rglob(\"*\")):\n  if p.is_file():paths[\"audit/\"+str(p.relative_to(A))]=p\npaths[\"audit/audit-r1-staging.json\"]=A/\"audit-r1-staging.json\"\nfor name,path in D[\"dependency_create_evidence\"].items():\n assert name not in paths;paths[name]=Path(path)\nfor label,job in D[\"jobs\"].items():\n root=Path(\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs\")/job\n assert root.is_dir()\n for p in sorted(root.rglob(\"*\")):\n  if p.is_file():paths[\"jobs/\"+label+\"/\"+str(p.relative_to(root))]=p\npayload={};source_paths={};identities={}\nfor name,path in sorted(paths.items()):\n raw,row=read(path);payload[name]=raw;identities[name]=row;source_paths[name]=str(path)\nreadme=D[\"readme\"].encode()\nsummary={\"schema\":\"heptakernel.typed-openat-independent-saved-audit-evidence.v1\",\"status\":\"PASS\",\n \"scope\":\"Independent saved ordinary graph readback; no subject execution or kernel/default claim\",\n \"original_audit_job\":D[\"jobs\"][\"saved-audit\"],\"audit_report\":dict(path=str(A/\"audit-r1/audit-report.json\"),**audit_id),\n \"source_files\":370,\"actual_source_reads\":370,\"loaded_project_modules\":172,\n \"original_preflight_modules_separately_observed\":173,\"graph_files\":435,\"qualification_files\":43,\"direct_qualification_files\":16,\n \"complete_export_count\":12,\"fixed_stack_bytes\":65536,\"stack_rule\":\"3 * (complete_body_bound + 8) + 4096 <= 65536\",\n \"maximum_required_stack_bytes\":65104,\"openat_required_stack_bytes\":59824,\n \"original_build\":{\"hia_compiler_processes\":17,\"native_gate_calls\":1,\"objdump_launch_events\":2,\"decoder_raw_stream_gap_preserved\":True,\"subject_host_calls\":0,\"guest_executions\":0},\n \"independent_audit\":{\"objdump_processes\":1,\"hia_compiler_processes\":0,\"native_gate_calls\":0,\"subject_loads\":0,\"subject_host_calls\":0,\"privileged_operations\":0,\"guest_boots\":0,\"elapsed_seconds\":audit[\"elapsed_seconds\"],\"decoder\":audit[\"process_records\"][0]},\n \"preparations_preserved\":[\"draft-r1\",\"final-preparation-r1\",\"audit-r1-staging.json\"],\n \"all_new_raw_data_retained_inside_capsule\":True,\"external_graph_dependency\":{k:v for k,v in dependency.items() if k!=\"external_originals\"},\n \"no_paused_harness_accessed\":True,\"new_native_results_not_inherited_from_earlier_cohorts\":True}\nvirtual={\"README.md\":readme,\"SUMMARY.json\":js(summary),\"DEPENDENCIES.json\":js(dependency),\"PACK-DRIVER.py\":D[\"pack_driver\"].encode(),\"PACK-INPUT.json\":js({k:v for k,v in D.items() if k not in (\"pack_driver\",\"readme\")})}\nfor name,raw in virtual.items():\n assert name not in payload;payload[name]=raw;identities[name]=rec(raw,0o600)\ninner=js({\"schema\":\"heptakernel.audit-capsule-member-manifest.v1\",\"members\":identities,\"source_paths\":source_paths,\"new_runtime_execution_during_pack\":0})\nfirst_name=\"CAPSULE-MANIFEST.json\";assert first_name not in payload\narchive=E/\"raw-evidence.tar.xz\"\nwith tarfile.open(archive,mode=\"w:xz\",format=tarfile.PAX_FORMAT,preset=6) as tar:\n for name,raw in [(first_name,inner),*sorted(payload.items())]:\n  info=tarfile.TarInfo(name);info.size=len(raw);info.mode=0o600 if name==first_name else identities[name][\"mode\"]\n  info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=\"\"\n  tar.addfile(info,io.BytesIO(raw))\narchive.chmod(0o600)\nexpected={first_name:rec(inner,0o600),**identities};seen={}\nwith tarfile.open(archive,mode=\"r:xz\") as tar:\n for member in tar.getmembers():\n  assert member.isfile() and member.name not in seen\n  raw=tar.extractfile(member).read();row=rec(raw,member.mode)\n  assert row==expected[member.name]\n  assert raw==(inner if member.name==first_name else payload[member.name])\n  seen[member.name]=row\nassert seen==expected\nfor name,path in source_paths.items():\n raw,row=read(path);assert raw==payload[name] and row==identities[name],name\nfor path,row in external.items():\n raw,got=read(path);assert got=={k:row[k] for k in (\"bytes\",\"sha256\",\"git_blob\",\"mode\")},path\nfor category,root in ((\"source\",R),(\"graph\",G),(\"qualified_tools\",Q)):\n assert {str(p.relative_to(root)) for p in root.rglob(\"*\") if p.is_file()}==set(external_before[category])\nassert read(dep_archive)==(da,da_id) and read(dep_manifest)==(dm,dm_id)\naraw,arow=read(archive)\nreadback={\"schema\":\"heptakernel.typed-openat-saved-audit-capsule-readback.v1\",\"status\":\"PASS\",\n \"archive\":dict(path=str(archive),**arow),\"members\":len(seen),\"payload_members\":len(identities),\n \"payload_bytes\":sum(x[\"bytes\"] for x in identities.values()),\"all_archive_members_byte_mode_hash_exact\":True,\n \"all_original_new_files_reread_unchanged\":True,\"original_new_file_count\":len(source_paths),\n \"external_graph_archive_members_verified\":1013,\"external_originals_reread\":859,\n \"new_compilers\":0,\"new_decoders\":0,\"new_gate_calls\":0,\"new_subject_calls\":0,\"new_guest_boots\":0}\nmanifest={\"schema\":\"heptakernel.typed-openat-saved-audit-capsule.v1\",\"repo_prefix\":D[\"prefix\"],\n \"archive\":dict(path=str(archive),**arow),\"first_member_manifest\":rec(inner,0o600),\n \"members\":identities,\"source_paths\":source_paths,\"counts\":readback,\n \"external_dependency\":{k:v for k,v in dependency.items() if k!=\"external_originals\"},\n \"external_dependency_full_mapping_member\":\"DEPENDENCIES.json\",\"all_new_audit_raw_data_inside\":True,\n \"original_build_decoder_stream_gap_preserved\":True}\nsave(\"README.md\",readme);save(\"summary.json\",js(summary));save(\"manifest.json\",js(manifest));save(\"readback.json\",js(readback))\nsave(\"original-command-records.json\",payload[\"audit/original-records-r1/original-tool-records.json\"])\ncandidates=[]\nfor name in (\"README.md\",\"summary.json\",\"manifest.json\",\"readback.json\",\"original-command-records.json\",\"raw-evidence.tar.xz\"):\n raw,row=read(E/name);candidates.append({\"path\":D[\"prefix\"]+\"/\"+name,\"local_path\":str(E/name),**row})\nsave(\"candidate-files.json\",js({\"schema\":\"heptakernel.unuploaded-candidate-files.v1\",\"files\":candidates,\"actual_git_created\":False,\"new_runtime_execution\":0}))\nprint(json.dumps({\"status\":\"PASS\",\"evidence\":str(E),\"archive\":dict(path=str(archive),**arow),\"manifest\":read(E/\"manifest.json\")[1],\"members\":len(seen),\"payload_bytes\":readback[\"payload_bytes\"],\"external_originals\":859,\"original_new_file_count\":len(source_paths),\"new_runtime_execution\":0},sort_keys=True))\n"
+    ],
+    "cwd": "/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-saved-audit-r1",
+    "env": {
+      "TMPDIR": "/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-saved-audit-r1"
+    },
+    "stdin": "{\"base\":\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-saved-audit-r1\",\"graph_base\":\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-r1\",\"prefix\":\"validation/native-ext2-typed-openat-v1-enumeration-20261222/saved-audit-r1\",\"dependency\":{\"repo_prefix\":\"validation/native-ext2-typed-openat-v1-enumeration-20261222/objects-r1\",\"archive\":{\"path\":\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-r1/objects-evidence-r1/raw-evidence.tar.xz\",\"bytes\":2836564,\"sha256\":\"af59325fa2ff402cd3e88afba6386316b400f6e818e677e2bfc74019a57fbd85\",\"git_blob\":\"165acfa62f5447940f10017dc13be346ce460316\"},\"manifest\":{\"path\":\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-r1/objects-evidence-r1/manifest.json\",\"bytes\":865610,\"sha256\":\"7c0743eb5b08ebf018c983083c86f810e132c49a6a1eee2592d135947308fd8d\",\"git_blob\":\"759f0e91c757f4f1f1b8938f79fdd9c29f9cb8e8\"},\"publication_status\":\"Both archive and manifest Git blobs actually created; main commit not yet observed by this pack\"},\"dependency_create_evidence\":{\"dependency-creates/archive-git-transfer-r1.json\":\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-r1/objects-evidence-r1/archive-git-transfer-r1.json\",\"dependency-creates/manifest-actual-create-response.json\":\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-ledger-r1/graph-manifest-transfer-r1/actual-git-create-response.json\"},\"jobs\":{\"draft-preparation\":\"1a2a16248df-d253-102b3\",\"final-input-preparation\":\"1a2a1657d3e-d253-10368\",\"exact-staging\":\"1a2a1696c1b-d253-10439\",\"saved-audit\":\"1a2a1699b83-d253-10446\",\"record-preservation\":\"1a2a16c4d4b-d253-104cc\",\"dependency-shape\":\"1a2a16de075-d253-10506\"},\"readme\":\"# Independent saved audit of the ordinary typed-openat graph\\n\\nThe unique independent saved audit passed on desktop. Its original job is\\n1a2a1699b83-d253-10446. The audit exercised the unchanged saved graph CLI and one\\nread-only objdump. It did not compile HIA, invoke the native admission gate, load\\nthe subject library, call a subject entry, run a guest or perform privileged work.\\n\\nThe audit checked all 370 declared sources and observed 370 actual existing\\nproject reads. It retained 172 loaded project modules, all 435 original graph\\nfiles, 16 directly consumed qualification files and the full 43-file qualified\\ntool closure. Missing source reads, missing modules, missing graph/qualification\\nreads and policy rejections are all empty. The separate original source preflight\\nreported 173 modules; both actual phase counts are preserved without making them\\nequal. Full original source/artifact/tool byte and mode comparisons are retained.\\n\\nAll twelve complete exported call graphs were recomputed by the original saved\\nhelper. The fixed rule remains 3 * (complete_body_bound + 8) + 4096 <= 65536.\\nThe original result and independent comparison agree at maximum replay 65104\\nbytes and typed-openat 59824 bytes. This is an ordinary standalone graph result;\\nit is not a physical bootstrap stack proof, guest result, default-kernel adoption,\\nor complete Linux acceptance.\\n\\nThe original fresh build recorded 17 HIA compiler processes, one ordinary gate,\\nand two objdump launches. Its two decoder raw-stream gap is kept explicit. The\\nnew independent audit recorded exactly one separate objdump process: 470642-byte\\ncomplete linked-text input, empty explicitly inherited stdin, 6350648-byte raw\\nstdout, empty raw stderr, and exit 0. Its exact argv/tool identity/launch status\\nand original streams are inside this capsule. The independent stream is not\\nrelabelled as either original build stream.\\n\\nThe initial unexecuted draft, its complete published source bases, bounded inverse\\nproof, measured final input preparation, final exact driver, full 381-source/\\n435-graph/43-tool pre/post inventories, exact staging record, complete audit events,\\nloaded modules, read paths and helper stdout/stderr are retained. Final driver and\\nqualified-closure inputs were copied byte-for-byte with modes preserved into the\\naudit output directory. Both preparation directories remained unchanged.\\n\\nEvery new raw audit/preparation artifact is inside this archive. The separate\\ngraph capsule is a content-addressed external dependency, not duplicated here.\\nDEPENDENCIES.json maps all 859 original source/graph/tool files to exact archive\\nmembers and absolute original paths with byte counts, SHA256, Git object hashes\\nand modes. This pack independently read the entire external archive, checked every\\nmember, compared the 859 live originals and reread them after packaging. The two external dependency blobs were actually created before packing; their\\noriginal create receipts are included. A repository commit may still be pending\\nat packing time, and is not invented.\\n\\nFor inspection, first validate the external graph archive/manifest identities and\\nmember mapping, then this capsule's manifest, complete member inventory and modes.\\nDo not overwrite retained evidence or run an auditor in an already-populated\\noutput directory. Any new execution requires a separate authorized output cohort.\\nAll runtime execution counts in this packaging stage are zero. No paused\\nfive-allocation harness is accessed and this producer does not write main.\\n\",\"pack_driver\":\"import hashlib,io,json,os,stat,sys,tarfile,time\\nfrom pathlib import Path,PurePosixPath\\nD=json.load(sys.stdin);A=Path(D[\\\"base\\\"]);E=A/\\\"evidence-r1\\\";E.mkdir(exist_ok=False)\\nB=Path(D[\\\"graph_base\\\"]);R=B/\\\"HeptaKernel\\\";G=B/\\\"formal-build-r1\\\";Q=B/\\\"qualified-tools\\\"\\ndef sh(b):return hashlib.sha256(b).hexdigest()\\ndef gh(b):return hashlib.sha1(b\\\"blob \\\"+str(len(b)).encode()+b\\\"\\\\0\\\"+b).hexdigest()\\ndef rec(b,mode):return {\\\"bytes\\\":len(b),\\\"sha256\\\":sh(b),\\\"git_blob\\\":gh(b),\\\"mode\\\":mode}\\ndef read(p):\\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode) and not p.is_symlink(),str(p)\\n b=p.read_bytes();t=p.lstat()\\n assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_mode)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_mode)\\n assert len(b)==s.st_size\\n return b,rec(b,stat.S_IMODE(s.st_mode))\\ndef js(x):return (json.dumps(x,sort_keys=True,indent=2)+\\\"\\\\n\\\").encode()\\ndef save(name,b,mode=0o600):\\n p=E/name\\n with p.open(\\\"xb\\\") as f:f.write(b);f.flush();os.fsync(f.fileno())\\n p.chmod(mode);assert read(p)==(b,rec(b,mode))\\n return dict(path=str(p),**rec(b,mode))\\ndep_archive=Path(D[\\\"dependency\\\"][\\\"archive\\\"][\\\"path\\\"]);dep_manifest=Path(D[\\\"dependency\\\"][\\\"manifest\\\"][\\\"path\\\"])\\nda,da_id=read(dep_archive);dm,dm_id=read(dep_manifest)\\nfor got,want in ((da_id,D[\\\"dependency\\\"][\\\"archive\\\"]),(dm_id,D[\\\"dependency\\\"][\\\"manifest\\\"])):\\n assert all(got[k]==want[k] for k in (\\\"bytes\\\",\\\"sha256\\\",\\\"git_blob\\\"))\\ndep=json.loads(dm)\\nassert len(dep[\\\"members\\\"])==1012\\nverified_members={};extra=[]\\nwith tarfile.open(fileobj=io.BytesIO(da),mode=\\\"r:xz\\\") as tar:\\n members=tar.getmembers();assert len(members)==1013\\n assert len({m.name for m in members})==len(members)\\n for m in members:\\n  assert m.isfile() and not m.issym() and not m.islnk()\\n  name=PurePosixPath(m.name);assert not name.is_absolute() and \\\"..\\\" not in name.parts\\n  raw=tar.extractfile(m).read();got=rec(raw,m.mode);assert len(raw)==m.size\\n  if m.name in dep[\\\"members\\\"]:\\n   assert got==dep[\\\"members\\\"][m.name],m.name\\n  else:extra.append((m.name,got,raw))\\n  verified_members[m.name]=got\\nassert set(dep[\\\"members\\\"])<set(verified_members) and len(extra)==1\\nfirst=dep[\\\"first_member_manifest\\\"]\\nfor k in (\\\"bytes\\\",\\\"sha256\\\",\\\"git_blob\\\"):\\n assert extra[0][1][k]==first[k],(k,first)\\nif \\\"mode\\\" in first:assert extra[0][1][\\\"mode\\\"]==first[\\\"mode\\\"]\\naudit_raw,audit_id=read(A/\\\"audit-r1/audit-report.json\\\");audit=json.loads(audit_raw)\\nassert audit_id[\\\"sha256\\\"]==\\\"ba7d50bc4998ccb1b1262f322012af8b8117d5f2fe5e0483fa7344fa4f7a34a9\\\"\\nassert audit[\\\"status\\\"]==\\\"PASS\\\"\\nassert audit[\\\"coverage\\\"][\\\"declared_source_count\\\"]==audit[\\\"coverage\\\"][\\\"existing_project_read_count\\\"]==370\\nassert audit[\\\"coverage\\\"][\\\"loaded_project_module_count\\\"]==172\\nassert audit[\\\"checked_frozen_artifacts\\\"]==435 and audit[\\\"actual_new_objdump_processes\\\"]==1\\nassert audit[\\\"full_decoder_input_output_preserved\\\"] and not audit[\\\"policy_rejections\\\"]\\nfor k in (\\\"new_hia_compiler_processes\\\",\\\"new_native_gate_calls\\\",\\\"new_subject_host_calls\\\",\\\"new_privileged_subject_calls\\\",\\\"new_guest_boots\\\"):\\n assert audit[k]==0\\nfor k in (\\\"source\\\",\\\"output\\\",\\\"qualified_tools\\\"):assert audit[\\\"helper_phase_coverage\\\"][\\\"missing\\\"][k]==[]\\nexternal_before=json.loads((A/\\\"final-preparation-r1/inventory-before.json\\\").read_bytes())\\nexternal={}\\nfor category,prefix,root,wanted in ((\\\"source\\\",\\\"source\\\",R,381),(\\\"graph\\\",\\\"graph\\\",G,435),(\\\"qualified_tools\\\",\\\"qualified-tools\\\",Q,43)):\\n rows=external_before[category];assert len(rows)==wanted\\n current_names={str(p.relative_to(root)) for p in root.rglob(\\\"*\\\") if p.is_file()}\\n assert current_names==set(rows)\\n for rel,old in rows.items():\\n  name=prefix+\\\"/\\\"+rel;raw,row=read(root/rel)\\n  assert all(row[k]==old[k] for k in (\\\"bytes\\\",\\\"sha256\\\",\\\"mode\\\"))\\n  assert str((root/rel).resolve())==old[\\\"path\\\"]==dep[\\\"source_paths\\\"][name]\\n  assert row==dep[\\\"members\\\"][name],name\\n  external[old[\\\"path\\\"]]=dict(row,archive_member=name)\\nassert len(external)==859\\ndependency=dict(D[\\\"dependency\\\"],verified_archive_members=len(verified_members),verified_payload_members=len(dep[\\\"members\\\"]),\\n external_originals=external,external_original_count=len(external),source_files=381,graph_files=435,qualified_files=43,\\n full_tar_member_bytes_modes_and_inventory_verified=True,original_decoder_stream_gap_preserved=True,\\n graph_publication_status_at_pack=D[\\\"dependency\\\"][\\\"publication_status\\\"])\\npaths={}\\nfor name in (\\\"draft-r1\\\",\\\"final-preparation-r1\\\",\\\"audit-r1\\\",\\\"original-records-r1\\\"):\\n for p in sorted((A/name).rglob(\\\"*\\\")):\\n  if p.is_file():paths[\\\"audit/\\\"+str(p.relative_to(A))]=p\\npaths[\\\"audit/audit-r1-staging.json\\\"]=A/\\\"audit-r1-staging.json\\\"\\nfor name,path in D[\\\"dependency_create_evidence\\\"].items():\\n assert name not in paths;paths[name]=Path(path)\\nfor label,job in D[\\\"jobs\\\"].items():\\n root=Path(\\\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs\\\")/job\\n assert root.is_dir()\\n for p in sorted(root.rglob(\\\"*\\\")):\\n  if p.is_file():paths[\\\"jobs/\\\"+label+\\\"/\\\"+str(p.relative_to(root))]=p\\npayload={};source_paths={};identities={}\\nfor name,path in sorted(paths.items()):\\n raw,row=read(path);payload[name]=raw;identities[name]=row;source_paths[name]=str(path)\\nreadme=D[\\\"readme\\\"].encode()\\nsummary={\\\"schema\\\":\\\"heptakernel.typed-openat-independent-saved-audit-evidence.v1\\\",\\\"status\\\":\\\"PASS\\\",\\n \\\"scope\\\":\\\"Independent saved ordinary graph readback; no subject execution or kernel/default claim\\\",\\n \\\"original_audit_job\\\":D[\\\"jobs\\\"][\\\"saved-audit\\\"],\\\"audit_report\\\":dict(path=str(A/\\\"audit-r1/audit-report.json\\\"),**audit_id),\\n \\\"source_files\\\":370,\\\"actual_source_reads\\\":370,\\\"loaded_project_modules\\\":172,\\n \\\"original_preflight_modules_separately_observed\\\":173,\\\"graph_files\\\":435,\\\"qualification_files\\\":43,\\\"direct_qualification_files\\\":16,\\n \\\"complete_export_count\\\":12,\\\"fixed_stack_bytes\\\":65536,\\\"stack_rule\\\":\\\"3 * (complete_body_bound + 8) + 4096 <= 65536\\\",\\n \\\"maximum_required_stack_bytes\\\":65104,\\\"openat_required_stack_bytes\\\":59824,\\n \\\"original_build\\\":{\\\"hia_compiler_processes\\\":17,\\\"native_gate_calls\\\":1,\\\"objdump_launch_events\\\":2,\\\"decoder_raw_stream_gap_preserved\\\":True,\\\"subject_host_calls\\\":0,\\\"guest_executions\\\":0},\\n \\\"independent_audit\\\":{\\\"objdump_processes\\\":1,\\\"hia_compiler_processes\\\":0,\\\"native_gate_calls\\\":0,\\\"subject_loads\\\":0,\\\"subject_host_calls\\\":0,\\\"privileged_operations\\\":0,\\\"guest_boots\\\":0,\\\"elapsed_seconds\\\":audit[\\\"elapsed_seconds\\\"],\\\"decoder\\\":audit[\\\"process_records\\\"][0]},\\n \\\"preparations_preserved\\\":[\\\"draft-r1\\\",\\\"final-preparation-r1\\\",\\\"audit-r1-staging.json\\\"],\\n \\\"all_new_raw_data_retained_inside_capsule\\\":True,\\\"external_graph_dependency\\\":{k:v for k,v in dependency.items() if k!=\\\"external_originals\\\"},\\n \\\"no_paused_harness_accessed\\\":True,\\\"new_native_results_not_inherited_from_earlier_cohorts\\\":True}\\nvirtual={\\\"README.md\\\":readme,\\\"SUMMARY.json\\\":js(summary),\\\"DEPENDENCIES.json\\\":js(dependency),\\\"PACK-DRIVER.py\\\":D[\\\"pack_driver\\\"].encode(),\\\"PACK-INPUT.json\\\":js({k:v for k,v in D.items() if k not in (\\\"pack_driver\\\",\\\"readme\\\")})}\\nfor name,raw in virtual.items():\\n assert name not in payload;payload[name]=raw;identities[name]=rec(raw,0o600)\\ninner=js({\\\"schema\\\":\\\"heptakernel.audit-capsule-member-manifest.v1\\\",\\\"members\\\":identities,\\\"source_paths\\\":source_paths,\\\"new_runtime_execution_during_pack\\\":0})\\nfirst_name=\\\"CAPSULE-MANIFEST.json\\\";assert first_name not in payload\\narchive=E/\\\"raw-evidence.tar.xz\\\"\\nwith tarfile.open(archive,mode=\\\"w:xz\\\",format=tarfile.PAX_FORMAT,preset=6) as tar:\\n for name,raw in [(first_name,inner),*sorted(payload.items())]:\\n  info=tarfile.TarInfo(name);info.size=len(raw);info.mode=0o600 if name==first_name else identities[name][\\\"mode\\\"]\\n  info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=\\\"\\\"\\n  tar.addfile(info,io.BytesIO(raw))\\narchive.chmod(0o600)\\nexpected={first_name:rec(inner,0o600),**identities};seen={}\\nwith tarfile.open(archive,mode=\\\"r:xz\\\") as tar:\\n for member in tar.getmembers():\\n  assert member.isfile() and member.name not in seen\\n  raw=tar.extractfile(member).read();row=rec(raw,member.mode)\\n  assert row==expected[member.name]\\n  assert raw==(inner if member.name==first_name else payload[member.name])\\n  seen[member.name]=row\\nassert seen==expected\\nfor name,path in source_paths.items():\\n raw,row=read(path);assert raw==payload[name] and row==identities[name],name\\nfor path,row in external.items():\\n raw,got=read(path);assert got=={k:row[k] for k in (\\\"bytes\\\",\\\"sha256\\\",\\\"git_blob\\\",\\\"mode\\\")},path\\nfor category,root in ((\\\"source\\\",R),(\\\"graph\\\",G),(\\\"qualified_tools\\\",Q)):\\n assert {str(p.relative_to(root)) for p in root.rglob(\\\"*\\\") if p.is_file()}==set(external_before[category])\\nassert read(dep_archive)==(da,da_id) and read(dep_manifest)==(dm,dm_id)\\naraw,arow=read(archive)\\nreadback={\\\"schema\\\":\\\"heptakernel.typed-openat-saved-audit-capsule-readback.v1\\\",\\\"status\\\":\\\"PASS\\\",\\n \\\"archive\\\":dict(path=str(archive),**arow),\\\"members\\\":len(seen),\\\"payload_members\\\":len(identities),\\n \\\"payload_bytes\\\":sum(x[\\\"bytes\\\"] for x in identities.values()),\\\"all_archive_members_byte_mode_hash_exact\\\":True,\\n \\\"all_original_new_files_reread_unchanged\\\":True,\\\"original_new_file_count\\\":len(source_paths),\\n \\\"external_graph_archive_members_verified\\\":1013,\\\"external_originals_reread\\\":859,\\n \\\"new_compilers\\\":0,\\\"new_decoders\\\":0,\\\"new_gate_calls\\\":0,\\\"new_subject_calls\\\":0,\\\"new_guest_boots\\\":0}\\nmanifest={\\\"schema\\\":\\\"heptakernel.typed-openat-saved-audit-capsule.v1\\\",\\\"repo_prefix\\\":D[\\\"prefix\\\"],\\n \\\"archive\\\":dict(path=str(archive),**arow),\\\"first_member_manifest\\\":rec(inner,0o600),\\n \\\"members\\\":identities,\\\"source_paths\\\":source_paths,\\\"counts\\\":readback,\\n \\\"external_dependency\\\":{k:v for k,v in dependency.items() if k!=\\\"external_originals\\\"},\\n \\\"external_dependency_full_mapping_member\\\":\\\"DEPENDENCIES.json\\\",\\\"all_new_audit_raw_data_inside\\\":True,\\n \\\"original_build_decoder_stream_gap_preserved\\\":True}\\nsave(\\\"README.md\\\",readme);save(\\\"summary.json\\\",js(summary));save(\\\"manifest.json\\\",js(manifest));save(\\\"readback.json\\\",js(readback))\\nsave(\\\"original-command-records.json\\\",payload[\\\"audit/original-records-r1/original-tool-records.json\\\"])\\ncandidates=[]\\nfor name in (\\\"README.md\\\",\\\"summary.json\\\",\\\"manifest.json\\\",\\\"readback.json\\\",\\\"original-command-records.json\\\",\\\"raw-evidence.tar.xz\\\"):\\n raw,row=read(E/name);candidates.append({\\\"path\\\":D[\\\"prefix\\\"]+\\\"/\\\"+name,\\\"local_path\\\":str(E/name),**row})\\nsave(\\\"candidate-files.json\\\",js({\\\"schema\\\":\\\"heptakernel.unuploaded-candidate-files.v1\\\",\\\"files\\\":candidates,\\\"actual_git_created\\\":False,\\\"new_runtime_execution\\\":0}))\\nprint(json.dumps({\\\"status\\\":\\\"PASS\\\",\\\"evidence\\\":str(E),\\\"archive\\\":dict(path=str(archive),**arow),\\\"manifest\\\":read(E/\\\"manifest.json\\\")[1],\\\"members\\\":len(seen),\\\"payload_bytes\\\":readback[\\\"payload_bytes\\\"],\\\"external_originals\\\":859,\\\"original_new_file_count\\\":len(source_paths),\\\"new_runtime_execution\\\":0},sort_keys=True))\\n\"}",
+    "nice": 5,
+    "memory_max_bytes": 536870912,
+    "timeout_seconds": 300,
+    "idempotency_key": "kernel-runtime-openat-saved-audit-evidence-pack-r1"
+  },
+  "original_start": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"import hashlib,io,json,os,stat,sys,tarfile,time\\nfrom pathlib import Path,PurePosixPath\\nD=json.load(sys.stdin);A=Path(D[\\\"base\\\"]);E=A/\\\"evidence-r1\\\";E.mkdir(exist_ok=False)\\nB=Path(D[\\\"graph_base\\\"]);R=B/\\\"HeptaKernel\\\";G=B/\\\"formal-build-r1\\\";Q=B/\\\"qualified-tools\\\"\\ndef sh(b):return hashlib.sha256(b).hexdigest()\\ndef gh(b):return hashlib.sha1(b\\\"blob \\\"+str(len(b)).encode()+b\\\"\\\\0\\\"+b).hexdigest()\\ndef rec(b,mode):return {\\\"bytes\\\":len(b),\\\"sha256\\\":sh(b),\\\"git_blob\\\":gh(b),\\\"mode\\\":mode}\\ndef read(p):\\n p=Path(p);s=p.lstat();assert stat.S_ISREG(s.st_mode) and not p.is_symlink(),str(p)\\n b=p.read_bytes();t=p.lstat()\\n assert (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_mode)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_mode)\\n assert len(b)==s.st_size\\n return b,rec(b,stat.S_IMODE(s.st_mode))\\ndef js(x):return (json.dumps(x,sort_keys=True,indent=2)+\\\"\\\\n\\\").encode()\\ndef save(name,b,mode=0o600):\\n p=E/name\\n with p.open(\\\"xb\\\") as f:f.write(b);f.flush();os.fsync(f.fileno())\\n p.chmod(mode);assert read(p)==(b,rec(b,mode))\\n return dict(path=str(p),**rec(b,mode))\\ndep_archive=Path(D[\\\"dependency\\\"][\\\"archive\\\"][\\\"path\\\"]);dep_manifest=Path(D[\\\"dependency\\\"][\\\"manifest\\\"][\\\"path\\\"])\\nda,da_id=read(dep_archive);dm,dm_id=read(dep_manifest)\\nfor got,want in ((da_id,D[\\\"dependency\\\"][\\\"archive\\\"]),(dm_id,D[\\\"dependency\\\"][\\\"manifest\\\"])):\\n assert all(got[k]==want[k] for k in (\\\"bytes\\\",\\\"sha256\\\",\\\"git_blob\\\"))\\ndep=json.loads(dm)\\nassert len(dep[\\\"members\\\"])==1012\\nverified_members={};extra=[]\\nwith tarfile.open(fileobj=io.BytesIO(da),mode=\\\"r:xz\\\") as tar:\\n members=tar.getmembers();assert len(members)==1013\\n assert len({m.name for m in members})==len(members)\\n for m in members:\\n  assert m.isfile() and not m.issym() and not m.islnk()\\n  name=PurePosixPath(m.name);assert not name.is_absolute() and \\\"..\\\" not in name.parts\\n  raw=tar.extractfile(m).read();got=rec(raw,m.mode);assert len(raw)==m.size\\n  if m.name in dep[\\\"members\\\"]:\\n   assert got==dep[\\\"members\\\"][m.name],m.name\\n  else:extra.append((m.name,got,raw))\\n  verified_members[m.name]=got\\nassert set(dep[\\\"members\\\"])<set(verified_members) and len(extra)==1\\nfirst=dep[\\\"first_member_manifest\\\"]\\nfor k in (\\\"bytes\\\",\\\"sha256\\\",\\\"git_blob\\\"):\\n assert extra[0][1][k]==first[k],(k,first)\\nif \\\"mode\\\" in first:assert extra[0][1][\\\"mode\\\"]==first[\\\"mode\\\"]\\naudit_raw,audit_id=read(A/\\\"audit-r1/audit-report.json\\\");audit=json.loads(audit_raw)\\nassert audit_id[\\\"sha256\\\"]==\\\"ba7d50bc4998ccb1b1262f322012af8b8117d5f2fe5e0483fa7344fa4f7a34a9\\\"\\nassert audit[\\\"status\\\"]==\\\"PASS\\\"\\nassert audit[\\\"coverage\\\"][\\\"declared_source_count\\\"]==audit[\\\"coverage\\\"][\\\"existing_project_read_count\\\"]==370\\nassert audit[\\\"coverage\\\"][\\\"loaded_project_module_count\\\"]==172\\nassert audit[\\\"checked_frozen_artifacts\\\"]==435 and audit[\\\"actual_new_objdump_processes\\\"]==1\\nassert audit[\\\"full_decoder_input_output_preserved\\\"] and not audit[\\\"policy_rejections\\\"]\\nfor k in (\\\"new_hia_compiler_processes\\\",\\\"new_native_gate_calls\\\",\\\"new_subject_host_calls\\\",\\\"new_privileged_subject_calls\\\",\\\"new_guest_boots\\\"):\\n assert audit[k]==0\\nfor k in (\\\"source\\\",\\\"output\\\",\\\"qualified_tools\\\"):assert audit[\\\"helper_phase_coverage\\\"][\\\"missing\\\"][k]==[]\\nexternal_before=json.loads((A/\\\"final-preparation-r1/inventory-before.json\\\").read_bytes())\\nexternal={}\\nfor category,prefix,root,wanted in ((\\\"source\\\",\\\"source\\\",R,381),(\\\"graph\\\",\\\"graph\\\",G,435),(\\\"qualified_tools\\\",\\\"qualified-tools\\\",Q,43)):\\n rows=external_before[category];assert len(rows)==wanted\\n current_names={str(p.relative_to(root)) for p in root.rglob(\\\"*\\\") if p.is_file()}\\n assert current_names==set(rows)\\n for rel,old in rows.items():\\n  name=prefix+\\\"/\\\"+rel;raw,row=read(root/rel)\\n  assert all(row[k]==old[k] for k in (\\\"bytes\\\",\\\"sha256\\\",\\\"mode\\\"))\\n  assert str((root/rel).resolve())==old[\\\"path\\\"]==dep[\\\"source_paths\\\"][name]\\n  assert row==dep[\\\"members\\\"][name],name\\n  external[old[\\\"path\\\"]]=dict(row,archive_member=name)\\nassert len(external)==859\\ndependency=dict(D[\\\"dependency\\\"],verified_archive_members=len(verified_members),verified_payload_members=len(dep[\\\"members\\\"]),\\n external_originals=external,external_original_count=len(external),source_files=381,graph_files=435,qualified_files=43,\\n full_tar_member_bytes_modes_and_inventory_verified=True,original_decoder_stream_gap_preserved=True,\\n graph_publication_status_at_pack=D[\\\"dependency\\\"][\\\"publication_status\\\"])\\npaths={}\\nfor name in (\\\"draft-r1\\\",\\\"final-preparation-r1\\\",\\\"audit-r1\\\",\\\"original-records-r1\\\"):\\n for p in sorted((A/name).rglob(\\\"*\\\")):\\n  if p.is_file():paths[\\\"audit/\\\"+str(p.relative_to(A))]=p\\npaths[\\\"audit/audit-r1-staging.json\\\"]=A/\\\"audit-r1-staging.json\\\"\\nfor name,path in D[\\\"dependency_create_evidence\\\"].items():\\n assert name not in paths;paths[name]=Path(path)\\nfor label,job in D[\\\"jobs\\\"].items():\\n root=Path(\\\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs\\\")/job\\n assert root.is_dir()\\n for p in sorted(root.rglob(\\\"*\\\")):\\n  if p.is_file():paths[\\\"jobs/\\\"+label+\\\"/\\\"+str(p.relative_to(root))]=p\\npayload={};source_paths={};identities={}\\nfor name,path in sorted(paths.items()):\\n raw,row=read(path);payload[name]=raw;identities[name]=row;source_paths[name]=str(path)\\nreadme=D[\\\"readme\\\"].encode()\\nsummary={\\\"schema\\\":\\\"heptakernel.typed-openat-independent-saved-audit-evidence.v1\\\",\\\"status\\\":\\\"PASS\\\",\\n \\\"scope\\\":\\\"Independent saved ordinary graph readback; no subject execution or kernel/default claim\\\",\\n \\\"original_audit_job\\\":D[\\\"jobs\\\"][\\\"saved-audit\\\"],\\\"audit_report\\\":dict(path=str(A/\\\"audit-r1/audit-report.json\\\"),**audit_id),\\n \\\"source_files\\\":370,\\\"actual_source_reads\\\":370,\\\"loaded_project_modules\\\":172,\\n \\\"original_preflight_modules_separately_observed\\\":173,\\\"graph_files\\\":435,\\\"qualification_files\\\":43,\\\"direct_qualification_files\\\":16,\\n \\\"complete_export_count\\\":12,\\\"fixed_stack_bytes\\\":65536,\\\"stack_rule\\\":\\\"3 * (complete_body_bound + 8) + 4096 <= 65536\\\",\\n \\\"maximum_required_stack_bytes\\\":65104,\\\"openat_required_stack_bytes\\\":59824,\\n \\\"original_build\\\":{\\\"hia_compiler_processes\\\":17,\\\"native_gate_calls\\\":1,\\\"objdump_launch_events\\\":2,\\\"decoder_raw_stream_gap_preserved\\\":True,\\\"subject_host_calls\\\":0,\\\"guest_executions\\\":0},\\n \\\"independent_audit\\\":{\\\"objdump_processes\\\":1,\\\"hia_compiler_processes\\\":0,\\\"native_gate_calls\\\":0,\\\"subject_loads\\\":0,\\\"subject_host_calls\\\":0,\\\"privileged_operations\\\":0,\\\"guest_boots\\\":0,\\\"elapsed_seconds\\\":audit[\\\"elapsed_seconds\\\"],\\\"decoder\\\":audit[\\\"process_records\\\"][0]},\\n \\\"preparations_preserved\\\":[\\\"draft-r1\\\",\\\"final-preparation-r1\\\",\\\"audit-r1-staging.json\\\"],\\n \\\"all_new_raw_data_retained_inside_capsule\\\":True,\\\"external_graph_dependency\\\":{k:v for k,v in dependency.items() if k!=\\\"external_originals\\\"},\\n \\\"no_paused_harness_accessed\\\":True,\\\"new_native_results_not_inherited_from_earlier_cohorts\\\":True}\\nvirtual={\\\"README.md\\\":readme,\\\"SUMMARY.json\\\":js(summary),\\\"DEPENDENCIES.json\\\":js(dependency),\\\"PACK-DRIVER.py\\\":D[\\\"pack_driver\\\"].encode(),\\\"PACK-INPUT.json\\\":js({k:v for k,v in D.items() if k not in (\\\"pack_driver\\\",\\\"readme\\\")})}\\nfor name,raw in virtual.items():\\n assert name not in payload;payload[name]=raw;identities[name]=rec(raw,0o600)\\ninner=js({\\\"schema\\\":\\\"heptakernel.audit-capsule-member-manifest.v1\\\",\\\"members\\\":identities,\\\"source_paths\\\":source_paths,\\\"new_runtime_execution_during_pack\\\":0})\\nfirst_name=\\\"CAPSULE-MANIFEST.json\\\";assert first_name not in payload\\narchive=E/\\\"raw-evidence.tar.xz\\\"\\nwith tarfile.open(archive,mode=\\\"w:xz\\\",format=tarfile.PAX_FORMAT,preset=6) as tar:\\n for name,raw in [(first_name,inner),*sorted(payload.items())]:\\n  info=tarfile.TarInfo(name);info.size=len(raw);info.mode=0o600 if name==first_name else identities[name][\\\"mode\\\"]\\n  info.mtime=0;info.uid=info.gid=0;info.uname=info.gname=\\\"\\\"\\n  tar.addfile(info,io.BytesIO(raw))\\narchive.chmod(0o600)\\nexpected={first_name:rec(inner,0o600),**identities};seen={}\\nwith tarfile.open(archive,mode=\\\"r:xz\\\") as tar:\\n for member in tar.getmembers():\\n  assert member.isfile() and member.name not in seen\\n  raw=tar.extractfile(member).read();row=rec(raw,member.mode)\\n  assert row==expected[member.name]\\n  assert raw==(inner if member.name==first_name else payload[member.name])\\n  seen[member.name]=row\\nassert seen==expected\\nfor name,path in source_paths.items():\\n raw,row=read(path);assert raw==payload[name] and row==identities[name],name\\nfor path,row in external.items():\\n raw,got=read(path);assert got=={k:row[k] for k in (\\\"bytes\\\",\\\"sha256\\\",\\\"git_blob\\\",\\\"mode\\\")},path\\nfor category,root in ((\\\"source\\\",R),(\\\"graph\\\",G),(\\\"qualified_tools\\\",Q)):\\n assert {str(p.relative_to(root)) for p in root.rglob(\\\"*\\\") if p.is_file()}==set(external_before[category])\\nassert read(dep_archive)==(da,da_id) and read(dep_manifest)==(dm,dm_id)\\naraw,arow=read(archive)\\nreadback={\\\"schema\\\":\\\"heptakernel.typed-openat-saved-audit-capsule-readback.v1\\\",\\\"status\\\":\\\"PASS\\\",\\n \\\"archive\\\":dict(path=str(archive),**arow),\\\"members\\\":len(seen),\\\"payload_members\\\":len(identities),\\n \\\"payload_bytes\\\":sum(x[\\\"bytes\\\"] for x in identities.values()),\\\"all_archive_members_byte_mode_hash_exact\\\":True,\\n \\\"all_original_new_files_reread_unchanged\\\":True,\\\"original_new_file_count\\\":len(source_paths),\\n \\\"external_graph_archive_members_verified\\\":1013,\\\"external_originals_reread\\\":859,\\n \\\"new_compilers\\\":0,\\\"new_decoders\\\":0,\\\"new_gate_calls\\\":0,\\\"new_subject_calls\\\":0,\\\"new_guest_boots\\\":0}\\nmanifest={\\\"schema\\\":\\\"heptakernel.typed-openat-saved-audit-capsule.v1\\\",\\\"repo_prefix\\\":D[\\\"prefix\\\"],\\n \\\"archive\\\":dict(path=str(archive),**arow),\\\"first_member_manifest\\\":rec(inner,0o600),\\n \\\"members\\\":identities,\\\"source_paths\\\":source_paths,\\\"counts\\\":readback,\\n \\\"external_dependency\\\":{k:v for k,v in dependency.items() if k!=\\\"external_originals\\\"},\\n \\\"external_dependency_full_mapping_member\\\":\\\"DEPENDENCIES.json\\\",\\\"all_new_audit_raw_data_inside\\\":True,\\n \\\"original_build_decoder_stream_gap_preserved\\\":True}\\nsave(\\\"README.md\\\",readme);save(\\\"summary.json\\\",js(summary));save(\\\"manifest.json\\\",js(manifest));save(\\\"readback.json\\\",js(readback))\\nsave(\\\"original-command-records.json\\\",payload[\\\"audit/original-records-r1/original-tool-records.json\\\"])\\ncandidates=[]\\nfor name in (\\\"README.md\\\",\\\"summary.json\\\",\\\"manifest.json\\\",\\\"readback.json\\\",\\\"original-command-records.json\\\",\\\"raw-evidence.tar.xz\\\"):\\n raw,row=read(E/name);candidates.append({\\\"path\\\":D[\\\"prefix\\\"]+\\\"/\\\"+name,\\\"local_path\\\":str(E/name),**row})\\nsave(\\\"candidate-files.json\\\",js({\\\"schema\\\":\\\"heptakernel.unuploaded-candidate-files.v1\\\",\\\"files\\\":candidates,\\\"actual_git_created\\\":False,\\\"new_runtime_execution\\\":0}))\\nprint(json.dumps({\\\"status\\\":\\\"PASS\\\",\\\"evidence\\\":str(E),\\\"archive\\\":dict(path=str(archive),**arow),\\\"manifest\\\":read(E/\\\"manifest.json\\\")[1],\\\"members\\\":len(seen),\\\"payload_bytes\\\":readback[\\\"payload_bytes\\\"],\\\"external_originals\\\":859,\\\"original_new_file_count\\\":len(source_paths),\\\"new_runtime_execution\\\":0},sort_keys=True))\\n\"\n    ],\n    \"created_unix_ms\": 1798004961262,\n    \"cwd\": \"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-saved-audit-r1\",\n    \"env_keys\": [\n      \"TMPDIR\"\n    ],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a2a1726fee-d253-10590\",\n    \"idempotency_key\": \"kernel-runtime-openat-saved-audit-evidence-pack-r1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a1726fee-d253-10590\",\n    \"request_digest\": \"77cfe3ac2b4a2012a174bda524dff9f0ab2d6e279786467b8cc7d3dee2c40503\",\n    \"request_fingerprint\": 8633369339292688402,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a2a1726fee-d253-10590\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a2a1726fee-d253-10590\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "first_observation": {
+    "status": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"audit_recorded\": true,\n  \"backend\": \"systemd\",\n  \"job_id\": \"1a2a1726fee-d253-10590\",\n  \"state\": \"running\",\n  \"systemd\": {\n    \"ActiveState\": \"active\",\n    \"Description\": \"Hepta Runtime job 1a2a1726fee-d253-10590 54bdb1234abb1a51e3a7af5db642eb39\",\n    \"ExecMainCode\": \"0\",\n    \"ExecMainPID\": \"2515195\",\n    \"ExecMainStatus\": \"0\",\n    \"InvocationID\": \"5c503d71a702402f8d05c66c046cb889\",\n    \"LoadState\": \"loaded\",\n    \"Result\": \"success\",\n    \"SubState\": \"running\"\n  }\n}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    "streams": {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"audit_recorded\": true,\n  \"job_id\": \"1a2a1726fee-d253-10590\",\n  \"stderr\": {\n    \"bytes_hex\": \"\",\n    \"eof\": true,\n    \"next_offset\": 0,\n    \"offset\": 0,\n    \"size\": 0,\n    \"text\": \"\"\n  },\n  \"stdout\": {\n    \"bytes_hex\": \"\",\n    \"eof\": true,\n    \"next_offset\": 0,\n    \"offset\": 0,\n    \"size\": 0,\n    \"text\": \"\"\n  }\n}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    }
+  },
+  "authoritative_terminal": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"at_unix_ms\": 1798004970266,\n  \"audit_recorded\": true,\n  \"automatic_retry\": false,\n  \"cancelled\": false,\n  \"exit_code\": 0,\n  \"job_id\": \"1a2a1726fee-d253-10590\",\n  \"launch_nonce\": \"54bdb1234abb1a51e3a7af5db642eb39\",\n  \"log_bytes\": {\n    \"stderr\": {\n      \"seen\": 0,\n      \"stored\": 0\n    },\n    \"stdout\": {\n      \"seen\": 763,\n      \"stored\": 763\n    }\n  },\n  \"log_errors\": {\n    \"stderr\": null,\n    \"stdout\": null\n  },\n  \"log_synced\": {\n    \"stderr\": true,\n    \"stdout\": true\n  },\n  \"log_truncated\": {\n    \"stderr\": false,\n    \"stdout\": false\n  },\n  \"output_complete\": true,\n  \"output_durable\": true,\n  \"state\": \"succeeded\",\n  \"terminal_publication_confirmed\": true,\n  \"terminal_publication_protocol\": 1,\n  \"timed_out\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "full_terminal_streams": {
+    "status": "fulfilled",
+    "value": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"audit_recorded\": true,\n  \"job_id\": \"1a2a1726fee-d253-10590\",\n  \"stderr\": {\n    \"bytes_hex\": \"\",\n    \"eof\": true,\n    \"next_offset\": 0,\n    \"offset\": 0,\n    \"size\": 0,\n    \"text\": \"\"\n  },\n  \"stdout\": {\n    \"bytes_hex\": \"7b2261726368697665223a207b226279746573223a203831343435362c20226769745f626c6f62223a202237353238666336343237343731663862383038613336373933396639386537616263643234323632222c20226d6f6465223a203338342c202270617468223a20222f686f6d652f7169616e2d71692f2e68657074616b65726e656c2d6163746976652d366361612f657874322d74797065642d6f70656e61742d76312d656e756d65726174696f6e2d6465736b746f702d73617665642d61756469742d72312f65766964656e63652d72312f7261772d65766964656e63652e7461722e787a222c2022736861323536223a202237323863343831313665353437646563313837383164656438666534656637613562343662383662356236343231363233333865386232303863336134656438227d2c202265766964656e6365223a20222f686f6d652f7169616e2d71692f2e68657074616b65726e656c2d6163746976652d366361612f657874322d74797065642d6f70656e61742d76312d656e756d65726174696f6e2d6465736b746f702d73617665642d61756469742d72312f65766964656e63652d7231222c202265787465726e616c5f6f726967696e616c73223a203835392c20226d616e6966657374223a207b226279746573223a2035323636322c20226769745f626c6f62223a202239376133396434363937333030373131633431356438306538656237343237656437626431393761222c20226d6f6465223a203338342c2022736861323536223a202235613633383462356565316637346532663030396439356264613337623139356539623630653436323936613863366562323230646230316464326264316137227d2c20226d656d62657273223a203133302c20226e65775f72756e74696d655f657865637574696f6e223a20302c20226f726967696e616c5f6e65775f66696c655f636f756e74223a203132342c20227061796c6f61645f6279746573223a2031363039303237332c2022737461747573223a202250415353227d0a\",\n    \"eof\": true,\n    \"next_offset\": 763,\n    \"offset\": 0,\n    \"size\": 763,\n    \"text\": \"{\\\"archive\\\": {\\\"bytes\\\": 814456, \\\"git_blob\\\": \\\"7528fc6427471f8b808a367939f98e7abcd24262\\\", \\\"mode\\\": 384, \\\"path\\\": \\\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-saved-audit-r1/evidence-r1/raw-evidence.tar.xz\\\", \\\"sha256\\\": \\\"728c48116e547dec18781ded8fe4ef7a5b46b86b5b642162338e8b208c3a4ed8\\\"}, \\\"evidence\\\": \\\"/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-saved-audit-r1/evidence-r1\\\", \\\"external_originals\\\": 859, \\\"manifest\\\": {\\\"bytes\\\": 52662, \\\"git_blob\\\": \\\"97a39d4697300711c415d80e8eb7427ed7bd197a\\\", \\\"mode\\\": 384, \\\"sha256\\\": \\\"5a6384b5ee1f74e2f009d95bda37b195e9b60e46296a8c6eb220db01dd2bd1a7\\\"}, \\\"members\\\": 130, \\\"new_runtime_execution\\\": 0, \\\"original_new_file_count\\\": 124, \\\"payload_bytes\\\": 16090273, \\\"status\\\": \\\"PASS\\\"}\\n\"\n  }\n}"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    }
+  },
+  "archive_transfer": {
+    "source": "/home/qian-qi/.heptakernel-active-6caa/ext2-typed-openat-v1-enumeration-desktop-saved-audit-r1/evidence-r1/raw-evidence.tar.xz",
+    "bytes": 814456,
+    "sha256": "728c48116e547dec18781ded8fe4ef7a5b46b86b5b642162338e8b208c3a4ed8",
+    "expected_git": "7528fc6427471f8b808a367939f98e7abcd24262",
+    "chunks": [
+      {
+        "offset": 0,
+        "next_offset": 65536,
+        "bytes": 65536,
+        "sha256": "08ec201e8a89b73e84d74416f3587274e4c286996c8e6a8b83823bfdbfd95503",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 65536,
+        "next_offset": 131072,
+        "bytes": 65536,
+        "sha256": "b474647da336625afbc6e19cb7ae4ca0ad3929727426ffb26dc67d73f3e5ce61",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 131072,
+        "next_offset": 196608,
+        "bytes": 65536,
+        "sha256": "7127cd483236228a71fd624a0fc409ae0b304fd7366453709a6c654a8702d357",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 196608,
+        "next_offset": 262144,
+        "bytes": 65536,
+        "sha256": "c006bfffebbcf3099f699cd53374774a6a57b99742c97efc78d9a389ee2172fe",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 262144,
+        "next_offset": 327680,
+        "bytes": 65536,
+        "sha256": "8bf310d9e69ea9326514df02f85020c2eae0c7cae73e1cfc8614911a0af987e5",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 327680,
+        "next_offset": 393216,
+        "bytes": 65536,
+        "sha256": "0ade757410608cc1b78d9ca8568a014efc7f445ac170f509017ab9c67a4292ec",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 393216,
+        "next_offset": 458752,
+        "bytes": 65536,
+        "sha256": "11ca61361be6641f620a427b0e322ed48f307e5e472c1264ec3d079bd457d24f",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 458752,
+        "next_offset": 524288,
+        "bytes": 65536,
+        "sha256": "e0ab3805c382487b818981e20ba833f5839e2738685d03f53a5a132bc2fae623",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 524288,
+        "next_offset": 589824,
+        "bytes": 65536,
+        "sha256": "4844d415cf38fbba811490c0af80476f5979f6a5387e84b84afd53dc5f0da65d",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 589824,
+        "next_offset": 655360,
+        "bytes": 65536,
+        "sha256": "139e632175edf7d286b8c4a766f19235b13f59c3451bcd747aa501886e540280",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 655360,
+        "next_offset": 720896,
+        "bytes": 65536,
+        "sha256": "2274d783e4539f159d455cab05778422322c8dcc29a649e1435808d5397d6c71",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 720896,
+        "next_offset": 786432,
+        "bytes": 65536,
+        "sha256": "f65c1ad7519c49faf5a9a3a5ba1b00b782ea0fce4d50f904ecda43538cd303a1",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": false
+      },
+      {
+        "offset": 786432,
+        "next_offset": 814456,
+        "bytes": 28024,
+        "sha256": "98da937a3588d60eee41fb966bb9257dcbaa6e81381953c2829232d52c96056e",
+        "version": "2050:6307052:814456:1798004969177601827:1798004969186601519",
+        "eof": true
+      }
+    ],
+    "assembly": "each padded base64 chunk decoded independently at its exact byte offset, then full buffer encoded once; actual Git SHA matches expected original blob",
+    "binary_payload_retained_in": "raw-evidence.tar.xz"
+  },
+  "actual_git_creates": {
+    "README.md": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "af88f0471b97494092738ffde7ca6d32c546c9ad"
+      },
+      "isError": false
+    },
+    "summary.json": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "a09491f9c5fc5a201746a7de28c5f93986ddf1f2"
+      },
+      "isError": false
+    },
+    "manifest.json": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "97a39d4697300711c415d80e8eb7427ed7bd197a"
+      },
+      "isError": false
+    },
+    "readback.json": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "1f784f87bd192d1ceecebe53e0ac9a300144093f"
+      },
+      "isError": false
+    },
+    "original-command-records.json": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "b161b1afb3ab08b305152b343dc843297e0243c6"
+      },
+      "isError": false
+    },
+    "raw-evidence.tar.xz": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "7528fc6427471f8b808a367939f98e7abcd24262"
+      },
+      "isError": false
+    }
+  },
+  "main_writes": 0
+}
