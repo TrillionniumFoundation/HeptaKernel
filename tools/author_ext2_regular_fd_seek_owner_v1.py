@@ -21,7 +21,10 @@ PARENT_ABI="compatibility/native-ext2-regular-fd-stat-owner-stack-v1-abi.json"
 EXPORTS=list(parent.EXPORTS)
 IMPORTS=list(parent.IMPORTS)
 DISPATCH="native_ext2_dir_fd_dispatch"
-NEW_FUNCTIONS=("rseek1_position","rseek1_metadata_maximum","rseek1_regular_seek")
+NEW_FUNCTIONS=("rseek1_position","rseek1_regular_seek")
+FUNCTION_LIMIT=128
+CAPACITY_LOCK="compatibility/hia-link-disjoint-toolchain-lock.json"
+CAPACITY_LOCK_SHA256="c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
 MASK=(1<<64)-1
 MAX_POSITION=(1<<63)-1
 LINUX_COMMIT="7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
@@ -69,57 +72,53 @@ def position_function():
  position,=h.block("result","position:u64");h.ret(position)
  h.error("invalid",-22);h.error("no_address",-6);h.end()
  return "\n".join(h.lines)+"\n"
-def metadata_function():
- h=HIA()
- image,context,index=h.function(NEW_FUNCTIONS[1],"image:readbuf,context:mutbuf,index:u64","read,trap")
- code=h.call("dfstat1_ext2_super_validate",[image])
- h.branch(h.calc("compare.lt",[code,h.const(1<<63)],"bool"),"inode",[image,context,index],"error",[code])
- image,context,index=h.block("inode","image:readbuf,context:mutbuf,index:u64")
- row=h.add(h.calc("int.mul.wrap",[index,h.const(64)]),192)
- number=h.read(context,h.add(row,24))
- at=h.call("dfstat1_ext2_inode_get",[image,number])
- h.branch(h.calc("compare.lt",[at,h.const(1<<63)],"bool"),"kind",[image,context,row,at],"error",[at])
- image,context,row,at=h.block("kind","image:readbuf,context:mutbuf,row:u64,at:u64")
- mode=h.call("dfstat1_ext2_r16",[image,at])
- kind=h.calc("bit.and",[mode,h.const(0xf000)])
- h.branch(h.equal(kind,0x8000),"size",[image,context,row,at],"bad",[])
- image,context,row,at=h.block("size","image:readbuf,context:mutbuf,row:u64,at:u64")
- size=h.call("dfstat1_ext2_file_size",[image,at]);bound=h.read(context,h.add(row,32))
- h.branch(h.equal(size,bound),"geometry",[image],"bad",[])
- image,=h.block("geometry","image:readbuf")
- log=h.call("dfstat1_ext2_r32",[image,h.const(1048)])
- h.branch(h.equal(log,0),"one",[],"two_or_four",[log])
- log,=h.block("two_or_four","log:u64")
- h.branch(h.equal(log,1),"two",[],"four_or_bad",[log])
- log,=h.block("four_or_bad","log:u64")
- h.branch(h.equal(log,2),"four",[],"bad",[])
- for label,block_size in (("one",1024),("two",2048),("four",4096)):
-  h.block(label);h.ret(h.const(MAX_BYTES[block_size]))
- code,=h.block("error","code:u64");h.ret(code)
- h.error("bad",-5);h.end()
- return "\n".join(h.lines)+"\n"
 def seek_function():
  h=HIA()
- image,context,index=h.function(NEW_FUNCTIONS[2],"image:readbuf,context:mutbuf,index:u64")
+ image,context,index=h.function(NEW_FUNCTIONS[1],"image:readbuf,context:mutbuf,index:u64")
  origin=h.calc("bit.and",[h.read(context,40),h.const(0xffffffff)])
  h.branch(h.calc("compare.le",[origin,h.const(4)],"bool"),"query",[image,context,index,origin],"invalid",[])
  image,context,index,origin=h.block("query","image:readbuf,context:mutbuf,index:u64,origin:u64")
  offset=h.read(context,32)
  cursor=h.read(context,h.add(h.calc("int.mul.wrap",[index,h.const(48)]),1104))
  query=h.all(h.equal(origin,1),h.equal(offset,0))
- h.branch(query,"tell",[cursor],"metadata",[image,context,index,origin,offset,cursor])
+ h.branch(query,"tell",[cursor],"metadata",[image,context,index])
  cursor,=h.block("tell","cursor:u64");h.ret(cursor)
- image,context,index,origin,offset,cursor=h.block("metadata","image:readbuf,context:mutbuf,index:u64,origin:u64,offset:u64,cursor:u64")
- maximum=h.call(NEW_FUNCTIONS[1],[image,context,index])
- h.branch(h.calc("compare.lt",[maximum,h.const(1<<63)],"bool"),"position",[context,index,origin,offset,cursor,maximum],"error",[maximum])
- context,index,origin,offset,cursor,maximum=h.block("position","context:mutbuf,index:u64,origin:u64,offset:u64,cursor:u64,maximum:u64")
+ image,context,index=h.block("metadata","image:readbuf,context:mutbuf,index:u64")
+ code=h.call("dfstat1_ext2_super_validate",[image])
+ h.branch(h.calc("compare.lt",[code,h.const(1<<63)],"bool"),"inode",[image,context,index],"error",[code])
+ image,context,index=h.block("inode","image:readbuf,context:mutbuf,index:u64")
+ row=h.add(h.calc("int.mul.wrap",[index,h.const(64)]),192)
+ number=h.read(context,h.add(row,24))
+ at=h.call("dfstat1_ext2_inode_get",[image,number])
+ h.branch(h.calc("compare.lt",[at,h.const(1<<63)],"bool"),"kind",[image,context,index,row,at],"error",[at])
+ image,context,index,row,at=h.block("kind","image:readbuf,context:mutbuf,index:u64,row:u64,at:u64")
+ mode=h.call("dfstat1_ext2_r16",[image,at])
+ kind=h.calc("bit.and",[mode,h.const(0xf000)])
+ h.branch(h.equal(kind,0x8000),"size",[image,context,index,row,at],"bad",[])
+ image,context,index,row,at=h.block("size","image:readbuf,context:mutbuf,index:u64,row:u64,at:u64")
+ size=h.call("dfstat1_ext2_file_size",[image,at]);bound=h.read(context,h.add(row,32))
+ h.branch(h.equal(size,bound),"geometry",[image,context,index],"bad",[])
+ image,context,index=h.block("geometry","image:readbuf,context:mutbuf,index:u64")
+ log=h.call("dfstat1_ext2_r32",[image,h.const(1048)])
+ h.branch(h.equal(log,0),"one",[context,index],"two_or_four",[context,index,log])
+ context,index,log=h.block("two_or_four","context:mutbuf,index:u64,log:u64")
+ h.branch(h.equal(log,1),"two",[context,index],"four_or_bad",[context,index,log])
+ context,index,log=h.block("four_or_bad","context:mutbuf,index:u64,log:u64")
+ h.branch(h.equal(log,2),"four",[context,index],"bad",[])
+ for label,block_size in (("one",1024),("two",2048),("four",4096)):
+  context,index=h.block(label,"context:mutbuf,index:u64")
+  h.jump("position",[context,index,h.const(MAX_BYTES[block_size])])
+ context,index,maximum=h.block("position","context:mutbuf,index:u64,maximum:u64")
+ origin=h.calc("bit.and",[h.read(context,40),h.const(0xffffffff)])
+ offset=h.read(context,32)
+ cursor=h.read(context,h.add(h.calc("int.mul.wrap",[index,h.const(48)]),1104))
  eof=h.read(context,h.add(h.calc("int.mul.wrap",[index,h.const(64)]),224))
  position=h.call(NEW_FUNCTIONS[0],[offset,origin,cursor,eof,maximum])
  h.branch(h.calc("compare.lt",[position,h.const(1<<63)],"bool"),"commit",[context,index,position],"error",[position])
  context,index,position=h.block("commit","context:mutbuf,index:u64,position:u64")
  h.ret(h.call("dfo_commit_cursor",[context,index,position]))
  code,=h.block("error","code:u64");h.ret(code)
- h.error("invalid",-22);h.end()
+ h.error("invalid",-22);h.error("bad",-5);h.end()
  return "\n".join(h.lines)+"\n"
 
 def edits():
@@ -147,6 +146,19 @@ def edits():
 def validate_inputs(inputs):
  require(set(inputs)==set(PINS),"Pinned input inventory differs")
  for name,want in PINS.items():require(identity(inputs[name])==want,"Pinned parent differs: "+name)
+def module_capacity(source,root=ROOT):
+ raw=(Path(root)/CAPACITY_LOCK).read_bytes()
+ require(len(raw)==4436 and hashlib.sha256(raw).hexdigest()==CAPACITY_LOCK_SHA256,"Pinned ordinary capacity lock differs")
+ contract=json.loads(raw)
+ counts={"functions":len(functions(source)),"blocks":len(re.findall(r"^block ",source,re.M)),
+         "instructions":len(re.findall(r"^  ",source,re.M))}
+ limits=contract["link_payload_limits"]
+ require(limits=={"functions":FUNCTION_LIMIT,"blocks":1536,"instructions":8192},"Ordinary payload capacity differs")
+ require(contract["ordinary_core_limits"]==limits,"Ordinary core capacity differs")
+ for name,value in counts.items():require(value<=limits[name],"Ordinary payload "+name+" capacity exceeded")
+ return {"lock":{"path":CAPACITY_LOCK,**identity(raw)},"counts":counts,"limits":limits,
+         "instruction_count_is_nonempty_indented_ir_line_upper_bound":True,
+         "compiler_and_policy_unchanged":True}
 def derive_source(inputs):
  validate_inputs(inputs)
  original=inputs[PARENT_SOURCE].decode();old=functions(original)
@@ -155,9 +167,10 @@ def derive_source(inputs):
  for before,after in edits():
   require(dispatch.count(before)==1,"Missing/ambiguous dispatch edit")
   dispatch=dispatch.replace(before,after,1)
- extra=position_function()+metadata_function()+seek_function()
+ extra=position_function()+seek_function()
  source=original.replace(old[DISPATCH],dispatch+extra,1)
- require(len(functions(source))==129,"Candidate function inventory differs")
+ require(len(functions(source))==128,"Candidate function inventory differs")
+ module_capacity(source)
  restore_parent(source.encode(),inputs)
  return source.encode()
 def restore_parent(raw,inputs):
@@ -167,7 +180,7 @@ def restore_parent(raw,inputs):
  require(set(actual)==set(old)|set(NEW_FUNCTIONS),"Candidate function names differ")
  for name in old:
   if name!=DISPATCH:require(actual[name]==old[name],"Untouched complete function differs: "+name)
- extras=(position_function(),metadata_function(),seek_function())
+ extras=(position_function(),seek_function())
  for name,body in zip(NEW_FUNCTIONS,extras):
   require(actual[name]==body and source.count(body)==1,"New helper differs: "+name)
   source=source.replace(body,"",1)
@@ -189,10 +202,11 @@ def abi_document(inputs):
  abi["schema"]="heptakernel.native-ext2-regular-fd-seek-owner-v1-abi.v1"
  abi["source"]={"path":SOURCE_REL,**identity(derive_source(inputs))}
  abi["seek_v1_ancestor"]=ancestor
+ abi["ordinary_payload_capacity"]=module_capacity(derive_source(inputs).decode())
  abi["derived_from"]={"source":PARENT_SOURCE,"source_identity":PINS[PARENT_SOURCE],
   "abi":PARENT_ABI,"abi_identity":PINS[PARENT_ABI],
   "commit":"233a782ec444ff4bb76b50d5ec347f9922f2e18b",
-  "original_function_count":126,"candidate_function_count":129,
+  "original_function_count":126,"candidate_function_count":128,
   "preserved_complete_functions":125,"modified_original_functions":[DISPATCH],
   "added_functions":list(NEW_FUNCTIONS),"ordered_dispatch_edits":8,
   "complete_dispatch_inverse_required":True,"complete_module_inverse_required":True,
@@ -225,7 +239,7 @@ def abi_document(inputs):
   "ordinary_metadata_admission":"Other seeks recheck the existing superblock/inode parser, regular type, and bound size before cursor mutation.",
   "validation_before_generation":True,"unchanged_position_requires_generation_increment":False,
   "changed_position_uses_original_commit_cursor":True,"generation_exhaustion_errno":75,
-  "full_source_inverse":{"original_functions":126,"total_functions":129,"unchanged_function_count":125,
+  "full_source_inverse":{"original_functions":126,"total_functions":128,"unchanged_function_count":125,
     "modified_original_functions":[DISPATCH],"added_functions":list(NEW_FUNCTIONS),
     "complete_prior_source_recovered":True},
   "new_hia_compilers":0,"new_native_calls":0,"new_guests":0,
@@ -237,13 +251,14 @@ def abi_bytes(inputs):
  return (json.dumps(abi_document(inputs),indent=2,sort_keys=True)+"\n").encode()
 def source_paths(root=ROOT):
  return sorted(set(parent.source_paths(root))|{Path(root)/p for p in
-   (SOURCE_REL,ABI_REL,AUTHOR_REL,TEST_REL,REFERENCE_REL,CASES_REL,DOC_REL)})
+   (SOURCE_REL,ABI_REL,AUTHOR_REL,TEST_REL,REFERENCE_REL,CASES_REL,DOC_REL,CAPACITY_LOCK)})
 def check(root=ROOT):
  inputs=read_inputs(root)
  require((Path(root)/SOURCE_REL).read_bytes()==derive_source(inputs),"Generated source differs")
  require((Path(root)/ABI_REL).read_bytes()==abi_bytes(inputs),"Generated ABI differs")
- return {"status":"SOURCE_PASS","source":identity(derive_source(inputs)),"functions":129,
-         "unchanged_complete_functions":125,"native_calls":0,"compiler_processes":0}
+ return {"status":"SOURCE_PASS","source":identity(derive_source(inputs)),"functions":128,
+         "unchanged_complete_functions":125,"native_calls":0,"compiler_processes":0,
+         "ordinary_payload_capacity":module_capacity((Path(root)/SOURCE_REL).read_text(),root)}
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument("--check",action="store_true")

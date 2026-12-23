@@ -11,9 +11,18 @@ The source is derived from
 [233a782](https://github.com/TrillionniumFoundation/HeptaKernel/commit/233a782ec444ff4bb76b50d5ec347f9922f2e18b).
 An ordered eight-edit inverse recovers the complete 235,056-byte parent.
 Only the original dispatcher changes; 125 other complete functions remain
-byte-identical. Three private functions implement position arithmetic,
-metadata/maximum admission, and the cursor transaction. The active module
-contains 129 functions. No public shape or imported provider changes.
+byte-identical. Two private functions implement position arithmetic and the
+combined metadata/maximum admission with cursor transaction. The active
+module contains 128 functions. No public shape or imported provider changes.
+
+The first 129-function source exceeded the unchanged ordinary payload
+capacity of 128. Its first graph attempt completed two enumeration compiler
+processes and then received exit 2 from the owner compiler; no gate, link,
+stack measurement or subject call was reached. This revision merges the
+read-only metadata blocks into the seek transaction, preserving their error
+order and the pure position function. Source authoring now checks the pinned
+function, block and instruction-line bounds before producing artifacts.
+The compiler, its ordinary capacity lock, and the stack policy are unchanged.
 
 ## Linux semantics and filesystem maximum
 

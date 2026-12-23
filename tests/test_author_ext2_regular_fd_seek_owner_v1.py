@@ -73,7 +73,7 @@ class SeekSourceTests(unittest.TestCase):
         cls.pure=cls.functions["rseek1_position"]
     def test_complete_module_inverse(self):
         self.assertEqual(author.restore_parent(self.raw,self.inputs),self.inputs[author.PARENT_SOURCE])
-        self.assertEqual(len(self.functions),129)
+        self.assertEqual(len(self.functions),128)
         names=set(self.parent)-{author.DISPATCH}
         self.assertEqual(len(names),125)
         for name in names:self.assertEqual(self.functions[name],self.parent[name],name)
@@ -98,14 +98,28 @@ class SeekSourceTests(unittest.TestCase):
         bad=self.source.replace(old,old.replace('effects(read,write,trap)','effects(read,trap)',1),1)
         self.assertNotEqual(bad,self.source)
         with self.assertRaises(ValueError):author.restore_parent(bad.encode(),self.inputs)
-    def test_metadata_helper_never_writes(self):
-        metadata=self.functions["rseek1_metadata_maximum"]
-        self.assertIn("effects(read,trap)",metadata)
+    def test_metadata_blocks_never_write(self):
+        seek=self.functions["rseek1_regular_seek"]
+        metadata=seek[seek.index("\nblock metadata("):seek.index("\nblock position(")]
         for token in ("buffer.store","dfo_op_put","dfo_refresh","dfo_commit_cursor"):
             self.assertNotIn(token,metadata)
-        self.assertIn('{"function":"dfo_commit_cursor"}',self.functions["rseek1_regular_seek"])
+        markers=('{"function":"dfstat1_ext2_super_validate"}','{"function":"dfstat1_ext2_inode_get"}',
+                 '{"function":"dfstat1_ext2_r16"}','{"function":"dfstat1_ext2_file_size"}',
+                 '{"function":"dfstat1_ext2_r32"}')
+        self.assertEqual([metadata.index(x) for x in markers],sorted(metadata.index(x) for x in markers))
+        self.assertEqual(seek.count('{"function":"dfo_commit_cursor"}'),1)
+        self.assertIn('{"function":"dfo_commit_cursor"}',seek[seek.index("\nblock commit("):])
         self.assertNotIn(" = call(",self.pure)
         pure_ir(self.pure)
+    def test_original_ordinary_capacity_contract(self):
+        capacity=author.module_capacity(self.source)
+        self.assertEqual(capacity["counts"]["functions"],128)
+        self.assertEqual(capacity["limits"],{"functions":128,"blocks":1536,"instructions":8192})
+        self.assertEqual(json.loads((ROOT/author.ABI_REL).read_bytes())["ordinary_payload_capacity"],capacity)
+        overflow=self.source+'fn capacity_overflow() -> (u64) effects() entry(start)\nblock start()\n  v0:u64 = const() {"value":0}\n  ret(v0)\nend\n'
+        with self.assertRaisesRegex(ValueError,"functions capacity exceeded"):
+            author.module_capacity(overflow)
+        RESULTS["ordinary_payload_capacity"]=capacity
     def test_linux_ext2_size_formula(self):
         expected={1024:17247252480,2048:275415851008,4096:2196873666560}
         self.assertEqual({b:model.maximum_size(b) for b in expected},expected)

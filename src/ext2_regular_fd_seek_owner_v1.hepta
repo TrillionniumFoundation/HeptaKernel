@@ -357,67 +357,6 @@ block no_address()
   v21:u64 = const() {"value":18446744073709551610}
   ret(v21)
 end
-fn rseek1_metadata_maximum(start_image:readbuf,start_context:mutbuf,start_index:u64) -> (u64) effects(read,trap) entry(start)
-block start(start_image:readbuf,start_context:mutbuf,start_index:u64)
-  v0:u64 = call(start_image) {"function":"dfstat1_ext2_super_validate"}
-  v1:u64 = const() {"value":9223372036854775808}
-  v2:bool = compare.lt(v0,v1)
-  branch v2 inode(start_image,start_context,start_index) error(v0)
-block inode(inode_image:readbuf,inode_context:mutbuf,inode_index:u64)
-  v3:u64 = const() {"value":64}
-  v4:u64 = int.mul.wrap(inode_index,v3)
-  v5:u64 = const() {"value":192}
-  v6:u64 = int.add.wrap(v4,v5)
-  v7:u64 = const() {"value":24}
-  v8:u64 = int.add.wrap(v6,v7)
-  v9:u64 = call(inode_context,v8) {"function":"dfo_op_state_at"}
-  v10:u64 = call(inode_image,v9) {"function":"dfstat1_ext2_inode_get"}
-  v11:u64 = const() {"value":9223372036854775808}
-  v12:bool = compare.lt(v10,v11)
-  branch v12 kind(inode_image,inode_context,v6,v10) error(v10)
-block kind(kind_image:readbuf,kind_context:mutbuf,kind_row:u64,kind_at:u64)
-  v13:u64 = call(kind_image,kind_at) {"function":"dfstat1_ext2_r16"}
-  v14:u64 = const() {"value":61440}
-  v15:u64 = bit.and(v13,v14)
-  v16:u64 = const() {"value":32768}
-  v17:bool = compare.eq(v15,v16)
-  branch v17 size(kind_image,kind_context,kind_row,kind_at) bad()
-block size(size_image:readbuf,size_context:mutbuf,size_row:u64,size_at:u64)
-  v18:u64 = call(size_image,size_at) {"function":"dfstat1_ext2_file_size"}
-  v19:u64 = const() {"value":32}
-  v20:u64 = int.add.wrap(size_row,v19)
-  v21:u64 = call(size_context,v20) {"function":"dfo_op_state_at"}
-  v22:bool = compare.eq(v18,v21)
-  branch v22 geometry(size_image) bad()
-block geometry(geometry_image:readbuf)
-  v23:u64 = const() {"value":1048}
-  v24:u64 = call(geometry_image,v23) {"function":"dfstat1_ext2_r32"}
-  v25:u64 = const() {"value":0}
-  v26:bool = compare.eq(v24,v25)
-  branch v26 one() two_or_four(v24)
-block two_or_four(two_or_four_log:u64)
-  v27:u64 = const() {"value":1}
-  v28:bool = compare.eq(two_or_four_log,v27)
-  branch v28 two() four_or_bad(two_or_four_log)
-block four_or_bad(four_or_bad_log:u64)
-  v29:u64 = const() {"value":2}
-  v30:bool = compare.eq(four_or_bad_log,v29)
-  branch v30 four() bad()
-block one()
-  v31:u64 = const() {"value":17247252480}
-  ret(v31)
-block two()
-  v32:u64 = const() {"value":275415851008}
-  ret(v32)
-block four()
-  v33:u64 = const() {"value":2196873666560}
-  ret(v33)
-block error(error_code:u64)
-  ret(error_code)
-block bad()
-  v34:u64 = const() {"value":18446744073709551611}
-  ret(v34)
-end
 fn rseek1_regular_seek(start_image:readbuf,start_context:mutbuf,start_index:u64) -> (u64) effects(read,write,trap) entry(start)
 block start(start_image:readbuf,start_context:mutbuf,start_index:u64)
   v0:u64 = const() {"value":40}
@@ -440,32 +379,95 @@ block query(query_image:readbuf,query_context:mutbuf,query_index:u64,query_origi
   v15:u64 = const() {"value":0}
   v16:bool = compare.eq(v7,v15)
   v17:bool = bool.and(v14,v16)
-  branch v17 tell(v12) metadata(query_image,query_context,query_index,query_origin,v7,v12)
+  branch v17 tell(v12) metadata(query_image,query_context,query_index)
 block tell(tell_cursor:u64)
   ret(tell_cursor)
-block metadata(metadata_image:readbuf,metadata_context:mutbuf,metadata_index:u64,metadata_origin:u64,metadata_offset:u64,metadata_cursor:u64)
-  v18:u64 = call(metadata_image,metadata_context,metadata_index) {"function":"rseek1_metadata_maximum"}
+block metadata(metadata_image:readbuf,metadata_context:mutbuf,metadata_index:u64)
+  v18:u64 = call(metadata_image) {"function":"dfstat1_ext2_super_validate"}
   v19:u64 = const() {"value":9223372036854775808}
   v20:bool = compare.lt(v18,v19)
-  branch v20 position(metadata_context,metadata_index,metadata_origin,metadata_offset,metadata_cursor,v18) error(v18)
-block position(position_context:mutbuf,position_index:u64,position_origin:u64,position_offset:u64,position_cursor:u64,position_maximum:u64)
+  branch v20 inode(metadata_image,metadata_context,metadata_index) error(v18)
+block inode(inode_image:readbuf,inode_context:mutbuf,inode_index:u64)
   v21:u64 = const() {"value":64}
-  v22:u64 = int.mul.wrap(position_index,v21)
-  v23:u64 = const() {"value":224}
+  v22:u64 = int.mul.wrap(inode_index,v21)
+  v23:u64 = const() {"value":192}
   v24:u64 = int.add.wrap(v22,v23)
-  v25:u64 = call(position_context,v24) {"function":"dfo_op_state_at"}
-  v26:u64 = call(position_offset,position_origin,position_cursor,v25,position_maximum) {"function":"rseek1_position"}
-  v27:u64 = const() {"value":9223372036854775808}
-  v28:bool = compare.lt(v26,v27)
-  branch v28 commit(position_context,position_index,v26) error(v26)
+  v25:u64 = const() {"value":24}
+  v26:u64 = int.add.wrap(v24,v25)
+  v27:u64 = call(inode_context,v26) {"function":"dfo_op_state_at"}
+  v28:u64 = call(inode_image,v27) {"function":"dfstat1_ext2_inode_get"}
+  v29:u64 = const() {"value":9223372036854775808}
+  v30:bool = compare.lt(v28,v29)
+  branch v30 kind(inode_image,inode_context,inode_index,v24,v28) error(v28)
+block kind(kind_image:readbuf,kind_context:mutbuf,kind_index:u64,kind_row:u64,kind_at:u64)
+  v31:u64 = call(kind_image,kind_at) {"function":"dfstat1_ext2_r16"}
+  v32:u64 = const() {"value":61440}
+  v33:u64 = bit.and(v31,v32)
+  v34:u64 = const() {"value":32768}
+  v35:bool = compare.eq(v33,v34)
+  branch v35 size(kind_image,kind_context,kind_index,kind_row,kind_at) bad()
+block size(size_image:readbuf,size_context:mutbuf,size_index:u64,size_row:u64,size_at:u64)
+  v36:u64 = call(size_image,size_at) {"function":"dfstat1_ext2_file_size"}
+  v37:u64 = const() {"value":32}
+  v38:u64 = int.add.wrap(size_row,v37)
+  v39:u64 = call(size_context,v38) {"function":"dfo_op_state_at"}
+  v40:bool = compare.eq(v36,v39)
+  branch v40 geometry(size_image,size_context,size_index) bad()
+block geometry(geometry_image:readbuf,geometry_context:mutbuf,geometry_index:u64)
+  v41:u64 = const() {"value":1048}
+  v42:u64 = call(geometry_image,v41) {"function":"dfstat1_ext2_r32"}
+  v43:u64 = const() {"value":0}
+  v44:bool = compare.eq(v42,v43)
+  branch v44 one(geometry_context,geometry_index) two_or_four(geometry_context,geometry_index,v42)
+block two_or_four(two_or_four_context:mutbuf,two_or_four_index:u64,two_or_four_log:u64)
+  v45:u64 = const() {"value":1}
+  v46:bool = compare.eq(two_or_four_log,v45)
+  branch v46 two(two_or_four_context,two_or_four_index) four_or_bad(two_or_four_context,two_or_four_index,two_or_four_log)
+block four_or_bad(four_or_bad_context:mutbuf,four_or_bad_index:u64,four_or_bad_log:u64)
+  v47:u64 = const() {"value":2}
+  v48:bool = compare.eq(four_or_bad_log,v47)
+  branch v48 four(four_or_bad_context,four_or_bad_index) bad()
+block one(one_context:mutbuf,one_index:u64)
+  v49:u64 = const() {"value":17247252480}
+  jump position(one_context,one_index,v49)
+block two(two_context:mutbuf,two_index:u64)
+  v50:u64 = const() {"value":275415851008}
+  jump position(two_context,two_index,v50)
+block four(four_context:mutbuf,four_index:u64)
+  v51:u64 = const() {"value":2196873666560}
+  jump position(four_context,four_index,v51)
+block position(position_context:mutbuf,position_index:u64,position_maximum:u64)
+  v52:u64 = const() {"value":40}
+  v53:u64 = call(position_context,v52) {"function":"dfo_op_state_at"}
+  v54:u64 = const() {"value":4294967295}
+  v55:u64 = bit.and(v53,v54)
+  v56:u64 = const() {"value":32}
+  v57:u64 = call(position_context,v56) {"function":"dfo_op_state_at"}
+  v58:u64 = const() {"value":48}
+  v59:u64 = int.mul.wrap(position_index,v58)
+  v60:u64 = const() {"value":1104}
+  v61:u64 = int.add.wrap(v59,v60)
+  v62:u64 = call(position_context,v61) {"function":"dfo_op_state_at"}
+  v63:u64 = const() {"value":64}
+  v64:u64 = int.mul.wrap(position_index,v63)
+  v65:u64 = const() {"value":224}
+  v66:u64 = int.add.wrap(v64,v65)
+  v67:u64 = call(position_context,v66) {"function":"dfo_op_state_at"}
+  v68:u64 = call(v57,v55,v62,v67,position_maximum) {"function":"rseek1_position"}
+  v69:u64 = const() {"value":9223372036854775808}
+  v70:bool = compare.lt(v68,v69)
+  branch v70 commit(position_context,position_index,v68) error(v68)
 block commit(commit_context:mutbuf,commit_index:u64,commit_position:u64)
-  v29:u64 = call(commit_context,commit_index,commit_position) {"function":"dfo_commit_cursor"}
-  ret(v29)
+  v71:u64 = call(commit_context,commit_index,commit_position) {"function":"dfo_commit_cursor"}
+  ret(v71)
 block error(error_code:u64)
   ret(error_code)
 block invalid()
-  v30:u64 = const() {"value":18446744073709551594}
-  ret(v30)
+  v72:u64 = const() {"value":18446744073709551594}
+  ret(v72)
+block bad()
+  v73:u64 = const() {"value":18446744073709551611}
+  ret(v73)
 end
 fn dfo_fd_number_known_regular_stack_v1(fd_number_number:u64) -> (bool) effects() entry(start)
 block start(fd_number_number:u64)
