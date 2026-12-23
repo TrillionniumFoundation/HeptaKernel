@@ -45,3 +45,9 @@ These are new executions through the entry point. They do not relabel the earlie
 No HIA compiler, decoder, object gate, subject library, native subject call, guest or clock syscall is part of these targets. This increment does not claim full kernel/time integration or full Linux acceptance. Full Linux acceptance remains HOLD.
 
 The complete original command records, detailed observations and retained failure controls are delivered in the separate source-entry evidence capsule.
+
+## Complete capsule and final integration
+
+The complete retained capsule is published under validation/linux-time64-values-v1-source-entry-20261222/r2. It contains 192 members, including its manifest, and 3,075,618 original payload bytes. The archive SHA256 is 9a80e8e1a5e752da6fd80d45ec20d53621126c04d4047de12eb680f8bce138a3.
+
+The capsule preserves an earlier, unexecuted 41-byte Make include proposal. The final integration in commit 9b5a7f303f1ba4ed477b608adaaa59c5155874ad uses the 99-byte commented suffix recorded above. The capsule remains unchanged as the original producer record.
