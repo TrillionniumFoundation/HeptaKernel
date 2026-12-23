@@ -123,6 +123,13 @@ observations, full process streams and per-member byte/mode readback. Packaging
 does not add native execution or resolve the first elapsed launch's UNKNOWN
 history.
 
+The [independent elapsed CI entry](../validation/linux-clocksource-elapsed-ci-20261222/source-r1/README.md)
+passes all 33 existing source/native-support tests through its new isolated
+runner. Its Make dry run expands source controls, fixed-tool restoration,
+three-object admission, guarded host execution and saved replay in sequence.
+Remote workflow acceptance remains tied to the exact subsequently published
+candidate.
+
 The [earlier remote time64 checkpoint](../validation/linux-time64-ci-d2fecbfd-20261223/README.md)
 retains nine successful workflow jobs at `d2fecbfd`. The subsequent
 [13-component checkpoint](../validation/linux-time64-ci-90ea03b1-20261223/README.md)

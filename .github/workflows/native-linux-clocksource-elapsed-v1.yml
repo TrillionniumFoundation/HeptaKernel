@@ -1,0 +1,56 @@
+name: Ordinary HIA three-object clocksource elapsed
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - '.github/workflows/native-linux-clocksource-elapsed-v1.yml'
+      - 'src/**'
+      - 'compatibility/**'
+      - 'tests/**'
+      - 'tools/**'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  pull_request:
+    paths:
+      - '.github/workflows/native-linux-clocksource-elapsed-v1.yml'
+      - 'src/**'
+      - 'compatibility/**'
+      - 'tests/**'
+      - 'tools/**'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-linux-clocksource-elapsed-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  elapsed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check sources and execute the ordinary three-object graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          elapsed_work="$RUNNER_TEMP/clocksource-elapsed"
+          mkdir -m 700 "$elapsed_work"
+          mkdir -m 700 "$elapsed_work/tmp"
+          export TMPDIR="$elapsed_work/tmp"
+          make -f tools/linux_clocksource_elapsed_native.mk qualify-linux-clocksource-elapsed-native \
+            TIME64_NATIVE_WORK="$elapsed_work"
+      - name: Preserve original source, build, host and replay records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-clocksource-elapsed-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/clocksource-elapsed
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
