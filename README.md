@@ -12,6 +12,65 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Typed ext2 openat: source, models and ordinary graph — 2026-12-22
+
+The versioned [typed ext2 openat component](docs/native-ext2-typed-openat-v1.md)
+resolves an already captured, read-only 4,096-byte pathname against an immutable
+ext2 image. Its three ordinary buffer roots are image, exclusive
+1,336,192-byte context, and captured pathname. It preserves every byte of the
+128-byte request, including the opaque original pathname pointer; it performs
+no user-pointer access.
+
+The bounded profile accepts read-only opens with optional O_DIRECTORY and
+O_CLOEXEC. Absolute paths and AT_FDCWD start at fixed mountless inode 2; relative
+directory FDs use the admitted typed inode and size. Names remain raw bytes,
+with first-NUL termination and a 255-byte component bound. A dot component
+means the current directory, root dot-dot stays at root, and non-root parent
+traversal remains unsupported. Permission checks, mounts, symlink following,
+creating/writing opens and a process cwd lifecycle remain open.
+
+| Evidence stage | Recorded result | Execution scope |
+| --- | --- | --- |
+| [Source derivation and controls](validation/native-ext2-typed-openat-v1-20261222/source-r1/summary.json) | 11 controls; 14 actual project reads; full helper and adapter inverses | Python source/IR controls with explicit helper models; no HIA machine execution |
+| [Independent pathname/owner models](validation/native-ext2-typed-openat-v1-20261222/models-r1/summary.json) | 14 tests; 225 goldens, comprising 103 positives and 122 negatives | Independent logical-tree and complete-buffer models; no native openat calls |
+| [Builder source preflight](validation/native-ext2-typed-openat-v1-enumeration-20261222/builder-source-r1/summary.json) | 370 declared inputs and 370 actual reads; 173 loaded project modules | 381 physical source files and 43 original qualification files are separate inventories |
+| [Build-entry dry runs](validation/native-ext2-typed-openat-v1-20261222/build-entry-r1/summary.json) | Five successful fragment-only make -n commands, including paths with spaces | Zero recipes; the full Makefile was not parsed; the initial wrapper NameError is preserved |
+| [Fresh ordinary graph](validation/native-ext2-typed-openat-v1-enumeration-20261222/objects-r1/summary.json) | 17 HIA compiler processes and one ordinary gate; eight objects and all 12 export stacks | Compile/link/standalone-stack qualification; zero behavioral subject calls |
+| [Independent saved graph audit](validation/native-ext2-typed-openat-v1-enumeration-20261222/saved-audit-r1/summary.json) | 370 actual source reads; 172 loaded project modules; 435 graph files; all 43 qualification files and 12 stacks | One read-only decoder with complete raw input/output; zero new compiler, gate, load or subject execution |
+
+The fresh graph has 20 ABI records, eight relocations, 12 exports and 6,656
+metadata bytes. It retains 435 graph files, the complete 381-file physical
+source inventory and 43 original qualification files; its declared source
+closure has 370 inputs. All 12 complete export stack analyses pass the unchanged
+policy `3 * (complete_body_bound + 8) + 4096 <= 65536`. The maximum requirement
+is 65,104 bytes, and the openat export requires 59,824 bytes. These are
+standalone bounds; no resident or whole-kernel stack fit is claimed. The fresh
+run records two decoder events without complete original decoder streams;
+that original limitation remains recorded.
+
+The [independent saved graph audit](validation/native-ext2-typed-openat-v1-enumeration-20261222/saved-audit-r1/summary.json)
+rechecks 370 declared and actually read sources, 435 graph files and all 43
+qualification files, and recomputes all 12 export stacks. It observes 172 loaded
+project modules, separately from the preflight's 173. Its one read-only objdump
+process preserves the complete 470,642-byte input, 6,350,648-byte stdout and
+empty stderr. It runs zero new HIA compilers, gates, library loads, behavioral
+subject calls or guests.
+
+Preparation and regular-open refusals preserve every root. A normal
+directory-adapter refusal may change only the eight-byte query at
+context[23328:23336]; the rest of the context, the entire request, image and
+captured pathname remain unchanged. This boundary assumes immutable input,
+exclusive resident buffers and no synchronous memory fault. It does not
+establish physical fault rollback.
+
+The [explicit build guide](docs/native-ext2-typed-openat-v1-build.md) keeps
+source/model checks, restoration of original qualified tools, a fresh ordinary
+graph and saved graph verification separate. This typed ext2 entry has no
+native behavior campaign and is not connected to the default syscall 257
+route. The existing RAM-path openat implementation and the prior routed
+read/pread64 campaign retain their own evidence. Full Linux acceptance remains
+HOLD; none of the syscall, source-family or whole-target gate statuses changes.
+
 ## Typed regular descriptors and ext2 reads — 2026-12-22
 
 The ordinary HIA descriptor work now covers typed regular-file metadata,
