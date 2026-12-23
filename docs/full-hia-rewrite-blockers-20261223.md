@@ -406,6 +406,17 @@ automatic build/CI registration and machine acceptance remain the next component
 steps; the source campaign adds zero compiler,decoder,gate,native or guest calls.
 The full17-gate,422-syscall and347-family inventories retain their prior statuses.
 
+The [LP64 native adapter](../validation/native-linux-jiffies-to-units-hz-v1-20261223/native-adapter-r1/README.md)
+now passes all 16 independent adapter controls. Both raw input words, Linux u32
+narrowing, nanosecond ordering, complete output bytes and refusal results survive
+the runner mapping. All 39 input files remain unchanged, including the original
+33-file source tree; the run identifies 37 functional paths and four modules.
+Its three original streams retain 41,121 synthetic corpus observations, 576 literal
+observations and 12 refusal witnesses, totaling 24,389,238 bytes. Original requests,
+full reports, inner/outer logs and whole source ancestry are published. The planned
+328,968 machine calls remain unexecuted; shared build/CI registration is the next
+component step. The adapter controls rerun no source26 interpreter campaign.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
