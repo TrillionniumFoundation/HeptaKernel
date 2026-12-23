@@ -38,6 +38,17 @@ class Controls(unittest.TestCase):
         self.assertTrue(result["loader_metadata_checked"])
         self.assertEqual(set(result["dynamic_symbol_names"]), set(self.exports))
 
+    def test_single_export_library_with_unused_hash_bucket(self):
+        path = ROOT / "validation/linux-timeval64-native-20261223/single-export-library.so"
+        raw = path.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "29ac031dc500ff0a4180fcfb3021825d8cb55153e5b77b85ccad34b0933a3cb1")
+        parsed = elf(raw)
+        exports = ["native_linux_ns_to_kernel_old_timeval_v1"]
+        buckets = struct.unpack_from("<I", parsed["sections"][".gnu.hash"]["data"])[0]
+        self.assertGreater(buckets, len(exports))
+        self.assertEqual(ordinary.validate(raw, parsed, exports)["dynamic_symbol_names"], exports)
+
     def test_dynamic_ifunc_rejected(self):
         raw = bytearray(self.raw)
         raw[self.parsed["sections"][".dynsym"]["offset"] + 28] = 26

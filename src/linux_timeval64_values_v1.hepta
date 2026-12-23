@@ -1,0 +1,130 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ns_to_kernel_old_timeval_v1)
+fn native_linux_ns_to_kernel_old_timeval_v1(raw:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw:u64,output:mutbuf)
+  output_length:usize = buffer.len(output)
+  output_extent:usize = const() {"value":16}
+  shape_valid:bool = compare.eq(output_length,output_extent)
+  branch shape_valid admitted(raw,output) invalid()
+block admitted(admitted_raw:u64,admitted_output:mutbuf)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  nonnegative:bool = compare.lt(admitted_raw,sign_bit)
+  branch nonnegative positive(admitted_raw,admitted_output) negative(admitted_raw,admitted_output)
+block positive(positive_raw:u64,positive_output:mutbuf)
+  positive_quotient:u64 = call(positive_raw) {"function":"ltv64_div_nsec_v1"}
+  positive_billion:u64 = const() {"value":1000000000}
+  positive_whole:u64 = int.mul.wrap(positive_quotient,positive_billion)
+  positive_remainder:u64 = int.sub.wrap(positive_raw,positive_whole)
+  jump publish(positive_quotient,positive_remainder,positive_output)
+block negative(negative_raw:u64,negative_output:mutbuf)
+  all_bits:u64 = const() {"value":18446744073709551615}
+  abs_minus_one:u64 = int.sub.wrap(all_bits,negative_raw)
+  negative_quotient:u64 = call(abs_minus_one) {"function":"ltv64_div_nsec_v1"}
+  negative_billion:u64 = const() {"value":1000000000}
+  negative_whole:u64 = int.mul.wrap(negative_quotient,negative_billion)
+  negative_remainder:u64 = int.sub.wrap(abs_minus_one,negative_whole)
+  earlier_second:u64 = int.sub.wrap(all_bits,negative_quotient)
+  last_nanosecond:u64 = const() {"value":999999999}
+  normalized_nanoseconds:u64 = int.sub.wrap(last_nanosecond,negative_remainder)
+  jump publish(earlier_second,normalized_nanoseconds,negative_output)
+block publish(publish_seconds:u64,publish_nanoseconds:u64,publish_output:mutbuf)
+  microseconds:u64 = call(publish_nanoseconds) {"function":"ltv64_div_usec_v1"}
+  seconds_offset:u64 = const() {"value":0}
+  microseconds_offset:u64 = const() {"value":8}
+  word_width:u64 = const() {"value":8}
+  seconds_written:u32 = call(publish_output,seconds_offset,publish_seconds,word_width) {"function":"ltv64_write_word_v1"}
+  microseconds_written:u32 = call(publish_output,microseconds_offset,microseconds,word_width) {"function":"ltv64_write_word_v1"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn ltv64_div_nsec_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":63}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":1000000000}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_divisor:u64 = const() {"value":1000000000}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn ltv64_div_usec_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":30}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":1000}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_divisor:u64 = const() {"value":1000}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn ltv64_write_word_v1(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64) -> (u32) effects(write,trap) entry(start)
+block start(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  jump loop(word_output,word_offset,word_value,word_width,first)
+block loop(loop_output:mutbuf,loop_offset:u64,loop_value:u64,loop_width:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more write_byte(loop_output,loop_offset,loop_value,loop_width,loop_index) done()
+block write_byte(byte_output:mutbuf,byte_offset:u64,byte_value:u64,byte_width:u64,byte_index:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_output,byte_offset,byte_value,byte_width,advanced)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

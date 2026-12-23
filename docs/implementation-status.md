@@ -26,6 +26,24 @@ clock hardware, kernel timekeeping or clock syscall entry/copyout. The full
 scope and [remaining acceptance boundaries](full-hia-rewrite-blockers-20261223.md)
 remain open.
 
+## Native HIA old-timeval conversion — 2026-12-23
+
+The [old-timeval component](native-linux-timeval64-values-v1.md) adds one real
+HIA export over the entire signed64 nanosecond input domain. Ten model tests,
+ten actual-source checks and fifteen semantic witnesses qualify its 2,058-case
+corpus. Two byte-identical 6,024-byte objects pass ordinary admission and the
+unchanged stack policy with an 11,632-byte standalone requirement. The final
+native run passes 4,116 actual calls at two alignments, followed by a separate
+saved replay with zero execution. A compiled reference using two exact pinned
+Linux function bodies independently agrees on all 1,799 valid-value cases.
+
+The build exposed and repaired a loader check that incorrectly rejected valid
+empty GNU hash buckets for a single export. The original failure, the final
+80-input graph, complete root/guard observations and thirteen loader controls
+are retained in the [complete capsule](../validation/linux-timeval64-native-20261223/README.md).
+Clock hardware, gettimeofday, usercopy, compat32 and default-runtime integration
+remain open; the component does not change whole-Linux gate statuses.
+
 ## Captured openat and continuous native descriptor lifetimes — 2026-12-23
 
 The [ordinary openat host campaign](../validation/native-ext2-typed-openat-host-20261223/README.md)

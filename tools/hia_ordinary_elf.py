@@ -111,7 +111,7 @@ def validate(raw, parsed, expected_exports):
     assert all(left[1] == right[0] for left, right in zip(intervals, intervals[1:]))
     assert len(hashes["data"]) >= 16
     buckets, first, bloom_count, shift = struct.unpack_from("<4I", hashes["data"])
-    assert 0 < buckets <= len(names) and first == 1
+    assert buckets > 0 and first == 1
     assert 0 < bloom_count <= 4096 and bloom_count & (bloom_count - 1) == 0 and shift < 32
     assert hashes["size"] == 16 + 8 * bloom_count + 4 * buckets + 4 * len(names)
     bloom, bucket_values, chains = [0] * bloom_count, [0] * buckets, []

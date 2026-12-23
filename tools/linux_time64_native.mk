@@ -4,7 +4,7 @@ TIME64_NATIVE_COMPONENT ?= values
 TIME64_NATIVE_CORE_COMPILER ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-tools/core/native-compiler-rebuilt-2
 TIME64_NATIVE_DISJOINT_DIR ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-tools/disjoint
 
-.PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
+.PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source test-linux-time64-timeval-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
 
 check-linux-time64-native-controls:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_hia_ordinary_elf.py
@@ -51,6 +51,12 @@ test-linux-time64-values-source:
 test-linux-time64-arithmetic-source:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_time64_arithmetic_v1_models.py
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_author_linux_time64_arithmetic_v1.py --output "$(TIME64_NATIVE_WORK)/arithmetic-source"
+
+test-linux-time64-timeval-source:
+	"$(TIME64_NATIVE_PYTHON)" -I -S -B tools/author_linux_timeval64_values_v1.py --check
+	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_timeval64_values_v1_models.py
+	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_timeval64_linux_reference.py --output "$(TIME64_NATIVE_WORK)/timeval-linux-reference"
+	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_author_linux_timeval64_values_v1.py --output "$(TIME64_NATIVE_WORK)/timeval-source"
 
 build-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py build --component "$(TIME64_NATIVE_COMPONENT)" --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-build"

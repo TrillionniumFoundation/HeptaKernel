@@ -1,0 +1,158 @@
+{
+  "author": "tools/author_linux_timeval64_values_v1.py",
+  "authorship": {
+    "counts": {
+      "blocks": 22,
+      "functions": 4,
+      "instructions": 98
+    },
+    "division_iterations": {
+      "microseconds": 30,
+      "seconds": 63
+    },
+    "helper_inverse": {
+      "dirent64_write_word": {
+        "derived": {
+          "bytes": 1177,
+          "git_blob": "fd12bb910920f3ee813257af42d3e962b2a1b2cf",
+          "sha256": "619c79f64f43705f25966d211d3324cc4bdfca318efd3411d2685018daddaabd"
+        },
+        "full_inverse_equal": true,
+        "original": {
+          "bytes": 1177,
+          "git_blob": "27ea4eb8dbc862d2ffcbefd79ab1485b7f829026",
+          "sha256": "075ac2f310c85c8e002facdb05f7b0d8746db1109d5a3cf2de625e53a88fb076"
+        },
+        "renamed_to": "ltv64_write_word_v1"
+      }
+    },
+    "new_function_count": 3,
+    "new_python_machine_codegen": false,
+    "storage_input": {
+      "bytes": 15405,
+      "git_blob": "7766cedb71ca87e49752e8d6c36b0c55ddcb9731",
+      "sha256": "6130a8300cb12471f7a41de08829cfde702ccca58af4175c8c43d90b41f2634c"
+    },
+    "unchanged_helpers_after_name_inverse": 1
+  },
+  "commit": {
+    "all_errno_paths_all_roots_unchanged": true,
+    "all_shape_errors_before_memory_access": true,
+    "atomicity": "logical admission-before-write, not atomic publication or fault rollback"
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "compiler_lock_sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+  "default_runtime_integrated": false,
+  "excluded": [
+    "32-bit and x32 layouts",
+    "clock reads",
+    "clock setting",
+    "timekeeping",
+    "timers",
+    "usercopy",
+    "syscall routing",
+    "default runtime"
+  ],
+  "export_count": 1,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_ns_to_kernel_old_timeval_v1",
+      "parameter_codes": [
+        1,
+        7
+      ],
+      "parameters": [
+        "raw:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 3
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "kernel_old_timeval": {
+    "architecture": "x86-64 LP64 only",
+    "byte_order": "little",
+    "compat_layouts_supported": false,
+    "exact_bytes": 16,
+    "fields": {
+      "tv_sec": [
+        0,
+        8
+      ],
+      "tv_usec": [
+        8,
+        8
+      ]
+    },
+    "integer_encoding": "signed 64-bit two's-complement carried by u64 words",
+    "microseconds_domain": [
+      0,
+      999999
+    ],
+    "no_native_alignment_requirement": true,
+    "seconds_domain": [
+      -9223372037,
+      9223372036
+    ]
+  },
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-timeval64-values-v1-linux-source-lock.json"
+  },
+  "metadata_contract": 1,
+  "operations": {
+    "native_linux_ns_to_kernel_old_timeval_v1": {
+      "discarded_submicrosecond_nanoseconds": [
+        0,
+        999
+      ],
+      "input_domain": "all signed64 nanoseconds encoded as one u64 word",
+      "linux_function": "ns_to_kernel_old_timeval",
+      "negative_one_nanosecond": {
+        "tv_sec": -1,
+        "tv_usec": 999999
+      },
+      "output_bytes": 16,
+      "semantics": "tv_sec = floor(signed(raw)/1000000000); tv_usec = (signed(raw) mod 1000000000) // 1000"
+    }
+  },
+  "preconditions": [
+    "Output is a valid resident exclusively owned mutable view for the complete call.",
+    "The unchanged ordinary Disjoint contract applies; no public pointer-alias checks are added."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "returns": {
+    "all_signed64_inputs_succeed_with_exact_output_shape": true,
+    "errno_u64": {
+      "EINVAL": "18446744073709551594"
+    },
+    "error_encoding": "u64 two's-complement",
+    "saturates": false,
+    "shape_error": -22,
+    "success_with_output": 0
+  },
+  "schema": "heptakernel.native-linux-timeval64-values-v1-abi.v1",
+  "shape_and_failure_order": [
+    "Check output length equals exactly 16 before conversion or any memory access.",
+    "Interpret the complete raw word as signed64; normalize seconds and nanoseconds.",
+    "Floor the nonnegative nanosecond remainder to microseconds before publication.",
+    "Write both complete little-endian fields and return zero."
+  ],
+  "shape_error_adapter": "EINVAL is a borrowed-view adapter status, not an upstream Linux return value",
+  "source": "src/linux_timeval64_values_v1.hepta",
+  "source_identity": {
+    "bytes": 7439,
+    "git_blob": "8697efc6cc7a385241c175e136641fa874bce746",
+    "sha256": "f284863aebe88c4baa33380ff9b5db90098a20ce2d031bf9d5312ec6896266f3"
+  }
+}

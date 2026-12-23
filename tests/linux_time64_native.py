@@ -38,6 +38,11 @@ HOST_SCHEMA = "heptakernel.linux-time64-native-host.v1"
 GUARD = 32
 ALIGNMENTS = (0, 1)
 KINDS = {1: "u64", 6: "readbuf", 7: "mutbuf"}
+COMPONENTS = {
+    "values": "linux_time64_values_v1",
+    "arithmetic": "linux_time64_arithmetic_v1",
+    "timeval": "linux_timeval64_values_v1",
+}
 
 
 def sha(raw):
@@ -64,10 +69,10 @@ def fresh_output(path):
 
 
 def component(name):
-    assert name in ("values", "arithmetic")
-    stem = "linux_time64_" + name + "_v1"
+    assert name in COMPONENTS
+    stem = COMPONENTS[name]
     source = ROOT / "src" / (stem + ".hepta")
-    abi = ROOT / "compatibility" / ("native-linux-time64-" + name + "-v1-abi.json")
+    abi = ROOT / "compatibility" / ("native-" + stem.replace("_", "-") + "-abi.json")
     contract = json.loads(abi.read_bytes())
     raw = source.read_bytes()
     assert contract["source"] == source.relative_to(ROOT).as_posix()
@@ -104,7 +109,7 @@ def source_paths(subject):
     paths.update(stack.source_paths())
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.h"))
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.c"))
-    paths.add(ROOT / "compatibility" / ("native-linux-time64-" + subject["name"] + "-v1-linux-source-lock.json"))
+    paths.add(subject["abi"].with_name(subject["abi"].name.replace("-abi.json", "-linux-source-lock.json")))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
@@ -643,7 +648,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     build_parser = commands.add_parser("build")
-    build_parser.add_argument("--component", choices=("values", "arithmetic"), default="values")
+    build_parser.add_argument("--component", choices=tuple(COMPONENTS), default="values")
     build_parser.add_argument("--core-compiler", type=Path, required=True)
     build_parser.add_argument("--disjoint-compiler-dir", type=Path, required=True)
     build_parser.add_argument("--output", type=Path, required=True)
