@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import io
 import json
+import os
+import tempfile
 from pathlib import Path
 import sys
 import unittest
@@ -44,6 +47,8 @@ class NativeReadonlyAliasControls(unittest.TestCase):
         self.barriers.enter_context(alias.native.no_execution())
         for module, attribute in ((alias.native, "build"), (alias.native, "loaded_exports"),
                                   (alias.native, "run_command"), (alias.native.linking, "gate_call"),
+                                  (alias.gate_support, "gate_call"),
+                                  (alias.native.static_admission, "admit_and_link_static"),
                                   (alias.ctypes, "CDLL"), (alias.ctypes, "create_string_buffer"),
                                   (alias.subprocess, "run"), (alias.subprocess, "Popen")):
             self.barriers.enter_context(mock.patch.object(module, attribute,
@@ -278,6 +283,293 @@ class NativeReadonlyAliasControls(unittest.TestCase):
         self.assertEqual((count["subject_attempted"], count["subject_returned"], count["subject_raised"]), (2, 1, 1))
         self.assertEqual(count["library_load_attempted"], 0)
         self.assertEqual(count["subject_compiler_attempted"], 0)
+
+
+    def test_complete_real_abis_keep_five_values_and_three_arithmetic_exports(self):
+        contracts = alias.complete_contracts()
+        self.assertEqual([len(contracts[name]["exports"]) for name in alias.FAMILIES], [5, 3])
+        names = [row["name"] for row in contracts["arithmetic"]["exports"]]
+        self.assertIn("native_linux_set_normalized_timespec64_v1", names)
+        self.assertNotIn("native_linux_set_normalized_timespec64_v1", alias.reference.ENTRIES)
+        for count in (2, True):
+            changed = dict(contracts["arithmetic"])
+            changed["contract"] = copy.deepcopy(changed["contract"])
+            changed["contract"]["export_count"] = count
+            with mock.patch.object(alias.native, "component",
+                    side_effect=lambda name: changed if name == "arithmetic" else contracts[name]):
+                with self.assertRaises(AssertionError):
+                    alias.complete_contracts()
+
+    def test_static_r5_census_has_no_subject_build_load(self):
+        census = alias.expected_execution_census()
+        for family in alias.FAMILIES:
+            phase = "build:" + family
+            self.assertEqual(census[(phase, "subject_compiler")], 2)
+            self.assertEqual(census[(phase, "gate_compiler")], 1)
+            self.assertEqual(census[(phase, "admission_gate")], 1)
+            self.assertEqual(census[(phase, "library_load")], 2)
+            self.assertEqual(sum(census[(phase, name)] for name in alias.PROCESS_KINDS), 9)
+            self.assertEqual(census[("run:" + family, "library_load")], 1)
+        self.assertEqual(sum(value for (_, kind), value in census.items() if kind == "subject"), 1728)
+
+    def test_redirected_stream_arguments_and_objects_are_forwarded_unchanged(self):
+        output = Path(tempfile.mkdtemp(prefix="alias-transparent-"))
+        tracer = alias.ExecutionJournal(output, sys.executable, output / "compiler")
+        source = output / "input.o"
+        source.write_bytes(b"synthetic object bytes")
+        outpath, errpath = output / "helper.stdout", output / "helper.stderr"
+        with source.open("rb") as source_stream, outpath.open("wb") as out, errpath.open("wb") as err:
+            options = {"stdout": out, "stderr": err, "timeout": 60,
+                       "pass_fds": (source_stream.fileno(),)}
+            argv = [str(Path(alias.shutil.which("ld")).resolve()), "-shared", "synthetic"]
+            calls = []
+            def fake_run(actual, *arguments, **received):
+                self.assertIs(actual, argv)
+                self.assertEqual(arguments, ())
+                self.assertEqual(set(received), set(options))
+                for key in ("stdout", "stderr", "pass_fds"):
+                    self.assertIs(received[key], options[key])
+                self.assertNotIn("capture_output", received)
+                os.write(out.fileno(), b"full redirected stdout\x00")
+                os.write(err.fileno(), b"full redirected stderr\xff")
+                calls.append(True)
+                return alias.subprocess.CompletedProcess(actual, 0, None, None)
+            with mock.patch.object(alias.subprocess, "run", side_effect=fake_run):
+                with tracer.instrument():
+                    result = alias.subprocess.run(argv, **options)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual((out.tell(), err.tell()), (23, 23))
+        self.assertEqual(alias.event_counts(tracer.rows)["linker_returned"], 1)
+        start, finish = tracer.rows
+        self.assertEqual(start["details"]["stream_transport"]["mode"], "files")
+        self.assertEqual(Path(finish["details"]["stdout"]["path"]).read_bytes(), outpath.read_bytes())
+        self.assertEqual(Path(finish["details"]["stderr"]["path"]).read_bytes(), errpath.read_bytes())
+        self.assertEqual(Path(start["details"]["passed_inputs"][0]["snapshot"]["path"]).read_bytes(),
+                         source.read_bytes())
+
+    def test_captured_stream_timeout_and_nonzero_return_are_retained(self):
+        for failure in ("timeout", "nonzero", "called-process-error"):
+            with self.subTest(failure=failure):
+                output = Path(tempfile.mkdtemp(prefix="alias-capture-failure-"))
+                tracer = alias.ExecutionJournal(output, sys.executable, output / "compiler")
+                argv = [sys.executable]
+                options = {"input": b"whole stdin\x00", "capture_output": True,
+                           "env": {"PATH": ""}, "timeout": 31}
+                def fake_run(actual, *arguments, **received):
+                    self.assertIs(actual, argv)
+                    self.assertEqual(arguments, ())
+                    self.assertIs(received["input"], options["input"])
+                    self.assertIs(received["env"], options["env"])
+                    self.assertIs(received["capture_output"], True)
+                    if failure == "timeout":
+                        raise alias.subprocess.TimeoutExpired(actual, 31, output=b"partial out\x00", stderr=b"partial err\xff")
+                    if failure == "called-process-error":
+                        raise alias.subprocess.CalledProcessError(7, actual, output=b"partial out\x00", stderr=b"partial err\xff")
+                    return alias.subprocess.CompletedProcess(actual, 7, b"partial out\x00", b"partial err\xff")
+                with mock.patch.object(alias.subprocess, "run", side_effect=fake_run):
+                    with tracer.instrument():
+                        if failure == "nonzero":
+                            self.assertEqual(alias.subprocess.run(argv, **options).returncode, 7)
+                        else:
+                            error = alias.subprocess.TimeoutExpired if failure == "timeout" else alias.subprocess.CalledProcessError
+                            with self.assertRaises(error):
+                                alias.subprocess.run(argv, **options)
+                start, finish = tracer.rows
+                self.assertEqual(Path(start["details"]["stdin"]["path"]).read_bytes(), options["input"])
+                self.assertEqual(Path(finish["details"]["stdout"]["path"]).read_bytes(), b"partial out\x00")
+                self.assertEqual(Path(finish["details"]["stderr"]["path"]).read_bytes(), b"partial err\xff")
+                self.assertEqual(finish["event"], "raised" if failure == "timeout" else "returned")
+                if failure == "timeout":
+                    self.assertIs(finish["details"]["timed_out"], True)
+                    self.assertIsNone(finish["details"]["returncode"])
+
+    def test_redirected_timeout_retains_partial_original_streams(self):
+        output = Path(tempfile.mkdtemp(prefix="alias-file-timeout-"))
+        tracer = alias.ExecutionJournal(output, sys.executable, output / "compiler")
+        stdout, stderr = output / "helper.stdout", output / "helper.stderr"
+        with stdout.open("wb") as out, stderr.open("wb") as err:
+            def fake_run(argv, **options):
+                self.assertIs(options["stdout"], out)
+                self.assertIs(options["stderr"], err)
+                os.write(out.fileno(), b"partial file stdout")
+                os.write(err.fileno(), b"partial file stderr")
+                raise alias.subprocess.TimeoutExpired(argv, 60)
+            with mock.patch.object(alias.subprocess, "run", side_effect=fake_run):
+                with tracer.instrument(), self.assertRaises(alias.subprocess.TimeoutExpired):
+                    alias.subprocess.run([alias.shutil.which("nm"), "-u", "synthetic"],
+                                         stdout=out, stderr=err, timeout=60, pass_fds=())
+        start, finish = tracer.rows
+        self.assertEqual((start["event"], finish["event"]), ("attempted", "raised"))
+        self.assertEqual(Path(finish["details"]["stdout"]["path"]).read_bytes(), stdout.read_bytes())
+        self.assertEqual(Path(finish["details"]["stderr"]["path"]).read_bytes(), stderr.read_bytes())
+        self.assertIs(finish["details"]["timed_out"], True)
+        self.assertEqual(alias.event_counts(tracer.rows)["symbol_inspector_returned"], 0)
+
+
+    def test_gate_census_wraps_the_actual_static_dependency(self):
+        output = Path(tempfile.mkdtemp(prefix="alias-gate-adapter-"))
+        tracer = alias.ExecutionJournal(output, sys.executable, output / "compiler")
+        reached = []
+        def fake_transport(function, raw):
+            reached.append(raw)
+            result = function(1, len(raw), 2, 256, 3, 65536)
+            return result, bytes(256), bytes(65536)
+        with mock.patch.object(alias.gate_support, "gate_call", side_effect=fake_transport):
+            with tracer.instrument():
+                actual = alias.native.static_admission.original_dependencies()
+                result = actual.gate_call(lambda *arguments: 0, b"synthetic bundle")
+        self.assertEqual(result[0], 0)
+        self.assertEqual(reached, [b"synthetic bundle"])
+        counts = alias.event_counts(tracer.rows)
+        self.assertEqual((counts["admission_gate_attempted"], counts["admission_gate_returned"]), (1, 1))
+        self.assertEqual(counts["library_load_attempted"], 0)
+        self.assertEqual(counts["subject_attempted"], 0)
+
+    def test_failure_phases_persist_allowed_refused_and_actual_journal_counts(self):
+        for mode, direct_event, gate in (("readonly", None, None),
+                ("readonly", ("subprocess.Popen", ("synthetic",)), None),
+                ("readonly", ("ctypes.dlopen", (b"/synthetic/never-loaded.so",)), None),
+                ("build", ("ctypes.dlopen", (None,)), "/synthetic/gate.so"),
+                ("native", ("ctypes.dlopen", ("/proc/self/fd/987654",)), None)):
+            with self.subTest(mode=mode, event=direct_event):
+                output = Path(tempfile.mkdtemp(prefix="alias-phase-failure-"))
+                report = {"status": "RUNNING", "evidence_origin": "synthetic-control"}
+                journal = []
+                counts = lambda: alias.event_counts(journal)
+                with self.assertRaises((AssertionError, RuntimeError)):
+                    with alias.recorded_phase(report, output, "probe", mode, counts, gate_path=gate) as boundary:
+                        if direct_event is not None:
+                            boundary.observe(*direct_event)
+                        journal.append({"kind": "subject", "event": "attempted"})
+                        raise RuntimeError("synthetic failure after one attempted callback")
+                saved = json.loads((output / "phase-probe.json").read_bytes())
+                full = json.loads((output / "report.json").read_bytes())
+                self.assertEqual(saved["status"], "FAIL")
+                self.assertEqual(full["status"], "FAIL")
+                self.assertEqual(saved, full["phases"]["probe"])
+                self.assertEqual(saved["counts_before"]["subject_attempted"], 0)
+                self.assertEqual(saved["counts_after"], counts())
+                self.assertEqual(saved["counts_after"]["subject_returned"], 0)
+                events = saved["execution"]
+                if direct_event is None:
+                    self.assertEqual(events["events"], [])
+                elif mode == "readonly":
+                    self.assertEqual(len(events["refusals"]), 1)
+                    self.assertEqual(events["allowed"], [])
+                else:
+                    self.assertEqual(len(events["allowed"]), 1)
+                    self.assertEqual(events["refusals"], [])
+
+    def test_caught_phase_refusal_remains_fatal_and_is_saved(self):
+        output = Path(tempfile.mkdtemp(prefix="alias-caught-refusal-"))
+        report = {"status": "RUNNING", "evidence_origin": "synthetic-control"}
+        with self.assertRaises(AssertionError):
+            with alias.recorded_phase(report, output, "readback", "readonly",
+                                      lambda: alias.event_counts([])) as boundary:
+                try:
+                    boundary.observe("ctypes.dlopen", ("/synthetic/never-loaded.so",))
+                except AssertionError:
+                    pass
+        saved = json.loads((output / "phase-readback.json").read_bytes())
+        self.assertEqual(saved["status"], "FAIL")
+        self.assertEqual(len(saved["execution"]["refusals"]), 1)
+        self.assertEqual(saved["counts_after"]["library_load_attempted"], 0)
+
+    def test_saved_readback_exception_keeps_a_fresh_failure_report(self):
+        parent = Path(tempfile.mkdtemp(prefix="alias-saved-failure-"))
+        original = parent / "original"
+        original.mkdir()
+        report_path = original / "report.json"
+        report_path.write_bytes(b'{"status":"synthetic original"}\n')
+        before = report_path.read_bytes()
+        output = parent / "fresh-readback"
+        with mock.patch.object(alias, "verify_saved", side_effect=RuntimeError("synthetic original reader failure")):
+            with self.assertRaises(RuntimeError):
+                alias.run_saved_verification(output, report_path)
+        saved = json.loads((output / "report.json").read_bytes())
+        phase = json.loads((output / "phase-readback.json").read_bytes())
+        self.assertEqual(saved["status"], "FAIL")
+        self.assertEqual(phase["status"], "FAIL")
+        self.assertIn("synthetic original reader failure", saved["error"])
+        self.assertEqual(saved["counts"], alias.event_counts([]))
+        self.assertEqual(saved["phases"]["readback"], phase)
+        self.assertEqual(report_path.read_bytes(), before)
+
+    def test_saved_phase_binding_rejects_changed_counts_events_and_files(self):
+        output = Path(tempfile.mkdtemp(prefix="alias-phase-binding-"))
+        report = {"status": "RUNNING", "evidence_origin": "synthetic-control"}
+        journal = []
+        counts = lambda: alias.event_counts(journal)
+        def add(kind, phase, details):
+            token = len(journal) // 2
+            base = {"token": token, "kind": kind, "phase": phase}
+            journal.append({**base, "event": "attempted", "details": details})
+            journal.append({**base, "event": "returned", "details": {}})
+        with alias.recorded_phase(report, output, "preflight", "readonly", counts):
+            pass
+        for family in alias.FAMILIES:
+            gate = output / ("build-" + family) / "admission/gate.so"
+            with alias.recorded_phase(report, output, "build-" + family, "build", counts, gate_path=gate) as boundary:
+                for kind in alias.PROCESS_KINDS:
+                    for _ in range(alias.expected_execution_census()[("build:" + family, kind)]):
+                        boundary.observe("subprocess.Popen", ("synthetic",))
+                        add(kind, "build:" + family, {})
+                for path in (str(gate), None):
+                    boundary.observe("ctypes.dlopen", (path,))
+                    add("library_load", "build:" + family, {"path": path})
+                add("admission_gate", "build:" + family, {})
+        with alias.recorded_phase(report, output, "native", "native", counts) as boundary:
+            for index, family in enumerate(alias.FAMILIES):
+                path = "/proc/self/fd/" + str(900000 + index)
+                boundary.observe("ctypes.dlopen", (path,))
+                add("library_load", "run:" + family, {"path": path})
+            for family in alias.FAMILIES:
+                for _ in range(alias.CASE_COUNT // 2):
+                    add("subject", "run:" + family, {})
+        with alias.recorded_phase(report, output, "readback", "readonly", counts):
+            pass
+        alias.verify_phases(report, output, journal)
+        altered = copy.deepcopy(report)
+        altered["phases"]["readback"]["counts_after"]["subject_returned"] -= 1
+        with self.assertRaises(AssertionError):
+            alias.verify_phases(altered, output, journal)
+        altered = copy.deepcopy(report)
+        altered["phases"]["native"]["execution"]["events"].pop()
+        with self.assertRaises(AssertionError):
+            alias.verify_phases(altered, output, journal)
+        phase = output / "phase-preflight.json"
+        phase.write_bytes(b"{}\n")
+        with self.assertRaises(AssertionError):
+            alias.verify_phases(report, output, journal)
+
+
+
+    def test_public_cli_delegates_verify_and_qualify_without_execution(self):
+        scenarios = [
+            (["qualify", "--core-compiler", "/synthetic/core",
+              "--disjoint-compiler-dir", "/synthetic/disjoint", "--output", "/synthetic/native"],
+             {"status": "SYNTHETIC_QUALIFY", "verified_subject_calls": 0}),
+            (["verify", "--report", "/synthetic/original/report.json", "--output", "/synthetic/saved"],
+             {"status": "SYNTHETIC_VERIFY", "rechecked_calls": 0, "new_subject_calls": 0}),
+        ]
+        for arguments, expected in scenarios:
+            with self.subTest(command=arguments[0]):
+                captured = io.StringIO()
+                with mock.patch.object(alias, "qualify", return_value=expected) as qualify, \
+                        mock.patch.object(alias, "run_saved_verification", return_value=expected) as verify, \
+                        mock.patch.object(sys, "argv", ["linux_time64_native_alias.py", *arguments]), \
+                        contextlib.redirect_stdout(captured):
+                    alias.main()
+                self.assertEqual(json.loads(captured.getvalue()), expected)
+                if arguments[0] == "qualify":
+                    qualify.assert_called_once_with(Path("/synthetic/native"), Path("/synthetic/core"),
+                                                    Path("/synthetic/disjoint"))
+                    verify.assert_not_called()
+                else:
+                    verify.assert_called_once_with(Path("/synthetic/saved"), Path("/synthetic/original/report.json"))
+                    qualify.assert_not_called()
+
 
 
 if __name__ == "__main__":

@@ -1,5 +1,12 @@
 # Bounded native time64 readonly alias qualification
 
+> The execution totals in the historical sections of this document belong to
+> commit `025440942a487d5b26d089258e3ec26c49639f5f` and its retained source
+> snapshots. The v2 integration described at the end is a separate source
+> candidate for the R5 static builder. No original 1,728-call receipt is
+> transferred to this changed source cohort.
+
+
 `tests/linux_time64_native_alias.py` executes the 1,728 published physical-buffer
 cases from `linux_time64_readonly_alias_cases.py` against fresh ordinary HIA
 builds of the values and arithmetic components. It qualifies four exports:
@@ -212,3 +219,105 @@ original absolute evidence paths; do not overwrite an existing session. Restore
 only after checking the archive identity and members against the manifest.
 Source/tool identity checks remain mandatory after recovery. The archive is a
 retained local qualification capsule, not a relocatable runtime deployment.
+
+## R5 static-builder integration candidate
+
+This revision preserves the public `qualify` and `verify` commands, the
+`tools/run_linux_time64_alias_models.py` model entry point, the Make targets,
+the original 24 controls, case ordering, two physical allocations, three
+logical views, complete root comparison, and the lifetime of both sealed
+runtime libraries. The aliases still cover only values and arithmetic; the
+generic R5 builder retains its separate timeval component.
+
+The complete values ABI must retain 5 exports. The arithmetic ABI must retain
+3 exports, including normalize, even though this alias matrix calls only
+compare, safe add, add, and subtract. The checks read both actual pinned ABI
+files and compare their complete ordered export lists with the independent
+models. Neither ABI is reduced to the alias subset.
+
+The v2 execution journal observes the actual original
+`hia_link_scalar_support.gate_call` used by the static helper. Each component
+build expects 2 subject compiler processes, 1 Core gate compiler, 1 original
+gate call, 2 linker processes, 3 symbol inspections, and 1 decoder. Its build
+loads are only the gate library and the process symbol handle. Subject
+libraries are loaded once per component in the separate runtime phase.
+These are admission conditions for a future qualification, not new execution
+credits.
+
+Subprocess arguments are passed to the original callable unchanged. Captured
+byte streams remain captured byte streams. For the static helper's redirected
+streams, the recorder retains the same open stdout/stderr objects and reads
+their regular descriptors separately without seeking, flushing, substituting
+pipes, or changing the original options. It binds the helper's original
+command and stream receipts, absolute tool identities, sealed input descriptors,
+and explicit `--hash-style=gnu`. Nonzero returns and
+`TimeoutExpired` retain available original stdout/stderr, including partial
+redirected output. A failed stream read is recorded as a recording failure,
+rather than fabricated output.
+
+Preflight, both builds, native observations, and final readback have separate
+phase receipts. Every phase writes allowed/refused audit events and the
+attempted/returned/raised counts from the actual journal in a `finally`
+block. A caught refusal remains fatal. The `verify` CLI writes its readback
+receipt to a fresh, separate directory and retains a failed readback report.
+It never changes the original qualification directory. Successful replay
+also checks all original phase files and binds their counts to the complete
+ordered journal.
+
+The operation-stage phase observer begins after Python module imports.
+It does not claim that CPython's earlier ctypes initialization is a subject
+load, or claim to count arbitrary C calls from audit hooks. Actual subject
+calls are counted by the existing invocation journal. The isolated
+source-control driver separately records permitted standard-library ctypes
+initialization and the original controls' deliberate empty-argument
+`sys.audit` probes.
+
+Eleven added controls supplement the original 24. They use Python callbacks,
+synthetic addresses and temporary byte files only: complete 5/3 ABI retention;
+the static census; unchanged file-stream forwarding; captured failure and
+timeout output; redirected timeout output; the actual gate dependency hook;
+phase failure persistence; caught-refusal persistence; fresh saved-readback
+failure persistence; original phase-record mutation rejection; and actual public CLI delegation through pure stubs. These
+fixtures provide no compiler, decoder, gate-machine-code, library-load,
+subject-call, guest, or privileged execution credit.
+
+The preparation-time document in the frozen source archive predates the
+completed 35-control cohort recorded below. Native qualification remains
+separate and retains its own exact inputs, commands, streams and results.
+Use the frozen v1 source snapshots to read the original v1 receipts.
+
+## Completed R4 source-control cohort
+
+The frozen R4 runner `501deb23f195435bca5b8caaff52a0110b185fc7` and controls
+`b092feae8a8b91dd25e20f6f8e9d60f5a5500725` subsequently completed all 35 controls
+in durable job `1a2a2198956-d253-11998`. The authoritative exit is zero and
+both outer and inner streams are complete. The original 24 test methods are
+byte-identical; eleven additional controls include actual CLI delegation for
+both public subcommands through pure Python stubs.
+
+The source audit retained all 109 input files unchanged, observed 53 project
+file reads and 48 imported project modules, and recorded zero forbidden actual
+execution events. It separately retained one standard-library ctypes process
+handle initialization and nine deliberately synthesized audit probes. No
+compiler, decoder, admission-gate machine code, subject-library load or subject
+function ran in this control cohort.
+
+Review of the unexecuted R3 candidate found that the local `verify` parser
+variable shadowed a newly added function. R4 names the new delegate
+`run_saved_verification` and preserves the original argument definitions. The
+new direct CLI control covers the corrected call site. The R3 source and
+preparation records remain retained without a test or native-success claim.
+
+These standalone control results bind the frozen three-component R5
+dependency snapshot. The later R7 combination preserves all six shared
+components, including calendar, predicates and jiffies, and passed the same
+35 alias controls inside the eight-command, 131-control combined cohort.
+The combined tree retained all 139 physical source files and nine
+qualified-tool files unchanged; the alias source declaration contains 94
+files. Complete command streams and byte/mode readback are retained under
+`validation/linux-time64-native-static-admission-20261223/combined-regression-r7/`.
+The original standalone evidence remains under
+`validation/native-linux-time64-readonly-alias-v1-20261222/public-r5-source-controls-r4/`.
+
+Any later native alias campaign remains a separately recorded result. The
+historical v1 native receipts above are not transferred to the changed runner.

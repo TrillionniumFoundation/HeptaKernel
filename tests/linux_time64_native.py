@@ -32,9 +32,11 @@ import hia_ordinary_elf as ordinary_elf
 from hia_link_scalar_support import elf
 from hia_link_views_support import abi_records, bundle, parameter_ffi
 from hia_object_snapshot import sealed_objects, verify_originals
+import linux_time64_native_static as static_admission
 
-BUILD_SCHEMA = "heptakernel.linux-time64-native-build.v1"
-HOST_SCHEMA = "heptakernel.linux-time64-native-host.v1"
+LEGACY_BUILD_SCHEMA = "heptakernel.linux-time64-native-build.v1"
+BUILD_SCHEMA = "heptakernel.linux-time64-native-build.v2"
+HOST_SCHEMA = "heptakernel.linux-time64-native-host.v2"
 GUARD = 32
 ALIGNMENTS = (0, 1)
 KINDS = {1: "u64", 6: "readbuf", 7: "mutbuf"}
@@ -171,7 +173,8 @@ def source_paths(subject):
                     candidate = directory / relative
                     if candidate.is_file():
                         pending.append(candidate)
-    return sorted(visited)
+    # The pinned static parent is source data, not an imported Python module.
+    return sorted(visited | set(static_admission.provenance_paths()))
 
 
 def snapshot_sources(output, subject):
@@ -378,10 +381,27 @@ def verify_admission(report, subject):
     assert linked["path"] == report["library"]["path"]
     assert linked["shared_sha256"] == report["library"]["sha256"]
     assert linked["admitted_objects_match_linked_objects"] is True
-    assert linked["complete_loaded_text_unchanged"] is True and linked["ctypes_result_bits"] == 64
-    assert linked["native_observations"] == linked["undefined_symbols"] == []
-    assert linked["bindings"] == [{"linked_text_sha256": text_hash, "object_sha256": sha(raw),
-        "only_declared_rel32_changed": True, "original_text_sha256": text_hash, "relocations": []}]
+    if report["schema"] == LEGACY_BUILD_SCHEMA:
+        # Retained v1 admission fixtures remain readable as historical data.
+        # verify_build() accepts only v2 before any future host subject load.
+        assert linked["complete_loaded_text_unchanged"] is True and linked["ctypes_result_bits"] == 64
+        assert linked["native_observations"] == linked["undefined_symbols"] == []
+        assert linked["bindings"] == [{"linked_text_sha256": text_hash, "object_sha256": sha(raw),
+            "only_declared_rel32_changed": True, "original_text_sha256": text_hash, "relocations": []}]
+    else:
+        assert report["schema"] == BUILD_SCHEMA
+        parsed_object, _ = inspect_object(report["object"]["path"], subject)
+        assert report["static_object"] == {
+            "path": report["object"]["path"], "object_sha256": sha(raw),
+            "text_bytes": parsed_object["sections"][".text"]["size"],
+            "text_sha256": sha(parsed_object["sections"][".text"]["data"]),
+            "abi": abi_records(Path(report["object"]["path"])),
+            "source_sha256": sha(subject["source"].read_bytes())}
+        static_admission.verify_static_link(
+            output, [report["static_object"]], subject["contract"],
+            subject["source"], graph, report["static_load_observation"],
+            core_identity=report["compilers"]["core"])
+        assert report["subject_library_loads"] == report["subject_library_load_attempts"] == 0
 
 
 def build(output, name, core_compiler, compiler_directory):
@@ -390,6 +410,7 @@ def build(output, name, core_compiler, compiler_directory):
     report = {"schema": BUILD_SCHEMA, "status": "FAIL", "component": name, "output": str(output),
               "subject_calls": 0, "guest_executions": 0, "full_linux_acceptance": "HOLD"}
     try:
+        report["static_source_binding"] = static_admission.source_binding()
         report["source_inputs"] = snapshot_sources(output, subject)
         core_compiler = Path(core_compiler).resolve()
         compiler_directory = Path(compiler_directory).resolve()
@@ -406,12 +427,21 @@ def build(output, name, core_compiler, compiler_directory):
         assert compiled[0] == compiled[1]
         object_path = objects / "subject.o"
         object_path.write_bytes(compiled[0])
-        inspect_object(object_path, subject)
+        parsed_object, _ = inspect_object(object_path, subject)
         report["object"] = identity(object_path)
+        report["static_object"] = {
+            "path": str(object_path), "object_sha256": sha(compiled[0]),
+            "text_bytes": parsed_object["sections"][".text"]["size"],
+            "text_sha256": sha(parsed_object["sections"][".text"]["data"]),
+            "abi": abi_records(object_path), "source_sha256": sha(raw)}
         admission = output / "admission"
         admission.mkdir()
-        graph = linking.admit_and_link(core_compiler, admission, [object_path],
-            exported=subject["exports"][0]["name"], expected_object_sha256=[sha(compiled[0])])
+        boundary = static_admission.StaticLoadBoundary(admission)
+        report["static_load_observation"] = boundary.state
+        with boundary:
+            graph = static_admission.admit_and_link_static(
+                core_compiler, admission, [report["static_object"]],
+                contract=subject["contract"], source=subject["source"])
         report["graph"] = graph
         library_path = Path(graph["linked"]["path"])
         report["library"] = identity(library_path)
@@ -429,7 +459,9 @@ def build(output, name, core_compiler, compiler_directory):
         report["stack"] = measure_stack(library_path, subject, stdout.decode())
         verify_sources(output, subject, report["source_inputs"])
         report.update(status="COMPILED", completed_subject_compiles=2, native_admission_gate_calls=1,
-                      export_count=len(subject["exports"]), artifact_files=artifacts(output))
+                      export_count=len(subject["exports"]), artifact_files=artifacts(output),
+                      subject_library_loads=0,
+                      subject_library_load_attempts=report["static_load_observation"]["subject_load_attempts"])
         verify_build(report)
     except BaseException as error:
         report.update(status="FAIL", error=repr(error))
@@ -442,6 +474,7 @@ def build(output, name, core_compiler, compiler_directory):
 def verify_build(report):
     assert report["schema"] == BUILD_SCHEMA and report["status"] == "COMPILED"
     subject = component(report["component"])
+    assert report["static_source_binding"] == static_admission.source_binding()
     output = Path(report["output"])
     verify_sources(output, subject, report["source_inputs"])
     assert artifacts(output) == report["artifact_files"]

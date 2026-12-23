@@ -80,6 +80,21 @@ def tool_paths(build):
     paths.update(Path(row["path"]) for row in (*build["compilers"].values(), build["decoder"]))
     paths.update(path.resolve() for path in Path(build["compiler_qualification"]["directory"]).rglob("*")
                  if path.is_file())
+    if build["schema"] == "heptakernel.linux-time64-native-build.v2":
+        receipt = Path(build["output"]) / "admission" / "static-link-report.json"
+        linked = json.loads(receipt.read_bytes())
+        same(linked["schema"], "heptakernel.linux-time64-native-static-link.v1", "static-link receipt schema")
+        same(linked["status"], "STATIC_LINKED", "static-link receipt status")
+        same(sorted(linked["tools"]), ["ld", "nm"], "complete static-link tool set")
+        for name in ("ld", "nm"):
+            recorded = linked["tools"][name]
+            same(sorted(recorded), ["bytes", "path", "sha256"], "static-link tool identity fields: " + name)
+            current = native.identity(recorded["path"])
+            same({key: current[key] for key in ("path", "bytes", "sha256")},
+                 recorded, "static-link tool identity: " + name)
+            paths.add(Path(current["path"]))
+    else:
+        same(build["schema"], "heptakernel.linux-time64-native-build.v1", "supported build schema")
     for line in Path("/proc/self/maps").read_text().splitlines():
         fields = line.split(maxsplit=5)
         if len(fields) == 6 and fields[5].startswith("/"):

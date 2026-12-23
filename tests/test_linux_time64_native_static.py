@@ -1,0 +1,864 @@
+#!/usr/bin/env python3
+"""Pure-source/static-receipt controls; no compiler, gate or subject execution."""
+from __future__ import annotations
+
+import argparse
+import ast
+import builtins
+import copy
+import io
+import json
+from pathlib import Path
+import sys
+import symtable
+import struct
+import tarfile
+import unittest
+
+if not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode):
+    raise SystemExit("Use a fresh python -I -S -B process")
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Source controls require assertions")
+
+ROOT = Path(__file__).resolve().parents[1]
+ACTUAL_EXECUTION_EVENTS = []
+FORBIDDEN = {"subprocess.Popen", "ctypes.dlopen", "ctypes.call_function",
+             "os.system", "os.fork", "os.forkpty", "os.posix_spawn",
+             "os.posix_spawnp", "os.exec", "os.spawn", "os.spawnv",
+             "os.spawnve", "os.spawnvp", "os.spawnvpe"}
+
+
+def execution_guard(event, arguments):
+    if event in FORBIDDEN:
+        ACTUAL_EXECUTION_EVENTS.append(event)
+        raise AssertionError(("Source controls forbid execution", event))
+
+
+sys.addaudithook(execution_guard)
+sys.path.insert(0, str(ROOT / "tests"))
+import linux_time64_native_static as static
+sys.path.insert(0, str(ROOT / "tools"))
+import hia_ordinary_elf as ordinary_elf
+
+ARCHIVED_NATIVE_GIT = "73226c40d1dbe39f9d32e3a3fbb86333a96bad6c"
+BASE_NATIVE_GIT = "2a4dea4188d82140bd01dcf40a24231bd5b97b55"
+R6_PUBLIC_NATIVE_GIT = "3359b79df3dc46778cf7723d2b4406d9c70ff3e3"
+R6_STATIC_NATIVE_GIT = "de7e4a9a3baf47d74e2c1160ca87007408cbf0b6"
+R6_STATIC_HELPER_GIT = "08f9f12d5e2045666e628e1a28e7fb604d261bfc"
+PREVIOUS_NATIVE_GIT = "33761934f5af6cfe0b2f854ead06100ec688adda"
+PREVIOUS_STATIC_NATIVE_GIT = "6e1fc55ac9ab0edba31c540d7d4f3495c49427ae"
+ORDINARY_ELF_GIT = "a9bd03c973791df6c65a256b088cc78da2126b30"
+PUBLISHED_BASELINE_EDITS = [
+  [
+    "import check_stack_unsigned_core_arithmetic as stack",
+    "import check_stack_unsigned_core_arithmetic as stack\nimport hia_ordinary_elf as ordinary_elf"
+  ],
+  [
+    "    linked = elf(Path(library_path).read_bytes())",
+    "    linked = elf(Path(library_path).read_bytes())\n    ordinary_elf.validate(Path(library_path).read_bytes(), linked, list(exports))"
+  ],
+  [
+    "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}",
+    "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}\nCOMPONENTS = {\n    \"values\": \"linux_time64_values_v1\",\n    \"arithmetic\": \"linux_time64_arithmetic_v1\",\n    \"timeval\": \"linux_timeval64_values_v1\",\n}"
+  ],
+  [
+    "    assert name in (\"values\", \"arithmetic\")\n    stem = \"linux_time64_\" + name + \"_v1\"",
+    "    assert name in COMPONENTS\n    stem = COMPONENTS[name]"
+  ],
+  [
+    "    abi = ROOT / \"compatibility\" / (\"native-linux-time64-\" + name + \"-v1-abi.json\")",
+    "    abi = ROOT / \"compatibility\" / (\"native-\" + stem.replace(\"_\", \"-\") + \"-abi.json\")"
+  ],
+  [
+    "    paths.add(ROOT / \"compatibility\" / (\"native-linux-time64-\" + subject[\"name\"] + \"-v1-linux-source-lock.json\"))",
+    "    paths.add(subject[\"abi\"].with_name(subject[\"abi\"].name.replace(\"-abi.json\", \"-linux-source-lock.json\")))"
+  ],
+  [
+    "    build_parser.add_argument(\"--component\", choices=(\"values\", \"arithmetic\"), default=\"values\")",
+    "    build_parser.add_argument(\"--component\", choices=tuple(COMPONENTS), default=\"values\")"
+  ]
+]
+SCALAR_CAMPAIGN_EDITS = [
+  [
+    "    \"timeval\": \"linux_timeval64_values_v1\",\n}",
+    "    \"timeval\": \"linux_timeval64_values_v1\",\n    \"calendar\": \"linux_calendar64_values_v1\",\n    \"predicates\": \"linux_time64_predicates_v1\",\n}"
+  ],
+  [
+    "class GuardedRoot:",
+    "def campaign_alignments(subject):\n    return ALIGNMENTS if any(code in (6, 7) for row in subject[\"exports\"]\n                             for code in row[\"parameter_codes\"]) else (0,)\n\n\nclass GuardedRoot:"
+  ],
+  [
+    "    rows = validate_cases(subject)\n    report = {\"schema\": HOST_SCHEMA",
+    "    rows = validate_cases(subject)\n    alignments = campaign_alignments(subject)\n    report = {\"schema\": HOST_SCHEMA"
+  ],
+  [
+    "\"full_linux_acceptance\": \"HOLD\", \"alignments\": list(ALIGNMENTS)}",
+    "\"full_linux_acceptance\": \"HOLD\", \"alignments\": list(alignments)}"
+  ],
+  [
+    "                for alignment in ALIGNMENTS:",
+    "                for alignment in alignments:"
+  ],
+  [
+    "        rows = validate_cases(subject)\n        observations =",
+    "        rows = validate_cases(subject)\n        alignments = campaign_alignments(subject)\n        observations ="
+  ],
+  [
+    "        assert report[\"alignments\"] == list(ALIGNMENTS)\n        assert len(observations) == report[\"completed_calls\"] == len(rows) * len(ALIGNMENTS)",
+    "        assert report[\"alignments\"] == list(alignments)\n        assert len(observations) == report[\"completed_calls\"] == len(rows) * len(alignments)"
+  ],
+  [
+    "        for index, (alignment, case) in enumerate((alignment, case) for alignment in ALIGNMENTS for case in rows):",
+    "        for index, (alignment, case) in enumerate((alignment, case) for alignment in alignments for case in rows):"
+  ]
+]
+JIFFIES_PUBLIC_EDITS = [
+  [
+    "GUARD = 32\nALIGNMENTS = (0, 1)\nKINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}\nCOMPONENTS = {\n    \"values\": \"linux_time64_values_v1\",\n    \"arithmetic\": \"linux_time64_arithmetic_v1\",\n    \"timeval\": \"linux_timeval64_values_v1\",\n    \"calendar\": \"linux_calendar64_values_v1\",\n    \"predicates\": \"linux_time64_predicates_v1\",\n}\n\n",
+    "GUARD = 32\nALIGNMENTS = (0, 1)\nKINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}\nRESULT_KINDS = {1: \"u64\", 5: \"bool\"}\nCOMPONENTS = {\n    \"values\": \"linux_time64_values_v1\",\n    \"arithmetic\": \"linux_time64_arithmetic_v1\",\n    \"timeval\": \"linux_timeval64_values_v1\",\n    \"calendar\": \"linux_calendar64_values_v1\",\n    \"predicates\": \"linux_time64_predicates_v1\",\n    \"jiffies\": \"linux_jiffies64_v1\",\n}\nCORPUS_MODULES = {\n    \"jiffies\": (\"linux_jiffies64_native_cases\", \"linux_jiffies64_native_cases\"),\n}\n\n"
+  ],
+  [
+    "        (\"exports(\" + \",\".join(names) + \")\").encode()]\n    for row in exports:\n        kinds = [KINDS[code] for code in row[\"parameter_codes\"]]\n        assert row[\"result_code\"] == row[\"metadata_contract\"] == 1\n        assert row[\"scalar_register_words\"] == sum(2 if kind.endswith(\"buf\") else 1 for kind in kinds)\n        assert row[\"scalar_register_words\"] <= 6\n        signature = re.search(rb\"^fn \" + row[\"name\"].encode() + rb\"\\(([^()]*)\\) -> \\(u64\\)\", raw, re.M)\n        assert signature\n        assert [item.split(\":\")[1] for item in signature.group(1).decode().split(\",\")] == kinds\n    cases = importlib.import_module(stem + \"_cases\")\n    reference = importlib.import_module(stem + \"_reference\")\n    assert tuple(reference.EXPORTS) == tuple(names)\n    return {\"name\": name, \"stem\": stem, \"source\": source, \"abi\": abi,\n            \"contract\": contract, \"exports\": exports, \"cases\": cases,\n            \"reference\": reference}\n\n\ndef source_paths(subject):\n    paths = {Path(__file__).resolve(), subject[\"source\"], subject[\"abi\"],\n             Path(subject[\"cases\"].__file__), Path(subject[\"reference\"].__file__)}",
+    "        (\"exports(\" + \",\".join(names) + \")\").encode()]\n    for row in exports:\n        kinds = [KINDS[code] for code in row[\"parameter_codes\"]]\n        assert type(row[\"result_code\"]) is int\n        result_kind = RESULT_KINDS[row[\"result_code\"]]\n        assert row[\"result\"] == result_kind\n        assert type(row[\"metadata_contract\"]) is int and row[\"metadata_contract\"] == 1\n        if result_kind == \"bool\":\n            canonical = row[\"canonical_result_values\"]\n            assert type(canonical) is list and canonical == [0, 1]\n            assert all(type(value) is int for value in canonical)\n        assert row[\"scalar_register_words\"] == sum(2 if kind.endswith(\"buf\") else 1 for kind in kinds)\n        assert row[\"scalar_register_words\"] <= 6\n        signature = re.search(rb\"^fn \" + row[\"name\"].encode() + rb\"\\(([^()]*)\\) -> \\((u64|bool)\\)\", raw, re.M)\n        assert signature\n        assert signature.group(2).decode() == result_kind\n        assert [item.split(\":\")[1] for item in signature.group(1).decode().split(\",\")] == kinds\n    cases_module, reference_module = CORPUS_MODULES.get(name, (stem + \"_cases\", stem + \"_reference\"))\n    cases = importlib.import_module(cases_module)\n    reference = importlib.import_module(reference_module)\n    assert tuple(reference.EXPORTS) == tuple(names)\n    return {\"name\": name, \"stem\": stem, \"source\": source, \"abi\": abi,\n            \"contract\": contract, \"exports\": exports, \"cases\": cases,\n            \"reference\": reference}\n\n\ndef locked_linux_paths(subject):\n    lock_path = subject[\"abi\"].with_name(subject[\"abi\"].name.replace(\"-abi.json\", \"-linux-source-lock.json\"))\n    lock = json.loads(lock_path.read_bytes())\n    assert lock[\"commit\"] == subject[\"contract\"][\"linux_reference\"][\"commit\"]\n    assert lock_path.relative_to(ROOT).as_posix() == subject[\"contract\"][\"linux_reference\"][\"lock\"]\n    files = lock[\"files\"]\n    assert type(files) in (dict, list) and files\n    entries = list(files.items()) if type(files) is dict else [(row[\"local_path\"], row) for row in files]\n    assert len({name for name, _ in entries}) == len(entries)\n    paths = {lock_path}\n    for name, row in entries:\n        relative = Path(name)\n        assert not relative.is_absolute() and \"..\" not in relative.parts\n        path = ROOT / relative\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        raw = path.read_bytes()\n        assert type(row[\"bytes\"]) is int and len(raw) == row[\"bytes\"]\n        assert sha(raw) == row[\"sha256\"]\n        paths.add(path)\n    return paths\n\n\ndef source_paths(subject):\n    paths = {Path(__file__).resolve(), subject[\"source\"], subject[\"abi\"],\n             Path(subject[\"cases\"].__file__), Path(subject[\"reference\"].__file__)}"
+  ],
+  [
+    "    paths.update(stack.source_paths())\n    paths.update(ROOT.glob(\"tests/linux_reference/time64_locked/**/*.h\"))\n    paths.update(ROOT.glob(\"tests/linux_reference/time64_locked/**/*.c\"))\n    paths.add(subject[\"abi\"].with_name(subject[\"abi\"].name.replace(\"-abi.json\", \"-linux-source-lock.json\")))\n    paths.add(ROOT / \"src/linux_dirent64_batch.hepta\")\n    paths.add(ROOT / \"tools\" / (\"author_\" + subject[\"stem\"] + \".py\"))\n    pending = list(paths)",
+    "    paths.update(stack.source_paths())\n    paths.update(ROOT.glob(\"tests/linux_reference/time64_locked/**/*.h\"))\n    paths.update(ROOT.glob(\"tests/linux_reference/time64_locked/**/*.c\"))\n    paths.update(locked_linux_paths(subject))\n    paths.add(ROOT / \"src/linux_dirent64_batch.hepta\")\n    paths.add(ROOT / \"tools\" / (\"author_\" + subject[\"stem\"] + \".py\"))\n    pending = list(paths)"
+  ],
+  [
+    "    exports = {row[\"name\"]: row for row in subject[\"exports\"]}\n    assert {row[\"entry\"] for row in rows} == set(exports), \"Every public export needs cases\"\n    for case in rows:\n        codes = exports[case[\"entry\"]][\"parameter_codes\"]\n        assert len(case[\"args\"]) == len(codes)\n        outputs = [index for index, code in enumerate(codes) if code == 7]\n        assert outputs == ([] if case[\"output_index\"] is None else [case[\"output_index\"]])",
+    "    exports = {row[\"name\"]: row for row in subject[\"exports\"]}\n    assert {row[\"entry\"] for row in rows} == set(exports), \"Every public export needs cases\"\n    for case in rows:\n        export = exports[case[\"entry\"]]\n        codes = export[\"parameter_codes\"]\n        assert len(case[\"args\"]) == len(codes)\n        outputs = [index for index, code in enumerate(codes) if code == 7]\n        assert outputs == ([] if case[\"output_index\"] is None else [case[\"output_index\"]])"
+  ],
+  [
+    "                assert type(value) is int and 0 <= value < (1 << 64)\n            else:\n                assert isinstance(value, (bytes, bytearray))\n    return rows\n\n",
+    "                assert type(value) is int and 0 <= value < (1 << 64)\n            else:\n                assert isinstance(value, (bytes, bytearray))\n        if export[\"result_code\"] == 5:\n            result, _ = subject[\"cases\"].expected(case)\n            assert type(result) is int and result in (0, 1)\n    return rows\n\n"
+  ]
+]
+HELPER_R7_EDITS = [
+  [
+    "COPIED_FUNCTIONS = (\"inspect_object\", \"text_bindings\", \"admit_and_link_static\")",
+    "COPIED_FUNCTIONS = (\"inspect_object\", \"text_bindings\", \"admit_and_link_static\")\n\nJIFFIES_PINS = {\n    \"source\": {\n        \"path\": \"src/linux_jiffies64_v1.hepta\", \"bytes\": 1644,\n        \"sha256\": \"3977553fb28e95becfd175c667dff1737b6d04dcb4116142265f2b2f81e11617\",\n        \"git_blob\": \"45f81a6886c901ea9670fdbd97473873f5a56794\",\n    },\n    \"abi\": {\n        \"path\": \"compatibility/native-linux-jiffies64-v1-abi.json\", \"bytes\": 8537,\n        \"sha256\": \"9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c\",\n        \"git_blob\": \"e74305e0da57fde8f6985e6f80996251d2d85c68\",\n    },\n}\nJIFFIES_SIGNATURES = (\n    (\"native_linux_time_after64_v1\", (1, 1)),\n    (\"native_linux_time_before64_v1\", (1, 1)),\n    (\"native_linux_time_after_eq64_v1\", (1, 1)),\n    (\"native_linux_time_before_eq64_v1\", (1, 1)),\n    (\"native_linux_time_in_range64_v1\", (1, 1, 1)),\n)\n"
+  ],
+  [
+    "def composition(contract):",
+    "def pinned_jiffies_records(contract, source_raw, abi_raw):\n    \"\"\"Admit only the exact published five-export bool source and complete ABI.\"\"\"\n    for role, raw in ((\"source\", source_raw), (\"abi\", abi_raw)):\n        pin = JIFFIES_PINS[role]\n        assert isinstance(raw, bytes)\n        assert (len(raw), sha(raw), git_blob(raw)) == (\n            pin[\"bytes\"], pin[\"sha256\"], pin[\"git_blob\"]), role\n    # Compare JSON encodings so True/False cannot stand in for pinned integers.\n    pinned = json.loads(abi_raw)\n    assert json.dumps(contract, sort_keys=True, separators=(\",\", \":\"), allow_nan=False) == (\n        json.dumps(pinned, sort_keys=True, separators=(\",\", \":\"), allow_nan=False))\n    assert contract[\"source\"] == JIFFIES_PINS[\"source\"][\"path\"]\n    assert contract[\"profile\"] == \"hepta.hia.program.disjoint.v1\"\n    assert contract[\"imports\"] == [] and contract[\"import_count\"] == 0\n    assert type(contract[\"export_count\"]) is int and contract[\"export_count\"] == 5\n    expected = [[name, 2, list(parameters), 5, 0, len(parameters), 0, 1]\n                for name, parameters in JIFFIES_SIGNATURES]\n    records = expected_records(contract)\n    assert records == expected\n    for row in contract[\"exports\"]:\n        assert row[\"result\"] == \"bool\" and row[\"canonical_result_values\"] == [0, 1]\n        assert row[\"effects\"] == []\n        assert all(type(value) is int for value in row[\"canonical_result_values\"])\n    return records\n\n\ndef checked_jiffies_records(contract):\n    roots = {}\n    for role, pin in JIFFIES_PINS.items():\n        path = ROOT / pin[\"path\"]\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        roots[role] = path.read_bytes()\n    return pinned_jiffies_records(contract, roots[\"source\"], roots[\"abi\"])\n\n\ndef composition(contract):"
+  ],
+  [
+    "    assert contract[\"export_count\"] == len(names)\n    for record in records:",
+    "    assert contract[\"export_count\"] == len(names)\n    jiffies = any(record[3] == 5 for record in records)\n    if jiffies:\n        assert records == checked_jiffies_records(contract)\n    for record in records:"
+  ],
+  [
+    "        assert kind == 2 and result == agreement == 1 and calls == 0",
+    "        if jiffies:\n            assert kind == 2 and result == 5 and agreement == 1 and calls == 0 and effects == 0\n            assert parameters in ([1, 1], [1, 1, 1])\n        else:\n            assert kind == 2 and result == agreement == 1 and calls == 0"
+  ]
+]
+
+ARCHIVE = ROOT / "validation/linux-time64-native-20261223/strict-replay-evidence.tar.xz"
+ARCHIVE_SHA = "dd59b1a9a396e5d9eb155237685b49ea88cca9775290ee363f53811621c5cba9"
+BASE_MEMBER = "time64-values-build-r3/inputs/tests/linux_time64_native.py"
+RETAINED = ("verify_compiler_commands", "verify_compilers", "validate_cases",
+            "guard", "GuardedRoot", "validate_observation", "loaded_exports",
+            "append_json", "encoded_arguments", "run_host", "no_execution",
+            "verify_host", "main", "text_binding", "campaign_alignments",
+            "component", "locked_linux_paths")
+CONTROL_PINS = {
+    "tests/test_linux_time64_native.py": "fd426af4f846791331b36d0ab3d94f1f784af228",
+    "tests/test_linux_time64_native_replay_controls.py": "11bebae338d445e979def39187fc70c9fb05ebe2",
+}
+OUTPUT = None
+COMPONENT_ABIS = {
+    "values": "compatibility/native-linux-time64-values-v1-abi.json",
+    "arithmetic": "compatibility/native-linux-time64-arithmetic-v1-abi.json",
+    "timeval": "compatibility/native-linux-timeval64-values-v1-abi.json",
+    "calendar": "compatibility/native-linux-calendar64-values-v1-abi.json",
+    "predicates": "compatibility/native-linux-time64-predicates-v1-abi.json",
+    "jiffies": "compatibility/native-linux-jiffies64-v1-abi.json",
+}
+EXTERNAL_TIMEVAL_ABI_GIT = "74c1b15ad53f4f1a5658ea9c8ca1dee7059641d6"
+EXTERNAL_COMPONENT_ABI_PINS = {
+    "calendar": "4d351ea9c74529300859f11dcf11f3655b774962",
+    "predicates": "09723bedac8be13eb27fd37d0c98cda38fa54e25",
+    "jiffies": "e74305e0da57fde8f6985e6f80996251d2d85c68",
+}
+FAILED_LINK_FIXTURES = {
+  "values": {
+    "path": "tests/fixtures/linux_time64_static_linker_r1_values.elf",
+    "bytes": 27416,
+    "sha256": "49f082b1cf8ee81cb57a0fa67ee5240431c11f2f70cb1e8d16d1d23a24077e8b",
+    "original_job": "1a2a1d825b8-d253-1122f",
+    "hash_offset": 456,
+    "hash_bytes": 44
+  },
+  "arithmetic": {
+    "path": "tests/fixtures/linux_time64_static_linker_r1_arithmetic.elf",
+    "bytes": 22568,
+    "sha256": "3006884d06b77d81ae58b4e4fe37b95045b88e1d7692f3256ce6bede654457b3",
+    "original_job": "1a2a1d8415b-d253-11235",
+    "hash_offset": 456,
+    "hash_bytes": 36
+  }
+}
+
+NATIVE_EDITS = [
+  [
+    "from hia_object_snapshot import sealed_objects, verify_originals",
+    "from hia_object_snapshot import sealed_objects, verify_originals\nimport linux_time64_native_static as static_admission"
+  ],
+  [
+    "BUILD_SCHEMA = \"heptakernel.linux-time64-native-build.v1\"",
+    "LEGACY_BUILD_SCHEMA = \"heptakernel.linux-time64-native-build.v1\"\nBUILD_SCHEMA = \"heptakernel.linux-time64-native-build.v2\""
+  ],
+  [
+    "HOST_SCHEMA = \"heptakernel.linux-time64-native-host.v1\"",
+    "HOST_SCHEMA = \"heptakernel.linux-time64-native-host.v2\""
+  ],
+  [
+    "    return sorted(visited)\n\n\ndef snapshot_sources",
+    "    # The pinned static parent is source data, not an imported Python module.\n    return sorted(visited | set(static_admission.provenance_paths()))\n\n\ndef snapshot_sources"
+  ],
+  [
+    "        report[\"source_inputs\"] = snapshot_sources(output, subject)",
+    "        report[\"static_source_binding\"] = static_admission.source_binding()\n        report[\"source_inputs\"] = snapshot_sources(output, subject)"
+  ],
+  [
+    "        inspect_object(object_path, subject)\n        report[\"object\"] = identity(object_path)",
+    "        parsed_object, _ = inspect_object(object_path, subject)\n        report[\"object\"] = identity(object_path)\n        report[\"static_object\"] = {\n            \"path\": str(object_path), \"object_sha256\": sha(compiled[0]),\n            \"text_bytes\": parsed_object[\"sections\"][\".text\"][\"size\"],\n            \"text_sha256\": sha(parsed_object[\"sections\"][\".text\"][\"data\"]),\n            \"abi\": abi_records(object_path), \"source_sha256\": sha(raw)}"
+  ],
+  [
+    "        graph = linking.admit_and_link(core_compiler, admission, [object_path],\n            exported=subject[\"exports\"][0][\"name\"], expected_object_sha256=[sha(compiled[0])])",
+    "        boundary = static_admission.StaticLoadBoundary(admission)\n        report[\"static_load_observation\"] = boundary.state\n        with boundary:\n            graph = static_admission.admit_and_link_static(\n                core_compiler, admission, [report[\"static_object\"]],\n                contract=subject[\"contract\"], source=subject[\"source\"])"
+  ],
+  [
+    "                      export_count=len(subject[\"exports\"]), artifact_files=artifacts(output))",
+    "                      export_count=len(subject[\"exports\"]), artifact_files=artifacts(output),\n                      subject_library_loads=0,\n                      subject_library_load_attempts=report[\"static_load_observation\"][\"subject_load_attempts\"])"
+  ],
+  [
+    "    subject = component(report[\"component\"])\n    output = Path(report[\"output\"])",
+    "    subject = component(report[\"component\"])\n    assert report[\"static_source_binding\"] == static_admission.source_binding()\n    output = Path(report[\"output\"])"
+  ],
+  [
+    "    assert linked[\"complete_loaded_text_unchanged\"] is True and linked[\"ctypes_result_bits\"] == 64\n    assert linked[\"native_observations\"] == linked[\"undefined_symbols\"] == []\n    assert linked[\"bindings\"] == [{\"linked_text_sha256\": text_hash, \"object_sha256\": sha(raw),\n        \"only_declared_rel32_changed\": True, \"original_text_sha256\": text_hash, \"relocations\": []}]",
+    "    if report[\"schema\"] == LEGACY_BUILD_SCHEMA:\n        # Retained v1 admission fixtures remain readable as historical data.\n        # verify_build() accepts only v2 before any future host subject load.\n        assert linked[\"complete_loaded_text_unchanged\"] is True and linked[\"ctypes_result_bits\"] == 64\n        assert linked[\"native_observations\"] == linked[\"undefined_symbols\"] == []\n        assert linked[\"bindings\"] == [{\"linked_text_sha256\": text_hash, \"object_sha256\": sha(raw),\n            \"only_declared_rel32_changed\": True, \"original_text_sha256\": text_hash, \"relocations\": []}]\n    else:\n        assert report[\"schema\"] == BUILD_SCHEMA\n        parsed_object, _ = inspect_object(report[\"object\"][\"path\"], subject)\n        assert report[\"static_object\"] == {\n            \"path\": report[\"object\"][\"path\"], \"object_sha256\": sha(raw),\n            \"text_bytes\": parsed_object[\"sections\"][\".text\"][\"size\"],\n            \"text_sha256\": sha(parsed_object[\"sections\"][\".text\"][\"data\"]),\n            \"abi\": abi_records(Path(report[\"object\"][\"path\"])),\n            \"source_sha256\": sha(subject[\"source\"].read_bytes())}\n        static_admission.verify_static_link(\n            output, [report[\"static_object\"]], subject[\"contract\"],\n            subject[\"source\"], graph, report[\"static_load_observation\"],\n            core_identity=report[\"compilers\"][\"core\"])\n        assert report[\"subject_library_loads\"] == report[\"subject_library_load_attempts\"] == 0"
+  ]
+]
+
+
+def complete_block(text, name):
+    matches = [node for node in ast.parse(text).body
+               if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name == name]
+    assert len(matches) == 1, name
+    return ast.get_source_segment(text, matches[0])
+
+
+def original_native():
+    raw = ARCHIVE.read_bytes()
+    assert len(raw) == 452532 and static.sha(raw) == ARCHIVE_SHA
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:xz") as archive:
+        members = [member for member in archive.getmembers() if member.name == BASE_MEMBER]
+        assert len(members) == 1 and members[0].isfile() and not members[0].issparse()
+        with archive.extractfile(members[0]) as stream:
+            source = stream.read()
+        assert len(source) == members[0].size and static.git_blob(source) == ARCHIVED_NATIVE_GIT
+    text = source.decode()
+    for old, new in PUBLISHED_BASELINE_EDITS:
+        assert text.count(old) == 1
+        text = text.replace(old, new, 1)
+    assert static.git_blob(text.encode()) == PREVIOUS_NATIVE_GIT
+    for old, new in SCALAR_CAMPAIGN_EDITS:
+        assert text.count(old) == 1
+        text = text.replace(old, new, 1)
+    assert static.git_blob(text.encode()) == R6_PUBLIC_NATIVE_GIT
+    for old, new in JIFFIES_PUBLIC_EDITS:
+        assert text.count(old) == 1
+        text = text.replace(old, new, 1)
+    source = text.encode()
+    assert static.git_blob(source) == BASE_NATIVE_GIT
+    return source
+
+
+
+
+def elf_sections_only(raw):
+    """Read ELF section headers as data; never decode or execute instructions."""
+    assert isinstance(raw, bytes) and len(raw) >= 64
+    assert raw[:7] == b"\x7fELF\x02\x01\x01"
+    section_at = struct.unpack_from("<Q", raw, 40)[0]
+    width, count, names_index = struct.unpack_from("<HHH", raw, 58)
+    assert width == 64 and 0 < names_index < count <= 4096
+    assert section_at + width * count <= len(raw)
+    headers = [struct.unpack_from("<IIQQQQIIQQ", raw, section_at + width * index)
+               for index in range(count)]
+    names_header = headers[names_index]
+    assert names_header[1] == 3
+    names_start, names_size = names_header[4:6]
+    assert names_start + names_size <= len(raw)
+    names = raw[names_start:names_start + names_size]
+    sections = {}
+    for index, header in enumerate(headers):
+        name_at, kind, flags, address, offset, size, link, info, align, stride = header
+        assert 0 <= name_at < len(names)
+        end = names.find(b"\0", name_at)
+        assert end >= name_at
+        name = names[name_at:end].decode("ascii")
+        assert name not in sections and offset + size <= len(raw)
+        sections[name] = {"name": name, "index": index, "type": kind,
+                          "flags": flags, "address": address, "offset": offset,
+                          "size": size, "link": link, "info": info,
+                          "align": align, "stride": stride,
+                          "data": raw[offset:offset + size]}
+    assert len(sections) == count
+    return {"sections": sections, "symbols": {}}
+
+
+def check_gnu_link_command_contract(source):
+    """Check the actual command and receipt-reader AST, without invoking either."""
+    whole = complete_block(source, "admit_and_link_static")
+    matches = [node for node in ast.walk(ast.parse(whole))
+               if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+               and node.func.id == "command" and node.args
+               and isinstance(node.args[0], ast.Constant)
+               and node.args[0].value == "subject-link"]
+    assert len(matches) == 1 and len(matches[0].args) == 2
+    argv = matches[0].args[1]
+    assert isinstance(argv, ast.List) and len(argv.elts) == 10
+    assert ast.dump(argv.elts[0], include_attributes=False) == ast.dump(
+        ast.parse("tools['ld']['path']", mode="eval").body, include_attributes=False)
+    assert [ast.literal_eval(node) for node in argv.elts[1:8]] == [
+        "-shared", "--no-undefined", "-Bsymbolic", "--hash-style=gnu",
+        "-z", "noexecstack", "-o"]
+    assert ast.dump(argv.elts[8], include_attributes=False) == ast.dump(
+        ast.parse("str(shared)", mode="eval").body, include_attributes=False)
+    assert isinstance(argv.elts[9], ast.Starred)
+    assert ast.dump(argv.elts[9].value, include_attributes=False) == ast.dump(
+        ast.parse("map(str, snapshot['paths'])", mode="eval").body, include_attributes=False)
+    assert [(node.arg, ast.dump(node.value, include_attributes=False))
+            for node in matches[0].keywords] == [
+                ("pass_fds", ast.dump(ast.parse("snapshot['descriptors']", mode="eval").body,
+                                     include_attributes=False))]
+    verifier = ast.parse(complete_block(source, "verify_static_link"))
+    actual = [ast.dump(node, include_attributes=False) for node in ast.walk(verifier)
+              if isinstance(node, ast.Assert)]
+    required = (
+        'assert commands[0]["arguments"][:9] == [saved["tools"]["ld"]["path"], '
+        '"-shared", "--no-undefined", "-Bsymbolic", "--hash-style=gnu", '
+        '"-z", "noexecstack", "-o", shared]',
+        'assert len(commands[0]["arguments"]) == 10',
+        'assert re.fullmatch(r"/proc/self/fd/[0-9]+", commands[0]["arguments"][9])',
+    )
+    for text in required:
+        wanted = ast.dump(ast.parse(text).body[0], include_attributes=False)
+        assert actual.count(wanted) == 1
+    return {"linker_flags": ["-shared", "--no-undefined", "-Bsymbolic", "--hash-style=gnu",
+                             "-z", "noexecstack", "-o"],
+            "recorded_argument_count": 10, "sealed_descriptor_argument": 9}
+
+
+def check_campaign_alignment_contract(source):
+    """Parse the preserved alignment rule and its two consumers without executing them."""
+    expected = '''def campaign_alignments(subject):
+    return ALIGNMENTS if any(code in (6, 7) for row in subject["exports"]
+                             for code in row["parameter_codes"]) else (0,)'''
+    actual = complete_block(source, "campaign_alignments")
+    assert ast.dump(ast.parse(actual), include_attributes=False) == ast.dump(
+        ast.parse(expected), include_attributes=False)
+    assignments = [node for node in ast.parse(source).body
+                   if isinstance(node, ast.Assign)
+                   and any(isinstance(target, ast.Name) and target.id == "ALIGNMENTS"
+                           for target in node.targets)]
+    assert len(assignments) == 1 and ast.literal_eval(assignments[0].value) == (0, 1)
+    expected_assignment = ast.parse("alignments = campaign_alignments(subject)").body[0]
+    for name in ("run_host", "verify_host"):
+        block = ast.parse(complete_block(source, name))
+        matches = [node for node in ast.walk(block)
+                   if isinstance(node, ast.Assign)
+                   and ast.dump(node, include_attributes=False) == ast.dump(
+                       expected_assignment, include_attributes=False)]
+        assert len(matches) == 1
+        assert not any(isinstance(node, ast.Name) and node.id == "ALIGNMENTS"
+                       for node in ast.walk(block))
+    return {"scalar_only": [0], "contains_borrowed_view": [0, 1],
+            "native_function_executed": False}
+
+
+def inputs():
+    return sorted({Path(__file__).resolve(), ROOT / "tests/linux_time64_native.py",
+                   ROOT / "tests/linux_time64_native_static.py", ROOT / static.PARENT,
+                   *(ROOT / relative for relative in COMPONENT_ABIS.values()),
+                   ROOT / static.JIFFIES_PINS["source"]["path"],
+                   ARCHIVE, ROOT / "tools/hia_ordinary_elf.py",
+                   *(ROOT / name for name in CONTROL_PINS),
+                   *(ROOT / row["path"] for row in FAILED_LINK_FIXTURES.values())})
+
+
+def snapshot():
+    result = {}
+    for path in inputs():
+        assert path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        result[path.relative_to(ROOT).as_posix()] = {
+            "bytes": len(raw), "sha256": static.sha(raw), "git_blob": static.git_blob(raw),
+            "mode": path.stat().st_mode & 0o777}
+    return result
+
+
+class StaticAdmissionControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original = original_native().decode()
+        cls.native = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.helper_raw = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        cls.parent_raw = (ROOT / static.PARENT).read_bytes()
+        cls.contracts = {name: json.loads((ROOT / relative).read_bytes())
+                         for name, relative in COMPONENT_ABIS.items()}
+        assert static.git_blob((ROOT / COMPONENT_ABIS["timeval"]).read_bytes()) == EXTERNAL_TIMEVAL_ABI_GIT
+        for name, pinned in EXTERNAL_COMPONENT_ABI_PINS.items():
+            assert static.git_blob((ROOT / COMPONENT_ABIS[name]).read_bytes()) == pinned
+
+    def test_three_complete_static_functions_inverse(self):
+        result = static.source_binding(candidate=self.helper_raw, parent=self.parent_raw)
+        self.assertEqual(set(result["functions"]), set(static.COPIED_FUNCTIONS))
+        self.assertTrue(all(row["complete_inverse_equal"] for row in result["functions"].values()))
+
+    def test_complete_latest_native_inverse(self):
+        current = self.native
+        for old, new in reversed(NATIVE_EDITS):
+            self.assertEqual(current.count(new), 1)
+            current = current.replace(new, old, 1)
+        self.assertEqual(current, self.original)
+        self.assertEqual(static.git_blob(current.encode()), BASE_NATIVE_GIT)
+
+    def test_all_seventeen_host_replay_and_provenance_blocks_unchanged(self):
+        for name in RETAINED:
+            with self.subTest(block=name):
+                self.assertEqual(complete_block(self.native, name), complete_block(self.original, name))
+        self.assertEqual(static.git_blob((ROOT / "tools/hia_ordinary_elf.py").read_bytes()), ORDINARY_ELF_GIT)
+        self.assertIn("ordinary_elf.validate(", complete_block(self.native, "text_binding"))
+
+    def test_existing_forty_two_control_methods_unchanged(self):
+        counts = {}
+        for name, wanted in CONTROL_PINS.items():
+            raw = (ROOT / name).read_bytes()
+            self.assertEqual(static.git_blob(raw), wanted)
+            counts[name] = sum(isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
+                               for node in ast.walk(ast.parse(raw)))
+        self.assertEqual(sorted(counts.values()), [17, 25])
+
+    def test_all_six_component_metadata_shapes(self):
+        for name, count in (("values", 5), ("arithmetic", 3), ("timeval", 1),
+                            ("calendar", 1), ("predicates", 2), ("jiffies", 5)):
+            with self.subTest(component=name):
+                spec = static.composition(self.contracts[name])
+                self.assertEqual((spec["objects"], spec["records"], spec["relocations"],
+                                  spec["export_count"], spec["metadata_bytes"]),
+                                 (1, count, 0, count, 32 + 320 * count))
+                self.assertTrue(all(record[5] <= 6 for record in static.expected_records(self.contracts[name])))
+
+    def test_invalid_contracts_are_refused(self):
+        for name, initial in self.contracts.items():
+            variants = []
+            value = copy.deepcopy(initial); value["profile"] = "other"; variants.append(value)
+            value = copy.deepcopy(initial); value["imports"] = ["foreign"]; variants.append(value)
+            value = copy.deepcopy(initial); value["import_count"] = 1; variants.append(value)
+            value = copy.deepcopy(initial); value["export_count"] -= 1; variants.append(value)
+            if len(initial["exports"]) > 1:
+                value = copy.deepcopy(initial); value["exports"][1]["name"] = value["exports"][0]["name"]; variants.append(value)
+            else:
+                value = copy.deepcopy(initial)
+                value["exports"].append(copy.deepcopy(value["exports"][0]))
+                value["export_count"] += 1
+                variants.append(value)
+            value = copy.deepcopy(initial); value["exports"][0]["scalar_register_words"] += 1; variants.append(value)
+            value = copy.deepcopy(initial); value["exports"][0]["parameter_codes"] = [6, 6, 6, 6]; variants.append(value)
+            value = copy.deepcopy(initial); value["exports"][0]["effect_mask"] = -1; variants.append(value)
+            value = copy.deepcopy(initial); value["exports"][0]["metadata_contract"] = 0; variants.append(value)
+            for index, value in enumerate(variants):
+                with self.subTest(component=name, mutation=index), self.assertRaises(AssertionError):
+                    static.composition(value)
+
+    def test_changed_parent_and_derived_body_refused(self):
+        with self.assertRaises(AssertionError):
+            static.source_binding(candidate=self.helper_raw, parent=self.parent_raw + b"\n")
+        old = b"assert 0<=at and at+len(expected)<=final_text['size']"
+        self.assertEqual(self.helper_raw.count(old), 1)
+        changed = self.helper_raw.replace(old, b"assert at>=0", 1)
+        with self.assertRaises(AssertionError):
+            static.source_binding(candidate=changed, parent=self.parent_raw)
+
+    def test_active_build_is_static_before_stack(self):
+        build = ast.parse(complete_block(self.native, "build"))
+        calls = [(getattr(node.func, "attr", getattr(node.func, "id", "")), node.lineno)
+                 for node in ast.walk(build) if isinstance(node, ast.Call)]
+        self.assertNotIn("admit_and_link", [name for name, _ in calls])
+        self.assertNotIn("CDLL", [name for name, _ in calls])
+        position = {name: line for name, line in calls if name in ("admit_and_link_static", "measure_stack")}
+        self.assertEqual(set(position), {"admit_and_link_static", "measure_stack"})
+        self.assertLess(position["admit_and_link_static"], position["measure_stack"])
+        withs = [node for node in ast.walk(build) if isinstance(node, ast.With)]
+        self.assertTrue(any(isinstance(item.context_expr, ast.Name) and item.context_expr.id == "boundary"
+                            for node in withs for item in node.items))
+        admission = complete_block(self.native, "verify_admission")
+        self.assertIn('if report["schema"] == LEGACY_BUILD_SCHEMA:', admission)
+        self.assertIn('assert report["schema"] == BUILD_SCHEMA', admission)
+        self.assertIn('assert report["schema"] == BUILD_SCHEMA', complete_block(self.native, "verify_build"))
+
+    def test_synthetic_gate_and_process_handle_events_are_accepted(self):
+        path = OUTPUT / "synthetic-allowed"
+        path.mkdir()
+        boundary = static.StaticLoadBoundary(path)
+        with boundary:
+            boundary.observe("ctypes.dlopen", (str(path / "gate.so"),))
+            boundary.observe("ctypes.dlopen", (None,))
+        self.assertEqual(boundary.state["status"], "PASS")
+        self.assertEqual(boundary.state["subject_load_attempts"], 0)
+        self.assertEqual(boundary.state["library_load_events"], [str(path / "gate.so"), None])
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_caught_synthetic_subject_refusal_stays_fatal(self):
+        path = OUTPUT / "synthetic-refused"
+        path.mkdir()
+        boundary = static.StaticLoadBoundary(path)
+        with self.assertRaises(AssertionError):
+            with boundary:
+                with self.assertRaises(AssertionError):
+                    boundary.observe("ctypes.dlopen", (str(path / "subject.so"),))
+        self.assertEqual(boundary.state["status"], "FAIL")
+        self.assertEqual(boundary.state["subject_load_attempts"], 1)
+        self.assertEqual(boundary.state["forbidden_load_events"], [str(path / "subject.so")])
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
+    def test_all_function_global_dependencies_resolve(self):
+        table = symtable.symtable(self.helper_raw.decode(), str(ROOT / "tests/linux_time64_native_static.py"), "exec")
+        pending = list(table.get_children())
+        checked = []
+        while pending:
+            block = pending.pop()
+            pending.extend(block.get_children())
+            for symbol in block.get_symbols():
+                if symbol.is_referenced() and symbol.is_global():
+                    name = symbol.get_name()
+                    self.assertTrue(name in vars(static) or name in vars(builtins),
+                                    (block.get_name(), name))
+                    checked.append((block.get_name(), name))
+        self.assertIn(("command", "subprocess"), checked)
+        self.assertTrue(callable(static.subprocess.run))
+
+    def test_single_object_extra_text_is_refused(self):
+        original = {"size": 3, "data": b"ABC"}
+        self.assertTrue(static.require_complete_text(original, dict(original))["complete_text_equal"])
+        for linked in ({"size": 4, "data": b"ABCD"}, {"size": 4, "data": b"XABC"},
+                       {"size": 3, "data": b"ABCD"}, {"size": 3, "data": b"ABD"}):
+            with self.subTest(linked=linked), self.assertRaises(AssertionError):
+                static.require_complete_text(original, linked)
+
+    def test_caught_synthetic_malformed_event_stays_fatal(self):
+        for index, arguments in enumerate(((), (17,), (b"\xff",))):
+            path = OUTPUT / ("synthetic-malformed-" + str(index))
+            path.mkdir()
+            boundary = static.StaticLoadBoundary(path)
+            with self.assertRaises(AssertionError):
+                with boundary:
+                    try:
+                        boundary.observe("ctypes.dlopen", arguments)
+                    except (AssertionError, UnicodeDecodeError):
+                        pass
+            self.assertEqual(boundary.state["status"], "FAIL")
+            self.assertTrue(boundary.state["observer_errors"])
+            self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_load_observer_revoked_after_context(self):
+        path = OUTPUT / "synthetic-revoked"
+        path.mkdir()
+        boundary = static.StaticLoadBoundary(path)
+        with boundary:
+            boundary.observe("ctypes.dlopen", (None,))
+        before = copy.deepcopy(boundary.state)
+        boundary.observe("ctypes.dlopen", (str(path / "not-observed-after-exit.so"),))
+        self.assertEqual(boundary.state, before)
+        self.assertFalse(boundary.active)
+
+    def test_no_dynamic_subject_observer_remains_in_static_functions(self):
+        text = self.helper_raw.decode()
+        for name in static.COPIED_FUNCTIONS:
+            whole = complete_block(text, name)
+            self.assertNotIn("observe_generic", whole)
+            self.assertFalse(any(isinstance(node, ast.Call) and
+                                 getattr(node.func, "attr", None) in ("CDLL", "PyDLL")
+                                 for node in ast.walk(ast.parse(whole))))
+
+
+    def test_explicit_gnu_hash_link_and_reader_contract(self):
+        source = self.helper_raw.decode()
+        checked = check_gnu_link_command_contract(source)
+        self.assertEqual(checked["recorded_argument_count"], 10)
+        self.assertEqual(checked["sealed_descriptor_argument"], 9)
+        whole = complete_block(source, "admit_and_link_static")
+        variants = []
+        for replacement in ("", "'--hash-style=sysv',", "'--hash-style=both',"):
+            self.assertEqual(whole.count("'--hash-style=gnu',"), 1)
+            changed = whole.replace("'--hash-style=gnu',", replacement, 1)
+            self.assertEqual(source.count(whole), 1)
+            variants.append(source.replace(whole, changed, 1))
+        verifier = complete_block(source, "verify_static_link")
+        for old, new in (
+                ('["arguments"][:9]', '["arguments"][:8]'),
+                ('len(commands[0]["arguments"]) == 10', 'len(commands[0]["arguments"]) == 9'),
+                ('commands[0]["arguments"][9])', 'commands[0]["arguments"][8])')):
+            self.assertEqual(verifier.count(old), 1)
+            changed = verifier.replace(old, new, 1)
+            self.assertEqual(source.count(verifier), 1)
+            variants.append(source.replace(verifier, changed, 1))
+        self.assertEqual(len(variants), 6)
+        for index, changed in enumerate(variants):
+            with self.subTest(source_mutation=index), self.assertRaises(AssertionError):
+                check_gnu_link_command_contract(changed)
+
+    def test_original_failed_elf_hash_sections_remain_refused(self):
+        validator = (ROOT / "tools/hia_ordinary_elf.py").read_bytes()
+        self.assertEqual(static.git_blob(validator), ORDINARY_ELF_GIT)
+        allowed = {".text", ".dynamic", ".dynsym", ".dynstr", ".gnu.hash"}
+        locations = [node.lineno for node in ast.walk(ast.parse(validator))
+                     if isinstance(node, ast.Assert)
+                     and ast.dump(node.test, include_attributes=False) == ast.dump(
+                         ast.parse('section["name"] in {".text", ".dynamic", ".dynsym", '
+                                   '".dynstr", ".gnu.hash"}', mode="eval").body,
+                         include_attributes=False)]
+        self.assertEqual(len(locations), 1)
+        for name, pinned in FAILED_LINK_FIXTURES.items():
+            with self.subTest(component=name):
+                raw = (ROOT / pinned["path"]).read_bytes()
+                self.assertEqual((len(raw), static.sha(raw)), (pinned["bytes"], pinned["sha256"]))
+                parsed = elf_sections_only(raw)
+                unexpected = [section for section in parsed["sections"].values()
+                              if section["flags"] & 2 and section["size"]
+                              and section["name"] not in allowed]
+                self.assertEqual([(section["name"], section["type"], section["flags"],
+                                   section["offset"], section["size"]) for section in unexpected],
+                                 [(".hash", 5, 2, pinned["hash_offset"], pinned["hash_bytes"])])
+                tags = dict((tag, value) for tag, value in struct.iter_unpack(
+                    "<qQ", parsed["sections"][".dynamic"]["data"]) if tag)
+                self.assertEqual(tags[4], pinned["hash_offset"])
+                self.assertIn(0x6ffffef5, tags)
+                exports = [row["name"] for row in self.contracts[name]["exports"]]
+                try:
+                    ordinary_elf.validate(raw, parsed, exports)
+                except AssertionError as error:
+                    trace = error.__traceback__
+                    while trace.tb_next is not None:
+                        trace = trace.tb_next
+                    self.assertIs(trace.tb_frame.f_code, ordinary_elf.validate.__code__)
+                    self.assertEqual(trace.tb_lineno, locations[0])
+                else:
+                    self.fail("Original dual-hash ELF was unexpectedly admitted")
+                self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
+    def test_complete_frozen_r5_inverse(self):
+        restored = self.native
+        for old, new in reversed(JIFFIES_PUBLIC_EDITS):
+            self.assertEqual(restored.count(new), 1)
+            restored = restored.replace(new, old, 1)
+        for old, new in reversed(SCALAR_CAMPAIGN_EDITS):
+            self.assertEqual(restored.count(new), 1)
+            restored = restored.replace(new, old, 1)
+        self.assertEqual(static.git_blob(restored.encode()), PREVIOUS_STATIC_NATIVE_GIT)
+
+    def test_scalar_and_readonly_campaign_alignment_contract(self):
+        policy = check_campaign_alignment_contract(self.native)
+        self.assertFalse(policy["native_function_executed"])
+        expected = {"values": [0, 1], "arithmetic": [0, 1], "timeval": [0, 1],
+                    "calendar": [0], "predicates": [0, 1], "jiffies": [0]}
+        for name, contract in self.contracts.items():
+            codes = [code for row in contract["exports"] for code in row["parameter_codes"]]
+            key = "contains_borrowed_view" if any(code in (6, 7) for code in codes) else "scalar_only"
+            self.assertEqual(policy[key], expected[name])
+        calendar = self.contracts["calendar"]["exports"]
+        predicates = self.contracts["predicates"]["exports"]
+        self.assertEqual([(row["parameter_codes"], row["result_code"], row["effect_mask"],
+                           row["scalar_register_words"]) for row in calendar],
+                         [([1, 1, 1, 1, 1, 1], 1, 8, 6)])
+        self.assertEqual([(row["parameter_codes"], row["result_code"], row["effect_mask"],
+                           row["scalar_register_words"]) for row in predicates],
+                         [([6, 6], 1, 10, 4), ([6], 1, 10, 2)])
+        whole = complete_block(self.native, "campaign_alignments")
+        variants = []
+        for old, new in (("code in (6, 7)", "code == 7"),
+                         ("else (0,)", "else ALIGNMENTS"),
+                         ("any(code", "all(code")):
+            self.assertEqual(whole.count(old), 1)
+            variants.append(self.native.replace(whole, whole.replace(old, new, 1), 1))
+        for name in ("run_host", "verify_host"):
+            original = complete_block(self.native, name)
+            old = "alignments = campaign_alignments(subject)"
+            self.assertEqual(original.count(old), 1)
+            changed = original.replace(old, "alignments = ALIGNMENTS", 1)
+            variants.append(self.native.replace(original, changed, 1))
+        original = complete_block(self.native, "run_host")
+        changed = original.replace("for alignment in alignments:", "for alignment in ALIGNMENTS:", 1)
+        self.assertNotEqual(original, changed)
+        variants.append(self.native.replace(original, changed, 1))
+        self.assertEqual(len(variants), 6)
+        for index, source in enumerate(variants):
+            with self.subTest(alignment_mutation=index), self.assertRaises(AssertionError):
+                check_campaign_alignment_contract(source)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_complete_frozen_r6_native_and_helper_inverse(self):
+        restored = self.native
+        for old, new in reversed(JIFFIES_PUBLIC_EDITS):
+            self.assertEqual(restored.count(new), 1)
+            restored = restored.replace(new, old, 1)
+        self.assertEqual(static.git_blob(restored.encode()), R6_STATIC_NATIVE_GIT)
+        restored_helper = self.helper_raw.decode()
+        for old, new in reversed(HELPER_R7_EDITS):
+            self.assertEqual(restored_helper.count(new), 1)
+            restored_helper = restored_helper.replace(new, old, 1)
+        self.assertEqual(static.git_blob(restored_helper.encode()), R6_STATIC_HELPER_GIT)
+        for name in (*static.COPIED_FUNCTIONS, "source_binding", "expected_records",
+                     "checked_source", "original_dependencies", "verify_static_link",
+                     "require_complete_text", "StaticLoadBoundary"):
+            self.assertEqual(complete_block(self.helper_raw.decode(), name),
+                             complete_block(restored_helper, name))
+
+    def test_only_exact_published_jiffies_bool_contract_is_admitted(self):
+        expected = [
+            ["native_linux_time_after64_v1", 2, [1, 1], 5, 0, 2, 0, 1],
+            ["native_linux_time_before64_v1", 2, [1, 1], 5, 0, 2, 0, 1],
+            ["native_linux_time_after_eq64_v1", 2, [1, 1], 5, 0, 2, 0, 1],
+            ["native_linux_time_before_eq64_v1", 2, [1, 1], 5, 0, 2, 0, 1],
+            ["native_linux_time_in_range64_v1", 2, [1, 1, 1], 5, 0, 3, 0, 1],
+        ]
+        original = self.contracts["jiffies"]
+        self.assertEqual(static.checked_jiffies_records(original), expected)
+        self.assertEqual(static.expected_records(original), expected)
+        variants = []
+        for key, value in (("result_code", 1), ("effect_mask", 8),
+                           ("metadata_contract", 2), ("parameter_codes", [6]),
+                           ("scalar_register_words", 3),
+                           ("name", "foreign_bool_export"),
+                           ("canonical_result_values", [False, True]),
+                           ("metadata_contract", True), ("effect_mask", False)):
+            changed = copy.deepcopy(original)
+            changed["exports"][0][key] = value
+            variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["exports"] = changed["exports"][:-1]
+        changed["export_count"] = 4
+        variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["exports"].reverse()
+        variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["source"] = "src/foreign_bool.hepta"
+        variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["source_identity"]["sha256"] = "0" * 64
+        variants.append(changed)
+        for name, contract in self.contracts.items():
+            if name == "jiffies":
+                continue
+            changed = copy.deepcopy(contract)
+            for row in changed["exports"]:
+                row.update(result="bool", result_code=5,
+                           canonical_result_values=[0, 1])
+            variants.append(changed)
+        self.assertEqual(len(variants), 18)
+        for index, changed in enumerate(variants):
+            with self.subTest(contract_mutation=index), self.assertRaises(AssertionError):
+                static.composition(changed)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_jiffies_whole_source_and_abi_bytes_are_pinned(self):
+        source = (ROOT / static.JIFFIES_PINS["source"]["path"]).read_bytes()
+        abi = (ROOT / static.JIFFIES_PINS["abi"]["path"]).read_bytes()
+        contract = self.contracts["jiffies"]
+        self.assertEqual(static.pinned_jiffies_records(contract, source, abi),
+                         static.expected_records(contract))
+        source_variants = [source + b"\n", source[:-1]]
+        for offset in (0, len(source) // 2, len(source) - 1):
+            changed = bytearray(source)
+            changed[offset] ^= 1
+            source_variants.append(bytes(changed))
+        for index, changed in enumerate(source_variants):
+            with self.subTest(source_mutation=index), self.assertRaises(AssertionError):
+                static.pinned_jiffies_records(contract, changed, abi)
+        for index, changed in enumerate((abi + b"\n", abi[:-1],
+                                        json.dumps(contract, sort_keys=True).encode())):
+            with self.subTest(abi_mutation=index), self.assertRaises(AssertionError):
+                static.pinned_jiffies_records(contract, source, changed)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_public_bool_corpus_and_locked_linux_consumers_are_preserved(self):
+        assignments = {}
+        for node in ast.parse(self.native).body:
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id in (
+                            "RESULT_KINDS", "COMPONENTS", "CORPUS_MODULES"):
+                        self.assertNotIn(target.id, assignments)
+                        assignments[target.id] = ast.literal_eval(node.value)
+        self.assertEqual(assignments["RESULT_KINDS"], {1: "u64", 5: "bool"})
+        self.assertEqual(tuple(assignments["COMPONENTS"]),
+                         ("values", "arithmetic", "timeval", "calendar", "predicates", "jiffies"))
+        self.assertEqual(assignments["CORPUS_MODULES"],
+                         {"jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases")})
+        for name in ("component", "locked_linux_paths", "validate_cases",
+                     "loaded_exports", "run_host", "verify_host"):
+            self.assertEqual(complete_block(self.native, name), complete_block(self.original, name))
+        self.assertIn("paths.update(locked_linux_paths(subject))",
+                      complete_block(self.native, "source_paths"))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
+
+def main():
+    global OUTPUT
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    assert args.output.is_absolute()
+    OUTPUT = args.output.resolve()
+    assert OUTPUT == args.output and not OUTPUT.is_relative_to(ROOT) and not ROOT.is_relative_to(OUTPUT)
+    OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
+    before = snapshot()
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    after = snapshot()
+    assert after == before and ACTUAL_EXECUTION_EVENTS == []
+    report = {"schema": "heptakernel.time64-static-admission-source-controls.v1",
+              "status": "PASS" if result.wasSuccessful() else "FAIL",
+              "tests": result.testsRun, "failures": len(result.failures), "errors": len(result.errors),
+              "complete_latest_native_inverse": True if result.wasSuccessful() else None,
+              "retained_source_control_methods_not_reexecuted": 42,
+              "source_inputs": before, "source_inputs_unchanged": True,
+              "actual_forbidden_execution_events": ACTUAL_EXECUTION_EVENTS,
+              "synthetic_load_event_controls_only": True,
+              "source_revision": "r7-preserve-aa38-and-pin-jiffies-only-bool",
+              "retained_r6_whole_control_methods": 15,
+              "r6_rename_only_control_methods": 1,
+              "r6_control_methods_extended": 3,
+              "new_r7_control_methods": 4,
+              "complete_frozen_r6_native_and_helper_inverse": True if result.wasSuccessful() else None,
+              "preserved_frozen_r6_native_git": R6_STATIC_NATIVE_GIT,
+              "preserved_frozen_r6_helper_git": R6_STATIC_HELPER_GIT,
+              "bool_profile_scope": "Only exact pinned five-export jiffies64 HIA and ABI",
+              "jiffies_pins": static.JIFFIES_PINS,
+              "complete_frozen_r5_native_inverse": True if result.wasSuccessful() else None,
+              "preserved_frozen_r5_native_git": PREVIOUS_STATIC_NATIVE_GIT,
+              "source_scope": "Seventeen explicit source/ABI/fixture inputs; no native runner or component model imports",
+              "preserved_external_baseline_git": BASE_NATIVE_GIT,
+              "preserved_external_validator_git": ORDINARY_ELF_GIT,
+              "component_abis": COMPONENT_ABIS,
+              "explicit_gnu_hash_contract_checked": result.wasSuccessful(),
+              "retained_failed_link_fixtures": FAILED_LINK_FIXTURES,
+              "failed_elf_validation_scope": "Pure section headers and unchanged loader-metadata refusal; no instruction decoding or loading",
+              "actual_hia_compiler_processes": 0, "actual_decoder_processes": 0,
+              "actual_gate_calls": 0, "actual_subject_loads": 0, "actual_subject_calls": 0,
+              "actual_guest_executions": 0}
+    static.write_json(OUTPUT / "report.json", report)
+    print(json.dumps({key: report[key] for key in ("status", "tests", "failures", "errors")}, sort_keys=True))
+    raise SystemExit(0 if result.wasSuccessful() else 1)
+
+
+if __name__ == "__main__":
+    main()

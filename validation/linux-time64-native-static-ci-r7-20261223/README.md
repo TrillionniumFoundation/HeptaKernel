@@ -1,0 +1,15 @@
+# R7 time component CI interface evidence
+
+This packet records one authorized validation job: 1a2a23cd200-d253-11d5f, exit 0, complete outer stdout 191 bytes and stderr 0. Ten checks passed. Exactly two subprocesses ran, both /usr/bin/make -n against the isolated tools/linux_time64_native.mk fragment, with plain paths and paths containing spaces. Their complete argv, cwd, environment, exit status and streams are in validation-r7. No Make recipes, source or model suites, compiler, decoder, gate, native library, subject, guest, or workflow operation ran.
+
+The frozen candidate retains all six existing components (values, arithmetic, timeval, calendar, predicates and jiffies), readonly-alias jobs and the predicates protected-page step. It adds the reviewed 33-line logged static-control recipe and six trigger lines, plus one required --output argument for the existing jiffies adapter-model test. The root published that one-line fix separately as b97aeccdd1e2bce83ac6cd4323aac7bf7475bfdb. This packet's complete Make candidate includes it. Full inverses to the previous frozen candidate and aa38 are preserved; the candidate was not rewritten after execution.
+
+The exact R7 control manifest d58104c2cb8ad7f2675d33ef9233851f8af56761 declares 17 inputs and 23 source-control methods. This is the static-control input set, not the six-component native dependency closure. The separate ABI-agent source-control execution is not repeated or counted here. Both push and pull_request filters cover the declared set, including the strict replay archive and both retained failed-link ELF fixtures.
+
+The jiffies source target calls Linux C reference programs that compile and execute C. None of those source recipes ran here. The mandatory output argument was checked as text; both Make invocations target only check-linux-time64-native-controls and remain dry runs with nonexistent Python executables and output paths.
+
+The complete validation report is 34,837 bytes, SHA256 ad3be0007fe890fc76331eec136f69368b820c0abb8064af756704c0b309a850, actual Git f6bc0b73f500af8b55f865a21528d193945cac6b. Original raw H requests, launch responses, authority results, streams and create receipts remain inside the packet. A local JavaScript construction syntax error before any remote dispatch is preserved in the revision-2 preparation records; it was not a validation or subject execution. An earlier parent-message metadata stdout typo is corrected to the original authoritative 474/0 bytes without editing the original stream.
+
+The archive contains 106 regular members and 2899306 payload bytes. Every member was fully decompressed and compared byte-for-byte and mode-for-mode to its original source; originals were unchanged. This packing pass adds archive-integrity evidence only. The original revision-1 private directory remains preserved separately; exact original candidate source bytes are included here.
+
+Main writes and workflow dispatch/rerun/cancel operations remain reserved to the parent task. This packet makes no hosted CI or full Linux acceptance claim.

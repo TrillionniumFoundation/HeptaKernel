@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import signal
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -212,6 +213,133 @@ class ProtectedPredicateControls(unittest.TestCase):
                                (probe.native.loaded_exports, ({}, {}))):
             with self.assertRaisesRegex(AssertionError, "attempted native/process execution"):
                 function(*args)
+
+    def tool_fixture(self):
+        temporary = tempfile.TemporaryDirectory(prefix="protected-tools-synthetic-")
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        output = root / "build"
+        admission = output / "admission"
+        admission.mkdir(parents=True)
+        qualification = root / "qualification"
+        qualification.mkdir()
+        paths = {}
+        for name in ("core", "disjoint", "decoder", "ld", "nm"):
+            path = root / name
+            path.write_bytes(("synthetic non-executable tool " + name + "\n").encode())
+            path.chmod(0o600)
+            paths[name] = path
+        build = {"schema": "heptakernel.linux-time64-native-build.v2",
+                 "output": str(output),
+                 "compilers": {name: probe.native.identity(paths[name]) for name in ("core", "disjoint")},
+                 "decoder": probe.native.identity(paths["decoder"]),
+                 "compiler_qualification": {"directory": str(qualification)}}
+        tools = {name: {key: value for key, value in probe.native.identity(paths[name]).items()
+                        if key in ("path", "bytes", "sha256")} for name in ("ld", "nm")}
+        receipt = {"schema": "heptakernel.linux-time64-native-static-link.v1",
+                   "status": "STATIC_LINKED", "tools": tools}
+        receipt_path = admission / "static-link-report.json"
+        receipt_path.write_text(json.dumps(receipt, sort_keys=True) + "\n")
+        return root, build, receipt_path, receipt, paths
+
+    def test_static_v2_adds_exact_ld_nm_paths_and_complete_mode_snapshots(self):
+        root, build, _, _, paths = self.tool_fixture()
+        legacy = {**build, "schema": "heptakernel.linux-time64-native-build.v1"}
+        old = set(probe.tool_paths(legacy))
+        current = set(probe.tool_paths(build))
+        self.assertEqual(current, old | {paths["ld"], paths["nm"]})
+        output = root / "snapshot"
+        output.mkdir()
+        rows = probe.snapshot(output, [paths["ld"], paths["nm"]], "tools")
+        self.assertEqual(set(rows), {str(paths["ld"]), str(paths["nm"])})
+        for path in (paths["ld"], paths["nm"]):
+            row = rows[str(path)]
+            self.assertEqual(row["identity"], probe.native.identity(path))
+            self.assertEqual(row["identity"]["mode"], 0o600)
+            self.assertEqual((output / row["saved"]).read_bytes(), path.read_bytes())
+        probe.verify_snapshot(output, rows, [paths["ld"], paths["nm"]], "tools")
+
+    def test_static_v2_missing_receipt_or_either_tool_is_rejected(self):
+        _, build, path, receipt, _ = self.tool_fixture()
+        path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            probe.tool_paths(build)
+        for name in ("ld", "nm"):
+            changed = copy.deepcopy(receipt)
+            del changed["tools"][name]
+            path.write_text(json.dumps(changed) + "\n")
+            with self.subTest(name=name), self.assertRaises(AssertionError):
+                probe.tool_paths(build)
+
+    def test_static_v2_changed_tool_bytes_and_retained_mode_are_rejected(self):
+        root, build, _, _, paths = self.tool_fixture()
+        output = root / "snapshot"
+        output.mkdir()
+        selected = [paths["ld"], paths["nm"]]
+        rows = probe.snapshot(output, selected, "tools")
+        for name in ("ld", "nm"):
+            original = paths[name].read_bytes()
+            paths[name].write_bytes(original + b"changed")
+            with self.subTest(name=name, field="bytes"), self.assertRaises(AssertionError):
+                probe.tool_paths(build)
+            paths[name].write_bytes(original)
+            paths[name].chmod(0o640)
+            # The static-link receipt has path/bytes/SHA; the existing snapshot
+            # adds mode and saved readback must retain that stronger boundary.
+            self.assertIn(paths[name], probe.tool_paths(build))
+            with self.subTest(name=name, field="mode"), self.assertRaises(AssertionError):
+                probe.verify_snapshot(output, rows, selected, "tools")
+            paths[name].chmod(0o600)
+        probe.verify_snapshot(output, rows, selected, "tools")
+
+    def test_static_v2_declared_tool_fields_and_values_are_exact(self):
+        _, build, path, receipt, paths = self.tool_fixture()
+        for name in ("ld", "nm"):
+            for field, value in (("bytes", 0), ("sha256", "0" * 64),
+                                 ("path", str(paths["core"]))):
+                changed = copy.deepcopy(receipt)
+                changed["tools"][name][field] = value
+                path.write_text(json.dumps(changed) + "\n")
+                with self.subTest(name=name, field=field), self.assertRaises(AssertionError):
+                    probe.tool_paths(build)
+            for field in ("path", "bytes", "sha256"):
+                changed = copy.deepcopy(receipt)
+                del changed["tools"][name][field]
+                path.write_text(json.dumps(changed) + "\n")
+                with self.subTest(name=name, missing=field), self.assertRaises(AssertionError):
+                    probe.tool_paths(build)
+            changed = copy.deepcopy(receipt)
+            changed["tools"][name]["mode"] = 0o600
+            path.write_text(json.dumps(changed) + "\n")
+            with self.subTest(name=name, extra="mode"), self.assertRaises(AssertionError):
+                probe.tool_paths(build)
+
+    def test_static_v2_unknown_tool_receipt_schema_and_status_are_rejected(self):
+        _, build, path, receipt, _ = self.tool_fixture()
+        changes = [
+            {**receipt, "tools": {**receipt["tools"], "other": receipt["tools"]["ld"]}},
+            {**receipt, "schema": "unknown-static-link"},
+            {**receipt, "status": "FAIL"},
+        ]
+        for index, changed in enumerate(changes):
+            path.write_text(json.dumps(changed) + "\n")
+            with self.subTest(index=index), self.assertRaises(AssertionError):
+                probe.tool_paths(build)
+
+    def test_legacy_v1_does_not_require_or_read_a_static_link_receipt(self):
+        _, build, path, _, _ = self.tool_fixture()
+        legacy = {**build, "schema": "heptakernel.linux-time64-native-build.v1"}
+        before = probe.tool_paths(legacy)
+        path.write_bytes(b"not JSON; old report has no static-link receipt")
+        self.assertEqual(probe.tool_paths(legacy), before)
+        path.unlink()
+        self.assertEqual(probe.tool_paths(legacy), before)
+
+    def test_unknown_build_schema_cannot_silently_drop_static_tools(self):
+        _, build, _, _, _ = self.tool_fixture()
+        for schema in ("unknown", "", "heptakernel.linux-time64-native-build.v3"):
+            with self.subTest(schema=schema), self.assertRaises(AssertionError):
+                probe.tool_paths({**build, "schema": schema})
 
 
 if __name__ == "__main__":

@@ -72,3 +72,40 @@ This is a test-only malformed-memory caller that qualifies length refusal
 before reads. It does not extend valid-view semantics or qualify Linux
 usercopy, kernel fault recovery, concurrent unmapping or default-runtime
 integration. Full Linux acceptance remains HOLD.
+
+## Static-v2 linker and symbol-tool inputs
+
+For a static-v2 build, the protected caller reads the existing
+`admission/static-link-report.json` and requires exactly the `ld` and `nm`
+identities recorded by that build. Each identity has exactly `path`, `bytes`
+and `sha256`, and is checked against the current complete file before being
+added to the existing tool snapshot. The snapshot also preserves file modes.
+The legacy-v1 selection remains available for its own frozen report schema;
+unknown build and static-link schemas are refused.
+
+The associated source-control cohort passed 17 tests: the original ten tests
+remain unchanged and seven additional tests cover the static-v2 identities,
+missing and modified tools, snapshot modes, exact receipt fields and legacy
+schema handling. The qualified run retained 87 unchanged project input files
+and complete test streams. These tests use synthetic ordinary files and saved
+data; they add no protected-page or subject-call result to the historical
+nine-call campaign above.
+
+The first source-only attempt failed seven cleanups because the outer auditor
+misattributed a stdlib fd-relative directory open to the project cwd. Its
+failure, original streams and remaining temporary files are preserved. The
+corrected auditor binds the exact stdlib cleanup call to the real `dir_fd`,
+checks its directory identity and records the resolved temporary path. The
+unchanged 17 tests then passed in job `1a2a24a4a6d-d253-11ea6`.
+
+The complete failed and successful source-control history is retained under
+`validation/linux-time64-predicates-protected-native-20261223/static-tool-closure-r2/`.
+The same unchanged production runner and 17 controls also passed inside the
+combined R7 eight-command, 131-control cohort. That combined tree retained
+139 source files and nine qualified-tool files unchanged; its protected
+source declaration contains 84 files. The different input totals describe
+their separately measured closures, not added execution coverage.
+The combined evidence is under
+`validation/linux-time64-native-static-admission-20261223/combined-regression-r7/`.
+The nine historical native calls above retain their original version-1 build
+and are not recast as version-2 native qualification.

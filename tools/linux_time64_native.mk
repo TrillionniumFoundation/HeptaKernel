@@ -31,6 +31,39 @@ check-linux-time64-native-controls:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_hia_ordinary_elf.py
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_time64_native.py
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_time64_native_replay_controls.py
+	@set -eu; umask 077; \
+	  records="$(TIME64_NATIVE_WORK)/additional-control-commands"; \
+	  test ! -e "$$records" && test ! -L "$$records"; \
+	  mkdir -p "$(TIME64_NATIVE_WORK)"; \
+	  mkdir -m 700 "$$records"; \
+	  command_dir="$$records/static-admission"; \
+	  mkdir -m 700 "$$command_dir"; \
+	  mkdir -m 700 "$$command_dir/tmp"; \
+	  temporary=$$(cd "$$command_dir/tmp" && pwd -P); \
+	  output="$(TIME64_NATIVE_WORK)/static-admission-source"; \
+	  set -- "$(TIME64_NATIVE_PYTHON)" -I -S -B "$(CURDIR)/tests/test_linux_time64_native_static.py" --output "$$output"; \
+	  printf '%s\0' "$$@" > "$$command_dir/argv.bin"; \
+	  printf '%s\n' "$(CURDIR)" > "$$command_dir/cwd.txt"; \
+	  printf '%s\n' DEVNULL > "$$command_dir/stdin.txt"; \
+	  printf '%s\0' "TMPDIR=$$temporary" > "$$command_dir/environment-override.bin"; \
+	  set +e; \
+	  TMPDIR="$$temporary" "$$@" </dev/null > "$$command_dir/stdout.bin" 2> "$$command_dir/stderr.bin"; \
+	  result=$$?; \
+	  set -e; \
+	  printf '%s\n' "$$result" > "$$command_dir/exit-code.txt"; \
+	  failed=0; \
+	  if test -f "$$output/report.json"; then \
+	    printf '%s\n' yes > "$$command_dir/report-present.txt"; \
+	  else \
+	    printf '%s\n' no > "$$command_dir/report-present.txt"; \
+	    failed=1; \
+	  fi; \
+	  cat "$$command_dir/stdout.bin"; \
+	  cat "$$command_dir/stderr.bin" >&2; \
+	  if test "$$result" -ne 0; then failed=1; fi; \
+	  printf '%s\n' "$$failed" > "$$records/target-exit-code.txt"; \
+	  exit "$$failed"
+
 
 restore-linux-time64-native-tools:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py --restore-tools --output "$(TIME64_NATIVE_WORK)/restored-tools"
