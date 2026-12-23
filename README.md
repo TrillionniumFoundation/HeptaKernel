@@ -16,7 +16,7 @@ remain unfinished.
 
 The ordinary HIA descriptor work now covers typed regular-file metadata,
 shared-offset seek, a direct ext2 read/pread64 provider, and a read/pread64
-dispatcher with completed source checks. Each row below
+dispatcher with its own revised graph, native campaign and saved verification. Each row below
 has its own frozen source and execution scope.
 
 | Component | Completed qualification | Current boundary |
@@ -24,7 +24,7 @@ has its own frozen source and execution scope.
 | Regular and directory fstat with enumeration | [740 actual host calls](validation/native-ext2-regular-fd-stat-owner-stack-enumeration-v1-20261222/host-r1/README.md), 13 continuous allocation histories, and saved replay | Exclusive ordinary buffers; scripted copy completion |
 | Regular lseek with enumeration | [Capacity-corrected six-object graph](validation/native-ext2-regular-fd-seek-owner-v1-20261222/objects-r2/README.md), all ten export stacks, 59,730 arithmetic source vectors, and [932 actual host calls with saved replay](validation/native-ext2-regular-fd-seek-owner-v1-enumeration-20261222/host-r1/README.md) | Exclusive ordinary buffers; 15 continuous allocation histories |
 | Direct ext2 read and pread64 | [Fresh seven-object graph and eleven export stacks](validation/native-ext2-regular-read-owner-v1-20261222/objects-r1/README.md), [1,669 actual host calls and saved replay](validation/native-ext2-regular-read-owner-v1-enumeration-20261222/host-r1/README.md) | Standalone export; 17 continuous allocation histories |
-| Descriptor read/pread dispatch | [128-function routed owner](docs/native-ext2-regular-fd-read-dispatch-v1.md), [14 source/model tests](validation/native-ext2-regular-fd-read-dispatch-v1-20261222/models-r1/README.md), 1,333 actual dispatch IR paths and 905 selector vectors | Source checks complete; changed-graph compilation and native validation follow |
+| Descriptor read/pread dispatch | [128-function revised owner](docs/native-ext2-regular-fd-read-dispatch-v1.md), [fresh seven-object graph and all eleven stacks](validation/native-ext2-regular-fd-read-dispatch-v1-20261222/objects-r2/README.md), and [1,804 actual host calls with saved replay](validation/native-ext2-regular-fd-read-dispatch-v1-enumeration-20261222/host-r1/README.md) | 1,468 dispatcher calls; 17 continuous histories; 135 additional error-routing vectors |
 
 The regular-fstat graph uses six objects, 16 ABI records, six declared
 relocations, and ten exports. Its maximum standalone stack requirement is
@@ -57,14 +57,44 @@ four allocations through 539 calls. Native and saved modes each bind 351
 actual source inputs; saved replay rechecks every original return with zero
 new subject calls or library loads.
 
-The routed owner replaces two functions and preserves all 126 other complete
-functions. Its whole-source inverse recovers the prior 128-function owner.
-Seven named old expectations are explicitly versioned in the source matrix;
-the five changes inside the 1,669-row matrix preserve every root on refusal.
-The source checks interpret 1,333 dispatcher entries, 678 nested read entries
-and 905 selector values with explicit Python helper boundaries. Its proposed
-seven-object graph adds one read import and relocation. This changed graph
-requires its own compilation, ABI admission and all-export stack result.
+The routed owner preserves 126 other complete predecessor functions. Its
+versioned dispatcher and number selector retain exact source inverses. The original source/model suite
+and the revised source audit retain complete inverse transformations. The R2
+revision removes 14 redundant SSA values, one block parameter and one basic
+block from a proven reachable error branch; the fixed 128-function compiler
+capacity and all verification functions remain unchanged.
+
+The first routed graph remains [a preserved stack refusal](validation/native-ext2-regular-fd-read-dispatch-v1-20261222/objects-r1-refused/README.md):
+replay required 65,824 bytes. The revised graph was compiled and admitted
+afresh: seven objects, 18 ABI records, seven relocations, 11 exports and
+5,984 metadata bytes. All 11 complete export graphs pass the original
+`3 * (body_bound + 8) + 4096 <= 65536` policy. Replay requires 65,104 bytes,
+probe 64,816, dispatcher 59,728 and the retained read provider 46,864.
+The [independent saved graph audit](validation/native-ext2-regular-fd-read-dispatch-v1-20261222/saved-audit-r2/README.md)
+rechecks 360 source inputs, 419 graph files and all 43 original qualified
+tool files, with complete new decoder input/output preservation.
+
+The new native matrix retains the original 1,669 routed cases and adds 135
+error-routing cases across three owner kinds, three descriptor values, three
+full-width syscall-number forms and five non-read operations. All 17 histories
+retain their four allocations through 539 calls; the other 1,265 cases use
+independently established isolated states. The 47 observer controls include
+the original 44 controls and three checks for the compacted directory error
+branch. Native and saved modes each bind 366 actual source inputs.
+The saved verifier rechecks all 1,804 original returns with zero new subject
+calls or library loads.
+
+Read/pread operations enter through the dispatcher in this campaign; the
+standalone read export remains an internal graph provider. The two new read
+histories retain 23 read/pread steps and 25 actual owner setup steps. INIT
+permits no caller patch; read/pread permits only context[0:8] and [24:56],
+while old setup permits only [0:8] and [24:48]. Seven source-level expectation
+changes remain explicit, including the five named changes in this host
+matrix; their refusals preserve every complete root.
+
+[Explicit build and replay instructions](docs/native-ext2-regular-fd-read-dispatch-v1-build.md)
+cover source checks, restoration of original tools, graph compilation, native
+observations and saved verification through five independent Make targets.
 
 Default descriptor/image lifetime, real usercopy, resident whole-image stack
 placement, concurrent ownership and full Linux semantics remain open.
