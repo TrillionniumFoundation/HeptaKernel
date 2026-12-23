@@ -138,8 +138,8 @@ All 26 source/model/actual-HIA-text controls pass over 4,910 corpus vectors,
 83 literal observations, 81 complete divider traces and 233 property observations.
 The checks reject 22 semantic mutants, 22 parser mutations and six source/pin/mode
 changes, and retain seven independent wrong-algorithm witnesses. All 28 source
-inputs remain byte- and mode-identical. Compiled-object and native qualification
-for this increment remain open.
+inputs remain byte- and mode-identical. Its subsequent ordinary native
+qualification is recorded in the exact `4f0725a2` campaign below.
 
 The [clockevent delta2ns source increment](../validation/native-linux-clockevent-delta2ns-v1-20261223/source-r2/README.md)
 passes 19 source/model/actual-HIA-text controls over 7,278 corpus vectors,
@@ -163,6 +163,19 @@ The full adapter capsule now preserves 179 members and 6,838,688 payload
 bytes, including the 29-file candidate, all 24 original source files and four
 original process histories. Every member's complete bytes and modes were read
 back. Archival performs no additional source, model or machine execution.
+
+The [clockevent shared integration source campaign](../validation/native-linux-clockevent-delta2ns-integration-20261223/source-r2/README.md)
+now passes 142 controls against 217 unchanged inputs, with all 217 paths read
+and 31 project modules loaded. It retains the prior 130 controls and adds 12
+checks of the current two-export integration. The 58,224 complete synthetic
+observations cover 7,278 original cases, eight offsets and 4,862,216 allocation-
+span bytes. These remain synthetic; the new seventeenth time component's
+ordinary build, host and saved qualification is the next native boundary.
+R1 retains its actual one-test failure. R2 changes one new assertion to compare
+the two equal nine-pattern additions while preserving each complete, historically
+different push/PR list and all 217 path-coverage checks. All production wiring,
+arithmetic, source19/adapter16 qualifications and machine policies are unchanged
+between R1 and R2. Both original campaigns and their full streams are retained.
 
 The [supplied-HZ nanoseconds-to-jiffies source increment](../validation/native-linux-nsecs-to-jiffies-hz-v1-20261222/source-r1/README.md)
 passes 21 source/model/typed-text controls over 14,828 corpus cases, all 12,276

@@ -143,7 +143,7 @@ test-linux-time64-ktime-source:
 test-linux-time64-ktime_scalars-source:
 	$(call time64_alias_logged,ktime-scalars-source,tools/run_linux_ktime_scalars_v1_checks.py --root "$(CURDIR)" --output "$(TIME64_NATIVE_WORK)/ktime-scalars-source")
 
-.PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source test-linux-time64-clocksource_cyc2ns-source test-linux-time64-clock_mult_shift-source test-linux-time64-clocksource_limits-source
+.PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source test-linux-time64-clocksource_cyc2ns-source test-linux-time64-clock_mult_shift-source test-linux-time64-clocksource_limits-source test-linux-time64-clockevent_delta2ns-source
 
 test-linux-time64-ktime_order-source:
 	$(call time64_alias_logged,ktime-order-source,tools/run_linux_ktime_leaf_checks.py --component ktime_order --output "$(TIME64_NATIVE_WORK)/ktime-order-source")
@@ -168,6 +168,9 @@ test-linux-time64-clock_mult_shift-source:
 
 test-linux-time64-clocksource_limits-source:
 	$(call time64_alias_logged,clocksource-limits-source,tools/run_linux_ktime_leaf_checks.py --component clocksource_limits --output "$(TIME64_NATIVE_WORK)/clocksource-limits-source")
+
+test-linux-time64-clockevent_delta2ns-source:
+	$(call time64_alias_logged,clockevent-delta2ns-source,tools/run_linux_ktime_leaf_checks.py --component clockevent_delta2ns --output "$(TIME64_NATIVE_WORK)/clockevent-delta2ns-source")
 
 build-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py build --component "$(TIME64_NATIVE_COMPONENT)" --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-build"

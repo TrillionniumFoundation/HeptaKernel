@@ -58,6 +58,7 @@ COMPONENTS = {
     "clocksource_cyc2ns": "linux_clocksource_cyc2ns_v1",
     "clock_mult_shift": "linux_clock_mult_shift_v1",
     "clocksource_limits": "linux_clocksource_limits_v1",
+    "clockevent_delta2ns": "linux_clockevent_delta2ns_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
@@ -69,6 +70,7 @@ CORPUS_MODULES = {
     "clocksource_cyc2ns": ("linux_clocksource_cyc2ns_native_cases", "linux_clocksource_cyc2ns_v1_reference"),
     "clock_mult_shift": ("linux_clock_mult_shift_native_cases", "linux_clock_mult_shift_v1_reference"),
     "clocksource_limits": ("linux_clocksource_limits_native_cases", "linux_clocksource_limits_native_cases"),
+    "clockevent_delta2ns": ("linux_clockevent_delta2ns_native_cases", "linux_clockevent_delta2ns_native_cases"),
 }
 
 
@@ -448,6 +450,8 @@ def source_paths(subject):
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     if subject["name"] == "clocksource_limits":
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
+    if subject["name"] == "clockevent_delta2ns":
+        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
@@ -825,6 +829,8 @@ def guard(index, side, length):
 
 
 def campaign_alignments(subject):
+    if subject.get("name") == "clockevent_delta2ns":
+        return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") == "clocksource_limits":
         return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") == "clock_mult_shift":

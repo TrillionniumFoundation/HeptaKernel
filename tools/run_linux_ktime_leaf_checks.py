@@ -357,6 +357,46 @@ COMPONENTS = {
     ],
     "expected_tests": 26,
     "source_commit": "4ef759d77e60c8cca551a38a84182d50e715d5a6"
+  },
+  "clockevent_delta2ns": {
+    "tests": [
+      [
+        "tests/test_linux_clockevent_delta2ns_v1.py",
+        "ClockeventDelta2nsControls",
+        19
+      ]
+    ],
+    "expected_vectors": 7278,
+    "text_module": "linux_clockevent_delta2ns_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "clockevent_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-clockevent-delta2ns-v1-abi.json",
+      "compatibility/native-linux-clockevent-delta2ns-v1-linux-source-lock.json",
+      "src/linux_clock_mult_shift_v1.hepta",
+      "src/linux_clockevent_delta2ns_v1.hepta",
+      "tests/fixtures/linux_clockevent_delta2ns_v1/clock_mult_shift_text.parent.py.txt",
+      "tests/fixtures/linux_clockevent_delta2ns_v1/literal_goldens.py.txt",
+      "tests/linux_clockevent_delta2ns_v1_cases.py",
+      "tests/linux_clockevent_delta2ns_v1_reference.py",
+      "tests/linux_clockevent_delta2ns_v1_text.py",
+      "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h",
+      "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h",
+      "tests/linux_reference/clockevent_delta2ns_locked/include/linux/clockchips.h",
+      "tests/linux_reference/clockevent_delta2ns_locked/kernel/time/clockevents.c",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/test_linux_clockevent_delta2ns_v1.py",
+      "tools/author_linux_clockevent_delta2ns_v1.py"
+    ],
+    "expected_tests": 19,
+    "source_commit": "409d2744f1816f20276b6516d328558ab82154a5"
   }
 }
 SOURCE_PIN_TABLE = {
@@ -1145,6 +1185,78 @@ SOURCE_PIN_TABLE = {
     "git_blob": "83408a1828d1fa39d19d5a8d2ee31a4655bac09f",
     "mode": 420,
     "sha256": "b4f62994e3cf67d12c308e676e6f6abcb0d6e83928a743cb0b62db6f0d7e3a35"
+  },
+  "compatibility/native-linux-clockevent-delta2ns-v1-abi.json": {
+    "bytes": 4074,
+    "git_blob": "a3c01cde4d6de3da2b1a5e4f15e5c0fabbd0194b",
+    "mode": 420,
+    "sha256": "c1cbbc88a1cb873c13afb4c5ff30ed994201491d10821830a033cbd9c224e77c"
+  },
+  "compatibility/native-linux-clockevent-delta2ns-v1-linux-source-lock.json": {
+    "bytes": 7347,
+    "git_blob": "aa50740eb7bd3bb43a7a22be0969d2c9b01b1aef",
+    "mode": 420,
+    "sha256": "abb9b2838cafc30bb4b29300a95e9e79db0c24ee24395a928b49f17082754712"
+  },
+  "src/linux_clockevent_delta2ns_v1.hepta": {
+    "bytes": 10812,
+    "git_blob": "06684abcdbb3ef63b0735bd1695d6684c3b01f22",
+    "mode": 420,
+    "sha256": "ed0866420f25837074a266632ca1f62e283fd00374cebdab5fb5de510afaa56a"
+  },
+  "tests/fixtures/linux_clockevent_delta2ns_v1/clock_mult_shift_text.parent.py.txt": {
+    "bytes": 17917,
+    "git_blob": "0c05b820fd9f5b4a9aed8d81be569991b8fc2c77",
+    "mode": 420,
+    "sha256": "f6e079e3c41110d25709fd6d1d42535827789bae8ff12d62aa7d8a258fec507b"
+  },
+  "tests/fixtures/linux_clockevent_delta2ns_v1/literal_goldens.py.txt": {
+    "bytes": 1304,
+    "git_blob": "acb9b11f9d07454be793e2fa438356afc9939f14",
+    "mode": 420,
+    "sha256": "0cb1775494b93712e08e9a999fe9b60e68656fe8b340a991ee4d3916a110c59d"
+  },
+  "tests/linux_clockevent_delta2ns_v1_cases.py": {
+    "bytes": 3137,
+    "git_blob": "67d3d51ee5e54bf96b8bb1f59125afd1f0d24a20",
+    "mode": 420,
+    "sha256": "68a3802482ff8be301cd7a8d502d7885b3b64676de98884dd5f2e97156ea7de1"
+  },
+  "tests/linux_clockevent_delta2ns_v1_reference.py": {
+    "bytes": 1235,
+    "git_blob": "c314eac154549043ee99ef0d2e8fd12d8a5a1a58",
+    "mode": 420,
+    "sha256": "ae41d8a7b0dd37f5dd3e38a100b0abe601a9e3c4cceefc6bc4a9bc66560f26f2"
+  },
+  "tests/linux_clockevent_delta2ns_v1_text.py": {
+    "bytes": 18103,
+    "git_blob": "559c4bb60878e55dd732a9ba01b40d36cddffb41",
+    "mode": 420,
+    "sha256": "ca097552c6122cfc85497d191b897744c738218ca92a4b4aa9ae82357eb65bc9"
+  },
+  "tests/linux_reference/clockevent_delta2ns_locked/include/linux/clockchips.h": {
+    "bytes": 7833,
+    "git_blob": "6adb72761246d544e73126d3ec4d86fa8650330d",
+    "mode": 420,
+    "sha256": "8416526efa072787513d039d7d5a2cdd234ccdf9c1b6924609c84318a0c569e5"
+  },
+  "tests/linux_reference/clockevent_delta2ns_locked/kernel/time/clockevents.c": {
+    "bytes": 21367,
+    "git_blob": "62ad7c000386ec0137fe7457714c938904d6f0d3",
+    "mode": 420,
+    "sha256": "a765e910ff8e0d3d1978b4393d58ad455982dda03b3b8a367d160c065647ece4"
+  },
+  "tests/test_linux_clockevent_delta2ns_v1.py": {
+    "bytes": 34032,
+    "git_blob": "a8d60c6b3912562c12f8ae8c177e730d3ab36e75",
+    "mode": 420,
+    "sha256": "f7a649a31c5eddd3b89240dfdbca555d3ba6696b8d5224b0ee60dc748c8ba1e2"
+  },
+  "tools/author_linux_clockevent_delta2ns_v1.py": {
+    "bytes": 28128,
+    "git_blob": "8b2dd77addb6d3212714aeb517d48d0d0a113a92",
+    "mode": 420,
+    "sha256": "938cf0863a2c94db2529c33ae44bc087ba739d937885284b4ca133068ff9e295"
   }
 }
 
@@ -1284,6 +1396,22 @@ def limits_evidence(namespaces, config, text_module):
         "wrong_models": model.get("MODEL_WITNESSES", []),
         "source_refusals": author.get("SOURCE_REFUSALS", []),
         "scope": "Original limits source/model observations; no replay or new oracle",
+    }
+    counters = {} if text_module is None else dict(text_module.COUNTERS)
+    return vectors, evidence, counters
+
+
+def clockevent_evidence(namespaces, config, text_module):
+    """Collect original clockevent lists; do not replay the model or interpreter."""
+    model = namespaces.get(config["tests"][-1][0], {})
+    vectors = model.get("CORPUS_OBSERVATIONS", [])
+    evidence = {
+        "goldens": model.get("GOLDEN_OBSERVATIONS", []),
+        "mutants": model.get("MUTANT_OBSERVATIONS", []),
+        "divider": model.get("DIVIDER_OBSERVATIONS", []),
+        "properties": model.get("PROPERTY_OBSERVATIONS", []),
+        "parser": model.get("PARSER_OBSERVATIONS", []),
+        "scope": "Original clockevent source/model observations; no replay or new oracle",
     }
     counters = {} if text_module is None else dict(text_module.COUNTERS)
     return vectors, evidence, counters
@@ -1429,6 +1557,9 @@ def run_controls(root, output, driver_before, component):
                         "interpreter_stats": evidence_namespace.get("INTERPRETER_STATS", {}),
                         "scope": "Original delta suite corpus observations; no replay or new oracle"}
             interpreter_counters = dict(evidence["interpreter_stats"])
+        elif config["evidence_kind"] == "clockevent_globals":
+            vectors, evidence, interpreter_counters = clockevent_evidence(
+                namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "limits_globals":
             vectors, evidence, interpreter_counters = limits_evidence(
                 namespaces, config, sys.modules.get(config["text_module"]))
