@@ -1,6 +1,6 @@
 # Clockevent delta2ns: R2 source qualification
 
-This checkpoint publishes the supplied-value clockevent source and its original 19-control result. The complete portable evidence archive is being prepared separately; the original observations and command records remain retained in the private task directory.
+This complete capsule retains the supplied-value clockevent source, both unexecuted historical candidates, all six original observation streams, source snapshots, preparation and control command records, and the three original durable job directories. Every regular archive member is read back byte for byte and mode for mode against its frozen original. Packaging performs file, hash and archive I/O only.
 
 The original 21-file candidate and the subsequent 24-file R1 were never executed. They retain the incorrect prediction of 704 ABI metadata bytes. R2 changes only the ABI prediction and the matching author constant to 672, and adds an independent assertion that one object with two records requires `32 + 320 * 2 = 672`. The numerical HIA, reference, cases, Linux source lock, typed interpreter and 18 other test methods remain unchanged.
 
