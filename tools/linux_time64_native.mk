@@ -13,8 +13,38 @@ restore-linux-time64-native-tools:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py --restore-tools --output "$(TIME64_NATIVE_WORK)/restored-tools"
 
 test-linux-time64-values-source:
-	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_time64_values_v1_models.py
-	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_author_linux_time64_values_v1.py --output "$(TIME64_NATIVE_WORK)/values-source"
+	@set -eu; \
+	  records="$(TIME64_NATIVE_WORK)/values-check-commands"; \
+	  test ! -e "$$records" && test ! -L "$$records"; \
+	  mkdir -p "$(TIME64_NATIVE_WORK)"; \
+	  mkdir -m 700 "$$records"; \
+	  failed=0; \
+	  for mode in models source; do \
+	    command_dir="$$records/$$mode"; \
+	    output="$(TIME64_NATIVE_WORK)/values-$$mode"; \
+	    mkdir -m 700 "$$command_dir"; \
+	    set -- "$(TIME64_NATIVE_PYTHON)" -I -S -B "$(CURDIR)/tools/run_linux_time64_values_v1_checks.py" \
+	      --root "$(CURDIR)" --mode "$$mode" --output "$$output" --timeout-seconds 300; \
+	    printf '%s\0' "$$@" > "$$command_dir/argv.bin"; \
+	    printf '%s\n' "$(CURDIR)" > "$$command_dir/cwd.txt"; \
+	    printf '%s\n' DEVNULL > "$$command_dir/stdin.txt"; \
+	    set +e; \
+	    "$$@" </dev/null > "$$command_dir/stdout.bin" 2> "$$command_dir/stderr.bin"; \
+	    result=$$?; \
+	    set -e; \
+	    printf '%s\n' "$$result" > "$$command_dir/exit-code.txt"; \
+	    if test -f "$$output/report.json"; then \
+	      printf '%s\n' yes > "$$command_dir/report-present.txt"; \
+	    else \
+	      printf '%s\n' no > "$$command_dir/report-present.txt"; \
+	      failed=1; \
+	    fi; \
+	    cat "$$command_dir/stdout.bin"; \
+	    cat "$$command_dir/stderr.bin" >&2; \
+	    if test "$$result" -ne 0; then failed=1; fi; \
+	  done; \
+	  printf '%s\n' "$$failed" > "$$records/target-exit-code.txt"; \
+	  exit "$$failed"
 
 build-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py build --component "$(TIME64_NATIVE_COMPONENT)" --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-build"
