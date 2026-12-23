@@ -3611,3 +3611,6 @@ include tools/ext2_typed_openat_v1.mk
 
 # Ordinary supplied-value time64 source and model checks.
 include tools/linux_time64_values_v1.mk
+
+# Whole-call directory reads through the original real CPL3 capture and return.
+include tools/ext2_dir_whole_call_cpl3.mk
