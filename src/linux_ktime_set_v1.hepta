@@ -1,0 +1,18 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ktime_set_v1)
+fn native_linux_ktime_set_v1(secs:u64,nsecs:u64) -> (u64) effects() entry(start)
+block start(secs:u64,nsecs:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  ranked_secs:u64 = int.add.wrap(secs,sign_bit)
+  ranked_limit:u64 = const() {"value":9223372046078147844}
+  below_limit:bool = compare.lt(ranked_secs,ranked_limit)
+  branch below_limit combine(secs,nsecs) saturated()
+block combine(combine_secs:u64,combine_nsecs:u64)
+  per_second:u64 = const() {"value":1000000000}
+  product:u64 = int.mul.wrap(combine_secs,per_second)
+  answer:u64 = int.add.wrap(product,combine_nsecs)
+  ret(answer)
+block saturated()
+  maximum:u64 = const() {"value":9223372036854775807}
+  ret(maximum)
+end
