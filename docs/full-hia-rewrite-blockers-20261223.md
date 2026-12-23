@@ -375,6 +375,15 @@ fully reads all seven original integer JSONL streams and 29 source/snapshot
 pairs without rerunning the interpreter or oracle. Shared registration and
 the planned 216,976-call native campaign remain subsequent steps.
 
+The [complete source24 evidence capsule](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/source-r1/manifest.json)
+now preserves all 189 original payload members, totaling 73,872,176 bytes,
+including all seven raw observation streams and the four original durable jobs.
+Every archived byte and POSIX mode was reread and compared; all 29 source/snapshot
+pairs remained unchanged. The archive is 2,436,708 bytes and is stored in Git with
+its manifest, complete readback, original pack command records and actual capture
+receipts. The failed archival inventory R1 and corrected R2 are both retained.
+Archival work reran no source tests, interpreter, compiler or machine code.
+
 ## LP64 jiffies-to-units source qualification
 
 The [three-export LP64 increment](../validation/native-linux-jiffies-to-units-hz-v1-20261223/source-r2/README.md) preserves the Linux
