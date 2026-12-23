@@ -12,6 +12,8 @@ from pathlib import Path
 import sys
 import symtable
 import struct
+import stat
+import tempfile
 import tarfile
 import unittest
 
@@ -40,6 +42,153 @@ import linux_time64_native_static as static
 sys.path.insert(0, str(ROOT / "tools"))
 import hia_ordinary_elf as ordinary_elf
 
+R7_NATIVE_GIT = "73ba8b6c946b81b875fcbe772a51211cfceb928c"
+R7_STATIC_HELPER_GIT = "f35fbd365b74aee64bee537506972db2cf6636d0"
+PUBLISHED_KTIME_NATIVE_GIT = "42561b6e418e0ad95ea0a03f3e5bb4475226bdbd"
+PUBLISHED_KTIME_COMMIT = "a87143c14671eb6d4c2e6ce4517522f0ece40f67"
+KTIME_ABI = "compatibility/native-linux-ktime-units-v1-abi.json"
+KTIME_AUTHOR = "tools/author_linux_ktime_units_v1.py"
+KTIME_ADAPTER = "tests/linux_ktime_units_native_cases.py"
+KTIME_PUBLIC_REGISTRY_EDITS = [
+  [
+    "    \"jiffies\": \"linux_jiffies64_v1\",\n}",
+    "    \"jiffies\": \"linux_jiffies64_v1\",\n    \"ktime\": \"linux_ktime_units_v1\",\n}"
+  ],
+  [
+    "    \"jiffies\": (\"linux_jiffies64_native_cases\", \"linux_jiffies64_native_cases\"),\n}",
+    "    \"jiffies\": (\"linux_jiffies64_native_cases\", \"linux_jiffies64_native_cases\"),\n    \"ktime\": (\"linux_ktime_units_native_cases\", \"linux_ktime_units_native_cases\"),\n}"
+  ]
+]
+KTIME_DATA_EDITS = [
+  [
+    "def sha(raw):",
+    "KTIME_AUTHOR_DATA_PINS = (\n    {\n        \"path\": \"src/linux_calendar64_values_v1.hepta\",\n        \"bytes\": 9133,\n        \"sha256\": \"c3608b5030f3a35a0fb9827b4bb336084826373aa51ab9141a0919a07f134d81\",\n        \"git_blob\": \"a898ee81e1a565f33975da21918dce4190035048\",\n        \"mode\": 420\n    },\n    {\n        \"path\": \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n        \"bytes\": 86483,\n        \"sha256\": \"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0\",\n        \"git_blob\": \"5a509c2592420c6fcb869be2dc41da2e1630a419\",\n        \"mode\": 420\n    },\n    {\n        \"path\": \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n        \"bytes\": 3642,\n        \"sha256\": \"eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555\",\n        \"git_blob\": \"d831a704c6e21eb9d2bcf145d18a229c53916b5d\",\n        \"mode\": 420\n    },\n)\n\n\ndef sha(raw):"
+  ],
+  [
+    "def source_paths(subject):",
+    "def ktime_author_data_paths(subject):\n    \"\"\"Read the three pinned author data files without importing their content.\"\"\"\n    if subject[\"name\"] != \"ktime\":\n        return set()\n    paths = set()\n    for pin in KTIME_AUTHOR_DATA_PINS:\n        relative = Path(pin[\"path\"])\n        assert not relative.is_absolute() and \"..\" not in relative.parts\n        path = ROOT / relative\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        raw = path.read_bytes()\n        assert len(raw) == pin[\"bytes\"] and sha(raw) == pin[\"sha256\"]\n        assert static_admission.git_blob(raw) == pin[\"git_blob\"]\n        assert stat.S_IMODE(path.stat().st_mode) == pin[\"mode\"]\n        paths.add(path)\n    assert len(paths) == len(KTIME_AUTHOR_DATA_PINS) == 3\n    return paths\n\n\ndef source_paths(subject):"
+  ],
+  [
+    "    paths.update(locked_linux_paths(subject))",
+    "    paths.update(locked_linux_paths(subject))\n    paths.update(ktime_author_data_paths(subject))"
+  ]
+]
+KTIME_CONTROL_PINS = {
+  "compatibility/native-linux-ktime-units-v1-abi.json": {
+    "bytes": 5845,
+    "sha256": "98865ba52eb5dabfde8b2ec0251a0907b95cab3760ffffec03caeb8262e3c312",
+    "git_blob": "cb580b9b44493a3af2bf58a7c5441c7169070ab3",
+    "mode": 420
+  },
+  "compatibility/native-linux-ktime-units-v1-linux-source-lock.json": {
+    "bytes": 5160,
+    "sha256": "f488cfcd1dfeddfd1db08e54f40d065be500a2a9e6349bb9b22e32acb8fae8db",
+    "git_blob": "dfb910858dd888faa4ce0dbe1718cb7beec4ffd0",
+    "mode": 420
+  },
+  "src/linux_calendar64_values_v1.hepta": {
+    "bytes": 9133,
+    "sha256": "c3608b5030f3a35a0fb9827b4bb336084826373aa51ab9141a0919a07f134d81",
+    "git_blob": "a898ee81e1a565f33975da21918dce4190035048",
+    "mode": 420
+  },
+  "src/linux_ktime_units_v1.hepta": {
+    "bytes": 5278,
+    "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d",
+    "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd",
+    "mode": 420
+  },
+  "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt": {
+    "bytes": 86483,
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+    "mode": 420
+  },
+  "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt": {
+    "bytes": 3642,
+    "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+    "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+    "mode": 420
+  },
+  "tests/linux_ktime_units_native_cases.py": {
+    "bytes": 2029,
+    "sha256": "68a15eb7dd92baa22a95e22a9fe6455af4a362c5c9b041670b5246f5917436cb",
+    "git_blob": "3c22a92a60d511e6af936437ff36546bf5f6379d",
+    "mode": 420
+  },
+  "tests/linux_ktime_units_v1_cases.py": {
+    "bytes": 3075,
+    "sha256": "0bacace691150952a170dec448b3f8cf75f7eeb6e12fca7e2b03138c920b8d59",
+    "git_blob": "0029d211fb0aafdd317faef6e7d7479b73944b64",
+    "mode": 420
+  },
+  "tests/linux_ktime_units_v1_reference.py": {
+    "bytes": 1567,
+    "sha256": "b81e04bf9ce6efead4ce3b476aca0473f8c14efe3c811e16ee1c79aebc7bd7ab",
+    "git_blob": "f53e513993d24adfbdf99b613c08305d80bd0fd1",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/ktime.h": {
+    "bytes": 5542,
+    "sha256": "760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a",
+    "git_blob": "f247e564602fcc0614d8f1cf08e340dfa280c381",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/vdso/time64.h": {
+    "bytes": 426,
+    "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+    "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb",
+    "mode": 420
+  },
+  "tools/author_linux_ktime_units_v1.py": {
+    "bytes": 18478,
+    "sha256": "705f22fbd5217aed1fc38060938948a6c178f0a740e56313f870170c5348c9e0",
+    "git_blob": "999994143e1e89f0f94a4534d47c7704e35c3c85",
+    "mode": 420
+  }
+}
 ARCHIVED_NATIVE_GIT = "73226c40d1dbe39f9d32e3a3fbb86333a96bad6c"
 BASE_NATIVE_GIT = "2a4dea4188d82140bd01dcf40a24231bd5b97b55"
 R6_PUBLIC_NATIVE_GIT = "3359b79df3dc46778cf7723d2b4406d9c70ff3e3"
@@ -380,6 +529,59 @@ def check_campaign_alignment_contract(source):
             "native_function_executed": False}
 
 
+def restore_published_ktime_native(source):
+    """Invert only the three new data-closure edits; bind the complete public file."""
+    restored = source
+    for old, new in reversed(KTIME_DATA_EDITS):
+        assert restored.count(new) == 1
+        restored = restored.replace(new, old, 1)
+    assert static.git_blob(restored.encode()) == PUBLISHED_KTIME_NATIVE_GIT
+    return restored
+
+
+def restore_r7_native(source):
+    """Also invert both already-published registry additions; bind complete R7."""
+    restored = restore_published_ktime_native(source)
+    for old, new in reversed(KTIME_PUBLIC_REGISTRY_EDITS):
+        assert restored.count(new) == 1
+        restored = restored.replace(new, old, 1)
+    assert static.git_blob(restored.encode()) == R7_NATIVE_GIT
+    return restored
+
+
+def literal_assignment(source, name):
+    values = [node.value for node in ast.parse(source).body
+              if isinstance(node, ast.Assign) and
+              any(isinstance(target, ast.Name) and target.id == name for target in node.targets)]
+    assert len(values) == 1, name
+    return ast.literal_eval(values[0])
+
+
+def pure_ktime_reader(source, root):
+    # Execute only the complete reviewed file-data reader in a private namespace.
+    # The production module, its imports, registry and all machine paths remain unexecuted.
+    nodes = [node for node in ast.parse(source).body
+             if isinstance(node, ast.FunctionDef) and node.name == "ktime_author_data_paths"]
+    assert len(nodes) == 1 and not nodes[0].decorator_list
+    namespace = {"ROOT": root, "Path": Path, "stat": stat, "sha": static.sha,
+                 "static_admission": static,
+                 "KTIME_AUTHOR_DATA_PINS": literal_assignment(source, "KTIME_AUTHOR_DATA_PINS")}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-ktime-file-reader.pure-control", "exec"), namespace)
+    return namespace["ktime_author_data_paths"]
+
+
+def copy_ktime_data(root, native_source):
+    paths = []
+    for pin in literal_assignment(native_source, "KTIME_AUTHOR_DATA_PINS"):
+        destination = root / pin["path"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes((ROOT / pin["path"]).read_bytes())
+        destination.chmod(pin["mode"])
+        paths.append(destination)
+    return paths
+
+
 def inputs():
     return sorted({Path(__file__).resolve(), ROOT / "tests/linux_time64_native.py",
                    ROOT / "tests/linux_time64_native_static.py", ROOT / static.PARENT,
@@ -387,7 +589,8 @@ def inputs():
                    ROOT / static.JIFFIES_PINS["source"]["path"],
                    ARCHIVE, ROOT / "tools/hia_ordinary_elf.py",
                    *(ROOT / name for name in CONTROL_PINS),
-                   *(ROOT / row["path"] for row in FAILED_LINK_FIXTURES.values())})
+                   *(ROOT / row["path"] for row in FAILED_LINK_FIXTURES.values()),
+                   *(ROOT / relative for relative in KTIME_CONTROL_PINS)})
 
 
 def snapshot():
@@ -420,7 +623,7 @@ class StaticAdmissionControls(unittest.TestCase):
         self.assertTrue(all(row["complete_inverse_equal"] for row in result["functions"].values()))
 
     def test_complete_latest_native_inverse(self):
-        current = self.native
+        current = restore_r7_native(self.native)
         for old, new in reversed(NATIVE_EDITS):
             self.assertEqual(current.count(new), 1)
             current = current.replace(new, old, 1)
@@ -654,7 +857,7 @@ class StaticAdmissionControls(unittest.TestCase):
 
 
     def test_complete_frozen_r5_inverse(self):
-        restored = self.native
+        restored = restore_r7_native(self.native)
         for old, new in reversed(JIFFIES_PUBLIC_EDITS):
             self.assertEqual(restored.count(new), 1)
             restored = restored.replace(new, old, 1)
@@ -704,7 +907,7 @@ class StaticAdmissionControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
     def test_complete_frozen_r6_native_and_helper_inverse(self):
-        restored = self.native
+        restored = restore_r7_native(self.native)
         for old, new in reversed(JIFFIES_PUBLIC_EDITS):
             self.assertEqual(restored.count(new), 1)
             restored = restored.replace(new, old, 1)
@@ -799,9 +1002,10 @@ class StaticAdmissionControls(unittest.TestCase):
                         assignments[target.id] = ast.literal_eval(node.value)
         self.assertEqual(assignments["RESULT_KINDS"], {1: "u64", 5: "bool"})
         self.assertEqual(tuple(assignments["COMPONENTS"]),
-                         ("values", "arithmetic", "timeval", "calendar", "predicates", "jiffies"))
+                         ("values", "arithmetic", "timeval", "calendar", "predicates", "jiffies", "ktime"))
         self.assertEqual(assignments["CORPUS_MODULES"],
-                         {"jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases")})
+                         {"jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
+                          "ktime": ("linux_ktime_units_native_cases", "linux_ktime_units_native_cases")})
         for name in ("component", "locked_linux_paths", "validate_cases",
                      "loaded_exports", "run_host", "verify_host"):
             self.assertEqual(complete_block(self.native, name), complete_block(self.original, name))
@@ -809,6 +1013,153 @@ class StaticAdmissionControls(unittest.TestCase):
                       complete_block(self.native, "source_paths"))
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
+
+
+    def test_ktime_complete_r7_inverse_and_refusal(self):
+        published = restore_published_ktime_native(self.native)
+        self.assertEqual(static.git_blob(published.encode()), PUBLISHED_KTIME_NATIVE_GIT)
+        restored = restore_r7_native(self.native)
+        expected = self.original
+        for old, new in NATIVE_EDITS:
+            self.assertEqual(expected.count(old), 1)
+            expected = expected.replace(old, new, 1)
+        self.assertEqual(restored, expected)
+        self.assertEqual(static.git_blob(restored.encode()), R7_NATIVE_GIT)
+        self.assertEqual(static.git_blob(self.helper_raw), R7_STATIC_HELPER_GIT)
+        variants = [
+            self.native.replace('"ktime": "linux_ktime_units_v1"', '"ktime": "foreign_leaf"', 1),
+            self.native.replace("    paths.update(ktime_author_data_paths(subject))",
+                                "    paths.update(())", 1),
+            self.native.replace('"bytes": 86483', '"bytes": 86482', 1),
+            self.native.replace('"linux_ktime_units_native_cases", "linux_ktime_units_native_cases"',
+                                '"foreign_ktime_cases", "linux_ktime_units_native_cases"', 1),
+        ]
+        for changed in variants:
+            self.assertNotEqual(changed, self.native)
+            with self.assertRaises(AssertionError):
+                restore_r7_native(changed)
+
+    def test_ktime_scalar_abi_and_seventh_registry(self):
+        registry = literal_assignment(self.native, "COMPONENTS")
+        self.assertEqual(tuple(registry),
+                         ("values", "arithmetic", "timeval", "calendar", "predicates", "jiffies", "ktime"))
+        self.assertEqual(registry["ktime"], "linux_ktime_units_v1")
+        self.assertEqual(registry, literal_assignment(restore_r7_native(self.native), "COMPONENTS")
+                         | {"ktime": "linux_ktime_units_v1"})
+        contract = json.loads((ROOT / KTIME_ABI).read_bytes())
+        expected = [[name, 2, [1], 1, 8, 1, 0, 1] for name in
+                    ("native_linux_ktime_to_us_v1", "native_linux_ktime_to_ms_v1")]
+        self.assertEqual(static.expected_records(contract), expected)
+        self.assertEqual(static.composition(contract),
+                         {"roles": ["time64"], "exports": [row[0] for row in expected],
+                          "objects": 1, "records": 2, "relocations": 0,
+                          "export_count": 2, "metadata_bytes": 672})
+        corpus = literal_assignment(self.native, "CORPUS_MODULES")
+        self.assertEqual(corpus, literal_assignment(restore_r7_native(self.native), "CORPUS_MODULES")
+                         | {"ktime": ("linux_ktime_units_native_cases", "linux_ktime_units_native_cases")})
+        self.assertEqual(corpus, literal_assignment(restore_published_ktime_native(self.native), "CORPUS_MODULES"))
+        self.assertEqual(contract["buffers"], 0)
+        self.assertEqual(contract["state"], 0)
+        self.assertEqual(contract["input_domain"]["raw_max"], (1 << 64) - 1)
+        self.assertTrue(all("negative values are data" in row["output_encoding"]
+                            for row in contract["exports"]))
+        wrong_bool = copy.deepcopy(contract)
+        for row in wrong_bool["exports"]:
+            row.update(result="bool", result_code=5, canonical_result_values=[0, 1], effect_mask=0)
+        with self.assertRaises(AssertionError):
+            static.composition(wrong_bool)
+
+    def test_ktime_full_author_data_and_source_pins(self):
+        for relative, pin in KTIME_CONTROL_PINS.items():
+            path = ROOT / relative
+            self.assertEqual(path.resolve(), path)
+            self.assertTrue(path.is_file() and not path.is_symlink())
+            raw = path.read_bytes()
+            self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                              "git_blob": static.git_blob(raw),
+                              "mode": stat.S_IMODE(path.stat().st_mode)}, pin)
+        adapter = (ROOT / KTIME_ADAPTER).read_text()
+        self.assertIn("import linux_ktime_units_v1_cases as original", adapter)
+        self.assertIn("import linux_ktime_units_v1_reference as reference", adapter)
+        self.assertIn("def selected_cases():", adapter)
+        self.assertIn("def expected(case):", adapter)
+        author_pins = literal_assignment((ROOT / KTIME_AUTHOR).read_text(), "PINS")
+        selected = tuple({key: row[key] for key in ("path", "bytes", "sha256", "git_blob", "mode")}
+                         for row in author_pins if row["path"] in {
+                             "src/linux_calendar64_values_v1.hepta",
+                             "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+                             "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt"})
+        current = literal_assignment(self.native, "KTIME_AUTHOR_DATA_PINS")
+        self.assertEqual(len(selected), 3)
+        self.assertEqual({row["path"]: row for row in current}, {row["path"]: row for row in selected})
+        contract = json.loads((ROOT / KTIME_ABI).read_bytes())
+        profile_rows = {row["path"]: row for row in contract["profile_evidence"]}
+        for row in current:
+            self.assertEqual(row, {key: profile_rows[row["path"]][key] for key in row})
+        lock = json.loads((ROOT / contract["linux_reference"]["lock"]).read_bytes())
+        self.assertEqual(lock["commit"], contract["linux_reference"]["commit"])
+        self.assertEqual(len(lock["files"]), 9)
+        self.assertEqual({row["path"] for row in lock["files"]},
+                         {row["path"] for row in author_pins if row["repository"] == "torvalds/linux"})
+        self.assertTrue(all(row["local_path"] == row["path"] for row in lock["files"]))
+
+    def test_ktime_data_reader_and_original_component_branches(self):
+        with tempfile.TemporaryDirectory(prefix="ktime-data-", dir=OUTPUT) as name:
+            root = Path(name).resolve()
+            reader = pure_ktime_reader(self.native, root)
+            for component in COMPONENT_ABIS:
+                self.assertEqual(reader({"name": component}), set())
+            self.assertEqual(list(root.rglob("*")), [])
+            paths = copy_ktime_data(root, self.native)
+            self.assertEqual(reader({"name": "ktime"}), set(paths))
+            for path in paths:
+                original = ROOT / path.relative_to(root)
+                self.assertEqual(path.read_bytes(), original.read_bytes())
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), stat.S_IMODE(original.stat().st_mode))
+
+    def test_ktime_data_reader_rejects_corruption_and_identity_drift(self):
+        with tempfile.TemporaryDirectory(prefix="ktime-data-negative-", dir=OUTPUT) as name:
+            root = Path(name).resolve()
+            paths = copy_ktime_data(root, self.native)
+            reader = pure_ktime_reader(self.native, root)
+            for path in paths:
+                raw = path.read_bytes()
+                changed = bytearray(raw)
+                changed[len(raw) // 2] ^= 1
+                for candidate in (raw + b"\n", raw[:-1], bytes(changed)):
+                    path.write_bytes(candidate)
+                    with self.assertRaises(AssertionError):
+                        reader({"name": "ktime"})
+                    path.write_bytes(raw)
+                path.unlink()
+                with self.assertRaises(AssertionError):
+                    reader({"name": "ktime"})
+                path.symlink_to(ROOT / path.relative_to(root))
+                with self.assertRaises(AssertionError):
+                    reader({"name": "ktime"})
+                path.unlink()
+                path.write_bytes(raw)
+                path.chmod(0o600)
+                with self.assertRaises(AssertionError):
+                    reader({"name": "ktime"})
+                path.chmod(0o644)
+            self.assertEqual(reader({"name": "ktime"}), set(paths))
+
+    def test_ktime_nonpython_data_reachability_is_explicit(self):
+        whole = complete_block(self.native, "source_paths")
+        addition = "    paths.update(ktime_author_data_paths(subject))\n"
+        self.assertEqual(whole.count(addition), 1)
+        self.assertLess(whole.index(addition), whole.index("    pending = list(paths)"))
+        self.assertEqual(whole.replace(addition, "", 1),
+                         complete_block(restore_r7_native(self.native), "source_paths"))
+        self.assertIn('if path.suffix != ".py":\n            continue', whole)
+        pins = literal_assignment(self.native, "KTIME_AUTHOR_DATA_PINS")
+        self.assertEqual([Path(row["path"]).suffix for row in pins], [".hepta", ".txt", ".txt"])
+        reader = ast.parse(complete_block(self.native, "ktime_author_data_paths"))
+        called_names = {node.func.id for node in ast.walk(reader)
+                        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+        self.assertFalse(called_names & {"compile", "exec", "eval", "__import__"})
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
 
 def main():
@@ -822,6 +1173,7 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
     before = snapshot()
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
+    assert suite.countTestCases() == 29
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     after = snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
@@ -833,11 +1185,22 @@ def main():
               "source_inputs": before, "source_inputs_unchanged": True,
               "actual_forbidden_execution_events": ACTUAL_EXECUTION_EVENTS,
               "synthetic_load_event_controls_only": True,
-              "source_revision": "r7-preserve-aa38-and-pin-jiffies-only-bool",
-              "retained_r6_whole_control_methods": 15,
-              "r6_rename_only_control_methods": 1,
-              "r6_control_methods_extended": 3,
-              "new_r7_control_methods": 4,
+              "source_revision": "r8-preserve-public-a871-and-pin-ktime-author-data",
+              "historical_r7_retained_r6_whole_control_methods": 15,
+              "historical_r7_r6_rename_only_control_methods": 1,
+              "historical_r7_r6_control_methods_extended": 3,
+              "historical_r7_new_control_methods": 4,
+              "retained_r7_whole_control_methods": 19,
+              "r7_control_methods_extended": 4,
+              "new_ktime_control_methods": 6,
+              "complete_frozen_r7_native_inverse": True if result.wasSuccessful() else None,
+              "preserved_frozen_r7_native_git": R7_NATIVE_GIT,
+              "preserved_frozen_r7_static_helper_git": R7_STATIC_HELPER_GIT,
+              "ktime_full_source_pins": KTIME_CONTROL_PINS,
+              "complete_published_ktime_native_inverse": True if result.wasSuccessful() else None,
+              "preserved_published_ktime_native_git": PUBLISHED_KTIME_NATIVE_GIT,
+              "preserved_published_ktime_commit": PUBLISHED_KTIME_COMMIT,
+              "preserved_published_ktime_corpus_adapter": KTIME_CONTROL_PINS[KTIME_ADAPTER],
               "complete_frozen_r6_native_and_helper_inverse": True if result.wasSuccessful() else None,
               "preserved_frozen_r6_native_git": R6_STATIC_NATIVE_GIT,
               "preserved_frozen_r6_helper_git": R6_STATIC_HELPER_GIT,
@@ -845,7 +1208,7 @@ def main():
               "jiffies_pins": static.JIFFIES_PINS,
               "complete_frozen_r5_native_inverse": True if result.wasSuccessful() else None,
               "preserved_frozen_r5_native_git": PREVIOUS_STATIC_NATIVE_GIT,
-              "source_scope": "Seventeen explicit source/ABI/fixture inputs; no native runner or component model imports",
+              "source_scope": "Thirty-six explicit source/ABI/fixture inputs; published adapter is pinned source data; no whole native runner or component model imports; only the exact new file-data reader is evaluated in a private namespace",
               "preserved_external_baseline_git": BASE_NATIVE_GIT,
               "preserved_external_validator_git": ORDINARY_ELF_GIT,
               "component_abis": COMPONENT_ABIS,

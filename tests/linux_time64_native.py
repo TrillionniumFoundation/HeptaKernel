@@ -56,6 +56,31 @@ CORPUS_MODULES = {
 }
 
 
+KTIME_AUTHOR_DATA_PINS = (
+    {
+        "path": "src/linux_calendar64_values_v1.hepta",
+        "bytes": 9133,
+        "sha256": "c3608b5030f3a35a0fb9827b4bb336084826373aa51ab9141a0919a07f134d81",
+        "git_blob": "a898ee81e1a565f33975da21918dce4190035048",
+        "mode": 420
+    },
+    {
+        "path": "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+        "bytes": 86483,
+        "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+        "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+        "mode": 420
+    },
+    {
+        "path": "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+        "bytes": 3642,
+        "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+        "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+        "mode": 420
+    },
+)
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -143,6 +168,25 @@ def locked_linux_paths(subject):
     return paths
 
 
+def ktime_author_data_paths(subject):
+    """Read the three pinned author data files without importing their content."""
+    if subject["name"] != "ktime":
+        return set()
+    paths = set()
+    for pin in KTIME_AUTHOR_DATA_PINS:
+        relative = Path(pin["path"])
+        assert not relative.is_absolute() and ".." not in relative.parts
+        path = ROOT / relative
+        assert path.resolve() == path and path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        assert len(raw) == pin["bytes"] and sha(raw) == pin["sha256"]
+        assert static_admission.git_blob(raw) == pin["git_blob"]
+        assert stat.S_IMODE(path.stat().st_mode) == pin["mode"]
+        paths.add(path)
+    assert len(paths) == len(KTIME_AUTHOR_DATA_PINS) == 3
+    return paths
+
+
 def source_paths(subject):
     paths = {Path(__file__).resolve(), subject["source"], subject["abi"],
              Path(subject["cases"].__file__), Path(subject["reference"].__file__)}
@@ -152,6 +196,7 @@ def source_paths(subject):
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.h"))
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.c"))
     paths.update(locked_linux_paths(subject))
+    paths.update(ktime_author_data_paths(subject))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
