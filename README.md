@@ -12,32 +12,44 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
-## Typed directory fstat and enumeration — 2026-12-22
+## Typed regular descriptors and ext2 reads — 2026-12-22
 
-The [versioned HIA directory owner](docs/native-ext2-dir-fd-stat-owner-v1.md)
-reads admitted ext2 inode metadata and publishes the 144-byte x86-64 stat
-prefix. Its original five-object qualification retains
-[523 actual host calls](validation/ext2-dir-fd-stat-owner-v1-20261222/host-r1/README.md),
-including seven continuous 26-call descriptor lifecycles and all 835 compressed
-full-buffer files.
+The ordinary HIA descriptor work now covers typed regular-file metadata,
+shared-offset seek, and a new direct ext2 read/pread64 provider. Each row below
+has its own frozen source and execution scope.
 
-The [six-object enumeration composition](docs/native-ext2-dir-fd-stat-enumeration-v1.md)
-now passes [**509 actual calls**](validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/host-r1/README.md)
-across eleven retained-allocation histories and
-the original fixture/protocol cases. Those histories include 221 fstat calls
-interleaved with enumeration, shared and independent cursors, close and reuse.
-All four complete buffers and guards are compared. Independent saved replay
-checks all 509 original observations with zero new loads or subject calls.
+| Component | Completed qualification | Current boundary |
+| --- | --- | --- |
+| Regular and directory fstat with enumeration | [740 actual host calls](validation/native-ext2-regular-fd-stat-owner-stack-enumeration-v1-20261222/host-r1/README.md), 13 continuous allocation histories, and saved replay | Exclusive ordinary buffers; scripted copy completion |
+| Regular lseek with enumeration | [Capacity-corrected six-object graph](validation/native-ext2-regular-fd-seek-owner-v1-20261222/objects-r2/README.md), all ten export stacks, 59,730 arithmetic source vectors, and [932 actual host calls with saved replay](validation/native-ext2-regular-fd-seek-owner-v1-enumeration-20261222/host-r1/README.md) | Exclusive ordinary buffers; 15 continuous allocation histories |
+| Direct ext2 read and pread64 | [34-function HIA provider](docs/native-ext2-regular-read-owner-v1.md), 689 complete-buffer goldens, 48 model lifecycle steps, and seven actual-entry source tests | Standalone provider; dispatcher routing and native host validation follow |
 
-The [complete graph](validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/README.md)
-passes all nine export stack analyses under the unchanged 65,536-byte policy:
-probe requires 65,248 bytes and replay exactly 65,536. The source transformation
-preserves all 19 original helper functions and reconstructs both original
-exported bodies. Both preceding stack failures remain preserved.
+The regular-fstat graph uses six objects, 16 ABI records, six declared
+relocations, and ten exports. Its maximum standalone stack requirement is
+64,816 bytes under the unchanged 65,536-byte policy. Its 740 actual calls retain
+all 509 directory regressions, add 189 regular goldens and 42 regular lifecycle
+steps, and compare the complete image, context, system workspace, output and
+guards. Saved replay makes zero new subject calls or library loads.
 
-The host composition uses an exclusive caller and scripted copy completion.
-Default FD/image-lifetime integration, faultable user publication and resident
-whole-image stack placement remain open. Coverage stays IN_PROGRESS.
+The seek revision preserves the ordinary 128-function compiler limit. The
+first 129-function source and its actual compile refusal remain preserved.
+The corrected graph's maximum is 65,200 bytes, leaving 336 bytes under the same
+stack policy. The [independent saved graph audit](validation/native-ext2-regular-fd-seek-owner-v1-20261222/saved-audit-r2/README.md)
+checks all 336 source inputs, 389 graph files and 43 qualified tool files.
+The 932-case matrix includes 15 retained histories, 491 retained calls and
+441 isolated fixtures; its original 21 observer controls remain, with six
+additional seek controls. Both native and saved modes bind 341 actual project
+inputs; saved replay makes zero new calls or library loads.
+
+The new read provider preflights every clamped direct or indirect block before
+publishing output. Successful read advances the shared cursor exactly once;
+pread64 preserves the complete context. Independent logical byte fixtures
+cover three block geometries, all pointer-tree levels, sparse subtrees,
+cross-block failures, signed-position arithmetic and generation exhaustion.
+
+Default descriptor/image lifetime, real usercopy, resident whole-image stack
+placement, concurrent ownership and full Linux semantics remain open.
+Coverage remains IN_PROGRESS and full Linux acceptance remains HOLD.
 
 ## Owned directory copyout execution — 2026-12-22
 
