@@ -57,16 +57,16 @@ READ_PARENT_BUILDER_GIT="70b54e236eb4558b2fa75766b3db5abfe596f51d"
 READ_PARENT_BUILDER_SHA256="0611674abc879081801fd93fd6d01519d1efa5b6bc6c2f3161ac865520def305"
 READ_PARENT_GRAPH_CHECKPOINT="fcf297f8b41c73b3e71e278e692b2b76d3477942"
 # Published source-only checkpoint; fresh graph and native qualification remain separate.
-DISPATCH_SOURCE_CHECKPOINT="4a259c859a8b46ceecc690462bbfde3530dc8d66"
+DISPATCH_SOURCE_CHECKPOINT="77c4183f3036b3987338df1fb0da7e81371bb76f"
 DISPATCH_SOURCE_GITS={
- "src/ext2_regular_fd_read_dispatch_v1.hepta": "ef964213466e4d93acd63a9c4b21e89b4220e1af",
- "compatibility/native-ext2-regular-fd-read-dispatch-v1-abi.json": "643b6aac669cff76193a7c4292240abb11fc790a",
- "tools/author_ext2_regular_fd_read_dispatch_v1.py": "1dceb0b632ec596f608dfe85f539085e1992724b",
+ "src/ext2_regular_fd_read_dispatch_v1.hepta": "aa57a3ba938a8b717dcedc255b97a7bc597a1bc8",
+ "compatibility/native-ext2-regular-fd-read-dispatch-v1-abi.json": "52ffc478709e3de2893e3d1d2de1bd5c22e8722a",
+ "tools/author_ext2_regular_fd_read_dispatch_v1.py": "a784ccf94284e0182bf6b042c25abe799ba004a7",
  "tests/ext2_regular_fd_read_dispatch_v1_reference.py": "105121b82ffe97d6d2eb5715d3a3daf63a952d2c",
  "tests/ext2_regular_fd_read_dispatch_v1_cases.py": "fc2e071a4572884a32de241da3b3c241826676c3",
  "tests/test_ext2_regular_fd_read_dispatch_v1_models.py": "19089173eb0955accc7c8a820b1717dfbc128964",
- "tests/test_author_ext2_regular_fd_read_dispatch_v1.py": "dcec30f66b69af119570d0d6a55e237e6baec875",
- "docs/native-ext2-regular-fd-read-dispatch-v1.md": "175cdc25050e7729d8410e691b2ea2f1745dcf65"
+ "tests/test_author_ext2_regular_fd_read_dispatch_v1.py": "789307a2e89e448a1a61c34a8d3ab7926c58043c",
+ "docs/native-ext2-regular-fd-read-dispatch-v1.md": "d680d9f86980b387f12f4950d4db1a7b1c0010f6"
 }
 READ_SOURCE_CHECKPOINT="5e18e34401a9d7c10fb0eb205372b3b6a7161f8a"
 READ_SOURCE_GITS={
