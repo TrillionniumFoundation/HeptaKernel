@@ -3,9 +3,7 @@
 The target remains the entire source, behavior, ABI, architecture and platform
 scope of the Linux baseline recorded in [coverage.json](../compatibility/coverage.json).
 This is a work map for that scope, not a reduction to the currently executable
-x86-64 components. The source ledger at published main
-[`f955b63e`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f955b63efb95b891090e258785383ce2fcad6728)
-records `inventory_complete=false` and `full_rewrite_complete=false`.
+x86-64 components. The current source ledger records `inventory_complete=false` and `full_rewrite_complete=false`.
 
 | Inventory | Current recorded state |
 | --- | --- |
@@ -13,6 +11,11 @@ records `inventory_complete=false` and `full_rewrite_complete=false`.
 | x86 syscall-table rows | 422 pending: 41 IN_PROGRESS and 381 NOT_IMPLEMENTED |
 | Source-family obligations | 347 pending: four IN_PROGRESS and 343 NOT_IMPLEMENTED |
 | Family distribution | arch 21, drivers 144, fs 76, net 66, security 13, kernel 22, mm five |
+
+The [time-family evidence refresh](../validation/kernel-time-coverage-refresh-20261223/source-r1/revision.json)
+now maps all 19 current HIA time-source files, extending the earlier six-file
+entry with exact original evidence hashes. Every whole-gate, syscall and
+source-family status is preserved.
 
 These are ledger inventories, not completion percentages. A helper function,
 ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
@@ -204,8 +207,20 @@ matrix while preserving the static admission helper. The new controls retain
 4,910 cases and 39,280 synthetic observations, including 37,344 mutable-view
 observations and 1,936 scalar repetitions with no buffer-alignment credit.
 All input bytes and modes remain unchanged. The original limits26 and separate
-adapter14 suites were not rerun in this campaign. Actual compiled-object,
-39,280-call host and saved-replay acceptance remain the next native boundary.
+adapter14 suites were not rerun in this local source campaign.
+
+The [exact remote limits native campaign](../validation/native-linux-clocksource-limits-v1-20261223/remote-ci-4f0725a2/README.md)
+now passes build, 39,280 actual calls and 39,280 saved rechecks at `4f0725a2`.
+Its 99-file build closure produces two identical 7,608-byte objects, three
+exports and 5,721 bytes of unchanged executable text. The maximum standalone
+stack requirement is 15,568 bytes within the unchanged 65,536-byte policy.
+The host compares 3,119,216 complete root/guard bytes; its 1,936 scalar
+repetitions receive no buffer-alignment credit. All 17 time64 jobs and the
+same-candidate elapsed workflow pass. The complete original limits ZIP retains
+415 members and 149,590,424 payload bytes, including all actual observations,
+78,560 journal records, source/build inputs and original reports. All members
+were read back as data without additional native execution. The separate
+elapsed job again passes 50,118 actual calls and 50,118 saved rechecks.
 
 The complete limits source capsule preserves 885 members and 109,970,665
 payload bytes: all 196 current inputs and snapshots, both original parent input
@@ -255,7 +270,7 @@ default-runtime syscall routing remain integration edges.
 | Typed openat to descriptor lifecycle | Three bounded native init/open/read/dup/close/reuse flows now pass on retained allocations; general descriptor limits, interleaving, permissions and syscall integration remain open |
 | Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
 | Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
-| Local validation to CI | All 16 time64 jobs and the elapsed workflow pass at `fa60cc94`; later source candidates retain their own exact workflow acceptance requirement |
+| Local validation to CI | All 17 time64 jobs and the elapsed workflow pass at `4f0725a2`; later source candidates retain their own exact workflow acceptance requirement |
 
 ## Whole-system gate map
 
