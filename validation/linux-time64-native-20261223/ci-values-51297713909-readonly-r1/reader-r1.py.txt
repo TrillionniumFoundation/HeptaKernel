@@ -1,0 +1,111 @@
+import hashlib, json, os, stat, struct, sys, zipfile
+from pathlib import Path, PurePosixPath
+
+B=Path(sys.argv[1]); Z=B/"artifact.zip"; O=B/"inspection-r1"
+assert not O.exists(); O.mkdir(mode=0o700); os.umask(0o077)
+EXPECTED_SIZE=2838351
+EXPECTED_SHA="8d3c26b33ac80190e8019edc48ae16ad87f1908ba8b969fdf235f2a2b4993dcb"
+rawzip=Z.read_bytes()
+assert len(rawzip)==EXPECTED_SIZE and hashlib.sha256(rawzip).hexdigest()==EXPECTED_SHA
+def ident(raw):
+ return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+def write(name,data):
+ p=O/name;p.parent.mkdir(parents=True,exist_ok=True)
+ raw=data if isinstance(data,bytes) else (json.dumps(data,indent=2,sort_keys=True)+"\n").encode()
+ with p.open("xb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
+ p.chmod(0o600)
+ return {"path":str(p),**ident(raw)}
+def valid_name(name):
+ assert "\0" not in name and "\\" not in name and not name.startswith("/")
+ parts=PurePosixPath(name.rstrip("/")).parts
+ assert parts and all(p not in (".","..",".git") and ":" not in p for p in parts)
+ return True
+def sections(raw):
+ assert raw[:7]==b"\x7fELF\x02\x01\x01" and len(raw)>=64
+ etype,machine,version=struct.unpack_from("<HHI",raw,16)
+ assert machine==62 and version==1
+ at=struct.unpack_from("<Q",raw,40)[0]
+ width,count,names=struct.unpack_from("<HHH",raw,58)
+ assert width==64 and 0<count<=4096 and 0<names<count and at+count*64<=len(raw)
+ rows=[struct.unpack_from("<IIQQQQIIQQ",raw,at+i*64) for i in range(count)]
+ nt=rows[names];assert nt[1]==3 and nt[4]+nt[5]<=len(raw)
+ strings=raw[nt[4]:nt[4]+nt[5]]; result=[]
+ for i,r in enumerate(rows):
+  na,kind,flags,address,offset,size,link,info,alignment,stride=r
+  assert na<len(strings);end=strings.find(b"\0",na);assert end>=na
+  name=strings[na:end].decode("ascii")
+  if kind!=8:assert offset+size<=len(raw)
+  result.append({"index":i,"name":name,"type":kind,"flags":flags,"address":address,
+                 "offset":offset,"size":size,"link":link,"info":info,"alignment":alignment,"stride":stride})
+ return etype,result
+
+allow={".text",".dynamic",".dynsym",".dynstr",".gnu.hash"}
+inventory={}; elfs=[]; link_commands=[]; failure_logs=[]; reports=[]; validator_copies=[]; selected={}
+def find_links(value, member, trail):
+ if isinstance(value,dict):
+  for k,v in value.items():
+   if k in ("argv","arguments","command","cmd") and isinstance(v,list) and v and all(isinstance(x,str) for x in v):
+    if PurePosixPath(v[0]).name in ("ld","ld.bfd","ld.lld"):
+     link_commands.append({"member":member,"json_path":trail+[k],"argv":v})
+   find_links(v,member,trail+[k])
+ elif isinstance(value,list):
+  for i,v in enumerate(value):find_links(v,member,trail+[i])
+with zipfile.ZipFile(Z,"r") as z:
+ infos=z.infolist()
+ assert 0<len(infos)<=4096
+ assert sum(i.file_size for i in infos)<=128*1024*1024
+ for i in infos:
+  assert i.filename==i.orig_filename and valid_name(i.filename)
+  assert i.filename not in inventory and not (i.flag_bits&1)
+  mode=i.external_attr>>16;typ=stat.S_IFMT(mode)
+  assert typ in (0,stat.S_IFREG,stat.S_IFDIR)
+  assert i.file_size<=16*1024*1024
+  row={"zip_name":i.filename,"zip_bytes":i.compress_size,"bytes":i.file_size,"crc32":i.CRC,
+       "external_mode":mode,"permissions":stat.S_IMODE(mode),"directory":i.is_dir(),"method":i.compress_type}
+  if i.is_dir():
+   assert i.file_size==0;inventory[i.filename]=row;continue
+  raw=z.read(i);assert len(raw)==i.file_size
+  row.update(ident(raw));inventory[i.filename]=row
+  if raw.startswith(b"\x7fELF"):
+   etype,sec=sections(raw)
+   item={"member":i.filename,**ident(raw),"elf_type":etype,"sections":sec,
+         "allocated_nonempty_sections":[s["name"] for s in sec if s["flags"]&2 and s["size"]],
+         "disallowed_allocated_sections":[s for s in sec if s["flags"]&2 and s["size"] and s["name"] not in allow]}
+   elfs.append(item)
+  if i.filename.endswith("hia_ordinary_elf.py"):
+   validator_copies.append({"member":i.filename,**ident(raw)})
+  if i.filename.endswith(".json"):
+   try:value=json.loads(raw)
+   except (ValueError,UnicodeError):continue
+   prior=len(link_commands);find_links(value,i.filename,[])
+   if len(link_commands)>prior:
+    selected[i.filename]=write("selected/"+i.filename,raw)
+   if isinstance(value,dict) and any(k in value for k in ("schema","error","status")):
+    reports.append({"member":i.filename,**ident(raw),"schema":value.get("schema"),"status":value.get("status"),
+                    "keys":sorted(value),"error":value.get("error")})
+  if any(x in i.filename.lower() for x in ("stderr","stdout",".log")) and len(raw)<=2*1024*1024:
+   if b"AssertionError" in raw or b"allocated" in raw or b"hia_ordinary_elf" in raw:
+    failure_logs.append({"member":i.filename,**ident(raw),"text":raw.decode("utf-8","replace")})
+    selected[i.filename]=write("selected/"+i.filename,raw)
+reference=(B/"source-reference"/"hia_ordinary_elf.py.txt").read_bytes()
+assert ident(reference)["git_blob"]=="a9bd03c973791df6c65a256b088cc78da2126b30"
+assert b'assert section["name"] in {".text", ".dynamic", ".dynsym", ".dynstr", ".gnu.hash"}' in reference
+index_id=write("archive-index.json",inventory)
+report={"schema":"heptakernel.github-ci-values-artifact-readonly.v1","status":"READ_ONLY_DATA_INSPECTION_COMPLETE",
+ "run":51297713909,"job":158474194556,"artifact":17647899290,
+ "head":"b97aeccdd1e2bce83ac6cd4323aac7bf7475bfdb",
+ "archive":{"path":str(Z),**ident(rawzip)},"members":len(inventory),
+ "regular_files":sum(not x["directory"] for x in inventory.values()),
+ "uncompressed_bytes":sum(x["bytes"] for x in inventory.values()),"index":index_id,
+ "validator_reference":{"path":"tools/hia_ordinary_elf.py",**ident(reference)},
+ "validator_copies":validator_copies,"elfs":elfs,"ld_commands":link_commands,
+ "report_summaries":reports,"failure_logs":failure_logs,"selected_raw_files":selected,
+ "execution":{"project_imports":0,"compiler":0,"decoder":0,"gate":0,"library_loads":0,
+              "subject_calls":0,"native_calls":0,"guest":0,"workflow_mutation":0},
+ "scope":"Stdlib ZIP/JSON/ELF byte parsing only; no archived program or project module executed."}
+report_id=write("report.json",report)
+print(json.dumps({"status":report["status"],"report":report_id,"members":report["members"],
+ "payload":report["uncompressed_bytes"],"elf_count":len(elfs),"shared_objects":[
+ {"member":e["member"],"sha256":e["sha256"],"allocated":e["allocated_nonempty_sections"],
+  "disallowed":e["disallowed_allocated_sections"]} for e in elfs if e["elf_type"]==3],
+ "ld_commands":link_commands,"failure_log_count":len(failure_logs)},sort_keys=True))

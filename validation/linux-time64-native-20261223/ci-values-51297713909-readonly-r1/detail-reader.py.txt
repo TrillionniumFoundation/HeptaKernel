@@ -1,0 +1,22 @@
+import ast,hashlib,json,os,sys,zipfile
+from pathlib import Path
+B=Path(sys.argv[1]);O=B/"detail-r1";assert not O.exists();O.mkdir(mode=0o700);os.umask(0o077)
+names=["values-build/report.json","values-build/objects/compile-0.json","values-build/objects/compile-1.json","values-build/inputs/tests/test_hia_link_scalar.py","values-build/inputs/tests/linux_time64_native.py","values-build/inputs/tests/hia_link_scalar_support.py"]
+rows={};snippets=[]
+with zipfile.ZipFile(B/"artifact.zip") as z:
+ for name in names:
+  raw=z.read(name);p=O/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
+  rows[name]={"path":str(p),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+  if name.endswith(".py"):
+   src=raw.decode();lines=src.splitlines(keepends=True)
+   module=ast.parse(src)
+   for n in ast.walk(module):
+    if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)):
+     text="".join(lines[n.lineno-1:n.end_lineno])
+     if '"ld"' in text or "'ld'" in text or "def build(" in text or n.name=="text_binding":
+      snippets.append({"member":name,"function":n.name,"line":n.lineno,"text":text})
+ report=json.loads(z.read(names[0]))
+ manifest={"files":rows,"source_snippets":snippets}
+ (O/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n")
+ keys={k:report[k] for k in report if k not in ("source_inputs","compiler_qualification","compilers")}
+ print(json.dumps({"files":rows,"report_without_source_qualifiers":keys,"source_functions":[{"member":s["member"],"function":s["function"],"line":s["line"],"characters":len(s["text"])} for s in snippets]},sort_keys=True))
