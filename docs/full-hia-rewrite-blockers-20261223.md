@@ -169,13 +169,24 @@ now passes 142 controls against 217 unchanged inputs, with all 217 paths read
 and 31 project modules loaded. It retains the prior 130 controls and adds 12
 checks of the current two-export integration. The 58,224 complete synthetic
 observations cover 7,278 original cases, eight offsets and 4,862,216 allocation-
-span bytes. These remain synthetic; the new seventeenth time component's
-ordinary build, host and saved qualification is the next native boundary.
+span bytes. These source-stage observations remain synthetic. The subsequent exact
+native candidate is recorded below.
 R1 retains its actual one-test failure. R2 changes one new assertion to compare
 the two equal nine-pattern additions while preserving each complete, historically
 different push/PR list and all 217 path-coverage checks. All production wiring,
 arithmetic, source19/adapter16 qualifications and machine policies are unchanged
 between R1 and R2. Both original campaigns and their full streams are retained.
+
+The [exact clockevent native CI result](../validation/native-linux-clockevent-delta2ns-v1-20261223/remote-ci-f8b221d3/README.md)
+passes all 18 time jobs and the elapsed workflow at `f8b221d3`. The new
+clockevent component completes 58,224 actual calls and 58,224 saved rechecks,
+with 96 exact build inputs, two identical 9,048-byte compiler outputs,
+7,567 unchanged text bytes and a maximum 19,504-byte stack requirement.
+Its 7,278 cases at eight physical offsets compare 4,862,216 complete root
+and guard bytes. The complete original ZIP, seven raw reports and original
+API/log records are retained; all 240 members and 209,266,133 payload bytes
+have full readback. The separate original elapsed job completes 50,118 calls
+and saved rechecks. No packaging or saved reader adds native execution.
 
 The [supplied-HZ nanoseconds-to-jiffies source increment](../validation/native-linux-nsecs-to-jiffies-hz-v1-20261222/source-r1/README.md)
 passes 21 source/model/typed-text controls over 14,828 corpus cases, all 12,276
@@ -310,7 +321,7 @@ default-runtime syscall routing remain integration edges.
 | Typed openat to descriptor lifecycle | Three bounded native init/open/read/dup/close/reuse flows now pass on retained allocations; general descriptor limits, interleaving, permissions and syscall integration remain open |
 | Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
 | Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
-| Local validation to CI | All 17 time64 jobs and the elapsed workflow pass at `4f0725a2`; later source candidates retain their own exact workflow acceptance requirement |
+| Local validation to CI | All 18 time jobs and the elapsed workflow pass at `f8b221d3`; later source candidates retain their own exact workflow acceptance requirement |
 
 ## Whole-system gate map
 
