@@ -1,0 +1,1061 @@
+#!/usr/bin/env python3
+"""Run one pinned Linux time leaf source/model suite in a fresh private stage."""
+from __future__ import annotations
+
+import argparse
+import ast
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import stat
+import sys
+import sysconfig
+import traceback
+import unittest
+
+SOURCE_COMMIT = "022573e669bf7903cffde2afdc11a3c57410c787"
+SCHEMA = "heptakernel.linux-ktime-leaf-source-entry.v1"
+IDENTITY_FIELDS = ("bytes", "mode", "sha256", "git_blob")
+FORBIDDEN = {"subprocess.Popen", "os.system", "os.posix_spawn", "os.posix_spawnp",
+             "os.exec", "os.fork", "os.forkpty", "pty.spawn",
+             "ctypes.dlopen", "ctypes.dlsym", "ctypes.call_function"}
+COMPONENTS = {
+  "ktime_order": {
+    "tests": [
+      [
+        "tests/test_linux_ktime_order_v1_models.py",
+        "KtimeOrderTests",
+        19
+      ]
+    ],
+    "expected_vectors": 8475,
+    "text_module": "linux_ktime_order_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-jiffies64-v1-abi.json",
+      "compatibility/native-linux-ktime-order-v1-abi.json",
+      "compatibility/native-linux-ktime-order-v1-linux-source-lock.json",
+      "docs/native-linux-ktime-order-v1.md",
+      "src/linux_ktime_order_v1.hepta",
+      "src/linux_time64_values_v1.hepta",
+      "tests/linux_ktime_order_v1_cases.py",
+      "tests/linux_ktime_order_v1_reference.py",
+      "tests/linux_ktime_order_v1_text.py",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/test_linux_ktime_order_v1_models.py",
+      "tools/author_linux_ktime_order_v1.py"
+    ],
+    "expected_tests": 19
+  },
+  "ktime_set": {
+    "tests": [
+      [
+        "tests/test_linux_ktime_set_v1.py",
+        "KtimeSetTests",
+        14
+      ]
+    ],
+    "expected_vectors": 9498,
+    "text_module": "linux_ktime_set_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-ktime-set-v1-abi.json",
+      "compatibility/native-linux-ktime-set-v1-linux-source-lock.json",
+      "docs/native-linux-ktime-set-v1.md",
+      "src/linux_ktime_order_v1.hepta",
+      "src/linux_ktime_set_v1.hepta",
+      "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+      "tests/linux_ktime_set_v1_cases.py",
+      "tests/linux_ktime_set_v1_reference.py",
+      "tests/linux_ktime_set_v1_text.py",
+      "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt",
+      "tests/linux_reference/ktime_delta_locked/Makefile",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "tests/linux_reference/time64_locked/include/linux/time64.h",
+      "tests/test_linux_ktime_set_v1.py",
+      "tools/author_linux_ktime_set_v1.py"
+    ],
+    "expected_tests": 14
+  },
+  "ktime_add_safe": {
+    "tests": [
+      [
+        "tests/test_linux_ktime_add_safe_v1.py",
+        "KtimeAddSafeTests",
+        14
+      ]
+    ],
+    "expected_vectors": 12033,
+    "text_module": "linux_ktime_add_safe_v1_text",
+    "evidence_env": "HEPTA_KTIME_ADD_SAFE_EVIDENCE",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-ktime-add-safe-v1-abi.json",
+      "compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json",
+      "docs/native-linux-ktime-add-safe-v1.md",
+      "src/linux_ktime_add_safe_v1.hepta",
+      "src/linux_ktime_order_v1.hepta",
+      "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+      "tests/linux_ktime_add_safe_v1_cases.py",
+      "tests/linux_ktime_add_safe_v1_reference.py",
+      "tests/linux_ktime_add_safe_v1_text.py",
+      "tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "tests/linux_reference/time64_locked/include/linux/time64.h",
+      "tests/test_linux_ktime_add_safe_v1.py",
+      "tools/author_linux_ktime_add_safe_v1.py"
+    ],
+    "expected_tests": 14
+  },
+  "ktime_delta": {
+    "tests": [
+      [
+        "tests/test_author_linux_ktime_delta_v1.py",
+        "DeltaSource",
+        12
+      ],
+      [
+        "tests/test_linux_ktime_delta_v1_models.py",
+        "DeltaModels",
+        14
+      ]
+    ],
+    "expected_vectors": 3314,
+    "text_module": "",
+    "evidence_env": "",
+    "evidence_kind": "delta_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-ktime-delta-v1-abi.json",
+      "compatibility/native-linux-ktime-delta-v1-linux-source-lock.json",
+      "compatibility/native-linux-ktime-units-v1-abi.json",
+      "docs/native-linux-ktime-delta-v1.md",
+      "src/linux_ktime_delta_v1.hepta",
+      "src/linux_ktime_units_v1.hepta",
+      "tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt",
+      "tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt",
+      "tests/linux_ktime_delta_v1_cases.py",
+      "tests/linux_ktime_delta_v1_interpreter.py",
+      "tests/linux_ktime_delta_v1_reference.py",
+      "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt",
+      "tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst",
+      "tests/linux_reference/ktime_delta_locked/Makefile",
+      "tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_delta_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_delta_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_delta_locked/include/vdso/time64.h",
+      "tests/test_author_linux_ktime_delta_v1.py",
+      "tests/test_linux_ktime_delta_v1_models.py",
+      "tools/author_linux_ktime_delta_v1.py"
+    ],
+    "expected_tests": 26
+  },
+  "clocksource_delta": {
+    "tests": [
+      [
+        "tests/test_linux_clocksource_delta_v1.py",
+        "ClocksourceDeltaTests",
+        9
+      ]
+    ],
+    "expected_vectors": 19900,
+    "text_module": "linux_clocksource_delta_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-clocksource-delta-v1-abi.json",
+      "compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json",
+      "docs/native-linux-clocksource-delta-v1.md",
+      "src/linux_clocksource_delta_v1.hepta",
+      "src/linux_ktime_order_v1.hepta",
+      "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+      "tests/linux_clocksource_delta_v1_cases.py",
+      "tests/linux_clocksource_delta_v1_reference.py",
+      "tests/linux_clocksource_delta_v1_text.py",
+      "tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/test_linux_clocksource_delta_v1.py",
+      "tools/author_linux_clocksource_delta_v1.py"
+    ],
+    "expected_tests": 9
+  }
+}
+SOURCE_PIN_TABLE = {
+  "compatibility/hia-link-disjoint-toolchain-lock.json": {
+    "bytes": 4436,
+    "mode": 420,
+    "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+    "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f"
+  },
+  "compatibility/native-linux-jiffies64-v1-abi.json": {
+    "bytes": 8537,
+    "mode": 420,
+    "sha256": "9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c",
+    "git_blob": "e74305e0da57fde8f6985e6f80996251d2d85c68"
+  },
+  "compatibility/native-linux-ktime-order-v1-abi.json": {
+    "bytes": 5078,
+    "mode": 420,
+    "sha256": "3be4b1315f3acdcd9bb9d19f2fff206c11e576c1dc1d7ce5cce03dc9d36186e8",
+    "git_blob": "327b01bd195d4e446e854519caeed5394ee3a0f4"
+  },
+  "compatibility/native-linux-ktime-order-v1-linux-source-lock.json": {
+    "bytes": 4592,
+    "mode": 420,
+    "sha256": "8c1bf201044020303973b890cff38c7f49ffc225c4152da9a6c9a4ee0f8ef1d1",
+    "git_blob": "d458c19067be5885d77e7ead58beae2fdc7f4793"
+  },
+  "docs/native-linux-ktime-order-v1.md": {
+    "bytes": 7119,
+    "mode": 420,
+    "sha256": "0e2c861b8007c0a7d942eb07166673cfa72c974ee256716809fb4d56d573c536",
+    "git_blob": "dc5923f9112cf11d1db98c829ea50e52bca86bb2"
+  },
+  "src/linux_ktime_order_v1.hepta": {
+    "bytes": 1589,
+    "mode": 420,
+    "sha256": "dd79981d3932688d9b459a699bbdd5470b4e36e4c980f0a947d972c5a113e5ce",
+    "git_blob": "75c9d406932ce08f9b860eca087eb98d181d1707"
+  },
+  "src/linux_time64_values_v1.hepta": {
+    "bytes": 19589,
+    "mode": 420,
+    "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1",
+    "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0"
+  },
+  "tests/linux_ktime_order_v1_cases.py": {
+    "bytes": 3254,
+    "mode": 420,
+    "sha256": "3f22a68985981a8606910db617af8e4bd2156f62cd72d5315ea51f1a0dc8425c",
+    "git_blob": "0e111c071d65ee6df8a0d1e4b19fc0ea2ba42374"
+  },
+  "tests/linux_ktime_order_v1_reference.py": {
+    "bytes": 1701,
+    "mode": 420,
+    "sha256": "89a0cfbb296b85d14cd462cd147e55fbc3a2729e2081aaa1f64d95101edebf95",
+    "git_blob": "cca16992976d79fc277cb335b28f927390863e7b"
+  },
+  "tests/linux_ktime_order_v1_text.py": {
+    "bytes": 10415,
+    "mode": 420,
+    "sha256": "7a2493c084239f2efbee2ddce5a204fa4008d2bed76b7e30310a1ea0591f8403",
+    "git_blob": "b3a2966ff488aa31e6b71286f534ff658a8d62ee"
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "mode": 420,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/ktime.h": {
+    "bytes": 5542,
+    "mode": 420,
+    "sha256": "760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a",
+    "git_blob": "f247e564602fcc0614d8f1cf08e340dfa280c381"
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "mode": 420,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "mode": 420,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "mode": 420,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797"
+  },
+  "tests/test_linux_ktime_order_v1_models.py": {
+    "bytes": 16800,
+    "mode": 420,
+    "sha256": "4a871fe6ba01fbe26a8bd06b45a749cd90884c369f3d3fd1e192cfafa54b8828",
+    "git_blob": "3a67c6fb2875b6b08a6dd8ef9ebbec339f519068"
+  },
+  "tools/author_linux_ktime_order_v1.py": {
+    "bytes": 16489,
+    "mode": 420,
+    "sha256": "89fa315d31c89f45d4fc424558464c38c292423afc943cc5c6c35b4ca6b3c7a4",
+    "git_blob": "fb1bd8dc157ab1cdc1145e2fa9775ed735787060"
+  },
+  "compatibility/native-linux-ktime-set-v1-abi.json": {
+    "bytes": 1981,
+    "mode": 420,
+    "sha256": "30c4f7be43bd93604a59b25cb3bde00af7680b60d40f56a7e75e465bdf44ec96",
+    "git_blob": "e8d424ab770064e6b2fc53418294469375e52a68"
+  },
+  "compatibility/native-linux-ktime-set-v1-linux-source-lock.json": {
+    "bytes": 8685,
+    "mode": 420,
+    "sha256": "f136a71f9b7150170832ac7f6d318cb6a343b031d6c4b4953f4e04a4d6073b2c",
+    "git_blob": "1fcea1a714d3d8570c1072dd96b2dc4f5d9263c1"
+  },
+  "docs/native-linux-ktime-set-v1.md": {
+    "bytes": 2849,
+    "mode": 420,
+    "sha256": "daccfe54f68e861fab294a7e21d8f08cd5cb374dd2c4cfaa6715038c63d669d8",
+    "git_blob": "d79527697f3b5fed085db890309e7ab4bca096d8"
+  },
+  "src/linux_ktime_set_v1.hepta": {
+    "bytes": 783,
+    "mode": 420,
+    "sha256": "a92c713d265e1d10cfbbf9a3f99e00b7bbbf2eb1aeb21984836c44acfd825d2e",
+    "git_blob": "7a8d29052afeaf15b689fadb4c88492e9b14e909"
+  },
+  "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt": {
+    "bytes": 86483,
+    "mode": 420,
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419"
+  },
+  "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt": {
+    "bytes": 3642,
+    "mode": 420,
+    "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+    "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d"
+  },
+  "tests/linux_ktime_set_v1_cases.py": {
+    "bytes": 1888,
+    "mode": 420,
+    "sha256": "b3d27e169eba64f328a7317614bd8a65ca5e1639d154dda2eac54dfc02ede39d",
+    "git_blob": "18ecc46f1d93d895ba77cd945788a4ecfbabb136"
+  },
+  "tests/linux_ktime_set_v1_reference.py": {
+    "bytes": 958,
+    "mode": 420,
+    "sha256": "7ce0a5bc12e841a68cb168744ef74a6059175f70b9e9908f393ee38402bb654c",
+    "git_blob": "e4f0e46cf1c2e41f0fa3373c2307d1f578e851a3"
+  },
+  "tests/linux_ktime_set_v1_text.py": {
+    "bytes": 10458,
+    "mode": 420,
+    "sha256": "90ade3e48d5f3775c3b70b398daf9fad7fa62d6c93f88ac5fbf1c716bd0ddc95",
+    "git_blob": "2a907e45adbe54dc8f18d6edd48cb3c3694c739c"
+  },
+  "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt": {
+    "bytes": 10220,
+    "mode": 420,
+    "sha256": "717673f723f57ea07ca03d919e2a21e8fc2ce8c8808d3a1c6a9c36ae79885fe0",
+    "git_blob": "bee3b1bca9a7b46bcf9911f036c3280e77b4405a"
+  },
+  "tests/linux_reference/ktime_delta_locked/Makefile": {
+    "bytes": 81061,
+    "mode": 420,
+    "sha256": "a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77",
+    "git_blob": "05c5b682ad50889915dcd3dd242e9eb00ae5d4a8"
+  },
+  "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "mode": 420,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6"
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "mode": 420,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "mode": 420,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11"
+  },
+  "tests/linux_reference/ktime_units_locked/include/vdso/time64.h": {
+    "bytes": 426,
+    "mode": 420,
+    "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+    "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb"
+  },
+  "tests/linux_reference/time64_locked/include/linux/time64.h": {
+    "bytes": 4793,
+    "mode": 420,
+    "sha256": "4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1",
+    "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e"
+  },
+  "tests/test_linux_ktime_set_v1.py": {
+    "bytes": 15711,
+    "mode": 420,
+    "sha256": "418b0aea1cce30ea2ef613da7ef487c2fc0aaf4787fede804b17612c2f143fc7",
+    "git_blob": "2bee0808394e004c25486ea62ac59f9a2cf6a162"
+  },
+  "tools/author_linux_ktime_set_v1.py": {
+    "bytes": 17333,
+    "mode": 420,
+    "sha256": "1129dc062be42f3db083ddd5c8d9fd437a3a5d765e663e3c3bf939f9b6dcd03f",
+    "git_blob": "a85546e2cf12bb09ae96f5358ccdece414d94fb8"
+  },
+  "compatibility/native-linux-ktime-add-safe-v1-abi.json": {
+    "bytes": 1823,
+    "mode": 420,
+    "sha256": "dd42312729fb78557c8a03dc646c9039bf31c04c1c2d902770e3021701342110",
+    "git_blob": "fd382934400a01c92e82bd1309508b84a5634396"
+  },
+  "compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json": {
+    "bytes": 8256,
+    "mode": 420,
+    "sha256": "4ef6fe7ba245cd8ab38f1f6eae49462c89478005ca697e0181f518f0dbe10097",
+    "git_blob": "df82d3a449b766c06291ef2b9ec5e224c851d4ec"
+  },
+  "docs/native-linux-ktime-add-safe-v1.md": {
+    "bytes": 6259,
+    "mode": 420,
+    "sha256": "c8314cc64125ede64a8f8051c28382460c5cbe4ef6f2d71bff08d1483574df02",
+    "git_blob": "7fc095084ae6fba563aac9f1a663545a5151356b"
+  },
+  "src/linux_ktime_add_safe_v1.hepta": {
+    "bytes": 1188,
+    "mode": 420,
+    "sha256": "e00c810fb366814c6f401cfbaece8d8b17390704a6defe66f98b6244e27650d0",
+    "git_blob": "4e53a2202828dd3503eb8a18dbed42c368c47b97"
+  },
+  "tests/linux_ktime_add_safe_v1_cases.py": {
+    "bytes": 1776,
+    "mode": 420,
+    "sha256": "f8fa680b81783265c6c3b62b84f84949c73734d0b916d798fca6c727304ddbfe",
+    "git_blob": "4dfc94c5747061dc3f2d9005372f56a77128d77d"
+  },
+  "tests/linux_ktime_add_safe_v1_reference.py": {
+    "bytes": 899,
+    "mode": 420,
+    "sha256": "a169726d4f9b5193bab5d968fb0cf05a9cc56f488128007e9755b0e13d8d6494",
+    "git_blob": "2fb4906dff979ba8cebe16ced915663837af124b"
+  },
+  "tests/linux_ktime_add_safe_v1_text.py": {
+    "bytes": 10319,
+    "mode": 420,
+    "sha256": "696abcbfc48dff698244c8d74a119d442d057020473326d019149cbbe81f9c0d",
+    "git_blob": "946c2b7b371eeb6470b4ac9e96a7c67602f87718"
+  },
+  "tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c": {
+    "bytes": 79019,
+    "mode": 420,
+    "sha256": "c0d90e9ca887aade1f4173b8a1ba0f24464bcc458cc18472bd6652bd60c93991",
+    "git_blob": "cbf1693c86b3873f6ac5ed04bae7edccee485f88"
+  },
+  "tests/test_linux_ktime_add_safe_v1.py": {
+    "bytes": 16283,
+    "mode": 420,
+    "sha256": "3293db2044729044df17309296d6e312e7ca35c1d31ce70cd4a2beab703d0709",
+    "git_blob": "a100cbaa630b8983688491def3785d2188cb734f"
+  },
+  "tools/author_linux_ktime_add_safe_v1.py": {
+    "bytes": 17133,
+    "mode": 420,
+    "sha256": "ce3c8fb2010e54c6d79f45c109e1c0ae6ed04b9a4fd5d9691f03d7251e1d90b2",
+    "git_blob": "b357d7a79a4e66dff6cf2718a0490c4df2909e8d"
+  },
+  "compatibility/native-linux-ktime-delta-v1-abi.json": {
+    "bytes": 7113,
+    "mode": 420,
+    "sha256": "1fe140a81a2c792ef9b89daf91f0fb73bbfa3dd7966c5524817356c99667b6eb",
+    "git_blob": "b39dca8faf6a7acbc44ae188673929118eaf7a05"
+  },
+  "compatibility/native-linux-ktime-delta-v1-linux-source-lock.json": {
+    "bytes": 6780,
+    "mode": 420,
+    "sha256": "0f8391ab88c0e3d9c388f5784ad4835af556634b1946c684bc95b67df7068ad3",
+    "git_blob": "1ba54abcc85a8e65393874f027d2ff1754bfb0b1"
+  },
+  "compatibility/native-linux-ktime-units-v1-abi.json": {
+    "bytes": 5845,
+    "mode": 420,
+    "sha256": "98865ba52eb5dabfde8b2ec0251a0907b95cab3760ffffec03caeb8262e3c312",
+    "git_blob": "cb580b9b44493a3af2bf58a7c5441c7169070ab3"
+  },
+  "docs/native-linux-ktime-delta-v1.md": {
+    "bytes": 7844,
+    "mode": 420,
+    "sha256": "870a42c210c76f267ecc9e97170b651ac9481349eed893ca5b44bc6622e84421",
+    "git_blob": "a4a91aa5a8ff02ca1bb756c5a72a84c334c3fe24"
+  },
+  "src/linux_ktime_delta_v1.hepta": {
+    "bytes": 5776,
+    "mode": 420,
+    "sha256": "0d1cb950649d913f66f0aecfdb9a20c143842ea7ae7010e42ab4f8c25fc8ce2e",
+    "git_blob": "768d887f966b3dae1214a7a60f8858dee6251fa5"
+  },
+  "src/linux_ktime_units_v1.hepta": {
+    "bytes": 5278,
+    "mode": 420,
+    "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d",
+    "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd"
+  },
+  "tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt": {
+    "bytes": 86483,
+    "mode": 420,
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419"
+  },
+  "tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt": {
+    "bytes": 3642,
+    "mode": 420,
+    "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+    "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d"
+  },
+  "tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt": {
+    "bytes": 12525,
+    "mode": 420,
+    "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8",
+    "git_blob": "2ad646632fb785ad0b105103596a2380d41f731d"
+  },
+  "tests/linux_ktime_delta_v1_cases.py": {
+    "bytes": 4413,
+    "mode": 420,
+    "sha256": "4393f3a311ad8636ec5ac26721eae6d424a59f20cad3569182d942c795387e68",
+    "git_blob": "4c7289de026ebef8925742426fb70cf6985dae50"
+  },
+  "tests/linux_ktime_delta_v1_interpreter.py": {
+    "bytes": 12586,
+    "mode": 420,
+    "sha256": "f4054514b03f75e3c4f22bf7fe4af408c497e71b3ab7456c469520efa9a46b70",
+    "git_blob": "188b17d901bb1f500d3da285d8ce9e8b28b9d9c4"
+  },
+  "tests/linux_ktime_delta_v1_reference.py": {
+    "bytes": 2471,
+    "mode": 420,
+    "sha256": "625bf0567ac65fc93a25070fda19bc772a9693e519561c185ce547381d399327",
+    "git_blob": "4f64f17e8735e67b4b186a68d943412add5742f7"
+  },
+  "tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst": {
+    "bytes": 321,
+    "mode": 420,
+    "sha256": "80a32b6b052d30b3ae87b500275e2f5b8b3243ee5e91cea9ad5909b21bdd7b10",
+    "git_blob": "ed109a964c778914d0b1641d201f65cb6e94ea8c"
+  },
+  "tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "mode": 420,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "mode": 420,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "mode": 420,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/linux/ktime.h": {
+    "bytes": 5542,
+    "mode": 420,
+    "sha256": "760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a",
+    "git_blob": "f247e564602fcc0614d8f1cf08e340dfa280c381"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "mode": 420,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "mode": 420,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "mode": 420,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "mode": 420,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/vdso/time64.h": {
+    "bytes": 426,
+    "mode": 420,
+    "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+    "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb"
+  },
+  "tests/test_author_linux_ktime_delta_v1.py": {
+    "bytes": 11257,
+    "mode": 420,
+    "sha256": "946cf67e9e75be732dd5445007dc66a74569f58e64d28ac591252f820514dea7",
+    "git_blob": "83e5ce5724208c5133cf64613c26c3668d8ec421"
+  },
+  "tests/test_linux_ktime_delta_v1_models.py": {
+    "bytes": 13936,
+    "mode": 420,
+    "sha256": "79bd23bef1f07b5435524c4ffb76a802ee4019de70f3225fc70b08b36a37f1ae",
+    "git_blob": "81bc3b183beb4f9415204b99de3c12d4aabde9a6"
+  },
+  "tools/author_linux_ktime_delta_v1.py": {
+    "bytes": 21993,
+    "mode": 420,
+    "sha256": "bf6fe9c7bf76ad218166429bbb2e3915eea8c4640c644b4d1e3bfc743ac8fd61",
+    "git_blob": "bb1bdf010bfb6262e264d1151ebc51114c3262a7"
+  },
+  "compatibility/native-linux-clocksource-delta-v1-abi.json": {
+    "bytes": 1958,
+    "mode": 420,
+    "sha256": "84573af68ef30e0cec5a2a32e6cdbe562c8560554c152f68ebcb00a877922ac1",
+    "git_blob": "b5236dfdd598d39976c6779da83df2c9500edcc8"
+  },
+  "compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json": {
+    "bytes": 5296,
+    "mode": 420,
+    "sha256": "9b750b830970bef7435ca2bbbf8b08d0bf157339e5fec87031f22692622fde33",
+    "git_blob": "c9601754106462255eb62f87aa3526e45b4e1ca5"
+  },
+  "docs/native-linux-clocksource-delta-v1.md": {
+    "bytes": 2644,
+    "mode": 420,
+    "sha256": "9b08bfa83aa6d833e689dfdd78541902d5d76051cbfdfbf09018e4b21bda1fdf",
+    "git_blob": "e7299be4a364b72cb98db32b6665d7a237ee6732"
+  },
+  "src/linux_clocksource_delta_v1.hepta": {
+    "bytes": 546,
+    "mode": 420,
+    "sha256": "7ecf689a3ca07103c61ffcf28ec084d24f23cf8e78c908f5a279c04f64c2b83f",
+    "git_blob": "8d8d4ee7d3db4efe763b5f53ae9567dbccfdb3e7"
+  },
+  "tests/linux_clocksource_delta_v1_cases.py": {
+    "bytes": 1864,
+    "mode": 420,
+    "sha256": "32ce5a75e11dd10e60faaf203bcb97f9c263ecf9b9c22c11eccc80426f811f74",
+    "git_blob": "2cbe7b5c86b66044911662cb73d16446f5126470"
+  },
+  "tests/linux_clocksource_delta_v1_reference.py": {
+    "bytes": 1122,
+    "mode": 420,
+    "sha256": "eab108bd4b6373f16a4d92ddadf8a500faeacd3162cffd252bab83b55e73a07b",
+    "git_blob": "d20a66b077da20b0ca88f1848b89494cf1679cb1"
+  },
+  "tests/linux_clocksource_delta_v1_text.py": {
+    "bytes": 10576,
+    "mode": 420,
+    "sha256": "f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e",
+    "git_blob": "898281b8e0fa1b658c305a270a4d57895ebd4b12"
+  },
+  "tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h": {
+    "bytes": 1579,
+    "mode": 420,
+    "sha256": "191768f481fb5bbf1ca6e146332e8fdd80df3a0fa0d7185b8f370d4b23b50b83",
+    "git_blob": "6d719b8e5ea2d5516948ddb1ac3bba291b50b8ba"
+  },
+  "tests/test_linux_clocksource_delta_v1.py": {
+    "bytes": 14819,
+    "mode": 420,
+    "sha256": "da53dc5f953b7675456ceed495362dd7184ee49007aff0b98b1e10152ebcbbe8",
+    "git_blob": "6366bc3b5b280bf5e2ceecf72bb97b033250a7ca"
+  },
+  "tools/author_linux_clocksource_delta_v1.py": {
+    "bytes": 14136,
+    "mode": 420,
+    "sha256": "570ac1de2b491bd34b5c244a935237ad1eb1a095f2b0dbf889e7d2e823cb478e",
+    "git_blob": "17eb8b57517789bab0993a4ead7550fa499fde48"
+  }
+}
+
+
+def under(path, directory):
+    return path == directory or directory in path.parents
+
+
+def identity(path):
+    path = Path(path)
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode) or path.is_symlink():
+        raise ValueError("regular single-path input required: " + str(path))
+    raw = path.read_bytes()
+    after = path.lstat()
+    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_mode) != (
+            after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode):
+        raise ValueError("file changed while reading: " + str(path))
+    return {"path": str(path), "bytes": len(raw), "mode": stat.S_IMODE(after.st_mode),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def emit_json(path, value):
+    raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+    with Path(path).open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return identity(path)
+
+
+def require_root_output(root, output):
+    if not root.is_absolute() or root.resolve(strict=True) != root or not root.is_dir():
+        raise ValueError("absolute canonical checkout root required")
+    if not output.is_absolute() or output.resolve(strict=False) != output:
+        raise ValueError("absolute canonical output required")
+    if output.exists() or output.is_symlink() or under(output, root) or under(root, output):
+        raise ValueError("fresh output outside and disjoint from checkout required")
+    return root, output
+
+
+def read_inputs(root, pins):
+    if not pins:
+        raise ValueError("explicit nonempty component input inventory required")
+    identities, buffers = {}, {}
+    for name, pin in sorted(pins.items()):
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("relative input name required")
+        path = root / relative
+        if path.resolve(strict=True) != path:
+            raise ValueError("input path alias: " + name)
+        row = identity(path)
+        if {key: row[key] for key in IDENTITY_FIELDS} != pin:
+            raise ValueError("published input identity differs: " + name)
+        raw = path.read_bytes()
+        if len(raw) != row["bytes"] or hashlib.sha256(raw).hexdigest() != row["sha256"]:
+            raise ValueError("source changed before staging: " + name)
+        identities[name], buffers[name] = row, raw
+    return identities, buffers
+
+
+def inventory(stage, pins):
+    found = set()
+    for path in stage.rglob("*"):
+        mode = path.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            continue
+        if not stat.S_ISREG(mode) or path.is_symlink():
+            raise ValueError("stage must contain only directories and regular files")
+        found.add(path.relative_to(stage).as_posix())
+    if found != set(pins):
+        raise ValueError("stage inventory differs from exact component files")
+    return found
+
+
+def copy_stage(original, stage, before, buffers, pins):
+    stage.mkdir(mode=0o700)
+    for name, raw in sorted(buffers.items()):
+        destination = stage / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with destination.open("xb") as stream:
+            stream.write(raw)
+        destination.chmod(before[name]["mode"])
+        if destination.read_bytes() != raw or (original / name).read_bytes() != raw:
+            raise ValueError("source/stage full bytes differ: " + name)
+        if stat.S_IMODE(destination.stat().st_mode) != before[name]["mode"]:
+            raise ValueError("stage mode differs: " + name)
+    inventory(stage, pins)
+    staged, _ = read_inputs(stage, pins)
+    return staged
+
+
+def exact_tests(source, class_name, expected_count):
+    tree = ast.parse(source)
+    classes = [node for node in tree.body if isinstance(node, ast.ClassDef)
+               and node.name == class_name]
+    if len(classes) != 1:
+        raise ValueError("original test class missing")
+    names = [node.name for node in classes[0].body if isinstance(node, ast.FunctionDef)
+             and node.name.startswith("test_")]
+    if len(names) != len(set(names)) or len(names) != expected_count:
+        raise ValueError("exact original complete test methods required")
+    return tuple(sorted(names))
+
+
+def run_controls(root, output, driver_before, component):
+    config = COMPONENTS[component]
+    pins = {name: SOURCE_PIN_TABLE[name] for name in config["input_paths"]}
+    expected_tests = config["expected_tests"]
+    expected_vectors = config["expected_vectors"]
+    stage, work = output / "HeptaKernel", output / "controls"
+    work.mkdir(mode=0o700)
+    (output / "temporary").mkdir(mode=0o700)
+    before, buffers = read_inputs(root, pins)
+    staged_before = copy_stage(root, stage, before, buffers, pins)
+    names = {path: exact_tests(buffers[path], class_name, count)
+             for path, class_name, count in config["tests"]}
+    emit_json(output / "inputs-before.json", before)
+    emit_json(output / "stage-before.json", staged_before)
+    if config["evidence_env"]:
+        os.environ[config["evidence_env"]] = str(work)
+    os.environ["TMPDIR"] = str(output / "temporary")
+    # Search only the bounded stage for project modules. The pinned original
+    # test methods, authors, HIA text and independent integer models are unchanged.
+    sys.path[:0] = [str(stage / "tests"), str(stage / "tools")]
+    declared = set(pins)
+    phase = "setup"
+    events, refused, forbidden, project_reads = [], [], [], set()
+    stdlib_roots = tuple(sorted({Path(sysconfig.get_path(key)).resolve()
+                                for key in ("stdlib", "platstdlib")}))
+    write_flags = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+    active = True
+
+    def refuse(event, arguments, reason):
+        refused.append({"event": event, "phase": phase, "arguments": repr(arguments), "reason": reason})
+        raise RuntimeError("source-entry refusal: " + reason)
+
+    def classify(raw):
+        if not isinstance(raw, (str, bytes, os.PathLike)):
+            raise RuntimeError("unobserved file descriptor is not an admitted path")
+        absolute = Path(os.path.abspath(os.fsdecode(raw)))
+        resolved = absolute.resolve(strict=False)
+        if absolute != resolved:
+            raise RuntimeError("symlink/path alias refused")
+        return resolved
+
+    def audit(event, arguments):
+        if not active:
+            return
+        denied = (event in FORBIDDEN or event.startswith("socket.")
+                  or event.startswith("ctypes.") or event.startswith("os.exec")
+                  or event.startswith("os.spawn")
+                  or (event == "import" and arguments
+                      and str(arguments[0]).split(".")[0] in {"ctypes", "subprocess", "socket"}))
+        if denied:
+            forbidden.append({"event": event, "phase": phase, "arguments": repr(arguments)})
+            raise RuntimeError("source-only entry forbids " + event)
+        if event == "open":
+            raw, mode, flags = arguments
+            try:
+                path = classify(raw)
+            except BaseException as error:
+                refuse(event, arguments, str(error))
+            writing = ((isinstance(mode, str) and any(character in mode for character in "wax+"))
+                       or (isinstance(flags, int) and bool(flags & write_flags)))
+            if writing:
+                if not under(path, output) or under(path, stage):
+                    refuse(event, arguments, "write outside evidence or into immutable stage")
+            elif under(path, stage):
+                name = path.relative_to(stage).as_posix()
+                if name not in declared:
+                    refuse(event, arguments, "undeclared staged project read")
+                if phase == "tests":
+                    project_reads.add(name)
+            elif under(path, root):
+                name = path.relative_to(root).as_posix()
+                if name not in declared and path != Path(__file__).resolve():
+                    refuse(event, arguments, "undeclared original checkout read")
+            elif not (under(path, output) or any(under(path, base) for base in stdlib_roots)):
+                refuse(event, arguments, "read outside exact source, evidence and standard library")
+            events.append({"event": event, "phase": phase, "path": str(path),
+                           "mode": mode, "flags": flags, "write": bool(writing)})
+        elif event in ("os.mkdir", "os.remove", "os.rmdir", "os.chmod", "os.utime",
+                       "os.rename", "os.replace", "os.link", "os.symlink"):
+            if event in ("os.link", "os.symlink"):
+                refuse(event, arguments, "links are forbidden")
+            raw_paths = arguments[:2] if event in ("os.rename", "os.replace") else arguments[:1]
+            for raw in raw_paths:
+                try:
+                    path = classify(raw)
+                except BaseException as error:
+                    refuse(event, arguments, str(error))
+                if not under(path, output) or under(path, stage):
+                    refuse(event, arguments, "mutation outside evidence or into immutable stage")
+            events.append({"event": event, "phase": phase, "arguments": repr(arguments)})
+
+    sys.addaudithook(audit)
+    report = {
+        "schema": SCHEMA, "status": "FAIL", "root": str(root), "stage": str(stage),
+        "output": str(output), "published_commit": SOURCE_COMMIT, "component": component,
+        "original_inputs": before, "stage_inputs_before": staged_before,
+        "source_input_count": len(pins), "driver_before": driver_before,
+        "test_names": names, "expected_tests": expected_tests,
+        "scope": "Exact pinned component files staged before imports; original source/model suites only",
+    }
+    result, namespaces, error = None, {}, None
+    try:
+        phase = "tests"
+        with (work / "tests.stdout").open("w") as stdout, (work / "tests.stderr").open("w") as stderr:
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                suite = unittest.TestSuite()
+                for path, class_name, count in config["tests"]:
+                    namespace = runpy.run_path(str(stage / path),
+                                               run_name=component + "_" + class_name + "_source_entry")
+                    namespaces[path] = namespace
+                    cases = unittest.defaultTestLoader.loadTestsFromTestCase(namespace[class_name])
+                    if cases.countTestCases() != count:
+                        raise RuntimeError("original component class test count changed")
+                    suite.addTests(cases)
+                if suite.countTestCases() != expected_tests:
+                    raise RuntimeError("original component suite test count changed")
+                result = unittest.TextTestRunner(stream=stderr, verbosity=2).run(suite)
+        if result.testsRun != expected_tests or not result.wasSuccessful() or result.skipped:
+            raise RuntimeError("original source/model suite failed or skipped")
+    except BaseException:
+        error = traceback.format_exc()
+
+    try:
+        phase = "readback"
+        report.update(tests_run=0 if result is None else result.testsRun,
+                      failures=[] if result is None else [{"test": str(test), "trace": detail}
+                                                        for test, detail in result.failures],
+                      errors=[] if result is None else [{"test": str(test), "trace": detail}
+                                                      for test, detail in result.errors],
+                      skipped=[] if result is None else [{"test": str(test), "reason": reason}
+                                                       for test, reason in result.skipped])
+        if error is not None:
+            report["exception"] = error
+        evidence_namespace = namespaces.get(config["tests"][-1][0], {})
+        if config["evidence_kind"] == "delta_globals":
+            vectors = evidence_namespace.get("CORPUS_OBSERVATIONS", [])
+            evidence = {"mutants": evidence_namespace.get("MUTANT_OBSERVATIONS", []),
+                        "interpreter_stats": evidence_namespace.get("INTERPRETER_STATS", {}),
+                        "scope": "Original delta suite corpus observations; no replay or new oracle"}
+            interpreter_counters = dict(evidence["interpreter_stats"])
+        else:
+            evidence = evidence_namespace.get("EVIDENCE", {})
+            vectors = evidence.get("vectors", [])
+            text_module = sys.modules.get(config["text_module"])
+            interpreter_counters = {} if text_module is None else dict(text_module.COUNTERS)
+        vector_path = work / "oracle-vectors.jsonl"
+        with vector_path.open("xb") as stream:
+            for vector in vectors:
+                stream.write((json.dumps(vector, sort_keys=True) + "\n").encode())
+            stream.flush()
+            os.fsync(stream.fileno())
+        report["vectors"] = {"actual_rows": len(vectors), **identity(vector_path)}
+        report["model_evidence"] = emit_json(work / "model-evidence.json",
+                                           {key: value for key, value in evidence.items() if key != "vectors"})
+        report["text_interpreter_actual"] = interpreter_counters
+        after, _ = read_inputs(root, pins)
+        staged_after, _ = read_inputs(stage, pins)
+        inventory(stage, pins)
+        report["original_inputs_after"], report["stage_inputs_after"] = after, staged_after
+        report["all_original_bytes_modes_unchanged"] = before == after
+        report["all_staged_bytes_modes_unchanged"] = staged_before == staged_after
+        report["driver_after"] = identity(Path(__file__).resolve())
+        report["driver_unchanged"] = report["driver_after"] == driver_before
+        modules = {}
+        for name, module in sorted(tuple(sys.modules.items())):
+            raw_path = getattr(module, "__file__", None)
+            if raw_path:
+                path = Path(raw_path)
+                if path.is_file() and not path.is_symlink():
+                    path = path.resolve(strict=True)
+                    if under(path, stage) or any(under(path, base) for base in stdlib_roots):
+                        modules[name] = identity(path)
+        report["loaded_modules"] = modules
+        report["loaded_project_modules"] = {name: row for name, row in modules.items()
+                                            if under(Path(row["path"]), stage)}
+        report["actual_project_reads"] = sorted(project_reads)
+        report["actual_project_read_count"] = len(project_reads)
+        report["project_read_set_equal"] = project_reads == declared
+        report["inner_streams"] = {name: identity(work / name)
+                                   for name in ("tests.stdout", "tests.stderr")}
+        report["forbidden_events"], report["refused_paths"] = list(forbidden), list(refused)
+        report["path_events"] = list(events)
+        report["new_hia_compilers"] = report["new_decoders"] = report["new_gates"] = 0
+        report["subject_loads"] = report["native_calls"] = report["guest_executions"] = 0
+        report["status"] = "PASS" if (
+            error is None and result is not None and result.wasSuccessful()
+            and not result.skipped and result.testsRun == expected_tests
+            and len(vectors) == expected_vectors and project_reads == declared
+            and before == after and staged_before == staged_after and report["driver_unchanged"]
+            and not forbidden and not refused
+        ) else "FAIL"
+    except BaseException:
+        report["readback_exception"] = traceback.format_exc()
+        report["status"] = "FAIL"
+    finally:
+        active = False
+    emit_json(output / "report.json", report)
+    for name, target in (("tests.stdout", sys.stdout), ("tests.stderr", sys.stderr)):
+        path = work / name
+        if path.is_file():
+            target.write(path.read_text())
+            target.flush()
+    print(json.dumps({"status": report["status"], "tests_run": report.get("tests_run", 0),
+                      "component": component, "source_inputs": len(pins),
+                      "vectors": report.get("vectors", {}).get("actual_rows", 0),
+                      "actual_project_reads": report.get("actual_project_read_count", 0)}, sort_keys=True))
+    return 0 if report["status"] == "PASS" else 1
+
+
+def main():
+    if not (sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode):
+        raise SystemExit("Use a fresh python -I -S -B process")
+    if sys.flags.optimize or not __debug__:
+        raise SystemExit("Assertions are required")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--component", required=True, choices=tuple(COMPONENTS))
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    root, output = require_root_output(args.root, args.output)
+    os.umask(0o077)
+    output.mkdir(parents=True, exist_ok=False, mode=0o700)
+    # -B forbids bytecode writes but still permits importlib cache probes.
+    # Redirect those probes into this fresh private output before project imports;
+    # staged undeclared reads retain their original unconditional refusal.
+    previous_pycache_prefix = sys.pycache_prefix
+    sys.pycache_prefix = str(output / "unused-bytecode")
+    driver_before = identity(Path(__file__).resolve())
+    emit_json(output / "invocation.json", {
+        "executable": sys.executable, "argv": sys.argv, "cwd": str(Path.cwd()),
+        "root": str(root), "output": str(output), "driver": driver_before,
+        "component": args.component, "source_snapshot": SOURCE_COMMIT,
+        "bytecode_cache": {"previous_prefix": previous_pycache_prefix,
+                           "active_prefix": sys.pycache_prefix,
+                           "dont_write_bytecode": sys.dont_write_bytecode,
+                           "stage_undeclared_reads_still_refused": True},
+        "isolation": {"isolated": sys.flags.isolated, "no_site": sys.flags.no_site,
+                      "dont_write_bytecode": sys.flags.dont_write_bytecode, "optimize": sys.flags.optimize},
+    })
+    try:
+        return run_controls(root, output, driver_before, args.component)
+    except BaseException:
+        emit_json(output / "entry-failure.json", {"status": "FAIL", "exception": traceback.format_exc()})
+        raise
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

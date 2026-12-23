@@ -209,15 +209,15 @@ SCALARS_ENTRY_PINS = {
     "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 12087,
-    "sha256": "d2192d033dee3b7e905107daf8285d7cb508fa69d18eb68329a442db85b2b681",
-    "git_blob": "19f84818ebaa14ba5fd601401586d38c593c4537",
+    "bytes": 12359,
+    "sha256": "6c7f30e2cae8ebddf76c1c100e98d8fa754e34652d376661256292a7309ffa73",
+    "git_blob": "5d4fd3c08dc2e48a0f43059fed704ee3638d444c",
     "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 11380,
-    "sha256": "8a456a6d24a85126dd3d50d2c7299b8f40979dacef61adc47f5384ce3d3ae2c2",
-    "git_blob": "378b5e6119487264d04d50595a24b68ce3c7b152",
+    "bytes": 11666,
+    "sha256": "114633b4475f120f0a314b0ba5959d0743701539a60eca4e3cb97a5f5de04dde",
+    "git_blob": "6f439a6df904dd7a2386d8a903e71e55ab286692",
     "mode": 420
   }
 }
@@ -1361,7 +1361,7 @@ CLOCK_SOURCE_PINS = {
     "sha256": "e48a77c687fba36cd7c8adca02f02232fd04d5cbad12f95480c6a42ffd0f015f"
   }
 }
-CLOCK_LAUNCHER = "tools/run_linux_ktime_leaf_checks.py"
+CLOCK_LAUNCHER = "tests/fixtures/linux_clocksource_cyc2ns_native_integration/run_linux_ktime_leaf_checks.clockdelta.py.txt"
 CLOCK_LAUNCHER_PIN = {
   "bytes": 48088,
   "git_blob": "baf569e575161952e38e735730232a0d6ce7fa91",
@@ -2078,6 +2078,13 @@ CLOCK_DOC = "docs/native-linux-clocksource-delta-integration.md"
 CLOCK_EXPORT = "native_linux_clocksource_delta_v1"
 
 def restore_clock_ci_text(source, edits, wanted):
+    # Historical assertions explicitly normalize only exact cyc2ns/current parents.
+    if edits is CLOCK_NATIVE_EDITS:
+        source = restore_cyc_native(source)
+    elif edits is CLOCK_MAKE_EDITS:
+        source = restore_cyc_text(source, CYC_MAKE_EDITS, CYC_MAKE_GIT, CYC_MAKE_PARENT_GIT)
+    elif edits is CLOCK_WORKFLOW_EDITS:
+        source = restore_cyc_text(source, CYC_WORKFLOW_EDITS, CYC_WORKFLOW_GIT, CYC_WORKFLOW_PARENT_GIT)
     restored = source
     for edit in reversed(edits):
         assert restored.count(edit["new"]) == edit.get("count", 1)
@@ -2192,8 +2199,10 @@ def clock_workflow_patterns(workflow, event):
 
 
 def clock_ci_contract():
-    make = (ROOT / "tools/linux_time64_native.mk").read_text()
-    workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+    make = restore_cyc_text((ROOT / "tools/linux_time64_native.mk").read_text(),
+                            CYC_MAKE_EDITS, CYC_MAKE_GIT, CYC_MAKE_PARENT_GIT)
+    workflow = restore_cyc_text((ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text(),
+                                CYC_WORKFLOW_EDITS, CYC_WORKFLOW_GIT, CYC_WORKFLOW_PARENT_GIT)
     old_make = restore_clock_ci_text(make, CLOCK_MAKE_EDITS, CLOCK_MAKE_PARENT_GIT)
     old_workflow = restore_clock_ci_text(workflow, CLOCK_WORKFLOW_EDITS, CLOCK_WORKFLOW_PARENT_GIT)
     # The complete restoration binds every original target, recipe and job.
@@ -2212,7 +2221,8 @@ def clock_ci_contract():
         previous = clock_workflow_patterns(old_workflow, event)
         assert [item for item in current if item not in CLOCK_NEW_FILTERS] == previous
         assert set(CLOCK_NEW_FILTERS) <= set(current)
-        dependencies = {path.relative_to(ROOT).as_posix() for path in clock_inputs()}
+        dependencies = {("tools/run_linux_ktime_leaf_checks.py" if path == ROOT / CLOCK_LAUNCHER
+                         else path.relative_to(ROOT).as_posix()) for path in clock_inputs()}
         for relative in dependencies:
             assert any(github_path_pattern(relative, pattern) for pattern in current), (event, relative)
     assert github_path_pattern("tests/fixtures/nested/child/data.py.txt", "tests/fixtures/**")
@@ -3667,7 +3677,7 @@ class ThreeLeafIntegrationControls(unittest.TestCase):
 class ClocksourceIntegrationControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.current = restore_cyc_native((ROOT / "tests/linux_time64_native.py").read_text())
         cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
         assert static.git_blob(cls.current.encode()) == CLOCK_NATIVE_GIT
         assert static.git_blob(cls.helper) == THREE_STATIC_GIT
@@ -4012,6 +4022,740 @@ class ClocksourceIntegrationControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
 
+
+# Current cyc2ns integration: explicit whole-byte ancestors, never module swaps.
+CYC_NATIVE_GIT = "328be69a6e34b6276e28ba2d1a66ec0c5802027d"
+CYC_NATIVE_PARENT_GIT = "115c9e277ea5955e5e4f543a229530b25d4eaf03"
+CYC_MAKE_GIT = "5d4fd3c08dc2e48a0f43059fed704ee3638d444c"
+CYC_MAKE_PARENT_GIT = "19f84818ebaa14ba5fd601401586d38c593c4537"
+CYC_WORKFLOW_GIT = "6f439a6df904dd7a2386d8a903e71e55ab286692"
+CYC_WORKFLOW_PARENT_GIT = "378b5e6119487264d04d50595a24b68ce3c7b152"
+CYC_LAUNCHER_GIT = "fdfde2d6fc8e92747f6c42cce2e28fd5ca59e8b0"
+CYC_LAUNCHER = "tools/run_linux_ktime_leaf_checks.py"
+CYC_LAUNCHER_PARENT_GIT = "baf569e575161952e38e735730232a0d6ce7fa91"
+CYC_CONTROL_PARENT = "tests/fixtures/linux_clocksource_cyc2ns_native_integration/test_linux_time64_native_static.clockdelta.py.txt"
+CYC_CONTROL_PARENT_GIT = "eefe92b06d78921e995a3e2477f5d68fdb7eb72f"
+CYC_DOC = "docs/native-linux-clocksource-cyc2ns-v1-integration.md"
+CYC_COMPONENT = "clocksource_cyc2ns"
+CYC_EXPORT = "native_linux_clocksource_cyc2ns_v1"
+CYC_NATIVE_EDITS = json.loads(r'''[
+  {
+    "old": "    \"clocksource_delta\": \"linux_clocksource_delta_v1\",\n",
+    "new": "    \"clocksource_delta\": \"linux_clocksource_delta_v1\",\n    \"clocksource_cyc2ns\": \"linux_clocksource_cyc2ns_v1\",\n"
+  },
+  {
+    "old": "    \"clocksource_delta\": (\"linux_clocksource_delta_native_cases\", \"linux_clocksource_delta_native_cases\"),\n",
+    "new": "    \"clocksource_delta\": (\"linux_clocksource_delta_native_cases\", \"linux_clocksource_delta_native_cases\"),\n    \"clocksource_cyc2ns\": (\"linux_clocksource_cyc2ns_native_cases\", \"linux_clocksource_cyc2ns_v1_reference\"),\n"
+  },
+  {
+    "old": "    paths.update(clocksource_delta_author_data_paths(subject))\n",
+    "new": "    paths.update(clocksource_delta_author_data_paths(subject))\n    if subject[\"name\"] == \"clocksource_cyc2ns\":\n        paths.update(subject[\"cases\"].author_data_paths(ROOT, component=subject[\"name\"]))\n"
+  },
+  {
+    "old": "def campaign_alignments(subject):\n    return ALIGNMENTS",
+    "new": "def campaign_alignments(subject):\n    if subject.get(\"name\") == \"clocksource_cyc2ns\":\n        return (0, 1, 2, 3, 4, 5, 6, 7)\n    return ALIGNMENTS"
+  }
+]''')
+CYC_MAKE_EDITS = json.loads(r'''[
+  {
+    "old": ".PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source",
+    "new": ".PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source test-linux-time64-clocksource_cyc2ns-source"
+  },
+  {
+    "old": "build-linux-time64-native:\n",
+    "new": "test-linux-time64-clocksource_cyc2ns-source:\n\t$(call time64_alias_logged,clocksource-cyc2ns-source,tools/run_linux_ktime_leaf_checks.py --component clocksource_cyc2ns --output \"$(TIME64_NATIVE_WORK)/clocksource-cyc2ns-source\")\n\nbuild-linux-time64-native:\n"
+  }
+]''')
+CYC_WORKFLOW_EDITS = json.loads(r'''[
+  {
+    "old": "      - 'tests/fixtures/linux_clocksource_delta_native_integration/**'\n",
+    "new": "      - 'tests/fixtures/linux_clocksource_delta_native_integration/**'\n      - 'tests/linux_reference/clocksource_cyc2ns_locked/**'\n      - 'tests/fixtures/linux_clocksource_cyc2ns_native_integration/**'\n",
+    "count": 2
+  },
+  {
+    "old": "component: [values, arithmetic, timeval, calendar, predicates, jiffies, ktime, ktime_scalars, ktime_order, ktime_set, ktime_add_safe, ktime_delta, clocksource_delta]",
+    "new": "component: [values, arithmetic, timeval, calendar, predicates, jiffies, ktime, ktime_scalars, ktime_order, ktime_set, ktime_add_safe, ktime_delta, clocksource_delta, clocksource_cyc2ns]"
+  }
+]''')
+CYC_LAUNCHER_EDITS = json.loads(r'''[
+  {
+    "old": "\n}\nSOURCE_PIN_TABLE = {",
+    "new": ",\n  \"clocksource_cyc2ns\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_clocksource_cyc2ns_v1.py\",\n        \"ClocksourceCyc2nsTests\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 4964,\n    \"text_module\": \"linux_clocksource_cyc2ns_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-clocksource-cyc2ns-v1-abi.json\",\n      \"compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json\",\n      \"docs/native-linux-clocksource-cyc2ns-v1.md\",\n      \"src/linux_clocksource_cyc2ns_v1.hepta\",\n      \"src/linux_time64_values_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_clocksource_cyc2ns_v1_cases.py\",\n      \"tests/linux_clocksource_cyc2ns_v1_reference.py\",\n      \"tests/linux_clocksource_cyc2ns_v1_text.py\",\n      \"tests/linux_clocksource_delta_v1_text.py\",\n      \"tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_linux_clocksource_cyc2ns_v1.py\",\n      \"tools/author_linux_clocksource_cyc2ns_v1.py\"\n    ],\n    \"expected_tests\": 14,\n    \"source_commit\": \"f955b63efb95b891090e258785383ce2fcad6728\"\n  }\n}\nSOURCE_PIN_TABLE = {"
+  },
+  {
+    "old": "\n}\n\n\ndef under",
+    "new": ",\n  \"compatibility/native-linux-clocksource-cyc2ns-v1-abi.json\": {\n    \"bytes\": 2973,\n    \"mode\": 420,\n    \"sha256\": \"bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150\",\n    \"git_blob\": \"bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500\"\n  },\n  \"compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json\": {\n    \"bytes\": 5298,\n    \"mode\": 420,\n    \"sha256\": \"343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c\",\n    \"git_blob\": \"9de6dd9520106f10184076fedc438be8d8f197f5\"\n  },\n  \"docs/native-linux-clocksource-cyc2ns-v1.md\": {\n    \"bytes\": 7006,\n    \"mode\": 420,\n    \"sha256\": \"2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7\",\n    \"git_blob\": \"553bdbd844eff25d49d9981e1c745eb745a3ea1e\"\n  },\n  \"src/linux_clocksource_cyc2ns_v1.hepta\": {\n    \"bytes\": 3211,\n    \"mode\": 420,\n    \"sha256\": \"9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6\",\n    \"git_blob\": \"e750186f18bfbd4c9b5db7e8a6991291c17f4e3e\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_cases.py\": {\n    \"bytes\": 2777,\n    \"mode\": 420,\n    \"sha256\": \"91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9\",\n    \"git_blob\": \"ac782f53bba52ea87aa9e17e00136189eead2cd7\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_reference.py\": {\n    \"bytes\": 1494,\n    \"mode\": 420,\n    \"sha256\": \"c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531\",\n    \"git_blob\": \"2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_text.py\": {\n    \"bytes\": 13476,\n    \"mode\": 420,\n    \"sha256\": \"11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3\",\n    \"git_blob\": \"eb5c47d4fda3972517bf62c676fcf30f2bc0f705\"\n  },\n  \"tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h\": {\n    \"bytes\": 11900,\n    \"mode\": 420,\n    \"sha256\": \"1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97\",\n    \"git_blob\": \"283d7297aa79bf48aafa4c21b3b178f491963c56\"\n  },\n  \"tests/test_linux_clocksource_cyc2ns_v1.py\": {\n    \"bytes\": 27543,\n    \"mode\": 420,\n    \"sha256\": \"5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021\",\n    \"git_blob\": \"1a2b99a94760fa942e415792258f988a723835a7\"\n  },\n  \"tools/author_linux_clocksource_cyc2ns_v1.py\": {\n    \"bytes\": 19766,\n    \"mode\": 420,\n    \"sha256\": \"d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4\",\n    \"git_blob\": \"b97fa4f9c8b64f8576873ed9db19149e17f481ba\"\n  }\n}\n\n\ndef under"
+  },
+  {
+    "old": "\"output\": str(output), \"published_commit\": SOURCE_COMMIT, \"component\": component,",
+    "new": "\"output\": str(output), \"published_commit\": config.get(\"source_commit\", SOURCE_COMMIT), \"component\": component,"
+  },
+  {
+    "old": "\"component\": args.component, \"source_snapshot\": SOURCE_COMMIT,",
+    "new": "\"component\": args.component, \"source_snapshot\": COMPONENTS[args.component].get(\"source_commit\", SOURCE_COMMIT),"
+  }
+]''')
+CYC_SOURCE_PINS = json.loads(r'''{
+  "compatibility/hia-link-disjoint-toolchain-lock.json": {
+    "bytes": 4436,
+    "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+    "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "mode": 420
+  },
+  "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json": {
+    "bytes": 2973,
+    "sha256": "bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150",
+    "git_blob": "bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500",
+    "mode": 420
+  },
+  "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json": {
+    "bytes": 5298,
+    "sha256": "343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c",
+    "git_blob": "9de6dd9520106f10184076fedc438be8d8f197f5",
+    "mode": 420
+  },
+  "docs/native-linux-clocksource-cyc2ns-v1.md": {
+    "bytes": 7006,
+    "sha256": "2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7",
+    "git_blob": "553bdbd844eff25d49d9981e1c745eb745a3ea1e",
+    "mode": 420
+  },
+  "src/linux_clocksource_cyc2ns_v1.hepta": {
+    "bytes": 3211,
+    "sha256": "9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6",
+    "git_blob": "e750186f18bfbd4c9b5db7e8a6991291c17f4e3e",
+    "mode": 420
+  },
+  "src/linux_time64_values_v1.hepta": {
+    "bytes": 19589,
+    "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1",
+    "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0",
+    "mode": 420
+  },
+  "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt": {
+    "bytes": 86483,
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+    "mode": 420
+  },
+  "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt": {
+    "bytes": 3642,
+    "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+    "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+    "mode": 420
+  },
+  "tests/linux_clocksource_cyc2ns_v1_cases.py": {
+    "bytes": 2777,
+    "sha256": "91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9",
+    "git_blob": "ac782f53bba52ea87aa9e17e00136189eead2cd7",
+    "mode": 420
+  },
+  "tests/linux_clocksource_cyc2ns_v1_reference.py": {
+    "bytes": 1494,
+    "sha256": "c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531",
+    "git_blob": "2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3",
+    "mode": 420
+  },
+  "tests/linux_clocksource_cyc2ns_v1_text.py": {
+    "bytes": 13476,
+    "sha256": "11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3",
+    "git_blob": "eb5c47d4fda3972517bf62c676fcf30f2bc0f705",
+    "mode": 420
+  },
+  "tests/linux_clocksource_delta_v1_text.py": {
+    "bytes": 10576,
+    "sha256": "f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e",
+    "git_blob": "898281b8e0fa1b658c305a270a4d57895ebd4b12",
+    "mode": 420
+  },
+  "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h": {
+    "bytes": 11900,
+    "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97",
+    "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420
+  },
+  "tests/test_linux_clocksource_cyc2ns_v1.py": {
+    "bytes": 27543,
+    "sha256": "5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021",
+    "git_blob": "1a2b99a94760fa942e415792258f988a723835a7",
+    "mode": 420
+  },
+  "tools/author_linux_clocksource_cyc2ns_v1.py": {
+    "bytes": 19766,
+    "sha256": "d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4",
+    "git_blob": "b97fa4f9c8b64f8576873ed9db19149e17f481ba",
+    "mode": 420
+  }
+}''')
+CYC_EXTRA_PINS = json.loads(r'''{
+  "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json": {
+    "bytes": 2973,
+    "sha256": "bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150",
+    "git_blob": "bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500",
+    "mode": 420
+  },
+  "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json": {
+    "bytes": 5298,
+    "sha256": "343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c",
+    "git_blob": "9de6dd9520106f10184076fedc438be8d8f197f5",
+    "mode": 420
+  },
+  "docs/native-linux-clocksource-cyc2ns-v1.md": {
+    "bytes": 7006,
+    "sha256": "2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7",
+    "git_blob": "553bdbd844eff25d49d9981e1c745eb745a3ea1e",
+    "mode": 420
+  },
+  "src/linux_clocksource_cyc2ns_v1.hepta": {
+    "bytes": 3211,
+    "sha256": "9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6",
+    "git_blob": "e750186f18bfbd4c9b5db7e8a6991291c17f4e3e",
+    "mode": 420
+  },
+  "tests/linux_clocksource_cyc2ns_v1_cases.py": {
+    "bytes": 2777,
+    "sha256": "91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9",
+    "git_blob": "ac782f53bba52ea87aa9e17e00136189eead2cd7",
+    "mode": 420
+  },
+  "tests/linux_clocksource_cyc2ns_v1_reference.py": {
+    "bytes": 1494,
+    "sha256": "c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531",
+    "git_blob": "2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3",
+    "mode": 420
+  },
+  "tests/linux_clocksource_cyc2ns_v1_text.py": {
+    "bytes": 13476,
+    "sha256": "11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3",
+    "git_blob": "eb5c47d4fda3972517bf62c676fcf30f2bc0f705",
+    "mode": 420
+  },
+  "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h": {
+    "bytes": 11900,
+    "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97",
+    "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56",
+    "mode": 420
+  },
+  "tests/test_linux_clocksource_cyc2ns_v1.py": {
+    "bytes": 27543,
+    "sha256": "5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021",
+    "git_blob": "1a2b99a94760fa942e415792258f988a723835a7",
+    "mode": 420
+  },
+  "tools/author_linux_clocksource_cyc2ns_v1.py": {
+    "bytes": 19766,
+    "sha256": "d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4",
+    "git_blob": "b97fa4f9c8b64f8576873ed9db19149e17f481ba",
+    "mode": 420
+  },
+  "tests/linux_clocksource_cyc2ns_native_cases.py": {
+    "bytes": 7966,
+    "sha256": "e6b3b23590f725b18d07f4b337e9c183d0c291d44433677a1b8e38c6494d4957",
+    "git_blob": "14c7d051b049a80b268e41596001dde31cfa6553",
+    "mode": 420
+  },
+  "tests/test_linux_clocksource_cyc2ns_native_cases.py": {
+    "bytes": 14744,
+    "sha256": "fd8a7c0d167812882938d6d81d47128eb8652097b04543eb77ec22ca3e5600c3",
+    "git_blob": "8338ebc37040305b2c6571bea4e02534ad484507",
+    "mode": 420
+  },
+  "tests/fixtures/linux_clocksource_cyc2ns_native_integration/test_linux_time64_native_static.clockdelta.py.txt": {
+    "bytes": 256541,
+    "sha256": "67ed17cd14aa60c53819907cc01283dd8213c924e7fd24695e0cda58c0e106f2",
+    "git_blob": "eefe92b06d78921e995a3e2477f5d68fdb7eb72f",
+    "mode": 420
+  },
+  "tests/fixtures/linux_clocksource_cyc2ns_native_integration/run_linux_ktime_leaf_checks.clockdelta.py.txt": {
+    "bytes": 48088,
+    "sha256": "33a12100b4c9c983b85b076f7f28275d7f852488452282e253158a7fe92d3f16",
+    "git_blob": "baf569e575161952e38e735730232a0d6ce7fa91",
+    "mode": 420
+  },
+  "docs/native-linux-clocksource-cyc2ns-v1-integration.md": {
+    "bytes": 7984,
+    "sha256": "689cafa43aad9d5d15348664a372e96d6487718e3b8b48e157d2c8eba89fa459",
+    "git_blob": "dcbb6c58e02dc922c3a9a46d8eaaeb1a0331ace7",
+    "mode": 420
+  }
+}''')
+CYC_CURRENT_FILES = json.loads(r'''{
+  "tests/linux_time64_native.py": {
+    "bytes": 50847,
+    "sha256": "f7972386f83b1bef3b947150bf7ed48d51253766be700439ae4b937d16b95d9f",
+    "git_blob": "328be69a6e34b6276e28ba2d1a66ec0c5802027d",
+    "mode": 420
+  },
+  "tools/run_linux_ktime_leaf_checks.py": {
+    "bytes": 52464,
+    "sha256": "6031f7014b2e9f6ae67111a51d276f205df85eb9c3255b174b27d5b34a86a39c",
+    "git_blob": "fdfde2d6fc8e92747f6c42cce2e28fd5ca59e8b0",
+    "mode": 420
+  },
+  "tools/linux_time64_native.mk": {
+    "bytes": 12359,
+    "sha256": "6c7f30e2cae8ebddf76c1c100e98d8fa754e34652d376661256292a7309ffa73",
+    "git_blob": "5d4fd3c08dc2e48a0f43059fed704ee3638d444c",
+    "mode": 420
+  },
+  ".github/workflows/native-linux-time64-values-v1.yml": {
+    "bytes": 11666,
+    "sha256": "114633b4475f120f0a314b0ba5959d0743701539a60eca4e3cb97a5f5de04dde",
+    "git_blob": "6f439a6df904dd7a2386d8a903e71e55ab286692",
+    "mode": 420
+  }
+}''')
+CYC_SYNTHETIC_EVIDENCE = {}
+
+
+def restore_cyc_text(source, edits, current_git, parent_git):
+    """Accept only the exact candidate or exact parent, then invert all edits."""
+    actual = static.git_blob(source.encode())
+    if actual == parent_git:
+        return source
+    assert actual == current_git
+    restored = source
+    for edit in reversed(edits):
+        count = edit.get("count", 1)
+        assert restored.count(edit["new"]) == count
+        restored = restored.replace(edit["new"], edit["old"])
+    assert static.git_blob(restored.encode()) == parent_git
+    return restored
+
+
+def restore_cyc_native(source):
+    return restore_cyc_text(source, CYC_NATIVE_EDITS, CYC_NATIVE_GIT, CYC_NATIVE_PARENT_GIT)
+
+
+def cyc_inputs():
+    return sorted(set(clock_inputs()) | {ROOT / name for name in CYC_SOURCE_PINS}
+                  | {ROOT / name for name in CYC_EXTRA_PINS}
+                  | {ROOT / CYC_LAUNCHER, ROOT / CYC_CONTROL_PARENT, ROOT / CYC_DOC})
+
+
+def cyc_snapshot():
+    result = {}
+    for path in cyc_inputs():
+        assert path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        result[path.relative_to(ROOT).as_posix()] = {
+            "bytes": len(raw), "sha256": static.sha(raw),
+            "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode)}
+    return result
+
+
+def cyc_prior_methods(source):
+    wanted = {"StaticAdmissionControls", "ThreeLeafIntegrationControls",
+              "ClocksourceIntegrationControls"}
+    result = {}
+    lines = source.splitlines(keepends=True)
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.ClassDef) and node.name in wanted:
+            for child in node.body:
+                if isinstance(child, ast.FunctionDef) and child.name.startswith("test_"):
+                    result[(node.name, child.name)] = "".join(lines[child.lineno - 1:child.end_lineno])
+    assert len(result) == 66
+    return result
+
+
+def cyc_data_branch(source, root, subject):
+    """Run only the exact new source-set insertion, never the generic module."""
+    whole = ast.parse(complete_block(source, "source_paths")).body[0]
+    expected = ast.parse('if subject["name"] == "clocksource_cyc2ns":\n'
+                         '    paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n').body[0]
+    matches = [node for node in whole.body
+               if isinstance(node, ast.If) and ast.dump(node) == ast.dump(expected)]
+    assert len(matches) == 1
+    namespace = {"ROOT": root, "subject": subject, "paths": set()}
+    exec(compile(ast.Module(body=matches, type_ignores=[]),
+                 "exact-cyc2ns-data-insertion.pure-control", "exec"), namespace)
+    return namespace["paths"]
+
+
+def cyc_observation(case, alignment, functions, subject):
+    result, expected = subject["cases"].expected(case)
+    initial = bytes(case["args"][3])
+    payload = bytes(expected[3])
+    prefix = functions["guard"](3, 0, 32 + alignment)
+    suffix = functions["guard"](3, 1, 32)
+    # Fixed synthetic addresses are data. No pointer is dereferenced.
+    allocation = 0x400000
+    return {"id": case["id"], "entry": case["entry"], "alignment": alignment,
+            "result": result, "arguments": functions["encoded_arguments"](case["args"]),
+            "roots": [{"index": 3, "allocation_address": allocation,
+                       "address": allocation + len(prefix),
+                       "before_hex": (prefix + initial + suffix).hex(),
+                       "after_hex": (prefix + payload + suffix).hex()}]}
+
+
+def cyc_model_journal(subject, functions, rows):
+    path = OUTPUT / "cyc2ns-synthetic-observations.jsonl"
+    counts = {0: 0, (1 << 64) - 22: 0}
+    records = 0
+    spans = 0
+    with path.open("x", encoding="utf-8") as stream:
+        for alignment in functions["campaign_alignments"](subject):
+            for case in rows:
+                observation = cyc_observation(case, alignment, functions, subject)
+                spans += functions["validate_observation"](case, alignment, observation, subject)
+                counts[observation["result"]] += 1
+                records += 1
+                stream.write(json.dumps(observation, sort_keys=True) + "\n")
+    assert records == 39712 and counts == {0: 38000, (1 << 64) - 22: 1712}
+    assert spans == 3004784
+    raw = path.read_bytes()
+    result = {"path": str(path), "bytes": len(raw), "sha256": static.sha(raw),
+              "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode),
+              "rows": records, "complete_synthetic_root_span_bytes": spans,
+              "successes": counts[0], "refusals": counts[(1 << 64) - 22],
+              "scope": "Independent integer oracle and synthetic roots only; no native calls"}
+    CYC_SYNTHETIC_EVIDENCE.update(result)
+    return result
+
+
+class Cyc2nsIntegrationControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        assert static.git_blob(cls.current.encode()) == CYC_NATIVE_GIT
+        cls.ancestor = restore_cyc_native(cls.current)
+        cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        assert static.git_blob(cls.helper) == THREE_STATIC_GIT
+        cls.functions = pure_clock_functions(cls.current, ROOT)
+        cls.subject = cls.functions["component"](CYC_COMPONENT)
+        cls.rows = cls.functions["validate_cases"](cls.subject)
+
+    def test_cyc_complete_inverse_and_all_66_prior_methods(self):
+        parent = (ROOT / CYC_CONTROL_PARENT).read_bytes()
+        self.assertEqual(static.git_blob(parent), CYC_CONTROL_PARENT_GIT)
+        self.assertEqual(cyc_prior_methods(parent.decode()), cyc_prior_methods(Path(__file__).read_text()))
+        self.assertEqual(static.git_blob(self.ancestor.encode()), CYC_NATIVE_PARENT_GIT)
+        restored = self.current
+        for edit in reversed(CYC_NATIVE_EDITS):
+            self.assertEqual(restored.count(edit["new"]), 1)
+            restored = restored.replace(edit["new"], edit["old"], 1)
+        self.assertEqual(restored, self.ancestor)
+        for edit in CYC_NATIVE_EDITS:
+            with self.assertRaises(AssertionError):
+                restore_cyc_native(self.current.replace(edit["new"], edit["new"] + " ", 1))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_cyc_registry_and_other_component_alignment_policies(self):
+        old = literal_assignment(self.ancestor, "COMPONENTS")
+        corpora = literal_assignment(self.ancestor, "CORPUS_MODULES")
+        self.assertEqual(len(old), 13)
+        self.assertEqual(literal_assignment(self.current, "COMPONENTS"),
+                         old | {CYC_COMPONENT: "linux_clocksource_cyc2ns_v1"})
+        self.assertEqual(literal_assignment(self.current, "CORPUS_MODULES"),
+                         corpora | {CYC_COMPONENT: ("linux_clocksource_cyc2ns_native_cases",
+                                                   "linux_clocksource_cyc2ns_v1_reference")})
+        self.assertEqual(self.subject["cases"].__name__, "linux_clocksource_cyc2ns_native_cases")
+        self.assertEqual(self.subject["reference"].__name__, "linux_clocksource_cyc2ns_v1_reference")
+        self.assertEqual(tuple(self.subject["reference"].EXPORTS), (CYC_EXPORT,))
+        old_functions = pure_clock_functions(self.ancestor, ROOT)
+        for name in old:
+            for codes in ([1], [1, 1, 1, 1, 1, 1], [6, 7], [1, 7]):
+                sample = {"name": name, "exports": [{"parameter_codes": codes}]}
+                self.assertEqual(self.functions["campaign_alignments"](sample),
+                                 old_functions["campaign_alignments"](sample))
+        unnamed = {"exports": [{"parameter_codes": [6, 7]}]}
+        self.assertEqual(self.functions["campaign_alignments"](unnamed), (0, 1))
+        self.assertEqual(self.functions["campaign_alignments"](self.subject), tuple(range(8)))
+        self.assertEqual(literal_assignment(self.current, "ALIGNMENTS"), (0, 1))
+
+    def test_actual_cyc_five_word_ordinary_record_and_refusals(self):
+        contract = self.subject["contract"]
+        records = [[CYC_EXPORT, 2, [1, 1, 1, 7], 1, 12, 5, 0, 1]]
+        self.assertEqual(self.functions["expected_records"](self.subject), records)
+        self.assertEqual(static.expected_records(contract), records)
+        self.assertEqual(static.composition(contract), {
+            "roles": ["time64"], "exports": [CYC_EXPORT], "objects": 1,
+            "records": 1, "relocations": 0, "export_count": 1, "metadata_bytes": 352})
+        variants = []
+        for key, value in (("profile", "other"), ("imports", ["foreign"]),
+                           ("import_count", 1), ("export_count", 2)):
+            bad = copy.deepcopy(contract); bad[key] = value; variants.append(bad)
+        for key, value in (("scalar_register_words", 6), ("metadata_contract", 0),
+                           ("parameter_codes", [6, 6, 6, 7]), ("effect_mask", -1)):
+            bad = copy.deepcopy(contract); bad["exports"][0][key] = value; variants.append(bad)
+        bad = copy.deepcopy(contract)
+        bad["exports"][0].update(result="bool", result_code=5, canonical_result_values=[0, 1])
+        variants.append(bad)
+        for index, bad in enumerate(variants):
+            with self.subTest(mutation=index), self.assertRaises(AssertionError):
+                static.composition(bad)
+        self.assertEqual(static.git_blob(self.helper), "8ee2dcae191015a71a8301a4559e853da09a16a6")
+
+    def test_actual_cyc_explicit_data_insertion_precedes_ast_walk(self):
+        import linux_clocksource_cyc2ns_native_cases as adapter
+        current = complete_block(self.current, "source_paths")
+        insertion = ('    if subject["name"] == "clocksource_cyc2ns":\n'
+                     '        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n')
+        self.assertEqual(current.count(insertion), 1)
+        self.assertLess(current.index(insertion), current.index("    pending = list(paths)"))
+        self.assertEqual(current.replace(insertion, "", 1),
+                         complete_block(self.ancestor, "source_paths"))
+        self.assertEqual(cyc_data_branch(self.current, ROOT, self.subject),
+                         {ROOT / pin["path"] for pin in adapter.AUTHOR_DATA_PINS})
+        self.assertEqual(len(adapter.AUTHOR_DATA_PINS), 13)
+        class ForbiddenCases:
+            def author_data_paths(self, *args, **kwargs):
+                raise AssertionError("other component must not touch cyc2ns reader")
+        for name in literal_assignment(self.ancestor, "COMPONENTS"):
+            self.assertEqual(cyc_data_branch(self.current, object(),
+                                             {"name": name, "cases": ForbiddenCases()}), set())
+        lock = json.loads((ROOT / "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json").read_bytes())
+        expected = {ROOT / "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json"}
+        expected.update(ROOT / pin["local_path"] for pin in lock["files"])
+        self.assertEqual(len(lock["files"]), 8)
+        self.assertEqual(self.functions["locked_linux_paths"](self.subject), expected)
+
+    def test_actual_cyc_full_corpus_synthetic_roots_at_all_eight_alignments(self):
+        import linux_clocksource_cyc2ns_v1_cases as original
+        self.assertEqual(self.rows, list(original.selected_cases()))
+        self.assertEqual(len(self.rows), 4964)
+        self.assertEqual(len({row["id"] for row in self.rows}), 4964)
+        result = cyc_model_journal(self.subject, self.functions, self.rows)
+        self.assertEqual(result["rows"], 39712)
+        self.assertEqual(result["complete_synthetic_root_span_bytes"], 3004784)
+        self.assertEqual((result["successes"], result["refusals"]), (38000, 1712))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_cyc_observer_preserves_wide_arguments_and_signed_data(self):
+        mask = (1 << 64) - 1
+        case = {"id": "wide-bits", "entry": CYC_EXPORT, "output_index": 3,
+                "args": (mask, (1 << 63) + 1, 1 << 32, bytearray(b"\xa5" * 8))}
+        status, output = self.subject["cases"].expected(case)
+        self.assertEqual(status, 0)
+        self.assertEqual(bytes(output[3]), b"\xff" * 8)
+        for alignment in range(8):
+            observation = cyc_observation(case, alignment, self.functions, self.subject)
+            self.assertEqual(self.functions["validate_observation"](case, alignment, observation, self.subject),
+                             72 + alignment)
+            for wrong in (mask, mask - 21, -1, False, 0.0):
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_observation"](
+                        case, alignment, dict(observation, result=wrong), self.subject)
+            for index in range(3):
+                wrong_args = list(case["args"])
+                wrong_args[index] &= (1 << 32) - 1
+                changed = dict(observation, arguments=self.functions["encoded_arguments"](wrong_args))
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_observation"](case, alignment, changed, self.subject)
+        invalid = {"id": "bad-normalized-shift", "entry": CYC_EXPORT, "output_index": 3,
+                   "args": (mask, mask, mask, bytearray(b"\x5a" * 8))}
+        status, after = self.subject["cases"].expected(invalid)
+        self.assertEqual(status, mask - 21)
+        self.assertEqual(after, invalid["args"])
+
+    def test_actual_cyc_observer_refuses_partial_payload_guard_and_geometry_changes(self):
+        mask = (1 << 64) - 1
+        for length, shift in ((0, 0), (7, 0), (8, 64), (8, 0), (9, 0), (64, 0)):
+            case = {"id": "geometry", "entry": CYC_EXPORT, "output_index": 3,
+                    "args": (mask, 3, shift, bytearray(b"\x96" * length))}
+            for alignment in range(8):
+                good = cyc_observation(case, alignment, self.functions, self.subject)
+                self.functions["validate_observation"](case, alignment, good, self.subject)
+                root = good["roots"][0]
+                before, after = bytes.fromhex(root["before_hex"]), bytes.fromhex(root["after_hex"])
+                variants = []
+                for position in {0, 31 + alignment, len(after) - 1,
+                                 min(32 + alignment, len(after) - 1)}:
+                    bad = bytearray(after); bad[position] ^= 1
+                    variants.append(dict(root, after_hex=bad.hex()))
+                bad = bytearray(before); bad[-1] ^= 1
+                variants.extend((dict(root, before_hex=bad.hex()), dict(root, index=0),
+                                 dict(root, address=root["address"] + 1),
+                                 dict(root, allocation_address=-1),
+                                 dict(root, address=(1 << 64) + root["address"])))
+                for changed in variants:
+                    with self.assertRaises(AssertionError):
+                        self.functions["validate_observation"](
+                            case, alignment, dict(good, roots=[changed]), self.subject)
+                for changed in (dict(good, roots=[]), dict(good, roots=[root, root]),
+                                dict(good, alignment=(alignment + 1) % 8)):
+                    with self.assertRaises(AssertionError):
+                        self.functions["validate_observation"](case, alignment, changed, self.subject)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_cyc_machine_functions_and_five_word_marshal_are_unchanged(self):
+        old_nodes = [node for node in ast.parse(self.ancestor).body
+                     if isinstance(node, (ast.FunctionDef, ast.ClassDef))]
+        for node in old_nodes:
+            if node.name not in {"source_paths", "campaign_alignments"}:
+                self.assertEqual(complete_block(self.current, node.name),
+                                 complete_block(self.ancestor, node.name), node.name)
+        self.assertEqual(len(old_nodes), len([node for node in ast.parse(self.current).body
+                                             if isinstance(node, (ast.FunctionDef, ast.ClassDef))]))
+        for name in ("run_host", "verify_host", "loaded_exports", "GuardedRoot",
+                     "validate_observation", "inspect_object", "text_binding",
+                     "measure_stack", "build", "verify_build"):
+            self.assertEqual(complete_block(self.current, name), complete_block(self.ancestor, name))
+        export, = self.subject["exports"]
+        self.assertEqual(sum(2 if code in (6, 7) else 1 for code in export["parameter_codes"]), 5)
+        self.assertEqual([index for index, code in enumerate(export["parameter_codes"])
+                          if code in (6, 7)], [3])
+        self.assertIn("function.restype = ctypes.c_uint64", complete_block(self.current, "loaded_exports"))
+        self.assertNotIn("ctypes.c_bool", self.current)
+        self.assertEqual(check_gnu_link_command_contract(self.helper.decode())["recorded_argument_count"], 10)
+
+    def test_actual_cyc_six_branch_launcher_has_complete_inverse(self):
+        current = (ROOT / CYC_LAUNCHER).read_text()
+        parent = restore_cyc_text(current, CYC_LAUNCHER_EDITS, CYC_LAUNCHER_GIT,
+                                  CYC_LAUNCHER_PARENT_GIT)
+        self.assertEqual(parent, (ROOT / CLOCK_LAUNCHER).read_text())
+        old_components = literal_assignment(parent, "COMPONENTS")
+        new_components = literal_assignment(current, "COMPONENTS")
+        self.assertEqual({name: new_components[name] for name in old_components}, old_components)
+        self.assertEqual(set(new_components) - set(old_components), {CYC_COMPONENT})
+        config = new_components[CYC_COMPONENT]
+        self.assertEqual(config["tests"], [["tests/test_linux_clocksource_cyc2ns_v1.py",
+                                            "ClocksourceCyc2nsTests", 14]])
+        self.assertEqual((config["expected_tests"], config["expected_vectors"]), (14, 4964))
+        self.assertEqual(config["source_commit"], "f955b63efb95b891090e258785383ce2fcad6728")
+        self.assertEqual(set(config["input_paths"]), set(CYC_SOURCE_PINS))
+        old_pins = literal_assignment(parent, "SOURCE_PIN_TABLE")
+        new_pins = literal_assignment(current, "SOURCE_PIN_TABLE")
+        self.assertEqual({name: new_pins[name] for name in old_pins}, old_pins)
+        self.assertEqual(len(new_pins), 90)
+        self.assertEqual(sum(row["expected_tests"] for row in new_components.values()), 96)
+        self.assertEqual(sum(row["expected_vectors"] for row in new_components.values()), 58184)
+        for name in ("under", "identity", "emit_json", "require_root_output", "read_inputs",
+                     "inventory", "copy_stage", "exact_tests"):
+            self.assertEqual(complete_block(current, name), complete_block(parent, name))
+        for name in ("run_controls", "main"):
+            actual, ancestor = complete_block(current, name), complete_block(parent, name)
+            replacements = [edit for edit in CYC_LAUNCHER_EDITS if edit["new"] in actual]
+            self.assertEqual(len(replacements), 1)
+            self.assertEqual(actual.replace(replacements[0]["new"], replacements[0]["old"], 1), ancestor)
+
+    def test_actual_cyc_launcher_stages_exact_22_inputs_and_rejects_changes(self):
+        current = (ROOT / CYC_LAUNCHER).read_text()
+        config = literal_assignment(current, "COMPONENTS")[CYC_COMPONENT]
+        pins = {name: literal_assignment(current, "SOURCE_PIN_TABLE")[name]
+                for name in config["input_paths"]}
+        self.assertEqual(pins, CYC_SOURCE_PINS)
+        functions = pure_leaf_entry_filesystem(current)
+        with tempfile.TemporaryDirectory(prefix="cyc2ns-entry-", dir=OUTPUT) as folder:
+            base = Path(folder).resolve()
+            before, buffers = functions["read_inputs"](ROOT, pins)
+            stage = base / "HeptaKernel"
+            staged = functions["copy_stage"](ROOT, stage, before, buffers, pins)
+            self.assertEqual(functions["inventory"](stage, pins), set(pins))
+            self.assertEqual({name: {key: row[key] for key in ("bytes", "sha256", "git_blob", "mode")}
+                              for name, row in staged.items()}, pins)
+            for path, class_name, count in config["tests"]:
+                self.assertEqual(len(functions["exact_tests"](buffers[path], class_name, count)), 14)
+            victim = stage / "src/linux_clocksource_cyc2ns_v1.hepta"
+            raw = victim.read_bytes(); victim.write_bytes(raw + b"\n")
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.write_bytes(raw); victim.chmod(0o600)
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.chmod(0o644)
+            extra = stage / "not-declared"
+            extra.write_bytes(b"x")
+            with self.assertRaises(ValueError):
+                functions["inventory"](stage, pins)
+            extra.unlink()
+            self.assertEqual(set(functions["read_inputs"](stage, pins)[0]), set(pins))
+        # This control validates entry configuration/staging only, not 14 repeated HIA tests.
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_cyc_make_workflow_have_complete_inverse_and_trigger_coverage(self):
+        make = (ROOT / "tools/linux_time64_native.mk").read_text()
+        workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+        old_make = restore_cyc_text(make, CYC_MAKE_EDITS, CYC_MAKE_GIT, CYC_MAKE_PARENT_GIT)
+        old_workflow = restore_cyc_text(workflow, CYC_WORKFLOW_EDITS, CYC_WORKFLOW_GIT,
+                                        CYC_WORKFLOW_PARENT_GIT)
+        recipe = ('test-linux-time64-clocksource_cyc2ns-source:\n'
+                  '\t$(call time64_alias_logged,clocksource-cyc2ns-source,tools/run_linux_ktime_leaf_checks.py'
+                  ' --component clocksource_cyc2ns --output "$(TIME64_NATIVE_WORK)/clocksource-cyc2ns-source")\n')
+        self.assertEqual(make.count(recipe), 1)
+        self.assertEqual(make[make.index("build-linux-time64-native:\n"):],
+                         old_make[old_make.index("build-linux-time64-native:\n"):])
+        self.assertEqual(complete_block((ROOT / CYC_LAUNCHER).read_text(), "main").count(
+            "sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode"), 1)
+        new_filters = {"tests/linux_reference/clocksource_cyc2ns_locked/**",
+                       "tests/fixtures/linux_clocksource_cyc2ns_native_integration/**"}
+        for event in ("push", "pull_request"):
+            current = clock_workflow_patterns(workflow, event)
+            previous = clock_workflow_patterns(old_workflow, event)
+            self.assertEqual([path for path in current if path not in new_filters], previous)
+            self.assertTrue(new_filters <= set(current))
+            for relative in {path.relative_to(ROOT).as_posix() for path in cyc_inputs()}:
+                self.assertTrue(any(github_path_pattern(relative, pattern) for pattern in current),
+                                (event, relative))
+        self.assertEqual(workflow.count(", clocksource_cyc2ns]"), 1)
+        self.assertEqual(workflow[workflow.index("\npermissions:\n"):].replace(
+            ", clocksource_cyc2ns]", "]", 1), old_workflow[old_workflow.index("\npermissions:\n"):])
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_cyc_input_identities_and_independent_adapter_route(self):
+        for relative, pin in {**CYC_SOURCE_PINS, **CYC_EXTRA_PINS, **CYC_CURRENT_FILES}.items():
+            path = ROOT / relative
+            self.assertTrue(path.resolve() == path and path.is_file() and not path.is_symlink())
+            raw = path.read_bytes()
+            self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                              "git_blob": static.git_blob(raw),
+                              "mode": stat.S_IMODE(path.stat().st_mode)}, pin, relative)
+        self.assertEqual(len(cyc_inputs()), 144)
+        self.assertEqual(len(cyc_prior_methods(Path(__file__).read_text())), 66)
+        adapter_source = (ROOT / "tests/linux_clocksource_cyc2ns_native_cases.py").read_text()
+        self.assertIn('return source_reference.expected(case)', complete_block(adapter_source, "expected"))
+        self.assertIn('source_cases.selected_cases()', complete_block(adapter_source, "selected_cases"))
+        self.assertNotIn("linux_time64_native", adapter_source)
+        model = self.subject["reference"]
+        for row in self.rows:
+            initial = self.functions["encoded_arguments"](row["args"])
+            self.assertEqual(self.subject["cases"].expected(row), model.expected(row))
+            self.assertEqual(self.functions["encoded_arguments"](row["args"]), initial)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
 def main():
     global OUTPUT
     parser = argparse.ArgumentParser(description=__doc__)
@@ -4021,17 +4765,31 @@ def main():
     OUTPUT = args.output.resolve()
     assert OUTPUT == args.output and not OUTPUT.is_relative_to(ROOT) and not ROOT.is_relative_to(OUTPUT)
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
-    before = clock_snapshot()
+    before = cyc_snapshot()
     historical = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
     added = unittest.defaultTestLoader.loadTestsFromTestCase(ThreeLeafIntegrationControls)
     assert historical.countTestCases() == 45 and added.countTestCases() == 11
     clock = unittest.defaultTestLoader.loadTestsFromTestCase(ClocksourceIntegrationControls)
     assert clock.countTestCases() == 10
-    suite = unittest.TestSuite((historical, added, clock))
-    assert suite.countTestCases() == 66
+    cyc = unittest.defaultTestLoader.loadTestsFromTestCase(Cyc2nsIntegrationControls)
+    assert cyc.countTestCases() == 12
+    import os
+    adapter_output = OUTPUT / "adapter-temporary"
+    adapter_output.mkdir(mode=0o700)
+    previous_adapter_output = os.environ.get("HEPTA_CYC2NS_ADAPTER_OUTPUT")
+    os.environ["HEPTA_CYC2NS_ADAPTER_OUTPUT"] = str(adapter_output)
+    import test_linux_clocksource_cyc2ns_native_cases as cyc_adapter_tests
+    adapter = unittest.defaultTestLoader.loadTestsFromTestCase(
+        cyc_adapter_tests.ClocksourceCyc2nsNativeAdapterTests)
+    assert adapter.countTestCases() == 14
+    suite = unittest.TestSuite((historical, added, clock, cyc, adapter))
+    assert suite.countTestCases() == 92
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    after = clock_snapshot()
+    after = cyc_snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
+    adapter_evidence_path = OUTPUT / "cyc2ns-adapter-model-evidence.json"
+    static.write_json(adapter_evidence_path, cyc_adapter_tests.EVIDENCE)
+    adapter_evidence_raw = adapter_evidence_path.read_bytes()
     report = {"schema": "heptakernel.time64-static-admission-source-controls.v1",
               "status": "PASS" if result.wasSuccessful() else "FAIL",
               "tests": result.testsRun, "failures": len(result.failures), "errors": len(result.errors),
@@ -4040,14 +4798,34 @@ def main():
               "source_inputs": before, "source_inputs_unchanged": True,
               "actual_forbidden_execution_events": ACTUAL_EXECUTION_EVENTS,
               "synthetic_load_event_controls_only": True,
-              "source_revision": "clocksource-delta-native-ci-integration-source-r1",
+              "source_revision": "clocksource-cyc2ns-native-integration-source-r1",
+              "retained_clocksource_control_methods_whole": 66,
+              "new_cyc2ns_integration_controls": 12,
+              "new_cyc2ns_adapter_model_controls": 14,
+              "cyc2ns_original_source14_reexecuted": False,
+              "cyc2ns_corpus_vectors": 4964 if result.wasSuccessful() else None,
+              "cyc2ns_synthetic_observer": CYC_SYNTHETIC_EVIDENCE,
+              "cyc2ns_adapter_evidence": {
+                  "path": str(adapter_evidence_path), "bytes": len(adapter_evidence_raw),
+                  "sha256": static.sha(adapter_evidence_raw),
+                  "git_blob": static.git_blob(adapter_evidence_raw),
+                  "mode": stat.S_IMODE(adapter_evidence_path.stat().st_mode)},
+              "cyc2ns_adapter_output": {"previous": previous_adapter_output,
+                                        "active": str(adapter_output)},
+              "cyc2ns_actual_native_calls": 0,
+              "cyc2ns_native_plan_calls": 39712,
+              "cyc2ns_native_plan_journal_events": 79424,
+              "cyc2ns_native_plan_alignments": list(range(8)),
+              "clock_native_parent_git": CLOCK_NATIVE_GIT,
+              "historical_launcher_fixture": CLOCK_LAUNCHER,
+              "current_launcher_git": CYC_LAUNCHER_GIT,
               "retained_order_whole_control_methods": 44,
               "order_make_control_methods_extended": 1,
               "retained_three_leaf_whole_control_methods": 11,
               "new_clocksource_integration_controls": 10,
-              "historical_control_scope": "55 complete retained methods on exact byte-inverted native ancestors; one Make/CI method explicitly extended on current files; current static helper unchanged",
-              "current_candidate_control_scope": "10 controls on actual clocksource candidate/unchanged three-leaf contracts and five-branch fixed-input launcher plus current Make/CI extension",
-              "current_native_git": CLOCK_NATIVE_GIT,
+              "historical_control_scope": "All 66 preceding methods retained byte for byte; explicit complete native/Make/workflow ancestors and exact five-branch launcher data fixture; actual static helper unchanged",
+              "current_candidate_control_scope": "12 current cyc2ns contract/observer/CI methods plus 14 independent adapter/model methods; 39712 synthetic observations are not native calls",
+              "current_native_git": CYC_NATIVE_GIT,
               "three_leaf_native_parent_git": THREE_NATIVE_GIT,
               "clock_source_pins": CLOCK_SOURCE_PINS,
               "clock_model_vectors": 19900 if result.wasSuccessful() else None,
@@ -4102,7 +4880,7 @@ def main():
               "jiffies_pins": static.JIFFIES_PINS,
               "complete_frozen_r5_native_inverse": True if result.wasSuccessful() else None,
               "preserved_frozen_r5_native_git": PREVIOUS_STATIC_NATIVE_GIT,
-              "source_scope": "Explicit source-control inventory: previous 105 plus five-branch pinned files, clock adapter, current integration doc, complete prior controls data and fixed launcher. No complete native or launcher module import; named pure data/filesystem functions and independent models only. No measured native build closure.",
+              "source_scope": "Explicit 144-path control inventory derived from the full previous129 and original cyc2ns22, current adapter/controls/doc and two exact historical fixtures. No complete generic or launcher module import; named pure value/data/filesystem functions and independent models only. Source14 is not repeated and native build closure is not yet measured.",
               "preserved_external_baseline_git": BASE_NATIVE_GIT,
               "preserved_external_validator_git": ORDINARY_ELF_GIT,
               "component_abis": COMPONENT_ABIS,

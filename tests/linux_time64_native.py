@@ -55,6 +55,7 @@ COMPONENTS = {
     "ktime_add_safe": "linux_ktime_add_safe_v1",
     "ktime_delta": "linux_ktime_delta_v1",
     "clocksource_delta": "linux_clocksource_delta_v1",
+    "clocksource_cyc2ns": "linux_clocksource_cyc2ns_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
@@ -63,6 +64,7 @@ CORPUS_MODULES = {
     "ktime_set": ("linux_ktime_set_native_cases", "linux_ktime_set_native_cases"),
     "ktime_delta": ("linux_ktime_delta_native_cases", "linux_ktime_delta_native_cases"),
     "clocksource_delta": ("linux_clocksource_delta_native_cases", "linux_clocksource_delta_native_cases"),
+    "clocksource_cyc2ns": ("linux_clocksource_cyc2ns_native_cases", "linux_clocksource_cyc2ns_v1_reference"),
 }
 
 
@@ -436,6 +438,8 @@ def source_paths(subject):
     paths.update(ktime_set_add_safe_author_data_paths(subject))
     paths.update(ktime_delta_author_data_paths(subject))
     paths.update(clocksource_delta_author_data_paths(subject))
+    if subject["name"] == "clocksource_cyc2ns":
+        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
@@ -813,6 +817,8 @@ def guard(index, side, length):
 
 
 def campaign_alignments(subject):
+    if subject.get("name") == "clocksource_cyc2ns":
+        return (0, 1, 2, 3, 4, 5, 6, 7)
     return ALIGNMENTS if any(code in (6, 7) for row in subject["exports"]
                              for code in row["parameter_codes"]) else (0,)
 

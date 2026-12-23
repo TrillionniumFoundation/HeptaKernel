@@ -222,6 +222,45 @@ COMPONENTS = {
       "tools/author_linux_clocksource_delta_v1.py"
     ],
     "expected_tests": 9
+  },
+  "clocksource_cyc2ns": {
+    "tests": [
+      [
+        "tests/test_linux_clocksource_cyc2ns_v1.py",
+        "ClocksourceCyc2nsTests",
+        14
+      ]
+    ],
+    "expected_vectors": 4964,
+    "text_module": "linux_clocksource_cyc2ns_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json",
+      "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json",
+      "docs/native-linux-clocksource-cyc2ns-v1.md",
+      "src/linux_clocksource_cyc2ns_v1.hepta",
+      "src/linux_time64_values_v1.hepta",
+      "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+      "tests/linux_clocksource_cyc2ns_v1_cases.py",
+      "tests/linux_clocksource_cyc2ns_v1_reference.py",
+      "tests/linux_clocksource_cyc2ns_v1_text.py",
+      "tests/linux_clocksource_delta_v1_text.py",
+      "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/test_linux_clocksource_cyc2ns_v1.py",
+      "tools/author_linux_clocksource_cyc2ns_v1.py"
+    ],
+    "expected_tests": 14,
+    "source_commit": "f955b63efb95b891090e258785383ce2fcad6728"
   }
 }
 SOURCE_PIN_TABLE = {
@@ -704,6 +743,66 @@ SOURCE_PIN_TABLE = {
     "mode": 420,
     "sha256": "570ac1de2b491bd34b5c244a935237ad1eb1a095f2b0dbf889e7d2e823cb478e",
     "git_blob": "17eb8b57517789bab0993a4ead7550fa499fde48"
+  },
+  "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json": {
+    "bytes": 2973,
+    "mode": 420,
+    "sha256": "bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150",
+    "git_blob": "bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500"
+  },
+  "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json": {
+    "bytes": 5298,
+    "mode": 420,
+    "sha256": "343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c",
+    "git_blob": "9de6dd9520106f10184076fedc438be8d8f197f5"
+  },
+  "docs/native-linux-clocksource-cyc2ns-v1.md": {
+    "bytes": 7006,
+    "mode": 420,
+    "sha256": "2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7",
+    "git_blob": "553bdbd844eff25d49d9981e1c745eb745a3ea1e"
+  },
+  "src/linux_clocksource_cyc2ns_v1.hepta": {
+    "bytes": 3211,
+    "mode": 420,
+    "sha256": "9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6",
+    "git_blob": "e750186f18bfbd4c9b5db7e8a6991291c17f4e3e"
+  },
+  "tests/linux_clocksource_cyc2ns_v1_cases.py": {
+    "bytes": 2777,
+    "mode": 420,
+    "sha256": "91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9",
+    "git_blob": "ac782f53bba52ea87aa9e17e00136189eead2cd7"
+  },
+  "tests/linux_clocksource_cyc2ns_v1_reference.py": {
+    "bytes": 1494,
+    "mode": 420,
+    "sha256": "c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531",
+    "git_blob": "2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3"
+  },
+  "tests/linux_clocksource_cyc2ns_v1_text.py": {
+    "bytes": 13476,
+    "mode": 420,
+    "sha256": "11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3",
+    "git_blob": "eb5c47d4fda3972517bf62c676fcf30f2bc0f705"
+  },
+  "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h": {
+    "bytes": 11900,
+    "mode": 420,
+    "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97",
+    "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56"
+  },
+  "tests/test_linux_clocksource_cyc2ns_v1.py": {
+    "bytes": 27543,
+    "mode": 420,
+    "sha256": "5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021",
+    "git_blob": "1a2b99a94760fa942e415792258f988a723835a7"
+  },
+  "tools/author_linux_clocksource_cyc2ns_v1.py": {
+    "bytes": 19766,
+    "mode": 420,
+    "sha256": "d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4",
+    "git_blob": "b97fa4f9c8b64f8576873ed9db19149e17f481ba"
   }
 }
 
@@ -905,7 +1004,7 @@ def run_controls(root, output, driver_before, component):
     sys.addaudithook(audit)
     report = {
         "schema": SCHEMA, "status": "FAIL", "root": str(root), "stage": str(stage),
-        "output": str(output), "published_commit": SOURCE_COMMIT, "component": component,
+        "output": str(output), "published_commit": config.get("source_commit", SOURCE_COMMIT), "component": component,
         "original_inputs": before, "stage_inputs_before": staged_before,
         "source_input_count": len(pins), "driver_before": driver_before,
         "test_names": names, "expected_tests": expected_tests,
@@ -1042,7 +1141,7 @@ def main():
     emit_json(output / "invocation.json", {
         "executable": sys.executable, "argv": sys.argv, "cwd": str(Path.cwd()),
         "root": str(root), "output": str(output), "driver": driver_before,
-        "component": args.component, "source_snapshot": SOURCE_COMMIT,
+        "component": args.component, "source_snapshot": COMPONENTS[args.component].get("source_commit", SOURCE_COMMIT),
         "bytecode_cache": {"previous_prefix": previous_pycache_prefix,
                            "active_prefix": sys.pycache_prefix,
                            "dont_write_bytecode": sys.dont_write_bytecode,
