@@ -1,0 +1,67 @@
+{
+  "candidate": {
+    "bytes": 11939,
+    "git_blob": "fb573839e206775e996fd880ea8a4ec289c1fcd0",
+    "sha256": "eda8d5b5e04fd1ff3c96c57d024bd9c0fb00b63a0cafb80382c881f6db55e54d"
+  },
+  "edits": [
+    {
+      "new": "\"\"\"Run the frozen clock multiplier/shift source and interpreter suites.\"\"\"",
+      "old": "\"\"\"Run one frozen supplied-value composition source suite.\"\"\""
+    },
+    {
+      "new": "assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and not path.is_symlink()",
+      "old": "assert stat.S_ISREG(before.st_mode) and not path.is_symlink()"
+    },
+    {
+      "new": "assert data[\"source_root\"]==str(root) and len(pins)==24",
+      "old": "assert data[\"source_root\"]==str(root) and len(pins)==31"
+    },
+    {
+      "new": "    before=inventory(root,pins)\n    snapshot=output/\"inputs\";snapshot.mkdir(mode=0o700)\n    for name,pin in sorted(pins.items()):\n        path=snapshot/name;path.parent.mkdir(parents=True,exist_ok=True)\n        raw,row=stable(root/name);assert row==pin\n        write(path,raw);path.chmod(pin[\"mode\"]);assert stable(path)[1]==pin\n    work=output/\"source-refusals\";work.mkdir(mode=0o700)\n    temporary=output/\"temporary\";temporary.mkdir(mode=0o700)\n    os.environ[\"HEPTA_CLOCK_MULT_CONTROL_WORK\"]=str(work)\n    os.environ[\"TMPDIR\"]=str(temporary)\n",
+      "old": "    before=inventory(root,pins)\n"
+    },
+    {
+      "new": "\"schema\":\"heptakernel.clock-mult-shift-source-controls.v1\"",
+      "old": "\"schema\":\"heptakernel.clocksource-elapsed-source-controls.v1\""
+    },
+    {
+      "new": "\"source_inventory_count\":24,\"source_refusal_workspace\":str(work),\"TMPDIR\":str(temporary)",
+      "old": "\"source_inventory_count\":31"
+    },
+    {
+      "new": "forbidden={\"ctypes\",\"cffi\",\"socket\",\"multiprocessing\",\"mmap\",\"subprocess\",\"linux_time64_native\"}",
+      "old": "forbidden={\"ctypes\",\"cffi\",\"socket\",\"multiprocessing\",\"linux_time64_native\"}"
+    },
+    {
+      "new": "    module=None;author_module=None;result=None",
+      "old": "    module=None;result=None"
+    },
+    {
+      "new": "                author_module=importlib.import_module(\"test_author_linux_clock_mult_shift_v1\")\n                module=importlib.import_module(\"test_linux_clock_mult_shift_v1\")\n                author_suite=unittest.defaultTestLoader.loadTestsFromTestCase(author_module.ClockMultShiftAuthorControls)\n                model_suite=unittest.defaultTestLoader.loadTestsFromTestCase(module.ClockMultShiftControls)\n                assert author_suite.countTestCases()==10 and model_suite.countTestCases()==14\n                suite=unittest.TestSuite((author_suite,model_suite))\n                assert suite.countTestCases()==24",
+      "old": "                module=importlib.import_module(\"test_linux_clocksource_elapsed_v1\")\n                suite=unittest.defaultTestLoader.loadTestsFromTestCase(module.ElapsedSourceTests)\n                assert suite.countTestCases()==10"
+    },
+    {
+      "new": "        assert result.wasSuccessful() and result.testsRun==24 and not result.skipped\n        assert len(module.CORPUS_OBSERVATIONS)==2178\n        assert len(module.MUTANT_OBSERVATIONS)==16 and len(module.GOLDEN_OBSERVATIONS)==160\n        assert len(module.DIVIDER_OBSERVATIONS)==81 and len(module.LITERAL_GOLDENS)==20\n        assert len(module.PARSER_OBSERVATIONS)==18 and len(author_module.SOURCE_REFUSALS)==6\n        report[\"test_groups\"]={\"author_source\":10,\"model_interpreter\":14}",
+      "old": "        assert result.wasSuccessful() and result.testsRun==10 and not result.skipped\n        assert len(module.OBSERVATIONS)==25059\n        assert len(module.MUTANTS)==12 and len(module.MODEL_WITNESSES)==3\n        assert len(module.PARSER_REFUSALS)==11 and len(module.GOLDENS)==15"
+    },
+    {
+      "new": "        groups=[(\"corpus-observations.jsonl\",\"CORPUS_OBSERVATIONS\"),\n                (\"literal-goldens.jsonl\",\"GOLDEN_OBSERVATIONS\"),\n                (\"text-mutants.jsonl\",\"MUTANT_OBSERVATIONS\"),\n                (\"divider-states.jsonl\",\"DIVIDER_OBSERVATIONS\"),\n                (\"properties.jsonl\",\"PROPERTY_OBSERVATIONS\"),\n                (\"parser-refusals.jsonl\",\"PARSER_OBSERVATIONS\")]",
+      "old": "        groups=[(\"observations.jsonl\",\"OBSERVATIONS\"),(\"text-mutants.jsonl\",\"MUTANTS\"),\n                (\"wrong-algorithm-witnesses.jsonl\",\"MODEL_WITNESSES\"),\n                (\"parser-refusals.jsonl\",\"PARSER_REFUSALS\")]"
+    },
+    {
+      "new": "        report[\"text_interpreter_counters\"]=module.vm.COUNTERS\n        report[\"literal_goldens\"]=len(module.LITERAL_GOLDENS)\n        if author_module is not None:\n            report[\"source_refusals\"]=author_module.SOURCE_REFUSALS",
+      "old": "        report[\"text_interpreter_counters\"]={\n            \"composition\":module.vm.COUNTERS,\n            \"delta\":getattr(module.vm.delta_vm,\"COUNTERS\",{}),\n            \"cyc2ns\":getattr(module.vm.cyc_vm,\"COUNTERS\",{})}\n        report[\"literal_goldens\"]=len(module.GOLDENS)"
+    },
+    {
+      "new": "\"case_vectors\":report.get(\"evidence\",{}).get(\"CORPUS_OBSERVATIONS\",{}).get(\"rows\",0)",
+      "old": "\"case_vectors\":report.get(\"evidence\",{}).get(\"OBSERVATIONS\",{}).get(\"rows\",0)"
+    }
+  ],
+  "parent": {
+    "bytes": 10567,
+    "git_blob": "7d88d4fba18bb49e430039c77b54ce00bc69752a",
+    "sha256": "51d167dfec0842e3fe22b48bfbb40feb9f92e740b9c3594e829a7f42a667d93c"
+  },
+  "whole_forward_and_inverse_equal": true
+}

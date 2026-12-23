@@ -1,0 +1,126 @@
+{
+  "schema": "heptakernel.clock-mult-shift-independent-readonly-math-review.v1",
+  "scope": "Read-only source and independent exact-integer arithmetic. No project test functions, interpreter, compiler, decoder, gate, library or subject executed.",
+  "inputs": [
+    {
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-source-draft-r1/HeptaKernel/src/linux_clock_mult_shift_v1.hepta",
+      "bytes": 7477,
+      "sha256": "89c205de952eff96722cbe0d596080c013a66def2e87b147e42d673a3eb690b8",
+      "git_blob": "7e7b7566ef3f00537c5babc121589009bb2ca459"
+    },
+    {
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-source-draft-r1/HeptaKernel/tests/linux_clock_mult_shift_v1_cases.py",
+      "bytes": 1878,
+      "sha256": "7ce0b434f180da6f319f88517af09f472d1873e4609d9706a1a6bf36b0f68d24",
+      "git_blob": "f07e587a52ca8e573c9b0bb79b4b18833ef5aee2"
+    },
+    {
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-source-draft-r1/HeptaKernel/tests/linux_clock_mult_shift_v1_reference.py",
+      "bytes": 1554,
+      "sha256": "f5e2388c0ae41db17e69033e6fd705c6f490f634b34cf43fa0d537a03a18329a",
+      "git_blob": "8a07c814c2b8bc602c8b06dece66e48fa24ee806"
+    },
+    {
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-source-draft-r1/HeptaKernel/tests/linux_reference/clock_mult_shift_locked/kernel/time/clocksource.c",
+      "bytes": 44001,
+      "sha256": "b5000d02b088d5e6c72a2059d81499daeed0bb488e26e4cbbd7f8364ed89a217",
+      "git_blob": "58c0ca11cdc5a5923632c9ef10e0a9f7cf798fb5"
+    }
+  ],
+  "findings": [
+    "No concrete arithmetic mismatch found in this draft HIA/reference/corpus seam.",
+    "Normalized from must be nonzero. Other two inputs and from are low32; shape is checked before normalization and output publication.",
+    "Range high <= 2^32-2, hence its bit length is 0..32 and accuracy remains 0..32.",
+    "Trial shifts are exactly 32 through 1. On complete failure Linux publishes sft=0 and the quotient calculated for shift=1; the draft preserves that quotient and truncates mult to low32.",
+    "Maximum numerator is (2^32-1)*2^32 + floor((2^32-1)/2) = 2^64-2^31-1, so the intended unsigned numerator never overflows despite wrapped operators.",
+    "The restoring divider maintains remainder < divisor, and its trial remainder <= 2*divisor-1 <= 2^33-3. Indices 63..0 are valid, quotient construction remains within u64.",
+    "At accuracy=0 only quotient0 succeeds; no shift by64 or unsigned accuracy underflow occurs."
+  ],
+  "literal_checks": [
+    {
+      "from": "1",
+      "to": "1",
+      "maxsec": "0",
+      "accuracy": 32,
+      "mult": "2147483648",
+      "shift": 31,
+      "checked_quotient": "2147483648",
+      "next_higher_quotient": "4294967296"
+    },
+    {
+      "from": "2",
+      "to": "1",
+      "maxsec": "1",
+      "accuracy": 32,
+      "mult": "2147483648",
+      "shift": 32,
+      "checked_quotient": "2147483648",
+      "next_higher_quotient": null
+    },
+    {
+      "from": "1",
+      "to": "4294967295",
+      "maxsec": "0",
+      "accuracy": 32,
+      "mult": "4294967294",
+      "shift": 0,
+      "checked_quotient": "8589934590",
+      "next_higher_quotient": null
+    },
+    {
+      "from": "4294967295",
+      "to": "4294967295",
+      "maxsec": "4294967295",
+      "accuracy": 0,
+      "mult": "2",
+      "shift": 0,
+      "checked_quotient": "2",
+      "next_higher_quotient": null
+    },
+    {
+      "from": "4294967295",
+      "to": "1",
+      "maxsec": "4294967295",
+      "accuracy": 0,
+      "mult": "0",
+      "shift": 30,
+      "checked_quotient": "0",
+      "next_higher_quotient": "1"
+    },
+    {
+      "from": "19200000",
+      "to": "1000000000",
+      "maxsec": "600",
+      "accuracy": 30,
+      "mult": "873813333",
+      "shift": 24,
+      "checked_quotient": "873813333",
+      "next_higher_quotient": "1747626667"
+    },
+    {
+      "from": "32768",
+      "to": "1000000000",
+      "maxsec": "600",
+      "accuracy": 32,
+      "mult": "4000000000",
+      "shift": 17,
+      "checked_quotient": "4000000000",
+      "next_higher_quotient": "8000000000"
+    },
+    {
+      "from": "24000000",
+      "to": "1000000000",
+      "maxsec": "3600",
+      "accuracy": 27,
+      "mult": "87381333",
+      "shift": 21,
+      "checked_quotient": "87381333",
+      "next_higher_quotient": "174762667"
+    }
+  ],
+  "qualification_credit": {
+    "new_project_tests": 0,
+    "new_machine_execution": 0
+  },
+  "text_review_only": true
+}

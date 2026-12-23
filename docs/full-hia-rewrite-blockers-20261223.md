@@ -76,14 +76,34 @@ campaigns, separate from the native call counts above. The independently
 implemented [clocksource_cyc2ns leaf](../validation/linux-clocksource-cyc2ns-v1-20261223/source-r1/README.md)
 passes 14 source tests and 4,964 vectors, including u32 multiplier/shift
 normalization, wrapped u64 multiplication, all valid shifts and complete output
-preservation on refusal. Its native execution is the next component edge.
+preservation on refusal. Its [shared integration source campaign](../validation/native-linux-clocksource-cyc2ns-integration-20261223/source-r2/README.md)
+subsequently passes 92 controls, preserving the first failed revision and all
+39,712 synthetic alignment observations. The exact remote workflow at
+`39ee5aac` now passes the new component job with the other 14 jobs. The
+independent ordinary-host campaign retains its own build and call evidence.
+
+The [elapsed composition](../validation/native-linux-clocksource-elapsed-v1-20261223/source-r1/README.md)
+passes ten source tests and 25,059 supplied-value cases. Its native-support
+source controls pass 23 tests. The subsequent [three-object build](../validation/native-linux-clocksource-elapsed-v1-20261223/native-build-r1/README.md)
+qualifies the complete 4,932-byte linked text, two provider relocations and
+12,496-byte stack requirement within the fixed 65,536-byte policy. The original
+host launch is recorded as UNKNOWN until authoritative execution evidence is
+available; no planned public calls are counted as completed.
+
+The [clock multiplier/shift source increment](../validation/native-linux-clock-mult-shift-v1-20261223/source-r1/README.md)
+passes 24 source/model/actual-HIA-text controls, 2,178 corpus vectors,
+160 literal observations and 81 complete divider traces. It preserves Linux's
+shift-zero fallback with the final shift-one quotient. This source qualification
+adds no native, clock-hardware or syscall execution.
 
 The [earlier remote time64 checkpoint](../validation/linux-time64-ci-d2fecbfd-20261223/README.md)
 retains nine successful workflow jobs at `d2fecbfd`. The subsequent
 [13-component checkpoint](../validation/linux-time64-ci-90ea03b1-20261223/README.md)
 records all 14 jobs successful at `90ea03b1`, including the separate readonly-alias
 job. Original complete API run and jobs responses are preserved for both.
-Later source candidates require their own successful workflow conclusion.
+The next [14-component checkpoint](../validation/linux-time64-ci-39ee5aac-20261223/README.md)
+records all 15 jobs successful at `39ee5aac`, including readonly-alias.
+Qualification remains tied to each exact workflow source candidate.
 
 The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
 existing eight-object graph. Its 225 independent cases exercise the ordinary
@@ -99,7 +119,7 @@ default-runtime syscall routing remain integration edges.
 | Typed openat to descriptor lifecycle | Three bounded native init/open/read/dup/close/reuse flows now pass on retained allocations; general descriptor limits, interleaving, permissions and syscall integration remain open |
 | Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
 | Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
-| Local validation to CI | 14 jobs pass at `90ea03b1`; subsequent component integration requires its own successful workflow conclusion at the exact candidate |
+| Local validation to CI | 15 jobs pass at `39ee5aac`; subsequent source candidates retain their own exact workflow acceptance requirement |
 
 ## Whole-system gate map
 

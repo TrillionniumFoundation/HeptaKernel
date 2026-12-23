@@ -1,0 +1,83 @@
+{
+  "complete_parent_restored": true,
+  "derived_function": {
+    "bytes": 1964,
+    "git_blob": "f2a18fc92904752a71ae60ab9b21b9a4659506cf",
+    "sha256": "2c637489d85922e2d84c2fd246fd20afbf5b339c0adf0358281728d08bcecda9"
+  },
+  "derived_function_text": "fn clock_mult_shift_div_u64_u32(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64,divisor:u64)\n  bit_count:u64 = const() {\"value\":64}\n  initial_quotient:u64 = const() {\"value\":0}\n  initial_remainder:u64 = const() {\"value\":0}\n  jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)\nblock loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)\n  zero:u64 = const() {\"value\":0}\n  more:bool = compare.gt(loop_index,zero)\n  branch more next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder) done(loop_quotient)\nblock next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)\n  one:u64 = const() {\"value\":1}\n  two:u64 = const() {\"value\":2}\n  next_index:u64 = int.sub.wrap(bit_index,one)\n  shifted_value:u64 = int.shr.checked(bit_value,next_index)\n  digit:u64 = bit.and(shifted_value,one)\n  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)\n  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)\n  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)\n  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)\n  branch takes_one subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate) keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)\nblock subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)\n  subtract_one:u64 = const() {\"value\":1}\n  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)\n  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)\n  jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)\nblock keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)\n  jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)\nblock done(done_quotient:u64)\n  ret(done_quotient)\nend\n",
+  "edits": [
+    [
+      "fn lktime_units_div_1000_v1(value:u64)",
+      "fn clock_mult_shift_div_u64_u32(value:u64,divisor:u64)"
+    ],
+    [
+      "block start(value:u64)",
+      "block start(value:u64,divisor:u64)"
+    ],
+    [
+      "jump loop(value,bit_count,initial_quotient,initial_remainder)",
+      "jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)"
+    ],
+    [
+      "block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)",
+      "block loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)"
+    ],
+    [
+      "next_bit(loop_value,loop_index,loop_quotient,loop_remainder)",
+      "next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder)"
+    ],
+    [
+      "block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)",
+      "block next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)"
+    ],
+    [
+      "  two:u64 = const() {\"value\":2}\n  divisor:u64 = const() {\"value\":1000}\n",
+      "  two:u64 = const() {\"value\":2}\n"
+    ],
+    [
+      "compare.ge(remainder_candidate,divisor)",
+      "compare.ge(remainder_candidate,bit_divisor)"
+    ],
+    [
+      "subtract(bit_value,next_index,doubled_quotient,remainder_candidate)",
+      "subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)"
+    ],
+    [
+      "keep(bit_value,next_index,doubled_quotient,remainder_candidate)",
+      "keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)"
+    ],
+    [
+      "block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)",
+      "block subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)"
+    ],
+    [
+      "  subtract_one:u64 = const() {\"value\":1}\n  subtract_divisor:u64 = const() {\"value\":1000}\n",
+      "  subtract_one:u64 = const() {\"value\":1}\n"
+    ],
+    [
+      "jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)",
+      "jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)"
+    ],
+    [
+      "block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)",
+      "block keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)"
+    ],
+    [
+      "jump loop(keep_value,keep_index,keep_quotient,keep_remainder)",
+      "jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)"
+    ]
+  ],
+  "executed_project_functions": 0,
+  "parent_fixture": {
+    "bytes": 5278,
+    "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd",
+    "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d"
+  },
+  "parent_function": {
+    "bytes": 1873,
+    "git_blob": "53616d7a42667d8a94198c4e0e5ac7c30a125064",
+    "sha256": "b8fd2d4a25e167a36b35e6f889e4e263b2a001956763f0fd4b15272689df0aa6"
+  },
+  "parent_function_text": "fn lktime_units_div_1000_v1(value:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64)\n  bit_count:u64 = const() {\"value\":64}\n  initial_quotient:u64 = const() {\"value\":0}\n  initial_remainder:u64 = const() {\"value\":0}\n  jump loop(value,bit_count,initial_quotient,initial_remainder)\nblock loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)\n  zero:u64 = const() {\"value\":0}\n  more:bool = compare.gt(loop_index,zero)\n  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)\nblock next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)\n  one:u64 = const() {\"value\":1}\n  two:u64 = const() {\"value\":2}\n  divisor:u64 = const() {\"value\":1000}\n  next_index:u64 = int.sub.wrap(bit_index,one)\n  shifted_value:u64 = int.shr.checked(bit_value,next_index)\n  digit:u64 = bit.and(shifted_value,one)\n  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)\n  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)\n  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)\n  takes_one:bool = compare.ge(remainder_candidate,divisor)\n  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)\nblock subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)\n  subtract_one:u64 = const() {\"value\":1}\n  subtract_divisor:u64 = const() {\"value\":1000}\n  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)\n  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)\n  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)\nblock keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)\n  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)\nblock done(done_quotient:u64)\n  ret(done_quotient)\nend\n"
+}
