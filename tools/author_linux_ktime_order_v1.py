@@ -169,7 +169,7 @@ def make_lock(bundle):
         "repository": LINUX_REPOSITORY,
         "commit": LINUX_COMMIT,
         "scope": "Whole selected semantic and type files, reused at their existing ktime_units_locked paths; not a recursive C build closure.",
-        "files": LINUX_PINS,
+        "files": {name: {**row, "local_path": name} for name, row in LINUX_PINS.items()},
         "source_functions": {
             name: {"original_text": text, **identity(text.encode())}
             for name, text in definitions.items()
@@ -198,11 +198,14 @@ def make_abi(source):
             "canonical_raw_returns": [0, 1, 18446744073709551615]
                 if index == 0 else [0, 1],
         })
+        if index != 0:
+            exports[-1]["canonical_result_values"] = [0, 1]
     return {
         "schema": "heptakernel.native-linux-ktime-order-v1-abi.v1",
         "source": SOURCE, "source_identity": identity(source_raw),
         "author": AUTHOR, "linux_source_lock": LOCK,
         "linux_repository": LINUX_REPOSITORY, "linux_commit": LINUX_COMMIT,
+        "linux_reference": {"commit": LINUX_COMMIT, "lock": LOCK},
         "profile": "hepta.hia.program.disjoint.v1",
         "compiler_lock": PROFILE_LOCK,
         "compiler_lock_identity": PINS[PROFILE_LOCK],
