@@ -1,0 +1,90 @@
+{
+  "schema": "heptakernel.jiffies64-units-typed-interpreter-whole-inverse.v1",
+  "status": "UNEXECUTED_DRAFT",
+  "parent_git": "feaafa1aa086ab9d6e1b30bd8d23f2ac5491bf88",
+  "parent_bytes": 18136,
+  "candidate_bytes": 19108,
+  "edits": [
+    {
+      "label": "component description",
+      "position": 23,
+      "old": "\"\"\"Bounded typed interpreter of the actual three-function supplied-HZ nanoseconds-to-jiffies HIA; no machine code.\"\"\"",
+      "new": "\"\"\"Bounded typed interpreter of actual supplied-HZ jiffies64 unit-conversion HIA; no machine code.\"\"\"",
+      "count": 1
+    },
+    {
+      "label": "exact five-function signatures and bounded source-text fuels",
+      "position": 189,
+      "old": "ALIAS = \"native_linux_nsecs_to_jiffies_hz_v1\"\nPRIMARY = \"native_linux_nsecs_to_jiffies64_hz_v1\"\nDIVIDER = \"nsecs_jiffies_div_u64_u32\"\nNAME = r\"[A-Za-z_][A-Za-z_0-9]*\"\nLIMITS = {\"u64\": MASK, \"usize\": MASK, \"u8\": 255, \"bool\": 1}\nSIGNATURES = {\n    ALIAS: ((\"u64\", \"u64\", \"mutbuf\"), (\"write\", \"trap\")),\n    PRIMARY: ((\"u64\", \"u64\", \"mutbuf\"), (\"write\", \"trap\")),\n    DIVIDER: ((\"u64\", \"u64\"), (\"trap\",)),\n}\nINSTRUCTION_FUEL = {ALIAS: 8192, PRIMARY: 8192, DIVIDER: 1096}\nBLOCK_FUEL = {ALIAS: 1024, PRIMARY: 1024, DIVIDER: 195}\n",
+      "new": "NSECS = \"native_linux_jiffies64_to_nsecs_hz_v1\"\nMSECS = \"native_linux_jiffies64_to_msecs_hz_v1\"\nCONVERT = \"jiffies64_units_convert\"\nGCD = \"jiffies64_units_gcd\"\nDIVIDER = \"jiffies64_units_div_u64_u32\"\nNAME = r\"[A-Za-z_][A-Za-z_0-9]*\"\nLIMITS = {\"u64\": MASK, \"usize\": MASK, \"u8\": 255, \"bool\": 1}\nSIGNATURES = {\n    NSECS: ((\"u64\", \"u64\", \"mutbuf\"), (\"write\", \"trap\")),\n    MSECS: ((\"u64\", \"u64\", \"mutbuf\"), (\"write\", \"trap\")),\n    CONVERT: ((\"u64\", \"u64\", \"u64\", \"mutbuf\"), (\"write\", \"trap\")),\n    GCD: ((\"u64\", \"u64\"), (\"trap\",)),\n    DIVIDER: ((\"u64\", \"u64\"), (\"trap\",)),\n}\nINSTRUCTION_FUEL = {NSECS: 8192, MSECS: 8192, CONVERT: 8192, GCD: 4096, DIVIDER: 1096}\nBLOCK_FUEL = {NSECS: 1024, MSECS: 1024, CONVERT: 1024, GCD: 512, DIVIDER: 195}\n",
+      "count": 1
+    },
+    {
+      "label": "exact two-export declaration",
+      "position": 2317,
+      "old": "\"exports(\" + PRIMARY + \",\" + ALIAS + \")\"",
+      "new": "\"exports(\" + NSECS + \",\" + MSECS + \")\"",
+      "count": 1
+    },
+    {
+      "label": "exact complete function order",
+      "position": 3957,
+      "old": "tuple(functions) == (ALIAS, PRIMARY, DIVIDER)",
+      "new": "tuple(functions) == (NSECS, MSECS, CONVERT, GCD, DIVIDER)",
+      "count": 1
+    },
+    {
+      "label": "complete acyclic local call graph",
+      "position": 10354,
+      "old": "require(calls == {ALIAS: {PRIMARY}, PRIMARY: {DIVIDER}, DIVIDER: set()}, \"exact three-function acyclic local call graph\")",
+      "new": "require(calls == {NSECS: {CONVERT}, MSECS: {CONVERT}, CONVERT: {GCD, DIVIDER},\n                      GCD: set(), DIVIDER: set()}, \"exact five-function acyclic local call graph\")",
+      "count": 1
+    },
+    {
+      "label": "optional exact GCD block tracing",
+      "position": 10906,
+      "old": "def run(program, entry, *args, fuel=None, trace_divider=False):",
+      "new": "def run(program, entry, *args, fuel=None, trace_divider=False, trace_gcd=False):",
+      "count": 1
+    },
+    {
+      "label": "explicit trace flag types",
+      "position": 11606,
+      "old": "    require(type(trace_divider) is bool, \"explicit trace flag\")",
+      "new": "    require(type(trace_divider) is bool and type(trace_gcd) is bool, \"explicit trace flags\")",
+      "count": 1
+    },
+    {
+      "label": "replace unused ancestor observers with GCD call records",
+      "position": 11804,
+      "old": "               \"block_visits\": {}, \"range_arguments\": [], \"trial_arguments\": [],",
+      "new": "               \"block_visits\": {}, \"gcd_calls\": [],",
+      "count": 1
+    },
+    {
+      "label": "initialize GCD observation without changing execution",
+      "position": 12251,
+      "old": "        division = None\n        if name == DIVIDER:",
+      "new": "        division = None\n        gcd_record = None\n        if name == GCD:\n            gcd_record = {\"arguments\": tuple(values), \"blocks\": 0,\n                          \"common_shifts\": 0, \"a_shifts\": 0, \"b_shifts\": 0,\n                          \"subtractions\": 0}\n            if trace_gcd:\n                gcd_record[\"block_states\"] = []\n        if name == DIVIDER:",
+      "count": 1
+    },
+    {
+      "label": "capture actual GCD states and transition counts",
+      "position": 13458,
+      "old": "            if name == ALIAS and label == \"range_loop\":\n                context[\"range_arguments\"].append((scope[\"range_tmp\"], scope[\"range_accuracy\"]))\n            if name == ALIAS and label == \"trial\":\n                context[\"trial_arguments\"].append(tuple(scope[k] for k in\n                    (\"trial_from\", \"trial_to\", \"trial_accuracy\", \"trial_shift\")))\n",
+      "new": "            if gcd_record is not None:\n                gcd_record[\"blocks\"] += 1\n                if label in (\"common_shift\", \"a_shift\", \"b_shift\", \"subtract\"):\n                    field = {\"common_shift\": \"common_shifts\", \"a_shift\": \"a_shifts\",\n                             \"b_shift\": \"b_shifts\", \"subtract\": \"subtractions\"}[label]\n                    gcd_record[field] += 1\n                if trace_gcd:\n                    gcd_record[\"block_states\"].append((label, tuple(supplied)))\n",
+      "count": 1
+    },
+    {
+      "label": "retain exact GCD result and instruction count",
+      "position": 18340,
+      "old": "                    if division is not None:\n                        division[\"return\"] = value",
+      "new": "                    if gcd_record is not None:\n                        gcd_record[\"return\"] = value\n                        gcd_record[\"instructions\"] = context[\"instructions\"] - started\n                        context[\"gcd_calls\"].append(gcd_record)\n                    if division is not None:\n                        division[\"return\"] = value",
+      "count": 1
+    }
+  ],
+  "whole_forward": true,
+  "whole_inverse": true,
+  "preserved": "All typed grammar, opcode execution, checked shifts/stores, SSA, entry/edge binding, scalar/view carrier checks, complete divider observer and three-frame execution bound remain whole.",
+  "new_observers": "Only actual GCD trace/counters; no model or formula substitution."
+}

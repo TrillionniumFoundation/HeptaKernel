@@ -13,8 +13,9 @@ x86-64 components. The current source ledger records `inventory_complete=false` 
 | Family distribution | arch 21, drivers 144, fs 76, net 66, security 13, kernel 22, mm five |
 
 The [time-family evidence refresh](../validation/kernel-time-coverage-refresh-20261223/source-r1/revision.json)
-now maps all 19 current HIA time-source files, extending the earlier six-file
-entry with exact original evidence hashes. Every whole-gate, syscall and
+mapped the preceding 19 HIA time-source files with exact original evidence
+hashes. The [jiffies64 unit-conversion source increment](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/source-r1/README.md)
+adds the twentieth mapped source file. Every whole-gate, syscall and
 source-family status is preserved.
 
 These are ledger inventories, not completion percentages. A helper function,
@@ -330,6 +331,19 @@ default-runtime syscall routing remain integration edges.
 | Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
 | Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
 | Local validation to CI | All 18 time jobs and the elapsed workflow pass at `f8b221d3`; later source candidates retain their own exact workflow acceptance requirement |
+
+The [jiffies64-to-units HIA source increment](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/source-r1/README.md)
+adds two supplied-HZ exports and passes all 24 original source controls.
+Its 27,122 corpus observations include all 12,276 admitted profiles per export;
+36 literal rows are checked at eight offsets. Positive binary GCD and the
+inherited 64-round divider preserve reduced unsigned multiplication wrap
+before floor division. Milliseconds retain all 64 result bits.
+All 29 source files remain unchanged, with 28 functional reads and five loaded
+project modules. The seven complete original JSONL streams total 70,225,950
+bytes. Actual typed counters retain 28,104 attempts and 28,093 returns; eleven
+intentional fuel refusals explain the difference. This checkpoint adds zero
+compiler, decoder, gate, native load/call or guest execution. Native adapter,
+shared integration and actual machine qualification remain subsequent steps.
 
 ## Whole-system gate map
 

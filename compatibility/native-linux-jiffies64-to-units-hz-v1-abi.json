@@ -1,0 +1,132 @@
+{
+  "bounded_text_execution": {
+    "active_frames_max": 3,
+    "divider_instructions_max": 1096,
+    "divider_rounds": 64,
+    "gcd_blocks_max": 512,
+    "gcd_instructions_max": 4096,
+    "maximum_sequential_divider_calls": 3,
+    "scope": "Conservative source-text bounds; machine stack remains unqualified.",
+    "transitive_blocks_max": 1024,
+    "transitive_instructions_max": 8192
+  },
+  "buffers": 1,
+  "default_runtime_integrated": false,
+  "error_order": [
+    "exact output length eight",
+    "normalized HZ at least twelve",
+    "normalized HZ below 12288"
+  ],
+  "evaluation_order": [
+    "fixed unit selection",
+    "output shape and normalized HZ admission",
+    "positive GCD and reduced NUM/DEN",
+    "wrapped u64 multiplication",
+    "floor division",
+    "eight little-endian output bytes"
+  ],
+  "expected_object": {
+    "abi_records": 2,
+    "call_relocations": 0,
+    "exports": 2,
+    "metadata_bytes": 672,
+    "objects": 1,
+    "scope": "Source expectation pending compilation; metadata is one 32-byte header plus two 320-byte records."
+  },
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_jiffies64_to_nsecs_hz_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_ticks:u64",
+        "raw_hz:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_jiffies64_to_msecs_hz_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_ticks:u64",
+        "raw_hz:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    }
+  ],
+  "external_view_contract": "Caller provides a resident writable exclusive eight-byte view with byte alignment; no view is retained.",
+  "failure_policy": "No GCD, divider or output store before admission; preserve the complete output allocation.",
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "invalid_return": "18446744073709551594",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-jiffies64-to-units-hz-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-jiffies64-to-units-hz-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "multiplication_policy": "Result is ((ticks * (unit / gcd(unit,HZ))) mod 2^64) // (HZ / gcd(unit,HZ)); preserve multiplication wrap before floor division.",
+  "normalization": {
+    "hz": "low 32 bits; admitted integer profiles 12 through 12287",
+    "ticks": "full raw u64"
+  },
+  "operation": "Supplied-HZ projection of Linux jiffies64_to_nsecs and jiffies64_to_msecs, with reduced constants and original unsigned multiplication order.",
+  "output_bytes": 8,
+  "output_fields": [
+    {
+      "bytes": 8,
+      "encoding": "little-endian u64",
+      "name": "converted_units",
+      "offset": 0,
+      "unit_by_export": {
+        "native_linux_jiffies64_to_msecs_hz_v1": "milliseconds",
+        "native_linux_jiffies64_to_nsecs_hz_v1": "nanoseconds"
+      }
+    }
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "schema": "heptakernel.native-linux-jiffies64-to-units-hz-v1-abi.v1",
+  "source": "src/linux_jiffies64_to_units_hz_v1.hepta",
+  "source_counts": {
+    "blocks": 25,
+    "functions": 5,
+    "instructions": 131
+  },
+  "source_identity": {
+    "bytes": 9160,
+    "git_blob": "1de5eafa37dec2cf0e469acf5f3150604cfda6a1",
+    "mode": 420,
+    "sha256": "4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85"
+  },
+  "state": 0,
+  "success_policy": "Compute the complete result, then write exactly eight little-endian bytes.",
+  "success_return": 0
+}
