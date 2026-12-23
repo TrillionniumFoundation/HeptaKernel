@@ -3608,3 +3608,6 @@ include tools/ext2_regular_fd_read_dispatch_v1.mk
 
 # Ordinary captured-path typed openat source and object-graph checks.
 include tools/ext2_typed_openat_v1.mk
+
+# Ordinary supplied-value time64 source and model checks.
+include tools/linux_time64_values_v1.mk
