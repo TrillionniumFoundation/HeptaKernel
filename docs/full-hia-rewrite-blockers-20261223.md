@@ -239,6 +239,23 @@ requests, full streams, preparation and source reports, whole source inverses
 and both independent source/actual-result reviews are retained. The original
 nsecs source21 and adapter16 suites were not repeated by this integration run.
 
+The [exact remote nsecs-to-jiffies native campaign](../validation/native-linux-nsecs-to-jiffies-hz-v1-20261223/remote-ci-0b8c436b/README.md)
+at `0b8c436b` now retains 118,624 actual calls over all 14,828 cases and
+offsets 0–7, with 8,960,048 complete root/guard bytes compared. All 19 workflow
+jobs succeed. The two identical 6,456-byte subject objects retain two exports
+and 4,968 bytes of executable text; required stack is 14,416 / 16,432 bytes
+within the unchanged 65,536-byte policy. Original saved replay rechecks all
+118,624 calls and adds no compiler, decoder, library load or native call.
+All 99 fixed build sources, 28 build artifact rows and two host outputs match
+the complete original archive members. The original ZIP preserves 368 members
+and 346,816,495 payload bytes. Its 12,936,234 original bytes are published as
+two ordered raw parts with actual successful Git receipts and the unchanged
+official SHA256; the initial whole-file request-size failure remains recorded.
+Seven original reports, complete job logs, all source/observation streams and
+the 237,248-row native journal remain recoverable. This closes the ordinary
+machine qualification of these two supplied-value exports. Live timekeeping,
+clock syscalls and full kernel integration remain open.
+
 The [limits native adapter source increment](../validation/native-linux-clocksource-limits-v1-20261223/native-adapter-source-r1/README.md)
 passes 14 independent data controls, retaining all 4,910 original cases, complete
 scalar words and both little-endian u64 output fields. Its 31-file source set
