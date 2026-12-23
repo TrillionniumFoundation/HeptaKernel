@@ -1,0 +1,84 @@
+name: Ordinary HIA ext2 typed openat native host
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - '.github/workflows/native-ext2-typed-openat-v1-host.yml'
+      - 'Makefile'
+      - 'tools/ext2_typed_openat_v1.mk'
+      - 'src/**'
+      - 'tests/**'
+      - 'tools/*.py'
+      - 'compatibility/**'
+      - 'docs/native-ext2-typed-openat-v1*.md'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+      - 'validation/linux-time64-native-20261223/raw-evidence.tar.xz'
+  pull_request:
+    paths:
+      - '.github/workflows/native-ext2-typed-openat-v1-host.yml'
+      - 'Makefile'
+      - 'tools/ext2_typed_openat_v1.mk'
+      - 'src/**'
+      - 'tests/**'
+      - 'tools/*.py'
+      - 'compatibility/**'
+      - 'docs/native-ext2-typed-openat-v1*.md'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+      - 'validation/linux-time64-native-20261223/raw-evidence.tar.xz'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-ext2-typed-openat-v1-host-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ordinary-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TYPED_OPENAT_V1_WORK: ${{ runner.temp }}/typed-openat-v1
+      TYPED_OPENAT_V1_CORE_COMPILER: ${{ runner.temp }}/typed-openat-v1/restored-tools/qualified-tools/core/native-compiler-rebuilt-2
+      TYPED_OPENAT_V1_VIEWS_COMPILER_DIR: ${{ runner.temp }}/typed-openat-v1/restored-tools/qualified-tools/views
+      TYPED_OPENAT_V1_DISJOINT_COMPILER_DIR: ${{ runner.temp }}/typed-openat-v1/restored-tools/qualified-tools/disjoint
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check HIA source and independent models
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/ext2_typed_openat_v1.mk check-ext2-typed-openat-v1-source check-ext2-typed-openat-v1-models
+      - name: Restore qualified tools and build eight-object graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in restore-ext2-typed-openat-v1-tools build-ext2-typed-openat-v1-graph; do
+            make -f tools/ext2_typed_openat_v1.mk "$target"
+          done
+      - name: Verify host controls and execute all 225 cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in check-ext2-typed-openat-v1-host-source check-ext2-typed-openat-v1-host-controls run-ext2-typed-openat-v1-host verify-ext2-typed-openat-v1-host; do
+            make -f tools/ext2_typed_openat_v1.mk "$target"
+          done
+      - name: Execute continuous native descriptor lifecycles
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in run-ext2-typed-openat-v1-lifecycle verify-ext2-typed-openat-v1-lifecycle check-ext2-typed-openat-v1-lifecycle-controls; do
+            make -f tools/ext2_typed_openat_v1.mk "$target"
+          done
+      - name: Preserve original graph and full native observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ext2-typed-openat-v1-host-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/typed-openat-v1
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

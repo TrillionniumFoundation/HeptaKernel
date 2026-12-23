@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# Captured-path typed openat: source/model controls and ordinary object graph only.
 TYPED_OPENAT_V1_PYTHON ?= python3
 # Concatenation preserves spaces in CURDIR; the restorer requires canonical paths.
 TYPED_OPENAT_V1_WORK ?= $(CURDIR)-typed-openat-v1-work
@@ -15,6 +14,20 @@ TYPED_OPENAT_V1_GRAPH_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/graph
 TYPED_OPENAT_V1_GRAPH_LOG_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/graph-command
 TYPED_OPENAT_V1_GRAPH_REPORT ?= $(TYPED_OPENAT_V1_GRAPH_OUTPUT)/report.json
 TYPED_OPENAT_V1_SAVED_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/saved-graph
+TYPED_OPENAT_V1_HOST_SOURCE_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/host-source
+TYPED_OPENAT_V1_HOST_SOURCE_LOG_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/host-source-command
+TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/host-controls
+TYPED_OPENAT_V1_HOST_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/host
+TYPED_OPENAT_V1_HOST_LOG_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/host-command
+TYPED_OPENAT_V1_HOST_REPORT ?= $(TYPED_OPENAT_V1_HOST_OUTPUT)/report.json
+TYPED_OPENAT_V1_REPLAY_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/host-replay
+TYPED_OPENAT_V1_REPLAY_LOG_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/host-replay-command
+TYPED_OPENAT_V1_LIFECYCLE_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/lifecycle
+TYPED_OPENAT_V1_LIFECYCLE_LOG_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/lifecycle-command
+TYPED_OPENAT_V1_LIFECYCLE_REPORT ?= $(TYPED_OPENAT_V1_LIFECYCLE_OUTPUT)/report.json
+TYPED_OPENAT_V1_LIFECYCLE_REPLAY_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/lifecycle-replay
+TYPED_OPENAT_V1_LIFECYCLE_REPLAY_LOG_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/lifecycle-replay-command
+TYPED_OPENAT_V1_LIFECYCLE_CONTROLS_OUTPUT ?= $(TYPED_OPENAT_V1_WORK)/lifecycle-controls
 
 # First argument is a fresh command-log directory. The optional second argument
 # is reserved for a producer, which must create its own fresh output directory.
@@ -34,7 +47,10 @@ endef
 
 .PHONY: check-ext2-typed-openat-v1-source check-ext2-typed-openat-v1-models \
  restore-ext2-typed-openat-v1-tools build-ext2-typed-openat-v1-graph \
- verify-ext2-typed-openat-v1-graph
+ verify-ext2-typed-openat-v1-graph check-ext2-typed-openat-v1-host-source \
+ check-ext2-typed-openat-v1-host-controls run-ext2-typed-openat-v1-host \
+ verify-ext2-typed-openat-v1-host run-ext2-typed-openat-v1-lifecycle \
+ verify-ext2-typed-openat-v1-lifecycle check-ext2-typed-openat-v1-lifecycle-controls
 
 check-ext2-typed-openat-v1-source:
 	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_SOURCE_OUTPUT))
@@ -58,3 +74,39 @@ verify-ext2-typed-openat-v1-graph:
 	@test -f "$(TYPED_OPENAT_V1_GRAPH_REPORT)" || (echo "Set TYPED_OPENAT_V1_GRAPH_REPORT to a completed graph report" >&2; exit 2)
 	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_SAVED_OUTPUT))
 	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_SAVED_OUTPUT)/verify,tests/ext2_typed_openat_v1_enumeration_build_support.py --verify-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)")
+
+check-ext2-typed-openat-v1-host-source:
+	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_HOST_SOURCE_LOG_OUTPUT),$(TYPED_OPENAT_V1_HOST_SOURCE_OUTPUT))
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_SOURCE_LOG_OUTPUT)/source,tests/test_ext2_typed_openat_v1_host.py --source-only --output "$(TYPED_OPENAT_V1_HOST_SOURCE_OUTPUT)")
+
+check-ext2-typed-openat-v1-host-controls:
+	@test -f "$(TYPED_OPENAT_V1_GRAPH_REPORT)" || (echo "Set TYPED_OPENAT_V1_GRAPH_REPORT to a completed graph report" >&2; exit 2)
+	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT))
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT)/controls,tests/test_ext2_typed_openat_v1_host_controls.py --graph-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)")
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT)/loader,tests/test_hia_ordinary_elf.py)
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT)/admission,tests/test_ext2_typed_openat_v1_host_admission_controls.py --graph-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)")
+
+run-ext2-typed-openat-v1-host:
+	@test -f "$(TYPED_OPENAT_V1_GRAPH_REPORT)" || (echo "Set TYPED_OPENAT_V1_GRAPH_REPORT to a completed graph report" >&2; exit 2)
+	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_HOST_LOG_OUTPUT),$(TYPED_OPENAT_V1_HOST_OUTPUT))
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_LOG_OUTPUT)/native,tests/test_ext2_typed_openat_v1_host.py --graph-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)" --output "$(TYPED_OPENAT_V1_HOST_OUTPUT)")
+
+verify-ext2-typed-openat-v1-host:
+	@test -f "$(TYPED_OPENAT_V1_HOST_REPORT)" || (echo "Set TYPED_OPENAT_V1_HOST_REPORT to a completed native host report" >&2; exit 2)
+	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_REPLAY_LOG_OUTPUT),$(TYPED_OPENAT_V1_REPLAY_OUTPUT))
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_REPLAY_LOG_OUTPUT)/replay,tests/test_ext2_typed_openat_v1_host.py --verify-only "$(TYPED_OPENAT_V1_HOST_REPORT)" --output "$(TYPED_OPENAT_V1_REPLAY_OUTPUT)")
+
+run-ext2-typed-openat-v1-lifecycle:
+	@test -f "$(TYPED_OPENAT_V1_GRAPH_REPORT)" || (echo "Set TYPED_OPENAT_V1_GRAPH_REPORT to a completed graph report" >&2; exit 2)
+	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_LIFECYCLE_LOG_OUTPUT),$(TYPED_OPENAT_V1_LIFECYCLE_OUTPUT))
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_LIFECYCLE_LOG_OUTPUT)/native,tests/ext2_typed_openat_v1_lifecycle.py --graph-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)" --output "$(TYPED_OPENAT_V1_LIFECYCLE_OUTPUT)")
+
+verify-ext2-typed-openat-v1-lifecycle:
+	@test -f "$(TYPED_OPENAT_V1_LIFECYCLE_REPORT)" || (echo "Set TYPED_OPENAT_V1_LIFECYCLE_REPORT to a completed native report" >&2; exit 2)
+	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_LIFECYCLE_REPLAY_LOG_OUTPUT),$(TYPED_OPENAT_V1_LIFECYCLE_REPLAY_OUTPUT))
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_LIFECYCLE_REPLAY_LOG_OUTPUT)/replay,tests/ext2_typed_openat_v1_lifecycle.py --verify-only "$(TYPED_OPENAT_V1_LIFECYCLE_REPORT)" --output "$(TYPED_OPENAT_V1_LIFECYCLE_REPLAY_OUTPUT)")
+
+check-ext2-typed-openat-v1-lifecycle-controls:
+	@test -f "$(TYPED_OPENAT_V1_LIFECYCLE_REPORT)" || (echo "Set TYPED_OPENAT_V1_LIFECYCLE_REPORT to a completed native report" >&2; exit 2)
+	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_LIFECYCLE_CONTROLS_OUTPUT))
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_LIFECYCLE_CONTROLS_OUTPUT)/controls,tests/test_ext2_typed_openat_v1_lifecycle_controls.py --native-report "$(TYPED_OPENAT_V1_LIFECYCLE_REPORT)")

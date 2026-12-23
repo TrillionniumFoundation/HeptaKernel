@@ -6,6 +6,53 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native time values and checked arithmetic — 2026-12-23
+
+The [time64 native campaign](../validation/linux-time64-native-20261223/README.md)
+qualifies five existing value exports and three new checked arithmetic exports
+with 9,266 actual host calls over complete independent corpora at two alignments.
+Every original root and both guards are compared. Separate saved replay checks
+the original observations with zero new compiler, decoder, library load or
+subject call. Seventeen observer controls and 25 replay controls reject altered
+arguments, roots, counts, compiler identities and admission records.
+Twelve shared ordinary-ELF controls also pass; fresh R4 native campaigns bind
+loader-visible metadata before loading and preserve the same 9,266-call result.
+
+The new arithmetic source implements normalization, signed timespec addition
+and subtraction, with explicit intermediate/normalization overflow refusal.
+It passes 11 independent model tests and ten actual-HIA source tests, including
+13 semantic mutation witnesses. These helpers have not been routed through
+clock hardware, kernel timekeeping or clock syscall entry/copyout. The full
+scope and [remaining acceptance boundaries](full-hia-rewrite-blockers-20261223.md)
+remain open.
+
+## Captured openat and continuous native descriptor lifetimes — 2026-12-23
+
+The [ordinary openat host campaign](../validation/native-ext2-typed-openat-host-20261223/README.md)
+executes all 225 existing cases through the verified eight-object graph. The
+final native campaign and separate saved replay pass complete root/guard checks.
+The saved replay adds no subject calls or library loads; its two graph-verifier
+decoder processes remain separately recorded. The original 24 host controls,
+12 shared loader controls and 12 pure-data receipt controls pass without subject
+execution. Complete admission receipts and loader-visible metadata are checked
+before loading, and saved mapping/count records and compressed-input read limits
+are enforced.
+
+The [continuous lifecycle campaign](native-ext2-typed-openat-v1-lifecycle.md)
+passes 105 real exported calls in three 35-step flows, one per 1/2/4 KiB geometry:
+three native initializations, 30 captured-path opens and 72 descriptor dispatches.
+It covers relative opens through native-created directory descriptors,
+read/pread, shared cursors, dup/dup2, close and FD/OFD reuse, EOF and refusal
+preservation. All live allocations persist through each flow; the caller writes
+only declared request fields and never replaces owner state from an oracle.
+Separate saved replay and all 28 lifecycle controls pass. No live FD/OFD remains
+at the end of any flow.
+
+The final filesystem total is 330 actual exported calls. Internal provider calls
+and earlier repeated campaigns are not added to that total. User-pointer capture,
+actual syscall entry, general path/permission/mount behavior, physical grants,
+guest runs and default-runtime adoption retain their separate open obligations.
+
 ## Full-frame native and owned-getcwd compile closure — 2026-12-21
 
 The [full ordinary-frame campaign](../validation/native-vfs-frame-full-20261221/README.md)

@@ -1,0 +1,76 @@
+# Full HIA rewrite: remaining acceptance boundaries — 2026-12-23
+
+The target remains the entire source, behavior, ABI, architecture and platform
+scope of the Linux baseline recorded in [coverage.json](../compatibility/coverage.json).
+This is a work map for that scope, not a reduction to the currently executable
+x86-64 components. The source ledger at published main
+[`70d0e264`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/70d0e264ef2d76b08e4a5b435143820f7a07fea3)
+records `inventory_complete=false` and `full_rewrite_complete=false`.
+
+| Inventory | Current recorded state |
+| --- | --- |
+| Whole-system gates | 17 pending: 13 IN_PROGRESS and four NOT_IMPLEMENTED |
+| x86 syscall-table rows | 422 pending: 41 IN_PROGRESS and 381 NOT_IMPLEMENTED |
+| Source-family obligations | 347 pending: four IN_PROGRESS and 343 NOT_IMPLEMENTED |
+| Family distribution | arch 21, drivers 144, fs 76, net 66, security 13, kernel 22, mm five |
+
+These are ledger inventories, not completion percentages. A helper function,
+ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
+subsystem or platform obligation. Existing older checkpoints remain attributed
+to their original candidates.
+
+## Concrete progress and next integration edges
+
+The [time64 increment](../validation/linux-time64-native-20261223/README.md)
+adds three HIA arithmetic exports to the five existing value exports. Their final
+strict-replay campaigns execute 9,266 native calls and preserve full root/guard
+observations. The source interpreter, independent integer models and native
+execution are separately recorded. Arithmetic overflow is explicitly checked.
+
+The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
+existing eight-object graph. Its 225 independent cases exercise the ordinary
+captured-path entry, with actual state bytes retained. The separate
+[continuous lifecycle](native-ext2-typed-openat-v1-lifecycle.md) passes 105 native
+calls across three geometries, followed by independent saved replay and 28
+controls. Actual user-pointer capture, general permission/mount semantics and
+default-runtime syscall routing remain integration edges.
+
+| Current integration edge | Required next evidence |
+| --- | --- |
+| Value/arithmetic helpers to kernel time | Clock-source ownership, signed/overflow policy at callers, timekeeping state updates and actual clock syscall copyout/error behavior |
+| Typed openat to descriptor lifecycle | Three bounded native init/open/read/dup/close/reuse flows now pass on retained allocations; general descriptor limits, interleaving, permissions and syscall integration remain open |
+| Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
+| Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
+| Local validation to CI | Successful workflow conclusion at the published candidate; queued or cancelled runs provide no PASS evidence |
+
+## Whole-system gate map
+
+The status below reproduces the ledger. The last column gives the acceptance
+boundary that still needs implementation and independent evidence.
+
+| Gate | Status | Remaining acceptance boundary |
+| --- | --- | --- |
+| Source/configuration/ABI inventory | IN_PROGRESS | Evaluated Kconfig, all architecture ABIs, generated/exported UAPI and resolved hardware IDs for the full pinned tree |
+| HIA target purity | IN_PROGRESS | HIA provenance for every executable target section, including remaining boot, entry and runtime decisions |
+| Kernel HIA machine semantics | IN_PROGRESS | Privileged and exception behavior, MMIO/I/O, atomics/fences, SMP ordering, static storage and freestanding ABI support |
+| Reproducible whole-kernel build | IN_PROGRESS | Independently reproduce the same complete image from all pinned inputs without runtime downloads |
+| Architecture/platform boot | IN_PROGRESS | Boot, CPU/memory initialization, exceptions and clocks across every applicable architecture and platform |
+| Physical/virtual memory | IN_PROGRESS | Complete ownership/allocation, COW, cache/reclaim, swap, NUMA, hotplug, OOM and DMA/IOMMU behavior under faults and concurrency |
+| Scheduler/processes | IN_PROGRESS | Preemption/SMP, timers, context and FPU state, clone/fork/exec/wait, signals, restart, affinity and accounting |
+| Linux user ABI | IN_PROGRESS | Native and compat syscall behavior, structures/errno, ioctl/netlink, procfs/sysfs and vDSO differential acceptance |
+| VFS/filesystems | IN_PROGRESS | General path/permission/symlink/mount/cache behavior and all baseline filesystem families, including persistence/crash checks |
+| Block/storage | IN_PROGRESS | Queue/partition/discard, hotplug, timeout and recovery behavior across actual device paths |
+| Networking | IN_PROGRESS | Sockets, protocol states, routing, netfilter, namespaces, congestion and hostile input/interleaving behavior |
+| Drivers/platform services | IN_PROGRESS | Full driver/hardware inventory with initialization, I/O, shutdown, suspend/resume, DMA/IRQ and recovery |
+| Security/isolation | IN_PROGRESS | Credentials/capabilities, LSM, seccomp, namespaces/cgroups, key management and enforced user/kernel/resource isolation |
+| Concurrency/ordering | NOT_IMPLEMENTED | Interrupt/SMP races, preemption, lock ordering, RCU and memory/device ordering with independent litmus/torture evidence |
+| Upstream acceptance suites | NOT_IMPLEMENTED | Applicable complete kselftest/LTP/subsystem manifests on reference Linux and HeptaKernel, retaining every failure/skip/timeout |
+| Unmodified whole-system workloads | NOT_IMPLEMENTED | Distribution boot and unchanged applications/development workloads with persistence/networking/reboot and duration evidence |
+| Complete HIA closure | NOT_IMPLEMENTED | Every preceding gate and obligation accepted at the same exact complete candidate |
+
+The active host has qualified Core/Views/Disjoint HIA tools restored from the
+existing locked capsule. It can compile and execute ordinary native components.
+QEMU executables are not installed in this host at this checkpoint, so these
+new runs do not receive guest credit. Disk-pressure failures are retained
+separately from successful runs. Neither an elapsed-time promise nor scheduled
+follow-up tasks changes these acceptance boundaries.
