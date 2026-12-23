@@ -1,0 +1,68 @@
+name: Ordinary HIA Linux time64 native values
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - '.github/workflows/native-linux-time64-values-v1.yml'
+      - 'src/linux_time64_*'
+      - 'src/hia_*prelink*'
+      - 'compatibility/*time64*'
+      - 'compatibility/hia-*lock.json'
+      - 'tests/linux_time64*'
+      - 'tests/test_linux_time64*'
+      - 'tests/test_author_linux_time64*'
+      - 'tests/linux_reference/time64_locked/**'
+      - 'tests/hia_*support.py'
+      - 'tests/test_hia_link_scalar.py'
+      - 'tools/author_linux_time64*'
+      - 'tools/linux_time64_native.mk'
+      - 'tools/bootstrap_hia*'
+      - 'tools/build_hia*'
+      - 'tools/check_stack_unsigned_core_arithmetic.py'
+      - 'tools/hia_*'
+      - 'tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py'
+      - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
+  pull_request:
+    paths:
+      - '.github/workflows/native-linux-time64-values-v1.yml'
+      - 'src/linux_time64_*'
+      - 'compatibility/*time64*'
+      - 'tests/*time64*'
+      - 'tools/*time64*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-linux-time64-values-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  values:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Source models and observer controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_time64_native.mk check-linux-time64-native-controls test-linux-time64-values-source \
+            TIME64_NATIVE_WORK="$RUNNER_TEMP/time64"
+      - name: Restore qualified tools and execute native values
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in restore-linux-time64-native-tools build-linux-time64-native run-linux-time64-native verify-linux-time64-native; do
+            make -f tools/linux_time64_native.mk "$target" TIME64_NATIVE_WORK="$RUNNER_TEMP/time64"
+          done
+      - name: Preserve original build and complete observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-time64-values-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/time64
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

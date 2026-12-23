@@ -1,0 +1,580 @@
+#!/usr/bin/env python3
+"""Compile and exercise closed ordinary HIA time components, retaining replay data."""
+from __future__ import annotations
+
+import argparse
+import ast
+from collections import Counter
+import contextlib
+import ctypes
+import hashlib
+import importlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import struct
+import subprocess
+import sys
+import time
+
+if sys.flags.optimize or not __debug__:
+    raise SystemExit("Native qualification requires assertions")
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
+import bootstrap_hia_link_disjoint as disjoint
+import build_hia_linux_vfs_dispatch as linking
+import check_stack_unsigned_core_arithmetic as stack
+from hia_link_scalar_support import elf
+from hia_link_views_support import abi_records, bundle, parameter_ffi
+from hia_object_snapshot import sealed_objects, verify_originals
+
+BUILD_SCHEMA = "heptakernel.linux-time64-native-build.v1"
+HOST_SCHEMA = "heptakernel.linux-time64-native-host.v1"
+GUARD = 32
+ALIGNMENTS = (0, 1)
+KINDS = {1: "u64", 6: "readbuf", 7: "mutbuf"}
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def identity(path):
+    path = Path(path).resolve()
+    raw = path.read_bytes()
+    return {"path": str(path), "bytes": len(raw), "sha256": sha(raw),
+            "mode": stat.S_IMODE(path.stat().st_mode)}
+
+
+def save_json(path, value):
+    Path(path).write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def fresh_output(path):
+    path = Path(path)
+    assert path.is_absolute() and path.resolve() == path
+    assert not path.is_relative_to(ROOT), "Evidence must be outside the checkout"
+    path.mkdir(parents=True, exist_ok=False, mode=0o700)
+    return path
+
+
+def component(name):
+    assert name in ("values", "arithmetic")
+    stem = "linux_time64_" + name + "_v1"
+    source = ROOT / "src" / (stem + ".hepta")
+    abi = ROOT / "compatibility" / ("native-linux-time64-" + name + "-v1-abi.json")
+    contract = json.loads(abi.read_bytes())
+    raw = source.read_bytes()
+    assert contract["source"] == source.relative_to(ROOT).as_posix()
+    assert contract["source_identity"]["sha256"] == sha(raw)
+    assert contract["profile"] == "hepta.hia.program.disjoint.v1"
+    assert contract["imports"] == [] and not re.search(rb"^imports?\b", raw, re.M)
+    exports = contract["exports"]
+    names = [row["name"] for row in exports]
+    assert len(names) == len(set(names)) and names
+    assert raw.splitlines()[:2] == [
+        b"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+        ("exports(" + ",".join(names) + ")").encode()]
+    for row in exports:
+        kinds = [KINDS[code] for code in row["parameter_codes"]]
+        assert row["result_code"] == row["metadata_contract"] == 1
+        assert row["scalar_register_words"] == sum(2 if kind.endswith("buf") else 1 for kind in kinds)
+        assert row["scalar_register_words"] <= 6
+        signature = re.search(rb"^fn " + row["name"].encode() + rb"\(([^()]*)\) -> \(u64\)", raw, re.M)
+        assert signature
+        assert [item.split(":")[1] for item in signature.group(1).decode().split(",")] == kinds
+    cases = importlib.import_module(stem + "_cases")
+    reference = importlib.import_module(stem + "_reference")
+    assert tuple(reference.EXPORTS) == tuple(names)
+    return {"name": name, "stem": stem, "source": source, "abi": abi,
+            "contract": contract, "exports": exports, "cases": cases,
+            "reference": reference}
+
+
+def source_paths(subject):
+    paths = {Path(__file__).resolve(), subject["source"], subject["abi"],
+             Path(subject["cases"].__file__), Path(subject["reference"].__file__)}
+    paths.update(disjoint.input_paths())
+    paths.update(linking.prelink_input_paths())
+    paths.update(stack.source_paths())
+    paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.h"))
+    paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.c"))
+    paths.add(ROOT / "compatibility/native-linux-time64-values-v1-linux-source-lock.json")
+    paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
+    pending = list(paths)
+    visited = set()
+    while pending:
+        path = pending.pop().resolve()
+        if path in visited:
+            continue
+        visited.add(path)
+        assert path.is_relative_to(ROOT) and path.is_file() and not path.is_symlink()
+        if path.suffix != ".py":
+            continue
+        tree = ast.parse(path.read_bytes(), filename=str(path))
+        for node in ast.walk(tree):
+            names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else []
+            if isinstance(node, ast.ImportFrom) and node.module:
+                names.append(node.module)
+            for name in names:
+                relative = Path(*name.split(".")).with_suffix(".py")
+                for directory in (ROOT / "tests", ROOT / "tools", ROOT):
+                    candidate = directory / relative
+                    if candidate.is_file():
+                        pending.append(candidate)
+    return sorted(visited)
+
+
+def snapshot_sources(output, subject):
+    rows = {}
+    for path in source_paths(subject):
+        name = path.relative_to(ROOT).as_posix()
+        rows[name] = identity(path)
+        destination = output / "inputs" / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(path.read_bytes())
+        destination.chmod(rows[name]["mode"])
+    verify_sources(output, subject, rows)
+    return rows
+
+
+def verify_sources(output, subject, rows):
+    assert set(rows) == {path.relative_to(ROOT).as_posix() for path in source_paths(subject)}
+    for name, row in rows.items():
+        path = ROOT / name
+        saved = Path(output) / "inputs" / name
+        assert identity(path) == row
+        assert saved.read_bytes() == path.read_bytes()
+        assert stat.S_IMODE(saved.stat().st_mode) == row["mode"]
+
+
+def run_command(output, label, argv, *, input_bytes=None, environment=None):
+    before = time.monotonic()
+    if input_bytes is not None:
+        (output / (label + ".stdin")).write_bytes(input_bytes)
+    result = subprocess.run(argv, input=input_bytes, capture_output=True, timeout=120,
+                            env=environment)
+    (output / (label + ".stdout")).write_bytes(result.stdout)
+    (output / (label + ".stderr")).write_bytes(result.stderr)
+    save_json(output / (label + ".json"), {
+        "argv": [str(value) for value in argv], "returncode": result.returncode,
+        "elapsed_seconds": time.monotonic() - before,
+        "empty_PATH": environment == {"PATH": ""}})
+    assert result.returncode == 0 and not result.stderr, (label, result.returncode, result.stderr)
+    return result.stdout
+
+
+def expected_records(subject):
+    return [[row["name"], 2, row["parameter_codes"], row["result_code"],
+             row["effect_mask"], row["scalar_register_words"], 0, row["metadata_contract"]]
+            for row in subject["exports"]]
+
+
+def inspect_object(path, subject):
+    raw = Path(path).read_bytes()
+    assert struct.unpack_from("<HHI", raw, 16) == (1, 62, 1)
+    parsed = elf(raw)
+    section = parsed["sections"][".text"]
+    exports = {name: row for name, row in parsed["symbols"].items()
+               if row["info"] == 18 and row["section"] == section["index"]}
+    assert set(exports) == {row["name"] for row in subject["exports"]}
+    assert not [row for name, row in parsed["symbols"].items() if name and row["section"] == 0]
+    assert not [row for row in parsed["sections"].values() if row["type"] in (4, 9) and row["size"]]
+    records = abi_records(path)
+    assert [[row[key] for key in ("name", "kind", "parameters", "result", "effects",
+                                  "register_words", "calls", "contract")]
+            for row in records] == expected_records(subject)
+    metadata = parsed["sections"][".hia.abi"]
+    assert (metadata["type"], metadata["flags"], metadata["alignment"], metadata["size"]) == (
+        1, 0, 8, 32 + 320 * len(records))
+    assert metadata["data"][:8] == b"HIALVW01"
+    assert struct.unpack_from("<3Q", metadata["data"], 8) == (1, len(records), 320)
+    spans = sorted((row["value"], row["value"] + row["size"]) for row in exports.values())
+    assert all(0 <= start < end <= section["size"] for start, end in spans)
+    assert all(left[1] <= right[0] for left, right in zip(spans, spans[1:]))
+    return parsed, exports
+
+
+def text_binding(object_path, library_path, subject):
+    original, exports = inspect_object(object_path, subject)
+    linked = elf(Path(library_path).read_bytes())
+    assert struct.unpack_from("<HHI", Path(library_path).read_bytes(), 16) == (3, 62, 1)
+    section = linked["sections"][".text"]
+    bases = {linked["symbols"][name]["value"] - row["value"] for name, row in exports.items()}
+    assert len(bases) == 1
+    base = bases.pop()
+    offset = base - section["address"]
+    text = original["sections"][".text"]["data"]
+    assert offset >= 0 and section["data"][offset:offset + len(text)] == text
+    for name, row in exports.items():
+        assert linked["symbols"][name]["info"] == row["info"]
+        assert linked["symbols"][name]["size"] == row["size"]
+    assert linked["sections"][".hia.abi"]["data"] == original["sections"][".hia.abi"]["data"]
+    assert not [row for row in linked["sections"].values() if row["type"] in (4, 9) and row["size"]]
+    return {"text_bytes": len(text), "text_sha256": sha(text), "complete_text_unchanged": True,
+            "export_offsets": {name: linked["symbols"][name]["value"] for name in exports}}
+
+
+def decode_saved(raw, base, stdout):
+    cursor = base
+    instructions = {}
+    for line in stdout.splitlines():
+        match = re.match(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}[ \t]+)+)(.*)$", line)
+        if not match:
+            continue
+        address = int(match.group(1), 16)
+        octets = bytes.fromhex(match.group(2))
+        assert address == cursor and 0 < len(octets) <= 15
+        assert raw[address - base:address - base + len(octets)] == octets
+        rendered = match.group(3).split("#", 1)[0].strip().split(None, 1)
+        assert rendered
+        instructions[address] = stack.Instruction(address, octets, rendered[0],
+                                                   rendered[1] if len(rendered) == 2 else "")
+        cursor += len(octets)
+    assert cursor == base + len(raw), "Decoder must cover every text byte"
+    return instructions
+
+
+def measure_stack(library_path, subject, decoder_stdout):
+    parsed = elf(Path(library_path).read_bytes())
+    section = parsed["sections"][".text"]
+    symbols = {name: row["value"] for name, row in parsed["symbols"].items()}
+    instructions = decode_saved(section["data"], section["address"], decoder_stdout)
+    policy = stack.load_policy()
+    assert (policy["minimum_capacity_multiple"], policy["additional_reserve_bytes"]) == (3, 4096)
+    measured = {}
+    for row in subject["exports"]:
+        name = row["name"]
+        analyzer = stack.Analyzer(instructions, [(section["address"], section["address"] + section["size"])],
+                                  symbols, -1, 65536)
+        bound = analyzer.function(symbols[name])
+        assert bound["return_sites"] > 0 and not analyzer.handoff_sites
+        required = 3 * (bound["bytes"] + 8) + 4096
+        assert required <= 65536
+        measured[name] = {"body_bytes": bound["bytes"], "required_stack_bytes": required,
+                          "reachable_functions": len(analyzer.functions), "critical_chain": bound["chain"]}
+    return {"exports": measured, "fixed_stack_bytes": 65536, "standalone_only": True,
+            "maximum_required_stack_bytes": max(row["required_stack_bytes"] for row in measured.values())}
+
+
+def artifacts(output):
+    return {path.relative_to(output).as_posix(): identity(path) for path in sorted(output.rglob("*"))
+            if path.is_file() and path != output / "report.json" and not path.is_relative_to(output / "inputs")}
+
+
+def build(output, name, core_compiler, compiler_directory):
+    output = fresh_output(output)
+    subject = component(name)
+    report = {"schema": BUILD_SCHEMA, "status": "FAIL", "component": name, "output": str(output),
+              "subject_calls": 0, "guest_executions": 0, "full_linux_acceptance": "HOLD"}
+    try:
+        report["source_inputs"] = snapshot_sources(output, subject)
+        core_compiler = Path(core_compiler).resolve()
+        compiler_directory = Path(compiler_directory).resolve()
+        report["compiler_qualification"] = disjoint.validate_compiler(compiler_directory)
+        compiler = compiler_directory / "compiler-rebuilt-2"
+        lock = json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_bytes())
+        assert sha(core_compiler.read_bytes()) == lock["compiler_sha256"]
+        report["compilers"] = {"core": identity(core_compiler), "disjoint": identity(compiler)}
+        objects = output / "objects"
+        objects.mkdir()
+        raw = subject["source"].read_bytes()
+        compiled = [run_command(objects, "compile-" + str(index), [str(compiler)],
+                                input_bytes=raw, environment={"PATH": ""}) for index in range(2)]
+        assert compiled[0] == compiled[1]
+        object_path = objects / "subject.o"
+        object_path.write_bytes(compiled[0])
+        inspect_object(object_path, subject)
+        report["object"] = identity(object_path)
+        admission = output / "admission"
+        admission.mkdir()
+        graph = linking.admit_and_link(core_compiler, admission, [object_path],
+            exported=subject["exports"][0]["name"], expected_object_sha256=[sha(compiled[0])])
+        report["graph"] = graph
+        library_path = Path(graph["linked"]["path"])
+        report["library"] = identity(library_path)
+        report["text_binding"] = text_binding(object_path, library_path, subject)
+        decoder = Path(shutil.which("objdump") or "").resolve()
+        assert decoder.is_file()
+        report["decoder"] = identity(decoder)
+        decoded = output / "decoder"
+        decoded.mkdir()
+        section = elf(library_path.read_bytes())["sections"][".text"]
+        (decoded / "text.bin").write_bytes(section["data"])
+        stdout = run_command(decoded, "objdump", [str(decoder), "-D", "-z", "-w", "-b", "binary",
+            "-m", "i386:x86-64", "-M", "intel", "--insn-width=16",
+            "--adjust-vma=" + str(section["address"]), str(decoded / "text.bin")])
+        report["stack"] = measure_stack(library_path, subject, stdout.decode())
+        verify_sources(output, subject, report["source_inputs"])
+        report.update(status="COMPILED", completed_subject_compiles=2, native_admission_gate_calls=1,
+                      export_count=len(subject["exports"]), artifact_files=artifacts(output))
+        verify_build(report)
+    except BaseException as error:
+        report.update(status="FAIL", error=repr(error))
+        raise
+    finally:
+        save_json(output / "report.json", report)
+    return report
+
+
+def verify_build(report):
+    assert report["schema"] == BUILD_SCHEMA and report["status"] == "COMPILED"
+    subject = component(report["component"])
+    output = Path(report["output"])
+    verify_sources(output, subject, report["source_inputs"])
+    assert artifacts(output) == report["artifact_files"]
+    for row in (*report["compilers"].values(), report["object"], report["library"], report["decoder"]):
+        assert identity(row["path"]) == row
+    assert report["compiler_qualification"] == disjoint.validate_compiler(
+        Path(report["compilers"]["disjoint"]["path"]).parent)
+    assert report["compilers"]["core"]["sha256"] == json.loads(
+        (ROOT / "compatibility/hia-toolchain-lock.json").read_bytes())["compiler_sha256"]
+    raw = Path(report["object"]["path"]).read_bytes()
+    for index in range(2):
+        prefix = output / "objects" / ("compile-" + str(index))
+        assert prefix.with_suffix(".stdout").read_bytes() == raw
+        assert prefix.with_suffix(".stdin").read_bytes() == subject["source"].read_bytes()
+        assert prefix.with_suffix(".stderr").read_bytes() == b""
+        assert json.loads(prefix.with_suffix(".json").read_bytes())["returncode"] == 0
+    gate_output = (output / "admission/gate-output.bin").read_bytes()
+    assert (output / "admission/bundle.bin").read_bytes() == bundle([raw])
+    assert gate_output[:8] == b"HIALVO01" and len(gate_output) == 256
+    assert struct.unpack_from("<4Q", gate_output, 8) == (1, len(subject["exports"]), 0, 0)
+    assert gate_output[40:] == bytes(216)
+    assert report["text_binding"] == text_binding(report["object"]["path"], report["library"]["path"], subject)
+    assert report["stack"] == measure_stack(report["library"]["path"], subject,
+                                              (output / "decoder/objdump.stdout").read_text())
+    assert report["completed_subject_compiles"] == 2 and report["native_admission_gate_calls"] == 1
+    assert report["subject_calls"] == report["guest_executions"] == 0
+    return subject
+
+
+def guard(index, side, length):
+    return bytes((101 + index * 19 + side * 73 + offset * 31) & 255 for offset in range(length))
+
+
+class GuardedRoot:
+    def __init__(self, index, payload, alignment):
+        self.prefix = guard(index, 0, GUARD + alignment)
+        self.suffix = guard(index, 1, GUARD)
+        self.payload = bytes(payload)
+        raw = self.prefix + self.payload + self.suffix
+        self.owner = ctypes.create_string_buffer(raw, len(raw))
+        assert bytes(self.owner) == raw
+        self.base = ctypes.addressof(self.owner)
+        self.address = self.base + len(self.prefix)
+        assert self.address % 8 == alignment
+
+    def observe(self, index):
+        return {"index": index, "allocation_address": self.base, "address": self.address,
+                "before_hex": (self.prefix + self.payload + self.suffix).hex(),
+                "after_hex": bytes(self.owner).hex()}
+
+
+def validate_observation(case, alignment, observation, subject):
+    assert observation["id"] == case["id"] and observation["entry"] == case["entry"]
+    assert type(observation["alignment"]) is int and observation["alignment"] == alignment
+    assert observation["arguments"] == encoded_arguments(case["args"])
+    expected_result, expected_args = subject["cases"].expected(case)
+    assert type(observation["result"]) is int and observation["result"] == expected_result
+    expected_indices = [index for index, value in enumerate(case["args"]) if not isinstance(value, int)]
+    roots = observation["roots"]
+    assert [row["index"] for row in roots] == expected_indices
+    spans = []
+    total = 0
+    for row in roots:
+        index = row["index"]
+        initial = bytes(case["args"][index])
+        expected = bytes(expected_args[index])
+        prefix, suffix = guard(index, 0, GUARD + alignment), guard(index, 1, GUARD)
+        assert row["before_hex"] == (prefix + initial + suffix).hex()
+        assert row["after_hex"] == (prefix + expected + suffix).hex()
+        assert type(row["allocation_address"]) is int and 0 < row["allocation_address"] < (1 << 64)
+        assert type(row["address"]) is int and row["address"] == row["allocation_address"] + len(prefix)
+        assert row["address"] % 8 == alignment
+        end = row["allocation_address"] + len(prefix) + len(initial) + len(suffix)
+        assert end < (1 << 64)
+        spans.append((row["allocation_address"], end))
+        total += len(prefix) + len(expected) + len(suffix)
+    spans.sort()
+    assert all(left[1] <= right[0] for left, right in zip(spans, spans[1:]))
+    return total
+
+
+@contextlib.contextmanager
+def loaded_exports(report, subject):
+    path = Path(report["library"]["path"])
+    parsed = elf(path.read_bytes())
+    section = parsed["sections"][".text"]
+    with sealed_objects([path], [report["library"]["sha256"]]) as snapshot:
+        library = ctypes.CDLL(str(snapshot["paths"][0]))
+        functions, bases, addresses = {}, set(), {}
+        for row in subject["exports"]:
+            name = row["name"]
+            function = getattr(library, name)
+            function.argtypes = parameter_ffi([KINDS[code] for code in row["parameter_codes"]])
+            function.restype = ctypes.c_uint64
+            address = ctypes.cast(function, ctypes.c_void_p).value
+            assert address
+            bases.add(address - parsed["symbols"][name]["value"])
+            functions[name], addresses[name] = function, address
+        assert len(bases) == 1
+        base = bases.pop()
+        loaded = {"load_base": base, "text_address": base + section["address"],
+                  "text_bytes": section["size"], "text_sha256": sha(section["data"]),
+                  "function_addresses": addresses, "sealed_input": True}
+        assert ctypes.string_at(loaded["text_address"], section["size"]) == section["data"]
+        yield functions, loaded
+        assert ctypes.string_at(loaded["text_address"], section["size"]) == section["data"]
+        verify_originals([path], snapshot["payloads"])
+
+
+def append_json(stream, row):
+    stream.write(json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n")
+    stream.flush()
+
+
+def encoded_arguments(arguments):
+    return [{"word": value} if isinstance(value, int) else {"hex": bytes(value).hex()}
+            for value in arguments]
+
+
+def run_host(output, build_report):
+    output = fresh_output(output)
+    build_report = Path(build_report).resolve()
+    build_data = json.loads(build_report.read_bytes())
+    subject = verify_build(build_data)
+    rows = list(subject["cases"].selected_cases())
+    assert len({row["id"] for row in rows}) == len(rows)
+    report = {"schema": HOST_SCHEMA, "status": "FAIL", "component": subject["name"],
+              "output": str(output), "build_report": identity(build_report), "completed_calls": 0,
+              "guest_executions": 0, "syscall_complete": False, "default_runtime_integrated": False,
+              "full_linux_acceptance": "HOLD", "alignments": list(ALIGNMENTS)}
+    save_json(output / "report.json", report)
+    counts, compared = Counter(), 0
+    try:
+        with (output / "observations.jsonl").open("w") as observations, (output / "journal.jsonl").open("w") as journal:
+            with loaded_exports(build_data, subject) as (functions, loaded):
+                report["loaded"] = loaded
+                for alignment in ALIGNMENTS:
+                    for case in rows:
+                        roots, arguments = {}, []
+                        for index, value in enumerate(case["args"]):
+                            if isinstance(value, int):
+                                arguments.append(value)
+                            else:
+                                root = GuardedRoot(index, value, alignment)
+                                roots[index] = root
+                                arguments.extend((root.address, len(value)))
+                        entry = {"id": case["id"], "entry": case["entry"], "alignment": alignment}
+                        append_json(journal, {**entry, "event": "started"})
+                        result = int(functions[case["entry"]](*arguments))
+                        observed = {**entry, "result": result, "arguments": encoded_arguments(case["args"]),
+                                    "roots": [root.observe(index) for index, root in roots.items()]}
+                        append_json(observations, observed)
+                        append_json(journal, {**entry, "event": "returned"})
+                        report["completed_calls"] += 1
+                        compared += validate_observation(case, alignment, observed, subject)
+                        counts[case["entry"]] += 1
+        verify_build(build_data)
+        report.update(status="PASS", case_count=len(rows), calls_by_export=dict(counts),
+                      complete_root_and_guard_bytes_compared=compared,
+                      artifact_files=artifacts(output), native_library_loads=1)
+    except BaseException as error:
+        report.update(status="FAIL", error=repr(error))
+        raise
+    finally:
+        save_json(output / "report.json", report)
+    return report
+
+
+@contextlib.contextmanager
+def no_execution():
+    active = [True]
+    forbidden = {"subprocess.Popen", "ctypes.dlopen", "os.system", "os.fork", "os.posix_spawn", "os.exec"}
+    def audit(event, arguments):
+        if active[0] and event in forbidden:
+            raise AssertionError(("Replay must not execute", event))
+    sys.addaudithook(audit)
+    try:
+        yield
+    finally:
+        active[0] = False
+
+
+def verify_host(report_path):
+    with no_execution():
+        report_path = Path(report_path).resolve()
+        report = json.loads(report_path.read_bytes())
+        assert report["schema"] == HOST_SCHEMA and report["status"] == "PASS"
+        assert identity(report["build_report"]["path"]) == report["build_report"]
+        build_data = json.loads(Path(report["build_report"]["path"]).read_bytes())
+        subject = verify_build(build_data)
+        assert report["component"] == subject["name"]
+        output = Path(report["output"])
+        assert artifacts(output) == report["artifact_files"]
+        rows = list(subject["cases"].selected_cases())
+        observations = [json.loads(line) for line in (output / "observations.jsonl").read_text().splitlines()]
+        journal = [json.loads(line) for line in (output / "journal.jsonl").read_text().splitlines()]
+        assert report["alignments"] == list(ALIGNMENTS)
+        assert len(observations) == report["completed_calls"] == len(rows) * len(ALIGNMENTS)
+        assert len(journal) == 2 * len(observations) and report["case_count"] == len(rows)
+        counts, compared = Counter(), 0
+        for index, (alignment, case) in enumerate((alignment, case) for alignment in ALIGNMENTS for case in rows):
+            observed = observations[index]
+            compared += validate_observation(case, alignment, observed, subject)
+            entry = {"id": case["id"], "entry": case["entry"], "alignment": alignment}
+            assert journal[2 * index] == {**entry, "event": "started"}
+            assert journal[2 * index + 1] == {**entry, "event": "returned"}
+            counts[case["entry"]] += 1
+        assert report["calls_by_export"] == dict(counts)
+        assert report["complete_root_and_guard_bytes_compared"] == compared
+        parsed = elf(Path(build_data["library"]["path"]).read_bytes())
+        section, loaded = parsed["sections"][".text"], report["loaded"]
+        assert type(loaded["load_base"]) is int and loaded["load_base"] > 0
+        assert loaded["text_address"] == loaded["load_base"] + section["address"]
+        assert loaded["text_bytes"] == section["size"] and loaded["text_sha256"] == sha(section["data"])
+        assert loaded["function_addresses"] == {row["name"]: loaded["load_base"] + parsed["symbols"][row["name"]]["value"]
+                                                  for row in subject["exports"]}
+        assert loaded["sealed_input"] is True and report["native_library_loads"] == 1
+        assert report["guest_executions"] == 0 and report["syscall_complete"] is False
+        assert report["default_runtime_integrated"] is False and report["full_linux_acceptance"] == "HOLD"
+        return {"status": "SAVED_READBACK", "original_report": identity(report_path),
+                "rechecked_calls": len(observations), "new_subject_calls": 0,
+                "new_library_loads": 0, "new_compilers": 0, "new_decoders": 0,
+                "full_linux_acceptance": "HOLD"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    build_parser = commands.add_parser("build")
+    build_parser.add_argument("--component", choices=("values", "arithmetic"), default="values")
+    build_parser.add_argument("--core-compiler", type=Path, required=True)
+    build_parser.add_argument("--disjoint-compiler-dir", type=Path, required=True)
+    build_parser.add_argument("--output", type=Path, required=True)
+    host_parser = commands.add_parser("run")
+    host_parser.add_argument("--build-report", type=Path, required=True)
+    host_parser.add_argument("--output", type=Path, required=True)
+    replay_parser = commands.add_parser("verify")
+    replay_parser.add_argument("--report", type=Path, required=True)
+    replay_parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "build":
+        result = build(args.output, args.component, args.core_compiler, args.disjoint_compiler_dir)
+    elif args.command == "run":
+        result = run_host(args.output, args.build_report)
+    else:
+        output = fresh_output(args.output)
+        result = verify_host(args.report)
+        save_json(output / "report.json", result)
+    print(json.dumps({key: result[key] for key in ("status", "component", "export_count", "completed_calls",
+        "rechecked_calls", "new_subject_calls", "full_linux_acceptance") if key in result}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
