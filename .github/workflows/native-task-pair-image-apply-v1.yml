@@ -49,40 +49,41 @@ jobs:
   native-host:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
-    env:
-      EVIDENCE: ${{ runner.temp }}/task-pair-image-apply-v1
     steps:
       - uses: actions/checkout@v4
       - name: Restore qualified compilers and snapshot current checkout inputs
         shell: bash
         run: |
           set -euo pipefail
+          HEPTA_IMAGE_EVIDENCE="$RUNNER_TEMP/task-pair-image-apply-v1"
           test -x /usr/bin/ld
           test -x /usr/bin/objdump
-          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py prepare --output "$EVIDENCE"
+          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py prepare --output "$HEPTA_IMAGE_EVIDENCE"
       - name: Compile current HIA and execute the full native campaign
         timeout-minutes: 30
         shell: bash
         run: |
           set -euo pipefail
-          export TMPDIR="$EVIDENCE/tmp"
+          HEPTA_IMAGE_EVIDENCE="$RUNNER_TEMP/task-pair-image-apply-v1"
+          export TMPDIR="$HEPTA_IMAGE_EVIDENCE/tmp"
           python3 -I -S -B tools/author_task_pair_image_apply_v1.py --check \
-            > "$EVIDENCE/author.stdout" 2> "$EVIDENCE/author.stderr"
+            > "$HEPTA_IMAGE_EVIDENCE/author.stdout" 2> "$HEPTA_IMAGE_EVIDENCE/author.stderr"
           python3 -I -S -B tests/test_task_pair_image_apply_v1_native.py \
-            --compiler "$EVIDENCE/tools/disjoint" \
-            --core-compiler "$EVIDENCE/tools/core" \
-            --support-root "$GITHUB_WORKSPACE" --output "$EVIDENCE/native" \
-            > "$EVIDENCE/native.stdout" 2> "$EVIDENCE/native.stderr"
+            --compiler "$HEPTA_IMAGE_EVIDENCE/tools/disjoint" \
+            --core-compiler "$HEPTA_IMAGE_EVIDENCE/tools/core" \
+            --support-root "$GITHUB_WORKSPACE" --output "$HEPTA_IMAGE_EVIDENCE/native" \
+            > "$HEPTA_IMAGE_EVIDENCE/native.stdout" 2> "$HEPTA_IMAGE_EVIDENCE/native.stderr"
       - name: Replay saved observations and verify source bindings
         timeout-minutes: 10
         shell: bash
         run: |
           set -euo pipefail
-          export TMPDIR="$EVIDENCE/tmp"
+          HEPTA_IMAGE_EVIDENCE="$RUNNER_TEMP/task-pair-image-apply-v1"
+          export TMPDIR="$HEPTA_IMAGE_EVIDENCE/tmp"
           python3 -I -S -B tests/test_task_pair_image_apply_v1_native.py \
-            --verify-report "$EVIDENCE/native/report.json" \
-            > "$EVIDENCE/saved.stdout" 2> "$EVIDENCE/saved.stderr"
-          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py finalize --output "$EVIDENCE"
+            --verify-report "$HEPTA_IMAGE_EVIDENCE/native/report.json" \
+            > "$HEPTA_IMAGE_EVIDENCE/saved.stdout" 2> "$HEPTA_IMAGE_EVIDENCE/saved.stderr"
+          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py finalize --output "$HEPTA_IMAGE_EVIDENCE"
       - name: Retain and fully read back available evidence
         id: archive
         if: always()
@@ -90,7 +91,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py retain --output "$EVIDENCE"
+          HEPTA_IMAGE_EVIDENCE="$RUNNER_TEMP/task-pair-image-apply-v1"
+          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py retain --output "$HEPTA_IMAGE_EVIDENCE"
       - name: Upload complete evidence archive
         if: always() && steps.archive.outcome == 'success'
         uses: actions/upload-artifact@v4
