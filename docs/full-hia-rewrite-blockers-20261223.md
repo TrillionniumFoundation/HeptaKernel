@@ -114,6 +114,17 @@ workflow matrix. The 17,424 mult_shift observations in this qualification are
 synthetic; no native execution is attributed to this source campaign. All source
 bytes/modes remain unchanged and the original 24 HIA controls were not rerun.
 
+The [exact remote multiplier/shift native campaign](../validation/native-linux-clock-mult-shift-v1-20261222/remote-ci-fa60cc94/README.md)
+now closes this component's ordinary object/host/saved acceptance at `fa60cc94`.
+All 16 time64 workflow jobs pass. The new component has 97 fixed source inputs,
+a 5,241-byte linked text, 352-byte ABI record and 15,136-byte stack requirement
+within the unchanged 65,536-byte policy. Its 17,424 actual native calls and
+17,424 saved rechecks bind all 34,848 journal records and 1,319,208 full root/guard
+bytes. The unchanged original 384-file artifact is preserved in full. The same
+commit's elapsed regression also passes 50,118 native calls and 50,118 saved
+rechecks. These remote executions retain separate identities from earlier local
+source/model campaigns; no duplicate local native campaign was launched.
+
 The [clocksource limits source increment](../validation/native-linux-clocksource-limits-v1-20261223/source-r1/README.md)
 adds maximum-adjustment, maximum-raw-delta and safe-nanosecond-range helpers.
 All 26 source/model/actual-HIA-text controls pass over 4,910 corpus vectors,
@@ -188,7 +199,7 @@ default-runtime syscall routing remain integration edges.
 | Typed openat to descriptor lifecycle | Three bounded native init/open/read/dup/close/reuse flows now pass on retained allocations; general descriptor limits, interleaving, permissions and syscall integration remain open |
 | Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
 | Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
-| Local validation to CI | 15 jobs pass at `39ee5aac`; subsequent source candidates retain their own exact workflow acceptance requirement |
+| Local validation to CI | All 16 time64 jobs and the elapsed workflow pass at `fa60cc94`; later source candidates retain their own exact workflow acceptance requirement |
 
 ## Whole-system gate map
 
