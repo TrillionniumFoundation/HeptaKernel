@@ -149,6 +149,14 @@ checked 672-byte layout. All 24 source files remain byte- and mode-identical,
 with zero native, compiler, guest or privileged execution. Machine-object and
 clock-device integration remain open.
 
+The [clockevent native adapter source increment](../validation/native-linux-clockevent-delta2ns-v1-20261223/native-adapter-source-r1/README.md)
+now passes 16 new controls: 14 adapter/data checks and two ABI compatibility
+checks. It preserves all 7,278 original cases and full 16-byte output fields,
+with 29 fixed sources, 24 actual source reads and five loaded modules. The
+minimal author/ABI linux_reference alias retains every original field and the
+672-byte metadata expectation. Original source19 and typed-text suites were not
+rerun. The proposed 58,224-call ordinary native campaign remains unexecuted.
+
 The [supplied-HZ nanoseconds-to-jiffies source increment](../validation/native-linux-nsecs-to-jiffies-hz-v1-20261222/source-r1/README.md)
 passes 21 source/model/typed-text controls over 14,828 corpus cases, all 12,276
 admitted HZ profiles, 400 literal observations and 81 complete divider traces.
@@ -156,6 +164,10 @@ It retains original C branch priority, pre-division unsigned multiplication wrap
 low32 profile normalization and whole-output preservation on refusal. All 28
 source files remain byte- and mode-identical. Machine and kernel integration
 remain open.
+The full source21 capsule preserves 327 members, 35,433,700 payload bytes and
+325 original paths with complete byte/mode readback, including all original
+22/25/28 source stages and four process histories. Original typed-text counts
+remain 15,698 attempts and 15,695 returns; packaging adds no execution.
 
 The [limits native adapter source increment](../validation/native-linux-clocksource-limits-v1-20261223/native-adapter-source-r1/README.md)
 passes 14 independent data controls, retaining all 4,910 original cases, complete

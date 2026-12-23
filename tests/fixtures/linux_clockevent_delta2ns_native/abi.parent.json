@@ -1,0 +1,129 @@
+{
+  "bounded_text_execution": {
+    "active_frames_max": 3,
+    "divider_instructions_max": 1096,
+    "divider_rounds": 64,
+    "scope": "Conservative source-text limits; machine stack remains unqualified.",
+    "transitive_blocks_max": 512,
+    "transitive_instructions_max": 4096
+  },
+  "buffers": 1,
+  "commit_policy": "All admission precedes stores. The sixteen stores have no hardware-atomicity claim.",
+  "default_runtime_integrated": false,
+  "error_order": [
+    "exact output length sixteen",
+    "normalized shift below 64"
+  ],
+  "expected_object": {
+    "abi_records": 2,
+    "call_relocations": 0,
+    "exports": 2,
+    "metadata_bytes": 672,
+    "objects": 1,
+    "scope": "Source expectation pending compilation."
+  },
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_clockevent_delta2ns_v1",
+      "parameter_codes": [
+        1,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_latch:u64",
+        "raw_mult:u64",
+        "raw_shift:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5
+    },
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_cev_delta2ns_v1",
+      "parameter_codes": [
+        1,
+        1,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_latch:u64",
+        "raw_mult:u64",
+        "raw_shift:u64",
+        "raw_ismax:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6
+    }
+  ],
+  "external_view_contract": "Caller supplies a resident writable exclusive sixteen-byte view; byte alignment is sufficient; no view is retained.",
+  "failure_policy": "Return raw EINVAL with the complete output root and outside guards unchanged.",
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "invalid_return": "18446744073709551594",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "linux_source_lock": "compatibility/native-linux-clockevent-delta2ns-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "minimum_nanoseconds": 1000,
+  "normalization": {
+    "ismax": "all nonzero raw u64 values are true",
+    "latch": "full raw u64",
+    "mult": "low 32 bits, then zero becomes one",
+    "shift": "low 32 bits; valid range 0..63"
+  },
+  "operation": "Supplied-value projections of clockevent_delta2ns and cev_delta2ns, including the returned zero-multiplier correction.",
+  "output_bytes": 16,
+  "output_fields": [
+    {
+      "bytes": 8,
+      "encoding": "little-endian u64",
+      "name": "nanoseconds",
+      "offset": 0
+    },
+    {
+      "bytes": 8,
+      "encoding": "little-endian u64, in [1,U32_MAX]",
+      "name": "corrected_mult",
+      "offset": 8
+    }
+  ],
+  "overflow_policy": "Reverse-shift mismatch saturates scaled latch to U64_MAX before rounding and division.",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "rounding_policy": "Apply mult-1 only when U64_MAX-scaled > mult-1 and (!ismax || mult <= 2^shift).",
+  "schema": "heptakernel.native-linux-clockevent-delta2ns-v1-abi.v1",
+  "source": "src/linux_clockevent_delta2ns_v1.hepta",
+  "source_counts": {
+    "blocks": 21,
+    "functions": 3,
+    "instructions": 152
+  },
+  "source_identity": {
+    "bytes": 10812,
+    "git_blob": "06684abcdbb3ef63b0735bd1695d6684c3b01f22",
+    "sha256": "ed0866420f25837074a266632ca1f62e283fd00374cebdab5fb5de510afaa56a"
+  },
+  "state": 0,
+  "success_policy": "Compute all arithmetic, then write exactly sixteen bytes through the supplied view.",
+  "success_return": 0,
+  "zero_multiplier_policy": "Return corrected_mult=1. The integration caller applies the corresponding device-state assignment."
+}
