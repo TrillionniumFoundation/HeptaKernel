@@ -290,6 +290,26 @@ def source_report_matches(report,rows):
     for name,original in report["source_inputs"].items():
         assert name in rows and all(original[k]==rows[name][k] for k in ("path","bytes","sha256"))
 
+def graph_source_rows_match(graph_rows,native_rows,snapshot_root):
+    """Bind graph identities plus their saved file modes to complete native rows."""
+    assert graph_rows.keys()<=native_rows.keys()
+    snapshot_root=Path(snapshot_root).resolve()
+    for name,row in graph_rows.items():
+        assert set(row)=={"path","bytes","sha256"}
+        native_row=native_rows[name]
+        assert set(native_row)=={"path","bytes","sha256","mode"}
+        relative=PurePosixPath(name)
+        assert name and not relative.is_absolute() and str(relative)==name
+        assert ".." not in relative.parts and "\\" not in name
+        snapshot=snapshot_root/relative
+        assert snapshot.resolve()==snapshot and snapshot.is_file() and not snapshot.is_symlink()
+        raw=snapshot.read_bytes()
+        assert len(raw)==row["bytes"] and sha(raw)==row["sha256"]
+        mode=stat.S_IMODE(snapshot.stat().st_mode)
+        assert type(native_row["mode"]) is int and 0<=native_row["mode"]<=0o777
+        assert native_row==dict(row,mode=mode)
+
+
 def validate_lifecycles(native,model):
     flows=native["lifecycle"];expected=model["retained_flows"]
     assert len(flows)==len(expected)==17
@@ -467,7 +487,7 @@ def validate_reports(output,rows):
     assert all(native["source_inputs"][name]==row for name,row in source["source_inputs"].items())
     assert native["source_inputs"]==saved["source_inputs"]
     assert graph["source_inputs"].keys()<=native["source_inputs"].keys()
-    assert all(native["source_inputs"][name]==row for name,row in graph["source_inputs"].items())
+    graph_source_rows_match(graph["source_inputs"],native["source_inputs"],output/"graph"/"inputs")
     assert saved["original_report"]=={k:identity(output/"native/report.json")[k] for k in ("path","bytes","sha256")}
     bound={k:identity(output/"graph/report.json")[k] for k in ("path","bytes","sha256")}
     assert native["graph_report"]==saved["graph_report"]==bound

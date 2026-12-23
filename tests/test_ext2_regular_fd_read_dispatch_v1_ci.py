@@ -39,7 +39,9 @@ def synthetic_reports(output):
     """Synthetic report-shape fixtures: no HIA, libraries or subjects executed."""
     names=("tests/synthetic-model","tools/synthetic-graph")
     rows={name:dict(path=str(ROOT/name),bytes=1,sha256=ci.sha(b"x")) for name in names}
-    source_rows={names[0]:rows[names[0]]}
+    host_rows={name:dict(row,mode=0o644 if index==0 else 0o755)
+               for index,(name,row) in enumerate(rows.items())}
+    source_rows={names[0]:host_rows[names[0]]}
     entries={"native_ext2_dir_fd_dispatch":1468,"native_ext2_dir_fd_init":18,
       "native_ext2_dir_fd_open":37,"native_ext2_regular_fd_open_v1":92,
       "native_ext2_dir_owned_probe":98,"native_ext2_dir_owned_replay":91}
@@ -119,7 +121,7 @@ def synthetic_reports(output):
             processes=[],native_library_events=[]),
           observation_controls=dict(synthetic_controls=47,retained_routed_controls=44,
             new_compact_directory_error_controls=3,new_native_calls=0,new_library_loads=0),synthetic=True)
-    source=host("source-only",source_rows);native=host("native",rows);saved=host("saved",rows)
+    source=host("source-only",source_rows);native=host("native",host_rows);saved=host("saved",host_rows)
     native.update(calls=dict(attempted=1804,returned=1804,entries=copy.deepcopy(entries),
       attempted_entries=copy.deepcopy(entries),phases={"synthetic":1804},attempted_phases={"synthetic":1804}),
       library_load_attempts=3,new_library_loads=2,admitted_library_loads=1,
@@ -168,6 +170,9 @@ def synthetic_reports(output):
 
 def write_synthetic_reports(output,reports):
     for name in reports:(output/name).mkdir(exist_ok=True)
+    for name,mode in (("tests/synthetic-model",0o644),("tools/synthetic-graph",0o755)):
+        snapshot=output/"graph"/"inputs"/name
+        snapshot.parent.mkdir(parents=True,exist_ok=True);snapshot.write_bytes(b"x");snapshot.chmod(mode)
     for name in ("source","tools","graph"):ci.save(output/name/"report.json",reports[name])
     bound={k:ci.identity(output/"graph/report.json")[k] for k in ("path","bytes","sha256")}
     reports["native"]["graph_report"]=bound;reports["saved"]["graph_report"]=bound
@@ -351,6 +356,55 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(result["direct_standalone_read_entry_calls"],0)
             self.assertEqual(result["saved_new_subject_calls"],0)
             self.assertLess(set(reports["source"]["source_inputs"]),set(reports["native"]["source_inputs"]))
+
+    def test_graph_sources_accept_real_schema_and_saved_modes(self):
+        with tempfile.TemporaryDirectory() as name:
+            output=Path(name);reports,rows=synthetic_reports(output)
+            write_synthetic_reports(output,reports)
+            graph=reports["graph"]["source_inputs"];native=reports["native"]["source_inputs"]
+            self.assertFalse(all(native[name]==row for name,row in graph.items()))
+            self.assertEqual({row["mode"] for row in native.values()},{0o644,0o755})
+            ci.graph_source_rows_match(graph,native,output/"graph"/"inputs")
+            self.assertEqual(ci.validate_reports(output,rows)["new_subject_host_calls"],1804)
+
+    def test_graph_sources_refuse_identity_mode_and_snapshot_drift(self):
+        def missing_snapshot(graph,native,root):
+            (root/"tests/synthetic-model").unlink()
+        def changed_snapshot(graph,native,root):
+            (root/"tests/synthetic-model").write_bytes(b"y")
+        def changed_mode(graph,native,root):
+            (root/"tests/synthetic-model").chmod(0o600)
+        def linked_snapshot(graph,native,root):
+            path=root/"tests/synthetic-model";path.unlink()
+            path.symlink_to(root/"tools/synthetic-graph")
+        cases=[
+          ("graph-path",lambda g,n,r:g["tests/synthetic-model"].update(path="/wrong/source")),
+          ("graph-bytes",lambda g,n,r:g["tests/synthetic-model"].update(bytes=2)),
+          ("graph-sha256",lambda g,n,r:g["tests/synthetic-model"].update(sha256="0"*64)),
+          ("native-path",lambda g,n,r:n["tests/synthetic-model"].update(path="/wrong/source")),
+          ("native-mode",lambda g,n,r:n["tests/synthetic-model"].update(mode=0o600)),
+          ("missing-native-mode",lambda g,n,r:n["tests/synthetic-model"].pop("mode")),
+          ("extra-graph-field",lambda g,n,r:g["tests/synthetic-model"].update(mode=0o644)),
+          ("missing-native-row",lambda g,n,r:n.pop("tests/synthetic-model")),
+          ("snapshot-missing",missing_snapshot),("snapshot-bytes",changed_snapshot),
+          ("snapshot-mode",changed_mode),("snapshot-symlink",linked_snapshot)]
+        for label,change in cases:
+            with self.subTest(case=label),tempfile.TemporaryDirectory() as name:
+                output=Path(name);reports,rows=synthetic_reports(output)
+                write_synthetic_reports(output,reports)
+                graph=reports["graph"]["source_inputs"];native=reports["native"]["source_inputs"]
+                root=output/"graph"/"inputs";change(graph,native,root)
+                with self.assertRaises((AssertionError,FileNotFoundError)):
+                    ci.graph_source_rows_match(graph,native,root)
+
+    def test_report_shapes_keep_shared_source_identity_binding(self):
+        for field,value in (("path","/wrong/shared-source"),("bytes",2),("sha256","0"*64)):
+            with self.subTest(field=field),tempfile.TemporaryDirectory() as name:
+                output=Path(name);reports,rows=synthetic_reports(output)
+                for phase in ("source","graph","native","saved"):
+                    reports[phase]["source_inputs"]["tests/synthetic-model"][field]=value
+                write_synthetic_reports(output,reports)
+                with self.assertRaises(AssertionError):ci.validate_reports(output,rows)
 
     def test_report_shapes_refuse_old_graph_and_raised_budget(self):
         changes=[
