@@ -1,0 +1,109 @@
+{
+  "finalizer_source": "import hashlib,json,os,pathlib,stat,sys,tarfile\nq=json.load(sys.stdin);p=pathlib.Path(q[\"publication\"]);r=q[\"records\"]\ndef ident(f):\n b=f.read_bytes();return b,{\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest(),\"file_mode\":stat.S_IMODE(f.stat().st_mode)}\ndef put(f,v):\n b=(json.dumps(v,sort_keys=True,indent=2)+\"\\n\").encode()\n with f.open(\"xb\") as h:h.write(b);h.flush();os.fsync(h.fileno())\n os.chmod(f,0o600);return ident(f)[1]\ncandidate=json.loads((p/\"candidate-files-before-pack-records.json\").read_bytes())\nfor row in candidate[\"rows\"]:\n _,got=ident(pathlib.Path(row[\"local_path\"]))\n for k in (\"bytes\",\"sha256\",\"git_blob\",\"file_mode\"):assert row[k]==got[k],(row[\"path\"],k)\nbinding=r[\"writer\"][\"stdin_full_bytes\"];raw,info=ident(pathlib.Path(binding[\"original_path\"]))\nfor k in (\"bytes\",\"sha256\",\"git_blob\"):assert info[k]==binding[k]\nwith tarfile.open(p/\"raw-evidence.tar.xz\",\"r:xz\") as t:\n m=t.getmember(binding[\"archive_member\"]);assert m.isfile() and t.extractfile(m).read()==raw and m.mode==info[\"file_mode\"]\nr[\"finalizer_source\"]=q[\"source\"]\nrecord=put(p/\"pack-command-records.json\",r)\ncandidate[\"rows\"].append({\"path\":\"validation/native-ext2-regular-fd-stat-owner-stack-v1-20261222/source-r1/pack-command-records.json\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":record[\"git_blob\"],\"local_path\":str(p/\"pack-command-records.json\"),**record})\ncandidate[\"pending\"]=[]\nout=put(p/\"candidate-files.json\",candidate)\nprint(json.dumps({\"status\":\"PASS\",\"rows\":len(candidate[\"rows\"]),\"candidate\":out,\"pack_records\":record,\"new_decoder_or_subject\":0},sort_keys=True))\n",
+  "main_ref_mutated": false,
+  "new_decoders": 0,
+  "new_guests": 0,
+  "new_hia_compilers": 0,
+  "new_native_gates": 0,
+  "new_privileged": 0,
+  "new_subject_calls": 0,
+  "packaging": {
+    "actual_request": {
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/capsule-pack-r2.py"
+      ],
+      "cwd": "/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1",
+      "env": {
+        "TMPDIR": "/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1"
+      },
+      "executable": "/usr/bin/python3",
+      "host": "ai395",
+      "idempotency_key": "6caa-regular-owner-stack-capsule-pack-r2",
+      "memory_max_bytes": 536870912,
+      "nice": 5,
+      "timeout_seconds": 180
+    },
+    "actual_start_response": {
+      "content": [
+        {
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/capsule-pack-r2.py\"\n    ],\n    \"created_unix_ms\": 1797987329690,\n    \"cwd\": \"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1\",\n    \"env_keys\": [\n      \"TMPDIR\"\n    ],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"ai395\",\n    \"id\": \"1a2a065669a-d253-ded7\",\n    \"idempotency_key\": \"6caa-regular-owner-stack-capsule-pack-r2\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a065669a-d253-ded7\",\n    \"request_digest\": \"ef54cb28635b9e059e3965ade80dcaaa36732a230ab5a85ba8c677ee53816e80\",\n    \"request_fingerprint\": 17245632247434550789,\n    \"ssh_target\": \"ai395-lan\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a2a065669a-d253-ded7\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a2a065669a-d253-ded7\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    },
+    "actual_terminal_response": {
+      "content": [
+        {
+          "text": "{\"atomic_snapshot\":false,\"encoding\":\"utf-8\",\"files\":[{\"eof\":true,\"path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a065669a-d253-ded7/exit.json\",\"sha256\":\"e214f4129fa1fb8e50f3614d869ad8bcfb18e26bcea3fd56a44cee2706110d41\",\"size\":498,\"text\":\"{\\\"at_unix_ms\\\": 1797987331031, \\\"cancelled\\\": false, \\\"exit_code\\\": 0, \\\"job_id\\\": \\\"1a2a065669a-d253-ded7\\\", \\\"launch_nonce\\\": \\\"6856d6e5b49a826884aa0efc950dd695\\\", \\\"log_bytes\\\": {\\\"stderr\\\": {\\\"seen\\\": 0, \\\"stored\\\": 0}, \\\"stdout\\\": {\\\"seen\\\": 396, \\\"stored\\\": 396}}, \\\"log_errors\\\": {\\\"stderr\\\": null, \\\"stdout\\\": null}, \\\"log_synced\\\": {\\\"stderr\\\": true, \\\"stdout\\\": true}, \\\"log_truncated\\\": {\\\"stderr\\\": false, \\\"stdout\\\": false}, \\\"output_complete\\\": true, \\\"output_durable\\\": true, \\\"terminal_publication_protocol\\\": 1, \\\"timed_out\\\": false}\\n\",\"version\":\"66306:121832012:498:1797987331031622927:1797987331032207420\"},{\"eof\":true,\"path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a065669a-d253-ded7/stdout.log\",\"sha256\":\"380e278372db866ca4f8ef4a1e18dab3084e221d6dad0b5ca53daa14736b913e\",\"size\":396,\"text\":\"{\\\"archive\\\": {\\\"bytes\\\": 159092, \\\"git_blob\\\": \\\"31593b97c30d19658a99fb31a1d90a79c97dc4a5\\\", \\\"sha256\\\": \\\"12676c7b0757890b7972434c3aa80ef455aa93eb8503a91f7591f2207fb74c0d\\\"}, \\\"candidate_file\\\": \\\"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/publication-r2/candidate-files-before-pack-records.json\\\", \\\"members\\\": 114, \\\"payload_bytes\\\": 3506268, \\\"rows\\\": 10, \\\"status\\\": \\\"PACKED\\\"}\\n\",\"version\":\"66306:121831987:396:1797987330937210522:1797987330937210522\"},{\"eof\":true,\"path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a065669a-d253-ded7/stderr.log\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"size\":0,\"text\":\"\",\"version\":\"66306:121831988:0:1797987330111027838:1797987330111027838\"}],\"snapshot_scope\":\"independent_file\",\"truncated\":false}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    },
+    "job_id": "1a2a065669a-d253-ded7"
+  },
+  "packaging_revision": 2,
+  "prior_failure": {
+    "exit_code": 1,
+    "full_source_and_streams_in_archive": true,
+    "job_id": "1a2a061b2bc-d253-de4b"
+  },
+  "schema": "heptakernel.regular-owner-stack-source-package-commands.v1",
+  "source_audit_not_reexecuted": true,
+  "status": "PASS",
+  "writer": {
+    "actual_request_except_stdin": {
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import ast,hashlib,json,os,pathlib,sys\nraw=sys.stdin.buffer.read();q=json.loads(raw);b=pathlib.Path(q[\"base\"]);ast.parse(q[\"source\"])\nd=b/\"execution-records-r2\";d.mkdir()\ndef put(p,r):\n with p.open(\"xb\") as f:f.write(r);f.flush();os.fsync(f.fileno())\n os.chmod(p,0o600)\n return {\"path\":str(p),\"bytes\":len(r),\"sha256\":hashlib.sha256(r).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(r)).encode()+b\"\\0\"+r).hexdigest()}\nrows=[]\nrows.append(put(b/\"capsule-pack-r2.py\",q[\"source\"].encode()))\nrows.append(put(b/\"source-codepacket-r1.json\",q[\"code_packet\"].encode()))\nfor name,value in [(\"pack-source-edits.json\",q[\"changes\"]),(\"previous-pack-records.json\",q[\"prior_pack\"]),(\"source-codepacket-create.json\",q[\"code_packet_git_create\"])]:\n rows.append(put(d/name,(json.dumps(value,sort_keys=True,indent=2)+\"\\n\").encode()))\nrows.append(put(d/\"writer-input.json\",raw))\nprint(json.dumps({\"status\":\"R2_PACKAGE_PREPARED\",\"files\":rows,\"source_tests_not_reexecuted\":True,\"new_hia_or_native\":0},sort_keys=True))\n"
+      ],
+      "cwd": "/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1",
+      "env": {
+        "TMPDIR": "/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1"
+      },
+      "executable": "/usr/bin/python3",
+      "host": "ai395",
+      "idempotency_key": "6caa-regular-owner-stack-capsule-writer-r2",
+      "memory_max_bytes": 268435456,
+      "nice": 5,
+      "timeout_seconds": 60
+    },
+    "actual_start_response": {
+      "content": [
+        {
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"import ast,hashlib,json,os,pathlib,sys\\nraw=sys.stdin.buffer.read();q=json.loads(raw);b=pathlib.Path(q[\\\"base\\\"]);ast.parse(q[\\\"source\\\"])\\nd=b/\\\"execution-records-r2\\\";d.mkdir()\\ndef put(p,r):\\n with p.open(\\\"xb\\\") as f:f.write(r);f.flush();os.fsync(f.fileno())\\n os.chmod(p,0o600)\\n return {\\\"path\\\":str(p),\\\"bytes\\\":len(r),\\\"sha256\\\":hashlib.sha256(r).hexdigest(),\\\"git_blob\\\":hashlib.sha1(b\\\"blob \\\"+str(len(r)).encode()+b\\\"\\\\0\\\"+r).hexdigest()}\\nrows=[]\\nrows.append(put(b/\\\"capsule-pack-r2.py\\\",q[\\\"source\\\"].encode()))\\nrows.append(put(b/\\\"source-codepacket-r1.json\\\",q[\\\"code_packet\\\"].encode()))\\nfor name,value in [(\\\"pack-source-edits.json\\\",q[\\\"changes\\\"]),(\\\"previous-pack-records.json\\\",q[\\\"prior_pack\\\"]),(\\\"source-codepacket-create.json\\\",q[\\\"code_packet_git_create\\\"])]:\\n rows.append(put(d/name,(json.dumps(value,sort_keys=True,indent=2)+\\\"\\\\n\\\").encode()))\\nrows.append(put(d/\\\"writer-input.json\\\",raw))\\nprint(json.dumps({\\\"status\\\":\\\"R2_PACKAGE_PREPARED\\\",\\\"files\\\":rows,\\\"source_tests_not_reexecuted\\\":True,\\\"new_hia_or_native\\\":0},sort_keys=True))\\n\"\n    ],\n    \"created_unix_ms\": 1797987264025,\n    \"cwd\": \"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1\",\n    \"env_keys\": [\n      \"TMPDIR\"\n    ],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"ai395\",\n    \"id\": \"1a2a0646619-d253-deb7\",\n    \"idempotency_key\": \"6caa-regular-owner-stack-capsule-writer-r2\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a0646619-d253-deb7\",\n    \"request_digest\": \"9fedcabdefecb3487c5ddcda457d46ac509b22910e25fb0ac16e3497fe36c0cd\",\n    \"request_fingerprint\": 11524089938633864008,\n    \"ssh_target\": \"ai395-lan\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a2a0646619-d253-deb7\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a2a0646619-d253-deb7\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    },
+    "actual_terminal_response": {
+      "content": [
+        {
+          "text": "{\"atomic_snapshot\":false,\"encoding\":\"utf-8\",\"files\":[{\"eof\":true,\"path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a0646619-d253-deb7/exit.json\",\"sha256\":\"d809aa880aab46d1464bdba8305bf3a5706d1b2b53ce4354683b13f632ccc015\",\"size\":500,\"text\":\"{\\\"at_unix_ms\\\": 1797987264692, \\\"cancelled\\\": false, \\\"exit_code\\\": 0, \\\"job_id\\\": \\\"1a2a0646619-d253-deb7\\\", \\\"launch_nonce\\\": \\\"d7f0e7f5bf43459669d6fbe4ebf212d7\\\", \\\"log_bytes\\\": {\\\"stderr\\\": {\\\"seen\\\": 0, \\\"stored\\\": 0}, \\\"stdout\\\": {\\\"seen\\\": 1790, \\\"stored\\\": 1790}}, \\\"log_errors\\\": {\\\"stderr\\\": null, \\\"stdout\\\": null}, \\\"log_synced\\\": {\\\"stderr\\\": true, \\\"stdout\\\": true}, \\\"log_truncated\\\": {\\\"stderr\\\": false, \\\"stdout\\\": false}, \\\"output_complete\\\": true, \\\"output_durable\\\": true, \\\"terminal_publication_protocol\\\": 1, \\\"timed_out\\\": false}\\n\",\"version\":\"66306:121831795:500:1797987264692538805:1797987264724359478\"},{\"eof\":true,\"path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a0646619-d253-deb7/stdout.log\",\"sha256\":\"363f10b094e60394d308810909eb657219514a6e78d7f8251e7de80519d2721d\",\"size\":1790,\"text\":\"{\\\"files\\\": [{\\\"bytes\\\": 16388, \\\"git_blob\\\": \\\"c64c82be058991e1574b83cb45bcc7268fb261a4\\\", \\\"path\\\": \\\"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/capsule-pack-r2.py\\\", \\\"sha256\\\": \\\"d72473ffaf523b071535e6101dbbd632f011ec488845c63845e260d7a84855ce\\\"}, {\\\"bytes\\\": 16269, \\\"git_blob\\\": \\\"4b503f991efaec00b663d38307052a74b631da8a\\\", \\\"path\\\": \\\"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/source-codepacket-r1.json\\\", \\\"sha256\\\": \\\"5315244127a78972572612dc9b22f65c876d5b72d4f14f576cc28d12297de044\\\"}, {\\\"bytes\\\": 4394, \\\"git_blob\\\": \\\"9b85867d844e637e90b37e6aecf2391bcdd7f165\\\", \\\"path\\\": \\\"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/execution-records-r2/pack-source-edits.json\\\", \\\"sha256\\\": \\\"2fb6f14b1c6c21fd1fbe71745f2035b21a3bc39a00c9204ab0f07bf32b3db0e9\\\"}, {\\\"bytes\\\": 458996, \\\"git_blob\\\": \\\"ce36803a4ef7db154284bc9adc1239a02addf0be\\\", \\\"path\\\": \\\"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/execution-records-r2/previous-pack-records.json\\\", \\\"sha256\\\": \\\"2797041a5cc5565b0ca79b70fa67f67e806c8fe86ec41173f0e7d3d4538766ad\\\"}, {\\\"bytes\\\": 195, \\\"git_blob\\\": \\\"1987f14b44967b7081b68967f2530f8cc926e6b6\\\", \\\"path\\\": \\\"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/execution-records-r2/source-codepacket-create.json\\\", \\\"sha256\\\": \\\"0717ea73f00df9252dd0f8503550b280dcb4cc061ab5b38f4f9a0f69c09a016d\\\"}, {\\\"bytes\\\": 498490, \\\"git_blob\\\": \\\"dcd52ebf17b54d6ef047d123bc2ef33934e1d473\\\", \\\"path\\\": \\\"/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/execution-records-r2/writer-input.json\\\", \\\"sha256\\\": \\\"76ca37b7a3eb029ad5aa93e3a3df608a5932be0767b9ef79f823550875d66a95\\\"}], \\\"new_hia_or_native\\\": 0, \\\"source_tests_not_reexecuted\\\": true, \\\"status\\\": \\\"R2_PACKAGE_PREPARED\\\"}\\n\",\"version\":\"66306:121831792:1790:1797987264634362381:1797987264634362381\"},{\"eof\":true,\"path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2a0646619-d253-deb7/stderr.log\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"size\":0,\"text\":\"\",\"version\":\"66306:121831793:0:1797987264569364477:1797987264569364477\"}],\"snapshot_scope\":\"independent_file\",\"truncated\":false}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    },
+    "job_id": "1a2a0646619-d253-deb7",
+    "stdin_full_bytes": {
+      "archive_member": "payload/execution-records-r2/writer-input.json",
+      "bytes": 498490,
+      "git_blob": "dcd52ebf17b54d6ef047d123bc2ef33934e1d473",
+      "original_path": "/home/qq/.heptakernel-active-6caa/ext2-regular-fd-stat-owner-stack-v1-source-r1/execution-records-r2/writer-input.json",
+      "sha256": "76ca37b7a3eb029ad5aa93e3a3df608a5932be0767b9ef79f823550875d66a95"
+    }
+  }
+}
