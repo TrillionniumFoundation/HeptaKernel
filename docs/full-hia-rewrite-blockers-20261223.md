@@ -191,6 +191,16 @@ The full adapter capsule preserves 214 members and 5,276,133 payload bytes,
 including all original records and the first archival-reader failure; every
 member has complete byte/mode readback. Packaging adds no test or native calls.
 
+The [limits shared integration source campaign](../validation/native-linux-clocksource-limits-integration-20261223/source-r1/README.md)
+now passes 130 controls against 196 fixed inputs. It adds the sixteenth time
+component to the shared runner, source launcher, Make target and automatic CI
+matrix while preserving the static admission helper. The new controls retain
+4,910 cases and 39,280 synthetic observations, including 37,344 mutable-view
+observations and 1,936 scalar repetitions with no buffer-alignment credit.
+All input bytes and modes remain unchanged. The original limits26 and separate
+adapter14 suites were not rerun in this campaign. Actual compiled-object,
+39,280-call host and saved-replay acceptance remain the next native boundary.
+
 The complete cyc2ns native capsule now preserves 311 archive members and
 53,468,656 payload bytes. The elapsed R2 host/saved capsule preserves 108 members
 and 84,455,822 payload bytes, with the 983-member object capsule explicitly

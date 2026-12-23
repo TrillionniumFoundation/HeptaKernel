@@ -307,6 +307,56 @@ COMPONENTS = {
     ],
     "expected_tests": 24,
     "source_commit": "af6e10858a9cce163da9afbdfb676c46fcf1adff"
+  },
+  "clocksource_limits": {
+    "tests": [
+      [
+        "tests/test_author_linux_clocksource_limits_v1.py",
+        "ClocksourceLimitsAuthorControls",
+        10
+      ],
+      [
+        "tests/test_linux_clocksource_limits_v1.py",
+        "ClocksourceLimitsControls",
+        16
+      ]
+    ],
+    "expected_vectors": 4910,
+    "text_module": "linux_clocksource_limits_v1_text",
+    "evidence_env": "HEPTA_CLOCK_LIMITS_CONTROL_WORK",
+    "evidence_kind": "limits_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-clocksource-limits-v1-abi.json",
+      "compatibility/native-linux-clocksource-limits-v1-linux-source-lock.json",
+      "docs/native-linux-clocksource-limits-v1-draft.md",
+      "docs/native-linux-clocksource-limits-v1-review.md",
+      "docs/native-linux-clocksource-limits-v1.md",
+      "src/linux_clocksource_limits_v1.hepta",
+      "tests/fixtures/linux_clocksource_limits_v1/candidate_author.py.txt",
+      "tests/fixtures/linux_clocksource_limits_v1/linux_clock_mult_shift_v1_text.py.txt",
+      "tests/fixtures/linux_clocksource_limits_v1/linux_ktime_units_v1.hepta.txt",
+      "tests/fixtures/linux_clocksource_limits_v1/literal_goldens.py.txt",
+      "tests/linux_clocksource_limits_v1_cases.py",
+      "tests/linux_clocksource_limits_v1_reference.py",
+      "tests/linux_clocksource_limits_v1_text.py",
+      "tests/linux_reference/clocksource_limits_locked/arch/x86/include/asm/div64.h",
+      "tests/linux_reference/clocksource_limits_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/clocksource_limits_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/clocksource_limits_locked/include/asm-generic/div64.h",
+      "tests/linux_reference/clocksource_limits_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/clocksource_limits_locked/include/linux/clocksource.h",
+      "tests/linux_reference/clocksource_limits_locked/include/linux/types.h",
+      "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/clocksource_limits_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/clocksource_limits_locked/kernel/time/clocksource.c",
+      "tests/test_author_linux_clocksource_limits_v1.py",
+      "tests/test_linux_clocksource_limits_v1.py",
+      "tools/author_linux_clocksource_limits_v1.py"
+    ],
+    "expected_tests": 26,
+    "source_commit": "4ef759d77e60c8cca551a38a84182d50e715d5a6"
   }
 }
 SOURCE_PIN_TABLE = {
@@ -933,6 +983,168 @@ SOURCE_PIN_TABLE = {
     "git_blob": "03ded138df7b9e9994a3d89b1d5ee49d969ab681",
     "mode": 420,
     "sha256": "0644d06ef2f344a66070607b7efd8392db83a1806c9baad0ae73aae8cacc534f"
+  },
+  "compatibility/native-linux-clocksource-limits-v1-abi.json": {
+    "bytes": 3702,
+    "git_blob": "8277cfcfef4b4a3c829904240ae68ad3cf244580",
+    "mode": 420,
+    "sha256": "b283d517c5f1b64b8e4faa897d50cb66b9e9a0c36f20dd5e73bfcfcd0be1646f"
+  },
+  "compatibility/native-linux-clocksource-limits-v1-linux-source-lock.json": {
+    "bytes": 9995,
+    "git_blob": "716e8fb2cfdd1dbbb079a09f97e78566234c1338",
+    "mode": 420,
+    "sha256": "0e638f0ec7e2e908aefb39253941c6892da3a11b20ebce9e05f76278194e3b1c"
+  },
+  "docs/native-linux-clocksource-limits-v1-draft.md": {
+    "bytes": 2405,
+    "git_blob": "821840fc7d312284715f7a2a837af2601375172b",
+    "mode": 420,
+    "sha256": "61dd1b69719c54b2a9d247c48ad46ac79b2510b2347468a1f1b024d0e6fcc342"
+  },
+  "docs/native-linux-clocksource-limits-v1-review.md": {
+    "bytes": 2570,
+    "git_blob": "77673c7e85403f0f0c59b128f117944675739b95",
+    "mode": 420,
+    "sha256": "f572deeb05fddc5d5a7094d1fa61332e9e018a3f3c0856d8e6d72629486ce588"
+  },
+  "docs/native-linux-clocksource-limits-v1.md": {
+    "bytes": 7265,
+    "git_blob": "1775db00a6cbb93fab2cba3ed141600716cf3e87",
+    "mode": 420,
+    "sha256": "6611c64096bea863e6a40c2ef7d01e1fd31850e37d30e7038eaea123930653fe"
+  },
+  "src/linux_clocksource_limits_v1.hepta": {
+    "bytes": 9449,
+    "git_blob": "ae58e8cb1be90044fba17f7ab44b910e8e2701b5",
+    "mode": 420,
+    "sha256": "bf02be46a6e217cbae3748d4bbd839aa98e6e7d8c927ac071e17bbc3fb9a4a0f"
+  },
+  "tests/fixtures/linux_clocksource_limits_v1/candidate_author.py.txt": {
+    "bytes": 14196,
+    "git_blob": "4a94dd7054a2fb6e7af21501eb31a174ff84ea8b",
+    "mode": 420,
+    "sha256": "2011ef026a5ae4f11319a4fc49f8ca6c7cad1e7f974a97a31a5e06bc4b55e701"
+  },
+  "tests/fixtures/linux_clocksource_limits_v1/linux_clock_mult_shift_v1_text.py.txt": {
+    "bytes": 17917,
+    "git_blob": "0c05b820fd9f5b4a9aed8d81be569991b8fc2c77",
+    "mode": 420,
+    "sha256": "f6e079e3c41110d25709fd6d1d42535827789bae8ff12d62aa7d8a258fec507b"
+  },
+  "tests/fixtures/linux_clocksource_limits_v1/linux_ktime_units_v1.hepta.txt": {
+    "bytes": 5278,
+    "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd",
+    "mode": 420,
+    "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d"
+  },
+  "tests/fixtures/linux_clocksource_limits_v1/literal_goldens.py.txt": {
+    "bytes": 1392,
+    "git_blob": "3453b68afa0652f046293a9aeb1115b0c2e00984",
+    "mode": 420,
+    "sha256": "a719ec9f43014b6ed383b9fa946ecb3bf27dc361565966dc44a53281d9dd3c42"
+  },
+  "tests/linux_clocksource_limits_v1_cases.py": {
+    "bytes": 2602,
+    "git_blob": "e7ed52db68a0142d25b636f097f249b0cdc46ee8",
+    "mode": 420,
+    "sha256": "565b1bc42228526fba7995a5cd6fb0f53b92ac453759fc4bb428b63a9082d448"
+  },
+  "tests/linux_clocksource_limits_v1_reference.py": {
+    "bytes": 1457,
+    "git_blob": "bfabfdb9ba3060fb8710adf17125cb7ff2f07adb",
+    "mode": 420,
+    "sha256": "e5d8cfa4699f5dc315aac5d9523c5ba8030056441eef145171d9f754db371b9e"
+  },
+  "tests/linux_clocksource_limits_v1_text.py": {
+    "bytes": 18178,
+    "git_blob": "9d828bd016cec2769b639bcc35c44853a702015f",
+    "mode": 420,
+    "sha256": "773d5b5da352eb9b2f4babfdb58d69937e97d686fd739694a2b395d84fd24519"
+  },
+  "tests/linux_reference/clocksource_limits_locked/arch/x86/include/asm/div64.h": {
+    "bytes": 3113,
+    "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+    "mode": 420,
+    "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb"
+  },
+  "tests/linux_reference/clocksource_limits_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+    "mode": 420,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+    "mode": 420,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/asm-generic/div64.h": {
+    "bytes": 6173,
+    "git_blob": "25e7b4b58dcf55a395b9db72e01f2cd220da58a0",
+    "mode": 420,
+    "sha256": "288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+    "mode": 420,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/linux/clocksource.h": {
+    "bytes": 11900,
+    "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56",
+    "mode": 420,
+    "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+    "mode": 420,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+  },
+  "tests/linux_reference/clocksource_limits_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+  },
+  "tests/linux_reference/clocksource_limits_locked/kernel/time/clocksource.c": {
+    "bytes": 44001,
+    "git_blob": "58c0ca11cdc5a5923632c9ef10e0a9f7cf798fb5",
+    "mode": 420,
+    "sha256": "b5000d02b088d5e6c72a2059d81499daeed0bb488e26e4cbbd7f8364ed89a217"
+  },
+  "tests/test_author_linux_clocksource_limits_v1.py": {
+    "bytes": 11853,
+    "git_blob": "db6f6e21f9e3cd0a4bb038f0c46aef02e6164636",
+    "mode": 420,
+    "sha256": "e9e5d8e951d23d2ee77edc06da4cb1c279a079e757fa7f5cd22349e3237ff4a4"
+  },
+  "tests/test_linux_clocksource_limits_v1.py": {
+    "bytes": 27823,
+    "git_blob": "99a5b86d72662efad47cf5ce5a1962cf1a503549",
+    "mode": 420,
+    "sha256": "6b0eae8cb44d0f18d8983876443189dcbe5567978220c36233f7049202ac0405"
+  },
+  "tools/author_linux_clocksource_limits_v1.py": {
+    "bytes": 45109,
+    "git_blob": "83408a1828d1fa39d19d5a8d2ee31a4655bac09f",
+    "mode": 420,
+    "sha256": "b4f62994e3cf67d12c308e676e6f6abcb0d6e83928a743cb0b62db6f0d7e3a35"
   }
 }
 
@@ -1053,6 +1265,25 @@ def mult_shift_evidence(namespaces, config, text_module):
         "parser": model.get("PARSER_OBSERVATIONS", []),
         "source_refusals": author.get("SOURCE_REFUSALS", []),
         "scope": "Original mult_shift source/model observations; no replay or new oracle",
+    }
+    counters = {} if text_module is None else dict(text_module.COUNTERS)
+    return vectors, evidence, counters
+
+
+def limits_evidence(namespaces, config, text_module):
+    """Collect the complete original lists without replaying HIA or the oracle."""
+    model = namespaces.get(config["tests"][-1][0], {})
+    author = namespaces.get(config["tests"][0][0], {})
+    vectors = model.get("CORPUS_OBSERVATIONS", [])
+    evidence = {
+        "goldens": model.get("GOLDEN_OBSERVATIONS", []),
+        "mutants": model.get("MUTANT_OBSERVATIONS", []),
+        "divider": model.get("DIVIDER_OBSERVATIONS", []),
+        "properties": model.get("PROPERTY_OBSERVATIONS", []),
+        "parser": model.get("PARSER_OBSERVATIONS", []),
+        "wrong_models": model.get("MODEL_WITNESSES", []),
+        "source_refusals": author.get("SOURCE_REFUSALS", []),
+        "scope": "Original limits source/model observations; no replay or new oracle",
     }
     counters = {} if text_module is None else dict(text_module.COUNTERS)
     return vectors, evidence, counters
@@ -1198,6 +1429,9 @@ def run_controls(root, output, driver_before, component):
                         "interpreter_stats": evidence_namespace.get("INTERPRETER_STATS", {}),
                         "scope": "Original delta suite corpus observations; no replay or new oracle"}
             interpreter_counters = dict(evidence["interpreter_stats"])
+        elif config["evidence_kind"] == "limits_globals":
+            vectors, evidence, interpreter_counters = limits_evidence(
+                namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "mult_shift_globals":
             vectors, evidence, interpreter_counters = mult_shift_evidence(
                 namespaces, config, sys.modules.get(config["text_module"]))
