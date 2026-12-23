@@ -5,6 +5,7 @@ from collections import Counter
 from copy import deepcopy
 import hashlib
 import json
+import re
 from math import gcd
 from pathlib import Path
 import unittest
@@ -95,6 +96,7 @@ def word(observation):
 
 
 TEXT_EDITS = json.loads("[{\"label\":\"component description\",\"position\":23,\"old\":\"\\\"\\\"\\\"Bounded typed interpreter of the actual three-function supplied-HZ nanoseconds-to-jiffies HIA; no machine code.\\\"\\\"\\\"\",\"new\":\"\\\"\\\"\\\"Bounded typed interpreter of actual supplied-HZ jiffies64 unit-conversion HIA; no machine code.\\\"\\\"\\\"\",\"count\":1},{\"label\":\"exact five-function signatures and bounded source-text fuels\",\"position\":189,\"old\":\"ALIAS = \\\"native_linux_nsecs_to_jiffies_hz_v1\\\"\\nPRIMARY = \\\"native_linux_nsecs_to_jiffies64_hz_v1\\\"\\nDIVIDER = \\\"nsecs_jiffies_div_u64_u32\\\"\\nNAME = r\\\"[A-Za-z_][A-Za-z_0-9]*\\\"\\nLIMITS = {\\\"u64\\\": MASK, \\\"usize\\\": MASK, \\\"u8\\\": 255, \\\"bool\\\": 1}\\nSIGNATURES = {\\n    ALIAS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    PRIMARY: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    DIVIDER: ((\\\"u64\\\", \\\"u64\\\"), (\\\"trap\\\",)),\\n}\\nINSTRUCTION_FUEL = {ALIAS: 8192, PRIMARY: 8192, DIVIDER: 1096}\\nBLOCK_FUEL = {ALIAS: 1024, PRIMARY: 1024, DIVIDER: 195}\\n\",\"new\":\"NSECS = \\\"native_linux_jiffies64_to_nsecs_hz_v1\\\"\\nMSECS = \\\"native_linux_jiffies64_to_msecs_hz_v1\\\"\\nCONVERT = \\\"jiffies64_units_convert\\\"\\nGCD = \\\"jiffies64_units_gcd\\\"\\nDIVIDER = \\\"jiffies64_units_div_u64_u32\\\"\\nNAME = r\\\"[A-Za-z_][A-Za-z_0-9]*\\\"\\nLIMITS = {\\\"u64\\\": MASK, \\\"usize\\\": MASK, \\\"u8\\\": 255, \\\"bool\\\": 1}\\nSIGNATURES = {\\n    NSECS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    MSECS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    CONVERT: ((\\\"u64\\\", \\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    GCD: ((\\\"u64\\\", \\\"u64\\\"), (\\\"trap\\\",)),\\n    DIVIDER: ((\\\"u64\\\", \\\"u64\\\"), (\\\"trap\\\",)),\\n}\\nINSTRUCTION_FUEL = {NSECS: 8192, MSECS: 8192, CONVERT: 8192, GCD: 4096, DIVIDER: 1096}\\nBLOCK_FUEL = {NSECS: 1024, MSECS: 1024, CONVERT: 1024, GCD: 512, DIVIDER: 195}\\n\",\"count\":1},{\"label\":\"exact two-export declaration\",\"position\":2317,\"old\":\"\\\"exports(\\\" + PRIMARY + \\\",\\\" + ALIAS + \\\")\\\"\",\"new\":\"\\\"exports(\\\" + NSECS + \\\",\\\" + MSECS + \\\")\\\"\",\"count\":1},{\"label\":\"exact complete function order\",\"position\":3957,\"old\":\"tuple(functions) == (ALIAS, PRIMARY, DIVIDER)\",\"new\":\"tuple(functions) == (NSECS, MSECS, CONVERT, GCD, DIVIDER)\",\"count\":1},{\"label\":\"complete acyclic local call graph\",\"position\":10354,\"old\":\"require(calls == {ALIAS: {PRIMARY}, PRIMARY: {DIVIDER}, DIVIDER: set()}, \\\"exact three-function acyclic local call graph\\\")\",\"new\":\"require(calls == {NSECS: {CONVERT}, MSECS: {CONVERT}, CONVERT: {GCD, DIVIDER},\\n                      GCD: set(), DIVIDER: set()}, \\\"exact five-function acyclic local call graph\\\")\",\"count\":1},{\"label\":\"optional exact GCD block tracing\",\"position\":10906,\"old\":\"def run(program, entry, *args, fuel=None, trace_divider=False):\",\"new\":\"def run(program, entry, *args, fuel=None, trace_divider=False, trace_gcd=False):\",\"count\":1},{\"label\":\"explicit trace flag types\",\"position\":11606,\"old\":\"    require(type(trace_divider) is bool, \\\"explicit trace flag\\\")\",\"new\":\"    require(type(trace_divider) is bool and type(trace_gcd) is bool, \\\"explicit trace flags\\\")\",\"count\":1},{\"label\":\"replace unused ancestor observers with GCD call records\",\"position\":11804,\"old\":\"               \\\"block_visits\\\": {}, \\\"range_arguments\\\": [], \\\"trial_arguments\\\": [],\",\"new\":\"               \\\"block_visits\\\": {}, \\\"gcd_calls\\\": [],\",\"count\":1},{\"label\":\"initialize GCD observation without changing execution\",\"position\":12251,\"old\":\"        division = None\\n        if name == DIVIDER:\",\"new\":\"        division = None\\n        gcd_record = None\\n        if name == GCD:\\n            gcd_record = {\\\"arguments\\\": tuple(values), \\\"blocks\\\": 0,\\n                          \\\"common_shifts\\\": 0, \\\"a_shifts\\\": 0, \\\"b_shifts\\\": 0,\\n                          \\\"subtractions\\\": 0}\\n            if trace_gcd:\\n                gcd_record[\\\"block_states\\\"] = []\\n        if name == DIVIDER:\",\"count\":1},{\"label\":\"capture actual GCD states and transition counts\",\"position\":13458,\"old\":\"            if name == ALIAS and label == \\\"range_loop\\\":\\n                context[\\\"range_arguments\\\"].append((scope[\\\"range_tmp\\\"], scope[\\\"range_accuracy\\\"]))\\n            if name == ALIAS and label == \\\"trial\\\":\\n                context[\\\"trial_arguments\\\"].append(tuple(scope[k] for k in\\n                    (\\\"trial_from\\\", \\\"trial_to\\\", \\\"trial_accuracy\\\", \\\"trial_shift\\\")))\\n\",\"new\":\"            if gcd_record is not None:\\n                gcd_record[\\\"blocks\\\"] += 1\\n                if label in (\\\"common_shift\\\", \\\"a_shift\\\", \\\"b_shift\\\", \\\"subtract\\\"):\\n                    field = {\\\"common_shift\\\": \\\"common_shifts\\\", \\\"a_shift\\\": \\\"a_shifts\\\",\\n                             \\\"b_shift\\\": \\\"b_shifts\\\", \\\"subtract\\\": \\\"subtractions\\\"}[label]\\n                    gcd_record[field] += 1\\n                if trace_gcd:\\n                    gcd_record[\\\"block_states\\\"].append((label, tuple(supplied)))\\n\",\"count\":1},{\"label\":\"retain exact GCD result and instruction count\",\"position\":18340,\"old\":\"                    if division is not None:\\n                        division[\\\"return\\\"] = value\",\"new\":\"                    if gcd_record is not None:\\n                        gcd_record[\\\"return\\\"] = value\\n                        gcd_record[\\\"instructions\\\"] = context[\\\"instructions\\\"] - started\\n                        context[\\\"gcd_calls\\\"].append(gcd_record)\\n                    if division is not None:\\n                        division[\\\"return\\\"] = value\",\"count\":1}]")
+TEXT_EDITS += json.loads("[{\"label\":\"function-local definition set\",\"position\":4092,\"count\":1,\"old\":\"    for function in functions.values():\\n        blocks = function[\\\"blocks\\\"]\\n\",\"new\":\"    for function in functions.values():\\n        definitions = set()\\n        blocks = function[\\\"blocks\\\"]\\n\"},{\"label\":\"block parameters share the function namespace\",\"position\":4404,\"count\":1,\"old\":\"            scope = dict(block[\\\"parameters\\\"])\\n\",\"new\":\"            scope = dict(block[\\\"parameters\\\"])\\n            require(definitions.isdisjoint(scope), \\\"function-wide SSA block parameters\\\")\\n            definitions.update(scope)\\n\"},{\"label\":\"instruction results share the function namespace\",\"position\":8192,\"count\":1,\"old\":\"                    scope[name] = typ\\n\",\"new\":\"                    require(name not in definitions, \\\"function-wide SSA instruction result\\\")\\n                    definitions.add(name)\\n                    scope[name] = typ\\n\"}]")
 
 class Jiffies64ToUnitsHzControls(unittest.TestCase):
     @classmethod
@@ -515,7 +517,7 @@ class Jiffies64ToUnitsHzControls(unittest.TestCase):
         candidate = Path(vm.__file__).read_text("ascii")
         self.assertEqual(hashlib.sha256(parent.encode("ascii")).hexdigest(),
                          "b9cee71b74c326a4dd3e44921e0fec55bcb12bd8b8281ecde86e23c8b855cc6a")
-        self.assertEqual(len(TEXT_EDITS), 11)
+        self.assertEqual(len(TEXT_EDITS), 14)
         forward = parent
         for edit in TEXT_EDITS:
             self.assertEqual(forward.count(edit["old"]), edit["count"])
@@ -587,8 +589,8 @@ class Jiffies64ToUnitsHzControls(unittest.TestCase):
              "numerator:u64 = call(profile_unit,profile_hz)", n, 1, 13, False),
             ("denominator-one", "denominator:u64 = call(profile_hz,common_divisor)",
              "denominator:u64 = call(profile_hz,profile_hz)", n, 1, 13, False),
-            ("gcd-as-denominator", "result_value:u64 = call(wrapped_product,denominator)",
-             "result_value:u64 = call(wrapped_product,common_divisor)", n, 1, 13, False),
+            ("gcd-as-denominator", "rational_result:u64 = call(wrapped_product,denominator)",
+             "rational_result:u64 = call(wrapped_product,common_divisor)", n, 1, 13, False),
             ("both-even-and", "bit.or(a_low,b_low)", "bit.and(a_low,b_low)",
              n, 1, 13, True),
             ("wrong-common-scale", 'shift_two:u64 = const() {"value":2}',
@@ -891,6 +893,86 @@ class Jiffies64ToUnitsHzControls(unittest.TestCase):
                     self.assertEqual(stripped, plain["execution"])
                     PROPERTY_OBSERVATIONS.append({
                         "kind": "trace-equivalence", "plain": plain, "traced": traced})
+
+    def test_25_original_duplicate_ssa_is_rejected_before_execution(self):
+        self.assertEqual(
+            self.source.count("  rational_result:u64 = call(wrapped_product,denominator) {\"function\":\"jiffies64_units_div_u64_u32\"}\n  jump publish(rational_result,profile_output)\n"), 1)
+        original = self.source.replace(
+            "  rational_result:u64 = call(wrapped_product,denominator) {\"function\":\"jiffies64_units_div_u64_u32\"}\n  jump publish(rational_result,profile_output)\n", "  result_value:u64 = call(wrapped_product,denominator) {\"function\":\"jiffies64_units_div_u64_u32\"}\n  jump publish(result_value,profile_output)\n", 1)
+        self.assertEqual(hashlib.sha256(original.encode("ascii")).hexdigest(),
+                         "4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85")
+        before = dict(vm.COUNTERS)
+        with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+            author.validate_function_ssa_names(original)
+        with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+            vm.parse(original)
+        for field in ("calls", "returns"):
+            self.assertEqual(vm.COUNTERS[field], before[field])
+        frozen_public = author.PUBLIC_SOURCE
+        try:
+            self.assertEqual(frozen_public.count("  rational_result:u64 = call(wrapped_product,denominator) {\"function\":\"jiffies64_units_div_u64_u32\"}\n  jump publish(rational_result,profile_output)\n"), 1)
+            author.PUBLIC_SOURCE = frozen_public.replace(
+                "  rational_result:u64 = call(wrapped_product,denominator) {\"function\":\"jiffies64_units_div_u64_u32\"}\n  jump publish(rational_result,profile_output)\n", "  result_value:u64 = call(wrapped_product,denominator) {\"function\":\"jiffies64_units_div_u64_u32\"}\n  jump publish(result_value,profile_output)\n", 1)
+            with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+                author.render_source(ROOT)
+        finally:
+            author.PUBLIC_SOURCE = frozen_public
+        self.assertEqual(author.render_source(ROOT), self.source)
+        PARSER_OBSERVATIONS.append({
+            "kind": "historical-function-wide-ssa-refusal",
+            "source_sha256": hashlib.sha256(original.encode("ascii")).hexdigest(),
+            "original_source_unchanged": self.source == SOURCE_PATH.read_text("ascii"),
+            "new_interpreted_calls": vm.COUNTERS["calls"] - before["calls"],
+            "new_interpreted_returns": vm.COUNTERS["returns"] - before["returns"]})
+
+    def test_26_function_wide_ssa_scope_and_definition_categories(self):
+        def renamed_block(label, old, new):
+            marker = "\nblock " + label + "("
+            self.assertEqual(self.source.count(marker), 1)
+            begin = self.source.index(marker) + 1
+            finish = min(self.source.index("\nend\n", begin),
+                         self.source.index("\nblock ", begin))
+            block = self.source[begin:finish]
+            self.assertIsNotNone(re.search(r"\b" + re.escape(old) + r"\b", block))
+            changed = re.sub(r"\b" + re.escape(old) + r"\b", new, block)
+            return self.source[:begin] + changed + self.source[finish:]
+
+        tables = author.validate_function_ssa_names(self.source)
+        self.assertEqual(tuple(tables), tuple(vm.SIGNATURES))
+        for function in reference.EXPORTS:
+            # Signature parameters are references to the entry definitions.
+            # Reusing names in different functions is permitted.
+            self.assertEqual(tables[function].count("raw_ticks"), 1)
+            self.assertEqual(tables[function].count("raw_hz"), 1)
+            self.assertEqual(tables[function].count("output"), 1)
+            self.assertEqual(tables[function].count("unit"), 1)
+            self.assertEqual(tables[function].count("status"), 1)
+        cases = (
+            ("parameter-parameter", "normalize", "input_ticks", "raw_ticks"),
+            ("instruction-parameter", "publish", "result_value", "rational_result"),
+            ("parameter-instruction", "publish", "byte_shift_0", "profile_ticks"),
+            ("instruction-instruction", "publish", "byte_shift_0", "lower_hz"),
+            ("same-block-parameters", "normalize", "input_ticks", "input_hz"),
+            ("same-block-results", "publish", "byte_shift_1", "byte_shift_0"),
+        )
+        before = dict(vm.COUNTERS)
+        for label, block, old, new in cases:
+            mutant = renamed_block(block, old, new)
+            with self.subTest(mutation=label):
+                with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+                    author.validate_function_ssa_names(mutant)
+                with self.assertRaises(ValueError):
+                    vm.parse(mutant)
+            PARSER_OBSERVATIONS.append({
+                "kind": "function-wide-ssa-refusal", "id": label,
+                "block": block, "old": old, "new": new,
+                "source_sha256": hashlib.sha256(mutant.encode("ascii")).hexdigest()})
+        case_sensitive = renamed_block("publish", "byte_shift_0", "Lower_hz")
+        self.assertEqual(tuple(author.validate_function_ssa_names(case_sensitive)),
+                         tuple(tables))
+        self.assertEqual(tuple(vm.parse(case_sensitive)), tuple(self.program))
+        for field in ("calls", "returns"):
+            self.assertEqual(vm.COUNTERS[field], before[field])
 
 
 if __name__ == "__main__":

@@ -95,11 +95,14 @@ def parse(source):
     require(function is None and tuple(functions) == (NSECS, MSECS, CONVERT, GCD, DIVIDER), "complete exact functions")
     calls = {name: set() for name in functions}
     for function in functions.values():
+        definitions = set()
         blocks = function["blocks"]
         require(1 <= len(blocks) <= 14 and "start" in blocks, "bounded blocks")
         require(blocks["start"]["parameters"] == function["parameters"], "entry binding")
         for block in blocks.values():
             scope = dict(block["parameters"])
+            require(definitions.isdisjoint(scope), "function-wide SSA block parameters")
+            definitions.update(scope)
             require(1 <= len(block["lines"]) <= 82, "bounded instructions")
             code = []
             def edge(target, raw_args):
@@ -146,6 +149,8 @@ def parse(source):
                         calls[function["name"]].add(literal)
                     else:
                         raise ValueError("operation outside leaf grammar")
+                    require(name not in definitions, "function-wide SSA instruction result")
+                    definitions.add(name)
                     scope[name] = typ
                     code.append(("assign", name, typ, op, args, literal))
                     continue

@@ -521,6 +521,26 @@ awaits native execution; this checkpoint adds no machine or guest qualification.
 The 22 mapped time-source files and all whole-system, syscall and family gates
 remain unchanged.
 
+## Function-wide SSA qualification for supplied-HZ jiffies conversions
+
+The [SSA correction and original source qualification](../validation/native-linux-jiffies-units-ssa-20261223/source-r1/README.md)
+renames the rational-branch result in both HIA implementations while preserving
+all arithmetic. The source authors and text interpreters now reject duplicate
+SSA definitions across the complete function. The revised jiffies64 campaign
+passes 26 controls and the revised LP64 jiffies campaign passes 28 controls,
+including 68,243 combined main-corpus observations. All 29 and 33 physical input
+files retain their exact bytes and modes after execution. The original reports,
+full test streams, preparation records, exact requests and root readback are
+published with the ten revised source files.
+
+The original compiler failure remains recorded at its original candidate. Its
+exit code 2 and empty streams are preserved; the duplicate-name diagnosis comes
+from the separate source review. Revised native compilation, actual machine
+calls, saved native replay and synchronization of shared source pins remain
+open. Fourteen complete raw observation streams remain on the original host;
+full raw archival remains pending. The time-source mapping stays at 22 files,
+and no whole-system gate, syscall row or source-family obligation is promoted.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance

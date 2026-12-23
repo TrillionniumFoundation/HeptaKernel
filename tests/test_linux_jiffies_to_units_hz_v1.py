@@ -5,6 +5,7 @@ from collections import Counter
 from copy import deepcopy
 import hashlib
 import json
+import re
 from math import gcd
 from pathlib import Path
 import unittest
@@ -97,7 +98,9 @@ def word(observation):
 
 
 TEXT_EDITS = json.loads("[{\"label\":\"exact component description\",\"position\":23,\"count\":1,\"old\":\"\\\"\\\"\\\"Bounded typed interpreter of actual supplied-HZ jiffies64 unit-conversion HIA; no machine code.\\\"\\\"\\\"\",\"new\":\"\\\"\\\"\\\"Bounded typed interpreter of actual LP64 jiffies-to-units HIA; no machine code.\\\"\\\"\\\"\"},{\"label\":\"exact three exports and private namespace\",\"position\":173,\"count\":1,\"old\":\"NSECS = \\\"native_linux_jiffies64_to_nsecs_hz_v1\\\"\\nMSECS = \\\"native_linux_jiffies64_to_msecs_hz_v1\\\"\\nCONVERT = \\\"jiffies64_units_convert\\\"\\nGCD = \\\"jiffies64_units_gcd\\\"\\nDIVIDER = \\\"jiffies64_units_div_u64_u32\\\"\",\"new\":\"MSECS = \\\"native_linux_jiffies_to_msecs_hz_v1\\\"\\nUSECS = \\\"native_linux_jiffies_to_usecs_hz_v1\\\"\\nNSECS = \\\"native_linux_jiffies_to_nsecs_hz_v1\\\"\\nCONVERT = \\\"jiffies_word_units_convert\\\"\\nGCD = \\\"jiffies_word_units_gcd\\\"\\nDIVIDER = \\\"jiffies_word_units_div_u64_u32\\\"\"},{\"label\":\"exact mode carrier and third public signature\",\"position\":532,\"count\":1,\"old\":\"    NSECS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    MSECS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    CONVERT: ((\\\"u64\\\", \\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\",\"new\":\"    MSECS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    USECS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    NSECS: ((\\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\\n    CONVERT: ((\\\"u64\\\", \\\"u64\\\", \\\"u64\\\", \\\"u64\\\", \\\"mutbuf\\\"), (\\\"write\\\", \\\"trap\\\")),\"},{\"label\":\"preserve old bounds while adding third entry\",\"position\":862,\"count\":1,\"old\":\"INSTRUCTION_FUEL = {NSECS: 8192, MSECS: 8192, CONVERT: 8192, GCD: 4096, DIVIDER: 1096}\\nBLOCK_FUEL = {NSECS: 1024, MSECS: 1024, CONVERT: 1024, GCD: 512, DIVIDER: 195}\",\"new\":\"INSTRUCTION_FUEL = {MSECS: 8192, USECS: 8192, NSECS: 8192, CONVERT: 8192, GCD: 4096, DIVIDER: 1096}\\nBLOCK_FUEL = {MSECS: 1024, USECS: 1024, NSECS: 1024, CONVERT: 1024, GCD: 512, DIVIDER: 195}\"},{\"label\":\"exact export order\",\"position\":2443,\"count\":1,\"old\":\"\\\"exports(\\\" + NSECS + \\\",\\\" + MSECS + \\\")\\\"\",\"new\":\"\\\"exports(\\\" + MSECS + \\\",\\\" + USECS + \\\",\\\" + NSECS + \\\")\\\"\"},{\"label\":\"complete six-function order\",\"position\":4097,\"count\":1,\"old\":\"tuple(functions) == (NSECS, MSECS, CONVERT, GCD, DIVIDER)\",\"new\":\"tuple(functions) == (MSECS, USECS, NSECS, CONVERT, GCD, DIVIDER)\"},{\"label\":\"complete acyclic call graph\",\"position\":10501,\"count\":1,\"old\":\"require(calls == {NSECS: {CONVERT}, MSECS: {CONVERT}, CONVERT: {GCD, DIVIDER},\\n                      GCD: set(), DIVIDER: set()}, \\\"exact five-function acyclic local call graph\\\")\",\"new\":\"require(calls == {MSECS: {CONVERT}, USECS: {CONVERT}, NSECS: {CONVERT},\\n                      CONVERT: {GCD, DIVIDER}, GCD: set(), DIVIDER: set()},\\n            \\\"exact six-function acyclic local call graph\\\")\"}]")
+TEXT_EDITS += json.loads("[{\"label\":\"function-local definition set\",\"position\":4239,\"count\":1,\"old\":\"    for function in functions.values():\\n        blocks = function[\\\"blocks\\\"]\\n\",\"new\":\"    for function in functions.values():\\n        definitions = set()\\n        blocks = function[\\\"blocks\\\"]\\n\"},{\"label\":\"block parameters share the function namespace\",\"position\":4551,\"count\":1,\"old\":\"            scope = dict(block[\\\"parameters\\\"])\\n\",\"new\":\"            scope = dict(block[\\\"parameters\\\"])\\n            require(definitions.isdisjoint(scope), \\\"function-wide SSA block parameters\\\")\\n            definitions.update(scope)\\n\"},{\"label\":\"instruction results share the function namespace\",\"position\":8339,\"count\":1,\"old\":\"                    scope[name] = typ\\n\",\"new\":\"                    require(name not in definitions, \\\"function-wide SSA instruction result\\\")\\n                    definitions.add(name)\\n                    scope[name] = typ\\n\"}]")
 HIA_EDITS = json.loads("[{\"label\":\"three exact ordinary unsigned-long entry points\",\"position\":0,\"count\":1,\"old\":\"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\\nexports(native_linux_jiffies64_to_nsecs_hz_v1,native_linux_jiffies64_to_msecs_hz_v1)\\nfn native_linux_jiffies64_to_nsecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\\n  unit:u64 = const() {\\\"value\\\":1000000000}\\n  status:u64 = call(raw_ticks,raw_hz,unit,output) {\\\"function\\\":\\\"jiffies64_units_convert\\\"}\\n  ret(status)\\nend\\nfn native_linux_jiffies64_to_msecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\\n  unit:u64 = const() {\\\"value\\\":1000}\\n  status:u64 = call(raw_ticks,raw_hz,unit,output) {\\\"function\\\":\\\"jiffies64_units_convert\\\"}\\n  ret(status)\\nend\\n\",\"new\":\"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\\nexports(native_linux_jiffies_to_msecs_hz_v1,native_linux_jiffies_to_usecs_hz_v1,native_linux_jiffies_to_nsecs_hz_v1)\\nfn native_linux_jiffies_to_msecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\\n  unit:u64 = const() {\\\"value\\\":1000}\\n  mode:u64 = const() {\\\"value\\\":1}\\n  status:u64 = call(raw_ticks,raw_hz,unit,mode,output) {\\\"function\\\":\\\"jiffies64_units_convert\\\"}\\n  ret(status)\\nend\\nfn native_linux_jiffies_to_usecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\\n  unit:u64 = const() {\\\"value\\\":1000000}\\n  mode:u64 = const() {\\\"value\\\":0}\\n  status:u64 = call(raw_ticks,raw_hz,unit,mode,output) {\\\"function\\\":\\\"jiffies64_units_convert\\\"}\\n  ret(status)\\nend\\nfn native_linux_jiffies_to_nsecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\\n  unit:u64 = const() {\\\"value\\\":1000000}\\n  mode:u64 = const() {\\\"value\\\":2}\\n  status:u64 = call(raw_ticks,raw_hz,unit,mode,output) {\\\"function\\\":\\\"jiffies64_units_convert\\\"}\\n  ret(status)\\nend\\n\"},{\"label\":\"private helper namespace\",\"position\":481,\"count\":10,\"old\":\"jiffies64_units_\",\"new\":\"jiffies_word_units_\"},{\"label\":\"private mode carrier in function and entry block\",\"position\":1278,\"count\":2,\"old\":\"raw_ticks:u64,raw_hz:u64,unit:u64,output:mutbuf\",\"new\":\"raw_ticks:u64,raw_hz:u64,unit:u64,mode:u64,output:mutbuf\"},{\"label\":\"shape-first edge retains mode\",\"position\":1621,\"count\":1,\"old\":\"normalize(raw_ticks,raw_hz,unit,output)\",\"new\":\"normalize(raw_ticks,raw_hz,unit,mode,output)\"},{\"label\":\"normalization block mode carrier\",\"position\":1708,\"count\":1,\"old\":\"input_hz:u64,input_unit:u64,checked_output:mutbuf\",\"new\":\"input_hz:u64,input_unit:u64,input_mode:u64,checked_output:mutbuf\"},{\"label\":\"lower bound edge retains mode\",\"position\":1984,\"count\":1,\"old\":\"upper_bound(input_ticks,normalized_hz,input_unit,checked_output)\",\"new\":\"upper_bound(input_ticks,normalized_hz,input_unit,input_mode,checked_output)\"},{\"label\":\"upper bound block mode carrier\",\"position\":2104,\"count\":1,\"old\":\"lower_profile:u64,lower_unit:u64,lower_output:mutbuf\",\"new\":\"lower_profile:u64,lower_unit:u64,lower_mode:u64,lower_output:mutbuf\"},{\"label\":\"upper bound edge retains mode\",\"position\":2301,\"count\":1,\"old\":\"rational(lower_ticks,lower_profile,lower_unit,lower_output)\",\"new\":\"rational(lower_ticks,lower_profile,lower_unit,lower_mode,lower_output)\"},{\"label\":\"rational block mode carrier\",\"position\":2415,\"count\":1,\"old\":\"profile_hz:u64,profile_unit:u64,profile_output:mutbuf\",\"new\":\"profile_hz:u64,profile_unit:u64,profile_mode:u64,profile_output:mutbuf\"},{\"label\":\"exact ceil bias then u32 narrowing and microseconds-derived nanoseconds\",\"position\":2774,\"count\":1,\"old\":\"  wrapped_product:u64 = int.mul.wrap(profile_ticks,numerator)\\n  result_value:u64 = call(wrapped_product,denominator) {\\\"function\\\":\\\"jiffies_word_units_div_u64_u32\\\"}\\n  jump publish(result_value,profile_output)\\n\",\"new\":\"  wrapped_product:u64 = int.mul.wrap(profile_ticks,numerator)\\n  profile_one:u64 = const() {\\\"value\\\":1}\\n  denominator_bias:u64 = int.sub.wrap(denominator,profile_one)\\n  round_up:u64 = bit.and(profile_mode,profile_one)\\n  round_bias:u64 = int.mul.wrap(round_up,denominator_bias)\\n  rounded_product:u64 = int.add.wrap(wrapped_product,round_bias)\\n  quotient:u64 = call(rounded_product,denominator) {\\\"function\\\":\\\"jiffies_word_units_div_u64_u32\\\"}\\n  result_mask:u64 = const() {\\\"value\\\":4294967295}\\n  narrowed_value:u64 = bit.and(quotient,result_mask)\\n  nsecs_flag:u64 = int.shr.checked(profile_mode,profile_one)\\n  scale_extra:u64 = const() {\\\"value\\\":999}\\n  scale_bias:u64 = int.mul.wrap(nsecs_flag,scale_extra)\\n  output_scale:u64 = int.add.wrap(profile_one,scale_bias)\\n  result_value:u64 = int.mul.wrap(narrowed_value,output_scale)\\n  jump publish(result_value,profile_output)\\n\"}]")
+HIA_EDITS += json.loads("[{\"label\":\"unique rational result identity\",\"position\":3530,\"old\":\"  result_value:u64 = int.mul.wrap(narrowed_value,output_scale)\\n  jump publish(result_value,profile_output)\\n\",\"new\":\"  rational_result:u64 = int.mul.wrap(narrowed_value,output_scale)\\n  jump publish(rational_result,profile_output)\\n\",\"count\":1}]")
 
 class JiffiesToUnitsHzControls(unittest.TestCase):
     @classmethod
@@ -551,7 +554,7 @@ class JiffiesToUnitsHzControls(unittest.TestCase):
         parent = PARENT_SOURCE.read_text("ascii")
         self.assertEqual(hashlib.sha256(parent.encode("ascii")).hexdigest(),
                          "4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85")
-        self.assertEqual(len(HIA_EDITS), 10)
+        self.assertEqual(len(HIA_EDITS), 11)
         forward = parent
         for edit in HIA_EDITS:
             self.assertEqual(forward.count(edit["old"]), edit["count"])
@@ -579,7 +582,7 @@ class JiffiesToUnitsHzControls(unittest.TestCase):
         candidate = Path(vm.__file__).read_text("ascii")
         self.assertEqual(hashlib.sha256(parent.encode("ascii")).hexdigest(),
                          "b3b94e736e161eda8f8675cc1fe7d6bea6525988fd44a4279e2ae2fe72c9e73f")
-        self.assertEqual(len(TEXT_EDITS), 7)
+        self.assertEqual(len(TEXT_EDITS), 10)
         forward = parent
         for edit in TEXT_EDITS:
             self.assertEqual(forward.count(edit["old"]), edit["count"])
@@ -1049,6 +1052,86 @@ class JiffiesToUnitsHzControls(unittest.TestCase):
         self.assertEqual(reference.reference(reference.NSECS, 1, 13), (0, 76923000))
         self.assertEqual(reference.reference(reference.MSECS, MASK, 2000), (0, 0))
         self.assertEqual(reference.reference(reference.MSECS, MASK, 3000), (0, 0))
+
+    def test_27_original_duplicate_ssa_is_rejected_before_execution(self):
+        self.assertEqual(
+            self.source.count("  rational_result:u64 = int.mul.wrap(narrowed_value,output_scale)\n  jump publish(rational_result,profile_output)\n"), 1)
+        original = self.source.replace(
+            "  rational_result:u64 = int.mul.wrap(narrowed_value,output_scale)\n  jump publish(rational_result,profile_output)\n", "  result_value:u64 = int.mul.wrap(narrowed_value,output_scale)\n  jump publish(result_value,profile_output)\n", 1)
+        self.assertEqual(hashlib.sha256(original.encode("ascii")).hexdigest(),
+                         "c6362adbc9cb1a561d852b7a4a553fd9bf3133415fe00a13db7ba291daf16010")
+        before = dict(vm.COUNTERS)
+        with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+            author.validate_function_ssa_names(original)
+        with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+            vm.parse(original)
+        for field in ("calls", "returns"):
+            self.assertEqual(vm.COUNTERS[field], before[field])
+        frozen_public = author.PUBLIC_SOURCE
+        try:
+            self.assertEqual(frozen_public.count("  rational_result:u64 = int.mul.wrap(narrowed_value,output_scale)\n  jump publish(rational_result,profile_output)\n"), 1)
+            author.PUBLIC_SOURCE = frozen_public.replace(
+                "  rational_result:u64 = int.mul.wrap(narrowed_value,output_scale)\n  jump publish(rational_result,profile_output)\n", "  result_value:u64 = int.mul.wrap(narrowed_value,output_scale)\n  jump publish(result_value,profile_output)\n", 1)
+            with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+                author.render_source(ROOT)
+        finally:
+            author.PUBLIC_SOURCE = frozen_public
+        self.assertEqual(author.render_source(ROOT), self.source)
+        PARSER_OBSERVATIONS.append({
+            "kind": "historical-function-wide-ssa-refusal",
+            "source_sha256": hashlib.sha256(original.encode("ascii")).hexdigest(),
+            "original_source_unchanged": self.source == SOURCE_PATH.read_text("ascii"),
+            "new_interpreted_calls": vm.COUNTERS["calls"] - before["calls"],
+            "new_interpreted_returns": vm.COUNTERS["returns"] - before["returns"]})
+
+    def test_28_function_wide_ssa_scope_and_definition_categories(self):
+        def renamed_block(label, old, new):
+            marker = "\nblock " + label + "("
+            self.assertEqual(self.source.count(marker), 1)
+            begin = self.source.index(marker) + 1
+            finish = min(self.source.index("\nend\n", begin),
+                         self.source.index("\nblock ", begin))
+            block = self.source[begin:finish]
+            self.assertIsNotNone(re.search(r"\b" + re.escape(old) + r"\b", block))
+            changed = re.sub(r"\b" + re.escape(old) + r"\b", new, block)
+            return self.source[:begin] + changed + self.source[finish:]
+
+        tables = author.validate_function_ssa_names(self.source)
+        self.assertEqual(tuple(tables), tuple(vm.SIGNATURES))
+        for function in reference.EXPORTS:
+            # Signature parameters are references to the entry definitions.
+            # Reusing names in different functions is permitted.
+            self.assertEqual(tables[function].count("raw_ticks"), 1)
+            self.assertEqual(tables[function].count("raw_hz"), 1)
+            self.assertEqual(tables[function].count("output"), 1)
+            self.assertEqual(tables[function].count("unit"), 1)
+            self.assertEqual(tables[function].count("status"), 1)
+        cases = (
+            ("parameter-parameter", "normalize", "input_ticks", "raw_ticks"),
+            ("instruction-parameter", "publish", "result_value", "rational_result"),
+            ("parameter-instruction", "publish", "byte_shift_0", "profile_ticks"),
+            ("instruction-instruction", "publish", "byte_shift_0", "lower_hz"),
+            ("same-block-parameters", "normalize", "input_ticks", "input_hz"),
+            ("same-block-results", "publish", "byte_shift_1", "byte_shift_0"),
+        )
+        before = dict(vm.COUNTERS)
+        for label, block, old, new in cases:
+            mutant = renamed_block(block, old, new)
+            with self.subTest(mutation=label):
+                with self.assertRaisesRegex(ValueError, "function-wide SSA"):
+                    author.validate_function_ssa_names(mutant)
+                with self.assertRaises(ValueError):
+                    vm.parse(mutant)
+            PARSER_OBSERVATIONS.append({
+                "kind": "function-wide-ssa-refusal", "id": label,
+                "block": block, "old": old, "new": new,
+                "source_sha256": hashlib.sha256(mutant.encode("ascii")).hexdigest()})
+        case_sensitive = renamed_block("publish", "byte_shift_0", "Lower_hz")
+        self.assertEqual(tuple(author.validate_function_ssa_names(case_sensitive)),
+                         tuple(tables))
+        self.assertEqual(tuple(vm.parse(case_sensitive)), tuple(self.program))
+        for field in ("calls", "returns"):
+            self.assertEqual(vm.COUNTERS[field], before[field])
 
 
 if __name__ == "__main__":
