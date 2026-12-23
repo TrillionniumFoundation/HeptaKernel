@@ -35,11 +35,11 @@ adds 24 fresh graph compilations and sixteen normal PC/Q35 boots: 72 requests,
 inputs and eight new 99,952-byte full stack bounds. Root and independent saved
 readers pass without new execution. Original full-width raw counts, separate
 internal budgets, negative/zero provider outcomes and complete retained walks
-are checked. This remains the selected perimeter for real CPL3 integration;
-the earlier count32-only compilation remains historical. A whole-call outer
-continuation must preserve one original request, cross-batch predecessor writes,
-aggregate complete-record results and exclusive OFD commits across both the
-4,096-byte and 64-record limits. Default routing remains a separate boundary.
+are checked. This remains the qualified bounded-stage baseline; the earlier
+count32-only compilation remains historical. The whole-call coordinator below
+now supplies the outer continuation across both internal limits. Real CPL3
+capture/return, exclusive OFD commits and default routing remain the next
+composed boundary.
 
 The [versioned cross-batch field planner](native-ext2-dir-owned-field-plan-v2.md)
 now closes predecessor planning: its 136 actual native calls include retained
@@ -48,10 +48,37 @@ to v1. Two identical subject compilations, the original positive gate, 61 frozen
 inputs, 35,026 separate model checks, independent source review and two saved
 readers pass. Its [complete capsule](../validation/native-ext2-dir-owned-field-plan-v2-20261222/README.md)
 preserves every actual buffer and failed preflight-auditor attempt. This ordinary
-component supplies checked plans only. The next copyout caller must bind the
-external predecessor to the protected outer request, perform the ordered stores,
-retain complete-record prefixes and defer final `d_off` and architectural
-publication until the outer call ends.
+component supplies checked plans. The [whole-call coordinator](native-ext2-dir-whole-call.md)
+now binds the external predecessor to the retained outer request, performs the
+ordered stores, aggregates complete-record prefixes and defers final `d_off`
+and architectural publication until the outer call ends.
+
+The [whole-call device campaign](native-ext2-dir-whole-call-guest.md), published
+at [85c0ee57](https://github.com/TrillionniumFoundation/HeptaKernel/commit/85c0ee572933120d1a9b0231b0161efadcee72a8),
+qualifies the complete twelve-object graph and twelve PC/Q35 boots: 228 observed
+native returns and 73,748 physical sector reads across six case families.
+These include 65 and 129 records, more than 4,096 output bytes, exact count
+exhaustion and a residual too small for the next record. The separate source
+campaign passes fifteen tests and 87 HIA source entry walks. Saved replay and
+eighteen observer corruption controls add no new native calls or guests. The
+original syscall-stack policy requires 110,272 bytes within its unchanged
+262,144-byte stack with a 64-byte bottom guard. Complete original observations,
+source snapshots and budget provenance are retained in the
+[native evidence](../validation/native-ext2-dir-whole-call-20261222/native-receipt.json).
+The default entry must still establish the real 327-page workspace and retain
+one exclusive FD/OFD, immutable image and stable user-mapping lifetime through
+the complete public call.
+
+The [compact directory stat/enumeration graph](native-ext2-dir-fd-stat-owner-stack-v1-qualification.md)
+now passes an independent 509-call native campaign, complete saved readback and
+all nine original stack checks, with a maximum requirement of 64,048 bytes
+under the fixed 65,536-byte policy. The four-root retained histories and
+complete source/artifact bindings are independently reviewed in its
+[evidence directory](../validation/native-ext2-dir-fd-stat-stack-v1-20261222/README.md).
+The new [CI run](https://github.com/TrillionniumFoundation/HeptaKernel/actions/runs/51211275070)
+passes fresh source/model checks, qualified-tool recovery, complete graph
+compilation, native lifecycles and saved replay. This ordinary graph retains
+its separate actual-usercopy and default-runtime integration requirements.
 
 The complete [nonzero-TLS PIT guest](native-tls-taskpair-pit-v3-guest-20261222.md)
 now qualifies eight normal PC/Q35 boots with 76 actual IRQs and 68 selected-task
@@ -86,15 +113,20 @@ The earlier nonzero-TLS transfer campaign's 128 completed user syscalls are
 counted across its normal boots; the parent's final pending yield completes
 on the first actual IRQ, rather than before all IRQ transfers begin.
 
-The [ordinary coordinator](native-default-task-callback-tls-v4.md) retains its
-4,941 native host calls and qualified RETURN behavior. Its separate COMPLETE
-path has a concrete provider-contract mismatch to correct before full bridge
-adoption: the actual [NONBLOCK_END](../src/disk_init_nonblock.hepta) preserves
-the bridge result, returning 0 for delegation and 16 for exit cleanup, while
-V4 COMPLETE requires that provider to return zero. The additive COMPLETE-only
-V5 correction is under qualification; full-width failures and the actual
-exit/cleanup path still need connected bridge execution. The published V5
-guest exercises RETURN and remains valid independently of that correction.
+The [ordinary V4 coordinator](native-default-task-callback-tls-v4.md) retains
+its 4,941 native host calls and qualified RETURN behavior. The additive
+[COMPLETE V5 correction](native-default-task-callback-complete-tls-v5.md) now
+qualifies the actual NONBLOCK end contract: successful end preserves the bridge
+value, including 16 for exit cleanup. Its 2,815-call ordinary host campaign and
+separate 56-call original-NONBLOCK boundary pass. The
+[captured-route COMPLETE V6](native-default-task-callback-route-tls-v6.md)
+subsequently qualifies 5,626 host calls and a separate 421-call ordinary
+producer boundary, distinguishing real TLS delegation 1 from handled 0 using
+the original captured frame. Those component results retain their original
+scope and counters. Complete privileged bridge/TLS execution, real FD cleanup
+and the default selected-frame return still require the connected physical
+caller. The published V5 callback-return guest exercises RETURN and retains
+its independent qualification.
 
 The next default-process integration must:
 
@@ -103,8 +135,8 @@ The next default-process integration must:
    single-process `HKUSR001` claim cannot be relabeled as either of the two
    `HKDDOM01` task domains required by the paired mapping/retirement graph.
 2. Keep the complete six-word default `native_disk_init_usercopy_frame` call
-   (`raw160`, `user4096`, `context122880`) and qualify the corrected COMPLETE
-   provider contract through the actual NONBLOCK and bridge results. Then
+   (`raw160`, `user4096`, `context122880`) and connect the qualified V6 captured
+   route to the actual privileged TLS, NONBLOCK and bridge executions. Then
    connect real FD cleanup, wait completion/wake/reap and selected-frame return
    using the physically bound pending runtime. The current default callback
    still reloads its captured frame and uses terminal single-process exit
