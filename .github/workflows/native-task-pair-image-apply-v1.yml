@@ -1,0 +1,114 @@
+name: Ordinary paired-image apply v1 native qualification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main']
+    paths:
+      - '.github/workflows/native-task-pair-image-apply-v1.yml'
+      - 'src/task_pair_image*.hepta'
+      - 'src/hia_tls_prelink.hepta'
+      - 'tools/*task_pair_image*.py'
+      - 'tools/hia_tls_prelink.py'
+      - 'tools/hia_object_snapshot.py'
+      - 'tools/check_disk_init_boot_stack.py'
+      - 'tests/*task_pair_image*.py'
+      - 'tests/hia_link_scalar_support.py'
+      - 'tests/virtio_blk_legacy_support.py'
+      - 'compatibility/task-pair-image*.json'
+      - 'compatibility/disk-init-boot-stack-abi.json'
+      - 'compatibility/hia-tls-prelink-lock.json'
+      - 'validation/native-task-pair-image-apply-v1-20261222/**'
+      - 'docs/native-task-pair-image-apply-v1-ci.md'
+  pull_request:
+    paths:
+      - '.github/workflows/native-task-pair-image-apply-v1.yml'
+      - 'src/task_pair_image*.hepta'
+      - 'src/hia_tls_prelink.hepta'
+      - 'tools/*task_pair_image*.py'
+      - 'tools/hia_tls_prelink.py'
+      - 'tools/hia_object_snapshot.py'
+      - 'tools/check_disk_init_boot_stack.py'
+      - 'tests/*task_pair_image*.py'
+      - 'tests/hia_link_scalar_support.py'
+      - 'tests/virtio_blk_legacy_support.py'
+      - 'compatibility/task-pair-image*.json'
+      - 'compatibility/disk-init-boot-stack-abi.json'
+      - 'compatibility/hia-tls-prelink-lock.json'
+      - 'validation/native-task-pair-image-apply-v1-20261222/**'
+      - 'docs/native-task-pair-image-apply-v1-ci.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ordinary-task-pair-image-apply-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      EVIDENCE: ${{ runner.temp }}/task-pair-image-apply-v1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore qualified compilers and snapshot current checkout inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/ld
+          test -x /usr/bin/objdump
+          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py prepare --output "$EVIDENCE"
+      - name: Compile current HIA and execute the full native campaign
+        timeout-minutes: 30
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TMPDIR="$EVIDENCE/tmp"
+          python3 -I -S -B tools/author_task_pair_image_apply_v1.py --check \
+            > "$EVIDENCE/author.stdout" 2> "$EVIDENCE/author.stderr"
+          python3 -I -S -B tests/test_task_pair_image_apply_v1_native.py \
+            --compiler "$EVIDENCE/tools/disjoint" \
+            --core-compiler "$EVIDENCE/tools/core" \
+            --support-root "$GITHUB_WORKSPACE" --output "$EVIDENCE/native" \
+            > "$EVIDENCE/native.stdout" 2> "$EVIDENCE/native.stderr"
+      - name: Replay saved observations and verify source bindings
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TMPDIR="$EVIDENCE/tmp"
+          python3 -I -S -B tests/test_task_pair_image_apply_v1_native.py \
+            --verify-report "$EVIDENCE/native/report.json" \
+            > "$EVIDENCE/saved.stdout" 2> "$EVIDENCE/saved.stderr"
+          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py finalize --output "$EVIDENCE"
+      - name: Retain and fully read back available evidence
+        id: archive
+        if: always()
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/task_pair_image_apply_v1_ci.py retain --output "$EVIDENCE"
+      - name: Upload complete evidence archive
+        if: always() && steps.archive.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-pair-image-apply-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/task-pair-image-apply-v1-raw-evidence.tar.xz
+            ${{ runner.temp }}/task-pair-image-apply-v1-archive-manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Retain raw evidence if packaging failed
+        if: always() && steps.archive.outcome != 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-pair-image-apply-v1-partial-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/task-pair-image-apply-v1
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 1
+          retention-days: 30
