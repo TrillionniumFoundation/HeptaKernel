@@ -176,6 +176,14 @@ the two equal nine-pattern additions while preserving each complete, historicall
 different push/PR list and all 217 path-coverage checks. All production wiring,
 arithmetic, source19/adapter16 qualifications and machine policies are unchanged
 between R1 and R2. Both original campaigns and their full streams are retained.
+The completed source capsule preserves all 1,696 members and 308,987,393
+payload bytes, including both source campaigns, their complete synthetic
+journals, all 17 original process histories and the separate failed first
+archival attempt. Every member has full byte and mode readback. The original
+failed report's null corpus counters are retained; only the archive reader's
+expectation was corrected. Capture also retains the complete original pack
+request and all 13 durable job files. This archival work adds no source,
+model, compiler, native or guest execution.
 
 The [exact clockevent native CI result](../validation/native-linux-clockevent-delta2ns-v1-20261223/remote-ci-f8b221d3/README.md)
 passes all 18 time jobs and the elapsed workflow at `f8b221d3`. The new
