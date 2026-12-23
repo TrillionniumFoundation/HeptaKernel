@@ -158,6 +158,9 @@ passes 14 independent data controls, retaining all 4,910 original cases, complet
 scalar words and both little-endian u64 output fields. Its 31-file source set
 remains unchanged. The prospective 39,280-call native campaign is still a plan;
 1,936 scalar repetitions carry no physical buffer-alignment coverage.
+The full adapter capsule preserves 214 members and 5,276,133 payload bytes,
+including all original records and the first archival-reader failure; every
+member has complete byte/mode readback. Packaging adds no test or native calls.
 
 The complete cyc2ns native capsule now preserves 311 archive members and
 53,468,656 payload bytes. The elapsed R2 host/saved capsule preserves 108 members

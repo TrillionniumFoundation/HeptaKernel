@@ -16,12 +16,18 @@ The three original exports remain separate: two scalar-value entries and the max
 
 One object with three records has a prospective metadata size of 32 + 320 * 3 = 992 bytes. The unchanged generic component-wide alignment plan would produce 39,280 calls: 37,344 mutable-view calls plus 1,936 repeated scalar calls. Scalar repetitions provide no physical-alignment credit. These counts describe a future plan; no such native campaign has executed in this increment.
 
-## Retained lightweight evidence
+## Complete raw source evidence
 
 - [report.json](report.json) is the exact original 27,315-byte source-control report.
 - [source-control-command-records.json](source-control-command-records.json) retains the exact request, actual start, authoritative terminal and complete outer streams, with original tool JSON retained as text and the original report read.
 - The independent runtime peer review is actual Git blob `38c79ba7b5f493be459bbfd0abfbe270ef5a9d19`.
 
-This is an interim evidence index. The complete source/data capsule will be added after its independent pure-I/O packaging and full member readback; that archive is not claimed here.
+The complete archive preserves all 31 frozen source files, the 28 unchanged published donor files, preparation and review artifacts, full original control outputs and refusal fixtures, and all six pre-R2 durable job directories. The archive retains original JSON/JSONL bytes without reserializing their full-width integers. Every member is read back against its original bytes, Git/SHA identity and mode; the source trees and reports are rechecked afterward.
+
+The five original successful jobs comprise one pure preparation, one actual fourteen-control execution, and three pure metadata captures. The source-records capture also saved the separately reviewed HZ peer report; its original request and stdin are retained with an explicit scope note. No additional test, model, interpreter or machine result is produced by packaging.
+
+The first archival reader ran once as `1a2a3c0f6a3-d253-14496` and failed with exit 1, stdout/stderr 0/91 bytes, before creating an archive. It incorrectly required object rows for the nine original string pin-refusal records. The new R2 reader checks the established schemas separately: vectors and Python-carrier refusals are objects; pin refusals are strings. All original source-control data and the failed job's full request/start/terminal/streams remain unchanged and are included. The complete reader delta and whole inverse are retained; this correction produces no new source/model/native credit.
+
+See [summary.json](summary.json), [manifest.json](manifest.json), [readback.json](readback.json), [raw-evidence.tar.xz](raw-evidence.tar.xz), and the separate [pack-command-records.json](pack-command-records.json) for the exact archive identities, member count, all full-byte readbacks, and the actual packaging job. The earlier lightweight report and command records remain unchanged.
 
 Full Linux acceptance remains **HOLD**. Native build, admission, all-export stack checks, actual host execution, saved replay, syscall/default integration and physical-memory ownership are not qualified by this source-only increment.
