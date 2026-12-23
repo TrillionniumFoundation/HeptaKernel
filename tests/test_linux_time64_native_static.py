@@ -209,15 +209,15 @@ SCALARS_ENTRY_PINS = {
     "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 10858,
-    "sha256": "dd40de46920eca0d8a135c0e557ec974d1005bbb3e8553e7ffa3a3636a098e43",
-    "git_blob": "4d51ed141acd552717b51faecf07f105750776bd",
+    "bytes": 12087,
+    "sha256": "d2192d033dee3b7e905107daf8285d7cb508fa69d18eb68329a442db85b2b681",
+    "git_blob": "19f84818ebaa14ba5fd601401586d38c593c4537",
     "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 10134,
-    "sha256": "7c7d21222e8eb68b28e5de59662e12b411599b6d12fc99405bfa5a0f7d72cfce",
-    "git_blob": "eed0861e09a9a8491b5ccf9b26304cd7851800d5",
+    "bytes": 11380,
+    "sha256": "8a456a6d24a85126dd3d50d2c7299b8f40979dacef61adc47f5384ce3d3ae2c2",
+    "git_blob": "378b5e6119487264d04d50595a24b68ce3c7b152",
     "mode": 420
   }
 }
@@ -1057,6 +1057,7 @@ def restore_order_static(source):
 
 
 def complete_control_methods(source):
+    source = normalize_leaf_make_method(source)
     tree = ast.parse(source)
     classes = [n for n in tree.body if isinstance(n, ast.ClassDef)
                and n.name == "StaticAdmissionControls"]
@@ -1244,11 +1245,1012 @@ def three_model_journal(component, subject, functions, rows):
     return values
 
 
+
+# Current clocksource checks use the actual candidate. The older 56 controls
+# preserve their assertions on exact ancestors; the Make/CI method is extended
+# explicitly, then inverted only for historical method comparisons.
+CLOCK_NATIVE_GIT = "115c9e277ea5955e5e4f543a229530b25d4eaf03"
+CLOCK_NATIVE_PARENT_GIT = THREE_NATIVE_GIT
+CLOCK_NATIVE_EDITS = [
+  {
+    "old": "    \"ktime_delta\": \"linux_ktime_delta_v1\",\n",
+    "new": "    \"ktime_delta\": \"linux_ktime_delta_v1\",\n    \"clocksource_delta\": \"linux_clocksource_delta_v1\",\n"
+  },
+  {
+    "old": "    \"ktime_delta\": (\"linux_ktime_delta_native_cases\", \"linux_ktime_delta_native_cases\"),\n",
+    "new": "    \"ktime_delta\": (\"linux_ktime_delta_native_cases\", \"linux_ktime_delta_native_cases\"),\n    \"clocksource_delta\": (\"linux_clocksource_delta_native_cases\", \"linux_clocksource_delta_native_cases\"),\n"
+  },
+  {
+    "old": "def source_paths(subject):\n",
+    "new": "def clocksource_delta_author_data_paths(subject):\n    \"\"\"Bind the four shared source-data pins used by this supplied-u64 leaf.\"\"\"\n    if subject[\"name\"] != \"clocksource_delta\":\n        return set()\n    paths = set()\n    for pin in KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS:\n        relative = Path(pin[\"path\"])\n        assert not relative.is_absolute() and \"..\" not in relative.parts\n        path = ROOT / relative\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        raw = path.read_bytes()\n        assert len(raw) == pin[\"bytes\"] and sha(raw) == pin[\"sha256\"]\n        assert static_admission.git_blob(raw) == pin[\"git_blob\"]\n        assert stat.S_IMODE(path.stat().st_mode) == pin[\"mode\"]\n        paths.add(path)\n    assert len(paths) == len(KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS) == 4\n    return paths\n\n\ndef source_paths(subject):\n"
+  },
+  {
+    "old": "    paths.update(ktime_delta_author_data_paths(subject))\n",
+    "new": "    paths.update(ktime_delta_author_data_paths(subject))\n    paths.update(clocksource_delta_author_data_paths(subject))\n"
+  }
+]
+CLOCK_MAKE_PARENT_GIT = "4d51ed141acd552717b51faecf07f105750776bd"
+CLOCK_WORKFLOW_PARENT_GIT = "eed0861e09a9a8491b5ccf9b26304cd7851800d5"
+CLOCK_MAKE_EDITS = [
+  {
+    "old": "build-linux-time64-native:\n",
+    "new": ".PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source\n\ntest-linux-time64-ktime_order-source:\n\t$(call time64_alias_logged,ktime-order-source,tools/run_linux_ktime_leaf_checks.py --component ktime_order --output \"$(TIME64_NATIVE_WORK)/ktime-order-source\")\n\ntest-linux-time64-ktime_set-source:\n\t$(call time64_alias_logged,ktime-set-source,tools/run_linux_ktime_leaf_checks.py --component ktime_set --output \"$(TIME64_NATIVE_WORK)/ktime-set-source\")\n\ntest-linux-time64-ktime_add_safe-source:\n\t$(call time64_alias_logged,ktime-add-safe-source,tools/run_linux_ktime_leaf_checks.py --component ktime_add_safe --output \"$(TIME64_NATIVE_WORK)/ktime-add-safe-source\")\n\ntest-linux-time64-ktime_delta-source:\n\t$(call time64_alias_logged,ktime-delta-source,tools/run_linux_ktime_leaf_checks.py --component ktime_delta --output \"$(TIME64_NATIVE_WORK)/ktime-delta-source\")\n\ntest-linux-time64-clocksource_delta-source:\n\t$(call time64_alias_logged,clocksource-delta-source,tools/run_linux_ktime_leaf_checks.py --component clocksource_delta --output \"$(TIME64_NATIVE_WORK)/clocksource-delta-source\")\n\nbuild-linux-time64-native:\n"
+  }
+]
+CLOCK_WORKFLOW_EDITS = [
+  {
+    "old": "      - 'tests/fixtures/linux_ktime_units_v1/**'\n",
+    "new": "      - 'tests/fixtures/linux_ktime_units_v1/**'\n      - 'tests/fixtures/linux_ktime_order_native_integration/**'\n      - 'tests/fixtures/linux_ktime_three_leaf_native_integration/**'\n      - 'tests/fixtures/linux_ktime_delta_v1/**'\n      - 'tests/linux_reference/ktime_delta_locked/**'\n      - 'tests/linux_reference/ktime_add_safe_locked/**'\n      - 'src/linux_clocksource_*'\n      - 'compatibility/*clocksource*'\n      - 'tests/*clocksource*'\n      - 'tools/*clocksource*'\n      - 'docs/*clocksource*'\n      - 'tests/linux_reference/clocksource_delta_locked/**'\n      - 'tests/fixtures/linux_clocksource_delta_native_integration/**'\n",
+    "count": 2
+  },
+  {
+    "old": "component: [values, arithmetic, timeval, calendar, predicates, jiffies, ktime, ktime_scalars]",
+    "new": "component: [values, arithmetic, timeval, calendar, predicates, jiffies, ktime, ktime_scalars, ktime_order, ktime_set, ktime_add_safe, ktime_delta, clocksource_delta]",
+    "count": 1
+  }
+]
+CLOCK_MAKE_CONTROL_EDIT = {
+  "old": "    def test_scalar_make_workflow_and_raw_word_campaign(self):\n        make = (ROOT / \"tools/linux_time64_native.mk\").read_text()\n        workflow = (ROOT / \".github/workflows/native-linux-time64-values-v1.yml\").read_text()\n        for old, new in reversed(SCALARS_MAKE_EDITS):\n            self.assertEqual(make.count(new), 1)\n            make = make.replace(new, old, 1)\n        self.assertEqual(static.git_blob(make.encode()), \"c5c5f3a90d6e18905abdfccd8ae4c67d0076fe6d\")\n        for old, new in reversed(SCALARS_WORKFLOW_EDITS):\n            self.assertEqual(workflow.count(new), 1)\n            workflow = workflow.replace(new, old, 1)\n        self.assertEqual(static.git_blob(workflow.encode()), \"d9950eccb2456d8818b4cf59e5be1f260f5389f3\")\n        current_make = (ROOT / \"tools/linux_time64_native.mk\").read_text()\n        self.assertIn('test-linux-time64-ktime_scalars-source:', current_make)\n        self.assertIn('tools/run_linux_ktime_scalars_v1_checks.py --root \"$(CURDIR)\" --output ', current_make)\n        self.assertNotIn(\"-B tests/test_linux_ktime_scalars_v1.py\", current_make)\n        self.assertEqual(literal_assignment(self.native, \"CORPUS_MODULES\"),\n                         literal_assignment(restore_r8_native(self.native), \"CORPUS_MODULES\"))\n        self.assertEqual(complete_block(self.native, \"campaign_alignments\"),\n                         complete_block(restore_r8_native(self.native), \"campaign_alignments\"))\n        self.assertIn(\"else (0,)\", complete_block(self.native, \"campaign_alignments\"))\n        contract = json.loads((ROOT / SCALARS_ABI).read_bytes())\n        self.assertTrue(all(all(code == 1 for code in row[\"parameter_codes\"])\n                            and row[\"result_code\"] == 1 for row in contract[\"exports\"]))\n        current_workflow = (ROOT / \".github/workflows/native-linux-time64-values-v1.yml\").read_text()\n        patterns = [line.split(\"'\")[1] for line in current_workflow.splitlines()\n                    if line.strip().startswith(\"- '\") and len(line.split(\"'\")) == 3]\n        from fnmatch import fnmatchcase\n        for relative in SCALARS_SOURCE_PINS | SCALARS_ENTRY_PINS:\n            self.assertTrue(any(fnmatchcase(relative, pattern) for pattern in patterns), relative)\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])",
+  "new": "    def test_scalar_make_workflow_and_raw_word_campaign(self):\n        make = (ROOT / \"tools/linux_time64_native.mk\").read_text()\n        workflow = (ROOT / \".github/workflows/native-linux-time64-values-v1.yml\").read_text()\n        make = restore_clock_ci_text(make, CLOCK_MAKE_EDITS, CLOCK_MAKE_PARENT_GIT)\n        workflow = restore_clock_ci_text(workflow, CLOCK_WORKFLOW_EDITS, CLOCK_WORKFLOW_PARENT_GIT)\n        for old, new in reversed(SCALARS_MAKE_EDITS):\n            self.assertEqual(make.count(new), 1)\n            make = make.replace(new, old, 1)\n        self.assertEqual(static.git_blob(make.encode()), \"c5c5f3a90d6e18905abdfccd8ae4c67d0076fe6d\")\n        for old, new in reversed(SCALARS_WORKFLOW_EDITS):\n            self.assertEqual(workflow.count(new), 1)\n            workflow = workflow.replace(new, old, 1)\n        self.assertEqual(static.git_blob(workflow.encode()), \"d9950eccb2456d8818b4cf59e5be1f260f5389f3\")\n        current_make = (ROOT / \"tools/linux_time64_native.mk\").read_text()\n        self.assertIn('test-linux-time64-ktime_scalars-source:', current_make)\n        self.assertIn('tools/run_linux_ktime_scalars_v1_checks.py --root \"$(CURDIR)\" --output ', current_make)\n        self.assertNotIn(\"-B tests/test_linux_ktime_scalars_v1.py\", current_make)\n        self.assertEqual(literal_assignment(self.native, \"CORPUS_MODULES\"),\n                         literal_assignment(restore_r8_native(self.native), \"CORPUS_MODULES\"))\n        self.assertEqual(complete_block(self.native, \"campaign_alignments\"),\n                         complete_block(restore_r8_native(self.native), \"campaign_alignments\"))\n        self.assertIn(\"else (0,)\", complete_block(self.native, \"campaign_alignments\"))\n        contract = json.loads((ROOT / SCALARS_ABI).read_bytes())\n        self.assertTrue(all(all(code == 1 for code in row[\"parameter_codes\"])\n                            and row[\"result_code\"] == 1 for row in contract[\"exports\"]))\n        current_workflow = (ROOT / \".github/workflows/native-linux-time64-values-v1.yml\").read_text()\n        patterns = [line.split(\"'\")[1] for line in current_workflow.splitlines()\n                    if line.strip().startswith(\"- '\") and len(line.split(\"'\")) == 3]\n        from fnmatch import fnmatchcase\n        for relative in SCALARS_SOURCE_PINS | SCALARS_ENTRY_PINS:\n            self.assertTrue(any(fnmatchcase(relative, pattern) for pattern in patterns), relative)\n        self.assertTrue(clock_ci_contract()[\"complete_native_recipes_unchanged\"])\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])"
+}
+CLOCK_SOURCE_PINS = {
+  "compatibility/native-linux-clocksource-delta-v1-abi.json": {
+    "bytes": 1958,
+    "git_blob": "b5236dfdd598d39976c6779da83df2c9500edcc8",
+    "mode": 420,
+    "sha256": "84573af68ef30e0cec5a2a32e6cdbe562c8560554c152f68ebcb00a877922ac1"
+  },
+  "compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json": {
+    "bytes": 5296,
+    "git_blob": "c9601754106462255eb62f87aa3526e45b4e1ca5",
+    "mode": 420,
+    "sha256": "9b750b830970bef7435ca2bbbf8b08d0bf157339e5fec87031f22692622fde33"
+  },
+  "docs/native-linux-clocksource-delta-v1.md": {
+    "bytes": 2644,
+    "git_blob": "e7299be4a364b72cb98db32b6665d7a237ee6732",
+    "mode": 420,
+    "sha256": "9b08bfa83aa6d833e689dfdd78541902d5d76051cbfdfbf09018e4b21bda1fdf"
+  },
+  "src/linux_clocksource_delta_v1.hepta": {
+    "bytes": 546,
+    "git_blob": "8d8d4ee7d3db4efe763b5f53ae9567dbccfdb3e7",
+    "mode": 420,
+    "sha256": "7ecf689a3ca07103c61ffcf28ec084d24f23cf8e78c908f5a279c04f64c2b83f"
+  },
+  "tests/linux_clocksource_delta_v1_cases.py": {
+    "bytes": 1864,
+    "git_blob": "2cbe7b5c86b66044911662cb73d16446f5126470",
+    "mode": 420,
+    "sha256": "32ce5a75e11dd10e60faaf203bcb97f9c263ecf9b9c22c11eccc80426f811f74"
+  },
+  "tests/linux_clocksource_delta_v1_reference.py": {
+    "bytes": 1122,
+    "git_blob": "d20a66b077da20b0ca88f1848b89494cf1679cb1",
+    "mode": 420,
+    "sha256": "eab108bd4b6373f16a4d92ddadf8a500faeacd3162cffd252bab83b55e73a07b"
+  },
+  "tests/linux_clocksource_delta_v1_text.py": {
+    "bytes": 10576,
+    "git_blob": "898281b8e0fa1b658c305a270a4d57895ebd4b12",
+    "mode": 420,
+    "sha256": "f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e"
+  },
+  "tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h": {
+    "bytes": 1579,
+    "git_blob": "6d719b8e5ea2d5516948ddb1ac3bba291b50b8ba",
+    "mode": 420,
+    "sha256": "191768f481fb5bbf1ca6e146332e8fdd80df3a0fa0d7185b8f370d4b23b50b83"
+  },
+  "tests/test_linux_clocksource_delta_v1.py": {
+    "bytes": 14819,
+    "git_blob": "6366bc3b5b280bf5e2ceecf72bb97b033250a7ca",
+    "mode": 420,
+    "sha256": "da53dc5f953b7675456ceed495362dd7184ee49007aff0b98b1e10152ebcbbe8"
+  },
+  "tools/author_linux_clocksource_delta_v1.py": {
+    "bytes": 14136,
+    "git_blob": "17eb8b57517789bab0993a4ead7550fa499fde48",
+    "mode": 420,
+    "sha256": "570ac1de2b491bd34b5c244a935237ad1eb1a095f2b0dbf889e7d2e823cb478e"
+  },
+  "tests/linux_clocksource_delta_native_cases.py": {
+    "bytes": 500,
+    "git_blob": "a91f0741b17d903638decd26a51b66f8187134ee",
+    "mode": 420,
+    "sha256": "e48a77c687fba36cd7c8adca02f02232fd04d5cbad12f95480c6a42ffd0f015f"
+  }
+}
+CLOCK_LAUNCHER = "tools/run_linux_ktime_leaf_checks.py"
+CLOCK_LAUNCHER_PIN = {
+  "bytes": 48088,
+  "git_blob": "baf569e575161952e38e735730232a0d6ce7fa91",
+  "mode": 420,
+  "sha256": "33a12100b4c9c983b85b076f7f28275d7f852488452282e253158a7fe92d3f16"
+}
+CLOCK_LAUNCHER_COMPONENTS = {
+  "ktime_order": {
+    "tests": [
+      [
+        "tests/test_linux_ktime_order_v1_models.py",
+        "KtimeOrderTests",
+        19
+      ]
+    ],
+    "expected_vectors": 8475,
+    "text_module": "linux_ktime_order_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-jiffies64-v1-abi.json",
+      "compatibility/native-linux-ktime-order-v1-abi.json",
+      "compatibility/native-linux-ktime-order-v1-linux-source-lock.json",
+      "docs/native-linux-ktime-order-v1.md",
+      "src/linux_ktime_order_v1.hepta",
+      "src/linux_time64_values_v1.hepta",
+      "tests/linux_ktime_order_v1_cases.py",
+      "tests/linux_ktime_order_v1_reference.py",
+      "tests/linux_ktime_order_v1_text.py",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/test_linux_ktime_order_v1_models.py",
+      "tools/author_linux_ktime_order_v1.py"
+    ],
+    "expected_tests": 19
+  },
+  "ktime_set": {
+    "tests": [
+      [
+        "tests/test_linux_ktime_set_v1.py",
+        "KtimeSetTests",
+        14
+      ]
+    ],
+    "expected_vectors": 9498,
+    "text_module": "linux_ktime_set_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-ktime-set-v1-abi.json",
+      "compatibility/native-linux-ktime-set-v1-linux-source-lock.json",
+      "docs/native-linux-ktime-set-v1.md",
+      "src/linux_ktime_order_v1.hepta",
+      "src/linux_ktime_set_v1.hepta",
+      "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+      "tests/linux_ktime_set_v1_cases.py",
+      "tests/linux_ktime_set_v1_reference.py",
+      "tests/linux_ktime_set_v1_text.py",
+      "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt",
+      "tests/linux_reference/ktime_delta_locked/Makefile",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "tests/linux_reference/time64_locked/include/linux/time64.h",
+      "tests/test_linux_ktime_set_v1.py",
+      "tools/author_linux_ktime_set_v1.py"
+    ],
+    "expected_tests": 14
+  },
+  "ktime_add_safe": {
+    "tests": [
+      [
+        "tests/test_linux_ktime_add_safe_v1.py",
+        "KtimeAddSafeTests",
+        14
+      ]
+    ],
+    "expected_vectors": 12033,
+    "text_module": "linux_ktime_add_safe_v1_text",
+    "evidence_env": "HEPTA_KTIME_ADD_SAFE_EVIDENCE",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-ktime-add-safe-v1-abi.json",
+      "compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json",
+      "docs/native-linux-ktime-add-safe-v1.md",
+      "src/linux_ktime_add_safe_v1.hepta",
+      "src/linux_ktime_order_v1.hepta",
+      "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+      "tests/linux_ktime_add_safe_v1_cases.py",
+      "tests/linux_ktime_add_safe_v1_reference.py",
+      "tests/linux_ktime_add_safe_v1_text.py",
+      "tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "tests/linux_reference/time64_locked/include/linux/time64.h",
+      "tests/test_linux_ktime_add_safe_v1.py",
+      "tools/author_linux_ktime_add_safe_v1.py"
+    ],
+    "expected_tests": 14
+  },
+  "ktime_delta": {
+    "tests": [
+      [
+        "tests/test_author_linux_ktime_delta_v1.py",
+        "DeltaSource",
+        12
+      ],
+      [
+        "tests/test_linux_ktime_delta_v1_models.py",
+        "DeltaModels",
+        14
+      ]
+    ],
+    "expected_vectors": 3314,
+    "text_module": "",
+    "evidence_env": "",
+    "evidence_kind": "delta_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-ktime-delta-v1-abi.json",
+      "compatibility/native-linux-ktime-delta-v1-linux-source-lock.json",
+      "compatibility/native-linux-ktime-units-v1-abi.json",
+      "docs/native-linux-ktime-delta-v1.md",
+      "src/linux_ktime_delta_v1.hepta",
+      "src/linux_ktime_units_v1.hepta",
+      "tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt",
+      "tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt",
+      "tests/linux_ktime_delta_v1_cases.py",
+      "tests/linux_ktime_delta_v1_interpreter.py",
+      "tests/linux_ktime_delta_v1_reference.py",
+      "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt",
+      "tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst",
+      "tests/linux_reference/ktime_delta_locked/Makefile",
+      "tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_delta_locked/include/linux/ktime.h",
+      "tests/linux_reference/ktime_delta_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_delta_locked/include/vdso/time64.h",
+      "tests/test_author_linux_ktime_delta_v1.py",
+      "tests/test_linux_ktime_delta_v1_models.py",
+      "tools/author_linux_ktime_delta_v1.py"
+    ],
+    "expected_tests": 26
+  },
+  "clocksource_delta": {
+    "tests": [
+      [
+        "tests/test_linux_clocksource_delta_v1.py",
+        "ClocksourceDeltaTests",
+        9
+      ]
+    ],
+    "expected_vectors": 19900,
+    "text_module": "linux_clocksource_delta_v1_text",
+    "evidence_env": "",
+    "evidence_kind": "EVIDENCE",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-clocksource-delta-v1-abi.json",
+      "compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json",
+      "docs/native-linux-clocksource-delta-v1.md",
+      "src/linux_clocksource_delta_v1.hepta",
+      "src/linux_ktime_order_v1.hepta",
+      "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",
+      "tests/linux_clocksource_delta_v1_cases.py",
+      "tests/linux_clocksource_delta_v1_reference.py",
+      "tests/linux_clocksource_delta_v1_text.py",
+      "tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/test_linux_clocksource_delta_v1.py",
+      "tools/author_linux_clocksource_delta_v1.py"
+    ],
+    "expected_tests": 9
+  }
+}
+CLOCK_LAUNCHER_PINS = {
+  "compatibility/hia-link-disjoint-toolchain-lock.json": {
+    "bytes": 4436,
+    "mode": 420,
+    "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+    "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f"
+  },
+  "compatibility/native-linux-jiffies64-v1-abi.json": {
+    "bytes": 8537,
+    "mode": 420,
+    "sha256": "9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c",
+    "git_blob": "e74305e0da57fde8f6985e6f80996251d2d85c68"
+  },
+  "compatibility/native-linux-ktime-order-v1-abi.json": {
+    "bytes": 5078,
+    "mode": 420,
+    "sha256": "3be4b1315f3acdcd9bb9d19f2fff206c11e576c1dc1d7ce5cce03dc9d36186e8",
+    "git_blob": "327b01bd195d4e446e854519caeed5394ee3a0f4"
+  },
+  "compatibility/native-linux-ktime-order-v1-linux-source-lock.json": {
+    "bytes": 4592,
+    "mode": 420,
+    "sha256": "8c1bf201044020303973b890cff38c7f49ffc225c4152da9a6c9a4ee0f8ef1d1",
+    "git_blob": "d458c19067be5885d77e7ead58beae2fdc7f4793"
+  },
+  "docs/native-linux-ktime-order-v1.md": {
+    "bytes": 7119,
+    "mode": 420,
+    "sha256": "0e2c861b8007c0a7d942eb07166673cfa72c974ee256716809fb4d56d573c536",
+    "git_blob": "dc5923f9112cf11d1db98c829ea50e52bca86bb2"
+  },
+  "src/linux_ktime_order_v1.hepta": {
+    "bytes": 1589,
+    "mode": 420,
+    "sha256": "dd79981d3932688d9b459a699bbdd5470b4e36e4c980f0a947d972c5a113e5ce",
+    "git_blob": "75c9d406932ce08f9b860eca087eb98d181d1707"
+  },
+  "src/linux_time64_values_v1.hepta": {
+    "bytes": 19589,
+    "mode": 420,
+    "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1",
+    "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0"
+  },
+  "tests/linux_ktime_order_v1_cases.py": {
+    "bytes": 3254,
+    "mode": 420,
+    "sha256": "3f22a68985981a8606910db617af8e4bd2156f62cd72d5315ea51f1a0dc8425c",
+    "git_blob": "0e111c071d65ee6df8a0d1e4b19fc0ea2ba42374"
+  },
+  "tests/linux_ktime_order_v1_reference.py": {
+    "bytes": 1701,
+    "mode": 420,
+    "sha256": "89a0cfbb296b85d14cd462cd147e55fbc3a2729e2081aaa1f64d95101edebf95",
+    "git_blob": "cca16992976d79fc277cb335b28f927390863e7b"
+  },
+  "tests/linux_ktime_order_v1_text.py": {
+    "bytes": 10415,
+    "mode": 420,
+    "sha256": "7a2493c084239f2efbee2ddce5a204fa4008d2bed76b7e30310a1ea0591f8403",
+    "git_blob": "b3a2966ff488aa31e6b71286f534ff658a8d62ee"
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "mode": 420,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/ktime.h": {
+    "bytes": 5542,
+    "mode": 420,
+    "sha256": "760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a",
+    "git_blob": "f247e564602fcc0614d8f1cf08e340dfa280c381"
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "mode": 420,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "mode": 420,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "mode": 420,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797"
+  },
+  "tests/test_linux_ktime_order_v1_models.py": {
+    "bytes": 16800,
+    "mode": 420,
+    "sha256": "4a871fe6ba01fbe26a8bd06b45a749cd90884c369f3d3fd1e192cfafa54b8828",
+    "git_blob": "3a67c6fb2875b6b08a6dd8ef9ebbec339f519068"
+  },
+  "tools/author_linux_ktime_order_v1.py": {
+    "bytes": 16489,
+    "mode": 420,
+    "sha256": "89fa315d31c89f45d4fc424558464c38c292423afc943cc5c6c35b4ca6b3c7a4",
+    "git_blob": "fb1bd8dc157ab1cdc1145e2fa9775ed735787060"
+  },
+  "compatibility/native-linux-ktime-set-v1-abi.json": {
+    "bytes": 1981,
+    "mode": 420,
+    "sha256": "30c4f7be43bd93604a59b25cb3bde00af7680b60d40f56a7e75e465bdf44ec96",
+    "git_blob": "e8d424ab770064e6b2fc53418294469375e52a68"
+  },
+  "compatibility/native-linux-ktime-set-v1-linux-source-lock.json": {
+    "bytes": 8685,
+    "mode": 420,
+    "sha256": "f136a71f9b7150170832ac7f6d318cb6a343b031d6c4b4953f4e04a4d6073b2c",
+    "git_blob": "1fcea1a714d3d8570c1072dd96b2dc4f5d9263c1"
+  },
+  "docs/native-linux-ktime-set-v1.md": {
+    "bytes": 2849,
+    "mode": 420,
+    "sha256": "daccfe54f68e861fab294a7e21d8f08cd5cb374dd2c4cfaa6715038c63d669d8",
+    "git_blob": "d79527697f3b5fed085db890309e7ab4bca096d8"
+  },
+  "src/linux_ktime_set_v1.hepta": {
+    "bytes": 783,
+    "mode": 420,
+    "sha256": "a92c713d265e1d10cfbbf9a3f99e00b7bbbf2eb1aeb21984836c44acfd825d2e",
+    "git_blob": "7a8d29052afeaf15b689fadb4c88492e9b14e909"
+  },
+  "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt": {
+    "bytes": 86483,
+    "mode": 420,
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419"
+  },
+  "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt": {
+    "bytes": 3642,
+    "mode": 420,
+    "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+    "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d"
+  },
+  "tests/linux_ktime_set_v1_cases.py": {
+    "bytes": 1888,
+    "mode": 420,
+    "sha256": "b3d27e169eba64f328a7317614bd8a65ca5e1639d154dda2eac54dfc02ede39d",
+    "git_blob": "18ecc46f1d93d895ba77cd945788a4ecfbabb136"
+  },
+  "tests/linux_ktime_set_v1_reference.py": {
+    "bytes": 958,
+    "mode": 420,
+    "sha256": "7ce0a5bc12e841a68cb168744ef74a6059175f70b9e9908f393ee38402bb654c",
+    "git_blob": "e4f0e46cf1c2e41f0fa3373c2307d1f578e851a3"
+  },
+  "tests/linux_ktime_set_v1_text.py": {
+    "bytes": 10458,
+    "mode": 420,
+    "sha256": "90ade3e48d5f3775c3b70b398daf9fad7fa62d6c93f88ac5fbf1c716bd0ddc95",
+    "git_blob": "2a907e45adbe54dc8f18d6edd48cb3c3694c739c"
+  },
+  "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt": {
+    "bytes": 10220,
+    "mode": 420,
+    "sha256": "717673f723f57ea07ca03d919e2a21e8fc2ce8c8808d3a1c6a9c36ae79885fe0",
+    "git_blob": "bee3b1bca9a7b46bcf9911f036c3280e77b4405a"
+  },
+  "tests/linux_reference/ktime_delta_locked/Makefile": {
+    "bytes": 81061,
+    "mode": 420,
+    "sha256": "a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77",
+    "git_blob": "05c5b682ad50889915dcd3dd242e9eb00ae5d4a8"
+  },
+  "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "mode": 420,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6"
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "mode": 420,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "mode": 420,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11"
+  },
+  "tests/linux_reference/ktime_units_locked/include/vdso/time64.h": {
+    "bytes": 426,
+    "mode": 420,
+    "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+    "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb"
+  },
+  "tests/linux_reference/time64_locked/include/linux/time64.h": {
+    "bytes": 4793,
+    "mode": 420,
+    "sha256": "4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1",
+    "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e"
+  },
+  "tests/test_linux_ktime_set_v1.py": {
+    "bytes": 15711,
+    "mode": 420,
+    "sha256": "418b0aea1cce30ea2ef613da7ef487c2fc0aaf4787fede804b17612c2f143fc7",
+    "git_blob": "2bee0808394e004c25486ea62ac59f9a2cf6a162"
+  },
+  "tools/author_linux_ktime_set_v1.py": {
+    "bytes": 17333,
+    "mode": 420,
+    "sha256": "1129dc062be42f3db083ddd5c8d9fd437a3a5d765e663e3c3bf939f9b6dcd03f",
+    "git_blob": "a85546e2cf12bb09ae96f5358ccdece414d94fb8"
+  },
+  "compatibility/native-linux-ktime-add-safe-v1-abi.json": {
+    "bytes": 1823,
+    "mode": 420,
+    "sha256": "dd42312729fb78557c8a03dc646c9039bf31c04c1c2d902770e3021701342110",
+    "git_blob": "fd382934400a01c92e82bd1309508b84a5634396"
+  },
+  "compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json": {
+    "bytes": 8256,
+    "mode": 420,
+    "sha256": "4ef6fe7ba245cd8ab38f1f6eae49462c89478005ca697e0181f518f0dbe10097",
+    "git_blob": "df82d3a449b766c06291ef2b9ec5e224c851d4ec"
+  },
+  "docs/native-linux-ktime-add-safe-v1.md": {
+    "bytes": 6259,
+    "mode": 420,
+    "sha256": "c8314cc64125ede64a8f8051c28382460c5cbe4ef6f2d71bff08d1483574df02",
+    "git_blob": "7fc095084ae6fba563aac9f1a663545a5151356b"
+  },
+  "src/linux_ktime_add_safe_v1.hepta": {
+    "bytes": 1188,
+    "mode": 420,
+    "sha256": "e00c810fb366814c6f401cfbaece8d8b17390704a6defe66f98b6244e27650d0",
+    "git_blob": "4e53a2202828dd3503eb8a18dbed42c368c47b97"
+  },
+  "tests/linux_ktime_add_safe_v1_cases.py": {
+    "bytes": 1776,
+    "mode": 420,
+    "sha256": "f8fa680b81783265c6c3b62b84f84949c73734d0b916d798fca6c727304ddbfe",
+    "git_blob": "4dfc94c5747061dc3f2d9005372f56a77128d77d"
+  },
+  "tests/linux_ktime_add_safe_v1_reference.py": {
+    "bytes": 899,
+    "mode": 420,
+    "sha256": "a169726d4f9b5193bab5d968fb0cf05a9cc56f488128007e9755b0e13d8d6494",
+    "git_blob": "2fb4906dff979ba8cebe16ced915663837af124b"
+  },
+  "tests/linux_ktime_add_safe_v1_text.py": {
+    "bytes": 10319,
+    "mode": 420,
+    "sha256": "696abcbfc48dff698244c8d74a119d442d057020473326d019149cbbe81f9c0d",
+    "git_blob": "946c2b7b371eeb6470b4ac9e96a7c67602f87718"
+  },
+  "tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c": {
+    "bytes": 79019,
+    "mode": 420,
+    "sha256": "c0d90e9ca887aade1f4173b8a1ba0f24464bcc458cc18472bd6652bd60c93991",
+    "git_blob": "cbf1693c86b3873f6ac5ed04bae7edccee485f88"
+  },
+  "tests/test_linux_ktime_add_safe_v1.py": {
+    "bytes": 16283,
+    "mode": 420,
+    "sha256": "3293db2044729044df17309296d6e312e7ca35c1d31ce70cd4a2beab703d0709",
+    "git_blob": "a100cbaa630b8983688491def3785d2188cb734f"
+  },
+  "tools/author_linux_ktime_add_safe_v1.py": {
+    "bytes": 17133,
+    "mode": 420,
+    "sha256": "ce3c8fb2010e54c6d79f45c109e1c0ae6ed04b9a4fd5d9691f03d7251e1d90b2",
+    "git_blob": "b357d7a79a4e66dff6cf2718a0490c4df2909e8d"
+  },
+  "compatibility/native-linux-ktime-delta-v1-abi.json": {
+    "bytes": 7113,
+    "mode": 420,
+    "sha256": "1fe140a81a2c792ef9b89daf91f0fb73bbfa3dd7966c5524817356c99667b6eb",
+    "git_blob": "b39dca8faf6a7acbc44ae188673929118eaf7a05"
+  },
+  "compatibility/native-linux-ktime-delta-v1-linux-source-lock.json": {
+    "bytes": 6780,
+    "mode": 420,
+    "sha256": "0f8391ab88c0e3d9c388f5784ad4835af556634b1946c684bc95b67df7068ad3",
+    "git_blob": "1ba54abcc85a8e65393874f027d2ff1754bfb0b1"
+  },
+  "compatibility/native-linux-ktime-units-v1-abi.json": {
+    "bytes": 5845,
+    "mode": 420,
+    "sha256": "98865ba52eb5dabfde8b2ec0251a0907b95cab3760ffffec03caeb8262e3c312",
+    "git_blob": "cb580b9b44493a3af2bf58a7c5441c7169070ab3"
+  },
+  "docs/native-linux-ktime-delta-v1.md": {
+    "bytes": 7844,
+    "mode": 420,
+    "sha256": "870a42c210c76f267ecc9e97170b651ac9481349eed893ca5b44bc6622e84421",
+    "git_blob": "a4a91aa5a8ff02ca1bb756c5a72a84c334c3fe24"
+  },
+  "src/linux_ktime_delta_v1.hepta": {
+    "bytes": 5776,
+    "mode": 420,
+    "sha256": "0d1cb950649d913f66f0aecfdb9a20c143842ea7ae7010e42ab4f8c25fc8ce2e",
+    "git_blob": "768d887f966b3dae1214a7a60f8858dee6251fa5"
+  },
+  "src/linux_ktime_units_v1.hepta": {
+    "bytes": 5278,
+    "mode": 420,
+    "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d",
+    "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd"
+  },
+  "tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt": {
+    "bytes": 86483,
+    "mode": 420,
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419"
+  },
+  "tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt": {
+    "bytes": 3642,
+    "mode": 420,
+    "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
+    "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d"
+  },
+  "tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt": {
+    "bytes": 12525,
+    "mode": 420,
+    "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8",
+    "git_blob": "2ad646632fb785ad0b105103596a2380d41f731d"
+  },
+  "tests/linux_ktime_delta_v1_cases.py": {
+    "bytes": 4413,
+    "mode": 420,
+    "sha256": "4393f3a311ad8636ec5ac26721eae6d424a59f20cad3569182d942c795387e68",
+    "git_blob": "4c7289de026ebef8925742426fb70cf6985dae50"
+  },
+  "tests/linux_ktime_delta_v1_interpreter.py": {
+    "bytes": 12586,
+    "mode": 420,
+    "sha256": "f4054514b03f75e3c4f22bf7fe4af408c497e71b3ab7456c469520efa9a46b70",
+    "git_blob": "188b17d901bb1f500d3da285d8ce9e8b28b9d9c4"
+  },
+  "tests/linux_ktime_delta_v1_reference.py": {
+    "bytes": 2471,
+    "mode": 420,
+    "sha256": "625bf0567ac65fc93a25070fda19bc772a9693e519561c185ce547381d399327",
+    "git_blob": "4f64f17e8735e67b4b186a68d943412add5742f7"
+  },
+  "tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst": {
+    "bytes": 321,
+    "mode": 420,
+    "sha256": "80a32b6b052d30b3ae87b500275e2f5b8b3243ee5e91cea9ad5909b21bdd7b10",
+    "git_blob": "ed109a964c778914d0b1641d201f65cb6e94ea8c"
+  },
+  "tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "mode": 420,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "mode": 420,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "mode": 420,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/linux/ktime.h": {
+    "bytes": 5542,
+    "mode": 420,
+    "sha256": "760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a",
+    "git_blob": "f247e564602fcc0614d8f1cf08e340dfa280c381"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "mode": 420,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "mode": 420,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "mode": 420,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "mode": 420,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797"
+  },
+  "tests/linux_reference/ktime_delta_locked/include/vdso/time64.h": {
+    "bytes": 426,
+    "mode": 420,
+    "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+    "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb"
+  },
+  "tests/test_author_linux_ktime_delta_v1.py": {
+    "bytes": 11257,
+    "mode": 420,
+    "sha256": "946cf67e9e75be732dd5445007dc66a74569f58e64d28ac591252f820514dea7",
+    "git_blob": "83e5ce5724208c5133cf64613c26c3668d8ec421"
+  },
+  "tests/test_linux_ktime_delta_v1_models.py": {
+    "bytes": 13936,
+    "mode": 420,
+    "sha256": "79bd23bef1f07b5435524c4ffb76a802ee4019de70f3225fc70b08b36a37f1ae",
+    "git_blob": "81bc3b183beb4f9415204b99de3c12d4aabde9a6"
+  },
+  "tools/author_linux_ktime_delta_v1.py": {
+    "bytes": 21993,
+    "mode": 420,
+    "sha256": "bf6fe9c7bf76ad218166429bbb2e3915eea8c4640c644b4d1e3bfc743ac8fd61",
+    "git_blob": "bb1bdf010bfb6262e264d1151ebc51114c3262a7"
+  },
+  "compatibility/native-linux-clocksource-delta-v1-abi.json": {
+    "bytes": 1958,
+    "mode": 420,
+    "sha256": "84573af68ef30e0cec5a2a32e6cdbe562c8560554c152f68ebcb00a877922ac1",
+    "git_blob": "b5236dfdd598d39976c6779da83df2c9500edcc8"
+  },
+  "compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json": {
+    "bytes": 5296,
+    "mode": 420,
+    "sha256": "9b750b830970bef7435ca2bbbf8b08d0bf157339e5fec87031f22692622fde33",
+    "git_blob": "c9601754106462255eb62f87aa3526e45b4e1ca5"
+  },
+  "docs/native-linux-clocksource-delta-v1.md": {
+    "bytes": 2644,
+    "mode": 420,
+    "sha256": "9b08bfa83aa6d833e689dfdd78541902d5d76051cbfdfbf09018e4b21bda1fdf",
+    "git_blob": "e7299be4a364b72cb98db32b6665d7a237ee6732"
+  },
+  "src/linux_clocksource_delta_v1.hepta": {
+    "bytes": 546,
+    "mode": 420,
+    "sha256": "7ecf689a3ca07103c61ffcf28ec084d24f23cf8e78c908f5a279c04f64c2b83f",
+    "git_blob": "8d8d4ee7d3db4efe763b5f53ae9567dbccfdb3e7"
+  },
+  "tests/linux_clocksource_delta_v1_cases.py": {
+    "bytes": 1864,
+    "mode": 420,
+    "sha256": "32ce5a75e11dd10e60faaf203bcb97f9c263ecf9b9c22c11eccc80426f811f74",
+    "git_blob": "2cbe7b5c86b66044911662cb73d16446f5126470"
+  },
+  "tests/linux_clocksource_delta_v1_reference.py": {
+    "bytes": 1122,
+    "mode": 420,
+    "sha256": "eab108bd4b6373f16a4d92ddadf8a500faeacd3162cffd252bab83b55e73a07b",
+    "git_blob": "d20a66b077da20b0ca88f1848b89494cf1679cb1"
+  },
+  "tests/linux_clocksource_delta_v1_text.py": {
+    "bytes": 10576,
+    "mode": 420,
+    "sha256": "f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e",
+    "git_blob": "898281b8e0fa1b658c305a270a4d57895ebd4b12"
+  },
+  "tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h": {
+    "bytes": 1579,
+    "mode": 420,
+    "sha256": "191768f481fb5bbf1ca6e146332e8fdd80df3a0fa0d7185b8f370d4b23b50b83",
+    "git_blob": "6d719b8e5ea2d5516948ddb1ac3bba291b50b8ba"
+  },
+  "tests/test_linux_clocksource_delta_v1.py": {
+    "bytes": 14819,
+    "mode": 420,
+    "sha256": "da53dc5f953b7675456ceed495362dd7184ee49007aff0b98b1e10152ebcbbe8",
+    "git_blob": "6366bc3b5b280bf5e2ceecf72bb97b033250a7ca"
+  },
+  "tools/author_linux_clocksource_delta_v1.py": {
+    "bytes": 14136,
+    "mode": 420,
+    "sha256": "570ac1de2b491bd34b5c244a935237ad1eb1a095f2b0dbf889e7d2e823cb478e",
+    "git_blob": "17eb8b57517789bab0993a4ead7550fa499fde48"
+  }
+}
+CLOCK_COMPONENTS = ("ktime_order", "ktime_set", "ktime_add_safe", "ktime_delta", "clocksource_delta")
+CLOCK_NEW_FILTERS = [
+  "tests/fixtures/linux_ktime_order_native_integration/**",
+  "tests/fixtures/linux_ktime_three_leaf_native_integration/**",
+  "tests/fixtures/linux_ktime_delta_v1/**",
+  "tests/linux_reference/ktime_delta_locked/**",
+  "tests/linux_reference/ktime_add_safe_locked/**",
+  "src/linux_clocksource_*",
+  "compatibility/*clocksource*",
+  "tests/*clocksource*",
+  "tools/*clocksource*",
+  "docs/*clocksource*",
+  "tests/linux_reference/clocksource_delta_locked/**",
+  "tests/fixtures/linux_clocksource_delta_native_integration/**"
+]
+CLOCK_CONTROL_PARENT = {
+  "path": "tests/fixtures/linux_clocksource_delta_native_integration/test_linux_time64_native_static.three-leaf.py.txt",
+  "bytes": 181745,
+  "git_blob": "b2e316b8fe1bd768a15b6df843f98e6e7c720e19",
+  "mode": 420,
+  "sha256": "99891fb467247b551d5dfce42ca4def63e10c809d2ff52509f6317e817d835ef"
+}
+CLOCK_DOC = "docs/native-linux-clocksource-delta-integration.md"
+CLOCK_EXPORT = "native_linux_clocksource_delta_v1"
+
+def restore_clock_ci_text(source, edits, wanted):
+    restored = source
+    for edit in reversed(edits):
+        assert restored.count(edit["new"]) == edit.get("count", 1)
+        restored = restored.replace(edit["new"], edit["old"])
+    assert static.git_blob(restored.encode()) == wanted
+    return restored
+
+
+def restore_clock_native(source):
+    return restore_clock_ci_text(source, CLOCK_NATIVE_EDITS, CLOCK_NATIVE_PARENT_GIT)
+
+
+def normalize_leaf_make_method(source):
+    """Explicit one-method inverse for historical comparisons, never a ROOT swap."""
+    new, old = CLOCK_MAKE_CONTROL_EDIT["new"], CLOCK_MAKE_CONTROL_EDIT["old"]
+    if source.count(new) == 1:
+        return source.replace(new, old, 1)
+    assert source.count(new) == 0 and source.count(old) == 1
+    return source
+
+
+def clock_inputs():
+    return sorted(set(three_inputs()) | {ROOT / name for name in CLOCK_SOURCE_PINS}
+                  | {ROOT / name for name in CLOCK_LAUNCHER_PINS}
+                  | {ROOT / CLOCK_LAUNCHER, ROOT / CLOCK_CONTROL_PARENT["path"], ROOT / CLOCK_DOC})
+
+
+def clock_snapshot():
+    result = {}
+    for path in clock_inputs():
+        assert path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        result[path.relative_to(ROOT).as_posix()] = {
+            "bytes": len(raw), "sha256": static.sha(raw),
+            "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode)}
+    return result
+
+
+def clock_control_methods(source):
+    wanted = {"StaticAdmissionControls", "ThreeLeafIntegrationControls"}
+    result = {}
+    lines = source.splitlines(keepends=True)
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.ClassDef) and node.name in wanted:
+            for child in node.body:
+                if isinstance(child, ast.FunctionDef) and child.name.startswith("test_"):
+                    result[(node.name, child.name)] = "".join(lines[child.lineno - 1:child.end_lineno])
+    assert len(result) == 56
+    return result
+
+
+def pure_clock_functions(source, root):
+    """Eleven complete pure scalar/data functions; never import native machinery."""
+    namespace = pure_three_leaf_functions(source, root)
+    nodes = [node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)
+             and node.name == "clocksource_delta_author_data_paths"]
+    assert len(nodes) == 1 and not nodes[0].decorator_list
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-clocksource-data-reader.pure-control", "exec"), namespace)
+    return namespace
+
+
+def pure_leaf_entry_filesystem(source):
+    import os
+    names = {"under", "identity", "emit_json", "require_root_output", "read_inputs",
+             "inventory", "copy_stage", "exact_tests"}
+    nodes = [node for node in ast.parse(source).body
+             if isinstance(node, ast.FunctionDef) and node.name in names]
+    assert len(nodes) == len(names) and {node.name for node in nodes} == names
+    assert all(not node.decorator_list for node in nodes)
+    namespace = {"Path": Path, "os": os, "stat": stat, "hashlib": hashlib,
+                 "json": json, "ast": ast,
+                 "IDENTITY_FIELDS": literal_assignment(source, "IDENTITY_FIELDS")}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-leaf-entry-filesystem.pure-control", "exec"), namespace)
+    return namespace
+
+
+def github_path_pattern(path, pattern):
+    """Segment match: a single * never crosses /; ** spans path segments."""
+    from fnmatch import fnmatchcase
+    parts, patterns = tuple(path.split("/")), tuple(pattern.split("/"))
+
+    def match(i, j):
+        if j == len(patterns):
+            return i == len(parts)
+        if patterns[j] == "**":
+            return match(i, j + 1) or (i < len(parts) and match(i + 1, j))
+        return i < len(parts) and fnmatchcase(parts[i], patterns[j]) and match(i + 1, j + 1)
+
+    return match(0, 0)
+
+
+def clock_workflow_patterns(workflow, event):
+    start = workflow.index("  " + event + ":\n")
+    if event == "push":
+        end = workflow.index("  pull_request:\n", start)
+    else:
+        end = workflow.index("\npermissions:\n", start)
+    lines = workflow[start:end].splitlines()
+    paths = []
+    active = False
+    for line in lines:
+        if line == "    paths:":
+            active = True
+            continue
+        if active:
+            assert line.startswith("      - '") and line.endswith("'"), line
+            paths.append(line[9:-1])
+    assert paths and len(paths) == len(set(paths))
+    return paths
+
+
+def clock_ci_contract():
+    make = (ROOT / "tools/linux_time64_native.mk").read_text()
+    workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+    old_make = restore_clock_ci_text(make, CLOCK_MAKE_EDITS, CLOCK_MAKE_PARENT_GIT)
+    old_workflow = restore_clock_ci_text(workflow, CLOCK_WORKFLOW_EDITS, CLOCK_WORKFLOW_PARENT_GIT)
+    # The complete restoration binds every original target, recipe and job.
+    for component in CLOCK_COMPONENTS:
+        label = component.replace("_", "-") + "-source"
+        recipe = ("test-linux-time64-" + component + "-source:\n"
+                  "\t$(call time64_alias_logged," + label + ",tools/run_linux_ktime_leaf_checks.py"
+                  " --component " + component + ' --output "$(TIME64_NATIVE_WORK)/' + label + '")\n')
+        assert make.count(recipe) == 1
+        assert "--check" not in recipe and "--emit" not in recipe and "--write" not in recipe
+    wanted = ("component: [values, arithmetic, timeval, calendar, predicates, jiffies, ktime, "
+              "ktime_scalars, " + ", ".join(CLOCK_COMPONENTS) + "]")
+    assert workflow.count(wanted) == 1
+    for event in ("push", "pull_request"):
+        current = clock_workflow_patterns(workflow, event)
+        previous = clock_workflow_patterns(old_workflow, event)
+        assert [item for item in current if item not in CLOCK_NEW_FILTERS] == previous
+        assert set(CLOCK_NEW_FILTERS) <= set(current)
+        dependencies = {path.relative_to(ROOT).as_posix() for path in clock_inputs()}
+        for relative in dependencies:
+            assert any(github_path_pattern(relative, pattern) for pattern in current), (event, relative)
+    assert github_path_pattern("tests/fixtures/nested/child/data.py.txt", "tests/fixtures/**")
+    assert not github_path_pattern("tests/fixtures/nested/child/data.py.txt", "tests/*")
+    assert make[make.index("build-linux-time64-native:\n"):] == old_make[old_make.index("build-linux-time64-native:\n"):]
+    assert workflow[workflow.index("\npermissions:\n"):].replace(wanted, "component: [values, arithmetic, timeval, calendar, predicates, jiffies, ktime, ktime_scalars]") == old_workflow[old_workflow.index("\npermissions:\n"):]
+    return {"complete_native_recipes_unchanged": True, "prior_workflow_preserved_except_matrix": True,
+            "new_source_targets": list(CLOCK_COMPONENTS), "new_nested_and_clock_filters": CLOCK_NEW_FILTERS}
+
+
+def clock_model_journal(subject, functions, rows):
+    values = set()
+    with (OUTPUT / "clocksource_delta-model-observer.jsonl").open("w", encoding="utf-8") as stream:
+        for case in rows:
+            result, after = subject["cases"].expected(case)
+            assert type(result) is int and 0 <= result < (1 << 64)
+            assert after == case["args"] and len(after) == 4
+            observation = {"id": case["id"], "entry": case["entry"], "alignment": 0,
+                           "result": result, "arguments": functions["encoded_arguments"](case["args"]),
+                           "roots": []}
+            assert functions["validate_observation"](case, 0, observation, subject) == 0
+            stream.write(json.dumps({"kind": "pure-model-synthetic-observation", "case": case,
+                                     "reference_result": result, "observation": observation},
+                                    sort_keys=True) + "\n")
+            values.add(result)
+    static.write_json(OUTPUT / "clocksource_delta-model-observer-summary.json",
+                      {"component": "clocksource_delta", "vectors": len(rows),
+                       "counts_by_export": {CLOCK_EXPORT: len(rows)},
+                       "scope": "Independent integer model and synthetic recorder, not native calls",
+                       "new_native_calls": 0, "new_library_loads": 0})
+    return values
+
+
 class StaticAdmissionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.original = original_native().decode()
-        cls.order_native = restore_three_leaf_native((ROOT / "tests/linux_time64_native.py").read_text())
+        cls.order_native = restore_three_leaf_native(restore_clock_native((ROOT / "tests/linux_time64_native.py").read_text()))
         cls.order_helper_raw = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
         # Preserve the complete historical assertions on byte-inverted ancestors.
         # The static module itself is the current candidate; its globals are not patched.
@@ -2010,6 +3012,8 @@ class StaticAdmissionControls(unittest.TestCase):
     def test_scalar_make_workflow_and_raw_word_campaign(self):
         make = (ROOT / "tools/linux_time64_native.mk").read_text()
         workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+        make = restore_clock_ci_text(make, CLOCK_MAKE_EDITS, CLOCK_MAKE_PARENT_GIT)
+        workflow = restore_clock_ci_text(workflow, CLOCK_WORKFLOW_EDITS, CLOCK_WORKFLOW_PARENT_GIT)
         for old, new in reversed(SCALARS_MAKE_EDITS):
             self.assertEqual(make.count(new), 1)
             make = make.replace(new, old, 1)
@@ -2036,6 +3040,7 @@ class StaticAdmissionControls(unittest.TestCase):
         from fnmatch import fnmatchcase
         for relative in SCALARS_SOURCE_PINS | SCALARS_ENTRY_PINS:
             self.assertTrue(any(fnmatchcase(relative, pattern) for pattern in patterns), relative)
+        self.assertTrue(clock_ci_contract()["complete_native_recipes_unchanged"])
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
 
@@ -2343,7 +3348,7 @@ class StaticAdmissionControls(unittest.TestCase):
 class ThreeLeafIntegrationControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.current = restore_clock_native((ROOT / "tests/linux_time64_native.py").read_text())
         cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
         assert static.git_blob(cls.current.encode()) == THREE_NATIVE_GIT
         assert static.git_blob(cls.helper) == THREE_STATIC_GIT
@@ -2658,6 +3663,355 @@ class ThreeLeafIntegrationControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
 
+
+class ClocksourceIntegrationControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        assert static.git_blob(cls.current.encode()) == CLOCK_NATIVE_GIT
+        assert static.git_blob(cls.helper) == THREE_STATIC_GIT
+        cls.ancestor = restore_clock_native(cls.current)
+        cls.functions = pure_clock_functions(cls.current, ROOT)
+        cls.subject = cls.functions["component"]("clocksource_delta")
+
+    def test_clock_whole_inverse_and_55_retained_methods_plus_make_extension(self):
+        self.assertEqual(static.git_blob(self.ancestor.encode()), THREE_NATIVE_GIT)
+        parent = ROOT / CLOCK_CONTROL_PARENT["path"]
+        raw = parent.read_bytes()
+        self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                          "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(parent.stat().st_mode)},
+                         {key: CLOCK_CONTROL_PARENT[key] for key in ("bytes", "sha256", "git_blob", "mode")})
+        source = Path(__file__).read_text()
+        old, new = clock_control_methods(raw.decode()), clock_control_methods(source)
+        self.assertEqual(set(old), set(new))
+        changed = [key for key in old if old[key] != new[key]]
+        self.assertEqual(changed, [("StaticAdmissionControls", "test_scalar_make_workflow_and_raw_word_campaign")])
+        self.assertEqual(sum(old[key] == new[key] for key in old), 55)
+        self.assertEqual(clock_control_methods(normalize_leaf_make_method(source)), old)
+        for node in ast.parse(self.ancestor).body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name != "source_paths":
+                self.assertEqual(complete_block(self.current, node.name), complete_block(self.ancestor, node.name))
+        self.assertEqual(complete_block(self.current, "source_paths").replace(
+            "    paths.update(clocksource_delta_author_data_paths(subject))\n", "", 1),
+            complete_block(self.ancestor, "source_paths"))
+        for needle in ('"clocksource_delta": "linux_clocksource_delta_v1"',
+                       '"clocksource_delta": ("linux_clocksource_delta_native_cases", "linux_clocksource_delta_native_cases")',
+                       "    paths.update(clocksource_delta_author_data_paths(subject))"):
+            with self.assertRaises(AssertionError):
+                restore_clock_native(self.current.replace(needle, needle + " ", 1))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_clock_registry_and_all_three_prior_leaf_components(self):
+        old_components = literal_assignment(self.ancestor, "COMPONENTS")
+        old_corpora = literal_assignment(self.ancestor, "CORPUS_MODULES")
+        self.assertEqual(literal_assignment(self.current, "COMPONENTS"),
+                         old_components | {"clocksource_delta": "linux_clocksource_delta_v1"})
+        self.assertEqual(literal_assignment(self.current, "CORPUS_MODULES"),
+                         old_corpora | {"clocksource_delta": ("linux_clocksource_delta_native_cases",
+                                                              "linux_clocksource_delta_native_cases")})
+        self.assertEqual(len(old_components), 12)
+        self.assertEqual(tuple(self.subject["reference"].EXPORTS), (CLOCK_EXPORT,))
+        self.assertEqual(tuple(row["name"] for row in self.subject["exports"]), (CLOCK_EXPORT,))
+        self.assertEqual(self.subject["cases"].__name__, "linux_clocksource_delta_native_cases")
+        previous = pure_three_leaf_functions(self.ancestor, ROOT)
+        for name in THREE_NAMES:
+            before, after = previous["component"](name), self.functions["component"](name)
+            for field in ("name", "stem", "source", "abi", "contract", "exports"):
+                self.assertEqual(before[field], after[field])
+            self.assertIs(before["cases"], after["cases"])
+            self.assertIs(before["reference"], after["reference"])
+            self.assertEqual(self.functions["expected_records"](after), previous["expected_records"](before))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_clock_four_u64_metadata_and_refusals(self):
+        contract = self.subject["contract"]
+        records = [[CLOCK_EXPORT, 2, [1, 1, 1, 1], 1, 0, 4, 0, 1]]
+        self.assertEqual(self.functions["expected_records"](self.subject), records)
+        self.assertEqual(static.expected_records(contract), records)
+        self.assertEqual(static.composition(contract), {
+            "roles": ["time64"], "exports": [CLOCK_EXPORT], "objects": 1,
+            "records": 1, "relocations": 0, "export_count": 1, "metadata_bytes": 352})
+        self.assertEqual((contract["buffers"], contract["state"], contract["imports"]), (0, 0, []))
+        self.assertEqual(contract["exports"][0]["result"], "u64")
+        variants = []
+        for key, value in (("profile", "other"), ("imports", ["foreign"]),
+                           ("import_count", 1), ("export_count", 2)):
+            bad = copy.deepcopy(contract); bad[key] = value; variants.append(bad)
+        for key, value in (("scalar_register_words", 3), ("effect_mask", -1),
+                           ("metadata_contract", 0), ("parameter_codes", [6, 6, 6, 6])):
+            bad = copy.deepcopy(contract); bad["exports"][0][key] = value; variants.append(bad)
+        bad = copy.deepcopy(contract)
+        bad["exports"][0].update(result="bool", result_code=5, canonical_result_values=[0, 1])
+        variants.append(bad)
+        for index, bad in enumerate(variants):
+            with self.subTest(mutation=index), self.assertRaises(AssertionError):
+                static.composition(bad)
+        self.assertEqual(static.git_blob(self.helper), THREE_STATIC_GIT)
+
+
+    def test_actual_clock_full_source_and_locked_linux_files(self):
+        for relative, pin in CLOCK_SOURCE_PINS.items():
+            path = ROOT / relative
+            self.assertTrue(path.resolve() == path and path.is_file() and not path.is_symlink())
+            raw = path.read_bytes()
+            self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                              "git_blob": static.git_blob(raw),
+                              "mode": stat.S_IMODE(path.stat().st_mode)}, pin)
+        lock_path = self.subject["abi"].with_name(
+            self.subject["abi"].name.replace("-abi.json", "-linux-source-lock.json"))
+        lock = json.loads(lock_path.read_bytes())
+        expected = {lock_path} | {ROOT / row["local_path"] for row in lock["files"]}
+        self.assertEqual(len(lock["files"]), 8)
+        self.assertEqual(self.functions["locked_linux_paths"](self.subject), expected)
+        self.assertEqual(lock["commit"], "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d")
+        with tempfile.TemporaryDirectory(prefix="clock-linux-", dir=OUTPUT) as folder:
+            root = Path(folder).resolve()
+            for path in expected:
+                target = root / path.relative_to(ROOT)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(path.read_bytes())
+            local = dict(self.subject, abi=root / self.subject["abi"].relative_to(ROOT))
+            reader = pure_clock_functions(self.current, root)["locked_linux_paths"]
+            self.assertEqual(reader(local), {root / path.relative_to(ROOT) for path in expected})
+            changed = dict(local, contract=copy.deepcopy(local["contract"]))
+            changed["contract"]["linux_reference"]["commit"] = "0" * 40
+            with self.assertRaises(AssertionError):
+                reader(changed)
+            victim = root / lock["files"][0]["local_path"]
+            raw = victim.read_bytes(); victim.write_bytes(raw + b"\n")
+            with self.assertRaises(AssertionError):
+                reader(local)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_clock_author_pins_and_four_file_scope(self):
+        pins = literal_assignment(self.current, "KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS")
+        author = three_author_pins("clocksource_delta")
+        self.assertEqual(len(author), 12)
+        non_linux = [row for row in author if row.get("repository") != "torvalds/linux"]
+        expected = {row["path"]: {key: row[key] for key in
+                    ("path", "bytes", "sha256", "git_blob", "mode")} for row in non_linux}
+        self.assertEqual({row["path"]: row for row in pins}, expected)
+        self.assertEqual(len(pins), 4)
+        reader = self.functions["clocksource_delta_author_data_paths"]
+        self.assertEqual(reader({"name": "clocksource_delta"}), {ROOT / row["path"] for row in pins})
+        with tempfile.TemporaryDirectory(prefix="clock-empty-", dir=OUTPUT) as folder:
+            root = Path(folder).resolve()
+            current = pure_clock_functions(self.current, root)["clocksource_delta_author_data_paths"]
+            for name in literal_assignment(self.ancestor, "COMPONENTS"):
+                self.assertEqual(current({"name": name}), set())
+            self.assertEqual(list(root.rglob("*")), [])
+        node = ast.parse(complete_block(self.current, "clocksource_delta_author_data_paths"))
+        calls = {item.func.id for item in ast.walk(node)
+                 if isinstance(item, ast.Call) and isinstance(item.func, ast.Name)}
+        self.assertFalse(calls & {"compile", "exec", "eval", "__import__"})
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_clock_data_reader_refuses_all_identity_and_path_changes(self):
+        pins = literal_assignment(self.current, "KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS")
+        with tempfile.TemporaryDirectory(prefix="clock-data-", dir=OUTPUT) as folder:
+            root = Path(folder).resolve()
+            functions = pure_clock_functions(self.current, root)
+            reader = functions["clocksource_delta_author_data_paths"]
+            paths = three_copy_pins(root, pins)
+            self.assertEqual(reader({"name": "clocksource_delta"}), set(paths))
+            for path in paths:
+                raw = path.read_bytes()
+                flipped = bytearray(raw); flipped[len(raw) // 2] ^= 1
+                for bad in (raw + b"\n", raw[:-1], bytes(flipped)):
+                    path.write_bytes(bad)
+                    with self.assertRaises(AssertionError):
+                        reader({"name": "clocksource_delta"})
+                    path.write_bytes(raw)
+                path.chmod(0o600)
+                with self.assertRaises(AssertionError):
+                    reader({"name": "clocksource_delta"})
+                path.chmod(0o644); path.unlink()
+                with self.assertRaises(AssertionError):
+                    reader({"name": "clocksource_delta"})
+                path.symlink_to(ROOT / path.relative_to(root))
+                with self.assertRaises(AssertionError):
+                    reader({"name": "clocksource_delta"})
+                path.unlink(); path.write_bytes(raw); path.chmod(0o644)
+            for replacement in ("/absolute", "../outside"):
+                wrong = copy.deepcopy(pins); wrong[0]["path"] = replacement
+                functions["KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS"] = wrong
+                with self.assertRaises(AssertionError):
+                    reader({"name": "clocksource_delta"})
+            functions["KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS"] = tuple(pins) + (pins[0],)
+            with self.assertRaises(AssertionError):
+                reader({"name": "clocksource_delta"})
+            functions["KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS"] = pins
+            self.assertEqual(reader({"name": "clocksource_delta"}), set(paths))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
+    def test_actual_clock_source_discovery_and_machine_boundaries(self):
+        whole = complete_block(self.current, "source_paths")
+        addition = "    paths.update(clocksource_delta_author_data_paths(subject))\n"
+        self.assertEqual(whole.count(addition), 1)
+        self.assertLess(whole.index(addition), whole.index("    pending = list(paths)"))
+        self.assertEqual(whole.replace(addition, "", 1), complete_block(self.ancestor, "source_paths"))
+        for name in ("component", "locked_linux_paths", "loaded_exports", "run_host", "verify_host",
+                     "inspect_object", "text_binding", "measure_stack", "build", "verify_build",
+                     "ktime_author_data_paths", "ktime_scalars_author_data_paths",
+                     "ktime_order_author_data_paths", "ktime_set_add_safe_author_data_paths",
+                     "ktime_delta_author_data_paths"):
+            self.assertEqual(complete_block(self.current, name), complete_block(self.ancestor, name))
+        self.assertIn("function.restype = ctypes.c_uint64", complete_block(self.current, "loaded_exports"))
+        self.assertNotIn("ctypes.c_bool", self.current)
+        self.assertEqual(static.git_blob(self.helper), THREE_STATIC_GIT)
+        self.assertEqual(check_gnu_link_command_contract(self.helper.decode())["recorded_argument_count"], 10)
+        self.assertEqual(check_campaign_alignment_contract(self.current)["scalar_only"], [0])
+        self.assertEqual(set(clock_inputs()), set(three_inputs()) | {ROOT / n for n in CLOCK_SOURCE_PINS}
+                         | {ROOT / n for n in CLOCK_LAUNCHER_PINS}
+                         | {ROOT / CLOCK_LAUNCHER, ROOT / CLOCK_CONTROL_PARENT["path"], ROOT / CLOCK_DOC})
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_clock_original_19900_rows_and_full_word_model_journal(self):
+        import linux_clocksource_delta_v1_cases as original
+        import linux_clocksource_delta_v1_reference as reference
+        rows = self.functions["validate_cases"](self.subject)
+        self.assertEqual(rows, original.selected_cases())
+        self.assertEqual(len(rows), 19900)
+        self.assertEqual(len({row["id"] for row in rows}), 19900)
+        self.assertEqual(len({tuple(row["args"]) for row in rows}), 19900)
+        self.assertEqual({row["category"] for row in rows},
+                         {"full-word-edges", "mask-limit-wrap-boundary", "deterministic-wide-words"})
+        self.assertTrue(all(row["entry"] == CLOCK_EXPORT and row["output_index"] is None
+                            and len(row["args"]) == 4 for row in rows))
+        self.assertEqual(self.functions["campaign_alignments"](self.subject), (0,))
+        values = clock_model_journal(self.subject, self.functions, rows)
+        maximum, sign = (1 << 64) - 1, 1 << 63
+        self.assertTrue({0, 1, sign, maximum} <= values)
+        goldens = (
+            ((0, 0, maximum, maximum), 0),
+            ((0, 1, maximum, maximum), maximum),
+            ((0, 1, maximum, maximum - 1), 0),
+            ((maximum, 0, maximum, maximum), maximum),
+            ((sign, 0, maximum, sign), sign),
+            ((sign, 0, maximum, sign - 1), 0),
+            ((0, sign, maximum, sign), sign),
+            ((123, 456, 0, 0), 0),
+            ((11, 0, 10, 10), 10),
+            ((11, 0, 10, 9), 0),
+            ((1, maximum, maximum, 2), 2),
+            ((1, maximum, maximum, 1), 0),
+        )
+        for args, wanted in goldens:
+            case = {"id": "literal", "entry": CLOCK_EXPORT, "args": list(args), "output_index": None}
+            self.assertEqual(self.subject["cases"].expected(case), (wanted, list(args)))
+            self.assertEqual(reference.expected(case), (wanted, list(args)))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_clock_observer_rejects_lossy_words_and_changed_arguments(self):
+        from types import SimpleNamespace
+        rows = self.functions["validate_cases"](self.subject)
+        case = next(row for row in rows if row["args"] == [0, 1, (1 << 64) - 1, (1 << 64) - 1])
+        result, _ = self.subject["cases"].expected(case)
+        observation = {"id": case["id"], "entry": case["entry"], "alignment": 0, "result": result,
+                       "arguments": self.functions["encoded_arguments"](case["args"]), "roots": []}
+        self.assertEqual(result, (1 << 64) - 1)
+        self.assertEqual(self.functions["validate_observation"](case, 0, observation, self.subject), 0)
+        for bad in (True, False, float(result), result & ((1 << 32) - 1), result ^ (1 << 63), -1):
+            with self.assertRaises(AssertionError):
+                self.functions["validate_observation"](case, 0, dict(observation, result=bad), self.subject)
+        for index in range(4):
+            args = list(case["args"]); args[index] ^= 1 << 63
+            bad = dict(observation, arguments=self.functions["encoded_arguments"](args))
+            with self.assertRaises(AssertionError):
+                self.functions["validate_observation"](case, 0, bad, self.subject)
+            for wrong in (True, False, -1, 1 << 64, 1.0, "1"):
+                changed = copy.deepcopy(rows[:1]); changed[0]["args"][index] = wrong
+                subject = dict(self.subject, cases=SimpleNamespace(selected_cases=lambda: changed))
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_cases"](subject)
+        for changed in (dict(observation, alignment=1), dict(observation, roots=[{"index": 0}])):
+            with self.assertRaises(AssertionError):
+                self.functions["validate_observation"](case, 0, changed, self.subject)
+        for index in range(4):
+            changed = copy.deepcopy(rows[:1]); changed[0]["output_index"] = index
+            subject = dict(self.subject, cases=SimpleNamespace(selected_cases=lambda: changed))
+            with self.assertRaises(AssertionError):
+                self.functions["validate_cases"](subject)
+        source = (ROOT / "tests/linux_clocksource_delta_native_cases.py").read_text()
+        tree = ast.parse(source)
+        imports = [alias.name for node in tree.body if isinstance(node, ast.Import) for alias in node.names]
+        self.assertEqual(imports, ["linux_clocksource_delta_v1_cases", "linux_clocksource_delta_v1_reference"])
+        self.assertEqual(complete_block(source, "selected_cases").splitlines()[-1],
+                         "    return source_cases.selected_cases()")
+        self.assertEqual(complete_block(source, "expected").splitlines()[-1], "    return reference.expected(case)")
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
+    def test_five_branch_source_entry_pins_and_fixed_staging(self):
+        path = ROOT / CLOCK_LAUNCHER
+        raw = path.read_bytes()
+        self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                          "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode)},
+                         CLOCK_LAUNCHER_PIN)
+        source = raw.decode()
+        self.assertEqual(literal_assignment(source, "COMPONENTS"), CLOCK_LAUNCHER_COMPONENTS)
+        self.assertEqual(literal_assignment(source, "SOURCE_PIN_TABLE"), CLOCK_LAUNCHER_PINS)
+        self.assertEqual(set(CLOCK_LAUNCHER_COMPONENTS), set(CLOCK_COMPONENTS))
+        self.assertEqual(len(CLOCK_LAUNCHER_PINS), 80)
+        self.assertEqual(sum(row["expected_tests"] for row in CLOCK_LAUNCHER_COMPONENTS.values()), 82)
+        self.assertEqual(sum(row["expected_vectors"] for row in CLOCK_LAUNCHER_COMPONENTS.values()), 53220)
+        self.assertEqual({name: len(row["input_paths"]) for name, row in CLOCK_LAUNCHER_COMPONENTS.items()},
+                         {"ktime_order": 17, "ktime_set": 25, "ktime_add_safe": 24,
+                          "ktime_delta": 28, "clocksource_delta": 21})
+        main = complete_block(source, "main")
+        self.assertIn('parser.add_argument("--component", required=True, choices=tuple(COMPONENTS))', main)
+        self.assertIn('parser.add_argument("--output", type=Path, required=True)', main)
+        self.assertIn('sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode', main)
+        self.assertIn('if sys.flags.optimize or not __debug__:', main)
+        self.assertIn('sys.pycache_prefix = str(output / "unused-bytecode")', main)
+        run = complete_block(source, "run_controls")
+        self.assertIn('sys.path[:0] = [str(stage / "tests"), str(stage / "tools")]', run)
+        self.assertIn('os.environ["TMPDIR"] = str(output / "temporary")', run)
+        self.assertIn('config["evidence_env"]', run)
+        self.assertIn('evidence_namespace.get("CORPUS_OBSERVATIONS", [])', run)
+        self.assertIn('and not forbidden and not refused', run)
+        functions = pure_leaf_entry_filesystem(source)
+        with tempfile.TemporaryDirectory(prefix="leaf-stages-", dir=OUTPUT) as folder:
+            base = Path(folder).resolve()
+            for name, config in CLOCK_LAUNCHER_COMPONENTS.items():
+                pins = {relative: CLOCK_LAUNCHER_PINS[relative] for relative in config["input_paths"]}
+                before, buffers = functions["read_inputs"](ROOT, pins)
+                stage = base / name
+                staged = functions["copy_stage"](ROOT, stage, before, buffers, pins)
+                self.assertEqual(functions["inventory"](stage, pins), set(pins))
+                for relative, row in staged.items():
+                    self.assertEqual({key: row[key] for key in ("bytes", "sha256", "git_blob", "mode")},
+                                     pins[relative])
+                for test_path, class_name, count in config["tests"]:
+                    self.assertEqual(len(functions["exact_tests"](buffers[test_path], class_name, count)), count)
+                self.assertEqual(functions["require_root_output"](ROOT, base / (name + "-fresh")),
+                                 (ROOT, base / (name + "-fresh")))
+            config = CLOCK_LAUNCHER_COMPONENTS["clocksource_delta"]
+            pins = {relative: CLOCK_LAUNCHER_PINS[relative] for relative in config["input_paths"]}
+            stage = base / "clocksource_delta"
+            victim = stage / "src/linux_clocksource_delta_v1.hepta"
+            original = victim.read_bytes()
+            victim.write_bytes(original + b"\n")
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.write_bytes(original); victim.chmod(0o600)
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.chmod(0o644)
+            extra = stage / "unexpected"
+            extra.write_bytes(b"unexpected")
+            with self.assertRaises(ValueError):
+                functions["inventory"](stage, pins)
+            extra.unlink()
+            for bad in (Path("relative"), ROOT / "inside", stage, ROOT.parent):
+                with self.assertRaises(ValueError):
+                    functions["require_root_output"](ROOT, bad)
+            self.assertEqual(set(functions["read_inputs"](stage, pins)[0]), set(pins))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
 def main():
     global OUTPUT
     parser = argparse.ArgumentParser(description=__doc__)
@@ -2667,14 +4021,16 @@ def main():
     OUTPUT = args.output.resolve()
     assert OUTPUT == args.output and not OUTPUT.is_relative_to(ROOT) and not ROOT.is_relative_to(OUTPUT)
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
-    before = three_snapshot()
+    before = clock_snapshot()
     historical = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
     added = unittest.defaultTestLoader.loadTestsFromTestCase(ThreeLeafIntegrationControls)
     assert historical.countTestCases() == 45 and added.countTestCases() == 11
-    suite = unittest.TestSuite((historical, added))
-    assert suite.countTestCases() == 56
+    clock = unittest.defaultTestLoader.loadTestsFromTestCase(ClocksourceIntegrationControls)
+    assert clock.countTestCases() == 10
+    suite = unittest.TestSuite((historical, added, clock))
+    assert suite.countTestCases() == 66
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    after = three_snapshot()
+    after = clock_snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
     report = {"schema": "heptakernel.time64-static-admission-source-controls.v1",
               "status": "PASS" if result.wasSuccessful() else "FAIL",
@@ -2684,12 +4040,19 @@ def main():
               "source_inputs": before, "source_inputs_unchanged": True,
               "actual_forbidden_execution_events": ACTUAL_EXECUTION_EVENTS,
               "synthetic_load_event_controls_only": True,
-              "source_revision": "set-add-safe-delta-integration-source-r1",
-              "retained_order_whole_control_methods": 45,
-              "new_three_leaf_integration_controls": 11,
-              "historical_control_scope": "45 complete retained methods on exact byte-inverted order/native ancestors; current static helper unchanged",
-              "current_candidate_control_scope": "11 controls on actual combined native registry/data readers, three current contracts and original corpora",
-              "current_native_git": THREE_NATIVE_GIT,
+              "source_revision": "clocksource-delta-native-ci-integration-source-r1",
+              "retained_order_whole_control_methods": 44,
+              "order_make_control_methods_extended": 1,
+              "retained_three_leaf_whole_control_methods": 11,
+              "new_clocksource_integration_controls": 10,
+              "historical_control_scope": "55 complete retained methods on exact byte-inverted native ancestors; one Make/CI method explicitly extended on current files; current static helper unchanged",
+              "current_candidate_control_scope": "10 controls on actual clocksource candidate/unchanged three-leaf contracts and five-branch fixed-input launcher plus current Make/CI extension",
+              "current_native_git": CLOCK_NATIVE_GIT,
+              "three_leaf_native_parent_git": THREE_NATIVE_GIT,
+              "clock_source_pins": CLOCK_SOURCE_PINS,
+              "clock_model_vectors": 19900 if result.wasSuccessful() else None,
+              "clock_model_execution_scope": "Independent integer model and synthetic recorder; no native calls",
+              "source_launcher_original_suites_reexecuted": False,
               "order_native_git": THREE_ORDER_NATIVE_GIT,
               "pair_native_git": THREE_PAIR_NATIVE_GIT,
               "current_static_git": THREE_STATIC_GIT,
@@ -2739,7 +4102,7 @@ def main():
               "jiffies_pins": static.JIFFIES_PINS,
               "complete_frozen_r5_native_inverse": True if result.wasSuccessful() else None,
               "preserved_frozen_r5_native_git": PREVIOUS_STATIC_NATIVE_GIT,
-              "source_scope": "Explicit source-control inventory: retained order inputs plus three leaf source, model, lock, author-data inputs and complete control-parent text. Native module stays unimported; named pure data functions and independent models only. This count is not a measured native build closure.",
+              "source_scope": "Explicit source-control inventory: previous 105 plus five-branch pinned files, clock adapter, current integration doc, complete prior controls data and fixed launcher. No complete native or launcher module import; named pure data/filesystem functions and independent models only. No measured native build closure.",
               "preserved_external_baseline_git": BASE_NATIVE_GIT,
               "preserved_external_validator_git": ORDINARY_ELF_GIT,
               "component_abis": COMPONENT_ABIS,

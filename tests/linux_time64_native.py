@@ -54,6 +54,7 @@ COMPONENTS = {
     "ktime_set": "linux_ktime_set_v1",
     "ktime_add_safe": "linux_ktime_add_safe_v1",
     "ktime_delta": "linux_ktime_delta_v1",
+    "clocksource_delta": "linux_clocksource_delta_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
@@ -61,6 +62,7 @@ CORPUS_MODULES = {
     "ktime_order": ("linux_ktime_order_native_cases", "linux_ktime_order_native_cases"),
     "ktime_set": ("linux_ktime_set_native_cases", "linux_ktime_set_native_cases"),
     "ktime_delta": ("linux_ktime_delta_native_cases", "linux_ktime_delta_native_cases"),
+    "clocksource_delta": ("linux_clocksource_delta_native_cases", "linux_clocksource_delta_native_cases"),
 }
 
 
@@ -400,6 +402,25 @@ def ktime_delta_author_data_paths(subject):
 
 
 
+def clocksource_delta_author_data_paths(subject):
+    """Bind the four shared source-data pins used by this supplied-u64 leaf."""
+    if subject["name"] != "clocksource_delta":
+        return set()
+    paths = set()
+    for pin in KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS:
+        relative = Path(pin["path"])
+        assert not relative.is_absolute() and ".." not in relative.parts
+        path = ROOT / relative
+        assert path.resolve() == path and path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        assert len(raw) == pin["bytes"] and sha(raw) == pin["sha256"]
+        assert static_admission.git_blob(raw) == pin["git_blob"]
+        assert stat.S_IMODE(path.stat().st_mode) == pin["mode"]
+        paths.add(path)
+    assert len(paths) == len(KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS) == 4
+    return paths
+
+
 def source_paths(subject):
     paths = {Path(__file__).resolve(), subject["source"], subject["abi"],
              Path(subject["cases"].__file__), Path(subject["reference"].__file__)}
@@ -414,6 +435,7 @@ def source_paths(subject):
     paths.update(ktime_order_author_data_paths(subject))
     paths.update(ktime_set_add_safe_author_data_paths(subject))
     paths.update(ktime_delta_author_data_paths(subject))
+    paths.update(clocksource_delta_author_data_paths(subject))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
