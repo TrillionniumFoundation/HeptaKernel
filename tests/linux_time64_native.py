@@ -62,6 +62,7 @@ COMPONENTS = {
     "clockevent_delta2ns": "linux_clockevent_delta2ns_v1",
     "jiffies64_to_units_hz": "linux_jiffies64_to_units_hz_v1",
     "jiffies_to_units_hz": "linux_jiffies_to_units_hz_v1",
+    "units_to_jiffies_hz": "linux_units_to_jiffies_hz_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
@@ -77,6 +78,7 @@ CORPUS_MODULES = {
     "clockevent_delta2ns": ("linux_clockevent_delta2ns_native_cases", "linux_clockevent_delta2ns_native_cases"),
     "jiffies64_to_units_hz": ("linux_jiffies64_to_units_hz_native_cases", "linux_jiffies64_to_units_hz_native_cases"),
     "jiffies_to_units_hz": ("linux_jiffies_to_units_hz_native_cases", "linux_jiffies_to_units_hz_native_cases"),
+    "units_to_jiffies_hz": ("linux_units_to_jiffies_hz_native_cases", "linux_units_to_jiffies_hz_native_cases"),
 }
 
 
@@ -464,6 +466,8 @@ def source_paths(subject):
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     if subject["name"] == "jiffies_to_units_hz":
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
+    if subject["name"] == "units_to_jiffies_hz":
+        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
@@ -848,6 +852,8 @@ def campaign_alignments(subject):
     if subject.get("name") == "jiffies64_to_units_hz":
         return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") == "jiffies_to_units_hz":
+        return (0, 1, 2, 3, 4, 5, 6, 7)
+    if subject.get("name") == "units_to_jiffies_hz":
         return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") == "clocksource_limits":
         return (0, 1, 2, 3, 4, 5, 6, 7)

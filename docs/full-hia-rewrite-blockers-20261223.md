@@ -28,6 +28,26 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Shared forward conversion integration: 199 source controls passed
+
+The [21-component shared integration](../validation/native-linux-units-to-jiffies-hz-integration-20261223/source-r1/README.md) now wires
+milliseconds/microseconds-to-jiffies into the ordinary runner and refreshes the
+already-published function-wide SSA bindings for units64 and LP64 word conversions.
+The five existing shared files and four frozen support additions passed their
+unique source campaign: **199 controls, zero failures/errors**, 307 unchanged
+physical inputs and 43 actual project modules. The full original stderr records
+199 unique successful methods in 165.088 seconds.
+
+The forward synthetic observer checked **419,784 calls**: 419,160 successes and
+624 refusals, with 31,889,580 root-span bytes per before/after side. This campaign
+adds zero native compiler, decoder, load, call or guest events. The original f6
+CI failures remain linked alongside their complete original logs. Raw archival
+is pending and is recorded separately from the source result.
+
+This closes the source integration and stale-identity regression for the shared
+runner. The full-system inventory, 23 mapped time sources and all 17 pending
+gates retain their prior status.
+
 ## Concrete progress and next integration edges
 
 The [time64 increment](../validation/linux-time64-native-20261223/README.md)
