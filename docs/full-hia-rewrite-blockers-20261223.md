@@ -4,7 +4,7 @@ The target remains the entire source, behavior, ABI, architecture and platform
 scope of the Linux baseline recorded in [coverage.json](../compatibility/coverage.json).
 This is a work map for that scope, not a reduction to the currently executable
 x86-64 components. The source ledger at published main
-[`70d0e264`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/70d0e264ef2d76b08e4a5b435143820f7a07fea3)
+[`f955b63e`](https://github.com/TrillionniumFoundation/HeptaKernel/commit/f955b63efb95b891090e258785383ce2fcad6728)
 records `inventory_complete=false` and `full_rewrite_complete=false`.
 
 | Inventory | Current recorded state |
@@ -47,6 +47,29 @@ their exact full-width boolean returns. Independent original-C comparison and
 zero-execution saved replay pass. Live counter acquisition, HZ conversion,
 timekeeping ownership and timer delivery remain integration edges.
 
+The subsequent ordinary ktime campaigns now retain actual HIA execution for
+[nine scalar exports](../validation/native-linux-ktime-scalars-v1-20261223/ordinary-r1/README.md)
+with 14,092 calls and
+[three ordering exports](../validation/native-linux-ktime-order-v1-20261223/ordinary-r1/README.md)
+with 8,475 calls. Each completed its own build, sealed subject load and
+execution-free saved replay. The source closures were independently measured
+as 94 and 91 files respectively; these counts are specific to those candidates.
+
+The [common source entry](../validation/linux-ktime-leaf-source-entry-20261223/source-r1/README.md)
+now runs the original `ktime_order`, `ktime_set`, `ktime_add_safe`, `ktime_delta`
+and `clocksource_delta` suites from pinned staged inputs. Its five actual runs
+pass 82 tests and retain 53,220 named corpus vectors. These are source/model
+campaigns, separate from the native call counts above. The independently
+implemented [clocksource_cyc2ns leaf](../validation/linux-clocksource-cyc2ns-v1-20261223/source-r1/README.md)
+passes 14 source tests and 4,964 vectors, including u32 multiplier/shift
+normalization, wrapped u64 multiplication, all valid shifts and complete output
+preservation on refusal. Its native execution is the next component edge.
+
+The [remote time64 checkpoint](../validation/linux-time64-ci-d2fecbfd-20261223/README.md)
+records all nine workflow jobs successful at `d2fecbfd`. The original API run
+and complete jobs response are retained. This updates the earlier pending CI
+observation for that exact candidate; later candidates require their own result.
+
 The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
 existing eight-object graph. Its 225 independent cases exercise the ordinary
 captured-path entry, with actual state bytes retained. The separate
@@ -61,7 +84,7 @@ default-runtime syscall routing remain integration edges.
 | Typed openat to descriptor lifecycle | Three bounded native init/open/read/dup/close/reuse flows now pass on retained allocations; general descriptor limits, interleaving, permissions and syscall integration remain open |
 | Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
 | Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
-| Local validation to CI | Successful workflow conclusion at the published candidate; queued or cancelled runs provide no PASS evidence |
+| Local validation to CI | Nine jobs pass at `d2fecbfd`; later component integration requires its own successful workflow conclusion at the exact candidate |
 
 ## Whole-system gate map
 
