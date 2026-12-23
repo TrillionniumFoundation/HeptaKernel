@@ -1,5 +1,12 @@
 # Directory FD stat owner: pure dispatch predicate candidate
 
+The subsequent [native qualification](native-ext2-dir-fd-stat-owner-stack-v1-qualification.md)
+now measures the complete nine-export graph and retains 509 actual host calls
+plus a saved-only replay. The original source-only checkpoint below records the
+scope before that separate qualification; its derivation and policy are retained.
+
+## Original source checkpoint
+
 This is a source-only candidate derived from the published directory FD stat
 owner v1. It moves the existing 32 pure integer/Boolean definitions in the
 dispatcher's FD-number classifier into one private function. The original

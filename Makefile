@@ -3599,3 +3599,6 @@ include tools/ext2_dir_fd_stat_owner_v1.mk
 
 # Ordinary six-object directory fstat and enumeration host qualification.
 include tools/ext2_dir_fd_stat_enumeration_v1.mk
+
+# Native stack split for directory stat and retained enumeration.
+include tools/ext2_dir_fd_stat_owner_stack_v1.mk

@@ -1,0 +1,52 @@
+name: Directory stat owner stack split
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/native-ext2-dir-fd-stat-owner-stack-v1.yml'
+      - 'src/ext2_dir_*.hepta'
+      - 'tests/ext2_dir_*'
+      - 'tests/test_ext2_dir_*'
+      - 'tests/test_author_ext2_dir_*'
+      - 'tools/author_ext2_dir_*'
+      - 'tools/ext2_dir_fd_stat_owner_stack_v1.mk'
+      - 'compatibility/native-ext2-dir-*'
+      - 'compatibility/hia-link-*-toolchain-lock.json'
+      - 'compatibility/hia-toolchain-lock.json'
+permissions:
+  contents: read
+concurrency:
+  group: dirfd-stat-stack-v1-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ordinary-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source and independent models
+        run: make check-ext2-dir-fd-stat-stack-v1-source DIRFD_STAT_STACK_V1_WORK="$RUNNER_TEMP/dirfd-stat-stack-v1"
+      - name: Restore original qualified compilers
+        run: make restore-ext2-dir-fd-stat-stack-v1-tools DIRFD_STAT_STACK_V1_WORK="$RUNNER_TEMP/dirfd-stat-stack-v1"
+      - name: Compile complete native graph and check all exports
+        run: |
+          make build-ext2-dir-fd-stat-stack-v1-native \
+            DIRFD_STAT_STACK_V1_WORK="$RUNNER_TEMP/dirfd-stat-stack-v1" \
+            DIRFD_STAT_STACK_V1_CORE_COMPILER="$RUNNER_TEMP/dirfd-stat-stack-v1/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            DIRFD_STAT_STACK_V1_VIEWS_COMPILER_DIR="$RUNNER_TEMP/dirfd-stat-stack-v1/tools/qualified-tools/views" \
+            DIRFD_STAT_STACK_V1_DISJOINT_COMPILER_DIR="$RUNNER_TEMP/dirfd-stat-stack-v1/tools/qualified-tools/disjoint"
+      - name: Execute retained native lifecycle histories
+        run: make test-ext2-dir-fd-stat-stack-v1 DIRFD_STAT_STACK_V1_WORK="$RUNNER_TEMP/dirfd-stat-stack-v1"
+      - name: Replay original observations without new subject execution
+        run: make verify-ext2-dir-fd-stat-stack-v1-saved DIRFD_STAT_STACK_V1_WORK="$RUNNER_TEMP/dirfd-stat-stack-v1"
+      - name: Retain complete source, objects and observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dirfd-stat-stack-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dirfd-stat-stack-v1
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30
