@@ -80,15 +80,25 @@ preservation on refusal. Its [shared integration source campaign](../validation/
 subsequently passes 92 controls, preserving the first failed revision and all
 39,712 synthetic alignment observations. The exact remote workflow at
 `39ee5aac` now passes the new component job with the other 14 jobs. The
-independent ordinary-host campaign retains its own build and call evidence.
+[independent ordinary-host campaign](../validation/linux-clocksource-cyc2ns-native-20261223/ordinary-r1/README.md)
+now completes 39,712 actual calls at eight byte alignments and 39,712 saved
+rechecks. It compares 3,004,784 full root/guard bytes, binds the complete 1,831-byte
+loaded text and retains its 96-file source closure and fixed-stack qualification.
 
 The [elapsed composition](../validation/native-linux-clocksource-elapsed-v1-20261223/source-r1/README.md)
 passes ten source tests and 25,059 supplied-value cases. Its native-support
 source controls pass 23 tests. The subsequent [three-object build](../validation/native-linux-clocksource-elapsed-v1-20261223/native-build-r1/README.md)
 qualifies the complete 4,932-byte linked text, two provider relocations and
 12,496-byte stack requirement within the fixed 65,536-byte policy. The original
-host launch is recorded as UNKNOWN until authoritative execution evidence is
-available; no planned public calls are counted as completed.
+host launch remains UNKNOWN and its original request is fenced against future
+launch. The [independent R2 campaign](../validation/native-linux-clocksource-elapsed-v1-20261223/native-host-r2/README.md)
+now completes 50,118 public calls and 50,118 saved rechecks over 25,059 cases at
+two offsets. It compares 9,267,250 full root/guard bytes and binds every loaded
+text byte and export address. R2 retains a separate identity; it does not resolve
+the first campaign's unknown history. Dynamic provider call counts remain
+unmeasured. The [complete object capsule](../validation/native-linux-clocksource-elapsed-v1-20261223/objects-r1/README.md)
+preserves all source/build inputs, original failed source controls and packaging
+failures, with 983 archive members read back in full.
 
 The [clock multiplier/shift source increment](../validation/native-linux-clock-mult-shift-v1-20261223/source-r1/README.md)
 passes 24 source/model/actual-HIA-text controls, 2,178 corpus vectors,
