@@ -195,14 +195,29 @@ preserves all 14,828 original cases, raw u64 words and whole-output refusal
 behavior, with nine pin and 22 Python-carrier refusal records. The ABI and
 source-lock discovery aliases retain every original field and the author's
 672-byte metadata layout. The original source21 suite was not rerun. Its
-118,624-call eight-offset native campaign remains planned pending shared
-integration, object qualification, actual execution and saved replay.
+118,624-call eight-offset native campaign was still planned at that adapter
+checkpoint; the subsequent shared source integration is recorded below.
 The complete adapter capsule preserves 173 members and 9,671,526 payload
 bytes, including all 31 candidate and 28 original source files, complete raw
 observations and three original process histories. Every member has full
 byte/mode readback. The single negative-test symlink is retained as an explicit
 regular JSON descriptor without following or modifying the original link;
 its stable nanosecond metadata retains its original precision.
+
+The [nsecs-to-jiffies shared integration](../validation/native-linux-nsecs-to-jiffies-hz-integration-20261223/source-r1/README.md)
+now passes 154 source controls against 240 unchanged explicit inputs. It adds
+the eighteenth ordinary time component, the tenth bounded source-launcher
+branch and its Make/CI entries. The previous 142 controls remain represented
+by 111 whole shared methods, three complete parent restorations and 28
+unchanged adapter methods; 12 nsecs integration checks are new. All 240
+inputs were actually read, and all 34 loaded project modules retain their
+complete byte and mode identities. The source run performed zero compiler,
+decoder, gate, native-load, native-call or guest operations. Its 118,624
+synthetic observations cover the complete output roots; native execution
+and saved replay remain a separate exact-candidate acceptance step. Original
+requests, full streams, preparation and source reports, whole source inverses
+and both independent source/actual-result reviews are retained. The original
+nsecs source21 and adapter16 suites were not repeated by this integration run.
 
 The [limits native adapter source increment](../validation/native-linux-clocksource-limits-v1-20261223/native-adapter-source-r1/README.md)
 passes 14 independent data controls, retaining all 4,910 original cases, complete

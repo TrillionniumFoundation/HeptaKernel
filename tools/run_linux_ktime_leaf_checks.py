@@ -397,6 +397,50 @@ COMPONENTS = {
     ],
     "expected_tests": 19,
     "source_commit": "409d2744f1816f20276b6516d328558ab82154a5"
+  },
+  "nsecs_to_jiffies_hz": {
+    "tests": [
+      [
+        "tests/test_linux_nsecs_to_jiffies_hz_v1.py",
+        "NsecsToJiffiesHzControls",
+        21
+      ]
+    ],
+    "expected_vectors": 14828,
+    "text_module": "linux_nsecs_to_jiffies_hz_v1_text",
+    "evidence_env": None,
+    "evidence_kind": "nsecs_jiffies_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-nsecs-to-jiffies-hz-v1-abi.json",
+      "compatibility/native-linux-nsecs-to-jiffies-hz-v1-linux-source-lock.json",
+      "src/linux_nsecs_to_jiffies_hz_v1.hepta",
+      "tests/fixtures/linux_nsecs_to_jiffies_hz_v1/clockevent_text.parent.py.txt",
+      "tests/fixtures/linux_nsecs_to_jiffies_hz_v1/linux_clock_mult_shift_v1.hepta.txt",
+      "tests/fixtures/linux_nsecs_to_jiffies_hz_v1/literal_goldens.py.txt",
+      "tests/linux_nsecs_to_jiffies_hz_v1_cases.py",
+      "tests/linux_nsecs_to_jiffies_hz_v1_reference.py",
+      "tests/linux_nsecs_to_jiffies_hz_v1_text.py",
+      "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h",
+      "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h",
+      "tests/linux_reference/jiffies64_locked/include/linux/jiffies.h",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h",
+      "tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h",
+      "tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h",
+      "tests/linux_reference/time64_locked/kernel/time/time.c",
+      "tests/test_linux_nsecs_to_jiffies_hz_v1.py",
+      "tools/author_linux_nsecs_to_jiffies_hz_v1.py"
+    ],
+    "expected_tests": 21,
+    "source_commit": "19b550485241f2966ebacbd75d9573d58379bf5e"
   }
 }
 SOURCE_PIN_TABLE = {
@@ -1257,6 +1301,102 @@ SOURCE_PIN_TABLE = {
     "git_blob": "8b2dd77addb6d3212714aeb517d48d0d0a113a92",
     "mode": 420,
     "sha256": "938cf0863a2c94db2529c33ae44bc087ba739d937885284b4ca133068ff9e295"
+  },
+  "compatibility/native-linux-nsecs-to-jiffies-hz-v1-abi.json": {
+    "bytes": 3638,
+    "git_blob": "97445ffa0cc19974438b6713795dd7f70a1c2c69",
+    "mode": 420,
+    "sha256": "3d9948daca12cb9c3c195c4394b61f6702dde62a70c56168d40238945e9b9af3"
+  },
+  "compatibility/native-linux-nsecs-to-jiffies-hz-v1-linux-source-lock.json": {
+    "bytes": 9710,
+    "git_blob": "caed389a0199ecbda105e87eaab948774ef7e1cb",
+    "mode": 420,
+    "sha256": "66621829e254f14bdefc910c324dafda2f013e59590e0dfb5ffb08f3777d6bb7"
+  },
+  "src/linux_nsecs_to_jiffies_hz_v1.hepta": {
+    "bytes": 7695,
+    "git_blob": "175bb2f1694e7dce36b582fe8af4c7af4624592a",
+    "mode": 420,
+    "sha256": "1fe3eb582a0ab99f56568d0a1141a1bc0d8dc02d6e560fcd7b59830620c3af0b"
+  },
+  "tests/fixtures/linux_nsecs_to_jiffies_hz_v1/clockevent_text.parent.py.txt": {
+    "bytes": 18103,
+    "git_blob": "559c4bb60878e55dd732a9ba01b40d36cddffb41",
+    "mode": 420,
+    "sha256": "ca097552c6122cfc85497d191b897744c738218ca92a4b4aa9ae82357eb65bc9"
+  },
+  "tests/fixtures/linux_nsecs_to_jiffies_hz_v1/linux_clock_mult_shift_v1.hepta.txt": {
+    "bytes": 7477,
+    "git_blob": "7e7b7566ef3f00537c5babc121589009bb2ca459",
+    "mode": 420,
+    "sha256": "89c205de952eff96722cbe0d596080c013a66def2e87b147e42d673a3eb690b8"
+  },
+  "tests/fixtures/linux_nsecs_to_jiffies_hz_v1/literal_goldens.py.txt": {
+    "bytes": 1822,
+    "git_blob": "97af500858a0c904d1e729e6c60d93856db091a9",
+    "mode": 420,
+    "sha256": "79574c0f5bf5512cfdaec958a06955c3de32ed9b1e390305d28e8a9809939be5"
+  },
+  "tests/linux_nsecs_to_jiffies_hz_v1_cases.py": {
+    "bytes": 2726,
+    "git_blob": "3af1902f145df4965b485aea0be20788a74552a9",
+    "mode": 420,
+    "sha256": "832fb5e8c72376f7d111d4accf62d4b0c290b831be080f4e5abdf3d04bd88d6e"
+  },
+  "tests/linux_nsecs_to_jiffies_hz_v1_reference.py": {
+    "bytes": 1264,
+    "git_blob": "33565b29c73b0db09eeacf4c52de13472feea0a7",
+    "mode": 420,
+    "sha256": "f8bec8f8307e4b493b72d0d8e075677aee1f5097c3199e24286d2b8df57a7b32"
+  },
+  "tests/linux_nsecs_to_jiffies_hz_v1_text.py": {
+    "bytes": 18136,
+    "git_blob": "feaafa1aa086ab9d6e1b30bd8d23f2ac5491bf88",
+    "mode": 420,
+    "sha256": "b9cee71b74c326a4dd3e44921e0fec55bcb12bd8b8281ecde86e23c8b855cc6a"
+  },
+  "tests/linux_reference/jiffies64_locked/include/linux/jiffies.h": {
+    "bytes": 21834,
+    "git_blob": "bbd57061802cd090ee65a1458cda4dbf82058c90",
+    "mode": 420,
+    "sha256": "71daf643d8911ef1e9eddd08deef497055a75699905336c59d59c77e2f27a650"
+  },
+  "tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h": {
+    "bytes": 6091,
+    "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+    "mode": 420,
+    "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1"
+  },
+  "tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h": {
+    "bytes": 11555,
+    "git_blob": "99189410d4bb73dd8ecaf63f998b87ca47d31506",
+    "mode": 420,
+    "sha256": "818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4"
+  },
+  "tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h": {
+    "bytes": 1325,
+    "git_blob": "22ae212f8b28fe0323d3e5b707c09d516a282b83",
+    "mode": 420,
+    "sha256": "3fb06f1564244c3ab205abe547072fb4204ad6252a59cc4c2dfd8050fd9bdb75"
+  },
+  "tests/linux_reference/time64_locked/kernel/time/time.c": {
+    "bytes": 27895,
+    "git_blob": "079ab34f61db66f9c71eb1ac59c7ee54f40d2839",
+    "mode": 420,
+    "sha256": "ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e"
+  },
+  "tests/test_linux_nsecs_to_jiffies_hz_v1.py": {
+    "bytes": 34734,
+    "git_blob": "455de34980244921a3e68ebef08b9636b158da6d",
+    "mode": 420,
+    "sha256": "efc8f110fa4ab31742afaf65a180b5f91df874cd769e452773cc8e6debdc2e99"
+  },
+  "tools/author_linux_nsecs_to_jiffies_hz_v1.py": {
+    "bytes": 31155,
+    "git_blob": "4a570dacffd7133d79088c67d86a95c8f508c3fd",
+    "mode": 420,
+    "sha256": "d85e591f204c911b71854785d104dc695b482f70930997b4aa05fab9e12fcfc4"
   }
 }
 
@@ -1417,6 +1557,22 @@ def clockevent_evidence(namespaces, config, text_module):
     return vectors, evidence, counters
 
 
+def nsecs_jiffies_evidence(namespaces, config, text_module):
+    """Retain original source observations without rerunning a model or HIA."""
+    model = namespaces.get(config["tests"][-1][0], {})
+    vectors = model.get("CORPUS_OBSERVATIONS", [])
+    evidence = {
+        "goldens": model.get("GOLDEN_OBSERVATIONS", []),
+        "mutants": model.get("MUTANT_OBSERVATIONS", []),
+        "divider": model.get("DIVIDER_OBSERVATIONS", []),
+        "properties": model.get("PROPERTY_OBSERVATIONS", []),
+        "parser": model.get("PARSER_OBSERVATIONS", []),
+        "scope": "Original supplied-HZ source/model observations; no replay or new oracle",
+    }
+    counters = {} if text_module is None else dict(text_module.COUNTERS)
+    return vectors, evidence, counters
+
+
 def run_controls(root, output, driver_before, component):
     config = COMPONENTS[component]
     pins = {name: SOURCE_PIN_TABLE[name] for name in config["input_paths"]}
@@ -1559,6 +1715,9 @@ def run_controls(root, output, driver_before, component):
             interpreter_counters = dict(evidence["interpreter_stats"])
         elif config["evidence_kind"] == "clockevent_globals":
             vectors, evidence, interpreter_counters = clockevent_evidence(
+                namespaces, config, sys.modules.get(config["text_module"]))
+        elif config["evidence_kind"] == "nsecs_jiffies_globals":
+            vectors, evidence, interpreter_counters = nsecs_jiffies_evidence(
                 namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "limits_globals":
             vectors, evidence, interpreter_counters = limits_evidence(
