@@ -491,6 +491,30 @@ The next component edges are native ABI adaptation, compilation, machine calls
 and saved native replay. This source campaign adds no native or guest execution
 and changes no whole-system acceptance status.
 
+## Forward supplied-HZ adapter: 16 source/model controls passed
+
+The [forward adapter qualification](native-linux-units-to-jiffies-hz-native-adapter-qualification.md)
+connects the two source-qualified milliseconds/microseconds-to-jiffies exports to
+the ordinary native case interface. The actual isolated run passed all 16 controls
+over 45 unchanged physical inputs, 43 functional paths and four loaded project
+modules. Six published candidates match the executed manifest.
+
+The controls cover 52,473 model corpus inputs, 928 literal observations and 12
+pin-refusal observations, including low-u32 arguments, the LP64 saturation bound,
+strict reverse saturation and the original branch-specific conversion rules.
+The original source26 campaign was not rerun. The three adapter raw streams
+contain 53,413 rows and 31,359,641 bytes; their identities are retained in the
+[raw index](../validation/native-linux-units-to-jiffies-hz-native-adapter-20261223/source-r2/raw-pending-index.json), while full archival transport
+remains pending.
+
+The [original report](../validation/native-linux-units-to-jiffies-hz-native-adapter-20261223/source-r2/source-report.json),
+[command records](../validation/native-linux-units-to-jiffies-hz-native-adapter-20261223/source-r2/source-command-records.json) and
+[root review](../validation/native-linux-units-to-jiffies-hz-native-adapter-20261223/source-r2/root-actual-result-review.json)
+retain the actual source/model result. The adapter's 419,784-call machine plan
+awaits native execution; this checkpoint adds no machine or guest qualification.
+The 22 mapped time-source files and all whole-system, syscall and family gates
+remain unchanged.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
