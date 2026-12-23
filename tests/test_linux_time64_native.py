@@ -140,12 +140,13 @@ class NativeTime64Controls(unittest.TestCase):
                 native.decode_saved(raw, 0x1000, altered)
 
     def test_replay_barrier_rejects_execution_events(self):
-        for event in ("subprocess.Popen", "ctypes.dlopen", "os.system", "os.fork", "os.posix_spawn", "os.exec"):
+        for event in ("subprocess.Popen", "ctypes.dlopen", "ctypes.call_function", "os.system", "os.fork",
+                      "os.forkpty", "os.posix_spawn", "os.exec", "os.spawn"):
             with self.subTest(event=event), native.no_execution(), self.assertRaises(AssertionError):
                 sys.audit(event)
 
     def test_existing_output_is_preserved(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(dir=native.ROOT.parent) as temporary:
             output = Path(temporary) / "evidence"
             native.fresh_output(output)
             sentinel = output / "original"
@@ -161,7 +162,7 @@ class NativeTime64Controls(unittest.TestCase):
     def test_failed_build_and_host_reports_are_rejected(self):
         with self.assertRaises(AssertionError):
             native.verify_build({"schema": native.BUILD_SCHEMA, "status": "FAIL"})
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(dir=native.ROOT.parent) as temporary:
             report = Path(temporary) / "report.json"
             report.write_text(json.dumps({"schema": native.HOST_SCHEMA, "status": "FAIL"}))
             with self.assertRaises(AssertionError):

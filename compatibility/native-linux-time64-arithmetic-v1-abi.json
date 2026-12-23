@@ -1,0 +1,221 @@
+{
+  "author": "tools/author_linux_time64_arithmetic_v1.py",
+  "authorship": {
+    "counts": {
+      "blocks": 39,
+      "functions": 9,
+      "instructions": 174
+    },
+    "helper_inverse": {
+      "dirent64_snapshot_word": {
+        "derived": {
+          "bytes": 1224,
+          "git_blob": "308c65a7309da8df580f5a445ddc879552b41f21",
+          "sha256": "942683a61c620cb2155d455cbdb773225baea96ee7503545423a50d6a7c666d6"
+        },
+        "full_inverse_equal": true,
+        "original": {
+          "bytes": 1230,
+          "git_blob": "3b52c009df704b5725bc45abf8655a26ab275862",
+          "sha256": "0ddf67f2e5606315b8f8d0eed0811a9ef58f08662f9422117de04a0b59261987"
+        },
+        "renamed_to": "lta_read_word_v1"
+      },
+      "dirent64_write_word": {
+        "derived": {
+          "bytes": 1175,
+          "git_blob": "ce3006b69c0dd178d35c699d2f966406bbd5be1f",
+          "sha256": "66f8cfff3fe14211721a466881dd1173525d83ecb6da60b155de757c510408ec"
+        },
+        "full_inverse_equal": true,
+        "original": {
+          "bytes": 1177,
+          "git_blob": "27ea4eb8dbc862d2ffcbefd79ab1485b7f829026",
+          "sha256": "075ac2f310c85c8e002facdb05f7b0d8746db1109d5a3cf2de625e53a88fb076"
+        },
+        "renamed_to": "lta_write_word_v1"
+      }
+    },
+    "new_function_count": 7,
+    "storage_input": {
+      "bytes": 15405,
+      "git_blob": "7766cedb71ca87e49752e8d6c36b0c55ddcb9731",
+      "sha256": "6130a8300cb12471f7a41de08829cfde702ccca58af4175c8c43d90b41f2634c"
+    },
+    "unchanged_helpers_after_name_inverse": 2
+  },
+  "commit": {
+    "all_errno_paths_all_roots_unchanged": true,
+    "all_read_only_roots_unchanged": true,
+    "atomicity": "logical admission-before-write, not atomic memory publication or fault rollback"
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "compiler_lock_sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+  "default_runtime_integrated": false,
+  "excluded": [
+    "ns_to_kernel_old_timeval",
+    "clock reads",
+    "clock setting",
+    "timekeeping",
+    "timers",
+    "usercopy",
+    "syscall routing",
+    "compat layouts",
+    "default runtime"
+  ],
+  "export_count": 3,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_set_normalized_timespec64_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "seconds:u64",
+        "nanoseconds:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_add_v1",
+      "parameter_codes": [
+        6,
+        6,
+        7
+      ],
+      "parameters": [
+        "lhs:readbuf",
+        "rhs:readbuf",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_sub_v1",
+      "parameter_codes": [
+        6,
+        6,
+        7
+      ],
+      "parameters": [
+        "lhs:readbuf",
+        "rhs:readbuf",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-time64-arithmetic-v1-linux-source-lock.json"
+  },
+  "metadata_contract": 1,
+  "operations": {
+    "native_linux_set_normalized_timespec64_v1": {
+      "linux_function": "set_normalized_timespec64",
+      "output_bytes": 16,
+      "semantics": "sec + floor(nsec/1e9), nsec mod 1e9; reject signed-second overflow"
+    },
+    "native_linux_timespec64_add_v1": {
+      "input_bytes_each": 16,
+      "linux_function": "timespec64_add",
+      "output_bytes": 16,
+      "semantics": "checked signed64 per-field addition followed by checked normalization"
+    },
+    "native_linux_timespec64_sub_v1": {
+      "input_bytes_each": 16,
+      "linux_function": "timespec64_sub",
+      "output_bytes": 16,
+      "semantics": "checked signed64 per-field subtraction followed by checked normalization"
+    }
+  },
+  "overflow_adapter": {
+    "all_raw_signed64_inputs_are_checked_without_truncation": true,
+    "intermediate_seconds_and_nanoseconds_must_fit_signed64": true,
+    "later_cancellation_does_not_admit_intermediate_overflow": true,
+    "normalized_seconds_must_fit_signed64": true,
+    "not_upstream_linux_error_behavior": true,
+    "upstream_overflow_domain_equivalence_claimed": false
+  },
+  "preconditions": [
+    "All views are valid resident mappings for the complete call; read-only inputs stay stable.",
+    "Mutable output is exclusively owned and disjoint from every live input; read-only inputs may alias.",
+    "The unchanged Disjoint contract has no runtime public pointer-alias checks."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "returns": {
+    "arithmetic_overflow": -75,
+    "errno_u64": {
+      "EINVAL": "18446744073709551594",
+      "EOVERFLOW": "18446744073709551541"
+    },
+    "error_encoding": "u64 two's-complement",
+    "saturates": false,
+    "shape_error": -22,
+    "success_with_output": 0,
+    "wraps_overflow_as_success": false
+  },
+  "schema": "heptakernel.native-linux-time64-arithmetic-v1-abi.v1",
+  "shape_and_failure_order": [
+    "Check every public view length for exact equality before any input load.",
+    "Decode all input fields as full signed64 words; noncanonical nsec is not a content error.",
+    "For add/sub, reject either per-field signed64 overflow before normalization.",
+    "Normalize with floor division and reject signed-second overflow before every output store."
+  ],
+  "source": "src/linux_time64_arithmetic_v1.hepta",
+  "source_identity": {
+    "bytes": 13096,
+    "git_blob": "e997fb82231cd5d0abbf3d8671b57f2378ff821b",
+    "sha256": "3f368bc4e047b1982198358922038b19aefecdfa041de7d39999756f3dd6dada"
+  },
+  "timespec64": {
+    "byte_order": "little",
+    "exact_bytes": 16,
+    "fields": {
+      "tv_nsec": [
+        8,
+        8
+      ],
+      "tv_sec": [
+        0,
+        8
+      ]
+    },
+    "input_nsec_domain": "full signed64, including noncanonical negative values",
+    "integer_encoding": "signed 64-bit two's-complement carried by u64 words",
+    "no_native_alignment_requirement": true,
+    "output_nsec_domain": "0..999999999"
+  }
+}

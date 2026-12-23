@@ -103,7 +103,8 @@ def source_paths(subject):
     paths.update(stack.source_paths())
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.h"))
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.c"))
-    paths.add(ROOT / "compatibility/native-linux-time64-values-v1-linux-source-lock.json")
+    paths.add(ROOT / "compatibility" / ("native-linux-time64-" + subject["name"] + "-v1-linux-source-lock.json"))
+    paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
     visited = set()
@@ -266,6 +267,78 @@ def artifacts(output):
             if path.is_file() and path != output / "report.json" and not path.is_relative_to(output / "inputs")}
 
 
+def verify_compiler_commands(output, compiler):
+    for index in range(2):
+        command = json.loads((Path(output) / "objects" / ("compile-" + str(index) + ".json")).read_bytes())
+        assert command["argv"] == [str(Path(compiler).resolve())]
+        assert command["empty_PATH"] is True
+        assert type(command["returncode"]) is int and command["returncode"] == 0
+
+
+def verify_compilers(report):
+    assert set(report["compilers"]) == {"core", "disjoint"}
+    qualification = report["compiler_qualification"]
+    directory = Path(qualification["directory"])
+    assert directory.is_absolute() and directory.resolve() == directory
+    assert qualification == disjoint.validate_compiler(directory)
+    compiler = directory / "compiler-rebuilt-2"
+    assert report["compilers"]["disjoint"] == identity(compiler)
+    assert report["compilers"]["disjoint"]["sha256"] == qualification["compiler_sha256"]
+    core = report["compilers"]["core"]
+    assert identity(core["path"]) == core
+    assert core["sha256"] == json.loads((ROOT / "compatibility/hia-toolchain-lock.json").read_bytes())["compiler_sha256"]
+    verify_compiler_commands(Path(report["output"]), compiler)
+
+
+def verify_admission(report, subject):
+    output = Path(report["output"]) / "admission"
+    graph = report["graph"]
+    lock_path = linking.UNIFIED_GATE_LOCK
+    lock = json.loads(lock_path.read_bytes())
+    assert lock["schema"] == "heptakernel.hia-view-prelink24-lock.v1"
+    for relative, digest in lock["preserved_inputs"].items():
+        assert sha((ROOT / relative).read_bytes()) == digest
+    source = (output / "gate.hepta").read_bytes()
+    gate_object = (output / "gate.o").read_bytes()
+    assert source == (ROOT / lock["source"]).read_bytes() and sha(source) == lock["source_sha256"]
+    assert gate_object == (output / "gate.stdout").read_bytes()
+    assert sha(gate_object) == lock["object_sha256"] and (output / "gate.stderr").read_bytes() == b""
+    gate_text = elf(gate_object)["sections"][".text"]["data"]
+    assert elf((output / "gate.so").read_bytes())["sections"][".text"]["data"] == gate_text
+    assert sha(gate_text) == lock["text_sha256"]
+    expected_gate = {
+        "abi_record_capacity": lock["abi_record_capacity"], "compiler_sha256": lock["compiler_sha256"],
+        "loaded_complete_text_sha256": lock["text_sha256"], "loaded_complete_text_unchanged": True,
+        "lock_sha256": sha(lock_path.read_bytes()), "object_capacity": lock["object_capacity"],
+        "object_sha256": lock["object_sha256"], "original_16_object_gate_and_locks_unchanged": True,
+        "output_bytes": lock["output_bytes"], "profile": lock["profile"], "source_sha256": lock["source_sha256"],
+        "undefined_symbols": [], "workspace_bytes": lock["workspace_bytes"]}
+    raw = Path(report["object"]["path"]).read_bytes()
+    bundle_raw = (output / "bundle.bin").read_bytes()
+    answer = (output / "gate-output.bin").read_bytes()
+    workspace = (output / "gate-workspace.bin").read_bytes()
+    assert bundle_raw == bundle([raw])
+    assert len(answer) == lock["output_bytes"] == 256 and answer[:8] == b"HIALVO01"
+    assert struct.unpack_from("<4Q", answer, 8) == (1, len(subject["exports"]), 0, 0)
+    assert answer[40:] == bytes(216) and len(workspace) == lock["workspace_bytes"]
+    assert graph["prelink"] == {
+        "admitted_object_sha256": [sha(raw)], "code": 0, "complete_readonly_input_unchanged": True,
+        "immutable_link_inputs": True, "input_sha256": sha(bundle_raw), "linux_memfd_seals": 15,
+        "native_gate": expected_gate, "object_capacity": lock["object_capacity"], "objects": 1,
+        "order": [0], "output_bytes": lock["output_bytes"], "output_sha256": sha(answer),
+        "profile": lock["profile"], "records": len(subject["exports"]), "relocations": 0,
+        "selected_by_object_count": True, "workspace_sha256": sha(workspace)}
+    text_hash = sha(elf(raw)["sections"][".text"]["data"])
+    linked = graph["linked"]
+    assert linked["path"] == report["library"]["path"]
+    assert linked["shared_sha256"] == report["library"]["sha256"]
+    assert linked["admitted_objects_match_linked_objects"] is True
+    assert linked["complete_loaded_text_unchanged"] is True and linked["ctypes_result_bits"] == 64
+    assert linked["native_observations"] == linked["undefined_symbols"] == []
+    assert linked["bindings"] == [{"linked_text_sha256": text_hash, "object_sha256": sha(raw),
+        "only_declared_rel32_changed": True, "original_text_sha256": text_hash, "relocations": []}]
+
+
 def build(output, name, core_compiler, compiler_directory):
     output = fresh_output(output)
     subject = component(name)
@@ -329,10 +402,7 @@ def verify_build(report):
     assert artifacts(output) == report["artifact_files"]
     for row in (*report["compilers"].values(), report["object"], report["library"], report["decoder"]):
         assert identity(row["path"]) == row
-    assert report["compiler_qualification"] == disjoint.validate_compiler(
-        Path(report["compilers"]["disjoint"]["path"]).parent)
-    assert report["compilers"]["core"]["sha256"] == json.loads(
-        (ROOT / "compatibility/hia-toolchain-lock.json").read_bytes())["compiler_sha256"]
+    verify_compilers(report)
     raw = Path(report["object"]["path"]).read_bytes()
     for index in range(2):
         prefix = output / "objects" / ("compile-" + str(index))
@@ -340,17 +410,34 @@ def verify_build(report):
         assert prefix.with_suffix(".stdin").read_bytes() == subject["source"].read_bytes()
         assert prefix.with_suffix(".stderr").read_bytes() == b""
         assert json.loads(prefix.with_suffix(".json").read_bytes())["returncode"] == 0
-    gate_output = (output / "admission/gate-output.bin").read_bytes()
-    assert (output / "admission/bundle.bin").read_bytes() == bundle([raw])
-    assert gate_output[:8] == b"HIALVO01" and len(gate_output) == 256
-    assert struct.unpack_from("<4Q", gate_output, 8) == (1, len(subject["exports"]), 0, 0)
-    assert gate_output[40:] == bytes(216)
+    verify_admission(report, subject)
     assert report["text_binding"] == text_binding(report["object"]["path"], report["library"]["path"], subject)
     assert report["stack"] == measure_stack(report["library"]["path"], subject,
                                               (output / "decoder/objdump.stdout").read_text())
     assert report["completed_subject_compiles"] == 2 and report["native_admission_gate_calls"] == 1
     assert report["subject_calls"] == report["guest_executions"] == 0
+    assert report["export_count"] == len(subject["exports"]) and report["full_linux_acceptance"] == "HOLD"
     return subject
+
+
+def validate_cases(subject):
+    rows = list(subject["cases"].selected_cases())
+    assert rows, "A native campaign must not be empty"
+    assert all(type(row["id"]) is str and row["id"] for row in rows)
+    assert len({row["id"] for row in rows}) == len(rows)
+    exports = {row["name"]: row for row in subject["exports"]}
+    assert {row["entry"] for row in rows} == set(exports), "Every public export needs cases"
+    for case in rows:
+        codes = exports[case["entry"]]["parameter_codes"]
+        assert len(case["args"]) == len(codes)
+        outputs = [index for index, code in enumerate(codes) if code == 7]
+        assert outputs == ([] if case["output_index"] is None else [case["output_index"]])
+        for value, code in zip(case["args"], codes):
+            if code == 1:
+                assert type(value) is int and 0 <= value < (1 << 64)
+            else:
+                assert isinstance(value, (bytes, bytearray))
+    return rows
 
 
 def guard(index, side, length):
@@ -448,8 +535,7 @@ def run_host(output, build_report):
     build_report = Path(build_report).resolve()
     build_data = json.loads(build_report.read_bytes())
     subject = verify_build(build_data)
-    rows = list(subject["cases"].selected_cases())
-    assert len({row["id"] for row in rows}) == len(rows)
+    rows = validate_cases(subject)
     report = {"schema": HOST_SCHEMA, "status": "FAIL", "component": subject["name"],
               "output": str(output), "build_report": identity(build_report), "completed_calls": 0,
               "guest_executions": 0, "syscall_complete": False, "default_runtime_integrated": False,
@@ -495,7 +581,9 @@ def run_host(output, build_report):
 @contextlib.contextmanager
 def no_execution():
     active = [True]
-    forbidden = {"subprocess.Popen", "ctypes.dlopen", "os.system", "os.fork", "os.posix_spawn", "os.exec"}
+    forbidden = {"subprocess.Popen", "ctypes.dlopen", "ctypes.call_function", "os.system", "os.fork",
+                 "os.forkpty", "os.posix_spawn", "os.posix_spawnp", "os.exec", "os.spawn", "os.spawnv",
+                 "os.spawnve", "os.spawnvp", "os.spawnvpe"}
     def audit(event, arguments):
         if active[0] and event in forbidden:
             raise AssertionError(("Replay must not execute", event))
@@ -517,7 +605,7 @@ def verify_host(report_path):
         assert report["component"] == subject["name"]
         output = Path(report["output"])
         assert artifacts(output) == report["artifact_files"]
-        rows = list(subject["cases"].selected_cases())
+        rows = validate_cases(subject)
         observations = [json.loads(line) for line in (output / "observations.jsonl").read_text().splitlines()]
         journal = [json.loads(line) for line in (output / "journal.jsonl").read_text().splitlines()]
         assert report["alignments"] == list(ALIGNMENTS)
