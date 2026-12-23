@@ -1,0 +1,14 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_clocksource_delta_v1)
+fn native_linux_clocksource_delta_v1(now:u64,last:u64,mask:u64,max_delta:u64) -> (u64) effects() entry(start)
+block start(now:u64,last:u64,mask:u64,max_delta:u64)
+  elapsed:u64 = int.sub.wrap(now,last)
+  masked:u64 = bit.and(elapsed,mask)
+  backwards:bool = compare.gt(masked,max_delta)
+  branch backwards reject() accept(masked)
+block reject()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block accept(admitted_delta:u64)
+  ret(admitted_delta)
+end
