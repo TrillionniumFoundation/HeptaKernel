@@ -587,6 +587,24 @@ The saved verifier's unchanged Python implementation materializes its input reco
 
 This closes ordinary component build, host execution and saved verification for these five exports. Live kernel timekeeping, boot integration and the broader whole-system gates retain their existing status. The [root final review](../validation/native-linux-jiffies-units-ssa-20261223/ordinary-native-r1/root-final-review.json) records the original-job checks and the disjoint reconciliation onto the newer shared199 main commit.
 
+## Clock conversion native adapter: 16 source controls passed
+
+The [clock conversion adapter](../validation/native-linux-jiffies-clock-hz-v1-20261223/native-adapter-r2/README.md) now
+preserves all four exports, their original raw HZ/scalar inputs and complete
+8- or 16-byte outputs for a prospective ordinary native campaign. Its actual
+source run passed **16 controls**, with 53 unchanged physical inputs,
+51 functional inputs and four loaded project modules. It retained 53,892
+corpus rows, 896 literal-offset rows and 53 synthetic refusal rows.
+
+The first run's five failures remain recorded. A single assertion repair makes
+Python Boolean return mutations reach the existing strict integer validator;
+the adapter, HIA implementation and all required witnesses stay unchanged.
+The rejected preparation draft and its six corrected metadata fields are also
+preserved. Seven new adapter/document/fixture paths are published here. The
+shared runner and workflow remain unchanged; the actual machine-code campaign
+is the next component step. Full JSONL archival remains pending for the
+33,810,621 original bytes. No whole-system gate or source-family status changes.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance

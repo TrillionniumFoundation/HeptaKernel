@@ -1,0 +1,85 @@
+{
+  "candidate": {
+    "bytes": 40498,
+    "git_blob": "a51799ae9623872a77956e8e4ea9aab0a37361d8",
+    "sha256": "9233f832229ccb121bff6c506d2484cc9f9f735dd65f7512132a6593813b33d5"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "new": "                    self.assertNotEqual(\n                        (changed, type(changed[\"result\"])),\n                        (baseline, type(baseline[\"result\"])))\n",
+      "old": "                    self.assertNotEqual(changed, baseline)\n",
+      "position": 37393
+    }
+  ],
+  "failure_evidence": {
+    "actual_status": "FAILED",
+    "errors": 0,
+    "failures": 5,
+    "job": "1a2a51efa17-d253-166d9",
+    "report": "c0f7df5a55ef2fded691d2ff028a1f423ccacd6a",
+    "stderr": "85c724acb0fb07c288e4aac7eadb80860a738dc1",
+    "tests": 16
+  },
+  "full_after_method": "    def test_15_synthetic_record_mutations_fail_complete_root_checks(self):\n        refused = 0\n        for entry in reference.EXPORTS:\n            length = reference.OUTPUT_BYTES[entry]\n            hz = 13 if entry == reference.TIMESPEC else 100\n            row = case_row(\"observer/\" + entry, entry, MASK, hz, length)\n            baseline = synthetic_observation(row, 7)\n            self.check_synthetic(row, baseline, 7)\n            mutations = []\n            for label, index in ((\"prefix\", 0), (\"output-last\", 39 + length - 1),\n                                 (\"suffix\", -1)):\n                changed = deepcopy(baseline)\n                raw = bytearray.fromhex(changed[\"after\"])\n                raw[index] ^= 1\n                changed[\"after\"] = raw.hex()\n                mutations.append((label, changed))\n            for label, field, value in (\n                    (\"raw-return-high-bit\", \"result\", 1 << 32),\n                    (\"bool-return\", \"result\", False),\n                    (\"truncated-root\", \"after\", baseline[\"after\"][:-2]),\n                    (\"extended-root\", \"after\", baseline[\"after\"] + \"00\"),\n                    (\"view-position\", \"view_offset\", 38),\n                    (\"wrong-offset\", \"offset\", 0),\n                    (\"wrong-arguments\", \"arguments\", (MASK - 1, hz)),\n                    (\"output-length\", \"output_length\", length - 1),\n                    (\"machine-credit\", \"machine_calls\", 1)):\n                changed = deepcopy(baseline)\n                changed[field] = value\n                mutations.append((label, changed))\n            self.assertEqual(len(mutations), 12)\n            full = bytes.fromhex(baseline[\"after\"])\n            if entry == reference.TIMESPEC:\n                changed = deepcopy(baseline)\n                changed[\"after\"] = (full[:39] + full[47:55] +\n                                    full[39:47] + full[55:]).hex()\n                mutations.append((\"timespec-fields-swapped\", changed))\n                changed = deepcopy(baseline)\n                changed[\"after\"] = (full[:43] + b\"\\0\" * 4 + full[47:]).hex()\n                mutations.append((\"timespec-seconds-narrowed-u32\", changed))\n            else:\n                changed = deepcopy(baseline)\n                changed[\"after\"] = (full[:43] + b\"\\0\" * 4 + full[47:]).hex()\n                mutations.append((\"clock-word-narrowed-u32\", changed))\n            for label, changed in mutations:\n                with self.subTest(entry=entry, mutation=label):\n                    self.assertNotEqual(\n                        (changed, type(changed[\"result\"])),\n                        (baseline, type(baseline[\"result\"])))\n                    with self.assertRaises(AssertionError):\n                        self.check_synthetic(row, changed, 7)\n                    REFUSAL_OBSERVATIONS.append({\n                        \"kind\": \"synthetic-observation-refusal\",\n                        \"id\": entry + \"/\" + label,\n                        \"baseline\": baseline, \"changed\": changed, \"machine_calls\": 0})\n                    refused += 1\n        self.assertEqual(refused, 53)\n\n",
+  "full_before_method": "    def test_15_synthetic_record_mutations_fail_complete_root_checks(self):\n        refused = 0\n        for entry in reference.EXPORTS:\n            length = reference.OUTPUT_BYTES[entry]\n            hz = 13 if entry == reference.TIMESPEC else 100\n            row = case_row(\"observer/\" + entry, entry, MASK, hz, length)\n            baseline = synthetic_observation(row, 7)\n            self.check_synthetic(row, baseline, 7)\n            mutations = []\n            for label, index in ((\"prefix\", 0), (\"output-last\", 39 + length - 1),\n                                 (\"suffix\", -1)):\n                changed = deepcopy(baseline)\n                raw = bytearray.fromhex(changed[\"after\"])\n                raw[index] ^= 1\n                changed[\"after\"] = raw.hex()\n                mutations.append((label, changed))\n            for label, field, value in (\n                    (\"raw-return-high-bit\", \"result\", 1 << 32),\n                    (\"bool-return\", \"result\", False),\n                    (\"truncated-root\", \"after\", baseline[\"after\"][:-2]),\n                    (\"extended-root\", \"after\", baseline[\"after\"] + \"00\"),\n                    (\"view-position\", \"view_offset\", 38),\n                    (\"wrong-offset\", \"offset\", 0),\n                    (\"wrong-arguments\", \"arguments\", (MASK - 1, hz)),\n                    (\"output-length\", \"output_length\", length - 1),\n                    (\"machine-credit\", \"machine_calls\", 1)):\n                changed = deepcopy(baseline)\n                changed[field] = value\n                mutations.append((label, changed))\n            self.assertEqual(len(mutations), 12)\n            full = bytes.fromhex(baseline[\"after\"])\n            if entry == reference.TIMESPEC:\n                changed = deepcopy(baseline)\n                changed[\"after\"] = (full[:39] + full[47:55] +\n                                    full[39:47] + full[55:]).hex()\n                mutations.append((\"timespec-fields-swapped\", changed))\n                changed = deepcopy(baseline)\n                changed[\"after\"] = (full[:43] + b\"\\0\" * 4 + full[47:]).hex()\n                mutations.append((\"timespec-seconds-narrowed-u32\", changed))\n            else:\n                changed = deepcopy(baseline)\n                changed[\"after\"] = (full[:43] + b\"\\0\" * 4 + full[47:]).hex()\n                mutations.append((\"clock-word-narrowed-u32\", changed))\n            for label, changed in mutations:\n                with self.subTest(entry=entry, mutation=label):\n                    self.assertNotEqual(changed, baseline)\n                    with self.assertRaises(AssertionError):\n                        self.check_synthetic(row, changed, 7)\n                    REFUSAL_OBSERVATIONS.append({\n                        \"kind\": \"synthetic-observation-refusal\",\n                        \"id\": entry + \"/\" + label,\n                        \"baseline\": baseline, \"changed\": changed, \"machine_calls\": 0})\n                    refused += 1\n        self.assertEqual(refused, 53)\n\n",
+  "parent": {
+    "actual_git": "8f2e1d124340a2c2b6df4d0dd803d59653738d00",
+    "bytes": 40394,
+    "git_blob": "8f2e1d124340a2c2b6df4d0dd803d59653738d00",
+    "sha256": "a6fb1b483f19c602395976134ba2115ad1f30abb1b4f0c84b6dbcd70e50980f3"
+  },
+  "path": "tests/test_linux_jiffies_clock_hz_native_cases.py",
+  "reasoning": [
+    "Python False and integer 0 compare equal, so the original dictionaries compare equal even though their result carriers have different exact types.",
+    "The candidate compares each complete dictionary together with the exact result type. Every original field remains part of the witness; no key is excluded.",
+    "For the 49 non-bool mutations, both result types are int, so the witness is exactly equivalent to the original full-dictionary inequality.",
+    "For each of four bool-return mutations, type(False) is bool and type(0) is int; the typed witness reaches the existing assertRaises check.",
+    "The complete unchanged check_synthetic requires type(item['result']) is int, then u64 range and oracle equality. Each bool mutation must still be refused.",
+    "The original 53 total refusal requirement is unchanged. No mutation, root-byte check, source binding, test method, or execution boundary is removed."
+  ],
+  "regression_targets": {
+    "boolean_carrier_refusals": 4,
+    "other_mutation_refusals": 49,
+    "r1_success_not_claimed": true,
+    "r2_actual_result": null,
+    "required_tests": 16,
+    "total_refusals": 53
+  },
+  "schema": "heptakernel.jiffies-clock-native-adapter.bool-mutation-precondition-fix.v1",
+  "scope": {
+    "all_adapter_hia_author_abi_reference_cases_and_auditor_unchanged": true,
+    "no_source_or_machine_execution": true,
+    "only_method_changed": "test_15_synthetic_record_mutations_fail_complete_root_checks",
+    "other_fifteen_methods_unchanged": true
+  },
+  "status": "SOURCE_CANDIDATE_NOT_EXECUTED",
+  "test_methods": [
+    "test_01_frozen_source_and_complete_abi_contract",
+    "test_02_all_original_case_fields_order_and_words_are_retained",
+    "test_03_complete_model_bridge_and_synthetic_roots",
+    "test_04_all_literal_goldens_at_eight_planned_offsets",
+    "test_05_wrong_shapes_and_profiles_preserve_entire_outputs",
+    "test_06_full_raw_values_hz_aliases_and_linux_operation_order",
+    "test_07_clones_own_the_complete_output_and_keep_scalar_bits",
+    "test_08_bad_python_carriers_and_mappings_are_refused",
+    "test_09_oracle_bridge_selects_export_and_rejects_incomplete_outputs",
+    "test_10_thirty_four_pins_cover_twenty_nine_linux_and_complete_gnu_data",
+    "test_11_other_components_return_before_path_conversion_or_io",
+    "test_12_changed_missing_and_wrong_mode_data_are_refused",
+    "test_13_noncanonical_paths_and_symlink_data_are_refused",
+    "test_14_actual_parent_runner_contract_and_no_execution_surface",
+    "test_15_synthetic_record_mutations_fail_complete_root_checks",
+    "test_16_complete_adapter_inverse_and_unchanged_parent_helpers"
+  ],
+  "unchanged_validator": {
+    "identity": {
+      "bytes": 1462,
+      "git_blob": "c83df9c73f32a32c12702abefeb3d5a3e020a4a7",
+      "sha256": "6ab90a1502c3f24f8f73b715839e15c226eda8e4ae96f70bbf2914082c0dafc1"
+    },
+    "source": "    def check_synthetic(self, case, item, offset):\n        self.assertEqual(item[\"kind\"], \"synthetic-adapter-data\")\n        self.assertEqual((item[\"id\"], item[\"entry\"]), (case[\"id\"], case[\"entry\"]))\n        self.assertIs(type(item[\"offset\"]), int)\n        self.assertTrue(0 <= item[\"offset\"] <= 7)\n        self.assertEqual(item[\"offset\"], offset)\n        self.assertIs(type(item[\"arguments\"]), tuple)\n        self.assertTrue(all(type(value) is int and 0 <= value <= MASK\n                            for value in item[\"arguments\"]))\n        self.assertEqual(item[\"arguments\"], tuple(case[\"args\"][:2]))\n        self.assertEqual((item[\"output_index\"], item[\"output_length\"]),\n                         (2, len(case[\"args\"][2])))\n        prefix, suffix = guard(2, 0, 32 + offset), guard(2, 1, 32)\n        self.assertEqual(item[\"view_offset\"], len(prefix))\n        status, output = reference.expected_bytes(\n            case[\"entry\"], *case[\"args\"][:2], len(case[\"args\"][2]))\n        final = bytes(case[\"args\"][2]) if output is None else output\n        self.assertEqual(item[\"before\"], (prefix + bytes(case[\"args\"][2]) + suffix).hex())\n        self.assertEqual(item[\"after\"], (prefix + final + suffix).hex())\n        self.assertIs(type(item[\"result\"]), int)\n        self.assertTrue(0 <= item[\"result\"] <= MASK)\n        self.assertEqual(item[\"result\"], status)\n        self.assertIs(type(item[\"machine_calls\"]), int)\n        self.assertEqual(item[\"machine_calls\"], 0)\n\n"
+  },
+  "whole_file_forward_equal": true,
+  "whole_file_inverse_equal": true
+}
