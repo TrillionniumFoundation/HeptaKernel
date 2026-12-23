@@ -26,6 +26,11 @@ adds three HIA arithmetic exports to the five existing value exports. Their fina
 strict-replay campaigns execute 9,266 native calls and preserve full root/guard
 observations. The source interpreter, independent integer models and native
 execution are separately recorded. Arithmetic overflow is explicitly checked.
+The [old-timeval increment](../validation/linux-timeval64-native-20261223/README.md)
+adds a full signed64 nanosecond conversion and passes 4,116 actual HIA calls.
+The separate [readonly-alias campaign](../validation/linux-time64-readonly-alias-native-20261223/README.md)
+passes 1,728 calls using shared physical input allocations and exclusive outputs.
+Each campaign retains its own exact candidate and execution-free saved replay.
 
 The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
 existing eight-object graph. Its 225 independent cases exercise the ordinary

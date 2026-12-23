@@ -26,6 +26,24 @@ clock hardware, kernel timekeeping or clock syscall entry/copyout. The full
 scope and [remaining acceptance boundaries](full-hia-rewrite-blockers-20261223.md)
 remain open.
 
+## Native time64 readonly shared-root behavior — 2026-12-23
+
+The [readonly-alias runner](native-linux-time64-readonly-alias-native.md) now
+executes all 1,728 published physical-root vectors against the actual HIA compare,
+safe-add, checked-add and checked-subtract exports. Both readonly arguments share
+one allocation; output stays separately owned. All 898,560 before/after root
+bytes, mappings and ABI words match the independent models. Twenty-four pure
+observer controls and independent execution-free saved replay pass.
+
+The final 92-input campaign retains all compiler/gate/link/load/subject events
+and earlier failed loader-lifetime history. The runner holds both sealed library
+contexts alive so recycled descriptor paths cannot select an earlier handle.
+Logged Make controls and replay also pass through a path containing spaces;
+the existing time64 workflow has a separate alias job. The complete 1,234-file
+[evidence capsule](../validation/linux-time64-readonly-alias-native-20261223/README.md)
+preserves every original observation. HIA function bodies and ABI contracts are
+unchanged; syscall, fault, SMP and default-runtime integration remain open.
+
 ## Native HIA old-timeval conversion — 2026-12-23
 
 The [old-timeval component](native-linux-timeval64-values-v1.md) adds one real

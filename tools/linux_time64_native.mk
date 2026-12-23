@@ -3,8 +3,25 @@ TIME64_NATIVE_WORK ?= $(abspath ../heptakernel-time64-work)
 TIME64_NATIVE_COMPONENT ?= values
 TIME64_NATIVE_CORE_COMPILER ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-tools/core/native-compiler-rebuilt-2
 TIME64_NATIVE_DISJOINT_DIR ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-tools/disjoint
+TIME64_ALIAS_NATIVE_OUTPUT ?= $(TIME64_NATIVE_WORK)/readonly-alias-native
+TIME64_ALIAS_REPLAY_OUTPUT ?= $(TIME64_NATIVE_WORK)/readonly-alias-replay
 
 .PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source test-linux-time64-timeval-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
+.PHONY: check-linux-time64-alias-controls qualify-linux-time64-alias verify-linux-time64-alias
+
+define time64_alias_logged
+	@set -eu; umask 077; \
+	  records="$(TIME64_NATIVE_WORK)/$(1)-command"; \
+	  test ! -e "$$records" && test ! -L "$$records"; \
+	  mkdir -p "$(TIME64_NATIVE_WORK)"; mkdir -m 700 "$$records"; \
+	  set -- "$(TIME64_NATIVE_PYTHON)" -I -S -B $(2); \
+	  printf '%s\0' "$$@" > "$$records/argv.bin"; \
+	  printf '%s\n' "$(CURDIR)" > "$$records/cwd.txt"; \
+	  status=0; "$$@" </dev/null > "$$records/stdout.bin" 2> "$$records/stderr.bin" || status=$$?; \
+	  printf '%s\n' "$$status" > "$$records/exit-code.txt"; \
+	  cat "$$records/stdout.bin"; cat "$$records/stderr.bin" >&2; \
+	  exit "$$status"
+endef
 
 check-linux-time64-native-controls:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_hia_ordinary_elf.py
@@ -66,3 +83,13 @@ run-linux-time64-native:
 
 verify-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py verify --report "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-host/report.json" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-replay"
+
+check-linux-time64-alias-controls:
+	$(call time64_alias_logged,readonly-alias-models,tools/run_linux_time64_alias_models.py)
+	$(call time64_alias_logged,readonly-alias-controls,tests/test_linux_time64_native_alias.py)
+
+qualify-linux-time64-alias:
+	$(call time64_alias_logged,readonly-alias-native,tests/linux_time64_native_alias.py qualify --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_ALIAS_NATIVE_OUTPUT)")
+
+verify-linux-time64-alias:
+	$(call time64_alias_logged,readonly-alias-replay,tests/linux_time64_native_alias.py verify --report "$(TIME64_ALIAS_NATIVE_OUTPUT)/report.json" --output "$(TIME64_ALIAS_REPLAY_OUTPUT)")

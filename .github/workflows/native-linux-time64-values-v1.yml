@@ -60,6 +60,7 @@ on:
       - 'tests/*time64*'
       - 'tools/*time64*'
       - 'docs/native-linux-time64-values-v1.md'
+      - 'docs/native-linux-time64-readonly-alias*.md'
       - 'src/linux_dirent64_batch.hepta'
   pull_request:
     paths:
@@ -85,6 +86,7 @@ on:
       - 'tools/hia_*'
       - 'tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py'
       - 'docs/native-linux-time64-values-v1.md'
+      - 'docs/native-linux-time64-readonly-alias*.md'
       - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
       - 'validation/linux-time64-native-20261223/raw-evidence.tar.xz'
       - 'validation/linux-timeval64-native-20261223/single-export-library.so'
@@ -154,6 +156,36 @@ jobs:
         with:
           name: linux-time64-${{ matrix.component }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/time64
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
+  readonly-alias:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check shared-root models and observer controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_time64_native.mk check-linux-time64-alias-controls \
+            TIME64_NATIVE_WORK="$RUNNER_TEMP/time64-alias"
+      - name: Build and execute readonly shared-root cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in restore-linux-time64-native-tools qualify-linux-time64-alias verify-linux-time64-alias; do
+            make -f tools/linux_time64_native.mk "$target" \
+              TIME64_NATIVE_WORK="$RUNNER_TEMP/time64-alias"
+          done
+      - name: Preserve complete alias observations and replay
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-time64-readonly-alias-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/time64-alias
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 30
