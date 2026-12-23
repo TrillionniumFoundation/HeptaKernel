@@ -1119,11 +1119,136 @@ def snapshot():
     return result
 
 
+
+# All three leaves are checked on the actual current source. The historical
+# class retains its complete 45 methods and receives the exact order ancestor.
+THREE_NATIVE_GIT = "5ac8c33b60b2685c8d5c82cca8d61e1be58ab277"
+THREE_ORDER_NATIVE_GIT = "26a58af95cad7a023decd2f4ce6b56df8dc6f148"
+THREE_PAIR_NATIVE_GIT = "aabd6da5abd05410bdef1daca0632a52924ff2fa"
+THREE_STATIC_GIT = "8ee2dcae191015a71a8301a4559e853da09a16a6"
+THREE_PAIR_EDITS = [{'old': '    "ktime_order": "linux_ktime_order_v1",\n', 'new': '    "ktime_order": "linux_ktime_order_v1",\n    "ktime_set": "linux_ktime_set_v1",\n    "ktime_add_safe": "linux_ktime_add_safe_v1",\n'}, {'old': '    "ktime_order": ("linux_ktime_order_native_cases", "linux_ktime_order_native_cases"),\n', 'new': '    "ktime_order": ("linux_ktime_order_native_cases", "linux_ktime_order_native_cases"),\n    "ktime_set": ("linux_ktime_set_native_cases", "linux_ktime_set_native_cases"),\n'}, {'old': 'def sha(raw):\n', 'new': 'KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS = (\n    {\n        "path": "compatibility/hia-link-disjoint-toolchain-lock.json",\n        "bytes": 4436,\n        "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",\n        "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",\n        "mode": 420\n    },\n    {\n        "path": "src/linux_ktime_order_v1.hepta",\n        "bytes": 1589,\n        "git_blob": "75c9d406932ce08f9b860eca087eb98d181d1707",\n        "sha256": "dd79981d3932688d9b459a699bbdd5470b4e36e4c980f0a947d972c5a113e5ce",\n        "mode": 420\n    },\n    {\n        "path": "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt",\n        "bytes": 86483,\n        "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",\n        "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",\n        "mode": 420\n    },\n    {\n        "path": "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt",\n        "bytes": 3642,\n        "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",\n        "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",\n        "mode": 420\n    },\n)\n\n\ndef sha(raw):\n'}, {'old': 'def source_paths(subject):\n', 'new': 'def ktime_set_add_safe_author_data_paths(subject):\n    """Bind the four complete author data files shared by these two scalar leaves."""\n    if subject["name"] not in ("ktime_set", "ktime_add_safe"):\n        return set()\n    paths = set()\n    for pin in KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS:\n        relative = Path(pin["path"])\n        assert not relative.is_absolute() and ".." not in relative.parts\n        path = ROOT / relative\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        raw = path.read_bytes()\n        assert len(raw) == pin["bytes"] and sha(raw) == pin["sha256"]\n        assert static_admission.git_blob(raw) == pin["git_blob"]\n        assert stat.S_IMODE(path.stat().st_mode) == pin["mode"]\n        paths.add(path)\n    assert len(paths) == len(KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS) == 4\n    return paths\n\n\ndef source_paths(subject):\n'}, {'old': '    paths.update(ktime_order_author_data_paths(subject))\n', 'new': '    paths.update(ktime_order_author_data_paths(subject))\n    paths.update(ktime_set_add_safe_author_data_paths(subject))\n'}]
+THREE_DELTA_EDITS = [{'old': '    "ktime_add_safe": "linux_ktime_add_safe_v1",\n', 'new': '    "ktime_add_safe": "linux_ktime_add_safe_v1",\n    "ktime_delta": "linux_ktime_delta_v1",\n'}, {'old': '    "ktime_set": ("linux_ktime_set_native_cases", "linux_ktime_set_native_cases"),\n', 'new': '    "ktime_set": ("linux_ktime_set_native_cases", "linux_ktime_set_native_cases"),\n    "ktime_delta": ("linux_ktime_delta_native_cases", "linux_ktime_delta_native_cases"),\n'}, {'old': 'def sha(raw):\n', 'new': 'KTIME_DELTA_AUTHOR_DATA_PINS = (\n    {\n        "path": "tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt",\n        "bytes": 86483,\n        "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",\n        "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",\n        "mode": 420\n    },\n    {\n        "path": "tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt",\n        "bytes": 3642,\n        "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",\n        "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",\n        "mode": 420\n    },\n    {\n        "path": "compatibility/hia-link-disjoint-toolchain-lock.json",\n        "bytes": 4436,\n        "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",\n        "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",\n        "mode": 420\n    },\n    {\n        "path": "src/linux_ktime_units_v1.hepta",\n        "bytes": 5278,\n        "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d",\n        "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd",\n        "mode": 420\n    },\n    {\n        "path": "compatibility/native-linux-ktime-units-v1-abi.json",\n        "bytes": 5845,\n        "sha256": "98865ba52eb5dabfde8b2ec0251a0907b95cab3760ffffec03caeb8262e3c312",\n        "git_blob": "cb580b9b44493a3af2bf58a7c5441c7169070ab3",\n        "mode": 420\n    },\n    {\n        "path": "tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt",\n        "bytes": 12525,\n        "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8",\n        "git_blob": "2ad646632fb785ad0b105103596a2380d41f731d",\n        "mode": 420\n    },\n)\n\n\ndef sha(raw):\n'}, {'old': 'def source_paths(subject):\n', 'new': 'def ktime_delta_author_data_paths(subject):\n    """Read the delta leaf\'s six pinned author data files without executing them."""\n    if subject["name"] != "ktime_delta":\n        return set()\n    paths = set()\n    for pin in KTIME_DELTA_AUTHOR_DATA_PINS:\n        relative = Path(pin["path"])\n        assert not relative.is_absolute() and ".." not in relative.parts\n        path = ROOT / relative\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        raw = path.read_bytes()\n        assert len(raw) == pin["bytes"] and sha(raw) == pin["sha256"]\n        assert static_admission.git_blob(raw) == pin["git_blob"]\n        assert stat.S_IMODE(path.stat().st_mode) == pin["mode"]\n        paths.add(path)\n    assert len(paths) == len(KTIME_DELTA_AUTHOR_DATA_PINS) == 6\n    return paths\n\n\n\ndef source_paths(subject):\n'}, {'old': '    paths.update(ktime_set_add_safe_author_data_paths(subject))\n', 'new': '    paths.update(ktime_set_add_safe_author_data_paths(subject))\n    paths.update(ktime_delta_author_data_paths(subject))\n'}]
+THREE_SOURCE_PINS = {'compatibility/hia-link-disjoint-toolchain-lock.json': {'bytes': 4436, 'sha256': 'c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04', 'git_blob': 'a4b8a2a59ba99c11187cd93c8b0ca402088cd28f', 'mode': 420}, 'compatibility/native-linux-ktime-add-safe-v1-abi.json': {'bytes': 1823, 'sha256': 'dd42312729fb78557c8a03dc646c9039bf31c04c1c2d902770e3021701342110', 'git_blob': 'fd382934400a01c92e82bd1309508b84a5634396', 'mode': 420}, 'compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json': {'bytes': 8256, 'sha256': '4ef6fe7ba245cd8ab38f1f6eae49462c89478005ca697e0181f518f0dbe10097', 'git_blob': 'df82d3a449b766c06291ef2b9ec5e224c851d4ec', 'mode': 420}, 'compatibility/native-linux-ktime-delta-v1-abi.json': {'bytes': 7113, 'sha256': '1fe140a81a2c792ef9b89daf91f0fb73bbfa3dd7966c5524817356c99667b6eb', 'git_blob': 'b39dca8faf6a7acbc44ae188673929118eaf7a05', 'mode': 420}, 'compatibility/native-linux-ktime-delta-v1-linux-source-lock.json': {'bytes': 6780, 'sha256': '0f8391ab88c0e3d9c388f5784ad4835af556634b1946c684bc95b67df7068ad3', 'git_blob': '1ba54abcc85a8e65393874f027d2ff1754bfb0b1', 'mode': 420}, 'compatibility/native-linux-ktime-set-v1-abi.json': {'bytes': 1981, 'sha256': '30c4f7be43bd93604a59b25cb3bde00af7680b60d40f56a7e75e465bdf44ec96', 'git_blob': 'e8d424ab770064e6b2fc53418294469375e52a68', 'mode': 420}, 'compatibility/native-linux-ktime-set-v1-linux-source-lock.json': {'bytes': 8685, 'sha256': 'f136a71f9b7150170832ac7f6d318cb6a343b031d6c4b4953f4e04a4d6073b2c', 'git_blob': '1fcea1a714d3d8570c1072dd96b2dc4f5d9263c1', 'mode': 420}, 'compatibility/native-linux-ktime-units-v1-abi.json': {'bytes': 5845, 'sha256': '98865ba52eb5dabfde8b2ec0251a0907b95cab3760ffffec03caeb8262e3c312', 'git_blob': 'cb580b9b44493a3af2bf58a7c5441c7169070ab3', 'mode': 420}, 'src/linux_ktime_add_safe_v1.hepta': {'bytes': 1188, 'sha256': 'e00c810fb366814c6f401cfbaece8d8b17390704a6defe66f98b6244e27650d0', 'git_blob': '4e53a2202828dd3503eb8a18dbed42c368c47b97', 'mode': 420}, 'src/linux_ktime_delta_v1.hepta': {'bytes': 5776, 'sha256': '0d1cb950649d913f66f0aecfdb9a20c143842ea7ae7010e42ab4f8c25fc8ce2e', 'git_blob': '768d887f966b3dae1214a7a60f8858dee6251fa5', 'mode': 420}, 'src/linux_ktime_set_v1.hepta': {'bytes': 783, 'sha256': 'a92c713d265e1d10cfbbf9a3f99e00b7bbbf2eb1aeb21984836c44acfd825d2e', 'git_blob': '7a8d29052afeaf15b689fadb4c88492e9b14e909', 'mode': 420}, 'src/linux_ktime_units_v1.hepta': {'bytes': 5278, 'sha256': '79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d', 'git_blob': '6596b3f8b21e83a563569c7aa0aee4a995cccbdd', 'mode': 420}, 'tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt': {'bytes': 86483, 'sha256': '3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0', 'git_blob': '5a509c2592420c6fcb869be2dc41da2e1630a419', 'mode': 420}, 'tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt': {'bytes': 3642, 'sha256': 'eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555', 'git_blob': 'd831a704c6e21eb9d2bcf145d18a229c53916b5d', 'mode': 420}, 'tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt': {'bytes': 12525, 'sha256': 'ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8', 'git_blob': '2ad646632fb785ad0b105103596a2380d41f731d', 'mode': 420}, 'tests/linux_ktime_add_safe_v1_cases.py': {'bytes': 1776, 'sha256': 'f8fa680b81783265c6c3b62b84f84949c73734d0b916d798fca6c727304ddbfe', 'git_blob': '4dfc94c5747061dc3f2d9005372f56a77128d77d', 'mode': 420}, 'tests/linux_ktime_add_safe_v1_reference.py': {'bytes': 899, 'sha256': 'a169726d4f9b5193bab5d968fb0cf05a9cc56f488128007e9755b0e13d8d6494', 'git_blob': '2fb4906dff979ba8cebe16ced915663837af124b', 'mode': 420}, 'tests/linux_ktime_delta_native_cases.py': {'bytes': 3182, 'sha256': 'db6b1f837b1d7b2141e4ab2f120eb4be0b5b1c5f2134430054bc06659b618837', 'git_blob': '3d54320c7c0b4e41bb259b7d7b6c54300cf142c3', 'mode': 420}, 'tests/linux_ktime_delta_v1_cases.py': {'bytes': 4413, 'sha256': '4393f3a311ad8636ec5ac26721eae6d424a59f20cad3569182d942c795387e68', 'git_blob': '4c7289de026ebef8925742426fb70cf6985dae50', 'mode': 420}, 'tests/linux_ktime_delta_v1_reference.py': {'bytes': 2471, 'sha256': '625bf0567ac65fc93a25070fda19bc772a9693e519561c185ce547381d399327', 'git_blob': '4f64f17e8735e67b4b186a68d943412add5742f7', 'mode': 420}, 'tests/linux_ktime_set_native_cases.py': {'bytes': 1332, 'sha256': '16c63b1a3e9d55b2e086a7e01a8ad1a4606bd98a750f45be641bff307f0adbe3', 'git_blob': 'c8ada9f8cbe48706ff238a8e39ccc1aef0562df7', 'mode': 420}, 'tests/linux_ktime_set_v1_cases.py': {'bytes': 1888, 'sha256': 'b3d27e169eba64f328a7317614bd8a65ca5e1639d154dda2eac54dfc02ede39d', 'git_blob': '18ecc46f1d93d895ba77cd945788a4ecfbabb136', 'mode': 420}, 'tests/linux_ktime_set_v1_reference.py': {'bytes': 958, 'sha256': '7ce0a5bc12e841a68cb168744ef74a6059175f70b9e9908f393ee38402bb654c', 'git_blob': 'e4f0e46cf1c2e41f0fa3373c2307d1f578e851a3', 'mode': 420}, 'tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c': {'bytes': 79019, 'sha256': 'c0d90e9ca887aade1f4173b8a1ba0f24464bcc458cc18472bd6652bd60c93991', 'git_blob': 'cbf1693c86b3873f6ac5ed04bae7edccee485f88', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt': {'bytes': 10220, 'sha256': '717673f723f57ea07ca03d919e2a21e8fc2ce8c8808d3a1c6a9c36ae79885fe0', 'git_blob': 'bee3b1bca9a7b46bcf9911f036c3280e77b4405a', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst': {'bytes': 321, 'sha256': '80a32b6b052d30b3ae87b500275e2f5b8b3243ee5e91cea9ad5909b21bdd7b10', 'git_blob': 'ed109a964c778914d0b1641d201f65cb6e94ea8c', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/Makefile': {'bytes': 81061, 'sha256': 'a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77', 'git_blob': '05c5b682ad50889915dcd3dd242e9eb00ae5d4a8', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h': {'bytes': 321, 'sha256': '8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43', 'git_blob': '5d72c84588388793d0d54a21b8252c48af3347d6', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h': {'bytes': 1466, 'sha256': '58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b', 'git_blob': '90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h': {'bytes': 863, 'sha256': '6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a', 'git_blob': 'a248545f1e18ca3919a3971fa2df23ec09194807', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/linux/ktime.h': {'bytes': 5542, 'sha256': '760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a', 'git_blob': 'f247e564602fcc0614d8f1cf08e340dfa280c381', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/linux/types.h': {'bytes': 7039, 'sha256': 'd3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6', 'git_blob': '53e0adca4b9fb516e5b7bbcaadeced855fa567b2', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h': {'bytes': 1107, 'sha256': 'fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6', 'git_blob': 'fadb3f857f2855db40dca88333d977e6a51b4c11', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h': {'bytes': 879, 'sha256': 'faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc', 'git_blob': '1ed06964257c384b9a8cb0df90a650d043f8f232', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h': {'bytes': 2035, 'sha256': 'f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd', 'git_blob': '48b933938877d95d6c2a412ed2d7b2e62ace2797', 'mode': 420}, 'tests/linux_reference/ktime_delta_locked/include/vdso/time64.h': {'bytes': 426, 'sha256': '7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834', 'git_blob': 'b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb', 'mode': 420}, 'tests/linux_reference/time64_locked/include/linux/time64.h': {'bytes': 4793, 'sha256': '4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1', 'git_blob': '9934331c7b86b7fb981c7aec0494ac2f5e72977e', 'mode': 420}, 'tools/author_linux_ktime_add_safe_v1.py': {'bytes': 17133, 'sha256': 'ce3c8fb2010e54c6d79f45c109e1c0ae6ed04b9a4fd5d9691f03d7251e1d90b2', 'git_blob': 'b357d7a79a4e66dff6cf2718a0490c4df2909e8d', 'mode': 420}, 'tools/author_linux_ktime_delta_v1.py': {'bytes': 21993, 'sha256': 'bf6fe9c7bf76ad218166429bbb2e3915eea8c4640c644b4d1e3bfc743ac8fd61', 'git_blob': 'bb1bdf010bfb6262e264d1151ebc51114c3262a7', 'mode': 420}, 'tools/author_linux_ktime_set_v1.py': {'bytes': 17333, 'sha256': '1129dc062be42f3db083ddd5c8d9fd437a3a5d765e663e3c3bf939f9b6dcd03f', 'git_blob': 'a85546e2cf12bb09ae96f5358ccdece414d94fb8', 'mode': 420}}
+THREE_CONTROL_PARENT = {'path': 'tests/fixtures/linux_ktime_three_leaf_native_integration/test_linux_time64_native_static.order.py.txt', 'bytes': 139029, 'sha256': '8a2bb5ccaf9edc087faa5638818ef21f67641a6ff9e84cf90bb76d9bcc1d63ab', 'git_blob': 'bb6ecf302bc917815e31ea3e57bf1eded29bf360', 'mode': 420}
+THREE_DOC = "docs/native-linux-ktime-three-leaf-integration.md"
+THREE_NAMES = ("ktime_set", "ktime_add_safe", "ktime_delta")
+THREE_EXPORTS = {
+    "ktime_set": ("native_linux_ktime_set_v1",),
+    "ktime_add_safe": ("native_linux_ktime_add_safe_v1",),
+    "ktime_delta": ("native_linux_ktime_us_delta_v1", "native_linux_ktime_ms_delta_v1"),
+}
+
+
+def restore_three_leaf_native(source):
+    restored = source
+    for stage, wanted in ((THREE_DELTA_EDITS, THREE_PAIR_NATIVE_GIT),
+                          (THREE_PAIR_EDITS, THREE_ORDER_NATIVE_GIT)):
+        for edit in reversed(stage):
+            assert restored.count(edit["new"]) == 1
+            restored = restored.replace(edit["new"], edit["old"], 1)
+        assert static.git_blob(restored.encode()) == wanted
+    return restored
+
+
+def three_inputs():
+    return sorted(set(all_inputs()) | {ROOT / name for name in THREE_SOURCE_PINS}
+                  | {ROOT / THREE_CONTROL_PARENT["path"], ROOT / THREE_DOC})
+
+
+def three_snapshot():
+    result = {}
+    for path in three_inputs():
+        assert path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        result[path.relative_to(ROOT).as_posix()] = {
+            "bytes": len(raw), "sha256": static.sha(raw),
+            "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode)}
+    return result
+
+
+def pure_three_leaf_functions(source, root):
+    """Only named complete scalar/data functions; no production module import."""
+    import importlib
+    names = {"component", "locked_linux_paths", "ktime_set_add_safe_author_data_paths",
+             "ktime_delta_author_data_paths", "expected_records", "validate_cases",
+             "campaign_alignments", "guard", "validate_observation", "encoded_arguments"}
+    nodes = [node for node in ast.parse(source).body
+             if isinstance(node, ast.FunctionDef) and node.name in names]
+    assert {node.name for node in nodes} == names and len(nodes) == len(names)
+    assert all(not node.decorator_list for node in nodes)
+    namespace = {"ROOT": root, "Path": Path, "stat": stat, "json": json,
+                 "re": static.re, "sha": static.sha, "importlib": importlib,
+                 "static_admission": static}
+    for name in ("COMPONENTS", "CORPUS_MODULES", "KINDS", "RESULT_KINDS",
+                 "ALIGNMENTS", "GUARD", "KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS",
+                 "KTIME_DELTA_AUTHOR_DATA_PINS"):
+        namespace[name] = literal_assignment(source, name)
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-three-leaf-scalar-data-functions.pure-control", "exec"), namespace)
+    return namespace
+
+
+def three_author_pins(component):
+    path = ROOT / "tools" / ("author_linux_" + component + "_v1.py")
+    tree = ast.parse(path.read_bytes())
+    nodes = [node.value for node in tree.body if isinstance(node, ast.Assign)
+             and any(isinstance(target, ast.Name) and target.id == "PINS" for target in node.targets)]
+    assert len(nodes) == 1
+    value = nodes[0]
+    if component == "ktime_delta":
+        assert isinstance(value, ast.List)
+        rows = ast.literal_eval(value)
+    else:
+        call = value
+        assert isinstance(call, ast.Call) and len(call.args) == 1 and not call.keywords
+        assert ast.dump(call.func) == ast.dump(ast.parse("json.loads", mode="eval").body)
+        rows = json.loads(ast.literal_eval(call.args[0]))
+    assert type(rows) is list and len({row["path"] for row in rows}) == len(rows)
+    return rows
+
+
+def three_copy_pins(root, pins):
+    paths = []
+    for pin in pins:
+        target = root / pin["path"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((ROOT / pin["path"]).read_bytes())
+        target.chmod(pin["mode"])
+        paths.append(target)
+    return paths
+
+
+def three_model_journal(component, subject, functions, rows):
+    """Full raw words and synthetic recorder fields, never machine observations."""
+    counts = dict.fromkeys(THREE_EXPORTS[component], 0)
+    values = set()
+    with (OUTPUT / (component + "-model-observer.jsonl")).open("w", encoding="utf-8") as stream:
+        for case in rows:
+            result, after = subject["cases"].expected(case)
+            assert type(result) is int and 0 <= result < (1 << 64)
+            assert tuple(after) == tuple(case["args"])
+            observation = {"id": case["id"], "entry": case["entry"], "alignment": 0,
+                           "result": result,
+                           "arguments": functions["encoded_arguments"](case["args"]), "roots": []}
+            assert functions["validate_observation"](case, 0, observation, subject) == 0
+            counts[case["entry"]] += 1
+            values.add(result)
+            stream.write(json.dumps({"kind": "pure-model-synthetic-observation",
+                                      "case": case, "reference_result": result,
+                                      "observation": observation}, sort_keys=True) + "\n")
+    assert sum(counts.values()) == len(rows)
+    static.write_json(OUTPUT / (component + "-model-observer-summary.json"), {
+        "component": component, "vectors": len(rows), "counts_by_export": counts,
+        "scope": "independent integer model and synthetic recorder, not native calls",
+        "new_native_calls": 0, "new_library_loads": 0})
+    return values
+
+
 class StaticAdmissionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.original = original_native().decode()
-        cls.order_native = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.order_native = restore_three_leaf_native((ROOT / "tests/linux_time64_native.py").read_text())
         cls.order_helper_raw = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
         # Preserve the complete historical assertions on byte-inverted ancestors.
         # The static module itself is the current candidate; its globals are not patched.
@@ -2214,6 +2339,325 @@ class StaticAdmissionControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
 
+
+class ThreeLeafIntegrationControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        assert static.git_blob(cls.current.encode()) == THREE_NATIVE_GIT
+        assert static.git_blob(cls.helper) == THREE_STATIC_GIT
+        cls.functions = pure_three_leaf_functions(cls.current, ROOT)
+        cls.subjects = {name: cls.functions["component"](name) for name in THREE_NAMES}
+
+    def test_three_complete_inverse_and_all_45_methods_unchanged(self):
+        ancestor = restore_three_leaf_native(self.current)
+        self.assertEqual(static.git_blob(ancestor.encode()), THREE_ORDER_NATIVE_GIT)
+        parent = ROOT / THREE_CONTROL_PARENT["path"]
+        raw = parent.read_bytes()
+        self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                          "git_blob": static.git_blob(raw),
+                          "mode": stat.S_IMODE(parent.stat().st_mode)},
+                         {key: THREE_CONTROL_PARENT[key] for key in
+                          ("bytes", "sha256", "git_blob", "mode")})
+        old_methods = complete_control_methods(raw.decode())
+        new_methods = complete_control_methods(Path(__file__).read_text())
+        self.assertEqual(len(old_methods), 45)
+        self.assertEqual(new_methods, old_methods)
+        for node in ast.parse(ancestor).body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name != "source_paths":
+                self.assertEqual(complete_block(self.current, node.name),
+                                 complete_block(ancestor, node.name))
+        for needle in ('"ktime_set": "linux_ktime_set_v1"',
+                       '"ktime_add_safe": "linux_ktime_add_safe_v1"',
+                       '"ktime_delta": "linux_ktime_delta_v1"',
+                       "    paths.update(ktime_delta_author_data_paths(subject))",
+                       '"bytes": 12525'):
+            self.assertIn(needle, self.current)
+            with self.assertRaises(AssertionError):
+                restore_three_leaf_native(self.current.replace(needle, needle + " ", 1))
+        self.assertEqual(static.git_blob(self.helper), THREE_STATIC_GIT)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_three_component_registry_and_corpus_modules(self):
+        old = restore_three_leaf_native(self.current)
+        self.assertEqual(literal_assignment(self.current, "COMPONENTS"),
+                         literal_assignment(old, "COMPONENTS")
+                         | {name: "linux_" + name + "_v1" for name in THREE_NAMES})
+        self.assertEqual(literal_assignment(self.current, "CORPUS_MODULES"),
+                         literal_assignment(old, "CORPUS_MODULES")
+                         | {"ktime_set": ("linux_ktime_set_native_cases", "linux_ktime_set_native_cases"),
+                            "ktime_delta": ("linux_ktime_delta_native_cases", "linux_ktime_delta_native_cases")})
+        for name, subject in self.subjects.items():
+            self.assertEqual(subject["name"], name)
+            self.assertEqual(tuple(row["name"] for row in subject["exports"]), THREE_EXPORTS[name])
+            self.assertEqual(tuple(subject["reference"].EXPORTS), THREE_EXPORTS[name])
+            stem = "linux_" + name
+            wanted = stem + "_v1_cases" if name == "ktime_add_safe" else stem + "_native_cases"
+            self.assertEqual(subject["cases"].__name__, wanted)
+        for name in ("component", "locked_linux_paths", "validate_cases", "loaded_exports",
+                     "run_host", "verify_host", "inspect_object", "text_binding",
+                     "measure_stack", "build", "verify_build"):
+            self.assertEqual(complete_block(self.current, name), complete_block(old, name))
+        self.assertIn("function.restype = ctypes.c_uint64", complete_block(self.current, "loaded_exports"))
+        self.assertNotIn("ctypes.c_bool", self.current)
+
+    def test_actual_three_ordinary_u64_metadata_and_refusals(self):
+        for name, subject in self.subjects.items():
+            contract = subject["contract"]
+            names = list(THREE_EXPORTS[name])
+            effect = 8 if name == "ktime_delta" else 0
+            records = [[entry, 2, [1, 1], 1, effect, 2, 0, 1] for entry in names]
+            self.assertEqual(self.functions["expected_records"](subject), records)
+            self.assertEqual(static.expected_records(contract), records)
+            self.assertEqual(static.composition(contract), {
+                "roles": ["time64"], "exports": names, "objects": 1,
+                "records": len(names), "relocations": 0, "export_count": len(names),
+                "metadata_bytes": 672 if name == "ktime_delta" else 352})
+            self.assertEqual((contract["buffers"], contract["state"], contract["imports"]), (0, 0, []))
+            self.assertTrue(all(row["result"] == "u64" for row in contract["exports"]))
+            variants = []
+            for key, value in (("profile", "other"), ("imports", ["foreign"]),
+                               ("import_count", 1), ("export_count", len(names) + 1)):
+                bad = copy.deepcopy(contract); bad[key] = value; variants.append(bad)
+            for key, value in (("scalar_register_words", 3), ("effect_mask", -1),
+                               ("metadata_contract", 0), ("parameter_codes", [6, 6, 6, 6])):
+                bad = copy.deepcopy(contract); bad["exports"][0][key] = value; variants.append(bad)
+            bad = copy.deepcopy(contract)
+            for row in bad["exports"]:
+                row.update(result="bool", result_code=5, canonical_result_values=[0, 1])
+            variants.append(bad)
+            for index, bad in enumerate(variants):
+                with self.subTest(component=name, mutation=index), self.assertRaises(AssertionError):
+                    static.composition(bad)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_all_actual_source_pins_and_linux_lock_data_readers(self):
+        for name, pin in THREE_SOURCE_PINS.items():
+            path = ROOT / name
+            self.assertEqual(path.resolve(), path)
+            self.assertTrue(path.is_file() and not path.is_symlink())
+            raw = path.read_bytes()
+            self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                              "git_blob": static.git_blob(raw),
+                              "mode": stat.S_IMODE(path.stat().st_mode)}, pin)
+        for name, subject in self.subjects.items():
+            lock_path = subject["abi"].with_name(subject["abi"].name.replace("-abi.json", "-linux-source-lock.json"))
+            lock = json.loads(lock_path.read_bytes())
+            expected = {lock_path} | {ROOT / row["local_path"] for row in lock["files"]}
+            self.assertEqual(self.functions["locked_linux_paths"](subject), expected)
+            self.assertEqual(lock["commit"], "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d")
+            with tempfile.TemporaryDirectory(prefix=name + "-lock-", dir=OUTPUT) as folder:
+                root = Path(folder).resolve()
+                for path in expected:
+                    target = root / path.relative_to(ROOT)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(path.read_bytes())
+                local = dict(subject, abi=root / subject["abi"].relative_to(ROOT))
+                reader = pure_three_leaf_functions(self.current, root)["locked_linux_paths"]
+                self.assertEqual(reader(local), {root / path.relative_to(ROOT) for path in expected})
+                altered = dict(local, contract=copy.deepcopy(local["contract"]))
+                altered["contract"]["linux_reference"]["commit"] = "0" * 40
+                with self.assertRaises(AssertionError):
+                    reader(altered)
+                victim = root / lock["files"][0]["local_path"]
+                raw = victim.read_bytes(); victim.write_bytes(raw + b"\n")
+                with self.assertRaises(AssertionError):
+                    reader(local)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_pair_four_and_delta_six_pins_equal_author_data(self):
+        for name in THREE_NAMES:
+            constant = ("KTIME_DELTA_AUTHOR_DATA_PINS" if name == "ktime_delta"
+                        else "KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS")
+            pins = literal_assignment(self.current, constant)
+            author = three_author_pins(name)
+            non_linux = [row for row in author if row.get("repository") != "torvalds/linux"]
+            expected = {row["path"]: {key: row[key] for key in
+                        ("path", "bytes", "sha256", "git_blob", "mode")} for row in non_linux}
+            self.assertEqual({row["path"]: row for row in pins}, expected)
+            self.assertEqual(len(pins), 6 if name == "ktime_delta" else 4)
+            reader_name = ("ktime_delta_author_data_paths" if name == "ktime_delta"
+                           else "ktime_set_add_safe_author_data_paths")
+            self.assertEqual(self.functions[reader_name]({"name": name}),
+                             {ROOT / row["path"] for row in pins})
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_data_readers_refuse_corruption_modes_and_paths(self):
+        for reader_name, constant, selected in (
+            ("ktime_set_add_safe_author_data_paths", "KTIME_SET_ADD_SAFE_AUTHOR_DATA_PINS",
+             ("ktime_set", "ktime_add_safe")),
+            ("ktime_delta_author_data_paths", "KTIME_DELTA_AUTHOR_DATA_PINS", ("ktime_delta",))):
+            pins = literal_assignment(self.current, constant)
+            with tempfile.TemporaryDirectory(prefix="three-data-", dir=OUTPUT) as folder:
+                root = Path(folder).resolve()
+                functions = pure_three_leaf_functions(self.current, root)
+                reader = functions[reader_name]
+                for name in literal_assignment(self.current, "COMPONENTS"):
+                    if name not in selected:
+                        self.assertEqual(reader({"name": name}), set())
+                self.assertEqual(list(root.rglob("*")), [])
+                paths = three_copy_pins(root, pins)
+                for selected_name in selected:
+                    self.assertEqual(reader({"name": selected_name}), set(paths))
+                for path in paths:
+                    raw = path.read_bytes()
+                    flipped = bytearray(raw); flipped[len(raw) // 2] ^= 1
+                    for bad in (raw + b"\n", raw[:-1], bytes(flipped)):
+                        path.write_bytes(bad)
+                        with self.assertRaises(AssertionError):
+                            reader({"name": selected[0]})
+                        path.write_bytes(raw)
+                    path.chmod(0o600)
+                    with self.assertRaises(AssertionError):
+                        reader({"name": selected[0]})
+                    path.chmod(0o644)
+                    path.unlink()
+                    with self.assertRaises(AssertionError):
+                        reader({"name": selected[0]})
+                    path.symlink_to(ROOT / path.relative_to(root))
+                    with self.assertRaises(AssertionError):
+                        reader({"name": selected[0]})
+                    path.unlink(); path.write_bytes(raw); path.chmod(0o644)
+                for replacement in ("/absolute", "../outside"):
+                    wrong = copy.deepcopy(pins); wrong[0]["path"] = replacement
+                    functions[constant] = wrong
+                    with self.assertRaises(AssertionError):
+                        reader({"name": selected[0]})
+                functions[constant] = tuple(pins) + (pins[0],)
+                with self.assertRaises(AssertionError):
+                    reader({"name": selected[0]})
+                functions[constant] = pins
+                self.assertEqual(reader({"name": selected[0]}), set(paths))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_current_complete_source_discovery_and_static_boundaries(self):
+        original = restore_three_leaf_native(self.current)
+        whole = complete_block(self.current, "source_paths")
+        for name in ("ktime_set_add_safe_author_data_paths", "ktime_delta_author_data_paths"):
+            addition = "    paths.update(" + name + "(subject))\n"
+            self.assertEqual(whole.count(addition), 1)
+            self.assertLess(whole.index(addition), whole.index("    pending = list(paths)"))
+            whole = whole.replace(addition, "", 1)
+            tree = ast.parse(complete_block(self.current, name))
+            calls = {node.func.id for node in ast.walk(tree)
+                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+            self.assertFalse(calls & {"compile", "exec", "eval", "__import__"})
+        self.assertEqual(whole, complete_block(original, "source_paths"))
+        for name in ("ktime_author_data_paths", "ktime_scalars_author_data_paths",
+                     "ktime_order_author_data_paths", "locked_linux_paths"):
+            self.assertEqual(complete_block(self.current, name), complete_block(original, name))
+        expected_inputs = set(all_inputs()) | {ROOT / name for name in THREE_SOURCE_PINS}
+        expected_inputs |= {ROOT / THREE_CONTROL_PARENT["path"], ROOT / THREE_DOC}
+        self.assertEqual(set(three_inputs()), expected_inputs)
+        self.assertGreater(len(three_inputs()), len(all_inputs()))
+        self.assertEqual(static.git_blob(self.helper), THREE_STATIC_GIT)
+        self.assertEqual(check_gnu_link_command_contract(self.helper.decode())["recorded_argument_count"], 10)
+        self.assertEqual(check_campaign_alignment_contract(self.current)["scalar_only"], [0])
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_set_component_preserves_original_corpus_and_full_words(self):
+        import linux_ktime_set_v1_cases as original
+        import linux_ktime_set_v1_reference as reference
+        subject = self.subjects["ktime_set"]
+        rows = self.functions["validate_cases"](subject)
+        previous = original.selected_cases()
+        self.assertEqual(len(rows), len(previous))
+        self.assertEqual(self.functions["campaign_alignments"](subject), (0,))
+        for old, current in zip(previous, rows, strict=True):
+            self.assertEqual(current, {"id": old["id"], "entry": old["export"],
+                                      "args": tuple(old["args"]), "output_index": None})
+            self.assertEqual(subject["cases"].expected(current),
+                             (reference.expected_words(*old["args"]), old["args"]))
+        values = three_model_journal("ktime_set", subject, self.functions, rows)
+        self.assertIn((1 << 64) - 1, values)
+        limit = ((1 << 63) - 1) // 1000000000
+        for arguments, wanted in (((limit, 0), (1 << 63) - 1),
+                                  (((1 << 63), (1 << 64) - 1), (1 << 64) - 1),
+                                  (((1 << 64) - 1, 1000000000), 0)):
+            case = {"id": "set-literal", "entry": THREE_EXPORTS["ktime_set"][0],
+                    "args": tuple(arguments), "output_index": None}
+            self.assertEqual(subject["cases"].expected(case)[0], wanted)
+
+    def test_actual_add_safe_component_preserves_corpus_and_signed_partition(self):
+        import linux_ktime_add_safe_v1_cases as original
+        import linux_ktime_add_safe_v1_reference as reference
+        subject = self.subjects["ktime_add_safe"]
+        rows = self.functions["validate_cases"](subject)
+        self.assertEqual(rows, original.selected_cases())
+        self.assertEqual(len(rows), 12033)
+        self.assertEqual(self.functions["campaign_alignments"](subject), (0,))
+        for case in rows:
+            result, words = subject["cases"].expected(case)
+            self.assertEqual(result, reference.oracle(case["entry"], case["args"]))
+            self.assertEqual(words, case["args"])
+        three_model_journal("ktime_add_safe", subject, self.functions, rows)
+        entry = THREE_EXPORTS["ktime_add_safe"][0]
+        h = 1 << 63
+        for a, b, wanted in ((h, h, 0), (h, h + 1, 1), (0, h, h - 1)):
+            case = {"id": entry + ":%016x:%016x" % (a, b), "entry": entry,
+                    "args": [a, b], "output_index": None}
+            self.assertEqual(subject["cases"].expected(case)[0], wanted)
+
+    def test_actual_delta_3314_original_labels_repeats_and_raw_quotients(self):
+        import linux_ktime_delta_v1_cases as original
+        import linux_ktime_delta_v1_reference as reference
+        subject = self.subjects["ktime_delta"]
+        rows = self.functions["validate_cases"](subject)
+        old_rows = original.cases()
+        self.assertEqual(len(rows), 3314)
+        self.assertEqual(len(old_rows), len(rows))
+        self.assertEqual(self.functions["campaign_alignments"](subject), (0,))
+        for old, current in zip(old_rows, rows, strict=True):
+            self.assertEqual(current, {"id": old["id"], "category": old["category"],
+                                      "entry": old["entry"], "args": tuple(old["arguments"]),
+                                      "output_index": None})
+            result, words = subject["cases"].expected(current)
+            self.assertEqual(result, reference.expected(current["entry"], *current["args"]))
+            self.assertEqual(result, old["expected"])
+            self.assertEqual(words, tuple(old["arguments"]))
+        keys = [(row["entry"], tuple(row["args"])) for row in rows]
+        self.assertEqual(len(set(keys)), 3024)
+        self.assertEqual(len(keys) - len(set(keys)), 290)
+        values = three_model_journal("ktime_delta", subject, self.functions, rows)
+        self.assertTrue(any(value >= 1 << 63 for value in values))
+        for entry, divisor in zip(THREE_EXPORTS["ktime_delta"], (1000, 1000000), strict=True):
+            case = {"id": "delta-negative-literal", "entry": entry,
+                    "args": ((1 << 64) - divisor, 0), "output_index": None}
+            self.assertEqual(subject["cases"].expected(case), ((1 << 64) - 1, case["args"]))
+
+    def test_actual_scalar_observer_and_case_boundaries_are_not_lossy(self):
+        from types import SimpleNamespace
+        for name, subject in self.subjects.items():
+            rows = self.functions["validate_cases"](subject)
+            case = rows[len(rows) // 2]
+            result, _ = subject["cases"].expected(case)
+            observation = {"id": case["id"], "entry": case["entry"], "alignment": 0,
+                           "result": result, "arguments": self.functions["encoded_arguments"](case["args"]),
+                           "roots": []}
+            self.assertEqual(self.functions["validate_observation"](case, 0, observation, subject), 0)
+            for bad in (True, False, float(result), result ^ (1 << 32), result ^ (1 << 63), -1):
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_observation"](case, 0, dict(observation, result=bad), subject)
+            for changed in (dict(observation, alignment=1), dict(observation, roots=[{"index": 0}]),
+                            dict(observation, arguments=self.functions["encoded_arguments"](
+                                [case["args"][0] ^ (1 << 63), case["args"][1]]))):
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_observation"](case, 0, changed, subject)
+            for wrong_word in (True, False, -1, 1 << 64, 1.0, "1"):
+                changed_rows = copy.deepcopy(rows)
+                changed_rows[0]["args"] = [wrong_word, changed_rows[0]["args"][1]]
+                changed_subject = dict(subject, cases=SimpleNamespace(selected_cases=lambda: changed_rows))
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_cases"](changed_subject)
+            changed_rows = copy.deepcopy(rows)
+            changed_rows[0]["output_index"] = 0
+            changed_subject = dict(subject, cases=SimpleNamespace(selected_cases=lambda: changed_rows))
+            with self.assertRaises(AssertionError):
+                self.functions["validate_cases"](changed_subject)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
 def main():
     global OUTPUT
     parser = argparse.ArgumentParser(description=__doc__)
@@ -2223,11 +2667,14 @@ def main():
     OUTPUT = args.output.resolve()
     assert OUTPUT == args.output and not OUTPUT.is_relative_to(ROOT) and not ROOT.is_relative_to(OUTPUT)
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
-    before = snapshot()
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
-    assert suite.countTestCases() == 45
+    before = three_snapshot()
+    historical = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
+    added = unittest.defaultTestLoader.loadTestsFromTestCase(ThreeLeafIntegrationControls)
+    assert historical.countTestCases() == 45 and added.countTestCases() == 11
+    suite = unittest.TestSuite((historical, added))
+    assert suite.countTestCases() == 56
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    after = snapshot()
+    after = three_snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
     report = {"schema": "heptakernel.time64-static-admission-source-controls.v1",
               "status": "PASS" if result.wasSuccessful() else "FAIL",
@@ -2237,7 +2684,18 @@ def main():
               "source_inputs": before, "source_inputs_unchanged": True,
               "actual_forbidden_execution_events": ACTUAL_EXECUTION_EVENTS,
               "synthetic_load_event_controls_only": True,
-              "source_revision": "order-mixed-result-integration-source-r1",
+              "source_revision": "set-add-safe-delta-integration-source-r1",
+              "retained_order_whole_control_methods": 45,
+              "new_three_leaf_integration_controls": 11,
+              "historical_control_scope": "45 complete retained methods on exact byte-inverted order/native ancestors; current static helper unchanged",
+              "current_candidate_control_scope": "11 controls on actual combined native registry/data readers, three current contracts and original corpora",
+              "current_native_git": THREE_NATIVE_GIT,
+              "order_native_git": THREE_ORDER_NATIVE_GIT,
+              "pair_native_git": THREE_PAIR_NATIVE_GIT,
+              "current_static_git": THREE_STATIC_GIT,
+              "three_leaf_source_pins": THREE_SOURCE_PINS,
+              "original_leaf_and_adapter_suites_reexecuted": False,
+              "shared_full_native_closure_measured": False,
               "retained_r9_whole_control_methods": 35,
               "new_order_integration_controls": 10,
               "retained_r9_explicit_input_count": len(inputs()),
@@ -2281,7 +2739,7 @@ def main():
               "jiffies_pins": static.JIFFIES_PINS,
               "complete_frozen_r5_native_inverse": True if result.wasSuccessful() else None,
               "preserved_frozen_r5_native_git": PREVIOUS_STATIC_NATIVE_GIT,
-              "source_scope": "Retained 49-input set plus all explicit order/adapter/leaf data and full control-parent text; whole native runner remains unimported; order cases/reference are imported only for pure integer corpus checks; exact file-data readers, scalar record observer and bounded stage filesystem functions execute only in private pure-control namespaces",
+              "source_scope": "Explicit source-control inventory: retained order inputs plus three leaf source, model, lock, author-data inputs and complete control-parent text. Native module stays unimported; named pure data functions and independent models only. This count is not a measured native build closure.",
               "preserved_external_baseline_git": BASE_NATIVE_GIT,
               "preserved_external_validator_git": ORDINARY_ELF_GIT,
               "component_abis": COMPONENT_ABIS,
