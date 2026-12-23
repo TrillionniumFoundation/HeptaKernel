@@ -50,7 +50,7 @@ def parse(raw: bytes) -> dict:
     current = block = None
     for number, line in enumerate(lines[2:], 3):
         if not line:
-            continue
+            raise ValueError("empty lines are outside the locked v1 source grammar")
         fn = re.fullmatch(r"fn (" + NAME + r")\(([^()]*)\) -> \(u64\) effects\(trap\) entry\((" + NAME + r")\)", line)
         if fn:
             if current is not None or fn[1] in funcs:

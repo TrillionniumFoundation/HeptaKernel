@@ -172,7 +172,9 @@ def derive_source(inputs: dict[str, bytes]) -> bytes:
     header = "hia-asm.v1 " + PROFILE + " selfhost_elf\nexports(" + ",".join(EXPORTS) + ")\n"
     pieces = [wrapper(name, divisor) for name, divisor in zip(EXPORTS, DIVISORS)]
     pieces += [derive_helper(original, divisor) for divisor in DIVISORS]
-    return header.encode() + b"\n".join(pieces)
+    # Every function already owns its final newline. The locked v1 parser
+    # requires the next token to be fn or EOF, not an extra newline.
+    return header.encode() + b"".join(pieces)
 
 
 def inverse_report(candidate: bytes, inputs: dict[str, bytes]) -> dict:

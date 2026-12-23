@@ -176,6 +176,13 @@ class AuthorControls(unittest.TestCase):
                              {key: row[key] for key in ("bytes", "sha256", "git_blob")})
         author.verify_upstream(INPUTS)
 
+    def test_no_extra_newline_between_functions(self):
+        self.assertNotIn(b"\n\n", SOURCE)
+        original_wire_error = SOURCE.replace(b"\nend\nfn ", b"\nend\n\nfn ", 1)
+        self.assertNotEqual(original_wire_error, SOURCE)
+        with self.assertRaisesRegex(ValueError, "empty lines"):
+            parse(original_wire_error)
+
     def test_compiler_sources_are_data_not_imports(self):
         self.assertNotIn("generate_hia_selfhost", sys.modules)
         self.assertNotIn("hia_selfhost_signed", sys.modules)
