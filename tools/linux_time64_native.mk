@@ -95,7 +95,7 @@ test-linux-time64-predicates-source:
 test-linux-time64-jiffies-source:
 	$(call time64_alias_logged,jiffies-author,tools/author_linux_jiffies64_v1.py --check)
 	$(call time64_alias_logged,jiffies-models,tests/test_linux_jiffies64_v1_models.py)
-	$(call time64_alias_logged,jiffies-native-models,tests/test_linux_jiffies64_native_models.py)
+	$(call time64_alias_logged,jiffies-native-models,tests/test_linux_jiffies64_native_models.py --output "$(TIME64_NATIVE_WORK)/jiffies-native-models")
 	$(call time64_alias_logged,jiffies-observer-controls,tests/test_linux_jiffies64_native.py)
 	$(call time64_alias_logged,jiffies-linux-reference,tests/test_linux_jiffies64_linux_reference.py --output "$(TIME64_NATIVE_WORK)/jiffies-linux-reference")
 	$(call time64_alias_logged,jiffies-source,tests/test_author_linux_jiffies64_v1.py --output "$(TIME64_NATIVE_WORK)/jiffies-source")
