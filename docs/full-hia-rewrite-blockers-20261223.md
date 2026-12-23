@@ -115,6 +115,17 @@ changes, and retain seven independent wrong-algorithm witnesses. All 28 source
 inputs remain byte- and mode-identical. Compiled-object and native qualification
 for this increment remain open.
 
+The [clockevent delta2ns source increment](../validation/native-linux-clockevent-delta2ns-v1-20261223/source-r2/README.md)
+passes 19 source/model/actual-HIA-text controls over 7,278 corpus vectors,
+144 literal observations, 578 property observations and 81 complete divider
+traces. It rejects 20 semantic mutants and 20 parser mutations and retains
+strict rounding-space equality, wrapped shift overflow, zero-multiplier
+correction and the 1,000 ns minimum. The original unexecuted candidates retain
+the incorrect 704-byte metadata prediction; R2 corrects it to the independently
+checked 672-byte layout. All 24 source files remain byte- and mode-identical,
+with zero native, compiler, guest or privileged execution. Machine-object and
+clock-device integration remain open.
+
 The complete cyc2ns native capsule now preserves 311 archive members and
 53,468,656 payload bytes. The elapsed R2 host/saved capsule preserves 108 members
 and 84,455,822 payload bytes, with the 983-member object capsule explicitly
