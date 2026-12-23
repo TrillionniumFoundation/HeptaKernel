@@ -1,30 +1,13 @@
-# Clocksource elapsed: completed independent host R2
+# Clocksource elapsed ordinary host R2 and saved evidence
 
-The frozen three-object HIA build completed its independent R2 host campaign:
-25,059 supplied-value cases at offsets 0 and 1, for 50,118 attempted and returned
-public calls, with zero raised calls. One sealed library load retains all 4,932
-linked text bytes and all three export address bindings. The host compared
-9,267,250 complete input/output-root and guard bytes.
+The independent R2 public campaign completed 50,118 native calls and returned from every call without a raised exception. It used the previously admitted three-object library, loaded once through a memory file with all 15 seals. The only directly invoked entry was native_linux_clocksource_elapsed_v1. Both provider export addresses and the complete 4,932-byte loaded text were bound; provider dynamic call counts remain unknown.
 
-The original host job is 1a2a3658350-d253-13b93. Its authoritative exit is zero,
-with complete 170-byte stdout and empty stderr. The saved-data verification job
-1a2a36e8b93-d253-13c5c independently rechecked all 50,118 saved calls and the same
-root/guard bytes. It exited zero with complete 172-byte stdout and empty stderr,
-performing zero new compiler, decoder, gate, library-load or subject-call work.
+The 25,059 original cases ran at alignments 0 and 1. The complete two-root payload and guard observations, four original argument words, and started/returned journal pairs are preserved. The original observer compared 9,267,250 root and guard bytes. Saved R2 read back all 50,118 observations and 100,236 journal rows using the original independent model, with zero new compilation, decoding, gate calls, library loads, or subject calls.
 
-The four JSON files in this directory preserve the original reports and complete
-MCP request/start/status/stream responses. The complete host and replay archive
-is being prepared separately. The [object capsule](../objects-r1/README.md)
-retains the frozen source, qualification tools, build and all earlier failures.
+Source checkpoint db5347e1169ada849ca892dd94a77b06690ce454 and helper checkpoint 86749b2e3e6b570f4e230e215dc3731d3e97bde5 are unchanged. The frozen objects-r1 capsule contains all 128 physical sources, 79 declared inputs, nine qualified tools, all 150 build files and the complete source/control/build history. That capsule is an explicit external dependency at 7514990848123ccf2a757ffe5aeafdaecca94591. This pack reread all 983 external members and 29,607,968 payload bytes against original bytes and modes, binding all 287 current source, tool and build files to exact archive members. It does not duplicate or requalify compiler, gate or decoder executions.
 
-The first host launch, 1a2a3555377-d253-13a1b, remains UNKNOWN. Its later fence
-prevents future launch of that original request and does not establish past
-execution or current process quiescence. That request was never replayed.
-R2 uses a distinct output, temporary directory and idempotency identity; its
-actual result does not replace the unknown history.
+Original host-r1 identity 1a2a3555377-d253-13a1b retains historical outcome UNKNOWN and unknown call count. Its purpose-built fence prevents later execution of the original request but does not certify historical quiescence or reverse effects. The original key was never replayed. R2 has separate output, temporary directory, request and identity. No zero-call, failed-call or PASS credit is assigned to the unknown campaign.
 
-Only the public elapsed entry was called directly. Provider direct calls are
-zero; dynamic provider call counts were not instrumented and remain unknown.
-This campaign validates supplied values and exclusive buffers. Full Linux
-acceptance remains HOLD; clock-device acquisition, timekeeper state and syscall
-integration have their own remaining obligations.
+This archive contains 108 regular members and 84,455,822 payload bytes: complete host-r2 and replay-r2 artifacts, observations, journal, phase records, both request preparations, original requests and authoritative terminal records, full streams and corresponding durable job files. Every member was read back against original bytes and mode. Original JSON/JSONL encodings and full 64-bit integer values are preserved. Tar ownership names and timestamps alone are normalized. The four separately published original host/saved report/command JSON files remain unchanged.
+
+Packaging performs file, hash, archive and existing-record structural checks only. It imports no project code and reruns no model, test, compiler, decoder, gate, library load or native call. This is supplied-value conformance; no clock hardware, privileged operation, guest, default-runtime integration or full Linux acceptance is claimed. Full Linux acceptance remains HOLD.

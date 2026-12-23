@@ -106,6 +106,23 @@ passes 24 source/model/actual-HIA-text controls, 2,178 corpus vectors,
 shift-zero fallback with the final shift-one quotient. This source qualification
 adds no native, clock-hardware or syscall execution.
 
+The [clocksource limits source increment](../validation/native-linux-clocksource-limits-v1-20261223/source-r1/README.md)
+adds maximum-adjustment, maximum-raw-delta and safe-nanosecond-range helpers.
+All 26 source/model/actual-HIA-text controls pass over 4,910 corpus vectors,
+83 literal observations, 81 complete divider traces and 233 property observations.
+The checks reject 22 semantic mutants, 22 parser mutations and six source/pin/mode
+changes, and retain seven independent wrong-algorithm witnesses. All 28 source
+inputs remain byte- and mode-identical. Compiled-object and native qualification
+for this increment remain open.
+
+The complete cyc2ns native capsule now preserves 311 archive members and
+53,468,656 payload bytes. The elapsed R2 host/saved capsule preserves 108 members
+and 84,455,822 payload bytes, with the 983-member object capsule explicitly
+bound as its source/tool/build dependency. Both preserve original wide-integer
+observations, full process streams and per-member byte/mode readback. Packaging
+does not add native execution or resolve the first elapsed launch's UNKNOWN
+history.
+
 The [earlier remote time64 checkpoint](../validation/linux-time64-ci-d2fecbfd-20261223/README.md)
 retains nine successful workflow jobs at `d2fecbfd`. The subsequent
 [13-component checkpoint](../validation/linux-time64-ci-90ea03b1-20261223/README.md)

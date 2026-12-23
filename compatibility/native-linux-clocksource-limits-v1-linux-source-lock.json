@@ -1,0 +1,181 @@
+{
+  "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "definitions": {
+    "clocks_calc_max_nsecs": {
+      "bytes": 877,
+      "git_blob": "4ca139f92894c1b7b5587f1b6e0f85b4551dcbcf",
+      "origin_path": "kernel/time/clocksource.c",
+      "sha256": "a40c71cc0277a4a3d1f495f754de76ef17b47c45198391909562acc3b1828c96",
+      "text": "u64 clocks_calc_max_nsecs(u32 mult, u32 shift, u32 maxadj, u64 mask, u64 *max_cyc)\n{\n\tu64 max_nsecs, max_cycles;\n\n\t/*\n\t * Calculate the maximum number of cycles that we can pass to the\n\t * cyc2ns() function without overflowing a 64-bit result.\n\t */\n\tmax_cycles = ULLONG_MAX;\n\tdo_div(max_cycles, mult+maxadj);\n\n\t/*\n\t * The actual maximum number of cycles we can defer the clocksource is\n\t * determined by the minimum of max_cycles and mask.\n\t * Note: Here we subtract the maxadj to make sure we don't sleep for\n\t * too long if there's a large negative adjustment.\n\t */\n\tmax_cycles = min(max_cycles, mask);\n\tmax_nsecs = clocksource_cyc2ns(max_cycles, mult - maxadj, shift);\n\n\t/* return the max_cycles value as well if requested */\n\tif (max_cyc)\n\t\t*max_cyc = max_cycles;\n\n\t/* Return 50% of the actual maximum, so we can detect bad values */\n\tmax_nsecs >>= 1;\n\n\treturn max_nsecs;\n}"
+    },
+    "clocksource_cyc2ns": {
+      "bytes": 113,
+      "git_blob": "54e95c6c68fd9347294bf2f32bc56c7bc1894001",
+      "origin_path": "include/linux/clocksource.h",
+      "sha256": "05a595d2513661dc505db898f9dd5b60a1a7017e08edb467d0f1cd7afc9f0c9a",
+      "text": "static inline s64 clocksource_cyc2ns(u64 cycles, u32 mult, u32 shift)\n{\n\treturn ((u64) cycles * mult) >> shift;\n}"
+    },
+    "clocksource_max_adjustment": {
+      "bytes": 220,
+      "git_blob": "96a42cd4f82cefe2f147c31f0f6047dbd94f7c10",
+      "origin_path": "kernel/time/clocksource.c",
+      "sha256": "08ad86990676e7d621b90d2a3bc89fa4c8219b73112ca4b437195f4488bf6eb6",
+      "text": "static u32 clocksource_max_adjustment(struct clocksource *cs)\n{\n\tu64 ret;\n\t/*\n\t * We won't try to correct for more than 11% adjustments (110,000 ppm),\n\t */\n\tret = (u64)cs->mult * 11;\n\tdo_div(ret,100);\n\treturn (u32)ret;\n}"
+    },
+    "clocksource_update_max_deferment": {
+      "bytes": 508,
+      "git_blob": "b02390c80863fd5220b8ed93fa8369375f51f504",
+      "origin_path": "kernel/time/clocksource.c",
+      "sha256": "2a8a647c75da0855941061ef7d0be09d2eb4ffb17260c62d5146213957795768",
+      "text": "static inline void clocksource_update_max_deferment(struct clocksource *cs)\n{\n\tcs->max_idle_ns = clocks_calc_max_nsecs(cs->mult, cs->shift,\n\t\t\t\t\t\tcs->maxadj, cs->mask,\n\t\t\t\t\t\t&cs->max_cycles);\n\n\t/*\n\t * Threshold for detecting negative motion in clocksource_delta().\n\t *\n\t * Allow for 0.875 of the counter width so that overly long idle\n\t * sleeps, which go slightly over mask/2, do not trigger the\n\t * negative motion detection.\n\t */\n\tcs->max_raw_delta = (cs->mask >> 1) + (cs->mask >> 2) + (cs->mask >> 3);\n}"
+    }
+  },
+  "files": [
+    {
+      "bytes": 3113,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/arch/x86/include/asm/div64.h",
+      "mode": 420,
+      "origin_path": "arch/x86/include/asm/div64.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/arch/x86/include/asm/div64.h",
+      "repository": "torvalds/linux",
+      "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb"
+    },
+    {
+      "bytes": 321,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "arch/x86/include/uapi/asm/bitsperlong.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    {
+      "bytes": 1466,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/asm-generic/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    {
+      "bytes": 6173,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "25e7b4b58dcf55a395b9db72e01f2cd220da58a0",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/asm-generic/div64.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/div64.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/asm-generic/div64.h",
+      "repository": "torvalds/linux",
+      "sha256": "288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9"
+    },
+    {
+      "bytes": 863,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/asm-generic/int-ll64.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/asm-generic/int-ll64.h",
+      "repository": "torvalds/linux",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    {
+      "bytes": 11900,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/linux/clocksource.h",
+      "mode": 420,
+      "origin_path": "include/linux/clocksource.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/linux/clocksource.h",
+      "repository": "torvalds/linux",
+      "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97"
+    },
+    {
+      "bytes": 7039,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/linux/types.h",
+      "mode": 420,
+      "origin_path": "include/linux/types.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/linux/types.h",
+      "repository": "torvalds/linux",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    {
+      "bytes": 1107,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "include/uapi/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    {
+      "bytes": 879,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/int-ll64.h",
+      "mode": 420,
+      "origin_path": "include/uapi/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/uapi/asm-generic/int-ll64.h",
+      "repository": "torvalds/linux",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    {
+      "bytes": 2035,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/include/uapi/linux/types.h",
+      "mode": 420,
+      "origin_path": "include/uapi/linux/types.h",
+      "path": "tests/linux_reference/clocksource_limits_locked/include/uapi/linux/types.h",
+      "repository": "torvalds/linux",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    },
+    {
+      "bytes": 44001,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "58c0ca11cdc5a5923632c9ef10e0a9f7cf798fb5",
+      "local_path": "tests/linux_reference/clocksource_limits_locked/kernel/time/clocksource.c",
+      "mode": 420,
+      "origin_path": "kernel/time/clocksource.c",
+      "path": "tests/linux_reference/clocksource_limits_locked/kernel/time/clocksource.c",
+      "repository": "torvalds/linux",
+      "sha256": "b5000d02b088d5e6c72a2059d81499daeed0bb488e26e4cbbd7f8364ed89a217"
+    }
+  ],
+  "preserved_inputs": [
+    {
+      "bytes": 5278,
+      "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd",
+      "mode": 420,
+      "path": "tests/fixtures/linux_clocksource_limits_v1/linux_ktime_units_v1.hepta.txt",
+      "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d"
+    },
+    {
+      "bytes": 4436,
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+    }
+  ],
+  "repository": "torvalds/linux",
+  "schema": "heptakernel.linux-clocksource-limits-v1-source-lock.v1",
+  "scope": "Complete selected semantic, integer-type, word-size and division-definition files, not a recursive C build closure.",
+  "selection": {
+    "BITS_PER_LONG": 64,
+    "CONFIG_64BIT": true,
+    "abi": "LP64",
+    "architecture": "x86_64"
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "admission_order": [
+    "exact output length 16",
+    "normalized shift <64",
+    "normalized denominator nonzero",
+    "bounded 64-round division",
+    "unsigned minimum with mask",
+    "wrapped product then two logical shifts",
+    "sixteen byte stores"
+  ],
+  "commit": "Admission-before-write; sixteen stores are not a hardware-atomic transaction.",
+  "default_runtime_integrated": false,
+  "export_count": 3,
+  "exports": [
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_clocksource_max_adjustment_v1",
+      "parameter_codes": [
+        1
+      ],
+      "parameters": [
+        "raw_mult:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 1
+    },
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_clocksource_max_raw_delta_v1",
+      "parameter_codes": [
+        1
+      ],
+      "parameters": [
+        "mask:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 1
+    },
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_clocks_max_nsecs_v1",
+      "parameter_codes": [
+        1,
+        1,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_mult:u64",
+        "raw_shift:u64",
+        "raw_maxadj:u64",
+        "mask:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-clocksource-limits-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-clocksource-limits-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "normalization": {
+    "conversion_product": "max_cycles times difference modulo 2^64",
+    "difference": "(mult - maxadj) modulo 2^32",
+    "maxadj": "raw_maxadj modulo 2^32",
+    "mult": "raw_mult modulo 2^32",
+    "shift": "raw_shift modulo 2^32",
+    "sum": "(mult + maxadj) modulo 2^32"
+  },
+  "optional_pointer_mapping": "The value adapter always returns both values through one exact 16-byte mutable output; the C optional max_cyc pointer is represented by ignoring the second returned word when not needed.",
+  "output": {
+    "byte_order": "little",
+    "bytes": 16,
+    "entry": "native_linux_clocks_max_nsecs_v1",
+    "failure_errno": -22,
+    "failure_return_u64": "18446744073709551594",
+    "layout": [
+      {
+        "bytes": 8,
+        "name": "max_nsecs",
+        "offset": 0
+      },
+      {
+        "bytes": 8,
+        "name": "max_cycles",
+        "offset": 8
+      }
+    ],
+    "success_status": 0
+  },
+  "preconditions": [
+    "The complete mutable view is resident and exclusively owned for the call."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "draft_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-clocksource-limits-v1-abi.v1",
+  "source": "src/linux_clocksource_limits_v1.hepta",
+  "source_counts": {
+    "blocks": 14,
+    "functions": 4,
+    "instructions": 150
+  },
+  "source_identity": {
+    "bytes": 9449,
+    "git_blob": "ae58e8cb1be90044fba17f7ab44b910e8e2701b5",
+    "sha256": "bf02be46a6e217cbae3748d4bbd839aa98e6e7d8c927ac071e17bbc3fb9a4a0f"
+  }
+}

@@ -1,0 +1,174 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_clocksource_max_adjustment_v1,native_linux_clocksource_max_raw_delta_v1,native_linux_clocks_max_nsecs_v1)
+fn native_linux_clocksource_max_adjustment_v1(raw_mult:u64) -> (u64) effects(trap) entry(start)
+block start(raw_mult:u64)
+  u32_mask:u64 = const() {"value":4294967295}
+  mult:u64 = bit.and(raw_mult,u32_mask)
+  factor:u64 = const() {"value":11}
+  numerator:u64 = int.mul.wrap(mult,factor)
+  denominator:u64 = const() {"value":100}
+  result:u64 = call(numerator,denominator) {"function":"clocksource_limits_div_u64_u32"}
+  ret(result)
+end
+fn native_linux_clocksource_max_raw_delta_v1(mask:u64) -> (u64) effects(trap) entry(start)
+block start(mask:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  half:u64 = int.shr.checked(mask,one)
+  quarter:u64 = int.shr.checked(mask,two)
+  eighth:u64 = int.shr.checked(mask,three)
+  partial:u64 = int.add.wrap(half,quarter)
+  result:u64 = int.add.wrap(partial,eighth)
+  ret(result)
+end
+fn native_linux_clocks_max_nsecs_v1(raw_mult:u64,raw_shift:u64,raw_maxadj:u64,mask:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_mult:u64,raw_shift:u64,raw_maxadj:u64,mask:u64,output:mutbuf)
+  output_length:usize = buffer.len(output)
+  exact_length:usize = const() {"value":16}
+  correct_shape:bool = compare.eq(output_length,exact_length)
+  branch correct_shape normalize(raw_mult,raw_shift,raw_maxadj,mask,output) invalid()
+block normalize(input_mult:u64,input_shift:u64,input_maxadj:u64,input_mask:u64,checked_output:mutbuf)
+  u32_mask:u64 = const() {"value":4294967295}
+  normalized_mult:u64 = bit.and(input_mult,u32_mask)
+  normalized_shift:u64 = bit.and(input_shift,u32_mask)
+  normalized_maxadj:u64 = bit.and(input_maxadj,u32_mask)
+  shift_limit:u64 = const() {"value":64}
+  shift_valid:bool = compare.lt(normalized_shift,shift_limit)
+  branch shift_valid denominator(normalized_mult,normalized_shift,normalized_maxadj,input_mask,checked_output) invalid()
+block denominator(mult:u64,shift:u64,maxadj:u64,full_mask:u64,denom_output:mutbuf)
+  word_mask:u64 = const() {"value":4294967295}
+  zero:u64 = const() {"value":0}
+  raw_sum:u64 = int.add.wrap(mult,maxadj)
+  divisor:u64 = bit.and(raw_sum,word_mask)
+  raw_difference:u64 = int.sub.wrap(mult,maxadj)
+  effective_mult:u64 = bit.and(raw_difference,word_mask)
+  denominator_valid:bool = compare.gt(divisor,zero)
+  branch denominator_valid bound(divisor,effective_mult,shift,full_mask,denom_output) invalid()
+block bound(bound_divisor:u64,bound_mult:u64,bound_shift:u64,bound_mask:u64,bound_output:mutbuf)
+  maximum_word:u64 = const() {"value":18446744073709551615}
+  maximum_cycles:u64 = call(maximum_word,bound_divisor) {"function":"clocksource_limits_div_u64_u32"}
+  clip_to_mask:bool = compare.gt(maximum_cycles,bound_mask)
+  branch clip_to_mask calculate(bound_mask,bound_mult,bound_shift,bound_output) calculate(maximum_cycles,bound_mult,bound_shift,bound_output)
+block calculate(result_cycles:u64,result_mult:u64,result_shift:u64,result_output:mutbuf)
+  conversion_product:u64 = int.mul.wrap(result_cycles,result_mult)
+  full_nsecs:u64 = int.shr.checked(conversion_product,result_shift)
+  half_shift:u64 = const() {"value":1}
+  result_nsecs:u64 = int.shr.checked(full_nsecs,half_shift)
+  address_0:usize = const() {"value":0}
+  byte_shift_0:u64 = const() {"value":0}
+  shifted_0:u64 = int.shr.checked(result_nsecs,byte_shift_0)
+  octet_0:u8 = int.cast(shifted_0) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_0,octet_0)
+  address_1:usize = const() {"value":1}
+  byte_shift_1:u64 = const() {"value":8}
+  shifted_1:u64 = int.shr.checked(result_nsecs,byte_shift_1)
+  octet_1:u8 = int.cast(shifted_1) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_1,octet_1)
+  address_2:usize = const() {"value":2}
+  byte_shift_2:u64 = const() {"value":16}
+  shifted_2:u64 = int.shr.checked(result_nsecs,byte_shift_2)
+  octet_2:u8 = int.cast(shifted_2) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_2,octet_2)
+  address_3:usize = const() {"value":3}
+  byte_shift_3:u64 = const() {"value":24}
+  shifted_3:u64 = int.shr.checked(result_nsecs,byte_shift_3)
+  octet_3:u8 = int.cast(shifted_3) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_3,octet_3)
+  address_4:usize = const() {"value":4}
+  byte_shift_4:u64 = const() {"value":32}
+  shifted_4:u64 = int.shr.checked(result_nsecs,byte_shift_4)
+  octet_4:u8 = int.cast(shifted_4) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_4,octet_4)
+  address_5:usize = const() {"value":5}
+  byte_shift_5:u64 = const() {"value":40}
+  shifted_5:u64 = int.shr.checked(result_nsecs,byte_shift_5)
+  octet_5:u8 = int.cast(shifted_5) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_5,octet_5)
+  address_6:usize = const() {"value":6}
+  byte_shift_6:u64 = const() {"value":48}
+  shifted_6:u64 = int.shr.checked(result_nsecs,byte_shift_6)
+  octet_6:u8 = int.cast(shifted_6) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_6,octet_6)
+  address_7:usize = const() {"value":7}
+  byte_shift_7:u64 = const() {"value":56}
+  shifted_7:u64 = int.shr.checked(result_nsecs,byte_shift_7)
+  octet_7:u8 = int.cast(shifted_7) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_7,octet_7)
+  address_8:usize = const() {"value":8}
+  byte_shift_8:u64 = const() {"value":0}
+  shifted_8:u64 = int.shr.checked(result_cycles,byte_shift_8)
+  octet_8:u8 = int.cast(shifted_8) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_8,octet_8)
+  address_9:usize = const() {"value":9}
+  byte_shift_9:u64 = const() {"value":8}
+  shifted_9:u64 = int.shr.checked(result_cycles,byte_shift_9)
+  octet_9:u8 = int.cast(shifted_9) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_9,octet_9)
+  address_10:usize = const() {"value":10}
+  byte_shift_10:u64 = const() {"value":16}
+  shifted_10:u64 = int.shr.checked(result_cycles,byte_shift_10)
+  octet_10:u8 = int.cast(shifted_10) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_10,octet_10)
+  address_11:usize = const() {"value":11}
+  byte_shift_11:u64 = const() {"value":24}
+  shifted_11:u64 = int.shr.checked(result_cycles,byte_shift_11)
+  octet_11:u8 = int.cast(shifted_11) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_11,octet_11)
+  address_12:usize = const() {"value":12}
+  byte_shift_12:u64 = const() {"value":32}
+  shifted_12:u64 = int.shr.checked(result_cycles,byte_shift_12)
+  octet_12:u8 = int.cast(shifted_12) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_12,octet_12)
+  address_13:usize = const() {"value":13}
+  byte_shift_13:u64 = const() {"value":40}
+  shifted_13:u64 = int.shr.checked(result_cycles,byte_shift_13)
+  octet_13:u8 = int.cast(shifted_13) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_13,octet_13)
+  address_14:usize = const() {"value":14}
+  byte_shift_14:u64 = const() {"value":48}
+  shifted_14:u64 = int.shr.checked(result_cycles,byte_shift_14)
+  octet_14:u8 = int.cast(shifted_14) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_14,octet_14)
+  address_15:usize = const() {"value":15}
+  byte_shift_15:u64 = const() {"value":56}
+  shifted_15:u64 = int.shr.checked(result_cycles,byte_shift_15)
+  octet_15:u8 = int.cast(shifted_15) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_15,octet_15)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  errno_einval:u64 = const() {"value":18446744073709551594}
+  ret(errno_einval)
+end
+fn clocksource_limits_div_u64_u32(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)
+  branch takes_one subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate) keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
