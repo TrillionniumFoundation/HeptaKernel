@@ -1,0 +1,147 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_task_pair_image_snapshot_v1)
+fn native_task_pair_image_snapshot_v1(code:readbuf,data:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(code:readbuf,data:readbuf,work:mutbuf)
+  code_length:usize = buffer.len(code)
+  data_length:usize = buffer.len(data)
+  work_length:usize = buffer.len(work)
+  code_size:usize = const() {"value":4096}
+  data_size:usize = const() {"value":16384}
+  work_size:usize = const() {"value":24576}
+  code_ok:bool = compare.eq(code_length,code_size)
+  data_ok:bool = compare.eq(data_length,data_size)
+  work_ok:bool = compare.eq(work_length,work_size)
+  first_ok:bool = bool.and(code_ok,data_ok)
+  shape_ok:bool = bool.and(first_ok,work_ok)
+  branch shape_ok fresh(code,data,work) invalid()
+block fresh(fc:readbuf,fd:readbuf,fw:mutbuf)
+  empty:bool = call(fw) {"function":"snapshot_empty"}
+  branch empty copy(fc,fd,fw) busy()
+block copy(cc:readbuf,cd:readbuf,cw:mutbuf)
+  code_offset:usize = const() {"value":4096}
+  code_done:u64 = call(cc,cw,code_offset) {"function":"snapshot_copy"}
+  data_offset:usize = const() {"value":8192}
+  data_done:u64 = call(cd,cw,data_offset) {"function":"snapshot_copy"}
+  at_1:usize = const() {"value":8}
+  value_1:u64 = const() {"value":1}
+  stored_1:u64 = call(cw,at_1,value_1) {"function":"snapshot_put"}
+  at_2:usize = const() {"value":16}
+  value_2:u64 = const() {"value":24576}
+  stored_2:u64 = call(cw,at_2,value_2) {"function":"snapshot_put"}
+  at_3:usize = const() {"value":24}
+  value_3:u64 = const() {"value":20480}
+  stored_3:u64 = call(cw,at_3,value_3) {"function":"snapshot_put"}
+  at_4:usize = const() {"value":32}
+  value_4:u64 = const() {"value":4096}
+  stored_4:u64 = call(cw,at_4,value_4) {"function":"snapshot_put"}
+  at_5:usize = const() {"value":40}
+  value_5:u64 = const() {"value":8192}
+  stored_5:u64 = call(cw,at_5,value_5) {"function":"snapshot_put"}
+  at_6:usize = const() {"value":48}
+  value_6:u64 = const() {"value":4096}
+  stored_6:u64 = call(cw,at_6,value_6) {"function":"snapshot_put"}
+  at_7:usize = const() {"value":56}
+  value_7:u64 = const() {"value":16384}
+  stored_7:u64 = call(cw,at_7,value_7) {"function":"snapshot_put"}
+  at_8:usize = const() {"value":64}
+  value_8:u64 = const() {"value":5}
+  stored_8:u64 = call(cw,at_8,value_8) {"function":"snapshot_put"}
+  at_9:usize = const() {"value":72}
+  value_9:u64 = const() {"value":0}
+  stored_9:u64 = call(cw,at_9,value_9) {"function":"snapshot_put"}
+  at_10:usize = const() {"value":80}
+  value_10:u64 = const() {"value":0}
+  stored_10:u64 = call(cw,at_10,value_10) {"function":"snapshot_put"}
+  at_11:usize = const() {"value":88}
+  value_11:u64 = const() {"value":0}
+  stored_11:u64 = call(cw,at_11,value_11) {"function":"snapshot_put"}
+  at_12:usize = const() {"value":96}
+  value_12:u64 = const() {"value":0}
+  stored_12:u64 = call(cw,at_12,value_12) {"function":"snapshot_put"}
+  at_13:usize = const() {"value":104}
+  value_13:u64 = const() {"value":0}
+  stored_13:u64 = call(cw,at_13,value_13) {"function":"snapshot_put"}
+  at_14:usize = const() {"value":112}
+  value_14:u64 = const() {"value":0}
+  stored_14:u64 = call(cw,at_14,value_14) {"function":"snapshot_put"}
+  at_15:usize = const() {"value":120}
+  value_15:u64 = const() {"value":0}
+  stored_15:u64 = call(cw,at_15,value_15) {"function":"snapshot_put"}
+  at_0:usize = const() {"value":0}
+  value_0:u64 = const() {"value":3544421148157759560}
+  stored_0:u64 = call(cw,at_0,value_0) {"function":"snapshot_put"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  bad_shape:u64 = const() {"value":18446744073709551594}
+  ret(bad_shape)
+block busy()
+  not_fresh:u64 = const() {"value":18446744073709551600}
+  ret(not_fresh)
+end
+fn snapshot_empty(work:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(work:mutbuf)
+  first:usize = const() {"value":0}
+  jump scan(work,first)
+block scan(w:mutbuf,i:usize)
+  size:usize = const() {"value":24576}
+  more:bool = compare.lt(i,size)
+  branch more byte(w,i) yes()
+block byte(wb:mutbuf,ib:usize)
+  value:u8 = buffer.load(wb,ib)
+  zero:u8 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  branch empty next(wb,ib) no()
+block next(wn:mutbuf,inext:usize)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(inext,one)
+  jump scan(wn,following)
+block yes()
+  yes_value:bool = const() {"value":true}
+  ret(yes_value)
+block no()
+  no_value:bool = const() {"value":false}
+  ret(no_value)
+end
+fn snapshot_copy(source:readbuf,destination:mutbuf,offset:usize) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,destination:mutbuf,offset:usize)
+  first:usize = const() {"value":0}
+  size:usize = buffer.len(source)
+  jump scan(source,destination,offset,first,size)
+block scan(s:readbuf,d:mutbuf,o:usize,i:usize,n:usize)
+  more:bool = compare.lt(i,n)
+  branch more byte(s,d,o,i,n) done()
+block byte(sb:readbuf,db:mutbuf,ob:usize,ib:usize,nb:usize)
+  value:u8 = buffer.load(sb,ib)
+  target:usize = int.add.wrap(ob,ib)
+  _ = buffer.store(db,target,value)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(ib,one)
+  jump scan(sb,db,ob,following,nb)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn snapshot_put(root:mutbuf,at:usize,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(root:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump scan(root,at,value,first)
+block scan(r:mutbuf,a:usize,v:u64,i:usize)
+  eight:usize = const() {"value":8}
+  more:bool = compare.lt(i,eight)
+  branch more byte(r,a,v,i) done()
+block byte(rb:mutbuf,ab:usize,vb:u64,ib:usize)
+  eight_bits:usize = const() {"value":8}
+  shift_size:usize = int.mul.wrap(ib,eight_bits)
+  shift:u64 = int.cast(shift_size) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(vb,shift)
+  value_byte:u8 = int.cast(shifted) {"mode":"wrap"}
+  target:usize = int.add.wrap(ab,ib)
+  _ = buffer.store(rb,target,value_byte)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(ib,one)
+  jump scan(rb,ab,vb,following)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end
