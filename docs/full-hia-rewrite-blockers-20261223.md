@@ -127,8 +127,10 @@ The [independent elapsed CI entry](../validation/linux-clocksource-elapsed-ci-20
 passes all 33 existing source/native-support tests through its new isolated
 runner. Its Make dry run expands source controls, fixed-tool restoration,
 three-object admission, guarded host execution and saved replay in sequence.
-Remote workflow acceptance remains tied to the exact subsequently published
-candidate.
+The [exact remote push at 22e35168](../validation/linux-clocksource-elapsed-ci-22e35168-20261222/README.md)
+now passes all 33 source controls, qualified-tool restoration, three-object build,
+50,118 public calls, 50,118 saved rechecks and complete artifact upload.
+The remote result retains its own execution identity and original complete log.
 
 The [earlier remote time64 checkpoint](../validation/linux-time64-ci-d2fecbfd-20261223/README.md)
 retains nine successful workflow jobs at `d2fecbfd`. The subsequent
