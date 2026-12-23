@@ -45,6 +45,12 @@ sealed object before GNU ld links it; no Python routine emits subject machine co
 
 Every exported symbol is bound to the original whole object text and metadata.
 The resulting shared object has no external relocation or undefined provider.
+The shared ordinary-ELF reader also binds the loader's program headers, dynamic
+table, dynamic symbols, string table and lookup table to the checked regions.
+It rejects initialization hooks, IFUNC symbols, foreign dependencies, unknown
+dynamic tags, substituted symbol addresses and extra or writable executable
+segments before host loading. Twelve offline fixture mutations exercise this
+boundary without loading the fixture.
 The original objdump input, stdout, stderr, arguments and exit code are retained.
 All exported call graphs use the existing stack analyzer and unchanged policy:
 
@@ -123,6 +129,11 @@ actual calls passed, and independent saved replays checked the same observations
 without new execution. Each R3 build records 79 source inputs. These final totals
 count each component's final campaign once; earlier campaigns and probe calls are
 preserved separately rather than added to coverage.
+
+The subsequent R4 campaigns apply the loader-metadata checks to fresh builds of
+both components. All 9,266 final host calls and their zero-execution replays pass
+again, now with 80 source inputs per build. The retained R4 archive and manifest
+record these results without adding repeated calls to functional coverage.
 
 These components operate on supplied values, not clock hardware, kernel timekeeping,
 user pointers or syscall dispatch. The stack bounds apply to standalone exports,

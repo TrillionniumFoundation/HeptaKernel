@@ -7,6 +7,7 @@ TIME64_NATIVE_DISJOINT_DIR ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-too
 .PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
 
 check-linux-time64-native-controls:
+	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_hia_ordinary_elf.py
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_time64_native.py
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_time64_native_replay_controls.py
 

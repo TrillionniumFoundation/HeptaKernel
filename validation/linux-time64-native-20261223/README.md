@@ -90,3 +90,23 @@ exited 2. The original error streams and corrected successful run are both
 retained. The R3 totals replace earlier campaigns for current qualification;
 they do not multiply coverage by adding repeated runs. `strict-replay-manifest.json`
 records the final evidence identity. Full Linux acceptance remains HOLD.
+
+## Loader metadata admission and R4 campaigns
+
+The shared ordinary ELF reader now checks the metadata actually used by the
+dynamic loader, including `PT_DYNAMIC`, `.dynsym`, symbol visibility and values,
+the exact string/hash tables, executable segment bounds and the absence of
+constructor/IFUNC/dependency hooks. Twelve offline controls retain a known
+ordinary library and reject mutations without loading it.
+
+`loader-evidence.tar.xz` contains fresh R4 values and arithmetic builds, native
+observations, saved replays and original control logs. Each build binds 80 source
+inputs. Values pass 4,436 calls and arithmetic passes 4,830 calls, with the same
+complete root/guard totals and standalone stack requirements recorded above.
+Each saved replay adds zero subject calls, library loads, compilers or decoders.
+
+The archive has 219 regular members and 17,647,085 uncompressed bytes; every
+member was compared with its original bytes and mode. Its size is 399,620 bytes
+and SHA256 is `6aa91fb4cf1853689e3486713b2a9bae88e35e46b3cc098fb57cd835819cfb79`.
+The manifest is `loader-manifest.json`. R4 is the current shared-runner result;
+R1–R3 retain their historical source snapshots and are not double-counted.

@@ -28,6 +28,7 @@ sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools")]
 import bootstrap_hia_link_disjoint as disjoint
 import build_hia_linux_vfs_dispatch as linking
 import check_stack_unsigned_core_arithmetic as stack
+import hia_ordinary_elf as ordinary_elf
 from hia_link_scalar_support import elf
 from hia_link_views_support import abi_records, bundle, parameter_ffi
 from hia_object_snapshot import sealed_objects, verify_originals
@@ -203,6 +204,7 @@ def inspect_object(path, subject):
 def text_binding(object_path, library_path, subject):
     original, exports = inspect_object(object_path, subject)
     linked = elf(Path(library_path).read_bytes())
+    ordinary_elf.validate(Path(library_path).read_bytes(), linked, list(exports))
     assert struct.unpack_from("<HHI", Path(library_path).read_bytes(), 16) == (3, 62, 1)
     section = linked["sections"][".text"]
     bases = {linked["symbols"][name]["value"] - row["value"] for name, row in exports.items()}
