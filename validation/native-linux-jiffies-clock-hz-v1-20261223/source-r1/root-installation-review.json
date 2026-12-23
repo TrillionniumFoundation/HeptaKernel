@@ -1,0 +1,69 @@
+{
+  "schema": "heptakernel.root-clock-installation-review.v1",
+  "job_id": "1a2a4ef5f79-d253-16287",
+  "original_request_git_blob": "699871c69fc4dee62a724a30f7f9bc4aa3e2a7db",
+  "original_installation_report_git_blob": "a21d90eeaf6ca5c719102b93be6e9c99bc6ed453",
+  "independent_original_records_git_blob": "024fad7ee718b8f838edcd012abaa82b06a82675",
+  "root_original_caller_start_response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"import ast\\nimport hashlib\\nimport json\\nimport os\\nfrom pathlib import Path\\nimport stat\\nimport sys\\n\\ndef require(ok, message):\\n    if not ok:\\n        raise ValueError(message)\\n\\ndef identify(raw):\\n    return {\\\"bytes\\\": len(raw), \\\"sha256\\\": hashlib.sha256(raw).hexdigest(),\\n            \\\"git_blob\\\": hashlib.sha1(b\\\"blob \\\" + str(len(raw)).encode() + b\\\"\\\\0\\\" + raw).hexdigest()}\\n\\ndef boundary(event, args):\\n    if (event in (\\\"subprocess.Popen\\\", \\\"os.system\\\", \\\"os.fork\\\", \\\"os.forkpty\\\",\\n                  \\\"os.posix_spawn\\\", \\\"os.posix_spawnp\\\", \\\"pty.spawn\\\") or\\n            event.startswith((\\\"os.exec\\\", \\\"os.spawn\\\", \\\"ctypes.\\\", \\\"socket.\\\"))):\\n        raise PermissionError(\\\"pure I/O preparation boundary: \\\" + event)\\n\\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode, \\\"required -I -S -B\\\")\\nsys.addaudithook(boundary)\\nraw = sys.stdin.buffer.read(1048577)\\nrequire(len(raw) <= 1048576, \\\"bounded original stdin\\\")\\nrequire(hashlib.sha256(raw).hexdigest() == \\\"eff0887513fe90ef81a7d33d2f19b7c9be2a18bcf68ed3e9e15bba73d397cbb4\\\",\\n        \\\"exact installation input\\\")\\nconfig = json.loads(raw)\\nbase = Path(config[\\\"base\\\"])\\nrequire(base.is_absolute() and base.resolve() == base and base.parent.is_dir()\\n        and not base.exists(), \\\"fresh canonical private base\\\")\\nexpected_names = {\\n    \\\"review-preparation-r1/selection.json\\\", \\\"review-preparation-r1/source-bundle.json\\\",\\n    \\\"review-preparation-r1/source-audit.py\\\", \\\"review-preparation-r1/prepare.py\\\",\\n    \\\"review-preparation-r1/exact-source-controls-request.NOT-EXECUTED.json\\\"}\\nrequire({row[\\\"path\\\"] for row in config[\\\"files\\\"]} == expected_names and len(config[\\\"files\\\"]) == 5,\\n        \\\"only five exact review files\\\")\\nbase.mkdir(mode=0o700)\\nobserved = {}\\nfor row in config[\\\"files\\\"]:\\n    relative = Path(row[\\\"path\\\"])\\n    require(not relative.is_absolute() and \\\"..\\\" not in relative.parts and\\n            relative.as_posix() == row[\\\"path\\\"], \\\"canonical relative path\\\")\\n    target = base / relative\\n    content = row[\\\"content\\\"].encode(\\\"utf-8\\\")\\n    require(identify(content) == {k: row[k] for k in (\\\"bytes\\\", \\\"sha256\\\", \\\"git_blob\\\")}\\n            and row[\\\"mode\\\"] == 0o644, \\\"complete frozen file identity\\\")\\n    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)\\n    with target.open(\\\"xb\\\") as stream:\\n        stream.write(content)\\n    target.chmod(row[\\\"mode\\\"])\\n    status = target.lstat()\\n    require(stat.S_ISREG(status.st_mode) and status.st_nlink == 1 and\\n            stat.S_IMODE(status.st_mode) == row[\\\"mode\\\"] and target.resolve() == target,\\n            \\\"canonical new regular file\\\")\\n    require(target.read_bytes() == content, \\\"full byte readback\\\")\\n    if target.suffix == \\\".py\\\":\\n        ast.parse(content.decode(\\\"utf-8\\\"), filename=str(target))\\n    observed[row[\\\"path\\\"]] = {**identify(content), \\\"mode\\\": row[\\\"mode\\\"]}\\nreport = {\\\"schema\\\": \\\"heptakernel.jiffies-clock-hz-review-installation.v1\\\",\\n          \\\"status\\\": \\\"REVIEW_FILES_WRITTEN\\\", \\\"base\\\": str(base), \\\"files\\\": observed,\\n          \\\"source_tree_created\\\": False, \\\"source_tests\\\": 0, \\\"project_imports\\\": 0,\\n          \\\"machine\\\": 0, \\\"stdin\\\": identify(raw)}\\nreport_raw = (json.dumps(report, sort_keys=True, indent=2) + \\\"\\\\n\\\").encode()\\nreport_path = base / \\\"review-preparation-r1\\\" / \\\"installation-report.json\\\"\\nwith report_path.open(\\\"xb\\\") as stream:\\n    stream.write(report_raw)\\nreport_path.chmod(0o644)\\nrequire(report_path.read_bytes() == report_raw, \\\"installation report readback\\\")\\nprint(json.dumps({\\\"status\\\": report[\\\"status\\\"], \\\"files\\\": len(observed),\\n                  \\\"report\\\": str(report_path), \\\"report_sha256\\\": identify(report_raw)[\\\"sha256\\\"],\\n                  \\\"source_tests\\\": 0, \\\"project_imports\\\": 0, \\\"machine\\\": 0}, sort_keys=True))\\n\"\n    ],\n    \"created_unix_ms\": 1798063480697,\n    \"cwd\": \"/home/qian-qi/.heptakernel-active-6caa\",\n    \"env_keys\": [\n      \"LC_ALL\",\n      \"TZ\"\n    ],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a2a4ef5f79-d253-16287\",\n    \"idempotency_key\": \"kernel-boot-ci-jiffies-clock-hz-review-installation-r1-20261223\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a4ef5f79-d253-16287\",\n    \"request_digest\": \"8e4205903d075a283e104f253f418a19522d6accaca3bb82ec0e4a699618d74c\",\n    \"request_fingerprint\": 10250761818905991720,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a2a4ef5f79-d253-16287\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a2a4ef5f79-d253-16287\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "root_authoritative_status_response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"at_unix_ms\": 1798063481786,\n  \"audit_recorded\": true,\n  \"automatic_retry\": false,\n  \"cancelled\": false,\n  \"exit_code\": 0,\n  \"job_id\": \"1a2a4ef5f79-d253-16287\",\n  \"launch_nonce\": \"088fd3b2dafca5889680c39ffca1881a\",\n  \"log_bytes\": {\n    \"stderr\": {\n      \"seen\": 0,\n      \"stored\": 0\n    },\n    \"stdout\": {\n      \"seen\": 319,\n      \"stored\": 319\n    }\n  },\n  \"log_errors\": {\n    \"stderr\": null,\n    \"stdout\": null\n  },\n  \"log_synced\": {\n    \"stderr\": true,\n    \"stdout\": true\n  },\n  \"log_truncated\": {\n    \"stderr\": false,\n    \"stdout\": false\n  },\n  \"output_complete\": true,\n  \"output_durable\": true,\n  \"state\": \"succeeded\",\n  \"terminal_publication_confirmed\": true,\n  \"terminal_publication_protocol\": 1,\n  \"timed_out\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "root_complete_outer_stream_response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job_id\": \"1a2a4ef5f79-d253-16287\",\n  \"stderr\": {\n    \"bytes_hex\": \"\",\n    \"eof\": true,\n    \"next_offset\": 0,\n    \"offset\": 0,\n    \"size\": 0,\n    \"text\": \"\"\n  },\n  \"stdout\": {\n    \"bytes_hex\": \"7b2266696c6573223a20352c20226d616368696e65223a20302c202270726f6a6563745f696d706f727473223a20302c20227265706f7274223a20222f686f6d652f7169616e2d71692f2e68657074616b65726e656c2d6163746976652d366361612f6c696e75782d6a6966666965732d636c6f636b2d687a2d736f757263652d72312f7265766965772d7072657061726174696f6e2d72312f696e7374616c6c6174696f6e2d7265706f72742e6a736f6e222c20227265706f72745f736861323536223a202235393061373433313233356233633630633032623936323531353763303764653838643430636137643739313831616334333437633031396531366437373132222c2022736f757263655f7465737473223a20302c2022737461747573223a20225245564945575f46494c45535f5752495454454e227d0a\",\n    \"eof\": true,\n    \"next_offset\": 319,\n    \"offset\": 0,\n    \"size\": 319,\n    \"text\": \"{\\\"files\\\": 5, \\\"machine\\\": 0, \\\"project_imports\\\": 0, \\\"report\\\": \\\"/home/qian-qi/.heptakernel-active-6caa/linux-jiffies-clock-hz-source-r1/review-preparation-r1/installation-report.json\\\", \\\"report_sha256\\\": \\\"590a7431235b3c60c02b9625157c07de88d40ca7d79181ac4347c019e16d7712\\\", \\\"source_tests\\\": 0, \\\"status\\\": \\\"REVIEW_FILES_WRITTEN\\\"}\\n\"\n  }\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "checks": {
+    "report_exact": true,
+    "stdin_exact": true,
+    "review_files": [
+      {
+        "path": "review-preparation-r1/exact-source-controls-request.NOT-EXECUTED.json",
+        "equal": true
+      },
+      {
+        "path": "review-preparation-r1/prepare.py",
+        "equal": true
+      },
+      {
+        "path": "review-preparation-r1/selection.json",
+        "equal": true
+      },
+      {
+        "path": "review-preparation-r1/source-audit.py",
+        "equal": true
+      },
+      {
+        "path": "review-preparation-r1/source-bundle.json",
+        "equal": true
+      }
+    ],
+    "status": true,
+    "launch_nonce": true,
+    "zero_source": true
+  },
+  "semantic_peer_git_blob": "4673ca180c4c2d05eaa643ba9f4e26ad86dc4cd7",
+  "status": "INSTALLATION_VERIFIED_PREPARATION_NOT_STARTED",
+  "project_execution": 0
+}

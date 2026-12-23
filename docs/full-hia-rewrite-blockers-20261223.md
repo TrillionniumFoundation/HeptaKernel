@@ -19,6 +19,8 @@ adds the twentieth mapped source file. The [LP64 jiffies-to-units source increme
 adds the twenty-first file with three exports and a completed 26-control campaign.
 The [milliseconds/microseconds-to-jiffies source increment](../validation/native-linux-units-to-jiffies-hz-v1-20261223/source-r2/README.md)
 adds the twenty-second file with two exports and a completed 26-control campaign.
+The [jiffies/timespec64/clock source increment](../validation/native-linux-jiffies-clock-hz-v1-20261223/source-r1/README.md)
+adds the twenty-third file with four exports and a completed 26-control campaign.
 Every whole-gate, syscall and source-family status is preserved.
 
 These are ledger inventories, not completion percentages. A helper function,
@@ -540,6 +542,14 @@ calls, saved native replay and synchronization of shared source pins remain
 open. Fourteen complete raw observation streams remain on the original host;
 full raw archival remains pending. The time-source mapping stays at 22 files,
 and no whole-system gate, syscall row or source-family obligation is promoted.
+
+## Supplied-HZ jiffies, timespec64 and clock conversions: source qualification
+
+The [original source report](../validation/native-linux-jiffies-clock-hz-v1-20261223/source-r1/report.json) records 26 passing controls over 46 unchanged source files, 45 functional read paths and five project modules. The four HIA entries implement `jiffies_to_timespec64`, `jiffies_to_clock_t`, `clock_t_to_jiffies` and `jiffies_64_to_clock_t` for the pinned LP64 target and supplied HZ from 12 through 12287. All value bits are preserved. The timespec output is 16 bytes; the clock outputs are 8 bytes.
+
+The original campaign covers 53,892 corpus rows, 896 literal observations, all 12,276 supported profiles, 81 divider traces, 32 actual HIA semantic mutants, 28 parser refusals, 494 property rows and 134 source/carrier refusal rows. Its 55,552 interpreter calls and 55,543 normal returns preserve nine intentional bounded refusals. Complete original request/exit records and streams are in [source-command-records.json](../validation/native-linux-jiffies-clock-hz-v1-20261223/source-r1/source-command-records.json). All eight raw-stream identities match the report; their 64,945,002 original bytes remain on the host pending complete archival.
+
+The [fixed-main comparison](../validation/native-linux-jiffies-clock-hz-v1-20261223/source-r1/fixed-main-input-comparison.json) establishes 29 new paths and 17 unchanged retained paths. The new source raises the time-family mapping to 23 HIA files. Native adapter/build qualification, host calls, saved machine replay and live timekeeping integration remain open for this component. This source result changes no whole-system gate, syscall or source-family completion status.
 
 ## Whole-system gate map
 

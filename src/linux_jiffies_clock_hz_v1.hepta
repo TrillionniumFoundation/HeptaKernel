@@ -1,0 +1,302 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_jiffies_to_timespec64_hz_v1,native_linux_jiffies_to_clock_t_hz_v1,native_linux_clock_t_to_jiffies_hz_v1,native_linux_jiffies_64_to_clock_t_hz_v1)
+fn native_linux_jiffies_to_timespec64_hz_v1(raw_value:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_value:u64,raw_hz:u64,output:mutbuf)
+  operation:u64 = const() {"value":0}
+  status:u64 = call(raw_value,raw_hz,operation,output) {"function":"jiffies_clock_convert"}
+  ret(status)
+end
+fn native_linux_jiffies_to_clock_t_hz_v1(raw_value:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_value:u64,raw_hz:u64,output:mutbuf)
+  operation:u64 = const() {"value":1}
+  status:u64 = call(raw_value,raw_hz,operation,output) {"function":"jiffies_clock_convert"}
+  ret(status)
+end
+fn native_linux_clock_t_to_jiffies_hz_v1(raw_value:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_value:u64,raw_hz:u64,output:mutbuf)
+  operation:u64 = const() {"value":2}
+  status:u64 = call(raw_value,raw_hz,operation,output) {"function":"jiffies_clock_convert"}
+  ret(status)
+end
+fn native_linux_jiffies_64_to_clock_t_hz_v1(raw_value:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_value:u64,raw_hz:u64,output:mutbuf)
+  operation:u64 = const() {"value":3}
+  status:u64 = call(raw_value,raw_hz,operation,output) {"function":"jiffies_clock_convert"}
+  ret(status)
+end
+fn jiffies_clock_convert(raw_value:u64,raw_hz:u64,operation:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_value:u64,raw_hz:u64,operation:u64,output:mutbuf)
+  operation_limit:u64 = const() {"value":4}
+  known_operation:bool = compare.lt(operation,operation_limit)
+  branch known_operation shape_select(raw_value,raw_hz,operation,output) invalid()
+block shape_select(shape_value:u64,shape_hz:u64,shape_operation:u64,shape_output:mutbuf)
+  output_length:usize = buffer.len(shape_output)
+  timespec_operation:u64 = const() {"value":0}
+  needs_timespec:bool = compare.eq(shape_operation,timespec_operation)
+  branch needs_timespec shape_timespec(shape_value,shape_hz,shape_operation,shape_output,output_length) shape_clock(shape_value,shape_hz,shape_operation,shape_output,output_length)
+block shape_timespec(ts_value:u64,ts_hz:u64,ts_operation:u64,ts_output:mutbuf,ts_length:usize)
+  timespec_size:usize = const() {"value":16}
+  valid_timespec_shape:bool = compare.eq(ts_length,timespec_size)
+  branch valid_timespec_shape normalize(ts_value,ts_hz,ts_operation,ts_output) invalid()
+block shape_clock(cs_value:u64,cs_hz:u64,cs_operation:u64,cs_output:mutbuf,cs_length:usize)
+  clock_size:usize = const() {"value":8}
+  valid_clock_shape:bool = compare.eq(cs_length,clock_size)
+  branch valid_clock_shape normalize(cs_value,cs_hz,cs_operation,cs_output) invalid()
+block normalize(input_value:u64,input_hz:u64,input_operation:u64,checked_output:mutbuf)
+  u32_mask:u64 = const() {"value":4294967295}
+  normalized_hz:u64 = bit.and(input_hz,u32_mask)
+  minimum_hz:u64 = const() {"value":12}
+  valid_lower:bool = compare.ge(normalized_hz,minimum_hz)
+  branch valid_lower upper_bound(input_value,normalized_hz,input_operation,checked_output) invalid()
+block upper_bound(lower_value:u64,lower_hz:u64,lower_operation:u64,lower_output:mutbuf)
+  maximum_hz_exclusive:u64 = const() {"value":12288}
+  valid_upper:bool = compare.lt(lower_hz,maximum_hz_exclusive)
+  branch valid_upper route(lower_value,lower_hz,lower_operation,lower_output) invalid()
+block route(route_value:u64,route_hz:u64,route_operation:u64,route_output:mutbuf)
+  reverse_operation:u64 = const() {"value":2}
+  needs_reverse:bool = compare.eq(route_operation,reverse_operation)
+  branch needs_reverse reverse_prepare(route_value,route_hz,route_output) tick_prepare(route_value,route_hz,route_operation,route_output)
+block reverse_prepare(reverse_value:u64,reverse_hz:u64,reverse_output:mutbuf)
+  user_hz:u64 = const() {"value":100}
+  whole_factor:u64 = call(reverse_hz,user_hz) {"function":"jiffies_clock_div_u64_u32"}
+  whole_product:u64 = int.mul.wrap(whole_factor,user_hz)
+  hz_remainder:u64 = int.sub.wrap(reverse_hz,whole_product)
+  reverse_zero:u64 = const() {"value":0}
+  exact_ratio:bool = compare.eq(hz_remainder,reverse_zero)
+  branch exact_ratio reverse_exact(reverse_value,whole_factor,reverse_output) reverse_general(reverse_value,reverse_hz,reverse_output)
+block reverse_exact(exact_value:u64,exact_factor:u64,exact_output:mutbuf)
+  exact_mask:u64 = const() {"value":18446744073709551615}
+  exact_threshold:u64 = call(exact_mask,exact_factor) {"function":"jiffies_clock_div_u64_u32"}
+  exact_overflow:bool = compare.ge(exact_value,exact_threshold)
+  branch exact_overflow saturate(exact_output) reverse_exact_product(exact_value,exact_factor,exact_output)
+block reverse_exact_product(multiply_value:u64,multiply_factor:u64,multiply_output:mutbuf)
+  reverse_exact_result:u64 = int.mul.wrap(multiply_value,multiply_factor)
+  jump publish_clock(reverse_exact_result,multiply_output)
+block reverse_general(general_value:u64,general_hz:u64,general_output:mutbuf)
+  general_mask:u64 = const() {"value":18446744073709551615}
+  general_user_hz:u64 = const() {"value":100}
+  divided_maximum:u64 = call(general_mask,general_hz) {"function":"jiffies_clock_div_u64_u32"}
+  general_threshold:u64 = int.mul.wrap(divided_maximum,general_user_hz)
+  general_overflow:bool = compare.ge(general_value,general_threshold)
+  branch general_overflow saturate(general_output) reverse_general_product(general_value,general_hz,general_output)
+block reverse_general_product(ratio_value:u64,ratio_hz:u64,ratio_output:mutbuf)
+  ratio_user_hz:u64 = const() {"value":100}
+  ratio_product:u64 = int.mul.wrap(ratio_value,ratio_hz)
+  reverse_general_result:u64 = call(ratio_product,ratio_user_hz) {"function":"jiffies_clock_div_u64_u32"}
+  jump publish_clock(reverse_general_result,ratio_output)
+block saturate(saturation_output:mutbuf)
+  saturated_value:u64 = const() {"value":18446744073709551615}
+  jump publish_clock(saturated_value,saturation_output)
+block tick_prepare(tick_value:u64,tick_hz:u64,tick_operation:u64,tick_output:mutbuf)
+  half_shift:u64 = const() {"value":1}
+  half_hz:u64 = int.shr.checked(tick_hz,half_shift)
+  billion:u64 = const() {"value":1000000000}
+  rounded_numerator:u64 = int.add.wrap(billion,half_hz)
+  tick_nsec:u64 = call(rounded_numerator,tick_hz) {"function":"jiffies_clock_div_u64_u32"}
+  select_zero:u64 = const() {"value":0}
+  select_timespec:bool = compare.eq(tick_operation,select_zero)
+  branch select_timespec timespec_value(tick_value,tick_nsec,tick_output) forward_prepare(tick_value,tick_hz,tick_operation,tick_nsec,tick_output)
+block timespec_value(split_value:u64,split_tick:u64,split_output:mutbuf)
+  split_billion:u64 = const() {"value":1000000000}
+  wrapped_nanoseconds:u64 = int.mul.wrap(split_value,split_tick)
+  whole_seconds:u64 = call(wrapped_nanoseconds,split_billion) {"function":"jiffies_clock_div_u64_u32"}
+  recovered_seconds:u64 = int.mul.wrap(whole_seconds,split_billion)
+  remainder_nanoseconds:u64 = int.sub.wrap(wrapped_nanoseconds,recovered_seconds)
+  jump publish_timespec(whole_seconds,remainder_nanoseconds,split_output)
+block forward_prepare(forward_value:u64,forward_hz:u64,forward_operation:u64,forward_tick:u64,forward_output:mutbuf)
+  clock_tick_nsec:u64 = const() {"value":10000000}
+  clock_tick_factor:u64 = call(forward_tick,clock_tick_nsec) {"function":"jiffies_clock_div_u64_u32"}
+  clock_tick_product:u64 = int.mul.wrap(clock_tick_factor,clock_tick_nsec)
+  clock_tick_remainder:u64 = int.sub.wrap(forward_tick,clock_tick_product)
+  forward_zero:u64 = const() {"value":0}
+  exact_tick_ratio:bool = compare.eq(clock_tick_remainder,forward_zero)
+  branch exact_tick_ratio forward_exact(forward_value,forward_hz,forward_operation,forward_output) forward_general(forward_value,forward_tick,forward_output)
+block forward_general(scale_value:u64,scale_tick:u64,scale_output:mutbuf)
+  general_clock_tick:u64 = const() {"value":10000000}
+  scaled_ticks:u64 = int.mul.wrap(scale_value,scale_tick)
+  general_clock_result:u64 = call(scaled_ticks,general_clock_tick) {"function":"jiffies_clock_div_u64_u32"}
+  jump publish_clock(general_clock_result,scale_output)
+block forward_exact(direct_value:u64,direct_hz:u64,direct_operation:u64,direct_output:mutbuf)
+  direct_user_hz:u64 = const() {"value":100}
+  lower_than_user:bool = compare.lt(direct_hz,direct_user_hz)
+  branch lower_than_user forward_small(direct_value,direct_hz,direct_operation,direct_output) forward_large(direct_value,direct_hz,direct_output)
+block forward_small(small_value:u64,small_hz:u64,small_operation:u64,small_output:mutbuf)
+  word_operation:u64 = const() {"value":1}
+  needs_word_order:bool = compare.eq(small_operation,word_operation)
+  branch needs_word_order forward_small_word(small_value,small_hz,small_output) forward_small_u64(small_value,small_hz,small_output)
+block forward_small_word(word_value:u64,word_hz:u64,word_output:mutbuf)
+  word_user_hz:u64 = const() {"value":100}
+  word_factor:u64 = call(word_user_hz,word_hz) {"function":"jiffies_clock_div_u64_u32"}
+  word_clock_result:u64 = int.mul.wrap(word_value,word_factor)
+  jump publish_clock(word_clock_result,word_output)
+block forward_small_u64(wide_value:u64,wide_hz:u64,wide_output:mutbuf)
+  wide_user_hz:u64 = const() {"value":100}
+  wide_clock_product:u64 = int.mul.wrap(wide_value,wide_user_hz)
+  wide_clock_result:u64 = call(wide_clock_product,wide_hz) {"function":"jiffies_clock_div_u64_u32"}
+  jump publish_clock(wide_clock_result,wide_output)
+block forward_large(large_value:u64,large_hz:u64,large_output:mutbuf)
+  large_user_hz:u64 = const() {"value":100}
+  large_divisor:u64 = call(large_hz,large_user_hz) {"function":"jiffies_clock_div_u64_u32"}
+  large_clock_result:u64 = call(large_value,large_divisor) {"function":"jiffies_clock_div_u64_u32"}
+  jump publish_clock(large_clock_result,large_output)
+block publish_clock(clock_word:u64,clock_output:mutbuf)
+  clock_address_0:usize = const() {"value":0}
+  clock_shift_0:u64 = const() {"value":0}
+  clock_shifted_0:u64 = int.shr.checked(clock_word,clock_shift_0)
+  clock_byte_0:u8 = int.cast(clock_shifted_0) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_0,clock_byte_0)
+  clock_address_1:usize = const() {"value":1}
+  clock_shift_1:u64 = const() {"value":8}
+  clock_shifted_1:u64 = int.shr.checked(clock_word,clock_shift_1)
+  clock_byte_1:u8 = int.cast(clock_shifted_1) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_1,clock_byte_1)
+  clock_address_2:usize = const() {"value":2}
+  clock_shift_2:u64 = const() {"value":16}
+  clock_shifted_2:u64 = int.shr.checked(clock_word,clock_shift_2)
+  clock_byte_2:u8 = int.cast(clock_shifted_2) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_2,clock_byte_2)
+  clock_address_3:usize = const() {"value":3}
+  clock_shift_3:u64 = const() {"value":24}
+  clock_shifted_3:u64 = int.shr.checked(clock_word,clock_shift_3)
+  clock_byte_3:u8 = int.cast(clock_shifted_3) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_3,clock_byte_3)
+  clock_address_4:usize = const() {"value":4}
+  clock_shift_4:u64 = const() {"value":32}
+  clock_shifted_4:u64 = int.shr.checked(clock_word,clock_shift_4)
+  clock_byte_4:u8 = int.cast(clock_shifted_4) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_4,clock_byte_4)
+  clock_address_5:usize = const() {"value":5}
+  clock_shift_5:u64 = const() {"value":40}
+  clock_shifted_5:u64 = int.shr.checked(clock_word,clock_shift_5)
+  clock_byte_5:u8 = int.cast(clock_shifted_5) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_5,clock_byte_5)
+  clock_address_6:usize = const() {"value":6}
+  clock_shift_6:u64 = const() {"value":48}
+  clock_shifted_6:u64 = int.shr.checked(clock_word,clock_shift_6)
+  clock_byte_6:u8 = int.cast(clock_shifted_6) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_6,clock_byte_6)
+  clock_address_7:usize = const() {"value":7}
+  clock_shift_7:u64 = const() {"value":56}
+  clock_shifted_7:u64 = int.shr.checked(clock_word,clock_shift_7)
+  clock_byte_7:u8 = int.cast(clock_shifted_7) {"mode":"wrap"}
+  _ = buffer.store(clock_output,clock_address_7,clock_byte_7)
+  clock_success:u64 = const() {"value":0}
+  ret(clock_success)
+block publish_timespec(timespec_seconds:u64,timespec_nanoseconds:u64,timespec_output:mutbuf)
+  timespec_address_0:usize = const() {"value":0}
+  timespec_shift_0:u64 = const() {"value":0}
+  timespec_shifted_0:u64 = int.shr.checked(timespec_seconds,timespec_shift_0)
+  timespec_byte_0:u8 = int.cast(timespec_shifted_0) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_0,timespec_byte_0)
+  timespec_address_1:usize = const() {"value":1}
+  timespec_shift_1:u64 = const() {"value":8}
+  timespec_shifted_1:u64 = int.shr.checked(timespec_seconds,timespec_shift_1)
+  timespec_byte_1:u8 = int.cast(timespec_shifted_1) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_1,timespec_byte_1)
+  timespec_address_2:usize = const() {"value":2}
+  timespec_shift_2:u64 = const() {"value":16}
+  timespec_shifted_2:u64 = int.shr.checked(timespec_seconds,timespec_shift_2)
+  timespec_byte_2:u8 = int.cast(timespec_shifted_2) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_2,timespec_byte_2)
+  timespec_address_3:usize = const() {"value":3}
+  timespec_shift_3:u64 = const() {"value":24}
+  timespec_shifted_3:u64 = int.shr.checked(timespec_seconds,timespec_shift_3)
+  timespec_byte_3:u8 = int.cast(timespec_shifted_3) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_3,timespec_byte_3)
+  timespec_address_4:usize = const() {"value":4}
+  timespec_shift_4:u64 = const() {"value":32}
+  timespec_shifted_4:u64 = int.shr.checked(timespec_seconds,timespec_shift_4)
+  timespec_byte_4:u8 = int.cast(timespec_shifted_4) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_4,timespec_byte_4)
+  timespec_address_5:usize = const() {"value":5}
+  timespec_shift_5:u64 = const() {"value":40}
+  timespec_shifted_5:u64 = int.shr.checked(timespec_seconds,timespec_shift_5)
+  timespec_byte_5:u8 = int.cast(timespec_shifted_5) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_5,timespec_byte_5)
+  timespec_address_6:usize = const() {"value":6}
+  timespec_shift_6:u64 = const() {"value":48}
+  timespec_shifted_6:u64 = int.shr.checked(timespec_seconds,timespec_shift_6)
+  timespec_byte_6:u8 = int.cast(timespec_shifted_6) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_6,timespec_byte_6)
+  timespec_address_7:usize = const() {"value":7}
+  timespec_shift_7:u64 = const() {"value":56}
+  timespec_shifted_7:u64 = int.shr.checked(timespec_seconds,timespec_shift_7)
+  timespec_byte_7:u8 = int.cast(timespec_shifted_7) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_7,timespec_byte_7)
+  timespec_address_8:usize = const() {"value":8}
+  timespec_shift_8:u64 = const() {"value":0}
+  timespec_shifted_8:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_8)
+  timespec_byte_8:u8 = int.cast(timespec_shifted_8) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_8,timespec_byte_8)
+  timespec_address_9:usize = const() {"value":9}
+  timespec_shift_9:u64 = const() {"value":8}
+  timespec_shifted_9:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_9)
+  timespec_byte_9:u8 = int.cast(timespec_shifted_9) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_9,timespec_byte_9)
+  timespec_address_10:usize = const() {"value":10}
+  timespec_shift_10:u64 = const() {"value":16}
+  timespec_shifted_10:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_10)
+  timespec_byte_10:u8 = int.cast(timespec_shifted_10) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_10,timespec_byte_10)
+  timespec_address_11:usize = const() {"value":11}
+  timespec_shift_11:u64 = const() {"value":24}
+  timespec_shifted_11:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_11)
+  timespec_byte_11:u8 = int.cast(timespec_shifted_11) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_11,timespec_byte_11)
+  timespec_address_12:usize = const() {"value":12}
+  timespec_shift_12:u64 = const() {"value":32}
+  timespec_shifted_12:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_12)
+  timespec_byte_12:u8 = int.cast(timespec_shifted_12) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_12,timespec_byte_12)
+  timespec_address_13:usize = const() {"value":13}
+  timespec_shift_13:u64 = const() {"value":40}
+  timespec_shifted_13:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_13)
+  timespec_byte_13:u8 = int.cast(timespec_shifted_13) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_13,timespec_byte_13)
+  timespec_address_14:usize = const() {"value":14}
+  timespec_shift_14:u64 = const() {"value":48}
+  timespec_shifted_14:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_14)
+  timespec_byte_14:u8 = int.cast(timespec_shifted_14) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_14,timespec_byte_14)
+  timespec_address_15:usize = const() {"value":15}
+  timespec_shift_15:u64 = const() {"value":56}
+  timespec_shifted_15:u64 = int.shr.checked(timespec_nanoseconds,timespec_shift_15)
+  timespec_byte_15:u8 = int.cast(timespec_shifted_15) {"mode":"wrap"}
+  _ = buffer.store(timespec_output,timespec_address_15,timespec_byte_15)
+  timespec_success:u64 = const() {"value":0}
+  ret(timespec_success)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn jiffies_clock_div_u64_u32(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)
+  branch takes_one subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate) keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
