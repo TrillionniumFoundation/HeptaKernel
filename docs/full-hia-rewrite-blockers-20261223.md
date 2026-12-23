@@ -55,6 +55,19 @@ with 8,475 calls. Each completed its own build, sealed subject load and
 execution-free saved replay. The source closures were independently measured
 as 94 and 91 files respectively; these counts are specific to those candidates.
 
+Four further ordinary campaigns complete build, sealed host execution and
+saved-data replay: [ktime_set](../validation/native-linux-ktime-set-v1-20261223/ordinary-r1/README.md)
+with 9,498 calls; [ktime_add_safe](../validation/native-linux-ktime-add-safe-v1-20261223/ordinary-r1/README.md)
+with 12,033 calls; [ktime_delta](../validation/native-linux-ktime-delta-v1-20261223/ordinary-r1/README.md)
+with 3,314 calls (1,657 each for microseconds and milliseconds); and
+[clocksource_delta](../validation/native-linux-clocksource-delta-v1-20261223/native-r1/README.md)
+with 19,900 calls. Their independently measured source closures contain
+98, 96, 101 and 95 files. The four campaigns total 44,745 actual returns and
+44,745 saved rechecks; each saved phase performs zero new machine execution.
+All original full-width observations, binaries, qualified tools and process
+records are retained. These supplied-value helpers now have ordinary native
+evidence; time acquisition and timekeeper integration remain open.
+
 The [common source entry](../validation/linux-ktime-leaf-source-entry-20261223/source-r1/README.md)
 now runs the original `ktime_order`, `ktime_set`, `ktime_add_safe`, `ktime_delta`
 and `clocksource_delta` suites from pinned staged inputs. Its five actual runs
@@ -65,10 +78,12 @@ passes 14 source tests and 4,964 vectors, including u32 multiplier/shift
 normalization, wrapped u64 multiplication, all valid shifts and complete output
 preservation on refusal. Its native execution is the next component edge.
 
-The [remote time64 checkpoint](../validation/linux-time64-ci-d2fecbfd-20261223/README.md)
-records all nine workflow jobs successful at `d2fecbfd`. The original API run
-and complete jobs response are retained. This updates the earlier pending CI
-observation for that exact candidate; later candidates require their own result.
+The [earlier remote time64 checkpoint](../validation/linux-time64-ci-d2fecbfd-20261223/README.md)
+retains nine successful workflow jobs at `d2fecbfd`. The subsequent
+[13-component checkpoint](../validation/linux-time64-ci-90ea03b1-20261223/README.md)
+records all 14 jobs successful at `90ea03b1`, including the separate readonly-alias
+job. Original complete API run and jobs responses are preserved for both.
+Later source candidates require their own successful workflow conclusion.
 
 The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
 existing eight-object graph. Its 225 independent cases exercise the ordinary
@@ -84,7 +99,7 @@ default-runtime syscall routing remain integration edges.
 | Typed openat to descriptor lifecycle | Three bounded native init/open/read/dup/close/reuse flows now pass on retained allocations; general descriptor limits, interleaving, permissions and syscall integration remain open |
 | Captured path to user syscall | Real usercopy, original syscall/frame binding, caller stack capacity and fault/refusal behavior |
 | Ordinary graph to default kernel | Exact complete-image provider composition, native/foreign provenance, unchanged stack policies and actual guest runs |
-| Local validation to CI | Nine jobs pass at `d2fecbfd`; later component integration requires its own successful workflow conclusion at the exact candidate |
+| Local validation to CI | 14 jobs pass at `90ea03b1`; subsequent component integration requires its own successful workflow conclusion at the exact candidate |
 
 ## Whole-system gate map
 
