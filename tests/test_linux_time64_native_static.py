@@ -209,15 +209,15 @@ SCALARS_ENTRY_PINS = {
     "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 12359,
-    "sha256": "6c7f30e2cae8ebddf76c1c100e98d8fa754e34652d376661256292a7309ffa73",
-    "git_blob": "5d4fd3c08dc2e48a0f43059fed704ee3638d444c",
+    "bytes": 12621,
+    "sha256": "4e60e53db73f78e0298bdbaf2e4c665dfc095226986e1f4a6014a9a910d5da91",
+    "git_blob": "41eaf70a2834f3e83501245d5546092cf6a910f6",
     "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 11666,
-    "sha256": "114633b4475f120f0a314b0ba5959d0743701539a60eca4e3cb97a5f5de04dde",
-    "git_blob": "6f439a6df904dd7a2386d8a903e71e55ab286692",
+    "bytes": 12420,
+    "sha256": "97ac46dc9f5a613361c20d0a4066e697e0c577a693c312242515678c13a1ba1b",
+    "git_blob": "4ab29ab5d14545b63c9a17b1aa10bbf8abcba3ef",
     "mode": 420
   }
 }
@@ -4323,27 +4323,27 @@ CYC_EXTRA_PINS = json.loads(r'''{
 }''')
 CYC_CURRENT_FILES = json.loads(r'''{
   "tests/linux_time64_native.py": {
-    "bytes": 50847,
-    "sha256": "f7972386f83b1bef3b947150bf7ed48d51253766be700439ae4b937d16b95d9f",
-    "git_blob": "328be69a6e34b6276e28ba2d1a66ec0c5802027d",
+    "bytes": 51230,
+    "sha256": "3994e6e14dab2faada898ef6fb0fa9ea169de639941593a67b46bc110fca5b3e",
+    "git_blob": "e47ccca4900b379c3aa1db9daff8083c9db7fddd",
     "mode": 420
   },
   "tools/run_linux_ktime_leaf_checks.py": {
-    "bytes": 52464,
-    "sha256": "6031f7014b2e9f6ae67111a51d276f205df85eb9c3255b174b27d5b34a86a39c",
-    "git_blob": "fdfde2d6fc8e92747f6c42cce2e28fd5ca59e8b0",
+    "bytes": 59213,
+    "sha256": "985352954f50b0a017fa4925bf5a540abac79fe2eb054a7a2af33b59907bfb49",
+    "git_blob": "f50f34015bc672275b8f569d9d9dbf5ae2743110",
     "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 12359,
-    "sha256": "6c7f30e2cae8ebddf76c1c100e98d8fa754e34652d376661256292a7309ffa73",
-    "git_blob": "5d4fd3c08dc2e48a0f43059fed704ee3638d444c",
+    "bytes": 12621,
+    "sha256": "4e60e53db73f78e0298bdbaf2e4c665dfc095226986e1f4a6014a9a910d5da91",
+    "git_blob": "41eaf70a2834f3e83501245d5546092cf6a910f6",
     "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 11666,
-    "sha256": "114633b4475f120f0a314b0ba5959d0743701539a60eca4e3cb97a5f5de04dde",
-    "git_blob": "6f439a6df904dd7a2386d8a903e71e55ab286692",
+    "bytes": 12420,
+    "sha256": "97ac46dc9f5a613361c20d0a4066e697e0c577a693c312242515678c13a1ba1b",
+    "git_blob": "4ab29ab5d14545b63c9a17b1aa10bbf8abcba3ef",
     "mode": 420
   }
 }''')
@@ -4352,6 +4352,8 @@ CYC_SYNTHETIC_EVIDENCE = {}
 
 def restore_cyc_text(source, edits, current_git, parent_git):
     """Accept only the exact candidate or exact parent, then invert all edits."""
+    # Normalize only an exact complete mult_shift descendant for historical assertions.
+    source = restore_mult_if_current(source)
     actual = static.git_blob(source.encode())
     if actual == parent_git:
         return source
@@ -4458,7 +4460,7 @@ def cyc_model_journal(subject, functions, rows):
 class Cyc2nsIntegrationControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.current = restore_mult_if_current((ROOT / "tests/linux_time64_native.py").read_text())
         assert static.git_blob(cls.current.encode()) == CYC_NATIVE_GIT
         cls.ancestor = restore_cyc_native(cls.current)
         cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
@@ -4642,7 +4644,7 @@ class Cyc2nsIntegrationControls(unittest.TestCase):
         self.assertEqual(check_gnu_link_command_contract(self.helper.decode())["recorded_argument_count"], 10)
 
     def test_actual_cyc_six_branch_launcher_has_complete_inverse(self):
-        current = (ROOT / CYC_LAUNCHER).read_text()
+        current = restore_mult_if_current((ROOT / CYC_LAUNCHER).read_text())
         parent = restore_cyc_text(current, CYC_LAUNCHER_EDITS, CYC_LAUNCHER_GIT,
                                   CYC_LAUNCHER_PARENT_GIT)
         self.assertEqual(parent, (ROOT / CLOCK_LAUNCHER).read_text())
@@ -4706,8 +4708,8 @@ class Cyc2nsIntegrationControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
     def test_actual_cyc_make_workflow_have_complete_inverse_and_trigger_coverage(self):
-        make = (ROOT / "tools/linux_time64_native.mk").read_text()
-        workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+        make = restore_mult_if_current((ROOT / "tools/linux_time64_native.mk").read_text())
+        workflow = restore_mult_if_current((ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text())
         old_make = restore_cyc_text(make, CYC_MAKE_EDITS, CYC_MAKE_GIT, CYC_MAKE_PARENT_GIT)
         old_workflow = restore_cyc_text(workflow, CYC_WORKFLOW_EDITS, CYC_WORKFLOW_GIT,
                                         CYC_WORKFLOW_PARENT_GIT)
@@ -4756,6 +4758,725 @@ class Cyc2nsIntegrationControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
 
+
+# Current mult_shift integration: explicit complete ancestors; no module/global replacement.
+MULT_COMPONENT = "clock_mult_shift"
+MULT_EXPORT = "native_linux_clock_mult_shift_v1"
+MULT_CONTROL_PARENT = "tests/fixtures/linux_clock_mult_shift_native_integration/test_linux_time64_native_static.cyc2ns.py.txt"
+MULT_CONTROL_PARENT_GIT = "1eeab0a12070211278d3117c2d5b0d84bd397bc1"
+MULT_LAUNCHER_PARENT = "tests/fixtures/linux_clock_mult_shift_native_integration/run_linux_ktime_leaf_checks.cyc2ns.py.txt"
+MULT_LAUNCHER_PARENT_GIT = "fdfde2d6fc8e92747f6c42cce2e28fd5ca59e8b0"
+MULT_DOC = "docs/native-linux-clock-mult-shift-v1-integration.md"
+MULT_NATIVE_GIT = "e47ccca4900b379c3aa1db9daff8083c9db7fddd"
+MULT_LAUNCHER_GIT = "f50f34015bc672275b8f569d9d9dbf5ae2743110"
+MULT_MAKE_GIT = "41eaf70a2834f3e83501245d5546092cf6a910f6"
+MULT_WORKFLOW_GIT = "4ab29ab5d14545b63c9a17b1aa10bbf8abcba3ef"
+MULT_NATIVE_EDITS = json.loads(r'''[
+  {
+    "old": "    \"clocksource_cyc2ns\": \"linux_clocksource_cyc2ns_v1\",\n}",
+    "new": "    \"clocksource_cyc2ns\": \"linux_clocksource_cyc2ns_v1\",\n    \"clock_mult_shift\": \"linux_clock_mult_shift_v1\",\n}",
+    "count": 1
+  },
+  {
+    "old": "    \"clocksource_cyc2ns\": (\"linux_clocksource_cyc2ns_native_cases\", \"linux_clocksource_cyc2ns_v1_reference\"),\n}",
+    "new": "    \"clocksource_cyc2ns\": (\"linux_clocksource_cyc2ns_native_cases\", \"linux_clocksource_cyc2ns_v1_reference\"),\n    \"clock_mult_shift\": (\"linux_clock_mult_shift_native_cases\", \"linux_clock_mult_shift_v1_reference\"),\n}",
+    "count": 1
+  },
+  {
+    "old": "    if subject[\"name\"] == \"clocksource_cyc2ns\":\n        paths.update(subject[\"cases\"].author_data_paths(ROOT, component=subject[\"name\"]))\n",
+    "new": "    if subject[\"name\"] == \"clocksource_cyc2ns\":\n        paths.update(subject[\"cases\"].author_data_paths(ROOT, component=subject[\"name\"]))\n    if subject[\"name\"] == \"clock_mult_shift\":\n        paths.update(subject[\"cases\"].author_data_paths(ROOT, component=subject[\"name\"]))\n",
+    "count": 1
+  },
+  {
+    "old": "def campaign_alignments(subject):\n    if subject.get(\"name\") == \"clocksource_cyc2ns\":",
+    "new": "def campaign_alignments(subject):\n    if subject.get(\"name\") == \"clock_mult_shift\":\n        return (0, 1, 2, 3, 4, 5, 6, 7)\n    if subject.get(\"name\") == \"clocksource_cyc2ns\":",
+    "count": 1
+  }
+]''')
+MULT_LAUNCHER_EDITS = json.loads(r'''[
+  {
+    "old": "{\n  \"ktime_order\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_ktime_order_v1_models.py\",\n        \"KtimeOrderTests\",\n        19\n      ]\n    ],\n    \"expected_vectors\": 8475,\n    \"text_module\": \"linux_ktime_order_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-jiffies64-v1-abi.json\",\n      \"compatibility/native-linux-ktime-order-v1-abi.json\",\n      \"compatibility/native-linux-ktime-order-v1-linux-source-lock.json\",\n      \"docs/native-linux-ktime-order-v1.md\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"src/linux_time64_values_v1.hepta\",\n      \"tests/linux_ktime_order_v1_cases.py\",\n      \"tests/linux_ktime_order_v1_reference.py\",\n      \"tests/linux_ktime_order_v1_text.py\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_linux_ktime_order_v1_models.py\",\n      \"tools/author_linux_ktime_order_v1.py\"\n    ],\n    \"expected_tests\": 19\n  },\n  \"ktime_set\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_ktime_set_v1.py\",\n        \"KtimeSetTests\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 9498,\n    \"text_module\": \"linux_ktime_set_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-ktime-set-v1-abi.json\",\n      \"compatibility/native-linux-ktime-set-v1-linux-source-lock.json\",\n      \"docs/native-linux-ktime-set-v1.md\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"src/linux_ktime_set_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_ktime_set_v1_cases.py\",\n      \"tests/linux_ktime_set_v1_reference.py\",\n      \"tests/linux_ktime_set_v1_text.py\",\n      \"tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt\",\n      \"tests/linux_reference/ktime_delta_locked/Makefile\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\",\n      \"tests/linux_reference/time64_locked/include/linux/time64.h\",\n      \"tests/test_linux_ktime_set_v1.py\",\n      \"tools/author_linux_ktime_set_v1.py\"\n    ],\n    \"expected_tests\": 14\n  },\n  \"ktime_add_safe\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_ktime_add_safe_v1.py\",\n        \"KtimeAddSafeTests\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 12033,\n    \"text_module\": \"linux_ktime_add_safe_v1_text\",\n    \"evidence_env\": \"HEPTA_KTIME_ADD_SAFE_EVIDENCE\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-ktime-add-safe-v1-abi.json\",\n      \"compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json\",\n      \"docs/native-linux-ktime-add-safe-v1.md\",\n      \"src/linux_ktime_add_safe_v1.hepta\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_ktime_add_safe_v1_cases.py\",\n      \"tests/linux_ktime_add_safe_v1_reference.py\",\n      \"tests/linux_ktime_add_safe_v1_text.py\",\n      \"tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\",\n      \"tests/linux_reference/time64_locked/include/linux/time64.h\",\n      \"tests/test_linux_ktime_add_safe_v1.py\",\n      \"tools/author_linux_ktime_add_safe_v1.py\"\n    ],\n    \"expected_tests\": 14\n  },\n  \"ktime_delta\": {\n    \"tests\": [\n      [\n        \"tests/test_author_linux_ktime_delta_v1.py\",\n        \"DeltaSource\",\n        12\n      ],\n      [\n        \"tests/test_linux_ktime_delta_v1_models.py\",\n        \"DeltaModels\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 3314,\n    \"text_module\": \"\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"delta_globals\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-ktime-delta-v1-abi.json\",\n      \"compatibility/native-linux-ktime-delta-v1-linux-source-lock.json\",\n      \"compatibility/native-linux-ktime-units-v1-abi.json\",\n      \"docs/native-linux-ktime-delta-v1.md\",\n      \"src/linux_ktime_delta_v1.hepta\",\n      \"src/linux_ktime_units_v1.hepta\",\n      \"tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt\",\n      \"tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt\",\n      \"tests/linux_ktime_delta_v1_cases.py\",\n      \"tests/linux_ktime_delta_v1_interpreter.py\",\n      \"tests/linux_ktime_delta_v1_reference.py\",\n      \"tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt\",\n      \"tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst\",\n      \"tests/linux_reference/ktime_delta_locked/Makefile\",\n      \"tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/vdso/time64.h\",\n      \"tests/test_author_linux_ktime_delta_v1.py\",\n      \"tests/test_linux_ktime_delta_v1_models.py\",\n      \"tools/author_linux_ktime_delta_v1.py\"\n    ],\n    \"expected_tests\": 26\n  },\n  \"clocksource_delta\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_clocksource_delta_v1.py\",\n        \"ClocksourceDeltaTests\",\n        9\n      ]\n    ],\n    \"expected_vectors\": 19900,\n    \"text_module\": \"linux_clocksource_delta_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-clocksource-delta-v1-abi.json\",\n      \"compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json\",\n      \"docs/native-linux-clocksource-delta-v1.md\",\n      \"src/linux_clocksource_delta_v1.hepta\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_clocksource_delta_v1_cases.py\",\n      \"tests/linux_clocksource_delta_v1_reference.py\",\n      \"tests/linux_clocksource_delta_v1_text.py\",\n      \"tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_linux_clocksource_delta_v1.py\",\n      \"tools/author_linux_clocksource_delta_v1.py\"\n    ],\n    \"expected_tests\": 9\n  },\n  \"clocksource_cyc2ns\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_clocksource_cyc2ns_v1.py\",\n        \"ClocksourceCyc2nsTests\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 4964,\n    \"text_module\": \"linux_clocksource_cyc2ns_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-clocksource-cyc2ns-v1-abi.json\",\n      \"compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json\",\n      \"docs/native-linux-clocksource-cyc2ns-v1.md\",\n      \"src/linux_clocksource_cyc2ns_v1.hepta\",\n      \"src/linux_time64_values_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_clocksource_cyc2ns_v1_cases.py\",\n      \"tests/linux_clocksource_cyc2ns_v1_reference.py\",\n      \"tests/linux_clocksource_cyc2ns_v1_text.py\",\n      \"tests/linux_clocksource_delta_v1_text.py\",\n      \"tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_linux_clocksource_cyc2ns_v1.py\",\n      \"tools/author_linux_clocksource_cyc2ns_v1.py\"\n    ],\n    \"expected_tests\": 14,\n    \"source_commit\": \"f955b63efb95b891090e258785383ce2fcad6728\"\n  }\n}",
+    "new": "{\n  \"ktime_order\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_ktime_order_v1_models.py\",\n        \"KtimeOrderTests\",\n        19\n      ]\n    ],\n    \"expected_vectors\": 8475,\n    \"text_module\": \"linux_ktime_order_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-jiffies64-v1-abi.json\",\n      \"compatibility/native-linux-ktime-order-v1-abi.json\",\n      \"compatibility/native-linux-ktime-order-v1-linux-source-lock.json\",\n      \"docs/native-linux-ktime-order-v1.md\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"src/linux_time64_values_v1.hepta\",\n      \"tests/linux_ktime_order_v1_cases.py\",\n      \"tests/linux_ktime_order_v1_reference.py\",\n      \"tests/linux_ktime_order_v1_text.py\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_linux_ktime_order_v1_models.py\",\n      \"tools/author_linux_ktime_order_v1.py\"\n    ],\n    \"expected_tests\": 19\n  },\n  \"ktime_set\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_ktime_set_v1.py\",\n        \"KtimeSetTests\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 9498,\n    \"text_module\": \"linux_ktime_set_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-ktime-set-v1-abi.json\",\n      \"compatibility/native-linux-ktime-set-v1-linux-source-lock.json\",\n      \"docs/native-linux-ktime-set-v1.md\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"src/linux_ktime_set_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_ktime_set_v1_cases.py\",\n      \"tests/linux_ktime_set_v1_reference.py\",\n      \"tests/linux_ktime_set_v1_text.py\",\n      \"tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt\",\n      \"tests/linux_reference/ktime_delta_locked/Makefile\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\",\n      \"tests/linux_reference/time64_locked/include/linux/time64.h\",\n      \"tests/test_linux_ktime_set_v1.py\",\n      \"tools/author_linux_ktime_set_v1.py\"\n    ],\n    \"expected_tests\": 14\n  },\n  \"ktime_add_safe\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_ktime_add_safe_v1.py\",\n        \"KtimeAddSafeTests\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 12033,\n    \"text_module\": \"linux_ktime_add_safe_v1_text\",\n    \"evidence_env\": \"HEPTA_KTIME_ADD_SAFE_EVIDENCE\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-ktime-add-safe-v1-abi.json\",\n      \"compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json\",\n      \"docs/native-linux-ktime-add-safe-v1.md\",\n      \"src/linux_ktime_add_safe_v1.hepta\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_ktime_add_safe_v1_cases.py\",\n      \"tests/linux_ktime_add_safe_v1_reference.py\",\n      \"tests/linux_ktime_add_safe_v1_text.py\",\n      \"tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\",\n      \"tests/linux_reference/time64_locked/include/linux/time64.h\",\n      \"tests/test_linux_ktime_add_safe_v1.py\",\n      \"tools/author_linux_ktime_add_safe_v1.py\"\n    ],\n    \"expected_tests\": 14\n  },\n  \"ktime_delta\": {\n    \"tests\": [\n      [\n        \"tests/test_author_linux_ktime_delta_v1.py\",\n        \"DeltaSource\",\n        12\n      ],\n      [\n        \"tests/test_linux_ktime_delta_v1_models.py\",\n        \"DeltaModels\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 3314,\n    \"text_module\": \"\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"delta_globals\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-ktime-delta-v1-abi.json\",\n      \"compatibility/native-linux-ktime-delta-v1-linux-source-lock.json\",\n      \"compatibility/native-linux-ktime-units-v1-abi.json\",\n      \"docs/native-linux-ktime-delta-v1.md\",\n      \"src/linux_ktime_delta_v1.hepta\",\n      \"src/linux_ktime_units_v1.hepta\",\n      \"tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt\",\n      \"tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt\",\n      \"tests/linux_ktime_delta_v1_cases.py\",\n      \"tests/linux_ktime_delta_v1_interpreter.py\",\n      \"tests/linux_ktime_delta_v1_reference.py\",\n      \"tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt\",\n      \"tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst\",\n      \"tests/linux_reference/ktime_delta_locked/Makefile\",\n      \"tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/linux/ktime.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h\",\n      \"tests/linux_reference/ktime_delta_locked/include/vdso/time64.h\",\n      \"tests/test_author_linux_ktime_delta_v1.py\",\n      \"tests/test_linux_ktime_delta_v1_models.py\",\n      \"tools/author_linux_ktime_delta_v1.py\"\n    ],\n    \"expected_tests\": 26\n  },\n  \"clocksource_delta\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_clocksource_delta_v1.py\",\n        \"ClocksourceDeltaTests\",\n        9\n      ]\n    ],\n    \"expected_vectors\": 19900,\n    \"text_module\": \"linux_clocksource_delta_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-clocksource-delta-v1-abi.json\",\n      \"compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json\",\n      \"docs/native-linux-clocksource-delta-v1.md\",\n      \"src/linux_clocksource_delta_v1.hepta\",\n      \"src/linux_ktime_order_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_clocksource_delta_v1_cases.py\",\n      \"tests/linux_clocksource_delta_v1_reference.py\",\n      \"tests/linux_clocksource_delta_v1_text.py\",\n      \"tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_linux_clocksource_delta_v1.py\",\n      \"tools/author_linux_clocksource_delta_v1.py\"\n    ],\n    \"expected_tests\": 9\n  },\n  \"clocksource_cyc2ns\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_clocksource_cyc2ns_v1.py\",\n        \"ClocksourceCyc2nsTests\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 4964,\n    \"text_module\": \"linux_clocksource_cyc2ns_v1_text\",\n    \"evidence_env\": \"\",\n    \"evidence_kind\": \"EVIDENCE\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-clocksource-cyc2ns-v1-abi.json\",\n      \"compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json\",\n      \"docs/native-linux-clocksource-cyc2ns-v1.md\",\n      \"src/linux_clocksource_cyc2ns_v1.hepta\",\n      \"src/linux_time64_values_v1.hepta\",\n      \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\",\n      \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\",\n      \"tests/linux_clocksource_cyc2ns_v1_cases.py\",\n      \"tests/linux_clocksource_cyc2ns_v1_reference.py\",\n      \"tests/linux_clocksource_cyc2ns_v1_text.py\",\n      \"tests/linux_clocksource_delta_v1_text.py\",\n      \"tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_linux_clocksource_cyc2ns_v1.py\",\n      \"tools/author_linux_clocksource_cyc2ns_v1.py\"\n    ],\n    \"expected_tests\": 14,\n    \"source_commit\": \"f955b63efb95b891090e258785383ce2fcad6728\"\n  },\n  \"clock_mult_shift\": {\n    \"tests\": [\n      [\n        \"tests/test_author_linux_clock_mult_shift_v1.py\",\n        \"ClockMultShiftAuthorControls\",\n        10\n      ],\n      [\n        \"tests/test_linux_clock_mult_shift_v1.py\",\n        \"ClockMultShiftControls\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 2178,\n    \"text_module\": \"linux_clock_mult_shift_v1_text\",\n    \"evidence_env\": \"HEPTA_CLOCK_MULT_CONTROL_WORK\",\n    \"evidence_kind\": \"mult_shift_globals\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-clock-mult-shift-v1-abi.json\",\n      \"compatibility/native-linux-clock-mult-shift-v1-linux-source-lock.json\",\n      \"compatibility/native-linux-clocksource-cyc2ns-v1-abi.json\",\n      \"docs/native-linux-clock-mult-shift-v1.md\",\n      \"src/linux_clock_mult_shift_v1.hepta\",\n      \"tests/fixtures/linux_clock_mult_shift_v1/linux_ktime_units_v1.hepta.txt\",\n      \"tests/linux_clock_mult_shift_v1_cases.py\",\n      \"tests/linux_clock_mult_shift_v1_reference.py\",\n      \"tests/linux_clock_mult_shift_v1_text.py\",\n      \"tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h\",\n      \"tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h\",\n      \"tests/linux_reference/clock_mult_shift_locked/kernel/time/clocksource.c\",\n      \"tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h\",\n      \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/linux/types.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\",\n      \"tests/test_author_linux_clock_mult_shift_v1.py\",\n      \"tests/test_linux_clock_mult_shift_v1.py\",\n      \"tools/author_linux_clock_mult_shift_v1.py\"\n    ],\n    \"expected_tests\": 24,\n    \"source_commit\": \"af6e10858a9cce163da9afbdfb676c46fcf1adff\"\n  }\n}",
+    "count": 1
+  },
+  {
+    "old": "{\n  \"compatibility/hia-link-disjoint-toolchain-lock.json\": {\n    \"bytes\": 4436,\n    \"mode\": 420,\n    \"sha256\": \"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\",\n    \"git_blob\": \"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\"\n  },\n  \"compatibility/native-linux-jiffies64-v1-abi.json\": {\n    \"bytes\": 8537,\n    \"mode\": 420,\n    \"sha256\": \"9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c\",\n    \"git_blob\": \"e74305e0da57fde8f6985e6f80996251d2d85c68\"\n  },\n  \"compatibility/native-linux-ktime-order-v1-abi.json\": {\n    \"bytes\": 5078,\n    \"mode\": 420,\n    \"sha256\": \"3be4b1315f3acdcd9bb9d19f2fff206c11e576c1dc1d7ce5cce03dc9d36186e8\",\n    \"git_blob\": \"327b01bd195d4e446e854519caeed5394ee3a0f4\"\n  },\n  \"compatibility/native-linux-ktime-order-v1-linux-source-lock.json\": {\n    \"bytes\": 4592,\n    \"mode\": 420,\n    \"sha256\": \"8c1bf201044020303973b890cff38c7f49ffc225c4152da9a6c9a4ee0f8ef1d1\",\n    \"git_blob\": \"d458c19067be5885d77e7ead58beae2fdc7f4793\"\n  },\n  \"docs/native-linux-ktime-order-v1.md\": {\n    \"bytes\": 7119,\n    \"mode\": 420,\n    \"sha256\": \"0e2c861b8007c0a7d942eb07166673cfa72c974ee256716809fb4d56d573c536\",\n    \"git_blob\": \"dc5923f9112cf11d1db98c829ea50e52bca86bb2\"\n  },\n  \"src/linux_ktime_order_v1.hepta\": {\n    \"bytes\": 1589,\n    \"mode\": 420,\n    \"sha256\": \"dd79981d3932688d9b459a699bbdd5470b4e36e4c980f0a947d972c5a113e5ce\",\n    \"git_blob\": \"75c9d406932ce08f9b860eca087eb98d181d1707\"\n  },\n  \"src/linux_time64_values_v1.hepta\": {\n    \"bytes\": 19589,\n    \"mode\": 420,\n    \"sha256\": \"5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1\",\n    \"git_blob\": \"e47232fcc904c97aa5c8feffaf68f7e855a2cfc0\"\n  },\n  \"tests/linux_ktime_order_v1_cases.py\": {\n    \"bytes\": 3254,\n    \"mode\": 420,\n    \"sha256\": \"3f22a68985981a8606910db617af8e4bd2156f62cd72d5315ea51f1a0dc8425c\",\n    \"git_blob\": \"0e111c071d65ee6df8a0d1e4b19fc0ea2ba42374\"\n  },\n  \"tests/linux_ktime_order_v1_reference.py\": {\n    \"bytes\": 1701,\n    \"mode\": 420,\n    \"sha256\": \"89a0cfbb296b85d14cd462cd147e55fbc3a2729e2081aaa1f64d95101edebf95\",\n    \"git_blob\": \"cca16992976d79fc277cb335b28f927390863e7b\"\n  },\n  \"tests/linux_ktime_order_v1_text.py\": {\n    \"bytes\": 10415,\n    \"mode\": 420,\n    \"sha256\": \"7a2493c084239f2efbee2ddce5a204fa4008d2bed76b7e30310a1ea0591f8403\",\n    \"git_blob\": \"b3a2966ff488aa31e6b71286f534ff658a8d62ee\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\": {\n    \"bytes\": 863,\n    \"mode\": 420,\n    \"sha256\": \"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\",\n    \"git_blob\": \"a248545f1e18ca3919a3971fa2df23ec09194807\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\": {\n    \"bytes\": 5542,\n    \"mode\": 420,\n    \"sha256\": \"760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a\",\n    \"git_blob\": \"f247e564602fcc0614d8f1cf08e340dfa280c381\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/linux/types.h\": {\n    \"bytes\": 7039,\n    \"mode\": 420,\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\",\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\": {\n    \"bytes\": 879,\n    \"mode\": 420,\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\",\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\": {\n    \"bytes\": 2035,\n    \"mode\": 420,\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\",\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\"\n  },\n  \"tests/test_linux_ktime_order_v1_models.py\": {\n    \"bytes\": 16800,\n    \"mode\": 420,\n    \"sha256\": \"4a871fe6ba01fbe26a8bd06b45a749cd90884c369f3d3fd1e192cfafa54b8828\",\n    \"git_blob\": \"3a67c6fb2875b6b08a6dd8ef9ebbec339f519068\"\n  },\n  \"tools/author_linux_ktime_order_v1.py\": {\n    \"bytes\": 16489,\n    \"mode\": 420,\n    \"sha256\": \"89fa315d31c89f45d4fc424558464c38c292423afc943cc5c6c35b4ca6b3c7a4\",\n    \"git_blob\": \"fb1bd8dc157ab1cdc1145e2fa9775ed735787060\"\n  },\n  \"compatibility/native-linux-ktime-set-v1-abi.json\": {\n    \"bytes\": 1981,\n    \"mode\": 420,\n    \"sha256\": \"30c4f7be43bd93604a59b25cb3bde00af7680b60d40f56a7e75e465bdf44ec96\",\n    \"git_blob\": \"e8d424ab770064e6b2fc53418294469375e52a68\"\n  },\n  \"compatibility/native-linux-ktime-set-v1-linux-source-lock.json\": {\n    \"bytes\": 8685,\n    \"mode\": 420,\n    \"sha256\": \"f136a71f9b7150170832ac7f6d318cb6a343b031d6c4b4953f4e04a4d6073b2c\",\n    \"git_blob\": \"1fcea1a714d3d8570c1072dd96b2dc4f5d9263c1\"\n  },\n  \"docs/native-linux-ktime-set-v1.md\": {\n    \"bytes\": 2849,\n    \"mode\": 420,\n    \"sha256\": \"daccfe54f68e861fab294a7e21d8f08cd5cb374dd2c4cfaa6715038c63d669d8\",\n    \"git_blob\": \"d79527697f3b5fed085db890309e7ab4bca096d8\"\n  },\n  \"src/linux_ktime_set_v1.hepta\": {\n    \"bytes\": 783,\n    \"mode\": 420,\n    \"sha256\": \"a92c713d265e1d10cfbbf9a3f99e00b7bbbf2eb1aeb21984836c44acfd825d2e\",\n    \"git_blob\": \"7a8d29052afeaf15b689fadb4c88492e9b14e909\"\n  },\n  \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\": {\n    \"bytes\": 86483,\n    \"mode\": 420,\n    \"sha256\": \"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0\",\n    \"git_blob\": \"5a509c2592420c6fcb869be2dc41da2e1630a419\"\n  },\n  \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\": {\n    \"bytes\": 3642,\n    \"mode\": 420,\n    \"sha256\": \"eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555\",\n    \"git_blob\": \"d831a704c6e21eb9d2bcf145d18a229c53916b5d\"\n  },\n  \"tests/linux_ktime_set_v1_cases.py\": {\n    \"bytes\": 1888,\n    \"mode\": 420,\n    \"sha256\": \"b3d27e169eba64f328a7317614bd8a65ca5e1639d154dda2eac54dfc02ede39d\",\n    \"git_blob\": \"18ecc46f1d93d895ba77cd945788a4ecfbabb136\"\n  },\n  \"tests/linux_ktime_set_v1_reference.py\": {\n    \"bytes\": 958,\n    \"mode\": 420,\n    \"sha256\": \"7ce0a5bc12e841a68cb168744ef74a6059175f70b9e9908f393ee38402bb654c\",\n    \"git_blob\": \"e4f0e46cf1c2e41f0fa3373c2307d1f578e851a3\"\n  },\n  \"tests/linux_ktime_set_v1_text.py\": {\n    \"bytes\": 10458,\n    \"mode\": 420,\n    \"sha256\": \"90ade3e48d5f3775c3b70b398daf9fad7fa62d6c93f88ac5fbf1c716bd0ddc95\",\n    \"git_blob\": \"2a907e45adbe54dc8f18d6edd48cb3c3694c739c\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt\": {\n    \"bytes\": 10220,\n    \"mode\": 420,\n    \"sha256\": \"717673f723f57ea07ca03d919e2a21e8fc2ce8c8808d3a1c6a9c36ae79885fe0\",\n    \"git_blob\": \"bee3b1bca9a7b46bcf9911f036c3280e77b4405a\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/Makefile\": {\n    \"bytes\": 81061,\n    \"mode\": 420,\n    \"sha256\": \"a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77\",\n    \"git_blob\": \"05c5b682ad50889915dcd3dd242e9eb00ae5d4a8\"\n  },\n  \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\": {\n    \"bytes\": 321,\n    \"mode\": 420,\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\",\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1466,\n    \"mode\": 420,\n    \"sha256\": \"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\",\n    \"git_blob\": \"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1107,\n    \"mode\": 420,\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\",\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\": {\n    \"bytes\": 426,\n    \"mode\": 420,\n    \"sha256\": \"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\",\n    \"git_blob\": \"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\"\n  },\n  \"tests/linux_reference/time64_locked/include/linux/time64.h\": {\n    \"bytes\": 4793,\n    \"mode\": 420,\n    \"sha256\": \"4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1\",\n    \"git_blob\": \"9934331c7b86b7fb981c7aec0494ac2f5e72977e\"\n  },\n  \"tests/test_linux_ktime_set_v1.py\": {\n    \"bytes\": 15711,\n    \"mode\": 420,\n    \"sha256\": \"418b0aea1cce30ea2ef613da7ef487c2fc0aaf4787fede804b17612c2f143fc7\",\n    \"git_blob\": \"2bee0808394e004c25486ea62ac59f9a2cf6a162\"\n  },\n  \"tools/author_linux_ktime_set_v1.py\": {\n    \"bytes\": 17333,\n    \"mode\": 420,\n    \"sha256\": \"1129dc062be42f3db083ddd5c8d9fd437a3a5d765e663e3c3bf939f9b6dcd03f\",\n    \"git_blob\": \"a85546e2cf12bb09ae96f5358ccdece414d94fb8\"\n  },\n  \"compatibility/native-linux-ktime-add-safe-v1-abi.json\": {\n    \"bytes\": 1823,\n    \"mode\": 420,\n    \"sha256\": \"dd42312729fb78557c8a03dc646c9039bf31c04c1c2d902770e3021701342110\",\n    \"git_blob\": \"fd382934400a01c92e82bd1309508b84a5634396\"\n  },\n  \"compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json\": {\n    \"bytes\": 8256,\n    \"mode\": 420,\n    \"sha256\": \"4ef6fe7ba245cd8ab38f1f6eae49462c89478005ca697e0181f518f0dbe10097\",\n    \"git_blob\": \"df82d3a449b766c06291ef2b9ec5e224c851d4ec\"\n  },\n  \"docs/native-linux-ktime-add-safe-v1.md\": {\n    \"bytes\": 6259,\n    \"mode\": 420,\n    \"sha256\": \"c8314cc64125ede64a8f8051c28382460c5cbe4ef6f2d71bff08d1483574df02\",\n    \"git_blob\": \"7fc095084ae6fba563aac9f1a663545a5151356b\"\n  },\n  \"src/linux_ktime_add_safe_v1.hepta\": {\n    \"bytes\": 1188,\n    \"mode\": 420,\n    \"sha256\": \"e00c810fb366814c6f401cfbaece8d8b17390704a6defe66f98b6244e27650d0\",\n    \"git_blob\": \"4e53a2202828dd3503eb8a18dbed42c368c47b97\"\n  },\n  \"tests/linux_ktime_add_safe_v1_cases.py\": {\n    \"bytes\": 1776,\n    \"mode\": 420,\n    \"sha256\": \"f8fa680b81783265c6c3b62b84f84949c73734d0b916d798fca6c727304ddbfe\",\n    \"git_blob\": \"4dfc94c5747061dc3f2d9005372f56a77128d77d\"\n  },\n  \"tests/linux_ktime_add_safe_v1_reference.py\": {\n    \"bytes\": 899,\n    \"mode\": 420,\n    \"sha256\": \"a169726d4f9b5193bab5d968fb0cf05a9cc56f488128007e9755b0e13d8d6494\",\n    \"git_blob\": \"2fb4906dff979ba8cebe16ced915663837af124b\"\n  },\n  \"tests/linux_ktime_add_safe_v1_text.py\": {\n    \"bytes\": 10319,\n    \"mode\": 420,\n    \"sha256\": \"696abcbfc48dff698244c8d74a119d442d057020473326d019149cbbe81f9c0d\",\n    \"git_blob\": \"946c2b7b371eeb6470b4ac9e96a7c67602f87718\"\n  },\n  \"tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c\": {\n    \"bytes\": 79019,\n    \"mode\": 420,\n    \"sha256\": \"c0d90e9ca887aade1f4173b8a1ba0f24464bcc458cc18472bd6652bd60c93991\",\n    \"git_blob\": \"cbf1693c86b3873f6ac5ed04bae7edccee485f88\"\n  },\n  \"tests/test_linux_ktime_add_safe_v1.py\": {\n    \"bytes\": 16283,\n    \"mode\": 420,\n    \"sha256\": \"3293db2044729044df17309296d6e312e7ca35c1d31ce70cd4a2beab703d0709\",\n    \"git_blob\": \"a100cbaa630b8983688491def3785d2188cb734f\"\n  },\n  \"tools/author_linux_ktime_add_safe_v1.py\": {\n    \"bytes\": 17133,\n    \"mode\": 420,\n    \"sha256\": \"ce3c8fb2010e54c6d79f45c109e1c0ae6ed04b9a4fd5d9691f03d7251e1d90b2\",\n    \"git_blob\": \"b357d7a79a4e66dff6cf2718a0490c4df2909e8d\"\n  },\n  \"compatibility/native-linux-ktime-delta-v1-abi.json\": {\n    \"bytes\": 7113,\n    \"mode\": 420,\n    \"sha256\": \"1fe140a81a2c792ef9b89daf91f0fb73bbfa3dd7966c5524817356c99667b6eb\",\n    \"git_blob\": \"b39dca8faf6a7acbc44ae188673929118eaf7a05\"\n  },\n  \"compatibility/native-linux-ktime-delta-v1-linux-source-lock.json\": {\n    \"bytes\": 6780,\n    \"mode\": 420,\n    \"sha256\": \"0f8391ab88c0e3d9c388f5784ad4835af556634b1946c684bc95b67df7068ad3\",\n    \"git_blob\": \"1ba54abcc85a8e65393874f027d2ff1754bfb0b1\"\n  },\n  \"compatibility/native-linux-ktime-units-v1-abi.json\": {\n    \"bytes\": 5845,\n    \"mode\": 420,\n    \"sha256\": \"98865ba52eb5dabfde8b2ec0251a0907b95cab3760ffffec03caeb8262e3c312\",\n    \"git_blob\": \"cb580b9b44493a3af2bf58a7c5441c7169070ab3\"\n  },\n  \"docs/native-linux-ktime-delta-v1.md\": {\n    \"bytes\": 7844,\n    \"mode\": 420,\n    \"sha256\": \"870a42c210c76f267ecc9e97170b651ac9481349eed893ca5b44bc6622e84421\",\n    \"git_blob\": \"a4a91aa5a8ff02ca1bb756c5a72a84c334c3fe24\"\n  },\n  \"src/linux_ktime_delta_v1.hepta\": {\n    \"bytes\": 5776,\n    \"mode\": 420,\n    \"sha256\": \"0d1cb950649d913f66f0aecfdb9a20c143842ea7ae7010e42ab4f8c25fc8ce2e\",\n    \"git_blob\": \"768d887f966b3dae1214a7a60f8858dee6251fa5\"\n  },\n  \"src/linux_ktime_units_v1.hepta\": {\n    \"bytes\": 5278,\n    \"mode\": 420,\n    \"sha256\": \"79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d\",\n    \"git_blob\": \"6596b3f8b21e83a563569c7aa0aee4a995cccbdd\"\n  },\n  \"tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt\": {\n    \"bytes\": 86483,\n    \"mode\": 420,\n    \"sha256\": \"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0\",\n    \"git_blob\": \"5a509c2592420c6fcb869be2dc41da2e1630a419\"\n  },\n  \"tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt\": {\n    \"bytes\": 3642,\n    \"mode\": 420,\n    \"sha256\": \"eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555\",\n    \"git_blob\": \"d831a704c6e21eb9d2bcf145d18a229c53916b5d\"\n  },\n  \"tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt\": {\n    \"bytes\": 12525,\n    \"mode\": 420,\n    \"sha256\": \"ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8\",\n    \"git_blob\": \"2ad646632fb785ad0b105103596a2380d41f731d\"\n  },\n  \"tests/linux_ktime_delta_v1_cases.py\": {\n    \"bytes\": 4413,\n    \"mode\": 420,\n    \"sha256\": \"4393f3a311ad8636ec5ac26721eae6d424a59f20cad3569182d942c795387e68\",\n    \"git_blob\": \"4c7289de026ebef8925742426fb70cf6985dae50\"\n  },\n  \"tests/linux_ktime_delta_v1_interpreter.py\": {\n    \"bytes\": 12586,\n    \"mode\": 420,\n    \"sha256\": \"f4054514b03f75e3c4f22bf7fe4af408c497e71b3ab7456c469520efa9a46b70\",\n    \"git_blob\": \"188b17d901bb1f500d3da285d8ce9e8b28b9d9c4\"\n  },\n  \"tests/linux_ktime_delta_v1_reference.py\": {\n    \"bytes\": 2471,\n    \"mode\": 420,\n    \"sha256\": \"625bf0567ac65fc93a25070fda19bc772a9693e519561c185ce547381d399327\",\n    \"git_blob\": \"4f64f17e8735e67b4b186a68d943412add5742f7\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst\": {\n    \"bytes\": 321,\n    \"mode\": 420,\n    \"sha256\": \"80a32b6b052d30b3ae87b500275e2f5b8b3243ee5e91cea9ad5909b21bdd7b10\",\n    \"git_blob\": \"ed109a964c778914d0b1641d201f65cb6e94ea8c\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h\": {\n    \"bytes\": 321,\n    \"mode\": 420,\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\",\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1466,\n    \"mode\": 420,\n    \"sha256\": \"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\",\n    \"git_blob\": \"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h\": {\n    \"bytes\": 863,\n    \"mode\": 420,\n    \"sha256\": \"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\",\n    \"git_blob\": \"a248545f1e18ca3919a3971fa2df23ec09194807\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/linux/ktime.h\": {\n    \"bytes\": 5542,\n    \"mode\": 420,\n    \"sha256\": \"760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a\",\n    \"git_blob\": \"f247e564602fcc0614d8f1cf08e340dfa280c381\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/linux/types.h\": {\n    \"bytes\": 7039,\n    \"mode\": 420,\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\",\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1107,\n    \"mode\": 420,\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\",\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h\": {\n    \"bytes\": 879,\n    \"mode\": 420,\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\",\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h\": {\n    \"bytes\": 2035,\n    \"mode\": 420,\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\",\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/vdso/time64.h\": {\n    \"bytes\": 426,\n    \"mode\": 420,\n    \"sha256\": \"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\",\n    \"git_blob\": \"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\"\n  },\n  \"tests/test_author_linux_ktime_delta_v1.py\": {\n    \"bytes\": 11257,\n    \"mode\": 420,\n    \"sha256\": \"946cf67e9e75be732dd5445007dc66a74569f58e64d28ac591252f820514dea7\",\n    \"git_blob\": \"83e5ce5724208c5133cf64613c26c3668d8ec421\"\n  },\n  \"tests/test_linux_ktime_delta_v1_models.py\": {\n    \"bytes\": 13936,\n    \"mode\": 420,\n    \"sha256\": \"79bd23bef1f07b5435524c4ffb76a802ee4019de70f3225fc70b08b36a37f1ae\",\n    \"git_blob\": \"81bc3b183beb4f9415204b99de3c12d4aabde9a6\"\n  },\n  \"tools/author_linux_ktime_delta_v1.py\": {\n    \"bytes\": 21993,\n    \"mode\": 420,\n    \"sha256\": \"bf6fe9c7bf76ad218166429bbb2e3915eea8c4640c644b4d1e3bfc743ac8fd61\",\n    \"git_blob\": \"bb1bdf010bfb6262e264d1151ebc51114c3262a7\"\n  },\n  \"compatibility/native-linux-clocksource-delta-v1-abi.json\": {\n    \"bytes\": 1958,\n    \"mode\": 420,\n    \"sha256\": \"84573af68ef30e0cec5a2a32e6cdbe562c8560554c152f68ebcb00a877922ac1\",\n    \"git_blob\": \"b5236dfdd598d39976c6779da83df2c9500edcc8\"\n  },\n  \"compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json\": {\n    \"bytes\": 5296,\n    \"mode\": 420,\n    \"sha256\": \"9b750b830970bef7435ca2bbbf8b08d0bf157339e5fec87031f22692622fde33\",\n    \"git_blob\": \"c9601754106462255eb62f87aa3526e45b4e1ca5\"\n  },\n  \"docs/native-linux-clocksource-delta-v1.md\": {\n    \"bytes\": 2644,\n    \"mode\": 420,\n    \"sha256\": \"9b08bfa83aa6d833e689dfdd78541902d5d76051cbfdfbf09018e4b21bda1fdf\",\n    \"git_blob\": \"e7299be4a364b72cb98db32b6665d7a237ee6732\"\n  },\n  \"src/linux_clocksource_delta_v1.hepta\": {\n    \"bytes\": 546,\n    \"mode\": 420,\n    \"sha256\": \"7ecf689a3ca07103c61ffcf28ec084d24f23cf8e78c908f5a279c04f64c2b83f\",\n    \"git_blob\": \"8d8d4ee7d3db4efe763b5f53ae9567dbccfdb3e7\"\n  },\n  \"tests/linux_clocksource_delta_v1_cases.py\": {\n    \"bytes\": 1864,\n    \"mode\": 420,\n    \"sha256\": \"32ce5a75e11dd10e60faaf203bcb97f9c263ecf9b9c22c11eccc80426f811f74\",\n    \"git_blob\": \"2cbe7b5c86b66044911662cb73d16446f5126470\"\n  },\n  \"tests/linux_clocksource_delta_v1_reference.py\": {\n    \"bytes\": 1122,\n    \"mode\": 420,\n    \"sha256\": \"eab108bd4b6373f16a4d92ddadf8a500faeacd3162cffd252bab83b55e73a07b\",\n    \"git_blob\": \"d20a66b077da20b0ca88f1848b89494cf1679cb1\"\n  },\n  \"tests/linux_clocksource_delta_v1_text.py\": {\n    \"bytes\": 10576,\n    \"mode\": 420,\n    \"sha256\": \"f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e\",\n    \"git_blob\": \"898281b8e0fa1b658c305a270a4d57895ebd4b12\"\n  },\n  \"tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h\": {\n    \"bytes\": 1579,\n    \"mode\": 420,\n    \"sha256\": \"191768f481fb5bbf1ca6e146332e8fdd80df3a0fa0d7185b8f370d4b23b50b83\",\n    \"git_blob\": \"6d719b8e5ea2d5516948ddb1ac3bba291b50b8ba\"\n  },\n  \"tests/test_linux_clocksource_delta_v1.py\": {\n    \"bytes\": 14819,\n    \"mode\": 420,\n    \"sha256\": \"da53dc5f953b7675456ceed495362dd7184ee49007aff0b98b1e10152ebcbbe8\",\n    \"git_blob\": \"6366bc3b5b280bf5e2ceecf72bb97b033250a7ca\"\n  },\n  \"tools/author_linux_clocksource_delta_v1.py\": {\n    \"bytes\": 14136,\n    \"mode\": 420,\n    \"sha256\": \"570ac1de2b491bd34b5c244a935237ad1eb1a095f2b0dbf889e7d2e823cb478e\",\n    \"git_blob\": \"17eb8b57517789bab0993a4ead7550fa499fde48\"\n  },\n  \"compatibility/native-linux-clocksource-cyc2ns-v1-abi.json\": {\n    \"bytes\": 2973,\n    \"mode\": 420,\n    \"sha256\": \"bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150\",\n    \"git_blob\": \"bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500\"\n  },\n  \"compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json\": {\n    \"bytes\": 5298,\n    \"mode\": 420,\n    \"sha256\": \"343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c\",\n    \"git_blob\": \"9de6dd9520106f10184076fedc438be8d8f197f5\"\n  },\n  \"docs/native-linux-clocksource-cyc2ns-v1.md\": {\n    \"bytes\": 7006,\n    \"mode\": 420,\n    \"sha256\": \"2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7\",\n    \"git_blob\": \"553bdbd844eff25d49d9981e1c745eb745a3ea1e\"\n  },\n  \"src/linux_clocksource_cyc2ns_v1.hepta\": {\n    \"bytes\": 3211,\n    \"mode\": 420,\n    \"sha256\": \"9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6\",\n    \"git_blob\": \"e750186f18bfbd4c9b5db7e8a6991291c17f4e3e\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_cases.py\": {\n    \"bytes\": 2777,\n    \"mode\": 420,\n    \"sha256\": \"91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9\",\n    \"git_blob\": \"ac782f53bba52ea87aa9e17e00136189eead2cd7\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_reference.py\": {\n    \"bytes\": 1494,\n    \"mode\": 420,\n    \"sha256\": \"c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531\",\n    \"git_blob\": \"2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_text.py\": {\n    \"bytes\": 13476,\n    \"mode\": 420,\n    \"sha256\": \"11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3\",\n    \"git_blob\": \"eb5c47d4fda3972517bf62c676fcf30f2bc0f705\"\n  },\n  \"tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h\": {\n    \"bytes\": 11900,\n    \"mode\": 420,\n    \"sha256\": \"1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97\",\n    \"git_blob\": \"283d7297aa79bf48aafa4c21b3b178f491963c56\"\n  },\n  \"tests/test_linux_clocksource_cyc2ns_v1.py\": {\n    \"bytes\": 27543,\n    \"mode\": 420,\n    \"sha256\": \"5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021\",\n    \"git_blob\": \"1a2b99a94760fa942e415792258f988a723835a7\"\n  },\n  \"tools/author_linux_clocksource_cyc2ns_v1.py\": {\n    \"bytes\": 19766,\n    \"mode\": 420,\n    \"sha256\": \"d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4\",\n    \"git_blob\": \"b97fa4f9c8b64f8576873ed9db19149e17f481ba\"\n  }\n}",
+    "new": "{\n  \"compatibility/hia-link-disjoint-toolchain-lock.json\": {\n    \"bytes\": 4436,\n    \"mode\": 420,\n    \"sha256\": \"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\",\n    \"git_blob\": \"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\"\n  },\n  \"compatibility/native-linux-jiffies64-v1-abi.json\": {\n    \"bytes\": 8537,\n    \"mode\": 420,\n    \"sha256\": \"9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c\",\n    \"git_blob\": \"e74305e0da57fde8f6985e6f80996251d2d85c68\"\n  },\n  \"compatibility/native-linux-ktime-order-v1-abi.json\": {\n    \"bytes\": 5078,\n    \"mode\": 420,\n    \"sha256\": \"3be4b1315f3acdcd9bb9d19f2fff206c11e576c1dc1d7ce5cce03dc9d36186e8\",\n    \"git_blob\": \"327b01bd195d4e446e854519caeed5394ee3a0f4\"\n  },\n  \"compatibility/native-linux-ktime-order-v1-linux-source-lock.json\": {\n    \"bytes\": 4592,\n    \"mode\": 420,\n    \"sha256\": \"8c1bf201044020303973b890cff38c7f49ffc225c4152da9a6c9a4ee0f8ef1d1\",\n    \"git_blob\": \"d458c19067be5885d77e7ead58beae2fdc7f4793\"\n  },\n  \"docs/native-linux-ktime-order-v1.md\": {\n    \"bytes\": 7119,\n    \"mode\": 420,\n    \"sha256\": \"0e2c861b8007c0a7d942eb07166673cfa72c974ee256716809fb4d56d573c536\",\n    \"git_blob\": \"dc5923f9112cf11d1db98c829ea50e52bca86bb2\"\n  },\n  \"src/linux_ktime_order_v1.hepta\": {\n    \"bytes\": 1589,\n    \"mode\": 420,\n    \"sha256\": \"dd79981d3932688d9b459a699bbdd5470b4e36e4c980f0a947d972c5a113e5ce\",\n    \"git_blob\": \"75c9d406932ce08f9b860eca087eb98d181d1707\"\n  },\n  \"src/linux_time64_values_v1.hepta\": {\n    \"bytes\": 19589,\n    \"mode\": 420,\n    \"sha256\": \"5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1\",\n    \"git_blob\": \"e47232fcc904c97aa5c8feffaf68f7e855a2cfc0\"\n  },\n  \"tests/linux_ktime_order_v1_cases.py\": {\n    \"bytes\": 3254,\n    \"mode\": 420,\n    \"sha256\": \"3f22a68985981a8606910db617af8e4bd2156f62cd72d5315ea51f1a0dc8425c\",\n    \"git_blob\": \"0e111c071d65ee6df8a0d1e4b19fc0ea2ba42374\"\n  },\n  \"tests/linux_ktime_order_v1_reference.py\": {\n    \"bytes\": 1701,\n    \"mode\": 420,\n    \"sha256\": \"89a0cfbb296b85d14cd462cd147e55fbc3a2729e2081aaa1f64d95101edebf95\",\n    \"git_blob\": \"cca16992976d79fc277cb335b28f927390863e7b\"\n  },\n  \"tests/linux_ktime_order_v1_text.py\": {\n    \"bytes\": 10415,\n    \"mode\": 420,\n    \"sha256\": \"7a2493c084239f2efbee2ddce5a204fa4008d2bed76b7e30310a1ea0591f8403\",\n    \"git_blob\": \"b3a2966ff488aa31e6b71286f534ff658a8d62ee\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\": {\n    \"bytes\": 863,\n    \"mode\": 420,\n    \"sha256\": \"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\",\n    \"git_blob\": \"a248545f1e18ca3919a3971fa2df23ec09194807\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/linux/ktime.h\": {\n    \"bytes\": 5542,\n    \"mode\": 420,\n    \"sha256\": \"760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a\",\n    \"git_blob\": \"f247e564602fcc0614d8f1cf08e340dfa280c381\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/linux/types.h\": {\n    \"bytes\": 7039,\n    \"mode\": 420,\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\",\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\": {\n    \"bytes\": 879,\n    \"mode\": 420,\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\",\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\": {\n    \"bytes\": 2035,\n    \"mode\": 420,\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\",\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\"\n  },\n  \"tests/test_linux_ktime_order_v1_models.py\": {\n    \"bytes\": 16800,\n    \"mode\": 420,\n    \"sha256\": \"4a871fe6ba01fbe26a8bd06b45a749cd90884c369f3d3fd1e192cfafa54b8828\",\n    \"git_blob\": \"3a67c6fb2875b6b08a6dd8ef9ebbec339f519068\"\n  },\n  \"tools/author_linux_ktime_order_v1.py\": {\n    \"bytes\": 16489,\n    \"mode\": 420,\n    \"sha256\": \"89fa315d31c89f45d4fc424558464c38c292423afc943cc5c6c35b4ca6b3c7a4\",\n    \"git_blob\": \"fb1bd8dc157ab1cdc1145e2fa9775ed735787060\"\n  },\n  \"compatibility/native-linux-ktime-set-v1-abi.json\": {\n    \"bytes\": 1981,\n    \"mode\": 420,\n    \"sha256\": \"30c4f7be43bd93604a59b25cb3bde00af7680b60d40f56a7e75e465bdf44ec96\",\n    \"git_blob\": \"e8d424ab770064e6b2fc53418294469375e52a68\"\n  },\n  \"compatibility/native-linux-ktime-set-v1-linux-source-lock.json\": {\n    \"bytes\": 8685,\n    \"mode\": 420,\n    \"sha256\": \"f136a71f9b7150170832ac7f6d318cb6a343b031d6c4b4953f4e04a4d6073b2c\",\n    \"git_blob\": \"1fcea1a714d3d8570c1072dd96b2dc4f5d9263c1\"\n  },\n  \"docs/native-linux-ktime-set-v1.md\": {\n    \"bytes\": 2849,\n    \"mode\": 420,\n    \"sha256\": \"daccfe54f68e861fab294a7e21d8f08cd5cb374dd2c4cfaa6715038c63d669d8\",\n    \"git_blob\": \"d79527697f3b5fed085db890309e7ab4bca096d8\"\n  },\n  \"src/linux_ktime_set_v1.hepta\": {\n    \"bytes\": 783,\n    \"mode\": 420,\n    \"sha256\": \"a92c713d265e1d10cfbbf9a3f99e00b7bbbf2eb1aeb21984836c44acfd825d2e\",\n    \"git_blob\": \"7a8d29052afeaf15b689fadb4c88492e9b14e909\"\n  },\n  \"tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt\": {\n    \"bytes\": 86483,\n    \"mode\": 420,\n    \"sha256\": \"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0\",\n    \"git_blob\": \"5a509c2592420c6fcb869be2dc41da2e1630a419\"\n  },\n  \"tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt\": {\n    \"bytes\": 3642,\n    \"mode\": 420,\n    \"sha256\": \"eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555\",\n    \"git_blob\": \"d831a704c6e21eb9d2bcf145d18a229c53916b5d\"\n  },\n  \"tests/linux_ktime_set_v1_cases.py\": {\n    \"bytes\": 1888,\n    \"mode\": 420,\n    \"sha256\": \"b3d27e169eba64f328a7317614bd8a65ca5e1639d154dda2eac54dfc02ede39d\",\n    \"git_blob\": \"18ecc46f1d93d895ba77cd945788a4ecfbabb136\"\n  },\n  \"tests/linux_ktime_set_v1_reference.py\": {\n    \"bytes\": 958,\n    \"mode\": 420,\n    \"sha256\": \"7ce0a5bc12e841a68cb168744ef74a6059175f70b9e9908f393ee38402bb654c\",\n    \"git_blob\": \"e4f0e46cf1c2e41f0fa3373c2307d1f578e851a3\"\n  },\n  \"tests/linux_ktime_set_v1_text.py\": {\n    \"bytes\": 10458,\n    \"mode\": 420,\n    \"sha256\": \"90ade3e48d5f3775c3b70b398daf9fad7fa62d6c93f88ac5fbf1c716bd0ddc95\",\n    \"git_blob\": \"2a907e45adbe54dc8f18d6edd48cb3c3694c739c\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt\": {\n    \"bytes\": 10220,\n    \"mode\": 420,\n    \"sha256\": \"717673f723f57ea07ca03d919e2a21e8fc2ce8c8808d3a1c6a9c36ae79885fe0\",\n    \"git_blob\": \"bee3b1bca9a7b46bcf9911f036c3280e77b4405a\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/Makefile\": {\n    \"bytes\": 81061,\n    \"mode\": 420,\n    \"sha256\": \"a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77\",\n    \"git_blob\": \"05c5b682ad50889915dcd3dd242e9eb00ae5d4a8\"\n  },\n  \"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\": {\n    \"bytes\": 321,\n    \"mode\": 420,\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\",\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1466,\n    \"mode\": 420,\n    \"sha256\": \"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\",\n    \"git_blob\": \"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1107,\n    \"mode\": 420,\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\",\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\"\n  },\n  \"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\": {\n    \"bytes\": 426,\n    \"mode\": 420,\n    \"sha256\": \"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\",\n    \"git_blob\": \"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\"\n  },\n  \"tests/linux_reference/time64_locked/include/linux/time64.h\": {\n    \"bytes\": 4793,\n    \"mode\": 420,\n    \"sha256\": \"4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1\",\n    \"git_blob\": \"9934331c7b86b7fb981c7aec0494ac2f5e72977e\"\n  },\n  \"tests/test_linux_ktime_set_v1.py\": {\n    \"bytes\": 15711,\n    \"mode\": 420,\n    \"sha256\": \"418b0aea1cce30ea2ef613da7ef487c2fc0aaf4787fede804b17612c2f143fc7\",\n    \"git_blob\": \"2bee0808394e004c25486ea62ac59f9a2cf6a162\"\n  },\n  \"tools/author_linux_ktime_set_v1.py\": {\n    \"bytes\": 17333,\n    \"mode\": 420,\n    \"sha256\": \"1129dc062be42f3db083ddd5c8d9fd437a3a5d765e663e3c3bf939f9b6dcd03f\",\n    \"git_blob\": \"a85546e2cf12bb09ae96f5358ccdece414d94fb8\"\n  },\n  \"compatibility/native-linux-ktime-add-safe-v1-abi.json\": {\n    \"bytes\": 1823,\n    \"mode\": 420,\n    \"sha256\": \"dd42312729fb78557c8a03dc646c9039bf31c04c1c2d902770e3021701342110\",\n    \"git_blob\": \"fd382934400a01c92e82bd1309508b84a5634396\"\n  },\n  \"compatibility/native-linux-ktime-add-safe-v1-linux-source-lock.json\": {\n    \"bytes\": 8256,\n    \"mode\": 420,\n    \"sha256\": \"4ef6fe7ba245cd8ab38f1f6eae49462c89478005ca697e0181f518f0dbe10097\",\n    \"git_blob\": \"df82d3a449b766c06291ef2b9ec5e224c851d4ec\"\n  },\n  \"docs/native-linux-ktime-add-safe-v1.md\": {\n    \"bytes\": 6259,\n    \"mode\": 420,\n    \"sha256\": \"c8314cc64125ede64a8f8051c28382460c5cbe4ef6f2d71bff08d1483574df02\",\n    \"git_blob\": \"7fc095084ae6fba563aac9f1a663545a5151356b\"\n  },\n  \"src/linux_ktime_add_safe_v1.hepta\": {\n    \"bytes\": 1188,\n    \"mode\": 420,\n    \"sha256\": \"e00c810fb366814c6f401cfbaece8d8b17390704a6defe66f98b6244e27650d0\",\n    \"git_blob\": \"4e53a2202828dd3503eb8a18dbed42c368c47b97\"\n  },\n  \"tests/linux_ktime_add_safe_v1_cases.py\": {\n    \"bytes\": 1776,\n    \"mode\": 420,\n    \"sha256\": \"f8fa680b81783265c6c3b62b84f84949c73734d0b916d798fca6c727304ddbfe\",\n    \"git_blob\": \"4dfc94c5747061dc3f2d9005372f56a77128d77d\"\n  },\n  \"tests/linux_ktime_add_safe_v1_reference.py\": {\n    \"bytes\": 899,\n    \"mode\": 420,\n    \"sha256\": \"a169726d4f9b5193bab5d968fb0cf05a9cc56f488128007e9755b0e13d8d6494\",\n    \"git_blob\": \"2fb4906dff979ba8cebe16ced915663837af124b\"\n  },\n  \"tests/linux_ktime_add_safe_v1_text.py\": {\n    \"bytes\": 10319,\n    \"mode\": 420,\n    \"sha256\": \"696abcbfc48dff698244c8d74a119d442d057020473326d019149cbbe81f9c0d\",\n    \"git_blob\": \"946c2b7b371eeb6470b4ac9e96a7c67602f87718\"\n  },\n  \"tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c\": {\n    \"bytes\": 79019,\n    \"mode\": 420,\n    \"sha256\": \"c0d90e9ca887aade1f4173b8a1ba0f24464bcc458cc18472bd6652bd60c93991\",\n    \"git_blob\": \"cbf1693c86b3873f6ac5ed04bae7edccee485f88\"\n  },\n  \"tests/test_linux_ktime_add_safe_v1.py\": {\n    \"bytes\": 16283,\n    \"mode\": 420,\n    \"sha256\": \"3293db2044729044df17309296d6e312e7ca35c1d31ce70cd4a2beab703d0709\",\n    \"git_blob\": \"a100cbaa630b8983688491def3785d2188cb734f\"\n  },\n  \"tools/author_linux_ktime_add_safe_v1.py\": {\n    \"bytes\": 17133,\n    \"mode\": 420,\n    \"sha256\": \"ce3c8fb2010e54c6d79f45c109e1c0ae6ed04b9a4fd5d9691f03d7251e1d90b2\",\n    \"git_blob\": \"b357d7a79a4e66dff6cf2718a0490c4df2909e8d\"\n  },\n  \"compatibility/native-linux-ktime-delta-v1-abi.json\": {\n    \"bytes\": 7113,\n    \"mode\": 420,\n    \"sha256\": \"1fe140a81a2c792ef9b89daf91f0fb73bbfa3dd7966c5524817356c99667b6eb\",\n    \"git_blob\": \"b39dca8faf6a7acbc44ae188673929118eaf7a05\"\n  },\n  \"compatibility/native-linux-ktime-delta-v1-linux-source-lock.json\": {\n    \"bytes\": 6780,\n    \"mode\": 420,\n    \"sha256\": \"0f8391ab88c0e3d9c388f5784ad4835af556634b1946c684bc95b67df7068ad3\",\n    \"git_blob\": \"1ba54abcc85a8e65393874f027d2ff1754bfb0b1\"\n  },\n  \"compatibility/native-linux-ktime-units-v1-abi.json\": {\n    \"bytes\": 5845,\n    \"mode\": 420,\n    \"sha256\": \"98865ba52eb5dabfde8b2ec0251a0907b95cab3760ffffec03caeb8262e3c312\",\n    \"git_blob\": \"cb580b9b44493a3af2bf58a7c5441c7169070ab3\"\n  },\n  \"docs/native-linux-ktime-delta-v1.md\": {\n    \"bytes\": 7844,\n    \"mode\": 420,\n    \"sha256\": \"870a42c210c76f267ecc9e97170b651ac9481349eed893ca5b44bc6622e84421\",\n    \"git_blob\": \"a4a91aa5a8ff02ca1bb756c5a72a84c334c3fe24\"\n  },\n  \"src/linux_ktime_delta_v1.hepta\": {\n    \"bytes\": 5776,\n    \"mode\": 420,\n    \"sha256\": \"0d1cb950649d913f66f0aecfdb9a20c143842ea7ae7010e42ab4f8c25fc8ce2e\",\n    \"git_blob\": \"768d887f966b3dae1214a7a60f8858dee6251fa5\"\n  },\n  \"src/linux_ktime_units_v1.hepta\": {\n    \"bytes\": 5278,\n    \"mode\": 420,\n    \"sha256\": \"79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d\",\n    \"git_blob\": \"6596b3f8b21e83a563569c7aa0aee4a995cccbdd\"\n  },\n  \"tests/fixtures/linux_ktime_delta_v1/generate_hia_selfhost.py.txt\": {\n    \"bytes\": 86483,\n    \"mode\": 420,\n    \"sha256\": \"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0\",\n    \"git_blob\": \"5a509c2592420c6fcb869be2dc41da2e1630a419\"\n  },\n  \"tests/fixtures/linux_ktime_delta_v1/hia_selfhost_signed.py.txt\": {\n    \"bytes\": 3642,\n    \"mode\": 420,\n    \"sha256\": \"eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555\",\n    \"git_blob\": \"d831a704c6e21eb9d2bcf145d18a229c53916b5d\"\n  },\n  \"tests/fixtures/linux_ktime_delta_v1/units_interpreter.py.txt\": {\n    \"bytes\": 12525,\n    \"mode\": 420,\n    \"sha256\": \"ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8\",\n    \"git_blob\": \"2ad646632fb785ad0b105103596a2380d41f731d\"\n  },\n  \"tests/linux_ktime_delta_v1_cases.py\": {\n    \"bytes\": 4413,\n    \"mode\": 420,\n    \"sha256\": \"4393f3a311ad8636ec5ac26721eae6d424a59f20cad3569182d942c795387e68\",\n    \"git_blob\": \"4c7289de026ebef8925742426fb70cf6985dae50\"\n  },\n  \"tests/linux_ktime_delta_v1_interpreter.py\": {\n    \"bytes\": 12586,\n    \"mode\": 420,\n    \"sha256\": \"f4054514b03f75e3c4f22bf7fe4af408c497e71b3ab7456c469520efa9a46b70\",\n    \"git_blob\": \"188b17d901bb1f500d3da285d8ce9e8b28b9d9c4\"\n  },\n  \"tests/linux_ktime_delta_v1_reference.py\": {\n    \"bytes\": 2471,\n    \"mode\": 420,\n    \"sha256\": \"625bf0567ac65fc93a25070fda19bc772a9693e519561c185ce547381d399327\",\n    \"git_blob\": \"4f64f17e8735e67b4b186a68d943412add5742f7\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/Documentation/core-api/wrappers/atomic_t.rst\": {\n    \"bytes\": 321,\n    \"mode\": 420,\n    \"sha256\": \"80a32b6b052d30b3ae87b500275e2f5b8b3243ee5e91cea9ad5909b21bdd7b10\",\n    \"git_blob\": \"ed109a964c778914d0b1641d201f65cb6e94ea8c\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/arch/x86/include/uapi/asm/bitsperlong.h\": {\n    \"bytes\": 321,\n    \"mode\": 420,\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\",\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1466,\n    \"mode\": 420,\n    \"sha256\": \"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\",\n    \"git_blob\": \"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/asm-generic/int-ll64.h\": {\n    \"bytes\": 863,\n    \"mode\": 420,\n    \"sha256\": \"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\",\n    \"git_blob\": \"a248545f1e18ca3919a3971fa2df23ec09194807\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/linux/ktime.h\": {\n    \"bytes\": 5542,\n    \"mode\": 420,\n    \"sha256\": \"760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a\",\n    \"git_blob\": \"f247e564602fcc0614d8f1cf08e340dfa280c381\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/linux/types.h\": {\n    \"bytes\": 7039,\n    \"mode\": 420,\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\",\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1107,\n    \"mode\": 420,\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\",\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/uapi/asm-generic/int-ll64.h\": {\n    \"bytes\": 879,\n    \"mode\": 420,\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\",\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/uapi/linux/types.h\": {\n    \"bytes\": 2035,\n    \"mode\": 420,\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\",\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\"\n  },\n  \"tests/linux_reference/ktime_delta_locked/include/vdso/time64.h\": {\n    \"bytes\": 426,\n    \"mode\": 420,\n    \"sha256\": \"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\",\n    \"git_blob\": \"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\"\n  },\n  \"tests/test_author_linux_ktime_delta_v1.py\": {\n    \"bytes\": 11257,\n    \"mode\": 420,\n    \"sha256\": \"946cf67e9e75be732dd5445007dc66a74569f58e64d28ac591252f820514dea7\",\n    \"git_blob\": \"83e5ce5724208c5133cf64613c26c3668d8ec421\"\n  },\n  \"tests/test_linux_ktime_delta_v1_models.py\": {\n    \"bytes\": 13936,\n    \"mode\": 420,\n    \"sha256\": \"79bd23bef1f07b5435524c4ffb76a802ee4019de70f3225fc70b08b36a37f1ae\",\n    \"git_blob\": \"81bc3b183beb4f9415204b99de3c12d4aabde9a6\"\n  },\n  \"tools/author_linux_ktime_delta_v1.py\": {\n    \"bytes\": 21993,\n    \"mode\": 420,\n    \"sha256\": \"bf6fe9c7bf76ad218166429bbb2e3915eea8c4640c644b4d1e3bfc743ac8fd61\",\n    \"git_blob\": \"bb1bdf010bfb6262e264d1151ebc51114c3262a7\"\n  },\n  \"compatibility/native-linux-clocksource-delta-v1-abi.json\": {\n    \"bytes\": 1958,\n    \"mode\": 420,\n    \"sha256\": \"84573af68ef30e0cec5a2a32e6cdbe562c8560554c152f68ebcb00a877922ac1\",\n    \"git_blob\": \"b5236dfdd598d39976c6779da83df2c9500edcc8\"\n  },\n  \"compatibility/native-linux-clocksource-delta-v1-linux-source-lock.json\": {\n    \"bytes\": 5296,\n    \"mode\": 420,\n    \"sha256\": \"9b750b830970bef7435ca2bbbf8b08d0bf157339e5fec87031f22692622fde33\",\n    \"git_blob\": \"c9601754106462255eb62f87aa3526e45b4e1ca5\"\n  },\n  \"docs/native-linux-clocksource-delta-v1.md\": {\n    \"bytes\": 2644,\n    \"mode\": 420,\n    \"sha256\": \"9b08bfa83aa6d833e689dfdd78541902d5d76051cbfdfbf09018e4b21bda1fdf\",\n    \"git_blob\": \"e7299be4a364b72cb98db32b6665d7a237ee6732\"\n  },\n  \"src/linux_clocksource_delta_v1.hepta\": {\n    \"bytes\": 546,\n    \"mode\": 420,\n    \"sha256\": \"7ecf689a3ca07103c61ffcf28ec084d24f23cf8e78c908f5a279c04f64c2b83f\",\n    \"git_blob\": \"8d8d4ee7d3db4efe763b5f53ae9567dbccfdb3e7\"\n  },\n  \"tests/linux_clocksource_delta_v1_cases.py\": {\n    \"bytes\": 1864,\n    \"mode\": 420,\n    \"sha256\": \"32ce5a75e11dd10e60faaf203bcb97f9c263ecf9b9c22c11eccc80426f811f74\",\n    \"git_blob\": \"2cbe7b5c86b66044911662cb73d16446f5126470\"\n  },\n  \"tests/linux_clocksource_delta_v1_reference.py\": {\n    \"bytes\": 1122,\n    \"mode\": 420,\n    \"sha256\": \"eab108bd4b6373f16a4d92ddadf8a500faeacd3162cffd252bab83b55e73a07b\",\n    \"git_blob\": \"d20a66b077da20b0ca88f1848b89494cf1679cb1\"\n  },\n  \"tests/linux_clocksource_delta_v1_text.py\": {\n    \"bytes\": 10576,\n    \"mode\": 420,\n    \"sha256\": \"f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e\",\n    \"git_blob\": \"898281b8e0fa1b658c305a270a4d57895ebd4b12\"\n  },\n  \"tests/linux_reference/clocksource_delta_locked/kernel/time/timekeeping_internal.h\": {\n    \"bytes\": 1579,\n    \"mode\": 420,\n    \"sha256\": \"191768f481fb5bbf1ca6e146332e8fdd80df3a0fa0d7185b8f370d4b23b50b83\",\n    \"git_blob\": \"6d719b8e5ea2d5516948ddb1ac3bba291b50b8ba\"\n  },\n  \"tests/test_linux_clocksource_delta_v1.py\": {\n    \"bytes\": 14819,\n    \"mode\": 420,\n    \"sha256\": \"da53dc5f953b7675456ceed495362dd7184ee49007aff0b98b1e10152ebcbbe8\",\n    \"git_blob\": \"6366bc3b5b280bf5e2ceecf72bb97b033250a7ca\"\n  },\n  \"tools/author_linux_clocksource_delta_v1.py\": {\n    \"bytes\": 14136,\n    \"mode\": 420,\n    \"sha256\": \"570ac1de2b491bd34b5c244a935237ad1eb1a095f2b0dbf889e7d2e823cb478e\",\n    \"git_blob\": \"17eb8b57517789bab0993a4ead7550fa499fde48\"\n  },\n  \"compatibility/native-linux-clocksource-cyc2ns-v1-abi.json\": {\n    \"bytes\": 2973,\n    \"mode\": 420,\n    \"sha256\": \"bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150\",\n    \"git_blob\": \"bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500\"\n  },\n  \"compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json\": {\n    \"bytes\": 5298,\n    \"mode\": 420,\n    \"sha256\": \"343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c\",\n    \"git_blob\": \"9de6dd9520106f10184076fedc438be8d8f197f5\"\n  },\n  \"docs/native-linux-clocksource-cyc2ns-v1.md\": {\n    \"bytes\": 7006,\n    \"mode\": 420,\n    \"sha256\": \"2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7\",\n    \"git_blob\": \"553bdbd844eff25d49d9981e1c745eb745a3ea1e\"\n  },\n  \"src/linux_clocksource_cyc2ns_v1.hepta\": {\n    \"bytes\": 3211,\n    \"mode\": 420,\n    \"sha256\": \"9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6\",\n    \"git_blob\": \"e750186f18bfbd4c9b5db7e8a6991291c17f4e3e\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_cases.py\": {\n    \"bytes\": 2777,\n    \"mode\": 420,\n    \"sha256\": \"91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9\",\n    \"git_blob\": \"ac782f53bba52ea87aa9e17e00136189eead2cd7\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_reference.py\": {\n    \"bytes\": 1494,\n    \"mode\": 420,\n    \"sha256\": \"c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531\",\n    \"git_blob\": \"2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3\"\n  },\n  \"tests/linux_clocksource_cyc2ns_v1_text.py\": {\n    \"bytes\": 13476,\n    \"mode\": 420,\n    \"sha256\": \"11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3\",\n    \"git_blob\": \"eb5c47d4fda3972517bf62c676fcf30f2bc0f705\"\n  },\n  \"tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h\": {\n    \"bytes\": 11900,\n    \"mode\": 420,\n    \"sha256\": \"1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97\",\n    \"git_blob\": \"283d7297aa79bf48aafa4c21b3b178f491963c56\"\n  },\n  \"tests/test_linux_clocksource_cyc2ns_v1.py\": {\n    \"bytes\": 27543,\n    \"mode\": 420,\n    \"sha256\": \"5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021\",\n    \"git_blob\": \"1a2b99a94760fa942e415792258f988a723835a7\"\n  },\n  \"tools/author_linux_clocksource_cyc2ns_v1.py\": {\n    \"bytes\": 19766,\n    \"mode\": 420,\n    \"sha256\": \"d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4\",\n    \"git_blob\": \"b97fa4f9c8b64f8576873ed9db19149e17f481ba\"\n  },\n  \"compatibility/native-linux-clock-mult-shift-v1-abi.json\": {\n    \"bytes\": 3735,\n    \"git_blob\": \"d3f13e96524fe2085a94da579207de3e276de3c8\",\n    \"mode\": 420,\n    \"sha256\": \"6d9e86d5796ae04de47c6066a452d861921fe0c6a375cefbdc4e006fccf3375f\"\n  },\n  \"compatibility/native-linux-clock-mult-shift-v1-linux-source-lock.json\": {\n    \"bytes\": 7240,\n    \"git_blob\": \"8611377037a057108caf29df0a557b143463c379\",\n    \"mode\": 420,\n    \"sha256\": \"6440e87bd41007ebe63a8ff5ca97aa5af724d7899a36fb4931932be3ef25006e\"\n  },\n  \"docs/native-linux-clock-mult-shift-v1.md\": {\n    \"bytes\": 6741,\n    \"git_blob\": \"ebc3abdf5e9d68554b1bd1a3b788cabf9b7dd148\",\n    \"mode\": 420,\n    \"sha256\": \"ff52d0ee8c5a67f4459de0793fc000bb12a25b2f542a44122919cb56fa56fcb6\"\n  },\n  \"src/linux_clock_mult_shift_v1.hepta\": {\n    \"bytes\": 7477,\n    \"git_blob\": \"7e7b7566ef3f00537c5babc121589009bb2ca459\",\n    \"mode\": 420,\n    \"sha256\": \"89c205de952eff96722cbe0d596080c013a66def2e87b147e42d673a3eb690b8\"\n  },\n  \"tests/fixtures/linux_clock_mult_shift_v1/linux_ktime_units_v1.hepta.txt\": {\n    \"bytes\": 5278,\n    \"git_blob\": \"6596b3f8b21e83a563569c7aa0aee4a995cccbdd\",\n    \"mode\": 420,\n    \"sha256\": \"79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d\"\n  },\n  \"tests/linux_clock_mult_shift_v1_cases.py\": {\n    \"bytes\": 1878,\n    \"git_blob\": \"f07e587a52ca8e573c9b0bb79b4b18833ef5aee2\",\n    \"mode\": 420,\n    \"sha256\": \"7ce0b434f180da6f319f88517af09f472d1873e4609d9706a1a6bf36b0f68d24\"\n  },\n  \"tests/linux_clock_mult_shift_v1_reference.py\": {\n    \"bytes\": 1554,\n    \"git_blob\": \"8a07c814c2b8bc602c8b06dece66e48fa24ee806\",\n    \"mode\": 420,\n    \"sha256\": \"f5e2388c0ae41db17e69033e6fd705c6f490f634b34cf43fa0d537a03a18329a\"\n  },\n  \"tests/linux_clock_mult_shift_v1_text.py\": {\n    \"bytes\": 17917,\n    \"git_blob\": \"0c05b820fd9f5b4a9aed8d81be569991b8fc2c77\",\n    \"mode\": 420,\n    \"sha256\": \"f6e079e3c41110d25709fd6d1d42535827789bae8ff12d62aa7d8a258fec507b\"\n  },\n  \"tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h\": {\n    \"bytes\": 3113,\n    \"git_blob\": \"8a2d343f977ec788f29104b1fa76c7f3b7576e47\",\n    \"mode\": 420,\n    \"sha256\": \"db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb\"\n  },\n  \"tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h\": {\n    \"bytes\": 6173,\n    \"git_blob\": \"25e7b4b58dcf55a395b9db72e01f2cd220da58a0\",\n    \"mode\": 420,\n    \"sha256\": \"288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9\"\n  },\n  \"tests/linux_reference/clock_mult_shift_locked/kernel/time/clocksource.c\": {\n    \"bytes\": 44001,\n    \"git_blob\": \"58c0ca11cdc5a5923632c9ef10e0a9f7cf798fb5\",\n    \"mode\": 420,\n    \"sha256\": \"b5000d02b088d5e6c72a2059d81499daeed0bb488e26e4cbbd7f8364ed89a217\"\n  },\n  \"tests/test_author_linux_clock_mult_shift_v1.py\": {\n    \"bytes\": 9858,\n    \"git_blob\": \"4e8b15359ccbb4643f4d8f7e6c069ad8b1765841\",\n    \"mode\": 420,\n    \"sha256\": \"6e322e371fabf3d1b185b01ce050be042e65f413459854cd5b6c34cf0729acbf\"\n  },\n  \"tests/test_linux_clock_mult_shift_v1.py\": {\n    \"bytes\": 21380,\n    \"git_blob\": \"41e54537abf33462ce8ab936066d679c7df16274\",\n    \"mode\": 420,\n    \"sha256\": \"743be169f56b102a966e1af88c5b2729b0d8db406342c597727c3a532128b2df\"\n  },\n  \"tools/author_linux_clock_mult_shift_v1.py\": {\n    \"bytes\": 30736,\n    \"git_blob\": \"03ded138df7b9e9994a3d89b1d5ee49d969ab681\",\n    \"mode\": 420,\n    \"sha256\": \"0644d06ef2f344a66070607b7efd8392db83a1806c9baad0ae73aae8cacc534f\"\n  }\n}",
+    "count": 1
+  },
+  {
+    "old": "def run_controls(root, output, driver_before, component):\n",
+    "new": "def mult_shift_evidence(namespaces, config, text_module):\n    \"\"\"Collect all original observation lists without replaying any operation.\"\"\"\n    model = namespaces.get(config[\"tests\"][-1][0], {})\n    author = namespaces.get(config[\"tests\"][0][0], {})\n    vectors = model.get(\"CORPUS_OBSERVATIONS\", [])\n    evidence = {\n        \"goldens\": model.get(\"GOLDEN_OBSERVATIONS\", []),\n        \"mutants\": model.get(\"MUTANT_OBSERVATIONS\", []),\n        \"divider\": model.get(\"DIVIDER_OBSERVATIONS\", []),\n        \"properties\": model.get(\"PROPERTY_OBSERVATIONS\", []),\n        \"parser\": model.get(\"PARSER_OBSERVATIONS\", []),\n        \"source_refusals\": author.get(\"SOURCE_REFUSALS\", []),\n        \"scope\": \"Original mult_shift source/model observations; no replay or new oracle\",\n    }\n    counters = {} if text_module is None else dict(text_module.COUNTERS)\n    return vectors, evidence, counters\n\n\ndef run_controls(root, output, driver_before, component):\n",
+    "count": 1
+  },
+  {
+    "old": "            interpreter_counters = dict(evidence[\"interpreter_stats\"])\n        else:\n",
+    "new": "            interpreter_counters = dict(evidence[\"interpreter_stats\"])\n        elif config[\"evidence_kind\"] == \"mult_shift_globals\":\n            vectors, evidence, interpreter_counters = mult_shift_evidence(\n                namespaces, config, sys.modules.get(config[\"text_module\"]))\n        else:\n",
+    "count": 1
+  }
+]''')
+MULT_MAKE_EDITS = json.loads(r'''[
+  {
+    "old": ".PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source test-linux-time64-clocksource_cyc2ns-source",
+    "new": ".PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source test-linux-time64-clocksource_cyc2ns-source test-linux-time64-clock_mult_shift-source",
+    "count": 1
+  },
+  {
+    "old": "build-linux-time64-native:\n",
+    "new": "test-linux-time64-clock_mult_shift-source:\n\t$(call time64_alias_logged,clock-mult-shift-source,tools/run_linux_ktime_leaf_checks.py --component clock_mult_shift --output \"$(TIME64_NATIVE_WORK)/clock-mult-shift-source\")\n\nbuild-linux-time64-native:\n",
+    "count": 1
+  }
+]''')
+MULT_WORKFLOW_EDITS = json.loads(r'''[
+  {
+    "old": "      - 'tests/fixtures/linux_clocksource_cyc2ns_native_integration/**'\n",
+    "new": "      - 'tests/fixtures/linux_clocksource_cyc2ns_native_integration/**'\n      - 'src/linux_clock_mult_shift*'\n      - 'compatibility/*clock-mult-shift*'\n      - 'tests/*clock_mult_shift*'\n      - 'tools/*clock_mult_shift*'\n      - 'docs/*clock-mult-shift*'\n      - 'tests/linux_reference/clock_mult_shift_locked/**'\n      - 'tests/fixtures/linux_clock_mult_shift_v1/**'\n      - 'tests/fixtures/linux_clock_mult_shift_native_integration/**'\n",
+    "count": 2
+  },
+  {
+    "old": ", clocksource_delta, clocksource_cyc2ns]",
+    "new": ", clocksource_delta, clocksource_cyc2ns, clock_mult_shift]",
+    "count": 1
+  }
+]''')
+MULT_PRIOR_METHOD_EDITS = json.loads(r'''[
+  {
+    "old": "    def test_actual_cyc_six_branch_launcher_has_complete_inverse(self):\n        current = (ROOT / CYC_LAUNCHER).read_text()\n",
+    "new": "    def test_actual_cyc_six_branch_launcher_has_complete_inverse(self):\n        current = restore_mult_if_current((ROOT / CYC_LAUNCHER).read_text())\n"
+  },
+  {
+    "old": "    def test_actual_cyc_make_workflow_have_complete_inverse_and_trigger_coverage(self):\n        make = (ROOT / \"tools/linux_time64_native.mk\").read_text()\n        workflow = (ROOT / \".github/workflows/native-linux-time64-values-v1.yml\").read_text()\n",
+    "new": "    def test_actual_cyc_make_workflow_have_complete_inverse_and_trigger_coverage(self):\n        make = restore_mult_if_current((ROOT / \"tools/linux_time64_native.mk\").read_text())\n        workflow = restore_mult_if_current((ROOT / \".github/workflows/native-linux-time64-values-v1.yml\").read_text())\n"
+  }
+]''')
+MULT_SOURCE_PINS = json.loads(r'''{
+  "compatibility/hia-link-disjoint-toolchain-lock.json": {
+    "bytes": 4436,
+    "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "mode": 420,
+    "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+  },
+  "compatibility/native-linux-clock-mult-shift-v1-abi.json": {
+    "bytes": 3735,
+    "git_blob": "d3f13e96524fe2085a94da579207de3e276de3c8",
+    "mode": 420,
+    "sha256": "6d9e86d5796ae04de47c6066a452d861921fe0c6a375cefbdc4e006fccf3375f"
+  },
+  "compatibility/native-linux-clock-mult-shift-v1-linux-source-lock.json": {
+    "bytes": 7240,
+    "git_blob": "8611377037a057108caf29df0a557b143463c379",
+    "mode": 420,
+    "sha256": "6440e87bd41007ebe63a8ff5ca97aa5af724d7899a36fb4931932be3ef25006e"
+  },
+  "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json": {
+    "bytes": 2973,
+    "git_blob": "bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500",
+    "mode": 420,
+    "sha256": "bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150"
+  },
+  "docs/native-linux-clock-mult-shift-v1.md": {
+    "bytes": 6741,
+    "git_blob": "ebc3abdf5e9d68554b1bd1a3b788cabf9b7dd148",
+    "mode": 420,
+    "sha256": "ff52d0ee8c5a67f4459de0793fc000bb12a25b2f542a44122919cb56fa56fcb6"
+  },
+  "src/linux_clock_mult_shift_v1.hepta": {
+    "bytes": 7477,
+    "git_blob": "7e7b7566ef3f00537c5babc121589009bb2ca459",
+    "mode": 420,
+    "sha256": "89c205de952eff96722cbe0d596080c013a66def2e87b147e42d673a3eb690b8"
+  },
+  "tests/fixtures/linux_clock_mult_shift_v1/linux_ktime_units_v1.hepta.txt": {
+    "bytes": 5278,
+    "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd",
+    "mode": 420,
+    "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d"
+  },
+  "tests/linux_clock_mult_shift_v1_cases.py": {
+    "bytes": 1878,
+    "git_blob": "f07e587a52ca8e573c9b0bb79b4b18833ef5aee2",
+    "mode": 420,
+    "sha256": "7ce0b434f180da6f319f88517af09f472d1873e4609d9706a1a6bf36b0f68d24"
+  },
+  "tests/linux_clock_mult_shift_v1_reference.py": {
+    "bytes": 1554,
+    "git_blob": "8a07c814c2b8bc602c8b06dece66e48fa24ee806",
+    "mode": 420,
+    "sha256": "f5e2388c0ae41db17e69033e6fd705c6f490f634b34cf43fa0d537a03a18329a"
+  },
+  "tests/linux_clock_mult_shift_v1_text.py": {
+    "bytes": 17917,
+    "git_blob": "0c05b820fd9f5b4a9aed8d81be569991b8fc2c77",
+    "mode": 420,
+    "sha256": "f6e079e3c41110d25709fd6d1d42535827789bae8ff12d62aa7d8a258fec507b"
+  },
+  "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h": {
+    "bytes": 3113,
+    "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+    "mode": 420,
+    "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb"
+  },
+  "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h": {
+    "bytes": 6173,
+    "git_blob": "25e7b4b58dcf55a395b9db72e01f2cd220da58a0",
+    "mode": 420,
+    "sha256": "288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9"
+  },
+  "tests/linux_reference/clock_mult_shift_locked/kernel/time/clocksource.c": {
+    "bytes": 44001,
+    "git_blob": "58c0ca11cdc5a5923632c9ef10e0a9f7cf798fb5",
+    "mode": 420,
+    "sha256": "b5000d02b088d5e6c72a2059d81499daeed0bb488e26e4cbbd7f8364ed89a217"
+  },
+  "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h": {
+    "bytes": 11900,
+    "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56",
+    "mode": 420,
+    "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97"
+  },
+  "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+    "mode": 420,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+    "mode": 420,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+    "mode": 420,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+    "mode": 420,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+  },
+  "tests/test_author_linux_clock_mult_shift_v1.py": {
+    "bytes": 9858,
+    "git_blob": "4e8b15359ccbb4643f4d8f7e6c069ad8b1765841",
+    "mode": 420,
+    "sha256": "6e322e371fabf3d1b185b01ce050be042e65f413459854cd5b6c34cf0729acbf"
+  },
+  "tests/test_linux_clock_mult_shift_v1.py": {
+    "bytes": 21380,
+    "git_blob": "41e54537abf33462ce8ab936066d679c7df16274",
+    "mode": 420,
+    "sha256": "743be169f56b102a966e1af88c5b2729b0d8db406342c597727c3a532128b2df"
+  },
+  "tools/author_linux_clock_mult_shift_v1.py": {
+    "bytes": 30736,
+    "git_blob": "03ded138df7b9e9994a3d89b1d5ee49d969ab681",
+    "mode": 420,
+    "sha256": "0644d06ef2f344a66070607b7efd8392db83a1806c9baad0ae73aae8cacc534f"
+  }
+}''')
+MULT_CURRENT_FILES = json.loads(r'''{
+  "tests/linux_time64_native.py": {
+    "bytes": 51230,
+    "sha256": "3994e6e14dab2faada898ef6fb0fa9ea169de639941593a67b46bc110fca5b3e",
+    "git_blob": "e47ccca4900b379c3aa1db9daff8083c9db7fddd",
+    "mode": 420
+  },
+  "tools/run_linux_ktime_leaf_checks.py": {
+    "bytes": 59213,
+    "sha256": "985352954f50b0a017fa4925bf5a540abac79fe2eb054a7a2af33b59907bfb49",
+    "git_blob": "f50f34015bc672275b8f569d9d9dbf5ae2743110",
+    "mode": 420
+  },
+  "tools/linux_time64_native.mk": {
+    "bytes": 12621,
+    "sha256": "4e60e53db73f78e0298bdbaf2e4c665dfc095226986e1f4a6014a9a910d5da91",
+    "git_blob": "41eaf70a2834f3e83501245d5546092cf6a910f6",
+    "mode": 420
+  },
+  ".github/workflows/native-linux-time64-values-v1.yml": {
+    "bytes": 12420,
+    "sha256": "97ac46dc9f5a613361c20d0a4066e697e0c577a693c312242515678c13a1ba1b",
+    "git_blob": "4ab29ab5d14545b63c9a17b1aa10bbf8abcba3ef",
+    "mode": 420
+  },
+  "tests/linux_clock_mult_shift_native_cases.py": {
+    "bytes": 6956,
+    "sha256": "3843d52490f0180a1f576a221abcd1f39f24152292fa50f527f9302a9cdfb043",
+    "git_blob": "e93e3fcb2ca76543e2b88dd9e76d29cf96123da8",
+    "mode": 420
+  },
+  "tests/test_linux_clock_mult_shift_native_cases.py": {
+    "bytes": 15759,
+    "sha256": "366573c991e0e07298784ba1c46cf6f228b785021b870d58b686ca3da2e3eeef",
+    "git_blob": "8c89dbb1cdfd10fdb1663d0450840920fb907dcb",
+    "mode": 420
+  },
+  "docs/native-linux-clock-mult-shift-v1-integration.md": {
+    "bytes": 7035,
+    "sha256": "7437e81957ec831b6721f93ff43c08a0e54e0caba3ff561e145d71f34ae2b288",
+    "git_blob": "56ae197dad2e9da6ed0775f909535c38ae403714",
+    "mode": 420
+  }
+}''')
+MULT_SYNTHETIC_EVIDENCE = {}
+
+def restore_mult_text(source, edits, current_git, parent_git):
+    """Prove the entire descendant-to-parent transformation, including all bytes."""
+    actual = static.git_blob(source.encode())
+    if actual == parent_git:
+        return source
+    assert actual == current_git
+    restored = source
+    for edit in reversed(edits):
+        assert restored.count(edit["new"]) == edit.get("count", 1)
+        restored = restored.replace(edit["new"], edit["old"])
+    assert static.git_blob(restored.encode()) == parent_git
+    return restored
+
+
+def restore_mult_if_current(source):
+    actual = static.git_blob(source.encode())
+    for current, parent, edits in (
+        (MULT_NATIVE_GIT, CYC_NATIVE_GIT, MULT_NATIVE_EDITS),
+        (MULT_LAUNCHER_GIT, CYC_LAUNCHER_GIT, MULT_LAUNCHER_EDITS),
+        (MULT_MAKE_GIT, CYC_MAKE_GIT, MULT_MAKE_EDITS),
+        (MULT_WORKFLOW_GIT, CYC_WORKFLOW_GIT, MULT_WORKFLOW_EDITS),
+    ):
+        if actual == current:
+            return restore_mult_text(source, edits, current, parent)
+    return source
+
+
+def mult_inputs():
+    return sorted(set(cyc_inputs()) | {ROOT / name for name in MULT_SOURCE_PINS}
+                  | {ROOT / name for name in MULT_CURRENT_FILES}
+                  | {ROOT / MULT_CONTROL_PARENT, ROOT / MULT_LAUNCHER_PARENT})
+
+
+def mult_snapshot():
+    result = {}
+    for path in mult_inputs():
+        assert path.resolve() == path and path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        result[path.relative_to(ROOT).as_posix()] = {
+            "bytes": len(raw), "sha256": static.sha(raw),
+            "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode)}
+    return result
+
+
+def mult_prior_methods(source):
+    wanted = {"StaticAdmissionControls", "ThreeLeafIntegrationControls",
+              "ClocksourceIntegrationControls", "Cyc2nsIntegrationControls"}
+    result = {}
+    lines = source.splitlines(keepends=True)
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.ClassDef) and node.name in wanted:
+            for child in node.body:
+                if isinstance(child, ast.FunctionDef) and child.name.startswith("test_"):
+                    result[(node.name, child.name)] = "".join(lines[child.lineno - 1:child.end_lineno])
+    assert len(result) == 78
+    return result
+
+
+def mult_data_branch(source, root, subject):
+    """Execute only this named pure set insertion, never the production module."""
+    whole = ast.parse(complete_block(source, "source_paths")).body[0]
+    expected = ast.parse('if subject["name"] == "clock_mult_shift":\n'
+                         '    paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n').body[0]
+    matches = [node for node in whole.body
+               if isinstance(node, ast.If) and ast.dump(node) == ast.dump(expected)]
+    assert len(matches) == 1
+    namespace = {"ROOT": root, "subject": subject, "paths": set()}
+    exec(compile(ast.Module(body=matches, type_ignores=[]),
+                 "exact-clock-mult-shift-data-insertion.pure-control", "exec"), namespace)
+    return namespace["paths"]
+
+
+def mult_model_journal(subject, functions, rows):
+    path = OUTPUT / "mult-shift-synthetic-observations.jsonl"
+    counts = {0: 0, (1 << 64) - 22: 0}
+    records = spans = 0
+    with path.open("x", encoding="utf-8") as stream:
+        for alignment in functions["campaign_alignments"](subject):
+            for case in rows:
+                observation = cyc_observation(case, alignment, functions, subject)
+                spans += functions["validate_observation"](case, alignment, observation, subject)
+                counts[observation["result"]] += 1
+                records += 1
+                stream.write(json.dumps(observation, sort_keys=True) + "\n")
+    assert records == 17424 and counts == {0: 16200, (1 << 64) - 22: 1224}
+    assert spans == 1319208
+    raw = path.read_bytes()
+    result = {"path": str(path), "bytes": len(raw), "sha256": static.sha(raw),
+              "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode),
+              "rows": records, "complete_synthetic_root_span_bytes": spans,
+              "successes": counts[0], "refusals": counts[(1 << 64) - 22],
+              "scope": "Original independent wide integer/full-byte model and synthetic roots only; no native calls"}
+    MULT_SYNTHETIC_EVIDENCE.update(result)
+    return result
+
+
+class MultShiftIntegrationControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        assert static.git_blob(cls.current.encode()) == MULT_NATIVE_GIT
+        cls.ancestor = restore_mult_text(cls.current, MULT_NATIVE_EDITS,
+                                        MULT_NATIVE_GIT, CYC_NATIVE_GIT)
+        cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        assert static.git_blob(cls.helper) == THREE_STATIC_GIT
+        cls.functions = pure_clock_functions(cls.current, ROOT)
+        cls.subject = cls.functions["component"](MULT_COMPONENT)
+        cls.rows = cls.functions["validate_cases"](cls.subject)
+
+    def test_mult_complete_inverse_and_all_78_prior_methods(self):
+        parent = (ROOT / MULT_CONTROL_PARENT).read_bytes()
+        self.assertEqual(static.git_blob(parent), MULT_CONTROL_PARENT_GIT)
+        current = Path(__file__).read_text()
+        prior_methods = mult_prior_methods(parent.decode())
+        current_methods = mult_prior_methods(current)
+        self.assertEqual(set(prior_methods), set(current_methods))
+        self.assertEqual(sum(prior_methods[key] == current_methods[key] for key in prior_methods), 76)
+        for edit in reversed(MULT_PRIOR_METHOD_EDITS):
+            self.assertEqual(current.count(edit["new"]), 1)
+            current = current.replace(edit["new"], edit["old"], 1)
+        self.assertEqual(mult_prior_methods(current), prior_methods)
+        self.assertEqual(cyc_prior_methods(parent.decode()), cyc_prior_methods(Path(__file__).read_text()))
+        self.assertEqual(static.git_blob(self.ancestor.encode()), CYC_NATIVE_GIT)
+        restored = self.current
+        for edit in reversed(MULT_NATIVE_EDITS):
+            self.assertEqual(restored.count(edit["new"]), edit.get("count", 1))
+            restored = restored.replace(edit["new"], edit["old"])
+        self.assertEqual(restored, self.ancestor)
+        for edit in MULT_NATIVE_EDITS:
+            with self.assertRaises(AssertionError):
+                restore_mult_text(self.current.replace(edit["new"], edit["new"] + " ", 1),
+                                  MULT_NATIVE_EDITS, MULT_NATIVE_GIT, CYC_NATIVE_GIT)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_mult_registry_and_all_fourteen_prior_alignment_policies(self):
+        old = literal_assignment(self.ancestor, "COMPONENTS")
+        corpora = literal_assignment(self.ancestor, "CORPUS_MODULES")
+        self.assertEqual(len(old), 14)
+        self.assertEqual(literal_assignment(self.current, "COMPONENTS"),
+                         old | {MULT_COMPONENT: "linux_clock_mult_shift_v1"})
+        self.assertEqual(literal_assignment(self.current, "CORPUS_MODULES"),
+                         corpora | {MULT_COMPONENT: ("linux_clock_mult_shift_native_cases",
+                                                    "linux_clock_mult_shift_v1_reference")})
+        self.assertEqual(self.subject["cases"].__name__, "linux_clock_mult_shift_native_cases")
+        self.assertEqual(self.subject["reference"].__name__, "linux_clock_mult_shift_v1_reference")
+        self.assertEqual(tuple(self.subject["reference"].EXPORTS), (MULT_EXPORT,))
+        old_functions = pure_clock_functions(self.ancestor, ROOT)
+        for name in old:
+            for codes in ([1], [1, 1, 1, 1, 1, 1], [6, 7], [1, 7], [1, 1, 1, 7]):
+                sample = {"name": name, "exports": [{"parameter_codes": codes}]}
+                self.assertEqual(self.functions["campaign_alignments"](sample),
+                                 old_functions["campaign_alignments"](sample))
+        unnamed = {"exports": [{"parameter_codes": [6, 7]}]}
+        self.assertEqual(self.functions["campaign_alignments"](unnamed), (0, 1))
+        self.assertEqual(self.functions["campaign_alignments"](self.subject), tuple(range(8)))
+        self.assertEqual(literal_assignment(self.current, "ALIGNMENTS"), (0, 1))
+
+    def test_actual_mult_exact_five_word_record_and_unchanged_u64_admission(self):
+        contract = self.subject["contract"]
+        records = [[MULT_EXPORT, 2, [1, 1, 1, 7], 1, 12, 5, 0, 1]]
+        self.assertEqual(self.functions["expected_records"](self.subject), records)
+        self.assertEqual(static.expected_records(contract), records)
+        self.assertEqual(static.composition(contract), {
+            "roles": ["time64"], "exports": [MULT_EXPORT], "objects": 1,
+            "records": 1, "relocations": 0, "export_count": 1, "metadata_bytes": 352})
+        self.assertEqual(contract["exports"][0]["parameters"],
+                         ["raw_from:u64", "raw_to:u64", "raw_maxsec:u64", "output:mutbuf"])
+        self.assertEqual(contract["output_fields"], [
+            {"name": "mult", "offset": 0, "bytes": 4, "encoding": "little-endian u32"},
+            {"name": "shift", "offset": 4, "bytes": 4, "encoding": "little-endian u32"}])
+        variants = []
+        for key, value in (("profile", "other"), ("imports", ["foreign"]),
+                           ("import_count", 1), ("export_count", 2)):
+            bad = copy.deepcopy(contract); bad[key] = value; variants.append(bad)
+        for key, value in (("scalar_register_words", 6), ("metadata_contract", 0),
+                           ("parameter_codes", [6, 6, 6, 7]), ("effect_mask", -1)):
+            bad = copy.deepcopy(contract); bad["exports"][0][key] = value; variants.append(bad)
+        bad = copy.deepcopy(contract)
+        bad["exports"][0].update(result="bool", result_code=5, canonical_result_values=[0, 1])
+        variants.append(bad)
+        for index, bad in enumerate(variants):
+            with self.subTest(mutation=index), self.assertRaises(AssertionError):
+                static.composition(bad)
+        self.assertEqual(static.git_blob(self.helper), THREE_STATIC_GIT)
+
+    def test_actual_mult_fourteen_pins_precede_ast_and_other_components_do_no_io(self):
+        import linux_clock_mult_shift_native_cases as adapter
+        current = complete_block(self.current, "source_paths")
+        insertion = ('    if subject["name"] == "clock_mult_shift":\n'
+                     '        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n')
+        self.assertEqual(current.count(insertion), 1)
+        self.assertLess(current.index(insertion), current.index("    pending = list(paths)"))
+        self.assertEqual(current.replace(insertion, "", 1),
+                         complete_block(self.ancestor, "source_paths"))
+        self.assertEqual(mult_data_branch(self.current, ROOT, self.subject),
+                         {ROOT / pin["path"] for pin in adapter.AUTHOR_DATA_PINS})
+        self.assertEqual(len(adapter.AUTHOR_DATA_PINS), 14)
+        class ForbiddenCases:
+            def author_data_paths(self, *args, **kwargs):
+                raise AssertionError("other component must not touch mult_shift data")
+        for name in literal_assignment(self.ancestor, "COMPONENTS"):
+            self.assertEqual(mult_data_branch(self.current, object(),
+                                              {"name": name, "cases": ForbiddenCases()}), set())
+        lock = json.loads((ROOT / "compatibility/native-linux-clock-mult-shift-v1-linux-source-lock.json").read_bytes())
+        expected = {ROOT / "compatibility/native-linux-clock-mult-shift-v1-linux-source-lock.json"}
+        expected.update(ROOT / pin["local_path"] for pin in lock["files"])
+        self.assertEqual(len(lock["files"]), 11)
+        self.assertEqual(self.functions["locked_linux_paths"](self.subject), expected)
+
+    def test_actual_mult_2178_rows_and_complete_synthetic_roots_at_eight_offsets(self):
+        self.assertEqual(len(self.rows), 2178)
+        result = mult_model_journal(self.subject, self.functions, self.rows)
+        self.assertEqual(result["rows"], 17424)
+        self.assertEqual(result["complete_synthetic_root_span_bytes"], 1319208)
+        self.assertEqual((result["successes"], result["refusals"]), (16200, 1224))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_mult_packed_fields_full_raw_words_and_errno_are_distinct(self):
+        mask, u32 = (1 << 64) - 1, (1 << 32) - 1
+        case = {"id": "wide-packed-fields", "entry": MULT_EXPORT, "output_index": 3,
+                "args": ((1 << 63) + 1, mask, (1 << 32), bytearray(b"\xa5" * 8))}
+        status, output = self.subject["cases"].expected(case)
+        self.assertEqual(status, 0)
+        self.assertEqual(bytes(output[3]), (u32 - 1).to_bytes(4, "little") + b"\0" * 4)
+        for alignment in range(8):
+            good = cyc_observation(case, alignment, self.functions, self.subject)
+            self.assertEqual(self.functions["validate_observation"](case, alignment, good, self.subject),
+                             72 + alignment)
+            for wrong in (u32 - 1, mask - 21, -1, False, 0.0):
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_observation"](case, alignment, dict(good, result=wrong), self.subject)
+            for index in range(3):
+                words = list(case["args"]); words[index] &= u32
+                changed = dict(good, arguments=self.functions["encoded_arguments"](words))
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_observation"](case, alignment, changed, self.subject)
+        invalid = {"id": "normalized-zero-source", "entry": MULT_EXPORT, "output_index": 3,
+                   "args": (1 << 32, mask, mask, bytearray(b"\x5a" * 8))}
+        status, after = self.subject["cases"].expected(invalid)
+        self.assertEqual(status, mask - 21)
+        self.assertEqual(after, invalid["args"])
+
+    def test_actual_mult_observer_refuses_either_field_guards_and_geometry_changes(self):
+        for length, source in ((0, 1), (7, 1), (8, 0), (8, 1), (9, 1), (64, 1)):
+            case = {"id": "packed-geometry", "entry": MULT_EXPORT, "output_index": 3,
+                    "args": (source, (1 << 32) - 1, 0, bytearray(b"\x96" * length))}
+            for alignment in range(8):
+                good = cyc_observation(case, alignment, self.functions, self.subject)
+                self.functions["validate_observation"](case, alignment, good, self.subject)
+                root = good["roots"][0]
+                before, after = bytes.fromhex(root["before_hex"]), bytes.fromhex(root["after_hex"])
+                variants = []
+                for position in {0, 31 + alignment, len(after) - 1,
+                                 min(32 + alignment, len(after) - 1),
+                                 min(36 + alignment, len(after) - 1),
+                                 min(39 + alignment, len(after) - 1)}:
+                    bad = bytearray(after); bad[position] ^= 1
+                    variants.append(dict(root, after_hex=bad.hex()))
+                bad = bytearray(before); bad[-1] ^= 1
+                variants.extend((dict(root, before_hex=bad.hex()), dict(root, index=0),
+                                 dict(root, address=root["address"] + 1),
+                                 dict(root, allocation_address=-1),
+                                 dict(root, address=(1 << 64) + root["address"])))
+                for changed in variants:
+                    with self.assertRaises(AssertionError):
+                        self.functions["validate_observation"](
+                            case, alignment, dict(good, roots=[changed]), self.subject)
+                for changed in (dict(good, roots=[]), dict(good, roots=[root, root]),
+                                dict(good, alignment=(alignment + 1) % 8)):
+                    with self.assertRaises(AssertionError):
+                        self.functions["validate_observation"](case, alignment, changed, self.subject)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_mult_all_machine_functions_and_five_word_marshal_unchanged(self):
+        old_nodes = [node for node in ast.parse(self.ancestor).body
+                     if isinstance(node, (ast.FunctionDef, ast.ClassDef))]
+        for node in old_nodes:
+            if node.name not in {"source_paths", "campaign_alignments"}:
+                self.assertEqual(complete_block(self.current, node.name),
+                                 complete_block(self.ancestor, node.name), node.name)
+        self.assertEqual(len(old_nodes), len([node for node in ast.parse(self.current).body
+                                             if isinstance(node, (ast.FunctionDef, ast.ClassDef))]))
+        for name in ("run_host", "verify_host", "loaded_exports", "GuardedRoot",
+                     "validate_observation", "inspect_object", "text_binding",
+                     "measure_stack", "build", "verify_build"):
+            self.assertEqual(complete_block(self.current, name), complete_block(self.ancestor, name))
+        export, = self.subject["exports"]
+        self.assertEqual(sum(2 if code in (6, 7) else 1 for code in export["parameter_codes"]), 5)
+        self.assertEqual([index for index, code in enumerate(export["parameter_codes"])
+                          if code in (6, 7)], [3])
+        self.assertIn("function.restype = ctypes.c_uint64", complete_block(self.current, "loaded_exports"))
+        self.assertNotIn("ctypes.c_bool", self.current)
+        self.assertEqual(check_gnu_link_command_contract(self.helper.decode())["recorded_argument_count"], 10)
+
+    def test_actual_mult_seventh_launcher_branch_preserves_all_source_observations(self):
+        current = (ROOT / CYC_LAUNCHER).read_text()
+        parent = restore_mult_text(current, MULT_LAUNCHER_EDITS, MULT_LAUNCHER_GIT, CYC_LAUNCHER_GIT)
+        self.assertEqual(parent, (ROOT / MULT_LAUNCHER_PARENT).read_text())
+        old = literal_assignment(parent, "COMPONENTS")
+        new = literal_assignment(current, "COMPONENTS")
+        self.assertEqual({name: new[name] for name in old}, old)
+        self.assertEqual(set(new) - set(old), {MULT_COMPONENT})
+        config = new[MULT_COMPONENT]
+        self.assertEqual(config["tests"], [
+            ["tests/test_author_linux_clock_mult_shift_v1.py", "ClockMultShiftAuthorControls", 10],
+            ["tests/test_linux_clock_mult_shift_v1.py", "ClockMultShiftControls", 14]])
+        self.assertEqual((config["expected_tests"], config["expected_vectors"]), (24, 2178))
+        self.assertEqual(config["source_commit"], "af6e10858a9cce163da9afbdfb676c46fcf1adff")
+        self.assertEqual(config["evidence_env"], "HEPTA_CLOCK_MULT_CONTROL_WORK")
+        self.assertEqual(config["evidence_kind"], "mult_shift_globals")
+        self.assertEqual(set(config["input_paths"]), set(MULT_SOURCE_PINS))
+        old_pins = literal_assignment(parent, "SOURCE_PIN_TABLE")
+        new_pins = literal_assignment(current, "SOURCE_PIN_TABLE")
+        self.assertEqual({name: new_pins[name] for name in old_pins}, old_pins)
+        self.assertEqual(len(new_pins), 104)
+        self.assertEqual(sum(row["expected_tests"] for row in new.values()), 120)
+        self.assertEqual(sum(row["expected_vectors"] for row in new.values()), 60362)
+        for name in ("under", "identity", "emit_json", "require_root_output", "read_inputs",
+                     "inventory", "copy_stage", "exact_tests", "main"):
+            self.assertEqual(complete_block(current, name), complete_block(parent, name))
+        body = complete_block(current, "run_controls")
+        for edit in reversed(MULT_LAUNCHER_EDITS):
+            if edit["new"] in body:
+                body = body.replace(edit["new"], edit["old"], 1)
+        self.assertEqual(body, complete_block(parent, "run_controls"))
+        collector = ast.parse(complete_block(current, "mult_shift_evidence")).body[0]
+        namespace = {}
+        exec(compile(ast.Module(body=[collector], type_ignores=[]),
+                     "mult-shift-observation-collection.pure-control", "exec"), namespace)
+        wide = [{"word": (1 << 64) - 1, "full_hex": "feffffff00000000"}]
+        names = ("CORPUS_OBSERVATIONS", "GOLDEN_OBSERVATIONS", "MUTANT_OBSERVATIONS",
+                 "DIVIDER_OBSERVATIONS", "PROPERTY_OBSERVATIONS", "PARSER_OBSERVATIONS")
+        model = {name: copy.deepcopy(wide) for name in names}
+        refusal = [{"path": "literal", "error": "expected refusal"}]
+        spaces = {config["tests"][-1][0]: model,
+                  config["tests"][0][0]: {"SOURCE_REFUSALS": refusal}}
+        class OriginalCounter:
+            COUNTERS = {"calls": 2147, "instructions": (1 << 64) - 1}
+        vectors, evidence, counters = namespace["mult_shift_evidence"](spaces, config, OriginalCounter)
+        self.assertEqual(vectors, wide)
+        self.assertEqual({key: evidence[key] for key in ("goldens", "mutants", "divider", "properties", "parser")},
+                         {key: wide for key in ("goldens", "mutants", "divider", "properties", "parser")})
+        self.assertEqual(evidence["source_refusals"], refusal)
+        self.assertEqual(counters, OriginalCounter.COUNTERS)
+        self.assertIsNot(counters, OriginalCounter.COUNTERS)
+        self.assertEqual(model, {name: wide for name in names})
+
+    def test_actual_mult_launcher_stages_exact_24_inputs_and_refuses_drift(self):
+        current = (ROOT / CYC_LAUNCHER).read_text()
+        config = literal_assignment(current, "COMPONENTS")[MULT_COMPONENT]
+        pins = {name: literal_assignment(current, "SOURCE_PIN_TABLE")[name]
+                for name in config["input_paths"]}
+        self.assertEqual(pins, MULT_SOURCE_PINS)
+        functions = pure_leaf_entry_filesystem(current)
+        with tempfile.TemporaryDirectory(prefix="mult-shift-entry-", dir=OUTPUT) as folder:
+            base = Path(folder).resolve()
+            before, buffers = functions["read_inputs"](ROOT, pins)
+            stage = base / "HeptaKernel"
+            staged = functions["copy_stage"](ROOT, stage, before, buffers, pins)
+            self.assertEqual(functions["inventory"](stage, pins), set(pins))
+            self.assertEqual({name: {key: row[key] for key in ("bytes", "sha256", "git_blob", "mode")}
+                              for name, row in staged.items()}, pins)
+            for path, class_name, count in config["tests"]:
+                self.assertEqual(len(functions["exact_tests"](buffers[path], class_name, count)), count)
+            victim = stage / "src/linux_clock_mult_shift_v1.hepta"
+            raw = victim.read_bytes(); victim.write_bytes(raw + b"\n")
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.write_bytes(raw); victim.chmod(0o600)
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.chmod(0o644)
+            extra = stage / "not-declared"
+            extra.write_bytes(b"x")
+            with self.assertRaises(ValueError):
+                functions["inventory"](stage, pins)
+            extra.unlink()
+            self.assertEqual(set(functions["read_inputs"](stage, pins)[0]), set(pins))
+        # Only configuration/staging is checked here; original 24 HIA controls are not rerun.
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_mult_make_workflow_inverse_preserves_macro_and_all_prior_jobs(self):
+        make = (ROOT / "tools/linux_time64_native.mk").read_text()
+        workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+        old_make = restore_mult_text(make, MULT_MAKE_EDITS, MULT_MAKE_GIT, CYC_MAKE_GIT)
+        old_workflow = restore_mult_text(workflow, MULT_WORKFLOW_EDITS,
+                                        MULT_WORKFLOW_GIT, CYC_WORKFLOW_GIT)
+        recipe = ('test-linux-time64-clock_mult_shift-source:\n'
+                  '\t$(call time64_alias_logged,clock-mult-shift-source,tools/run_linux_ktime_leaf_checks.py'
+                  ' --component clock_mult_shift --output "$(TIME64_NATIVE_WORK)/clock-mult-shift-source")\n')
+        self.assertEqual(make.count(recipe), 1)
+        self.assertEqual(make[make.index("build-linux-time64-native:\n"):],
+                         old_make[old_make.index("build-linux-time64-native:\n"):])
+        self.assertEqual(make[make.index("define time64_alias_logged\n"):make.index("\nendef")],
+                         old_make[old_make.index("define time64_alias_logged\n"):old_make.index("\nendef")])
+        new_filters = {"src/linux_clock_mult_shift*", "compatibility/*clock-mult-shift*",
+                       "tests/*clock_mult_shift*", "tools/*clock_mult_shift*", "docs/*clock-mult-shift*",
+                       "tests/linux_reference/clock_mult_shift_locked/**",
+                       "tests/fixtures/linux_clock_mult_shift_v1/**",
+                       "tests/fixtures/linux_clock_mult_shift_native_integration/**"}
+        for event in ("push", "pull_request"):
+            current = clock_workflow_patterns(workflow, event)
+            previous = clock_workflow_patterns(old_workflow, event)
+            self.assertEqual([path for path in current if path not in new_filters], previous)
+            self.assertTrue(new_filters <= set(current))
+            for relative in {path.relative_to(ROOT).as_posix() for path in mult_inputs()}:
+                self.assertTrue(any(github_path_pattern(relative, pattern) for pattern in current),
+                                (event, relative))
+        self.assertEqual(workflow.count(", clock_mult_shift]"), 1)
+        self.assertEqual(workflow[workflow.index("\npermissions:\n"):].replace(
+            ", clock_mult_shift]", "]", 1), old_workflow[old_workflow.index("\npermissions:\n"):])
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_mult_full_source_identities_and_independent_adapter_routing(self):
+        for relative, pin in {**MULT_SOURCE_PINS, **MULT_CURRENT_FILES}.items():
+            path = ROOT / relative
+            self.assertTrue(path.resolve() == path and path.is_file() and not path.is_symlink())
+            raw = path.read_bytes()
+            self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                              "git_blob": static.git_blob(raw),
+                              "mode": stat.S_IMODE(path.stat().st_mode)}, pin, relative)
+        self.assertEqual(static.git_blob((ROOT / MULT_CONTROL_PARENT).read_bytes()), MULT_CONTROL_PARENT_GIT)
+        self.assertEqual(static.git_blob((ROOT / MULT_LAUNCHER_PARENT).read_bytes()), MULT_LAUNCHER_PARENT_GIT)
+        self.assertEqual(len(cyc_inputs()), 144)
+        self.assertEqual(len(mult_inputs()), 163)
+        adapter_source = (ROOT / "tests/linux_clock_mult_shift_native_cases.py").read_text()
+        self.assertIn("return source_reference.expected(case)", complete_block(adapter_source, "expected"))
+        self.assertIn("source_cases.selected_cases()", complete_block(adapter_source, "selected_cases"))
+        self.assertNotIn("linux_time64_native", adapter_source)
+        for row in self.rows:
+            initial = self.functions["encoded_arguments"](row["args"])
+            self.assertEqual(self.subject["cases"].expected(row), self.subject["reference"].expected(row))
+            self.assertEqual(self.functions["encoded_arguments"](row["args"]), initial)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
 def main():
     global OUTPUT
     parser = argparse.ArgumentParser(description=__doc__)
@@ -4765,7 +5486,7 @@ def main():
     OUTPUT = args.output.resolve()
     assert OUTPUT == args.output and not OUTPUT.is_relative_to(ROOT) and not ROOT.is_relative_to(OUTPUT)
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
-    before = cyc_snapshot()
+    before = mult_snapshot()
     historical = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
     added = unittest.defaultTestLoader.loadTestsFromTestCase(ThreeLeafIntegrationControls)
     assert historical.countTestCases() == 45 and added.countTestCases() == 11
@@ -4782,10 +5503,20 @@ def main():
     adapter = unittest.defaultTestLoader.loadTestsFromTestCase(
         cyc_adapter_tests.ClocksourceCyc2nsNativeAdapterTests)
     assert adapter.countTestCases() == 14
-    suite = unittest.TestSuite((historical, added, clock, cyc, adapter))
-    assert suite.countTestCases() == 92
+    mult = unittest.defaultTestLoader.loadTestsFromTestCase(MultShiftIntegrationControls)
+    assert mult.countTestCases() == 12
+    mult_adapter_output = OUTPUT / "mult-shift-adapter-temporary"
+    mult_adapter_output.mkdir(mode=0o700)
+    previous_mult_adapter_output = os.environ.get("HEPTA_CLOCK_MULT_SHIFT_ADAPTER_OUTPUT")
+    os.environ["HEPTA_CLOCK_MULT_SHIFT_ADAPTER_OUTPUT"] = str(mult_adapter_output)
+    import test_linux_clock_mult_shift_native_cases as mult_adapter_tests
+    mult_adapter = unittest.defaultTestLoader.loadTestsFromTestCase(
+        mult_adapter_tests.ClockMultShiftNativeAdapterTests)
+    assert mult_adapter.countTestCases() == 14
+    suite = unittest.TestSuite((historical, added, clock, cyc, adapter, mult, mult_adapter))
+    assert suite.countTestCases() == 118
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    after = cyc_snapshot()
+    after = mult_snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
     adapter_evidence_path = OUTPUT / "cyc2ns-adapter-model-evidence.json"
     static.write_json(adapter_evidence_path, cyc_adapter_tests.EVIDENCE)
@@ -4890,6 +5621,49 @@ def main():
               "actual_hia_compiler_processes": 0, "actual_decoder_processes": 0,
               "actual_gate_calls": 0, "actual_subject_loads": 0, "actual_subject_calls": 0,
               "actual_guest_executions": 0}
+    mult_adapter_evidence_path = OUTPUT / "mult-shift-adapter-model-evidence.json"
+    static.write_json(mult_adapter_evidence_path, mult_adapter_tests.EVIDENCE)
+    mult_adapter_evidence_raw = mult_adapter_evidence_path.read_bytes()
+    report.update({
+        "source_revision": "clock-mult-shift-native-integration-source-r1",
+        "current_native_git": MULT_NATIVE_GIT,
+        "current_launcher_git": MULT_LAUNCHER_GIT,
+        "current_static_git": THREE_STATIC_GIT,
+        "retained_prior_shared_methods": 78,
+        "retained_prior_shared_methods_whole": 76,
+        "prior_shared_methods_extended_by_explicit_parent_restoration": 2,
+        "retained_prior_cyc2ns_adapter_controls_whole": 14,
+        "prior_cyc2ns_adapter_controls_reexecuted": 14,
+        "new_mult_shift_integration_controls": 12,
+        "new_mult_shift_adapter_controls": 14,
+        "mult_shift_original_source24_reexecuted": False,
+        "mult_shift_corpus_vectors": 2178 if result.wasSuccessful() else None,
+        "mult_shift_synthetic_observer": MULT_SYNTHETIC_EVIDENCE,
+        "mult_shift_adapter_evidence": {
+            "path": str(mult_adapter_evidence_path), "bytes": len(mult_adapter_evidence_raw),
+            "sha256": static.sha(mult_adapter_evidence_raw),
+            "git_blob": static.git_blob(mult_adapter_evidence_raw),
+            "mode": stat.S_IMODE(mult_adapter_evidence_path.stat().st_mode)},
+        "mult_shift_adapter_output": {"previous": previous_mult_adapter_output,
+                                      "active": str(mult_adapter_output)},
+        "mult_shift_actual_native_calls": 0,
+        "mult_shift_native_plan_calls": 17424,
+        "mult_shift_native_plan_journal_events": 34848,
+        "mult_shift_native_plan_alignments": list(range(8)),
+        "mult_shift_native_plan_complete_root_span_bytes": 1319208,
+        "mult_shift_source_pins": MULT_SOURCE_PINS,
+        "mult_shift_prior_control_parent": MULT_CONTROL_PARENT_GIT,
+        "current_candidate_control_scope": (
+            "Previous 92 controls retained, including 76 byte-identical shared methods, two "
+            "explicit full-parent restoration extensions, and 14 unchanged cyc2ns adapter methods; "
+            "12 new current mult_shift controls and 14 independent adapter methods. "
+            "All observation records are synthetic integer-model records, not native calls."),
+        "source_scope": (
+            "Explicit union of the previous 144 control inputs, original 24 mult_shift sources, "
+            "new adapter/controls/doc and two complete parent fixtures. No complete generic or "
+            "launcher module import; named pure value/data/filesystem functions only. "
+            "Original source24 is not rerun. Future native source closure remains to be measured."),
+    })
     static.write_json(OUTPUT / "report.json", report)
     print(json.dumps({key: report[key] for key in ("status", "tests", "failures", "errors")}, sort_keys=True))
     raise SystemExit(0 if result.wasSuccessful() else 1)

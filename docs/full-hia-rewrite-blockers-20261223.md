@@ -106,6 +106,14 @@ passes 24 source/model/actual-HIA-text controls, 2,178 corpus vectors,
 shift-zero fallback with the final shift-one quotient. This source qualification
 adds no native, clock-hardware or syscall execution.
 
+The [multiplier/shift shared integration](../validation/native-linux-clock-mult-shift-integration-20261223/source-r1/README.md)
+now passes 118 source controls against a 163-file candidate. It adds the fifteenth
+time component, an independent adapter, full-root comparisons and eight byte
+offsets to the shared native harness, source launcher, Make target and automatic
+workflow matrix. The 17,424 mult_shift observations in this qualification are
+synthetic; no native execution is attributed to this source campaign. All source
+bytes/modes remain unchanged and the original 24 HIA controls were not rerun.
+
 The [clocksource limits source increment](../validation/native-linux-clocksource-limits-v1-20261223/source-r1/README.md)
 adds maximum-adjustment, maximum-raw-delta and safe-nanosecond-range helpers.
 All 26 source/model/actual-HIA-text controls pass over 4,910 corpus vectors,

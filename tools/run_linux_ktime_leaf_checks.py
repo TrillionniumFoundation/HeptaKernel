@@ -261,6 +261,52 @@ COMPONENTS = {
     ],
     "expected_tests": 14,
     "source_commit": "f955b63efb95b891090e258785383ce2fcad6728"
+  },
+  "clock_mult_shift": {
+    "tests": [
+      [
+        "tests/test_author_linux_clock_mult_shift_v1.py",
+        "ClockMultShiftAuthorControls",
+        10
+      ],
+      [
+        "tests/test_linux_clock_mult_shift_v1.py",
+        "ClockMultShiftControls",
+        14
+      ]
+    ],
+    "expected_vectors": 2178,
+    "text_module": "linux_clock_mult_shift_v1_text",
+    "evidence_env": "HEPTA_CLOCK_MULT_CONTROL_WORK",
+    "evidence_kind": "mult_shift_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-clock-mult-shift-v1-abi.json",
+      "compatibility/native-linux-clock-mult-shift-v1-linux-source-lock.json",
+      "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json",
+      "docs/native-linux-clock-mult-shift-v1.md",
+      "src/linux_clock_mult_shift_v1.hepta",
+      "tests/fixtures/linux_clock_mult_shift_v1/linux_ktime_units_v1.hepta.txt",
+      "tests/linux_clock_mult_shift_v1_cases.py",
+      "tests/linux_clock_mult_shift_v1_reference.py",
+      "tests/linux_clock_mult_shift_v1_text.py",
+      "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h",
+      "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h",
+      "tests/linux_reference/clock_mult_shift_locked/kernel/time/clocksource.c",
+      "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/test_author_linux_clock_mult_shift_v1.py",
+      "tests/test_linux_clock_mult_shift_v1.py",
+      "tools/author_linux_clock_mult_shift_v1.py"
+    ],
+    "expected_tests": 24,
+    "source_commit": "af6e10858a9cce163da9afbdfb676c46fcf1adff"
   }
 }
 SOURCE_PIN_TABLE = {
@@ -803,6 +849,90 @@ SOURCE_PIN_TABLE = {
     "mode": 420,
     "sha256": "d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4",
     "git_blob": "b97fa4f9c8b64f8576873ed9db19149e17f481ba"
+  },
+  "compatibility/native-linux-clock-mult-shift-v1-abi.json": {
+    "bytes": 3735,
+    "git_blob": "d3f13e96524fe2085a94da579207de3e276de3c8",
+    "mode": 420,
+    "sha256": "6d9e86d5796ae04de47c6066a452d861921fe0c6a375cefbdc4e006fccf3375f"
+  },
+  "compatibility/native-linux-clock-mult-shift-v1-linux-source-lock.json": {
+    "bytes": 7240,
+    "git_blob": "8611377037a057108caf29df0a557b143463c379",
+    "mode": 420,
+    "sha256": "6440e87bd41007ebe63a8ff5ca97aa5af724d7899a36fb4931932be3ef25006e"
+  },
+  "docs/native-linux-clock-mult-shift-v1.md": {
+    "bytes": 6741,
+    "git_blob": "ebc3abdf5e9d68554b1bd1a3b788cabf9b7dd148",
+    "mode": 420,
+    "sha256": "ff52d0ee8c5a67f4459de0793fc000bb12a25b2f542a44122919cb56fa56fcb6"
+  },
+  "src/linux_clock_mult_shift_v1.hepta": {
+    "bytes": 7477,
+    "git_blob": "7e7b7566ef3f00537c5babc121589009bb2ca459",
+    "mode": 420,
+    "sha256": "89c205de952eff96722cbe0d596080c013a66def2e87b147e42d673a3eb690b8"
+  },
+  "tests/fixtures/linux_clock_mult_shift_v1/linux_ktime_units_v1.hepta.txt": {
+    "bytes": 5278,
+    "git_blob": "6596b3f8b21e83a563569c7aa0aee4a995cccbdd",
+    "mode": 420,
+    "sha256": "79a65870741481189201a10d1cf5eac1d43d267ff88f1868353e16831648f36d"
+  },
+  "tests/linux_clock_mult_shift_v1_cases.py": {
+    "bytes": 1878,
+    "git_blob": "f07e587a52ca8e573c9b0bb79b4b18833ef5aee2",
+    "mode": 420,
+    "sha256": "7ce0b434f180da6f319f88517af09f472d1873e4609d9706a1a6bf36b0f68d24"
+  },
+  "tests/linux_clock_mult_shift_v1_reference.py": {
+    "bytes": 1554,
+    "git_blob": "8a07c814c2b8bc602c8b06dece66e48fa24ee806",
+    "mode": 420,
+    "sha256": "f5e2388c0ae41db17e69033e6fd705c6f490f634b34cf43fa0d537a03a18329a"
+  },
+  "tests/linux_clock_mult_shift_v1_text.py": {
+    "bytes": 17917,
+    "git_blob": "0c05b820fd9f5b4a9aed8d81be569991b8fc2c77",
+    "mode": 420,
+    "sha256": "f6e079e3c41110d25709fd6d1d42535827789bae8ff12d62aa7d8a258fec507b"
+  },
+  "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h": {
+    "bytes": 3113,
+    "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+    "mode": 420,
+    "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb"
+  },
+  "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h": {
+    "bytes": 6173,
+    "git_blob": "25e7b4b58dcf55a395b9db72e01f2cd220da58a0",
+    "mode": 420,
+    "sha256": "288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9"
+  },
+  "tests/linux_reference/clock_mult_shift_locked/kernel/time/clocksource.c": {
+    "bytes": 44001,
+    "git_blob": "58c0ca11cdc5a5923632c9ef10e0a9f7cf798fb5",
+    "mode": 420,
+    "sha256": "b5000d02b088d5e6c72a2059d81499daeed0bb488e26e4cbbd7f8364ed89a217"
+  },
+  "tests/test_author_linux_clock_mult_shift_v1.py": {
+    "bytes": 9858,
+    "git_blob": "4e8b15359ccbb4643f4d8f7e6c069ad8b1765841",
+    "mode": 420,
+    "sha256": "6e322e371fabf3d1b185b01ce050be042e65f413459854cd5b6c34cf0729acbf"
+  },
+  "tests/test_linux_clock_mult_shift_v1.py": {
+    "bytes": 21380,
+    "git_blob": "41e54537abf33462ce8ab936066d679c7df16274",
+    "mode": 420,
+    "sha256": "743be169f56b102a966e1af88c5b2729b0d8db406342c597727c3a532128b2df"
+  },
+  "tools/author_linux_clock_mult_shift_v1.py": {
+    "bytes": 30736,
+    "git_blob": "03ded138df7b9e9994a3d89b1d5ee49d969ab681",
+    "mode": 420,
+    "sha256": "0644d06ef2f344a66070607b7efd8392db83a1806c9baad0ae73aae8cacc534f"
   }
 }
 
@@ -908,6 +1038,24 @@ def exact_tests(source, class_name, expected_count):
     if len(names) != len(set(names)) or len(names) != expected_count:
         raise ValueError("exact original complete test methods required")
     return tuple(sorted(names))
+
+
+def mult_shift_evidence(namespaces, config, text_module):
+    """Collect all original observation lists without replaying any operation."""
+    model = namespaces.get(config["tests"][-1][0], {})
+    author = namespaces.get(config["tests"][0][0], {})
+    vectors = model.get("CORPUS_OBSERVATIONS", [])
+    evidence = {
+        "goldens": model.get("GOLDEN_OBSERVATIONS", []),
+        "mutants": model.get("MUTANT_OBSERVATIONS", []),
+        "divider": model.get("DIVIDER_OBSERVATIONS", []),
+        "properties": model.get("PROPERTY_OBSERVATIONS", []),
+        "parser": model.get("PARSER_OBSERVATIONS", []),
+        "source_refusals": author.get("SOURCE_REFUSALS", []),
+        "scope": "Original mult_shift source/model observations; no replay or new oracle",
+    }
+    counters = {} if text_module is None else dict(text_module.COUNTERS)
+    return vectors, evidence, counters
 
 
 def run_controls(root, output, driver_before, component):
@@ -1050,6 +1198,9 @@ def run_controls(root, output, driver_before, component):
                         "interpreter_stats": evidence_namespace.get("INTERPRETER_STATS", {}),
                         "scope": "Original delta suite corpus observations; no replay or new oracle"}
             interpreter_counters = dict(evidence["interpreter_stats"])
+        elif config["evidence_kind"] == "mult_shift_globals":
+            vectors, evidence, interpreter_counters = mult_shift_evidence(
+                namespaces, config, sys.modules.get(config["text_module"]))
         else:
             evidence = evidence_namespace.get("EVIDENCE", {})
             vectors = evidence.get("vectors", [])
