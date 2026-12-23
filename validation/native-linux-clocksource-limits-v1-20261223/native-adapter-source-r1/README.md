@@ -1,0 +1,27 @@
+# Clocksource limits: native corpus adapter source controls
+
+This increment adds an independent corpus adapter, fourteen pure data controls, and a native integration design. It preserves the published limits HIA, ABI, author, reference and original cases. The generic native runner, static helper, compiler qualification, loader, Make targets and workflows are unchanged.
+
+## Actual source-control result
+
+The original authorized request `c8f30715bfab4166289d430e47355ee14702de5c` ran once as durable desktop job `1a2a3abc2ae-d253-1426b`. Its authoritative terminal state is successful exit 0, with complete outer stdout/stderr of 204/0 bytes and complete inner stdout/stderr of 0/3,031 bytes.
+
+All 14 adapter controls passed with no errors, failures, skips or blocked events. They retained 4,910 original model observations, nine data-pin refusal records and 33 Python-carrier refusal records. The full 31-file source inventory is byte-for-byte and mode-for-mode unchanged before and after execution. During the control phase, 24 declared project files were actually read and four project modules were loaded. The later inventory readback covers all 31 files and is not counted as 31 functional control inputs.
+
+The source controls executed zero HIA/C compilers, decoders, gates, native library loads, native calls or guests. They did not rerun the original 26 source/interpreter tests and did not run the text interpreter. Negative Python-carrier checks are host data validation, not Linux errno observations.
+
+## Interface and prospective ordinary plan
+
+The three original exports remain separate: two scalar-value entries and the maximum-nanoseconds entry with an exact 16-byte mutable output. The adapter retains every original label, complete raw-u64 argument and duplicate stimulus, clones mutable storage independently, and delegates expected results directly to the existing independent reference.
+
+One object with three records has a prospective metadata size of 32 + 320 * 3 = 992 bytes. The unchanged generic component-wide alignment plan would produce 39,280 calls: 37,344 mutable-view calls plus 1,936 repeated scalar calls. Scalar repetitions provide no physical-alignment credit. These counts describe a future plan; no such native campaign has executed in this increment.
+
+## Retained lightweight evidence
+
+- [report.json](report.json) is the exact original 27,315-byte source-control report.
+- [source-control-command-records.json](source-control-command-records.json) retains the exact request, actual start, authoritative terminal and complete outer streams, with original tool JSON retained as text and the original report read.
+- The independent runtime peer review is actual Git blob `38c79ba7b5f493be459bbfd0abfbe270ef5a9d19`.
+
+This is an interim evidence index. The complete source/data capsule will be added after its independent pure-I/O packaging and full member readback; that archive is not claimed here.
+
+Full Linux acceptance remains **HOLD**. Native build, admission, all-export stack checks, actual host execution, saved replay, syscall/default integration and physical-memory ownership are not qualified by this source-only increment.

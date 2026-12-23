@@ -134,6 +134,20 @@ checked 672-byte layout. All 24 source files remain byte- and mode-identical,
 with zero native, compiler, guest or privileged execution. Machine-object and
 clock-device integration remain open.
 
+The [supplied-HZ nanoseconds-to-jiffies source increment](../validation/native-linux-nsecs-to-jiffies-hz-v1-20261222/source-r1/README.md)
+passes 21 source/model/typed-text controls over 14,828 corpus cases, all 12,276
+admitted HZ profiles, 400 literal observations and 81 complete divider traces.
+It retains original C branch priority, pre-division unsigned multiplication wrap,
+low32 profile normalization and whole-output preservation on refusal. All 28
+source files remain byte- and mode-identical. Machine and kernel integration
+remain open.
+
+The [limits native adapter source increment](../validation/native-linux-clocksource-limits-v1-20261223/native-adapter-source-r1/README.md)
+passes 14 independent data controls, retaining all 4,910 original cases, complete
+scalar words and both little-endian u64 output fields. Its 31-file source set
+remains unchanged. The prospective 39,280-call native campaign is still a plan;
+1,936 scalar repetitions carry no physical buffer-alignment coverage.
+
 The complete cyc2ns native capsule now preserves 311 archive members and
 53,468,656 payload bytes. The elapsed R2 host/saved capsule preserves 108 members
 and 84,455,822 payload bytes, with the 983-member object capsule explicitly
