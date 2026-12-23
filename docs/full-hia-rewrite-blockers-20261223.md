@@ -169,6 +169,15 @@ The full source21 capsule preserves 327 members, 35,433,700 payload bytes and
 22/25/28 source stages and four process histories. Original typed-text counts
 remain 15,698 attempts and 15,695 returns; packaging adds no execution.
 
+The [nanoseconds-to-jiffies native adapter source increment](../validation/native-linux-nsecs-to-jiffies-hz-v1-20261222/native-adapter-source-r1/README.md)
+now passes 16 new data/ABI controls against 31 unchanged source inputs. It
+preserves all 14,828 original cases, raw u64 words and whole-output refusal
+behavior, with nine pin and 22 Python-carrier refusal records. The ABI and
+source-lock discovery aliases retain every original field and the author's
+672-byte metadata layout. The original source21 suite was not rerun. Its
+118,624-call eight-offset native campaign remains planned pending shared
+integration, object qualification, actual execution and saved replay.
+
 The [limits native adapter source increment](../validation/native-linux-clocksource-limits-v1-20261223/native-adapter-source-r1/README.md)
 passes 14 independent data controls, retaining all 4,910 original cases, complete
 scalar words and both little-endian u64 output fields. Its 31-file source set
