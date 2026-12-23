@@ -3,8 +3,8 @@
 `tests/linux_time64_native.py` builds closed Disjoint-profile HIA time objects,
 runs their independent byte-level corpora against actual machine code, and
 rechecks the saved observations without loading or executing the subject again.
-The shared entry accepts the existing `values` component and the separately
-authored `arithmetic` component when its source, ABI and corpus are present.
+The shared entry accepts `values`, `arithmetic`, `timeval`, `calendar` and
+`predicates`, each with its own source, ABI, independent corpus and reference.
 
 ## Build and run
 
@@ -49,7 +49,7 @@ The shared ordinary-ELF reader also binds the loader's program headers, dynamic
 table, dynamic symbols, string table and lookup table to the checked regions.
 It rejects initialization hooks, IFUNC symbols, foreign dependencies, unknown
 dynamic tags, substituted symbol addresses and extra or writable executable
-segments before host loading. Twelve offline fixture mutations exercise this
+segments before host loading. Thirteen offline fixture controls exercise this
 boundary without loading the fixture.
 The original objdump input, stdout, stderr, arguments and exit code are retained.
 All exported call graphs use the existing stack analyzer and unchanged policy:
@@ -61,11 +61,16 @@ required_stack <= 65536
 
 The host runner loads a sealed copy of that exact shared object, checks the mapped
 text before and after the campaign, and retains each actual return and every
-complete root plus its surrounding guards. Every original corpus case runs with
+complete root plus its surrounding guards. Every view-bearing corpus case runs with
 aligned and one-byte-unaligned root addresses. Roots remain distinct live ordinary
 allocations, including zero-length views. Scalar arguments, buffer bytes, case
 ordering, return status, all read-only inputs and refusal preservation are bound
 to the independent oracle. A comparison output of -22 is data, not an error return.
+
+Components with only scalar parameters run each case once. Their recorded
+alignment label is zero and their external root-byte count is zero. All complete
+argument words and direct return data remain bound to the independent oracle.
+The calendar component's negative seconds, including -22, are return data.
 
 The call journal distinguishes started calls from completed returns. Empty
 campaigns and corpora missing any public export are rejected before loading and

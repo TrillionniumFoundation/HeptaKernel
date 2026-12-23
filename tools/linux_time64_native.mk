@@ -6,7 +6,7 @@ TIME64_NATIVE_DISJOINT_DIR ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-too
 TIME64_ALIAS_NATIVE_OUTPUT ?= $(TIME64_NATIVE_WORK)/readonly-alias-native
 TIME64_ALIAS_REPLAY_OUTPUT ?= $(TIME64_NATIVE_WORK)/readonly-alias-replay
 
-.PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source test-linux-time64-timeval-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
+.PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source test-linux-time64-timeval-source test-linux-time64-calendar-source test-linux-time64-predicates-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
 .PHONY: check-linux-time64-alias-controls qualify-linux-time64-alias verify-linux-time64-alias
 
 define time64_alias_logged
@@ -74,6 +74,19 @@ test-linux-time64-timeval-source:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_timeval64_values_v1_models.py
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_timeval64_linux_reference.py --output "$(TIME64_NATIVE_WORK)/timeval-linux-reference"
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_author_linux_timeval64_values_v1.py --output "$(TIME64_NATIVE_WORK)/timeval-source"
+
+test-linux-time64-calendar-source:
+	$(call time64_alias_logged,calendar-author,tools/author_linux_calendar64_values_v1.py --check)
+	$(call time64_alias_logged,calendar-models,tests/test_linux_calendar64_values_v1_models.py)
+	$(call time64_alias_logged,calendar-observer-controls,tests/test_linux_calendar64_native.py)
+	$(call time64_alias_logged,calendar-linux-reference,tests/test_linux_calendar64_linux_reference.py --output "$(TIME64_NATIVE_WORK)/calendar-linux-reference")
+	$(call time64_alias_logged,calendar-source,tests/test_author_linux_calendar64_values_v1.py --output "$(TIME64_NATIVE_WORK)/calendar-source")
+
+test-linux-time64-predicates-source:
+	$(call time64_alias_logged,predicates-author,tools/author_linux_time64_predicates_v1.py --check)
+	$(call time64_alias_logged,predicates-models,tests/test_linux_time64_predicates_v1_models.py)
+	$(call time64_alias_logged,predicates-linux-reference,tests/test_linux_time64_predicates_linux_reference.py --output "$(TIME64_NATIVE_WORK)/predicates-linux-reference")
+	$(call time64_alias_logged,predicates-source,tests/test_author_linux_time64_predicates_v1.py --output "$(TIME64_NATIVE_WORK)/predicates-source")
 
 build-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py build --component "$(TIME64_NATIVE_COMPONENT)" --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-build"

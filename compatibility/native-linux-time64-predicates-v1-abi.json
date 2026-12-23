@@ -1,0 +1,162 @@
+{
+  "author": "tools/author_linux_time64_predicates_v1.py",
+  "authorship": {
+    "counts": {
+      "blocks": 14,
+      "functions": 3,
+      "instructions": 61
+    },
+    "helper_inverse": {
+      "dirent64_snapshot_word": {
+        "derived": {
+          "bytes": 1224,
+          "git_blob": "db53a104fa25742e92dc740063de5bd809a4a0db",
+          "sha256": "10dfeaf44cf7b796dfa67020c57e410d8a5662f2abaa0452bf52b99f8b8874ac"
+        },
+        "full_inverse_equal": true,
+        "original": {
+          "bytes": 1230,
+          "git_blob": "3b52c009df704b5725bc45abf8655a26ab275862",
+          "sha256": "0ddf67f2e5606315b8f8d0eed0811a9ef58f08662f9422117de04a0b59261987"
+        },
+        "renamed_to": "ltp_read_word_v1"
+      }
+    },
+    "new_function_count": 2,
+    "storage_input": {
+      "bytes": 15405,
+      "git_blob": "7766cedb71ca87e49752e8d6c36b0c55ddcb9731",
+      "sha256": "6130a8300cb12471f7a41de08829cfde702ccca58af4175c8c43d90b41f2634c"
+    },
+    "unchanged_helpers_after_name_inverse": 1
+  },
+  "commit": {
+    "all_errno_paths_all_roots_unchanged": true,
+    "all_read_only_roots_unchanged": true,
+    "input_writes": 0,
+    "mutable_outputs": 0
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "compiler_lock_sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+  "default_runtime_integrated": false,
+  "excluded": [
+    "clock reads",
+    "clock setting",
+    "timekeeping",
+    "timers",
+    "usercopy",
+    "syscall routing",
+    "compat layouts",
+    "default runtime"
+  ],
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 10,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_equal_v1",
+      "parameter_codes": [
+        6,
+        6
+      ],
+      "parameters": [
+        "lhs:readbuf",
+        "rhs:readbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 10,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_is_epoch_v1",
+      "parameter_codes": [
+        6
+      ],
+      "parameters": [
+        "value:readbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 2
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-time64-predicates-v1-linux-source-lock.json"
+  },
+  "metadata_contract": 1,
+  "operations": {
+    "native_linux_timespec64_equal_v1": {
+      "input_bytes_each": 16,
+      "linux_function": "timespec64_equal",
+      "output_index": null,
+      "semantics": "1 iff both corresponding full raw fields are equal, otherwise 0"
+    },
+    "native_linux_timespec64_is_epoch_v1": {
+      "input_bytes_each": 16,
+      "linux_function": "timespec64_is_epoch",
+      "output_index": null,
+      "semantics": "1 iff both full raw fields are zero, otherwise 0"
+    }
+  },
+  "preconditions": [
+    "Every input is a valid resident read-only mapping for the complete call, with stable contents.",
+    "Read-only views may overlap completely or partially under the existing Disjoint contract.",
+    "There are no mutable outputs, retained views or added runtime public pointer-alias checks."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "returns": {
+    "content_errors": [],
+    "errno_u64": {
+      "EINVAL": "18446744073709551594"
+    },
+    "error_encoding": "u64 two's-complement",
+    "false": 0,
+    "shape_error": -22,
+    "true": 1
+  },
+  "schema": "heptakernel.native-linux-time64-predicates-v1-abi.v1",
+  "shape_and_failure_order": [
+    "Check every public view length for exact equality to 16 before any input load or helper call.",
+    "Reject every wrong shape with encoded EINVAL, zero reads and zero writes.",
+    "Read both full fields of every admitted view; apply no content restrictions or normalization.",
+    "Return exactly 0 or 1 for admitted shapes, with all roots unchanged."
+  ],
+  "source": "src/linux_time64_predicates_v1.hepta",
+  "source_identity": {
+    "bytes": 3919,
+    "git_blob": "edd6e1c120f87cc3719122f13cfbec7ece3a9826",
+    "sha256": "86a724243a7fd19a5dc62b12d3efb8c91f609ec0c008ed6303d15db398100ca8"
+  },
+  "timespec64": {
+    "byte_order": "little",
+    "exact_bytes": 16,
+    "fields": {
+      "tv_nsec": [
+        8,
+        8
+      ],
+      "tv_sec": [
+        0,
+        8
+      ]
+    },
+    "input_nsec_domain": "full signed64, including negative and noncanonical values",
+    "input_seconds_domain": "full signed64",
+    "integer_encoding": "signed 64-bit two's-complement carried by u64 words",
+    "no_native_alignment_requirement": true
+  }
+}

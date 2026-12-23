@@ -42,6 +42,8 @@ COMPONENTS = {
     "values": "linux_time64_values_v1",
     "arithmetic": "linux_time64_arithmetic_v1",
     "timeval": "linux_timeval64_values_v1",
+    "calendar": "linux_calendar64_values_v1",
+    "predicates": "linux_time64_predicates_v1",
 }
 
 
@@ -451,6 +453,11 @@ def guard(index, side, length):
     return bytes((101 + index * 19 + side * 73 + offset * 31) & 255 for offset in range(length))
 
 
+def campaign_alignments(subject):
+    return ALIGNMENTS if any(code in (6, 7) for row in subject["exports"]
+                             for code in row["parameter_codes"]) else (0,)
+
+
 class GuardedRoot:
     def __init__(self, index, payload, alignment):
         self.prefix = guard(index, 0, GUARD + alignment)
@@ -543,17 +550,18 @@ def run_host(output, build_report):
     build_data = json.loads(build_report.read_bytes())
     subject = verify_build(build_data)
     rows = validate_cases(subject)
+    alignments = campaign_alignments(subject)
     report = {"schema": HOST_SCHEMA, "status": "FAIL", "component": subject["name"],
               "output": str(output), "build_report": identity(build_report), "completed_calls": 0,
               "guest_executions": 0, "syscall_complete": False, "default_runtime_integrated": False,
-              "full_linux_acceptance": "HOLD", "alignments": list(ALIGNMENTS)}
+              "full_linux_acceptance": "HOLD", "alignments": list(alignments)}
     save_json(output / "report.json", report)
     counts, compared = Counter(), 0
     try:
         with (output / "observations.jsonl").open("w") as observations, (output / "journal.jsonl").open("w") as journal:
             with loaded_exports(build_data, subject) as (functions, loaded):
                 report["loaded"] = loaded
-                for alignment in ALIGNMENTS:
+                for alignment in alignments:
                     for case in rows:
                         roots, arguments = {}, []
                         for index, value in enumerate(case["args"]):
@@ -613,13 +621,14 @@ def verify_host(report_path):
         output = Path(report["output"])
         assert artifacts(output) == report["artifact_files"]
         rows = validate_cases(subject)
+        alignments = campaign_alignments(subject)
         observations = [json.loads(line) for line in (output / "observations.jsonl").read_text().splitlines()]
         journal = [json.loads(line) for line in (output / "journal.jsonl").read_text().splitlines()]
-        assert report["alignments"] == list(ALIGNMENTS)
-        assert len(observations) == report["completed_calls"] == len(rows) * len(ALIGNMENTS)
+        assert report["alignments"] == list(alignments)
+        assert len(observations) == report["completed_calls"] == len(rows) * len(alignments)
         assert len(journal) == 2 * len(observations) and report["case_count"] == len(rows)
         counts, compared = Counter(), 0
-        for index, (alignment, case) in enumerate((alignment, case) for alignment in ALIGNMENTS for case in rows):
+        for index, (alignment, case) in enumerate((alignment, case) for alignment in alignments for case in rows):
             observed = observations[index]
             compared += validate_observation(case, alignment, observed, subject)
             entry = {"id": case["id"], "entry": case["entry"], "alignment": alignment}

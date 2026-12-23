@@ -31,6 +31,10 @@ adds a full signed64 nanosecond conversion and passes 4,116 actual HIA calls.
 The separate [readonly-alias campaign](../validation/linux-time64-readonly-alias-native-20261223/README.md)
 passes 1,728 calls using shared physical input allocations and exclusive outputs.
 Each campaign retains its own exact candidate and execution-free saved replay.
+The subsequent [calendar and time-predicate increment](../validation/linux-calendar64-and-predicates-native-20261223/README.md)
+adds three HIA exports and passes 4,821 actual calls, with separate exact-C
+reference checks and saved replay. These remain supplied-value components;
+the clock hardware, timekeeping and syscall integration edges below stay open.
 
 The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
 existing eight-object graph. Its 225 independent cases exercise the ordinary

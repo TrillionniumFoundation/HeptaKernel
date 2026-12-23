@@ -1,0 +1,121 @@
+{
+  "author": "tools/author_linux_calendar64_values_v1.py",
+  "authorship": {
+    "buffer_operations": 0,
+    "checked_shifts_per_public_call": 97,
+    "counts": {
+      "blocks": 21,
+      "functions": 4,
+      "instructions": 131
+    },
+    "division_iterations": {
+      "lcal64_div_100_v1": 32,
+      "lcal64_div_12_v1": 32,
+      "lcal64_div_400_v1": 32
+    },
+    "new_function_count": 4,
+    "new_python_machine_codegen": false
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "compiler_lock_sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+  "default_runtime_integrated": false,
+  "excluded": [
+    "timezone and daylight-saving conversion",
+    "date validity checking",
+    "leap-second tables",
+    "clock reads",
+    "clock setting",
+    "timekeeping",
+    "timers",
+    "usercopy",
+    "syscall routing",
+    "default runtime"
+  ],
+  "export_count": 1,
+  "exports": [
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_mktime64_v1",
+      "parameter_codes": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "parameters": [
+        "year:u64",
+        "month:u64",
+        "day:u64",
+        "hour:u64",
+        "minute:u64",
+        "second:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_normalization": {
+    "c_parameter_bits": 32,
+    "c_parameter_type": "unsigned int",
+    "domain": "all six raw u64 words",
+    "high_32_bits_ignored_for_every_argument": true,
+    "per_argument_mask": 4294967295
+  },
+  "integer_contract": [
+    "Normalize all six arguments to the low 32 bits before any calendar arithmetic.",
+    "Preserve unsigned32 wrap for the month transform, year decrement and all operations before the cast.",
+    "Preserve unsigned32 367*mon before division and unsigned32 year*365 as a separate product.",
+    "Zero-extend the parenthesized unsigned32 group to signed64 before adding the separate year product.",
+    "Evaluate the hours, minutes and seconds chain as bounded signed64 arithmetic.",
+    "Return signed time data directly; negative values equal to errno numbers remain time data."
+  ],
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-calendar64-values-v1-linux-source-lock.json"
+  },
+  "metadata_contract": 1,
+  "operations": {
+    "native_linux_mktime64_v1": {
+      "buffer_parameters": 0,
+      "hour_24": "24:00:00 is midnight of the following day",
+      "leap_second_60": "same Unix second as the following minute",
+      "linux_function": "mktime64",
+      "month_transform": "mon=(month-2)&U32; if mon==0 or mon>=2^31: mon=(mon+12)&U32; year=(year-1)&U32",
+      "nonnormal_input": "exact pinned C integer operations; no ideal-calendar extension or validation",
+      "normal_dates": "Gregorian input under the pinned arithmetic domain",
+      "separate_year_product": "(year*365)&U32",
+      "signed_chain": "((((signed64(unsigned_group)+separate_year_product-719499)*24+hour)*60+minute)*60+second)",
+      "unsigned_group": "(year/4-year/100+year/400+((367*mon)&U32)/12+day)&U32"
+    }
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "returns": {
+    "all_raw_u64_inputs_defined": true,
+    "bounds_claim_attainable_endpoints": false,
+    "conservative_signed64_bounds": [
+      -62164713600,
+      757832059129395
+    ],
+    "errno_adapter": false,
+    "is_status": false,
+    "kind": "signed64 seconds as a direct u64 two's-complement data word",
+    "saturates": false
+  },
+  "schema": "heptakernel.native-linux-calendar64-values-v1-abi.v1",
+  "source": "src/linux_calendar64_values_v1.hepta",
+  "source_identity": {
+    "bytes": 9133,
+    "git_blob": "a898ee81e1a565f33975da21918dce4190035048",
+    "sha256": "c3608b5030f3a35a0fb9827b4bb336084826373aa51ab9141a0919a07f134d81"
+  }
+}

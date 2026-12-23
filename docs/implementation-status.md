@@ -6,6 +6,26 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native HIA calendar conversion and time predicates — 2026-12-23
+
+The [calendar and predicate increment](../validation/linux-calendar64-and-predicates-native-20261223/README.md)
+adds three real HIA exports. The calendar conversion preserves the pinned Linux
+unsigned32 promotion/wrap behavior before returning signed64 seconds as data.
+It passes 429 actual six-scalar calls. The equality and epoch predicates accept
+all raw fields, reject incorrect view lengths before loads, and pass 4,392
+actual calls over 2,196 distinct vectors at two alignments. All 632,756 predicate
+root/guard bytes match. Scalar-only qualification now executes each case once.
+
+Each component has two identical compiled objects, original Core admission,
+complete loader binding, 80 frozen inputs and execution-free saved replay.
+Standalone stack maxima are 13,456 and 10,480 bytes under the unchanged 65,536
+limit. Independent exact-original-C runs match 429 calendar and 2,052 predicate
+cases; these are separate from HIA calls. Twenty-five model tests, twenty-one
+source tests, 49 semantic witnesses, eight calendar-observer controls and the
+55 final shared controls pass. Complete originals and independent calendar
+review are retained. Whole-Linux gates, clock syscalls and default-runtime
+adoption remain open.
+
 ## Native time values and checked arithmetic — 2026-12-23
 
 The [time64 native campaign](../validation/linux-time64-native-20261223/README.md)
