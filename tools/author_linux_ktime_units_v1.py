@@ -207,7 +207,8 @@ def lock_document() -> dict:
         "repository": "torvalds/linux", "commit": LINUX_COMMIT,
         "selection": "CONFIG_64BIT=y; x86-64 LP64; BITS_PER_LONG=64; no x32 or 32-bit branch",
         "scope": "Whole selected semantic/type/word-size source files; not a recursive C build-input closure",
-        "files": [row for row in PINS if row["repository"] == "torvalds/linux"],
+        "files": [{**row, "local_path": row["path"]} for row in PINS
+                  if row["repository"] == "torvalds/linux"],
     }
 
 
@@ -216,6 +217,7 @@ def abi_document(source: bytes, proof: dict) -> dict:
         "schema": "heptakernel.native-linux-ktime-units-v1-abi.v1",
         "profile": PROFILE, "source": SOURCE_REL, "source_identity": identity(source),
         "linux_source_lock": LOCK_REL, "linux_commit": LINUX_COMMIT,
+        "linux_reference": {"commit": LINUX_COMMIT, "lock": LOCK_REL},
         "target_semantics": "Linux CONFIG_64BIT ktime_divns with positive constant divisor; signed division truncates toward zero",
         "exports": [
             {"name": name, "parameters": ["value:u64"], "parameter_codes": [1],

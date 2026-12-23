@@ -48,9 +48,11 @@ COMPONENTS = {
     "calendar": "linux_calendar64_values_v1",
     "predicates": "linux_time64_predicates_v1",
     "jiffies": "linux_jiffies64_v1",
+    "ktime": "linux_ktime_units_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
+    "ktime": ("linux_ktime_units_native_cases", "linux_ktime_units_native_cases"),
 }
 
 

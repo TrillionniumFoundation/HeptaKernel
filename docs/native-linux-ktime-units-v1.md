@@ -121,3 +121,62 @@ This source stage adds no clock syscall, default-runtime route, physical
 ownership handoff, usercopy, timer, privileged action, or guest execution.
 ktime_set saturation, ktime deltas/addition overflow domains, and other ktime
 operations remain separate work.
+
+## Native compiler integration — 2026-12-23
+
+The ordinary native runner now admits this component as `ktime`. The author
+emits adjacent function declarations with exactly one terminating newline.
+The original source inserted three additional blank lines between functions;
+the locked HIA v1 compiler rejects those newlines after `end`. A retained
+compiler comparison observes exit 2 with zero output for the original bytes
+and exit 0 with a 4,792-byte ELF for the corrected bytes. Every nonempty source
+line and every arithmetic operation is unchanged. The leaf interpreter now
+rejects this unsupported layout, and a source regression covers it.
+
+The native adapter preserves all 1,922 original case identities and complete
+64-bit arguments: 961 distinct words for each of the two exports. Fresh build
+compiles the corrected source twice to identical objects, checks both exact ABI
+records and absence of imports/relocations, and executes the unchanged Core
+admission gate. Static linking performs no subject load. Complete standalone
+stack analysis requires 10,288 bytes for either export under the original
+`3 * (body + 8) + 4096 <= 65536` policy.
+
+The retained native campaign performs 1,922 actual HIA calls, reads the entire
+u64 result without errno conversion or truth coercion, and matches every case.
+The independent saved replay rechecks all observations with zero new compiler,
+decoder, library load or subject execution. Seven additional observer controls
+reject truncated/sign-coerced results, changed full-word arguments, unexpected
+buffer roots and changed original goldens. The source-stage ABI qualification
+field continues to describe the author's own source-only activity; native
+results live in the separate build/host/replay records.
+
+A separate C reference process compiles the exact pinned 64-bit `ktime_divns`,
+`ktime_to_us` and `ktime_to_ms` function bytes, their original signed typedefs,
+and original divisor constants. It checks all 1,922 values with undefined-
+behavior sanitization enabled. The observation prelude asserts the selected
+LP64 representation and uses an abort guard for `WARN_ON`; the condition is
+unreachable because both original wrappers supply positive constants. This
+checks the selected function semantics, not Linux warning instrumentation or
+the complete Linux header-build closure.
+
+Reproduction uses the seventh component of
+`.github/workflows/native-linux-time64-values-v1.yml`:
+
+```sh
+make -f tools/linux_time64_native.mk test-linux-time64-ktime-source \
+  TIME64_NATIVE_WORK=/absolute/fresh/ktime-work
+make -f tools/linux_time64_native.mk restore-linux-time64-native-tools \
+  TIME64_NATIVE_WORK=/absolute/fresh/ktime-work
+make -f tools/linux_time64_native.mk build-linux-time64-native \
+  TIME64_NATIVE_COMPONENT=ktime TIME64_NATIVE_WORK=/absolute/fresh/ktime-work
+make -f tools/linux_time64_native.mk run-linux-time64-native \
+  TIME64_NATIVE_COMPONENT=ktime TIME64_NATIVE_WORK=/absolute/fresh/ktime-work
+make -f tools/linux_time64_native.mk verify-linux-time64-native \
+  TIME64_NATIVE_COMPONENT=ktime TIME64_NATIVE_WORK=/absolute/fresh/ktime-work
+```
+
+The [retained recovery campaign](../validation/native-linux-ktime-units-native-20261223/README.md)
+contains only the newly executed results after an executor restart. Earlier
+process results whose temporary raw files were lost are not included in its
+call counts or archives. Clock acquisition, timekeeping ownership, syscall
+copyout, timer delivery and complete-kernel integration remain open.
