@@ -5,9 +5,12 @@ TIME64_NATIVE_CORE_COMPILER ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-to
 TIME64_NATIVE_DISJOINT_DIR ?= $(TIME64_NATIVE_WORK)/restored-tools/qualified-tools/disjoint
 TIME64_ALIAS_NATIVE_OUTPUT ?= $(TIME64_NATIVE_WORK)/readonly-alias-native
 TIME64_ALIAS_REPLAY_OUTPUT ?= $(TIME64_NATIVE_WORK)/readonly-alias-replay
+TIME64_PREDICATES_PROTECTED_OUTPUT ?= $(TIME64_NATIVE_WORK)/predicates-protected-native
+TIME64_PREDICATES_PROTECTED_REPLAY ?= $(TIME64_NATIVE_WORK)/predicates-protected-replay
 
 .PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source test-linux-time64-timeval-source test-linux-time64-calendar-source test-linux-time64-predicates-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
 .PHONY: check-linux-time64-alias-controls qualify-linux-time64-alias verify-linux-time64-alias
+.PHONY: check-linux-time64-predicates-protected-controls qualify-linux-time64-predicates-protected verify-linux-time64-predicates-protected
 
 define time64_alias_logged
 	@set -eu; umask 077; \
@@ -106,3 +109,12 @@ qualify-linux-time64-alias:
 
 verify-linux-time64-alias:
 	$(call time64_alias_logged,readonly-alias-replay,tests/linux_time64_native_alias.py verify --report "$(TIME64_ALIAS_NATIVE_OUTPUT)/report.json" --output "$(TIME64_ALIAS_REPLAY_OUTPUT)")
+
+check-linux-time64-predicates-protected-controls:
+	$(call time64_alias_logged,predicates-protected-controls,tests/test_linux_time64_predicates_protected_native.py)
+
+qualify-linux-time64-predicates-protected:
+	$(call time64_alias_logged,predicates-protected-native,tests/linux_time64_predicates_protected_native.py qualify --build-report "$(TIME64_NATIVE_WORK)/predicates-build/report.json" --output "$(TIME64_PREDICATES_PROTECTED_OUTPUT)")
+
+verify-linux-time64-predicates-protected:
+	$(call time64_alias_logged,predicates-protected-replay,tests/linux_time64_predicates_protected_native.py verify --report "$(TIME64_PREDICATES_PROTECTED_OUTPUT)/report.json" --output "$(TIME64_PREDICATES_PROTECTED_REPLAY)")

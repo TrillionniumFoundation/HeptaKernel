@@ -6,6 +6,22 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native protected-page time-predicate refusal — 2026-12-23
+
+The [protected-page campaign](native-linux-time64-predicates-protected-native.md)
+passes nine actual HIA calls: six equality and three epoch checks. All argument
+pages, including the nominally valid equality operand, have `PROT_NONE` before
+entry. Every malformed length returns encoded `EINVAL`; fifteen complete pages
+remain unchanged, with 122,880 before/after bytes retained. A separate actual
+protected-byte read exits through SIGSEGV and makes zero HIA calls.
+
+Ten pure-data controls and logged Make saved replay pass. Replay rechecks the
+nine calls and fault control with no new execution. The durable 335-member
+capsule retains 82 project inputs, 68 tool inputs and 103 build files. The PASS
+comes from a complete recovery campaign after a host restart erased the earlier
+temporary files. Kernel usercopy, general fault recovery, concurrent unmapping,
+guest execution and default-runtime integration remain open.
+
 ## Native HIA calendar conversion and time predicates — 2026-12-23
 
 The [calendar and predicate increment](../validation/linux-calendar64-and-predicates-native-20261223/README.md)

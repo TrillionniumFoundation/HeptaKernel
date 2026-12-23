@@ -35,6 +35,11 @@ The subsequent [calendar and time-predicate increment](../validation/linux-calen
 adds three HIA exports and passes 4,821 actual calls, with separate exact-C
 reference checks and saved replay. These remain supplied-value components;
 the clock hardware, timekeeping and syscall integration edges below stay open.
+The [protected-page time-predicate successor](native-linux-time64-predicates-protected-native.md)
+adds nine actual length-refusal calls with every input backing inaccessible,
+an independent SIGSEGV control and execution-free saved replay. It closes this
+bounded refusal-order check; general kernel usercopy and fault handling remain
+open.
 
 The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
 existing eight-object graph. Its 225 independent cases exercise the ordinary

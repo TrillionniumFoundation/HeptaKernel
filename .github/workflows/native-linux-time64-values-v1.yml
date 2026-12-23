@@ -66,6 +66,7 @@ on:
       - 'tools/*time64*'
       - 'docs/native-linux-time64-values-v1.md'
       - 'docs/native-linux-time64-readonly-alias*.md'
+      - 'docs/native-linux-time64-predicates-protected*.md'
       - 'src/linux_dirent64_batch.hepta'
   pull_request:
     paths:
@@ -97,6 +98,7 @@ on:
       - 'tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py'
       - 'docs/native-linux-time64-values-v1.md'
       - 'docs/native-linux-time64-readonly-alias*.md'
+      - 'docs/native-linux-time64-predicates-protected*.md'
       - 'validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**'
       - 'validation/linux-time64-native-20261223/raw-evidence.tar.xz'
       - 'validation/linux-timeval64-native-20261223/single-export-library.so'
@@ -159,6 +161,14 @@ jobs:
           for target in restore-linux-time64-native-tools build-linux-time64-native run-linux-time64-native verify-linux-time64-native; do
             make -f tools/linux_time64_native.mk "$target" TIME64_NATIVE_WORK="$RUNNER_TEMP/time64" \
               TIME64_NATIVE_COMPONENT="${{ matrix.component }}"
+          done
+      - name: Check protected-page shape refusal and fault control
+        if: matrix.component == 'predicates'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in check-linux-time64-predicates-protected-controls qualify-linux-time64-predicates-protected verify-linux-time64-predicates-protected; do
+            make -f tools/linux_time64_native.mk "$target" TIME64_NATIVE_WORK="$RUNNER_TEMP/time64"
           done
       - name: Preserve original build and complete observations
         if: always()
