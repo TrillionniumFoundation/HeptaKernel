@@ -557,9 +557,10 @@ published with the ten revised source files.
 
 The original compiler failure remains recorded at its original candidate. Its
 exit code 2 and empty streams are preserved; the duplicate-name diagnosis comes
-from the separate source review. Revised native compilation, actual machine
-calls, saved native replay and synchronization of shared source pins remain
-open. Fourteen complete raw observation streams remain on the original host;
+from the separate source review. At that source checkpoint, revised native compilation, actual machine
+calls, saved native replay and synchronization of shared source pins were still
+open. The later shared199 and ordinary-native checkpoints below record their
+subsequent qualification. Fourteen complete raw observation streams remain on the original host;
 full raw archival remains pending. The time-source mapping stays at 22 files,
 and no whole-system gate, syscall row or source-family obligation is promoted.
 
@@ -570,6 +571,21 @@ The [original source report](../validation/native-linux-jiffies-clock-hz-v1-2026
 The original campaign covers 53,892 corpus rows, 896 literal observations, all 12,276 supported profiles, 81 divider traces, 32 actual HIA semantic mutants, 28 parser refusals, 494 property rows and 134 source/carrier refusal rows. Its 55,552 interpreter calls and 55,543 normal returns preserve nine intentional bounded refusals. Complete original request/exit records and streams are in [source-command-records.json](../validation/native-linux-jiffies-clock-hz-v1-20261223/source-r1/source-command-records.json). All eight raw-stream identities match the report; their 64,945,002 original bytes remain on the host pending complete archival.
 
 The [fixed-main comparison](../validation/native-linux-jiffies-clock-hz-v1-20261223/source-r1/fixed-main-input-comparison.json) establishes 29 new paths and 17 unchanged retained paths. The new source raises the time-family mapping to 23 HIA files. Native adapter/build qualification, host calls, saved machine replay and live timekeeping integration remain open for this component. This source result changes no whole-system gate, syscall or source-family completion status.
+
+## SSA-corrected jiffies conversions: ordinary native qualification
+
+The [completed native summary](../validation/native-linux-jiffies-units-ssa-20261223/ordinary-native-r1/summary.json) records two successful ordinary builds, two native campaigns and two saved verifications for the five jiffies64 and LP64-word exports. The frozen sources passed their original 26 / 28 source controls before these machine stages. The shared runner's subsequent 199-control integration has also been published.
+
+| Component | Native calls | Saved observations rechecked | Compared complete root/guard bytes | Required stack |
+| --- | ---: | ---: | ---: | ---: |
+| jiffies64 to milliseconds/nanoseconds | 216,976 | 216,976 | 16,386,936 | 16,240 B |
+| LP64 jiffies to milliseconds/microseconds/nanoseconds | 328,968 | 328,968 | 25,130,916 | 17,056 B |
+
+All six original processes have authoritative exit 0, complete streams and all 13 durable job files. The two compiled object/shared-library pairs, complete compiler and decoder streams, source/tool/build identity readbacks and original host/saved reports are retained in this directory. Each native campaign loaded one sealed ordinary library and exercised every output alignment from 0 through 7. Saved verification reread the complete original journals and observations and added zero subject executions.
+
+The saved verifier's unchanged Python implementation materializes its input records. Its original 1 GiB requests were never executed. Before either saved process ran, root reviewed the real file sizes and released a first request with 8 GiB and a distinct identity; only memory and operation identity changed. The successful result belongs to those revised requests. The original four JSONL files total 500,286,560 bytes, remain at their recorded host paths, and were checked by the saved verifier. Complete raw archival remains pending.
+
+This closes ordinary component build, host execution and saved verification for these five exports. Live kernel timekeeping, boot integration and the broader whole-system gates retain their existing status. The [root final review](../validation/native-linux-jiffies-units-ssa-20261223/ordinary-native-r1/root-final-review.json) records the original-job checks and the disjoint reconciliation onto the newer shared199 main commit.
 
 ## Whole-system gate map
 

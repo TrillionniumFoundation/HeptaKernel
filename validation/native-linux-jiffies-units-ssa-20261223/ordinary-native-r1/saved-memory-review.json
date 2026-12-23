@@ -1,0 +1,165 @@
+{
+  "actual_allocation_behaviour": {
+    "comparison": "Both full parsed lists and the model cases remain live during full per-case oracle/guard checks.",
+    "journal": "The entire observations list remains live while a second complete journal list is decoded.",
+    "observations": "read_text().splitlines() materializes all line strings, then JSON decoding builds a full observations list.",
+    "retained_cases": "validate_cases() retains all27122/41121 model-case dictionaries and output carriers.",
+    "whole_file_hashing": "identity(path) reads one complete file as bytes, hashes it, then releases that temporary. artifacts() stores only metadata."
+  },
+  "calculation": [
+    {
+      "J": 62445392,
+      "M": 27122,
+      "N": 216976,
+      "O": 138656024,
+      "base": 268435456,
+      "case_envelope": 222183424,
+      "cohort": "units",
+      "parsed_journal_envelope": 728995664,
+      "parsed_observation_envelope": 1471756568,
+      "planningGiB": 3.4721680264919996,
+      "proposedLimitGiB": 4,
+      "splitlines_transient_envelope": 291198512,
+      "subtotal": 2982569624,
+      "with25percentAllocatorMargin": 3728212030
+    },
+    {
+      "J": 93394984,
+      "M": 41121,
+      "N": 328968,
+      "O": 205790160,
+      "base": 268435456,
+      "case_envelope": 336863232,
+      "cohort": "word",
+      "parsed_journal_envelope": 1103984680,
+      "parsed_observation_envelope": 2226969552,
+      "planningGiB": 5.0860540848225355,
+      "proposedLimitGiB": 6,
+      "splitlines_transient_envelope": 432634272,
+      "subtotal": 4368887192,
+      "with25percentAllocatorMargin": 5461108990
+    }
+  ],
+  "envelope_assumptions": {
+    "allocator_safety_factor": 1.25,
+    "base_runtime_bytes": 268435456,
+    "classification": "Conservative 64-bit CPython planning envelope; not a measured peak RSS and not a proof for all Python implementations/allocators.",
+    "journal_fixed_bytes_per_record": 1536,
+    "journal_reason": "512B dict+64B integer+seven128B string headers+16B outer-list slot+32B key text =1520B; rounded to1536B, with all variable contents additionally covered by original journal bytes.",
+    "known_json_shape": "Each observation has one six-key dict, three one-key argument dicts, one five-key root dict, two short lists, seven integer slots, fourteen key strings and five value strings. Each journal row has one four-key dict, one integer, four key strings and three value strings. Payload text is ASCII/hex; u64 integers use at most64 bits.",
+    "model_case_bytes_per_row": 8192,
+    "model_case_reason": "Separate conservative allowance for full dictionaries/tuples/dataclass/case strings plus cloned output; original source corpus caps output at4096B.",
+    "observation_fixed_bytes_per_record": 6144,
+    "observation_reason": "Generous components: five dicts at512B, two small lists at128B, seven ints at64B, nineteen string headers at128B,96 key characters and16 list-pointer bytes total5808B; rounded to6144B. All variable string contents are additionally bounded by the complete original observations-file byte size.",
+    "temporary_formula": "max(2 * observations_bytes +64 * calls, 2 * journal_bytes +64 * (2 * calls))",
+    "temporary_reason": "Conservatively allows whole decoded text and split-line character copies plus line-header/list storage even when both final lists are charged simultaneously."
+  },
+  "execution_boundary": {
+    "barrier": "verify_host enters no_execution() before all build/data verification. The hook rejects subprocess.Popen, ctypes.dlopen, ctypes.call_function, os.system, fork/exec/spawn events.",
+    "fresh_output_and_final_report_write": "CLI creates only the new saved output and final report; no source/input/artifact is modified.",
+    "no_new_compiler": true,
+    "no_new_decoder_process": true,
+    "no_new_gate_invocation": true,
+    "no_new_subject_load_or_call": true,
+    "replay_scope": "Pure Python source/JSONL/ELF/ABI/qualifier and saved-disassembly remeasurement. It runs the pinned integer oracle on saved inputs and compares complete roots/guards.",
+    "stdlib_note": "Normal Python interpreter/stdlib initialization precedes this function. The claim concerns no new subject/gate library load or machine-stage execution, not zero OS loading of the Python interpreter itself.",
+    "stored_machine_artifact_reads": "gate.so,subject.so,objects,text and original decoder stdout are opened as data; they are not loaded as executable libraries."
+  },
+  "host_reports": {
+    "units": "0846b7c43fbac27dac5994f0bed25a7ed0c49aa1",
+    "word": "e0a8e5d9e6d5a73ea4ed274b82c21d353aee187b"
+  },
+  "host_resource_evidence": {
+    "available_bytes_at_observation": 47542071296,
+    "available_exceeds_proposal": true,
+    "git_blob": "162ae561284dc4f04706ee94d7c0302fd44e5ac9",
+    "projection": {
+      "host": "desktop",
+      "kernel": "7.0.0-43-generic",
+      "machine": "x86_64",
+      "memory": {
+        "MemAvailable": "46427804 kB",
+        "MemTotal": "131760784 kB",
+        "SwapFree": "6680 kB",
+        "SwapTotal": "8388604 kB"
+      },
+      "note": "Memory-only public projection of the original typed read-only hardware response. This is a point-in-time availability observation, not a resource reservation.",
+      "platform": "linux",
+      "sampled_at_unix_ms": 1798066199408,
+      "schema": "heptakernel.ordinary-saved-host-memory-snapshot.v1",
+      "source_tool": "h_hardware_snapshot"
+    },
+    "proposed_combined_limit_bytes": 10737418240
+  },
+  "limitations": [
+    "A planning envelope reduces risk but cannot certify actual peak RSS before the first real saved verification.",
+    "Available host RAM can change after this read-only snapshot; limits are admission ceilings rather than reservations.",
+    "No replay request has been executed by this reviewer."
+  ],
+  "new_compiler_or_decoder_or_native": 0,
+  "new_files_modified": 0,
+  "new_project_execution": 0,
+  "original_1gib_requests": {
+    "execution_state": "UNEXECUTED",
+    "must_preserve": true,
+    "revision_rule": "Root may issue a separately named pre-execution resource revision. Source/inputs/argv/cwd/env/stdin/output/timeout/cpu/nice stay identical; only memory_max_bytes and explicit new idempotency key change. Do not label the revised run as execution of the old1GiB request."
+  },
+  "original_functions": {
+    "identity": {
+      "bytes": 206,
+      "sha256": "15d802ab3ce0dc69a4be70259ee3e1ee391a5fb7ace121d01b662bad83a68cac",
+      "source": "def identity(path):\n    path = Path(path).resolve()\n    raw = path.read_bytes()\n    return {\"path\": str(path), \"bytes\": len(raw), \"sha256\": sha(raw),\n            \"mode\": stat.S_IMODE(path.stat().st_mode)}\n\n"
+    },
+    "measure_stack": {
+      "bytes": 1285,
+      "sha256": "56b3a2c3dbeb9d4e304f67a478412bebb2b81090fbd7df7878d47440d7b0ed8c",
+      "source": "def measure_stack(library_path, subject, decoder_stdout):\n    parsed = elf(Path(library_path).read_bytes())\n    section = parsed[\"sections\"][\".text\"]\n    symbols = {name: row[\"value\"] for name, row in parsed[\"symbols\"].items()}\n    instructions = decode_saved(section[\"data\"], section[\"address\"], decoder_stdout)\n    policy = stack.load_policy()\n    assert (policy[\"minimum_capacity_multiple\"], policy[\"additional_reserve_bytes\"]) == (3, 4096)\n    measured = {}\n    for row in subject[\"exports\"]:\n        name = row[\"name\"]\n        analyzer = stack.Analyzer(instructions, [(section[\"address\"], section[\"address\"] + section[\"size\"])],\n                                  symbols, -1, 65536)\n        bound = analyzer.function(symbols[name])\n        assert bound[\"return_sites\"] > 0 and not analyzer.handoff_sites\n        required = 3 * (bound[\"bytes\"] + 8) + 4096\n        assert required <= 65536\n        measured[name] = {\"body_bytes\": bound[\"bytes\"], \"required_stack_bytes\": required,\n                          \"reachable_functions\": len(analyzer.functions), \"critical_chain\": bound[\"chain\"]}\n    return {\"exports\": measured, \"fixed_stack_bytes\": 65536, \"standalone_only\": True,\n            \"maximum_required_stack_bytes\": max(row[\"required_stack_bytes\"] for row in measured.values())}\n\n"
+    },
+    "no_execution": {
+      "bytes": 544,
+      "sha256": "9ac37c51ec56c7786bfe49da14bc0b783ee2081cfb2b1a3ff86aed78c1222278",
+      "source": "def no_execution():\n    active = [True]\n    forbidden = {\"subprocess.Popen\", \"ctypes.dlopen\", \"ctypes.call_function\", \"os.system\", \"os.fork\",\n                 \"os.forkpty\", \"os.posix_spawn\", \"os.posix_spawnp\", \"os.exec\", \"os.spawn\", \"os.spawnv\",\n                 \"os.spawnve\", \"os.spawnvp\", \"os.spawnvpe\"}\n    def audit(event, arguments):\n        if active[0] and event in forbidden:\n            raise AssertionError((\"Replay must not execute\", event))\n    sys.addaudithook(audit)\n    try:\n        yield\n    finally:\n        active[0] = False\n\n"
+    },
+    "validate_cases": {
+      "bytes": 1133,
+      "sha256": "b458f36651d9fd013f14f1d0b5c36594aa8ac60c80da733a3e5d7027e1fe848c",
+      "source": "def validate_cases(subject):\n    rows = list(subject[\"cases\"].selected_cases())\n    assert rows, \"A native campaign must not be empty\"\n    assert all(type(row[\"id\"]) is str and row[\"id\"] for row in rows)\n    assert len({row[\"id\"] for row in rows}) == len(rows)\n    exports = {row[\"name\"]: row for row in subject[\"exports\"]}\n    assert {row[\"entry\"] for row in rows} == set(exports), \"Every public export needs cases\"\n    for case in rows:\n        export = exports[case[\"entry\"]]\n        codes = export[\"parameter_codes\"]\n        assert len(case[\"args\"]) == len(codes)\n        outputs = [index for index, code in enumerate(codes) if code == 7]\n        assert outputs == ([] if case[\"output_index\"] is None else [case[\"output_index\"]])\n        for value, code in zip(case[\"args\"], codes):\n            if code == 1:\n                assert type(value) is int and 0 <= value < (1 << 64)\n            else:\n                assert isinstance(value, (bytes, bytearray))\n        if export[\"result_code\"] == 5:\n            result, _ = subject[\"cases\"].expected(case)\n            assert type(result) is int and result in (0, 1)\n    return rows\n\n"
+    },
+    "validate_observation": {
+      "bytes": 1661,
+      "sha256": "e81753ec339e827ff98d5d66ae60aa618ef6d36dd7c7bc50dd26cbcf107f72c9",
+      "source": "def validate_observation(case, alignment, observation, subject):\n    assert observation[\"id\"] == case[\"id\"] and observation[\"entry\"] == case[\"entry\"]\n    assert type(observation[\"alignment\"]) is int and observation[\"alignment\"] == alignment\n    assert observation[\"arguments\"] == encoded_arguments(case[\"args\"])\n    expected_result, expected_args = subject[\"cases\"].expected(case)\n    assert type(observation[\"result\"]) is int and observation[\"result\"] == expected_result\n    expected_indices = [index for index, value in enumerate(case[\"args\"]) if not isinstance(value, int)]\n    roots = observation[\"roots\"]\n    assert [row[\"index\"] for row in roots] == expected_indices\n    spans = []\n    total = 0\n    for row in roots:\n        index = row[\"index\"]\n        initial = bytes(case[\"args\"][index])\n        expected = bytes(expected_args[index])\n        prefix, suffix = guard(index, 0, GUARD + alignment), guard(index, 1, GUARD)\n        assert row[\"before_hex\"] == (prefix + initial + suffix).hex()\n        assert row[\"after_hex\"] == (prefix + expected + suffix).hex()\n        assert type(row[\"allocation_address\"]) is int and 0 < row[\"allocation_address\"] < (1 << 64)\n        assert type(row[\"address\"]) is int and row[\"address\"] == row[\"allocation_address\"] + len(prefix)\n        assert row[\"address\"] % 8 == alignment\n        end = row[\"allocation_address\"] + len(prefix) + len(initial) + len(suffix)\n        assert end < (1 << 64)\n        spans.append((row[\"allocation_address\"], end))\n        total += len(prefix) + len(expected) + len(suffix)\n    spans.sort()\n    assert all(left[1] <= right[0] for left, right in zip(spans, spans[1:]))\n    return total\n\n"
+    },
+    "verify_build": {
+      "bytes": 1636,
+      "sha256": "17aaa495d28556cad3199a87288d15bcb9ec72bd44c1f146ce3810cc8c97cfc7",
+      "source": "def verify_build(report):\n    assert report[\"schema\"] == BUILD_SCHEMA and report[\"status\"] == \"COMPILED\"\n    subject = component(report[\"component\"])\n    assert report[\"static_source_binding\"] == static_admission.source_binding()\n    output = Path(report[\"output\"])\n    verify_sources(output, subject, report[\"source_inputs\"])\n    assert artifacts(output) == report[\"artifact_files\"]\n    for row in (*report[\"compilers\"].values(), report[\"object\"], report[\"library\"], report[\"decoder\"]):\n        assert identity(row[\"path\"]) == row\n    verify_compilers(report)\n    raw = Path(report[\"object\"][\"path\"]).read_bytes()\n    for index in range(2):\n        prefix = output / \"objects\" / (\"compile-\" + str(index))\n        assert prefix.with_suffix(\".stdout\").read_bytes() == raw\n        assert prefix.with_suffix(\".stdin\").read_bytes() == subject[\"source\"].read_bytes()\n        assert prefix.with_suffix(\".stderr\").read_bytes() == b\"\"\n        assert json.loads(prefix.with_suffix(\".json\").read_bytes())[\"returncode\"] == 0\n    verify_admission(report, subject)\n    assert report[\"text_binding\"] == text_binding(report[\"object\"][\"path\"], report[\"library\"][\"path\"], subject)\n    assert report[\"stack\"] == measure_stack(report[\"library\"][\"path\"], subject,\n                                              (output / \"decoder/objdump.stdout\").read_text())\n    assert report[\"completed_subject_compiles\"] == 2 and report[\"native_admission_gate_calls\"] == 1\n    assert report[\"subject_calls\"] == report[\"guest_executions\"] == 0\n    assert report[\"export_count\"] == len(subject[\"exports\"]) and report[\"full_linux_acceptance\"] == \"HOLD\"\n    return subject\n\n"
+    },
+    "verify_compiler_commands": {
+      "bytes": 376,
+      "sha256": "754dc55e32befcf8920766fde7c236efacbbe1ce2ee06eb5d3bc8c886820c6d4",
+      "source": "def verify_compiler_commands(output, compiler):\n    for index in range(2):\n        command = json.loads((Path(output) / \"objects\" / (\"compile-\" + str(index) + \".json\")).read_bytes())\n        assert command[\"argv\"] == [str(Path(compiler).resolve())]\n        assert command[\"empty_PATH\"] is True\n        assert type(command[\"returncode\"]) is int and command[\"returncode\"] == 0\n\n"
+    },
+    "verify_host": {
+      "bytes": 3009,
+      "sha256": "216caafecc12c3e9c377721d34d75cee0c2fa3b61ccce3965943863ace183f19",
+      "source": "def verify_host(report_path):\n    with no_execution():\n        report_path = Path(report_path).resolve()\n        report = json.loads(report_path.read_bytes())\n        assert report[\"schema\"] == HOST_SCHEMA and report[\"status\"] == \"PASS\"\n        assert identity(report[\"build_report\"][\"path\"]) == report[\"build_report\"]\n        build_data = json.loads(Path(report[\"build_report\"][\"path\"]).read_bytes())\n        subject = verify_build(build_data)\n        assert report[\"component\"] == subject[\"name\"]\n        output = Path(report[\"output\"])\n        assert artifacts(output) == report[\"artifact_files\"]\n        rows = validate_cases(subject)\n        alignments = campaign_alignments(subject)\n        observations = [json.loads(line) for line in (output / \"observations.jsonl\").read_text().splitlines()]\n        journal = [json.loads(line) for line in (output / \"journal.jsonl\").read_text().splitlines()]\n        assert report[\"alignments\"] == list(alignments)\n        assert len(observations) == report[\"completed_calls\"] == len(rows) * len(alignments)\n        assert len(journal) == 2 * len(observations) and report[\"case_count\"] == len(rows)\n        counts, compared = Counter(), 0\n        for index, (alignment, case) in enumerate((alignment, case) for alignment in alignments for case in rows):\n            observed = observations[index]\n            compared += validate_observation(case, alignment, observed, subject)\n            entry = {\"id\": case[\"id\"], \"entry\": case[\"entry\"], \"alignment\": alignment}\n            assert journal[2 * index] == {**entry, \"event\": \"started\"}\n            assert journal[2 * index + 1] == {**entry, \"event\": \"returned\"}\n            counts[case[\"entry\"]] += 1\n        assert report[\"calls_by_export\"] == dict(counts)\n        assert report[\"complete_root_and_guard_bytes_compared\"] == compared\n        parsed = elf(Path(build_data[\"library\"][\"path\"]).read_bytes())\n        section, loaded = parsed[\"sections\"][\".text\"], report[\"loaded\"]\n        assert type(loaded[\"load_base\"]) is int and loaded[\"load_base\"] > 0\n        assert loaded[\"text_address\"] == loaded[\"load_base\"] + section[\"address\"]\n        assert loaded[\"text_bytes\"] == section[\"size\"] and loaded[\"text_sha256\"] == sha(section[\"data\"])\n        assert loaded[\"function_addresses\"] == {row[\"name\"]: loaded[\"load_base\"] + parsed[\"symbols\"][row[\"name\"]][\"value\"]\n                                                  for row in subject[\"exports\"]}\n        assert loaded[\"sealed_input\"] is True and report[\"native_library_loads\"] == 1\n        assert report[\"guest_executions\"] == 0 and report[\"syscall_complete\"] is False\n        assert report[\"default_runtime_integrated\"] is False and report[\"full_linux_acceptance\"] == \"HOLD\"\n        return {\"status\": \"SAVED_READBACK\", \"original_report\": identity(report_path),\n                \"rechecked_calls\": len(observations), \"new_subject_calls\": 0,\n                \"new_library_loads\": 0, \"new_compilers\": 0, \"new_decoders\": 0,\n                \"full_linux_acceptance\": \"HOLD\"}\n\n"
+    }
+  },
+  "proposed_limits": {
+    "units": {
+      "gib": 4,
+      "memory_max_bytes": 4294967296
+    },
+    "word": {
+      "gib": 6,
+      "memory_max_bytes": 6442450944
+    }
+  },
+  "schema": "heptakernel.jiffies-units-ssa-preexecution-saved-memory-review.v1",
+  "sources": {
+    "generic": "c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe",
+    "static": "8ee2dcae191015a71a8301a4559e853da09a16a6"
+  },
+  "status": "READ_ONLY_REVIEW_NO_VERIFY_STARTED"
+}
