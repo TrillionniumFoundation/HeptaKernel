@@ -11,6 +11,7 @@ TIME64_PREDICATES_PROTECTED_REPLAY ?= $(TIME64_NATIVE_WORK)/predicates-protected
 .PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source test-linux-time64-timeval-source test-linux-time64-calendar-source test-linux-time64-predicates-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
 .PHONY: check-linux-time64-alias-controls qualify-linux-time64-alias verify-linux-time64-alias
 .PHONY: check-linux-time64-predicates-protected-controls qualify-linux-time64-predicates-protected verify-linux-time64-predicates-protected
+.PHONY: test-linux-time64-jiffies-source
 
 define time64_alias_logged
 	@set -eu; umask 077; \
@@ -90,6 +91,14 @@ test-linux-time64-predicates-source:
 	$(call time64_alias_logged,predicates-models,tests/test_linux_time64_predicates_v1_models.py)
 	$(call time64_alias_logged,predicates-linux-reference,tests/test_linux_time64_predicates_linux_reference.py --output "$(TIME64_NATIVE_WORK)/predicates-linux-reference")
 	$(call time64_alias_logged,predicates-source,tests/test_author_linux_time64_predicates_v1.py --output "$(TIME64_NATIVE_WORK)/predicates-source")
+
+test-linux-time64-jiffies-source:
+	$(call time64_alias_logged,jiffies-author,tools/author_linux_jiffies64_v1.py --check)
+	$(call time64_alias_logged,jiffies-models,tests/test_linux_jiffies64_v1_models.py)
+	$(call time64_alias_logged,jiffies-native-models,tests/test_linux_jiffies64_native_models.py)
+	$(call time64_alias_logged,jiffies-observer-controls,tests/test_linux_jiffies64_native.py)
+	$(call time64_alias_logged,jiffies-linux-reference,tests/test_linux_jiffies64_linux_reference.py --output "$(TIME64_NATIVE_WORK)/jiffies-linux-reference")
+	$(call time64_alias_logged,jiffies-source,tests/test_author_linux_jiffies64_v1.py --output "$(TIME64_NATIVE_WORK)/jiffies-source")
 
 build-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py build --component "$(TIME64_NATIVE_COMPONENT)" --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-build"

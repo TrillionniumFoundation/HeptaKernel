@@ -38,7 +38,10 @@ There are existing public zero-effect scalar fixtures in
 `tests/hia_link_scalar_support.py` and scalar-only/zero-parameter public
 qualification cases in `tests/test_hia_link_views.py`. These and the locked
 compiler contract justify the source profile selection. They are not a claim
-that this new module has been compiled or called natively.
+that this new module has been compiled or called natively. The subsequent
+[native qualification](native-linux-jiffies64-native.md) supplies that separate
+evidence: two identical objects and 7,488 actual calls, with complete result-word
+observation and execution-free saved replay.
 
 Static profile sources read for this decision:
 
@@ -140,4 +143,6 @@ All source/model evidence must retain exact input bytes and modes, commands,
 complete stdout/stderr and authoritative exit results. An interpreter or model
 PASS grants no compiler, ELF, stack, native, clock/syscall or default-runtime
 credit. Future ordinary qualification must use the unmodified original compiler
-lock and independent actual scalar observations.
+lock and independent actual scalar observations. The subsequent
+[native evidence capsule](../validation/linux-jiffies64-native-20261223/README.md)
+records the completed ordinary qualification without changing this source ABI.

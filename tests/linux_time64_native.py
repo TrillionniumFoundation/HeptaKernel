@@ -38,12 +38,17 @@ HOST_SCHEMA = "heptakernel.linux-time64-native-host.v1"
 GUARD = 32
 ALIGNMENTS = (0, 1)
 KINDS = {1: "u64", 6: "readbuf", 7: "mutbuf"}
+RESULT_KINDS = {1: "u64", 5: "bool"}
 COMPONENTS = {
     "values": "linux_time64_values_v1",
     "arithmetic": "linux_time64_arithmetic_v1",
     "timeval": "linux_timeval64_values_v1",
     "calendar": "linux_calendar64_values_v1",
     "predicates": "linux_time64_predicates_v1",
+    "jiffies": "linux_jiffies64_v1",
+}
+CORPUS_MODULES = {
+    "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
 }
 
 
@@ -89,18 +94,49 @@ def component(name):
         ("exports(" + ",".join(names) + ")").encode()]
     for row in exports:
         kinds = [KINDS[code] for code in row["parameter_codes"]]
-        assert row["result_code"] == row["metadata_contract"] == 1
+        assert type(row["result_code"]) is int
+        result_kind = RESULT_KINDS[row["result_code"]]
+        assert row["result"] == result_kind
+        assert type(row["metadata_contract"]) is int and row["metadata_contract"] == 1
+        if result_kind == "bool":
+            canonical = row["canonical_result_values"]
+            assert type(canonical) is list and canonical == [0, 1]
+            assert all(type(value) is int for value in canonical)
         assert row["scalar_register_words"] == sum(2 if kind.endswith("buf") else 1 for kind in kinds)
         assert row["scalar_register_words"] <= 6
-        signature = re.search(rb"^fn " + row["name"].encode() + rb"\(([^()]*)\) -> \(u64\)", raw, re.M)
+        signature = re.search(rb"^fn " + row["name"].encode() + rb"\(([^()]*)\) -> \((u64|bool)\)", raw, re.M)
         assert signature
+        assert signature.group(2).decode() == result_kind
         assert [item.split(":")[1] for item in signature.group(1).decode().split(",")] == kinds
-    cases = importlib.import_module(stem + "_cases")
-    reference = importlib.import_module(stem + "_reference")
+    cases_module, reference_module = CORPUS_MODULES.get(name, (stem + "_cases", stem + "_reference"))
+    cases = importlib.import_module(cases_module)
+    reference = importlib.import_module(reference_module)
     assert tuple(reference.EXPORTS) == tuple(names)
     return {"name": name, "stem": stem, "source": source, "abi": abi,
             "contract": contract, "exports": exports, "cases": cases,
             "reference": reference}
+
+
+def locked_linux_paths(subject):
+    lock_path = subject["abi"].with_name(subject["abi"].name.replace("-abi.json", "-linux-source-lock.json"))
+    lock = json.loads(lock_path.read_bytes())
+    assert lock["commit"] == subject["contract"]["linux_reference"]["commit"]
+    assert lock_path.relative_to(ROOT).as_posix() == subject["contract"]["linux_reference"]["lock"]
+    files = lock["files"]
+    assert type(files) in (dict, list) and files
+    entries = list(files.items()) if type(files) is dict else [(row["local_path"], row) for row in files]
+    assert len({name for name, _ in entries}) == len(entries)
+    paths = {lock_path}
+    for name, row in entries:
+        relative = Path(name)
+        assert not relative.is_absolute() and ".." not in relative.parts
+        path = ROOT / relative
+        assert path.resolve() == path and path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        assert type(row["bytes"]) is int and len(raw) == row["bytes"]
+        assert sha(raw) == row["sha256"]
+        paths.add(path)
+    return paths
 
 
 def source_paths(subject):
@@ -111,7 +147,7 @@ def source_paths(subject):
     paths.update(stack.source_paths())
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.h"))
     paths.update(ROOT.glob("tests/linux_reference/time64_locked/**/*.c"))
-    paths.add(subject["abi"].with_name(subject["abi"].name.replace("-abi.json", "-linux-source-lock.json")))
+    paths.update(locked_linux_paths(subject))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
@@ -437,7 +473,8 @@ def validate_cases(subject):
     exports = {row["name"]: row for row in subject["exports"]}
     assert {row["entry"] for row in rows} == set(exports), "Every public export needs cases"
     for case in rows:
-        codes = exports[case["entry"]]["parameter_codes"]
+        export = exports[case["entry"]]
+        codes = export["parameter_codes"]
         assert len(case["args"]) == len(codes)
         outputs = [index for index, code in enumerate(codes) if code == 7]
         assert outputs == ([] if case["output_index"] is None else [case["output_index"]])
@@ -446,6 +483,9 @@ def validate_cases(subject):
                 assert type(value) is int and 0 <= value < (1 << 64)
             else:
                 assert isinstance(value, (bytes, bytearray))
+        if export["result_code"] == 5:
+            result, _ = subject["cases"].expected(case)
+            assert type(result) is int and result in (0, 1)
     return rows
 
 

@@ -41,6 +41,12 @@ an independent SIGSEGV control and execution-free saved replay. It closes this
 bounded refusal-order check; general kernel usercopy and fault handling remain
 open.
 
+The [jiffies64 native successor](native-linux-jiffies64-native.md) executes all
+7,488 named scalar cases through the existing five HIA exports and preserves
+their exact full-width boolean returns. Independent original-C comparison and
+zero-execution saved replay pass. Live counter acquisition, HZ conversion,
+timekeeping ownership and timer delivery remain integration edges.
+
 The [typed openat host entry](native-ext2-typed-openat-v1-host.md) consumes the
 existing eight-object graph. Its 225 independent cases exercise the ordinary
 captured-path entry, with actual state bytes retained. The separate

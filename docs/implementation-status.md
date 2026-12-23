@@ -6,6 +6,26 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Native HIA jiffies64 comparisons — 2026-12-23
+
+The five existing [jiffies64 HIA exports](native-linux-jiffies64-native.md) now
+pass 7,488 actual ordinary native calls. All complete 64-bit result words are
+canonical zero or one. The original corpus retains 7,488 named cases and 7,456
+distinct export/argument tuples, including exact-half-period behavior and long
+ranges. Two identical 3,752-byte objects pass original Core admission; the
+maximum standalone stack requirement is 6,736/65,536 bytes. All 84 frozen build
+inputs match the integrated main source bytes and modes.
+
+The common observer now checks the exact bool result code and source signature
+while continuing to read the complete return register. Ten dedicated controls,
+55 existing shared controls, 12 original models, six adapter controls and ten
+source checks pass. Eleven semantic source counterexamples are retained.
+Independent exact-original-C validation matches all 7,488 cases with UBSan;
+its recovered evidence is separate from native execution. Saved native replay
+rechecks all 7,488 calls with zero new execution. The time workflow now has six
+components. Live jiffies acquisition, HZ conversion, timer delivery, concurrent
+timekeeping and complete-kernel integration remain open.
+
 ## Native protected-page time-predicate refusal — 2026-12-23
 
 The [protected-page campaign](native-linux-time64-predicates-protected-native.md)
