@@ -1,0 +1,174 @@
+{
+  "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "definitions": {
+    "KTIME_MAX": {
+      "bytes": 42,
+      "git_blob": "3217d533642474bc52f810d2e6acb72e11a3d724",
+      "sha256": "5268471d77e82d38c73872a0d95c47bd752ea4c41042f06df3f6bb032d11901f",
+      "text": "#define KTIME_MAX\t\t\t((s64)~((u64)1 << 63))"
+    },
+    "KTIME_SEC_MAX": {
+      "bytes": 50,
+      "git_blob": "7d62daf6c741510e2c2e569eedd24ecc804b62e2",
+      "sha256": "a6d0d377b37d7f40e1edf0c4374e8dde88fd4981a89425dcac757fefa7ef2d0c",
+      "text": "#define KTIME_SEC_MAX\t\t\t(KTIME_MAX / NSEC_PER_SEC)"
+    },
+    "NSEC_PER_SEC": {
+      "bytes": 32,
+      "git_blob": "2efd56c388c24fe79e389ed397735f743815a863",
+      "sha256": "382c1cd1284c9b6b13c8a66daa2425db747717641cd4e7239e90695b146b665b",
+      "text": "#define NSEC_PER_SEC\t1000000000L"
+    },
+    "ktime_add_safe": {
+      "bytes": 312,
+      "git_blob": "bf9b4d30a33e9b25eb565d602d5aa15ca458bbb4",
+      "sha256": "c58df80c06898288a6ac815b7b15657125a3d59a182460069329ef52bc481527",
+      "text": "ktime_t ktime_add_safe(const ktime_t lhs, const ktime_t rhs)\n{\n\tktime_t res = ktime_add_unsafe(lhs, rhs);\n\n\t/*\n\t * We use KTIME_SEC_MAX here, the maximum timeout which we can\n\t * return to user space in a timespec:\n\t */\n\tif (res < 0 || res < lhs || res < rhs)\n\t\tres = ktime_set(KTIME_SEC_MAX, 0);\n\n\treturn res;\n}"
+    },
+    "ktime_add_unsafe": {
+      "bytes": 56,
+      "git_blob": "f72153831a3a19404092f615d07a43f6dbffb5f4",
+      "sha256": "b4e0ba1a70571b40e79c9162d672eadaf69456a856dbda1a4792f037ae5d3e5e",
+      "text": "#define ktime_add_unsafe(lhs, rhs)\t((u64) (lhs) + (rhs))"
+    },
+    "ktime_set": {
+      "bytes": 179,
+      "git_blob": "bb3a04b6b17f1a8faf7d9ccff90361bf43f40545",
+      "sha256": "155d1ce2630ce1ef9c9ba794705ef38d51d07423be53518ebccc0510c576d50b",
+      "text": "static inline ktime_t ktime_set(const s64 secs, const unsigned long nsecs)\n{\n\tif (unlikely(secs >= KTIME_SEC_MAX))\n\t\treturn KTIME_MAX;\n\n\treturn secs * NSEC_PER_SEC + (s64)nsecs;\n}"
+    }
+  },
+  "files": [
+    {
+      "bytes": 5542,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "f247e564602fcc0614d8f1cf08e340dfa280c381",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "mode": 420,
+      "origin_path": "include/linux/ktime.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/linux/ktime.h",
+      "repository": "torvalds/linux",
+      "sha256": "760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a"
+    },
+    {
+      "bytes": 7039,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "mode": 420,
+      "origin_path": "include/linux/types.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "repository": "torvalds/linux",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    {
+      "bytes": 426,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "mode": 420,
+      "origin_path": "include/vdso/time64.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "repository": "torvalds/linux",
+      "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834"
+    },
+    {
+      "bytes": 863,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "repository": "torvalds/linux",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    {
+      "bytes": 879,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "mode": 420,
+      "origin_path": "include/uapi/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "repository": "torvalds/linux",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    {
+      "bytes": 2035,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "mode": 420,
+      "origin_path": "include/uapi/linux/types.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "repository": "torvalds/linux",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    },
+    {
+      "bytes": 1466,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    {
+      "bytes": 1107,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "include/uapi/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    {
+      "bytes": 321,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "local_path": "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "arch/x86/include/uapi/asm/bitsperlong.h",
+      "path": "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    {
+      "bytes": 4793,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "9934331c7b86b7fb981c7aec0494ac2f5e72977e",
+      "local_path": "tests/linux_reference/time64_locked/include/linux/time64.h",
+      "mode": 420,
+      "origin_path": "include/linux/time64.h",
+      "path": "tests/linux_reference/time64_locked/include/linux/time64.h",
+      "repository": "torvalds/linux",
+      "sha256": "4cc08243de589f85df68411aa998af561e77fb7c3ed024dfc2ed7738606ce1b1"
+    },
+    {
+      "bytes": 79019,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "cbf1693c86b3873f6ac5ed04bae7edccee485f88",
+      "local_path": "tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c",
+      "mode": 420,
+      "origin_path": "kernel/time/hrtimer.c",
+      "path": "tests/linux_reference/ktime_add_safe_locked/kernel/time/hrtimer.c",
+      "repository": "torvalds/linux",
+      "sha256": "c0d90e9ca887aade1f4173b8a1ba0f24464bcc458cc18472bd6652bd60c93991"
+    }
+  ],
+  "repository": "torvalds/linux",
+  "schema": "heptakernel.linux-ktime-add-safe-v1-source-lock.v1",
+  "scope": "Complete semantic, integer-type and word-size files, not a recursive C build closure.",
+  "selection": {
+    "BITS_PER_LONG": 64,
+    "CONFIG_64BIT": true,
+    "abi": "LP64",
+    "architecture": "x86_64",
+    "signed_representation": "twos_complement"
+  }
+}
