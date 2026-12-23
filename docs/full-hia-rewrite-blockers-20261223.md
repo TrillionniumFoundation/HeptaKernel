@@ -16,7 +16,9 @@ The [time-family evidence refresh](../validation/kernel-time-coverage-refresh-20
 mapped the preceding 19 HIA time-source files with exact original evidence
 hashes. The [jiffies64 unit-conversion source increment](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/source-r1/README.md)
 adds the twentieth mapped source file. The [LP64 jiffies-to-units source increment](../validation/native-linux-jiffies-to-units-hz-v1-20261223/source-r2/README.md)
-adds the twenty-first file with three exports and a completed26-control campaign.
+adds the twenty-first file with three exports and a completed 26-control campaign.
+The [milliseconds/microseconds-to-jiffies source increment](../validation/native-linux-units-to-jiffies-hz-v1-20261223/source-r2/README.md)
+adds the twenty-second file with two exports and a completed 26-control campaign.
 Every whole-gate, syscall and source-family status is preserved.
 
 These are ledger inventories, not completion percentages. A helper function,
@@ -464,6 +466,30 @@ These results qualify source/model integration. Actual ordinary native build,
 calls and saved replay are assessed separately by the existing CI workflow.
 This increment changes no whole-system gate, syscall, source-family status or
 completeness flag.
+
+## Milliseconds/microseconds-to-jiffies source qualification
+
+The [original R2 source campaign](../validation/native-linux-units-to-jiffies-hz-v1-20261223/source-r2/README.md)
+passes all 26 controls over 39 unchanged source files, 38 functional paths and
+five project modules. Its two supplied-value HIA exports preserve the fixed
+Linux LP64 branches, low-u32 input normalization, millisecond bit-31 guard,
+strict reverse saturation thresholds and exact BC fixed-point rounding.
+All 12,276 admitted HZ profiles are represented for each conversion.
+
+The original report retains 52,473 corpus observations, 928 literal observations
+and complete coefficient, GCD, divider, mutation, parser and property streams.
+Actual typed-interpreter counters are 54,341 calls and 54,335 returns; the six
+intentional bounded refusals remain explicit. The eight original JSONL files
+total 182,187,278 bytes and passed whole-file identity checks. Their complete
+remote archival remains pending. Original installation, preparation and source
+requests, authoritative terminal states, complete streams and the earlier R1
+preparation failure are preserved separately.
+
+The [root actual-result review](../validation/native-linux-units-to-jiffies-hz-v1-20261223/source-r2/root-actual-review.json)
+checks all 39 manifest/before/after identities and the complete 26-method result.
+The next component edges are native ABI adaptation, compilation, machine calls
+and saved native replay. This source campaign adds no native or guest execution
+and changes no whole-system acceptance status.
 
 ## Whole-system gate map
 

@@ -1,0 +1,206 @@
+{
+  "schema": "heptakernel.forward-word-units-static-ssa-peer.v1",
+  "status": "WORD_DUPLICATE_CONFIRMED_FORWARD_NO_DUPLICATES",
+  "scope": "Read-only immutable Git source text. No project imports, HIA interpreter, author function, compiler, decoder, gate, subject load/call or guest execution.",
+  "method": "For each complete HIA function, enumerate every block parameter and typed instruction result in one namespace. Header parameters are checked against the entry block and are not counted twice. Void '_' result placeholders and labels are not SSA value definitions. All five forward and six word functions were scanned.",
+  "source_bindings": [
+    {
+      "component": "forward",
+      "hia_git": "ed65cf7942ee945ac3c5e43ce2b0372134ee0bca",
+      "hia_bytes": 16218,
+      "author_git": "9efd8f0b5c9b5d5f818cac32d9f5484368b5ac8e",
+      "author_bytes": 71655,
+      "public_source_literal_bytes": 11641,
+      "expected_helpers_literal_bytes": 4577,
+      "complete_public_plus_helpers_equals_actual_hia": true,
+      "header_matches_entry_parameters": true,
+      "function_count": 5,
+      "block_count": 38,
+      "instruction_count": 196,
+      "functions": [
+        {
+          "name": "native_linux_msecs_to_jiffies_hz_v1",
+          "start_line": 3,
+          "blocks": 1,
+          "instructions": 4,
+          "ssa_definition_count": 6,
+          "collisions": []
+        },
+        {
+          "name": "native_linux_usecs_to_jiffies_hz_v1",
+          "start_line": 10,
+          "blocks": 1,
+          "instructions": 4,
+          "ssa_definition_count": 6,
+          "collisions": []
+        },
+        {
+          "name": "units_jiffies_convert",
+          "start_line": 17,
+          "blocks": 19,
+          "instructions": 125,
+          "ssa_definition_count": 199,
+          "collisions": []
+        },
+        {
+          "name": "units_jiffies_gcd",
+          "start_line": 163,
+          "blocks": 11,
+          "instructions": 40,
+          "ssa_definition_count": 60,
+          "collisions": []
+        },
+        {
+          "name": "units_jiffies_div_u64_u32",
+          "start_line": 216,
+          "blocks": 6,
+          "instructions": 23,
+          "ssa_definition_count": 40,
+          "collisions": []
+        }
+      ]
+    },
+    {
+      "component": "word",
+      "hia_git": "66c33fef78d1fc1949d931f386ec3ebab6e45eb2",
+      "hia_bytes": 10396,
+      "author_git": "16f8f4081c922cb89eeef0cef589d1c2e28c4298",
+      "author_bytes": 48059,
+      "public_source_literal_bytes": 5809,
+      "expected_helpers_literal_bytes": 4587,
+      "complete_public_plus_helpers_equals_actual_hia": true,
+      "header_matches_entry_parameters": true,
+      "function_count": 6,
+      "block_count": 26,
+      "instruction_count": 149,
+      "functions": [
+        {
+          "name": "native_linux_jiffies_to_msecs_hz_v1",
+          "start_line": 3,
+          "blocks": 1,
+          "instructions": 4,
+          "ssa_definition_count": 6,
+          "collisions": []
+        },
+        {
+          "name": "native_linux_jiffies_to_usecs_hz_v1",
+          "start_line": 10,
+          "blocks": 1,
+          "instructions": 4,
+          "ssa_definition_count": 6,
+          "collisions": []
+        },
+        {
+          "name": "native_linux_jiffies_to_nsecs_hz_v1",
+          "start_line": 17,
+          "blocks": 1,
+          "instructions": 4,
+          "ssa_definition_count": 6,
+          "collisions": []
+        },
+        {
+          "name": "jiffies_word_units_convert",
+          "start_line": 24,
+          "blocks": 6,
+          "instructions": 74,
+          "ssa_definition_count": 82,
+          "collisions": [
+            {
+              "name": "result_value",
+              "definitions": [
+                {
+                  "name": "result_value",
+                  "type": "u64",
+                  "kind": "instruction_result",
+                  "block": "rational",
+                  "line": 57,
+                  "text": "  result_value:u64 = int.mul.wrap(narrowed_value,output_scale)"
+                },
+                {
+                  "name": "result_value",
+                  "type": "u64",
+                  "kind": "block_parameter",
+                  "block": "publish",
+                  "line": 59,
+                  "text": "block publish(result_value:u64,result_output:mutbuf)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "jiffies_word_units_gcd",
+          "start_line": 106,
+          "blocks": 11,
+          "instructions": 40,
+          "ssa_definition_count": 60,
+          "collisions": []
+        },
+        {
+          "name": "jiffies_word_units_div_u64_u32",
+          "start_line": 159,
+          "blocks": 6,
+          "instructions": 23,
+          "ssa_definition_count": 40,
+          "collisions": []
+        }
+      ]
+    }
+  ],
+  "helper_derivation": "Both complete GCD/divider functions in forward equal the word helper suffix after only jiffies_word_units_ -> units_jiffies_ renaming.",
+  "findings": [
+    {
+      "severity": "blocker_under_function_wide_ssa_uniqueness",
+      "component": "word",
+      "function": "jiffies_word_units_convert",
+      "name": "result_value",
+      "definitions": [
+        {
+          "line": 57,
+          "kind": "instruction_result",
+          "block": "rational",
+          "text": "  result_value:u64 = int.mul.wrap(narrowed_value,output_scale)"
+        },
+        {
+          "line": 59,
+          "kind": "block_parameter",
+          "block": "publish",
+          "text": "block publish(result_value:u64,result_output:mutbuf)"
+        }
+      ],
+      "author_binding": "This exact collision is in the full PUBLIC_SOURCE literal on author line 19; author rendering preserves it. Existing source-model PASS does not establish compiler acceptance.",
+      "ownership": "Root assigned the isolated word/native19 source correction to kernel_runtime; this review does not edit either source."
+    },
+    {
+      "severity": "no_static_namespace_collision_found",
+      "component": "forward",
+      "function": "units_jiffies_convert",
+      "publish": "result_value is defined only as the publish block parameter. Incoming values are infinite_timeout, maximum_jiffy, divided_units, multiplied_units and fixed_result; none defines result_value earlier.",
+      "limits": "This static namespace result is not fresh object, stack, native-call or full compiler qualification."
+    }
+  ],
+  "compiler_context": {
+    "lock_git": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "compiler_source_sha256": "71bb6645ba616342b3c11e69f50a89a9e01ecb7fb6ef2a42053d4af47323ab53",
+    "rule_source": "Parent team's separate pinned-compiler names-table review; this report confirms source collisions and does not claim an independent compiler run."
+  },
+  "forward_source26_actual_reference": {
+    "job": "1a2a4bf3a44-d253-15e6c",
+    "report_git": "aa09d00ebe0e290c40a3ea0cea24fe976a687448",
+    "root_review_git": "9123564d96338401218df85ff4e46d8b96dd6b41",
+    "reruns": 0
+  },
+  "reviewer_metadata_correction": "An initial report assembler used forward_hia_text/word_hia_text as keys into scan metadata keyed forward_hia/word_hia. It stopped with TypeError before any tool write. The source scans were unchanged; exact metadata keys are used here. This was not a producer/source-test failure.",
+  "execution": {
+    "project_imports": 0,
+    "model": 0,
+    "source_VM": 0,
+    "source_suite": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "gate": 0,
+    "subject_load": 0,
+    "subject_call": 0,
+    "guest": 0
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "schema": "heptakernel.units-to-jiffies-hz-source-r2-narrow-revision.v1",
+  "status": "UNEXECUTED_R2_CANDIDATE",
+  "initial_fixture_name_fix": {
+    "reason": "Use the exact unchanged draft fixture pathname fixed_point_constants.py.txt.",
+    "old_identity": {
+      "bytes": 72315,
+      "sha256": "42e9c0b1bee58d04b488e148471317d2b65e2fc5de9c5a3a794df4d484784f3f",
+      "git_blob": "02438a4e632e7256126f4f2902373b44353d86bd"
+    },
+    "new_identity": {
+      "bytes": 72317,
+      "sha256": "aed77606f8fddbed6b0525759c0770910568f8805546e4f21f5a99ac8f32c836",
+      "git_blob": "40fa42e3b3e7ae05796a01170389f98097ee540b"
+    },
+    "position": 1074,
+    "old": "CONSTANT_PATH = FIXTURES / \"coefficient_goldens.py.txt\"",
+    "new": "CONSTANT_PATH = FIXTURES / \"fixed_point_constants.py.txt\"",
+    "project_execution": 0,
+    "whole_inverse": true
+  },
+  "control_inverse_fix": {
+    "label": "position-bound inversion of single occurrences, including two deletions",
+    "position": 31495,
+    "count": 1,
+    "old": "        for edit in reversed(TEXT_EDITS):\n            self.assertEqual(changed.count(edit[\"new\"]), edit[\"count\"])\n            changed = changed.replace(edit[\"new\"], edit[\"old\"])\n",
+    "new": "        for edit in reversed(TEXT_EDITS):\n            position = edit[\"position\"]\n            if edit[\"count\"] == 1:\n                self.assertTrue(0 <= position <= len(changed))\n                self.assertEqual(changed[position:position + len(edit[\"new\"])], edit[\"new\"])\n                changed = changed[:position] + edit[\"old\"] + changed[position + len(edit[\"new\"]):]\n            else:\n                self.assertTrue(edit[\"new\"])\n                self.assertEqual(changed.count(edit[\"new\"]), edit[\"count\"])\n                self.assertEqual(changed.index(edit[\"new\"]), position)\n                changed = changed.replace(edit[\"new\"], edit[\"old\"])\n",
+    "parent": {
+      "bytes": 72317,
+      "sha256": "aed77606f8fddbed6b0525759c0770910568f8805546e4f21f5a99ac8f32c836",
+      "git_blob": "40fa42e3b3e7ae05796a01170389f98097ee540b"
+    },
+    "candidate": {
+      "bytes": 72789,
+      "sha256": "aaafc1a2622a952bda66539bafc8b85adc6685862084e6dacb96aabbca00c0b9",
+      "git_blob": "fdacc9d744db3ef745b52f00d9fc59f5c9d9b127"
+    },
+    "whole_inverse": true
+  },
+  "prepare": {
+    "parent": {
+      "bytes": 19666,
+      "sha256": "b1553a540917250b869de1f4c62dcc348a8981b4a81fc0dfebde0c1a7f65d04a",
+      "git_blob": "119c45f9b382c59647606daaf601ca3cee195d4a"
+    },
+    "candidate": {
+      "bytes": 21042,
+      "sha256": "1aa5248db0e9bb09a664300e58c26430031370fbab13557045037d8a3c6fa634",
+      "git_blob": "4ec3e7df54be916b72184740c0830be380edb14a"
+    },
+    "edits": [
+      {
+        "label": "R2 SELECTION_SHA256",
+        "position": 274,
+        "count": 1,
+        "old": "SELECTION_SHA256 = \"4528d1ff6c914e6f4b75cadbad282d2e32525ee1a9f3044867b079420879084b\"",
+        "new": "SELECTION_SHA256 = \"c13b39b7da7d0ba1c9306a13450870fd80b68357afb8c4e02bee3da1d7d6fd53\""
+      },
+      {
+        "label": "R2 BUNDLE_SHA256",
+        "position": 360,
+        "count": 1,
+        "old": "BUNDLE_SHA256 = \"26a5800a1500484231b63a48ca6286e5ac0d09bc57d2fff1bf50fe2e99cbf96d\"",
+        "new": "BUNDLE_SHA256 = \"270f948549c65e41f006bdda48f433c4f17d6d30653c5454d1bebe6ade2f426d\""
+      },
+      {
+        "label": "R2 auditor identity",
+        "position": 443,
+        "count": 1,
+        "old": "AUDITOR_SHA256 = \"4fb815eccedb3d1cb68476db72f6fd2380591e4b86a133659163011cfbe96a27\"",
+        "new": "AUDITOR_SHA256 = \"1f9c18a68d6fea6dba4ddc5020b00b87c34340a6a4615df778d1f749dc263fdf\""
+      },
+      {
+        "label": "position-bound inverse for single edits including two deleted lines",
+        "position": 13651,
+        "count": 1,
+        "old": "        for edit in reversed(edits):\n            occurrences = inverse.count(edit[\"new\"])\n            require(occurrences == edit.get(\"count\", 1), \"complete inverse replacement count\")\n            inverse = inverse.replace(edit[\"new\"], edit[\"old\"], occurrences)\n",
+        "new": "        for edit in reversed(edits):\n            position, count = edit[\"position\"], edit.get(\"count\", 1)\n            if count == 1:\n                require(0 <= position <= len(inverse) and\n                        inverse[position:position + len(edit[\"new\"])] == edit[\"new\"],\n                        \"exact position-bound inverse, including deleted text\")\n                inverse = inverse[:position] + edit[\"old\"] + inverse[position + len(edit[\"new\"]):]\n            else:\n                require(bool(edit[\"new\"]) and inverse.count(edit[\"new\"]) == count and\n                        inverse.index(edit[\"new\"]) == position, \"complete multiple inverse count/position\")\n                inverse = inverse.replace(edit[\"new\"], edit[\"old\"], count)\n"
+      },
+      {
+        "label": "complete before inventory of immutable R1 sources",
+        "position": 4936,
+        "count": 1,
+        "old": "    rows = selection[\"files\"]\n",
+        "new": "    retained = selection[\"retained_prior_cohort\"]\n    retained_root = Path(retained[\"root\"])\n    require(retained_root.is_absolute() and retained_root.resolve() == retained_root and\n            retained_root != root and retained_root.is_dir(), \"separate retained R1 source tree\")\n    retained_expected = {row[\"path\"]: identity_fields(row) for row in retained[\"files\"]}\n    retained_before = inventory(retained_root)\n    require(len(retained_expected) == 39 and retained_before == retained_expected,\n            \"all 39 retained failed-preparation source files\")\n    rows = selection[\"files\"]\n"
+      },
+      {
+        "label": "complete after inventory of immutable R1 sources",
+        "position": 18135,
+        "count": 1,
+        "old": "    review_after = {str(p): stable(p)[1] for p in review_paths}\n",
+        "new": "    review_after = {str(p): stable(p)[1] for p in review_paths}\n    retained_after = inventory(retained_root)\n    require(retained_after == retained_before == retained_expected, \"R1 original source bytes/modes unchanged\")\n"
+      },
+      {
+        "label": "retained original failure and source binding in new report",
+        "position": 19203,
+        "count": 1,
+        "old": "              \"review_inputs_before\": review_before, \"review_inputs_after\": review_after,\n",
+        "new": "              \"review_inputs_before\": review_before, \"review_inputs_after\": review_after,\n              \"retained_prior_cohort\": retained,\n              \"retained_prior_sources_before\": retained_before,\n              \"retained_prior_sources_after\": retained_after,\n"
+      }
+    ]
+  },
+  "auditor": {
+    "parent": {
+      "bytes": 15606,
+      "sha256": "4fb815eccedb3d1cb68476db72f6fd2380591e4b86a133659163011cfbe96a27",
+      "git_blob": "9eaee273869ee3c3747eef69ab8c6e3a37d33e56"
+    },
+    "candidate": {
+      "bytes": 15606,
+      "sha256": "1f9c18a68d6fea6dba4ddc5020b00b87c34340a6a4615df778d1f749dc263fdf",
+      "git_blob": "a0edfb9be9c504d43e85dce2b24ddff1e0c386ff"
+    },
+    "edits": [
+      {
+        "label": "R2 exact selection only",
+        "position": 618,
+        "count": 1,
+        "old": "SELECTION_SHA256 = \"4528d1ff6c914e6f4b75cadbad282d2e32525ee1a9f3044867b079420879084b\"",
+        "new": "SELECTION_SHA256 = \"c13b39b7da7d0ba1c9306a13450870fd80b68357afb8c4e02bee3da1d7d6fd53\""
+      }
+    ]
+  },
+  "whole_source_inverses": [
+    {
+      "role": "hia",
+      "whole_parent_equal": true
+    },
+    {
+      "role": "author",
+      "whole_parent_equal": true
+    },
+    {
+      "role": "typed",
+      "whole_parent_equal": true
+    }
+  ],
+  "retained_source_count": 39,
+  "changed_source_paths": [
+    "tests/test_linux_units_to_jiffies_hz_v1.py"
+  ],
+  "unchanged_candidates": [
+    "HIA",
+    "author",
+    "ABI",
+    "source lock",
+    "typed interpreter",
+    "independent reference",
+    "corpus",
+    "116 output literals",
+    "24 coefficient literals",
+    "24 Linux sources",
+    "three complete parent fixtures",
+    "profile lock",
+    "documentation"
+  ],
+  "r1": {
+    "installation_job": "1a2a4b303d6-d253-15d1a",
+    "preparation_job": "1a2a4b3508f-d253-15d24",
+    "exact_actual_git": "a34499ccb89c142b944806f4f04e02855661f07f",
+    "preparation_exit_code": 1,
+    "source_control_execution": 0,
+    "report": "not produced before the inverse assertion failed"
+  },
+  "new_source_tests": 0,
+  "new_project_execution": 0,
+  "new_machine": 0
+}

@@ -1,0 +1,346 @@
+{
+  "HZ_interface": {
+    "configured_kernel_binding": "The integration caller must supply the configured kernel HZ.",
+    "exclusive_maximum": 12288,
+    "minimum": 12,
+    "raw_high_bits": "discarded",
+    "source": "Compile-time HZ in Linux; supplied low-u32 profile in the proposed HIA leaf."
+  },
+  "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "compiler_execution": 0,
+  "constant_generation": {
+    "adjustment": "floor(2^s*(d-1)/d), d=unit/gcd(HZ,unit)",
+    "hia_adjustment": "scale - floor((scale + reduced_denominator - 1)/reduced_denominator); never multiply scale*(reduced_denominator-1) in u64.",
+    "hia_shift_search": "Start scale=1,shift=0. Stop at the first scale*HZ > (2^31-1)*unit; only after stopping divide ceil(scale*HZ/unit).",
+    "multiplier": "ceil(2^s*HZ/unit)",
+    "reference_derivation": "s=bit_length(floor(((2^31-1)*unit)/HZ)); adjustment=2^s-ceil(2^s/d).",
+    "shift": "First s with ceil(2^s*HZ/unit)>=2^31.",
+    "unit_values": [
+      1000,
+      1000000
+    ],
+    "warning": "The exact fixed-point expression is retained. It is not replaced by ideal ceil(value*HZ/unit)."
+  },
+  "dependencies": [
+    "jiffies_to_msecs(MAX_JIFFY_OFFSET)",
+    "jiffies_to_usecs(MAX_JIFFY_OFFSET)",
+    "MAX_JIFFY_OFFSET",
+    "timeconst.bc fmul/fadj/fmuls",
+    "MSEC_PER_SEC=1000L",
+    "USEC_PER_SEC=1000000L",
+    "U64_C(x)=x##ULL"
+  ],
+  "files": [
+    {
+      "bytes": 3113,
+      "git_blob": "8a2d343f977ec788f29104b1fa76c7f3b7576e47",
+      "local_path": "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h",
+      "mode": 420,
+      "path": "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h",
+      "sha256": "db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb",
+      "upstream_path": "arch/x86/include/asm/div64.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/div64.h"
+    },
+    {
+      "bytes": 6173,
+      "git_blob": "25e7b4b58dcf55a395b9db72e01f2cd220da58a0",
+      "local_path": "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h",
+      "mode": 420,
+      "path": "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h",
+      "sha256": "288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9",
+      "upstream_path": "include/asm-generic/div64.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/div64.h"
+    },
+    {
+      "bytes": 3093,
+      "git_blob": "7ed0e0fb583137f7137f803e4003ccd5a00ec73c",
+      "local_path": "tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc",
+      "mode": 420,
+      "path": "tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc",
+      "sha256": "f27a270da894e3019711dda7e44730537db01e94f4838ad56a5cfe6a9ea88000",
+      "upstream_path": "kernel/time/timeconst.bc",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/time/timeconst.bc"
+    },
+    {
+      "bytes": 100,
+      "git_blob": "81b8aae5a8559c9fabf0665c48d8e8659db4f239",
+      "local_path": "tests/linux_reference/jiffies_word_units_locked/include/linux/const.h",
+      "mode": 420,
+      "path": "tests/linux_reference/jiffies_word_units_locked/include/linux/const.h",
+      "sha256": "17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf",
+      "upstream_path": "include/linux/const.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/const.h"
+    },
+    {
+      "bytes": 2185,
+      "git_blob": "565f309b9df8b158b8c5f91ccec25b55e957480d",
+      "local_path": "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h",
+      "mode": 420,
+      "path": "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h",
+      "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855",
+      "upstream_path": "include/uapi/linux/const.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/const.h"
+    },
+    {
+      "bytes": 209,
+      "git_blob": "fadf2db71fe8a4d2056fc90365b86d1a82f76ce1",
+      "local_path": "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h",
+      "mode": 420,
+      "path": "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h",
+      "sha256": "a569645840e482111fdfb6830bbb8336934bad5c1a7d939c17898d97e108a02f",
+      "upstream_path": "include/uapi/linux/kernel.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/kernel.h"
+    },
+    {
+      "bytes": 196,
+      "git_blob": "94b385ad438d3c0e1f120c89a9147cdbac1166b3",
+      "local_path": "tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h",
+      "mode": 420,
+      "path": "tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h",
+      "sha256": "063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490",
+      "upstream_path": "include/vdso/const.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/const.h"
+    },
+    {
+      "bytes": 21834,
+      "git_blob": "bbd57061802cd090ee65a1458cda4dbf82058c90",
+      "local_path": "tests/linux_reference/jiffies64_locked/include/linux/jiffies.h",
+      "mode": 420,
+      "path": "tests/linux_reference/jiffies64_locked/include/linux/jiffies.h",
+      "sha256": "71daf643d8911ef1e9eddd08deef497055a75699905336c59d59c77e2f27a650",
+      "upstream_path": "include/linux/jiffies.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/jiffies.h"
+    },
+    {
+      "bytes": 321,
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "local_path": "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "upstream_path": "arch/x86/include/uapi/asm/bitsperlong.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/uapi/asm/bitsperlong.h"
+    },
+    {
+      "bytes": 1466,
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+      "upstream_path": "include/asm-generic/bitsperlong.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 863,
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+      "upstream_path": "include/asm-generic/int-ll64.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 7039,
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+      "upstream_path": "include/linux/types.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/types.h"
+    },
+    {
+      "bytes": 1107,
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+      "upstream_path": "include/uapi/asm-generic/bitsperlong.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 879,
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+      "upstream_path": "include/uapi/asm-generic/int-ll64.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 2035,
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+      "upstream_path": "include/uapi/linux/types.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/types.h"
+    },
+    {
+      "bytes": 426,
+      "git_blob": "b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb",
+      "local_path": "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "sha256": "7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834",
+      "upstream_path": "include/vdso/time64.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/time64.h"
+    },
+    {
+      "bytes": 6091,
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+      "local_path": "tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h",
+      "mode": 420,
+      "path": "tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h",
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+      "upstream_path": "include/linux/math.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/math.h"
+    },
+    {
+      "bytes": 11555,
+      "git_blob": "99189410d4bb73dd8ecaf63f998b87ca47d31506",
+      "local_path": "tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h",
+      "mode": 420,
+      "path": "tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h",
+      "sha256": "818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4",
+      "upstream_path": "include/linux/math64.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/math64.h"
+    },
+    {
+      "bytes": 1325,
+      "git_blob": "22ae212f8b28fe0323d3e5b707c09d516a282b83",
+      "local_path": "tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h",
+      "mode": 420,
+      "path": "tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h",
+      "sha256": "3fb06f1564244c3ab205abe547072fb4204ad6252a59cc4c2dfd8050fd9bdb75",
+      "upstream_path": "include/vdso/math64.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/math64.h"
+    },
+    {
+      "bytes": 27895,
+      "git_blob": "079ab34f61db66f9c71eb1ac59c7ee54f40d2839",
+      "local_path": "tests/linux_reference/time64_locked/kernel/time/time.c",
+      "mode": 420,
+      "path": "tests/linux_reference/time64_locked/kernel/time/time.c",
+      "sha256": "ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e",
+      "upstream_path": "kernel/time/time.c",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/kernel/time/time.c"
+    },
+    {
+      "bytes": 809,
+      "git_blob": "38eb7f6f7e880125ca0afb02f71d4d440b87e8a9",
+      "local_path": "tests/linux_reference/units_jiffies_locked/include/linux/limits.h",
+      "mode": 420,
+      "path": "tests/linux_reference/units_jiffies_locked/include/linux/limits.h",
+      "sha256": "0ed7dfdba324e0ce1fc732cd580338a2535727cc6a2103af9fbe027601092e33",
+      "upstream_path": "include/linux/limits.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/limits.h"
+    },
+    {
+      "bytes": 564,
+      "git_blob": "0197888ad0e00b2f853d3f25ffa764f61cca7385",
+      "local_path": "tests/linux_reference/units_jiffies_locked/include/vdso/limits.h",
+      "mode": 420,
+      "path": "tests/linux_reference/units_jiffies_locked/include/vdso/limits.h",
+      "sha256": "653708a73389bd7a9ef4dd85acf45f19227ac60f2dc133d6285af29cff774544",
+      "upstream_path": "include/vdso/limits.h",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/limits.h"
+    },
+    {
+      "bytes": 81061,
+      "git_blob": "05c5b682ad50889915dcd3dd242e9eb00ae5d4a8",
+      "local_path": "tests/linux_reference/ktime_delta_locked/Makefile",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_delta_locked/Makefile",
+      "sha256": "a22fc6cb004a4379d2675514a9b90d3a13798d1d9284690ca80253b54c4a8d77",
+      "upstream_path": "Makefile",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/Makefile"
+    },
+    {
+      "bytes": 10220,
+      "git_blob": "bee3b1bca9a7b46bcf9911f036c3280e77b4405a",
+      "local_path": "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt",
+      "mode": 420,
+      "path": "tests/linux_reference/ktime_delta_locked/Documentation/atomic_t.txt",
+      "sha256": "717673f723f57ea07ca03d919e2a21e8fc2ce8c8808d3a1c6a9c36ae79885fe0",
+      "upstream_path": "Documentation/atomic_t.txt",
+      "url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/Documentation/atomic_t.txt"
+    }
+  ],
+  "invalid_configuration_extension": "The supplied-profile output-shape/HZ refusal is an explicit leaf-interface extension. A real Linux build fixes HZ at compile time; integration must bind the supplied value to that configured HZ.",
+  "native_execution": 0,
+  "repository": "torvalds/linux",
+  "schema": "heptakernel.native-linux-units-to-jiffies-hz-v1-linux-source-lock.v1",
+  "scope": "Complete original bytes for these 24 primary semantic/type dependencies; this is not a claim to a complete Linux preprocessing or compiler input closure.",
+  "semantic_target": {
+    "BITS_PER_LONG": 64,
+    "CONFIG_64BIT": true,
+    "CONFIG_X86_32": false,
+    "KCFLAGS": "",
+    "KCPPFLAGS": "",
+    "__ILP32__": false,
+    "architecture": "x86_64 LP64 little-endian",
+    "build_flag": "-fno-strict-overflow",
+    "build_flag_scope": "Primary fixed Linux Makefile and atomic_t documentation retained as target evidence, not a claimed C/compiler execution.",
+    "int_bits": 32,
+    "int_interpretation": "Selected Linux target uses two's-complement int; the original (int)m<0 guard tests normalized input bit 31.",
+    "long_bits": 64,
+    "unsigned_int_bits": 32,
+    "unsigned_long_bits": 64,
+    "unsigned_long_long_bits": 64
+  },
+  "source_phase": "Actual HIA source candidate with independent reference and typed-control drafts; no source or machine execution yet.",
+  "target_functions": [
+    "msecs_to_jiffies",
+    "__msecs_to_jiffies",
+    "_msecs_to_jiffies",
+    "usecs_to_jiffies",
+    "__usecs_to_jiffies",
+    "_usecs_to_jiffies"
+  ],
+  "target_locations": [
+    {
+      "functions": [
+        "msecs_to_jiffies",
+        "_msecs_to_jiffies",
+        "usecs_to_jiffies",
+        "_usecs_to_jiffies"
+      ],
+      "other": [
+        "MAX_JIFFY_OFFSET",
+        "inline reverse conversion definitions"
+      ],
+      "path": "include/linux/jiffies.h"
+    },
+    {
+      "functions": [
+        "__msecs_to_jiffies",
+        "__usecs_to_jiffies",
+        "jiffies_to_msecs",
+        "jiffies_to_usecs"
+      ],
+      "path": "kernel/time/time.c"
+    },
+    {
+      "functions": [
+        "fmul",
+        "fadj",
+        "fmuls",
+        "timeconst"
+      ],
+      "path": "kernel/time/timeconst.bc"
+    }
+  ],
+  "type_boundaries": {
+    "direct_branches": "The L-suffixed unit constants promote unsigned-int input to signed long on LP64; do not wrap these intermediate sums or products at 32 bits.",
+    "fixed_point": "Generated constants use U64_C and unsigned-long-long multiplication/addition; retain modulo 2^64 before the right shift.",
+    "input": "The two C public values are unsigned int: normalize the supplied raw word to low u32.",
+    "reverse_threshold": "The reverse functions use the original wrapped LP64 expression and return unsigned int, so their thresholds are narrowed to u32.",
+    "saturation": "MAX_JIFFY_OFFSET=(LONG_MAX>>1)-1=4611686018427387902."
+  }
+}

@@ -1,0 +1,290 @@
+{
+  "bounded_text_execution": {
+    "active_frames_max": 3,
+    "coefficient_search_advances_max": 48,
+    "coefficient_search_visits_max": 49,
+    "conservative_block_derivation": "38 + 48*2 + 512 + 5*195 = 1621 < 2048",
+    "conservative_instruction_derivation": "196 + 48*8 + 4096 + 5*1096 = 10156 < 16384",
+    "divider_blocks_max": 195,
+    "divider_instructions_max": 1096,
+    "divider_rounds": 64,
+    "gcd_blocks_max": 512,
+    "gcd_instructions_max": 4096,
+    "maximum_sequential_divider_calls": 5,
+    "scope": "Conservative actual source-text bounds only. All admitted private divisions have a positive denominator at most 1000000. No machine stack credit.",
+    "transitive_blocks_max": 2048,
+    "transitive_instructions_max": 16384
+  },
+  "buffers": 1,
+  "compiler_executions": 0,
+  "configuration_rejection_extension": "The supplied-profile output-shape/HZ refusal is an explicit leaf-interface extension. A real Linux build fixes HZ at compile time; integration must bind the supplied value to that configured HZ.",
+  "default_runtime_integrated": false,
+  "error_order": [
+    "exact output length eight",
+    "normalized HZ at least twelve",
+    "normalized HZ below 12288"
+  ],
+  "evaluation_order": [
+    "admit exact output shape",
+    "normalize supplied raw words and admit the HZ profile",
+    "milliseconds only: normalized bit31 means MAX_JIFFY_OFFSET",
+    "microseconds always, milliseconds only if HZ>1000: compare against original narrowed reverse-function threshold",
+    "select original HZ-specific special or fixed-point branch",
+    "compute exact original-width result",
+    "store eight little-endian bytes"
+  ],
+  "expected_object": {
+    "abi_records": 2,
+    "call_relocations": 0,
+    "exports": 2,
+    "metadata_bytes": 672,
+    "objects": 1,
+    "scope": "Source expectation pending compilation: one 32-byte header plus two 320-byte records; no native stack or machine qualification."
+  },
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_msecs_to_jiffies_hz_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_units:u64",
+        "raw_hz:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_usecs_to_jiffies_hz_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_units:u64",
+        "raw_hz:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    }
+  ],
+  "external_view_contract": "Resident writable exclusive output view; byte alignment allowed; no view retained. Future native observation must preserve the complete allocation and guards.",
+  "failure_policy": "No gcd, divider or output store before shape/HZ admission; preserve the complete output allocation.",
+  "fixed_point_semantics": {
+    "adjustment": "floor(2^s*(unit/gcd(HZ,unit)-1)/(unit/gcd(HZ,unit)))",
+    "boundary_groups": [
+      {
+        "adj": "137301514518",
+        "cases": [
+          {
+            "branch": "u64-fixed-point",
+            "hz": "17",
+            "ideal": "36507222",
+            "kind": "msecs",
+            "status": "0",
+            "units": "2147483645",
+            "value": "36507222"
+          },
+          {
+            "branch": "u64-fixed-point",
+            "hz": "17",
+            "ideal": "36507222",
+            "kind": "msecs",
+            "status": "0",
+            "units": "2147483646",
+            "value": "36507222"
+          },
+          {
+            "branch": "u64-fixed-point",
+            "hz": "17",
+            "ideal": "36507222",
+            "kind": "msecs",
+            "status": "0",
+            "units": "2147483647",
+            "value": "36507223"
+          },
+          {
+            "branch": "negative-int-saturation",
+            "hz": "17",
+            "ideal": "36507223",
+            "kind": "msecs",
+            "status": "0",
+            "units": "2147483648",
+            "value": "4611686018427387902"
+          }
+        ],
+        "hz": 17,
+        "mul": "2336462210",
+        "shift": 37,
+        "unit": "milliseconds"
+      },
+      {
+        "adj": "1099510528264",
+        "cases": [
+          {
+            "branch": "u64-fixed-point",
+            "hz": "2027",
+            "ideal": "6828996",
+            "kind": "usecs",
+            "status": "0",
+            "units": "3369016278",
+            "value": "6828996"
+          },
+          {
+            "branch": "u64-fixed-point",
+            "hz": "2027",
+            "ideal": "6828996",
+            "kind": "usecs",
+            "status": "0",
+            "units": "3369016279",
+            "value": "6828996"
+          },
+          {
+            "branch": "u64-fixed-point",
+            "hz": "2027",
+            "ideal": "6828996",
+            "kind": "usecs",
+            "status": "0",
+            "units": "3369016280",
+            "value": "6828997"
+          },
+          {
+            "branch": "reverse-u32-threshold",
+            "hz": "2027",
+            "ideal": "6828997",
+            "kind": "usecs",
+            "status": "0",
+            "units": "3369016281",
+            "value": "4611686018427387902"
+          }
+        ],
+        "hz": 2027,
+        "mul": "2228710070",
+        "shift": 40,
+        "unit": "microseconds"
+      }
+    ],
+    "evaluation": "((multiplier*normalized_units+adjustment) mod2^64)>>shift",
+    "ideal_ceil_substitution_forbidden": true,
+    "multiplier": "ceil(2^s*HZ/unit)",
+    "shift": "least s with ceil(2^s*HZ/unit)>=2^31"
+  },
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "infinite_timeout": {
+    "microseconds": "Strict reverse-threshold comparison only; bit31 is ordinary positive unsigned input.",
+    "milliseconds": "Normalized bit31 or the applicable strict reverse-threshold comparison.",
+    "successful_data": true,
+    "word": "4611686018427387902"
+  },
+  "inline_runtime_equivalence": "Both C inline constant paths and their __ runtime entry points apply the same guards and private HZ branch. One HIA export per unit represents this shared value result; the compile-time constant-folding decision itself is not exposed.",
+  "invalid_return": "18446744073709551594",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-units-to-jiffies-hz-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-units-to-jiffies-hz-v1-linux-source-lock.json",
+  "maximum_jiffy_offset": "4611686018427387902",
+  "metadata_contract": 1,
+  "multiplication_policy": "Special branches use positive signed-long LP64 intermediates. Fixed-point multiplication and addition retain unsigned-u64 semantics. Reverse conversion wraps before division and narrows the returned threshold to u32.",
+  "native_calls": 0,
+  "normalization": {
+    "hz": "low 32 bits; require 12 through 12287",
+    "units": "low 32 bits"
+  },
+  "operation": "Supplied-HZ LP64 projection of msecs_to_jiffies/usecs_to_jiffies, including the identical __ runtime value paths; exact fixed-point and narrowed reverse thresholds.",
+  "output_bytes": 8,
+  "output_fields": [
+    {
+      "bytes": 8,
+      "encoding": "little-endian u64",
+      "meaning": "The original LP64 unsigned-long result, including the successful infinite-timeout sentinel.",
+      "name": "jiffies",
+      "offset": 0
+    }
+  ],
+  "private_call_abi": {
+    "convert_scalar_register_words": 6,
+    "helper_result_code": 1,
+    "public_scalar_register_words": 4
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "schema": "heptakernel.native-linux-units-to-jiffies-hz-v1-abi.v1",
+  "source": "src/linux_units_to_jiffies_hz_v1.hepta",
+  "source_counts": {
+    "blocks": 38,
+    "functions": 5,
+    "instructions": 196
+  },
+  "source_identity": {
+    "bytes": 16218,
+    "git_blob": "ed65cf7942ee945ac3c5e43ce2b0372134ee0bca",
+    "mode": 420,
+    "sha256": "8cba9ca9b3d07e354fa00a9ec0ba3c408236fbeb0677654d33ca56fe1bf22064"
+  },
+  "source_phase": "HIA_SOURCE_AND_TYPED_CONTROLS_CANDIDATE_NOT_EXECUTED",
+  "special_branch_width_witnesses": [
+    {
+      "hz": "5000",
+      "incorrect_u32_result": "2147483643",
+      "kind": "msecs",
+      "threshold": "3435973837",
+      "units": "2147483647",
+      "value": "10737418235"
+    },
+    {
+      "hz": "7000",
+      "incorrect_u32_result": "3",
+      "kind": "msecs",
+      "threshold": "613566757",
+      "units": "613566757",
+      "value": "4294967299"
+    },
+    {
+      "hz": "10000",
+      "incorrect_u32_result": "6",
+      "kind": "msecs",
+      "threshold": "1717986919",
+      "units": "1717986919",
+      "value": "17179869190"
+    },
+    {
+      "hz": "10000",
+      "incorrect_u32_result": "4294967292",
+      "kind": "msecs",
+      "threshold": "1717986919",
+      "units": "1717986918",
+      "value": "17179869180"
+    }
+  ],
+  "state": 0,
+  "success_policy": "Write all eight bytes after complete computation. MAX_JIFFY_OFFSET is successful data, not errno.",
+  "success_return": 0,
+  "target_result_widths": {
+    "c_input_unsigned_int": 32,
+    "c_return_unsigned_long": 64,
+    "output_word": 64
+  }
+}
