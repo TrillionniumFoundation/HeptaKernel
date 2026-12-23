@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_clocksource_elapsed_v1)
+import native_linux_clocksource_delta_v1(u64,u64,u64,u64) -> (u64) effects()
+import native_linux_clocksource_cyc2ns_v1(u64,u64,u64,mutbuf) -> (u64) effects(write,trap)
+fn native_linux_clocksource_elapsed_v1(sample:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(sample:readbuf,output:mutbuf)
+  sample_length:usize = buffer.len(sample)
+  sample_extent:usize = const() {"value":48}
+  sample_valid:bool = compare.eq(sample_length,sample_extent)
+  branch sample_valid check_output(sample,output) invalid()
+block check_output(checked_sample:readbuf,checked_output:mutbuf)
+  output_length:usize = buffer.len(checked_output)
+  output_extent:usize = const() {"value":8}
+  output_valid:bool = compare.eq(output_length,output_extent)
+  branch output_valid convert(checked_sample,checked_output) invalid()
+block convert(input:readbuf,result_output:mutbuf)
+  offset_0:usize = const() {"value":0}
+  now:u64 = call(input,offset_0) {"function":"elapsed_read_u64_le"}
+  offset_1:usize = const() {"value":8}
+  last:u64 = call(input,offset_1) {"function":"elapsed_read_u64_le"}
+  offset_2:usize = const() {"value":16}
+  mask:u64 = call(input,offset_2) {"function":"elapsed_read_u64_le"}
+  offset_3:usize = const() {"value":24}
+  max_delta:u64 = call(input,offset_3) {"function":"elapsed_read_u64_le"}
+  offset_4:usize = const() {"value":32}
+  raw_mult:u64 = call(input,offset_4) {"function":"elapsed_read_u64_le"}
+  offset_5:usize = const() {"value":40}
+  raw_shift:u64 = call(input,offset_5) {"function":"elapsed_read_u64_le"}
+  elapsed:u64 = call(now,last,mask,max_delta) {"function":"native_linux_clocksource_delta_v1"}
+  status:u64 = call(elapsed,raw_mult,raw_shift,result_output) {"function":"native_linux_clocksource_cyc2ns_v1"}
+  ret(status)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn elapsed_read_u64_le(input:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:usize)
+  zero:u64 = const() {"value":0}
+  delta_0:usize = const() {"value":0}
+  address_0:usize = int.add.wrap(offset,delta_0)
+  octet_0:u8 = buffer.load(input,address_0)
+  word_0:u64 = int.cast(octet_0) {"mode":"wrap"}
+  shift_0:u64 = const() {"value":0}
+  limb_0:u64 = int.shl.checked(word_0,shift_0)
+  value_0:u64 = bit.or(zero,limb_0)
+  delta_1:usize = const() {"value":1}
+  address_1:usize = int.add.wrap(offset,delta_1)
+  octet_1:u8 = buffer.load(input,address_1)
+  word_1:u64 = int.cast(octet_1) {"mode":"wrap"}
+  shift_1:u64 = const() {"value":8}
+  limb_1:u64 = int.shl.checked(word_1,shift_1)
+  value_1:u64 = bit.or(value_0,limb_1)
+  delta_2:usize = const() {"value":2}
+  address_2:usize = int.add.wrap(offset,delta_2)
+  octet_2:u8 = buffer.load(input,address_2)
+  word_2:u64 = int.cast(octet_2) {"mode":"wrap"}
+  shift_2:u64 = const() {"value":16}
+  limb_2:u64 = int.shl.checked(word_2,shift_2)
+  value_2:u64 = bit.or(value_1,limb_2)
+  delta_3:usize = const() {"value":3}
+  address_3:usize = int.add.wrap(offset,delta_3)
+  octet_3:u8 = buffer.load(input,address_3)
+  word_3:u64 = int.cast(octet_3) {"mode":"wrap"}
+  shift_3:u64 = const() {"value":24}
+  limb_3:u64 = int.shl.checked(word_3,shift_3)
+  value_3:u64 = bit.or(value_2,limb_3)
+  delta_4:usize = const() {"value":4}
+  address_4:usize = int.add.wrap(offset,delta_4)
+  octet_4:u8 = buffer.load(input,address_4)
+  word_4:u64 = int.cast(octet_4) {"mode":"wrap"}
+  shift_4:u64 = const() {"value":32}
+  limb_4:u64 = int.shl.checked(word_4,shift_4)
+  value_4:u64 = bit.or(value_3,limb_4)
+  delta_5:usize = const() {"value":5}
+  address_5:usize = int.add.wrap(offset,delta_5)
+  octet_5:u8 = buffer.load(input,address_5)
+  word_5:u64 = int.cast(octet_5) {"mode":"wrap"}
+  shift_5:u64 = const() {"value":40}
+  limb_5:u64 = int.shl.checked(word_5,shift_5)
+  value_5:u64 = bit.or(value_4,limb_5)
+  delta_6:usize = const() {"value":6}
+  address_6:usize = int.add.wrap(offset,delta_6)
+  octet_6:u8 = buffer.load(input,address_6)
+  word_6:u64 = int.cast(octet_6) {"mode":"wrap"}
+  shift_6:u64 = const() {"value":48}
+  limb_6:u64 = int.shl.checked(word_6,shift_6)
+  value_6:u64 = bit.or(value_5,limb_6)
+  delta_7:usize = const() {"value":7}
+  address_7:usize = int.add.wrap(offset,delta_7)
+  octet_7:u8 = buffer.load(input,address_7)
+  word_7:u64 = int.cast(octet_7) {"mode":"wrap"}
+  shift_7:u64 = const() {"value":56}
+  limb_7:u64 = int.shl.checked(word_7,shift_7)
+  value_7:u64 = bit.or(value_6,limb_7)
+  ret(value_7)
+end
