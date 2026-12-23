@@ -1,0 +1,38 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ktime_compare_v1,native_linux_ktime_after_v1,native_linux_ktime_before_v1)
+fn native_linux_ktime_compare_v1(lhs:u64,rhs:u64) -> (u64) effects() entry(start)
+block start(lhs:u64,rhs:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  ordered_lhs:u64 = int.add.wrap(lhs,sign_bit)
+  ordered_rhs:u64 = int.add.wrap(rhs,sign_bit)
+  less:bool = compare.lt(ordered_lhs,ordered_rhs)
+  branch less less_result() not_less(ordered_lhs,ordered_rhs)
+block not_less(not_less_lhs:u64,not_less_rhs:u64)
+  greater:bool = compare.gt(not_less_lhs,not_less_rhs)
+  branch greater greater_result() equal_result()
+block less_result()
+  negative_one:u64 = const() {"value":18446744073709551615}
+  ret(negative_one)
+block greater_result()
+  positive_one:u64 = const() {"value":1}
+  ret(positive_one)
+block equal_result()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn native_linux_ktime_after_v1(lhs:u64,rhs:u64) -> (bool) effects() entry(start)
+block start(lhs:u64,rhs:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  ordered_lhs:u64 = int.add.wrap(lhs,sign_bit)
+  ordered_rhs:u64 = int.add.wrap(rhs,sign_bit)
+  answer:bool = compare.gt(ordered_lhs,ordered_rhs)
+  ret(answer)
+end
+fn native_linux_ktime_before_v1(lhs:u64,rhs:u64) -> (bool) effects() entry(start)
+block start(lhs:u64,rhs:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  ordered_lhs:u64 = int.add.wrap(lhs,sign_bit)
+  ordered_rhs:u64 = int.add.wrap(rhs,sign_bit)
+  answer:bool = compare.lt(ordered_lhs,ordered_rhs)
+  ret(answer)
+end
