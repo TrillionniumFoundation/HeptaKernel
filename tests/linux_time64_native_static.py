@@ -146,6 +146,17 @@ def checked_jiffies_records(contract):
     return pinned_jiffies_records(contract, roots["source"], roots["abi"])
 
 
+def checked_order_records(contract):
+    """Admit the one fixed mixed-result leaf using its complete source and ABI bytes."""
+    from linux_ktime_order_static_contract import PINS, pinned_order_records
+    roots = {}
+    for role, pin in PINS.items():
+        path = ROOT / pin["path"]
+        assert path.resolve() == path and path.is_file() and not path.is_symlink()
+        roots[role] = path.read_bytes()
+    return pinned_order_records(contract, roots["source"], roots["abi"])
+
+
 def composition(contract):
     assert contract["profile"] == "hepta.hia.program.disjoint.v1"
     assert contract["imports"] == [] and contract["import_count"] == 0
@@ -153,15 +164,22 @@ def composition(contract):
     names = [record[0] for record in records]
     assert 1 <= len(names) <= 128 and len(names) == len(set(names))
     assert contract["export_count"] == len(names)
+    order = contract.get("source") == "src/linux_ktime_order_v1.hepta"
+    order_records = None
     jiffies = any(record[3] == 5 for record in records)
-    if jiffies:
+    if order:
+        order_records = checked_order_records(contract)
+        assert records == order_records
+    elif jiffies:
         assert records == checked_jiffies_records(contract)
     for record in records:
         name, kind, parameters, result, effects, words, calls, agreement = record
         assert re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name)
         assert all(type(code) is int and code in (1, 6, 7) for code in parameters)
         assert words == sum(1 if code == 1 else 2 for code in parameters) <= 6
-        if jiffies:
+        if order:
+            assert record == order_records[names.index(name)]
+        elif jiffies:
             assert kind == 2 and result == 5 and agreement == 1 and calls == 0 and effects == 0
             assert parameters in ([1, 1], [1, 1, 1])
         else:

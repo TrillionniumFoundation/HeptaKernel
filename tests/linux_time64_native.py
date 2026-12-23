@@ -50,10 +50,12 @@ COMPONENTS = {
     "jiffies": "linux_jiffies64_v1",
     "ktime": "linux_ktime_units_v1",
     "ktime_scalars": "linux_ktime_scalars_v1",
+    "ktime_order": "linux_ktime_order_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
     "ktime": ("linux_ktime_units_native_cases", "linux_ktime_units_native_cases"),
+    "ktime_order": ("linux_ktime_order_native_cases", "linux_ktime_order_native_cases"),
 }
 
 
@@ -102,6 +104,31 @@ KTIME_SCALARS_AUTHOR_DATA_PINS = (
         "bytes": 3642,
         "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555",
         "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+        "mode": 420
+    },
+)
+
+
+KTIME_ORDER_AUTHOR_DATA_PINS = (
+    {
+        "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+        "bytes": 4436,
+        "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+        "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+        "mode": 420
+    },
+    {
+        "path": "compatibility/native-linux-jiffies64-v1-abi.json",
+        "bytes": 8537,
+        "sha256": "9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c",
+        "git_blob": "e74305e0da57fde8f6985e6f80996251d2d85c68",
+        "mode": 420
+    },
+    {
+        "path": "src/linux_time64_values_v1.hepta",
+        "bytes": 19589,
+        "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1",
+        "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0",
         "mode": 420
     },
 )
@@ -232,6 +259,25 @@ def ktime_scalars_author_data_paths(subject):
     return paths
 
 
+def ktime_order_author_data_paths(subject):
+    """Read the order leaf's three pinned author data files without executing them."""
+    if subject["name"] != "ktime_order":
+        return set()
+    paths = set()
+    for pin in KTIME_ORDER_AUTHOR_DATA_PINS:
+        relative = Path(pin["path"])
+        assert not relative.is_absolute() and ".." not in relative.parts
+        path = ROOT / relative
+        assert path.resolve() == path and path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        assert len(raw) == pin["bytes"] and sha(raw) == pin["sha256"]
+        assert static_admission.git_blob(raw) == pin["git_blob"]
+        assert stat.S_IMODE(path.stat().st_mode) == pin["mode"]
+        paths.add(path)
+    assert len(paths) == len(KTIME_ORDER_AUTHOR_DATA_PINS) == 3
+    return paths
+
+
 def source_paths(subject):
     paths = {Path(__file__).resolve(), subject["source"], subject["abi"],
              Path(subject["cases"].__file__), Path(subject["reference"].__file__)}
@@ -243,6 +289,7 @@ def source_paths(subject):
     paths.update(locked_linux_paths(subject))
     paths.update(ktime_author_data_paths(subject))
     paths.update(ktime_scalars_author_data_paths(subject))
+    paths.update(ktime_order_author_data_paths(subject))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)

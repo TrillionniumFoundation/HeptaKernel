@@ -588,6 +588,211 @@ NATIVE_EDITS = [
 ]
 
 
+
+
+ORDER_PREVIOUS_NATIVE_GIT = "31c4ea356b94cd689dd6b0deacf9c987c5518116"
+ORDER_PREVIOUS_STATIC_GIT = "f35fbd365b74aee64bee537506972db2cf6636d0"
+ORDER_ABI = "compatibility/native-linux-ktime-order-v1-abi.json"
+ORDER_CONTROL_PARENT = {
+  "path": "tests/fixtures/linux_ktime_order_native_integration/test_linux_time64_native_static.r9.py.txt",
+  "bytes": 105410,
+  "sha256": "3ade6e52a5f0377fba47f5f0f462c861db51436bac63f5f5f0ab0086348b747d",
+  "git_blob": "964e54b013a62873b59494c80105cd51b6e9dfcc",
+  "mode": 420
+}
+ORDER_SOURCE_PINS = {
+  "compatibility/hia-link-disjoint-toolchain-lock.json": {
+    "bytes": 4436,
+    "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+    "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "mode": 420
+  },
+  "compatibility/native-linux-jiffies64-v1-abi.json": {
+    "bytes": 8537,
+    "sha256": "9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c",
+    "git_blob": "e74305e0da57fde8f6985e6f80996251d2d85c68",
+    "mode": 420
+  },
+  "compatibility/native-linux-ktime-order-v1-abi.json": {
+    "bytes": 5078,
+    "sha256": "3be4b1315f3acdcd9bb9d19f2fff206c11e576c1dc1d7ce5cce03dc9d36186e8",
+    "git_blob": "327b01bd195d4e446e854519caeed5394ee3a0f4",
+    "mode": 420
+  },
+  "compatibility/native-linux-ktime-order-v1-linux-source-lock.json": {
+    "bytes": 4592,
+    "sha256": "8c1bf201044020303973b890cff38c7f49ffc225c4152da9a6c9a4ee0f8ef1d1",
+    "git_blob": "d458c19067be5885d77e7ead58beae2fdc7f4793",
+    "mode": 420
+  },
+  "docs/native-linux-ktime-order-static-contract.md": {
+    "bytes": 5391,
+    "sha256": "e47cf1d5dce7d14015f0bf21686f59e148a9d5b1c539a4b41d78510e74dfd17e",
+    "git_blob": "fe04111de0ad9d699efe2a9532c710a776339e3b",
+    "mode": 420
+  },
+  "docs/native-linux-ktime-order-v1-adapter.md": {
+    "bytes": 3436,
+    "sha256": "02d840cffeb4fea4c0c32da3eac0901536dd642e0277dbe5d8219ef8e0b26277",
+    "git_blob": "71e2375544622f7b6d01056f6eca963ccd2dcddb",
+    "mode": 420
+  },
+  "docs/native-linux-ktime-order-v1.md": {
+    "bytes": 7119,
+    "sha256": "0e2c861b8007c0a7d942eb07166673cfa72c974ee256716809fb4d56d573c536",
+    "git_blob": "dc5923f9112cf11d1db98c829ea50e52bca86bb2",
+    "mode": 420
+  },
+  "src/linux_ktime_order_v1.hepta": {
+    "bytes": 1589,
+    "sha256": "dd79981d3932688d9b459a699bbdd5470b4e36e4c980f0a947d972c5a113e5ce",
+    "git_blob": "75c9d406932ce08f9b860eca087eb98d181d1707",
+    "mode": 420
+  },
+  "src/linux_time64_values_v1.hepta": {
+    "bytes": 19589,
+    "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1",
+    "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0",
+    "mode": 420
+  },
+  "tests/linux_ktime_order_native_cases.py": {
+    "bytes": 2806,
+    "sha256": "3c10922c96be12f4c27edfd1456bfec816e72e1d929ddc3bb3d11c73bf678f56",
+    "git_blob": "ec9392b16198d449728a542f83394af7095eb19d",
+    "mode": 420
+  },
+  "tests/linux_ktime_order_static_contract.py": {
+    "bytes": 5493,
+    "sha256": "4a1337f4aa07e6eadecabea2d5d5d3f84142244e3773cfa81b8de0a29aed0d90",
+    "git_blob": "9f008c446adc2bb7ecc1ac370bc46052c15e32a4",
+    "mode": 420
+  },
+  "tests/linux_ktime_order_v1_cases.py": {
+    "bytes": 3254,
+    "sha256": "3f22a68985981a8606910db617af8e4bd2156f62cd72d5315ea51f1a0dc8425c",
+    "git_blob": "0e111c071d65ee6df8a0d1e4b19fc0ea2ba42374",
+    "mode": 420
+  },
+  "tests/linux_ktime_order_v1_reference.py": {
+    "bytes": 1701,
+    "sha256": "89a0cfbb296b85d14cd462cd147e55fbc3a2729e2081aaa1f64d95101edebf95",
+    "git_blob": "cca16992976d79fc277cb335b28f927390863e7b",
+    "mode": 420
+  },
+  "tests/linux_ktime_order_v1_text.py": {
+    "bytes": 10415,
+    "sha256": "7a2493c084239f2efbee2ddce5a204fa4008d2bed76b7e30310a1ea0591f8403",
+    "git_blob": "b3a2966ff488aa31e6b71286f534ff658a8d62ee",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/ktime.h": {
+    "bytes": 5542,
+    "sha256": "760577ab19ee8552aeb822ae1a1114b0caa3b5e6e821063eb52b1fc4f2d6816a",
+    "git_blob": "f247e564602fcc0614d8f1cf08e340dfa280c381",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420
+  },
+  "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420
+  },
+  "tests/test_linux_ktime_order_native_cases.py": {
+    "bytes": 11454,
+    "sha256": "858c84b6e65f52e00a40febc0bea30f895a6975b12eb0202be754f839ddfdc38",
+    "git_blob": "8ab25bf7ff9984942cfae92c41c0da142b21e125",
+    "mode": 420
+  },
+  "tests/test_linux_ktime_order_static_contract.py": {
+    "bytes": 15835,
+    "sha256": "03f9a73e5c766d5fc389e8c2a11a856a7bc22cc1b88493717fb3f31fd6167114",
+    "git_blob": "7cf15b468c8ca013b972ffe359acdc106c4e3ba8",
+    "mode": 420
+  },
+  "tests/test_linux_ktime_order_v1_models.py": {
+    "bytes": 16800,
+    "sha256": "4a871fe6ba01fbe26a8bd06b45a749cd90884c369f3d3fd1e192cfafa54b8828",
+    "git_blob": "3a67c6fb2875b6b08a6dd8ef9ebbec339f519068",
+    "mode": 420
+  },
+  "tools/author_linux_ktime_order_v1.py": {
+    "bytes": 16489,
+    "sha256": "89fa315d31c89f45d4fc424558464c38c292423afc943cc5c6c35b4ca6b3c7a4",
+    "git_blob": "fb1bd8dc157ab1cdc1145e2fa9775ed735787060",
+    "mode": 420
+  }
+}
+ORDER_NATIVE_EDITS = [
+  {
+    "label": "ninth component",
+    "offset": 1640,
+    "old": "    \"ktime_scalars\": \"linux_ktime_scalars_v1\",\n",
+    "new": "    \"ktime_scalars\": \"linux_ktime_scalars_v1\",\n    \"ktime_order\": \"linux_ktime_order_v1\",\n"
+  },
+  {
+    "label": "fixed case adapter for both interfaces",
+    "offset": 1832,
+    "old": "    \"ktime\": (\"linux_ktime_units_native_cases\", \"linux_ktime_units_native_cases\"),\n",
+    "new": "    \"ktime\": (\"linux_ktime_units_native_cases\", \"linux_ktime_units_native_cases\"),\n    \"ktime_order\": (\"linux_ktime_order_native_cases\", \"linux_ktime_order_native_cases\"),\n"
+  },
+  {
+    "label": "three exact author data pins",
+    "offset": 3752,
+    "old": "def sha(raw):\n",
+    "new": "KTIME_ORDER_AUTHOR_DATA_PINS = (\n    {\n        \"path\": \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n        \"bytes\": 4436,\n        \"sha256\": \"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\",\n        \"git_blob\": \"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\n        \"mode\": 420\n    },\n    {\n        \"path\": \"compatibility/native-linux-jiffies64-v1-abi.json\",\n        \"bytes\": 8537,\n        \"sha256\": \"9ac3d9eb75358a5a9ef97c400f912e1d57f0953d23a1ee7611fdb927f08efe0c\",\n        \"git_blob\": \"e74305e0da57fde8f6985e6f80996251d2d85c68\",\n        \"mode\": 420\n    },\n    {\n        \"path\": \"src/linux_time64_values_v1.hepta\",\n        \"bytes\": 19589,\n        \"sha256\": \"5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1\",\n        \"git_blob\": \"e47232fcc904c97aa5c8feffaf68f7e855a2cfc0\",\n        \"mode\": 420\n    },\n)\n\n\ndef sha(raw):\n"
+  },
+  {
+    "label": "order-only data reader",
+    "offset": 10213,
+    "old": "def source_paths(subject):\n",
+    "new": "def ktime_order_author_data_paths(subject):\n    \"\"\"Read the order leaf's three pinned author data files without executing them.\"\"\"\n    if subject[\"name\"] != \"ktime_order\":\n        return set()\n    paths = set()\n    for pin in KTIME_ORDER_AUTHOR_DATA_PINS:\n        relative = Path(pin[\"path\"])\n        assert not relative.is_absolute() and \"..\" not in relative.parts\n        path = ROOT / relative\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        raw = path.read_bytes()\n        assert len(raw) == pin[\"bytes\"] and sha(raw) == pin[\"sha256\"]\n        assert static_admission.git_blob(raw) == pin[\"git_blob\"]\n        assert stat.S_IMODE(path.stat().st_mode) == pin[\"mode\"]\n        paths.add(path)\n    assert len(paths) == len(KTIME_ORDER_AUTHOR_DATA_PINS) == 3\n    return paths\n\n\ndef source_paths(subject):\n"
+  },
+  {
+    "label": "data closure before recursive AST walk",
+    "offset": 11588,
+    "old": "    paths.update(ktime_scalars_author_data_paths(subject))\n",
+    "new": "    paths.update(ktime_scalars_author_data_paths(subject))\n    paths.update(ktime_order_author_data_paths(subject))\n"
+  }
+]
+ORDER_STATIC_EDITS = [
+  {
+    "label": "exact-source order reader",
+    "offset": 5972,
+    "old": "def composition(contract):\n",
+    "new": "def checked_order_records(contract):\n    \"\"\"Admit the one fixed mixed-result leaf using its complete source and ABI bytes.\"\"\"\n    from linux_ktime_order_static_contract import PINS, pinned_order_records\n    roots = {}\n    for role, pin in PINS.items():\n        path = ROOT / pin[\"path\"]\n        assert path.resolve() == path and path.is_file() and not path.is_symlink()\n        roots[role] = path.read_bytes()\n    return pinned_order_records(contract, roots[\"source\"], roots[\"abi\"])\n\n\ndef composition(contract):\n"
+  },
+  {
+    "label": "reviewed composition branch 1",
+    "offset": 6826,
+    "old": "    jiffies = any(record[3] == 5 for record in records)\n    if jiffies:\n        assert records == checked_jiffies_records(contract)\n",
+    "new": "    order = contract.get(\"source\") == \"src/linux_ktime_order_v1.hepta\"\n    order_records = None\n    jiffies = any(record[3] == 5 for record in records)\n    if order:\n        order_records = checked_order_records(contract)\n        assert records == order_records\n    elif jiffies:\n        assert records == checked_jiffies_records(contract)\n"
+  },
+  {
+    "label": "reviewed composition branch 2",
+    "offset": 7498,
+    "old": "        if jiffies:\n            assert kind == 2 and result == 5 and agreement == 1 and calls == 0 and effects == 0\n",
+    "new": "        if order:\n            assert record == order_records[names.index(name)]\n        elif jiffies:\n            assert kind == 2 and result == 5 and agreement == 1 and calls == 0 and effects == 0\n"
+  }
+]
+
 def complete_block(text, name):
     matches = [node for node in ast.parse(text).body
                if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name == name]
@@ -830,9 +1035,82 @@ def inputs():
                    *(ROOT / relative for relative in SCALARS_ENTRY_PINS)})
 
 
+
+def restore_order_source(source, edits, wanted):
+    """Invert the exact current additions, then bind the complete immutable parent."""
+    assert type(source) is str
+    restored = source
+    for edit in reversed(edits):
+        at = edit["offset"]
+        assert restored[at:at + len(edit["new"])] == edit["new"]
+        restored = restored[:at] + edit["old"] + restored[at + len(edit["new"]):]
+    assert static.git_blob(restored.encode()) == wanted
+    return restored
+
+
+def restore_order_native(source):
+    return restore_order_source(source, ORDER_NATIVE_EDITS, ORDER_PREVIOUS_NATIVE_GIT)
+
+
+def restore_order_static(source):
+    return restore_order_source(source, ORDER_STATIC_EDITS, ORDER_PREVIOUS_STATIC_GIT)
+
+
+def complete_control_methods(source):
+    tree = ast.parse(source)
+    classes = [n for n in tree.body if isinstance(n, ast.ClassDef)
+               and n.name == "StaticAdmissionControls"]
+    assert len(classes) == 1
+    lines = source.splitlines(keepends=True)
+    return {n.name: "".join(lines[n.lineno - 1:n.end_lineno])
+            for n in classes[0].body if isinstance(n, ast.FunctionDef)
+            and n.name.startswith("test_")}
+
+
+def all_inputs():
+    """The retained 49-input set plus every new source-data dependency."""
+    return sorted(set(inputs()) | {ROOT / name for name in ORDER_SOURCE_PINS}
+                  | {ROOT / ORDER_CONTROL_PARENT["path"]})
+
+
+def pure_order_data_reader(source, root):
+    nodes = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+             and n.name == "ktime_order_author_data_paths"]
+    assert len(nodes) == 1 and not nodes[0].decorator_list
+    namespace = {"ROOT": root, "Path": Path, "stat": stat, "sha": static.sha,
+                 "static_admission": static,
+                 "KTIME_ORDER_AUTHOR_DATA_PINS": literal_assignment(source, "KTIME_ORDER_AUTHOR_DATA_PINS")}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-order-data-reader.pure-control", "exec"), namespace)
+    return namespace["ktime_order_author_data_paths"]
+
+
+def pure_order_byte_reader(source, root):
+    nodes = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+             and n.name == "checked_order_records"]
+    assert len(nodes) == 1 and not nodes[0].decorator_list
+    namespace = {"ROOT": root, "Path": Path}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-order-source-abi-reader.pure-control", "exec"), namespace)
+    return namespace["checked_order_records"]
+
+
+def pure_order_observer(source):
+    names = {"validate_cases", "campaign_alignments", "guard",
+             "validate_observation", "encoded_arguments"}
+    nodes = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+             and n.name in names]
+    assert {n.name for n in nodes} == names and all(not n.decorator_list for n in nodes)
+    namespace = {"ALIGNMENTS": literal_assignment(source, "ALIGNMENTS"),
+                 "GUARD": literal_assignment(source, "GUARD")}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-scalar-observation-functions.pure-control", "exec"), namespace)
+    return namespace
+
+
 def snapshot():
     result = {}
-    for path in inputs():
+    for path in all_inputs():
         assert path.is_file() and not path.is_symlink()
         raw = path.read_bytes()
         result[path.relative_to(ROOT).as_posix()] = {
@@ -845,8 +1123,13 @@ class StaticAdmissionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.original = original_native().decode()
-        cls.native = (ROOT / "tests/linux_time64_native.py").read_text()
-        cls.helper_raw = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        cls.order_native = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.order_helper_raw = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        # Preserve the complete historical assertions on byte-inverted ancestors.
+        # The static module itself is the current candidate; its globals are not patched.
+        cls.native = restore_order_native(cls.order_native)
+        cls.helper_raw = restore_order_static(cls.order_helper_raw.decode()).encode()
+        cls.order_contract = json.loads((ROOT / ORDER_ABI).read_bytes())
         cls.parent_raw = (ROOT / static.PARENT).read_bytes()
         cls.contracts = {name: json.loads((ROOT / relative).read_bytes())
                          for name, relative in COMPONENT_ABIS.items()}
@@ -1631,6 +1914,306 @@ class StaticAdmissionControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
 
+    def test_order_full_inverse_and_all_thirty_five_original_methods(self):
+        self.assertEqual(restore_order_native(self.order_native), self.native)
+        self.assertEqual(restore_order_static(self.order_helper_raw.decode()).encode(), self.helper_raw)
+        self.assertEqual(static.git_blob(self.native.encode()), ORDER_PREVIOUS_NATIVE_GIT)
+        self.assertEqual(static.git_blob(self.helper_raw), ORDER_PREVIOUS_STATIC_GIT)
+        parent = (ROOT / ORDER_CONTROL_PARENT["path"]).read_bytes()
+        self.assertEqual({"bytes": len(parent), "sha256": static.sha(parent),
+                          "git_blob": static.git_blob(parent),
+                          "mode": stat.S_IMODE((ROOT / ORDER_CONTROL_PARENT["path"]).stat().st_mode)},
+                         {k: ORDER_CONTROL_PARENT[k] for k in ("bytes", "sha256", "git_blob", "mode")})
+        prior = complete_control_methods(parent.decode())
+        current = complete_control_methods(Path(__file__).read_text())
+        self.assertEqual(len(prior), 35)
+        self.assertEqual(len(current), 45)
+        self.assertEqual({name: current[name] for name in prior}, prior)
+        for old, new, changed in ((self.native, self.order_native, "source_paths"),
+                                   (self.helper_raw.decode(), self.order_helper_raw.decode(), "composition")):
+            for node in ast.parse(old).body:
+                if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name != changed:
+                    self.assertEqual(complete_block(new, node.name), complete_block(old, node.name))
+        for source, restore, needle in (
+                (self.order_native, restore_order_native, '"ktime_order": "linux_ktime_order_v1"'),
+                (self.order_helper_raw.decode(), restore_order_static, "    if order:")):
+            self.assertIn(needle, source)
+            changed = source.replace(needle, needle + " ", 1)
+            with self.assertRaises(AssertionError):
+                restore(changed)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_registry_adapter_and_raw_loader_are_exact(self):
+        self.assertEqual(literal_assignment(self.order_native, "COMPONENTS"),
+                         literal_assignment(self.native, "COMPONENTS")
+                         | {"ktime_order": "linux_ktime_order_v1"})
+        self.assertEqual(literal_assignment(self.order_native, "CORPUS_MODULES"),
+                         literal_assignment(self.native, "CORPUS_MODULES")
+                         | {"ktime_order": ("linux_ktime_order_native_cases", "linux_ktime_order_native_cases")})
+        for name in ("component", "locked_linux_paths", "validate_cases", "loaded_exports",
+                     "run_host", "verify_host", "text_binding", "measure_stack", "verify_build"):
+            self.assertEqual(complete_block(self.order_native, name), complete_block(self.native, name))
+        self.assertIn("function.restype = ctypes.c_uint64", complete_block(self.order_native, "loaded_exports"))
+        self.assertNotIn("ctypes.c_bool", self.order_native)
+        self.assertIn('type(observation["result"]) is int',
+                      complete_block(self.order_native, "validate_observation"))
+        self.assertEqual(literal_assignment(self.order_native, "RESULT_KINDS"), {1: "u64", 5: "bool"})
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_exact_mixed_contract_and_legacy_compositions(self):
+        names = ["native_linux_ktime_compare_v1", "native_linux_ktime_after_v1",
+                 "native_linux_ktime_before_v1"]
+        expected = [[name, 2, [1, 1], code, 0, 2, 0, 1]
+                    for name, code in zip(names, (1, 5, 5), strict=True)]
+        self.assertEqual(static.expected_records(self.order_contract), expected)
+        self.assertEqual(static.checked_order_records(self.order_contract), expected)
+        self.assertEqual(static.composition(self.order_contract),
+                         {"roles": ["time64"], "exports": names, "objects": 1,
+                          "records": 3, "relocations": 0, "export_count": 3, "metadata_bytes": 992})
+        namespace = {"expected_records": static.expected_records,
+                     "checked_jiffies_records": static.checked_jiffies_records, "re": static.re}
+        original = ast.parse(complete_block(self.helper_raw.decode(), "composition"))
+        exec(compile(original, "exact-ancestral-composition.pure-control", "exec"), namespace)
+        contracts = list(self.contracts.values()) + [
+            json.loads((ROOT / KTIME_ABI).read_bytes()),
+            json.loads((ROOT / SCALARS_ABI).read_bytes())]
+        self.assertEqual(len(contracts), 8)
+        for contract in contracts:
+            self.assertEqual(static.composition(contract), namespace["composition"](contract))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_contract_mutations_do_not_generalize_bool_admission(self):
+        from linux_ktime_order_static_contract import OrderContractError
+        original = self.order_contract
+        variants = []
+        for field, value in (("result_code", 1), ("result", "u64"), ("effect_mask", 8),
+                             ("metadata_contract", True), ("parameter_codes", [True, 1]),
+                             ("scalar_register_words", 3), ("canonical_result_values", [False, True]),
+                             ("canonical_raw_returns", [0, 1, 2]), ("name", "foreign_bool_export")):
+            changed = copy.deepcopy(original)
+            changed["exports"][1][field] = value
+            variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["exports"][0].update(result="bool", result_code=5, canonical_result_values=[0, 1])
+        variants.append(changed)
+        for key, value in (("source", "src/foreign_mixed.hepta"),
+                           ("extra_field", 1), ("imports", [{"name": "foreign"}]),
+                           ("export_count", 4)):
+            changed = copy.deepcopy(original)
+            changed[key] = value
+            variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["exports"].reverse()
+        variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["source_identity"]["sha256"] = "0" * 64
+        variants.append(changed)
+        for index, changed in enumerate(variants):
+            with self.subTest(mutation=index), self.assertRaises((AssertionError, OrderContractError)):
+                static.composition(changed)
+        self.assertEqual(len(variants), 16)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_complete_bytes_and_canonical_paths_are_required(self):
+        from linux_ktime_order_static_contract import PINS, OrderContractError
+        with tempfile.TemporaryDirectory(prefix="order-byte-", dir=OUTPUT) as name:
+            root = Path(name).resolve()
+            reader = pure_order_byte_reader(self.order_helper_raw.decode(), root)
+            for pin in PINS.values():
+                path = root / pin["path"]
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((ROOT / pin["path"]).read_bytes())
+            expected = static.expected_records(self.order_contract)
+            self.assertEqual(reader(self.order_contract), expected)
+            for pin in PINS.values():
+                path = root / pin["path"]
+                raw = path.read_bytes()
+                flipped = bytearray(raw)
+                flipped[len(raw) // 2] ^= 1
+                for bad in (raw + b"\n", raw[:-1], bytes(flipped)):
+                    path.write_bytes(bad)
+                    with self.assertRaises(OrderContractError):
+                        reader(self.order_contract)
+                    path.write_bytes(raw)
+                path.unlink()
+                with self.assertRaises(AssertionError):
+                    reader(self.order_contract)
+                path.symlink_to(ROOT / pin["path"])
+                with self.assertRaises(AssertionError):
+                    reader(self.order_contract)
+                path.unlink()
+                path.write_bytes(raw)
+            self.assertEqual(reader(self.order_contract), expected)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_fixed_source_and_author_data_identities(self):
+        from linux_ktime_order_static_contract import PINS
+        for relative, pin in ORDER_SOURCE_PINS.items():
+            path = ROOT / relative
+            self.assertEqual(path.resolve(), path)
+            self.assertTrue(path.is_file() and not path.is_symlink())
+            raw = path.read_bytes()
+            self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
+                              "git_blob": static.git_blob(raw),
+                              "mode": stat.S_IMODE(path.stat().st_mode)}, pin)
+        for pin in PINS.values():
+            self.assertEqual({k: ORDER_SOURCE_PINS[pin["path"]][k]
+                              for k in ("bytes", "sha256", "git_blob")},
+                             {k: pin[k] for k in ("bytes", "sha256", "git_blob")})
+        author = ast.parse((ROOT / "tools/author_linux_ktime_order_v1.py").read_text())
+        found = [n.value for n in author.body if isinstance(n, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == "PINS" for t in n.targets)]
+        self.assertEqual(len(found), 1)
+        self.assertEqual(ast.dump(found[0].func), ast.dump(ast.parse("json.loads", mode="eval").body))
+        author_pins = json.loads(ast.literal_eval(found[0].args[0]))
+        data = literal_assignment(self.order_native, "KTIME_ORDER_AUTHOR_DATA_PINS")
+        self.assertEqual(len(data), 3)
+        self.assertEqual(author_pins, {row["path"]: {key: row[key] for key in ("bytes", "sha256", "git_blob")}
+                                      for row in data})
+        self.assertTrue(all(row["mode"] == 0o644 for row in data))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_data_reader_leaves_all_old_components_untouched(self):
+        with tempfile.TemporaryDirectory(prefix="order-empty-", dir=OUTPUT) as name:
+            root = Path(name).resolve()
+            reader = pure_order_data_reader(self.order_native, root)
+            old = literal_assignment(self.native, "COMPONENTS")
+            self.assertEqual(len(old), 8)
+            for component in old:
+                self.assertEqual(reader({"name": component}), set())
+            self.assertEqual(list(root.rglob("*")), [])
+            with self.assertRaises(AssertionError):
+                reader({"name": "ktime_order"})
+            self.assertEqual(pure_ktime_reader(self.order_native, root)({"name": "ktime_order"}), set())
+            self.assertEqual(pure_scalar_data_reader(self.order_native, root)({"name": "ktime_order"}), set())
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_data_reader_rejects_all_identity_and_path_changes(self):
+        with tempfile.TemporaryDirectory(prefix="order-data-", dir=OUTPUT) as name:
+            root = Path(name).resolve()
+            reader = pure_order_data_reader(self.order_native, root)
+            pins = literal_assignment(self.order_native, "KTIME_ORDER_AUTHOR_DATA_PINS")
+            paths = []
+            for pin in pins:
+                path = root / pin["path"]
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((ROOT / pin["path"]).read_bytes())
+                path.chmod(pin["mode"])
+                paths.append(path)
+            self.assertEqual(reader({"name": "ktime_order"}), set(paths))
+            for path in paths:
+                raw = path.read_bytes()
+                flipped = bytearray(raw)
+                flipped[len(raw) // 2] ^= 1
+                for bad in (raw + b"\n", raw[:-1], bytes(flipped)):
+                    path.write_bytes(bad)
+                    with self.assertRaises(AssertionError):
+                        reader({"name": "ktime_order"})
+                    path.write_bytes(raw)
+                path.chmod(0o600)
+                with self.assertRaises(AssertionError):
+                    reader({"name": "ktime_order"})
+                path.chmod(0o644)
+                path.unlink()
+                with self.assertRaises(AssertionError):
+                    reader({"name": "ktime_order"})
+                path.symlink_to(ROOT / path.relative_to(root))
+                with self.assertRaises(AssertionError):
+                    reader({"name": "ktime_order"})
+                path.unlink()
+                path.write_bytes(raw)
+                path.chmod(0o644)
+            self.assertEqual(reader({"name": "ktime_order"}), set(paths))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_source_closure_is_explicit_before_ast_walk(self):
+        addition = "    paths.update(ktime_order_author_data_paths(subject))\n"
+        current = complete_block(self.order_native, "source_paths")
+        self.assertEqual(current.count(addition), 1)
+        self.assertLess(current.index(addition), current.index("    pending = list(paths)"))
+        self.assertEqual(current.replace(addition, "", 1), complete_block(self.native, "source_paths"))
+        for name in ("ktime_author_data_paths", "ktime_scalars_author_data_paths", "locked_linux_paths"):
+            self.assertEqual(complete_block(self.order_native, name), complete_block(self.native, name))
+        imports = [n.module for n in ast.walk(ast.parse(self.order_helper_raw))
+                   if isinstance(n, ast.ImportFrom)]
+        self.assertEqual(imports.count("linux_ktime_order_static_contract"), 1)
+        self.assertNotIn("linux_ktime_order_static_contract",
+                         [n.module for n in ast.walk(ast.parse(self.helper_raw))
+                          if isinstance(n, ast.ImportFrom)])
+        adapter = (ROOT / "tests/linux_ktime_order_native_cases.py").read_text()
+        names = {alias.name for n in ast.walk(ast.parse(adapter)) if isinstance(n, ast.Import)
+                 for alias in n.names}
+        self.assertEqual(names, {"linux_ktime_order_v1_cases", "linux_ktime_order_v1_reference"})
+        self.assertEqual(set(all_inputs()), set(inputs()) | {ROOT / p for p in ORDER_SOURCE_PINS}
+                         | {ROOT / ORDER_CONTROL_PARENT["path"]})
+        self.assertEqual(len(inputs()), 49)
+        self.assertGreater(len(all_inputs()), len(inputs()))
+        for path in all_inputs():
+            self.assertTrue(path.is_file() and not path.is_symlink())
+        for name in ("ktime_order_author_data_paths",):
+            tree = ast.parse(complete_block(self.order_native, name))
+            calls = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call)
+                     and isinstance(n.func, ast.Name)}
+            self.assertFalse(calls & {"compile", "exec", "eval", "__import__"})
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_order_original_corpus_and_full_raw_word_observer(self):
+        import linux_ktime_order_native_cases as order_cases
+        subject = {"exports": self.order_contract["exports"], "cases": order_cases}
+        observer = pure_order_observer(self.order_native)
+        rows = observer["validate_cases"](subject)
+        self.assertEqual(len(rows), 8475)
+        self.assertEqual(observer["campaign_alignments"](subject), (0,))
+        names = tuple(row["name"] for row in self.order_contract["exports"])
+        self.assertEqual(tuple(order_cases.EXPORTS), names)
+        counts = {name: 0 for name in names}
+        returns = {name: set() for name in names}
+        samples = {}
+        compared = 0
+        for case in rows:
+            result, words = order_cases.expected(case)
+            self.assertIs(type(result), int)
+            self.assertEqual(words, case["args"])
+            self.assertIsNone(case["output_index"])
+            self.assertIs(type(case["args"]), tuple)
+            observed = {"id": case["id"], "entry": case["entry"], "alignment": 0,
+                        "result": result, "arguments": observer["encoded_arguments"](case["args"]),
+                        "roots": []}
+            compared += observer["validate_observation"](case, 0, observed, subject)
+            counts[case["entry"]] += 1
+            returns[case["entry"]].add(result)
+            samples.setdefault(case["entry"], (case, observed))
+            if result == (1 << 64) - 1:
+                samples["negative_compare"] = (case, observed)
+        self.assertEqual(counts, dict.fromkeys(names, 2825))
+        self.assertEqual(returns[names[0]], {0, 1, (1 << 64) - 1})
+        self.assertEqual(returns[names[1]], {0, 1})
+        self.assertEqual(returns[names[2]], {0, 1})
+        self.assertEqual(compared, 0)
+        for name in names:
+            case, observed = samples[name]
+            for bad_value in (True, False, float(observed["result"]),
+                              observed["result"] ^ (1 << 32), observed["result"] ^ (1 << 63)):
+                bad = dict(observed, result=bad_value)
+                with self.assertRaises(AssertionError):
+                    observer["validate_observation"](case, 0, bad, subject)
+            with self.assertRaises(AssertionError):
+                observer["validate_observation"](case, 0, dict(observed, alignment=1), subject)
+            with self.assertRaises(AssertionError):
+                observer["validate_observation"](case, 0, dict(observed, roots=[{"index": 0}]), subject)
+        case, observed = samples["negative_compare"]
+        with self.assertRaises(AssertionError):
+            observer["validate_observation"](case, 0, dict(observed, result=-1), subject)
+        static.write_json(OUTPUT / "order-model-observer.json", {
+            "scope": "pure model and synthetic recorder fields; zero subject calls",
+            "vectors": len(rows), "calls_by_export_if_later_executed": counts,
+            "observed_model_return_sets": {name: sorted(values) for name, values in returns.items()},
+            "synthetic_observations_compared": len(rows), "buffer_bytes_compared": compared,
+            "new_native_calls": 0, "new_library_loads": 0, "new_compilers": 0,
+            "new_decoders": 0, "new_gate_calls": 0})
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
 def main():
     global OUTPUT
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1642,7 +2225,7 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
     before = snapshot()
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
-    assert suite.countTestCases() == 35
+    assert suite.countTestCases() == 45
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     after = snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
@@ -1654,7 +2237,20 @@ def main():
               "source_inputs": before, "source_inputs_unchanged": True,
               "actual_forbidden_execution_events": ACTUAL_EXECUTION_EVENTS,
               "synthetic_load_event_controls_only": True,
-              "source_revision": "r9-add-scalar-leaf-and-bounded-source-entry",
+              "source_revision": "order-mixed-result-integration-source-r1",
+              "retained_r9_whole_control_methods": 35,
+              "new_order_integration_controls": 10,
+              "retained_r9_explicit_input_count": len(inputs()),
+              "complete_current_explicit_input_count": len(before),
+              "complete_frozen_r9_native_inverse": True if result.wasSuccessful() else None,
+              "complete_frozen_r7_helper_inverse": True if result.wasSuccessful() else None,
+              "order_native_parent_git": ORDER_PREVIOUS_NATIVE_GIT,
+              "order_static_parent_git": ORDER_PREVIOUS_STATIC_GIT,
+              "order_source_pins": ORDER_SOURCE_PINS,
+              "order_abi": ORDER_ABI,
+              "order_result_codes": [1, 5, 5],
+              "order_model_vectors": 8475 if result.wasSuccessful() else None,
+              "order_case_execution_scope": "pure oracle/synthetic fields only",
               "retained_r8_whole_control_methods": 26,
               "r8_control_methods_extended": 3,
               "new_ktime_scalar_control_methods": 6,
@@ -1681,11 +2277,11 @@ def main():
               "complete_frozen_r6_native_and_helper_inverse": True if result.wasSuccessful() else None,
               "preserved_frozen_r6_native_git": R6_STATIC_NATIVE_GIT,
               "preserved_frozen_r6_helper_git": R6_STATIC_HELPER_GIT,
-              "bool_profile_scope": "Only exact pinned five-export jiffies64 HIA and ABI",
+              "bool_profile_scope": "Only exact complete jiffies5 bool and order3 mixed [u64,bool,bool] sources and ABIs",
               "jiffies_pins": static.JIFFIES_PINS,
               "complete_frozen_r5_native_inverse": True if result.wasSuccessful() else None,
               "preserved_frozen_r5_native_git": PREVIOUS_STATIC_NATIVE_GIT,
-              "source_scope": "Forty-nine explicit source/ABI/fixture/entry/Make/workflow inputs; whole native runner and component models remain unimported; exact file-data readers and bounded stage filesystem functions are evaluated only in private pure-control namespaces",
+              "source_scope": "Retained 49-input set plus all explicit order/adapter/leaf data and full control-parent text; whole native runner remains unimported; order cases/reference are imported only for pure integer corpus checks; exact file-data readers, scalar record observer and bounded stage filesystem functions execute only in private pure-control namespaces",
               "preserved_external_baseline_git": BASE_NATIVE_GIT,
               "preserved_external_validator_git": ORDINARY_ELF_GIT,
               "component_abis": COMPONENT_ABIS,
