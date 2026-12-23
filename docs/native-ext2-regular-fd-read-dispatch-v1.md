@@ -93,7 +93,7 @@ and reversing both complete function changes must recover every parent byte.
 
 The author also checks the unchanged ordinary limits of 128 functions,
 1,536 blocks and 8,192 nonempty indented IR lines. The generated source has
-128 functions, 596 blocks and a conservative 3,867-line instruction bound.
+128 functions, 595 blocks and a conservative 3,852-line instruction bound.
 
 Source tests and model checks are distinct from machine execution. The new
 composition requires a fresh seven-object build, relocation validation,
@@ -105,3 +105,28 @@ qualify this changed dispatch call graph.
 The ordinary supplied-buffer contract remains the execution scope. Default
 kernel syscall adoption, faultable user copy, concurrent descriptor ownership,
 physical image lifetime and full Linux acceptance remain separate open work.
+
+## Stack revision after the first linked graph
+
+The first routed graph completed all eleven export analyses, but its replay
+entry required 65,824 bytes under the existing 65,536-byte policy. Its complete
+body bound was 20,568 bytes. Probe reached 65,536 and dispatch required 60,448.
+The original failed graph is retained at
+[objects-r1-refused](../validation/native-ext2-regular-fd-read-dispatch-v1-20261222/objects-r1-refused/README.md).
+
+This revision reduces only the dispatcher's pure directory-error decisions.
+By the time kind 2 reaches that branch, earlier full-width routing has already
+returned for read, pread, lifecycle, getdents, fstat, seek, fcntl and unknown
+numbers. The remaining set is exactly {1,18,19,20,77}. Number 19 returns EISDIR,
+77 returns EINVAL, and 1/18/20 return EBADF. Three old blocks become two,
+removing fourteen SSA definitions and one block parameter while preserving
+all buffers, visible results and error order. Kinds 1/3 still use EOPNOTSUPP;
+bad descriptors and high-bit aliases retain their earlier checks.
+
+The author first reconstructs and binds every byte of the original routed
+source, then applies this exact block transformation. Reversing it recovers
+the complete original routed source before the existing inverse recovers
+the seek parent. All 126 other complete functions, imports and public root
+shapes remain unchanged. Source-count reductions do not establish recovered
+machine stack; the revised graph requires fresh all-export measurements under
+the unchanged policy.

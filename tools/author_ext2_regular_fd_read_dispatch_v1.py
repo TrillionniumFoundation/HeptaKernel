@@ -56,6 +56,12 @@ def read_inputs(root=ROOT):
 def validate_inputs(inputs):
  require(set(inputs)==set(PINS),"Routed read ancestor inventory differs")
  for name,wanted in PINS.items():require(identity(inputs[name])==wanted,"Routed read ancestor differs: "+name)
+# Three prior error blocks become two only after the full entry has excluded
+# read/pread, lifecycle, unknown, getdents, fstat, seek and fcntl numbers.
+ERROR_OLD_BLOCK="block directory_type(directory_type_number:u64)\n  v178:u64 = const() {\"value\":0}\n  v179:bool = compare.eq(directory_type_number,v178)\n  v180:u64 = const() {\"value\":17}\n  v181:bool = compare.eq(directory_type_number,v180)\n  v182:bool = bool.or(v179,v181)\n  v183:u64 = const() {\"value\":19}\n  v184:bool = compare.eq(directory_type_number,v183)\n  v185:bool = bool.or(v182,v184)\n  branch v185 isdir() write_number(directory_type_number)\nblock write_number(write_number_number:u64)\n  v186:u64 = const() {\"value\":1}\n  v187:bool = compare.eq(write_number_number,v186)\n  v188:u64 = const() {\"value\":18}\n  v189:bool = compare.eq(write_number_number,v188)\n  v190:bool = bool.or(v187,v189)\n  v191:u64 = const() {\"value\":20}\n  v192:bool = compare.eq(write_number_number,v191)\n  v193:bool = bool.or(v190,v192)\n  branch v193 badfd() truncate_number(write_number_number)\nblock truncate_number(truncate_number_number:u64)\n  v194:u64 = const() {\"value\":77}\n  v195:bool = compare.eq(truncate_number_number,v194)\n  branch v195 invalid() unsupported()\n"
+ERROR_NEW_BLOCK="block directory_type(directory_type_number:u64)\n  v183:u64 = const() {\"value\":19}\n  v184:bool = compare.eq(directory_type_number,v183)\n  branch v184 isdir() truncate_number(directory_type_number)\nblock truncate_number(truncate_number_number:u64)\n  v194:u64 = const() {\"value\":77}\n  v195:bool = compare.eq(truncate_number_number,v194)\n  branch v195 invalid() badfd()\n"
+R1_SOURCE_IDENTITY={"bytes":244909,"sha256":"3cffa4e0215ff878ddef1543d9d69a07b3c3d82b7d31edff78c7ead907ba6a4d","git_blob":"ef964213466e4d93acd63a9c4b21e89b4220e1af"}
+
 def selector_source():
  h=HIA();number,=h.function(SELECTOR,"number:u64","","u64")
  selected=h.calc("bool.or",[h.equal(number,0),h.equal(number,17)],"bool")
@@ -79,7 +85,11 @@ def restore_parent(candidate,inputs):
  for name in set(old)-{OLD_SELECTOR,DISPATCH}:
   require(new[name]==old[name],"Unrelated owner helper differs: "+name)
  require(new[DISPATCH].count(NEW_BLOCK)==1,"Routed dispatch block differs")
- dispatch=new[DISPATCH].replace(NEW_BLOCK,OLD_BLOCK,1)
+ require(new[DISPATCH].count(ERROR_NEW_BLOCK)==1,"Compact directory error block differs")
+ expanded=new[DISPATCH].replace(ERROR_NEW_BLOCK,ERROR_OLD_BLOCK,1)
+ r1=source.replace(new[DISPATCH],expanded,1).encode()
+ require(identity(r1)==R1_SOURCE_IDENTITY,"Complete pre-compaction source inverse differs")
+ dispatch=expanded.replace(NEW_BLOCK,OLD_BLOCK,1)
  require(dispatch==old[DISPATCH],"Complete dispatch inverse differs")
  require(source.count(IMPORT_LINE)==1,"Additional import differs")
  restored=source.replace(IMPORT_LINE,"",1).replace(new[DISPATCH],dispatch,1).replace(new[SELECTOR],old[OLD_SELECTOR],1).encode()
@@ -95,6 +105,9 @@ def derive_source(inputs):
  routed=old[DISPATCH].replace(OLD_BLOCK,NEW_BLOCK,1)
  source=source.replace(old[DISPATCH],routed,1).replace(old[OLD_SELECTOR],selector_source(),1)
  first=source.index("\nfn ")+1;source=source[:first]+IMPORT_LINE+source[first:]
+ require(identity(source.encode())==R1_SOURCE_IDENTITY,"Pinned pre-compaction source differs")
+ require(source.count(ERROR_OLD_BLOCK)==1,"Original directory error block differs")
+ source=source.replace(ERROR_OLD_BLOCK,ERROR_NEW_BLOCK,1)
  raw=source.encode();restore_parent(raw,inputs);parent.module_capacity(source)
  calls=set(re.findall(r'"function":"([^"]+)"',source))
  require(calls<=set(functions(source))|{READ_IMPORT,"native_ext2_dir_linear","native_ext2_dir_emit_batch"},"Unexpected routed call target")
@@ -147,6 +160,15 @@ def abi_document(inputs):
   "owner_metadata_records":7,"owner_relocation_count":3,
   "proposed_seven_object":{"objects":7,"records":18,"relocations":7,"exports":11,"metadata_bytes":5984},
   "compiled_or_linked":False,"old_stack_credit_inherited":False}
+ abi["stack_compaction_v2"]={
+  "prior_source":R1_SOURCE_IDENTITY,"prior_source_commit":"4a259c859a8b46ceecc690462bbfde3530dc8d66",
+  "prior_graph_job":"1a2a0fdbe98-d253-f1a0",
+  "prior_complete_replay_body_bytes":20568,"prior_required_stack_bytes":65824,
+  "fixed_stack_bytes":65536,"policy_unchanged":True,
+  "changed_function":DISPATCH,"directory_error_numbers_full_u64":[1,18,19,20,77],
+  "removed_ssa_definitions":14,"removed_block_parameters":1,"removed_blocks":1,
+  "removed_conservative_ir_lines":15,"complete_prior_source_inverse_required":True,
+  "fresh_stack_required":True,"recovered_stack_bytes_not_claimed_from_source_counts":True}
  abi["read_dispatch_v1"]={
   "provider":{"path":provider.SOURCE_REL,**PINS[provider.SOURCE_REL]},
   "abi":{"path":provider.ABI_REL,**PINS[provider.ABI_REL]},
@@ -170,7 +192,9 @@ def check(root=ROOT):
  require((Path(root)/ABI_REL).read_bytes()==abi_bytes(inputs),"Routed read ABI differs")
  return {"status":"SOURCE_PASS","source":identity(source),"functions":128,
   "unchanged_complete_parent_functions":126,"complete_source_inverse":True,
-  "added_import":READ_IMPORT,"native_calls":0,"hia_compilers":0,"new_guests":0}
+  "added_import":READ_IMPORT,"complete_pre_compaction_source_inverse":True,
+  "directory_error_compaction":{"removed_ssa":14,"removed_block_parameters":1,"removed_blocks":1,"removed_ir_lines":15},
+  "native_calls":0,"hia_compilers":0,"new_guests":0}
 def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--check",action="store_true");args=parser.parse_args()
  inputs=read_inputs()

@@ -207,6 +207,42 @@ class ReadDispatchSourceTests(unittest.TestCase):
         RESULTS["actual_routing_ir"]={"rows":1669,"counts":dict(counts),
             "read_entry_ir_calls":provider_calls,"blocks":dict(blocks),"helper_seams":dict(calls),
             "transcript_sha256":digest.hexdigest(),"ordinary_native_calls":0}
+    def test_compact_directory_errors_preserve_reachable_contract(self):
+        fix=cases.read_cases.fixture(1024)
+        directory,_=model.owner.directory_context(fix["image"],fix["records"][0]["directory"],inode=2)
+        memory=model.owner.initialized(model.owner.canonical((dict(fd=0),)))
+        bases={1:memory,2:directory,3:fix["context"]}
+        numbers=(1,18,19,20,77)
+        directory_errors={1:9,18:9,19:21,20:9,77:22}
+        checked=0
+        for kind,base in bases.items():
+            for fd in (0,7,MASK):
+                for high in (0,1<<32,1<<63):
+                    for nr in numbers:
+                        context=model.request(base,nr=high|nr,fd=fd,count=31,offset=7,argument=9)
+                        error=38 if high else (9 if fd else (directory_errors[nr] if kind==2 else 95))
+                        wanted=(-error&MASK,context,cases.read_cases.POISON)
+                        self.assertEqual(model.previous.oracle(model.DISPATCH,fix["image"],context,cases.read_cases.POISON),wanted)
+                        actual,trace=interpret(self.dispatch,self.selector,self.read_entry,
+                            fix["image"],context,cases.read_cases.POISON)
+                        self.assertEqual(actual,wanted,(kind,fd,high,nr))
+                        assert_route_events(context,cases.read_cases.POISON,trace)
+                        self.assertFalse(trace["provider_traces"]);checked+=1
+        self.assertEqual(checked,135)
+        mutations=(
+            ("directory-readv-is-badfd",self.dispatch.replace('v183:u64 = const() {"value":19}','v183:u64 = const() {"value":20}',1),19),
+            ("directory-truncate-is-badfd",self.dispatch.replace('v194:u64 = const() {"value":77}','v194:u64 = const() {"value":76}',1),77),
+            ("directory-write-is-unsupported",self.dispatch.replace('branch v195 invalid() badfd()','branch v195 invalid() unsupported()',1),1))
+        rejected=[]
+        for name,wrong,nr in mutations:
+            self.assertNotEqual(wrong,self.dispatch)
+            context=model.request(directory,nr=nr,fd=0,count=31,offset=7,argument=9)
+            wanted=(-directory_errors[nr]&MASK,context,cases.read_cases.POISON)
+            actual,_=interpret(wrong,self.selector,self.read_entry,fix["image"],context,cases.read_cases.POISON)
+            self.assertNotEqual(actual,wanted,name);rejected.append(name)
+        RESULTS["directory_error_compaction"]={"actual_ir_vectors":checked,
+            "independent_errno_table":directory_errors,"wrong_ir_controls":rejected,
+            "complete_roots_preserved":True,"new_machine_execution":False}
     def test_actual_guard_and_negative_pread_priority(self):
         fix=cases.read_cases.fixture(1024)
         directory,_=model.owner.directory_context(fix["image"],fix["records"][0]["directory"],inode=2)
@@ -231,7 +267,8 @@ class ReadDispatchSourceTests(unittest.TestCase):
         modified_helper=self.raw.decode().replace(self.functions[untouched],self.functions[untouched].replace("\nblock ","\n\nblock ",1),1).encode()
         mutations=(modified_helper,self.raw.replace(author.IMPORT_LINE.encode(),b"",1),
             self.raw.replace(author.NEW_BLOCK.encode(),author.OLD_BLOCK.encode(),1),
-            self.raw.replace(self.selector.encode(),self.selector.replace('{"value":1}','{"value":2}',1).encode(),1))
+            self.raw.replace(self.selector.encode(),self.selector.replace('{"value":1}','{"value":2}',1).encode(),1),
+            self.raw.replace(author.ERROR_NEW_BLOCK.encode(),author.ERROR_OLD_BLOCK.encode(),1))
         for candidate in mutations:
             self.assertNotEqual(candidate,self.raw)
             with self.assertRaises(ValueError):author.restore_parent(candidate,self.inputs)
