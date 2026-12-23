@@ -15,14 +15,16 @@ remain unfinished.
 ## Typed regular descriptors and ext2 reads — 2026-12-22
 
 The ordinary HIA descriptor work now covers typed regular-file metadata,
-shared-offset seek, and a new direct ext2 read/pread64 provider. Each row below
+shared-offset seek, a direct ext2 read/pread64 provider, and a read/pread64
+dispatcher with completed source checks. Each row below
 has its own frozen source and execution scope.
 
 | Component | Completed qualification | Current boundary |
 | --- | --- | --- |
 | Regular and directory fstat with enumeration | [740 actual host calls](validation/native-ext2-regular-fd-stat-owner-stack-enumeration-v1-20261222/host-r1/README.md), 13 continuous allocation histories, and saved replay | Exclusive ordinary buffers; scripted copy completion |
 | Regular lseek with enumeration | [Capacity-corrected six-object graph](validation/native-ext2-regular-fd-seek-owner-v1-20261222/objects-r2/README.md), all ten export stacks, 59,730 arithmetic source vectors, and [932 actual host calls with saved replay](validation/native-ext2-regular-fd-seek-owner-v1-enumeration-20261222/host-r1/README.md) | Exclusive ordinary buffers; 15 continuous allocation histories |
-| Direct ext2 read and pread64 | [34-function HIA provider](docs/native-ext2-regular-read-owner-v1.md), 689 complete-buffer goldens, 48 model lifecycle steps, and seven actual-entry source tests | Standalone provider; dispatcher routing and native host validation follow |
+| Direct ext2 read and pread64 | [Fresh seven-object graph and eleven export stacks](validation/native-ext2-regular-read-owner-v1-20261222/objects-r1/README.md), [1,669 actual host calls and saved replay](validation/native-ext2-regular-read-owner-v1-enumeration-20261222/host-r1/README.md) | Standalone export; 17 continuous allocation histories |
+| Descriptor read/pread dispatch | [128-function routed owner](docs/native-ext2-regular-fd-read-dispatch-v1.md), [14 source/model tests](validation/native-ext2-regular-fd-read-dispatch-v1-20261222/models-r1/README.md), 1,333 actual dispatch IR paths and 905 selector vectors | Source checks complete; changed-graph compilation and native validation follow |
 
 The regular-fstat graph uses six objects, 16 ABI records, six declared
 relocations, and ten exports. Its maximum standalone stack requirement is
@@ -46,6 +48,23 @@ publishing output. Successful read advances the shared cursor exactly once;
 pread64 preserves the complete context. Independent logical byte fixtures
 cover three block geometries, all pointer-tree levels, sparse subtrees,
 cross-block failures, signed-position arithmetic and generation exhaustion.
+
+The standalone read campaign retains all 932 prior regressions and adds
+689 read/pread goldens plus 48 continuous lifecycle steps. It makes 712 actual
+calls to the read entry, including 23 in the two new flows; their other 25 steps
+actually call the original owner setup entries. All 17 flows preserve their
+four allocations through 539 calls. Native and saved modes each bind 351
+actual source inputs; saved replay rechecks every original return with zero
+new subject calls or library loads.
+
+The routed owner replaces two functions and preserves all 126 other complete
+functions. Its whole-source inverse recovers the prior 128-function owner.
+Seven named old expectations are explicitly versioned in the source matrix;
+the five changes inside the 1,669-row matrix preserve every root on refusal.
+The source checks interpret 1,333 dispatcher entries, 678 nested read entries
+and 905 selector values with explicit Python helper boundaries. Its proposed
+seven-object graph adds one read import and relocation. This changed graph
+requires its own compilation, ABI admission and all-export stack result.
 
 Default descriptor/image lifetime, real usercopy, resident whole-image stack
 placement, concurrent ownership and full Linux semantics remain open.
