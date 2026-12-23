@@ -1,0 +1,40 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_time_after64_v1,native_linux_time_before64_v1,native_linux_time_after_eq64_v1,native_linux_time_before_eq64_v1,native_linux_time_in_range64_v1)
+fn native_linux_time_after64_v1(a:u64,b:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64)
+  distance:u64 = int.sub.wrap(b,a)
+  half:u64 = const() {"value":9223372036854775808}
+  answer:bool = compare.ge(distance,half)
+  ret(answer)
+end
+fn native_linux_time_before64_v1(a:u64,b:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64)
+  distance:u64 = int.sub.wrap(a,b)
+  half:u64 = const() {"value":9223372036854775808}
+  answer:bool = compare.ge(distance,half)
+  ret(answer)
+end
+fn native_linux_time_after_eq64_v1(a:u64,b:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64)
+  distance:u64 = int.sub.wrap(a,b)
+  half:u64 = const() {"value":9223372036854775808}
+  answer:bool = compare.lt(distance,half)
+  ret(answer)
+end
+fn native_linux_time_before_eq64_v1(a:u64,b:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64)
+  distance:u64 = int.sub.wrap(b,a)
+  half:u64 = const() {"value":9223372036854775808}
+  answer:bool = compare.lt(distance,half)
+  ret(answer)
+end
+fn native_linux_time_in_range64_v1(a:u64,b:u64,c:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64,c:u64)
+  left_distance:u64 = int.sub.wrap(a,b)
+  right_distance:u64 = int.sub.wrap(c,a)
+  half:u64 = const() {"value":9223372036854775808}
+  after_start:bool = compare.lt(left_distance,half)
+  before_end:bool = compare.lt(right_distance,half)
+  answer:bool = bool.and(after_start,before_end)
+  ret(answer)
+end
