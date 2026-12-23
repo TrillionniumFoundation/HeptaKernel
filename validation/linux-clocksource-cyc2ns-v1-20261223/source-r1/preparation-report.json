@@ -1,0 +1,480 @@
+{
+  "analysis": {
+    "independent_module_imports": {
+      "tests/linux_clocksource_cyc2ns_v1_cases.py": [],
+      "tests/linux_clocksource_cyc2ns_v1_reference.py": [],
+      "tests/linux_clocksource_cyc2ns_v1_text.py": [
+        "json",
+        "re"
+      ]
+    },
+    "interpreter": {
+      "candidate": {
+        "bytes": 13476,
+        "git_blob": "eb5c47d4fda3972517bf62c676fcf30f2bc0f705",
+        "sha256": "11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3"
+      },
+      "complete_forward_equal": true,
+      "complete_inverse_equal": true,
+      "edits": [
+        {
+          "count": 1,
+          "new": "\"\"\"Bounded text interpreter for the clocksource_cyc2ns source, not a compiler.\n\nNo eval/exec, project author import, subprocess, ctypes, object loader or decoder.\nOnly explicit unsigned IR and the single admitted mutable byte view are modeled.\n\"\"\"",
+          "old": "\"\"\"Small bounded text interpreter for this scalar-only source, not a compiler.\n\nNo eval/exec, project author import, subprocess, ctypes, object loader or decoder.\nThe accepted operations are explicit unsigned scalar IR operations only.\n\"\"\""
+        },
+        {
+          "count": 1,
+          "new": "ENTRIES = ((\"native_linux_clocksource_cyc2ns_v1\", \"u64\"),)\nCOUNTERS = {\"parses\": 0, \"calls\": 0, \"returns\": 0, \"steps\": 0, \"stores\": 0}\nSCALAR_LIMITS = {\"u64\": MASK, \"usize\": MASK, \"u8\": 255, \"bool\": 1}",
+          "old": "ENTRIES = ((\"native_linux_clocksource_delta_v1\", \"u64\"),)\nCOUNTERS = {\"parses\": 0, \"calls\": 0, \"returns\": 0, \"steps\": 0}"
+        },
+        {
+          "count": 1,
+          "new": "r\"):(u64|usize|u8|bool|mutbuf)\", field)",
+          "old": "r\"):(u64|bool)\", field)"
+        },
+        {
+          "count": 1,
+          "new": "\"typed scalar or mutable-view parameter\"",
+          "old": "\"typed scalar parameter\""
+        },
+        {
+          "count": 1,
+          "new": "r\")\\(([^)]*)\\) -> \\((u64|bool)\\) effects\\(write,trap\\) entry\\(start\\)\", line)",
+          "old": "r\")\\(([^)]*)\\) -> \\((u64|bool)\\) effects\\(\\) entry\\(start\\)\", line)"
+        },
+        {
+          "count": 1,
+          "new": "require(parameters(params) == ((\"cycles\", \"u64\"), (\"raw_mult\", \"u64\"),\n                                           (\"raw_shift\", \"u64\"), (\"output\", \"mutbuf\")),\n                    \"three raw u64 words and one mutable view\")",
+          "old": "require(parameters(params) == ((\"now\", \"u64\"), (\"last\", \"u64\"),\n                                           (\"mask\", \"u64\"), (\"max_delta\", \"u64\")),\n                    \"four full u64 args\")"
+        },
+        {
+          "count": 1,
+          "new": "require(1 <= len(block[\"lines\"]) <= 64, \"instruction bound\")",
+          "old": "require(1 <= len(block[\"lines\"]) <= 32, \"instruction bound\")"
+        },
+        {
+          "count": 1,
+          "new": "r\"):(u64|usize|u8|bool) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?\", line)",
+          "old": "r\"):(u64|bool) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?\", line)"
+        },
+        {
+          "count": 1,
+          "new": "require(not args and value_type in (\"u64\", \"usize\"), \"word constant\")",
+          "old": "require(not args and value_type == \"u64\", \"u64 constant\")"
+        },
+        {
+          "count": 1,
+          "new": "require(type(value) is int and 0 <= value <= SCALAR_LIMITS[value_type], \"constant range\")",
+          "old": "require(type(value) is int and 0 <= value <= MASK, \"u64 constant range\")"
+        },
+        {
+          "count": 1,
+          "new": "elif operation in (\"int.sub.wrap\", \"int.mul.wrap\", \"int.shr.checked\", \"bit.and\"):",
+          "old": "elif operation in (\"int.sub.wrap\", \"bit.and\"):"
+        },
+        {
+          "count": 1,
+          "new": "elif operation in (\"compare.eq\", \"compare.lt\", \"compare.gt\"):",
+          "old": "elif operation in (\"compare.lt\", \"compare.gt\"):"
+        },
+        {
+          "count": 1,
+          "new": "require(scope[args[0]] == scope[args[1]] and scope[args[0]] in (\"u64\", \"usize\"),\n                                \"same unsigned compare operands\")\n                        value = None\n                    elif operation == \"buffer.len\":\n                        require(annotation is None and value_type == \"usize\" and len(args) == 1\n                                and scope[args[0]] == \"mutbuf\", \"mutable view length\")\n                        value = None\n                    elif operation == \"int.cast\":\n                        require(value_type == \"u8\" and len(args) == 1 and scope[args[0]] == \"u64\",\n                                \"byte truncation\")\n                        require(json.loads(annotation or \"null\") == {\"mode\": \"wrap\"},\n                                \"explicit wrapping cast\")\n                        value = None\n                    else:",
+          "old": "require(all(scope[x] == \"u64\" for x in args), \"unsigned compare operands\")\n                        value = None\n                    else:"
+        },
+        {
+          "count": 1,
+          "new": "                match = re.fullmatch(r\"_ = buffer\\.store\\(([^)]*)\\)\", line)\n                if match:\n                    require(not last, \"store cannot terminate\")\n                    args = arguments(match.group(1))\n                    require(len(args) == 3 and all(x in scope for x in args), \"store arguments\")\n                    require(tuple(scope[x] for x in args) == (\"mutbuf\", \"usize\", \"u8\"),\n                            \"mutable byte store contract\")\n                    instructions.append((\"store\", args))\n                    continue\n                match = re.fullmatch(\n                    \"branch (\" + NAME + \") (\" + NAME",
+          "old": "                match = re.fullmatch(\n                    \"branch (\" + NAME + \") (\" + NAME"
+        },
+        {
+          "count": 1,
+          "new": "def run(functions, entry, cycles, raw_mult, raw_shift, output):\n    words = (cycles, raw_mult, raw_shift)\n    require(all(type(word) is int and 0 <= word <= MASK for word in words),\n            \"three raw input u64 words\")\n    require(type(output) in (bytearray, memoryview), \"mutable output bytes\")\n    view = memoryview(output)\n    require(view.ndim == 1 and view.format == \"B\" and view.c_contiguous and not view.readonly,\n            \"resident writable byte view\")",
+          "old": "def run(functions, entry, *words):\n    require(len(words) == 4, \"four raw input words\")\n    require(all(type(word) is int and 0 <= word <= MASK for word in words),\n            \"raw input u64 words\")"
+        },
+        {
+          "count": 1,
+          "new": "label, supplied = \"start\", (*words, view)\n    trace = []\n    writes = []",
+          "old": "label, supplied = \"start\", tuple(words)\n    trace = []"
+        },
+        {
+          "count": 1,
+          "new": "require(steps <= 256, \"instruction fuel\")",
+          "old": "require(steps <= 64, \"instruction fuel\")"
+        },
+        {
+          "count": 1,
+          "new": "                elif operation == \"int.mul.wrap\":\n                    value = (values[0] * values[1]) & MASK\n                elif operation == \"int.shr.checked\":\n                    require(values[1] < 64, \"checked unsigned shift\")\n                    value = values[0] >> values[1]\n                elif operation == \"bit.and\":\n                    value = values[0] & values[1]\n                elif operation == \"buffer.len\":\n                    value = len(values[0])\n                elif operation == \"int.cast\":\n                    value = values[0] & 255\n                elif operation == \"compare.eq\":\n                    value = int(values[0] == values[1])",
+          "old": "                elif operation == \"bit.and\":\n                    value = values[0] & values[1]"
+        },
+        {
+          "count": 1,
+          "new": "require(type(value) is int and 0 <= value <= SCALAR_LIMITS[value_type],\n                        \"typed scalar result\")",
+          "old": "require(type(value) is int and 0 <= value <= MASK, \"raw scalar result\")"
+        },
+        {
+          "count": 1,
+          "new": "            elif instruction[0] == \"store\":\n                target, offset, octet = (scope[x] for x in instruction[1])\n                require(type(offset) is int and 0 <= offset < len(target), \"checked byte store\")\n                require(type(octet) is int and 0 <= octet <= 255, \"byte value\")\n                target[offset] = octet\n                writes.append((offset, octet))\n                COUNTERS[\"stores\"] += 1\n            elif instruction[0] == \"branch\":",
+          "old": "            elif instruction[0] == \"branch\":"
+        },
+        {
+          "count": 1,
+          "new": "return {\"return\": result, \"blocks\": tuple(trace), \"instructions\": steps,\n                        \"writes\": tuple(writes)}",
+          "old": "return {\"return\": result, \"blocks\": tuple(trace), \"instructions\": steps}"
+        }
+      ],
+      "parent": {
+        "bytes": 10576,
+        "git_blob": "898281b8e0fa1b658c305a270a4d57895ebd4b12",
+        "sha256": "f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e"
+      }
+    },
+    "new_project_imports": 0,
+    "python_files_parsed": 6,
+    "source_counts": {
+      "blocks": 4,
+      "functions": 1,
+      "instructions": 56
+    },
+    "test_methods": [
+      "test_actual_source_semantic_mutants_are_observed",
+      "test_author_complete_identity_abi_and_existing_limits",
+      "test_complete_input_corpus_all_roots_and_canaries",
+      "test_complete_linux_definition_typedef_and_refusal",
+      "test_every_shift_and_high32_alias_contract",
+      "test_independent_wrong_algorithm_witnesses",
+      "test_interpreter_complete_parent_inverse",
+      "test_literal_full_width_goldens_and_signed_data",
+      "test_model_and_interpreter_import_boundaries",
+      "test_parser_rejects_unadmitted_grammar_and_effects",
+      "test_raw_words_and_output_objects_outside_interface_refused",
+      "test_shape_precedes_bad_shift_and_checked_shift_is_bounded",
+      "test_shapes_and_no_write_failure_boundary",
+      "test_small_domain_exhaustive_wide_model"
+    ]
+  },
+  "declared_sources": 22,
+  "finished_time_ns": 1798030731484764043,
+  "inputs": {
+    "compatibility/hia-link-disjoint-toolchain-lock.json": {
+      "bytes": 4436,
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+    },
+    "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json": {
+      "bytes": 2973,
+      "git_blob": "bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500",
+      "mode": 420,
+      "sha256": "bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150"
+    },
+    "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json": {
+      "bytes": 5298,
+      "git_blob": "9de6dd9520106f10184076fedc438be8d8f197f5",
+      "mode": 420,
+      "sha256": "343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c"
+    },
+    "docs/native-linux-clocksource-cyc2ns-v1.md": {
+      "bytes": 7006,
+      "git_blob": "553bdbd844eff25d49d9981e1c745eb745a3ea1e",
+      "mode": 420,
+      "sha256": "2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7"
+    },
+    "src/linux_clocksource_cyc2ns_v1.hepta": {
+      "bytes": 3211,
+      "git_blob": "e750186f18bfbd4c9b5db7e8a6991291c17f4e3e",
+      "mode": 420,
+      "sha256": "9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6"
+    },
+    "src/linux_time64_values_v1.hepta": {
+      "bytes": 19589,
+      "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0",
+      "mode": 420,
+      "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1"
+    },
+    "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt": {
+      "bytes": 86483,
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "mode": 420,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+    },
+    "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt": {
+      "bytes": 3642,
+      "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+      "mode": 420,
+      "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555"
+    },
+    "tests/linux_clocksource_cyc2ns_v1_cases.py": {
+      "bytes": 2777,
+      "git_blob": "ac782f53bba52ea87aa9e17e00136189eead2cd7",
+      "mode": 420,
+      "sha256": "91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9"
+    },
+    "tests/linux_clocksource_cyc2ns_v1_reference.py": {
+      "bytes": 1494,
+      "git_blob": "2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3",
+      "mode": 420,
+      "sha256": "c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531"
+    },
+    "tests/linux_clocksource_cyc2ns_v1_text.py": {
+      "bytes": 13476,
+      "git_blob": "eb5c47d4fda3972517bf62c676fcf30f2bc0f705",
+      "mode": 420,
+      "sha256": "11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3"
+    },
+    "tests/linux_clocksource_delta_v1_text.py": {
+      "bytes": 10576,
+      "git_blob": "898281b8e0fa1b658c305a270a4d57895ebd4b12",
+      "mode": 420,
+      "sha256": "f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e"
+    },
+    "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h": {
+      "bytes": 11900,
+      "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56",
+      "mode": 420,
+      "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97"
+    },
+    "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+      "bytes": 321,
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "mode": 420,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h": {
+      "bytes": 1466,
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "mode": 420,
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+      "bytes": 863,
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "mode": 420,
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+      "bytes": 7039,
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "mode": 420,
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h": {
+      "bytes": 1107,
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "mode": 420,
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+      "bytes": 879,
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "mode": 420,
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+      "bytes": 2035,
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "mode": 420,
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    },
+    "tests/test_linux_clocksource_cyc2ns_v1.py": {
+      "bytes": 27543,
+      "git_blob": "1a2b99a94760fa942e415792258f988a723835a7",
+      "mode": 420,
+      "sha256": "5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021"
+    },
+    "tools/author_linux_clocksource_cyc2ns_v1.py": {
+      "bytes": 19766,
+      "git_blob": "b97fa4f9c8b64f8576873ed9db19149e17f481ba",
+      "mode": 420,
+      "sha256": "d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4"
+    }
+  },
+  "inputs_after": {
+    "compatibility/hia-link-disjoint-toolchain-lock.json": {
+      "bytes": 4436,
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+    },
+    "compatibility/native-linux-clocksource-cyc2ns-v1-abi.json": {
+      "bytes": 2973,
+      "git_blob": "bb6b38d8b9ecb3ebb8f195247ce8ba5a63d53500",
+      "mode": 420,
+      "sha256": "bed9b165a1c7ca5e3105d56f7239d6a3ddb829426d9e7e2d09b589cdce4a4150"
+    },
+    "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json": {
+      "bytes": 5298,
+      "git_blob": "9de6dd9520106f10184076fedc438be8d8f197f5",
+      "mode": 420,
+      "sha256": "343a88812d559157e098a84ea0af85ebce3179e8f7f2ab6db3786bdce74cb14c"
+    },
+    "docs/native-linux-clocksource-cyc2ns-v1.md": {
+      "bytes": 7006,
+      "git_blob": "553bdbd844eff25d49d9981e1c745eb745a3ea1e",
+      "mode": 420,
+      "sha256": "2c706f54639f1af80ccc184c8e31cf58e9e621b1b1cd6f1fe68873a164796bd7"
+    },
+    "src/linux_clocksource_cyc2ns_v1.hepta": {
+      "bytes": 3211,
+      "git_blob": "e750186f18bfbd4c9b5db7e8a6991291c17f4e3e",
+      "mode": 420,
+      "sha256": "9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6"
+    },
+    "src/linux_time64_values_v1.hepta": {
+      "bytes": 19589,
+      "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0",
+      "mode": 420,
+      "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1"
+    },
+    "tests/fixtures/linux_ktime_units_v1/generate_hia_selfhost.py.txt": {
+      "bytes": 86483,
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "mode": 420,
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+    },
+    "tests/fixtures/linux_ktime_units_v1/hia_selfhost_signed.py.txt": {
+      "bytes": 3642,
+      "git_blob": "d831a704c6e21eb9d2bcf145d18a229c53916b5d",
+      "mode": 420,
+      "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555"
+    },
+    "tests/linux_clocksource_cyc2ns_v1_cases.py": {
+      "bytes": 2777,
+      "git_blob": "ac782f53bba52ea87aa9e17e00136189eead2cd7",
+      "mode": 420,
+      "sha256": "91b257542cd6a6571185f8399fb39f9c871837acee6b4a70146d98c7b5bad6b9"
+    },
+    "tests/linux_clocksource_cyc2ns_v1_reference.py": {
+      "bytes": 1494,
+      "git_blob": "2b2b75b8ad445206f80c24199ac2b85fd0a4c5c3",
+      "mode": 420,
+      "sha256": "c44ada1071d18ce5e3ef03c1dd4abb05eced3a742fda0ab2cbf3f432cd8aa531"
+    },
+    "tests/linux_clocksource_cyc2ns_v1_text.py": {
+      "bytes": 13476,
+      "git_blob": "eb5c47d4fda3972517bf62c676fcf30f2bc0f705",
+      "mode": 420,
+      "sha256": "11197b8afd8f6808f70814048968fc4f294ba4065e7e9ae6c8af6434395cc5c3"
+    },
+    "tests/linux_clocksource_delta_v1_text.py": {
+      "bytes": 10576,
+      "git_blob": "898281b8e0fa1b658c305a270a4d57895ebd4b12",
+      "mode": 420,
+      "sha256": "f220c5fa5038b0608c516ea14549bebf284ffcc69775be6c7fdcb13835a8266e"
+    },
+    "tests/linux_reference/clocksource_cyc2ns_locked/include/linux/clocksource.h": {
+      "bytes": 11900,
+      "git_blob": "283d7297aa79bf48aafa4c21b3b178f491963c56",
+      "mode": 420,
+      "sha256": "1ee6bfd650f9a7daa0fd566336860a525338046eb9ffa46ebc5762dbf8ce4d97"
+    },
+    "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+      "bytes": 321,
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "mode": 420,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h": {
+      "bytes": 1466,
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "mode": 420,
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h": {
+      "bytes": 863,
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "mode": 420,
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    "tests/linux_reference/ktime_units_locked/include/linux/types.h": {
+      "bytes": 7039,
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "mode": 420,
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h": {
+      "bytes": 1107,
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "mode": 420,
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h": {
+      "bytes": 879,
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "mode": 420,
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h": {
+      "bytes": 2035,
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "mode": 420,
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    },
+    "tests/test_linux_clocksource_cyc2ns_v1.py": {
+      "bytes": 27543,
+      "git_blob": "1a2b99a94760fa942e415792258f988a723835a7",
+      "mode": 420,
+      "sha256": "5903ad759cebc5779eee29d791b295cec3b366c4c2b49075933693b18583b021"
+    },
+    "tools/author_linux_clocksource_cyc2ns_v1.py": {
+      "bytes": 19766,
+      "git_blob": "b97fa4f9c8b64f8576873ed9db19149e17f481ba",
+      "mode": 420,
+      "sha256": "d7533a149f8b116c2a5ad5242c13557c2c4fedcc52c8a64e99e5f4c382f647c4"
+    }
+  },
+  "metadata_after": {
+    "/home/qian-qi/.heptakernel-active-6caa/linux-clocksource-cyc2ns-v1-source-r1/candidate-source-bundle.json": {
+      "bytes": 246027,
+      "git_blob": "c26b61b6abdc6e69d8c4f3bd006fc5d8cd5c79c8",
+      "mode": 432,
+      "sha256": "42b9cd4a8ae04a0fb35cc15352506edabb05c5cdfe1f4c962c242f85c7489e17"
+    },
+    "/home/qian-qi/.heptakernel-active-6caa/linux-clocksource-cyc2ns-v1-source-r1/prepare-and-check.py": {
+      "bytes": 20263,
+      "git_blob": "68fae83ee141ccf5917402c620e4decc94d6a737",
+      "mode": 432,
+      "sha256": "651ec67945de30653d394d2e3d9cdda55cff7ccb14dbc9b02f18fa00ce9be74d"
+    },
+    "/home/qian-qi/.heptakernel-active-6caa/linux-clocksource-cyc2ns-v1-source-r1/selection.json": {
+      "bytes": 25921,
+      "git_blob": "be90985e04e3f3bb6862f19306013fcc883bf0c5",
+      "mode": 432,
+      "sha256": "ca2c27353f6bcf2a1f484aad9daf6101108573b0d457abcb13edad060315597b"
+    }
+  },
+  "metadata_before": {
+    "/home/qian-qi/.heptakernel-active-6caa/linux-clocksource-cyc2ns-v1-source-r1/candidate-source-bundle.json": {
+      "bytes": 246027,
+      "git_blob": "c26b61b6abdc6e69d8c4f3bd006fc5d8cd5c79c8",
+      "mode": 432,
+      "sha256": "42b9cd4a8ae04a0fb35cc15352506edabb05c5cdfe1f4c962c242f85c7489e17"
+    },
+    "/home/qian-qi/.heptakernel-active-6caa/linux-clocksource-cyc2ns-v1-source-r1/prepare-and-check.py": {
+      "bytes": 20263,
+      "git_blob": "68fae83ee141ccf5917402c620e4decc94d6a737",
+      "mode": 432,
+      "sha256": "651ec67945de30653d394d2e3d9cdda55cff7ccb14dbc9b02f18fa00ce9be74d"
+    },
+    "/home/qian-qi/.heptakernel-active-6caa/linux-clocksource-cyc2ns-v1-source-r1/selection.json": {
+      "bytes": 25921,
+      "git_blob": "be90985e04e3f3bb6862f19306013fcc883bf0c5",
+      "mode": 432,
+      "sha256": "ca2c27353f6bcf2a1f484aad9daf6101108573b0d457abcb13edad060315597b"
+    }
+  },
+  "qualification": {
+    "decoders": 0,
+    "gates": 0,
+    "guests": 0,
+    "hia_compilers": 0,
+    "native_calls": 0,
+    "project_imports": 0,
+    "source_tests": 0,
+    "subject_loads": 0
+  },
+  "schema": "heptakernel.clocksource-cyc2ns-source-preparation.v1",
+  "source_root": "/home/qian-qi/.heptakernel-active-6caa/linux-clocksource-cyc2ns-v1-source-r1/HeptaKernel",
+  "started_time_ns": 1798030731414606144,
+  "status": "PREPARED"
+}

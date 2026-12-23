@@ -1,0 +1,94 @@
+{
+  "admission_order": [
+    "exact output length 8",
+    "normalized shift <64",
+    "wrapped multiply",
+    "logical shift",
+    "eight byte stores"
+  ],
+  "commit": "Admission-before-write under stable resident mappings; eight byte stores are not a hardware-atomic transaction.",
+  "default_runtime_integrated": false,
+  "export_count": 1,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_clocksource_cyc2ns_v1",
+      "parameter_codes": [
+        1,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "cycles:u64",
+        "raw_mult:u64",
+        "raw_shift:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "All raw u64 cycles, raw_mult and raw_shift words, plus one valid resident mutable byte view.",
+  "large_cycle_scope": "The fixed Linux comment recommends relative cycle deltas to avoid overflow; this value helper retains unsigned wrap for every admitted raw input.",
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json"
+  },
+  "linux_result_encoding": "The complete result bit pattern of the selected Linux s64 return, with no signed errno interpretation.",
+  "linux_source_lock": "compatibility/native-linux-clocksource-cyc2ns-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "normalization": {
+    "mult": "raw_mult modulo 2^32",
+    "shift": "raw_shift modulo 2^32"
+  },
+  "output": {
+    "byte_order": "little",
+    "bytes": 8,
+    "failure_errno": -22,
+    "failure_return_u64": "18446744073709551594",
+    "layout": [
+      {
+        "bytes": 8,
+        "name": "nanoseconds_s64_bits",
+        "offset": 0
+      }
+    ],
+    "success_status": 0
+  },
+  "preconditions": [
+    "The complete mutable view is resident and exclusively owned for the call.",
+    "No concurrent mutation, physical memory fault, usercopy, or pointer admission is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "source_only"
+  },
+  "schema": "heptakernel.native-linux-clocksource-cyc2ns-v1-abi.v1",
+  "semantics": "Write ((cycles * (raw_mult modulo 2^32)) modulo 2^64) logically shifted by (raw_shift modulo 2^32).",
+  "source": "src/linux_clocksource_cyc2ns_v1.hepta",
+  "source_counts": {
+    "blocks": 4,
+    "functions": 1,
+    "instructions": 56
+  },
+  "source_identity": {
+    "bytes": 3211,
+    "git_blob": "e750186f18bfbd4c9b5db7e8a6991291c17f4e3e",
+    "sha256": "9bf22d6e01e0fc6b70f6c8f1b9ef84989212a9b5bf7f1dcdcce7cd652bfdaec6"
+  }
+}

@@ -1,0 +1,64 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_clocksource_cyc2ns_v1)
+fn native_linux_clocksource_cyc2ns_v1(cycles:u64,raw_mult:u64,raw_shift:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(cycles:u64,raw_mult:u64,raw_shift:u64,output:mutbuf)
+  output_length:usize = buffer.len(output)
+  output_extent:usize = const() {"value":8}
+  shape_valid:bool = compare.eq(output_length,output_extent)
+  branch shape_valid check_shift(cycles,raw_mult,raw_shift,output) invalid()
+block check_shift(check_cycles:u64,check_mult:u64,check_shift_value:u64,check_output:mutbuf)
+  u32_mask:u64 = const() {"value":4294967295}
+  multiplier:u64 = bit.and(check_mult,u32_mask)
+  shift:u64 = bit.and(check_shift_value,u32_mask)
+  word_bits:u64 = const() {"value":64}
+  shift_valid:bool = compare.lt(shift,word_bits)
+  branch shift_valid publish(check_cycles,multiplier,shift,check_output) invalid()
+block publish(publish_cycles:u64,publish_mult:u64,publish_shift:u64,publish_output:mutbuf)
+  product:u64 = int.mul.wrap(publish_cycles,publish_mult)
+  result:u64 = int.shr.checked(product,publish_shift)
+  address_0:usize = const() {"value":0}
+  byte_shift_0:u64 = const() {"value":0}
+  shifted_0:u64 = int.shr.checked(result,byte_shift_0)
+  octet_0:u8 = int.cast(shifted_0) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_0,octet_0)
+  address_1:usize = const() {"value":1}
+  byte_shift_1:u64 = const() {"value":8}
+  shifted_1:u64 = int.shr.checked(result,byte_shift_1)
+  octet_1:u8 = int.cast(shifted_1) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_1,octet_1)
+  address_2:usize = const() {"value":2}
+  byte_shift_2:u64 = const() {"value":16}
+  shifted_2:u64 = int.shr.checked(result,byte_shift_2)
+  octet_2:u8 = int.cast(shifted_2) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_2,octet_2)
+  address_3:usize = const() {"value":3}
+  byte_shift_3:u64 = const() {"value":24}
+  shifted_3:u64 = int.shr.checked(result,byte_shift_3)
+  octet_3:u8 = int.cast(shifted_3) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_3,octet_3)
+  address_4:usize = const() {"value":4}
+  byte_shift_4:u64 = const() {"value":32}
+  shifted_4:u64 = int.shr.checked(result,byte_shift_4)
+  octet_4:u8 = int.cast(shifted_4) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_4,octet_4)
+  address_5:usize = const() {"value":5}
+  byte_shift_5:u64 = const() {"value":40}
+  shifted_5:u64 = int.shr.checked(result,byte_shift_5)
+  octet_5:u8 = int.cast(shifted_5) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_5,octet_5)
+  address_6:usize = const() {"value":6}
+  byte_shift_6:u64 = const() {"value":48}
+  shifted_6:u64 = int.shr.checked(result,byte_shift_6)
+  octet_6:u8 = int.cast(shifted_6) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_6,octet_6)
+  address_7:usize = const() {"value":7}
+  byte_shift_7:u64 = const() {"value":56}
+  shifted_7:u64 = int.shr.checked(result,byte_shift_7)
+  octet_7:u8 = int.cast(shifted_7) {"mode":"wrap"}
+  _ = buffer.store(publish_output,address_7,octet_7)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
