@@ -11,7 +11,7 @@ TIME64_PREDICATES_PROTECTED_REPLAY ?= $(TIME64_NATIVE_WORK)/predicates-protected
 .PHONY: check-linux-time64-native-controls restore-linux-time64-native-tools test-linux-time64-values-source test-linux-time64-arithmetic-source test-linux-time64-timeval-source test-linux-time64-calendar-source test-linux-time64-predicates-source build-linux-time64-native run-linux-time64-native verify-linux-time64-native
 .PHONY: check-linux-time64-alias-controls qualify-linux-time64-alias verify-linux-time64-alias
 .PHONY: check-linux-time64-predicates-protected-controls qualify-linux-time64-predicates-protected verify-linux-time64-predicates-protected
-.PHONY: test-linux-time64-jiffies-source test-linux-time64-ktime-source
+.PHONY: test-linux-time64-jiffies-source test-linux-time64-ktime-source test-linux-time64-ktime_scalars-source
 
 define time64_alias_logged
 	@set -eu; umask 077; \
@@ -139,6 +139,9 @@ test-linux-time64-ktime-source:
 	$(call time64_alias_logged,ktime-observer-controls,tests/test_linux_ktime_units_native.py)
 	$(call time64_alias_logged,ktime-linux-reference,tests/test_linux_ktime_units_linux_reference.py --output "$(TIME64_NATIVE_WORK)/ktime-linux-reference")
 	$(call time64_alias_logged,ktime-source,tests/test_author_linux_ktime_units_v1.py)
+
+test-linux-time64-ktime_scalars-source:
+	$(call time64_alias_logged,ktime-scalars-source,tools/run_linux_ktime_scalars_v1_checks.py --root "$(CURDIR)" --output "$(TIME64_NATIVE_WORK)/ktime-scalars-source")
 
 build-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py build --component "$(TIME64_NATIVE_COMPONENT)" --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-build"
