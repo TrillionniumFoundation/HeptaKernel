@@ -64,6 +64,19 @@ No project module, model, compiler, decoder, loader or subject was executed
 during this readback. The transfer URL, download request and private transfer
 job are excluded from the published material.
 
+## Independent complete-data review
+
+The [independent reader and full reviewer capsule](../ci-4f-readback-r1/README.md)
+now also pass against this exact original artifact. Root compared the two
+independent indices for all 415 members: every byte count, SHA-256, Git identity,
+CRC and original ZIP mode agrees. All 99 source records also agree with the
+fixed candidate. The independent reader matches every native return and all
+78,560 journal events to the retained source and synthetic records, checks all
+three ABI/export records and complete guards, and confirms the original saved
+rechecks without new calls. Its initial failed single-record gate-header
+assumption and the exact two-edit R2 correction remain available with complete
+original process records. The review adds no native execution or count credit.
+
 ## Same-candidate regression
 
 The separate

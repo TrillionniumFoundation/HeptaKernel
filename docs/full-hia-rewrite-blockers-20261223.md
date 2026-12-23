@@ -207,8 +207,9 @@ its stable nanosecond metadata retains its original precision.
 The [limits native adapter source increment](../validation/native-linux-clocksource-limits-v1-20261223/native-adapter-source-r1/README.md)
 passes 14 independent data controls, retaining all 4,910 original cases, complete
 scalar words and both little-endian u64 output fields. Its 31-file source set
-remains unchanged. The prospective 39,280-call native campaign is still a plan;
-1,936 scalar repetitions carry no physical buffer-alignment coverage.
+remains unchanged. At that adapter stage, the 39,280-call native campaign remained planned;
+the exact `4f0725a2` native result and independent readback are recorded below.
+Its 1,936 scalar repetitions carry no physical buffer-alignment coverage.
 The full adapter capsule preserves 214 members and 5,276,133 payload bytes,
 including all original records and the first archival-reader failure; every
 member has complete byte/mode readback. Packaging adds no test or native calls.
@@ -234,6 +235,17 @@ same-candidate elapsed workflow pass. The complete original limits ZIP retains
 78,560 journal records, source/build inputs and original reports. All members
 were read back as data without additional native execution. The separate
 elapsed job again passes 50,118 actual calls and 50,118 saved rechecks.
+
+The [independent limits native readback](../validation/native-linux-clocksource-limits-v1-20261223/ci-4f-readback-r1/README.md)
+independently checks every one of the 415 original ZIP members, all 99 source
+inputs, nine qualified tool files, three complete ABI records and all 39,280
+native and saved observations. Its full 78,560-event journal comparison retains
+case order and all 3,119,216 root/guard bytes. Reader R1's actual failed tuple
+assumption is preserved; R2 corrects that assumption to the three original ABI
+records and passes with zero new project or machine execution. The complete
+99-member reviewer capsule retains six original process histories and the
+public root reader's 13 files, with complete byte/mode readback. Original native
+counts are not increased by this independent data review.
 
 The complete limits source capsule preserves 885 members and 109,970,665
 payload bytes: all 196 current inputs and snapshots, both original parent input
