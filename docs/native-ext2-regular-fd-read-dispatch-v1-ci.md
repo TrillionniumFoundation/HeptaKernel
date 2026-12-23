@@ -47,11 +47,15 @@ execution PASS.
 The existing Make entry points remain documented in
 [native-ext2-regular-fd-read-dispatch-v1-build.md](native-ext2-regular-fd-read-dispatch-v1-build.md)
 and implemented by `tools/ext2_regular_fd_read_dispatch_v1.mk`.
-This source increment does not change that Make fragment, the build guide,
-or a workflow. The prior
-`.github/workflows/native-ext2-dir-fd-stat-enumeration-v1.yml` is an explicit
-historical input. It is not a trigger for this driver. No future or missing
-workflow is required by this three-file increment.
+The ordinary workflow
+`.github/workflows/native-ext2-regular-fd-read-dispatch-v1.yml` runs this driver
+on matching main pushes and pull requests. Its path filters contain every
+declared CI input and the workflow itself. It uses read-only repository
+permissions and preserves available evidence on failure. There is no manual
+dispatch trigger. The prior
+`.github/workflows/native-ext2-dir-fd-stat-enumeration-v1.yml` remains an explicit
+historical input; both complete workflow sources belong to the captured
+input set. The Make fragment and build guide remain unchanged.
 
 ## Ordered commands and boundaries
 
@@ -179,7 +183,7 @@ static closure, stage plan, report contract, and campaign/archive schema.
 Two new functions read literal model dependencies and validate distinct
 lifecycle cohorts. The archive function changes only its report schema string.
 
-## Offline controls and later workflow envelope
+## Offline controls and workflow envelope
 
 `tests/test_ext2_regular_fd_read_dispatch_v1_ci.py` uses explicitly synthetic
 report dictionaries to test admission boundaries. It rejects old 509- and
@@ -193,10 +197,11 @@ controls are not native HIA, graph builds, or guest evidence.
 The nine command budgets sum to 5,760 seconds. Six original Git commands add
 at most 360 seconds, for 6,120 seconds (102 minutes) before orchestration
 overhead. The historical 90-minute campaign step is therefore not a sufficient
-outer bound for this new driver. A later, separately reviewed workflow can use
+outer bound for this new driver. The ordinary workflow uses
 a 110-minute campaign step, a 20-minute always-run archive step, and a 140-minute
-job to leave ten minutes for checkout/setup. This document proposes that
-envelope; this source increment does not change triggers or launch a workflow.
+job, leaving ten minutes for checkout, setup, and artifact upload. Complete
+offline source controls qualify this configuration separately from any
+actual GitHub campaign result.
 
 Actual run qualification belongs to immutable command/status/raw-stream
 receipts. Previously completed native or saved batches retain their own

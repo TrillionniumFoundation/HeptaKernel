@@ -26,6 +26,7 @@ SELF = "tools/run_ext2_regular_fd_read_dispatch_v1_ci.py"
 SOURCE_TEST = "tests/test_ext2_regular_fd_read_dispatch_v1_ci.py"
 MAKE = "tools/ext2_regular_fd_read_dispatch_v1.mk"
 WORKFLOW = ".github/workflows/native-ext2-dir-fd-stat-enumeration-v1.yml"
+CURRENT_WORKFLOW = ".github/workflows/native-ext2-regular-fd-read-dispatch-v1.yml"
 DOC = "docs/native-ext2-regular-fd-read-dispatch-v1-ci.md"
 BUILD_GUIDE = "docs/native-ext2-regular-fd-read-dispatch-v1-build.md"
 ORIGINAL_DRIVER = "tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py"
@@ -39,7 +40,7 @@ REQUIRED_HOST_INPUTS = (
  "tests/test_ext2_regular_read_owner_v1_enumeration.py",
  "tests/ext2_regular_read_owner_v1_enumeration_reference.py")
 EXTRA_INPUTS = (RUNNER, AUTHOR, AUTHOR_TEST, MODEL_TEST, SELF, SOURCE_TEST, MAKE,
- WORKFLOW, DOC, BUILD_GUIDE, ORIGINAL_DRIVER, ORIGINAL_TESTS, "Makefile",
+ WORKFLOW, CURRENT_WORKFLOW, DOC, BUILD_GUIDE, ORIGINAL_DRIVER, ORIGINAL_TESTS, "Makefile",
  "tools/runtime_build_processes.py", CAPSULE, MANIFEST)
 STAGE_TIMEOUTS = {"author":120, "author-controls":180, "dispatch-model-controls":180,
  "ci-controls":180, "source":600, "restore":300, "build":1800,
