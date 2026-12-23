@@ -486,6 +486,55 @@ COMPONENTS = {
     ],
     "expected_tests": 24,
     "source_commit": "a55480689d0832770c4980458c73572db2f70c87"
+  },
+  "jiffies_to_units_hz": {
+    "tests": [
+      [
+        "tests/test_linux_jiffies_to_units_hz_v1.py",
+        "JiffiesToUnitsHzControls",
+        26
+      ]
+    ],
+    "expected_vectors": 41121,
+    "text_module": "linux_jiffies_to_units_hz_v1_text",
+    "evidence_env": None,
+    "evidence_kind": "jiffies_word_units_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-jiffies-to-units-hz-v1-abi.json",
+      "compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json",
+      "src/linux_jiffies_to_units_hz_v1.hepta",
+      "tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1_text.py.txt",
+      "tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1.hepta.txt",
+      "tests/fixtures/linux_jiffies_to_units_hz_v1/literal_goldens.py.txt",
+      "tests/linux_jiffies_to_units_hz_v1_cases.py",
+      "tests/linux_jiffies_to_units_hz_v1_reference.py",
+      "tests/linux_jiffies_to_units_hz_v1_text.py",
+      "tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h",
+      "tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h",
+      "tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc",
+      "tests/linux_reference/jiffies_word_units_locked/include/linux/const.h",
+      "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h",
+      "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h",
+      "tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h",
+      "tests/linux_reference/jiffies64_locked/include/linux/jiffies.h",
+      "tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/ktime_units_locked/include/vdso/time64.h",
+      "tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h",
+      "tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h",
+      "tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h",
+      "tests/linux_reference/time64_locked/kernel/time/time.c",
+      "tests/test_linux_jiffies_to_units_hz_v1.py",
+      "tools/author_linux_jiffies_to_units_hz_v1.py"
+    ],
+    "expected_tests": 26,
+    "source_commit": "f4a25a980225b6d547997b8a94a15721dca0a9e7"
   }
 }
 SOURCE_PIN_TABLE = {
@@ -1514,6 +1563,96 @@ SOURCE_PIN_TABLE = {
     "git_blob": "7a867c69c7ed1e83227aa244c14ce313ece79ce9",
     "mode": 420,
     "sha256": "51cc8766c58af908985756cffd3bbf2fe8b2276d8b61ea54ac6b62b4f53a9b0f"
+  },
+  "compatibility/native-linux-jiffies-to-units-hz-v1-abi.json": {
+    "bytes": 5255,
+    "git_blob": "388d3fe173003377834d53c128dc4e29111c21ee",
+    "mode": 420,
+    "sha256": "ef5f318a0828601ee2c50bbce1b29ed412e9ae3c4f99c7c58b831b881c2ffa33"
+  },
+  "compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json": {
+    "bytes": 13473,
+    "git_blob": "3ad41174c72dbb93807916e1090c07c7c69b0146",
+    "mode": 420,
+    "sha256": "045f91813e7cfd79c3db435a747f97bc8ee60b9d81e59791f1423b0b69e6af99"
+  },
+  "src/linux_jiffies_to_units_hz_v1.hepta": {
+    "bytes": 10396,
+    "git_blob": "66c33fef78d1fc1949d931f386ec3ebab6e45eb2",
+    "mode": 420,
+    "sha256": "c6362adbc9cb1a561d852b7a4a553fd9bf3133415fe00a13db7ba291daf16010"
+  },
+  "tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1_text.py.txt": {
+    "bytes": 19108,
+    "git_blob": "42a0088ad9f8fa7f2ed2edf20b4c9f1c606bce7a",
+    "mode": 420,
+    "sha256": "b3b94e736e161eda8f8675cc1fe7d6bea6525988fd44a4279e2ae2fe72c9e73f"
+  },
+  "tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1.hepta.txt": {
+    "bytes": 9160,
+    "git_blob": "1de5eafa37dec2cf0e469acf5f3150604cfda6a1",
+    "mode": 420,
+    "sha256": "4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85"
+  },
+  "tests/fixtures/linux_jiffies_to_units_hz_v1/literal_goldens.py.txt": {
+    "bytes": 5646,
+    "git_blob": "45d70d1ad4fdbe4d3c904d6ce62af2a6a2aceb47",
+    "mode": 420,
+    "sha256": "022d17d318405e108c36023a64b1f65c8792e69582feb9776b2cbd2fa847e5c5"
+  },
+  "tests/linux_jiffies_to_units_hz_v1_cases.py": {
+    "bytes": 3372,
+    "git_blob": "86a08d63960f688c515b624fe2e3882989ebf7e5",
+    "mode": 420,
+    "sha256": "48df6f273f6e927ead50c218c8558b5a5e513c0af13836af9a95216972b927ba"
+  },
+  "tests/linux_jiffies_to_units_hz_v1_reference.py": {
+    "bytes": 1982,
+    "git_blob": "d16e8cea9355136aabf33a099fc04dab24478830",
+    "mode": 420,
+    "sha256": "fd6bbd805cb35bc5c6257d27b1a356b44c9acafca34a934f9a91c38d4d056ecb"
+  },
+  "tests/linux_jiffies_to_units_hz_v1_text.py": {
+    "bytes": 19284,
+    "git_blob": "e7c0030b1d7ea41e99f450ff192151956df927ff",
+    "mode": 420,
+    "sha256": "65756ca656f261fb3b647604268c97e10dcdd9171a3d77d1d2ffa4ce5a3c1e23"
+  },
+  "tests/linux_reference/jiffies_word_units_locked/include/linux/const.h": {
+    "bytes": 100,
+    "git_blob": "81b8aae5a8559c9fabf0665c48d8e8659db4f239",
+    "mode": 420,
+    "sha256": "17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf"
+  },
+  "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h": {
+    "bytes": 2185,
+    "git_blob": "565f309b9df8b158b8c5f91ccec25b55e957480d",
+    "mode": 420,
+    "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855"
+  },
+  "tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h": {
+    "bytes": 209,
+    "git_blob": "fadf2db71fe8a4d2056fc90365b86d1a82f76ce1",
+    "mode": 420,
+    "sha256": "a569645840e482111fdfb6830bbb8336934bad5c1a7d939c17898d97e108a02f"
+  },
+  "tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h": {
+    "bytes": 196,
+    "git_blob": "94b385ad438d3c0e1f120c89a9147cdbac1166b3",
+    "mode": 420,
+    "sha256": "063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490"
+  },
+  "tests/test_linux_jiffies_to_units_hz_v1.py": {
+    "bytes": 66117,
+    "git_blob": "661b987eb18e0cbe6d0e0bdc5d553ae0f816997d",
+    "mode": 420,
+    "sha256": "bfd23176efb791fd93467f05c5b1f875a0239e7ceefff60d7c0a0c3ab2bc85c8"
+  },
+  "tools/author_linux_jiffies_to_units_hz_v1.py": {
+    "bytes": 48059,
+    "git_blob": "16f8f4081c922cb89eeef0cef589d1c2e28c4298",
+    "mode": 420,
+    "sha256": "2cfeaa9e4af54748a9d0a0cef533a9b82fd3da78b93794da17f1bf030838bf83"
   }
 }
 
@@ -1707,6 +1846,23 @@ def jiffies64_units_evidence(namespaces, config, text_module):
     return vectors, evidence, counters
 
 
+def jiffies_word_units_evidence(namespaces, config, text_module):
+    """Retain all seven original lists and raw counters; do not replay a model."""
+    model = namespaces.get(config["tests"][-1][0], {})
+    vectors = model.get("CORPUS_OBSERVATIONS", [])
+    evidence = {
+        "goldens": model.get("GOLDEN_OBSERVATIONS", []),
+        "mutants": model.get("MUTANT_OBSERVATIONS", []),
+        "gcd": model.get("GCD_OBSERVATIONS", []),
+        "divider": model.get("DIVIDER_OBSERVATIONS", []),
+        "properties": model.get("PROPERTY_OBSERVATIONS", []),
+        "parser": model.get("PARSER_OBSERVATIONS", []),
+        "scope": "Original supplied-HZ LP64 jiffies source/model observations; no replay or new oracle",
+    }
+    counters = {} if text_module is None else dict(text_module.COUNTERS)
+    return vectors, evidence, counters
+
+
 def run_controls(root, output, driver_before, component):
     config = COMPONENTS[component]
     pins = {name: SOURCE_PIN_TABLE[name] for name in config["input_paths"]}
@@ -1855,6 +2011,9 @@ def run_controls(root, output, driver_before, component):
                 namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "jiffies64_units_globals":
             vectors, evidence, interpreter_counters = jiffies64_units_evidence(
+                namespaces, config, sys.modules.get(config["text_module"]))
+        elif config["evidence_kind"] == "jiffies_word_units_globals":
+            vectors, evidence, interpreter_counters = jiffies_word_units_evidence(
                 namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "limits_globals":
             vectors, evidence, interpreter_counters = limits_evidence(

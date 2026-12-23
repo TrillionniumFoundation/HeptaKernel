@@ -209,16 +209,16 @@ SCALARS_ENTRY_PINS = {
     "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 13734,
-    "git_blob": "35f18772c2283ff8fdc3bbeadc685c20d66cd659",
-    "mode": 420,
-    "sha256": "bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b"
+    "bytes": 14011,
+    "sha256": "ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf",
+    "git_blob": "5f26ddc39538bbf81e26433cbcada5bc1b9bedfe",
+    "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 15175,
-    "git_blob": "21d7f50e885fbe9ce042a6f3db03633f5e2561b3",
-    "mode": 420,
-    "sha256": "778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9"
+    "bytes": 16116,
+    "sha256": "2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f",
+    "git_blob": "f1d595401c21a2a1455939ec5a098ecf774a431e",
+    "mode": 420
   }
 }
 SCALARS_MAKE_EDITS = [
@@ -4323,28 +4323,28 @@ CYC_EXTRA_PINS = json.loads(r'''{
 }''')
 CYC_CURRENT_FILES = json.loads(r'''{
   "tests/linux_time64_native.py": {
-    "bytes": 52853,
-    "git_blob": "264d5a949a17af1871b7e170bdc6bec43ea4ed3f",
-    "mode": 420,
-    "sha256": "ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138"
+    "bytes": 53257,
+    "sha256": "806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039",
+    "git_blob": "c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe",
+    "mode": 420
   },
   "tools/run_linux_ktime_leaf_checks.py": {
-    "bytes": 89775,
-    "git_blob": "07dfc489e3992ea0a267e1e7053fad1571e5eeec",
-    "mode": 420,
-    "sha256": "b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498"
+    "bytes": 97426,
+    "sha256": "fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb",
+    "git_blob": "09592abbd72b7137d5a5fd627496f1f9ccbddb4a",
+    "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 13734,
-    "git_blob": "35f18772c2283ff8fdc3bbeadc685c20d66cd659",
-    "mode": 420,
-    "sha256": "bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b"
+    "bytes": 14011,
+    "sha256": "ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf",
+    "git_blob": "5f26ddc39538bbf81e26433cbcada5bc1b9bedfe",
+    "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 15175,
-    "git_blob": "21d7f50e885fbe9ce042a6f3db03633f5e2561b3",
-    "mode": 420,
-    "sha256": "778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9"
+    "bytes": 16116,
+    "sha256": "2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f",
+    "git_blob": "f1d595401c21a2a1455939ec5a098ecf774a431e",
+    "mode": 420
   }
 }''')
 CYC_SYNTHETIC_EVIDENCE = {}
@@ -4997,28 +4997,28 @@ MULT_SOURCE_PINS = json.loads(r'''{
 }''')
 MULT_CURRENT_FILES = json.loads(r'''{
   "tests/linux_time64_native.py": {
-    "bytes": 52853,
-    "git_blob": "264d5a949a17af1871b7e170bdc6bec43ea4ed3f",
-    "mode": 420,
-    "sha256": "ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138"
+    "bytes": 53257,
+    "sha256": "806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039",
+    "git_blob": "c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe",
+    "mode": 420
   },
   "tools/run_linux_ktime_leaf_checks.py": {
-    "bytes": 89775,
-    "git_blob": "07dfc489e3992ea0a267e1e7053fad1571e5eeec",
-    "mode": 420,
-    "sha256": "b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498"
+    "bytes": 97426,
+    "sha256": "fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb",
+    "git_blob": "09592abbd72b7137d5a5fd627496f1f9ccbddb4a",
+    "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 13734,
-    "git_blob": "35f18772c2283ff8fdc3bbeadc685c20d66cd659",
-    "mode": 420,
-    "sha256": "bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b"
+    "bytes": 14011,
+    "sha256": "ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf",
+    "git_blob": "5f26ddc39538bbf81e26433cbcada5bc1b9bedfe",
+    "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 15175,
-    "git_blob": "21d7f50e885fbe9ce042a6f3db03633f5e2561b3",
-    "mode": 420,
-    "sha256": "778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9"
+    "bytes": 16116,
+    "sha256": "2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f",
+    "git_blob": "f1d595401c21a2a1455939ec5a098ecf774a431e",
+    "mode": 420
   },
   "tests/linux_clock_mult_shift_native_cases.py": {
     "bytes": 6956,
@@ -5731,28 +5731,28 @@ LIMITS_SOURCE_PINS = json.loads(r'''{
 }''')
 LIMITS_CURRENT_FILES = json.loads(r'''{
   "tests/linux_time64_native.py": {
-    "bytes": 52853,
-    "git_blob": "264d5a949a17af1871b7e170bdc6bec43ea4ed3f",
-    "mode": 420,
-    "sha256": "ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138"
+    "bytes": 53257,
+    "sha256": "806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039",
+    "git_blob": "c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe",
+    "mode": 420
   },
   "tools/run_linux_ktime_leaf_checks.py": {
-    "bytes": 89775,
-    "git_blob": "07dfc489e3992ea0a267e1e7053fad1571e5eeec",
-    "mode": 420,
-    "sha256": "b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498"
+    "bytes": 97426,
+    "sha256": "fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb",
+    "git_blob": "09592abbd72b7137d5a5fd627496f1f9ccbddb4a",
+    "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 13734,
-    "git_blob": "35f18772c2283ff8fdc3bbeadc685c20d66cd659",
-    "mode": 420,
-    "sha256": "bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b"
+    "bytes": 14011,
+    "sha256": "ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf",
+    "git_blob": "5f26ddc39538bbf81e26433cbcada5bc1b9bedfe",
+    "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 15175,
-    "git_blob": "21d7f50e885fbe9ce042a6f3db03633f5e2561b3",
-    "mode": 420,
-    "sha256": "778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9"
+    "bytes": 16116,
+    "sha256": "2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f",
+    "git_blob": "f1d595401c21a2a1455939ec5a098ecf774a431e",
+    "mode": 420
   },
   "docs/native-linux-clocksource-limits-v1-shared-integration.md": {
     "bytes": 6504,
@@ -6627,28 +6627,28 @@ CLOCKEVENT_SOURCE_PINS = json.loads(r'''{
 }''')
 CLOCKEVENT_CURRENT_FILES = json.loads(r'''{
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 15175,
-    "git_blob": "21d7f50e885fbe9ce042a6f3db03633f5e2561b3",
-    "mode": 420,
-    "sha256": "778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9"
+    "bytes": 16116,
+    "sha256": "2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f",
+    "git_blob": "f1d595401c21a2a1455939ec5a098ecf774a431e",
+    "mode": 420
   },
   "tests/linux_time64_native.py": {
-    "bytes": 52853,
-    "git_blob": "264d5a949a17af1871b7e170bdc6bec43ea4ed3f",
-    "mode": 420,
-    "sha256": "ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138"
+    "bytes": 53257,
+    "sha256": "806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039",
+    "git_blob": "c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe",
+    "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 13734,
-    "git_blob": "35f18772c2283ff8fdc3bbeadc685c20d66cd659",
-    "mode": 420,
-    "sha256": "bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b"
+    "bytes": 14011,
+    "sha256": "ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf",
+    "git_blob": "5f26ddc39538bbf81e26433cbcada5bc1b9bedfe",
+    "mode": 420
   },
   "tools/run_linux_ktime_leaf_checks.py": {
-    "bytes": 89775,
-    "git_blob": "07dfc489e3992ea0a267e1e7053fad1571e5eeec",
-    "mode": 420,
-    "sha256": "b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498"
+    "bytes": 97426,
+    "sha256": "fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb",
+    "git_blob": "09592abbd72b7137d5a5fd627496f1f9ccbddb4a",
+    "mode": 420
   }
 }''')
 CLOCKEVENT_LAUNCHER_CONFIG = json.loads(r'''{
@@ -7740,27 +7740,27 @@ NSECS_ENTRY_PINS = json.loads(r"""{
 }""")
 NSECS_CURRENT_FILES = json.loads(r"""{
   "tests/linux_time64_native.py": {
-    "bytes": 52853,
-    "sha256": "ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138",
-    "git_blob": "264d5a949a17af1871b7e170bdc6bec43ea4ed3f",
+    "bytes": 53257,
+    "sha256": "806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039",
+    "git_blob": "c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe",
     "mode": 420
   },
   "tools/run_linux_ktime_leaf_checks.py": {
-    "bytes": 89775,
-    "sha256": "b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498",
-    "git_blob": "07dfc489e3992ea0a267e1e7053fad1571e5eeec",
+    "bytes": 97426,
+    "sha256": "fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb",
+    "git_blob": "09592abbd72b7137d5a5fd627496f1f9ccbddb4a",
     "mode": 420
   },
   "tools/linux_time64_native.mk": {
-    "bytes": 13734,
-    "sha256": "bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b",
-    "git_blob": "35f18772c2283ff8fdc3bbeadc685c20d66cd659",
+    "bytes": 14011,
+    "sha256": "ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf",
+    "git_blob": "5f26ddc39538bbf81e26433cbcada5bc1b9bedfe",
     "mode": 420
   },
   ".github/workflows/native-linux-time64-values-v1.yml": {
-    "bytes": 15175,
-    "sha256": "778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9",
-    "git_blob": "21d7f50e885fbe9ce042a6f3db03633f5e2561b3",
+    "bytes": 16116,
+    "sha256": "2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f",
+    "git_blob": "f1d595401c21a2a1455939ec5a098ecf774a431e",
     "mode": 420
   },
   "docs/native-linux-nsecs-to-jiffies-hz-v1-shared-integration.md": {
@@ -8456,7 +8456,7 @@ UNITS_WORKFLOW_EDITS = json.loads("[{\"label\":\"add exact new fixture and timec
 UNITS_WORKFLOW_PATH_ADDITIONS = json.loads("[\"tests/fixtures/linux_jiffies64_to_units_hz_v1/**\",\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/**\",\"tests/fixtures/linux_jiffies64_to_units_hz_native_integration/**\",\"tests/linux_reference/jiffies_units_locked/**\"]")
 UNITS_SOURCE_PINS = json.loads("{\"compatibility/hia-link-disjoint-toolchain-lock.json\":{\"bytes\":4436,\"git_blob\":\"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\"mode\":420,\"sha256\":\"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\"},\"compatibility/native-linux-jiffies64-to-units-hz-v1-abi.json\":{\"bytes\":4077,\"git_blob\":\"c6aa0d4d3e21e50fb8cf5e637c416cb85296c298\",\"mode\":420,\"sha256\":\"4fcbc1897f52a617a16da5d55c9c14d2e510128ba2e033f57a9f73220058fb9e\"},\"compatibility/native-linux-jiffies64-to-units-hz-v1-linux-source-lock.json\":{\"bytes\":10596,\"git_blob\":\"2487e0061669826d62dd63ae741a8ca20f99b7b4\",\"mode\":420,\"sha256\":\"3313adf3369f85e2dfb287b52a2d7df0cd42b6b1537edd7b32da5010fa7f1459\"},\"src/linux_jiffies64_to_units_hz_v1.hepta\":{\"bytes\":9160,\"git_blob\":\"1de5eafa37dec2cf0e469acf5f3150604cfda6a1\",\"mode\":420,\"sha256\":\"4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85\"},\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/adapter-whole-inverse.json\":{\"bytes\":16761,\"git_blob\":\"61d37668da3ecf5071189878445081ada8380526\",\"mode\":420,\"sha256\":\"a6a008eec20f6dbe6e121ae63f64281de4001655a3f47f6deb74483c9e512208\"},\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_nsecs_to_jiffies_hz_native_cases.py.txt\":{\"bytes\":8306,\"git_blob\":\"c81c38b02b06603ebdde23c74797a38d2dd795c4\",\"mode\":420,\"sha256\":\"7456d1e3e9aa6cdf973882689d45af814b6b4e9be333137d4f168e1190a3c10c\"},\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt\":{\"bytes\":52435,\"git_blob\":\"37f22aa8a2dc3b56d7ab7691b0bf8def1c8d40c9\",\"mode\":420,\"sha256\":\"9ea45cd65d69205c9e057d5ac19409b3463b85f806a38505062f204b6c9307f9\"},\"tests/fixtures/linux_jiffies64_to_units_hz_v1/linux_nsecs_to_jiffies_hz_v1.hepta.txt\":{\"bytes\":7695,\"git_blob\":\"175bb2f1694e7dce36b582fe8af4c7af4624592a\",\"mode\":420,\"sha256\":\"1fe3eb582a0ab99f56568d0a1141a1bc0d8dc02d6e560fcd7b59830620c3af0b\"},\"tests/fixtures/linux_jiffies64_to_units_hz_v1/linux_nsecs_to_jiffies_hz_v1_text.py.txt\":{\"bytes\":18136,\"git_blob\":\"feaafa1aa086ab9d6e1b30bd8d23f2ac5491bf88\",\"mode\":420,\"sha256\":\"b9cee71b74c326a4dd3e44921e0fec55bcb12bd8b8281ecde86e23c8b855cc6a\"},\"tests/fixtures/linux_jiffies64_to_units_hz_v1/literal_goldens.py.txt\":{\"bytes\":2814,\"git_blob\":\"c800f209829e9c1f1ae20ead4058c63adba9de27\",\"mode\":420,\"sha256\":\"6a70b73ab6cc5b8ba63f25d79d0e1d3c716a0691958483265ae8102cefc4bd1c\"},\"tests/linux_jiffies64_to_units_hz_native_cases.py\":{\"bytes\":9671,\"git_blob\":\"75763598e0eb92ed1a69fed19ef0d7e222d4fbc8\",\"mode\":420,\"sha256\":\"a5d253b4dcaf1775dac0345c48bf70a3e59f329db37016a673aa73d07f8adad0\"},\"tests/linux_jiffies64_to_units_hz_v1_cases.py\":{\"bytes\":3454,\"git_blob\":\"a1b7c34055baf3e6be00cd46a717cb78d6757913\",\"mode\":420,\"sha256\":\"8b9a35986d1227cf82fea22ffee1b3d57adc767f28ecac1a29e73ff32b21c248\"},\"tests/linux_jiffies64_to_units_hz_v1_reference.py\":{\"bytes\":2111,\"git_blob\":\"0270c3a66e604611a83182090260608697c0c9aa\",\"mode\":420,\"sha256\":\"fcd474f70022a0d85d2e2a969befdbd80437421ca9b83b025cb6f690536eba23\"},\"tests/linux_jiffies64_to_units_hz_v1_text.py\":{\"bytes\":19108,\"git_blob\":\"42a0088ad9f8fa7f2ed2edf20b4c9f1c606bce7a\",\"mode\":420,\"sha256\":\"b3b94e736e161eda8f8675cc1fe7d6bea6525988fd44a4279e2ae2fe72c9e73f\"},\"tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h\":{\"bytes\":3113,\"git_blob\":\"8a2d343f977ec788f29104b1fa76c7f3b7576e47\",\"mode\":420,\"sha256\":\"db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb\"},\"tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h\":{\"bytes\":6173,\"git_blob\":\"25e7b4b58dcf55a395b9db72e01f2cd220da58a0\",\"mode\":420,\"sha256\":\"288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9\"},\"tests/linux_reference/jiffies64_locked/include/linux/jiffies.h\":{\"bytes\":21834,\"git_blob\":\"bbd57061802cd090ee65a1458cda4dbf82058c90\",\"mode\":420,\"sha256\":\"71daf643d8911ef1e9eddd08deef497055a75699905336c59d59c77e2f27a650\"},\"tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc\":{\"bytes\":3093,\"git_blob\":\"7ed0e0fb583137f7137f803e4003ccd5a00ec73c\",\"mode\":420,\"sha256\":\"f27a270da894e3019711dda7e44730537db01e94f4838ad56a5cfe6a9ea88000\"},\"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\":{\"bytes\":321,\"git_blob\":\"5d72c84588388793d0d54a21b8252c48af3347d6\",\"mode\":420,\"sha256\":\"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\":{\"bytes\":1466,\"git_blob\":\"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\",\"mode\":420,\"sha256\":\"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\":{\"bytes\":863,\"git_blob\":\"a248545f1e18ca3919a3971fa2df23ec09194807\",\"mode\":420,\"sha256\":\"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\"},\"tests/linux_reference/ktime_units_locked/include/linux/types.h\":{\"bytes\":7039,\"git_blob\":\"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\"mode\":420,\"sha256\":\"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\":{\"bytes\":1107,\"git_blob\":\"fadb3f857f2855db40dca88333d977e6a51b4c11\",\"mode\":420,\"sha256\":\"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\":{\"bytes\":879,\"git_blob\":\"1ed06964257c384b9a8cb0df90a650d043f8f232\",\"mode\":420,\"sha256\":\"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\"},\"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\":{\"bytes\":2035,\"git_blob\":\"48b933938877d95d6c2a412ed2d7b2e62ace2797\",\"mode\":420,\"sha256\":\"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\"},\"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\":{\"bytes\":426,\"git_blob\":\"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\",\"mode\":420,\"sha256\":\"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h\":{\"bytes\":6091,\"git_blob\":\"1e8fb3efbc8ce9099e11f43db6ff3088f1570e46\",\"mode\":420,\"sha256\":\"e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h\":{\"bytes\":11555,\"git_blob\":\"99189410d4bb73dd8ecaf63f998b87ca47d31506\",\"mode\":420,\"sha256\":\"818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4\"},\"tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h\":{\"bytes\":1325,\"git_blob\":\"22ae212f8b28fe0323d3e5b707c09d516a282b83\",\"mode\":420,\"sha256\":\"3fb06f1564244c3ab205abe547072fb4204ad6252a59cc4c2dfd8050fd9bdb75\"},\"tests/linux_reference/time64_locked/kernel/time/time.c\":{\"bytes\":27895,\"git_blob\":\"079ab34f61db66f9c71eb1ac59c7ee54f40d2839\",\"mode\":420,\"sha256\":\"ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e\"},\"tests/test_linux_jiffies64_to_units_hz_native_cases.py\":{\"bytes\":31925,\"git_blob\":\"ef828f7cbdf8922cf96a5063434c6f7ce8abbc3c\",\"mode\":420,\"sha256\":\"a877813955f5a74cb713aba911a951333032f67e6b1e4c327e96d905c0af4072\"},\"tests/test_linux_jiffies64_to_units_hz_v1.py\":{\"bytes\":54436,\"git_blob\":\"064fd75c757fb24319caf51a965ee28cc3314c8d\",\"mode\":420,\"sha256\":\"3b953944880e1be20e9a97e2b40274f858047dadcee64f7b8b04fc7dca189a03\"},\"tools/author_linux_jiffies64_to_units_hz_v1.py\":{\"bytes\":38514,\"git_blob\":\"7a867c69c7ed1e83227aa244c14ce313ece79ce9\",\"mode\":420,\"sha256\":\"51cc8766c58af908985756cffd3bbf2fe8b2276d8b61ea54ac6b62b4f53a9b0f\"}}")
 UNITS_ENTRY_PINS = json.loads("{\"compatibility/hia-link-disjoint-toolchain-lock.json\":{\"bytes\":4436,\"git_blob\":\"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\"mode\":420,\"sha256\":\"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\"},\"compatibility/native-linux-jiffies64-to-units-hz-v1-abi.json\":{\"bytes\":4077,\"git_blob\":\"c6aa0d4d3e21e50fb8cf5e637c416cb85296c298\",\"mode\":420,\"sha256\":\"4fcbc1897f52a617a16da5d55c9c14d2e510128ba2e033f57a9f73220058fb9e\"},\"compatibility/native-linux-jiffies64-to-units-hz-v1-linux-source-lock.json\":{\"bytes\":10596,\"git_blob\":\"2487e0061669826d62dd63ae741a8ca20f99b7b4\",\"mode\":420,\"sha256\":\"3313adf3369f85e2dfb287b52a2d7df0cd42b6b1537edd7b32da5010fa7f1459\"},\"src/linux_jiffies64_to_units_hz_v1.hepta\":{\"bytes\":9160,\"git_blob\":\"1de5eafa37dec2cf0e469acf5f3150604cfda6a1\",\"mode\":420,\"sha256\":\"4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85\"},\"tests/fixtures/linux_jiffies64_to_units_hz_v1/linux_nsecs_to_jiffies_hz_v1.hepta.txt\":{\"bytes\":7695,\"git_blob\":\"175bb2f1694e7dce36b582fe8af4c7af4624592a\",\"mode\":420,\"sha256\":\"1fe3eb582a0ab99f56568d0a1141a1bc0d8dc02d6e560fcd7b59830620c3af0b\"},\"tests/fixtures/linux_jiffies64_to_units_hz_v1/linux_nsecs_to_jiffies_hz_v1_text.py.txt\":{\"bytes\":18136,\"git_blob\":\"feaafa1aa086ab9d6e1b30bd8d23f2ac5491bf88\",\"mode\":420,\"sha256\":\"b9cee71b74c326a4dd3e44921e0fec55bcb12bd8b8281ecde86e23c8b855cc6a\"},\"tests/fixtures/linux_jiffies64_to_units_hz_v1/literal_goldens.py.txt\":{\"bytes\":2814,\"git_blob\":\"c800f209829e9c1f1ae20ead4058c63adba9de27\",\"mode\":420,\"sha256\":\"6a70b73ab6cc5b8ba63f25d79d0e1d3c716a0691958483265ae8102cefc4bd1c\"},\"tests/linux_jiffies64_to_units_hz_v1_cases.py\":{\"bytes\":3454,\"git_blob\":\"a1b7c34055baf3e6be00cd46a717cb78d6757913\",\"mode\":420,\"sha256\":\"8b9a35986d1227cf82fea22ffee1b3d57adc767f28ecac1a29e73ff32b21c248\"},\"tests/linux_jiffies64_to_units_hz_v1_reference.py\":{\"bytes\":2111,\"git_blob\":\"0270c3a66e604611a83182090260608697c0c9aa\",\"mode\":420,\"sha256\":\"fcd474f70022a0d85d2e2a969befdbd80437421ca9b83b025cb6f690536eba23\"},\"tests/linux_jiffies64_to_units_hz_v1_text.py\":{\"bytes\":19108,\"git_blob\":\"42a0088ad9f8fa7f2ed2edf20b4c9f1c606bce7a\",\"mode\":420,\"sha256\":\"b3b94e736e161eda8f8675cc1fe7d6bea6525988fd44a4279e2ae2fe72c9e73f\"},\"tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h\":{\"bytes\":3113,\"git_blob\":\"8a2d343f977ec788f29104b1fa76c7f3b7576e47\",\"mode\":420,\"sha256\":\"db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb\"},\"tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h\":{\"bytes\":6173,\"git_blob\":\"25e7b4b58dcf55a395b9db72e01f2cd220da58a0\",\"mode\":420,\"sha256\":\"288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9\"},\"tests/linux_reference/jiffies64_locked/include/linux/jiffies.h\":{\"bytes\":21834,\"git_blob\":\"bbd57061802cd090ee65a1458cda4dbf82058c90\",\"mode\":420,\"sha256\":\"71daf643d8911ef1e9eddd08deef497055a75699905336c59d59c77e2f27a650\"},\"tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc\":{\"bytes\":3093,\"git_blob\":\"7ed0e0fb583137f7137f803e4003ccd5a00ec73c\",\"mode\":420,\"sha256\":\"f27a270da894e3019711dda7e44730537db01e94f4838ad56a5cfe6a9ea88000\"},\"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\":{\"bytes\":321,\"git_blob\":\"5d72c84588388793d0d54a21b8252c48af3347d6\",\"mode\":420,\"sha256\":\"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\":{\"bytes\":1466,\"git_blob\":\"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\",\"mode\":420,\"sha256\":\"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\":{\"bytes\":863,\"git_blob\":\"a248545f1e18ca3919a3971fa2df23ec09194807\",\"mode\":420,\"sha256\":\"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\"},\"tests/linux_reference/ktime_units_locked/include/linux/types.h\":{\"bytes\":7039,\"git_blob\":\"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\"mode\":420,\"sha256\":\"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\":{\"bytes\":1107,\"git_blob\":\"fadb3f857f2855db40dca88333d977e6a51b4c11\",\"mode\":420,\"sha256\":\"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\":{\"bytes\":879,\"git_blob\":\"1ed06964257c384b9a8cb0df90a650d043f8f232\",\"mode\":420,\"sha256\":\"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\"},\"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\":{\"bytes\":2035,\"git_blob\":\"48b933938877d95d6c2a412ed2d7b2e62ace2797\",\"mode\":420,\"sha256\":\"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\"},\"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\":{\"bytes\":426,\"git_blob\":\"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\",\"mode\":420,\"sha256\":\"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h\":{\"bytes\":6091,\"git_blob\":\"1e8fb3efbc8ce9099e11f43db6ff3088f1570e46\",\"mode\":420,\"sha256\":\"e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h\":{\"bytes\":11555,\"git_blob\":\"99189410d4bb73dd8ecaf63f998b87ca47d31506\",\"mode\":420,\"sha256\":\"818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4\"},\"tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h\":{\"bytes\":1325,\"git_blob\":\"22ae212f8b28fe0323d3e5b707c09d516a282b83\",\"mode\":420,\"sha256\":\"3fb06f1564244c3ab205abe547072fb4204ad6252a59cc4c2dfd8050fd9bdb75\"},\"tests/linux_reference/time64_locked/kernel/time/time.c\":{\"bytes\":27895,\"git_blob\":\"079ab34f61db66f9c71eb1ac59c7ee54f40d2839\",\"mode\":420,\"sha256\":\"ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e\"},\"tests/test_linux_jiffies64_to_units_hz_v1.py\":{\"bytes\":54436,\"git_blob\":\"064fd75c757fb24319caf51a965ee28cc3314c8d\",\"mode\":420,\"sha256\":\"3b953944880e1be20e9a97e2b40274f858047dadcee64f7b8b04fc7dca189a03\"},\"tools/author_linux_jiffies64_to_units_hz_v1.py\":{\"bytes\":38514,\"git_blob\":\"7a867c69c7ed1e83227aa244c14ce313ece79ce9\",\"mode\":420,\"sha256\":\"51cc8766c58af908985756cffd3bbf2fe8b2276d8b61ea54ac6b62b4f53a9b0f\"}}")
-UNITS_CURRENT_FILES = json.loads("{\"tests/linux_time64_native.py\":{\"bytes\":52853,\"sha256\":\"ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138\",\"git_blob\":\"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\",\"mode\":420},\"tools/run_linux_ktime_leaf_checks.py\":{\"bytes\":89775,\"sha256\":\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\",\"git_blob\":\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\",\"mode\":420},\"tools/linux_time64_native.mk\":{\"bytes\":13734,\"sha256\":\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\",\"git_blob\":\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\",\"mode\":420},\".github/workflows/native-linux-time64-values-v1.yml\":{\"bytes\":15175,\"sha256\":\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\",\"git_blob\":\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\",\"mode\":420},\"docs/native-linux-jiffies64-to-units-hz-native-integration.md\":{\"bytes\":6904,\"sha256\":\"5f541cf4134e110fc380ba3c79c8afc091a7c7466b063b1e682e883fe3ead024\",\"git_blob\":\"0e56efd8698beb3240a8065bc32c45a09eee0e73\",\"mode\":420}}")
+UNITS_CURRENT_FILES = json.loads("{\"tests/linux_time64_native.py\":{\"bytes\":53257,\"sha256\":\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\",\"git_blob\":\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\",\"mode\":420},\"tools/run_linux_ktime_leaf_checks.py\":{\"bytes\":97426,\"sha256\":\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\",\"git_blob\":\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\",\"mode\":420},\"tools/linux_time64_native.mk\":{\"bytes\":14011,\"sha256\":\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\",\"git_blob\":\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\",\"mode\":420},\".github/workflows/native-linux-time64-values-v1.yml\":{\"bytes\":16116,\"sha256\":\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\",\"git_blob\":\"f1d595401c21a2a1455939ec5a098ecf774a431e\",\"mode\":420},\"docs/native-linux-jiffies64-to-units-hz-native-integration.md\":{\"bytes\":6904,\"sha256\":\"5f541cf4134e110fc380ba3c79c8afc091a7c7466b063b1e682e883fe3ead024\",\"git_blob\":\"0e56efd8698beb3240a8065bc32c45a09eee0e73\",\"mode\":420}}")
 UNITS_CONTROL_PARENT_PIN = json.loads("{\"bytes\":806910,\"sha256\":\"c69df17d79421701b6d09195c658d0383d7696aaed0e092b5007eeba7f890cd7\",\"git_blob\":\"07146be810f5392c205ccf50a3a5f689addd4e99\",\"mode\":420}")
 UNITS_LAUNCHER_PARENT_PIN = json.loads("{\"bytes\":83208,\"git_blob\":\"069906751ead2313303f0f7aa0b102e2b3920b5b\",\"mode\":420,\"sha256\":\"26d68d8d0235281e18b468068d409bf5b02f76ad0d450c76b7d0389ed334ad4f\"}")
 UNITS_PRIOR_METHOD_EDITS = json.loads("[{\"label\":\"historical complete-control inverse uses exact full units parent\",\"old\":\"    def test_nsecs_full_inverse_and_all_prior_methods(self):\\n        parent = (ROOT / NSECS_CONTROL_PARENT).read_text()\\n        self.assertEqual(static.git_blob(parent.encode()), NSECS_CONTROL_PARENT_GIT)\\n        current = Path(__file__).read_text()\\n        prior, actual = nsecs_prior_methods(parent), nsecs_prior_methods(current)\\n        self.assertEqual(set(prior), set(actual))\\n        self.assertEqual(sum(prior[key] == actual[key] for key in prior),\\n                         NSECS_PRIOR_METHOD_COUNT - len(NSECS_PRIOR_METHOD_EDITS))\\n        for edit in reversed(NSECS_PRIOR_METHOD_EDITS):\\n            self.assertEqual(current.count(edit[\\\"new\\\"]), 1)\\n            current = current.replace(edit[\\\"new\\\"], edit[\\\"old\\\"], 1)\\n        self.assertEqual(nsecs_prior_methods(current), prior)\\n        current = Path(__file__).read_text()\\n        start = current.index(NSECS_BLOCK_START)\\n        end = current.index(NSECS_BLOCK_END, start) + len(NSECS_BLOCK_END)\\n        restored = current[:start] + current[end:]\\n        for edit in reversed(NSECS_OUTSIDE_EDITS):\\n            self.assertEqual(restored.count(edit[\\\"new\\\"]), edit.get(\\\"count\\\", 1))\\n            restored = restored.replace(edit[\\\"new\\\"], edit[\\\"old\\\"])\\n        self.assertEqual(restored, parent)\\n        self.assertEqual(static.git_blob(self.ancestor.encode()), NSECS_PARENT_NATIVE_GIT)\\n        for edit in NSECS_NATIVE_EDITS:\\n            with self.assertRaises(AssertionError):\\n                restore_nsecs_text(self.current.replace(edit[\\\"new\\\"], edit[\\\"new\\\"] + \\\" \\\", 1),\\n                                   NSECS_NATIVE_EDITS, NSECS_NATIVE_GIT, NSECS_PARENT_NATIVE_GIT)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"new\":\"    def test_nsecs_full_inverse_and_all_prior_methods(self):\\n        parent = (ROOT / NSECS_CONTROL_PARENT).read_text()\\n        self.assertEqual(static.git_blob(parent.encode()), NSECS_CONTROL_PARENT_GIT)\\n        current = restore_units_control_text(Path(__file__).read_text())\\n        prior, actual = nsecs_prior_methods(parent), nsecs_prior_methods(current)\\n        self.assertEqual(set(prior), set(actual))\\n        self.assertEqual(sum(prior[key] == actual[key] for key in prior),\\n                         NSECS_PRIOR_METHOD_COUNT - len(NSECS_PRIOR_METHOD_EDITS))\\n        for edit in reversed(NSECS_PRIOR_METHOD_EDITS):\\n            self.assertEqual(current.count(edit[\\\"new\\\"]), 1)\\n            current = current.replace(edit[\\\"new\\\"], edit[\\\"old\\\"], 1)\\n        self.assertEqual(nsecs_prior_methods(current), prior)\\n        current = restore_units_control_text(Path(__file__).read_text())\\n        start = current.index(NSECS_BLOCK_START)\\n        end = current.index(NSECS_BLOCK_END, start) + len(NSECS_BLOCK_END)\\n        restored = current[:start] + current[end:]\\n        for edit in reversed(NSECS_OUTSIDE_EDITS):\\n            self.assertEqual(restored.count(edit[\\\"new\\\"]), edit.get(\\\"count\\\", 1))\\n            restored = restored.replace(edit[\\\"new\\\"], edit[\\\"old\\\"])\\n        self.assertEqual(restored, parent)\\n        self.assertEqual(static.git_blob(self.ancestor.encode()), NSECS_PARENT_NATIVE_GIT)\\n        for edit in NSECS_NATIVE_EDITS:\\n            with self.assertRaises(AssertionError):\\n                restore_nsecs_text(self.current.replace(edit[\\\"new\\\"], edit[\\\"new\\\"] + \\\" \\\", 1),\\n                                   NSECS_NATIVE_EDITS, NSECS_NATIVE_GIT, NSECS_PARENT_NATIVE_GIT)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"count\":1,\"position\":763887},{\"label\":\"historical nsecs launcher uses complete exact units inverse before its unchanged assertions\",\"old\":\"    def test_actual_nsecs_launcher_branch_collects_six_original_lists(self):\\n        current = (ROOT / CYC_LAUNCHER).read_text()\\n        parent = restore_nsecs_text(current, NSECS_LAUNCHER_EDITS,\\n                                     NSECS_LAUNCHER_GIT, NSECS_PARENT_LAUNCHER_GIT)\\n        self.assertEqual(parent, (ROOT / NSECS_LAUNCHER_PARENT).read_text())\\n        old, new = literal_assignment(parent,\\\"COMPONENTS\\\"), literal_assignment(current,\\\"COMPONENTS\\\")\\n        self.assertEqual({name:new[name] for name in old}, old)\\n        self.assertEqual(set(new)-set(old), {NSECS_COMPONENT})\\n        config = new[NSECS_COMPONENT]\\n        self.assertEqual(config[\\\"tests\\\"], [\\n            [\\\"tests/test_linux_nsecs_to_jiffies_hz_v1.py\\\",\\\"NsecsToJiffiesHzControls\\\",21]])\\n        self.assertEqual((config[\\\"expected_tests\\\"],config[\\\"expected_vectors\\\"]),(21,14828))\\n        self.assertIsNone(config[\\\"evidence_env\\\"])\\n        self.assertEqual(config[\\\"evidence_kind\\\"],\\\"nsecs_jiffies_globals\\\")\\n        self.assertEqual(config[\\\"source_commit\\\"],\\\"19b550485241f2966ebacbd75d9573d58379bf5e\\\")\\n        self.assertEqual(set(config[\\\"input_paths\\\"]),set(NSECS_ENTRY_PINS))\\n        old_pins,new_pins=literal_assignment(parent,\\\"SOURCE_PIN_TABLE\\\"),literal_assignment(current,\\\"SOURCE_PIN_TABLE\\\")\\n        self.assertEqual({name:new_pins[name] for name in old_pins},old_pins)\\n        self.assertEqual(new_pins,old_pins | NSECS_ENTRY_PINS)\\n        self.assertEqual(len(new_pins),NSECS_LAUNCHER_TOTAL_PINS)\\n        self.assertEqual(sum(row[\\\"expected_tests\\\"] for row in new.values()),NSECS_LAUNCHER_TOTAL_TESTS)\\n        self.assertEqual(sum(row[\\\"expected_vectors\\\"] for row in new.values()),NSECS_LAUNCHER_TOTAL_VECTORS)\\n        for node in ast.parse(parent).body:\\n            if isinstance(node,ast.FunctionDef) and node.name != \\\"run_controls\\\":\\n                self.assertEqual(complete_block(current,node.name),complete_block(parent,node.name))\\n        body=complete_block(current,\\\"run_controls\\\")\\n        for edit in reversed(NSECS_LAUNCHER_EDITS):\\n            if edit[\\\"new\\\"] in body:\\n                body=body.replace(edit[\\\"new\\\"],edit[\\\"old\\\"],1)\\n        self.assertEqual(body,complete_block(parent,\\\"run_controls\\\"))\\n        collector=ast.parse(complete_block(current,\\\"nsecs_jiffies_evidence\\\")).body[0]\\n        namespace={}\\n        exec(compile(ast.Module(body=[collector],type_ignores=[]),\\n                     \\\"nsecs-original-list-collection.pure-control\\\",\\\"exec\\\"),namespace)\\n        wide=[{\\\"word\\\":(1<<64)-1,\\\"full_hex\\\":\\\"feffffffffffffff\\\"}]\\n        keys=(\\\"CORPUS_OBSERVATIONS\\\",\\\"GOLDEN_OBSERVATIONS\\\",\\\"MUTANT_OBSERVATIONS\\\",\\n              \\\"DIVIDER_OBSERVATIONS\\\",\\\"PROPERTY_OBSERVATIONS\\\",\\\"PARSER_OBSERVATIONS\\\")\\n        model={key:copy.deepcopy(wide) for key in keys}\\n        spaces={config[\\\"tests\\\"][-1][0]:model}\\n        class OriginalCounter:\\n            COUNTERS={\\\"calls\\\":15698,\\\"returns\\\":15695,\\\"instructions\\\":(1<<64)-1}\\n        vectors,evidence,counters=namespace[\\\"nsecs_jiffies_evidence\\\"](spaces,config,OriginalCounter)\\n        self.assertIs(vectors,model[\\\"CORPUS_OBSERVATIONS\\\"])\\n        for key,original in ((\\\"goldens\\\",\\\"GOLDEN_OBSERVATIONS\\\"),(\\\"mutants\\\",\\\"MUTANT_OBSERVATIONS\\\"),\\n                             (\\\"divider\\\",\\\"DIVIDER_OBSERVATIONS\\\"),(\\\"properties\\\",\\\"PROPERTY_OBSERVATIONS\\\"),\\n                             (\\\"parser\\\",\\\"PARSER_OBSERVATIONS\\\")):\\n            self.assertIs(evidence[key],model[original])\\n        self.assertEqual(counters,OriginalCounter.COUNTERS)\\n        self.assertIsNot(counters,OriginalCounter.COUNTERS)\\n        self.assertEqual(model,{key:wide for key in keys})\\n\",\"new\":\"    def test_actual_nsecs_launcher_branch_collects_six_original_lists(self):\\n        current = restore_units_if_current((ROOT / CYC_LAUNCHER).read_text())\\n        parent = restore_nsecs_text(current, NSECS_LAUNCHER_EDITS,\\n                                     NSECS_LAUNCHER_GIT, NSECS_PARENT_LAUNCHER_GIT)\\n        self.assertEqual(parent, (ROOT / NSECS_LAUNCHER_PARENT).read_text())\\n        old, new = literal_assignment(parent,\\\"COMPONENTS\\\"), literal_assignment(current,\\\"COMPONENTS\\\")\\n        self.assertEqual({name:new[name] for name in old}, old)\\n        self.assertEqual(set(new)-set(old), {NSECS_COMPONENT})\\n        config = new[NSECS_COMPONENT]\\n        self.assertEqual(config[\\\"tests\\\"], [\\n            [\\\"tests/test_linux_nsecs_to_jiffies_hz_v1.py\\\",\\\"NsecsToJiffiesHzControls\\\",21]])\\n        self.assertEqual((config[\\\"expected_tests\\\"],config[\\\"expected_vectors\\\"]),(21,14828))\\n        self.assertIsNone(config[\\\"evidence_env\\\"])\\n        self.assertEqual(config[\\\"evidence_kind\\\"],\\\"nsecs_jiffies_globals\\\")\\n        self.assertEqual(config[\\\"source_commit\\\"],\\\"19b550485241f2966ebacbd75d9573d58379bf5e\\\")\\n        self.assertEqual(set(config[\\\"input_paths\\\"]),set(NSECS_ENTRY_PINS))\\n        old_pins,new_pins=literal_assignment(parent,\\\"SOURCE_PIN_TABLE\\\"),literal_assignment(current,\\\"SOURCE_PIN_TABLE\\\")\\n        self.assertEqual({name:new_pins[name] for name in old_pins},old_pins)\\n        self.assertEqual(new_pins,old_pins | NSECS_ENTRY_PINS)\\n        self.assertEqual(len(new_pins),NSECS_LAUNCHER_TOTAL_PINS)\\n        self.assertEqual(sum(row[\\\"expected_tests\\\"] for row in new.values()),NSECS_LAUNCHER_TOTAL_TESTS)\\n        self.assertEqual(sum(row[\\\"expected_vectors\\\"] for row in new.values()),NSECS_LAUNCHER_TOTAL_VECTORS)\\n        for node in ast.parse(parent).body:\\n            if isinstance(node,ast.FunctionDef) and node.name != \\\"run_controls\\\":\\n                self.assertEqual(complete_block(current,node.name),complete_block(parent,node.name))\\n        body=complete_block(current,\\\"run_controls\\\")\\n        for edit in reversed(NSECS_LAUNCHER_EDITS):\\n            if edit[\\\"new\\\"] in body:\\n                body=body.replace(edit[\\\"new\\\"],edit[\\\"old\\\"],1)\\n        self.assertEqual(body,complete_block(parent,\\\"run_controls\\\"))\\n        collector=ast.parse(complete_block(current,\\\"nsecs_jiffies_evidence\\\")).body[0]\\n        namespace={}\\n        exec(compile(ast.Module(body=[collector],type_ignores=[]),\\n                     \\\"nsecs-original-list-collection.pure-control\\\",\\\"exec\\\"),namespace)\\n        wide=[{\\\"word\\\":(1<<64)-1,\\\"full_hex\\\":\\\"feffffffffffffff\\\"}]\\n        keys=(\\\"CORPUS_OBSERVATIONS\\\",\\\"GOLDEN_OBSERVATIONS\\\",\\\"MUTANT_OBSERVATIONS\\\",\\n              \\\"DIVIDER_OBSERVATIONS\\\",\\\"PROPERTY_OBSERVATIONS\\\",\\\"PARSER_OBSERVATIONS\\\")\\n        model={key:copy.deepcopy(wide) for key in keys}\\n        spaces={config[\\\"tests\\\"][-1][0]:model}\\n        class OriginalCounter:\\n            COUNTERS={\\\"calls\\\":15698,\\\"returns\\\":15695,\\\"instructions\\\":(1<<64)-1}\\n        vectors,evidence,counters=namespace[\\\"nsecs_jiffies_evidence\\\"](spaces,config,OriginalCounter)\\n        self.assertIs(vectors,model[\\\"CORPUS_OBSERVATIONS\\\"])\\n        for key,original in ((\\\"goldens\\\",\\\"GOLDEN_OBSERVATIONS\\\"),(\\\"mutants\\\",\\\"MUTANT_OBSERVATIONS\\\"),\\n                             (\\\"divider\\\",\\\"DIVIDER_OBSERVATIONS\\\"),(\\\"properties\\\",\\\"PROPERTY_OBSERVATIONS\\\"),\\n                             (\\\"parser\\\",\\\"PARSER_OBSERVATIONS\\\")):\\n            self.assertIs(evidence[key],model[original])\\n        self.assertEqual(counters,OriginalCounter.COUNTERS)\\n        self.assertIsNot(counters,OriginalCounter.COUNTERS)\\n        self.assertEqual(model,{key:wide for key in keys})\\n\",\"count\":1,\"position\":777080},{\"label\":\"historical nsecs CI uses exact whole Make/workflow parents\",\"old\":\"    def test_actual_nsecs_make_workflow_inverse_and_all_trigger_paths(self):\\n        make=(ROOT/\\\"tools/linux_time64_native.mk\\\").read_text()\\n        workflow=(ROOT/\\\".github/workflows/native-linux-time64-values-v1.yml\\\").read_text()\\n        previous_make=restore_limits_text(make,NSECS_MAKE_EDITS,NSECS_MAKE_GIT,NSECS_PARENT_MAKE_GIT)\\n        previous_workflow=restore_limits_text(workflow,NSECS_WORKFLOW_EDITS,NSECS_WORKFLOW_GIT,NSECS_PARENT_WORKFLOW_GIT)\\n        recipe=('test-linux-time64-nsecs_to_jiffies_hz-source:\\\\n'\\n                '\\\\t$(call time64_alias_logged,nsecs-to-jiffies-hz-source,tools/run_linux_ktime_leaf_checks.py'\\n                ' --component nsecs_to_jiffies_hz --output \\\"$(TIME64_NATIVE_WORK)/nsecs-to-jiffies-hz-source\\\")\\\\n')\\n        self.assertEqual(make.count(recipe),1)\\n        self.assertEqual(make[make.index(\\\"build-linux-time64-native:\\\\n\\\"):],\\n                         previous_make[previous_make.index(\\\"build-linux-time64-native:\\\\n\\\"):])\\n        self.assertEqual(make[make.index(\\\"define time64_alias_logged\\\\n\\\"):make.index(\\\"\\\\nendef\\\")],\\n                         previous_make[previous_make.index(\\\"define time64_alias_logged\\\\n\\\"):previous_make.index(\\\"\\\\nendef\\\")])\\n        additions=set(NSECS_WORKFLOW_PATH_ADDITIONS)\\n        for event in (\\\"push\\\",\\\"pull_request\\\"):\\n            current=clock_workflow_patterns(workflow,event)\\n            before=clock_workflow_patterns(previous_workflow,event)\\n            self.assertEqual([name for name in current if name not in additions],before)\\n            self.assertTrue(additions<=set(current))\\n            for relative in {path.relative_to(ROOT).as_posix() for path in nsecs_inputs()}:\\n                self.assertTrue(any(github_path_pattern(relative,pattern) for pattern in current),\\n                                (event,relative))\\n        self.assertEqual(workflow.count(\\\", nsecs_to_jiffies_hz]\\\"),1)\\n        self.assertEqual(workflow[workflow.index(\\\"\\\\npermissions:\\\\n\\\"):].replace(\\n            \\\", nsecs_to_jiffies_hz]\\\",\\\"]\\\",1),previous_workflow[previous_workflow.index(\\\"\\\\npermissions:\\\\n\\\"):])\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])\\n\\n\",\"new\":\"    def test_actual_nsecs_make_workflow_inverse_and_all_trigger_paths(self):\\n        make=restore_units_if_current((ROOT/\\\"tools/linux_time64_native.mk\\\").read_text())\\n        workflow=restore_units_if_current((ROOT/\\\".github/workflows/native-linux-time64-values-v1.yml\\\").read_text())\\n        previous_make=restore_limits_text(make,NSECS_MAKE_EDITS,NSECS_MAKE_GIT,NSECS_PARENT_MAKE_GIT)\\n        previous_workflow=restore_limits_text(workflow,NSECS_WORKFLOW_EDITS,NSECS_WORKFLOW_GIT,NSECS_PARENT_WORKFLOW_GIT)\\n        recipe=('test-linux-time64-nsecs_to_jiffies_hz-source:\\\\n'\\n                '\\\\t$(call time64_alias_logged,nsecs-to-jiffies-hz-source,tools/run_linux_ktime_leaf_checks.py'\\n                ' --component nsecs_to_jiffies_hz --output \\\"$(TIME64_NATIVE_WORK)/nsecs-to-jiffies-hz-source\\\")\\\\n')\\n        self.assertEqual(make.count(recipe),1)\\n        self.assertEqual(make[make.index(\\\"build-linux-time64-native:\\\\n\\\"):],\\n                         previous_make[previous_make.index(\\\"build-linux-time64-native:\\\\n\\\"):])\\n        self.assertEqual(make[make.index(\\\"define time64_alias_logged\\\\n\\\"):make.index(\\\"\\\\nendef\\\")],\\n                         previous_make[previous_make.index(\\\"define time64_alias_logged\\\\n\\\"):previous_make.index(\\\"\\\\nendef\\\")])\\n        additions=set(NSECS_WORKFLOW_PATH_ADDITIONS)\\n        for event in (\\\"push\\\",\\\"pull_request\\\"):\\n            current=clock_workflow_patterns(workflow,event)\\n            before=clock_workflow_patterns(previous_workflow,event)\\n            self.assertEqual([name for name in current if name not in additions],before)\\n            self.assertTrue(additions<=set(current))\\n            for relative in {path.relative_to(ROOT).as_posix() for path in nsecs_inputs()}:\\n                self.assertTrue(any(github_path_pattern(relative,pattern) for pattern in current),\\n                                (event,relative))\\n        self.assertEqual(workflow.count(\\\", nsecs_to_jiffies_hz]\\\"),1)\\n        self.assertEqual(workflow[workflow.index(\\\"\\\\npermissions:\\\\n\\\"):].replace(\\n            \\\", nsecs_to_jiffies_hz]\\\",\\\"]\\\",1),previous_workflow[previous_workflow.index(\\\"\\\\npermissions:\\\\n\\\"):])\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])\\n\\n\",\"count\":1,\"position\":782632}]")
@@ -8478,6 +8478,7 @@ def restore_units_text(source, edits, current_git, parent_git):
 
 def restore_units_if_current(source):
     """Normalize only exact complete native/launcher/Make/workflow candidates."""
+    source = restore_word_if_current(source)
     actual = static.git_blob(source.encode())
     for current, parent, edits in (
         (UNITS_NATIVE_GIT, UNITS_PARENT_NATIVE_GIT, UNITS_NATIVE_EDITS),
@@ -8492,6 +8493,7 @@ def restore_units_if_current(source):
 
 def restore_units_control_text(source):
     """Restore the whole nsecs control parent, retaining unknown-source refusal downstream."""
+    source = restore_word_control_text(source)
     if static.git_blob(source.encode()) == UNITS_CONTROL_PARENT_GIT:
         return source
     if UNITS_BLOCK_START not in source:
@@ -8632,7 +8634,7 @@ def units_literal_goldens():
 class Jiffies64UnitsIntegrationControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.current = restore_word_if_current((ROOT / "tests/linux_time64_native.py").read_text())
         assert static.git_blob(cls.current.encode()) == UNITS_NATIVE_GIT
         cls.ancestor = restore_units_if_current(cls.current)
         assert static.git_blob(cls.ancestor.encode()) == UNITS_PARENT_NATIVE_GIT
@@ -8645,7 +8647,7 @@ class Jiffies64UnitsIntegrationControls(unittest.TestCase):
     def test_units_complete_inverses_and_all_original154_controls(self):
         parent = (ROOT / UNITS_CONTROL_PARENT).read_text()
         self.assertEqual(static.git_blob(parent.encode()), UNITS_CONTROL_PARENT_GIT)
-        current = Path(__file__).read_text()
+        current = restore_word_control_text(Path(__file__).read_text())
         prior, actual = units_prior_methods(parent), units_prior_methods(current)
         self.assertEqual(set(prior), set(actual))
         self.assertEqual(sum(prior[key] == actual[key] for key in prior), 123)
@@ -8985,7 +8987,7 @@ class Jiffies64UnitsIntegrationControls(unittest.TestCase):
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)
         self.assertEqual(complete_block(self.current,"main"),complete_block(self.ancestor,"main"))
-        active=complete_block(Path(__file__).read_text(),"main")
+        active=complete_block(restore_word_control_text(Path(__file__).read_text()),"main")
         self.assertNotIn("import test_linux_jiffies64_to_units_hz_v1",active)
         self.assertNotIn("import test_linux_jiffies64_to_units_hz_native_cases",active)
         self.assertEqual(active.count("loadTestsFromTestCase(Jiffies64UnitsIntegrationControls)"),1)
@@ -8994,7 +8996,7 @@ class Jiffies64UnitsIntegrationControls(unittest.TestCase):
 
 
     def test_actual_units_launcher_whole_inverse_seven_lists_and_fuel_counters(self):
-        current = (ROOT / CYC_LAUNCHER).read_text()
+        current = restore_word_if_current((ROOT / CYC_LAUNCHER).read_text())
         parent = restore_units_text(current, UNITS_LAUNCHER_EDITS,
                                     UNITS_LAUNCHER_GIT, UNITS_PARENT_LAUNCHER_GIT)
         self.assertEqual(parent, (ROOT / UNITS_LAUNCHER_PARENT).read_text())
@@ -9102,8 +9104,8 @@ class Jiffies64UnitsIntegrationControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
     def test_actual_units_make_matrix_and_each_event_path_contract(self):
-        make = (ROOT / "tools/linux_time64_native.mk").read_text()
-        workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+        make = restore_word_if_current((ROOT / "tools/linux_time64_native.mk").read_text())
+        workflow = restore_word_if_current((ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text())
         previous_make = restore_units_text(make, UNITS_MAKE_EDITS,
                                             UNITS_MAKE_GIT, UNITS_PARENT_MAKE_GIT)
         previous_workflow = restore_units_text(workflow, UNITS_WORKFLOW_EDITS,
@@ -9156,6 +9158,738 @@ class Jiffies64UnitsIntegrationControls(unittest.TestCase):
 # End current jiffies64 units integration.
 
 
+# Begin current LP64 jiffies units integration; prior assertions bind exact complete parents.
+WORD_COMPONENT = "jiffies_to_units_hz"
+WORD_NATIVE_GIT = "c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe"
+WORD_PARENT_NATIVE_GIT = "264d5a949a17af1871b7e170bdc6bec43ea4ed3f"
+WORD_CONTROL_PARENT_GIT = "3a4516c727ac3947d9ae54c7f2a37a573cde4964"
+WORD_CONTROL_PARENT = "tests/fixtures/linux_jiffies_to_units_hz_native_integration/test_linux_time64_native_static.jiffies64.py.txt"
+WORD_LAUNCHER_GIT = "09592abbd72b7137d5a5fd627496f1f9ccbddb4a"
+WORD_PARENT_LAUNCHER_GIT = "07dfc489e3992ea0a267e1e7053fad1571e5eeec"
+WORD_LAUNCHER_PARENT = "tests/fixtures/linux_jiffies_to_units_hz_native_integration/run_linux_ktime_leaf_checks.jiffies64.py.txt"
+WORD_MAKE_GIT = "5f26ddc39538bbf81e26433cbcada5bc1b9bedfe"
+WORD_PARENT_MAKE_GIT = "35f18772c2283ff8fdc3bbeadc685c20d66cd659"
+WORD_WORKFLOW_GIT = "f1d595401c21a2a1455939ec5a098ecf774a431e"
+WORD_PARENT_WORKFLOW_GIT = "21d7f50e885fbe9ce042a6f3db03633f5e2561b3"
+WORD_BLOCK_START = "\n# Begin current LP64 jiffies units integration; prior assertions bind exact complete parents.\n"
+WORD_BLOCK_END = "# End current LP64 jiffies units integration.\n\n"
+WORD_PRIOR_CLASSES = ("StaticAdmissionControls", "ThreeLeafIntegrationControls", "ClocksourceIntegrationControls", "Cyc2nsIntegrationControls", "MultShiftIntegrationControls", "LimitsIntegrationControls", "ClockeventIntegrationControls", "NsecsToJiffiesHzIntegrationControls", "Jiffies64UnitsIntegrationControls")
+WORD_EXPORTS = ("native_linux_jiffies_to_msecs_hz_v1", "native_linux_jiffies_to_usecs_hz_v1", "native_linux_jiffies_to_nsecs_hz_v1")
+WORD_GOLDENS = "tests/fixtures/linux_jiffies_to_units_hz_v1/literal_goldens.py.txt"
+WORD_SOURCE_PINS = json.loads("{\"compatibility/hia-link-disjoint-toolchain-lock.json\":{\"bytes\":4436,\"git_blob\":\"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\"mode\":420,\"sha256\":\"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\"},\"compatibility/native-linux-jiffies-to-units-hz-v1-abi.json\":{\"bytes\":5255,\"git_blob\":\"388d3fe173003377834d53c128dc4e29111c21ee\",\"mode\":420,\"sha256\":\"ef5f318a0828601ee2c50bbce1b29ed412e9ae3c4f99c7c58b831b881c2ffa33\"},\"compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json\":{\"bytes\":13473,\"git_blob\":\"3ad41174c72dbb93807916e1090c07c7c69b0146\",\"mode\":420,\"sha256\":\"045f91813e7cfd79c3db435a747f97bc8ee60b9d81e59791f1423b0b69e6af99\"},\"src/linux_jiffies_to_units_hz_v1.hepta\":{\"bytes\":10396,\"git_blob\":\"66c33fef78d1fc1949d931f386ec3ebab6e45eb2\",\"mode\":420,\"sha256\":\"c6362adbc9cb1a561d852b7a4a553fd9bf3133415fe00a13db7ba291daf16010\"},\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1.hepta.txt\":{\"bytes\":9160,\"git_blob\":\"1de5eafa37dec2cf0e469acf5f3150604cfda6a1\",\"mode\":420,\"sha256\":\"4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85\"},\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1_text.py.txt\":{\"bytes\":19108,\"git_blob\":\"42a0088ad9f8fa7f2ed2edf20b4c9f1c606bce7a\",\"mode\":420,\"sha256\":\"b3b94e736e161eda8f8675cc1fe7d6bea6525988fd44a4279e2ae2fe72c9e73f\"},\"tests/fixtures/linux_jiffies_to_units_hz_v1/literal_goldens.py.txt\":{\"bytes\":5646,\"git_blob\":\"45d70d1ad4fdbe4d3c904d6ce62af2a6a2aceb47\",\"mode\":420,\"sha256\":\"022d17d318405e108c36023a64b1f65c8792e69582feb9776b2cbd2fa847e5c5\"},\"tests/linux_jiffies_to_units_hz_v1_cases.py\":{\"bytes\":3372,\"git_blob\":\"86a08d63960f688c515b624fe2e3882989ebf7e5\",\"mode\":420,\"sha256\":\"48df6f273f6e927ead50c218c8558b5a5e513c0af13836af9a95216972b927ba\"},\"tests/linux_jiffies_to_units_hz_v1_reference.py\":{\"bytes\":1982,\"git_blob\":\"d16e8cea9355136aabf33a099fc04dab24478830\",\"mode\":420,\"sha256\":\"fd6bbd805cb35bc5c6257d27b1a356b44c9acafca34a934f9a91c38d4d056ecb\"},\"tests/linux_jiffies_to_units_hz_v1_text.py\":{\"bytes\":19284,\"git_blob\":\"e7c0030b1d7ea41e99f450ff192151956df927ff\",\"mode\":420,\"sha256\":\"65756ca656f261fb3b647604268c97e10dcdd9171a3d77d1d2ffa4ce5a3c1e23\"},\"tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h\":{\"bytes\":3113,\"git_blob\":\"8a2d343f977ec788f29104b1fa76c7f3b7576e47\",\"mode\":420,\"sha256\":\"db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb\"},\"tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h\":{\"bytes\":6173,\"git_blob\":\"25e7b4b58dcf55a395b9db72e01f2cd220da58a0\",\"mode\":420,\"sha256\":\"288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9\"},\"tests/linux_reference/jiffies64_locked/include/linux/jiffies.h\":{\"bytes\":21834,\"git_blob\":\"bbd57061802cd090ee65a1458cda4dbf82058c90\",\"mode\":420,\"sha256\":\"71daf643d8911ef1e9eddd08deef497055a75699905336c59d59c77e2f27a650\"},\"tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc\":{\"bytes\":3093,\"git_blob\":\"7ed0e0fb583137f7137f803e4003ccd5a00ec73c\",\"mode\":420,\"sha256\":\"f27a270da894e3019711dda7e44730537db01e94f4838ad56a5cfe6a9ea88000\"},\"tests/linux_reference/jiffies_word_units_locked/include/linux/const.h\":{\"bytes\":100,\"git_blob\":\"81b8aae5a8559c9fabf0665c48d8e8659db4f239\",\"mode\":420,\"sha256\":\"17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf\"},\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h\":{\"bytes\":2185,\"git_blob\":\"565f309b9df8b158b8c5f91ccec25b55e957480d\",\"mode\":420,\"sha256\":\"806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855\"},\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h\":{\"bytes\":209,\"git_blob\":\"fadf2db71fe8a4d2056fc90365b86d1a82f76ce1\",\"mode\":420,\"sha256\":\"a569645840e482111fdfb6830bbb8336934bad5c1a7d939c17898d97e108a02f\"},\"tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h\":{\"bytes\":196,\"git_blob\":\"94b385ad438d3c0e1f120c89a9147cdbac1166b3\",\"mode\":420,\"sha256\":\"063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490\"},\"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\":{\"bytes\":321,\"git_blob\":\"5d72c84588388793d0d54a21b8252c48af3347d6\",\"mode\":420,\"sha256\":\"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\":{\"bytes\":1466,\"git_blob\":\"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\",\"mode\":420,\"sha256\":\"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\":{\"bytes\":863,\"git_blob\":\"a248545f1e18ca3919a3971fa2df23ec09194807\",\"mode\":420,\"sha256\":\"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\"},\"tests/linux_reference/ktime_units_locked/include/linux/types.h\":{\"bytes\":7039,\"git_blob\":\"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\"mode\":420,\"sha256\":\"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\":{\"bytes\":1107,\"git_blob\":\"fadb3f857f2855db40dca88333d977e6a51b4c11\",\"mode\":420,\"sha256\":\"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\":{\"bytes\":879,\"git_blob\":\"1ed06964257c384b9a8cb0df90a650d043f8f232\",\"mode\":420,\"sha256\":\"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\"},\"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\":{\"bytes\":2035,\"git_blob\":\"48b933938877d95d6c2a412ed2d7b2e62ace2797\",\"mode\":420,\"sha256\":\"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\"},\"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\":{\"bytes\":426,\"git_blob\":\"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\",\"mode\":420,\"sha256\":\"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h\":{\"bytes\":6091,\"git_blob\":\"1e8fb3efbc8ce9099e11f43db6ff3088f1570e46\",\"mode\":420,\"sha256\":\"e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h\":{\"bytes\":11555,\"git_blob\":\"99189410d4bb73dd8ecaf63f998b87ca47d31506\",\"mode\":420,\"sha256\":\"818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4\"},\"tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h\":{\"bytes\":1325,\"git_blob\":\"22ae212f8b28fe0323d3e5b707c09d516a282b83\",\"mode\":420,\"sha256\":\"3fb06f1564244c3ab205abe547072fb4204ad6252a59cc4c2dfd8050fd9bdb75\"},\"tests/linux_reference/time64_locked/kernel/time/time.c\":{\"bytes\":27895,\"git_blob\":\"079ab34f61db66f9c71eb1ac59c7ee54f40d2839\",\"mode\":420,\"sha256\":\"ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e\"},\"tests/test_linux_jiffies_to_units_hz_v1.py\":{\"bytes\":66117,\"git_blob\":\"661b987eb18e0cbe6d0e0bdc5d553ae0f816997d\",\"mode\":420,\"sha256\":\"bfd23176efb791fd93467f05c5b1f875a0239e7ceefff60d7c0a0c3ab2bc85c8\"},\"tools/author_linux_jiffies_to_units_hz_v1.py\":{\"bytes\":48059,\"git_blob\":\"16f8f4081c922cb89eeef0cef589d1c2e28c4298\",\"mode\":420,\"sha256\":\"2cfeaa9e4af54748a9d0a0cef533a9b82fd3da78b93794da17f1bf030838bf83\"},\"tests/linux_jiffies_to_units_hz_native_cases.py\":{\"bytes\":10761,\"sha256\":\"873fbad4c2cbf2a83ae2f8b6f708ef1545ea75a9ba885b032ad13635d3508905\",\"git_blob\":\"f2c058ca952e7f82886becda02cc97291b64935b\",\"mode\":420},\"tests/test_linux_jiffies_to_units_hz_native_cases.py\":{\"bytes\":32943,\"sha256\":\"632e655b137f11ba2158d1ad5661cb30e658d0116cf66109972b38ba760ef5b2\",\"git_blob\":\"6d57f2374b6b2f816ad51d0530250c670c9907ad\",\"mode\":420},\"tests/fixtures/linux_jiffies_to_units_hz_native_adapter/linux_jiffies64_to_units_hz_native_cases.py.txt\":{\"bytes\":9671,\"sha256\":\"a5d253b4dcaf1775dac0345c48bf70a3e59f329db37016a673aa73d07f8adad0\",\"git_blob\":\"75763598e0eb92ed1a69fed19ef0d7e222d4fbc8\",\"mode\":420},\"tests/fixtures/linux_jiffies_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt\":{\"bytes\":52435,\"sha256\":\"9ea45cd65d69205c9e057d5ac19409b3463b85f806a38505062f204b6c9307f9\",\"git_blob\":\"37f22aa8a2dc3b56d7ab7691b0bf8def1c8d40c9\",\"mode\":420},\"tests/fixtures/linux_jiffies_to_units_hz_native_adapter/adapter-whole-inverse.json\":{\"bytes\":15788,\"sha256\":\"c03283dca35db73cbac3582c28d9508076991251eb75dc2293d83724be46552b\",\"git_blob\":\"6d2d78b11a07fdcfb6259dc823405e491fc66397\",\"mode\":420}}")
+WORD_ENTRY_PINS = json.loads("{\"compatibility/hia-link-disjoint-toolchain-lock.json\":{\"bytes\":4436,\"git_blob\":\"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\"mode\":420,\"sha256\":\"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\"},\"compatibility/native-linux-jiffies-to-units-hz-v1-abi.json\":{\"bytes\":5255,\"git_blob\":\"388d3fe173003377834d53c128dc4e29111c21ee\",\"mode\":420,\"sha256\":\"ef5f318a0828601ee2c50bbce1b29ed412e9ae3c4f99c7c58b831b881c2ffa33\"},\"compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json\":{\"bytes\":13473,\"git_blob\":\"3ad41174c72dbb93807916e1090c07c7c69b0146\",\"mode\":420,\"sha256\":\"045f91813e7cfd79c3db435a747f97bc8ee60b9d81e59791f1423b0b69e6af99\"},\"src/linux_jiffies_to_units_hz_v1.hepta\":{\"bytes\":10396,\"git_blob\":\"66c33fef78d1fc1949d931f386ec3ebab6e45eb2\",\"mode\":420,\"sha256\":\"c6362adbc9cb1a561d852b7a4a553fd9bf3133415fe00a13db7ba291daf16010\"},\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1_text.py.txt\":{\"bytes\":19108,\"git_blob\":\"42a0088ad9f8fa7f2ed2edf20b4c9f1c606bce7a\",\"mode\":420,\"sha256\":\"b3b94e736e161eda8f8675cc1fe7d6bea6525988fd44a4279e2ae2fe72c9e73f\"},\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1.hepta.txt\":{\"bytes\":9160,\"git_blob\":\"1de5eafa37dec2cf0e469acf5f3150604cfda6a1\",\"mode\":420,\"sha256\":\"4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85\"},\"tests/fixtures/linux_jiffies_to_units_hz_v1/literal_goldens.py.txt\":{\"bytes\":5646,\"git_blob\":\"45d70d1ad4fdbe4d3c904d6ce62af2a6a2aceb47\",\"mode\":420,\"sha256\":\"022d17d318405e108c36023a64b1f65c8792e69582feb9776b2cbd2fa847e5c5\"},\"tests/linux_jiffies_to_units_hz_v1_cases.py\":{\"bytes\":3372,\"git_blob\":\"86a08d63960f688c515b624fe2e3882989ebf7e5\",\"mode\":420,\"sha256\":\"48df6f273f6e927ead50c218c8558b5a5e513c0af13836af9a95216972b927ba\"},\"tests/linux_jiffies_to_units_hz_v1_reference.py\":{\"bytes\":1982,\"git_blob\":\"d16e8cea9355136aabf33a099fc04dab24478830\",\"mode\":420,\"sha256\":\"fd6bbd805cb35bc5c6257d27b1a356b44c9acafca34a934f9a91c38d4d056ecb\"},\"tests/linux_jiffies_to_units_hz_v1_text.py\":{\"bytes\":19284,\"git_blob\":\"e7c0030b1d7ea41e99f450ff192151956df927ff\",\"mode\":420,\"sha256\":\"65756ca656f261fb3b647604268c97e10dcdd9171a3d77d1d2ffa4ce5a3c1e23\"},\"tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h\":{\"bytes\":3113,\"git_blob\":\"8a2d343f977ec788f29104b1fa76c7f3b7576e47\",\"mode\":420,\"sha256\":\"db53b75a92cb42107f5e7e98fabd6bff05a04720ad110755facaad5eac34a7fb\"},\"tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h\":{\"bytes\":6173,\"git_blob\":\"25e7b4b58dcf55a395b9db72e01f2cd220da58a0\",\"mode\":420,\"sha256\":\"288acb881f07893b78dde25bd9df2185db53442a38dc42de4ece20e34a7ccdb9\"},\"tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc\":{\"bytes\":3093,\"git_blob\":\"7ed0e0fb583137f7137f803e4003ccd5a00ec73c\",\"mode\":420,\"sha256\":\"f27a270da894e3019711dda7e44730537db01e94f4838ad56a5cfe6a9ea88000\"},\"tests/linux_reference/jiffies_word_units_locked/include/linux/const.h\":{\"bytes\":100,\"git_blob\":\"81b8aae5a8559c9fabf0665c48d8e8659db4f239\",\"mode\":420,\"sha256\":\"17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf\"},\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h\":{\"bytes\":2185,\"git_blob\":\"565f309b9df8b158b8c5f91ccec25b55e957480d\",\"mode\":420,\"sha256\":\"806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855\"},\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h\":{\"bytes\":209,\"git_blob\":\"fadf2db71fe8a4d2056fc90365b86d1a82f76ce1\",\"mode\":420,\"sha256\":\"a569645840e482111fdfb6830bbb8336934bad5c1a7d939c17898d97e108a02f\"},\"tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h\":{\"bytes\":196,\"git_blob\":\"94b385ad438d3c0e1f120c89a9147cdbac1166b3\",\"mode\":420,\"sha256\":\"063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490\"},\"tests/linux_reference/jiffies64_locked/include/linux/jiffies.h\":{\"bytes\":21834,\"git_blob\":\"bbd57061802cd090ee65a1458cda4dbf82058c90\",\"mode\":420,\"sha256\":\"71daf643d8911ef1e9eddd08deef497055a75699905336c59d59c77e2f27a650\"},\"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\":{\"bytes\":321,\"git_blob\":\"5d72c84588388793d0d54a21b8252c48af3347d6\",\"mode\":420,\"sha256\":\"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\":{\"bytes\":1466,\"git_blob\":\"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\",\"mode\":420,\"sha256\":\"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\"},\"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\":{\"bytes\":863,\"git_blob\":\"a248545f1e18ca3919a3971fa2df23ec09194807\",\"mode\":420,\"sha256\":\"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\"},\"tests/linux_reference/ktime_units_locked/include/linux/types.h\":{\"bytes\":7039,\"git_blob\":\"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\"mode\":420,\"sha256\":\"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\":{\"bytes\":1107,\"git_blob\":\"fadb3f857f2855db40dca88333d977e6a51b4c11\",\"mode\":420,\"sha256\":\"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\"},\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\":{\"bytes\":879,\"git_blob\":\"1ed06964257c384b9a8cb0df90a650d043f8f232\",\"mode\":420,\"sha256\":\"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\"},\"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\":{\"bytes\":2035,\"git_blob\":\"48b933938877d95d6c2a412ed2d7b2e62ace2797\",\"mode\":420,\"sha256\":\"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\"},\"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\":{\"bytes\":426,\"git_blob\":\"b40cfa2aa33c8dea1aa431cdf7af97ab45b7f9fb\",\"mode\":420,\"sha256\":\"7bea2fb74771207f25d0d7659867388c65b74479e0aa7903c4ad0c7e8fac5834\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h\":{\"bytes\":6091,\"git_blob\":\"1e8fb3efbc8ce9099e11f43db6ff3088f1570e46\",\"mode\":420,\"sha256\":\"e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1\"},\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h\":{\"bytes\":11555,\"git_blob\":\"99189410d4bb73dd8ecaf63f998b87ca47d31506\",\"mode\":420,\"sha256\":\"818050b99681457e791033837830400271ac98e4b88b6fc119c60c17843ae4f4\"},\"tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h\":{\"bytes\":1325,\"git_blob\":\"22ae212f8b28fe0323d3e5b707c09d516a282b83\",\"mode\":420,\"sha256\":\"3fb06f1564244c3ab205abe547072fb4204ad6252a59cc4c2dfd8050fd9bdb75\"},\"tests/linux_reference/time64_locked/kernel/time/time.c\":{\"bytes\":27895,\"git_blob\":\"079ab34f61db66f9c71eb1ac59c7ee54f40d2839\",\"mode\":420,\"sha256\":\"ebeaf97b1314be4bcc8c9f8e1f6755e5992317e74139d5f7c14d94313ea41b3e\"},\"tests/test_linux_jiffies_to_units_hz_v1.py\":{\"bytes\":66117,\"git_blob\":\"661b987eb18e0cbe6d0e0bdc5d553ae0f816997d\",\"mode\":420,\"sha256\":\"bfd23176efb791fd93467f05c5b1f875a0239e7ceefff60d7c0a0c3ab2bc85c8\"},\"tools/author_linux_jiffies_to_units_hz_v1.py\":{\"bytes\":48059,\"git_blob\":\"16f8f4081c922cb89eeef0cef589d1c2e28c4298\",\"mode\":420,\"sha256\":\"2cfeaa9e4af54748a9d0a0cef533a9b82fd3da78b93794da17f1bf030838bf83\"}}")
+WORD_CONTROL_PARENT_PIN = json.loads("{\"bytes\":944508,\"sha256\":\"23d5947384dcdb26bcc1a8efa41a0bda5b21781aa32ede7351acd45068a3304f\",\"git_blob\":\"3a4516c727ac3947d9ae54c7f2a37a573cde4964\",\"mode\":420}")
+WORD_LAUNCHER_PARENT_PIN = json.loads("{\"bytes\":89775,\"sha256\":\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\",\"git_blob\":\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\",\"mode\":420}")
+WORD_CURRENT_FILES = json.loads("{\"tests/linux_time64_native.py\":{\"bytes\":53257,\"sha256\":\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\",\"git_blob\":\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\",\"mode\":420},\"tools/run_linux_ktime_leaf_checks.py\":{\"bytes\":97426,\"sha256\":\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\",\"git_blob\":\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\",\"mode\":420},\"tools/linux_time64_native.mk\":{\"bytes\":14011,\"sha256\":\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\",\"git_blob\":\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\",\"mode\":420},\".github/workflows/native-linux-time64-values-v1.yml\":{\"bytes\":16116,\"sha256\":\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\",\"git_blob\":\"f1d595401c21a2a1455939ec5a098ecf774a431e\",\"mode\":420},\"docs/native-linux-jiffies-to-units-hz-native-integration.md\":{\"bytes\":6607,\"sha256\":\"5686de5f920678e95f7cb572f1e6fa3cab0a56dbfd106a82b2b5827f57dc2b02\",\"git_blob\":\"50417c7c23b5c57f5477d53a3f7c46731f2fda50\",\"mode\":420}}")
+WORD_NATIVE_EDITS = json.loads("[{\"label\":\"register LP64 three-export component\",\"old\":\"    \\\"jiffies64_to_units_hz\\\": \\\"linux_jiffies64_to_units_hz_v1\\\",\\n}\",\"new\":\"    \\\"jiffies64_to_units_hz\\\": \\\"linux_jiffies64_to_units_hz_v1\\\",\\n    \\\"jiffies_to_units_hz\\\": \\\"linux_jiffies_to_units_hz_v1\\\",\\n}\",\"count\":1,\"position\":2201},{\"label\":\"route independent complete LP64 corpus and oracle through adapter\",\"old\":\"    \\\"jiffies64_to_units_hz\\\": (\\\"linux_jiffies64_to_units_hz_native_cases\\\", \\\"linux_jiffies64_to_units_hz_native_cases\\\"),\\n}\",\"new\":\"    \\\"jiffies64_to_units_hz\\\": (\\\"linux_jiffies64_to_units_hz_native_cases\\\", \\\"linux_jiffies64_to_units_hz_native_cases\\\"),\\n    \\\"jiffies_to_units_hz\\\": (\\\"linux_jiffies_to_units_hz_native_cases\\\", \\\"linux_jiffies_to_units_hz_native_cases\\\"),\\n}\",\"count\":1,\"position\":3426},{\"label\":\"declare all23 author data pins only for LP64 component\",\"old\":\"    if subject[\\\"name\\\"] == \\\"jiffies64_to_units_hz\\\":\\n        paths.update(subject[\\\"cases\\\"].author_data_paths(ROOT, component=subject[\\\"name\\\"]))\\n\",\"new\":\"    if subject[\\\"name\\\"] == \\\"jiffies64_to_units_hz\\\":\\n        paths.update(subject[\\\"cases\\\"].author_data_paths(ROOT, component=subject[\\\"name\\\"]))\\n    if subject[\\\"name\\\"] == \\\"jiffies_to_units_hz\\\":\\n        paths.update(subject[\\\"cases\\\"].author_data_paths(ROOT, component=subject[\\\"name\\\"]))\\n\",\"count\":1,\"position\":19614},{\"label\":\"eight output offsets only for LP64 component\",\"old\":\"    if subject.get(\\\"name\\\") == \\\"jiffies64_to_units_hz\\\":\\n        return (0, 1, 2, 3, 4, 5, 6, 7)\\n\",\"new\":\"    if subject.get(\\\"name\\\") == \\\"jiffies64_to_units_hz\\\":\\n        return (0, 1, 2, 3, 4, 5, 6, 7)\\n    if subject.get(\\\"name\\\") == \\\"jiffies_to_units_hz\\\":\\n        return (0, 1, 2, 3, 4, 5, 6, 7)\\n\",\"count\":1,\"position\":40586}]")
+WORD_LAUNCHER_EDITS = json.loads("[{\"label\":\"append exact original source26 configuration\",\"old\":\"    \\\"source_commit\\\": \\\"a55480689d0832770c4980458c73572db2f70c87\\\"\\n  }\\n}\\nSOURCE_PIN_TABLE = {\",\"new\":\"    \\\"source_commit\\\": \\\"a55480689d0832770c4980458c73572db2f70c87\\\"\\n  },\\n  \\\"jiffies_to_units_hz\\\": {\\n    \\\"tests\\\": [\\n      [\\n        \\\"tests/test_linux_jiffies_to_units_hz_v1.py\\\",\\n        \\\"JiffiesToUnitsHzControls\\\",\\n        26\\n      ]\\n    ],\\n    \\\"expected_vectors\\\": 41121,\\n    \\\"text_module\\\": \\\"linux_jiffies_to_units_hz_v1_text\\\",\\n    \\\"evidence_env\\\": None,\\n    \\\"evidence_kind\\\": \\\"jiffies_word_units_globals\\\",\\n    \\\"input_paths\\\": [\\n      \\\"compatibility/hia-link-disjoint-toolchain-lock.json\\\",\\n      \\\"compatibility/native-linux-jiffies-to-units-hz-v1-abi.json\\\",\\n      \\\"compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json\\\",\\n      \\\"src/linux_jiffies_to_units_hz_v1.hepta\\\",\\n      \\\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1_text.py.txt\\\",\\n      \\\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1.hepta.txt\\\",\\n      \\\"tests/fixtures/linux_jiffies_to_units_hz_v1/literal_goldens.py.txt\\\",\\n      \\\"tests/linux_jiffies_to_units_hz_v1_cases.py\\\",\\n      \\\"tests/linux_jiffies_to_units_hz_v1_reference.py\\\",\\n      \\\"tests/linux_jiffies_to_units_hz_v1_text.py\\\",\\n      \\\"tests/linux_reference/clock_mult_shift_locked/arch/x86/include/asm/div64.h\\\",\\n      \\\"tests/linux_reference/clock_mult_shift_locked/include/asm-generic/div64.h\\\",\\n      \\\"tests/linux_reference/jiffies_units_locked/kernel/time/timeconst.bc\\\",\\n      \\\"tests/linux_reference/jiffies_word_units_locked/include/linux/const.h\\\",\\n      \\\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h\\\",\\n      \\\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h\\\",\\n      \\\"tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h\\\",\\n      \\\"tests/linux_reference/jiffies64_locked/include/linux/jiffies.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/arch/x86/include/uapi/asm/bitsperlong.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/include/asm-generic/bitsperlong.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/include/asm-generic/int-ll64.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/include/linux/types.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/bitsperlong.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/include/uapi/asm-generic/int-ll64.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/include/uapi/linux/types.h\\\",\\n      \\\"tests/linux_reference/ktime_units_locked/include/vdso/time64.h\\\",\\n      \\\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math.h\\\",\\n      \\\"tests/linux_reference/nsecs_jiffies_locked/include/linux/math64.h\\\",\\n      \\\"tests/linux_reference/nsecs_jiffies_locked/include/vdso/math64.h\\\",\\n      \\\"tests/linux_reference/time64_locked/kernel/time/time.c\\\",\\n      \\\"tests/test_linux_jiffies_to_units_hz_v1.py\\\",\\n      \\\"tools/author_linux_jiffies_to_units_hz_v1.py\\\"\\n    ],\\n    \\\"expected_tests\\\": 26,\\n    \\\"source_commit\\\": \\\"f4a25a980225b6d547997b8a94a15721dca0a9e7\\\"\\n  }\\n}\\nSOURCE_PIN_TABLE = {\",\"count\":1,\"position\":23739},{\"label\":\"append15 nonoverlapping full source pins\",\"old\":\"  \\\"tools/author_linux_jiffies64_to_units_hz_v1.py\\\": {\\n    \\\"bytes\\\": 38514,\\n    \\\"git_blob\\\": \\\"7a867c69c7ed1e83227aa244c14ce313ece79ce9\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"51cc8766c58af908985756cffd3bbf2fe8b2276d8b61ea54ac6b62b4f53a9b0f\\\"\\n  }\\n}\",\"new\":\"  \\\"tools/author_linux_jiffies64_to_units_hz_v1.py\\\": {\\n    \\\"bytes\\\": 38514,\\n    \\\"git_blob\\\": \\\"7a867c69c7ed1e83227aa244c14ce313ece79ce9\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"51cc8766c58af908985756cffd3bbf2fe8b2276d8b61ea54ac6b62b4f53a9b0f\\\"\\n  },\\n  \\\"compatibility/native-linux-jiffies-to-units-hz-v1-abi.json\\\": {\\n    \\\"bytes\\\": 5255,\\n    \\\"git_blob\\\": \\\"388d3fe173003377834d53c128dc4e29111c21ee\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"ef5f318a0828601ee2c50bbce1b29ed412e9ae3c4f99c7c58b831b881c2ffa33\\\"\\n  },\\n  \\\"compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json\\\": {\\n    \\\"bytes\\\": 13473,\\n    \\\"git_blob\\\": \\\"3ad41174c72dbb93807916e1090c07c7c69b0146\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"045f91813e7cfd79c3db435a747f97bc8ee60b9d81e59791f1423b0b69e6af99\\\"\\n  },\\n  \\\"src/linux_jiffies_to_units_hz_v1.hepta\\\": {\\n    \\\"bytes\\\": 10396,\\n    \\\"git_blob\\\": \\\"66c33fef78d1fc1949d931f386ec3ebab6e45eb2\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"c6362adbc9cb1a561d852b7a4a553fd9bf3133415fe00a13db7ba291daf16010\\\"\\n  },\\n  \\\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1_text.py.txt\\\": {\\n    \\\"bytes\\\": 19108,\\n    \\\"git_blob\\\": \\\"42a0088ad9f8fa7f2ed2edf20b4c9f1c606bce7a\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"b3b94e736e161eda8f8675cc1fe7d6bea6525988fd44a4279e2ae2fe72c9e73f\\\"\\n  },\\n  \\\"tests/fixtures/linux_jiffies_to_units_hz_v1/linux_jiffies64_to_units_hz_v1.hepta.txt\\\": {\\n    \\\"bytes\\\": 9160,\\n    \\\"git_blob\\\": \\\"1de5eafa37dec2cf0e469acf5f3150604cfda6a1\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"4e0571b7efb44eb63faad5714f4bac1d2152df4ea6d75ae08b69127dd6915a85\\\"\\n  },\\n  \\\"tests/fixtures/linux_jiffies_to_units_hz_v1/literal_goldens.py.txt\\\": {\\n    \\\"bytes\\\": 5646,\\n    \\\"git_blob\\\": \\\"45d70d1ad4fdbe4d3c904d6ce62af2a6a2aceb47\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"022d17d318405e108c36023a64b1f65c8792e69582feb9776b2cbd2fa847e5c5\\\"\\n  },\\n  \\\"tests/linux_jiffies_to_units_hz_v1_cases.py\\\": {\\n    \\\"bytes\\\": 3372,\\n    \\\"git_blob\\\": \\\"86a08d63960f688c515b624fe2e3882989ebf7e5\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"48df6f273f6e927ead50c218c8558b5a5e513c0af13836af9a95216972b927ba\\\"\\n  },\\n  \\\"tests/linux_jiffies_to_units_hz_v1_reference.py\\\": {\\n    \\\"bytes\\\": 1982,\\n    \\\"git_blob\\\": \\\"d16e8cea9355136aabf33a099fc04dab24478830\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"fd6bbd805cb35bc5c6257d27b1a356b44c9acafca34a934f9a91c38d4d056ecb\\\"\\n  },\\n  \\\"tests/linux_jiffies_to_units_hz_v1_text.py\\\": {\\n    \\\"bytes\\\": 19284,\\n    \\\"git_blob\\\": \\\"e7c0030b1d7ea41e99f450ff192151956df927ff\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"65756ca656f261fb3b647604268c97e10dcdd9171a3d77d1d2ffa4ce5a3c1e23\\\"\\n  },\\n  \\\"tests/linux_reference/jiffies_word_units_locked/include/linux/const.h\\\": {\\n    \\\"bytes\\\": 100,\\n    \\\"git_blob\\\": \\\"81b8aae5a8559c9fabf0665c48d8e8659db4f239\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf\\\"\\n  },\\n  \\\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/const.h\\\": {\\n    \\\"bytes\\\": 2185,\\n    \\\"git_blob\\\": \\\"565f309b9df8b158b8c5f91ccec25b55e957480d\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855\\\"\\n  },\\n  \\\"tests/linux_reference/jiffies_word_units_locked/include/uapi/linux/kernel.h\\\": {\\n    \\\"bytes\\\": 209,\\n    \\\"git_blob\\\": \\\"fadf2db71fe8a4d2056fc90365b86d1a82f76ce1\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"a569645840e482111fdfb6830bbb8336934bad5c1a7d939c17898d97e108a02f\\\"\\n  },\\n  \\\"tests/linux_reference/jiffies_word_units_locked/include/vdso/const.h\\\": {\\n    \\\"bytes\\\": 196,\\n    \\\"git_blob\\\": \\\"94b385ad438d3c0e1f120c89a9147cdbac1166b3\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490\\\"\\n  },\\n  \\\"tests/test_linux_jiffies_to_units_hz_v1.py\\\": {\\n    \\\"bytes\\\": 66117,\\n    \\\"git_blob\\\": \\\"661b987eb18e0cbe6d0e0bdc5d553ae0f816997d\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"bfd23176efb791fd93467f05c5b1f875a0239e7ceefff60d7c0a0c3ab2bc85c8\\\"\\n  },\\n  \\\"tools/author_linux_jiffies_to_units_hz_v1.py\\\": {\\n    \\\"bytes\\\": 48059,\\n    \\\"git_blob\\\": \\\"16f8f4081c922cb89eeef0cef589d1c2e28c4298\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"2cfeaa9e4af54748a9d0a0cef533a9b82fd3da78b93794da17f1bf030838bf83\\\"\\n  }\\n}\",\"count\":1,\"position\":68289},{\"label\":\"new original seven-list collector without reinterpretation\",\"old\":\"def jiffies64_units_evidence(namespaces, config, text_module):\\n    \\\"\\\"\\\"Retain all seven original lists and raw counters; do not replay a model.\\\"\\\"\\\"\\n    model = namespaces.get(config[\\\"tests\\\"][-1][0], {})\\n    vectors = model.get(\\\"CORPUS_OBSERVATIONS\\\", [])\\n    evidence = {\\n        \\\"goldens\\\": model.get(\\\"GOLDEN_OBSERVATIONS\\\", []),\\n        \\\"mutants\\\": model.get(\\\"MUTANT_OBSERVATIONS\\\", []),\\n        \\\"gcd\\\": model.get(\\\"GCD_OBSERVATIONS\\\", []),\\n        \\\"divider\\\": model.get(\\\"DIVIDER_OBSERVATIONS\\\", []),\\n        \\\"properties\\\": model.get(\\\"PROPERTY_OBSERVATIONS\\\", []),\\n        \\\"parser\\\": model.get(\\\"PARSER_OBSERVATIONS\\\", []),\\n        \\\"scope\\\": \\\"Original supplied-HZ jiffies64 source/model observations; no replay or new oracle\\\",\\n    }\\n    counters = {} if text_module is None else dict(text_module.COUNTERS)\\n    return vectors, evidence, counters\\n\\n\\n\",\"new\":\"def jiffies64_units_evidence(namespaces, config, text_module):\\n    \\\"\\\"\\\"Retain all seven original lists and raw counters; do not replay a model.\\\"\\\"\\\"\\n    model = namespaces.get(config[\\\"tests\\\"][-1][0], {})\\n    vectors = model.get(\\\"CORPUS_OBSERVATIONS\\\", [])\\n    evidence = {\\n        \\\"goldens\\\": model.get(\\\"GOLDEN_OBSERVATIONS\\\", []),\\n        \\\"mutants\\\": model.get(\\\"MUTANT_OBSERVATIONS\\\", []),\\n        \\\"gcd\\\": model.get(\\\"GCD_OBSERVATIONS\\\", []),\\n        \\\"divider\\\": model.get(\\\"DIVIDER_OBSERVATIONS\\\", []),\\n        \\\"properties\\\": model.get(\\\"PROPERTY_OBSERVATIONS\\\", []),\\n        \\\"parser\\\": model.get(\\\"PARSER_OBSERVATIONS\\\", []),\\n        \\\"scope\\\": \\\"Original supplied-HZ jiffies64 source/model observations; no replay or new oracle\\\",\\n    }\\n    counters = {} if text_module is None else dict(text_module.COUNTERS)\\n    return vectors, evidence, counters\\n\\n\\ndef jiffies_word_units_evidence(namespaces, config, text_module):\\n    \\\"\\\"\\\"Retain all seven original lists and raw counters; do not replay a model.\\\"\\\"\\\"\\n    model = namespaces.get(config[\\\"tests\\\"][-1][0], {})\\n    vectors = model.get(\\\"CORPUS_OBSERVATIONS\\\", [])\\n    evidence = {\\n        \\\"goldens\\\": model.get(\\\"GOLDEN_OBSERVATIONS\\\", []),\\n        \\\"mutants\\\": model.get(\\\"MUTANT_OBSERVATIONS\\\", []),\\n        \\\"gcd\\\": model.get(\\\"GCD_OBSERVATIONS\\\", []),\\n        \\\"divider\\\": model.get(\\\"DIVIDER_OBSERVATIONS\\\", []),\\n        \\\"properties\\\": model.get(\\\"PROPERTY_OBSERVATIONS\\\", []),\\n        \\\"parser\\\": model.get(\\\"PARSER_OBSERVATIONS\\\", []),\\n        \\\"scope\\\": \\\"Original supplied-HZ LP64 jiffies source/model observations; no replay or new oracle\\\",\\n    }\\n    counters = {} if text_module is None else dict(text_module.COUNTERS)\\n    return vectors, evidence, counters\\n\\n\\n\",\"count\":1,\"position\":80026},{\"label\":\"select original LP64 lists and raw counters\",\"old\":\"        elif config[\\\"evidence_kind\\\"] == \\\"jiffies64_units_globals\\\":\\n            vectors, evidence, interpreter_counters = jiffies64_units_evidence(\\n                namespaces, config, sys.modules.get(config[\\\"text_module\\\"]))\\n\",\"new\":\"        elif config[\\\"evidence_kind\\\"] == \\\"jiffies64_units_globals\\\":\\n            vectors, evidence, interpreter_counters = jiffies64_units_evidence(\\n                namespaces, config, sys.modules.get(config[\\\"text_module\\\"]))\\n        elif config[\\\"evidence_kind\\\"] == \\\"jiffies_word_units_globals\\\":\\n            vectors, evidence, interpreter_counters = jiffies_word_units_evidence(\\n                namespaces, config, sys.modules.get(config[\\\"text_module\\\"]))\\n\",\"count\":1,\"position\":90344}]")
+WORD_MAKE_EDITS = json.loads("[{\"label\":\"declare LP64 source target\",\"old\":\".PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source test-linux-time64-clocksource_cyc2ns-source test-linux-time64-clock_mult_shift-source test-linux-time64-clocksource_limits-source test-linux-time64-clockevent_delta2ns-source test-linux-time64-nsecs_to_jiffies_hz-source test-linux-time64-jiffies64_to_units_hz-source\",\"new\":\".PHONY: test-linux-time64-ktime_order-source test-linux-time64-ktime_set-source test-linux-time64-ktime_add_safe-source test-linux-time64-ktime_delta-source test-linux-time64-clocksource_delta-source test-linux-time64-clocksource_cyc2ns-source test-linux-time64-clock_mult_shift-source test-linux-time64-clocksource_limits-source test-linux-time64-clockevent_delta2ns-source test-linux-time64-nsecs_to_jiffies_hz-source test-linux-time64-jiffies64_to_units_hz-source test-linux-time64-jiffies_to_units_hz-source\",\"count\":1,\"position\":8648},{\"label\":\"exact bounded LP64 source26 recipe\",\"old\":\"test-linux-time64-jiffies64_to_units_hz-source:\\n\\t$(call time64_alias_logged,jiffies64-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies64_to_units_hz --output \\\"$(TIME64_NATIVE_WORK)/jiffies64-to-units-hz-source\\\")\\n\",\"new\":\"test-linux-time64-jiffies64_to_units_hz-source:\\n\\t$(call time64_alias_logged,jiffies64-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies64_to_units_hz --output \\\"$(TIME64_NATIVE_WORK)/jiffies64-to-units-hz-source\\\")\\n\\ntest-linux-time64-jiffies_to_units_hz-source:\\n\\t$(call time64_alias_logged,jiffies-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies_to_units_hz --output \\\"$(TIME64_NATIVE_WORK)/jiffies-to-units-hz-source\\\")\\n\",\"count\":1,\"position\":11329}]")
+WORD_WORKFLOW_EDITS = json.loads("[{\"label\":\"append all LP64 source and lineage trigger patterns\",\"old\":\"      - 'tests/linux_reference/jiffies_units_locked/**'\\n\",\"new\":\"      - 'tests/linux_reference/jiffies_units_locked/**'\\n      - 'src/linux_jiffies_to_units_hz*'\\n      - 'compatibility/*jiffies-to-units-hz*'\\n      - 'docs/*jiffies-to-units-hz*'\\n      - 'tests/*jiffies_to_units_hz*'\\n      - 'tools/*jiffies_to_units_hz*'\\n      - 'tests/linux_reference/jiffies_word_units_locked/**'\\n      - 'tests/fixtures/linux_jiffies_to_units_hz_v1/**'\\n      - 'tests/fixtures/linux_jiffies_to_units_hz_native_adapter/**'\\n      - 'tests/fixtures/linux_jiffies_to_units_hz_native_integration/**'\\n\",\"count\":2,\"position\":3027},{\"label\":\"append twentieth ordinary component\",\"old\":\", nsecs_to_jiffies_hz, jiffies64_to_units_hz]\",\"new\":\", nsecs_to_jiffies_hz, jiffies64_to_units_hz, jiffies_to_units_hz]\",\"count\":1,\"position\":13032}]")
+WORD_PRIOR_METHOD_EDITS = json.loads("[{\"label\":\"preserve original units assertion with explicit full-parent restoration test_units_complete_inverses_and_all_original154_controls\",\"old\":\"    def test_units_complete_inverses_and_all_original154_controls(self):\\n        parent = (ROOT / UNITS_CONTROL_PARENT).read_text()\\n        self.assertEqual(static.git_blob(parent.encode()), UNITS_CONTROL_PARENT_GIT)\\n        current = Path(__file__).read_text()\\n        prior, actual = units_prior_methods(parent), units_prior_methods(current)\\n        self.assertEqual(set(prior), set(actual))\\n        self.assertEqual(sum(prior[key] == actual[key] for key in prior), 123)\\n        restored_methods = current\\n        for edit in reversed(UNITS_PRIOR_METHOD_EDITS):\\n            self.assertEqual(restored_methods.count(edit[\\\"new\\\"]), 1)\\n            restored_methods = restored_methods.replace(edit[\\\"new\\\"], edit[\\\"old\\\"], 1)\\n        self.assertEqual(units_prior_methods(restored_methods), prior)\\n        self.assertEqual(restore_units_control_text(current), parent)\\n        self.assertEqual(self.ancestor, (ROOT /\\n            \\\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt\\\").read_text())\\n        forward = self.ancestor\\n        for edit in UNITS_NATIVE_EDITS:\\n            self.assertEqual(forward.count(edit[\\\"old\\\"]), edit[\\\"count\\\"])\\n            forward = forward.replace(edit[\\\"old\\\"], edit[\\\"new\\\"])\\n        self.assertEqual(forward, self.current)\\n        for edit in UNITS_NATIVE_EDITS:\\n            bad = self.current.replace(edit[\\\"new\\\"], edit[\\\"new\\\"] + \\\" \\\", 1)\\n            self.assertNotEqual(static.git_blob(bad.encode()), UNITS_NATIVE_GIT)\\n            self.assertNotEqual(restore_units_if_current(bad), self.ancestor)\\n        for path, methods in ((\\\"tests/test_linux_clocksource_cyc2ns_native_cases.py\\\", 14),\\n                              (\\\"tests/test_linux_clock_mult_shift_native_cases.py\\\", 14)):\\n            raw = (ROOT / path).read_bytes()\\n            classes = [node for node in ast.parse(raw).body if isinstance(node, ast.ClassDef)]\\n            actual_methods = [node for cls in classes for node in cls.body\\n                              if isinstance(node, ast.FunctionDef) and node.name.startswith(\\\"test_\\\")]\\n            self.assertEqual(len(actual_methods), methods)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"new\":\"    def test_units_complete_inverses_and_all_original154_controls(self):\\n        parent = (ROOT / UNITS_CONTROL_PARENT).read_text()\\n        self.assertEqual(static.git_blob(parent.encode()), UNITS_CONTROL_PARENT_GIT)\\n        current = restore_word_control_text(Path(__file__).read_text())\\n        prior, actual = units_prior_methods(parent), units_prior_methods(current)\\n        self.assertEqual(set(prior), set(actual))\\n        self.assertEqual(sum(prior[key] == actual[key] for key in prior), 123)\\n        restored_methods = current\\n        for edit in reversed(UNITS_PRIOR_METHOD_EDITS):\\n            self.assertEqual(restored_methods.count(edit[\\\"new\\\"]), 1)\\n            restored_methods = restored_methods.replace(edit[\\\"new\\\"], edit[\\\"old\\\"], 1)\\n        self.assertEqual(units_prior_methods(restored_methods), prior)\\n        self.assertEqual(restore_units_control_text(current), parent)\\n        self.assertEqual(self.ancestor, (ROOT /\\n            \\\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt\\\").read_text())\\n        forward = self.ancestor\\n        for edit in UNITS_NATIVE_EDITS:\\n            self.assertEqual(forward.count(edit[\\\"old\\\"]), edit[\\\"count\\\"])\\n            forward = forward.replace(edit[\\\"old\\\"], edit[\\\"new\\\"])\\n        self.assertEqual(forward, self.current)\\n        for edit in UNITS_NATIVE_EDITS:\\n            bad = self.current.replace(edit[\\\"new\\\"], edit[\\\"new\\\"] + \\\" \\\", 1)\\n            self.assertNotEqual(static.git_blob(bad.encode()), UNITS_NATIVE_GIT)\\n            self.assertNotEqual(restore_units_if_current(bad), self.ancestor)\\n        for path, methods in ((\\\"tests/test_linux_clocksource_cyc2ns_native_cases.py\\\", 14),\\n                              (\\\"tests/test_linux_clock_mult_shift_native_cases.py\\\", 14)):\\n            raw = (ROOT / path).read_bytes()\\n            classes = [node for node in ast.parse(raw).body if isinstance(node, ast.ClassDef)]\\n            actual_methods = [node for cls in classes for node in cls.body\\n                              if isinstance(node, ast.FunctionDef) and node.name.startswith(\\\"test_\\\")]\\n            self.assertEqual(len(actual_methods), methods)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"count\":1,\"position\":887968},{\"label\":\"preserve original units assertion with explicit full-parent restoration test_actual_units_complete_declared_sources_and_current_cli_ci\",\"old\":\"    def test_actual_units_complete_declared_sources_and_current_cli_ci(self):\\n        for relative,pin in {**UNITS_SOURCE_PINS,**UNITS_CURRENT_FILES,\\n                             UNITS_CONTROL_PARENT:UNITS_CONTROL_PARENT_PIN,\\n                             UNITS_LAUNCHER_PARENT:UNITS_LAUNCHER_PARENT_PIN}.items():\\n            path=ROOT/relative\\n            self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())\\n            raw=path.read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE(path.stat().st_mode)},pin,relative)\\n        self.assertEqual(len(nsecs_inputs()),240)\\n        exact=set(nsecs_inputs())|{ROOT/name for name in UNITS_SOURCE_PINS}|{\\n            ROOT/name for name in UNITS_CURRENT_FILES}|{ROOT/UNITS_CONTROL_PARENT,ROOT/UNITS_LAUNCHER_PARENT}\\n        self.assertEqual(set(units_inputs()),exact)\\n        self.assertEqual(len(units_inputs()),len(exact))\\n        self.assertEqual(set(UNITS_SOURCE_PINS),set(\\n            name for name in UNITS_SOURCE_PINS if not name.startswith(\\\"docs/\\\")))\\n        for relative in (\\\"tools/run_linux_ktime_leaf_checks.py\\\",\\\"tools/linux_time64_native.mk\\\",\\n                         \\\".github/workflows/native-linux-time64-values-v1.yml\\\"):\\n            pin=NSECS_CURRENT_FILES[relative]\\n            raw=(ROOT/relative).read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)\\n        self.assertEqual(complete_block(self.current,\\\"main\\\"),complete_block(self.ancestor,\\\"main\\\"))\\n        active=complete_block(Path(__file__).read_text(),\\\"main\\\")\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_v1\\\",active)\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_native_cases\\\",active)\\n        self.assertEqual(active.count(\\\"loadTestsFromTestCase(Jiffies64UnitsIntegrationControls)\\\"),1)\\n        self.assertEqual(active.count(\\\"suite.countTestCases() == 169\\\"),1)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])\\n\",\"new\":\"    def test_actual_units_complete_declared_sources_and_current_cli_ci(self):\\n        for relative,pin in {**UNITS_SOURCE_PINS,**UNITS_CURRENT_FILES,\\n                             UNITS_CONTROL_PARENT:UNITS_CONTROL_PARENT_PIN,\\n                             UNITS_LAUNCHER_PARENT:UNITS_LAUNCHER_PARENT_PIN}.items():\\n            path=ROOT/relative\\n            self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())\\n            raw=path.read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE(path.stat().st_mode)},pin,relative)\\n        self.assertEqual(len(nsecs_inputs()),240)\\n        exact=set(nsecs_inputs())|{ROOT/name for name in UNITS_SOURCE_PINS}|{\\n            ROOT/name for name in UNITS_CURRENT_FILES}|{ROOT/UNITS_CONTROL_PARENT,ROOT/UNITS_LAUNCHER_PARENT}\\n        self.assertEqual(set(units_inputs()),exact)\\n        self.assertEqual(len(units_inputs()),len(exact))\\n        self.assertEqual(set(UNITS_SOURCE_PINS),set(\\n            name for name in UNITS_SOURCE_PINS if not name.startswith(\\\"docs/\\\")))\\n        for relative in (\\\"tools/run_linux_ktime_leaf_checks.py\\\",\\\"tools/linux_time64_native.mk\\\",\\n                         \\\".github/workflows/native-linux-time64-values-v1.yml\\\"):\\n            pin=NSECS_CURRENT_FILES[relative]\\n            raw=(ROOT/relative).read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)\\n        self.assertEqual(complete_block(self.current,\\\"main\\\"),complete_block(self.ancestor,\\\"main\\\"))\\n        active=complete_block(restore_word_control_text(Path(__file__).read_text()),\\\"main\\\")\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_v1\\\",active)\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_native_cases\\\",active)\\n        self.assertEqual(active.count(\\\"loadTestsFromTestCase(Jiffies64UnitsIntegrationControls)\\\"),1)\\n        self.assertEqual(active.count(\\\"suite.countTestCases() == 169\\\"),1)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])\\n\",\"count\":1,\"position\":909278},{\"label\":\"preserve original units assertion with explicit full-parent restoration test_actual_units_launcher_whole_inverse_seven_lists_and_fuel_counters\",\"old\":\"    def test_actual_units_launcher_whole_inverse_seven_lists_and_fuel_counters(self):\\n        current = (ROOT / CYC_LAUNCHER).read_text()\\n        parent = restore_units_text(current, UNITS_LAUNCHER_EDITS,\\n                                    UNITS_LAUNCHER_GIT, UNITS_PARENT_LAUNCHER_GIT)\\n        self.assertEqual(parent, (ROOT / UNITS_LAUNCHER_PARENT).read_text())\\n        old, new = literal_assignment(parent, \\\"COMPONENTS\\\"), literal_assignment(current, \\\"COMPONENTS\\\")\\n        self.assertEqual(len(old), 10)\\n        self.assertEqual({name:new[name] for name in old}, old)\\n        self.assertEqual(set(new) - set(old), {UNITS_COMPONENT})\\n        config = new[UNITS_COMPONENT]\\n        self.assertEqual(config[\\\"tests\\\"], [\\n            [\\\"tests/test_linux_jiffies64_to_units_hz_v1.py\\\", \\\"Jiffies64ToUnitsHzControls\\\", 24]])\\n        self.assertEqual((config[\\\"expected_tests\\\"], config[\\\"expected_vectors\\\"]), (24, 27122))\\n        self.assertIsNone(config[\\\"evidence_env\\\"])\\n        self.assertEqual(config[\\\"evidence_kind\\\"], \\\"jiffies64_units_globals\\\")\\n        self.assertEqual(config[\\\"source_commit\\\"], \\\"a55480689d0832770c4980458c73572db2f70c87\\\")\\n        self.assertEqual(set(config[\\\"input_paths\\\"]), set(UNITS_ENTRY_PINS))\\n        old_pins = literal_assignment(parent, \\\"SOURCE_PIN_TABLE\\\")\\n        new_pins = literal_assignment(current, \\\"SOURCE_PIN_TABLE\\\")\\n        self.assertEqual({name:new_pins[name] for name in old_pins}, old_pins)\\n        self.assertEqual(new_pins, old_pins | UNITS_ENTRY_PINS)\\n        self.assertEqual((len(old_pins), len(new_pins)), (159, 171))\\n        self.assertEqual(sum(row[\\\"expected_tests\\\"] for row in new.values()), 210)\\n        self.assertEqual(sum(row[\\\"expected_vectors\\\"] for row in new.values()), 114500)\\n        for node in ast.parse(parent).body:\\n            if isinstance(node, ast.FunctionDef) and node.name != \\\"run_controls\\\":\\n                self.assertEqual(complete_block(current, node.name), complete_block(parent, node.name))\\n        body = complete_block(current, \\\"run_controls\\\")\\n        branch = ('        elif config[\\\"evidence_kind\\\"] == \\\"jiffies64_units_globals\\\":\\\\n'\\n                  '            vectors, evidence, interpreter_counters = jiffies64_units_evidence(\\\\n'\\n                  '                namespaces, config, sys.modules.get(config[\\\"text_module\\\"]))\\\\n')\\n        self.assertEqual(body.count(branch), 1)\\n        self.assertEqual(body.replace(branch, \\\"\\\", 1), complete_block(parent, \\\"run_controls\\\"))\\n        collector = ast.parse(complete_block(current, \\\"jiffies64_units_evidence\\\")).body[0]\\n        namespace = {}\\n        exec(compile(ast.Module(body=[collector], type_ignores=[]),\\n                     \\\"jiffies64-units-original-list-collector.pure-control\\\", \\\"exec\\\"), namespace)\\n        keys = (\\\"CORPUS_OBSERVATIONS\\\", \\\"GOLDEN_OBSERVATIONS\\\", \\\"MUTANT_OBSERVATIONS\\\",\\n                \\\"GCD_OBSERVATIONS\\\", \\\"DIVIDER_OBSERVATIONS\\\", \\\"PROPERTY_OBSERVATIONS\\\",\\n                \\\"PARSER_OBSERVATIONS\\\")\\n        model = {key:[{\\\"source_list\\\":key, \\\"word\\\":(1<<64)-1, \\\"nanosecond_word\\\":(1<<63)+1}]\\n                 for key in keys}\\n        before = copy.deepcopy(model)\\n        class ActualCounters:\\n            COUNTERS = {\\\"calls\\\":28104, \\\"returns\\\":28093, \\\"instructions\\\":(1<<64)-1,\\n                        \\\"blocks\\\":(1<<63)+1, \\\"parses\\\":73}\\n        vectors, evidence, counters = namespace[\\\"jiffies64_units_evidence\\\"](\\n            {config[\\\"tests\\\"][0][0]:model}, config, ActualCounters)\\n        self.assertIs(vectors, model[\\\"CORPUS_OBSERVATIONS\\\"])\\n        for name, key in ((\\\"goldens\\\",\\\"GOLDEN_OBSERVATIONS\\\"), (\\\"mutants\\\",\\\"MUTANT_OBSERVATIONS\\\"),\\n                          (\\\"gcd\\\",\\\"GCD_OBSERVATIONS\\\"), (\\\"divider\\\",\\\"DIVIDER_OBSERVATIONS\\\"),\\n                          (\\\"properties\\\",\\\"PROPERTY_OBSERVATIONS\\\"), (\\\"parser\\\",\\\"PARSER_OBSERVATIONS\\\")):\\n            self.assertIs(evidence[name], model[key])\\n        self.assertEqual(counters, ActualCounters.COUNTERS)\\n        self.assertIsNot(counters, ActualCounters.COUNTERS)\\n        self.assertEqual(counters[\\\"calls\\\"] - counters[\\\"returns\\\"], 11)\\n        self.assertEqual(model, before)\\n        empty = namespace[\\\"jiffies64_units_evidence\\\"]({}, config, None)\\n        self.assertEqual(empty[0], [])\\n        self.assertEqual(empty[2], {})\\n        self.assertTrue(all(empty[1][key] == [] for key in\\n                            (\\\"goldens\\\",\\\"mutants\\\",\\\"gcd\\\",\\\"divider\\\",\\\"properties\\\",\\\"parser\\\")))\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"new\":\"    def test_actual_units_launcher_whole_inverse_seven_lists_and_fuel_counters(self):\\n        current = restore_word_if_current((ROOT / CYC_LAUNCHER).read_text())\\n        parent = restore_units_text(current, UNITS_LAUNCHER_EDITS,\\n                                    UNITS_LAUNCHER_GIT, UNITS_PARENT_LAUNCHER_GIT)\\n        self.assertEqual(parent, (ROOT / UNITS_LAUNCHER_PARENT).read_text())\\n        old, new = literal_assignment(parent, \\\"COMPONENTS\\\"), literal_assignment(current, \\\"COMPONENTS\\\")\\n        self.assertEqual(len(old), 10)\\n        self.assertEqual({name:new[name] for name in old}, old)\\n        self.assertEqual(set(new) - set(old), {UNITS_COMPONENT})\\n        config = new[UNITS_COMPONENT]\\n        self.assertEqual(config[\\\"tests\\\"], [\\n            [\\\"tests/test_linux_jiffies64_to_units_hz_v1.py\\\", \\\"Jiffies64ToUnitsHzControls\\\", 24]])\\n        self.assertEqual((config[\\\"expected_tests\\\"], config[\\\"expected_vectors\\\"]), (24, 27122))\\n        self.assertIsNone(config[\\\"evidence_env\\\"])\\n        self.assertEqual(config[\\\"evidence_kind\\\"], \\\"jiffies64_units_globals\\\")\\n        self.assertEqual(config[\\\"source_commit\\\"], \\\"a55480689d0832770c4980458c73572db2f70c87\\\")\\n        self.assertEqual(set(config[\\\"input_paths\\\"]), set(UNITS_ENTRY_PINS))\\n        old_pins = literal_assignment(parent, \\\"SOURCE_PIN_TABLE\\\")\\n        new_pins = literal_assignment(current, \\\"SOURCE_PIN_TABLE\\\")\\n        self.assertEqual({name:new_pins[name] for name in old_pins}, old_pins)\\n        self.assertEqual(new_pins, old_pins | UNITS_ENTRY_PINS)\\n        self.assertEqual((len(old_pins), len(new_pins)), (159, 171))\\n        self.assertEqual(sum(row[\\\"expected_tests\\\"] for row in new.values()), 210)\\n        self.assertEqual(sum(row[\\\"expected_vectors\\\"] for row in new.values()), 114500)\\n        for node in ast.parse(parent).body:\\n            if isinstance(node, ast.FunctionDef) and node.name != \\\"run_controls\\\":\\n                self.assertEqual(complete_block(current, node.name), complete_block(parent, node.name))\\n        body = complete_block(current, \\\"run_controls\\\")\\n        branch = ('        elif config[\\\"evidence_kind\\\"] == \\\"jiffies64_units_globals\\\":\\\\n'\\n                  '            vectors, evidence, interpreter_counters = jiffies64_units_evidence(\\\\n'\\n                  '                namespaces, config, sys.modules.get(config[\\\"text_module\\\"]))\\\\n')\\n        self.assertEqual(body.count(branch), 1)\\n        self.assertEqual(body.replace(branch, \\\"\\\", 1), complete_block(parent, \\\"run_controls\\\"))\\n        collector = ast.parse(complete_block(current, \\\"jiffies64_units_evidence\\\")).body[0]\\n        namespace = {}\\n        exec(compile(ast.Module(body=[collector], type_ignores=[]),\\n                     \\\"jiffies64-units-original-list-collector.pure-control\\\", \\\"exec\\\"), namespace)\\n        keys = (\\\"CORPUS_OBSERVATIONS\\\", \\\"GOLDEN_OBSERVATIONS\\\", \\\"MUTANT_OBSERVATIONS\\\",\\n                \\\"GCD_OBSERVATIONS\\\", \\\"DIVIDER_OBSERVATIONS\\\", \\\"PROPERTY_OBSERVATIONS\\\",\\n                \\\"PARSER_OBSERVATIONS\\\")\\n        model = {key:[{\\\"source_list\\\":key, \\\"word\\\":(1<<64)-1, \\\"nanosecond_word\\\":(1<<63)+1}]\\n                 for key in keys}\\n        before = copy.deepcopy(model)\\n        class ActualCounters:\\n            COUNTERS = {\\\"calls\\\":28104, \\\"returns\\\":28093, \\\"instructions\\\":(1<<64)-1,\\n                        \\\"blocks\\\":(1<<63)+1, \\\"parses\\\":73}\\n        vectors, evidence, counters = namespace[\\\"jiffies64_units_evidence\\\"](\\n            {config[\\\"tests\\\"][0][0]:model}, config, ActualCounters)\\n        self.assertIs(vectors, model[\\\"CORPUS_OBSERVATIONS\\\"])\\n        for name, key in ((\\\"goldens\\\",\\\"GOLDEN_OBSERVATIONS\\\"), (\\\"mutants\\\",\\\"MUTANT_OBSERVATIONS\\\"),\\n                          (\\\"gcd\\\",\\\"GCD_OBSERVATIONS\\\"), (\\\"divider\\\",\\\"DIVIDER_OBSERVATIONS\\\"),\\n                          (\\\"properties\\\",\\\"PROPERTY_OBSERVATIONS\\\"), (\\\"parser\\\",\\\"PARSER_OBSERVATIONS\\\")):\\n            self.assertIs(evidence[name], model[key])\\n        self.assertEqual(counters, ActualCounters.COUNTERS)\\n        self.assertIsNot(counters, ActualCounters.COUNTERS)\\n        self.assertEqual(counters[\\\"calls\\\"] - counters[\\\"returns\\\"], 11)\\n        self.assertEqual(model, before)\\n        empty = namespace[\\\"jiffies64_units_evidence\\\"]({}, config, None)\\n        self.assertEqual(empty[0], [])\\n        self.assertEqual(empty[2], {})\\n        self.assertTrue(all(empty[1][key] == [] for key in\\n                            (\\\"goldens\\\",\\\"mutants\\\",\\\"gcd\\\",\\\"divider\\\",\\\"properties\\\",\\\"parser\\\")))\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"count\":1,\"position\":911471},{\"label\":\"preserve original units assertion with explicit full-parent restoration test_actual_units_make_matrix_and_each_event_path_contract\",\"old\":\"    def test_actual_units_make_matrix_and_each_event_path_contract(self):\\n        make = (ROOT / \\\"tools/linux_time64_native.mk\\\").read_text()\\n        workflow = (ROOT / \\\".github/workflows/native-linux-time64-values-v1.yml\\\").read_text()\\n        previous_make = restore_units_text(make, UNITS_MAKE_EDITS,\\n                                            UNITS_MAKE_GIT, UNITS_PARENT_MAKE_GIT)\\n        previous_workflow = restore_units_text(workflow, UNITS_WORKFLOW_EDITS,\\n                                                UNITS_WORKFLOW_GIT, UNITS_PARENT_WORKFLOW_GIT)\\n        recipe = ('test-linux-time64-jiffies64_to_units_hz-source:\\\\n'\\n                  '\\\\t$(call time64_alias_logged,jiffies64-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies64_to_units_hz --output \\\"$(TIME64_NATIVE_WORK)/jiffies64-to-units-hz-source\\\")\\\\n')\\n        self.assertEqual(make.count(recipe), 1)\\n        phony = [line for line in make.splitlines() if line.startswith(\\\".PHONY:\\\")]\\n        self.assertEqual(sum(\\\"test-linux-time64-jiffies64_to_units_hz-source\\\" in line.split()\\n                             for line in phony), 1)\\n        self.assertEqual(make[make.index(\\\"build-linux-time64-native:\\\\n\\\"):],\\n                         previous_make[previous_make.index(\\\"build-linux-time64-native:\\\\n\\\"):])\\n        self.assertEqual(make[make.index(\\\"define time64_alias_logged\\\\n\\\"):make.index(\\\"\\\\nendef\\\")],\\n                         previous_make[previous_make.index(\\\"define time64_alias_logged\\\\n\\\"):previous_make.index(\\\"\\\\nendef\\\")])\\n        additions = set(UNITS_WORKFLOW_PATH_ADDITIONS)\\n        self.assertEqual(len(additions), 4)\\n        for event in (\\\"push\\\", \\\"pull_request\\\"):\\n            current = clock_workflow_patterns(workflow, event)\\n            before = clock_workflow_patterns(previous_workflow, event)\\n            self.assertEqual([name for name in current if name not in additions], before)\\n            self.assertTrue(additions <= set(current))\\n            self.assertTrue(additions.isdisjoint(before))\\n            for relative in {path.relative_to(ROOT).as_posix() for path in units_inputs()}:\\n                self.assertTrue(any(github_path_pattern(relative, pattern) for pattern in current),\\n                                (event, relative))\\n            for name in additions:\\n                reduced = [value for value in current if value != name]\\n                witness = name[:-2] + \\\"nested/evidence.txt\\\" if name.endswith(\\\"**\\\") else name\\n                self.assertTrue(github_path_pattern(witness, name))\\n                self.assertFalse(any(github_path_pattern(witness, pattern) for pattern in reduced),\\n                                 (event, name, witness))\\n        marker = \\\"        component: [\\\"\\n        line = next(line for line in workflow.splitlines() if line.startswith(marker))\\n        old_line = next(line for line in previous_workflow.splitlines() if line.startswith(marker))\\n        names = line[len(marker):-1].split(\\\", \\\")\\n        old_names = old_line[len(marker):-1].split(\\\", \\\")\\n        self.assertEqual(names, old_names + [UNITS_COMPONENT])\\n        self.assertEqual(len(names), 19)\\n        self.assertEqual(workflow[workflow.index(\\\"\\\\npermissions:\\\\n\\\"):].replace(\\n            \\\", jiffies64_to_units_hz]\\\", \\\"]\\\", 1),\\n                         previous_workflow[previous_workflow.index(\\\"\\\\npermissions:\\\\n\\\"):])\\n        for required in (\\\"check-linux-time64-native-controls\\\",\\n                         'test-linux-time64-${{ matrix.component }}-source',\\n                         \\\"restore-linux-time64-native-tools build-linux-time64-native run-linux-time64-native verify-linux-time64-native\\\",\\n                         \\\"timeout-minutes: 15\\\", \\\"if: always()\\\", \\\"include-hidden-files: true\\\"):\\n            self.assertIn(required, workflow)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"new\":\"    def test_actual_units_make_matrix_and_each_event_path_contract(self):\\n        make = restore_word_if_current((ROOT / \\\"tools/linux_time64_native.mk\\\").read_text())\\n        workflow = restore_word_if_current((ROOT / \\\".github/workflows/native-linux-time64-values-v1.yml\\\").read_text())\\n        previous_make = restore_units_text(make, UNITS_MAKE_EDITS,\\n                                            UNITS_MAKE_GIT, UNITS_PARENT_MAKE_GIT)\\n        previous_workflow = restore_units_text(workflow, UNITS_WORKFLOW_EDITS,\\n                                                UNITS_WORKFLOW_GIT, UNITS_PARENT_WORKFLOW_GIT)\\n        recipe = ('test-linux-time64-jiffies64_to_units_hz-source:\\\\n'\\n                  '\\\\t$(call time64_alias_logged,jiffies64-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies64_to_units_hz --output \\\"$(TIME64_NATIVE_WORK)/jiffies64-to-units-hz-source\\\")\\\\n')\\n        self.assertEqual(make.count(recipe), 1)\\n        phony = [line for line in make.splitlines() if line.startswith(\\\".PHONY:\\\")]\\n        self.assertEqual(sum(\\\"test-linux-time64-jiffies64_to_units_hz-source\\\" in line.split()\\n                             for line in phony), 1)\\n        self.assertEqual(make[make.index(\\\"build-linux-time64-native:\\\\n\\\"):],\\n                         previous_make[previous_make.index(\\\"build-linux-time64-native:\\\\n\\\"):])\\n        self.assertEqual(make[make.index(\\\"define time64_alias_logged\\\\n\\\"):make.index(\\\"\\\\nendef\\\")],\\n                         previous_make[previous_make.index(\\\"define time64_alias_logged\\\\n\\\"):previous_make.index(\\\"\\\\nendef\\\")])\\n        additions = set(UNITS_WORKFLOW_PATH_ADDITIONS)\\n        self.assertEqual(len(additions), 4)\\n        for event in (\\\"push\\\", \\\"pull_request\\\"):\\n            current = clock_workflow_patterns(workflow, event)\\n            before = clock_workflow_patterns(previous_workflow, event)\\n            self.assertEqual([name for name in current if name not in additions], before)\\n            self.assertTrue(additions <= set(current))\\n            self.assertTrue(additions.isdisjoint(before))\\n            for relative in {path.relative_to(ROOT).as_posix() for path in units_inputs()}:\\n                self.assertTrue(any(github_path_pattern(relative, pattern) for pattern in current),\\n                                (event, relative))\\n            for name in additions:\\n                reduced = [value for value in current if value != name]\\n                witness = name[:-2] + \\\"nested/evidence.txt\\\" if name.endswith(\\\"**\\\") else name\\n                self.assertTrue(github_path_pattern(witness, name))\\n                self.assertFalse(any(github_path_pattern(witness, pattern) for pattern in reduced),\\n                                 (event, name, witness))\\n        marker = \\\"        component: [\\\"\\n        line = next(line for line in workflow.splitlines() if line.startswith(marker))\\n        old_line = next(line for line in previous_workflow.splitlines() if line.startswith(marker))\\n        names = line[len(marker):-1].split(\\\", \\\")\\n        old_names = old_line[len(marker):-1].split(\\\", \\\")\\n        self.assertEqual(names, old_names + [UNITS_COMPONENT])\\n        self.assertEqual(len(names), 19)\\n        self.assertEqual(workflow[workflow.index(\\\"\\\\npermissions:\\\\n\\\"):].replace(\\n            \\\", jiffies64_to_units_hz]\\\", \\\"]\\\", 1),\\n                         previous_workflow[previous_workflow.index(\\\"\\\\npermissions:\\\\n\\\"):])\\n        for required in (\\\"check-linux-time64-native-controls\\\",\\n                         'test-linux-time64-${{ matrix.component }}-source',\\n                         \\\"restore-linux-time64-native-tools build-linux-time64-native run-linux-time64-native verify-linux-time64-native\\\",\\n                         \\\"timeout-minutes: 15\\\", \\\"if: always()\\\", \\\"include-hidden-files: true\\\"):\\n            self.assertIn(required, workflow)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"count\":1,\"position\":918342}]")
+WORD_OUTSIDE_EDITS = json.loads("[{\"label\":\"bind current SCALARS_ENTRY_PINS rows to complete four-file candidate\",\"old\":\"SCALARS_ENTRY_PINS = {\\n  \\\"tools/run_linux_ktime_scalars_v1_checks.py\\\": {\\n    \\\"bytes\\\": 23334,\\n    \\\"sha256\\\": \\\"1cf5a3a5ee8e96dca26c2dfc7576c7165957b7222453720bf572ecdb76187781\\\",\\n    \\\"git_blob\\\": \\\"5909e51c018a1f309c1bc9360fe1a348aeb1cf88\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 13734,\\n    \\\"git_blob\\\": \\\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\\\"\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 15175,\\n    \\\"git_blob\\\": \\\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\\\"\\n  }\\n}\",\"new\":\"SCALARS_ENTRY_PINS = {\\n  \\\"tools/run_linux_ktime_scalars_v1_checks.py\\\": {\\n    \\\"bytes\\\": 23334,\\n    \\\"sha256\\\": \\\"1cf5a3a5ee8e96dca26c2dfc7576c7165957b7222453720bf572ecdb76187781\\\",\\n    \\\"git_blob\\\": \\\"5909e51c018a1f309c1bc9360fe1a348aeb1cf88\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 14011,\\n    \\\"sha256\\\": \\\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\\\",\\n    \\\"git_blob\\\": \\\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 16116,\\n    \\\"sha256\\\": \\\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\\\",\\n    \\\"git_blob\\\": \\\"f1d595401c21a2a1455939ec5a098ecf774a431e\\\",\\n    \\\"mode\\\": 420\\n  }\\n}\",\"count\":1,\"position\":9402},{\"label\":\"bind current CYC_CURRENT_FILES rows to complete four-file candidate\",\"old\":\"CYC_CURRENT_FILES = json.loads(r'''{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 52853,\\n    \\\"git_blob\\\": \\\"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138\\\"\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 89775,\\n    \\\"git_blob\\\": \\\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\\\"\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 13734,\\n    \\\"git_blob\\\": \\\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\\\"\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 15175,\\n    \\\"git_blob\\\": \\\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\\\"\\n  }\\n}''')\",\"new\":\"CYC_CURRENT_FILES = json.loads(r'''{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 53257,\\n    \\\"sha256\\\": \\\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\\\",\\n    \\\"git_blob\\\": \\\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 97426,\\n    \\\"sha256\\\": \\\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\\\",\\n    \\\"git_blob\\\": \\\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 14011,\\n    \\\"sha256\\\": \\\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\\\",\\n    \\\"git_blob\\\": \\\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 16116,\\n    \\\"sha256\\\": \\\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\\\",\\n    \\\"git_blob\\\": \\\"f1d595401c21a2a1455939ec5a098ecf774a431e\\\",\\n    \\\"mode\\\": 420\\n  }\\n}''')\",\"count\":1,\"position\":268211},{\"label\":\"bind current MULT_CURRENT_FILES rows to complete four-file candidate\",\"old\":\"MULT_CURRENT_FILES = json.loads(r'''{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 52853,\\n    \\\"git_blob\\\": \\\"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138\\\"\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 89775,\\n    \\\"git_blob\\\": \\\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\\\"\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 13734,\\n    \\\"git_blob\\\": \\\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\\\"\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 15175,\\n    \\\"git_blob\\\": \\\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\\\"\\n  },\\n  \\\"tests/linux_clock_mult_shift_native_cases.py\\\": {\\n    \\\"bytes\\\": 6956,\\n    \\\"sha256\\\": \\\"3843d52490f0180a1f576a221abcd1f39f24152292fa50f527f9302a9cdfb043\\\",\\n    \\\"git_blob\\\": \\\"e93e3fcb2ca76543e2b88dd9e76d29cf96123da8\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/test_linux_clock_mult_shift_native_cases.py\\\": {\\n    \\\"bytes\\\": 15759,\\n    \\\"sha256\\\": \\\"366573c991e0e07298784ba1c46cf6f228b785021b870d58b686ca3da2e3eeef\\\",\\n    \\\"git_blob\\\": \\\"8c89dbb1cdfd10fdb1663d0450840920fb907dcb\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-clock-mult-shift-v1-integration.md\\\": {\\n    \\\"bytes\\\": 7035,\\n    \\\"sha256\\\": \\\"7437e81957ec831b6721f93ff43c08a0e54e0caba3ff561e145d71f34ae2b288\\\",\\n    \\\"git_blob\\\": \\\"56ae197dad2e9da6ed0775f909535c38ae403714\\\",\\n    \\\"mode\\\": 420\\n  }\\n}''')\",\"new\":\"MULT_CURRENT_FILES = json.loads(r'''{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 53257,\\n    \\\"sha256\\\": \\\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\\\",\\n    \\\"git_blob\\\": \\\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 97426,\\n    \\\"sha256\\\": \\\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\\\",\\n    \\\"git_blob\\\": \\\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 14011,\\n    \\\"sha256\\\": \\\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\\\",\\n    \\\"git_blob\\\": \\\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 16116,\\n    \\\"sha256\\\": \\\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\\\",\\n    \\\"git_blob\\\": \\\"f1d595401c21a2a1455939ec5a098ecf774a431e\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/linux_clock_mult_shift_native_cases.py\\\": {\\n    \\\"bytes\\\": 6956,\\n    \\\"sha256\\\": \\\"3843d52490f0180a1f576a221abcd1f39f24152292fa50f527f9302a9cdfb043\\\",\\n    \\\"git_blob\\\": \\\"e93e3fcb2ca76543e2b88dd9e76d29cf96123da8\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/test_linux_clock_mult_shift_native_cases.py\\\": {\\n    \\\"bytes\\\": 15759,\\n    \\\"sha256\\\": \\\"366573c991e0e07298784ba1c46cf6f228b785021b870d58b686ca3da2e3eeef\\\",\\n    \\\"git_blob\\\": \\\"8c89dbb1cdfd10fdb1663d0450840920fb907dcb\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-clock-mult-shift-v1-integration.md\\\": {\\n    \\\"bytes\\\": 7035,\\n    \\\"sha256\\\": \\\"7437e81957ec831b6721f93ff43c08a0e54e0caba3ff561e145d71f34ae2b288\\\",\\n    \\\"git_blob\\\": \\\"56ae197dad2e9da6ed0775f909535c38ae403714\\\",\\n    \\\"mode\\\": 420\\n  }\\n}''')\",\"count\":1,\"position\":384091},{\"label\":\"bind current LIMITS_CURRENT_FILES rows to complete four-file candidate\",\"old\":\"LIMITS_CURRENT_FILES = json.loads(r'''{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 52853,\\n    \\\"git_blob\\\": \\\"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138\\\"\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 89775,\\n    \\\"git_blob\\\": \\\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\\\"\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 13734,\\n    \\\"git_blob\\\": \\\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\\\"\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 15175,\\n    \\\"git_blob\\\": \\\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\\\"\\n  },\\n  \\\"docs/native-linux-clocksource-limits-v1-shared-integration.md\\\": {\\n    \\\"bytes\\\": 6504,\\n    \\\"sha256\\\": \\\"94399aa3fe3ec688e6a4da3b29ae41633cf7179e5e7a12955cc5d7dbb25371d9\\\",\\n    \\\"git_blob\\\": \\\"871bb3178864e9e55d4c10388d6757cb84af8b17\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-clocksource-limits-v1-native-integration.md\\\": {\\n    \\\"bytes\\\": 9710,\\n    \\\"git_blob\\\": \\\"b558fc24dc276cc9634396f2589115c37e6902a7\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"252ad5a20de034934c44179b0d32e5c718a3daada6592fdcb58f5d42a64dc4a0\\\"\\n  },\\n  \\\"tests/linux_clocksource_limits_native_cases.py\\\": {\\n    \\\"bytes\\\": 7785,\\n    \\\"git_blob\\\": \\\"31d7b1aa89bf70e7b8d0393e1dfc988ed85adfff\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"6e60507f77c0c7bf0d2f334f59b52ddc2c2f63ac8e0df3ff0011c0c516cb753d\\\"\\n  },\\n  \\\"tests/test_linux_clocksource_limits_native_cases.py\\\": {\\n    \\\"bytes\\\": 21416,\\n    \\\"git_blob\\\": \\\"72b2ba20d8a7bcf7dc8ea188c91c917a71819ef6\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"a3cf9a9a5c48b3654ec1a217592cd5b40c0e8e995c0c244a6d10e0e91e5389b4\\\"\\n  }\\n}''')\",\"new\":\"LIMITS_CURRENT_FILES = json.loads(r'''{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 53257,\\n    \\\"sha256\\\": \\\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\\\",\\n    \\\"git_blob\\\": \\\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 97426,\\n    \\\"sha256\\\": \\\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\\\",\\n    \\\"git_blob\\\": \\\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 14011,\\n    \\\"sha256\\\": \\\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\\\",\\n    \\\"git_blob\\\": \\\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 16116,\\n    \\\"sha256\\\": \\\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\\\",\\n    \\\"git_blob\\\": \\\"f1d595401c21a2a1455939ec5a098ecf774a431e\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-clocksource-limits-v1-shared-integration.md\\\": {\\n    \\\"bytes\\\": 6504,\\n    \\\"sha256\\\": \\\"94399aa3fe3ec688e6a4da3b29ae41633cf7179e5e7a12955cc5d7dbb25371d9\\\",\\n    \\\"git_blob\\\": \\\"871bb3178864e9e55d4c10388d6757cb84af8b17\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-clocksource-limits-v1-native-integration.md\\\": {\\n    \\\"bytes\\\": 9710,\\n    \\\"git_blob\\\": \\\"b558fc24dc276cc9634396f2589115c37e6902a7\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"252ad5a20de034934c44179b0d32e5c718a3daada6592fdcb58f5d42a64dc4a0\\\"\\n  },\\n  \\\"tests/linux_clocksource_limits_native_cases.py\\\": {\\n    \\\"bytes\\\": 7785,\\n    \\\"git_blob\\\": \\\"31d7b1aa89bf70e7b8d0393e1dfc988ed85adfff\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"6e60507f77c0c7bf0d2f334f59b52ddc2c2f63ac8e0df3ff0011c0c516cb753d\\\"\\n  },\\n  \\\"tests/test_linux_clocksource_limits_native_cases.py\\\": {\\n    \\\"bytes\\\": 21416,\\n    \\\"git_blob\\\": \\\"72b2ba20d8a7bcf7dc8ea188c91c917a71819ef6\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"a3cf9a9a5c48b3654ec1a217592cd5b40c0e8e995c0c244a6d10e0e91e5389b4\\\"\\n  }\\n}''')\",\"count\":1,\"position\":437109},{\"label\":\"bind current CLOCKEVENT_CURRENT_FILES rows to complete four-file candidate\",\"old\":\"CLOCKEVENT_CURRENT_FILES = json.loads(r'''{\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 15175,\\n    \\\"git_blob\\\": \\\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\\\"\\n  },\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 52853,\\n    \\\"git_blob\\\": \\\"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138\\\"\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 13734,\\n    \\\"git_blob\\\": \\\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\\\"\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 89775,\\n    \\\"git_blob\\\": \\\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\\\",\\n    \\\"mode\\\": 420,\\n    \\\"sha256\\\": \\\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\\\"\\n  }\\n}''')\",\"new\":\"CLOCKEVENT_CURRENT_FILES = json.loads(r'''{\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 16116,\\n    \\\"sha256\\\": \\\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\\\",\\n    \\\"git_blob\\\": \\\"f1d595401c21a2a1455939ec5a098ecf774a431e\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 53257,\\n    \\\"sha256\\\": \\\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\\\",\\n    \\\"git_blob\\\": \\\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 14011,\\n    \\\"sha256\\\": \\\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\\\",\\n    \\\"git_blob\\\": \\\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 97426,\\n    \\\"sha256\\\": \\\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\\\",\\n    \\\"git_blob\\\": \\\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\\\",\\n    \\\"mode\\\": 420\\n  }\\n}''')\",\"count\":1,\"position\":504699},{\"label\":\"bind current NSECS_CURRENT_FILES rows to complete four-file candidate\",\"old\":\"NSECS_CURRENT_FILES = json.loads(r\\\"\\\"\\\"{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 52853,\\n    \\\"sha256\\\": \\\"ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138\\\",\\n    \\\"git_blob\\\": \\\"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 89775,\\n    \\\"sha256\\\": \\\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\\\",\\n    \\\"git_blob\\\": \\\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 13734,\\n    \\\"sha256\\\": \\\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\\\",\\n    \\\"git_blob\\\": \\\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 15175,\\n    \\\"sha256\\\": \\\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\\\",\\n    \\\"git_blob\\\": \\\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-nsecs-to-jiffies-hz-v1-shared-integration.md\\\": {\\n    \\\"bytes\\\": 4346,\\n    \\\"sha256\\\": \\\"0e29fa2efc8ebb02166437bd64e63b36c4a58de4f21115d599d6d47c3c3ea1e2\\\",\\n    \\\"git_blob\\\": \\\"c6d3641baaa759e17b939af3e363fbe0f018a945\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/linux_nsecs_to_jiffies_hz_native_cases.py\\\": {\\n    \\\"bytes\\\": 8306,\\n    \\\"sha256\\\": \\\"7456d1e3e9aa6cdf973882689d45af814b6b4e9be333137d4f168e1190a3c10c\\\",\\n    \\\"git_blob\\\": \\\"c81c38b02b06603ebdde23c74797a38d2dd795c4\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/test_linux_nsecs_to_jiffies_hz_native_cases.py\\\": {\\n    \\\"bytes\\\": 35772,\\n    \\\"sha256\\\": \\\"76dcdea45e6b0abf433a48a15d471859dc123abe0c8fdd1331399510b5ed7256\\\",\\n    \\\"git_blob\\\": \\\"7a1691dc5811ce6e8f92c5b3292b5bcb8e32ed64\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-nsecs-to-jiffies-hz-v1-native-integration.md\\\": {\\n    \\\"bytes\\\": 4141,\\n    \\\"sha256\\\": \\\"eb35b6be50e572ff785b39dcffbb142058d3a6076fa31d960ac0621e6e0b4c95\\\",\\n    \\\"git_blob\\\": \\\"0b1c44165986158951e1e5516c27fc32006695fb\\\",\\n    \\\"mode\\\": 420\\n  }\\n}\\\"\\\"\\\")\",\"new\":\"NSECS_CURRENT_FILES = json.loads(r\\\"\\\"\\\"{\\n  \\\"tests/linux_time64_native.py\\\": {\\n    \\\"bytes\\\": 53257,\\n    \\\"sha256\\\": \\\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\\\",\\n    \\\"git_blob\\\": \\\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/run_linux_ktime_leaf_checks.py\\\": {\\n    \\\"bytes\\\": 97426,\\n    \\\"sha256\\\": \\\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\\\",\\n    \\\"git_blob\\\": \\\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tools/linux_time64_native.mk\\\": {\\n    \\\"bytes\\\": 14011,\\n    \\\"sha256\\\": \\\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\\\",\\n    \\\"git_blob\\\": \\\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\".github/workflows/native-linux-time64-values-v1.yml\\\": {\\n    \\\"bytes\\\": 16116,\\n    \\\"sha256\\\": \\\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\\\",\\n    \\\"git_blob\\\": \\\"f1d595401c21a2a1455939ec5a098ecf774a431e\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-nsecs-to-jiffies-hz-v1-shared-integration.md\\\": {\\n    \\\"bytes\\\": 4346,\\n    \\\"sha256\\\": \\\"0e29fa2efc8ebb02166437bd64e63b36c4a58de4f21115d599d6d47c3c3ea1e2\\\",\\n    \\\"git_blob\\\": \\\"c6d3641baaa759e17b939af3e363fbe0f018a945\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/linux_nsecs_to_jiffies_hz_native_cases.py\\\": {\\n    \\\"bytes\\\": 8306,\\n    \\\"sha256\\\": \\\"7456d1e3e9aa6cdf973882689d45af814b6b4e9be333137d4f168e1190a3c10c\\\",\\n    \\\"git_blob\\\": \\\"c81c38b02b06603ebdde23c74797a38d2dd795c4\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"tests/test_linux_nsecs_to_jiffies_hz_native_cases.py\\\": {\\n    \\\"bytes\\\": 35772,\\n    \\\"sha256\\\": \\\"76dcdea45e6b0abf433a48a15d471859dc123abe0c8fdd1331399510b5ed7256\\\",\\n    \\\"git_blob\\\": \\\"7a1691dc5811ce6e8f92c5b3292b5bcb8e32ed64\\\",\\n    \\\"mode\\\": 420\\n  },\\n  \\\"docs/native-linux-nsecs-to-jiffies-hz-v1-native-integration.md\\\": {\\n    \\\"bytes\\\": 4141,\\n    \\\"sha256\\\": \\\"eb35b6be50e572ff785b39dcffbb142058d3a6076fa31d960ac0621e6e0b4c95\\\",\\n    \\\"git_blob\\\": \\\"0b1c44165986158951e1e5516c27fc32006695fb\\\",\\n    \\\"mode\\\": 420\\n  }\\n}\\\"\\\"\\\")\",\"count\":1,\"position\":702972},{\"label\":\"bind current UNITS_CURRENT_FILES rows to complete four-file candidate\",\"old\":\"UNITS_CURRENT_FILES = json.loads(\\\"{\\\\\\\"tests/linux_time64_native.py\\\\\\\":{\\\\\\\"bytes\\\\\\\":52853,\\\\\\\"sha256\\\\\\\":\\\\\\\"ab32a4f41a1607384bc49bb60e73b7b92a9602eafa53c2c38f539c56c469e138\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\"tools/run_linux_ktime_leaf_checks.py\\\\\\\":{\\\\\\\"bytes\\\\\\\":89775,\\\\\\\"sha256\\\\\\\":\\\\\\\"b693e7e6a06da3630dcddab2cfa8c50c5438263078959108e6732770c6e0a498\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"07dfc489e3992ea0a267e1e7053fad1571e5eeec\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\"tools/linux_time64_native.mk\\\\\\\":{\\\\\\\"bytes\\\\\\\":13734,\\\\\\\"sha256\\\\\\\":\\\\\\\"bf808c4c68cca9e892622004eae98fe4f84c3942e5c0aaa2e9f5d85f6df1e93b\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"35f18772c2283ff8fdc3bbeadc685c20d66cd659\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\".github/workflows/native-linux-time64-values-v1.yml\\\\\\\":{\\\\\\\"bytes\\\\\\\":15175,\\\\\\\"sha256\\\\\\\":\\\\\\\"778961b01e7baf3b2e418da95cba60f66646167846b1b92d1fc3950475a253c9\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"21d7f50e885fbe9ce042a6f3db03633f5e2561b3\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\"docs/native-linux-jiffies64-to-units-hz-native-integration.md\\\\\\\":{\\\\\\\"bytes\\\\\\\":6904,\\\\\\\"sha256\\\\\\\":\\\\\\\"5f541cf4134e110fc380ba3c79c8afc091a7c7466b063b1e682e883fe3ead024\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"0e56efd8698beb3240a8065bc32c45a09eee0e73\\\\\\\",\\\\\\\"mode\\\\\\\":420}}\\\")\",\"new\":\"UNITS_CURRENT_FILES = json.loads(\\\"{\\\\\\\"tests/linux_time64_native.py\\\\\\\":{\\\\\\\"bytes\\\\\\\":53257,\\\\\\\"sha256\\\\\\\":\\\\\\\"806510aef04ce0c3ee8dbf9a5e512082469cf4b7e7a62eba5e51ceaaa1ec7039\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"c82c3ba15a0fe62bd56cff6acc44f408b4a77cbe\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\"tools/run_linux_ktime_leaf_checks.py\\\\\\\":{\\\\\\\"bytes\\\\\\\":97426,\\\\\\\"sha256\\\\\\\":\\\\\\\"fda0ca4f48f612140a8d5162d41697d6ba6a520a82316352562eceaf2b2017cb\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"09592abbd72b7137d5a5fd627496f1f9ccbddb4a\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\"tools/linux_time64_native.mk\\\\\\\":{\\\\\\\"bytes\\\\\\\":14011,\\\\\\\"sha256\\\\\\\":\\\\\\\"ac5e7f7359cfa9be2316e3632ec11e35ad33d828f0d9de2ec5c944d3f6c61cbf\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"5f26ddc39538bbf81e26433cbcada5bc1b9bedfe\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\".github/workflows/native-linux-time64-values-v1.yml\\\\\\\":{\\\\\\\"bytes\\\\\\\":16116,\\\\\\\"sha256\\\\\\\":\\\\\\\"2bcdb4ed27f1461aab7bf67526c3ce08b270b6feb2a3e6be76f31ed13e90006f\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"f1d595401c21a2a1455939ec5a098ecf774a431e\\\\\\\",\\\\\\\"mode\\\\\\\":420},\\\\\\\"docs/native-linux-jiffies64-to-units-hz-native-integration.md\\\\\\\":{\\\\\\\"bytes\\\\\\\":6904,\\\\\\\"sha256\\\\\\\":\\\\\\\"5f541cf4134e110fc380ba3c79c8afc091a7c7466b063b1e682e883fe3ead024\\\\\\\",\\\\\\\"git_blob\\\\\\\":\\\\\\\"0e56efd8698beb3240a8065bc32c45a09eee0e73\\\\\\\",\\\\\\\"mode\\\\\\\":420}}\\\")\",\"count\":1,\"position\":817321},{\"label\":\"extend units native/core restoration with exact full word parent\",\"old\":\"def restore_units_if_current(source):\\n    \\\"\\\"\\\"Normalize only exact complete native/launcher/Make/workflow candidates.\\\"\\\"\\\"\\n    actual = static.git_blob(source.encode())\\n    for current, parent, edits in (\\n        (UNITS_NATIVE_GIT, UNITS_PARENT_NATIVE_GIT, UNITS_NATIVE_EDITS),\\n        (UNITS_LAUNCHER_GIT, UNITS_PARENT_LAUNCHER_GIT, UNITS_LAUNCHER_EDITS),\\n        (UNITS_MAKE_GIT, UNITS_PARENT_MAKE_GIT, UNITS_MAKE_EDITS),\\n        (UNITS_WORKFLOW_GIT, UNITS_PARENT_WORKFLOW_GIT, UNITS_WORKFLOW_EDITS),\\n    ):\\n        if actual == current:\\n            return restore_units_text(source, edits, current, parent)\\n    return source\\n\",\"new\":\"def restore_units_if_current(source):\\n    \\\"\\\"\\\"Normalize only exact complete native/launcher/Make/workflow candidates.\\\"\\\"\\\"\\n    source = restore_word_if_current(source)\\n    actual = static.git_blob(source.encode())\\n    for current, parent, edits in (\\n        (UNITS_NATIVE_GIT, UNITS_PARENT_NATIVE_GIT, UNITS_NATIVE_EDITS),\\n        (UNITS_LAUNCHER_GIT, UNITS_PARENT_LAUNCHER_GIT, UNITS_LAUNCHER_EDITS),\\n        (UNITS_MAKE_GIT, UNITS_PARENT_MAKE_GIT, UNITS_MAKE_EDITS),\\n        (UNITS_WORKFLOW_GIT, UNITS_PARENT_WORKFLOW_GIT, UNITS_WORKFLOW_EDITS),\\n    ):\\n        if actual == current:\\n            return restore_units_text(source, edits, current, parent)\\n    return source\\n\",\"count\":1,\"position\":879850},{\"label\":\"extend units control restoration with exact complete word inverse\",\"old\":\"def restore_units_control_text(source):\\n    \\\"\\\"\\\"Restore the whole nsecs control parent, retaining unknown-source refusal downstream.\\\"\\\"\\\"\\n    if static.git_blob(source.encode()) == UNITS_CONTROL_PARENT_GIT:\\n        return source\\n    if UNITS_BLOCK_START not in source:\\n        return source\\n    assert source.count(UNITS_BLOCK_START) == source.count(UNITS_BLOCK_END) == 1\\n    start = source.index(UNITS_BLOCK_START)\\n    end = source.index(UNITS_BLOCK_END, start) + len(UNITS_BLOCK_END)\\n    source = source[:start] + source[end:]\\n    for edit in reversed(UNITS_OUTSIDE_EDITS):\\n        assert source.count(edit[\\\"new\\\"]) == edit[\\\"count\\\"]\\n        source = source.replace(edit[\\\"new\\\"], edit[\\\"old\\\"])\\n    assert static.git_blob(source.encode()) == UNITS_CONTROL_PARENT_GIT\\n    return source\\n\",\"new\":\"def restore_units_control_text(source):\\n    \\\"\\\"\\\"Restore the whole nsecs control parent, retaining unknown-source refusal downstream.\\\"\\\"\\\"\\n    source = restore_word_control_text(source)\\n    if static.git_blob(source.encode()) == UNITS_CONTROL_PARENT_GIT:\\n        return source\\n    if UNITS_BLOCK_START not in source:\\n        return source\\n    assert source.count(UNITS_BLOCK_START) == source.count(UNITS_BLOCK_END) == 1\\n    start = source.index(UNITS_BLOCK_START)\\n    end = source.index(UNITS_BLOCK_END, start) + len(UNITS_BLOCK_END)\\n    source = source[:start] + source[end:]\\n    for edit in reversed(UNITS_OUTSIDE_EDITS):\\n        assert source.count(edit[\\\"new\\\"]) == edit[\\\"count\\\"]\\n        source = source.replace(edit[\\\"new\\\"], edit[\\\"old\\\"])\\n    assert static.git_blob(source.encode()) == UNITS_CONTROL_PARENT_GIT\\n    return source\\n\",\"count\":1,\"position\":880522},{\"label\":\"bind original units class to exact complete 19-component native parent\",\"old\":\"    def setUpClass(cls):\\n        cls.current = (ROOT / \\\"tests/linux_time64_native.py\\\").read_text()\\n        assert static.git_blob(cls.current.encode()) == UNITS_NATIVE_GIT\\n        cls.ancestor = restore_units_if_current(cls.current)\\n        assert static.git_blob(cls.ancestor.encode()) == UNITS_PARENT_NATIVE_GIT\\n        cls.helper = (ROOT / \\\"tests/linux_time64_native_static.py\\\").read_bytes()\\n        assert static.git_blob(cls.helper) == THREE_STATIC_GIT\\n        cls.functions = pure_clock_functions(cls.current, ROOT)\\n        cls.subject = cls.functions[\\\"component\\\"](UNITS_COMPONENT)\\n        cls.rows = cls.functions[\\\"validate_cases\\\"](cls.subject)\\n\",\"new\":\"    def setUpClass(cls):\\n        cls.current = restore_word_if_current((ROOT / \\\"tests/linux_time64_native.py\\\").read_text())\\n        assert static.git_blob(cls.current.encode()) == UNITS_NATIVE_GIT\\n        cls.ancestor = restore_units_if_current(cls.current)\\n        assert static.git_blob(cls.ancestor.encode()) == UNITS_PARENT_NATIVE_GIT\\n        cls.helper = (ROOT / \\\"tests/linux_time64_native_static.py\\\").read_bytes()\\n        assert static.git_blob(cls.helper) == THREE_STATIC_GIT\\n        cls.functions = pure_clock_functions(cls.current, ROOT)\\n        cls.subject = cls.functions[\\\"component\\\"](UNITS_COMPONENT)\\n        cls.rows = cls.functions[\\\"validate_cases\\\"](cls.subject)\\n\",\"count\":1,\"position\":887290},{\"label\":\"preserve original units assertion with explicit full-parent restoration test_units_complete_inverses_and_all_original154_controls\",\"old\":\"    def test_units_complete_inverses_and_all_original154_controls(self):\\n        parent = (ROOT / UNITS_CONTROL_PARENT).read_text()\\n        self.assertEqual(static.git_blob(parent.encode()), UNITS_CONTROL_PARENT_GIT)\\n        current = Path(__file__).read_text()\\n        prior, actual = units_prior_methods(parent), units_prior_methods(current)\\n        self.assertEqual(set(prior), set(actual))\\n        self.assertEqual(sum(prior[key] == actual[key] for key in prior), 123)\\n        restored_methods = current\\n        for edit in reversed(UNITS_PRIOR_METHOD_EDITS):\\n            self.assertEqual(restored_methods.count(edit[\\\"new\\\"]), 1)\\n            restored_methods = restored_methods.replace(edit[\\\"new\\\"], edit[\\\"old\\\"], 1)\\n        self.assertEqual(units_prior_methods(restored_methods), prior)\\n        self.assertEqual(restore_units_control_text(current), parent)\\n        self.assertEqual(self.ancestor, (ROOT /\\n            \\\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt\\\").read_text())\\n        forward = self.ancestor\\n        for edit in UNITS_NATIVE_EDITS:\\n            self.assertEqual(forward.count(edit[\\\"old\\\"]), edit[\\\"count\\\"])\\n            forward = forward.replace(edit[\\\"old\\\"], edit[\\\"new\\\"])\\n        self.assertEqual(forward, self.current)\\n        for edit in UNITS_NATIVE_EDITS:\\n            bad = self.current.replace(edit[\\\"new\\\"], edit[\\\"new\\\"] + \\\" \\\", 1)\\n            self.assertNotEqual(static.git_blob(bad.encode()), UNITS_NATIVE_GIT)\\n            self.assertNotEqual(restore_units_if_current(bad), self.ancestor)\\n        for path, methods in ((\\\"tests/test_linux_clocksource_cyc2ns_native_cases.py\\\", 14),\\n                              (\\\"tests/test_linux_clock_mult_shift_native_cases.py\\\", 14)):\\n            raw = (ROOT / path).read_bytes()\\n            classes = [node for node in ast.parse(raw).body if isinstance(node, ast.ClassDef)]\\n            actual_methods = [node for cls in classes for node in cls.body\\n                              if isinstance(node, ast.FunctionDef) and node.name.startswith(\\\"test_\\\")]\\n            self.assertEqual(len(actual_methods), methods)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"new\":\"    def test_units_complete_inverses_and_all_original154_controls(self):\\n        parent = (ROOT / UNITS_CONTROL_PARENT).read_text()\\n        self.assertEqual(static.git_blob(parent.encode()), UNITS_CONTROL_PARENT_GIT)\\n        current = restore_word_control_text(Path(__file__).read_text())\\n        prior, actual = units_prior_methods(parent), units_prior_methods(current)\\n        self.assertEqual(set(prior), set(actual))\\n        self.assertEqual(sum(prior[key] == actual[key] for key in prior), 123)\\n        restored_methods = current\\n        for edit in reversed(UNITS_PRIOR_METHOD_EDITS):\\n            self.assertEqual(restored_methods.count(edit[\\\"new\\\"]), 1)\\n            restored_methods = restored_methods.replace(edit[\\\"new\\\"], edit[\\\"old\\\"], 1)\\n        self.assertEqual(units_prior_methods(restored_methods), prior)\\n        self.assertEqual(restore_units_control_text(current), parent)\\n        self.assertEqual(self.ancestor, (ROOT /\\n            \\\"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt\\\").read_text())\\n        forward = self.ancestor\\n        for edit in UNITS_NATIVE_EDITS:\\n            self.assertEqual(forward.count(edit[\\\"old\\\"]), edit[\\\"count\\\"])\\n            forward = forward.replace(edit[\\\"old\\\"], edit[\\\"new\\\"])\\n        self.assertEqual(forward, self.current)\\n        for edit in UNITS_NATIVE_EDITS:\\n            bad = self.current.replace(edit[\\\"new\\\"], edit[\\\"new\\\"] + \\\" \\\", 1)\\n            self.assertNotEqual(static.git_blob(bad.encode()), UNITS_NATIVE_GIT)\\n            self.assertNotEqual(restore_units_if_current(bad), self.ancestor)\\n        for path, methods in ((\\\"tests/test_linux_clocksource_cyc2ns_native_cases.py\\\", 14),\\n                              (\\\"tests/test_linux_clock_mult_shift_native_cases.py\\\", 14)):\\n            raw = (ROOT / path).read_bytes()\\n            classes = [node for node in ast.parse(raw).body if isinstance(node, ast.ClassDef)]\\n            actual_methods = [node for cls in classes for node in cls.body\\n                              if isinstance(node, ast.FunctionDef) and node.name.startswith(\\\"test_\\\")]\\n            self.assertEqual(len(actual_methods), methods)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"count\":1,\"position\":887968},{\"label\":\"preserve original units assertion with explicit full-parent restoration test_actual_units_complete_declared_sources_and_current_cli_ci\",\"old\":\"    def test_actual_units_complete_declared_sources_and_current_cli_ci(self):\\n        for relative,pin in {**UNITS_SOURCE_PINS,**UNITS_CURRENT_FILES,\\n                             UNITS_CONTROL_PARENT:UNITS_CONTROL_PARENT_PIN,\\n                             UNITS_LAUNCHER_PARENT:UNITS_LAUNCHER_PARENT_PIN}.items():\\n            path=ROOT/relative\\n            self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())\\n            raw=path.read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE(path.stat().st_mode)},pin,relative)\\n        self.assertEqual(len(nsecs_inputs()),240)\\n        exact=set(nsecs_inputs())|{ROOT/name for name in UNITS_SOURCE_PINS}|{\\n            ROOT/name for name in UNITS_CURRENT_FILES}|{ROOT/UNITS_CONTROL_PARENT,ROOT/UNITS_LAUNCHER_PARENT}\\n        self.assertEqual(set(units_inputs()),exact)\\n        self.assertEqual(len(units_inputs()),len(exact))\\n        self.assertEqual(set(UNITS_SOURCE_PINS),set(\\n            name for name in UNITS_SOURCE_PINS if not name.startswith(\\\"docs/\\\")))\\n        for relative in (\\\"tools/run_linux_ktime_leaf_checks.py\\\",\\\"tools/linux_time64_native.mk\\\",\\n                         \\\".github/workflows/native-linux-time64-values-v1.yml\\\"):\\n            pin=NSECS_CURRENT_FILES[relative]\\n            raw=(ROOT/relative).read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)\\n        self.assertEqual(complete_block(self.current,\\\"main\\\"),complete_block(self.ancestor,\\\"main\\\"))\\n        active=complete_block(Path(__file__).read_text(),\\\"main\\\")\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_v1\\\",active)\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_native_cases\\\",active)\\n        self.assertEqual(active.count(\\\"loadTestsFromTestCase(Jiffies64UnitsIntegrationControls)\\\"),1)\\n        self.assertEqual(active.count(\\\"suite.countTestCases() == 169\\\"),1)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])\\n\",\"new\":\"    def test_actual_units_complete_declared_sources_and_current_cli_ci(self):\\n        for relative,pin in {**UNITS_SOURCE_PINS,**UNITS_CURRENT_FILES,\\n                             UNITS_CONTROL_PARENT:UNITS_CONTROL_PARENT_PIN,\\n                             UNITS_LAUNCHER_PARENT:UNITS_LAUNCHER_PARENT_PIN}.items():\\n            path=ROOT/relative\\n            self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())\\n            raw=path.read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE(path.stat().st_mode)},pin,relative)\\n        self.assertEqual(len(nsecs_inputs()),240)\\n        exact=set(nsecs_inputs())|{ROOT/name for name in UNITS_SOURCE_PINS}|{\\n            ROOT/name for name in UNITS_CURRENT_FILES}|{ROOT/UNITS_CONTROL_PARENT,ROOT/UNITS_LAUNCHER_PARENT}\\n        self.assertEqual(set(units_inputs()),exact)\\n        self.assertEqual(len(units_inputs()),len(exact))\\n        self.assertEqual(set(UNITS_SOURCE_PINS),set(\\n            name for name in UNITS_SOURCE_PINS if not name.startswith(\\\"docs/\\\")))\\n        for relative in (\\\"tools/run_linux_ktime_leaf_checks.py\\\",\\\"tools/linux_time64_native.mk\\\",\\n                         \\\".github/workflows/native-linux-time64-values-v1.yml\\\"):\\n            pin=NSECS_CURRENT_FILES[relative]\\n            raw=(ROOT/relative).read_bytes()\\n            self.assertEqual({\\\"bytes\\\":len(raw),\\\"sha256\\\":static.sha(raw),\\\"git_blob\\\":static.git_blob(raw),\\n                              \\\"mode\\\":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)\\n        self.assertEqual(complete_block(self.current,\\\"main\\\"),complete_block(self.ancestor,\\\"main\\\"))\\n        active=complete_block(restore_word_control_text(Path(__file__).read_text()),\\\"main\\\")\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_v1\\\",active)\\n        self.assertNotIn(\\\"import test_linux_jiffies64_to_units_hz_native_cases\\\",active)\\n        self.assertEqual(active.count(\\\"loadTestsFromTestCase(Jiffies64UnitsIntegrationControls)\\\"),1)\\n        self.assertEqual(active.count(\\\"suite.countTestCases() == 169\\\"),1)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])\\n\",\"count\":1,\"position\":909278},{\"label\":\"preserve original units assertion with explicit full-parent restoration test_actual_units_launcher_whole_inverse_seven_lists_and_fuel_counters\",\"old\":\"    def test_actual_units_launcher_whole_inverse_seven_lists_and_fuel_counters(self):\\n        current = (ROOT / CYC_LAUNCHER).read_text()\\n        parent = restore_units_text(current, UNITS_LAUNCHER_EDITS,\\n                                    UNITS_LAUNCHER_GIT, UNITS_PARENT_LAUNCHER_GIT)\\n        self.assertEqual(parent, (ROOT / UNITS_LAUNCHER_PARENT).read_text())\\n        old, new = literal_assignment(parent, \\\"COMPONENTS\\\"), literal_assignment(current, \\\"COMPONENTS\\\")\\n        self.assertEqual(len(old), 10)\\n        self.assertEqual({name:new[name] for name in old}, old)\\n        self.assertEqual(set(new) - set(old), {UNITS_COMPONENT})\\n        config = new[UNITS_COMPONENT]\\n        self.assertEqual(config[\\\"tests\\\"], [\\n            [\\\"tests/test_linux_jiffies64_to_units_hz_v1.py\\\", \\\"Jiffies64ToUnitsHzControls\\\", 24]])\\n        self.assertEqual((config[\\\"expected_tests\\\"], config[\\\"expected_vectors\\\"]), (24, 27122))\\n        self.assertIsNone(config[\\\"evidence_env\\\"])\\n        self.assertEqual(config[\\\"evidence_kind\\\"], \\\"jiffies64_units_globals\\\")\\n        self.assertEqual(config[\\\"source_commit\\\"], \\\"a55480689d0832770c4980458c73572db2f70c87\\\")\\n        self.assertEqual(set(config[\\\"input_paths\\\"]), set(UNITS_ENTRY_PINS))\\n        old_pins = literal_assignment(parent, \\\"SOURCE_PIN_TABLE\\\")\\n        new_pins = literal_assignment(current, \\\"SOURCE_PIN_TABLE\\\")\\n        self.assertEqual({name:new_pins[name] for name in old_pins}, old_pins)\\n        self.assertEqual(new_pins, old_pins | UNITS_ENTRY_PINS)\\n        self.assertEqual((len(old_pins), len(new_pins)), (159, 171))\\n        self.assertEqual(sum(row[\\\"expected_tests\\\"] for row in new.values()), 210)\\n        self.assertEqual(sum(row[\\\"expected_vectors\\\"] for row in new.values()), 114500)\\n        for node in ast.parse(parent).body:\\n            if isinstance(node, ast.FunctionDef) and node.name != \\\"run_controls\\\":\\n                self.assertEqual(complete_block(current, node.name), complete_block(parent, node.name))\\n        body = complete_block(current, \\\"run_controls\\\")\\n        branch = ('        elif config[\\\"evidence_kind\\\"] == \\\"jiffies64_units_globals\\\":\\\\n'\\n                  '            vectors, evidence, interpreter_counters = jiffies64_units_evidence(\\\\n'\\n                  '                namespaces, config, sys.modules.get(config[\\\"text_module\\\"]))\\\\n')\\n        self.assertEqual(body.count(branch), 1)\\n        self.assertEqual(body.replace(branch, \\\"\\\", 1), complete_block(parent, \\\"run_controls\\\"))\\n        collector = ast.parse(complete_block(current, \\\"jiffies64_units_evidence\\\")).body[0]\\n        namespace = {}\\n        exec(compile(ast.Module(body=[collector], type_ignores=[]),\\n                     \\\"jiffies64-units-original-list-collector.pure-control\\\", \\\"exec\\\"), namespace)\\n        keys = (\\\"CORPUS_OBSERVATIONS\\\", \\\"GOLDEN_OBSERVATIONS\\\", \\\"MUTANT_OBSERVATIONS\\\",\\n                \\\"GCD_OBSERVATIONS\\\", \\\"DIVIDER_OBSERVATIONS\\\", \\\"PROPERTY_OBSERVATIONS\\\",\\n                \\\"PARSER_OBSERVATIONS\\\")\\n        model = {key:[{\\\"source_list\\\":key, \\\"word\\\":(1<<64)-1, \\\"nanosecond_word\\\":(1<<63)+1}]\\n                 for key in keys}\\n        before = copy.deepcopy(model)\\n        class ActualCounters:\\n            COUNTERS = {\\\"calls\\\":28104, \\\"returns\\\":28093, \\\"instructions\\\":(1<<64)-1,\\n                        \\\"blocks\\\":(1<<63)+1, \\\"parses\\\":73}\\n        vectors, evidence, counters = namespace[\\\"jiffies64_units_evidence\\\"](\\n            {config[\\\"tests\\\"][0][0]:model}, config, ActualCounters)\\n        self.assertIs(vectors, model[\\\"CORPUS_OBSERVATIONS\\\"])\\n        for name, key in ((\\\"goldens\\\",\\\"GOLDEN_OBSERVATIONS\\\"), (\\\"mutants\\\",\\\"MUTANT_OBSERVATIONS\\\"),\\n                          (\\\"gcd\\\",\\\"GCD_OBSERVATIONS\\\"), (\\\"divider\\\",\\\"DIVIDER_OBSERVATIONS\\\"),\\n                          (\\\"properties\\\",\\\"PROPERTY_OBSERVATIONS\\\"), (\\\"parser\\\",\\\"PARSER_OBSERVATIONS\\\")):\\n            self.assertIs(evidence[name], model[key])\\n        self.assertEqual(counters, ActualCounters.COUNTERS)\\n        self.assertIsNot(counters, ActualCounters.COUNTERS)\\n        self.assertEqual(counters[\\\"calls\\\"] - counters[\\\"returns\\\"], 11)\\n        self.assertEqual(model, before)\\n        empty = namespace[\\\"jiffies64_units_evidence\\\"]({}, config, None)\\n        self.assertEqual(empty[0], [])\\n        self.assertEqual(empty[2], {})\\n        self.assertTrue(all(empty[1][key] == [] for key in\\n                            (\\\"goldens\\\",\\\"mutants\\\",\\\"gcd\\\",\\\"divider\\\",\\\"properties\\\",\\\"parser\\\")))\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"new\":\"    def test_actual_units_launcher_whole_inverse_seven_lists_and_fuel_counters(self):\\n        current = restore_word_if_current((ROOT / CYC_LAUNCHER).read_text())\\n        parent = restore_units_text(current, UNITS_LAUNCHER_EDITS,\\n                                    UNITS_LAUNCHER_GIT, UNITS_PARENT_LAUNCHER_GIT)\\n        self.assertEqual(parent, (ROOT / UNITS_LAUNCHER_PARENT).read_text())\\n        old, new = literal_assignment(parent, \\\"COMPONENTS\\\"), literal_assignment(current, \\\"COMPONENTS\\\")\\n        self.assertEqual(len(old), 10)\\n        self.assertEqual({name:new[name] for name in old}, old)\\n        self.assertEqual(set(new) - set(old), {UNITS_COMPONENT})\\n        config = new[UNITS_COMPONENT]\\n        self.assertEqual(config[\\\"tests\\\"], [\\n            [\\\"tests/test_linux_jiffies64_to_units_hz_v1.py\\\", \\\"Jiffies64ToUnitsHzControls\\\", 24]])\\n        self.assertEqual((config[\\\"expected_tests\\\"], config[\\\"expected_vectors\\\"]), (24, 27122))\\n        self.assertIsNone(config[\\\"evidence_env\\\"])\\n        self.assertEqual(config[\\\"evidence_kind\\\"], \\\"jiffies64_units_globals\\\")\\n        self.assertEqual(config[\\\"source_commit\\\"], \\\"a55480689d0832770c4980458c73572db2f70c87\\\")\\n        self.assertEqual(set(config[\\\"input_paths\\\"]), set(UNITS_ENTRY_PINS))\\n        old_pins = literal_assignment(parent, \\\"SOURCE_PIN_TABLE\\\")\\n        new_pins = literal_assignment(current, \\\"SOURCE_PIN_TABLE\\\")\\n        self.assertEqual({name:new_pins[name] for name in old_pins}, old_pins)\\n        self.assertEqual(new_pins, old_pins | UNITS_ENTRY_PINS)\\n        self.assertEqual((len(old_pins), len(new_pins)), (159, 171))\\n        self.assertEqual(sum(row[\\\"expected_tests\\\"] for row in new.values()), 210)\\n        self.assertEqual(sum(row[\\\"expected_vectors\\\"] for row in new.values()), 114500)\\n        for node in ast.parse(parent).body:\\n            if isinstance(node, ast.FunctionDef) and node.name != \\\"run_controls\\\":\\n                self.assertEqual(complete_block(current, node.name), complete_block(parent, node.name))\\n        body = complete_block(current, \\\"run_controls\\\")\\n        branch = ('        elif config[\\\"evidence_kind\\\"] == \\\"jiffies64_units_globals\\\":\\\\n'\\n                  '            vectors, evidence, interpreter_counters = jiffies64_units_evidence(\\\\n'\\n                  '                namespaces, config, sys.modules.get(config[\\\"text_module\\\"]))\\\\n')\\n        self.assertEqual(body.count(branch), 1)\\n        self.assertEqual(body.replace(branch, \\\"\\\", 1), complete_block(parent, \\\"run_controls\\\"))\\n        collector = ast.parse(complete_block(current, \\\"jiffies64_units_evidence\\\")).body[0]\\n        namespace = {}\\n        exec(compile(ast.Module(body=[collector], type_ignores=[]),\\n                     \\\"jiffies64-units-original-list-collector.pure-control\\\", \\\"exec\\\"), namespace)\\n        keys = (\\\"CORPUS_OBSERVATIONS\\\", \\\"GOLDEN_OBSERVATIONS\\\", \\\"MUTANT_OBSERVATIONS\\\",\\n                \\\"GCD_OBSERVATIONS\\\", \\\"DIVIDER_OBSERVATIONS\\\", \\\"PROPERTY_OBSERVATIONS\\\",\\n                \\\"PARSER_OBSERVATIONS\\\")\\n        model = {key:[{\\\"source_list\\\":key, \\\"word\\\":(1<<64)-1, \\\"nanosecond_word\\\":(1<<63)+1}]\\n                 for key in keys}\\n        before = copy.deepcopy(model)\\n        class ActualCounters:\\n            COUNTERS = {\\\"calls\\\":28104, \\\"returns\\\":28093, \\\"instructions\\\":(1<<64)-1,\\n                        \\\"blocks\\\":(1<<63)+1, \\\"parses\\\":73}\\n        vectors, evidence, counters = namespace[\\\"jiffies64_units_evidence\\\"](\\n            {config[\\\"tests\\\"][0][0]:model}, config, ActualCounters)\\n        self.assertIs(vectors, model[\\\"CORPUS_OBSERVATIONS\\\"])\\n        for name, key in ((\\\"goldens\\\",\\\"GOLDEN_OBSERVATIONS\\\"), (\\\"mutants\\\",\\\"MUTANT_OBSERVATIONS\\\"),\\n                          (\\\"gcd\\\",\\\"GCD_OBSERVATIONS\\\"), (\\\"divider\\\",\\\"DIVIDER_OBSERVATIONS\\\"),\\n                          (\\\"properties\\\",\\\"PROPERTY_OBSERVATIONS\\\"), (\\\"parser\\\",\\\"PARSER_OBSERVATIONS\\\")):\\n            self.assertIs(evidence[name], model[key])\\n        self.assertEqual(counters, ActualCounters.COUNTERS)\\n        self.assertIsNot(counters, ActualCounters.COUNTERS)\\n        self.assertEqual(counters[\\\"calls\\\"] - counters[\\\"returns\\\"], 11)\\n        self.assertEqual(model, before)\\n        empty = namespace[\\\"jiffies64_units_evidence\\\"]({}, config, None)\\n        self.assertEqual(empty[0], [])\\n        self.assertEqual(empty[2], {})\\n        self.assertTrue(all(empty[1][key] == [] for key in\\n                            (\\\"goldens\\\",\\\"mutants\\\",\\\"gcd\\\",\\\"divider\\\",\\\"properties\\\",\\\"parser\\\")))\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"count\":1,\"position\":911471},{\"label\":\"preserve original units assertion with explicit full-parent restoration test_actual_units_make_matrix_and_each_event_path_contract\",\"old\":\"    def test_actual_units_make_matrix_and_each_event_path_contract(self):\\n        make = (ROOT / \\\"tools/linux_time64_native.mk\\\").read_text()\\n        workflow = (ROOT / \\\".github/workflows/native-linux-time64-values-v1.yml\\\").read_text()\\n        previous_make = restore_units_text(make, UNITS_MAKE_EDITS,\\n                                            UNITS_MAKE_GIT, UNITS_PARENT_MAKE_GIT)\\n        previous_workflow = restore_units_text(workflow, UNITS_WORKFLOW_EDITS,\\n                                                UNITS_WORKFLOW_GIT, UNITS_PARENT_WORKFLOW_GIT)\\n        recipe = ('test-linux-time64-jiffies64_to_units_hz-source:\\\\n'\\n                  '\\\\t$(call time64_alias_logged,jiffies64-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies64_to_units_hz --output \\\"$(TIME64_NATIVE_WORK)/jiffies64-to-units-hz-source\\\")\\\\n')\\n        self.assertEqual(make.count(recipe), 1)\\n        phony = [line for line in make.splitlines() if line.startswith(\\\".PHONY:\\\")]\\n        self.assertEqual(sum(\\\"test-linux-time64-jiffies64_to_units_hz-source\\\" in line.split()\\n                             for line in phony), 1)\\n        self.assertEqual(make[make.index(\\\"build-linux-time64-native:\\\\n\\\"):],\\n                         previous_make[previous_make.index(\\\"build-linux-time64-native:\\\\n\\\"):])\\n        self.assertEqual(make[make.index(\\\"define time64_alias_logged\\\\n\\\"):make.index(\\\"\\\\nendef\\\")],\\n                         previous_make[previous_make.index(\\\"define time64_alias_logged\\\\n\\\"):previous_make.index(\\\"\\\\nendef\\\")])\\n        additions = set(UNITS_WORKFLOW_PATH_ADDITIONS)\\n        self.assertEqual(len(additions), 4)\\n        for event in (\\\"push\\\", \\\"pull_request\\\"):\\n            current = clock_workflow_patterns(workflow, event)\\n            before = clock_workflow_patterns(previous_workflow, event)\\n            self.assertEqual([name for name in current if name not in additions], before)\\n            self.assertTrue(additions <= set(current))\\n            self.assertTrue(additions.isdisjoint(before))\\n            for relative in {path.relative_to(ROOT).as_posix() for path in units_inputs()}:\\n                self.assertTrue(any(github_path_pattern(relative, pattern) for pattern in current),\\n                                (event, relative))\\n            for name in additions:\\n                reduced = [value for value in current if value != name]\\n                witness = name[:-2] + \\\"nested/evidence.txt\\\" if name.endswith(\\\"**\\\") else name\\n                self.assertTrue(github_path_pattern(witness, name))\\n                self.assertFalse(any(github_path_pattern(witness, pattern) for pattern in reduced),\\n                                 (event, name, witness))\\n        marker = \\\"        component: [\\\"\\n        line = next(line for line in workflow.splitlines() if line.startswith(marker))\\n        old_line = next(line for line in previous_workflow.splitlines() if line.startswith(marker))\\n        names = line[len(marker):-1].split(\\\", \\\")\\n        old_names = old_line[len(marker):-1].split(\\\", \\\")\\n        self.assertEqual(names, old_names + [UNITS_COMPONENT])\\n        self.assertEqual(len(names), 19)\\n        self.assertEqual(workflow[workflow.index(\\\"\\\\npermissions:\\\\n\\\"):].replace(\\n            \\\", jiffies64_to_units_hz]\\\", \\\"]\\\", 1),\\n                         previous_workflow[previous_workflow.index(\\\"\\\\npermissions:\\\\n\\\"):])\\n        for required in (\\\"check-linux-time64-native-controls\\\",\\n                         'test-linux-time64-${{ matrix.component }}-source',\\n                         \\\"restore-linux-time64-native-tools build-linux-time64-native run-linux-time64-native verify-linux-time64-native\\\",\\n                         \\\"timeout-minutes: 15\\\", \\\"if: always()\\\", \\\"include-hidden-files: true\\\"):\\n            self.assertIn(required, workflow)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"new\":\"    def test_actual_units_make_matrix_and_each_event_path_contract(self):\\n        make = restore_word_if_current((ROOT / \\\"tools/linux_time64_native.mk\\\").read_text())\\n        workflow = restore_word_if_current((ROOT / \\\".github/workflows/native-linux-time64-values-v1.yml\\\").read_text())\\n        previous_make = restore_units_text(make, UNITS_MAKE_EDITS,\\n                                            UNITS_MAKE_GIT, UNITS_PARENT_MAKE_GIT)\\n        previous_workflow = restore_units_text(workflow, UNITS_WORKFLOW_EDITS,\\n                                                UNITS_WORKFLOW_GIT, UNITS_PARENT_WORKFLOW_GIT)\\n        recipe = ('test-linux-time64-jiffies64_to_units_hz-source:\\\\n'\\n                  '\\\\t$(call time64_alias_logged,jiffies64-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies64_to_units_hz --output \\\"$(TIME64_NATIVE_WORK)/jiffies64-to-units-hz-source\\\")\\\\n')\\n        self.assertEqual(make.count(recipe), 1)\\n        phony = [line for line in make.splitlines() if line.startswith(\\\".PHONY:\\\")]\\n        self.assertEqual(sum(\\\"test-linux-time64-jiffies64_to_units_hz-source\\\" in line.split()\\n                             for line in phony), 1)\\n        self.assertEqual(make[make.index(\\\"build-linux-time64-native:\\\\n\\\"):],\\n                         previous_make[previous_make.index(\\\"build-linux-time64-native:\\\\n\\\"):])\\n        self.assertEqual(make[make.index(\\\"define time64_alias_logged\\\\n\\\"):make.index(\\\"\\\\nendef\\\")],\\n                         previous_make[previous_make.index(\\\"define time64_alias_logged\\\\n\\\"):previous_make.index(\\\"\\\\nendef\\\")])\\n        additions = set(UNITS_WORKFLOW_PATH_ADDITIONS)\\n        self.assertEqual(len(additions), 4)\\n        for event in (\\\"push\\\", \\\"pull_request\\\"):\\n            current = clock_workflow_patterns(workflow, event)\\n            before = clock_workflow_patterns(previous_workflow, event)\\n            self.assertEqual([name for name in current if name not in additions], before)\\n            self.assertTrue(additions <= set(current))\\n            self.assertTrue(additions.isdisjoint(before))\\n            for relative in {path.relative_to(ROOT).as_posix() for path in units_inputs()}:\\n                self.assertTrue(any(github_path_pattern(relative, pattern) for pattern in current),\\n                                (event, relative))\\n            for name in additions:\\n                reduced = [value for value in current if value != name]\\n                witness = name[:-2] + \\\"nested/evidence.txt\\\" if name.endswith(\\\"**\\\") else name\\n                self.assertTrue(github_path_pattern(witness, name))\\n                self.assertFalse(any(github_path_pattern(witness, pattern) for pattern in reduced),\\n                                 (event, name, witness))\\n        marker = \\\"        component: [\\\"\\n        line = next(line for line in workflow.splitlines() if line.startswith(marker))\\n        old_line = next(line for line in previous_workflow.splitlines() if line.startswith(marker))\\n        names = line[len(marker):-1].split(\\\", \\\")\\n        old_names = old_line[len(marker):-1].split(\\\", \\\")\\n        self.assertEqual(names, old_names + [UNITS_COMPONENT])\\n        self.assertEqual(len(names), 19)\\n        self.assertEqual(workflow[workflow.index(\\\"\\\\npermissions:\\\\n\\\"):].replace(\\n            \\\", jiffies64_to_units_hz]\\\", \\\"]\\\", 1),\\n                         previous_workflow[previous_workflow.index(\\\"\\\\npermissions:\\\\n\\\"):])\\n        for required in (\\\"check-linux-time64-native-controls\\\",\\n                         'test-linux-time64-${{ matrix.component }}-source',\\n                         \\\"restore-linux-time64-native-tools build-linux-time64-native run-linux-time64-native verify-linux-time64-native\\\",\\n                         \\\"timeout-minutes: 15\\\", \\\"if: always()\\\", \\\"include-hidden-files: true\\\"):\\n            self.assertIn(required, workflow)\\n        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])\\n\",\"count\":1,\"position\":918342},{\"label\":\"snapshot exact current word union before pure controls\",\"old\":\"    before = units_snapshot()\\n\",\"new\":\"    before = word_snapshot()\\n\",\"count\":1,\"position\":922649},{\"label\":\"append exactly fifteen current LP64 controls to complete original169 suite\",\"old\":\"    suite = unittest.TestSuite((historical, added, clock, cyc, adapter, mult, mult_adapter, limits, clockevent, nsecs, units))\\n    assert suite.countTestCases() == 169\\n\",\"new\":\"    word = unittest.defaultTestLoader.loadTestsFromTestCase(JiffiesWordUnitsIntegrationControls)\\n    assert word.countTestCases() == 15\\n    suite = unittest.TestSuite((historical, added, clock, cyc, adapter, mult, mult_adapter, limits, clockevent, nsecs, units, word))\\n    assert suite.countTestCases() == 184\\n\",\"count\":1,\"position\":924892},{\"label\":\"snapshot exact current word union after pure controls\",\"old\":\"    after = units_snapshot()\\n\",\"new\":\"    after = word_snapshot()\\n\",\"count\":1,\"position\":925263},{\"label\":\"append direct current LP64 report before the retained single final writer\",\"old\":\"    static.write_json(OUTPUT / \\\"report.json\\\", report)\\n\",\"new\":\"    report.update({\\n        \\\"source_revision\\\": \\\"jiffies-to-units-hz-native-integration-source-r1\\\",\\n        \\\"current_native_git\\\": WORD_NATIVE_GIT,\\n        \\\"current_launcher_git\\\": WORD_LAUNCHER_GIT,\\n        \\\"current_static_git\\\": THREE_STATIC_GIT,\\n        \\\"retained_prior_shared_methods\\\": 141,\\n        \\\"retained_prior_shared_methods_whole\\\": 137,\\n        \\\"prior_shared_methods_extended_by_explicit_parent_restoration\\\": 4,\\n        \\\"retained_adapter_methods\\\": 28,\\n        \\\"new_jiffies_word_units_integration_controls\\\": 15,\\n        \\\"word_original_source26_reexecuted\\\": False,\\n        \\\"word_independent_adapter16_reexecuted\\\": False,\\n        \\\"word_original_source26_commit\\\": \\\"f4a25a980225b6d547997b8a94a15721dca0a9e7\\\",\\n        \\\"word_original_source26_actual_peer\\\": \\\"7e9bab2e7dad57c87e6013387893f2d828ea3ce1\\\",\\n        \\\"word_independent_adapter16_report\\\": \\\"dfd260fbc04e33eda44c20575d43da2c952f7ecb\\\",\\n        \\\"word_independent_adapter16_original_records\\\": \\\"d001df7f61773dfa964a7a336062f4ea8a78f2fa\\\",\\n        \\\"word_corpus_vectors\\\": 41121 if result.wasSuccessful() else None,\\n        \\\"word_synthetic_observer\\\": WORD_SYNTHETIC_EVIDENCE,\\n        \\\"word_actual_native_calls\\\": 0,\\n        \\\"word_native_plan_calls\\\": 328968,\\n        \\\"word_native_plan_journal_events\\\": 657936,\\n        \\\"word_native_plan_alignments\\\": list(range(8)),\\n        \\\"word_native_plan_complete_root_span_bytes\\\": 25130916,\\n        \\\"word_native_plan_successes\\\": 328032,\\n        \\\"word_native_plan_refusals\\\": 936,\\n        \\\"word_source_pins\\\": WORD_SOURCE_PINS,\\n        \\\"word_prior_control_parent\\\": WORD_CONTROL_PARENT_GIT,\\n        \\\"shared_native_component_count\\\": 20,\\n        \\\"word_ci_matrix_configured\\\": True,\\n        \\\"word_ci_job_observed\\\": False,\\n        \\\"word_launcher_source_inputs\\\": 32,\\n        \\\"word_launcher_original_lists\\\": 7,\\n        \\\"word_launcher_source_tests\\\": 26,\\n        \\\"word_output_bytes\\\": 8,\\n        \\\"word_metadata_bytes\\\": 992,\\n        \\\"word_u32_results_before_nsecs_multiply\\\": True,\\n        \\\"current_candidate_control_scope\\\": (\\n            \\\"All previous169 controls retained:137 whole shared methods,four exact whole-parent \\\"\\n            \\\"restoration extensions,and28 unchanged earlier adapter methods. Fifteen new current \\\"\\n            \\\"LP64 jiffies checks include328968 full synthetic observations,never native calls.\\\"),\\n        \\\"source_scope\\\": (\\n            \\\"Exact union of prior260 control paths,37 immutable LP64 source/adapter functional \\\"\\n            \\\"inputs,new guide,and complete prior control/launcher fixtures. Actual unique input count \\\"\\n            \\\"is measured from the union. No complete native/launcher import; named pure functions \\\"\\n            \\\"and independent integer models only. Original LP64 source26/adapter16 are not rerun. \\\"\\n            \\\"All old components and every machine/loader/stack function remain unchanged.\\\"),\\n    })\\n    static.write_json(OUTPUT / \\\"report.json\\\", report)\\n\",\"count\":1,\"position\":944632}]")
+WORD_WORKFLOW_PATH_ADDITIONS = json.loads("[\"src/linux_jiffies_to_units_hz*\",\"compatibility/*jiffies-to-units-hz*\",\"docs/*jiffies-to-units-hz*\",\"tests/*jiffies_to_units_hz*\",\"tools/*jiffies_to_units_hz*\",\"tests/linux_reference/jiffies_word_units_locked/**\",\"tests/fixtures/linux_jiffies_to_units_hz_v1/**\",\"tests/fixtures/linux_jiffies_to_units_hz_native_adapter/**\",\"tests/fixtures/linux_jiffies_to_units_hz_native_integration/**\"]")
+WORD_SYNTHETIC_EVIDENCE = {}
+
+
+def restore_word_if_current(source):
+    """Restore only the complete current LP64 component to its exact complete parent."""
+    actual = static.git_blob(source.encode())
+    for current, parent, edits in (
+        (WORD_NATIVE_GIT, WORD_PARENT_NATIVE_GIT, WORD_NATIVE_EDITS),
+        (WORD_LAUNCHER_GIT, WORD_PARENT_LAUNCHER_GIT, WORD_LAUNCHER_EDITS),
+        (WORD_MAKE_GIT, WORD_PARENT_MAKE_GIT, WORD_MAKE_EDITS),
+        (WORD_WORKFLOW_GIT, WORD_PARENT_WORKFLOW_GIT, WORD_WORKFLOW_EDITS),
+    ):
+        if actual == current:
+            return restore_units_text(source, edits, current, parent)
+    return source
+
+
+def restore_word_control_text(source):
+    """Remove only the exact new block and edits; verify the entire original169 parent."""
+    if static.git_blob(source.encode()) == WORD_CONTROL_PARENT_GIT:
+        return source
+    if WORD_BLOCK_START not in source:
+        return source
+    assert source.count(WORD_BLOCK_START) == source.count(WORD_BLOCK_END) == 1
+    start = source.index(WORD_BLOCK_START)
+    end = source.index(WORD_BLOCK_END, start) + len(WORD_BLOCK_END)
+    source = source[:start] + source[end:]
+    for edit in reversed(WORD_OUTSIDE_EDITS):
+        assert source.count(edit["new"]) == edit["count"]
+        source = source.replace(edit["new"], edit["old"])
+    assert static.git_blob(source.encode()) == WORD_CONTROL_PARENT_GIT
+    return source
+
+
+def word_inputs():
+    return sorted(set(units_inputs()) | {ROOT / name for name in WORD_SOURCE_PINS}
+                  | {ROOT / name for name in WORD_CURRENT_FILES}
+                  | {ROOT / WORD_CONTROL_PARENT, ROOT / WORD_LAUNCHER_PARENT})
+
+
+def word_snapshot():
+    result = {}
+    for path in word_inputs():
+        assert path.resolve() == path and path.is_file() and not path.is_symlink()
+        raw = path.read_bytes()
+        result[path.relative_to(ROOT).as_posix()] = {
+            "bytes": len(raw), "sha256": static.sha(raw),
+            "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode)}
+    return result
+
+
+def word_prior_methods(source):
+    wanted = set(WORD_PRIOR_CLASSES)
+    lines, result = source.splitlines(keepends=True), {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.ClassDef) and node.name in wanted:
+            for child in node.body:
+                if isinstance(child, ast.FunctionDef) and child.name.startswith("test_"):
+                    result[(node.name, child.name)] = "".join(lines[child.lineno - 1:child.end_lineno])
+    assert len(result) == 141
+    return result
+
+
+def word_data_branch(source, root, subject):
+    whole = ast.parse(complete_block(source, "source_paths")).body[0]
+    expected = ast.parse('if subject["name"] == "jiffies_to_units_hz":\n'
+                         '    paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n').body[0]
+    nodes = [node for node in whole.body
+             if isinstance(node, ast.If) and ast.dump(node) == ast.dump(expected)]
+    assert len(nodes) == 1
+    namespace = {"ROOT": root, "subject": subject, "paths": set()}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]),
+                 "exact-jiffies-units-data-insertion.pure-control", "exec"), namespace)
+    return namespace["paths"]
+
+
+def word_observation(case, alignment, functions, subject):
+    result, expected = subject["cases"].expected(case)
+    roots = []
+    for index, value in enumerate(case["args"]):
+        if isinstance(value, int):
+            continue
+        prefix = functions["guard"](index, 0, 32 + alignment)
+        suffix = functions["guard"](index, 1, 32)
+        base = 0x400000 + index * 0x10000
+        roots.append({"index": index, "allocation_address": base,
+                      "address": base + len(prefix),
+                      "before_hex": (prefix + bytes(value) + suffix).hex(),
+                      "after_hex": (prefix + bytes(expected[index]) + suffix).hex()})
+    return {"id": case["id"], "entry": case["entry"], "alignment": alignment,
+            "result": result, "arguments": functions["encoded_arguments"](case["args"]),
+            "roots": roots}
+
+
+def word_model_journal(subject, functions, rows):
+    path = OUTPUT / "jiffies-word-units-synthetic-observations.jsonl"
+    per_entry = {name: 0 for name in WORD_EXPORTS}
+    records = spans = successes = refusals = 0
+    with path.open("x", encoding="utf-8") as stream:
+        for alignment in functions["campaign_alignments"](subject):
+            for case in rows:
+                assert case["output_index"] == 2
+                observation = word_observation(case, alignment, functions, subject)
+                span = functions["validate_observation"](case, alignment, observation, subject)
+                assert len(observation["roots"]) == 1 and observation["roots"][0]["index"] == 2
+                spans += span
+                records += 1
+                per_entry[case["entry"]] += 1
+                if observation["result"] == 0:
+                    successes += 1
+                else:
+                    assert observation["result"] == (1 << 64) - 22
+                    assert all(root["before_hex"] == root["after_hex"]
+                               for root in observation["roots"])
+                    refusals += 1
+                stream.write(json.dumps(observation, sort_keys=True) + "\n")
+    assert records == 328968 and per_entry == dict(zip(WORD_EXPORTS, (109592, 109688, 109688)))
+    assert successes == 328032 and refusals == 936
+    assert spans == 25130916
+    raw = path.read_bytes()
+    result = {"path": str(path), "bytes": len(raw), "sha256": static.sha(raw),
+              "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(path.stat().st_mode),
+              "rows": records, "complete_synthetic_root_span_bytes": spans,
+              "per_entry": per_entry, "mutable_view_observations": records,
+              "view_successes": successes, "view_refusals": refusals,
+              "scope": "Independent integer/full-byte model with synthetic roots only; zero native calls"}
+    WORD_SYNTHETIC_EVIDENCE.update(result)
+    return result
+
+
+def word_json_assignment(source, name):
+    nodes = [node.value for node in ast.parse(source).body
+             if isinstance(node, ast.Assign) and len(node.targets) == 1
+             and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name]
+    assert len(nodes) == 1
+    call = nodes[0]
+    assert isinstance(call, ast.Call) and len(call.args) == 1 and not call.keywords
+    assert ast.dump(call.func) == ast.dump(ast.parse("json.loads", mode="eval").body)
+    raw = ast.literal_eval(call.args[0])
+    assert type(raw) is str
+    return json.loads(raw)
+
+
+def word_literal_goldens():
+    tree = ast.parse((ROOT / WORD_GOLDENS).read_bytes())
+    assert len(tree.body) == 1 and isinstance(tree.body[0], ast.Assign)
+    assignment = tree.body[0]
+    assert len(assignment.targets) == 1 and isinstance(assignment.targets[0], ast.Name)
+    assert assignment.targets[0].id == "GOLDENS"
+    rows = ast.literal_eval(assignment.value)
+    assert type(rows) is tuple and len(rows) == 72
+    assert all(type(row) is tuple and len(row) == 7 for row in rows)
+    assert len({row[0] for row in rows}) == 72
+    return rows
+
+
+class JiffiesWordUnitsIntegrationControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        assert static.git_blob(cls.current.encode()) == WORD_NATIVE_GIT
+        cls.ancestor = restore_word_if_current(cls.current)
+        assert static.git_blob(cls.ancestor.encode()) == WORD_PARENT_NATIVE_GIT
+        cls.helper = (ROOT / "tests/linux_time64_native_static.py").read_bytes()
+        assert static.git_blob(cls.helper) == THREE_STATIC_GIT
+        cls.functions = pure_clock_functions(cls.current, ROOT)
+        cls.subject = cls.functions["component"](WORD_COMPONENT)
+        cls.rows = cls.functions["validate_cases"](cls.subject)
+
+    def test_word_complete_inverses_and_all_original169_controls(self):
+        parent = (ROOT / WORD_CONTROL_PARENT).read_text()
+        self.assertEqual(static.git_blob(parent.encode()), WORD_CONTROL_PARENT_GIT)
+        current = Path(__file__).read_text()
+        prior, actual = word_prior_methods(parent), word_prior_methods(current)
+        self.assertEqual(set(prior), set(actual))
+        self.assertEqual(sum(prior[key] == actual[key] for key in prior), 137)
+        restored_methods = current
+        for edit in reversed(WORD_PRIOR_METHOD_EDITS):
+            self.assertEqual(restored_methods.count(edit["new"]), 1)
+            restored_methods = restored_methods.replace(edit["new"], edit["old"], 1)
+        self.assertEqual(word_prior_methods(restored_methods), prior)
+        self.assertEqual(restore_word_control_text(current), parent)
+        self.assertEqual(static.git_blob(self.ancestor.encode()), WORD_PARENT_NATIVE_GIT)
+        self.assertEqual(restore_units_if_current(self.ancestor), (ROOT /
+            "tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt").read_text())
+        forward = self.ancestor
+        for edit in WORD_NATIVE_EDITS:
+            self.assertEqual(forward.count(edit["old"]), edit["count"])
+            forward = forward.replace(edit["old"], edit["new"])
+        self.assertEqual(forward, self.current)
+        for edit in WORD_NATIVE_EDITS:
+            bad = self.current.replace(edit["new"], edit["new"] + " ", 1)
+            self.assertNotEqual(static.git_blob(bad.encode()), WORD_NATIVE_GIT)
+            self.assertNotEqual(restore_word_if_current(bad), self.ancestor)
+        for path, methods in (("tests/test_linux_clocksource_cyc2ns_native_cases.py", 14),
+                              ("tests/test_linux_clock_mult_shift_native_cases.py", 14)):
+            raw = (ROOT / path).read_bytes()
+            classes = [node for node in ast.parse(raw).body if isinstance(node, ast.ClassDef)]
+            actual_methods = [node for cls in classes for node in cls.body
+                              if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")]
+            self.assertEqual(len(actual_methods), methods)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_word_twenty_component_registry_and_prior_policies(self):
+        old = literal_assignment(self.ancestor, "COMPONENTS")
+        corpora = literal_assignment(self.ancestor, "CORPUS_MODULES")
+        self.assertEqual(len(old), 19)
+        self.assertEqual(literal_assignment(self.current, "COMPONENTS"),
+                         old | {WORD_COMPONENT: "linux_jiffies_to_units_hz_v1"})
+        self.assertEqual(literal_assignment(self.current, "CORPUS_MODULES"),
+                         corpora | {WORD_COMPONENT: ("linux_jiffies_to_units_hz_native_cases",
+                                                       "linux_jiffies_to_units_hz_native_cases")})
+        self.assertIs(self.subject["cases"], self.subject["reference"])
+        self.assertEqual(self.subject["cases"].__name__, "linux_jiffies_to_units_hz_native_cases")
+        self.assertEqual(tuple(self.subject["reference"].EXPORTS), WORD_EXPORTS)
+        previous = pure_clock_functions(self.ancestor, ROOT)
+        for name in old:
+            for codes in ([1], [1,1,1,1,1,1], [6,7], [1,7], [1,1,1,1,7]):
+                sample = {"name": name, "exports": [{"parameter_codes": codes}]}
+                self.assertEqual(self.functions["campaign_alignments"](sample),
+                                 previous["campaign_alignments"](sample))
+        self.assertEqual(self.functions["campaign_alignments"](self.subject), tuple(range(8)))
+        self.assertEqual(literal_assignment(self.current, "ALIGNMENTS"), (0,1))
+
+    def test_actual_word_three_records_whole_abi_and_unchanged_u64_admission(self):
+        contract = self.subject["contract"]
+        raw = self.subject["abi"].read_bytes()
+        self.assertEqual(static.git_blob(raw), "388d3fe173003377834d53c128dc4e29111c21ee")
+        records = [[name, 2, [1,1,7], 1, 12, 4, 0, 1] for name in WORD_EXPORTS]
+        self.assertEqual(self.functions["expected_records"](self.subject), records)
+        self.assertEqual(static.expected_records(contract), records)
+        self.assertEqual(static.composition(contract), {
+            "roles": ["time64"], "exports": list(WORD_EXPORTS), "objects": 1,
+            "records": 3, "relocations": 0, "export_count": 3, "metadata_bytes": 992})
+        self.assertEqual(contract["expected_object"]["metadata_bytes"], 32 + 320 * len(records))
+        self.assertEqual(contract["source_counts"], {"functions":6, "blocks":26, "instructions":149})
+        self.assertEqual(contract["output_bytes"], 8)
+        self.assertFalse(contract["default_runtime_integrated"])
+        self.assertEqual(contract["full_linux_acceptance"], "HOLD")
+        variants = []
+        for key, value in (("profile", "other"), ("imports", ["foreign"]),
+                           ("import_count", 1), ("export_count", 4)):
+            bad = copy.deepcopy(contract); bad[key] = value; variants.append(bad)
+        for index, key, value in ((0,"scalar_register_words",7), (1,"metadata_contract",0),
+                                  (0,"parameter_codes",[6,6,7]), (1,"effect_mask",-1)):
+            bad = copy.deepcopy(contract); bad["exports"][index][key] = value; variants.append(bad)
+        for index in range(3):
+            bad = copy.deepcopy(contract)
+            bad["exports"][index].update(result="bool", result_code=5, canonical_result_values=[0,1])
+            variants.append(bad)
+        for bad in variants:
+            with self.assertRaises(AssertionError):
+                static.composition(bad)
+        self.assertEqual(static.git_blob(self.helper), THREE_STATIC_GIT)
+
+    def test_actual_word_twenty_three_pins_twenty_linux_and_scoped_data_branch(self):
+        import linux_jiffies_to_units_hz_native_cases as adapter
+        author = (ROOT / "tools/author_linux_jiffies_to_units_hz_v1.py").read_text()
+        original_pins = word_json_assignment(author, "PINS")
+        self.assertEqual(tuple(original_pins), adapter.AUTHOR_DATA_PINS)
+        body = complete_block(self.current, "source_paths")
+        insertion = ('    if subject["name"] == "jiffies_to_units_hz":\n'
+                     '        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n')
+        self.assertEqual(body.count(insertion), 1)
+        self.assertLess(body.index(insertion), body.index("    pending = list(paths)"))
+        self.assertEqual(body.replace(insertion, "", 1), complete_block(self.ancestor, "source_paths"))
+        self.assertEqual(word_data_branch(self.current, ROOT, self.subject),
+                         {ROOT / pin["path"] for pin in adapter.AUTHOR_DATA_PINS})
+        self.assertEqual(len(adapter.AUTHOR_DATA_PINS), 23)
+        class ForbiddenCases:
+            def author_data_paths(self, *args, **kwargs):
+                raise AssertionError("unrelated component must not read units data")
+        for name in literal_assignment(self.ancestor, "COMPONENTS"):
+            self.assertEqual(word_data_branch(self.current, object(),
+                                              {"name": name, "cases": ForbiddenCases()}), set())
+        lock_name = "compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json"
+        lock = json.loads((ROOT / lock_name).read_bytes())
+        self.assertEqual(len(lock["files"]), 20)
+        self.assertTrue(all(row["local_path"] == row["path"] for row in lock["files"]))
+        linux_paths = {row["local_path"] for row in lock["files"]}
+        self.assertEqual(linux_paths, {pin["path"] for pin in adapter.AUTHOR_DATA_PINS
+                                      if pin["path"].startswith("tests/linux_reference/")})
+        self.assertEqual(self.functions["locked_linux_paths"](self.subject),
+                         {ROOT / lock_name} | {ROOT / name for name in linux_paths})
+        fields = ("bytes","sha256","git_blob","mode")
+        by_path = {pin["path"]:pin for pin in original_pins}
+        for item in lock["files"]:
+            self.assertEqual({k:item[k] for k in fields},
+                             {k:by_path[item["local_path"]][k] for k in fields})
+        self.assertEqual(self.subject["contract"]["linux_reference"],
+                         {"commit":lock["commit"],"lock":lock_name})
+
+    def test_actual_word_all41121_rows_and_eight_offset_synthetic_journal(self):
+        self.assertEqual(len(self.rows), 41121)
+        self.assertEqual({name:sum(row["entry"] == name for row in self.rows)
+                          for name in WORD_EXPORTS},dict(zip(WORD_EXPORTS,(13699,13711,13711))))
+        result = word_model_journal(self.subject,self.functions,self.rows)
+        self.assertEqual(result["rows"],328968)
+        self.assertEqual(result["complete_synthetic_root_span_bytes"],25130916)
+        self.assertEqual((result["view_successes"],result["view_refusals"]),(328032,936))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])
+
+    def test_actual_word_original_fields_order_raw_words_and_owned_outputs(self):
+        import linux_jiffies_to_units_hz_v1_cases as original_cases
+        import linux_jiffies_to_units_hz_v1_reference as original_reference
+        original = tuple(original_cases.cases())
+        self.assertEqual(len(original),len(self.rows))
+        self.assertEqual(len({id(row["args"][2]) for row in self.rows}),len(self.rows))
+        for index,(initial,row) in enumerate(zip(original,self.rows)):
+            original_fields = vars(initial)
+            self.assertEqual({key:row[key] for key in original_fields},original_fields)
+            self.assertEqual(set(row),set(original_fields)|{"id","entry","output_index","origin","args"})
+            self.assertEqual((row["id"],row["entry"],row["output_index"]),
+                             (initial.name,initial.function,2))
+            self.assertEqual(row["origin"],"original-jiffies-lp64-to-units-source-corpus")
+            self.assertEqual(row["args"][:2],(initial.raw_ticks,initial.raw_hz))
+            self.assertIs(type(row["args"]),tuple)
+            self.assertIs(type(row["args"][2]),bytearray)
+            self.assertEqual(bytes(row["args"][2]),
+                             bytes((53+17*index+43*offset)&255 for offset in range(initial.output_length)))
+            before = self.functions["encoded_arguments"](row["args"])
+            status,after = self.subject["cases"].expected(row)
+            expected_status,expected_output = original_reference.expected_bytes(
+                initial.function,initial.raw_ticks,initial.raw_hz,initial.output_length)
+            self.assertEqual(status,expected_status)
+            self.assertEqual(after[:2],(initial.raw_ticks,initial.raw_hz))
+            self.assertIsNot(after[2],row["args"][2])
+            self.assertEqual(bytes(after[2]),bytes(row["args"][2]) if expected_output is None else expected_output)
+            self.assertEqual(self.functions["encoded_arguments"](row["args"]),before)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])
+
+    def test_actual_word_literal_goldens_high_hz_words_and_wrap_before_division(self):
+        mask = (1<<64)-1
+        for name,kind,ticks,hz,length,status,value in word_literal_goldens():
+            self.assertIn(kind,("msecs","usecs","nsecs"))
+            entry = dict(zip(("msecs","usecs","nsecs"), WORD_EXPORTS))[kind]
+            case = {"id":"literal/"+name,"entry":entry,"output_index":2,
+                    "args":(ticks,hz,bytearray((13+41*i)&255 for i in range(length)))}
+            actual,after = self.subject["cases"].expected(case)
+            self.assertEqual(actual,status)
+            if status == 0:
+                self.assertEqual(int.from_bytes(after[2],"little"),value)
+            else:
+                self.assertEqual(bytes(after[2]),bytes(case["args"][2]))
+            for offset in range(8):
+                good = word_observation(case,offset,self.functions,self.subject)
+                self.assertEqual(self.functions["validate_observation"](case,offset,good,self.subject),
+                                 64+offset+length)
+        for entry in WORD_EXPORTS:
+            for hz in (12,13,125,1000,12287):
+                for high in (1,0x80000000,0xffffffff):
+                    raw_hz = (high<<32)|hz
+                    case = {"id":"raw-hz","entry":entry,"output_index":2,
+                            "args":(mask,raw_hz,bytearray(b"\xa5"*8))}
+                    original_status,original = self.subject["cases"].expected(case)
+                    low = dict(case,args=(mask,hz,bytearray(b"\xa5"*8)))
+                    low_status,after = self.subject["cases"].expected(low)
+                    self.assertEqual((original_status,bytes(original[2])),(low_status,bytes(after[2])))
+                    good = word_observation(case,7,self.functions,self.subject)
+                    for index in (0,1):
+                        words = list(case["args"]); words[index] &= (1<<32)-1
+                        bad = dict(good,arguments=self.functions["encoded_arguments"](words))
+                        with self.assertRaises(AssertionError):
+                            self.functions["validate_observation"](case,7,bad,self.subject)
+        for entry,ticks,hz,wanted in ((WORD_EXPORTS[0],mask,2000,0),
+                                      (WORD_EXPORTS[0],mask-1,2000,4294967295),
+                                      (WORD_EXPORTS[0],1<<32,1000,0),
+                                      (WORD_EXPORTS[1],mask,2000,4294966796),
+                                      (WORD_EXPORTS[2],1,13,76923000),
+                                      (WORD_EXPORTS[2],mask,2000,4294966796000)):
+            case = {"id":"lp64-width","entry":entry,"output_index":2,"args":(ticks,hz,bytearray(8))}
+            status,after = self.subject["cases"].expected(case)
+            self.assertEqual((status,int.from_bytes(after[2],"little")),(0,wanted))
+        for ticks,hz in ((1,13),(mask,2000),(1<<32,1000),(mask,12287)):
+            values=[]
+            for entry in WORD_EXPORTS:
+                case={"id":"narrow-order","entry":entry,"output_index":2,
+                      "args":(ticks,hz,bytearray(8))}
+                status,after=self.subject["cases"].expected(case)
+                self.assertEqual(status,0)
+                values.append(int.from_bytes(after[2],"little"))
+            self.assertTrue(0<=values[0]<(1<<32) and 0<=values[1]<(1<<32))
+            self.assertEqual(values[2],values[1]*1000)
+            self.assertLessEqual(values[2],((1<<32)-1)*1000)
+
+    def test_actual_word_shape_hz_refusals_and_complete_raw_status(self):
+        mask = (1<<64)-1
+        for entry in WORD_EXPORTS:
+            for length,hz in ((0,1000),(1,1000),(7,1000),(9,1000),(64,1000),
+                              (8,0),(8,11),(8,12288),(8,mask)):
+                case = {"id":"refusal","entry":entry,"output_index":2,
+                        "args":(mask,hz,bytearray((31+17*i)&255 for i in range(length)))}
+                before = self.functions["encoded_arguments"](case["args"])
+                status,after = self.subject["cases"].expected(case)
+                self.assertEqual(status,mask-21)
+                self.assertEqual(self.functions["encoded_arguments"](after),before)
+                for offset in range(8):
+                    good = word_observation(case,offset,self.functions,self.subject)
+                    self.assertEqual(self.functions["validate_observation"](case,offset,good,self.subject),
+                                     64+offset+length)
+                    self.assertEqual(good["roots"][0]["before_hex"],good["roots"][0]["after_hex"])
+                    for wrong in (-22,0,22,False,float(mask-21),mask):
+                        with self.assertRaises(AssertionError):
+                            self.functions["validate_observation"](
+                                case,offset,dict(good,result=wrong),self.subject)
+            case = {"id":"success","entry":entry,"output_index":2,
+                    "args":(mask,1000,bytearray(b"\x95"*8))}
+            good = word_observation(case,0,self.functions,self.subject)
+            for wrong in (-1,mask,1,False,0.0):
+                with self.assertRaises(AssertionError):
+                    self.functions["validate_observation"](case,0,dict(good,result=wrong),self.subject)
+
+    def test_actual_word_full_root_guards_addresses_and_record_mutants(self):
+        mask=(1<<64)-1
+        for entry in WORD_EXPORTS:
+            for length,hz in ((0,1000),(7,1000),(8,1000),(8,11),(9,1000)):
+                case={"id":"units-geometry","entry":entry,"output_index":2,
+                      "args":(mask,hz,bytearray(b"\x96"*length))}
+                for offset in range(8):
+                    good=word_observation(case,offset,self.functions,self.subject)
+                    self.functions["validate_observation"](case,offset,good,self.subject)
+                    root=good["roots"][0]
+                    initial,after=bytes.fromhex(root["before_hex"]),bytes.fromhex(root["after_hex"])
+                    variants=[]
+                    for position in {0,31+offset,len(after)-1,
+                                     min(32+offset,len(after)-1),min(39+offset,len(after)-1)}:
+                        bad=bytearray(after);bad[position]^=1
+                        variants.append(dict(root,after_hex=bad.hex()))
+                    bad=bytearray(initial);bad[-1]^=1
+                    variants.extend((dict(root,before_hex=bad.hex()),dict(root,index=1),
+                                     dict(root,address=root["address"]+1),
+                                     dict(root,allocation_address=-1),
+                                     dict(root,address=(1<<64)+root["address"])))
+                    for changed in variants:
+                        with self.assertRaises(AssertionError):
+                            self.functions["validate_observation"](
+                                case,offset,dict(good,roots=[changed]),self.subject)
+                    for changed in (dict(good,roots=[]),dict(good,roots=[root,root]),
+                                    dict(good,alignment=(offset+1)%8),
+                                    dict(good,entry="unknown"),dict(good,id="changed")):
+                        with self.assertRaises(AssertionError):
+                            self.functions["validate_observation"](case,offset,changed,self.subject)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])
+
+    def test_actual_word_machine_functions_static_guard_and_four_word_marshal_unchanged(self):
+        old_nodes=[node for node in ast.parse(self.ancestor).body
+                   if isinstance(node,(ast.FunctionDef,ast.ClassDef))]
+        current_nodes=[node for node in ast.parse(self.current).body
+                       if isinstance(node,(ast.FunctionDef,ast.ClassDef))]
+        self.assertEqual(len(old_nodes),len(current_nodes))
+        changed={"source_paths","campaign_alignments"}
+        same=0
+        for node in old_nodes:
+            if node.name not in changed:
+                self.assertEqual(complete_block(self.current,node.name),
+                                 complete_block(self.ancestor,node.name),node.name)
+                same+=1
+        self.assertEqual(same,37)  # 36 functions plus the complete GuardedRoot class
+        for name in ("run_host","verify_host","loaded_exports","GuardedRoot","validate_observation",
+                     "inspect_object","text_binding","measure_stack","build","verify_build"):
+            self.assertEqual(complete_block(self.current,name),complete_block(self.ancestor,name))
+        self.assertEqual([sum(2 if code in (6,7) else 1 for code in row["parameter_codes"])
+                          for row in self.subject["exports"]],[4,4,4])
+        self.assertEqual([[i for i,code in enumerate(row["parameter_codes"]) if code in (6,7)]
+                          for row in self.subject["exports"]],[[2],[2],[2]])
+        self.assertIn("function.restype = ctypes.c_uint64",complete_block(self.current,"loaded_exports"))
+        self.assertNotIn("ctypes.c_bool",self.current)
+        self.assertEqual(check_gnu_link_command_contract(self.helper.decode())["recorded_argument_count"],10)
+        self.assertEqual(static.git_blob(self.helper),THREE_STATIC_GIT)
+
+    def test_actual_word_strict_pin_missing_mode_content_and_canonical_path(self):
+        import linux_jiffies_to_units_hz_native_cases as adapter
+        with tempfile.TemporaryDirectory(prefix="units-shared-data-",dir=OUTPUT) as temporary:
+            root=Path(temporary)
+            payload=b"pure-data-identity"
+            path=root/"data.bin"
+            path.write_bytes(payload);path.chmod(0o644)
+            pin={"path":"data.bin","bytes":len(payload),"sha256":static.sha(payload),
+                 "git_blob":static.git_blob(payload),"mode":0o644}
+            self.assertEqual(adapter._checked_pin(root,pin),path)
+            for key,value in (("bytes",len(payload)+1),("sha256","0"*64),
+                              ("git_blob","0"*40),("mode",0o600)):
+                with self.assertRaises(AssertionError):
+                    adapter._checked_pin(root,{**pin,key:value})
+            path.write_bytes(b"x"*len(payload))
+            with self.assertRaises(AssertionError):
+                adapter._checked_pin(root,pin)
+            path.write_bytes(payload);path.chmod(0o600)
+            with self.assertRaises(AssertionError):
+                adapter._checked_pin(root,pin)
+            path.chmod(0o644)
+            for relative in ("../data.bin",str(path)):
+                with self.assertRaises(AssertionError):
+                    adapter._checked_pin(root,{**pin,"path":relative})
+            link=root/"link.bin"
+            link.symlink_to(path)
+            with self.assertRaises(AssertionError):
+                adapter._checked_pin(root,{**pin,"path":"link.bin"})
+            path.unlink()
+            with self.assertRaises(FileNotFoundError):
+                adapter._checked_pin(root,pin)
+        for item in (object(),None,37):
+            self.assertEqual(adapter.author_data_paths(item,component="values"),set())
+
+    def test_actual_word_complete_declared_sources_and_current_cli_ci(self):
+        for relative,pin in {**WORD_SOURCE_PINS,**WORD_CURRENT_FILES,
+                             WORD_CONTROL_PARENT:WORD_CONTROL_PARENT_PIN,
+                             WORD_LAUNCHER_PARENT:WORD_LAUNCHER_PARENT_PIN}.items():
+            path=ROOT/relative
+            self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())
+            raw=path.read_bytes()
+            self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
+                              "mode":stat.S_IMODE(path.stat().st_mode)},pin,relative)
+        self.assertEqual(len(units_inputs()),260)
+        exact=set(units_inputs())|{ROOT/name for name in WORD_SOURCE_PINS}|{
+            ROOT/name for name in WORD_CURRENT_FILES}|{ROOT/WORD_CONTROL_PARENT,ROOT/WORD_LAUNCHER_PARENT}
+        self.assertEqual(set(word_inputs()),exact)
+        self.assertEqual(len(word_inputs()),len(exact))
+        self.assertEqual(set(WORD_SOURCE_PINS),set(
+            name for name in WORD_SOURCE_PINS if not name.startswith("docs/")))
+        for relative in ("tools/run_linux_ktime_leaf_checks.py","tools/linux_time64_native.mk",
+                         ".github/workflows/native-linux-time64-values-v1.yml"):
+            pin=WORD_CURRENT_FILES[relative]
+            raw=(ROOT/relative).read_bytes()
+            self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
+                              "mode":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)
+        self.assertEqual(complete_block(self.current,"main"),complete_block(self.ancestor,"main"))
+        active=complete_block(Path(__file__).read_text(),"main")
+        self.assertNotIn("import test_linux_jiffies_to_units_hz_v1",active)
+        self.assertNotIn("import test_linux_jiffies_to_units_hz_native_cases",active)
+        self.assertEqual(active.count("loadTestsFromTestCase(JiffiesWordUnitsIntegrationControls)"),1)
+        self.assertEqual(active.count("suite.countTestCases() == 184"),1)
+        writer = 'static.write_json(OUTPUT / "report.json", report)'
+        self.assertEqual(active.count(writer),1)
+        self.assertLess(active.rindex("report.update({"),active.index(writer))
+        self.assertLess(active.index(writer),active.index("print(json.dumps"))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS,[])
+
+
+    def test_actual_word_launcher_whole_inverse_seven_lists_and_fuel_counters(self):
+        current = (ROOT / CYC_LAUNCHER).read_text()
+        parent = restore_units_text(current, WORD_LAUNCHER_EDITS,
+                                    WORD_LAUNCHER_GIT, WORD_PARENT_LAUNCHER_GIT)
+        self.assertEqual(parent, (ROOT / WORD_LAUNCHER_PARENT).read_text())
+        old, new = literal_assignment(parent, "COMPONENTS"), literal_assignment(current, "COMPONENTS")
+        self.assertEqual(len(old), 11)
+        self.assertEqual({name:new[name] for name in old}, old)
+        self.assertEqual(set(new) - set(old), {WORD_COMPONENT})
+        config = new[WORD_COMPONENT]
+        self.assertEqual(config["tests"], [
+            ["tests/test_linux_jiffies_to_units_hz_v1.py", "JiffiesToUnitsHzControls", 26]])
+        self.assertEqual((config["expected_tests"], config["expected_vectors"]), (26, 41121))
+        self.assertIsNone(config["evidence_env"])
+        self.assertEqual(config["evidence_kind"], "jiffies_word_units_globals")
+        self.assertEqual(config["source_commit"], "f4a25a980225b6d547997b8a94a15721dca0a9e7")
+        self.assertEqual(set(config["input_paths"]), set(WORD_ENTRY_PINS))
+        old_pins = literal_assignment(parent, "SOURCE_PIN_TABLE")
+        new_pins = literal_assignment(current, "SOURCE_PIN_TABLE")
+        self.assertEqual({name:new_pins[name] for name in old_pins}, old_pins)
+        self.assertEqual(new_pins, old_pins | WORD_ENTRY_PINS)
+        self.assertEqual((len(old_pins), len(new_pins)), (171, 186))
+        self.assertEqual(sum(row["expected_tests"] for row in new.values()), 236)
+        self.assertEqual(sum(row["expected_vectors"] for row in new.values()), 155621)
+        for node in ast.parse(parent).body:
+            if isinstance(node, ast.FunctionDef) and node.name != "run_controls":
+                self.assertEqual(complete_block(current, node.name), complete_block(parent, node.name))
+        body = complete_block(current, "run_controls")
+        branch = ('        elif config["evidence_kind"] == "jiffies_word_units_globals":\n'
+                  '            vectors, evidence, interpreter_counters = jiffies_word_units_evidence(\n'
+                  '                namespaces, config, sys.modules.get(config["text_module"]))\n')
+        self.assertEqual(body.count(branch), 1)
+        self.assertEqual(body.replace(branch, "", 1), complete_block(parent, "run_controls"))
+        collector = ast.parse(complete_block(current, "jiffies_word_units_evidence")).body[0]
+        namespace = {}
+        exec(compile(ast.Module(body=[collector], type_ignores=[]),
+                     "jiffies-units-original-list-collector.pure-control", "exec"), namespace)
+        keys = ("CORPUS_OBSERVATIONS", "GOLDEN_OBSERVATIONS", "MUTANT_OBSERVATIONS",
+                "GCD_OBSERVATIONS", "DIVIDER_OBSERVATIONS", "PROPERTY_OBSERVATIONS",
+                "PARSER_OBSERVATIONS")
+        model = {key:[{"source_list":key, "word":(1<<64)-1, "nanosecond_word":(1<<63)+1}]
+                 for key in keys}
+        before = copy.deepcopy(model)
+        class ActualCounters:
+            COUNTERS = {"calls":42721, "returns":42706, "instructions":(1<<64)-1,
+                        "blocks":(1<<63)+1, "parses":73}
+        vectors, evidence, counters = namespace["jiffies_word_units_evidence"](
+            {config["tests"][0][0]:model}, config, ActualCounters)
+        self.assertIs(vectors, model["CORPUS_OBSERVATIONS"])
+        for name, key in (("goldens","GOLDEN_OBSERVATIONS"), ("mutants","MUTANT_OBSERVATIONS"),
+                          ("gcd","GCD_OBSERVATIONS"), ("divider","DIVIDER_OBSERVATIONS"),
+                          ("properties","PROPERTY_OBSERVATIONS"), ("parser","PARSER_OBSERVATIONS")):
+            self.assertIs(evidence[name], model[key])
+        self.assertEqual(counters, ActualCounters.COUNTERS)
+        self.assertIsNot(counters, ActualCounters.COUNTERS)
+        self.assertEqual(counters["calls"] - counters["returns"], 15)
+        self.assertEqual(model, before)
+        empty = namespace["jiffies_word_units_evidence"]({}, config, None)
+        self.assertEqual(empty[0], [])
+        self.assertEqual(empty[2], {})
+        self.assertTrue(all(empty[1][key] == [] for key in
+                            ("goldens","mutants","gcd","divider","properties","parser")))
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_word_launcher_exact32_stage_and_refuse_input_drift(self):
+        current = (ROOT / CYC_LAUNCHER).read_text()
+        config = literal_assignment(current, "COMPONENTS")[WORD_COMPONENT]
+        table = literal_assignment(current, "SOURCE_PIN_TABLE")
+        pins = {name:table[name] for name in config["input_paths"]}
+        self.assertEqual(pins, WORD_ENTRY_PINS)
+        self.assertEqual(len(pins), 32)
+        self.assertFalse(any(name.startswith("docs/") for name in pins))
+        self.assertNotIn("tests/test_linux_jiffies_to_units_hz_native_cases.py", pins)
+        functions = pure_leaf_entry_filesystem(current)
+        with tempfile.TemporaryDirectory(prefix="units-entry-", dir=OUTPUT) as folder:
+            base = Path(folder).resolve()
+            before, buffers = functions["read_inputs"](ROOT, pins)
+            stage = base / "HeptaKernel"
+            staged = functions["copy_stage"](ROOT, stage, before, buffers, pins)
+            self.assertEqual(functions["inventory"](stage, pins), set(pins))
+            self.assertEqual({name:{key:row[key] for key in ("bytes","sha256","git_blob","mode")}
+                              for name,row in staged.items()}, pins)
+            for path, class_name, count in config["tests"]:
+                self.assertEqual(len(functions["exact_tests"](buffers[path], class_name, count)), count)
+            victim = stage / "src/linux_jiffies_to_units_hz_v1.hepta"
+            raw = victim.read_bytes()
+            victim.write_bytes(raw + b"\n")
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.write_bytes(raw)
+            victim.chmod(0o600)
+            with self.assertRaises(ValueError):
+                functions["read_inputs"](stage, pins)
+            victim.chmod(0o644)
+            extra = stage / "undeclared"
+            extra.write_bytes(b"x")
+            with self.assertRaises(ValueError):
+                functions["inventory"](stage, pins)
+            extra.unlink()
+            victim.unlink()
+            with self.assertRaises(FileNotFoundError):
+                functions["read_inputs"](stage, pins)
+            victim.write_bytes(raw)
+            victim.chmod(0o644)
+            self.assertEqual(set(functions["read_inputs"](stage, pins)[0]), set(pins))
+            self.assertEqual(functions["read_inputs"](ROOT, pins)[0], before)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+    def test_actual_word_make_matrix_and_each_event_path_contract(self):
+        make = (ROOT / "tools/linux_time64_native.mk").read_text()
+        workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
+        previous_make = restore_units_text(make, WORD_MAKE_EDITS,
+                                            WORD_MAKE_GIT, WORD_PARENT_MAKE_GIT)
+        previous_workflow = restore_units_text(workflow, WORD_WORKFLOW_EDITS,
+                                                WORD_WORKFLOW_GIT, WORD_PARENT_WORKFLOW_GIT)
+        recipe = ('test-linux-time64-jiffies_to_units_hz-source:\n'
+                  '\t$(call time64_alias_logged,jiffies-to-units-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies_to_units_hz --output "$(TIME64_NATIVE_WORK)/jiffies-to-units-hz-source")\n')
+        self.assertEqual(make.count(recipe), 1)
+        phony = [line for line in make.splitlines() if line.startswith(".PHONY:")]
+        self.assertEqual(sum("test-linux-time64-jiffies_to_units_hz-source" in line.split()
+                             for line in phony), 1)
+        self.assertEqual(make[make.index("build-linux-time64-native:\n"):],
+                         previous_make[previous_make.index("build-linux-time64-native:\n"):])
+        self.assertEqual(make[make.index("define time64_alias_logged\n"):make.index("\nendef")],
+                         previous_make[previous_make.index("define time64_alias_logged\n"):previous_make.index("\nendef")])
+        additions = set(WORD_WORKFLOW_PATH_ADDITIONS)
+        self.assertEqual(len(additions), 9)
+        for event in ("push", "pull_request"):
+            current = clock_workflow_patterns(workflow, event)
+            before = clock_workflow_patterns(previous_workflow, event)
+            self.assertEqual([name for name in current if name not in additions], before)
+            self.assertTrue(additions <= set(current))
+            self.assertTrue(additions.isdisjoint(before))
+            for relative in {path.relative_to(ROOT).as_posix() for path in word_inputs()}:
+                self.assertTrue(any(github_path_pattern(relative, pattern) for pattern in current),
+                                (event, relative))
+            for name in additions:
+                reduced = [value for value in current if value != name]
+                witness = name[:-2] + "nested/evidence.txt" if name.endswith("**") else name.replace("*","witness")
+                self.assertTrue(github_path_pattern(witness, name))
+                self.assertFalse(any(github_path_pattern(witness, pattern) for pattern in reduced),
+                                 (event, name, witness))
+        marker = "        component: ["
+        line = next(line for line in workflow.splitlines() if line.startswith(marker))
+        old_line = next(line for line in previous_workflow.splitlines() if line.startswith(marker))
+        names = line[len(marker):-1].split(", ")
+        old_names = old_line[len(marker):-1].split(", ")
+        self.assertEqual(names, old_names + [WORD_COMPONENT])
+        self.assertEqual(len(names), 20)
+        self.assertEqual(workflow[workflow.index("\npermissions:\n"):].replace(
+            ", jiffies_to_units_hz]", "]", 1),
+                         previous_workflow[previous_workflow.index("\npermissions:\n"):])
+        for required in ("check-linux-time64-native-controls",
+                         'test-linux-time64-${{ matrix.component }}-source',
+                         "restore-linux-time64-native-tools build-linux-time64-native run-linux-time64-native verify-linux-time64-native",
+                         "timeout-minutes: 15", "if: always()", "include-hidden-files: true"):
+            self.assertIn(required, workflow)
+        self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
+
+
+# End current LP64 jiffies units integration.
+
+
 def main():
     global OUTPUT
     parser = argparse.ArgumentParser(description=__doc__)
@@ -9165,7 +9899,7 @@ def main():
     OUTPUT = args.output.resolve()
     assert OUTPUT == args.output and not OUTPUT.is_relative_to(ROOT) and not ROOT.is_relative_to(OUTPUT)
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
-    before = units_snapshot()
+    before = word_snapshot()
     historical = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
     added = unittest.defaultTestLoader.loadTestsFromTestCase(ThreeLeafIntegrationControls)
     assert historical.countTestCases() == 45 and added.countTestCases() == 11
@@ -9200,10 +9934,12 @@ def main():
     assert nsecs.countTestCases() == 12
     units = unittest.defaultTestLoader.loadTestsFromTestCase(Jiffies64UnitsIntegrationControls)
     assert units.countTestCases() == 15
-    suite = unittest.TestSuite((historical, added, clock, cyc, adapter, mult, mult_adapter, limits, clockevent, nsecs, units))
-    assert suite.countTestCases() == 169
+    word = unittest.defaultTestLoader.loadTestsFromTestCase(JiffiesWordUnitsIntegrationControls)
+    assert word.countTestCases() == 15
+    suite = unittest.TestSuite((historical, added, clock, cyc, adapter, mult, mult_adapter, limits, clockevent, nsecs, units, word))
+    assert suite.countTestCases() == 184
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    after = units_snapshot()
+    after = word_snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
     adapter_evidence_path = OUTPUT / "cyc2ns-adapter-model-evidence.json"
     static.write_json(adapter_evidence_path, cyc_adapter_tests.EVIDENCE)
@@ -9481,6 +10217,53 @@ def main():
             "and independent integer models only. Original units24/adapter16 are not rerun. "
             "Full launcher/Make/workflow source wiring is checked without dispatch or original suite replay. "
             "Compiler/gate/stack/loader paths remain unchanged."),
+    })
+    report.update({
+        "source_revision": "jiffies-to-units-hz-native-integration-source-r1",
+        "current_native_git": WORD_NATIVE_GIT,
+        "current_launcher_git": WORD_LAUNCHER_GIT,
+        "current_static_git": THREE_STATIC_GIT,
+        "retained_prior_shared_methods": 141,
+        "retained_prior_shared_methods_whole": 137,
+        "prior_shared_methods_extended_by_explicit_parent_restoration": 4,
+        "retained_adapter_methods": 28,
+        "new_jiffies_word_units_integration_controls": 15,
+        "word_original_source26_reexecuted": False,
+        "word_independent_adapter16_reexecuted": False,
+        "word_original_source26_commit": "f4a25a980225b6d547997b8a94a15721dca0a9e7",
+        "word_original_source26_actual_peer": "7e9bab2e7dad57c87e6013387893f2d828ea3ce1",
+        "word_independent_adapter16_report": "dfd260fbc04e33eda44c20575d43da2c952f7ecb",
+        "word_independent_adapter16_original_records": "d001df7f61773dfa964a7a336062f4ea8a78f2fa",
+        "word_corpus_vectors": 41121 if result.wasSuccessful() else None,
+        "word_synthetic_observer": WORD_SYNTHETIC_EVIDENCE,
+        "word_actual_native_calls": 0,
+        "word_native_plan_calls": 328968,
+        "word_native_plan_journal_events": 657936,
+        "word_native_plan_alignments": list(range(8)),
+        "word_native_plan_complete_root_span_bytes": 25130916,
+        "word_native_plan_successes": 328032,
+        "word_native_plan_refusals": 936,
+        "word_source_pins": WORD_SOURCE_PINS,
+        "word_prior_control_parent": WORD_CONTROL_PARENT_GIT,
+        "shared_native_component_count": 20,
+        "word_ci_matrix_configured": True,
+        "word_ci_job_observed": False,
+        "word_launcher_source_inputs": 32,
+        "word_launcher_original_lists": 7,
+        "word_launcher_source_tests": 26,
+        "word_output_bytes": 8,
+        "word_metadata_bytes": 992,
+        "word_u32_results_before_nsecs_multiply": True,
+        "current_candidate_control_scope": (
+            "All previous169 controls retained:137 whole shared methods,four exact whole-parent "
+            "restoration extensions,and28 unchanged earlier adapter methods. Fifteen new current "
+            "LP64 jiffies checks include328968 full synthetic observations,never native calls."),
+        "source_scope": (
+            "Exact union of prior260 control paths,37 immutable LP64 source/adapter functional "
+            "inputs,new guide,and complete prior control/launcher fixtures. Actual unique input count "
+            "is measured from the union. No complete native/launcher import; named pure functions "
+            "and independent integer models only. Original LP64 source26/adapter16 are not rerun. "
+            "All old components and every machine/loader/stack function remain unchanged."),
     })
     static.write_json(OUTPUT / "report.json", report)
     print(json.dumps({key: report[key] for key in ("status", "tests", "failures", "errors")}, sort_keys=True))

@@ -435,9 +435,35 @@ reports, inner/outer streams and independent result review are published.
 The R2 preparation failure and R3 outer failure remain intact. R3's inner suite
 passed 169 tests but did not write its required report; R4 restored the exact
 parent writer and matching inverse metadata, then passed the complete outer
-check. Ordinary native build, machine calls and saved replay are the next CI
-qualification. This source increment changes no whole-system gate, syscall,
-source-family status or completeness flag.
+check. The first native CI at f8765870 subsequently passed source169, source24
+and the 455-member tool restoration, then stopped when compile-0 returned 2
+with empty stderr. [Its complete log and original API records](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/ci-f8765870-first-failure/README.md)
+are retained while the compiler stdout and original request are examined.
+Actual machine calls and saved replay were not reached. This source increment
+changes no whole-system gate, syscall, source-family status or completeness flag.
+
+## LP64 jiffies-to-units shared integration
+
+The [twentieth ordinary component](../validation/native-linux-jiffies-to-units-hz-integration-20261223/source-r1/README.md)
+passes all 184 shared source controls. The retained 169 methods and 15 new
+component checks cover the three original export mappings, source26 launcher,
+Make target, CI matrix and both workflow event path filters. All 283 input files
+remain byte-for-byte and mode-for-mode unchanged; 40 declared project modules
+were observed. The complete suite passed in 110.482 seconds with zero failures
+or errors.
+
+The new checks produced 328,968 synthetic full-output observations at eight byte
+offsets, including 328,032 successes, 936 refusals and 25,130,916 compared
+output/guard bytes. The 208,751,736-byte raw JSONL is frozen and independently
+identified; its full archival transport remains pending. Original preparation
+and execution requests, full reports and streams, the independent review and
+the root's actual-result review are retained. The earlier source26 and adapter16
+campaigns were not rerun.
+
+These results qualify source/model integration. Actual ordinary native build,
+calls and saved replay are assessed separately by the existing CI workflow.
+This increment changes no whole-system gate, syscall, source-family status or
+completeness flag.
 
 ## Whole-system gate map
 
