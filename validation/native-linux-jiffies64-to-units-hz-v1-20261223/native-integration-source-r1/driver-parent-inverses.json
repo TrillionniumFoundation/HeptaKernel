@@ -1,0 +1,329 @@
+{
+  "intermediate_unexecuted_drivers": {
+    "auditor": "d142bb895b28768c1d270bf153497fb555f754eb",
+    "preparation": "9b6732d50233930815af104e8f2e4b80bf47d585"
+  },
+  "inverses": [
+    {
+      "after": {
+        "bytes": 27725,
+        "git_blob": "cd8ba1f6a885c1422b93675bf4c597fb2f27b63a",
+        "mode": 420,
+        "sha256": "e05f1561e5d8c78fed97942056ac14e5b93d32683593158b96c134656b465adc"
+      },
+      "before": {
+        "bytes": 23140,
+        "git_blob": "d1c2fd65ad1063771a8021b41865ba08faac4593",
+        "mode": 420,
+        "sha256": "2cae3267e500849d4e836b52df56f6fa616fde134ad4822c210afff57e6cff47"
+      },
+      "complete_forward_equal": true,
+      "complete_inverse_equal": true,
+      "edits": [
+        {
+          "count": 1,
+          "label": "preparation purpose",
+          "new": "\"\"\"Prepare supplied-HZ jiffies64 units integration by byte I/O and AST inspection only.\"\"\"",
+          "old": "\"\"\"Prepare the supplied-HZ nsecs integration by byte I/O and AST inspection only.\"\"\"",
+          "position": 0
+        },
+        {
+          "count": 1,
+          "label": "complete current inspection function",
+          "new": "def inspect_sources(selection, bundle, delta, chosen, original):\n    expected = selection[\"expected_inputs\"]\n    assert len(expected) == 259 and set(chosen) == set(expected)\n    parse_rows = {}\n    for name, raw in sorted(chosen.items()):\n        if name.endswith(\".py\"):\n            tree = ast.parse(raw, filename=name)\n            parse_rows[name] = {\"top_level_functions\": sum(isinstance(n, ast.FunctionDef) for n in tree.body),\n                                \"top_level_classes\": sum(isinstance(n, ast.ClassDef) for n in tree.body)}\n    inverses = {}\n    for row in delta[\"inverses\"]:\n        name = row[\"path\"]\n        inverses[name] = inverse(chosen[name], original[name], row)\n    assert len(inverses) == 2 and delta[\"adapter_inverses\"] == []\n    adapter_paths = (\n        \"tests/linux_jiffies64_to_units_hz_native_cases.py\",\n        \"tests/test_linux_jiffies64_to_units_hz_native_cases.py\",\n        \"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/adapter-whole-inverse.json\",\n        \"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_nsecs_to_jiffies_hz_native_cases.py.txt\",\n        \"tests/fixtures/linux_jiffies64_to_units_hz_native_adapter/linux_time64_native.0b8c.py.txt\",\n    )\n    assert all(chosen[name] == original[name] for name in adapter_paths)\n    classes = {\"StaticAdmissionControls\", \"ThreeLeafIntegrationControls\",\n               \"ClocksourceIntegrationControls\", \"Cyc2nsIntegrationControls\",\n               \"MultShiftIntegrationControls\", \"LimitsIntegrationControls\",\n               \"ClockeventIntegrationControls\", \"NsecsToJiffiesHzIntegrationControls\"}\n    controls = \"tests/test_linux_time64_native_static.py\"\n    old_methods = whole_methods(original[controls], classes)\n    current_methods = whole_methods(chosen[controls], classes)\n    assert set(old_methods) == set(current_methods) and len(old_methods) == 126\n    unchanged = sorted(name for name in old_methods if old_methods[name] == current_methods[name])\n    changed_methods = sorted(set(old_methods) - set(unchanged))\n    assert len(unchanged) == 125 and changed_methods == [\n        \"NsecsToJiffiesHzIntegrationControls.test_nsecs_full_inverse_and_all_prior_methods\"]\n    restored_controls = chosen[controls].decode(\"utf-8\")\n    for edit in reversed(delta[\"retained_method_extensions\"]):\n        assert restored_controls.count(edit[\"new\"]) == 1\n        restored_controls = restored_controls.replace(edit[\"new\"], edit[\"old\"], 1)\n    assert whole_methods(restored_controls.encode(), classes) == old_methods\n    prior114 = classes - {\"NsecsToJiffiesHzIntegrationControls\"}\n    assert whole_methods(original[controls], prior114) == whole_methods(chosen[controls], prior114)\n    assert len(whole_methods(chosen[controls], prior114)) == 114\n    current_new = whole_methods(chosen[controls], {\"Jiffies64UnitsIntegrationControls\"})\n    assert len(current_new) == 12\n    retained_adapter_methods = {}\n    for name, class_name in (\n        (\"tests/test_linux_clocksource_cyc2ns_native_cases.py\", \"ClocksourceCyc2nsNativeAdapterTests\"),\n        (\"tests/test_linux_clock_mult_shift_native_cases.py\", \"ClockMultShiftNativeAdapterTests\"),\n    ):\n        assert chosen[name] == original[name]\n        methods = whole_methods(chosen[name], {class_name})\n        assert len(methods) == 14\n        retained_adapter_methods[name] = sorted(methods)\n    units_independent = whole_methods(\n        chosen[\"tests/test_linux_jiffies64_to_units_hz_native_cases.py\"],\n        {\"Jiffies64ToUnitsNativeCasesControls\"})\n    assert len(units_independent) == 16\n    units_source = whole_methods(chosen[\"tests/test_linux_jiffies64_to_units_hz_v1.py\"],\n                                 {\"Jiffies64ToUnitsHzControls\"})\n    assert len(units_source) == 24\n    helper = \"tests/linux_time64_native_static.py\"\n    assert chosen[helper] == original[helper]\n    assert byte_identity(chosen[helper], expected[helper][\"mode\"]) == delta[\"static_helper_unchanged\"]\n    assert byte_identity(chosen[helper])[\"git_blob\"] == \"8ee2dcae191015a71a8301a4559e853da09a16a6\"\n    native = chosen[\"tests/linux_time64_native.py\"].decode()\n    old_native = original[\"tests/linux_time64_native.py\"].decode()\n    old_components = constant(old_native, \"COMPONENTS\")\n    assert len(old_components) == 18\n    assert constant(native, \"COMPONENTS\") == old_components | {\n        \"jiffies64_to_units_hz\": \"linux_jiffies64_to_units_hz_v1\"}\n    assert constant(native, \"CORPUS_MODULES\") == constant(old_native, \"CORPUS_MODULES\") | {\n        \"jiffies64_to_units_hz\": (\"linux_jiffies64_to_units_hz_native_cases\",\n                                  \"linux_jiffies64_to_units_hz_native_cases\")}\n    assert constant(native, \"KINDS\") == constant(old_native, \"KINDS\")\n    assert constant(native, \"RESULT_KINDS\") == constant(old_native, \"RESULT_KINDS\")\n    current_blocks = {node.name: ast.get_source_segment(native, node)\n                      for node in ast.parse(native).body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}\n    parent_blocks = {node.name: ast.get_source_segment(old_native, node)\n                     for node in ast.parse(old_native).body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}\n    assert set(current_blocks) == set(parent_blocks)\n    changed = sorted(name for name in parent_blocks if parent_blocks[name] != current_blocks[name])\n    assert changed == [\"campaign_alignments\", \"source_paths\"]\n    assert len(parent_blocks) - len(changed) == 37\n    for path in (\"tools/run_linux_ktime_leaf_checks.py\", \"tools/linux_time64_native.mk\",\n                 \".github/workflows/native-linux-time64-values-v1.yml\"):\n        assert chosen[path] == original[path]\n    group35 = next(group for group in selection[\"groups\"] if group[\"name\"] == \"units_adapter35\")\n    assert len(group35[\"inputs\"]) == 35 and len(group35[\"use_paths\"]) == 33\n    assert set(group35[\"inputs\"]) - set(group35[\"use_paths\"]) == {\n        \"docs/native-linux-jiffies64-to-units-hz-native-adapter.md\",\n        \"docs/native-linux-jiffies64-to-units-hz-v1-draft.md\"}\n    functional = {name:group35[\"inputs\"][name] for name in group35[\"use_paths\"]}\n    assert constant(chosen[controls].decode(), \"UNITS_SOURCE_PINS\") == functional\n    assert len(functional) == 33\n    assert all(chosen[name] == original[name] for name in functional)\n    active = constant(chosen[controls].decode(), \"UNITS_CURRENT_FILES\")\n    assert set(active) == {\"tests/linux_time64_native.py\",\n                          \"docs/native-linux-jiffies64-to-units-hz-native-integration.md\"}\n    assert all(expected[name] == pin for name,pin in active.items())\n    source = chosen[controls].decode()\n    for table in (\"CYC_SOURCE_PINS\", \"CYC_EXTRA_PINS\", \"CYC_CURRENT_FILES\",\n                  \"MULT_SOURCE_PINS\", \"MULT_CURRENT_FILES\", \"SCALARS_ENTRY_PINS\",\n                  \"LIMITS_SOURCE_PINS\", \"LIMITS_CURRENT_FILES\", \"CLOCKEVENT_SOURCE_PINS\",\n                  \"CLOCKEVENT_CURRENT_FILES\", \"NSECS_SOURCE_PINS\", \"NSECS_CURRENT_FILES\"):\n        for name, pin in constant(source, table).items():\n            assert expected[name] == pin, (table, name)\n    ancestor_path = constant(source, \"UNITS_CONTROL_PARENT\")\n    assert chosen[ancestor_path] == original[controls]\n    assert byte_identity(chosen[ancestor_path]) == {\n        key:delta[\"new_fixture\"][key] for key in FIELDS}\n    exact = set(next(group[\"inputs\"] for group in selection[\"groups\"]\n                     if group[\"name\"] == \"nsecs_shared240\"))\n    exact.update(functional)\n    exact.update(active)\n    exact.add(ancestor_path)\n    assert set(chosen) == exact\n    source_path = \"src/linux_jiffies64_to_units_hz_v1.hepta\"\n    abi_path = \"compatibility/native-linux-jiffies64-to-units-hz-v1-abi.json\"\n    abi = json.loads(chosen[abi_path])\n    assert abi[\"source_identity\"] == expected[source_path]\n    assert abi[\"source_counts\"] == {\"functions\":5,\"blocks\":25,\"instructions\":131}\n    assert abi[\"expected_object\"][\"metadata_bytes\"] == 672\n    assert abi[\"import_count\"] == 0 and abi[\"imports\"] == []\n    assert len(abi[\"exports\"]) == abi[\"export_count\"] == 2\n    for row in abi[\"exports\"]:\n        assert (row[\"parameter_codes\"],row[\"result_code\"],row[\"effect_mask\"],\n                row[\"scalar_register_words\"],row[\"metadata_contract\"]) == ([1,1,7],1,12,4,1)\n    pins = constant(chosen[\"tools/author_linux_jiffies64_to_units_hz_v1.py\"].decode(),\"PINS\")\n    assert len(pins) == 19\n    lock = json.loads(chosen[\"compatibility/native-linux-jiffies64-to-units-hz-v1-linux-source-lock.json\"])\n    assert len(lock[\"files\"]) == 16\n    by_path = {row[\"path\"]:row for row in pins}\n    assert len(by_path) == len(pins) == 19\n    assert {row[\"local_path\"] for row in lock[\"files\"]} == {\n        name for name in by_path if name.startswith(\"tests/linux_reference/\")}\n    for row in pins:\n        assert expected[row[\"path\"]] == {key:row[key] for key in FIELDS}\n    for row in lock[\"files\"]:\n        assert row[\"path\"] == row[\"local_path\"]\n        assert expected[row[\"path\"]] == {key:row[key] for key in FIELDS}\n    return {\"parsed_python_files\": parse_rows, \"whole_inverses\": inverses,\n            \"published_units_adapter_files_whole_unchanged\": list(adapter_paths),\n            \"retained_whole_test_methods\": unchanged, \"retained_whole_method_count\": 125,\n            \"retained_parent_restoration_methods\": changed_methods,\n            \"retained_parent_restoration_method_count\": 1,\n            \"original114_whole_methods_unchanged\": True,\n            \"retained_adapter28_whole_unchanged\": retained_adapter_methods,\n            \"new_shared_test_methods\": sorted(current_new), \"new_shared_method_count\": 12,\n            \"independent_units_adapter16_preserved_not_executed\": sorted(units_independent),\n            \"planned_source_control_total\": 166,\n            \"original_units_source24_preserved_not_executed\": sorted(units_source),\n            \"native_unchanged_function_class_count\": len(parent_blocks) - 2,\n            \"native_changed_functions\": changed,\n            \"static_helper_whole_unchanged\": True,\n            \"launcher_make_workflow_whole_unchanged\": True,\n            \"new_component_count\": 19, \"units_author_pins\":19, \"units_locked_linux_files\":16,\n            \"declared_input_count\":len(chosen), \"native_build_closure_measured\":False}\n\n",
+          "old": "def inspect_sources(selection, bundle, delta, chosen, original):\n    expected = selection[\"expected_inputs\"]\n    assert len(expected) == 240 and set(chosen) == set(expected)\n    parse_rows = {}\n    for name, raw in sorted(chosen.items()):\n        if name.endswith(\".py\"):\n            tree = ast.parse(raw, filename=name)\n            parse_rows[name] = {\"top_level_functions\": sum(isinstance(n, ast.FunctionDef) for n in tree.body),\n                                \"top_level_classes\": sum(isinstance(n, ast.ClassDef) for n in tree.body)}\n    inverses = {}\n    for row in delta[\"inverses\"]:\n        name = row[\"path\"]\n        inverses[name] = inverse(chosen[name], original[name], row)\n    assert len(inverses) == 5 and delta[\"adapter_inverses\"] == []\n    adapter_paths = (\n        \"tests/linux_nsecs_to_jiffies_hz_native_cases.py\",\n        \"tests/test_linux_nsecs_to_jiffies_hz_native_cases.py\",\n        \"docs/native-linux-nsecs-to-jiffies-hz-v1-native-integration.md\",\n    )\n    assert all(chosen[name] == original[name] for name in adapter_paths)\n    classes = {\"StaticAdmissionControls\", \"ThreeLeafIntegrationControls\",\n               \"ClocksourceIntegrationControls\", \"Cyc2nsIntegrationControls\",\n               \"MultShiftIntegrationControls\", \"LimitsIntegrationControls\",\n               \"ClockeventIntegrationControls\"}\n    controls = \"tests/test_linux_time64_native_static.py\"\n    old_methods = whole_methods(original[controls], classes)\n    current_methods = whole_methods(chosen[controls], classes)\n    assert set(old_methods) == set(current_methods) and len(old_methods) == 114\n    unchanged = sorted(name for name in old_methods if old_methods[name] == current_methods[name])\n    changed_methods = sorted(set(old_methods) - set(unchanged))\n    assert len(unchanged) == 111 and changed_methods == [\n        \"ClockeventIntegrationControls.test_actual_clockevent_make_workflow_inverse_and_segment_aware_closure\",\n        \"ClockeventIntegrationControls.test_actual_clockevent_ninth_launcher_and_complete_original_list_collection\",\n        \"ClockeventIntegrationControls.test_clockevent_full_inverse_and_all_102_prior_shared_methods\"]\n    restored_controls = chosen[controls].decode(\"utf-8\")\n    for edit in reversed(delta[\"retained_method_extensions\"]):\n        assert restored_controls.count(edit[\"new\"]) == 1\n        restored_controls = restored_controls.replace(edit[\"new\"], edit[\"old\"], 1)\n    assert whole_methods(restored_controls.encode(), classes) == old_methods\n    prior102 = classes - {\"ClockeventIntegrationControls\"}\n    assert whole_methods(original[controls], prior102) == whole_methods(chosen[controls], prior102)\n    assert len(whole_methods(chosen[controls], prior102)) == 102\n    current_new = whole_methods(chosen[controls], {\"NsecsToJiffiesHzIntegrationControls\"})\n    assert len(current_new) == 12\n    retained_adapter_methods = {}\n    for name, class_name in (\n        (\"tests/test_linux_clocksource_cyc2ns_native_cases.py\", \"ClocksourceCyc2nsNativeAdapterTests\"),\n        (\"tests/test_linux_clock_mult_shift_native_cases.py\", \"ClockMultShiftNativeAdapterTests\"),\n    ):\n        assert chosen[name] == original[name]\n        methods = whole_methods(chosen[name], {class_name})\n        assert len(methods) == 14\n        retained_adapter_methods[name] = sorted(methods)\n    nsecs_independent = whole_methods(\n        chosen[\"tests/test_linux_nsecs_to_jiffies_hz_native_cases.py\"],\n        {\"NsecsJiffiesNativeAdapterTests\"})\n    assert len(nsecs_independent) == 16\n    nsecs_source = whole_methods(chosen[\"tests/test_linux_nsecs_to_jiffies_hz_v1.py\"],\n                                 {\"NsecsToJiffiesHzControls\"})\n    assert len(nsecs_source) == 21\n    helper = \"tests/linux_time64_native_static.py\"\n    assert chosen[helper] == original[helper]\n    assert byte_identity(chosen[helper], expected[helper][\"mode\"]) == delta[\"static_helper_unchanged\"]\n    assert byte_identity(chosen[helper])[\"git_blob\"] == \"8ee2dcae191015a71a8301a4559e853da09a16a6\"\n    native = chosen[\"tests/linux_time64_native.py\"].decode()\n    old_native = original[\"tests/linux_time64_native.py\"].decode()\n    old_components = constant(old_native, \"COMPONENTS\")\n    assert len(old_components) == 17\n    assert constant(native, \"COMPONENTS\") == old_components | {\n        \"nsecs_to_jiffies_hz\": \"linux_nsecs_to_jiffies_hz_v1\"}\n    assert constant(native, \"CORPUS_MODULES\") == constant(old_native, \"CORPUS_MODULES\") | {\n        \"nsecs_to_jiffies_hz\": (\"linux_nsecs_to_jiffies_hz_native_cases\",\n                               \"linux_nsecs_to_jiffies_hz_native_cases\")}\n    assert constant(native, \"KINDS\") == constant(old_native, \"KINDS\")\n    assert constant(native, \"RESULT_KINDS\") == constant(old_native, \"RESULT_KINDS\")\n    current_blocks = {node.name: ast.get_source_segment(native, node)\n                      for node in ast.parse(native).body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}\n    parent_blocks = {node.name: ast.get_source_segment(old_native, node)\n                     for node in ast.parse(old_native).body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}\n    assert set(current_blocks) == set(parent_blocks)\n    changed = sorted(name for name in parent_blocks if parent_blocks[name] != current_blocks[name])\n    assert changed == [\"campaign_alignments\", \"source_paths\"]\n    launcher = chosen[\"tools/run_linux_ktime_leaf_checks.py\"].decode()\n    old_launcher = original[\"tools/run_linux_ktime_leaf_checks.py\"].decode()\n    config, old_config = constant(launcher, \"COMPONENTS\"), constant(old_launcher, \"COMPONENTS\")\n    assert len(old_config) == 9 and len(config) == 10\n    assert {key: config[key] for key in old_config} == old_config\n    pins, old_pins = constant(launcher, \"SOURCE_PIN_TABLE\"), constant(old_launcher, \"SOURCE_PIN_TABLE\")\n    assert len(old_pins) == 143 and len(pins) == 159\n    assert {key: pins[key] for key in old_pins} == old_pins\n    source27 = selection[\"nsecs_functional_source_inputs\"]\n    source28 = selection[\"nsecs_physical_source_inputs\"]\n    source31 = next(group[\"inputs\"] for group in selection[\"groups\"]\n                    if group[\"name\"] == \"nsecs_published_adapter31\")\n    assert len(source27) == 27 and len(source28) == 28 and len(source31) == 31\n    assert set(source27) == set(source28) - {\"docs/native-linux-nsecs-to-jiffies-hz-v1-draft.md\"}\n    assert set(source28) | set(adapter_paths) == set(source31)\n    assert {key: source31[key] for key in source28} == source28\n    assert {key: source28[key] for key in source27} == source27\n    assert set(config[\"nsecs_to_jiffies_hz\"][\"input_paths\"]) == set(source27)\n    assert {key: pins[key] for key in source27} == source27\n    assert config[\"nsecs_to_jiffies_hz\"][\"evidence_env\"] is None\n    assert config[\"nsecs_to_jiffies_hz\"][\"evidence_kind\"] == \"nsecs_jiffies_globals\"\n    assert config[\"nsecs_to_jiffies_hz\"][\"tests\"] == [\n        [\"tests/test_linux_nsecs_to_jiffies_hz_v1.py\", \"NsecsToJiffiesHzControls\", 21]]\n    assert config[\"nsecs_to_jiffies_hz\"][\"expected_tests\"] == 21\n    assert config[\"nsecs_to_jiffies_hz\"][\"expected_vectors\"] == 14828\n    assert sum(row[\"expected_tests\"] for row in config.values()) == 186\n    assert sum(row[\"expected_vectors\"] for row in config.values()) == 87378\n    for name, pin in pins.items():\n        assert expected[name] == pin\n    assert constant(chosen[controls].decode(), \"NSECS_SOURCE_PINS\") == source28\n    assert constant(chosen[controls].decode(), \"NSECS_ENTRY_PINS\") == source27\n    for table in (\"CYC_SOURCE_PINS\", \"CYC_EXTRA_PINS\", \"CYC_CURRENT_FILES\",\n                  \"MULT_SOURCE_PINS\", \"MULT_CURRENT_FILES\", \"SCALARS_ENTRY_PINS\",\n                  \"LIMITS_SOURCE_PINS\", \"LIMITS_CURRENT_FILES\", \"CLOCKEVENT_SOURCE_PINS\",\n                  \"CLOCKEVENT_CURRENT_FILES\", \"NSECS_CURRENT_FILES\"):\n        for name, pin in constant(chosen[controls].decode(), table).items():\n            assert expected[name] == pin, (table, name)\n    launcher_blocks = {node.name: ast.get_source_segment(launcher, node)\n                       for node in ast.parse(launcher).body if isinstance(node, ast.FunctionDef)}\n    old_launcher_blocks = {node.name: ast.get_source_segment(old_launcher, node)\n                           for node in ast.parse(old_launcher).body if isinstance(node, ast.FunctionDef)}\n    assert set(launcher_blocks) - set(old_launcher_blocks) == {\"nsecs_jiffies_evidence\"}\n    assert all(launcher_blocks[name] == text for name, text in old_launcher_blocks.items()\n               if name != \"run_controls\")\n    return {\"parsed_python_files\": parse_rows, \"whole_inverses\": inverses,\n            \"published_nsecs_adapter_three_files_whole_unchanged\": list(adapter_paths),\n            \"retained_whole_test_methods\": unchanged, \"retained_whole_method_count\": 111,\n            \"retained_parent_restoration_methods\": changed_methods,\n            \"retained_parent_restoration_method_count\": 3,\n            \"original102_whole_methods_unchanged\": True,\n            \"retained_adapter28_whole_unchanged\": retained_adapter_methods,\n            \"new_shared_test_methods\": sorted(current_new), \"new_shared_method_count\": 12,\n            \"independent_nsecs_adapter16_preserved_not_executed\": sorted(nsecs_independent),\n            \"planned_source_control_total\": 154,\n            \"original_nsecs_source21_preserved_not_executed\": sorted(nsecs_source),\n            \"native_unchanged_function_class_count\": len(parent_blocks) - 2,\n            \"native_changed_functions\": changed,\n            \"static_helper_whole_unchanged\": True,\n            \"launcher_components\": config, \"launcher_original_nine_branches_unchanged\": True,\n            \"launcher_pin_count\": len(pins)}\n",
+          "position": 5069
+        },
+        {
+          "count": 1,
+          "label": "exact precomputed union count",
+          "new": "    assert selection[\"planning_inventory_count\"] == 259\n",
+          "old": "    assert selection[\"planning_inventory_count\"] == 240\n",
+          "position": 16954
+        },
+        {
+          "count": 1,
+          "label": "preparation schema",
+          "new": "heptakernel.jiffies64-units-native-source-preparation.v1",
+          "old": "heptakernel.nsecs-to-jiffies-hz-native-source-preparation.v1",
+          "position": 17397
+        },
+        {
+          "count": 1,
+          "label": "full parent35 snapshot with explicit selected33",
+          "new": "            selected = group.get(\"use_paths\", sorted(raw_files))\n            assert len(selected) == len(set(selected)) and set(selected) <= set(raw_files)\n            for relative, raw in raw_files.items():\n                if relative not in selected:\n                    continue\n                if relative in chosen:\n",
+          "old": "            for relative, raw in raw_files.items():\n                if relative in chosen:\n",
+          "position": 18877
+        },
+        {
+          "count": 1,
+          "label": "four candidate paths three new texts",
+          "new": "        assert len(expected_rows) == 4 and len(bundle[\"files\"]) == 3\n",
+          "old": "        assert len(expected_rows) == 8 and len(bundle[\"files\"]) == 6\n",
+          "position": 19746
+        },
+        {
+          "count": 1,
+          "label": "staged exact union count",
+          "new": "        assert set(chosen) == set(expected) and len(chosen) == 259\n",
+          "old": "        assert set(chosen) == set(expected) and len(chosen) == 240\n",
+          "position": 20540
+        },
+        {
+          "count": 1,
+          "label": "manifest schema",
+          "new": "heptakernel.jiffies64-units-native-integration-source-inputs.v1",
+          "old": "heptakernel.nsecs-to-jiffies-hz-native-integration-source-inputs.v1",
+          "position": 22368
+        },
+        {
+          "count": 3,
+          "label": "expanded source inventory",
+          "new": "== 260",
+          "old": "== 259",
+          "position": 5203
+        },
+        {
+          "count": 1,
+          "label": "five full production inverses",
+          "new": "assert len(inverses) == 5 and delta[\"adapter_inverses\"] == []",
+          "old": "assert len(inverses) == 2 and delta[\"adapter_inverses\"] == []",
+          "position": 5758
+        },
+        {
+          "count": 1,
+          "label": "three historical current-contract restorations",
+          "new": "    assert len(unchanged) == 123 and changed_methods == [\n        \"NsecsToJiffiesHzIntegrationControls.test_actual_nsecs_launcher_branch_collects_six_original_lists\",\n        \"NsecsToJiffiesHzIntegrationControls.test_actual_nsecs_make_workflow_inverse_and_all_trigger_paths\",\n        \"NsecsToJiffiesHzIntegrationControls.test_nsecs_full_inverse_and_all_prior_methods\"]",
+          "old": "    assert len(unchanged) == 125 and changed_methods == [\n        \"NsecsToJiffiesHzIntegrationControls.test_nsecs_full_inverse_and_all_prior_methods\"]",
+          "position": 7100
+        },
+        {
+          "count": 1,
+          "label": "fifteen new checks",
+          "new": "assert len(current_new) == 15",
+          "old": "assert len(current_new) == 12",
+          "position": 8129
+        },
+        {
+          "count": 1,
+          "label": "complete launcher and CI structure with original machine paths",
+          "new": "    launcher_path = \"tools/run_linux_ktime_leaf_checks.py\"\n    before_launcher, after_launcher = original[launcher_path].decode(), chosen[launcher_path].decode()\n    old_config = constant(before_launcher, \"COMPONENTS\")\n    new_config = constant(after_launcher, \"COMPONENTS\")\n    assert len(old_config) == 10 and set(new_config) - set(old_config) == {\"jiffies64_to_units_hz\"}\n    assert {name:new_config[name] for name in old_config} == old_config\n    entry = new_config[\"jiffies64_to_units_hz\"]\n    assert entry[\"tests\"] == [[\"tests/test_linux_jiffies64_to_units_hz_v1.py\",\n                               \"Jiffies64ToUnitsHzControls\", 24]]\n    assert (entry[\"expected_tests\"], entry[\"expected_vectors\"]) == (24,27122)\n    assert entry[\"evidence_env\"] is None and entry[\"evidence_kind\"] == \"jiffies64_units_globals\"\n    assert entry[\"source_commit\"] == \"a55480689d0832770c4980458c73572db2f70c87\"\n    entry_pins = constant(chosen[controls].decode(), \"UNITS_ENTRY_PINS\")\n    assert set(entry[\"input_paths\"]) == set(entry_pins) and len(entry_pins) == 28\n    assert all(expected[name] == pin for name,pin in entry_pins.items())\n    old_pin_table = constant(before_launcher, \"SOURCE_PIN_TABLE\")\n    new_pin_table = constant(after_launcher, \"SOURCE_PIN_TABLE\")\n    assert new_pin_table == old_pin_table | entry_pins\n    assert (len(old_pin_table), len(new_pin_table)) == (159,171)\n    before_functions = {node.name:ast.get_source_segment(before_launcher,node)\n                        for node in ast.parse(before_launcher).body if isinstance(node,ast.FunctionDef)}\n    after_functions = {node.name:ast.get_source_segment(after_launcher,node)\n                       for node in ast.parse(after_launcher).body if isinstance(node,ast.FunctionDef)}\n    assert len(before_functions) == 14 and set(after_functions) - set(before_functions) == {\"jiffies64_units_evidence\"}\n    assert all(before_functions[name] == after_functions[name] for name in before_functions\n               if name != \"run_controls\")\n    body = after_functions[\"run_controls\"]\n    branch = ('        elif config[\"evidence_kind\"] == \"jiffies64_units_globals\":\\n'\n              '            vectors, evidence, interpreter_counters = jiffies64_units_evidence(\\n'\n              '                namespaces, config, sys.modules.get(config[\"text_module\"]))\\n')\n    assert body.count(branch) == 1 and body.replace(branch, \"\", 1) == before_functions[\"run_controls\"]\n    make_path = \"tools/linux_time64_native.mk\"\n    old_make, new_make = original[make_path].decode(), chosen[make_path].decode()\n    assert new_make[new_make.index(\"build-linux-time64-native:\\n\"):] == old_make[old_make.index(\"build-linux-time64-native:\\n\"):]\n    workflow_path = \".github/workflows/native-linux-time64-values-v1.yml\"\n    old_workflow, new_workflow = original[workflow_path].decode(), chosen[workflow_path].decode()\n    assert new_workflow[new_workflow.index(\"\\npermissions:\\n\"):].replace(\n        \", jiffies64_to_units_hz]\", \"]\", 1) == old_workflow[old_workflow.index(\"\\npermissions:\\n\"):]\n",
+          "old": "    for path in (\"tools/run_linux_ktime_leaf_checks.py\", \"tools/linux_time64_native.mk\",\n                 \".github/workflows/native-linux-time64-values-v1.yml\"):\n        assert chosen[path] == original[path]\n",
+          "position": 10709
+        },
+        {
+          "count": 1,
+          "label": "current five source identities",
+          "new": "    assert set(active) == {\"tests/linux_time64_native.py\", \"tools/run_linux_ktime_leaf_checks.py\",\n                          \"tools/linux_time64_native.mk\", \".github/workflows/native-linux-time64-values-v1.yml\",\n                          \"docs/native-linux-jiffies64-to-units-hz-native-integration.md\"}",
+          "old": "    assert set(active) == {\"tests/linux_time64_native.py\",\n                          \"docs/native-linux-jiffies64-to-units-hz-native-integration.md\"}",
+          "position": 14441
+        },
+        {
+          "count": 1,
+          "label": "two complete parent data fixtures",
+          "new": "    assert byte_identity(chosen[ancestor_path]) == {\n        key:delta[\"new_fixtures\"][0][key] for key in FIELDS}\n    launcher_parent_path = constant(source, \"UNITS_LAUNCHER_PARENT\")\n    assert chosen[launcher_parent_path] == original[launcher_path]\n    assert byte_identity(chosen[launcher_parent_path]) == {\n        key:delta[\"new_fixtures\"][1][key] for key in FIELDS}",
+          "old": "    assert byte_identity(chosen[ancestor_path]) == {\n        key:delta[\"new_fixture\"][key] for key in FIELDS}",
+          "position": 15421
+        },
+        {
+          "count": 1,
+          "label": "new launcher parent in exact union",
+          "new": "    exact.update((ancestor_path, launcher_parent_path))\n",
+          "old": "    exact.add(ancestor_path)\n",
+          "position": 15977
+        },
+        {
+          "count": 1,
+          "label": "reported unchanged123 and extended3",
+          "new": "\"retained_whole_method_count\": 123,",
+          "old": "\"retained_whole_method_count\": 125,",
+          "position": 17717
+        },
+        {
+          "count": 1,
+          "label": "reported parent restoration3",
+          "new": "\"retained_parent_restoration_method_count\": 3,",
+          "old": "\"retained_parent_restoration_method_count\": 1,",
+          "position": 17833
+        },
+        {
+          "count": 1,
+          "label": "reported current15",
+          "new": "\"new_shared_method_count\": 15,",
+          "old": "\"new_shared_method_count\": 12,",
+          "position": 18073
+        },
+        {
+          "count": 1,
+          "label": "planned169",
+          "new": "\"planned_source_control_total\": 169,",
+          "old": "\"planned_source_control_total\": 166,",
+          "position": 18209
+        },
+        {
+          "count": 1,
+          "label": "report actual launcher CI source invariants",
+          "new": "            \"launcher_make_workflow_complete_inverses\": True,\n            \"launcher_old14_functions13_whole_one_bounded_branch\": True,\n            \"launcher_source_tests\":24, \"launcher_source_inputs\":28,\n            \"launcher_total_source_pins\":171, \"launcher_original_lists\":7,\n            \"workflow_original_machine_steps_and_logged_make_whole_unchanged\":True,",
+          "old": "            \"launcher_make_workflow_whole_unchanged\": True,",
+          "position": 18507
+        },
+        {
+          "count": 1,
+          "label": "candidate8/bundle6",
+          "new": "assert len(expected_rows) == 8 and len(bundle[\"files\"]) == 6",
+          "old": "assert len(expected_rows) == 4 and len(bundle[\"files\"]) == 3",
+          "position": 23530
+        }
+      ],
+      "path": "review/preparation.py"
+    },
+    {
+      "after": {
+        "bytes": 30062,
+        "git_blob": "8c1a3f20de40b72b619dc9e234eae609a6277265",
+        "mode": 420,
+        "sha256": "29e9013db02c9ca9ece11cb4d45fff4b1549c24fb4b4afae56ac3521f32b0f74"
+      },
+      "before": {
+        "bytes": 26268,
+        "git_blob": "4cb266ea05c0a10bb1177abdf9fb80e07eeea625",
+        "mode": 420,
+        "sha256": "96eb465fc8dae6c3a1a6df7677cdc1ade81604af43225cfea1bb8a86ce061b1d"
+      },
+      "complete_forward_equal": true,
+      "complete_inverse_equal": true,
+      "edits": [
+        {
+          "count": 1,
+          "label": "purpose",
+          "new": "\"\"\"Reviewed request: pure-source supplied-HZ jiffies64 units integration; no compiler or native execution.\"\"\"",
+          "old": "\"\"\"Reviewed request: pure-source supplied-HZ nsecs integration; no compiler or native execution.\"\"\"",
+          "position": 0
+        },
+        {
+          "count": 1,
+          "label": "three current adapter and integer model modules only",
+          "new": "    \"tests/linux_nsecs_to_jiffies_hz_v1_reference.py\",\n    \"tests/linux_jiffies64_to_units_hz_native_cases.py\",\n    \"tests/linux_jiffies64_to_units_hz_v1_cases.py\",\n    \"tests/linux_jiffies64_to_units_hz_v1_reference.py\",\n}\nEXPECTED_TESTS = 166\nEXPECTED_INPUT_COUNT = 259\n",
+          "old": "    \"tests/linux_nsecs_to_jiffies_hz_v1_reference.py\",\n}\nEXPECTED_TESTS = 154\nEXPECTED_INPUT_COUNT = 240\n",
+          "position": 1979
+        },
+        {
+          "count": 1,
+          "label": "full large new JSONL identity without retaining duplicate payload",
+          "new": "def streamed_jsonl_identity(path):\n    \"\"\"Read complete immutable JSONL bytes in chunks; retain original bytes elsewhere.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            lines += chunk.count(b\"\\n\")\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before,key) == getattr(after,key) for key in fields)\n    assert size == before.st_size and last == b\"\\n\"\n    return {\"bytes\":size,\"sha256\":sha256.hexdigest(),\"git_blob\":git.hexdigest()},lines\n\n\ndef main():\n",
+          "old": "def main():\n",
+          "position": 3772
+        },
+        {
+          "count": 1,
+          "label": "audit schema",
+          "new": "heptakernel.jiffies64-units-native-integration-source-audit.v1",
+          "old": "heptakernel.nsecs-to-jiffies-hz-native-integration-source-audit.v1",
+          "position": 6207
+        },
+        {
+          "count": 1,
+          "label": "whole prior count",
+          "new": "\"tests\": {\"planned\": EXPECTED_TESTS, \"retained_complete_methods\": 125,\n                  \"retained_explicit_parent_restoration_methods\": 1,",
+          "old": "\"tests\": {\"planned\": EXPECTED_TESTS, \"retained_complete_methods\": 111,\n                  \"retained_explicit_parent_restoration_methods\": 3,",
+          "position": 6688
+        },
+        {
+          "count": 1,
+          "label": "explicit original source24 and adapter16 not repeated",
+          "new": "        \"independent_nsecs_adapter16_reexecuted\": False,\n        \"original_units_source24_reexecuted\": False,\n        \"independent_units_adapter16_reexecuted\": False,\n",
+          "old": "        \"independent_nsecs_adapter16_reexecuted\": False,\n",
+          "position": 7697
+        },
+        {
+          "count": 1,
+          "label": "exact current native identity",
+          "new": "        assert child[\"current_native_git\"] == \"264d5a949a17af1871b7e170bdc6bec43ea4ed3f\"\n",
+          "old": "        assert child[\"current_native_git\"] == \"37f22aa8a2dc3b56d7ab7691b0bf8def1c8d40c9\"\n",
+          "position": 14526
+        },
+        {
+          "count": 1,
+          "label": "retained current counters",
+          "new": "        assert child[\"retained_prior_shared_methods\"] == 126\n        assert child[\"retained_prior_shared_methods_whole\"] == 125\n        assert child[\"prior_shared_methods_extended_by_explicit_parent_restoration\"] == 1\n",
+          "old": "        assert child[\"retained_prior_shared_methods\"] == 114\n        assert child[\"retained_prior_shared_methods_whole\"] == 111\n        assert child[\"prior_shared_methods_extended_by_explicit_parent_restoration\"] == 3\n",
+          "position": 16063
+        },
+        {
+          "count": 1,
+          "label": "new complete synthetic corpus checks before unchanged final state checks",
+          "new": "        assert child[\"new_jiffies64_units_integration_controls\"] == 12\n        assert child[\"units_original_source24_reexecuted\"] is False\n        assert child[\"units_independent_adapter16_reexecuted\"] is False\n        assert child[\"units_original_source24_report\"] == \"4b3b37327e0ba602d5070317e0bc2c51bd021417\"\n        assert child[\"units_independent_adapter16_report\"] == \"48c42b66c2cfbcd271b344f1bc5956e5b2919ed2\"\n        assert child[\"units_actual_native_calls\"] == 0 and child[\"units_corpus_vectors\"] == 27122\n        assert child[\"units_native_plan_calls\"] == 216976\n        assert child[\"units_native_plan_journal_events\"] == 433952\n        assert child[\"units_native_plan_alignments\"] == list(range(8))\n        assert child[\"units_native_plan_complete_root_span_bytes\"] == 16386936\n        assert child[\"shared_native_component_count\"] == 19\n        assert child[\"new_units_automatic_ci_job\"] is False\n        units_synthetic = child[\"units_synthetic_observer\"]\n        assert units_synthetic[\"rows\"] == units_synthetic[\"mutable_view_observations\"] == 216976\n        assert units_synthetic[\"complete_synthetic_root_span_bytes\"] == 16386936\n        assert (units_synthetic[\"view_successes\"],units_synthetic[\"view_refusals\"]) == (216176,800)\n        assert units_synthetic[\"per_entry\"] == {\n            \"native_linux_jiffies64_to_nsecs_hz_v1\":108512,\n            \"native_linux_jiffies64_to_msecs_hz_v1\":108464,\n        }\n        units_path = Path(units_synthetic[\"path\"])\n        assert within(units_path,output) is not None and units_path.resolve() == units_path\n        units_identity,units_lines = streamed_jsonl_identity(units_path)\n        assert units_identity == {key:units_synthetic[key] for key in (\"bytes\",\"sha256\",\"git_blob\")}\n        assert units_lines == 216976\n        report[\"units_synthetic_observer\"] = units_synthetic\n        report[\"units_source_pin_count\"] = len(child[\"units_source_pins\"])\n        assert report[\"units_source_pin_count\"] == 33\n        assert all(expected[name] == pin for name,pin in child[\"units_source_pins\"].items())\n        assert child[\"current_static_git\"] == \"8ee2dcae191015a71a8301a4559e853da09a16a6\"\n",
+          "old": "        assert child[\"current_static_git\"] == \"8ee2dcae191015a71a8301a4559e853da09a16a6\"\n",
+          "position": 24298
+        },
+        {
+          "count": 1,
+          "label": "exact qualification scope",
+          "new": "        report[\"scope\"] = \"Prior154 controls retained (125 whole shared,1 explicit complete-parent restoration,and28 unchanged adapter methods) plus12 current jiffies64 units controls. Units216976 complete observations use synthetic addresses only. All prior observation groups remain intact. No native or repeated units24/adapter16,nsecs21/adapter16,clockevent19/adapter16,limits26/adapter14 suites. Make,workflow and launcher remain unchanged.\"\n",
+          "old": "        report[\"scope\"] = \"Prior142 controls retained (111 whole shared,3 explicit complete-parent restorations,and28 unchanged adapter methods) plus12 current nsecs controls. Nsecs118624 complete observations use synthetic addresses only. All prior observation groups remain intact. No native or repeated nsecs21/adapter16,clockevent19/adapter16,limits26/adapter14 suites.\"\n",
+          "position": 27488
+        },
+        {
+          "count": 1,
+          "label": "new complete shared169 and expanded260",
+          "new": "EXPECTED_TESTS = 169\nEXPECTED_INPUT_COUNT = 260\n",
+          "old": "EXPECTED_TESTS = 166\nEXPECTED_INPUT_COUNT = 259\n",
+          "position": 2203
+        },
+        {
+          "count": 1,
+          "label": "original123 unchanged",
+          "new": "\"retained_complete_methods\": 123,",
+          "old": "\"retained_complete_methods\": 125,",
+          "position": 6725
+        },
+        {
+          "count": 1,
+          "label": "three parent restoration checks",
+          "new": "\"retained_explicit_parent_restoration_methods\": 3,",
+          "old": "\"retained_explicit_parent_restoration_methods\": 1,",
+          "position": 6777
+        },
+        {
+          "count": 1,
+          "label": "fifteen current methods",
+          "new": "\"new_actual_candidate_methods\": 15,",
+          "old": "\"new_actual_candidate_methods\": 12,",
+          "position": 6964
+        },
+        {
+          "count": 1,
+          "label": "actual child123/3",
+          "new": "        assert child[\"retained_prior_shared_methods_whole\"] == 123\n        assert child[\"prior_shared_methods_extended_by_explicit_parent_restoration\"] == 3",
+          "old": "        assert child[\"retained_prior_shared_methods_whole\"] == 125\n        assert child[\"prior_shared_methods_extended_by_explicit_parent_restoration\"] == 1",
+          "position": 16124
+        },
+        {
+          "count": 1,
+          "label": "new15 result",
+          "new": "assert child[\"new_jiffies64_units_integration_controls\"] == 15",
+          "old": "assert child[\"new_jiffies64_units_integration_controls\"] == 12",
+          "position": 24306
+        },
+        {
+          "count": 1,
+          "label": "configured complete CI not an observed workflow",
+          "new": "        assert child[\"units_ci_matrix_configured\"] is True\n        assert child[\"units_ci_job_observed\"] is False\n        assert child[\"current_launcher_git\"] == \"07dfc489e3992ea0a267e1e7053fad1571e5eeec\"\n        assert child[\"units_launcher_source_inputs\"] == 28\n        assert child[\"units_launcher_original_lists\"] == 7\n        assert child[\"units_launcher_source_tests\"] == 24",
+          "old": "        assert child[\"new_units_automatic_ci_job\"] is False",
+          "position": 25148
+        },
+        {
+          "count": 1,
+          "label": "complete current scope no machine",
+          "new": "Prior154 controls retained (123 whole shared,3 explicit complete-parent restorations,and28 unchanged adapter methods) plus15 current jiffies64 units controls. Units216976 complete observations use synthetic addresses only. All prior observation groups remain intact. No native or repeated units24/adapter16,nsecs21/adapter16,clockevent19/adapter16,limits26/adapter14 suites. Full source launcher/Make/workflow wiring is checked without running original suites or any workflow.",
+          "old": "Prior154 controls retained (125 whole shared,1 explicit complete-parent restoration,and28 unchanged adapter methods) plus12 current jiffies64 units controls. Units216976 complete observations use synthetic addresses only. All prior observation groups remain intact. No native or repeated units24/adapter16,nsecs21/adapter16,clockevent19/adapter16,limits26/adapter14 suites. Make,workflow and launcher remain unchanged.",
+          "position": 27836
+        }
+      ],
+      "path": "review/source-audit.py"
+    }
+  ],
+  "mode_note": "Inverse text identities use repository mode0644. Transport file mode0600 is separately observed; future staged source and manifest preserve their exact modes.",
+  "schema": "heptakernel.jiffies64-units-native-integration-driver-inverses.v1",
+  "status": "TEXT_ONLY_NOT_EXECUTED"
+}

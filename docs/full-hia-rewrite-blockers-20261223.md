@@ -417,6 +417,28 @@ full reports, inner/outer logs and whole source ancestry are published. The plan
 328,968 machine calls remain unexecuted; shared build/CI registration is the next
 component step. The adapter controls rerun no source26 interpreter campaign.
 
+## Supplied-HZ jiffies64 shared integration
+
+The [nineteenth ordinary component](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/native-integration-source-r1/README.md)
+now passes all 169 shared source controls, including the original 154 methods and
+15 current-component checks. The runner registration, original source24 launcher,
+Make target, workflow matrix and both event path filters are integrated. All 260
+input files remain byte-for-byte and mode-for-mode unchanged; the actual audit
+records 37 declared project modules and zero failures or errors.
+
+The new checks produced 216,976 synthetic full-output observations at eight byte
+offsets, with 216,176 successes, 800 refusals and 16,386,936 compared output/guard
+bytes. These are source/model observations. Their 140,608,808-byte raw JSONL
+remains frozen with full archival transport pending. Original requests, full
+reports, inner/outer streams and independent result review are published.
+
+The R2 preparation failure and R3 outer failure remain intact. R3's inner suite
+passed 169 tests but did not write its required report; R4 restored the exact
+parent writer and matching inverse metadata, then passed the complete outer
+check. Ordinary native build, machine calls and saved replay are the next CI
+qualification. This source increment changes no whole-system gate, syscall,
+source-family status or completeness flag.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
