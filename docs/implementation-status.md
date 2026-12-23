@@ -6,6 +6,19 @@ gates, 422 x86 syscall-table rows and 347 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
 
+## Qualified local QEMU runtime restored — 2026-12-23
+
+The [locked QEMU runtime](../validation/qualified-qemu-recovery-20261223/README.md)
+has been restored from the existing committed ext2 guest capsule. Complete
+archive verification covers 1,503 payload files; only 171 runtime files are
+extracted. The original executable, wrapper, loader, firmware and library pins
+pass, and one actual version query exits zero. All 50 loader-resolved files
+stay inside the captured runtime. No global packages or pins are changed.
+
+The local QEMU artifact-access blocker is closed. This environment result adds
+zero guest executions, machine initializations or HIA compilations. Actual
+guest qualification and all 17 whole-system gates remain separate obligations.
+
 ## Native HIA jiffies64 comparisons — 2026-12-23
 
 The five existing [jiffies64 HIA exports](native-linux-jiffies64-native.md) now

@@ -90,7 +90,11 @@ boundary that still needs implementation and independent evidence.
 
 The active host has qualified Core/Views/Disjoint HIA tools restored from the
 existing locked capsule. It can compile and execute ordinary native components.
-QEMU executables are not installed in this host at this checkpoint, so these
-new runs do not receive guest credit. Disk-pressure failures are retained
-separately from successful runs. Neither an elapsed-time promise nor scheduled
+The subsequent [QEMU runtime recovery](../validation/qualified-qemu-recovery-20261223/README.md)
+restores the exact committed emulator, loader, libraries and firmware and
+passes the original qualifier plus one version query. This closes local
+artifact access; the recovery itself adds zero guest executions. The earlier
+ordinary-host campaigns retain their original zero-guest attribution. Actual
+guest/image qualification is now executable work. Disk-pressure failures are
+retained separately from successful runs. Neither elapsed time nor scheduled
 follow-up tasks changes these acceptance boundaries.
