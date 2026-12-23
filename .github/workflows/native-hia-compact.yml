@@ -94,12 +94,6 @@ jobs:
         run: |
           python3 -I -S -B tools/bootstrap_hia.py --root .upstream/hepta-core --output build/core-compiler
           python3 -I -S -B tools/bootstrap_hia_kernel.py --root .upstream/hepta-kernel --output build/kernel-compiler
-      - name: Reproduce the unchanged disjoint producer
-        run: |
-          python3 -I -S -B tools/bootstrap_hia_link_disjoint.py \
-            --root .upstream/hepta-core \
-            --kernel-compiler-dir build/kernel-compiler \
-            --output build/link-disjoint-compiler
       - name: Reproduce the exact compact release or qualify an explicit candidate
         run: |
           python3 -I -S -B - <<'PYCODE'
@@ -129,6 +123,14 @@ jobs:
               selected = materialization / 'source'
           elif os.environ.get('GITHUB_REF') == 'refs/heads/main':
               raise SystemExit('main requires the measured compact compiler release lock')
+          # The producer report is checked by the selected compact source tree.
+          # Build it in that same tree: current-main lock additions must not leak
+          # into the immutable release's 53-file source-input domain.
+          subprocess.run([sys.executable, '-I', '-S', '-B',
+              str(selected / 'tools/bootstrap_hia_link_disjoint.py'),
+              '--root', str(project / '.upstream/hepta-core'),
+              '--kernel-compiler-dir', str(project / 'build/kernel-compiler'),
+              '--output', str(project / 'build/link-disjoint-compiler')], check=True)
           command = [sys.executable, '-I', '-S', '-B',
               str(selected / 'tools/bootstrap_hia_compact.py'),
               '--root', str(project / '.upstream/hepta-core'),
