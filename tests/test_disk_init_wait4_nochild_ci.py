@@ -81,6 +81,36 @@ class CandidateCiBoundaries(unittest.TestCase):
         self.assertNotIn('--output', rows['host-readback']['argv'])
         self.assertEqual(rows['guest-readback']['argv'][-2:], ['--output', str(self.root / 'guest-readback')])
 
+    def test_globbed_producers_use_the_original_runtime_source_domain(self):
+        rows = subject.execution_plan(self.root, Path('/core'), Path('/kernel'))
+        baseline = self.root / 'baseline-repository'
+        closure = subject.read_json(subject.CLOSURE)['files']
+        self.assertEqual(subject.FROZEN_COMPILER_PROFILES, ('views', 'subviews', 'disjoint'))
+        for row in rows[:13]:
+            script = Path(row['argv'][4])
+            with self.subTest(profile=row['profile']):
+                if row['profile'] in subject.FROZEN_COMPILER_PROFILES:
+                    relative = script.relative_to(baseline)
+                    self.assertIn(relative.as_posix(), closure)
+                    self.assertEqual(subject.identity(ROOT / relative)['sha256'],
+                                     closure[relative.as_posix()]['sha256'])
+                else:
+                    self.assertTrue(script.is_relative_to(ROOT))
+                    self.assertFalse(script.is_relative_to(baseline))
+        # The later lock remains in current source, outside the frozen closure.
+        self.assertTrue((ROOT / 'compatibility/hia-irq-switch-toolchain-lock.json').is_file())
+        self.assertNotIn('compatibility/hia-irq-switch-toolchain-lock.json', closure)
+
+    def test_frozen_producers_keep_original_tool_arguments_and_order(self):
+        rows = subject.execution_plan(self.root, Path('/core'), Path('/kernel'))[:13]
+        original = subject.common.bootstrap_plan(ROOT, self.root, Path('/core'), Path('/kernel'))
+        for current, old in zip(rows, original, strict=True):
+            with self.subTest(profile=current['profile']):
+                self.assertEqual(current['argv'][:4], old['argv'][:4])
+                self.assertEqual(current['argv'][5:], old['argv'][5:])
+                self.assertEqual(current['name'], old['name'])
+                self.assertEqual(current['timeout_seconds'], old['timeout_seconds'])
+
     def test_synthetic_count_admission_retains_scope(self):
         observed = subject.result_counts(*reports())
         self.assertEqual(observed['replay_added_guest_boots'], 0)

@@ -29,6 +29,7 @@ require, identity, read_json, save = common.require, common.identity, common.rea
 SCHEMA = 'heptakernel.disk-init-wait4-nochild-cold-ci.v1'
 CLOSURE = ROOT / 'compatibility/disk-init-wait4-nochild-default101-source-closure.json'
 CLOSURE_SHA = 'aa96c6aa3f498bd7c658261ca3160e4ad5f33e49464332169f930eea6fcc2fc6'
+FROZEN_COMPILER_PROFILES = ('views', 'subviews', 'disjoint')
 SOURCE_CHECKS = (
     'tools/author_disk_init_wait4_nochild_frame.py',
     'tests/test_disk_init_wait4_nochild_frame.py',
@@ -72,9 +73,16 @@ def compiler_flags(output):
 
 def execution_plan(output, core_root, kernel_root):
     output = Path(output); rows = common.bootstrap_plan(ROOT, output, core_root, kernel_root)
+    baseline = output / 'baseline-repository'
+    # These original producers enumerate compatibility/*toolchain-lock.json.
+    # Their source reports must be created in the same pinned domain that
+    # validates them in runtime101, without adding newer locks to that domain.
+    for row in rows:
+        if row['profile'] in FROZEN_COMPILER_PROFILES:
+            relative = Path(row['argv'][4]).relative_to(ROOT)
+            row['argv'][4] = str(baseline / relative)
     def add(name, script, *arguments, timeout=3600):
         rows.append(dict(name=name, argv=common.command(ROOT / script, *arguments), timeout_seconds=timeout))
-    baseline = output / 'baseline-repository'
     add('compile-frame', 'tests/disk_init_wait4_nochild_frame_build_support.py',
         '--user-views-compiler-dir', common.compiler_paths(output)['user-views'], '--output', output / 'frame')
     add('verify-frame', 'tests/disk_init_wait4_nochild_frame_build_support.py',
@@ -181,7 +189,15 @@ def run(args):
             ROOT / 'tests/test_disk_init_wait4_nochild_ci.py',
             *(ROOT / name for name in SOURCE_CHECKS),
             *(ROOT / 'compatibility' / name for name in common.LOCKS.values())}
-        source_paths.update(Path(row['argv'][4]) for row in plan if row['name'] != 'build-original101')
+        baseline = output / 'baseline-repository'
+        for row in plan:
+            if row['name'] == 'build-original101':
+                continue
+            path = Path(row['argv'][4])
+            # Bind the repository original; the frozen copy is separately
+            # verified against the unchanged 554-file closure below.
+            source_paths.add(ROOT / path.relative_to(baseline)
+                             if path.is_relative_to(baseline) else path)
         sources = {str(path): identity(path) for path in sorted(source_paths)}
         report.update(source_commit=commit, core_commit=common.CORE_COMMIT, kernel_commit=common.KERNEL_COMMIT,
                       source_inputs=sources, plan=plan)
