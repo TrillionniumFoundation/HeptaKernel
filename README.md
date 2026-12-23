@@ -12,6 +12,34 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Linux time64 supplied-value operations — 2026-12-22
+
+The [HIA time64 value component](docs/native-linux-time64-values-v1.md)
+implements signed nanosecond splitting, canonical timespec-to-nanosecond
+conversion with the pinned Linux saturation rule, three validation modes,
+comparison, and safe nonnegative addition. Its five ordinary exports use
+explicit buffer views and full-width status words.
+
+| Qualification | Recorded result |
+| --- | --- |
+| [Source and independent model entry](validation/linux-time64-values-v1-source-entry-20261222/r2/summary.json) | Seven source controls, 2,218 source vectors and nine detected IR mutants; ten independent model tests covering the same 2,218 case IDs |
+| [Fresh object and independent saved stack audit](validation/native-linux-time64-values-v1-20261222/objects-r1/summary.json) | Two identical subject compilations, one unchanged Core gate compilation and gate call, five ABI records, and zero imports or relocations |
+| [Complete export stack bounds](docs/native-linux-time64-values-v1-objects.md) | All five exports pass the original 65,536-byte policy; the largest requirement is 14,176 bytes |
+
+The staged checks copy only the explicitly pinned source or model inputs.
+The fresh object build and saved stack audit preserve complete compiler and
+decoder streams, all 57 frozen source files, nine qualified-tool files and
+116 graph files. These two stages load and call no time64 subject library.
+
+The current [coverage ledger](compatibility/coverage.json) records
+`kernel/time` as partially implemented for this supplied-value component.
+It contains **17 whole-system gates (13 in progress, four not implemented),
+422 syscall rows (41 in progress, 381 not implemented), and 347 source
+families (four in progress, 343 not implemented)**. Clock hardware,
+timekeeping, timer delivery and the clock syscalls remain open. Full Linux
+acceptance remains HOLD and both completion flags remain false. Historical
+sections below retain the counts of their named source checkpoints.
+
 ## Typed ext2 openat: source, models and ordinary graph — 2026-12-22
 
 The versioned [typed ext2 openat component](docs/native-ext2-typed-openat-v1.md)
