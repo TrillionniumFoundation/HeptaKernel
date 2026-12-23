@@ -38,15 +38,20 @@ jobs:
   ordinary-host:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      TYPED_OPENAT_V1_WORK: ${{ runner.temp }}/typed-openat-v1
-      TYPED_OPENAT_V1_CORE_COMPILER: ${{ runner.temp }}/typed-openat-v1/restored-tools/qualified-tools/core/native-compiler-rebuilt-2
-      TYPED_OPENAT_V1_VIEWS_COMPILER_DIR: ${{ runner.temp }}/typed-openat-v1/restored-tools/qualified-tools/views
-      TYPED_OPENAT_V1_DISJOINT_COMPILER_DIR: ${{ runner.temp }}/typed-openat-v1/restored-tools/qualified-tools/disjoint
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Resolve paths after runner allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            "TYPED_OPENAT_V1_WORK=$RUNNER_TEMP/typed-openat-v1" \
+            "TYPED_OPENAT_V1_CORE_COMPILER=$RUNNER_TEMP/typed-openat-v1/restored-tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            "TYPED_OPENAT_V1_VIEWS_COMPILER_DIR=$RUNNER_TEMP/typed-openat-v1/restored-tools/qualified-tools/views" \
+            "TYPED_OPENAT_V1_DISJOINT_COMPILER_DIR=$RUNNER_TEMP/typed-openat-v1/restored-tools/qualified-tools/disjoint" \
+            >> "$GITHUB_ENV"
       - name: Check HIA source and independent models
         shell: bash
         run: |
