@@ -15,8 +15,9 @@ x86-64 components. The current source ledger records `inventory_complete=false` 
 The [time-family evidence refresh](../validation/kernel-time-coverage-refresh-20261223/source-r1/revision.json)
 mapped the preceding 19 HIA time-source files with exact original evidence
 hashes. The [jiffies64 unit-conversion source increment](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/source-r1/README.md)
-adds the twentieth mapped source file. Every whole-gate, syscall and
-source-family status is preserved.
+adds the twentieth mapped source file. The [LP64 jiffies-to-units source increment](../validation/native-linux-jiffies-to-units-hz-v1-20261223/source-r2/README.md)
+adds the twenty-first file with three exports and a completed26-control campaign.
+Every whole-gate, syscall and source-family status is preserved.
 
 These are ledger inventories, not completion percentages. A helper function,
 ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
@@ -373,6 +374,28 @@ source24 inputs and the shared runner remain unchanged. The independent
 fully reads all seven original integer JSONL streams and 29 source/snapshot
 pairs without rerunning the interpreter or oracle. Shared registration and
 the planned 216,976-call native campaign remain subsequent steps.
+
+## LP64 jiffies-to-units source qualification
+
+The [three-export LP64 increment](../validation/native-linux-jiffies-to-units-hz-v1-20261223/source-r2/README.md) preserves the Linux
+unsigned32 millisecond and microsecond results, including wrapped u64 product
+and millisecond rounding. Its nanosecond export widens the already narrowed
+microseconds before multiplying by1,000. All26 source controls pass over41,121
+corpus records and576 independent literal observations. All33 input files keep
+the same complete bytes and modes, with32 functional source reads and5 loaded
+modules. Actual interpreter counters are42,721 calls and42,706 returns; the15
+intentional refusals include12 explicit fuel cases and3 nonterminating mutants.
+
+The independent saved-data peer reads the complete seven original JSONL streams:
+116,328 rows,115,282,660 bytes and4,053,895 integer nodes. It verifies every stored
+corpus/golden root and guard and all33 source/snapshot pairs without rerunning
+an oracle, source interpreter or machine code. Reports and original process
+responses are published; full remote raw-stream archival remains pending.
+
+This adds the twenty-first mapped HIA time-source file. Native adaptation,
+automatic build/CI registration and machine acceptance remain the next component
+steps; the source campaign adds zero compiler,decoder,gate,native or guest calls.
+The full17-gate,422-syscall and347-family inventories retain their prior statuses.
 
 ## Whole-system gate map
 

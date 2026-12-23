@@ -1,0 +1,168 @@
+{
+  "bounded_text_execution": {
+    "active_frames_max": 3,
+    "divider_instructions_max": 1096,
+    "divider_rounds": 64,
+    "gcd_blocks_max": 512,
+    "gcd_instructions_max": 4096,
+    "maximum_sequential_divider_calls": 3,
+    "scope": "Conservative source-text bounds; machine stack remains unqualified.",
+    "transitive_blocks_max": 1024,
+    "transitive_instructions_max": 8192
+  },
+  "buffers": 1,
+  "default_runtime_integrated": false,
+  "error_order": [
+    "exact output length eight",
+    "normalized HZ at least twelve",
+    "normalized HZ below 12288"
+  ],
+  "evaluation_order": [
+    "fixed unit and mode selection",
+    "output shape and normalized HZ admission",
+    "positive GCD and reduced NUM/DEN",
+    "wrapped u64 multiplication",
+    "milliseconds-only wrapped D-1 addition",
+    "unsigned floor division",
+    "u32 narrowing of milliseconds or microseconds",
+    "nanoseconds-only multiplication of widened microseconds by 1000",
+    "eight little-endian output bytes"
+  ],
+  "expected_object": {
+    "abi_records": 3,
+    "call_relocations": 0,
+    "exports": 3,
+    "metadata_bytes": 992,
+    "objects": 1,
+    "scope": "Source expectation pending compilation; metadata is one 32-byte header plus three 320-byte records."
+  },
+  "export_count": 3,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_jiffies_to_msecs_hz_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_ticks:u64",
+        "raw_hz:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_jiffies_to_usecs_hz_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_ticks:u64",
+        "raw_hz:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_jiffies_to_nsecs_hz_v1",
+      "parameter_codes": [
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "raw_ticks:u64",
+        "raw_hz:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    }
+  ],
+  "external_view_contract": "Caller provides a resident writable exclusive eight-byte view with byte alignment; no view is retained.",
+  "failure_policy": "No GCD, divider or output store before admission; preserve the complete output allocation.",
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "invalid_return": "18446744073709551594",
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-jiffies-to-units-hz-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "multiplication_policy": "Let g=gcd(unit,HZ), N=unit/g, D=HZ/g and P=(ticks*N) mod 2^64. Milliseconds return ((P+D-1) mod 2^64)//D narrowed to u32; microseconds return P//D narrowed to u32. Nanoseconds widen the microsecond u32 result and multiply it by 1000.",
+  "normalization": {
+    "hz": "low 32 bits; admitted integer profiles 12 through 12287",
+    "ticks": "full raw u64"
+  },
+  "operation": "Supplied-HZ x86_64 LP64 projection of Linux jiffies_to_msecs, jiffies_to_usecs and jiffies_to_nsecs; preserve reduced multiplication, unsigned rounding and original return widths.",
+  "output_bytes": 8,
+  "output_fields": [
+    {
+      "bytes": 8,
+      "encoding": "little-endian u64",
+      "name": "converted_units",
+      "offset": 0,
+      "unit_by_export": {
+        "native_linux_jiffies_to_msecs_hz_v1": "milliseconds (Linux u32 result zero-extended)",
+        "native_linux_jiffies_to_nsecs_hz_v1": "nanoseconds (Linux u32 microseconds widened then multiplied by 1000)",
+        "native_linux_jiffies_to_usecs_hz_v1": "microseconds (Linux u32 result zero-extended)"
+      }
+    }
+  ],
+  "private_call_abi": {
+    "convert_scalar_register_words": 6,
+    "public_scalar_register_words": 4
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "result_widths": {
+    "microseconds": 32,
+    "milliseconds": 32,
+    "nanoseconds": 64,
+    "nanoseconds_max": "4294967295000"
+  },
+  "schema": "heptakernel.native-linux-jiffies-to-units-hz-v1-abi.v1",
+  "source": "src/linux_jiffies_to_units_hz_v1.hepta",
+  "source_counts": {
+    "blocks": 26,
+    "functions": 6,
+    "instructions": 149
+  },
+  "source_identity": {
+    "bytes": 10396,
+    "git_blob": "66c33fef78d1fc1949d931f386ec3ebab6e45eb2",
+    "mode": 420,
+    "sha256": "c6362adbc9cb1a561d852b7a4a553fd9bf3133415fe00a13db7ba291daf16010"
+  },
+  "state": 0,
+  "success_policy": "Compute the complete result, then write exactly eight little-endian bytes.",
+  "success_return": 0
+}

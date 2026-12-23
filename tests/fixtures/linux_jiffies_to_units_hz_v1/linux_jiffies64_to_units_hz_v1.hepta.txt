@@ -1,0 +1,168 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_jiffies64_to_nsecs_hz_v1,native_linux_jiffies64_to_msecs_hz_v1)
+fn native_linux_jiffies64_to_nsecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_ticks:u64,raw_hz:u64,output:mutbuf)
+  unit:u64 = const() {"value":1000000000}
+  status:u64 = call(raw_ticks,raw_hz,unit,output) {"function":"jiffies64_units_convert"}
+  ret(status)
+end
+fn native_linux_jiffies64_to_msecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_ticks:u64,raw_hz:u64,output:mutbuf)
+  unit:u64 = const() {"value":1000}
+  status:u64 = call(raw_ticks,raw_hz,unit,output) {"function":"jiffies64_units_convert"}
+  ret(status)
+end
+fn jiffies64_units_convert(raw_ticks:u64,raw_hz:u64,unit:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw_ticks:u64,raw_hz:u64,unit:u64,output:mutbuf)
+  output_length:usize = buffer.len(output)
+  required_length:usize = const() {"value":8}
+  valid_shape:bool = compare.eq(output_length,required_length)
+  branch valid_shape normalize(raw_ticks,raw_hz,unit,output) invalid()
+block normalize(input_ticks:u64,input_hz:u64,input_unit:u64,checked_output:mutbuf)
+  u32_mask:u64 = const() {"value":4294967295}
+  normalized_hz:u64 = bit.and(input_hz,u32_mask)
+  lower_hz:u64 = const() {"value":12}
+  valid_lower:bool = compare.ge(normalized_hz,lower_hz)
+  branch valid_lower upper_bound(input_ticks,normalized_hz,input_unit,checked_output) invalid()
+block upper_bound(lower_ticks:u64,lower_profile:u64,lower_unit:u64,lower_output:mutbuf)
+  profile_limit:u64 = const() {"value":12288}
+  valid_upper:bool = compare.gt(profile_limit,lower_profile)
+  branch valid_upper rational(lower_ticks,lower_profile,lower_unit,lower_output) invalid()
+block rational(profile_ticks:u64,profile_hz:u64,profile_unit:u64,profile_output:mutbuf)
+  common_divisor:u64 = call(profile_unit,profile_hz) {"function":"jiffies64_units_gcd"}
+  numerator:u64 = call(profile_unit,common_divisor) {"function":"jiffies64_units_div_u64_u32"}
+  denominator:u64 = call(profile_hz,common_divisor) {"function":"jiffies64_units_div_u64_u32"}
+  wrapped_product:u64 = int.mul.wrap(profile_ticks,numerator)
+  result_value:u64 = call(wrapped_product,denominator) {"function":"jiffies64_units_div_u64_u32"}
+  jump publish(result_value,profile_output)
+block publish(result_value:u64,result_output:mutbuf)
+  address_0:usize = const() {"value":0}
+  byte_shift_0:u64 = const() {"value":0}
+  shifted_0:u64 = int.shr.checked(result_value,byte_shift_0)
+  octet_0:u8 = int.cast(shifted_0) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_0,octet_0)
+  address_1:usize = const() {"value":1}
+  byte_shift_1:u64 = const() {"value":8}
+  shifted_1:u64 = int.shr.checked(result_value,byte_shift_1)
+  octet_1:u8 = int.cast(shifted_1) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_1,octet_1)
+  address_2:usize = const() {"value":2}
+  byte_shift_2:u64 = const() {"value":16}
+  shifted_2:u64 = int.shr.checked(result_value,byte_shift_2)
+  octet_2:u8 = int.cast(shifted_2) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_2,octet_2)
+  address_3:usize = const() {"value":3}
+  byte_shift_3:u64 = const() {"value":24}
+  shifted_3:u64 = int.shr.checked(result_value,byte_shift_3)
+  octet_3:u8 = int.cast(shifted_3) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_3,octet_3)
+  address_4:usize = const() {"value":4}
+  byte_shift_4:u64 = const() {"value":32}
+  shifted_4:u64 = int.shr.checked(result_value,byte_shift_4)
+  octet_4:u8 = int.cast(shifted_4) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_4,octet_4)
+  address_5:usize = const() {"value":5}
+  byte_shift_5:u64 = const() {"value":40}
+  shifted_5:u64 = int.shr.checked(result_value,byte_shift_5)
+  octet_5:u8 = int.cast(shifted_5) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_5,octet_5)
+  address_6:usize = const() {"value":6}
+  byte_shift_6:u64 = const() {"value":48}
+  shifted_6:u64 = int.shr.checked(result_value,byte_shift_6)
+  octet_6:u8 = int.cast(shifted_6) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_6,octet_6)
+  address_7:usize = const() {"value":7}
+  byte_shift_7:u64 = const() {"value":56}
+  shifted_7:u64 = int.shr.checked(result_value,byte_shift_7)
+  octet_7:u8 = int.cast(shifted_7) {"mode":"wrap"}
+  _ = buffer.store(result_output,address_7,octet_7)
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn jiffies64_units_gcd(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  initial_scale:u64 = const() {"value":1}
+  jump common(a,b,initial_scale)
+block common(common_a:u64,common_b:u64,common_scale:u64)
+  common_one:u64 = const() {"value":1}
+  common_zero:u64 = const() {"value":0}
+  a_low:u64 = bit.and(common_a,common_one)
+  b_low:u64 = bit.and(common_b,common_one)
+  either_low:u64 = bit.or(a_low,b_low)
+  both_even:bool = compare.eq(either_low,common_zero)
+  branch both_even common_shift(common_a,common_b,common_scale) a_odd(common_a,common_b,common_scale)
+block common_shift(shift_a:u64,shift_b:u64,shift_scale:u64)
+  shift_one:u64 = const() {"value":1}
+  shift_two:u64 = const() {"value":2}
+  reduced_a:u64 = int.shr.checked(shift_a,shift_one)
+  reduced_b:u64 = int.shr.checked(shift_b,shift_one)
+  increased_scale:u64 = int.mul.wrap(shift_scale,shift_two)
+  jump common(reduced_a,reduced_b,increased_scale)
+block a_odd(odd_a:u64,odd_b:u64,odd_scale:u64)
+  odd_one:u64 = const() {"value":1}
+  odd_zero:u64 = const() {"value":0}
+  odd_low:u64 = bit.and(odd_a,odd_one)
+  a_even:bool = compare.eq(odd_low,odd_zero)
+  branch a_even a_shift(odd_a,odd_b,odd_scale) b_active(odd_a,odd_b,odd_scale)
+block a_shift(a_value:u64,a_other:u64,a_scale:u64)
+  a_shift_one:u64 = const() {"value":1}
+  a_reduced:u64 = int.shr.checked(a_value,a_shift_one)
+  jump a_odd(a_reduced,a_other,a_scale)
+block b_active(active_a:u64,active_b:u64,active_scale:u64)
+  active_zero:u64 = const() {"value":0}
+  b_nonzero:bool = compare.gt(active_b,active_zero)
+  branch b_nonzero b_odd(active_a,active_b,active_scale) done(active_a,active_scale)
+block b_odd(b_odd_a:u64,b_odd_b:u64,b_odd_scale:u64)
+  b_odd_one:u64 = const() {"value":1}
+  b_odd_zero:u64 = const() {"value":0}
+  b_low_bit:u64 = bit.and(b_odd_b,b_odd_one)
+  b_even:bool = compare.eq(b_low_bit,b_odd_zero)
+  branch b_even b_shift(b_odd_a,b_odd_b,b_odd_scale) order(b_odd_a,b_odd_b,b_odd_scale)
+block b_shift(b_other:u64,b_value:u64,b_scale:u64)
+  b_shift_one:u64 = const() {"value":1}
+  b_reduced:u64 = int.shr.checked(b_value,b_shift_one)
+  jump b_odd(b_other,b_reduced,b_scale)
+block order(order_a:u64,order_b:u64,order_scale:u64)
+  a_larger:bool = compare.gt(order_a,order_b)
+  branch a_larger subtract(order_b,order_a,order_scale) subtract(order_a,order_b,order_scale)
+block subtract(small_value:u64,large_value:u64,subtract_scale:u64)
+  remainder:u64 = int.sub.wrap(large_value,small_value)
+  jump b_active(small_value,remainder,subtract_scale)
+block done(done_a:u64,done_scale:u64)
+  answer:u64 = int.mul.wrap(done_a,done_scale)
+  ret(answer)
+end
+fn jiffies64_units_div_u64_u32(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)
+  branch takes_one subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate) keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end

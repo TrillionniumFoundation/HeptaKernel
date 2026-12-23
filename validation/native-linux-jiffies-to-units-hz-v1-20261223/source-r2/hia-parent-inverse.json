@@ -1,0 +1,80 @@
+{
+  "schema": "heptakernel.jiffies-word-units-hz-hia-whole-parent-inverse.v1",
+  "status": "UNEXECUTED_DRAFT",
+  "parent_git": "1de5eafa37dec2cf0e469acf5f3150604cfda6a1",
+  "candidate_git": "66c33fef78d1fc1949d931f386ec3ebab6e45eb2",
+  "edits": [
+    {
+      "label": "three exact ordinary unsigned-long entry points",
+      "position": 0,
+      "count": 1,
+      "old": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_linux_jiffies64_to_nsecs_hz_v1,native_linux_jiffies64_to_msecs_hz_v1)\nfn native_linux_jiffies64_to_nsecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\n  unit:u64 = const() {\"value\":1000000000}\n  status:u64 = call(raw_ticks,raw_hz,unit,output) {\"function\":\"jiffies64_units_convert\"}\n  ret(status)\nend\nfn native_linux_jiffies64_to_msecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\n  unit:u64 = const() {\"value\":1000}\n  status:u64 = call(raw_ticks,raw_hz,unit,output) {\"function\":\"jiffies64_units_convert\"}\n  ret(status)\nend\n",
+      "new": "hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_linux_jiffies_to_msecs_hz_v1,native_linux_jiffies_to_usecs_hz_v1,native_linux_jiffies_to_nsecs_hz_v1)\nfn native_linux_jiffies_to_msecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\n  unit:u64 = const() {\"value\":1000}\n  mode:u64 = const() {\"value\":1}\n  status:u64 = call(raw_ticks,raw_hz,unit,mode,output) {\"function\":\"jiffies64_units_convert\"}\n  ret(status)\nend\nfn native_linux_jiffies_to_usecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\n  unit:u64 = const() {\"value\":1000000}\n  mode:u64 = const() {\"value\":0}\n  status:u64 = call(raw_ticks,raw_hz,unit,mode,output) {\"function\":\"jiffies64_units_convert\"}\n  ret(status)\nend\nfn native_linux_jiffies_to_nsecs_hz_v1(raw_ticks:u64,raw_hz:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)\nblock start(raw_ticks:u64,raw_hz:u64,output:mutbuf)\n  unit:u64 = const() {\"value\":1000000}\n  mode:u64 = const() {\"value\":2}\n  status:u64 = call(raw_ticks,raw_hz,unit,mode,output) {\"function\":\"jiffies64_units_convert\"}\n  ret(status)\nend\n"
+    },
+    {
+      "label": "private helper namespace",
+      "position": 481,
+      "count": 10,
+      "old": "jiffies64_units_",
+      "new": "jiffies_word_units_"
+    },
+    {
+      "label": "private mode carrier in function and entry block",
+      "position": 1278,
+      "count": 2,
+      "old": "raw_ticks:u64,raw_hz:u64,unit:u64,output:mutbuf",
+      "new": "raw_ticks:u64,raw_hz:u64,unit:u64,mode:u64,output:mutbuf"
+    },
+    {
+      "label": "shape-first edge retains mode",
+      "position": 1621,
+      "count": 1,
+      "old": "normalize(raw_ticks,raw_hz,unit,output)",
+      "new": "normalize(raw_ticks,raw_hz,unit,mode,output)"
+    },
+    {
+      "label": "normalization block mode carrier",
+      "position": 1708,
+      "count": 1,
+      "old": "input_hz:u64,input_unit:u64,checked_output:mutbuf",
+      "new": "input_hz:u64,input_unit:u64,input_mode:u64,checked_output:mutbuf"
+    },
+    {
+      "label": "lower bound edge retains mode",
+      "position": 1984,
+      "count": 1,
+      "old": "upper_bound(input_ticks,normalized_hz,input_unit,checked_output)",
+      "new": "upper_bound(input_ticks,normalized_hz,input_unit,input_mode,checked_output)"
+    },
+    {
+      "label": "upper bound block mode carrier",
+      "position": 2104,
+      "count": 1,
+      "old": "lower_profile:u64,lower_unit:u64,lower_output:mutbuf",
+      "new": "lower_profile:u64,lower_unit:u64,lower_mode:u64,lower_output:mutbuf"
+    },
+    {
+      "label": "upper bound edge retains mode",
+      "position": 2301,
+      "count": 1,
+      "old": "rational(lower_ticks,lower_profile,lower_unit,lower_output)",
+      "new": "rational(lower_ticks,lower_profile,lower_unit,lower_mode,lower_output)"
+    },
+    {
+      "label": "rational block mode carrier",
+      "position": 2415,
+      "count": 1,
+      "old": "profile_hz:u64,profile_unit:u64,profile_output:mutbuf",
+      "new": "profile_hz:u64,profile_unit:u64,profile_mode:u64,profile_output:mutbuf"
+    },
+    {
+      "label": "exact ceil bias then u32 narrowing and microseconds-derived nanoseconds",
+      "position": 2774,
+      "count": 1,
+      "old": "  wrapped_product:u64 = int.mul.wrap(profile_ticks,numerator)\n  result_value:u64 = call(wrapped_product,denominator) {\"function\":\"jiffies_word_units_div_u64_u32\"}\n  jump publish(result_value,profile_output)\n",
+      "new": "  wrapped_product:u64 = int.mul.wrap(profile_ticks,numerator)\n  profile_one:u64 = const() {\"value\":1}\n  denominator_bias:u64 = int.sub.wrap(denominator,profile_one)\n  round_up:u64 = bit.and(profile_mode,profile_one)\n  round_bias:u64 = int.mul.wrap(round_up,denominator_bias)\n  rounded_product:u64 = int.add.wrap(wrapped_product,round_bias)\n  quotient:u64 = call(rounded_product,denominator) {\"function\":\"jiffies_word_units_div_u64_u32\"}\n  result_mask:u64 = const() {\"value\":4294967295}\n  narrowed_value:u64 = bit.and(quotient,result_mask)\n  nsecs_flag:u64 = int.shr.checked(profile_mode,profile_one)\n  scale_extra:u64 = const() {\"value\":999}\n  scale_bias:u64 = int.mul.wrap(nsecs_flag,scale_extra)\n  output_scale:u64 = int.add.wrap(profile_one,scale_bias)\n  result_value:u64 = int.mul.wrap(narrowed_value,output_scale)\n  jump publish(result_value,profile_output)\n"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}
