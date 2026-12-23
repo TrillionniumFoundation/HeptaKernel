@@ -52,11 +52,37 @@ Preparation job `1a2a3ce4480-d253-145d4` completed with exit 0 and full
 Review packet `e5898a0921d5e141634ebc19ed189e738895ccff` binds all source
 identities, whole-file inverses and the exact source request.
 
-The complete output capsule is being assembled. A successful path-refusal
-control intentionally leaves an output-local `link.bin` symlink pointing to
-its same-directory `input.bin`. Archival must retain an explicit regular JSON
-description of that original link without following, deleting or silently
-omitting it. The frozen source set contains no symlinks.
+The full capsule adds [the original-byte archive](raw-evidence.tar.xz),
+[member manifest](manifest.json), [result summary](summary.json),
+[complete member readback](readback.json), and
+[the original packaging process](pack-command-records.json). The three
+published report/command/peer JSON files above remain byte-identical.
+The previous light README is retained inside the archive.
+
+The archive includes the complete 31-file candidate, all 28 original source
+files, original preparation and source-control directories, all three raw
+JSONL streams, exact requests and the original two durable jobs. A separate
+pure file inventory measured 85 original regular files and 8,209,950 bytes
+in the adapter cohort before packing; archive totals are measured in the
+manifest after adding the original source, job and review records.
+
+One successful path-refusal control intentionally left
+`controls-r1/data-refusals/nsecs-jiffies-path-6vcndfgm/link.bin` pointing to
+the absolute path of its same-directory `input.bin`. This original link
+is preserved in place, and represented in the archive by the regular file
+`controls-r1/data-refusals/nsecs-jiffies-path-6vcndfgm/link.bin.symlink.json`.
+The descriptor records the exact target bytes and original stable
+`lstat` metadata. The reader uses `lstat` and `readlink`; it never follows
+the link. Its target `input.bin` is retained separately as an ordinary
+original file. Every other source/evidence member must be a regular file;
+the archive contains no symbolic-link members.
+
+Link access time is not asserted unchanged because reading link text may
+update it. Device, inode, link type/mode, link count, owner/group, size and
+nanosecond modification/change timestamps are bound before and after. Full
+original JSON and JSONL byte strings are retained without numeric
+reserialization. No source controls, models, interpreter or machine stages
+are rerun to produce this archive.
 
 ## Next native acceptance
 
