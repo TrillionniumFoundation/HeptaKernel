@@ -1,0 +1,259 @@
+hia-asm.v1 hepta.hia.program.compact.v1 selfhost_elf
+exports(native_task_pair_ownership_v2_prepare)
+import native_default_task_pool_pair_init(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_default_task_pool_pair_validate(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_task_pair_ownership_v2_prepare(boot:readbuf,work:mutbuf,owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,work:mutbuf,owner:mutbuf)
+  bl:usize = buffer.len(boot)
+  wl:usize = buffer.len(work)
+  ol:usize = buffer.len(owner)
+  bs:usize = const() {"value":16384}
+  ws:usize = const() {"value":102912}
+  os:usize = const() {"value":49664}
+  bc:bool = compare.eq(bl,bs)
+  wc:bool = compare.eq(wl,ws)
+  oc:bool = compare.eq(ol,os)
+  a:bool = bool.and(bc,wc)
+  b:bool = bool.and(a,oc)
+  branch b fresh(boot,work,owner) invalid()
+block fresh(b0:readbuf,w0:mutbuf,o0:mutbuf)
+  empty:bool = call(o0) {"function":"ov2_empty"}
+  branch empty initialize(b0,w0,o0) busy()
+block initialize(b1:readbuf,w1:mutbuf,o1:mutbuf)
+  r1:u64 = call(b1,w1) {"function":"ov2_initialize"}
+  z1:u64 = const() {"value":0}
+  c1:bool = compare.eq(r1,z1)
+  branch c1 validate(b1,w1,o1) refused(r1)
+block validate(b2:readbuf,w2:mutbuf,o2:mutbuf)
+  r2:u64 = call(b2,w2) {"function":"ov2_validate"}
+  z2:u64 = const() {"value":0}
+  c2:bool = compare.eq(r2,z2)
+  branch c2 publish(w2,o2) refused(r2)
+block publish(w3:mutbuf,o3:mutbuf)
+  r3:u64 = call(w3,o3) {"function":"ov2_publish"}
+  ret(r3)
+block refused(r4:u64)
+  ret(r4)
+block invalid()
+  invalid_status:u64 = const() {"value":18446744073709551594}
+  ret(invalid_status)
+block busy()
+  busy_status:u64 = const() {"value":18446744073709551600}
+  ret(busy_status)
+end
+fn ov2_initialize(boot:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,work:mutbuf)
+  first:usize = const() {"value":0}
+  ws:usize = const() {"value":53504}
+  ps:usize = const() {"value":49408}
+  pair:mutbuf = borrow.mut_range(work,ws,ps)
+  cleared:u64 = call(pair) {"function":"ov2_clear"}
+  scratch:mutbuf = borrow.mut_range(work,first,ws)
+  status:u64 = call(boot,scratch,pair) {"function":"native_default_task_pool_pair_init"}
+  _ = loan.end(scratch)
+  _ = loan.end(pair)
+  ret(status)
+end
+fn ov2_validate(boot:readbuf,work:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(boot:readbuf,work:mutbuf)
+  first:usize = const() {"value":0}
+  ws:usize = const() {"value":53504}
+  ps:usize = const() {"value":49408}
+  pair:readbuf = borrow.read_range(work,ws,ps)
+  scratch:mutbuf = borrow.mut_range(work,first,ws)
+  status:u64 = call(boot,pair,scratch) {"function":"native_default_task_pool_pair_validate"}
+  _ = loan.end(scratch)
+  _ = loan.end(pair)
+  ret(status)
+end
+fn ov2_empty(owner:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(owner:mutbuf)
+  first:usize = const() {"value":0}
+  jump scan(owner,first)
+block scan(root:mutbuf,index:usize)
+  size:usize = const() {"value":49664}
+  more:bool = compare.lt(index,size)
+  branch more byte(root,index) yes()
+block byte(root2:mutbuf,index2:usize)
+  value:u8 = buffer.load(root2,index2)
+  zero:u8 = const() {"value":0}
+  empty:bool = compare.eq(value,zero)
+  branch empty advance(root2,index2) no()
+block advance(root3:mutbuf,index3:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(index3,one)
+  jump scan(root3,next)
+block yes()
+  true_value:bool = const() {"value":true}
+  ret(true_value)
+block no()
+  false_value:bool = const() {"value":false}
+  ret(false_value)
+end
+fn ov2_clear(root:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(root:mutbuf)
+  first:usize = const() {"value":0}
+  jump scan(root,first)
+block scan(target:mutbuf,index:usize)
+  limit:usize = const() {"value":49408}
+  more:bool = compare.lt(index,limit)
+  branch more byte(target,index) done()
+block byte(target2:mutbuf,index2:usize)
+  zero:u8 = const() {"value":0}
+  _ = buffer.store(target2,index2,zero)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(index2,one)
+  jump scan(target2,next)
+block done()
+  status:u64 = const() {"value":0}
+  ret(status)
+end
+fn ov2_copy(source:readbuf,target:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf)
+  first:usize = const() {"value":0}
+  jump scan(source,target,first)
+block scan(input:readbuf,output:mutbuf,index:usize)
+  limit:usize = const() {"value":49408}
+  more:bool = compare.lt(index,limit)
+  branch more byte(input,output,index) done()
+block byte(input2:readbuf,output2:mutbuf,index2:usize)
+  value:u8 = buffer.load(input2,index2)
+  _ = buffer.store(output2,index2,value)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(index2,one)
+  jump scan(input2,output2,next)
+block done()
+  status:u64 = const() {"value":0}
+  ret(status)
+end
+fn ov2_put(root:mutbuf,at:usize,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(root:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump scan(root,at,value,first)
+block scan(output:mutbuf,offset:usize,word:u64,index:usize)
+  limit:usize = const() {"value":8}
+  more:bool = compare.lt(index,limit)
+  branch more byte(output,offset,word,index) done()
+block byte(output2:mutbuf,offset2:usize,word2:u64,index2:usize)
+  eight:usize = const() {"value":8}
+  shift0:usize = int.mul.wrap(index2,eight)
+  shift:u64 = int.cast(shift0) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(word2,shift)
+  byte_value:u8 = int.cast(shifted) {"mode":"wrap"}
+  address:usize = int.add.wrap(offset2,index2)
+  _ = buffer.store(output2,address,byte_value)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(index2,one)
+  jump scan(output2,offset2,word2,next)
+block done()
+  status:u64 = const() {"value":0}
+  ret(status)
+end
+fn ov2_publish(work:mutbuf,owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(work:mutbuf,owner:mutbuf)
+  wa:usize = const() {"value":53504}
+  pa:usize = const() {"value":256}
+  ps:usize = const() {"value":49408}
+  pair:readbuf = borrow.read_range(work,wa,ps)
+  body:mutbuf = borrow.mut_range(owner,pa,ps)
+  copied:u64 = call(pair,body) {"function":"ov2_copy"}
+  _ = loan.end(body)
+  _ = loan.end(pair)
+  at1:usize = const() {"value":8}
+  word1:u64 = const() {"value":2}
+  stored1:u64 = call(owner,at1,word1) {"function":"ov2_put"}
+  at2:usize = const() {"value":16}
+  word2:u64 = const() {"value":49664}
+  stored2:u64 = call(owner,at2,word2) {"function":"ov2_put"}
+  at3:usize = const() {"value":24}
+  word3:u64 = const() {"value":1}
+  stored3:u64 = call(owner,at3,word3) {"function":"ov2_put"}
+  at4:usize = const() {"value":32}
+  word4:u64 = const() {"value":1}
+  stored4:u64 = call(owner,at4,word4) {"function":"ov2_put"}
+  at5:usize = const() {"value":40}
+  word5:u64 = const() {"value":2}
+  stored5:u64 = call(owner,at5,word5) {"function":"ov2_put"}
+  at6:usize = const() {"value":48}
+  word6:u64 = const() {"value":256}
+  stored6:u64 = call(owner,at6,word6) {"function":"ov2_put"}
+  at7:usize = const() {"value":56}
+  word7:u64 = const() {"value":49408}
+  stored7:u64 = call(owner,at7,word7) {"function":"ov2_put"}
+  at8:usize = const() {"value":64}
+  word8:u64 = const() {"value":12587008}
+  stored8:u64 = call(owner,at8,word8) {"function":"ov2_put"}
+  at9:usize = const() {"value":72}
+  word9:u64 = const() {"value":33554432}
+  stored9:u64 = call(owner,at9,word9) {"function":"ov2_put"}
+  at10:usize = const() {"value":80}
+  word10:u64 = const() {"value":67108864}
+  stored10:u64 = call(owner,at10,word10) {"function":"ov2_put"}
+  at11:usize = const() {"value":88}
+  word11:u64 = const() {"value":4096}
+  stored11:u64 = call(owner,at11,word11) {"function":"ov2_put"}
+  at12:usize = const() {"value":96}
+  word12:u64 = const() {"value":6}
+  stored12:u64 = call(owner,at12,word12) {"function":"ov2_put"}
+  at13:usize = const() {"value":104}
+  word13:u64 = const() {"value":12}
+  stored13:u64 = call(owner,at13,word13) {"function":"ov2_put"}
+  at14:usize = const() {"value":112}
+  word14:u64 = const() {"value":0}
+  stored14:u64 = call(owner,at14,word14) {"function":"ov2_put"}
+  at15:usize = const() {"value":120}
+  word15:u64 = const() {"value":0}
+  stored15:u64 = call(owner,at15,word15) {"function":"ov2_put"}
+  at16:usize = const() {"value":128}
+  word16:u64 = const() {"value":0}
+  stored16:u64 = call(owner,at16,word16) {"function":"ov2_put"}
+  at17:usize = const() {"value":136}
+  word17:u64 = const() {"value":0}
+  stored17:u64 = call(owner,at17,word17) {"function":"ov2_put"}
+  at18:usize = const() {"value":144}
+  word18:u64 = const() {"value":0}
+  stored18:u64 = call(owner,at18,word18) {"function":"ov2_put"}
+  at19:usize = const() {"value":152}
+  word19:u64 = const() {"value":0}
+  stored19:u64 = call(owner,at19,word19) {"function":"ov2_put"}
+  at20:usize = const() {"value":160}
+  word20:u64 = const() {"value":0}
+  stored20:u64 = call(owner,at20,word20) {"function":"ov2_put"}
+  at21:usize = const() {"value":168}
+  word21:u64 = const() {"value":0}
+  stored21:u64 = call(owner,at21,word21) {"function":"ov2_put"}
+  at22:usize = const() {"value":176}
+  word22:u64 = const() {"value":0}
+  stored22:u64 = call(owner,at22,word22) {"function":"ov2_put"}
+  at23:usize = const() {"value":184}
+  word23:u64 = const() {"value":0}
+  stored23:u64 = call(owner,at23,word23) {"function":"ov2_put"}
+  at24:usize = const() {"value":192}
+  word24:u64 = const() {"value":0}
+  stored24:u64 = call(owner,at24,word24) {"function":"ov2_put"}
+  at25:usize = const() {"value":200}
+  word25:u64 = const() {"value":0}
+  stored25:u64 = call(owner,at25,word25) {"function":"ov2_put"}
+  at26:usize = const() {"value":208}
+  word26:u64 = const() {"value":0}
+  stored26:u64 = call(owner,at26,word26) {"function":"ov2_put"}
+  at27:usize = const() {"value":216}
+  word27:u64 = const() {"value":0}
+  stored27:u64 = call(owner,at27,word27) {"function":"ov2_put"}
+  at28:usize = const() {"value":224}
+  word28:u64 = const() {"value":0}
+  stored28:u64 = call(owner,at28,word28) {"function":"ov2_put"}
+  at29:usize = const() {"value":232}
+  word29:u64 = const() {"value":0}
+  stored29:u64 = call(owner,at29,word29) {"function":"ov2_put"}
+  at30:usize = const() {"value":240}
+  word30:u64 = const() {"value":0}
+  stored30:u64 = call(owner,at30,word30) {"function":"ov2_put"}
+  at31:usize = const() {"value":248}
+  word31:u64 = const() {"value":0}
+  stored31:u64 = call(owner,at31,word31) {"function":"ov2_put"}
+  at0:usize = const() {"value":0}
+  word0:u64 = const() {"value":3616443613808905032}
+  stored0:u64 = call(owner,at0,word0) {"function":"ov2_put"}
+  ret(stored0)
+end
