@@ -440,8 +440,14 @@ parent writer and matching inverse metadata, then passed the complete outer
 check. The first native CI at f8765870 subsequently passed source169, source24
 and the 455-member tool restoration, then stopped when compile-0 returned 2
 with empty stderr. [Its complete log and original API records](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/ci-f8765870-first-failure/README.md)
-are retained while the compiler stdout and original request are examined.
-Actual machine calls and saved replay were not reached. This source increment
+are retained. The [independent artifact readback](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/ci-f8765870-first-failure/artifact-readback/README.md)
+now records all 224 ZIP members and the original 9,160-byte compiler stdin,
+which exactly matches the published source. The original compiler returned 2
+with empty stdout and stderr. Separate source and pinned-compiler analysis
+found a repeated function-wide SSA definition; corrected compilation remains
+pending. Both readback attempts and the original failure are retained, and
+large-ZIP Git upload remains pending. Actual machine calls and saved replay
+were not reached. This source increment
 changes no whole-system gate, syscall, source-family status or completeness flag.
 
 ## LP64 jiffies-to-units shared integration

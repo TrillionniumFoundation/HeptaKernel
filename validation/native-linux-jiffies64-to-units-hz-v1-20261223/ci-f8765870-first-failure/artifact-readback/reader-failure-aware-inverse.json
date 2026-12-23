@@ -1,0 +1,47 @@
+{
+  "schema": "heptakernel.units-failed-ci-reader-narrow-delta.v1",
+  "parent": {
+    "git_blob": "1ec9790809cd25d4e00a63f801b6b78ad94fd5db",
+    "bytes": 12666,
+    "sha256": "959ee12b52cd715435edcfa41e21a49286101fbfb32127fa0ed7c294c011ae83",
+    "execution": "never started"
+  },
+  "candidate": {
+    "bytes": 13494,
+    "sha256": "89a0144123b20886cb325c6038a899eff6ea70d2155f2daf8815ddec244fa292"
+  },
+  "edits": [
+    {
+      "label": "retain original first compiler command and all streams plus frozen source data",
+      "position": 970,
+      "old": "    \"jiffies64-to-units-hz-source/report.json\",\n})",
+      "new": "    \"jiffies64-to-units-hz-source/report.json\",\n    COMPONENT + \"-build/objects/compile-0.json\",\n    COMPONENT + \"-build/objects/compile-0.stdin\",\n    COMPONENT + \"-build/objects/compile-0.stdout\",\n    COMPONENT + \"-build/objects/compile-0.stderr\",\n    COMPONENT + \"-build/inputs/src/linux_jiffies64_to_units_hz_v1.hepta\",\n    COMPONENT + \"-build/inputs/tools/author_linux_jiffies64_to_units_hz_v1.py\",\n    COMPONENT + \"-build/inputs/compatibility/native-linux-jiffies64-to-units-hz-v1-abi.json\",\n    COMPONENT + \"-build/inputs/compatibility/hia-link-disjoint-toolchain-lock.json\",\n    \"restored-tools/report.json\",\n})",
+      "count": 1
+    },
+    {
+      "label": "validate selected JSON only; preserve raw compiler input and output bytes",
+      "position": 10814,
+      "old": "                    json.loads(retained)\n",
+      "new": "                    if name.endswith(\".json\"):\n                        json.loads(retained)\n",
+      "count": 1
+    },
+    {
+      "label": "record absent named originals from failed CI instead of presuming all phases ran",
+      "position": 11429,
+      "old": "        require(SELECTED <= set(selected), \"required original reports absent\")\n",
+      "new": "        report[\"selected_original_members_absent\"] = sorted(SELECTED - set(selected))\n        report[\"original_ci_job_conclusion\"] = \"failure\"\n        report[\"acceptance_scope\"] = \"Complete original ZIP byte readback only; no successful build, host calls, or saved verification inferred\"\n",
+      "count": 1
+    }
+  ],
+  "forward_whole_equal": true,
+  "inverse_whole_equal": true,
+  "reason": "Actual job compile-0 returned 2 with empty stderr after source169/source24 PASS. Preserve all original ZIP members; absent build/host/saved reports remain explicit absences. No retry or project execution.",
+  "unchanged": [
+    "all resource limits",
+    "full per-member CRC/SHA/Git readback",
+    "all path/mode/encryption/duplicate guards",
+    "private URL handling",
+    "original report byte preservation",
+    "all source/build/host content remains unexecuted"
+  ]
+}
