@@ -207,6 +207,14 @@ All input bytes and modes remain unchanged. The original limits26 and separate
 adapter14 suites were not rerun in this campaign. Actual compiled-object,
 39,280-call host and saved-replay acceptance remain the next native boundary.
 
+The complete limits source capsule preserves 885 members and 109,970,665
+payload bytes: all 196 current inputs and snapshots, both original parent input
+groups, the original process records, complete raw synthetic observations,
+independent reviews and full pack derivation. Every archived member was read
+back against its original bytes and mode. Packaging adds no source, model or
+native execution.
+
+
 The complete cyc2ns native capsule now preserves 311 archive members and
 53,468,656 payload bytes. The elapsed R2 host/saved capsule preserves 108 members
 and 84,455,822 payload bytes, with the 983-member object capsule explicitly
