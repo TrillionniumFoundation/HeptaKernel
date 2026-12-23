@@ -1,0 +1,143 @@
+{
+  "schema": "heptakernel.jiffies64-units-adapter-auditor-whole-inverse.v1",
+  "parent_git": "53adc82df2b2bd8a6d17f88da9a4fcf1272d2fd0",
+  "parent_bytes": 15399,
+  "candidate_bytes": 21938,
+  "edits": [
+    {
+      "label": "adapter data scope",
+      "position": 23,
+      "old": "\"\"\"One isolated source-only jiffies64 unit-conversion suite and lossless evidence.\"\"\"",
+      "new": "\"\"\"One isolated pure-data/ABI adapter suite; no HIA interpreter or machine execution.\"\"\"",
+      "count": 1
+    },
+    {
+      "label": "stdlib cleanup identities",
+      "position": 211,
+      "old": "import os\nfrom pathlib import Path\nimport stat\n",
+      "new": "import os\nfrom pathlib import Path\nimport shutil\nimport stat\nimport tempfile\n",
+      "count": 1
+    },
+    {
+      "label": "three direct raw lists and independent test module",
+      "position": 394,
+      "old": "LISTS = (\"CORPUS_OBSERVATIONS\", \"GOLDEN_OBSERVATIONS\",\n         \"PROPERTY_OBSERVATIONS\", \"GCD_OBSERVATIONS\",\n         \"DIVIDER_OBSERVATIONS\", \"MUTANT_OBSERVATIONS\", \"PARSER_OBSERVATIONS\")\nMODULE = \"test_linux_jiffies64_to_units_hz_v1\"\nSELECTION_SHA256 = \"9c631078c8890347f1dbb598c1d88710886b8cc76df757b1d69ff13ce9b9faba\"\n",
+      "new": "LISTS = (\"OBSERVATIONS\", \"GOLDEN_OBSERVATIONS\", \"REFUSAL_OBSERVATIONS\")\nMODULE = \"test_linux_jiffies64_to_units_hz_native_cases\"\n",
+      "count": 1
+    },
+    {
+      "label": "exact descriptor-relative path attribution and unchanged os.open invocation",
+      "position": 2044,
+      "old": "class Audit:\n    def __init__(self, root, output, declared, modules):\n        self.root, self.output = root, output\n        self.declared, self.modules = set(declared), set(modules)\n        self.phase = \"snapshot\"\n        self.reads = {}\n        self.forbidden = []\n        self.python_exec_events = 0\n        self.stdlib_imports = set()\n        self.fd_reads = []\n        self.stdlib_roots = tuple(Path(p).resolve() for p in\n                                  (sys.base_prefix, sys.base_exec_prefix, \"/usr/lib\", \"/usr/local/lib\"))\n        self.enabled = True\n\n    def reject(self, event, args, reason):\n        self.forbidden.append({\"phase\": self.phase, \"event\": event,\n                               \"arguments\": repr(args), \"reason\": reason})\n        raise PermissionError(reason)\n\n    def __call__(self, event, args):\n        if not self.enabled:\n            return\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n                event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n            self.reject(event, args, \"source-only execution boundary\")\n        if event == \"exec\":\n            self.python_exec_events += 1\n        if event == \"import\":\n            name = args[0]\n            top = name.split(\".\", 1)[0]\n            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:\n                self.reject(event, args, \"undeclared Python module\")\n            if name not in self.modules:\n                self.stdlib_imports.add(name)\n        if event == \"open\":\n            value, mode, flags = args\n            if isinstance(value, int):\n                self.fd_reads.append({\"phase\": self.phase, \"fd\": value, \"mode\": mode, \"flags\": flags})\n                if value not in (0, 1, 2):\n                    self.reject(event, args, \"unexpected descriptor open\")\n                return\n            if not isinstance(value, (str, bytes, os.PathLike)):\n                self.reject(event, args, \"unrecognized path carrier\")\n            path = Path(os.fsdecode(value))\n            if not path.is_absolute():\n                path = Path.cwd() / path\n            path = path.resolve()\n            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writes = writes or (isinstance(mode, str) and any(c in mode for c in \"wax+\"))\n            if inside(path, self.output):\n                return\n            if inside(path, self.root):\n                relative = path.relative_to(self.root).as_posix()\n                if writes or relative not in self.declared:\n                    self.reject(event, args, \"source mutation or undeclared source read\")\n                self.reads.setdefault(self.phase, set()).add(relative)\n                return\n            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):\n                return\n            self.reject(event, args, \"file access outside source/stdlib/fresh output\")\n        if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\", \"os.link\", \"os.symlink\", \"os.truncate\"):\n            values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n            for value in values:\n                if isinstance(value, (str, bytes, os.PathLike)):\n                    path = Path(os.fsdecode(value))\n                    if not path.is_absolute():\n                        path = Path.cwd() / path\n                    if not inside(path.resolve(), self.output):\n                        self.reject(event, args, \"filesystem mutation outside fresh output\")\n",
+      "new": "class Audit:\n    def __init__(self, root, output, declared, modules):\n        self.root, self.output = root, output\n        self.declared, self.modules = set(declared), dict(modules)\n        self.phase = \"snapshot\"\n        self.reads = {}\n        self.forbidden = []\n        self.python_exec_events = 0\n        self.stdlib_imports = set()\n        self.fd_reads = []\n        self.attributions = []\n        self.open_contexts = []\n        self.real_open = os.open\n        self.stdlib_roots = tuple(Path(p).resolve() for p in\n                                  (sys.base_prefix, sys.base_exec_prefix, \"/usr/lib\", \"/usr/local/lib\"))\n        self.enabled = True\n\n    def reject(self, event, args, reason):\n        self.forbidden.append({\"phase\": self.phase, \"event\": event,\n                               \"arguments\": repr(args), \"reason\": reason})\n        raise PermissionError(reason)\n\n    def fd_path(self, fd, *, directory, event):\n        if type(fd) is not int or fd < 0:\n            self.reject(event, fd, \"invalid supplied descriptor\")\n        first = os.fstat(fd)\n        if directory and not stat.S_ISDIR(first.st_mode):\n            self.reject(event, fd, \"dir_fd is not a directory\")\n        raw = os.readlink(\"/proc/self/fd/\" + str(fd))\n        path = Path(raw)\n        if (not path.is_absolute() or path.resolve(strict=True) != path or\n                not inside(path, self.output)):\n            self.reject(event, (fd, raw), \"descriptor not bound to fresh output\")\n        current = path.stat()\n        last = os.fstat(fd)\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\")\n        if any(getattr(first, k) != getattr(last, k) or\n               getattr(first, k) != getattr(current, k) for k in fields):\n            self.reject(event, (fd, raw), \"descriptor binding changed\")\n        return path, {\"fd\": fd, \"path\": str(path), \"device\": first.st_dev,\n                      \"inode\": first.st_ino, \"mode\": first.st_mode}\n\n    def attributed(self, value, dir_fd, event):\n        if not isinstance(value, (str, bytes, os.PathLike)):\n            self.reject(event, value, \"unrecognized path carrier\")\n        raw = os.fsdecode(value)\n        path = Path(raw)\n        binding = None\n        if not path.is_absolute():\n            if dir_fd not in (None, -1):\n                base, binding = self.fd_path(dir_fd, directory=True, event=event)\n                path = base / path\n            else:\n                path = Path.cwd() / path\n        resolved = path.resolve()\n        if binding is not None and not inside(resolved, self.output):\n            self.reject(event, (raw, dir_fd), \"dir_fd relative path escaped output\")\n        item = {\"phase\": self.phase, \"event\": event, \"raw_path\": raw,\n                \"supplied_dir_fd\": dir_fd, \"resolved_path\": str(resolved)}\n        if binding is not None:\n            item[\"directory_binding\"] = binding\n        self.attributions.append(item)\n        return resolved\n\n    def wrapped_open(self, *arguments, **keywords):\n        # Call the original with precisely the original supplied arguments.\n        path = arguments[0] if arguments else keywords.get(\"path\")\n        flags = arguments[1] if len(arguments) > 1 else keywords.get(\"flags\")\n        context = {\"path\": path, \"supplied_flags\": flags,\n                   \"dir_fd\": keywords.get(\"dir_fd\"),\n                   \"original_positional_count\": len(arguments),\n                   \"original_keyword_names\": sorted(keywords)}\n        self.open_contexts.append(context)\n        try:\n            return self.real_open(*arguments, **keywords)\n        finally:\n            if self.open_contexts.pop() is not context:\n                raise RuntimeError(\"os.open attribution stack changed\")\n\n    def __call__(self, event, args):\n        if not self.enabled:\n            return\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n                event.startswith((\"subprocess.\", \"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n            self.reject(event, args, \"source-only execution boundary\")\n        if event == \"exec\":\n            self.python_exec_events += 1\n            if args:\n                location = Path(args[0].co_filename)\n                if location.is_absolute() and inside(location, self.root):\n                    relative = location.relative_to(self.root).as_posix()\n                    if relative not in self.modules.values():\n                        self.reject(event, relative, \"undeclared project execution\")\n        if event == \"import\":\n            name = args[0]\n            top = name.split(\".\", 1)[0]\n            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:\n                self.reject(event, args, \"undeclared Python module\")\n            if name not in self.modules:\n                self.stdlib_imports.add(name)\n        if event == \"open\":\n            value, mode, flags = args\n            if type(value) is int:\n                path, binding = self.fd_path(value, directory=False, event=event)\n                self.fd_reads.append({\"phase\": self.phase, \"fd\": value,\n                                      \"mode\": mode, \"flags\": flags, \"binding\": binding})\n                return\n            dir_fd = None\n            context = None\n            if self.open_contexts:\n                context = self.open_contexts[-1]\n                if os.fsdecode(context[\"path\"]) != os.fsdecode(value):\n                    self.reject(event, args, \"os.open raw path does not match supplied invocation\")\n                dir_fd = context[\"dir_fd\"]\n            path = self.attributed(value, dir_fd, event)\n            self.attributions[-1][\"audit_flags\"] = flags\n            self.attributions[-1][\"audit_mode\"] = mode\n            if context is not None:\n                self.attributions[-1].update({k: v for k, v in context.items() if k != \"path\"})\n            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writes = writes or (isinstance(mode, str) and any(c in mode for c in \"wax+\"))\n            if inside(path, self.output):\n                return\n            if inside(path, self.root):\n                relative = path.relative_to(self.root).as_posix()\n                if writes or relative not in self.declared:\n                    self.reject(event, args, \"source mutation or undeclared source read\")\n                self.reads.setdefault(self.phase, set()).add(relative)\n                return\n            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):\n                return\n            self.reject(event, args, \"file access outside source/stdlib/fresh output\")\n        if event in (\"os.scandir\", \"os.listdir\"):\n            value = args[0] if args else \".\"\n            if type(value) is int:\n                self.fd_path(value, directory=True, event=event)\n            else:\n                path = self.attributed(\".\" if value is None else value, None, event)\n                if not (inside(path, self.root) or inside(path, self.output) or\n                        any(inside(path, allowed) for allowed in self.stdlib_roots)):\n                    self.reject(event, args, \"directory read outside allowed roots\")\n        if event == \"os.chdir\":\n            self.reject(event, args, \"changing working directory is forbidden\")\n        if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\",\n                     \"os.chmod\", \"os.link\", \"os.symlink\", \"os.truncate\"):\n            if event in (\"os.rename\", \"os.link\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[3] if len(args) > 3 else None)]\n            elif event == \"os.symlink\":\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[2] if len(args) > 2 else None)]\n            elif event in (\"os.remove\", \"os.rmdir\"):\n                targets = [(args[0], args[1] if len(args) > 1 else None)]\n            elif event in (\"os.mkdir\", \"os.chmod\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None)]\n            else:\n                targets = [(args[0], None)]\n            for value, dir_fd in targets:\n                if type(value) is int:\n                    path, _ = self.fd_path(value, directory=False, event=event)\n                else:\n                    path = self.attributed(value, dir_fd, event)\n                if not inside(path, self.output):\n                    self.reject(event, args, \"filesystem mutation outside fresh output\")\n\n",
+      "count": 1
+    },
+    {
+      "label": "explicit prepared selection and self binding",
+      "position": 10747,
+      "old": "    parser.add_argument(\"--selection\", required=True, type=Path)\n",
+      "new": "    parser.add_argument(\"--selection\", required=True, type=Path)\n    parser.add_argument(\"--selection-sha256\", required=True)\n    parser.add_argument(\"--driver-sha256\", required=True)\n",
+      "count": 1
+    },
+    {
+      "label": "assertions remain active",
+      "position": 11144,
+      "old": "    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n            \"required -I -S -B process\")\n",
+      "new": "    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n            and not sys.flags.optimize and __debug__, \"required -I -S -B process with assertions\")\n    driver_raw, driver_identity = stable(Path(__file__).resolve())\n    require(driver_identity[\"sha256\"] == args.driver_sha256, \"exact reviewed auditor\")\n",
+      "count": 1
+    },
+    {
+      "label": "prepared selection SHA",
+      "position": 11553,
+      "old": "selection_identity[\"sha256\"] == SELECTION_SHA256",
+      "new": "selection_identity[\"sha256\"] == args.selection_sha256",
+      "count": 1
+    },
+    {
+      "label": "preserve descriptor wrapper and fresh temporary root",
+      "position": 12596,
+      "old": "    audit = Audit(root, output, expected, selection[\"expected_project_modules\"])\n    sys.addaudithook(audit)\n",
+      "new": "    temporary = output / \"temporary\"\n    temporary.mkdir()\n    require(os.environ.get(\"TMPDIR\") == str(temporary), \"exact output-local TMPDIR\")\n    tempfile.tempdir = str(temporary)\n    stdlib_before = {str(Path(module.__file__).resolve()): stable(Path(module.__file__).resolve())[1]\n                     for module in (shutil, tempfile)}\n    require(stdlib_before == selection[\"stdlib_files\"], \"exact cleanup stdlib\")\n    audit = Audit(root, output, expected, selection[\"expected_project_modules\"])\n    sys.addaudithook(audit)\n    os.open = audit.wrapped_open\n",
+      "count": 1
+    },
+    {
+      "label": "new report schema and scope",
+      "position": 13186,
+      "old": "    report = {\"schema\": \"heptakernel.jiffies64-units-source-controls.v1\",\n              \"status\": \"FAILED\", \"scope\": \"Python source interpreter and independent integer models only\",\n",
+      "new": "    report = {\"schema\": \"heptakernel.jiffies64-units-native-adapter-controls.v1\",\n              \"status\": \"FAILED\", \"scope\": \"Independent integer models and adapter data/ABI controls only\",\n              \"driver_identity\": driver_identity, \"original_source24_reruns\": 0,\n              \"TMPDIR\": str(temporary), \"stdlib_files_before\": stdlib_before,\n",
+      "count": 1
+    },
+    {
+      "label": "new test class",
+      "position": 15433,
+      "old": "module.Jiffies64ToUnitsHzControls",
+      "new": "module.Jiffies64ToUnitsNativeCasesControls",
+      "count": 1
+    },
+    {
+      "label": "exact sixteen methods",
+      "position": 15583,
+      "old": "suite.countTestCases() == 24,\n                        \"exact original 24 methods\"",
+      "new": "suite.countTestCases() == 16,\n                        \"exact new 16 adapter methods\"",
+      "count": 1
+    },
+    {
+      "label": "no interpreter invocation and explicit native plan only",
+      "position": 17053,
+      "old": "                    report[\"vm_counters\"] = dict(module.vm.COUNTERS)\n                    report[\"counter_scope\"] = (\"Actual typed-interpreter counters; calls/returns are not asserted equal. \"\n                                                \"Eight explicit fuel refusals and three nonterminating mutant witnesses are intentional; no values are backfilled.\")\n                    report[\"vm_calls_minus_returns\"] = module.vm.COUNTERS[\"calls\"] - module.vm.COUNTERS[\"returns\"]\n",
+      "new": "                    report[\"adapter_facts\"] = {\n                        \"corpus_rows\": len(module.rows) if hasattr(module, \"rows\") else len(module.Jiffies64ToUnitsNativeCasesControls.rows),\n                        \"planned_offsets\": list(module.adapter.PLANNED_ALIGNMENTS),\n                        \"planned_native_calls\": 27122 * 8,\n                        \"actual_native_calls\": 0,\n                        \"text_interpreter_executions\": 0,\n                    }\n",
+      "count": 1
+    },
+    {
+      "label": "restore original function and bind final cleanup files",
+      "position": 18645,
+      "old": "    audit.phase = \"final\"\n    report.update({\"source_inputs_before\": before, \"source_inputs_after\": after,\n",
+      "new": "    audit.phase = \"final\"\n    os.open = audit.real_open\n    require(not audit.open_contexts, \"all os.open attribution frames retired\")\n    stdlib_after = {path: stable(Path(path))[1] for path in stdlib_before}\n    if stdlib_after != stdlib_before:\n        fatal = fatal or {\"type\": \"EvidenceError\", \"message\": \"cleanup stdlib changed\"}\n    report[\"stdlib_files_after\"] = stdlib_after\n    report[\"raw_path_attributions\"] = audit.attributions\n    report.update({\"source_inputs_before\": before, \"source_inputs_after\": after,\n",
+      "count": 1
+    },
+    {
+      "label": "actual sixteen successful tests",
+      "position": 20745,
+      "old": "result.testsRun == 24 and fatal is None",
+      "new": "result.testsRun == 16 and fatal is None",
+      "count": 1
+    },
+    {
+      "label": "actual three-list summary",
+      "position": 21256,
+      "old": "observations.get(\"CORPUS_OBSERVATIONS\", {}).get(\"rows\", 0)",
+      "new": "observations.get(\"OBSERVATIONS\", {}).get(\"rows\", 0)",
+      "count": 1
+    },
+    {
+      "label": "strict separately declared functional reads",
+      "position": 8336,
+      "old": "                if writes or relative not in self.declared:\n                    self.reject(event, args, \"source mutation or undeclared source read\")",
+      "new": "                if (writes or relative not in self.declared or\n                        (self.phase == \"functional\" and relative not in self.functional_declared)):\n                    self.reject(event, args, \"source mutation or undeclared source read\")",
+      "count": 1
+    },
+    {
+      "label": "bind exact measured functional closure",
+      "position": 13199,
+      "old": "    sys.addaudithook(audit)\n    os.open = audit.wrapped_open",
+      "new": "    audit.functional_declared = set(selection[\"functional_source_paths\"])\n    require(audit.functional_declared <= set(expected), \"functional inputs are declared\")\n    sys.addaudithook(audit)\n    os.open = audit.wrapped_open",
+      "count": 1
+    },
+    {
+      "label": "require complete actual functional reads",
+      "position": 18513,
+      "old": "                    require(not audit.forbidden, \"forbidden operations observed\")",
+      "new": "                    require(audit.reads.get(\"functional\", set()) == audit.functional_declared,\n                            \"complete exact functional read closure\")\n                    require(not audit.forbidden, \"forbidden operations observed\")",
+      "count": 1
+    },
+    {
+      "label": "preserve evidence even when class setup fails",
+      "position": 17392,
+      "old": "\"corpus_rows\": len(module.rows) if hasattr(module, \"rows\") else len(module.Jiffies64ToUnitsNativeCasesControls.rows),",
+      "new": "\"corpus_rows\": len(getattr(module.Jiffies64ToUnitsNativeCasesControls, \"rows\", ())),",
+      "count": 1
+    }
+  ],
+  "full_forward_equal": true,
+  "full_inverse_equal": true
+}

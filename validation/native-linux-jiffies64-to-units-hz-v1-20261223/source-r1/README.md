@@ -35,3 +35,10 @@ qualification. `original-draft.md` is the unchanged note from the original
 The source implementation and all 28 functional dependencies match this
 publication. The global Linux rewrite ledger retains all existing incomplete
 gates and subsystem obligations.
+
+The independent actual saved-data peer reads all seven original JSONL streams,
+52,659 rows and 70,225,950 bytes, with arbitrary-width integer preservation.
+It rechecks the stored corpus/golden returns and complete root/guard bytes,
+all 29 source/snapshot pairs and the original 11-counter difference, with
+zero new source tests, oracle runs, interpreter calls or machine execution.
+The original peer report, request, reader and process records are retained.

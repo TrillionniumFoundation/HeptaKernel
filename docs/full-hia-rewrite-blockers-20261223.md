@@ -345,6 +345,18 @@ intentional fuel refusals explain the difference. This checkpoint adds zero
 compiler, decoder, gate, native load/call or guest execution. Native adapter,
 shared integration and actual machine qualification remain subsequent steps.
 
+The [jiffies64-to-units native adapter](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/native-adapter-source-r1/README.md)
+passes all 16 new data/ABI controls against 35 unchanged source files and 33
+exact functional reads. It preserves every original corpus field and raw u64
+word, all 19 author-data pins and the complete output on refusal. Its three
+original streams retain 27,122 synthetic corpus records, 288 literal records
+and 12 corrupt-observer witnesses; these add no machine calls. All 29 original
+source24 inputs and the shared runner remain unchanged. The independent
+[source24 saved-data peer](../validation/native-linux-jiffies64-to-units-hz-v1-20261223/source-r1/independent-actual-peer.json)
+fully reads all seven original integer JSONL streams and 29 source/snapshot
+pairs without rerunning the interpreter or oracle. Shared registration and
+the planned 216,976-call native campaign remain subsequent steps.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
