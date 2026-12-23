@@ -1,0 +1,306 @@
+{
+  "schema": "heptakernel.time64-static-admission-r5-rebase-delta.v1",
+  "status": "SOURCE_CANDIDATE_NOT_EXECUTED",
+  "published_commit": "ba7714da13136b76b6be3b2324f59a74f9a322e6",
+  "parent_baseline_git": "44d115637398b6860c5967cdcb47e55b93282109",
+  "published_baseline_git": "33761934f5af6cfe0b2f854ead06100ec688adda",
+  "published_baseline_bytes": 34468,
+  "published_native_whole_inverse_to_previous": [
+    [
+      "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}",
+      "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}\nCOMPONENTS = {\n    \"values\": \"linux_time64_values_v1\",\n    \"arithmetic\": \"linux_time64_arithmetic_v1\",\n    \"timeval\": \"linux_timeval64_values_v1\",\n}"
+    ],
+    [
+      "    assert name in (\"values\", \"arithmetic\")\n    stem = \"linux_time64_\" + name + \"_v1\"",
+      "    assert name in COMPONENTS\n    stem = COMPONENTS[name]"
+    ],
+    [
+      "    abi = ROOT / \"compatibility\" / (\"native-linux-time64-\" + name + \"-v1-abi.json\")",
+      "    abi = ROOT / \"compatibility\" / (\"native-\" + stem.replace(\"_\", \"-\") + \"-abi.json\")"
+    ],
+    [
+      "    paths.add(ROOT / \"compatibility\" / (\"native-linux-time64-\" + subject[\"name\"] + \"-v1-linux-source-lock.json\"))",
+      "    paths.add(subject[\"abi\"].with_name(subject[\"abi\"].name.replace(\"-abi.json\", \"-linux-source-lock.json\")))"
+    ],
+    [
+      "    build_parser.add_argument(\"--component\", choices=(\"values\", \"arithmetic\"), default=\"values\")",
+      "    build_parser.add_argument(\"--component\", choices=tuple(COMPONENTS), default=\"values\")"
+    ]
+  ],
+  "native": {
+    "actual_git": "6e1fc55ac9ab0edba31c540d7d4f3495c49427ae",
+    "bytes": 36626,
+    "complete_static_inverse_to_published_baseline": [
+      [
+        "from hia_object_snapshot import sealed_objects, verify_originals",
+        "from hia_object_snapshot import sealed_objects, verify_originals\nimport linux_time64_native_static as static_admission"
+      ],
+      [
+        "BUILD_SCHEMA = \"heptakernel.linux-time64-native-build.v1\"",
+        "LEGACY_BUILD_SCHEMA = \"heptakernel.linux-time64-native-build.v1\"\nBUILD_SCHEMA = \"heptakernel.linux-time64-native-build.v2\""
+      ],
+      [
+        "HOST_SCHEMA = \"heptakernel.linux-time64-native-host.v1\"",
+        "HOST_SCHEMA = \"heptakernel.linux-time64-native-host.v2\""
+      ],
+      [
+        "    return sorted(visited)\n\n\ndef snapshot_sources",
+        "    # The pinned static parent is source data, not an imported Python module.\n    return sorted(visited | set(static_admission.provenance_paths()))\n\n\ndef snapshot_sources"
+      ],
+      [
+        "        report[\"source_inputs\"] = snapshot_sources(output, subject)",
+        "        report[\"static_source_binding\"] = static_admission.source_binding()\n        report[\"source_inputs\"] = snapshot_sources(output, subject)"
+      ],
+      [
+        "        inspect_object(object_path, subject)\n        report[\"object\"] = identity(object_path)",
+        "        parsed_object, _ = inspect_object(object_path, subject)\n        report[\"object\"] = identity(object_path)\n        report[\"static_object\"] = {\n            \"path\": str(object_path), \"object_sha256\": sha(compiled[0]),\n            \"text_bytes\": parsed_object[\"sections\"][\".text\"][\"size\"],\n            \"text_sha256\": sha(parsed_object[\"sections\"][\".text\"][\"data\"]),\n            \"abi\": abi_records(object_path), \"source_sha256\": sha(raw)}"
+      ],
+      [
+        "        graph = linking.admit_and_link(core_compiler, admission, [object_path],\n            exported=subject[\"exports\"][0][\"name\"], expected_object_sha256=[sha(compiled[0])])",
+        "        boundary = static_admission.StaticLoadBoundary(admission)\n        report[\"static_load_observation\"] = boundary.state\n        with boundary:\n            graph = static_admission.admit_and_link_static(\n                core_compiler, admission, [report[\"static_object\"]],\n                contract=subject[\"contract\"], source=subject[\"source\"])"
+      ],
+      [
+        "                      export_count=len(subject[\"exports\"]), artifact_files=artifacts(output))",
+        "                      export_count=len(subject[\"exports\"]), artifact_files=artifacts(output),\n                      subject_library_loads=0,\n                      subject_library_load_attempts=report[\"static_load_observation\"][\"subject_load_attempts\"])"
+      ],
+      [
+        "    subject = component(report[\"component\"])\n    output = Path(report[\"output\"])",
+        "    subject = component(report[\"component\"])\n    assert report[\"static_source_binding\"] == static_admission.source_binding()\n    output = Path(report[\"output\"])"
+      ],
+      [
+        "    assert linked[\"complete_loaded_text_unchanged\"] is True and linked[\"ctypes_result_bits\"] == 64\n    assert linked[\"native_observations\"] == linked[\"undefined_symbols\"] == []\n    assert linked[\"bindings\"] == [{\"linked_text_sha256\": text_hash, \"object_sha256\": sha(raw),\n        \"only_declared_rel32_changed\": True, \"original_text_sha256\": text_hash, \"relocations\": []}]",
+        "    if report[\"schema\"] == LEGACY_BUILD_SCHEMA:\n        # Retained v1 admission fixtures remain readable as historical data.\n        # verify_build() accepts only v2 before any future host subject load.\n        assert linked[\"complete_loaded_text_unchanged\"] is True and linked[\"ctypes_result_bits\"] == 64\n        assert linked[\"native_observations\"] == linked[\"undefined_symbols\"] == []\n        assert linked[\"bindings\"] == [{\"linked_text_sha256\": text_hash, \"object_sha256\": sha(raw),\n            \"only_declared_rel32_changed\": True, \"original_text_sha256\": text_hash, \"relocations\": []}]\n    else:\n        assert report[\"schema\"] == BUILD_SCHEMA\n        parsed_object, _ = inspect_object(report[\"object\"][\"path\"], subject)\n        assert report[\"static_object\"] == {\n            \"path\": report[\"object\"][\"path\"], \"object_sha256\": sha(raw),\n            \"text_bytes\": parsed_object[\"sections\"][\".text\"][\"size\"],\n            \"text_sha256\": sha(parsed_object[\"sections\"][\".text\"][\"data\"]),\n            \"abi\": abi_records(Path(report[\"object\"][\"path\"])),\n            \"source_sha256\": sha(subject[\"source\"].read_bytes())}\n        static_admission.verify_static_link(\n            output, [report[\"static_object\"]], subject[\"contract\"],\n            subject[\"source\"], graph, report[\"static_load_observation\"],\n            core_identity=report[\"compilers\"][\"core\"])\n        assert report[\"subject_library_loads\"] == report[\"subject_library_load_attempts\"] == 0"
+      ]
+    ],
+    "complete_r4_to_r5_rebase": [
+      [
+        "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}",
+        "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}\nCOMPONENTS = {\n    \"values\": \"linux_time64_values_v1\",\n    \"arithmetic\": \"linux_time64_arithmetic_v1\",\n    \"timeval\": \"linux_timeval64_values_v1\",\n}"
+      ],
+      [
+        "    assert name in (\"values\", \"arithmetic\")\n    stem = \"linux_time64_\" + name + \"_v1\"",
+        "    assert name in COMPONENTS\n    stem = COMPONENTS[name]"
+      ],
+      [
+        "    abi = ROOT / \"compatibility\" / (\"native-linux-time64-\" + name + \"-v1-abi.json\")",
+        "    abi = ROOT / \"compatibility\" / (\"native-\" + stem.replace(\"_\", \"-\") + \"-abi.json\")"
+      ],
+      [
+        "    paths.add(ROOT / \"compatibility\" / (\"native-linux-time64-\" + subject[\"name\"] + \"-v1-linux-source-lock.json\"))",
+        "    paths.add(subject[\"abi\"].with_name(subject[\"abi\"].name.replace(\"-abi.json\", \"-linux-source-lock.json\")))"
+      ],
+      [
+        "    build_parser.add_argument(\"--component\", choices=(\"values\", \"arithmetic\"), default=\"values\")",
+        "    build_parser.add_argument(\"--component\", choices=tuple(COMPONENTS), default=\"values\")"
+      ]
+    ],
+    "retained_complete_critical_blocks": 14
+  },
+  "static_helper": {
+    "actual_git": "08f9f12d5e2045666e628e1a28e7fb604d261bfc",
+    "bytes": 28032,
+    "unchanged_from_r4": true,
+    "r3_to_r4_delta_git": "934f364c55bb2c64fc18c601e69f0b27f1c3fc29",
+    "parent_git": "bd56ecc9972c443d7f9ef1bb3a0598a456580b24",
+    "complete_parent_inverse_counts": {
+      "inspect_object": 6,
+      "text_bindings": 5,
+      "admit_and_link_static": 5
+    }
+  },
+  "controls": {
+    "actual_git": "63350b2186f1c7ea2325c52242c3a5a5f1380d75",
+    "bytes": 32726,
+    "complete_r4_to_r5_inverse": [
+      [
+        "BASE_NATIVE_GIT = \"44d115637398b6860c5967cdcb47e55b93282109\"",
+        "BASE_NATIVE_GIT = \"33761934f5af6cfe0b2f854ead06100ec688adda\""
+      ],
+      [
+        "ORDINARY_ELF_GIT = \"51ef863855daec07bf4227e3f1a84e1789c685a2\"",
+        "ORDINARY_ELF_GIT = \"a9bd03c973791df6c65a256b088cc78da2126b30\""
+      ],
+      [
+        "PUBLISHED_BASELINE_EDITS = [\n  [\n    \"import check_stack_unsigned_core_arithmetic as stack\",\n    \"import check_stack_unsigned_core_arithmetic as stack\\nimport hia_ordinary_elf as ordinary_elf\"\n  ],\n  [\n    \"    linked = elf(Path(library_path).read_bytes())\",\n    \"    linked = elf(Path(library_path).read_bytes())\\n    ordinary_elf.validate(Path(library_path).read_bytes(), linked, list(exports))\"\n  ]\n]",
+        "PUBLISHED_BASELINE_EDITS = [\n  [\n    \"import check_stack_unsigned_core_arithmetic as stack\",\n    \"import check_stack_unsigned_core_arithmetic as stack\\nimport hia_ordinary_elf as ordinary_elf\"\n  ],\n  [\n    \"    linked = elf(Path(library_path).read_bytes())\",\n    \"    linked = elf(Path(library_path).read_bytes())\\n    ordinary_elf.validate(Path(library_path).read_bytes(), linked, list(exports))\"\n  ],\n  [\n    \"KINDS = {1: \\\"u64\\\", 6: \\\"readbuf\\\", 7: \\\"mutbuf\\\"}\",\n    \"KINDS = {1: \\\"u64\\\", 6: \\\"readbuf\\\", 7: \\\"mutbuf\\\"}\\nCOMPONENTS = {\\n    \\\"values\\\": \\\"linux_time64_values_v1\\\",\\n    \\\"arithmetic\\\": \\\"linux_time64_arithmetic_v1\\\",\\n    \\\"timeval\\\": \\\"linux_timeval64_values_v1\\\",\\n}\"\n  ],\n  [\n    \"    assert name in (\\\"values\\\", \\\"arithmetic\\\")\\n    stem = \\\"linux_time64_\\\" + name + \\\"_v1\\\"\",\n    \"    assert name in COMPONENTS\\n    stem = COMPONENTS[name]\"\n  ],\n  [\n    \"    abi = ROOT / \\\"compatibility\\\" / (\\\"native-linux-time64-\\\" + name + \\\"-v1-abi.json\\\")\",\n    \"    abi = ROOT / \\\"compatibility\\\" / (\\\"native-\\\" + stem.replace(\\\"_\\\", \\\"-\\\") + \\\"-abi.json\\\")\"\n  ],\n  [\n    \"    paths.add(ROOT / \\\"compatibility\\\" / (\\\"native-linux-time64-\\\" + subject[\\\"name\\\"] + \\\"-v1-linux-source-lock.json\\\"))\",\n    \"    paths.add(subject[\\\"abi\\\"].with_name(subject[\\\"abi\\\"].name.replace(\\\"-abi.json\\\", \\\"-linux-source-lock.json\\\")))\"\n  ],\n  [\n    \"    build_parser.add_argument(\\\"--component\\\", choices=(\\\"values\\\", \\\"arithmetic\\\"), default=\\\"values\\\")\",\n    \"    build_parser.add_argument(\\\"--component\\\", choices=tuple(COMPONENTS), default=\\\"values\\\")\"\n  ]\n]"
+      ],
+      [
+        "OUTPUT = None\n",
+        "OUTPUT = None\nCOMPONENT_ABIS = {\n    \"values\": \"compatibility/native-linux-time64-values-v1-abi.json\",\n    \"arithmetic\": \"compatibility/native-linux-time64-arithmetic-v1-abi.json\",\n    \"timeval\": \"compatibility/native-linux-timeval64-values-v1-abi.json\",\n}\nEXTERNAL_TIMEVAL_ABI_GIT = \"74c1b15ad53f4f1a5658ea9c8ca1dee7059641d6\"\n"
+      ],
+      [
+        "                   ROOT / \"compatibility/native-linux-time64-values-v1-abi.json\",\n                   ROOT / \"compatibility/native-linux-time64-arithmetic-v1-abi.json\",",
+        "                   *(ROOT / relative for relative in COMPONENT_ABIS.values()),"
+      ],
+      [
+        "        cls.contracts = {name: json.loads((ROOT / \"compatibility\" /\n                         (\"native-linux-time64-\" + name + \"-v1-abi.json\")).read_bytes())\n                         for name in (\"values\", \"arithmetic\")}",
+        "        cls.contracts = {name: json.loads((ROOT / relative).read_bytes())\n                         for name, relative in COMPONENT_ABIS.items()}\n        assert static.git_blob((ROOT / COMPONENT_ABIS[\"timeval\"]).read_bytes()) == EXTERNAL_TIMEVAL_ABI_GIT"
+      ],
+      [
+        "    def test_both_component_metadata_shapes(self):\n        for name, count in ((\"values\", 5), (\"arithmetic\", 3)):",
+        "    def test_all_three_component_metadata_shapes(self):\n        for name, count in ((\"values\", 5), (\"arithmetic\", 3), (\"timeval\", 1)):"
+      ],
+      [
+        "            value = copy.deepcopy(initial); value[\"exports\"][1][\"name\"] = value[\"exports\"][0][\"name\"]; variants.append(value)",
+        "            if len(initial[\"exports\"]) > 1:\n                value = copy.deepcopy(initial); value[\"exports\"][1][\"name\"] = value[\"exports\"][0][\"name\"]; variants.append(value)\n            else:\n                value = copy.deepcopy(initial)\n                value[\"exports\"].append(copy.deepcopy(value[\"exports\"][0]))\n                value[\"export_count\"] += 1\n                variants.append(value)"
+      ],
+      [
+        "              \"source_revision\": \"r4-explicit-gnu-hash\",\n              \"retained_r3_control_methods\": 15, \"new_r4_control_methods\": 2,",
+        "              \"source_revision\": \"r5-preserve-timeval-and-gnu-empty-buckets\",\n              \"retained_r3_whole_control_methods\": 13,\n              \"r3_control_methods_extended_for_third_component\": 2,\n              \"new_r4_control_methods\": 2,\n              \"preserved_external_baseline_git\": BASE_NATIVE_GIT,\n              \"preserved_external_validator_git\": ORDINARY_ELF_GIT,\n              \"component_abis\": COMPONENT_ABIS,"
+      ]
+    ],
+    "original_capsule_git": "8bbb98918f20f84a9118529a8d15d3f0a4f4eb35",
+    "reconstruction_edits_from_archived_native": [
+      [
+        "import check_stack_unsigned_core_arithmetic as stack",
+        "import check_stack_unsigned_core_arithmetic as stack\nimport hia_ordinary_elf as ordinary_elf"
+      ],
+      [
+        "    linked = elf(Path(library_path).read_bytes())",
+        "    linked = elf(Path(library_path).read_bytes())\n    ordinary_elf.validate(Path(library_path).read_bytes(), linked, list(exports))"
+      ],
+      [
+        "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}",
+        "KINDS = {1: \"u64\", 6: \"readbuf\", 7: \"mutbuf\"}\nCOMPONENTS = {\n    \"values\": \"linux_time64_values_v1\",\n    \"arithmetic\": \"linux_time64_arithmetic_v1\",\n    \"timeval\": \"linux_timeval64_values_v1\",\n}"
+      ],
+      [
+        "    assert name in (\"values\", \"arithmetic\")\n    stem = \"linux_time64_\" + name + \"_v1\"",
+        "    assert name in COMPONENTS\n    stem = COMPONENTS[name]"
+      ],
+      [
+        "    abi = ROOT / \"compatibility\" / (\"native-linux-time64-\" + name + \"-v1-abi.json\")",
+        "    abi = ROOT / \"compatibility\" / (\"native-\" + stem.replace(\"_\", \"-\") + \"-abi.json\")"
+      ],
+      [
+        "    paths.add(ROOT / \"compatibility\" / (\"native-linux-time64-\" + subject[\"name\"] + \"-v1-linux-source-lock.json\"))",
+        "    paths.add(subject[\"abi\"].with_name(subject[\"abi\"].name.replace(\"-abi.json\", \"-linux-source-lock.json\")))"
+      ],
+      [
+        "    build_parser.add_argument(\"--component\", choices=(\"values\", \"arithmetic\"), default=\"values\")",
+        "    build_parser.add_argument(\"--component\", choices=tuple(COMPONENTS), default=\"values\")"
+      ]
+    ],
+    "old_whole_methods": 13,
+    "old_methods_extended_for_third_component": 2,
+    "new_r4_methods": 2,
+    "planned_total": 17,
+    "explicit_inputs": 13,
+    "actual_runs": 0
+  },
+  "doc": {
+    "actual_git": "bdf58d8528db4edccbebc3294dc8af5c8a5f7b30",
+    "bytes": 13595,
+    "complete_r4_to_r5_inverse": [
+      [
+        "`44d115637398b6860c5967cdcb47e55b93282109` from commit\n`aac556ab310e1ac533b8e2e99c924783b3b16744`. Both the five-export\n`values` component and the three-export checked `arithmetic` component remain\nsupported.",
+        "`33761934f5af6cfe0b2f854ead06100ec688adda` from commit\n`ba7714da13136b76b6be3b2324f59a74f9a322e6`. It preserves all three\npublished components: five-export `values`, three-export checked `arithmetic`,\nand one-export x86-64 old-`timeval`. The published `COMPONENTS` table, component\nABI/Linux-lock selection, CLI choices and GNU-hash empty-bucket correction all\nremain intact."
+      ],
+      [
+        "R4 is a new source candidate for an explicit GNU-hash linker contract. Its\nsource controls and replacement builds have not yet run.",
+        "R5 rebases the explicit GNU-hash linker contract onto the published third\ncomponent. Its source controls and replacement builds have not yet run. The\nR4 candidate remains preserved without execution because the upstream source\nchanged before its planned checks."
+      ],
+      [
+        "| arithmetic | 1 | 3 | 0 | 3 | 992 |",
+        "| arithmetic | 1 | 3 | 0 | 3 | 992 |\n| timeval | 1 | 1 | 0 | 1 | 352 |"
+      ],
+      [
+        "`51ef863855daec07bf4227e3f1a84e1789c685a2`, admits only the GNU-hash form",
+        "`a9bd03c973791df6c65a256b088cc78da2126b30`, admits only the GNU-hash form"
+      ],
+      [
+        "The validator remains unchanged.\n\nThe historical generic linker",
+        "The validator is preserved exactly from ba771, including support for empty\nGNU-hash buckets. Its section allowlist, strict hash-section size, dynamic-tag\nchecks and complete reconstructed hash table remain intact. R5 does not relax\nany of those checks.\n\nThe historical generic linker"
+      ],
+      [
+        "a hash-style option. R4 therefore adds an explicit environment-independent",
+        "a hash-style option. The retained R4 helper adds an explicit environment-independent"
+      ],
+      [
+        "their six and five substitutions. The native runner remains the exact R3\n36,515-byte source, Git `32d7bd4f0a4daa567ba1e8cee38d90ae8129944a`.",
+        "their six and five substitutions. R5 retains that entire R4 helper byte for\nbyte, Git `08f9f12d5e2045666e628e1a28e7fb604d261bfc`. Its native runner adds\nonly the same ten static-admission substitutions to the complete published\n34,468-byte ba771 runner; it does not drop the new timeval branch."
+      ],
+      [
+        "aac556 runner. A complete inverse of all ten explicit runner substitutions\nrecovers its original 34,357 bytes.",
+        "ba771 runner. A complete inverse of all ten explicit runner substitutions\nrecovers its original 34,468 bytes. Relative to the earlier aac556 baseline,\nthe five published substitutions that introduce `COMPONENTS`, generic\ncomponent ABI/lock paths and CLI choices are separately recorded and checked."
+      ],
+      [
+        "The R4 source-control entry reads twelve explicit files: the candidate runner,",
+        "The R5 source-control entry reads thirteen explicit files: the candidate runner,"
+      ],
+      [
+        "static helper and controls; the complete pinned bd56 parent; both component\nABIs;",
+        "static helper and controls; the complete pinned bd56 parent; all three component\nABIs;"
+      ],
+      [
+        "data fixtures listed above. The two published aac556 import/call additions\nare explicit source-data substitutions, and their result must have the full\nGit identity of the current 44d115 runner.",
+        "data fixtures listed above. The two published aac556 import/call additions\nand five published ba771 component additions are explicit source-data\nsubstitutions. Their result must have the full Git identity of the current\n337619 runner."
+      ],
+      [
+        "The planned 17 controls retain the complete bodies of the 15 R3 methods and\nadd two pure checks for the exact GNU-hash command/receipt and the actual\nfailed ELF data.",
+        "The planned 17 controls retain 13 complete R3 test-method bodies, explicitly\nextend two R3 methods to include the one-export timeval ABI and its duplicate\nexport refusal, and retain the two R4 pure checks for the exact GNU-hash\ncommand/receipt and the actual failed ELF data."
+      ],
+      [
+        "both component metadata shapes, invalid contracts, altered",
+        "all three component metadata shapes, invalid contracts, altered"
+      ],
+      [
+        "the source controls run. All twelve input bytes and modes are checked again at",
+        "the source controls run. All thirteen input bytes and modes are checked again at"
+      ],
+      [
+        "The inherited host matrix remains 2,218 values cases at two alignments and\n2,415 arithmetic cases at two alignments.",
+        "The inherited disjoint-root matrices remain 2,218 values cases and 2,415\narithmetic cases, each at two alignments. The ba771 source adds 2,058 timeval\ncases, also at those two alignments; this rebase preserves that published\ninterface and does not claim new execution of its corpus."
+      ],
+      [
+        "The original disjoint-root matrix does not qualify overlapping read-only\ninputs.",
+        "Before any replacement build, the complete new staging root and each of the\nthree component source inventories must be measured and frozen. Proposed\nbuilds cover values, arithmetic and timeval separately, each with zero\nsubject-library loads and calls. Any supplementary alias source is separately\ndeclared and is not counted as executed by those static builds.\n\nThe original disjoint-root matrix does not qualify overlapping read-only\ninputs."
+      ]
+    ]
+  },
+  "preserved_validator": {
+    "git": "a9bd03c973791df6c65a256b088cc78da2126b30",
+    "bytes": 7257,
+    "published_whole_inverse_to_previous": [
+      [
+        "    assert 0 < buckets <= len(names) and first == 1",
+        "    assert buckets > 0 and first == 1"
+      ]
+    ],
+    "new_native_repair_delta": [],
+    "empty_bucket_fix_preserved": true
+  },
+  "additional_contract": {
+    "path": "compatibility/native-linux-timeval64-values-v1-abi.json",
+    "git": "74c1b15ad53f4f1a5658ea9c8ca1dee7059641d6",
+    "objects": 1,
+    "records": 1,
+    "relocations": 0,
+    "exports": 1,
+    "metadata_bytes": 352
+  },
+  "r4_candidate_status": "PRESERVED_NOT_EXECUTED_SUPERSEDED_BEFORE_SOURCE_CHECKS",
+  "unchanged_failures": {
+    "jobs": [
+      "1a2a1d825b8-d253-1122f",
+      "1a2a1d8415b-d253-11235"
+    ],
+    "analysis_git": "695cedbf1558fe78f92a78e8bbd6942031165863"
+  },
+  "no_changes_to": [
+    "HIA sources",
+    "independent models",
+    "qualified compiler bytes or locks",
+    "gate source and capacity",
+    "ordinary ELF validator beyond exact published baseline",
+    "stack policy",
+    "shared legacy helpers",
+    "old build reports"
+  ],
+  "actual_compiler_processes": 0,
+  "actual_decoder_processes": 0,
+  "actual_gate_calls": 0,
+  "actual_subject_loads": 0,
+  "actual_subject_calls": 0,
+  "actual_guest_executions": 0,
+  "main_changed": false
+}
