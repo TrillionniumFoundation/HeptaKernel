@@ -113,6 +113,10 @@ offsets to the shared native harness, source launcher, Make target and automatic
 workflow matrix. The 17,424 mult_shift observations in this qualification are
 synthetic; no native execution is attributed to this source campaign. All source
 bytes/modes remain unchanged and the original 24 HIA controls were not rerun.
+The complete source capsule retains 777 members and 80,352,384 payload bytes,
+including original observations, parent inputs, peer reviews, full process
+records and the first archival-reader failure. All member bytes and modes were
+read back; no source test or model was rerun while packaging.
 
 The [exact remote multiplier/shift native campaign](../validation/native-linux-clock-mult-shift-v1-20261222/remote-ci-fa60cc94/README.md)
 now closes this component's ordinary object/host/saved acceptance at `fa60cc94`.
