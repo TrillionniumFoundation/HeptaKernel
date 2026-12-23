@@ -1,0 +1,297 @@
+{
+  "arithmetic_proof_obligations": {
+    "add_safe": "two sec<=INT64_MAX sum to <=UINT64_MAX-1; optional nsec carry keeps u64 sum<=UINT64_MAX; compare to INT64_MAX",
+    "division": "private unsigned input <= INT64_MAX; exactly 63 steps; shifts 62..0; remainder always <1e9 between steps",
+    "negative_ns": "abs_minus_one=UINT64_MAX-raw; sec=-quotient-1; nsec=1e9-remainder-1",
+    "signed_comparison": "add 2^63 modulo 2^64 then compare unsigned"
+  },
+  "author": "tools/author_linux_time64_values_v1.py",
+  "authorship": {
+    "counts": {
+      "blocks": 60,
+      "functions": 12,
+      "instructions": 262
+    },
+    "helper_inverse": {
+      "dirent64_snapshot_word": {
+        "derived": {
+          "bytes": 1224,
+          "git_blob": "b1e872e181280c1901d2372a70bb1548557188af",
+          "sha256": "a9639a03b95ffb564576f343c43c6579cb0e6a827eea35528e06118d94e4ce03"
+        },
+        "full_inverse_equal": true,
+        "original": {
+          "bytes": 1230,
+          "git_blob": "3b52c009df704b5725bc45abf8655a26ab275862",
+          "sha256": "0ddf67f2e5606315b8f8d0eed0811a9ef58f08662f9422117de04a0b59261987"
+        },
+        "renamed_to": "ltv_read_word_v1"
+      },
+      "dirent64_write_word": {
+        "derived": {
+          "bytes": 1175,
+          "git_blob": "5beea77d86ea8299803b092f729e9f0db8f60edd",
+          "sha256": "28ba938e8a43b15f64cc3626378cd69c79683ae0776bf67b5e3b522c96b8b0aa"
+        },
+        "full_inverse_equal": true,
+        "original": {
+          "bytes": 1177,
+          "git_blob": "27ea4eb8dbc862d2ffcbefd79ab1485b7f829026",
+          "sha256": "075ac2f310c85c8e002facdb05f7b0d8746db1109d5a3cf2de625e53a88fb076"
+        },
+        "renamed_to": "ltv_write_word_v1"
+      }
+    },
+    "new_function_count": 10,
+    "no_existing_source_modified": true,
+    "storage_input": {
+      "bytes": 15405,
+      "git_blob": "7766cedb71ca87e49752e8d6c36b0c55ddcb9731",
+      "sha256": "6130a8300cb12471f7a41de08829cfde702ccca58af4175c8c43d90b41f2634c"
+    },
+    "unchanged_helpers_after_name_inverse": 2
+  },
+  "commit": {
+    "all_errno_paths_all_roots_unchanged": true,
+    "all_read_only_roots_unchanged": true,
+    "atomicity": "logical admission-before-write only, not hardware-atomic publication",
+    "validate_never_writes": true
+  },
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "compiler_lock_identity": {
+    "bytes": 4436,
+    "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+    "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+  },
+  "constants_decimal": {
+    "EINVAL_u64": "18446744073709551594",
+    "KTIME_SEC_MAX": "9223372036",
+    "KTIME_SEC_MIN": "-9223372036",
+    "NSEC_PER_SEC": "1000000000",
+    "TIME64_MAX": "9223372036854775807",
+    "TIME64_MIN": "-9223372036854775808",
+    "TIME_SETTOD_SEC_MAX": "8277292036"
+  },
+  "default_runtime_integrated": false,
+  "excluded": [
+    "clock hardware",
+    "current time",
+    "time setting",
+    "timers",
+    "sleep and scheduling",
+    "user pointers and copyout",
+    "syscall routing",
+    "default runtime",
+    "compat layouts"
+  ],
+  "export_count": 5,
+  "exports": [
+    {
+      "effect_mask": 12,
+      "effects": [
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_ns_to_timespec64_v1",
+      "parameter_codes": [
+        1,
+        7
+      ],
+      "parameters": [
+        "raw:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 3
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_to_ns_v1",
+      "parameter_codes": [
+        6,
+        7
+      ],
+      "parameters": [
+        "value:readbuf",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    },
+    {
+      "effect_mask": 10,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_validate_v1",
+      "parameter_codes": [
+        6,
+        1
+      ],
+      "parameters": [
+        "value:readbuf",
+        "mode:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 3
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_compare_v1",
+      "parameter_codes": [
+        6,
+        6,
+        7
+      ],
+      "parameters": [
+        "lhs:readbuf",
+        "rhs:readbuf",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_timespec64_add_safe_v1",
+      "parameter_codes": [
+        6,
+        6,
+        7
+      ],
+      "parameters": [
+        "lhs:readbuf",
+        "rhs:readbuf",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-time64-values-v1-linux-source-lock.json"
+  },
+  "metadata_contract": 1,
+  "operations": {
+    "native_linux_ns_to_timespec64_v1": {
+      "inputs": "raw arbitrary u64 interpreted as signed64",
+      "linux_function": "ns_to_timespec64",
+      "output_bytes": 16,
+      "semantics": "floor quotient and nonnegative remainder; preserve INT64_MIN without signed negation"
+    },
+    "native_linux_timespec64_add_safe_v1": {
+      "input_bytes_each": 16,
+      "linux_function": "timespec64_add_safe",
+      "maximum_second_plus_subsecond_preserved": true,
+      "output_bytes": 16,
+      "semantics": "nonnegative normalized sum; only signed-second overflow yields TIME64_MAX,0"
+    },
+    "native_linux_timespec64_compare_v1": {
+      "canonical_nsec_bounded_contract": true,
+      "input_bytes_each": 16,
+      "linux_function": "timespec64_compare",
+      "output_bytes": 8,
+      "semantics": "different seconds -> signed -1/1; equal seconds -> signed lhs.nsec-rhs.nsec"
+    },
+    "native_linux_timespec64_to_ns_v1": {
+      "full_domain_roundtrip_identity": false,
+      "input_bytes": 16,
+      "linux_function": "timespec64_to_ns",
+      "output_bytes": 8,
+      "semantics": "sec>=9223372036 -> INT64_MAX; sec<=-9223372036 -> INT64_MIN; otherwise sec*1e9+nsec"
+    },
+    "native_linux_timespec64_validate_v1": {
+      "arbitrary_raw_sec_nsec": true,
+      "input_bytes": 16,
+      "linux_functions": [
+        "timespec64_valid",
+        "timespec64_valid_strict",
+        "timespec64_valid_settod"
+      ],
+      "mode_match": "full u64, no truncation",
+      "modes": {
+        "0": "normal: sec>=0 and 0<=nsec<1e9",
+        "1": "strict: normal and sec<9223372036",
+        "2": "settod: normal and sec<8277292036"
+      },
+      "output_bytes": 0,
+      "semantic_invalid_is_false_not_errno": true
+    }
+  },
+  "preconditions": [
+    "All views are valid resident byte mappings for the complete call.",
+    "Every mutable output is disjoint from all live arguments; two read-only inputs may alias under the unchanged Disjoint contract.",
+    "Inputs remain stable and output is exclusively owned; no concurrency, unmap, or partial physical fault is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "returns": {
+    "error_encoding": "u64 two's-complement",
+    "saturation_is_success": true,
+    "shape_content_or_unknown_mode_error": -22,
+    "success_with_output": 0,
+    "validation_boolean": [
+      0,
+      1
+    ]
+  },
+  "schema": "heptakernel.native-linux-time64-values-v1-abi.v1",
+  "shape_and_failure_order": [
+    "Check every public byte-view length for exact equality before any input load.",
+    "For validate, reject any full-u64 mode outside 0,1,2 before loading the value.",
+    "For to_ns and compare, require each nsec word to encode 0..999999999; seconds admit the full signed64 range.",
+    "For add_safe, require nonnegative seconds and canonical nsec in both inputs.",
+    "Only after complete admission calculate and publish the complete output; all errno paths leave every root unchanged."
+  ],
+  "source": "src/linux_time64_values_v1.hepta",
+  "source_identity": {
+    "bytes": 19589,
+    "git_blob": "e47232fcc904c97aa5c8feffaf68f7e855a2cfc0",
+    "sha256": "5c774fd235bb253655835e7237235f3e8dc3f885b59708d52edfcb4fd84982f1"
+  },
+  "timespec64": {
+    "byte_order": "little",
+    "exact_bytes": 16,
+    "fields": {
+      "tv_nsec": [
+        8,
+        8
+      ],
+      "tv_sec": [
+        0,
+        8
+      ]
+    },
+    "integer_encoding": "signed 64-bit two's-complement carried by u64 words",
+    "no_native_alignment_requirement": true
+  }
+}
