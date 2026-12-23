@@ -156,6 +156,10 @@ with 29 fixed sources, 24 actual source reads and five loaded modules. The
 minimal author/ABI linux_reference alias retains every original field and the
 672-byte metadata expectation. Original source19 and typed-text suites were not
 rerun. The proposed 58,224-call ordinary native campaign remains unexecuted.
+The full adapter capsule now preserves 179 members and 6,838,688 payload
+bytes, including the 29-file candidate, all 24 original source files and four
+original process histories. Every member's complete bytes and modes were read
+back. Archival performs no additional source, model or machine execution.
 
 The [supplied-HZ nanoseconds-to-jiffies source increment](../validation/native-linux-nsecs-to-jiffies-hz-v1-20261222/source-r1/README.md)
 passes 21 source/model/typed-text controls over 14,828 corpus cases, all 12,276

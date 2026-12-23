@@ -1,28 +1,40 @@
-# Clockevent delta-to-nanoseconds native adapter: source checkpoint
+# Clockevent delta-to-nanoseconds native adapter: complete source evidence
 
-This checkpoint contains the independent ordinary-native corpus adapter and a minimal ABI discovery alias. The new 16 pure source/data controls passed once. The original clockevent HIA, independent reference, 7,278 source cases, typed interpreter and original 19-control source campaign remain unchanged.
+This capsule preserves the completed pure source/data checkpoint published at `409d2744f1816f20276b6516d328558ab82154a5`. It adds no new execution credit. The original completed source job is `1a2a3d1b00d-d253-14627`: authoritative exit 0, outer stdout/stderr 205/0 bytes and inner stdout/stderr 0/3,441 bytes.
 
-## Actual source-only result
+## Result and scope
 
-- Authoritative job: `1a2a3d1b00d-d253-14627`, exit 0.
-- Outer stdout/stderr: 205 / 0 bytes; inner stdout/stderr: 0 / 3,441 bytes.
-- Controls: 14 adapter-data checks plus 2 compatibility checks, all passed.
-- Source inventory: 29 complete files, unchanged in bytes and modes before and after; 24 functional reads and 5 project modules.
-- Original model observations: 7,278 complete rows; 9 data-pin refusal records and 54 Python-carrier refusal records. These are model/data checks, not native errno observations.
-- New compiler, decoder, gate, library loads, native calls, guest execution and typed-HIA interpreter executions: all zero. The original 19 source controls were not rerun.
+The new suite passed 16 controls: 14 adapter-data checks and 2 ABI/author compatibility checks. It retained 7,278 original model observations, 9 data-pin refusals and 54 Python-carrier refusals. Its actual source access was 24 functional paths and 5 project modules within the complete 29-file immutable source inventory. All 29 files retained their complete bytes and modes before and after execution.
 
-The complete original report is [report.json](report.json); exact request, original start/authoritative terminal and complete inner/outer streams are retained in [command-records.json](command-records.json). Full lossless source/observation evidence is being prepared separately; this lightweight checkpoint does not claim that the complete capsule is already published.
+There were no new HIA or C compilations, decoders, gates, native loads or calls, guest execution or typed-HIA interpreter calls. The original 19 clockevent source controls were not rerun. Model expectations and Python-carrier validation errors are not native observations.
 
-## Source contract and preservation
+The five new paths and two narrowly changed paths comprise the adapter, its 16 controls, integration guide, two complete parent data fixtures, author and generated ABI. The original 24-file source tree is preserved separately. Twenty-two prior source paths are identical in the candidate; the two replaced author/ABI originals are preserved as complete data-only fixtures.
 
-The adapter preserves every original case label, argument word, ordering and duplicate stimulus, and allocates an independent complete output buffer. Numerical expectations delegate directly to the unchanged independent reference. Both 16-byte output words are retained: computed nanoseconds at offset 0 and the corrected multiplier at offset 8. Shape/shift refusal preserves the complete output buffer.
+## Preserved original materials
 
-The minimum export accepts three raw u64 words and a mutable view (five flattened ABI words); the bound export accepts four raw u64 words and a mutable view (six flattened words). Both return a u64 status, use effects 12 and contract 1, and import nothing. One object with two records has exactly `32 + 320 * 2 = 672` metadata bytes.
+The compressed archive includes every candidate source file and every original source file, the complete preparation reports/input payload/driver, exact review requests and complete whole-file inverses, original source controls and all JSONL observation bytes, complete stdout/stderr, independent peer review, actual Git create/read responses, and all files from four original durable jobs:
 
-Only the author ABI literal and generated ABI gain `linux_reference: {commit, lock}`, equal to the retained top-level Linux fields. Their complete original parent texts are retained as data-only fixtures, and the whole-file inverse is checked. The original source lock already has all 11 `files[].local_path` aliases; it is unchanged. All 13 author data pins remain exact; Linux membership is selected through the explicit lock paths and complete identities, without filtering on an optional repository field.
+| Phase | Original job | Stdout / stderr bytes |
+| --- | --- | --- |
+| Preparation | `1a2a3c8464a-d253-14553` | 297 / 0 |
+| Preparation records | `1a2a3c98753-d253-14562` | 495 / 0 |
+| Adapter source16 | `1a2a3d1b00d-d253-14627` | 205 / 0 |
+| Source records and light checkpoint | `1a2a3d790a6-d253-146a9` | 1,253 / 0 |
 
-## Pending ordinary integration
+The fourth job also wrote a separate read-only nsecs adapter peer record. Its original request/stdin are preserved as data; it did not execute the nsecs source suite. Earlier clockevent source19 qualification remains separately published at its fixed source checkpoint and is not credited again here.
 
-No shared native registry, static helper, Make fragment or workflow is changed by this checkpoint. The planned eight alignments would yield 58,224 native calls and 116,448 journal events, but these counts are prospective only. Compiler/object admission, complete linked text and stack validation, guarded native observations and saved replay require their own ordinary campaign.
+The archive writer reads the original JSONL using its established schemas: vector and Python-refusal rows are objects, pin-refusal rows are strings. Original file bytes are not reconstructed through JSON serialization. Every archive member is fully decompressed and compared with the original bytes and POSIX mode. The original source trees and reports are read back again after packaging. The writer's complete raw request, start, authoritative terminal and streams are in the separate `pack-command-records.json`.
 
-Hardware clock ownership, scheduling, actual syscall/default-kernel integration and full Linux acceptance remain incomplete. Full Linux acceptance remains **HOLD**.
+## Adapter and metadata contract
+
+The minimum export takes three raw u64 words and a mutable 16-byte view, or five flattened words. The bound export takes four raw u64 words and the same view, or six flattened words. Both use u64 status, effects 12, contract 1 and no imports. One object with two records requires `32 + 320 * 2 = 672` metadata bytes.
+
+Each mapped case preserves the original label, argument word, order, duplicate stimulus and output length. The independent reference directly supplies numerical expectations. Successful output preserves both complete words: nanoseconds at offset 0 and corrected multiplier at offset 8. Refusals keep the entire original output buffer unchanged.
+
+Only the author ABI literal and its generated ABI gain a `linux_reference` alias equal to the retained Linux commit and source-lock fields. The lock's existing list of 11 explicit `local_path` entries is unchanged. All 13 author data pins are checked using their complete bytes, hashes and modes; Linux membership uses the exact source-lock path and identity set.
+
+## Boundaries
+
+No shared native registry, static helper, Make fragment or workflow is changed or executed by this capsule. The prospective eight-alignment campaign would require 58,224 native calls and 116,448 begin/return journal events. Those are plans, not completed machine results. Object admission, full linked text, the unchanged stack policy, actual guarded native behavior and saved replay require separate authorization and evidence.
+
+Hardware clock ownership, scheduling, actual syscalls/default-kernel integration and full Linux acceptance remain incomplete. Full Linux acceptance remains **HOLD**.
