@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap bulk: six exports complete ordinary native qualification
+
+The [ordinary native R2 evidence](validation/native-linux-bitmap-bulk-v1-20261223/ordinary-native-r2/root-final.json) qualifies zero, fill and copy in both 32-bit and 64-bit word profiles. **24,048 actual calls pass** across 3,006 cases and eight address alignments, followed by verification of every saved result with zero new calls. Full root and guard comparisons cover 9,666,800 bytes per recorded state.
+
+Two HIA compiler outputs produce the same 14,160-byte object. The linked library and decoder retain all 11,182 original code bytes, and the 1,952 ABI bytes are unchanged. The tested closure contains 111 sources, 52 parsed Python files and nine qualified tool artifacts. The original runner reports a maximum stack requirement of 9,136 bytes within its 65,536-byte bound.
+
+The earlier R1 preparation failed on two stale paths to the R3 adapter's report and inputs. Its failed process and original evidence remain preserved; R2 fixes those paths in a new frozen request. Full HOST-record archival and the additional arithmetic verifier are queued separately.
+
 ## Bitmap binary: complete HOST archive and independent arithmetic verification
 
 The [HOST follow-up evidence](validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) preserves **251,441,408 original bytes** in eight lossless gzip parts totaling 3,140,223 bytes. Its independent whole-integer verifier checks all **37,120 recorded calls**, 74,240 journal events and 79,001,344 bytes of complete before/after roots and guards across eight alignments.

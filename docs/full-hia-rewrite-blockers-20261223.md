@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Bulk bitmap ordinary native qualification — checkpoint 190
+
+[Root review](../validation/native-linux-bitmap-bulk-v1-20261223/ordinary-native-r2/root-final.json) binds six zero/fill/copy exports, 24,048 real calls and 24,048 saved-result checks. The complete tested closure has 111 sources, 52 parsed Python files and nine fixed tool artifacts. Both compiler output objects match; the full object/linked/decoder code is 11,182 bytes, with 1,952 unchanged ABI bytes. Root verifies 91 complete original records (2,609,539 bytes / 118 pages), four original starts, 52 durables, 102 process checks, 48 functional checks and eight actual binary uploads.
+
+The R1 failure is retained with its own 16 originals (1,138,189 bytes / 30 pages) and 25 root failure checks. R2 corrects its two stale preparation paths. All five numerical report projections reverse to complete original bytes; 1,873 numeric lexemes and 12 operational-node numeric lexemes remain exact. The raw HOST streams total 67,522,400 bytes and await their separate lossless archive and independent-mathematics publication. This checkpoint changes no shared runner, compiler, default runtime, syscall or whole-system acceptance status.
+
 ## Binary HOST archival and independent mathematics — checkpoint 189
 
 [Root evidence](../validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) now binds the complete ordinary HOST records: 251,441,408 uncompressed bytes / 111,360 rows, eight actual Git gzip parts / 3,140,223 bytes, 37,120 independently checked observations and 74,240 journal events. The verifier examines complete roots and guards before and after each call (79,001,344 bytes) and the same ordered arguments across all eight alignment passes.
