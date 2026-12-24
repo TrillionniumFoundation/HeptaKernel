@@ -1,0 +1,88 @@
+name: Native HIA timer arm ready and expiry
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/timer-arm-ready-native.yml'
+      - 'src/timer_arm_ready.hepta'
+      - 'tests/test_timer_arm_ready.py'
+      - '.github/workflows/timer-wake-native.yml'
+      - 'src/timer_wake.hepta'
+      - 'tests/test_timer_wake.py'
+      - '.github/workflows/timer-rearm-native.yml'
+      - 'src/timer_rearm.hepta'
+      - 'tests/test_timer_rearm.py'
+      - 'src/timer_cancel.hepta'
+      - 'tests/test_timer_cancel.py'
+      - 'src/timer_push.hepta'
+      - 'src/timer_pop.hepta'
+      - 'tests/test_timer_push.py'
+      - 'tests/test_timer_pop.py'
+      - 'tools/timer_pop.mk'
+      - 'tools/bootstrap_hia.py'
+      - 'compatibility/hia-toolchain-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-timer-arm-ready:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild exact native compiler and retain original pop tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/bootstrap_hia.py --root .toolchain/hepta --output .toolchain/compiler
+          make -f tools/timer_pop.mk test-timer-pop HEPTA_COMPILER="$PWD/.toolchain/compiler/native-compiler"
+          mkdir -p build
+          git rev-parse HEAD > build/timer-cancel-commit.txt
+          python3 -I -S -B tests/test_timer_push.py .toolchain/compiler/native-compiler build/timer-push-a
+          python3 -I -S -B tests/test_timer_push.py .toolchain/compiler/native-compiler build/timer-push-b
+          cmp build/timer-push-a/report.json build/timer-push-b/report.json
+          python3 -I -S -B tests/test_timer_cancel.py .toolchain/compiler/native-compiler build/timer-cancel-a
+          python3 -I -S -B tests/test_timer_cancel.py .toolchain/compiler/native-compiler build/timer-cancel-b
+          cmp build/timer-cancel-a/report.json build/timer-cancel-b/report.json
+          python3 -I -S -B tests/test_timer_rearm.py .toolchain/compiler/native-compiler build/timer-rearm-a
+          python3 -I -S -B tests/test_timer_rearm.py .toolchain/compiler/native-compiler build/timer-rearm-b
+          cmp build/timer-rearm-a/report.json build/timer-rearm-b/report.json
+          python3 -I -S -B tests/test_timer_wake.py .toolchain/compiler/native-compiler build/timer-wake-a
+          python3 -I -S -B tests/test_timer_wake.py .toolchain/compiler/native-compiler build/timer-wake-b
+          cmp build/timer-wake-a/report.json build/timer-wake-b/report.json
+          python3 -I -S -B tests/test_timer_arm_ready.py .toolchain/compiler/native-compiler build/timer-arm-ready-a
+          python3 -I -S -B tests/test_timer_arm_ready.py .toolchain/compiler/native-compiler build/timer-arm-ready-b
+          cmp build/timer-arm-ready-a/report.json build/timer-arm-ready-b/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timer-arm-ready-native-${{ github.sha }}
+          path: |
+            build/timer-cancel-commit.txt
+            build/timer-arm-ready-a/report.json
+            build/timer-arm-ready-b/report.json
+            build/timer-wake-a/report.json
+            build/timer-wake-b/report.json
+            build/timer-rearm-a/report.json
+            build/timer-rearm-b/report.json
+            build/timer-cancel-a/report.json
+            build/timer-cancel-b/report.json
+            build/timer-push-a/report.json
+            build/timer-push-b/report.json
+            .toolchain/compiler/bootstrap-report.json
+          if-no-files-found: error
+          retention-days: 14
