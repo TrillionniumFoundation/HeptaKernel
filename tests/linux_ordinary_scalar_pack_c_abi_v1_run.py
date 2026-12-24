@@ -40,7 +40,7 @@ def main():
         for n in ("forward","reverse"):
             stage=o/n;stage.mkdir();lib=stage/"ordinary_scalar_pack.so";lib.write_bytes(libbytes(n))
             sy=run(n+"-lib-dynsym",["readelf","-W","--dyn-syms",lib]);assert dyn_names(sy,True)==names
-            exe=stage/"consumer";run(n+"-compile",["gcc","-std=gnu11","-O2","-Wall","-Wextra","-Werror","-pthread","-fPIE","-pie","-I",ROOT/"compatibility","-I",o,CONSUMER,"-L.","-Wl,--no-as-needed","-Wl,-z,now","-Wl,-z,relro","-Wl,-rpath,$ORIGIN","-l:ordinary_scalar_pack.so","-o",exe],cwd=stage)
+            exe=stage/"consumer";run(n+"-compile",["gcc","-std=gnu11","-O2","-Wall","-Wextra","-Werror","-pthread","-fPIE","-pie","-ffile-prefix-map="+str(ROOT)+"=heptakernel-source","-ffile-prefix-map="+str(o)+"=heptakernel-generated","-I",ROOT/"compatibility","-I",o,CONSUMER,"-L.","-Wl,--no-as-needed","-Wl,-z,now","-Wl,-z,relro","-Wl,-rpath,$ORIGIN","-l:ordinary_scalar_pack.so","-o",exe],cwd=stage)
             dyn=run(n+"-dynamic",["readelf","-Wd",exe]).decode();assert "Shared library: [ordinary_scalar_pack.so]" in dyn and "Library runpath: [$ORIGIN]" in dyn
             assert str(stage) not in dyn
             undef=run(n+"-consumer-dynsym",["readelf","-W","--dyn-syms",exe]);assert dyn_names(undef,False)==names
@@ -49,6 +49,8 @@ def main():
             b=exe.read_bytes();bins.append(b)
             r["positive"][n]=dict(library=ident(lib.read_bytes()),consumer=ident(b),defined_exports=len(names),actual_undefined_exports=len(names),actual_jump_slot_relocations=124,relative_runtime_library="ordinary_scalar_pack.so",runtime_search="$ORIGIN",observed=z)
         r["same_consumer_bytes_both_link_orders"]=bins[0]==bins[1]
+        r["canonical_diagnostic_path_prefixes"]=["heptakernel-source","heptakernel-generated"]
+        assert bins[0]==bins[1] and str(ROOT).encode() not in bins[0] and str(o).encode() not in bins[0]
         stage=o/"wrong-provider";stage.mkdir();lib=stage/"ordinary_scalar_pack.so";lib.write_bytes(libbytes("wrong-fls64-provider-graph"));exe=stage/"consumer";exe.write_bytes(bins[0]);exe.chmod(0o755)
         z=json.loads(run("wrong-provider",["sh","-c",'ulimit -c 0; exec "$@"',"guard",exe,o/"corpus.bin"],cwd=stage,expected=1));assert z["mismatches"]>0 and z["actual_native_calls"]==4991;r["wrong_provider"]=dict(library=ident(lib.read_bytes()),observed=z)
         bad=bytearray(corpus);bad[56]^=1;(o/"altered-corpus.bin").write_bytes(bad)
