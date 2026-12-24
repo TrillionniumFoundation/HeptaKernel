@@ -1,0 +1,66 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc_ccitt_byte_value_v1,native_linux_crc_itu_t_byte_value_v1)
+fn native_linux_crc_ccitt_byte_value_v1(seed:u64,byte:u64) -> (u64) effects(trap) entry(start)
+block start(seed:u64,byte:u64)
+  mask:u64 = const() {"value":65535}
+  bmask:u64 = const() {"value":255}
+  eight:u64 = const() {"value":8}
+  s:u64 = bit.and(seed,mask)
+  mix:u64 = bit.xor(s,byte)
+  index:u64 = bit.and(mix,bmask)
+  upper:u64 = int.shr.checked(s,eight)
+  jump loop(index,eight,upper)
+block loop(v:u64,n:u64,rest:u64)
+  z:u64 = const() {"value":0}
+  done:bool = compare.eq(n,z)
+  branch done finish(v,rest) step(v,n,rest)
+block step(sv:u64,sn:u64,sr:u64)
+  one:u64 = const() {"value":1}
+  poly:u64 = const() {"value":33800}
+  zero:u64 = const() {"value":0}
+  low:u64 = bit.and(sv,one)
+  set:bool = compare.ne(low,zero)
+  shifted:u64 = int.shr.checked(sv,one)
+  altered:u64 = bit.xor(shifted,poly)
+  next:u64 = select(set,altered,shifted)
+  rem:u64 = int.sub.wrap(sn,one)
+  jump loop(next,rem,sr)
+block finish(fv:u64,fr:u64)
+  result:u64 = bit.xor(fv,fr)
+  ret(result)
+end
+fn native_linux_crc_itu_t_byte_value_v1(seed:u64,byte:u64) -> (u64) effects(trap) entry(start)
+block start(seed:u64,byte:u64)
+  mask:u64 = const() {"value":65535}
+  bmask:u64 = const() {"value":255}
+  eight:u64 = const() {"value":8}
+  s:u64 = bit.and(seed,mask)
+  upper:u64 = int.shr.checked(s,eight)
+  mix:u64 = bit.xor(upper,byte)
+  index:u64 = bit.and(mix,bmask)
+  initial:u64 = int.shl.checked(index,eight)
+  lowshift:u64 = int.shl.checked(s,eight)
+  rest:u64 = bit.and(lowshift,mask)
+  jump loop(initial,eight,rest)
+block loop(v:u64,n:u64,lr:u64)
+  z:u64 = const() {"value":0}
+  done:bool = compare.eq(n,z)
+  branch done finish(v,lr) step(v,n,lr)
+block step(sv:u64,sn:u64,sr:u64)
+  one:u64 = const() {"value":1}
+  poly:u64 = const() {"value":4129}
+  zero:u64 = const() {"value":0}
+  top:u64 = const() {"value":32768}
+  smask:u64 = const() {"value":65535}
+  high:u64 = bit.and(sv,top)
+  set:bool = compare.ne(high,zero)
+  shifted:u64 = int.shl.checked(sv,one)
+  narrow:u64 = bit.and(shifted,smask)
+  altered:u64 = bit.xor(narrow,poly)
+  next:u64 = select(set,altered,narrow)
+  rem:u64 = int.sub.wrap(sn,one)
+  jump loop(next,rem,sr)
+block finish(fv:u64,fr:u64)
+  result:u64 = bit.xor(fv,fr)
+  ret(result)
+end
