@@ -1,0 +1,652 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(owner:u64,bytes:u64,op:u64,address:u64,token:u64,cancel:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(owner:u64,bytes:u64,op:u64,address:u64,token:u64,cancel:u64)
+  c176:u64 = const() {"value":176}
+  low:u64 = const() {"value":4096}
+  high:u64 = const() {"value":18446744073709551440}
+  c7:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  aligned_bits:u64 = bit.and(owner,c7)
+  aligned:bool = compare.eq(aligned_bits,zero)
+  exact:bool = compare.eq(bytes,c176)
+  above:bool = compare.ge(owner,low)
+  below:bool = compare.le(owner,high)
+  a:bool = bool.and(aligned,exact)
+  b:bool = bool.and(above,below)
+  shape:bool = bool.and(a,b)
+  branch shape request(owner,op,address,token,cancel) invalid()
+block request(ro:u64,rp:u64,ra:u64,rt:u64,rc:u64)
+  rz:u64 = const() {"value":0}
+  r1:u64 = const() {"value":1}
+  r2:u64 = const() {"value":2}
+  r3:u64 = const() {"value":3}
+  rmax:u64 = const() {"value":4503599627370495}
+  op_ok:bool = compare.le(rp,r3)
+  cancel_ok:bool = compare.le(rc,r1)
+  token_range:bool = compare.le(rt,rmax)
+  arg_range:bool = bool.and(op_ok,cancel_ok)
+  range_ok:bool = bool.and(arg_range,token_range)
+  claim:bool = compare.eq(rp,rz)
+  rel:bool = compare.eq(rp,r1)
+  query:bool = compare.eq(rp,r2)
+  recover:bool = compare.eq(rp,r3)
+  addr_zero:bool = compare.eq(ra,rz)
+  token_zero:bool = compare.eq(rt,rz)
+  token_nonzero:bool = compare.gt(rt,rz)
+  claim_addr:bool = bool.and(claim,addr_zero)
+  claim_ok:bool = bool.and(claim_addr,token_nonzero)
+  release_ok:bool = bool.and(rel,token_nonzero)
+  query_addr:bool = bool.and(query,addr_zero)
+  query_ok:bool = bool.and(query_addr,token_zero)
+  recover_addr:bool = bool.and(recover,addr_zero)
+  recover_ok:bool = bool.and(recover_addr,token_nonzero)
+  mutation_ok:bool = bool.or(claim_ok,release_ok)
+  other_ok:bool = bool.or(query_ok,recover_ok)
+  operation_ok:bool = bool.or(mutation_ok,other_ok)
+  valid:bool = bool.and(range_ok,operation_ok)
+  branch valid cancellation(ro,rp,ra,rt,rc) bad_request()
+block cancellation(co:u64,cp:u64,ca:u64,ct:u64,cc:u64)
+  zcancel:u64 = const() {"value":0}
+  canceled:bool = compare.gt(cc,zcancel)
+  branch canceled cancelled() acquire(co,cp,ca,ct)
+block acquire(ao:u64,ap:u64,aa:u64,at:u64)
+  az:u64 = const() {"value":0}
+  aone:u64 = const() {"value":1}
+  old_lock:u64 = x86.atomic.cmpxchg64(ao,az,aone)
+  acquired:bool = compare.eq(old_lock,az)
+  branch acquired read_config(ao,ap,aa,at) busy()
+block read_config(qo:u64,qp:u64,qa:u64,qt:u64)
+  q8:u64 = const() {"value":8}
+  q16:u64 = const() {"value":16}
+  q24:u64 = const() {"value":24}
+  q32:u64 = const() {"value":32}
+  q40:u64 = const() {"value":40}
+  core:u64 = int.add.wrap(qo,q8)
+  packed:u64 = call(qo,q8) {"function":"lease_load"}
+  b0:u64 = call(qo,q16) {"function":"lease_load"}
+  b1:u64 = call(qo,q24) {"function":"lease_load"}
+  cfg:u64 = call(qo,q32) {"function":"lease_load"}
+  inc:u64 = call(qo,q40) {"function":"lease_load"}
+  cfg_ok:bool = call(b0,b1,cfg,inc) {"function":"lease_geometry"}
+  branch cfg_ok read_state(qo,qp,qa,qt,core,packed,b0,b1,cfg,inc) locked_invalid(qo)
+block read_state(so:u64,sp:u64,sa:u64,st:u64,sc:u64,sw:u64,sb0:u64,sb1:u64,sconf:u64,sinc:u64)
+  s8:u64 = const() {"value":8}
+  s1:u64 = const() {"value":1}
+  s255:u64 = const() {"value":255}
+  r0:u64 = bit.and(sconf,s255)
+  res1:u64 = int.shr.checked(sconf,s8)
+  top0:u64 = int.shl.checked(s1,r0)
+  top1:u64 = int.shl.checked(s1,res1)
+  m0:u64 = int.sub.wrap(top0,s1)
+  m1:u64 = int.sub.wrap(top1,s1)
+  m1high:u64 = int.shl.checked(m1,s8)
+  resmask:u64 = bit.or(m0,m1high)
+  state_ok:bool = call(sw,resmask) {"function":"pmm_word_valid"}
+  branch state_ok roster(so,sp,sa,st,sc,sw,sb0,sb1,r0,res1,sinc,resmask) locked_invalid(so)
+block roster(wo:u64,wp:u64,wa:u64,wt:u64,wc:u64,ww:u64,wb0:u64,wb1:u64,wr0:u64,wr1:u64,winc:u64,wmask:u64)
+  roster_ok:bool = call(wo,ww,wmask,winc) {"function":"lease_roster"}
+  branch roster_ok dispatch(wo,wp,wa,wt,wc,ww,wb0,wb1,wr0,wr1,winc) locked_invalid(wo)
+block dispatch(do:u64,dp:u64,da:u64,dt:u64,dc:u64,dw:u64,db0:u64,db1:u64,dr0:u64,dr1:u64,di:u64)
+  d16:u64 = const() {"value":16}
+  d20:u64 = const() {"value":20}
+  d24:u64 = const() {"value":24}
+  d15:u64 = const() {"value":15}
+  dmax:u64 = const() {"value":1099511627775}
+  qf0:u64 = int.shr.checked(dw,d16)
+  qf1:u64 = int.shr.checked(dw,d20)
+  free0:u64 = bit.and(qf0,d15)
+  free1:u64 = bit.and(qf1,d15)
+  free:u64 = int.add.wrap(free0,free1)
+  reserved:u64 = int.add.wrap(dr0,dr1)
+  capacity:u64 = int.sub.wrap(d16,reserved)
+  live:u64 = int.sub.wrap(capacity,free)
+  epoch:u64 = int.shr.checked(dw,d24)
+  left:u64 = int.sub.wrap(dmax,epoch)
+  drainable:bool = compare.ge(left,live)
+  branch drainable operation(do,dp,da,dt,dc,dw,db0,db1,di,live,epoch,left) locked_invalid(do)
+block operation(oo:u64,op2:u64,oa:u64,ot:u64,oc:u64,ow:u64,ob0:u64,ob1:u64,oi:u64,olive:u64,oe:u64,oleft:u64)
+  oz:u64 = const() {"value":0}
+  oone:u64 = const() {"value":1}
+  otwo:u64 = const() {"value":2}
+  oclaim:bool = compare.eq(op2,oz)
+  oquery:bool = compare.eq(op2,otwo)
+  token_op:bool = bool.or(oclaim,oquery)
+  release_op:bool = compare.eq(op2,oone)
+  branch token_op issue(oo,op2,ot,oc,ow,ob0,ob1,oi,olive,oe,oleft) other(oo,oa,ot,oc,ow,ob0,ob1,oi,olive,release_op)
+block issue(io:u64,ip:u64,it:u64,ic:u64,iw:u64,ib0:u64,ib1:u64,ii:u64,ilive:u64,ie:u64,ileft:u64)
+  itwo:u64 = const() {"value":2}
+  ione:u64 = const() {"value":1}
+  i40:u64 = const() {"value":40}
+  reserve_budget:u64 = int.add.wrap(ilive,itwo)
+  enough:bool = compare.ge(ileft,reserve_budget)
+  prefix:u64 = int.shl.checked(ii,i40)
+  increment:u64 = int.add.wrap(ie,ione)
+  next_token:u64 = bit.or(prefix,increment)
+  branch enough issue_ready(io,ip,it,ic,iw,ib0,ib1,next_token) locked_exhausted(io)
+block issue_ready(jo:u64,jp:u64,jt:u64,jc:u64,jw:u64,jb0:u64,jb1:u64,jtoken:u64)
+  jtwo:u64 = const() {"value":2}
+  query_mode:bool = compare.eq(jp,jtwo)
+  branch query_mode unlock(jo,jtoken) claim_check(jo,jt,jc,jw,jb0,jb1,jtoken)
+block claim_check(ko:u64,kt:u64,kc:u64,kw:u64,kb0:u64,kb1:u64,ktok:u64)
+  exact_token:bool = compare.eq(kt,ktok)
+  branch exact_token core_claim(ko,kc,kb0,kb1,ktok) locked_credential(ko)
+block core_claim(no:u64,nc:u64,nb0:u64,nb1:u64,ntok:u64)
+  nzero:u64 = const() {"value":0}
+  n32:u64 = const() {"value":32}
+  n52:u64 = const() {"value":52}
+  result:u64 = call(nc,n32,nzero,nzero) {"function":"pmm_owner_core"}
+  status:u64 = int.shr.checked(result,n52)
+  success:bool = compare.eq(status,nzero)
+  branch success claim_record(no,result,nb0,nb1,ntok) unlock(no,result)
+block claim_record(co2:u64,physical:u64,cb0:u64,cb1:u64,ctok:u64)
+  idx:u64 = call(physical,cb0,cb1) {"function":"lease_index"}
+  limit:u64 = const() {"value":16}
+  valid_index:bool = compare.lt(idx,limit)
+  branch valid_index claim_store(co2,physical,idx,ctok) invalid()
+block claim_store(so2:u64,sphysical:u64,sidx:u64,stok:u64)
+  s48:u64 = const() {"value":48}
+  s8v:u64 = const() {"value":8}
+  zstore:u64 = const() {"value":0}
+  offdelta:u64 = int.mul.wrap(sidx,s8v)
+  slot:u64 = int.add.wrap(s48,offdelta)
+  stored:bool = call(so2,slot,zstore,stok) {"function":"lease_cas"}
+  branch stored unlock(so2,sphysical) invalid()
+block other(xo:u64,xa:u64,xt:u64,xc:u64,xw:u64,xb0:u64,xb1:u64,xi:u64,xlive:u64,is_release:bool)
+  branch is_release release_check(xo,xa,xt,xc,xb0,xb1) recovery_check(xo,xt,xc,xw,xi,xlive)
+block release_check(yo:u64,ya:u64,yt:u64,yc:u64,yb0:u64,yb1:u64)
+  yidx:u64 = call(ya,yb0,yb1) {"function":"lease_index"}
+  y16:u64 = const() {"value":16}
+  yok:bool = compare.lt(yidx,y16)
+  branch yok release_token(yo,ya,yt,yc,yidx) locked_release(yo)
+block release_token(zo:u64,za:u64,zt:u64,zc:u64,zidx:u64)
+  z48:u64 = const() {"value":48}
+  z8:u64 = const() {"value":8}
+  zdelta:u64 = int.mul.wrap(zidx,z8)
+  zslot:u64 = int.add.wrap(z48,zdelta)
+  actual:u64 = call(zo,zslot) {"function":"lease_load"}
+  match:bool = compare.eq(zt,actual)
+  branch match core_release(zo,za,zt,zc,zslot) locked_credential(zo)
+block core_release(uo:u64,ua:u64,ut:u64,uc:u64,uslot:u64)
+  u1:u64 = const() {"value":1}
+  u0:u64 = const() {"value":0}
+  u32:u64 = const() {"value":32}
+  u52:u64 = const() {"value":52}
+  uresult:u64 = call(uc,u32,u1,ua) {"function":"pmm_owner_core"}
+  ustatus:u64 = int.shr.checked(uresult,u52)
+  uok:bool = compare.eq(ustatus,u0)
+  branch uok release_store(uo,ut,uslot,uresult) unlock(uo,uresult)
+block release_store(vo:u64,vt:u64,vslot:u64,vresult:u64)
+  vz:u64 = const() {"value":0}
+  removed:bool = call(vo,vslot,vt,vz) {"function":"lease_cas"}
+  branch removed unlock(vo,vresult) invalid()
+block recovery_check(ho:u64,ht:u64,hc:u64,hw:u64,hi:u64,hlive:u64)
+  hz:u64 = const() {"value":0}
+  hmax:u64 = const() {"value":4095}
+  drained:bool = compare.eq(hlive,hz)
+  match_inc:bool = compare.eq(ht,hi)
+  remaining_inc:bool = compare.lt(hi,hmax)
+  branch drained recovery_token(ho,ht,hc,hw,hi,match_inc,remaining_inc) locked_busy(ho)
+block recovery_token(fo:u64,ft:u64,fc:u64,fw:u64,fi:u64,fmatch:bool,fremaining:bool)
+  branch fmatch recovery_limit(fo,fc,fw,fi,fremaining) locked_credential(fo)
+block recovery_limit(go:u64,gc:u64,gw:u64,gi:u64,gremaining:bool)
+  branch gremaining recovery_commit(go,gc,gw,gi) locked_exhausted(go)
+block recovery_commit(eo:u64,ec:u64,ew:u64,ei:u64)
+  epochmask:u64 = const() {"value":16777215}
+  e8:u64 = const() {"value":8}
+  e40:u64 = const() {"value":40}
+  e1:u64 = const() {"value":1}
+  reset:u64 = bit.and(ew,epochmask)
+  next_inc:u64 = int.add.wrap(ei,e1)
+  reset_ok:bool = call(eo,e8,ew,reset) {"function":"lease_cas"}
+  branch reset_ok recovery_inc(eo,ei,next_inc,e40) invalid()
+block recovery_inc(po:u64,pi:u64,pnext:u64,poff:u64)
+  advanced:bool = call(po,poff,pi,pnext) {"function":"lease_cas"}
+  branch advanced unlock(po,pnext) invalid()
+block unlock(lo:u64,lresult:u64)
+  lone:u64 = const() {"value":1}
+  lzero:u64 = const() {"value":0}
+  prev:u64 = x86.atomic.cmpxchg64(lo,lone,lzero)
+  ok:bool = compare.eq(prev,lone)
+  branch ok done(lresult) invalid()
+block done(out:u64)
+  ret(out)
+block locked_invalid(lio:u64)
+  li:u64 = const() {"value":18014398509481984}
+  jump unlock(lio,li)
+block locked_release(lro:u64)
+  lr:u64 = const() {"value":27021597764222976}
+  jump unlock(lro,lr)
+block locked_busy(lbo:u64)
+  lb:u64 = const() {"value":31525197391593472}
+  jump unlock(lbo,lb)
+block locked_exhausted(leo:u64)
+  le:u64 = const() {"value":36028797018963968}
+  jump unlock(leo,le)
+block locked_credential(lco:u64)
+  lc:u64 = const() {"value":40532396646334464}
+  jump unlock(lco,lc)
+block invalid()
+  bad:u64 = const() {"value":18014398509481984}
+  ret(bad)
+block bad_request()
+  req:u64 = const() {"value":9007199254740992}
+  ret(req)
+block busy()
+  busy_value:u64 = const() {"value":31525197391593472}
+  ret(busy_value)
+block cancelled()
+  can:u64 = const() {"value":45035996273704960}
+  ret(can)
+end
+fn lease_load(base:u64,offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,offset:u64)
+  pointer:u64 = int.add.wrap(base,offset)
+  zero:u64 = const() {"value":0}
+  old:u64 = x86.atomic.cmpxchg64(pointer,zero,zero)
+  ret(old)
+end
+fn lease_cas(base:u64,offset:u64,expected:u64,desired:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,offset:u64,expected:u64,desired:u64)
+  ptr:u64 = int.add.wrap(base,offset)
+  observed:u64 = x86.atomic.cmpxchg64(ptr,expected,desired)
+  ok:bool = compare.eq(observed,expected)
+  ret(ok)
+end
+fn lease_geometry(base0:u64,base1:u64,cfg:u64,inc:u64) -> (bool) effects(trap) entry(start)
+block start(base0:u64,base1:u64,cfg:u64,inc:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  byte:u64 = const() {"value":255}
+  mask:u64 = const() {"value":4095}
+  bound:u64 = const() {"value":4503599627337728}
+  extent:u64 = const() {"value":32768}
+  lo0:u64 = bit.and(base0,mask)
+  lo1:u64 = bit.and(base1,mask)
+  al0:bool = compare.eq(lo0,zero)
+  al1:bool = compare.eq(lo1,zero)
+  fit0:bool = compare.le(base0,bound)
+  fit1:bool = compare.le(base1,bound)
+  al:bool = bool.and(al0,al1)
+  fits:bool = bool.and(fit0,fit1)
+  range:bool = bool.and(al,fits)
+  end0:u64 = int.add.wrap(base0,extent)
+  end1:u64 = int.add.wrap(base1,extent)
+  before:bool = compare.le(end0,base1)
+  after:bool = compare.le(end1,base0)
+  disjoint:bool = bool.or(before,after)
+  r0:u64 = bit.and(cfg,byte)
+  r1:u64 = int.shr.checked(cfg,eight)
+  rok0:bool = compare.le(r0,eight)
+  rok1:bool = compare.le(r1,eight)
+  rok:bool = bool.and(rok0,rok1)
+  inc_lo:bool = compare.ge(inc,one)
+  inc_hi:bool = compare.le(inc,mask)
+  inc_ok:bool = bool.and(inc_lo,inc_hi)
+  geo:bool = bool.and(range,disjoint)
+  cfg_ok:bool = bool.and(rok,inc_ok)
+  good:bool = bool.and(geo,cfg_ok)
+  ret(good)
+end
+fn lease_index(address:u64,base0:u64,base1:u64) -> (u64) effects(trap) entry(start)
+block start(address:u64,base0:u64,base1:u64)
+  mask:u64 = const() {"value":4095}
+  z:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  twelve:u64 = const() {"value":12}
+  extent:u64 = const() {"value":32768}
+  invalid:u64 = const() {"value":16}
+  lo:u64 = bit.and(address,mask)
+  al:bool = compare.eq(lo,z)
+  end0:u64 = int.add.wrap(base0,extent)
+  end1:u64 = int.add.wrap(base1,extent)
+  l0:bool = compare.ge(address,base0)
+  h0:bool = compare.lt(address,end0)
+  l1:bool = compare.ge(address,base1)
+  h1:bool = compare.lt(address,end1)
+  zone0:bool = bool.and(l0,h0)
+  zone1:bool = bool.and(l1,h1)
+  inside:bool = bool.or(zone0,zone1)
+  valid:bool = bool.and(al,inside)
+  base:u64 = select(zone0,base0,base1)
+  prefix:u64 = select(zone0,z,eight)
+  dist:u64 = int.sub.wrap(address,base)
+  page:u64 = int.shr.checked(dist,twelve)
+  idx:u64 = int.add.wrap(page,prefix)
+  result:u64 = select(valid,idx,invalid)
+  ret(result)
+end
+fn lease_roster(owner:u64,packed:u64,reserved:u64,inc:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(owner:u64,packed:u64,reserved:u64,inc:u64)
+  zero:u64 = const() {"value":0}
+  twentyfour:u64 = const() {"value":24}
+  forty:u64 = const() {"value":40}
+  epoch:u64 = int.shr.checked(packed,twentyfour)
+  prefix:u64 = int.shl.checked(inc,forty)
+  high:u64 = bit.or(prefix,epoch)
+  jump loop(owner,packed,reserved,prefix,high,zero)
+block loop(lo:u64,lp:u64,lr:u64,lprefix:u64,lhigh:u64,li:u64)
+  l16:u64 = const() {"value":16}
+  more:bool = compare.lt(li,l16)
+  branch more inspect(lo,lp,lr,lprefix,lhigh,li) good()
+block inspect(io:u64,ip:u64,ir:u64,iprefix:u64,ihigh:u64,ii:u64)
+  i48:u64 = const() {"value":48}
+  i8:u64 = const() {"value":8}
+  i1:u64 = const() {"value":1}
+  iz:u64 = const() {"value":0}
+  d:u64 = int.mul.wrap(ii,i8)
+  off:u64 = int.add.wrap(i48,d)
+  token:u64 = call(io,off) {"function":"lease_load"}
+  bit:u64 = int.shl.checked(i1,ii)
+  occupied_bit:u64 = bit.and(ip,bit)
+  reserved_bit:u64 = bit.and(ir,bit)
+  used:bool = compare.gt(occupied_bit,iz)
+  unreserved:bool = compare.eq(reserved_bit,iz)
+  live:bool = bool.and(used,unreserved)
+  empty:bool = compare.eq(token,iz)
+  lo_ok:bool = compare.gt(token,iprefix)
+  hi_ok:bool = compare.le(token,ihigh)
+  live_ok:bool = bool.and(lo_ok,hi_ok)
+  branch live live_check(io,ip,ir,iprefix,ihigh,ii,token,live_ok) free_check(io,ip,ir,iprefix,ihigh,ii,empty)
+block live_check(co:u64,cp:u64,cr:u64,cl:u64,ch:u64,ci:u64,ct:u64,cok:bool)
+  branch cok unique(co,cp,cr,cl,ch,ci,ct) bad()
+block unique(uo:u64,up:u64,ur:u64,ul:u64,uh:u64,ui:u64,ut:u64)
+  no_duplicate:bool = call(uo,ui,ut) {"function":"lease_unique"}
+  branch no_duplicate advance(uo,up,ur,ul,uh,ui) bad()
+block free_check(fo:u64,fp:u64,fr:u64,fl:u64,fh:u64,fi:u64,fok:bool)
+  branch fok advance(fo,fp,fr,fl,fh,fi) bad()
+block advance(ao:u64,ap:u64,ar:u64,al:u64,ah:u64,ai:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,one)
+  jump loop(ao,ap,ar,al,ah,next)
+block good()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn lease_unique(owner:u64,index:u64,token:u64) -> (bool) effects(privilege,atomic,read,write,trap) entry(start)
+block start(owner:u64,index:u64,token:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(owner,index,token,zero)
+block loop(lo:u64,li:u64,lt:u64,lj:u64)
+  more:bool = compare.lt(lj,li)
+  branch more read(lo,li,lt,lj) good()
+block read(ro:u64,ri:u64,rt:u64,rj:u64)
+  eight:u64 = const() {"value":8}
+  fortyeight:u64 = const() {"value":48}
+  one:u64 = const() {"value":1}
+  delta:u64 = int.mul.wrap(rj,eight)
+  at:u64 = int.add.wrap(fortyeight,delta)
+  other:u64 = call(ro,at) {"function":"lease_load"}
+  duplicate:bool = compare.eq(other,rt)
+  next:u64 = int.add.wrap(rj,one)
+  branch duplicate bad() loop(ro,ri,rt,next)
+block good()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn pmm_owner_core(owner:u64,bytes:u64,op:u64,address:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(owner:u64,bytes:u64,op:u64,address:u64)
+  exact:u64 = const() {"value":32}
+  extent:bool = compare.eq(bytes,exact)
+  low:u64 = const() {"value":4096}
+  above:bool = compare.ge(owner,low)
+  high:u64 = const() {"value":18446744073709551584}
+  below:bool = compare.le(owner,high)
+  align_mask:u64 = const() {"value":7}
+  align_low:u64 = bit.and(owner,align_mask)
+  zero:u64 = const() {"value":0}
+  aligned:bool = compare.eq(align_low,zero)
+  valid_addr:bool = bool.and(above,below)
+  valid_base:bool = bool.and(valid_addr,aligned)
+  safe:bool = bool.and(extent,valid_base)
+  branch safe request(owner,op,address) bad_state()
+block request(ro:u64,rp:u64,ra:u64)
+  rz:u64 = const() {"value":0}
+  rone:u64 = const() {"value":1}
+  claim:bool = compare.eq(rp,rz)
+  release:bool = compare.eq(rp,rone)
+  canonical:bool = compare.eq(ra,rz)
+  claim_ok:bool = bool.and(claim,canonical)
+  op_ok:bool = bool.or(claim_ok,release)
+  branch op_ok config(ro,rp,ra) bad_request()
+block config(co:u64,cp:u64,ca:u64)
+  c8:u64 = const() {"value":8}
+  c16:u64 = const() {"value":16}
+  c24:u64 = const() {"value":24}
+  cz:u64 = const() {"value":0}
+  a0:u64 = int.add.wrap(co,c8)
+  a1:u64 = int.add.wrap(co,c16)
+  ac:u64 = int.add.wrap(co,c24)
+  b0:u64 = x86.atomic.cmpxchg64(a0,cz,cz)
+  b1:u64 = x86.atomic.cmpxchg64(a1,cz,cz)
+  cfg:u64 = x86.atomic.cmpxchg64(ac,cz,cz)
+  gmask:u64 = const() {"value":4095}
+  upper:u64 = const() {"value":4503599627337728}
+  zone_extent:u64 = const() {"value":32768}
+  b0low:u64 = bit.and(b0,gmask)
+  b1low:u64 = bit.and(b1,gmask)
+  b0align:bool = compare.eq(b0low,cz)
+  b1align:bool = compare.eq(b1low,cz)
+  b0fits:bool = compare.le(b0,upper)
+  b1fits:bool = compare.le(b1,upper)
+  both_align:bool = bool.and(b0align,b1align)
+  both_fit:bool = bool.and(b0fits,b1fits)
+  geometry_ok:bool = bool.and(both_align,both_fit)
+  e0:u64 = int.add.wrap(b0,zone_extent)
+  e1:u64 = int.add.wrap(b1,zone_extent)
+  before:bool = compare.le(e0,b1)
+  after:bool = compare.le(e1,b0)
+  disjoint:bool = bool.or(before,after)
+  valid_geo:bool = bool.and(geometry_ok,disjoint)
+  cfg_mask:u64 = const() {"value":255}
+  reserve0:u64 = bit.and(cfg,cfg_mask)
+  reserve1:u64 = int.shr.checked(cfg,c8)
+  reserve0_ok:bool = compare.le(reserve0,c8)
+  reserve1_ok:bool = compare.le(reserve1,c8)
+  res_ok:bool = bool.and(reserve0_ok,reserve1_ok)
+  config_ok:bool = bool.and(valid_geo,res_ok)
+  branch config_ok reserved(co,cp,ca,b0,b1,reserve0,reserve1) bad_state()
+block reserved(qo:u64,qp:u64,qa:u64,qb0:u64,qb1:u64,qr0:u64,qr1:u64)
+  qone:u64 = const() {"value":1}
+  qeight:u64 = const() {"value":8}
+  top0:u64 = int.shl.checked(qone,qr0)
+  top1:u64 = int.shl.checked(qone,qr1)
+  mask0:u64 = int.sub.wrap(top0,qone)
+  mask1:u64 = int.sub.wrap(top1,qone)
+  zone1mask:u64 = int.shl.checked(mask1,qeight)
+  reserved_mask:u64 = bit.or(mask0,zone1mask)
+  budget:u64 = const() {"value":256}
+  jump snapshot(qo,qp,qa,qb0,qb1,reserved_mask,budget)
+block snapshot(so:u64,sp:u64,sa:u64,sb0:u64,sb1:u64,srm:u64,sretry:u64)
+  sz:u64 = const() {"value":0}
+  old:u64 = x86.atomic.cmpxchg64(so,sz,sz)
+  valid:bool = call(old,srm) {"function":"pmm_word_valid"}
+  branch valid decide(so,sp,sa,sb0,sb1,srm,sretry,old) bad_state()
+block decide(do:u64,dp:u64,da:u64,db0:u64,db1:u64,drm:u64,dretry:u64,dold:u64)
+  dz:u64 = const() {"value":0}
+  claim_mode:bool = compare.eq(dp,dz)
+  branch claim_mode choose(do,db0,db1,drm,dretry,dold) release(do,da,db0,db1,drm,dretry,dold)
+block choose(ho:u64,hb0:u64,hb1:u64,hrm:u64,hretry:u64,hold:u64)
+  full_mask:u64 = const() {"value":65535}
+  occupied:u64 = bit.and(hold,full_mask)
+  index:u64 = call(occupied) {"function":"pmm_first_free"}
+  limit:u64 = const() {"value":16}
+  exists:bool = compare.lt(index,limit)
+  branch exists claim_commit(ho,hb0,hb1,hrm,hretry,hold,index) no_space()
+block claim_commit(ko:u64,kb0:u64,kb1:u64,krm:u64,kretry:u64,kold:u64,kindex:u64)
+  k1:u64 = const() {"value":1}
+  k8:u64 = const() {"value":8}
+  k7:u64 = const() {"value":7}
+  k12:u64 = const() {"value":12}
+  k16:u64 = const() {"value":16}
+  k20:u64 = const() {"value":20}
+  k24:u64 = const() {"value":24}
+  k0:u64 = const() {"value":0}
+  kj:u64 = int.shl.checked(k1,kindex)
+  first_zone:bool = compare.lt(kindex,k8)
+  cshift:u64 = select(first_zone,k16,k20)
+  countdelta:u64 = int.shl.checked(k1,cshift)
+  bitword:u64 = bit.or(kold,kj)
+  counted:u64 = int.sub.wrap(bitword,countdelta)
+  base:u64 = select(first_zone,kb0,kb1)
+  localidx:u64 = bit.and(kindex,k7)
+  displacement:u64 = int.shl.checked(localidx,k12)
+  physical:u64 = int.add.wrap(base,displacement)
+  epoch:u64 = int.shr.checked(kold,k24)
+  epoch_max:u64 = const() {"value":1099511627775}
+  can_advance:bool = compare.lt(epoch,epoch_max)
+  branch can_advance commit(ko,k0,k0,kb0,kb1,krm,kretry,kold,counted,physical) exhausted()
+block release(lo:u64,la:u64,lb0:u64,lb1:u64,lrm:u64,lretry:u64,lold:u64)
+  lm:u64 = const() {"value":4095}
+  lzero:u64 = const() {"value":0}
+  lextent:u64 = const() {"value":32768}
+  low_bits:u64 = bit.and(la,lm)
+  al:bool = compare.eq(low_bits,lzero)
+  end0:u64 = int.add.wrap(lb0,lextent)
+  end1:u64 = int.add.wrap(lb1,lextent)
+  p0low:bool = compare.ge(la,lb0)
+  p0high:bool = compare.lt(la,end0)
+  p1low:bool = compare.ge(la,lb1)
+  p1high:bool = compare.lt(la,end1)
+  zone0:bool = bool.and(p0low,p0high)
+  zone1:bool = bool.and(p1low,p1high)
+  inside:bool = bool.or(zone0,zone1)
+  addr_ok:bool = bool.and(al,inside)
+  base_l:u64 = select(zone0,lb0,lb1)
+  l8:u64 = const() {"value":8}
+  l12:u64 = const() {"value":12}
+  prefix:u64 = select(zone0,lzero,l8)
+  dist:u64 = int.sub.wrap(la,base_l)
+  page:u64 = int.shr.checked(dist,l12)
+  bit_index:u64 = int.add.wrap(prefix,page)
+  branch addr_ok release_check(lo,la,lb0,lb1,lrm,lretry,lold,bit_index) bad_release()
+block release_check(vo:u64,va:u64,vb0:u64,vb1:u64,vrm:u64,vretry:u64,vold:u64,vindex:u64)
+  v1:u64 = const() {"value":1}
+  vz:u64 = const() {"value":0}
+  vbit:u64 = int.shl.checked(v1,vindex)
+  resbit:u64 = bit.and(vrm,vbit)
+  oldbit:u64 = bit.and(vold,vbit)
+  unreserved:bool = compare.eq(resbit,vz)
+  occupied_v:bool = compare.gt(oldbit,vz)
+  eligible:bool = bool.and(unreserved,occupied_v)
+  branch eligible release_commit(vo,va,vb0,vb1,vrm,vretry,vold,vindex,vbit) bad_release()
+block release_commit(uo:u64,ua:u64,ub0:u64,ub1:u64,urm:u64,uretry:u64,uold:u64,uindex:u64,ubit:u64)
+  uone:u64 = const() {"value":1}
+  ueight:u64 = const() {"value":8}
+  u16:u64 = const() {"value":16}
+  u20:u64 = const() {"value":20}
+  u24:u64 = const() {"value":24}
+  first_u:bool = compare.lt(uindex,ueight)
+  ushift:u64 = select(first_u,u16,u20)
+  delta_u:u64 = int.shl.checked(uone,ushift)
+  unmarked:u64 = bit.xor(uold,ubit)
+  counted_u:u64 = int.add.wrap(unmarked,delta_u)
+  epoch_u:u64 = int.shr.checked(uold,u24)
+  max_u:u64 = const() {"value":1099511627775}
+  can_u:bool = compare.lt(epoch_u,max_u)
+  branch can_u commit(uo,uone,ua,ub0,ub1,urm,uretry,uold,counted_u,ua) exhausted()
+block commit(po:u64,pp:u64,pa:u64,pb0:u64,pb1:u64,prm:u64,pretry:u64,pold:u64,pbase:u64,presult:u64)
+  tick:u64 = const() {"value":16777216}
+  wanted:u64 = int.add.wrap(pbase,tick)
+  observed:u64 = x86.atomic.cmpxchg64(po,pold,wanted)
+  accepted:bool = compare.eq(observed,pold)
+  branch accepted done(presult) retry(po,pp,pa,pb0,pb1,prm,pretry)
+block retry(yo:u64,yp:u64,ya:u64,yb0:u64,yb1:u64,yrm:u64,yretry:u64)
+  y1:u64 = const() {"value":1}
+  more:bool = compare.gt(yretry,y1)
+  remaining:u64 = int.sub.wrap(yretry,y1)
+  branch more snapshot(yo,yp,ya,yb0,yb1,yrm,remaining) busy()
+block done(result:u64)
+  ret(result)
+block bad_request()
+  bad_req:u64 = const() {"value":9007199254740992}
+  ret(bad_req)
+block bad_state()
+  bad:u64 = const() {"value":18014398509481984}
+  ret(bad)
+block no_space()
+  no:u64 = const() {"value":22517998136852480}
+  ret(no)
+block bad_release()
+  br:u64 = const() {"value":27021597764222976}
+  ret(br)
+block busy()
+  b:u64 = const() {"value":31525197391593472}
+  ret(b)
+block exhausted()
+  e:u64 = const() {"value":36028797018963968}
+  ret(e)
+end
+fn pmm_first_free(occupied:u64) -> (u64) effects(trap) entry(start)
+block start(occupied:u64)
+  z:u64 = const() {"value":0}
+  jump loop(occupied,z)
+block loop(word:u64,index:u64)
+  max:u64 = const() {"value":16}
+  more:bool = compare.lt(index,max)
+  branch more probe(word,index) result(index)
+block probe(pword:u64,pindex:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  bit:u64 = int.shl.checked(one,pindex)
+  found:u64 = bit.and(bit,pword)
+  free:bool = compare.eq(found,zero)
+  next:u64 = int.add.wrap(pindex,one)
+  branch free result(pindex) loop(pword,next)
+block result(idx:u64)
+  ret(idx)
+end
+fn pmm_word_valid(value:u64,reserved:u64) -> (bool) effects(trap) entry(start)
+block start(value:u64,reserved:u64)
+  mask:u64 = const() {"value":65535}
+  bitmap:u64 = bit.and(value,mask)
+  resbits:u64 = bit.and(bitmap,reserved)
+  reserved_ok:bool = compare.eq(resbits,reserved)
+  branch reserved_ok counts(value,bitmap) bad()
+block counts(cv:u64,cb:u64)
+  c16:u64 = const() {"value":16}
+  c20:u64 = const() {"value":20}
+  nibble:u64 = const() {"value":15}
+  s0:u64 = int.shr.checked(cv,c16)
+  s1:u64 = int.shr.checked(cv,c20)
+  count0:u64 = bit.and(s0,nibble)
+  count1:u64 = bit.and(s1,nibble)
+  c0:u64 = const() {"value":0}
+  jump tally(cb,count0,count1,c0,c0,c0)
+block tally(tb:u64,tc0:u64,tc1:u64,ti:u64,tf0:u64,tf1:u64)
+  t16:u64 = const() {"value":16}
+  more:bool = compare.lt(ti,t16)
+  branch more step(tb,tc0,tc1,ti,tf0,tf1) check(tc0,tc1,tf0,tf1)
+block step(sb:u64,sc0:u64,sc1:u64,si:u64,sf0:u64,sf1:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  bit:u64 = int.shl.checked(one,si)
+  selected:u64 = bit.and(sb,bit)
+  clear:bool = compare.eq(selected,zero)
+  first:bool = compare.lt(si,eight)
+  second:bool = compare.ge(si,eight)
+  add0:bool = bool.and(clear,first)
+  add1:bool = bool.and(clear,second)
+  delta0:u64 = select(add0,one,zero)
+  delta1:u64 = select(add1,one,zero)
+  next0:u64 = int.add.wrap(sf0,delta0)
+  next1:u64 = int.add.wrap(sf1,delta1)
+  next_index:u64 = int.add.wrap(si,one)
+  jump tally(sb,sc0,sc1,next_index,next0,next1)
+block check(kc0:u64,kc1:u64,kf0:u64,kf1:u64)
+  matches0:bool = compare.eq(kc0,kf0)
+  matches1:bool = compare.eq(kc1,kf1)
+  ok:bool = bool.and(matches0,matches1)
+  ret(ok)
+block bad()
+  no:bool = const() {"value":false}
+  ret(no)
+end

@@ -1,0 +1,27 @@
+# Bounded actual atomic PMM lease-caller composition
+
+This candidate is a native HIA caller of the preceding atomic two-zone PMM owner, not a test-language substitute for that owner. The composed HIA source retains the entire original body with exactly one function-name change. The native gate recompiles both using the qualified kernel-tlb compiler and proves that the standalone core's complete 9,366-byte internal machine text occurs exactly once and byte-for-byte unchanged in the composed object's text. The ordinary linked object preserves that text.
+
+## API and trust boundary
+
+The SysV entry is `f0(owner, bytes, operation, address, credential, cancel) -> u64`. The resident 176-byte 8-byte-aligned envelope consists of one try-lock word (initially 0), the exact preceding four-word packed owner, an incarnation word (1..4,095), and sixteen slot credentials (initially zero). The caller supplies valid, resident, exclusively initialized memory, stable immutable geometry, and disjoint ownership of that owner. No direct core invocation or other writer is allowed while this envelope is active. A scalar pointer does not establish address-space provenance.
+
+Success status is zero in return bits 52–63; the low 52 bits hold a physical address, credential, or new incarnation per operation. Error payload is zero. Operation 2 queries a next claim credential; operation 0 claims with that exact frozen credential and zero address; operation 1 releases with the exact currently registered nonzero credential and physical address; operation 3 recovers a drained owner using its expected current incarnation as the argument. Credential is (12-bit incarnation << 40) | 40-bit claim epoch. It is a non-reused generation value, **not a cryptographic secret or proof of external caller identity**. The trusted caller must still own the live credential and establish actual RAM/page/TLB/DMA lifecycle authority. Old credentials cannot release newly allocated slots inside this tested envelope.
+
+Status 2 invalid request, 4 invalid owner/metadata, 5 no space, 6 invalid release address, 7 retryable lock contention (or live recovery refusal), 8 epoch or incarnation exhaustion, 9 stale/mismatched credential, 10 pre-cancelled. Envelope geometry and request fields precede immutable cancel=1; cancellation is an explicit pre-call gate, not asynchronous cancellation/rollback. Query/claim/release/recover share one real x86 CAS try-lock. A contending caller may retry the same valid release; a stale claim credential must requery (not silently substitute a new token). Mutation is done under the acquired lock, including the original packed core and token roster. If an impossible under-contract internal publication CAS loses, the routine fails closed and leaves the lock held; external quiescence investigation is required. There is no implicit crash repair.
+
+Every operation checks the existing original packed-counter/reserve predicate, the immutable geometry and incarnation, token presence/range on each nonreserved occupied slot, zero credentials elsewhere, uniqueness, and remaining epoch release budget. With L live slots and epoch E, MAX-E must be at least L; new claims require MAX-E >= L+2 (claim and all outstanding releases). Thus an admitted owner can drain without exhausting the core's epoch. Recovery only after all live slots drain, only at the expected current incarnation, resets the packed epoch and increments incarnation; incarnation wrap is refused. Reset under this exclusive lock is **not** general recovery after an interruption, fault, or crash. No old generation can be recycled by the tested drained recovery.
+
+## Reproduce exact native qualification
+
+```sh
+python3 -I -S -B tools/author_pmm_atomic_dual_lease_v1.py
+python3 -I -S -B tests/pmm_atomic_dual_lease_v1_run.py \
+  --kernel-compiler-dir "$KERNEL_COMPILER_DIR" --output "$EVIDENCE"
+```
+
+Both source modules are compiled twice under empty PATH with no undefined symbols or relocations; complete linked text is unchanged. Nine exact decoded lock CMPXCHG instructions are checked. Independent stack measurement observes a 12,056-byte raw native call bound, 40,288 bytes under the retained three-call-plus-reserve 65,536-byte host gate. A real 16-KiB kernel/call-chain/interrupt stack qualification remains HOLD.
+
+The actual lifecycle differential exercises frozen duplicate claim credentials, wrong/stale release credentials, reallocation, cancelled calls, lock busy, drained generation reset, over-near epoch rejection and complete draining at epoch MAX, incarnation exhaustion and malformed rosters. The original native core is also called independently for every routed valid claim/release and projected state compared. Separately compiled no-store and stale-release-check deletion mutants actually produce incorrect state and are refused by the independent observer.
+
+Three real 32-pthread campaigns repeat frozen-query races, simultaneous claim/release, same-address stale release, pre-cancel and drained recovery, with full packed state, token roster and guard checks. Contention BUSY is recorded as such and the monitor uses bounded retries; stale claims are explicitly distinguished. Large BUSY counts reflect a serialized test owner, not a high-throughput or fair allocator. The original full Linux allocator, real caller authentication, physical page lifecycle, crash recovery, interrupt/SMP kernel integration and production readiness are unchanged and remain HOLD.
