@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Original kstrtoll host streams: complete lossless archive
+
+The ordinary qualification at `720b88c9f486183ae1291aada64db38d86a191cb` retained 102,112 host returns and 102,112 saved verifications. Its two pending original host JSONL streams are now fully preserved: **139,792,568 original bytes → 1,514,896 XZ bytes**. The reviewed archive job fully decompressed both streams and required their original SHA256, lengths, newline counts and final-newline state. All 25 fixed-version transfer pages and the actual binary-create responses are retained; read-back text page capsules reconstruct every compressed byte. Source mode and version stayed unchanged. All 13 original job durable files and complete 312-byte stdout/empty stderr are included.
+
+See [archive manifest](../validation/native-linux-kstrtoll-v1-20261223/ordinary-native-r1/raw-xz-r1/manifest.json), [root review](../validation/native-linux-kstrtoll-v1-20261223/ordinary-native-r1/raw-xz-r1/root-final-review.json) and [exact publication rows](../validation/native-linux-kstrtoll-v1-20261223/ordinary-native-r1/raw-xz-r1/rowmap.json). The connector's binary GET limitation remains explicit; complete recovery is available through the retained text page capsules. Auxiliary compiler/gate/decoder transfer is still pending. The source/native suites were not rerun. The 659 source families, 422 syscall obligations, 17 whole-system gates, default-runtime integration and guest acceptance retain their previous status.
+
 ## Ordinary kstrtoll native qualification: 102,112 calls and saved returns
 
 The [signed ordinary native campaign](../validation/native-linux-kstrtoll-v1-20261223/ordinary-native-r1/README.md) completed two HIA subject compilations, the original ordinary admission gate, and **102,112 native returns** from 12,764 cases at eight offsets. One sealed library load compared **18,345,960 bytes** across complete captured input, signed output and guard regions. Saved verification rechecked every return with zero new compiler, decoder, library load or subject call.
