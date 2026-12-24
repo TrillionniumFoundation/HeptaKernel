@@ -1,0 +1,310 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_x86_pgprot_map_init_v1,native_linux_x86_pgprot_map_encrypt_v1,native_linux_x86_vm_get_page_prot_v1)
+fn native_linux_x86_pgprot_map_init_v1(map:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(map:mutbuf)
+  len:usize = buffer.len(map)
+  extent:usize = const() {"value":128}
+  good:bool = compare.eq(len,extent)
+  branch good begin(map) invalid()
+block begin(b_map:mutbuf)
+  zero:u64 = const() {"value":0}
+  jump loop(b_map,zero)
+block loop(l_map:mutbuf,l_index:u64)
+  count:u64 = const() {"value":16}
+  more:bool = compare.lt(l_index,count)
+  branch more write(l_map,l_index) done()
+block write(w_map:mutbuf,w_index:u64)
+  base:u64 = call(w_index) {"function":"pgprot_base"}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(w_index,eight)
+  stored:u64 = call(w_map,offset,base) {"function":"pgprot_store"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(w_index,one)
+  jump loop(w_map,next)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  errno:u64 = const() {"value":18446744073709551594}
+  ret(errno)
+end
+fn pgprot_base(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  access_mask:u64 = const() {"value":7}
+  access:u64 = bit.and(index,access_mask)
+  zero:u64 = const() {"value":0}
+  no_access:bool = compare.eq(access,zero)
+  branch no_access none() writable(index)
+block none()
+  none_word:u64 = const() {"value":288}
+  ret(none_word)
+block writable(w_index:u64)
+  write_shared:u64 = const() {"value":10}
+  ws_bits:u64 = bit.and(w_index,write_shared)
+  shared_write:bool = compare.eq(ws_bits,write_shared)
+  branch shared_write shared(w_index) private(w_index)
+block shared(s_index:u64)
+  s_base:u64 = const() {"value":39}
+  jump execute(s_index,s_base)
+block private(p_index:u64)
+  p_base:u64 = const() {"value":37}
+  jump execute(p_index,p_base)
+block execute(e_index:u64,e_base:u64)
+  exec_bit:u64 = const() {"value":4}
+  exec_bits:u64 = bit.and(e_index,exec_bit)
+  no_exec:bool = compare.ne(exec_bits,exec_bit)
+  branch no_exec nx(e_base) done(e_base)
+block nx(n_base:u64)
+  nx_bit:u64 = const() {"value":9223372036854775808}
+  nx_word:u64 = bit.or(n_base,nx_bit)
+  jump done(nx_word)
+block done(d_word:u64)
+  ret(d_word)
+end
+fn native_linux_x86_pgprot_map_encrypt_v1(raw_vendor:u64,sev_status:u64,cc_mask:u64,map:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(raw_vendor:u64,sev_status:u64,cc_mask:u64,map:mutbuf)
+  len:usize = buffer.len(map)
+  extent:usize = const() {"value":128}
+  good:bool = compare.eq(len,extent)
+  branch good vendor(raw_vendor,sev_status,cc_mask,map) invalid()
+block vendor(v_raw:u64,v_sev:u64,v_mask:u64,v_map:mutbuf)
+  u32mask:u64 = const() {"value":4294967295}
+  v_vendor:u64 = bit.and(v_raw,u32mask)
+  amd:u64 = const() {"value":1}
+  is_amd:bool = compare.eq(v_vendor,amd)
+  branch is_amd amd_mode(v_sev,v_mask,v_map) intel_mode(v_vendor,v_mask,v_map)
+block amd_mode(a_sev:u64,a_mask:u64,a_map:mutbuf)
+  vtom_bit:u64 = const() {"value":8}
+  vtom:u64 = bit.and(a_sev,vtom_bit)
+  a_clear:bool = compare.eq(vtom,vtom_bit)
+  branch a_clear clear(a_mask,a_map) set(a_mask,a_map)
+block intel_mode(i_vendor:u64,i_mask:u64,i_map:mutbuf)
+  intel:u64 = const() {"value":2}
+  is_intel:bool = compare.eq(i_vendor,intel)
+  branch is_intel clear(i_mask,i_map) done()
+block clear(c_mask:u64,c_map:mutbuf)
+  full_ones:u64 = const() {"value":18446744073709551615}
+  keep:u64 = bit.xor(c_mask,full_ones)
+  c_zero:u64 = const() {"value":0}
+  jump loop(c_map,keep,c_zero,c_zero)
+block set(s_mask:u64,s_map:mutbuf)
+  s_keep:u64 = const() {"value":18446744073709551615}
+  s_zero:u64 = const() {"value":0}
+  jump loop(s_map,s_keep,s_mask,s_zero)
+block loop(l_map:mutbuf,l_keep:u64,l_set:u64,l_index:u64)
+  count:u64 = const() {"value":16}
+  more:bool = compare.lt(l_index,count)
+  branch more update(l_map,l_keep,l_set,l_index) done()
+block update(u_map:mutbuf,u_keep:u64,u_set:u64,u_index:u64)
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(u_index,eight)
+  offset_size:usize = int.cast(offset) {"mode":"wrap"}
+  update_extent:usize = const() {"value":8}
+  view:readbuf = borrow.read_range(u_map,offset_size,update_extent)
+  read_zero:usize = const() {"value":0}
+  prev:u64 = call(view,read_zero) {"function":"pgprot_read"}
+  _ = loan.end(view)
+  kept:u64 = bit.and(prev,u_keep)
+  final_word:u64 = bit.or(kept,u_set)
+  stored:u64 = call(u_map,offset,final_word) {"function":"pgprot_store"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(u_index,one)
+  jump loop(u_map,u_keep,u_set,next)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  errno:u64 = const() {"value":18446744073709551594}
+  ret(errno)
+end
+fn native_linux_x86_vm_get_page_prot_v1(snapshot:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(snapshot:readbuf,output:mutbuf)
+  in_len:usize = buffer.len(snapshot)
+  in_extent:usize = const() {"value":168}
+  in_ok:bool = compare.eq(in_len,in_extent)
+  branch in_ok out_shape(snapshot,output) invalid()
+block out_shape(o_snapshot:readbuf,o_output:mutbuf)
+  out_len:usize = buffer.len(o_output)
+  out_extent:usize = const() {"value":8}
+  out_ok:bool = compare.eq(out_len,out_extent)
+  branch out_ok config(o_snapshot,o_output) invalid()
+block config(c_snapshot:readbuf,c_output:mutbuf)
+  pkey_offset:usize = const() {"value":152}
+  pkey:u64 = call(c_snapshot,pkey_offset) {"function":"pgprot_read"}
+  sme_offset:usize = const() {"value":160}
+  sme_config:u64 = call(c_snapshot,sme_offset) {"function":"pgprot_read"}
+  one:u64 = const() {"value":1}
+  pkey_valid:bool = compare.le(pkey,one)
+  sme_valid:bool = compare.le(sme_config,one)
+  config_valid:bool = bool.and(pkey_valid,sme_valid)
+  branch config_valid select(c_snapshot,c_output,pkey,sme_config) invalid()
+block select(s_snapshot:readbuf,s_output:mutbuf,s_pkey:u64,s_sme:u64)
+  flags_offset:usize = const() {"value":128}
+  flags:u64 = call(s_snapshot,flags_offset) {"function":"pgprot_read"}
+  map_mask:u64 = const() {"value":15}
+  index:u64 = bit.and(flags,map_mask)
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(index,eight)
+  map_offset:usize = int.cast(offset) {"mode":"wrap"}
+  base:u64 = call(s_snapshot,map_offset) {"function":"pgprot_read"}
+  pkey_one:u64 = const() {"value":1}
+  pkey_on:bool = compare.eq(s_pkey,pkey_one)
+  branch pkey_on key(s_snapshot,s_output,s_sme,flags,base) sme(s_snapshot,s_output,s_sme,base)
+block key(k_snapshot:readbuf,k_output:mutbuf,k_sme:u64,k_flags:u64,k_base:u64)
+  vm_pkey_shift:u64 = const() {"value":32}
+  shift_flags:u64 = int.shr.checked(k_flags,vm_pkey_shift)
+  key_mask:u64 = const() {"value":15}
+  key_bits:u64 = bit.and(shift_flags,key_mask)
+  pte_pkey_shift:u64 = const() {"value":59}
+  key_word:u64 = int.shl.checked(key_bits,pte_pkey_shift)
+  with_key:u64 = bit.or(k_base,key_word)
+  jump sme(k_snapshot,k_output,k_sme,with_key)
+block sme(m_snapshot:readbuf,m_output:mutbuf,m_config:u64,m_base:u64)
+  sme_one:u64 = const() {"value":1}
+  sme_on:bool = compare.eq(m_config,sme_one)
+  branch sme_on with_sme(m_snapshot,m_output,m_base) present(m_snapshot,m_output,m_base)
+block with_sme(w_snapshot:readbuf,w_output:mutbuf,w_base:u64)
+  sme_mask_offset:usize = const() {"value":136}
+  sme_mask:u64 = call(w_snapshot,sme_mask_offset) {"function":"pgprot_read"}
+  encrypted:u64 = bit.or(w_base,sme_mask)
+  jump present(w_snapshot,w_output,encrypted)
+block present(p_snapshot:readbuf,p_output:mutbuf,p_word:u64)
+  present_bit:u64 = const() {"value":1}
+  present_bits:u64 = bit.and(p_word,present_bit)
+  is_present:bool = compare.eq(present_bits,present_bit)
+  branch is_present mask(p_snapshot,p_output,p_word) publish(p_output,p_word)
+block mask(mask_snapshot:readbuf,mask_output:mutbuf,mask_word:u64)
+  supported_offset:usize = const() {"value":144}
+  supported:u64 = call(mask_snapshot,supported_offset) {"function":"pgprot_read"}
+  masked:u64 = bit.and(mask_word,supported)
+  jump publish(mask_output,masked)
+block publish(pub_output:mutbuf,pub_word:u64)
+  zero:u64 = const() {"value":0}
+  written:u64 = call(pub_output,zero,pub_word) {"function":"pgprot_store"}
+  ret(written)
+block invalid()
+  errno:u64 = const() {"value":18446744073709551594}
+  ret(errno)
+end
+fn pgprot_read(input:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:usize)
+  read_initial:u64 = const() {"value":0}
+  read_delta_0:usize = const() {"value":0}
+  read_addr_0:usize = int.add.wrap(offset,read_delta_0)
+  read_octet_0:u8 = buffer.load(input,read_addr_0)
+  read_word_0:u64 = int.cast(read_octet_0) {"mode":"wrap"}
+  read_shift_0:u64 = const() {"value":0}
+  read_limb_0:u64 = int.shl.checked(read_word_0,read_shift_0)
+  read_value_0:u64 = bit.or(read_initial,read_limb_0)
+  read_delta_1:usize = const() {"value":1}
+  read_addr_1:usize = int.add.wrap(offset,read_delta_1)
+  read_octet_1:u8 = buffer.load(input,read_addr_1)
+  read_word_1:u64 = int.cast(read_octet_1) {"mode":"wrap"}
+  read_shift_1:u64 = const() {"value":8}
+  read_limb_1:u64 = int.shl.checked(read_word_1,read_shift_1)
+  read_value_1:u64 = bit.or(read_value_0,read_limb_1)
+  read_delta_2:usize = const() {"value":2}
+  read_addr_2:usize = int.add.wrap(offset,read_delta_2)
+  read_octet_2:u8 = buffer.load(input,read_addr_2)
+  read_word_2:u64 = int.cast(read_octet_2) {"mode":"wrap"}
+  read_shift_2:u64 = const() {"value":16}
+  read_limb_2:u64 = int.shl.checked(read_word_2,read_shift_2)
+  read_value_2:u64 = bit.or(read_value_1,read_limb_2)
+  read_delta_3:usize = const() {"value":3}
+  read_addr_3:usize = int.add.wrap(offset,read_delta_3)
+  read_octet_3:u8 = buffer.load(input,read_addr_3)
+  read_word_3:u64 = int.cast(read_octet_3) {"mode":"wrap"}
+  read_shift_3:u64 = const() {"value":24}
+  read_limb_3:u64 = int.shl.checked(read_word_3,read_shift_3)
+  read_value_3:u64 = bit.or(read_value_2,read_limb_3)
+  read_delta_4:usize = const() {"value":4}
+  read_addr_4:usize = int.add.wrap(offset,read_delta_4)
+  read_octet_4:u8 = buffer.load(input,read_addr_4)
+  read_word_4:u64 = int.cast(read_octet_4) {"mode":"wrap"}
+  read_shift_4:u64 = const() {"value":32}
+  read_limb_4:u64 = int.shl.checked(read_word_4,read_shift_4)
+  read_value_4:u64 = bit.or(read_value_3,read_limb_4)
+  read_delta_5:usize = const() {"value":5}
+  read_addr_5:usize = int.add.wrap(offset,read_delta_5)
+  read_octet_5:u8 = buffer.load(input,read_addr_5)
+  read_word_5:u64 = int.cast(read_octet_5) {"mode":"wrap"}
+  read_shift_5:u64 = const() {"value":40}
+  read_limb_5:u64 = int.shl.checked(read_word_5,read_shift_5)
+  read_value_5:u64 = bit.or(read_value_4,read_limb_5)
+  read_delta_6:usize = const() {"value":6}
+  read_addr_6:usize = int.add.wrap(offset,read_delta_6)
+  read_octet_6:u8 = buffer.load(input,read_addr_6)
+  read_word_6:u64 = int.cast(read_octet_6) {"mode":"wrap"}
+  read_shift_6:u64 = const() {"value":48}
+  read_limb_6:u64 = int.shl.checked(read_word_6,read_shift_6)
+  read_value_6:u64 = bit.or(read_value_5,read_limb_6)
+  read_delta_7:usize = const() {"value":7}
+  read_addr_7:usize = int.add.wrap(offset,read_delta_7)
+  read_octet_7:u8 = buffer.load(input,read_addr_7)
+  read_word_7:u64 = int.cast(read_octet_7) {"mode":"wrap"}
+  read_shift_7:u64 = const() {"value":56}
+  read_limb_7:u64 = int.shl.checked(read_word_7,read_shift_7)
+  read_value_7:u64 = bit.or(read_value_6,read_limb_7)
+  ret(read_value_7)
+end
+fn pgprot_store(output:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  store_delta_0:u64 = const() {"value":0}
+  store_offset_0:u64 = int.add.wrap(offset,store_delta_0)
+  store_addr_0:usize = int.cast(store_offset_0) {"mode":"wrap"}
+  store_shift_0:u64 = const() {"value":0}
+  store_limb_0:u64 = int.shr.checked(value,store_shift_0)
+  store_octet_0:u8 = int.cast(store_limb_0) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_0,store_octet_0)
+  store_delta_1:u64 = const() {"value":1}
+  store_offset_1:u64 = int.add.wrap(offset,store_delta_1)
+  store_addr_1:usize = int.cast(store_offset_1) {"mode":"wrap"}
+  store_shift_1:u64 = const() {"value":8}
+  store_limb_1:u64 = int.shr.checked(value,store_shift_1)
+  store_octet_1:u8 = int.cast(store_limb_1) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_1,store_octet_1)
+  store_delta_2:u64 = const() {"value":2}
+  store_offset_2:u64 = int.add.wrap(offset,store_delta_2)
+  store_addr_2:usize = int.cast(store_offset_2) {"mode":"wrap"}
+  store_shift_2:u64 = const() {"value":16}
+  store_limb_2:u64 = int.shr.checked(value,store_shift_2)
+  store_octet_2:u8 = int.cast(store_limb_2) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_2,store_octet_2)
+  store_delta_3:u64 = const() {"value":3}
+  store_offset_3:u64 = int.add.wrap(offset,store_delta_3)
+  store_addr_3:usize = int.cast(store_offset_3) {"mode":"wrap"}
+  store_shift_3:u64 = const() {"value":24}
+  store_limb_3:u64 = int.shr.checked(value,store_shift_3)
+  store_octet_3:u8 = int.cast(store_limb_3) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_3,store_octet_3)
+  store_delta_4:u64 = const() {"value":4}
+  store_offset_4:u64 = int.add.wrap(offset,store_delta_4)
+  store_addr_4:usize = int.cast(store_offset_4) {"mode":"wrap"}
+  store_shift_4:u64 = const() {"value":32}
+  store_limb_4:u64 = int.shr.checked(value,store_shift_4)
+  store_octet_4:u8 = int.cast(store_limb_4) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_4,store_octet_4)
+  store_delta_5:u64 = const() {"value":5}
+  store_offset_5:u64 = int.add.wrap(offset,store_delta_5)
+  store_addr_5:usize = int.cast(store_offset_5) {"mode":"wrap"}
+  store_shift_5:u64 = const() {"value":40}
+  store_limb_5:u64 = int.shr.checked(value,store_shift_5)
+  store_octet_5:u8 = int.cast(store_limb_5) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_5,store_octet_5)
+  store_delta_6:u64 = const() {"value":6}
+  store_offset_6:u64 = int.add.wrap(offset,store_delta_6)
+  store_addr_6:usize = int.cast(store_offset_6) {"mode":"wrap"}
+  store_shift_6:u64 = const() {"value":48}
+  store_limb_6:u64 = int.shr.checked(value,store_shift_6)
+  store_octet_6:u8 = int.cast(store_limb_6) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_6,store_octet_6)
+  store_delta_7:u64 = const() {"value":7}
+  store_offset_7:u64 = int.add.wrap(offset,store_delta_7)
+  store_addr_7:usize = int.cast(store_offset_7) {"mode":"wrap"}
+  store_shift_7:u64 = const() {"value":56}
+  store_limb_7:u64 = int.shr.checked(value,store_shift_7)
+  store_octet_7:u8 = int.cast(store_limb_7) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_7,store_octet_7)
+  store_zero:u64 = const() {"value":0}
+  ret(store_zero)
+end
