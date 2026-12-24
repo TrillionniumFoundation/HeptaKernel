@@ -1,0 +1,221 @@
+{
+  "VM_calls": 0,
+  "actual_private_functions": [
+    {
+      "identity": {
+        "bytes": 130,
+        "git_blob": "f00b7bbcc0704738f0a57dc37c6ca8398bd4edea",
+        "mode": 420,
+        "sha256": "4698dbc8c5ba06b7d8292f310cffa4ddabd911146c442d233df684da0244dc85"
+      },
+      "name": "guard",
+      "source": "def guard(index, side, length):\n    return bytes((101 + index * 19 + side * 73 + offset * 31) & 255 for offset in range(length))\n\n"
+    },
+    {
+      "identity": {
+        "bytes": 158,
+        "git_blob": "60a4cf95f06ed8d1ee047986632f40e31b745722",
+        "mode": 420,
+        "sha256": "5e163fb21bf5418eb9461113042447bdf108e052249cbd2a9e128899cd491026"
+      },
+      "name": "encoded_arguments",
+      "source": "def encoded_arguments(arguments):\n    return [{\"word\": value} if isinstance(value, int) else {\"hex\": bytes(value).hex()}\n            for value in arguments]\n\n"
+    },
+    {
+      "identity": {
+        "bytes": 2030,
+        "git_blob": "60b769b4506d8764680aad5370ea606a5dba4dd4",
+        "mode": 420,
+        "sha256": "cba218390bbaf6e5dd07f6e109322282b58d3dd50969a6c030ce9549e69c0b02"
+      },
+      "name": "validate_observation",
+      "source": "def validate_observation(case, alignment, observation, subject):\n    assert observation[\"id\"] == case[\"id\"] and observation[\"entry\"] == case[\"entry\"]\n    assert type(observation[\"alignment\"]) is int and observation[\"alignment\"] == alignment\n    assert observation[\"arguments\"] == encoded_arguments(case[\"args\"])\n    expected_result, expected_args = subject[\"cases\"].expected(case)\n    assert type(observation[\"result\"]) is int and observation[\"result\"] == expected_result\n    expected_indices = [index for index, value in enumerate(case[\"args\"]) if not isinstance(value, int)]\n    roots = observation[\"roots\"]\n    assert type(roots) is list\n    assert all(type(row) is dict for row in roots)\n    assert all(set(row) == {\"index\", \"allocation_address\", \"address\", \"before_hex\", \"after_hex\"}\n               for row in roots)\n    assert all(type(row[\"index\"]) is int for row in roots)\n    assert all(type(row[\"before_hex\"]) is str and type(row[\"after_hex\"]) is str for row in roots)\n    assert [row[\"index\"] for row in roots] == expected_indices\n    spans = []\n    total = 0\n    for row in roots:\n        index = row[\"index\"]\n        initial = bytes(case[\"args\"][index])\n        expected = bytes(expected_args[index])\n        prefix, suffix = guard(index, 0, GUARD + alignment), guard(index, 1, GUARD)\n        assert row[\"before_hex\"] == (prefix + initial + suffix).hex()\n        assert row[\"after_hex\"] == (prefix + expected + suffix).hex()\n        assert type(row[\"allocation_address\"]) is int and 0 < row[\"allocation_address\"] < (1 << 64)\n        assert type(row[\"address\"]) is int and row[\"address\"] == row[\"allocation_address\"] + len(prefix)\n        assert row[\"address\"] % 8 == alignment\n        end = row[\"allocation_address\"] + len(prefix) + len(initial) + len(suffix)\n        assert end < (1 << 64)\n        spans.append((row[\"allocation_address\"], end))\n        total += len(prefix) + len(expected) + len(suffix)\n    spans.sort()\n    assert all(left[1] <= right[0] for left, right in zip(spans, spans[1:]))\n    return total\n\n"
+    }
+  ],
+  "call_reasoning": "validate_observation directly calls encoded_arguments. R2's selected three-function AST rejected that name; the sole R3 addition permits exactly the already-selected function. Every remaining Name/Attribute call in the full selected functions is already covered by the unchanged allowlist and restricted builtins. No new module imports or project functions were executed by this peer.",
+  "checks": [
+    {
+      "name": "single_edit",
+      "pass": true
+    },
+    {
+      "name": "exact_old_position",
+      "pass": true
+    },
+    {
+      "name": "complete_forward",
+      "pass": true
+    },
+    {
+      "name": "complete_reverse",
+      "pass": true
+    },
+    {
+      "name": "only_encoded_arguments_added",
+      "pass": true
+    },
+    {
+      "name": "all17_methods_full_tail_identical",
+      "pass": true
+    },
+    {
+      "name": "17_distinct_methods",
+      "pass": true
+    },
+    {
+      "name": "existing_three_functions_selected",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:bytes",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:range",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:isinstance",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:enumerate",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:encoded_arguments",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:type",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:set",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:all",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:len",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:zip",
+      "pass": true
+    },
+    {
+      "name": "allowed_name:guard",
+      "pass": true
+    },
+    {
+      "name": "actual_private_calls_encoded_arguments",
+      "pass": true
+    },
+    {
+      "name": "no_full_module_exec_in_helper",
+      "pass": true
+    },
+    {
+      "name": "fixed_namespace_assertion",
+      "pass": true
+    },
+    {
+      "name": "strict_roots_exact_list",
+      "pass": true
+    },
+    {
+      "name": "strict_root_integer_indices",
+      "pass": true
+    }
+  ],
+  "exact_delta": {
+    "current_controls": {
+      "bytes": 56854,
+      "git_blob": "fa4723c31f4acf6ed7491b9df839c8cac9611a48",
+      "mode": 420,
+      "sha256": "66969f9d378ddfb1ebf5b78480dec7af8df541ccd2d83f2ba8d2ab4ddf84ad24"
+    },
+    "edits": [
+      {
+        "label": "allow the existing pure encoded_arguments call in the three-function AST extraction",
+        "new": "\"bytes\", \"range\", \"isinstance\", \"enumerate\", \"encoded_arguments\", \"type\",\n",
+        "old": "\"bytes\", \"range\", \"isinstance\", \"enumerate\", \"type\",\n",
+        "position": 13272
+      }
+    ],
+    "full_unsigned_parent_inverse": "8e2c6d3a8d02d82d66235677d8c371f3df5e158f",
+    "guide_explanation": "The frozen guide describes R1/R2 derivation and is unchanged. R3 adds only encoded_arguments to the extraction call allowlist; total controls derivation now has29 edits. No R2 or R3 process has run.",
+    "guide_retained_r2_candidate_time": "bf760ec4bf937e2ed9d0aed490457fc71f97516b",
+    "new_native_calls": 0,
+    "new_processes": 0,
+    "new_tests": 0,
+    "new_vm_calls": 0,
+    "original17_methods_and_class_tail_byte_equal": true,
+    "other32_physical_source_texts_and_four_identities_byte_equal": true,
+    "parent_controls": {
+      "bytes": 56833,
+      "git_blob": "b2b65c36d8069d7587fcb034bcc86df30e96d11c",
+      "mode": 420,
+      "sha256": "2a821a27a4a51db44469ed44325950fe583b493c4c1f54e0b9aec11d3f01e6cb"
+    },
+    "parent_packet": "431020b99367a7b550d64562124fb4460c3b7b82",
+    "private_runner_unchanged": "40ac361c835ffbc1a0072f15c5f184b3f70674a4",
+    "root_static_finding": "de84c48853b713a3c134981daf6d0989c8c9762f",
+    "schema": "heptakernel.kstrtobool-native-adapter-r2-r3-revision.v1",
+    "status": "UNEXECUTED_NARROW_ALLOWLIST_CORRECTION"
+  },
+  "helper": {
+    "identity": {
+      "bytes": 1723,
+      "git_blob": "bdcca3c43e8d99c48dde58a13f08cc47387913a4",
+      "mode": 420,
+      "sha256": "4866864c953814bd28dc4471bea293930001fab87c840d71ae8f07d42a89d191"
+    },
+    "source": "def private_json_functions(source):\n    \"\"\"Compile only three complete pinned pure functions, never the runner module.\"\"\"\n    names = (\"guard\", \"encoded_arguments\", \"validate_observation\")\n    tree = ast.parse(source)\n    selected = []\n    for name in names:\n        found = [node for node in tree.body\n                 if isinstance(node, ast.FunctionDef) and node.name == name]\n        assert len(found) == 1\n        selected.append(deepcopy(found[0]))\n    pure = ast.Module(body=selected, type_ignores=[])\n    for node in ast.walk(pure):\n        assert not isinstance(node, (ast.Import, ast.ImportFrom, ast.Global, ast.Nonlocal,\n                                     ast.AsyncFunctionDef, ast.Await, ast.Yield, ast.YieldFrom))\n        if isinstance(node, ast.Call):\n            if isinstance(node.func, ast.Name):\n                assert node.func.id in {\"bytes\", \"range\", \"isinstance\", \"enumerate\", \"encoded_arguments\", \"type\",\n                                        \"set\", \"all\", \"len\", \"zip\", \"guard\"}\n            else:\n                assert isinstance(node.func, ast.Attribute)\n                assert node.func.attr in {\"expected\", \"hex\", \"sort\", \"append\"}\n    safe = {\"bytes\": bytes, \"range\": range, \"isinstance\": isinstance, \"enumerate\": enumerate,\n            \"type\": type, \"set\": set, \"all\": all, \"len\": len, \"zip\": zip, \"int\": int,\n            \"list\": list, \"dict\": dict, \"str\": str, \"AssertionError\": AssertionError}\n    namespace = {\"__builtins__\": safe, \"GUARD\": 32}\n    exec(compile(ast.fix_missing_locations(pure), __file__, \"exec\"), namespace)\n    assert set(namespace) == {\"__builtins__\", \"GUARD\", *names}\n    assert namespace[\"__builtins__\"] is safe\n    return tuple(namespace[name] for name in names)\n\n"
+  },
+  "identities": {
+    "delta": {
+      "bytes": 1687,
+      "git_blob": "1ded2aceb43d24b4e662f0592c3ad7bc1d8ec85d",
+      "mode": 420,
+      "sha256": "73f7fed7c6743d442abcc455ae703c030f507be9ac48e6c32fec493b636ba9a0"
+    },
+    "private": {
+      "bytes": 55088,
+      "git_blob": "40ac361c835ffbc1a0072f15c5f184b3f70674a4",
+      "mode": 420,
+      "sha256": "069f6b85aa205d9850982363cdaf00895a5a37827d5696c65ff27d0ba442e7b3"
+    },
+    "r2-controls": {
+      "bytes": 56833,
+      "git_blob": "b2b65c36d8069d7587fcb034bcc86df30e96d11c",
+      "mode": 420,
+      "sha256": "2a821a27a4a51db44469ed44325950fe583b493c4c1f54e0b9aec11d3f01e6cb"
+    },
+    "r3-controls": {
+      "bytes": 56854,
+      "git_blob": "fa4723c31f4acf6ed7491b9df839c8cac9611a48",
+      "mode": 420,
+      "sha256": "66969f9d378ddfb1ebf5b78480dec7af8df541ccd2d83f2ba8d2ab4ddf84ad24"
+    }
+  },
+  "limitations": [
+    "All original17 methods remain byte-identical to R2; these are still planned controls, not results supplied by this peer.",
+    "This peer does not upgrade unreviewed outer requests or unrelated scalar component argument schemas.",
+    "The initial text extractor displayed class tail/decorator text; the bounded reader was corrected to stop at top-level def/class/decorator/if-main. Original full Git responses are preserved."
+  ],
+  "native_calls": 0,
+  "processes_started": 0,
+  "project_executions": 0,
+  "reader_diagnostic": {
+    "initial_boundary": "looked only for following top-level def; helper is followed by class, so output extended through class and tool display truncated",
+    "project_executions": 0,
+    "resolution": "bounded at next top-level def/class/if-main; full raw Git responses were retained throughout"
+  },
+  "result": "PASS_STATIC_NARROW_REVISION",
+  "schema": "heptakernel.kstrtobool-adapter-r3-narrow-peer.v1",
+  "scope": "Only the exact R2 to R3 call-allowlist edit and its three full pinned pure functions were independently read. Not an outer/execution authorization and not a complete generic-observer schema qualification."
+}

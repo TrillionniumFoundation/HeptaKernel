@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Boolean prefix native adapter: R3 SOURCE17 completed
+
+The [R3 source result](../validation/native-linux-kstrtobool-native-adapter-20261223/source-r3/README.md) records 17 passing controls, all 33 frozen physical inputs, 32 functional read paths and four loaded modules. Its complete original report, 13 durable process records, before/after identities, issued requests and inner logs are retained. The root independently checked all 17 method outcomes and every measured source identity before publication.
+
+This increments the adapter and its exact-type, full-root pure JSON checks. The existing Boolean SOURCE16 and HIA VM were not rerun; no compiler, decoder, gate, subject load/call or guest ran. The 16 source changes include 14 additions and two same-value Linux-commit metadata aliases. Seventeen historical source files remain unchanged. Shared production registration and every whole-system gate, syscall and source-family status remain unchanged.
+
+All four original JSONL streams are identified in [raw-pending.json](../validation/native-linux-kstrtobool-native-adapter-20261223/source-r3/raw-pending.json): 528,416 matrix, 440 literal, 32 refusal and 1,603 private JSON records, totaling 480,540,709 bytes. Their full metadata matches the original source report; full body transfer is pending. Ordinary native build/run/saved verification requires its own execution evidence.
+
 ## Hweight R3 original domain stream: standalone transfer recovered
 
 All 624 original domain/property observations (76,168 bytes) are now retained as a standalone [domain.jsonl](../validation/native-linux-hweight-v1-native-adapter-20261223/source-r3/domain.jsonl), with Git identity `dc75d0e61812cbfe2e038fbeaa14f027dc02220a`. Following the initial UNKNOWN/404 recorded in the earlier R3 checkpoint, one identical-byte recovery create and complete readback succeeded. The [receipt](../validation/native-linux-hweight-v1-native-adapter-20261223/source-r3/domain-recovery-r1/recovery-receipt.json) preserves the original failure and recovery responses. No source test, model, compiler or native call was rerun. The separate 12,399,698-byte large observation stream remains pending archival transfer; full Linux completion is unchanged.
