@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Reciprocal-scale adapter source qualification
+
+The [reciprocal-scale adapter](validation/native-linux-reciprocal-scale-native-adapter-20261223/source-r1/README.md) passed all 16 controls across 38 unchanged inputs. Its 8,097 scalar observations, 64 literal answers and complete refusal/domain records are retained and verified. Twelve new source and fixture paths prepare the component for ordinary native compilation; native execution is the next stage.
+
 ## Shared HIA component source integration
 
 The [shared27 integration](validation/native-linux-hweight-kstrtobool-shared27-v1-20261223/source-r7/README.md) adds Hamming-weight and boolean-conversion components to the shared runner and build configuration. All 280 source controls passed against 528 unchanged inputs, including 24 current integration controls and 89 strict JSON refusal cases. The commit installs 18 source and fixture paths while preserving 36 machine functions and the guarded-buffer implementation. Complete shared native compilation and execution remain the next qualification steps.

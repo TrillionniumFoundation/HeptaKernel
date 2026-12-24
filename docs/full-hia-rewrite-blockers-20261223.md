@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Reciprocal-scale adapter source qualification completed
+
+The [reciprocal-scale adapter](../validation/native-linux-reciprocal-scale-native-adapter-20261223/source-r1/README.md) passed all 16 controls with 38 exact unchanged inputs and four project modules. Twelve frozen source/fixture paths are now published alongside all 26 retained source-component inputs. Its complete original data includes 8,097 scalar observations, 64 literal goldens, 77 adapter refusals and 1,559 domain records: 2,054,116 bytes and 9,797 rows. Root independently recomputed every scalar observation, golden answer and 1,481 numeric domain result with full-width integer arithmetic.
+
+The [root actual review](../validation/native-linux-reciprocal-scale-native-adapter-20261223/source-r1/root-actual-review.json) contains 303 checks, including all 13 process durables and reversible public projections that preserve original numeric and timestamp text. The single original page-read failure remains in the record; the producer was not restarted.
+
+Ordinary native PREP and BUILD are the next stages. The private proposed runner is pinned to its explicit older parent and preserves 37 native functions and the guarded validator; this publication does not replace the current shared27 runner. The planned 8,097 native calls have not yet run. All global source-family, syscall and gate states remain unchanged.
+
 ## Shared27 R7 source integration completed
 
 The [shared27 source integration](../validation/native-linux-hweight-kstrtobool-shared27-v1-20261223/source-r7/README.md) is now published with five shared runner, launcher, Make, workflow and control-file changes and 13 new documentation/fixture paths. Its actual 280-control campaign passed with zero failures and errors across 528 unchanged source inputs. It includes 24 current integration controls, 253 whole retained methods and three explicit complete parent restorations. Eleven historical report/input fixtures now use labelled public projections while preserving their original number words and historical identities.
