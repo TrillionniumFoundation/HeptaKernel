@@ -679,6 +679,36 @@ adapter and machine qualification are the next component work. Existing
 source-family, syscall and whole-system acceptance states remain unchanged.
 
 
+## Clock original raw evidence: complete lossless archive published
+
+The earlier ordinary clock campaign's pending full JSONL transfer is closed.
+The original journal contains **128,371,568 bytes / 862,272 lines**; observations
+contain **285,006,680 bytes / 431,136 lines**. The archive-only job fully read,
+compressed and decompressed these exact originals, matching their whole SHA-256,
+byte counts, newline counts and final newlines. Original versions and modes were
+preserved. No source suite or machine campaign was rerun.
+
+Root independently reconstructed all **312 original compressed-file pages**,
+verified their contiguous offsets, versions and chunk/full SHA and Git identities,
+and checked all **17,710,139 bytes** of the recombined observations gzip.
+The complete compressed archive totals **20,349,537 bytes**. Journal is one actual
+Git object. Observations are two exact contiguous Git parts, 9,000,000 and
+8,710,139 bytes, because the single Base64 request exceeded the connector body
+limit. The original whole-object create failure is retained and its computed Git
+identity is explicitly distinguished from the actual part objects.
+
+[Archive manifest and recovery instructions](../validation/native-linux-jiffies-clock-hz-v1-20261223/ordinary-native-raw-r1/README.md),
+[original archive report](../validation/native-linux-jiffies-clock-hz-v1-20261223/ordinary-native-raw-r1/report.json), and
+[root full-byte review](../validation/native-linux-jiffies-clock-hz-v1-20261223/ordinary-native-raw-r1/root-final-review.json)
+retain the original command/terminal records, all 13 durable job files, 18 stable
+file identities, nine complete response-page wrappers, and exact transport errors
+and recoveries. Binary Git readback is unsupported by this connector; complete
+original-byte proofs and actual create responses are bound explicitly. The prior
+native stage documents remain unchanged historical records. Source-family,
+syscall, default-path and whole-system acceptance statuses gain no machine credit
+from this archive operation.
+
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
