@@ -1,0 +1,136 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_match_string_v1,native_linux_sysfs_match_string_v1)
+import native_linux_strcmp_v1(readbuf,readbuf) -> (u64) effects(read,trap)
+import native_linux_sysfs_streq_v1(readbuf,readbuf) -> (u64) effects(read,trap)
+fn native_linux_match_string_v1(table:readbuf,strings:readbuf,query:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,strings:readbuf,query:readbuf)
+  sysfs:bool = const() {"value":false}
+  result:u64 = call(table,strings,query,sysfs) {"function":"string_match_v1"}
+  ret(result)
+end
+fn native_linux_sysfs_match_string_v1(table:readbuf,strings:readbuf,query:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,strings:readbuf,query:readbuf)
+  sysfs:bool = const() {"value":true}
+  result:u64 = call(table,strings,query,sysfs) {"function":"string_match_v1"}
+  ret(result)
+end
+fn string_match_v1(table:readbuf,strings:readbuf,query:readbuf,sysfs:bool) -> (u64) effects(read,trap) entry(start)
+block start(table:readbuf,strings:readbuf,query:readbuf,sysfs:bool)
+  raw_table_len:usize = buffer.len(table)
+  table_len:u64 = int.cast(raw_table_len) {"mode":"wrap"}
+  minimum:u64 = const() {"value":8}
+  valid:bool = compare.ge(table_len,minimum)
+  branch valid header(table,strings,query,sysfs,table_len) invalid()
+block header(h_table:readbuf,h_strings:readbuf,h_query:readbuf,h_sysfs:bool,h_table_len:u64)
+  h_zero:u64 = const() {"value":0}
+  h_n:u64 = call(h_table,h_zero) {"function":"match_read_u64_v1"}
+  h_empty:bool = compare.eq(h_n,h_zero)
+  branch h_empty absent() begin(h_table,h_strings,h_query,h_sysfs,h_table_len,h_n)
+block begin(b_table:readbuf,b_strings:readbuf,b_query:readbuf,b_sysfs:bool,b_table_len:u64,b_n:u64)
+  b_first:u64 = const() {"value":0}
+  jump scan(b_table,b_strings,b_query,b_sysfs,b_table_len,b_n,b_first)
+block scan(s_table:readbuf,s_strings:readbuf,s_query:readbuf,s_sysfs:bool,s_table_len:u64,s_n:u64,s_index:u64)
+  s_more:bool = compare.lt(s_index,s_n)
+  branch s_more cap(s_table,s_strings,s_query,s_sysfs,s_table_len,s_n,s_index) absent()
+block cap(c_table:readbuf,c_strings:readbuf,c_query:readbuf,c_sysfs:bool,c_table_len:u64,c_n:u64,c_index:u64)
+  c_limit:u64 = const() {"value":4095}
+  c_valid:bool = compare.lt(c_index,c_limit)
+  branch c_valid entry_extent(c_table,c_strings,c_query,c_sysfs,c_table_len,c_n,c_index) invalid()
+block entry_extent(e_table:readbuf,e_strings:readbuf,e_query:readbuf,e_sysfs:bool,e_table_len:u64,e_n:u64,e_index:u64)
+  e_stride:u64 = const() {"value":16}
+  e_header:u64 = const() {"value":8}
+  e_base:u64 = int.mul.wrap(e_index,e_stride)
+  e_offset_pos:u64 = int.add.wrap(e_base,e_header)
+  e_entry_end:u64 = int.add.wrap(e_offset_pos,e_stride)
+  e_fits:bool = compare.le(e_entry_end,e_table_len)
+  branch e_fits read_offset(e_table,e_strings,e_query,e_sysfs,e_table_len,e_n,e_index,e_offset_pos) invalid()
+block read_offset(ro_table:readbuf,ro_strings:readbuf,ro_query:readbuf,ro_sysfs:bool,ro_table_len:u64,ro_n:u64,ro_index:u64,ro_offset_pos:u64)
+  ro_offset:u64 = call(ro_table,ro_offset_pos) {"function":"match_read_u64_v1"}
+  ro_null:u64 = const() {"value":18446744073709551615}
+  ro_is_null:bool = compare.eq(ro_offset,ro_null)
+  branch ro_is_null absent() read_length(ro_table,ro_strings,ro_query,ro_sysfs,ro_table_len,ro_n,ro_index,ro_offset_pos,ro_offset)
+block read_length(rl_table:readbuf,rl_strings:readbuf,rl_query:readbuf,rl_sysfs:bool,rl_table_len:u64,rl_n:u64,rl_index:u64,rl_offset_pos:u64,rl_offset:u64)
+  rl_eight:u64 = const() {"value":8}
+  rl_position:u64 = int.add.wrap(rl_offset_pos,rl_eight)
+  rl_length:u64 = call(rl_table,rl_position) {"function":"match_read_u64_v1"}
+  rl_raw_extent:usize = buffer.len(rl_strings)
+  rl_extent:u64 = int.cast(rl_raw_extent) {"mode":"wrap"}
+  rl_cap:u64 = const() {"value":65536}
+  rl_cap_ok:bool = compare.le(rl_extent,rl_cap)
+  rl_offset_ok:bool = compare.le(rl_offset,rl_extent)
+  rl_valid:bool = bool.and(rl_cap_ok,rl_offset_ok)
+  branch rl_valid check_range(rl_table,rl_strings,rl_query,rl_sysfs,rl_table_len,rl_n,rl_index,rl_offset,rl_length,rl_extent) invalid()
+block check_range(cr_table:readbuf,cr_strings:readbuf,cr_query:readbuf,cr_sysfs:bool,cr_table_len:u64,cr_n:u64,cr_index:u64,cr_offset:u64,cr_length:u64,cr_extent:u64)
+  cr_remaining:u64 = int.sub.wrap(cr_extent,cr_offset)
+  cr_valid:bool = compare.le(cr_length,cr_remaining)
+  branch cr_valid compare_item(cr_table,cr_strings,cr_query,cr_sysfs,cr_table_len,cr_n,cr_index,cr_offset,cr_length) invalid()
+block compare_item(ci_table:readbuf,ci_strings:readbuf,ci_query:readbuf,ci_sysfs:bool,ci_table_len:u64,ci_n:u64,ci_index:u64,ci_offset:u64,ci_length:u64)
+  ci_off:usize = int.cast(ci_offset) {"mode":"wrap"}
+  ci_len:usize = int.cast(ci_length) {"mode":"wrap"}
+  ci_view:readbuf = borrow.read_range(ci_strings,ci_off,ci_len)
+  ci_result:u64 = call(ci_view,ci_query,ci_sysfs) {"function":"match_item_v1"}
+  _ = loan.end(ci_view)
+  ci_bad:u64 = const() {"value":9223372036854775808}
+  ci_valid:bool = compare.ne(ci_result,ci_bad)
+  branch ci_valid decide(ci_table,ci_strings,ci_query,ci_sysfs,ci_table_len,ci_n,ci_index,ci_result) invalid()
+block decide(d_table:readbuf,d_strings:readbuf,d_query:readbuf,d_sysfs:bool,d_table_len:u64,d_n:u64,d_index:u64,d_result:u64)
+  d_one:u64 = const() {"value":1}
+  d_match:bool = compare.eq(d_result,d_one)
+  branch d_match found(d_index) advance(d_table,d_strings,d_query,d_sysfs,d_table_len,d_n,d_index)
+block advance(a_table:readbuf,a_strings:readbuf,a_query:readbuf,a_sysfs:bool,a_table_len:u64,a_n:u64,a_index:u64)
+  a_one:u64 = const() {"value":1}
+  a_next:u64 = int.add.wrap(a_index,a_one)
+  jump scan(a_table,a_strings,a_query,a_sysfs,a_table_len,a_n,a_next)
+block found(f_index:u64)
+  ret(f_index)
+block absent()
+  ab_result:u64 = const() {"value":18446744073709551594}
+  ret(ab_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn match_item_v1(item:readbuf,query:readbuf,sysfs:bool) -> (u64) effects(read,trap) entry(start)
+block start(item:readbuf,query:readbuf,sysfs:bool)
+  branch sysfs compare_sysfs(item,query) compare_cstr(item,query)
+block compare_sysfs(cs_item:readbuf,cs_query:readbuf)
+  cs_result:u64 = call(cs_item,cs_query) {"function":"native_linux_sysfs_streq_v1"}
+  ret(cs_result)
+block compare_cstr(cc_item:readbuf,cc_query:readbuf)
+  cc_result:u64 = call(cc_item,cc_query) {"function":"native_linux_strcmp_v1"}
+  cc_bad:u64 = const() {"value":9223372036854775808}
+  cc_valid:bool = compare.ne(cc_result,cc_bad)
+  branch cc_valid classify(cc_result) invalid()
+block classify(cl_result:u64)
+  cl_zero:u64 = const() {"value":0}
+  cl_one:u64 = const() {"value":1}
+  cl_equal:bool = compare.eq(cl_result,cl_zero)
+  cl_answer:u64 = select(cl_equal,cl_one,cl_zero)
+  ret(cl_answer)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn match_read_u64_v1(input:readbuf,position:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,position:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(input,position,zero,zero)
+block loop(l_input:readbuf,l_position:u64,l_index:u64,l_value:u64)
+  l_eight:u64 = const() {"value":8}
+  l_more:bool = compare.lt(l_index,l_eight)
+  branch l_more read_byte(l_input,l_position,l_index,l_value) done(l_value)
+block read_byte(r_input:readbuf,r_position:u64,r_index:u64,r_value:u64)
+  r_pos:u64 = int.add.wrap(r_position,r_index)
+  r_addr:usize = int.cast(r_pos) {"mode":"wrap"}
+  r_byte:u8 = buffer.load(r_input,r_addr)
+  r_raw:u64 = int.cast(r_byte) {"mode":"wrap"}
+  r_eight:u64 = const() {"value":8}
+  r_shift:u64 = int.mul.wrap(r_index,r_eight)
+  r_bits:u64 = int.shl.checked(r_raw,r_shift)
+  r_next_value:u64 = bit.or(r_value,r_bits)
+  r_one:u64 = const() {"value":1}
+  r_next:u64 = int.add.wrap(r_index,r_one)
+  jump loop(r_input,r_position,r_next,r_next_value)
+block done(d_value:u64)
+  ret(d_value)
+end
