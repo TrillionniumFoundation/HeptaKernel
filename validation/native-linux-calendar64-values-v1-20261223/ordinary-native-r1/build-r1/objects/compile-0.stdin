@@ -1,0 +1,162 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mktime64_v1)
+fn native_linux_mktime64_v1(year:u64,month:u64,day:u64,hour:u64,minute:u64,second:u64) -> (u64) effects(trap) entry(start)
+block start(year:u64,month:u64,day:u64,hour:u64,minute:u64,second:u64)
+  input_mask:u64 = const() {"value":4294967295}
+  year32:u64 = bit.and(year,input_mask)
+  month32:u64 = bit.and(month,input_mask)
+  day32:u64 = bit.and(day,input_mask)
+  hour32:u64 = bit.and(hour,input_mask)
+  minute32:u64 = bit.and(minute,input_mask)
+  second32:u64 = bit.and(second,input_mask)
+  month_offset:u64 = const() {"value":2}
+  shifted_month_raw:u64 = int.sub.wrap(month32,month_offset)
+  shifted_month:u64 = bit.and(shifted_month_raw,input_mask)
+  zero:u64 = const() {"value":0}
+  sign_bit32:u64 = const() {"value":2147483648}
+  month_zero:bool = compare.eq(shifted_month,zero)
+  month_negative:bool = compare.ge(shifted_month,sign_bit32)
+  adjust_month:bool = bool.or(month_zero,month_negative)
+  branch adjust_month adjust(year32,shifted_month,day32,hour32,minute32,second32) calculate(year32,shifted_month,day32,hour32,minute32,second32)
+block adjust(adjust_year:u64,adjust_month_value:u64,adjust_day:u64,adjust_hour:u64,adjust_minute:u64,adjust_second:u64)
+  adjust_mask:u64 = const() {"value":4294967295}
+  twelve:u64 = const() {"value":12}
+  one:u64 = const() {"value":1}
+  later_month_raw:u64 = int.add.wrap(adjust_month_value,twelve)
+  later_month:u64 = bit.and(later_month_raw,adjust_mask)
+  earlier_year_raw:u64 = int.sub.wrap(adjust_year,one)
+  earlier_year:u64 = bit.and(earlier_year_raw,adjust_mask)
+  jump calculate(earlier_year,later_month,adjust_day,adjust_hour,adjust_minute,adjust_second)
+block calculate(calc_year:u64,calc_month:u64,calc_day:u64,calc_hour:u64,calc_minute:u64,calc_second:u64)
+  calc_mask:u64 = const() {"value":4294967295}
+  two:u64 = const() {"value":2}
+  month_factor:u64 = const() {"value":367}
+  year_factor:u64 = const() {"value":365}
+  epoch_offset:u64 = const() {"value":719499}
+  hours_per_day:u64 = const() {"value":24}
+  sixty:u64 = const() {"value":60}
+  quarter_year:u64 = int.shr.checked(calc_year,two)
+  century_year:u64 = call(calc_year) {"function":"lcal64_div_100_v1"}
+  cycle_year:u64 = call(calc_year) {"function":"lcal64_div_400_v1"}
+  month_product_raw:u64 = int.mul.wrap(month_factor,calc_month)
+  month_product:u64 = bit.and(month_product_raw,calc_mask)
+  month_days:u64 = call(month_product) {"function":"lcal64_div_12_v1"}
+  leap_difference_raw:u64 = int.sub.wrap(quarter_year,century_year)
+  leap_difference:u64 = bit.and(leap_difference_raw,calc_mask)
+  leap_sum_raw:u64 = int.add.wrap(leap_difference,cycle_year)
+  leap_sum:u64 = bit.and(leap_sum_raw,calc_mask)
+  month_sum_raw:u64 = int.add.wrap(leap_sum,month_days)
+  month_sum:u64 = bit.and(month_sum_raw,calc_mask)
+  calendar_sum_raw:u64 = int.add.wrap(month_sum,calc_day)
+  calendar_sum:u64 = bit.and(calendar_sum_raw,calc_mask)
+  year_days_raw:u64 = int.mul.wrap(calc_year,year_factor)
+  year_days:u64 = bit.and(year_days_raw,calc_mask)
+  absolute_days:u64 = int.add.wrap(calendar_sum,year_days)
+  epoch_days:u64 = int.sub.wrap(absolute_days,epoch_offset)
+  midnight_hours:u64 = int.mul.wrap(epoch_days,hours_per_day)
+  full_hours:u64 = int.add.wrap(midnight_hours,calc_hour)
+  hour_minutes:u64 = int.mul.wrap(full_hours,sixty)
+  full_minutes:u64 = int.add.wrap(hour_minutes,calc_minute)
+  minute_seconds:u64 = int.mul.wrap(full_minutes,sixty)
+  full_seconds:u64 = int.add.wrap(minute_seconds,calc_second)
+  ret(full_seconds)
+end
+fn lcal64_div_100_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":32}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":100}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_divisor:u64 = const() {"value":100}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn lcal64_div_400_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":32}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":400}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_divisor:u64 = const() {"value":400}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn lcal64_div_12_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":32}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":12}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_divisor:u64 = const() {"value":12}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end

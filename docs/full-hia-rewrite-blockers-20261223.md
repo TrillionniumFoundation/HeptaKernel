@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux mktime64: ordinary native qualification
+
+The [calendar helper qualification](../validation/native-linux-calendar64-values-v1-20261223/ordinary-native-r1/README.md) completes BUILD, HOST and SAVED for `native_linux_mktime64_v1` across 83 unchanged inputs. All 429 native scalar outputs and 858 call events were independently checked, including unsigned-32 intermediate overflow, high raw argument words, and 59 negative time values. Complete original observation and journal data are retained. Two identical compiled objects, one six-word ABI export and a 13,456-byte stack requirement satisfy the existing standalone bounds; shared runtime integration and whole-Linux acceptance remain open.
+
 ## Linux bitmap bulk: six HIA exports and SOURCE20 qualification
 
 The [bitmap bulk source increment](../validation/native-linux-bitmap-bulk-v1-20261223/source-r2/README.md) implements zero, fill and copy for explicit 32/64-bit word profiles. All 20 actual source controls passed across the unchanged 39 tested inputs, with 3,006 corpus rows, 1,152 golden observations and 12,724 property observations. The six short-fuel controls explain the 16,976 calls versus 16,970 returns. All 38 new source paths are published; the [complete raw-data archive](../validation/native-linux-bitmap-bulk-v1-20261223/source-r2/raw-archive-r1/README.md) retains all 37,980,833 original bytes and 17,176 rows in six deterministic gzip files. Ordinary native qualification remains the next boundary.
