@@ -1,0 +1,36 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_copied_pair_and_weight2_value_v1,native_linux_copied_pair_andnot_weight2_value_v1)
+import native_linux_copied_bitmap_weight4_value_v1(u64,u64,u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_copied_pair_and_weight2_value_v1(a:u64,b:u64,c:u64,d:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64,bits:u64)
+  max:u64 = const() {"value":128}
+  valid:bool = compare.le(bits,max)
+  branch valid calc(a,b,c,d,bits) invalid()
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+block calc(ca:u64,cb:u64,cc:u64,cd:u64,cbits:u64)
+  z:u64 = const() {"value":0}
+  first:u64 = bit.and(ca,cc)
+  second:u64 = bit.and(cb,cd)
+  result:u64 = call(first,second,z,z,cbits) {"function":"native_linux_copied_bitmap_weight4_value_v1"}
+  ret(result)
+end
+fn native_linux_copied_pair_andnot_weight2_value_v1(a:u64,b:u64,c:u64,d:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64,bits:u64)
+  max:u64 = const() {"value":128}
+  valid:bool = compare.le(bits,max)
+  branch valid calc(a,b,c,d,bits) invalid()
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+block calc(ca:u64,cb:u64,cc:u64,cd:u64,cbits:u64)
+  z:u64 = const() {"value":0}
+  all:u64 = const() {"value":18446744073709551615}
+  nc:u64 = bit.xor(cc,all)
+  nd:u64 = bit.xor(cd,all)
+  first:u64 = bit.and(ca,nc)
+  second:u64 = bit.and(cb,nd)
+  result:u64 = call(first,second,z,z,cbits) {"function":"native_linux_copied_bitmap_weight4_value_v1"}
+  ret(result)
+end
