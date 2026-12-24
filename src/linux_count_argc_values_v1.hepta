@@ -1,0 +1,38 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_count_argc_values_v1)
+import native_linux_isspace_v1(u64) -> (u64) effects(trap)
+fn native_linux_count_argc_values_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  r:usize = buffer.len(input)
+  size:u64 = int.cast(r) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  ok:bool = compare.le(size,cap)
+  branch ok scan(input,size,zero,zero,one) invalid()
+block scan(si:readbuf,ss:u64,idx:u64,count:u64,space:u64)
+  more:bool = compare.lt(idx,ss)
+  branch more step(si,ss,idx,count,space) invalid()
+block step(ti:readbuf,ts:u64,tx:u64,tc:u64,tw:u64)
+  addr:usize = int.cast(tx) {"mode":"wrap"}
+  raw:u8 = buffer.load(ti,addr)
+  byte:u64 = int.cast(raw) {"mode":"wrap"}
+  zero_t:u64 = const() {"value":0}
+  end:bool = compare.eq(byte,zero_t)
+  branch end done(tc) classify(ti,ts,tx,tc,tw,byte)
+block classify(ci:readbuf,cs:u64,cx:u64,cc:u64,cw:u64,cb:u64)
+  sp:u64 = call(cb) {"function":"native_linux_isspace_v1"}
+  z:u64 = const() {"value":0}
+  one_c:u64 = const() {"value":1}
+  issp:bool = compare.ne(sp,z)
+  add:u64 = select(issp,z,cw)
+  nextc:u64 = int.add.wrap(cc,add)
+  nextx:u64 = int.add.wrap(cx,one_c)
+  nextw:u64 = select(issp,one_c,z)
+  jump scan(ci,cs,nextx,nextc,nextw)
+block done(dc:u64)
+  ret(dc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
