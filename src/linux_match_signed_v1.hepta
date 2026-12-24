@@ -1,0 +1,115 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_match_int_v1,native_linux_match_octal_v1,native_linux_match_hex_v1)
+import native_linux_match_strlcpy_v1(mutbuf,readbuf) -> (u64) effects(read,write,trap)
+import native_linux_simple_number_value_v1(readbuf,u64,u64,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+fn native_linux_match_int_v1(span:readbuf,output:mutbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(span:readbuf,output:mutbuf,workspace:mutbuf)
+  config:u64 = const() {"value":4294967296}
+  result:u64 = call(span,output,workspace,config) {"function":"match_signed"}
+  ret(result)
+end
+fn native_linux_match_octal_v1(span:readbuf,output:mutbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(span:readbuf,output:mutbuf,workspace:mutbuf)
+  config:u64 = const() {"value":4294967304}
+  result:u64 = call(span,output,workspace,config) {"function":"match_signed"}
+  ret(result)
+end
+fn native_linux_match_hex_v1(span:readbuf,output:mutbuf,workspace:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(span:readbuf,output:mutbuf,workspace:mutbuf)
+  config:u64 = const() {"value":4294967312}
+  result:u64 = call(span,output,workspace,config) {"function":"match_signed"}
+  ret(result)
+end
+fn match_signed(span:readbuf,output:mutbuf,workspace:mutbuf,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(span:readbuf,output:mutbuf,workspace:mutbuf,config:u64)
+  raw:usize = buffer.len(workspace)
+  exact:usize = const() {"value":32}
+  ok:bool = compare.eq(raw,exact)
+  branch ok copy(span,output,workspace,config) invalid()
+block copy(c_span:readbuf,c_output:mutbuf,c_workspace:mutbuf,c_config:u64)
+  c_zero:usize = const() {"value":0}
+  c_24:usize = const() {"value":24}
+  c_view:mutbuf = borrow.mut_range(c_workspace,c_zero,c_24)
+  c_rc:u64 = call(c_view,c_span) {"function":"native_linux_match_strlcpy_v1"}
+  _ = loan.end(c_view)
+  c_cap:u64 = const() {"value":24}
+  c_fits:bool = compare.lt(c_rc,c_cap)
+  branch c_fits scan(c_output,c_workspace,c_config) range_error()
+block scan(s_output:mutbuf,s_workspace:mutbuf,s_config:u64)
+  s_zero:usize = const() {"value":0}
+  s_start:u64 = const() {"value":0}
+  s_24:usize = const() {"value":24}
+  s_8:usize = const() {"value":8}
+  s_text:readbuf = borrow.read_range(s_workspace,s_zero,s_24)
+  s_value:mutbuf = borrow.mut_range(s_workspace,s_24,s_8)
+  s_rc:u64 = call(s_text,s_start,s_config,s_value) {"function":"native_linux_simple_number_value_v1"}
+  _ = loan.end(s_value)
+  _ = loan.end(s_text)
+  s_bad:u64 = const() {"value":9223372036854775808}
+  s_valid:bool = compare.ne(s_rc,s_bad)
+  branch s_valid consumed(s_output,s_workspace,s_rc) invalid()
+block consumed(co_output:mutbuf,co_workspace:mutbuf,co_rc:u64)
+  co_zero:u64 = const() {"value":0}
+  co_ok:bool = compare.ne(co_rc,co_zero)
+  branch co_ok check_range(co_output,co_workspace) einval()
+block check_range(cr_output:mutbuf,cr_workspace:mutbuf)
+  cr_24:usize = const() {"value":24}
+  cr_8:usize = const() {"value":8}
+  cr_view:readbuf = borrow.read_range(cr_workspace,cr_24,cr_8)
+  cr_val:u64 = call(cr_view) {"function":"match_read_u64"}
+  _ = loan.end(cr_view)
+  cr_max:u64 = const() {"value":2147483647}
+  cr_min:u64 = const() {"value":18446744071562067968}
+  cr_low:bool = compare.le(cr_val,cr_max)
+  cr_high:bool = compare.ge(cr_val,cr_min)
+  cr_ok:bool = bool.or(cr_low,cr_high)
+  branch cr_ok fit(cr_output,cr_workspace) range_error()
+block fit(f_output:mutbuf,f_workspace:mutbuf)
+  f_raw:usize = buffer.len(f_output)
+  f_four:usize = const() {"value":4}
+  f_ok:bool = compare.ge(f_raw,f_four)
+  branch f_ok publish(f_output,f_workspace) invalid()
+block publish(p_output:mutbuf,p_workspace:mutbuf)
+  p_zero:usize = const() {"value":0}
+  p_24:usize = const() {"value":24}
+  p_4:usize = const() {"value":4}
+  p_4u:u64 = const() {"value":4}
+  p_dst:mutbuf = borrow.mut_range(p_output,p_zero,p_4)
+  p_src:readbuf = borrow.read_range(p_workspace,p_24,p_4)
+  p_rc:u64 = call(p_dst,p_src,p_4u) {"function":"native_linux_memcpy_v1"}
+  _ = loan.end(p_src)
+  _ = loan.end(p_dst)
+  ret(p_rc)
+block einval()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block range_error()
+  range:u64 = const() {"value":18446744073709551582}
+  ret(range)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn match_read_u64(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  zero:u64 = const() {"value":0}
+  jump scan(input,zero,zero)
+block scan(s_input:readbuf,s_at:u64,s_value:u64)
+  s_8:u64 = const() {"value":8}
+  s_more:bool = compare.lt(s_at,s_8)
+  branch s_more load(s_input,s_at,s_value) done(s_value)
+block load(l_input:readbuf,l_at:u64,l_value:u64)
+  l_addr:usize = int.cast(l_at) {"mode":"wrap"}
+  l_raw:u8 = buffer.load(l_input,l_addr)
+  l_byte:u64 = int.cast(l_raw) {"mode":"wrap"}
+  l_8:u64 = const() {"value":8}
+  l_shift:u64 = int.mul.wrap(l_at,l_8)
+  l_bits:u64 = int.shl.checked(l_byte,l_shift)
+  l_nextval:u64 = bit.or(l_value,l_bits)
+  l_one:u64 = const() {"value":1}
+  l_nextat:u64 = int.add.wrap(l_at,l_one)
+  jump scan(l_input,l_nextat,l_nextval)
+block done(d_value:u64)
+  ret(d_value)
+end
