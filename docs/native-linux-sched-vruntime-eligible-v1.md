@@ -1,0 +1,13 @@
+# Native Linux LP64 vruntime eligibility copied scalar values V1
+
+Locked Linux 7.3.4 fair.c `avg_vruntime_weight`, `vruntime_eligible`, `entity_eligible`, and prior exact vruntime macros and entity_key define the original reference. The upstream full fair.c / sched.h / include/linux/sched.h Git blobs are verified through existing locks, and the new function excerpts are independently hash-pinned. The original C harness supplies copied cfs_rq and sched_entity fields, with ordinary C types and minimal local struct layout. Both the CONFIG_64BIT + CONFIG_ARCH_SUPPORTS_INT128 and original 64-bit overflow-fallback compile paths are verified at GCC O0 and O2.
+
+ABI `native_linux_sched_vruntime_eligible_values_lp64_v1` takes eight LE u64 words: signed sum_w_vruntime bit pattern; nonnegative sum_weight; zero_vruntime; candidate vruntime; current-state flag (0 absent, 1 present/off-rq, 2 present/on-rq); current vruntime; current h_load.weight; sum_shift. Accept base/effective total weight 0..INT64_MAX and sum_shift 0..10. Wrong shape or domain refuses with -EINVAL preserving output (bounded adapter policy, not original kernel behavior). Current weight is adjusted only with flag 2; for nonzero shift it clamps to min 2. Output four LE u64 words: adjusted signed avg bit pattern; adjusted nonnegative total weight; signed candidate key bit pattern; exact original 0/1 eligibility result.
+
+For nonnegative load, compare avg >= key * load exactly without widening: zero load compares avg>=0. For opposite signs the result is determined by sign. Two nonnegatives reduce to key <= floor(avg/load); two negatives reduce to |key| >= ceil(|avg|/load). Unsigned magnitude conversion also handles INT64_MIN without signed overflow. Computed quotient and remainder determine the exact ceiling. The current key*weight adjustment follows the original unsigned promotions and LP64 modulo bit pattern. This is a value predicate only, not actual task choice or runqueue action.
+
+Replay:
+```sh
+python3 tests/test_linux_sched_vruntime_eligible_values_lp64_v1_native.py --compiler /path/to/qualified/disjoint/compiler --build /tmp/sched-vruntime-eligible-replay
+```
+Optional --original matching full fair source directory verifies original blobs and extracts. 11,658 accepted comparisons among all four actual original C profile/optimization oracles, native HIA and arbitrary-precision Python; 9,240 accepted cases have RHS outside signed64 range. 2,390 bounded invalid refusals and 70 shape refusals preserve canaries; five compiled mutations cover sign/rounding equality, current state and scaling. No real scheduler decisions, memory state, locks, hardware, production or kernel path adoption claimed.
