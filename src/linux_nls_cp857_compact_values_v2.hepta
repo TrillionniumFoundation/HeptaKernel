@@ -1,0 +1,687 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_cp857_uni2char_v1,native_linux_nls_cp857_char2uni_v1,native_linux_nls_cp857_tolower_v1,native_linux_nls_cp857_toupper_v1,native_linux_nls_cp857_strnicmp_v1,native_linux_nls_cp857_nullsize_v1)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_nls_cp857_uni2char_v1(output:mutbuf,raw_uni:u64,raw_bound:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw_uni:u64,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  n:u64 = bit.and(raw_bound,mask)
+  nonzero:bool = compare.ne(n,zero)
+  positive:bool = compare.lt(n,sign)
+  ok:bool = bool.and(nonzero,positive)
+  branch ok code(output,raw_uni) nametoolong()
+block code(c_output:mutbuf,c_raw:u64)
+  c_mask:u64 = const() {"value":65535}
+  c_uni:u64 = bit.and(c_raw,c_mask)
+  c_byte:u64 = call(c_uni) {"function":"lookup_uni"}
+  c_result:u64 = call(c_output,c_byte) {"function":"store_known"}
+  ret(c_result)
+block nametoolong()
+  long:u64 = const() {"value":18446744073709551580}
+  ret(long)
+end
+fn native_linux_nls_cp857_char2uni_v1(input:readbuf,output:mutbuf,raw_bound:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_bound:u64)
+  raw:usize = buffer.len(input)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  bounded:bool = compare.le(size,cap)
+  enough:bool = compare.ge(size,one)
+  ok:bool = bool.and(bounded,enough)
+  branch ok read(input,output) invalid()
+block read(r_input:readbuf,r_output:mutbuf)
+  r_zero:usize = const() {"value":0}
+  r_off:u64 = const() {"value":0}
+  r_one:u64 = const() {"value":1}
+  r_bad:u64 = const() {"value":18446744073709551594}
+  r_raw:u8 = buffer.load(r_input,r_zero)
+  r_index:u64 = int.cast(r_raw) {"mode":"wrap"}
+  r_value:u64 = call(r_index) {"function":"lookup_charset2uni"}
+  r_status:u64 = call(r_output,r_off,r_value) {"function":"native_linux_put_unaligned_le16_v1"}
+  r_statusok:bool = compare.eq(r_status,r_off)
+  r_nonzero:bool = compare.ne(r_value,r_off)
+  r_original:u64 = select(r_nonzero,r_one,r_bad)
+  r_result:u64 = select(r_statusok,r_original,r_status)
+  ret(r_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_cp857_tolower_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  result:u64 = call(raw) {"function":"lower"}
+  ret(result)
+end
+fn native_linux_nls_cp857_toupper_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  value:u64 = bit.and(raw,mask)
+  ascii_limit:u64 = const() {"value":128}
+  ascii:bool = compare.lt(value,ascii_limit)
+  branch ascii ascii_case(value) packed(value)
+block ascii_case(a:u64)
+  a_result:u64 = call(a) {"function":"ascii_native_linux_nls_cp857_toupper_v1"}
+  ret(a_result)
+block packed(p:u64)
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  value_mask:u64 = const() {"value":255}
+  wordindex:u64 = int.shr.checked(p,step)
+  low:u64 = bit.and(p,lowmask)
+  bitoff:u64 = int.shl.checked(low,step)
+  word:u64 = call(wordindex) {"function":"packed_native_linux_nls_cp857_toupper_v1"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  added:u64 = int.add.wrap(p,shifted)
+  result:u64 = bit.and(added,value_mask)
+  ret(result)
+end
+fn lower(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  value:u64 = bit.and(raw,mask)
+  ascii_limit:u64 = const() {"value":128}
+  ascii:bool = compare.lt(value,ascii_limit)
+  branch ascii ascii_case(value) packed(value)
+block ascii_case(a:u64)
+  a_result:u64 = call(a) {"function":"ascii_lower"}
+  ret(a_result)
+block packed(p:u64)
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  value_mask:u64 = const() {"value":255}
+  wordindex:u64 = int.shr.checked(p,step)
+  low:u64 = bit.and(p,lowmask)
+  bitoff:u64 = int.shl.checked(low,step)
+  word:u64 = call(wordindex) {"function":"packed_lower"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  added:u64 = int.add.wrap(p,shifted)
+  result:u64 = bit.and(added,value_mask)
+  ret(result)
+end
+fn native_linux_nls_cp857_strnicmp_v1(a:readbuf,b:readbuf,raw_count:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,raw_count:u64)
+  n:i32 = int.cast(raw_count) {"mode":"wrap"}
+  zero:i32 = const() {"value":0}
+  valid:bool = compare.le(zero,n)
+  empty:bool = compare.eq(n,zero)
+  count:u64 = int.cast(n) {"mode":"wrap"}
+  branch valid check(a,b,count,empty) invalid()
+block check(c_a:readbuf,c_b:readbuf,c_count:u64,c_empty:bool)
+  branch c_empty equal() preflight(c_a,c_b,c_count)
+block preflight(p_a:readbuf,p_b:readbuf,p_count:u64)
+  p_a0:usize = buffer.len(p_a)
+  p_b0:usize = buffer.len(p_b)
+  p_x:u64 = int.cast(p_a0) {"mode":"wrap"}
+  p_y:u64 = int.cast(p_b0) {"mode":"wrap"}
+  p_cap:u64 = const() {"value":65536}
+  p_zero:u64 = const() {"value":0}
+  p_aok:bool = compare.le(p_x,p_cap)
+  p_bok:bool = compare.le(p_y,p_cap)
+  p_ok:bool = bool.and(p_aok,p_bok)
+  branch p_ok scan(p_a,p_b,p_count,p_zero) invalid()
+block scan(s_a:readbuf,s_b:readbuf,s_count:u64,s_i:u64)
+  s_more:bool = compare.lt(s_i,s_count)
+  branch s_more fit(s_a,s_b,s_count,s_i) equal()
+block fit(f_a:readbuf,f_b:readbuf,f_count:u64,f_i:u64)
+  f_x0:usize = buffer.len(f_a)
+  f_y0:usize = buffer.len(f_b)
+  f_x:u64 = int.cast(f_x0) {"mode":"wrap"}
+  f_y:u64 = int.cast(f_y0) {"mode":"wrap"}
+  f_aok:bool = compare.lt(f_i,f_x)
+  f_bok:bool = compare.lt(f_i,f_y)
+  f_ok:bool = bool.and(f_aok,f_bok)
+  branch f_ok compare_byte(f_a,f_b,f_count,f_i) invalid()
+block compare_byte(b_a:readbuf,b_b:readbuf,b_count:u64,b_i:u64)
+  b_one:u64 = const() {"value":1}
+  b_addr:usize = int.cast(b_i) {"mode":"wrap"}
+  b_rawa:u8 = buffer.load(b_a,b_addr)
+  b_rawb:u8 = buffer.load(b_b,b_addr)
+  b_a64:u64 = int.cast(b_rawa) {"mode":"wrap"}
+  b_b64:u64 = int.cast(b_rawb) {"mode":"wrap"}
+  b_lowera:u64 = call(b_a64) {"function":"lower"}
+  b_lowerb:u64 = call(b_b64) {"function":"lower"}
+  b_same:bool = compare.eq(b_lowera,b_lowerb)
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  branch b_same scan(b_a,b_b,b_count,b_next) different()
+block equal()
+  eq_zero:u64 = const() {"value":0}
+  ret(eq_zero)
+block different()
+  d_one:u64 = const() {"value":1}
+  ret(d_one)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_cp857_nullsize_v1() -> (u64) effects(trap) entry(start)
+block start()
+  one:u64 = const() {"value":1}
+  ret(one)
+end
+fn store_known(a_output:mutbuf,a_uni:u64) -> (u64) effects(write,trap) entry(start)
+block start(a_output:mutbuf,a_uni:u64)
+  z:u64 = const() {"value":0}
+  valid:bool = compare.ne(a_uni,z)
+  branch valid fit(a_output,a_uni) einval()
+block einval()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block fit(f_output:mutbuf,f_uni:u64)
+  f_raw:usize = buffer.len(f_output)
+  f_size:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_cap:u64 = const() {"value":65536}
+  f_one:u64 = const() {"value":1}
+  f_bounded:bool = compare.le(f_size,f_cap)
+  f_enough:bool = compare.ge(f_size,f_one)
+  f_ok:bool = bool.and(f_bounded,f_enough)
+  branch f_ok store(f_output,f_uni) invalid()
+block store(s_output:mutbuf,s_uni:u64)
+  s_zero:usize = const() {"value":0}
+  s_byte:u8 = int.cast(s_uni) {"mode":"wrap"}
+  _ = buffer.store(s_output,s_zero,s_byte)
+  s_one:u64 = const() {"value":1}
+  ret(s_one)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn lookup_charset2uni(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  value:u64 = bit.and(raw,mask)
+  prefix:u64 = const() {"value":128}
+  early:bool = compare.lt(value,prefix)
+  branch early identity(value) packed(value)
+block identity(i:u64)
+  ret(i)
+block packed(p:u64)
+  step:u64 = const() {"value":2}
+  lowmask:u64 = const() {"value":3}
+  width:u64 = const() {"value":16}
+  value_mask:u64 = const() {"value":65535}
+  wordindex:u64 = int.shr.checked(p,step)
+  low:u64 = bit.and(p,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"packed_lookup_charset2uni"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn lookup_uni(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  prefix:u64 = const() {"value":128}
+  early:bool = compare.lt(raw,prefix)
+  branch early identity(raw) packed(raw)
+block identity(i:u64)
+  ret(i)
+block packed(p:u64)
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  wordindex:u64 = int.shr.checked(p,step)
+  low:u64 = bit.and(p,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"packed_lookup_uni"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn ascii_native_linux_nls_cp857_toupper_v1(a:u64) -> (u64) effects(trap) entry(ascii_case)
+block ascii_case(a:u64)
+  ascii_lo:u64 = const() {"value":97}
+  ascii_span:u64 = const() {"value":25}
+  ascii_change:u64 = const() {"value":224}
+  ascii_mask:u64 = const() {"value":255}
+  ascii_off:u64 = int.sub.wrap(a,ascii_lo)
+  ascii_inside:bool = compare.le(ascii_off,ascii_span)
+  ascii_add:u64 = int.add.wrap(a,ascii_change)
+  ascii_mapped:u64 = bit.and(ascii_add,ascii_mask)
+  ascii_result:u64 = select(ascii_inside,ascii_mapped,a)
+  ret(ascii_result)
+end
+fn packed_native_linux_nls_cp857_toupper_v1(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v16_word:u64 = const() {"value":17944929209622075648}
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(index,c16_id)
+  c16_result:u64 = select(c16_ok,v16_word,zero)
+  v17_word:u64 = const() {"value":207031605283402}
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(index,c17_id)
+  c17_result:u64 = select(c17_ok,v17_word,c16_result)
+  v18_word:u64 = const() {"value":6076567581936845056}
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(index,c18_id)
+  c18_result:u64 = select(c18_ok,v18_word,c17_result)
+  v19_word:u64 = const() {"value":18374686479705178112}
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(index,c19_id)
+  c19_result:u64 = select(c19_ok,v19_word,c18_result)
+  v20_word:u64 = const() {"value":18374686485145072917}
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(index,c20_id)
+  c20_result:u64 = select(c20_ok,v20_word,c19_result)
+  v24_word:u64 = const() {"value":281474976710656}
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(index,c24_id)
+  c24_result:u64 = select(c24_ok,v24_word,c20_result)
+  v28_word:u64 = const() {"value":4294967296}
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(index,c28_id)
+  c28_result:u64 = select(c28_ok,v28_word,c24_result)
+  v29_word:u64 = const() {"value":1039382085632}
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(index,c29_id)
+  c29_result:u64 = select(c29_ok,v29_word,c28_result)
+  ret(c29_result)
+end
+fn ascii_lower(a:u64) -> (u64) effects(trap) entry(ascii_case)
+block ascii_case(a:u64)
+  ascii_lo:u64 = const() {"value":65}
+  ascii_span:u64 = const() {"value":25}
+  ascii_change:u64 = const() {"value":32}
+  ascii_mask:u64 = const() {"value":255}
+  ascii_off:u64 = int.sub.wrap(a,ascii_lo)
+  ascii_inside:bool = compare.le(ascii_off,ascii_span)
+  ascii_add:u64 = int.add.wrap(a,ascii_change)
+  ascii_mapped:u64 = bit.and(ascii_add,ascii_mask)
+  ascii_result:u64 = select(ascii_inside,ascii_mapped,a)
+  ret(ascii_result)
+end
+fn packed_lower(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v16_word:u64 = const() {"value":7}
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(index,c16_id)
+  c16_result:u64 = select(c16_ok,v16_word,zero)
+  v17_word:u64 = const() {"value":17867468571639021568}
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(index,c17_id)
+  c17_result:u64 = select(c17_ok,v17_word,c16_result)
+  v18_word:u64 = const() {"value":16711922}
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(index,c18_id)
+  c18_result:u64 = select(c18_ok,v18_word,c17_result)
+  v19_word:u64 = const() {"value":560750945369041}
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(index,c19_id)
+  c19_result:u64 = select(c19_ok,v19_word,c18_result)
+  v20_word:u64 = const() {"value":561850441793536}
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(index,c20_id)
+  c20_result:u64 = select(c20_ok,v20_word,c19_result)
+  v22_word:u64 = const() {"value":14901825127271366656}
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(index,c22_id)
+  c22_result:u64 = select(c22_ok,v22_word,c20_result)
+  v24_word:u64 = const() {"value":18374686479671623680}
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(index,c24_id)
+  c24_result:u64 = select(c24_ok,v24_word,c22_result)
+  v26_word:u64 = const() {"value":13099564725886648320}
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(index,c26_id)
+  c26_result:u64 = select(c26_ok,v26_word,c24_result)
+  v27_word:u64 = const() {"value":3940649673949363}
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(index,c27_id)
+  c27_result:u64 = select(c27_ok,v27_word,c26_result)
+  v28_word:u64 = const() {"value":280378463027394}
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(index,c28_id)
+  c28_result:u64 = select(c28_ok,v28_word,c27_result)
+  v29_word:u64 = const() {"value":2897000960}
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(index,c29_id)
+  c29_result:u64 = select(c29_ok,v29_word,c28_result)
+  ret(c29_result)
+end
+fn packed_lookup_charset2uni(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  t0_pivot:u64 = const() {"value":40}
+  t0_less:bool = compare.lt(index,t0_pivot)
+  branch t0_less c0(index) t1(index)
+block c0(c0_index:u64)
+  c0_result:u64 = call(c0_index) {"function":"packed_lookup_charset2uni_split_0"}
+  ret(c0_result)
+block t1(t1_index:u64)
+  t1_pivot:u64 = const() {"value":48}
+  t1_less:bool = compare.lt(t1_index,t1_pivot)
+  branch t1_less c1(t1_index) t2(t1_index)
+block c1(c1_index:u64)
+  c1_result:u64 = call(c1_index) {"function":"packed_lookup_charset2uni_split_1"}
+  ret(c1_result)
+block t2(t2_index:u64)
+  t2_pivot:u64 = const() {"value":56}
+  t2_less:bool = compare.lt(t2_index,t2_pivot)
+  branch t2_less c2(t2_index) t3(t2_index)
+block c2(c2_index:u64)
+  c2_result:u64 = call(c2_index) {"function":"packed_lookup_charset2uni_split_2"}
+  ret(c2_result)
+block t3(t3_index:u64)
+  t3_result:u64 = call(t3_index) {"function":"packed_lookup_charset2uni_split_3"}
+  ret(t3_result)
+end
+fn packed_lookup_charset2uni_split_3(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v56_word:u64 = const() {"value":59110655656919251}
+  c56_id:u64 = const() {"value":56}
+  c56_ok:bool = compare.eq(index,c56_id)
+  c56_result:u64 = select(c56_ok,v56_word,zero)
+  v57_word:u64 = const() {"value":777403039989}
+  c57_id:u64 = const() {"value":57}
+  c57_ok:bool = compare.eq(index,c57_id)
+  c57_result:u64 = select(c57_ok,v57_word,c56_result)
+  v58_word:u64 = const() {"value":61081010558337239}
+  c58_id:u64 = const() {"value":58}
+  c58_ok:bool = compare.eq(index,c58_id)
+  c58_result:u64 = select(c58_ok,v58_word,c57_result)
+  v59_word:u64 = const() {"value":50666247443906796}
+  c59_id:u64 = const() {"value":59}
+  c59_ok:bool = compare.eq(index,c59_id)
+  c59_result:u64 = select(c59_ok,v59_word,c58_result)
+  v60_word:u64 = const() {"value":53480245586624685}
+  c60_id:u64 = const() {"value":60}
+  c60_ok:bool = compare.eq(index,c60_id)
+  c60_result:u64 = select(c60_ok,v60_word,c59_result)
+  v61_word:u64 = const() {"value":51792456582627510}
+  c61_id:u64 = const() {"value":61}
+  c61_ok:bool = compare.eq(index,c61_id)
+  c61_result:u64 = select(c61_ok,v61_word,c60_result)
+  v62_word:u64 = const() {"value":52073656681496752}
+  c62_id:u64 = const() {"value":62}
+  c62_ok:bool = compare.eq(index,c62_id)
+  c62_result:u64 = select(c62_ok,v62_word,c61_result)
+  v63_word:u64 = const() {"value":45077365410365619}
+  c63_id:u64 = const() {"value":63}
+  c63_ok:bool = compare.eq(index,c63_id)
+  c63_result:u64 = select(c63_ok,v63_word,c62_result)
+  ret(c63_result)
+end
+fn packed_lookup_charset2uni_split_2(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v48_word:u64 = const() {"value":2674053150284195092}
+  c48_id:u64 = const() {"value":48}
+  c48_ok:bool = compare.eq(index,c48_id)
+  c48_result:u64 = select(c48_ok,v48_word,zero)
+  v49_word:u64 = const() {"value":54888596040852736}
+  c49_id:u64 = const() {"value":49}
+  c49_ok:bool = compare.eq(index,c49_id)
+  c49_result:u64 = select(c49_ok,v49_word,c48_result)
+  v50_word:u64 = const() {"value":2694882560555885914}
+  c50_id:u64 = const() {"value":50}
+  c50_ok:bool = compare.eq(index,c50_id)
+  c50_result:u64 = select(c50_ok,v50_word,c49_result)
+  v51_word:u64 = const() {"value":46203042593252704}
+  c51_id:u64 = const() {"value":51}
+  c51_ok:bool = compare.eq(index,c51_id)
+  c51_result:u64 = select(c51_ok,v51_word,c50_result)
+  v52_word:u64 = const() {"value":57140287866798266}
+  c52_id:u64 = const() {"value":52}
+  c52_ok:bool = compare.eq(index,c52_id)
+  c52_result:u64 = select(c52_ok,v52_word,c51_result)
+  v53_word:u64 = const() {"value":57984725670691016}
+  c53_id:u64 = const() {"value":53}
+  c53_ok:bool = compare.eq(index,c53_id)
+  c53_result:u64 = select(c53_ok,v53_word,c52_result)
+  v54_word:u64 = const() {"value":2704452310328148175}
+  c54_id:u64 = const() {"value":54}
+  c54_ok:bool = compare.eq(index,c54_id)
+  c54_result:u64 = select(c54_ok,v54_word,c53_result)
+  v55_word:u64 = const() {"value":2702160652606514564}
+  c55_id:u64 = const() {"value":55}
+  c55_ok:bool = compare.eq(index,c55_id)
+  c55_result:u64 = select(c55_ok,v55_word,c54_result)
+  ret(c55_result)
+end
+fn packed_lookup_charset2uni_split_1(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v40_word:u64 = const() {"value":70369787870249185}
+  c40_id:u64 = const() {"value":40}
+  c40_ok:bool = compare.eq(index,c40_id)
+  c40_result:u64 = select(c40_ok,v40_word,zero)
+  v41_word:u64 = const() {"value":80784546690302193}
+  c41_id:u64 = const() {"value":41}
+  c41_ok:bool = compare.eq(index,c41_id)
+  c41_result:u64 = select(c41_ok,v41_word,c40_result)
+  v42_word:u64 = const() {"value":53199509344092351}
+  c42_id:u64 = const() {"value":42}
+  c42_ok:bool = compare.eq(index,c42_id)
+  c42_result:u64 = select(c42_ok,v42_word,c41_result)
+  v43_word:u64 = const() {"value":52636555094851772}
+  c43_id:u64 = const() {"value":43}
+  c43_ok:bool = compare.eq(index,c43_id)
+  c43_result:u64 = select(c43_ok,v43_word,c42_result)
+  v44_word:u64 = const() {"value":2666735243277510033}
+  c44_id:u64 = const() {"value":44}
+  c44_ok:bool = compare.eq(index,c44_id)
+  c44_result:u64 = select(c44_ok,v44_word,c43_result)
+  v45_word:u64 = const() {"value":54044028764759332}
+  c45_id:u64 = const() {"value":45}
+  c45_ok:bool = compare.eq(index,c45_id)
+  c45_result:u64 = select(c45_ok,v45_word,c44_result)
+  v46_word:u64 = const() {"value":2690660332826984617}
+  c46_id:u64 = const() {"value":46}
+  c46_ok:bool = compare.eq(index,c46_id)
+  c46_result:u64 = select(c46_ok,v46_word,c45_result)
+  v47_word:u64 = const() {"value":2670635287710934365}
+  c47_id:u64 = const() {"value":47}
+  c47_ok:bool = compare.eq(index,c47_id)
+  c47_result:u64 = select(c47_ok,v47_word,c46_result)
+  ret(c47_result)
+end
+fn packed_lookup_charset2uni_split_0(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v32_word:u64 = const() {"value":63614345480503495}
+  c32_id:u64 = const() {"value":32}
+  c32_ok:bool = compare.eq(index,c32_id)
+  c32_result:u64 = select(c32_ok,v32_word,zero)
+  v33_word:u64 = const() {"value":65021703182352612}
+  c33_id:u64 = const() {"value":33}
+  c33_ok:bool = compare.eq(index,c33_id)
+  c33_result:u64 = select(c33_ok,v33_word,c32_result)
+  v34_word:u64 = const() {"value":67273515881660650}
+  c34_id:u64 = const() {"value":34}
+  c34_ok:bool = compare.eq(index,c34_id)
+  c34_result:u64 = select(c34_ok,v34_word,c33_result)
+  v35_word:u64 = const() {"value":55451412245577966}
+  c35_id:u64 = const() {"value":35}
+  c35_ok:bool = compare.eq(index,c35_id)
+  c35_result:u64 = select(c35_ok,v35_word,c34_result)
+  v36_word:u64 = const() {"value":68680744735998153}
+  c36_id:u64 = const() {"value":36}
+  c36_ok:bool = compare.eq(index,c36_id)
+  c36_result:u64 = select(c36_ok,v36_word,c35_result)
+  v37_word:u64 = const() {"value":70088347253604598}
+  c37_id:u64 = const() {"value":37}
+  c37_ok:bool = compare.eq(index,c37_id)
+  c37_result:u64 = select(c37_ok,v37_word,c36_result)
+  v38_word:u64 = const() {"value":69806739131072816}
+  c38_id:u64 = const() {"value":38}
+  c38_ok:bool = compare.eq(index,c38_id)
+  c38_result:u64 = select(c38_ok,v38_word,c37_result)
+  v39_word:u64 = const() {"value":98799220078149795}
+  c39_id:u64 = const() {"value":39}
+  c39_ok:bool = compare.eq(index,c39_id)
+  c39_result:u64 = select(c39_ok,v39_word,c38_result)
+  ret(c39_result)
+end
+fn packed_lookup_uni(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  t0_pivot:u64 = const() {"value":27}
+  t0_less:bool = compare.lt(index,t0_pivot)
+  branch t0_less c0(index) t1(index)
+block c0(c0_index:u64)
+  c0_result:u64 = call(c0_index) {"function":"packed_lookup_uni_split_0"}
+  ret(c0_result)
+block t1(t1_index:u64)
+  t1_pivot:u64 = const() {"value":1184}
+  t1_less:bool = compare.lt(t1_index,t1_pivot)
+  branch t1_less c1(t1_index) t2(t1_index)
+block c1(c1_index:u64)
+  c1_result:u64 = call(c1_index) {"function":"packed_lookup_uni_split_1"}
+  ret(c1_result)
+block t2(t2_index:u64)
+  t2_pivot:u64 = const() {"value":1194}
+  t2_less:bool = compare.lt(t2_index,t2_pivot)
+  branch t2_less c2(t2_index) t3(t2_index)
+block c2(c2_index:u64)
+  c2_result:u64 = call(c2_index) {"function":"packed_lookup_uni_split_2"}
+  ret(c2_result)
+block t3(t3_index:u64)
+  t3_result:u64 = call(t3_index) {"function":"packed_lookup_uni_split_3"}
+  ret(t3_result)
+end
+fn packed_lookup_uni_split_3(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v1194_word:u64 = const() {"value":13474770948380998349}
+  c1194_id:u64 = const() {"value":1194}
+  c1194_ok:bool = compare.eq(index,c1194_id)
+  c1194_result:u64 = select(c1194_ok,v1194_word,zero)
+  v1195_word:u64 = const() {"value":206708199129088}
+  c1195_id:u64 = const() {"value":1195}
+  c1195_ok:bool = compare.eq(index,c1195_id)
+  c1195_result:u64 = select(c1195_ok,v1195_word,c1194_result)
+  v1196_word:u64 = const() {"value":57139423376048332}
+  c1196_id:u64 = const() {"value":1196}
+  c1196_ok:bool = compare.eq(index,c1196_id)
+  c1196_result:u64 = select(c1196_ok,v1196_word,c1195_result)
+  v1197_word:u64 = const() {"value":884763314688}
+  c1197_id:u64 = const() {"value":1197}
+  c1197_ok:bool = compare.eq(index,c1197_id)
+  c1197_result:u64 = select(c1197_ok,v1197_word,c1196_result)
+  v1200_word:u64 = const() {"value":944892805343}
+  c1200_id:u64 = const() {"value":1200}
+  c1200_ok:bool = compare.eq(index,c1200_id)
+  c1200_result:u64 = select(c1200_ok,v1200_word,c1197_result)
+  v1201_word:u64 = const() {"value":219}
+  c1201_id:u64 = const() {"value":1201}
+  c1201_ok:bool = compare.eq(index,c1201_id)
+  c1201_result:u64 = select(c1201_ok,v1201_word,c1200_result)
+  v1202_word:u64 = const() {"value":2997989376}
+  c1202_id:u64 = const() {"value":1202}
+  c1202_ok:bool = compare.eq(index,c1202_id)
+  c1202_result:u64 = select(c1202_ok,v1202_word,c1201_result)
+  v1204_word:u64 = const() {"value":254}
+  c1204_id:u64 = const() {"value":1204}
+  c1204_ok:bool = compare.eq(index,c1204_id)
+  c1204_result:u64 = select(c1204_ok,v1204_word,c1202_result)
+  ret(c1204_result)
+end
+fn packed_lookup_uni_split_2(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v1184_word:u64 = const() {"value":11731140}
+  c1184_id:u64 = const() {"value":1184}
+  c1184_ok:bool = compare.eq(index,c1184_id)
+  c1184_result:u64 = select(c1184_ok,v1184_word,zero)
+  v1185_word:u64 = const() {"value":936302870528}
+  c1185_id:u64 = const() {"value":1185}
+  c1185_ok:bool = compare.eq(index,c1185_id)
+  c1185_result:u64 = select(c1185_ok,v1185_word,c1184_result)
+  v1186_word:u64 = const() {"value":824633721023}
+  c1186_id:u64 = const() {"value":1186}
+  c1186_ok:bool = compare.eq(index,c1186_id)
+  c1186_result:u64 = select(c1186_ok,v1186_word,c1185_result)
+  v1187_word:u64 = const() {"value":837518622937}
+  c1187_id:u64 = const() {"value":1187}
+  c1187_ok:bool = compare.eq(index,c1187_id)
+  c1187_result:u64 = select(c1187_ok,v1187_word,c1186_result)
+  v1188_word:u64 = const() {"value":773094113280}
+  c1188_id:u64 = const() {"value":1188}
+  c1188_ok:bool = compare.eq(index,c1188_id)
+  c1188_result:u64 = select(c1188_ok,v1188_word,c1187_result)
+  v1189_word:u64 = const() {"value":833223655424}
+  c1189_id:u64 = const() {"value":1189}
+  c1189_ok:bool = compare.eq(index,c1189_id)
+  c1189_result:u64 = select(c1189_ok,v1189_word,c1188_result)
+  v1190_word:u64 = const() {"value":828928688128}
+  c1190_id:u64 = const() {"value":1190}
+  c1190_ok:bool = compare.eq(index,c1190_id)
+  c1190_result:u64 = select(c1190_ok,v1190_word,c1189_result)
+  v1191_word:u64 = const() {"value":846108557312}
+  c1191_id:u64 = const() {"value":1191}
+  c1191_ok:bool = compare.eq(index,c1191_id)
+  c1191_result:u64 = select(c1191_ok,v1191_word,c1190_result)
+  ret(c1191_result)
+end
+fn packed_lookup_uni_split_1(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v27_word:u64 = const() {"value":16212959323899947933}
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(index,c27_id)
+  c27_result:u64 = select(c27_ok,v27_word,zero)
+  v28_word:u64 = const() {"value":9768736971567636613}
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(index,c28_id)
+  c28_result:u64 = select(c28_ok,v28_word,c27_result)
+  v29_word:u64 = const() {"value":10055590105303253642}
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(index,c29_id)
+  c29_result:u64 = select(c29_ok,v29_word,c28_result)
+  v30_word:u64 = const() {"value":17768077752622490624}
+  c30_id:u64 = const() {"value":30}
+  c30_ok:bool = compare.eq(index,c30_id)
+  c30_result:u64 = select(c30_ok,v30_word,c29_result)
+  v31_word:u64 = const() {"value":17077650343567005595}
+  c31_id:u64 = const() {"value":31}
+  c31_ok:bool = compare.eq(index,c31_id)
+  c31_result:u64 = select(c31_ok,v31_word,c30_result)
+  v35_word:u64 = const() {"value":12080343050467934208}
+  c35_id:u64 = const() {"value":35}
+  c35_ok:bool = compare.eq(index,c35_id)
+  c35_result:u64 = select(c35_ok,v35_word,c31_result)
+  v38_word:u64 = const() {"value":36248}
+  c38_id:u64 = const() {"value":38}
+  c38_ok:bool = compare.eq(index,c38_id)
+  c38_result:u64 = select(c38_ok,v38_word,c35_result)
+  v43_word:u64 = const() {"value":11501630498350825472}
+  c43_id:u64 = const() {"value":43}
+  c43_ok:bool = compare.eq(index,c43_id)
+  c43_result:u64 = select(c43_ok,v43_word,c38_result)
+  ret(c43_result)
+end
+fn packed_lookup_uni_split_0(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  zero:u64 = const() {"value":0}
+  v20_word:u64 = const() {"value":17716526308042583551}
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(index,c20_id)
+  c20_result:u64 = select(c20_ok,v20_word,zero)
+  v21_word:u64 = const() {"value":17197541267959036153}
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(index,c21_id)
+  c21_result:u64 = select(c21_ok,v21_word,c20_result)
+  v22_word:u64 = const() {"value":18083332322215457272}
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(index,c22_id)
+  c22_result:u64 = select(c22_ok,v22_word,c21_result)
+  v23_word:u64 = const() {"value":12174262975885016055}
+  c23_id:u64 = const() {"value":23}
+  c23_ok:bool = compare.eq(index,c23_id)
+  c23_result:u64 = select(c23_ok,v23_word,c22_result)
+  v24_word:u64 = const() {"value":9264625226853299639}
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(index,c24_id)
+  c24_result:u64 = select(c24_ok,v24_word,c23_result)
+  v25_word:u64 = const() {"value":15625193684710101204}
+  c25_id:u64 = const() {"value":25}
+  c25_ok:bool = compare.eq(index,c25_id)
+  c25_result:u64 = select(c25_ok,v25_word,c24_result)
+  v26_word:u64 = const() {"value":16760680250834396416}
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(index,c26_id)
+  c26_result:u64 = select(c26_ok,v26_word,c25_result)
+  ret(c26_result)
+end
