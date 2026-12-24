@@ -22,9 +22,9 @@ The [root review](validation/native-linux-bitmap-range-v1-20261223/source-r2/roo
 
 The [find-bit source campaign](validation/native-linux-find-bit-v1-20261223/source-r1/README.md) passed all 20 controls across 41 unchanged inputs. Four HIA exports implement bounded next-set-bit and next-zero-bit searches for 32-bit and 64-bit value profiles. The campaign records 23,392 interpreter calls, 42 distinguished semantic mutations and complete rejection checks. The [completed lossless archive](validation/native-linux-find-bit-v1-20261223/source-raw-xz-r1/README.md) preserves all six original observation streams: 61,206,379 bytes and 23,606 records in six verified XZ objects. Native object and shared runtime qualification remain the next steps.
 
-## Reciprocal-scale adapter source qualification
+## Reciprocal-scale source and ordinary native qualification
 
-The [reciprocal-scale adapter](validation/native-linux-reciprocal-scale-native-adapter-20261223/source-r1/README.md) passed all 16 controls across 38 unchanged inputs. Its 8,097 scalar observations, 64 literal answers and complete refusal/domain records are retained and verified. Twelve new source and fixture paths prepare the component for ordinary native compilation; native execution is the next stage.
+The [reciprocal-scale adapter](validation/native-linux-reciprocal-scale-native-adapter-20261223/source-r1/README.md) passed all 16 controls across 38 unchanged inputs. Its subsequent [ordinary native campaign](validation/native-linux-reciprocal-scale-v1-20261223/ordinary-native-r1/README.md) now passes PREP, BUILD, HOST and SAVED: two identical objects, all **8,097 native results**, and saved verification with no new machine calls. Root recomputed every result with exact integer arithmetic and checked all 16,194 journal events. Both complete original raw streams, totaling 3,909,583 bytes, are archived. The current shared runner and all 153 existing input bindings remain unchanged; default integration and whole-system obligations remain open.
 
 ## Shared HIA component source integration
 
