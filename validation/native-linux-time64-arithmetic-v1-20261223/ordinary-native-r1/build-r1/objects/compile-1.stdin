@@ -1,0 +1,233 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_set_normalized_timespec64_v1,native_linux_timespec64_add_v1,native_linux_timespec64_sub_v1)
+fn native_linux_set_normalized_timespec64_v1(seconds:u64,nanoseconds:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(seconds:u64,nanoseconds:u64,output:mutbuf)
+  output_length:usize = buffer.len(output)
+  extent:usize = const() {"value":16}
+  shape_valid:bool = compare.eq(output_length,extent)
+  branch shape_valid admitted(seconds,nanoseconds,output) invalid()
+block admitted(admitted_seconds:u64,admitted_nanoseconds:u64,admitted_output:mutbuf)
+  status:u64 = call(admitted_seconds,admitted_nanoseconds,admitted_output) {"function":"lta_normalize_v1"}
+  ret(status)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn native_linux_timespec64_add_v1(lhs:readbuf,rhs:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(lhs:readbuf,rhs:readbuf,output:mutbuf)
+  lhs_length:usize = buffer.len(lhs)
+  rhs_length:usize = buffer.len(rhs)
+  output_length:usize = buffer.len(output)
+  extent:usize = const() {"value":16}
+  lhs_shape:bool = compare.eq(lhs_length,extent)
+  rhs_shape:bool = compare.eq(rhs_length,extent)
+  output_shape:bool = compare.eq(output_length,extent)
+  inputs_shape:bool = bool.and(lhs_shape,rhs_shape)
+  shape_valid:bool = bool.and(inputs_shape,output_shape)
+  branch shape_valid decode(lhs,rhs,output) invalid()
+block decode(decode_lhs:readbuf,decode_rhs:readbuf,decode_output:mutbuf)
+  sec_offset:u64 = const() {"value":0}
+  nsec_offset:u64 = const() {"value":8}
+  width:u64 = const() {"value":8}
+  lhs_seconds:u64 = call(decode_lhs,sec_offset,width) {"function":"lta_read_word_v1"}
+  lhs_nanoseconds:u64 = call(decode_lhs,nsec_offset,width) {"function":"lta_read_word_v1"}
+  rhs_seconds:u64 = call(decode_rhs,sec_offset,width) {"function":"lta_read_word_v1"}
+  rhs_nanoseconds:u64 = call(decode_rhs,nsec_offset,width) {"function":"lta_read_word_v1"}
+  field_seconds:u64 = int.add.wrap(lhs_seconds,rhs_seconds)
+  field_nanoseconds:u64 = int.add.wrap(lhs_nanoseconds,rhs_nanoseconds)
+  seconds_fit:bool = call(lhs_seconds,rhs_seconds,field_seconds) {"function":"lta_add_fits_v1"}
+  nanoseconds_fit:bool = call(lhs_nanoseconds,rhs_nanoseconds,field_nanoseconds) {"function":"lta_add_fits_v1"}
+  fields_fit:bool = bool.and(seconds_fit,nanoseconds_fit)
+  branch fields_fit normalize(field_seconds,field_nanoseconds,decode_output) overflow()
+block normalize(normalize_seconds:u64,normalize_nanoseconds:u64,normalize_output:mutbuf)
+  status:u64 = call(normalize_seconds,normalize_nanoseconds,normalize_output) {"function":"lta_normalize_v1"}
+  ret(status)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+block overflow()
+  overflow_errno:u64 = const() {"value":18446744073709551541}
+  ret(overflow_errno)
+end
+fn native_linux_timespec64_sub_v1(lhs:readbuf,rhs:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(lhs:readbuf,rhs:readbuf,output:mutbuf)
+  lhs_length:usize = buffer.len(lhs)
+  rhs_length:usize = buffer.len(rhs)
+  output_length:usize = buffer.len(output)
+  extent:usize = const() {"value":16}
+  lhs_shape:bool = compare.eq(lhs_length,extent)
+  rhs_shape:bool = compare.eq(rhs_length,extent)
+  output_shape:bool = compare.eq(output_length,extent)
+  inputs_shape:bool = bool.and(lhs_shape,rhs_shape)
+  shape_valid:bool = bool.and(inputs_shape,output_shape)
+  branch shape_valid decode(lhs,rhs,output) invalid()
+block decode(decode_lhs:readbuf,decode_rhs:readbuf,decode_output:mutbuf)
+  sec_offset:u64 = const() {"value":0}
+  nsec_offset:u64 = const() {"value":8}
+  width:u64 = const() {"value":8}
+  lhs_seconds:u64 = call(decode_lhs,sec_offset,width) {"function":"lta_read_word_v1"}
+  lhs_nanoseconds:u64 = call(decode_lhs,nsec_offset,width) {"function":"lta_read_word_v1"}
+  rhs_seconds:u64 = call(decode_rhs,sec_offset,width) {"function":"lta_read_word_v1"}
+  rhs_nanoseconds:u64 = call(decode_rhs,nsec_offset,width) {"function":"lta_read_word_v1"}
+  field_seconds:u64 = int.sub.wrap(lhs_seconds,rhs_seconds)
+  field_nanoseconds:u64 = int.sub.wrap(lhs_nanoseconds,rhs_nanoseconds)
+  seconds_fit:bool = call(lhs_seconds,rhs_seconds,field_seconds) {"function":"lta_sub_fits_v1"}
+  nanoseconds_fit:bool = call(lhs_nanoseconds,rhs_nanoseconds,field_nanoseconds) {"function":"lta_sub_fits_v1"}
+  fields_fit:bool = bool.and(seconds_fit,nanoseconds_fit)
+  branch fields_fit normalize(field_seconds,field_nanoseconds,decode_output) overflow()
+block normalize(normalize_seconds:u64,normalize_nanoseconds:u64,normalize_output:mutbuf)
+  status:u64 = call(normalize_seconds,normalize_nanoseconds,normalize_output) {"function":"lta_normalize_v1"}
+  ret(status)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+block overflow()
+  overflow_errno:u64 = const() {"value":18446744073709551541}
+  ret(overflow_errno)
+end
+fn lta_normalize_v1(seconds:u64,nanoseconds:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(seconds:u64,nanoseconds:u64,output:mutbuf)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  nonnegative:bool = compare.lt(nanoseconds,sign_bit)
+  branch nonnegative positive(seconds,nanoseconds,output) negative(seconds,nanoseconds,output)
+block positive(positive_seconds:u64,positive_nanoseconds:u64,positive_output:mutbuf)
+  positive_quotient:u64 = call(positive_nanoseconds) {"function":"lta_div_nsec_v1"}
+  positive_billion:u64 = const() {"value":1000000000}
+  positive_whole:u64 = int.mul.wrap(positive_quotient,positive_billion)
+  positive_remainder:u64 = int.sub.wrap(positive_nanoseconds,positive_whole)
+  jump finish(positive_seconds,positive_quotient,positive_remainder,positive_output)
+block negative(negative_seconds:u64,negative_nanoseconds:u64,negative_output:mutbuf)
+  all_bits:u64 = const() {"value":18446744073709551615}
+  abs_minus_one:u64 = int.sub.wrap(all_bits,negative_nanoseconds)
+  negative_quotient:u64 = call(abs_minus_one) {"function":"lta_div_nsec_v1"}
+  negative_billion:u64 = const() {"value":1000000000}
+  negative_whole:u64 = int.mul.wrap(negative_quotient,negative_billion)
+  negative_remainder:u64 = int.sub.wrap(abs_minus_one,negative_whole)
+  earlier_second:u64 = int.sub.wrap(all_bits,negative_quotient)
+  last_nanosecond:u64 = const() {"value":999999999}
+  normalized_nanoseconds:u64 = int.sub.wrap(last_nanosecond,negative_remainder)
+  jump finish(negative_seconds,earlier_second,normalized_nanoseconds,negative_output)
+block finish(finish_seconds:u64,finish_quotient:u64,finish_nanoseconds:u64,finish_output:mutbuf)
+  normalized_seconds:u64 = int.add.wrap(finish_seconds,finish_quotient)
+  seconds_fit:bool = call(finish_seconds,finish_quotient,normalized_seconds) {"function":"lta_add_fits_v1"}
+  branch seconds_fit publish(normalized_seconds,finish_nanoseconds,finish_output) overflow()
+block publish(publish_seconds:u64,publish_nanoseconds:u64,publish_output:mutbuf)
+  sec_offset:u64 = const() {"value":0}
+  nsec_offset:u64 = const() {"value":8}
+  width:u64 = const() {"value":8}
+  seconds_written:u32 = call(publish_output,sec_offset,publish_seconds,width) {"function":"lta_write_word_v1"}
+  nanoseconds_written:u32 = call(publish_output,nsec_offset,publish_nanoseconds,width) {"function":"lta_write_word_v1"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block overflow()
+  overflow_errno:u64 = const() {"value":18446744073709551541}
+  ret(overflow_errno)
+end
+fn lta_div_nsec_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":63}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  billion:u64 = const() {"value":1000000000}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,billion)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_billion:u64 = const() {"value":1000000000}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_billion)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn lta_add_fits_v1(lhs:u64,rhs:u64,result:u64) -> (bool) effects() entry(start)
+block start(lhs:u64,rhs:u64,result:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  lhs_sign:u64 = bit.and(lhs,sign_bit)
+  rhs_sign:u64 = bit.and(rhs,sign_bit)
+  result_sign:u64 = bit.and(result,sign_bit)
+  same_inputs:bool = compare.eq(lhs_sign,rhs_sign)
+  branch same_inputs check_result(lhs_sign,result_sign) valid()
+block check_result(check_lhs_sign:u64,check_result_sign:u64)
+  fits:bool = compare.eq(check_lhs_sign,check_result_sign)
+  ret(fits)
+block valid()
+  valid_result:bool = const() {"value":true}
+  ret(valid_result)
+end
+fn lta_sub_fits_v1(lhs:u64,rhs:u64,result:u64) -> (bool) effects() entry(start)
+block start(lhs:u64,rhs:u64,result:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  lhs_sign:u64 = bit.and(lhs,sign_bit)
+  rhs_sign:u64 = bit.and(rhs,sign_bit)
+  result_sign:u64 = bit.and(result,sign_bit)
+  same_inputs:bool = compare.eq(lhs_sign,rhs_sign)
+  branch same_inputs valid() check_result(lhs_sign,result_sign)
+block check_result(check_lhs_sign:u64,check_result_sign:u64)
+  fits:bool = compare.eq(check_lhs_sign,check_result_sign)
+  ret(fits)
+block valid()
+  valid_result:bool = const() {"value":true}
+  ret(valid_result)
+end
+fn lta_read_word_v1(word_snapshot:readbuf,word_offset:u64,word_width:u64) -> (u64) effects(read,trap) entry(start)
+block start(word_snapshot:readbuf,word_offset:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  empty_word:u64 = const() {"value":0}
+  jump loop(word_snapshot,word_offset,word_width,first,empty_word)
+block loop(loop_snapshot:readbuf,loop_offset:u64,loop_width:u64,loop_index:u64,loop_word:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more read_byte(loop_snapshot,loop_offset,loop_width,loop_index,loop_word) done(loop_word)
+block read_byte(byte_snapshot:readbuf,byte_offset:u64,byte_width:u64,byte_index:u64,byte_word:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(byte_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_snapshot,byte_offset,byte_width,advanced,combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn lta_write_word_v1(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64) -> (u32) effects(write,trap) entry(start)
+block start(word_output:mutbuf,word_offset:u64,word_value:u64,word_width:u64)
+  first:u64 = const() {"value":0}
+  jump loop(word_output,word_offset,word_value,word_width,first)
+block loop(loop_output:mutbuf,loop_offset:u64,loop_value:u64,loop_width:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_width)
+  branch more write_byte(loop_output,loop_offset,loop_value,loop_width,loop_index) done()
+block write_byte(byte_output:mutbuf,byte_offset:u64,byte_value:u64,byte_width:u64,byte_index:u64)
+  position:u64 = int.add.wrap(byte_offset,byte_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_output,byte_offset,byte_value,byte_width,advanced)
+block done()
+  success:u32 = const() {"value":0}
+  ret(success)
+end

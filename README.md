@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## time64 arithmetic: ordinary native qualification
+
+Normalization, addition and subtraction passed BUILD, HOST and SAVED with 4,830 actual native calls and complete original observation and journal archives. Root independently checked every signed result, expected refusal, root buffer and guard, plus all 9,660 call events. The [qualification record](validation/native-linux-time64-arithmetic-v1-20261223/ordinary-native-r1/README.md) binds the unchanged 83 source inputs, three ABI exports and original stack budget. Guest and default runtime integration remain open.
+
 ## Find-bit native adapter source qualification
 
 The [captured-view adapter](validation/native-linux-find-bit-native-adapter-20261223/README.md) passed all

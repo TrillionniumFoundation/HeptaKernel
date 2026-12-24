@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## time64 arithmetic: ordinary native qualification
+
+Normalization, addition and subtraction passed BUILD, HOST and SAVED with 4,830 actual native calls and complete original observation and journal archives. Root independently checked every signed result, expected refusal, root buffer and guard, plus all 9,660 call events. The [qualification record](../validation/native-linux-time64-arithmetic-v1-20261223/ordinary-native-r1/README.md) binds the unchanged 83 source inputs, three ABI exports and original stack budget. Guest and default runtime integration remain open.
+
 ## Find-bit captured-view adapter: source qualification
 
 The [source campaign](../validation/native-linux-find-bit-native-adapter-20261223/README.md) adds 11 exact adapter and
