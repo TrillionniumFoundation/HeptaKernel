@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap binary: eight exports qualified as native machine code
+
+The [ordinary native campaign](validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/root-final.json) compiles the 32-bit and 64-bit AND, OR, XOR and ANDNOT implementations through two matching HIA compiler outputs. The linked ELF retains all 39,040 text bytes and 2,592 ABI bytes.
+
+All **37,120 actual calls pass**, covering 4,640 cases across eight address alignments. Saved-result verification independently rechecks every recorded call with zero new native calls. The root review binds 91 complete original records, all four original process starts and eight actual binary artifact uploads. The 13,888-byte maximum stack figure is the runner's reported requirement within its fixed 65,536-byte bound.
+
+The tested closure contains 112 sources, 52 parsed Python files and nine qualified tool artifacts. The private runner is retained as an evidence snapshot; the live shared runner remains at its original identity. Raw-record archival and the additional mathematical verifier are tracked as separate publications. Default-runtime integration, guest qualification and whole-kernel acceptance remain open.
+
 ## Bitmap predicates: twelve HIA exports and actual SOURCE20
 
 The [bitmap predicate implementation](docs/native-linux-bitmap-predicates-v1.md) adds empty, full, equal, intersects, subset and weight for explicit 32-bit and 64-bit Linux word profiles. The 57-file tested tuple preserves readonly captures, overlapping readonly slices, low32 bit counts and full-u64 right offsets.

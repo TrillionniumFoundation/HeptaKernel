@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Bitmap binary: actual ordinary native qualification
+
+The [four-phase root record](../validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/root-final.json) closes ordinary native qualification for eight explicit 32-bit/64-bit AND, OR, XOR and ANDNOT exports. PREP preserves the 112-source closure and nine qualified tool artifacts; BUILD produces matching HIA compiler objects and admits their unchanged complete text. HOST passes 37,120 calls at eight alignments, comparing 39,500,672 bytes of whole roots and guards. SAVED rechecks the same 37,120 records without compiling, loading or calling a subject.
+
+Root review verifies 52 complete process durable files, all four original launch responses and 91 complete original files totaling 3,152,955 bytes. Five labelled public projections preserve 1,970 original numeric tokens and retain the 12 withheld operational-node tokens explicitly as strings. All eight published binary objects have complete original bytes and actual create acknowledgements. Their 2,592 ABI bytes and 39,040 text bytes remain identical between the original object and linked ELF.
+
+This checkpoint leaves all 17 whole-system gates, 422 syscall rows, 659 source-family statuses and both completion flags unchanged. The live shared runner remains unchanged. Raw-body archival and the independent mathematical verifier have separate evidence records; default-runtime, guest and whole-kernel integration remain acceptance work.
+
 ## Bitmap predicates: actual SOURCE20 over 57 frozen files
 
 The [root publication](../validation/native-linux-bitmap-predicates-v1-20261223/root-final.json) records the twelve readonly empty/full/equal/intersects/subset/weight exports across 32-bit and 64-bit word profiles. All 20 frozen tests passed with zero errors or failures. The 57-file tuple includes 56 new paths and one unchanged toolchain lock; all final source identities match the actual PREP, outer SOURCE and inner suite snapshots.
