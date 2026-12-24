@@ -4,12 +4,13 @@
 from linux_string_native_v1 import ROOT,sha
 import linux_ordinary_post_v8_coverage_v6 as prior
 import linux_nls_singlebyte_native_v1 as single
-from linux_nls_singlebyte_roster_native_v1 import profiles,ROSTER
+ROSTER=None
 import argparse,json,re
 assert __debug__
+ROSTER=ROOT/'tests/linux_reference/nls_source_roster_locked/singlebyte-roster-v7.json'
 PREVIOUS=ROOT/'compatibility/native-linux-ordinary-post-v8-coverage-v6.json';OUT=ROOT/'compatibility/native-linux-ordinary-post-v8-coverage-v7.json';TREE=ROOT/'tests/linux_reference/nls_source_roster_locked/tree.txt'
 def generate():
-    base=prior.generate();assert base==json.loads(PREVIOUS.read_text());selected={r['module']:r for r in base['selected_modules']};assert len(selected)==77;sources={};profiledata=profiles();newprofiles=[]
+    base=prior.generate();assert base==json.loads(PREVIOUS.read_text());selected={r['module']:r for r in base['selected_modules']};assert len(selected)==77;sources={};profiledata={k:(r['filename'],r['source_sha256'],r['git_blob'],r['reverse_pages']) for k,r in json.loads(ROSTER.read_text())['profiles'].items()};newprofiles=[]
     for tag,(name,s,b,k) in sorted(profiledata.items()):
         n='linux_nls_'+tag+'_values_v1';path=ROOT/'compatibility'/('native-linux-nls-'+tag.replace('_','-')+'-values-v1-linux-source-lock.json');data=json.loads(path.read_text());sources[path.name]=sha(path.read_bytes());raw=single.locked(single.BASE/name,s,b);defs=re.findall(r'^static\s+(?:int|void)\s+(?:__init\s+|__exit\s+)?(\w+)\(',raw,re.M);assert len(defs)==4 and defs[:2]==['uni2char','char2uni'];newprofiles.append(dict(profile=tag,file=name,original_source_sha256=s,original_git_blob=b,ordinary_private_candidates=defs[:2],held_init_exit=defs[2:],reverse_pages=k,new_exports=6))
         for p in data['native_modules']:
