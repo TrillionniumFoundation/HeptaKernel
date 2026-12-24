@@ -1,0 +1,104 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_word_vector_not_blend_v1)
+import native_linux_get_unaligned_le32_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_get_unaligned_le64_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le32_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_supplied_word_vector_not_blend_v1(input:readbuf,nbits:u64,mode:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,nbits:u64,mode:u64,output:mutbuf)
+  maxn:u64 = const() {"value":32768}
+  maxmode:u64 = const() {"value":3}
+  a:bool = compare.le(nbits,maxn)
+  b:bool = compare.le(mode,maxmode)
+  ok:bool = bool.and(a,b)
+  branch ok shape(input,nbits,mode,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block shape(si:readbuf,sn:u64,sm:u64,so:mutbuf)
+  one_s:u64 = const() {"value":1}
+  two_s:u64 = const() {"value":2}
+  three_s:u64 = const() {"value":3}
+  zero_s:u64 = const() {"value":0}
+  bit_s:u64 = bit.and(sm,one_s)
+  wide:bool = compare.ne(bit_s,zero_s)
+  blend:bool = compare.ge(sm,two_s)
+  p32:u64 = const() {"value":31}
+  p64:u64 = const() {"value":63}
+  pad:u64 = select(wide,p64,p32)
+  log32:u64 = const() {"value":5}
+  log64:u64 = const() {"value":6}
+  log:u64 = select(wide,log64,log32)
+  b32:u64 = const() {"value":4}
+  b64:u64 = const() {"value":8}
+  wb:u64 = select(wide,b64,b32)
+  top32:u64 = const() {"value":4294967295}
+  top64:u64 = const() {"value":18446744073709551615}
+  top:u64 = select(wide,top64,top32)
+  round:u64 = int.add.wrap(sn,pad)
+  lim:u64 = int.shr.checked(round,log)
+  bytes:u64 = int.mul.wrap(lim,wb)
+  triple:u64 = int.mul.wrap(bytes,three_s)
+  total:u64 = select(blend,triple,bytes)
+  il:usize = buffer.len(si)
+  ol:usize = buffer.len(so)
+  inlen:usize = int.cast(total) {"mode":"wrap"}
+  outlen:usize = int.cast(bytes) {"mode":"wrap"}
+  len1:bool = compare.eq(il,inlen)
+  len2:bool = compare.eq(ol,outlen)
+  good:bool = bool.and(len1,len2)
+  branch good loop(si,so,lim,wb,top,blend,zero_s) invalid()
+block loop(li:readbuf,lo:mutbuf,ll:u64,lb:u64,lt:u64,ld:bool,lp:u64)
+  more:bool = compare.lt(lp,ll)
+  branch more first(li,lo,ll,lb,lt,ld,lp) done()
+block first(fi:readbuf,fo:mutbuf,fl:u64,fb:u64,ft:u64,fd:bool,fp:u64)
+  v:u64 = call(fi,fp,fb) {"function":"read_word"}
+  branch fd mix(fi,fo,fl,fb,ft,fd,fp,v) invert(fi,fo,fl,fb,ft,fd,fp,v)
+block invert(ii:readbuf,io:mutbuf,in_l:u64,ib:u64,it:u64,id:bool,ip:u64,iv:u64)
+  result:u64 = bit.xor(iv,it)
+  jump store(ii,io,in_l,ib,it,id,ip,result)
+block mix(mi:readbuf,mo:mutbuf,ml:u64,mb:u64,mt:u64,md:bool,mp:u64,mv:u64)
+  idxnew:u64 = int.add.wrap(mp,ml)
+  idxmask:u64 = int.add.wrap(idxnew,ml)
+  newv:u64 = call(mi,idxnew,mb) {"function":"read_word"}
+  maskv:u64 = call(mi,idxmask,mb) {"function":"read_word"}
+  invmask:u64 = bit.xor(maskv,mt)
+  firstpart:u64 = bit.and(mv,invmask)
+  secondpart:u64 = bit.and(newv,maskv)
+  mixed:u64 = bit.or(firstpart,secondpart)
+  jump store(mi,mo,ml,mb,mt,md,mp,mixed)
+block store(sti:readbuf,sto:mutbuf,stl:u64,stb:u64,stt:u64,std:bool,stp:u64,stv:u64)
+  status:u64 = call(sto,stp,stb,stv) {"function":"write_word"}
+  one_st:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(stp,one_st)
+  jump loop(sti,sto,stl,stb,stt,std,next)
+block done()
+  rc:u64 = const() {"value":0}
+  ret(rc)
+end
+fn read_word(input:readbuf,index:u64,wb:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,index:u64,wb:u64)
+  eight:u64 = const() {"value":8}
+  wide:bool = compare.eq(wb,eight)
+  off:u64 = int.mul.wrap(index,wb)
+  branch wide read64(input,off) read32(input,off)
+block read64(r:readbuf,o:u64)
+  v:u64 = call(r,o) {"function":"native_linux_get_unaligned_le64_v1"}
+  ret(v)
+block read32(r0:readbuf,o0:u64)
+  v0:u64 = call(r0,o0) {"function":"native_linux_get_unaligned_le32_v1"}
+  ret(v0)
+end
+fn write_word(output:mutbuf,index:u64,wb:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,wb:u64,value:u64)
+  eight:u64 = const() {"value":8}
+  wide:bool = compare.eq(wb,eight)
+  off:u64 = int.mul.wrap(index,wb)
+  branch wide write64(output,off,value) write32(output,off,value)
+block write64(w:mutbuf,o:u64,v:u64)
+  s:u64 = call(w,o,v) {"function":"native_linux_put_unaligned_le64_v1"}
+  ret(s)
+block write32(w0:mutbuf,o0:u64,v0:u64)
+  s0:u64 = call(w0,o0,v0) {"function":"native_linux_put_unaligned_le32_v1"}
+  ret(s0)
+end
