@@ -6,6 +6,9 @@ repo,oldpack,out,cc=map(lambda p:P(p).resolve(),sys.argv[1:5]);out.mkdir(exist_o
 def sha(b):return hashlib.sha256(b).hexdigest()
 def blob(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()
 def run(*args):return subprocess.check_output(list(map(str,args)),text=True)
+locked=(repo/'validation/native-linux-math-stack-alternate-pack-20261224/build.json').read_bytes()
+assert blob(locked)=='270e57cf20be29f0f210f4e00740ef1f183e5dc1'
+expected=json.loads(locked)
 assert sha(cc.read_bytes())=='f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07'
 assert sha((oldpack/'ordinary_math_v15.so').read_bytes())=='6fbcbd0656c00eb25cb7ddc589eb733489c27e475fbe23c27dfb9dc67c62c6c8'
 closure=repo/'validation/native-linux-math-closure-v15-20261224'
@@ -18,9 +21,10 @@ obj=[];over=[];old=[];typed=cat['typed_edges'];sites=0
 for i,p in enumerate(paths):
  o=oldpack/'objects'/f'{i:02d}.o';q=r['sources'][p];assert sha(o.read_bytes())==q['object_sha256']
  if p not in overrides:obj.append(o);old.append(q['object_sha256']);sites+=sum(q['plt32_import_counts'].values());continue
- s=repo/overrides[p];raw=s.read_bytes();dst=out/f'{i:02d}.o'
+ s=repo/overrides[p];raw=s.read_bytes();lock=next(x for x in expected['replacements'] if x['old_path']==p);assert blob(raw)==lock['candidate_source_blob']
+ dst=out/f'{i:02d}.o'
  dst.write_bytes(subprocess.check_output([str(cc)],input=raw,env={'PATH':''}));assert dst.read_bytes()==subprocess.check_output([str(cc)],input=raw,env={'PATH':''})
- v=sha(dst.read_bytes());obj.append(dst)
+ v=sha(dst.read_bytes());assert v==lock['candidate_obj_sha256'];obj.append(dst)
  definitions={n:(a,r0,e) for n,a,r0,e in re.findall(r'^fn (\w+)\((.*?)\) -> \((.*?)\) effects\((.*?)\)',raw.decode(),re.M)}
  names=re.search(r'^exports\((.*?)\)',raw.decode(),re.M).group(1).split(',');assert names==q['exports']
  for n in names:
@@ -46,4 +50,5 @@ for order,name in [(obj,lib),(list(reversed(obj)),out/'reverse.so')]:
  assert not run('nm','-u',name).strip() and 'NEEDED' not in run('readelf','-Wd',name)
  assert {l.split()[-1] for l in run('nm','-D','--defined-only',name).splitlines()}==set(cat['exports'])
 rec={'old_pack_sha256':sha((oldpack/'ordinary_math_v15.so').read_bytes()),'old_exact_reuse':len(old),'old_object_sha_list_digest':sha(json.dumps(old).encode()),'replacements':over,'library_sha256':sha(lib.read_bytes()),'reverse_sha256':sha((out/'reverse.so').read_bytes()),'typed_edges':len(typed),'actual_plt32_sites':sites,'exports':len(cat['exports']),'catalog_sha256':sha((out/'catalog.json').read_bytes()),'source_graph_original_unchanged':True}
+assert rec==expected
 (out/'receipt.json').write_text(json.dumps(rec,sort_keys=True,indent=2)+'\n');print(json.dumps(rec,sort_keys=True,indent=2))
