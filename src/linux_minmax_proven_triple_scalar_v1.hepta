@@ -1,0 +1,153 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_minmax_proven_triple_flags_v1,native_linux_minmax_proven_triple_value_v1)
+import native_linux_minmax_proven_pair_flags_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+import native_linux_min_t_value_linked_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_max_t_value_linked_v1(u64,u64,u64) -> (u64) effects(trap)
+fn triple_norm(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(k,eight)
+  branch boolean bnorm(v) inorm(k,v)
+block bnorm(bv:u64)
+  z:u64 = const() {"value":0}
+  nz:bool = compare.ne(bv,z)
+  b:u64 = call(nz) {"function":"native_linux_bool_to_u64_v1"}
+  ret(b)
+block inorm(ik:u64,iv:u64)
+  i:u64 = call(ik,iv) {"function":"native_linux_integer_normalize_v1"}
+  ret(i)
+end
+fn triple_less(a:u64,b:u64,x:u64,y:u64) -> (bool) effects(trap) entry(start)
+block start(a:u64,b:u64,x:u64,y:u64)
+  k:u64 = call(a,b) {"function":"native_linux_integer_common_kind_v1"}
+  aa:u64 = call(k,x) {"function":"native_linux_integer_normalize_v1"}
+  bb:u64 = call(k,y) {"function":"native_linux_integer_normalize_v1"}
+  m:u64 = call(k,aa,bb) {"function":"native_linux_min_t_value_linked_v1"}
+  first:bool = compare.eq(m,aa)
+  unequal:bool = compare.ne(aa,bb)
+  less:bool = bool.and(first,unequal)
+  ret(less)
+end
+fn triple_pair(mode:u64,a:u64,b:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,a:u64,b:u64,x:u64,y:u64)
+  k:u64 = call(a,b) {"function":"native_linux_integer_common_kind_v1"}
+  aa:u64 = call(k,x) {"function":"native_linux_integer_normalize_v1"}
+  bb:u64 = call(k,y) {"function":"native_linux_integer_normalize_v1"}
+  z:u64 = const() {"value":0}
+  ismin:bool = compare.eq(mode,z)
+  branch ismin minimum(k,aa,bb) maximum(k,aa,bb)
+block minimum(mk:u64,mx:u64,my:u64)
+  minv:u64 = call(mk,mx,my) {"function":"native_linux_min_t_value_linked_v1"}
+  ret(minv)
+block maximum(xk:u64,xx:u64,xy:u64)
+  maxv:u64 = call(xk,xx,xy) {"function":"native_linux_max_t_value_linked_v1"}
+  ret(maxv)
+end
+fn native_linux_minmax_proven_triple_flags_v1(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64)
+  two:u64 = const() {"value":2}
+  fifteen:u64 = const() {"value":15}
+  maxcode:u64 = const() {"value":4095}
+  mok:bool = compare.le(mode,two)
+  tok:bool = compare.le(types,maxcode)
+  pok:bool = compare.le(proof,fifteen)
+  mt:bool = bool.and(mok,tok)
+  ok:bool = bool.and(mt,pok)
+  branch ok decoded(mode,types,proof,x,y,z) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block decoded(dm:u64,dt:u64,dp:u64,dx:u64,dy:u64,dz:u64)
+  mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  ka:u64 = bit.and(dt,mask)
+  mid:u64 = int.shr.checked(dt,four)
+  high:u64 = int.shr.checked(dt,eight)
+  kb:u64 = bit.and(mid,mask)
+  kc:u64 = bit.and(high,mask)
+  kvalid1:bool = compare.le(ka,eight)
+  kvalid2:bool = compare.le(kb,eight)
+  kvalid3:bool = compare.le(kc,eight)
+  k12:bool = bool.and(kvalid1,kvalid2)
+  kall:bool = bool.and(k12,kvalid3)
+  branch kall part(dm,ka,kb,kc,dp,dx,dy,dz) invalid()
+block part(pm:u64,pa:u64,pb:u64,pc:u64,pp:u64,px:u64,py:u64,pz:u64)
+  three:u64 = const() {"value":3}
+  one:u64 = const() {"value":1}
+  two2:u64 = const() {"value":2}
+  eight2:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  pab:u64 = bit.and(pp,three)
+  shifted:u64 = int.shr.checked(pp,one)
+  pbc:u64 = bit.and(shifted,three)
+  lo:u64 = bit.and(pp,one)
+  hi:u64 = bit.and(shifted,two2)
+  pac:u64 = bit.or(lo,hi)
+  fab:u64 = call(zero,pa,pb,pab,px,py) {"function":"native_linux_minmax_proven_pair_flags_v1"}
+  fbc:u64 = call(zero,pb,pc,pbc,py,pz) {"function":"native_linux_minmax_proven_pair_flags_v1"}
+  fac:u64 = call(zero,pa,pc,pac,px,pz) {"function":"native_linux_minmax_proven_pair_flags_v1"}
+  f1:u64 = bit.or(fab,fbc)
+  fs:u64 = bit.or(f1,fac)
+  invproof:u64 = bit.and(pp,eight2)
+  inv:bool = compare.ne(invproof,zero)
+  branch inv inverted(pm,pb,pc,py,pz,fs) done(fs)
+block inverted(im:u64,ib:u64,ic:u64,iy:u64,iz:u64,iff:u64)
+  twoi:u64 = const() {"value":2}
+  isclamp:bool = compare.eq(im,twoi)
+  branch isclamp checkinv(ib,ic,iy,iz,iff) invalid()
+block checkinv(cb:u64,cc:u64,cy:u64,cz:u64,cf:u64)
+  yy:u64 = call(cb,cy) {"function":"triple_norm"}
+  zz:u64 = call(cc,cz) {"function":"triple_norm"}
+  reversed:bool = call(cc,cb,zz,yy) {"function":"triple_less"}
+  four2:u64 = const() {"value":4}
+  eight3:u64 = const() {"value":8}
+  accept:u64 = bit.or(cf,four2)
+  contradiction:u64 = bit.or(cf,eight3)
+  branch reversed done(accept) done(contradiction)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_minmax_proven_triple_value_v1(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64)
+  f:u64 = call(mode,types,proof,x,y,z) {"function":"native_linux_minmax_proven_triple_flags_v1"}
+  zz0:u64 = const() {"value":0}
+  ok:bool = compare.eq(f,zz0)
+  branch ok compute(mode,types,x,y,z) refuse(zz0)
+block refuse(rz:u64)
+  ret(rz)
+block compute(cm:u64,ct:u64,cx:u64,cy:u64,cz:u64)
+  mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  ka:u64 = bit.and(ct,mask)
+  mid:u64 = int.shr.checked(ct,four)
+  high:u64 = int.shr.checked(ct,eight)
+  kb:u64 = bit.and(mid,mask)
+  kc:u64 = bit.and(high,mask)
+  aa:u64 = call(ka,cx) {"function":"triple_norm"}
+  bb:u64 = call(kb,cy) {"function":"triple_norm"}
+  cc:u64 = call(kc,cz) {"function":"triple_norm"}
+  two:u64 = const() {"value":2}
+  clamp:bool = compare.eq(cm,two)
+  branch clamp clampv(ka,kb,kc,aa,bb,cc) minmaxv(cm,ka,kb,kc,aa,bb,cc)
+block minmaxv(mm:u64,ma:u64,mb:u64,mc:u64,mx:u64,my:u64,mz:u64)
+  inner:u64 = call(mm,mb,mc,my,mz) {"function":"triple_pair"}
+  ik:u64 = call(mb,mc) {"function":"native_linux_integer_common_kind_v1"}
+  result:u64 = call(mm,ma,ik,mx,inner) {"function":"triple_pair"}
+  ret(result)
+block clampv(ca:u64,cb:u64,ck:u64,ax:u64,ay:u64,az:u64)
+  ml:u64 = call(ca,cb) {"function":"native_linux_integer_common_kind_v1"}
+  fk:u64 = call(ml,ck) {"function":"native_linux_integer_common_kind_v1"}
+  lesshi:bool = call(ca,ck,ax,az) {"function":"triple_less"}
+  branch lesshi lower(ca,cb,ax,ay,fk) final(fk,az)
+block lower(la:u64,lb:u64,lx:u64,ly:u64,lk:u64)
+  lowerthan:bool = call(lb,la,ly,lx) {"function":"triple_less"}
+  branch lowerthan final(lk,lx) final(lk,ly)
+block final(fk2:u64,fv:u64)
+  r:u64 = call(fk2,fv) {"function":"native_linux_integer_normalize_v1"}
+  ret(r)
+end
