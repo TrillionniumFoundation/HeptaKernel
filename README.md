@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Find-bit native adapter source qualification
+
+The [captured-view adapter](validation/native-linux-find-bit-native-adapter-20261223/README.md) passed all
+**16 data and ABI controls** across 52 unchanged inputs. It preserves full-u64
+size/offset carriers, four exports and a six-word ABI with a separately owned
+result buffer. The 96,224 observations in this campaign are synthetic adapter
+records; ordinary native execution is the next qualification stage. Root's
+complete original-record review and the pending large-stream archive are
+recorded alongside the exact tested source files.
+
 ## Linux bitmap range source qualification
 
 The [bitmap range campaign](validation/native-linux-bitmap-range-v1-20261223/source-r2/README.md) passed all **20 source controls** across 43 unchanged inputs. Four HIA exports implement bounded `bitmap_set` and `bitmap_clear` for 32-bit and 64-bit unsigned-long profiles. Both profiles normalize `start` and `count` as unsigned-int values; full-word capture and wide interval bounds are checked before any write. The actual campaign records **30,896 interpreter calls**, 16,300 corpus observations, 1,024 literal observations, 13,440 property observations and 60 distinguished semantic mutants. Four deliberate short-fuel controls and four checked-shift controls account for the eight calls without a return.

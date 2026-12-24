@@ -28,6 +28,23 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Find-bit captured-view adapter: source qualification
+
+The [source campaign](../validation/native-linux-find-bit-native-adapter-20261223/README.md) adds 11 exact adapter and
+control files while retaining all 41 previously qualified HIA/source inputs.
+Its single SOURCE16 process passed all 16 controls with zero failures or errors;
+all 52 input identities and modes remained unchanged. Root verified all 18
+original files (641,376 bytes across 26 fixed-version pages) and 100 process and
+semantic checks. The four-export six-word ABI retains readonly input, full-u64
+size/offset carriers and an independently owned eight-byte result.
+
+The producer retained 96,224 synthetic observations, 1,024 golden observations,
+70 refusals and 672 domain observations. The complete refusal stream is archived;
+116,707,788 bytes in the other three original streams still await complete
+archival. This data/ABI campaign executed zero compiled subject calls. Native
+BUILD/HOST/SAVED qualification and integrated-kernel acceptance remain open.
+All inventory, syscall and whole-system gate states below remain unchanged.
+
 ## Bitmap range: actual SOURCE20 qualification
 
 The [four-export bitmap range implementation](../docs/native-linux-bitmap-range-v1-source-qualification.md) passes its original 20-control source campaign. All 43 inputs retain their exact bytes and modes. The [root review](../validation/native-linux-bitmap-range-v1-20261223/source-r2/root-final-review.json) records 145 independent current checks, separately from 117 collector checks and the earlier core/PREP reviews. The campaign performs 30,896 interpreter calls, rejects all declared malformed carriers and parser controls, and distinguishes all 60 semantic mutations. Exact 32-bit unsigned-int normalization, full-word capture, pre-write interval admission and whole-root preservation on refusal are covered in both word profiles.
