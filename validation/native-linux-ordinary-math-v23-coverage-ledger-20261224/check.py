@@ -4,7 +4,7 @@ import json, subprocess, sys, pathlib, hashlib
 from collections import Counter
 base=pathlib.Path(__file__).resolve().parents[2]
 upstream='7595a62d45ee1a2297eafa5f2ef5d0a45142d84d'
-evidence_head='4c48a66607f06bf3ab8fa990c6b5ebfd4d694b65'
+evidence_head='7ed65c7c501313a7b274a483d62cb0114f707eb3'
 def tree(repo,head,*paths):
     rows=subprocess.check_output(['git','-C',str(repo),'ls-tree','-r',head,'--',*paths],text=True)
     return {line.split('\t',1)[1]:line.split()[2] for line in rows.splitlines()}
@@ -22,6 +22,10 @@ def receipt(d,f='receipt.json'):
 coverage=receipt('native-linux-math-closure-v15','coverage.json')
 stock=receipt('native-linux-upstream-kunit-body-ordinary')
 div=receipt('native-linux-upstream-div-math-vectors')
+wide_loop=receipt('native-linux-upstream-wide-loop-body-ordinary')
+assert wide_loop['original_test_blob']==u['lib/math/test_mul_u64_u64_div_u64.c']
+assert sum(sum(x['observed']) for x in wide_loop['results'] if not x['wrong_expected'])==1232
+assert wide_loop['wrong_expected_profiles']==3
 ov=receipt('native-linux-upstream-overflow-body-ordinary')
 typ=receipt('native-linux-upstream-overflow-type-body-ordinary')
 same=receipt('native-linux-upstream-same-type-body-ordinary')
@@ -37,7 +41,7 @@ for name,val in stock['upstream_test_blobs'].items():
     rows[p]={'path':p,'blob':val,'status':'ORIGINAL_SELECTED_NUMERICAL_TEST_BODY_ACTUAL','scope':stock['scope']}
 for name,val in div['upstream_test_blobs'].items():
     p='lib/math/'+name
-    rows[p]={'path':p,'blob':val,'status':('ORIGINAL_PURE_DIVISION_BODY_ACTUAL' if name=='test_div64.c' else 'ORIGINAL_EXPECTED_VECTORS_AND_ACTUAL_C_NUMERICAL_OPERATIONS'),'scope':div['scope']}
+    rows[p]={'path':p,'blob':val,'status':('ORIGINAL_PURE_DIVISION_BODY_ACTUAL' if name=='test_div64.c' else 'ORIGINAL_WIDE_NUMERIC_COMPARISON_LOOP_ACTUAL'),'scope':div['scope'] if name=='test_div64.c' else wide_loop['scope']}
 for p,h in u.items():
     if not p.startswith('lib/math/') or p in rows:continue
     status='HOLD_ORIGINAL_STATEFUL_PRIME_TEST' if p.endswith('prime_numbers_kunit.c') else 'HOLD_ORIGINAL_BUILD_OR_STATE_SUPPORT'
