@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Ordinary kstrtoull native qualification: 50,808 calls and saved returns
+
+The [ordinary native campaign](../validation/native-linux-kstrtoull-v1-20261223/ordinary-native-r1/README.md) completed two subject compilations and the original ordinary admission gate, then all 6,351 cases at eight offsets. The host returned **50,808 calls** from one sealed load and compared **9,592,784 bytes** across the complete captured input, output and guards. Saved verification rechecked every return with zero new compiler, decoder, load or subject call.
+
+The measured closure is **103 source files, 52 parsed Python modules and nine qualified tool inputs**. Full object/library text is identical at 13,117 bytes; one 352-byte ABI record retains `[6,1,7]`, five words, effects 14 and contract 1. Stack demand is 23,680 bytes against the unchanged 65,536-byte bound. The source14 and adapter16 reports remain separate original qualifications. The [root review](../validation/native-linux-kstrtoull-v1-20261223/ordinary-native-r1/root-final-review.json) and [exact publication map](../validation/native-linux-kstrtoull-v1-20261223/ordinary-native-r1/rowmap.json) preserve the original stage reports, durable requests, full streams and complete ELF bytes.
+
+The 72,492,888 bytes of host JSONL and auxiliary machine artifacts still require complete archival. The SAVED start-response gap caused by the tool-runtime reset is recorded alongside all 13 surviving durable job files. Shared test-component integration remains the next source change. The 659 source-family obligations, 422 syscall rows and 17 whole-system gates retain their current statuses.
+
 ## Clock conversion shared integration: 214 source controls passed
 
 The [clock HZ integration](../validation/native-linux-jiffies-clock-hz-v1-20261223/native-integration-source-r2/README.md) brings the shared ordinary
