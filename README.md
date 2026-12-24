@@ -14,7 +14,7 @@ remain unfinished.
 
 ## Linux find-bit source qualification
 
-The [find-bit source campaign](validation/native-linux-find-bit-v1-20261223/source-r1/README.md) passed all 20 controls across 41 unchanged inputs. Four HIA exports implement bounded next-set-bit and next-zero-bit searches for 32-bit and 64-bit value profiles. The campaign records 23,392 interpreter calls, 42 distinguished semantic mutations and complete rejection checks. Native object and shared runtime qualification are the next steps; the large original observation streams await the separately tracked lossless archive.
+The [find-bit source campaign](validation/native-linux-find-bit-v1-20261223/source-r1/README.md) passed all 20 controls across 41 unchanged inputs. Four HIA exports implement bounded next-set-bit and next-zero-bit searches for 32-bit and 64-bit value profiles. The campaign records 23,392 interpreter calls, 42 distinguished semantic mutations and complete rejection checks. The [completed lossless archive](validation/native-linux-find-bit-v1-20261223/source-raw-xz-r1/README.md) preserves all six original observation streams: 61,206,379 bytes and 23,606 records in six verified XZ objects. Native object and shared runtime qualification remain the next steps.
 
 ## Reciprocal-scale adapter source qualification
 

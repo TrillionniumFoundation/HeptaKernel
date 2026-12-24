@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux find-bit SOURCE20: complete six-stream archive
+
+The [completed archive](../validation/native-linux-find-bit-v1-20261223/source-raw-xz-r1/README.md) preserves every byte of the six original SOURCE20 observation streams. Their 61,206,379 bytes and 23,606 newline records are retained in six XZ objects totaling 704,620 bytes. The original producer read and decompressed all bytes, checked SHA256, length, newline count and final newline, and preserved each input's physical version.
+
+Root independently verified the complete 15-page binary capture and all six original base64 Git create requests and responses, together with 15 original text files totaling 79,117 bytes. Its 137 actual-result checks are separate from the collector's 92 checks and the preceding 16 static archive checks. Three complete private evidence containers retain operational originals without rewriting numeric words. The root environment did not run an independent decompressor; full decompression is evidenced by the actual producer and its reviewed source.
+
+The original 20 source controls and all 41 tested source files remain unchanged. This closes the original-stream retention item recorded at checkpoint 170. Native object, ABI/stack, host execution and shared bitmap/cpumask integration remain open; every family, syscall and whole-system gate state remains unchanged.
+
 ## Linux find-bit v1: four exports, 20 source controls passed
 
 The [find-bit source campaign](../validation/native-linux-find-bit-v1-20261223/source-r1/README.md) passed all **20 controls** against **41 unchanged inputs** and five loaded project modules. Its four bounded set/zero-bit search exports use 32-bit and 64-bit value profiles. Actual interpreter totals are **23,392 calls and 23,384 returns**; eight deliberately admitted instruction/block-budget failures remain explicit. The campaign records 12,028 corpus rows, 1,024 literal executions from 128 facts at eight offsets, 10,244 property observations, 42 distinguished mutations, 32 parser refusals and 236 carrier/observer/pin/fuel refusal records.
