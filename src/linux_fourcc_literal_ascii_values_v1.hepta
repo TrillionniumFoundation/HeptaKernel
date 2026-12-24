@@ -1,0 +1,152 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_fourcc_literal_ascii_values_v1)
+import native_linux_swab32_value_v1(u64) -> (u64) effects(trap)
+import native_linux_isascii_v1(u64) -> (u64) effects()
+import native_linux_isprint_v1(u64) -> (u64) effects(trap)
+import native_linux_printf_special_hex_values_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_fourcc_literal_ascii_values_v1(output:mutbuf,raw:u64,mode:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw:u64,mode:u64)
+  extent:usize = buffer.len(output)
+  cap:u64 = int.cast(extent) {"mode":"wrap"}
+  max:u64 = const() {"value":65536}
+  mask:u64 = const() {"value":4294967295}
+  modes:u64 = const() {"value":4}
+  eok:bool = compare.le(cap,max)
+  vok:bool = compare.le(raw,mask)
+  mok:bool = compare.le(mode,modes)
+  a:bool = bool.and(eok,vok)
+  good:bool = bool.and(a,mok)
+  branch good choose(output,raw,mode) invalid()
+block choose(co:mutbuf,cr:u64,cm:u64)
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  r1:bool = compare.eq(cm,one)
+  r3:bool = compare.eq(cm,three)
+  rev:bool = bool.or(r1,r3)
+  branch rev reverse(co,cr,cm) normalize(co,cr,cm)
+block reverse(ro:mutbuf,rr:u64,rm:u64)
+  swapped:u64 = call(rr) {"function":"native_linux_swab32_value_v1"}
+  jump normalize(ro,swapped,rm)
+block normalize(no:mutbuf,norig:u64,nm:u64)
+  four:u64 = const() {"value":4}
+  labelled:bool = compare.eq(nm,four)
+  branch labelled tagged(no,norig) init_plain(no,norig)
+block tagged(to:mutbuf,torig:u64)
+  low31:u64 = const() {"value":2147483647}
+  v:u64 = bit.and(torig,low31)
+  display:u64 = call(v) {"function":"native_linux_swab32_value_v1"}
+  true_t:bool = const() {"value":true}
+  zero_t:u64 = const() {"value":0}
+  jump char_loop(to,torig,display,true_t,zero_t)
+block init_plain(po:mutbuf,porig:u64)
+  false_p:bool = const() {"value":false}
+  zero_p:u64 = const() {"value":0}
+  jump char_loop(po,porig,porig,false_p,zero_p)
+block char_loop(lo:mutbuf,lorig:u64,lv:u64,ll:bool,idx:u64)
+  four_l:u64 = const() {"value":4}
+  remain:bool = compare.lt(idx,four_l)
+  branch remain character(lo,lorig,lv,ll,idx) prefix(lo,lorig,ll,idx)
+block character(ho:mutbuf,horig:u64,hv:u64,hl:bool,hidx:u64)
+  three_h:u64 = const() {"value":3}
+  eight:u64 = const() {"value":8}
+  mask_h:u64 = const() {"value":255}
+  rev_i:u64 = int.sub.wrap(three_h,hidx)
+  shift:u64 = int.mul.wrap(rev_i,eight)
+  shifted:u64 = int.shr.checked(hv,shift)
+  byte:u64 = bit.and(shifted,mask_h)
+  ascii:u64 = call(byte) {"function":"native_linux_isascii_v1"}
+  printable:u64 = call(byte) {"function":"native_linux_isprint_v1"}
+  zero_h:u64 = const() {"value":0}
+  is_a:bool = compare.ne(ascii,zero_h)
+  is_p:bool = compare.ne(printable,zero_h)
+  visible:bool = bool.and(is_a,is_p)
+  dot:u64 = const() {"value":46}
+  char_value:u64 = select(visible,byte,dot)
+  next:u64 = call(ho,hidx,char_value) {"function":"put_byte"}
+  jump char_loop(ho,horig,hv,hl,next)
+block prefix(fo:mutbuf,forig:u64,fl:bool,fidx:u64)
+  branch fl labelled_prefix(fo,forig,fidx) number_prefix(fo,forig,fidx)
+block labelled_prefix(lpo:mutbuf,lporig:u64,lpidx:u64)
+  bit31:u64 = const() {"value":2147483648}
+  tag:u64 = bit.and(lporig,bit31)
+  big:bool = compare.eq(tag,bit31)
+  next_lp:u64 = call(lpo,lpidx,big) {"function":"put_label"}
+  jump number_prefix(lpo,lporig,next_lp)
+block number_prefix(npo:mutbuf,nporig:u64,npidx:u64)
+  space:u64 = const() {"value":32}
+  open_paren:u64 = const() {"value":40}
+  p1:u64 = call(npo,npidx,space) {"function":"put_byte"}
+  p2:u64 = call(npo,p1,open_paren) {"function":"put_byte"}
+  p3:u64 = call(npo,p2,nporig) {"function":"put_hex"}
+  close_paren:u64 = const() {"value":41}
+  result:u64 = call(npo,p3,close_paren) {"function":"put_byte"}
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn put_label(output:mutbuf,offset:u64,big:bool) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,big:bool)
+  little_word0:u64 = const() {"value":3271139951779605536}
+  little_word1:u64 = const() {"value":121364659072613}
+  big_word0:u64 = const() {"value":7236832896913859104}
+  big_word1:u64 = const() {"value":7233897}
+  little_n:u64 = const() {"value":14}
+  big_n:u64 = const() {"value":11}
+  w0:u64 = select(big,big_word0,little_word0)
+  w1:u64 = select(big,big_word1,little_word1)
+  n:u64 = select(big,big_n,little_n)
+  zero:u64 = const() {"value":0}
+  jump label_loop(output,offset,w0,w1,n,zero)
+block label_loop(lo:mutbuf,lpos:u64,lw0:u64,lw1:u64,ln:u64,li:u64)
+  remain:bool = compare.lt(li,ln)
+  branch remain label_byte(lo,lpos,lw0,lw1,ln,li) done(lpos)
+block label_byte(bo:mutbuf,bpos:u64,bw0:u64,bw1:u64,bn:u64,bi:u64)
+  eight_b:u64 = const() {"value":8}
+  mask:u64 = const() {"value":255}
+  early:bool = compare.lt(bi,eight_b)
+  second:u64 = int.sub.wrap(bi,eight_b)
+  at:u64 = select(early,bi,second)
+  word:u64 = select(early,bw0,bw1)
+  shift:u64 = int.mul.wrap(at,eight_b)
+  shifted:u64 = int.shr.checked(word,shift)
+  byte:u64 = bit.and(shifted,mask)
+  next_b:u64 = call(bo,bpos,byte) {"function":"put_byte"}
+  one_b:u64 = const() {"value":1}
+  next_i:u64 = int.add.wrap(bi,one_b)
+  jump label_loop(bo,next_b,bw0,bw1,bn,next_i)
+block done(dp:u64)
+  ret(dp)
+end
+fn put_byte(output:mutbuf,index:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,value:u64)
+  raw:usize = buffer.len(output)
+  cap:u64 = int.cast(raw) {"mode":"wrap"}
+  fits:bool = compare.lt(index,cap)
+  branch fits store(output,index,value) advance(index)
+block store(so:mutbuf,si:u64,sv:u64)
+  at:usize = int.cast(si) {"mode":"wrap"}
+  byte:u8 = int.cast(sv) {"mode":"wrap"}
+  _ = buffer.store(so,at,byte)
+  jump advance(si)
+block advance(ai:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,one)
+  ret(next)
+end
+fn put_hex(output:mutbuf,index:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,value:u64)
+  raw:usize = buffer.len(output)
+  cap:u64 = int.cast(raw) {"mode":"wrap"}
+  fits:bool = compare.le(index,cap)
+  startpos:u64 = select(fits,index,cap)
+  remain:u64 = int.sub.wrap(cap,startpos)
+  at:usize = int.cast(startpos) {"mode":"wrap"}
+  size:usize = int.cast(remain) {"mode":"wrap"}
+  view:mutbuf = borrow.mut_range(output,at,size)
+  four:u64 = const() {"value":4}
+  n:u64 = call(view,value,four) {"function":"native_linux_printf_special_hex_values_v1"}
+  _ = loan.end(view)
+  next:u64 = int.add.wrap(index,n)
+  ret(next)
+end
