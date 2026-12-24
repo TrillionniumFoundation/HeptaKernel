@@ -1,0 +1,3 @@
+# Ordinary CP861, CP862, CP863 fixed maps
+
+Three distinct pinned stateless byte profiles, six supplied-value exports each; sparse original reverse pages 7/8/7. The exact NLS tree blob IDs independently lock the newly added data-driven test source roster. Each exhaustive original C corpus passes 135,946 valid inputs and 407,838 three-build C comparisons over every Unicode16 code and every byte pair, total 407,838 valid/1,223,514 original C. Exact shared typed LE16, original table mapping, canaries/guards and compiled wrong packed-table controls. All three original profiles have no forward/reverse nonidentity for any nonzero byte. Source/table/receipt identity and case/no-access counts in locks. No registry/loading/actual filesystem or production changes; Linux HOLD.
