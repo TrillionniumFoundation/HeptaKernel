@@ -1,0 +1,34 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strnlen_early_nul_v1)
+fn native_linux_strnlen_early_nul_v1(input:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64)
+  size0:usize = buffer.len(input)
+  size:u64 = int.cast(size0) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  zero:u64 = const() {"value":0}
+  cap_ok:bool = compare.le(count,cap)
+  count_fits:bool = compare.le(count,size)
+  stop:u64 = select(count_fits,count,size)
+  branch cap_ok scan(input,count,stop,zero) invalid()
+block scan(si:readbuf,sc:u64,ss:u64,sx:u64)
+  more:bool = compare.lt(sx,ss)
+  branch more step(si,sc,ss,sx) exhausted(sc,ss)
+block step(ti:readbuf,tc:u64,ts:u64,tx:u64)
+  addr:usize = int.cast(tx) {"mode":"wrap"}
+  byte:u8 = buffer.load(ti,addr)
+  nul:u8 = const() {"value":0}
+  hit:bool = compare.eq(byte,nul)
+  branch hit found(tx) advance(ti,tc,ts,tx)
+block advance(ai:readbuf,ac:u64,as:u64,ax:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ax,one)
+  jump scan(ai,ac,as,next)
+block exhausted(ec:u64,es:u64)
+  finished:bool = compare.eq(ec,es)
+  branch finished found(ec) invalid()
+block found(value:u64)
+  ret(value)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
