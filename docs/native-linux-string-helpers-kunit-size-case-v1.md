@@ -1,0 +1,5 @@
+# Original string_helpers KUnit get_size and upper/lower host shapes
+
+Two unchanged ordinary candidate chains were exercised in a shared native graph: original numeric size output with canonical decimal/quotient providers, and case conversion with canonical ctype and string providers. Exact pinned upstream test input/expected literals were read directly from the original source. Nine size/block examples, four flags and two unit bases produce 72 complete host cases, including both original U64_MAX cases. All expected cut-space/bytes strings are byte-exact with original C and independent model. Four original upper/lower expected string pairs also match.
+
+Actual 76 upstream-shaped rows / 156 C comparisons, eight exact native ELF objects and 40 unique exports with ten typed relocations, zero linked relocations. Temporary 487,424 bytes. No new HIA code, no actual kernel allocation, stock KUnit or production switch. The retained KUnit source excerpt is a derived concatenation of exact function/array selections, not whole upstream blob; full upstream tree identity is pinned.
