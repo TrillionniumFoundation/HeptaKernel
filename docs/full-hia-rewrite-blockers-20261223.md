@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux bitmap bulk: six HIA exports and SOURCE20 qualification
+
+The [bitmap bulk source increment](../validation/native-linux-bitmap-bulk-v1-20261223/source-r2/README.md) implements zero, fill and copy for explicit 32/64-bit word profiles. All 20 actual source controls passed across the unchanged 39 tested inputs, with 3,006 corpus rows, 1,152 golden observations and 12,724 property observations. The six short-fuel controls explain the 16,976 calls versus 16,970 returns. All 38 new source paths are published; ordinary native qualification and the complete raw-data archive are the next boundaries.
+
 ## time64 arithmetic: ordinary native qualification
 
 Normalization, addition and subtraction passed BUILD, HOST and SAVED with 4,830 actual native calls and complete original observation and journal archives. Root independently checked every signed result, expected refusal, root buffer and guard, plus all 9,660 call events. The [qualification record](../validation/native-linux-time64-arithmetic-v1-20261223/ordinary-native-r1/README.md) binds the unchanged 83 source inputs, three ABI exports and original stack budget. Guest and default runtime integration remain open.

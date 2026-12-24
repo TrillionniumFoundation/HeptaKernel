@@ -1,0 +1,54 @@
+{
+  "schema": "heptakernel.bitmap-bulk-typed-whole-inverse.v1",
+  "parent": {
+    "bytes": 17701,
+    "sha256": "a100af28f87ccd15d043aada50c03d3a5bbf01ce9d77aecbcb2c718fd458b2d7",
+    "git_blob": "ebb3709c44e5245bb4cbdc3f88d75831c71b10e0",
+    "mode": 420
+  },
+  "candidate": {
+    "bytes": 17807,
+    "sha256": "401c2049cfe9f8e40738464b2f1e68afcf82352c73210ac9b15b32ecfdd4ccd6",
+    "git_blob": "dc7baba4645a73f4ca7b1292e07851a93d247920",
+    "mode": 420
+  },
+  "edits": [
+    {
+      "label": "module-contract",
+      "position": 23,
+      "count": 1,
+      "old": "\"\"\"Typed interpreter of actual bounded find-bit HIA; no native code or oracle.\"\"\"",
+      "new": "\"\"\"Typed interpreter of bounded bitmap bulk HIA; no native code or oracle.\"\"\""
+    },
+    {
+      "label": "six-exact-exports",
+      "position": 145,
+      "count": 1,
+      "old": "EXPORTS = (\"native_linux_find_next_bit32_v1\",\"native_linux_find_next_zero_bit32_v1\",\"native_linux_find_next_bit64_v1\",\"native_linux_find_next_zero_bit64_v1\",)",
+      "new": "EXPORTS = (\"native_linux_bitmap_zero32_v1\",\"native_linux_bitmap_fill32_v1\",\"native_linux_bitmap_copy32_v1\",\"native_linux_bitmap_zero64_v1\",\"native_linux_bitmap_fill64_v1\",\"native_linux_bitmap_copy64_v1\",)"
+    },
+    {
+      "label": "operation-specific-signatures",
+      "position": 443,
+      "count": 1,
+      "old": "SIGNATURES = {name: ((\"readbuf\", \"u64\", \"u64\", \"mutbuf\"), (\"read\", \"write\", \"trap\"))\n              for name in EXPORTS}",
+      "new": "SIGNATURES = {\n    name: (((\"readbuf\", \"mutbuf\", \"u64\"), (\"read\", \"write\", \"trap\"))\n           if \"_copy\" in name else ((\"mutbuf\", \"u64\"), (\"write\", \"trap\")))\n    for name in EXPORTS\n}"
+    },
+    {
+      "label": "call-free-graph-message",
+      "position": 10984,
+      "count": 1,
+      "old": "\"exact four-function call-free graph\"",
+      "new": "\"exact six-function call-free graph\""
+    },
+    {
+      "label": "copy-root-alias-check",
+      "position": 12192,
+      "count": 1,
+      "old": "    if entry in EXPORTS:\n        require(supplied_args[0].obj is not supplied_args[3].obj,\n                \"separately owned input and output Python roots\")\n",
+      "new": "    if \"_copy\" in entry:\n        require(supplied_args[0].obj is not supplied_args[1].obj,\n                \"separately owned input and output Python roots\")\n"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}
