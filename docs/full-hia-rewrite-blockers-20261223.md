@@ -647,6 +647,38 @@ The original native campaign made **431,136 calls**, with **107,784 per export**
 
 The [root final review](../validation/native-linux-jiffies-clock-hz-v1-20261223/ordinary-native-r1/root-final-review.json) contains 22 final checks and retains the earlier full-stage reviews. The 413,378,248 bytes of original journal and observation files remain at their recorded host paths with stable complete-file hashes and version tokens; full archival is pending. Existing source26 and adapter16 results were reused without rerunning those suites. This closes ordinary supplied-value qualification for these four exports. Hardware-clock advancement, live timekeeping and full-system integration remain open, with all whole-system gate statuses unchanged.
 
+## Signed integer conversion: 19 source controls passed
+
+The pinned Linux `kstrtoll` captured-input profile is now implemented in HIA as
+five functions, 53 blocks, 235 instructions and 346 function-global SSA values.
+Its original **19 source controls passed** with 30 unchanged input files and five
+loaded project modules. The original suite produced **12,764 corpus rows**, 512
+literal observations (64 facts at eight source offsets), 4,563 property rows,
+33 observed semantic mutants and 12 parser refusals. The readonly input capture,
+raw-u64 base and eight-byte mutable result retain the `[6,1,7]` ABI with five
+flattened words. Single signs, negative zero, signed64 endpoints, one trailing
+LF and first-NUL termination are checked, including unsigned overflow before
+tail syntax before signed range. Both complete roots stay unchanged on failure.
+
+The original job `1a2a58dd57c-d253-170d3` exited zero with all 329/0 outer and
+75/2,805 inner stdout/stderr bytes retained. Its 17,869 calls and 17,867 returns
+preserve two intended exceptional executions: the instruction-fuel refusal and
+one checked-byte-load mutant refusal. Root reconciled 88 file metadata records,
+18 complete originals, the 37 stable source/inline inputs reused from PREP,
+all 33 original mutant observations, and the 12 parser refusals. Original wide
+integer values remain in the original report/JSONL bytes.
+
+Evidence: [source qualification](native-linux-kstrtoll-v1-source-qualification.md),
+[original reports and commands](../validation/native-linux-kstrtoll-v1-20261223/source-r1/README.md),
+[root final review](../validation/native-linux-kstrtoll-v1-20261223/source-r1/root-final-review.json).
+The two smaller streams total 134,171 archived bytes. The other three originals
+total 63,901,830 bytes, retain complete file identities and exact host paths, and
+still require bulk body archival. No compiler, decoder, gate, native load/call,
+syscall, default path or guest was executed for this source checkpoint. Native
+adapter and machine qualification are the next component work. Existing
+source-family, syscall and whole-system acceptance states remain unchanged.
+
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance

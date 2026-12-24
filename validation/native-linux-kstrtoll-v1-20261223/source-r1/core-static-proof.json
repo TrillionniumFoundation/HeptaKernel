@@ -1,0 +1,2699 @@
+{
+  "abi": {
+    "admission_order": [
+      "output length exactly 8",
+      "captured length 1..4096",
+      "normalized base 0..16",
+      "first NUL present inside captured view",
+      "one optional leading plus or minus, without accepting a second sign, and Linux radix fixup",
+      "checked unsigned multiply/add, saturating private accumulator and sticky overflow",
+      "unsigned ERANGE before zero-digit and trailing-character checks",
+      "optional one newline immediately before NUL",
+      "signed magnitude range only after complete unsigned grammar",
+      "negative magnitude converted to raw u64 two's-complement bits",
+      "eight output byte stores"
+    ],
+    "commit": "Admission before eight ordered byte stores; no hardware-atomic publication claim.",
+    "default_runtime_integrated": false,
+    "export_count": 1,
+    "exports": [
+      {
+        "effect_mask": 14,
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "metadata_contract": 1,
+        "name": "native_linux_kstrtoll_v1",
+        "parameter_codes": [
+          6,
+          1,
+          7
+        ],
+        "parameters": [
+          "captured:readbuf",
+          "raw_base:u64",
+          "output:mutbuf"
+        ],
+        "result": "u64",
+        "result_code": 1,
+        "scalar_register_words": 5
+      }
+    ],
+    "failure_preserves_entire_output_root": true,
+    "full_linux_acceptance": "HOLD",
+    "import_count": 0,
+    "imports": [],
+    "input_domain": "Stable disjoint resident input/output byte views and one raw unsigned64 base carrier; base normalizes to unsigned32.",
+    "input_is_readonly": true,
+    "linux_reference": {
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "lock": "compatibility/native-linux-kstrtoll-v1-linux-source-lock.json"
+    },
+    "linux_source_lock": "compatibility/native-linux-kstrtoll-v1-linux-source-lock.json",
+    "metadata_contract": 1,
+    "output": {
+      "byte_order": "little",
+      "bytes": 8,
+      "failure_errno": {
+        "invalid": -22,
+        "range": -34
+      },
+      "failure_return_u64": {
+        "invalid": "18446744073709551594",
+        "range": "18446744073709551582"
+      },
+      "layout": [
+        {
+          "bytes": 8,
+          "name": "signed_long_long_twos_complement_bits",
+          "offset": 0
+        }
+      ],
+      "signed_range": {
+        "maximum": "9223372036854775807",
+        "minimum": "-9223372036854775808"
+      },
+      "success_status": 0
+    },
+    "preconditions": [
+      "The complete input is resident and stable for the call.",
+      "The complete output view is resident, exclusively mutable and disjoint from the input.",
+      "No live user pointer, concurrent mutation, physical memory fault or retained view is modeled."
+    ],
+    "profile": "hepta.hia.program.disjoint.v1",
+    "qualification": {
+      "new_guest_boots": 0,
+      "new_hia_compilations": 0,
+      "new_library_loads": 0,
+      "new_native_calls": 0,
+      "stage": "unexecuted_source_candidate"
+    },
+    "schema": "heptakernel.native-linux-kstrtoll-v1-abi.v1",
+    "source": "src/linux_kstrtoll_v1.hepta",
+    "source_counts": {
+      "blocks": 53,
+      "functions": 5,
+      "instructions": 235
+    },
+    "source_identity": {
+      "bytes": 16300,
+      "git_blob": "11b607515db47e0d8a22a383c1922107e8e9b145",
+      "sha256": "b0446946b982b4eeb04975e2a3ea5c2bd347157e1b075314232b725090a37259"
+    },
+    "support_notes": [
+      "Normalized base 1 is included because the pinned implementation accepts nonempty all-zero digit sequences, with one optional sign.",
+      "Normalized bases above 16 are outside this supported Linux contract and are rejected before input loads.",
+      "Captured input includes a NUL; all following bytes are ignored and never loaded.",
+      "A preliminary bounded NUL scan is wrapper admission, not an assertion about Linux C memory-access order.",
+      "The Linux default INT_MAX parser bound is not reached inside a 4096-byte capture.",
+      "A leading minus delegates to the unsigned core directly; -+ and -- are rejected. Nonnegative input permits one leading plus.",
+      "Signed zero and negative zero both publish eight zero bytes. INT64_MIN is admitted without signed intermediate negation.",
+      "Signed range errors are checked after trailing syntax: 2^63 followed by ! yields EINVAL, but unsigned 2^64 overflow followed by ! yields ERANGE."
+    ]
+  },
+  "all_fixed_literal_facts": [
+    {
+      "base": "10",
+      "captured": "0\u0000",
+      "name": "zero",
+      "status": "0",
+      "value": "0"
+    },
+    {
+      "base": "10",
+      "captured": "-0\u0000",
+      "name": "minus-zero",
+      "status": "0",
+      "value": "0"
+    },
+    {
+      "base": "10",
+      "captured": "+0\u0000",
+      "name": "plus-zero",
+      "status": "0",
+      "value": "0"
+    },
+    {
+      "base": "10",
+      "captured": "9223372036854775807\u0000",
+      "name": "signed-max",
+      "status": "0",
+      "value": "9223372036854775807"
+    },
+    {
+      "base": "10",
+      "captured": "+9223372036854775807\u0000",
+      "name": "plus-signed-max",
+      "status": "0",
+      "value": "9223372036854775807"
+    },
+    {
+      "base": "10",
+      "captured": "-9223372036854775808\u0000",
+      "name": "signed-min",
+      "status": "0",
+      "value": "-9223372036854775808"
+    },
+    {
+      "base": "10",
+      "captured": "9223372036854775808\u0000",
+      "name": "positive-sign-bit",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-9223372036854775809\u0000",
+      "name": "below-signed-min",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "18446744073709551615\u0000",
+      "name": "positive-u64-max",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-18446744073709551615\u0000",
+      "name": "negative-u64-max",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "18446744073709551616\u0000",
+      "name": "unsigned-overflow",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-18446744073709551616\u0000",
+      "name": "negative-unsigned-overflow",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "9223372036854775808!\u0000",
+      "name": "signed-range-after-tail",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-9223372036854775809!\u0000",
+      "name": "negative-range-after-tail",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-9223372036854775808!\u0000",
+      "name": "negative-min-before-junk",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "18446744073709551615!\u0000",
+      "name": "u64-max-before-junk",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-18446744073709551615!\u0000",
+      "name": "negative-u64-max-before-junk",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "18446744073709551616!\u0000",
+      "name": "unsigned-overflow-before-tail",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-18446744073709551616!\u0000",
+      "name": "negative-unsigned-overflow-before-tail",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-9223372036854775808\n\u0000",
+      "name": "signed-min-single-newline",
+      "status": "0",
+      "value": "-9223372036854775808"
+    },
+    {
+      "base": "10",
+      "captured": "9223372036854775807\n\u0000",
+      "name": "signed-max-single-newline",
+      "status": "0",
+      "value": "9223372036854775807"
+    },
+    {
+      "base": "10",
+      "captured": "-1\u0000",
+      "name": "negative-one",
+      "status": "0",
+      "value": "-1"
+    },
+    {
+      "base": "10",
+      "captured": "+42\u0000",
+      "name": "leading-plus",
+      "status": "0",
+      "value": "42"
+    },
+    {
+      "base": "10",
+      "captured": "-+1\u0000",
+      "name": "minus-plus",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "+-1\u0000",
+      "name": "plus-minus",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "--1\u0000",
+      "name": "double-minus",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "++1\u0000",
+      "name": "double-plus",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-\u0000",
+      "name": "minus-alone",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "+\u0000",
+      "name": "plus-alone",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "0",
+      "captured": "-0XfF\u0000",
+      "name": "auto-hex-negative",
+      "status": "0",
+      "value": "-255"
+    },
+    {
+      "base": "0",
+      "captured": "+0XfF\u0000",
+      "name": "auto-hex-plus",
+      "status": "0",
+      "value": "255"
+    },
+    {
+      "base": "16",
+      "captured": "-fF\u0000",
+      "name": "explicit-hex-negative",
+      "status": "0",
+      "value": "-255"
+    },
+    {
+      "base": "16",
+      "captured": "7fffffffffffffff\u0000",
+      "name": "hex-signed-max",
+      "status": "0",
+      "value": "9223372036854775807"
+    },
+    {
+      "base": "16",
+      "captured": "-8000000000000000\u0000",
+      "name": "hex-signed-min",
+      "status": "0",
+      "value": "-9223372036854775808"
+    },
+    {
+      "base": "0",
+      "captured": "-0x8000000000000000\u0000",
+      "name": "auto-hex-signed-min",
+      "status": "0",
+      "value": "-9223372036854775808"
+    },
+    {
+      "base": "16",
+      "captured": "8000000000000000\u0000",
+      "name": "hex-positive-sign-bit",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "16",
+      "captured": "-8000000000000001\u0000",
+      "name": "hex-below-min",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "16",
+      "captured": "-10000000000000000!\u0000",
+      "name": "hex-unsigned-overflow",
+      "status": "ERANGE",
+      "value": null
+    },
+    {
+      "base": "2",
+      "captured": "-1000000000000000000000000000000000000000000000000000000000000000\u0000",
+      "name": "binary-min",
+      "status": "0",
+      "value": "-9223372036854775808"
+    },
+    {
+      "base": "2",
+      "captured": "111111111111111111111111111111111111111111111111111111111111111\u0000",
+      "name": "binary-max",
+      "status": "0",
+      "value": "9223372036854775807"
+    },
+    {
+      "base": "0",
+      "captured": "-077\u0000",
+      "name": "octal-negative",
+      "status": "0",
+      "value": "-63"
+    },
+    {
+      "base": "10",
+      "captured": "-077\u0000",
+      "name": "explicit-decimal-negative",
+      "status": "0",
+      "value": "-77"
+    },
+    {
+      "base": "0",
+      "captured": "-08\u0000",
+      "name": "octal-invalid-eight",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "0",
+      "captured": "-0x\u0000",
+      "name": "incomplete-auto-hex",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "0",
+      "captured": "-0xg\u0000",
+      "name": "invalid-auto-hex",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "16",
+      "captured": "-0x\u0000",
+      "name": "incomplete-explicit-hex",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "0",
+      "captured": "-0b1\u0000",
+      "name": "no-binary-prefix",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "1",
+      "captured": "000\u0000",
+      "name": "base-one-zero",
+      "status": "0",
+      "value": "0"
+    },
+    {
+      "base": "1",
+      "captured": "-000\n\u0000",
+      "name": "base-one-negative-zero",
+      "status": "0",
+      "value": "0"
+    },
+    {
+      "base": "1",
+      "captured": "+000\n\u0000",
+      "name": "base-one-plus-zero",
+      "status": "0",
+      "value": "0"
+    },
+    {
+      "base": "1",
+      "captured": "-01\u0000",
+      "name": "base-one-nonzero",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": " -1\u0000",
+      "name": "leading-space",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "- 1\u0000",
+      "name": "sign-before-space",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "\t1\u0000",
+      "name": "leading-tab",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "\n1\u0000",
+      "name": "newline-first",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-1\n\n\u0000",
+      "name": "double-newline",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-1\r\n\u0000",
+      "name": "crlf-refusal",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-42\u0000+garbage\n\u00ff",
+      "name": "first-nul-suffix-ignored",
+      "status": "0",
+      "value": "-42"
+    },
+    {
+      "base": "10",
+      "captured": "\u0000-42",
+      "name": "empty-string",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-42",
+      "name": "missing-nul",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "10",
+      "captured": "-\u00b2\u0000",
+      "name": "nonascii-digit",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "9223372036854775818",
+      "captured": "-42\u0000",
+      "name": "base-high32-alias",
+      "status": "0",
+      "value": "-42"
+    },
+    {
+      "base": "17",
+      "captured": "-42\u0000",
+      "name": "normalized-base-refusal",
+      "status": "EINVAL",
+      "value": null
+    },
+    {
+      "base": "4294967296",
+      "captured": "-077\u0000",
+      "name": "zero-base-high32",
+      "status": "0",
+      "value": "-63"
+    }
+  ],
+  "author_literal_checks": {
+    "abi_whole_equal": true,
+    "core": 9,
+    "hia_whole_equal": true,
+    "linux_lock_whole_equal": true,
+    "pins": 21,
+    "pins_whole_equal": true
+  },
+  "candidate_sources": [
+    {
+      "actual_git": "11b607515db47e0d8a22a383c1922107e8e9b145",
+      "bytes": 16300,
+      "git_blob": "11b607515db47e0d8a22a383c1922107e8e9b145",
+      "mode": 420,
+      "path": "src/linux_kstrtoll_v1.hepta",
+      "role": "hia",
+      "sha256": "b0446946b982b4eeb04975e2a3ea5c2bd347157e1b075314232b725090a37259",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "a9734919f713932b7f554d02b0e6ecd4833631e8",
+      "bytes": 42529,
+      "git_blob": "a9734919f713932b7f554d02b0e6ecd4833631e8",
+      "mode": 420,
+      "path": "tools/author_linux_kstrtoll_v1.py",
+      "role": "author",
+      "sha256": "559176862ad5a70cf8cbfc3cf23c40eb5b48ccb5b73ab0afa7b17d587ddb8d95",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "76e2d137e82284dd97f306d73319a28d56b656a6",
+      "bytes": 2623,
+      "git_blob": "76e2d137e82284dd97f306d73319a28d56b656a6",
+      "mode": 420,
+      "path": "tests/linux_kstrtoll_v1_reference.py",
+      "role": "reference",
+      "sha256": "8f735d709591314fc61795be91d46e92c1383cd81523d72ec312033d3fe55a65",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "a538af00260ddb5d9fc5537814192e853daf62ee",
+      "bytes": 8035,
+      "git_blob": "a538af00260ddb5d9fc5537814192e853daf62ee",
+      "mode": 420,
+      "path": "tests/linux_kstrtoll_v1_cases.py",
+      "role": "cases",
+      "sha256": "ef8e1cf2312d0c9caf44741adb1684f707bfcb50b91da41bcc23a46f1365803b",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "ded39232756db9f831060b54c5d5859d4e7cec0d",
+      "bytes": 18279,
+      "git_blob": "ded39232756db9f831060b54c5d5859d4e7cec0d",
+      "mode": 420,
+      "path": "tests/linux_kstrtoll_v1_text.py",
+      "role": "vm",
+      "sha256": "ddb45f13dc5e80c09ab6d3fc4dc5466079529ff3b24389faa418648c3778eb69",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "f041451cfe82f6b96180d3ebaa70b172dbda51e6",
+      "bytes": 68466,
+      "git_blob": "f041451cfe82f6b96180d3ebaa70b172dbda51e6",
+      "mode": 420,
+      "path": "tests/test_linux_kstrtoll_v1.py",
+      "role": "controls",
+      "sha256": "0c597ec08fef9f8047267798af74aa8143b836444f83022e7fd594c317d6ff55",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "1e5ef7bfdf5f42fb9a8ff4e5c72dc1085bbe4fe4",
+      "bytes": 4207,
+      "git_blob": "1e5ef7bfdf5f42fb9a8ff4e5c72dc1085bbe4fe4",
+      "mode": 420,
+      "path": "compatibility/native-linux-kstrtoll-v1-abi.json",
+      "role": "abi",
+      "sha256": "179d72f91d3caec3575453e9a3f1856985925530cece1876dd1b85558063be8d",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "c7a357374d59d08f71fd180d75e7bbb0f74b914a",
+      "bytes": 9085,
+      "git_blob": "c7a357374d59d08f71fd180d75e7bbb0f74b914a",
+      "mode": 420,
+      "path": "compatibility/native-linux-kstrtoll-v1-linux-source-lock.json",
+      "role": "lock",
+      "sha256": "52f06930b6d340c834c6aafecaa0f9ee53638e6df2b7b8cbda36a01a2bc954e5",
+      "whole_git_readback": true
+    },
+    {
+      "actual_git": "3d16ac07a81e3b0cfeb7adc8a87a8fe37b202e0c",
+      "bytes": 10924,
+      "git_blob": "3d16ac07a81e3b0cfeb7adc8a87a8fe37b202e0c",
+      "mode": 420,
+      "path": "docs/native-linux-kstrtoll-v1.md",
+      "role": "doc",
+      "sha256": "ce2c7d79fb04f2b4597945b5bba2dc518d93dd8cf9d2aa852ec1a41976aab7c6",
+      "whole_git_readback": true
+    }
+  ],
+  "control_comparison_note": "Original test_14 code is unchanged; its separator before new test_15 is one newline shorter. The full seven-region controls proof records that exact text difference.",
+  "control_region_comparisons": [
+    {
+      "candidate": {
+        "bytes": 36359,
+        "git_blob": "f116aacb6f3ceb6b6541be8ab47317caa868be2d",
+        "mode": 420,
+        "sha256": "c64665a7cd78e00ce1c1e458e7c09f809da170fbdcb2de2e863e91ccf50e78a5"
+      },
+      "name": "preamble",
+      "parent": {
+        "bytes": 21934,
+        "git_blob": "732071fa661cad27e03b6daae1eb3b45949ade47",
+        "mode": 420,
+        "sha256": "60291ad3e5ac557deeed6352149eb0a01e3f9a8c031a06e87a8d3deb6045a5ef"
+      },
+      "whole_equal": false
+    },
+    {
+      "candidate": {
+        "bytes": 199,
+        "git_blob": "a05a4a4c2a9503eb55bbf04b2f2e17e66d4a0f6f",
+        "mode": 420,
+        "sha256": "22add966d3ea0d25d9faf98dbbeca22255f36e50682c401d8e0eea6addadd538"
+      },
+      "name": "identity",
+      "parent": {
+        "bytes": 199,
+        "git_blob": "a05a4a4c2a9503eb55bbf04b2f2e17e66d4a0f6f",
+        "mode": 420,
+        "sha256": "22add966d3ea0d25d9faf98dbbeca22255f36e50682c401d8e0eea6addadd538"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 350,
+        "git_blob": "2c112b0443bf0098f7e15e9ffe796e2d7f99d7a9",
+        "mode": 420,
+        "sha256": "c1449ee5f790a01e947f38a746557de099b7860c5533af90852e02e15d047ff4"
+      },
+      "name": "snapshot",
+      "parent": {
+        "bytes": 350,
+        "git_blob": "2c112b0443bf0098f7e15e9ffe796e2d7f99d7a9",
+        "mode": 420,
+        "sha256": "c1449ee5f790a01e947f38a746557de099b7860c5533af90852e02e15d047ff4"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 1624,
+        "git_blob": "bb635ffeb049b9f91186aaa3b0eb8affa65a03aa",
+        "mode": 420,
+        "sha256": "449d82dbec4fb967ccc78bffe6dce5d8846053fe6f84d8bd60af5a7ae600c9aa"
+      },
+      "name": "record_case",
+      "parent": {
+        "bytes": 1624,
+        "git_blob": "bb635ffeb049b9f91186aaa3b0eb8affa65a03aa",
+        "mode": 420,
+        "sha256": "449d82dbec4fb967ccc78bffe6dce5d8846053fe6f84d8bd60af5a7ae600c9aa"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 535,
+        "git_blob": "01f8df9b8c28b033a2a52739673544f997780b6a",
+        "mode": 420,
+        "sha256": "51156a09ab118ef6d3ed1428dff933027c5c87473963a7236d94efdaf53205ce"
+      },
+      "name": "require_case",
+      "parent": {
+        "bytes": 535,
+        "git_blob": "01f8df9b8c28b033a2a52739673544f997780b6a",
+        "mode": 420,
+        "sha256": "51156a09ab118ef6d3ed1428dff933027c5c87473963a7236d94efdaf53205ce"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 165,
+        "git_blob": "4022f70ac0a5d1b10eef2bf140e11b0d5b59287d",
+        "mode": 420,
+        "sha256": "882fd94efe3b8d946e5f760390201a83dc863a779ae606d2009f63cc1f07132e"
+      },
+      "name": "replace_once",
+      "parent": {
+        "bytes": 165,
+        "git_blob": "4022f70ac0a5d1b10eef2bf140e11b0d5b59287d",
+        "mode": 420,
+        "sha256": "882fd94efe3b8d946e5f760390201a83dc863a779ae606d2009f63cc1f07132e"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 35,
+        "git_blob": "d001c535c6de661e38c1c643472dd37064a5e66d",
+        "mode": 420,
+        "sha256": "7ef53705ef5032515b358512e2da1ceefe3a46db4de6a0c33a23ebbea9da8a77"
+      },
+      "name": "Controls",
+      "parent": {
+        "bytes": 35,
+        "git_blob": "d001c535c6de661e38c1c643472dd37064a5e66d",
+        "mode": 420,
+        "sha256": "7ef53705ef5032515b358512e2da1ceefe3a46db4de6a0c33a23ebbea9da8a77"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 1613,
+        "git_blob": "5d320a5e85943b10cfa85b4f336a849f87dda932",
+        "mode": 420,
+        "sha256": "858bac081432966f406256123ab036301df3bae9f86144de03665c85ea2ef96d"
+      },
+      "name": "test_01_full_source_pins_abi_and_function_wide_ssa",
+      "parent": {
+        "bytes": 1615,
+        "git_blob": "4c84b0354ef8b4b77963ea653ebe28d31e8ffea1",
+        "mode": 420,
+        "sha256": "e09b32c24b9ab84ac090dd9ec07c5eff094832e0306b1b649bf93a4e31d8655a"
+      },
+      "whole_equal": false
+    },
+    {
+      "candidate": {
+        "bytes": 369,
+        "git_blob": "7dae8640e0c9bb197da75f06dcc7b14e5b741092",
+        "mode": 420,
+        "sha256": "2a488d057e3fc288aa6e00a7e550ac85309d1bd6d262880cf63818bba23bcfb2"
+      },
+      "name": "test_02_complete_raw_corpus_and_whole_roots",
+      "parent": {
+        "bytes": 369,
+        "git_blob": "7dae8640e0c9bb197da75f06dcc7b14e5b741092",
+        "mode": 420,
+        "sha256": "2a488d057e3fc288aa6e00a7e550ac85309d1bd6d262880cf63818bba23bcfb2"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 661,
+        "git_blob": "1ce8e78d84af5332cb42c7a3423f9594b1100b86",
+        "mode": 420,
+        "sha256": "c65d1e778f41b2f3fbbd3bb178d563db95bfadf58825b4b86e2c8129c3cc0718"
+      },
+      "name": "test_03_literal_facts_all_eight_offsets",
+      "parent": {
+        "bytes": 648,
+        "git_blob": "b6ff8cc2681e37307d69043b97bf4aa138e19d19",
+        "mode": 420,
+        "sha256": "d10f76a919ab6b73d28e61d9e21ca29d2bf436ebf32b6cc2defc51d02a21d05e"
+      },
+      "whole_equal": false
+    },
+    {
+      "candidate": {
+        "bytes": 1175,
+        "git_blob": "2c1c8d6394d6153000d0083fb4110750d6949240",
+        "mode": 420,
+        "sha256": "73da2e05f282e8f2091ac0f74e05778bb230def299c3be4c90250c36101a5cb8"
+      },
+      "name": "test_04_overflow_precedes_tail_and_private_state_saturates",
+      "parent": {
+        "bytes": 1175,
+        "git_blob": "2c1c8d6394d6153000d0083fb4110750d6949240",
+        "mode": 420,
+        "sha256": "73da2e05f282e8f2091ac0f74e05778bb230def299c3be4c90250c36101a5cb8"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 835,
+        "git_blob": "15cbf043dfac8526e509c93028a975d8f2ed11ea",
+        "mode": 420,
+        "sha256": "694e3300afb1883d8e0c8dfc2ccdcdc54bfe3b71d28a77ea35f373587a532e94"
+      },
+      "name": "test_05_radix_one_prefixes_and_single_newline",
+      "parent": {
+        "bytes": 835,
+        "git_blob": "15cbf043dfac8526e509c93028a975d8f2ed11ea",
+        "mode": 420,
+        "sha256": "694e3300afb1883d8e0c8dfc2ccdcdc54bfe3b71d28a77ea35f373587a532e94"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 885,
+        "git_blob": "898a7d89a5e4e9de079c984c4cd2996eae98b618",
+        "mode": 420,
+        "sha256": "c54d411de632d680af3b73a5955a69047070691bdde2218eeb4d3d68897036a3"
+      },
+      "name": "test_06_high32_base_aliases_preserve_full_raw_word",
+      "parent": {
+        "bytes": 885,
+        "git_blob": "898a7d89a5e4e9de079c984c4cd2996eae98b618",
+        "mode": 420,
+        "sha256": "c54d411de632d680af3b73a5955a69047070691bdde2218eeb4d3d68897036a3"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 757,
+        "git_blob": "749199a512ef97da336ff13a4c86937c18fd309c",
+        "mode": 420,
+        "sha256": "1aee68f87fe9b97315c7f634ee661dd9d278c28eea983580c3d1365f829a9c18"
+      },
+      "name": "test_07_shape_before_loads_and_no_failure_store",
+      "parent": {
+        "bytes": 757,
+        "git_blob": "749199a512ef97da336ff13a4c86937c18fd309c",
+        "mode": 420,
+        "sha256": "1aee68f87fe9b97315c7f634ee661dd9d278c28eea983580c3d1365f829a9c18"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 902,
+        "git_blob": "4e284d6ff05a68388d5f52b87a0c93df94095272",
+        "mode": 420,
+        "sha256": "5cb8b76226fba8557a2e73e76245eef7de0fda1eb749aba7ea1894e5e6757fd5"
+      },
+      "name": "test_08_first_nul_ignores_and_never_loads_suffix",
+      "parent": {
+        "bytes": 902,
+        "git_blob": "4e284d6ff05a68388d5f52b87a0c93df94095272",
+        "mode": 420,
+        "sha256": "5cb8b76226fba8557a2e73e76245eef7de0fda1eb749aba7ea1894e5e6757fd5"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 460,
+        "git_blob": "f40de06521b8fac6be6491ed81c7a808bf629199",
+        "mode": 420,
+        "sha256": "356b5c81d3743dfbfe66ccf7d66079533595a1a84b87ff515cf162f46fd08dba"
+      },
+      "name": "test_09_complete_short_alphabet_cross_product",
+      "parent": {
+        "bytes": 460,
+        "git_blob": "f40de06521b8fac6be6491ed81c7a808bf629199",
+        "mode": 420,
+        "sha256": "356b5c81d3743dfbfe66ccf7d66079533595a1a84b87ff515cf162f46fd08dba"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 1055,
+        "git_blob": "ce1a69501a35ff52118fd469bec3393a67b184f5",
+        "mode": 420,
+        "sha256": "3c2eaefa975fa67f06b5c496d96838facc8e0594d0741bd2a51043c9ad27c4cb"
+      },
+      "name": "test_10_capture_limits_and_explicit_fuel_refusal",
+      "parent": {
+        "bytes": 1055,
+        "git_blob": "ce1a69501a35ff52118fd469bec3393a67b184f5",
+        "mode": 420,
+        "sha256": "3c2eaefa975fa67f06b5c496d96838facc8e0594d0741bd2a51043c9ad27c4cb"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 7194,
+        "git_blob": "74984dec2671c898df1bcb7d2d32baafcbf1dc77",
+        "mode": 420,
+        "sha256": "957daf3b22fbfa12858a8962c9b9ecd9bf6f9d5b6e9461d90b13f0e4db86878e"
+      },
+      "name": "test_11_explicit_semantic_mutants_are_observed",
+      "parent": {
+        "bytes": 5256,
+        "git_blob": "feda6f0c5e429c904d03c7f4ccde105aca4e30e2",
+        "mode": 420,
+        "sha256": "d64f0433170c0c413db267ec8c797bebde7a06d256fe96bfadcc27b5d2fc7468"
+      },
+      "whole_equal": false
+    },
+    {
+      "candidate": {
+        "bytes": 1162,
+        "git_blob": "ead5bf00e2ee3d884781115f1415d5bba0c2b294",
+        "mode": 420,
+        "sha256": "1b1cc9a349c123a0a5c9664c775d070a1ce8a148248ab09be31f0d9d749d012a"
+      },
+      "name": "test_12_independent_limb_overflow_bounds",
+      "parent": {
+        "bytes": 1162,
+        "git_blob": "ead5bf00e2ee3d884781115f1415d5bba0c2b294",
+        "mode": 420,
+        "sha256": "1b1cc9a349c123a0a5c9664c775d070a1ce8a148248ab09be31f0d9d749d012a"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 1936,
+        "git_blob": "f8699623ff2ca84288acd2b8f725eeef7270be5f",
+        "mode": 420,
+        "sha256": "4260e31a03ae87e7acc0bd50a5f64f4d0e1b0cc62175c8d62cb2691d0348f367"
+      },
+      "name": "test_13_typed_parser_refuses_malformed_or_duplicate_ssa",
+      "parent": {
+        "bytes": 1941,
+        "git_blob": "abc62686b06bfcb2934ee068fedad24ecafc3424",
+        "mode": 420,
+        "sha256": "e4cc802bca3c3812ec4c312ba8e5d1361fb560fd094cae537d43ba09ffdd2c69"
+      },
+      "whole_equal": false
+    },
+    {
+      "candidate": {
+        "bytes": 745,
+        "git_blob": "d78f6784b7c7c0aa412b8389d7a62abc4d54434d",
+        "mode": 420,
+        "sha256": "1cf7915a503ab5125db44e8f539e28167b63b685ffe5fe52508c576d6e4c6c27"
+      },
+      "name": "test_14_raw_carriers_and_disjoint_python_roots",
+      "parent": {
+        "bytes": 746,
+        "git_blob": "15a8aa09e1931924086af956bafa69c4d5c37e08",
+        "mode": 420,
+        "sha256": "d435a297e49594da80b2be013795a76f721fb4ba07b534c5a122b0b1e5df603e"
+      },
+      "whole_equal": false
+    },
+    {
+      "candidate": {
+        "bytes": 3272,
+        "git_blob": "a4b832e1c59383ff4277e8b3757127a57caa7c8b",
+        "mode": 420,
+        "sha256": "b44ee3d7b40a645cdccac22eba20a1024cdcc16805c15a938a59afb4e25b5b0e"
+      },
+      "name": "main",
+      "parent": {
+        "bytes": 3277,
+        "git_blob": "e3f75be13225abd257c1241f657cd9512500d0b1",
+        "mode": 420,
+        "sha256": "066bf2c168fdc28fb6d8f5cfc443e62368ffba8aa21d1c7b1b7269285b5ec36b"
+      },
+      "whole_equal": false
+    }
+  ],
+  "duplicate_review": {
+    "directories": [
+      {
+        "directory": "src",
+        "entries": 534,
+        "matches": [],
+        "tree": "2eaa9e48575b6296a6b3ce5018e1c0fec5515ea5",
+        "truncated": false
+      },
+      {
+        "directory": "tools",
+        "entries": 560,
+        "matches": [],
+        "tree": "b3d0d71cdbffb248fef27eba58cb9fb8ae6e0f7b",
+        "truncated": false
+      },
+      {
+        "directory": "tests",
+        "entries": 1580,
+        "matches": [],
+        "tree": "99cb8ea5c5d9c4b70346ffcbdef716998aa302d7",
+        "truncated": false
+      },
+      {
+        "directory": "compatibility",
+        "entries": 291,
+        "matches": [],
+        "tree": "7f460e25dece0f2800cb49a15da3d318fb9c8ddf",
+        "truncated": false
+      },
+      {
+        "directory": "docs",
+        "entries": 820,
+        "matches": [],
+        "tree": "6401a527b8f82c5233f03d4ef450b371a4f59c52",
+        "truncated": false
+      }
+    ],
+    "indexed_queries": [
+      {
+        "request": {
+          "query": "kstrtoll",
+          "repository_name": "TrillionniumFoundation/HeptaKernel",
+          "topn": 20
+        },
+        "result": {
+          "content": [
+            {
+              "text": "Action completed.",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "structuredContent": {
+            "results": []
+          }
+        }
+      },
+      {
+        "request": {
+          "query": "kstrtol",
+          "repository_name": "TrillionniumFoundation/HeptaKernel",
+          "topn": 20
+        },
+        "result": {
+          "content": [
+            {
+              "text": "Action completed.",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "structuredContent": {
+            "results": []
+          }
+        }
+      },
+      {
+        "request": {
+          "query": "strtoll",
+          "repository_name": "TrillionniumFoundation/HeptaKernel",
+          "topn": 20
+        },
+        "result": {
+          "content": [
+            {
+              "text": "Action completed.",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "structuredContent": {
+            "results": []
+          }
+        }
+      }
+    ],
+    "scope_limit": "Named inventory and indexed queries; not an audit of every differently named parser.",
+    "source_commit": "68e55768561beff385c221d11e85af73653f0fe0",
+    "source_tree": "48fced906baf1224e6d57f8791df40501f898051"
+  },
+  "exact_source_derivation": {
+    "bytes": 334783,
+    "edits": [
+      {
+        "count": 6,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "hia"
+      },
+      {
+        "count": 4,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "author"
+      },
+      {
+        "count": 3,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "reference"
+      },
+      {
+        "count": 4,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "cases"
+      },
+      {
+        "count": 1,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "vm"
+      },
+      {
+        "count": 7,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "controls"
+      },
+      {
+        "count": 1,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "abi"
+      },
+      {
+        "count": 1,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "lock"
+      },
+      {
+        "count": 6,
+        "full_forward": true,
+        "full_reverse": true,
+        "role": "doc"
+      }
+    ],
+    "git_blob": "72e6e4bc207bbef00614df41f6bd8a41bab0f32b",
+    "mode": 420,
+    "sha256": "64d5864f1e50d36ba73ee940ef1e05e4037f04c5a5f2913bb5329b1071edd68f",
+    "whole_readback": true
+  },
+  "execution": {
+    "ci_triggers": 0,
+    "compiler_invocations": 0,
+    "decoder_invocations": 0,
+    "gate_calls": 0,
+    "guest": 0,
+    "main_writes": 0,
+    "process_starts": 0,
+    "project_imports": 0,
+    "project_source_calls": 0,
+    "subject_calls": 0,
+    "subject_loads": 0,
+    "tests_run": 0,
+    "vm_runs": 0
+  },
+  "function_comparisons": {
+    "author": [
+      {
+        "candidate_identity": {
+          "bytes": 91,
+          "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+          "mode": 420,
+          "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+        },
+        "name": "require",
+        "parent_identity": {
+          "bytes": 91,
+          "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+          "mode": 420,
+          "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 254,
+          "git_blob": "bda128760064b621e30cf92a19ed8088acc20776",
+          "mode": 420,
+          "sha256": "4d7b5c84e0904d198d89ae58df6e9ec5ad048a96cf09544477a10752a3f49565"
+        },
+        "name": "identity",
+        "parent_identity": {
+          "bytes": 254,
+          "git_blob": "bda128760064b621e30cf92a19ed8088acc20776",
+          "mode": 420,
+          "sha256": "4d7b5c84e0904d198d89ae58df6e9ec5ad048a96cf09544477a10752a3f49565"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 390,
+          "git_blob": "824a366813beb22e820832b17a366cd8047df165",
+          "mode": 420,
+          "sha256": "7126ef4e0d47a9c2ab1c6435d7a98f907ec91e5d5271daf1d6433a07368b5463"
+        },
+        "name": "read_pin",
+        "parent_identity": {
+          "bytes": 390,
+          "git_blob": "824a366813beb22e820832b17a366cd8047df165",
+          "mode": 420,
+          "sha256": "7126ef4e0d47a9c2ab1c6435d7a98f907ec91e5d5271daf1d6433a07368b5463"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 116,
+          "git_blob": "d9770ed5f8583983374c201d24c2605f171de198",
+          "mode": 420,
+          "sha256": "7ea13c030205a057dfc3350cd6fa3dd974afad0f83a7652be02af15253d61d56"
+        },
+        "name": "source_paths",
+        "parent_identity": {
+          "bytes": 116,
+          "git_blob": "d9770ed5f8583983374c201d24c2605f171de198",
+          "mode": 420,
+          "sha256": "7ea13c030205a057dfc3350cd6fa3dd974afad0f83a7652be02af15253d61d56"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 64,
+          "git_blob": "678248dd055888ec4699d43fe327433636c9be21",
+          "mode": 420,
+          "sha256": "37f90ae64095e29c76facffd2a9b5cc3e5b6363c8a19d9411b31b33396b0897f"
+        },
+        "name": "derive_source",
+        "parent_identity": {
+          "bytes": 64,
+          "git_blob": "678248dd055888ec4699d43fe327433636c9be21",
+          "mode": 420,
+          "sha256": "37f90ae64095e29c76facffd2a9b5cc3e5b6363c8a19d9411b31b33396b0897f"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 55,
+          "git_blob": "b4361cfdd59033ae27ca457b94d5ddf17826a43f",
+          "mode": 420,
+          "sha256": "61c9fd30379e645f18ca95d91503e9707c7c004ec352810a340c9202a5727547"
+        },
+        "name": "abi_contract",
+        "parent_identity": {
+          "bytes": 55,
+          "git_blob": "b4361cfdd59033ae27ca457b94d5ddf17826a43f",
+          "mode": 420,
+          "sha256": "61c9fd30379e645f18ca95d91503e9707c7c004ec352810a340c9202a5727547"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 1913,
+          "git_blob": "db1b42a6f9eb905193fb6afc633e2148d22c6a00",
+          "mode": 420,
+          "sha256": "386c1e67fc061d63f7fde89f9a1e17403e89c3c40a3ee78b5a5f16e762f3286e"
+        },
+        "name": "lexical_counts",
+        "parent_identity": {
+          "bytes": 1917,
+          "git_blob": "dbc89e89a2eafc8f1a9425de210ee11a086aff85",
+          "mode": 420,
+          "sha256": "175b313e0093e63e0e564d5350cda6df83ed9ace1fd08a4464122d92ad3b60dd"
+        },
+        "whole_equal": false
+      },
+      {
+        "candidate_identity": {
+          "bytes": 1332,
+          "git_blob": "7f72554bdd7711589c0211eb85c84116e84344ee",
+          "mode": 420,
+          "sha256": "8d3854b1c3c6be63c818e8762c480d1d5a606a7e0596e04f42cf5effcbf7c8eb"
+        },
+        "name": "check",
+        "parent_identity": {
+          "bytes": 1332,
+          "git_blob": "7f72554bdd7711589c0211eb85c84116e84344ee",
+          "mode": 420,
+          "sha256": "8d3854b1c3c6be63c818e8762c480d1d5a606a7e0596e04f42cf5effcbf7c8eb"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 699,
+          "git_blob": "51efa81dc887b3cb4f49296e4586c511d44f11f3",
+          "mode": 420,
+          "sha256": "5ece81e7ccca2acb7f0c7b14f4aa645a18ad382c9433efb64fe05a747461b267"
+        },
+        "name": "main",
+        "parent_identity": {
+          "bytes": 699,
+          "git_blob": "51efa81dc887b3cb4f49296e4586c511d44f11f3",
+          "mode": 420,
+          "sha256": "5ece81e7ccca2acb7f0c7b14f4aa645a18ad382c9433efb64fe05a747461b267"
+        },
+        "whole_equal": true
+      }
+    ],
+    "cases": [
+      {
+        "candidate_identity": {
+          "bytes": 342,
+          "git_blob": "c506f4039d5b856ff0e194678552f3a79a86a7a1",
+          "mode": 420,
+          "sha256": "5e58a54e1c951faf72289e9b4fe8e7f58e65b5c978374cff5550049e5d915fee"
+        },
+        "name": "encode",
+        "parent_identity": {
+          "bytes": 342,
+          "git_blob": "c506f4039d5b856ff0e194678552f3a79a86a7a1",
+          "mode": 420,
+          "sha256": "5e58a54e1c951faf72289e9b4fe8e7f58e65b5c978374cff5550049e5d915fee"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 2933,
+          "git_blob": "7f936126d78f8eb5e30d9f4e1f7ef14fba852ae7",
+          "mode": 420,
+          "sha256": "3a1fb0afbc7410cf2b8cc2a66d5f190a215ec802b8d80850a2b4e083e0112495"
+        },
+        "name": "cases",
+        "parent_identity": {
+          "bytes": 2283,
+          "git_blob": "9c31c5ae6d1938456c1f5c45ef84196994a639a2",
+          "mode": 420,
+          "sha256": "6dae10d401b8decfd735f84d227781abf65f6529912b9ec120db84e6a441e46c"
+        },
+        "whole_equal": false
+      },
+      {
+        "candidate_identity": {
+          "bytes": 48,
+          "git_blob": "3b24ea4cbfcdb3b5720ecc409506a01a3ee93fe8",
+          "mode": 420,
+          "sha256": "a9ac15a9b17eea9a963d71acaa9ab8dd8cb699e8d0e4c4186be118614854de90"
+        },
+        "name": "selected_cases",
+        "parent_identity": {
+          "bytes": 48,
+          "git_blob": "3b24ea4cbfcdb3b5720ecc409506a01a3ee93fe8",
+          "mode": 420,
+          "sha256": "a9ac15a9b17eea9a963d71acaa9ab8dd8cb699e8d0e4c4186be118614854de90"
+        },
+        "whole_equal": true
+      }
+    ],
+    "reference": [
+      {
+        "candidate_identity": {
+          "bytes": 186,
+          "git_blob": "d6ee5e32fa964e76f53520932345eeb9943b0280",
+          "mode": 420,
+          "sha256": "bfd706204adde7c3b8bc7982540ed46dc5061a76eafc3bbf70cbc201acf445e5"
+        },
+        "name": "digit",
+        "parent_identity": {
+          "bytes": 186,
+          "git_blob": "d6ee5e32fa964e76f53520932345eeb9943b0280",
+          "mode": 420,
+          "sha256": "bfd706204adde7c3b8bc7982540ed46dc5061a76eafc3bbf70cbc201acf445e5"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 1892,
+          "git_blob": "d73197c1a81d9a0b1c18a4d58188bd81618c85cd",
+          "mode": 420,
+          "sha256": "fb28aaf961d1030b1f3fbb536d17d48034bb65838145e85bb93a2ba2ac827301"
+        },
+        "name": "oracle",
+        "parent_identity": {
+          "bytes": 1644,
+          "git_blob": "7297515b7e81a8747d4859aac121bc3473edef8c",
+          "mode": 420,
+          "sha256": "7d64e6eeb1bbc0b51403b677907c8302042fb0635860e6ce87f8317ca35dee1b"
+        },
+        "whole_equal": false
+      },
+      {
+        "candidate_identity": {
+          "bytes": 145,
+          "git_blob": "16f8323728c919e74c351b5b775c77be1e8d7abb",
+          "mode": 420,
+          "sha256": "03c22bf5b757e61790b7238f414a4b9b052b696404e0c431df8fb8fbed80bc09"
+        },
+        "name": "expected",
+        "parent_identity": {
+          "bytes": 145,
+          "git_blob": "16f8323728c919e74c351b5b775c77be1e8d7abb",
+          "mode": 420,
+          "sha256": "03c22bf5b757e61790b7238f414a4b9b052b696404e0c431df8fb8fbed80bc09"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 95,
+          "git_blob": "d6bf24912f0d4ffeeb57b81f93413d2a6427f158",
+          "mode": 420,
+          "sha256": "b2832717d5624281c9fc171ed6a844434f1abdcd748b43d28a4f300d85475a2e"
+        },
+        "name": "clone_args",
+        "parent_identity": {
+          "bytes": 95,
+          "git_blob": "d6bf24912f0d4ffeeb57b81f93413d2a6427f158",
+          "mode": 420,
+          "sha256": "b2832717d5624281c9fc171ed6a844434f1abdcd748b43d28a4f300d85475a2e"
+        },
+        "whole_equal": true
+      }
+    ],
+    "vm": [
+      {
+        "candidate_identity": {
+          "bytes": 91,
+          "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+          "mode": 420,
+          "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+        },
+        "name": "require",
+        "parent_identity": {
+          "bytes": 91,
+          "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+          "mode": 420,
+          "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 285,
+          "git_blob": "03cc454954ceb9d1da48d8774dcda9f4e2bf2eb3",
+          "mode": 420,
+          "sha256": "6db04893357354fd173c55a811e67448346ee2df82a377677bd5661f759a1083"
+        },
+        "name": "annotation",
+        "parent_identity": {
+          "bytes": 285,
+          "git_blob": "03cc454954ceb9d1da48d8774dcda9f4e2bf2eb3",
+          "mode": 420,
+          "sha256": "6db04893357354fd173c55a811e67448346ee2df82a377677bd5661f759a1083"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 392,
+          "git_blob": "8c3310fc917fd1ad06190b8ed1893aebf301dee9",
+          "mode": 420,
+          "sha256": "f1565848c0361b8975136f7347a4d107e486a14c9e4e1bac24e5143d2e2a2bad"
+        },
+        "name": "parameters",
+        "parent_identity": {
+          "bytes": 392,
+          "git_blob": "8c3310fc917fd1ad06190b8ed1893aebf301dee9",
+          "mode": 420,
+          "sha256": "f1565848c0361b8975136f7347a4d107e486a14c9e4e1bac24e5143d2e2a2bad"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 175,
+          "git_blob": "cce64d3564d28b753eaf48bd52802f939a6b9fcc",
+          "mode": 420,
+          "sha256": "34ab5e366f0ffb3cb7990f279f6e1288d8315bf26dd644bd2db50dac62c3b3f4"
+        },
+        "name": "arguments",
+        "parent_identity": {
+          "bytes": 175,
+          "git_blob": "cce64d3564d28b753eaf48bd52802f939a6b9fcc",
+          "mode": 420,
+          "sha256": "34ab5e366f0ffb3cb7990f279f6e1288d8315bf26dd644bd2db50dac62c3b3f4"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 9333,
+          "git_blob": "29855e8728c2155c7c267c2877c8b661c67498fd",
+          "mode": 420,
+          "sha256": "3a7d6438a0404bd7b60ce3e038f30bd8bd880b5ceb6e13deb0410c636299c867"
+        },
+        "name": "parse",
+        "parent_identity": {
+          "bytes": 9333,
+          "git_blob": "29855e8728c2155c7c267c2877c8b661c67498fd",
+          "mode": 420,
+          "sha256": "3a7d6438a0404bd7b60ce3e038f30bd8bd880b5ceb6e13deb0410c636299c867"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 473,
+          "git_blob": "35837087176e492d8c937e626d786494847d0cce",
+          "mode": 420,
+          "sha256": "e2cca233a597f9b784969a4e9ea608f1d660468cd87432e09f7eb68fd45510ef"
+        },
+        "name": "checked_value",
+        "parent_identity": {
+          "bytes": 473,
+          "git_blob": "35837087176e492d8c937e626d786494847d0cce",
+          "mode": 420,
+          "sha256": "e2cca233a597f9b784969a4e9ea608f1d660468cd87432e09f7eb68fd45510ef"
+        },
+        "whole_equal": true
+      },
+      {
+        "candidate_identity": {
+          "bytes": 6580,
+          "git_blob": "62d0c8471401fedf2f83c104505fbfbaf403642d",
+          "mode": 420,
+          "sha256": "aa1ab5e4721b3a6fd5ece6ca9d41c1eb3f23279d1b069a3725140a6c3a00f650"
+        },
+        "name": "run",
+        "parent_identity": {
+          "bytes": 6580,
+          "git_blob": "62d0c8471401fedf2f83c104505fbfbaf403642d",
+          "mode": 420,
+          "sha256": "aa1ab5e4721b3a6fd5ece6ca9d41c1eb3f23279d1b069a3725140a6c3a00f650"
+        },
+        "whole_equal": true
+      }
+    ]
+  },
+  "internal_metadata_review_corrections": [
+    {
+      "cause": "new JSON keys have no parent value",
+      "correction": "handle missing-key presence before canonical comparison",
+      "error": "TypeError: Cannot read properties of undefined (reading 'replace') in canonical(undefined)",
+      "external_mutation": false,
+      "phase": "in-memory structured JSON delta construction",
+      "project_execution": false,
+      "source_changed": false
+    }
+  ],
+  "malformed_parser_literal_review": [
+    {
+      "executed": false,
+      "name": "blank-line",
+      "new": "exports(native_linux_kstrtoll_v1)\n\n",
+      "old": "exports(native_linux_kstrtoll_v1)\n",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "wrong-export",
+      "new": "exports(kstrtoll_v1_nul)",
+      "old": "exports(native_linux_kstrtoll_v1)",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "duplicate-ssa",
+      "new": "raw_base:u64 = call",
+      "old": "pr_token:u64 = call",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "duplicate-block-param",
+      "new": "dl_first:u64,dl_value:u64,dl_value:u64",
+      "old": "dl_first:u64,dl_index:u64,dl_value:u64",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "out-of-range-literal",
+      "new": "cb_mask:u64 = const() {\"value\":18446744073709551616}",
+      "old": "cb_mask:u64 = const() {\"value\":4294967295}",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "duplicate-json-key",
+      "new": "cb_mask:u64 = const() {\"value\":1,\"value\":4294967295}",
+      "old": "cb_mask:u64 = const() {\"value\":4294967295}",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "unbound-ssa",
+      "new": "compare.eq(output_size,unknown)",
+      "old": "compare.eq(output_size,output_exact)",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "missing-effect",
+      "new": "effects(read,write) entry(start)",
+      "old": "effects(read,write,trap) entry(start)",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "unknown-call",
+      "new": "{\"function\":\"unknown\"}",
+      "old": "{\"function\":\"kstrtoll_v1_nul\"}",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "unknown-edge",
+      "new": "branch output_valid missing_block",
+      "old": "branch output_valid check_capture",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "bad-cast",
+      "new": "pu_octet_0:u8 = int.cast(pu_shifted_0) {\"mode\":\"checked\"}",
+      "old": "pu_octet_0:u8 = int.cast(pu_shifted_0) {\"mode\":\"wrap\"}",
+      "source_occurrences": 1
+    },
+    {
+      "executed": false,
+      "name": "readonly-store",
+      "new": "  _ = buffer.store(in_input,in_index,in_octet)\n  branch in_nul found(in_index) advance(in_input,in_length,in_index)",
+      "old": "  branch in_nul found(in_index) advance(in_input,in_length,in_index)",
+      "source_occurrences": 1
+    }
+  ],
+  "no_processes_or_project_execution": true,
+  "planned_corpus": {
+    "actual_executed_rows": null,
+    "byte_positions": 3072,
+    "capture_boundaries": 70,
+    "error_order_property": 300,
+    "lexical": 204,
+    "literal_offsets": 512,
+    "literals": 64,
+    "output_shapes": 42,
+    "radix": 9180,
+    "sign_grammar_property": 126,
+    "signed_endpoint_property": 1260,
+    "total": 12764,
+    "zero_prefixes": 132
+  },
+  "proposed_manifest": {
+    "bytes": 8313,
+    "git_blob": "ac57d827dc1bf248ac5b32b2670a2358de067f36",
+    "mode": 420,
+    "sha256": "d961db48958b643dda699c0c495b6e24481ea0c08e1d35fa2dc17b92a5d3b5b6",
+    "whole_readback": true
+  },
+  "remaining_qualification": [
+    "Root and independent peer source review",
+    "Measured bounded filesystem preparation and Python AST/source closure",
+    "Exact audited execution of the 19 original source controls with all five original JSONL streams and full counters",
+    "Separate original ordinary compiler, gate, decoder, whole text/ABI and fixed stack qualification",
+    "Actual ordinary host conformance if separately authorized",
+    "Any endpoint/default-runtime/full-Linux integration remains unimplemented"
+  ],
+  "schema": "heptakernel.linux-kstrtoll-v1-static-review.v1",
+  "scope": {
+    "complete_inert_parent_fixtures": 2,
+    "component_files": 9,
+    "existing_path_unchanged": "compatibility/hia-link-disjoint-toolchain-lock.json",
+    "existing_profile_lock_files": 1,
+    "expected_physical_files": 30,
+    "full_linux_files": 18,
+    "functional_read_count": null,
+    "module_count": null,
+    "new_paths": 29,
+    "physical_preparation_performed": false,
+    "pinned_data_files": 21
+  },
+  "semantic_mutation_review": [
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "EINVAL, full 9-byte poison unchanged",
+      "distinction": "compare.ge admits the 9-byte output and whole-root comparison detects it",
+      "mutant_result_reasoning": "status 0, first eight bytes become 1",
+      "name": "output-shape",
+      "new": "compare.ge(output_size,output_exact)",
+      "old": "compare.eq(output_size,output_exact)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-shape\", b\"1\\0\", 10, b\"\\xa5\"*9)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "EINVAL, no loads",
+      "distinction": "4097-byte capture becomes admitted",
+      "mutant_result_reasoning": "status 0, value 1",
+      "name": "capture-limit",
+      "new": "ce_maximum:usize = const() {\"value\":4097}",
+      "old": "ce_maximum:usize = const() {\"value\":4096}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-length\", b\"1\\0\"+b\"0\"*4095, 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 42",
+      "distinction": "unmasked high32 makes the base unsupported",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "base-normalization",
+      "new": "cb_mask:u64 = const() {\"value\":18446744073709551615}",
+      "old": "cb_mask:u64 = const() {\"value\":4294967295}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-base\", b\"42\\0\", (1<<32)|10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 15",
+      "distinction": "literal maximum base 15 excludes 16",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "base-sixteen",
+      "new": "cb_maximum:u64 = const() {\"value\":15}",
+      "old": "cb_maximum:u64 = const() {\"value\":16}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-base16\", b\"f\\0\", 16)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 1",
+      "distinction": "+ is no longer removed; minus path does not strip +",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "plus-sign",
+      "new": "plus_character:u64 = const() {\"value\":45}",
+      "old": "plus_character:u64 = const() {\"value\":43}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-plus\", b\"+1\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 16",
+      "distinction": "0x10 falls back to octal then rejects x",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "hex-autodetection",
+      "new": "compare.gt(axd_digit,axd_limit)",
+      "old": "compare.lt(axd_digit,axd_limit)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-autohex\", b\"0x10\\0\", 0)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 8",
+      "distinction": "010 switches from octal to decimal",
+      "mutant_result_reasoning": "status 0, value 10",
+      "name": "octal-autodetection",
+      "new": "oc_base:u64 = const() {\"value\":10}",
+      "old": "oc_base:u64 = const() {\"value\":8}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-octal\", b\"010\\0\", 0)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 1",
+      "distinction": "one-byte stripping leaves x as first digit",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "hex-prefix-extent",
+      "new": "sp_two:u64 = const() {\"value\":1}",
+      "old": "sp_two:u64 = const() {\"value\":2}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-strip\", b\"0x1\\0\", 16)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 9",
+      "distinction": "9 no longer classifies as a decimal digit",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "decimal-nine",
+      "new": "decimal_maximum:u64 = const() {\"value\":8}",
+      "old": "decimal_maximum:u64 = const() {\"value\":9}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-nine\", b\"9\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 15",
+      "distinction": "f no longer classifies as a hex digit",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "hexadecimal-f",
+      "new": "he_maximum:u64 = const() {\"value\":4}",
+      "old": "he_maximum:u64 = const() {\"value\":5}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-f\", b\"f\\0\", 16)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE",
+      "distinction": "unsigned 2^64 multiply wraps to 0 without sticky overflow",
+      "mutant_result_reasoning": "status 0, value 0",
+      "name": "checked-multiply",
+      "new": "compare.gt(mu_mask,mu_mask)",
+      "old": "compare.gt(mu_combined_high,mu_mask)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-multiply\", b\"10000000000000000\\0\", 16)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE",
+      "distinction": "last decimal addition wraps from 2^64-6 plus 6 to 0",
+      "mutant_result_reasoning": "status 0, value 0",
+      "name": "checked-add",
+      "new": "compare.lt(ad_product,ad_product)",
+      "old": "compare.lt(ad_sum,ad_product)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-add\", b\"18446744073709551616\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE",
+      "distinction": "flag becomes first index 0; ! then wins before signed range",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "sticky-overflow",
+      "new": "jump digit_loop(sa_input,sa_output,sa_end,sa_radix,sa_first,sa_next,sa_maximum,sa_first)",
+      "old": "jump digit_loop(sa_input,sa_output,sa_end,sa_radix,sa_first,sa_next,sa_maximum,sa_one)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-sticky\", b\"18446744073709551616!\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE with private sticky value ULLONG_MAX",
+      "distinction": "public result intentionally equal; trace is the required distinction",
+      "mutant_result_reasoning": "ERANGE with private sticky value 0",
+      "name": "private-saturation",
+      "new": "sa_maximum:u64 = const() {\"value\":0}",
+      "old": "sa_maximum:u64 = const() {\"value\":18446744073709551615}",
+      "private_trace": true,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-saturation\", b\"1844674407370955161600\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE",
+      "distinction": "literal range errno changed",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "range-errno",
+      "new": "range_errno:u64 = const() {\"value\":18446744073709551594}",
+      "old": "range_errno:u64 = const() {\"value\":18446744073709551582}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-erange\", b\"18446744073709551616\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE",
+      "distinction": "overflow guard forced false; ! is then rejected",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "range-before-tail",
+      "new": "compare.ne(fi_zero,fi_zero)",
+      "old": "compare.ne(fi_overflow,fi_zero)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-order\", b\"18446744073709551616!\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 1",
+      "distinction": "LF is no longer the accepted trailing byte",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "single-newline",
+      "new": "cn_newline:u64 = const() {\"value\":13}",
+      "old": "cn_newline:u64 = const() {\"value\":10}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-newline\", b\"1\\n\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "EINVAL",
+      "distinction": "unsigned nonnegative tail comparison accepts !",
+      "mutant_result_reasoning": "status 0, value 1",
+      "name": "reject-tail",
+      "new": "compare.ge(ct_char,ct_zero)",
+      "old": "compare.eq(ct_char,ct_zero)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-tail\", b\"1!\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 1",
+      "distinction": "scanner no longer identifies NUL in its exact 2-byte input",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "first-nul",
+      "new": "in_zero:u64 = const() {\"value\":255}",
+      "old": "in_zero:u64 = const() {\"value\":0}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-nul\", b\"1\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "EINVAL",
+      "distinction": "the off-by-one scan attempts byte index equal to view length",
+      "mutant_result_reasoning": "bounded interpreter out-of-view refusal",
+      "name": "scan-bound",
+      "new": "compare.le(sc_index,sc_length)",
+      "old": "compare.lt(sc_index,sc_length)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-oob\", b\"1\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0 with complete little-endian 1",
+      "distinction": "whole output, not status alone, distinguishes",
+      "mutant_result_reasoning": "status 0 with final poison byte retained",
+      "name": "last-output-byte",
+      "new": "",
+      "old": "  _ = buffer.store(pu_output,pu_address_7,pu_octet_7)\n",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-last-byte\", b\"1\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0 with bytes 8877665544332211",
+      "distinction": "highest byte repeats byte 6",
+      "mutant_result_reasoning": "status 0 with bytes 8877665544332222",
+      "name": "last-output-shift",
+      "new": "pu_shift_7:u64 = const() {\"value\":48}",
+      "old": "pu_shift_7:u64 = const() {\"value\":56}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-byte-order\", b\"1122334455667788\\0\", 16)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "EINVAL",
+      "distinction": "empty token wrongly enters publication",
+      "mutant_result_reasoning": "status 0, value 0",
+      "name": "at-least-one-digit",
+      "new": "compare.eq(cd_index,cd_first)",
+      "old": "compare.ne(cd_index,cd_first)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-empty\", b\"\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value -1",
+      "distinction": "minus is not skipped; no first digit",
+      "mutant_result_reasoning": "EINVAL",
+      "name": "minus-sign",
+      "new": "cm_minus:u64 = const() {\"value\":43}",
+      "old": "cm_minus:u64 = const() {\"value\":45}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-minus-sign\", b\"-1\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value -1",
+      "distinction": "successful magnitude is classified positive",
+      "mutant_result_reasoning": "status 0, value 1",
+      "name": "negative-classification",
+      "new": "sg_minus:u64 = const() {\"value\":43}",
+      "old": "sg_minus:u64 = const() {\"value\":45}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-negative-classification\", b\"-1\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE",
+      "distinction": "positive 2^63 wrongly accepted",
+      "mutant_result_reasoning": "status 0, bits 8000000000000000",
+      "name": "positive-bound",
+      "new": "compare.ge(ps_value,ps_limit)",
+      "old": "compare.le(ps_value,ps_limit)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-positive-bound\", b\"9223372036854775808\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value 9223372036854775807",
+      "distinction": "equal positive maximum wrongly excluded",
+      "mutant_result_reasoning": "ERANGE",
+      "name": "positive-max-inclusive",
+      "new": "compare.lt(ps_value,ps_limit)",
+      "old": "compare.le(ps_value,ps_limit)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-positive-inclusive\", b\"9223372036854775807\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value -9223372036854775808",
+      "distinction": "equal negative magnitude limit wrongly excluded",
+      "mutant_result_reasoning": "ERANGE",
+      "name": "negative-min-inclusive",
+      "new": "ng_limit:u64 = const() {\"value\":9223372036854775807}",
+      "old": "ng_limit:u64 = const() {\"value\":9223372036854775808}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-negative-inclusive\", b\"-9223372036854775808\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "ERANGE",
+      "distinction": "-(2^63+1) wraps into positive signed maximum",
+      "mutant_result_reasoning": "status 0, value 9223372036854775807",
+      "name": "negative-too-large",
+      "new": "compare.ge(ng_value,ng_limit)",
+      "old": "compare.le(ng_value,ng_limit)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-negative-too-large\", b\"-9223372036854775809\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, value -1",
+      "distinction": "add instead of unsigned subtraction changes result bits",
+      "mutant_result_reasoning": "status 0, value 1",
+      "name": "negative-wrap-direction",
+      "new": "int.add.wrap(nr_zero,nr_value)",
+      "old": "int.sub.wrap(nr_zero,nr_value)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-negation\", b\"-1\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "EINVAL",
+      "distinction": "positive 2^63 with ! triggers an early signed check",
+      "mutant_result_reasoning": "ERANGE",
+      "name": "signed-range-before-tail",
+      "new": "  fi_signed_limit:u64 = const() {\"value\":9223372036854775808}\n  fi_range:bool = compare.ge(fi_value,fi_signed_limit)",
+      "old": "  fi_range:bool = compare.ne(fi_overflow,fi_zero)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-signed-before-tail\", b\"9223372036854775808!\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "EINVAL",
+      "distinction": "-+1 incorrectly skips two leading characters",
+      "mutant_result_reasoning": "status 0, value -1",
+      "name": "second-sign-skipped",
+      "new": "ap_first:u64 = const() {\"value\":2}",
+      "old": "ap_first:u64 = const() {\"value\":1}",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-second-sign\", b\"-+1\\0\", 10)"
+    },
+    {
+      "actual_vm_run": false,
+      "correct_result_reasoning": "status 0, eight zero bytes",
+      "distinction": "explicit nonzero test excludes negative zero",
+      "mutant_result_reasoning": "ERANGE",
+      "name": "negative-zero-refused",
+      "new": "  ng_zero:u64 = const() {\"value\":0}\n  ng_valid:bool = compare.ne(ng_value,ng_zero)",
+      "old": "  ng_valid:bool = compare.le(ng_value,ng_limit)",
+      "private_trace": false,
+      "source_occurrences": 1,
+      "static_typed_edges": true,
+      "witness_python": "cases.Case(\"m-negative-zero\", b\"-0\\0\", 10)"
+    }
+  ],
+  "source_bundle": {
+    "bytes": 341719,
+    "git_blob": "e3e8607690a23a24481de66ea31d037d4630a3f6",
+    "mode": 420,
+    "sha256": "a14674c5281fa22cb27b1dff0529248544a945439eb45790930ae60654d2a64e",
+    "whole_readback": true
+  },
+  "state": "REVIEWABLE_UNEXECUTED_SOURCE_CANDIDATE",
+  "static_text_and_literal_review": {
+    "all64literal_facts_match": true,
+    "assignments": 174,
+    "definitions": 346,
+    "edges": 72,
+    "functions": [
+      {
+        "all_blocks_reachable": true,
+        "all_edges_typed": true,
+        "blocks": 24,
+        "calls": [
+          "kstrtoll_v1_nul",
+          "kstrtoll_v1_radix",
+          "kstrtoll_v1_at",
+          "kstrtoll_v1_digit"
+        ],
+        "name": "native_linux_kstrtoll_v1",
+        "parameter_words": 5,
+        "ssa_definitions": 207
+      },
+      {
+        "all_blocks_reachable": true,
+        "all_edges_typed": true,
+        "blocks": 6,
+        "calls": [],
+        "name": "kstrtoll_v1_nul",
+        "parameter_words": 2,
+        "ssa_definitions": 22
+      },
+      {
+        "all_blocks_reachable": true,
+        "all_edges_typed": true,
+        "blocks": 3,
+        "calls": [],
+        "name": "kstrtoll_v1_at",
+        "parameter_words": 4,
+        "ssa_definitions": 10
+      },
+      {
+        "all_blocks_reachable": true,
+        "all_edges_typed": true,
+        "blocks": 5,
+        "calls": [],
+        "name": "kstrtoll_v1_digit",
+        "parameter_words": 1,
+        "ssa_definitions": 17
+      },
+      {
+        "all_blocks_reachable": true,
+        "all_edges_typed": true,
+        "blocks": 15,
+        "calls": [
+          "kstrtoll_v1_at",
+          "kstrtoll_v1_digit"
+        ],
+        "name": "kstrtoll_v1_radix",
+        "parameter_words": 4,
+        "ssa_definitions": 90
+      }
+    ],
+    "kind": "source text typing and independent BigInt literal review, no project execution",
+    "literals": [
+      {
+        "matched": true,
+        "name": "zero",
+        "raw_base": "10",
+        "signed_value": "0",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "minus-zero",
+        "raw_base": "10",
+        "signed_value": "0",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "plus-zero",
+        "raw_base": "10",
+        "signed_value": "0",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "signed-max",
+        "raw_base": "10",
+        "signed_value": "9223372036854775807",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "plus-signed-max",
+        "raw_base": "10",
+        "signed_value": "9223372036854775807",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "signed-min",
+        "raw_base": "10",
+        "signed_value": "-9223372036854775808",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "positive-sign-bit",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "below-signed-min",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "positive-u64-max",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "negative-u64-max",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "unsigned-overflow",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "negative-unsigned-overflow",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "signed-range-after-tail",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "negative-range-after-tail",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "negative-min-before-junk",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "u64-max-before-junk",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "negative-u64-max-before-junk",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "unsigned-overflow-before-tail",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "negative-unsigned-overflow-before-tail",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "signed-min-single-newline",
+        "raw_base": "10",
+        "signed_value": "-9223372036854775808",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "signed-max-single-newline",
+        "raw_base": "10",
+        "signed_value": "9223372036854775807",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "negative-one",
+        "raw_base": "10",
+        "signed_value": "-1",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "leading-plus",
+        "raw_base": "10",
+        "signed_value": "42",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "minus-plus",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "plus-minus",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "double-minus",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "double-plus",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "minus-alone",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "plus-alone",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "auto-hex-negative",
+        "raw_base": "0",
+        "signed_value": "-255",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "auto-hex-plus",
+        "raw_base": "0",
+        "signed_value": "255",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "explicit-hex-negative",
+        "raw_base": "16",
+        "signed_value": "-255",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "hex-signed-max",
+        "raw_base": "16",
+        "signed_value": "9223372036854775807",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "hex-signed-min",
+        "raw_base": "16",
+        "signed_value": "-9223372036854775808",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "auto-hex-signed-min",
+        "raw_base": "0",
+        "signed_value": "-9223372036854775808",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "hex-positive-sign-bit",
+        "raw_base": "16",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "hex-below-min",
+        "raw_base": "16",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "hex-unsigned-overflow",
+        "raw_base": "16",
+        "signed_value": null,
+        "status": "ERANGE"
+      },
+      {
+        "matched": true,
+        "name": "binary-min",
+        "raw_base": "2",
+        "signed_value": "-9223372036854775808",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "binary-max",
+        "raw_base": "2",
+        "signed_value": "9223372036854775807",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "octal-negative",
+        "raw_base": "0",
+        "signed_value": "-63",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "explicit-decimal-negative",
+        "raw_base": "10",
+        "signed_value": "-77",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "octal-invalid-eight",
+        "raw_base": "0",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "incomplete-auto-hex",
+        "raw_base": "0",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "invalid-auto-hex",
+        "raw_base": "0",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "incomplete-explicit-hex",
+        "raw_base": "16",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "no-binary-prefix",
+        "raw_base": "0",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "base-one-zero",
+        "raw_base": "1",
+        "signed_value": "0",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "base-one-negative-zero",
+        "raw_base": "1",
+        "signed_value": "0",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "base-one-plus-zero",
+        "raw_base": "1",
+        "signed_value": "0",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "base-one-nonzero",
+        "raw_base": "1",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "leading-space",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "sign-before-space",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "leading-tab",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "newline-first",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "double-newline",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "crlf-refusal",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "first-nul-suffix-ignored",
+        "raw_base": "10",
+        "signed_value": "-42",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "empty-string",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "missing-nul",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "nonascii-digit",
+        "raw_base": "10",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "base-high32-alias",
+        "raw_base": "9223372036854775818",
+        "signed_value": "-42",
+        "status": "0"
+      },
+      {
+        "matched": true,
+        "name": "normalized-base-refusal",
+        "raw_base": "17",
+        "signed_value": null,
+        "status": "EINVAL"
+      },
+      {
+        "matched": true,
+        "name": "zero-base-high32",
+        "raw_base": "4294967296",
+        "signed_value": "-63",
+        "status": "0"
+      }
+    ],
+    "machine_operations": 0,
+    "max_active_frames_static": 3,
+    "returns": 11,
+    "source_controls_executed": 0,
+    "stores": 8,
+    "vm_executions": 0
+  },
+  "static_text_inspection_source": "function inspect(hia,facts){\n const check=(x,m)=>{if(!x)throw Error(m);};\n const params=s=>s? s.split(\",\").map(v=>{const m=/^([A-Za-z_][A-Za-z_0-9]*):(readbuf|mutbuf|u64|usize|u8|bool)$/.exec(v);check(m,\"parameter\");return [m[1],m[2]];}):[];\n const U=(1n<<64n)-1n,S=1n<<63n,L={u64:U,usize:U,u8:255n,bool:1n};\n const lines=hia.split(\"\\n\");check(lines.pop()===\"\"&&lines.length<=512&&!lines.some(v=>v===\"\"),\"whole line grammar\");\n const fns={};let fn=null,block=null;\n for(const line of lines.slice(2)){let m;\n  if((m=/^fn (\\w+)\\((.*)\\) -> \\(u64\\) effects\\((.*)\\) entry\\(start\\)$/.exec(line))){check(!fn&&!fns[m[1]],\"unique closed fn\");fn=fns[m[1]]={name:m[1],parameters:params(m[2]),effects:m[3]?m[3].split(\",\"):[],blocks:{},calls:new Set()};}\n  else if((m=/^block (\\w+)\\((.*)\\)$/.exec(line))){check(fn&&!fn.blocks[m[1]],\"unique block\");block=fn.blocks[m[1]]={name:m[1],parameters:params(m[2]),lines:[]};}\n  else if(line===\"end\"){check(fn&&block,\"end\");fn=null;block=null;}\n  else {check(fn&&block&&line.startsWith(\"  \"),\"line in block\");block.lines.push(line.slice(2));}\n }\n check(!fn,\"closed functions\");\n let assignments=0,stores=0,edges=0,returns=0;const result=[];\n for(const f of Object.values(fns)){\n  check(JSON.stringify(f.parameters)===JSON.stringify(f.blocks.start.parameters),\"complete fn entry\");\n  const defs=new Set(),targets={};\n  for(const b of Object.values(f.blocks)){\n   const scope=new Map();targets[b.name]=[];\n   for(const [n,t] of b.parameters){check(!defs.has(n),\"unique block SSA \"+f.name+\" \"+n);defs.add(n);scope.set(n,t);}\n   const types=(a)=>a.map(v=>{check(scope.has(v),\"bound operand \"+v);return scope.get(v);});\n   const edge=(target,raw)=>{const a=raw?raw.split(\",\"):[];check(f.blocks[target],\"edge target\");check(JSON.stringify(types(a))===JSON.stringify(f.blocks[target].parameters.map(v=>v[1])),\"edge types \"+b.name+\" \"+target);targets[b.name].push(target);edges++;};\n   for(let i=0;i<b.lines.length;i++){const line=b.lines[i],last=i===b.lines.length-1;let m;\n    if((m=/^(\\w+):(u64|usize|u8|bool) = ([a-z.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(line))){\n     check(!last&&!defs.has(m[1]),\"unique assignment before terminal\");const [_,n,t,op,raw,ann]=m,a=raw?raw.split(\",\"):[],ts=types(a);const same=(arr)=>JSON.stringify(ts)===JSON.stringify(arr);\n     if(op===\"const\"){const c=/^\\{\"value\":([0-9]+)\\}$/.exec(ann||\"\");check(c&&!a.length&&BigInt(c[1])<=L[t],\"constant range\");}\n     else if([\"int.add.wrap\",\"int.sub.wrap\",\"int.mul.wrap\"].includes(op))check(!ann&&[\"u64\",\"usize\"].includes(t)&&same([t,t]),\"wrap\");\n     else if([\"int.shl.checked\",\"int.shr.checked\"].includes(op))check(!ann&&t===\"u64\"&&same([\"u64\",\"u64\"])&&f.effects.includes(\"trap\"),\"shift\");\n     else if([\"bit.and\",\"bit.or\"].includes(op))check(!ann&&t===\"u64\"&&same([\"u64\",\"u64\"]),\"bit\");\n     else if(op.startsWith(\"compare.\"))check(!ann&&[\"eq\",\"ne\",\"lt\",\"le\",\"gt\",\"ge\"].includes(op.slice(8))&&t===\"bool\"&&ts.length===2&&ts[0]===ts[1]&&[\"u64\",\"usize\"].includes(ts[0]),\"compare\");\n     else if(op===\"buffer.len\")check(!ann&&t===\"usize\"&&ts.length===1&&[\"readbuf\",\"mutbuf\"].includes(ts[0]),\"len\");\n     else if(op===\"buffer.load\")check(!ann&&t===\"u8\"&&same([\"readbuf\",\"usize\"])&&[\"read\",\"trap\"].every(e=>f.effects.includes(e)),\"load\");\n     else if(op===\"int.cast\")check(ann==='{\"mode\":\"wrap\"}'&&[\"u64\",\"usize\",\"u8\"].includes(t)&&ts.length===1&&[\"u64\",\"usize\",\"u8\"].includes(ts[0]),\"cast\");\n     else if(op===\"call\"){const c=/^\\{\"function\":\"(\\w+)\"\\}$/.exec(ann||\"\");check(c&&fns[c[1]]&&t===\"u64\",\"call\");const callee=fns[c[1]];check(same(callee.parameters.map(v=>v[1]))&&callee.effects.every(e=>f.effects.includes(e)),\"call signature effects\");f.calls.add(c[1]);}\n     else throw Error(\"operation \"+op);\n     defs.add(n);scope.set(n,t);assignments++;continue;\n    }\n    if((m=/^_ = buffer.store\\(([^)]*)\\)$/.exec(line))){check(!last&&[\"write\",\"trap\"].every(e=>f.effects.includes(e))&&JSON.stringify(types(m[1].split(\",\")))===JSON.stringify([\"mutbuf\",\"usize\",\"u8\"]),\"store\");stores++;continue;}\n    if((m=/^branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/.exec(line))){check(last&&scope.get(m[1])===\"bool\",\"branch\");edge(m[2],m[3]);edge(m[4],m[5]);continue;}\n    if((m=/^jump (\\w+)\\(([^)]*)\\)$/.exec(line))){check(last,\"jump terminal\");edge(m[1],m[2]);continue;}\n    if((m=/^ret\\((\\w+)\\)$/.exec(line))){check(last&&scope.get(m[1])===\"u64\",\"return\");returns++;continue;}\n    throw Error(\"grammar \"+line);\n   }\n  }\n  const reached=new Set();function walk(b){if(reached.has(b))return;reached.add(b);for(const v of targets[b])walk(v);}walk(\"start\");check(reached.size===Object.keys(f.blocks).length,\"reachable blocks\");\n  result.push({name:f.name,parameter_words:f.parameters.reduce((n,v)=>n+(v[1].endsWith(\"buf\")?2:1),0),blocks:Object.keys(f.blocks).length,ssa_definitions:defs.size,calls:[...f.calls],all_edges_typed:true,all_blocks_reachable:true});\n }\n function depth(n,parents=[]){check(!parents.includes(n),\"acyclic call graph\");return 1+Math.max(0,...[...fns[n].calls].map(c=>depth(c,[...parents,n])));}\n const max_frames=depth(\"native_linux_kstrtoll_v1\");\n const literalChecks=[];\n const digit=c=>{const n=c.charCodeAt(0);if(n>=48&&n<=57)return n-48;const lower=n|32;return lower>=97&&lower<=102?lower-87:null;};\n for(const fact of facts){\n  let raw=fact.captured,base=Number(BigInt(fact.base)&((1n<<32n)-1n)),status=\"0\",value=null,token=\"\",magnitude=0n,negative=false;\n  if(raw.length<1||raw.length>4096||base>16||!raw.includes(\"\\0\"))status=\"EINVAL\";\n  else{\n   token=raw.slice(0,raw.indexOf(\"\\0\"));negative=token.startsWith(\"-\");\n   if(negative||token.startsWith(\"+\"))token=token.slice(1);\n   if(base===0)base=token.startsWith(\"0\")?(token.length>=3&&token.slice(0,2).toLowerCase()===\"0x\"&&digit(token[2])!==null?16:8):10;\n   if(base===16&&token.slice(0,2).toLowerCase()===\"0x\")token=token.slice(2);\n   let n=0;while(n<token.length){const d=digit(token[n]);if(d===null||d>=base)break;magnitude=magnitude*BigInt(base)+BigInt(d);n++;}\n   if(magnitude>U)status=\"ERANGE\";\n   else if(!n||![\"\",\"\\n\"].includes(token.slice(n)))status=\"EINVAL\";\n   else if(magnitude>(negative?S:S-1n))status=\"ERANGE\";\n   else value=(negative?-magnitude:magnitude).toString();\n  }\n  check(status===fact.status&&value===fact.value,\"independent literal \"+fact.name);\n  literalChecks.push({name:fact.name,raw_base:fact.base,status,signed_value:value,matched:true});\n }\n return {kind:\"source text typing and independent BigInt literal review, no project execution\",functions:result,definitions:result.reduce((n,f)=>n+f.ssa_definitions,0),assignments,stores,edges,returns,max_active_frames_static:max_frames,literals:literalChecks,all64literal_facts_match:literalChecks.length===64,source_controls_executed:0,vm_executions:0,machine_operations:0};\n}",
+  "test_methods": [
+    "test_01_full_source_pins_abi_and_function_wide_ssa",
+    "test_02_complete_raw_corpus_and_whole_roots",
+    "test_03_literal_facts_all_eight_offsets",
+    "test_04_overflow_precedes_tail_and_private_state_saturates",
+    "test_05_radix_one_prefixes_and_single_newline",
+    "test_06_high32_base_aliases_preserve_full_raw_word",
+    "test_07_shape_before_loads_and_no_failure_store",
+    "test_08_first_nul_ignores_and_never_loads_suffix",
+    "test_09_complete_short_alphabet_cross_product",
+    "test_10_capture_limits_and_explicit_fuel_refusal",
+    "test_11_explicit_semantic_mutants_are_observed",
+    "test_12_independent_limb_overflow_bounds",
+    "test_13_typed_parser_refuses_malformed_or_duplicate_ssa",
+    "test_14_raw_carriers_and_disjoint_python_roots",
+    "test_15_complete_signed_hia_forward_inverse_and_private_helpers",
+    "test_16_signed_range_endpoints_all_radices_and_raw_aliases",
+    "test_17_one_sign_base_one_and_first_nul",
+    "test_18_unsigned_overflow_tail_and_signed_range_three_stage_order",
+    "test_19_complete_fixed_signed_linux_definition_and_contract"
+  ]
+}
