@@ -33,24 +33,26 @@ def emit(spec):
             f"block init({signature('i',('isize:u64','ioffset:u64'))})",const("i_log",6),const("i_mask",63),
             const("i_full",(1<<64)-1),"  initial_word:u64 = int.shr.checked(ioffset,i_log)","  within:u64 = bit.and(ioffset,i_mask)",
             "  first_mask:u64 = int.shl.checked(i_full,within)",f"  jump scan({args('i',('isize','initial_word','first_mask'))})",
-            f"block scan({signature('s',('ssize:u64','sindex:u64','smask:u64'))})",const("s_wordbytes",8),
-            "  basebyte:u64 = int.mul.wrap(sindex,s_wordbytes)"]
+            f"block scan({signature('s',('ssize:u64','sindex:u64','smask:u64'))})",const("s_wordbytes",8),const("s_zero",0),
+            "  basebyte:u64 = int.mul.wrap(sindex,s_wordbytes)",
+            f"  jump bytes_loop({args('s',('ssize','sindex','smask','basebyte','s_zero','s_zero'))})",
+            f"block bytes_loop({signature('l',('lsize:u64','lindex:u64','lmask:u64','lbase:u64','li:u64','lword:u64'))})",
+            const("l_limit",8),"  byte_more:bool = compare.lt(li,l_limit)",
+            f"  branch byte_more byte_step({args('l',('lsize','lindex','lmask','lbase','li','lword'))}) word_ready({args('l',('lsize','lindex','lmask','lword'))})",
+            f"block byte_step({signature('d',('dsize2:u64','dindex2:u64','dmask:u64','dbase:u64','di:u64','dword2:u64'))})",
+            "  byte_pos:u64 = int.add.wrap(dbase,di)",'  byte_addr:usize = int.cast(byte_pos) {"mode":"wrap"}']
     for i,b in enumerate(buffers):
-        acc=None
-        for n in range(8):
-            lines += [const(f"off{i}_{n}",n),f"  at{i}_{n}:u64 = int.add.wrap(basebyte,off{i}_{n})",f'  addr{i}_{n}:usize = int.cast(at{i}_{n}) {{"mode":"wrap"}}',
-                       f"  octet{i}_{n}:u8 = buffer.load(s{b},addr{i}_{n})",f'  wide{i}_{n}:u64 = int.cast(octet{i}_{n}) {{"mode":"wrap"}}']
-            val=f"wide{i}_{n}"
-            if n:
-                lines+=[const(f"shift{i}_{n}",8*n),f"  sh{i}_{n}:u64 = int.shl.checked({val},shift{i}_{n})",f"  acc{i}_{n}:u64 = bit.or({acc},sh{i}_{n})"]; val=f"acc{i}_{n}"
-            acc=val
-        lines += [f"  word{i}:u64 = bit.and({acc},{acc})"]
+        lines += [f"  octet{i}:u8 = buffer.load(d{b},byte_addr)",f'  word{i}:u64 = int.cast(octet{i}) {{"mode":"wrap"}}']
     if op=="set":word="word0"
-    elif op=="zero":lines += [const("full_zero",(1<<64)-1),"  combined:u64 = bit.xor(word0,full_zero)"];word="combined"
-    elif op=="andnot":lines += [const("full_not",(1<<64)-1),"  inverted:u64 = bit.xor(word1,full_not)","  combined:u64 = bit.and(word0,inverted)"];word="combined"
+    elif op=="zero":lines += [const("byte_full_zero",255),"  combined:u64 = bit.xor(word0,byte_full_zero)"];word="combined"
+    elif op=="andnot":lines += [const("byte_full_not",255),"  inverted:u64 = bit.xor(word1,byte_full_not)","  combined:u64 = bit.and(word0,inverted)"];word="combined"
     else:lines += [f"  combined:u64 = bit.{op}(word0,word1)"];word="combined"
-    lines += [f"  candidates:u64 = bit.and({word},smask)",const("scan_zero",0),"  nonzero:bool = compare.gt(candidates,scan_zero)",
-              f"  branch nonzero found(ssize,sindex,candidates) next({args('s',('ssize','sindex'))})",
+    lines += [const("byte_bits",8),const("byte_one",1),"  shift:u64 = int.mul.wrap(di,byte_bits)",f"  shifted:u64 = int.shl.checked({word},shift)",
+              "  aggregate:u64 = bit.or(dword2,shifted)","  advanced:u64 = int.add.wrap(di,byte_one)",
+              f"  jump bytes_loop({args('d',('dsize2','dindex2','dmask','dbase','advanced','aggregate'))})",
+              f"block word_ready({signature('r',('rsize:u64','rindex:u64','rmask:u64','rword:u64'))})",
+              "  candidates:u64 = bit.and(rword,rmask)",const("scan_zero",0),"  nonzero:bool = compare.gt(candidates,scan_zero)",
+              f"  branch nonzero found(rsize,rindex,candidates) next({args('r',('rsize','rindex'))})",
               f"block next({signature('n',('nsize:u64','nindex:u64'))})",const("n_one",1),const("n_width",64),const("n_full",(1<<64)-1),
               "  next_index:u64 = int.add.wrap(nindex,n_one)","  next_bit:u64 = int.mul.wrap(next_index,n_width)",
               "  more:bool = compare.lt(next_bit,nsize)",f"  branch more scan({args('n',('nsize','next_index','n_full'))}) done(nsize)",

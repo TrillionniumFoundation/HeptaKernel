@@ -20,3 +20,9 @@ Actual x86-64 qualification: 12,998 distinct cases at two borrowed pointer align
 The first compile was rejected by the existing exact ABI check: the candidate had incorrectly encoded read as bit 1 rather than bit 2. Only the candidate's ABI field was corrected (read+trap = 10). The original C oracle first hit the host C library's annotation macro redefinition under -Werror; a guard around the shim resolved it without changing Linux source or compiler flags.
 
 The currently measured maximum native host stack requirement is 16,720 bytes. Passing the existing host gate does not mean this fits a 16-KiB kernel stack, much less leaves realistic call-chain headroom. Kernel stack reduction, actual owner integration, concurrency and memory ordering remain open. This does not establish allocator or production correctness, architecture parity, or any syscall migration. Whole Linux acceptance remains HOLD.
+
+## Bounded single-accumulator stack reduction
+
+The next revision replaces 8-way byte-load unrolling with an eight-round loop. At each byte position it combines the operand bytes before placing them into a single 64-bit candidate word; bitwise operations distribute across disjoint byte lanes. The same word mask, first-bit search and tail clamp follow. The previous revision's evidence above remains a historical baseline.
+
+All 12,998 original cases at both alignments, complete root/guard bytes, independent original C and unchanged Python oracle, saved replay, and all 15 mutation/40 boundary controls were freshly re-run. The independent comparison JSONL bytes are identical between revisions. Native maximum stack requirement falls from 16,720 to 12,544 bytes, with every export decreasing; object size also decreases. This is below 16 KiB in the isolated native measurement, **not** evidence of sufficient space for a Linux call chain, interrupt nesting, or owner/allocator integration. See the separate stack-reduction evidence summary.
