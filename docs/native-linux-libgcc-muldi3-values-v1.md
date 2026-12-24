@@ -1,0 +1,5 @@
+# Ordinary generic libgcc low 64-bit multiply
+
+Original generic fallback `__muldi3` and original word layout are locked, including the plain-C half-product macros and carry propagation. The HIA trial returns the low 64 bits of a supplied pair using the checked language's wrapping multiplication primitive. Raw bit patterns are retained for signed original arguments; no compiler symbol substitution or toolchain adoption is attempted.
+
+99,332 rows (258 boundary integers crossed, 32,768 independent random pairs): 55,637 with raw sign bit in at least one operand, 81,124 wide products, 65,202 low-word carry cases. Original LP64 C O0/O2/fatal UBSan and arbitrary precision model match two cold native builds. Actual original ELF32 ILP32 C executes in pinned QEMU user-mode O0/O2 with 2,555 selected rows per profile; wrong expected target exits 1. Three compiled same-symbol arithmetic/low-half mutations are distinguished. This is only ordinary supplied arithmetic, not actual toolchain or kernel adoption. Linux replacement remains HOLD.
