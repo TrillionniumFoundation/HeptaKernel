@@ -1,0 +1,166 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_cputime_adjust_values_lp64_v1)
+fn native_linux_sched_cputime_adjust_values_lp64_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":40}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  ok:bool = bool.and(iok,ook)
+  branch ok decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  stime:u64 = call(di,p0) {"function":"cpu_read"}
+  utime:u64 = call(di,p8) {"function":"cpu_read"}
+  rtime:u64 = call(di,p16) {"function":"cpu_read"}
+  prev_st:u64 = call(di,p24) {"function":"cpu_read"}
+  prev_ut:u64 = call(di,p32) {"function":"cpu_read"}
+  prev_sum:u64 = int.add.wrap(prev_st,prev_ut)
+  prev_ok:bool = compare.le(prev_st,prev_sum)
+  branch prev_ok compare_time(do,stime,utime,rtime,prev_st,prev_ut,prev_sum) invalid()
+block compare_time(co:mutbuf,cs:u64,cu:u64,cr:u64,cps:u64,cpu:u64,cpssum:u64)
+  unchanged:bool = compare.le(cr,cpssum)
+  branch unchanged write(co,cpu,cps) check_st(co,cs,cu,cr,cps,cpu)
+block check_st(so_out:mutbuf,ss:u64,su:u64,sr:u64,sps:u64,spu:u64)
+  zero_s:u64 = const() {"value":0}
+  nost:bool = compare.eq(ss,zero_s)
+  branch nost update(so_out,zero_s,sr,sps,spu) check_ut(so_out,ss,su,sr,sps,spu)
+block check_ut(uo:mutbuf,us:u64,uu:u64,ur:u64,ups:u64,upu:u64)
+  zero_u:u64 = const() {"value":0}
+  nout:bool = compare.eq(uu,zero_u)
+  branch nout update(uo,ur,ur,ups,upu) sum(uo,us,uu,ur,ups,upu)
+block sum(sumo:mutbuf,sums:u64,sumu:u64,sumr:u64,sumps:u64,sumpu:u64)
+  denom:u64 = int.add.wrap(sums,sumu)
+  no_wrap:bool = compare.le(sums,denom)
+  branch no_wrap ratio(sumo,sums,sumr,sumps,sumpu,denom) invalid()
+block ratio(ro:mutbuf,rs:u64,rr:u64,rps:u64,rpu:u64,rd:u64)
+  share:u64 = call(rs,rr,rd) {"function":"bounded_muldiv"}
+  jump update(ro,share,rr,rps,rpu)
+block update(up_o:mutbuf,up_s:u64,up_r:u64,up_ps:u64,up_pu:u64)
+  old_st_higher:bool = compare.lt(up_s,up_ps)
+  kept_st:u64 = call(old_st_higher,up_ps,up_s) {"function":"cpu_pick"}
+  candidate_ut:u64 = int.sub.wrap(up_r,kept_st)
+  old_ut_higher:bool = compare.lt(candidate_ut,up_pu)
+  branch old_ut_higher retain_user(up_o,up_r,up_pu) write(up_o,candidate_ut,kept_st)
+block retain_user(reo:mutbuf,rer:u64,repu:u64)
+  adjusted_st:u64 = int.sub.wrap(rer,repu)
+  jump write(reo,repu,adjusted_st)
+block write(wo:mutbuf,wu:u64,ws:u64)
+  q0:u64 = const() {"value":0}
+  q8:u64 = const() {"value":8}
+  a:u32 = call(wo,q0,wu) {"function":"cpu_write"}
+  b:u32 = call(wo,q8,ws) {"function":"cpu_write"}
+  ret(q0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn cpu_pick(condition:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(condition:bool,a:u64,b:u64)
+  branch condition yes(a) no(b)
+block yes(v:u64)
+  ret(v)
+block no(n:u64)
+  ret(n)
+end
+fn bounded_muldiv(a:u64,b:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,d:u64)
+  zero:u64 = const() {"value":0}
+  top:u64 = const() {"value":63}
+  jump loop(a,b,d,top,zero,zero)
+block loop(la:u64,lb:u64,ld:u64,ls:u64,lq:u64,lr:u64)
+  room:u64 = int.sub.wrap(ld,lr)
+  overflow:bool = compare.le(room,lr)
+  branch overflow carry(la,lb,ld,ls,lq,lr,room) no_carry(la,lb,ld,ls,lq,lr)
+block carry(ca:u64,cb:u64,cd:u64,cs:u64,cq:u64,cr:u64,croom:u64)
+  newrem:u64 = int.sub.wrap(cr,croom)
+  qtwice:u64 = int.add.wrap(cq,cq)
+  one_c:u64 = const() {"value":1}
+  newq:u64 = int.add.wrap(qtwice,one_c)
+  jump bit_check(ca,cb,cd,cs,newq,newrem)
+block no_carry(na:u64,nb:u64,nd:u64,ns:u64,nq:u64,nr:u64)
+  doubled_r:u64 = int.add.wrap(nr,nr)
+  doubled_q:u64 = int.add.wrap(nq,nq)
+  jump bit_check(na,nb,nd,ns,doubled_q,doubled_r)
+block bit_check(ba:u64,bb:u64,bd:u64,bs:u64,bq:u64,br:u64)
+  shifted:u64 = int.shr.checked(bb,bs)
+  one_b:u64 = const() {"value":1}
+  masked:u64 = bit.and(shifted,one_b)
+  set:bool = compare.eq(masked,one_b)
+  branch set add(ba,bb,bd,bs,bq,br) advance(ba,bb,bd,bs,bq,br)
+block add(aa:u64,ab:u64,ad:u64,as:u64,aq:u64,ar:u64)
+  threshold:u64 = int.sub.wrap(ad,aa)
+  sum_over:bool = compare.le(threshold,ar)
+  branch sum_over add_carry(aa,ab,ad,as,aq,ar,threshold) add_plain(aa,ab,ad,as,aq,ar)
+block add_carry(aca:u64,acb:u64,acd:u64,acs:u64,acq:u64,acr:u64,act:u64)
+  result_r:u64 = int.sub.wrap(acr,act)
+  one_ac:u64 = const() {"value":1}
+  result_q:u64 = int.add.wrap(acq,one_ac)
+  jump advance(aca,acb,acd,acs,result_q,result_r)
+block add_plain(apa:u64,apb:u64,apd:u64,aps:u64,apq:u64,apr:u64)
+  sum_r:u64 = int.add.wrap(apr,apa)
+  jump advance(apa,apb,apd,aps,apq,sum_r)
+block advance(ava:u64,avb:u64,avd:u64,avs:u64,avq:u64,avr:u64)
+  zero_av:u64 = const() {"value":0}
+  stop:bool = compare.eq(avs,zero_av)
+  branch stop done(avq) next(ava,avb,avd,avs,avq,avr)
+block next(nea:u64,neb:u64,ned:u64,nes:u64,neq:u64,ner:u64)
+  one_ne:u64 = const() {"value":1}
+  smaller:u64 = int.sub.wrap(nes,one_ne)
+  jump loop(nea,neb,ned,smaller,neq,ner)
+block done(answer:u64)
+  ret(answer)
+end
+fn cpu_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn cpu_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
