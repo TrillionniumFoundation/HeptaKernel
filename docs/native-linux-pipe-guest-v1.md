@@ -45,3 +45,14 @@ PIPE_GUEST_QEMU, PIPE_GUEST_QEMU_BINARY pointing to qualified tool files. Output
 must be a new directory. Synthetic byte records independently replay via
 `make -f tools/linux_pipe_guest_v1.mk replay-native-linux-pipe-guest`.
 No hosted result claimed.
+
+## ABI and protected roots
+
+The actual native object's five metadata records are compared exactly against
+the public ABI contract. Shape and frame guard failure controls use genuine
+read-only memory and PROT_NONE end guards, checking whole mappings. A valid
+pipe2 also writes the last eight allowed bytes immediately before PROT_NONE.
+The dedicated hosted workflow restores the old, source-bound ordinary compiler,
+rebuilds the two pinned raw-entry compiler profiles, and extracts the same
+original QEMU restoration verifier; hosted execution remains separate from the
+real local Make entry and saved byte replay.

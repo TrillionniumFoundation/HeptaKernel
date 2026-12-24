@@ -6,6 +6,7 @@ from hia_link_scalar_support import elf
 import argparse, ctypes as C, errno, hashlib, json, os, struct, subprocess, sys
 from pathlib import Path
 from pipe_guest_v1_scenario import *
+from hia_link_views_support import GuardedView, abi_records
 import check_disk_init_boot_stack as stack
 from test_linux_pipe_poll_snapshot_v1_native import fresh_object
 from test_guest_native_syscall_setup import compile_object, symbols, text_section
@@ -29,6 +30,50 @@ def host_native(lib):
         assert fr.raw[:160]==raw and ctx.raw==m.context() and u.raw==bytes(m.user),label
         events.append([label,result,sha(ctx.raw),sha(u.raw)])
     return events
+
+def native_guards(lib):
+    dll=C.CDLL(str(lib));init=dll.native_linux_pipe_guest_init_v1;f=dll.native_linux_pipe_guest_frame_v1
+    init.argtypes=[C.c_void_p,C.c_size_t];init.restype=C.c_uint64
+    f.argtypes=[C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t];f.restype=C.c_uint64
+    m=GuestModel();clear=m.context();user=bytes(WINDOW);good=frame(293,META,2048,0);count=0
+    def refuse(frame_bytes,ctx=clear,window=user,lengths=(160,CTX,WINDOW),want=-22):
+        nonlocal count
+        views=[GuardedView(frame_bytes,readonly=True,guard_end=True),GuardedView(ctx,readonly=True,guard_end=True),GuardedView(window,readonly=True,guard_end=True)]
+        try:
+            args=[x for v,n in zip(views,lengths) for x in (v.address,n)]
+            assert signed(f(*args))==want
+            for v,b in zip(views,(frame_bytes,ctx,window)):v.check(b)
+            count+=1
+        finally:
+            for v in reversed(views):v.close()
+    for index,extent in enumerate((160,CTX,WINDOW)):
+        for length in (0,1,extent-1,extent+1,(1<<64)-1):
+            sizes=[160,CTX,WINDOW];sizes[index]=length
+            refuse(good,lengths=tuple(sizes))
+    for offset,values in [(120,(0,1<<47,(1<<64)-1)),(128,(0,8,0x3b,0x10043)),(136,(0,2,512,0x202|0x1000,0x202|1<<63)),(144,(0,1<<47,(1<<64)-1)),(152,(0,0x43,0x1003b))]:
+        for value in values:
+            bad=bytearray(good);struct.pack_into('<Q',bad,offset,value);refuse(bytes(bad))
+    for at in (ALIAS_BYTES,ALIAS_BYTES+1,55015,55016,CTX-1):
+        ctx=bytearray(clear);ctx[at]=1;refuse(good,ctx=bytes(ctx))
+    # Whole-window rejection protects even the read-only view; exact-end
+    # positive pipe2 checks the final eight bytes against PROT_NONE.
+    for at in (USER_BASE-1,USER_BASE+WINDOW-7,USER_BASE+WINDOW,(1<<64)-4):
+        refuse(frame(293,at,2048,0),want=-14)
+    raw=frame(293,USER_BASE+WINDOW-8,2048,0)
+    vs=[GuardedView(raw,readonly=True,guard_end=True),GuardedView(clear,guard_end=True),GuardedView(user,guard_end=True)]
+    try:
+        assert f(*(x for v in vs for x in (v.address,v.length)))==0
+        assert m.step(293,USER_BASE+WINDOW-8,2048,0)==0
+        for v,b in zip(vs,(raw,m.context(),bytes(m.user))):v.check(b)
+    finally:
+        for v in reversed(vs):v.close()
+    busy=GuardedView(clear,readonly=True,guard_end=True)
+    try:
+        assert signed(init(busy.address,CTX))==-16;busy.check(clear)
+        for length in (0,CTX-1,CTX+1):
+            assert signed(init(busy.address,length))==-22;busy.check(clear);count+=1
+    finally:busy.close()
+    return {'frame_or_shape_refusals':count,'busy_init':1,'exact_end_positive':1,'all_protected_readbacks':True}
 
 def host_linux():
     libc=C.CDLL(None,use_errno=True);sc=libc.syscall;sc.restype=C.c_long
@@ -150,6 +195,9 @@ def main():
         raw=(ROOT/'src'/f'{name}.hepta').read_bytes();o=out/f'{name}.o'
         b=fresh_object(a.disjoint,raw,o);assert b==fresh_object(a.disjoint,raw,out/f'{name}-cold.o')
         ident[name]=sha(b);objs.append(o)
+    abi=json.loads((ROOT/'compatibility/native-linux-pipe-guest-v1-abi.json').read_bytes())
+    assert (abi['frame_bytes'],abi['context_bytes'],abi['user_window_bytes'],abi['user_virtual_base'])==(160,CTX,WINDOW,USER_BASE)
+    assert abi_records(objs[0])==abi['metadata_records']
     lib=out/'gateway.so';run('ld','-shared','-z','noexecstack','--no-undefined','-Bsymbolic','-o',lib,*objs)
     linked=elf(lib.read_bytes());t=linked['sections']['.text'];sy={n:r['value'] for n,r in linked['symbols'].items()}
     ins=stack.decode(t['data'],t['address'],Path(shutil.which('objdump')))
@@ -163,7 +211,7 @@ def main():
         gate=bound if name.startswith('native_linux_pipe_guest_') else 65536
         assert required<=gate,(name,required,gate)
         bounds[name]=dict(body_bytes=body,entry_overhead=extra,required=required,gate=gate)
-    native=host_native(lib);host=host_linux()
+    native=host_native(lib);guarded=native_guards(lib);host=host_linux()
     print('HOST',len(native),len(host),flush=True)
     support=[]
     for name,compiler,alias in [('x86_native_syscall_dispatch',a.capture,'native_syscall_capture'),('x86_syscall_setup',a.kernel,'native_syscall_setup'),('x86_iret_user',a.kernel,'native_iret_user')]:
@@ -218,5 +266,5 @@ def main():
     assert last[15]==0x40000000+ms['user_bad']-ms['user_page'] and last[16]==0x43
     call_count=next(i+1 for i,s in enumerate(SCENARIO) if s[0]=='read-alias');assert mp.stat().st_size==call_count*(8+2*size)
     negative={'label':'omit-read-copy','object_sha256':sha(mutant_bytes),'actual_guest_calls_before_rejection':call_count,'observer_sha256':sha(mr)}
-    (out/'receipt.json').write_text(json.dumps({'native':native,'host_linux':host,'objects':ident,'guests':rows,'fixture_sha256':sha(fixture.read_bytes()),'image_sha256':sha(image.read_bytes()),'host_release':os.uname().release,'stack_bounds':bounds,'guest_linked_text':binding,'compiled_negative':negative,'stack_policy_sha256':sha((ROOT/'compatibility/disk-init-boot-stack-abi.json').read_bytes())},indent=2)+'\n')
+    (out/'receipt.json').write_text(json.dumps({'native':native,'protected_guards':guarded,'abi_records':abi['metadata_records'],'host_linux':host,'objects':ident,'guests':rows,'fixture_sha256':sha(fixture.read_bytes()),'image_sha256':sha(image.read_bytes()),'host_release':os.uname().release,'stack_bounds':bounds,'guest_linked_text':binding,'compiled_negative':negative,'stack_policy_sha256':sha((ROOT/'compatibility/disk-init-boot-stack-abi.json').read_bytes())},indent=2)+'\n')
 if __name__=='__main__':main()
