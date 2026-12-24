@@ -1,0 +1,29 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_special_hex_values_v1)
+import native_linux_printf_number_values_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_printf_special_hex_values_v1(output:mutbuf,num:u64,raw_size:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,num:u64,raw_size:u64)
+  mask:u64 = const() {"value":4294967295}
+  size:u64 = bit.and(raw_size,mask)
+  positive_max:u64 = const() {"value":32767}
+  negative_min:u64 = const() {"value":4294934528}
+  posok:bool = compare.le(size,positive_max)
+  negok:bool = compare.ge(size,negative_min)
+  ok:bool = bool.or(posok,negok)
+  branch ok render(output,num,size) invalid()
+block render(r_out:mutbuf,r_num:u64,r_size:u64)
+  r_two:u64 = const() {"value":2}
+  r_mask:u64 = const() {"value":4294967295}
+  r_shift:u64 = const() {"value":32}
+  r_low:u64 = const() {"value":4294905968}
+  r_width0:u64 = int.mul.wrap(r_size,r_two)
+  r_width1:u64 = int.add.wrap(r_width0,r_two)
+  r_width:u64 = bit.and(r_width1,r_mask)
+  r_high:u64 = int.shl.checked(r_width,r_shift)
+  r_spec:u64 = bit.or(r_high,r_low)
+  r_result:u64 = call(r_out,r_num,r_spec) {"function":"native_linux_printf_number_values_v1"}
+  ret(r_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

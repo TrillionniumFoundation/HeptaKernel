@@ -1,0 +1,5 @@
+# Ordinary supplied special hexadecimal wrapper
+
+The pinned internal `special_hex_number` is migrated only for an ordinary supplied integer and signed size, not pointer formatting or real kernel log/state. ABI `(mutbuf,u64,u64)->u64 effects(write,trap)`, original signed size low32 constrained to [-32768,32767]; exact original spec flags SPECIAL|SMALL|ZEROPAD (112), base 16, precision -1, width=2+2*size. Output extent <=65536, return logical count incl clipped suffix, no NUL; invalid adapter returns 2^63 without write. Actual typed reuse of the previously verified `number` native candidate (no second number formatter) plus transitive shared quotient/nibble, four objects, eight exports and four typed relocations resolved to zero. Compiled wrong number prefix provider returns different output with wrapper object unchanged.
+
+2,586 original C-valid rows, 7,758 O0/O2/UBSan comparisons, 1,837 clipped, 354 zero extent, five adapter no-write refusals. Original C and independent model run with synthetic backing array for safe logical pointer arithmetic; result and source hashes in receipt. Production 0, full Linux HOLD.
