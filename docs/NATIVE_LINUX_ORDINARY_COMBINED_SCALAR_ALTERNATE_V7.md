@@ -1,0 +1,7 @@
+# Independent twenty-object v7 ordinary scalar alternate
+
+Exact math #442 v7 9fbee99c717b856062cfb25f4cba33cd1236c115, build blob c52e46c0af6d9a9ef60ff7961d1d17427c79dbb1, static 8b09f41fe36da44e7f4c6c3898a7c40f852d401e. Includes the exact separately published #434 signed width round-closest candidate object, not counted as a second independent native implementation. 221 signatures equal, 53 provenance records changed, six shared actual objects and 33 shared records exactly unchanged. Independently check all 92 original hashes, 72 exact old reuse and 20 candidate objects, relink forward/reverse byte-equal to public v7 ELF hashes cf9d6891bf0b54b87f2ff63b8dfb50976e7a9af24cfeca4b81e53305508449fb and 535d67f9a7fb401c93434dee27b32329d670fb1d7344730db88ef2064097b6ea.
+
+Same original 290 consumer, original extension and 5,238 rows, four real pair combinations, 20,952 actual native calls zero mismatch, actual 16 KiB stack and 4 KiB reserve with two guard faults. Two original math controls again actual SIGSEGV. The old full conservative provision remains 25,192 HOLD; per-entry proof separate. No default, production, actual kernel caller or whole Linux qualification.
+
+Reproduce `tests/linux_ordinary_combined_scalar_alternate_v7_run.py` from original held output, original math pack, fixed v7 candidate and static receipt, original closure and fresh output. Evidence `docs/evidence/native-linux-ordinary-combined-scalar-alternate-v7-20261224.json`.
