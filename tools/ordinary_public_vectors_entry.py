@@ -14,12 +14,14 @@ def path(name,exists):
     p=Path(os.environ.get(name,""));assert p.is_absolute() and p.resolve()==p and p.exists()==exists and not p.is_symlink(),name;return p
 def main():
     assert __debug__
-    assert sys.argv[1:] in ([],["--expanded"])
-    expanded=bool(sys.argv[1:]);lock_path=LOCK.with_name("native-linux-ordinary-public-vectors-entry-v2-lock.json") if expanded else LOCK
-    lock=json.loads(lock_path.read_bytes());assert lock["schema"]==("heptakernel.ordinary-public-vectors-entry.v2" if expanded else "heptakernel.ordinary-public-vectors-entry.v1") and lock["whole_linux_acceptance"]=="HOLD" and lock["production_changed"] is False
+    assert sys.argv[1:] in ([],["--expanded"],["--integrated"])
+    integrated=sys.argv[1:]==["--integrated"];expanded=bool(sys.argv[1:]);version=3 if integrated else 2 if expanded else 1;lock_path=LOCK.with_name(f"native-linux-ordinary-public-vectors-entry-v{version}-lock.json")
+    lock=json.loads(lock_path.read_bytes());assert lock["schema"]==f"heptakernel.ordinary-public-vectors-entry.v{version}" and lock["whole_linux_acceptance"]=="HOLD" and lock["production_changed"] is False
     for d in lock["fixed_inputs"]:check(d)
     for s in lock["suites"]:
         original=json.loads(check(s["prior_receipt"]));assert original["status"]=="PASS" and original["exact_numeric_test_functions"]==s["exact_numeric_test_functions"]
+    if integrated:
+        j=lock["direct_c_abi"];z=json.loads(check(j["prior_receipt"]));assert z["status"]=="PASS_C_ABI_CROSS_DIRECTORY_REPRODUCIBILITY" and z[j["prior_detail_key"]]["status"]=="PASS_DIRECT_C_ABI_ORDINARY_PACK"
     inp=path("REPLAY_ROOT",True);upstream=path("UPSTREAM_DIR",True);out=path("OUTPUT",False)
     assert inp.is_dir() and upstream.is_dir() and out.parent.is_dir() and not out.is_relative_to(ROOT) and not out.is_relative_to(inp)
     pack=json.loads(PACK.read_bytes());replay=json.loads((inp/"replay-receipt.json").read_bytes());assert replay["status"]=="PASS_REPRODUCIBLE_ORDINARY_REMOTE_REPLAY" and replay["remote_head"]==pack["head"] and replay["remote_tree"]==pack["tree"] and replay["lock"]==ident(PACK.read_bytes())
@@ -49,8 +51,13 @@ def main():
             for k,v in s["expected_negative"].items():assert z[k]["observed"]==v
             r["suites"][n]=dict(report=ident(b),numeric_functions=s["exact_numeric_test_functions"],positive={k:v["observed"] for k,v in z["positive"].items()},negative={k:z[k]["observed"] for k in s["expected_negative"]})
         if expanded:
-            q=lock["suites"][-1];z=json.loads((out/"bits/report.json").read_bytes());assert z["original_c_only_input_check_functions"]==q["original_c_only_input_check_functions"] and z["original_static_assertions"]==q["original_static_assertions"]
+            q=next(s for s in lock["suites"] if s["name"]=="bits");z=json.loads((out/"bits/report.json").read_bytes());assert z["original_c_only_input_check_functions"]==q["original_c_only_input_check_functions"] and z["original_static_assertions"]==q["original_static_assertions"]
             r["original_c_only_input_check_functions"]=z["original_c_only_input_check_functions"];r["original_static_assertions"]=z["original_static_assertions"];r["actual_hia_numeric_assertions_bits"]=33
+        if integrated:
+            j=lock["direct_c_abi"];d=out/"direct-c-abi"
+            run("direct-c-abi",[sys.executable,"-B",ROOT/j["runner"],"--pack-proof",proof,"--output",d],ROOT)
+            b=(d/"report.json").read_bytes();z=json.loads(b);assert all(z[k]==v for k,v in j["expected"].items())
+            r["direct_c_abi"]=dict(report=ident(b),observed=j["expected"]);r["host_composed_numeric_functions"]=2;r["direct_native_numeric_functions"]=15
         assert not git("status","--porcelain=v1","--untracked-files=all")
         r.update(status="PASS_ORDINARY_PUBLIC_NUMERIC_VECTORS",actual_original_numeric_functions=sum(s["numeric_functions"] for s in r["suites"].values()),frozen_pack_review=review,clean_source_preserved=True,git_remote_protocol_disabled=True)
     finally:(out/"public-vectors-receipt.json").write_text(json.dumps(r,indent=2,sort_keys=True)+"\n")
