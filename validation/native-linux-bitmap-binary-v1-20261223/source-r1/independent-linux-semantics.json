@@ -1,0 +1,282 @@
+{
+  "additional_macros": [
+    {
+      "git": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "identity": {
+        "bytes": 1466,
+        "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+        "mode": 420,
+        "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+      },
+      "path": "tests/linux_reference/bitmap_range_locked/include/asm-generic/bitsperlong.h",
+      "text": "#define small_const_nbits(nbits) \\\n\t(__builtin_constant_p(nbits) && (nbits) <= BITS_PER_LONG && (nbits) > 0)\n\n#endif /* __ASM_GENERIC_BITS_PER_LONG */\n"
+    },
+    {
+      "git": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitops.h",
+      "text": "#define BITS_TO_LONGS(nr)\t__KERNEL_DIV_ROUND_UP(nr, BITS_PER_TYPE(long))\n#define BITS_TO_U64(nr)\t\t__KERNEL_DIV_ROUND_UP(nr, BITS_PER_TYPE(u64))\n#define BITS_TO_U32(nr)\t\t__KERNEL_DIV_ROUND_UP(nr, BITS_PER_TYPE(u32))\n#define BITS_TO_BYTES(nr)\t__KERNEL_DIV_ROUND_UP(nr, BITS_PER_TYPE(char))\n\n#define BYT"
+    }
+  ],
+  "execution": {
+    "candidate_vm_calls": 0,
+    "h_calls": 0,
+    "main_writes": 0,
+    "processes": 0,
+    "project_imports": 0
+  },
+  "findings": [
+    {
+      "conclusion": "For both word widths the last partial destination word is masked to nbits mod word_bits. All full and partial stored words contribute to a single unsigned-word OR accumulator, and the C return is strictly bool(result != 0).",
+      "id": "and-andnot-tail-and-return",
+      "source_functions": [
+        "__bitmap_and",
+        "__bitmap_andnot",
+        "bitmap_and",
+        "bitmap_andnot"
+      ]
+    },
+    {
+      "conclusion": "OR and XOR write every complete word in ceil(nbits / word_bits), including all padding bits in the final word, without a final tail mask. The matching small-constant inline branches also retain the complete word. The C functions return void.",
+      "id": "or-xor-no-tail-mask",
+      "source_functions": [
+        "__bitmap_or",
+        "__bitmap_xor",
+        "bitmap_or",
+        "bitmap_xor"
+      ]
+    },
+    {
+      "conclusion": "small_const_nbits explicitly excludes zero. With zero bits all four generic functions perform zero loop iterations and no partial-word access. AND and ANDNOT return false; OR and XOR return void.",
+      "id": "zero-count"
+    },
+    {
+      "conclusion": "nbits is unsigned int in all eight declarations/definitions. The bounded component must retain low32 normalization for both numerical word profiles. A 32-bit numerical profile is not evidence of a 32-bit machine ABI.",
+      "id": "unsigned-int-and-machine-profile"
+    },
+    {
+      "conclusion": "A nonzero final partial word still requires a complete 4-byte or 8-byte source extent on each side and a complete destination word. The logical-bit count alone does not justify short byte extents.",
+      "id": "full-word-extent"
+    },
+    {
+      "conclusion": "The 4096-byte logical/output bounds, 8192-byte readonly pair, full-u64 right offset, source-slice overlap, disjoint mutable output and refusal/no-write order are additional captured-buffer admission rules. They require an explicit candidate contract; the Linux functions do not establish those buffer-capacity or right-offset rules.",
+      "id": "bounded-capture-contract"
+    }
+  ],
+  "independent_bigint_witnesses": [
+    {
+      "and": {
+        "c_bool_result": false,
+        "stored_final_word_hex": "00000000"
+      },
+      "andnot": {
+        "c_bool_result": false,
+        "stored_final_word_hex": "00000000"
+      },
+      "full_first_word_if_present": "0",
+      "left_final_word_hex": "80000000",
+      "nbits": 1,
+      "or": {
+        "c_return": "void",
+        "stored_final_word_hex": "80000000"
+      },
+      "right_final_word_hex": "80000000",
+      "scenario": "one meaningful low bit, only an out-of-range high bit set",
+      "word_bits": 32,
+      "xor": {
+        "c_return": "void",
+        "stored_final_word_hex": "00000000"
+      }
+    },
+    {
+      "and": {
+        "c_bool_result": true,
+        "stored_final_word_hex": "00000001"
+      },
+      "andnot": {
+        "c_bool_result": false,
+        "stored_final_word_hex": "00000000"
+      },
+      "full_first_word_if_present": "0",
+      "left_final_word_hex": "ffffffff",
+      "nbits": 33,
+      "or": {
+        "c_return": "void",
+        "stored_final_word_hex": "ffffffff"
+      },
+      "right_final_word_hex": "00000001",
+      "scenario": "one-bit partial final word after a zero complete first word",
+      "word_bits": 32,
+      "xor": {
+        "c_return": "void",
+        "stored_final_word_hex": "fffffffe"
+      }
+    },
+    {
+      "and": {
+        "c_bool_result": false,
+        "stored_final_word_hex": "0000000000000000"
+      },
+      "andnot": {
+        "c_bool_result": false,
+        "stored_final_word_hex": "0000000000000000"
+      },
+      "full_first_word_if_present": "0",
+      "left_final_word_hex": "8000000000000000",
+      "nbits": 1,
+      "or": {
+        "c_return": "void",
+        "stored_final_word_hex": "8000000000000000"
+      },
+      "right_final_word_hex": "8000000000000000",
+      "scenario": "one meaningful low bit, only an out-of-range high bit set",
+      "word_bits": 64,
+      "xor": {
+        "c_return": "void",
+        "stored_final_word_hex": "0000000000000000"
+      }
+    },
+    {
+      "and": {
+        "c_bool_result": true,
+        "stored_final_word_hex": "0000000000000001"
+      },
+      "andnot": {
+        "c_bool_result": false,
+        "stored_final_word_hex": "0000000000000000"
+      },
+      "full_first_word_if_present": "0",
+      "left_final_word_hex": "ffffffffffffffff",
+      "nbits": 65,
+      "or": {
+        "c_return": "void",
+        "stored_final_word_hex": "ffffffffffffffff"
+      },
+      "right_final_word_hex": "0000000000000001",
+      "scenario": "one-bit partial final word after a zero complete first word",
+      "word_bits": 64,
+      "xor": {
+        "c_return": "void",
+        "stored_final_word_hex": "fffffffffffffffe"
+      }
+    }
+  ],
+  "limitations": [
+    "No assertions about candidate fuel or branch traces; no HIA candidate was executed.",
+    "Zero-length captured-buffer admission ordering remains a separate wrapper contract, despite zero accesses in the underlying Linux operation.",
+    "No main/source edit, H call, process launch, compiler invocation, or native execution."
+  ],
+  "linux_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "original_function_and_macro_extracts": [
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 167,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "bool __bitmap_and(unsigned long *dst, const unsigned long *bitmap1,\n\t\t const unsigned long *bitmap2, unsigned int nbits);"
+    },
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 169,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "void __bitmap_or(unsigned long *dst, const unsigned long *bitmap1,\n\t\t const unsigned long *bitmap2, unsigned int nbits);"
+    },
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 175,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "void __bitmap_xor(unsigned long *dst, const unsigned long *bitmap1,\n\t\t  const unsigned long *bitmap2, unsigned int nbits);"
+    },
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 177,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "bool __bitmap_andnot(unsigned long *dst, const unsigned long *bitmap1,\n\t\t    const unsigned long *bitmap2, unsigned int nbits);"
+    },
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 332,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "bool bitmap_and(unsigned long *dst, const unsigned long *src1,\n\t\tconst unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn (*dst = *src1 & *src2 & BITMAP_LAST_WORD_MASK(nbits)) != 0;\n\treturn __bitmap_and(dst, src1, src2, nbits);\n}"
+    },
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 341,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "void bitmap_or(unsigned long *dst, const unsigned long *src1,\n\t       const unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\t*dst = *src1 | *src2;\n\telse\n\t\t__bitmap_or(dst, src1, src2, nbits);\n}"
+    },
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 375,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "void bitmap_xor(unsigned long *dst, const unsigned long *src1,\n\t\tconst unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\t*dst = *src1 ^ *src2;\n\telse\n\t\t__bitmap_xor(dst, src1, src2, nbits);\n}"
+    },
+    {
+      "git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "line": 385,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "bool bitmap_andnot(unsigned long *dst, const unsigned long *src1,\n\t\t   const unsigned long *src2, unsigned int nbits)\n{\n\tif (small_const_nbits(nbits))\n\t\treturn (*dst = *src1 & ~(*src2) & BITMAP_LAST_WORD_MASK(nbits)) != 0;\n\treturn __bitmap_andnot(dst, src1, src2, nbits);\n}"
+    },
+    {
+      "line": 237,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "text": "#define BITMAP_LAST_WORD_MASK(nbits) (~0UL >> (-(nbits) & (BITS_PER_LONG - 1)))\n\n#define bitmap_size(nbits)\t(ALIGN(nbits, BITS_PER_LONG) / BITS_PER_BYTE)\n\nstatic __always_inline void bitmap_zero(unsigned long *dst, unsigned int nbits)"
+    },
+    {
+      "git": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "line": 230,
+      "path": "tests/linux_reference/bitmap_range_locked/lib/bitmap.c",
+      "text": "bool __bitmap_and(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int lim = bits/BITS_PER_LONG;\n\tunsigned long result = 0;\n\n\tfor (k = 0; k < lim; k++)\n\t\tresult |= (dst[k] = bitmap1[k] & bitmap2[k]);\n\tif (bits % BITS_PER_LONG)\n\t\tresult |= (dst[k] = bitmap1[k] & bitmap2[k] &\n\t\t\t   BITMAP_LAST_WORD_MASK(bits));\n\treturn result != 0;\n}"
+    },
+    {
+      "git": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "line": 246,
+      "path": "tests/linux_reference/bitmap_range_locked/lib/bitmap.c",
+      "text": "void __bitmap_or(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int nr = BITS_TO_LONGS(bits);\n\n\tfor (k = 0; k < nr; k++)\n\t\tdst[k] = bitmap1[k] | bitmap2[k];\n}"
+    },
+    {
+      "git": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "line": 257,
+      "path": "tests/linux_reference/bitmap_range_locked/lib/bitmap.c",
+      "text": "void __bitmap_xor(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int nr = BITS_TO_LONGS(bits);\n\n\tfor (k = 0; k < nr; k++)\n\t\tdst[k] = bitmap1[k] ^ bitmap2[k];\n}"
+    },
+    {
+      "git": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "line": 268,
+      "path": "tests/linux_reference/bitmap_range_locked/lib/bitmap.c",
+      "text": "bool __bitmap_andnot(unsigned long *dst, const unsigned long *bitmap1,\n\t\t\t\tconst unsigned long *bitmap2, unsigned int bits)\n{\n\tunsigned int k;\n\tunsigned int lim = bits/BITS_PER_LONG;\n\tunsigned long result = 0;\n\n\tfor (k = 0; k < lim; k++)\n\t\tresult |= (dst[k] = bitmap1[k] & ~bitmap2[k]);\n\tif (bits % BITS_PER_LONG)\n\t\tresult |= (dst[k] = bitmap1[k] & ~bitmap2[k] &\n\t\t\t   BITMAP_LAST_WORD_MASK(bits));\n\treturn result != 0;\n}"
+    }
+  ],
+  "schema": "hepta.bitmap-binary-pinned-linux-contract-peer.v1",
+  "scope": "Pinned Linux functions and macros only. Existing immutable source bytes were read from the already frozen range bundle and rehashed in memory. No new candidate HIA, author, controls or native request was reviewed or executed.",
+  "sources": [
+    {
+      "actual_git": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "bytes": 27989,
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_range_locked/lib/bitmap.c",
+      "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56"
+    },
+    {
+      "actual_git": "7df1573a409c3c4959d119c337672965e27d5102",
+      "bytes": 31839,
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitmap.h",
+      "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f"
+    },
+    {
+      "actual_git": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "bytes": 10494,
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_range_locked/include/linux/bitops.h",
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209"
+    },
+    {
+      "actual_git": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "bytes": 1466,
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_range_locked/include/asm-generic/bitsperlong.h",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    }
+  ],
+  "status": "NARROW_STATIC_LINUX_CONTRACT_REVIEW_COMPLETE",
+  "witness_method": "Closed-form BigInt bit algebra on two explicit final-word cases for each width, without importing or executing any candidate model."
+}

@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Linux bitmap binary operations: eight HIA exports
+
+The [bitmap binary source qualification](validation/native-linux-bitmap-binary-v1-20261223/source-r1/README.md) adds AND, OR, XOR and ANDNOT for both 32-bit and 64-bit word-value profiles. All 20 source controls passed across 40 unchanged inputs, with 15,416 typed-interpreter calls and 15,400 returns; the 16 nonreturns are explicit fuel and byte-boundary controls. The paired six-word ABI retains distinct logical-tail and return semantics. Both original process starts and full reports are retained. Complete raw archival transfer and ordinary native execution remain the next qualification steps.
+
 ## Linux bitmap range: native adapter source controls
 
 The [range adapter qualification](validation/native-linux-bitmap-range-native-adapter-20261223/source-r1/README.md) publishes 11 new files after all 16 actual data/ABI controls passed across 54 unchanged inputs. Four modules retained 130,400 synthetic observations, 1,024 goldens, 70 refusals and 576 domain rows. Root checked the complete original report and 13 process durable files; the independent source review completed 593 static comparisons. The original start-response retention gap and pending 176,147,859-byte raw archive are recorded explicitly. Ordinary native compilation, execution and saved-result qualification remain open; whole-system and inventory states are unchanged.
