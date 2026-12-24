@@ -1,0 +1,222 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_math_align_values_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_math_align_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":24}
+  wanto:usize = const() {"value":16}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  both:bool = bool.and(iok,ook)
+  branch both parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  kind:u64 = call(pi,p0) {"function":"align_read"}
+  x:u64 = call(pi,p8) {"function":"align_read"}
+  y:u64 = call(pi,p16) {"function":"align_read"}
+  eleven:u64 = const() {"value":11}
+  known:bool = compare.le(kind,eleven)
+  branch known dispatch(po,kind,x,y) invalid()
+block dispatch(do:mutbuf,dk:u64,dx:u64,dy:u64)
+  one:u64 = const() {"value":1}
+  five:u64 = const() {"value":5}
+  elev:u64 = const() {"value":11}
+  a0or1:bool = compare.le(dk,one)
+  a5:bool = compare.eq(dk,five)
+  a11:bool = compare.eq(dk,elev)
+  aa:bool = bool.or(a0or1,a5)
+  raw:bool = bool.or(aa,a11)
+  branch raw raw_mask(do,dk,dx,dy,a11) divisions(do,dk,dx,dy)
+block raw_mask(mo:mutbuf,mk:u64,mx:u64,my:u64,explicit:bool)
+  branch explicit given_mask(mo,mk,mx,my) derive_mask(mo,mk,mx,my)
+block given_mask(go:mutbuf,gk:u64,gx:u64,gm:u64)
+  oneg:u64 = const() {"value":1}
+  y_from_mask:u64 = int.add.wrap(gm,oneg)
+  jump align_domain(go,gk,gx,gm,y_from_mask)
+block derive_mask(eo:mutbuf,ek:u64,ex:u64,ey:u64)
+  onee:u64 = const() {"value":1}
+  derived:u64 = int.sub.wrap(ey,onee)
+  jump align_domain(eo,ek,ex,derived,ey)
+block align_domain(ao:mutbuf,ak:u64,ax:u64,am:u64,ay:u64)
+  good:bool = call(ay) {"function":"align_power2"}
+  zf:u64 = const() {"value":0}
+  of:u64 = const() {"value":1}
+  branch good align_eval(ao,ak,ax,am,zf) align_eval(ao,ak,ax,am,of)
+block align_eval(bo:mutbuf,bk:u64,bx:u64,bm:u64,bf:u64)
+  zero:u64 = const() {"value":0}
+  isup:bool = compare.eq(bk,zero)
+  branch isup round_up(bo,bx,bm,bf) align_other(bo,bk,bx,bm,bf)
+block round_up(uo:mutbuf,ux:u64,um:u64,uf:u64)
+  oneu:u64 = const() {"value":1}
+  before:u64 = int.sub.wrap(ux,oneu)
+  set:u64 = bit.or(before,um)
+  up:u64 = int.add.wrap(set,oneu)
+  jump write(uo,up,uf)
+block align_other(co:mutbuf,ck:u64,cx:u64,cm:u64,cf:u64)
+  onec:u64 = const() {"value":1}
+  down:bool = compare.eq(ck,onec)
+  all:u64 = const() {"value":18446744073709551615}
+  inverse:u64 = bit.xor(cm,all)
+  branch down raw_down(co,cx,inverse,cf) raw_align(co,cx,cm,inverse,cf)
+block raw_down(no:mutbuf,nx:u64,ni:u64,nf:u64)
+  rounded_down:u64 = bit.and(nx,ni)
+  jump write(no,rounded_down,nf)
+block raw_align(to:mutbuf,tx:u64,tm:u64,ti:u64,tf:u64)
+  plus:u64 = int.add.wrap(tx,tm)
+  aligned:u64 = bit.and(plus,ti)
+  jump write(to,aligned,tf)
+block divisions(vo:mutbuf,vk:u64,vx:u64,vy:u64)
+  z:u64 = const() {"value":0}
+  nz:bool = compare.ne(vy,z)
+  branch nz div_modes(vo,vk,vx,vy) invalid()
+block div_modes(ko:mutbuf,kk:u64,kx:u64,ky:u64)
+  two:u64 = const() {"value":2}
+  pow2mode:bool = compare.eq(kk,two)
+  branch pow2mode power_round(ko,kx,ky) div_other(ko,kk,kx,ky)
+block power_round(jo:mutbuf,jx:u64,jy:u64)
+  q:u64 = call(jx,jy) {"function":"native_linux_div64_u64_scalar_v1"}
+  onej:u64 = const() {"value":1}
+  maskj:u64 = int.sub.wrap(jy,onej)
+  low:u64 = bit.and(jx,maskj)
+  zeroj:u64 = const() {"value":0}
+  excess:bool = compare.ne(low,zeroj)
+  domain:bool = call(jy) {"function":"align_power2"}
+  branch excess power_extra(jo,q,domain) power_write(jo,q,domain)
+block power_extra(peo:mutbuf,peq:u64,pdomain:bool)
+  onep:u64 = const() {"value":1}
+  plusq:u64 = int.add.wrap(peq,onep)
+  jump power_write(peo,plusq,pdomain)
+block power_write(pwo:mutbuf,pwq:u64,pvalid:bool)
+  pf0:u64 = const() {"value":0}
+  pf1:u64 = const() {"value":1}
+  branch pvalid write(pwo,pwq,pf0) write(pwo,pwq,pf1)
+block div_other(yo:mutbuf,yk:u64,yx:u64,yy:u64)
+  four:u64 = const() {"value":4}
+  downm:bool = compare.eq(yk,four)
+  branch downm rounddown(yo,yx,yy) quotient_modes(yo,yk,yx,yy)
+block rounddown(rdo:mutbuf,rdx:u64,rdy:u64)
+  downq:u64 = call(rdx,rdy) {"function":"native_linux_div64_u64_scalar_v1"}
+  multiple:u64 = int.mul.wrap(downq,rdy)
+  jump success(rdo,multiple)
+block quotient_modes(so:mutbuf,sk:u64,sx:u64,sy:u64)
+  eight:u64 = const() {"value":8}
+  narrow:bool = compare.le(eight,sk)
+  branch narrow narrow_guard(so,sk,sx,sy) adjust(so,sk,sx,sy,narrow)
+block narrow_guard(ngo:mutbuf,ngk:u64,ngx:u64,ngy:u64)
+  max32:u64 = const() {"value":4294967295}
+  width:bool = compare.le(ngy,max32)
+  ngtrue:bool = const() {"value":true}
+  branch width adjust(ngo,ngk,ngx,ngy,ngtrue) invalid()
+block adjust(e2o:mutbuf,e2k:u64,e2x:u64,e2y:u64,e2n:bool)
+  eight2:u64 = const() {"value":8}
+  down_div:bool = compare.eq(e2k,eight2)
+  branch down_div divide(e2o,e2k,e2x,e2y,e2n) adjust2(e2o,e2k,e2x,e2y,e2n)
+block adjust2(a2o:mutbuf,a2k:u64,a2x:u64,a2y:u64,a2n:bool)
+  seven:u64 = const() {"value":7}
+  ten:u64 = const() {"value":10}
+  c7:bool = compare.eq(a2k,seven)
+  c10:bool = compare.eq(a2k,ten)
+  half:bool = bool.or(c7,c10)
+  branch half half_adjust(a2o,a2k,a2x,a2y,a2n) up_adjust(a2o,a2k,a2x,a2y,a2n)
+block half_adjust(hao:mutbuf,hak:u64,hax:u64,hay:u64,han:bool)
+  oneh:u64 = const() {"value":1}
+  h:u64 = int.shr.checked(hay,oneh)
+  half_value:u64 = int.add.wrap(hax,h)
+  jump divide(hao,hak,half_value,hay,han)
+block up_adjust(uao:mutbuf,uak:u64,uax:u64,uay:u64,uan:bool)
+  onea:u64 = const() {"value":1}
+  dminus:u64 = int.sub.wrap(uay,onea)
+  up_value:u64 = int.add.wrap(uax,dminus)
+  jump divide(uao,uak,up_value,uay,uan)
+block divide(dvo:mutbuf,dvk:u64,dvn:u64,dvd:u64,dvnarrow:bool)
+  branch dvnarrow divide32(dvo,dvk,dvn,dvd) divide64(dvo,dvk,dvn,dvd)
+block divide32(d32o:mutbuf,d32k:u64,d32n:u64,d32d:u64)
+  d32:u32 = int.cast(d32d) {"mode":"wrap"}
+  quotient32:u64 = call(d32n,d32) {"function":"native_linux_div_u64_scalar_v1"}
+  jump endquot(d32o,d32k,quotient32,d32d)
+block divide64(d64o:mutbuf,d64k:u64,d64n:u64,d64d:u64)
+  quotient64:u64 = call(d64n,d64d) {"function":"native_linux_div64_u64_scalar_v1"}
+  jump endquot(d64o,d64k,quotient64,d64d)
+block endquot(eqo:mutbuf,eqk:u64,eqq:u64,eqd:u64)
+  three:u64 = const() {"value":3}
+  is_roundup:bool = compare.eq(eqk,three)
+  branch is_roundup roundup(eqo,eqq,eqd) success(eqo,eqq)
+block roundup(ruo:mutbuf,ruq:u64,rud:u64)
+  result:u64 = int.mul.wrap(ruq,rud)
+  jump success(ruo,result)
+block success(suo:mutbuf,suv:u64)
+  suc:u64 = const() {"value":0}
+  jump write(suo,suv,suc)
+block write(out:mutbuf,value:u64,flag:u64)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  w0:u32 = call(out,o0,value) {"function":"align_write"}
+  w1:u32 = call(out,o8,flag) {"function":"align_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn align_power2(y:u64) -> (bool) effects() entry(start)
+block start(y:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  nz:bool = compare.ne(y,zero)
+  minus:u64 = int.sub.wrap(y,one)
+  test:u64 = bit.and(y,minus)
+  p2:bool = compare.eq(test,zero)
+  good:bool = bool.and(nz,p2)
+  ret(good)
+end
+fn align_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn align_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
