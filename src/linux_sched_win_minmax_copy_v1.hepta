@@ -1,0 +1,167 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_win_minmax_copy_v1)
+fn native_linux_sched_win_minmax_copy_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":80}
+  so:usize = const() {"value":56}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  shape:bool = bool.and(iok,ook)
+  branch shape decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  p40:u64 = const() {"value":40}
+  p48:u64 = const() {"value":48}
+  p56:u64 = const() {"value":56}
+  p64:u64 = const() {"value":64}
+  p72:u64 = const() {"value":72}
+  mode:u64 = call(di,p0) {"function":"wmm_read"}
+  win:u64 = call(di,p8) {"function":"wmm_read"}
+  time:u64 = call(di,p16) {"function":"wmm_read"}
+  meas:u64 = call(di,p24) {"function":"wmm_read"}
+  t0:u64 = call(di,p32) {"function":"wmm_read"}
+  v0:u64 = call(di,p40) {"function":"wmm_read"}
+  t1:u64 = call(di,p48) {"function":"wmm_read"}
+  v1:u64 = call(di,p56) {"function":"wmm_read"}
+  t2:u64 = call(di,p64) {"function":"wmm_read"}
+  v2:u64 = call(di,p72) {"function":"wmm_read"}
+  q0:u64 = bit.or(win,time)
+  q1:u64 = bit.or(meas,t0)
+  q2:u64 = bit.or(v0,t1)
+  q3:u64 = bit.or(v1,t2)
+  q4:u64 = bit.or(q0,q1)
+  q5:u64 = bit.or(q2,q3)
+  q6:u64 = bit.or(q4,q5)
+  q7:u64 = bit.or(q6,v2)
+  max32:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  widths:bool = compare.le(q7,max32)
+  modeok:bool = compare.le(mode,one)
+  valid:bool = bool.and(widths,modeok)
+  branch valid first(do,mode,win,time,meas,t0,v0,t1,v1,t2,v2) invalid()
+block first(fo:mutbuf,fm:u64,fw:u64,ft:u64,fv:u64,ft0:u64,fv0:u64,ft1:u64,fv1:u64,ft2:u64,fv2:u64)
+  best:bool = call(fm,fv,fv0) {"function":"wmm_better"}
+  dt2:u64 = call(ft,ft2) {"function":"wmm_delta"}
+  expired:bool = compare.gt(dt2,fw)
+  reset:bool = bool.or(best,expired)
+  branch reset finish(fo,ft,fv,ft,fv,ft,fv) second(fo,fm,fw,ft,fv,ft0,fv0,ft1,fv1,ft2,fv2)
+block second(so2:mutbuf,sm:u64,sw:u64,st:u64,sv:u64,st0:u64,sv0:u64,st1:u64,sv1:u64,st2:u64,sv2:u64)
+  better2:bool = call(sm,sv,sv1) {"function":"wmm_better"}
+  branch better2 subwin(so2,sw,st,sv,st0,sv0,st,sv,st,sv) third(so2,sm,sw,st,sv,st0,sv0,st1,sv1,st2,sv2)
+block third(ho:mutbuf,hm:u64,hw:u64,ht:u64,hv:u64,ht0:u64,hv0:u64,ht1:u64,hv1:u64,ht2:u64,hv2:u64)
+  better3:bool = call(hm,hv,hv2) {"function":"wmm_better"}
+  branch better3 subwin(ho,hw,ht,hv,ht0,hv0,ht1,hv1,ht,hv) subwin(ho,hw,ht,hv,ht0,hv0,ht1,hv1,ht2,hv2)
+block subwin(wo:mutbuf,ww:u64,wt:u64,wv:u64,wt0:u64,wv0:u64,wt1:u64,wv1:u64,wt2:u64,wv2:u64)
+  dt:u64 = call(wt,wt0) {"function":"wmm_delta"}
+  crossed:bool = compare.gt(dt,ww)
+  branch crossed slide(wo,ww,wt,wv,wt1,wv1,wt2,wv2) quarter(wo,ww,wt,wv,wt0,wv0,wt1,wv1,wt2,wv2,dt)
+block slide(lo:mutbuf,lw:u64,lt:u64,lv:u64,lt1:u64,lv1:u64,lt2:u64,lv2:u64)
+  dtnew:u64 = call(lt,lt1) {"function":"wmm_delta"}
+  twice:bool = compare.gt(dtnew,lw)
+  branch twice finish(lo,lt2,lv2,lt,lv,lt,lv) finish(lo,lt1,lv1,lt2,lv2,lt,lv)
+block quarter(qo:mutbuf,qw:u64,qt:u64,qv:u64,qt0:u64,qv0:u64,qt1:u64,qv1:u64,qt2:u64,qv2:u64,qdt:u64)
+  two:u64 = const() {"value":2}
+  qlimit:u64 = int.shr.checked(qw,two)
+  beyond:bool = compare.gt(qdt,qlimit)
+  same01:bool = compare.eq(qt1,qt0)
+  late2:bool = bool.and(beyond,same01)
+  branch late2 finish(qo,qt0,qv0,qt,qv,qt,qv) half(qo,qw,qt,qv,qt0,qv0,qt1,qv1,qt2,qv2,qdt)
+block half(ao:mutbuf,aw:u64,at:u64,av:u64,at0:u64,av0:u64,at1:u64,av1:u64,at2:u64,av2:u64,adt:u64)
+  one_a:u64 = const() {"value":1}
+  hlimit:u64 = int.shr.checked(aw,one_a)
+  late_elapsed:bool = compare.gt(adt,hlimit)
+  same12:bool = compare.eq(at2,at1)
+  late3:bool = bool.and(late_elapsed,same12)
+  branch late3 finish(ao,at0,av0,at1,av1,at,av) finish(ao,at0,av0,at1,av1,at2,av2)
+block finish(oo:mutbuf,ot0:u64,ov0:u64,ot1:u64,ov1:u64,ot2:u64,ov2:u64)
+  s0:u64 = const() {"value":0}
+  s8:u64 = const() {"value":8}
+  s16:u64 = const() {"value":16}
+  s24:u64 = const() {"value":24}
+  s32:u64 = const() {"value":32}
+  s40:u64 = const() {"value":40}
+  s48:u64 = const() {"value":48}
+  a0:u32 = call(oo,s0,ov0) {"function":"wmm_write"}
+  a1:u32 = call(oo,s8,ot0) {"function":"wmm_write"}
+  a2:u32 = call(oo,s16,ov0) {"function":"wmm_write"}
+  a3:u32 = call(oo,s24,ot1) {"function":"wmm_write"}
+  a4:u32 = call(oo,s32,ov1) {"function":"wmm_write"}
+  a5:u32 = call(oo,s40,ot2) {"function":"wmm_write"}
+  a6:u32 = call(oo,s48,ov2) {"function":"wmm_write"}
+  ret(s0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn wmm_better(mode:u64,a:u64,b:u64) -> (bool) effects() entry(start)
+block start(mode:u64,a:u64,b:u64)
+  zero:u64 = const() {"value":0}
+  ismin:bool = compare.eq(mode,zero)
+  branch ismin minval(a,b) maxval(a,b)
+block minval(ma:u64,mb:u64)
+  r:bool = compare.le(ma,mb)
+  ret(r)
+block maxval(xa:u64,xb:u64)
+  xr:bool = compare.ge(xa,xb)
+  ret(xr)
+end
+fn wmm_delta(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  raw:u64 = int.sub.wrap(a,b)
+  mask:u64 = const() {"value":4294967295}
+  r:u64 = bit.and(raw,mask)
+  ret(r)
+end
+fn wmm_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn wmm_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
