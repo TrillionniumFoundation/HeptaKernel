@@ -1,0 +1,304 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn linux_ip6_frag_queue_postinsert(req:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(req:readbuf,reply:mutbuf,state:mutbuf)
+  n:usize = buffer.len(req)
+  cap:usize = buffer.len(reply)
+  exact:usize = const() {"value":60}
+  need:usize = const() {"value":48}
+  in_ok:bool = compare.eq(n,exact)
+  out_ok:bool = compare.le(need,cap)
+  good:bool = bool.and(in_ok,out_ok)
+  branch good validate(req,reply) invalid()
+block validate(p:readbuf,o:mutbuf)
+  a0:usize = const() {"value":0}
+  a11:usize = const() {"value":11}
+  a12:usize = const() {"value":12}
+  a13:usize = const() {"value":13}
+  a14:usize = const() {"value":14}
+  a15:usize = const() {"value":15}
+  a16:usize = const() {"value":16}
+  offset:u64 = call(p,a0) {"function":"read32r"}
+  prior:u8 = buffer.load(p,a11)
+  contribution:u8 = buffer.load(p,a12)
+  success:u8 = buffer.load(p,a13)
+  dev:u8 = buffer.load(p,a14)
+  clock:u8 = buffer.load(p,a15)
+  net:u64 = call(p,a16) {"function":"read32r"}
+  maxoff:u64 = const() {"value":65528}
+  align:u64 = const() {"value":7}
+  z64:u64 = const() {"value":0}
+  offbits:u64 = bit.and(offset,align)
+  offrange:bool = compare.le(offset,maxoff)
+  offalign:bool = compare.eq(offbits,z64)
+  maskmax:u8 = const() {"value":15}
+  maskok:bool = compare.le(prior,maskmax)
+  one:u8 = const() {"value":1}
+  two:u8 = const() {"value":2}
+  four:u8 = const() {"value":4}
+  eight:u8 = const() {"value":8}
+  c1:bool = compare.eq(contribution,one)
+  c2:bool = compare.eq(contribution,two)
+  c4:bool = compare.eq(contribution,four)
+  c8:bool = compare.eq(contribution,eight)
+  c12:bool = bool.or(c1,c2)
+  c48:bool = bool.or(c4,c8)
+  cok:bool = bool.or(c12,c48)
+  sok:bool = compare.le(success,one)
+  dok:bool = compare.le(dev,one)
+  three:u8 = const() {"value":3}
+  tok:bool = compare.le(clock,three)
+  minint:u64 = const() {"value":2147483648}
+  nok:bool = compare.ne(net,minint)
+  a:bool = bool.and(offrange,offalign)
+  b:bool = bool.and(maskok,cok)
+  c:bool = bool.and(sok,dok)
+  d:bool = bool.and(tok,nok)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  valid:bool = bool.and(ab,cd)
+  branch valid update(p,o,offset,net) invalid()
+block update(up:readbuf,uo:mutbuf,uoff:u64,unet:u64)
+  ur:u32 = call(up,uo,uoff,unet) {"function":"sizes"}
+  fr:u32 = call(up,uo,uoff) {"function":"flags"}
+  mr:u32 = call(up,uo) {"function":"misc"}
+  result:u32 = call(up,uo) {"function":"completion"}
+  ret(result)
+block invalid()
+  bad:u32 = const() {"value":4294967274}
+  ret(bad)
+end
+fn sizes(p:readbuf,o:mutbuf,offset:u64,net:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(p:readbuf,o:mutbuf,offset:u64,net:u64)
+  a6:usize = const() {"value":6}
+  a20:usize = const() {"value":20}
+  a24:usize = const() {"value":24}
+  a28:usize = const() {"value":28}
+  max:u64 = call(p,a6) {"function":"read16r"}
+  len:u64 = call(p,a20) {"function":"read32r"}
+  meat:u64 = call(p,a24) {"function":"read32r"}
+  total:u64 = call(p,a28) {"function":"read32r"}
+  add:u64 = int.add.wrap(meat,len)
+  fragraw:u64 = int.sub.wrap(len,net)
+  m32:u64 = const() {"value":4294967295}
+  frag:u64 = bit.and(fragraw,m32)
+  sign:u64 = const() {"value":2147483648}
+  sb:u64 = bit.and(frag,sign)
+  zero:u64 = const() {"value":0}
+  positive:bool = compare.eq(sb,zero)
+  bigger:bool = compare.lt(max,frag)
+  update:bool = bool.and(positive,bigger)
+  chosen:u64 = select(update,frag,max)
+  a0:usize = const() {"value":0}
+  a4:usize = const() {"value":4}
+  a8:usize = const() {"value":8}
+  a44:usize = const() {"value":44}
+  w0:u32 = call(o,a0,add) {"function":"write32"}
+  w1:u32 = call(o,a4,total) {"function":"write32"}
+  w2:u32 = call(o,a8,chosen) {"function":"write16"}
+  w3:u32 = call(o,a44,frag) {"function":"write32"}
+  ret(w3)
+end
+fn flags(p:readbuf,o:mutbuf,offset:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(p:readbuf,o:mutbuf,offset:u64)
+  a4:usize = const() {"value":4}
+  a8:usize = const() {"value":8}
+  a10:usize = const() {"value":10}
+  a11:usize = const() {"value":11}
+  a12:usize = const() {"value":12}
+  a13:usize = const() {"value":13}
+  nh:u64 = call(p,a4) {"function":"read16r"}
+  oldnh:u64 = call(p,a8) {"function":"read16r"}
+  old:u8 = buffer.load(p,a10)
+  ecn0:u8 = buffer.load(p,a11)
+  ecn1:u8 = buffer.load(p,a12)
+  z:u64 = const() {"value":0}
+  first:bool = compare.eq(offset,z)
+  one:u8 = const() {"value":1}
+  new:u8 = bit.or(old,one)
+  chosen:u8 = select(first,new,old)
+  chosen_nh:u64 = select(first,nh,oldnh)
+  combined:u8 = bit.or(ecn0,ecn1)
+  w:u32 = call(o,a10,chosen_nh) {"function":"write16"}
+  _ = buffer.store(o,a12,chosen)
+  _ = buffer.store(o,a13,combined)
+  ret(w)
+end
+fn misc(p:readbuf,o:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(p:readbuf,o:mutbuf)
+  a14:usize = const() {"value":14}
+  a15:usize = const() {"value":15}
+  a16:usize = const() {"value":16}
+  a32:usize = const() {"value":32}
+  a36:usize = const() {"value":36}
+  a48:usize = const() {"value":48}
+  a28:usize = const() {"value":28}
+  dev:u8 = buffer.load(p,a14)
+  stamp:u8 = buffer.load(p,a15)
+  old:u64 = call(p,a32) {"function":"read32r"}
+  new:u64 = call(p,a36) {"function":"read32r"}
+  mem:u64 = call(p,a48) {"function":"read32r"}
+  one:u8 = const() {"value":1}
+  present:bool = compare.eq(dev,one)
+  iif:u64 = select(present,new,old)
+  _ = buffer.store(o,a14,stamp)
+  w0:u32 = call(o,a16,iif) {"function":"write32"}
+  w1:u32 = call(o,a28,mem) {"function":"write32"}
+  y:u32 = call(p,o) {"function":"copy_misc"}
+  ret(y)
+end
+fn copy_misc(p:readbuf,o:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(p:readbuf,o:mutbuf)
+  zero:usize = const() {"value":0}
+  jump loop(p,o,zero)
+block loop(lp:readbuf,lo:mutbuf,li:usize)
+  eight:usize = const() {"value":8}
+  more:bool = compare.lt(li,eight)
+  branch more byte(lp,lo,li) done()
+block byte(bp:readbuf,bo:mutbuf,bi:usize)
+  s40:usize = const() {"value":40}
+  s52:usize = const() {"value":52}
+  d20:usize = const() {"value":20}
+  d32:usize = const() {"value":32}
+  a:usize = int.add.wrap(s40,bi)
+  b:usize = int.add.wrap(s52,bi)
+  c:usize = int.add.wrap(d20,bi)
+  d:usize = int.add.wrap(d32,bi)
+  v:u8 = buffer.load(bp,a)
+  w:u8 = buffer.load(bp,b)
+  _ = buffer.store(bo,c,v)
+  _ = buffer.store(bo,d,w)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one)
+  jump loop(bp,bo,next)
+block done()
+  z:u32 = const() {"value":0}
+  ret(z)
+end
+fn completion(p:readbuf,o:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(p:readbuf,o:mutbuf)
+  a0:usize = const() {"value":0}
+  a4:usize = const() {"value":4}
+  a12:usize = const() {"value":12}
+  a13:usize = const() {"value":13}
+  md:u64 = call(o,a0) {"function":"read32m"}
+  len:u64 = call(o,a4) {"function":"read32m"}
+  f:u8 = buffer.load(o,a12)
+  prepared:u8 = buffer.load(p,a13)
+  three:u8 = const() {"value":3}
+  eqflags:bool = compare.eq(f,three)
+  eqsize:bool = compare.eq(md,len)
+  done:bool = bool.and(eqflags,eqsize)
+  branch done request_reasm(o,prepared) pending(o)
+block request_reasm(ro:mutbuf,rp:u8)
+  z:u8 = const() {"value":0}
+  one:u8 = const() {"value":1}
+  r15:usize = const() {"value":15}
+  r40:usize = const() {"value":40}
+  r41:usize = const() {"value":41}
+  r42:usize = const() {"value":42}
+  r43:usize = const() {"value":43}
+  _ = buffer.store(ro,r15,one)
+  _ = buffer.store(ro,r40,z)
+  _ = buffer.store(ro,r41,z)
+  _ = buffer.store(ro,r42,one)
+  _ = buffer.store(ro,r43,z)
+  yes:bool = compare.eq(rp,one)
+  ok:u32 = const() {"value":1}
+  bad:u32 = const() {"value":4294967295}
+  retv:u32 = select(yes,ok,bad)
+  ret(retv)
+block pending(po:mutbuf)
+  p0:u8 = const() {"value":0}
+  p1:u8 = const() {"value":1}
+  p15:usize = const() {"value":15}
+  p40:usize = const() {"value":40}
+  p41:usize = const() {"value":41}
+  p42:usize = const() {"value":42}
+  p43:usize = const() {"value":43}
+  _ = buffer.store(po,p15,p0)
+  _ = buffer.store(po,p40,p1)
+  _ = buffer.store(po,p41,p1)
+  _ = buffer.store(po,p42,p0)
+  _ = buffer.store(po,p43,p0)
+  inprogress:u32 = const() {"value":4294967181}
+  ret(inprogress)
+end
+fn read16r(p:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(p:readbuf,at:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,one)
+  a:u8 = buffer.load(p,at)
+  b:u8 = buffer.load(p,next)
+  v:u64 = call(a,b) {"function":"le16"}
+  ret(v)
+end
+fn write32(out:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(out:mutbuf,at:usize,value:u64)
+  two:usize = const() {"value":2}
+  next:usize = int.add.wrap(at,two)
+  shift:u64 = const() {"value":16}
+  hi:u64 = int.shr.checked(value,shift)
+  a:u32 = call(out,at,value) {"function":"write16"}
+  b:u32 = call(out,next,hi) {"function":"write16"}
+  ret(b)
+end
+fn le16(lo:u8,hi:u8) -> (u64) effects(trap) entry(start)
+block start(lo:u8,hi:u8)
+  l:u64 = int.cast(lo) {"mode":"wrap"}
+  h:u64 = int.cast(hi) {"mode":"wrap"}
+  sh:u64 = const() {"value":8}
+  hi2:u64 = int.shl.checked(h,sh)
+  out:u64 = bit.or(l,hi2)
+  ret(out)
+end
+fn write16(out:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(out:mutbuf,at:usize,value:u64)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,one)
+  sh:u64 = const() {"value":8}
+  high:u64 = int.shr.checked(value,sh)
+  lo:u8 = int.cast(value) {"mode":"wrap"}
+  hi:u8 = int.cast(high) {"mode":"wrap"}
+  _ = buffer.store(out,at,lo)
+  _ = buffer.store(out,next,hi)
+  z:u32 = const() {"value":0}
+  ret(z)
+end
+fn read32r(p:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(p:readbuf,at:usize)
+  a1:usize = const() {"value":1}
+  a2:usize = const() {"value":2}
+  a3:usize = const() {"value":3}
+  b1:usize = int.add.wrap(at,a1)
+  b2:usize = int.add.wrap(at,a2)
+  b3:usize = int.add.wrap(at,a3)
+  a:u8 = buffer.load(p,at)
+  b:u8 = buffer.load(p,b1)
+  c:u8 = buffer.load(p,b2)
+  d:u8 = buffer.load(p,b3)
+  lo:u64 = call(a,b) {"function":"le16"}
+  hi:u64 = call(c,d) {"function":"le16"}
+  sh:u64 = const() {"value":16}
+  x:u64 = int.shl.checked(hi,sh)
+  v:u64 = bit.or(x,lo)
+  ret(v)
+end
+fn read32m(p:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(p:mutbuf,at:usize)
+  a1:usize = const() {"value":1}
+  a2:usize = const() {"value":2}
+  a3:usize = const() {"value":3}
+  b1:usize = int.add.wrap(at,a1)
+  b2:usize = int.add.wrap(at,a2)
+  b3:usize = int.add.wrap(at,a3)
+  a:u8 = buffer.load(p,at)
+  b:u8 = buffer.load(p,b1)
+  c:u8 = buffer.load(p,b2)
+  d:u8 = buffer.load(p,b3)
+  lo:u64 = call(a,b) {"function":"le16"}
+  hi:u64 = call(c,d) {"function":"le16"}
+  sh:u64 = const() {"value":16}
+  x:u64 = int.shl.checked(hi,sh)
+  v:u64 = bit.or(x,lo)
+  ret(v)
+end
