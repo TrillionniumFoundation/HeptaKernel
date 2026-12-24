@@ -1,0 +1,17 @@
+{
+  "schema":"heptakernel.native-linux-narrow-math-v1",
+  "provider":"src/linux_narrow_math_scalar_v1.hepta",
+  "adapter":"src/linux_narrow_math_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-narrow-math-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "provider_exports":[
+    {"symbol":"native_linux_mul_u32_u32_scalar_v1","signature":"(u32,u32)->u64","effects":[]},
+    {"symbol":"native_linux_add_u64_u32_scalar_v1","signature":"(u64,u32)->u64","effects":[]},
+    {"symbol":"native_linux_mul_u64_u32_div_scalar_v1","signature":"(u64,u32,u32)->u64","effects":["trap"],"precondition":"nonzero divisor; generic quotient low64 projection; x86 caller must establish full quotient representability"},
+    {"symbol":"native_linux_mul_u64_u32_div_fit_scalar_v1","signature":"(u64,u32,u32)->bool","effects":["trap"],"semantics":"true iff nonzero divisor and full 96-bit quotient fits u64"}
+  ],
+  "buffer":{"symbol":"native_linux_narrow_math_values_v1","input_bytes":32,"input_layout":"four little endian u64: mode,a,b,d. Modes0/1 generic/x86 mul_u64_u32_div (b,d u32 d!=0); mode2 mul_u32_u32 (a,b u32,d=0); mode3 add_u64_u32 (b u32,d=0).","output_bytes":16,"output_layout":"little endian u64 value, overflow flag only for generic div quotient wider than u64","returns":{"0":"success","18446744073709551594":"EINVAL malformed or x86 undefined projection, unchanged output"}},
+  "domain_note":"Original generic mul_u64_u32_div truncates quotient to low64 instead of saturating; original x86 inline faults when quotient is unrepresentable. Both exclude zero divisor.",
+  "host_contract":"valid non-overlapping accessible buffers",
+  "production_integration":false
+}
