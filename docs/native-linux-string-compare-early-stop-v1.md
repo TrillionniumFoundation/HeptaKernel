@@ -1,0 +1,7 @@
+# Independent early-stop supplied-view strncmp and strncasecmp
+
+The old checked pair and linked ctype provider are unchanged. The exact pinned upstream short-prefix KUnit example "Just a string" compared with "Just a string and something else" uses count 32, with actual supplied views 14 and 33 bytes respectively. Three original C profiles return -1; old checked HIA returns adapter 2^63. The new separately named early-stop candidate returns -1. Pinned 22 KUnit-shaped host ordinary cases were replayed, including 1 old conservative gap. Actual stock KUnit runtime is not run.
+
+Both new exports use only the two real supplied read views and the existing count cap 65,536. First relevant difference or NUL resolves immediately; only a fully available equal count can return zero without such a decision. A truncated equal prefix (including case-folded equal) remains adapter INVALID, never padded or extended. Case-insensitive original exact Linux byte folding is truly linked through the canonical ctype provider, while NUL precedence and signed difference versus strncmp sign result are preserved.
+
+Actual 10,729 C-valid rows / 32,187 C comparisons, 3,968 old conservative extent refusals on valid original rows, 529 adapter refusals on genuinely unresolved or over-cap views. Compiled unresolved-equal mutant fails the refusal witness. Three real native ELF objects, 24 exports, four typed relocations, zero linked relocations; temporary 471,040 bytes. No user pointers, production change or broader Linux claim.
