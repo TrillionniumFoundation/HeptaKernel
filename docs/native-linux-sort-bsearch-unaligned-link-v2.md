@@ -1,0 +1,9 @@
+# Ordinary fixed sort/search linked to shared endian provider, v2
+
+Selected ordinary same-ABI sort and bsearch variants replace their private duplicate value-reading loops with the exact previously qualified native get_unaligned_le64 provider, and the sort swap uses native get/put_unaligned_le64 under disjoint borrow/read-release/write semantics. Normal arrays already passed the exact same <=65536 full-view, offset and 8-byte width preflight; raw 2^63 is allowed and is not interpreted as a failure by either selected consumer. The old standalone object variants and tests remain historical, mutually exclusive with the selected variants. The previously qualified actual sort-to-bsearch adapter object is unchanged.
+
+The small native graph has four modules, 26 unique exports, 11 typed PLT32 relocations resolved to zero, no dynamic dependency, and omitted-provider link refusal. Complete historical fixed-width bsearch original C and independent model corpus, and complete fixed-width sort/actual pair corpus replay with byte-identical prior result streams. Every one of the 20 shared endian exports also has an actual linked boundary observation, including scalar and checked64 valid 2^63. There are 16,414 native calls and 60,888 original C comparisons in this combined replay, plus zero-count/one-count/noaccess controls. An actual compiled wrong shared endian decoder causes both sort and bsearch to diverge and the unchanged typed pair to produce wrong bytes and search offset while the three other native object bytes are identical.
+
+    python3 -B tests/linux_sort_bsearch_unaligned_link_native_v2.py /path/to/qualified-hia-compiler /tmp/shared-unaligned.json
+
+No new export is counted for these same-ABI selected variants. This is an ordinary caller-owned array/value graph, not a kernel device, hardware, scheduling or arbitrary callback path. Zero production replacements; full Linux acceptance HOLD.
