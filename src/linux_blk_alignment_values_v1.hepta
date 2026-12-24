@@ -1,0 +1,166 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_alignment_values_v1)
+fn native_linux_blk_alignment_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":56}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  p40:u64 = const() {"value":40}
+  p48:u64 = const() {"value":48}
+  s:u64 = call(pi,p0) {"function":"al_read"}
+  p:u64 = call(pi,p8) {"function":"al_read"}
+  i:u64 = call(pi,p16) {"function":"al_read"}
+  a:u64 = call(pi,p24) {"function":"al_read"}
+  dm:u64 = call(pi,p32) {"function":"al_read"}
+  dg:u64 = call(pi,p40) {"function":"al_read"}
+  da:u64 = call(pi,p48) {"function":"al_read"}
+  max32:u64 = const() {"value":4294967295}
+  q0:bool = compare.le(p,max32)
+  q1:bool = compare.le(i,max32)
+  q2:bool = compare.le(a,max32)
+  q3:bool = compare.le(dm,max32)
+  q4:bool = compare.le(dg,max32)
+  q5:bool = compare.le(da,max32)
+  q01:bool = bool.and(q0,q1)
+  q23:bool = bool.and(q2,q3)
+  q45:bool = bool.and(q4,q5)
+  q0123:bool = bool.and(q01,q23)
+  qualified:bool = bool.and(q0123,q45)
+  branch qualified limits(po,s,p,i,a,dm,dg,da) invalid()
+block limits(lo:mutbuf,ls:u64,lp:u64,li:u64,la:u64,ldm:u64,ldg:u64,lda:u64)
+  less:bool = compare.lt(lp,li)
+  branch less domain(lo,ls,li,la,ldm,ldg,lda) domain(lo,ls,lp,la,ldm,ldg,lda)
+block domain(do:mutbuf,ds:u64,g:u64,aa:u64,dmx:u64,dgr:u64,dal:u64)
+  sector:u64 = const() {"value":512}
+  zero:u64 = const() {"value":0}
+  g_ok:bool = compare.le(sector,g)
+  no_discard:bool = compare.eq(dmx,zero)
+  dg_ok:bool = compare.le(sector,dgr)
+  discard_ok:bool = bool.or(no_discard,dg_ok)
+  good:bool = bool.and(g_ok,discard_ok)
+  branch good evaluate(do,ds,g,aa,dmx,dgr,dal) invalid()
+block evaluate(eo:mutbuf,es:u64,eg:u64,ea:u64,em:u64,edg:u64,eda:u64)
+  nine:u64 = const() {"value":9}
+  gsec:u64 = int.shr.checked(eg,nine)
+  within:u64 = call(es,gsec) {"function":"al_rem"}
+  bytes:u64 = int.shl.checked(within,nine)
+  with_offset:u64 = int.add.wrap(eg,ea)
+  full:u64 = int.sub.wrap(with_offset,bytes)
+  mask:u64 = const() {"value":4294967295}
+  wrap32:u64 = bit.and(full,mask)
+  regular:u64 = call(wrap32,eg) {"function":"al_rem"}
+  zero_val:u64 = const() {"value":0}
+  disabled:bool = compare.eq(em,zero_val)
+  branch disabled write(eo,regular,zero_val) discard(eo,es,regular,edg,eda)
+block discard(xo:mutbuf,xs:u64,xr:u64,xg:u64,xa:u64)
+  shift:u64 = const() {"value":9}
+  gs:u64 = int.shr.checked(xg,shift)
+  as:u64 = int.shr.checked(xa,shift)
+  off:u64 = call(xs,gs) {"function":"al_rem"}
+  sum:u64 = int.add.wrap(gs,as)
+  diff:u64 = int.sub.wrap(sum,off)
+  r:u64 = call(diff,gs) {"function":"al_rem"}
+  byte_value:u64 = int.shl.checked(r,shift)
+  jump write(xo,xr,byte_value)
+block write(wo:mutbuf,wr:u64,wd:u64)
+  z:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  w0:u32 = call(wo,z,wr) {"function":"al_write"}
+  w1:u32 = call(wo,eight,wd) {"function":"al_write"}
+  ret(z)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn al_rem(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  one:u64 = const() {"value":1}
+  mask:u64 = int.sub.wrap(divisor,one)
+  check:u64 = bit.and(divisor,mask)
+  z:u64 = const() {"value":0}
+  is_pow2:bool = compare.eq(check,z)
+  branch is_pow2 fast(value,mask) slow(value,divisor)
+block fast(fv:u64,fm:u64)
+  fr:u64 = bit.and(fv,fm)
+  ret(fr)
+block slow(sv:u64,sd:u64)
+  width:u64 = const() {"value":64}
+  empty:u64 = const() {"value":0}
+  jump loop(sv,sd,width,empty)
+block loop(lv:u64,ld:u64,ln:u64,lr:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.lt(zero,ln)
+  branch more step(lv,ld,ln,lr) done(lr)
+block step(tv:u64,td:u64,tn:u64,tr:u64)
+  bit1:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(tn,bit1)
+  shifted:u64 = int.shr.checked(tv,next)
+  digit:u64 = bit.and(shifted,bit1)
+  doubled:u64 = int.shl.checked(tr,bit1)
+  candidate:u64 = bit.or(doubled,digit)
+  ge:bool = compare.le(td,candidate)
+  branch ge subtract(tv,td,next,candidate) loop(tv,td,next,candidate)
+block subtract(qv:u64,qd:u64,qn:u64,qr:u64)
+  reduced:u64 = int.sub.wrap(qr,qd)
+  jump loop(qv,qd,qn,reduced)
+block done(dr:u64)
+  ret(dr)
+end
+fn al_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn al_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
