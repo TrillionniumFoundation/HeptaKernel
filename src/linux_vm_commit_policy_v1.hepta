@@ -1,0 +1,393 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_vm_commit_limit_v1,native_linux_vm_enough_memory_v1)
+fn native_linux_vm_commit_limit_v1(ram:u64,huge:u64,swap:u64,raw_ratio:u64,kbytes:u64) -> (u64) effects(trap) entry(start)
+block start(ram:u64,huge:u64,swap:u64,raw_ratio:u64,kbytes:u64)
+  zero:u64 = const() {"value":0}
+  override:bool = compare.ne(kbytes,zero)
+  branch override absolute(kbytes,swap) relative(ram,huge,swap,raw_ratio)
+block absolute(abs_kbytes:u64,abs_swap:u64)
+  two:u64 = const() {"value":2}
+  abs_pages:u64 = int.shr.checked(abs_kbytes,two)
+  abs_result:u64 = int.add.wrap(abs_pages,abs_swap)
+  ret(abs_result)
+block relative(rel_ram:u64,rel_huge:u64,rel_swap:u64,rel_ratio:u64)
+  low_mask:u64 = const() {"value":4294967295}
+  low_ratio:u64 = bit.and(rel_ratio,low_mask)
+  ratio_sign:u64 = const() {"value":2147483648}
+  signed_ratio:bool = compare.ge(low_ratio,ratio_sign)
+  branch signed_ratio negative(rel_ram,rel_huge,rel_swap,low_ratio) multiply(rel_ram,rel_huge,rel_swap,low_ratio)
+block negative(neg_ram:u64,neg_huge:u64,neg_swap:u64,neg_ratio:u64)
+  upper:u64 = const() {"value":18446744069414584320}
+  full_ratio:u64 = bit.or(neg_ratio,upper)
+  jump multiply(neg_ram,neg_huge,neg_swap,full_ratio)
+block multiply(mul_ram:u64,mul_huge:u64,mul_swap:u64,mul_ratio:u64)
+  available:u64 = int.sub.wrap(mul_ram,mul_huge)
+  product:u64 = int.mul.wrap(available,mul_ratio)
+  hundred:u64 = const() {"value":100}
+  relative_pages:u64 = call(product,hundred) {"function":"vm_policy_div"}
+  relative_result:u64 = int.add.wrap(relative_pages,mul_swap)
+  ret(relative_result)
+end
+fn native_linux_vm_enough_memory_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  input_len:usize = buffer.len(input)
+  input_extent:usize = const() {"value":104}
+  input_ok:bool = compare.eq(input_len,input_extent)
+  branch input_ok output_shape(input,output) invalid()
+block output_shape(shape_input:readbuf,shape_output:mutbuf)
+  output_len:usize = buffer.len(shape_output)
+  output_extent:usize = const() {"value":32}
+  output_ok:bool = compare.eq(output_len,output_extent)
+  branch output_ok dispatch(shape_input,shape_output) invalid()
+block dispatch(d_input:readbuf,d_output:mutbuf)
+  pages_offset:usize = const() {"value":0}
+  pages:u64 = call(d_input,pages_offset) {"function":"vm_policy_read"}
+  mode_offset:usize = const() {"value":8}
+  mode_raw:u64 = call(d_input,mode_offset) {"function":"vm_policy_read"}
+  mode_mask:u64 = const() {"value":4294967295}
+  mode:u64 = bit.and(mode_raw,mode_mask)
+  mode_always:u64 = const() {"value":1}
+  is_always:bool = compare.eq(mode,mode_always)
+  branch is_always accept(pages,d_output) dispatch_guess(d_input,d_output,pages,mode)
+block dispatch_guess(g_input:readbuf,g_output:mutbuf,g_pages:u64,g_mode:u64)
+  mode_guess:u64 = const() {"value":0}
+  is_guess:bool = compare.eq(g_mode,mode_guess)
+  branch is_guess guess(g_input,g_output,g_pages) strict(g_input,g_output,g_pages)
+block guess(guess_input:readbuf,guess_output:mutbuf,guess_pages:u64)
+  guess_ram_offset:usize = const() {"value":32}
+  guess_ram:u64 = call(guess_input,guess_ram_offset) {"function":"vm_policy_read"}
+  guess_swap_offset:usize = const() {"value":48}
+  guess_swap:u64 = call(guess_input,guess_swap_offset) {"function":"vm_policy_read"}
+  guess_limit:u64 = int.add.wrap(guess_ram,guess_swap)
+  guess_too_many:bool = compare.gt(guess_pages,guess_limit)
+  branch guess_too_many reject(guess_pages,guess_output) accept(guess_pages,guess_output)
+block strict(s_input:readbuf,s_output:mutbuf,s_pages:u64)
+  ram_offset:usize = const() {"value":32}
+  s_ram:u64 = call(s_input,ram_offset) {"function":"vm_policy_read"}
+  huge_offset:usize = const() {"value":40}
+  s_huge:u64 = call(s_input,huge_offset) {"function":"vm_policy_read"}
+  swap_offset:usize = const() {"value":48}
+  s_swap:u64 = call(s_input,swap_offset) {"function":"vm_policy_read"}
+  ratio_offset:usize = const() {"value":56}
+  s_ratio:u64 = call(s_input,ratio_offset) {"function":"vm_policy_read"}
+  kbytes_offset:usize = const() {"value":64}
+  s_kbytes:u64 = call(s_input,kbytes_offset) {"function":"vm_policy_read"}
+  s_allowed:u64 = call(s_ram,s_huge,s_swap,s_ratio,s_kbytes) {"function":"native_linux_vm_commit_limit_v1"}
+  cap_offset:usize = const() {"value":16}
+  cap_raw:u64 = call(s_input,cap_offset) {"function":"vm_policy_read"}
+  cap_mask:u64 = const() {"value":4294967295}
+  cap:u64 = bit.and(cap_raw,cap_mask)
+  cap_zero:u64 = const() {"value":0}
+  no_cap:bool = compare.eq(cap,cap_zero)
+  branch no_cap admin_reserve(s_input,s_output,s_pages,s_allowed) mm_check(s_input,s_output,s_pages,s_allowed)
+block admin_reserve(a_input:readbuf,a_output:mutbuf,a_pages:u64,a_allowed:u64)
+  admin_offset:usize = const() {"value":72}
+  admin_kbytes:u64 = call(a_input,admin_offset) {"function":"vm_policy_read"}
+  admin_shift:u64 = const() {"value":2}
+  admin_pages:u64 = int.shr.checked(admin_kbytes,admin_shift)
+  admin_allowed:u64 = int.sub.wrap(a_allowed,admin_pages)
+  jump mm_check(a_input,a_output,a_pages,admin_allowed)
+block mm_check(m_input:readbuf,m_output:mutbuf,m_pages:u64,m_allowed:u64)
+  mm_offset:usize = const() {"value":24}
+  mm_token:u64 = call(m_input,mm_offset) {"function":"vm_policy_read"}
+  mm_zero:u64 = const() {"value":0}
+  mm_present:bool = compare.ne(mm_token,mm_zero)
+  branch mm_present user_reserve(m_input,m_output,m_pages,m_allowed) counter(m_input,m_output,m_pages,m_allowed)
+block user_reserve(u_input:readbuf,u_output:mutbuf,u_pages:u64,u_allowed:u64)
+  user_offset:usize = const() {"value":80}
+  user_kbytes:u64 = call(u_input,user_offset) {"function":"vm_policy_read"}
+  user_shift:u64 = const() {"value":2}
+  user_pages:u64 = int.shr.checked(user_kbytes,user_shift)
+  total_vm_offset:usize = const() {"value":88}
+  total_vm:u64 = call(u_input,total_vm_offset) {"function":"vm_policy_read"}
+  vm_shift:u64 = const() {"value":5}
+  fraction:u64 = int.shr.checked(total_vm,vm_shift)
+  fraction_smaller:bool = compare.lt(fraction,user_pages)
+  branch fraction_smaller reserve_apply(u_input,u_output,u_pages,u_allowed,fraction) reserve_apply(u_input,u_output,u_pages,u_allowed,user_pages)
+block reserve_apply(r_input:readbuf,r_output:mutbuf,r_pages:u64,r_allowed:u64,r_reserve:u64)
+  user_allowed:u64 = int.sub.wrap(r_allowed,r_reserve)
+  jump counter(r_input,r_output,r_pages,user_allowed)
+block counter(c_input:readbuf,c_output:mutbuf,c_pages:u64,c_allowed:u64)
+  count_offset:usize = const() {"value":96}
+  count_raw:u64 = call(c_input,count_offset) {"function":"vm_policy_read"}
+  count_sign:u64 = const() {"value":9223372036854775808}
+  negative_count:bool = compare.ge(count_raw,count_sign)
+  branch negative_count zero_count(c_output,c_pages,c_allowed) compare_count(c_output,c_pages,c_allowed,count_raw)
+block zero_count(z_output:mutbuf,z_pages:u64,z_allowed:u64)
+  actual_zero:u64 = const() {"value":0}
+  jump compare_count(z_output,z_pages,z_allowed,actual_zero)
+block compare_count(k_output:mutbuf,k_pages:u64,k_allowed:u64,k_count:u64)
+  signed_order:u64 = const() {"value":9223372036854775808}
+  ordered_count:u64 = int.add.wrap(k_count,signed_order)
+  ordered_allowed:u64 = int.add.wrap(k_allowed,signed_order)
+  under_limit:bool = compare.lt(ordered_count,ordered_allowed)
+  branch under_limit accept(k_pages,k_output) reject(k_pages,k_output)
+block accept(yes_pages:u64,yes_output:mutbuf)
+  yes_zero:u64 = const() {"value":0}
+  jump publish(yes_output,yes_zero,yes_pages,yes_zero,yes_zero,yes_zero)
+block reject(no_pages:u64,no_output:mutbuf)
+  no_zero:u64 = const() {"value":0}
+  no_one:u64 = const() {"value":1}
+  no_shift:u64 = const() {"value":12}
+  undo_pages:u64 = int.sub.wrap(no_zero,no_pages)
+  bytes_failed:u64 = int.shl.checked(no_pages,no_shift)
+  no_memory:u64 = const() {"value":18446744073709551604}
+  jump publish(no_output,no_memory,no_pages,undo_pages,no_one,bytes_failed)
+block publish(p_output:mutbuf,p_status:u64,p_account:u64,p_unaccount:u64,p_warn:u64,p_bytes:u64)
+  store_offset_0:usize = const() {"value":0}
+  store_shift_0:u64 = const() {"value":0}
+  store_limb_0:u64 = int.shr.checked(p_account,store_shift_0)
+  store_byte_0:u8 = int.cast(store_limb_0) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_0,store_byte_0)
+  store_offset_1:usize = const() {"value":1}
+  store_shift_1:u64 = const() {"value":8}
+  store_limb_1:u64 = int.shr.checked(p_account,store_shift_1)
+  store_byte_1:u8 = int.cast(store_limb_1) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_1,store_byte_1)
+  store_offset_2:usize = const() {"value":2}
+  store_shift_2:u64 = const() {"value":16}
+  store_limb_2:u64 = int.shr.checked(p_account,store_shift_2)
+  store_byte_2:u8 = int.cast(store_limb_2) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_2,store_byte_2)
+  store_offset_3:usize = const() {"value":3}
+  store_shift_3:u64 = const() {"value":24}
+  store_limb_3:u64 = int.shr.checked(p_account,store_shift_3)
+  store_byte_3:u8 = int.cast(store_limb_3) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_3,store_byte_3)
+  store_offset_4:usize = const() {"value":4}
+  store_shift_4:u64 = const() {"value":32}
+  store_limb_4:u64 = int.shr.checked(p_account,store_shift_4)
+  store_byte_4:u8 = int.cast(store_limb_4) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_4,store_byte_4)
+  store_offset_5:usize = const() {"value":5}
+  store_shift_5:u64 = const() {"value":40}
+  store_limb_5:u64 = int.shr.checked(p_account,store_shift_5)
+  store_byte_5:u8 = int.cast(store_limb_5) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_5,store_byte_5)
+  store_offset_6:usize = const() {"value":6}
+  store_shift_6:u64 = const() {"value":48}
+  store_limb_6:u64 = int.shr.checked(p_account,store_shift_6)
+  store_byte_6:u8 = int.cast(store_limb_6) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_6,store_byte_6)
+  store_offset_7:usize = const() {"value":7}
+  store_shift_7:u64 = const() {"value":56}
+  store_limb_7:u64 = int.shr.checked(p_account,store_shift_7)
+  store_byte_7:u8 = int.cast(store_limb_7) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_7,store_byte_7)
+  store_offset_8:usize = const() {"value":8}
+  store_shift_8:u64 = const() {"value":0}
+  store_limb_8:u64 = int.shr.checked(p_unaccount,store_shift_8)
+  store_byte_8:u8 = int.cast(store_limb_8) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_8,store_byte_8)
+  store_offset_9:usize = const() {"value":9}
+  store_shift_9:u64 = const() {"value":8}
+  store_limb_9:u64 = int.shr.checked(p_unaccount,store_shift_9)
+  store_byte_9:u8 = int.cast(store_limb_9) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_9,store_byte_9)
+  store_offset_10:usize = const() {"value":10}
+  store_shift_10:u64 = const() {"value":16}
+  store_limb_10:u64 = int.shr.checked(p_unaccount,store_shift_10)
+  store_byte_10:u8 = int.cast(store_limb_10) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_10,store_byte_10)
+  store_offset_11:usize = const() {"value":11}
+  store_shift_11:u64 = const() {"value":24}
+  store_limb_11:u64 = int.shr.checked(p_unaccount,store_shift_11)
+  store_byte_11:u8 = int.cast(store_limb_11) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_11,store_byte_11)
+  store_offset_12:usize = const() {"value":12}
+  store_shift_12:u64 = const() {"value":32}
+  store_limb_12:u64 = int.shr.checked(p_unaccount,store_shift_12)
+  store_byte_12:u8 = int.cast(store_limb_12) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_12,store_byte_12)
+  store_offset_13:usize = const() {"value":13}
+  store_shift_13:u64 = const() {"value":40}
+  store_limb_13:u64 = int.shr.checked(p_unaccount,store_shift_13)
+  store_byte_13:u8 = int.cast(store_limb_13) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_13,store_byte_13)
+  store_offset_14:usize = const() {"value":14}
+  store_shift_14:u64 = const() {"value":48}
+  store_limb_14:u64 = int.shr.checked(p_unaccount,store_shift_14)
+  store_byte_14:u8 = int.cast(store_limb_14) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_14,store_byte_14)
+  store_offset_15:usize = const() {"value":15}
+  store_shift_15:u64 = const() {"value":56}
+  store_limb_15:u64 = int.shr.checked(p_unaccount,store_shift_15)
+  store_byte_15:u8 = int.cast(store_limb_15) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_15,store_byte_15)
+  store_offset_16:usize = const() {"value":16}
+  store_shift_16:u64 = const() {"value":0}
+  store_limb_16:u64 = int.shr.checked(p_warn,store_shift_16)
+  store_byte_16:u8 = int.cast(store_limb_16) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_16,store_byte_16)
+  store_offset_17:usize = const() {"value":17}
+  store_shift_17:u64 = const() {"value":8}
+  store_limb_17:u64 = int.shr.checked(p_warn,store_shift_17)
+  store_byte_17:u8 = int.cast(store_limb_17) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_17,store_byte_17)
+  store_offset_18:usize = const() {"value":18}
+  store_shift_18:u64 = const() {"value":16}
+  store_limb_18:u64 = int.shr.checked(p_warn,store_shift_18)
+  store_byte_18:u8 = int.cast(store_limb_18) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_18,store_byte_18)
+  store_offset_19:usize = const() {"value":19}
+  store_shift_19:u64 = const() {"value":24}
+  store_limb_19:u64 = int.shr.checked(p_warn,store_shift_19)
+  store_byte_19:u8 = int.cast(store_limb_19) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_19,store_byte_19)
+  store_offset_20:usize = const() {"value":20}
+  store_shift_20:u64 = const() {"value":32}
+  store_limb_20:u64 = int.shr.checked(p_warn,store_shift_20)
+  store_byte_20:u8 = int.cast(store_limb_20) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_20,store_byte_20)
+  store_offset_21:usize = const() {"value":21}
+  store_shift_21:u64 = const() {"value":40}
+  store_limb_21:u64 = int.shr.checked(p_warn,store_shift_21)
+  store_byte_21:u8 = int.cast(store_limb_21) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_21,store_byte_21)
+  store_offset_22:usize = const() {"value":22}
+  store_shift_22:u64 = const() {"value":48}
+  store_limb_22:u64 = int.shr.checked(p_warn,store_shift_22)
+  store_byte_22:u8 = int.cast(store_limb_22) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_22,store_byte_22)
+  store_offset_23:usize = const() {"value":23}
+  store_shift_23:u64 = const() {"value":56}
+  store_limb_23:u64 = int.shr.checked(p_warn,store_shift_23)
+  store_byte_23:u8 = int.cast(store_limb_23) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_23,store_byte_23)
+  store_offset_24:usize = const() {"value":24}
+  store_shift_24:u64 = const() {"value":0}
+  store_limb_24:u64 = int.shr.checked(p_bytes,store_shift_24)
+  store_byte_24:u8 = int.cast(store_limb_24) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_24,store_byte_24)
+  store_offset_25:usize = const() {"value":25}
+  store_shift_25:u64 = const() {"value":8}
+  store_limb_25:u64 = int.shr.checked(p_bytes,store_shift_25)
+  store_byte_25:u8 = int.cast(store_limb_25) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_25,store_byte_25)
+  store_offset_26:usize = const() {"value":26}
+  store_shift_26:u64 = const() {"value":16}
+  store_limb_26:u64 = int.shr.checked(p_bytes,store_shift_26)
+  store_byte_26:u8 = int.cast(store_limb_26) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_26,store_byte_26)
+  store_offset_27:usize = const() {"value":27}
+  store_shift_27:u64 = const() {"value":24}
+  store_limb_27:u64 = int.shr.checked(p_bytes,store_shift_27)
+  store_byte_27:u8 = int.cast(store_limb_27) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_27,store_byte_27)
+  store_offset_28:usize = const() {"value":28}
+  store_shift_28:u64 = const() {"value":32}
+  store_limb_28:u64 = int.shr.checked(p_bytes,store_shift_28)
+  store_byte_28:u8 = int.cast(store_limb_28) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_28,store_byte_28)
+  store_offset_29:usize = const() {"value":29}
+  store_shift_29:u64 = const() {"value":40}
+  store_limb_29:u64 = int.shr.checked(p_bytes,store_shift_29)
+  store_byte_29:u8 = int.cast(store_limb_29) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_29,store_byte_29)
+  store_offset_30:usize = const() {"value":30}
+  store_shift_30:u64 = const() {"value":48}
+  store_limb_30:u64 = int.shr.checked(p_bytes,store_shift_30)
+  store_byte_30:u8 = int.cast(store_limb_30) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_30,store_byte_30)
+  store_offset_31:usize = const() {"value":31}
+  store_shift_31:u64 = const() {"value":56}
+  store_limb_31:u64 = int.shr.checked(p_bytes,store_shift_31)
+  store_byte_31:u8 = int.cast(store_limb_31) {"mode":"wrap"}
+  _ = buffer.store(p_output,store_offset_31,store_byte_31)
+  ret(p_status)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn vm_policy_read(input:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:usize)
+  read_initial:u64 = const() {"value":0}
+  read_delta_0:usize = const() {"value":0}
+  read_address_0:usize = int.add.wrap(offset,read_delta_0)
+  read_octet_0:u8 = buffer.load(input,read_address_0)
+  read_word_0:u64 = int.cast(read_octet_0) {"mode":"wrap"}
+  read_shift_0:u64 = const() {"value":0}
+  read_limb_0:u64 = int.shl.checked(read_word_0,read_shift_0)
+  read_value_0:u64 = bit.or(read_initial,read_limb_0)
+  read_delta_1:usize = const() {"value":1}
+  read_address_1:usize = int.add.wrap(offset,read_delta_1)
+  read_octet_1:u8 = buffer.load(input,read_address_1)
+  read_word_1:u64 = int.cast(read_octet_1) {"mode":"wrap"}
+  read_shift_1:u64 = const() {"value":8}
+  read_limb_1:u64 = int.shl.checked(read_word_1,read_shift_1)
+  read_value_1:u64 = bit.or(read_value_0,read_limb_1)
+  read_delta_2:usize = const() {"value":2}
+  read_address_2:usize = int.add.wrap(offset,read_delta_2)
+  read_octet_2:u8 = buffer.load(input,read_address_2)
+  read_word_2:u64 = int.cast(read_octet_2) {"mode":"wrap"}
+  read_shift_2:u64 = const() {"value":16}
+  read_limb_2:u64 = int.shl.checked(read_word_2,read_shift_2)
+  read_value_2:u64 = bit.or(read_value_1,read_limb_2)
+  read_delta_3:usize = const() {"value":3}
+  read_address_3:usize = int.add.wrap(offset,read_delta_3)
+  read_octet_3:u8 = buffer.load(input,read_address_3)
+  read_word_3:u64 = int.cast(read_octet_3) {"mode":"wrap"}
+  read_shift_3:u64 = const() {"value":24}
+  read_limb_3:u64 = int.shl.checked(read_word_3,read_shift_3)
+  read_value_3:u64 = bit.or(read_value_2,read_limb_3)
+  read_delta_4:usize = const() {"value":4}
+  read_address_4:usize = int.add.wrap(offset,read_delta_4)
+  read_octet_4:u8 = buffer.load(input,read_address_4)
+  read_word_4:u64 = int.cast(read_octet_4) {"mode":"wrap"}
+  read_shift_4:u64 = const() {"value":32}
+  read_limb_4:u64 = int.shl.checked(read_word_4,read_shift_4)
+  read_value_4:u64 = bit.or(read_value_3,read_limb_4)
+  read_delta_5:usize = const() {"value":5}
+  read_address_5:usize = int.add.wrap(offset,read_delta_5)
+  read_octet_5:u8 = buffer.load(input,read_address_5)
+  read_word_5:u64 = int.cast(read_octet_5) {"mode":"wrap"}
+  read_shift_5:u64 = const() {"value":40}
+  read_limb_5:u64 = int.shl.checked(read_word_5,read_shift_5)
+  read_value_5:u64 = bit.or(read_value_4,read_limb_5)
+  read_delta_6:usize = const() {"value":6}
+  read_address_6:usize = int.add.wrap(offset,read_delta_6)
+  read_octet_6:u8 = buffer.load(input,read_address_6)
+  read_word_6:u64 = int.cast(read_octet_6) {"mode":"wrap"}
+  read_shift_6:u64 = const() {"value":48}
+  read_limb_6:u64 = int.shl.checked(read_word_6,read_shift_6)
+  read_value_6:u64 = bit.or(read_value_5,read_limb_6)
+  read_delta_7:usize = const() {"value":7}
+  read_address_7:usize = int.add.wrap(offset,read_delta_7)
+  read_octet_7:u8 = buffer.load(input,read_address_7)
+  read_word_7:u64 = int.cast(read_octet_7) {"mode":"wrap"}
+  read_shift_7:u64 = const() {"value":56}
+  read_limb_7:u64 = int.shl.checked(read_word_7,read_shift_7)
+  read_value_7:u64 = bit.or(read_value_6,read_limb_7)
+  ret(read_value_7)
+end
+fn vm_policy_div(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,divisor,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_divisor:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_divisor,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_divisor:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)
+  branch takes_one subtract(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate) keep(bit_value,bit_divisor,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_divisor:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_divisor,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_divisor:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_divisor,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
