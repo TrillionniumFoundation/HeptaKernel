@@ -106,4 +106,13 @@ class TraceTests(unittest.TestCase):
             self.assertEqual(uapi.source_read_binding(root,'sparc64',tracked)[0]['path'],'arch/sparc/kernel/syscalls/syscall.tbl')
             self.assertEqual(uapi.source_read_binding(root,'arc',tracked)[0]['path'],'scripts/syscall.tbl')
 
+    def test_native_uml_header_alias_and_parisc_width_bindings(self):
+        self.assertEqual(uapi.PROFILE['um'][0],'x86')
+        self.assertEqual(uapi.PROFILE['parisc64'][0],uapi.PROFILE['parisc'][0])
+        self.assertNotEqual(uapi.PROFILE['parisc64'][3],uapi.PROFILE['parisc'][3])
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);rel='arch/x86/entry/syscalls/syscall_64.tbl';raw=b'0 common read sys_read\n'
+            p=root/rel;p.parent.mkdir(parents=True);p.write_bytes(raw);tracked={rel:('100644','blob',fixed.blob(raw))}
+            self.assertEqual(uapi.source_read_binding(root,'um',tracked)[0]['path'],rel)
+
 if __name__=='__main__':unittest.main()

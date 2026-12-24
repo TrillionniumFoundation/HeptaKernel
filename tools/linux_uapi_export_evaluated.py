@@ -38,6 +38,12 @@ PROFILE = {
     'parisc': ('parisc','hppa-linux-gnu-gcc',15,1,2,3,()),
     'sh': ('sh','sh4-linux-gnu-gcc',42,1,1,3,('-ml',)),
     'arc': ('arc','arc-linux-gnu-gcc',195,1,1,63,('-mcpu=archs','-mlittle-endian')),
+    'parisc64': ('parisc','hppa64-linux-gnu-gcc',15,2,2,3,()),
+    'openrisc': ('openrisc','or1k-elf-gcc',92,1,2,63,()),
+    'nios2': ('nios2','nios2-buildroot-linux-gnu-gcc',113,1,1,63,()),
+    'microblaze': ('microblaze','microblazeel-buildroot-linux-gnu-gcc',189,1,1,3,('-mlittle-endian',)),
+    'csky': ('csky','csky-linux-gcc',252,1,1,63,('-mcpu=ck807','-mlittle-endian','-msoft-float','-mdiv','-mno-stack-size')),
+    'um': ('x86','gcc',62,2,1,0,('-m64',)),
 
 }
 READ_SOURCE = {
@@ -49,6 +55,10 @@ READ_SOURCE = {
     **{arch:((f'arch/{src}/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),)
        for arch,src in [('alpha','alpha'),('sparc64','sparc'),('m68k','m68k'),('parisc','parisc'),('sh','sh')]},
     'arc': (('scripts/syscall.tbl',r'^63\s+common\s+read\s+sys_read(?:\s|$)'),),
+    'parisc64': (('arch/parisc/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
+    **{arch:(('scripts/syscall.tbl',r'^63\s+common\s+read\s+sys_read(?:\s|$)'),) for arch in ('openrisc','nios2','csky')},
+    'microblaze': (('arch/microblaze/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
+    'um': (('arch/x86/entry/syscalls/syscall_64.tbl',r'^0\s+common\s+read\s+sys_read(?:\s|$)'),),
 }
 
 
@@ -89,6 +99,8 @@ def source_admission(source: Path, arch: str) -> tuple[dict, dict, dict]:
     # Only require optional Kbuild files that actually exist at this pin.
     required |= {p for p in ('arch/Kbuild', f'arch/{srcarch}/include/asm/Kbuild',
                               f'arch/{srcarch}/include/uapi/asm/Kbuild') if p in tracked}
+    if arch=='um':
+        required |= {'arch/um/Makefile','arch/x86/Makefile.um','arch/um/Makefile-skas','arch/um/Makefile-os-Linux'}
     if not required <= present:
         raise ValueError('original UAPI/Kbuild source subset incomplete: ' + ', '.join(sorted(required-present)[:4]))
     candidate_headers = {p for p in physical if p.endswith('.h')}
@@ -226,6 +238,8 @@ def run_export(source: Path, root: Path, arch: str, env: dict, tracked: dict, ti
     argv=['make','-j2','-C',str(source),f'O={build}',f'ARCH={arch}',f'CROSS_COMPILE={prefix}',
           f'CC={compiler}','HOSTCC=gcc',f'INSTALL_HDR_PATH={install}','V=1','headers_install']
     stdout,stderr=execute(argv,env,None,root/'headers_install.log',timeout)
+    if arch=='um' and b'HEADER_ARCH= SRCARCH=x86 headers' not in stdout:
+        raise ValueError('original UML header alias was not observed')
     rows=parse_trace(stdout,source,build,install,arch,tracked)
     (root/'rows.json').write_bytes(fixed.json_bytes(rows))
     actual=code_probe(arch,env,root,install,timeout)
