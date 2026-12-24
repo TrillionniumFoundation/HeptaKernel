@@ -1,0 +1,127 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_watermark_boost_decision_v1,native_linux_watermark_boost_value_v1)
+fn div10000(x:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64)
+  shift:u64 = const() {"value":32}
+  mask:u64 = const() {"value":4294967295}
+  high:u64 = const() {"value":429496}
+  low:u64 = const() {"value":3133608139}
+  divisor:u64 = const() {"value":10000}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  a:u64 = int.shr.checked(x,shift)
+  b:u64 = bit.and(x,mask)
+  p0:u64 = int.mul.wrap(b,low)
+  p0h:u64 = int.shr.checked(p0,shift)
+  p1:u64 = int.mul.wrap(a,low)
+  t:u64 = int.add.wrap(p1,p0h)
+  th:u64 = int.shr.checked(t,shift)
+  tl:u64 = bit.and(t,mask)
+  p2:u64 = int.mul.wrap(b,high)
+  u:u64 = int.add.wrap(p2,tl)
+  uh:u64 = int.shr.checked(u,shift)
+  p3:u64 = int.mul.wrap(a,high)
+  q0:u64 = int.add.wrap(p3,th)
+  q:u64 = int.add.wrap(q0,uh)
+  qd:u64 = int.mul.wrap(q,divisor)
+  r:u64 = int.sub.wrap(x,qd)
+  needs:bool = compare.ge(r,divisor)
+  adj:u64 = select(needs,one,zero)
+  result:u64 = int.add.wrap(q,adj)
+  ret(result)
+end
+fn native_linux_watermark_boost_decision_v1(factor:u64,kdump:u64,order:u64,managed:u64,high:u64,current:u64) -> (u64) effects(trap) entry(start)
+block start(factor:u64,kdump:u64,order:u64,managed:u64,high:u64,current:u64)
+  maxint:u64 = const() {"value":2147483647}
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  a:bool = compare.le(factor,maxint)
+  b:bool = compare.le(kdump,one)
+  c:bool = compare.le(order,ten)
+  ab:bool = bool.and(a,b)
+  valid:bool = bool.and(ab,c)
+  branch valid early(factor,kdump,order,managed,high,current) invalid()
+block early(ef:u64,ek:u64,eo:u64,em:u64,eh:u64,ec:u64)
+  ez:u64 = const() {"value":0}
+  fzero:bool = compare.eq(ef,ez)
+  dump:bool = compare.ne(ek,ez)
+  stop:bool = bool.or(fzero,dump)
+  branch stop no(ec) size(ef,eo,em,eh,ec)
+block size(sf:u64,so:u64,sm:u64,sh:u64,sc:u64)
+  sone:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  pages:u64 = int.shl.checked(sone,so)
+  threshold:u64 = int.mul.wrap(pages,four)
+  small:bool = compare.gt(threshold,sm)
+  branch small no(sc) frac(sf,pages,sh,sc)
+block frac(ff:u64,fp:u64,fh:u64,fc:u64)
+  fd:u64 = const() {"value":10000}
+  fz:u64 = const() {"value":0}
+  q:u64 = call(fh) {"function":"div10000"}
+  qm:u64 = int.mul.wrap(q,fd)
+  r:u64 = int.sub.wrap(fh,qm)
+  qn:u64 = int.mul.wrap(q,ff)
+  rn:u64 = int.mul.wrap(r,ff)
+  part:u64 = call(rn) {"function":"div10000"}
+  boost:u64 = int.add.wrap(qn,part)
+  zero:bool = compare.eq(boost,fz)
+  branch zero no(fc) yes(fp,fc,boost)
+block no(nc:u64)
+  nz:u64 = const() {"value":0}
+  ret(nz)
+block yes(yp:u64,yc:u64,yb:u64)
+  yy:u64 = const() {"value":1}
+  ret(yy)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_watermark_boost_value_v1(factor:u64,kdump:u64,order:u64,managed:u64,high:u64,current:u64) -> (u64) effects(trap) entry(start)
+block start(factor:u64,kdump:u64,order:u64,managed:u64,high:u64,current:u64)
+  maxint:u64 = const() {"value":2147483647}
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  a:bool = compare.le(factor,maxint)
+  b:bool = compare.le(kdump,one)
+  c:bool = compare.le(order,ten)
+  ab:bool = bool.and(a,b)
+  valid:bool = bool.and(ab,c)
+  branch valid early(factor,kdump,order,managed,high,current) invalid()
+block early(ef:u64,ek:u64,eo:u64,em:u64,eh:u64,ec:u64)
+  ez:u64 = const() {"value":0}
+  fzero:bool = compare.eq(ef,ez)
+  dump:bool = compare.ne(ek,ez)
+  stop:bool = bool.or(fzero,dump)
+  branch stop no(ec) size(ef,eo,em,eh,ec)
+block size(sf:u64,so:u64,sm:u64,sh:u64,sc:u64)
+  sone:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  pages:u64 = int.shl.checked(sone,so)
+  threshold:u64 = int.mul.wrap(pages,four)
+  small:bool = compare.gt(threshold,sm)
+  branch small no(sc) frac(sf,pages,sh,sc)
+block frac(ff:u64,fp:u64,fh:u64,fc:u64)
+  fd:u64 = const() {"value":10000}
+  fz:u64 = const() {"value":0}
+  q:u64 = call(fh) {"function":"div10000"}
+  qm:u64 = int.mul.wrap(q,fd)
+  r:u64 = int.sub.wrap(fh,qm)
+  qn:u64 = int.mul.wrap(q,ff)
+  rn:u64 = int.mul.wrap(r,ff)
+  part:u64 = call(rn) {"function":"div10000"}
+  boost:u64 = int.add.wrap(qn,part)
+  zero:bool = compare.eq(boost,fz)
+  branch zero no(fc) yes(fp,fc,boost)
+block no(nc:u64)
+  ret(nc)
+block yes(yp:u64,yc:u64,yb:u64)
+  floor:bool = compare.ge(yp,yb)
+  cap:u64 = select(floor,yp,yb)
+  inc:u64 = int.add.wrap(yc,yp)
+  lower:bool = compare.le(inc,cap)
+  out:u64 = select(lower,inc,cap)
+  ret(out)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
