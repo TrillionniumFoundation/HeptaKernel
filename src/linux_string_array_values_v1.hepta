@@ -1,0 +1,86 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strtomem_values_v1,native_linux_strtomem_pad_values_v1,native_linux_memtostr_values_v1,native_linux_memtostr_pad_values_v1)
+import native_linux_strnlen_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+import native_linux_memcpy_and_pad_v1(mutbuf,readbuf,u64,u64) -> (u64) effects(read,write,trap)
+fn native_linux_strtomem_values_v1(output:mutbuf,input:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf)
+  no:bool = const() {"value":false}
+  zero:u64 = const() {"value":0}
+  r:u64 = call(output,input,no,no,zero) {"function":"convert"}
+  ret(r)
+end
+fn native_linux_strtomem_pad_values_v1(output:mutbuf,input:readbuf,pad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,pad:u64)
+  no:bool = const() {"value":false}
+  yes:bool = const() {"value":true}
+  r:u64 = call(output,input,no,yes,pad) {"function":"convert"}
+  ret(r)
+end
+fn native_linux_memtostr_values_v1(output:mutbuf,input:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf)
+  yes:bool = const() {"value":true}
+  no:bool = const() {"value":false}
+  zero:u64 = const() {"value":0}
+  r:u64 = call(output,input,yes,no,zero) {"function":"convert"}
+  ret(r)
+end
+fn native_linux_memtostr_pad_values_v1(output:mutbuf,input:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf)
+  yes:bool = const() {"value":true}
+  zero:u64 = const() {"value":0}
+  r:u64 = call(output,input,yes,yes,zero) {"function":"convert"}
+  ret(r)
+end
+fn convert(output:mutbuf,input:readbuf,tostr:bool,pad:bool,padbyte:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,tostr:bool,pad:bool,padbyte:u64)
+  on:usize = buffer.len(output)
+  in:usize = buffer.len(input)
+  d:u64 = int.cast(on) {"mode":"wrap"}
+  s:u64 = int.cast(in) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  zero:u64 = const() {"value":0}
+  ds:bool = compare.gt(d,zero)
+  ss:bool = compare.gt(s,zero)
+  dcap:bool = compare.le(d,cap)
+  scap:bool = compare.le(s,cap)
+  positive:bool = bool.and(ds,ss)
+  bounded:bool = bool.and(dcap,scap)
+  ok:bool = bool.and(positive,bounded)
+  branch ok choose(output,input,d,s,tostr,pad,padbyte) invalid()
+block choose(co:mutbuf,ci:readbuf,cd:u64,cs:u64,ct:bool,cp:bool,cb:u64)
+  less:bool = compare.lt(cs,cd)
+  min:u64 = select(less,cs,cd)
+  limit:u64 = select(ct,cs,min)
+  len:u64 = call(ci,limit) {"function":"native_linux_strnlen_v1"}
+  bad:u64 = const() {"value":9223372036854775808}
+  refused:bool = compare.eq(len,bad)
+  branch refused invalid() lengths(co,ci,cd,ct,cp,cb,len)
+block lengths(lo:mutbuf,li:readbuf,ld:u64,lt:bool,lp:bool,lb:u64,ll:u64)
+  one:u64 = const() {"value":1}
+  maxs:u64 = int.sub.wrap(ld,one)
+  max:u64 = select(lt,maxs,ld)
+  shorter:bool = compare.lt(ll,max)
+  take:u64 = select(shorter,ll,max)
+  branch lp padded(lo,li,take,lb) plain(lo,li,take,lt)
+block padded(po:mutbuf,pi:readbuf,pn:u64,pb:u64)
+  res:u64 = call(po,pi,pn,pb) {"function":"native_linux_memcpy_and_pad_v1"}
+  ret(res)
+block plain(qo:mutbuf,qi:readbuf,qn:u64,qt:bool)
+  res_q:u64 = call(qo,qi,qn) {"function":"native_linux_memcpy_v1"}
+  zero_q:u64 = const() {"value":0}
+  ok_q:bool = compare.eq(res_q,zero_q)
+  term:bool = bool.and(ok_q,qt)
+  branch term terminate(qo,qn) done(res_q)
+block terminate(to:mutbuf,tn:u64)
+  idx:usize = int.cast(tn) {"mode":"wrap"}
+  zero_t:u8 = const() {"value":0}
+  _ = buffer.store(to,idx,zero_t)
+  rc:u64 = const() {"value":0}
+  ret(rc)
+block done(dr:u64)
+  ret(dr)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
