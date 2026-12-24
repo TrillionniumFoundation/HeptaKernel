@@ -1,0 +1,50 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_field_shape_value_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_field_shape_value_v1(mode:u64,field:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,field:u64)
+  one:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(field,one)
+  merged:u64 = bit.or(field,prev)
+  next:u64 = int.add.wrap(merged,one)
+  badbits:u64 = bit.and(merged,next)
+  zero:u64 = const() {"value":0}
+  good:bool = compare.eq(badbits,zero)
+  branch good choose(mode,field) invalid()
+block choose(m:u64,f:u64)
+  z:u64 = const() {"value":0}
+  validity:bool = compare.eq(m,z)
+  branch validity status(f) multiplier(m,f)
+block status(sf:u64)
+  zz:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(sf,zz)
+  branch nonzero both() onevalid()
+block both()
+  bothval:u64 = const() {"value":3}
+  ret(bothval)
+block onevalid()
+  oneval:u64 = const() {"value":1}
+  ret(oneval)
+block multiplier(mm:u64,mf:u64)
+  mz:u64 = const() {"value":0}
+  neg:u64 = int.sub.wrap(mz,mf)
+  low:u64 = bit.and(mf,neg)
+  mo:u64 = const() {"value":1}
+  wantlow:bool = compare.eq(mm,mo)
+  branch wantlow answer(low) check(mm,mf,low)
+block check(cm:u64,cf:u64,cl:u64)
+  two:u64 = const() {"value":2}
+  cz:u64 = const() {"value":0}
+  correct:bool = compare.eq(cm,two)
+  nz:bool = compare.ne(cl,cz)
+  yes:bool = bool.and(correct,nz)
+  branch yes normalized(cf,cl) invalid()
+block normalized(nf:u64,nl:u64)
+  result:u64 = call(nf,nl) {"function":"native_linux_div64_u64_scalar_v1"}
+  ret(result)
+block answer(out:u64)
+  ret(out)
+block invalid()
+  badout:u64 = const() {"value":0}
+  ret(badout)
+end
