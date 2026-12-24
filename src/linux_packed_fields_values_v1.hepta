@@ -1,0 +1,316 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pack_fields_values_v1,native_linux_unpack_fields_values_v1)
+import native_linux_pack_u64_values_v1(mutbuf,u64,u64,u64,u64) -> (u64) effects(read,write,trap)
+fn native_linux_pack_fields_values_v1(pbuf:mutbuf,values:readbuf,fields:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(pbuf:mutbuf,values:readbuf,fields:readbuf)
+  psize0:usize = buffer.len(pbuf)
+  usize0:usize = buffer.len(values)
+  psize:u64 = int.cast(psize0) {"mode":"wrap"}
+  usizev:u64 = int.cast(usize0) {"mode":"wrap"}
+  header:u64 = call(fields,psize,usizev) {"function":"validate"}
+  bad:u64 = const() {"value":9223372036854775808}
+  accepted:bool = compare.ne(header,bad)
+  mask:u64 = const() {"value":65535}
+  sixteen:u64 = const() {"value":16}
+  zero:u64 = const() {"value":0}
+  count:u64 = bit.and(header,mask)
+  quirks:u64 = int.shr.checked(header,sixteen)
+  branch accepted loop(pbuf,values,fields,count,quirks,zero) invalid()
+block loop(l_pbuf:mutbuf,l_values:readbuf,l_fields:readbuf,l_count:u64,l_quirks:u64,l_i:u64)
+  l_more:bool = compare.lt(l_i,l_count)
+  branch l_more work(l_pbuf,l_values,l_fields,l_count,l_quirks,l_i) done()
+block work(w_pbuf:mutbuf,w_values:readbuf,w_fields:readbuf,w_count:u64,w_quirks:u64,w_i:u64)
+  w_eight:u64 = const() {"value":8}
+  w_sixteen:u64 = const() {"value":16}
+  w_thirtytwo:u64 = const() {"value":32}
+  w_fortyeight:u64 = const() {"value":48}
+  w_mask:u64 = const() {"value":65535}
+  w_zero:u64 = const() {"value":0}
+  w_one:u64 = const() {"value":1}
+  w_offset0:u64 = int.mul.wrap(w_i,w_eight)
+  w_descat:u64 = int.add.wrap(w_offset0,w_eight)
+  w_rec:u64 = call(w_fields,w_descat,w_eight) {"function":"read_le"}
+  w_start:u64 = bit.and(w_rec,w_mask)
+  w_shift1:u64 = int.shr.checked(w_rec,w_sixteen)
+  w_end:u64 = bit.and(w_shift1,w_mask)
+  w_shift2:u64 = int.shr.checked(w_rec,w_thirtytwo)
+  w_off:u64 = bit.and(w_shift2,w_mask)
+  w_size:u64 = int.shr.checked(w_rec,w_fortyeight)
+  w_value:u64 = call(w_values,w_off,w_size) {"function":"read_le"}
+  w_rc:u64 = call(w_pbuf,w_value,w_start,w_end,w_quirks) {"function":"native_linux_pack_u64_values_v1"}
+  w_ok:bool = compare.eq(w_rc,w_zero)
+  w_next:u64 = int.add.wrap(w_i,w_one)
+  branch w_ok loop(w_pbuf,w_values,w_fields,w_count,w_quirks,w_next) error(w_rc)
+block error(e_rc:u64)
+  ret(e_rc)
+block invalid()
+  i_bad:u64 = const() {"value":9223372036854775808}
+  ret(i_bad)
+block done()
+  d_zero:u64 = const() {"value":0}
+  ret(d_zero)
+end
+fn native_linux_unpack_fields_values_v1(pbuf:readbuf,values:mutbuf,fields:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(pbuf:readbuf,values:mutbuf,fields:readbuf)
+  psize0:usize = buffer.len(pbuf)
+  usize0:usize = buffer.len(values)
+  psize:u64 = int.cast(psize0) {"mode":"wrap"}
+  usizev:u64 = int.cast(usize0) {"mode":"wrap"}
+  header:u64 = call(fields,psize,usizev) {"function":"validate"}
+  bad:u64 = const() {"value":9223372036854775808}
+  accepted:bool = compare.ne(header,bad)
+  mask:u64 = const() {"value":65535}
+  sixteen:u64 = const() {"value":16}
+  zero:u64 = const() {"value":0}
+  count:u64 = bit.and(header,mask)
+  quirks:u64 = int.shr.checked(header,sixteen)
+  branch accepted loop(pbuf,values,fields,count,quirks,zero) invalid()
+block loop(l_pbuf:readbuf,l_values:mutbuf,l_fields:readbuf,l_count:u64,l_quirks:u64,l_i:u64)
+  l_more:bool = compare.lt(l_i,l_count)
+  branch l_more work(l_pbuf,l_values,l_fields,l_count,l_quirks,l_i) done()
+block work(w_pbuf:readbuf,w_values:mutbuf,w_fields:readbuf,w_count:u64,w_quirks:u64,w_i:u64)
+  w_eight:u64 = const() {"value":8}
+  w_sixteen:u64 = const() {"value":16}
+  w_thirtytwo:u64 = const() {"value":32}
+  w_fortyeight:u64 = const() {"value":48}
+  w_mask:u64 = const() {"value":65535}
+  w_one:u64 = const() {"value":1}
+  w_offset0:u64 = int.mul.wrap(w_i,w_eight)
+  w_descat:u64 = int.add.wrap(w_offset0,w_eight)
+  w_rec:u64 = call(w_fields,w_descat,w_eight) {"function":"read_le"}
+  w_start:u64 = bit.and(w_rec,w_mask)
+  w_shift1:u64 = int.shr.checked(w_rec,w_sixteen)
+  w_end:u64 = bit.and(w_shift1,w_mask)
+  w_shift2:u64 = int.shr.checked(w_rec,w_thirtytwo)
+  w_off:u64 = bit.and(w_shift2,w_mask)
+  w_size:u64 = int.shr.checked(w_rec,w_fortyeight)
+  w_value:u64 = call(w_pbuf,w_start,w_end,w_quirks) {"function":"read_bits"}
+  w_wr:u64 = call(w_values,w_off,w_size,w_value) {"function":"write_le"}
+  w_next:u64 = int.add.wrap(w_i,w_one)
+  jump loop(w_pbuf,w_values,w_fields,w_count,w_quirks,w_next)
+block invalid()
+  i_bad:u64 = const() {"value":9223372036854775808}
+  ret(i_bad)
+block done()
+  d_zero:u64 = const() {"value":0}
+  ret(d_zero)
+end
+fn validate(fields:readbuf,psize:u64,usizev:u64) -> (u64) effects(read,trap) entry(start)
+block start(fields:readbuf,psize:u64,usizev:u64)
+  cap:u64 = const() {"value":4096}
+  zero:u64 = const() {"value":0}
+  three:u64 = const() {"value":3}
+  eight:u64 = const() {"value":8}
+  fsize0:usize = buffer.len(fields)
+  fsize:u64 = int.cast(fsize0) {"mode":"wrap"}
+  pcapok:bool = compare.le(psize,cap)
+  ucapok:bool = compare.le(usizev,cap)
+  nonzero:bool = compare.gt(psize,zero)
+  rem:u64 = bit.and(psize,three)
+  aligned:bool = compare.eq(rem,zero)
+  enough:bool = compare.ge(fsize,eight)
+  a:bool = bool.and(pcapok,ucapok)
+  b:bool = bool.and(nonzero,aligned)
+  c:bool = bool.and(a,b)
+  ok:bool = bool.and(c,enough)
+  branch ok header(fields,psize,usizev,fsize) invalid()
+block header(h_fields:readbuf,h_psize:u64,h_usize:u64,h_fsize:u64)
+  h_zero:u64 = const() {"value":0}
+  h_eight:u64 = const() {"value":8}
+  h_64:u64 = const() {"value":64}
+  h_mask:u64 = const() {"value":65535}
+  h_sixteen:u64 = const() {"value":16}
+  h_seven:u64 = const() {"value":7}
+  h_header:u64 = call(h_fields,h_zero,h_eight) {"function":"read_le"}
+  h_count:u64 = bit.and(h_header,h_mask)
+  h_quirks:u64 = int.shr.checked(h_header,h_sixteen)
+  h_goodcount:bool = compare.le(h_count,h_64)
+  h_goodq:bool = compare.le(h_quirks,h_seven)
+  h_m:u64 = int.mul.wrap(h_count,h_eight)
+  h_expected:u64 = int.add.wrap(h_m,h_eight)
+  h_goodlen:bool = compare.eq(h_expected,h_fsize)
+  h_pbits:u64 = int.mul.wrap(h_psize,h_eight)
+  h_b:bool = bool.and(h_goodcount,h_goodq)
+  h_ok:bool = bool.and(h_b,h_goodlen)
+  branch h_ok loop(h_fields,h_pbits,h_usize,h_header,h_count,h_zero,h_zero,h_zero,h_zero) invalid()
+block loop(l_fields:readbuf,l_pbits:u64,l_usize:u64,l_header:u64,l_count:u64,l_i:u64,l_prev_start:u64,l_prev_end:u64,l_dir:u64)
+  l_more:bool = compare.lt(l_i,l_count)
+  branch l_more record(l_fields,l_pbits,l_usize,l_header,l_count,l_i,l_prev_start,l_prev_end,l_dir) done(l_header)
+block record(r_fields:readbuf,r_pbits:u64,r_usize:u64,r_header:u64,r_count:u64,r_i:u64,r_prev_start:u64,r_prev_end:u64,r_dir:u64)
+  r_one:u64 = const() {"value":1}
+  r_two:u64 = const() {"value":2}
+  r_four:u64 = const() {"value":4}
+  r_eight:u64 = const() {"value":8}
+  r_sixteen:u64 = const() {"value":16}
+  r_thirtytwo:u64 = const() {"value":32}
+  r_fortyeight:u64 = const() {"value":48}
+  r_mask:u64 = const() {"value":65535}
+  r_zero:u64 = const() {"value":0}
+  r_offset0:u64 = int.mul.wrap(r_i,r_eight)
+  r_at:u64 = int.add.wrap(r_offset0,r_eight)
+  r_rec:u64 = call(r_fields,r_at,r_eight) {"function":"read_le"}
+  r_start:u64 = bit.and(r_rec,r_mask)
+  r_s1:u64 = int.shr.checked(r_rec,r_sixteen)
+  r_end:u64 = bit.and(r_s1,r_mask)
+  r_s2:u64 = int.shr.checked(r_rec,r_thirtytwo)
+  r_off:u64 = bit.and(r_s2,r_mask)
+  r_size:u64 = int.shr.checked(r_rec,r_fortyeight)
+  r_order:bool = compare.ge(r_start,r_end)
+  r_in:bool = compare.lt(r_start,r_pbits)
+  r_size1:bool = compare.eq(r_size,r_one)
+  r_size2:bool = compare.eq(r_size,r_two)
+  r_size4:bool = compare.eq(r_size,r_four)
+  r_size8:bool = compare.eq(r_size,r_eight)
+  r_sizes1:bool = bool.or(r_size1,r_size2)
+  r_sizes2:bool = bool.or(r_size4,r_size8)
+  r_sizes:bool = bool.or(r_sizes1,r_sizes2)
+  r_diff:u64 = int.sub.wrap(r_start,r_end)
+  r_bits:u64 = int.mul.wrap(r_size,r_eight)
+  r_width:bool = compare.lt(r_diff,r_bits)
+  r_bound:u64 = int.add.wrap(r_off,r_size)
+  r_fits:bool = compare.le(r_bound,r_usize)
+  r_a:bool = bool.and(r_order,r_in)
+  r_b:bool = bool.and(r_sizes,r_width)
+  r_c:bool = bool.and(r_a,r_b)
+  r_ok:bool = bool.and(r_c,r_fits)
+  branch r_ok relation(r_fields,r_pbits,r_usize,r_header,r_count,r_i,r_prev_start,r_prev_end,r_dir,r_start,r_end) invalid()
+block relation(t_fields:readbuf,t_pbits:u64,t_usize:u64,t_header:u64,t_count:u64,t_i:u64,t_prev_start:u64,t_prev_end:u64,t_dir:u64,t_start:u64,t_end:u64)
+  t_zero:u64 = const() {"value":0}
+  t_first:bool = compare.eq(t_i,t_zero)
+  branch t_first next(t_fields,t_pbits,t_usize,t_header,t_count,t_i,t_start,t_end,t_zero) ordered(t_fields,t_pbits,t_usize,t_header,t_count,t_i,t_prev_start,t_prev_end,t_dir,t_start,t_end)
+block ordered(o_fields:readbuf,o_pbits:u64,o_usize:u64,o_header:u64,o_count:u64,o_i:u64,o_prev_start:u64,o_prev_end:u64,o_dir:u64,o_start:u64,o_end:u64)
+  o_zero:u64 = const() {"value":0}
+  o_one:u64 = const() {"value":1}
+  o_two:u64 = const() {"value":2}
+  o_asc:bool = compare.gt(o_end,o_prev_start)
+  o_desc:bool = compare.lt(o_start,o_prev_end)
+  o_disjoint:bool = bool.or(o_asc,o_desc)
+  o_newdir:u64 = select(o_asc,o_one,o_two)
+  o_emptydir:bool = compare.eq(o_dir,o_zero)
+  o_samedir:bool = compare.eq(o_dir,o_newdir)
+  o_di:bool = bool.or(o_emptydir,o_samedir)
+  o_ok:bool = bool.and(o_disjoint,o_di)
+  branch o_ok next(o_fields,o_pbits,o_usize,o_header,o_count,o_i,o_start,o_end,o_newdir) invalid()
+block next(n_fields:readbuf,n_pbits:u64,n_usize:u64,n_header:u64,n_count:u64,n_i:u64,n_start:u64,n_end:u64,n_dir:u64)
+  n_one:u64 = const() {"value":1}
+  n_next:u64 = int.add.wrap(n_i,n_one)
+  jump loop(n_fields,n_pbits,n_usize,n_header,n_count,n_next,n_start,n_end,n_dir)
+block invalid()
+  i_bad:u64 = const() {"value":9223372036854775808}
+  ret(i_bad)
+block done(d_header:u64)
+  ret(d_header)
+end
+fn read_le(input:readbuf,offset:u64,size:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64,size:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(input,offset,size,zero,zero)
+block loop(l_input:readbuf,l_off:u64,l_size:u64,l_i:u64,l_acc:u64)
+  l_more:bool = compare.lt(l_i,l_size)
+  branch l_more take(l_input,l_off,l_size,l_i,l_acc) done(l_acc)
+block take(t_input:readbuf,t_off:u64,t_size:u64,t_i:u64,t_acc:u64)
+  t_eight:u64 = const() {"value":8}
+  t_one:u64 = const() {"value":1}
+  t_at0:u64 = int.add.wrap(t_off,t_i)
+  t_at:usize = int.cast(t_at0) {"mode":"wrap"}
+  t_raw:u8 = buffer.load(t_input,t_at)
+  t_byte:u64 = int.cast(t_raw) {"mode":"wrap"}
+  t_shift:u64 = int.mul.wrap(t_i,t_eight)
+  t_part:u64 = int.shl.checked(t_byte,t_shift)
+  t_acc2:u64 = bit.or(t_acc,t_part)
+  t_next:u64 = int.add.wrap(t_i,t_one)
+  jump loop(t_input,t_off,t_size,t_next,t_acc2)
+block done(d_acc:u64)
+  ret(d_acc)
+end
+fn write_le(output:mutbuf,offset:u64,size:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,size:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(output,offset,size,value,zero)
+block loop(l_output:mutbuf,l_off:u64,l_size:u64,l_value:u64,l_i:u64)
+  l_more:bool = compare.lt(l_i,l_size)
+  branch l_more put(l_output,l_off,l_size,l_value,l_i) done()
+block put(p_output:mutbuf,p_off:u64,p_size:u64,p_value:u64,p_i:u64)
+  p_eight:u64 = const() {"value":8}
+  p_one:u64 = const() {"value":1}
+  p_at0:u64 = int.add.wrap(p_off,p_i)
+  p_at:usize = int.cast(p_at0) {"mode":"wrap"}
+  p_shift:u64 = int.mul.wrap(p_i,p_eight)
+  p_part:u64 = int.shr.checked(p_value,p_shift)
+  p_byte:u8 = int.cast(p_part) {"mode":"wrap"}
+  _ = buffer.store(p_output,p_at,p_byte)
+  p_next:u64 = int.add.wrap(p_i,p_one)
+  jump loop(p_output,p_off,p_size,p_value,p_next)
+block done()
+  d_zero:u64 = const() {"value":0}
+  ret(d_zero)
+end
+fn read_bits(input:readbuf,startbit:u64,endbit:u64,quirks:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,startbit:u64,endbit:u64,quirks:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  size0:usize = buffer.len(input)
+  size:u64 = int.cast(size0) {"mode":"wrap"}
+  diff:u64 = int.sub.wrap(startbit,endbit)
+  width:u64 = int.add.wrap(diff,one)
+  jump walk(input,size,endbit,width,quirks,zero,zero)
+block walk(l_input:readbuf,l_size:u64,l_end:u64,l_width:u64,l_quirks:u64,l_i:u64,l_acc:u64)
+  l_more:bool = compare.lt(l_i,l_width)
+  branch l_more take(l_input,l_size,l_end,l_width,l_quirks,l_i,l_acc) done(l_acc)
+block take(t_input:readbuf,t_size:u64,t_end:u64,t_width:u64,t_quirks:u64,t_i:u64,t_acc:u64)
+  t_one:u64 = const() {"value":1}
+  t_three:u64 = const() {"value":3}
+  t_logical:u64 = int.add.wrap(t_end,t_i)
+  t_box:u64 = int.shr.checked(t_logical,t_three)
+  t_addr0:u64 = call(t_box,t_size,t_quirks) {"function":"box_addr"}
+  t_bit:u64 = call(t_logical,t_quirks) {"function":"physical_bit"}
+  t_addr:usize = int.cast(t_addr0) {"mode":"wrap"}
+  t_byte8:u8 = buffer.load(t_input,t_addr)
+  t_byte:u64 = int.cast(t_byte8) {"mode":"wrap"}
+  t_shift:u64 = int.shr.checked(t_byte,t_bit)
+  t_extract:u64 = bit.and(t_shift,t_one)
+  t_pos:u64 = int.shl.checked(t_extract,t_i)
+  t_nextacc:u64 = bit.or(t_acc,t_pos)
+  t_next:u64 = int.add.wrap(t_i,t_one)
+  jump walk(t_input,t_size,t_end,t_width,t_quirks,t_next,t_nextacc)
+block done(d_acc:u64)
+  ret(d_acc)
+end
+fn box_addr(box:u64,size:u64,quirks:u64) -> (u64) effects(trap) entry(start)
+block start(box:u64,size:u64,quirks:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  group:u64 = int.shr.checked(box,two)
+  front:u64 = int.mul.wrap(group,four)
+  next:u64 = int.add.wrap(group,one)
+  nextbytes:u64 = int.mul.wrap(next,four)
+  back:u64 = int.sub.wrap(size,nextbytes)
+  lsw_bit:u64 = bit.and(quirks,four)
+  lsw:bool = compare.ne(lsw_bit,zero)
+  offset:u64 = select(lsw,front,back)
+  remain:u64 = int.sub.wrap(size,offset)
+  short:bool = compare.lt(remain,four)
+  group_size:u64 = select(short,remain,four)
+  inner:u64 = int.sub.wrap(box,front)
+  tail0:u64 = int.sub.wrap(group_size,inner)
+  tail:u64 = int.sub.wrap(tail0,one)
+  le_bit:u64 = bit.and(quirks,two)
+  little:bool = compare.ne(le_bit,zero)
+  chosen:u64 = select(little,inner,tail)
+  result:u64 = int.add.wrap(offset,chosen)
+  ret(result)
+end
+fn physical_bit(logical:u64,quirks:u64) -> (u64) effects(trap) entry(start)
+block start(logical:u64,quirks:u64)
+  one:u64 = const() {"value":1}
+  seven:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  bit:u64 = bit.and(logical,seven)
+  reverse:u64 = int.sub.wrap(seven,bit)
+  flag:u64 = bit.and(quirks,one)
+  right:bool = compare.ne(flag,zero)
+  result:u64 = select(right,reverse,bit)
+  ret(result)
+end
