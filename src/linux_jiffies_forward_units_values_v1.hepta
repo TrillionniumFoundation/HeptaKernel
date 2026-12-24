@@ -1,0 +1,345 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_jiffies_to_msecs32_copied_value_v1,native_linux_jiffies_to_msecs64_copied_value_v1,native_linux_jiffies_to_usecs32_copied_value_v1,native_linux_jiffies_to_usecs64_copied_value_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_jiffies_to_msecs32_copied_value_v1(hz:u64,j:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(hz:u64,j:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  wmask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(j,wmask)
+  modeok:bool = compare.le(mode,one)
+  branch modeok test0(hz,word,mode) invalid()
+block test0(hz0:u64,j0:u64,m0:u64)
+  hz_const0:u64 = const() {"value":100}
+  match0:bool = compare.eq(hz0,hz_const0)
+  branch match0 case0(j0,m0) test1(hz0,j0,m0)
+block case0(cj0:u64,cm0:u64)
+  factor0:u64 = const() {"value":10}
+  jump multiply(cj0,cm0,factor0)
+block test1(hz1:u64,j1:u64,m1:u64)
+  hz_const1:u64 = const() {"value":250}
+  match1:bool = compare.eq(hz1,hz_const1)
+  branch match1 case1(j1,m1) test2(hz1,j1,m1)
+block case1(cj1:u64,cm1:u64)
+  factor1:u64 = const() {"value":4}
+  jump multiply(cj1,cm1,factor1)
+block test2(hz2:u64,j2:u64,m2:u64)
+  hz_const2:u64 = const() {"value":300}
+  match2:bool = compare.eq(hz2,hz_const2)
+  branch match2 case2(j2,m2) test3(hz2,j2,m2)
+block case2(cj2:u64,cm2:u64)
+  mul2:u64 = const() {"value":3579139414}
+  shr2:u64 = const() {"value":30}
+  adj2:u64 = const() {"value":1073741823}
+  jump reciprocal(cj2,cm2,mul2,shr2,adj2)
+block test3(hz3:u64,j3:u64,m3:u64)
+  hz_const3:u64 = const() {"value":1000}
+  match3:bool = compare.eq(hz3,hz_const3)
+  branch match3 case3(j3,m3) test4(hz3,j3,m3)
+block case3(cj3:u64,cm3:u64)
+  factor3:u64 = const() {"value":1}
+  jump multiply(cj3,cm3,factor3)
+block test4(hz4:u64,j4:u64,m4:u64)
+  hz_const4:u64 = const() {"value":1024}
+  match4:bool = compare.eq(hz4,hz_const4)
+  branch match4 case4(j4,m4) test5(hz4,j4,m4)
+block case4(cj4:u64,cm4:u64)
+  mul4:u64 = const() {"value":4194304000}
+  shr4:u64 = const() {"value":32}
+  adj4:u64 = const() {"value":4294967295}
+  jump reciprocal(cj4,cm4,mul4,shr4,adj4)
+block test5(hz5:u64,j5:u64,m5:u64)
+  hz_const5:u64 = const() {"value":2000}
+  match5:bool = compare.eq(hz5,hz_const5)
+  branch match5 case5(j5,m5) invalid()
+block case5(cj5:u64,cm5:u64)
+  den5:u64 = const() {"value":2}
+  bias5:u64 = const() {"value":1}
+  jump ceiling(cj5,cm5,den5,bias5)
+block multiply(mj:u64,mm:u64,mf:u64)
+  mz:u64 = const() {"value":0}
+  mc:bool = compare.eq(mm,mz)
+  branch mc valid() mulcalc(mj,mf)
+block mulcalc(vj:u64,vf:u64)
+  prod:u64 = int.mul.wrap(vj,vf)
+  jump result(prod)
+block ceiling(aj:u64,am:u64,ad:u64,ab:u64)
+  az:u64 = const() {"value":0}
+  ac:bool = compare.eq(am,az)
+  branch ac valid() ceilcalc(aj,ad,ab)
+block ceilcalc(bj:u64,bd:u64,bb:u64)
+  xsum:u64 = int.add.wrap(bj,bb)
+  xmask:u64 = const() {"value":4294967295}
+  xnum:u64 = bit.and(xsum,xmask)
+  xval:u64 = call(xnum,bd) {"function":"native_linux_div64_u64_scalar_v1"}
+  jump result(xval)
+block reciprocal(rj:u64,rm:u64,rf:u64,rs:u64,ra:u64)
+  rz:u64 = const() {"value":0}
+  rc:bool = compare.eq(rm,rz)
+  branch rc valid() recipcalc(rj,rf,rs,ra)
+block recipcalc(pj:u64,pf:u64,ps:u64,pa:u64)
+  rp:u64 = int.mul.wrap(pj,pf)
+  rn:u64 = int.add.wrap(rp,pa)
+  rv:u64 = int.shr.checked(rn,ps)
+  jump result(rv)
+block result(raw:u64)
+  outmask:u64 = const() {"value":4294967295}
+  final:u64 = bit.and(raw,outmask)
+  ret(final)
+block valid()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn native_linux_jiffies_to_msecs64_copied_value_v1(hz:u64,j:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(hz:u64,j:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  wmask:u64 = const() {"value":18446744073709551615}
+  word:u64 = bit.and(j,wmask)
+  modeok:bool = compare.le(mode,one)
+  branch modeok test0(hz,word,mode) invalid()
+block test0(hz0:u64,j0:u64,m0:u64)
+  hz_const0:u64 = const() {"value":100}
+  match0:bool = compare.eq(hz0,hz_const0)
+  branch match0 case0(j0,m0) test1(hz0,j0,m0)
+block case0(cj0:u64,cm0:u64)
+  factor0:u64 = const() {"value":10}
+  jump multiply(cj0,cm0,factor0)
+block test1(hz1:u64,j1:u64,m1:u64)
+  hz_const1:u64 = const() {"value":250}
+  match1:bool = compare.eq(hz1,hz_const1)
+  branch match1 case1(j1,m1) test2(hz1,j1,m1)
+block case1(cj1:u64,cm1:u64)
+  factor1:u64 = const() {"value":4}
+  jump multiply(cj1,cm1,factor1)
+block test2(hz2:u64,j2:u64,m2:u64)
+  hz_const2:u64 = const() {"value":300}
+  match2:bool = compare.eq(hz2,hz_const2)
+  branch match2 case2(j2,m2) test3(hz2,j2,m2)
+block case2(cj2:u64,cm2:u64)
+  num2:u64 = const() {"value":10}
+  den2:u64 = const() {"value":3}
+  adj2:u64 = const() {"value":2}
+  jump rational(cj2,cm2,num2,den2,adj2)
+block test3(hz3:u64,j3:u64,m3:u64)
+  hz_const3:u64 = const() {"value":1000}
+  match3:bool = compare.eq(hz3,hz_const3)
+  branch match3 case3(j3,m3) test4(hz3,j3,m3)
+block case3(cj3:u64,cm3:u64)
+  factor3:u64 = const() {"value":1}
+  jump multiply(cj3,cm3,factor3)
+block test4(hz4:u64,j4:u64,m4:u64)
+  hz_const4:u64 = const() {"value":1024}
+  match4:bool = compare.eq(hz4,hz_const4)
+  branch match4 case4(j4,m4) test5(hz4,j4,m4)
+block case4(cj4:u64,cm4:u64)
+  num4:u64 = const() {"value":125}
+  den4:u64 = const() {"value":128}
+  adj4:u64 = const() {"value":127}
+  jump rational(cj4,cm4,num4,den4,adj4)
+block test5(hz5:u64,j5:u64,m5:u64)
+  hz_const5:u64 = const() {"value":2000}
+  match5:bool = compare.eq(hz5,hz_const5)
+  branch match5 case5(j5,m5) invalid()
+block case5(cj5:u64,cm5:u64)
+  den5:u64 = const() {"value":2}
+  bias5:u64 = const() {"value":1}
+  jump ceiling(cj5,cm5,den5,bias5)
+block multiply(mj:u64,mm:u64,mf:u64)
+  mz:u64 = const() {"value":0}
+  mc:bool = compare.eq(mm,mz)
+  branch mc valid() mulcalc(mj,mf)
+block mulcalc(vj:u64,vf:u64)
+  prod:u64 = int.mul.wrap(vj,vf)
+  jump result(prod)
+block ceiling(aj:u64,am:u64,ad:u64,ab:u64)
+  az:u64 = const() {"value":0}
+  ac:bool = compare.eq(am,az)
+  branch ac valid() ceilcalc(aj,ad,ab)
+block ceilcalc(bj:u64,bd:u64,bb:u64)
+  xsum:u64 = int.add.wrap(bj,bb)
+  xmask:u64 = const() {"value":18446744073709551615}
+  xnum:u64 = bit.and(xsum,xmask)
+  xval:u64 = call(xnum,bd) {"function":"native_linux_div64_u64_scalar_v1"}
+  jump result(xval)
+block rational(qj:u64,qm:u64,qn:u64,qd:u64,qa:u64)
+  qz:u64 = const() {"value":0}
+  qc:bool = compare.eq(qm,qz)
+  branch qc valid() ratcalc(qj,qn,qd,qa)
+block ratcalc(uj:u64,un:u64,ud:u64,ua:u64)
+  up:u64 = int.mul.wrap(uj,un)
+  us:u64 = int.add.wrap(up,ua)
+  ur:u64 = call(us,ud) {"function":"native_linux_div64_u64_scalar_v1"}
+  jump result(ur)
+block result(raw:u64)
+  outmask:u64 = const() {"value":4294967295}
+  final:u64 = bit.and(raw,outmask)
+  ret(final)
+block valid()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn native_linux_jiffies_to_usecs32_copied_value_v1(hz:u64,j:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(hz:u64,j:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  wmask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(j,wmask)
+  modeok:bool = compare.le(mode,one)
+  branch modeok test0(hz,word,mode) invalid()
+block test0(hz0:u64,j0:u64,m0:u64)
+  hz_const0:u64 = const() {"value":100}
+  match0:bool = compare.eq(hz0,hz_const0)
+  branch match0 case0(j0,m0) test1(hz0,j0,m0)
+block case0(cj0:u64,cm0:u64)
+  factor0:u64 = const() {"value":10000}
+  jump multiply(cj0,cm0,factor0)
+block test1(hz1:u64,j1:u64,m1:u64)
+  hz_const1:u64 = const() {"value":250}
+  match1:bool = compare.eq(hz1,hz_const1)
+  branch match1 case1(j1,m1) test2(hz1,j1,m1)
+block case1(cj1:u64,cm1:u64)
+  factor1:u64 = const() {"value":4000}
+  jump multiply(cj1,cm1,factor1)
+block test2(hz2:u64,j2:u64,m2:u64)
+  hz_const2:u64 = const() {"value":300}
+  match2:bool = compare.eq(hz2,hz_const2)
+  branch match2 case2(j2,m2) test3(hz2,j2,m2)
+block case2(cj2:u64,cm2:u64)
+  mul2:u64 = const() {"value":3495253334}
+  shr2:u64 = const() {"value":20}
+  adj2:u64 = const() {"value":0}
+  jump reciprocal(cj2,cm2,mul2,shr2,adj2)
+block test3(hz3:u64,j3:u64,m3:u64)
+  hz_const3:u64 = const() {"value":1000}
+  match3:bool = compare.eq(hz3,hz_const3)
+  branch match3 case3(j3,m3) test4(hz3,j3,m3)
+block case3(cj3:u64,cm3:u64)
+  factor3:u64 = const() {"value":1000}
+  jump multiply(cj3,cm3,factor3)
+block test4(hz4:u64,j4:u64,m4:u64)
+  hz_const4:u64 = const() {"value":1024}
+  match4:bool = compare.eq(hz4,hz_const4)
+  branch match4 case4(j4,m4) test5(hz4,j4,m4)
+block case4(cj4:u64,cm4:u64)
+  mul4:u64 = const() {"value":4096000000}
+  shr4:u64 = const() {"value":22}
+  adj4:u64 = const() {"value":0}
+  jump reciprocal(cj4,cm4,mul4,shr4,adj4)
+block test5(hz5:u64,j5:u64,m5:u64)
+  hz_const5:u64 = const() {"value":2000}
+  match5:bool = compare.eq(hz5,hz_const5)
+  branch match5 case5(j5,m5) invalid()
+block case5(cj5:u64,cm5:u64)
+  factor5:u64 = const() {"value":500}
+  jump multiply(cj5,cm5,factor5)
+block multiply(mj:u64,mm:u64,mf:u64)
+  mz:u64 = const() {"value":0}
+  mc:bool = compare.eq(mm,mz)
+  branch mc valid() mulcalc(mj,mf)
+block mulcalc(vj:u64,vf:u64)
+  prod:u64 = int.mul.wrap(vj,vf)
+  jump result(prod)
+block reciprocal(rj:u64,rm:u64,rf:u64,rs:u64,ra:u64)
+  rz:u64 = const() {"value":0}
+  rc:bool = compare.eq(rm,rz)
+  branch rc valid() recipcalc(rj,rf,rs,ra)
+block recipcalc(pj:u64,pf:u64,ps:u64,pa:u64)
+  rp:u64 = int.mul.wrap(pj,pf)
+  rn:u64 = int.add.wrap(rp,pa)
+  rv:u64 = int.shr.checked(rn,ps)
+  jump result(rv)
+block result(raw:u64)
+  outmask:u64 = const() {"value":4294967295}
+  final:u64 = bit.and(raw,outmask)
+  ret(final)
+block valid()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn native_linux_jiffies_to_usecs64_copied_value_v1(hz:u64,j:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(hz:u64,j:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  wmask:u64 = const() {"value":18446744073709551615}
+  word:u64 = bit.and(j,wmask)
+  modeok:bool = compare.le(mode,one)
+  branch modeok test0(hz,word,mode) invalid()
+block test0(hz0:u64,j0:u64,m0:u64)
+  hz_const0:u64 = const() {"value":100}
+  match0:bool = compare.eq(hz0,hz_const0)
+  branch match0 case0(j0,m0) test1(hz0,j0,m0)
+block case0(cj0:u64,cm0:u64)
+  factor0:u64 = const() {"value":10000}
+  jump multiply(cj0,cm0,factor0)
+block test1(hz1:u64,j1:u64,m1:u64)
+  hz_const1:u64 = const() {"value":250}
+  match1:bool = compare.eq(hz1,hz_const1)
+  branch match1 case1(j1,m1) test2(hz1,j1,m1)
+block case1(cj1:u64,cm1:u64)
+  factor1:u64 = const() {"value":4000}
+  jump multiply(cj1,cm1,factor1)
+block test2(hz2:u64,j2:u64,m2:u64)
+  hz_const2:u64 = const() {"value":300}
+  match2:bool = compare.eq(hz2,hz_const2)
+  branch match2 case2(j2,m2) test3(hz2,j2,m2)
+block case2(cj2:u64,cm2:u64)
+  num2:u64 = const() {"value":10000}
+  den2:u64 = const() {"value":3}
+  adj2:u64 = const() {"value":0}
+  jump rational(cj2,cm2,num2,den2,adj2)
+block test3(hz3:u64,j3:u64,m3:u64)
+  hz_const3:u64 = const() {"value":1000}
+  match3:bool = compare.eq(hz3,hz_const3)
+  branch match3 case3(j3,m3) test4(hz3,j3,m3)
+block case3(cj3:u64,cm3:u64)
+  factor3:u64 = const() {"value":1000}
+  jump multiply(cj3,cm3,factor3)
+block test4(hz4:u64,j4:u64,m4:u64)
+  hz_const4:u64 = const() {"value":1024}
+  match4:bool = compare.eq(hz4,hz_const4)
+  branch match4 case4(j4,m4) test5(hz4,j4,m4)
+block case4(cj4:u64,cm4:u64)
+  num4:u64 = const() {"value":15625}
+  den4:u64 = const() {"value":16}
+  adj4:u64 = const() {"value":0}
+  jump rational(cj4,cm4,num4,den4,adj4)
+block test5(hz5:u64,j5:u64,m5:u64)
+  hz_const5:u64 = const() {"value":2000}
+  match5:bool = compare.eq(hz5,hz_const5)
+  branch match5 case5(j5,m5) invalid()
+block case5(cj5:u64,cm5:u64)
+  factor5:u64 = const() {"value":500}
+  jump multiply(cj5,cm5,factor5)
+block multiply(mj:u64,mm:u64,mf:u64)
+  mz:u64 = const() {"value":0}
+  mc:bool = compare.eq(mm,mz)
+  branch mc valid() mulcalc(mj,mf)
+block mulcalc(vj:u64,vf:u64)
+  prod:u64 = int.mul.wrap(vj,vf)
+  jump result(prod)
+block rational(qj:u64,qm:u64,qn:u64,qd:u64,qa:u64)
+  qz:u64 = const() {"value":0}
+  qc:bool = compare.eq(qm,qz)
+  branch qc valid() ratcalc(qj,qn,qd,qa)
+block ratcalc(uj:u64,un:u64,ud:u64,ua:u64)
+  up:u64 = int.mul.wrap(uj,un)
+  us:u64 = int.add.wrap(up,ua)
+  ur:u64 = call(us,ud) {"function":"native_linux_div64_u64_scalar_v1"}
+  jump result(ur)
+block result(raw:u64)
+  outmask:u64 = const() {"value":4294967295}
+  final:u64 = bit.and(raw,outmask)
+  ret(final)
+block valid()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
