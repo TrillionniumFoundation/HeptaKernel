@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## GCD ordinary adapter: actual SOURCE16 and full input preservation
+
+The exact private adapter run `1a2a77ccd8c-d253-1a9db` passed all 16 methods in 1.651 seconds. All 47 input bytes and modes, four loaded project modules and 47 functional read paths match the actual PREP. The original 35 SOURCE20 files remain unchanged; twelve new adapter, fixture and guide paths are published.
+
+The full 14,880 pair corpus retains 7,216 gcd32 cases, 7,664 gcd64 cases and 166 duplicate vectors. Source controls passed 112 fixed literals, 83 refusals and 600 domain observations, including complete unsigned 64-bit results and two scalar arguments. The private fixture preserves the current shared25 strict observer and GuardedRoot; the live shared runner is unchanged. SOURCE20, typed VM, compiler, decoder, gate, library load, native call and guest counters are zero for this qualification.
+
+[Root review](../validation/native-linux-gcd-v1-20261223/native-adapter-source-r1/root-final-review.json), [exact row map](../validation/native-linux-gcd-v1-20261223/native-adapter-source-r1/root-row-map.json), [actual report](../validation/native-linux-gcd-v1-20261223/native-adapter-source-r1/report.json) and [complete original process records](../validation/native-linux-gcd-v1-20261223/native-adapter-source-r1/process-records.json) retain all 19 files and 24 version-bound pages, including 13 durables and the explicit empty stdin. The three small original JSONL streams are archived. The 2,257,239-byte synthetic observations stream remains explicitly pending full transfer; no computed hash is represented as an archived blob.
+
+No family, syscall, broad gate, inventory-complete or full-rewrite status is promoted. Ordinary native qualification and later shared integration remain separate work.
+
 ## LCM original SOURCE20 raw streams: complete lossless preservation
 
 All six original LCM SOURCE20 R2 streams are now preserved:71,739,698 bytes and96,567 lines. The three larger streams account for71,456,137 original bytes/96,344 lines; the original archive job compressed them to2,159,848 bytes and verified every byte by full decompression, SHA256, length and newline count. Their34 complete fixed-version binary pages and three actual whole XZ Git objects are retained. The three smaller JSONL files remain the previously published original byte strings.

@@ -1,0 +1,261 @@
+{
+  "schema": "heptakernel.gcd-native-adapter-prepare-whole-inverse.v1",
+  "status": "UNEXECUTED_CANDIDATE",
+  "parent_identity": {
+    "bytes": 34219,
+    "sha256": "fa538179fe779dbeab2c2290f837acaa7ade8e8928ab6fad599dc5cd7c67b143",
+    "git_blob": "380d03d97b2a6c3afb55a5b2e333de1ea936a11e"
+  },
+  "current_identity": {
+    "bytes": 34499,
+    "sha256": "7a5b9743f08e1ec6c8a1fc553b299fa5f53d5d31b4bfaec5885bc422221f0e03",
+    "git_blob": "5f69a26c3292428b56afc8214f62f7954c7ee6fc"
+  },
+  "edits": [
+    {
+      "label": "retain complete35 original source tree",
+      "position": 5341,
+      "count": 1,
+      "old": "    expected_original = {row[\"path\"]: {k: row[k] for k in FIELDS} for row in payload[\"original_files\"]}\n    require(len(expected_original) == len(payload[\"original_files\"]) == 34, \"exact34 unique original rows\")\n    before = inventory(original)\n    require(before == expected_original, \"complete original source tree\")\n    replacements = {row[\"path\"]: row for row in payload[\"new_files\"] if row[\"path\"] in before}\n    require(not replacements, \"all34 core files are unchanged; no replacement is admitted\")\n",
+      "new": "    expected_original = {row[\"path\"]: {k: row[k] for k in FIELDS} for row in payload[\"original_files\"]}\n    require(len(expected_original) == len(payload[\"original_files\"]) == 35, \"exact35 unique original rows\")\n    before = inventory(original)\n    require(before == expected_original, \"complete original source tree\")\n    replacements = {row[\"path\"]: row for row in payload[\"new_files\"] if row[\"path\"] in before}\n    require(not replacements, \"all35 core files are unchanged; no replacement is admitted\")\n"
+    },
+    {
+      "label": "twelve new independent paths",
+      "position": 5984,
+      "count": 1,
+      "old": "    require(len({row[\"path\"] for row in payload[\"new_files\"]}) == len(payload[\"new_files\"]) == 13,\n            \"exact13 staged insertions:12 new candidates plus1 published donor\")\n",
+      "new": "    require(len({row[\"path\"] for row in payload[\"new_files\"]}) == len(payload[\"new_files\"]) == 12,\n            \"exact12 new candidate paths; no original source replacements\")\n"
+    },
+    {
+      "label": "fresh preparation output",
+      "position": 6818,
+      "count": 1,
+      "old": "    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r2\"",
+      "new": "    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r1\""
+    },
+    {
+      "label": "all35 original retained measurement",
+      "position": 8473,
+      "count": 1,
+      "old": "            \"all34 original bytes and modes retained\")",
+      "new": "            \"all35 original bytes and modes retained\")"
+    },
+    {
+      "label": "four gcd modules and16 declared controls",
+      "position": 9739,
+      "count": 1,
+      "old": "    test_path = \"tests/test_linux_int_sqrt_native_cases.py\"\n    pending, closure = [test_path], set()\n    while pending:\n        path = pending.pop()\n        if path not in closure:\n            closure.add(path)\n            pending.extend(edges[path])\n    modules = {Path(p).stem: p for p in sorted(closure)}\n    require(set(modules) == {\"test_linux_int_sqrt_native_cases\",\n            \"linux_int_sqrt_native_cases\",\n            \"linux_int_sqrt_v1_cases\",\n            \"linux_int_sqrt_v1_reference\"}, \"exact four functional modules\")\n    require(len(trees) == 7, \"exact seven source ASTs; only four functional modules\")\n    cls = [n for n in trees[test_path].body if isinstance(n, ast.ClassDef) and\n           n.name == \"IntSqrtNativeAdapterTests\"]\n    require(len(cls) == 1, \"one control class\")\n    methods = [n.name for n in cls[0].body if isinstance(n, ast.FunctionDef) and n.name.startswith(\"test_\")]\n    require(len(methods) == len(set(methods)) == 16, \"sixteen distinct scalar adapter data/ABI controls\")\n",
+      "new": "    test_path = \"tests/test_linux_gcd_native_cases.py\"\n    pending, closure = [test_path], set()\n    while pending:\n        path = pending.pop()\n        if path not in closure:\n            closure.add(path)\n            pending.extend(edges[path])\n    modules = {Path(p).stem: p for p in sorted(closure)}\n    require(set(modules) == {\"test_linux_gcd_native_cases\",\n            \"linux_gcd_native_cases\",\n            \"linux_gcd_v1_cases\",\n            \"linux_gcd_v1_reference\"}, \"exact four functional modules\")\n    require(len(trees) == 7, \"exact seven source ASTs; only four functional modules\")\n    cls = [n for n in trees[test_path].body if isinstance(n, ast.ClassDef) and\n           n.name == \"GcdNativeAdapterTests\"]\n    require(len(cls) == 1, \"one control class\")\n    methods = [n.name for n in cls[0].body if isinstance(n, ast.FunctionDef) and n.name.startswith(\"test_\")]\n    require(len(methods) == len(set(methods)) == 16, \"sixteen distinct scalar adapter data/ABI controls\")\n"
+    },
+    {
+      "label": "35 originals sixfixtures and26authorpins",
+      "position": 10896,
+      "count": 1,
+      "old": "    author_path = \"tools/author_linux_int_sqrt_v1.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    adapter_path = \"tests/linux_int_sqrt_native_cases.py\"\n    adapter_pins = literal(trees[adapter_path], \"AUTHOR_DATA_PINS\")\n    require(type(frozen) is dict and frozen == before and len(frozen) == 34,\n            \"exact complete original34 data identity mapping\")\n    require(type(fixture_pins) is dict and len(fixture_pins) == 7,\n            \"seven whole parent/private/donor data fixtures\")\n    require(type(declared) is list and len(declared) == len(set(declared)) == 47\n            and set(declared) == set(staged), \"exact47 source-control declaration\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 25 and adapter_pins == pins,\n            \"complete identical25 author/adapter data pins\")\n",
+      "new": "    author_path = \"tools/author_linux_gcd_v1.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    adapter_path = \"tests/linux_gcd_native_cases.py\"\n    adapter_pins = literal(trees[adapter_path], \"AUTHOR_DATA_PINS\")\n    require(type(frozen) is dict and frozen == before and len(frozen) == 35,\n            \"exact complete original35 data identity mapping\")\n    require(type(fixture_pins) is dict and len(fixture_pins) == 6,\n            \"six whole parent/private data fixtures\")\n    require(type(declared) is list and len(declared) == len(set(declared)) == 47\n            and set(declared) == set(staged), \"exact47 source-control declaration\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 26 and adapter_pins == pins,\n            \"complete identical26 author/adapter data pins\")\n"
+    },
+    {
+      "label": "gcd fixture namespace",
+      "position": 12172,
+      "count": 1,
+      "old": "    fixture = \"tests/fixtures/linux_int_sqrt_native_adapter/\"",
+      "new": "    fixture = \"tests/fixtures/linux_gcd_native_adapter/\""
+    },
+    {
+      "label": "gcd source-lock path",
+      "position": 12636,
+      "count": 1,
+      "old": "    lock_path = \"compatibility/native-linux-int-sqrt-v1-linux-source-lock.json\"",
+      "new": "    lock_path = \"compatibility/native-linux-gcd-v1-linux-source-lock.json\""
+    },
+    {
+      "label": "gcd complete ABI read",
+      "position": 12786,
+      "count": 1,
+      "old": "    abi = json.loads(stable(root / \"compatibility/native-linux-int-sqrt-v1-abi.json\")[0])",
+      "new": "    abi = json.loads(stable(root / \"compatibility/native-linux-gcd-v1-abi.json\")[0])"
+    },
+    {
+      "label": "eighteen explicit Linux paths",
+      "position": 13161,
+      "count": 1,
+      "old": "    require(type(lock[\"files\"]) is list and len(lock[\"files\"]) == 17,\n            \"seventeen explicit Linux source-lock rows\")\n",
+      "new": "    require(type(lock[\"files\"]) is list and len(lock[\"files\"]) == 18,\n            \"eighteen explicit Linux source-lock rows\")\n"
+    },
+    {
+      "label": "gcd complete source bytes",
+      "position": 13738,
+      "count": 1,
+      "old": "    source_raw = stable(root / \"src/linux_int_sqrt_v1.hepta\")[0]",
+      "new": "    source_raw = stable(root / \"src/linux_gcd_v1.hepta\")[0]"
+    },
+    {
+      "label": "two exact gcd exports",
+      "position": 13968,
+      "count": 1,
+      "old": "    names = [\"native_linux_int_sqrt\" + str(width) + \"_v1\" for width in (32, 64)]",
+      "new": "    names = [\"native_linux_gcd\" + str(width) + \"_v1\" for width in (32, 64)]"
+    },
+    {
+      "label": "two raw words per export and complete14880 corpus",
+      "position": 14564,
+      "count": 1,
+      "old": "    for row in abi[\"exports\"]:\n        require(row[\"parameter_codes\"] == [1] and row[\"result\"] == \"u64\" and\n                row[\"result_code\"] == row[\"scalar_register_words\"] == row[\"metadata_contract\"] == 1\n                and row[\"effect_mask\"] == 8, \"fixed raw-u64 square-root/trap-effect signature\")\n    require(literal(trees[adapter_path], \"PLANNED_ALIGNMENTS\") == (0,) and\n            literal(trees[adapter_path], \"EXPECTED_TOTAL\") == 15362,\n            \"single scalar pass over complete original corpus\")\n",
+      "new": "    for row in abi[\"exports\"]:\n        require(row[\"parameter_codes\"] == [1, 1] and row[\"result\"] == \"u64\" and\n                row[\"result_code\"] == row[\"metadata_contract\"] == 1\n                and row[\"scalar_register_words\"] == 2\n                and row[\"effect_mask\"] == 8, \"fixed two-raw-u64 GCD/trap-effect signature\")\n    require(literal(trees[adapter_path], \"PLANNED_ALIGNMENTS\") == (0,) and\n            literal(trees[adapter_path], \"EXPECTED_TOTAL\") == 14880,\n            \"single scalar pass over complete original corpus\")\n"
+    },
+    {
+      "label": "current shared25 private parent and unchanged strict observer",
+      "position": 15443,
+      "count": 1,
+      "old": "    require(identity(native_parent.encode(), 0o644)[\"git_blob\"] ==\n            \"5b3cfed0879095ee570e2cafd629322562af6d92\" and\n            identity(native_candidate.encode(), 0o644)[\"git_blob\"] ==\n            \"39279143bfcb764fead6b715b29403c025683360\",\n            \"complete fixed shared23 parent and independent private candidate identities\")\n    require(len(native_proof[\"edits\"]) == 5, \"three private registration/data changes plus strict encoded-argument and roots-list validation\")\n    strict_donor_path = \"tests/fixtures/linux_hweight_native_adapter/native-candidate.py.txt\"\n    strict_donor = stable(root / strict_donor_path)[0].decode()\n    require(identity(strict_donor.encode(), 0o644)[\"git_blob\"] ==\n            \"12bd4bf45aa9c22c8f0d71d792487c415872399d\",\n            \"whole published Hweight R3 strict-validator donor retained as data\")\n",
+      "new": "    require(identity(native_parent.encode(), 0o644)[\"git_blob\"] ==\n            \"d27f800650dd034e4e6888026b83e18863344709\" and\n            identity(native_candidate.encode(), 0o644)[\"git_blob\"] ==\n            \"415852751ea8bff942835bc53716c40197fb526c\",\n            \"complete fixed shared25 parent and independent private candidate identities\")\n    require(len(native_proof[\"edits\"]) == 3, \"three private registration/data changes only\")\n    strict_donor_path = fixture + \"native-parent.py.txt\"\n    strict_donor = native_parent\n    require(identity(strict_donor.encode(), 0o644)[\"git_blob\"] ==\n            \"d27f800650dd034e4e6888026b83e18863344709\",\n            \"whole published shared25 strict-validator parent retained as data\")\n"
+    },
+    {
+      "label": "exact new16 control bytes",
+      "position": 16608,
+      "count": 1,
+      "old": "    require(controls_identity[\"git_blob\"] == \"725dac531ae32e602edfdc62fa570db273447db5\",",
+      "new": "    require(controls_identity[\"git_blob\"] == \"ff78223cfc394ff437ec32f152da45faf41e51cf\","
+    },
+    {
+      "label": "explicitly adapted sixteen methods instead of false inherited equality",
+      "position": 18348,
+      "count": 1,
+      "old": "    unchanged_methods = (\n        \"test_05_invalid_word_tuple_entry_and_output_carriers_are_refused\",\n        \"test_06_original_row_mutations_counts_and_labels_refused\",\n        \"test_08_observer_raw_result_and_scalar_protocol_mutations_rejected\")\n",
+      "new": "    unchanged_methods = ()\n"
+    },
+    {
+      "label": "actual parent and current control classes",
+      "position": 18427,
+      "count": 1,
+      "old": "    for text, class_name in ((controls_parent, \"HweightNativeAdapterTests\"),\n                             (controls_current, \"IntSqrtNativeAdapterTests\")):",
+      "new": "    for text, class_name in ((controls_parent, \"IntSqrtNativeAdapterTests\"),\n                             (controls_current, \"GcdNativeAdapterTests\")):"
+    },
+    {
+      "label": "record all16 complete method adaptations",
+      "position": 19325,
+      "count": 1,
+      "old": "    require(all(control_methods[0][name] == control_methods[1][name] for name in unchanged_methods),\n            \"three entire unchanged generic methods retained\")\n",
+      "new": "    parent_method_names = [name for name in control_methods[0] if name.startswith(\"test_\")]\n    current_method_names = [name for name in control_methods[1] if name.startswith(\"test_\")]\n    require(len(parent_method_names) == len(current_method_names) == 16 and\n            current_method_names == methods, \"complete ordered sixteen parent/current methods\")\n    adapted_method_pairs = []\n    for index, (parent_name, current_name) in enumerate(zip(parent_method_names, current_method_names)):\n        prefix = \"test_\" + str(index + 1).zfill(2) + \"_\"\n        require(parent_name.startswith(prefix) and current_name.startswith(prefix),\n                \"explicit method-to-method derivation\")\n        same = control_methods[0][parent_name] == control_methods[1][current_name]\n        require(not same, \"all sixteen methods have explicit gcd adaptations\")\n        adapted_method_pairs.append({\"parent\": parent_name, \"current\": current_name,\n                                     \"whole_body_equal\": same})\n"
+    },
+    {
+      "label": "37 native functions and full strict validator unchanged",
+      "position": 20821,
+      "count": 1,
+      "old": "    require(native_changed == [\"source_paths\", \"validate_observation\"] and len(native_functions_before) == 38,\n            \"only source_paths and strict data validation change;36 entire bodies retained\")\n    require(native_functions_after[\"validate_observation\"] == functions(strict_donor)[\"validate_observation\"],\n            \"complete actual Hweight R3 strict observer reused without a new validator\")\n",
+      "new": "    require(native_changed == [\"source_paths\"] and len(native_functions_before) == 38,\n            \"only source_paths changes;37 entire function bodies retained\")\n    require(native_functions_after[\"validate_observation\"] == functions(strict_donor)[\"validate_observation\"],\n            \"complete published shared25 strict observer retained unchanged\")\n"
+    },
+    {
+      "label": "112 actual LITERALS pairs with exact integer carriers",
+      "position": 21802,
+      "count": 1,
+      "old": "    literal_path = \"tests/fixtures/linux_int_sqrt_v1/literals.py.txt\"\n    literal_raw, literal_identity = stable(root / literal_path)\n    literal_tree = ast.parse(literal_raw, filename=str(root / literal_path))\n    literal_rows = literal(literal_tree, \"LITERAL_GOLDENS\")\n    require(type(literal_rows) is tuple and len(literal_rows) == 96,\n            \"exact96 fixed LITERAL_GOLDENS rows\")\n    literal_labels, literal_entry_counts = set(), {name: 0 for name in names}\n    for row in literal_rows:\n        require(type(row) is tuple and len(row) == 4, \"four-field literal tuple\")\n        label, entry, word, expected = row\n        require(type(label) is str and label and label not in literal_labels and\n                type(entry) is str and entry in literal_entry_counts and\n                type(word) is int and 0 <= word < (1 << 64) and\n                type(expected) is int and 0 <= expected < (1 << 32),\n                \"exact literal labels, entries and integer word/result carriers\")\n        literal_labels.add(label)\n        literal_entry_counts[entry] += 1\n    require(all(count == 48 for count in literal_entry_counts.values()),\n            \"two complete48-row literal export groups\")\n",
+      "new": "    literal_path = \"tests/fixtures/linux_gcd_v1/literals.py.txt\"\n    literal_raw, literal_identity = stable(root / literal_path)\n    literal_tree = ast.parse(literal_raw, filename=str(root / literal_path))\n    literal_rows = literal(literal_tree, \"LITERALS\")\n    require(type(literal_rows) is tuple and len(literal_rows) == 112,\n            \"exact112 fixed LITERALS rows\")\n    literal_entry_counts = {name: 0 for name in names}\n    for row in literal_rows:\n        require(type(row) is tuple and len(row) == 4, \"four-field literal tuple\")\n        entry, left, right, expected = row\n        require(type(entry) is str and entry in literal_entry_counts and\n                type(left) is int and 0 <= left < (1 << 64) and\n                type(right) is int and 0 <= right < (1 << 64) and\n                type(expected) is int and 0 <= expected < (1 << (32 if entry == names[0] else 64)),\n                \"exact entries and both integer word/result carriers\")\n        literal_entry_counts[entry] += 1\n    require(all(count == 56 for count in literal_entry_counts.values()),\n            \"two complete56-row literal export groups\")\n"
+    },
+    {
+      "label": "literal helper requests correct constant",
+      "position": 23717,
+      "count": 1,
+      "old": "            literal_calls[0].args[1].value == \"LITERAL_GOLDENS\",",
+      "new": "            literal_calls[0].args[1].value == \"LITERALS\","
+    },
+    {
+      "label": "all8 extracted native pure functions unchanged",
+      "position": 24437,
+      "count": 1,
+      "old": "    require(all(name in native_functions_before for name in pure_native_names) and\n            [name for name in pure_native_names if native_functions_before[name] != native_functions_after[name]]\n            == [\"validate_observation\"],\n            \"eight explicit pure functions; only strict encoded-argument/roots validator differs\")\n",
+      "new": "    require(all(name in native_functions_before for name in pure_native_names) and\n            all(native_functions_before[name] == native_functions_after[name]\n                for name in pure_native_names),\n            \"eight explicit original pure functions all retained unchanged\")\n"
+    },
+    {
+      "label": "exact7+3+25+7 complete lineage counts",
+      "position": 26240,
+      "count": 1,
+      "old": "    require(len(adapter_positions) == 9 and len(native_positions) == 5 and\n            len(controls_positions) == 20 and len(auditor_positions) == 4,\n            \"exact complete derivation counts\")\n",
+      "new": "    require(len(adapter_positions) == 7 and len(native_positions) == 3 and\n            len(controls_positions) == 25 and len(auditor_positions) == 7,\n            \"exact complete derivation counts\")\n"
+    },
+    {
+      "label": "selection schema",
+      "position": 26619,
+      "count": 1,
+      "old": "\"schema\": \"heptakernel.int-sqrt-adapter-source-selection.v1\"",
+      "new": "\"schema\": \"heptakernel.gcd-adapter-source-selection.v1\""
+    },
+    {
+      "label": "selection fixed private parent",
+      "position": 26885,
+      "count": 1,
+      "old": "        \"fixed_private_native_parent\": \"5b3cfed0879095ee570e2cafd629322562af6d92\",\n        \"base\": str(base), \"root\": str(root),",
+      "new": "        \"fixed_private_native_parent\": \"d27f800650dd034e4e6888026b83e18863344709\",\n        \"base\": str(base), \"root\": str(root),"
+    },
+    {
+      "label": "input manifest schema",
+      "position": 27973,
+      "count": 1,
+      "old": "\"schema\": \"heptakernel.int-sqrt-native-adapter-inputs.v1\"",
+      "new": "\"schema\": \"heptakernel.gcd-native-adapter-inputs.v1\""
+    },
+    {
+      "label": "fresh source output",
+      "position": 28455,
+      "count": 1,
+      "old": "    source_output = base / \"source-controls-r2\"",
+      "new": "    source_output = base / \"source-controls-r1\""
+    },
+    {
+      "label": "new unique source request key",
+      "position": 29238,
+      "count": 1,
+      "old": "\"idempotency_key\": \"kernel-boot-ci-int-sqrt-native-adapter-16-source-controls-r2\"",
+      "new": "\"idempotency_key\": \"kernel-boot-ci-gcd-native-adapter-16-source-controls-r1\""
+    },
+    {
+      "label": "preparation report schema",
+      "position": 29976,
+      "count": 1,
+      "old": "\"schema\": \"heptakernel.int-sqrt-native-adapter-preparation.v1\"",
+      "new": "\"schema\": \"heptakernel.gcd-native-adapter-preparation.v1\""
+    },
+    {
+      "label": "report fixed private parent",
+      "position": 30244,
+      "count": 1,
+      "old": "        \"fixed_private_native_parent\": \"5b3cfed0879095ee570e2cafd629322562af6d92\",\n        \"status\": \"PREPARED\"",
+      "new": "        \"fixed_private_native_parent\": \"d27f800650dd034e4e6888026b83e18863344709\",\n        \"status\": \"PREPARED\""
+    },
+    {
+      "label": "report actual literal declaration",
+      "position": 31323,
+      "count": 1,
+      "old": "\"declaration\": \"LITERAL_GOLDENS\", \"rows\": len(literal_rows)",
+      "new": "\"declaration\": \"LITERALS\", \"rows\": len(literal_rows)"
+    },
+    {
+      "label": "honest complete16 method lineage",
+      "position": 31937,
+      "count": 1,
+      "old": "\"independent_controls_parentage\": \"Complete actual Hweight R3 parent restored by20 whole edits: original19 plus the R2 literal-name correction; all16 R1 method bodies are retained. Original int_sqrt source20 and typed interpreter stay data only.\"",
+      "new": "\"independent_controls_parentage\": \"Complete actual int_sqrt R2 controls restored by25 whole edits; all16 methods are explicitly adapted to gcd and are new qualification. Original gcd source20 and typed interpreter stay data only.\""
+    },
+    {
+      "label": "old parent suites remain unexecuted",
+      "position": 32512,
+      "count": 1,
+      "old": "\"old_hweight_source_or_adapter_suite_executions\": 0",
+      "new": "\"old_int_sqrt_source_or_adapter_suite_executions\": 0"
+    },
+    {
+      "label": "all16 explicit method changes in report",
+      "position": 32566,
+      "count": 1,
+      "old": "        \"complete_generic_control_methods_unchanged\": list(unchanged_methods),",
+      "new": "        \"complete_generic_control_methods_unchanged\": list(unchanged_methods),\n        \"explicit_adapted_control_methods\": adapted_method_pairs,"
+    },
+    {
+      "label": "all12 inserted paths are new",
+      "position": 32872,
+      "count": 1,
+      "old": "\"new_candidate_path_count\": 12, \"retained_existing_donor_path_count\": 1",
+      "new": "\"new_candidate_path_count\": 12, \"retained_existing_donor_path_count\": 0"
+    }
+  ]
+}
