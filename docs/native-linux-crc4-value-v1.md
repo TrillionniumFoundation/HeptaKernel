@@ -1,0 +1,5 @@
+# Ordinary abstract CRC4 integers
+
+Linux original CRC4 accepts supplied seed, integer and bit count. Its unsigned shift permits counts 0..63 only; when count is positive the first table lookup requires seed 0..15. At count zero every raw u8 seed is valid and unchanged. The checked HIA export uses a u64 result, returns 256 outside the original defined domain, and preserves ignored high bits and four-bit rounding on defined inputs. The sentinel is an explicit trial adapter contract, not original C behavior.
+
+Original source excerpts and identities are locked. 152,160 defined rows (1,024 zero width raw seed cases, 116,406 high bits ignored), original C O0/O2/fatal UBSan and independent GF(2) long division match both cold HIA builds. 564 invalid-domain rows are refused in both native builds without invoking undefined original C. Three compiled same-symbol mutations independently fail. No actual device/communication, data buffer, security decision, kernel state, production or Linux replacement.
