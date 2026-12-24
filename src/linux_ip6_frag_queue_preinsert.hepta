@@ -1,0 +1,194 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn linux_ip6_frag_queue_preinsert(req:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(req:readbuf,reply:mutbuf,state:mutbuf)
+  n:usize = buffer.len(req)
+  cap:usize = buffer.len(reply)
+  nine:usize = const() {"value":11}
+  twenty:usize = const() {"value":20}
+  in_ok:bool = compare.eq(n,nine)
+  out_ok:bool = compare.le(twenty,cap)
+  valid:bool = bool.and(in_ok,out_ok)
+  branch valid decode(req,reply) invalid()
+block decode(p:readbuf,r:mutbuf)
+  a0:usize = const() {"value":0}
+  a1:usize = const() {"value":1}
+  a2:usize = const() {"value":2}
+  a3:usize = const() {"value":3}
+  a4:usize = const() {"value":4}
+  a5:usize = const() {"value":5}
+  a6:usize = const() {"value":6}
+  a7:usize = const() {"value":7}
+  a8:usize = const() {"value":8}
+  a9:usize = const() {"value":9}
+  a10:usize = const() {"value":10}
+  b0:u8 = buffer.load(p,a0)
+  b1:u8 = buffer.load(p,a1)
+  b2:u8 = buffer.load(p,a2)
+  b3:u8 = buffer.load(p,a3)
+  b4:u8 = buffer.load(p,a4)
+  b5:u8 = buffer.load(p,a5)
+  b6:u8 = buffer.load(p,a6)
+  b7:u8 = buffer.load(p,a7)
+  b8:u8 = buffer.load(p,a8)
+  b9:u8 = buffer.load(p,a9)
+  flags:u8 = buffer.load(p,a10)
+  payload:u64 = call(b0,b1) {"function":"le16"}
+  posl:u64 = call(b2,b3) {"function":"le16"}
+  posh:u64 = call(b4,b5) {"function":"le16"}
+  shift:u64 = const() {"value":16}
+  upper:u64 = int.shl.checked(posh,shift)
+  pos:u64 = bit.or(posl,upper)
+  frag:u64 = call(b7,b6) {"function":"le16"}
+  len:u64 = call(b8,b9) {"function":"le16"}
+  min:u64 = const() {"value":40}
+  max:u64 = const() {"value":65564}
+  align:u64 = const() {"value":3}
+  masked:u64 = bit.and(pos,align)
+  zero:u64 = const() {"value":0}
+  aligned:bool = compare.eq(masked,zero)
+  lo:bool = compare.le(min,pos)
+  hi:bool = compare.le(pos,max)
+  extent:bool = bool.and(lo,hi)
+  shape:bool = bool.and(extent,aligned)
+  branch shape complete(r,payload,pos,frag,len,flags) invalid()
+block complete(cr:mutbuf,cp:u64,cpos:u64,cfrag:u64,clen:u64,cf:u8)
+  maskc:u8 = const() {"value":4}
+  cc:u8 = bit.and(cf,maskc)
+  cz:u8 = const() {"value":0}
+  done:bool = compare.ne(cc,cz)
+  branch done complete_fail(cr,clen,cf) calc(cr,cp,cpos,cfrag,clen,cf)
+block complete_fail(fr:mutbuf,fl:u64,ff:u8)
+  sentinel:u64 = const() {"value":4294967295}
+  fz:u64 = const() {"value":0}
+  fkill:u8 = const() {"value":0}
+  ffree:u8 = const() {"value":1}
+  enoent:u32 = const() {"value":4294967294}
+  result:u32 = call(fr,sentinel,sentinel,fl,ff,fz,fkill,ffree,enoent) {"function":"emit"}
+  ret(result)
+block calc(ar:mutbuf,ap:u64,apos:u64,afrag:u64,alen:u64,af:u8)
+  maskf:u64 = const() {"value":65528}
+  offset:u64 = bit.and(afrag,maskf)
+  delta:u64 = const() {"value":32}
+  overhead:u64 = int.sub.wrap(apos,delta)
+  data:u64 = int.sub.wrap(ap,overhead)
+  end:u64 = int.add.wrap(offset,data)
+  maxplen:u64 = const() {"value":65535}
+  fits:bool = compare.le(end,maxplen)
+  branch fits mf_check(ar,offset,end,afrag,alen,af) too_large(ar,offset,end,apos,alen,af)
+block too_large(lr:mutbuf,loff:u64,lend:u64,lpos:u64,ll:u64,lf:u8)
+  l2:u64 = const() {"value":2}
+  prob:u64 = int.add.wrap(lpos,l2)
+  jump problem(lr,loff,lend,ll,lf,prob)
+block mf_check(mr:mutbuf,moff:u64,mend:u64,mfrag:u64,ml:u64,mf:u8)
+  m1:u64 = const() {"value":1}
+  mm:u64 = bit.and(mfrag,m1)
+  mz:u64 = const() {"value":0}
+  finalfrag:bool = compare.eq(mm,mz)
+  branch finalfrag last(mr,moff,mend,ml,mf) nonlast(mr,moff,mend,ml,mf)
+block last(zr:mutbuf,zoff:u64,zend:u64,zl:u64,zf:u8)
+  z2:u8 = const() {"value":2}
+  prior:u8 = bit.and(zf,z2)
+  zzero:u8 = const() {"value":0}
+  haslast:bool = compare.ne(prior,zzero)
+  less:bool = compare.lt(zend,zl)
+  different:bool = compare.ne(zend,zl)
+  conflict:bool = bool.and(haslast,different)
+  bad:bool = bool.or(less,conflict)
+  newflags:u8 = bit.or(zf,z2)
+  branch bad discard(zr,zoff,zend,zl,zf) nonempty(zr,zoff,zend,zend,newflags)
+block nonlast(nr:mutbuf,noff:u64,nend:u64,nl:u64,nf:u8)
+  n7:u64 = const() {"value":7}
+  low:u64 = bit.and(nend,n7)
+  nzero:u64 = const() {"value":0}
+  rounded:bool = compare.eq(low,nzero)
+  branch rounded nonlast_extent(nr,noff,nend,nl,nf) unaligned(nr,noff,nend,nl,nf)
+block unaligned(ur:mutbuf,uoff:u64,uend:u64,ul:u64,uf:u8)
+  four:u64 = const() {"value":4}
+  jump problem(ur,uoff,uend,ul,uf,four)
+block nonlast_extent(xr:mutbuf,xoff:u64,xend:u64,xl:u64,xf:u8)
+  x2:u8 = const() {"value":2}
+  lastf:u8 = bit.and(xf,x2)
+  xz:u8 = const() {"value":0}
+  lastset:bool = compare.ne(lastf,xz)
+  beyond:bool = compare.lt(xl,xend)
+  conflict2:bool = bool.and(lastset,beyond)
+  newlen:u64 = select(beyond,xend,xl)
+  branch conflict2 discard(xr,xoff,xend,xl,xf) nonempty(xr,xoff,xend,newlen,xf)
+block nonempty(er:mutbuf,eoff:u64,eend:u64,el:u64,ef:u8)
+  empty:bool = compare.eq(eoff,eend)
+  branch empty discard(er,eoff,eend,el,ef) accepted(er,eoff,eend,el,ef)
+block accepted(or:mutbuf,ooff:u64,oend:u64,ol:u64,of:u8)
+  oz:u64 = const() {"value":0}
+  o0:u8 = const() {"value":0}
+  pass:u32 = const() {"value":0}
+  rr:u32 = call(or,ooff,oend,ol,of,oz,o0,o0,pass) {"function":"emit"}
+  ret(rr)
+block discard(dr:mutbuf,doff:u64,dend:u64,dl:u64,df:u8)
+  dz:u64 = const() {"value":0}
+  d1:u8 = const() {"value":1}
+  de:u32 = const() {"value":4294967274}
+  dresult:u32 = call(dr,doff,dend,dl,df,dz,d1,d1,de) {"function":"emit"}
+  ret(dresult)
+block problem(pr:mutbuf,poff:u64,pe:u64,pll:u64,pf:u8,pp:u64)
+  p1:u8 = const() {"value":1}
+  p0:u8 = const() {"value":0}
+  pbad:u32 = const() {"value":4294967295}
+  presult:u32 = call(pr,poff,pe,pll,pf,pp,p1,p0,pbad) {"function":"emit"}
+  ret(presult)
+block invalid()
+  abi:u32 = const() {"value":4294967222}
+  ret(abi)
+end
+fn emit(out:mutbuf,off:u64,end:u64,len:u64,flags:u8,prob:u64,kill:u8,free:u8,code:u32) -> (u32) effects(write,trap) entry(start)
+block start(out:mutbuf,off:u64,end:u64,len:u64,flags:u8,prob:u64,kill:u8,free:u8,code:u32)
+  z:usize = const() {"value":0}
+  a4:usize = const() {"value":4}
+  a8:usize = const() {"value":8}
+  a12:usize = const() {"value":12}
+  a13:usize = const() {"value":13}
+  a14:usize = const() {"value":14}
+  a15:usize = const() {"value":15}
+  a16:usize = const() {"value":16}
+  zero:u8 = const() {"value":0}
+  w0:u32 = call(out,z,off) {"function":"write32"}
+  w1:u32 = call(out,a4,end) {"function":"write32"}
+  w2:u32 = call(out,a8,len) {"function":"write32"}
+  _ = buffer.store(out,a12,flags)
+  _ = buffer.store(out,a13,kill)
+  _ = buffer.store(out,a14,free)
+  _ = buffer.store(out,a15,zero)
+  w3:u32 = call(out,a16,prob) {"function":"write32"}
+  ret(code)
+end
+fn le16(lo:u8,hi:u8) -> (u64) effects(trap) entry(start)
+block start(lo:u8,hi:u8)
+  l:u64 = int.cast(lo) {"mode":"wrap"}
+  h:u64 = int.cast(hi) {"mode":"wrap"}
+  sh:u64 = const() {"value":8}
+  hi2:u64 = int.shl.checked(h,sh)
+  out:u64 = bit.or(l,hi2)
+  ret(out)
+end
+fn write16(out:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(out:mutbuf,at:usize,value:u64)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,one)
+  sh:u64 = const() {"value":8}
+  high:u64 = int.shr.checked(value,sh)
+  lo:u8 = int.cast(value) {"mode":"wrap"}
+  hi:u8 = int.cast(high) {"mode":"wrap"}
+  _ = buffer.store(out,at,lo)
+  _ = buffer.store(out,next,hi)
+  z:u32 = const() {"value":0}
+  ret(z)
+end
+fn write32(out:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(out:mutbuf,at:usize,value:u64)
+  two:usize = const() {"value":2}
+  next:usize = int.add.wrap(at,two)
+  shift:u64 = const() {"value":16}
+  hi:u64 = int.shr.checked(value,shift)
+  a:u32 = call(out,at,value) {"function":"write16"}
+  b:u32 = call(out,next,hi) {"function":"write16"}
+  ret(b)
+end
