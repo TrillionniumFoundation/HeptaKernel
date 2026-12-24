@@ -1,0 +1,87 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_kstrtobool_v1)
+fn native_linux_kstrtobool_v1(captured:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,output:mutbuf)
+  output_size:usize = buffer.len(output)
+  output_exact:usize = const() {"value":1}
+  output_valid:bool = compare.eq(output_size,output_exact)
+  branch output_valid check_capture(captured,output) invalid()
+block check_capture(cc_input:readbuf,cc_output:mutbuf)
+  cc_size:usize = buffer.len(cc_input)
+  cc_zero:usize = const() {"value":0}
+  cc_nonempty:bool = compare.gt(cc_size,cc_zero)
+  branch cc_nonempty first(cc_input,cc_output) invalid()
+block first(fi_input:readbuf,fi_output:mutbuf)
+  fi_index:usize = const() {"value":0}
+  fi_byte:u8 = buffer.load(fi_input,fi_index)
+  fi_char:u64 = int.cast(fi_byte) {"mode":"wrap"}
+  fi_one:u64 = const() {"value":49}
+  fi_is_one:bool = compare.eq(fi_char,fi_one)
+  branch fi_is_one true_result(fi_output) digit_zero(fi_input,fi_output,fi_char)
+block digit_zero(dz_input:readbuf,dz_output:mutbuf,dz_char:u64)
+  dz_zero:u64 = const() {"value":48}
+  dz_is_zero:bool = compare.eq(dz_char,dz_zero)
+  branch dz_is_zero false_result(dz_output) fold(dz_input,dz_output,dz_char)
+block fold(fo_input:readbuf,fo_output:mutbuf,fo_char:u64)
+  fo_case_bit:u64 = const() {"value":32}
+  fo_lower:u64 = bit.or(fo_char,fo_case_bit)
+  fo_e:u64 = const() {"value":101}
+  fo_is_e:bool = compare.eq(fo_lower,fo_e)
+  branch fo_is_e true_result(fo_output) check_y(fo_input,fo_output,fo_lower)
+block check_y(cy_input:readbuf,cy_output:mutbuf,cy_char:u64)
+  cy_y:u64 = const() {"value":121}
+  cy_is_y:bool = compare.eq(cy_char,cy_y)
+  branch cy_is_y true_result(cy_output) check_t(cy_input,cy_output,cy_char)
+block check_t(ct_input:readbuf,ct_output:mutbuf,ct_char:u64)
+  ct_t:u64 = const() {"value":116}
+  ct_is_t:bool = compare.eq(ct_char,ct_t)
+  branch ct_is_t true_result(ct_output) check_d(ct_input,ct_output,ct_char)
+block check_d(cd_input:readbuf,cd_output:mutbuf,cd_char:u64)
+  cd_d:u64 = const() {"value":100}
+  cd_is_d:bool = compare.eq(cd_char,cd_d)
+  branch cd_is_d false_result(cd_output) check_n(cd_input,cd_output,cd_char)
+block check_n(cn_input:readbuf,cn_output:mutbuf,cn_char:u64)
+  cn_n:u64 = const() {"value":110}
+  cn_is_n:bool = compare.eq(cn_char,cn_n)
+  branch cn_is_n false_result(cn_output) check_f(cn_input,cn_output,cn_char)
+block check_f(cf_input:readbuf,cf_output:mutbuf,cf_char:u64)
+  cf_f:u64 = const() {"value":102}
+  cf_is_f:bool = compare.eq(cf_char,cf_f)
+  branch cf_is_f false_result(cf_output) check_o(cf_input,cf_output,cf_char)
+block check_o(co_input:readbuf,co_output:mutbuf,co_char:u64)
+  co_o:u64 = const() {"value":111}
+  co_is_o:bool = compare.eq(co_char,co_o)
+  branch co_is_o second_extent(co_input,co_output) invalid()
+block second_extent(se_input:readbuf,se_output:mutbuf)
+  se_size:usize = buffer.len(se_input)
+  se_minimum:usize = const() {"value":2}
+  se_present:bool = compare.ge(se_size,se_minimum)
+  branch se_present second(se_input,se_output) invalid()
+block second(sc_input:readbuf,sc_output:mutbuf)
+  sc_index:usize = const() {"value":1}
+  sc_byte:u8 = buffer.load(sc_input,sc_index)
+  sc_char:u64 = int.cast(sc_byte) {"mode":"wrap"}
+  sc_case_bit:u64 = const() {"value":32}
+  sc_lower:u64 = bit.or(sc_char,sc_case_bit)
+  sc_n:u64 = const() {"value":110}
+  sc_is_n:bool = compare.eq(sc_lower,sc_n)
+  branch sc_is_n true_result(sc_output) check_second_f(sc_output,sc_lower)
+block check_second_f(sf_output:mutbuf,sf_char:u64)
+  sf_f:u64 = const() {"value":102}
+  sf_is_f:bool = compare.eq(sf_char,sf_f)
+  branch sf_is_f false_result(sf_output) invalid()
+block true_result(tr_output:mutbuf)
+  tr_byte:u8 = const() {"value":1}
+  jump publish(tr_output,tr_byte)
+block false_result(fr_output:mutbuf)
+  fr_byte:u8 = const() {"value":0}
+  jump publish(fr_output,fr_byte)
+block publish(pu_output:mutbuf,pu_byte:u8)
+  pu_index:usize = const() {"value":0}
+  _ = buffer.store(pu_output,pu_index,pu_byte)
+  pu_success:u64 = const() {"value":0}
+  ret(pu_success)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end

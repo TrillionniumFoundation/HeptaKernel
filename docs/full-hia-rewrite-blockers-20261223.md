@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Boolean string conversion: actual ordinary native closure
+
+The frozen `kstrtobool` native campaign passes all four stages. It records 528,416 actual returned calls over 66,052 cases and eight offsets, followed by 528,416 saved rechecks. The complete text binding is 4,008 bytes and 74,093,008 input/output/guard bytes were compared. All 52 durable process files and 28 BUILD artifacts are retained. The HOST raw streams total 585,613,752 bytes and remain transfer-pending. See [the original four-stage evidence](../validation/native-linux-kstrtobool-v1-20261223/ordinary-native-r1/README.md) and [root's full review](../validation/native-linux-kstrtobool-v1-20261223/ordinary-native-r1/root-final-review.json). This is a leaf increment; all existing source-family, syscall and system-gate statuses remain unchanged.
+
 ## Shared signed64 and two-export32 integration: 25 components, SOURCE256 passed
 
 The shared ordinary native registry, launcher source lists, Make targets and CI matrix now include `kstrtoll` and `kstrto32`, bringing the configured component count from23 to25. The current shared observer also enforces exact JSON argument/result/container types. **The fresh source/data campaign passed256 controls:232 retained and24 new.** All461 declared source identities matched before and after, all461 saved input snapshots and actual read paths matched, and55 loaded project modules matched their declared files. The five live-file changes have complete41-edit forward/reverse evidence; the entire461-file tested tuple is verified in the final tree.
