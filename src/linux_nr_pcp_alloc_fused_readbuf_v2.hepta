@@ -1,0 +1,141 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nr_pcp_alloc_fused_readbuf_v2)
+fn native_linux_nr_pcp_alloc_fused_readbuf_v2(start__r:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__r:readbuf)
+  start__len:usize = buffer.len(start__r)
+  start__exact:usize = const() {"value":80}
+  start__ok:bool = compare.eq(start__len,start__exact)
+  branch start__ok decode(start__r) invalid()
+block decode(decode__r:readbuf)
+  decode__o0:usize = const() {"value":0}
+  decode__mode:u64 = call(decode__r,decode__o0) {"function":"read64"}
+  decode__o1:usize = const() {"value":8}
+  decode__old:u64 = call(decode__r,decode__o1) {"function":"read64"}
+  decode__o2:usize = const() {"value":16}
+  decode__min:u64 = call(decode__r,decode__o2) {"function":"read64"}
+  decode__o3:usize = const() {"value":24}
+  decode__max:u64 = call(decode__r,decode__o3) {"function":"read64"}
+  decode__o4:usize = const() {"value":32}
+  decode__base:u64 = call(decode__r,decode__o4) {"function":"read64"}
+  decode__o5:usize = const() {"value":40}
+  decode__count:u64 = call(decode__r,decode__o5) {"function":"read64"}
+  decode__o6:usize = const() {"value":48}
+  decode__order:u64 = call(decode__r,decode__o6) {"function":"read64"}
+  decode__o7:usize = const() {"value":56}
+  decode__factor:u64 = call(decode__r,decode__o7) {"function":"read64"}
+  decode__o8:usize = const() {"value":64}
+  decode__scale:u64 = call(decode__r,decode__o8) {"function":"read64"}
+  decode__o9:usize = const() {"value":72}
+  decode__below:u64 = call(decode__r,decode__o9) {"function":"read64"}
+  decode__imax:u64 = const() {"value":2147483647}
+  decode__byte:u64 = const() {"value":255}
+  decode__one:u64 = const() {"value":1}
+  decode__three:u64 = const() {"value":3}
+  decode__six:u64 = const() {"value":6}
+  decode__ten:u64 = const() {"value":10}
+  decode__v0:u64 = bit.or(decode__old,decode__min)
+  decode__v1:u64 = bit.or(decode__max,decode__base)
+  decode__v2:u64 = bit.or(decode__v0,decode__v1)
+  decode__v3:u64 = bit.or(decode__v2,decode__count)
+  decode__ints:bool = compare.le(decode__v3,decode__imax)
+  decode__mok:bool = compare.le(decode__mode,decode__three)
+  decode__ook:bool = compare.le(decode__order,decode__ten)
+  decode__fok:bool = compare.le(decode__factor,decode__byte)
+  decode__sok:bool = compare.le(decode__scale,decode__six)
+  decode__bok:bool = compare.le(decode__below,decode__one)
+  decode__bounds:bool = compare.le(decode__min,decode__max)
+  decode__a:bool = bool.and(decode__ints,decode__mok)
+  decode__b:bool = bool.and(decode__ook,decode__fok)
+  decode__c:bool = bool.and(decode__sok,decode__bok)
+  decode__ab:bool = bool.and(decode__a,decode__b)
+  decode__cb:bool = bool.and(decode__c,decode__bounds)
+  decode__valid:bool = bool.and(decode__ab,decode__cb)
+  branch decode__valid evaluate(decode__mode,decode__old,decode__min,decode__max,decode__base,decode__count,decode__order,decode__factor,decode__scale,decode__below) invalid()
+block evaluate(mode:u64,old:u64,lo:u64,hi:u64,base:u64,count:u64,order:u64,factor:u64,scale:u64,below:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  thirtyone:u64 = const() {"value":31}
+  imax:u64 = const() {"value":2147483647}
+  small:bool = compare.lt(old,lo)
+  low:u64 = select(small,lo,old)
+  big:bool = compare.gt(low,hi)
+  h:u64 = select(big,hi,low)
+  disabled:bool = compare.lt(h,base)
+  order0:bool = compare.eq(order,z)
+  fvalid:bool = compare.le(factor,thirtyone)
+  safe_factor:u64 = select(fvalid,factor,z)
+  shifted:u64 = int.shl.checked(base,safe_factor)
+  fits:bool = compare.le(shifted,imax)
+  shift_valid:bool = bool.and(fvalid,fits)
+  b:u64 = select(order0,shifted,base)
+  dynamic:bool = compare.ne(lo,hi)
+  above:bool = compare.eq(below,z)
+  grow:bool = bool.and(dynamic,above)
+  sum:u64 = int.add.wrap(h,b)
+  sum_valid:bool = compare.le(sum,imax)
+  within:bool = compare.le(sum,hi)
+  capped:u64 = select(within,sum,hi)
+  newh:u64 = select(grow,capped,h)
+  before:u64 = int.sub.wrap(newh,base)
+  nonnegative:bool = compare.ge(before,count)
+  diff:u64 = int.sub.wrap(before,count)
+  spare:u64 = select(nonnegative,diff,z)
+  over:bool = compare.ge(spare,base)
+  maximum:u64 = select(over,spare,base)
+  batchfit:bool = compare.le(b,maximum)
+  room:bool = compare.lt(factor,scale)
+  eligible:bool = bool.and(batchfit,room)
+  inc:bool = bool.and(order0,eligible)
+  plus:u64 = int.add.wrap(factor,one)
+  fnew:u64 = select(inc,plus,factor)
+  capbatch:u64 = select(batchfit,b,maximum)
+  batch:u64 = select(order0,capbatch,b)
+  large:bool = compare.gt(batch,one)
+  orderbatch:u64 = int.shr.checked(batch,order)
+  floor:bool = compare.lt(orderbatch,two)
+  finalbig:u64 = select(floor,two,orderbatch)
+  result:u64 = select(large,finalbig,batch)
+  finalbatch:u64 = select(disabled,one,result)
+  finalhigh:u64 = select(disabled,h,newh)
+  finalfactor:u64 = select(disabled,factor,fnew)
+  nonzero_order:bool = bool.not(order0)
+  shift_ok:bool = bool.or(nonzero_order,shift_valid)
+  nogrow:bool = bool.not(grow)
+  grow_ok:bool = bool.or(nogrow,sum_valid)
+  reached_ok:bool = bool.and(shift_ok,grow_ok)
+  valid:bool = bool.or(disabled,reached_ok)
+  m0:bool = compare.eq(mode,z)
+  m1:bool = compare.eq(mode,one)
+  m2:bool = compare.eq(mode,two)
+  f_or_status:u64 = select(m2,finalfactor,one)
+  h_or_other:u64 = select(m1,finalhigh,f_or_status)
+  out:u64 = select(m0,finalbatch,h_or_other)
+  inv:u64 = const() {"value":18446744073709551615}
+  answer:u64 = select(valid,out,inv)
+  ret(answer)
+block invalid()
+  invalid__res:u64 = const() {"value":18446744073709551615}
+  ret(invalid__res)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end
