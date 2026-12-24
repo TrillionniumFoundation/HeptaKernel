@@ -1,0 +1,108 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hex2bin_v1,native_linux_bin2hex_v1)
+import native_linux_hex_to_bin_v1(u64) -> (u64) effects(trap)
+import native_linux_hex_byte_pack_v1(mutbuf,u64) -> (u64) effects(write,trap)
+fn native_linux_hex2bin_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  cap:u64 = const() {"value":32768}
+  valid:bool = compare.le(count,cap)
+  branch valid extent(output,input,count) invalid()
+block extent(e_output:mutbuf,e_input:readbuf,e_count:u64)
+  e_two:u64 = const() {"value":2}
+  e_bytes:u64 = int.mul.wrap(e_count,e_two)
+  e_in_len:usize = buffer.len(e_input)
+  e_out_len:usize = buffer.len(e_output)
+  e_in:u64 = int.cast(e_in_len) {"mode":"wrap"}
+  e_out:u64 = int.cast(e_out_len) {"mode":"wrap"}
+  e_in_ok:bool = compare.le(e_bytes,e_in)
+  e_out_ok:bool = compare.le(e_count,e_out)
+  e_valid:bool = bool.and(e_in_ok,e_out_ok)
+  branch e_valid begin(e_output,e_input,e_count) invalid()
+block begin(b_output:mutbuf,b_input:readbuf,b_count:u64)
+  b_first:u64 = const() {"value":0}
+  jump scan(b_output,b_input,b_count,b_first)
+block scan(s_output:mutbuf,s_input:readbuf,s_count:u64,s_index:u64)
+  s_more:bool = compare.lt(s_index,s_count)
+  branch s_more high(s_output,s_input,s_count,s_index) done()
+block high(h_output:mutbuf,h_input:readbuf,h_count:u64,h_index:u64)
+  h_two:u64 = const() {"value":2}
+  h_pos:u64 = int.mul.wrap(h_index,h_two)
+  h_address:usize = int.cast(h_pos) {"mode":"wrap"}
+  h_byte:u8 = buffer.load(h_input,h_address)
+  h_raw:u64 = int.cast(h_byte) {"mode":"wrap"}
+  h_value:u64 = call(h_raw) {"function":"native_linux_hex_to_bin_v1"}
+  h_bad:u64 = const() {"value":18446744073709551615}
+  h_valid:bool = compare.ne(h_value,h_bad)
+  branch h_valid low(h_output,h_input,h_count,h_index,h_pos,h_value) invalid_digit()
+block low(l_output:mutbuf,l_input:readbuf,l_count:u64,l_index:u64,l_pos:u64,l_high:u64)
+  l_one:u64 = const() {"value":1}
+  l_next_pos:u64 = int.add.wrap(l_pos,l_one)
+  l_address:usize = int.cast(l_next_pos) {"mode":"wrap"}
+  l_byte:u8 = buffer.load(l_input,l_address)
+  l_raw:u64 = int.cast(l_byte) {"mode":"wrap"}
+  l_value:u64 = call(l_raw) {"function":"native_linux_hex_to_bin_v1"}
+  l_bad:u64 = const() {"value":18446744073709551615}
+  l_valid:bool = compare.ne(l_value,l_bad)
+  branch l_valid emit(l_output,l_input,l_count,l_index,l_high,l_value) invalid_digit()
+block emit(em_output:mutbuf,em_input:readbuf,em_count:u64,em_index:u64,em_high:u64,em_low:u64)
+  em_four:u64 = const() {"value":4}
+  em_high_bits:u64 = int.shl.checked(em_high,em_four)
+  em_value:u64 = bit.or(em_high_bits,em_low)
+  em_byte:u8 = int.cast(em_value) {"mode":"wrap"}
+  em_address:usize = int.cast(em_index) {"mode":"wrap"}
+  _ = buffer.store(em_output,em_address,em_byte)
+  em_one:u64 = const() {"value":1}
+  em_next:u64 = int.add.wrap(em_index,em_one)
+  jump scan(em_output,em_input,em_count,em_next)
+block done()
+  d_result:u64 = const() {"value":0}
+  ret(d_result)
+block invalid_digit()
+  id_result:u64 = const() {"value":18446744073709551594}
+  ret(id_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn native_linux_bin2hex_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  cap:u64 = const() {"value":32768}
+  valid:bool = compare.le(count,cap)
+  branch valid extent(output,input,count) invalid()
+block extent(e_output:mutbuf,e_input:readbuf,e_count:u64)
+  e_two:u64 = const() {"value":2}
+  e_bytes:u64 = int.mul.wrap(e_count,e_two)
+  e_in_len:usize = buffer.len(e_input)
+  e_out_len:usize = buffer.len(e_output)
+  e_in:u64 = int.cast(e_in_len) {"mode":"wrap"}
+  e_out:u64 = int.cast(e_out_len) {"mode":"wrap"}
+  e_in_ok:bool = compare.le(e_count,e_in)
+  e_out_ok:bool = compare.le(e_bytes,e_out)
+  e_valid:bool = bool.and(e_in_ok,e_out_ok)
+  branch e_valid begin(e_output,e_input,e_count,e_bytes) invalid()
+block begin(b_output:mutbuf,b_input:readbuf,b_count:u64,b_bytes:u64)
+  b_first:u64 = const() {"value":0}
+  jump scan(b_output,b_input,b_count,b_bytes,b_first)
+block scan(s_output:mutbuf,s_input:readbuf,s_count:u64,s_bytes:u64,s_index:u64)
+  s_more:bool = compare.lt(s_index,s_count)
+  branch s_more emit(s_output,s_input,s_count,s_bytes,s_index) done(s_bytes)
+block emit(em_output:mutbuf,em_input:readbuf,em_count:u64,em_bytes:u64,em_index:u64)
+  em_address:usize = int.cast(em_index) {"mode":"wrap"}
+  em_byte:u8 = buffer.load(em_input,em_address)
+  em_value:u64 = int.cast(em_byte) {"mode":"wrap"}
+  em_two:u64 = const() {"value":2}
+  em_one:u64 = const() {"value":1}
+  em_pos:u64 = int.mul.wrap(em_index,em_two)
+  em_start:usize = int.cast(em_pos) {"mode":"wrap"}
+  em_size:usize = const() {"value":2}
+  em_view:mutbuf = borrow.mut_range(em_output,em_start,em_size)
+  em_result:u64 = call(em_view,em_value) {"function":"native_linux_hex_byte_pack_v1"}
+  _ = loan.end(em_view)
+  em_next:u64 = int.add.wrap(em_index,em_one)
+  jump scan(em_output,em_input,em_count,em_bytes,em_next)
+block done(d_bytes:u64)
+  ret(d_bytes)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
