@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+from pathlib import Path
+import sys,unittest,struct
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'tools'))
+import linux_uapi_syscall_inventory as inv
+class MacroContracts(unittest.TestCase):
+    def test_names_functions_and_metadata(self):
+        raw=b'#define __NR_read 0\n#define __X32_SYSCALL_BIT 0x40000000\n#define __NR_example(x) (x)\n#define __ARM_NR_breakpoint 1\n#define __NR3264_stat 79\n#define OTHER 4\n'
+        constants,functions=inv.macro_roster(raw);self.assertEqual(set(constants),{'__NR_read','__X32_SYSCALL_BIT','__ARM_NR_breakpoint','__NR3264_stat'});self.assertIn('__NR_example',functions);self.assertTrue(inv.metadata_name('__X32_SYSCALL_BIT'));self.assertFalse(inv.metadata_name('__NR_read'))
+    def test_duplicate_and_missing_read_refused(self):
+        with self.assertRaisesRegex(ValueError,'duplicate'):
+            inv.macro_roster(b'#define __NR_read 0\n#define __NR_read 1\n')
+        with self.assertRaisesRegex(ValueError,'roster missing'):
+            inv.macro_roster(b'#define __NR_other 1\n')
+    def test_original_table_row_and_compat_fields(self):
+        row=inv.parse_tbl(b'# comment\n512 x32 rt_sigaction compat_sys_rt_sigaction\n')[0]
+        self.assertEqual(row,{'line':2,'number':512,'abi':'x32','name':'rt_sigaction','entry_fields':['compat_sys_rt_sigaction']})
+        with self.assertRaisesRegex(ValueError,'unparsed'):
+            inv.parse_tbl(b'not-an-original-table-row\n')
+    def test_nonelf_or_invalid_section_refused(self):
+        with self.assertRaises(ValueError):inv.section_values(b'not ELF',(62,1,1,1),3)
+        raw=bytearray(64);raw[:4]=b'\x7fELF';raw[4:7]=bytes([2,1,1]);struct.pack_into('<HH',raw,16,1,62)
+        with self.assertRaisesRegex(ValueError,'section table'):inv.section_values(bytes(raw),(62,2,1,1),3)
+if __name__=='__main__':unittest.main()
