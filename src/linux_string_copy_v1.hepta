@@ -1,0 +1,37 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strcpy_v1,native_linux_stpcpy_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+fn native_linux_strcpy_v1(output:mutbuf,input:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf)
+  offset_mode:bool = const() {"value":false}
+  result:u64 = call(output,input,offset_mode) {"function":"string_copy_v1"}
+  ret(result)
+end
+fn native_linux_stpcpy_v1(output:mutbuf,input:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf)
+  offset_mode:bool = const() {"value":true}
+  result:u64 = call(output,input,offset_mode) {"function":"string_copy_v1"}
+  ret(result)
+end
+fn string_copy_v1(output:mutbuf,input:readbuf,offset_mode:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,offset_mode:bool)
+  length:u64 = call(input) {"function":"native_linux_strlen_v1"}
+  invalid_length:u64 = const() {"value":9223372036854775808}
+  valid:bool = compare.ne(length,invalid_length)
+  branch valid copy(output,input,offset_mode,length) invalid()
+block copy(c_output:mutbuf,c_input:readbuf,c_mode:bool,c_length:u64)
+  c_one:u64 = const() {"value":1}
+  c_count:u64 = int.add.wrap(c_length,c_one)
+  c_result:u64 = call(c_output,c_input,c_count) {"function":"native_linux_memcpy_v1"}
+  c_zero:u64 = const() {"value":0}
+  c_success:bool = compare.eq(c_result,c_zero)
+  branch c_success done(c_mode,c_length) invalid()
+block done(d_mode:bool,d_length:u64)
+  d_zero:u64 = const() {"value":0}
+  d_result:u64 = select(d_mode,d_length,d_zero)
+  ret(d_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
