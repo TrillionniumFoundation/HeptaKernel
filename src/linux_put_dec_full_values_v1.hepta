@@ -1,0 +1,91 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_put_dec_full_values_v1,native_linux_put_dec_helper4_values_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+import native_linux_put_dec_reverse_values_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_put_dec_full_values_v1(output:mutbuf,value:u64,width:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64,width:u64)
+  w32:u64 = const() {"value":32}
+  w64:u64 = const() {"value":64}
+  one:u64 = const() {"value":1}
+  is32:bool = compare.eq(width,w32)
+  is64:bool = compare.eq(width,w64)
+  valid:bool = bool.or(is32,is64)
+  branch valid count(output,value,value,is32,one) invalid()
+block count(c_output:mutbuf,c_value:u64,c_rest:u64,c_32:bool,c_len:u64)
+  c_ten:u64 = const() {"value":10}
+  c_more:bool = compare.ge(c_rest,c_ten)
+  branch c_more step(c_output,c_value,c_rest,c_32,c_len) round(c_output,c_value,c_32,c_len)
+block step(s_output:mutbuf,s_value:u64,s_rest:u64,s_32:bool,s_len:u64)
+  s_ten:u32 = const() {"value":10}
+  s_one:u64 = const() {"value":1}
+  s_q:u64 = call(s_rest,s_ten) {"function":"native_linux_div_u64_scalar_v1"}
+  s_len_next:u64 = int.add.wrap(s_len,s_one)
+  jump count(s_output,s_value,s_q,s_32,s_len_next)
+block round(r_output:mutbuf,r_value:u64,r_32:bool,r_logical:u64)
+  r_one:u64 = const() {"value":1}
+  r_nine:u64 = const() {"value":9}
+  r_twelve:u64 = const() {"value":12}
+  r_odd:u64 = bit.and(r_logical,r_one)
+  r_even:u64 = int.add.wrap(r_logical,r_odd)
+  r_large:bool = compare.ge(r_logical,r_nine)
+  r_small:bool = compare.lt(r_logical,r_twelve)
+  r_middle:bool = bool.and(r_large,r_small)
+  r_twelve_needed:bool = bool.and(r_32,r_middle)
+  r_physical:u64 = select(r_twelve_needed,r_twelve,r_even)
+  jump check(r_output,r_value,r_logical,r_physical)
+block check(v_output:mutbuf,v_value:u64,v_logical:u64,v_physical:u64)
+  v_raw:usize = buffer.len(v_output)
+  v_len:u64 = int.cast(v_raw) {"mode":"wrap"}
+  v_max:u64 = const() {"value":32}
+  v_zero:u64 = const() {"value":0}
+  v_fit:bool = compare.le(v_physical,v_len)
+  v_bound:bool = compare.le(v_len,v_max)
+  v_ok:bool = bool.and(v_fit,v_bound)
+  branch v_ok write(v_output,v_value,v_logical,v_physical,v_zero) invalid()
+block write(w_output:mutbuf,w_value:u64,w_logical:u64,w_physical:u64,w_i:u64)
+  w_more:bool = compare.lt(w_i,w_physical)
+  branch w_more digit(w_output,w_value,w_logical,w_physical,w_i) done(w_logical)
+block digit(d_output:mutbuf,d_value:u64,d_logical:u64,d_physical:u64,d_i:u64)
+  d_div:u32 = const() {"value":10}
+  d_ten:u64 = const() {"value":10}
+  d_ascii:u64 = const() {"value":48}
+  d_one:u64 = const() {"value":1}
+  d_quotient:u64 = call(d_value,d_div) {"function":"native_linux_div_u64_scalar_v1"}
+  d_times10:u64 = int.mul.wrap(d_quotient,d_ten)
+  d_rem:u64 = int.sub.wrap(d_value,d_times10)
+  d_byte:u64 = int.add.wrap(d_rem,d_ascii)
+  d_value_byte:u8 = int.cast(d_byte) {"mode":"wrap"}
+  d_addr:usize = int.cast(d_i) {"mode":"wrap"}
+  _ = buffer.store(d_output,d_addr,d_value_byte)
+  d_next:u64 = int.add.wrap(d_i,d_one)
+  jump write(d_output,d_quotient,d_logical,d_physical,d_next)
+block done(result:u64)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_put_dec_helper4_values_v1(output:mutbuf,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64)
+  max:u64 = const() {"value":1125520955}
+  mode:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":10000}
+  magic:u64 = const() {"value":879609303}
+  shift:u64 = const() {"value":43}
+  valid:bool = compare.le(value,max)
+  branch valid calculate(output,value,magic,shift,divisor,mode) invalid()
+block calculate(c_output:mutbuf,c_value:u64,c_magic:u64,c_shift:u64,c_div:u64,c_mode:u64)
+  c_product:u64 = int.mul.wrap(c_value,c_magic)
+  c_quotient:u64 = int.shr.checked(c_product,c_shift)
+  c_chunk:u64 = int.mul.wrap(c_quotient,c_div)
+  c_rem:u64 = int.sub.wrap(c_value,c_chunk)
+  c_rc:u64 = call(c_output,c_rem,c_mode) {"function":"native_linux_put_dec_reverse_values_v1"}
+  c_four:u64 = const() {"value":4}
+  c_ok:bool = compare.eq(c_rc,c_four)
+  branch c_ok done(c_quotient) invalid()
+block done(result:u64)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
