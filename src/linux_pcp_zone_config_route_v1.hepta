@@ -1,0 +1,94 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pcp_config_route_v1)
+import native_linux_pcp_batchsize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_pcp_total_pages_v1(u64,u64,u64,u64,u64) -> (u64) effects(trap)
+import native_linux_pcp_high_value_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_pcp_config_route_v1(start__req:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__req:readbuf)
+  start__len:usize = buffer.len(start__req)
+  start__exact:usize = const() {"value":72}
+  start__ok:bool = compare.eq(start__len,start__exact)
+  branch start__ok decode(start__req) invalid()
+block decode(decode__dr:readbuf)
+  decode__off0:usize = const() {"value":0}
+  decode__mode:u64 = call(decode__dr,decode__off0) {"function":"read64"}
+  decode__off1:usize = const() {"value":8}
+  decode__mmu:u64 = call(decode__dr,decode__off1) {"function":"read64"}
+  decode__off2:usize = const() {"value":16}
+  decode__managed:u64 = call(decode__dr,decode__off2) {"function":"read64"}
+  decode__off3:usize = const() {"value":24}
+  decode__low:u64 = call(decode__dr,decode__off3) {"function":"read64"}
+  decode__off4:usize = const() {"value":32}
+  decode__boost:u64 = call(decode__dr,decode__off4) {"function":"read64"}
+  decode__off5:usize = const() {"value":40}
+  decode__local:u64 = call(decode__dr,decode__off5) {"function":"read64"}
+  decode__off6:usize = const() {"value":48}
+  decode__adding:u64 = call(decode__dr,decode__off6) {"function":"read64"}
+  decode__off7:usize = const() {"value":56}
+  decode__online:u64 = call(decode__dr,decode__off7) {"function":"read64"}
+  decode__off8:usize = const() {"value":64}
+  decode__frac:u64 = call(decode__dr,decode__off8) {"function":"read64"}
+  decode__one:u64 = const() {"value":1}
+  decode__zero:u64 = const() {"value":0}
+  decode__two:u64 = const() {"value":2}
+  decode__maxint:u64 = const() {"value":2147483647}
+  decode__eight:u64 = const() {"value":8}
+  decode__mok:bool = compare.le(decode__mode,decode__two)
+  decode__mmok:bool = compare.le(decode__mmu,decode__one)
+  decode__la:bool = compare.le(decode__local,decode__maxint)
+  decode__ad:bool = compare.le(decode__adding,decode__one)
+  decode__on:bool = compare.le(decode__online,decode__maxint)
+  decode__frmax:bool = compare.le(decode__frac,decode__maxint)
+  decode__frzero:bool = compare.eq(decode__frac,decode__zero)
+  decode__frmin:bool = compare.ge(decode__frac,decode__eight)
+  decode__fr:bool = bool.or(decode__frzero,decode__frmin)
+  decode__fa:bool = bool.and(decode__mok,decode__mmok)
+  decode__fb:bool = bool.and(decode__la,decode__ad)
+  decode__fc:bool = bool.and(decode__on,decode__frmax)
+  decode__fd:bool = bool.and(decode__fa,decode__fb)
+  decode__fe:bool = bool.and(decode__fc,decode__fr)
+  decode__valid:bool = bool.and(decode__fd,decode__fe)
+  branch decode__valid choose(decode__mode,decode__mmu,decode__managed,decode__low,decode__boost,decode__local,decode__adding,decode__online,decode__frac) invalid()
+block choose(choose__cm:u64,choose__cmm:u64,choose__cman:u64,choose__cl:u64,choose__cb:u64,choose__clocal:u64,choose__cadd:u64,choose__con:u64,choose__cf:u64)
+  choose__cz:u64 = const() {"value":0}
+  choose__batch:u64 = call(choose__cmm,choose__cman) {"function":"native_linux_pcp_batchsize_v1"}
+  choose__batchmode:bool = compare.eq(choose__cm,choose__cz)
+  branch choose__batchmode result(choose__batch) select_fraction(choose__cm,choose__cmm,choose__cman,choose__cl,choose__cb,choose__clocal,choose__cadd,choose__con,choose__cf,choose__batch)
+block select_fraction(select_fraction__fm:u64,select_fraction__fmm:u64,select_fraction__fman:u64,select_fraction__fl:u64,select_fraction__fb:u64,select_fraction__flocal:u64,select_fraction__fadd:u64,select_fraction__fon:u64,select_fraction__ff:u64,select_fraction__fba:u64)
+  select_fraction__fz:u64 = const() {"value":0}
+  select_fraction__f2:u64 = const() {"value":2}
+  select_fraction__f8:u64 = const() {"value":8}
+  select_fraction__maxmode:bool = compare.eq(select_fraction__fm,select_fraction__f2)
+  select_fraction__auto:bool = compare.eq(select_fraction__ff,select_fraction__fz)
+  select_fraction__auto_max:bool = bool.and(select_fraction__maxmode,select_fraction__auto)
+  select_fraction__fraction:u64 = select(select_fraction__auto_max,select_fraction__f8,select_fraction__ff)
+  select_fraction__total:u64 = call(select_fraction__fmm,select_fraction__fman,select_fraction__fl,select_fraction__fb,select_fraction__fraction) {"function":"native_linux_pcp_total_pages_v1"}
+  select_fraction__high:u64 = call(select_fraction__fmm,select_fraction__fba,select_fraction__total,select_fraction__flocal,select_fraction__fadd,select_fraction__fon) {"function":"native_linux_pcp_high_value_v1"}
+  ret(select_fraction__high)
+block result(result__r:u64)
+  ret(result__r)
+block invalid()
+  invalid__bad:u64 = const() {"value":18446744073709551615}
+  ret(invalid__bad)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end

@@ -1,0 +1,162 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pcp_batchsize_v1,native_linux_pcp_high_value_v1,native_linux_pcp_total_pages_v1)
+fn div64(x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,d:u64)
+  sixtyfour:u64 = const() {"value":64}
+  zero:u64 = const() {"value":0}
+  jump loop(x,d,sixtyfour,zero,zero)
+block loop(lx:u64,ld:u64,ll:u64,lq:u64,lr:u64)
+  z:u64 = const() {"value":0}
+  done:bool = compare.eq(ll,z)
+  branch done finish(lq) step(lx,ld,ll,lq,lr)
+block step(sx:u64,sd:u64,sl:u64,sq:u64,sr:u64)
+  one:u64 = const() {"value":1}
+  top:u64 = const() {"value":63}
+  sz:u64 = const() {"value":0}
+  bit:u64 = int.shr.checked(sx,top)
+  twice:u64 = int.add.wrap(sr,sr)
+  next:u64 = int.add.wrap(twice,bit)
+  take:bool = compare.ge(next,sd)
+  diff:u64 = int.sub.wrap(next,sd)
+  rem:u64 = select(take,diff,next)
+  qb:u64 = select(take,one,sz)
+  q2:u64 = int.add.wrap(sq,sq)
+  nq:u64 = int.add.wrap(q2,qb)
+  nx:u64 = int.shl.checked(sx,one)
+  nl:u64 = int.sub.wrap(sl,one)
+  jump loop(nx,sd,nl,nq,rem)
+block finish(fq:u64)
+  ret(fq)
+end
+fn native_linux_pcp_batchsize_v1(mmu:u64,managed:u64) -> (u64) effects(trap) entry(start)
+block start(mmu:u64,managed:u64)
+  one:u64 = const() {"value":1}
+  valid:bool = compare.le(mmu,one)
+  branch valid enabled(mmu,managed) invalid()
+block enabled(em:u64,ep:u64)
+  ez:u64 = const() {"value":0}
+  nommu:bool = compare.eq(em,ez)
+  branch nommu single() compute(ep)
+block compute(cp:u64)
+  shift:u64 = const() {"value":12}
+  cap:u64 = const() {"value":64}
+  cone:u64 = const() {"value":1}
+  pages:u64 = int.shr.checked(cp,shift)
+  below:bool = compare.lt(pages,cap)
+  batch:u64 = select(below,pages,cap)
+  small:bool = compare.le(batch,cone)
+  branch small single() round(batch)
+block round(rb:u64)
+  rone:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(rb,rone)
+  adjusted:u64 = int.add.wrap(rb,half)
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  thirtytwo:u64 = const() {"value":32}
+  sixtyfour:u64 = const() {"value":64}
+  g4:bool = compare.ge(adjusted,four)
+  g8:bool = compare.ge(adjusted,eight)
+  g16:bool = compare.ge(adjusted,sixteen)
+  g32:bool = compare.ge(adjusted,thirtytwo)
+  g64:bool = compare.ge(adjusted,sixtyfour)
+  p4:u64 = select(g4,four,two)
+  p8:u64 = select(g8,eight,p4)
+  p16:u64 = select(g16,sixteen,p8)
+  p32:u64 = select(g32,thirtytwo,p16)
+  p64:u64 = select(g64,sixtyfour,p32)
+  result:u64 = int.sub.wrap(p64,rone)
+  ret(result)
+block single()
+  sone:u64 = const() {"value":1}
+  ret(sone)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_pcp_total_pages_v1(mmu:u64,managed:u64,low:u64,boost:u64,fraction:u64) -> (u64) effects(trap) entry(start)
+block start(mmu:u64,managed:u64,low:u64,boost:u64,fraction:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  maxint:u64 = const() {"value":2147483647}
+  m:bool = compare.le(mmu,one)
+  fmax:bool = compare.le(fraction,maxint)
+  fzero:bool = compare.eq(fraction,zero)
+  fmin:bool = compare.ge(fraction,eight)
+  fr:bool = bool.or(fzero,fmin)
+  a:bool = bool.and(m,fmax)
+  valid:bool = bool.and(a,fr)
+  branch valid policy(mmu,managed,low,boost,fraction) invalid()
+block policy(pm:u64,pg:u64,pl:u64,pb:u64,pf:u64)
+  pzero:u64 = const() {"value":0}
+  no:bool = compare.eq(pm,pzero)
+  branch no nommu() choice(pg,pl,pb,pf)
+block choice(cg:u64,cl:u64,cb:u64,cf:u64)
+  cz:u64 = const() {"value":0}
+  nofrac:bool = compare.eq(cf,cz)
+  branch nofrac wmark(cl,cb) divide(cg,cf)
+block wmark(wl:u64,wb:u64)
+  sum:u64 = int.add.wrap(wl,wb)
+  ret(sum)
+block divide(dg:u64,df:u64)
+  q:u64 = call(dg,df) {"function":"div64"}
+  ret(q)
+block nommu()
+  nz:u64 = const() {"value":0}
+  ret(nz)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_pcp_high_value_v1(mmu:u64,batch:u64,total:u64,local:u64,adding:u64,online:u64) -> (u64) effects(trap) entry(start)
+block start(mmu:u64,batch:u64,total:u64,local:u64,adding:u64,online:u64)
+  one:u64 = const() {"value":1}
+  maxint:u64 = const() {"value":2147483647}
+  cap:u64 = const() {"value":63}
+  m:bool = compare.le(mmu,one)
+  b1:bool = compare.ge(batch,one)
+  b2:bool = compare.le(batch,cap)
+  l:bool = compare.le(local,maxint)
+  a:bool = compare.le(adding,one)
+  o:bool = compare.le(online,maxint)
+  b:bool = bool.and(b1,b2)
+  la:bool = bool.and(l,a)
+  mb:bool = bool.and(m,b)
+  loa:bool = bool.and(la,o)
+  ok:bool = bool.and(mb,loa)
+  branch ok policy(mmu,batch,total,local,adding,online) invalid()
+block policy(pm:u64,pb:u64,pt:u64,pl:u64,pa:u64,po:u64)
+  z:u64 = const() {"value":0}
+  no:bool = compare.eq(pm,z)
+  branch no nommu() split(pb,pt,pl,pa,po)
+block split(sb:u64,st:u64,sl:u64,sa:u64,so:u64)
+  maxint2:u64 = const() {"value":2147483647}
+  sz:u64 = const() {"value":0}
+  n:u64 = int.add.wrap(sl,sa)
+  fits:bool = compare.le(n,maxint2)
+  empty:bool = compare.eq(n,sz)
+  denom:u64 = select(empty,so,n)
+  nonzero:bool = compare.ne(denom,sz)
+  valid:bool = bool.and(fits,nonzero)
+  branch valid calc(sb,st,denom) invalid()
+block calc(cb:u64,ct:u64,cd:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  four:u64 = const() {"value":4}
+  q:u64 = call(ct,cd) {"function":"div64"}
+  narrowed:u64 = bit.and(q,mask)
+  neg:bool = compare.ge(narrowed,sign)
+  floor:u64 = int.mul.wrap(cb,four)
+  low:bool = compare.lt(narrowed,floor)
+  choose:bool = bool.or(neg,low)
+  result:u64 = select(choose,floor,narrowed)
+  ret(result)
+block nommu()
+  nz2:u64 = const() {"value":0}
+  ret(nz2)
+block invalid()
+  inv2:u64 = const() {"value":18446744073709551615}
+  ret(inv2)
+end
