@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## kstrtobool original HOST raw archive closure
+
+The complete original HOST journal and observations are now preserved in [host-raw-xz-r1](../validation/native-linux-kstrtobool-v1-20261223/host-raw-xz-r1/README.md): **585,613,752 raw bytes and1,585,248 lines** reconstruct from **2,933,900 XZ bytes across7 actual binary parts**. The original archive job compared full decompression SHA256/bytes/newlines, while root checked45 version-bound binary pages and13 complete durable files totaling49,592 bytes. [Root review](../validation/native-linux-kstrtobool-v1-20261223/host-raw-xz-r1/root-final-review.json) binds the original528,416 HOST calls and528,416 saved rechecks; this archive operation added no calls or tests.
+
+A tool-runtime reset affected only collection state. Existing files were recollected with fresh actual receipts; the original producer and native campaign were not rerun. Whole-archive Git identities are marked computed; every published part has an actual create receipt. All659 family,422 syscall and17 gate statuses remain unchanged.
+
 ## Boolean string conversion: actual ordinary native closure
 
 The frozen `kstrtobool` native campaign passes all four stages. It records 528,416 actual returned calls over 66,052 cases and eight offsets, followed by 528,416 saved rechecks. The complete text binding is 4,008 bytes and 74,093,008 input/output/guard bytes were compared. All 52 durable process files and 28 BUILD artifacts are retained. The HOST raw streams total 585,613,752 bytes and remain transfer-pending. See [the original four-stage evidence](../validation/native-linux-kstrtobool-v1-20261223/ordinary-native-r1/README.md) and [root's full review](../validation/native-linux-kstrtobool-v1-20261223/ordinary-native-r1/root-final-review.json). This is a leaf increment; all existing source-family, syscall and system-gate statuses remain unchanged.
