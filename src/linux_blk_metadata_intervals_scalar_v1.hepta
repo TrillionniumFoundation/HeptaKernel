@@ -1,0 +1,22 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_metadata_intervals_scalar_v1)
+fn native_linux_blk_metadata_intervals_scalar_v1(sectors:u64,exp:u64) -> (u64) effects(trap) entry(start)
+block start(sectors:u64,exp:u64)
+  m:u64 = const() {"value":4294967295}
+  lo:u64 = const() {"value":9}
+  hi:u64 = const() {"value":40}
+  sok:bool = compare.le(sectors,m)
+  elo:bool = compare.le(lo,exp)
+  ehi:bool = compare.le(exp,hi)
+  eok:bool = bool.and(elo,ehi)
+  good:bool = bool.and(sok,eok)
+  branch good compute(sectors,exp) invalid()
+block compute(cs:u64,ce:u64)
+  nine:u64 = const() {"value":9}
+  shift:u64 = int.sub.wrap(ce,nine)
+  v:u64 = int.shr.checked(cs,shift)
+  ret(v)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
