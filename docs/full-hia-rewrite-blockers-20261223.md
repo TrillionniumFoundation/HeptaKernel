@@ -639,6 +639,14 @@ The original 16 controls all passed with 19 unchanged inputs and five loaded pro
 
 This delivery adds 18 component/source-data paths and retains the existing Disjoint compiler lock. All 12 original durable process files, complete stdout/stderr and the two reports are preserved. Three small original JSONL streams totaling 98,086 bytes are archived in full. Three larger streams totaling 123,957,719 bytes remain at their recorded host paths with fresh complete-file identities; their body archival is pending. The [root final review](../validation/native-linux-kstrtobool-v1-20261223/source-r1/root-final-review.json) records 19 checks against original evidence. Native build and execution remain the next phase. Existing family and whole-system gate statuses are unchanged.
 
+## Clock conversions: ordinary native and saved verification passed
+
+The [four supplied-value clock conversion exports](../validation/native-linux-jiffies-clock-hz-v1-20261223/ordinary-native-r1/README.md) now complete their original preparation, ordinary build, native execution and saved-verification stages. Two independent subject compilations produced identical source and object bytes. The object and shared library contain identical 11,823-byte executable text and 1,312-byte four-export metadata, with no imports, undefined symbols or call relocations. The unchanged ordinary stack calculation requires 24,208 bytes within its fixed 65,536-byte allocation.
+
+The original native campaign made **431,136 calls**, with **107,784 per export** over 53,892 source cases at eight output offsets. It compared **33,804,624 complete root-and-guard bytes**. One sealed subject-library load and all four expected export addresses were observed. The original saved verifier rechecked all **431,136** records with zero new compiler, decoder, library-load or subject-call events. All five original stage processes exited successfully with complete streams. The 291 frozen build/source/tool/snapshot identities and all three original host output identities remained unchanged.
+
+The [root final review](../validation/native-linux-jiffies-clock-hz-v1-20261223/ordinary-native-r1/root-final-review.json) contains 22 final checks and retains the earlier full-stage reviews. The 413,378,248 bytes of original journal and observation files remain at their recorded host paths with stable complete-file hashes and version tokens; full archival is pending. Existing source26 and adapter16 results were reused without rerunning those suites. This closes ordinary supplied-value qualification for these four exports. Hardware-clock advancement, live timekeeping and full-system integration remain open, with all whole-system gate statuses unchanged.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance

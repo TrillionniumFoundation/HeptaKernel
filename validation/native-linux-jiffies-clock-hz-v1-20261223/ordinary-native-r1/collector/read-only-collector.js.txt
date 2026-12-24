@@ -1,0 +1,180 @@
+function sha256_bytes(input) {
+ const k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ const n=input.length, size=Math.ceil((n+9)/64)*64, data=new Uint8Array(size);
+ data.set(input);data[n]=0x80;const bits=BigInt(n)*8n;
+ for(let i=0;i<8;i++)data[size-1-i]=Number((bits>>BigInt(8*i))&255n);
+ const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],w=new Uint32Array(64);
+ const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let at=0;at<size;at+=64){
+  for(let i=0;i<16;i++){let o=at+4*i;w[i]=((data[o]<<24)|(data[o+1]<<16)|(data[o+2]<<8)|data[o+3])>>>0;}
+  for(let i=16;i<64;i++){let a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(rr(a,7)^rr(a,18)^(a>>>3))+w[i-7]+(rr(b,17)^rr(b,19)^(b>>>10)))>>>0;}
+  let [a,b,c,d,e,f,g,z]=h;
+  for(let i=0;i<64;i++){let t1=(z+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+k[i]+w[i])>>>0,t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))>>>0;z=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+  const v=[a,b,c,d,e,f,g,z];for(let i=0;i<8;i++)h[i]=(h[i]+v[i])>>>0;
+ }
+ return h.map(v=>v.toString(16).padStart(8,"0")).join("");
+}
+async function capture(label,info,initial){
+ const sha=sha256_bytes;
+ function b64(s){const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",out=[];let bits=0,value=0;for(const c of s){if(c==="=")break;const n=alphabet.indexOf(c);if(n<0){if(/\s/.test(c))continue;throw Error("invalid base64");}value=(value<<6)|n;bits+=6;if(bits>=8){bits-=8;out.push((value>>bits)&255);}}return out;}
+ let offset=0;const all=[],pages=[];let first=initial;
+ while(offset<info.size||pages.length===0){
+  let response,ob;
+  if(first){response=first.original;ob=first.object;first=null;}
+  else {response=await tools.mcp__codex_apps__h_binary_read({host:"desktop",path:info.path,offset,limit:65535,expected_version:info.version});ob=response.structuredContent??JSON.parse(response.content.find(x=>x.type==="text").text);}
+  if(ob.version!==info.version||ob.path!==info.path||ob.size!==info.size||ob.offset!==offset)throw Error(label+" page binding");
+  const raw=b64(ob.data_base64);
+  if(sha(raw)!==ob.chunk_sha256||ob.next_offset!==offset+raw.length||ob.eof!==(ob.next_offset===info.size))throw Error(label+" chunk hash/cursor");
+  if(raw.length===0&&!ob.eof)throw Error(label+" stalled");
+  all.push(...raw);pages.push({offset,bytes:raw.length,chunk_sha256:ob.chunk_sha256,eof:ob.eof,next_offset:ob.next_offset,version:ob.version,original_response:response});
+  offset=ob.next_offset;if(ob.eof)break;
+ }
+ if(all.length!==info.size||sha(all)!==info.sha256)throw Error(label+" whole bytes/SHA");
+ let binary="";for(let at=0;at<all.length;at+=8192)binary+=String.fromCharCode(...all.slice(at,at+8192));
+ const raw_utf8=decodeURIComponent(escape(binary));
+ return {label,path:info.path,bytes:info.size,sha256:info.sha256,mode:info.mode,version:info.version,raw_utf8,pages};
+}
+
+async function collect_clock_phase_read_only(input, phase, job_id) {
+    const evidence = {schema:"heptakernel.jiffies-clock-hz-original-phase-capture.v1",
+        phase,job_id,status:"COLLECTING",new_processes:0,new_project_executions:0,
+        original_mcp:{},existing_file_checks:[],durable_files:{},output_files:{},
+        checks:{},diagnostics:[]};
+    const base="/home/qian-qi/.heptakernel-active-6caa/linux-jiffies-clock-hz-ordinary-native-desktop-r1";
+    const jobbase="/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/";
+    const require=(ok,message)=>{if(!ok)throw Error(message);};
+    const object=out=>{
+        require(!out.isError,"connector returned an error");
+        return out.structuredContent??JSON.parse(out.content.find(x=>x.type==="text").text);
+    };
+    const rawtexts=out=>(out.content||[]).filter(x=>x.type==="text").map(x=>x.text);
+    const sameIdentity=(pin,actual)=>actual.path===pin.path&&
+        actual.size===pin.bytes&&actual.sha256===pin.sha256&&actual.mode===pin.mode&&
+        actual.version===pin.version;
+    const lexicalRelative=name=>typeof name==="string"&&name.length>0&&
+        !name.startsWith("/")&&!name.split("/").some(x=>x===""||x==="."||x==="..");
+    async function info(path) {
+        const raw=await tools.mcp__codex_apps__h_file_info({host:"desktop",path});
+        const parsed=object(raw);
+        require(parsed.path===path&&typeof parsed.version==="string","exact file identity");
+        return {original_response:raw,object:parsed};
+    }
+    async function listing(path) {
+        const raw=await tools.mcp__codex_apps__h_view({path:"ssh://desktop"+path,
+            include_hidden:true,max_depth:20,full:true});
+        require(!raw.isError,"directory listing failed");
+        const names=rawtexts(raw).join("\n").split("\n").filter(Boolean).map(line=>line.split("\t")[0]);
+        require(names.length<=128&&names.every(lexicalRelative)&&new Set(names).size===names.length,
+            "bounded unique directory names");
+        return {original_response:raw,names:names.sort()};
+    }
+    try {
+        require(input.schema==="heptakernel.jiffies-clock-hz-readonly-phase-capture-input.v1"&&
+            input.base===base&&["run","saved"].includes(phase),"fixed capture input");
+        require(/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(job_id),"original job identifier");
+        const cfg=input.phases[phase],jobdir=jobbase+job_id;
+        require(cfg.output===base+(phase==="run"?"/host-r1":"/replay-r1"),
+            "fixed phase output");
+        const statusRaw=await tools.mcp__codex_apps__h_process_status({host:"desktop",job_id});
+        evidence.original_mcp.status=statusRaw;
+        const status=object(statusRaw);
+        require(status.job_id===job_id,"authority job identity");
+        if(!status.terminal_publication_confirmed){
+            evidence.status="ORIGINAL_JOB_NOT_TERMINAL";
+            return evidence;
+        }
+        let stdout=0,stderr=0,doneOut=false,doneErr=false;
+        evidence.original_mcp.stream_pages=[];
+        while(!doneOut||!doneErr){
+            const raw=await tools.mcp__codex_apps__h_process_read({host:"desktop",job_id,
+                stdout_offset:stdout,stderr_offset:stderr,limit:16384});
+            evidence.original_mcp.stream_pages.push(raw);
+            const page=object(raw);
+            require(page.job_id===job_id&&page.stdout.offset===stdout&&page.stderr.offset===stderr,
+                "original stream cursor");
+            require(page.stdout.next_offset>=stdout&&page.stderr.next_offset>=stderr,
+                "nondecreasing stream cursor");
+            require(page.stdout.next_offset>stdout||page.stderr.next_offset>stderr||
+                page.stdout.eof&&page.stderr.eof,"no stalled stream");
+            stdout=page.stdout.next_offset;stderr=page.stderr.next_offset;
+            doneOut=page.stdout.eof;doneErr=page.stderr.eof;
+            require(stdout<=input.original_stream_limit_bytes&&
+                stderr<=input.original_stream_limit_bytes,"bounded original streams");
+        }
+        evidence.observed_stream_sizes={stdout,stderr,stdout_eof:doneOut,stderr_eof:doneErr};
+        evidence.durable_listing=await listing(jobdir);
+        require(JSON.stringify(evidence.durable_listing.names)===
+            JSON.stringify(input.original_durable_filenames.slice().sort()),"all 13 original durable files");
+        for(const name of input.original_durable_filenames){
+            const before=await info(jobdir+"/"+name);
+            require(before.object.size<=input.original_small_capture_limit_bytes,"bounded durable file");
+            const bytes=await capture("durable/"+name,before.object);
+            const after=await info(jobdir+"/"+name);
+            evidence.durable_files[name]={before,bytes,after};
+            require(sameIdentity({path:before.object.path,bytes:before.object.size,
+                sha256:before.object.sha256,mode:before.object.mode,version:before.object.version},
+                after.object),"original durable changed");
+        }
+        const durableRequest=JSON.parse(evidence.durable_files["request.json"].bytes.raw_utf8);
+        const requestKeys=["args","cwd","env","executable","cpu_quota_percent",
+            "memory_max_bytes","nice","timeout_seconds"];
+        function normalized(value){
+            if(Array.isArray(value))return value.map(normalized);
+            if(value&&typeof value==="object"){
+                const result={};for(const key of Object.keys(value).sort())result[key]=normalized(value[key]);
+                return result;
+            }
+            return value;
+        }
+        evidence.checks.exact_request_execution_fields=requestKeys.every(key=>
+            JSON.stringify(normalized(durableRequest[key]))===JSON.stringify(normalized(cfg.expected_request[key])));
+        evidence.checks.empty_stdin=evidence.durable_files["stdin.bin"].bytes.bytes===0;
+        evidence.checks.request_job_nonce=durableRequest.job_id===job_id&&
+            durableRequest.launch_nonce===status.launch_nonce;
+        evidence.checks.exit_witness=JSON.parse(evidence.durable_files["exit.witness.json"].bytes.raw_utf8)
+            .exit_sha256===evidence.durable_files["exit.json"].bytes.sha256;
+        const oldFiles=[...input.expected_42_original_artifacts_and_job_files,
+            ...input.expected_249_source_snapshot_Q_host_files];
+        require(oldFiles.length===291&&new Set(oldFiles.map(x=>x.path)).size===291,
+            "all 291 immutable original files");
+        for(let at=0;at<oldFiles.length;at+=12){
+            const rows=await Promise.allSettled(oldFiles.slice(at,at+12).map(async pin=>{
+                const current=await info(pin.path);
+                return {pin,current,equal:sameIdentity(pin,current.object)};
+            }));
+            for(const row of rows){
+                if(row.status==="fulfilled")evidence.existing_file_checks.push(row.value);
+                else evidence.diagnostics.push({stage:"original metadata",error:String(row.reason)});
+            }
+        }
+        evidence.checks.all_291_original_inputs_unchanged=
+            evidence.existing_file_checks.length===291&&
+            evidence.existing_file_checks.every(row=>row.equal);
+        evidence.output_listing=await listing(cfg.output);
+        evidence.checks.original_output_inventory=
+            JSON.stringify(evidence.output_listing.names)===JSON.stringify(cfg.expected_output_files.slice().sort());
+        for(const name of evidence.output_listing.names){
+            const before=await info(cfg.output+"/"+name);
+            const isLarge=cfg.large_originals.includes(name)||before.object.size>input.original_small_capture_limit_bytes;
+            const bytes=isLarge?null:await capture("output/"+name,before.object);
+            const after=await info(cfg.output+"/"+name);
+            evidence.output_files[name]={before,bytes,after,
+                large_original_preserved_in_place:isLarge,
+                complete_raw_transfer_pending:isLarge};
+            require(sameIdentity({path:before.object.path,bytes:before.object.size,
+                sha256:before.object.sha256,mode:before.object.mode,version:before.object.version},
+                after.object),"original output changed");
+        }
+        evidence.checks.authoritative_exit_zero=status.exit_code===0&&!status.timed_out&&!status.cancelled;
+        evidence.checks.output_complete=status.output_complete&&status.output_durable;
+        evidence.status=Object.values(evidence.checks).every(Boolean)&&!evidence.diagnostics.length?
+            "READ_ONLY_CAPTURE_COMPLETE":"ORIGINAL_RESULT_OR_IDENTITY_REQUIRES_REVIEW";
+        return evidence;
+    } catch(error) {
+        evidence.status="READ_ONLY_CAPTURE_INCOMPLETE";
+        evidence.diagnostics.push({stage:"collector",error:String(error)});
+        return evidence;
+    } finally {
+        store("clock-original-phase-capture-"+phase+"-"+job_id,evidence);
+    }
+}
