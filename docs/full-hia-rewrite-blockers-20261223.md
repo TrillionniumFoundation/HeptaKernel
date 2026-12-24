@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Hweight 适配器 R2 原始执行证据与新增容器缺口
+
+- PREP 与 SOURCE16 均为原任务实际 exit 0；16 项测试通过，44 个源文件前后不变，4 个模块，79,700 条合成记录。
+- 本次保留全部 26 份原进程文件、完整日志、96 条字面量、84 条拒绝记录和608条域检查原始 JSONL；12,399,698 字节大观察文件仍待全量归档。
+- 原 R2 已覆盖布尔值和浮点数参数拒绝；后续静态复核发现 scalar `roots={}` 与 `roots=""` 仍会通过空迭代。原测试结果不覆盖这两例，另行 R3 修复和测试正在推进。
+- 12 份 R2 新源仅保存为历史快照，本提交不登记为生产适配器；32 份原 HIA 输入保持。VM、机器码调用与 guest 均未新增，659 个目录族、422 个系统调用及17个整体验收门的状态不提升。
+- 完整核验：validation/native-linux-hweight-v1-native-adapter-20261223/source-r2/root-final-actual-review.json；原始材料：validation/native-linux-hweight-v1-native-adapter-20261223/source-r2/final-packet.json。
+
 ## Shared kstrtoull launcher: original14 source controls passed
 
 The separate launcher has now passed all 14 original source/typed-interpreter methods in 21.817 seconds. This supersedes the earlier checkpoint's pending launcher status; the original SOURCE232 and candidate-time records retain their historical wording. Exactly 28 source paths were read, and all original, staged and driver bytes and modes remained unchanged. The five defining Python files and four persistent project modules are recorded separately.

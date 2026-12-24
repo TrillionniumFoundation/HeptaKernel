@@ -1,0 +1,56 @@
+{
+  "schema": "heptakernel.hweight-native-adapter-r2-independent-static-finding.v1",
+  "status": "CONCRETE_JSON_CONTAINER_VALIDATION_GAP",
+  "scope": "Full current validate_observation and test_08 read statically; no project function, fixture, Python, H or machine execution by this reviewer.",
+  "source_basis": {
+    "core_packet": {
+      "bytes": 15631,
+      "sha256": "30261ce99f74cd04b3c457c338b29d8a029a7d2786bb8107856f29fd58e37eb7",
+      "git_blob_sha": "73f9896a039051ac4049064cb4bea0e2e7159e80"
+    },
+    "private_native": {
+      "bytes": 54845,
+      "sha256": "f9f0e0ade66c12829eab7d78cbaa7f5d7c3563dc6898167eac000cd22d60d474",
+      "git_blob_sha": "9ae1bb3b00fd6dca8fd0b36ff9887f2cb8a460c5"
+    },
+    "controls": {
+      "bytes": 46133,
+      "sha256": "3575a2a884761b4afb09ba68b7709a14de077c416ab55bdee98539f96a5c16ae",
+      "git_blob_sha": "0f3c1d9e06bdaff7dc25518f433738bef8fb4091"
+    },
+    "outer_packet": {
+      "bytes": 33390,
+      "sha256": "0c64d50a195c8f62c2d926f51caed4e963b84b36b2d433cc94abc03f803525e1",
+      "git_blob_sha": "d5243dac0fc4b6c6e71bc0d4b240f7f894052348"
+    }
+  },
+  "full_current_validator": "def validate_observation(case, alignment, observation, subject):\n    assert observation[\"id\"] == case[\"id\"] and observation[\"entry\"] == case[\"entry\"]\n    assert type(observation[\"alignment\"]) is int and observation[\"alignment\"] == alignment\n    arguments = observation[\"arguments\"]\n    assert type(arguments) is list and len(arguments) == len(case[\"args\"])\n    for encoded, value in zip(arguments, case[\"args\"]):\n        assert type(encoded) is dict\n        if isinstance(value, int):\n            assert set(encoded) == {\"word\"}\n            assert type(encoded[\"word\"]) is int and 0 <= encoded[\"word\"] < (1 << 64)\n            assert encoded[\"word\"] == value\n        else:\n            assert set(encoded) == {\"hex\"}\n            assert type(encoded[\"hex\"]) is str and encoded[\"hex\"] == bytes(value).hex()\n    assert observation[\"arguments\"] == encoded_arguments(case[\"args\"])\n    expected_result, expected_args = subject[\"cases\"].expected(case)\n    assert type(observation[\"result\"]) is int and observation[\"result\"] == expected_result\n    expected_indices = [index for index, value in enumerate(case[\"args\"]) if not isinstance(value, int)]\n    roots = observation[\"roots\"]\n    assert [row[\"index\"] for row in roots] == expected_indices\n    spans = []\n    total = 0\n    for row in roots:\n        index = row[\"index\"]\n        initial = bytes(case[\"args\"][index])\n        expected = bytes(expected_args[index])\n        prefix, suffix = guard(index, 0, GUARD + alignment), guard(index, 1, GUARD)\n        assert row[\"before_hex\"] == (prefix + initial + suffix).hex()\n        assert row[\"after_hex\"] == (prefix + expected + suffix).hex()\n        assert type(row[\"allocation_address\"]) is int and 0 < row[\"allocation_address\"] < (1 << 64)\n        assert type(row[\"address\"]) is int and row[\"address\"] == row[\"allocation_address\"] + len(prefix)\n        assert row[\"address\"] % 8 == alignment\n        end = row[\"allocation_address\"] + len(prefix) + len(initial) + len(suffix)\n        assert end < (1 << 64)\n        spans.append((row[\"allocation_address\"], end))\n        total += len(prefix) + len(expected) + len(suffix)\n    spans.sort()\n    assert all(left[1] <= right[0] for left, right in zip(spans, spans[1:]))\n    return total\n\n\n@contextlib.contextmanager",
+  "full_current_test08": "    def test_08_observer_raw_result_and_scalar_protocol_mutations_rejected(self):\n        for entry in adapter.EXPORTS:\n            for value in (0, 1):\n                case = {\"id\": entry + \"/observer-\" + str(value), \"entry\": entry,\n                        \"args\": (value,), \"output_index\": None}\n                good = good_observation(case, self.functions)\n                variants = [\n                    (\"bool-result\", {**good, \"result\": bool(value)}),\n                    (\"float-result\", {**good, \"result\": float(value)}),\n                    (\"bool-argument\", {**good, \"arguments\": [{\"word\": bool(value)}]}),\n                    (\"float-argument\", {**good, \"arguments\": [{\"word\": float(value)}]}),\n                    (\"wide-result\", {**good, \"result\": good[\"result\"] + (1 << 32)}),\n                    (\"negative-result\", {**good, \"result\": -1}),\n                    (\"bool-alignment\", {**good, \"alignment\": False}),\n                    (\"other-alignment\", {**good, \"alignment\": 1}),\n                    (\"changed-id\", {**good, \"id\": \"foreign\"}),\n                    (\"changed-entry\", {**good, \"entry\": \"foreign\"}),\n                    (\"changed-full-word\", {**good, \"arguments\": [{\"word\": value ^ (1 << 63)}]}),\n                    (\"invented-buffer\", {**good, \"roots\": [{\"index\": 0}]}),\n                ]\n                for label, bad in variants:\n                    # No preceding dict equality test: False equals0 and True equals1 in Python.\n                    with self.assertRaises(AssertionError):\n                        self.functions[\"validate_observation\"](case, 0, bad, self.subject)\n                    DOMAIN_OBSERVATIONS.append({\"entry\": entry, \"input\": value,\n                                                \"label\": label, \"refused\": True})\n\n",
+  "finding": {
+    "field": "observation.roots",
+    "expected": "An exact JSON array/list, empty for all four hweight scalar entry points.",
+    "static_witness": "Starting from any accepted hweight scalar observation, replace only roots=[] with roots={} or roots=\"\". Both replacement values are valid JSON types.",
+    "proof": [
+      "All hweight arguments are scalar integers, so expected_indices is [].",
+      "The current code performs a list comprehension over roots before any roots type check. Both an empty dictionary and an empty string have zero iterable elements, so the list comprehension produces [].",
+      "The equality against expected_indices therefore passes. The subsequent loop over roots has no iterations.",
+      "spans remains [], the all(...) check is vacuously true, and total remains0. No later statement checks the original roots container type.",
+      "The two replacements therefore satisfy this function's current checks. This is a source-semantic deduction, not a claimed executed counterexample."
+    ],
+    "test_gap": "test_08 covers an invented nonempty root list, but not either empty non-list JSON container.",
+    "minimum_correction": "Root/owner may prepare an exact roots-list assertion and pure data refusal cases for both empty JSON containers in a new revision. Existing R2 source/report/request/streams must remain unchanged.",
+    "unchanged_positive": "The R2 encoded argument list/dict/word type checks correctly reject bool/float scalar substitutions."
+  },
+  "actual_history_boundary": {
+    "owner_update": "kernel_boot_ci reported that the sole R2 SOURCE16 has already actually passed; its original result is preserved. This reviewer has not independently collected that job.",
+    "interpretation": "The missing cases do not contradict the actual 16-method PASS, but that result does not establish rejection of the two untested roots containers.",
+    "no_rerun_or_correction_performed": true
+  },
+  "executions_by_reviewer": {
+    "project": 0,
+    "python_processes": 0,
+    "tests": 0,
+    "native": 0
+  },
+  "review_remaining": "Complete outer driver review continues against immutable originals; this finding is retained separately from actual R2 test evidence."
+}
