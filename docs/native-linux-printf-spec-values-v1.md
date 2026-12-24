@@ -1,0 +1,5 @@
+# Pure original format descriptor flag/field values
+
+Three separately named ordinary scalar exports match the exact original private spec_flag, set_field_width and set_precision value behavior. All 256 byte flag values including high scalar aliases, original signed32 field width clamp ±(2^23−1), original precision clamp [0,32767], and preservation of every other packed spec field are tested. WARN_ONCE is a host shim for the original C numeric state projection; warning/log effects are not implemented or claimed. These mathematical clamping values do not change the separately existing 65,536 renderer resource limit.
+
+Actual 90,408 rows (512 flag, 12,180 width, 77,716 precision), 271,224 exact original C O0/O2/UBSan comparisons, independent model and actual compiled wrong precision bound detected. One native object, three exports, zero imports/relocations. Temporary 143,360 bytes. Original pinned source excerpts are derived concatenation, not whole upstream source. No pointer formatting, dynamic parser, variadic argument handling, kernel/log effects, production replacement or full Linux acceptance.
