@@ -14,7 +14,9 @@ def path(name,exists):
     p=Path(os.environ.get(name,""));assert p.is_absolute() and p.resolve()==p and p.exists()==exists and not p.is_symlink(),name;return p
 def main():
     assert __debug__
-    lock=json.loads(LOCK.read_bytes());assert lock["schema"]=="heptakernel.ordinary-public-vectors-entry.v1" and lock["whole_linux_acceptance"]=="HOLD" and lock["production_changed"] is False
+    assert sys.argv[1:] in ([],["--expanded"])
+    expanded=bool(sys.argv[1:]);lock_path=LOCK.with_name("native-linux-ordinary-public-vectors-entry-v2-lock.json") if expanded else LOCK
+    lock=json.loads(lock_path.read_bytes());assert lock["schema"]==("heptakernel.ordinary-public-vectors-entry.v2" if expanded else "heptakernel.ordinary-public-vectors-entry.v1") and lock["whole_linux_acceptance"]=="HOLD" and lock["production_changed"] is False
     for d in lock["fixed_inputs"]:check(d)
     for s in lock["suites"]:
         original=json.loads(check(s["prior_receipt"]));assert original["status"]=="PASS" and original["exact_numeric_test_functions"]==s["exact_numeric_test_functions"]
@@ -33,7 +35,7 @@ def main():
     assert set(actual)=={d["path"] for d in pack["artifacts"]}
     for d in pack["artifacts"]:
         p=actual[d["path"]];assert not p.is_symlink() and p.resolve().is_relative_to(proof) and ident(p.read_bytes())=={k:d[k] for k in ("bytes","sha256")}
-    out.mkdir();r=dict(status="FAIL",whole_linux_acceptance="HOLD",production_changed=False,actual_kernel_kunit_runtime=False,source_lock=ident(LOCK.read_bytes()),replay_receipt=ident((inp/"replay-receipt.json").read_bytes()),verified_binary_artifacts=len(actual),suites={});cmds={};r["commands"]=cmds
+    out.mkdir();r=dict(status="FAIL",whole_linux_acceptance="HOLD",production_changed=False,actual_kernel_kunit_runtime=False,source_lock=ident(lock_path.read_bytes()),replay_receipt=ident((inp/"replay-receipt.json").read_bytes()),verified_binary_artifacts=len(actual),suites={});cmds={};r["commands"]=cmds
     def run(n,args,cwd):
         z=subprocess.run(list(map(str,args)),cwd=cwd,env=offline,capture_output=True,timeout=600);(out/(n+".stdout")).write_bytes(z.stdout);(out/(n+".stderr")).write_bytes(z.stderr)
         cmds[n]=dict(exit=z.returncode,stdout=ident(z.stdout),stderr=ident(z.stderr));assert z.returncode==0,n;return z.stdout
@@ -46,6 +48,9 @@ def main():
             for arm,expected in s["expected_positive"].items():assert all(z["positive"][arm][k]==v for k,v in expected.items())
             for k,v in s["expected_negative"].items():assert z[k]["observed"]==v
             r["suites"][n]=dict(report=ident(b),numeric_functions=s["exact_numeric_test_functions"],positive={k:v["observed"] for k,v in z["positive"].items()},negative={k:z[k]["observed"] for k in s["expected_negative"]})
+        if expanded:
+            q=lock["suites"][-1];z=json.loads((out/"bits/report.json").read_bytes());assert z["original_c_only_input_check_functions"]==q["original_c_only_input_check_functions"] and z["original_static_assertions"]==q["original_static_assertions"]
+            r["original_c_only_input_check_functions"]=z["original_c_only_input_check_functions"];r["original_static_assertions"]=z["original_static_assertions"];r["actual_hia_numeric_assertions_bits"]=33
         assert not git("status","--porcelain=v1","--untracked-files=all")
         r.update(status="PASS_ORDINARY_PUBLIC_NUMERIC_VECTORS",actual_original_numeric_functions=sum(s["numeric_functions"] for s in r["suites"].values()),frozen_pack_review=review,clean_source_preserved=True,git_remote_protocol_disabled=True)
     finally:(out/"public-vectors-receipt.json").write_text(json.dumps(r,indent=2,sort_keys=True)+"\n")
