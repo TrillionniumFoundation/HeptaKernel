@@ -1,0 +1,58 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_copied_bitmap_weight4_value_v1)
+import native_linux_hweight64_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_copied_bitmap_weight4_value_v1(a:u64,b:u64,c:u64,d:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64,bits:u64)
+  max:u64 = const() {"value":256}
+  valid:bool = compare.le(bits,max)
+  branch valid calc(a,b,c,d,bits) invalid()
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+block calc(ca:u64,cb:u64,cc:u64,cd:u64,cbits:u64)
+  z:u64 = const() {"value":0}
+  c64:u64 = const() {"value":64}
+  c128:u64 = const() {"value":128}
+  c192:u64 = const() {"value":192}
+  w0:u64 = call(ca,cbits) {"function":"weight_word"}
+  gt1:bool = compare.gt(cbits,c64)
+  diff1:u64 = int.sub.wrap(cbits,c64)
+  rem1:u64 = select(gt1,diff1,z)
+  w1:u64 = call(cb,rem1) {"function":"weight_word"}
+  gt2:bool = compare.gt(cbits,c128)
+  diff2:u64 = int.sub.wrap(cbits,c128)
+  rem2:u64 = select(gt2,diff2,z)
+  w2:u64 = call(cc,rem2) {"function":"weight_word"}
+  gt3:bool = compare.gt(cbits,c192)
+  diff3:u64 = int.sub.wrap(cbits,c192)
+  rem3:u64 = select(gt3,diff3,z)
+  w3:u64 = call(cd,rem3) {"function":"weight_word"}
+  sum01:u64 = int.add.wrap(w0,w1)
+  sum23:u64 = int.add.wrap(w2,w3)
+  result:u64 = int.add.wrap(sum01,sum23)
+  ret(result)
+end
+fn weight_word(word:u64,remaining:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64,remaining:u64)
+  zero:u64 = const() {"value":0}
+  c64:u64 = const() {"value":64}
+  empty:bool = compare.eq(remaining,zero)
+  branch empty none() check(word,remaining)
+block none()
+  z:u64 = const() {"value":0}
+  ret(z)
+block check(w:u64,r:u64)
+  c64b:u64 = const() {"value":64}
+  full:bool = compare.ge(r,c64b)
+  branch full count(w) tail(w,r)
+block tail(tw:u64,tr:u64)
+  all:u64 = const() {"value":18446744073709551615}
+  c64t:u64 = const() {"value":64}
+  shift:u64 = int.sub.wrap(c64t,tr)
+  mask:u64 = int.shr.checked(all,shift)
+  part:u64 = bit.and(tw,mask)
+  jump count(part)
+block count(cw:u64)
+  value:u64 = call(cw) {"function":"native_linux_hweight64_value_v1"}
+  ret(value)
+end
