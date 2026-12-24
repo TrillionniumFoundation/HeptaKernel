@@ -1,0 +1,63 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hex_nibble_lower_v1,native_linux_hex_nibble_upper_v1,native_linux_hex_byte_pack_v1,native_linux_hex_byte_pack_upper_v1)
+fn native_linux_hex_nibble_lower_v1(raw:u64) -> (u64) effects() entry(start)
+block start(raw:u64)
+  upper:bool = const() {"value":false}
+  result:u64 = call(raw,upper) {"function":"hex_nibble_ascii"}
+  ret(result)
+end
+fn native_linux_hex_nibble_upper_v1(raw:u64) -> (u64) effects() entry(start)
+block start(raw:u64)
+  upper:bool = const() {"value":true}
+  result:u64 = call(raw,upper) {"function":"hex_nibble_ascii"}
+  ret(result)
+end
+fn native_linux_hex_byte_pack_v1(output:mutbuf,raw:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw:u64)
+  upper:bool = const() {"value":false}
+  result:u64 = call(output,raw,upper) {"function":"hex_byte_pack"}
+  ret(result)
+end
+fn native_linux_hex_byte_pack_upper_v1(output:mutbuf,raw:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw:u64)
+  upper:bool = const() {"value":true}
+  result:u64 = call(output,raw,upper) {"function":"hex_byte_pack"}
+  ret(result)
+end
+fn hex_nibble_ascii(raw:u64,upper:bool) -> (u64) effects() entry(start)
+block start(raw:u64,upper:bool)
+  mask:u64 = const() {"value":15}
+  ten:u64 = const() {"value":10}
+  zero:u64 = const() {"value":48}
+  lower:u64 = const() {"value":87}
+  uppercase:u64 = const() {"value":55}
+  n:u64 = bit.and(raw,mask)
+  is_digit:bool = compare.lt(n,ten)
+  alphabet:u64 = select(upper,uppercase,lower)
+  base:u64 = select(is_digit,zero,alphabet)
+  result:u64 = int.add.wrap(n,base)
+  ret(result)
+end
+fn hex_byte_pack(output:mutbuf,raw:u64,upper:bool) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw:u64,upper:bool)
+  extent:usize = buffer.len(output)
+  two:usize = const() {"value":2}
+  okay:bool = compare.ge(extent,two)
+  branch okay pack(output,raw,upper) invalid()
+block pack(p_output:mutbuf,p_raw:u64,p_upper:bool)
+  p_four:u64 = const() {"value":4}
+  p_high:u64 = int.shr.checked(p_raw,p_four)
+  p_hi:u64 = call(p_high,p_upper) {"function":"hex_nibble_ascii"}
+  p_lo:u64 = call(p_raw,p_upper) {"function":"hex_nibble_ascii"}
+  p_hi8:u8 = int.cast(p_hi) {"mode":"wrap"}
+  p_lo8:u8 = int.cast(p_lo) {"mode":"wrap"}
+  p_zero:usize = const() {"value":0}
+  p_one:usize = const() {"value":1}
+  _ = buffer.store(p_output,p_zero,p_hi8)
+  _ = buffer.store(p_output,p_one,p_lo8)
+  p_two:u64 = const() {"value":2}
+  ret(p_two)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
