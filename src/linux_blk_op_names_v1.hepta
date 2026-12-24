@@ -1,0 +1,550 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_op_names_v1)
+fn native_linux_blk_op_names_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":48}
+  so:usize = const() {"value":48}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  p40:u64 = const() {"value":40}
+  status:u64 = call(pi,p0) {"function":"on_read"}
+  length:u64 = call(pi,p8) {"function":"on_read"}
+  maxstatus:u64 = const() {"value":4294967295}
+  maxlength:u64 = const() {"value":31}
+  sok:bool = compare.le(status,maxstatus)
+  lok:bool = compare.le(length,maxlength)
+  good:bool = bool.and(sok,lok)
+  branch good canonical(pi,po,status,length) invalid()
+block canonical(ci:readbuf,co:mutbuf,cs:u64,cl:u64)
+  canon:bool = call(ci,cl) {"function":"on_canonical"}
+  branch canon evaluate(ci,co,cs) invalid()
+block evaluate(ei:readbuf,eo:mutbuf,es:u64)
+  e16:u64 = const() {"value":16}
+  e24:u64 = const() {"value":24}
+  e32:u64 = const() {"value":32}
+  e40:u64 = const() {"value":40}
+  a:u64 = call(ei,e16) {"function":"on_read"}
+  b:u64 = call(ei,e24) {"function":"on_read"}
+  c:u64 = call(ei,e32) {"function":"on_read"}
+  d:u64 = call(ei,e40) {"function":"on_read"}
+  reverse:u64 = call(a,b,c,d) {"function":"on_reverse"}
+  rc:u64 = call(eo,es,reverse) {"function":"on_names"}
+  ret(rc)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn on_canonical(input:readbuf,length:u64) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,length:u64)
+  z:u64 = const() {"value":0}
+  jump loop(input,length,z)
+block loop(li:readbuf,ll:u64,idx:u64)
+  limit:u64 = const() {"value":32}
+  more:bool = compare.lt(idx,limit)
+  branch more byte(li,ll,idx) yes()
+block byte(bi:readbuf,bl:u64,bj:u64)
+  base:u64 = const() {"value":16}
+  rawpos:u64 = int.add.wrap(base,bj)
+  pos:usize = int.cast(rawpos) {"mode":"wrap"}
+  octet:u8 = buffer.load(bi,pos)
+  zero:u8 = const() {"value":0}
+  zero_byte:bool = compare.eq(octet,zero)
+  before:bool = compare.lt(bj,bl)
+  expected_zero:bool = bool.not(before)
+  good:bool = compare.eq(zero_byte,expected_zero)
+  branch good next(bi,bl,bj) no()
+block next(ni:readbuf,nl:u64,nj:u64)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(nj,one)
+  jump loop(ni,nl,advanced)
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block no()
+  n:bool = const() {"value":false}
+  ret(n)
+end
+fn on_names(output:mutbuf,status:u64,reverse:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,status:u64,reverse:u64)
+  jump test0(output,status,reverse)
+block test0(o0:mutbuf,s0:u64,r0:u64)
+  c0:u64 = const() {"value":0}
+  m0:bool = compare.eq(s0,c0)
+  branch m0 result0(o0,r0) test1(o0,s0,r0)
+block test1(o1:mutbuf,s1:u64,r1:u64)
+  c1:u64 = const() {"value":1}
+  m1:bool = compare.eq(s1,c1)
+  branch m1 result1(o1,r1) test2(o1,s1,r1)
+block test2(o2:mutbuf,s2:u64,r2:u64)
+  c2:u64 = const() {"value":2}
+  m2:bool = compare.eq(s2,c2)
+  branch m2 result2(o2,r2) test3(o2,s2,r2)
+block test3(o3:mutbuf,s3:u64,r3:u64)
+  c3:u64 = const() {"value":3}
+  m3:bool = compare.eq(s3,c3)
+  branch m3 result3(o3,r3) test4(o3,s3,r3)
+block test4(o4:mutbuf,s4:u64,r4:u64)
+  c4:u64 = const() {"value":5}
+  m4:bool = compare.eq(s4,c4)
+  branch m4 result4(o4,r4) test5(o4,s4,r4)
+block test5(o5:mutbuf,s5:u64,r5:u64)
+  c5:u64 = const() {"value":7}
+  m5:bool = compare.eq(s5,c5)
+  branch m5 result5(o5,r5) test6(o5,s5,r5)
+block test6(o6:mutbuf,s6:u64,r6:u64)
+  c6:u64 = const() {"value":9}
+  m6:bool = compare.eq(s6,c6)
+  branch m6 result6(o6,r6) test7(o6,s6,r6)
+block test7(o7:mutbuf,s7:u64,r7:u64)
+  c7:u64 = const() {"value":11}
+  m7:bool = compare.eq(s7,c7)
+  branch m7 result7(o7,r7) test8(o7,s7,r7)
+block test8(o8:mutbuf,s8:u64,r8:u64)
+  c8:u64 = const() {"value":13}
+  m8:bool = compare.eq(s8,c8)
+  branch m8 result8(o8,r8) test9(o8,s8,r8)
+block test9(o9:mutbuf,s9:u64,r9:u64)
+  c9:u64 = const() {"value":15}
+  m9:bool = compare.eq(s9,c9)
+  branch m9 result9(o9,r9) test10(o9,s9,r9)
+block test10(o10:mutbuf,s10:u64,r10:u64)
+  c10:u64 = const() {"value":17}
+  m10:bool = compare.eq(s10,c10)
+  branch m10 result10(o10,r10) test11(o10,s10,r10)
+block test11(o11:mutbuf,s11:u64,r11:u64)
+  c11:u64 = const() {"value":19}
+  m11:bool = compare.eq(s11,c11)
+  branch m11 result11(o11,r11) test12(o11,s11,r11)
+block test12(o12:mutbuf,s12:u64,r12:u64)
+  c12:u64 = const() {"value":34}
+  m12:bool = compare.eq(s12,c12)
+  branch m12 result12(o12,r12) test13(o12,s12,r12)
+block test13(o13:mutbuf,s13:u64,r13:u64)
+  c13:u64 = const() {"value":35}
+  m13:bool = compare.eq(s13,c13)
+  branch m13 result13(o13,r13) fallback(o13,r13)
+block result0(ro0:mutbuf,rr0:u64)
+  k0_0:u64 = const() {"value":4}
+  k0_1:u64 = const() {"value":1145128274}
+  k0_2:u64 = const() {"value":0}
+  k0_3:u64 = const() {"value":0}
+  k0_4:u64 = const() {"value":0}
+  a0:u64 = call(ro0,rr0,k0_0,k0_1,k0_2,k0_3,k0_4) {"function":"on_output"}
+  ret(a0)
+block result1(ro1:mutbuf,rr1:u64)
+  k1_0:u64 = const() {"value":5}
+  k1_1:u64 = const() {"value":297766834775}
+  k1_2:u64 = const() {"value":0}
+  k1_3:u64 = const() {"value":0}
+  k1_4:u64 = const() {"value":0}
+  a1:u64 = call(ro1,rr1,k1_0,k1_1,k1_2,k1_3,k1_4) {"function":"on_output"}
+  ret(a1)
+block result2(ro2:mutbuf,rr2:u64)
+  k2_0:u64 = const() {"value":5}
+  k2_1:u64 = const() {"value":310635744326}
+  k2_2:u64 = const() {"value":0}
+  k2_3:u64 = const() {"value":0}
+  k2_4:u64 = const() {"value":0}
+  a2:u64 = call(ro2,rr2,k2_0,k2_1,k2_2,k2_3,k2_4) {"function":"on_output"}
+  ret(a2)
+block result3(ro3:mutbuf,rr3:u64)
+  k3_0:u64 = const() {"value":7}
+  k3_1:u64 = const() {"value":19230738672208196}
+  k3_2:u64 = const() {"value":0}
+  k3_3:u64 = const() {"value":0}
+  k3_4:u64 = const() {"value":0}
+  a3:u64 = call(ro3,rr3,k3_0,k3_1,k3_2,k3_3,k3_4) {"function":"on_output"}
+  ret(a3)
+block result4(ro4:mutbuf,rr4:u64)
+  k4_0:u64 = const() {"value":12}
+  k4_1:u64 = const() {"value":4998790331324646739}
+  k4_2:u64 = const() {"value":1163084114}
+  k4_3:u64 = const() {"value":0}
+  k4_4:u64 = const() {"value":0}
+  a4:u64 = call(ro4,rr4,k4_0,k4_1,k4_2,k4_3,k4_4) {"function":"on_output"}
+  ret(a4)
+block result5(ro5:mutbuf,rr5:u64)
+  k5_0:u64 = const() {"value":11}
+  k5_1:u64 = const() {"value":5787197398611545946}
+  k5_2:u64 = const() {"value":4476485}
+  k5_3:u64 = const() {"value":0}
+  k5_4:u64 = const() {"value":0}
+  a5:u64 = call(ro5,rr5,k5_0,k5_1,k5_2,k5_3,k5_4) {"function":"on_output"}
+  ret(a5)
+block result6(ro6:mutbuf,rr6:u64)
+  k6_0:u64 = const() {"value":12}
+  k6_1:u64 = const() {"value":4997411487892460119}
+  k6_2:u64 = const() {"value":1397051218}
+  k6_3:u64 = const() {"value":0}
+  k6_4:u64 = const() {"value":0}
+  a6:u64 = call(ro6,rr6,k6_0,k6_1,k6_2,k6_3,k6_4) {"function":"on_output"}
+  ret(a6)
+block result7(ro7:mutbuf,rr7:u64)
+  k7_0:u64 = const() {"value":9}
+  k7_1:u64 = const() {"value":4994579257357127514}
+  k7_2:u64 = const() {"value":78}
+  k7_3:u64 = const() {"value":0}
+  k7_4:u64 = const() {"value":0}
+  a7:u64 = call(ro7,rr7,k7_0,k7_1,k7_2,k7_3,k7_4) {"function":"on_output"}
+  ret(a7)
+block result8(ro8:mutbuf,rr8:u64)
+  k8_0:u64 = const() {"value":10}
+  k8_1:u64 = const() {"value":5714016103690030938}
+  k8_2:u64 = const() {"value":17747}
+  k8_3:u64 = const() {"value":0}
+  k8_4:u64 = const() {"value":0}
+  a8:u64 = call(ro8,rr8,k8_0,k8_1,k8_2,k8_3,k8_4) {"function":"on_output"}
+  ret(a8)
+block result9(ro9:mutbuf,rr9:u64)
+  k9_0:u64 = const() {"value":11}
+  k9_1:u64 = const() {"value":5641117383256854362}
+  k9_2:u64 = const() {"value":4739913}
+  k9_3:u64 = const() {"value":0}
+  k9_4:u64 = const() {"value":0}
+  a9:u64 = call(ro9,rr9,k9_0,k9_1,k9_2,k9_3,k9_4) {"function":"on_output"}
+  ret(a9)
+block result10(ro10:mutbuf,rr10:u64)
+  k10_0:u64 = const() {"value":10}
+  k10_1:u64 = const() {"value":6000292647679184730}
+  k10_2:u64 = const() {"value":21573}
+  k10_3:u64 = const() {"value":0}
+  k10_4:u64 = const() {"value":0}
+  a10:u64 = call(ro10,rr10,k10_0,k10_1,k10_2,k10_3,k10_4) {"function":"on_output"}
+  ret(a10)
+block result11(ro11:mutbuf,rr11:u64)
+  k11_0:u64 = const() {"value":14}
+  k11_1:u64 = const() {"value":6000292647679184730}
+  k11_2:u64 = const() {"value":83890397992005}
+  k11_3:u64 = const() {"value":0}
+  k11_4:u64 = const() {"value":0}
+  a11:u64 = call(ro11,rr11,k11_0,k11_1,k11_2,k11_3,k11_4) {"function":"on_output"}
+  ret(a11)
+block result12(ro12:mutbuf,rr12:u64)
+  k12_0:u64 = const() {"value":6}
+  k12_1:u64 = const() {"value":86077039071812}
+  k12_2:u64 = const() {"value":0}
+  k12_3:u64 = const() {"value":0}
+  k12_4:u64 = const() {"value":0}
+  a12:u64 = call(ro12,rr12,k12_0,k12_1,k12_2,k12_3,k12_4) {"function":"on_output"}
+  ret(a12)
+block result13(ro13:mutbuf,rr13:u64)
+  k13_0:u64 = const() {"value":7}
+  k13_1:u64 = const() {"value":23737697433965124}
+  k13_2:u64 = const() {"value":0}
+  k13_3:u64 = const() {"value":0}
+  k13_4:u64 = const() {"value":0}
+  a13:u64 = call(ro13,rr13,k13_0,k13_1,k13_2,k13_3,k13_4) {"function":"on_output"}
+  ret(a13)
+block fallback(ro14:mutbuf,rr14:u64)
+  k14_0:u64 = const() {"value":7}
+  k14_1:u64 = const() {"value":22051046311022165}
+  k14_2:u64 = const() {"value":0}
+  k14_3:u64 = const() {"value":0}
+  k14_4:u64 = const() {"value":0}
+  a14:u64 = call(ro14,rr14,k14_0,k14_1,k14_2,k14_3,k14_4) {"function":"on_output"}
+  ret(a14)
+end
+fn on_reverse(a:u64,b:u64,c:u64,d:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64,c:u64,d:u64)
+  jump test0(a,b,c,d)
+block test0(a0:u64,b0:u64,c0:u64,d0:u64)
+  q0_0:u64 = const() {"value":1145128274}
+  eq0_0:bool = compare.eq(a0,q0_0)
+  q0_1:u64 = const() {"value":0}
+  eq0_1:bool = compare.eq(b0,q0_1)
+  q0_2:u64 = const() {"value":0}
+  eq0_2:bool = compare.eq(c0,q0_2)
+  q0_3:u64 = const() {"value":0}
+  eq0_3:bool = compare.eq(d0,q0_3)
+  low0:bool = bool.and(eq0_0,eq0_1)
+  high0:bool = bool.and(eq0_2,eq0_3)
+  match0:bool = bool.and(low0,high0)
+  branch match0 result0() test1(a0,b0,c0,d0)
+block test1(a1:u64,b1:u64,c1:u64,d1:u64)
+  q1_0:u64 = const() {"value":297766834775}
+  eq1_0:bool = compare.eq(a1,q1_0)
+  q1_1:u64 = const() {"value":0}
+  eq1_1:bool = compare.eq(b1,q1_1)
+  q1_2:u64 = const() {"value":0}
+  eq1_2:bool = compare.eq(c1,q1_2)
+  q1_3:u64 = const() {"value":0}
+  eq1_3:bool = compare.eq(d1,q1_3)
+  low1:bool = bool.and(eq1_0,eq1_1)
+  high1:bool = bool.and(eq1_2,eq1_3)
+  match1:bool = bool.and(low1,high1)
+  branch match1 result1() test2(a1,b1,c1,d1)
+block test2(a2:u64,b2:u64,c2:u64,d2:u64)
+  q2_0:u64 = const() {"value":310635744326}
+  eq2_0:bool = compare.eq(a2,q2_0)
+  q2_1:u64 = const() {"value":0}
+  eq2_1:bool = compare.eq(b2,q2_1)
+  q2_2:u64 = const() {"value":0}
+  eq2_2:bool = compare.eq(c2,q2_2)
+  q2_3:u64 = const() {"value":0}
+  eq2_3:bool = compare.eq(d2,q2_3)
+  low2:bool = bool.and(eq2_0,eq2_1)
+  high2:bool = bool.and(eq2_2,eq2_3)
+  match2:bool = bool.and(low2,high2)
+  branch match2 result2() test3(a2,b2,c2,d2)
+block test3(a3:u64,b3:u64,c3:u64,d3:u64)
+  q3_0:u64 = const() {"value":19230738672208196}
+  eq3_0:bool = compare.eq(a3,q3_0)
+  q3_1:u64 = const() {"value":0}
+  eq3_1:bool = compare.eq(b3,q3_1)
+  q3_2:u64 = const() {"value":0}
+  eq3_2:bool = compare.eq(c3,q3_2)
+  q3_3:u64 = const() {"value":0}
+  eq3_3:bool = compare.eq(d3,q3_3)
+  low3:bool = bool.and(eq3_0,eq3_1)
+  high3:bool = bool.and(eq3_2,eq3_3)
+  match3:bool = bool.and(low3,high3)
+  branch match3 result3() test4(a3,b3,c3,d3)
+block test4(a4:u64,b4:u64,c4:u64,d4:u64)
+  q4_0:u64 = const() {"value":4998790331324646739}
+  eq4_0:bool = compare.eq(a4,q4_0)
+  q4_1:u64 = const() {"value":1163084114}
+  eq4_1:bool = compare.eq(b4,q4_1)
+  q4_2:u64 = const() {"value":0}
+  eq4_2:bool = compare.eq(c4,q4_2)
+  q4_3:u64 = const() {"value":0}
+  eq4_3:bool = compare.eq(d4,q4_3)
+  low4:bool = bool.and(eq4_0,eq4_1)
+  high4:bool = bool.and(eq4_2,eq4_3)
+  match4:bool = bool.and(low4,high4)
+  branch match4 result4() test5(a4,b4,c4,d4)
+block test5(a5:u64,b5:u64,c5:u64,d5:u64)
+  q5_0:u64 = const() {"value":5787197398611545946}
+  eq5_0:bool = compare.eq(a5,q5_0)
+  q5_1:u64 = const() {"value":4476485}
+  eq5_1:bool = compare.eq(b5,q5_1)
+  q5_2:u64 = const() {"value":0}
+  eq5_2:bool = compare.eq(c5,q5_2)
+  q5_3:u64 = const() {"value":0}
+  eq5_3:bool = compare.eq(d5,q5_3)
+  low5:bool = bool.and(eq5_0,eq5_1)
+  high5:bool = bool.and(eq5_2,eq5_3)
+  match5:bool = bool.and(low5,high5)
+  branch match5 result5() test6(a5,b5,c5,d5)
+block test6(a6:u64,b6:u64,c6:u64,d6:u64)
+  q6_0:u64 = const() {"value":4997411487892460119}
+  eq6_0:bool = compare.eq(a6,q6_0)
+  q6_1:u64 = const() {"value":1397051218}
+  eq6_1:bool = compare.eq(b6,q6_1)
+  q6_2:u64 = const() {"value":0}
+  eq6_2:bool = compare.eq(c6,q6_2)
+  q6_3:u64 = const() {"value":0}
+  eq6_3:bool = compare.eq(d6,q6_3)
+  low6:bool = bool.and(eq6_0,eq6_1)
+  high6:bool = bool.and(eq6_2,eq6_3)
+  match6:bool = bool.and(low6,high6)
+  branch match6 result6() test7(a6,b6,c6,d6)
+block test7(a7:u64,b7:u64,c7:u64,d7:u64)
+  q7_0:u64 = const() {"value":4994579257357127514}
+  eq7_0:bool = compare.eq(a7,q7_0)
+  q7_1:u64 = const() {"value":78}
+  eq7_1:bool = compare.eq(b7,q7_1)
+  q7_2:u64 = const() {"value":0}
+  eq7_2:bool = compare.eq(c7,q7_2)
+  q7_3:u64 = const() {"value":0}
+  eq7_3:bool = compare.eq(d7,q7_3)
+  low7:bool = bool.and(eq7_0,eq7_1)
+  high7:bool = bool.and(eq7_2,eq7_3)
+  match7:bool = bool.and(low7,high7)
+  branch match7 result7() test8(a7,b7,c7,d7)
+block test8(a8:u64,b8:u64,c8:u64,d8:u64)
+  q8_0:u64 = const() {"value":5714016103690030938}
+  eq8_0:bool = compare.eq(a8,q8_0)
+  q8_1:u64 = const() {"value":17747}
+  eq8_1:bool = compare.eq(b8,q8_1)
+  q8_2:u64 = const() {"value":0}
+  eq8_2:bool = compare.eq(c8,q8_2)
+  q8_3:u64 = const() {"value":0}
+  eq8_3:bool = compare.eq(d8,q8_3)
+  low8:bool = bool.and(eq8_0,eq8_1)
+  high8:bool = bool.and(eq8_2,eq8_3)
+  match8:bool = bool.and(low8,high8)
+  branch match8 result8() test9(a8,b8,c8,d8)
+block test9(a9:u64,b9:u64,c9:u64,d9:u64)
+  q9_0:u64 = const() {"value":5641117383256854362}
+  eq9_0:bool = compare.eq(a9,q9_0)
+  q9_1:u64 = const() {"value":4739913}
+  eq9_1:bool = compare.eq(b9,q9_1)
+  q9_2:u64 = const() {"value":0}
+  eq9_2:bool = compare.eq(c9,q9_2)
+  q9_3:u64 = const() {"value":0}
+  eq9_3:bool = compare.eq(d9,q9_3)
+  low9:bool = bool.and(eq9_0,eq9_1)
+  high9:bool = bool.and(eq9_2,eq9_3)
+  match9:bool = bool.and(low9,high9)
+  branch match9 result9() test10(a9,b9,c9,d9)
+block test10(a10:u64,b10:u64,c10:u64,d10:u64)
+  q10_0:u64 = const() {"value":6000292647679184730}
+  eq10_0:bool = compare.eq(a10,q10_0)
+  q10_1:u64 = const() {"value":21573}
+  eq10_1:bool = compare.eq(b10,q10_1)
+  q10_2:u64 = const() {"value":0}
+  eq10_2:bool = compare.eq(c10,q10_2)
+  q10_3:u64 = const() {"value":0}
+  eq10_3:bool = compare.eq(d10,q10_3)
+  low10:bool = bool.and(eq10_0,eq10_1)
+  high10:bool = bool.and(eq10_2,eq10_3)
+  match10:bool = bool.and(low10,high10)
+  branch match10 result10() test11(a10,b10,c10,d10)
+block test11(a11:u64,b11:u64,c11:u64,d11:u64)
+  q11_0:u64 = const() {"value":6000292647679184730}
+  eq11_0:bool = compare.eq(a11,q11_0)
+  q11_1:u64 = const() {"value":83890397992005}
+  eq11_1:bool = compare.eq(b11,q11_1)
+  q11_2:u64 = const() {"value":0}
+  eq11_2:bool = compare.eq(c11,q11_2)
+  q11_3:u64 = const() {"value":0}
+  eq11_3:bool = compare.eq(d11,q11_3)
+  low11:bool = bool.and(eq11_0,eq11_1)
+  high11:bool = bool.and(eq11_2,eq11_3)
+  match11:bool = bool.and(low11,high11)
+  branch match11 result11() test12(a11,b11,c11,d11)
+block test12(a12:u64,b12:u64,c12:u64,d12:u64)
+  q12_0:u64 = const() {"value":86077039071812}
+  eq12_0:bool = compare.eq(a12,q12_0)
+  q12_1:u64 = const() {"value":0}
+  eq12_1:bool = compare.eq(b12,q12_1)
+  q12_2:u64 = const() {"value":0}
+  eq12_2:bool = compare.eq(c12,q12_2)
+  q12_3:u64 = const() {"value":0}
+  eq12_3:bool = compare.eq(d12,q12_3)
+  low12:bool = bool.and(eq12_0,eq12_1)
+  high12:bool = bool.and(eq12_2,eq12_3)
+  match12:bool = bool.and(low12,high12)
+  branch match12 result12() test13(a12,b12,c12,d12)
+block test13(a13:u64,b13:u64,c13:u64,d13:u64)
+  q13_0:u64 = const() {"value":23737697433965124}
+  eq13_0:bool = compare.eq(a13,q13_0)
+  q13_1:u64 = const() {"value":0}
+  eq13_1:bool = compare.eq(b13,q13_1)
+  q13_2:u64 = const() {"value":0}
+  eq13_2:bool = compare.eq(c13,q13_2)
+  q13_3:u64 = const() {"value":0}
+  eq13_3:bool = compare.eq(d13,q13_3)
+  low13:bool = bool.and(eq13_0,eq13_1)
+  high13:bool = bool.and(eq13_2,eq13_3)
+  match13:bool = bool.and(low13,high13)
+  branch match13 result13() fallback()
+block result0()
+  result_value0:u64 = const() {"value":0}
+  ret(result_value0)
+block result1()
+  result_value1:u64 = const() {"value":1}
+  ret(result_value1)
+block result2()
+  result_value2:u64 = const() {"value":2}
+  ret(result_value2)
+block result3()
+  result_value3:u64 = const() {"value":3}
+  ret(result_value3)
+block result4()
+  result_value4:u64 = const() {"value":5}
+  ret(result_value4)
+block result5()
+  result_value5:u64 = const() {"value":7}
+  ret(result_value5)
+block result6()
+  result_value6:u64 = const() {"value":9}
+  ret(result_value6)
+block result7()
+  result_value7:u64 = const() {"value":11}
+  ret(result_value7)
+block result8()
+  result_value8:u64 = const() {"value":13}
+  ret(result_value8)
+block result9()
+  result_value9:u64 = const() {"value":15}
+  ret(result_value9)
+block result10()
+  result_value10:u64 = const() {"value":17}
+  ret(result_value10)
+block result11()
+  result_value11:u64 = const() {"value":19}
+  ret(result_value11)
+block result12()
+  result_value12:u64 = const() {"value":34}
+  ret(result_value12)
+block result13()
+  result_value13:u64 = const() {"value":35}
+  ret(result_value13)
+block fallback()
+  z:u64 = const() {"value":36}
+  ret(z)
+end
+fn on_output(output:mutbuf,reverse:u64,namelen:u64,n0:u64,n1:u64,n2:u64,n3:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,reverse:u64,namelen:u64,n0:u64,n1:u64,n2:u64,n3:u64)
+  o0:u64 = const() {"value":0}
+  w0:u32 = call(output,o0,namelen) {"function":"on_write"}
+  o1:u64 = const() {"value":8}
+  w1:u32 = call(output,o1,reverse) {"function":"on_write"}
+  o2:u64 = const() {"value":16}
+  w2:u32 = call(output,o2,n0) {"function":"on_write"}
+  o3:u64 = const() {"value":24}
+  w3:u32 = call(output,o3,n1) {"function":"on_write"}
+  o4:u64 = const() {"value":32}
+  w4:u32 = call(output,o4,n2) {"function":"on_write"}
+  o5:u64 = const() {"value":40}
+  w5:u32 = call(output,o5,n3) {"function":"on_write"}
+  ret(o0)
+end
+fn on_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn on_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
