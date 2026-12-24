@@ -1,0 +1,34 @@
+{
+  "exports": {
+    "native_linux_find_suitable_fallback_v1": {
+      "arguments": [
+        "order 0..10",
+        "pageblock_order 0..10",
+        "migratetype 0..2",
+        "control bits 0 claimable,1 mobility_disabled,2 mt_out_present",
+        "nr_free u64",
+        "logical migratetype list mask 0..63"
+      ],
+      "result": "low8 original FALLBACK_FOUND=0/EMPTY=1/NOCLAIM=2, bits8..15 output mt 0..2 or 255 absent; UINT64_MAX invalid domain"
+    },
+    "native_linux_should_try_claim_block_v1": {
+      "arguments": [
+        "order 0..10",
+        "pageblock_order 0..10",
+        "start_migratetype 0..2",
+        "mobility_disabled 0/1"
+      ],
+      "result": "0/1 or UINT64_MAX"
+    }
+  },
+  "original_priority": [
+    "claimable && !should_try_claim -> NOCLAIM",
+    "nr_free zero -> EMPTY",
+    "first original fallback list",
+    "second original fallback list",
+    "EMPTY"
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "schema": "heptakernel.native-linux-migrate-fallback-v1-abi",
+  "scope": "pure stable metadata values, no live free lists or physical effects"
+}
