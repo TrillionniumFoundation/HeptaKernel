@@ -1,0 +1,110 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ktime_us_delta_v1,native_linux_ktime_ms_delta_v1)
+fn native_linux_ktime_us_delta_v1(later:u64,earlier:u64) -> (u64) effects(trap) entry(start)
+block start(later:u64,earlier:u64)
+  delta:u64 = int.sub.wrap(later,earlier)
+  result:u64 = call(delta) {"function":"lktime_delta_to_us_v1"}
+  ret(result)
+end
+fn native_linux_ktime_ms_delta_v1(later:u64,earlier:u64) -> (u64) effects(trap) entry(start)
+block start(later:u64,earlier:u64)
+  delta:u64 = int.sub.wrap(later,earlier)
+  result:u64 = call(delta) {"function":"lktime_delta_to_ms_v1"}
+  ret(result)
+end
+fn lktime_delta_to_us_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  is_negative:bool = compare.ge(value,sign_bit)
+  branch is_negative negative(value) positive(value)
+block positive(positive_value:u64)
+  positive_result:u64 = call(positive_value) {"function":"lktime_delta_div_1000_v1"}
+  ret(positive_result)
+block negative(negative_value:u64)
+  negative_zero:u64 = const() {"value":0}
+  magnitude:u64 = int.sub.wrap(negative_zero,negative_value)
+  quotient:u64 = call(magnitude) {"function":"lktime_delta_div_1000_v1"}
+  negative_result:u64 = int.sub.wrap(negative_zero,quotient)
+  ret(negative_result)
+end
+fn lktime_delta_to_ms_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  is_negative:bool = compare.ge(value,sign_bit)
+  branch is_negative negative(value) positive(value)
+block positive(positive_value:u64)
+  positive_result:u64 = call(positive_value) {"function":"lktime_delta_div_1000000_v1"}
+  ret(positive_result)
+block negative(negative_value:u64)
+  negative_zero:u64 = const() {"value":0}
+  magnitude:u64 = int.sub.wrap(negative_zero,negative_value)
+  quotient:u64 = call(magnitude) {"function":"lktime_delta_div_1000000_v1"}
+  negative_result:u64 = int.sub.wrap(negative_zero,quotient)
+  ret(negative_result)
+end
+fn lktime_delta_div_1000_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":1000}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_divisor:u64 = const() {"value":1000}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end
+fn lktime_delta_div_1000000_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  divisor:u64 = const() {"value":1000000}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate) keep(bit_value,next_index,doubled_quotient,remainder_candidate)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64)
+  subtract_one:u64 = const() {"value":1}
+  subtract_divisor:u64 = const() {"value":1000000}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end

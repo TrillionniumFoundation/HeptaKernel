@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## LCM SOURCE20 R2: four scalar exports, actual source qualification
+
+The LCM R2 source job `1a2a75202a2-d253-1a3ea` passed all20 original controls in81.744s with42 unchanged inputs and5 loaded project modules. The published HIA exports implement lcm and lcm_not_zero for low32 and full64 numerical profiles, with division before wrapping multiplication and the fixed Linux zero fallback. The32-bit profile uses raw-u64 carriers; this checkpoint covers source semantics.
+
+Actual interpreter counts:32,164 admitted calls,32,157 returns,39,663,609 steps,9,214,107 blocks,2,989,407 checked shifts and96 parses. Four fuel and three checked-shift refusals account for the seven admitted calls without returns. Full original process streams and12 existing durable files were verified; the source request omitted stdin. The three smaller original JSONL streams are preserved in full. The remaining71,456,137B of three original streams have exact source metadata and await completion of the separately started lossless archive.
+
+R1 PREP remains failed with exit1 and original0/912 streams; its full records are retained. R2 changes only the reviewed preparation handling for two exact empty HIA insertion spans; all42 leaf input bytes are unchanged. No native, shared-runner, guest, syscall-family or whole-kernel completion is claimed. All existing659 family,422 syscall and17 gate statuses remain unchanged.
+
+Evidence: [`root-final-review.json`](../validation/native-linux-lcm-v1-20261223/source-r2/root-final-review.json), [`root-row-map.json`](../validation/native-linux-lcm-v1-20261223/source-r2/root-row-map.json), [`README.md`](../validation/native-linux-lcm-v1-20261223/source-r2/README.md).
+
 ## GCD source evidence: all six original streams preserved
 
 The [original-stream archive](../validation/native-linux-gcd-v1-20261223/source-raw-xz-r1/README.md) closes the three pending GCD SOURCE20 transfers: 16,161,147 original bytes and 49,288 lines, stored as three complete XZ archives totaling 697,896 bytes. The archive process verified complete decompression hashes, sizes, newline counts and unchanged original versions. All 12 binary read pages, three actual Git objects and all 13 process durables are preserved. Combined with the earlier three small JSONL files, all six original source streams are covered (16,433,488 bytes; 49,472 lines). The original source producer was not rerun and no family, syscall or whole-system status changed.

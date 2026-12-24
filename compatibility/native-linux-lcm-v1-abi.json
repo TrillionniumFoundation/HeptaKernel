@@ -1,0 +1,176 @@
+{
+  "arithmetic": "Public LCM uses a/gcd(a,b) before multiplying b. The independent oracle forms an unbounded product before exact division. lcm_not_zero preserves the source result test and b?:a fallback. Positive inputs have nonzero modular LCM because its2-adic order is max(v2(a),v2(b))<word_width.",
+  "block_bound": {
+    "divider_exact": 195,
+    "gcd_upper": "14*W-5",
+    "interpreter_block_limit": 2048,
+    "maximum32": 643,
+    "maximum64": 1091
+  },
+  "buffers": 0,
+  "default_runtime_integrated": false,
+  "effect_contract": "Existing checked right shifts require unchanged trap effect8. GCD shift amounts are1; divider indices are63 through0. All public raw-word pairs return; no memory, clock, static-key or system state is accessed.",
+  "export_count": 4,
+  "exports": [
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "linux_bindings": [
+        "lcm when unsigned long is32 bits"
+      ],
+      "linux_name": "lcm",
+      "metadata_contract": 1,
+      "name": "native_linux_lcm32_v1",
+      "parameter_codes": [
+        1,
+        1
+      ],
+      "parameters": [
+        "left:u64",
+        "right:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "result_range": [
+        0,
+        4294967295
+      ],
+      "scalar_register_words": 2,
+      "selected_bits": 32
+    },
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "linux_bindings": [
+        "lcm when unsigned long is64 bits"
+      ],
+      "linux_name": "lcm",
+      "metadata_contract": 1,
+      "name": "native_linux_lcm64_v1",
+      "parameter_codes": [
+        1,
+        1
+      ],
+      "parameters": [
+        "left:u64",
+        "right:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "result_range": [
+        0,
+        18446744073709551615
+      ],
+      "scalar_register_words": 2,
+      "selected_bits": 64
+    },
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "linux_bindings": [
+        "lcm_not_zero when unsigned long is32 bits"
+      ],
+      "linux_name": "lcm_not_zero",
+      "metadata_contract": 1,
+      "name": "native_linux_lcm_not_zero32_v1",
+      "parameter_codes": [
+        1,
+        1
+      ],
+      "parameters": [
+        "left:u64",
+        "right:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "result_range": [
+        0,
+        4294967295
+      ],
+      "scalar_register_words": 2,
+      "selected_bits": 32
+    },
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "linux_bindings": [
+        "lcm_not_zero when unsigned long is64 bits"
+      ],
+      "linux_name": "lcm_not_zero",
+      "metadata_contract": 1,
+      "name": "native_linux_lcm_not_zero64_v1",
+      "parameter_codes": [
+        1,
+        1
+      ],
+      "parameters": [
+        "left:u64",
+        "right:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "result_range": [
+        0,
+        18446744073709551615
+      ],
+      "scalar_register_words": 2,
+      "selected_bits": 64
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Two exact raw u64 words. Profile32 normalizes both low32 before zero checks; profile64 preserves both entire words.",
+  "instruction_bound": {
+    "divider_exact": "904+3*popcount(quotient)",
+    "divider_maximum": 1096,
+    "gcd_upper": "44*W-15",
+    "interpreter_fuel_limit": 4096,
+    "maximum32": 2512,
+    "maximum64": 3920,
+    "public_upper": "44*W+1104"
+  },
+  "internal_calls": 6,
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-lcm-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-lcm-v1-linux-source-lock.json",
+  "maximum_call_depth": 3,
+  "metadata_bytes_expected": 1312,
+  "metadata_contract": 1,
+  "output_encoding": "Unsigned selected-word LCM data; final multiplication wraps modulo2^32 or2^64. A high bit is not errno, bool or signed narrowing.",
+  "private_division_contract": "The internal64-round divider is reached only with positive gcd divisor. Prefix invariant after k bits: prefix=q*d+r,0<=r<d and r<2^k. Before each of64 shifts k<64, hence doubled remainder plus digit fitsu64 even for full64 divisors.",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "source_only_candidate"
+  },
+  "record_count_expected": 4,
+  "relocations_expected": 0,
+  "schema": "heptakernel.native-linux-lcm-v1-abi.v1",
+  "source": "src/linux_lcm_v1.hepta",
+  "source_counts": {
+    "blocks": 50,
+    "functions": 7,
+    "instructions": 175
+  },
+  "source_identity": {
+    "bytes": 12355,
+    "git_blob": "c7bc47060b5ddad3755ed037ff5b5e29271c920d",
+    "sha256": "46b1e6791a81e85a30b2735881e161ee9f37ff04c036c20a81b011949c940995"
+  },
+  "source_only_profiles": "Both widths use the same future u64 machine carrier. Profile32 models C unsigned-long conversion and arithmetic; it is not an executed32-bit native ABI.",
+  "state": 0
+}

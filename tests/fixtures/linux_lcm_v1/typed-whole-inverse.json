@@ -1,0 +1,122 @@
+{
+  "candidate": {
+    "bytes": 18559,
+    "git_blob": "aeb2fce0799a9ed9578816ff24f1f1c0f2d872f8",
+    "mode": 420,
+    "sha256": "a5bc42f3555f8c826e93d3b0ff10cc460be0c7d526c794477b0a62570d0365aa"
+  },
+  "compiler_executions": 0,
+  "edits": [
+    {
+      "label": "module-doc",
+      "new": "\"\"\"Bounded typed HIA text interpreter for four unsigned-word LCM value profiles.\n\nOnly fixed source text and exact Python integers are interpreted. Internal calls\nhave a fixed acyclic graph; no compiler, loader, process or integer division runs.\n\"\"\"",
+      "old": "\"\"\"Bounded typed HIA text interpreter for two unsigned-word gcd numeric profiles.\n\nOnly source text and Python integers are interpreted. No compiler, machine code,\nlibrary loader, ctypes, process, static-key state or integer division is used.\n\"\"\"",
+      "position": 0
+    },
+    {
+      "label": "fixed-graph-and-blocks",
+      "new": "EXPORTS = (\"native_linux_lcm32_v1\", \"native_linux_lcm64_v1\", \"native_linux_lcm_not_zero32_v1\", \"native_linux_lcm_not_zero64_v1\")\nPRIVATE = (\"lcm_gcd32_v1\", \"lcm_gcd64_v1\", \"lcm_div_u64_v1\")\nALL_FUNCTIONS = EXPORTS + PRIVATE\nSIGNATURES = {name: \"left:u64,right:u64\" for name in ALL_FUNCTIONS}\nSIGNATURES[\"lcm_div_u64_v1\"] = \"value:u64,divisor:u64\"\nGCD_BLOCKS = (\"start\", \"nonzero_left\", \"isolate\", \"b_loop\", \"b_shift\", \"b_ready\",\n              \"a_loop\", \"a_shift\", \"a_ready\", \"equal\", \"order\", \"subtract\",\n              \"correct\", \"finish\", \"done\")\nFUNCTION_BLOCKS = {\n    EXPORTS[0]: (\"start\", \"nonzero_left\", \"compute\", \"done\"),\n    EXPORTS[1]: (\"start\", \"nonzero_left\", \"compute\", \"done\"),\n    EXPORTS[2]: (\"start\", \"fallback\", \"done\"),\n    EXPORTS[3]: (\"start\", \"fallback\", \"done\"),\n    PRIVATE[0]: GCD_BLOCKS, PRIVATE[1]: GCD_BLOCKS,\n    PRIVATE[2]: (\"start\", \"loop\", \"next_bit\", \"subtract\", \"keep\", \"done\"),\n}\nCALLS = {\n    EXPORTS[0]: [\"lcm_gcd32_v1\", \"lcm_div_u64_v1\"],\n    EXPORTS[1]: [\"lcm_gcd64_v1\", \"lcm_div_u64_v1\"],\n    EXPORTS[2]: [EXPORTS[0]], EXPORTS[3]: [EXPORTS[1]],\n    PRIVATE[0]: [], PRIVATE[1]: [], PRIVATE[2]: [],\n}\nMAX_FUEL = 4096\nMAX_BLOCKS = 2048\nMAX_CALL_DEPTH = 3",
+      "old": "EXPORTS = (\"native_linux_gcd32_v1\", \"native_linux_gcd64_v1\")\nBLOCKS = (\"start\", \"nonzero_left\", \"isolate\", \"b_loop\", \"b_shift\", \"b_ready\",\n          \"a_loop\", \"a_shift\", \"a_ready\", \"equal\", \"order\", \"subtract\",\n          \"correct\", \"finish\", \"done\")\nMAX_FUEL = 4096\nMAX_BLOCKS = 1024",
+      "position": 395
+    },
+    {
+      "label": "source-byte-limit",
+      "new": "not 0 < len(raw) <= 16384",
+      "old": "not 0 < len(raw) <= 8192",
+      "position": 2629
+    },
+    {
+      "label": "typed-function-signatures",
+      "new": "if (current is not None or fn[1] in funcs or fn[1] not in ALL_FUNCTIONS or\n                    fn[2] != SIGNATURES[fn[1]] or fn[3] != \"start\"):",
+      "old": "if (current is not None or fn[1] in funcs or fn[1] not in EXPORTS or\n                    fn[2] != \"left:u64,right:u64\" or fn[3] != \"start\"):",
+      "position": 3528
+    },
+    {
+      "label": "exact-all-function-order",
+      "new": "if current is not None or tuple(funcs) != ALL_FUNCTIONS:",
+      "old": "if current is not None or tuple(funcs) != EXPORTS:",
+      "position": 5996
+    },
+    {
+      "label": "exact-function-specific-blocks",
+      "new": "if any(tuple(function[\"blocks\"]) != FUNCTION_BLOCKS[name]\n           for name, function in funcs.items()):\n        raise ValueError(\"exact ordered blocks for each fixed function\")",
+      "old": "if any(tuple(function[\"blocks\"]) != BLOCKS for function in funcs.values()):\n        raise ValueError(\"fifteen exact ordered blocks\")",
+      "position": 6118
+    },
+    {
+      "label": "typed-direct-call-only",
+      "new": "                    elif op == \"call\":\n                        target = attrs.get(\"function\")\n                        if (set(attrs) != {\"function\"} or type(target) is not str or\n                                target not in CALLS[function[\"name\"]] or\n                                arg_types != [\"u64\", \"u64\"] or node[\"type\"] != \"u64\" or\n                                not re.search(r' = call\\([^()]*\\) \\{\"function\":\"' + NAME + r'\"\\}$',\n                                              lines[node[\"line\"] - 1])):\n                            raise ValueError(\"fixed typed internal call contract\")\n                        function[\"calls\"].append(target)\n                    else:\n                        raise ValueError((\"unsupported operation\", op))\n                    definitions.add(name)",
+      "old": "                    else:\n                        raise ValueError((\"unsupported operation\", op))\n                    definitions.add(name)",
+      "position": 8700
+    },
+    {
+      "label": "exact-acyclic-call-graph",
+      "new": "    if any(function[\"calls\"] != CALLS[name] for name, function in funcs.items()):\n        raise ValueError(\"exact acyclic internal call graph; no external or recursive call\")",
+      "old": "    if any(function[\"calls\"] for function in funcs.values()):\n        raise ValueError(\"no internal or external calls in this leaf\")",
+      "position": 10344
+    },
+    {
+      "label": "private-counter-and-depth-fields",
+      "new": "        self.stats = {\"attempted_public_calls\": 0, \"interpreted_public_calls\": 0,\n                      \"attempted_private_calls\": 0, \"interpreted_private_calls\": 0,\n                      \"function_calls\": {}, \"instruction_steps\": 0,\n                      \"maximum_call_steps\": 0, \"maximum_call_depth\": 0,\n                      \"checked_shifts\": 0,",
+      "old": "        self.stats = {\"attempted_public_calls\": 0, \"interpreted_public_calls\": 0,\n                      \"function_calls\": {}, \"instruction_steps\": 0,\n                      \"maximum_call_steps\": 0, \"checked_shifts\": 0,",
+      "position": 10661
+    },
+    {
+      "label": "explicit-public-private-entrypoints",
+      "new": "    def run(self, export: str, left: int, right: int, *, fuel=MAX_FUEL, trace=False) -> int:\n        return self._run(export, left, right, fuel=fuel, trace=trace, private=False)\n\n    def run_private(self, name: str, left: int, right: int, *, fuel=MAX_FUEL, trace=False) -> int:\n        if type(name) is not str or name not in PRIVATE:\n            raise ValueError(\"one fixed private source helper required\")\n        self.typed(left, \"u64\")\n        self.typed(right, \"u64\")\n        if name == \"lcm_div_u64_v1\" and right == 0:\n            raise ValueError(\"private divider requires a nonzero divisor\")\n        return self._run(name, left, right, fuel=fuel, trace=trace, private=True)\n\n    def _run(self, export, left, right, *, fuel, trace, private):\n        permitted = PRIVATE if private else self.module[\"exports\"]\n        if type(private) is not bool or type(export) is not str or export not in permitted:\n            raise ValueError(\"not an exact admitted function\")",
+      "old": "    def run(self, export: str, left: int, right: int, *, fuel=MAX_FUEL, trace=False) -> int:\n        if type(export) is not str or export not in self.module[\"exports\"]:\n            raise ValueError(\"not an exact export\")",
+      "position": 11502
+    },
+    {
+      "label": "context-functions-rounds",
+      "new": "        context = {\"entry\": export, \"raw_arguments\": (left, right), \"fuel\": fuel,\n                   \"private\": private, \"instructions\": 0, \"blocks\": 0,\n                   \"block_visits\": {}, \"subtractions\": 0, \"division_rounds\": 0,\n                   \"maximum_depth\": 0, \"shift_counts\": {},",
+      "old": "        context = {\"entry\": export, \"raw_arguments\": (left, right), \"fuel\": fuel,\n                   \"instructions\": 0, \"blocks\": 0, \"block_visits\": {},\n                   \"subtractions\": 0, \"shift_counts\": {},",
+      "position": 12740
+    },
+    {
+      "label": "attempted-entry-statistics",
+      "new": "        attempted_key = \"attempted_private_calls\" if private else \"attempted_public_calls\"\n        returned_key = \"interpreted_private_calls\" if private else \"interpreted_public_calls\"\n        self.stats[attempted_key] += 1\n        try:\n            result = self._call(export, [left, right], budget, context, fuel, trace, 1)",
+      "old": "        self.stats[\"attempted_public_calls\"] += 1\n        try:\n            result = self._call(export, [left, right], budget, context, fuel, trace)",
+      "position": 13233
+    },
+    {
+      "label": "returned-entry-statistics",
+      "new": "            self.stats[returned_key] += 1",
+      "old": "            self.stats[\"interpreted_public_calls\"] += 1",
+      "position": 13699
+    },
+    {
+      "label": "whole-call-depth-budget",
+      "new": "    def _call(self, name, values, budget, context, fuel, trace, depth):\n        if type(depth) is not int or not 1 <= depth <= MAX_CALL_DEPTH:\n            raise ValueError(\"bounded interpreter call depth\")\n        context[\"maximum_depth\"] = max(context[\"maximum_depth\"], depth)\n        self.stats[\"maximum_call_depth\"] = max(self.stats[\"maximum_call_depth\"], depth)\n        function = self.module[\"functions\"][name]",
+      "old": "    def _call(self, name, values, budget, context, fuel, trace):\n        function = self.module[\"functions\"][name]",
+      "position": 13881
+    },
+    {
+      "label": "unambiguous-function-trace",
+      "new": "            visits = context[\"block_visits\"]\n            visit_key = name + \":\" + block_name\n            visits[visit_key] = visits.get(visit_key, 0) + 1\n            if name in PRIVATE[:2] and block_name == \"subtract\":\n                context[\"subtractions\"] += 1\n            if name == \"lcm_div_u64_v1\" and block_name == \"next_bit\":\n                context[\"division_rounds\"] += 1\n            if trace:\n                context[\"block_states\"].append((name, block_name, tuple(values)))",
+      "old": "            visits = context[\"block_visits\"]\n            visits[block_name] = visits.get(block_name, 0) + 1\n            if block_name == \"subtract\":\n                context[\"subtractions\"] += 1\n            if trace:\n                context[\"block_states\"].append((block_name, tuple(values)))",
+      "position": 15006
+    },
+    {
+      "label": "interpret-fixed-internal-call",
+      "new": "                    if op == \"const\":\n                        result = node[\"attrs\"][\"value\"]\n                    elif op == \"call\":\n                        result = self._call(node[\"attrs\"][\"function\"], args, budget,\n                                            context, fuel, trace, depth + 1)\n                    elif op == \"int.add.wrap\":",
+      "old": "                    if op == \"const\":\n                        result = node[\"attrs\"][\"value\"]\n                    elif op == \"int.add.wrap\":",
+      "position": 15979
+    }
+  ],
+  "forward_equal": true,
+  "inverse_equal": true,
+  "parent": {
+    "bytes": 15075,
+    "git_blob": "c8204f198621ed2c92356ee8cec2d2de204edd76",
+    "mode": 420,
+    "sha256": "cc3fcc925575018b3050d97be4a972217a752ddadf7a1745f87539692219bb43"
+  },
+  "schema": "heptakernel.lcm-typed-whole-inverse.v1",
+  "source_executions": 0,
+  "unchanged_whole_functions": [
+    "parameters",
+    "arguments",
+    "Interpreter.typed"
+  ]
+}
