@@ -1,0 +1,44 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_slow_is_prime_number_v1,native_linux_slow_next_prime_number_v1)
+import native_linux_int_sqrt64_v1(u64) -> (u64) effects(trap)
+fn native_linux_slow_is_prime_number_v1(x:u64) -> (bool) effects(trap) entry(start)
+block start(x:u64)
+  y:u64 = call(x) {"function":"native_linux_int_sqrt64_v1"}
+  jump trial(x,y)
+block trial(tx:u64,ty:u64)
+  one:u64 = const() {"value":1}
+  more:bool = compare.lt(one,ty)
+  branch more residue(tx,ty) final(ty)
+block residue(rx:u64,ry:u64)
+  q:u64 = int.div.checked(rx,ry)
+  p:u64 = int.mul.wrap(q,ry)
+  rem:u64 = int.sub.wrap(rx,p)
+  zero:u64 = const() {"value":0}
+  factor:bool = compare.eq(rem,zero)
+  branch factor final(ry) decrement(rx,ry)
+block decrement(dx:u64,dy:u64)
+  d_one:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(dy,d_one)
+  jump trial(dx,prev)
+block final(fy:u64)
+  f_one:u64 = const() {"value":1}
+  yes:bool = compare.eq(fy,f_one)
+  ret(yes)
+end
+fn native_linux_slow_next_prime_number_v1(x:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64)
+  jump loop(x)
+block loop(lx:u64)
+  max:u64 = const() {"value":18446744073709551615}
+  more:bool = compare.lt(lx,max)
+  branch more step(lx) sentinel(lx)
+block step(sx:u64)
+  one:u64 = const() {"value":1}
+  candidate:u64 = int.add.wrap(sx,one)
+  prime:bool = call(candidate) {"function":"native_linux_slow_is_prime_number_v1"}
+  branch prime found(candidate) loop(candidate)
+block found(fx:u64)
+  ret(fx)
+block sentinel(rx:u64)
+  ret(rx)
+end
