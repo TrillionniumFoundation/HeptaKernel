@@ -1,0 +1,115 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ipv6_padding_tlv(wire:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(wire:readbuf,reply:mutbuf,state:mutbuf)
+  n:usize = buffer.len(wire)
+  lo:usize = const() {"value":2}
+  hi:usize = const() {"value":2048}
+  enough:bool = compare.le(lo,n)
+  fits:bool = compare.le(n,hi)
+  valid:bool = bool.and(enough,fits)
+  branch valid declared(wire,n) invalid_abi()
+block declared(p:readbuf,pn:usize)
+  one:usize = const() {"value":1}
+  x:u8 = buffer.load(p,one)
+  x64:u64 = int.cast(x) {"mode":"wrap"}
+  a1:u64 = const() {"value":1}
+  a3:u64 = const() {"value":3}
+  units:u64 = int.add.wrap(x64,a1)
+  size:u64 = int.shl.checked(units,a3)
+  cap:u64 = int.cast(pn) {"mode":"wrap"}
+  okay:bool = compare.le(size,cap)
+  branch okay parse(p,size) invalid_abi()
+block parse(q:readbuf,end:u64)
+  z:u64 = const() {"value":0}
+  actual:u64 = call(q,z,end) {"function":"pad_profile"}
+  success:bool = compare.ne(actual,z)
+  yes:u32 = const() {"value":1}
+  no:u32 = const() {"value":0}
+  r:u32 = select(success,yes,no)
+  ret(r)
+block invalid_abi()
+  e:u32 = const() {"value":4294967274}
+  ret(e)
+end
+fn pad_profile(packet:readbuf,start:u64,limit:u64) -> (u64) effects(read,trap) entry(entry)
+block entry(packet:readbuf,start:u64,limit:u64)
+  n:usize = buffer.len(packet)
+  cap:u64 = int.cast(n) {"mode":"wrap"}
+  lim_ok:bool = compare.le(limit,cap)
+  two:u64 = const() {"value":2}
+  min:u64 = int.add.wrap(start,two)
+  head_ok:bool = compare.le(min,limit)
+  legal:bool = bool.and(lim_ok,head_ok)
+  branch legal size_check(packet,start,limit) bad()
+block size_check(p:readbuf,s:u64,l:u64)
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  two2:u64 = const() {"value":2}
+  at:u64 = int.add.wrap(s,one)
+  ix:usize = int.cast(at) {"mode":"wrap"}
+  len8:u8 = buffer.load(p,ix)
+  h:u64 = int.cast(len8) {"mode":"wrap"}
+  units:u64 = int.add.wrap(h,one)
+  bytes:u64 = int.shl.checked(units,three)
+  end:u64 = int.add.wrap(s,bytes)
+  fits:bool = compare.le(end,l)
+  first:u64 = int.add.wrap(s,two2)
+  z:u64 = const() {"value":0}
+  branch fits loop(p,first,end,z) bad()
+block loop(lp:readbuf,pos:u64,stop:u64,pad:u64)
+  more:bool = compare.lt(pos,stop)
+  branch more option(lp,pos,stop,pad) good(stop)
+block option(op:readbuf,opos:u64,oend:u64,opad:u64)
+  ox:usize = int.cast(opos) {"mode":"wrap"}
+  typ:u8 = buffer.load(op,ox)
+  zero:u8 = const() {"value":0}
+  pad1:bool = compare.eq(typ,zero)
+  branch pad1 one_pad(op,opos,oend,opad) length(op,opos,oend,opad,typ)
+block one_pad(pp:readbuf,ppos:u64,pend:u64,ppad:u64)
+  p1:u64 = const() {"value":1}
+  p7:u64 = const() {"value":7}
+  new:u64 = int.add.wrap(ppad,p1)
+  next:u64 = int.add.wrap(ppos,p1)
+  legalpad:bool = compare.le(new,p7)
+  branch legalpad loop(pp,next,pend,new) bad()
+block length(lq:readbuf,lpos:u64,lend:u64,lpad:u64,ltyp:u8)
+  l2:u64 = const() {"value":2}
+  headerend:u64 = int.add.wrap(lpos,l2)
+  hfits:bool = compare.le(headerend,lend)
+  branch hfits decode(lq,lpos,lend,lpad,ltyp,headerend) bad()
+block decode(dq:readbuf,dpos:u64,dend:u64,dpad:u64,dtyp:u8,dheader:u64)
+  d1:u64 = const() {"value":1}
+  da:u64 = int.add.wrap(dpos,d1)
+  dx:usize = int.cast(da) {"mode":"wrap"}
+  dl:u8 = buffer.load(dq,dx)
+  dl64:u64 = int.cast(dl) {"mode":"wrap"}
+  d2:u64 = const() {"value":2}
+  total:u64 = int.add.wrap(dl64,d2)
+  nend:u64 = int.add.wrap(dpos,total)
+  fits2:bool = compare.le(nend,dend)
+  branch fits2 padn(dq,dend,dpad,dtyp,dheader,nend,total) bad()
+block padn(nq:readbuf,nend2:u64,npad:u64,ntyp:u8,ndata:u64,nstop:u64,nlen:u64)
+  n1:u8 = const() {"value":1}
+  is_padn:bool = compare.eq(ntyp,n1)
+  newpad:u64 = int.add.wrap(npad,nlen)
+  n7:u64 = const() {"value":7}
+  fitspad:bool = compare.le(newpad,n7)
+  goodpad:bool = bool.and(is_padn,fitspad)
+  branch goodpad zeros(nq,nend2,newpad,ndata,nstop) bad()
+block zeros(zq:readbuf,zend:u64,zpad:u64,zi:u64,zstop:u64)
+  zmore:bool = compare.lt(zi,zstop)
+  branch zmore byte(zq,zend,zpad,zi,zstop) loop(zq,zstop,zend,zpad)
+block byte(bq:readbuf,bend:u64,bpad:u64,bi:u64,bstop:u64)
+  bx:usize = int.cast(bi) {"mode":"wrap"}
+  v:u8 = buffer.load(bq,bx)
+  bz:u8 = const() {"value":0}
+  zero_ok:bool = compare.eq(v,bz)
+  b1:u64 = const() {"value":1}
+  bnext:u64 = int.add.wrap(bi,b1)
+  branch zero_ok zeros(bq,bend,bpad,bnext,bstop) bad()
+block good(end2:u64)
+  ret(end2)
+block bad()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
