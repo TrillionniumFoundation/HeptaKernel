@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Small whole-candidate ordinary x86-64 link check; not a kernel build."""
+import argparse, ctypes as C, hashlib, json, pathlib, re, subprocess, tempfile, struct
+P=pathlib.Path
+HEAD="8f4c6d43e156dd6bf72c919364ce078968e02491"
+PIN="f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07"
+def sha(b): return hashlib.sha256(b).hexdigest()
+def run(*a): return subprocess.check_output(a,text=True)
+p=argparse.ArgumentParser()
+p.add_argument("checkout",type=P); p.add_argument("compiler",type=P); p.add_argument("external_fls",type=P)
+a=p.parse_args(); root=a.checkout.resolve(); cc=a.compiler.resolve()
+assert sha(cc.read_bytes())==PIN
+assert run("git","-C",str(root),"rev-parse","HEAD").strip()==HEAD
+paths=P(__file__).with_name("paths.txt").read_text().splitlines()
+assert len(paths)==len(set(paths))==56
+external="external/pr434/src/linux_bit_scan_v1.hepta"
+paths.append(external)
+def source(path): return a.external_fls if path==external else root/path
+sources={}; exports={}; imports={}
+pat=r"^fn (\w+)\((.*?)\) -> \((.*?)\) effects\((.*?)\)"
+imp=r"^import (\w+)\((.*?)\) -> \((.*?)\) effects\((.*?)\)"
+def sig(args,res,eff): return [args,res,eff]
+for path in paths:
+    b=source(path).read_bytes(); s=b.decode()
+    blob=("f64c03a973f19778d7dfe33166de4872fdf054fc" if path==external else run("git","-C",str(root),"rev-parse","HEAD:"+path).strip())
+    assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==blob
+    names=re.search(r"^exports\((.*?)\)",s,re.M).group(1).split(",")
+    fns={name:sig(",".join(t.split(":")[1] for t in args.split(",") if t),res,eff)
+         for name,args,res,eff in re.findall(pat,s,re.M)}
+    for name in names:
+        assert name not in exports
+        exports[name]=(path,fns[name])
+    imports[path]={name:sig(args,res,eff) for name,args,res,eff in re.findall(imp,s,re.M)}
+    sources[path]={"blob":blob,"sha256":sha(b),"exports":names}
+edges=[]
+for path,values in imports.items():
+    for name,v in values.items():
+        provider,w=exports[name]; assert v==w and provider!=path
+        edges.append({"caller":path,"symbol":name,"provider":provider,"signature":v})
+def visit(path,prev):
+    assert path not in prev
+    for name in imports[path]: visit(exports[name][0],prev+[path])
+for path in sources: visit(path,[])
+with tempfile.TemporaryDirectory() as d:
+    d=P(d); objects=[]
+    for i,path in enumerate(paths):
+        ob=d/f"{i:02d}.o"
+        ob.write_bytes(subprocess.check_output([str(cc)],input=source(path).read_bytes(),env={"PATH":""}))
+        objects.append(str(ob)); sources[path]["object_sha256"]=sha(ob.read_bytes())
+        if path==external: assert sources[path]["object_sha256"]=="940d6703e47bf1a153a46b732b32a9002f530f560d08519e19332606368b176a"
+        actual={line.split()[-1] for line in run("nm","-u",str(ob)).splitlines() if line.strip()}
+        assert actual==set(imports[path]),(path,actual,set(imports[path]))
+        rel=run("readelf","-Wr",str(ob))
+        counts={name:sum("R_X86_64_PLT32" in line and re.search(r"\b"+name+r"\b",line)!=None for line in rel.splitlines()) for name in actual}
+        assert all(counts.values()),(path,counts)
+        sources[path]["plt32_import_counts"]=dict(sorted(counts.items()))
+    smoke=[]
+    typ={"u64":C.c_uint64,"i64":C.c_int64,"u32":C.c_uint32,"i32":C.c_int32,"u8":C.c_uint8,"bool":C.c_bool}
+    M=2**64-1
+    cases=[
+      ("native_linux_gcd32_v1",[48,18],6),("native_linux_gcd64_v1",[48,18],6),
+      ("native_linux_lcm64_v1",[48,18],144),("native_linux_lcm_not_zero32_v1",[0,18],18),
+      ("native_linux_int_sqrt64_v1",[M],2**32-1),
+      ("native_linux_reciprocal_scale_v1",[M,M],2**32-2),
+      ("native_linux_int_pow_scalar_v1",[13,7],13**7),
+      ("native_linux_intlog2_scalar_v1",[8],3<<24),
+      ("native_linux_div_u64_scalar_v1",[M,7],M//7),
+      ("native_linux_div_u64_remainder_scalar_v1",[M,7],M%7),
+      ("native_linux_div64_s64_scalar_v1",[-19,3],-6),
+      ("native_linux_div64_s64_remainder_scalar_v1",[-19,3],-1),
+      ("native_linux_slow_is_prime_number_v1",[1],True),
+      ("native_linux_slow_next_prime_number_v1",[0],1),
+      ("native_linux_wide_product_low_v1",[M,M,1],2),
+      ("native_linux_wide_product_high_v1",[M,M,1],M-1),
+      ("native_linux_mul_u64_u64_div_u64_scalar_v1",[M,M,M],M),
+      ("native_linux_mul_u64_u64_div_u64_linked_v1",[M,M,M],M),
+      ("native_linux_mul_u64_u64_shr_scalar_v1",[M,M,64],M-1),
+      ("native_linux_mul_s64_u64_shr_scalar_v1",[-8,3,1],M-11),
+      ("native_linux_mult_frac_u64_scalar_v1",[13,3,7],5),
+      ("native_linux_mul_u32_u32_scalar_v1",[2**32-1,2**32-1],(2**32-1)**2),
+      ("native_linux_check_mul_u64_flag_v1",[M,2],True),
+      ("native_linux_check_mul_i64_flag_v1",[-2**63,-1],True),
+      ("native_linux_lcm64_linked_v1",[48,18],144),
+      ("native_linux_lcm_not_zero32_linked_v1",[0,18],18),
+      ("native_linux_type_min_bits_v1",[7],2**63),
+      ("native_linux_type_max_bits_v1",[8],1),
+      ("native_linux_type_overflows_value_v1",[255,0,4],1),
+      ("native_linux_narrow_abs_scalar_v1",[0,128],128),
+      ("native_linux_narrow_abs_diff_scalar_v1",[0,127,128],255),
+      ("native_linux_narrow_abs_strict_ok_v1",[4,2**31],False),
+      ("native_linux_ilog2_u64_fallback_v1",[0],-1),
+      ("native_linux_ilog2_literal_value_v1",[0],0),
+      ("native_linux_is_power_of_2_v1",[2**63],True),
+      ("native_linux_roundup_pow2_value_v1",[2**63],2**63),
+      ("native_linux_roundup_pow2_value_v1",[2**63+1],0),
+      ("native_linux_order_base_2_v1",[M],64),
+      ("native_linux_bits_per_v1",[M],64),
+      ("native_linux_max_pow2_factor_u32_v1",[1],1),
+      ("native_linux_fls32_v1",[2**31],32),
+      ("native_linux_min_t_value_v1",[4,128,0],M-127),
+      ("native_linux_min_t_value_linked_v1",[4,128,0],M-127),
+      ("native_linux_clamp_t_value_v1",[0,5,9,2],2),
+      ("native_linux_clamp_t_value_linked_v1",[0,5,9,2],2),
+      ("native_linux_round_closest_mixed_flags_v1",[6,6,2**31-1,2],4),
+      ("native_linux_round_closest_mixed_flags_linked_v1",[6,6,2**31-1,2],4),
+      ("native_linux_round_closest_mixed_kernel_value_v1",[7,7,11,3],4),
+      ("native_linux_round_closest_mixed_kernel_value_linked_v1",[7,7,11,3],4),
+      ("native_linux_integer_common_kind_v1",[2,7],7),
+      ("native_linux_integer_normalize_v1",[4,128],M-127),
+      ("native_linux_round_up_mixed_flags_v1",[6,6,2**31-1,2],4),
+      ("native_linux_round_up_mixed_kernel_value_v1",[7,7,6,3],2),
+      ("native_linux_generic32_div_s64_v1",[-2**63,-1],-2**63),
+      ("native_linux_generic32_div64_s64_v1",[-2**63,-1],-2**63),
+      ("native_linux_generic32_div_s64_strict_ok_v1",[-2**63,-1],False),
+      ("native_linux_generic32_div64_s64_rem_v1",[-19,3],-1),
+      ("native_linux_rational_best_approximation32_packed_v1",[31415,10000,255,31],(7<<32)|22),
+      ("native_linux_rational_best_approximation32_packed_v1",[1,2**32-1,1,2**31],1<<32),
+      ("native_linux_roundup_pow2_32_value_v1",[2**31],2**31),
+      ("native_linux_roundup_pow2_32_value_v1",[2**31+1],0),
+      ("native_linux_order_base_2_32_v1",[2**32-1],32),
+      ("native_linux_mult_frac_i32_strict_ok_v1",[2**31-1,2,1],False),
+      ("native_linux_mult_frac_i32_wrap_scalar_v1",[2**31-1,2,1],-2),
+      ("native_linux_mult_frac_u32_scalar_v1",[13,3,7],5),
+      ("native_linux_slow_is_prime_number32_v1",[1],True),
+      ("native_linux_slow_next_prime_number32_v1",[2**32-2],2**32-1),
+      ("native_linux_binary_gcd32_value_v1",[48,18],6),
+      ("native_linux_binary_gcd64_value_v1",[12,12],12),
+      ("native_linux_mul_u64_long_add_u64_lo16_value_v1",[M,2**32-1,1],M-(2**32-1)+2),
+      ("native_linux_mul_u64_long_add_u64_hi16_value_v1",[M,2**32-1,1],2**32-2),
+
+
+
+
+
+    ]
+    libs=[]
+    for label,order in [("forward",objects),("reverse",objects[::-1])]:
+        libpath=d/(label+".so")
+        subprocess.check_call(["ld","-shared","-Bsymbolic","-z","noexecstack","--no-undefined","-o",str(libpath),*order])
+        assert "NEEDED" not in run("readelf","-Wd",str(libpath))
+        defined={line.split()[-1] for line in run("nm","-D","--defined-only",str(libpath)).splitlines()}
+        assert defined==set(exports),(defined-set(exports),set(exports)-defined)
+        lib=C.CDLL(str(libpath))
+        for name,args,expected in cases:
+            f=getattr(lib,name); ts,res,_=exports[name][1]
+            f.argtypes=[typ[t] for t in ts.split(",") if t]; f.restype=typ[res]
+            result=f(*args); assert result==expected,(name,result,expected)
+            if label=="forward": smoke.append({"symbol":name,"args":args,"expected":expected,"actual":result})
+        # One ordinary bounded copied numerical descriptor in each joint link;
+        # no system state or device data.
+        p=struct.pack("<2iI3iI3i",3,1,2,1,2,1,0,0,0,1)
+        input_buffer=C.create_string_buffer(p)
+        output_buffer=C.create_string_buffer(b"x"*12)
+        poly=lib.native_linux_polynomial_calc32_linked_v1
+        poly.argtypes=[C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t];poly.restype=C.c_uint64
+        assert poly(input_buffer,len(p),C.addressof(output_buffer)+4,4)==0
+        assert output_buffer.raw==b"xxxx"+struct.pack("<i",1)+b"xxxx\0"
+        assert input_buffer.raw==p+b"\0"
+        before=output_buffer.raw
+        assert poly(input_buffer,len(p),C.addressof(output_buffer)+4,3)==2**64-22 and output_buffer.raw==before
+        if label=="forward": smoke.extend([{"symbol":"native_linux_polynomial_calc32_linked_v1","case":"ordinary degree-two copied value","expected":1,"actual":1,"status":0},{"symbol":"native_linux_polynomial_calc32_linked_v1","case":"output shape refusal","expected":2**64-22,"actual":2**64-22,"no_write":True}])
+        libs.append({"link_order":label,"sha256":sha(libpath.read_bytes()),"dynamic_exports":len(defined),"smoke_rows":len(cases)+2})
+print(json.dumps({"checkout":HEAD,"external_provider_commit":"9f21a045f7edf197d29d37674004d01aa7546d84","compiler_sha256":PIN,"sources":sources,"typed_edges":edges,"typed_edge_count":len(edges),"actual_plt32_sites":sum(sum(x["plt32_import_counts"].values()) for x in sources.values()),"exports":len(exports),"links":libs,"smoke":smoke,"not_claimed":["full per-entry semantic regression in combined object","kernel build","production substitution"]},indent=2,sort_keys=True))
