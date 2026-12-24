@@ -1,0 +1,62 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_int_sqrt32_v1,native_linux_int_sqrt64_v1)
+fn native_linux_int_sqrt32_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized:u64 = bit.and(value,word_mask)
+  initial_power:u64 = const() {"value":1073741824}
+  initial_result:u64 = const() {"value":0}
+  jump loop(normalized,initial_result,initial_power)
+block loop(loop_x:u64,loop_y:u64,loop_m:u64)
+  loop_zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_m,loop_zero)
+  branch more step(loop_x,loop_y,loop_m) done(loop_y)
+block step(step_x:u64,step_y:u64,step_m:u64)
+  trial:u64 = int.add.wrap(step_y,step_m)
+  one:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(step_y,one)
+  take:bool = compare.ge(step_x,trial)
+  branch take subtract(step_x,half,step_m,trial) skip(step_x,half,step_m)
+block subtract(sub_x:u64,sub_y:u64,sub_m:u64,sub_trial:u64)
+  remainder:u64 = int.sub.wrap(sub_x,sub_trial)
+  next_y:u64 = int.add.wrap(sub_y,sub_m)
+  two:u64 = const() {"value":2}
+  next_m:u64 = int.shr.checked(sub_m,two)
+  jump loop(remainder,next_y,next_m)
+block skip(skip_x:u64,skip_y:u64,skip_m:u64)
+  skip_two:u64 = const() {"value":2}
+  skip_next_m:u64 = int.shr.checked(skip_m,skip_two)
+  jump loop(skip_x,skip_y,skip_next_m)
+block done(done_y:u64)
+  ret(done_y)
+end
+fn native_linux_int_sqrt64_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  word_mask:u64 = const() {"value":18446744073709551615}
+  normalized:u64 = bit.and(value,word_mask)
+  initial_power:u64 = const() {"value":4611686018427387904}
+  initial_result:u64 = const() {"value":0}
+  jump loop(normalized,initial_result,initial_power)
+block loop(loop_x:u64,loop_y:u64,loop_m:u64)
+  loop_zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_m,loop_zero)
+  branch more step(loop_x,loop_y,loop_m) done(loop_y)
+block step(step_x:u64,step_y:u64,step_m:u64)
+  trial:u64 = int.add.wrap(step_y,step_m)
+  one:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(step_y,one)
+  take:bool = compare.ge(step_x,trial)
+  branch take subtract(step_x,half,step_m,trial) skip(step_x,half,step_m)
+block subtract(sub_x:u64,sub_y:u64,sub_m:u64,sub_trial:u64)
+  remainder:u64 = int.sub.wrap(sub_x,sub_trial)
+  next_y:u64 = int.add.wrap(sub_y,sub_m)
+  two:u64 = const() {"value":2}
+  next_m:u64 = int.shr.checked(sub_m,two)
+  jump loop(remainder,next_y,next_m)
+block skip(skip_x:u64,skip_y:u64,skip_m:u64)
+  skip_two:u64 = const() {"value":2}
+  skip_next_m:u64 = int.shr.checked(skip_m,skip_two)
+  jump loop(skip_x,skip_y,skip_next_m)
+block done(done_y:u64)
+  ret(done_y)
+end

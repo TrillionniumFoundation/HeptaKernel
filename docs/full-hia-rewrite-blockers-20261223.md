@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Integer-square-root ordinary native and complete HOST archive
+
+The [four-stage root review](../validation/native-linux-int-sqrt-v1-20261223/ordinary-native-r1/root-final-review.json) records actual PREP, BUILD, HOST and SAVED success for the frozen private two-export scalar tuple. Root checked all 28 BUILD artifacts and four ELF objects, complete text/ABI metadata/358 decoder rows, and 15,362 native calls. SAVED checked 15,362 observations and 30,724 journal events without additional execution. Both original HOST streams are now fully published as lossless XZ: 6,279,055 raw bytes in 128,632 compressed bytes; see the [archive manifest](../validation/native-linux-int-sqrt-v1-20261223/ordinary-native-r1/host-raw-xz-r1/manifest.json).
+
+The [publication map](../validation/native-linux-int-sqrt-v1-20261223/ordinary-native-r1/root-row-map.json) separates explicit public projections from safe original artifacts and identifies exact private original retention. The missing full original BUILD-start response remains recorded; the recovered binding is labelled. The historical private observer is not installed into the current shared helper. No source-family, syscall or whole-system gate is promoted, and full-system completion remains pending.
+
 ## LCM native adapter: 16 actual source controls and twelve tested paths
 
 The exact corrected adapter job `1a2a7ba83c6-d253-1b388` passed all 16 methods in 2.323 seconds. Its 54 input identities, four loaded project modules and 54 functional read paths match the actual PREP. This commit publishes twelve tested adapter, fixture and guide paths while retaining all 42 original SOURCE20 inputs.
