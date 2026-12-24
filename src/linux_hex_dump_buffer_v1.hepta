@@ -1,0 +1,175 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hex_dump_to_buffer_v1)
+import native_linux_isascii_v1(u64) -> (u64) effects()
+import native_linux_isprint_v1(u64) -> (u64) effects(trap)
+fn native_linux_hex_dump_to_buffer_v1(output:mutbuf,input:readbuf,shape:u64,ascii:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,shape:u64,ascii:u64)
+  raw_out:usize = buffer.len(output)
+  raw_in:usize = buffer.len(input)
+  out:u64 = int.cast(raw_out) {"mode":"wrap"}
+  in_len:u64 = int.cast(raw_in) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  cap_ok:bool = compare.le(out,cap)
+  branch cap_ok setup(output,input,out,in_len,shape,ascii) invalid()
+block setup(s_output:mutbuf,s_input:readbuf,s_out:u64,s_in:u64,s_shape:u64,s_ascii:u64)
+  s_mask:u64 = const() {"value":4294967295}
+  s_shift:u64 = const() {"value":32}
+  s_raw_row:u64 = int.shr.checked(s_shape,s_shift)
+  s_raw_group:u64 = bit.and(s_shape,s_mask)
+  s_32:u64 = const() {"value":32}
+  s_16:u64 = const() {"value":16}
+  s_8:u64 = const() {"value":8}
+  s_4:u64 = const() {"value":4}
+  s_2:u64 = const() {"value":2}
+  s_1:u64 = const() {"value":1}
+  s_zero:u64 = const() {"value":0}
+  s_is32:bool = compare.eq(s_raw_row,s_32)
+  s_row:u64 = select(s_is32,s_32,s_16)
+  s_short:bool = compare.lt(s_in,s_row)
+  s_len:u64 = select(s_short,s_in,s_row)
+  s_g8:bool = compare.eq(s_raw_group,s_8)
+  s_g4:bool = compare.eq(s_raw_group,s_4)
+  s_g2:bool = compare.eq(s_raw_group,s_2)
+  s_group2:u64 = select(s_g2,s_2,s_1)
+  s_group4:u64 = select(s_g4,s_4,s_group2)
+  s_group8:u64 = select(s_g8,s_8,s_group4)
+  s_gmask:u64 = int.sub.wrap(s_group8,s_1)
+  s_mod:u64 = bit.and(s_len,s_gmask)
+  s_even:bool = compare.eq(s_mod,s_zero)
+  s_group:u64 = select(s_even,s_group8,s_1)
+  s_exp8:u64 = const() {"value":3}
+  s_is8:bool = compare.eq(s_group,s_8)
+  s_is4:bool = compare.eq(s_group,s_4)
+  s_is2:bool = compare.eq(s_group,s_2)
+  s_e2:u64 = select(s_is2,s_1,s_zero)
+  s_e4:u64 = select(s_is4,s_2,s_e2)
+  s_exp:u64 = select(s_is8,s_exp8,s_e4)
+  s_ngroups:u64 = int.shr.checked(s_len,s_exp)
+  s_rgroups:u64 = int.shr.checked(s_row,s_exp)
+  s_row2:u64 = int.add.wrap(s_row,s_row)
+  s_ascii_start0:u64 = int.add.wrap(s_row2,s_rgroups)
+  s_ascii_start:u64 = int.add.wrap(s_ascii_start0,s_1)
+  s_twice_len:u64 = int.add.wrap(s_len,s_len)
+  s_hex0:u64 = int.add.wrap(s_twice_len,s_ngroups)
+  s_hex:u64 = int.sub.wrap(s_hex0,s_1)
+  s_ascii_total:u64 = int.add.wrap(s_ascii_start,s_len)
+  s_show:bool = compare.ne(s_ascii,s_zero)
+  s_total:u64 = select(s_show,s_ascii_total,s_hex)
+  s_hasout:bool = compare.gt(s_out,s_zero)
+  branch s_hasout haveout(s_output,s_input,s_out,s_len,s_group,s_ascii_start,s_show,s_total) immediate(s_total)
+block haveout(h_output:mutbuf,h_input:readbuf,h_out:u64,h_len:u64,h_group:u64,h_ascii_start:u64,h_show:bool,h_total:u64)
+  h_zero:u64 = const() {"value":0}
+  h_empty:bool = compare.eq(h_len,h_zero)
+  branch h_empty finish(h_output,h_out,h_zero,h_zero) group(h_output,h_input,h_out,h_len,h_group,h_ascii_start,h_show,h_total,h_zero,h_zero)
+block group(g_output:mutbuf,g_input:readbuf,g_out:u64,g_len:u64,g_group:u64,g_ascii_start:u64,g_show:bool,g_total:u64,g_at:u64,g_pos:u64)
+  g_more:bool = compare.lt(g_at,g_len)
+  branch g_more groupbytes(g_output,g_input,g_out,g_len,g_group,g_ascii_start,g_show,g_total,g_at,g_pos,g_group) hex_done(g_output,g_input,g_out,g_len,g_ascii_start,g_show,g_total,g_pos)
+block groupbytes(b_output:mutbuf,b_input:readbuf,b_out:u64,b_len:u64,b_group:u64,b_ascii_start:u64,b_show:bool,b_total:u64,b_at:u64,b_pos:u64,b_left:u64)
+  b_zero:u64 = const() {"value":0}
+  b_one:u64 = const() {"value":1}
+  b_has:bool = compare.ne(b_left,b_zero)
+  branch b_has byte(b_output,b_input,b_out,b_len,b_group,b_ascii_start,b_show,b_total,b_at,b_pos,b_left) sep(b_output,b_input,b_out,b_len,b_group,b_ascii_start,b_show,b_total,b_at,b_pos)
+block byte(v_output:mutbuf,v_input:readbuf,v_out:u64,v_len:u64,v_group:u64,v_ascii_start:u64,v_show:bool,v_total:u64,v_at:u64,v_pos:u64,v_left:u64)
+  v_one:u64 = const() {"value":1}
+  v_next_pos:u64 = int.add.wrap(v_pos,v_one)
+  v_room:bool = compare.lt(v_next_pos,v_out)
+  branch v_room read_byte(v_output,v_input,v_out,v_len,v_group,v_ascii_start,v_show,v_total,v_at,v_pos,v_left) finish(v_output,v_out,v_pos,v_total)
+block read_byte(rb_output:mutbuf,rb_input:readbuf,rb_out:u64,rb_len:u64,rb_group:u64,rb_ascii_start:u64,rb_show:bool,rb_total:u64,rb_at:u64,rb_pos:u64,rb_left:u64)
+  rb_one:u64 = const() {"value":1}
+  rb_rem:u64 = int.sub.wrap(rb_left,rb_one)
+  rb_addr64:u64 = int.add.wrap(rb_at,rb_rem)
+  rb_addr:usize = int.cast(rb_addr64) {"mode":"wrap"}
+  rb_raw:u8 = buffer.load(rb_input,rb_addr)
+  rb_value:u64 = int.cast(rb_raw) {"mode":"wrap"}
+  rb_four:u64 = const() {"value":4}
+  rb_mask:u64 = const() {"value":15}
+  rb_hi:u64 = int.shr.checked(rb_value,rb_four)
+  rb_lo:u64 = bit.and(rb_value,rb_mask)
+  rb_hchar:u64 = call(rb_hi) {"function":"dump_nibble"}
+  rb_lchar:u64 = call(rb_lo) {"function":"dump_nibble"}
+  rb_mid:u64 = call(rb_output,rb_out,rb_pos,rb_hchar) {"function":"dump_emit"}
+  rb_next:u64 = call(rb_output,rb_out,rb_mid,rb_lchar) {"function":"dump_emit"}
+  jump groupbytes(rb_output,rb_input,rb_out,rb_len,rb_group,rb_ascii_start,rb_show,rb_total,rb_at,rb_next,rb_rem)
+block sep(p_output:mutbuf,p_input:readbuf,p_out:u64,p_len:u64,p_group:u64,p_ascii_start:u64,p_show:bool,p_total:u64,p_at:u64,p_pos:u64)
+  p_nextat:u64 = int.add.wrap(p_at,p_group)
+  p_more:bool = compare.lt(p_nextat,p_len)
+  branch p_more separator(p_output,p_input,p_out,p_len,p_group,p_ascii_start,p_show,p_total,p_nextat,p_pos) hex_done(p_output,p_input,p_out,p_len,p_ascii_start,p_show,p_total,p_pos)
+block separator(ss_output:mutbuf,ss_input:readbuf,ss_out:u64,ss_len:u64,ss_group:u64,ss_ascii_start:u64,ss_show:bool,ss_total:u64,ss_at:u64,ss_pos:u64)
+  ss_space:u64 = const() {"value":32}
+  ss_next:u64 = call(ss_output,ss_out,ss_pos,ss_space) {"function":"dump_emit"}
+  jump group(ss_output,ss_input,ss_out,ss_len,ss_group,ss_ascii_start,ss_show,ss_total,ss_at,ss_next)
+block hex_done(hd_output:mutbuf,hd_input:readbuf,hd_out:u64,hd_len:u64,hd_ascii_start:u64,hd_show:bool,hd_total:u64,hd_pos:u64)
+  branch hd_show padding(hd_output,hd_input,hd_out,hd_len,hd_ascii_start,hd_total,hd_pos) finish(hd_output,hd_out,hd_pos,hd_total)
+block padding(pa_output:mutbuf,pa_input:readbuf,pa_out:u64,pa_len:u64,pa_ascii_start:u64,pa_total:u64,pa_pos:u64)
+  pa_more:bool = compare.lt(pa_pos,pa_ascii_start)
+  branch pa_more pad_one(pa_output,pa_input,pa_out,pa_len,pa_ascii_start,pa_total,pa_pos) ascii_start(pa_output,pa_input,pa_out,pa_len,pa_total,pa_pos)
+block pad_one(po_output:mutbuf,po_input:readbuf,po_out:u64,po_len:u64,po_ascii_start:u64,po_total:u64,po_pos:u64)
+  po_space:u64 = const() {"value":32}
+  po_next:u64 = call(po_output,po_out,po_pos,po_space) {"function":"dump_emit"}
+  jump padding(po_output,po_input,po_out,po_len,po_ascii_start,po_total,po_next)
+block ascii_start(as_output:mutbuf,as_input:readbuf,as_out:u64,as_len:u64,as_total:u64,as_pos:u64)
+  as_zero:u64 = const() {"value":0}
+  jump ascii_loop(as_output,as_input,as_out,as_len,as_total,as_pos,as_zero)
+block ascii_loop(al_output:mutbuf,al_input:readbuf,al_out:u64,al_len:u64,al_total:u64,al_pos:u64,al_at:u64)
+  al_more:bool = compare.lt(al_at,al_len)
+  branch al_more ascii_byte(al_output,al_input,al_out,al_len,al_total,al_pos,al_at) finish(al_output,al_out,al_pos,al_total)
+block ascii_byte(ab_output:mutbuf,ab_input:readbuf,ab_out:u64,ab_len:u64,ab_total:u64,ab_pos:u64,ab_at:u64)
+  ab_one:u64 = const() {"value":1}
+  ab_next_pos:u64 = int.add.wrap(ab_pos,ab_one)
+  ab_room:bool = compare.lt(ab_next_pos,ab_out)
+  branch ab_room ascii_read(ab_output,ab_input,ab_out,ab_len,ab_total,ab_pos,ab_at) finish(ab_output,ab_out,ab_pos,ab_total)
+block ascii_read(ar_output:mutbuf,ar_input:readbuf,ar_out:u64,ar_len:u64,ar_total:u64,ar_pos:u64,ar_at:u64)
+  ar_addr:usize = int.cast(ar_at) {"mode":"wrap"}
+  ar_raw:u8 = buffer.load(ar_input,ar_addr)
+  ar_val:u64 = int.cast(ar_raw) {"mode":"wrap"}
+  ar_ascii:u64 = call(ar_val) {"function":"native_linux_isascii_v1"}
+  ar_print:u64 = call(ar_val) {"function":"native_linux_isprint_v1"}
+  ar_zero:u64 = const() {"value":0}
+  ar_one:u64 = const() {"value":1}
+  ar_dot:u64 = const() {"value":46}
+  ar_isascii:bool = compare.ne(ar_ascii,ar_zero)
+  ar_isprint:bool = compare.ne(ar_print,ar_zero)
+  ar_visible:bool = bool.and(ar_isascii,ar_isprint)
+  ar_char:u64 = select(ar_visible,ar_val,ar_dot)
+  ar_next:u64 = call(ar_output,ar_out,ar_pos,ar_char) {"function":"dump_emit"}
+  ar_nextat:u64 = int.add.wrap(ar_at,ar_one)
+  jump ascii_loop(ar_output,ar_input,ar_out,ar_len,ar_total,ar_next,ar_nextat)
+block finish(f_output:mutbuf,f_out:u64,f_pos:u64,f_total:u64)
+  f_one:u64 = const() {"value":1}
+  f_max:u64 = int.sub.wrap(f_out,f_one)
+  f_fits:bool = compare.lt(f_pos,f_out)
+  f_index:u64 = select(f_fits,f_pos,f_max)
+  f_addr:usize = int.cast(f_index) {"mode":"wrap"}
+  f_zero:u8 = const() {"value":0}
+  _ = buffer.store(f_output,f_addr,f_zero)
+  ret(f_total)
+block immediate(i_total:u64)
+  ret(i_total)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn dump_emit(output:mutbuf,extent:u64,pos:u64,byte:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,extent:u64,pos:u64,byte:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(pos,one)
+  fits:bool = compare.lt(next,extent)
+  branch fits store(output,pos,byte,next) done(next)
+block store(w_output:mutbuf,w_pos:u64,w_byte:u64,w_next:u64)
+  w_addr:usize = int.cast(w_pos) {"mode":"wrap"}
+  w_raw:u8 = int.cast(w_byte) {"mode":"wrap"}
+  _ = buffer.store(w_output,w_addr,w_raw)
+  ret(w_next)
+block done(d_next:u64)
+  ret(d_next)
+end
+fn dump_nibble(value:u64) -> (u64) effects() entry(start)
+block start(value:u64)
+  ten:u64 = const() {"value":10}
+  digit_base:u64 = const() {"value":48}
+  letter_base:u64 = const() {"value":87}
+  is_digit:bool = compare.lt(value,ten)
+  base:u64 = select(is_digit,digit_base,letter_base)
+  out:u64 = int.add.wrap(value,base)
+  ret(out)
+end
