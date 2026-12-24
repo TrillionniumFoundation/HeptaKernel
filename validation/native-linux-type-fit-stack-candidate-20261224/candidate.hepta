@@ -1,0 +1,90 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_type_max_bits_v1,native_linux_type_min_bits_v1,native_linux_type_overflows_value_v1)
+fn native_linux_type_max_bits_v1(kind:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(kind,eight)
+  branch boolean boolmax() ordinary(kind)
+block boolmax()
+  bone:u64 = const() {"value":1}
+  ret(bone)
+block ordinary(k:u64)
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  lane:u64 = bit.and(k,three)
+  basewidth:u64 = const() {"value":8}
+  width:u64 = int.shl.checked(basewidth,lane)
+  full:u64 = const() {"value":64}
+  unsignedshift:u64 = int.sub.wrap(full,width)
+  one:u64 = const() {"value":1}
+  signedshift:u64 = int.add.wrap(unsignedshift,one)
+  signed:bool = compare.le(four,k)
+  branch signed project(signedshift) project(unsignedshift)
+block project(sh:u64)
+  all:u64 = const() {"value":18446744073709551615}
+  r:u64 = int.shr.checked(all,sh)
+  ret(r)
+end
+fn native_linux_type_min_bits_v1(kind:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64)
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  below:bool = compare.lt(kind,four)
+  boolean:bool = compare.eq(kind,eight)
+  unsigned:bool = bool.or(below,boolean)
+  branch unsigned zero() signedmin(kind)
+block zero()
+  z:u64 = const() {"value":0}
+  ret(z)
+block signedmin(k:u64)
+  three:u64 = const() {"value":3}
+  w0:u64 = const() {"value":8}
+  lane:u64 = bit.and(k,three)
+  width:u64 = int.shl.checked(w0,lane)
+  one:u64 = const() {"value":1}
+  sh:u64 = int.sub.wrap(width,one)
+  sign:u64 = int.shl.checked(one,sh)
+  zz:u64 = const() {"value":0}
+  min:u64 = int.sub.wrap(zz,sign)
+  ret(min)
+end
+fn native_linux_type_overflows_value_v1(bits:u64,src:u64,dst:u64) -> (u64) effects(trap) entry(start)
+block start(bits:u64,src:u64,dst:u64)
+  eight:u64 = const() {"value":8}
+  srcok:bool = compare.le(src,eight)
+  dstok:bool = compare.le(dst,eight)
+  okay:bool = bool.and(srcok,dstok)
+  branch okay check(bits,src,dst) invalid()
+block check(cb:u64,cs:u64,cd:u64)
+  max:u64 = call(cs) {"function":"native_linux_type_max_bits_v1"}
+  min:u64 = call(cs) {"function":"native_linux_type_min_bits_v1"}
+  positive:bool = compare.le(cb,max)
+  zero:u64 = const() {"value":0}
+  signed:bool = compare.ne(min,zero)
+  inneg:bool = compare.le(min,cb)
+  neg:bool = bool.and(signed,inneg)
+  canon:bool = bool.or(positive,neg)
+  branch canon compare_value(cb,cd,neg) invalid()
+block compare_value(v:u64,d:u64,n:bool)
+  hi:u64 = call(d) {"function":"native_linux_type_max_bits_v1"}
+  lo:u64 = call(d) {"function":"native_linux_type_min_bits_v1"}
+  branch n negative(v,lo) nonnegative(v,hi)
+block negative(nv:u64,nlo:u64)
+  z:u64 = const() {"value":0}
+  uns:bool = compare.eq(nlo,z)
+  too_low:bool = compare.lt(nv,nlo)
+  bad:bool = bool.or(uns,too_low)
+  branch bad overflow() fit()
+block nonnegative(pv:u64,phi:u64)
+  pbad:bool = compare.gt(pv,phi)
+  branch pbad overflow() fit()
+block invalid()
+  two:u64 = const() {"value":2}
+  ret(two)
+block overflow()
+  one:u64 = const() {"value":1}
+  ret(one)
+block fit()
+  fzero:u64 = const() {"value":0}
+  ret(fzero)
+end
