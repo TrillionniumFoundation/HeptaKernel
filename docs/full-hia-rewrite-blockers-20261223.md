@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## GCD ordinary native qualification and complete original HOST archive
+
+The GCD component has completed ordinary native PREP, BUILD, HOST and SAVED replay. The actual run completed **14,880 native calls** across the two scalar width profiles, followed by **14,880 saved-observation checks** with zero new calls. The complete BUILD evidence covers 28 original files, 5,736 bytes of machine text and 672 bytes of ABI metadata. Both complete HOST streams, 5,127,439 original bytes and 44,640 records, are retained as 136,396 bytes of lossless XZ.
+
+The [root review](../validation/native-linux-gcd-v1-20261223/ordinary-native-r2/root-final-review.json), [row map](../validation/native-linux-gcd-v1-20261223/ordinary-native-r2/root-row-map.json) and [archive manifest](../validation/native-linux-gcd-v1-20261223/ordinary-native-r2/host-raw-xz-r1/manifest.json) bind the exact results. All 233 distinct operational originals remain privately retained, with labelled public projections and exact numeric-token preservation. The genuine first preparation failure remains separate. A later tool-runtime reset lost five final metadata create-response envelopes; the known complete blobs were recovered by read-only GET, and the limitation is explicit. No producer was restarted.
+
+This increment publishes the completed standalone GCD evidence. The private historical runner is not installed into the current shared runtime. All source-family, syscall and whole-system gate statuses remain unchanged; the full Linux target remains open.
+
 ## Foundation image publication: actual 12-control pass
 
 The [four-file build-publication fix](../validation/foundation-image-publication-r1/README.md) stages each foundation image in a unique file beside its destination, requires successful nonempty output and then renames it. Existing targets remain intact for failures before successful publication. Linker flags, thirteen object inputs and conversion flags remain unchanged; both targets depend on Makefile.
