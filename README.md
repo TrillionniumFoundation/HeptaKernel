@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Linux bitmap range source qualification
+
+The [bitmap range campaign](validation/native-linux-bitmap-range-v1-20261223/source-r2/README.md) passed all **20 source controls** across 43 unchanged inputs. Four HIA exports implement bounded `bitmap_set` and `bitmap_clear` for 32-bit and 64-bit unsigned-long profiles. Both profiles normalize `start` and `count` as unsigned-int values; full-word capture and wide interval bounds are checked before any write. The actual campaign records **30,896 interpreter calls**, 16,300 corpus observations, 1,024 literal observations, 13,440 property observations and 60 distinguished semantic mutants. Four deliberate short-fuel controls and four checked-shift controls account for the eight calls without a return.
+
+The [root review](validation/native-linux-bitmap-range-v1-20261223/source-r2/root-final-review.json) binds the original process, the exact source identities and all 22 retained original files. Three small JSONL streams are archived in full; the remaining three streams total 84,116,079 bytes and await separate lossless archiving. Native compilation, loading, calls and shared runtime integration remain the next qualification stages. Whole-system coverage states remain unchanged.
+
 ## Linux find-bit source qualification
 
 The [find-bit source campaign](validation/native-linux-find-bit-v1-20261223/source-r1/README.md) passed all 20 controls across 41 unchanged inputs. Four HIA exports implement bounded next-set-bit and next-zero-bit searches for 32-bit and 64-bit value profiles. The campaign records 23,392 interpreter calls, 42 distinguished semantic mutations and complete rejection checks. The [completed lossless archive](validation/native-linux-find-bit-v1-20261223/source-raw-xz-r1/README.md) preserves all six original observation streams: 61,206,379 bytes and 23,606 records in six verified XZ objects. Native object and shared runtime qualification remain the next steps.
@@ -3159,7 +3165,7 @@ General process lifecycle, Linux ABI coverage, SMP integration, persistent
 filesystems, socket networking and the driver/platform matrix remain open.
 The source ledger records both native HIA and remaining non-HIA target files
 under `src`/`arch`; exact checkpoint counts are retained with each campaign.
-All 17 whole-system gates, 422 syscall-table obligations and 347
+All 17 whole-system gates, 422 syscall-table obligations and 659
 source-family obligations remain pending. Component success does not close
 those broader obligations. The exact source and CI receipts are linked from
 [docs/implementation-status.md](docs/implementation-status.md).

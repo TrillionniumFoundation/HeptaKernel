@@ -1,0 +1,80 @@
+{
+  "candidate": {
+    "actual_git": "8a41eb6719921261daa3bd8aaf44a027bc8e29df",
+    "bytes": 18211,
+    "git_blob": "8a41eb6719921261daa3bd8aaf44a027bc8e29df",
+    "mode": 420,
+    "sha256": "d08f024dd4c63c724ed25b0cccd8110b052456d9e063c1272c0beaa2079bd872"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "module-contract",
+      "new": "\"\"\"Typed interpreter of bounded bitmap range HIA; no native code or oracle.\"\"\"",
+      "old": "\"\"\"Typed interpreter of actual bounded find-bit HIA; no native code or oracle.\"\"\"",
+      "position": 23
+    },
+    {
+      "count": 1,
+      "label": "exact-exports",
+      "new": "EXPORTS = (\"native_linux_bitmap_set32_v1\",\"native_linux_bitmap_clear32_v1\",\"native_linux_bitmap_set64_v1\",\"native_linux_bitmap_clear64_v1\",)",
+      "old": "EXPORTS = (\"native_linux_find_next_bit32_v1\",\"native_linux_find_next_zero_bit32_v1\",\"native_linux_find_next_bit64_v1\",\"native_linux_find_next_zero_bit64_v1\",)",
+      "position": 146
+    },
+    {
+      "count": 1,
+      "label": "single-mutable-view-signatures",
+      "new": "SIGNATURES = {name: ((\"mutbuf\", \"u64\", \"u64\"), (\"read\", \"write\", \"trap\"))",
+      "old": "SIGNATURES = {name: ((\"readbuf\", \"u64\", \"u64\", \"mutbuf\"), (\"read\", \"write\", \"trap\"))",
+      "position": 380
+    },
+    {
+      "count": 1,
+      "label": "validated-u64-complement",
+      "new": "                    elif op == \"bit.not\":\n                        require(raw_annotation is None and typ == \"u64\" and types == (\"u64\",), \"unary bit complement type\")\n                    elif op in (\"compare.eq\", \"compare.ne\", \"compare.lt\", \"compare.le\", \"compare.gt\", \"compare.ge\"):",
+      "old": "                    elif op in (\"compare.eq\", \"compare.ne\", \"compare.lt\", \"compare.le\", \"compare.gt\", \"compare.ge\"):",
+      "position": 6605
+    },
+    {
+      "count": 1,
+      "label": "mutable-byte-load",
+      "new": "require(raw_annotation is None and typ == \"u8\" and types == (\"mutbuf\", \"usize\"), \"mutable byte load types\")",
+      "old": "require(raw_annotation is None and typ == \"u8\" and types == (\"readbuf\", \"usize\"), \"readonly byte load types\")",
+      "position": 7353
+    },
+    {
+      "count": 1,
+      "label": "one-root-no-cross-argument-alias",
+      "new": "    require(len(supplied_args) == 3 and type(supplied_args[0]) is memoryview,\n            \"one mutable bitmap view and two raw scalar words\")\n",
+      "old": "    if entry in EXPORTS:\n        require(supplied_args[0].obj is not supplied_args[3].obj,\n                \"separately owned input and output Python roots\")\n",
+      "position": 12218
+    },
+    {
+      "count": 1,
+      "label": "optional-original-block-scalar-trace",
+      "new": "            if trace:\n                context.setdefault(\"block_states\", []).append({\n                    \"block\": name + \":\" + label,\n                    \"scalars\": {n: v for (n, typ), v in zip(block[\"parameters\"], supplied)\n                                if typ not in (\"readbuf\", \"mutbuf\")}})\n            context[\"blocks\"] += 1\n            COUNTERS[\"blocks\"] += 1",
+      "old": "            context[\"blocks\"] += 1\n            COUNTERS[\"blocks\"] += 1",
+      "position": 13396
+    },
+    {
+      "count": 1,
+      "label": "execute-u64-complement",
+      "new": "                    elif op == \"bit.not\":\n                        value = (~operands[0]) & MASK\n                    elif op == \"compare.eq\":\n                        value = int(operands[0] == operands[1])",
+      "old": "                    elif op == \"compare.eq\":\n                        value = int(operands[0] == operands[1])",
+      "position": 15306
+    }
+  ],
+  "parent": {
+    "actual_git": "ebb3709c44e5245bb4cbdc3f88d75831c71b10e0",
+    "bytes": 17701,
+    "git_blob": "ebb3709c44e5245bb4cbdc3f88d75831c71b10e0",
+    "mode": 420,
+    "qualification": "Frozen find-bit source parent; no execution qualification inherited.",
+    "sha256": "a100af28f87ccd15d043aada50c03d3a5bbf01ce9d77aecbcb2c718fd458b2d7"
+  },
+  "retained_default_block_fuel": 8192,
+  "retained_default_instruction_fuel": 65536,
+  "schema": "heptakernel.bitmap-range-typed-interpreter-whole-inverse.v1",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

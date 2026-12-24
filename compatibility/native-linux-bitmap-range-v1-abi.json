@@ -1,0 +1,207 @@
+{
+  "admission_order": [
+    "Require bitmap length <=4096 before reading or writing any bitmap byte.",
+    "Normalize both raw start and raw count to unsigned int low32 in both word-width profiles.",
+    "If normalized count is zero, return success without any bitmap load or store; do not require a representable nonempty interval.",
+    "Compute the mathematical normalized start+count in u64 and require it <=32768; do not admit a wrapped u32 endpoint.",
+    "Require ceil(end/W)*(W/8) <= captured byte length before any load/store.",
+    "Handle a single partial byte or the two endpoint bytes with masks; directly write the complete middle bytes as 0x00 or 0xff, preserving every other bit and the complete outer allocation."
+  ],
+  "default_runtime_integrated": false,
+  "exact_refusal_cost": {
+    "capture": "6 instructions, 2 blocks, zero loads/stores",
+    "complete_word_extent": "25 instructions, 5 blocks, zero loads/stores",
+    "wide_endpoint": "16 instructions, 4 blocks, zero loads/stores"
+  },
+  "exact_success_cost": {
+    "N": "ceil(end/8)-floor(start/8), from 1 through 4096",
+    "empty": "12 instructions, 3 blocks, zero loads/stores",
+    "max_blocks": 4102,
+    "max_clear_instructions": 20530,
+    "max_set_instructions": 20528,
+    "multiple_byte_clear": "50 + 5*N instructions, N + 6 blocks, 2 endpoint loads and N stores",
+    "multiple_byte_set": "48 + 5*N instructions, N + 6 blocks, 2 endpoint loads and N stores",
+    "single_byte_clear": "49 instructions, 7 blocks, 1 load and 1 store",
+    "single_byte_set": "48 instructions, 7 blocks, 1 load and 1 store"
+  },
+  "expected_metadata_bytes": 1312,
+  "export_count": 4,
+  "exports": [
+    {
+      "clear": false,
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_set32_v1",
+      "normalization": "raw start and count modulo 2^32 in both word-width profiles",
+      "parameter_codes": [
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "bitmap:mutbuf",
+        "raw_start:u64",
+        "raw_count:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "clear": true,
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_clear32_v1",
+      "normalization": "raw start and count modulo 2^32 in both word-width profiles",
+      "parameter_codes": [
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "bitmap:mutbuf",
+        "raw_start:u64",
+        "raw_count:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "clear": false,
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_set64_v1",
+      "normalization": "raw start and count modulo 2^32 in both word-width profiles",
+      "parameter_codes": [
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "bitmap:mutbuf",
+        "raw_start:u64",
+        "raw_count:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    },
+    {
+      "clear": true,
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_clear64_v1",
+      "normalization": "raw start and count modulo 2^32 in both word-width profiles",
+      "parameter_codes": [
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "bitmap:mutbuf",
+        "raw_start:u64",
+        "raw_count:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    }
+  ],
+  "failure_contract": "Every explicit HIA invalid-input return occurs before the first bitmap load or store. No hardware-fault, cancellation, concurrent-writer or hardware-atomicity guarantee is claimed.",
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "One stable resident mutable bitmap view of at most 4096 bytes, and two exact raw u64 carriers. Zero low32 count succeeds without access only after the capture-size guard. Nonzero count requires a mathematical low32 start+count <=32768 and every intersected unsigned-long word fully captured.",
+  "input_is_readonly": false,
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-range-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-range-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "argument_index": 0,
+    "bit_numbering": "little-endian bytes, least-significant bit first",
+    "bytes": "supplied bitmap view length",
+    "dynamic_bytes": true,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "in_place": true,
+    "outside_interval": "Every bit outside [normalized_start,normalized_start+normalized_count) remains unchanged.",
+    "success_status": 0
+  },
+  "preconditions": [
+    "The mutable view is resident, stable and exclusively borrowed for the complete synchronous call.",
+    "No other live argument or concurrent actor aliases or modifies this mutable root.",
+    "The view admission boundary does not model invalid C pointers, page faults, sanitizer instrumentation, live kernel memory, locking or allocation."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-bitmap-range-v1-abi.v1",
+  "source": "src/linux_bitmap_range_v1.hepta",
+  "source_counts": {
+    "blocks": 44,
+    "functions": 4,
+    "instructions": 298
+  },
+  "source_identity": {
+    "bytes": 21511,
+    "git_blob": "3c76a9bda4998c1ddb87e4e29ea6b7d9ba3c4d3e",
+    "sha256": "2b9f66bffeafce0e8feaea279add464e659a7a0c243720ebcafb2c88baac17f9"
+  },
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "block_fuel": 8192,
+    "blocks_per_function": 32,
+    "instruction_fuel": 65536,
+    "instructions_per_block": 16,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024
+  },
+  "support_notes": [
+    "32/64 selects the Linux unsigned-long storage contract; the future machine ABI remains ELF64 x86-64, not a claim of a separate 32-bit host ABI.",
+    "The public Linux functions return void; success 0 and encoded EINVAL belong to this explicit bounded wrapper.",
+    "The HIA byte schedule is semantically equivalent on admitted ranges, not an instruction-for-instruction reproduction of Linux's word accesses or compiler constant specializations.",
+    "This leaf supports future bitmap allocation and scheduler-mask work; those subsystems and their synchronization remain separate work."
+  ]
+}

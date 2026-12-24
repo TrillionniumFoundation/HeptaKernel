@@ -1,0 +1,352 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_bitmap_set32_v1,native_linux_bitmap_clear32_v1,native_linux_bitmap_set64_v1,native_linux_bitmap_clear64_v1)
+fn native_linux_bitmap_set32_v1(bitmap:mutbuf,raw_start:u64,raw_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(bitmap:mutbuf,raw_start:u64,raw_count:u64)
+  capture_size:usize = buffer.len(bitmap)
+  capture_limit:usize = const() {"value":4096}
+  bounded_capture:bool = compare.le(capture_size,capture_limit)
+  branch bounded_capture normalize(bitmap,raw_start,raw_count,capture_size) invalid()
+block normalize(normal_map:mutbuf,normal_raw_start:u64,normal_raw_count:u64,normal_capacity:usize)
+  unsigned_int_mask:u64 = const() {"value":4294967295}
+  normalized_start:u64 = bit.and(normal_raw_start,unsigned_int_mask)
+  normalized_count:u64 = bit.and(normal_raw_count,unsigned_int_mask)
+  empty_count:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(normalized_count,empty_count)
+  branch is_empty success() check_end(normal_map,normalized_start,normalized_count,normal_capacity)
+block check_end(range_map:mutbuf,range_start:u64,range_count:u64,range_capacity:usize)
+  range_end:u64 = int.add.wrap(range_start,range_count)
+  range_limit:u64 = const() {"value":32768}
+  bounded_end:bool = compare.le(range_end,range_limit)
+  branch bounded_end extent(range_map,range_start,range_end,range_capacity) invalid()
+block extent(extent_map:mutbuf,extent_start:u64,extent_end:u64,extent_capacity:usize)
+  word_padding:u64 = const() {"value":31}
+  padded_end:u64 = int.add.wrap(extent_end,word_padding)
+  word_shift:u64 = const() {"value":5}
+  word_count:u64 = int.shr.checked(padded_end,word_shift)
+  word_bytes:u64 = const() {"value":4}
+  required_bytes:u64 = int.mul.wrap(word_count,word_bytes)
+  available_bytes:u64 = int.cast(extent_capacity) {"mode":"wrap"}
+  complete_extent:bool = compare.le(required_bytes,available_bytes)
+  branch complete_extent masks(extent_map,extent_start,extent_end) invalid()
+block masks(mask_map:mutbuf,mask_start:u64,mask_end:u64)
+  end_decrement:u64 = const() {"value":1}
+  last_bit:u64 = int.sub.wrap(mask_end,end_decrement)
+  byte_shift:u64 = const() {"value":3}
+  bit_index_mask:u64 = const() {"value":7}
+  full_byte_mask:u64 = const() {"value":255}
+  first_byte:u64 = int.shr.checked(mask_start,byte_shift)
+  last_byte:u64 = int.shr.checked(last_bit,byte_shift)
+  first_bit_index:u64 = bit.and(mask_start,bit_index_mask)
+  last_bit_index:u64 = bit.and(last_bit,bit_index_mask)
+  shifted_first_mask:u64 = int.shl.checked(full_byte_mask,first_bit_index)
+  first_byte_mask:u64 = bit.and(shifted_first_mask,full_byte_mask)
+  trailing_shift:u64 = int.sub.wrap(bit_index_mask,last_bit_index)
+  last_byte_mask:u64 = int.shr.checked(full_byte_mask,trailing_shift)
+  one_byte_only:bool = compare.eq(first_byte,last_byte)
+  branch one_byte_only single_write(mask_map,first_byte,first_byte_mask,last_byte_mask) head_write(mask_map,first_byte,last_byte,first_byte_mask,last_byte_mask)
+block single_write(single_map:mutbuf,single_index:u64,single_front:u64,single_back:u64)
+  single_mask:u64 = bit.and(single_front,single_back)
+  single_offset:usize = int.cast(single_index) {"mode":"wrap"}
+  single_old_byte:u8 = buffer.load(single_map,single_offset)
+  single_old_word:u64 = int.cast(single_old_byte) {"mode":"wrap"}
+  single_changed:u64 = bit.or(single_old_word,single_mask)
+  single_new_byte:u8 = int.cast(single_changed) {"mode":"wrap"}
+  _ = buffer.store(single_map,single_offset,single_new_byte)
+  jump success()
+block head_write(head_map:mutbuf,head_index:u64,head_last:u64,head_front_mask:u64,head_tail_mask:u64)
+  head_offset:usize = int.cast(head_index) {"mode":"wrap"}
+  head_old_byte:u8 = buffer.load(head_map,head_offset)
+  head_old_word:u64 = int.cast(head_old_byte) {"mode":"wrap"}
+  head_changed:u64 = bit.or(head_old_word,head_front_mask)
+  head_new_byte:u8 = int.cast(head_changed) {"mode":"wrap"}
+  _ = buffer.store(head_map,head_offset,head_new_byte)
+  head_one:u64 = const() {"value":1}
+  head_next:u64 = int.add.wrap(head_index,head_one)
+  head_fill:u8 = const() {"value":255}
+  middle_exists:bool = compare.lt(head_next,head_last)
+  branch middle_exists middle_write(head_map,head_next,head_last,head_tail_mask,head_fill,head_one) tail_write(head_map,head_last,head_tail_mask)
+block middle_write(middle_map:mutbuf,middle_index:u64,middle_last:u64,middle_tail_mask:u64,middle_fill:u8,middle_one:u64)
+  middle_offset:usize = int.cast(middle_index) {"mode":"wrap"}
+  _ = buffer.store(middle_map,middle_offset,middle_fill)
+  middle_next:u64 = int.add.wrap(middle_index,middle_one)
+  middle_more:bool = compare.lt(middle_next,middle_last)
+  branch middle_more middle_write(middle_map,middle_next,middle_last,middle_tail_mask,middle_fill,middle_one) tail_write(middle_map,middle_last,middle_tail_mask)
+block tail_write(tail_map:mutbuf,tail_index:u64,tail_mask:u64)
+  tail_offset:usize = int.cast(tail_index) {"mode":"wrap"}
+  tail_old_byte:u8 = buffer.load(tail_map,tail_offset)
+  tail_old_word:u64 = int.cast(tail_old_byte) {"mode":"wrap"}
+  tail_changed:u64 = bit.or(tail_old_word,tail_mask)
+  tail_new_byte:u8 = int.cast(tail_changed) {"mode":"wrap"}
+  _ = buffer.store(tail_map,tail_offset,tail_new_byte)
+  jump success()
+block success()
+  success_code:u64 = const() {"value":0}
+  ret(success_code)
+block invalid()
+  invalid_code:u64 = const() {"value":18446744073709551594}
+  ret(invalid_code)
+end
+fn native_linux_bitmap_clear32_v1(bitmap:mutbuf,raw_start:u64,raw_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(bitmap:mutbuf,raw_start:u64,raw_count:u64)
+  capture_size:usize = buffer.len(bitmap)
+  capture_limit:usize = const() {"value":4096}
+  bounded_capture:bool = compare.le(capture_size,capture_limit)
+  branch bounded_capture normalize(bitmap,raw_start,raw_count,capture_size) invalid()
+block normalize(normal_map:mutbuf,normal_raw_start:u64,normal_raw_count:u64,normal_capacity:usize)
+  unsigned_int_mask:u64 = const() {"value":4294967295}
+  normalized_start:u64 = bit.and(normal_raw_start,unsigned_int_mask)
+  normalized_count:u64 = bit.and(normal_raw_count,unsigned_int_mask)
+  empty_count:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(normalized_count,empty_count)
+  branch is_empty success() check_end(normal_map,normalized_start,normalized_count,normal_capacity)
+block check_end(range_map:mutbuf,range_start:u64,range_count:u64,range_capacity:usize)
+  range_end:u64 = int.add.wrap(range_start,range_count)
+  range_limit:u64 = const() {"value":32768}
+  bounded_end:bool = compare.le(range_end,range_limit)
+  branch bounded_end extent(range_map,range_start,range_end,range_capacity) invalid()
+block extent(extent_map:mutbuf,extent_start:u64,extent_end:u64,extent_capacity:usize)
+  word_padding:u64 = const() {"value":31}
+  padded_end:u64 = int.add.wrap(extent_end,word_padding)
+  word_shift:u64 = const() {"value":5}
+  word_count:u64 = int.shr.checked(padded_end,word_shift)
+  word_bytes:u64 = const() {"value":4}
+  required_bytes:u64 = int.mul.wrap(word_count,word_bytes)
+  available_bytes:u64 = int.cast(extent_capacity) {"mode":"wrap"}
+  complete_extent:bool = compare.le(required_bytes,available_bytes)
+  branch complete_extent masks(extent_map,extent_start,extent_end) invalid()
+block masks(mask_map:mutbuf,mask_start:u64,mask_end:u64)
+  end_decrement:u64 = const() {"value":1}
+  last_bit:u64 = int.sub.wrap(mask_end,end_decrement)
+  byte_shift:u64 = const() {"value":3}
+  bit_index_mask:u64 = const() {"value":7}
+  full_byte_mask:u64 = const() {"value":255}
+  first_byte:u64 = int.shr.checked(mask_start,byte_shift)
+  last_byte:u64 = int.shr.checked(last_bit,byte_shift)
+  first_bit_index:u64 = bit.and(mask_start,bit_index_mask)
+  last_bit_index:u64 = bit.and(last_bit,bit_index_mask)
+  shifted_first_mask:u64 = int.shl.checked(full_byte_mask,first_bit_index)
+  first_byte_mask:u64 = bit.and(shifted_first_mask,full_byte_mask)
+  trailing_shift:u64 = int.sub.wrap(bit_index_mask,last_bit_index)
+  last_byte_mask:u64 = int.shr.checked(full_byte_mask,trailing_shift)
+  one_byte_only:bool = compare.eq(first_byte,last_byte)
+  branch one_byte_only single_write(mask_map,first_byte,first_byte_mask,last_byte_mask) head_write(mask_map,first_byte,last_byte,first_byte_mask,last_byte_mask)
+block single_write(single_map:mutbuf,single_index:u64,single_front:u64,single_back:u64)
+  single_mask:u64 = bit.and(single_front,single_back)
+  single_offset:usize = int.cast(single_index) {"mode":"wrap"}
+  single_old_byte:u8 = buffer.load(single_map,single_offset)
+  single_old_word:u64 = int.cast(single_old_byte) {"mode":"wrap"}
+  single_inverse:u64 = bit.not(single_mask)
+  single_changed:u64 = bit.and(single_old_word,single_inverse)
+  single_new_byte:u8 = int.cast(single_changed) {"mode":"wrap"}
+  _ = buffer.store(single_map,single_offset,single_new_byte)
+  jump success()
+block head_write(head_map:mutbuf,head_index:u64,head_last:u64,head_front_mask:u64,head_tail_mask:u64)
+  head_offset:usize = int.cast(head_index) {"mode":"wrap"}
+  head_old_byte:u8 = buffer.load(head_map,head_offset)
+  head_old_word:u64 = int.cast(head_old_byte) {"mode":"wrap"}
+  head_inverse:u64 = bit.not(head_front_mask)
+  head_changed:u64 = bit.and(head_old_word,head_inverse)
+  head_new_byte:u8 = int.cast(head_changed) {"mode":"wrap"}
+  _ = buffer.store(head_map,head_offset,head_new_byte)
+  head_one:u64 = const() {"value":1}
+  head_next:u64 = int.add.wrap(head_index,head_one)
+  head_fill:u8 = const() {"value":0}
+  middle_exists:bool = compare.lt(head_next,head_last)
+  branch middle_exists middle_write(head_map,head_next,head_last,head_tail_mask,head_fill,head_one) tail_write(head_map,head_last,head_tail_mask)
+block middle_write(middle_map:mutbuf,middle_index:u64,middle_last:u64,middle_tail_mask:u64,middle_fill:u8,middle_one:u64)
+  middle_offset:usize = int.cast(middle_index) {"mode":"wrap"}
+  _ = buffer.store(middle_map,middle_offset,middle_fill)
+  middle_next:u64 = int.add.wrap(middle_index,middle_one)
+  middle_more:bool = compare.lt(middle_next,middle_last)
+  branch middle_more middle_write(middle_map,middle_next,middle_last,middle_tail_mask,middle_fill,middle_one) tail_write(middle_map,middle_last,middle_tail_mask)
+block tail_write(tail_map:mutbuf,tail_index:u64,tail_mask:u64)
+  tail_offset:usize = int.cast(tail_index) {"mode":"wrap"}
+  tail_old_byte:u8 = buffer.load(tail_map,tail_offset)
+  tail_old_word:u64 = int.cast(tail_old_byte) {"mode":"wrap"}
+  tail_inverse:u64 = bit.not(tail_mask)
+  tail_changed:u64 = bit.and(tail_old_word,tail_inverse)
+  tail_new_byte:u8 = int.cast(tail_changed) {"mode":"wrap"}
+  _ = buffer.store(tail_map,tail_offset,tail_new_byte)
+  jump success()
+block success()
+  success_code:u64 = const() {"value":0}
+  ret(success_code)
+block invalid()
+  invalid_code:u64 = const() {"value":18446744073709551594}
+  ret(invalid_code)
+end
+fn native_linux_bitmap_set64_v1(bitmap:mutbuf,raw_start:u64,raw_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(bitmap:mutbuf,raw_start:u64,raw_count:u64)
+  capture_size:usize = buffer.len(bitmap)
+  capture_limit:usize = const() {"value":4096}
+  bounded_capture:bool = compare.le(capture_size,capture_limit)
+  branch bounded_capture normalize(bitmap,raw_start,raw_count,capture_size) invalid()
+block normalize(normal_map:mutbuf,normal_raw_start:u64,normal_raw_count:u64,normal_capacity:usize)
+  unsigned_int_mask:u64 = const() {"value":4294967295}
+  normalized_start:u64 = bit.and(normal_raw_start,unsigned_int_mask)
+  normalized_count:u64 = bit.and(normal_raw_count,unsigned_int_mask)
+  empty_count:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(normalized_count,empty_count)
+  branch is_empty success() check_end(normal_map,normalized_start,normalized_count,normal_capacity)
+block check_end(range_map:mutbuf,range_start:u64,range_count:u64,range_capacity:usize)
+  range_end:u64 = int.add.wrap(range_start,range_count)
+  range_limit:u64 = const() {"value":32768}
+  bounded_end:bool = compare.le(range_end,range_limit)
+  branch bounded_end extent(range_map,range_start,range_end,range_capacity) invalid()
+block extent(extent_map:mutbuf,extent_start:u64,extent_end:u64,extent_capacity:usize)
+  word_padding:u64 = const() {"value":63}
+  padded_end:u64 = int.add.wrap(extent_end,word_padding)
+  word_shift:u64 = const() {"value":6}
+  word_count:u64 = int.shr.checked(padded_end,word_shift)
+  word_bytes:u64 = const() {"value":8}
+  required_bytes:u64 = int.mul.wrap(word_count,word_bytes)
+  available_bytes:u64 = int.cast(extent_capacity) {"mode":"wrap"}
+  complete_extent:bool = compare.le(required_bytes,available_bytes)
+  branch complete_extent masks(extent_map,extent_start,extent_end) invalid()
+block masks(mask_map:mutbuf,mask_start:u64,mask_end:u64)
+  end_decrement:u64 = const() {"value":1}
+  last_bit:u64 = int.sub.wrap(mask_end,end_decrement)
+  byte_shift:u64 = const() {"value":3}
+  bit_index_mask:u64 = const() {"value":7}
+  full_byte_mask:u64 = const() {"value":255}
+  first_byte:u64 = int.shr.checked(mask_start,byte_shift)
+  last_byte:u64 = int.shr.checked(last_bit,byte_shift)
+  first_bit_index:u64 = bit.and(mask_start,bit_index_mask)
+  last_bit_index:u64 = bit.and(last_bit,bit_index_mask)
+  shifted_first_mask:u64 = int.shl.checked(full_byte_mask,first_bit_index)
+  first_byte_mask:u64 = bit.and(shifted_first_mask,full_byte_mask)
+  trailing_shift:u64 = int.sub.wrap(bit_index_mask,last_bit_index)
+  last_byte_mask:u64 = int.shr.checked(full_byte_mask,trailing_shift)
+  one_byte_only:bool = compare.eq(first_byte,last_byte)
+  branch one_byte_only single_write(mask_map,first_byte,first_byte_mask,last_byte_mask) head_write(mask_map,first_byte,last_byte,first_byte_mask,last_byte_mask)
+block single_write(single_map:mutbuf,single_index:u64,single_front:u64,single_back:u64)
+  single_mask:u64 = bit.and(single_front,single_back)
+  single_offset:usize = int.cast(single_index) {"mode":"wrap"}
+  single_old_byte:u8 = buffer.load(single_map,single_offset)
+  single_old_word:u64 = int.cast(single_old_byte) {"mode":"wrap"}
+  single_changed:u64 = bit.or(single_old_word,single_mask)
+  single_new_byte:u8 = int.cast(single_changed) {"mode":"wrap"}
+  _ = buffer.store(single_map,single_offset,single_new_byte)
+  jump success()
+block head_write(head_map:mutbuf,head_index:u64,head_last:u64,head_front_mask:u64,head_tail_mask:u64)
+  head_offset:usize = int.cast(head_index) {"mode":"wrap"}
+  head_old_byte:u8 = buffer.load(head_map,head_offset)
+  head_old_word:u64 = int.cast(head_old_byte) {"mode":"wrap"}
+  head_changed:u64 = bit.or(head_old_word,head_front_mask)
+  head_new_byte:u8 = int.cast(head_changed) {"mode":"wrap"}
+  _ = buffer.store(head_map,head_offset,head_new_byte)
+  head_one:u64 = const() {"value":1}
+  head_next:u64 = int.add.wrap(head_index,head_one)
+  head_fill:u8 = const() {"value":255}
+  middle_exists:bool = compare.lt(head_next,head_last)
+  branch middle_exists middle_write(head_map,head_next,head_last,head_tail_mask,head_fill,head_one) tail_write(head_map,head_last,head_tail_mask)
+block middle_write(middle_map:mutbuf,middle_index:u64,middle_last:u64,middle_tail_mask:u64,middle_fill:u8,middle_one:u64)
+  middle_offset:usize = int.cast(middle_index) {"mode":"wrap"}
+  _ = buffer.store(middle_map,middle_offset,middle_fill)
+  middle_next:u64 = int.add.wrap(middle_index,middle_one)
+  middle_more:bool = compare.lt(middle_next,middle_last)
+  branch middle_more middle_write(middle_map,middle_next,middle_last,middle_tail_mask,middle_fill,middle_one) tail_write(middle_map,middle_last,middle_tail_mask)
+block tail_write(tail_map:mutbuf,tail_index:u64,tail_mask:u64)
+  tail_offset:usize = int.cast(tail_index) {"mode":"wrap"}
+  tail_old_byte:u8 = buffer.load(tail_map,tail_offset)
+  tail_old_word:u64 = int.cast(tail_old_byte) {"mode":"wrap"}
+  tail_changed:u64 = bit.or(tail_old_word,tail_mask)
+  tail_new_byte:u8 = int.cast(tail_changed) {"mode":"wrap"}
+  _ = buffer.store(tail_map,tail_offset,tail_new_byte)
+  jump success()
+block success()
+  success_code:u64 = const() {"value":0}
+  ret(success_code)
+block invalid()
+  invalid_code:u64 = const() {"value":18446744073709551594}
+  ret(invalid_code)
+end
+fn native_linux_bitmap_clear64_v1(bitmap:mutbuf,raw_start:u64,raw_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(bitmap:mutbuf,raw_start:u64,raw_count:u64)
+  capture_size:usize = buffer.len(bitmap)
+  capture_limit:usize = const() {"value":4096}
+  bounded_capture:bool = compare.le(capture_size,capture_limit)
+  branch bounded_capture normalize(bitmap,raw_start,raw_count,capture_size) invalid()
+block normalize(normal_map:mutbuf,normal_raw_start:u64,normal_raw_count:u64,normal_capacity:usize)
+  unsigned_int_mask:u64 = const() {"value":4294967295}
+  normalized_start:u64 = bit.and(normal_raw_start,unsigned_int_mask)
+  normalized_count:u64 = bit.and(normal_raw_count,unsigned_int_mask)
+  empty_count:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(normalized_count,empty_count)
+  branch is_empty success() check_end(normal_map,normalized_start,normalized_count,normal_capacity)
+block check_end(range_map:mutbuf,range_start:u64,range_count:u64,range_capacity:usize)
+  range_end:u64 = int.add.wrap(range_start,range_count)
+  range_limit:u64 = const() {"value":32768}
+  bounded_end:bool = compare.le(range_end,range_limit)
+  branch bounded_end extent(range_map,range_start,range_end,range_capacity) invalid()
+block extent(extent_map:mutbuf,extent_start:u64,extent_end:u64,extent_capacity:usize)
+  word_padding:u64 = const() {"value":63}
+  padded_end:u64 = int.add.wrap(extent_end,word_padding)
+  word_shift:u64 = const() {"value":6}
+  word_count:u64 = int.shr.checked(padded_end,word_shift)
+  word_bytes:u64 = const() {"value":8}
+  required_bytes:u64 = int.mul.wrap(word_count,word_bytes)
+  available_bytes:u64 = int.cast(extent_capacity) {"mode":"wrap"}
+  complete_extent:bool = compare.le(required_bytes,available_bytes)
+  branch complete_extent masks(extent_map,extent_start,extent_end) invalid()
+block masks(mask_map:mutbuf,mask_start:u64,mask_end:u64)
+  end_decrement:u64 = const() {"value":1}
+  last_bit:u64 = int.sub.wrap(mask_end,end_decrement)
+  byte_shift:u64 = const() {"value":3}
+  bit_index_mask:u64 = const() {"value":7}
+  full_byte_mask:u64 = const() {"value":255}
+  first_byte:u64 = int.shr.checked(mask_start,byte_shift)
+  last_byte:u64 = int.shr.checked(last_bit,byte_shift)
+  first_bit_index:u64 = bit.and(mask_start,bit_index_mask)
+  last_bit_index:u64 = bit.and(last_bit,bit_index_mask)
+  shifted_first_mask:u64 = int.shl.checked(full_byte_mask,first_bit_index)
+  first_byte_mask:u64 = bit.and(shifted_first_mask,full_byte_mask)
+  trailing_shift:u64 = int.sub.wrap(bit_index_mask,last_bit_index)
+  last_byte_mask:u64 = int.shr.checked(full_byte_mask,trailing_shift)
+  one_byte_only:bool = compare.eq(first_byte,last_byte)
+  branch one_byte_only single_write(mask_map,first_byte,first_byte_mask,last_byte_mask) head_write(mask_map,first_byte,last_byte,first_byte_mask,last_byte_mask)
+block single_write(single_map:mutbuf,single_index:u64,single_front:u64,single_back:u64)
+  single_mask:u64 = bit.and(single_front,single_back)
+  single_offset:usize = int.cast(single_index) {"mode":"wrap"}
+  single_old_byte:u8 = buffer.load(single_map,single_offset)
+  single_old_word:u64 = int.cast(single_old_byte) {"mode":"wrap"}
+  single_inverse:u64 = bit.not(single_mask)
+  single_changed:u64 = bit.and(single_old_word,single_inverse)
+  single_new_byte:u8 = int.cast(single_changed) {"mode":"wrap"}
+  _ = buffer.store(single_map,single_offset,single_new_byte)
+  jump success()
+block head_write(head_map:mutbuf,head_index:u64,head_last:u64,head_front_mask:u64,head_tail_mask:u64)
+  head_offset:usize = int.cast(head_index) {"mode":"wrap"}
+  head_old_byte:u8 = buffer.load(head_map,head_offset)
+  head_old_word:u64 = int.cast(head_old_byte) {"mode":"wrap"}
+  head_inverse:u64 = bit.not(head_front_mask)
+  head_changed:u64 = bit.and(head_old_word,head_inverse)
+  head_new_byte:u8 = int.cast(head_changed) {"mode":"wrap"}
+  _ = buffer.store(head_map,head_offset,head_new_byte)
+  head_one:u64 = const() {"value":1}
+  head_next:u64 = int.add.wrap(head_index,head_one)
+  head_fill:u8 = const() {"value":0}
+  middle_exists:bool = compare.lt(head_next,head_last)
+  branch middle_exists middle_write(head_map,head_next,head_last,head_tail_mask,head_fill,head_one) tail_write(head_map,head_last,head_tail_mask)
+block middle_write(middle_map:mutbuf,middle_index:u64,middle_last:u64,middle_tail_mask:u64,middle_fill:u8,middle_one:u64)
+  middle_offset:usize = int.cast(middle_index) {"mode":"wrap"}
+  _ = buffer.store(middle_map,middle_offset,middle_fill)
+  middle_next:u64 = int.add.wrap(middle_index,middle_one)
+  middle_more:bool = compare.lt(middle_next,middle_last)
+  branch middle_more middle_write(middle_map,middle_next,middle_last,middle_tail_mask,middle_fill,middle_one) tail_write(middle_map,middle_last,middle_tail_mask)
+block tail_write(tail_map:mutbuf,tail_index:u64,tail_mask:u64)
+  tail_offset:usize = int.cast(tail_index) {"mode":"wrap"}
+  tail_old_byte:u8 = buffer.load(tail_map,tail_offset)
+  tail_old_word:u64 = int.cast(tail_old_byte) {"mode":"wrap"}
+  tail_inverse:u64 = bit.not(tail_mask)
+  tail_changed:u64 = bit.and(tail_old_word,tail_inverse)
+  tail_new_byte:u8 = int.cast(tail_changed) {"mode":"wrap"}
+  _ = buffer.store(tail_map,tail_offset,tail_new_byte)
+  jump success()
+block success()
+  success_code:u64 = const() {"value":0}
+  ret(success_code)
+block invalid()
+  invalid_code:u64 = const() {"value":18446744073709551594}
+  ret(invalid_code)
+end

@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Bitmap range: actual SOURCE20 qualification
+
+The [four-export bitmap range implementation](../docs/native-linux-bitmap-range-v1-source-qualification.md) passes its original 20-control source campaign. All 43 inputs retain their exact bytes and modes. The [root review](../validation/native-linux-bitmap-range-v1-20261223/source-r2/root-final-review.json) records 145 independent current checks, separately from 117 collector checks and the earlier core/PREP reviews. The campaign performs 30,896 interpreter calls, rejects all declared malformed carriers and parser controls, and distinguishes all 60 semantic mutations. Exact 32-bit unsigned-int normalization, full-word capture, pre-write interval admission and whole-root preservation on refusal are covered in both word profiles.
+
+This increment adds source qualification and complete retention of three small raw streams. Ordinary native BUILD/HOST/SAVED, the three large original-stream archives and shared runtime integration remain open. The 659 source-family, 422 syscall and 17 whole-system gate states remain unchanged.
+
 ## Linux find-bit SOURCE20: complete six-stream archive
 
 The [completed archive](../validation/native-linux-find-bit-v1-20261223/source-raw-xz-r1/README.md) preserves every byte of the six original SOURCE20 observation streams. Their 61,206,379 bytes and 23,606 newline records are retained in six XZ objects totaling 704,620 bytes. The original producer read and decompressed all bytes, checked SHA256, length, newline count and final newline, and preserved each input's physical version.
