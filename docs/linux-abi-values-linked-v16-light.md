@@ -1,0 +1,9 @@
+# ABI copied values v16 light: 116 actual linked exports
+
+Two independent lightweight runs each compile the 33 pinned ordinary HIA objects twice and physically link the same exact 116-symbol ELF image. The prior actual v15 114-symbol provider is reconstructed from both newly compiled sets of its 31 historical objects and is byte-identical to the pinned receipt; every prior object identity is unchanged. Two physical missing-new-object link controls independently refuse the required export roster.
+
+Only the new ILP32 fixed-point numerical mathematics and LP64 explicit 8/16/64KiB copied sysinfo value suites are re-executed. Each original test uses the two actual new joint provider symbols, while the separate peer LP64 comparison, actual original i386/LP64/MIPS64 N64 C execution, independent model and all guards/mutants remain unchanged. The standalone receipt comparison permits only the actual current linked provider identity field; all other evidence byte-identical. The historical full79 receipt, earlier incremental scopes and independent zero-export cross-target compositions remain intact.
+
+Both outer lightweight receipts match SHA-256 `e3fbd44a954166cd290976563c02735226508e016100b63b11677ec71963b2a0`. Each actual linked provider is 497,104 bytes SHA-256 `0ccfd60c241685fd2db47f0e0e5b65a81c9aeca70937ec49903cf85c88ab2ed7`. The prior 31 suites are not dynamically re-executed; full current 116 dynamic historical replay remains HOLD. No actual system observations, API syscalls/default dispatch, physical cross-target hardware or target-native HIA were exercised.
+
+Replay the script using fixed compiler, original Linux source roots, pinned peer LP64 math source, fixed i386 and MIPS64 QEMU-user tools, MIPS cross-toolchain root and fresh build directory. All previous and new repository identities are verified against the original source locks.
