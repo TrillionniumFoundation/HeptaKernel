@@ -1,0 +1,692 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_intlog2_scalar_v1,native_linux_intlog10_scalar_v1,native_linux_int_log_v1)
+fn native_linux_intlog2_scalar_v1(value:u32) -> (u32) effects(trap) entry(start)
+block start(value:u32)
+  w:u64 = int.cast(value) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(w,zero)
+  msb:u64 = const() {"value":31}
+  branch empty zero_result() normalize(w,msb)
+block zero_result()
+  zr:u32 = const() {"value":0}
+  ret(zr)
+block normalize(nv:u64,nm:u64)
+  top:u64 = const() {"value":2147483648}
+  more:bool = compare.lt(nv,top)
+  branch more shift(nv,nm) interpolate(nv,nm)
+block shift(sv:u64,sm:u64)
+  one:u64 = const() {"value":1}
+  shifted:u64 = int.shl.checked(sv,one)
+  next_m:u64 = int.sub.wrap(sm,one)
+  jump normalize(shifted,next_m)
+block interpolate(iv:u64,im:u64)
+  bits23:u64 = const() {"value":23}
+  high:u64 = int.shr.checked(iv,bits23)
+  mask8:u64 = const() {"value":255}
+  idx:u64 = bit.and(high,mask8)
+  table0:u64 = call(idx) {"function":"log_table"}
+  one_i:u64 = const() {"value":1}
+  next_raw:u64 = int.add.wrap(idx,one_i)
+  next_idx:u64 = bit.and(next_raw,mask8)
+  table1:u64 = call(next_idx) {"function":"log_table"}
+  mode:bool = const() {"value":false}
+  r:u32 = call(iv,im,table0,table1,mode) {"function":"log_finish"}
+  ret(r)
+end
+fn native_linux_intlog10_scalar_v1(value:u32) -> (u32) effects(trap) entry(start)
+block start(value:u32)
+  w:u64 = int.cast(value) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(w,zero)
+  msb:u64 = const() {"value":31}
+  branch empty zero_result() normalize(w,msb)
+block zero_result()
+  zr:u32 = const() {"value":0}
+  ret(zr)
+block normalize(nv:u64,nm:u64)
+  top:u64 = const() {"value":2147483648}
+  more:bool = compare.lt(nv,top)
+  branch more shift(nv,nm) interpolate(nv,nm)
+block shift(sv:u64,sm:u64)
+  one:u64 = const() {"value":1}
+  shifted:u64 = int.shl.checked(sv,one)
+  next_m:u64 = int.sub.wrap(sm,one)
+  jump normalize(shifted,next_m)
+block interpolate(iv:u64,im:u64)
+  bits23:u64 = const() {"value":23}
+  high:u64 = int.shr.checked(iv,bits23)
+  mask8:u64 = const() {"value":255}
+  idx:u64 = bit.and(high,mask8)
+  table0:u64 = call(idx) {"function":"log_table"}
+  one_i:u64 = const() {"value":1}
+  next_raw:u64 = int.add.wrap(idx,one_i)
+  next_idx:u64 = bit.and(next_raw,mask8)
+  table1:u64 = call(next_idx) {"function":"log_table"}
+  mode:bool = const() {"value":true}
+  r:u32 = call(iv,im,table0,table1,mode) {"function":"log_finish"}
+  ret(r)
+end
+fn log_finish(iv:u64,im:u64,table0:u64,table1:u64,mode:bool) -> (u32) effects(trap) entry(start)
+block start(iv:u64,im:u64,table0:u64,table1:u64,mode:bool)
+  delta_raw:u64 = int.sub.wrap(table1,table0)
+  mask16:u64 = const() {"value":65535}
+  delta:u64 = bit.and(delta_raw,mask16)
+  mask23:u64 = const() {"value":8388607}
+  low:u64 = bit.and(iv,mask23)
+  product:u64 = int.mul.wrap(low,delta)
+  bits15:u64 = const() {"value":15}
+  interpolation:u64 = int.shr.checked(product,bits15)
+  bits24:u64 = const() {"value":24}
+  integral:u64 = int.shl.checked(im,bits24)
+  bits8:u64 = const() {"value":8}
+  table_scaled:u64 = int.shl.checked(table0,bits8)
+  sum:u64 = int.add.wrap(integral,table_scaled)
+  total:u64 = int.add.wrap(sum,interpolation)
+  result:u32 = int.cast(total) {"mode":"wrap"}
+  branch mode scaled(result) done(result)
+block scaled(l2:u32)
+  logwide:u64 = int.cast(l2) {"mode":"wrap"}
+  coefficient:u64 = const() {"value":646456993}
+  prod:u64 = int.mul.wrap(logwide,coefficient)
+  shift:u64 = const() {"value":31}
+  q:u64 = int.shr.checked(prod,shift)
+  r:u32 = int.cast(q) {"mode":"wrap"}
+  jump done(r)
+block done(dr:u32)
+  ret(dr)
+end
+fn native_linux_int_log_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":8}
+  wanto:usize = const() {"value":24}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  both:bool = bool.and(iok,ook)
+  branch both parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  offset:u64 = const() {"value":0}
+  val:u64 = call(pi,offset) {"function":"log_read"}
+  max:u64 = const() {"value":4294967295}
+  good:bool = compare.le(val,max)
+  branch good evaluate(po,val) invalid()
+block evaluate(eo:mutbuf,ev:u64)
+  v32:u32 = int.cast(ev) {"mode":"wrap"}
+  log2:u32 = call(v32) {"function":"native_linux_intlog2_scalar_v1"}
+  log10:u32 = call(v32) {"function":"native_linux_intlog10_scalar_v1"}
+  l2:u64 = int.cast(log2) {"mode":"wrap"}
+  l10:u64 = int.cast(log10) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  iszero:bool = compare.eq(ev,zero)
+  two:u64 = const() {"value":2}
+  branch iszero write(eo,l2,l10,two) write(eo,l2,l10,zero)
+block write(wo:mutbuf,w2:u64,w10:u64,warnings:u64)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  o16:u64 = const() {"value":16}
+  x0:u32 = call(wo,o0,w2) {"function":"log_write"}
+  x1:u32 = call(wo,o8,w10) {"function":"log_write"}
+  x2:u32 = call(wo,o16,warnings) {"function":"log_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn log_table(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  half:u64 = const() {"value":128}
+  lower:bool = compare.lt(index,half)
+  branch lower low(index) high(index)
+block low(li:u64)
+  q1:u64 = const() {"value":64}
+  lowerlow:bool = compare.lt(li,q1)
+  branch lowerlow part0(li) part1(li)
+block high(hi:u64)
+  q3:u64 = const() {"value":192}
+  upperlow:bool = compare.lt(hi,q3)
+  branch upperlow part2(hi) part3(hi)
+block part0(p0:u64)
+  r0:u64 = call(p0) {"function":"log_table_0"}
+  ret(r0)
+block part1(p1:u64)
+  r1:u64 = call(p1) {"function":"log_table_1"}
+  ret(r1)
+block part2(p2:u64)
+  r2:u64 = call(p2) {"function":"log_table_2"}
+  ret(r2)
+block part3(p3:u64)
+  r3:u64 = call(p3) {"function":"log_table_3"}
+  ret(r3)
+end
+fn log_table_0(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump n_0_16(index)
+block n_0_16(i_0_16:u64)
+  threshold_0_16:u64 = const() {"value":32}
+  lt_0_16:bool = compare.lt(i_0_16,threshold_0_16)
+  branch lt_0_16 n_0_8(i_0_16) n_8_16(i_0_16)
+block n_0_8(i_0_8:u64)
+  threshold_0_8:u64 = const() {"value":16}
+  lt_0_8:bool = compare.lt(i_0_8,threshold_0_8)
+  branch lt_0_8 n_0_4(i_0_8) n_4_8(i_0_8)
+block n_0_4(i_0_4:u64)
+  threshold_0_4:u64 = const() {"value":8}
+  lt_0_4:bool = compare.lt(i_0_4,threshold_0_4)
+  branch lt_0_4 n_0_2(i_0_4) n_2_4(i_0_4)
+block n_0_2(i_0_2:u64)
+  threshold_0_2:u64 = const() {"value":4}
+  lt_0_2:bool = compare.lt(i_0_2,threshold_0_2)
+  branch lt_0_2 n_0_1(i_0_2) n_1_2(i_0_2)
+block n_0_1(i_0_1:u64)
+  packed_0_1:u64 = const() {"value":310188585455255552}
+  jump unpack(i_0_1,packed_0_1)
+block n_1_2(i_1_2:u64)
+  packed_1_2:u64 = const() {"value":718052071687128506}
+  jump unpack(i_1_2,packed_1_2)
+block n_2_4(i_2_4:u64)
+  threshold_2_4:u64 = const() {"value":12}
+  lt_2_4:bool = compare.lt(i_2_4,threshold_2_4)
+  branch lt_2_4 n_2_3(i_2_4) n_3_4(i_2_4)
+block n_2_3(i_2_3:u64)
+  packed_2_3:u64 = const() {"value":1119723018235611997}
+  jump unpack(i_2_3,packed_2_3)
+block n_3_4(i_3_4:u64)
+  packed_3_4:u64 = const() {"value":1515482895782449387}
+  jump unpack(i_3_4,packed_3_4)
+block n_4_8(i_4_8:u64)
+  threshold_4_8:u64 = const() {"value":24}
+  lt_4_8:bool = compare.lt(i_4_8,threshold_4_8)
+  branch lt_4_8 n_4_6(i_4_8) n_6_8(i_4_8)
+block n_4_6(i_4_6:u64)
+  threshold_4_6:u64 = const() {"value":20}
+  lt_4_6:bool = compare.lt(i_4_6,threshold_4_6)
+  branch lt_4_6 n_4_5(i_4_6) n_5_6(i_4_6)
+block n_4_5(i_4_5:u64)
+  packed_4_5:u64 = const() {"value":1905331712917706340}
+  jump unpack(i_4_5,packed_4_5)
+block n_5_6(i_5_6:u64)
+  packed_5_6:u64 = const() {"value":2289550940323060680}
+  jump unpack(i_5_6,packed_5_6)
+block n_6_8(i_6_8:u64)
+  threshold_6_8:u64 = const() {"value":28}
+  lt_6_8:bool = compare.lt(i_6_8,threshold_6_8)
+  branch lt_6_8 n_6_7(i_6_8) n_7_8(i_6_8)
+block n_6_7(i_6_7:u64)
+  packed_6_7:u64 = const() {"value":2668422061565288729}
+  jump unpack(i_6_7,packed_6_7)
+block n_7_8(i_7_8:u64)
+  packed_7_8:u64 = const() {"value":3041945072349357654}
+  jump unpack(i_7_8,packed_7_8)
+block n_8_16(i_8_16:u64)
+  threshold_8_16:u64 = const() {"value":48}
+  lt_8_16:bool = compare.lt(i_8_16,threshold_8_16)
+  branch lt_8_16 n_8_12(i_8_16) n_12_16(i_8_16)
+block n_8_12(i_8_12:u64)
+  threshold_8_12:u64 = const() {"value":40}
+  lt_8_12:bool = compare.lt(i_8_12,threshold_8_12)
+  branch lt_8_12 n_8_10(i_8_12) n_10_12(i_8_12)
+block n_8_10(i_8_10:u64)
+  threshold_8_10:u64 = const() {"value":36}
+  lt_8_10:bool = compare.lt(i_8_10,threshold_8_10)
+  branch lt_8_10 n_8_9(i_8_10) n_9_10(i_8_10)
+block n_8_9(i_8_9:u64)
+  packed_8_9:u64 = const() {"value":3410401460537011072}
+  jump unpack(i_8_9,packed_8_9)
+block n_9_10(i_9_10:u64)
+  packed_9_10:u64 = const() {"value":3773791217538314392}
+  jump unpack(i_9_10,packed_9_10)
+block n_10_12(i_10_12:u64)
+  threshold_10_12:u64 = const() {"value":44}
+  lt_10_12:bool = compare.lt(i_10_12,threshold_10_12)
+  branch lt_10_12 n_10_11(i_10_12) n_11_12(i_10_12)
+block n_10_11(i_10_11:u64)
+  packed_10_11:u64 = const() {"value":4132114347648234911}
+  jump unpack(i_10_11,packed_10_11)
+block n_11_12(i_11_12:u64)
+  packed_11_12:u64 = const() {"value":4485933809410128532}
+  jump unpack(i_11_12,packed_11_12)
+block n_12_16(i_12_16:u64)
+  threshold_12_16:u64 = const() {"value":56}
+  lt_12_16:bool = compare.lt(i_12_16,threshold_12_16)
+  branch lt_12_16 n_12_14(i_12_16) n_14_16(i_12_16)
+block n_12_14(i_12_14:u64)
+  threshold_12_14:u64 = const() {"value":52}
+  lt_12_14:bool = compare.lt(i_12_14,threshold_12_14)
+  branch lt_12_14 n_12_13(i_12_14) n_13_14(i_12_14)
+block n_12_13(i_12_13:u64)
+  packed_12_13:u64 = const() {"value":4834968123552513912}
+  jump unpack(i_12_13,packed_12_13)
+block n_13_14(i_13_14:u64)
+  packed_13_14:u64 = const() {"value":5179498769346937932}
+  jump unpack(i_13_14,packed_13_14)
+block n_14_16(i_14_16:u64)
+  threshold_14_16:u64 = const() {"value":60}
+  lt_14_16:bool = compare.lt(i_14_16,threshold_14_16)
+  branch lt_14_16 n_14_15(i_14_16) n_15_16(i_14_16)
+block n_14_15(i_14_15:u64)
+  packed_14_15:u64 = const() {"value":5519525746793466128}
+  jump unpack(i_14_15,packed_14_15)
+block n_15_16(i_15_16:u64)
+  packed_15_16:u64 = const() {"value":5855330535163776453}
+  jump unpack(i_15_16,packed_15_16)
+block unpack(ui:u64,up:u64)
+  three:u64 = const() {"value":3}
+  lane:u64 = bit.and(ui,three)
+  sixteen:u64 = const() {"value":16}
+  shift_bits:u64 = int.mul.wrap(lane,sixteen)
+  shifted_table:u64 = int.shr.checked(up,shift_bits)
+  table_mask:u64 = const() {"value":65535}
+  result_table:u64 = bit.and(shifted_table,table_mask)
+  ret(result_table)
+end
+fn log_table_1(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump n_16_32(index)
+block n_16_32(i_16_32:u64)
+  threshold_16_32:u64 = const() {"value":96}
+  lt_16_32:bool = compare.lt(i_16_32,threshold_16_32)
+  branch lt_16_32 n_16_24(i_16_32) n_24_32(i_16_32)
+block n_16_24(i_16_24:u64)
+  threshold_16_24:u64 = const() {"value":80}
+  lt_16_24:bool = compare.lt(i_16_24,threshold_16_24)
+  branch lt_16_24 n_16_20(i_16_24) n_20_24(i_16_24)
+block n_16_20(i_16_20:u64)
+  threshold_16_20:u64 = const() {"value":72}
+  lt_16_20:bool = compare.lt(i_16_20,threshold_16_20)
+  branch lt_16_20 n_16_18(i_16_20) n_18_20(i_16_20)
+block n_16_18(i_16_18:u64)
+  threshold_16_18:u64 = const() {"value":68}
+  lt_16_18:bool = compare.lt(i_16_18,threshold_16_18)
+  branch lt_16_18 n_16_17(i_16_18) n_17_18(i_16_18)
+block n_16_17(i_16_17:u64)
+  packed_16_17:u64 = const() {"value":6186913134457999978}
+  jump unpack(i_16_17,packed_16_17)
+block n_17_18(i_17_18:u64)
+  packed_17_18:u64 = const() {"value":6514555019652781824}
+  jump unpack(i_17_18,packed_17_18)
+block n_18_20(i_18_20:u64)
+  threshold_18_20:u64 = const() {"value":76}
+  lt_18_20:bool = compare.lt(i_18_20,threshold_18_20)
+  branch lt_18_20 n_18_19(i_18_20) n_19_20(i_18_20)
+block n_18_19(i_18_19:u64)
+  packed_18_19:u64 = const() {"value":6837974720066378633}
+  jump unpack(i_18_19,packed_18_19)
+block n_19_20(i_19_20:u64)
+  packed_19_20:u64 = const() {"value":7157735185652342787}
+  jump unpack(i_19_20,packed_19_20)
+block n_20_24(i_20_24:u64)
+  threshold_20_24:u64 = const() {"value":88}
+  lt_20_24:bool = compare.lt(i_20_24,threshold_20_24)
+  branch lt_20_24 n_20_22(i_20_24) n_22_24(i_20_24)
+block n_20_22(i_20_22:u64)
+  threshold_20_22:u64 = const() {"value":84}
+  lt_20_22:bool = compare.lt(i_20_22,threshold_20_22)
+  branch lt_20_22 n_20_21(i_20_22) n_21_22(i_20_22)
+block n_20_21(i_20_21:u64)
+  packed_20_21:u64 = const() {"value":7473554945728865391}
+  jump unpack(i_20_21,packed_20_21)
+block n_21_22(i_21_22:u64)
+  packed_21_22:u64 = const() {"value":7785715470977755342}
+  jump unpack(i_21_22,packed_21_22)
+block n_22_24(i_22_24:u64)
+  threshold_22_24:u64 = const() {"value":92}
+  lt_22_24:bool = compare.lt(i_22_24,threshold_22_24)
+  branch lt_22_24 n_22_23(i_22_24) n_23_24(i_22_24)
+block n_22_23(i_22_23:u64)
+  packed_22_23:u64 = const() {"value":8094498244965592352}
+  jump unpack(i_22_23,packed_22_23)
+block n_23_24(i_23_24:u64)
+  packed_23_24:u64 = const() {"value":8399340313444118885}
+  jump unpack(i_23_24,packed_23_24)
+block n_24_32(i_24_32:u64)
+  threshold_24_32:u64 = const() {"value":112}
+  lt_24_32:bool = compare.lt(i_24_32,threshold_24_32)
+  branch lt_24_32 n_24_28(i_24_32) n_28_32(i_24_32)
+block n_24_28(i_24_28:u64)
+  threshold_24_28:u64 = const() {"value":104}
+  lt_24_28:bool = compare.lt(i_24_28,threshold_24_28)
+  branch lt_24_28 n_24_26(i_24_28) n_26_28(i_24_28)
+block n_24_26(i_24_26:u64)
+  threshold_24_26:u64 = const() {"value":100}
+  lt_24_26:bool = compare.lt(i_24_26,threshold_24_26)
+  branch lt_24_26 n_24_25(i_24_26) n_25_26(i_24_26)
+block n_24_25(i_24_25:u64)
+  packed_24_25:u64 = const() {"value":8701086101343466909}
+  jump unpack(i_24_25,packed_24_25)
+block n_25_26(i_25_26:u64)
+  packed_25_26:u64 = const() {"value":8999172663005116874}
+  jump unpack(i_25_26,packed_25_26)
+block n_26_28(i_26_28:u64)
+  threshold_26_28:u64 = const() {"value":108}
+  lt_26_28:bool = compare.lt(i_26_28,threshold_26_28)
+  branch lt_26_28 n_26_27(i_26_28) n_27_28(i_26_28)
+block n_26_27(i_26_27:u64)
+  packed_26_27:u64 = const() {"value":9294162952677522922}
+  jump unpack(i_26_27,packed_26_27)
+block n_27_28(i_27_28:u64)
+  packed_27_28:u64 = const() {"value":9585775491089072639}
+  jump unpack(i_27_28,packed_27_28)
+block n_28_32(i_28_32:u64)
+  threshold_28_32:u64 = const() {"value":120}
+  lt_28_32:bool = compare.lt(i_28_32,threshold_28_32)
+  branch lt_28_32 n_28_30(i_28_32) n_30_32(i_28_32)
+block n_28_30(i_28_30:u64)
+  threshold_28_30:u64 = const() {"value":116}
+  lt_28_30:bool = compare.lt(i_28_30,threshold_28_30)
+  branch lt_28_30 n_28_29(i_28_30) n_29_30(i_28_30)
+block n_28_29(i_28_29:u64)
+  packed_28_29:u64 = const() {"value":9874291757511443976}
+  jump unpack(i_28_29,packed_28_29)
+block n_29_30(i_29_30:u64)
+  packed_29_30:u64 = const() {"value":10159711747649604102}
+  jump unpack(i_29_30,packed_29_30)
+block n_30_32(i_30_32:u64)
+  threshold_30_32:u64 = const() {"value":124}
+  lt_30_32:bool = compare.lt(i_30_32,threshold_30_32)
+  branch lt_30_32 n_30_31(i_30_32) n_31_32(i_30_32)
+block n_30_31(i_30_31:u64)
+  packed_30_31:u64 = const() {"value":10442035470093618682}
+  jump unpack(i_30_31,packed_30_31)
+block n_31_32(i_31_32:u64)
+  packed_31_32:u64 = const() {"value":10721544395525165538}
+  jump unpack(i_31_32,packed_31_32)
+block unpack(ui:u64,up:u64)
+  three:u64 = const() {"value":3}
+  lane:u64 = bit.and(ui,three)
+  sixteen:u64 = const() {"value":16}
+  shift_bits:u64 = int.mul.wrap(lane,sixteen)
+  shifted_table:u64 = int.shr.checked(up,shift_bits)
+  table_mask:u64 = const() {"value":65535}
+  result_table:u64 = bit.and(shifted_table,table_mask)
+  ret(result_table)
+end
+fn log_table_2(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump n_32_48(index)
+block n_32_48(i_32_48:u64)
+  threshold_32_48:u64 = const() {"value":160}
+  lt_32_48:bool = compare.lt(i_32_48,threshold_32_48)
+  branch lt_32_48 n_32_40(i_32_48) n_40_48(i_32_48)
+block n_32_40(i_32_40:u64)
+  threshold_32_40:u64 = const() {"value":144}
+  lt_32_40:bool = compare.lt(i_32_40,threshold_32_40)
+  branch lt_32_40 n_32_36(i_32_40) n_36_40(i_32_40)
+block n_32_36(i_32_36:u64)
+  threshold_32_36:u64 = const() {"value":136}
+  lt_32_36:bool = compare.lt(i_32_36,threshold_32_36)
+  branch lt_32_36 n_32_34(i_32_36) n_34_36(i_32_36)
+block n_32_34(i_32_34:u64)
+  threshold_32_34:u64 = const() {"value":132}
+  lt_32_34:bool = compare.lt(i_32_34,threshold_32_34)
+  branch lt_32_34 n_32_33(i_32_34) n_33_34(i_32_34)
+block n_32_33(i_32_33:u64)
+  packed_32_33:u64 = const() {"value":10997957053262501312}
+  jump unpack(i_32_33,packed_32_33)
+block n_33_34(i_33_34:u64)
+  packed_33_34:u64 = const() {"value":11271554918282402196}
+  jump unpack(i_33_34,packed_33_34)
+block n_34_36(i_34_36:u64)
+  threshold_34_36:u64 = const() {"value":140}
+  lt_34_36:bool = compare.lt(i_34_36,threshold_34_36)
+  branch lt_34_36 n_34_35(i_34_36) n_35_36(i_34_36)
+block n_34_35(i_34_35:u64)
+  packed_34_35:u64 = const() {"value":11542337990584933726}
+  jump unpack(i_34_35,packed_34_35)
+block n_35_36(i_35_36:u64)
+  packed_35_36:u64 = const() {"value":11810587745146675486}
+  jump unpack(i_35_36,packed_35_36)
+block n_36_40(i_36_40:u64)
+  threshold_36_40:u64 = const() {"value":152}
+  lt_36_40:bool = compare.lt(i_36_40,threshold_36_40)
+  branch lt_36_40 n_36_38(i_36_40) n_38_40(i_36_40)
+block n_36_38(i_36_38:u64)
+  threshold_36_38:u64 = const() {"value":148}
+  lt_36_38:bool = compare.lt(i_36_38,threshold_36_38)
+  branch lt_36_38 n_36_37(i_36_38) n_37_38(i_36_38)
+block n_36_37(i_36_37:u64)
+  packed_36_37:u64 = const() {"value":12076022706991047892}
+  jump unpack(i_36_37,packed_36_37)
+block n_37_38(i_37_38:u64)
+  packed_37_38:u64 = const() {"value":12338924355389663361}
+  jump unpack(i_37_38,packed_37_38)
+block n_38_40(i_38_40:u64)
+  threshold_38_40:u64 = const() {"value":156}
+  lt_38_40:bool = compare.lt(i_38_40,threshold_38_40)
+  branch lt_38_40 n_38_39(i_38_40) n_39_40(i_38_40)
+block n_38_39(i_38_39:u64)
+  packed_38_39:u64 = const() {"value":12599292690342652964}
+  jump unpack(i_38_39,packed_38_39)
+block n_39_40(i_39_40:u64)
+  packed_39_40:u64 = const() {"value":12856846236873174974}
+  jump unpack(i_39_40,packed_39_40)
+block n_40_48(i_40_48:u64)
+  threshold_40_48:u64 = const() {"value":176}
+  lt_40_48:bool = compare.lt(i_40_48,threshold_40_48)
+  branch lt_40_48 n_40_44(i_40_48) n_44_48(i_40_48)
+block n_40_44(i_40_44:u64)
+  threshold_40_44:u64 = const() {"value":168}
+  lt_40_44:bool = compare.lt(i_40_44,threshold_40_44)
+  branch lt_40_44 n_40_42(i_40_44) n_42_44(i_40_44)
+block n_40_42(i_40_42:u64)
+  threshold_40_42:u64 = const() {"value":164}
+  lt_40_42:bool = compare.lt(i_40_42,threshold_40_42)
+  branch lt_40_42 n_40_41(i_40_42) n_41_42(i_40_42)
+block n_40_41(i_40_41:u64)
+  packed_40_41:u64 = const() {"value":13112147944934716240}
+  jump unpack(i_40_41,packed_40_41)
+block n_41_42(i_41_42:u64)
+  packed_41_42:u64 = const() {"value":13365197818822309593}
+  jump unpack(i_41_42,packed_41_42)
+block n_42_44(i_42_44:u64)
+  threshold_42_44:u64 = const() {"value":172}
+  lt_42_44:bool = compare.lt(i_42_44,threshold_42_44)
+  branch lt_42_44 n_42_43(i_42_44) n_43_44(i_42_44)
+block n_42_43(i_42_43:u64)
+  packed_42_43:u64 = const() {"value":13615714379264211545}
+  jump unpack(i_42_43,packed_42_43)
+block n_43_44(i_43_44:u64)
+  packed_43_44:u64 = const() {"value":13863697630555389393}
+  jump unpack(i_43_44,packed_43_44)
+block n_44_48(i_44_48:u64)
+  threshold_44_48:u64 = const() {"value":184}
+  lt_44_48:bool = compare.lt(i_44_48,threshold_44_48)
+  branch lt_44_48 n_44_46(i_44_48) n_46_48(i_44_48)
+block n_44_46(i_44_46:u64)
+  threshold_44_46:u64 = const() {"value":180}
+  lt_44_46:bool = compare.lt(i_44_46,threshold_44_46)
+  branch lt_44_46 n_44_45(i_44_46) n_45_46(i_44_46)
+block n_44_45(i_44_45:u64)
+  packed_44_45:u64 = const() {"value":14109710518354428224}
+  jump unpack(i_44_45,packed_44_45)
+block n_45_46(i_45_46:u64)
+  packed_45_46:u64 = const() {"value":14353190097002742952}
+  jump unpack(i_45_46,packed_45_46)
+block n_46_48(i_46_48:u64)
+  threshold_46_48:u64 = const() {"value":188}
+  lt_46_48:bool = compare.lt(i_46_48,threshold_46_48)
+  branch lt_46_48 n_46_47(i_46_48) n_47_48(i_46_48)
+block n_46_47(i_46_47:u64)
+  packed_46_47:u64 = const() {"value":14594699320748853255}
+  jump unpack(i_46_47,packed_46_47)
+block n_47_48(i_47_48:u64)
+  packed_47_48:u64 = const() {"value":14833956710321015647}
+  jump unpack(i_47_48,packed_47_48)
+block unpack(ui:u64,up:u64)
+  three:u64 = const() {"value":3}
+  lane:u64 = bit.and(ui,three)
+  sixteen:u64 = const() {"value":16}
+  shift_bits:u64 = int.mul.wrap(lane,sixteen)
+  shifted_table:u64 = int.shr.checked(up,shift_bits)
+  table_mask:u64 = const() {"value":65535}
+  result_table:u64 = bit.and(shifted_table,table_mask)
+  ret(result_table)
+end
+fn log_table_3(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump n_48_64(index)
+block n_48_64(i_48_64:u64)
+  threshold_48_64:u64 = const() {"value":224}
+  lt_48_64:bool = compare.lt(i_48_64,threshold_48_64)
+  branch lt_48_64 n_48_56(i_48_64) n_56_64(i_48_64)
+block n_48_56(i_48_56:u64)
+  threshold_48_56:u64 = const() {"value":208}
+  lt_48_56:bool = compare.lt(i_48_56,threshold_48_56)
+  branch lt_48_56 n_48_52(i_48_56) n_52_56(i_48_56)
+block n_48_52(i_48_52:u64)
+  threshold_48_52:u64 = const() {"value":200}
+  lt_48_52:bool = compare.lt(i_48_52,threshold_48_52)
+  branch lt_48_52 n_48_50(i_48_52) n_50_52(i_48_52)
+block n_48_50(i_48_50:u64)
+  threshold_48_50:u64 = const() {"value":196}
+  lt_48_50:bool = compare.lt(i_48_50,threshold_48_50)
+  branch lt_48_50 n_48_49(i_48_50) n_49_50(i_48_50)
+block n_48_49(i_48_49:u64)
+  packed_48_49:u64 = const() {"value":15070962265719230127}
+  jump unpack(i_48_49,packed_48_49)
+block n_49_50(i_49_50:u64)
+  packed_49_50:u64 = const() {"value":15305997466215174647}
+  jump unpack(i_49_50,packed_49_50)
+block n_50_52(i_50_52:u64)
+  threshold_50_52:u64 = const() {"value":204}
+  lt_50_52:bool = compare.lt(i_50_52,threshold_50_52)
+  branch lt_50_52 n_50_51(i_50_52) n_51_52(i_50_52)
+block n_50_51(i_50_51:u64)
+  packed_50_51:u64 = const() {"value":15538780832537236792}
+  jump unpack(i_50_51,packed_50_51)
+block n_51_52(i_51_52:u64)
+  packed_51_52:u64 = const() {"value":15769875318933805170}
+  jump unpack(i_51_52,packed_51_52)
+block n_52_56(i_52_56:u64)
+  threshold_52_56:u64 = const() {"value":216}
+  lt_52_56:bool = compare.lt(i_52_56,threshold_52_56)
+  branch lt_52_56 n_52_54(i_52_56) n_54_56(i_52_56)
+block n_52_54(i_52_54:u64)
+  threshold_52_54:u64 = const() {"value":212}
+  lt_52_54:bool = compare.lt(i_52_54,threshold_52_54)
+  branch lt_52_54 n_52_53(i_52_54) n_53_54(i_52_54)
+block n_52_53(i_52_53:u64)
+  packed_52_53:u64 = const() {"value":15998717975451458469}
+  jump unpack(i_52_53,packed_52_53)
+block n_53_54(i_53_54:u64)
+  packed_53_54:u64 = const() {"value":16225590277066907344}
+  jump unpack(i_53_54,packed_53_54)
+block n_54_56(i_54_56:u64)
+  threshold_54_56:u64 = const() {"value":220}
+  lt_54_56:bool = compare.lt(i_54_56,threshold_54_56)
+  branch lt_54_56 n_54_55(i_54_56) n_55_56(i_54_56)
+block n_54_55(i_54_55:u64)
+  packed_54_55:u64 = const() {"value":16450773703051829749}
+  jump unpack(i_54_55,packed_54_55)
+block n_55_56(i_55_56:u64)
+  packed_55_56:u64 = const() {"value":16673986769839580435}
+  jump unpack(i_55_56,packed_55_56)
+block n_56_64(i_56_64:u64)
+  threshold_56_64:u64 = const() {"value":240}
+  lt_56_64:bool = compare.lt(i_56_64,threshold_56_64)
+  branch lt_56_64 n_56_60(i_56_64) n_60_64(i_56_64)
+block n_56_60(i_56_60:u64)
+  threshold_56_60:u64 = const() {"value":232}
+  lt_56_60:bool = compare.lt(i_56_60,threshold_56_60)
+  branch lt_56_60 n_56_58(i_56_60) n_58_60(i_56_60)
+block n_56_58(i_56_58:u64)
+  threshold_56_58:u64 = const() {"value":228}
+  lt_56_58:bool = compare.lt(i_56_58,threshold_56_58)
+  branch lt_56_58 n_56_57(i_56_58) n_57_58(i_56_58)
+block n_56_57(i_56_57:u64)
+  packed_56_57:u64 = const() {"value":16895229486020159530}
+  jump unpack(i_56_57,packed_56_57)
+block n_57_58(i_57_58:u64)
+  packed_57_58:u64 = const() {"value":17114783326570212155}
+  jump unpack(i_57_58,packed_57_58)
+block n_58_60(i_58_60:u64)
+  threshold_58_60:u64 = const() {"value":236}
+  lt_58_60:bool = compare.lt(i_58_60,threshold_58_60)
+  branch lt_58_60 n_58_59(i_58_60) n_59_60(i_58_60)
+block n_58_59(i_58_59:u64)
+  packed_58_59:u64 = const() {"value":17332366812218060357}
+  jump unpack(i_58_59,packed_58_59)
+block n_59_60(i_59_60:u64)
+  packed_59_60:u64 = const() {"value":17548261417940545865}
+  jump unpack(i_59_60,packed_59_60)
+block n_60_64(i_60_64:u64)
+  threshold_60_64:u64 = const() {"value":248}
+  lt_60_64:bool = compare.lt(i_60_64,threshold_60_64)
+  branch lt_60_64 n_60_62(i_60_64) n_62_64(i_60_64)
+block n_60_62(i_60_62:u64)
+  threshold_60_62:u64 = const() {"value":244}
+  lt_60_62:bool = compare.lt(i_60_62,threshold_60_62)
+  branch lt_60_62 n_60_61(i_60_62) n_61_62(i_60_62)
+block n_60_61(i_60_61:u64)
+  packed_60_61:u64 = const() {"value":17762467152327472198}
+  jump unpack(i_60_61,packed_60_61)
+block n_61_62(i_61_62:u64)
+  packed_61_62:u64 = const() {"value":17974984006788970302}
+  jump unpack(i_61_62,packed_61_62)
+block n_62_64(i_62_64:u64)
+  threshold_62_64:u64 = const() {"value":252}
+  lt_62_64:bool = compare.lt(i_62_64,threshold_62_64)
+  branch lt_62_64 n_62_63(i_62_64) n_63_64(i_62_64)
+block n_62_63(i_62_63:u64)
+  packed_62_63:u64 = const() {"value":18185811985619941935}
+  jump unpack(i_62_63,packed_62_63)
+block n_63_64(i_63_64:u64)
+  packed_63_64:u64 = const() {"value":18394951093115485466}
+  jump unpack(i_63_64,packed_63_64)
+block unpack(ui:u64,up:u64)
+  three:u64 = const() {"value":3}
+  lane:u64 = bit.and(ui,three)
+  sixteen:u64 = const() {"value":16}
+  shift_bits:u64 = int.mul.wrap(lane,sixteen)
+  shifted_table:u64 = int.shr.checked(up,shift_bits)
+  table_mask:u64 = const() {"value":65535}
+  result_table:u64 = bit.and(shifted_table,table_mask)
+  ret(result_table)
+end
+fn log_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn log_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
