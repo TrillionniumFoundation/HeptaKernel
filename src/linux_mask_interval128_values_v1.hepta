@@ -1,0 +1,53 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mask_interval128_value_v1)
+import native_linux_mask_interval_value_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_mask_interval128_value_v1(mode:u64,high:u64,low:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,high:u64,low:u64)
+  width:u64 = const() {"value":128}
+  high_ok:bool = compare.lt(high,width)
+  low_ok:bool = compare.le(low,high)
+  ok:bool = bool.and(high_ok,low_ok)
+  branch ok choose(mode,high,low) invalid()
+block choose(m:u64,h:u64,l:u64)
+  zero:u64 = const() {"value":0}
+  lower:bool = compare.eq(m,zero)
+  branch lower lower_half(h,l) upper_mode(m,h,l)
+block upper_mode(um:u64,uh:u64,ul:u64)
+  one:u64 = const() {"value":1}
+  upper:bool = compare.eq(um,one)
+  branch upper upper_half(uh,ul) invalid()
+block lower_half(lh:u64,ll:u64)
+  split:u64 = const() {"value":64}
+  haslow:bool = compare.lt(ll,split)
+  branch haslow lower_high(lh,ll) invalid()
+block lower_high(th:u64,tl:u64)
+  cut:u64 = const() {"value":64}
+  fits:bool = compare.lt(th,cut)
+  branch fits build(th,tl) lower_cap(tl)
+block lower_cap(cl:u64)
+  cap:u64 = const() {"value":63}
+  jump build(cap,cl)
+block upper_half(ah:u64,al:u64)
+  split2:u64 = const() {"value":64}
+  hashi:bool = compare.ge(ah,split2)
+  branch hashi upper_low(ah,al) invalid()
+block upper_low(bh:u64,bl:u64)
+  boundary:u64 = const() {"value":64}
+  adjusted_h:u64 = int.sub.wrap(bh,boundary)
+  cross:bool = compare.lt(bl,boundary)
+  branch cross upper_floor(adjusted_h) upper_adjust(adjusted_h,bl)
+block upper_floor(fh:u64)
+  floor:u64 = const() {"value":0}
+  jump build(fh,floor)
+block upper_adjust(jh:u64,jl:u64)
+  half:u64 = const() {"value":64}
+  adj_l:u64 = int.sub.wrap(jl,half)
+  jump build(jh,adj_l)
+block build(eh:u64,el:u64)
+  bits:u64 = const() {"value":64}
+  result:u64 = call(bits,eh,el) {"function":"native_linux_mask_interval_value_v1"}
+  ret(result)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
