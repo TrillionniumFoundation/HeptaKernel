@@ -866,6 +866,32 @@ protected mode and switches to long mode before calling the HIA entry.
 `make clean` removes generated files under `build/`. The external source and
 compiler remain under `.toolchain/` and are not part of the repository source.
 
+### Foundation image publication
+
+The two foundation image recipes write to separate, uniquely named temporary
+files in the same build directory. A successful command must leave nonempty
+bytes before the recipe renames its temporary file to the final target.
+Before publication, a failed link or container conversion, an empty successful
+tool output, or a caught HUP/INT/TERM leaves an existing accepted target
+untouched and removes the temporary file. Both image targets also depend on the Makefile, so a
+recipe edit invalidates an earlier output.
+
+Run the isolated publication contract without a HIA compiler or guest:
+
+```sh
+make test-foundation-image-publication
+```
+
+This test extracts the two current production recipes into fresh fixtures.
+Controlled linker and object-copy replacements exercise failed writes, empty
+outputs, caught signals, complete publication and incremental retry. Explicit
+old direct-output controls demonstrate the stale partial-file defect. The
+test also checks that the original input list, tool flags and image ordering
+are retained. It does not link, load, execute or boot a real image and adds no
+kernel or whole-system qualification. Its report is
+`build/foundation-image-publication-report.json`, retained by the foundation
+workflow alongside the existing build evidence.
+
 ## Native functional acceptance
 
 ```sh

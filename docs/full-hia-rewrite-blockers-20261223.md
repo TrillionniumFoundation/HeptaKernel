@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Foundation image publication: actual 12-control pass
+
+The [four-file build-publication fix](../validation/foundation-image-publication-r1/README.md) stages each foundation image in a unique file beside its destination, requires successful nonempty output and then renames it. Existing targets remain intact for failures before successful publication. Linker flags, thirteen object inputs and conversion flags remain unchanged; both targets depend on Makefile.
+
+The actual ordinary campaign passed all 12 methods, with 64 make invocations and 58 controlled tool invocations. It covers 24 pre-commit refusals, four reproductions of the old partial-output defect and six incremental no-op observations. Root read and bound 20 original evidence files (927,103 B / 32 pages), including complete process records, and checked all 64 observations. Six explicit public envelopes preserve safe original report text; operational originals remain in verified owner-only project files. The test uses controlled image writers and executes no real compiler, linker, payload or guest. Hosted CI completion remains unclaimed. All source-family, syscall and whole-system gate statuses are unchanged.
+
 ## Integer-square-root ordinary native and complete HOST archive
 
 The [four-stage root review](../validation/native-linux-int-sqrt-v1-20261223/ordinary-native-r1/root-final-review.json) records actual PREP, BUILD, HOST and SAVED success for the frozen private two-export scalar tuple. Root checked all 28 BUILD artifacts and four ELF objects, complete text/ABI metadata/358 decoder rows, and 15,362 native calls. SAVED checked 15,362 observations and 30,724 journal events without additional execution. Both original HOST streams are now fully published as lossless XZ: 6,279,055 raw bytes in 128,632 compressed bytes; see the [archive manifest](../validation/native-linux-int-sqrt-v1-20261223/ordinary-native-r1/host-raw-xz-r1/manifest.json).

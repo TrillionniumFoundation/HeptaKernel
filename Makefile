@@ -441,11 +441,13 @@ build/arena-bypass-multiboot.elf: build/boot.o build/kernel.o build/e820-boot.o 
 	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o build/arena-bypass.elf build/boot.o build/kernel.o build/e820-boot.o build/arena-unsafe-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
 	objcopy -O elf32-i386 build/arena-bypass.elf "$@"
 
-build/kernel.elf: build/boot.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o arch/x86_64/linker.ld
-	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "$@" build/boot.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o
+build/kernel.elf: build/boot.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o arch/x86_64/linker.ld Makefile
+	@set -eu; tmp=$$(mktemp build/.kernel-link.XXXXXX); trap 'rm -f "$$tmp"' EXIT; trap 'exit 1' HUP INT TERM; \
+	ld -nostdlib -z noexecstack -z max-page-size=0x1000 -T arch/x86_64/linker.ld -o "$$tmp" build/boot.o build/kernel.o build/e820-boot.o build/arena-boot.o build/owner-boot.o build/reservation-boot.o build/pte-boot.o build/pt-commit-boot.o build/pf-gate-boot.o build/idt-gate-boot.o build/user-gdt-boot.o build/tss-gdt-boot.o build/tss-state-boot.o; test -s "$$tmp"; mv "$$tmp" "$@"
 
-build/kernel-multiboot.elf: build/kernel.elf
-	objcopy -O elf32-i386 "$<" "$@"
+build/kernel-multiboot.elf: build/kernel.elf Makefile
+	@set -eu; tmp=$$(mktemp build/.kernel-multiboot.XXXXXX); trap 'rm -f "$$tmp"' EXIT; trap 'exit 1' HUP INT TERM; \
+	objcopy -O elf32-i386 "$<" "$$tmp"; test -s "$$tmp"; mv "$$tmp" "$@"
 
 test-native: build/kernel-host.so
 	timeout 90 $(PYTHON) tests/test_native.py build/kernel-host.so
@@ -3381,6 +3383,10 @@ include tools/net_endpoint.mk
 include tools/net_ndp.mk
 
 # A failed external object inspection cannot publish a native build artifact.
+.PHONY: test-foundation-image-publication
+test-foundation-image-publication:
+	$(PYTHON) -I -S -B tests/test_foundation_image_publication.py --report build/foundation-image-publication-report.json --work-root build/foundation-image-publication-fixtures
+
 .PHONY: test-build-publication
 test-build-publication: check-compiler | build
 	$(PYTHON) -I -S -B tests/test_build_publication.py "$(HEPTA_COMPILER)"
