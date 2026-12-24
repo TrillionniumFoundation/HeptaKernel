@@ -1,0 +1,34 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hex_to_bin_v1)
+fn native_linux_hex_to_bin_v1(raw_character:u64) -> (u64) effects(trap) entry(start)
+block start(raw_character:u64)
+  byte_mask:u64 = const() {"value":255}
+  upper_mask:u64 = const() {"value":223}
+  mask32:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":8}
+  digit_high:u64 = const() {"value":58}
+  digit_low:u64 = const() {"value":47}
+  letter_high:u64 = const() {"value":71}
+  letter_low:u64 = const() {"value":64}
+  letter_adjust:u64 = const() {"value":54}
+  one:u64 = const() {"value":1}
+  ch:u64 = bit.and(raw_character,byte_mask)
+  cu:u64 = bit.and(ch,upper_mask)
+  d_hi:u64 = int.sub.wrap(ch,digit_high)
+  d_lo:u64 = int.sub.wrap(digit_low,ch)
+  d_and:u64 = bit.and(d_hi,d_lo)
+  d_32:u64 = bit.and(d_and,mask32)
+  d_mask:u64 = int.shr.checked(d_32,shift)
+  d_value:u64 = int.sub.wrap(ch,digit_low)
+  d_result:u64 = bit.and(d_value,d_mask)
+  l_hi:u64 = int.sub.wrap(cu,letter_high)
+  l_lo:u64 = int.sub.wrap(letter_low,cu)
+  l_and:u64 = bit.and(l_hi,l_lo)
+  l_32:u64 = bit.and(l_and,mask32)
+  l_mask:u64 = int.shr.checked(l_32,shift)
+  l_value:u64 = int.sub.wrap(cu,letter_adjust)
+  l_result:u64 = bit.and(l_value,l_mask)
+  combined:u64 = int.add.wrap(d_result,l_result)
+  result:u64 = int.sub.wrap(combined,one)
+  ret(result)
+end
