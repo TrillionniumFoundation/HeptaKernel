@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Hweight R3: ordinary compiled host and saved qualification
+
+The [four-stage native result](../validation/native-linux-hweight-v1-20261223/native-desktop-r1/README.md) completed on its frozen private R3 runner: PREP measured 106 source inputs, 52 Python files and nine qualified tools; BUILD produced matching subject objects with four scalar exports; HOST performed 79,700 calls; SAVED rechecked the same 79,700 observations with no new compiler, decoder, library load or subject call.
+
+The complete 2,621-byte text, 1,312-byte ABI metadata, four symbol addresses and stack requirements (7,120 / 7,360 / 7,504 / 7,648 bytes) are bound by original artifacts and retained root byte-level ELF checks. The fixed 65,536-byte stack bound is unchanged. All 52 durable process files (588,491 bytes in 57 original pages) and 28 complete produced BUILD artifacts (729,244 bytes) are retained. Binary member Git identities are computed; the original bytes reside in the full base64 artifact capsule.
+
+The two original host JSONL bodies total 31,770,634 bytes and remain [pending full transfer](../validation/native-linux-hweight-v1-20261223/native-desktop-r1/raw-streams-pending.json). The complete 106-source/Q9 identities are recorded, while their full source/tool binary archives are not duplicated here. The current public shared runner and all kernel default-runtime, guest, syscall, family and whole-gate obligations remain unchanged. This is an ordinary private-library qualification; full Linux acceptance remains HOLD.
+
 ## Shared SOURCE232: all fourteen original streams archived
 
 The [complete original-data archive](../validation/native-linux-kstrtoull-shared-integration-20261223/source-r1/raw-xz-r1/README.md) now preserves every SOURCE232 JSONL body: 1,164,899,434 bytes and 1,765,681 lines, stored as 21,293,140 lossless XZ bytes in 52 binary parts. All 353 original read pages, fourteen completion records, complete original archive process records and full decompression comparisons are retained. Root independently reconstructed every compressed byte and verified all complete part and archive identities against the original producer report.
