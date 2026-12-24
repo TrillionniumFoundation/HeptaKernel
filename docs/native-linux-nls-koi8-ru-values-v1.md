@@ -1,0 +1,7 @@
+# Ordinary fixed supplied KOI8-RU callback graph
+
+Exact pinned two private KOI8-RU callback profiles and four fixed inherited header helpers bound to the already verified exact KOI8-U HIA source/object. No actual NLS loading/registration, registry state or filesystem. Original C is compiled with a local synthetic table containing only the exact pinned KOI8-U callbacks/case tables; original init/exit are not invoked and remain HOLD.
+
+Preserves original asymmetric char2uni predicate: 254 of the 256 input bytes map to U+040E/U+045E as the original raw mask test dictates, not an idealized standard mapping; the two remaining bytes delegate to KOI8-U. Original uni2char two specials and two zero-return cases preserved, including bound <=0 precedence and no-write on zero-return. Fixed case and nullsize wrappers actually call KOI8-U; special Unicode output uses exact LE16 provider. Three native objects, 32 unique exports, eight typed PLT32 references resolved to zero. Actual compiled reversed predicate returns different observed output while both other objects unchanged.
+
+132,907 original C-valid rows and 398,721 three-build C comparisons; every Unicode16 and every byte pair, 8 special write rows, 6 original zero-return, 65,536 delegated positive-bound rows and four adapter refusals. Exact original source, byte-model and full-canary observations locked. Earlier typed nullsize-effect rejection and receipt-write harness shadowing preserved as FAIL attempts; complete corrected rerun PASS. No production changes; full Linux HOLD.

@@ -1,0 +1,125 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_koi8_ru_uni2char_v1,native_linux_nls_koi8_ru_char2uni_v1,native_linux_nls_koi8_ru_tolower_v1,native_linux_nls_koi8_ru_toupper_v1,native_linux_nls_koi8_ru_strnicmp_v1,native_linux_nls_koi8_ru_nullsize_v1)
+import native_linux_nls_koi8_u_uni2char_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_nls_koi8_u_char2uni_v1(readbuf,mutbuf,u64) -> (u64) effects(read,write,trap)
+import native_linux_nls_koi8_u_tolower_v1(u64) -> (u64) effects(trap)
+import native_linux_nls_koi8_u_toupper_v1(u64) -> (u64) effects(trap)
+import native_linux_nls_koi8_u_strnicmp_v1(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_nls_koi8_u_nullsize_v1() -> (u64) effects(trap)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_nls_koi8_ru_uni2char_v1(output:mutbuf,raw_uni:u64,raw_bound:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw_uni:u64,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  n:u64 = bit.and(raw_bound,mask)
+  nonzero:bool = compare.ne(n,zero)
+  positive:bool = compare.lt(n,sign)
+  ok:bool = bool.and(nonzero,positive)
+  branch ok code(output,raw_uni,raw_bound) nametoolong()
+block code(c_out:mutbuf,c_raw:u64,c_bound:u64)
+  c_mask:u64 = const() {"value":65535}
+  c_uni:u64 = bit.and(c_raw,c_mask)
+  c_u1:u64 = const() {"value":1038}
+  c_u2:u64 = const() {"value":1118}
+  c_u3:u64 = const() {"value":9565}
+  c_u4:u64 = const() {"value":9580}
+  c_match1:bool = compare.eq(c_uni,c_u1)
+  c_match2:bool = compare.eq(c_uni,c_u2)
+  c_match3:bool = compare.eq(c_uni,c_u3)
+  c_match4:bool = compare.eq(c_uni,c_u4)
+  c_iswrite:bool = bool.or(c_match1,c_match2)
+  c_iszero:bool = bool.or(c_match3,c_match4)
+  c_b1:u64 = const() {"value":190}
+  c_b2:u64 = const() {"value":174}
+  c_byte:u64 = select(c_match1,c_b1,c_b2)
+  branch c_iswrite fit(c_out,c_byte) default(c_out,c_raw,c_bound,c_iszero)
+block default(d_out:mutbuf,d_raw:u64,d_bound:u64,d_iszero:bool)
+  branch d_iszero zeroresult() delegate(d_out,d_raw,d_bound)
+block delegate(de_out:mutbuf,de_raw:u64,de_bound:u64)
+  de_result:u64 = call(de_out,de_raw,de_bound) {"function":"native_linux_nls_koi8_u_uni2char_v1"}
+  ret(de_result)
+block fit(f_out:mutbuf,f_byte:u64)
+  f_raw:usize = buffer.len(f_out)
+  f_size:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_cap:u64 = const() {"value":65536}
+  f_one:u64 = const() {"value":1}
+  f_bounded:bool = compare.le(f_size,f_cap)
+  f_enough:bool = compare.ge(f_size,f_one)
+  f_ok:bool = bool.and(f_bounded,f_enough)
+  branch f_ok store(f_out,f_byte) invalid()
+block store(s_out:mutbuf,s_raw:u64)
+  s_addr:usize = const() {"value":0}
+  s_byte:u8 = int.cast(s_raw) {"mode":"wrap"}
+  _ = buffer.store(s_out,s_addr,s_byte)
+  s_one:u64 = const() {"value":1}
+  ret(s_one)
+block zeroresult()
+  z:u64 = const() {"value":0}
+  ret(z)
+block nametoolong()
+  long:u64 = const() {"value":18446744073709551580}
+  ret(long)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_koi8_ru_char2uni_v1(input:readbuf,output:mutbuf,raw_bound:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_bound:u64)
+  raw:usize = buffer.len(input)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  bounded:bool = compare.le(size,cap)
+  enough:bool = compare.ge(size,one)
+  ok:bool = bool.and(bounded,enough)
+  branch ok read(input,output,raw_bound) invalid()
+block read(r_in:readbuf,r_out:mutbuf,r_bound:u64)
+  r_addr:usize = const() {"value":0}
+  r_raw8:u8 = buffer.load(r_in,r_addr)
+  r_raw:u64 = int.cast(r_raw8) {"mode":"wrap"}
+  r_mask:u64 = const() {"value":239}
+  r_ref:u64 = const() {"value":174}
+  r_bits:u64 = bit.and(r_raw,r_mask)
+  r_same:bool = compare.eq(r_bits,r_ref)
+  branch r_same delegate(r_in,r_out,r_bound) map(r_out,r_raw)
+block delegate(d_in:readbuf,d_out:mutbuf,d_bound:u64)
+  d_result:u64 = call(d_in,d_out,d_bound) {"function":"native_linux_nls_koi8_u_char2uni_v1"}
+  ret(d_result)
+block map(m_out:mutbuf,m_raw:u64)
+  m_zero:u64 = const() {"value":0}
+  m_flag:u64 = const() {"value":16}
+  m_bit:u64 = bit.and(m_raw,m_flag)
+  m_has:bool = compare.ne(m_bit,m_zero)
+  m_u1:u64 = const() {"value":1038}
+  m_u2:u64 = const() {"value":1118}
+  m_uni:u64 = select(m_has,m_u1,m_u2)
+  m_status:u64 = call(m_out,m_zero,m_uni) {"function":"native_linux_put_unaligned_le16_v1"}
+  m_ok:bool = compare.eq(m_status,m_zero)
+  m_one:u64 = const() {"value":1}
+  m_result:u64 = select(m_ok,m_one,m_status)
+  ret(m_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_koi8_ru_tolower_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  rc:u64 = call(raw) {"function":"native_linux_nls_koi8_u_tolower_v1"}
+  ret(rc)
+end
+fn native_linux_nls_koi8_ru_toupper_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  rc:u64 = call(raw) {"function":"native_linux_nls_koi8_u_toupper_v1"}
+  ret(rc)
+end
+fn native_linux_nls_koi8_ru_strnicmp_v1(a:readbuf,b:readbuf,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,n:u64)
+  rc:u64 = call(a,b,n) {"function":"native_linux_nls_koi8_u_strnicmp_v1"}
+  ret(rc)
+end
+fn native_linux_nls_koi8_ru_nullsize_v1() -> (u64) effects(trap) entry(start)
+block start()
+  rc:u64 = call() {"function":"native_linux_nls_koi8_u_nullsize_v1"}
+  ret(rc)
+end
