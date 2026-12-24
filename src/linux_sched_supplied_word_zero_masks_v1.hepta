@@ -1,0 +1,127 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_word_zero_masks_v1)
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_supplied_word_zero_masks_v1(x:u64,mode:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(x:u64,mode:u64,output:mutbuf)
+  maxmode:u64 = const() {"value":3}
+  size:usize = const() {"value":40}
+  len:usize = buffer.len(output)
+  mode_ok:bool = compare.le(mode,maxmode)
+  shape_ok:bool = compare.eq(len,size)
+  ok:bool = bool.and(mode_ok,shape_ok)
+  branch ok width(x,mode,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block width(wx:u64,wm:u64,wo:mutbuf)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  bit:u64 = bit.and(wm,one)
+  wide:bool = compare.ne(bit,zero)
+  max32:u64 = const() {"value":4294967295}
+  max64:u64 = const() {"value":18446744073709551615}
+  top:u64 = select(wide,max64,max32)
+  fits:bool = compare.le(wx,top)
+  branch fits classify(wx,wm,wo,wide,top) invalid()
+block classify(cx:u64,cm:u64,co:mutbuf,cw:bool,ct:u64)
+  two:u64 = const() {"value":2}
+  big:bool = compare.ge(cm,two)
+  branch big big_masks(cx,co,cw,ct) little_masks(cx,co,cw,ct)
+block little_masks(lx:u64,lo:mutbuf,lw:bool,lt:u64)
+  one32:u64 = const() {"value":16843009}
+  one64:u64 = const() {"value":72340172838076673}
+  high32:u64 = const() {"value":2155905152}
+  high64:u64 = const() {"value":9259542123273814144}
+  onebits:u64 = select(lw,one64,one32)
+  highbits:u64 = select(lw,high64,high32)
+  sub:u64 = int.sub.wrap(lx,onebits)
+  comp:u64 = bit.xor(lx,lt)
+  part:u64 = bit.and(sub,comp)
+  raw:u64 = bit.and(part,highbits)
+  zero_l:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(raw,zero_l)
+  branch nonzero little_create(lo,lw,lt,raw) missing(lo,raw,raw,raw)
+block little_create(lco:mutbuf,lcw:bool,lct:u64,lcr:u64)
+  one_lc:u64 = const() {"value":1}
+  seven:u64 = const() {"value":7}
+  minus:u64 = int.sub.wrap(lcr,one_lc)
+  comp_lc:u64 = bit.xor(lcr,lct)
+  part_lc:u64 = bit.and(minus,comp_lc)
+  created:u64 = int.shr.checked(part_lc,seven)
+  branch lcw little_find64(lco,lcr,created) little_find32(lco,lcr,created)
+block little_find64(l64o:mutbuf,l64r:u64,l64c:u64)
+  magic64:u64 = const() {"value":283686952306184}
+  shift64:u64 = const() {"value":56}
+  prod:u64 = int.mul.wrap(l64c,magic64)
+  idx64:u64 = int.shr.checked(prod,shift64)
+  jump finish(l64o,l64r,l64r,l64r,l64c,idx64)
+block little_find32(l32o:mutbuf,l32r:u64,l32c:u64)
+  magic32:u64 = const() {"value":16711681}
+  shift32:u64 = const() {"value":23}
+  sum32:u64 = int.add.wrap(l32c,magic32)
+  a32:u64 = int.shr.checked(sum32,shift32)
+  idx32:u64 = bit.and(a32,l32c)
+  jump finish(l32o,l32r,l32r,l32r,l32c,idx32)
+block big_masks(bx:u64,bo:mutbuf,bw:bool,bt:u64)
+  high32_b:u64 = const() {"value":4278124287}
+  high64_b:u64 = const() {"value":18374403900871474943}
+  low32_b:u64 = const() {"value":2139062143}
+  low64_b:u64 = const() {"value":9187201950435737471}
+  high_b:u64 = select(bw,high64_b,high32_b)
+  low_b:u64 = select(bw,low64_b,low32_b)
+  rhs:u64 = bit.or(bx,low_b)
+  add_b:u64 = int.add.wrap(bx,high_b)
+  not_rhs:u64 = bit.xor(rhs,bt)
+  raw_b:u64 = bit.and(add_b,not_rhs)
+  val_b:u64 = bit.and(bx,low_b)
+  add_p:u64 = int.add.wrap(val_b,low_b)
+  or_p:u64 = bit.or(add_p,rhs)
+  prep:u64 = bit.xor(or_p,bt)
+  zero_b:u64 = const() {"value":0}
+  nonzero_b:bool = compare.ne(raw_b,zero_b)
+  branch nonzero_b big_find(bo,bw,raw_b,rhs,prep) missing(bo,raw_b,rhs,prep)
+block big_find(bfo:mutbuf,bfw:bool,bfr:u64,bfd:u64,bfp:u64)
+  zero_f:u64 = const() {"value":0}
+  branch bfw big_find64(bfo,bfr,bfd,bfp) big_find16(bfo,bfr,bfd,bfp,bfp,zero_f)
+block big_find64(b64o:mutbuf,b64r:u64,b64d:u64,b64p:u64)
+  q32:u64 = const() {"value":32}
+  q4:u64 = const() {"value":4}
+  zero64:u64 = const() {"value":0}
+  upper32:u64 = int.shr.checked(b64p,q32)
+  has32:bool = compare.ne(upper32,zero64)
+  next32:u64 = select(has32,upper32,b64p)
+  off32:u64 = select(has32,zero64,q4)
+  jump big_find16(b64o,b64r,b64d,b64p,next32,off32)
+block big_find16(b16o:mutbuf,b16r:u64,b16d:u64,b16p:u64,b16x:u64,b16i:u64)
+  q16:u64 = const() {"value":16}
+  q2:u64 = const() {"value":2}
+  zero16:u64 = const() {"value":0}
+  upper16:u64 = int.shr.checked(b16x,q16)
+  has16:bool = compare.ne(upper16,zero16)
+  next16:u64 = select(has16,upper16,b16x)
+  plus16:u64 = int.add.wrap(b16i,q2)
+  off16:u64 = select(has16,b16i,plus16)
+  q8:u64 = const() {"value":8}
+  q1:u64 = const() {"value":1}
+  upper8:u64 = int.shr.checked(next16,q8)
+  has8:bool = compare.ne(upper8,zero16)
+  plus8:u64 = int.add.wrap(off16,q1)
+  idx:u64 = select(has8,off16,plus8)
+  jump finish(b16o,b16r,b16d,b16p,b16p,idx)
+block missing(mo:mutbuf,mr:u64,md:u64,mp:u64)
+  zero_m:u64 = const() {"value":0}
+  noidx:u64 = const() {"value":18446744073709551615}
+  jump finish(mo,mr,md,mp,zero_m,noidx)
+block finish(fo:mutbuf,fr:u64,fd:u64,fp:u64,fc:u64,fi:u64)
+  q0:u64 = const() {"value":0}
+  q8_f:u64 = const() {"value":8}
+  q16_f:u64 = const() {"value":16}
+  q24:u64 = const() {"value":24}
+  q32_f:u64 = const() {"value":32}
+  put0:u64 = call(fo,q0,fr) {"function":"native_linux_put_unaligned_le64_v1"}
+  put1:u64 = call(fo,q8_f,fd) {"function":"native_linux_put_unaligned_le64_v1"}
+  put2:u64 = call(fo,q16_f,fp) {"function":"native_linux_put_unaligned_le64_v1"}
+  put3:u64 = call(fo,q24,fc) {"function":"native_linux_put_unaligned_le64_v1"}
+  status:u64 = call(fo,q32_f,fi) {"function":"native_linux_put_unaligned_le64_v1"}
+  ret(status)
+end
