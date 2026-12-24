@@ -1,0 +1,27 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_vmpressure_raw_value_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_vmpressure_raw_value_v1(scanned:u64,reclaimed:u64) -> (u64) effects(trap) entry(start)
+block start(scanned:u64,reclaimed:u64)
+  done:bool = compare.ge(reclaimed,scanned)
+  branch done zero() check(scanned,reclaimed)
+block zero()
+  z:u64 = const() {"value":0}
+  ret(z)
+block check(s:u64,r:u64)
+  scale:u64 = int.add.wrap(s,r)
+  z1:u64 = const() {"value":0}
+  valid:bool = compare.ne(scale,z1)
+  branch valid calc(s,r,scale) refuse()
+block calc(cs:u64,cr:u64,scale2:u64)
+  c100:u64 = const() {"value":100}
+  product:u64 = int.mul.wrap(cr,scale2)
+  ratio:u64 = call(product,cs) {"function":"native_linux_div64_u64_scalar_v1"}
+  pressure:u64 = int.sub.wrap(scale2,ratio)
+  percent:u64 = int.mul.wrap(pressure,c100)
+  value:u64 = call(percent,scale2) {"function":"native_linux_div64_u64_scalar_v1"}
+  ret(value)
+block refuse()
+  invalid:u64 = const() {"value":18446744073709551615}
+  ret(invalid)
+end
