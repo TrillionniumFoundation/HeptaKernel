@@ -1,0 +1,3 @@
+# Ordinary ISO8859-2, ISO8859-3 and ISO8859-4 fixed byte maps
+
+Three independent pinned stateless byte profile mappings; six supplied exports each, three original sparse reverse pages each. Exact source identities independently checked against full pinned NLS tree roster. Each passes 135,946 valid / 407,838 original C comparisons over every Unicode16 input and every byte pair, total 407,838 valid and 1,223,514 original C. Exact shared LE16 typed provider, guards and full canaries, compiled wrong packed-table control, source/table/receipt locks. All original unsupported and nonidentity forward behavior retained, including the exact seven unsupported zero mappings in ISO8859-3. No real registry/loading/module/filesystem or production changes. Full Linux HOLD.
