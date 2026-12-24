@@ -1,0 +1,11 @@
+/* Separate ordinary freestanding numeric consumer, no external library. */
+extern const unsigned char __ordinary_rodata[256];
+static const unsigned char expected[256] = { @BYTES@ };
+int ordinary_consume(void) {
+    const volatile unsigned char *provided=__ordinary_rodata;
+    unsigned errors=0;
+    for (unsigned i=0;i<256;i++) {
+        errors += provided[i] != expected[i];
+    }
+    return errors ? 2 : 0;
+}
