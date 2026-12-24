@@ -1,0 +1,23 @@
+{
+  "schema":"heptakernel.native-linux-integer-overflow-v1",
+  "provider":"src/linux_integer_overflow_scalar_v1.hepta",
+  "adapter":"src/linux_integer_overflow_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-integer-overflow-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64 uniform u64/i64 numeric instantiations",
+  "provider_exports":[
+    {"symbol":"native_linux_check_add_u64_flag_v1","signature":"(u64,u64)->bool effects()"},
+    {"symbol":"native_linux_check_sub_u64_flag_v1","signature":"(u64,u64)->bool effects()"},
+    {"symbol":"native_linux_check_mul_u64_flag_v1","signature":"(u64,u64)->bool effects(trap)"},
+    {"symbol":"native_linux_check_add_i64_flag_v1","signature":"(i64,i64)->bool effects()"},
+    {"symbol":"native_linux_check_sub_i64_flag_v1","signature":"(i64,i64)->bool effects()"},
+    {"symbol":"native_linux_check_mul_i64_flag_v1","signature":"(i64,i64)->bool effects(trap)"},
+    {"symbol":"native_linux_check_shl_u64_flag_v1","signature":"(u64,i64)->bool effects(trap)"},
+    {"symbol":"native_linux_check_shl_i64_flag_v1","signature":"(i64,i64)->bool effects(trap)"},
+    {"symbol":"native_linux_check_shl_result_u64_v1","signature":"(u64,i64)->u64 effects(trap)"}
+  ],
+  "buffer":{"symbol":"native_linux_integer_overflow_values_v1","input_bytes":24,"input_layout":"three little endian u64: mode,a,b bits. Shift counts b are signed64 bit patterns; signed operands modes4..7.","output_bytes":16,"output_layout":"little endian u64 attempted result bits and 0/1 overflow/invalid shift/saturation flag","returns":{"0":"successful checked numerical result, including arithmetic overflow flag","18446744073709551594":"EINVAL malformed transport/selector; unchanged output"}},
+  "modes":{"0":"check_add_overflow u64","1":"check_sub_overflow u64","2":"check_mul_overflow u64","3":"check_shl_overflow u64 with signed count","4":"check_add_overflow i64","5":"check_sub_overflow i64","6":"check_mul_overflow i64","7":"check_shl_overflow i64 with signed count","8":"size_add size_t scalar","9":"size_sub size_t scalar","10":"size_mul size_t scalar"},
+  "domain_note":"Original builtins store attempted wrapped result even when overflow true. Original check_shl invalid counts use zero shift but flag true; signed negative input or result always flags. Size helpers saturate at SIZE_MAX and size_sub propagates SIZE_MAX inputs.",
+  "host_contract":"valid non-overlapping accessible ordinary buffers",
+  "production_integration":false
+}
