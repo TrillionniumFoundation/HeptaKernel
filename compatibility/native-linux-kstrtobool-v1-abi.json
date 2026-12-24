@@ -1,0 +1,103 @@
+{
+  "admission_order": [
+    "output length exactly1 before input loads",
+    "captured nonempty before the first load",
+    "raw digit0/1 match before ASCII letter case folding",
+    "classify the first byte; only o/O checks second-byte extent and loads it",
+    "one canonical output byte store on success"
+  ],
+  "commit": "One byte store after complete admission and successful prefix selection; no hardware-atomic publication claim.",
+  "default_runtime_integrated": false,
+  "expected_metadata_bytes": 352,
+  "export_count": 1,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_kstrtobool_v1",
+      "parameter_codes": [
+        6,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Stable disjoint resident input/output byte views. Empty capture refuses; only o/O additionally requires a second captured byte.",
+  "input_is_readonly": true,
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-kstrtobool-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-kstrtobool-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "byte_order": "little",
+    "bytes": 1,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "layout": [
+      {
+        "bytes": 1,
+        "name": "canonical_boolean",
+        "offset": 0,
+        "values": [
+          0,
+          1
+        ]
+      }
+    ],
+    "success_status": 0
+  },
+  "preconditions": [
+    "Complete views are resident and stable for the call.",
+    "Output is exclusively mutable and physically disjoint from captured input.",
+    "No live user pointer, fault handling, concurrent mutation, retained view or ownership transfer is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-kstrtobool-v1-abi.v1",
+  "source": "src/linux_kstrtobool_v1.hepta",
+  "source_counts": {
+    "blocks": 18,
+    "functions": 1,
+    "instructions": 65
+  },
+  "source_identity": {
+    "bytes": 4172,
+    "git_blob": "27083aabf94fa35b1e6a37c56c4d716c1ad1d7ed",
+    "sha256": "dede57a061cdf4c350c0653606da81cc36dc40af3957dee323368099e38e4234"
+  },
+  "support_notes": [
+    "e/E,y/Y,t/T,1 are true and d/D,n/N,f/F,0 are false in this fixed version.",
+    "Only o/O selects the second-byte table: n/N true, f/F false.",
+    "All later bytes are ignored; of, offanything, yes! and enabled are examples of accepted prefixes.",
+    "Raw control bytes0x10/0x11 are invalid and must not alias the digit0/1 cases through case folding.",
+    "Empty capture and missing second byte for o/O are explicit typed-view refusals, not claims about dereferencing an invalid C pointer.",
+    "One-byte0/1 is an explicit value encoding; no host _Bool object representation is exposed."
+  ]
+}

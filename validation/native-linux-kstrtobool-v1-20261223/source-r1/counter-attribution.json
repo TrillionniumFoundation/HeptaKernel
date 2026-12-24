@@ -1,0 +1,101 @@
+{
+  "schema": "heptakernel.kstrtobool-original-counter-attribution.v1",
+  "scope": "Read-only attribution from complete original small JSONL and frozen source text; no VM execution, replacement observations or counter correction.",
+  "source_job": "1a2a5754f36-d253-16e87",
+  "source_report_actual_git": "f5355178e5b4fff63c5b5f00087d2bf4a13eee66",
+  "original_counters": {
+    "blocks": 876493,
+    "calls": 73152,
+    "instructions": 3099029,
+    "internal_calls": 0,
+    "loads": 77713,
+    "parses": 43,
+    "returns": 73148,
+    "stores": 4438
+  },
+  "original_calls_minus_returns": 4,
+  "post_admission_nonreturns": {
+    "mutants": [
+      {
+        "label": "single-o-unsafe",
+        "exception": {
+          "message": "checked byte load",
+          "type": "ValueError"
+        },
+        "actual_interpreter": null,
+        "baseline_exception": null,
+        "distinguished": true
+      },
+      {
+        "label": "empty-unsafe",
+        "exception": {
+          "message": "checked byte load",
+          "type": "ValueError"
+        },
+        "actual_interpreter": null,
+        "baseline_exception": null,
+        "distinguished": true
+      },
+      {
+        "label": "unnecessary-second-load",
+        "exception": {
+          "message": "checked byte load",
+          "type": "ValueError"
+        },
+        "actual_interpreter": null,
+        "baseline_exception": null,
+        "distinguished": true
+      }
+    ],
+    "fuel": {
+      "kind": "fuel",
+      "label": "insufficient-positive-fuel",
+      "refused": true
+    },
+    "sum": 4
+  },
+  "explanation": "run increments calls after argument/root/fuel/trace admission and increments returns only after execute returns. Three actual mutant rows record checked-byte-load ValueError. The original passing test_10 and refusal stream record one insufficient-positive-fuel exception. These four post-admission exceptions account for the observed difference. Thirteen malformed Python carriers/root/requested-fuel/trace refusals occur before calls increments; parser and synthetic observation/pin refusals do not add admitted run calls.",
+  "other_refusal_counts": {
+    "python": 13,
+    "fuel": 1,
+    "observation": 10,
+    "pin": 4
+  },
+  "original_streams": {
+    "mutants": {
+      "bytes": 78799,
+      "sha256": "4d2a99c4b6fb293c0aa7310f54c339de99fc41eb1d392a0b7480e2919fb3d236",
+      "git_blob": "8b21ed2a369bb676f15626b7749b65cca4724aeb"
+    },
+    "parser-refusals": {
+      "bytes": 3513,
+      "sha256": "ea2c73a6cf82e17276825c59292d9a39e24eeb6c2766cddfd241d69877bb39ac",
+      "git_blob": "ae2d3702b87a47443fee1450e118c20c3fdca48f"
+    },
+    "python-observer-pin-refusals": {
+      "bytes": 15774,
+      "sha256": "972d7969b148992751043a8dbefb6fc5ab8b25c2c0d446b11ba6fe7018f4ba92",
+      "git_blob": "0c9c79c263e4ee11b0cfded8a56307aa337b3879"
+    }
+  },
+  "source_bindings": {
+    "controls": {
+      "path": "tests/test_linux_kstrtobool_v1.py",
+      "bytes": 41506,
+      "sha256": "3fde4827a65926b47ea93b88c6cfa7763476cb9e89485d64fdb88f752c60c673",
+      "git_blob": "5ad99c9c8964147327e9554afe26c2869937a71f"
+    },
+    "interpreter": {
+      "path": "tests/linux_kstrtobool_v1_text.py",
+      "bytes": 17464,
+      "sha256": "33c6797c64b15e664d625333018b708b13d19b5b71b30fdb0f56aeb0717434c5",
+      "git_blob": "64b8419728d498a6788b06e7b69e4628c4fecb22"
+    }
+  },
+  "complete_source_blocks": {
+    "run": "def run(program, entry, *args, fuel=None, trace=False):\n    require(type(entry) is str and entry in SIGNATURES, \"declared interpreter entry\")\n    require(len(args) == len(SIGNATURES[entry][0]), \"complete argument count\")\n    supplied_args = []\n    for value, typ in zip(args, SIGNATURES[entry][0]):\n        if typ == \"readbuf\":\n            require(type(value) in (bytes, bytearray, memoryview), \"complete byte input\")\n            value = memoryview(value).toreadonly()\n        elif typ == \"mutbuf\":\n            require(type(value) in (bytearray, memoryview), \"mutable byte root\")\n            value = memoryview(value)\n        supplied_args.append(checked_value(value, typ))\n    if entry == EXPORT:\n        require(supplied_args[0].obj is not supplied_args[1].obj,\n                \"separately owned input and output Python roots\")\n    limit = INSTRUCTION_FUEL[entry] if fuel is None else fuel\n    require(type(limit) is int and 0 < limit <= INSTRUCTION_FUEL[entry],\n            \"bounded requested instruction fuel\")\n    require(type(trace) is bool, \"explicit trace flag\")\n    COUNTERS[\"calls\"] += 1\n    context = {\"instructions\": 0, \"blocks\": 0, \"loads\": [], \"stores\": [],\n               \"block_visits\": {}, \"active_frames_max\": 0}\n\n    def execute(name, values, depth):\n        require(depth == 0 and name in program, \"single-frame call-free execution\")\n        function = program[name]\n        require(len(values) == len(function[\"parameters\"]), \"function arity\")\n        context[\"active_frames_max\"] = max(context[\"active_frames_max\"], depth + 1)\n        label, supplied = \"start\", tuple(values)\n        for _ in range(BLOCK_FUEL[entry] + 1):\n            block = function[\"blocks\"][label]\n            require(len(supplied) == len(block[\"parameters\"]), \"block arity\")\n            scope = {n: checked_value(v, t) for (n, t), v in zip(block[\"parameters\"], supplied)}\n            context[\"blocks\"] += 1\n            COUNTERS[\"blocks\"] += 1\n            require(context[\"blocks\"] <= BLOCK_FUEL[entry], \"transitive block fuel\")\n            key = name + \":\" + label\n            context[\"block_visits\"][key] = context[\"block_visits\"].get(key, 0) + 1\n            for instruction in block[\"instructions\"]:\n                context[\"instructions\"] += 1\n                COUNTERS[\"instructions\"] += 1\n                require(context[\"instructions\"] <= limit, \"transitive instruction fuel\")\n                kind = instruction[0]\n                if kind == \"assign\":\n                    _, target, typ, op, names, literal = instruction\n                    operands = tuple(scope[n] for n in names)\n                    if op == \"const\":\n                        value = literal\n                    elif op == \"int.add.wrap\":\n                        value = (operands[0] + operands[1]) & MASK\n                    elif op == \"int.sub.wrap\":\n                        value = (operands[0] - operands[1]) & MASK\n                    elif op == \"int.mul.wrap\":\n                        value = (operands[0] * operands[1]) & MASK\n                    elif op in (\"int.shl.checked\", \"int.shr.checked\"):\n                        require(0 <= operands[1] < 64, \"checked shift range\")\n                        value = ((operands[0] << operands[1]) & MASK) if op == \"int.shl.checked\" else operands[0] >> operands[1]\n                    elif op == \"bit.and\":\n                        value = operands[0] & operands[1]\n                    elif op == \"bit.or\":\n                        value = operands[0] | operands[1]\n                    elif op == \"compare.eq\":\n                        value = int(operands[0] == operands[1])\n                    elif op == \"compare.ne\":\n                        value = int(operands[0] != operands[1])\n                    elif op == \"compare.lt\":\n                        value = int(operands[0] < operands[1])\n                    elif op == \"compare.le\":\n                        value = int(operands[0] <= operands[1])\n                    elif op == \"compare.gt\":\n                        value = int(operands[0] > operands[1])\n                    elif op == \"compare.ge\":\n                        value = int(operands[0] >= operands[1])\n                    elif op == \"buffer.len\":\n                        value = len(operands[0])\n                    elif op == \"buffer.load\":\n                        view, offset = operands\n                        require(type(offset) is int and 0 <= offset < len(view), \"checked byte load\")\n                        value = view[offset]\n                        context[\"loads\"].append((name, offset, value))\n                        COUNTERS[\"loads\"] += 1\n                    elif op == \"int.cast\":\n                        value = operands[0] & LIMITS[typ]\n                    elif op == \"call\":\n                        COUNTERS[\"internal_calls\"] += 1\n                        value = execute(literal, operands, depth + 1)\n                    else:\n                        raise ValueError(\"unvalidated operation\")\n                    scope[target] = checked_value(value, typ)\n                elif kind == \"store\":\n                    view, offset, value = (scope[n] for n in instruction[1])\n                    require(type(offset) is int and 0 <= offset < len(view), \"checked byte store\")\n                    view[offset] = value\n                    context[\"stores\"].append((offset, value))\n                    COUNTERS[\"stores\"] += 1\n                elif kind == \"branch\":\n                    condition = scope[instruction[1]]\n                    require(type(condition) is int and condition in (0, 1), \"canonical branch\")\n                    label, names = instruction[2][0 if condition else 1]\n                    supplied = tuple(scope[n] for n in names)\n                    break\n                elif kind == \"jump\":\n                    label, names = instruction[1]\n                    supplied = tuple(scope[n] for n in names)\n                    break\n                else:\n                    require(kind == \"return\", \"known terminal\")\n                    return checked_value(scope[instruction[1]], \"u64\")\n            else:\n                raise ValueError(\"unterminated block\")\n        raise ValueError(\"local block fuel\")\n    result = execute(entry, tuple(supplied_args), 0)\n    COUNTERS[\"returns\"] += 1\n    return {\"return\": result, **context}\n",
+    "test_10": "    def test_10_python_carriers_fuel_and_disjoint_roots(self):\n        refused = 0\n        invalid_calls = (\n            (\"input-str\", (\"e\", bytearray(b\"\\xa5\")), {}),\n            (\"input-bool\", (True, bytearray(b\"\\xa5\")), {}),\n            (\"output-bytes\", (b\"e\", b\"\\xa5\"), {}),\n            (\"output-bool\", (b\"e\", False), {}),\n            (\"input-noncontiguous\", (memoryview(b\"eXeX\")[::2], bytearray(b\"\\xa5\")), {}),\n            (\"output-noncontiguous\", (b\"e\", memoryview(bytearray(b\"abcd\"))[::2]), {}),\n            (\"fuel-bool\", (b\"e\", bytearray(b\"\\xa5\")), {\"fuel\": True}),\n            (\"fuel-zero\", (b\"e\", bytearray(b\"\\xa5\")), {\"fuel\": 0}),\n            (\"fuel-129\", (b\"e\", bytearray(b\"\\xa5\")), {\"fuel\": 129}),\n            (\"trace-int\", (b\"e\", bytearray(b\"\\xa5\")), {\"trace\": 1}),\n            (\"missing-arg\", (b\"e\",), {}),\n            (\"extra-arg\", (b\"e\", bytearray(b\"\\xa5\"), 0), {}),\n        )\n        for label, args, kwargs in invalid_calls:\n            with self.assertRaises((ValueError, TypeError)):\n                vm.run(PROGRAM, ref.EXPORT, *args, **kwargs)\n            REFUSAL_OBSERVATIONS.append({\"kind\": \"python\", \"label\": label, \"refused\": True})\n            refused += 1\n        root = bytearray(b\"e\\xa5\")\n        with self.assertRaises(ValueError):\n            vm.run(PROGRAM, ref.EXPORT, memoryview(root)[:1].toreadonly(), memoryview(root)[1:])\n        REFUSAL_OBSERVATIONS.append({\"kind\": \"python\", \"label\": \"one-owner-root\", \"refused\": True})\n        refused += 1\n        with self.assertRaises(ValueError):\n            vm.run(PROGRAM, ref.EXPORT, b\"e\", bytearray(b\"\\xa5\"), fuel=1)\n        REFUSAL_OBSERVATIONS.append({\"kind\": \"fuel\", \"label\": \"insufficient-positive-fuel\", \"refused\": True})\n        self.assertEqual(refused, 13)\n        for value in (False, True, 0, \"e\", bytearray(b\"e\")):\n            with self.assertRaises(TypeError):\n                ref.classify(value)\n        for args in ((b\"e\", False), (False, b\"\\xa5\"), (b\"e\", bytearray(b\"\\xa5\"))):\n            with self.assertRaises(TypeError):\n                ref.oracle(*args)\n",
+    "test_12": "    def test_12_actual_hia_semantic_mutants(self):\n        for label, old, new, captured, before_output in SEMANTIC_MUTANTS:\n            mutant_source = replace_once(SOURCE, old, new)\n            mutant_program = vm.parse(mutant_source)\n            case = cases.row(\"mutant-\" + label, captured, before_output)\n            baseline = record_case(case)\n            validate_observation(baseline)\n            actual = record_case(case, program=mutant_program)\n            difference = (actual[\"exception\"] is not None or\n                          type(actual[\"return_u64\"]) is not type(baseline[\"return_u64\"]) or\n                          actual[\"return_u64\"] != baseline[\"return_u64\"] or\n                          actual[\"input_root_after\"] != baseline[\"input_root_after\"] or\n                          actual[\"output_root_after\"] != baseline[\"output_root_after\"] or\n                          actual[\"actual_interpreter\"][\"loads\"] != baseline[\"actual_interpreter\"][\"loads\"] or\n                          actual[\"actual_interpreter\"][\"stores\"] != baseline[\"actual_interpreter\"][\"stores\"])\n            MUTANT_OBSERVATIONS.append({\"label\": label, \"mutated_source\": identity(mutant_source.encode(\"ascii\")),\n                                        \"baseline\": baseline, \"actual\": actual, \"distinguished\": difference})\n            self.assertTrue(difference, label)\n            with self.assertRaises(ValueError):\n                validate_observation(actual)\n        self.assertEqual(len(MUTANT_OBSERVATIONS), len(SEMANTIC_MUTANTS))\n        self.assertEqual(len(SEMANTIC_MUTANTS), 24)\n",
+    "test_13": "    def test_13_strict_observer_refuses_bool_and_root_corruption(self):\n        baseline = record_case(cases.row(\"strict-baseline\", b\"e\"))\n        validate_observation(baseline)\n        changes = (\n            (\"bool-return\", lambda row: row.update(return_u64=False)),\n            (\"bool-expected\", lambda row: row.update(expected_return_u64=False)),\n            (\"bool-vm-return\", lambda row: row[\"actual_interpreter\"].update({\"return\": False})),\n            (\"bool-offset\", lambda row: row.update(offset=False)),\n            (\"bool-store-index\", lambda row: row[\"actual_interpreter\"].update(stores=[(False, 1)])),\n            (\"bool-store-value\", lambda row: row[\"actual_interpreter\"].update(stores=[(0, True)])),\n            (\"bool-frame\", lambda row: row[\"actual_interpreter\"].update(active_frames_max=True)),\n            (\"extra-store\", lambda row: row[\"actual_interpreter\"][\"stores\"].append((0, 1))),\n            (\"changed-input\", lambda row: row.update(input_root_after=\"00\" + row[\"input_root_after\"][2:])),\n            (\"changed-output-guard\", lambda row: row.update(output_root_after=\"00\" + row[\"output_root_after\"][2:])),\n        )\n        for label, change in changes:\n            mutated = copy.deepcopy(baseline)\n            change(mutated)\n            with self.assertRaises(ValueError):\n                validate_observation(mutated)\n            REFUSAL_OBSERVATIONS.append({\"kind\": \"observation\", \"label\": label,\n                                         \"actual\": mutated, \"refused\": True})\n        self.assertEqual(len(changes), 10)\n"
+  }
+}

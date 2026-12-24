@@ -1,0 +1,509 @@
+{
+  "author": {
+    "candidate": {
+      "bytes": 21012,
+      "git_blob": "2a41e8c074310d77a8ed7d3dcedc4600ea7ec1a0",
+      "sha256": "bcc6831c4e44a5f6e35dce814915d8dfdcf8ca1ce82bb1c23bd0041db211d1b8"
+    },
+    "edits": [
+      {
+        "count": 1,
+        "new": "#!/usr/bin/env python3\n\"\"\"Deterministic HIA/ABI author for prefix-only pinned-Linux kstrtobool.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport re\nimport stat\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nSOURCE = \"src/linux_kstrtobool_v1.hepta\"\nABI = \"compatibility/native-linux-kstrtobool-v1-abi.json\"\nLINUX_LOCK = \"compatibility/native-linux-kstrtobool-v1-linux-source-lock.json\"\nEXPORT = \"native_linux_kstrtobool_v1\"\nEXPORTS = (EXPORT,)\nCORE_PATHS = (\n    SOURCE, ABI, LINUX_LOCK, \"tools/author_linux_kstrtobool_v1.py\",\n    \"tests/linux_kstrtobool_v1_reference.py\", \"tests/linux_kstrtobool_v1_cases.py\",\n    \"tests/linux_kstrtobool_v1_text.py\", \"tests/test_linux_kstrtobool_v1.py\",\n    \"docs/native-linux-kstrtobool-v1.md\",\n)\n\n",
+        "old": "#!/usr/bin/env python3\n\"\"\"Deterministic HIA/ABI author for bounded pinned-Linux kstrtoull.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport re\nimport stat\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nSOURCE = \"src/linux_kstrtoull_v1.hepta\"\nABI = \"compatibility/native-linux-kstrtoull-v1-abi.json\"\nLINUX_LOCK = \"compatibility/native-linux-kstrtoull-v1-linux-source-lock.json\"\nEXPORT = \"native_linux_kstrtoull_v1\"\nEXPORTS = (EXPORT,)\nCORE_PATHS = (\n    SOURCE, ABI, LINUX_LOCK, \"tools/author_linux_kstrtoull_v1.py\",\n    \"tests/linux_kstrtoull_v1_reference.py\", \"tests/linux_kstrtoull_v1_cases.py\",\n    \"tests/linux_kstrtoull_v1_text.py\", \"tests/test_linux_kstrtoull_v1.py\",\n    \"docs/native-linux-kstrtoull-v1.md\",\n)\n\n",
+        "position": 0
+      },
+      {
+        "count": 1,
+        "new": "PINS = json.loads(r'''[\n  {\n    \"bytes\": 14368,\n    \"git_blob\": \"bac1c057e1b0daade671176d252c0e4a1ae73c89\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/lib/kstrtox.c\",\n    \"sha256\": \"b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8\"\n  },\n  {\n    \"bytes\": 6840,\n    \"git_blob\": \"b41b9736886ff043f13bceb676e829603f128548\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/include/linux/kstrtox.h\",\n    \"sha256\": \"5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171\"\n  },\n  {\n    \"bytes\": 7039,\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/include/linux/types.h\",\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\"\n  },\n  {\n    \"bytes\": 1481,\n    \"git_blob\": \"8b0c754bab02562b28ac7e7a539c7652764cdbb7\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/include/linux/errno.h\",\n    \"sha256\": \"e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6\"\n  },\n  {\n    \"bytes\": 23,\n    \"git_blob\": \"70f2bd34e3354bc551ae6d0481f752c642ad6a40\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/include/uapi/linux/errno.h\",\n    \"sha256\": \"a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261\"\n  },\n  {\n    \"bytes\": 1612,\n    \"git_blob\": \"9653140bff92dd2ee5a261a66dfe6c5687c3e956\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno-base.h\",\n    \"sha256\": \"2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c\"\n  },\n  {\n    \"bytes\": 5826,\n    \"git_blob\": \"bd78e69e0a43f190dffb9870e9cc68d5391f2b8d\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno.h\",\n    \"sha256\": \"66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be\"\n  },\n  {\n    \"bytes\": 6009,\n    \"git_blob\": \"e1851c50c89b521437492c28b18c966e23fd08d6\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtobool_locked/include/linux/stddef.h\",\n    \"sha256\": \"be64ec13fdb2d724c1830ebcd04854612ccab9593e2d829011c8352f73a378b2\"\n  },\n  {\n    \"bytes\": 4436,\n    \"git_blob\": \"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\n    \"mode\": 420,\n    \"path\": \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n    \"sha256\": \"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\"\n  },\n  {\n    \"bytes\": 18285,\n    \"git_blob\": \"62f83a92a418104e354504fdd6a48ee9caddffc3\",\n    \"mode\": 420,\n    \"path\": \"tests/fixtures/linux_kstrtobool_v1/typed-parent.py.txt\",\n    \"sha256\": \"8306afd641b764dc4e60ef1a5d5e84fff49334a5f74d66c60070f4ae6693f654\"\n  }\n]''')\nLINUX_LOCK_BYTES = \"{\\n  \\\"entry\\\": \\\"lib/kstrtox.c:kstrtobool\\\",\\n  \\\"files\\\": [\\n    {\\n      \\\"bytes\\\": 14368,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"bac1c057e1b0daade671176d252c0e4a1ae73c89\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/lib/kstrtox.c\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8\\\",\\n      \\\"upstream_path\\\": \\\"lib/kstrtox.c\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 6840,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"b41b9736886ff043f13bceb676e829603f128548\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/include/linux/kstrtox.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/kstrtox.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 7039,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/include/linux/types.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/types.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1481,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"8b0c754bab02562b28ac7e7a539c7652764cdbb7\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/include/linux/errno.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/errno.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 23,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"70f2bd34e3354bc551ae6d0481f752c642ad6a40\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/include/uapi/linux/errno.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/linux/errno.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1612,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"9653140bff92dd2ee5a261a66dfe6c5687c3e956\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno-base.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/asm-generic/errno-base.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 5826,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"bd78e69e0a43f190dffb9870e9cc68d5391f2b8d\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/asm-generic/errno.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 6009,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"e1851c50c89b521437492c28b18c966e23fd08d6\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtobool_locked/include/linux/stddef.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"be64ec13fdb2d724c1830ebcd04854612ccab9593e2d829011c8352f73a378b2\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/stddef.h\\\"\\n    }\\n  ],\\n  \\\"linux\\\": {\\n    \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n    \\\"repository\\\": \\\"gregkh/linux\\\",\\n    \\\"version\\\": \\\"7.3.4\\\"\\n  },\\n  \\\"private_dependencies\\\": [],\\n  \\\"profile\\\": {\\n    \\\"boolean_source\\\": \\\"include/linux/types.h typedef _Bool bool; include/linux/stddef.h false=0/true=1\\\",\\n    \\\"byte_bits\\\": 8,\\n    \\\"host_abi\\\": \\\"x86-64 LP64\\\",\\n    \\\"output_encoding\\\": \\\"Explicit one-byte canonical0/1 view adaptation, not a C bool ABI exposure.\\\",\\n    \\\"reference_bound\\\": \\\"Only the first byte, and second byte for o/O, is inspected. No NUL scan or complete-token condition is added.\\\"\\n  },\\n  \\\"schema\\\": \\\"heptakernel.linux-kstrtobool-v1-source-lock.v1\\\",\\n  \\\"scope\\\": \\\"Complete selected upstream semantic/declaration/bool/errno files, not a preprocessed whole-kernel include closure.\\\"\\n}\\n\"\nABI_BYTES = \"{\\n  \\\"admission_order\\\": [\\n    \\\"output length exactly1 before input loads\\\",\\n    \\\"captured nonempty before the first load\\\",\\n    \\\"raw digit0/1 match before ASCII letter case folding\\\",\\n    \\\"classify the first byte; only o/O checks second-byte extent and loads it\\\",\\n    \\\"one canonical output byte store on success\\\"\\n  ],\\n  \\\"commit\\\": \\\"One byte store after complete admission and successful prefix selection; no hardware-atomic publication claim.\\\",\\n  \\\"default_runtime_integrated\\\": false,\\n  \\\"expected_metadata_bytes\\\": 352,\\n  \\\"export_count\\\": 1,\\n  \\\"exports\\\": [\\n    {\\n      \\\"effect_mask\\\": 14,\\n      \\\"effects\\\": [\\n        \\\"read\\\",\\n        \\\"write\\\",\\n        \\\"trap\\\"\\n      ],\\n      \\\"metadata_contract\\\": 1,\\n      \\\"name\\\": \\\"native_linux_kstrtobool_v1\\\",\\n      \\\"parameter_codes\\\": [\\n        6,\\n        7\\n      ],\\n      \\\"parameters\\\": [\\n        \\\"captured:readbuf\\\",\\n        \\\"output:mutbuf\\\"\\n      ],\\n      \\\"result\\\": \\\"u64\\\",\\n      \\\"result_code\\\": 1,\\n      \\\"scalar_register_words\\\": 4\\n    }\\n  ],\\n  \\\"failure_preserves_entire_output_root\\\": true,\\n  \\\"full_linux_acceptance\\\": \\\"HOLD\\\",\\n  \\\"import_count\\\": 0,\\n  \\\"imports\\\": [],\\n  \\\"input_domain\\\": \\\"Stable disjoint resident input/output byte views. Empty capture refuses; only o/O additionally requires a second captured byte.\\\",\\n  \\\"input_is_readonly\\\": true,\\n  \\\"linux_reference\\\": {\\n    \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n    \\\"lock\\\": \\\"compatibility/native-linux-kstrtobool-v1-linux-source-lock.json\\\"\\n  },\\n  \\\"linux_source_lock\\\": \\\"compatibility/native-linux-kstrtobool-v1-linux-source-lock.json\\\",\\n  \\\"metadata_contract\\\": 1,\\n  \\\"output\\\": {\\n    \\\"byte_order\\\": \\\"little\\\",\\n    \\\"bytes\\\": 1,\\n    \\\"failure_errno\\\": {\\n      \\\"invalid\\\": -22\\n    },\\n    \\\"failure_return_u64\\\": {\\n      \\\"invalid\\\": \\\"18446744073709551594\\\"\\n    },\\n    \\\"layout\\\": [\\n      {\\n        \\\"bytes\\\": 1,\\n        \\\"name\\\": \\\"canonical_boolean\\\",\\n        \\\"offset\\\": 0,\\n        \\\"values\\\": [\\n          0,\\n          1\\n        ]\\n      }\\n    ],\\n    \\\"success_status\\\": 0\\n  },\\n  \\\"preconditions\\\": [\\n    \\\"Complete views are resident and stable for the call.\\\",\\n    \\\"Output is exclusively mutable and physically disjoint from captured input.\\\",\\n    \\\"No live user pointer, fault handling, concurrent mutation, retained view or ownership transfer is modeled.\\\"\\n  ],\\n  \\\"profile\\\": \\\"hepta.hia.program.disjoint.v1\\\",\\n  \\\"qualification\\\": {\\n    \\\"new_guest_boots\\\": 0,\\n    \\\"new_hia_compilations\\\": 0,\\n    \\\"new_library_loads\\\": 0,\\n    \\\"new_native_calls\\\": 0,\\n    \\\"stage\\\": \\\"unexecuted_source_candidate\\\"\\n  },\\n  \\\"schema\\\": \\\"heptakernel.native-linux-kstrtobool-v1-abi.v1\\\",\\n  \\\"source\\\": \\\"src/linux_kstrtobool_v1.hepta\\\",\\n  \\\"source_counts\\\": {\\n    \\\"blocks\\\": 18,\\n    \\\"functions\\\": 1,\\n    \\\"instructions\\\": 65\\n  },\\n  \\\"source_identity\\\": {\\n    \\\"bytes\\\": 4172,\\n    \\\"git_blob\\\": \\\"27083aabf94fa35b1e6a37c56c4d716c1ad1d7ed\\\",\\n    \\\"sha256\\\": \\\"dede57a061cdf4c350c0653606da81cc36dc40af3957dee323368099e38e4234\\\"\\n  },\\n  \\\"support_notes\\\": [\\n    \\\"e/E,y/Y,t/T,1 are true and d/D,n/N,f/F,0 are false in this fixed version.\\\",\\n    \\\"Only o/O selects the second-byte table: n/N true, f/F false.\\\",\\n    \\\"All later bytes are ignored; of, offanything, yes! and enabled are examples of accepted prefixes.\\\",\\n    \\\"Raw control bytes0x10/0x11 are invalid and must not alias the digit0/1 cases through case folding.\\\",\\n    \\\"Empty capture and missing second byte for o/O are explicit typed-view refusals, not claims about dereferencing an invalid C pointer.\\\",\\n    \\\"One-byte0/1 is an explicit value encoding; no host _Bool object representation is exposed.\\\"\\n  ]\\n}\\n\"\nPUBLIC_SOURCE = \"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\\nexports(native_linux_kstrtobool_v1)\\nfn native_linux_kstrtobool_v1(captured:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)\\nblock start(captured:readbuf,output:mutbuf)\\n  output_size:usize = buffer.len(output)\\n  output_exact:usize = const() {\\\"value\\\":1}\\n  output_valid:bool = compare.eq(output_size,output_exact)\\n  branch output_valid check_capture(captured,output) invalid()\\nblock check_capture(cc_input:readbuf,cc_output:mutbuf)\\n  cc_size:usize = buffer.len(cc_input)\\n  cc_zero:usize = const() {\\\"value\\\":0}\\n  cc_nonempty:bool = compare.gt(cc_size,cc_zero)\\n  branch cc_nonempty first(cc_input,cc_output) invalid()\\nblock first(fi_input:readbuf,fi_output:mutbuf)\\n  fi_index:usize = const() {\\\"value\\\":0}\\n  fi_byte:u8 = buffer.load(fi_input,fi_index)\\n  fi_char:u64 = int.cast(fi_byte) {\\\"mode\\\":\\\"wrap\\\"}\\n  fi_one:u64 = const() {\\\"value\\\":49}\\n  fi_is_one:bool = compare.eq(fi_char,fi_one)\\n  branch fi_is_one true_result(fi_output) digit_zero(fi_input,fi_output,fi_char)\\nblock digit_zero(dz_input:readbuf,dz_output:mutbuf,dz_char:u64)\\n  dz_zero:u64 = const() {\\\"value\\\":48}\\n  dz_is_zero:bool = compare.eq(dz_char,dz_zero)\\n  branch dz_is_zero false_result(dz_output) fold(dz_input,dz_output,dz_char)\\nblock fold(fo_input:readbuf,fo_output:mutbuf,fo_char:u64)\\n  fo_case_bit:u64 = const() {\\\"value\\\":32}\\n  fo_lower:u64 = bit.or(fo_char,fo_case_bit)\\n  fo_e:u64 = const() {\\\"value\\\":101}\\n  fo_is_e:bool = compare.eq(fo_lower,fo_e)\\n  branch fo_is_e true_result(fo_output) check_y(fo_input,fo_output,fo_lower)\\nblock check_y(cy_input:readbuf,cy_output:mutbuf,cy_char:u64)\\n  cy_y:u64 = const() {\\\"value\\\":121}\\n  cy_is_y:bool = compare.eq(cy_char,cy_y)\\n  branch cy_is_y true_result(cy_output) check_t(cy_input,cy_output,cy_char)\\nblock check_t(ct_input:readbuf,ct_output:mutbuf,ct_char:u64)\\n  ct_t:u64 = const() {\\\"value\\\":116}\\n  ct_is_t:bool = compare.eq(ct_char,ct_t)\\n  branch ct_is_t true_result(ct_output) check_d(ct_input,ct_output,ct_char)\\nblock check_d(cd_input:readbuf,cd_output:mutbuf,cd_char:u64)\\n  cd_d:u64 = const() {\\\"value\\\":100}\\n  cd_is_d:bool = compare.eq(cd_char,cd_d)\\n  branch cd_is_d false_result(cd_output) check_n(cd_input,cd_output,cd_char)\\nblock check_n(cn_input:readbuf,cn_output:mutbuf,cn_char:u64)\\n  cn_n:u64 = const() {\\\"value\\\":110}\\n  cn_is_n:bool = compare.eq(cn_char,cn_n)\\n  branch cn_is_n false_result(cn_output) check_f(cn_input,cn_output,cn_char)\\nblock check_f(cf_input:readbuf,cf_output:mutbuf,cf_char:u64)\\n  cf_f:u64 = const() {\\\"value\\\":102}\\n  cf_is_f:bool = compare.eq(cf_char,cf_f)\\n  branch cf_is_f false_result(cf_output) check_o(cf_input,cf_output,cf_char)\\nblock check_o(co_input:readbuf,co_output:mutbuf,co_char:u64)\\n  co_o:u64 = const() {\\\"value\\\":111}\\n  co_is_o:bool = compare.eq(co_char,co_o)\\n  branch co_is_o second_extent(co_input,co_output) invalid()\\nblock second_extent(se_input:readbuf,se_output:mutbuf)\\n  se_size:usize = buffer.len(se_input)\\n  se_minimum:usize = const() {\\\"value\\\":2}\\n  se_present:bool = compare.ge(se_size,se_minimum)\\n  branch se_present second(se_input,se_output) invalid()\\nblock second(sc_input:readbuf,sc_output:mutbuf)\\n  sc_index:usize = const() {\\\"value\\\":1}\\n  sc_byte:u8 = buffer.load(sc_input,sc_index)\\n  sc_char:u64 = int.cast(sc_byte) {\\\"mode\\\":\\\"wrap\\\"}\\n  sc_case_bit:u64 = const() {\\\"value\\\":32}\\n  sc_lower:u64 = bit.or(sc_char,sc_case_bit)\\n  sc_n:u64 = const() {\\\"value\\\":110}\\n  sc_is_n:bool = compare.eq(sc_lower,sc_n)\\n  branch sc_is_n true_result(sc_output) check_second_f(sc_output,sc_lower)\\nblock check_second_f(sf_output:mutbuf,sf_char:u64)\\n  sf_f:u64 = const() {\\\"value\\\":102}\\n  sf_is_f:bool = compare.eq(sf_char,sf_f)\\n  branch sf_is_f false_result(sf_output) invalid()\\nblock true_result(tr_output:mutbuf)\\n  tr_byte:u8 = const() {\\\"value\\\":1}\\n  jump publish(tr_output,tr_byte)\\nblock false_result(fr_output:mutbuf)\\n  fr_byte:u8 = const() {\\\"value\\\":0}\\n  jump publish(fr_output,fr_byte)\\nblock publish(pu_output:mutbuf,pu_byte:u8)\\n  pu_index:usize = const() {\\\"value\\\":0}\\n  _ = buffer.store(pu_output,pu_index,pu_byte)\\n  pu_success:u64 = const() {\\\"value\\\":0}\\n  ret(pu_success)\\nblock invalid()\\n  invalid_errno:u64 = const() {\\\"value\\\":18446744073709551594}\\n  ret(invalid_errno)\\nend\\n\"",
+        "old": "PINS = json.loads(r'''[\n  {\n    \"bytes\": 14368,\n    \"git_blob\": \"bac1c057e1b0daade671176d252c0e4a1ae73c89\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/lib/kstrtox.c\",\n    \"sha256\": \"b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8\"\n  },\n  {\n    \"bytes\": 833,\n    \"git_blob\": \"73dee79fd8ed2ad72aaae8b9c27ec55054fd2e2b\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/lib/kstrtox.h\",\n    \"sha256\": \"7af24f296c90d0fb561f5f8d5daa893e315042d16c21af71d79e0f03e3ee3a8c\"\n  },\n  {\n    \"bytes\": 22514,\n    \"git_blob\": \"9255234752db0314ee34d730788636e79792ddb1\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/lib/test-kstrtox.c\",\n    \"sha256\": \"44205c2f6425abd66efe8f05354e2f5d6c9515722a97b10436d930b007a1b8ab\"\n  },\n  {\n    \"bytes\": 1426,\n    \"git_blob\": \"c819fe269eb2b6b60f9b70acf966307b50d45dc0\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/lib/ctype.c\",\n    \"sha256\": \"1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59\"\n  },\n  {\n    \"bytes\": 6840,\n    \"git_blob\": \"b41b9736886ff043f13bceb676e829603f128548\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/linux/kstrtox.h\",\n    \"sha256\": \"5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171\"\n  },\n  {\n    \"bytes\": 1912,\n    \"git_blob\": \"bc95aef2219cf43437acca25f190bdf50ee54c4c\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/linux/ctype.h\",\n    \"sha256\": \"eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50\"\n  },\n  {\n    \"bytes\": 1021,\n    \"git_blob\": \"0562dc51435e2dc1930f74ea435abd853f755cd6\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/linux/args.h\",\n    \"sha256\": \"7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd\"\n  },\n  {\n    \"bytes\": 7039,\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/linux/types.h\",\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\"\n  },\n  {\n    \"bytes\": 20051,\n    \"git_blob\": \"a8cb6319b4fb7cffea42067464e4de817f8c3761\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/linux/overflow.h\",\n    \"sha256\": \"2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d\"\n  },\n  {\n    \"bytes\": 1481,\n    \"git_blob\": \"8b0c754bab02562b28ac7e7a539c7652764cdbb7\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/linux/errno.h\",\n    \"sha256\": \"e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6\"\n  },\n  {\n    \"bytes\": 2035,\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/uapi/linux/types.h\",\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\"\n  },\n  {\n    \"bytes\": 23,\n    \"git_blob\": \"70f2bd34e3354bc551ae6d0481f752c642ad6a40\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/uapi/linux/errno.h\",\n    \"sha256\": \"a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261\"\n  },\n  {\n    \"bytes\": 248,\n    \"git_blob\": \"7ad4dd01b8bf06ea32de159e04ab96bf2396dec0\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/types.h\",\n    \"sha256\": \"e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35\"\n  },\n  {\n    \"bytes\": 879,\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/int-ll64.h\",\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\"\n  },\n  {\n    \"bytes\": 1612,\n    \"git_blob\": \"9653140bff92dd2ee5a261a66dfe6c5687c3e956\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno-base.h\",\n    \"sha256\": \"2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c\"\n  },\n  {\n    \"bytes\": 5826,\n    \"git_blob\": \"bd78e69e0a43f190dffb9870e9cc68d5391f2b8d\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno.h\",\n    \"sha256\": \"66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be\"\n  },\n  {\n    \"bytes\": 321,\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\"\n  },\n  {\n    \"bytes\": 1107,\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\",\n    \"mode\": 420,\n    \"path\": \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/bitsperlong.h\",\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\"\n  },\n  {\n    \"bytes\": 4436,\n    \"git_blob\": \"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\",\n    \"mode\": 420,\n    \"path\": \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n    \"sha256\": \"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\"\n  },\n  {\n    \"bytes\": 19398,\n    \"git_blob\": \"942f37cf93f4536049bc220722d349343e1b5dab\",\n    \"mode\": 420,\n    \"path\": \"tests/fixtures/linux_kstrtoull_v1/typed-parent.py.txt\",\n    \"sha256\": \"a9e23bb40c1171190f95536588ef59eb7fc7edfc7c352eb10c701be848a2b8b7\"\n  }\n]''')\nLINUX_LOCK_BYTES = \"{\\n  \\\"entry\\\": \\\"lib/kstrtox.c:kstrtoull\\\",\\n  \\\"files\\\": [\\n    {\\n      \\\"bytes\\\": 14368,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"bac1c057e1b0daade671176d252c0e4a1ae73c89\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/lib/kstrtox.c\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8\\\",\\n      \\\"upstream_path\\\": \\\"lib/kstrtox.c\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 833,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"73dee79fd8ed2ad72aaae8b9c27ec55054fd2e2b\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/lib/kstrtox.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"7af24f296c90d0fb561f5f8d5daa893e315042d16c21af71d79e0f03e3ee3a8c\\\",\\n      \\\"upstream_path\\\": \\\"lib/kstrtox.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 22514,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"9255234752db0314ee34d730788636e79792ddb1\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/lib/test-kstrtox.c\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"44205c2f6425abd66efe8f05354e2f5d6c9515722a97b10436d930b007a1b8ab\\\",\\n      \\\"upstream_path\\\": \\\"lib/test-kstrtox.c\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1426,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"c819fe269eb2b6b60f9b70acf966307b50d45dc0\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/lib/ctype.c\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59\\\",\\n      \\\"upstream_path\\\": \\\"lib/ctype.c\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 6840,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"b41b9736886ff043f13bceb676e829603f128548\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/linux/kstrtox.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/kstrtox.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1912,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"bc95aef2219cf43437acca25f190bdf50ee54c4c\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/linux/ctype.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/ctype.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1021,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"0562dc51435e2dc1930f74ea435abd853f755cd6\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/linux/args.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/args.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 7039,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/linux/types.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/types.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 20051,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"a8cb6319b4fb7cffea42067464e4de817f8c3761\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/linux/overflow.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/overflow.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1481,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"8b0c754bab02562b28ac7e7a539c7652764cdbb7\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/linux/errno.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6\\\",\\n      \\\"upstream_path\\\": \\\"include/linux/errno.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 2035,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"48b933938877d95d6c2a412ed2d7b2e62ace2797\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/uapi/linux/types.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/linux/types.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 23,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"70f2bd34e3354bc551ae6d0481f752c642ad6a40\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/uapi/linux/errno.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/linux/errno.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 248,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"7ad4dd01b8bf06ea32de159e04ab96bf2396dec0\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/types.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/asm-generic/types.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 879,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"1ed06964257c384b9a8cb0df90a650d043f8f232\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/int-ll64.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/asm-generic/int-ll64.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1612,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"9653140bff92dd2ee5a261a66dfe6c5687c3e956\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno-base.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/asm-generic/errno-base.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 5826,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"bd78e69e0a43f190dffb9870e9cc68d5391f2b8d\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/asm-generic/errno.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 321,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"5d72c84588388793d0d54a21b8252c48af3347d6\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/arch/x86/include/uapi/asm/bitsperlong.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\\\",\\n      \\\"upstream_path\\\": \\\"arch/x86/include/uapi/asm/bitsperlong.h\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 1107,\\n      \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n      \\\"git_blob\\\": \\\"fadb3f857f2855db40dca88333d977e6a51b4c11\\\",\\n      \\\"local_path\\\": \\\"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/bitsperlong.h\\\",\\n      \\\"mode\\\": 420,\\n      \\\"repository\\\": \\\"gregkh/linux\\\",\\n      \\\"sha256\\\": \\\"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\\\",\\n      \\\"upstream_path\\\": \\\"include/uapi/asm-generic/bitsperlong.h\\\"\\n    }\\n  ],\\n  \\\"linux\\\": {\\n    \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n    \\\"repository\\\": \\\"gregkh/linux\\\",\\n    \\\"version\\\": \\\"7.3.4\\\"\\n  },\\n  \\\"private_dependencies\\\": [\\n    \\\"_kstrtoull\\\",\\n    \\\"_parse_integer_fixup_radix\\\",\\n    \\\"_parse_integer_limit\\\",\\n    \\\"_parse_integer default max_chars INT_MAX and init 0\\\",\\n    \\\"_tolower and isxdigit\\\"\\n  ],\\n  \\\"profile\\\": {\\n    \\\"byte_bits\\\": 8,\\n    \\\"host_abi\\\": \\\"x86-64 LP64\\\",\\n    \\\"reference_bound\\\": \\\"Linux requires NUL-terminated input; this wrapper accepts a 1..4096-byte captured view containing its first NUL.\\\",\\n    \\\"scalar_base\\\": \\\"low32 of raw u64\\\",\\n    \\\"unsigned_int_bits\\\": 32,\\n    \\\"unsigned_long_long_bits\\\": 64\\n  },\\n  \\\"schema\\\": \\\"heptakernel.linux-kstrtoull-v1-source-lock.v1\\\",\\n  \\\"scope\\\": \\\"Complete selected upstream semantic/type/errno/test source files, not a preprocessed whole-kernel include closure.\\\"\\n}\\n\"\nABI_BYTES = \"{\\n  \\\"admission_order\\\": [\\n    \\\"output length exactly 8\\\",\\n    \\\"captured length 1..4096\\\",\\n    \\\"normalized base 0..16\\\",\\n    \\\"first NUL present inside captured view\\\",\\n    \\\"one optional plus and Linux radix fixup\\\",\\n    \\\"checked multiply/add, saturating private accumulator and sticky overflow\\\",\\n    \\\"ERANGE before zero-digit and trailing-character checks\\\",\\n    \\\"optional one newline immediately before NUL\\\",\\n    \\\"eight output byte stores\\\"\\n  ],\\n  \\\"commit\\\": \\\"Admission before eight ordered byte stores; no hardware-atomic publication claim.\\\",\\n  \\\"default_runtime_integrated\\\": false,\\n  \\\"export_count\\\": 1,\\n  \\\"exports\\\": [\\n    {\\n      \\\"effect_mask\\\": 14,\\n      \\\"effects\\\": [\\n        \\\"read\\\",\\n        \\\"write\\\",\\n        \\\"trap\\\"\\n      ],\\n      \\\"metadata_contract\\\": 1,\\n      \\\"name\\\": \\\"native_linux_kstrtoull_v1\\\",\\n      \\\"parameter_codes\\\": [\\n        6,\\n        1,\\n        7\\n      ],\\n      \\\"parameters\\\": [\\n        \\\"captured:readbuf\\\",\\n        \\\"raw_base:u64\\\",\\n        \\\"output:mutbuf\\\"\\n      ],\\n      \\\"result\\\": \\\"u64\\\",\\n      \\\"result_code\\\": 1,\\n      \\\"scalar_register_words\\\": 5\\n    }\\n  ],\\n  \\\"failure_preserves_entire_output_root\\\": true,\\n  \\\"full_linux_acceptance\\\": \\\"HOLD\\\",\\n  \\\"import_count\\\": 0,\\n  \\\"imports\\\": [],\\n  \\\"input_domain\\\": \\\"Stable disjoint resident input/output byte views and one raw unsigned64 base carrier; base normalizes to unsigned32.\\\",\\n  \\\"input_is_readonly\\\": true,\\n  \\\"linux_reference\\\": {\\n    \\\"commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n    \\\"lock\\\": \\\"compatibility/native-linux-kstrtoull-v1-linux-source-lock.json\\\"\\n  },\\n  \\\"linux_source_lock\\\": \\\"compatibility/native-linux-kstrtoull-v1-linux-source-lock.json\\\",\\n  \\\"metadata_contract\\\": 1,\\n  \\\"output\\\": {\\n    \\\"byte_order\\\": \\\"little\\\",\\n    \\\"bytes\\\": 8,\\n    \\\"failure_errno\\\": {\\n      \\\"invalid\\\": -22,\\n      \\\"range\\\": -34\\n    },\\n    \\\"failure_return_u64\\\": {\\n      \\\"invalid\\\": \\\"18446744073709551594\\\",\\n      \\\"range\\\": \\\"18446744073709551582\\\"\\n    },\\n    \\\"layout\\\": [\\n      {\\n        \\\"bytes\\\": 8,\\n        \\\"name\\\": \\\"unsigned_long_long_value\\\",\\n        \\\"offset\\\": 0\\n      }\\n    ],\\n    \\\"success_status\\\": 0\\n  },\\n  \\\"preconditions\\\": [\\n    \\\"The complete input is resident and stable for the call.\\\",\\n    \\\"The complete output view is resident, exclusively mutable and disjoint from the input.\\\",\\n    \\\"No live user pointer, concurrent mutation, physical memory fault or retained view is modeled.\\\"\\n  ],\\n  \\\"profile\\\": \\\"hepta.hia.program.disjoint.v1\\\",\\n  \\\"qualification\\\": {\\n    \\\"new_guest_boots\\\": 0,\\n    \\\"new_hia_compilations\\\": 0,\\n    \\\"new_library_loads\\\": 0,\\n    \\\"new_native_calls\\\": 0,\\n    \\\"stage\\\": \\\"unexecuted_source_candidate\\\"\\n  },\\n  \\\"schema\\\": \\\"heptakernel.native-linux-kstrtoull-v1-abi.v1\\\",\\n  \\\"source\\\": \\\"src/linux_kstrtoull_v1.hepta\\\",\\n  \\\"source_counts\\\": {\\n    \\\"blocks\\\": 48,\\n    \\\"functions\\\": 5,\\n    \\\"instructions\\\": 217\\n  },\\n  \\\"source_identity\\\": {\\n    \\\"bytes\\\": 14965,\\n    \\\"git_blob\\\": \\\"a87252559eed7a75df1cb85fc1a9c509abd03924\\\",\\n    \\\"sha256\\\": \\\"7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88\\\"\\n  },\\n  \\\"support_notes\\\": [\\n    \\\"Normalized base 1 is included because the pinned implementation accepts nonempty all-zero digit sequences.\\\",\\n    \\\"Normalized bases above 16 are outside the supported Linux contract and are rejected before input loads.\\\",\\n    \\\"Captured input includes a NUL; all following bytes are ignored and never loaded.\\\",\\n    \\\"A preliminary bounded NUL scan is wrapper admission, not an assertion about Linux C memory-access order.\\\",\\n    \\\"The Linux default INT_MAX parser bound is not reached inside a 4096-byte capture.\\\"\\n  ]\\n}\\n\"\nPUBLIC_SOURCE = \"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\\nexports(native_linux_kstrtoull_v1)\\nfn native_linux_kstrtoull_v1(captured:readbuf,raw_base:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)\\nblock start(captured:readbuf,raw_base:u64,output:mutbuf)\\n  output_size:usize = buffer.len(output)\\n  output_exact:usize = const() {\\\"value\\\":8}\\n  output_valid:bool = compare.eq(output_size,output_exact)\\n  branch output_valid check_capture(captured,raw_base,output) invalid()\\nblock check_capture(cc_input:readbuf,cc_raw_base:u64,cc_output:mutbuf)\\n  cc_size:usize = buffer.len(cc_input)\\n  cc_empty_size:usize = const() {\\\"value\\\":0}\\n  cc_nonempty:bool = compare.gt(cc_size,cc_empty_size)\\n  branch cc_nonempty check_extent(cc_input,cc_raw_base,cc_output,cc_size) invalid()\\nblock check_extent(ce_input:readbuf,ce_raw_base:u64,ce_output:mutbuf,ce_size:usize)\\n  ce_maximum:usize = const() {\\\"value\\\":4096}\\n  ce_bounded:bool = compare.le(ce_size,ce_maximum)\\n  branch ce_bounded check_base(ce_input,ce_raw_base,ce_output) invalid()\\nblock check_base(cb_input:readbuf,cb_raw_base:u64,cb_output:mutbuf)\\n  cb_mask:u64 = const() {\\\"value\\\":4294967295}\\n  cb_base:u64 = bit.and(cb_raw_base,cb_mask)\\n  cb_maximum:u64 = const() {\\\"value\\\":16}\\n  cb_valid:bool = compare.le(cb_base,cb_maximum)\\n  branch cb_valid find_end(cb_input,cb_base,cb_output) invalid()\\nblock find_end(fe_input:readbuf,fe_base:u64,fe_output:mutbuf)\\n  fe_end:u64 = call(fe_input) {\\\"function\\\":\\\"kstrtoull_v1_nul\\\"}\\n  fe_missing:u64 = const() {\\\"value\\\":18446744073709551615}\\n  fe_found:bool = compare.ne(fe_end,fe_missing)\\n  branch fe_found prepare(fe_input,fe_base,fe_output,fe_end) invalid()\\nblock prepare(pr_input:readbuf,pr_base:u64,pr_output:mutbuf,pr_end:u64)\\n  pr_token:u64 = call(pr_input,pr_end,pr_base) {\\\"function\\\":\\\"kstrtoull_v1_radix\\\"}\\n  pr_mask:u64 = const() {\\\"value\\\":255}\\n  pr_radix:u64 = bit.and(pr_token,pr_mask)\\n  pr_shift:u64 = const() {\\\"value\\\":8}\\n  pr_first:u64 = int.shr.checked(pr_token,pr_shift)\\n  pr_zero:u64 = const() {\\\"value\\\":0}\\n  jump digit_loop(pr_input,pr_output,pr_end,pr_radix,pr_first,pr_first,pr_zero,pr_zero)\\nblock digit_loop(dl_input:readbuf,dl_output:mutbuf,dl_end:u64,dl_radix:u64,dl_first:u64,dl_index:u64,dl_value:u64,dl_overflow:u64)\\n  dl_char:u64 = call(dl_input,dl_end,dl_index) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  dl_digit:u64 = call(dl_char) {\\\"function\\\":\\\"kstrtoull_v1_digit\\\"}\\n  dl_valid:bool = compare.lt(dl_digit,dl_radix)\\n  branch dl_valid sticky_check(dl_input,dl_output,dl_end,dl_radix,dl_first,dl_index,dl_value,dl_overflow,dl_digit) finish(dl_input,dl_output,dl_end,dl_first,dl_index,dl_value,dl_overflow,dl_char)\\nblock sticky_check(sc_input:readbuf,sc_output:mutbuf,sc_end:u64,sc_radix:u64,sc_first:u64,sc_index:u64,sc_value:u64,sc_overflow:u64,sc_digit:u64)\\n  sc_zero:u64 = const() {\\\"value\\\":0}\\n  sc_sticky:bool = compare.ne(sc_overflow,sc_zero)\\n  branch sc_sticky saturate(sc_input,sc_output,sc_end,sc_radix,sc_first,sc_index) multiply(sc_input,sc_output,sc_end,sc_radix,sc_first,sc_index,sc_value,sc_digit)\\nblock multiply(mu_input:readbuf,mu_output:mutbuf,mu_end:u64,mu_radix:u64,mu_first:u64,mu_index:u64,mu_value:u64,mu_digit:u64)\\n  mu_mask:u64 = const() {\\\"value\\\":4294967295}\\n  mu_shift:u64 = const() {\\\"value\\\":32}\\n  mu_low:u64 = bit.and(mu_value,mu_mask)\\n  mu_high:u64 = int.shr.checked(mu_value,mu_shift)\\n  mu_low_product:u64 = int.mul.wrap(mu_low,mu_radix)\\n  mu_high_product:u64 = int.mul.wrap(mu_high,mu_radix)\\n  mu_carry:u64 = int.shr.checked(mu_low_product,mu_shift)\\n  mu_combined_high:u64 = int.add.wrap(mu_high_product,mu_carry)\\n  mu_overflow:bool = compare.gt(mu_combined_high,mu_mask)\\n  branch mu_overflow saturate(mu_input,mu_output,mu_end,mu_radix,mu_first,mu_index) add_digit(mu_input,mu_output,mu_end,mu_radix,mu_first,mu_index,mu_value,mu_digit)\\nblock add_digit(ad_input:readbuf,ad_output:mutbuf,ad_end:u64,ad_radix:u64,ad_first:u64,ad_index:u64,ad_value:u64,ad_digit:u64)\\n  ad_product:u64 = int.mul.wrap(ad_value,ad_radix)\\n  ad_sum:u64 = int.add.wrap(ad_product,ad_digit)\\n  ad_overflow:bool = compare.lt(ad_sum,ad_product)\\n  branch ad_overflow saturate(ad_input,ad_output,ad_end,ad_radix,ad_first,ad_index) accept_digit(ad_input,ad_output,ad_end,ad_radix,ad_first,ad_index,ad_sum)\\nblock accept_digit(ac_input:readbuf,ac_output:mutbuf,ac_end:u64,ac_radix:u64,ac_first:u64,ac_index:u64,ac_value:u64)\\n  ac_one:u64 = const() {\\\"value\\\":1}\\n  ac_next:u64 = int.add.wrap(ac_index,ac_one)\\n  ac_clear:u64 = const() {\\\"value\\\":0}\\n  jump digit_loop(ac_input,ac_output,ac_end,ac_radix,ac_first,ac_next,ac_value,ac_clear)\\nblock saturate(sa_input:readbuf,sa_output:mutbuf,sa_end:u64,sa_radix:u64,sa_first:u64,sa_index:u64)\\n  sa_one:u64 = const() {\\\"value\\\":1}\\n  sa_next:u64 = int.add.wrap(sa_index,sa_one)\\n  sa_maximum:u64 = const() {\\\"value\\\":18446744073709551615}\\n  jump digit_loop(sa_input,sa_output,sa_end,sa_radix,sa_first,sa_next,sa_maximum,sa_one)\\nblock finish(fi_input:readbuf,fi_output:mutbuf,fi_end:u64,fi_first:u64,fi_index:u64,fi_value:u64,fi_overflow:u64,fi_char:u64)\\n  fi_zero:u64 = const() {\\\"value\\\":0}\\n  fi_range:bool = compare.ne(fi_overflow,fi_zero)\\n  branch fi_range range_error() check_digits(fi_input,fi_output,fi_end,fi_first,fi_index,fi_value,fi_char)\\nblock check_digits(cd_input:readbuf,cd_output:mutbuf,cd_end:u64,cd_first:u64,cd_index:u64,cd_value:u64,cd_char:u64)\\n  cd_consumed:bool = compare.ne(cd_index,cd_first)\\n  branch cd_consumed check_newline(cd_input,cd_output,cd_end,cd_index,cd_value,cd_char) invalid()\\nblock check_newline(cn_input:readbuf,cn_output:mutbuf,cn_end:u64,cn_index:u64,cn_value:u64,cn_char:u64)\\n  cn_newline:u64 = const() {\\\"value\\\":10}\\n  cn_match:bool = compare.eq(cn_char,cn_newline)\\n  branch cn_match skip_newline(cn_input,cn_output,cn_end,cn_index,cn_value) check_tail(cn_output,cn_value,cn_char)\\nblock skip_newline(sn_input:readbuf,sn_output:mutbuf,sn_end:u64,sn_index:u64,sn_value:u64)\\n  sn_one:u64 = const() {\\\"value\\\":1}\\n  sn_after:u64 = int.add.wrap(sn_index,sn_one)\\n  sn_char:u64 = call(sn_input,sn_end,sn_after) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  jump check_tail(sn_output,sn_value,sn_char)\\nblock check_tail(ct_output:mutbuf,ct_value:u64,ct_char:u64)\\n  ct_zero:u64 = const() {\\\"value\\\":0}\\n  ct_valid:bool = compare.eq(ct_char,ct_zero)\\n  branch ct_valid publish(ct_output,ct_value) invalid()\\nblock publish(pu_output:mutbuf,pu_value:u64)\\n  pu_address_0:usize = const() {\\\"value\\\":0}\\n  pu_shift_0:u64 = const() {\\\"value\\\":0}\\n  pu_shifted_0:u64 = int.shr.checked(pu_value,pu_shift_0)\\n  pu_octet_0:u8 = int.cast(pu_shifted_0) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_0,pu_octet_0)\\n  pu_address_1:usize = const() {\\\"value\\\":1}\\n  pu_shift_1:u64 = const() {\\\"value\\\":8}\\n  pu_shifted_1:u64 = int.shr.checked(pu_value,pu_shift_1)\\n  pu_octet_1:u8 = int.cast(pu_shifted_1) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_1,pu_octet_1)\\n  pu_address_2:usize = const() {\\\"value\\\":2}\\n  pu_shift_2:u64 = const() {\\\"value\\\":16}\\n  pu_shifted_2:u64 = int.shr.checked(pu_value,pu_shift_2)\\n  pu_octet_2:u8 = int.cast(pu_shifted_2) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_2,pu_octet_2)\\n  pu_address_3:usize = const() {\\\"value\\\":3}\\n  pu_shift_3:u64 = const() {\\\"value\\\":24}\\n  pu_shifted_3:u64 = int.shr.checked(pu_value,pu_shift_3)\\n  pu_octet_3:u8 = int.cast(pu_shifted_3) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\\n  pu_address_4:usize = const() {\\\"value\\\":4}\\n  pu_shift_4:u64 = const() {\\\"value\\\":32}\\n  pu_shifted_4:u64 = int.shr.checked(pu_value,pu_shift_4)\\n  pu_octet_4:u8 = int.cast(pu_shifted_4) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_4,pu_octet_4)\\n  pu_address_5:usize = const() {\\\"value\\\":5}\\n  pu_shift_5:u64 = const() {\\\"value\\\":40}\\n  pu_shifted_5:u64 = int.shr.checked(pu_value,pu_shift_5)\\n  pu_octet_5:u8 = int.cast(pu_shifted_5) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_5,pu_octet_5)\\n  pu_address_6:usize = const() {\\\"value\\\":6}\\n  pu_shift_6:u64 = const() {\\\"value\\\":48}\\n  pu_shifted_6:u64 = int.shr.checked(pu_value,pu_shift_6)\\n  pu_octet_6:u8 = int.cast(pu_shifted_6) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_6,pu_octet_6)\\n  pu_address_7:usize = const() {\\\"value\\\":7}\\n  pu_shift_7:u64 = const() {\\\"value\\\":56}\\n  pu_shifted_7:u64 = int.shr.checked(pu_value,pu_shift_7)\\n  pu_octet_7:u8 = int.cast(pu_shifted_7) {\\\"mode\\\":\\\"wrap\\\"}\\n  _ = buffer.store(pu_output,pu_address_7,pu_octet_7)\\n  pu_success:u64 = const() {\\\"value\\\":0}\\n  ret(pu_success)\\nblock invalid()\\n  invalid_errno:u64 = const() {\\\"value\\\":18446744073709551594}\\n  ret(invalid_errno)\\nblock range_error()\\n  range_errno:u64 = const() {\\\"value\\\":18446744073709551582}\\n  ret(range_errno)\\nend\\nfn kstrtoull_v1_nul(input:readbuf) -> (u64) effects(read,trap) entry(start)\\nblock start(input:readbuf)\\n  length:usize = buffer.len(input)\\n  first:usize = const() {\\\"value\\\":0}\\n  jump scan(input,length,first)\\nblock scan(sc_input:readbuf,sc_length:usize,sc_index:usize)\\n  sc_inside:bool = compare.lt(sc_index,sc_length)\\n  branch sc_inside inspect(sc_input,sc_length,sc_index) absent()\\nblock inspect(in_input:readbuf,in_length:usize,in_index:usize)\\n  in_octet:u8 = buffer.load(in_input,in_index)\\n  in_char:u64 = int.cast(in_octet) {\\\"mode\\\":\\\"wrap\\\"}\\n  in_zero:u64 = const() {\\\"value\\\":0}\\n  in_nul:bool = compare.eq(in_char,in_zero)\\n  branch in_nul found(in_index) advance(in_input,in_length,in_index)\\nblock advance(ad_input:readbuf,ad_length:usize,ad_index:usize)\\n  ad_one:usize = const() {\\\"value\\\":1}\\n  ad_next:usize = int.add.wrap(ad_index,ad_one)\\n  jump scan(ad_input,ad_length,ad_next)\\nblock found(fo_index:usize)\\n  fo_result:u64 = int.cast(fo_index) {\\\"mode\\\":\\\"wrap\\\"}\\n  ret(fo_result)\\nblock absent()\\n  ab_missing:u64 = const() {\\\"value\\\":18446744073709551615}\\n  ret(ab_missing)\\nend\\nfn kstrtoull_v1_at(input:readbuf,end_index:u64,index:u64) -> (u64) effects(read,trap) entry(start)\\nblock start(input:readbuf,end_index:u64,index:u64)\\n  at_inside:bool = compare.le(index,end_index)\\n  branch at_inside load(input,index) beyond()\\nblock load(lo_input:readbuf,lo_index:u64)\\n  lo_address:usize = int.cast(lo_index) {\\\"mode\\\":\\\"wrap\\\"}\\n  lo_octet:u8 = buffer.load(lo_input,lo_address)\\n  lo_value:u64 = int.cast(lo_octet) {\\\"mode\\\":\\\"wrap\\\"}\\n  ret(lo_value)\\nblock beyond()\\n  be_zero:u64 = const() {\\\"value\\\":0}\\n  ret(be_zero)\\nend\\nfn kstrtoull_v1_digit(character:u64) -> (u64) effects() entry(start)\\nblock start(character:u64)\\n  ascii_zero:u64 = const() {\\\"value\\\":48}\\n  decimal_candidate:u64 = int.sub.wrap(character,ascii_zero)\\n  decimal_maximum:u64 = const() {\\\"value\\\":9}\\n  is_decimal:bool = compare.le(decimal_candidate,decimal_maximum)\\n  branch is_decimal decimal(decimal_candidate) hexadecimal(character)\\nblock decimal(de_digit:u64)\\n  ret(de_digit)\\nblock hexadecimal(he_character:u64)\\n  he_lower_mask:u64 = const() {\\\"value\\\":32}\\n  he_lower:u64 = bit.or(he_character,he_lower_mask)\\n  he_ascii_a:u64 = const() {\\\"value\\\":97}\\n  he_candidate:u64 = int.sub.wrap(he_lower,he_ascii_a)\\n  he_maximum:u64 = const() {\\\"value\\\":5}\\n  he_valid:bool = compare.le(he_candidate,he_maximum)\\n  branch he_valid alphabetic(he_candidate) invalid()\\nblock alphabetic(al_digit:u64)\\n  al_ten:u64 = const() {\\\"value\\\":10}\\n  al_result:u64 = int.add.wrap(al_digit,al_ten)\\n  ret(al_result)\\nblock invalid()\\n  in_sentinel:u64 = const() {\\\"value\\\":16}\\n  ret(in_sentinel)\\nend\\nfn kstrtoull_v1_radix(input:readbuf,end_index:u64,base:u64) -> (u64) effects(read,trap) entry(start)\\nblock start(input:readbuf,end_index:u64,base:u64)\\n  zero_index:u64 = const() {\\\"value\\\":0}\\n  first_character:u64 = call(input,end_index,zero_index) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  plus_character:u64 = const() {\\\"value\\\":43}\\n  has_plus:bool = compare.eq(first_character,plus_character)\\n  branch has_plus after_plus(input,end_index,base) choose(input,end_index,base,zero_index)\\nblock after_plus(ap_input:readbuf,ap_end:u64,ap_base:u64)\\n  ap_first:u64 = const() {\\\"value\\\":1}\\n  jump choose(ap_input,ap_end,ap_base,ap_first)\\nblock choose(ch_input:readbuf,ch_end:u64,ch_base:u64,ch_first:u64)\\n  ch_zero:u64 = const() {\\\"value\\\":0}\\n  ch_auto:bool = compare.eq(ch_base,ch_zero)\\n  branch ch_auto autodetect(ch_input,ch_end,ch_first) prefix(ch_input,ch_end,ch_base,ch_first)\\nblock autodetect(au_input:readbuf,au_end:u64,au_first:u64)\\n  au_char:u64 = call(au_input,au_end,au_first) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  au_ascii_zero:u64 = const() {\\\"value\\\":48}\\n  au_leading_zero:bool = compare.eq(au_char,au_ascii_zero)\\n  branch au_leading_zero auto_prefix(au_input,au_end,au_first) decimal(au_first)\\nblock decimal(de_first:u64)\\n  de_base:u64 = const() {\\\"value\\\":10}\\n  jump encode(de_base,de_first)\\nblock auto_prefix(ax_input:readbuf,ax_end:u64,ax_first:u64)\\n  ax_one:u64 = const() {\\\"value\\\":1}\\n  ax_second:u64 = int.add.wrap(ax_first,ax_one)\\n  ax_char:u64 = call(ax_input,ax_end,ax_second) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  ax_lower_mask:u64 = const() {\\\"value\\\":32}\\n  ax_lower:u64 = bit.or(ax_char,ax_lower_mask)\\n  ax_x:u64 = const() {\\\"value\\\":120}\\n  ax_is_x:bool = compare.eq(ax_lower,ax_x)\\n  branch ax_is_x auto_digit(ax_input,ax_end,ax_first) octal(ax_first)\\nblock auto_digit(axd_input:readbuf,axd_end:u64,axd_first:u64)\\n  axd_two:u64 = const() {\\\"value\\\":2}\\n  axd_third:u64 = int.add.wrap(axd_first,axd_two)\\n  axd_char:u64 = call(axd_input,axd_end,axd_third) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  axd_digit:u64 = call(axd_char) {\\\"function\\\":\\\"kstrtoull_v1_digit\\\"}\\n  axd_limit:u64 = const() {\\\"value\\\":16}\\n  axd_valid:bool = compare.lt(axd_digit,axd_limit)\\n  branch axd_valid hexadecimal(axd_input,axd_end,axd_first) octal(axd_first)\\nblock hexadecimal(he_input:readbuf,he_end:u64,he_first:u64)\\n  he_base:u64 = const() {\\\"value\\\":16}\\n  jump prefix(he_input,he_end,he_base,he_first)\\nblock octal(oc_first:u64)\\n  oc_base:u64 = const() {\\\"value\\\":8}\\n  jump encode(oc_base,oc_first)\\nblock prefix(pr_input:readbuf,pr_end:u64,pr_base:u64,pr_first:u64)\\n  pr_sixteen:u64 = const() {\\\"value\\\":16}\\n  pr_hex:bool = compare.eq(pr_base,pr_sixteen)\\n  branch pr_hex prefix_zero(pr_input,pr_end,pr_base,pr_first) encode(pr_base,pr_first)\\nblock prefix_zero(pz_input:readbuf,pz_end:u64,pz_base:u64,pz_first:u64)\\n  pz_char:u64 = call(pz_input,pz_end,pz_first) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  pz_zero:u64 = const() {\\\"value\\\":48}\\n  pz_match:bool = compare.eq(pz_char,pz_zero)\\n  branch pz_match prefix_x(pz_input,pz_end,pz_base,pz_first) encode(pz_base,pz_first)\\nblock prefix_x(px_input:readbuf,px_end:u64,px_base:u64,px_first:u64)\\n  px_one:u64 = const() {\\\"value\\\":1}\\n  px_second:u64 = int.add.wrap(px_first,px_one)\\n  px_char:u64 = call(px_input,px_end,px_second) {\\\"function\\\":\\\"kstrtoull_v1_at\\\"}\\n  px_mask:u64 = const() {\\\"value\\\":32}\\n  px_lower:u64 = bit.or(px_char,px_mask)\\n  px_x:u64 = const() {\\\"value\\\":120}\\n  px_match:bool = compare.eq(px_lower,px_x)\\n  branch px_match skip_prefix(px_base,px_first) encode(px_base,px_first)\\nblock skip_prefix(sp_base:u64,sp_first:u64)\\n  sp_two:u64 = const() {\\\"value\\\":2}\\n  sp_next:u64 = int.add.wrap(sp_first,sp_two)\\n  jump encode(sp_base,sp_next)\\nblock encode(en_base:u64,en_first:u64)\\n  en_shift:u64 = const() {\\\"value\\\":8}\\n  en_shifted:u64 = int.shl.checked(en_first,en_shift)\\n  en_result:u64 = bit.or(en_shifted,en_base)\\n  ret(en_result)\\nend\\n\"\n",
+        "position": 759
+      },
+      {
+        "count": 1,
+        "new": "\n\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\n\n\ndef identity(data):\n    require(type(data) is bytes, \"raw complete bytes\")\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n\n\ndef read_pin(row):\n    path = ROOT / row[\"path\"]\n    st = path.lstat()\n    require(stat.S_ISREG(st.st_mode) and (st.st_mode & 0o777) == row[\"mode\"],\n            \"regular pinned mode: \" + row[\"path\"])\n    data = path.read_bytes()\n    require(identity(data) == {key: row[key] for key in (\"bytes\", \"sha256\", \"git_blob\")},\n            \"complete pinned bytes: \" + row[\"path\"])\n    return data\n\n\ndef source_paths():\n    return tuple(ROOT / path for path in sorted(set(CORE_PATHS) | {r[\"path\"] for r in PINS}))\n\n\ndef derive_source():\n    return PUBLIC_SOURCE.encode(\"ascii\")\n\n\ndef abi_contract():\n    return json.loads(ABI_BYTES)\n\n\ndef lexical_counts(source):\n    text = source.decode(\"ascii\")\n    require(text.endswith(\"\\n\") and \"\\n\\n\" not in text, \"exact HIA line grammar\")\n    functions = {}\n    active = None\n    for line in text.splitlines():\n        if line.startswith(\"fn \"):\n            require(active is None, \"closed function\")\n            active = re.fullmatch(r\"fn ([A-Za-z_][A-Za-z_0-9]*)\\(.*\", line).group(1)\n            require(active not in functions, \"unique function\")\n            functions[active] = set()\n        elif line == \"end\":\n            require(active is not None, \"matched end\")\n            active = None\n        elif line.startswith(\"block \"):\n            require(active is not None, \"block belongs to function\")\n            fields = line[line.index(\"(\") + 1:-1]\n            names = [item.split(\":\")[0] for item in fields.split(\",\")] if fields else []\n            require(len(names) == len(set(names)), \"unique block names\")\n            require(functions[active].isdisjoint(names), \"function-wide block SSA\")\n            functions[active].update(names)\n        else:\n            match = re.match(r\"  ([A-Za-z_][A-Za-z_0-9]*):(?:u64|usize|u8|bool) = \", line)\n            if match:\n                require(active is not None and match.group(1) not in functions[active],\n                        \"function-wide instruction SSA\")\n                functions[active].add(match.group(1))\n    require(active is None and tuple(functions) == (EXPORT,), \"exact one-function scope\")\n    counts = {\"functions\": len(functions),\n              \"blocks\": sum(line.startswith(\"block \") for line in text.splitlines()),\n              \"instructions\": sum(line.startswith(\"  \") for line in text.splitlines())}\n    require(counts == {\"functions\": 1, \"blocks\": 18, \"instructions\": 65},\n            \"complete source counts\")\n    return counts\n\n\ndef check():\n    for row in PINS:\n        read_pin(row)\n    lock = (ROOT / LINUX_LOCK).read_bytes()\n    require(lock == LINUX_LOCK_BYTES.encode(\"ascii\"), \"whole Linux lock\")\n    data = (ROOT / SOURCE).read_bytes()\n    require(data == derive_source(), \"exact generated HIA\")\n    counts = lexical_counts(data)\n    contract = abi_contract()\n    require(contract[\"source_identity\"] == identity(data), \"HIA identity in ABI\")\n    require(contract[\"source_counts\"] == counts, \"ABI source counts\")\n    require((ROOT / ABI).read_bytes() == ABI_BYTES.encode(\"ascii\"), \"exact generated ABI\")\n    compiler = json.loads(read_pin(next(r for r in PINS if r[\"path\"].endswith(\"hia-link-disjoint-toolchain-lock.json\"))))\n    require(compiler[\"profile\"] == contract[\"profile\"] and not compiler[\"alloc_allowed_in_link_profile\"],\n            \"original ordinary Disjoint profile\")\n    require(all(counts[key] <= compiler[\"link_payload_limits\"][key]\n                for key in (\"functions\", \"blocks\", \"instructions\")), \"original payload limits\")\n    return {\"status\": \"PASS\", \"source\": identity(data), \"counts\": counts,\n            \"function_wide_ssa_unique\": True, \"pinned_data_files\": len(PINS),\n            \"compiler_invocations\": 0, \"decoder_invocations\": 0, \"gate_calls\": 0,\n            \"native_loads\": 0, \"native_calls\": 0, \"guest_executions\": 0}\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--write\", action=\"store_true\")\n    args = parser.parse_args()\n    if args.write:\n        for row in PINS:\n            read_pin(row)\n        require((ROOT / LINUX_LOCK).read_bytes() == LINUX_LOCK_BYTES.encode(\"ascii\"),\n                \"locked selected Linux files\")\n        for relative, data in ((SOURCE, derive_source()), (ABI, ABI_BYTES.encode(\"ascii\"))):\n            path = ROOT / relative\n            path.parent.mkdir(parents=True, exist_ok=True)\n            path.write_bytes(data)\n            path.chmod(0o644)\n    print(json.dumps(check(), sort_keys=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "old": "\n\ndef require(condition, message):\n    if not condition:\n        raise ValueError(message)\n\n\ndef identity(data):\n    require(type(data) is bytes, \"raw complete bytes\")\n    return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n\n\ndef read_pin(row):\n    path = ROOT / row[\"path\"]\n    st = path.lstat()\n    require(stat.S_ISREG(st.st_mode) and (st.st_mode & 0o777) == row[\"mode\"],\n            \"regular pinned mode: \" + row[\"path\"])\n    data = path.read_bytes()\n    require(identity(data) == {key: row[key] for key in (\"bytes\", \"sha256\", \"git_blob\")},\n            \"complete pinned bytes: \" + row[\"path\"])\n    return data\n\n\ndef source_paths():\n    return tuple(ROOT / path for path in sorted(set(CORE_PATHS) | {r[\"path\"] for r in PINS}))\n\n\ndef derive_source():\n    return PUBLIC_SOURCE.encode(\"ascii\")\n\n\ndef abi_contract():\n    return json.loads(ABI_BYTES)\n\n\ndef lexical_counts(source):\n    text = source.decode(\"ascii\")\n    require(text.endswith(\"\\n\") and \"\\n\\n\" not in text, \"exact HIA line grammar\")\n    functions = {}\n    active = None\n    for line in text.splitlines():\n        if line.startswith(\"fn \"):\n            require(active is None, \"closed function\")\n            active = re.fullmatch(r\"fn ([A-Za-z_][A-Za-z_0-9]*)\\(.*\", line).group(1)\n            require(active not in functions, \"unique function\")\n            functions[active] = set()\n        elif line == \"end\":\n            require(active is not None, \"matched end\")\n            active = None\n        elif line.startswith(\"block \"):\n            require(active is not None, \"block belongs to function\")\n            fields = line[line.index(\"(\") + 1:-1]\n            names = [item.split(\":\")[0] for item in fields.split(\",\")] if fields else []\n            require(len(names) == len(set(names)), \"unique block names\")\n            require(functions[active].isdisjoint(names), \"function-wide block SSA\")\n            functions[active].update(names)\n        else:\n            match = re.match(r\"  ([A-Za-z_][A-Za-z_0-9]*):(?:u64|usize|u8|bool) = \", line)\n            if match:\n                require(active is not None and match.group(1) not in functions[active],\n                        \"function-wide instruction SSA\")\n                functions[active].add(match.group(1))\n    require(active is None and tuple(functions) == (\n        EXPORT, \"kstrtoull_v1_nul\", \"kstrtoull_v1_at\",\n        \"kstrtoull_v1_digit\", \"kstrtoull_v1_radix\"), \"exact five-function scope\")\n    counts = {\"functions\": len(functions),\n              \"blocks\": sum(line.startswith(\"block \") for line in text.splitlines()),\n              \"instructions\": sum(line.startswith(\"  \") for line in text.splitlines())}\n    require(counts == {\"functions\": 5, \"blocks\": 48, \"instructions\": 217},\n            \"complete source counts\")\n    return counts\n\n\ndef check():\n    for row in PINS:\n        read_pin(row)\n    lock = (ROOT / LINUX_LOCK).read_bytes()\n    require(lock == LINUX_LOCK_BYTES.encode(\"ascii\"), \"whole Linux lock\")\n    data = (ROOT / SOURCE).read_bytes()\n    require(data == derive_source(), \"exact generated HIA\")\n    counts = lexical_counts(data)\n    contract = abi_contract()\n    require(contract[\"source_identity\"] == identity(data), \"HIA identity in ABI\")\n    require(contract[\"source_counts\"] == counts, \"ABI source counts\")\n    require((ROOT / ABI).read_bytes() == ABI_BYTES.encode(\"ascii\"), \"exact generated ABI\")\n    compiler = json.loads(read_pin(next(r for r in PINS if r[\"path\"].endswith(\"hia-link-disjoint-toolchain-lock.json\"))))\n    require(compiler[\"profile\"] == contract[\"profile\"] and not compiler[\"alloc_allowed_in_link_profile\"],\n            \"original ordinary Disjoint profile\")\n    require(all(counts[key] <= compiler[\"link_payload_limits\"][key]\n                for key in (\"functions\", \"blocks\", \"instructions\")), \"original payload limits\")\n    return {\"status\": \"PASS\", \"source\": identity(data), \"counts\": counts,\n            \"function_wide_ssa_unique\": True, \"pinned_data_files\": len(PINS),\n            \"compiler_invocations\": 0, \"decoder_invocations\": 0, \"gate_calls\": 0,\n            \"native_loads\": 0, \"native_calls\": 0, \"guest_executions\": 0}\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--write\", action=\"store_true\")\n    args = parser.parse_args()\n    if args.write:\n        for row in PINS:\n            read_pin(row)\n        require((ROOT / LINUX_LOCK).read_bytes() == LINUX_LOCK_BYTES.encode(\"ascii\"),\n                \"locked selected Linux files\")\n        for relative, data in ((SOURCE, derive_source()), (ABI, ABI_BYTES.encode(\"ascii\"))):\n            path = ROOT / relative\n            path.parent.mkdir(parents=True, exist_ok=True)\n            path.write_bytes(data)\n            path.chmod(0o644)\n    print(json.dumps(check(), sort_keys=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "position": 16193
+      }
+    ],
+    "full_forward_equal": true,
+    "full_inverse_equal": true,
+    "parent": {
+      "bytes": 39747,
+      "git_blob": "a4cde2b133f6e265a4b32ed4c59a50c8d310920b",
+      "sha256": "12cd986bf016779152b3b55e2b1521adc2eb7275645bde3f3d6bf86109b9ff7e"
+    }
+  },
+  "schema": "heptakernel.linux-kstrtobool-v1-whole-source-inverse.v1",
+  "source_static": {
+    "acyclic": true,
+    "all_blocks_reachable": true,
+    "declared_interpreter_fuel": {
+      "blocks": 32,
+      "instructions": 128
+    },
+    "edges": [
+      {
+        "from": "start",
+        "to": "check_capture"
+      },
+      {
+        "from": "start",
+        "to": "invalid"
+      },
+      {
+        "from": "check_capture",
+        "to": "first"
+      },
+      {
+        "from": "check_capture",
+        "to": "invalid"
+      },
+      {
+        "from": "first",
+        "to": "true_result"
+      },
+      {
+        "from": "first",
+        "to": "digit_zero"
+      },
+      {
+        "from": "digit_zero",
+        "to": "false_result"
+      },
+      {
+        "from": "digit_zero",
+        "to": "fold"
+      },
+      {
+        "from": "fold",
+        "to": "true_result"
+      },
+      {
+        "from": "fold",
+        "to": "check_y"
+      },
+      {
+        "from": "check_y",
+        "to": "true_result"
+      },
+      {
+        "from": "check_y",
+        "to": "check_t"
+      },
+      {
+        "from": "check_t",
+        "to": "true_result"
+      },
+      {
+        "from": "check_t",
+        "to": "check_d"
+      },
+      {
+        "from": "check_d",
+        "to": "false_result"
+      },
+      {
+        "from": "check_d",
+        "to": "check_n"
+      },
+      {
+        "from": "check_n",
+        "to": "false_result"
+      },
+      {
+        "from": "check_n",
+        "to": "check_f"
+      },
+      {
+        "from": "check_f",
+        "to": "false_result"
+      },
+      {
+        "from": "check_f",
+        "to": "check_o"
+      },
+      {
+        "from": "check_o",
+        "to": "second_extent"
+      },
+      {
+        "from": "check_o",
+        "to": "invalid"
+      },
+      {
+        "from": "second_extent",
+        "to": "second"
+      },
+      {
+        "from": "second_extent",
+        "to": "invalid"
+      },
+      {
+        "from": "second",
+        "to": "true_result"
+      },
+      {
+        "from": "second",
+        "to": "check_second_f"
+      },
+      {
+        "from": "check_second_f",
+        "to": "false_result"
+      },
+      {
+        "from": "check_second_f",
+        "to": "invalid"
+      },
+      {
+        "from": "true_result",
+        "to": "publish"
+      },
+      {
+        "from": "false_result",
+        "to": "publish"
+      }
+    ],
+    "longest_complete_path": {
+      "blocks": 16,
+      "instructions": 61
+    },
+    "project_functions_executed": 0,
+    "source_blocks": 18,
+    "source_functions": 1,
+    "source_instructions": 65,
+    "status": "STATIC_TEXT_BINDINGS_AND_CFG_CHECKED",
+    "whole_function_unique_values": 86
+  },
+  "status": "PURE_TEXT_FORWARD_INVERSE_EQUAL_NO_PROJECT_EXECUTION",
+  "vm": {
+    "candidate": {
+      "bytes": 17464,
+      "git_blob": "64b8419728d498a6788b06e7b69e4628c4fecb22",
+      "sha256": "33c6797c64b15e664d625333018b708b13d19b5b71b30fdb0f56aeb0717434c5"
+    },
+    "edits": [
+      {
+        "count": 1,
+        "new": "\"\"\"Typed interpreter of actual kstrtobool HIA; no native code or table oracle.\"\"\"",
+        "old": "\"\"\"Typed interpreter of bounded kstrtoull HIA source; no native code or parser oracle.\"\"\"",
+        "position": 23
+      },
+      {
+        "count": 1,
+        "new": "MASK = (1 << 64) - 1\nEXPORT = \"native_linux_kstrtobool_v1\"\nNAME = r\"[A-Za-z_][A-Za-z_0-9]*\"\nLIMITS = {\"u64\": MASK, \"usize\": MASK, \"u8\": 255, \"bool\": 1}\nSIGNATURES = {EXPORT: ((\"readbuf\", \"mutbuf\"), (\"read\", \"write\", \"trap\"))}\nINSTRUCTION_FUEL = {EXPORT: 128}\nBLOCK_FUEL = {EXPORT: 32}\nCOUNTERS = {\"parses\": 0, \"calls\": 0, \"returns\": 0, \"instructions\": 0,\n            \"blocks\": 0, \"internal_calls\": 0, \"loads\": 0, \"stores\": 0}\n",
+        "old": "MASK = (1 << 64) - 1\nEXPORT = \"native_linux_kstrtoull_v1\"\nNUL = \"kstrtoull_v1_nul\"\nAT = \"kstrtoull_v1_at\"\nDIGIT = \"kstrtoull_v1_digit\"\nRADIX = \"kstrtoull_v1_radix\"\nNAME = r\"[A-Za-z_][A-Za-z_0-9]*\"\nLIMITS = {\"u64\": MASK, \"usize\": MASK, \"u8\": 255, \"bool\": 1}\nSIGNATURES = {\n    EXPORT: ((\"readbuf\", \"u64\", \"mutbuf\"), (\"read\", \"write\", \"trap\")),\n    NUL: ((\"readbuf\",), (\"read\", \"trap\")),\n    AT: ((\"readbuf\", \"u64\", \"u64\"), (\"read\", \"trap\")),\n    DIGIT: ((\"u64\",), ()),\n    RADIX: ((\"readbuf\", \"u64\", \"u64\"), (\"read\", \"trap\")),\n}\nINSTRUCTION_FUEL = {EXPORT: 500000, NUL: 60000, AT: 16, DIGIT: 20, RADIX: 200}\nBLOCK_FUEL = {EXPORT: 100000, NUL: 20000, AT: 3, DIGIT: 5, RADIX: 32}\nCOUNTERS = {\"parses\": 0, \"calls\": 0, \"returns\": 0, \"instructions\": 0,\n            \"blocks\": 0, \"internal_calls\": 0, \"loads\": 0, \"stores\": 0}\n",
+        "position": 128
+      },
+      {
+        "count": 1,
+        "new": "0 < len(source) <= 16384",
+        "old": "0 < len(source) <= 32768",
+        "position": 1582
+      },
+      {
+        "count": 1,
+        "new": "len(lines) <= 256",
+        "old": "len(lines) <= 512",
+        "position": 1705
+      },
+      {
+        "count": 1,
+        "new": "(EXPORT,)",
+        "old": "(EXPORT, NUL, AT, DIGIT, RADIX)",
+        "position": 3469
+      },
+      {
+        "count": 1,
+        "new": "1 <= len(blocks) <= 32",
+        "old": "1 <= len(blocks) <= 64",
+        "position": 3676
+      },
+      {
+        "count": 1,
+        "new": "1 <= len(block[\"lines\"]) <= 16",
+        "old": "1 <= len(block[\"lines\"]) <= 82",
+        "position": 4202
+      },
+      {
+        "count": 1,
+        "new": "require(calls == {EXPORT: set()}, \"exact one-function call-free graph\")",
+        "old": "require(calls == {EXPORT: {NUL, RADIX, AT, DIGIT}, NUL: set(), AT: set(),\n                      DIGIT: set(), RADIX: {AT, DIGIT}}, \"exact five-function acyclic local call graph\")",
+        "position": 10608
+      },
+      {
+        "count": 1,
+        "new": "supplied_args[0].obj is not supplied_args[1].obj",
+        "old": "supplied_args[0].obj is not supplied_args[2].obj",
+        "position": 11890
+      },
+      {
+        "count": 1,
+        "new": "\"block_visits\": {}, \"active_frames_max\": 0",
+        "old": "\"block_visits\": {}, \"digit_states\": [], \"active_frames_max\": 0",
+        "position": 12363
+      },
+      {
+        "count": 1,
+        "new": "require(depth == 0 and name in program, \"single-frame call-free execution\")",
+        "old": "require(depth <= 2 and name in program, \"three-frame local call bound\")",
+        "position": 12454
+      },
+      {
+        "count": 1,
+        "new": "",
+        "old": "            if trace and name == EXPORT and label == \"digit_loop\":\n                context[\"digit_states\"].append({\n                    key: scope[key] for key in\n                    (\"dl_end\", \"dl_radix\", \"dl_first\", \"dl_index\", \"dl_value\", \"dl_overflow\")\n                })\n",
+        "position": 13318
+      }
+    ],
+    "full_forward_equal": true,
+    "full_inverse_equal": true,
+    "parent": {
+      "bytes": 18285,
+      "git_blob": "62f83a92a418104e354504fdd6a48ee9caddffc3",
+      "sha256": "8306afd641b764dc4e60ef1a5d5e84fff49334a5f74d66c60070f4ae6693f654"
+    },
+    "project_execution": 0
+  },
+  "whole_functions": [
+    {
+      "after": {
+        "bytes": 91,
+        "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+        "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+      },
+      "before": {
+        "bytes": 91,
+        "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+        "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+      },
+      "entire_text_equal": true,
+      "module": "typed_vm",
+      "name": "require"
+    },
+    {
+      "after": {
+        "bytes": 285,
+        "git_blob": "03cc454954ceb9d1da48d8774dcda9f4e2bf2eb3",
+        "sha256": "6db04893357354fd173c55a811e67448346ee2df82a377677bd5661f759a1083"
+      },
+      "before": {
+        "bytes": 285,
+        "git_blob": "03cc454954ceb9d1da48d8774dcda9f4e2bf2eb3",
+        "sha256": "6db04893357354fd173c55a811e67448346ee2df82a377677bd5661f759a1083"
+      },
+      "entire_text_equal": true,
+      "module": "typed_vm",
+      "name": "annotation"
+    },
+    {
+      "after": {
+        "bytes": 392,
+        "git_blob": "8c3310fc917fd1ad06190b8ed1893aebf301dee9",
+        "sha256": "f1565848c0361b8975136f7347a4d107e486a14c9e4e1bac24e5143d2e2a2bad"
+      },
+      "before": {
+        "bytes": 392,
+        "git_blob": "8c3310fc917fd1ad06190b8ed1893aebf301dee9",
+        "sha256": "f1565848c0361b8975136f7347a4d107e486a14c9e4e1bac24e5143d2e2a2bad"
+      },
+      "entire_text_equal": true,
+      "module": "typed_vm",
+      "name": "parameters"
+    },
+    {
+      "after": {
+        "bytes": 175,
+        "git_blob": "cce64d3564d28b753eaf48bd52802f939a6b9fcc",
+        "sha256": "34ab5e366f0ffb3cb7990f279f6e1288d8315bf26dd644bd2db50dac62c3b3f4"
+      },
+      "before": {
+        "bytes": 175,
+        "git_blob": "cce64d3564d28b753eaf48bd52802f939a6b9fcc",
+        "sha256": "34ab5e366f0ffb3cb7990f279f6e1288d8315bf26dd644bd2db50dac62c3b3f4"
+      },
+      "entire_text_equal": true,
+      "module": "typed_vm",
+      "name": "arguments"
+    },
+    {
+      "after": {
+        "bytes": 9204,
+        "git_blob": "08b49a2ed2c2fe4db89bf0d9ad13260428995aa8",
+        "sha256": "a0982f2f2add1820535f21e5af7a1497aa9ba8a534ca12b4cf7b0474f8882b26"
+      },
+      "before": {
+        "bytes": 9333,
+        "git_blob": "29855e8728c2155c7c267c2877c8b661c67498fd",
+        "sha256": "3a7d6438a0404bd7b60ce3e038f30bd8bd880b5ceb6e13deb0410c636299c867"
+      },
+      "entire_text_equal": false,
+      "module": "typed_vm",
+      "name": "parse"
+    },
+    {
+      "after": {
+        "bytes": 473,
+        "git_blob": "35837087176e492d8c937e626d786494847d0cce",
+        "sha256": "e2cca233a597f9b784969a4e9ea608f1d660468cd87432e09f7eb68fd45510ef"
+      },
+      "before": {
+        "bytes": 473,
+        "git_blob": "35837087176e492d8c937e626d786494847d0cce",
+        "sha256": "e2cca233a597f9b784969a4e9ea608f1d660468cd87432e09f7eb68fd45510ef"
+      },
+      "entire_text_equal": true,
+      "module": "typed_vm",
+      "name": "checked_value"
+    },
+    {
+      "after": {
+        "bytes": 6288,
+        "git_blob": "46221260a6130697a65f3e1fd09521285bd72977",
+        "sha256": "74b0c7abbefbdf454c037255502e5fc1427ab48504724955c843492e3cfe1b10"
+      },
+      "before": {
+        "bytes": 6580,
+        "git_blob": "62d0c8471401fedf2f83c104505fbfbaf403642d",
+        "sha256": "aa1ab5e4721b3a6fd5ece6ca9d41c1eb3f23279d1b069a3725140a6c3a00f650"
+      },
+      "entire_text_equal": false,
+      "module": "typed_vm",
+      "name": "run"
+    },
+    {
+      "after": {
+        "bytes": 91,
+        "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+        "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+      },
+      "before": {
+        "bytes": 91,
+        "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+        "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "require"
+    },
+    {
+      "after": {
+        "bytes": 254,
+        "git_blob": "bda128760064b621e30cf92a19ed8088acc20776",
+        "sha256": "4d7b5c84e0904d198d89ae58df6e9ec5ad048a96cf09544477a10752a3f49565"
+      },
+      "before": {
+        "bytes": 254,
+        "git_blob": "bda128760064b621e30cf92a19ed8088acc20776",
+        "sha256": "4d7b5c84e0904d198d89ae58df6e9ec5ad048a96cf09544477a10752a3f49565"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "identity"
+    },
+    {
+      "after": {
+        "bytes": 390,
+        "git_blob": "824a366813beb22e820832b17a366cd8047df165",
+        "sha256": "7126ef4e0d47a9c2ab1c6435d7a98f907ec91e5d5271daf1d6433a07368b5463"
+      },
+      "before": {
+        "bytes": 390,
+        "git_blob": "824a366813beb22e820832b17a366cd8047df165",
+        "sha256": "7126ef4e0d47a9c2ab1c6435d7a98f907ec91e5d5271daf1d6433a07368b5463"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "read_pin"
+    },
+    {
+      "after": {
+        "bytes": 116,
+        "git_blob": "d9770ed5f8583983374c201d24c2605f171de198",
+        "sha256": "7ea13c030205a057dfc3350cd6fa3dd974afad0f83a7652be02af15253d61d56"
+      },
+      "before": {
+        "bytes": 116,
+        "git_blob": "d9770ed5f8583983374c201d24c2605f171de198",
+        "sha256": "7ea13c030205a057dfc3350cd6fa3dd974afad0f83a7652be02af15253d61d56"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "source_paths"
+    },
+    {
+      "after": {
+        "bytes": 64,
+        "git_blob": "678248dd055888ec4699d43fe327433636c9be21",
+        "sha256": "37f90ae64095e29c76facffd2a9b5cc3e5b6363c8a19d9411b31b33396b0897f"
+      },
+      "before": {
+        "bytes": 64,
+        "git_blob": "678248dd055888ec4699d43fe327433636c9be21",
+        "sha256": "37f90ae64095e29c76facffd2a9b5cc3e5b6363c8a19d9411b31b33396b0897f"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "derive_source"
+    },
+    {
+      "after": {
+        "bytes": 55,
+        "git_blob": "b4361cfdd59033ae27ca457b94d5ddf17826a43f",
+        "sha256": "61c9fd30379e645f18ca95d91503e9707c7c004ec352810a340c9202a5727547"
+      },
+      "before": {
+        "bytes": 55,
+        "git_blob": "b4361cfdd59033ae27ca457b94d5ddf17826a43f",
+        "sha256": "61c9fd30379e645f18ca95d91503e9707c7c004ec352810a340c9202a5727547"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "abi_contract"
+    },
+    {
+      "after": {
+        "bytes": 1816,
+        "git_blob": "9bf6e7ffdb9fde5bde39373a438d6e00bf0329df",
+        "sha256": "edfc129d5c3110bfafcaf2754f183d2ca75720388fab306cff0b034c58f1f815"
+      },
+      "before": {
+        "bytes": 1917,
+        "git_blob": "dbc89e89a2eafc8f1a9425de210ee11a086aff85",
+        "sha256": "175b313e0093e63e0e564d5350cda6df83ed9ace1fd08a4464122d92ad3b60dd"
+      },
+      "entire_text_equal": false,
+      "module": "author",
+      "name": "lexical_counts"
+    },
+    {
+      "after": {
+        "bytes": 1332,
+        "git_blob": "7f72554bdd7711589c0211eb85c84116e84344ee",
+        "sha256": "8d3854b1c3c6be63c818e8762c480d1d5a606a7e0596e04f42cf5effcbf7c8eb"
+      },
+      "before": {
+        "bytes": 1332,
+        "git_blob": "7f72554bdd7711589c0211eb85c84116e84344ee",
+        "sha256": "8d3854b1c3c6be63c818e8762c480d1d5a606a7e0596e04f42cf5effcbf7c8eb"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "check"
+    },
+    {
+      "after": {
+        "bytes": 699,
+        "git_blob": "51efa81dc887b3cb4f49296e4586c511d44f11f3",
+        "sha256": "5ece81e7ccca2acb7f0c7b14f4aa645a18ad382c9433efb64fe05a747461b267"
+      },
+      "before": {
+        "bytes": 699,
+        "git_blob": "51efa81dc887b3cb4f49296e4586c511d44f11f3",
+        "sha256": "5ece81e7ccca2acb7f0c7b14f4aa645a18ad382c9433efb64fe05a747461b267"
+      },
+      "entire_text_equal": true,
+      "module": "author",
+      "name": "main"
+    }
+  ]
+}

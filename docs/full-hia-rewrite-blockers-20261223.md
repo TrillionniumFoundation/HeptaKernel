@@ -631,6 +631,14 @@ records the fourteen actual-data consistency checks. The inventory has no
 `lib` family row; this component is recorded here without assigning it to
 an unrelated subsystem or changing a whole-system gate.
 
+## Boolean prefix conversion: 16 source controls passed
+
+The pinned Linux `lib/kstrtox.c:kstrtobool` helper now has a [complete HIA source component and original verification record](../validation/native-linux-kstrtobool-v1-20261223/source-r1/README.md). Its one function contains 18 blocks and 65 instructions with 86 function-global SSA values. It preserves Linux's accepted true/false prefixes, ignores the unused suffix, checks the exact one-byte output before input access, and leaves complete input/output roots unchanged on failure.
+
+The original 16 controls all passed with 19 unchanged inputs and five loaded project modules. They retained 66,052 corpus observations, 440 literal-offset observations, 6,610 properties, 24 actual HIA mutants, 18 parser refusals and 28 Python/observer/pin refusals. The 73,152 interpreter calls and 73,148 normal returns preserve four intentional exceptional executions; their [counter attribution](../validation/native-linux-kstrtobool-v1-20261223/source-r1/counter-attribution.json) identifies three unsafe mutants and one insufficient-fuel refusal. No compiler, native code or guest ran in this source phase.
+
+This delivery adds 18 component/source-data paths and retains the existing Disjoint compiler lock. All 12 original durable process files, complete stdout/stderr and the two reports are preserved. Three small original JSONL streams totaling 98,086 bytes are archived in full. Three larger streams totaling 123,957,719 bytes remain at their recorded host paths with fresh complete-file identities; their body archival is pending. The [root final review](../validation/native-linux-kstrtobool-v1-20261223/source-r1/root-final-review.json) records 19 checks against original evidence. Native build and execution remain the next phase. Existing family and whole-system gate statuses are unchanged.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
