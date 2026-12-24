@@ -24,6 +24,100 @@ FORBIDDEN = {"subprocess.Popen", "os.system", "os.posix_spawn", "os.posix_spawnp
              "os.exec", "os.fork", "os.forkpty", "pty.spawn",
              "ctypes.dlopen", "ctypes.dlsym", "ctypes.call_function"}
 COMPONENTS = {
+  "kstrtoll": {
+    "tests": [
+      [
+        "tests/test_linux_kstrtoll_v1.py",
+        "Controls",
+        19
+      ]
+    ],
+    "expected_vectors": 12764,
+    "text_module": "linux_kstrtoll_v1_text",
+    "evidence_env": None,
+    "evidence_kind": "kstr_conversions_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-kstrtoll-v1-abi.json",
+      "compatibility/native-linux-kstrtoll-v1-linux-source-lock.json",
+      "src/linux_kstrtoll_v1.hepta",
+      "tests/fixtures/linux_kstrtoll_v1/hia-parent.hepta.txt",
+      "tests/fixtures/linux_kstrtoll_v1/typed-parent.py.txt",
+      "tests/linux_kstrtoll_v1_cases.py",
+      "tests/linux_kstrtoll_v1_reference.py",
+      "tests/linux_kstrtoll_v1_text.py",
+      "tests/linux_reference/kstrtoll_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/kstrtoll_locked/include/linux/args.h",
+      "tests/linux_reference/kstrtoll_locked/include/linux/ctype.h",
+      "tests/linux_reference/kstrtoll_locked/include/linux/errno.h",
+      "tests/linux_reference/kstrtoll_locked/include/linux/kstrtox.h",
+      "tests/linux_reference/kstrtoll_locked/include/linux/overflow.h",
+      "tests/linux_reference/kstrtoll_locked/include/linux/types.h",
+      "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/errno-base.h",
+      "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/errno.h",
+      "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/types.h",
+      "tests/linux_reference/kstrtoll_locked/include/uapi/linux/errno.h",
+      "tests/linux_reference/kstrtoll_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/kstrtoll_locked/lib/ctype.c",
+      "tests/linux_reference/kstrtoll_locked/lib/kstrtox.c",
+      "tests/linux_reference/kstrtoll_locked/lib/kstrtox.h",
+      "tests/linux_reference/kstrtoll_locked/lib/test-kstrtox.c",
+      "tests/test_linux_kstrtoll_v1.py",
+      "tools/author_linux_kstrtoll_v1.py"
+    ],
+    "expected_tests": 19,
+    "source_commit": "fcb6944cc3db143cd5380722760fc877704ba921"
+  },
+  "kstrto32": {
+    "tests": [
+      [
+        "tests/test_linux_kstrto32_v1.py",
+        "Controls",
+        22
+      ]
+    ],
+    "expected_vectors": 18670,
+    "text_module": "linux_kstrto32_v1_text",
+    "evidence_env": None,
+    "evidence_kind": "kstr_conversions_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-kstrto32-v1-abi.json",
+      "compatibility/native-linux-kstrto32-v1-linux-source-lock.json",
+      "src/linux_kstrto32_v1.hepta",
+      "tests/fixtures/linux_kstrto32_v1/signed-hia-parent.hepta.txt",
+      "tests/fixtures/linux_kstrto32_v1/typed-parent.py.txt",
+      "tests/fixtures/linux_kstrto32_v1/unsigned-hia-parent.hepta.txt",
+      "tests/linux_kstrto32_v1_cases.py",
+      "tests/linux_kstrto32_v1_reference.py",
+      "tests/linux_kstrto32_v1_text.py",
+      "tests/linux_reference/kstrto32_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/kstrto32_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/kstrto32_locked/include/linux/args.h",
+      "tests/linux_reference/kstrto32_locked/include/linux/ctype.h",
+      "tests/linux_reference/kstrto32_locked/include/linux/errno.h",
+      "tests/linux_reference/kstrto32_locked/include/linux/kstrtox.h",
+      "tests/linux_reference/kstrto32_locked/include/linux/overflow.h",
+      "tests/linux_reference/kstrto32_locked/include/linux/types.h",
+      "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno-base.h",
+      "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno.h",
+      "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/types.h",
+      "tests/linux_reference/kstrto32_locked/include/uapi/linux/errno.h",
+      "tests/linux_reference/kstrto32_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/kstrto32_locked/lib/ctype.c",
+      "tests/linux_reference/kstrto32_locked/lib/kstrtox.c",
+      "tests/linux_reference/kstrto32_locked/lib/kstrtox.h",
+      "tests/linux_reference/kstrto32_locked/lib/test-kstrtox.c",
+      "tests/test_linux_kstrto32_v1.py",
+      "tools/author_linux_kstrto32_v1.py"
+    ],
+    "expected_tests": 22,
+    "source_commit": "fcb6944cc3db143cd5380722760fc877704ba921"
+  },
   "kstrtoull": {
     "tests": [
       [
@@ -701,6 +795,354 @@ COMPONENTS = {
   }
 }
 SOURCE_PIN_TABLE = {
+  "compatibility/native-linux-kstrtoll-v1-abi.json": {
+    "bytes": 4207,
+    "sha256": "179d72f91d3caec3575453e9a3f1856985925530cece1876dd1b85558063be8d",
+    "git_blob": "1e5ef7bfdf5f42fb9a8ff4e5c72dc1085bbe4fe4",
+    "mode": 420
+  },
+  "compatibility/native-linux-kstrtoll-v1-linux-source-lock.json": {
+    "bytes": 9141,
+    "sha256": "b67ccb37ac8e8f6a03da56f24bd905f8eab53bc854d1dd7b020b8eb00276fe25",
+    "git_blob": "2bb6b22734628c1b279a81e0e563624573a47ad9",
+    "mode": 420
+  },
+  "src/linux_kstrtoll_v1.hepta": {
+    "bytes": 16300,
+    "sha256": "b0446946b982b4eeb04975e2a3ea5c2bd347157e1b075314232b725090a37259",
+    "git_blob": "11b607515db47e0d8a22a383c1922107e8e9b145",
+    "mode": 420
+  },
+  "tests/fixtures/linux_kstrtoll_v1/hia-parent.hepta.txt": {
+    "bytes": 14965,
+    "sha256": "7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88",
+    "git_blob": "a87252559eed7a75df1cb85fc1a9c509abd03924",
+    "mode": 420
+  },
+  "tests/fixtures/linux_kstrtoll_v1/typed-parent.py.txt": {
+    "bytes": 18285,
+    "sha256": "8306afd641b764dc4e60ef1a5d5e84fff49334a5f74d66c60070f4ae6693f654",
+    "git_blob": "62f83a92a418104e354504fdd6a48ee9caddffc3",
+    "mode": 420
+  },
+  "tests/linux_kstrtoll_v1_cases.py": {
+    "bytes": 8035,
+    "sha256": "ef8e1cf2312d0c9caf44741adb1684f707bfcb50b91da41bcc23a46f1365803b",
+    "git_blob": "a538af00260ddb5d9fc5537814192e853daf62ee",
+    "mode": 420
+  },
+  "tests/linux_kstrtoll_v1_reference.py": {
+    "bytes": 2623,
+    "sha256": "8f735d709591314fc61795be91d46e92c1383cd81523d72ec312033d3fe55a65",
+    "git_blob": "76e2d137e82284dd97f306d73319a28d56b656a6",
+    "mode": 420
+  },
+  "tests/linux_kstrtoll_v1_text.py": {
+    "bytes": 18279,
+    "sha256": "ddb45f13dc5e80c09ab6d3fc4dc5466079529ff3b24389faa418648c3778eb69",
+    "git_blob": "ded39232756db9f831060b54c5d5859d4e7cec0d",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/linux/args.h": {
+    "bytes": 1021,
+    "sha256": "7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd",
+    "git_blob": "0562dc51435e2dc1930f74ea435abd853f755cd6",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/linux/ctype.h": {
+    "bytes": 1912,
+    "sha256": "eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50",
+    "git_blob": "bc95aef2219cf43437acca25f190bdf50ee54c4c",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/linux/errno.h": {
+    "bytes": 1481,
+    "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6",
+    "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/linux/kstrtox.h": {
+    "bytes": 6840,
+    "sha256": "5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171",
+    "git_blob": "b41b9736886ff043f13bceb676e829603f128548",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/linux/overflow.h": {
+    "bytes": 20051,
+    "sha256": "2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d",
+    "git_blob": "a8cb6319b4fb7cffea42067464e4de817f8c3761",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/errno-base.h": {
+    "bytes": 1612,
+    "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c",
+    "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/errno.h": {
+    "bytes": 5826,
+    "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be",
+    "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/uapi/asm-generic/types.h": {
+    "bytes": 248,
+    "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+    "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/uapi/linux/errno.h": {
+    "bytes": 23,
+    "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261",
+    "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/lib/ctype.c": {
+    "bytes": 1426,
+    "sha256": "1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59",
+    "git_blob": "c819fe269eb2b6b60f9b70acf966307b50d45dc0",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/lib/kstrtox.c": {
+    "bytes": 14368,
+    "sha256": "b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8",
+    "git_blob": "bac1c057e1b0daade671176d252c0e4a1ae73c89",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/lib/kstrtox.h": {
+    "bytes": 833,
+    "sha256": "7af24f296c90d0fb561f5f8d5daa893e315042d16c21af71d79e0f03e3ee3a8c",
+    "git_blob": "73dee79fd8ed2ad72aaae8b9c27ec55054fd2e2b",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtoll_locked/lib/test-kstrtox.c": {
+    "bytes": 22514,
+    "sha256": "44205c2f6425abd66efe8f05354e2f5d6c9515722a97b10436d930b007a1b8ab",
+    "git_blob": "9255234752db0314ee34d730788636e79792ddb1",
+    "mode": 420
+  },
+  "tests/test_linux_kstrtoll_v1.py": {
+    "bytes": 68466,
+    "sha256": "0c597ec08fef9f8047267798af74aa8143b836444f83022e7fd594c317d6ff55",
+    "git_blob": "f041451cfe82f6b96180d3ebaa70b172dbda51e6",
+    "mode": 420
+  },
+  "tools/author_linux_kstrtoll_v1.py": {
+    "bytes": 42590,
+    "sha256": "ebe63cce1950cac063a978c55ecf14043576a3ba64fca017b01891ce09d80e33",
+    "git_blob": "f347194a7613a8ec2ec0704f6c9129625cc4fad7",
+    "mode": 420
+  },
+  "compatibility/native-linux-kstrto32-v1-abi.json": {
+    "bytes": 4938,
+    "sha256": "45483e5ceb3afbc64732fb53be185a511c5659661e3401aba1dea2e9eeb80f50",
+    "git_blob": "860a103d75e29546ada27d52e409179086be2722",
+    "mode": 420
+  },
+  "compatibility/native-linux-kstrto32-v1-linux-source-lock.json": {
+    "bytes": 10497,
+    "sha256": "735b76aa1af2ffd042061f8a7f83aeead117fdf31b63ea38d237c7ef3f4bd05f",
+    "git_blob": "91002b68b8e4b81d1fa0cf9eef77c8e171005a79",
+    "mode": 420
+  },
+  "src/linux_kstrto32_v1.hepta": {
+    "bytes": 27284,
+    "sha256": "7e05b6c07a0316929cd1c532125765bf76bf07378bc7c237001899567db3ea0e",
+    "git_blob": "5db1ee6459db9410976cb4618c34b3b6708d240f",
+    "mode": 420
+  },
+  "tests/fixtures/linux_kstrto32_v1/signed-hia-parent.hepta.txt": {
+    "bytes": 16300,
+    "sha256": "b0446946b982b4eeb04975e2a3ea5c2bd347157e1b075314232b725090a37259",
+    "git_blob": "11b607515db47e0d8a22a383c1922107e8e9b145",
+    "mode": 420
+  },
+  "tests/fixtures/linux_kstrto32_v1/typed-parent.py.txt": {
+    "bytes": 18279,
+    "sha256": "ddb45f13dc5e80c09ab6d3fc4dc5466079529ff3b24389faa418648c3778eb69",
+    "git_blob": "ded39232756db9f831060b54c5d5859d4e7cec0d",
+    "mode": 420
+  },
+  "tests/fixtures/linux_kstrto32_v1/unsigned-hia-parent.hepta.txt": {
+    "bytes": 14965,
+    "sha256": "7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88",
+    "git_blob": "a87252559eed7a75df1cb85fc1a9c509abd03924",
+    "mode": 420
+  },
+  "tests/linux_kstrto32_v1_cases.py": {
+    "bytes": 12494,
+    "sha256": "17b88217ad77146d64cd9d70b471ff7d47ff954ef369923ee4f882a921b29b0d",
+    "git_blob": "bc98f4e76a23825d9a14592a73882c6ba1097b1e",
+    "mode": 420
+  },
+  "tests/linux_kstrto32_v1_reference.py": {
+    "bytes": 3074,
+    "sha256": "102f7a1eafcf348d5cd8f50d46f48c621c7ce966cd174b5c47d93803564a715c",
+    "git_blob": "498f62dbfb6755e483900be4936e38c515cdede0",
+    "mode": 420
+  },
+  "tests/linux_kstrto32_v1_text.py": {
+    "bytes": 18938,
+    "sha256": "5beeafdeb64d0424117e5014a0ece62ec3898cd4b1ce309a628310f0a585e19e",
+    "git_blob": "4665d989e19b084eb3ff7979b57755acd52c75dd",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/linux/args.h": {
+    "bytes": 1021,
+    "sha256": "7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd",
+    "git_blob": "0562dc51435e2dc1930f74ea435abd853f755cd6",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/linux/ctype.h": {
+    "bytes": 1912,
+    "sha256": "eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50",
+    "git_blob": "bc95aef2219cf43437acca25f190bdf50ee54c4c",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/linux/errno.h": {
+    "bytes": 1481,
+    "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6",
+    "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/linux/kstrtox.h": {
+    "bytes": 6840,
+    "sha256": "5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171",
+    "git_blob": "b41b9736886ff043f13bceb676e829603f128548",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/linux/overflow.h": {
+    "bytes": 20051,
+    "sha256": "2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d",
+    "git_blob": "a8cb6319b4fb7cffea42067464e4de817f8c3761",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno-base.h": {
+    "bytes": 1612,
+    "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c",
+    "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno.h": {
+    "bytes": 5826,
+    "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be",
+    "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/types.h": {
+    "bytes": 248,
+    "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+    "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/uapi/linux/errno.h": {
+    "bytes": 23,
+    "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261",
+    "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/lib/ctype.c": {
+    "bytes": 1426,
+    "sha256": "1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59",
+    "git_blob": "c819fe269eb2b6b60f9b70acf966307b50d45dc0",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/lib/kstrtox.c": {
+    "bytes": 14368,
+    "sha256": "b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8",
+    "git_blob": "bac1c057e1b0daade671176d252c0e4a1ae73c89",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/lib/kstrtox.h": {
+    "bytes": 833,
+    "sha256": "7af24f296c90d0fb561f5f8d5daa893e315042d16c21af71d79e0f03e3ee3a8c",
+    "git_blob": "73dee79fd8ed2ad72aaae8b9c27ec55054fd2e2b",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrto32_locked/lib/test-kstrtox.c": {
+    "bytes": 22514,
+    "sha256": "44205c2f6425abd66efe8f05354e2f5d6c9515722a97b10436d930b007a1b8ab",
+    "git_blob": "9255234752db0314ee34d730788636e79792ddb1",
+    "mode": 420
+  },
+  "tests/test_linux_kstrto32_v1.py": {
+    "bytes": 164772,
+    "sha256": "ce4ee9c802aa6054dccc4f0135b171107fb932d04896abdeaedc479ac8e3f0c5",
+    "git_blob": "7c35df55f0b886b16dbb4799a3b1ff93e1486e4c",
+    "mode": 420
+  },
+  "tools/author_linux_kstrto32_v1.py": {
+    "bytes": 56779,
+    "sha256": "19babd6f6f396ae80c9771fa50f2a7fcad56b7280cf69dae0c24d8983f6ab1eb",
+    "git_blob": "1310ec2f5e1eeaac6f63810f1c6fe8f90ba2bab2",
+    "mode": 420
+  },
   "compatibility/native-linux-kstrtoull-v1-abi.json": {
     "bytes": 3448,
     "sha256": "85f117cdb4a04e3eab98f3b3d66cf8543bd388e7367e7abf283611c1e4e0669b",
@@ -2549,6 +2991,80 @@ def kstrtoull_evidence(namespaces, config, text_module):
     return vectors, evidence, counters
 
 
+def initialize_kstr_conversions_namespace(namespace, config, stage, work, component):
+    """Initialize one exact signed64 or two-export32 suite without its main."""
+    specifications = {"kstrtoll": ("linux_kstrtoll_v1", 19),
+                      "kstrto32": ("linux_kstrto32_v1", 22)}
+    assert component in specifications
+    prefix, count = specifications[component]
+    test_path = "tests/test_" + prefix + ".py"
+    assert config["tests"] == [[test_path, "Controls", count]]
+    assert config["text_module"] == prefix + "_text"
+    assert Path(namespace["__file__"]).resolve() == stage / test_path
+    scope = namespace["main"].__globals__
+    assert scope["ROOT"] == stage
+    assert namespace["record_case"].__globals__ is scope
+    assert namespace["require_case"].__globals__ is scope
+    methods = [value for name, value in vars(namespace["Controls"]).items()
+               if name.startswith("test_")]
+    assert len(methods) == count and all(method.__globals__ is scope for method in methods)
+    assert all(scope[name] is None for name in ("author", "ref", "cases", "vm", "SOURCE", "PROGRAM"))
+    original_lists = ("CORPUS_OBSERVATIONS", "GOLDEN_OBSERVATIONS", "PROPERTY_OBSERVATIONS",
+                      "MUTANT_OBSERVATIONS", "PARSER_OBSERVATIONS")
+    assert all(namespace[name] is scope[name] and type(scope[name]) is list
+               for name in original_lists)
+    module_specs = (("author", "author_" + prefix, "tools/author_" + prefix + ".py"),
+                    ("ref", prefix + "_reference", "tests/" + prefix + "_reference.py"),
+                    ("cases", prefix + "_cases", "tests/" + prefix + "_cases.py"),
+                    ("vm", prefix + "_text", "tests/" + prefix + "_text.py"))
+    identities = {}
+    test_identity = identity(stage / test_path)
+    assert {key: test_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[test_path]
+    identities[test_path] = test_identity
+    scope["OUTPUT"] = work
+    for role, module_name, relative in module_specs:
+        module = importlib.import_module(module_name)
+        assert Path(module.__file__).resolve() == stage / relative
+        row = identity(stage / relative)
+        assert {key: row[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[relative]
+        identities[relative] = row
+        scope[role] = module
+    assert scope["author"].SOURCE == "src/" + prefix + ".hepta"
+    source_path = stage / scope["author"].SOURCE
+    source_identity = identity(source_path)
+    assert {key: source_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[scope["author"].SOURCE]
+    scope["SOURCE"] = source_path.read_text(encoding="ascii")
+    scope["PROGRAM"] = scope["vm"].parse(scope["SOURCE"])
+    for key in ("OUTPUT", "author", "ref", "cases", "vm", "SOURCE", "PROGRAM"):
+        namespace[key] = scope[key]
+    evidence = {"component": component, "modules": identities, "actual_hia": source_identity,
+                "original_methods": count, "called_original_main": False,
+                "author_write_invoked": False, "original_lists_retained": list(original_lists)}
+    namespace["_KSTR_CONVERSIONS_INITIALIZATION"] = evidence
+    return evidence
+
+
+def kstr_conversions_evidence(namespaces, config, text_module):
+    """Read the same original lists and counters, including refused VM calls."""
+    model = namespaces[config["tests"][-1][0]]
+    scope = model["main"].__globals__
+    assert text_module is scope["vm"] and model["vm"] is text_module
+    list_names = ("CORPUS_OBSERVATIONS", "GOLDEN_OBSERVATIONS", "PROPERTY_OBSERVATIONS",
+                  "MUTANT_OBSERVATIONS", "PARSER_OBSERVATIONS")
+    assert all(model[name] is scope[name] and type(scope[name]) is list for name in list_names)
+    initialization = model["_KSTR_CONVERSIONS_INITIALIZATION"]
+    assert initialization["original_methods"] == config["expected_tests"]
+    evidence = {
+        "goldens": model["GOLDEN_OBSERVATIONS"],
+        "properties": model["PROPERTY_OBSERVATIONS"],
+        "mutants": model["MUTANT_OBSERVATIONS"],
+        "parser": model["PARSER_OBSERVATIONS"],
+        "initialization": initialization,
+        "scope": "Original bounded signed64/two-export32 source observations; no model replay",
+    }
+    return model["CORPUS_OBSERVATIONS"], evidence, dict(text_module.COUNTERS)
+
+
 def run_controls(root, output, driver_before, component):
     config = COMPONENTS[component]
     pins = {name: SOURCE_PIN_TABLE[name] for name in config["input_paths"]}
@@ -2660,6 +3176,8 @@ def run_controls(root, output, driver_before, component):
                                                run_name=component + "_" + class_name + "_source_entry")
                     if component == "kstrtoull":
                         initialize_kstrtoull_namespace(namespace, config, stage, work)
+                    elif component in ("kstrtoll", "kstrto32"):
+                        initialize_kstr_conversions_namespace(namespace, config, stage, work, component)
                     namespaces[path] = namespace
                     cases = unittest.defaultTestLoader.loadTestsFromTestCase(namespace[class_name])
                     if cases.countTestCases() != count:
@@ -2708,6 +3226,9 @@ def run_controls(root, output, driver_before, component):
                 namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "kstrtoull_globals":
             vectors, evidence, interpreter_counters = kstrtoull_evidence(
+                namespaces, config, sys.modules.get(config["text_module"]))
+        elif config["evidence_kind"] == "kstr_conversions_globals":
+            vectors, evidence, interpreter_counters = kstr_conversions_evidence(
                 namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "jiffies_clock_globals":
             vectors, evidence, interpreter_counters = jiffies_clock_evidence(

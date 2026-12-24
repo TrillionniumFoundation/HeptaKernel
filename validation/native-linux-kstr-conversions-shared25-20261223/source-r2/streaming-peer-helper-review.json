@@ -1,0 +1,486 @@
+{
+  "candidate_identity": {
+    "bytes": 51316,
+    "git_blob": "61f89ced33d3793cf8be63ea4a2cd3e6d12f40f0",
+    "mode": 420,
+    "sha256": "34a383df32ecb09f2029b78d0501108ecc67792ea59fc7052ffc55445655a85b"
+  },
+  "identity_and_stability": {
+    "all_final_file_bytes_hashed": true,
+    "chunk_bytes": 1048576,
+    "complete_bytes": true,
+    "final_output_mode_field_preserved": true,
+    "git_header_equivalence": "The original header used len(raw). The new header uses before.st_size and asserts final streamed size equals it. Incremental hash updates consume every original byte in order.",
+    "hash_fields_unchanged": [
+      "bytes",
+      "sha256",
+      "git_blob"
+    ],
+    "new_stability_fields": [
+      "st_dev",
+      "st_ino",
+      "st_mode",
+      "st_size",
+      "st_mtime_ns",
+      "st_ctime_ns"
+    ],
+    "original_path_within_output_checks_preserved": true,
+    "regular_file_checks_added": true
+  },
+  "inverse_identity": {
+    "bytes": 24247,
+    "git_blob": "4d609a3f0e14b88fae55839f177d281caf4a896e",
+    "mode": 420,
+    "sha256": "e7cc1795812448f372f285bdf2b5a574e134811c50b93b9ad6a89d62ca89932d"
+  },
+  "line_count_proof": {
+    "delimiter_set": "Only CR(0x0d) and LF(0x0a). VT/FF/FS/GS/RS/NEL remain ordinary byte values for bytes.splitlines.",
+    "five_old_counts": {
+      "clockevent": 58224,
+      "cyc": 39712,
+      "limits": 39280,
+      "mult": 17424,
+      "nsecs": 118624
+    },
+    "formula": "CR + LF - adjacent CRLF pairs +1 for a nonempty final fragment ending in neither CR nor LF.",
+    "independent_data_review": {
+      "abstract_one_mib_boundary_witness": {
+        "chunks": [
+          "A repeated1048575 times then CR",
+          "LF then B"
+        ],
+        "expected_lines": 2,
+        "reason": "One CRLF pair spans the fixed read boundary and is subtracted exactly once; final B adds one unterminated line."
+      },
+      "all_chunk_partitions": 555556,
+      "all_comparisons_equal": true,
+      "all_two_byte_values": 65536,
+      "alphabet_hex": [
+        "00",
+        "0a",
+        "0d",
+        "0b",
+        "85"
+      ],
+      "chunk_formula_source": "function countChunks(chunks){let n=0,last=null,size=0;for(const a of chunks){if(!a.length)break;size+=a.length;let cr=0,lf=0,pairs=0;for(let i=0;i<a.length;i++){if(a[i]===13)cr++;if(a[i]===10)lf++;if(i+1<a.length&&a[i]===13&&a[i+1]===10)pairs++;}n+=cr+lf-pairs;if(last===13&&a[0]===10)n--;last=a[a.length-1];}if(size&&last!==13&&last!==10)n++;return n;}",
+      "complete_strings": 19531,
+      "examples": [
+        {
+          "every_byte_as_own_chunk": 0,
+          "expected_lines": 0,
+          "hex": ""
+        },
+        {
+          "every_byte_as_own_chunk": 1,
+          "expected_lines": 1,
+          "hex": "0d"
+        },
+        {
+          "every_byte_as_own_chunk": 1,
+          "expected_lines": 1,
+          "hex": "0a"
+        },
+        {
+          "every_byte_as_own_chunk": 1,
+          "expected_lines": 1,
+          "hex": "0d0a"
+        },
+        {
+          "every_byte_as_own_chunk": 2,
+          "expected_lines": 2,
+          "hex": "0d0d0a"
+        },
+        {
+          "every_byte_as_own_chunk": 2,
+          "expected_lines": 2,
+          "hex": "0d0a0d"
+        },
+        {
+          "every_byte_as_own_chunk": 2,
+          "expected_lines": 2,
+          "hex": "410d0a42"
+        },
+        {
+          "every_byte_as_own_chunk": 2,
+          "expected_lines": 2,
+          "hex": "410a0a"
+        },
+        {
+          "every_byte_as_own_chunk": 1,
+          "expected_lines": 1,
+          "hex": "0b0c1c1d1e85"
+        },
+        {
+          "every_byte_as_own_chunk": 3,
+          "expected_lines": 3,
+          "hex": "000d000a00"
+        }
+      ],
+      "maximum_exhaustive_length": 6,
+      "reference_scanner_source": "function cpReference(bytes){let i=0,n=0;while(i<bytes.length){while(i<bytes.length&&bytes[i]!==13&&bytes[i]!==10)i++;if(i<bytes.length){if(bytes[i]===13&&i+1<bytes.length&&bytes[i+1]===10)i+=2;else i++;}n++;}return n;}",
+      "scope": "Independent bounded JavaScript byte-array arithmetic from the fetched CPython delimiter/scanner definition. No candidate Python, project function, interpreter, process or SOURCE suite executed."
+    },
+    "reason": "Each CR or LF initiates one separator, except an immediately adjacent CRLF is one separator. Internal pairs are counted within each chunk. The only missed pair can join the previous final CR to the current first LF, and the helper subtracts that one pair. Empty input produces zero; a final separator produces no extra empty line.",
+    "trailing_lf_policy": "The five old bytes.splitlines checks did not require a final LF; the replacement preserves that. The original streamed_jsonl_identity function remains byte-identical and still requires last==LF for its existing JSONL callers."
+  },
+  "main_writes": 0,
+  "memory_boundary": "The five legacy JSONL buffers and their splitlines lists are replaced by bounded byte streaming; both small adapter buffers are deleted only after their original full identity and vector-count assertions. Final output-file hashing also streams. This removes known materializations but does not establish the cause of the original cancelled/-9 job or certify a new memory measurement.",
+  "new_helper_complete": "def streamed_regular_identity(path, *, count_splitlines=False):\n    \"\"\"Hash every byte; optionally count exact bytes.splitlines() boundaries.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            if count_splitlines:\n                lines += chunk.count(b\"\\r\") + chunk.count(b\"\\n\") - chunk.count(b\"\\r\\n\")\n                if last == b\"\\r\" and chunk[:1] == b\"\\n\":\n                    lines -= 1\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before, key) == getattr(after, key) for key in fields)\n    assert size == before.st_size\n    actual = {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n    if count_splitlines:\n        if size and last not in (b\"\\r\", b\"\\n\"):\n            lines += 1\n        return actual, lines\n    return actual\n\n\n",
+  "new_host_processes": 0,
+  "parent_identity": {
+    "bytes": 49817,
+    "git_blob": "352e454f07a51622227e42be09f660d7df151b4e",
+    "mode": 420,
+    "sha256": "9c716c4371f137ae2009a25c07c40a0208a7c1888ba7736099d04b8adb292c43"
+  },
+  "preserved_scope": {
+    "all_461_source_control_inputs_changed": false,
+    "deleted_adapter_buffers_have_no_later_references": true,
+    "five_prior_helper_count": 5,
+    "forbidden_imports_processes_ctypes_network_and_outside_writes_unchanged": true,
+    "old_streaming_call_sites": 7,
+    "old_streaming_files_handled": 8,
+    "old_streaming_sites": [
+      "        units_identity,units_lines = streamed_jsonl_identity(units_path)",
+      "        word_identity,word_lines = streamed_jsonl_identity(word_path)",
+      "        forward_identity,forward_lines = streamed_jsonl_identity(forward_path)",
+      "        clock_identity,clock_lines = streamed_jsonl_identity(clock_path)",
+      "        unsigned_identity, unsigned_lines = streamed_jsonl_identity(unsigned_path)",
+      "            actual, lines = streamed_jsonl_identity(path)",
+      "        actual, lines = streamed_jsonl_identity(path)"
+    ],
+    "small_adapter_vector_counts_preserved": [
+      4964,
+      2178
+    ],
+    "source_control_methods_changed": false,
+    "source_tests_planned": 256,
+    "whole_runtime_barrier_bytes": 4137,
+    "whole_runtime_barrier_git": "b813f2b3fe4a9cc4ccc2e19f15c95b554e18c795"
+  },
+  "primary_sources": [
+    {
+      "complete_text": "#ifndef STRINGLIB_STRINGDEFS_H\n#define STRINGLIB_STRINGDEFS_H\n\n/* this is sort of a hack.  there's at least one place (formatting\n   floats) where some stringlib code takes a different path if it's\n   compiled as unicode. */\n#define STRINGLIB_IS_UNICODE     0\n\n#define FASTSEARCH fastsearch\n#define STRINGLIB(F) stringlib_##F\n#define STRINGLIB_OBJECT         PyBytesObject\n#define STRINGLIB_SIZEOF_CHAR    1\n#define STRINGLIB_CHAR           char\n#define STRINGLIB_TYPE_NAME      \"string\"\n#define STRINGLIB_PARSE_CODE     \"S\"\n#define STRINGLIB_ISSPACE        Py_ISSPACE\n#define STRINGLIB_ISLINEBREAK(x) ((x == '\\n') || (x == '\\r'))\n#define STRINGLIB_ISDECIMAL(x)   ((x >= '0') && (x <= '9'))\n#define STRINGLIB_TODECIMAL(x)   (STRINGLIB_ISDECIMAL(x) ? (x - '0') : -1)\n#define STRINGLIB_STR            PyBytes_AS_STRING\n#define STRINGLIB_LEN            PyBytes_GET_SIZE\n#define STRINGLIB_NEW            PyBytes_FromStringAndSize\n#define STRINGLIB_CHECK          PyBytes_Check\n#define STRINGLIB_CHECK_EXACT    PyBytes_CheckExact\n#define STRINGLIB_TOSTR          PyObject_Str\n#define STRINGLIB_TOASCII        PyObject_Repr\n#define STRINGLIB_FAST_MEMCHR    memchr\n#endif /* !STRINGLIB_STRINGDEFS_H */\n",
+      "identity": {
+        "bytes": 1195,
+        "git_blob": "484b98b7291309d5f46c39177ef0ee8824fc13fc",
+        "mode": 420,
+        "sha256": "06997404f037172098c942a6d665eb7ad0f3d84c492862511dc5be899fe6d6ac"
+      },
+      "path": "Objects/stringlib/stringdefs.h",
+      "ref": "v3.12.3",
+      "repository": "python/cpython"
+    },
+    {
+      "complete_splitlines_function": "STRINGLIB(splitlines)(PyObject* str_obj,\n                     const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                     int keepends)\n{\n    /* This does not use the preallocated list because splitlines is\n       usually run with hundreds of newlines.  The overhead of\n       switching between PyList_SET_ITEM and append causes about a\n       2-3% slowdown for that common case.  A smarter implementation\n       could move the if check out, so the SET_ITEMs are done first\n       and the appends only done when the prealloc buffer is full.\n       That's too much work for little gain.*/\n\n    Py_ssize_t i;\n    Py_ssize_t j;\n    PyObject *list = PyList_New(0);\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    for (i = j = 0; i < str_len; ) {\n        Py_ssize_t eol;\n\n        /* Find a line and append it */\n        while (i < str_len && !STRINGLIB_ISLINEBREAK(str[i]))\n            i++;\n\n        /* Skip the line break reading CRLF as one line break */\n        eol = i;\n        if (i < str_len) {\n            if (str[i] == '\\r' && i + 1 < str_len && str[i+1] == '\\n')\n                i += 2;\n            else\n                i++;\n            if (keepends)\n                eol = i;\n        }\n#if !STRINGLIB_MUTABLE\n        if (j == 0 && eol == str_len && STRINGLIB_CHECK_EXACT(str_obj)) {\n            /* No linebreak in str_obj, so just use it as list[0] */\n            if (PyList_Append(list, str_obj))\n                goto onError;\n            break;\n        }\n#endif\n        SPLIT_APPEND(str, j, eol);\n        j = i;\n    }\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}",
+      "identity": {
+        "bytes": 11290,
+        "git_blob": "0c11b7214e9b0b88dac35f6be7bb76bb3b60e381",
+        "mode": 420,
+        "sha256": "cff9148f04ccd73652d0d6cc5916dc08b5a2af332fa3eb4d43a37f1e6a36f473"
+      },
+      "path": "Objects/stringlib/split.h",
+      "ref": "v3.12.3",
+      "repository": "python/cpython"
+    }
+  ],
+  "prior_actual_result": {
+    "inner_status": "PASS",
+    "inner_tests": 256,
+    "job": "1a2a6c2fd39-d253-1900f",
+    "original_packet": "2a0188bc9698ddd65e08e7421b3ff9b71f2de73f",
+    "original_unchanged": true,
+    "outer_exit_code": -9,
+    "outer_status": "cancelled",
+    "overall_status": "NOT_PASS_OUTER_AUDIT_INCOMPLETE",
+    "root_cause": "UNKNOWN"
+  },
+  "project_executions": 0,
+  "reader_diagnostics": [
+    {
+      "error": "Initial comparison used candidate.git, but the candidate metadata field is git_blob_sha. Existing complete Git fetch identity was already correct; no candidate or process changed.",
+      "operation": "pure-JavaScript inverse metadata schema lookup",
+      "resolution": "Use the declared git_blob_sha and continue full byte comparisons."
+    }
+  ],
+  "remaining_scope": "Root must separately review any R2 installation/selection/root/output/exact-request identities before uniquely starting a new reviewed stage. This peer does not authorize execution or reuse the old key.",
+  "result": "NO_CONCRETE_BLOCKER_IN_REVIEWED_STREAMING_REVISION",
+  "schema": "heptakernel.shared25-streaming-outer-independent-peer.v1",
+  "scope": "Independent complete-byte ten-edit forward/inverse verification, all changed code and unchanged helpers/barrier, pinned CPython bytes line semantics, and bounded independent JavaScript data arithmetic. No candidate/project/Python execution, no SOURCE rerun, no H read or main/ref mutation in this review.",
+  "version_qualification": "The pinned CPython source establishes the3.12.3 bytes semantics, consistent with the original reported interpreter family. It is not a new binary provenance measurement.",
+  "whole_checks": [
+    {
+      "name": "parent complete identity",
+      "pass": true
+    },
+    {
+      "name": "candidate complete identity",
+      "pass": true
+    },
+    {
+      "name": "exact ten edits",
+      "pass": true
+    },
+    {
+      "name": "forward position 0",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 0",
+      "pass": true
+    },
+    {
+      "name": "forward position 1",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 1",
+      "pass": true
+    },
+    {
+      "name": "forward position 2",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 2",
+      "pass": true
+    },
+    {
+      "name": "forward position 3",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 3",
+      "pass": true
+    },
+    {
+      "name": "forward position 4",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 4",
+      "pass": true
+    },
+    {
+      "name": "forward position 5",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 5",
+      "pass": true
+    },
+    {
+      "name": "forward position 6",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 6",
+      "pass": true
+    },
+    {
+      "name": "forward position 7",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 7",
+      "pass": true
+    },
+    {
+      "name": "forward position 8",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 8",
+      "pass": true
+    },
+    {
+      "name": "forward position 9",
+      "pass": true
+    },
+    {
+      "name": "forward unique old 9",
+      "pass": true
+    },
+    {
+      "name": "whole forward",
+      "pass": true
+    },
+    {
+      "name": "reverse position 0",
+      "pass": true
+    },
+    {
+      "name": "reverse position 1",
+      "pass": true
+    },
+    {
+      "name": "reverse position 2",
+      "pass": true
+    },
+    {
+      "name": "reverse position 3",
+      "pass": true
+    },
+    {
+      "name": "reverse position 4",
+      "pass": true
+    },
+    {
+      "name": "reverse position 5",
+      "pass": true
+    },
+    {
+      "name": "reverse position 6",
+      "pass": true
+    },
+    {
+      "name": "reverse position 7",
+      "pass": true
+    },
+    {
+      "name": "reverse position 8",
+      "pass": true
+    },
+    {
+      "name": "reverse position 9",
+      "pass": true
+    },
+    {
+      "name": "whole inverse",
+      "pass": true
+    },
+    {
+      "name": "helper complete parent identity",
+      "pass": true
+    },
+    {
+      "name": "helper complete candidate identity",
+      "pass": true
+    },
+    {
+      "name": "helper full bytes same identity",
+      "pass": true
+    },
+    {
+      "name": "helper full identity identity",
+      "pass": true
+    },
+    {
+      "name": "helper complete parent write_json",
+      "pass": true
+    },
+    {
+      "name": "helper complete candidate write_json",
+      "pass": true
+    },
+    {
+      "name": "helper full bytes same write_json",
+      "pass": true
+    },
+    {
+      "name": "helper full identity write_json",
+      "pass": true
+    },
+    {
+      "name": "helper complete parent within",
+      "pass": true
+    },
+    {
+      "name": "helper complete candidate within",
+      "pass": true
+    },
+    {
+      "name": "helper full bytes same within",
+      "pass": true
+    },
+    {
+      "name": "helper full identity within",
+      "pass": true
+    },
+    {
+      "name": "helper complete parent inventory",
+      "pass": true
+    },
+    {
+      "name": "helper complete candidate inventory",
+      "pass": true
+    },
+    {
+      "name": "helper full bytes same inventory",
+      "pass": true
+    },
+    {
+      "name": "helper full identity inventory",
+      "pass": true
+    },
+    {
+      "name": "helper complete parent streamed_jsonl_identity",
+      "pass": true
+    },
+    {
+      "name": "helper complete candidate streamed_jsonl_identity",
+      "pass": true
+    },
+    {
+      "name": "helper full bytes same streamed_jsonl_identity",
+      "pass": true
+    },
+    {
+      "name": "helper full identity streamed_jsonl_identity",
+      "pass": true
+    },
+    {
+      "name": "complete runtime barrier texts equal",
+      "pass": true
+    },
+    {
+      "name": "parent full barrier occurs once",
+      "pass": true
+    },
+    {
+      "name": "candidate full barrier occurs once",
+      "pass": true
+    },
+    {
+      "name": "runtime barrier complete identity",
+      "pass": true
+    },
+    {
+      "name": "removed buffer no remaining reference synthetic_raw",
+      "pass": true
+    },
+    {
+      "name": "removed buffer no remaining reference mult_synthetic_raw",
+      "pass": true
+    },
+    {
+      "name": "removed buffer no remaining reference limits_raw",
+      "pass": true
+    },
+    {
+      "name": "removed buffer no remaining reference clockevent_raw",
+      "pass": true
+    },
+    {
+      "name": "removed buffer no remaining reference nsecs_raw",
+      "pass": true
+    },
+    {
+      "name": "delete occurs once adapter_raw",
+      "pass": true
+    },
+    {
+      "name": "no post-delete reference adapter_raw",
+      "pass": true
+    },
+    {
+      "name": "delete occurs once mult_adapter_raw",
+      "pass": true
+    },
+    {
+      "name": "no post-delete reference mult_adapter_raw",
+      "pass": true
+    }
+  ]
+}
+

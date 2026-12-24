@@ -1,0 +1,170 @@
+{
+  "schema": "heptakernel.shared25-streaming-postprocessing-whole-inverse.v1",
+  "status": "UNEXECUTED_STATIC_CANDIDATE",
+  "source_controls_executed": 0,
+  "new_processes": 0,
+  "parent": {
+    "git": "352e454f07a51622227e42be09f660d7df151b4e",
+    "bytes": 49817,
+    "sha256": "9c716c4371f137ae2009a25c07c40a0208a7c1888ba7736099d04b8adb292c43",
+    "git_blob_sha": "352e454f07a51622227e42be09f660d7df151b4e"
+  },
+  "candidate": {
+    "bytes": 51316,
+    "sha256": "34a383df32ecb09f2029b78d0501108ecc67792ea59fc7052ffc55445655a85b",
+    "git_blob_sha": "61f89ced33d3793cf8be63ea4a2cd3e6d12f40f0"
+  },
+  "coordinates": "Sequential offsets: each position is measured after applying all earlier edits; reverse in reverse order.",
+  "edits": [
+    {
+      "label": "add bounded regular-file digest with exact bytes.splitlines boundary count",
+      "position": 5620,
+      "count": 1,
+      "old": "def main():\n",
+      "new": "def streamed_regular_identity(path, *, count_splitlines=False):\n    \"\"\"Hash every byte; optionally count exact bytes.splitlines() boundaries.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            if count_splitlines:\n                lines += chunk.count(b\"\\r\") + chunk.count(b\"\\n\") - chunk.count(b\"\\r\\n\")\n                if last == b\"\\r\" and chunk[:1] == b\"\\n\":\n                    lines -= 1\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before, key) == getattr(after, key) for key in fields)\n    assert size == before.st_size\n    actual = {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n    if count_splitlines:\n        if size and last not in (b\"\\r\", b\"\\n\"):\n            lines += 1\n        return actual, lines\n    return actual\n\n\ndef main():\n"
+    },
+    {
+      "label": "stream prior cyc bytes retaining exact full identity and splitlines count",
+      "position": 18195,
+      "count": 1,
+      "old": "        synthetic_raw = synthetic_path.read_bytes()\n        assert identity(synthetic_raw) == {key: synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(synthetic_raw.splitlines()) == 39712\n",
+      "new": "        cyc_identity, cyc_lines = streamed_regular_identity(synthetic_path, count_splitlines=True)\n        assert cyc_identity == {key: synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert cyc_lines == 39712\n"
+    },
+    {
+      "label": "release checked original cyc adapter bytes",
+      "position": 18754,
+      "count": 1,
+      "old": "        assert len(json.loads(adapter_raw)[\"vectors\"]) == 4964\n",
+      "new": "        assert len(json.loads(adapter_raw)[\"vectors\"]) == 4964\n        del adapter_raw\n"
+    },
+    {
+      "label": "stream prior mult bytes retaining exact full identity and splitlines count",
+      "position": 20210,
+      "count": 1,
+      "old": "        mult_synthetic_raw = mult_synthetic_path.read_bytes()\n        assert identity(mult_synthetic_raw) == {key: mult_synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(mult_synthetic_raw.splitlines()) == 17424\n",
+      "new": "        mult_identity, mult_lines = streamed_regular_identity(mult_synthetic_path, count_splitlines=True)\n        assert mult_identity == {key: mult_synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert mult_lines == 17424\n"
+    },
+    {
+      "label": "release checked original mult adapter bytes",
+      "position": 20827,
+      "count": 1,
+      "old": "        assert len(json.loads(mult_adapter_raw)[\"vectors\"]) == 2178\n",
+      "new": "        assert len(json.loads(mult_adapter_raw)[\"vectors\"]) == 2178\n        del mult_adapter_raw\n"
+    },
+    {
+      "label": "stream prior limits bytes retaining exact full identity and splitlines count",
+      "position": 22886,
+      "count": 1,
+      "old": "        limits_raw = limits_path.read_bytes()\n        assert identity(limits_raw) == {key: limits_synthetic[key]\n                                        for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(limits_raw.splitlines()) == 39280\n",
+      "new": "        limits_identity, limits_lines = streamed_regular_identity(limits_path, count_splitlines=True)\n        assert limits_identity == {key: limits_synthetic[key]\n                                        for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert limits_lines == 39280\n"
+    },
+    {
+      "label": "stream prior clockevent bytes retaining exact full identity and splitlines count",
+      "position": 24910,
+      "count": 1,
+      "old": "        clockevent_raw = clockevent_path.read_bytes()\n        assert identity(clockevent_raw) == {key: clockevent_synthetic[key]\n                                           for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(clockevent_raw.splitlines()) == 58224\n",
+      "new": "        clockevent_identity, clockevent_lines = streamed_regular_identity(clockevent_path, count_splitlines=True)\n        assert clockevent_identity == {key: clockevent_synthetic[key]\n                                           for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert clockevent_lines == 58224\n"
+    },
+    {
+      "label": "stream prior nsecs bytes retaining exact full identity and splitlines count",
+      "position": 26937,
+      "count": 1,
+      "old": "        nsecs_raw = nsecs_path.read_bytes()\n        assert identity(nsecs_raw) == {key: nsecs_synthetic[key]\n                                       for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(nsecs_raw.splitlines()) == 118624\n",
+      "new": "        nsecs_identity, nsecs_lines = streamed_regular_identity(nsecs_path, count_splitlines=True)\n        assert nsecs_identity == {key: nsecs_synthetic[key]\n                                       for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert nsecs_lines == 118624\n"
+    },
+    {
+      "label": "stream final stdout and stderr identity",
+      "position": 50333,
+      "count": 1,
+      "old": "    report[\"streams\"] = {name: identity(path.read_bytes()) if path.exists() else None\n",
+      "new": "    report[\"streams\"] = {name: streamed_regular_identity(path) if path.exists() else None\n"
+    },
+    {
+      "label": "stream every final output file identity",
+      "position": 50815,
+      "count": 1,
+      "old": "                **identity(path.read_bytes()), \"mode\": stat.S_IMODE(path.stat().st_mode)}\n",
+      "new": "                **streamed_regular_identity(path), \"mode\": stat.S_IMODE(path.stat().st_mode)}\n"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true,
+  "preserved_helpers": [
+    {
+      "name": "identity",
+      "bytes": 194,
+      "sha256": "c715a12fc2e07425768caf7480c5431064093521fad408dfde18b5f1108f7de0",
+      "git_blob_sha": "77bf7ce00109463fd17b3e1d768b7d6aafac3486",
+      "complete_before": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n\n",
+      "complete_after": "def identity(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n\n\n"
+    },
+    {
+      "name": "write_json",
+      "bytes": 137,
+      "sha256": "d6a9e6e554b9a42902de5c699a29147b02f7f568daca818a82163822a9c937c6",
+      "git_blob_sha": "03489c580a5adb14843c553632276bd569dad18f",
+      "complete_before": "def write_json(path, value):\n    path.write_bytes((json.dumps(value, sort_keys=True, indent=2) + \"\\n\").encode())\n    path.chmod(0o644)\n\n\n",
+      "complete_after": "def write_json(path, value):\n    path.write_bytes((json.dumps(value, sort_keys=True, indent=2) + \"\\n\").encode())\n    path.chmod(0o644)\n\n\n"
+    },
+    {
+      "name": "within",
+      "bytes": 116,
+      "sha256": "17e3e50ba34db0d0b44c65b416a4788946383ae9c144354cd0a199d3c042048d",
+      "git_blob_sha": "28dfa858321bab6969158c2e3dca71acf57fe1c9",
+      "complete_before": "def within(path, root):\n    try:\n        return path.relative_to(root)\n    except ValueError:\n        return None\n\n\n",
+      "complete_after": "def within(path, root):\n    try:\n        return path.relative_to(root)\n    except ValueError:\n        return None\n\n\n"
+    },
+    {
+      "name": "inventory",
+      "bytes": 1072,
+      "sha256": "1b9bae4e6b841b578330c0a0169c6a2d9d22ee0dd8c1a5ca31cc4f6a532f2ef4",
+      "git_blob_sha": "f2bc0c813e01c74166f506366b980f73d189cc4d",
+      "complete_before": "def inventory(root, expected, snapshot=None):\n    found = []\n    for directory, dirs, names in os.walk(root, followlinks=False):\n        assert all(not (Path(directory) / name).is_symlink() for name in dirs)\n        for name in names:\n            path = Path(directory) / name\n            assert path.is_file() and not path.is_symlink()\n            found.append(path.relative_to(root).as_posix())\n    assert sorted(found) == sorted(expected)\n    rows = {}\n    for name, pin in sorted(expected.items()):\n        path = root / name\n        raw = path.read_bytes()\n        mode = stat.S_IMODE(path.stat().st_mode)\n        row = {**identity(raw), \"mode\": mode}\n        assert row == pin, (name, row, pin)\n        if snapshot is not None:\n            target = snapshot / name\n            target.parent.mkdir(parents=True, exist_ok=True)\n            target.write_bytes(raw)\n            target.chmod(mode)\n            assert target.read_bytes() == path.read_bytes() == raw\n            assert stat.S_IMODE(target.stat().st_mode) == mode\n        rows[name] = row\n    return rows\n\n\n",
+      "complete_after": "def inventory(root, expected, snapshot=None):\n    found = []\n    for directory, dirs, names in os.walk(root, followlinks=False):\n        assert all(not (Path(directory) / name).is_symlink() for name in dirs)\n        for name in names:\n            path = Path(directory) / name\n            assert path.is_file() and not path.is_symlink()\n            found.append(path.relative_to(root).as_posix())\n    assert sorted(found) == sorted(expected)\n    rows = {}\n    for name, pin in sorted(expected.items()):\n        path = root / name\n        raw = path.read_bytes()\n        mode = stat.S_IMODE(path.stat().st_mode)\n        row = {**identity(raw), \"mode\": mode}\n        assert row == pin, (name, row, pin)\n        if snapshot is not None:\n            target = snapshot / name\n            target.parent.mkdir(parents=True, exist_ok=True)\n            target.write_bytes(raw)\n            target.chmod(mode)\n            assert target.read_bytes() == path.read_bytes() == raw\n            assert stat.S_IMODE(target.stat().st_mode) == mode\n        rows[name] = row\n    return rows\n\n\n"
+    },
+    {
+      "name": "streamed_jsonl_identity",
+      "bytes": 996,
+      "sha256": "f6d60f0a7f218f48cfa44bf590b1d8e469fb71fb86043f53cab6ac2582bc5dbf",
+      "git_blob_sha": "0f18a00cda8e4f8c91fa3d98c9837b0cab6fab40",
+      "complete_before": "def streamed_jsonl_identity(path):\n    \"\"\"Read complete immutable JSONL bytes in chunks; retain original bytes elsewhere.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            lines += chunk.count(b\"\\n\")\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before,key) == getattr(after,key) for key in fields)\n    assert size == before.st_size and last == b\"\\n\"\n    return {\"bytes\":size,\"sha256\":sha256.hexdigest(),\"git_blob\":git.hexdigest()},lines\n\n\n",
+      "complete_after": "def streamed_jsonl_identity(path):\n    \"\"\"Read complete immutable JSONL bytes in chunks; retain original bytes elsewhere.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            lines += chunk.count(b\"\\n\")\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before,key) == getattr(after,key) for key in fields)\n    assert size == before.st_size and last == b\"\\n\"\n    return {\"bytes\":size,\"sha256\":sha256.hexdigest(),\"git_blob\":git.hexdigest()},lines\n\n\n"
+    }
+  ],
+  "preserved_runtime_barrier": {
+    "bytes": 4137,
+    "sha256": "395c3b968871c1de45bf1493b2cc8d99376d58b0b44b5fe71ad8af487f882985",
+    "git_blob_sha": "b813f2b3fe4a9cc4ccc2e19f15c95b554e18c795",
+    "complete_before": "    forbidden_modules = {\"ctypes\", \"cffi\", \"multiprocessing\", \"socket\", \"linux_time64_native\"}\n    blocked, project_reads, active = [], set(), {\"on\": False}\n    original_import = builtins.__import__\n\n    def deny(kind, detail):\n        row = {\"kind\": kind, \"detail\": repr(detail)}\n        blocked.append(row)\n        raise RuntimeError((\"pure source execution barrier\", row))\n\n    def guarded_import(name, globals=None, locals=None, fromlist=(), level=0):\n        if active[\"on\"] and name.split(\".\")[0] in forbidden_modules:\n            deny(\"forbidden module\", name)\n        return original_import(name, globals, locals, fromlist, level)\n\n    def audit(event, arguments):\n        if not active[\"on\"]:\n            return\n        if event.startswith((\"subprocess.\", \"ctypes.\", \"socket.\")) or event in {\n            \"os.system\", \"os.fork\", \"os.forkpty\", \"os.posix_spawn\", \"os.posix_spawnp\",\n            \"os.exec\", \"os.spawn\", \"os.spawnv\", \"os.spawnve\", \"pty.spawn\"}:\n            deny(event, arguments)\n        if event == \"import\" and arguments and str(arguments[0]).split(\".\")[0] in forbidden_modules:\n            deny(\"forbidden import\", arguments[0])\n        if event == \"exec\" and arguments:\n            filename = arguments[0].co_filename\n            if filename.endswith(\".py.txt\"):\n                deny(\"ancestor data execution\", filename)\n            path = Path(filename)\n            relative = within(path, root) if path.is_absolute() else None\n            if relative is not None and relative.as_posix() not in ALLOWED_PROJECT_PYTHON:\n                deny(\"project execution outside whitelist\", filename)\n        if event == \"open\" and arguments and isinstance(arguments[0], (str, bytes, os.PathLike)):\n            path = Path(os.fsdecode(arguments[0]))\n            if not path.is_absolute():\n                path = Path.cwd() / path\n            path = Path(os.path.abspath(path))\n            mode = arguments[1] if len(arguments) > 1 else \"\"\n            flags = arguments[2] if len(arguments) > 2 and type(arguments[2]) is int else 0\n            writing = bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writing = writing or (isinstance(mode, str) and any(char in mode for char in \"wax+\"))\n            if writing and within(path, output) is None:\n                deny(\"write outside evidence\", str(path))\n            relative = within(path, root)\n            if relative is not None and path.is_file():\n                name = relative.as_posix()\n                if writing or name not in expected:\n                    deny(\"project read/write outside declared inventory\", name)\n                project_reads.add(name)\n        if event == \"os.chdir\":\n            deny(\"cwd change in pure controls\", arguments)\n        if event in {\"os.remove\", \"os.rename\", \"os.mkdir\", \"os.rmdir\", \"os.chmod\",\n                     \"os.truncate\", \"os.link\", \"os.symlink\"}:\n            if event == \"os.symlink\":\n                targets = [(arguments[1], arguments[2] if len(arguments) > 2 else None)]\n            elif event in {\"os.rename\", \"os.link\"}:\n                targets = [(arguments[index], arguments[index + 2] if len(arguments) > index + 2 else None)\n                           for index in (0, 1)]\n            else:\n                fd_index = 2 if event in {\"os.mkdir\", \"os.chmod\"} else 1\n                targets = [(arguments[0], arguments[fd_index] if len(arguments) > fd_index else None)]\n            for item, dir_fd in targets:\n                if isinstance(item, (str, bytes, os.PathLike)):\n                    path = Path(os.fsdecode(item))\n                    if not path.is_absolute():\n                        if type(dir_fd) is int and dir_fd >= 0:\n                            directory = Path(os.readlink(\"/proc/self/fd/\" + str(dir_fd)))\n                            assert directory.is_absolute()\n                        else:\n                            directory = Path.cwd()\n                        path = directory / path\n                    if within(Path(os.path.abspath(path)), output) is None:\n                        deny(\"mutation outside evidence\", (event, str(path)))\n\n",
+    "complete_after": "    forbidden_modules = {\"ctypes\", \"cffi\", \"multiprocessing\", \"socket\", \"linux_time64_native\"}\n    blocked, project_reads, active = [], set(), {\"on\": False}\n    original_import = builtins.__import__\n\n    def deny(kind, detail):\n        row = {\"kind\": kind, \"detail\": repr(detail)}\n        blocked.append(row)\n        raise RuntimeError((\"pure source execution barrier\", row))\n\n    def guarded_import(name, globals=None, locals=None, fromlist=(), level=0):\n        if active[\"on\"] and name.split(\".\")[0] in forbidden_modules:\n            deny(\"forbidden module\", name)\n        return original_import(name, globals, locals, fromlist, level)\n\n    def audit(event, arguments):\n        if not active[\"on\"]:\n            return\n        if event.startswith((\"subprocess.\", \"ctypes.\", \"socket.\")) or event in {\n            \"os.system\", \"os.fork\", \"os.forkpty\", \"os.posix_spawn\", \"os.posix_spawnp\",\n            \"os.exec\", \"os.spawn\", \"os.spawnv\", \"os.spawnve\", \"pty.spawn\"}:\n            deny(event, arguments)\n        if event == \"import\" and arguments and str(arguments[0]).split(\".\")[0] in forbidden_modules:\n            deny(\"forbidden import\", arguments[0])\n        if event == \"exec\" and arguments:\n            filename = arguments[0].co_filename\n            if filename.endswith(\".py.txt\"):\n                deny(\"ancestor data execution\", filename)\n            path = Path(filename)\n            relative = within(path, root) if path.is_absolute() else None\n            if relative is not None and relative.as_posix() not in ALLOWED_PROJECT_PYTHON:\n                deny(\"project execution outside whitelist\", filename)\n        if event == \"open\" and arguments and isinstance(arguments[0], (str, bytes, os.PathLike)):\n            path = Path(os.fsdecode(arguments[0]))\n            if not path.is_absolute():\n                path = Path.cwd() / path\n            path = Path(os.path.abspath(path))\n            mode = arguments[1] if len(arguments) > 1 else \"\"\n            flags = arguments[2] if len(arguments) > 2 and type(arguments[2]) is int else 0\n            writing = bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writing = writing or (isinstance(mode, str) and any(char in mode for char in \"wax+\"))\n            if writing and within(path, output) is None:\n                deny(\"write outside evidence\", str(path))\n            relative = within(path, root)\n            if relative is not None and path.is_file():\n                name = relative.as_posix()\n                if writing or name not in expected:\n                    deny(\"project read/write outside declared inventory\", name)\n                project_reads.add(name)\n        if event == \"os.chdir\":\n            deny(\"cwd change in pure controls\", arguments)\n        if event in {\"os.remove\", \"os.rename\", \"os.mkdir\", \"os.rmdir\", \"os.chmod\",\n                     \"os.truncate\", \"os.link\", \"os.symlink\"}:\n            if event == \"os.symlink\":\n                targets = [(arguments[1], arguments[2] if len(arguments) > 2 else None)]\n            elif event in {\"os.rename\", \"os.link\"}:\n                targets = [(arguments[index], arguments[index + 2] if len(arguments) > index + 2 else None)\n                           for index in (0, 1)]\n            else:\n                fd_index = 2 if event in {\"os.mkdir\", \"os.chmod\"} else 1\n                targets = [(arguments[0], arguments[fd_index] if len(arguments) > fd_index else None)]\n            for item, dir_fd in targets:\n                if isinstance(item, (str, bytes, os.PathLike)):\n                    path = Path(os.fsdecode(item))\n                    if not path.is_absolute():\n                        if type(dir_fd) is int and dir_fd >= 0:\n                            directory = Path(os.readlink(\"/proc/self/fd/\" + str(dir_fd)))\n                            assert directory.is_absolute()\n                        else:\n                            directory = Path.cwd()\n                        path = directory / path\n                    if within(Path(os.path.abspath(path)), output) is None:\n                        deny(\"mutation outside evidence\", (event, str(path)))\n\n"
+  },
+  "candidate_source_461_changed": false,
+  "controlled_semantics": {
+    "five_old_jsonl_full_identity": true,
+    "original_bytes_splitlines_count": true,
+    "original_small_adapter_json_vector_counts": true,
+    "mode_identity_retained_in_final_output_map": true,
+    "all_original_seven_later_streaming_paths_unchanged": true,
+    "entire_original_runtime_barrier_unchanged": true,
+    "regular_file_stability_checks_added": true,
+    "source_suite_256_methods_unchanged": true
+  },
+  "splitlines_reference": {
+    "repository": "python/cpython",
+    "ref": "v3.12.3",
+    "source_version_claim": "Pinned upstream bytes semantics matches the reported 3.12.3 interpreter family; this is not a binary provenance attestation.",
+    "files": [
+      {
+        "path": "Objects/stringlib/stringdefs.h",
+        "git": "484b98b7291309d5f46c39177ef0ee8824fc13fc",
+        "definition": "STRINGLIB_ISLINEBREAK(x) ((x == '\\n') || (x == '\\r'))"
+      },
+      {
+        "path": "Objects/stringlib/split.h",
+        "git": "0c11b7214e9b0b88dac35f6be7bb76bb3b60e381",
+        "function": "STRINGLIB(splitlines)"
+      }
+    ],
+    "formula": "CR_count + LF_count - CRLF_pair_count + (1 iff nonempty and final byte is neither CR nor LF). CRLF split across chunks subtracts one additional pair. Empty input counts zero; a terminal separator adds no empty tail. No line bytes or JSON numbers are rewritten."
+  }
+}

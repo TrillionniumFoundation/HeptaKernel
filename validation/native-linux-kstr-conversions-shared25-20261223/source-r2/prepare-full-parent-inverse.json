@@ -1,0 +1,52 @@
+{
+  "schema": "heptakernel.shared25-r2-installer-helper-checks-whole-inverse.v1",
+  "status": "UNEXECUTED_ROOT_REVIEW_REQUIRED",
+  "parent_installer": {
+    "bytes": 9123,
+    "sha256": "bb15529d9209176b8389ea3b0aaaa40fa7962a829a0657e0b82b10fb518cc958",
+    "git_blob_sha": "3b022a05db001cb4e996c956d77edbfb46253a5d"
+  },
+  "parent_installer_git": "3b022a05db001cb4e996c956d77edbfb46253a5d",
+  "candidate_installer": {
+    "bytes": 12163,
+    "sha256": "1bb862ad21c07cdc0e11d32aac05f46a164d5dbad557306a59ac6555400c7d1d",
+    "git_blob_sha": "616d3929d2704fdd10ca5c6ac95db827925f6c6e"
+  },
+  "edits": [
+    {
+      "label": "add stdlib AST extraction for the exact helper only",
+      "position": 0,
+      "count": 1,
+      "old": "import hashlib\n",
+      "new": "import ast\nimport hashlib\n"
+    },
+    {
+      "label": "add root-requested eighteen standalone helper IO cases versus actual bytes.splitlines",
+      "position": 7485,
+      "count": 1,
+      "old": "    after = inventory(expected)\n",
+      "new": "    helper_nodes = [node for node in ast.parse(candidate).body\n                    if type(node) is ast.FunctionDef and node.name == \"streamed_regular_identity\"]\n    assert len(helper_nodes) == 1 and not helper_nodes[0].decorator_list\n    helper_source = ast.get_source_segment(candidate, helper_nodes[0])\n    assert hashlib.sha256(helper_source.encode(\"utf-8\")).hexdigest() == \"a5cfa69e06b5cd316db95990db568e0073ef4df7ba215f852d31f28b2f650a85\"\n    helper_namespace = {\"hashlib\": hashlib, \"stat\": stat, \"__builtins__\": __builtins__}\n    helper_module = ast.Module(body=[helper_nodes[0]], type_ignores=[])\n    exec(compile(helper_module, str(STAGE / \"source-audit.py\"), \"exec\"), helper_namespace)\n    assert set(helper_namespace) == {\"hashlib\", \"stat\", \"__builtins__\", \"streamed_regular_identity\"}\n    helper = helper_namespace[\"streamed_regular_identity\"]\n    chunk_size = 1024 * 1024\n    fixture_rows = [\n        (\"empty\", b\"\"),\n        (\"lf\", b\"\\n\"),\n        (\"cr\", b\"\\r\"),\n        (\"crlf\", b\"\\r\\n\"),\n        (\"unterminated\", b\"abc\"),\n        (\"trailing-lf\", b\"abc\\n\"),\n        (\"trailing-cr\", b\"abc\\r\"),\n        (\"trailing-crlf\", b\"abc\\r\\n\"),\n        (\"mixed-empty-lines\", b\"\\r\\r\\n\\nlast\"),\n        (\"vt-ff-not-linebreaks\", b\"a\\x0bb\\x0cc\"),\n        (\"ascii-control-bytes\", bytes(range(32)) + b\"last\"),\n        (\"exact-chunk-unterminated\", b\"x\" * chunk_size),\n        (\"cross-chunk-crlf\", b\"x\" * (chunk_size - 1) + b\"\\r\\n\"),\n        (\"cross-chunk-crlf-tail\", b\"x\" * (chunk_size - 1) + b\"\\r\\nlast\"),\n        (\"boundary-final-cr\", b\"x\" * (chunk_size - 1) + b\"\\r\"),\n        (\"boundary-final-lf\", b\"x\" * (chunk_size - 1) + b\"\\n\"),\n        (\"inside-boundary-crlf-and-tail\", b\"x\" * (chunk_size - 2) + b\"\\r\\nlast\"),\n        (\"cr-crlf-cross-boundary\", b\"x\" * (chunk_size - 2) + b\"\\r\\r\\nlast\"),\n    ]\n    assert len(fixture_rows) == len({name for name, _ in fixture_rows}) == 18\n    fixture_root = STAGE / \"helper-fixtures\"\n    fixture_root.mkdir(mode=0o700)\n    helper_checks = []\n    for name, raw in fixture_rows:\n        path = fixture_root / (name + \".bin\")\n        with path.open(\"xb\") as stream:\n            assert stream.write(raw) == len(raw)\n        path.chmod(0o644)\n        expected_identity = identity(raw)\n        expected_lines = len(raw.splitlines())\n        actual_identity, actual_lines = helper(path, count_splitlines=True)\n        assert type(actual_lines) is int and actual_lines == expected_lines\n        assert actual_identity == expected_identity\n        assert helper(path) == expected_identity\n        assert path.read_bytes() == raw and stat.S_IMODE(path.stat().st_mode) == 0o644\n        helper_checks.append({\"name\": name, \"identity\": actual_identity,\n                              \"splitlines\": expected_lines, \"actual_lines\": actual_lines,\n                              \"complete_bytes_equal\": True, \"mode\": 0o644})\n    del fixture_rows, raw\n    after = inventory(expected)\n"
+    },
+    {
+      "label": "record standalone helper checks separately from still-unexecuted source256",
+      "position": 11282,
+      "count": 1,
+      "old": "              \"source_controls_executed\": 0, \"project_imports\": 0,\n",
+      "new": "              \"source_controls_executed\": 0, \"project_imports\": 0,\n              \"auditor_helper_only_checks\": helper_checks,\n              \"auditor_helper_source_sha256\": hashlib.sha256(helper_source.encode(\"utf-8\")).hexdigest(),\n"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true,
+  "exact_helper_source": "def streamed_regular_identity(path, *, count_splitlines=False):\n    \"\"\"Hash every byte; optionally count exact bytes.splitlines() boundaries.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            if count_splitlines:\n                lines += chunk.count(b\"\\r\") + chunk.count(b\"\\n\") - chunk.count(b\"\\r\\n\")\n                if last == b\"\\r\" and chunk[:1] == b\"\\n\":\n                    lines -= 1\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before, key) == getattr(after, key) for key in fields)\n    assert size == before.st_size\n    actual = {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n    if count_splitlines:\n        if size and last not in (b\"\\r\", b\"\\n\"):\n            lines += 1\n        return actual, lines\n    return actual",
+  "exact_helper_identity": {
+    "bytes": 1310,
+    "sha256": "a5cfa69e06b5cd316db95990db568e0073ef4df7ba215f852d31f28b2f650a85",
+    "git_blob_sha": "7a47cb66450bd79832487e7b07876aabe9ecbf54"
+  },
+  "planned_checks": 18,
+  "actual_checks": 0,
+  "original_source_manifest_unchanged": true,
+  "source_controls_executed": 0,
+  "auditor_and_source256_methods_unchanged": true,
+  "resource_limits_unchanged": true
+}

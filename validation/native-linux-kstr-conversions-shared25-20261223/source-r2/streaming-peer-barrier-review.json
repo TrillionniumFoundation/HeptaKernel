@@ -1,0 +1,437 @@
+{
+  "H_calls_for_this_review": 0,
+  "checks": {
+    "adapter_complete_bytes_checked_before_release": true,
+    "all_five_old_helpers_unchanged": true,
+    "all_six_metadata_fields": true,
+    "complete_forward": true,
+    "complete_reverse": true,
+    "exact_cr_lf_boundary_formula": true,
+    "expected_256_461_unchanged": true,
+    "full_size_check": true,
+    "mult_adapter_complete_bytes_checked_before_release": true,
+    "no_trailing_empty_line": true,
+    "old_five_raw_variables_removed": true,
+    "one_mib_read": true,
+    "runtime_deny_import_audit_barrier_unchanged": true,
+    "ten_exact_changes": true
+  },
+  "complete_new_helper": "def streamed_regular_identity(path, *, count_splitlines=False):\n    \"\"\"Hash every byte; optionally count exact bytes.splitlines() boundaries.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            if count_splitlines:\n                lines += chunk.count(b\"\\r\") + chunk.count(b\"\\n\") - chunk.count(b\"\\r\\n\")\n                if last == b\"\\r\" and chunk[:1] == b\"\\n\":\n                    lines -= 1\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before, key) == getattr(after, key) for key in fields)\n    assert size == before.st_size\n    actual = {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n    if count_splitlines:\n        if size and last not in (b\"\\r\", b\"\\n\"):\n            lines += 1\n        return actual, lines\n    return actual\n\n",
+  "full_declared_edits": [
+    {
+      "count": 1,
+      "label": "add bounded regular-file digest with exact bytes.splitlines boundary count",
+      "new": "def streamed_regular_identity(path, *, count_splitlines=False):\n    \"\"\"Hash every byte; optionally count exact bytes.splitlines() boundaries.\"\"\"\n    before = path.lstat()\n    assert stat.S_ISREG(before.st_mode) and not path.is_symlink()\n    sha256 = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    size = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1024 * 1024)\n            if not chunk:\n                break\n            sha256.update(chunk)\n            git.update(chunk)\n            size += len(chunk)\n            if count_splitlines:\n                lines += chunk.count(b\"\\r\") + chunk.count(b\"\\n\") - chunk.count(b\"\\r\\n\")\n                if last == b\"\\r\" and chunk[:1] == b\"\\n\":\n                    lines -= 1\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before, key) == getattr(after, key) for key in fields)\n    assert size == before.st_size\n    actual = {\"bytes\": size, \"sha256\": sha256.hexdigest(), \"git_blob\": git.hexdigest()}\n    if count_splitlines:\n        if size and last not in (b\"\\r\", b\"\\n\"):\n            lines += 1\n        return actual, lines\n    return actual\n\n\ndef main():\n",
+      "old": "def main():\n",
+      "position": 5620
+    },
+    {
+      "count": 1,
+      "label": "stream prior cyc bytes retaining exact full identity and splitlines count",
+      "new": "        cyc_identity, cyc_lines = streamed_regular_identity(synthetic_path, count_splitlines=True)\n        assert cyc_identity == {key: synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert cyc_lines == 39712\n",
+      "old": "        synthetic_raw = synthetic_path.read_bytes()\n        assert identity(synthetic_raw) == {key: synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(synthetic_raw.splitlines()) == 39712\n",
+      "position": 18195
+    },
+    {
+      "count": 1,
+      "label": "release checked original cyc adapter bytes",
+      "new": "        assert len(json.loads(adapter_raw)[\"vectors\"]) == 4964\n        del adapter_raw\n",
+      "old": "        assert len(json.loads(adapter_raw)[\"vectors\"]) == 4964\n",
+      "position": 18754
+    },
+    {
+      "count": 1,
+      "label": "stream prior mult bytes retaining exact full identity and splitlines count",
+      "new": "        mult_identity, mult_lines = streamed_regular_identity(mult_synthetic_path, count_splitlines=True)\n        assert mult_identity == {key: mult_synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert mult_lines == 17424\n",
+      "old": "        mult_synthetic_raw = mult_synthetic_path.read_bytes()\n        assert identity(mult_synthetic_raw) == {key: mult_synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(mult_synthetic_raw.splitlines()) == 17424\n",
+      "position": 20210
+    },
+    {
+      "count": 1,
+      "label": "release checked original mult adapter bytes",
+      "new": "        assert len(json.loads(mult_adapter_raw)[\"vectors\"]) == 2178\n        del mult_adapter_raw\n",
+      "old": "        assert len(json.loads(mult_adapter_raw)[\"vectors\"]) == 2178\n",
+      "position": 20827
+    },
+    {
+      "count": 1,
+      "label": "stream prior limits bytes retaining exact full identity and splitlines count",
+      "new": "        limits_identity, limits_lines = streamed_regular_identity(limits_path, count_splitlines=True)\n        assert limits_identity == {key: limits_synthetic[key]\n                                        for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert limits_lines == 39280\n",
+      "old": "        limits_raw = limits_path.read_bytes()\n        assert identity(limits_raw) == {key: limits_synthetic[key]\n                                        for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(limits_raw.splitlines()) == 39280\n",
+      "position": 22886
+    },
+    {
+      "count": 1,
+      "label": "stream prior clockevent bytes retaining exact full identity and splitlines count",
+      "new": "        clockevent_identity, clockevent_lines = streamed_regular_identity(clockevent_path, count_splitlines=True)\n        assert clockevent_identity == {key: clockevent_synthetic[key]\n                                           for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert clockevent_lines == 58224\n",
+      "old": "        clockevent_raw = clockevent_path.read_bytes()\n        assert identity(clockevent_raw) == {key: clockevent_synthetic[key]\n                                           for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(clockevent_raw.splitlines()) == 58224\n",
+      "position": 24910
+    },
+    {
+      "count": 1,
+      "label": "stream prior nsecs bytes retaining exact full identity and splitlines count",
+      "new": "        nsecs_identity, nsecs_lines = streamed_regular_identity(nsecs_path, count_splitlines=True)\n        assert nsecs_identity == {key: nsecs_synthetic[key]\n                                       for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert nsecs_lines == 118624\n",
+      "old": "        nsecs_raw = nsecs_path.read_bytes()\n        assert identity(nsecs_raw) == {key: nsecs_synthetic[key]\n                                       for key in (\"bytes\", \"sha256\", \"git_blob\")}\n        assert len(nsecs_raw.splitlines()) == 118624\n",
+      "position": 26937
+    },
+    {
+      "count": 1,
+      "label": "stream final stdout and stderr identity",
+      "new": "    report[\"streams\"] = {name: streamed_regular_identity(path) if path.exists() else None\n",
+      "old": "    report[\"streams\"] = {name: identity(path.read_bytes()) if path.exists() else None\n",
+      "position": 50333
+    },
+    {
+      "count": 1,
+      "label": "stream every final output file identity",
+      "new": "                **streamed_regular_identity(path), \"mode\": stat.S_IMODE(path.stat().st_mode)}\n",
+      "old": "                **identity(path.read_bytes()), \"mode\": stat.S_IMODE(path.stat().st_mode)}\n",
+      "position": 50815
+    }
+  ],
+  "objects": {
+    "candidate": {
+      "bytes": 51316,
+      "git_blob": "61f89ced33d3793cf8be63ea4a2cd3e6d12f40f0",
+      "mode": 420,
+      "sha256": "34a383df32ecb09f2029b78d0501108ecc67792ea59fc7052ffc55445655a85b"
+    },
+    "parent": {
+      "bytes": 49817,
+      "git_blob": "352e454f07a51622227e42be09f660d7df151b4e",
+      "mode": 420,
+      "sha256": "9c716c4371f137ae2009a25c07c40a0208a7c1888ba7736099d04b8adb292c43"
+    },
+    "whole_inverse": {
+      "bytes": 24247,
+      "git_blob": "4d609a3f0e14b88fae55839f177d281caf4a896e",
+      "mode": 420,
+      "sha256": "e7cc1795812448f372f285bdf2b5a574e134811c50b93b9ad6a89d62ca89932d"
+    }
+  },
+  "primary_reference_objects": [
+    {
+      "identity": {
+        "bytes": 1195,
+        "git_blob": "484b98b7291309d5f46c39177ef0ee8824fc13fc",
+        "mode": 420,
+        "sha256": "06997404f037172098c942a6d665eb7ad0f3d84c492862511dc5be899fe6d6ac"
+      },
+      "original_fetch": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "content": "#ifndef STRINGLIB_STRINGDEFS_H\n#define STRINGLIB_STRINGDEFS_H\n\n/* this is sort of a hack.  there's at least one place (formatting\n   floats) where some stringlib code takes a different path if it's\n   compiled as unicode. */\n#define STRINGLIB_IS_UNICODE     0\n\n#define FASTSEARCH fastsearch\n#define STRINGLIB(F) stringlib_##F\n#define STRINGLIB_OBJECT         PyBytesObject\n#define STRINGLIB_SIZEOF_CHAR    1\n#define STRINGLIB_CHAR           char\n#define STRINGLIB_TYPE_NAME      \"string\"\n#define STRINGLIB_PARSE_CODE     \"S\"\n#define STRINGLIB_ISSPACE        Py_ISSPACE\n#define STRINGLIB_ISLINEBREAK(x) ((x == '\\n') || (x == '\\r'))\n#define STRINGLIB_ISDECIMAL(x)   ((x >= '0') && (x <= '9'))\n#define STRINGLIB_TODECIMAL(x)   (STRINGLIB_ISDECIMAL(x) ? (x - '0') : -1)\n#define STRINGLIB_STR            PyBytes_AS_STRING\n#define STRINGLIB_LEN            PyBytes_GET_SIZE\n#define STRINGLIB_NEW            PyBytes_FromStringAndSize\n#define STRINGLIB_CHECK          PyBytes_Check\n#define STRINGLIB_CHECK_EXACT    PyBytes_CheckExact\n#define STRINGLIB_TOSTR          PyObject_Str\n#define STRINGLIB_TOASCII        PyObject_Repr\n#define STRINGLIB_FAST_MEMCHR    memchr\n#endif /* !STRINGLIB_STRINGDEFS_H */\n"
+        }
+      },
+      "repository": "python/cpython",
+      "text": "#ifndef STRINGLIB_STRINGDEFS_H\n#define STRINGLIB_STRINGDEFS_H\n\n/* this is sort of a hack.  there's at least one place (formatting\n   floats) where some stringlib code takes a different path if it's\n   compiled as unicode. */\n#define STRINGLIB_IS_UNICODE     0\n\n#define FASTSEARCH fastsearch\n#define STRINGLIB(F) stringlib_##F\n#define STRINGLIB_OBJECT         PyBytesObject\n#define STRINGLIB_SIZEOF_CHAR    1\n#define STRINGLIB_CHAR           char\n#define STRINGLIB_TYPE_NAME      \"string\"\n#define STRINGLIB_PARSE_CODE     \"S\"\n#define STRINGLIB_ISSPACE        Py_ISSPACE\n#define STRINGLIB_ISLINEBREAK(x) ((x == '\\n') || (x == '\\r'))\n#define STRINGLIB_ISDECIMAL(x)   ((x >= '0') && (x <= '9'))\n#define STRINGLIB_TODECIMAL(x)   (STRINGLIB_ISDECIMAL(x) ? (x - '0') : -1)\n#define STRINGLIB_STR            PyBytes_AS_STRING\n#define STRINGLIB_LEN            PyBytes_GET_SIZE\n#define STRINGLIB_NEW            PyBytes_FromStringAndSize\n#define STRINGLIB_CHECK          PyBytes_Check\n#define STRINGLIB_CHECK_EXACT    PyBytes_CheckExact\n#define STRINGLIB_TOSTR          PyObject_Str\n#define STRINGLIB_TOASCII        PyObject_Repr\n#define STRINGLIB_FAST_MEMCHR    memchr\n#endif /* !STRINGLIB_STRINGDEFS_H */\n"
+    },
+    {
+      "identity": {
+        "bytes": 11290,
+        "git_blob": "0c11b7214e9b0b88dac35f6be7bb76bb3b60e381",
+        "mode": 420,
+        "sha256": "cff9148f04ccd73652d0d6cc5916dc08b5a2af332fa3eb4d43a37f1e6a36f473"
+      },
+      "original_fetch": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "content": "/* stringlib: split implementation */\n\n#ifndef STRINGLIB_FASTSEARCH_H\n#error must include \"stringlib/fastsearch.h\" before including this module\n#endif\n\n/* Overallocate the initial list to reduce the number of reallocs for small\n   split sizes.  Eg, \"A A A A A A A A A A\".split() (10 elements) has three\n   resizes, to sizes 4, 8, then 16.  Most observed string splits are for human\n   text (roughly 11 words per line) and field delimited data (usually 1-10\n   fields).  For large strings the split algorithms are bandwidth limited\n   so increasing the preallocation likely will not improve things.*/\n\n#define MAX_PREALLOC 12\n\n/* 5 splits gives 6 elements */\n#define PREALLOC_SIZE(maxsplit) \\\n    (maxsplit >= MAX_PREALLOC ? MAX_PREALLOC : maxsplit+1)\n\n#define SPLIT_APPEND(data, left, right)         \\\n    sub = STRINGLIB_NEW((data) + (left),        \\\n                        (right) - (left));      \\\n    if (sub == NULL)                            \\\n        goto onError;                           \\\n    if (PyList_Append(list, sub)) {             \\\n        Py_DECREF(sub);                         \\\n        goto onError;                           \\\n    }                                           \\\n    else                                        \\\n        Py_DECREF(sub);\n\n#define SPLIT_ADD(data, left, right) {          \\\n    sub = STRINGLIB_NEW((data) + (left),        \\\n                        (right) - (left));      \\\n    if (sub == NULL)                            \\\n        goto onError;                           \\\n    if (count < MAX_PREALLOC) {                 \\\n        PyList_SET_ITEM(list, count, sub);      \\\n    } else {                                    \\\n        if (PyList_Append(list, sub)) {         \\\n            Py_DECREF(sub);                     \\\n            goto onError;                       \\\n        }                                       \\\n        else                                    \\\n            Py_DECREF(sub);                     \\\n    }                                           \\\n    count++; }\n\n\n/* Always force the list to the expected size. */\n#define FIX_PREALLOC_SIZE(list) Py_SET_SIZE(list, count)\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(split_whitespace)(PyObject* str_obj,\n                           const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                           Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = 0;\n    while (maxcount-- > 0) {\n        while (i < str_len && STRINGLIB_ISSPACE(str[i]))\n            i++;\n        if (i == str_len) break;\n        j = i; i++;\n        while (i < str_len && !STRINGLIB_ISSPACE(str[i]))\n            i++;\n#if !STRINGLIB_MUTABLE\n        if (j == 0 && i == str_len && STRINGLIB_CHECK_EXACT(str_obj)) {\n            /* No whitespace in str_obj, so just use it as list[0] */\n            Py_INCREF(str_obj);\n            PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n            count++;\n            break;\n        }\n#endif\n        SPLIT_ADD(str, j, i);\n    }\n\n    if (i < str_len) {\n        /* Only occurs when maxcount was reached */\n        /* Skip any remaining whitespace and copy to end of string */\n        while (i < str_len && STRINGLIB_ISSPACE(str[i]))\n            i++;\n        if (i != str_len)\n            SPLIT_ADD(str, i, str_len);\n    }\n    FIX_PREALLOC_SIZE(list);\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(split_char)(PyObject* str_obj,\n                     const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                     const STRINGLIB_CHAR ch,\n                     Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = 0;\n    while ((j < str_len) && (maxcount-- > 0)) {\n        for(; j < str_len; j++) {\n            /* I found that using memchr makes no difference */\n            if (str[j] == ch) {\n                SPLIT_ADD(str, i, j);\n                i = j = j + 1;\n                break;\n            }\n        }\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* ch not in str_obj, so just use str_obj as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    if (i <= str_len) {\n        SPLIT_ADD(str, i, str_len);\n    }\n    FIX_PREALLOC_SIZE(list);\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(split)(PyObject* str_obj,\n                const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                const STRINGLIB_CHAR* sep, Py_ssize_t sep_len,\n                Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, pos, count=0;\n    PyObject *list, *sub;\n\n    if (sep_len == 0) {\n        PyErr_SetString(PyExc_ValueError, \"empty separator\");\n        return NULL;\n    }\n    else if (sep_len == 1)\n        return STRINGLIB(split_char)(str_obj, str, str_len, sep[0], maxcount);\n\n    list = PyList_New(PREALLOC_SIZE(maxcount));\n    if (list == NULL)\n        return NULL;\n\n    i = j = 0;\n    while (maxcount-- > 0) {\n        pos = FASTSEARCH(str+i, str_len-i, sep, sep_len, -1, FAST_SEARCH);\n        if (pos < 0)\n            break;\n        j = i + pos;\n        SPLIT_ADD(str, i, j);\n        i = j + sep_len;\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* No match in str_obj, so just use it as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    {\n        SPLIT_ADD(str, i, str_len);\n    }\n    FIX_PREALLOC_SIZE(list);\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(rsplit_whitespace)(PyObject* str_obj,\n                            const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                            Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = str_len - 1;\n    while (maxcount-- > 0) {\n        while (i >= 0 && STRINGLIB_ISSPACE(str[i]))\n            i--;\n        if (i < 0) break;\n        j = i; i--;\n        while (i >= 0 && !STRINGLIB_ISSPACE(str[i]))\n            i--;\n#if !STRINGLIB_MUTABLE\n        if (j == str_len - 1 && i < 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n            /* No whitespace in str_obj, so just use it as list[0] */\n            Py_INCREF(str_obj);\n            PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n            count++;\n            break;\n        }\n#endif\n        SPLIT_ADD(str, i + 1, j + 1);\n    }\n\n    if (i >= 0) {\n        /* Only occurs when maxcount was reached */\n        /* Skip any remaining whitespace and copy to beginning of string */\n        while (i >= 0 && STRINGLIB_ISSPACE(str[i]))\n            i--;\n        if (i >= 0)\n            SPLIT_ADD(str, 0, i + 1);\n    }\n    FIX_PREALLOC_SIZE(list);\n    if (PyList_Reverse(list) < 0)\n        goto onError;\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(rsplit_char)(PyObject* str_obj,\n                      const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                      const STRINGLIB_CHAR ch,\n                      Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = str_len - 1;\n    while ((i >= 0) && (maxcount-- > 0)) {\n        for(; i >= 0; i--) {\n            if (str[i] == ch) {\n                SPLIT_ADD(str, i + 1, j + 1);\n                j = i = i - 1;\n                break;\n            }\n        }\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* ch not in str_obj, so just use str_obj as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    if (j >= -1) {\n        SPLIT_ADD(str, 0, j + 1);\n    }\n    FIX_PREALLOC_SIZE(list);\n    if (PyList_Reverse(list) < 0)\n        goto onError;\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(rsplit)(PyObject* str_obj,\n                 const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                 const STRINGLIB_CHAR* sep, Py_ssize_t sep_len,\n                 Py_ssize_t maxcount)\n{\n    Py_ssize_t j, pos, count=0;\n    PyObject *list, *sub;\n\n    if (sep_len == 0) {\n        PyErr_SetString(PyExc_ValueError, \"empty separator\");\n        return NULL;\n    }\n    else if (sep_len == 1)\n        return STRINGLIB(rsplit_char)(str_obj, str, str_len, sep[0], maxcount);\n\n    list = PyList_New(PREALLOC_SIZE(maxcount));\n    if (list == NULL)\n        return NULL;\n\n    j = str_len;\n    while (maxcount-- > 0) {\n        pos = FASTSEARCH(str, j, sep, sep_len, -1, FAST_RSEARCH);\n        if (pos < 0)\n            break;\n        SPLIT_ADD(str, pos + sep_len, j);\n        j = pos;\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* No match in str_obj, so just use it as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    {\n        SPLIT_ADD(str, 0, j);\n    }\n    FIX_PREALLOC_SIZE(list);\n    if (PyList_Reverse(list) < 0)\n        goto onError;\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(splitlines)(PyObject* str_obj,\n                     const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                     int keepends)\n{\n    /* This does not use the preallocated list because splitlines is\n       usually run with hundreds of newlines.  The overhead of\n       switching between PyList_SET_ITEM and append causes about a\n       2-3% slowdown for that common case.  A smarter implementation\n       could move the if check out, so the SET_ITEMs are done first\n       and the appends only done when the prealloc buffer is full.\n       That's too much work for little gain.*/\n\n    Py_ssize_t i;\n    Py_ssize_t j;\n    PyObject *list = PyList_New(0);\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    for (i = j = 0; i < str_len; ) {\n        Py_ssize_t eol;\n\n        /* Find a line and append it */\n        while (i < str_len && !STRINGLIB_ISLINEBREAK(str[i]))\n            i++;\n\n        /* Skip the line break reading CRLF as one line break */\n        eol = i;\n        if (i < str_len) {\n            if (str[i] == '\\r' && i + 1 < str_len && str[i+1] == '\\n')\n                i += 2;\n            else\n                i++;\n            if (keepends)\n                eol = i;\n        }\n#if !STRINGLIB_MUTABLE\n        if (j == 0 && eol == str_len && STRINGLIB_CHECK_EXACT(str_obj)) {\n            /* No linebreak in str_obj, so just use it as list[0] */\n            if (PyList_Append(list, str_obj))\n                goto onError;\n            break;\n        }\n#endif\n        SPLIT_APPEND(str, j, eol);\n        j = i;\n    }\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\n"
+        }
+      },
+      "repository": "python/cpython",
+      "text": "/* stringlib: split implementation */\n\n#ifndef STRINGLIB_FASTSEARCH_H\n#error must include \"stringlib/fastsearch.h\" before including this module\n#endif\n\n/* Overallocate the initial list to reduce the number of reallocs for small\n   split sizes.  Eg, \"A A A A A A A A A A\".split() (10 elements) has three\n   resizes, to sizes 4, 8, then 16.  Most observed string splits are for human\n   text (roughly 11 words per line) and field delimited data (usually 1-10\n   fields).  For large strings the split algorithms are bandwidth limited\n   so increasing the preallocation likely will not improve things.*/\n\n#define MAX_PREALLOC 12\n\n/* 5 splits gives 6 elements */\n#define PREALLOC_SIZE(maxsplit) \\\n    (maxsplit >= MAX_PREALLOC ? MAX_PREALLOC : maxsplit+1)\n\n#define SPLIT_APPEND(data, left, right)         \\\n    sub = STRINGLIB_NEW((data) + (left),        \\\n                        (right) - (left));      \\\n    if (sub == NULL)                            \\\n        goto onError;                           \\\n    if (PyList_Append(list, sub)) {             \\\n        Py_DECREF(sub);                         \\\n        goto onError;                           \\\n    }                                           \\\n    else                                        \\\n        Py_DECREF(sub);\n\n#define SPLIT_ADD(data, left, right) {          \\\n    sub = STRINGLIB_NEW((data) + (left),        \\\n                        (right) - (left));      \\\n    if (sub == NULL)                            \\\n        goto onError;                           \\\n    if (count < MAX_PREALLOC) {                 \\\n        PyList_SET_ITEM(list, count, sub);      \\\n    } else {                                    \\\n        if (PyList_Append(list, sub)) {         \\\n            Py_DECREF(sub);                     \\\n            goto onError;                       \\\n        }                                       \\\n        else                                    \\\n            Py_DECREF(sub);                     \\\n    }                                           \\\n    count++; }\n\n\n/* Always force the list to the expected size. */\n#define FIX_PREALLOC_SIZE(list) Py_SET_SIZE(list, count)\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(split_whitespace)(PyObject* str_obj,\n                           const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                           Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = 0;\n    while (maxcount-- > 0) {\n        while (i < str_len && STRINGLIB_ISSPACE(str[i]))\n            i++;\n        if (i == str_len) break;\n        j = i; i++;\n        while (i < str_len && !STRINGLIB_ISSPACE(str[i]))\n            i++;\n#if !STRINGLIB_MUTABLE\n        if (j == 0 && i == str_len && STRINGLIB_CHECK_EXACT(str_obj)) {\n            /* No whitespace in str_obj, so just use it as list[0] */\n            Py_INCREF(str_obj);\n            PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n            count++;\n            break;\n        }\n#endif\n        SPLIT_ADD(str, j, i);\n    }\n\n    if (i < str_len) {\n        /* Only occurs when maxcount was reached */\n        /* Skip any remaining whitespace and copy to end of string */\n        while (i < str_len && STRINGLIB_ISSPACE(str[i]))\n            i++;\n        if (i != str_len)\n            SPLIT_ADD(str, i, str_len);\n    }\n    FIX_PREALLOC_SIZE(list);\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(split_char)(PyObject* str_obj,\n                     const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                     const STRINGLIB_CHAR ch,\n                     Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = 0;\n    while ((j < str_len) && (maxcount-- > 0)) {\n        for(; j < str_len; j++) {\n            /* I found that using memchr makes no difference */\n            if (str[j] == ch) {\n                SPLIT_ADD(str, i, j);\n                i = j = j + 1;\n                break;\n            }\n        }\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* ch not in str_obj, so just use str_obj as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    if (i <= str_len) {\n        SPLIT_ADD(str, i, str_len);\n    }\n    FIX_PREALLOC_SIZE(list);\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(split)(PyObject* str_obj,\n                const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                const STRINGLIB_CHAR* sep, Py_ssize_t sep_len,\n                Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, pos, count=0;\n    PyObject *list, *sub;\n\n    if (sep_len == 0) {\n        PyErr_SetString(PyExc_ValueError, \"empty separator\");\n        return NULL;\n    }\n    else if (sep_len == 1)\n        return STRINGLIB(split_char)(str_obj, str, str_len, sep[0], maxcount);\n\n    list = PyList_New(PREALLOC_SIZE(maxcount));\n    if (list == NULL)\n        return NULL;\n\n    i = j = 0;\n    while (maxcount-- > 0) {\n        pos = FASTSEARCH(str+i, str_len-i, sep, sep_len, -1, FAST_SEARCH);\n        if (pos < 0)\n            break;\n        j = i + pos;\n        SPLIT_ADD(str, i, j);\n        i = j + sep_len;\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* No match in str_obj, so just use it as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    {\n        SPLIT_ADD(str, i, str_len);\n    }\n    FIX_PREALLOC_SIZE(list);\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(rsplit_whitespace)(PyObject* str_obj,\n                            const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                            Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = str_len - 1;\n    while (maxcount-- > 0) {\n        while (i >= 0 && STRINGLIB_ISSPACE(str[i]))\n            i--;\n        if (i < 0) break;\n        j = i; i--;\n        while (i >= 0 && !STRINGLIB_ISSPACE(str[i]))\n            i--;\n#if !STRINGLIB_MUTABLE\n        if (j == str_len - 1 && i < 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n            /* No whitespace in str_obj, so just use it as list[0] */\n            Py_INCREF(str_obj);\n            PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n            count++;\n            break;\n        }\n#endif\n        SPLIT_ADD(str, i + 1, j + 1);\n    }\n\n    if (i >= 0) {\n        /* Only occurs when maxcount was reached */\n        /* Skip any remaining whitespace and copy to beginning of string */\n        while (i >= 0 && STRINGLIB_ISSPACE(str[i]))\n            i--;\n        if (i >= 0)\n            SPLIT_ADD(str, 0, i + 1);\n    }\n    FIX_PREALLOC_SIZE(list);\n    if (PyList_Reverse(list) < 0)\n        goto onError;\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(rsplit_char)(PyObject* str_obj,\n                      const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                      const STRINGLIB_CHAR ch,\n                      Py_ssize_t maxcount)\n{\n    Py_ssize_t i, j, count=0;\n    PyObject *list = PyList_New(PREALLOC_SIZE(maxcount));\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    i = j = str_len - 1;\n    while ((i >= 0) && (maxcount-- > 0)) {\n        for(; i >= 0; i--) {\n            if (str[i] == ch) {\n                SPLIT_ADD(str, i + 1, j + 1);\n                j = i = i - 1;\n                break;\n            }\n        }\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* ch not in str_obj, so just use str_obj as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    if (j >= -1) {\n        SPLIT_ADD(str, 0, j + 1);\n    }\n    FIX_PREALLOC_SIZE(list);\n    if (PyList_Reverse(list) < 0)\n        goto onError;\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(rsplit)(PyObject* str_obj,\n                 const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                 const STRINGLIB_CHAR* sep, Py_ssize_t sep_len,\n                 Py_ssize_t maxcount)\n{\n    Py_ssize_t j, pos, count=0;\n    PyObject *list, *sub;\n\n    if (sep_len == 0) {\n        PyErr_SetString(PyExc_ValueError, \"empty separator\");\n        return NULL;\n    }\n    else if (sep_len == 1)\n        return STRINGLIB(rsplit_char)(str_obj, str, str_len, sep[0], maxcount);\n\n    list = PyList_New(PREALLOC_SIZE(maxcount));\n    if (list == NULL)\n        return NULL;\n\n    j = str_len;\n    while (maxcount-- > 0) {\n        pos = FASTSEARCH(str, j, sep, sep_len, -1, FAST_RSEARCH);\n        if (pos < 0)\n            break;\n        SPLIT_ADD(str, pos + sep_len, j);\n        j = pos;\n    }\n#if !STRINGLIB_MUTABLE\n    if (count == 0 && STRINGLIB_CHECK_EXACT(str_obj)) {\n        /* No match in str_obj, so just use it as list[0] */\n        Py_INCREF(str_obj);\n        PyList_SET_ITEM(list, 0, (PyObject *)str_obj);\n        count++;\n    } else\n#endif\n    {\n        SPLIT_ADD(str, 0, j);\n    }\n    FIX_PREALLOC_SIZE(list);\n    if (PyList_Reverse(list) < 0)\n        goto onError;\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\nPy_LOCAL_INLINE(PyObject *)\nSTRINGLIB(splitlines)(PyObject* str_obj,\n                     const STRINGLIB_CHAR* str, Py_ssize_t str_len,\n                     int keepends)\n{\n    /* This does not use the preallocated list because splitlines is\n       usually run with hundreds of newlines.  The overhead of\n       switching between PyList_SET_ITEM and append causes about a\n       2-3% slowdown for that common case.  A smarter implementation\n       could move the if check out, so the SET_ITEMs are done first\n       and the appends only done when the prealloc buffer is full.\n       That's too much work for little gain.*/\n\n    Py_ssize_t i;\n    Py_ssize_t j;\n    PyObject *list = PyList_New(0);\n    PyObject *sub;\n\n    if (list == NULL)\n        return NULL;\n\n    for (i = j = 0; i < str_len; ) {\n        Py_ssize_t eol;\n\n        /* Find a line and append it */\n        while (i < str_len && !STRINGLIB_ISLINEBREAK(str[i]))\n            i++;\n\n        /* Skip the line break reading CRLF as one line break */\n        eol = i;\n        if (i < str_len) {\n            if (str[i] == '\\r' && i + 1 < str_len && str[i+1] == '\\n')\n                i += 2;\n            else\n                i++;\n            if (keepends)\n                eol = i;\n        }\n#if !STRINGLIB_MUTABLE\n        if (j == 0 && eol == str_len && STRINGLIB_CHECK_EXACT(str_obj)) {\n            /* No linebreak in str_obj, so just use it as list[0] */\n            if (PyList_Append(list, str_obj))\n                goto onError;\n            break;\n        }\n#endif\n        SPLIT_APPEND(str, j, eol);\n        j = i;\n    }\n    return list;\n\n  onError:\n    Py_DECREF(list);\n    return NULL;\n}\n\n"
+    }
+  ],
+  "producer_executions": 0,
+  "project_imports_or_calls": 0,
+  "reader_diagnostics": [
+    {
+      "issue": "Initial immutable-blob lookup used the HeptaKernel repository for two CPython blobs; both returned 404. Corrected repository python/cpython yielded complete source and expected Git identities. No candidate file or producer changed.",
+      "original_errors": [
+        {
+          "content": [
+            {
+              "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/blobs#get-a-blob\",\"status\":\"404\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true,
+          "structuredContent": {
+            "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/blobs#get-a-blob\",\"status\":\"404\"}",
+            "error_code": "NOT_FOUND",
+            "error_data": {
+              "documentation_url": "https://docs.github.com/rest/git/blobs#get-a-blob",
+              "message": "Not Found",
+              "status": "404"
+            }
+          }
+        },
+        {
+          "content": [
+            {
+              "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/blobs#get-a-blob\",\"status\":\"404\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true,
+          "structuredContent": {
+            "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/blobs#get-a-blob\",\"status\":\"404\"}",
+            "error_code": "NOT_FOUND",
+            "error_data": {
+              "documentation_url": "https://docs.github.com/rest/git/blobs#get-a-blob",
+              "message": "Not Found",
+              "status": "404"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "reviewer": "kernel_abi",
+  "schema": "heptakernel.shared25-streamed-postprocessing-independent-peer.v1",
+  "scope": "Narrow review of the ten declared auditor changes. No source256 run, no replacement of original cancelled/-9 result, no independent review or release of a future exact process request.",
+  "semantic_review": {
+    "adapter_lifetime": "The two adapter JSON byte strings are deleted only after complete original identity and full decoded vector-length assertions. There are no later references to either variable. Original evidence paths and child results remain recorded.",
+    "final_readback": "Final stdout/stderr and every output file still receive complete-byte SHA256 and Git identity; mode stays recorded separately. No sampling, line rewriting, oracle rerun, or scope expansion.",
+    "identity": "Every file byte feeds both SHA256 and the original Git blob header/digest; the final byte count equals the initial lstat size. Six lstat fields are equal before and after and regular-file/non-symlink checks precede opening.",
+    "limits": "The five old JSONL buffers and splitlines list allocations are removed. This static result does not establish a peak-memory limit, successful retry, or source PASS; retained child/test objects may still dominate memory.",
+    "line_count": "For nonempty bytes, splitlines length equals count(CR)+count(LF)-count(CRLF adjacent pairs)+one if the final byte is neither CR nor LF. Empty bytes have zero lines. Each internal pair is subtracted in its chunk; a boundary CR followed by next-chunk LF is subtracted once. All other bytes remain ordinary line contents. A final delimiter does not create a trailing empty line.",
+    "line_reference": "The two full CPython source objects below define the byte-string macro as LF or CR only and consume CRLF as one delimiter. This is a pinned source-level comparison, not a claim about the deployed Python binary's build provenance.",
+    "old_five_streams": [
+      {
+        "expected_lines": 39712,
+        "full_identity_retained": true,
+        "name": "cyc2ns"
+      },
+      {
+        "expected_lines": 17424,
+        "full_identity_retained": true,
+        "name": "mult_shift"
+      },
+      {
+        "expected_lines": 39280,
+        "full_identity_retained": true,
+        "name": "limits"
+      },
+      {
+        "expected_lines": 58224,
+        "full_identity_retained": true,
+        "name": "clockevent"
+      },
+      {
+        "expected_lines": 118624,
+        "full_identity_retained": true,
+        "name": "nsecs"
+      }
+    ]
+  },
+  "status": "STATIC_REVIEW_PASS_NO_DEFINITE_BLOCKER",
+  "whole_proof": {
+    "barrier": {
+      "equal": true,
+      "identity": {
+        "bytes": 4137,
+        "git_blob": "b813f2b3fe4a9cc4ccc2e19f15c95b554e18c795",
+        "mode": 420,
+        "sha256": "395c3b968871c1de45bf1493b2cc8d99376d58b0b44b5fe71ad8af487f882985"
+      }
+    },
+    "complete_forward": true,
+    "complete_inverse": true,
+    "helpers": [
+      {
+        "equal": true,
+        "identity": {
+          "bytes": 194,
+          "git_blob": "77bf7ce00109463fd17b3e1d768b7d6aafac3486",
+          "mode": 420,
+          "sha256": "c715a12fc2e07425768caf7480c5431064093521fad408dfde18b5f1108f7de0"
+        },
+        "name": "identity"
+      },
+      {
+        "equal": true,
+        "identity": {
+          "bytes": 137,
+          "git_blob": "03489c580a5adb14843c553632276bd569dad18f",
+          "mode": 420,
+          "sha256": "d6a9e6e554b9a42902de5c699a29147b02f7f568daca818a82163822a9c937c6"
+        },
+        "name": "write_json"
+      },
+      {
+        "equal": true,
+        "identity": {
+          "bytes": 116,
+          "git_blob": "28dfa858321bab6969158c2e3dca71acf57fe1c9",
+          "mode": 420,
+          "sha256": "17e3e50ba34db0d0b44c65b416a4788946383ae9c144354cd0a199d3c042048d"
+        },
+        "name": "within"
+      },
+      {
+        "equal": true,
+        "identity": {
+          "bytes": 1072,
+          "git_blob": "f2bc0c813e01c74166f506366b980f73d189cc4d",
+          "mode": 420,
+          "sha256": "1b9bae4e6b841b578330c0a0169c6a2d9d22ee0dd8c1a5ca31cc4f6a532f2ef4"
+        },
+        "name": "inventory"
+      },
+      {
+        "equal": true,
+        "identity": {
+          "bytes": 996,
+          "git_blob": "0f18a00cda8e4f8c91fa3d98c9837b0cab6fab40",
+          "mode": 420,
+          "sha256": "f6d60f0a7f218f48cfa44bf590b1d8e469fb71fb86043f53cab6ac2582bc5dbf"
+        },
+        "name": "streamed_jsonl_identity"
+      }
+    ],
+    "rows": [
+      {
+        "label": "add bounded regular-file digest with exact bytes.splitlines boundary count",
+        "new_bytes": 1325,
+        "old_bytes": 12,
+        "position": 5620
+      },
+      {
+        "label": "stream prior cyc bytes retaining exact full identity and splitlines count",
+        "new_bytes": 229,
+        "old_bytes": 215,
+        "position": 18195
+      },
+      {
+        "label": "release checked original cyc adapter bytes",
+        "new_bytes": 87,
+        "old_bytes": 63,
+        "position": 18754
+      },
+      {
+        "label": "stream prior mult bytes retaining exact full identity and splitlines count",
+        "new_bytes": 243,
+        "old_bytes": 240,
+        "position": 20210
+      },
+      {
+        "label": "release checked original mult adapter bytes",
+        "new_bytes": 97,
+        "old_bytes": 68,
+        "position": 20827
+      },
+      {
+        "label": "stream prior limits bytes retaining exact full identity and splitlines count",
+        "new_bytes": 285,
+        "old_bytes": 250,
+        "position": 22886
+      },
+      {
+        "label": "stream prior clockevent bytes retaining exact full identity and splitlines count",
+        "new_bytes": 312,
+        "old_bytes": 273,
+        "position": 24910
+      },
+      {
+        "label": "stream prior nsecs bytes retaining exact full identity and splitlines count",
+        "new_bytes": 279,
+        "old_bytes": 245,
+        "position": 26937
+      },
+      {
+        "label": "stream final stdout and stderr identity",
+        "new_bytes": 90,
+        "old_bytes": 86,
+        "position": 50333
+      },
+      {
+        "label": "stream every final output file identity",
+        "new_bytes": 94,
+        "old_bytes": 90,
+        "position": 50815
+      }
+    ],
+    "variable_references": {
+      "adapter_raw": {
+        "candidate": [
+          "        adapter_raw = adapter_path.read_bytes()",
+          "        assert identity(adapter_raw) == {key: adapter_evidence[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}",
+          "        assert len(json.loads(adapter_raw)[\"vectors\"]) == 4964",
+          "        del adapter_raw"
+        ],
+        "parent": [
+          "        adapter_raw = adapter_path.read_bytes()",
+          "        assert identity(adapter_raw) == {key: adapter_evidence[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}",
+          "        assert len(json.loads(adapter_raw)[\"vectors\"]) == 4964"
+        ]
+      },
+      "clockevent_raw": {
+        "candidate": [],
+        "parent": [
+          "        clockevent_raw = clockevent_path.read_bytes()",
+          "        assert identity(clockevent_raw) == {key: clockevent_synthetic[key]",
+          "        assert len(clockevent_raw.splitlines()) == 58224"
+        ]
+      },
+      "limits_raw": {
+        "candidate": [],
+        "parent": [
+          "        limits_raw = limits_path.read_bytes()",
+          "        assert identity(limits_raw) == {key: limits_synthetic[key]",
+          "        assert len(limits_raw.splitlines()) == 39280"
+        ]
+      },
+      "mult_adapter_raw": {
+        "candidate": [
+          "        mult_adapter_raw = mult_adapter_path.read_bytes()",
+          "        assert identity(mult_adapter_raw) == {key: mult_adapter_evidence[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}",
+          "        assert len(json.loads(mult_adapter_raw)[\"vectors\"]) == 2178",
+          "        del mult_adapter_raw"
+        ],
+        "parent": [
+          "        mult_adapter_raw = mult_adapter_path.read_bytes()",
+          "        assert identity(mult_adapter_raw) == {key: mult_adapter_evidence[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}",
+          "        assert len(json.loads(mult_adapter_raw)[\"vectors\"]) == 2178"
+        ]
+      },
+      "mult_synthetic_raw": {
+        "candidate": [],
+        "parent": [
+          "        mult_synthetic_raw = mult_synthetic_path.read_bytes()",
+          "        assert identity(mult_synthetic_raw) == {key: mult_synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}",
+          "        assert len(mult_synthetic_raw.splitlines()) == 17424"
+        ]
+      },
+      "nsecs_raw": {
+        "candidate": [],
+        "parent": [
+          "        nsecs_raw = nsecs_path.read_bytes()",
+          "        assert identity(nsecs_raw) == {key: nsecs_synthetic[key]",
+          "        assert len(nsecs_raw.splitlines()) == 118624"
+        ]
+      },
+      "synthetic_raw": {
+        "candidate": [],
+        "parent": [
+          "        synthetic_raw = synthetic_path.read_bytes()",
+          "        assert identity(synthetic_raw) == {key: synthetic[key] for key in (\"bytes\", \"sha256\", \"git_blob\")}",
+          "        assert len(synthetic_raw.splitlines()) == 39712"
+        ]
+      }
+    }
+  }
+}

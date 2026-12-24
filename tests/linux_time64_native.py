@@ -65,6 +65,8 @@ COMPONENTS = {
     "units_to_jiffies_hz": "linux_units_to_jiffies_hz_v1",
     "jiffies_clock_hz": "linux_jiffies_clock_hz_v1",
     "kstrtoull": "linux_kstrtoull_v1",
+    "kstrtoll": "linux_kstrtoll_v1",
+    "kstrto32": "linux_kstrto32_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
@@ -83,6 +85,8 @@ CORPUS_MODULES = {
     "units_to_jiffies_hz": ("linux_units_to_jiffies_hz_native_cases", "linux_units_to_jiffies_hz_native_cases"),
     "jiffies_clock_hz": ("linux_jiffies_clock_hz_native_cases", "linux_jiffies_clock_hz_native_cases"),
     "kstrtoull": ("linux_kstrtoull_native_cases", "linux_kstrtoull_native_cases"),
+    "kstrtoll": ("linux_kstrtoll_native_cases", "linux_kstrtoll_native_cases"),
+    "kstrto32": ("linux_kstrto32_native_cases", "linux_kstrto32_native_cases"),
 }
 
 
@@ -476,6 +480,10 @@ def source_paths(subject):
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     if subject["name"] == "kstrtoull":
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
+    if subject["name"] == "kstrtoll":
+        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
+    if subject["name"] == "kstrto32":
+        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
@@ -853,6 +861,8 @@ def guard(index, side, length):
 
 
 def campaign_alignments(subject):
+    if subject.get("name") in ("kstrtoll", "kstrto32"):
+        return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") == "kstrtoull":
         return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") == "nsecs_to_jiffies_hz":
@@ -896,13 +906,34 @@ class GuardedRoot:
 
 
 def validate_observation(case, alignment, observation, subject):
+    assert type(observation) is dict
+    assert set(observation) == {"id", "entry", "alignment", "result", "arguments", "roots"}
+    assert type(observation["id"]) is str and type(observation["entry"]) is str
     assert observation["id"] == case["id"] and observation["entry"] == case["entry"]
     assert type(observation["alignment"]) is int and observation["alignment"] == alignment
+    arguments = observation["arguments"]
+    assert type(arguments) is list and len(arguments) == len(case["args"])
+    for encoded, value in zip(arguments, case["args"]):
+        assert type(encoded) is dict
+        if isinstance(value, int):
+            assert set(encoded) == {"word"}
+            assert type(encoded["word"]) is int and 0 <= encoded["word"] < (1 << 64)
+            assert encoded["word"] == value
+        else:
+            assert set(encoded) == {"hex"}
+            assert type(encoded["hex"]) is str and encoded["hex"] == bytes(value).hex()
     assert observation["arguments"] == encoded_arguments(case["args"])
     expected_result, expected_args = subject["cases"].expected(case)
-    assert type(observation["result"]) is int and observation["result"] == expected_result
+    assert type(observation["result"]) is int and 0 <= observation["result"] < (1 << 64)
+    assert observation["result"] == expected_result
     expected_indices = [index for index, value in enumerate(case["args"]) if not isinstance(value, int)]
     roots = observation["roots"]
+    assert type(roots) is list and len(roots) == len(expected_indices)
+    for row, expected_index in zip(roots, expected_indices):
+        assert type(row) is dict
+        assert set(row) == {"index", "allocation_address", "address", "before_hex", "after_hex"}
+        assert type(row["index"]) is int and row["index"] == expected_index
+        assert type(row["before_hex"]) is str and type(row["after_hex"]) is str
     assert [row["index"] for row in roots] == expected_indices
     spans = []
     total = 0

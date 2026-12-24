@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Shared signed64 and two-export32 integration: 25 components, SOURCE256 passed
+
+The shared ordinary native registry, launcher source lists, Make targets and CI matrix now include `kstrtoll` and `kstrto32`, bringing the configured component count from23 to25. The current shared observer also enforces exact JSON argument/result/container types. **The fresh source/data campaign passed256 controls:232 retained and24 new.** All461 declared source identities matched before and after, all461 saved input snapshots and actual read paths matched, and55 loaded project modules matched their declared files. The five live-file changes have complete41-edit forward/reverse evidence; the entire461-file tested tuple is verified in the final tree.
+
+The [actual R2 records](../validation/native-linux-kstr-conversions-shared25-20261223/source-r2/README.md) retain full outer/inner reports, original streams and13 durable process files. The original cancelled R1 remains unchanged with exit-9, unknown cause and its original RUNNING outer report; it receives no completed outer qualification. The revised auditor uses bounded streaming identity/count checks under the unchanged1GiB/1,200-second limits, with18 exact helper fixtures and the full execution barrier preserved.
+
+The new signed64/two-export32 observations and9,952 JSON refusals are synthetic source/data checks. Existing private native results remain separate, and this shared run started no compiler, decoder, gate, native subject call or guest. The25-component workflow configuration is not a CI-green result. **Full transfer of17 raw streams,1,465,946,880 bytes, remains pending** with original host files, producer hashes and fresh metadata retained. Source-family, syscall and whole-system acceptance states remain unchanged.
+
 ## Bool SOURCE17 original byte archive: four streams complete
 
 The complete four original streams from SOURCE17 job `1a2a6ac0f3a-d253-18d2e` are retained: **480,540,709 bytes and 530,491 lines**. The saved archive consists of **3,889,396 XZ bytes in 11 ordered Git blobs**, read through 66 original version-bound binary pages. The original archive job `1a2a6cb432f-d253-1912b` fully decompressed each file and compared the complete original hash, byte count and newline count; its 13 original process files bind the exact request, launch, successful exit and complete output.
