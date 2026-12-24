@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Reciprocal-scale original SOURCE20 archive completed
+
+The [complete three-stream archive](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/raw-xz-r1/README.md) closes the prior metadata-only boundary for the original reciprocal-scale source campaign. Its 16,206,430 bytes and 54,721 newline-delimited records were read, compressed and completely compared after decompression by the original archiver. All 679,220 compressed bytes were transferred in 11 fixed-version pages and bound to three actual binary Git creations. The [root review](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/raw-xz-r1/root-final-review.json) contains 140 checks of the original process, complete binary bytes, public projections and all 13 durable records.
+
+The original source campaign was not repeated. The earlier checkpoint remains as the historical record; this entry records completion of its pending archive. Native compilation and runtime qualification for reciprocal-scale remain separate subsequent steps. No source-family, syscall or whole-system gate state changes in this publication.
+
 ## Linux LCM ordinary-native qualification completed
 
 The [LCM native results](../validation/native-linux-lcm-v1-20261223/ordinary-native-r1/README.md) now include four compiled exports and 29,760 successful native calls. A separate saved-result verifier rechecked all 29,760 calls without making new native calls. The complete build contains 28 artifacts, 9,539 native text bytes and 1,312 ABI metadata bytes; maximum decoded stack use is 15,088 bytes within the 65,536-byte reservation.
