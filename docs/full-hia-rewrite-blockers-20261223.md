@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Shared27 R7 source integration completed
+
+The [shared27 source integration](../validation/native-linux-hweight-kstrtobool-shared27-v1-20261223/source-r7/README.md) is now published with five shared runner, launcher, Make, workflow and control-file changes and 13 new documentation/fixture paths. Its actual 280-control campaign passed with zero failures and errors across 528 unchanged source inputs. It includes 24 current integration controls, 253 whole retained methods and three explicit complete parent restorations. Eleven historical report/input fixtures now use labelled public projections while preserving their original number words and historical identities.
+
+The [root review](../validation/native-linux-hweight-kstrtobool-shared27-v1-20261223/source-r7/root-final-review.json) records 1,504 actual-result/publication checks and references the earlier 2,918 core/fixture checks. It verifies 32 complete original files (1,378,568 bytes; 49 pages), 13 process durables, all 528 source-copy identities and 89 strict JSON refusal records. Twenty-one large model streams total 1,957,091,829 bytes and remain explicitly metadata-only. No full archive is claimed for them.
+
+The next acceptance step is the complete shared ordinary-native build and its actual dependency closure. This source campaign performed zero compiler, gate, decoder, native load/call, guest or privileged operations. Repository-wide source-family, syscall and gate statuses are unchanged.
+
 ## Reciprocal-scale original SOURCE20 archive completed
 
 The [complete three-stream archive](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/raw-xz-r1/README.md) closes the prior metadata-only boundary for the original reciprocal-scale source campaign. Its 16,206,430 bytes and 54,721 newline-delimited records were read, compressed and completely compared after decompression by the original archiver. All 679,220 compressed bytes were transferred in 11 fixed-version pages and bound to three actual binary Git creations. The [root review](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/raw-xz-r1/root-final-review.json) contains 140 checks of the original process, complete binary bytes, public projections and all 13 durable records.

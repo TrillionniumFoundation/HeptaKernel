@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Shared HIA component source integration
+
+The [shared27 integration](validation/native-linux-hweight-kstrtobool-shared27-v1-20261223/source-r7/README.md) adds Hamming-weight and boolean-conversion components to the shared runner and build configuration. All 280 source controls passed against 528 unchanged inputs, including 24 current integration controls and 89 strict JSON refusal cases. The commit installs 18 source and fixture paths while preserving 36 machine functions and the guarded-buffer implementation. Complete shared native compilation and execution remain the next qualification steps.
+
 ## Linux LCM native qualification
 
 The [LCM native campaign](validation/native-linux-lcm-v1-20261223/ordinary-native-r1/README.md) passed 29,760 native calls across four exports, followed by 29,760 saved-result rechecks. Its 28 build artifacts include 9,539 bytes of native text; the complete 12,677,314-byte host record is preserved in verified XZ archives. The [root publication review](validation/native-linux-lcm-v1-20261223/ordinary-native-r1/root-final-review.json) records 1,150 checks of the original artifacts, public projections and private original retention. This completes the isolated LCM native qualification; shared runtime integration remains a separate acceptance step.

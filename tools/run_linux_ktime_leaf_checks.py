@@ -24,6 +24,90 @@ FORBIDDEN = {"subprocess.Popen", "os.system", "os.posix_spawn", "os.posix_spawnp
              "os.exec", "os.fork", "os.forkpty", "pty.spawn",
              "ctypes.dlopen", "ctypes.dlsym", "ctypes.call_function"}
 COMPONENTS = {
+  "hweight": {
+    "tests": [
+      [
+        "tests/test_linux_hweight_v1.py",
+        "Controls",
+        16
+      ]
+    ],
+    "expected_vectors": 79700,
+    "text_module": "linux_hweight_v1_text",
+    "evidence_env": None,
+    "evidence_kind": "hweight_bool_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-hweight-v1-abi.json",
+      "compatibility/native-linux-hweight-v1-linux-source-lock.json",
+      "docs/native-linux-hweight-v1.md",
+      "src/linux_hweight_v1.hepta",
+      "tests/fixtures/linux_hweight_v1/author-parent.py.txt",
+      "tests/fixtures/linux_hweight_v1/generate_hia_selfhost.py.txt",
+      "tests/fixtures/linux_hweight_v1/hia_selfhost_effects.py.txt",
+      "tests/fixtures/linux_hweight_v1/hia_selfhost_exports.py.txt",
+      "tests/fixtures/linux_hweight_v1/literals.py.txt",
+      "tests/fixtures/linux_hweight_v1/scalar-parent.hepta.txt",
+      "tests/fixtures/linux_hweight_v1/typed-parent.py.txt",
+      "tests/fixtures/linux_hweight_v1/typed-whole-inverse.json",
+      "tests/linux_hweight_v1_cases.py",
+      "tests/linux_hweight_v1_reference.py",
+      "tests/linux_hweight_v1_text.py",
+      "tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h",
+      "tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "tests/linux_reference/hweight_locked/include/asm-generic/bitops/arch_hweight.h",
+      "tests/linux_reference/hweight_locked/include/asm-generic/bitops/const_hweight.h",
+      "tests/linux_reference/hweight_locked/include/asm-generic/bitops/hweight.h",
+      "tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h",
+      "tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h",
+      "tests/linux_reference/hweight_locked/include/linux/bitops.h",
+      "tests/linux_reference/hweight_locked/include/linux/types.h",
+      "tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h",
+      "tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h",
+      "tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h",
+      "tests/linux_reference/hweight_locked/include/uapi/linux/types.h",
+      "tests/linux_reference/hweight_locked/lib/hweight.c",
+      "tests/test_linux_hweight_v1.py",
+      "tools/author_linux_hweight_v1.py"
+    ],
+    "expected_tests": 16,
+    "source_commit": "fb50257fde6996eadb76a4e875bb69d26220eb4f"
+  },
+  "kstrtobool": {
+    "tests": [
+      [
+        "tests/test_linux_kstrtobool_v1.py",
+        "Controls",
+        16
+      ]
+    ],
+    "expected_vectors": 66052,
+    "text_module": "linux_kstrtobool_v1_text",
+    "evidence_env": None,
+    "evidence_kind": "hweight_bool_globals",
+    "input_paths": [
+      "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "compatibility/native-linux-kstrtobool-v1-abi.json",
+      "compatibility/native-linux-kstrtobool-v1-linux-source-lock.json",
+      "src/linux_kstrtobool_v1.hepta",
+      "tests/fixtures/linux_kstrtobool_v1/typed-parent.py.txt",
+      "tests/linux_kstrtobool_v1_cases.py",
+      "tests/linux_kstrtobool_v1_reference.py",
+      "tests/linux_kstrtobool_v1_text.py",
+      "tests/linux_reference/kstrtobool_locked/include/linux/errno.h",
+      "tests/linux_reference/kstrtobool_locked/include/linux/kstrtox.h",
+      "tests/linux_reference/kstrtobool_locked/include/linux/stddef.h",
+      "tests/linux_reference/kstrtobool_locked/include/linux/types.h",
+      "tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno-base.h",
+      "tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno.h",
+      "tests/linux_reference/kstrtobool_locked/include/uapi/linux/errno.h",
+      "tests/linux_reference/kstrtobool_locked/lib/kstrtox.c",
+      "tests/test_linux_kstrtobool_v1.py",
+      "tools/author_linux_kstrtobool_v1.py"
+    ],
+    "expected_tests": 16,
+    "source_commit": "fb50257fde6996eadb76a4e875bb69d26220eb4f"
+  },
   "kstrtoll": {
     "tests": [
       [
@@ -795,6 +879,294 @@ COMPONENTS = {
   }
 }
 SOURCE_PIN_TABLE = {
+  "docs/native-linux-hweight-v1.md": {
+    "bytes": 6310,
+    "sha256": "53ebf09ceb96b940eccf7abef08c100cf72bada7c9f3c81cf4fd2cce1d1626ca",
+    "git_blob": "2a5d836a07f1f4aa5ce0408eae58c03fcf9a0b99",
+    "mode": 420
+  },
+  "compatibility/native-linux-hweight-v1-abi.json": {
+    "bytes": 3679,
+    "sha256": "16c62e0ce88fc3d9721ebaa82a31e71eafa510afe93fa864c1ef8fb5c0429515",
+    "git_blob": "1ed3c9ae6bb6ff10138acbc0784d2f2715a45858",
+    "mode": 420
+  },
+  "compatibility/native-linux-hweight-v1-linux-source-lock.json": {
+    "bytes": 10577,
+    "sha256": "6ee19440c5f9a11785ab2e3c3173743de0f6784d7a9b0616a3b9e0d9cacd969f",
+    "git_blob": "661973c9e80cdbeb21e0a0f642022e55db0db3f0",
+    "mode": 420
+  },
+  "compatibility/native-linux-kstrtobool-v1-abi.json": {
+    "bytes": 3438,
+    "sha256": "a95bcd60b085389be775dd7ccd2c3980f6dab0d5b5b403d8d5dc5e512c01cf02",
+    "git_blob": "71b1cb60933597298859c9ff77b09f90be37a833",
+    "mode": 420
+  },
+  "compatibility/native-linux-kstrtobool-v1-linux-source-lock.json": {
+    "bytes": 4350,
+    "sha256": "5c63005055e009519fb1e4aa49556e000d8aa00cb98793a796589ae35879f731",
+    "git_blob": "b4591b750a4bd3e3f5ddc75a6b5a5e19f525ee30",
+    "mode": 420
+  },
+  "src/linux_hweight_v1.hepta": {
+    "bytes": 5304,
+    "sha256": "4734b89649c5265a8d9a0bbd17e03941f9034d17348d77b4f7574dcbcd36bb14",
+    "git_blob": "b5d5c752783c2c50595201db64ed5c0ea4309623",
+    "mode": 420
+  },
+  "src/linux_kstrtobool_v1.hepta": {
+    "bytes": 4172,
+    "sha256": "dede57a061cdf4c350c0653606da81cc36dc40af3957dee323368099e38e4234",
+    "git_blob": "27083aabf94fa35b1e6a37c56c4d716c1ad1d7ed",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/author-parent.py.txt": {
+    "bytes": 17035,
+    "sha256": "2c538056ac99820649dd4473632556e10d9560856a152988512871a015f93da3",
+    "git_blob": "9fcb3eb19f62f503ccc8e1786b38af88001a8d5e",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/generate_hia_selfhost.py.txt": {
+    "bytes": 86483,
+    "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0",
+    "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/hia_selfhost_effects.py.txt": {
+    "bytes": 13948,
+    "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf",
+    "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/hia_selfhost_exports.py.txt": {
+    "bytes": 6932,
+    "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382",
+    "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/literals.py.txt": {
+    "bytes": 7224,
+    "sha256": "d4e2ad4488fd43e7a8b2bbd4ca0092aef12d3555adcbe9c6e7913972b6064cc8",
+    "git_blob": "ca267fafe1ddff618c1b53ba8a9a2686784dac6e",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/scalar-parent.hepta.txt": {
+    "bytes": 2164,
+    "sha256": "575fa928aedcb307fe86925616880757de759aad5b28561bcd8addaa62fe8e21",
+    "git_blob": "e7725df0953c87efdb0219b11d1d778c532d70e6",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/typed-parent.py.txt": {
+    "bytes": 5239,
+    "sha256": "5a7ebf741a7948dd62191a3097d1780ee8147054b1708353857c7f8b15e299a9",
+    "git_blob": "c73c4e69047c6f31a9f0c27fc45bc0bb150a26e2",
+    "mode": 420
+  },
+  "tests/fixtures/linux_hweight_v1/typed-whole-inverse.json": {
+    "bytes": 5685,
+    "sha256": "fe3d1ed7dad9e4bc1df6d24bdb3f198d15fdc0ae7c644d3239a8add36eaf218a",
+    "git_blob": "884be68316a0133a717ad64441c0ede4b852bbf9",
+    "mode": 420
+  },
+  "tests/fixtures/linux_kstrtobool_v1/typed-parent.py.txt": {
+    "bytes": 18285,
+    "sha256": "8306afd641b764dc4e60ef1a5d5e84fff49334a5f74d66c60070f4ae6693f654",
+    "git_blob": "62f83a92a418104e354504fdd6a48ee9caddffc3",
+    "mode": 420
+  },
+  "tests/linux_hweight_v1_cases.py": {
+    "bytes": 2808,
+    "sha256": "d303cbd2dc51395ae37441f79ecdf3e40910e2ecbf43e8c0dd3cb0ffba1b7182",
+    "git_blob": "594bbfef597dc3f7da0a94767816e515de8f7360",
+    "mode": 420
+  },
+  "tests/linux_hweight_v1_reference.py": {
+    "bytes": 1307,
+    "sha256": "464b20092b5de23ba6bd0047d8a67a704ced23d491b28a7f73b4156aec57a966",
+    "git_blob": "f37b31b7c40099683d018c56399a4e003dcf9767",
+    "mode": 420
+  },
+  "tests/linux_hweight_v1_text.py": {
+    "bytes": 5486,
+    "sha256": "8749da8ffd3266e903fd0709ed5ae8a75ae22df3f9fb9d103a78a6bcba1def33",
+    "git_blob": "2283ce9993640278031a45ca5ff251e8832f6ae6",
+    "mode": 420
+  },
+  "tests/linux_kstrtobool_v1_cases.py": {
+    "bytes": 4823,
+    "sha256": "2a6a437622f68ffea197a236573a518dbbdddfe80ffcc5184b0ad76570db639f",
+    "git_blob": "8ab2ed7dc0024c8871ad1f5a64868151a76c1836",
+    "mode": 420
+  },
+  "tests/linux_kstrtobool_v1_reference.py": {
+    "bytes": 1584,
+    "sha256": "da6933d67c34407d4216adcd4d93545b012d08fd56e100f5844477da137d7414",
+    "git_blob": "c94384245f7c2f19dfd0e1d2baf9dbae22a9ccc1",
+    "mode": 420
+  },
+  "tests/linux_kstrtobool_v1_text.py": {
+    "bytes": 17464,
+    "sha256": "33c6797c64b15e664d625333018b708b13d19b5b71b30fdb0f56aeb0717434c5",
+    "git_blob": "64b8419728d498a6788b06e7b69e4628c4fecb22",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h": {
+    "bytes": 11342,
+    "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008",
+    "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h": {
+    "bytes": 321,
+    "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+    "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/asm-generic/bitops/arch_hweight.h": {
+    "bytes": 555,
+    "sha256": "409a1e3a13097682ec788a0d708394a9fcdada6ac5fb264ff5c2eb0ec4d13be5",
+    "git_blob": "c2705e1d220d1567186ecfc219c075fbe1aa0ba4",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/asm-generic/bitops/const_hweight.h": {
+    "bytes": 1711,
+    "sha256": "9bbc94bc89ae521e00be3fea4c2bc1e33fc7b4bf9b8cfd87df2c46236efe84c4",
+    "git_blob": "149faeeeeaf2cca1dbc62891c8314bf5ab07e416",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/asm-generic/bitops/hweight.h": {
+    "bytes": 254,
+    "sha256": "68be7f56214439269a08215058fa7d718c5b6a5a4ba3ad3b97589f7e8c397e33",
+    "git_blob": "6bf1bba83589686c1e628be659bebbace97a77e3",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h": {
+    "bytes": 1466,
+    "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+    "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h": {
+    "bytes": 863,
+    "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+    "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/linux/bitops.h": {
+    "bytes": 10494,
+    "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+    "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h": {
+    "bytes": 1107,
+    "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+    "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h": {
+    "bytes": 879,
+    "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+    "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h": {
+    "bytes": 248,
+    "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+    "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/include/uapi/linux/types.h": {
+    "bytes": 2035,
+    "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+    "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+    "mode": 420
+  },
+  "tests/linux_reference/hweight_locked/lib/hweight.c": {
+    "bytes": 1971,
+    "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445",
+    "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/include/linux/errno.h": {
+    "bytes": 1481,
+    "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6",
+    "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/include/linux/kstrtox.h": {
+    "bytes": 6840,
+    "sha256": "5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171",
+    "git_blob": "b41b9736886ff043f13bceb676e829603f128548",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/include/linux/stddef.h": {
+    "bytes": 6009,
+    "sha256": "be64ec13fdb2d724c1830ebcd04854612ccab9593e2d829011c8352f73a378b2",
+    "git_blob": "e1851c50c89b521437492c28b18c966e23fd08d6",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/include/linux/types.h": {
+    "bytes": 7039,
+    "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+    "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno-base.h": {
+    "bytes": 1612,
+    "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c",
+    "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/include/uapi/asm-generic/errno.h": {
+    "bytes": 5826,
+    "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be",
+    "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/include/uapi/linux/errno.h": {
+    "bytes": 23,
+    "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261",
+    "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+    "mode": 420
+  },
+  "tests/linux_reference/kstrtobool_locked/lib/kstrtox.c": {
+    "bytes": 14368,
+    "sha256": "b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8",
+    "git_blob": "bac1c057e1b0daade671176d252c0e4a1ae73c89",
+    "mode": 420
+  },
+  "tests/test_linux_hweight_v1.py": {
+    "bytes": 35253,
+    "sha256": "97614c632cae5c4bb6e540b40d3a435d5925431625ddfc91331992422c647c16",
+    "git_blob": "0201c7a53a9ed6035f5cc1828d838b6be041d03c",
+    "mode": 420
+  },
+  "tests/test_linux_kstrtobool_v1.py": {
+    "bytes": 41506,
+    "sha256": "3fde4827a65926b47ea93b88c6cfa7763476cb9e89485d64fdb88f752c60c673",
+    "git_blob": "5ad99c9c8964147327e9554afe26c2869937a71f",
+    "mode": 420
+  },
+  "tools/author_linux_hweight_v1.py": {
+    "bytes": 26472,
+    "sha256": "f4fe61aaaa3f5e07d585a7e543157fc81c64dc2ae813a6ba62006d3b1f320bb8",
+    "git_blob": "e240982cfd3592aad2b83033c1dbe4c254c4619c",
+    "mode": 420
+  },
+  "tools/author_linux_kstrtobool_v1.py": {
+    "bytes": 21073,
+    "sha256": "1eafcba3ad4bfadb5d68520bf29ab6e249efa8ac727d9cc0cfeb4d460518e714",
+    "git_blob": "1d46d67f3553e0db5b3f1a25ef8fb4b6509b5918",
+    "mode": 420
+  },
   "compatibility/native-linux-kstrtoll-v1-abi.json": {
     "bytes": 4207,
     "sha256": "179d72f91d3caec3575453e9a3f1856985925530cece1876dd1b85558063be8d",
@@ -3065,6 +3437,97 @@ def kstr_conversions_evidence(namespaces, config, text_module):
     return model["CORPUS_OBSERVATIONS"], evidence, dict(text_module.COUNTERS)
 
 
+def initialize_hweight_bool_namespace(namespace, config, stage, work, component):
+    """Bind the original source suite globals without executing its main."""
+    specifications = {"hweight": ("linux_hweight_v1", 79700),
+                      "kstrtobool": ("linux_kstrtobool_v1", 66052)}
+    assert component in specifications
+    prefix, vectors = specifications[component]
+    test_path = "tests/test_" + prefix + ".py"
+    assert config["tests"] == [[test_path, "Controls", 16]]
+    assert config["expected_tests"] == 16 and config["expected_vectors"] == vectors
+    assert config["text_module"] == prefix + "_text"
+    assert config["evidence_env"] is None and config["evidence_kind"] == "hweight_bool_globals"
+    assert Path(namespace["__file__"]).resolve() == stage / test_path
+    scope = namespace["main"].__globals__
+    assert scope["ROOT"] == stage and scope["OUTPUT"] is None
+    methods = [value for name, value in vars(namespace["Controls"]).items()
+               if name.startswith("test_")]
+    assert len(methods) == 16 and all(method.__globals__ is scope for method in methods)
+    list_names = ("CORPUS_OBSERVATIONS", "GOLDEN_OBSERVATIONS", "PROPERTY_OBSERVATIONS",
+                  "MUTANT_OBSERVATIONS", "PARSER_OBSERVATIONS")
+    if component == "kstrtobool":
+        list_names += ("REFUSAL_OBSERVATIONS",)
+        assert namespace["record_case"].__globals__ is scope
+        assert namespace["require_case"].__globals__ is scope
+        assert all(scope[name] is None for name in ("author", "ref", "cases", "vm", "SOURCE", "PROGRAM"))
+    else:
+        assert namespace["observe"].__globals__ is scope
+        assert namespace["Controls"].setUpClass.__func__.__globals__ is scope
+        assert all(scope[name] is None for name in ("RAW", "PROGRAM", "ROWS", "FACTS"))
+    assert all(namespace[name] is scope[name] and type(scope[name]) is list for name in list_names)
+    module_specs = (("author", "author_" + prefix, "tools/author_" + prefix + ".py"),
+                    ("ref", prefix + "_reference", "tests/" + prefix + "_reference.py"),
+                    ("cases", prefix + "_cases", "tests/" + prefix + "_cases.py"),
+                    ("vm", prefix + "_text", "tests/" + prefix + "_text.py"))
+    identities = {}
+    test_identity = identity(stage / test_path)
+    assert {key: test_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[test_path]
+    identities[test_path] = test_identity
+    for role, module_name, relative in module_specs:
+        module = importlib.import_module(module_name) if component == "kstrtobool" else scope[role]
+        assert module.__name__ == module_name and Path(module.__file__).resolve() == stage / relative
+        row = identity(stage / relative)
+        assert {key: row[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[relative]
+        identities[relative] = row
+        if component == "hweight":
+            assert namespace[role] is module
+        scope[role] = module
+    source_relative = scope["author"].SOURCE if component == "kstrtobool" else scope["author"].SOURCE_REL
+    assert source_relative == "src/" + prefix + ".hepta"
+    source_path = stage / source_relative
+    source_identity = identity(source_path)
+    assert {key: source_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[source_relative]
+    scope["OUTPUT"] = work
+    if component == "kstrtobool":
+        scope["SOURCE"] = source_path.read_text(encoding="ascii")
+        scope["PROGRAM"] = scope["vm"].parse(scope["SOURCE"])
+        namespace["SOURCE"], namespace["PROGRAM"] = scope["SOURCE"], scope["PROGRAM"]
+    # Hweight's unchanged setUpClass performs its original parse/corpus/literal
+    # initialization when unittest runs it. No suite or setup is called here.
+    for key in ("OUTPUT", "author", "ref", "cases", "vm"):
+        namespace[key] = scope[key]
+    evidence = {"component": component, "modules": identities, "actual_hia": source_identity,
+                "original_methods": 16, "called_original_main": False,
+                "called_hweight_setup": False, "author_write_invoked": False,
+                "original_lists_retained": list(list_names)}
+    namespace["_HWEIGHT_BOOL_INITIALIZATION"] = evidence
+    return evidence
+
+
+def hweight_bool_evidence(namespaces, config, text_module):
+    """Retain every original list and the unmodified interpreter counters."""
+    model = namespaces[config["tests"][-1][0]]
+    scope = model["main"].__globals__
+    assert model["vm"] is text_module and scope["vm"] is text_module
+    initialization = model["_HWEIGHT_BOOL_INITIALIZATION"]
+    assert initialization["original_methods"] == config["expected_tests"] == 16
+    list_names = initialization["original_lists_retained"]
+    assert all(model[name] is scope[name] and type(scope[name]) is list for name in list_names)
+    assert list_names == ["CORPUS_OBSERVATIONS", "GOLDEN_OBSERVATIONS", "PROPERTY_OBSERVATIONS",
+                          "MUTANT_OBSERVATIONS", "PARSER_OBSERVATIONS"] + (
+                              ["REFUSAL_OBSERVATIONS"] if initialization["component"] == "kstrtobool" else [])
+    evidence = {"goldens": model["GOLDEN_OBSERVATIONS"],
+                "properties": model["PROPERTY_OBSERVATIONS"],
+                "mutants": model["MUTANT_OBSERVATIONS"],
+                "parser": model["PARSER_OBSERVATIONS"],
+                "initialization": initialization,
+                "scope": "Original Hweight/Boolean source observations; no model replay or counter normalization"}
+    if initialization["component"] == "kstrtobool":
+        evidence["observer_pin_refusals"] = model["REFUSAL_OBSERVATIONS"]
+    return model["CORPUS_OBSERVATIONS"], evidence, dict(text_module.COUNTERS)
+
+
 def run_controls(root, output, driver_before, component):
     config = COMPONENTS[component]
     pins = {name: SOURCE_PIN_TABLE[name] for name in config["input_paths"]}
@@ -3178,6 +3641,8 @@ def run_controls(root, output, driver_before, component):
                         initialize_kstrtoull_namespace(namespace, config, stage, work)
                     elif component in ("kstrtoll", "kstrto32"):
                         initialize_kstr_conversions_namespace(namespace, config, stage, work, component)
+                    elif component in ("hweight", "kstrtobool"):
+                        initialize_hweight_bool_namespace(namespace, config, stage, work, component)
                     namespaces[path] = namespace
                     cases = unittest.defaultTestLoader.loadTestsFromTestCase(namespace[class_name])
                     if cases.countTestCases() != count:
@@ -3229,6 +3694,9 @@ def run_controls(root, output, driver_before, component):
                 namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "kstr_conversions_globals":
             vectors, evidence, interpreter_counters = kstr_conversions_evidence(
+                namespaces, config, sys.modules.get(config["text_module"]))
+        elif config["evidence_kind"] == "hweight_bool_globals":
+            vectors, evidence, interpreter_counters = hweight_bool_evidence(
                 namespaces, config, sys.modules.get(config["text_module"]))
         elif config["evidence_kind"] == "jiffies_clock_globals":
             vectors, evidence, interpreter_counters = jiffies_clock_evidence(

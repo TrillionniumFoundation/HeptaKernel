@@ -67,6 +67,8 @@ COMPONENTS = {
     "kstrtoull": "linux_kstrtoull_v1",
     "kstrtoll": "linux_kstrtoll_v1",
     "kstrto32": "linux_kstrto32_v1",
+    "hweight": "linux_hweight_v1",
+    "kstrtobool": "linux_kstrtobool_v1",
 }
 CORPUS_MODULES = {
     "jiffies": ("linux_jiffies64_native_cases", "linux_jiffies64_native_cases"),
@@ -87,6 +89,8 @@ CORPUS_MODULES = {
     "kstrtoull": ("linux_kstrtoull_native_cases", "linux_kstrtoull_native_cases"),
     "kstrtoll": ("linux_kstrtoll_native_cases", "linux_kstrtoll_native_cases"),
     "kstrto32": ("linux_kstrto32_native_cases", "linux_kstrto32_native_cases"),
+    "hweight": ("linux_hweight_native_cases", "linux_hweight_native_cases"),
+    "kstrtobool": ("linux_kstrtobool_native_cases", "linux_kstrtobool_native_cases"),
 }
 
 
@@ -484,6 +488,10 @@ def source_paths(subject):
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     if subject["name"] == "kstrto32":
         paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
+    if subject["name"] == "hweight":
+        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
+    if subject["name"] == "kstrtobool":
+        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))
     paths.add(ROOT / "src/linux_dirent64_batch.hepta")
     paths.add(ROOT / "tools" / ("author_" + subject["stem"] + ".py"))
     pending = list(paths)
@@ -861,6 +869,8 @@ def guard(index, side, length):
 
 
 def campaign_alignments(subject):
+    if subject.get("name") == "kstrtobool":
+        return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") in ("kstrtoll", "kstrto32"):
         return (0, 1, 2, 3, 4, 5, 6, 7)
     if subject.get("name") == "kstrtoull":
