@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap predicates: twelve HIA exports and actual SOURCE20
+
+The [bitmap predicate implementation](docs/native-linux-bitmap-predicates-v1.md) adds empty, full, equal, intersects, subset and weight for explicit 32-bit and 64-bit Linux word profiles. The 57-file tested tuple preserves readonly captures, overlapping readonly slices, low32 bit counts and full-u64 right offsets.
+
+All **20 source tests pass**. The interpreter records 37,482 calls, 37,446 returns and zero stores; the 36 nonreturns are the expected instruction-fuel, block-fuel and checked-shift controls. The [publication record](validation/native-linux-bitmap-predicates-v1-20261223/root-final.json) binds every tested source byte, both original process starts and all 25 durable process files. Six complete report projections retain their original numeric tokens. Native adapter qualification and archival of the remaining 166,328,407 raw bytes are separate next steps.
+
 ## Bitmap bulk: six native-adapter exports and repaired source controls
 
 The [bulk adapter](docs/native-linux-bitmap-bulk-native-adapter.md) adds the 32-bit and 64-bit zero, fill and copy exports to a private native-runner candidate. It preserves complete destination allocations and low32 count normalization while retaining the original u64 arguments. Zero/fill use output argument 0; copy uses output argument 1.

@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Bitmap predicates: actual SOURCE20 over 57 frozen files
+
+The [root publication](../validation/native-linux-bitmap-predicates-v1-20261223/root-final.json) records the twelve readonly empty/full/equal/intersects/subset/weight exports across 32-bit and 64-bit word profiles. All 20 frozen tests passed with zero errors or failures. The 57-file tuple includes 56 new paths and one unchanged toolchain lock; all final source identities match the actual PREP, outer SOURCE and inner suite snapshots.
+
+The actual six streams contain 11,316 corpus rows, 1,536 goldens, 24,492 property rows, 90 semantic-mutant rows, 36 parser refusals and 784 observer/pin refusals. The VM records 37,482 calls and 37,446 returns with zero stores/internal calls. Root verifies both original starts, all 25 durable files, 37 complete original file records and all six lexical projection inverses. The 10,000-byte parser stream is archived completely; the other 166,328,407 bytes retain stable original metadata and remain pending transfer. Native adapter, build, host and saved qualification are subsequent work. Whole-gate, syscall and source-family statuses are unchanged.
+
 ## Bulk native adapter: actual SOURCE16 and retained failure history
 
 The [R3 publication](../validation/native-linux-bitmap-bulk-v1-20261223/adapter-source-r3/root-final.json) closes the adapter source-control failures for the six bitmap zero/fill/copy exports. R1 failed during preparation; R2 completed 14 methods and reported two KeyErrors. R3 fixes those two flat-lock readers and their inverse fixture, and all 16 original methods now pass.

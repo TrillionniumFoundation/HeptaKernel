@@ -1,0 +1,60 @@
+{
+  "schema": "heptakernel.complete-positioned-text-inverse.v1",
+  "coordinates": "sequential positions; apply forward in listed order and reverse in reverse order",
+  "parent": {
+    "bytes": 17784,
+    "sha256": "e0aec5eda1237c19599bd9e5e9201ef430f143193168d8ce0f588fd1278ca025",
+    "git_blob": "83c3298df4c313bfda4f940f7abff7b4bd7ce8ed"
+  },
+  "candidate": {
+    "bytes": 18190,
+    "sha256": "33247cef20c90cb626288cb36aa6d41feb9d62eba0f362e0d9e934a34592522f",
+    "git_blob": "ad51b8070654e192749b5a2f582e0a02e8f7f053"
+  },
+  "edits": [
+    {
+      "label": "module-description",
+      "position": 23,
+      "count": 1,
+      "old": "\"\"\"Typed interpreter of paired captured bitmap binary HIA; no native code or oracle.\"\"\"",
+      "new": "\"\"\"Typed interpreter of readonly bitmap predicates HIA; no native code or oracle.\"\"\""
+    },
+    {
+      "label": "twelve-exact-export-names",
+      "position": 152,
+      "count": 1,
+      "old": "EXPORTS = (\"native_linux_bitmap_and32_v1\",\"native_linux_bitmap_or32_v1\",\"native_linux_bitmap_xor32_v1\",\"native_linux_bitmap_andnot32_v1\",\"native_linux_bitmap_and64_v1\",\"native_linux_bitmap_or64_v1\",\"native_linux_bitmap_xor64_v1\",\"native_linux_bitmap_andnot64_v1\",)",
+      "new": "EXPORTS = (\"native_linux_bitmap_empty32_v1\",\"native_linux_bitmap_full32_v1\",\"native_linux_bitmap_equal32_v1\",\"native_linux_bitmap_intersects32_v1\",\"native_linux_bitmap_subset32_v1\",\"native_linux_bitmap_weight32_v1\",\"native_linux_bitmap_empty64_v1\",\"native_linux_bitmap_full64_v1\",\"native_linux_bitmap_equal64_v1\",\"native_linux_bitmap_intersects64_v1\",\"native_linux_bitmap_subset64_v1\",\"native_linux_bitmap_weight64_v1\",)"
+    },
+    {
+      "label": "readonly-mixed-unary-paired-signatures",
+      "position": 666,
+      "count": 1,
+      "old": "SIGNATURES = {\n    name: ((\"readbuf\", \"u64\", \"u64\", \"mutbuf\"), (\"read\", \"write\", \"trap\"))\n    for name in EXPORTS\n}",
+      "new": "SIGNATURES = {\n    name: ((\"readbuf\", \"u64\", \"u64\") if any(part in name for part in (\"_equal\", \"_intersects\", \"_subset\"))\n           else (\"readbuf\", \"u64\"), (\"read\", \"trap\"))\n    for name in EXPORTS\n}"
+    },
+    {
+      "label": "twelve-callfree-graph-label",
+      "position": 11224,
+      "count": 1,
+      "old": "\"exact eight-function call-free graph\"",
+      "new": "\"exact twelve-function call-free graph\""
+    },
+    {
+      "label": "remove-inapplicable-mutable-output-root-alias-check",
+      "position": 12435,
+      "count": 1,
+      "old": "    require(supplied_args[0].obj is not supplied_args[3].obj,\n            \"separately owned paired input and output Python roots\")\n",
+      "new": ""
+    },
+    {
+      "label": "retain-qualified-complete-original-scalar-block-entry-trace",
+      "position": 13374,
+      "count": 1,
+      "old": "            scope = {n: checked_value(v, t) for (n, t), v in zip(block[\"parameters\"], supplied)}\n",
+      "new": "            scope = {n: checked_value(v, t) for (n, t), v in zip(block[\"parameters\"], supplied)}\n            if trace:\n                context.setdefault(\"block_states\", []).append({\n                    \"block\": name + \":\" + label,\n                    \"scalars\": {n: v for (n, typ), v in zip(block[\"parameters\"], supplied)\n                                if typ not in (\"readbuf\", \"mutbuf\")}})\n"
+    }
+  ],
+  "forward_whole_equal": true,
+  "reverse_whole_equal": true
+}
