@@ -1,0 +1,159 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_euc_jp_finite_uni2char_v1,native_linux_nls_euc_jp_finite_char2uni_v1)
+import native_linux_nls_cp932_finite_uni2char_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_nls_euc_jp_finite_uni2char_v1(output:mutbuf,raw_uni:u64,raw_bound:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw_uni:u64,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  n:u64 = bit.and(raw_bound,mask)
+  nz:bool = compare.ne(n,zero)
+  pos:bool = compare.lt(n,sign)
+  ok:bool = bool.and(nz,pos)
+  branch ok classify(output,raw_uni,n) nametoolong()
+block classify(o:mutbuf,raw:u64,b:u64)
+  m:u64 = const() {"value":65535}
+  u:u64 = bit.and(raw,m)
+  a:u64 = const() {"value":127}
+  lo:u64 = const() {"value":65377}
+  hi:u64 = const() {"value":65439}
+  x:bool = compare.le(u,a)
+  y:bool = compare.ge(u,lo)
+  z:bool = compare.le(u,hi)
+  k:bool = bool.and(y,z)
+  branch x plain(o,u,b) kana(o,u,b,k)
+block kana(ko:mutbuf,ku:u64,kb:u64,kvalid:bool)
+  branch kvalid view(ko,ku,kb) invalid()
+block view(vo:mutbuf,vu:u64,vb:u64)
+  len:usize = buffer.len(vo)
+  sz:u64 = int.cast(len) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  short:bool = compare.eq(vb,one)
+  need:u64 = select(short,one,two)
+  enough:bool = compare.ge(sz,need)
+  bounded:bool = compare.le(sz,cap)
+  valid:bool = bool.and(enough,bounded)
+  branch valid convert(vo,vu,vb,short) invalid()
+block convert(co:mutbuf,cu:u64,cb:u64,cs:bool)
+  rc:u64 = call(co,cu,cb) {"function":"native_linux_nls_cp932_finite_uni2char_v1"}
+  onec:u64 = const() {"value":1}
+  done:bool = compare.eq(rc,onec)
+  branch done finish(co,cu,cs) error(rc)
+block finish(fo:mutbuf,fu:u64,fs:bool)
+  branch fs nametoolong() expand(fo,fu)
+block expand(eo:mutbuf,eu:u64)
+  zeroe:usize = const() {"value":0}
+  onee:usize = const() {"value":1}
+  ss2:u8 = const() {"value":142}
+  mask_e:u64 = const() {"value":255}
+  base_e:u64 = const() {"value":64}
+  low_e:u64 = bit.and(eu,mask_e)
+  byte_e:u64 = int.add.wrap(low_e,base_e)
+  old:u8 = int.cast(byte_e) {"mode":"wrap"}
+  _ = buffer.store(eo,onee,old)
+  _ = buffer.store(eo,zeroe,ss2)
+  r:u64 = const() {"value":2}
+  ret(r)
+block plain(po:mutbuf,pu:u64,pb:u64)
+  pr:u64 = call(po,pu,pb) {"function":"native_linux_nls_cp932_finite_uni2char_v1"}
+  ret(pr)
+block error(er:u64)
+  ret(er)
+block nametoolong()
+  nl:u64 = const() {"value":18446744073709551580}
+  ret(nl)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
+fn native_linux_nls_euc_jp_finite_char2uni_v1(input:readbuf,output:mutbuf,raw_bound:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  n:u64 = bit.and(raw_bound,mask)
+  nz:bool = compare.ne(n,zero)
+  pos:bool = compare.lt(n,sign)
+  ok:bool = bool.and(nz,pos)
+  branch ok view(input,output,n) nametoolong()
+block view(vi:readbuf,vo:mutbuf,vn:u64)
+  len:usize = buffer.len(vi)
+  size:u64 = int.cast(len) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  enough:bool = compare.ge(size,one)
+  bounded:bool = compare.le(size,cap)
+  valid:bool = bool.and(enough,bounded)
+  branch valid first(vi,vo,vn,size) invalid()
+block first(fi:readbuf,fo:mutbuf,fbound:u64,fs:u64)
+  idx:usize = const() {"value":0}
+  v:u8 = buffer.load(fi,idx)
+  x:u64 = int.cast(v) {"mode":"wrap"}
+  a:u64 = const() {"value":127}
+  onef:u64 = const() {"value":1}
+  ascii:bool = compare.le(x,a)
+  branch ascii store(fo,x,onef) high(fi,fo,fbound,fs,x)
+block high(hi:readbuf,ho:mutbuf,hn:u64,hs:u64,hx:u64)
+  ss3:u64 = const() {"value":143}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  is3:bool = compare.eq(hx,ss3)
+  need:u64 = select(is3,three,two)
+  short:bool = compare.lt(hn,need)
+  branch short einval() second(hi,ho,hs,hx,is3)
+block second(si:readbuf,so:mutbuf,ss:u64,sx:u64,s3:bool)
+  two_s:u64 = const() {"value":2}
+  room:bool = compare.ge(ss,two_s)
+  branch room category(si,so,sx,s3) invalid()
+block category(ci:readbuf,co:mutbuf,cx:u64,c3:bool)
+  branch c3 invalid() trail(ci,co,cx)
+block trail(ti:readbuf,to:mutbuf,tx:u64)
+  idx_t:usize = const() {"value":1}
+  raw:u8 = buffer.load(ti,idx_t)
+  y:u64 = int.cast(raw) {"mode":"wrap"}
+  ss2:u64 = const() {"value":142}
+  lo:u64 = const() {"value":161}
+  hi_t:u64 = const() {"value":223}
+  s2:bool = compare.eq(tx,ss2)
+  lower:bool = compare.ge(y,lo)
+  upper:bool = compare.le(y,hi_t)
+  kk:bool = bool.and(lower,upper)
+  kana:bool = bool.and(s2,kk)
+  branch kana map(to,y) other(tx,y)
+block other(ox:u64,oy:u64)
+  ol:u64 = const() {"value":161}
+  oh:u64 = const() {"value":254}
+  al:bool = compare.ge(ox,ol)
+  ah:bool = compare.le(ox,oh)
+  bl:bool = compare.ge(oy,ol)
+  bh:bool = compare.le(oy,oh)
+  aa:bool = bool.and(al,ah)
+  bb:bool = bool.and(bl,bh)
+  table:bool = bool.and(aa,bb)
+  branch table invalid() einval()
+block map(mo:mutbuf,my:u64)
+  base:u64 = const() {"value":64}
+  page:u64 = const() {"value":65280}
+  low:u64 = int.sub.wrap(my,base)
+  val:u64 = bit.or(low,page)
+  two_m:u64 = const() {"value":2}
+  jump store(mo,val,two_m)
+block store(oo:mutbuf,ov:u64,oc:u64)
+  zero_o:u64 = const() {"value":0}
+  rc:u64 = call(oo,zero_o,ov) {"function":"native_linux_put_unaligned_le16_v1"}
+  good:bool = compare.eq(rc,zero_o)
+  ans:u64 = select(good,oc,rc)
+  ret(ans)
+block nametoolong()
+  nl:u64 = const() {"value":18446744073709551580}
+  ret(nl)
+block einval()
+  ei:u64 = const() {"value":18446744073709551594}
+  ret(ei)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
