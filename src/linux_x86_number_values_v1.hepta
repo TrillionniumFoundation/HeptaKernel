@@ -1,0 +1,350 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_x86_number_values_v1)
+fn native_linux_x86_number_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  start_il:usize = buffer.len(input)
+  start_ol:usize = buffer.len(output)
+  start_si:usize = const() {"value":24}
+  start_so:usize = const() {"value":8}
+  start_iok:bool = compare.eq(start_il,start_si)
+  start_ook:bool = compare.eq(start_ol,start_so)
+  start_valid:bool = bool.and(start_iok,start_ook)
+  branch start_valid parse(input,output) invalid()
+block parse(parse_pi:readbuf,parse_po:mutbuf)
+  parse_z:u64 = const() {"value":0}
+  parse_p8:u64 = const() {"value":8}
+  parse_p16:u64 = const() {"value":16}
+  parse_raw:u64 = call(parse_pi,parse_z) {"function":"x86num_read"}
+  parse_mode:u64 = call(parse_pi,parse_p8) {"function":"x86num_read"}
+  parse_enabled:u64 = call(parse_pi,parse_p16) {"function":"x86num_read"}
+  parse_two:u64 = const() {"value":2}
+  parse_one:u64 = const() {"value":1}
+  parse_mok:bool = compare.le(parse_mode,parse_two)
+  parse_eok:bool = compare.le(parse_enabled,parse_one)
+  parse_both:bool = bool.and(parse_mok,parse_eok)
+  parse_is_emu:bool = compare.eq(parse_mode,parse_two)
+  parse_is_enabled:bool = compare.eq(parse_enabled,parse_one)
+  parse_validflag:bool = bool.or(parse_is_emu,parse_is_enabled)
+  parse_validall:bool = bool.and(parse_both,parse_validflag)
+  branch parse_validall check_range(parse_po,parse_raw,parse_mode,parse_enabled) invalid()
+block check_range(check_range_ro:mutbuf,check_range_rr:u64,check_range_rm:u64,check_range_re:u64)
+  check_range_lowmask:u64 = const() {"value":4294967295}
+  check_range_low:u64 = bit.and(check_range_rr,check_range_lowmask)
+  check_range_cap:u64 = const() {"value":473}
+  check_range_inrange:bool = compare.lt(check_range_low,check_range_cap)
+  branch check_range_inrange flag(check_range_ro,check_range_low,check_range_rm,check_range_re) emit(check_range_ro,check_range_lowmask)
+block flag(flag_fo:mutbuf,flag_fi:u64,flag_fm:u64,flag_fe:u64)
+  flag_zf:u64 = const() {"value":0}
+  flag_off:bool = compare.eq(flag_fe,flag_zf)
+  branch flag_off disabled(flag_fo,flag_fi) classify(flag_fo,flag_fi,flag_fm)
+block disabled(disabled_do_:mutbuf,disabled_di:u64)
+  disabled_dc:u64 = const() {"value":4294967296}
+  disabled_dv:u64 = bit.or(disabled_di,disabled_dc)
+  jump emit(disabled_do_,disabled_dv)
+block classify(classify_co:mutbuf,classify_ci:u64,classify_cm:u64)
+  classify_six:u64 = const() {"value":6}
+  classify_chunk:u64 = int.shr.checked(classify_ci,classify_six)
+  classify_mask:u64 = const() {"value":63}
+  classify_shift:u64 = bit.and(classify_ci,classify_mask)
+  classify_pz:u64 = const() {"value":0}
+  classify_px:bool = compare.eq(classify_cm,classify_pz)
+  branch classify_px test0_0(classify_co,classify_ci,classify_chunk,classify_shift) pick32(classify_co,classify_ci,classify_chunk,classify_shift,classify_cm)
+block pick32(pick32_po_:mutbuf,pick32_pn:u64,pick32_pc:u64,pick32_pb:u64,pick32_pm:u64)
+  pick32_pon:u64 = const() {"value":1}
+  pick32_is_native:bool = compare.eq(pick32_pm,pick32_pon)
+  branch pick32_is_native test1_0(pick32_po_,pick32_pn,pick32_pc,pick32_pb) test2_0(pick32_po_,pick32_pn,pick32_pc,pick32_pb)
+block test0_0(test0_0_o:mutbuf,test0_0_n:u64,test0_0_ch:u64,test0_0_bit:u64)
+  test0_0_expected:u64 = const() {"value":0}
+  test0_0_yes:bool = compare.eq(test0_0_ch,test0_0_expected)
+  branch test0_0_yes masks0_0(test0_0_o,test0_0_n,test0_0_bit) test0_1(test0_0_o,test0_0_n,test0_0_ch,test0_0_bit)
+block masks0_0(masks0_0_mo:mutbuf,masks0_0_mn:u64,masks0_0_mb:u64)
+  masks0_0_m2:u64 = const() {"value":17815993835271380991}
+  masks0_0_m3:u64 = const() {"value":630750238438170624}
+  masks0_0_m4:u64 = const() {"value":0}
+  jump categories(masks0_0_mo,masks0_0_mn,masks0_0_mb,masks0_0_m2,masks0_0_m3,masks0_0_m4)
+block test0_1(test0_1_o:mutbuf,test0_1_n:u64,test0_1_ch:u64,test0_1_bit:u64)
+  test0_1_expected:u64 = const() {"value":1}
+  test0_1_yes:bool = compare.eq(test0_1_ch,test0_1_expected)
+  branch test0_1_yes masks0_1(test0_1_o,test0_1_n,test0_1_bit) test0_2(test0_1_o,test0_1_n,test0_1_ch,test0_1_bit)
+block masks0_1(masks0_1_mo:mutbuf,masks0_1_mn:u64,masks0_1_mb:u64)
+  masks0_1_m2:u64 = const() {"value":9223371899415822335}
+  masks0_1_m3:u64 = const() {"value":9223372174293729280}
+  masks0_1_m4:u64 = const() {"value":0}
+  jump categories(masks0_1_mo,masks0_1_mn,masks0_1_mb,masks0_1_m2,masks0_1_m3,masks0_1_m4)
+block test0_2(test0_2_o:mutbuf,test0_2_n:u64,test0_2_ch:u64,test0_2_bit:u64)
+  test0_2_expected:u64 = const() {"value":2}
+  test0_2_yes:bool = compare.eq(test0_2_ch,test0_2_expected)
+  branch test0_2_yes masks0_2(test0_2_o,test0_2_n,test0_2_bit) test0_3(test0_2_o,test0_2_n,test0_2_ch,test0_2_bit)
+block masks0_2(masks0_2_mo:mutbuf,masks0_2_mn:u64,masks0_2_mb:u64)
+  masks0_2_m2:u64 = const() {"value":18161258078312333236}
+  masks0_2_m3:u64 = const() {"value":11}
+  masks0_2_m4:u64 = const() {"value":285485995397218368}
+  jump categories(masks0_2_mo,masks0_2_mn,masks0_2_mb,masks0_2_m2,masks0_2_m3,masks0_2_m4)
+block test0_3(test0_3_o:mutbuf,test0_3_n:u64,test0_3_ch:u64,test0_3_bit:u64)
+  test0_3_expected:u64 = const() {"value":3}
+  test0_3_yes:bool = compare.eq(test0_3_ch,test0_3_expected)
+  branch test0_3_yes masks0_3(test0_3_o,test0_3_n,test0_3_bit) test0_4(test0_3_o,test0_3_n,test0_3_ch,test0_3_bit)
+block masks0_3(masks0_3_mo:mutbuf,masks0_3_mn:u64,masks0_3_mb:u64)
+  masks0_3_m2:u64 = const() {"value":18388179685279637503}
+  masks0_3_m3:u64 = const() {"value":58546796229705728}
+  masks0_3_m4:u64 = const() {"value":17592200208384}
+  jump categories(masks0_3_mo,masks0_3_mn,masks0_3_mb,masks0_3_m2,masks0_3_m3,masks0_3_m4)
+block test0_4(test0_4_o:mutbuf,test0_4_n:u64,test0_4_ch:u64,test0_4_bit:u64)
+  test0_4_expected:u64 = const() {"value":4}
+  test0_4_yes:bool = compare.eq(test0_4_ch,test0_4_expected)
+  branch test0_4_yes masks0_4(test0_4_o,test0_4_n,test0_4_bit) test0_5(test0_4_o,test0_4_n,test0_4_ch,test0_4_bit)
+block masks0_4(masks0_4_mo:mutbuf,masks0_4_mn:u64,masks0_4_mb:u64)
+  masks0_4_m2:u64 = const() {"value":18390436433970724863}
+  masks0_4_m3:u64 = const() {"value":56307639738826752}
+  masks0_4_m4:u64 = const() {"value":0}
+  jump categories(masks0_4_mo,masks0_4_mn,masks0_4_mb,masks0_4_m2,masks0_4_m3,masks0_4_m4)
+block test0_5(test0_5_o:mutbuf,test0_5_n:u64,test0_5_ch:u64,test0_5_bit:u64)
+  test0_5_expected:u64 = const() {"value":5}
+  test0_5_yes:bool = compare.eq(test0_5_ch,test0_5_expected)
+  branch test0_5_yes masks0_5(test0_5_o,test0_5_n,test0_5_bit) test0_6(test0_5_o,test0_5_n,test0_5_ch,test0_5_bit)
+block masks0_5(masks0_5_mo:mutbuf,masks0_5_mn:u64,masks0_5_mb:u64)
+  masks0_5_m2:u64 = const() {"value":130683}
+  masks0_5_m3:u64 = const() {"value":388}
+  masks0_5_m4:u64 = const() {"value":0}
+  jump categories(masks0_5_mo,masks0_5_mn,masks0_5_mb,masks0_5_m2,masks0_5_m3,masks0_5_m4)
+block test0_6(test0_6_o:mutbuf,test0_6_n:u64,test0_6_ch:u64,test0_6_bit:u64)
+  test0_6_expected:u64 = const() {"value":6}
+  test0_6_yes:bool = compare.eq(test0_6_ch,test0_6_expected)
+  branch test0_6_yes masks0_6(test0_6_o,test0_6_n,test0_6_bit) test0_7(test0_6_o,test0_6_n,test0_6_ch,test0_6_bit)
+block masks0_6(masks0_6_mo:mutbuf,masks0_6_mn:u64,masks0_6_mb:u64)
+  masks0_6_m2:u64 = const() {"value":18446742974197923840}
+  masks0_6_m3:u64 = const() {"value":0}
+  masks0_6_m4:u64 = const() {"value":0}
+  jump categories(masks0_6_mo,masks0_6_mn,masks0_6_mb,masks0_6_m2,masks0_6_m3,masks0_6_m4)
+block test0_7(test0_7_o:mutbuf,test0_7_n:u64,test0_7_ch:u64,test0_7_bit:u64)
+  jump masks0_7(test0_7_o,test0_7_n,test0_7_bit)
+block masks0_7(masks0_7_mo:mutbuf,masks0_7_mn:u64,masks0_7_mb:u64)
+  masks0_7_m2:u64 = const() {"value":33554431}
+  masks0_7_m3:u64 = const() {"value":0}
+  masks0_7_m4:u64 = const() {"value":0}
+  jump categories(masks0_7_mo,masks0_7_mn,masks0_7_mb,masks0_7_m2,masks0_7_m3,masks0_7_m4)
+block test1_0(test1_0_o:mutbuf,test1_0_n:u64,test1_0_ch:u64,test1_0_bit:u64)
+  test1_0_expected:u64 = const() {"value":0}
+  test1_0_yes:bool = compare.eq(test1_0_ch,test1_0_expected)
+  branch test1_0_yes masks1_0(test1_0_o,test1_0_n,test1_0_bit) test1_1(test1_0_o,test1_0_n,test1_0_ch,test1_0_bit)
+block masks1_0(masks1_0_mo:mutbuf,masks1_0_mn:u64,masks1_0_mb:u64)
+  masks1_0_m2:u64 = const() {"value":18077431271276806143}
+  masks1_0_m3:u64 = const() {"value":0}
+  masks1_0_m4:u64 = const() {"value":369312802432745472}
+  jump categories(masks1_0_mo,masks1_0_mn,masks1_0_mb,masks1_0_m2,masks1_0_m3,masks1_0_m4)
+block test1_1(test1_1_o:mutbuf,test1_1_n:u64,test1_1_ch:u64,test1_1_bit:u64)
+  test1_1_expected:u64 = const() {"value":1}
+  test1_1_yes:bool = compare.eq(test1_1_ch,test1_1_expected)
+  branch test1_1_yes masks1_1(test1_1_o,test1_1_n,test1_1_bit) test1_2(test1_1_o,test1_1_n,test1_1_ch,test1_1_bit)
+block masks1_1(masks1_1_mo:mutbuf,masks1_1_mn:u64,masks1_1_mb:u64)
+  masks1_1_m2:u64 = const() {"value":9223090544698195967}
+  masks1_1_m3:u64 = const() {"value":0}
+  masks1_1_m4:u64 = const() {"value":9223653529011355648}
+  jump categories(masks1_1_mo,masks1_1_mn,masks1_1_mb,masks1_1_m2,masks1_1_m3,masks1_1_m4)
+block test1_2(test1_2_o:mutbuf,test1_2_n:u64,test1_2_ch:u64,test1_2_bit:u64)
+  test1_2_expected:u64 = const() {"value":2}
+  test1_2_yes:bool = compare.eq(test1_2_ch,test1_2_expected)
+  branch test1_2_yes masks1_2(test1_2_o,test1_2_n,test1_2_bit) test1_3(test1_2_o,test1_2_n,test1_2_ch,test1_2_bit)
+block masks1_2(masks1_2_mo:mutbuf,masks1_2_mn:u64,masks1_2_mb:u64)
+  masks1_2_m2:u64 = const() {"value":14987976811107843515}
+  masks1_2_m3:u64 = const() {"value":0}
+  masks1_2_m4:u64 = const() {"value":3458767262601708100}
+  jump categories(masks1_2_mo,masks1_2_mn,masks1_2_mb,masks1_2_m2,masks1_2_m3,masks1_2_m4)
+block test1_3(test1_3_o:mutbuf,test1_3_n:u64,test1_3_ch:u64,test1_3_bit:u64)
+  test1_3_expected:u64 = const() {"value":3}
+  test1_3_yes:bool = compare.eq(test1_3_ch,test1_3_expected)
+  branch test1_3_yes masks1_3(test1_3_o,test1_3_n,test1_3_bit) test1_4(test1_3_o,test1_3_n,test1_3_ch,test1_3_bit)
+block masks1_3(masks1_3_mo:mutbuf,masks1_3_mn:u64,masks1_3_mb:u64)
+  masks1_3_m2:u64 = const() {"value":15564440308971208703}
+  masks1_3_m3:u64 = const() {"value":0}
+  masks1_3_m4:u64 = const() {"value":2305843009213693952}
+  jump categories(masks1_3_mo,masks1_3_mn,masks1_3_mb,masks1_3_m2,masks1_3_m3,masks1_3_m4)
+block test1_4(test1_4_o:mutbuf,test1_4_n:u64,test1_4_ch:u64,test1_4_bit:u64)
+  test1_4_expected:u64 = const() {"value":4}
+  test1_4_yes:bool = compare.eq(test1_4_ch,test1_4_expected)
+  branch test1_4_yes masks1_4(test1_4_o,test1_4_n,test1_4_bit) test1_5(test1_4_o,test1_4_n,test1_4_ch,test1_4_bit)
+block masks1_4(masks1_4_mo:mutbuf,masks1_4_mn:u64,masks1_4_mb:u64)
+  masks1_4_m2:u64 = const() {"value":18446744073172549631}
+  masks1_4_m3:u64 = const() {"value":0}
+  masks1_4_m4:u64 = const() {"value":131072}
+  jump categories(masks1_4_mo,masks1_4_mn,masks1_4_mb,masks1_4_m2,masks1_4_m3,masks1_4_m4)
+block test1_5(test1_5_o:mutbuf,test1_5_n:u64,test1_5_ch:u64,test1_5_bit:u64)
+  test1_5_expected:u64 = const() {"value":5}
+  test1_5_yes:bool = compare.eq(test1_5_ch,test1_5_expected)
+  branch test1_5_yes masks1_5(test1_5_o,test1_5_n,test1_5_bit) test1_6(test1_5_o,test1_5_n,test1_5_ch,test1_5_bit)
+block masks1_5(masks1_5_mo:mutbuf,masks1_5_mn:u64,masks1_5_mb:u64)
+  masks1_5_m2:u64 = const() {"value":18446744073709551615}
+  masks1_5_m3:u64 = const() {"value":0}
+  masks1_5_m4:u64 = const() {"value":0}
+  jump categories(masks1_5_mo,masks1_5_mn,masks1_5_mb,masks1_5_m2,masks1_5_m3,masks1_5_m4)
+block test1_6(test1_6_o:mutbuf,test1_6_n:u64,test1_6_ch:u64,test1_6_bit:u64)
+  test1_6_expected:u64 = const() {"value":6}
+  test1_6_yes:bool = compare.eq(test1_6_ch,test1_6_expected)
+  branch test1_6_yes masks1_6(test1_6_o,test1_6_n,test1_6_bit) test1_7(test1_6_o,test1_6_n,test1_6_ch,test1_6_bit)
+block masks1_6(masks1_6_mo:mutbuf,masks1_6_mn:u64,masks1_6_mb:u64)
+  masks1_6_m2:u64 = const() {"value":18446744071562067463}
+  masks1_6_m3:u64 = const() {"value":0}
+  masks1_6_m4:u64 = const() {"value":0}
+  jump categories(masks1_6_mo,masks1_6_mn,masks1_6_mb,masks1_6_m2,masks1_6_m3,masks1_6_m4)
+block test1_7(test1_7_o:mutbuf,test1_7_n:u64,test1_7_ch:u64,test1_7_bit:u64)
+  jump masks1_7(test1_7_o,test1_7_n,test1_7_bit)
+block masks1_7(masks1_7_mo:mutbuf,masks1_7_mn:u64,masks1_7_mb:u64)
+  masks1_7_m2:u64 = const() {"value":33554431}
+  masks1_7_m3:u64 = const() {"value":0}
+  masks1_7_m4:u64 = const() {"value":0}
+  jump categories(masks1_7_mo,masks1_7_mn,masks1_7_mb,masks1_7_m2,masks1_7_m3,masks1_7_m4)
+block test2_0(test2_0_o:mutbuf,test2_0_n:u64,test2_0_ch:u64,test2_0_bit:u64)
+  test2_0_expected:u64 = const() {"value":0}
+  test2_0_yes:bool = compare.eq(test2_0_ch,test2_0_expected)
+  branch test2_0_yes masks2_0(test2_0_o,test2_0_n,test2_0_bit) test2_1(test2_0_o,test2_0_n,test2_0_ch,test2_0_bit)
+block masks2_0(masks2_0_mo:mutbuf,masks2_0_mn:u64,masks2_0_mb:u64)
+  masks2_0_m2:u64 = const() {"value":13411693261160314847}
+  masks2_0_m3:u64 = const() {"value":4665738010116491296}
+  masks2_0_m4:u64 = const() {"value":369312802432745472}
+  jump categories(masks2_0_mo,masks2_0_mn,masks2_0_mb,masks2_0_m2,masks2_0_m3,masks2_0_m4)
+block test2_1(test2_1_o:mutbuf,test2_1_n:u64,test2_1_ch:u64,test2_1_bit:u64)
+  test2_1_expected:u64 = const() {"value":1}
+  test2_1_yes:bool = compare.eq(test2_1_ch,test2_1_expected)
+  branch test2_1_yes masks2_1(test2_1_o,test2_1_n,test2_1_bit) test2_2(test2_1_o,test2_1_n,test2_1_ch,test2_1_bit)
+block masks2_1(masks2_1_mo:mutbuf,masks2_1_mn:u64,masks2_1_mb:u64)
+  masks2_1_m2:u64 = const() {"value":4488084022747661815}
+  masks2_1_m3:u64 = const() {"value":4734443571997112840}
+  masks2_1_m4:u64 = const() {"value":9224216478964776960}
+  jump categories(masks2_1_mo,masks2_1_mn,masks2_1_mb,masks2_1_m2,masks2_1_m3,masks2_1_m4)
+block test2_2(test2_2_o:mutbuf,test2_2_n:u64,test2_2_ch:u64,test2_2_bit:u64)
+  test2_2_expected:u64 = const() {"value":2}
+  test2_2_yes:bool = compare.eq(test2_2_ch,test2_2_expected)
+  branch test2_2_yes masks2_2(test2_2_o,test2_2_n,test2_2_bit) test2_3(test2_2_o,test2_2_n,test2_2_ch,test2_2_bit)
+block masks2_2(masks2_2_mo:mutbuf,masks2_2_mn:u64,masks2_2_mb:u64)
+  masks2_2_m2:u64 = const() {"value":4895444955664719291}
+  masks2_2_m3:u64 = const() {"value":10092531580565217280}
+  masks2_2_m4:u64 = const() {"value":3458767537479615044}
+  jump categories(masks2_2_mo,masks2_2_mn,masks2_2_mb,masks2_2_m2,masks2_2_m3,masks2_2_m4)
+block test2_3(test2_3_o:mutbuf,test2_3_n:u64,test2_3_ch:u64,test2_3_bit:u64)
+  test2_3_expected:u64 = const() {"value":3}
+  test2_3_yes:bool = compare.eq(test2_3_ch,test2_3_expected)
+  branch test2_3_yes masks2_3(test2_3_o,test2_3_n,test2_3_bit) test2_4(test2_3_o,test2_3_n,test2_3_ch,test2_3_bit)
+block masks2_3(masks2_3_mo:mutbuf,masks2_3_mn:u64,masks2_3_mb:u64)
+  masks2_3_m2:u64 = const() {"value":15481686665281404871}
+  masks2_3_m3:u64 = const() {"value":82753643689803832}
+  masks2_3_m4:u64 = const() {"value":2305843009213693952}
+  jump categories(masks2_3_mo,masks2_3_mn,masks2_3_mb,masks2_3_m2,masks2_3_m3,masks2_3_m4)
+block test2_4(test2_4_o:mutbuf,test2_4_n:u64,test2_4_ch:u64,test2_4_bit:u64)
+  test2_4_expected:u64 = const() {"value":4}
+  test2_4_yes:bool = compare.eq(test2_4_ch,test2_4_expected)
+  branch test2_4_yes masks2_4(test2_4_o,test2_4_n,test2_4_bit) test2_5(test2_4_o,test2_4_n,test2_4_ch,test2_4_bit)
+block masks2_4(masks2_4_mo:mutbuf,masks2_4_mn:u64,masks2_4_mb:u64)
+  masks2_4_m2:u64 = const() {"value":18325128736491294711}
+  masks2_4_m3:u64 = const() {"value":121615336681254920}
+  masks2_4_m4:u64 = const() {"value":131072}
+  jump categories(masks2_4_mo,masks2_4_mn,masks2_4_mb,masks2_4_m2,masks2_4_m3,masks2_4_m4)
+block test2_5(test2_5_o:mutbuf,test2_5_n:u64,test2_5_ch:u64,test2_5_bit:u64)
+  test2_5_expected:u64 = const() {"value":5}
+  test2_5_yes:bool = compare.eq(test2_5_ch,test2_5_expected)
+  branch test2_5_yes masks2_5(test2_5_o,test2_5_n,test2_5_bit) test2_6(test2_5_o,test2_5_n,test2_5_ch,test2_5_bit)
+block masks2_5(masks2_5_mo:mutbuf,masks2_5_mn:u64,masks2_5_mb:u64)
+  masks2_5_m2:u64 = const() {"value":17574065817873883005}
+  masks2_5_m3:u64 = const() {"value":872678255835668610}
+  masks2_5_m4:u64 = const() {"value":0}
+  jump categories(masks2_5_mo,masks2_5_mn,masks2_5_mb,masks2_5_m2,masks2_5_m3,masks2_5_m4)
+block test2_6(test2_6_o:mutbuf,test2_6_n:u64,test2_6_ch:u64,test2_6_bit:u64)
+  test2_6_expected:u64 = const() {"value":6}
+  test2_6_yes:bool = compare.eq(test2_6_ch,test2_6_expected)
+  branch test2_6_yes masks2_6(test2_6_o,test2_6_n,test2_6_bit) test2_7(test2_6_o,test2_6_n,test2_6_ch,test2_6_bit)
+block masks2_6(masks2_6_mo:mutbuf,masks2_6_mn:u64,masks2_6_mb:u64)
+  masks2_6_m2:u64 = const() {"value":18302628731551271429}
+  masks2_6_m3:u64 = const() {"value":144115340010796034}
+  masks2_6_m4:u64 = const() {"value":0}
+  jump categories(masks2_6_mo,masks2_6_mn,masks2_6_mb,masks2_6_m2,masks2_6_m3,masks2_6_m4)
+block test2_7(test2_7_o:mutbuf,test2_7_n:u64,test2_7_ch:u64,test2_7_bit:u64)
+  jump masks2_7(test2_7_o,test2_7_n,test2_7_bit)
+block masks2_7(masks2_7_mo:mutbuf,masks2_7_mn:u64,masks2_7_mb:u64)
+  masks2_7_m2:u64 = const() {"value":33554431}
+  masks2_7_m3:u64 = const() {"value":0}
+  masks2_7_m4:u64 = const() {"value":0}
+  jump categories(masks2_7_mo,masks2_7_mn,masks2_7_mb,masks2_7_m2,masks2_7_m3,masks2_7_m4)
+block categories(categories_cao:mutbuf,categories_can:u64,categories_cab:u64,categories_ca2:u64,categories_ca3:u64,categories_ca4:u64)
+  categories_one:u64 = const() {"value":1}
+  categories_aa:u64 = int.shr.checked(categories_ca2,categories_cab)
+  categories_bb:u64 = int.shr.checked(categories_ca3,categories_cab)
+  categories_cc:u64 = int.shr.checked(categories_ca4,categories_cab)
+  categories_a:u64 = bit.and(categories_aa,categories_one)
+  categories_b:u64 = bit.and(categories_bb,categories_one)
+  categories_c:u64 = bit.and(categories_cc,categories_one)
+  categories_isa:bool = compare.eq(categories_a,categories_one)
+  categories_isb:bool = compare.eq(categories_b,categories_one)
+  categories_isc:bool = compare.eq(categories_c,categories_one)
+  branch categories_isa common(categories_cao,categories_can) check_special(categories_cao,categories_can,categories_isb,categories_isc)
+block check_special(check_special_so:mutbuf,check_special_sn:u64,check_special_sb:bool,check_special_sc:bool)
+  branch check_special_sb special(check_special_so,check_special_sn) check_named(check_special_so,check_special_sn,check_special_sc)
+block check_named(check_named_no:mutbuf,check_named_nn:u64,check_named_nc:bool)
+  branch check_named_nc named(check_named_no,check_named_nn) hole(check_named_no,check_named_nn)
+block common(common_o2:mutbuf,common_n2:u64)
+  common_cat2:u64 = const() {"value":8589934592}
+  common_val2:u64 = bit.or(common_n2,common_cat2)
+  jump emit(common_o2,common_val2)
+block special(special_o3:mutbuf,special_n3:u64)
+  special_cat3:u64 = const() {"value":12884901888}
+  special_val3:u64 = bit.or(special_n3,special_cat3)
+  jump emit(special_o3,special_val3)
+block named(named_o4:mutbuf,named_n4:u64)
+  named_cat4:u64 = const() {"value":17179869184}
+  named_val4:u64 = bit.or(named_n4,named_cat4)
+  jump emit(named_o4,named_val4)
+block hole(hole_o5:mutbuf,hole_n5:u64)
+  hole_cat5:u64 = const() {"value":21474836480}
+  hole_val5:u64 = bit.or(hole_n5,hole_cat5)
+  jump emit(hole_o5,hole_val5)
+block emit(emit_eo:mutbuf,emit_ev:u64)
+  emit_rc:u32 = call(emit_eo,emit_ev) {"function":"x86num_write"}
+  emit_zero:u64 = const() {"value":0}
+  ret(emit_zero)
+block invalid()
+  invalid_err:u64 = const() {"value":18446744073709551594}
+  ret(invalid_err)
+end
+fn x86num_read(input:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(input,offset,start_first,start_first)
+block loop(loop_li:readbuf,loop_lo:u64,loop_ln:u64,loop_lv:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_ln,loop_width)
+  branch loop_more read_byte(loop_li,loop_lo,loop_ln,loop_lv) done(loop_lv)
+block read_byte(read_byte_bi:readbuf,read_byte_bo:u64,read_byte_bn:u64,read_byte_bv:u64)
+  read_byte_pos:u64 = int.add.wrap(read_byte_bo,read_byte_bn)
+  read_byte_address:usize = int.cast(read_byte_pos) {"mode":"wrap"}
+  read_byte_octet:u8 = buffer.load(read_byte_bi,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_bits:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_bn,read_byte_bits)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_bv,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_advanced:u64 = int.add.wrap(read_byte_bn,read_byte_one)
+  jump loop(read_byte_bi,read_byte_bo,read_byte_advanced,read_byte_combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn x86num_write(output:mutbuf,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(output,value,start_first)
+block loop(loop_lo:mutbuf,loop_lv:u64,loop_ln:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_ln,loop_width)
+  branch loop_more write_byte(loop_lo,loop_lv,loop_ln) done()
+block write_byte(write_byte_bo:mutbuf,write_byte_bv:u64,write_byte_bn:u64)
+  write_byte_address:usize = int.cast(write_byte_bn) {"mode":"wrap"}
+  write_byte_bits:u64 = const() {"value":8}
+  write_byte_shift:u64 = int.mul.wrap(write_byte_bn,write_byte_bits)
+  write_byte_shifted:u64 = int.shr.checked(write_byte_bv,write_byte_shift)
+  write_byte_octet:u8 = int.cast(write_byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(write_byte_bo,write_byte_address,write_byte_octet)
+  write_byte_one:u64 = const() {"value":1}
+  write_byte_advanced:u64 = int.add.wrap(write_byte_bn,write_byte_one)
+  jump loop(write_byte_bo,write_byte_bv,write_byte_advanced)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end
