@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Binary HOST archival and independent mathematics — checkpoint 189
+
+[Root evidence](../validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) now binds the complete ordinary HOST records: 251,441,408 uncompressed bytes / 111,360 rows, eight actual Git gzip parts / 3,140,223 bytes, 37,120 independently checked observations and 74,240 journal events. The verifier examines complete roots and guards before and after each call (79,001,344 bytes) and the same ordered arguments across all eight alignment passes.
+
+Root independently checks 30 complete logical originals (221,961 bytes), 26 durables, two original starts, 52 process checks, eight result checks, 49 original compressed pages and 32 publication rows. Ten complete private capture capsules total 4,770,364 bytes. The original numerical report is unchanged. The archive producer's full decompression checks and root's original-byte/metadata/upload checks remain separately attributed. The one retained transport read error and its exact-page recovery did not restart a producer. This follow-up changes no source, shared runner, runtime integration, syscall or whole-system acceptance state.
+
 ## Bitmap binary: actual ordinary native qualification
 
 The [four-phase root record](../validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/root-final.json) closes ordinary native qualification for eight explicit 32-bit/64-bit AND, OR, XOR and ANDNOT exports. PREP preserves the 112-source closure and nine qualified tool artifacts; BUILD produces matching HIA compiler objects and admits their unchanged complete text. HOST passes 37,120 calls at eight alignments, comparing 39,500,672 bytes of whole roots and guards. SAVED rechecks the same 37,120 records without compiling, loading or calling a subject.

@@ -1,0 +1,153 @@
+{
+  "candidate_identity": {
+    "bytes": 27770,
+    "git_blob": "a9f0d3f39bce6f6c881d60791e18bdaf570d54ab",
+    "mode": 420,
+    "sha256": "2f9c2bc8e54def48ed818f1b4d01bb9b84871b5e38b37ecac75ba434d672cb8e"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "exact-original-private-pin-text-SHA",
+      "new": "4a15b24c03e328d6fadbcf5f480f91a8b1591c3edd8196a7e81e1e5b0aae90a4",
+      "old": "6d891b70310ab2e9c1650e040dd5115c8c21b036bb0b5c9fa8adf6964f47ba73",
+      "position": 498,
+      "state_before": {
+        "bytes": 25982,
+        "git_blob": "0ed2833f5a1ef65eb21328d4e54947ac2c870a22",
+        "mode": 420,
+        "sha256": "9d594ffcaca9ec4e4ac1b343a959406a900e484b4275aa66007afef52ba4ce2b"
+      }
+    },
+    {
+      "count": 1,
+      "label": "eight-binary-profiles-and-frozen-actual-HOST-BUILD-values",
+      "new": "CASES = 4640\nCALLS = 37120\nEXPECTED_SPAN_BYTES = 39500672\nPROFILES = {\n    \"native_linux_bitmap_and32_v1\": (32, \"and\"),\n    \"native_linux_bitmap_or32_v1\": (32, \"or\"),\n    \"native_linux_bitmap_xor32_v1\": (32, \"xor\"),\n    \"native_linux_bitmap_andnot32_v1\": (32, \"andnot\"),\n    \"native_linux_bitmap_and64_v1\": (64, \"and\"),\n    \"native_linux_bitmap_or64_v1\": (64, \"or\"),\n    \"native_linux_bitmap_xor64_v1\": (64, \"xor\"),\n    \"native_linux_bitmap_andnot64_v1\": (64, \"andnot\"),\n}\nEXPECTED_COUNTS = dict(zip(PROFILES, (4640, 4640, 4640, 4640, 4640, 4640, 4640, 4640)))\nEXPECTED_SYMBOL_OFFSETS = dict(zip(PROFILES, (42344, 42443, 42542, 42641, 42740, 42839, 42938, 43037)))\nEXPECTED_TEXT_SHA256 = \"ad89edfc14e956924aeb45b539f1dacb2ce83333213f2cfdd345ca7999c398fe\"\n",
+      "old": "CASES = 16300\nCALLS = 130400\nEXPECTED_SPAN_BYTES = 25116632\nPROFILES = {\n    \"native_linux_bitmap_set32_v1\": (32, False),\n    \"native_linux_bitmap_clear32_v1\": (32, True),\n    \"native_linux_bitmap_set64_v1\": (64, False),\n    \"native_linux_bitmap_clear64_v1\": (64, True),\n}\nEXPECTED_COUNTS = dict(zip(PROFILES, (32600, 32600, 32600, 32600)))\nEXPECTED_SYMBOL_OFFSETS = dict(zip(PROFILES, (17202, 17281, 17360, 17439)))\nEXPECTED_TEXT_SHA256 = \"b2438cf9a126d1e15839b3c2958cc7254731bb6c8c9881fc03d93c92152b8916\"\n",
+      "position": 757,
+      "state_before": {
+        "bytes": 25982,
+        "git_blob": "280bf2f3984a94389de1838b39b88006633f4a48",
+        "mode": 420,
+        "sha256": "be80e6c43c5f15b2925c769ef69c3fdf9da029e0f636e0c0ca90c2caf640cedd"
+      }
+    },
+    {
+      "count": 1,
+      "label": "independent-whole-integer-binary-mathematics",
+      "new": "def mathematical_result(entry, captured_pair, raw_nbits, raw_right_offset, initial_destination):\n    width, operation = PROFILES[entry]\n    if len(initial_destination) > 4096 or len(captured_pair) > 8192:\n        return EINVAL, initial_destination, None, \"captured-cap\"\n    count = raw_nbits & ((1 << 32) - 1)\n    right = raw_right_offset\n    if count == 0:\n        return 0, initial_destination, 0, \"zero-count\"\n    if count > 32768:\n        return EINVAL, initial_destination, None, \"bounded-count\"\n    required = ((count + width - 1) // width) * (width // 8)\n    if len(initial_destination) < required or len(captured_pair) < required:\n        return EINVAL, initial_destination, None, \"short-whole-word\"\n    if right > len(captured_pair) or required > len(captured_pair) - right:\n        return EINVAL, initial_destination, None, \"right-whole-word\"\n    left = int.from_bytes(captured_pair[:required], \"little\")\n    right_value = int.from_bytes(captured_pair[right:right + required], \"little\")\n    if operation == \"and\":\n        value = left & right_value\n    elif operation == \"andnot\":\n        value = left & ~right_value\n    elif operation == \"or\":\n        value = left | right_value\n    else:\n        require(operation == \"xor\", \"exact binary operation\")\n        value = left ^ right_value\n    if operation in (\"and\", \"andnot\"):\n        value &= (1 << count) - 1\n        result = int(value != 0)\n        category = operation + \"-logical-tail-masked\"\n    else:\n        result = 0\n        category = operation + \"-whole-word-tail\"\n    require(0 <= value < (1 << (required * 8)), \"finite complete-word mathematical value\")\n    final_destination = value.to_bytes(required, \"little\") + initial_destination[required:]\n    require(len(final_destination) == len(initial_destination)\n            and final_destination[required:] == initial_destination[required:],\n            \"complete destination length and suffix\")\n    return result, final_destination, required, category\n\n",
+      "old": "def mathematical_result(entry, initial_bitmap, raw_start, raw_count):\n    width, clear = PROFILES[entry]\n    if len(initial_bitmap) > 4096:\n        return EINVAL, initial_bitmap, None, \"captured-cap\"\n    start, count = raw_start & ((1 << 32) - 1), raw_count & ((1 << 32) - 1)\n    if count == 0:\n        return 0, initial_bitmap, (start, start), \"zero-count\"\n    end = start + count\n    if end > 32768:\n        return EINVAL, initial_bitmap, None, \"wide-endpoint\"\n    required = ((end + width - 1) // width) * (width // 8)\n    if len(initial_bitmap) < required:\n        return EINVAL, initial_bitmap, None, \"short-whole-word\"\n    bitmap = int.from_bytes(initial_bitmap, \"little\")\n    interval = ((1 << count) - 1) << start\n    expected = (bitmap & ~interval) if clear else (bitmap | interval)\n    final_bitmap = expected.to_bytes(len(initial_bitmap), \"little\")\n    require(0 <= start < end <= 32768 and len(final_bitmap) == len(initial_bitmap),\n            \"mathematical interval and complete bitmap length\")\n    require(((bitmap ^ expected) & ~interval) == 0, \"all bits outside interval unchanged\")\n    return 0, final_bitmap, (start, end), (\"clear-range\" if clear else \"set-range\")\n\n",
+      "position": 8573,
+      "state_before": {
+        "bytes": 26230,
+        "git_blob": "3cec8fbcfdc128130b3797f886043c29de488a22",
+        "mode": 420,
+        "sha256": "373427ed0ca67625fd1fe721e4f9ee070a9879e4d3608c3c68a79c39902d3a58"
+      }
+    },
+    {
+      "count": 1,
+      "label": "complete-four-raw-arguments-and-two-independent-whole-roots",
+      "new": "def validate_record(row, expected_alignment):\n    require(set(row) == {\"id\", \"entry\", \"alignment\", \"result\", \"arguments\", \"roots\"},\n            \"exact observation keys\")\n    require(type(row[\"id\"]) is str and type(row[\"entry\"]) is str\n            and row[\"entry\"] in PROFILES, \"record label and known export\")\n    require(type(row[\"alignment\"]) is int and row[\"alignment\"] == expected_alignment,\n            \"record alignment and original outer-loop order\")\n    arguments = row[\"arguments\"]\n    require(type(arguments) is list and len(arguments) == 4, \"four exact argument containers\")\n    for index, key in ((0, \"hex\"), (1, \"word\"), (2, \"word\"), (3, \"hex\")):\n        require(type(arguments[index]) is dict and set(arguments[index]) == {key},\n                \"exact encoded argument kind\")\n    captured = canonical_hex(arguments[0][\"hex\"], \"complete readonly paired argument\")\n    raw_count = exact_u64(arguments[1][\"word\"], \"raw count\")\n    raw_right = exact_u64(arguments[2][\"word\"], \"full raw right offset\")\n    initial = canonical_hex(arguments[3][\"hex\"], \"complete initial mutable output argument\")\n    result, expected, required, category = mathematical_result(\n        row[\"entry\"], captured, raw_count, raw_right, initial)\n    require(exact_u64(row[\"result\"], \"native result\") == result,\n            \"native return equals independent mathematical return\")\n    roots = row[\"roots\"]\n    require(type(roots) is list and len(roots) == 2, \"two complete exact root containers\")\n    allocations = []\n    compared = 0\n    for root, index, original, final in ((roots[0], 0, captured, captured),\n                                        (roots[1], 3, initial, expected)):\n        require(type(root) is dict and set(root) ==\n                {\"index\", \"allocation_address\", \"address\", \"before_hex\", \"after_hex\"},\n                \"exact complete root keys\")\n        require(type(root[\"index\"]) is int and root[\"index\"] == index,\n                \"exact integer readonly/output root index and order\")\n        prefix = guard_bytes(index, 0, GUARD + expected_alignment)\n        suffix = guard_bytes(index, 1, GUARD)\n        before = canonical_hex(root[\"before_hex\"], \"whole root before\")\n        after = canonical_hex(root[\"after_hex\"], \"whole root after\")\n        require(before == prefix + original + suffix, \"complete original root and both guards\")\n        require(after == prefix + final + suffix,\n                \"complete mathematical final root and both guards\")\n        allocation = exact_u64(root[\"allocation_address\"], \"allocation address\")\n        address = exact_u64(root[\"address\"], \"view address\")\n        require(allocation > 0 and address == allocation + len(prefix),\n                \"view address is inside the exact allocation\")\n        require(address % 8 == expected_alignment, \"real view address alignment\")\n        end = allocation + len(before)\n        require(end < (1 << 64), \"complete allocation end in u64 range\")\n        allocations.append((allocation, end))\n        compared += len(after)\n    require(allocations[0][1] <= allocations[1][0]\n            or allocations[1][1] <= allocations[0][0],\n            \"readonly paired capture and mutable output are independent complete allocations\")\n    signature = json.dumps({\"id\": row[\"id\"], \"entry\": row[\"entry\"], \"arguments\": arguments},\n                           sort_keys=True, separators=(\",\", \":\"), ensure_ascii=True).encode(\"ascii\")\n    return compared, category, required, signature\n\n",
+      "old": "def validate_record(row, expected_alignment):\n    require(set(row) == {\"id\", \"entry\", \"alignment\", \"result\", \"arguments\", \"roots\"},\n            \"exact observation keys\")\n    require(type(row[\"id\"]) is str and type(row[\"entry\"]) is str\n            and row[\"entry\"] in PROFILES, \"record label and known export\")\n    require(type(row[\"alignment\"]) is int and row[\"alignment\"] == expected_alignment,\n            \"record alignment and original outer-loop order\")\n    arguments = row[\"arguments\"]\n    require(type(arguments) is list and len(arguments) == 3, \"three exact argument containers\")\n    for index, key in ((0, \"hex\"), (1, \"word\"), (2, \"word\")):\n        require(type(arguments[index]) is dict and set(arguments[index]) == {key},\n                \"exact encoded argument kind\")\n    initial = canonical_hex(arguments[0][\"hex\"], \"original mutable bitmap argument\")\n    raw_start = exact_u64(arguments[1][\"word\"], \"raw start\")\n    raw_count = exact_u64(arguments[2][\"word\"], \"raw count\")\n    result, expected, interval, category = mathematical_result(row[\"entry\"], initial, raw_start, raw_count)\n    require(exact_u64(row[\"result\"], \"native result\") == result,\n            \"native return equals independent mathematical return\")\n    roots = row[\"roots\"]\n    require(type(roots) is list and len(roots) == 1, \"one complete exact mutable root container\")\n    root = roots[0]\n    require(type(root) is dict and set(root) ==\n            {\"index\", \"allocation_address\", \"address\", \"before_hex\", \"after_hex\"},\n            \"exact complete root keys\")\n    require(type(root[\"index\"]) is int and root[\"index\"] == 0, \"exact integer mutable root index\")\n    prefix = guard_bytes(0, 0, GUARD + expected_alignment)\n    suffix = guard_bytes(0, 1, GUARD)\n    before = canonical_hex(root[\"before_hex\"], \"whole root before\")\n    after = canonical_hex(root[\"after_hex\"], \"whole root after\")\n    require(before == prefix + initial + suffix, \"complete original root and both guards\")\n    require(after == prefix + expected + suffix,\n            \"complete mathematical final root and both guards\")\n    allocation = exact_u64(root[\"allocation_address\"], \"allocation address\")\n    address = exact_u64(root[\"address\"], \"view address\")\n    require(allocation > 0 and address == allocation + len(prefix),\n            \"view address is inside the exact allocation\")\n    require(address % 8 == expected_alignment, \"real view address alignment\")\n    require(allocation + len(before) < (1 << 64), \"complete allocation end in u64 range\")\n    signature = json.dumps({\"id\": row[\"id\"], \"entry\": row[\"entry\"], \"arguments\": arguments},\n                           sort_keys=True, separators=(\",\", \":\"), ensure_ascii=True).encode(\"ascii\")\n    return len(after), category, interval, signature\n\n",
+      "position": 10547,
+      "state_before": {
+        "bytes": 27020,
+        "git_blob": "f73eaea677dd603425aade0429a09906da540f69",
+        "mode": 420,
+        "sha256": "3d972250d2c7d04baea74ae50095e2f9ac14c78e7cd55723c3f798b38eb09b1d"
+      }
+    },
+    {
+      "count": 1,
+      "label": "exact-original-binary-HOST-and-prior-BUILD-binding",
+      "new": "def validate_host_report(report, expected_streams):\n    require(report[\"schema\"] == \"heptakernel.linux-time64-native-host.v2\"\n            and report[\"status\"] == \"PASS\" and report[\"component\"] == \"bitmap_binary\",\n            \"actual original HOST report\")\n    for key, expected in ((\"case_count\", CASES), (\"completed_calls\", CALLS),\n                          (\"complete_root_and_guard_bytes_compared\", EXPECTED_SPAN_BYTES),\n                          (\"native_library_loads\", 1), (\"guest_executions\", 0)):\n        require(type(report[key]) is int and report[key] == expected,\n                \"exact actual HOST numeric field \" + key)\n    require(type(report[\"alignments\"]) is list\n            and all(type(x) is int for x in report[\"alignments\"])\n            and report[\"alignments\"] == list(range(8)), \"eight original HOST alignments\")\n    counts = report[\"calls_by_export\"]\n    require(type(counts) is dict and set(counts) == set(PROFILES)\n            and all(type(v) is int for v in counts.values())\n            and counts == EXPECTED_COUNTS, \"actual HOST per-export counts\")\n    require(report[\"default_runtime_integrated\"] is False and report[\"syscall_complete\"] is False\n            and report[\"full_linux_acceptance\"] == \"HOLD\", \"unchanged qualification limits\")\n    require(report[\"output\"] == str(SOURCE), \"original HOST output path\")\n    build = report[\"build_report\"]\n    require(type(build) is dict and set(build) == {\"bytes\", \"mode\", \"path\", \"sha256\"}\n            and type(build[\"bytes\"]) is int and build[\"bytes\"] == 64364\n            and type(build[\"mode\"]) is int and build[\"mode\"] == 0o600\n            and build[\"path\"] == str(BASE / \"build-r1\" / \"report.json\")\n            and build[\"sha256\"] == \"bda82cb03703a4229e9452903d42650d2d84fcec36cc2d384de5a81e44e2e23a\",\n            \"original BUILD identity carried by HOST, no BUILD body reread claimed\")\n    artifact_files = report[\"artifact_files\"]\n    require(type(artifact_files) is dict and set(artifact_files) == set(expected_streams),\n            \"exact two original HOST artifacts\")\n    for name, pin in expected_streams.items():\n        require(type(artifact_files[name]) is dict and artifact_files[name] ==\n                {\"bytes\": pin[\"bytes\"], \"mode\": pin[\"mode\"],\n                 \"path\": str(SOURCE / name), \"sha256\": pin[\"sha256\"]},\n                \"original HOST artifact identity\")\n        require(type(artifact_files[name][\"bytes\"]) is int\n                and type(artifact_files[name][\"mode\"]) is int, \"exact artifact metadata integers\")\n    loaded = report[\"loaded\"]\n    require(type(loaded) is dict and set(loaded) ==\n            {\"function_addresses\", \"load_base\", \"sealed_input\", \"text_address\", \"text_bytes\", \"text_sha256\"},\n            \"exact original load record\")\n    load_base = exact_u64(loaded[\"load_base\"], \"original load base\")\n    require(load_base > 0 and exact_u64(loaded[\"text_address\"], \"original text address\") == load_base + 4096,\n            \"original text address matches preserved ELF section offset\")\n    require(type(loaded[\"text_bytes\"]) is int and loaded[\"text_bytes\"] == 39040\n            and loaded[\"text_sha256\"] == EXPECTED_TEXT_SHA256 and loaded[\"sealed_input\"] is True,\n            \"original text identity and seal\")\n    addresses = loaded[\"function_addresses\"]\n    require(type(addresses) is dict and set(addresses) == set(PROFILES), \"eight original function addresses\")\n    for name, offset in EXPECTED_SYMBOL_OFFSETS.items():\n        require(exact_u64(addresses[name], \"original function address\") == load_base + offset,\n                \"original function address equals preserved ELF symbol offset\")\n    return {\"case_count\": CASES, \"completed_calls\": CALLS, \"calls_by_export\": dict(counts),\n            \"alignments\": list(report[\"alignments\"]), \"native_library_loads\": 1,\n            \"complete_root_and_guard_bytes_compared\": EXPECTED_SPAN_BYTES,\n            \"loaded_identity_checked_against_prior_ELF_values\": True,\n            \"new_ELF_body_read\": False}\n\n",
+      "old": "def validate_host_report(report, expected_streams):\n    require(report[\"schema\"] == \"heptakernel.linux-time64-native-host.v2\"\n            and report[\"status\"] == \"PASS\" and report[\"component\"] == \"bitmap_range\",\n            \"actual original HOST report\")\n    for key, expected in ((\"case_count\", CASES), (\"completed_calls\", CALLS),\n                          (\"complete_root_and_guard_bytes_compared\", EXPECTED_SPAN_BYTES),\n                          (\"native_library_loads\", 1), (\"guest_executions\", 0)):\n        require(type(report[key]) is int and report[key] == expected,\n                \"exact actual HOST numeric field \" + key)\n    require(type(report[\"alignments\"]) is list\n            and all(type(x) is int for x in report[\"alignments\"])\n            and report[\"alignments\"] == list(range(8)), \"eight original HOST alignments\")\n    counts = report[\"calls_by_export\"]\n    require(type(counts) is dict and set(counts) == set(PROFILES)\n            and all(type(v) is int for v in counts.values())\n            and counts == EXPECTED_COUNTS, \"actual HOST per-export counts\")\n    require(report[\"default_runtime_integrated\"] is False and report[\"syscall_complete\"] is False\n            and report[\"full_linux_acceptance\"] == \"HOLD\", \"unchanged qualification limits\")\n    require(report[\"output\"] == str(SOURCE), \"original HOST output path\")\n    build = report[\"build_report\"]\n    require(type(build) is dict and set(build) == {\"bytes\", \"mode\", \"path\", \"sha256\"}\n            and type(build[\"bytes\"]) is int and build[\"bytes\"] == 60898\n            and type(build[\"mode\"]) is int and build[\"mode\"] == 0o600\n            and build[\"path\"] == str(BASE / \"build-r1\" / \"report.json\")\n            and build[\"sha256\"] == \"1746237573f3c5db7e019db8928fe2f2bbe3541594688fe81105658d5348f37c\",\n            \"original BUILD identity carried by HOST, no BUILD body reread claimed\")\n    artifact_files = report[\"artifact_files\"]\n    require(type(artifact_files) is dict and set(artifact_files) == set(expected_streams),\n            \"exact two original HOST artifacts\")\n    for name, pin in expected_streams.items():\n        require(type(artifact_files[name]) is dict and artifact_files[name] ==\n                {\"bytes\": pin[\"bytes\"], \"mode\": pin[\"mode\"],\n                 \"path\": str(SOURCE / name), \"sha256\": pin[\"sha256\"]},\n                \"original HOST artifact identity\")\n        require(type(artifact_files[name][\"bytes\"]) is int\n                and type(artifact_files[name][\"mode\"]) is int, \"exact artifact metadata integers\")\n    loaded = report[\"loaded\"]\n    require(type(loaded) is dict and set(loaded) ==\n            {\"function_addresses\", \"load_base\", \"sealed_input\", \"text_address\", \"text_bytes\", \"text_sha256\"},\n            \"exact original load record\")\n    load_base = exact_u64(loaded[\"load_base\"], \"original load base\")\n    require(load_base > 0 and exact_u64(loaded[\"text_address\"], \"original text address\") == load_base + 4096,\n            \"original text address matches preserved ELF section offset\")\n    require(type(loaded[\"text_bytes\"]) is int and loaded[\"text_bytes\"] == 13422\n            and loaded[\"text_sha256\"] == EXPECTED_TEXT_SHA256 and loaded[\"sealed_input\"] is True,\n            \"original text identity and seal\")\n    addresses = loaded[\"function_addresses\"]\n    require(type(addresses) is dict and set(addresses) == set(PROFILES), \"four original function addresses\")\n    for name, offset in EXPECTED_SYMBOL_OFFSETS.items():\n        require(exact_u64(addresses[name], \"original function address\") == load_base + offset,\n                \"original function address equals preserved ELF symbol offset\")\n    return {\"case_count\": CASES, \"completed_calls\": CALLS, \"calls_by_export\": dict(counts),\n            \"alignments\": list(report[\"alignments\"]), \"native_library_loads\": 1,\n            \"complete_root_and_guard_bytes_compared\": EXPECTED_SPAN_BYTES,\n            \"loaded_identity_checked_against_prior_ELF_values\": True,\n            \"new_ELF_body_read\": False}\n\n",
+      "position": 14541,
+      "state_before": {
+        "bytes": 27725,
+        "git_blob": "9a0fd3fcd229cda3834014912df0a3ac330d19c6",
+        "mode": 420,
+        "sha256": "f8db84d190b300911f82c97dc4e2efc9bbe07ea6d4c5f9b1964acb537cead1ee"
+      }
+    },
+    {
+      "count": 1,
+      "label": "exact-private-binary-base-SHA",
+      "new": "874e752560b25272d77d996661a019e0dde567fd7a087db7d507627994a8eb97",
+      "old": "832a7458d22166441aec128dd6e2627e6ee9d94dcf9917c456cf18ec3463a80b",
+      "position": 19708,
+      "state_before": {
+        "bytes": 27727,
+        "git_blob": "a8c28900f4e0c47b15c226265e2111e09562b125",
+        "mode": 420,
+        "sha256": "0a40997e9d7b795fba868ea5b9e1921b5b69a46272dfbf2f21e392edfc356f22"
+      }
+    },
+    {
+      "count": 1,
+      "label": "new-component-report-schema",
+      "new": "heptakernel.bitmap-binary-host-independent-math.v1",
+      "old": "heptakernel.bitmap-range-host-independent-math.v1",
+      "position": 21662,
+      "state_before": {
+        "bytes": 27727,
+        "git_blob": "3a7b543a8b589c7c63750f4ef958fc1e4f5e9da7",
+        "mode": 420,
+        "sha256": "438102b6f68d9f37c8184e74e1027e261624ff135841cb4e4c7c98dc18a31c0a"
+      }
+    },
+    {
+      "count": 1,
+      "label": "independent-method-description",
+      "new": "whole-word binary integers; logical AND/ANDNOT tail mask, unmasked OR/XOR tail; low32 count and full-u64 right offset",
+      "old": "whole-bitmap integer set/clear interval mask; unsigned-int low32 start/count",
+      "position": 21752,
+      "state_before": {
+        "bytes": 27728,
+        "git_blob": "28fa3ca6bee337ccea058600cae335f565d60dbf",
+        "mode": 420,
+        "sha256": "587282497d8569a95f1a4846d09378b039fef00cffdd77ce868acf3d6da961af"
+      }
+    },
+    {
+      "count": 1,
+      "label": "separate-original-process-provenance",
+      "new": "Separate binary HOST/SAVED process evidence; this data-only verifier does not reconstruct or assert completeness of any original start response.",
+      "old": "Separate range HOST/SAVED process evidence; this data-only verifier does not reconstruct or assert completeness of any original start response.",
+      "position": 22340,
+      "state_before": {
+        "bytes": 27769,
+        "git_blob": "5077f17f510d452520e5c952bacefee9e44e47ac",
+        "mode": 420,
+        "sha256": "664ef7b58719d4611b7e22bd78613d2f27d8acd28630169d2854c8ba9a4600eb"
+      }
+    },
+    {
+      "count": 1,
+      "label": "returned-mathematical-extent-label",
+      "new": "compared, category, required, signature = validate_record(observed, alignment)",
+      "old": "compared, category, interval, signature = validate_record(observed, alignment)",
+      "position": 24110,
+      "state_before": {
+        "bytes": 27770,
+        "git_blob": "11bb6a9eea99827b5be95a4db666ec2912041152",
+        "mode": 420,
+        "sha256": "922f5b1ff83bd57f6cb20ce48d5d00f36fa8386292ce492b080f97b62d3e0f51"
+      }
+    }
+  ],
+  "execution": "UNEXECUTED_CANDIDATE",
+  "parent_actual_git": "0ed2833f5a1ef65eb21328d4e54947ac2c870a22",
+  "parent_actual_result": "f7b981c9c7b18bbf21a8fdedc762b8086cb1b5a7",
+  "parent_identity": {
+    "bytes": 25982,
+    "git_blob": "0ed2833f5a1ef65eb21328d4e54947ac2c870a22",
+    "mode": 420,
+    "sha256": "9d594ffcaca9ec4e4ac1b343a959406a900e484b4275aa66007afef52ba4ce2b"
+  },
+  "parent_root_final": "f221f48b4c341835e948ffad10ac74f9d30547b8",
+  "schema": "heptakernel.bitmap-binary-host-math-complete-parent-transform.v1",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap binary: complete HOST archive and independent arithmetic verification
+
+The [HOST follow-up evidence](validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) preserves **251,441,408 original bytes** in eight lossless gzip parts totaling 3,140,223 bytes. Its independent whole-integer verifier checks all **37,120 recorded calls**, 74,240 journal events and 79,001,344 bytes of complete before/after roots and guards across eight alignments.
+
+The root review binds two original process starts, all 26 durable process files, 49 original compressed-data pages and the unchanged 9,865-byte numerical report. The archive producer verifies complete decompression, byte hashes and row counts. The independent numerical pass makes no new native calls, compiler invocations or library loads. This closes the archive and additional mathematical verification follow-ups for the preceding binary campaign.
+
 ## Bitmap binary: eight exports qualified as native machine code
 
 The [ordinary native campaign](validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/root-final.json) compiles the 32-bit and 64-bit AND, OR, XOR and ANDNOT implementations through two matching HIA compiler outputs. The linked ELF retains all 39,040 text bytes and 2,592 ABI bytes.
