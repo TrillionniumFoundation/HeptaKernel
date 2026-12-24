@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Test-only admitted receive metadata; no queue lookup/hash/insert. */
+.section .text,"ax",@progbits
+.global net_ipv6_frag_key_ecn_inspect
+.type net_ipv6_frag_key_ecn_inspect,@function
+net_ipv6_frag_key_ecn_inspect:
+    pushq %rbp
+    pushq %rbx
+    pushq %r12
+    pushq %r13
+    pushq %r14
+    pushq %r15
+    subq $104,%rsp
+    movq %rdi,%r12
+    movq %rsi,%r13
+    movq %rdx,%r14
+    movq %rcx,%r15
+    movq %r8,%rbp
+    movq %r9,%rbx
+    cmpq $5,%rbx
+    jne 1f
+    xorl %r8d,%r8d
+    xorl %r9d,%r9d
+    call eth_admit
+    cmpl $-1,%eax
+    je 1f
+    addq $14,%r12
+    movl %eax,%r13d
+    subq $14,%r13
+    movq $0,0(%rsp)
+    movl $0,8(%rsp)
+    movb $0,12(%rsp)
+    movl $44,4(%rsp)
+    movq %r12,%rdi
+    movq %r13,%rsi
+    leaq 16(%rsp),%rdx
+    movl $10,%ecx
+    movq %rsp,%r8
+    movl $13,%r9d
+    call ipv6_find_hdr_datagram
+    cmpl $44,%eax
+    jne 1f
+    movl 16(%rsp),%eax
+    movl %eax,32(%rsp)
+    movl 0(%rbp),%eax
+    movl %eax,36(%rsp)
+    movb 4(%rbp),%al
+    movb %al,40(%rsp)
+    movq %r12,%rdi
+    movq %r13,%rsi
+    leaq 48(%rsp),%rdx
+    movl $43,%ecx
+    leaq 32(%rsp),%r8
+    movl $9,%r9d
+    call ip6_frag_key_ecn_request
+    testl %eax,%eax
+    jne 1f
+    leaq 48(%rsp),%rdi
+    movl $43,%esi
+    movq %r14,%rdx
+    movq %r15,%rcx
+    xorl %r8d,%r8d
+    xorl %r9d,%r9d
+    call linux_ipv6_frag_key_ecn
+    jmp 2f
+1:
+    movl $-22,%eax
+2:
+    addq $104,%rsp
+    popq %r15
+    popq %r14
+    popq %r13
+    popq %r12
+    popq %rbx
+    popq %rbp
+    ret
+.size net_ipv6_frag_key_ecn_inspect,.-net_ipv6_frag_key_ecn_inspect
+.section .note.GNU-stack,"",@progbits
