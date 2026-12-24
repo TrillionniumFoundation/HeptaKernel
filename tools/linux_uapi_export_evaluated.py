@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import shlex
 import shutil
@@ -27,7 +28,35 @@ PROFILE = {
     'arm64': ('arm64', 'aarch64-linux-gnu-gcc', 183, 2, 1, 63, ()),
     'riscv': ('riscv', 'riscv64-linux-gnu-gcc', 243, 2, 1, 63, ('-march=rv64imac','-mabi=lp64')),
     'arm': ('arm', 'arm-linux-gnueabihf-gcc', 40, 1, 1, 3, ('-marm',)),
+    'powerpc': ('powerpc','powerpc64le-linux-gnu-gcc',21,2,1,3,('-m64','-mlittle-endian')),
+    's390': ('s390','s390x-linux-gnu-gcc',22,2,2,3,('-m64',)),
+    'mips': ('mips','mips64el-linux-gnuabi64-gcc',8,2,1,5000,('-march=mips64r2','-mabi=64','-EL')),
+    'loongarch': ('loongarch','loongarch64-linux-gnu-gcc',258,2,1,63,('-mabi=lp64d',)),
+
 }
+READ_SOURCE = {
+    'powerpc': (('arch/powerpc/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
+    's390': (('arch/s390/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
+    'mips': (('arch/mips/kernel/syscalls/syscall_n64.tbl',r'^0\s+n64\s+read\s+sys_read(?:\s|$)'),
+             ('arch/mips/include/uapi/asm/unistd.h',r'^#define\s+__NR_Linux\s+5000(?:\s|$)')),
+    'loongarch': (('include/uapi/asm-generic/unistd.h',r'^#define\s+__NR_read\s+63(?:\s|$)'),),
+}
+
+
+def source_read_binding(source: Path, arch: str, tracked: dict) -> list[dict]:
+    rows=[]
+    for rel,pattern in READ_SOURCE.get(arch,()):
+        if rel not in tracked:
+            raise ValueError('pinned read syscall source not tracked')
+        fixed.verify_file(source,rel,tracked[rel])
+        raw=(source/rel).read_bytes()
+        found=[line for line in raw.decode('utf-8').splitlines() if re.search(pattern,line)]
+        if len(found)!=1:
+            raise ValueError('original read syscall source constant differs')
+        rows.append({'path':rel,'git_blob':tracked[rel][2],'source_line':found[0]})
+    return rows
+
+
 PROBE = b'''#include <linux/types.h>
 #include <linux/stat.h>
 #include <linux/utsname.h>
@@ -54,8 +83,10 @@ def source_admission(source: Path, arch: str) -> tuple[dict, dict, dict]:
     if not required <= present:
         raise ValueError('original UAPI/Kbuild source subset incomplete: ' + ', '.join(sorted(required-present)[:4]))
     candidate_headers = {p for p in physical if p.endswith('.h')}
+    binding=source_read_binding(source,arch,tracked)
     return tracked, materialized, {'source_lexical_uapi_header_paths': len(candidate_headers),
-                                  'source_uapi_leaf_paths': len(physical), 'srcarch': srcarch}
+                                  'source_uapi_leaf_paths': len(physical), 'srcarch': srcarch,
+                                  **({'read_syscall_original_source_bindings':binding} if binding else {})}
 
 
 def environment(tool_path: str, home: Path, lib_path: str | None) -> tuple[dict, dict]:

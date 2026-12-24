@@ -76,4 +76,24 @@ class TraceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'missing host UAPI tool'):
                 uapi.environment(td,Path(td),None)
 
+    def test_new_original_read_source_bindings_require_exact_blob(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);rel='arch/powerpc/kernel/syscalls/syscall.tbl';raw=b'3\tcommon\tread\tsys_read\n'
+            path=root/rel;path.parent.mkdir(parents=True);path.write_bytes(raw)
+            tracked={rel:('100644','blob',fixed.blob(raw))}
+            self.assertEqual(uapi.source_read_binding(root,'powerpc',tracked)[0]['source_line'],raw.decode().strip())
+            path.write_bytes(raw.replace(b'3',b'4'))
+            with self.assertRaisesRegex(ValueError,'blob identity differs'):uapi.source_read_binding(root,'powerpc',tracked)
+            with self.assertRaisesRegex(ValueError,'not tracked'):uapi.source_read_binding(root,'powerpc',{})
+
+    def test_mips_n64_arch_specific_base_must_be_5000(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);rows={'arch/mips/kernel/syscalls/syscall_n64.tbl':b'0 n64 read sys_read\n','arch/mips/include/uapi/asm/unistd.h':b'#define __NR_Linux 5000\n'}
+            tracked={}
+            for rel,raw in rows.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw);tracked[rel]=('100644','blob',fixed.blob(raw))
+            self.assertEqual(len(uapi.source_read_binding(root,'mips',tracked)),2)
+            rel='arch/mips/include/uapi/asm/unistd.h';bad=b'#define __NR_Linux 4000\n';(root/rel).write_bytes(bad);tracked[rel]=('100644','blob',fixed.blob(bad))
+            with self.assertRaisesRegex(ValueError,'read syscall source constant differs'):uapi.source_read_binding(root,'mips',tracked)
+
 if __name__=='__main__':unittest.main()
