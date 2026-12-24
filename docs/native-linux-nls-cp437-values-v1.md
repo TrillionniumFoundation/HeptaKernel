@@ -1,0 +1,12 @@
+# Ordinary fixed CP437 codepage value profiles, v1
+
+The exact pinned Linux fs/nls/nls_cp437.c source contains a non-identity 256-entry Unicode table, seven sparse 256-entry mapped reverse pages and exact lower/upper byte maps. The HIA scalar packed table generator uses those pinned source arrays (including explicit zeros and unpopulated pages), not a host locale or standard Unicode codepage substitution. The original fixed map has 255 valid nonzero reverse entries, and all nonzero original forward bytes roundtrip to themselves. Original case maps, including zero entries that the header helper treats as unchanged raw byte, are preserved. The generator uses the already pinned fixed default NLS wrapper/profile shape; original private callbacks are represented only for the fixed CP437 table.
+
+Six ordinary exports are represented: fixed CP437 uni2char/char2uni, case lower/upper, explicit-length compare, and nullsize. Original boundlen <=0 priority for uni2char, ignored boundlen for char2uni with output zero written before EINVAL, and fixed-table case comparison do not require any NLS registry/module; no actual init/exit_nls_cp437, register/unregister, filesystem/device or arbitrary callback dispatch is selected. The same bounded caller-byte ABI and explicit malformed view/negative comparison count refusals as the fixed default candidate apply.
+
+Actual typed graph has two modules with 26 exports and one typed PLT32 resolved to zero via the exact shared native LE16 provider, reproducible link and no external dynamic dependency. Exact original private functions, sparse arrays and original header fixed-table helper calls are compiled O0/O2/O3 and compared with independently enumerated source data. All 65,536 Unicode plane-0 possibilities, all 256 byte inputs and all 65,536 ordered byte pairs are exercised: 135,946 original-valid rows and 407,838 original C comparisons, 65,365 original noaccess rows, 81 original zero-case-table fallback observations, five malformed adapter refusals. A compiled wrong packed lowercase table word changes both ASCII A and fixed comparison, while shared endian object bytes stay unchanged.
+
+    python3 -B tests/linux_nls_cp437_native_v1.py --generate
+    python3 -B tests/linux_nls_cp437_native_v1.py --compiler /path/to/qualified-hia-compiler --report /tmp/nls-cp437.json
+
+Two original private source functions and four fixed-table inline profiles are represented (not six original global definitions). Zero production replacements and full Linux acceptance HOLD.
