@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Shared kstrtoull launcher: original14 source controls passed
+
+The separate launcher has now passed all 14 original source/typed-interpreter methods in 21.817 seconds. This supersedes the earlier checkpoint's pending launcher status; the original SOURCE232 and candidate-time records retain their historical wording. Exactly 28 source paths were read, and all original, staged and driver bytes and modes remained unchanged. The five defining Python files and four persistent project modules are recorded separately.
+
+The actual 6,351 corpus observations retain all original lists and VM counters: 9,536 calls and 9,534 returns. The two-call difference is retained without normalization. Root independently checked 145 actual assertions, 13 complete original durable files and 6 complete small output files. The two larger new outputs total 42,787,147 bytes and still need full raw-content transfer; this is separate from the 14 SOURCE232 JSONL files. No compiler, decoder, gate, native subject or guest ran in this launcher campaign.
+
+[Actual report](../validation/native-linux-kstrtoull-shared-integration-20261223/launcher-source14-r1/report.json), [root review](../validation/native-linux-kstrtoull-shared-integration-20261223/launcher-source14-r1/root-review.json) and [complete evidence row map](../validation/native-linux-kstrtoull-shared-integration-20261223/launcher-source14-r1/rowmap.json) preserve the original command and result. The ordinary observer strict-type correction remains a separate work item. All 659 source-family obligations, 422 syscall rows and 17 whole-system gates retain their recorded status.
+
 ## Shared unsigned conversion registration: 232 source controls
 
 The bounded HIA `kstrtoull` leaf is registered as shared ordinary component 23. The original campaign passed all 232 controls in 244.587 seconds with 387 unchanged source inputs and 49 actual project modules. Its 50-path execution allowlist is separate from the observed module count. The prior 214 controls remain as 210 whole bodies and four complete-parent restorations; 18 controls inspect the current integration.

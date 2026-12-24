@@ -1,0 +1,356 @@
+{
+  "actual_machine_execution": 0,
+  "actual_processes": 0,
+  "actual_tests": 0,
+  "actual_vm_calls": 0,
+  "all14_original_method_bodies_unmodified": true,
+  "all_author_functions_complete_equal": true,
+  "collector": "def kstrtoull_evidence(namespaces, config, text_module):\n    \"\"\"Retain the five original lists and exact VM counters without replay.\"\"\"\n    model = namespaces.get(config[\"tests\"][-1][0], {})\n    vectors = model.get(\"CORPUS_OBSERVATIONS\", [])\n    evidence = {\n        \"goldens\": model.get(\"GOLDEN_OBSERVATIONS\", []),\n        \"properties\": model.get(\"PROPERTY_OBSERVATIONS\", []),\n        \"mutants\": model.get(\"MUTANT_OBSERVATIONS\", []),\n        \"parser\": model.get(\"PARSER_OBSERVATIONS\", []),\n        \"initialization\": model.get(\"_KSTRTOULL_INITIALIZATION\", {}),\n        \"scope\": \"Original bounded kstrtoull source observations and counters; no model replay\",\n    }\n    counters = {} if text_module is None else dict(text_module.COUNTERS)\n    return vectors, evidence, counters\n\n\n",
+  "complete_audit_boundary": {
+    "equal_to_shared22_parent": true,
+    "identity": {
+      "bytes": 3554,
+      "git_blob": "50989261fb9937aafffca0be6d9bb385d2634783",
+      "mode": 420,
+      "sha256": "415217e42aaaeab64facdc59efc7cb9035b81982f9dc735becc40e0122a538d0"
+    },
+    "whole_text": "    def refuse(event, arguments, reason):\n        refused.append({\"event\": event, \"phase\": phase, \"arguments\": repr(arguments), \"reason\": reason})\n        raise RuntimeError(\"source-entry refusal: \" + reason)\n\n    def classify(raw):\n        if not isinstance(raw, (str, bytes, os.PathLike)):\n            raise RuntimeError(\"unobserved file descriptor is not an admitted path\")\n        absolute = Path(os.path.abspath(os.fsdecode(raw)))\n        resolved = absolute.resolve(strict=False)\n        if absolute != resolved:\n            raise RuntimeError(\"symlink/path alias refused\")\n        return resolved\n\n    def audit(event, arguments):\n        if not active:\n            return\n        denied = (event in FORBIDDEN or event.startswith(\"socket.\")\n                  or event.startswith(\"ctypes.\") or event.startswith(\"os.exec\")\n                  or event.startswith(\"os.spawn\")\n                  or (event == \"import\" and arguments\n                      and str(arguments[0]).split(\".\")[0] in {\"ctypes\", \"subprocess\", \"socket\"}))\n        if denied:\n            forbidden.append({\"event\": event, \"phase\": phase, \"arguments\": repr(arguments)})\n            raise RuntimeError(\"source-only entry forbids \" + event)\n        if event == \"open\":\n            raw, mode, flags = arguments\n            try:\n                path = classify(raw)\n            except BaseException as error:\n                refuse(event, arguments, str(error))\n            writing = ((isinstance(mode, str) and any(character in mode for character in \"wax+\"))\n                       or (isinstance(flags, int) and bool(flags & write_flags)))\n            if writing:\n                if not under(path, output) or under(path, stage):\n                    refuse(event, arguments, \"write outside evidence or into immutable stage\")\n            elif under(path, stage):\n                name = path.relative_to(stage).as_posix()\n                if name not in declared:\n                    refuse(event, arguments, \"undeclared staged project read\")\n                if phase == \"tests\":\n                    project_reads.add(name)\n            elif under(path, root):\n                name = path.relative_to(root).as_posix()\n                if name not in declared and path != Path(__file__).resolve():\n                    refuse(event, arguments, \"undeclared original checkout read\")\n            elif not (under(path, output) or any(under(path, base) for base in stdlib_roots)):\n                refuse(event, arguments, \"read outside exact source, evidence and standard library\")\n            events.append({\"event\": event, \"phase\": phase, \"path\": str(path),\n                           \"mode\": mode, \"flags\": flags, \"write\": bool(writing)})\n        elif event in (\"os.mkdir\", \"os.remove\", \"os.rmdir\", \"os.chmod\", \"os.utime\",\n                       \"os.rename\", \"os.replace\", \"os.link\", \"os.symlink\"):\n            if event in (\"os.link\", \"os.symlink\"):\n                refuse(event, arguments, \"links are forbidden\")\n            raw_paths = arguments[:2] if event in (\"os.rename\", \"os.replace\") else arguments[:1]\n            for raw in raw_paths:\n                try:\n                    path = classify(raw)\n                except BaseException as error:\n                    refuse(event, arguments, str(error))\n                if not under(path, output) or under(path, stage):\n                    refuse(event, arguments, \"mutation outside evidence or into immutable stage\")\n            events.append({\"event\": event, \"phase\": phase, \"arguments\": repr(arguments)})\n\n    sys.addaudithook(audit)"
+  },
+  "initializer": "def initialize_kstrtoull_namespace(namespace, config, stage, work):\n    \"\"\"Initialize the frozen original source suite without calling its main.\"\"\"\n    test_path = \"tests/test_linux_kstrtoull_v1.py\"\n    assert config[\"tests\"] == [[test_path, \"Controls\", 14]]\n    assert config[\"text_module\"] == \"linux_kstrtoull_v1_text\"\n    assert Path(namespace[\"__file__\"]).resolve() == stage / test_path\n    # runpy returns a copied namespace; the original functions retain their\n    # defining globals. Update both explicitly, preserving every original list.\n    scope = namespace[\"main\"].__globals__\n    assert scope[\"ROOT\"] == stage\n    assert namespace[\"record_case\"].__globals__ is scope\n    assert namespace[\"require_case\"].__globals__ is scope\n    methods = [value for name, value in vars(namespace[\"Controls\"]).items()\n               if name.startswith(\"test_\")]\n    assert len(methods) == 14 and all(method.__globals__ is scope for method in methods)\n    assert all(scope[name] is None for name in (\"author\", \"ref\", \"cases\", \"vm\", \"SOURCE\", \"PROGRAM\"))\n    original_lists = (\"CORPUS_OBSERVATIONS\", \"GOLDEN_OBSERVATIONS\", \"PROPERTY_OBSERVATIONS\",\n                      \"MUTANT_OBSERVATIONS\", \"PARSER_OBSERVATIONS\")\n    assert all(namespace[name] is scope[name] and type(scope[name]) is list\n               for name in original_lists)\n    module_specs = ((\"author\", \"author_linux_kstrtoull_v1\", \"tools/author_linux_kstrtoull_v1.py\"),\n                    (\"ref\", \"linux_kstrtoull_v1_reference\", \"tests/linux_kstrtoull_v1_reference.py\"),\n                    (\"cases\", \"linux_kstrtoull_v1_cases\", \"tests/linux_kstrtoull_v1_cases.py\"),\n                    (\"vm\", \"linux_kstrtoull_v1_text\", \"tests/linux_kstrtoull_v1_text.py\"))\n    identities = {}\n    test_identity = identity(stage / test_path)\n    assert {key: test_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[test_path]\n    identities[test_path] = test_identity\n    scope[\"OUTPUT\"] = work\n    for role, module_name, relative in module_specs:\n        module = importlib.import_module(module_name)\n        assert Path(module.__file__).resolve() == stage / relative\n        row = identity(stage / relative)\n        assert {key: row[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[relative]\n        identities[relative] = row\n        scope[role] = module\n    assert scope[\"author\"].SOURCE == \"src/linux_kstrtoull_v1.hepta\"\n    source_path = stage / scope[\"author\"].SOURCE\n    source_identity = identity(source_path)\n    assert {key: source_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[scope[\"author\"].SOURCE]\n    scope[\"SOURCE\"] = source_path.read_text(encoding=\"ascii\")\n    scope[\"PROGRAM\"] = scope[\"vm\"].parse(scope[\"SOURCE\"])\n    for key in (\"OUTPUT\", \"author\", \"ref\", \"cases\", \"vm\", \"SOURCE\", \"PROGRAM\"):\n        namespace[key] = scope[key]\n    evidence = {\"modules\": identities, \"actual_hia\": source_identity,\n                \"original_methods\": 14, \"called_original_main\": False,\n                \"author_write_invoked\": False, \"original_lists_retained\": list(original_lists)}\n    namespace[\"_KSTRTOULL_INITIALIZATION\"] = evidence\n    return evidence\n\n\n",
+  "inputs": {
+    "changed_only_same_value_commit_metadata": [
+      "compatibility/native-linux-kstrtoull-v1-linux-source-lock.json",
+      "tools/author_linux_kstrtoull_v1.py"
+    ],
+    "excluded_documentary_paths": [
+      "docs/native-linux-kstrtoull-v1.md"
+    ],
+    "functional28": 28,
+    "original_source14_snapshot29": 29,
+    "unchanged_functional26": 26
+  },
+  "launcher_current": {
+    "bytes": 130860,
+    "git_blob": "2c83031e4eba79e92bd07f85a776f4280591f51a",
+    "mode": 420,
+    "sha256": "979a318c2d4e6c48a3c9735e9e71bd81033ee3b76e5984e2938a0d29aa092cf4"
+  },
+  "launcher_parent": {
+    "bytes": 117701,
+    "git_blob": "e1d75320d49021d4786ad2b56a52154203282864",
+    "mode": 420,
+    "sha256": "87c9e381192b19fa8e586d171884e0c103c20257faeb7e0be6afad0adc47e301"
+  },
+  "metadata_alias_full_inverses": [
+    {
+      "current": {
+        "bytes": 8758,
+        "git_blob": "908f202ec96af17ad02593e919efea0d87ded2ee",
+        "mode": 420,
+        "sha256": "5baa7aa1d56622c183d668bf1ec315aa63ff3029ae6088b603900e6da6427503"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "new": "commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n  \"",
+          "old": "",
+          "position": 5
+        }
+      ],
+      "original": {
+        "bytes": 8702,
+        "git_blob": "198903751917cfe4f2b3cd3a6d8f6f5e240ef46c",
+        "mode": 420,
+        "sha256": "b6618a0a1567e071d33b2145b6f1d150903b07232b8c5d435727d56b14034429"
+      },
+      "path": "compatibility/native-linux-kstrtoull-v1-linux-source-lock.json",
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    },
+    {
+      "current": {
+        "bytes": 39808,
+        "git_blob": "fa5a0e2dfe90c447ff295cb28a6b7b33eca313e6",
+        "mode": 420,
+        "sha256": "7062803d07bf77a3ab284c8aa265c95c658403e608ea1531ef90b559dfa4c3e1"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "new": "commit\\\": \\\"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\\\",\\n  \\\"",
+          "old": "",
+          "position": 6094
+        }
+      ],
+      "original": {
+        "bytes": 39747,
+        "git_blob": "a4cde2b133f6e265a4b32ed4c59a50c8d310920b",
+        "mode": 420,
+        "sha256": "12cd986bf016779152b3b55e2b1521adc2eb7275645bde3f3d6bf86109b9ff7e"
+      },
+      "path": "tools/author_linux_kstrtoull_v1.py",
+      "whole_forward_equal": true,
+      "whole_reverse_equal": true
+    }
+  ],
+  "observation_counters": "Original VM COUNTERS copied directly; no reset or normalization and no calls==returns assumption.",
+  "original14_names": [
+    "test_01_full_source_pins_abi_and_function_wide_ssa",
+    "test_02_complete_raw_corpus_and_whole_roots",
+    "test_03_literal_facts_all_eight_offsets",
+    "test_04_overflow_precedes_tail_and_private_state_saturates",
+    "test_05_radix_one_prefixes_and_single_newline",
+    "test_06_high32_base_aliases_preserve_full_raw_word",
+    "test_07_shape_before_loads_and_no_failure_store",
+    "test_08_first_nul_ignores_and_never_loads_suffix",
+    "test_09_complete_short_alphabet_cross_product",
+    "test_10_capture_limits_and_explicit_fuel_refusal",
+    "test_11_explicit_semantic_mutants_are_observed",
+    "test_12_independent_limb_overflow_bounds",
+    "test_13_typed_parser_refuses_malformed_or_duplicate_ssa",
+    "test_14_raw_carriers_and_disjoint_python_roots"
+  ],
+  "original_author_function_names": [
+    "require",
+    "identity",
+    "read_pin",
+    "source_paths",
+    "derive_source",
+    "abi_contract",
+    "lexical_counts",
+    "check",
+    "main"
+  ],
+  "original_cli_main": "def main():\n    global OUTPUT, author, ref, cases, vm, SOURCE, PROGRAM\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    output = Path(args.output)\n    if not output.is_absolute() or output.exists():\n        raise ValueError(\"fresh absolute output required\")\n    output = output.resolve()\n    if output == ROOT or ROOT in output.parents:\n        raise ValueError(\"source evidence must be outside the source root\")\n    output.mkdir(parents=True)\n    OUTPUT = output\n    previous_pycache_prefix = sys.pycache_prefix\n    sys.pycache_prefix = str(output / \"unused-bytecode\")\n    sys.dont_write_bytecode = True\n    sys.path[:0] = [str(ROOT / \"tests\"), str(ROOT / \"tools\")]\n    author = importlib.import_module(\"author_linux_kstrtoull_v1\")\n    ref = importlib.import_module(\"linux_kstrtoull_v1_reference\")\n    cases = importlib.import_module(\"linux_kstrtoull_v1_cases\")\n    vm = importlib.import_module(\"linux_kstrtoull_v1_text\")\n    paths = author.source_paths()\n    before = snapshot(paths)\n    SOURCE = (ROOT / author.SOURCE).read_text(encoding=\"ascii\")\n    PROGRAM = vm.parse(SOURCE)\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Controls)\n    result = unittest.TextTestRunner(verbosity=2).run(suite)\n    streams = {}\n    for name, rows in (\n            (\"corpus\", CORPUS_OBSERVATIONS), (\"goldens\", GOLDEN_OBSERVATIONS),\n            (\"properties\", PROPERTY_OBSERVATIONS), (\"mutants\", MUTANT_OBSERVATIONS),\n            (\"parser-refusals\", PARSER_OBSERVATIONS)):\n        path = output / (name + \".jsonl\")\n        with path.open(\"w\", encoding=\"ascii\", newline=\"\\n\") as destination:\n            for row in rows:\n                destination.write(json.dumps(row, sort_keys=True, separators=(\",\", \":\")) + \"\\n\")\n        streams[name] = {\"path\": str(path), \"rows\": len(rows), **identity(path.read_bytes())}\n    after = snapshot(paths)\n    report = {\n        \"schema\": \"heptakernel.linux-kstrtoull-v1-source-controls.v1\",\n        \"status\": \"PASS\" if result.wasSuccessful() and before == after else \"FAIL\",\n        \"tests_run\": result.testsRun, \"failures\": len(result.failures), \"errors\": len(result.errors),\n        \"source_inputs_before\": before, \"source_inputs_after\": after,\n        \"source_inputs_unchanged\": before == after,\n        \"source_read_scope\": \"Declared snapshots include documentary inputs; actual functional reads require the external audit record.\",\n        \"counts\": dict(vm.COUNTERS), \"observation_streams\": streams,\n        \"old_pycache_prefix\": previous_pycache_prefix, \"pycache_prefix\": sys.pycache_prefix,\n        \"stage\": \"source interpreter and independent integer model only\",\n        \"compiler_invocations\": 0, \"decoder_invocations\": 0, \"gate_calls\": 0,\n        \"native_loads\": 0, \"native_calls\": 0, \"guest_executions\": 0,\n    }\n    (output / \"report.json\").write_text(json.dumps(report, sort_keys=True, indent=2) + \"\\n\", encoding=\"ascii\")\n    print(json.dumps({\"status\": report[\"status\"], \"tests\": result.testsRun,\n                      \"source_inputs\": len(before), \"corpus_rows\": len(CORPUS_OBSERVATIONS)},\n                     sort_keys=True))\n    if report[\"status\"] != \"PASS\":\n        raise SystemExit(1)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "original_test_module": {
+    "bytes": 45925,
+    "git_blob": "437f663c1cb5e7adf06d22992b7b97319d4e322a",
+    "mode": 420,
+    "sha256": "f50d5e8e5ae43a5b8f2a0a903814586fa2839d0abca8620b8fc5e86a834a882b"
+  },
+  "retained_functions": [
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 88,
+        "git_blob": "f593f6025897e89e7c4c5e73193aeaeaeaaed049",
+        "mode": 420,
+        "sha256": "b9834a7904efc5bc476094989b823525f47cc489a901804070bfc24e4b12ceee"
+      },
+      "name": "under"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 757,
+        "git_blob": "704c8dd575ecfc1d88b6d319fa743f7bc95c6e42",
+        "mode": 420,
+        "sha256": "dc99688ddcfa64de565b995c1077c1837e62e70a0da4a3e91f9126f6f41c58c0"
+      },
+      "name": "identity"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 253,
+        "git_blob": "a0940c36c654e90479455a9347ad53a5069ca041",
+        "mode": 420,
+        "sha256": "e4ae81a1e1c9781130376e38aefa2184cb0de94b85a3f5075bfd080e141a89ee"
+      },
+      "name": "emit_json"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 540,
+        "git_blob": "2f1f9c6e20f52ce622c66bc792db24bb751ab7a2",
+        "mode": 420,
+        "sha256": "4c01f7cb7503acc7cb9c17158ecf497b4423bef2284343d278a3032d5792ff05"
+      },
+      "name": "require_root_output"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 931,
+        "git_blob": "f232ade78d22fbcaafb25aba7dd5e5e8dffb8f17",
+        "mode": 420,
+        "sha256": "31fdce5c35f6fbb9aa209d4eb96e72d4ec026123ff8573b0ad761cf555dfcddc"
+      },
+      "name": "read_inputs"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 489,
+        "git_blob": "2532976c621b83ee139cee1251380c8444e1cc9e",
+        "mode": 420,
+        "sha256": "f09d449fb30d07c7dbe9228814b699a6677a03b48f9203f6237c8932c5e9cc52"
+      },
+      "name": "inventory"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 734,
+        "git_blob": "3f947d53b14bf3aeca37a26e5a19715dde7c40d1",
+        "mode": 420,
+        "sha256": "bfef406170a5744727c92dfa16fc9f94760cc1d6e8fd865da9fa22ab9ee550ea"
+      },
+      "name": "copy_stage"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 598,
+        "git_blob": "2519c00fd22ac6ecf8ca61f08e30131fb1dadbf7",
+        "mode": 420,
+        "sha256": "164bfa60a042460a89f1faebb2212163899d2f90886f14389f406e16a226fa4b"
+      },
+      "name": "exact_tests"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 881,
+        "git_blob": "fa54fcc159918fb839fd133592741b5607166022",
+        "mode": 420,
+        "sha256": "289423aeb0a0edf63e669fe9094e5624d3c25fb435fc5a389d04c51798f2f6d7"
+      },
+      "name": "mult_shift_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 932,
+        "git_blob": "507e1c5e7e28282689647499f1a0e5538e48457d",
+        "mode": 420,
+        "sha256": "39db8904207f1d2effc270e746e0c5e7c80cf36da35b1b0b88ab5bf467f0872f"
+      },
+      "name": "limits_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 767,
+        "git_blob": "4c51c58ed9a18fd6598b8332a3eccad861ce2a2f",
+        "mode": 420,
+        "sha256": "a0a316a8ed4ba893606b87d901765c2896afc89c0b08b2b6f01c3929f5e70c8d"
+      },
+      "name": "clockevent_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 766,
+        "git_blob": "8b6f0817f65720910a4a0992b9da60545af7d2ea",
+        "mode": 420,
+        "sha256": "535d3145b03b6e58d3f5aa699dfda5da8b703ba3102c6190dde7f443572c8597"
+      },
+      "name": "nsecs_jiffies_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 831,
+        "git_blob": "71da4b1d36ce540a29a17a63319dbf3fe91b7b6b",
+        "mode": 420,
+        "sha256": "bc0be8b389a8686aa5a0b2ba0bb265ceeed0e57ba345750ef0a71fca35bbd1ac"
+      },
+      "name": "jiffies64_units_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 837,
+        "git_blob": "6261b88744e65af503f4fccfb5c720020ea27c0e",
+        "mode": 420,
+        "sha256": "160911b006e5818a991e595a43d5c6eaa198f1bff1123b91bb52b7ea263b3640"
+      },
+      "name": "jiffies_word_units_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 908,
+        "git_blob": "11d7556eb52c728c2284931b072f772101d46927",
+        "mode": 420,
+        "sha256": "b0ece3e7663ed4624f6d69aead7d1c76f28811c0699b6757bc8cc4347e1feefe"
+      },
+      "name": "units_jiffies_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 898,
+        "git_blob": "eab2f706836ee5213a47ca42a6d2a7a702b1a307",
+        "mode": 420,
+        "sha256": "95dc7c35c770bfa0d8709d0cbf2b5a843e2a9eae0d39d54535f457ed2e6d5505"
+      },
+      "name": "jiffies_clock_evidence"
+    },
+    {
+      "complete_original_equal": true,
+      "identity": {
+        "bytes": 2208,
+        "git_blob": "adeedb3ca59082de0bb4b24c744e8e577334e1c0",
+        "mode": 420,
+        "sha256": "81c4f727143e84c842390af3640ba2dbfa592a37e5267439866f4fd4ef62e7c9"
+      },
+      "name": "main"
+    }
+  ],
+  "run_controls_complete_reverse_equal": true,
+  "run_controls_two_local_insertions": [
+    "                    if component == \"kstrtoull\":\n                        initialize_kstrtoull_namespace(namespace, config, stage, work)\n",
+    "        elif config[\"evidence_kind\"] == \"kstrtoull_globals\":\n            vectors, evidence, interpreter_counters = kstrtoull_evidence(\n                namespaces, config, sys.modules.get(config[\"text_module\"]))\n"
+  ],
+  "schema": "heptakernel.kstrtoull-shared23-launcher14-whole-boundary-review.v1",
+  "six_whole_edits": [
+    {
+      "count": 1,
+      "label": "initializer standard import",
+      "new": "import hashlib\nimport importlib\n",
+      "old": "import hashlib\n",
+      "position": 186
+    },
+    {
+      "count": 1,
+      "label": "source14 registry",
+      "new": "COMPONENTS = {\n  \"kstrtoull\": {\n    \"tests\": [\n      [\n        \"tests/test_linux_kstrtoull_v1.py\",\n        \"Controls\",\n        14\n      ]\n    ],\n    \"expected_vectors\": 6351,\n    \"text_module\": \"linux_kstrtoull_v1_text\",\n    \"evidence_env\": None,\n    \"evidence_kind\": \"kstrtoull_globals\",\n    \"input_paths\": [\n      \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n      \"compatibility/native-linux-kstrtoull-v1-abi.json\",\n      \"compatibility/native-linux-kstrtoull-v1-linux-source-lock.json\",\n      \"src/linux_kstrtoull_v1.hepta\",\n      \"tests/fixtures/linux_kstrtoull_v1/typed-parent.py.txt\",\n      \"tests/linux_kstrtoull_v1_cases.py\",\n      \"tests/linux_kstrtoull_v1_reference.py\",\n      \"tests/linux_kstrtoull_v1_text.py\",\n      \"tests/linux_reference/kstrtoull_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/linux/args.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/linux/ctype.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/linux/errno.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/linux/kstrtox.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/linux/overflow.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/linux/types.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/bitsperlong.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno-base.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/int-ll64.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/types.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/uapi/linux/errno.h\",\n      \"tests/linux_reference/kstrtoull_locked/include/uapi/linux/types.h\",\n      \"tests/linux_reference/kstrtoull_locked/lib/ctype.c\",\n      \"tests/linux_reference/kstrtoull_locked/lib/kstrtox.c\",\n      \"tests/linux_reference/kstrtoull_locked/lib/kstrtox.h\",\n      \"tests/linux_reference/kstrtoull_locked/lib/test-kstrtox.c\",\n      \"tests/test_linux_kstrtoull_v1.py\",\n      \"tools/author_linux_kstrtoull_v1.py\"\n    ],\n    \"expected_tests\": 14,\n    \"source_commit\": \"26cb28a62d0de1dd3aec6d1ab337b019046f8dfd\"\n  },\n",
+      "old": "COMPONENTS = {\n",
+      "position": 740
+    },
+    {
+      "count": 1,
+      "label": "exact new unsigned source pins",
+      "new": "SOURCE_PIN_TABLE = {\n  \"compatibility/native-linux-kstrtoull-v1-abi.json\": {\n    \"bytes\": 3448,\n    \"sha256\": \"85f117cdb4a04e3eab98f3b3d66cf8543bd388e7367e7abf283611c1e4e0669b\",\n    \"git_blob\": \"73f4f7d9951255606b1af18b46c81cd511d69c8c\",\n    \"mode\": 420\n  },\n  \"compatibility/native-linux-kstrtoull-v1-linux-source-lock.json\": {\n    \"bytes\": 8758,\n    \"sha256\": \"5baa7aa1d56622c183d668bf1ec315aa63ff3029ae6088b603900e6da6427503\",\n    \"git_blob\": \"908f202ec96af17ad02593e919efea0d87ded2ee\",\n    \"mode\": 420\n  },\n  \"src/linux_kstrtoull_v1.hepta\": {\n    \"bytes\": 14965,\n    \"sha256\": \"7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88\",\n    \"git_blob\": \"a87252559eed7a75df1cb85fc1a9c509abd03924\",\n    \"mode\": 420\n  },\n  \"tests/fixtures/linux_kstrtoull_v1/typed-parent.py.txt\": {\n    \"bytes\": 19398,\n    \"sha256\": \"a9e23bb40c1171190f95536588ef59eb7fc7edfc7c352eb10c701be848a2b8b7\",\n    \"git_blob\": \"942f37cf93f4536049bc220722d349343e1b5dab\",\n    \"mode\": 420\n  },\n  \"tests/linux_kstrtoull_v1_cases.py\": {\n    \"bytes\": 5370,\n    \"sha256\": \"e91ab87bdfcb6b1ee276c82df82662b57c22b695e161a119a6076b845afd4597\",\n    \"git_blob\": \"dff405fcf80950256b6f8c39ddb877729ec34546\",\n    \"mode\": 420\n  },\n  \"tests/linux_kstrtoull_v1_reference.py\": {\n    \"bytes\": 2340,\n    \"sha256\": \"ccfeef01774335781ff44746692d8f9e308f9f0fe1c8c507044726d6a6c0d1aa\",\n    \"git_blob\": \"fb81c63d6e03db5d50895d2773ffc927941b5a80\",\n    \"mode\": 420\n  },\n  \"tests/linux_kstrtoull_v1_text.py\": {\n    \"bytes\": 18285,\n    \"sha256\": \"8306afd641b764dc4e60ef1a5d5e84fff49334a5f74d66c60070f4ae6693f654\",\n    \"git_blob\": \"62f83a92a418104e354504fdd6a48ee9caddffc3\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/arch/x86/include/uapi/asm/bitsperlong.h\": {\n    \"bytes\": 321,\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\",\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/linux/args.h\": {\n    \"bytes\": 1021,\n    \"sha256\": \"7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd\",\n    \"git_blob\": \"0562dc51435e2dc1930f74ea435abd853f755cd6\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/linux/ctype.h\": {\n    \"bytes\": 1912,\n    \"sha256\": \"eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50\",\n    \"git_blob\": \"bc95aef2219cf43437acca25f190bdf50ee54c4c\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/linux/errno.h\": {\n    \"bytes\": 1481,\n    \"sha256\": \"e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6\",\n    \"git_blob\": \"8b0c754bab02562b28ac7e7a539c7652764cdbb7\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/linux/kstrtox.h\": {\n    \"bytes\": 6840,\n    \"sha256\": \"5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171\",\n    \"git_blob\": \"b41b9736886ff043f13bceb676e829603f128548\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/linux/overflow.h\": {\n    \"bytes\": 20051,\n    \"sha256\": \"2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d\",\n    \"git_blob\": \"a8cb6319b4fb7cffea42067464e4de817f8c3761\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/linux/types.h\": {\n    \"bytes\": 7039,\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\",\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/bitsperlong.h\": {\n    \"bytes\": 1107,\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\",\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno-base.h\": {\n    \"bytes\": 1612,\n    \"sha256\": \"2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c\",\n    \"git_blob\": \"9653140bff92dd2ee5a261a66dfe6c5687c3e956\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/errno.h\": {\n    \"bytes\": 5826,\n    \"sha256\": \"66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be\",\n    \"git_blob\": \"bd78e69e0a43f190dffb9870e9cc68d5391f2b8d\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/int-ll64.h\": {\n    \"bytes\": 879,\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\",\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/uapi/asm-generic/types.h\": {\n    \"bytes\": 248,\n    \"sha256\": \"e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35\",\n    \"git_blob\": \"7ad4dd01b8bf06ea32de159e04ab96bf2396dec0\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/uapi/linux/errno.h\": {\n    \"bytes\": 23,\n    \"sha256\": \"a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261\",\n    \"git_blob\": \"70f2bd34e3354bc551ae6d0481f752c642ad6a40\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/include/uapi/linux/types.h\": {\n    \"bytes\": 2035,\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\",\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/lib/ctype.c\": {\n    \"bytes\": 1426,\n    \"sha256\": \"1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59\",\n    \"git_blob\": \"c819fe269eb2b6b60f9b70acf966307b50d45dc0\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/lib/kstrtox.c\": {\n    \"bytes\": 14368,\n    \"sha256\": \"b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8\",\n    \"git_blob\": \"bac1c057e1b0daade671176d252c0e4a1ae73c89\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/lib/kstrtox.h\": {\n    \"bytes\": 833,\n    \"sha256\": \"7af24f296c90d0fb561f5f8d5daa893e315042d16c21af71d79e0f03e3ee3a8c\",\n    \"git_blob\": \"73dee79fd8ed2ad72aaae8b9c27ec55054fd2e2b\",\n    \"mode\": 420\n  },\n  \"tests/linux_reference/kstrtoull_locked/lib/test-kstrtox.c\": {\n    \"bytes\": 22514,\n    \"sha256\": \"44205c2f6425abd66efe8f05354e2f5d6c9515722a97b10436d930b007a1b8ab\",\n    \"git_blob\": \"9255234752db0314ee34d730788636e79792ddb1\",\n    \"mode\": 420\n  },\n  \"tests/test_linux_kstrtoull_v1.py\": {\n    \"bytes\": 45925,\n    \"sha256\": \"f50d5e8e5ae43a5b8f2a0a903814586fa2839d0abca8620b8fc5e86a834a882b\",\n    \"git_blob\": \"437f663c1cb5e7adf06d22992b7b97319d4e322a\",\n    \"mode\": 420\n  },\n  \"tools/author_linux_kstrtoull_v1.py\": {\n    \"bytes\": 39808,\n    \"sha256\": \"7062803d07bf77a3ab284c8aa265c95c658403e608ea1531ef90b559dfa4c3e1\",\n    \"git_blob\": \"fa5a0e2dfe90c447ff295cb28a6b7b33eca313e6\",\n    \"mode\": 420\n  },\n",
+      "old": "SOURCE_PIN_TABLE = {\n",
+      "position": 36009
+    },
+    {
+      "count": 1,
+      "label": "original suite initializer and collector",
+      "new": "def initialize_kstrtoull_namespace(namespace, config, stage, work):\n    \"\"\"Initialize the frozen original source suite without calling its main.\"\"\"\n    test_path = \"tests/test_linux_kstrtoull_v1.py\"\n    assert config[\"tests\"] == [[test_path, \"Controls\", 14]]\n    assert config[\"text_module\"] == \"linux_kstrtoull_v1_text\"\n    assert Path(namespace[\"__file__\"]).resolve() == stage / test_path\n    # runpy returns a copied namespace; the original functions retain their\n    # defining globals. Update both explicitly, preserving every original list.\n    scope = namespace[\"main\"].__globals__\n    assert scope[\"ROOT\"] == stage\n    assert namespace[\"record_case\"].__globals__ is scope\n    assert namespace[\"require_case\"].__globals__ is scope\n    methods = [value for name, value in vars(namespace[\"Controls\"]).items()\n               if name.startswith(\"test_\")]\n    assert len(methods) == 14 and all(method.__globals__ is scope for method in methods)\n    assert all(scope[name] is None for name in (\"author\", \"ref\", \"cases\", \"vm\", \"SOURCE\", \"PROGRAM\"))\n    original_lists = (\"CORPUS_OBSERVATIONS\", \"GOLDEN_OBSERVATIONS\", \"PROPERTY_OBSERVATIONS\",\n                      \"MUTANT_OBSERVATIONS\", \"PARSER_OBSERVATIONS\")\n    assert all(namespace[name] is scope[name] and type(scope[name]) is list\n               for name in original_lists)\n    module_specs = ((\"author\", \"author_linux_kstrtoull_v1\", \"tools/author_linux_kstrtoull_v1.py\"),\n                    (\"ref\", \"linux_kstrtoull_v1_reference\", \"tests/linux_kstrtoull_v1_reference.py\"),\n                    (\"cases\", \"linux_kstrtoull_v1_cases\", \"tests/linux_kstrtoull_v1_cases.py\"),\n                    (\"vm\", \"linux_kstrtoull_v1_text\", \"tests/linux_kstrtoull_v1_text.py\"))\n    identities = {}\n    test_identity = identity(stage / test_path)\n    assert {key: test_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[test_path]\n    identities[test_path] = test_identity\n    scope[\"OUTPUT\"] = work\n    for role, module_name, relative in module_specs:\n        module = importlib.import_module(module_name)\n        assert Path(module.__file__).resolve() == stage / relative\n        row = identity(stage / relative)\n        assert {key: row[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[relative]\n        identities[relative] = row\n        scope[role] = module\n    assert scope[\"author\"].SOURCE == \"src/linux_kstrtoull_v1.hepta\"\n    source_path = stage / scope[\"author\"].SOURCE\n    source_identity = identity(source_path)\n    assert {key: source_identity[key] for key in IDENTITY_FIELDS} == SOURCE_PIN_TABLE[scope[\"author\"].SOURCE]\n    scope[\"SOURCE\"] = source_path.read_text(encoding=\"ascii\")\n    scope[\"PROGRAM\"] = scope[\"vm\"].parse(scope[\"SOURCE\"])\n    for key in (\"OUTPUT\", \"author\", \"ref\", \"cases\", \"vm\", \"SOURCE\", \"PROGRAM\"):\n        namespace[key] = scope[key]\n    evidence = {\"modules\": identities, \"actual_hia\": source_identity,\n                \"original_methods\": 14, \"called_original_main\": False,\n                \"author_write_invoked\": False, \"original_lists_retained\": list(original_lists)}\n    namespace[\"_KSTRTOULL_INITIALIZATION\"] = evidence\n    return evidence\n\n\ndef kstrtoull_evidence(namespaces, config, text_module):\n    \"\"\"Retain the five original lists and exact VM counters without replay.\"\"\"\n    model = namespaces.get(config[\"tests\"][-1][0], {})\n    vectors = model.get(\"CORPUS_OBSERVATIONS\", [])\n    evidence = {\n        \"goldens\": model.get(\"GOLDEN_OBSERVATIONS\", []),\n        \"properties\": model.get(\"PROPERTY_OBSERVATIONS\", []),\n        \"mutants\": model.get(\"MUTANT_OBSERVATIONS\", []),\n        \"parser\": model.get(\"PARSER_OBSERVATIONS\", []),\n        \"initialization\": model.get(\"_KSTRTOULL_INITIALIZATION\", {}),\n        \"scope\": \"Original bounded kstrtoull source observations and counters; no model replay\",\n    }\n    counters = {} if text_module is None else dict(text_module.COUNTERS)\n    return vectors, evidence, counters\n\n\ndef run_controls(root, output, driver_before, component):",
+      "old": "def run_controls(root, output, driver_before, component):",
+      "position": 110429
+    },
+    {
+      "count": 1,
+      "label": "component local initialization",
+      "new": "                    if component == \"kstrtoull\":\n                        initialize_kstrtoull_namespace(namespace, config, stage, work)\n                    namespaces[path] = namespace\n                    cases = unittest.defaultTestLoader.loadTestsFromTestCase(namespace[class_name])",
+      "old": "                    namespaces[path] = namespace\n                    cases = unittest.defaultTestLoader.loadTestsFromTestCase(namespace[class_name])",
+      "position": 120458
+    },
+    {
+      "count": 1,
+      "label": "source14 original evidence branch",
+      "new": "        elif config[\"evidence_kind\"] == \"kstrtoull_globals\":\n            vectors, evidence, interpreter_counters = kstrtoull_evidence(\n                namespaces, config, sys.modules.get(config[\"text_module\"]))\n        elif config[\"evidence_kind\"] == \"jiffies_clock_globals\":",
+      "old": "        elif config[\"evidence_kind\"] == \"jiffies_clock_globals\":",
+      "position": 123800
+    }
+  ],
+  "status": "SOURCE_CANDIDATE_NOT_EXECUTED",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}
