@@ -1,0 +1,117 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_bitmap_weighted_binary_v1)
+import native_linux_get_unaligned_le64_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_get_unaligned_le32_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_put_unaligned_le32_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_hweight64_value_v1(u64) -> (u64) effects(trap)
+import native_linux_hweight32_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_sched_supplied_bitmap_weighted_binary_v1(a:readbuf,b:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(a:readbuf,b:readbuf,output:mutbuf)
+  al:usize = buffer.len(a)
+  header:usize = const() {"value":16}
+  good:bool = compare.ge(al,header)
+  branch good decode(a,b,output) invalid()
+block invalid()
+  bad:u64 = const() {"value":18446744073709551615}
+  ret(bad)
+block decode(da:readbuf,db:readbuf,do0:mutbuf)
+  z:u64 = const() {"value":0}
+  e:u64 = const() {"value":8}
+  n:u64 = call(da,z) {"function":"native_linux_get_unaligned_le64_v1"}
+  mode:u64 = call(da,e) {"function":"native_linux_get_unaligned_le64_v1"}
+  cap:u64 = const() {"value":32768}
+  three:u64 = const() {"value":3}
+  n_ok:bool = compare.le(n,cap)
+  m_ok:bool = compare.le(mode,three)
+  ok:bool = bool.and(n_ok,m_ok)
+  branch ok shape(da,db,do0,n,mode) invalid()
+block shape(sa:readbuf,sb:readbuf,so:mutbuf,sn:u64,sm:u64)
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  zero_s:u64 = const() {"value":0}
+  is32:bool = compare.lt(sm,two)
+  xorbit:u64 = bit.and(sm,one)
+  isxor:bool = compare.ne(xorbit,zero_s)
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  w32:u64 = const() {"value":32}
+  w64:u64 = const() {"value":64}
+  width:u64 = select(is32,four,eight)
+  shift:u64 = select(is32,five,six)
+  wordbits:u64 = select(is32,w32,w64)
+  adjust:u64 = int.sub.wrap(wordbits,one)
+  padded:u64 = int.add.wrap(sn,adjust)
+  words:u64 = int.shr.checked(padded,shift)
+  bytes:u64 = int.mul.wrap(words,width)
+  sixteen_h:u64 = const() {"value":16}
+  a_bytes:u64 = int.add.wrap(bytes,sixteen_h)
+  need_a:usize = int.cast(a_bytes) {"mode":"wrap"}
+  need_b:usize = int.cast(bytes) {"mode":"wrap"}
+  len_a:usize = buffer.len(sa)
+  len_b:usize = buffer.len(sb)
+  len_o:usize = buffer.len(so)
+  aok:bool = compare.eq(len_a,need_a)
+  bok:bool = compare.eq(len_b,need_b)
+  ook:bool = compare.eq(len_o,need_b)
+  ab:bool = bool.and(aok,bok)
+  exact:bool = bool.and(ab,ook)
+  branch exact begin(sa,sb,so,sn,bytes,width,wordbits,is32,isxor) invalid()
+block begin(ba:readbuf,bb:readbuf,bo:mutbuf,bn:u64,bl:u64,bw:u64,bk:u64,b32:bool,bx:bool)
+  zero_b:u64 = const() {"value":0}
+  jump loop(ba,bb,bo,bn,bl,bw,bk,b32,bx,zero_b,zero_b)
+block loop(la:readbuf,lb:readbuf,lo:mutbuf,ln:u64,ll:u64,lw:u64,lk:u64,l32:bool,lx:bool,li:u64,lc0:u64)
+  more:bool = compare.lt(li,ll)
+  branch more select_width(la,lb,lo,ln,ll,lw,lk,l32,lx,li,lc0) done(lc0)
+block select_width(wa:readbuf,wb:readbuf,wo:mutbuf,wn:u64,wl:u64,ww:u64,wk:u64,wp:bool,wx:bool,wi:u64,wc:u64)
+  header_w:u64 = const() {"value":16}
+  off_a:u64 = int.add.wrap(wi,header_w)
+  branch wp read32(wa,wb,wo,wn,wl,ww,wk,wp,wx,wi,wc,off_a) read64(wa,wb,wo,wn,wl,ww,wk,wp,wx,wi,wc,off_a)
+block read32(a3:readbuf,b3:readbuf,o3:mutbuf,n3:u64,l3:u64,w3:u64,k3:u64,p3:bool,x3:bool,i3:u64,c3:u64,off3:u64)
+  av3:u64 = call(a3,off3) {"function":"native_linux_get_unaligned_le32_v1"}
+  bv3:u64 = call(b3,i3) {"function":"native_linux_get_unaligned_le32_v1"}
+  jump combine(a3,b3,o3,n3,l3,w3,k3,p3,x3,i3,c3,av3,bv3)
+block read64(a6:readbuf,b6:readbuf,o6:mutbuf,n6:u64,l6:u64,w6:u64,k6:u64,p6:bool,x6:bool,i6:u64,c6:u64,off6:u64)
+  av6:u64 = call(a6,off6) {"function":"native_linux_get_unaligned_le64_v1"}
+  bv6:u64 = call(b6,i6) {"function":"native_linux_get_unaligned_le64_v1"}
+  jump combine(a6,b6,o6,n6,l6,w6,k6,p6,x6,i6,c6,av6,bv6)
+block combine(ca:readbuf,cb:readbuf,co:mutbuf,cn:u64,cl:u64,cw:u64,ck:u64,cp:bool,cx:bool,ci:u64,cc:u64,cv1:u64,cv2:u64)
+  orval:u64 = bit.or(cv1,cv2)
+  xorval:u64 = bit.xor(cv1,cv2)
+  value:u64 = select(cx,xorval,orval)
+  branch cp store32(ca,cb,co,cn,cl,cw,ck,cp,cx,ci,cc,value) store64(ca,cb,co,cn,cl,cw,ck,cp,cx,ci,cc,value)
+block store32(sa3:readbuf,sb3:readbuf,so3:mutbuf,sn3:u64,sl3:u64,sw3:u64,sk3:u64,sp3:bool,sx3:bool,si3:u64,sc3:u64,sv3:u64)
+  write3:u64 = call(so3,si3,sv3) {"function":"native_linux_put_unaligned_le32_v1"}
+  jump mask(sa3,sb3,so3,sn3,sl3,sw3,sk3,sp3,sx3,si3,sc3,sv3)
+block store64(sa6:readbuf,sb6:readbuf,so6:mutbuf,sn6:u64,sl6:u64,sw6:u64,sk6:u64,sp6:bool,sx6:bool,si6:u64,sc6:u64,sv6:u64)
+  write6:u64 = call(so6,si6,sv6) {"function":"native_linux_put_unaligned_le64_v1"}
+  jump mask(sa6,sb6,so6,sn6,sl6,sw6,sk6,sp6,sx6,si6,sc6,sv6)
+block mask(ma:readbuf,mb:readbuf,mo:mutbuf,mn:u64,ml:u64,mw:u64,mk:u64,mp:bool,mx:bool,mi:u64,mc:u64,mv:u64)
+  eight_m:u64 = const() {"value":8}
+  consumed:u64 = int.mul.wrap(mi,eight_m)
+  remain:u64 = int.sub.wrap(mn,consumed)
+  partial:bool = compare.lt(remain,mk)
+  branch partial tail(ma,mb,mo,mn,ml,mw,mk,mp,mx,mi,mc,mv,remain) weight(ma,mb,mo,mn,ml,mw,mk,mp,mx,mi,mc,mv)
+block tail(ta:readbuf,tb:readbuf,to:mutbuf,tn:u64,tl:u64,tw:u64,tk:u64,tp:bool,tx:bool,ti:u64,tc:u64,tv:u64,tr:u64)
+  one_t:u64 = const() {"value":1}
+  high_t:u64 = int.shl.checked(one_t,tr)
+  low_t:u64 = int.sub.wrap(high_t,one_t)
+  masked:u64 = bit.and(tv,low_t)
+  jump weight(ta,tb,to,tn,tl,tw,tk,tp,tx,ti,tc,masked)
+block weight(va:readbuf,vb:readbuf,vo:mutbuf,vn:u64,vl:u64,vw:u64,vk:u64,vp:bool,vx:bool,vi:u64,vc:u64,vval:u64)
+  branch vp weight32(va,vb,vo,vn,vl,vw,vk,vp,vx,vi,vc,vval) weight64(va,vb,vo,vn,vl,vw,vk,vp,vx,vi,vc,vval)
+block weight32(wa3:readbuf,wb3:readbuf,wo3:mutbuf,wn3:u64,wl3:u64,ww3:u64,wk3:u64,wp3:bool,wx3:bool,wi3:u64,wc3:u64,wv3:u64)
+  pop3:u64 = call(wv3) {"function":"native_linux_hweight32_value_v1"}
+  jump next(wa3,wb3,wo3,wn3,wl3,ww3,wk3,wp3,wx3,wi3,wc3,pop3)
+block weight64(wa6:readbuf,wb6:readbuf,wo6:mutbuf,wn6:u64,wl6:u64,ww6:u64,wk6:u64,wp6:bool,wx6:bool,wi6:u64,wc6:u64,wv6:u64)
+  pop6:u64 = call(wv6) {"function":"native_linux_hweight64_value_v1"}
+  jump next(wa6,wb6,wo6,wn6,wl6,ww6,wk6,wp6,wx6,wi6,wc6,pop6)
+block next(na:readbuf,nb:readbuf,no:mutbuf,nn:u64,nl:u64,nw:u64,nk:u64,np:bool,nx:bool,ni:u64,nc:u64,nv:u64)
+  total:u64 = int.add.wrap(nc,nv)
+  index:u64 = int.add.wrap(ni,nw)
+  jump loop(na,nb,no,nn,nl,nw,nk,np,nx,index,total)
+block done(result:u64)
+  ret(result)
+end
