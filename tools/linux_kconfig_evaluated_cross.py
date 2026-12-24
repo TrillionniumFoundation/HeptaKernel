@@ -35,10 +35,14 @@ ARCH = {
     'parisc': ('hppa-linux-gnu-', 'hppa-linux-gnu', 15, 1, 'CONFIG_PARISC', 'generic-32bit_defconfig'),
     'sh': ('sh4-linux-gnu-', 'sh4-linux-gnu', 42, 1, 'CONFIG_SUPERH', 'shx3_defconfig'),
     'arc': ('arc-linux-gnu-', 'arc-linux-gnu', 195, 1, 'CONFIG_ARC', 'haps_hs_smp_defconfig'),
+    'parisc64': ('hppa64-linux-gnu-', 'hppa64-linux-gnu', 15, 2, 'CONFIG_PARISC', 'generic-64bit_defconfig'),
+    'openrisc': ('or1k-elf-', 'or1k-elf', 92, 1, 'CONFIG_OPENRISC', 'or1ksim_defconfig'),
+    'nios2': ('nios2-buildroot-linux-gnu-', 'nios2-buildroot-linux-gnu', 113, 1, 'CONFIG_NIOS2', '3c120_defconfig'),
+    'microblaze': ('microblazeel-buildroot-linux-gnu-', 'microblazeel-buildroot-linux-gnu', 189, 1, 'CONFIG_MICROBLAZE', 'mmu_defconfig'),
 }
 
 def source_arch(arch: str) -> str:
-    return 'sparc' if arch == 'sparc64' else arch
+    return {'sparc64': 'sparc', 'parisc64': 'parisc'}.get(arch, arch)
 EARLIER_ARCHES = {'arm64', 'riscv', 'arm'}
 GENERATED_DEFCONFIGS = {
     'powerpc': ('scripts/Makefile.defconf', 'arch/powerpc/configs/ppc64_defconfig',
@@ -141,6 +145,21 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, 
             ldoptions = ['-m', 'hppa64linux']
         else:
             ldoptions = ['-m', 'hppalinux']
+    elif arch == 'parisc64':
+        if bits != 64 or not big_endian:
+            raise ValueError('PA-RISC64 requires 64-bit big-endian target')
+        ldoptions = ['-m', 'hppa64linux']
+    elif arch == 'openrisc':
+        if bits != 32 or not big_endian:
+            raise ValueError('OpenRISC requires 32-bit big-endian target')
+    elif arch == 'nios2':
+        if bits != 32 or big_endian:
+            raise ValueError('Nios II requires 32-bit little-endian target')
+    elif arch == 'microblaze':
+        if bits != 32:
+            raise ValueError('MicroBlaze requires 32-bit target')
+        options = ['-mbig-endian' if big_endian else '-mlittle-endian']
+        ldoptions = ['-EB' if big_endian else '-EL']
     elif arch == 'sh':
         if bits != 32:
             raise ValueError('SuperH requires 32-bit target')
@@ -199,7 +218,7 @@ def cross_tools(arch: str, tool_path: str, env: dict, root: Path) -> dict:
             internals[tool] = fixed.digest(p.resolve().read_bytes())
         else:
             raise ValueError(f'cross GCC internal tool unavailable: {tool}')
-    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, arch in ('s390','sparc64','m68k','parisc'))
+    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, arch in ('s390','sparc64','m68k','parisc','parisc64','openrisc'))
     return {'target_triple': got, 'prefix': prefix, 'tools': identities,
             'compiler_internal_sha256': internals, 'default_elf_probe': default_probe}
 
@@ -240,7 +259,7 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
     if dot.get(symbol) != 'y':
         raise ValueError('resolved architecture contradicts target compiler request')
     for other, (_, _, _, _, other_symbol, _) in ARCH.items():
-        if other != arch and dot.get(other_symbol) == 'y':
+        if other != arch and other_symbol != symbol and dot.get(other_symbol) == 'y':
             raise ValueError('conflicting resolved architecture identity')
     bits = 64 if dot.get('CONFIG_64BIT') == 'y' else 32
     if arch == 'arm64' and bits != 64 or arch == 'arm' and bits != 32:
@@ -265,6 +284,14 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
         raise ValueError('resolved m68k width/endian differs')
     if arch == 'parisc' and not big:
         raise ValueError('resolved PA-RISC endian differs')
+    if arch == 'parisc64' and (bits != 64 or not big):
+        raise ValueError('resolved PA-RISC64 width/endian differs')
+    if arch == 'openrisc' and (bits != 32 or not big):
+        raise ValueError('resolved OpenRISC width/endian differs')
+    if arch == 'nios2' and (bits != 32 or big):
+        raise ValueError('resolved Nios II width/endian differs')
+    if arch == 'microblaze' and (bits != 32 or (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big):
+        raise ValueError('resolved MicroBlaze width/endian differs')
     if arch == 'sh' and (bits != 32 or (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big):
         raise ValueError('resolved SuperH width/endian differs')
     if arch == 'arc':

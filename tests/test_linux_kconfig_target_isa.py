@@ -45,4 +45,25 @@ class TargetISA(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'SuperH width/endian'):
                 cross.check_profile(bad,bad,cmd,'sh',root,tracked)
 
+    def test_parisc64_real_alias_not_conflicting_with_parisc(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'parisc64')
+            cfg=b'CONFIG_PARISC=y\nCONFIG_CPU_BIG_ENDIAN=y\nCONFIG_64BIT=y\n'
+            self.assertEqual(cross.check_profile(cfg,cfg,cmd,'parisc64',root,tracked)['resolved_bits'],64)
+            bad=cfg.replace(b'CONFIG_64BIT=y\n',b'')
+            with self.assertRaisesRegex(ValueError,'PA-RISC64 width/endian'):
+                cross.check_profile(bad,bad,cmd,'parisc64',root,tracked)
+
+    def test_or1k_nios_and_microblaze_width_endian(self):
+        for arch,cfg,endian in [
+            ('openrisc',b'CONFIG_OPENRISC=y\nCONFIG_CPU_BIG_ENDIAN=y\n','big'),
+            ('nios2',b'CONFIG_NIOS2=y\n','little'),
+            ('microblaze',b'CONFIG_MICROBLAZE=y\nCONFIG_CPU_BIG_ENDIAN=y\n','big'),
+            ('microblaze',b'CONFIG_MICROBLAZE=y\nCONFIG_CPU_LITTLE_ENDIAN=y\n','little')]:
+            with tempfile.TemporaryDirectory() as td:
+                root=Path(td);tracked,cmd=self.fixture(root,arch)
+                self.assertEqual(cross.check_profile(cfg,cfg,cmd,arch,root,tracked)['resolved_endian'],endian)
+                bad=cfg+b'CONFIG_64BIT=y\n'
+                with self.assertRaises(ValueError):cross.check_profile(bad,bad,cmd,arch,root,tracked)
+
 if __name__=='__main__':unittest.main()
