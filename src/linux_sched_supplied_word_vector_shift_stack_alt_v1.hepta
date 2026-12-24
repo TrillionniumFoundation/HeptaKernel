@@ -1,0 +1,170 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_word_vector_shift_v1)
+fn native_linux_sched_supplied_word_vector_shift_v1(input:readbuf,nbits:u64,config:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,nbits:u64,config:u64,output:mutbuf)
+  maxn:u64 = const() {"value":32768}
+  maxconfig:u64 = const() {"value":17179869183}
+  a:bool = compare.le(nbits,maxn)
+  c:bool = compare.le(config,maxconfig)
+  ok:bool = bool.and(a,c)
+  branch ok shape(input,nbits,config,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block shape(si:readbuf,sn:u64,sc:u64,so:mutbuf)
+  one_s:u64 = const() {"value":1}
+  two_s:u64 = const() {"value":2}
+  zero_s:u64 = const() {"value":0}
+  modebit:u64 = bit.and(sc,one_s)
+  wide:bool = compare.ne(modebit,zero_s)
+  leftbit:u64 = bit.and(sc,two_s)
+  left:bool = compare.ne(leftbit,zero_s)
+  w32:u64 = const() {"value":32}
+  w64:u64 = const() {"value":64}
+  wbits:u64 = select(wide,w64,w32)
+  log32:u64 = const() {"value":5}
+  log64:u64 = const() {"value":6}
+  log:u64 = select(wide,log64,log32)
+  b32:u64 = const() {"value":4}
+  b64:u64 = const() {"value":8}
+  wb:u64 = select(wide,b64,b32)
+  t32:u64 = const() {"value":4294967295}
+  t64:u64 = const() {"value":18446744073709551615}
+  top:u64 = select(wide,t64,t32)
+  wm:u64 = int.sub.wrap(wbits,one_s)
+  round:u64 = int.add.wrap(sn,wm)
+  lim:u64 = int.shr.checked(round,log)
+  bytes:u64 = int.mul.wrap(lim,wb)
+  il:usize = buffer.len(si)
+  ol:usize = buffer.len(so)
+  bs:usize = int.cast(bytes) {"mode":"wrap"}
+  ai:bool = compare.eq(il,bs)
+  ao:bool = compare.eq(ol,bs)
+  shift:u64 = int.shr.checked(sc,two_s)
+  off:u64 = int.shr.checked(shift,log)
+  rem:u64 = bit.and(shift,wm)
+  bound:bool = compare.le(off,lim)
+  ab:bool = bool.and(ai,ao)
+  good:bool = bool.and(ab,bound)
+  branch good tail(si,sn,so,lim,off,rem,wbits,wb,top,wm,left) invalid()
+block tail(ti:readbuf,tn:u64,to:mutbuf,tl:u64,tf:u64,tr:u64,tw:u64,tb:u64,tt:u64,tm:u64,td:bool)
+  zero_t:u64 = const() {"value":0}
+  neg:u64 = int.sub.wrap(zero_t,tn)
+  shift_t:u64 = bit.and(neg,tm)
+  mask:u64 = int.shr.checked(tt,shift_t)
+  jump loop(ti,to,tl,tf,tr,tw,tb,tt,mask,td,zero_t)
+block loop(li:readbuf,lo:mutbuf,ll:u64,lf:u64,lr:u64,lw:u64,lb:u64,lt:u64,lmask:u64,ld:bool,lp:u64)
+  more:bool = compare.lt(lp,ll)
+  branch more choose(li,lo,ll,lf,lr,lw,lb,lt,lmask,ld,lp) done()
+block choose(ci:readbuf,co:mutbuf,cl:u64,cf:u64,cr:u64,cw:u64,cb:u64,ct:u64,cm:u64,cd:bool,cp:u64)
+  branch cd left_choose(ci,co,cl,cf,cr,cw,cb,ct,cm,cd,cp) right_choose(ci,co,cl,cf,cr,cw,cb,ct,cm,cd,cp)
+block right_choose(ri:readbuf,ro:mutbuf,rl:u64,rf:u64,rr:u64,rw:u64,rb:u64,rt:u64,rm:u64,rd:bool,rp:u64)
+  source:u64 = int.add.wrap(rp,rf)
+  has:bool = compare.lt(source,rl)
+  branch has right_lower(ri,ro,rl,rf,rr,rw,rb,rt,rm,rd,rp,source) write_zero(ri,ro,rl,rf,rr,rw,rb,rt,rm,rd,rp,rp)
+block right_lower(rli:readbuf,rlo:mutbuf,rll:u64,rlf:u64,rlr:u64,rlw:u64,rlb:u64,rlt:u64,rlm:u64,rld:bool,rlp:u64,rls:u64)
+  one_rl:u64 = const() {"value":1}
+  zero_rl:u64 = const() {"value":0}
+  last:u64 = int.sub.wrap(rll,one_rl)
+  raw_low:u64 = call(rli,rls,rlb) {"function":"read_word"}
+  islast:bool = compare.eq(rls,last)
+  masked_low:u64 = bit.and(raw_low,rlm)
+  sel_low:u64 = select(islast,masked_low,raw_low)
+  low:u64 = int.shr.checked(sel_low,rlr)
+  nextsource:u64 = int.add.wrap(rls,one_rl)
+  hasnext:bool = compare.lt(nextsource,rll)
+  nonzero_rl:bool = compare.ne(rlr,zero_rl)
+  need:bool = bool.and(hasnext,nonzero_rl)
+  branch need right_upper(rli,rlo,rll,rlf,rlr,rlw,rlb,rlt,rlm,rld,rlp,nextsource,low,last) write_value(rli,rlo,rll,rlf,rlr,rlw,rlb,rlt,rlm,rld,rlp,rlp,low)
+block right_upper(rui:readbuf,ruo:mutbuf,rul:u64,ruf:u64,rur:u64,ruw:u64,rub:u64,rut:u64,rum:u64,rud:bool,rup:u64,rus:u64,rulow:u64,rulast:u64)
+  raw_upper:u64 = call(rui,rus,rub) {"function":"read_word"}
+  upperlast:bool = compare.eq(rus,rulast)
+  masked_upper:u64 = bit.and(raw_upper,rum)
+  sel_upper:u64 = select(upperlast,masked_upper,raw_upper)
+  shift_ru:u64 = int.sub.wrap(ruw,rur)
+  upper:u64 = int.shl.checked(sel_upper,shift_ru)
+  combine:u64 = bit.or(rulow,upper)
+  result_ru:u64 = bit.and(combine,rut)
+  jump write_value(rui,ruo,rul,ruf,rur,ruw,rub,rut,rum,rud,rup,rup,result_ru)
+block left_choose(lei:readbuf,leo:mutbuf,lel:u64,lef:u64,ler:u64,lew:u64,leb:u64,letop:u64,lem:u64,led:bool,lep:u64)
+  one_le:u64 = const() {"value":1}
+  last_le:u64 = int.sub.wrap(lel,one_le)
+  dest:u64 = int.sub.wrap(last_le,lep)
+  has_le:bool = compare.ge(dest,lef)
+  branch has_le left_upper(lei,leo,lel,lef,ler,lew,leb,letop,lem,led,lep,dest) write_zero(lei,leo,lel,lef,ler,lew,leb,letop,lem,led,lep,dest)
+block left_upper(lui:readbuf,luo:mutbuf,lul:u64,luf:u64,lur:u64,luw:u64,lub:u64,lut:u64,lum:u64,lud:bool,lup:u64,ludest:u64)
+  zero_lu:u64 = const() {"value":0}
+  src_lu:u64 = int.sub.wrap(ludest,luf)
+  raw_lu:u64 = call(lui,src_lu,lub) {"function":"read_word"}
+  shifted_lu:u64 = int.shl.checked(raw_lu,lur)
+  upper_lu:u64 = bit.and(shifted_lu,lut)
+  a_lu:bool = compare.ne(lur,zero_lu)
+  b_lu:bool = compare.gt(src_lu,zero_lu)
+  need_lu:bool = bool.and(a_lu,b_lu)
+  branch need_lu left_lower(lui,luo,lul,luf,lur,luw,lub,lut,lum,lud,lup,ludest,src_lu,upper_lu) write_value(lui,luo,lul,luf,lur,luw,lub,lut,lum,lud,lup,ludest,upper_lu)
+block left_lower(ll_i:readbuf,ll_o:mutbuf,ll_l:u64,ll_f:u64,ll_r:u64,ll_w:u64,ll_b:u64,ll_t:u64,ll_m:u64,ll_d:bool,ll_p:u64,ll_dest:u64,ll_src:u64,ll_upper:u64)
+  one_ll:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(ll_src,one_ll)
+  raw_ll:u64 = call(ll_i,prev,ll_b) {"function":"read_word"}
+  shift_ll:u64 = int.sub.wrap(ll_w,ll_r)
+  low_ll:u64 = int.shr.checked(raw_ll,shift_ll)
+  combine_ll:u64 = bit.or(low_ll,ll_upper)
+  jump write_value(ll_i,ll_o,ll_l,ll_f,ll_r,ll_w,ll_b,ll_t,ll_m,ll_d,ll_p,ll_dest,combine_ll)
+block write_zero(zi:readbuf,zo:mutbuf,zl:u64,zf:u64,zr:u64,zw:u64,zb:u64,zt:u64,zm:u64,zd:bool,zp:u64,zdest:u64)
+  zero_z:u64 = const() {"value":0}
+  jump write_value(zi,zo,zl,zf,zr,zw,zb,zt,zm,zd,zp,zdest,zero_z)
+block write_value(vi:readbuf,vo:mutbuf,vl:u64,vf:u64,vr:u64,vw:u64,vb:u64,vt:u64,vm:u64,vd:bool,vp:u64,vdest:u64,vvalue:u64)
+  status:u64 = call(vo,vdest,vb,vvalue) {"function":"write_word"}
+  one_v:u64 = const() {"value":1}
+  next_v:u64 = int.add.wrap(vp,one_v)
+  jump loop(vi,vo,vl,vf,vr,vw,vb,vt,vm,vd,next_v)
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+end
+fn read_word(input:readbuf,index:u64,wb:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,index:u64,wb:u64)
+  off:u64 = int.mul.wrap(index,wb)
+  zero:u64 = const() {"value":0}
+  jump read_loop(input,off,wb,zero,zero)
+block read_loop(li:readbuf,lo:u64,lw:u64,lj:u64,la:u64)
+  more:bool = compare.lt(lj,lw)
+  branch more read_byte(li,lo,lw,lj,la) read_done(la)
+block read_byte(bi:readbuf,bo:u64,bw:u64,bj:u64,ba:u64)
+  p:u64 = int.add.wrap(bo,bj)
+  pos:usize = int.cast(p) {"mode":"wrap"}
+  raw:u8 = buffer.load(bi,pos)
+  v:u64 = int.cast(raw) {"mode":"wrap"}
+  eight_read:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(bj,eight_read)
+  part:u64 = int.shl.checked(v,shift)
+  acc:u64 = bit.or(ba,part)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(bj,one)
+  jump read_loop(bi,bo,bw,next,acc)
+block read_done(a:u64)
+  ret(a)
+end
+fn write_word(output:mutbuf,index:u64,wb:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,wb:u64,value:u64)
+  off:u64 = int.mul.wrap(index,wb)
+  zero:u64 = const() {"value":0}
+  jump write_loop(output,off,wb,value,zero)
+block write_loop(lo:mutbuf,lb:u64,lw:u64,lv:u64,lj:u64)
+  more:bool = compare.lt(lj,lw)
+  branch more write_byte(lo,lb,lw,lv,lj) write_done()
+block write_byte(bo:mutbuf,bb:u64,bw:u64,bv:u64,bj:u64)
+  p:u64 = int.add.wrap(bb,bj)
+  pos:usize = int.cast(p) {"mode":"wrap"}
+  eight_write:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(bj,eight_write)
+  raw:u64 = int.shr.checked(bv,shift)
+  byte:u8 = int.cast(raw) {"mode":"wrap"}
+  _ = buffer.store(bo,pos,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(bj,one)
+  jump write_loop(bo,bb,bw,bv,next)
+block write_done()
+  status:u64 = const() {"value":0}
+  ret(status)
+end
