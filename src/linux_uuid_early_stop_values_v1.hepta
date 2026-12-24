@@ -1,0 +1,95 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uuid_is_valid_early_stop_v1,native_linux_uuid_parse_early_stop_v1,native_linux_guid_parse_early_stop_v1)
+import native_linux_isxdigit_v1(u64) -> (u64) effects(trap)
+import native_linux_uuid_parse_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_guid_parse_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_uuid_is_valid_early_stop_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  extent:usize = buffer.len(input)
+  extent64:u64 = int.cast(extent) {"mode":"wrap"}
+  required:u64 = const() {"value":36}
+  full:bool = compare.ge(extent64,required)
+  bound:u64 = select(full,required,extent64)
+  first:u64 = const() {"value":0}
+  jump scan(input,first,bound,full)
+block scan(s_input:readbuf,s_index:u64,s_bound:u64,s_full:bool)
+  s_inside:bool = compare.lt(s_index,s_bound)
+  branch s_inside inspect(s_input,s_index,s_bound,s_full) exhausted(s_full)
+block exhausted(e_full:bool)
+  branch e_full accepted() invalid()
+block inspect(i_input:readbuf,i_index:u64,i_bound:u64,i_full:bool)
+  i_addr:usize = int.cast(i_index) {"mode":"wrap"}
+  i_byte:u8 = buffer.load(i_input,i_addr)
+  i_separator:bool = call(i_index) {"function":"uuid_separator_v1"}
+  branch i_separator separator(i_input,i_index,i_bound,i_full,i_byte) digit(i_input,i_index,i_bound,i_full,i_byte)
+block separator(se_input:readbuf,se_index:u64,se_bound:u64,se_full:bool,se_byte:u8)
+  se_dash:u8 = const() {"value":45}
+  se_valid:bool = compare.eq(se_byte,se_dash)
+  branch se_valid advance(se_input,se_index,se_bound,se_full) rejected()
+block digit(d_input:readbuf,d_index:u64,d_bound:u64,d_full:bool,d_byte:u8)
+  d_raw:u64 = int.cast(d_byte) {"mode":"wrap"}
+  d_value:u64 = call(d_raw) {"function":"native_linux_isxdigit_v1"}
+  d_one:u64 = const() {"value":1}
+  d_valid:bool = compare.eq(d_value,d_one)
+  branch d_valid advance(d_input,d_index,d_bound,d_full) rejected()
+block advance(a_input:readbuf,a_index:u64,a_bound:u64,a_full:bool)
+  a_one:u64 = const() {"value":1}
+  a_next:u64 = int.add.wrap(a_index,a_one)
+  jump scan(a_input,a_next,a_bound,a_full)
+block accepted()
+  ac_result:u64 = const() {"value":1}
+  ret(ac_result)
+block rejected()
+  re_result:u64 = const() {"value":0}
+  ret(re_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn native_linux_uuid_parse_early_stop_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  check:u64 = call(input) {"function":"native_linux_uuid_is_valid_early_stop_v1"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(check,one)
+  rejected:bool = compare.eq(check,zero)
+  branch accepted parse(input,output) refuse(check,rejected)
+block parse(pi:readbuf,po:mutbuf)
+  result:u64 = call(pi,po) {"function":"native_linux_uuid_parse_v1"}
+  ret(result)
+block refuse(rc:u64,rr:bool)
+  err:u64 = const() {"value":18446744073709551594}
+  r:u64 = select(rr,err,rc)
+  ret(r)
+end
+fn native_linux_guid_parse_early_stop_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  check:u64 = call(input) {"function":"native_linux_uuid_is_valid_early_stop_v1"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(check,one)
+  rejected:bool = compare.eq(check,zero)
+  branch accepted parse(input,output) refuse(check,rejected)
+block parse(pi:readbuf,po:mutbuf)
+  result:u64 = call(pi,po) {"function":"native_linux_guid_parse_v1"}
+  ret(result)
+block refuse(rc:u64,rr:bool)
+  err:u64 = const() {"value":18446744073709551594}
+  r:u64 = select(rr,err,rc)
+  ret(r)
+end
+fn uuid_separator_v1(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  eight:u64 = const() {"value":8}
+  thirteen:u64 = const() {"value":13}
+  eighteen:u64 = const() {"value":18}
+  twenty_three:u64 = const() {"value":23}
+  a:bool = compare.eq(index,eight)
+  b:bool = compare.eq(index,thirteen)
+  c:bool = compare.eq(index,eighteen)
+  d:bool = compare.eq(index,twenty_three)
+  ab:bool = bool.or(a,b)
+  cd:bool = bool.or(c,d)
+  result:bool = bool.or(ab,cd)
+  ret(result)
+end
