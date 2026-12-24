@@ -1,0 +1,45 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_directory_syscall_route_select_v1)
+fn native_directory_syscall_route_select_v1(frame:readbuf,enabled:u64) -> (u64) effects(read,trap) entry(start)
+block start(frame:readbuf,enabled:u64)
+  length:usize = buffer.len(frame)
+  raw_bytes:usize = const() {"value":160}
+  exact:bool = compare.eq(length,raw_bytes)
+  branch exact gate(frame,enabled) invalid()
+block gate(gated:readbuf,policy:u64)
+  off:u64 = const() {"value":0}
+  on:u64 = const() {"value":1}
+  is_off:bool = compare.eq(policy,off)
+  is_on:bool = compare.eq(policy,on)
+  branch is_off legacy() enable(gated,is_on)
+block enable(candidate:readbuf,admitted:bool)
+  branch admitted classify(candidate) invalid()
+block classify(raw:readbuf)
+  rax_0:usize = const() {"value":112}
+  rax_1:usize = const() {"value":113}
+  rax_2:usize = const() {"value":114}
+  rax_3:usize = const() {"value":115}
+  octet0:u8 = buffer.load(raw,rax_0)
+  octet1:u8 = buffer.load(raw,rax_1)
+  octet2:u8 = buffer.load(raw,rax_2)
+  octet3:u8 = buffer.load(raw,rax_3)
+  directory:u8 = const() {"value":217}
+  zero:u8 = const() {"value":0}
+  low0:bool = compare.eq(octet0,directory)
+  low1:bool = compare.eq(octet1,zero)
+  low2:bool = compare.eq(octet2,zero)
+  low3:bool = compare.eq(octet3,zero)
+  pair0:bool = bool.and(low0,low1)
+  pair1:bool = bool.and(low2,low3)
+  match:bool = bool.and(pair0,pair1)
+  branch match selected() legacy()
+block selected()
+  route:u64 = const() {"value":1}
+  ret(route)
+block legacy()
+  fallback:u64 = const() {"value":0}
+  ret(fallback)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
