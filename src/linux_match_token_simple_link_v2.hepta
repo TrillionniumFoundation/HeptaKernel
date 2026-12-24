@@ -1,0 +1,352 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_match_token_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_simple_number_end_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+fn native_linux_match_token_v1(output:mutbuf,input:readbuf,table:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,table:readbuf)
+  raw_o:usize = buffer.len(output)
+  raw_i:usize = buffer.len(input)
+  raw_t:usize = buffer.len(table)
+  o:u64 = int.cast(raw_o) {"mode":"wrap"}
+  i:u64 = int.cast(raw_i) {"mode":"wrap"}
+  t:u64 = int.cast(raw_t) {"mode":"wrap"}
+  cap_i:u64 = const() {"value":4096}
+  cap_t:u64 = const() {"value":65536}
+  args:u64 = const() {"value":48}
+  eight:u64 = const() {"value":8}
+  oan:bool = compare.ge(o,args)
+  iok:bool = compare.le(i,cap_i)
+  tmin:bool = compare.ge(t,eight)
+  tmax:bool = compare.le(t,cap_t)
+  tok:bool = bool.and(tmin,tmax)
+  io:bool = bool.and(oan,iok)
+  valid:bool = bool.and(tok,io)
+  branch valid lengths(output,input,table,t) invalid()
+block lengths(l_output:mutbuf,l_input:readbuf,l_table:readbuf,l_t:u64)
+  l_slen:u64 = call(l_input) {"function":"native_linux_strlen_v1"}
+  l_zero:u64 = const() {"value":0}
+  l_bad:u64 = const() {"value":9223372036854775808}
+  l_count:u64 = call(l_table,l_zero) {"function":"token_read_u64"}
+  l_cap:u64 = const() {"value":128}
+  l_24:u64 = const() {"value":24}
+  l_eight:u64 = const() {"value":8}
+  l_sok:bool = compare.ne(l_slen,l_bad)
+  l_cmin:bool = compare.gt(l_count,l_zero)
+  l_cmax:bool = compare.le(l_count,l_cap)
+  l_countok:bool = bool.and(l_cmin,l_cmax)
+  l_ok:bool = bool.and(l_sok,l_countok)
+  branch l_ok table_bounds(l_output,l_input,l_table,l_t,l_slen,l_count) invalid()
+block table_bounds(tb_output:mutbuf,tb_input:readbuf,tb_table:readbuf,tb_t:u64,tb_slen:u64,tb_count:u64)
+  tb_24:u64 = const() {"value":24}
+  tb_eight:u64 = const() {"value":8}
+  tb_bytes:u64 = int.mul.wrap(tb_count,tb_24)
+  tb_floor:u64 = int.add.wrap(tb_bytes,tb_eight)
+  tb_ok:bool = compare.le(tb_floor,tb_t)
+  branch tb_ok preflight(tb_output,tb_input,tb_table,tb_t,tb_slen,tb_count,tb_floor) invalid()
+block preflight(pr_output:mutbuf,pr_input:readbuf,pr_table:readbuf,pr_t:u64,pr_slen:u64,pr_count:u64,pr_floor:u64)
+  pr_none:bool = const() {"value":false}
+  pr_result:u64 = call(pr_output,pr_input,pr_table,pr_t,pr_slen,pr_count,pr_floor,pr_none) {"function":"token_scan"}
+  pr_bad:u64 = const() {"value":9223372036854775808}
+  pr_ok:bool = compare.ne(pr_result,pr_bad)
+  branch pr_ok replay(pr_output,pr_input,pr_table,pr_t,pr_slen,pr_count,pr_floor,pr_result) invalid()
+block replay(r_output:mutbuf,r_input:readbuf,r_table:readbuf,r_t:u64,r_slen:u64,r_count:u64,r_floor:u64,r_result:u64)
+  r_yes:bool = const() {"value":true}
+  r_actual:u64 = call(r_output,r_input,r_table,r_t,r_slen,r_count,r_floor,r_yes) {"function":"token_scan"}
+  r_same:bool = compare.eq(r_actual,r_result)
+  branch r_same done(r_actual) invalid()
+block done(d_result:u64)
+  ret(d_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn token_scan(output:mutbuf,input:readbuf,table:readbuf,t:u64,slen:u64,count:u64,floor:u64,write:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,table:readbuf,t:u64,slen:u64,count:u64,floor:u64,write:bool)
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  jump loop(output,input,table,t,slen,count,floor,write,zero,eight)
+block loop(l_output:mutbuf,l_input:readbuf,l_table:readbuf,l_t:u64,l_slen:u64,l_count:u64,l_floor:u64,l_write:bool,l_idx:u64,l_at:u64)
+  l_more:bool = compare.lt(l_idx,l_count)
+  branch l_more inspect(l_output,l_input,l_table,l_t,l_slen,l_count,l_floor,l_write,l_idx,l_at) invalid()
+block inspect(i_output:mutbuf,i_input:readbuf,i_table:readbuf,i_t:u64,i_slen:u64,i_count:u64,i_floor:u64,i_write:bool,i_idx:u64,i_at:u64)
+  i_eight:u64 = const() {"value":8}
+  i_sixteen:u64 = const() {"value":16}
+  i_offpos:u64 = int.add.wrap(i_at,i_eight)
+  i_lenpos:u64 = int.add.wrap(i_at,i_sixteen)
+  i_token:u64 = call(i_table,i_at) {"function":"token_read_u64"}
+  i_offset:u64 = call(i_table,i_offpos) {"function":"token_read_u64"}
+  i_len:u64 = call(i_table,i_lenpos) {"function":"token_read_u64"}
+  i_null:u64 = const() {"value":18446744073709551615}
+  i_sentinel:bool = compare.eq(i_offset,i_null)
+  branch i_sentinel sentinel(i_token,i_len) pattern_bounds(i_output,i_input,i_table,i_t,i_slen,i_count,i_floor,i_write,i_idx,i_at,i_token,i_offset,i_len)
+block sentinel(s_token:u64,s_len:u64)
+  s_zero:u64 = const() {"value":0}
+  s_ok:bool = compare.eq(s_len,s_zero)
+  branch s_ok result(s_token) invalid()
+block pattern_bounds(pb_output:mutbuf,pb_input:readbuf,pb_table:readbuf,pb_t:u64,pb_slen:u64,pb_count:u64,pb_floor:u64,pb_write:bool,pb_idx:u64,pb_at:u64,pb_token:u64,pb_offset:u64,pb_len:u64)
+  pb_lower:bool = compare.ge(pb_offset,pb_floor)
+  pb_upper:bool = compare.le(pb_offset,pb_t)
+  pb_0:u64 = const() {"value":0}
+  pb_cap:u64 = const() {"value":4096}
+  pb_nonempty:bool = compare.gt(pb_len,pb_0)
+  pb_small:bool = compare.le(pb_len,pb_cap)
+  pb_offok:bool = bool.and(pb_lower,pb_upper)
+  pb_lenok:bool = bool.and(pb_nonempty,pb_small)
+  pb_ok:bool = bool.and(pb_offok,pb_lenok)
+  branch pb_ok pattern_fit(pb_output,pb_input,pb_table,pb_t,pb_slen,pb_count,pb_floor,pb_write,pb_idx,pb_at,pb_token,pb_offset,pb_len) invalid()
+block pattern_fit(pf_output:mutbuf,pf_input:readbuf,pf_table:readbuf,pf_t:u64,pf_slen:u64,pf_count:u64,pf_floor:u64,pf_write:bool,pf_idx:u64,pf_at:u64,pf_token:u64,pf_offset:u64,pf_len:u64)
+  pf_room:u64 = int.sub.wrap(pf_t,pf_offset)
+  pf_ok:bool = compare.le(pf_len,pf_room)
+  branch pf_ok pattern(pf_output,pf_input,pf_table,pf_t,pf_slen,pf_count,pf_floor,pf_write,pf_idx,pf_at,pf_token,pf_offset,pf_len) invalid()
+block pattern(p_output:mutbuf,p_input:readbuf,p_table:readbuf,p_t:u64,p_slen:u64,p_count:u64,p_floor:u64,p_write:bool,p_idx:u64,p_at:u64,p_token:u64,p_offset:u64,p_len:u64)
+  p_start:usize = int.cast(p_offset) {"mode":"wrap"}
+  p_extent:usize = int.cast(p_len) {"mode":"wrap"}
+  p_view:readbuf = borrow.read_range(p_table,p_start,p_extent)
+  p_ret:u64 = call(p_output,p_input,p_view,p_slen,p_write) {"function":"token_pattern_match"}
+  _ = loan.end(p_view)
+  p_bad:u64 = const() {"value":9223372036854775808}
+  p_ok:bool = compare.ne(p_ret,p_bad)
+  branch p_ok match(p_output,p_input,p_table,p_t,p_slen,p_count,p_floor,p_write,p_idx,p_at,p_token,p_ret) invalid()
+block match(m_output:mutbuf,m_input:readbuf,m_table:readbuf,m_t:u64,m_slen:u64,m_count:u64,m_floor:u64,m_write:bool,m_idx:u64,m_at:u64,m_token:u64,m_ret:u64)
+  m_one:u64 = const() {"value":1}
+  m_24:u64 = const() {"value":24}
+  m_hit:bool = compare.eq(m_ret,m_one)
+  m_nextidx:u64 = int.add.wrap(m_idx,m_one)
+  m_nextat:u64 = int.add.wrap(m_at,m_24)
+  branch m_hit result(m_token) loop(m_output,m_input,m_table,m_t,m_slen,m_count,m_floor,m_write,m_nextidx,m_nextat)
+block result(r_token:u64)
+  r_mask:u64 = const() {"value":4294967295}
+  r_sign:u64 = const() {"value":2147483648}
+  r_high:u64 = const() {"value":18446744069414584320}
+  r_low:u64 = bit.and(r_token,r_mask)
+  r_negative:bool = compare.ge(r_low,r_sign)
+  r_extended:u64 = bit.or(r_low,r_high)
+  r_value:u64 = select(r_negative,r_extended,r_low)
+  ret(r_value)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn token_pattern_match(output:mutbuf,input:readbuf,view:readbuf,slen:u64,write:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,view:readbuf,slen:u64,write:bool)
+  plen:u64 = call(view) {"function":"native_linux_strlen_v1"}
+  bad:u64 = const() {"value":9223372036854775808}
+  ok:bool = compare.ne(plen,bad)
+  branch ok do_match(output,input,view,slen,plen,write) invalid()
+block do_match(m_output:mutbuf,m_input:readbuf,m_view:readbuf,m_slen:u64,m_plen:u64,m_write:bool)
+  result:u64 = call(m_output,m_input,m_view,m_slen,m_plen,m_write) {"function":"token_match_one"}
+  ret(result)
+block invalid()
+  r:u64 = const() {"value":9223372036854775808}
+  ret(r)
+end
+fn token_match_one(output:mutbuf,input:readbuf,pattern:readbuf,slen:u64,plen:u64,write:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,pattern:readbuf,slen:u64,plen:u64,write:bool)
+  zero:u64 = const() {"value":0}
+  jump loop(output,input,pattern,slen,plen,write,zero,zero,zero)
+block loop(l_output:mutbuf,l_input:readbuf,l_pattern:readbuf,l_slen:u64,l_plen:u64,l_write:bool,l_s:u64,l_p:u64,l_arg:u64)
+  l_finished:bool = compare.eq(l_p,l_plen)
+  branch l_finished end_match(l_s,l_slen) literal(l_output,l_input,l_pattern,l_slen,l_plen,l_write,l_s,l_p,l_arg)
+block end_match(e_s:u64,e_slen:u64)
+  e_match:bool = compare.eq(e_s,e_slen)
+  branch e_match yes() no()
+block literal(li_output:mutbuf,li_input:readbuf,li_pattern:readbuf,li_slen:u64,li_plen:u64,li_write:bool,li_s:u64,li_p:u64,li_arg:u64)
+  li_pc:u64 = call(li_pattern,li_p) {"function":"token_read_byte"}
+  li_pct:u64 = const() {"value":37}
+  li_one:u64 = const() {"value":1}
+  li_next:u64 = int.add.wrap(li_p,li_one)
+  li_meta:bool = compare.eq(li_pc,li_pct)
+  branch li_meta meta(li_output,li_input,li_pattern,li_slen,li_plen,li_write,li_s,li_next,li_arg) compare_literal(li_output,li_input,li_pattern,li_slen,li_plen,li_write,li_s,li_next,li_arg,li_pc)
+block compare_literal(cl_output:mutbuf,cl_input:readbuf,cl_pattern:readbuf,cl_slen:u64,cl_plen:u64,cl_write:bool,cl_s:u64,cl_p:u64,cl_arg:u64,cl_pc:u64)
+  cl_sc:u64 = call(cl_input,cl_s) {"function":"token_read_byte"}
+  cl_match:bool = compare.eq(cl_pc,cl_sc)
+  cl_one:u64 = const() {"value":1}
+  cl_nexts:u64 = int.add.wrap(cl_s,cl_one)
+  branch cl_match loop(cl_output,cl_input,cl_pattern,cl_slen,cl_plen,cl_write,cl_nexts,cl_p,cl_arg) no()
+block meta(m_output:mutbuf,m_input:readbuf,m_pattern:readbuf,m_slen:u64,m_plen:u64,m_write:bool,m_s:u64,m_p:u64,m_arg:u64)
+  m_code:u64 = call(m_pattern,m_p) {"function":"token_read_byte"}
+  m_pct:u64 = const() {"value":37}
+  m_0:u64 = const() {"value":48}
+  m_9:u64 = const() {"value":57}
+  m_low:bool = compare.ge(m_code,m_0)
+  m_high:bool = compare.le(m_code,m_9)
+  m_digit:bool = bool.and(m_low,m_high)
+  m_escaped:bool = compare.eq(m_code,m_pct)
+  branch m_digit width(m_output,m_input,m_pattern,m_slen,m_plen,m_write,m_s,m_p,m_arg) no_width(m_output,m_input,m_pattern,m_slen,m_plen,m_write,m_s,m_p,m_arg,m_escaped)
+block no_width(nw_output:mutbuf,nw_input:readbuf,nw_pattern:readbuf,nw_slen:u64,nw_plen:u64,nw_write:bool,nw_s:u64,nw_p:u64,nw_arg:u64,nw_escaped:bool)
+  nw_max:u64 = const() {"value":4294967295}
+  branch nw_escaped escaped(nw_output,nw_input,nw_pattern,nw_slen,nw_plen,nw_write,nw_s,nw_p,nw_arg) arg(nw_output,nw_input,nw_pattern,nw_slen,nw_plen,nw_write,nw_s,nw_p,nw_arg,nw_max)
+block escaped(es_output:mutbuf,es_input:readbuf,es_pattern:readbuf,es_slen:u64,es_plen:u64,es_write:bool,es_s:u64,es_p:u64,es_arg:u64)
+  es_pct:u64 = const() {"value":37}
+  es_one:u64 = const() {"value":1}
+  es_sc:u64 = call(es_input,es_s) {"function":"token_read_byte"}
+  es_ok:bool = compare.eq(es_sc,es_pct)
+  es_nexts:u64 = int.add.wrap(es_s,es_one)
+  es_nextp:u64 = int.add.wrap(es_p,es_one)
+  branch es_ok loop(es_output,es_input,es_pattern,es_slen,es_plen,es_write,es_nexts,es_nextp,es_arg) no()
+block width(w_output:mutbuf,w_input:readbuf,w_pattern:readbuf,w_slen:u64,w_plen:u64,w_write:bool,w_s:u64,w_p:u64,w_arg:u64)
+  w_packed:u64 = call(w_pattern,w_p) {"function":"token_parse_width"}
+  w_32:u64 = const() {"value":32}
+  w_mask:u64 = const() {"value":4294967295}
+  w_nextp:u64 = int.shr.checked(w_packed,w_32)
+  w_width:u64 = bit.and(w_packed,w_mask)
+  jump arg(w_output,w_input,w_pattern,w_slen,w_plen,w_write,w_s,w_nextp,w_arg,w_width)
+block arg(ar_output:mutbuf,ar_input:readbuf,ar_pattern:readbuf,ar_slen:u64,ar_plen:u64,ar_write:bool,ar_s:u64,ar_p:u64,ar_arg:u64,ar_width:u64)
+  ar_three:u64 = const() {"value":3}
+  ar_room:bool = compare.lt(ar_arg,ar_three)
+  branch ar_room from(ar_output,ar_input,ar_pattern,ar_slen,ar_plen,ar_write,ar_s,ar_p,ar_arg,ar_width) no()
+block from(fr_output:mutbuf,fr_input:readbuf,fr_pattern:readbuf,fr_slen:u64,fr_plen:u64,fr_write:bool,fr_s:u64,fr_p:u64,fr_arg:u64,fr_width:u64)
+  fr_zero:u64 = const() {"value":0}
+  fr_status:u64 = call(fr_output,fr_arg,fr_zero,fr_s,fr_write) {"function":"token_capture"}
+  fr_code:u64 = call(fr_pattern,fr_p) {"function":"token_read_byte"}
+  fr_scode:u64 = const() {"value":115}
+  fr_string:bool = compare.eq(fr_code,fr_scode)
+  branch fr_string str_capture(fr_output,fr_input,fr_pattern,fr_slen,fr_plen,fr_write,fr_s,fr_p,fr_arg,fr_width) numeric(fr_output,fr_input,fr_pattern,fr_slen,fr_plen,fr_write,fr_s,fr_p,fr_arg,fr_code)
+block str_capture(sc_output:mutbuf,sc_input:readbuf,sc_pattern:readbuf,sc_slen:u64,sc_plen:u64,sc_write:bool,sc_s:u64,sc_p:u64,sc_arg:u64,sc_width:u64)
+  sc_room:u64 = int.sub.wrap(sc_slen,sc_s)
+  sc_zero:u64 = const() {"value":0}
+  sc_empty:bool = compare.eq(sc_room,sc_zero)
+  sc_narrow:bool = compare.lt(sc_width,sc_room)
+  sc_n:u64 = select(sc_narrow,sc_width,sc_room)
+  sc_end:u64 = int.add.wrap(sc_s,sc_n)
+  branch sc_empty no() capture(sc_output,sc_input,sc_pattern,sc_slen,sc_plen,sc_write,sc_s,sc_p,sc_arg,sc_end)
+block numeric(n_output:mutbuf,n_input:readbuf,n_pattern:readbuf,n_slen:u64,n_plen:u64,n_write:bool,n_s:u64,n_p:u64,n_arg:u64,n_code:u64)
+  n_d:u64 = const() {"value":100}
+  n_u:u64 = const() {"value":117}
+  n_o:u64 = const() {"value":111}
+  n_x:u64 = const() {"value":120}
+  n_zero:u64 = const() {"value":0}
+  n_8:u64 = const() {"value":8}
+  n_16:u64 = const() {"value":16}
+  n_signed:bool = compare.eq(n_code,n_d)
+  n_unsigned:bool = compare.eq(n_code,n_u)
+  n_oct:bool = compare.eq(n_code,n_o)
+  n_hex:bool = compare.eq(n_code,n_x)
+  n_first:bool = bool.or(n_signed,n_unsigned)
+  n_second:bool = bool.or(n_oct,n_hex)
+  n_valid:bool = bool.or(n_first,n_second)
+  n_base0:u64 = select(n_oct,n_8,n_zero)
+  n_base:u64 = select(n_hex,n_16,n_base0)
+  branch n_valid number_end(n_output,n_input,n_pattern,n_slen,n_plen,n_write,n_s,n_p,n_arg,n_signed,n_base) no()
+block number_end(ne_output:mutbuf,ne_input:readbuf,ne_pattern:readbuf,ne_slen:u64,ne_plen:u64,ne_write:bool,ne_s:u64,ne_p:u64,ne_arg:u64,ne_signed:bool,ne_base:u64)
+  ne_signed_mask:u64 = const() {"value":4294967296}
+  ne_zero:u64 = const() {"value":0}
+  ne_flag:u64 = select(ne_signed,ne_signed_mask,ne_zero)
+  ne_config:u64 = bit.or(ne_base,ne_flag)
+  ne_end:u64 = call(ne_input,ne_s,ne_config) {"function":"native_linux_simple_number_end_v1"}
+  ne_one:u64 = const() {"value":1}
+  ne_status:u64 = call(ne_output,ne_arg,ne_one,ne_end,ne_write) {"function":"token_capture"}
+  ne_match:bool = compare.ne(ne_end,ne_s)
+  branch ne_match capture_done(ne_output,ne_input,ne_pattern,ne_slen,ne_plen,ne_write,ne_p,ne_arg,ne_end) no()
+block capture(c_output:mutbuf,c_input:readbuf,c_pattern:readbuf,c_slen:u64,c_plen:u64,c_write:bool,c_s:u64,c_p:u64,c_arg:u64,c_end:u64)
+  c_one:u64 = const() {"value":1}
+  c_status:u64 = call(c_output,c_arg,c_one,c_end,c_write) {"function":"token_capture"}
+  jump capture_done(c_output,c_input,c_pattern,c_slen,c_plen,c_write,c_p,c_arg,c_end)
+block capture_done(cd_output:mutbuf,cd_input:readbuf,cd_pattern:readbuf,cd_slen:u64,cd_plen:u64,cd_write:bool,cd_p:u64,cd_arg:u64,cd_end:u64)
+  cd_one:u64 = const() {"value":1}
+  cd_nextp:u64 = int.add.wrap(cd_p,cd_one)
+  cd_nextarg:u64 = int.add.wrap(cd_arg,cd_one)
+  jump loop(cd_output,cd_input,cd_pattern,cd_slen,cd_plen,cd_write,cd_end,cd_nextp,cd_nextarg)
+block yes()
+  y:u64 = const() {"value":1}
+  ret(y)
+block no()
+  n:u64 = const() {"value":0}
+  ret(n)
+end
+fn token_parse_width(pattern:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,at:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(pattern,at,zero)
+block scan(s_pattern:readbuf,s_at:u64,s_val:u64)
+  s_ch:u64 = call(s_pattern,s_at) {"function":"token_read_byte"}
+  s_0:u64 = const() {"value":48}
+  s_9:u64 = const() {"value":57}
+  s_lo:bool = compare.ge(s_ch,s_0)
+  s_hi:bool = compare.le(s_ch,s_9)
+  s_digit:bool = bool.and(s_lo,s_hi)
+  branch s_digit acc(s_pattern,s_at,s_val,s_ch) done(s_at,s_val)
+block acc(a_pattern:readbuf,a_at:u64,a_val:u64,a_ch:u64)
+  a_0:u64 = const() {"value":48}
+  a_10:u64 = const() {"value":10}
+  a_max:u64 = const() {"value":18446744073709551615}
+  a_q:u64 = const() {"value":1844674407370955161}
+  a_r:u64 = const() {"value":5}
+  a_one:u64 = const() {"value":1}
+  a_digit:u64 = int.sub.wrap(a_ch,a_0)
+  a_large:bool = compare.gt(a_val,a_q)
+  a_equal:bool = compare.eq(a_val,a_q)
+  a_excess:bool = compare.gt(a_digit,a_r)
+  a_over_r:bool = bool.and(a_equal,a_excess)
+  a_over:bool = bool.or(a_large,a_over_r)
+  a_prod:u64 = int.mul.wrap(a_val,a_10)
+  a_sum:u64 = int.add.wrap(a_prod,a_digit)
+  a_nextval:u64 = select(a_over,a_max,a_sum)
+  a_nextat:u64 = int.add.wrap(a_at,a_one)
+  jump scan(a_pattern,a_nextat,a_nextval)
+block done(d_at:u64,d_val:u64)
+  d_mask:u64 = const() {"value":4294967295}
+  d_32:u64 = const() {"value":32}
+  d_low:u64 = bit.and(d_val,d_mask)
+  d_high:u64 = int.shl.checked(d_at,d_32)
+  d_packed:u64 = bit.or(d_high,d_low)
+  ret(d_packed)
+end
+fn token_capture(output:mutbuf,index:u64,which:u64,value:u64,write:bool) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,which:u64,value:u64,write:bool)
+  branch write setup(output,index,which,value) done()
+block setup(s_output:mutbuf,s_index:u64,s_which:u64,s_value:u64)
+  s_16:u64 = const() {"value":16}
+  s_8:u64 = const() {"value":8}
+  s_zero:u64 = const() {"value":0}
+  s_pos1:u64 = int.mul.wrap(s_index,s_16)
+  s_pos2:u64 = int.mul.wrap(s_which,s_8)
+  s_pos:u64 = int.add.wrap(s_pos1,s_pos2)
+  jump loop(s_output,s_pos,s_value,s_zero)
+block loop(l_output:mutbuf,l_pos:u64,l_value:u64,l_index:u64)
+  l_8:u64 = const() {"value":8}
+  l_more:bool = compare.lt(l_index,l_8)
+  branch l_more store(l_output,l_pos,l_value,l_index) done()
+block store(st_output:mutbuf,st_pos:u64,st_value:u64,st_index:u64)
+  st_8:u64 = const() {"value":8}
+  st_shift:u64 = int.mul.wrap(st_index,st_8)
+  st_raw:u64 = int.shr.checked(st_value,st_shift)
+  st_byte:u8 = int.cast(st_raw) {"mode":"wrap"}
+  st_at:u64 = int.add.wrap(st_pos,st_index)
+  st_addr:usize = int.cast(st_at) {"mode":"wrap"}
+  _ = buffer.store(st_output,st_addr,st_byte)
+  st_one:u64 = const() {"value":1}
+  st_next:u64 = int.add.wrap(st_index,st_one)
+  jump loop(st_output,st_pos,st_value,st_next)
+block done()
+  d_zero:u64 = const() {"value":0}
+  ret(d_zero)
+end
+fn token_read_byte(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  addr:usize = int.cast(at) {"mode":"wrap"}
+  raw:u8 = buffer.load(input,addr)
+  value:u64 = int.cast(raw) {"mode":"wrap"}
+  ret(value)
+end
+fn token_read_u64(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(input,at,zero,zero)
+block loop(l_input:readbuf,l_at:u64,l_index:u64,l_value:u64)
+  l_8:u64 = const() {"value":8}
+  l_more:bool = compare.lt(l_index,l_8)
+  branch l_more load(l_input,l_at,l_index,l_value) done(l_value)
+block load(ld_input:readbuf,ld_at:u64,ld_index:u64,ld_value:u64)
+  ld_pos:u64 = int.add.wrap(ld_at,ld_index)
+  ld_byte:u64 = call(ld_input,ld_pos) {"function":"token_read_byte"}
+  ld_8:u64 = const() {"value":8}
+  ld_shift:u64 = int.mul.wrap(ld_index,ld_8)
+  ld_part:u64 = int.shl.checked(ld_byte,ld_shift)
+  ld_nextval:u64 = bit.or(ld_value,ld_part)
+  ld_one:u64 = const() {"value":1}
+  ld_nexti:u64 = int.add.wrap(ld_index,ld_one)
+  jump loop(ld_input,ld_at,ld_nexti,ld_nextval)
+block done(d_value:u64)
+  ret(d_value)
+end
