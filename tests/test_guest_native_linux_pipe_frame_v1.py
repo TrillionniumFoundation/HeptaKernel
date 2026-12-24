@@ -36,9 +36,9 @@ def native_guards(lib):
     init.argtypes=[C.c_void_p,C.c_size_t];init.restype=C.c_uint64
     f.argtypes=[C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t,C.c_void_p,C.c_size_t];f.restype=C.c_uint64
     m=GuestModel();clear=m.context();user=bytes(WINDOW);good=frame(293,META,2048,0);count=0
-    def refuse(frame_bytes,ctx=clear,window=user,lengths=(160,CTX,WINDOW),want=-22):
+    def refuse(frame_bytes,ctx=clear,window=user,lengths=(160,CTX,WINDOW),want=-22,readonly_ctx=True):
         nonlocal count
-        views=[GuardedView(frame_bytes,readonly=True,guard_end=True),GuardedView(ctx,readonly=True,guard_end=True),GuardedView(window,readonly=True,guard_end=True)]
+        views=[GuardedView(frame_bytes,readonly=True,guard_end=True),GuardedView(ctx,readonly=readonly_ctx,guard_end=True),GuardedView(window,readonly=True,guard_end=True)]
         try:
             args=[x for v,n in zip(views,lengths) for x in (v.address,n)]
             assert signed(f(*args))==want
@@ -58,7 +58,7 @@ def native_guards(lib):
     # Whole-window rejection protects even the read-only view; exact-end
     # positive pipe2 checks the final eight bytes against PROT_NONE.
     for at in (USER_BASE-1,USER_BASE+WINDOW-7,USER_BASE+WINDOW,(1<<64)-4):
-        refuse(frame(293,at,2048,0),want=-14)
+        refuse(frame(293,at,2048,0),want=-14,readonly_ctx=False)
     raw=frame(293,USER_BASE+WINDOW-8,2048,0)
     vs=[GuardedView(raw,readonly=True,guard_end=True),GuardedView(clear,guard_end=True),GuardedView(user,guard_end=True)]
     try:
@@ -67,13 +67,28 @@ def native_guards(lib):
         for v,b in zip(vs,(raw,m.context(),bytes(m.user))):v.check(b)
     finally:
         for v in reversed(vs):v.close()
+    # Exact original alias validation must precede even gateway-only
+    # answers (negative FD ignore, unsupported syscall, empty cap, bad FD).
+    corruptions=0
+    # m now has one live reader and writer; include empty and active state.
+    for canonical in (clear,m.context()):
+        for offset,value in ((0,0),(8,0),(16,1),(64+24,1),(64+8,9),(64+16,4),(320,99),(384,0),(392,0),(424,99),(17152,1),(25415,1)):
+            ctx=bytearray(canonical);struct.pack_into('<Q',ctx,offset,value) if offset<=25408 else ctx.__setitem__(offset,value)
+            assert ctx!=canonical
+            for raw in (frame(293,META,2048,0),frame(0,7,BAD,PAGE),frame(7,POLL,1,0),frame(9999,0,0,0)):
+                refuse(raw,ctx=bytes(ctx),readonly_ctx=False);corruptions+=1
+    # Negative-fd poll in malformed context: user revents must not be zeroed.
+    poll_user=bytearray(user);struct.pack_into('<ihh',poll_user,POLL-USER_BASE,-1,EVENTS,0x7777)
+    ctx=bytearray(clear);ctx[0]=0
+    refuse(frame(7,POLL,1,0),ctx=bytes(ctx),window=bytes(poll_user),readonly_ctx=False)
+    corruptions+=1
     busy=GuardedView(clear,readonly=True,guard_end=True)
     try:
         assert signed(init(busy.address,CTX))==-16;busy.check(clear)
         for length in (0,CTX-1,CTX+1):
             assert signed(init(busy.address,length))==-22;busy.check(clear);count+=1
     finally:busy.close()
-    return {'frame_or_shape_refusals':count,'busy_init':1,'exact_end_positive':1,'all_protected_readbacks':True}
+    return {'frame_or_shape_refusals':count-corruptions,'malformed_canonical_refusals':corruptions,'busy_init':1,'exact_end_positive':1,'all_protected_readbacks':True}
 
 def host_linux():
     libc=C.CDLL(None,use_errno=True);sc=libc.syscall;sc.restype=C.c_long
@@ -266,5 +281,18 @@ def main():
     assert last[15]==0x40000000+ms['user_bad']-ms['user_page'] and last[16]==0x43
     call_count=next(i+1 for i,s in enumerate(SCENARIO) if s[0]=='read-alias');assert mp.stat().st_size==call_count*(8+2*size)
     negative={'label':'omit-read-copy','object_sha256':sha(mutant_bytes),'actual_guest_calls_before_rejection':call_count,'observer_sha256':sha(mr)}
+    # Compiled historical decision bypass: an invalid canonical owner
+    # formerly returned ENOSYS without validating the actual alias context.
+    raw=(ROOT/'src/linux_pipe_guest_frame_v1.hepta').read_bytes()
+    bypass=b'  branch canonical_ok dispatch(canonical_f,canonical_c,canonical_u) invalid()'
+    assert raw.count(bypass)==1
+    bo=out/'mutant-bypass-canonical.o'
+    bb=fresh_object(a.disjoint,raw.replace(bypass,b'  jump dispatch(canonical_f,canonical_c,canonical_u)'),bo)
+    bl=out/'mutant-bypass-canonical.so';run('ld','-shared','-z','noexecstack','--no-undefined','-Bsymbolic','-o',bl,bo,*objs[1:])
+    d=C.CDLL(str(bl));f=d.native_linux_pipe_guest_frame_v1;f.argtypes=[C.c_void_p,C.c_size_t]*3;f.restype=C.c_uint64
+    ctx=bytearray(GuestModel().context());ctx[0]=0
+    c=C.create_string_buffer(bytes(ctx));u=C.create_string_buffer(WINDOW);fr=C.create_string_buffer(frame(9999,0,0,0))
+    assert signed(f(fr,160,c,CTX,u,WINDOW))==-38 and c.raw[:CTX]==bytes(ctx) and u.raw==bytes(WINDOW)
+    negative['bypass_canonical']={'object_sha256':sha(bb),'actual_bad_status':-38,'required_status':-22}
     (out/'receipt.json').write_text(json.dumps({'native':native,'protected_guards':guarded,'abi_records':abi['metadata_records'],'host_linux':host,'objects':ident,'guests':rows,'fixture_sha256':sha(fixture.read_bytes()),'image_sha256':sha(image.read_bytes()),'host_release':os.uname().release,'stack_bounds':bounds,'guest_linked_text':binding,'compiled_negative':negative,'stack_policy_sha256':sha((ROOT/'compatibility/disk-init-boot-stack-abi.json').read_bytes())},indent=2)+'\n')
 if __name__=='__main__':main()

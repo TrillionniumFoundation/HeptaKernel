@@ -52,7 +52,10 @@ block check(check_f:readbuf,check_c:mutbuf,check_u:mutbuf)
   _ = loan.end(check_v)
   check_frame:bool = call(check_f) {"function":"gw_frame_guard"}
   check_valid:bool = bool.and(check_clear,check_frame)
-  branch check_valid dispatch(check_f,check_c,check_u) invalid()
+  branch check_valid canonical(check_f,check_c,check_u) invalid()
+block canonical(canonical_f:readbuf,canonical_c:mutbuf,canonical_u:mutbuf)
+  canonical_ok:bool = call(canonical_c) {"function":"gw_validate_canonical"}
+  branch canonical_ok dispatch(canonical_f,canonical_c,canonical_u) invalid()
 block dispatch(dispatch_f:readbuf,dispatch_c:mutbuf,dispatch_u:mutbuf)
   dispatch_at:u64 = const() {"value":112}
   dispatch_nr:u64 = call(dispatch_f,dispatch_at) {"function":"gw_word"}
@@ -95,6 +98,29 @@ block invalid()
 block nosys()
   nosys_error_nosys:u64 = const() {"value":18446744073709551578}
   ret(nosys_error_nosys)
+end
+fn gw_validate_canonical(c:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(c:mutbuf)
+  qoff:u64 = const() {"value":50832}
+  invalidfd:u64 = const() {"value":8}
+  prepared:u32 = call(c,qoff,invalidfd) {"function":"gw_put"}
+  qa:usize = const() {"value":50832}
+  qn:usize = const() {"value":24}
+  ca:usize = const() {"value":0}
+  cn:usize = const() {"value":25416}
+  ra:usize = const() {"value":54984}
+  rn:usize = const() {"value":80}
+  q:readbuf = borrow.read_range(c,qa,qn)
+  owner:mutbuf = borrow.mut_range(c,ca,cn)
+  reply:mutbuf = borrow.mut_range(c,ra,rn)
+  status:u64 = call(q,owner,reply) {"function":"native_linux_pipe_alias_poll_v1"}
+  _ = loan.end(reply)
+  _ = loan.end(owner)
+  _ = loan.end(q)
+  cleared:u32 = call(c) {"function":"gw_clear"}
+  expected:u64 = const() {"value":18446744073709551607}
+  valid:bool = compare.eq(status,expected)
+  ret(valid)
 end
 fn gw_stage(c:mutbuf) -> (u32) effects(read,write,trap) entry(start)
 block start(c:mutbuf)

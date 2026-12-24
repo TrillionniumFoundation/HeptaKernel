@@ -56,3 +56,20 @@ The dedicated hosted workflow restores the old, source-bound ordinary compiler,
 rebuilds the two pinned raw-entry compiler profiles, and extracts the same
 original QEMU restoration verifier; hosted execution remains separate from the
 real local Make entry and saved byte replay.
+
+## Canonical owner admission
+
+Before any gateway-only result (including unknown syscall, bad descriptor or
+negative poll descriptor), the native adapter invokes the unchanged original
+alias-poll guard with fd 8. The original function returns EBADF for this
+sentinel only after its complete canonical alias/owner/refcount validator
+passes. The adapter clears its own temporary request/reply and maps failed
+internal admission to EINVAL, leaving original canonical bytes and user
+window unchanged. This is an internal fixture corruption gate; ordinary
+valid-state unknown syscalls still return ENOSYS. The former binary's wrong
+ENOSYS on corrupted magic is reproduced by a separately compiled bypass.
+97 malformed empty/active canonical cases, the previous 45 guarded refusal
+cases and original positive/negative syscall corpus pass. New native frame
+body 24728 plus 184 transport overhead requires 78832 of unchanged separate
+262144 bytes; all original standalone 65536 byte guards remain. Both actual
+guest byte streams and observers match the preceding committed records exactly.
