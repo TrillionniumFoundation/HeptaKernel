@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## HIA kstrtouint and kstrtoint: 22 source controls passed
+
+The new [dual-entry HIA source](../src/linux_kstrto32_v1.hepta) implements supplied-value unsigned and signed 32-bit parsing with two `[6,1,7]` exports and exactly four output bytes. Its seven functions retain the pinned Linux order for u64 overflow, tail validation, signed64 admission where applicable, and final uint32/int32 range checks. The source has 90 blocks, 378 instructions and 595 function-wide SSA definitions; nineteen complete Linux reference/type files are locked with the exact source identities.
+
+The [actual source campaign](../validation/native-linux-kstrto32-v1-20261223/source-r2/README.md) passed all **22 controls in 54.605 seconds**, using 32 unchanged physical inputs and five project modules. It recorded 18,670 corpus rows, 880 literal observations, 62 semantic mutants, 16 parser refusals and 9,997 property rows. All 59 public-difference mutant witnesses were independently compared with exact u64 values; two further witnesses test private saturation and one triggers the checked-byte-load refusal. The original 29,606 VM calls and 29,603 returns retain those refusals. The two exports each have an explicit fuel-refusal test.
+
+Original reports, all twelve actual durable job files, full inner streams and complete mutant/parser raw streams accompany the [root review](../validation/native-linux-kstrto32-v1-20261223/source-r2/root-final-review.json). No stdin was supplied, and no synthetic thirteenth durable was created. The remaining corpus/golden/property streams total 100,422,020 bytes and still require complete archival. The next component steps are the frozen dual-entry native adapter, ordinary compiled execution, and shared test integration. Whole-system gate, syscall and family statuses remain unchanged.
+
 ## Ordinary kstrtoull native qualification: 50,808 calls and saved returns
 
 The [ordinary native campaign](../validation/native-linux-kstrtoull-v1-20261223/ordinary-native-r1/README.md) completed two subject compilations and the original ordinary admission gate, then all 6,351 cases at eight offsets. The host returned **50,808 calls** from one sealed load and compared **9,592,784 bytes** across the complete captured input, output and guards. Saved verification rechecked every return with zero new compiler, decoder, load or subject call.

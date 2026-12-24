@@ -1,0 +1,145 @@
+{
+  "admission_order": [
+    "output length exactly 4",
+    "captured length 1..4096",
+    "normalized base 0..16",
+    "first NUL present inside captured view",
+    "entry-specific one-sign grammar and Linux radix fixup",
+    "checked unsigned64 multiply/add with saturating private accumulator and sticky overflow",
+    "unsigned ERANGE before zero-digit and trailing-character checks",
+    "optional one newline immediately before NUL",
+    "signed entry retains the original signed64 magnitude check",
+    "uint32 or int32 range only after the original64 conversion succeeds",
+    "signed magnitude converted to raw-u64 bits when negative",
+    "four output byte stores"
+  ],
+  "commit": "Admission before four ordered byte stores; no hardware-atomic publication claim.",
+  "default_runtime_integrated": false,
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_kstrtouint_v1",
+      "parameter_codes": [
+        6,
+        1,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "raw_base:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_kstrtoint_v1",
+      "parameter_codes": [
+        6,
+        1,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "raw_base:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Stable disjoint resident input/output byte views and one raw unsigned64 base carrier; base normalizes to unsigned32.",
+  "input_is_readonly": true,
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-kstrto32-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-kstrto32-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "byte_order": "little",
+    "bytes": 4,
+    "failure_errno": {
+      "invalid": -22,
+      "range": -34
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594",
+      "range": "18446744073709551582"
+    },
+    "layout": [
+      {
+        "bytes": 4,
+        "name": "unsigned_int_or_signed_int_twos_complement_bits",
+        "offset": 0
+      }
+    ],
+    "ranges": {
+      "native_linux_kstrtoint_v1": {
+        "maximum": "2147483647",
+        "minimum": "-2147483648"
+      },
+      "native_linux_kstrtouint_v1": {
+        "maximum": "4294967295",
+        "minimum": "0"
+      }
+    },
+    "success_status": 0
+  },
+  "preconditions": [
+    "The complete input is resident and stable for the call.",
+    "The complete output view is resident, exclusively mutable and disjoint from the input.",
+    "No live user pointer, concurrent mutation, physical memory fault or retained view is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-kstrto32-v1-abi.v1",
+  "source": "src/linux_kstrto32_v1.hepta",
+  "source_counts": {
+    "blocks": 90,
+    "functions": 7,
+    "instructions": 378
+  },
+  "source_identity": {
+    "bytes": 27284,
+    "git_blob": "5db1ee6459db9410976cb4618c34b3b6708d240f",
+    "sha256": "7e05b6c07a0316929cd1c532125765bf76bf07378bc7c237001899567db3ea0e"
+  },
+  "support_notes": [
+    "The pinned header's kstrtou32 and kstrtos32 delegate exactly to kstrtouint and kstrtoint; these aliases have the same specified behavior without extra HIA exports.",
+    "Normalized base1 accepts nonempty all-zero sequences with one optional plus; only the signed entry also accepts one leading minus.",
+    "Normalized bases above16 are outside this supported Linux contract and are rejected before input loads.",
+    "First-NUL suffix bytes remain in the complete input root and are not loaded.",
+    "A preliminary bounded NUL scan is wrapper admission, not an assertion about Linux C memory-access order.",
+    "The original INT_MAX character bound is not reached within a4096-byte capture.",
+    "Unsigned entry rejects minus, including negative zero, before any digit conversion. Signed -+ and -- are rejected.",
+    "Range narrowing does not precede syntax:4294967296! is EINVAL for either entry;18446744073709551616! is ERANGE.",
+    "Signed64 bound checks are retained before int32 narrowing. Signed zero and negative zero publish four zero bytes."
+  ]
+}

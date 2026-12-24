@@ -1,0 +1,5860 @@
+{
+  "schema": "heptakernel.kstrto32-independent-source-and-outer-peer.v2",
+  "reviewer": "kernel_boot_ci",
+  "status": "PASS_STATIC_REVIEW_OF_R2_FOR_ROOT_PHASE_DECISION",
+  "scope": "Read-only Git text, own string identity/inverse checks and independent mathematical data checks. No project import, test, model, interpreter or host process was executed.",
+  "source_packet": "2c96fbb23430d5f6de6ae3bfa7c0b5df9833ffd6",
+  "r1_outer_exact": "4d3542912068e0cf04828c14a145002cc939b428",
+  "r2_outer_packet": "bd8692e9000ef1883e0f84c05e7c8eed89f059d4",
+  "r2_combined_exact": "ae673cb23602cb9d0583747877dd566e6ad1143c",
+  "r2_preparation_exact": "32a3b30e96f745159b9519e755a6cfd2ad2bd6e9",
+  "r2_source22_exact": "059f65bcf2cd6c2df46ffb48019d2e8aacbb3edb",
+  "source_counts": {
+    "source_inputs": 32,
+    "python_modules": 5,
+    "author_pins": 23,
+    "linux_files": 19,
+    "methods": 22,
+    "planned_corpus": 18670,
+    "planned_goldens": 880,
+    "planned_mutants": 62,
+    "planned_parser_refusals": 16
+  },
+  "historical_r1_blocker": {
+    "status": "DEFINITE_PREPARATION_BLOCKER_NO_EXECUTION",
+    "prepare_blob": "ca43bb6531b39ee559c817c08e27cea772a47dc2",
+    "byte_offset": 24691,
+    "line": 413,
+    "complete_guard": "require(all(type(value) is str and value for value in (label, function, original, replacement)) and\n                function in function_regions and function_regions[function].count(original) == 1,\n                \"one explicit original literal inside its complete HIA function\")",
+    "mutations": [
+      {
+        "name": "u-last-output-byte",
+        "function": "native_linux_kstrtouint_v1",
+        "old": "  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\n",
+        "new": "",
+        "entry": "native_linux_kstrtouint_v1",
+        "captured_hex": "3100",
+        "raw_base": "10"
+      },
+      {
+        "name": "s-last-output-byte",
+        "function": "native_linux_kstrtoint_v1",
+        "old": "  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\n",
+        "new": "",
+        "entry": "native_linux_kstrtoint_v1",
+        "captured_hex": "3100",
+        "raw_base": "10"
+      }
+    ],
+    "reason": "The static preparation requires a nonempty replacement string, but the two reviewed store-deletion semantic mutations intentionally have new==empty string. This guard deterministically refuses both without importing project code.",
+    "minimum_source_change": "Require label/function/original to be nonempty str and replacement to be str, allowing the two explicitly reviewed deletions; preserve all scoped original-count, name, witness and type checks.",
+    "project_execution": 0
+  },
+  "r1_preservation": "Both R1 phases remain unexecuted. All frozen core/source/control files and original outer requests are retained. No failure or qualification is rewritten.",
+  "semantic_review": [
+    {
+      "topic": "linux_wrapper_order",
+      "finding": "The complete pinned kstrtouint first calls kstrtoull and propagates its error before comparing tmp with the unsigned-int cast. kstrtoint first calls kstrtoll and propagates its error before comparing tmp with the signed-int cast. The complete int-ll64 type chain and kstrtou32/kstrtos32 wrappers support the exact 32-bit aliases; no extra alias exports are claimed."
+    },
+    {
+      "topic": "bounded_admission",
+      "finding": "Both exact [readbuf,u64,mutbuf] entries require a four-byte output, a 1..4096-byte captured view, low32(base) in 0..16, and a first NUL. These wrapper admissions precede parser loads and publication. The complete suffix after the first NUL is ignored, and the NUL pre-scan is an explicit bounded wrapper policy rather than a claim of identical C load ordering."
+    },
+    {
+      "topic": "grammar",
+      "finding": "Unsigned accepts one optional plus and no minus; signed accepts one leading plus or minus and does not skip a second sign. Base1 accepts zero strings as in the pinned implementation. Base0 distinguishes octal and conditional hexadecimal prefix; explicit base16 permits the original prefix fixup. Whitespace and binary-prefix extensions are not introduced. Exactly one final newline before NUL is accepted."
+    },
+    {
+      "topic": "error_priority",
+      "finding": "Unsigned64 multiply/add overflow is sticky and precedes trailing syntax; otherwise zero digits or bad tail is EINVAL. Signed64 range follows successful tail validation, and 32-bit narrowing follows the retained 64-bit parser. Thus 4294967296! and 2147483648! remain EINVAL, while 18446744073709551616! is ERANGE; range-only valid syntax narrows last."
+    },
+    {
+      "topic": "full_width_and_publication",
+      "finding": "raw_base remains a full u64 carrier at the boundary and is normalized only for parsing. UINT32_MAX and INT32_MIN are inclusive. Negative zero is valid only through the signed entry. Successful signed negatives publish their two's-complement low32 bits. Four checked byte stores occur after all error exits; guards and entire output roots remain unchanged on errors."
+    },
+    {
+      "topic": "limb_arithmetic",
+      "finding": "For radix <=16, low32(acc)*radix fits below 2^36. The high-limb product plus carry fits below 2^36; a value above UINT32_MAX detects 64-bit multiply overflow. Wrapping addition of a digit then checks sum<product. Saturated MAX plus sticky flag is a private implementation invariant, not a claim about the C helper's wrapped accumulator."
+    },
+    {
+      "topic": "typed_source",
+      "finding": "Seven complete functions, 90 blocks, 378 instructions and 595 block/instruction definitions have no function-global duplicate SSA names. All typed calls and view roots follow the fixed signatures. The interpreter preserves the reviewed scalar/checked-buffer semantics, strict carriers, disjoint root condition, and a three-frame maximum call path. Bounded fuel and explicit refusal checks remain source-only claims pending execution."
+    },
+    {
+      "topic": "oracle_and_corpus",
+      "finding": "The independent reference determines grammar and arbitrary-precision value before range/narrowing. Own inert literal decoding and independent BigInt arithmetic match all 110 literal status/value pairs, 50 unsigned and 60 signed. The planned corpus is 18,670 rows (9,330 unsigned +9,340 signed); 880 golden observations are the 110 literals at eight offsets. No project reference, cases generator, VM or suite was called during this peer."
+    },
+    {
+      "topic": "mutant_observability",
+      "finding": "All 62 original scoped text mutants were read. The 59 public witnesses distinguish status or complete output; two saturation witnesses deliberately inspect private state despite unchanged public errno; one missing-NUL scan-bound witness deliberately distinguishes checked-load refusal. Overflow-removal witnesses yield a 32-admissible wrapped value or alter the tail-priority error, avoiding masking by the new 32-bit range checks. Both final-store deletion witnesses leave the original 0x91 fourth output byte rather than zero."
+    },
+    {
+      "topic": "controls",
+      "finding": "All 22 complete methods and their helpers were read, including four-byte guard publication, strict integer carriers, independent clone ownership, 64-bit-before-32-bit error ordering, complete signed and unsigned parent projections, 16 scoped malformed-parser cases and raw high32 aliases. Python bool is rejected by exact type checks; this review does not equate bool with an integer observation."
+    },
+    {
+      "topic": "outer_boundary",
+      "finding": "PREP materializes only the reviewed 32 inputs from the immutable bundle using data/AST/text checks, records before/after modes and full identities, and supplies a separate future source request. The SOURCE auditor installs the unchanged Audit class before project imports, preserves complete original stdout/stderr and five observation lists, retains actual counters including calls/returns differences, and never upgrades a missing/failed child report to PASS. Full-suite snapshots may read all declared sources; they are not described as a narrower functional-only closure."
+    },
+    {
+      "topic": "r2_resolution",
+      "finding": "The only concrete R1 issue found is its rejection of empty replacement strings for two intentional store-deletion mutants. R2 admits only their exact (label,function,complete-old-line) triples, retains type, scope and uniqueness checks, and changes only root/key/binding metadata elsewhere. R1 remains unexecuted and preserved. R2 has no additional static blocker found; root alone decides and starts each exact phase."
+    }
+  ],
+  "core_full_lineage": [
+    {
+      "key": "hia",
+      "parent": {
+        "bytes": 16300,
+        "sha256": "b0446946b982b4eeb04975e2a3ea5c2bd347157e1b075314232b725090a37259",
+        "git_blob": "11b607515db47e0d8a22a383c1922107e8e9b145"
+      },
+      "candidate": {
+        "bytes": 27284,
+        "sha256": "7e05b6c07a0316929cd1c532125765bf76bf07378bc7c237001899567db3ea0e",
+        "git_blob": "5db1ee6459db9410976cb4618c34b3b6708d240f"
+      },
+      "edits": 6,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "unsigned_hia",
+      "parent": {
+        "bytes": 14965,
+        "sha256": "7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88",
+        "git_blob": "a87252559eed7a75df1cb85fc1a9c509abd03924"
+      },
+      "candidate": {
+        "bytes": 14179,
+        "sha256": "c0adccfe3b783ed21ab022635d4bc5551aaf5ea7cf4a847a1c436c3471ad205a",
+        "git_blob": "bc32620669e2954e7a97818991711f9d2f32c814"
+      },
+      "edits": 6,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "vm",
+      "parent": {
+        "bytes": 18279,
+        "sha256": "ddb45f13dc5e80c09ab6d3fc4dc5466079529ff3b24389faa418648c3778eb69",
+        "git_blob": "ded39232756db9f831060b54c5d5859d4e7cec0d"
+      },
+      "candidate": {
+        "bytes": 18938,
+        "sha256": "5beeafdeb64d0424117e5014a0ece62ec3898cd4b1ce309a628310f0a585e19e",
+        "git_blob": "4665d989e19b084eb3ff7979b57755acd52c75dd"
+      },
+      "edits": 6,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "reference",
+      "parent": {
+        "bytes": 2623,
+        "sha256": "8f735d709591314fc61795be91d46e92c1383cd81523d72ec312033d3fe55a65",
+        "git_blob": "76e2d137e82284dd97f306d73319a28d56b656a6"
+      },
+      "candidate": {
+        "bytes": 3074,
+        "sha256": "102f7a1eafcf348d5cd8f50d46f48c621c7ce966cd174b5c47d93803564a715c",
+        "git_blob": "498f62dbfb6755e483900be4936e38c515cdede0"
+      },
+      "edits": 4,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "cases",
+      "parent": {
+        "bytes": 8035,
+        "sha256": "ef8e1cf2312d0c9caf44741adb1684f707bfcb50b91da41bcc23a46f1365803b",
+        "git_blob": "a538af00260ddb5d9fc5537814192e853daf62ee"
+      },
+      "candidate": {
+        "bytes": 12494,
+        "sha256": "17b88217ad77146d64cd9d70b471ff7d47ff954ef369923ee4f882a921b29b0d",
+        "git_blob": "bc98f4e76a23825d9a14592a73882c6ba1097b1e"
+      },
+      "edits": 4,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "author",
+      "parent": {
+        "bytes": 42529,
+        "sha256": "559176862ad5a70cf8cbfc3cf23c40eb5b48ccb5b73ab0afa7b17d587ddb8d95",
+        "git_blob": "a9734919f713932b7f554d02b0e6ecd4833631e8"
+      },
+      "candidate": {
+        "bytes": 56779,
+        "sha256": "19babd6f6f396ae80c9771fa50f2a7fcad56b7280cf69dae0c24d8983f6ab1eb",
+        "git_blob": "1310ec2f5e1eeaac6f63810f1c6fe8f90ba2bab2"
+      },
+      "edits": 6,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "abi",
+      "parent": {
+        "bytes": 4207,
+        "sha256": "179d72f91d3caec3575453e9a3f1856985925530cece1876dd1b85558063be8d",
+        "git_blob": "1e5ef7bfdf5f42fb9a8ff4e5c72dc1085bbe4fe4"
+      },
+      "candidate": {
+        "bytes": 4938,
+        "sha256": "45483e5ceb3afbc64732fb53be185a511c5659661e3401aba1dea2e9eeb80f50",
+        "git_blob": "860a103d75e29546ada27d52e409179086be2722"
+      },
+      "edits": 1,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "lock",
+      "parent": {
+        "bytes": 9085,
+        "sha256": "52f06930b6d340c834c6aafecaa0f9ee53638e6df2b7b8cbda36a01a2bc954e5",
+        "git_blob": "c7a357374d59d08f71fd180d75e7bbb0f74b914a"
+      },
+      "candidate": {
+        "bytes": 10497,
+        "sha256": "735b76aa1af2ffd042061f8a7f83aeead117fdf31b63ea38d237c7ef3f4bd05f",
+        "git_blob": "91002b68b8e4b81d1fa0cf9eef77c8e171005a79"
+      },
+      "edits": 1,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "controls",
+      "parent": {
+        "bytes": 68466,
+        "sha256": "0c597ec08fef9f8047267798af74aa8143b836444f83022e7fd594c317d6ff55",
+        "git_blob": "f041451cfe82f6b96180d3ebaa70b172dbda51e6"
+      },
+      "candidate": {
+        "bytes": 164772,
+        "sha256": "ce4ee9c802aa6054dccc4f0135b171107fb932d04896abdeaedc479ac8e3f0c5",
+        "git_blob": "7c35df55f0b886b16dbb4799a3b1ff93e1486e4c"
+      },
+      "edits": 9,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    },
+    {
+      "key": "doc",
+      "parent": {
+        "bytes": 10924,
+        "sha256": "ce2c7d79fb04f2b4597945b5bba2dc518d93dd8cf9d2aa852ec1a41976aab7c6",
+        "git_blob": "3d16ac07a81e3b0cfeb7adc8a87a8fe37b202e0c"
+      },
+      "candidate": {
+        "bytes": 11549,
+        "sha256": "5741cff946fc48bb74c6e0976651bf5c193c9ddb558da9658aecbdab0596f53f",
+        "git_blob": "6b193aff7a2240a986a3939fc1c48074d9b8a28c"
+      },
+      "edits": 1,
+      "position_checked": true,
+      "whole_forward": true,
+      "whole_inverse": true
+    }
+  ],
+  "author_literal_and_pins": {
+    "PUBLIC_SOURCE": true,
+    "ABI_BYTES": true,
+    "LINUX_LOCK_BYTES": true,
+    "pins": 23,
+    "linux": 19,
+    "lock_rows_match": true
+  },
+  "complete_source_rows": [
+    {
+      "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "bytes": 4436,
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "compatibility/native-linux-kstrto32-v1-abi.json",
+      "bytes": 4938,
+      "sha256": "45483e5ceb3afbc64732fb53be185a511c5659661e3401aba1dea2e9eeb80f50",
+      "git_blob": "860a103d75e29546ada27d52e409179086be2722",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "compatibility/native-linux-kstrto32-v1-linux-source-lock.json",
+      "bytes": 10497,
+      "sha256": "735b76aa1af2ffd042061f8a7f83aeead117fdf31b63ea38d237c7ef3f4bd05f",
+      "git_blob": "91002b68b8e4b81d1fa0cf9eef77c8e171005a79",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "docs/native-linux-kstrto32-v1.md",
+      "bytes": 11549,
+      "sha256": "5741cff946fc48bb74c6e0976651bf5c193c9ddb558da9658aecbdab0596f53f",
+      "git_blob": "6b193aff7a2240a986a3939fc1c48074d9b8a28c",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "src/linux_kstrto32_v1.hepta",
+      "bytes": 27284,
+      "sha256": "7e05b6c07a0316929cd1c532125765bf76bf07378bc7c237001899567db3ea0e",
+      "git_blob": "5db1ee6459db9410976cb4618c34b3b6708d240f",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/fixtures/linux_kstrto32_v1/signed-hia-parent.hepta.txt",
+      "bytes": 16300,
+      "sha256": "b0446946b982b4eeb04975e2a3ea5c2bd347157e1b075314232b725090a37259",
+      "git_blob": "11b607515db47e0d8a22a383c1922107e8e9b145",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/fixtures/linux_kstrto32_v1/typed-parent.py.txt",
+      "bytes": 18279,
+      "sha256": "ddb45f13dc5e80c09ab6d3fc4dc5466079529ff3b24389faa418648c3778eb69",
+      "git_blob": "ded39232756db9f831060b54c5d5859d4e7cec0d",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/fixtures/linux_kstrto32_v1/unsigned-hia-parent.hepta.txt",
+      "bytes": 14965,
+      "sha256": "7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88",
+      "git_blob": "a87252559eed7a75df1cb85fc1a9c509abd03924",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_kstrto32_v1_cases.py",
+      "bytes": 12494,
+      "sha256": "17b88217ad77146d64cd9d70b471ff7d47ff954ef369923ee4f882a921b29b0d",
+      "git_blob": "bc98f4e76a23825d9a14592a73882c6ba1097b1e",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_kstrto32_v1_reference.py",
+      "bytes": 3074,
+      "sha256": "102f7a1eafcf348d5cd8f50d46f48c621c7ce966cd174b5c47d93803564a715c",
+      "git_blob": "498f62dbfb6755e483900be4936e38c515cdede0",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_kstrto32_v1_text.py",
+      "bytes": 18938,
+      "sha256": "5beeafdeb64d0424117e5014a0ece62ec3898cd4b1ce309a628310f0a585e19e",
+      "git_blob": "4665d989e19b084eb3ff7979b57755acd52c75dd",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "bytes": 321,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/asm-generic/int-ll64.h",
+      "bytes": 863,
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/linux/args.h",
+      "bytes": 1021,
+      "sha256": "7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd",
+      "git_blob": "0562dc51435e2dc1930f74ea435abd853f755cd6",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/linux/ctype.h",
+      "bytes": 1912,
+      "sha256": "eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50",
+      "git_blob": "bc95aef2219cf43437acca25f190bdf50ee54c4c",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/linux/errno.h",
+      "bytes": 1481,
+      "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6",
+      "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/linux/kstrtox.h",
+      "bytes": 6840,
+      "sha256": "5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171",
+      "git_blob": "b41b9736886ff043f13bceb676e829603f128548",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/linux/overflow.h",
+      "bytes": 20051,
+      "sha256": "2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d",
+      "git_blob": "a8cb6319b4fb7cffea42067464e4de817f8c3761",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/linux/types.h",
+      "bytes": 7039,
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/bitsperlong.h",
+      "bytes": 1107,
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno-base.h",
+      "bytes": 1612,
+      "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c",
+      "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno.h",
+      "bytes": 5826,
+      "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be",
+      "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/int-ll64.h",
+      "bytes": 879,
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/types.h",
+      "bytes": 248,
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/uapi/linux/errno.h",
+      "bytes": 23,
+      "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261",
+      "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/include/uapi/linux/types.h",
+      "bytes": 2035,
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/lib/ctype.c",
+      "bytes": 1426,
+      "sha256": "1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59",
+      "git_blob": "c819fe269eb2b6b60f9b70acf966307b50d45dc0",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/lib/kstrtox.c",
+      "bytes": 14368,
+      "sha256": "b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8",
+      "git_blob": "bac1c057e1b0daade671176d252c0e4a1ae73c89",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/lib/kstrtox.h",
+      "bytes": 833,
+      "sha256": "7af24f296c90d0fb561f5f8d5daa893e315042d16c21af71d79e0f03e3ee3a8c",
+      "git_blob": "73dee79fd8ed2ad72aaae8b9c27ec55054fd2e2b",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/linux_reference/kstrto32_locked/lib/test-kstrtox.c",
+      "bytes": 22514,
+      "sha256": "44205c2f6425abd66efe8f05354e2f5d6c9515722a97b10436d930b007a1b8ab",
+      "git_blob": "9255234752db0314ee34d730788636e79792ddb1",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tests/test_linux_kstrto32_v1.py",
+      "bytes": 164772,
+      "sha256": "ce4ee9c802aa6054dccc4f0135b171107fb932d04896abdeaedc479ac8e3f0c5",
+      "git_blob": "7c35df55f0b886b16dbb4799a3b1ff93e1486e4c",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    },
+    {
+      "path": "tools/author_linux_kstrto32_v1.py",
+      "bytes": 56779,
+      "sha256": "19babd6f6f396ae80c9771fa50f2a7fcad56b7280cf69dae0c24d8983f6ab1eb",
+      "git_blob": "1310ec2f5e1eeaac6f63810f1c6fe8f90ba2bab2",
+      "mode": 420,
+      "content_equals_core": true,
+      "declared_matches": true,
+      "selection_matches": true,
+      "planned_manifest_matches": true,
+      "actual_git_matches": true
+    }
+  ],
+  "hia_static_census": {
+    "native_linux_kstrtouint_v1": {
+      "blocks": 21,
+      "instructions": 100,
+      "duplicate": [],
+      "ssa_count": 174
+    },
+    "native_linux_kstrtoint_v1": {
+      "blocks": 26,
+      "instructions": 118,
+      "duplicate": [],
+      "ssa_count": 199
+    },
+    "kstrto32_v1_nul": {
+      "blocks": 6,
+      "instructions": 17,
+      "duplicate": [],
+      "ssa_count": 22
+    },
+    "kstrto32_v1_at": {
+      "blocks": 3,
+      "instructions": 8,
+      "duplicate": [],
+      "ssa_count": 10
+    },
+    "kstrto32_v1_digit": {
+      "blocks": 5,
+      "instructions": 18,
+      "duplicate": [],
+      "ssa_count": 17
+    },
+    "kstrto32_v1_unsigned_radix": {
+      "blocks": 14,
+      "instructions": 57,
+      "duplicate": [],
+      "ssa_count": 83
+    },
+    "kstrto32_v1_signed_radix": {
+      "blocks": 15,
+      "instructions": 60,
+      "duplicate": [],
+      "ssa_count": 90
+    }
+  },
+  "method_names": [
+    "test_01_full_source_pins_two_abi_and_function_wide_ssa",
+    "test_02_complete_raw_corpus_and_whole_roots",
+    "test_03_literal_facts_all_eight_offsets",
+    "test_04_overflow_precedes_tail_and_private_state_saturates",
+    "test_05_radix_one_prefixes_and_single_newline",
+    "test_06_high32_base_aliases_preserve_full_raw_word",
+    "test_07_shape_before_loads_and_no_failure_store",
+    "test_08_first_nul_ignores_and_never_loads_suffix",
+    "test_09_complete_short_alphabet_cross_product",
+    "test_10_capture_limits_and_explicit_fuel_refusal",
+    "test_11_explicit_semantic_mutants_are_observed",
+    "test_12_independent_limb_overflow_bounds",
+    "test_13_typed_parser_refuses_malformed_or_duplicate_ssa",
+    "test_14_raw_carriers_and_disjoint_python_roots",
+    "test_15_complete_dual_hia_parent_inverses_and_common_helpers",
+    "test_16_32bit_endpoints_all_radices_and_raw_aliases",
+    "test_17_one_sign_base_one_and_first_nul",
+    "test_18_unsigned_overflow_tail_signed64_then_narrow_order",
+    "test_19_complete_linux_definitions_and_exact_type_aliases",
+    "test_20_four_byte_publication_full_guards_all_offsets",
+    "test_21_signed_and_unsigned_intersection_without_aliasing_outputs",
+    "test_22_reference_carriers_and_complete_clone_ownership"
+  ],
+  "independent_literal_results": [
+    {
+      "name": "u-zero",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-plus-zero",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-plus-forty-two",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        52,
+        50,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-single-newline",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-empty-string",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        0,
+        109,
+        111,
+        114,
+        101
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-missing-nul",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-plus-alone",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-double-plus",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        43,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-plus-minus",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        45,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-leading-space",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        32,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-leading-tab",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        9,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-double-newline",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        10,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-crlf",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        13,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-first-nul-ignores-suffix",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        0,
+        103,
+        97,
+        114,
+        98,
+        97,
+        103,
+        101,
+        10,
+        255
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-nonascii-digit",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        178,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-base-one-zero",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        48,
+        48,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-base-one-plus-zero",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        43,
+        48,
+        48,
+        48,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-base-one-nonzero",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        48,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-auto-hex",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        88,
+        102,
+        70,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "255"
+      },
+      "actual": {
+        "status": "0",
+        "value": "255"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-auto-octal",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        55,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "63"
+      },
+      "actual": {
+        "status": "0",
+        "value": "63"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-auto-octal-eight",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        56,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-incomplete-auto-hex",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        120,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-invalid-auto-hex",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        120,
+        103,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-no-binary-prefix",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        98,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-raw-high32-base",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "9223372036854775818",
+      "captured_bytes": [
+        52,
+        50,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-raw-high32-auto",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "4294967296",
+      "captured_bytes": [
+        48,
+        55,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "63"
+      },
+      "actual": {
+        "status": "0",
+        "value": "63"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-base-above-sixteen",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "17",
+      "captured_bytes": [
+        52,
+        50,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-u64-max-junk",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        53,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-u64-overflow-junk",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        54,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-u64-overflow-newline",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        54,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-zero",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-plus-zero",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-plus-forty-two",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        52,
+        50,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-single-newline",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-empty-string",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        0,
+        109,
+        111,
+        114,
+        101
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-missing-nul",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-plus-alone",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-double-plus",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        43,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-plus-minus",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        45,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-leading-space",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        32,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-leading-tab",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        9,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-double-newline",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        10,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-crlf",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        13,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-first-nul-ignores-suffix",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        0,
+        103,
+        97,
+        114,
+        98,
+        97,
+        103,
+        101,
+        10,
+        255
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-nonascii-digit",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        178,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-base-one-zero",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        48,
+        48,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-base-one-plus-zero",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        43,
+        48,
+        48,
+        48,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-base-one-nonzero",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        48,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-auto-hex",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        88,
+        102,
+        70,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "255"
+      },
+      "actual": {
+        "status": "0",
+        "value": "255"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-auto-octal",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        55,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "63"
+      },
+      "actual": {
+        "status": "0",
+        "value": "63"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-auto-octal-eight",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        56,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-incomplete-auto-hex",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        120,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-invalid-auto-hex",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        120,
+        103,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-no-binary-prefix",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        98,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-raw-high32-base",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "9223372036854775818",
+      "captured_bytes": [
+        52,
+        50,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "42"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-raw-high32-auto",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "4294967296",
+      "captured_bytes": [
+        48,
+        55,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "63"
+      },
+      "actual": {
+        "status": "0",
+        "value": "63"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-base-above-sixteen",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "17",
+      "captured_bytes": [
+        52,
+        50,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-u64-max-junk",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        53,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-u64-overflow-junk",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        54,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-u64-overflow-newline",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        54,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-uint32-max",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        57,
+        52,
+        57,
+        54,
+        55,
+        50,
+        57,
+        53,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-plus-uint32-max",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        43,
+        52,
+        50,
+        57,
+        52,
+        57,
+        54,
+        55,
+        50,
+        57,
+        53,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-uint32-max-newline",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        57,
+        52,
+        57,
+        54,
+        55,
+        50,
+        57,
+        53,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-uint32-previous",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        57,
+        52,
+        57,
+        54,
+        55,
+        50,
+        57,
+        52,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967294"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967294"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-uint32-overflow",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        57,
+        52,
+        57,
+        54,
+        55,
+        50,
+        57,
+        54,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-uint32-overflow-tail",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        52,
+        50,
+        57,
+        52,
+        57,
+        54,
+        55,
+        50,
+        57,
+        54,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-u64-max",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        53,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-negative-one",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-negative-zero",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-negative-overflow-is-grammar",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        54,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-minus-plus",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        43,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-base-one-negative-zero",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        45,
+        48,
+        48,
+        48,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-hex-uint32-max",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        102,
+        102,
+        102,
+        102,
+        102,
+        102,
+        102,
+        102,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-auto-hex-uint32-max",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        48,
+        88,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-hex-uint32-overflow",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        49,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-hex-overflow-tail",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        49,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "u-binary-uint32-max",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "2",
+      "captured_bytes": [
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-octal-uint32-max",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "8",
+      "captured_bytes": [
+        51,
+        55,
+        55,
+        55,
+        55,
+        55,
+        55,
+        55,
+        55,
+        55,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "actual": {
+        "status": "0",
+        "value": "4294967295"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-signed-bit-is-unsigned",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        56,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "2147483648"
+      },
+      "actual": {
+        "status": "0",
+        "value": "2147483648"
+      },
+      "equal": true
+    },
+    {
+      "name": "u-byte-order",
+      "entry": "UNSIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        48,
+        49,
+        48,
+        50,
+        48,
+        51,
+        48,
+        52,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "16909060"
+      },
+      "actual": {
+        "status": "0",
+        "value": "16909060"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-zero",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-one",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-1"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-1"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-int32-max",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "actual": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-int32-min",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        56,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-int32-max-newline",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        55,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "actual": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-int32-min-newline",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        56,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-above-int32-max",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        56,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-below-int32-min",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        57,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-above-int32-tail",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        56,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-below-int32-tail",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        50,
+        49,
+        52,
+        55,
+        52,
+        56,
+        51,
+        54,
+        52,
+        57,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-int64-max",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        57,
+        50,
+        50,
+        51,
+        51,
+        55,
+        50,
+        48,
+        51,
+        54,
+        56,
+        53,
+        52,
+        55,
+        55,
+        53,
+        56,
+        48,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-int64-min",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        57,
+        50,
+        50,
+        51,
+        51,
+        55,
+        50,
+        48,
+        51,
+        54,
+        56,
+        53,
+        52,
+        55,
+        55,
+        53,
+        56,
+        48,
+        56,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-int64-overflow-tail",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        57,
+        50,
+        50,
+        51,
+        51,
+        55,
+        50,
+        48,
+        51,
+        54,
+        56,
+        53,
+        52,
+        55,
+        55,
+        53,
+        56,
+        48,
+        56,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-int64-overflow-tail",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        57,
+        50,
+        50,
+        51,
+        51,
+        55,
+        50,
+        48,
+        51,
+        54,
+        56,
+        53,
+        52,
+        55,
+        55,
+        53,
+        56,
+        48,
+        57,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-u64-max-tail",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        53,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-u64-overflow-tail",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        49,
+        56,
+        52,
+        52,
+        54,
+        55,
+        52,
+        52,
+        48,
+        55,
+        51,
+        55,
+        48,
+        57,
+        53,
+        53,
+        49,
+        54,
+        49,
+        54,
+        33,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-minus-plus",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        43,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-double-minus",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        45,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-minus-alone",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        0
+      ],
+      "expected": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "actual": {
+        "status": "EINVAL",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-base-one-negative-zero",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "1",
+      "captured_bytes": [
+        45,
+        48,
+        48,
+        48,
+        10,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "0"
+      },
+      "actual": {
+        "status": "0",
+        "value": "0"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-auto-hex",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        45,
+        48,
+        88,
+        102,
+        70,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-255"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-255"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-hex-int32-max",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        55,
+        102,
+        102,
+        102,
+        102,
+        102,
+        102,
+        102,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "actual": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-hex-int32-min",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        45,
+        56,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-hex-positive-sign-bit",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        56,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-hex-below-int32-min",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        45,
+        56,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "actual": {
+        "status": "ERANGE",
+        "value": null
+      },
+      "equal": true
+    },
+    {
+      "name": "s-binary-int32-min",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "2",
+      "captured_bytes": [
+        45,
+        49,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-2147483648"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-binary-int32-max",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "2",
+      "captured_bytes": [
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "actual": {
+        "status": "0",
+        "value": "2147483647"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-octal",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "0",
+      "captured_bytes": [
+        45,
+        48,
+        55,
+        55,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-63"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-63"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-first-nul",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "10",
+      "captured_bytes": [
+        45,
+        52,
+        50,
+        0,
+        43,
+        103,
+        97,
+        114,
+        98,
+        97,
+        103,
+        101,
+        255
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-42"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-42"
+      },
+      "equal": true
+    },
+    {
+      "name": "s-negative-byte-order",
+      "entry": "SIGNED_EXPORT",
+      "raw_base": "16",
+      "captured_bytes": [
+        45,
+        48,
+        49,
+        48,
+        50,
+        48,
+        51,
+        48,
+        52,
+        0
+      ],
+      "expected": {
+        "status": "0",
+        "value": "-16909060"
+      },
+      "actual": {
+        "status": "0",
+        "value": "-16909060"
+      },
+      "equal": true
+    }
+  ],
+  "independent_literal_reader_source": "function bytesLiteral(t){let b=[];for(let i=0;i<t.length;i++){if(t[i]!==\"\\\\\"){b.push(t.charCodeAt(i));continue;}let c=t[++i];const table={n:10,r:13,t:9,\"\\\\\":92,'\"':34};if(c in table)b.push(table[c]);else if(c===\"x\"){b.push(parseInt(t.slice(i+1,i+3),16));i+=2;}else if(/[0-7]/.test(c)){let q=c;while(q.length<3&&/[0-7]/.test(t[i+1]??\"\"))q+=t[++i];b.push(parseInt(q,8));}else throw new Error(\"unsupported byte escape\");}return b;}\nfunction value32(b,baseRaw,signed){\nconst bad=status=>({status,value:null});if(b.length<1||b.length>4096)return bad(\"EINVAL\");\nlet base=Number(baseRaw&0xffffffffn);if(base>16)return bad(\"EINVAL\");const end=b.indexOf(0);if(end<0)return bad(\"EINVAL\");\nconst a=b.slice(0,end);let i=0,negative=false;if(a[0]===43)i=1;else if(signed&&a[0]===45){i=1;negative=true;}\nconst digit=c=>c>=48&&c<=57?c-48:c>=65&&c<=70?c-55:c>=97&&c<=102?c-87:16;\nif(base===0)base=a[i]===48?(a[i+1]!==undefined&&((a[i+1]|32)===120)&&digit(a[i+2])<16?16:8):10;\nif(base===16&&a[i]===48&&a[i+1]!==undefined&&(a[i+1]|32)===120)i+=2;\nconst first=i;let magnitude=0n;while(i<a.length&&digit(a[i])<base)magnitude=magnitude*BigInt(base)+BigInt(digit(a[i++]));\nif(magnitude>((1n<<64n)-1n))return bad(\"ERANGE\");if(i===first)return bad(\"EINVAL\");if(a[i]===10)i++;if(i!==a.length)return bad(\"EINVAL\");\nlet value=negative?-magnitude:magnitude;if(signed&&(value<-(1n<<63n)||value>=(1n<<63n)))return bad(\"ERANGE\");\nif(signed?(value<-(1n<<31n)||value>=(1n<<31n)):(value<0n||value>((1n<<32n)-1n)))return bad(\"ERANGE\");\nreturn {status:\"0\",value:value.toString()};}",
+  "r1_outer_full_lineage": [
+    {
+      "name": "preparation",
+      "parent": {
+        "bytes": 25775,
+        "sha256": "a98e37b84387e004f27d4f6f9830c5109a13040956854dd6da15796855d66cf3",
+        "git_blob": "461b29fbd8e8c0526e818218c31c5c1312e6c2f5"
+      },
+      "candidate": {
+        "bytes": 34160,
+        "sha256": "921405f64373d296139abda3614677aee8a54b5f33a76f117c762c083ec15700",
+        "git_blob": "ca43bb6531b39ee559c817c08e27cea772a47dc2"
+      },
+      "edits": 17,
+      "whole_forward": true,
+      "whole_inverse": true,
+      "unchanged_regions": [
+        {
+          "name": "require",
+          "parent": {
+            "bytes": 76,
+            "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+            "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+          },
+          "current": {
+            "bytes": 76,
+            "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+            "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+          }
+        },
+        {
+          "name": "identity",
+          "parent": {
+            "bytes": 225,
+            "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+            "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+          },
+          "current": {
+            "bytes": 225,
+            "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+            "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+          }
+        },
+        {
+          "name": "stable",
+          "parent": {
+            "bytes": 539,
+            "sha256": "05cd2be3a4bb8e59f1ef9942921f5d38e9eb792a97f755576a39e7f062fc8579",
+            "git_blob": "12c445bcbb961a225826a2859e056b538f97592b"
+          },
+          "current": {
+            "bytes": 539,
+            "sha256": "05cd2be3a4bb8e59f1ef9942921f5d38e9eb792a97f755576a39e7f062fc8579",
+            "git_blob": "12c445bcbb961a225826a2859e056b538f97592b"
+          }
+        },
+        {
+          "name": "identity_fields",
+          "parent": {
+            "bytes": 72,
+            "sha256": "958bf3a020f19e8e512b4c6e8fa50e341d0a8e454e580b4592fa9023e461c96f",
+            "git_blob": "134161436b4a4de45dc26fef325ea4084939523b"
+          },
+          "current": {
+            "bytes": 72,
+            "sha256": "958bf3a020f19e8e512b4c6e8fa50e341d0a8e454e580b4592fa9023e461c96f",
+            "git_blob": "134161436b4a4de45dc26fef325ea4084939523b"
+          }
+        },
+        {
+          "name": "inventory",
+          "parent": {
+            "bytes": 396,
+            "sha256": "ec7b63b421dc00319351e2f21e59417b59ee570a74ec693d8e0d22943e67729c",
+            "git_blob": "e59b0aad6b1d0dade236807589229f3ce6f6d023"
+          },
+          "current": {
+            "bytes": 396,
+            "sha256": "ec7b63b421dc00319351e2f21e59417b59ee570a74ec693d8e0d22943e67729c",
+            "git_blob": "e59b0aad6b1d0dade236807589229f3ce6f6d023"
+          }
+        },
+        {
+          "name": "static_assignment",
+          "parent": {
+            "bytes": 689,
+            "sha256": "a4b68ee98c5756060ec740a8aac54ef0c34719dbeeb6f652d3d2e766c42912e8",
+            "git_blob": "91ca91a37b2ddf06f1c768d4e8763061beb99f5b"
+          },
+          "current": {
+            "bytes": 689,
+            "sha256": "a4b68ee98c5756060ec740a8aac54ef0c34719dbeeb6f652d3d2e766c42912e8",
+            "git_blob": "91ca91a37b2ddf06f1c768d4e8763061beb99f5b"
+          }
+        },
+        {
+          "name": "write_exact",
+          "parent": {
+            "bytes": 315,
+            "sha256": "87a53a4f94540ddd1af8329ad461cda7de016db35f429230fb60e680fbcc244a",
+            "git_blob": "c7b2a59313cd5a39ca8d771bc5f4c2e31d74559e"
+          },
+          "current": {
+            "bytes": 315,
+            "sha256": "87a53a4f94540ddd1af8329ad461cda7de016db35f429230fb60e680fbcc244a",
+            "git_blob": "c7b2a59313cd5a39ca8d771bc5f4c2e31d74559e"
+          }
+        },
+        {
+          "name": "dump",
+          "parent": {
+            "bytes": 162,
+            "sha256": "68fcf62b7db6739d0c2030196accc5d111ef76e16d4bb5b090531c4c1e17f59a",
+            "git_blob": "df1e66e5b4d9c7581d6cfbe9b5dfb1809f6d1c54"
+          },
+          "current": {
+            "bytes": 162,
+            "sha256": "68fcf62b7db6739d0c2030196accc5d111ef76e16d4bb5b090531c4c1e17f59a",
+            "git_blob": "df1e66e5b4d9c7581d6cfbe9b5dfb1809f6d1c54"
+          }
+        },
+        {
+          "name": "no_machine",
+          "parent": {
+            "bytes": 322,
+            "sha256": "3a03be06f3bfd1c9d31946412a508409378e4e15eaeffa5badb743ec770bf73a",
+            "git_blob": "9c39e10d0ae053c216868e0528dabdd785c8ae0a"
+          },
+          "current": {
+            "bytes": 322,
+            "sha256": "3a03be06f3bfd1c9d31946412a508409378e4e15eaeffa5badb743ec770bf73a",
+            "git_blob": "9c39e10d0ae053c216868e0528dabdd785c8ae0a"
+          }
+        }
+      ],
+      "changed_regions": [
+        {
+          "name": "main",
+          "parent": {
+            "bytes": 22384,
+            "sha256": "0fd34dcb39d04434c97ebd1c8b957e895bd342b3fbad9f655fbc02cd46295129",
+            "git_blob": "9315ddd59c0bae574dd087a3e475ef112e64e80e"
+          },
+          "current": {
+            "bytes": 30769,
+            "sha256": "64349be6901e9ff0039bc0022be0190cdb1bb20c232fd943e0672300e3065e85",
+            "git_blob": "8da51d3f18d42b315e1aa4d2316229bf940a512b"
+          }
+        }
+      ]
+    },
+    {
+      "name": "source_auditor",
+      "parent": {
+        "bytes": 19760,
+        "sha256": "4d438c51d8e03fcfb58bbad49ca10a510c51c56e423fc7b50ef0430326cf3611",
+        "git_blob": "2ab38dd1d6f1383961344ecc359ad99f24224f35"
+      },
+      "candidate": {
+        "bytes": 19762,
+        "sha256": "62603f3d55a0dc4ff7da613f5cb9bc31da1ee108b0e0f6badf6960b780ed525b",
+        "git_blob": "686deb65bde7262b5177917d5ac389eb6b2eac23"
+      },
+      "edits": 12,
+      "whole_forward": true,
+      "whole_inverse": true,
+      "unchanged_regions": [
+        {
+          "name": "require",
+          "parent": {
+            "bytes": 76,
+            "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+            "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+          },
+          "current": {
+            "bytes": 76,
+            "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+            "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+          }
+        },
+        {
+          "name": "identity",
+          "parent": {
+            "bytes": 225,
+            "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+            "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+          },
+          "current": {
+            "bytes": 225,
+            "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+            "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+          }
+        },
+        {
+          "name": "stable",
+          "parent": {
+            "bytes": 547,
+            "sha256": "c1931690d67050942ddf4046eed78d51d499db70a0c4b248f9b0ede801f45485",
+            "git_blob": "ce6214007957c0e878fc4f836605111a87c0b6ef"
+          },
+          "current": {
+            "bytes": 547,
+            "sha256": "c1931690d67050942ddf4046eed78d51d499db70a0c4b248f9b0ede801f45485",
+            "git_blob": "ce6214007957c0e878fc4f836605111a87c0b6ef"
+          }
+        },
+        {
+          "name": "inside",
+          "parent": {
+            "bytes": 73,
+            "sha256": "a03638d945256c236c1ba5da14b4f9b06eb2704c58e6a2deb564622e65d68bc1",
+            "git_blob": "09eae6a0ab0da6f218318fcb0f05180a98c9935d"
+          },
+          "current": {
+            "bytes": 73,
+            "sha256": "a03638d945256c236c1ba5da14b4f9b06eb2704c58e6a2deb564622e65d68bc1",
+            "git_blob": "09eae6a0ab0da6f218318fcb0f05180a98c9935d"
+          }
+        },
+        {
+          "name": "inventory",
+          "parent": {
+            "bytes": 400,
+            "sha256": "5fd5ac3383a6e3b0ddecbfb0c3220bbf777e9635cb96ccb7d2f24c16ae08da65",
+            "git_blob": "859209a75c440a72399e2cde9e886b57525fc9d7"
+          },
+          "current": {
+            "bytes": 400,
+            "sha256": "5fd5ac3383a6e3b0ddecbfb0c3220bbf777e9635cb96ccb7d2f24c16ae08da65",
+            "git_blob": "859209a75c440a72399e2cde9e886b57525fc9d7"
+          }
+        },
+        {
+          "name": "write_json",
+          "parent": {
+            "bytes": 199,
+            "sha256": "b18eb06017906b4eabebffb1064df6b097e33261b7404bfc4c880d7185c8b9c5",
+            "git_blob": "2e799adf9f73af18982f51b335b7bef990ba87ab"
+          },
+          "current": {
+            "bytes": 199,
+            "sha256": "b18eb06017906b4eabebffb1064df6b097e33261b7404bfc4c880d7185c8b9c5",
+            "git_blob": "2e799adf9f73af18982f51b335b7bef990ba87ab"
+          }
+        },
+        {
+          "name": "Audit",
+          "parent": {
+            "bytes": 3699,
+            "sha256": "6afbfdd95984d8a2aa69de71ea49a601b9d1d4e76e129d189aae89b5899c4ae2",
+            "git_blob": "e19a251d282bc346873612905ed91a618b71a32e"
+          },
+          "current": {
+            "bytes": 3699,
+            "sha256": "6afbfdd95984d8a2aa69de71ea49a601b9d1d4e76e129d189aae89b5899c4ae2",
+            "git_blob": "e19a251d282bc346873612905ed91a618b71a32e"
+          }
+        }
+      ],
+      "changed_regions": [
+        {
+          "name": "main",
+          "parent": {
+            "bytes": 13770,
+            "sha256": "bf890f497215c02e7990108cc47494c49ffdbf557c5cab66d9c84353a06fe4d7",
+            "git_blob": "2a9d957a5891f89b1d4c86210710be2a4a1c4439"
+          },
+          "current": {
+            "bytes": 13772,
+            "sha256": "a9e94f2f0c3dd430c53609f332ef5fb955f5b296a2a52c10590685984d32e1dc",
+            "git_blob": "5bef3e23425ff0402febd15b2dddff27c2f81f80"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bootstrap",
+      "parent": {
+        "bytes": 6001,
+        "sha256": "07595d902d739ae2e4707e0e3bcb81fdeeee7fc1e73c0feec8c24945968476b6",
+        "git_blob": "32722281cadf3f9e3498f12bb0cd0970b17638da"
+      },
+      "candidate": {
+        "bytes": 6000,
+        "sha256": "fb9ed1661fc535798493842e21cec1be912a9d9e0dd28d641aaec8336322f984",
+        "git_blob": "e2ee96623bd570d54712dac135498e59a0677d72"
+      },
+      "edits": 4,
+      "whole_forward": true,
+      "whole_inverse": true,
+      "unchanged_regions": [
+        {
+          "name": "require",
+          "parent": {
+            "bytes": 76,
+            "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+            "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+          },
+          "current": {
+            "bytes": 76,
+            "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+            "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+          }
+        },
+        {
+          "name": "identity",
+          "parent": {
+            "bytes": 225,
+            "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+            "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+          },
+          "current": {
+            "bytes": 225,
+            "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+            "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+          }
+        },
+        {
+          "name": "no_machine",
+          "parent": {
+            "bytes": 322,
+            "sha256": "3a03be06f3bfd1c9d31946412a508409378e4e15eaeffa5badb743ec770bf73a",
+            "git_blob": "9c39e10d0ae053c216868e0528dabdd785c8ae0a"
+          },
+          "current": {
+            "bytes": 322,
+            "sha256": "3a03be06f3bfd1c9d31946412a508409378e4e15eaeffa5badb743ec770bf73a",
+            "git_blob": "9c39e10d0ae053c216868e0528dabdd785c8ae0a"
+          }
+        },
+        {
+          "name": "stable",
+          "parent": {
+            "bytes": 539,
+            "sha256": "9abb6568415ea707bc3ca44327d6fae983a906b01e36280dfee810aff2515ee5",
+            "git_blob": "cb3e293111eaca30c022992ebfcf439807718286"
+          },
+          "current": {
+            "bytes": 539,
+            "sha256": "9abb6568415ea707bc3ca44327d6fae983a906b01e36280dfee810aff2515ee5",
+            "git_blob": "cb3e293111eaca30c022992ebfcf439807718286"
+          }
+        }
+      ],
+      "changed_regions": []
+    }
+  ],
+  "r1_payload": {
+    "checks": {
+      "all32": true,
+      "all7": true,
+      "exact_prep_same": true,
+      "exact_source_same": true,
+      "bootstrap_exact": true,
+      "stdin_bounded": true,
+      "payload_root": true,
+      "manifest_root": true,
+      "manifest_hash_matches_request": true,
+      "planned_manifest_exact_serialization": true,
+      "source_request_fixed_paths": true
+    },
+    "seven": [
+      {
+        "name": "prepare.py",
+        "bytes": 34160,
+        "sha256": "921405f64373d296139abda3614677aee8a54b5f33a76f117c762c083ec15700",
+        "git_blob": "ca43bb6531b39ee559c817c08e27cea772a47dc2",
+        "mode": 420,
+        "all_identity_matches": true
+      },
+      {
+        "name": "source-audit.py",
+        "bytes": 19762,
+        "sha256": "62603f3d55a0dc4ff7da613f5cb9bc31da1ee108b0e0f6badf6960b780ed525b",
+        "git_blob": "686deb65bde7262b5177917d5ac389eb6b2eac23",
+        "mode": 420,
+        "all_identity_matches": true
+      },
+      {
+        "name": "selection.json",
+        "bytes": 22357,
+        "sha256": "0d56e5165f3a6c51d03feb7d9f37a5988fa49b043930f84ca0d8649cd3735141",
+        "git_blob": "92802e3c95e24db495a4becbd7e572a0a8018dc7",
+        "mode": 420,
+        "all_identity_matches": true
+      },
+      {
+        "name": "source-bundle.json",
+        "bytes": 496575,
+        "sha256": "d0bd34013f653994af3821a57249d86be3ad34f63328d1360930b5f50eedc83d",
+        "git_blob": "1064a5eb2e40f5ffec740aad7a78d080132ddc25",
+        "mode": 420,
+        "all_identity_matches": true
+      },
+      {
+        "name": "drivers-whole-inverse.json",
+        "bytes": 47066,
+        "sha256": "042ddc09d09ab227c12d1822f23c642882922747b49cb486f025e61fc5715c93",
+        "git_blob": "545f8ecd566e2d2336b59e02853fb66d11545f02",
+        "mode": 420,
+        "all_identity_matches": true
+      },
+      {
+        "name": "parent-prepare.py",
+        "bytes": 25775,
+        "sha256": "a98e37b84387e004f27d4f6f9830c5109a13040956854dd6da15796855d66cf3",
+        "git_blob": "461b29fbd8e8c0526e818218c31c5c1312e6c2f5",
+        "mode": 420,
+        "all_identity_matches": true
+      },
+      {
+        "name": "parent-source-audit.py",
+        "bytes": 19760,
+        "sha256": "4d438c51d8e03fcfb58bbad49ca10a510c51c56e423fc7b50ef0430326cf3611",
+        "git_blob": "2ab38dd1d6f1383961344ecc359ad99f24224f35",
+        "mode": 420,
+        "all_identity_matches": true
+      }
+    ],
+    "source_rows": [
+      {
+        "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+        "bytes": 4436,
+        "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04",
+        "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "compatibility/native-linux-kstrto32-v1-abi.json",
+        "bytes": 4938,
+        "sha256": "45483e5ceb3afbc64732fb53be185a511c5659661e3401aba1dea2e9eeb80f50",
+        "git_blob": "860a103d75e29546ada27d52e409179086be2722",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "compatibility/native-linux-kstrto32-v1-linux-source-lock.json",
+        "bytes": 10497,
+        "sha256": "735b76aa1af2ffd042061f8a7f83aeead117fdf31b63ea38d237c7ef3f4bd05f",
+        "git_blob": "91002b68b8e4b81d1fa0cf9eef77c8e171005a79",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "docs/native-linux-kstrto32-v1.md",
+        "bytes": 11549,
+        "sha256": "5741cff946fc48bb74c6e0976651bf5c193c9ddb558da9658aecbdab0596f53f",
+        "git_blob": "6b193aff7a2240a986a3939fc1c48074d9b8a28c",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "src/linux_kstrto32_v1.hepta",
+        "bytes": 27284,
+        "sha256": "7e05b6c07a0316929cd1c532125765bf76bf07378bc7c237001899567db3ea0e",
+        "git_blob": "5db1ee6459db9410976cb4618c34b3b6708d240f",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/fixtures/linux_kstrto32_v1/signed-hia-parent.hepta.txt",
+        "bytes": 16300,
+        "sha256": "b0446946b982b4eeb04975e2a3ea5c2bd347157e1b075314232b725090a37259",
+        "git_blob": "11b607515db47e0d8a22a383c1922107e8e9b145",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/fixtures/linux_kstrto32_v1/typed-parent.py.txt",
+        "bytes": 18279,
+        "sha256": "ddb45f13dc5e80c09ab6d3fc4dc5466079529ff3b24389faa418648c3778eb69",
+        "git_blob": "ded39232756db9f831060b54c5d5859d4e7cec0d",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/fixtures/linux_kstrto32_v1/unsigned-hia-parent.hepta.txt",
+        "bytes": 14965,
+        "sha256": "7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88",
+        "git_blob": "a87252559eed7a75df1cb85fc1a9c509abd03924",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_kstrto32_v1_cases.py",
+        "bytes": 12494,
+        "sha256": "17b88217ad77146d64cd9d70b471ff7d47ff954ef369923ee4f882a921b29b0d",
+        "git_blob": "bc98f4e76a23825d9a14592a73882c6ba1097b1e",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_kstrto32_v1_reference.py",
+        "bytes": 3074,
+        "sha256": "102f7a1eafcf348d5cd8f50d46f48c621c7ce966cd174b5c47d93803564a715c",
+        "git_blob": "498f62dbfb6755e483900be4936e38c515cdede0",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_kstrto32_v1_text.py",
+        "bytes": 18938,
+        "sha256": "5beeafdeb64d0424117e5014a0ece62ec3898cd4b1ce309a628310f0a585e19e",
+        "git_blob": "4665d989e19b084eb3ff7979b57755acd52c75dd",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+        "bytes": 321,
+        "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+        "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/asm-generic/int-ll64.h",
+        "bytes": 863,
+        "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+        "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/linux/args.h",
+        "bytes": 1021,
+        "sha256": "7b9a0b517d98542fedb701fe867d1902db041c3d7c50f95cffabbf04a253d1fd",
+        "git_blob": "0562dc51435e2dc1930f74ea435abd853f755cd6",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/linux/ctype.h",
+        "bytes": 1912,
+        "sha256": "eb8af725f1e42866009e36ed110bc03d0b6e3eb522b475573e7226530f803d50",
+        "git_blob": "bc95aef2219cf43437acca25f190bdf50ee54c4c",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/linux/errno.h",
+        "bytes": 1481,
+        "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6",
+        "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/linux/kstrtox.h",
+        "bytes": 6840,
+        "sha256": "5f3dec3121a7aa0d1ae3ad9b7001f502bb056a136e2f2e296c408fd6cabea171",
+        "git_blob": "b41b9736886ff043f13bceb676e829603f128548",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/linux/overflow.h",
+        "bytes": 20051,
+        "sha256": "2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d",
+        "git_blob": "a8cb6319b4fb7cffea42067464e4de817f8c3761",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/linux/types.h",
+        "bytes": 7039,
+        "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+        "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/bitsperlong.h",
+        "bytes": 1107,
+        "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+        "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno-base.h",
+        "bytes": 1612,
+        "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c",
+        "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/errno.h",
+        "bytes": 5826,
+        "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be",
+        "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/int-ll64.h",
+        "bytes": 879,
+        "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+        "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/uapi/asm-generic/types.h",
+        "bytes": 248,
+        "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+        "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/uapi/linux/errno.h",
+        "bytes": 23,
+        "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261",
+        "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/include/uapi/linux/types.h",
+        "bytes": 2035,
+        "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+        "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/lib/ctype.c",
+        "bytes": 1426,
+        "sha256": "1675d7654e76e66979b031d05570f73438f1f3808fca8c6f1d51274181ad2d59",
+        "git_blob": "c819fe269eb2b6b60f9b70acf966307b50d45dc0",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/lib/kstrtox.c",
+        "bytes": 14368,
+        "sha256": "b2b52e31906d7a0e7231d5abf4713a13c91bf398ffa39fcc0ea937187cb606e8",
+        "git_blob": "bac1c057e1b0daade671176d252c0e4a1ae73c89",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/lib/kstrtox.h",
+        "bytes": 833,
+        "sha256": "7af24f296c90d0fb561f5f8d5daa893e315042d16c21af71d79e0f03e3ee3a8c",
+        "git_blob": "73dee79fd8ed2ad72aaae8b9c27ec55054fd2e2b",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/linux_reference/kstrto32_locked/lib/test-kstrtox.c",
+        "bytes": 22514,
+        "sha256": "44205c2f6425abd66efe8f05354e2f5d6c9515722a97b10436d930b007a1b8ab",
+        "git_blob": "9255234752db0314ee34d730788636e79792ddb1",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tests/test_linux_kstrto32_v1.py",
+        "bytes": 164772,
+        "sha256": "ce4ee9c802aa6054dccc4f0135b171107fb932d04896abdeaedc479ac8e3f0c5",
+        "git_blob": "7c35df55f0b886b16dbb4799a3b1ff93e1486e4c",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      },
+      {
+        "path": "tools/author_linux_kstrto32_v1.py",
+        "bytes": 56779,
+        "sha256": "19babd6f6f396ae80c9771fa50f2a7fcad56b7280cf69dae0c24d8983f6ab1eb",
+        "git_blob": "1310ec2f5e1eeaac6f63810f1c6fe8f90ba2bab2",
+        "mode": 420,
+        "content_equals_core": true,
+        "declared_matches": true,
+        "selection_matches": true,
+        "planned_manifest_matches": true,
+        "actual_git_matches": true
+      }
+    ],
+    "stdin": {
+      "bytes": 727545,
+      "sha256": "041c708f6697609eeda3e1b3691c6ee3938b54ce9723a16d58ec73a0c957d587",
+      "git_blob": "2989cc8c24bd2cd934f53b23f47988e845d6d8f1"
+    },
+    "bootstrap": {
+      "bytes": 6000,
+      "sha256": "fb9ed1661fc535798493842e21cec1be912a9d9e0dd28d641aaec8336322f984",
+      "git_blob": "e2ee96623bd570d54712dac135498e59a0677d72"
+    },
+    "planned_manifest": {
+      "bytes": 8402,
+      "sha256": "a2a3493aa3b5f7885b70bca555697fa7312970819babf7ee84bf6ecac0959e3d",
+      "git_blob": "f8cd4ae4641349a339b785fe22cd1b36843e98f4"
+    }
+  },
+  "r1_inline_actual_full_reads": [
+    {
+      "name": "prepare.py",
+      "pass": true,
+      "identity": {
+        "bytes": 34160,
+        "sha256": "921405f64373d296139abda3614677aee8a54b5f33a76f117c762c083ec15700",
+        "git_blob": "ca43bb6531b39ee559c817c08e27cea772a47dc2"
+      }
+    },
+    {
+      "name": "source-audit.py",
+      "pass": true,
+      "identity": {
+        "bytes": 19762,
+        "sha256": "62603f3d55a0dc4ff7da613f5cb9bc31da1ee108b0e0f6badf6960b780ed525b",
+        "git_blob": "686deb65bde7262b5177917d5ac389eb6b2eac23"
+      }
+    },
+    {
+      "name": "selection.json",
+      "pass": true,
+      "identity": {
+        "bytes": 22357,
+        "sha256": "0d56e5165f3a6c51d03feb7d9f37a5988fa49b043930f84ca0d8649cd3735141",
+        "git_blob": "92802e3c95e24db495a4becbd7e572a0a8018dc7"
+      }
+    },
+    {
+      "name": "source-bundle.json",
+      "pass": true,
+      "identity": {
+        "bytes": 496575,
+        "sha256": "d0bd34013f653994af3821a57249d86be3ad34f63328d1360930b5f50eedc83d",
+        "git_blob": "1064a5eb2e40f5ffec740aad7a78d080132ddc25"
+      }
+    },
+    {
+      "name": "drivers-whole-inverse.json",
+      "pass": true,
+      "identity": {
+        "bytes": 47066,
+        "sha256": "042ddc09d09ab227c12d1822f23c642882922747b49cb486f025e61fc5715c93",
+        "git_blob": "545f8ecd566e2d2336b59e02853fb66d11545f02"
+      }
+    },
+    {
+      "name": "parent-prepare.py",
+      "pass": true,
+      "identity": {
+        "bytes": 25775,
+        "sha256": "a98e37b84387e004f27d4f6f9830c5109a13040956854dd6da15796855d66cf3",
+        "git_blob": "461b29fbd8e8c0526e818218c31c5c1312e6c2f5"
+      }
+    },
+    {
+      "name": "parent-source-audit.py",
+      "pass": true,
+      "identity": {
+        "bytes": 19760,
+        "sha256": "4d438c51d8e03fcfb58bbad49ca10a510c51c56e423fc7b50ef0430326cf3611",
+        "git_blob": "2ab38dd1d6f1383961344ecc359ad99f24224f35"
+      }
+    }
+  ],
+  "r2_narrow_full_inverse": [
+    {
+      "role": "preparation",
+      "edits": 5,
+      "parent_identity": {
+        "bytes": 34160,
+        "sha256": "921405f64373d296139abda3614677aee8a54b5f33a76f117c762c083ec15700",
+        "git_blob": "ca43bb6531b39ee559c817c08e27cea772a47dc2"
+      },
+      "current_identity": {
+        "bytes": 34596,
+        "sha256": "e83bfde27327c0f0f036052bb3395128e2c2ece92c1ad1f41716ec79a5a36c4b",
+        "git_blob": "09d2f5361bff522a3f6933b10a6b559aa4b56818"
+      },
+      "forward": true,
+      "inverse": true,
+      "parent_pin": true,
+      "current_pin": true
+    },
+    {
+      "role": "source-auditor",
+      "edits": 1,
+      "parent_identity": {
+        "bytes": 19762,
+        "sha256": "62603f3d55a0dc4ff7da613f5cb9bc31da1ee108b0e0f6badf6960b780ed525b",
+        "git_blob": "686deb65bde7262b5177917d5ac389eb6b2eac23"
+      },
+      "current_identity": {
+        "bytes": 19762,
+        "sha256": "40d2ea5401fb05cc2d87bb5168481e8c9d53c39dd8ebd5a17c0c56b161dfa9a7",
+        "git_blob": "d7c1b9eb3386c1f2c17d987194026d716f1ae002"
+      },
+      "forward": true,
+      "inverse": true,
+      "parent_pin": true,
+      "current_pin": true
+    },
+    {
+      "role": "bootstrap",
+      "edits": 4,
+      "parent_identity": {
+        "bytes": 6000,
+        "sha256": "fb9ed1661fc535798493842e21cec1be912a9d9e0dd28d641aaec8336322f984",
+        "git_blob": "e2ee96623bd570d54712dac135498e59a0677d72"
+      },
+      "current_identity": {
+        "bytes": 6000,
+        "sha256": "22e54f72148a6c9b5ad59522974c71f3192be87bfbd82da313f87be1aca80ffc",
+        "git_blob": "adf75b3677739990b3cb59b0769364543f0f3d73"
+      },
+      "forward": true,
+      "inverse": true,
+      "parent_pin": true,
+      "current_pin": true
+    },
+    {
+      "role": "selection",
+      "edits": 2,
+      "parent_identity": {
+        "bytes": 22357,
+        "sha256": "0d56e5165f3a6c51d03feb7d9f37a5988fa49b043930f84ca0d8649cd3735141",
+        "git_blob": "92802e3c95e24db495a4becbd7e572a0a8018dc7"
+      },
+      "current_identity": {
+        "bytes": 22357,
+        "sha256": "c6a34ed006ff8fa881a6d072fa7b387c180b56779ee8a6fd4d1f28e237d78db5",
+        "git_blob": "fd0f3dc3b825b8f4a688fde2f74377ce9e162537"
+      },
+      "forward": true,
+      "inverse": true,
+      "parent_pin": true,
+      "current_pin": true
+    },
+    {
+      "role": "independent-input-expectation",
+      "edits": 1,
+      "parent_identity": {
+        "bytes": 8402,
+        "sha256": "a2a3493aa3b5f7885b70bca555697fa7312970819babf7ee84bf6ecac0959e3d",
+        "git_blob": "f8cd4ae4641349a339b785fe22cd1b36843e98f4"
+      },
+      "current_identity": {
+        "bytes": 8402,
+        "sha256": "4251851869c80be596e064ddbfc431d68fd021a9d14cb11ed38b21f32c62c1f1",
+        "git_blob": "65217dce50cec95c31686bff88abda5e9b4247cb"
+      },
+      "forward": true,
+      "inverse": true,
+      "parent_pin": true,
+      "current_pin": true
+    }
+  ],
+  "r2_complete_parent_inverses": [
+    {
+      "role": "preparation",
+      "edits": 22,
+      "parent": {
+        "bytes": 25775,
+        "sha256": "a98e37b84387e004f27d4f6f9830c5109a13040956854dd6da15796855d66cf3",
+        "git_blob": "461b29fbd8e8c0526e818218c31c5c1312e6c2f5"
+      },
+      "current": {
+        "bytes": 34596,
+        "sha256": "e83bfde27327c0f0f036052bb3395128e2c2ece92c1ad1f41716ec79a5a36c4b",
+        "git_blob": "09d2f5361bff522a3f6933b10a6b559aa4b56818"
+      },
+      "forward": true,
+      "inverse": true
+    },
+    {
+      "role": "source_auditor",
+      "edits": 13,
+      "parent": {
+        "bytes": 19760,
+        "sha256": "4d438c51d8e03fcfb58bbad49ca10a510c51c56e423fc7b50ef0430326cf3611",
+        "git_blob": "2ab38dd1d6f1383961344ecc359ad99f24224f35"
+      },
+      "current": {
+        "bytes": 19762,
+        "sha256": "40d2ea5401fb05cc2d87bb5168481e8c9d53c39dd8ebd5a17c0c56b161dfa9a7",
+        "git_blob": "d7c1b9eb3386c1f2c17d987194026d716f1ae002"
+      },
+      "forward": true,
+      "inverse": true
+    },
+    {
+      "role": "bootstrap",
+      "edits": 8,
+      "parent": {
+        "bytes": 6001,
+        "sha256": "07595d902d739ae2e4707e0e3bcb81fdeeee7fc1e73c0feec8c24945968476b6",
+        "git_blob": "32722281cadf3f9e3498f12bb0cd0970b17638da"
+      },
+      "current": {
+        "bytes": 6000,
+        "sha256": "22e54f72148a6c9b5ad59522974c71f3192be87bfbd82da313f87be1aca80ffc",
+        "git_blob": "adf75b3677739990b3cb59b0769364543f0f3d73"
+      },
+      "forward": true,
+      "inverse": true
+    }
+  ],
+  "r2_full_function_regions": [
+    {
+      "role": "preparation",
+      "unchanged": [
+        {
+          "name": "require",
+          "bytes": 76,
+          "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+          "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+        },
+        {
+          "name": "identity",
+          "bytes": 225,
+          "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+          "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+        },
+        {
+          "name": "stable",
+          "bytes": 539,
+          "sha256": "05cd2be3a4bb8e59f1ef9942921f5d38e9eb792a97f755576a39e7f062fc8579",
+          "git_blob": "12c445bcbb961a225826a2859e056b538f97592b"
+        },
+        {
+          "name": "identity_fields",
+          "bytes": 72,
+          "sha256": "958bf3a020f19e8e512b4c6e8fa50e341d0a8e454e580b4592fa9023e461c96f",
+          "git_blob": "134161436b4a4de45dc26fef325ea4084939523b"
+        },
+        {
+          "name": "inventory",
+          "bytes": 396,
+          "sha256": "ec7b63b421dc00319351e2f21e59417b59ee570a74ec693d8e0d22943e67729c",
+          "git_blob": "e59b0aad6b1d0dade236807589229f3ce6f6d023"
+        },
+        {
+          "name": "static_assignment",
+          "bytes": 689,
+          "sha256": "a4b68ee98c5756060ec740a8aac54ef0c34719dbeeb6f652d3d2e766c42912e8",
+          "git_blob": "91ca91a37b2ddf06f1c768d4e8763061beb99f5b"
+        },
+        {
+          "name": "write_exact",
+          "bytes": 315,
+          "sha256": "87a53a4f94540ddd1af8329ad461cda7de016db35f429230fb60e680fbcc244a",
+          "git_blob": "c7b2a59313cd5a39ca8d771bc5f4c2e31d74559e"
+        },
+        {
+          "name": "dump",
+          "bytes": 162,
+          "sha256": "68fcf62b7db6739d0c2030196accc5d111ef76e16d4bb5b090531c4c1e17f59a",
+          "git_blob": "df1e66e5b4d9c7581d6cfbe9b5dfb1809f6d1c54"
+        },
+        {
+          "name": "no_machine",
+          "bytes": 322,
+          "sha256": "3a03be06f3bfd1c9d31946412a508409378e4e15eaeffa5badb743ec770bf73a",
+          "git_blob": "9c39e10d0ae053c216868e0528dabdd785c8ae0a"
+        }
+      ],
+      "changed": [
+        "main"
+      ],
+      "all_names_equal": true
+    },
+    {
+      "role": "source-auditor",
+      "unchanged": [
+        {
+          "name": "require",
+          "bytes": 76,
+          "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+          "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+        },
+        {
+          "name": "identity",
+          "bytes": 225,
+          "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+          "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+        },
+        {
+          "name": "stable",
+          "bytes": 547,
+          "sha256": "c1931690d67050942ddf4046eed78d51d499db70a0c4b248f9b0ede801f45485",
+          "git_blob": "ce6214007957c0e878fc4f836605111a87c0b6ef"
+        },
+        {
+          "name": "inside",
+          "bytes": 73,
+          "sha256": "a03638d945256c236c1ba5da14b4f9b06eb2704c58e6a2deb564622e65d68bc1",
+          "git_blob": "09eae6a0ab0da6f218318fcb0f05180a98c9935d"
+        },
+        {
+          "name": "inventory",
+          "bytes": 400,
+          "sha256": "5fd5ac3383a6e3b0ddecbfb0c3220bbf777e9635cb96ccb7d2f24c16ae08da65",
+          "git_blob": "859209a75c440a72399e2cde9e886b57525fc9d7"
+        },
+        {
+          "name": "write_json",
+          "bytes": 199,
+          "sha256": "b18eb06017906b4eabebffb1064df6b097e33261b7404bfc4c880d7185c8b9c5",
+          "git_blob": "2e799adf9f73af18982f51b335b7bef990ba87ab"
+        },
+        {
+          "name": "Audit",
+          "bytes": 3699,
+          "sha256": "6afbfdd95984d8a2aa69de71ea49a601b9d1d4e76e129d189aae89b5899c4ae2",
+          "git_blob": "e19a251d282bc346873612905ed91a618b71a32e"
+        },
+        {
+          "name": "main",
+          "bytes": 13772,
+          "sha256": "a9e94f2f0c3dd430c53609f332ef5fb955f5b296a2a52c10590685984d32e1dc",
+          "git_blob": "5bef3e23425ff0402febd15b2dddff27c2f81f80"
+        }
+      ],
+      "changed": [],
+      "all_names_equal": true
+    },
+    {
+      "role": "bootstrap",
+      "unchanged": [
+        {
+          "name": "require",
+          "bytes": 76,
+          "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd",
+          "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf"
+        },
+        {
+          "name": "identity",
+          "bytes": 225,
+          "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4",
+          "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6"
+        },
+        {
+          "name": "no_machine",
+          "bytes": 322,
+          "sha256": "3a03be06f3bfd1c9d31946412a508409378e4e15eaeffa5badb743ec770bf73a",
+          "git_blob": "9c39e10d0ae053c216868e0528dabdd785c8ae0a"
+        },
+        {
+          "name": "stable",
+          "bytes": 539,
+          "sha256": "9abb6568415ea707bc3ca44327d6fae983a906b01e36280dfee810aff2515ee5",
+          "git_blob": "cb3e293111eaca30c022992ebfcf439807718286"
+        }
+      ],
+      "changed": [],
+      "all_names_equal": true
+    }
+  ],
+  "r2_exact_empty_predicate": {
+    "scope": "Own JavaScript evaluation of review metadata predicate only; no project Python or HIA interpreter execution.",
+    "nonempty": 60,
+    "exact_empty": [
+      {
+        "name": "u-last-output-byte",
+        "allowed": true,
+        "empty": true,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 54,
+          "sha256": "3971aa393324418ff0c97fd83dc9b2431a33fd76431da8c7c180a057b7fcfd56",
+          "git_blob": "bd73ce85ffbc54754f8890f752a85d1df1a0dc6c"
+        },
+        "new_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        }
+      },
+      {
+        "name": "s-last-output-byte",
+        "allowed": true,
+        "empty": true,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 54,
+          "sha256": "3971aa393324418ff0c97fd83dc9b2431a33fd76431da8c7c180a057b7fcfd56",
+          "git_blob": "bd73ce85ffbc54754f8890f752a85d1df1a0dc6c"
+        },
+        "new_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        }
+      }
+    ],
+    "all62": [
+      {
+        "name": "u-output-shape",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 36,
+          "sha256": "18a75238715baec9330d593dc06a2ea153a8e4ccada90229cd74bcd43f8f9592",
+          "git_blob": "b9195dfb4114b5eba1d8589bbecf825818db9619"
+        },
+        "new_identity": {
+          "bytes": 36,
+          "sha256": "6d05bd81740761f254ec4cb1c21a61852b8e54e20ac769c537bf91a139083b94",
+          "git_blob": "2b26a518305f777376470edbec4469e4cd49c0e9"
+        }
+      },
+      {
+        "name": "u-capture-limit",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 41,
+          "sha256": "94b0ea62bf7988881536e89bd675513a21a9ae5d1a163a48941470b4118beaee",
+          "git_blob": "67ef3328cbc6abc1d44fc22f8cf45464047d6444"
+        },
+        "new_identity": {
+          "bytes": 41,
+          "sha256": "b6f8071fdf6d84d41a58699d7a552c8b678e7038dcece67cced72e1b14728bbd",
+          "git_blob": "d8425954382156a7e2dcc9468a4cbbaf2304fb1e"
+        }
+      },
+      {
+        "name": "u-raw-base-normalization",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 42,
+          "sha256": "a5ba290cddf007cbbfcebb192e8090e5b9e56464dce55487503c9cc1e49f1e5d",
+          "git_blob": "a456d761c464e5f038ed3ead435caebb77f1e984"
+        },
+        "new_identity": {
+          "bytes": 52,
+          "sha256": "5da188b13aa2d54abbc09fa87b08d4d47b8520f02bf5142764b86621e16ac50d",
+          "git_blob": "5c4eb59adf792be56301b33ef008743f5c5004e3"
+        }
+      },
+      {
+        "name": "u-sixteen-admitted",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 37,
+          "sha256": "a3c3995641b841847d415fe2b3b7118d377d44d8ea22b6b0c0a5a67b34c063b3",
+          "git_blob": "959eaa4687e202df34bdce28726c4f040bb7b7ba"
+        },
+        "new_identity": {
+          "bytes": 37,
+          "sha256": "002022f71451fc6c7803fea1c0372d6b91723bef8d76962a1439d363654cf366",
+          "git_blob": "0de9333ad411288435a60c024f1e3ab62b8039b7"
+        }
+      },
+      {
+        "name": "u-base-one-digit-bound",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 29,
+          "sha256": "365afd65fea009029b0565cb6fee0e419215444ebd1978bd999d8a2af8d3836d",
+          "git_blob": "d4b51ac9a14bc3c3d90363e054a97ad226ea117a"
+        },
+        "new_identity": {
+          "bytes": 29,
+          "sha256": "5795d766dae2b2e8594021fb63f73f7a89a8d083ee4b2591660df41aee9875b6",
+          "git_blob": "cc5f887398d8055d72d196ee82ac979043c39138"
+        }
+      },
+      {
+        "name": "u-checked-multiply",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 36,
+          "sha256": "fac01cf80ada95713e434d026818700f87cae9bad96eb8d881c7522ed53b4cea",
+          "git_blob": "04cf547c7d7b3b7cdd8d6c7da224003711a8a086"
+        },
+        "new_identity": {
+          "bytes": 27,
+          "sha256": "13d7ef54d208ae532636f08489b7f870c37cbe5ef4564e5608ec9e56e3d68d50",
+          "git_blob": "18107d31f11a0adcb904c42e1cf58ddee05e77be"
+        }
+      },
+      {
+        "name": "u-checked-add",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 29,
+          "sha256": "b2514a7908eb8a0b6427deee32bc917f111c61ce3780d45f024e613cad030bf7",
+          "git_blob": "98358d6ae2ccf948a94ef9af8a6338567d4afd23"
+        },
+        "new_identity": {
+          "bytes": 33,
+          "sha256": "6e40ea153f836b4070aa3581939ed67689b458f1d46f07f26fcacb1978544cc3",
+          "git_blob": "d5f2ee280a191b60a0c9c3b9f7236fb58323432d"
+        }
+      },
+      {
+        "name": "u-sticky-overflow-before-tail",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 86,
+          "sha256": "8e58eb16997665b9541d8f430448f968c60ebd7a9f6a454d0165248902672ff0",
+          "git_blob": "977d1153a3dc3e74f6abf4855044d86c2e958f61"
+        },
+        "new_identity": {
+          "bytes": 88,
+          "sha256": "e82de4ed07cab7d7b56e79a7be284f27fbbb7f0f3f01e744b43187c1d7b69889",
+          "git_blob": "3c196fc459579be5a6f36df615a2e3923e1915ab"
+        }
+      },
+      {
+        "name": "u-private-saturation",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 55,
+          "sha256": "6695375df1c46f0e51a3fe2ece46c556695b2277306cf14eecee192a686fad0d",
+          "git_blob": "20db26f5d1643277ab92d3c742c0d1052c54f69b"
+        },
+        "new_identity": {
+          "bytes": 36,
+          "sha256": "3350185ff4b9ee4dbb8d73b3dbe69a41115b7104f1fc582f7216ad67a5b0627b",
+          "git_blob": "bcff4add5ae29ca7658d7219caf49b0dd4b3b49d"
+        }
+      },
+      {
+        "name": "u-range-errno",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 56,
+          "sha256": "b2a9c8d390f98342125444c9fb85694574ea18e5c343c19624000093b933698b",
+          "git_blob": "bc5bdfa47334838e5ff278c442c79ede77f97888"
+        },
+        "new_identity": {
+          "bytes": 56,
+          "sha256": "f3289731dde69a39209e51afe49739cf48b37b92861cc3b5a8df014d9b95d810",
+          "git_blob": "3dd5468834329168d05f25d1772a982b53198b82"
+        }
+      },
+      {
+        "name": "u-overflow-before-tail",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 31,
+          "sha256": "3812a2c30fe5b89a5f71d8dcf727797961d1fc7176f510cb981be479bef7eb77",
+          "git_blob": "e29d2e999f5a071f30dd98bdf5c52730c06482b5"
+        },
+        "new_identity": {
+          "bytes": 27,
+          "sha256": "df183a15e4a4440284d05aadabc9208e457f00f98468aec428428ee421a120d1",
+          "git_blob": "ec115bee3cde18093e0039bed80d2e28e15d8801"
+        }
+      },
+      {
+        "name": "u-single-newline",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 37,
+          "sha256": "66ea51cdcf83bf34a0e433c741a164dc7421403513427b560496b93868a38a0d",
+          "git_blob": "3f4ea682bc5e806bb18a27094895e9ceca062694"
+        },
+        "new_identity": {
+          "bytes": 37,
+          "sha256": "42f5cebd79acb36ae9479f66e57598cc3858d1acdaec59550bd734cefcded776",
+          "git_blob": "798a0b0d614857dbd95b9c67dd67ef9a9e834d81"
+        }
+      },
+      {
+        "name": "u-reject-trailing-junk",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 27,
+          "sha256": "9cb092ece95c4a13833327789b91bad69ea11c41df25e96ea7dd8cfc746a7827",
+          "git_blob": "e7e3e024599180a3bb148f480497105702737ff0"
+        },
+        "new_identity": {
+          "bytes": 27,
+          "sha256": "29675918871c39b3520c1f2e9cd2e5a16f2372df78f44554c61ed920c7067a9c",
+          "git_blob": "d1edee08ece897626648e71ccd4a8bd23cf7a529"
+        }
+      },
+      {
+        "name": "u-last-output-byte",
+        "allowed": true,
+        "empty": true,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 54,
+          "sha256": "3971aa393324418ff0c97fd83dc9b2431a33fd76431da8c7c180a057b7fcfd56",
+          "git_blob": "bd73ce85ffbc54754f8890f752a85d1df1a0dc6c"
+        },
+        "new_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        }
+      },
+      {
+        "name": "u-last-output-shift",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 37,
+          "sha256": "002f4349abd69cbbbeb5afe1b82e29c02f9708ed7b38a6de86159a834907d1f5",
+          "git_blob": "00bd87cb0b89aaf524c8aaa6dc1cf429bdadf3c5"
+        },
+        "new_identity": {
+          "bytes": 37,
+          "sha256": "7bce8980d45792d16496f9fccd028fe6b52beabbc453a029047fa9dc405d9697",
+          "git_blob": "5ae493ef577c405895cfc717f196b0fde95a3f27"
+        }
+      },
+      {
+        "name": "u-at-least-one-digit",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 29,
+          "sha256": "7c87174ed60c6f1287537e51bc24bca7f3125013ca5a94471b1799670caab854",
+          "git_blob": "b401e26ee5b892e86a2bc66f878de519259abe1c"
+        },
+        "new_identity": {
+          "bytes": 29,
+          "sha256": "6256c0c002034eba6bf869f8b3d6f31b42e43d1b6f4b96dafae9e5397024218c",
+          "git_blob": "edc6fbd36c02ae632540d13dd7c89c3882c1d39e"
+        }
+      },
+      {
+        "name": "u-narrow-range-before-tail",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 49,
+          "sha256": "35b50402ccacf78f8884ea686c60862fdcd46b67f61f8da0427b8ef44bf93a49",
+          "git_blob": "27036cc1275d46e816fc3fbfa4907468ecb905df"
+        },
+        "new_identity": {
+          "bytes": 107,
+          "sha256": "a8bb1eca70b658e6c58b87c6ae142c5824e7fa6435c6eae259c9d5b97ea34933",
+          "git_blob": "2098b10391543a79cce3f1b29c4909a7998fd45f"
+        }
+      },
+      {
+        "name": "s-output-shape",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 36,
+          "sha256": "18a75238715baec9330d593dc06a2ea153a8e4ccada90229cd74bcd43f8f9592",
+          "git_blob": "b9195dfb4114b5eba1d8589bbecf825818db9619"
+        },
+        "new_identity": {
+          "bytes": 36,
+          "sha256": "6d05bd81740761f254ec4cb1c21a61852b8e54e20ac769c537bf91a139083b94",
+          "git_blob": "2b26a518305f777376470edbec4469e4cd49c0e9"
+        }
+      },
+      {
+        "name": "s-capture-limit",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 41,
+          "sha256": "94b0ea62bf7988881536e89bd675513a21a9ae5d1a163a48941470b4118beaee",
+          "git_blob": "67ef3328cbc6abc1d44fc22f8cf45464047d6444"
+        },
+        "new_identity": {
+          "bytes": 41,
+          "sha256": "b6f8071fdf6d84d41a58699d7a552c8b678e7038dcece67cced72e1b14728bbd",
+          "git_blob": "d8425954382156a7e2dcc9468a4cbbaf2304fb1e"
+        }
+      },
+      {
+        "name": "s-raw-base-normalization",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 42,
+          "sha256": "a5ba290cddf007cbbfcebb192e8090e5b9e56464dce55487503c9cc1e49f1e5d",
+          "git_blob": "a456d761c464e5f038ed3ead435caebb77f1e984"
+        },
+        "new_identity": {
+          "bytes": 52,
+          "sha256": "5da188b13aa2d54abbc09fa87b08d4d47b8520f02bf5142764b86621e16ac50d",
+          "git_blob": "5c4eb59adf792be56301b33ef008743f5c5004e3"
+        }
+      },
+      {
+        "name": "s-sixteen-admitted",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 37,
+          "sha256": "a3c3995641b841847d415fe2b3b7118d377d44d8ea22b6b0c0a5a67b34c063b3",
+          "git_blob": "959eaa4687e202df34bdce28726c4f040bb7b7ba"
+        },
+        "new_identity": {
+          "bytes": 37,
+          "sha256": "002022f71451fc6c7803fea1c0372d6b91723bef8d76962a1439d363654cf366",
+          "git_blob": "0de9333ad411288435a60c024f1e3ab62b8039b7"
+        }
+      },
+      {
+        "name": "s-base-one-digit-bound",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 29,
+          "sha256": "365afd65fea009029b0565cb6fee0e419215444ebd1978bd999d8a2af8d3836d",
+          "git_blob": "d4b51ac9a14bc3c3d90363e054a97ad226ea117a"
+        },
+        "new_identity": {
+          "bytes": 29,
+          "sha256": "5795d766dae2b2e8594021fb63f73f7a89a8d083ee4b2591660df41aee9875b6",
+          "git_blob": "cc5f887398d8055d72d196ee82ac979043c39138"
+        }
+      },
+      {
+        "name": "s-checked-multiply",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 36,
+          "sha256": "fac01cf80ada95713e434d026818700f87cae9bad96eb8d881c7522ed53b4cea",
+          "git_blob": "04cf547c7d7b3b7cdd8d6c7da224003711a8a086"
+        },
+        "new_identity": {
+          "bytes": 27,
+          "sha256": "13d7ef54d208ae532636f08489b7f870c37cbe5ef4564e5608ec9e56e3d68d50",
+          "git_blob": "18107d31f11a0adcb904c42e1cf58ddee05e77be"
+        }
+      },
+      {
+        "name": "s-checked-add",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 29,
+          "sha256": "b2514a7908eb8a0b6427deee32bc917f111c61ce3780d45f024e613cad030bf7",
+          "git_blob": "98358d6ae2ccf948a94ef9af8a6338567d4afd23"
+        },
+        "new_identity": {
+          "bytes": 33,
+          "sha256": "6e40ea153f836b4070aa3581939ed67689b458f1d46f07f26fcacb1978544cc3",
+          "git_blob": "d5f2ee280a191b60a0c9c3b9f7236fb58323432d"
+        }
+      },
+      {
+        "name": "s-sticky-overflow-before-tail",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 86,
+          "sha256": "8e58eb16997665b9541d8f430448f968c60ebd7a9f6a454d0165248902672ff0",
+          "git_blob": "977d1153a3dc3e74f6abf4855044d86c2e958f61"
+        },
+        "new_identity": {
+          "bytes": 88,
+          "sha256": "e82de4ed07cab7d7b56e79a7be284f27fbbb7f0f3f01e744b43187c1d7b69889",
+          "git_blob": "3c196fc459579be5a6f36df615a2e3923e1915ab"
+        }
+      },
+      {
+        "name": "s-private-saturation",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 55,
+          "sha256": "6695375df1c46f0e51a3fe2ece46c556695b2277306cf14eecee192a686fad0d",
+          "git_blob": "20db26f5d1643277ab92d3c742c0d1052c54f69b"
+        },
+        "new_identity": {
+          "bytes": 36,
+          "sha256": "3350185ff4b9ee4dbb8d73b3dbe69a41115b7104f1fc582f7216ad67a5b0627b",
+          "git_blob": "bcff4add5ae29ca7658d7219caf49b0dd4b3b49d"
+        }
+      },
+      {
+        "name": "s-range-errno",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 56,
+          "sha256": "b2a9c8d390f98342125444c9fb85694574ea18e5c343c19624000093b933698b",
+          "git_blob": "bc5bdfa47334838e5ff278c442c79ede77f97888"
+        },
+        "new_identity": {
+          "bytes": 56,
+          "sha256": "f3289731dde69a39209e51afe49739cf48b37b92861cc3b5a8df014d9b95d810",
+          "git_blob": "3dd5468834329168d05f25d1772a982b53198b82"
+        }
+      },
+      {
+        "name": "s-overflow-before-tail",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 31,
+          "sha256": "3812a2c30fe5b89a5f71d8dcf727797961d1fc7176f510cb981be479bef7eb77",
+          "git_blob": "e29d2e999f5a071f30dd98bdf5c52730c06482b5"
+        },
+        "new_identity": {
+          "bytes": 27,
+          "sha256": "df183a15e4a4440284d05aadabc9208e457f00f98468aec428428ee421a120d1",
+          "git_blob": "ec115bee3cde18093e0039bed80d2e28e15d8801"
+        }
+      },
+      {
+        "name": "s-single-newline",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 37,
+          "sha256": "66ea51cdcf83bf34a0e433c741a164dc7421403513427b560496b93868a38a0d",
+          "git_blob": "3f4ea682bc5e806bb18a27094895e9ceca062694"
+        },
+        "new_identity": {
+          "bytes": 37,
+          "sha256": "42f5cebd79acb36ae9479f66e57598cc3858d1acdaec59550bd734cefcded776",
+          "git_blob": "798a0b0d614857dbd95b9c67dd67ef9a9e834d81"
+        }
+      },
+      {
+        "name": "s-reject-trailing-junk",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 27,
+          "sha256": "9cb092ece95c4a13833327789b91bad69ea11c41df25e96ea7dd8cfc746a7827",
+          "git_blob": "e7e3e024599180a3bb148f480497105702737ff0"
+        },
+        "new_identity": {
+          "bytes": 27,
+          "sha256": "29675918871c39b3520c1f2e9cd2e5a16f2372df78f44554c61ed920c7067a9c",
+          "git_blob": "d1edee08ece897626648e71ccd4a8bd23cf7a529"
+        }
+      },
+      {
+        "name": "s-last-output-byte",
+        "allowed": true,
+        "empty": true,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 54,
+          "sha256": "3971aa393324418ff0c97fd83dc9b2431a33fd76431da8c7c180a057b7fcfd56",
+          "git_blob": "bd73ce85ffbc54754f8890f752a85d1df1a0dc6c"
+        },
+        "new_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        }
+      },
+      {
+        "name": "s-last-output-shift",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 37,
+          "sha256": "002f4349abd69cbbbeb5afe1b82e29c02f9708ed7b38a6de86159a834907d1f5",
+          "git_blob": "00bd87cb0b89aaf524c8aaa6dc1cf429bdadf3c5"
+        },
+        "new_identity": {
+          "bytes": 37,
+          "sha256": "7bce8980d45792d16496f9fccd028fe6b52beabbc453a029047fa9dc405d9697",
+          "git_blob": "5ae493ef577c405895cfc717f196b0fde95a3f27"
+        }
+      },
+      {
+        "name": "s-at-least-one-digit",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 29,
+          "sha256": "7c87174ed60c6f1287537e51bc24bca7f3125013ca5a94471b1799670caab854",
+          "git_blob": "b401e26ee5b892e86a2bc66f878de519259abe1c"
+        },
+        "new_identity": {
+          "bytes": 29,
+          "sha256": "6256c0c002034eba6bf869f8b3d6f31b42e43d1b6f4b96dafae9e5397024218c",
+          "git_blob": "edc6fbd36c02ae632540d13dd7c89c3882c1d39e"
+        }
+      },
+      {
+        "name": "s-narrow-range-before-tail",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 49,
+          "sha256": "35b50402ccacf78f8884ea686c60862fdcd46b67f61f8da0427b8ef44bf93a49",
+          "git_blob": "27036cc1275d46e816fc3fbfa4907468ecb905df"
+        },
+        "new_identity": {
+          "bytes": 107,
+          "sha256": "a8bb1eca70b658e6c58b87c6ae142c5824e7fa6435c6eae259c9d5b97ea34933",
+          "git_blob": "2098b10391543a79cce3f1b29c4909a7998fd45f"
+        }
+      },
+      {
+        "name": "u-max-inclusive",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 31,
+          "sha256": "17bfd3fc3c2c611284e4a0c83373871b65c03c6f8ae2ded4518482e83a475960",
+          "git_blob": "f803c7f9df1c2e66ee4d1d782b773ddbd3b4277e"
+        },
+        "new_identity": {
+          "bytes": 31,
+          "sha256": "88b50db257a3aaf943d91f7a04f7c2318eb450a5440bfdfcc27850a4e1586fad",
+          "git_blob": "75683bf7e3416e938bcedd21744759d15ebc8252"
+        }
+      },
+      {
+        "name": "u-range-not-truncation",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 44,
+          "sha256": "fe08989b27120f30076edf71f805ff045e6fe3a17ac6179b7530f9c965827ecc",
+          "git_blob": "5b9672b3f236d3a761981761f33110d60e95d04d"
+        },
+        "new_identity": {
+          "bytes": 44,
+          "sha256": "ed4f34ecec56676404ba0bb8ea154e5fa1f8fd4fe48f6b65aa090ee9c4ac53c6",
+          "git_blob": "76e3ddfa91e78a7c2392a8c545d8d626ca8283d7"
+        }
+      },
+      {
+        "name": "u-narrow-direction",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtouint_v1",
+        "old_identity": {
+          "bytes": 31,
+          "sha256": "17bfd3fc3c2c611284e4a0c83373871b65c03c6f8ae2ded4518482e83a475960",
+          "git_blob": "f803c7f9df1c2e66ee4d1d782b773ddbd3b4277e"
+        },
+        "new_identity": {
+          "bytes": 31,
+          "sha256": "74121428e6e91e4fcc75db2c097ccfbdbaacd7e56c627dc20eee5ed34d7bb4a5",
+          "git_blob": "cc1f9374044afd89e5bec6f9aafe07e4f598957e"
+        }
+      },
+      {
+        "name": "s-positive-max-inclusive",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 33,
+          "sha256": "8a044bc92c67e280f9736c71f0e03bf8eacb1382d9c914f852c9ba48e62e7b07",
+          "git_blob": "8ec87f56ed034a2247765489858cdfaa6b9c6f5a"
+        },
+        "new_identity": {
+          "bytes": 33,
+          "sha256": "ebc1b6a5cd568fb1526494f9ceb5bd78467d201ab5c609773bc2eacf09f3b5ef",
+          "git_blob": "e9a9a2e65143f1a787eab1ff8d02c5cbd1fc1331"
+        }
+      },
+      {
+        "name": "s-positive-narrow-limit",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 45,
+          "sha256": "0e20be1306d51fe1020115ab55f5a8d7d6394de445ffd8161d512959aa903a9f",
+          "git_blob": "9e24fd2fcbb7122539ecd6c9a42de60e02e0b17f"
+        },
+        "new_identity": {
+          "bytes": 45,
+          "sha256": "2d9578f5a8f4301d7ec6b0e88a82d69ce60beef0348fe3e9dda061d3880012ff",
+          "git_blob": "dc7695061a06b28b1f4593dfe2bcc4dfee797b8e"
+        }
+      },
+      {
+        "name": "s-negative-min-inclusive",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 33,
+          "sha256": "3022b0da8187eea9e306dbc31b413e2a140da5cfdaea1b8a15f1d0faf250691b",
+          "git_blob": "024c407adf5c5d7eabd6f56fa1b86cb20851eafb"
+        },
+        "new_identity": {
+          "bytes": 33,
+          "sha256": "f2a1b50463e77038f3cd2d703895677aeb6c1ffd1581df87daca8c23c3403f5b",
+          "git_blob": "4db17eb450c90e4906415a09c3c29371ba8b3d33"
+        }
+      },
+      {
+        "name": "s-negative-narrow-limit",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 45,
+          "sha256": "af63a5d70856cc1ebae77636c9a42183f0e070ebc0a396d52ff800667ec69735",
+          "git_blob": "7424c222645836c088497f2c6058c40041081b26"
+        },
+        "new_identity": {
+          "bytes": 45,
+          "sha256": "d30d8f1341a2e8f904796dea46722c5459f3f331243247f881df97db550265a6",
+          "git_blob": "3f3dcd3c503bc8ff21ee0d224352146dbd2595ea"
+        }
+      },
+      {
+        "name": "s-retained-positive64-check",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 52,
+          "sha256": "46c954ba68b27eb4f3df4a49458b2b1e67befdc98581e825c59e5aba74cbe267",
+          "git_blob": "5e0a7379a498052463776f9303b1c97e2228ae05"
+        },
+        "new_identity": {
+          "bytes": 34,
+          "sha256": "40dbe80178535dfe4ac21ae805919f505f630ded0960f80e05e61583eb05e433",
+          "git_blob": "873aa52a8025d103493f5269dbfbc52613aeab8c"
+        }
+      },
+      {
+        "name": "s-retained-negative64-check",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 52,
+          "sha256": "d0a188ce301ea05b05b1081a4f0dbe050f08aa7f19bece9f1d3b0d0faec08922",
+          "git_blob": "dc3ec811123de84aee3596eb576a431868c749a3"
+        },
+        "new_identity": {
+          "bytes": 34,
+          "sha256": "7633889d442f77672b0e0e34fb8062d47321482573a9b6be74d1a3431ac3026e",
+          "git_blob": "88efe9e1a7df887a4c70b69b6e94dcd3b41c8866"
+        }
+      },
+      {
+        "name": "s-negative-classification",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 35,
+          "sha256": "a7282764233038ca22065616f7d6781eec9a9c1f548df1140855b8e27aa3a683",
+          "git_blob": "9ee975ff89b9ca2cbe736f6e5e960bf9e76ad991"
+        },
+        "new_identity": {
+          "bytes": 35,
+          "sha256": "e950b70b10d507d654c09b5ffd1e1f3274b8c0b49dd4e945533b2dbde8ba7172",
+          "git_blob": "3755b20d17730c3f716778cd09a47ad1644ec848"
+        }
+      },
+      {
+        "name": "s-negation",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 30,
+          "sha256": "0defbd9dcf9d16b179b6b3c7b5b7c5f66faf08ea0c161210cd8e41a87ff37544",
+          "git_blob": "51a2f8fa23cf879bdf36b61d59e3b3eb917a8142"
+        },
+        "new_identity": {
+          "bytes": 30,
+          "sha256": "b825df76d0f49fd564b3e361185cc50b039b483c47cc6355fa881c6dbf9d277f",
+          "git_blob": "a5211f60483e0542644b8d3de3547d73e3ba2712"
+        }
+      },
+      {
+        "name": "s-negative-zero",
+        "allowed": true,
+        "empty": false,
+        "function": "native_linux_kstrtoint_v1",
+        "old_identity": {
+          "bytes": 47,
+          "sha256": "297853a0e5f13fd140ea43dd29c1be94a1168e45e996a41bd2d8c775894ef318",
+          "git_blob": "8d006a2c8556e0388884c76a9597537eb31292cc"
+        },
+        "new_identity": {
+          "bytes": 82,
+          "sha256": "9b5112406f2a63abcfce39f3a96611046e1034b0b513458d6fd2f5e6f5c73b62",
+          "git_blob": "cbff4d3f8c452ef8a05b626c027429be6ec81d95"
+        }
+      },
+      {
+        "name": "u-plus-sign",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_unsigned_radix",
+        "old_identity": {
+          "bytes": 41,
+          "sha256": "5a4dc3a58c82825b180801f65f61402a968a423711fef4df20b92475cdb6b064",
+          "git_blob": "4eadcc640d0999ac7e401f6392cc601efd8bf103"
+        },
+        "new_identity": {
+          "bytes": 41,
+          "sha256": "05e8bce93180cffd52e0b7c4fab37378a21906683ea6d0400e9bc5b7c89f4091",
+          "git_blob": "05f8dfe241c5ea4df36a32f0c7bc2e790015345a"
+        }
+      },
+      {
+        "name": "u-hex-autodetect",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_unsigned_radix",
+        "old_identity": {
+          "bytes": 31,
+          "sha256": "6ccbeb7e98d895c5dabea3ac856c94d676d5d2a7dc5394fbc7193b8343186b54",
+          "git_blob": "e917b8a9b6810782d3d8ff5b83bb5300ddbf44fb"
+        },
+        "new_identity": {
+          "bytes": 31,
+          "sha256": "315548cb28a5c930fd4d25caace1c051769bad953512598a0584cea83af60041",
+          "git_blob": "6b756b461b6447294f4e5a7f168b1ff551e195fb"
+        }
+      },
+      {
+        "name": "u-octal-autodetect",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_unsigned_radix",
+        "old_identity": {
+          "bytes": 33,
+          "sha256": "d448c276fd057380dc884c2d8d2c367010991c0527ca0b297022dd45b8d85ef4",
+          "git_blob": "bb86b5d32825da7fcc1e3f38874cf32367456b52"
+        },
+        "new_identity": {
+          "bytes": 34,
+          "sha256": "c50b5fb906a67ae0b3c230666e097d6c36c4dc1a275b6601362abc8c6aa9f29b",
+          "git_blob": "cf984f3fb44bb42623c33d739beb9f84d07389de"
+        }
+      },
+      {
+        "name": "u-hex-prefix-extent",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_unsigned_radix",
+        "old_identity": {
+          "bytes": 32,
+          "sha256": "a57c5daab5a406699434a8b86b4fe54bc1458f220af59ad3e3a36f00572cd394",
+          "git_blob": "bf43cae820b66eba224907ab68f007c955e0f10d"
+        },
+        "new_identity": {
+          "bytes": 32,
+          "sha256": "010e486945c8c7d212541dcf878ff50ae758470d0664628b4f95beacd4375420",
+          "git_blob": "3f065c53ed793e5479e33dcba7d9b347fd7012e1"
+        }
+      },
+      {
+        "name": "u-second-sign-not-skipped",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_unsigned_radix",
+        "old_identity": {
+          "bytes": 34,
+          "sha256": "6c82a3974e72fa89a4967f5a151522a78cfb2fac18cbc9dd51f5cad2ca26464c",
+          "git_blob": "7693e2a5d939f771865bb1c357ef400ed4789032"
+        },
+        "new_identity": {
+          "bytes": 34,
+          "sha256": "58ce178b84d1fd86ad384fc4e86e4ceb1aeff23aefcd0556906c3699bd8be714",
+          "git_blob": "70a2aff9ca66a7d5e9d32a98811457b92a659afb"
+        }
+      },
+      {
+        "name": "s-plus-sign",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_signed_radix",
+        "old_identity": {
+          "bytes": 41,
+          "sha256": "5a4dc3a58c82825b180801f65f61402a968a423711fef4df20b92475cdb6b064",
+          "git_blob": "4eadcc640d0999ac7e401f6392cc601efd8bf103"
+        },
+        "new_identity": {
+          "bytes": 41,
+          "sha256": "05e8bce93180cffd52e0b7c4fab37378a21906683ea6d0400e9bc5b7c89f4091",
+          "git_blob": "05f8dfe241c5ea4df36a32f0c7bc2e790015345a"
+        }
+      },
+      {
+        "name": "s-hex-autodetect",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_signed_radix",
+        "old_identity": {
+          "bytes": 31,
+          "sha256": "6ccbeb7e98d895c5dabea3ac856c94d676d5d2a7dc5394fbc7193b8343186b54",
+          "git_blob": "e917b8a9b6810782d3d8ff5b83bb5300ddbf44fb"
+        },
+        "new_identity": {
+          "bytes": 31,
+          "sha256": "315548cb28a5c930fd4d25caace1c051769bad953512598a0584cea83af60041",
+          "git_blob": "6b756b461b6447294f4e5a7f168b1ff551e195fb"
+        }
+      },
+      {
+        "name": "s-octal-autodetect",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_signed_radix",
+        "old_identity": {
+          "bytes": 33,
+          "sha256": "d448c276fd057380dc884c2d8d2c367010991c0527ca0b297022dd45b8d85ef4",
+          "git_blob": "bb86b5d32825da7fcc1e3f38874cf32367456b52"
+        },
+        "new_identity": {
+          "bytes": 34,
+          "sha256": "c50b5fb906a67ae0b3c230666e097d6c36c4dc1a275b6601362abc8c6aa9f29b",
+          "git_blob": "cf984f3fb44bb42623c33d739beb9f84d07389de"
+        }
+      },
+      {
+        "name": "s-hex-prefix-extent",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_signed_radix",
+        "old_identity": {
+          "bytes": 32,
+          "sha256": "a57c5daab5a406699434a8b86b4fe54bc1458f220af59ad3e3a36f00572cd394",
+          "git_blob": "bf43cae820b66eba224907ab68f007c955e0f10d"
+        },
+        "new_identity": {
+          "bytes": 32,
+          "sha256": "010e486945c8c7d212541dcf878ff50ae758470d0664628b4f95beacd4375420",
+          "git_blob": "3f065c53ed793e5479e33dcba7d9b347fd7012e1"
+        }
+      },
+      {
+        "name": "s-second-sign-not-skipped",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_signed_radix",
+        "old_identity": {
+          "bytes": 34,
+          "sha256": "6c82a3974e72fa89a4967f5a151522a78cfb2fac18cbc9dd51f5cad2ca26464c",
+          "git_blob": "7693e2a5d939f771865bb1c357ef400ed4789032"
+        },
+        "new_identity": {
+          "bytes": 34,
+          "sha256": "58ce178b84d1fd86ad384fc4e86e4ceb1aeff23aefcd0556906c3699bd8be714",
+          "git_blob": "70a2aff9ca66a7d5e9d32a98811457b92a659afb"
+        }
+      },
+      {
+        "name": "s-minus-grammar",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_signed_radix",
+        "old_identity": {
+          "bytes": 35,
+          "sha256": "669f02a342fe92f319eaa937aca87a844745af43ed7eb60c570909eea6cb4a6c",
+          "git_blob": "cb17aceed7bd0071fd8868cddd1bd135cf86f8b8"
+        },
+        "new_identity": {
+          "bytes": 35,
+          "sha256": "78e5d6ac5aafdc7ca55496d2b9d603913f6a3b955aa247f90acef31aac18758b",
+          "git_blob": "969977be8e954283610760913eb9147f1bc60156"
+        }
+      },
+      {
+        "name": "shared-decimal-nine",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_digit",
+        "old_identity": {
+          "bytes": 41,
+          "sha256": "1c75e719923336b4f0986509f108ca3a185534cba707200c2fea806a1b72d4e8",
+          "git_blob": "71e7df35b46b613f9353fc19f3b5c034bfb0b240"
+        },
+        "new_identity": {
+          "bytes": 41,
+          "sha256": "9a43d7a0e7b36e8a1345c983aa42d4be0d5f2e2c53b07c69be29ec7ac2c2aaa2",
+          "git_blob": "e360a0f1989eedcd07d85695519311277f607265"
+        }
+      },
+      {
+        "name": "shared-hex-f",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_digit",
+        "old_identity": {
+          "bytes": 36,
+          "sha256": "ef3a7fc150d745041d23c386300131854bf758266e2dca06cc3f86c1934e7b0a",
+          "git_blob": "0dedd21e67084fa60cd3a9a2c91c7c5096f44ae2"
+        },
+        "new_identity": {
+          "bytes": 36,
+          "sha256": "042ec0bf70bd75be773746e6a26599de90281d827bc11ecf90f38fd81941948e",
+          "git_blob": "eb941785eebb7cacb74382b65b8a6c44d8aefc06"
+        }
+      },
+      {
+        "name": "shared-ascii-case",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_digit",
+        "old_identity": {
+          "bytes": 40,
+          "sha256": "2195b62c9a460bbbeccc1167f75906e96d13b8ac5ca17cdaf77494e671666bcb",
+          "git_blob": "5040652eb5f86ab612cb3ee9564d786800f493ad"
+        },
+        "new_identity": {
+          "bytes": 39,
+          "sha256": "2c5233176ce99eeeed2a03f18b23c8cf91aeed9ab2fc77a5b3dc88011f9f3cad",
+          "git_blob": "867b91ffd0110a2a5f44299a1255bba7de64d262"
+        }
+      },
+      {
+        "name": "shared-first-nul",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_nul",
+        "old_identity": {
+          "bytes": 33,
+          "sha256": "c756685bfca1c110697b52226a3918fcf669f5a0e79ae30aa6558352cc1e7365",
+          "git_blob": "ddd0601d38566a00d45f70a75c73f0b4f5dc7b1c"
+        },
+        "new_identity": {
+          "bytes": 35,
+          "sha256": "dc64b7869b6aba0fc2a64d6f676294a9f16a7ef3fe2f0ce7c5d0cbb4229f0867",
+          "git_blob": "22c7548d3835d6e74d2c46781c664f4a9edfc4f6"
+        }
+      },
+      {
+        "name": "shared-scan-bound",
+        "allowed": true,
+        "empty": false,
+        "function": "kstrto32_v1_nul",
+        "old_identity": {
+          "bytes": 30,
+          "sha256": "6d32f8085ab187a2e5265ea3b68e118cfa6d9570cd7936187c9d44b505735483",
+          "git_blob": "8c59e4d7227b71f5be82c25a4e24118d266870e0"
+        },
+        "new_identity": {
+          "bytes": 30,
+          "sha256": "c4eff376c4fa236b22c4b25c8d3cc467a6d13f65e635fc9d23418ac49405f1be",
+          "git_blob": "8c8b08afda6b7faf9b06087c21bbd13b42df5551"
+        }
+      }
+    ],
+    "negative_cases": [
+      {
+        "index": 0,
+        "name": "other",
+        "function": "native_linux_kstrtouint_v1",
+        "old": "  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\n",
+        "new": "",
+        "allowed": false
+      },
+      {
+        "index": 1,
+        "name": "u-last-output-byte",
+        "function": "native_linux_kstrtoint_v1",
+        "old": "  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\n",
+        "new": "",
+        "allowed": false
+      },
+      {
+        "index": 2,
+        "name": "u-last-output-byte",
+        "function": "native_linux_kstrtouint_v1",
+        "old": "  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)",
+        "new": "",
+        "allowed": false
+      },
+      {
+        "index": 3,
+        "name": "u-last-output-byte",
+        "function": "native_linux_kstrtouint_v1",
+        "old": "  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\n",
+        "new": false,
+        "allowed": false
+      },
+      {
+        "index": 4,
+        "name": "u-last-output-byte",
+        "function": "native_linux_kstrtouint_v1",
+        "old": "  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\n",
+        "new": null,
+        "allowed": false
+      },
+      {
+        "index": 5,
+        "name": "u-last-output-byte",
+        "function": "native_linux_kstrtouint_v1",
+        "old": "",
+        "new": "",
+        "allowed": false
+      },
+      {
+        "index": 6,
+        "name": "u-output-shape",
+        "function": "native_linux_kstrtouint_v1",
+        "old": "compare.eq(output_size,output_exact)",
+        "new": "",
+        "allowed": false
+      }
+    ]
+  },
+  "r2_payload_and_request": {
+    "checks": {
+      "seven_exact": true,
+      "core_bundle_whole_unchanged": true,
+      "all32_selection_pins_unchanged": true,
+      "all22_method_names_unchanged": true,
+      "all_bound_counts_unchanged": true,
+      "planned_manifest_reconstructed": true,
+      "manifest_hash_request": true,
+      "bootstrap_code_exact": true,
+      "prep_standalone_exact": true,
+      "source_standalone_exact": true,
+      "bounded_stdin": true,
+      "new_base": true,
+      "new_task_bound_paths": true
+    },
+    "inline": [
+      {
+        "name": "prepare.py",
+        "bytes": 34596,
+        "sha256": "e83bfde27327c0f0f036052bb3395128e2c2ece92c1ad1f41716ec79a5a36c4b",
+        "git_blob": "09d2f5361bff522a3f6933b10a6b559aa4b56818",
+        "mode": 420,
+        "pin_matches": true,
+        "bootstrap_pin_matches": true
+      },
+      {
+        "name": "source-audit.py",
+        "bytes": 19762,
+        "sha256": "40d2ea5401fb05cc2d87bb5168481e8c9d53c39dd8ebd5a17c0c56b161dfa9a7",
+        "git_blob": "d7c1b9eb3386c1f2c17d987194026d716f1ae002",
+        "mode": 420,
+        "pin_matches": true,
+        "bootstrap_pin_matches": true
+      },
+      {
+        "name": "selection.json",
+        "bytes": 22357,
+        "sha256": "c6a34ed006ff8fa881a6d072fa7b387c180b56779ee8a6fd4d1f28e237d78db5",
+        "git_blob": "fd0f3dc3b825b8f4a688fde2f74377ce9e162537",
+        "mode": 420,
+        "pin_matches": true,
+        "bootstrap_pin_matches": true
+      },
+      {
+        "name": "source-bundle.json",
+        "bytes": 496575,
+        "sha256": "d0bd34013f653994af3821a57249d86be3ad34f63328d1360930b5f50eedc83d",
+        "git_blob": "1064a5eb2e40f5ffec740aad7a78d080132ddc25",
+        "mode": 420,
+        "pin_matches": true,
+        "bootstrap_pin_matches": true
+      },
+      {
+        "name": "drivers-whole-inverse.json",
+        "bytes": 54394,
+        "sha256": "aa7348c70db0d3eff5ce7c343d73848fc30fa7064a01e0c97ea1b924bd89a8d7",
+        "git_blob": "d44813dd8967c162973dbee96df11807489bec55",
+        "mode": 420,
+        "pin_matches": true,
+        "bootstrap_pin_matches": true
+      },
+      {
+        "name": "parent-prepare.py",
+        "bytes": 25775,
+        "sha256": "a98e37b84387e004f27d4f6f9830c5109a13040956854dd6da15796855d66cf3",
+        "git_blob": "461b29fbd8e8c0526e818218c31c5c1312e6c2f5",
+        "mode": 420,
+        "pin_matches": true,
+        "bootstrap_pin_matches": true
+      },
+      {
+        "name": "parent-source-audit.py",
+        "bytes": 19760,
+        "sha256": "4d438c51d8e03fcfb58bbad49ca10a510c51c56e423fc7b50ef0430326cf3611",
+        "git_blob": "2ab38dd1d6f1383961344ecc359ad99f24224f35",
+        "mode": 420,
+        "pin_matches": true,
+        "bootstrap_pin_matches": true
+      }
+    ],
+    "stdin": {
+      "bytes": 735879,
+      "sha256": "8d760680e779a5cef9240039f3268dab15de688c133252d813241d413680ab27",
+      "git_blob": "7e8effc178cd4d09eaa2c9b0d4db872a1dc190f5"
+    },
+    "manifest": {
+      "bytes": 8402,
+      "sha256": "4251851869c80be596e064ddbfc431d68fd021a9d14cb11ed38b21f32c62c1f1",
+      "git_blob": "65217dce50cec95c31686bff88abda5e9b4247cb"
+    }
+  },
+  "r2_core_bundle_whole_unchanged": true,
+  "r2_controls_whole_unchanged": "7c35df55f0b886b16dbb4799a3b1ff93e1486e4c",
+  "reader_diagnostics": [
+    {
+      "kind": "LOCAL_READ_ONLY_INDEX_ERROR",
+      "prior": "Compared manifest SHA to args[8], the literal --inputs-sha256 flag, rather than its following value.",
+      "actual_index": 9,
+      "corrected": "Use the position of --inputs-sha256 plus one. No project or host execution; no source defect."
+    },
+    {
+      "kind": "LOCAL_READ_ONLY_CENSUS_TYPE_LIST_OMISSION",
+      "prior": "Initial text-only SSA census listed u64/usize/bool/views but omitted u8, yielding 584.",
+      "corrected": "General typed definition reader includes all 11 u8 definitions, yielding 595 and no duplicates. Complete source remains unchanged; no project execution."
+    }
+  ],
+  "actual_execution": {
+    "host_processes": 0,
+    "project_imports": 0,
+    "project_calls": 0,
+    "source_tests": 0,
+    "model_calls": 0,
+    "typed_interpreter_calls": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "gate": 0,
+    "subject_loads": 0,
+    "subject_calls": 0,
+    "guest": 0,
+    "workflow_actions": 0,
+    "main_writes": 0
+  },
+  "not_claimed": [
+    "No new source22 PASS exists from this peer.",
+    "No native build, stack admission, linked metadata, loader or machine-call qualification.",
+    "No semantic whole-kernel include/Kconfig closure.",
+    "No authorization for this reviewer to start either phase."
+  ]
+}
