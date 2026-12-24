@@ -8,6 +8,7 @@ upstream Kconfig anew or certify all architectural configuration possibilities.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 from pathlib import Path, PurePosixPath
 import sys
@@ -24,10 +25,22 @@ def lexical_name(path: str) -> bool:
 
 def read_evidence(directory: Path) -> dict[str, bytes]:
     manifest=json.loads((directory/'member-sha256.json').read_bytes())
-    archive=directory/'evidence.tar.xz'
-    if fixed.digest(archive.read_bytes()) != manifest['archive_sha256']:
+    if 'parts' in manifest:
+        parts=[]
+        for row in manifest['parts']:
+            name=row['path']
+            if PurePosixPath(name).name != name:
+                raise ValueError('invalid evidence part name')
+            raw=(directory/name).read_bytes()
+            if len(raw)!=row['bytes'] or fixed.digest(raw)!=row['sha256']:
+                raise ValueError('evidence archive part mismatch')
+            parts.append(raw)
+        archive=b''.join(parts)
+    else:
+        archive=(directory/'evidence.tar.xz').read_bytes()
+    if fixed.digest(archive) != manifest['archive_sha256']:
         raise ValueError('evidence archive digest mismatch')
-    with tarfile.open(archive,'r:xz') as t:
+    with tarfile.open(fileobj=io.BytesIO(archive),mode='r:xz') as t:
         members=t.getmembers()
         if len(members)>1000 or sum(m.size for m in members)>100*1024*1024:
             raise ValueError('evidence archive bounds')

@@ -25,6 +25,17 @@ ARCH = {
     'arm64': ('aarch64-linux-gnu-', 'aarch64-linux-gnu', 183, 2, 'CONFIG_ARM64', 'defconfig'),
     'riscv': ('riscv64-linux-gnu-', 'riscv64-linux-gnu', 243, 2, 'CONFIG_RISCV', 'defconfig'),
     'arm': ('arm-linux-gnueabihf-', 'arm-linux-gnueabihf', 40, 1, 'CONFIG_ARM', 'multi_v7_defconfig'),
+    'powerpc': ('powerpc64le-linux-gnu-', 'powerpc64le-linux-gnu', 21, 2, 'CONFIG_PPC', 'ppc64le_defconfig'),
+    's390': ('s390x-linux-gnu-', 's390x-linux-gnu', 22, 2, 'CONFIG_S390', 'defconfig'),
+    'mips': ('mips64el-linux-gnuabi64-', 'mips64el-linux-gnuabi64', 8, 2, 'CONFIG_MIPS', '32r2el_defconfig'),
+    'loongarch': ('loongarch64-linux-gnu-', 'loongarch64-linux-gnu', 258, 2, 'CONFIG_LOONGARCH', 'loongson64_defconfig'),
+}
+EARLIER_ARCHES = {'arm64', 'riscv', 'arm'}
+GENERATED_DEFCONFIGS = {
+    'powerpc': ('scripts/Makefile.defconf', 'arch/powerpc/configs/ppc64_defconfig',
+                'arch/powerpc/configs/le.config'),
+    'mips': ('arch/mips/configs/generic_defconfig', 'arch/mips/configs/generic/32r2.config',
+             'arch/mips/configs/generic/el.config', 'arch/mips/tools/generic-board-config.sh'),
 }
 CROSS_TOOLS = ('gcc', 'ld', 'as', 'ar', 'nm', 'objcopy', 'objdump', 'readelf', 'strip')
 PROBE_SOURCE = b'int hepta_kconfig_target_identity(void) { return 0; }\n'
@@ -78,6 +89,28 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool) 
         if big_endian:
             options = ['-mbig-endian']
             ldoptions = ['-EB']
+    elif arch == 'powerpc':
+        if bits not in (32, 64):
+            raise ValueError('unsupported PowerPC width')
+        expected_machine = 21 if bits == 64 else 20
+        options = [f'-m{bits}', '-mbig-endian' if big_endian else '-mlittle-endian']
+        emul = (f'elf{bits}ppc' if big_endian else f'elf{bits}lppc')
+        ldoptions = ['-m', emul]
+    elif arch == 's390':
+        if bits != 64 or not big_endian:
+            raise ValueError('s390x requires 64-bit big-endian')
+        options = ['-m64']
+        ldoptions = ['-m', 'elf64_s390']
+    elif arch == 'mips':
+        if bits not in (32, 64):
+            raise ValueError('unsupported MIPS width')
+        options = [f'-march=mips{bits}r2', f'-mabi={bits}', '-EB' if big_endian else '-EL', '-mno-abicalls']
+        ldoptions = ['-m', f'elf{bits}{"b" if big_endian else "l"}tsmip']
+    elif arch == 'loongarch':
+        if big_endian or bits not in (32, 64):
+            raise ValueError('unsupported LoongArch width/endian')
+        options = ['-mabi=lp64d'] if bits == 64 else ['-m32']
+        ldoptions = ['-m', f'elf{bits}loongarch']
     argv = [prefix + 'gcc', *options, '-ffreestanding', '-fno-pic', '-x', 'c', '-c', '-', '-o', 'probe.o']
     probe_run(argv, env, probe_dir, PROBE_SOURCE)
     compiled = (probe_dir / 'probe.o').read_bytes()
@@ -120,7 +153,7 @@ def cross_tools(arch: str, tool_path: str, env: dict, root: Path) -> dict:
             internals[tool] = fixed.digest(p.resolve().read_bytes())
         else:
             raise ValueError(f'cross GCC internal tool unavailable: {tool}')
-    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, False)
+    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, arch == 's390')
     return {'target_triple': got, 'prefix': prefix, 'tools': identities,
             'compiler_internal_sha256': internals, 'default_elf_probe': default_probe}
 
@@ -170,7 +203,17 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
         rv32, rv64 = dot.get('CONFIG_ARCH_RV32I') == 'y', dot.get('CONFIG_ARCH_RV64I') == 'y'
         if rv32 == rv64 or rv64 != (bits == 64) or (dot.get('CONFIG_32BIT') == 'y') != rv32:
             raise ValueError('RISC-V resolved ISA/width differs')
+    if arch == 'powerpc' and (dot.get('CONFIG_PPC64') == 'y') != (bits == 64):
+        raise ValueError('PowerPC resolved width inconsistent')
+    if arch in ('mips', 'loongarch') and (dot.get('CONFIG_32BIT') == 'y') != (bits == 32):
+        raise ValueError('resolved 32/64-bit width inconsistent')
+    if arch == 's390' and bits != 64:
+        raise ValueError('s390x width inconsistent')
     big = dot.get('CONFIG_CPU_BIG_ENDIAN') == 'y'
+    if arch == 's390' and not big:
+        raise ValueError('s390x endian inconsistent')
+    if arch in ('powerpc', 'mips') and (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big:
+        raise ValueError('resolved endian options inconsistent')
     lines = cmd.decode('utf-8', 'strict').splitlines()
     for key, value in [('ARCH', arch), ('CC', prefix+'gcc'), ('LD', prefix+'ld')]:
         if f'ifneq "$({key})" "{value}"' not in lines:
@@ -193,12 +236,51 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
             'resolved_map_sha256': fixed.digest(fixed.json_bytes(dot)), 'dependencies': rows, 'resolved_map': dot}
 
 
+def observed_defconfig_merges(arch: str, stdout: bytes, source: Path, tracked: dict) -> list[dict]:
+    """Read original merge_config.sh observed source fragments, not a guessed target file."""
+    if arch not in GENERATED_DEFCONFIGS:
+        return []
+    result = []
+    for line in stdout.decode('utf-8', 'strict').splitlines():
+        using = re.fullmatch(r'Using (.+) as base', line)
+        merging = re.fullmatch(r'Merging (.+)', line)
+        if not using and not merging:
+            continue
+        path = Path((using or merging).group(1))
+        if not path.is_absolute():
+            raise ValueError('nonabsolute observed original merge fragment')
+        try:
+            rel = path.relative_to(source).as_posix()
+        except ValueError:
+            # At this pin the MIPS board helper filters generated Using
+            # lines; all observed Using/Merging rows must be source inputs.
+            raise ValueError('observed original merge fragment escaped pinned source') from None
+        if not rel.startswith(f'arch/{arch}/configs/') or rel not in tracked:
+            raise ValueError('unexpected original generated defconfig source fragment')
+        entry = tracked[rel]
+        if entry[0] not in ('100644', '100755') or entry[1] != 'blob':
+            raise ValueError('generated defconfig fragment is not pinned regular source')
+        fixed.verify_file(source, rel, entry)
+        result.append({'role': 'base' if using else 'merge', 'path': rel, 'oid': entry[2]})
+    required = {p for p in GENERATED_DEFCONFIGS[arch] if p.startswith(f'arch/{arch}/configs/')}
+    if not required <= {r['path'] for r in result}:
+        raise ValueError('original generated defconfig fragments were not observed in merge output')
+    return result
+
+
 def run_make(source: Path, output: Path, arch: str, target: str, env: dict,
              logs: Path, timeout: int) -> dict:
     prefix = ARCH[arch][0]
-    argv = ['make', '-C', str(source), f'O={output}', f'ARCH={arch}', f'CROSS_COMPILE={prefix}',
-            f'CC={prefix}gcc', 'HOSTCC=gcc', *[f'{n.upper()}={prefix}{n}' for n in CROSS_TOOLS[1:] if n != 'as'],
-            'V=1', target]
+    if arch in EARLIER_ARCHES:
+        # Keep the exact already qualified ARM/RISC-V entrypoint unchanged.
+        argv = ['make', '-C', str(source), f'O={output}', f'ARCH={arch}', f'CROSS_COMPILE={prefix}',
+                f'CC={prefix}gcc', 'HOSTCC=gcc', *[f'{n.upper()}={prefix}{n}' for n in CROSS_TOOLS[1:] if n != 'as'],
+                'V=1', target]
+    else:
+        # Let original Kbuild derive target tools. For example, PowerPC may
+        # add --synthetic to NM; command-line NM must not suppress that.
+        argv = ['make', '-C', str(source), f'O={output}', f'ARCH={arch}', f'CROSS_COMPILE={prefix}',
+                'HOSTCC=gcc', 'V=1', target]
     with subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           stdin=subprocess.DEVNULL, start_new_session=True) as proc:
         try:
@@ -212,9 +294,19 @@ def run_make(source: Path, output: Path, arch: str, target: str, env: dict,
         if proc.returncode:
             raise ValueError(f'original cross Kbuild target failed: {arch}/{target}, see local log')
     if target == 'defconfig':
-        expected = f'--defconfig=arch/{arch}/configs/{ARCH[arch][5]} Kconfig'.encode()
-        if expected not in stdout:
-            raise ValueError('Kbuild defconfig did not invoke the original architecture definition')
+        if arch in GENERATED_DEFCONFIGS:
+            # The pinned Kbuild chooses a generated target, not a nonexistent
+            # arch/.../configs/<target> file. Keep the original merge path.
+            target_name = ARCH[arch][5].encode()
+            markers = [b'make -f '+str(source/'Makefile').encode()+b' '+target_name,
+                       b'scripts/kconfig/merge_config.sh', b'scripts/kconfig/conf  --olddefconfig Kconfig']
+            markers += [p.encode() for p in GENERATED_DEFCONFIGS[arch] if not p.endswith('Makefile.defconf')]
+            if any(marker not in stdout for marker in markers):
+                raise ValueError('Kbuild generated defconfig merge route not observed')
+        else:
+            expected = f'--defconfig=arch/{arch}/configs/{ARCH[arch][5]} Kconfig'.encode()
+            if expected not in stdout:
+                raise ValueError('Kbuild defconfig did not invoke the original architecture definition')
     return {'argv': [a.replace(str(source), '<LINUX>').replace(str(output), '<OUT>') for a in argv],
             'exit_code': proc.returncode, 'stdout_sha256': fixed.digest(stdout), 'stderr_sha256': fixed.digest(stderr),
             'stdout_bytes': len(stdout), 'stderr_bytes': len(stderr)}
@@ -235,9 +327,15 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
         raise ValueError('output must be a fresh separate directory')
     tracked, source_report = fixed.verify_source(source)
     rows = {r['path']: r['oid'] for r in source_report['rows']}
-    necessary = {f'arch/{arch}/Makefile', f'arch/{arch}/configs/{ARCH[arch][5]}'}
+    necessary = {f'arch/{arch}/Makefile'}
+    if arch in GENERATED_DEFCONFIGS:
+        necessary.update(GENERATED_DEFCONFIGS[arch])
+        if arch == 'mips':
+            necessary.update(p for p in tracked if p.startswith('arch/mips/configs/generic/board-') and p.endswith('.config'))
+    else:
+        necessary.add(f'arch/{arch}/configs/{ARCH[arch][5]}')
     if not necessary <= set(rows):
-        raise ValueError('selected target Kbuild source inputs not materialized')
+        raise ValueError('selected target Kbuild source inputs not materialized: ' + ', '.join(sorted(necessary-set(rows))))
     out.mkdir(parents=True)
     (out / 'home').mkdir()
     env, host_tools = fixed.build_env(tool_path, out / 'home', bison_data, python_path)
@@ -261,6 +359,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
             d.mkdir(parents=True)
         initial_env, cold_env = {**env, 'HOME': str(root / 'initial-home')}, {**env, 'HOME': str(root / 'cold-home')}
         commands = [run_make(source, initial, arch, profile, initial_env, root / 'logs', timeout)]
+        merges = observed_defconfig_merges(arch, (root/'logs'/f'{profile}.log').read_bytes().split(b'\n--- STDERR ---\n',1)[0], source, tracked) if profile == 'defconfig' else []
         conf = initial / 'scripts/kconfig/conf'
         original = (initial / '.config').read_bytes()
         commands.append(run_make(source, initial, arch, 'syncconfig', initial_env, root / 'logs', timeout))
@@ -291,6 +390,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
             oracle = {'collected': 21, 'passed': 21, 'command': oracle_run, 'conf_sha256': fixed.digest(conf.read_bytes())}
         results.append({'arch': arch, 'srcarch': arch, 'profile': profile, **summary,
                         'actual_target_elf_probe': actual_probe,
+                        'observed_original_defconfig_merges': merges,
                         'conf_sha256': fixed.digest(conf.read_bytes()),
                         'cold_conf_sha256': fixed.digest((cold / 'scripts/kconfig/conf').read_bytes()),
                         'cold_config_sha256': rebound['config_sha256'], 'cold_auto_conf_sha256': rebound['auto_conf_sha256'],
@@ -307,6 +407,9 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
               'source_materialized_sha256': source_report['materialized_sha256'],
               'materialized_leaves': source_report['materialized_leaves'],
               'kconfig_candidate_paths_materialized': source_report['kconfig_candidates'],
+              'original_defconfig_target': ARCH[arch][5],
+              'original_defconfig_generated_target': arch in GENERATED_DEFCONFIGS,
+              'original_defconfig_input_blobs': {p: rows[p] for p in sorted(necessary)},
               'host_tools': host_tools, 'target_toolchain': toolchain, 'upstream_testconfig': oracle, 'results': results,
               'limitations': ['Target ELF compilation/link only validates architecture/width/endian, not a Linux kernel build',
                               'Actual pinned Kconfig profiles, not all user options or HIA implementation',

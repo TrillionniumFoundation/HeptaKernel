@@ -4,7 +4,7 @@ This extends the bounded x86 `tools/linux_kconfig_evaluated.py` lane without
 changing it or its original evidence. `tools/linux_kconfig_evaluated_cross.py`
 uses the same pinned Linux commit/root tree and immutable materialized source
 verification, plus a real target compiler, assembler and linker. It does not
-use host GCC with a different `ARCH` label. The current supported requests are:
+use host GCC with a different `ARCH` label. The first cross checkpoint requests were (the later extended profiles are documented in `linux-kconfig-evaluated-cross2.md`):
 
 | `ARCH` | Required target GCC prefix/triple | Expected architecture symbol |
 |---|---|---|
