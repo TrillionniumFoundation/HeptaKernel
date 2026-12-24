@@ -41,6 +41,8 @@ ARCH = {
     'microblaze': ('microblazeel-buildroot-linux-gnu-', 'microblazeel-buildroot-linux-gnu', 189, 1, 'CONFIG_MICROBLAZE', 'mmu_defconfig'),
     'um': ('', 'x86_64-linux-gnu', 62, 2, 'CONFIG_UML', 'x86_64_defconfig'),
     'hexagon': ('', 'hexagon-linux-musl', 164, 1, 'CONFIG_HEXAGON', 'comet_defconfig'),
+    'csky': ('csky-linux-', 'csky-linux', 252, 1, 'CONFIG_CSKY', 'defconfig'),
+    'xtensa': ('xtensa-linux-', 'xtensa-linux', 94, 1, 'CONFIG_XTENSA', 'iss_defconfig'),
 }
 
 def source_arch(arch: str) -> str:
@@ -79,7 +81,7 @@ def target_names(arch: str) -> tuple[str, str]:
     return ('clang', 'ld.lld') if arch == 'hexagon' else (ARCH[arch][0]+'gcc', ARCH[arch][0]+'ld')
 
 
-def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, isa: str | None = None) -> dict:
+def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, isa: str | None = None, source: Path | None = None, assembler_cpu: str | None = None) -> dict:
     prefix, machine_name, expected_machine, _, _, _ = ARCH[arch]
     probe_dir = root / f'elf-{bits}-{"be" if big_endian else "le"}'
     probe_dir.mkdir()
@@ -198,6 +200,55 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, 
             (probe_dir/'requested-option.stderr').write_bytes(attempt.stderr)
         if qualification['exact_isa_match'] is False and attempt.returncode==0:
             raise ValueError('compiler accepted requested Hexagon ISA but reports another')
+    elif arch == 'csky':
+        if bits!=32 or big_endian:
+            raise ValueError('CSKY requires 32-bit little-endian target')
+        cpu = isa or 'ck807'
+        if cpu not in ('ck610','ck807','ck810','ck860'):
+            raise ValueError('unknown resolved CSKY CPU')
+        assembler_cpu=assembler_cpu or cpu
+        if re.fullmatch(cpu+r'f?v?t?',assembler_cpu) is None:
+            raise ValueError('invalid CSKY assembler CPU extension')
+        options=['-mcpu='+cpu,'-Wa,-mcpu='+assembler_cpu,'-mlittle-endian','-msoft-float','-mdiv']
+        if cpu!='ck610':
+            options.append('-mno-stack-size')
+        ldoptions=['-EL']
+        macros=probe_run([prefix+'gcc',*options,'-dM','-E','-x','c','-'],env,probe_dir,b'')
+        expected_abi='1' if cpu=='ck610' else '2'
+        if (f'#define __{cpu.upper()}__ 1'.encode() not in macros.splitlines() or
+            f'#define __CSKYABI__ {expected_abi}'.encode() not in macros.splitlines() or
+            b'#define __CSKYLE__ 1' not in macros.splitlines()):
+            raise ValueError('CSKY actual compiler CPU/ABI macro mismatch')
+        (probe_dir/'compiler-macros.txt').write_bytes(macros)
+        csky_cpu={'cpu':cpu,'assembler_cpu':assembler_cpu,'abi':expected_abi,'macros_sha256':fixed.digest(macros)}
+    elif arch == 'xtensa':
+        if bits!=32:
+            raise ValueError('Xtensa requires 32-bit target')
+        # Match the genuine compiler default endian and resolved core; never
+        # reconstruct an overlay from guessed macro values.
+        macros=probe_run([prefix+'gcc','-dM','-E','-x','c','-'],env,probe_dir,b'')
+        end=b'#define __XTENSA_EB__ 1' if big_endian else b'#define __XTENSA_EL__ 1'
+        if end not in macros.splitlines():
+            raise ValueError('Xtensa compiler default endian differs from profile')
+        (probe_dir/'compiler-macros.txt').write_bytes(macros)
+        xtensa_core={'compiler_macros_sha256':fixed.digest(macros),'resolved_variant':isa}
+        if isa is not None:
+            if source is None or re.fullmatch(r'[a-zA-Z0-9_]+',isa) is None:
+                raise ValueError('invalid resolved Xtensa core variant')
+            header=source/'arch/xtensa/variants'/isa/'include/variant/core.h'
+            raw=header.read_bytes()
+            comp=dict(re.findall(rb'^#define __XCHAL_([A-Z0-9_]+) ([0-9]+)$',macros,re.M))
+            kernel=dict(re.findall(rb'^#define\s+XCHAL_([A-Z0-9_]+)\s+([0-9]+)(?=\s|$)',raw,re.M))
+            overlap=sorted(set(comp)&set(kernel))
+            if len(overlap)<30 or not {b'NUM_AREGS',b'HAVE_MUL32',b'HAVE_BE',b'HAVE_WINDOWED'}<=set(overlap):
+                raise ValueError('insufficient overlapping Xtensa core features')
+            conflicts=[{'name':k.decode(),'kernel':kernel[k].decode(),'compiler':comp[k].decode()} for k in overlap if kernel[k]!=comp[k]]
+            xtensa_core.update(core_header_path=header.relative_to(source).as_posix(),
+                               core_header_blob=fixed.blob(raw),overlap_macro_count=len(overlap),
+                               compiler_numeric_macro_count=len(comp),kernel_numeric_macro_count=len(kernel),
+                               conflicts=conflicts,no_observed_conflicts=not conflicts,
+                               exact_core_match=False)
+            # A subset without conflict not sufficient to prove full overlay.
     elif arch == 'sh':
         if bits != 32:
             raise ValueError('SuperH requires 32-bit target')
@@ -226,6 +277,8 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, 
     return {'architecture': arch, 'dumpmachine': machine_name, 'bits': bits,
             **({'isa': isa} if arch == 'arc' else {}),
             **({'hexagon_isa_qualification': qualification} if arch == 'hexagon' else {}),
+            **({'csky_cpu_qualification':csky_cpu} if arch=='csky' else {}),
+            **({'xtensa_core_qualification':xtensa_core} if arch=='xtensa' else {}),
             'endian': 'big' if big_endian else 'little', 'elf_machine': expected_machine,
             'compile_argv': argv, 'link_argv': link, 'probe_source_sha256': fixed.digest(PROBE_SOURCE),
             'compiled_sha256': fixed.digest(compiled), 'linked_sha256': fixed.digest(linked)}
@@ -270,7 +323,7 @@ def cross_tools(arch: str, tool_path: str, env: dict, root: Path) -> dict:
             internals[tool] = fixed.digest(p.resolve().read_bytes())
         else:
             raise ValueError(f'cross GCC internal tool unavailable: {tool}')
-    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, arch in ('s390','sparc64','m68k','parisc','parisc64','openrisc'))
+    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, arch in ('s390','sparc64','m68k','parisc','parisc64','openrisc','xtensa'))
     return {'target_triple': got, 'prefix': prefix, 'tools': identities,
             'compiler_internal_sha256': internals, 'default_elf_probe': default_probe}
 
@@ -353,6 +406,23 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
         isa=dot.get('CONFIG_HEXAGON_ARCH_VERSION')
         if not isinstance(isa,str) or re.fullmatch(r'[0-9]+',isa) is None:
             raise ValueError('Hexagon ISA version missing')
+    if arch == 'csky':
+        cpus=[x for x in ('ck610','ck807','ck810','ck860') if dot.get('CONFIG_CPU_'+x.upper())=='y']
+        if bits!=32 or big or len(cpus)!=1:
+            raise ValueError('resolved CSKY CPU/width/endian differs')
+        isa=cpus[0]
+        assembler_cpu=isa+''.join(flag for key,flag in [('CONFIG_CPU_HAS_FPU','f'),('CONFIG_CPU_HAS_VDSP','v'),('CONFIG_CPU_HAS_TEE','t')] if dot.get(key)=='y')
+    if arch == 'xtensa':
+        variant=dot.get('CONFIG_XTENSA_VARIANT_NAME')
+        if bits!=32 or not isinstance(variant,str) or re.fullmatch(r'[a-zA-Z0-9_]+',variant) is None:
+            raise ValueError('resolved Xtensa variant differs')
+        isa=variant
+        core=f'arch/xtensa/variants/{isa}/include/variant/core.h'
+        if core not in tracked:
+            raise ValueError('Xtensa variant header not pinned')
+        fixed.verify_file(source,core,tracked[core])
+        if (dot.get('CONFIG_CPU_LITTLE_ENDIAN')=='y')==big:
+            raise ValueError('Xtensa endian options disagree')
     if arch == 'sh' and (bits != 32 or (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big):
         raise ValueError('resolved SuperH width/endian differs')
     if arch == 'arc':
@@ -388,6 +458,7 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
                        'parsed_include_files': len(rows)},
             'resolved_bits': bits, 'resolved_endian': 'big' if big else 'little',
             **({'resolved_isa': isa} if isa else {}),
+            **({'resolved_assembler_cpu':assembler_cpu} if arch=='csky' else {}),
             'config_sha256': fixed.digest(dotconfig), 'auto_conf_sha256': fixed.digest(autoconf),
             'dependency_cmd_sha256': fixed.digest(cmd), 'dependencies_sha256': fixed.digest(fixed.json_bytes(rows)),
             'resolved_map_sha256': fixed.digest(fixed.json_bytes(dot)), 'dependencies': rows, 'resolved_map': dot}
@@ -532,7 +603,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
         if (initial / '.config').read_bytes() != original:
             raise ValueError('syncconfig changed original .config')
         summary = check_profile(original, auto, cmd, arch, source, tracked)
-        actual_probe = target_probe(arch, env, root, summary['resolved_bits'], summary['resolved_endian'] == 'big', summary.get('resolved_isa'))
+        actual_probe = target_probe(arch, env, root, summary['resolved_bits'], summary['resolved_endian'] == 'big', summary.get('resolved_isa'),source,summary.get('resolved_assembler_cpu'))
         (cold / '.config').write_bytes(original)
         cold_commands = [run_make(source, cold, arch, 'olddefconfig', cold_env, root / 'cold-logs', timeout),
                          run_make(source, cold, arch, 'syncconfig', cold_env, root / 'cold-logs', timeout)]
@@ -565,8 +636,9 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
     if after['materialized_sha256'] != source_report['materialized_sha256']:
         raise ValueError('pinned source mutated during cross evaluation')
     mismatch=(arch=='hexagon' and any(not row['actual_target_elf_probe']['hexagon_isa_qualification']['exact_isa_match'] for row in results))
+    xtensa_hold=arch=='xtensa' and any(not row['actual_target_elf_probe']['xtensa_core_qualification']['exact_core_match'] for row in results)
     report = {'schema': 'heptakernel.linux-kconfig-evaluated-cross.v1', 'linux_commit': fixed.COMMIT,
-              'linux_root_tree': fixed.TREE, 'status': 'PARTIAL_EVALUATED_HEXAGON_FALLBACK_HOLD' if mismatch else 'PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES',
+              'linux_root_tree': fixed.TREE, 'status': 'PARTIAL_EVALUATED_HEXAGON_FALLBACK_HOLD' if mismatch else ('PARTIAL_EVALUATED_XTENSA_CORE_HOLD' if xtensa_hold else 'PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES'),
               'inventory_complete': False, 'full_rewrite_complete': False,
               'architecture_directory_covered': source_arch(arch), 'requested_arch': arch, 'profiles': profiles,
               'source_materialized_sha256': source_report['materialized_sha256'],
@@ -603,7 +675,7 @@ def main() -> int:
         return 1
     print(json.dumps({'status': report['status'], 'arch': a.arch, 'profiles': len(report['results']),
                       'original_tests_passed': report['upstream_testconfig']['passed']}))
-    return 2 if report['status']=='PARTIAL_EVALUATED_HEXAGON_FALLBACK_HOLD' else 0
+    return 2 if report['status'].endswith('_HOLD') else 0
 
 
 if __name__ == '__main__':

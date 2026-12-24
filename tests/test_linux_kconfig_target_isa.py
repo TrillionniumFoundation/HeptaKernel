@@ -87,4 +87,27 @@ class TargetISA(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'CC'):
                 cross.check_profile(cfg,cfg,cmd.replace(b'"clang"',b'"gcc"'),'hexagon',root,tracked)
 
+    def test_csky_exact_cpu_and_assembler_features(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'csky')
+            cfg=b'CONFIG_CSKY=y\nCONFIG_CPU_CK807=y\nCONFIG_CPU_HAS_FPU=y\n'
+            val=cross.check_profile(cfg,cfg,cmd,'csky',root,tracked)
+            self.assertEqual(val['resolved_isa'],'ck807');self.assertEqual(val['resolved_assembler_cpu'],'ck807f')
+            bad=cfg+b'CONFIG_CPU_CK810=y\n'
+            with self.assertRaisesRegex(ValueError,'CPU/width/endian'):
+                cross.check_profile(bad,bad,cmd,'csky',root,tracked)
+
+    def test_xtensa_decoded_variant_requires_pinned_physical_header(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'xtensa')
+            rel='arch/xtensa/variants/fsf/include/variant/core.h'
+            header=root/rel;header.parent.mkdir(parents=True);header.write_bytes(b'#define XCHAL_HAVE_MUL32 0\n')
+            tracked[rel]=('100644','blob',fixed.blob(header.read_bytes()))
+            cfg=b'CONFIG_XTENSA=y\nCONFIG_XTENSA_VARIANT_NAME="fsf"\nCONFIG_CPU_BIG_ENDIAN=y\n'
+            auto=b'CONFIG_XTENSA=y\nCONFIG_XTENSA_VARIANT_NAME=fsf\nCONFIG_CPU_BIG_ENDIAN=y\n'
+            val=cross.check_profile(cfg,auto,cmd,'xtensa',root,tracked)
+            self.assertEqual(val['resolved_isa'],'fsf')
+            header.write_bytes(b'#define XCHAL_HAVE_MUL32 1\n')
+            with self.assertRaises(ValueError):cross.check_profile(cfg,auto,cmd,'xtensa',root,tracked)
+
 if __name__=='__main__':unittest.main()
