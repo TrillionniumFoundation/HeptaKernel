@@ -1,0 +1,27 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_slow_is_prime_number32_v1,native_linux_slow_next_prime_number32_v1)
+import native_linux_slow_is_prime_number_v1(u64) -> (bool) effects(trap)
+fn native_linux_slow_is_prime_number32_v1(x:u32) -> (bool) effects(trap) entry(start)
+block start(x:u32)
+  wide:u64 = int.cast(x) {"mode":"wrap"}
+  r:bool = call(wide) {"function":"native_linux_slow_is_prime_number_v1"}
+  ret(r)
+end
+fn native_linux_slow_next_prime_number32_v1(x:u32) -> (u32) effects(trap) entry(start)
+block start(x:u32)
+  jump loop(x)
+block loop(lx:u32)
+  max:u32 = const() {"value":4294967295}
+  more:bool = compare.lt(lx,max)
+  branch more step(lx) sentinel(lx)
+block step(sx:u32)
+  one:u32 = const() {"value":1}
+  candidate:u32 = int.add.wrap(sx,one)
+  wide:u64 = int.cast(candidate) {"mode":"wrap"}
+  prime:bool = call(wide) {"function":"native_linux_slow_is_prime_number_v1"}
+  branch prime found(candidate) loop(candidate)
+block found(fx:u32)
+  ret(fx)
+block sentinel(rx:u32)
+  ret(rx)
+end
