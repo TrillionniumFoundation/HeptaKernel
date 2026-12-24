@@ -1,0 +1,11 @@
+# Copied x86 public termio/termios record values
+
+Five ordinary native x86-64 byte projections transform explicitly supplied records without opening a terminal, reading or modifying a device, invoking an ioctl, sending signals, permissions, IPC, accessing actual user addresses or dispatching system calls. Raw fields are never acted on. This does not implement TTY behavior or any settings change. Original weak conversion functions in `drivers/tty/tty_ioctl.c` are extracted verbatim with ordinary local copied byte memory; all actual TTY code is excluded.
+
+- termio ingest: `[18-byte old record][44-byte explicit caller-supplied prior record]` to 44-byte result. Original replaces low16 of each flag, preserves prior high16. c_line's original expression truncates to an unsigned byte; first eight control bytes copied, trailing eleven control bytes and both prior speeds preserved.
+- termio export: 44-byte copied record to 18-byte old record: low16 flags, c_line, first eight control bytes, final pad zero (original complete memset).
+- termios ingest: `[36-byte termios][44-byte explicit prior ktermios]` to 44 bytes, original prefix copy and unchanged last eight prior bytes.
+- termios export: 44 to 36 byte prefix.
+- termios2 copy: one 44→44 byte value export for both original directions, individually verified (intermediate original get result exact, then original put exact). No duplicate source for an identical contract.
+
+Exact malformed shapes return -EINVAL with no write; original user-memory fault behavior is not reproduced. Eight original Git blobs lock actual public structs/widths and x86 generic header selection. Real original LP64 C and actual i386 ELF32 C under fixed QEMU-user run O0/O2; no physical i386 claim. Two complete independent cold receipts agree SHA256 `1c2ec5afe0b90ace5e5b66c4026c268634c2bb18ba60cecda4ecf667403a4d7f`: 1,853 provided byte cases, 30 malformed shape no-write guards and three compiled, behaviorally rejected native HIA mutants (preserved high16, old output padding, retained prior speed bytes); original intentional wrong-output controls on both reference widths. `python tests/test_linux_termio_values_v1_native.py --help` gives reproducible inputs. No live TTY, ioctl or default dispatch changed.
