@@ -1,0 +1,29 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_gcd_u32_typed_v1,native_linux_lcm_u32_typed_v1,native_linux_lcm_not_zero_u32_typed_v1)
+import native_linux_gcd32_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_lcm32_linked_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_lcm_not_zero32_linked_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_gcd_u32_typed_v1(a:u32,b:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32)
+  aa:u64 = int.cast(a) {"mode":"wrap"}
+  bb:u64 = int.cast(b) {"mode":"wrap"}
+  r:u64 = call(aa,bb) {"function":"native_linux_gcd32_v1"}
+  out:u32 = int.cast(r) {"mode":"wrap"}
+  ret(out)
+end
+fn native_linux_lcm_u32_typed_v1(a:u32,b:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32)
+  aa:u64 = int.cast(a) {"mode":"wrap"}
+  bb:u64 = int.cast(b) {"mode":"wrap"}
+  r:u64 = call(aa,bb) {"function":"native_linux_lcm32_linked_v1"}
+  out:u32 = int.cast(r) {"mode":"wrap"}
+  ret(out)
+end
+fn native_linux_lcm_not_zero_u32_typed_v1(a:u32,b:u32) -> (u32) effects(trap) entry(start)
+block start(a:u32,b:u32)
+  aa:u64 = int.cast(a) {"mode":"wrap"}
+  bb:u64 = int.cast(b) {"mode":"wrap"}
+  r:u64 = call(aa,bb) {"function":"native_linux_lcm_not_zero32_linked_v1"}
+  out:u32 = int.cast(r) {"mode":"wrap"}
+  ret(out)
+end
