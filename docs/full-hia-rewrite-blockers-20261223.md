@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Ordinary kstrtoll native qualification: 102,112 calls and saved returns
+
+The [signed ordinary native campaign](../validation/native-linux-kstrtoll-v1-20261223/ordinary-native-r1/README.md) completed two HIA subject compilations, the original ordinary admission gate, and **102,112 native returns** from 12,764 cases at eight offsets. One sealed library load compared **18,345,960 bytes** across complete captured input, signed output and guard regions. Saved verification rechecked every return with zero new compiler, decoder, library load or subject call.
+
+The actual closure contains **104 source files, 52 parsed Python modules and nine qualified tools**. Both complete ELF files bind identical 14,395-byte text and a 352-byte ABI record; parameters `[6,1,7]`, five flat words, effects 14 and contract 1 remain fixed. The stack requirement is 25,024 bytes against the original 65,536-byte bound. All four original stage start responses and all thirteen durable files for each machine stage are retained with the [root review](../validation/native-linux-kstrtoll-v1-20261223/ordinary-native-r1/root-final-review.json) and [publication map](../validation/native-linux-kstrtoll-v1-20261223/ordinary-native-r1/rowmap.json).
+
+The original source19 and adapter19 qualifications remain separate. Raw host JSONL totals 139,792,568 bytes; its full archive and auxiliary machine artifacts remain pending. This qualification advances the supplied-value parser. Shared component integration and whole-system Linux acceptance remain separate work, with all 659 source-family obligations, 422 syscall rows and 17 gates retaining their recorded statuses.
+
 ## HIA kstrtouint and kstrtoint: 22 source controls passed
 
 The new [dual-entry HIA source](../src/linux_kstrto32_v1.hepta) implements supplied-value unsigned and signed 32-bit parsing with two `[6,1,7]` exports and exactly four output bytes. Its seven functions retain the pinned Linux order for u64 overflow, tail validation, signed64 admission where applicable, and final uint32/int32 range checks. The source has 90 blocks, 378 instructions and 595 function-wide SSA definitions; nineteen complete Linux reference/type files are locked with the exact source identities.
