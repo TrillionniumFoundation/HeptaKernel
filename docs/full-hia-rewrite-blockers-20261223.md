@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## LCM original SOURCE20 raw streams: complete lossless preservation
+
+All six original LCM SOURCE20 R2 streams are now preserved:71,739,698 bytes and96,567 lines. The three larger streams account for71,456,137 original bytes/96,344 lines; the original archive job compressed them to2,159,848 bytes and verified every byte by full decompression, SHA256, length and newline count. Their34 complete fixed-version binary pages and three actual whole XZ Git objects are retained. The three smaller JSONL files remain the previously published original byte strings.
+
+The archive job `1a2a76870e2-d253-1a729` completed with exit0 and full292/0 streams. All13 original process files and the archive report were preserved; independent root checks matched every binary page, complete compressed hash, original before/after metadata, and actual Git create receipt. No source, interpreter, compiler, native or guest producer was rerun. The original source qualification at `a710b1afd6d3361e015af6f2143d34ec17dfadc1` and failed R1 records remain unchanged.
+
+Evidence: [`root-final-review.json`](../validation/native-linux-lcm-v1-20261223/source-r2/raw-xz-archive-r1/root-final-review.json), [`manifest.json`](../validation/native-linux-lcm-v1-20261223/source-r2/raw-xz-archive-r1/manifest.json), [`root-row-map.json`](../validation/native-linux-lcm-v1-20261223/source-r2/raw-xz-archive-r1/root-row-map.json). Global family, syscall and gate statuses remain unchanged.
+
 ## LCM SOURCE20 R2: four scalar exports, actual source qualification
 
 The LCM R2 source job `1a2a75202a2-d253-1a3ea` passed all20 original controls in81.744s with42 unchanged inputs and5 loaded project modules. The published HIA exports implement lcm and lcm_not_zero for low32 and full64 numerical profiles, with division before wrapping multiplication and the fixed Linux zero fallback. The32-bit profile uses raw-u64 carriers; this checkpoint covers source semantics.

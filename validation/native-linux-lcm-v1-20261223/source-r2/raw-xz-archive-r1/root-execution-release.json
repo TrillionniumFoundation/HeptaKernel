@@ -1,0 +1,272 @@
+{
+  "candidate_packet": "738fea84e8fa899c0f4761952202d0d4710603c1",
+  "exact_request_git_blob": "988484926989aa41aeff62905380cfd74f1f2bb9",
+  "full_linux_rewrite_complete": false,
+  "inverse": "402eeae18c96ed0946d747711b6fb11ee5606afc",
+  "original_source_packet": "8ff5150b610fc0a113d66ddcdaac58f39c4b4c14",
+  "original_source_records": "305f08a18ac8a29903cc224408e536f513f3afd4",
+  "original_source_root_process_checks": [
+    {
+      "check": "exact root issued/start original blob",
+      "pass": true
+    },
+    {
+      "check": "frozen exact root request",
+      "pass": true
+    },
+    {
+      "check": "durable exact executable",
+      "pass": true
+    },
+    {
+      "check": "durable exact args",
+      "pass": true
+    },
+    {
+      "check": "durable exact cwd",
+      "pass": true
+    },
+    {
+      "check": "durable exact env",
+      "pass": true
+    },
+    {
+      "check": "durable exact memory_max_bytes",
+      "pass": true
+    },
+    {
+      "check": "durable exact timeout_seconds",
+      "pass": true
+    },
+    {
+      "check": "durable exact nice",
+      "pass": true
+    },
+    {
+      "check": "exact SOURCE request omits stdin",
+      "pass": true
+    },
+    {
+      "check": "no invented durable stdin file",
+      "pass": true
+    },
+    {
+      "check": "request exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "exit exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "witness exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "started exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "owner exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "authority exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "original start digest and idempotency",
+      "pass": true
+    },
+    {
+      "check": "durable digest string",
+      "pass": true
+    },
+    {
+      "check": "exact original exit witness",
+      "pass": true
+    },
+    {
+      "check": "original launch binding",
+      "pass": true
+    },
+    {
+      "check": "exact owner and started original bytes",
+      "pass": true
+    },
+    {
+      "check": "authoritative successful complete terminal",
+      "pass": true
+    },
+    {
+      "check": "entire original stdout stderr EOF",
+      "pass": true
+    },
+    {
+      "check": "all12 actual existing durable texts",
+      "pass": true
+    }
+  ],
+  "parent_actual_publication": {
+    "commit": "0cb8c61d062be43f85064b9cbd55c8a1faf36761",
+    "force": false,
+    "parent": "033f71e91b785ea717c0abaf9a7f5aceef4169e4",
+    "paths": 36,
+    "remote_ref_confirmed": true,
+    "tree": "f92f794c648685165decfb70dacf1f824ddb0331"
+  },
+  "parent_actual_report_status": "LOSSLESS_ARCHIVE_PASS",
+  "prior_review_record": "c57f15d4ce0e4bccf5388fa92b6d4f904ee7a2c9",
+  "reader_diagnostic": "Replaced an ambiguous boolean-expression check with explicit fixed parent Git, original actual archive status and confirmed publication checks; candidate request and source inputs unchanged.",
+  "request": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import lzma\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport time\n\nBASE = Path(\"/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2\")\nOUT = BASE / \"raw-xz-archive-r1\"\nPINS = [\n    {\n        \"name\": \"call-events.jsonl\",\n        \"bytes\": 11796558,\n        \"sha256\": \"8dedd08fd5e57fb806cee94130d9e2a6d031fcb50bee5b94deec7394a90a478f\",\n        \"mode\": 384,\n        \"version\": \"2050:11036696:11796558:1798103589814593795:1798103589827337682\"\n    },\n    {\n        \"name\": \"corpus.jsonl\",\n        \"bytes\": 53012313,\n        \"sha256\": \"0b33c6ccea31b1a3fce128e162c3d46a2f52fa0670d59d27e7f9b4685d942471\",\n        \"mode\": 384,\n        \"version\": \"2050:11036686:53012313:1798103588639432146:1798103588751370401\"\n    },\n    {\n        \"name\": \"properties.jsonl\",\n        \"bytes\": 6647266,\n        \"sha256\": \"bb778291ea55d0ddd0ab077db09ab779b21bb5e3a87ca8b7dadd9fb62b37470a\",\n        \"mode\": 384,\n        \"version\": \"2050:11036689:6647266:1798103589288733193:1798103589299353737\"\n    }\n]\n\ndef require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef no_execution(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"archive-only rejects \" + event)\n    if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\",\n                 \"os.link\", \"os.symlink\", \"os.truncate\"):\n        values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n        for value in values:\n            if isinstance(value, (str, bytes, os.PathLike)):\n                path = Path(os.fsdecode(value)).resolve()\n                require(path == OUT or OUT in path.parents, \"mutation outside fresh archive\")\n\ndef info(path):\n    st = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and stat.S_ISREG(st.st_mode)\n            and st.st_nlink == 1, \"single-link canonical regular file\")\n    return {\"bytes\": st.st_size, \"mode\": stat.S_IMODE(st.st_mode),\n            \"version\": \":\".join(str(v) for v in\n                               (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))}\n\ndef digest_stream(stream, sink=None):\n    digest = hashlib.sha256()\n    size = rows = 0\n    last = b\"\"\n    while True:\n        part = stream.read(1024 * 1024)\n        if not part:\n            break\n        digest.update(part)\n        size += len(part)\n        rows += part.count(b\"\\n\")\n        last = part[-1:]\n        if sink is not None:\n            sink.write(part)\n    return {\"bytes\": size, \"sha256\": digest.hexdigest(),\n            \"newline_count\": rows, \"ends_with_newline\": last == b\"\\n\"}\n\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n        \"required -I -S -B\")\nrequire(BASE.is_absolute() and BASE.resolve() == BASE and BASE.is_dir(), \"fixed canonical base\")\nrequire(not OUT.exists(), \"fresh archive output required\")\nsys.addaudithook(no_execution)\nOUT.mkdir(mode=0o700)\nstarted = time.monotonic()\nresults = []\nfor pin in PINS:\n    source = BASE / \"source-controls-r2\" / \"suite\" / pin[\"name\"]\n    before = info(source)\n    require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),\n            \"original input metadata mismatch\")\n    target = OUT / (pin[\"name\"] + \".xz\")\n    with source.open(\"rb\") as inp, target.open(\"xb\") as raw:\n        os.fchmod(raw.fileno(), 0o600)\n        with lzma.LZMAFile(raw, mode=\"w\", format=lzma.FORMAT_XZ,\n                           check=lzma.CHECK_CRC64, preset=6) as sink:\n            observed = digest_stream(inp, sink)\n    require(observed[\"bytes\"] == pin[\"bytes\"] and observed[\"sha256\"] == pin[\"sha256\"]\n            and observed[\"ends_with_newline\"], \"original full bytes mismatch\")\n    require(info(source) == before, \"original changed while archiving\")\n    with lzma.open(target, \"rb\") as replay:\n        recovered = digest_stream(replay)\n    require(recovered == observed, \"complete lossless decompression mismatch\")\n    archive_before = info(target)\n    with target.open(\"rb\") as inp:\n        archived = digest_stream(inp)\n    require(info(target) == archive_before, \"archive changed during complete readback\")\n    require(info(source) == before, \"original changed during saved archive verification\")\n    results.append({\"source\": str(source), \"original_identity\": pin, \"source_before\": before,\n                    \"source_after\": info(source), \"observed_complete_original\": observed,\n                    \"decompressed_complete_original\": recovered, \"archive\": str(target),\n                    \"archive_identity\": {**archive_before, \"sha256\": archived[\"sha256\"]},\n                    \"xz\": {\"format\": \"FORMAT_XZ\", \"check\": \"CHECK_CRC64\", \"preset\": 6}})\nreport = {\"schema\": \"heptakernel.lcm-source-original-jsonl-lossless-xz-archive.v1\",\n          \"status\": \"LOSSLESS_ARCHIVE_PASS\", \"scope\": \"Archive existing raw bytes only\",\n          \"original_source_report_sha256\": \"a207435824899ade8439ad39e1fed057463f230b2b278aef07dae156e8981ccf\",\n          \"files\": results, \"original_total_bytes\": sum(p[\"bytes\"] for p in PINS),\n          \"archive_total_bytes\": sum(r[\"archive_identity\"][\"bytes\"] for r in results),\n          \"elapsed_seconds\": time.monotonic() - started,\n          \"project_imports\": 0, \"project_tests\": 0, \"compiler\": 0, \"decoder\": 0,\n          \"library_loads\": 0, \"subject_calls\": 0, \"guest\": 0}\nraw_report = (json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\npath = OUT / \"report.json\"\nwith path.open(\"xb\") as stream:\n    os.fchmod(stream.fileno(), 0o600)\n    stream.write(raw_report)\nrequire(path.read_bytes() == raw_report, \"report complete byte readback\")\nprint(json.dumps({\"status\": report[\"status\"], \"original_total_bytes\": report[\"original_total_bytes\"],\n                  \"archive_total_bytes\": report[\"archive_total_bytes\"],\n                  \"report\": str(path), \"report_sha256\": hashlib.sha256(raw_report).hexdigest()},\n                 sort_keys=True))\n"
+    ],
+    "cpu_quota_percent": 100,
+    "cwd": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2",
+    "env": {
+      "LC_ALL": "C.UTF-8",
+      "TZ": "UTC"
+    },
+    "executable": "/usr/bin/python3",
+    "host": "desktop",
+    "idempotency_key": "root-lcm-original-source-raw3-xz-archive-r1-6caa",
+    "memory_max_bytes": 1073741824,
+    "nice": 10,
+    "stdin": "",
+    "timeout_seconds": 900
+  },
+  "review_checks": [
+    {
+      "check": "actual passed GCD archive exact parent",
+      "pass": true
+    },
+    {
+      "check": "complete driver seven exact edits forward and reverse",
+      "pass": true
+    },
+    {
+      "check": "original full helper unchanged require",
+      "pass": true
+    },
+    {
+      "check": "original full helper unchanged no_execution",
+      "pass": true
+    },
+    {
+      "check": "original full helper unchanged info",
+      "pass": true
+    },
+    {
+      "check": "original full helper unchanged digest_stream",
+      "pass": true
+    },
+    {
+      "check": "exact changed script values",
+      "pass": true
+    },
+    {
+      "check": "exact request field cwd",
+      "pass": true
+    },
+    {
+      "check": "exact request field idempotency_key",
+      "pass": true
+    },
+    {
+      "check": "whole exact request restores published parent",
+      "pass": true
+    },
+    {
+      "check": "exact reviewed archive code and fixed resources",
+      "pass": true
+    },
+    {
+      "check": "three complete fixed pins",
+      "pass": true
+    },
+    {
+      "check": "original input exact identity CALL_EVENTS",
+      "pass": true
+    },
+    {
+      "check": "original reported identity CALL_EVENTS",
+      "pass": true
+    },
+    {
+      "check": "original input exact identity CORPUS_OBSERVATIONS",
+      "pass": true
+    },
+    {
+      "check": "original reported identity CORPUS_OBSERVATIONS",
+      "pass": true
+    },
+    {
+      "check": "original input exact identity PROPERTY_OBSERVATIONS",
+      "pass": true
+    },
+    {
+      "check": "original reported identity PROPERTY_OBSERVATIONS",
+      "pass": true
+    },
+    {
+      "check": "complete original byte and newline scope",
+      "pass": true
+    },
+    {
+      "check": "actual candidate creation and full readback driver",
+      "pass": true
+    },
+    {
+      "check": "actual candidate creation and full readback driver-inverse",
+      "pass": true
+    },
+    {
+      "check": "actual candidate creation and full readback exact",
+      "pass": true
+    },
+    {
+      "check": "actual candidate creation and full readback request-inverse",
+      "pass": true
+    },
+    {
+      "check": "actual candidate creation and full readback source-binding",
+      "pass": true
+    },
+    {
+      "check": "actual candidate creation and full readback plan",
+      "pass": true
+    },
+    {
+      "check": "raw original identifiers never claimed actual Git",
+      "pass": true
+    },
+    {
+      "check": "root independently verified actual source",
+      "pass": true
+    },
+    {
+      "check": "complete fixed parent script plus actual archive PASS and remote publication",
+      "pass": true
+    }
+  ],
+  "schema": "heptakernel.lcm_source_original_raw3_root_release.v1",
+  "scope": "Byte preserving XZ archive of three already-produced LCM SOURCE20 R2 streams. No producer, native, compiler, decoder, gate or guest rerun. Root sole process starter.",
+  "script": {
+    "bytes": 6103,
+    "git_blob": "7a7b32bca11d4caf44d600bfe4bf9ea83294e68b",
+    "mode": 420,
+    "sha256": "a89672d9d5d0e749e4cc446b1fc34aef0a2ffcb04f85dde2f226d4c937294c8a"
+  },
+  "source_binding": "73a56b746f1718bc8ad98e319ada16eff671d24e",
+  "status": "REVIEWED_FOR_EXACT_ARCHIVE_START",
+  "whole_inverse": {
+    "edits": 7,
+    "full_forward": true,
+    "full_inverse": true
+  }
+}

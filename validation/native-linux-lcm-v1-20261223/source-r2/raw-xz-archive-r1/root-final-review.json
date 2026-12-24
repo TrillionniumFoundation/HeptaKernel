@@ -1,0 +1,833 @@
+{
+  "all6_preserved": {
+    "complete_original_representation": true,
+    "original_bytes": 71739698,
+    "original_lines": 96567
+  },
+  "archive_job_binding": {
+    "digest": "28de9c9c0b4f2eb05f44fd94064746178e2674ae42b0199159f81a78ad14cf0e",
+    "exact": "988484926989aa41aeff62905380cfd74f1f2bb9",
+    "issued_start": "8333cc80ff7ccb6bf547413a3f72983010283e66",
+    "job": "1a2a76870e2-d253-1a729",
+    "nonce": "c1ad14379b2e0e2c9b5b28110e1df35d",
+    "release": "7b37a067c46391fdd3ad186252793ff4ff790b08",
+    "request": {
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import lzma\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport time\n\nBASE = Path(\"/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2\")\nOUT = BASE / \"raw-xz-archive-r1\"\nPINS = [\n    {\n        \"name\": \"call-events.jsonl\",\n        \"bytes\": 11796558,\n        \"sha256\": \"8dedd08fd5e57fb806cee94130d9e2a6d031fcb50bee5b94deec7394a90a478f\",\n        \"mode\": 384,\n        \"version\": \"2050:11036696:11796558:1798103589814593795:1798103589827337682\"\n    },\n    {\n        \"name\": \"corpus.jsonl\",\n        \"bytes\": 53012313,\n        \"sha256\": \"0b33c6ccea31b1a3fce128e162c3d46a2f52fa0670d59d27e7f9b4685d942471\",\n        \"mode\": 384,\n        \"version\": \"2050:11036686:53012313:1798103588639432146:1798103588751370401\"\n    },\n    {\n        \"name\": \"properties.jsonl\",\n        \"bytes\": 6647266,\n        \"sha256\": \"bb778291ea55d0ddd0ab077db09ab779b21bb5e3a87ca8b7dadd9fb62b37470a\",\n        \"mode\": 384,\n        \"version\": \"2050:11036689:6647266:1798103589288733193:1798103589299353737\"\n    }\n]\n\ndef require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef no_execution(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"archive-only rejects \" + event)\n    if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\",\n                 \"os.link\", \"os.symlink\", \"os.truncate\"):\n        values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n        for value in values:\n            if isinstance(value, (str, bytes, os.PathLike)):\n                path = Path(os.fsdecode(value)).resolve()\n                require(path == OUT or OUT in path.parents, \"mutation outside fresh archive\")\n\ndef info(path):\n    st = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and stat.S_ISREG(st.st_mode)\n            and st.st_nlink == 1, \"single-link canonical regular file\")\n    return {\"bytes\": st.st_size, \"mode\": stat.S_IMODE(st.st_mode),\n            \"version\": \":\".join(str(v) for v in\n                               (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))}\n\ndef digest_stream(stream, sink=None):\n    digest = hashlib.sha256()\n    size = rows = 0\n    last = b\"\"\n    while True:\n        part = stream.read(1024 * 1024)\n        if not part:\n            break\n        digest.update(part)\n        size += len(part)\n        rows += part.count(b\"\\n\")\n        last = part[-1:]\n        if sink is not None:\n            sink.write(part)\n    return {\"bytes\": size, \"sha256\": digest.hexdigest(),\n            \"newline_count\": rows, \"ends_with_newline\": last == b\"\\n\"}\n\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n        \"required -I -S -B\")\nrequire(BASE.is_absolute() and BASE.resolve() == BASE and BASE.is_dir(), \"fixed canonical base\")\nrequire(not OUT.exists(), \"fresh archive output required\")\nsys.addaudithook(no_execution)\nOUT.mkdir(mode=0o700)\nstarted = time.monotonic()\nresults = []\nfor pin in PINS:\n    source = BASE / \"source-controls-r2\" / \"suite\" / pin[\"name\"]\n    before = info(source)\n    require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),\n            \"original input metadata mismatch\")\n    target = OUT / (pin[\"name\"] + \".xz\")\n    with source.open(\"rb\") as inp, target.open(\"xb\") as raw:\n        os.fchmod(raw.fileno(), 0o600)\n        with lzma.LZMAFile(raw, mode=\"w\", format=lzma.FORMAT_XZ,\n                           check=lzma.CHECK_CRC64, preset=6) as sink:\n            observed = digest_stream(inp, sink)\n    require(observed[\"bytes\"] == pin[\"bytes\"] and observed[\"sha256\"] == pin[\"sha256\"]\n            and observed[\"ends_with_newline\"], \"original full bytes mismatch\")\n    require(info(source) == before, \"original changed while archiving\")\n    with lzma.open(target, \"rb\") as replay:\n        recovered = digest_stream(replay)\n    require(recovered == observed, \"complete lossless decompression mismatch\")\n    archive_before = info(target)\n    with target.open(\"rb\") as inp:\n        archived = digest_stream(inp)\n    require(info(target) == archive_before, \"archive changed during complete readback\")\n    require(info(source) == before, \"original changed during saved archive verification\")\n    results.append({\"source\": str(source), \"original_identity\": pin, \"source_before\": before,\n                    \"source_after\": info(source), \"observed_complete_original\": observed,\n                    \"decompressed_complete_original\": recovered, \"archive\": str(target),\n                    \"archive_identity\": {**archive_before, \"sha256\": archived[\"sha256\"]},\n                    \"xz\": {\"format\": \"FORMAT_XZ\", \"check\": \"CHECK_CRC64\", \"preset\": 6}})\nreport = {\"schema\": \"heptakernel.lcm-source-original-jsonl-lossless-xz-archive.v1\",\n          \"status\": \"LOSSLESS_ARCHIVE_PASS\", \"scope\": \"Archive existing raw bytes only\",\n          \"original_source_report_sha256\": \"a207435824899ade8439ad39e1fed057463f230b2b278aef07dae156e8981ccf\",\n          \"files\": results, \"original_total_bytes\": sum(p[\"bytes\"] for p in PINS),\n          \"archive_total_bytes\": sum(r[\"archive_identity\"][\"bytes\"] for r in results),\n          \"elapsed_seconds\": time.monotonic() - started,\n          \"project_imports\": 0, \"project_tests\": 0, \"compiler\": 0, \"decoder\": 0,\n          \"library_loads\": 0, \"subject_calls\": 0, \"guest\": 0}\nraw_report = (json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\npath = OUT / \"report.json\"\nwith path.open(\"xb\") as stream:\n    os.fchmod(stream.fileno(), 0o600)\n    stream.write(raw_report)\nrequire(path.read_bytes() == raw_report, \"report complete byte readback\")\nprint(json.dumps({\"status\": report[\"status\"], \"original_total_bytes\": report[\"original_total_bytes\"],\n                  \"archive_total_bytes\": report[\"archive_total_bytes\"],\n                  \"report\": str(path), \"report_sha256\": hashlib.sha256(raw_report).hexdigest()},\n                 sort_keys=True))\n"
+      ],
+      "cpu_quota_percent": 100,
+      "cwd": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2",
+      "env": {
+        "LC_ALL": "C.UTF-8",
+        "TZ": "UTC"
+      },
+      "executable": "/usr/bin/python3",
+      "host": "desktop",
+      "idempotency_key": "root-lcm-original-source-raw3-xz-archive-r1-6caa",
+      "memory_max_bytes": 1073741824,
+      "nice": 10,
+      "stdin": "",
+      "timeout_seconds": 900
+    },
+    "stderr_bytes": 0,
+    "stdout_bytes": 292
+  },
+  "archives": [
+    {
+      "actual_git": "1d0b8eda881c7f9c99c961bca28054719f2c7512",
+      "bytes": 513024,
+      "capsule_git": "8c14511b38d93f4567f7a6752af28c7e33be31ff",
+      "direct_binary_git_utf8_fetch": false,
+      "full_original_binary_reconstructed_from_git_text_capsule": true,
+      "git_blob": "1d0b8eda881c7f9c99c961bca28054719f2c7512",
+      "mode": 384,
+      "name": "call-events.jsonl.xz",
+      "original_fixed_pages": 8,
+      "original_raw": {
+        "bytes": 11796558,
+        "ends_with_newline": true,
+        "newline_count": 64328,
+        "sha256": "8dedd08fd5e57fb806cee94130d9e2a6d031fcb50bee5b94deec7394a90a478f"
+      },
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/call-events.jsonl.xz",
+      "sha256": "3e6c43f0dae4614871dcbdcb7a299ea2fcb5ff3a177bdb97e63d622c731c1259",
+      "version": "2050:11054384:513024:1798104975883275841:1798104975883275841"
+    },
+    {
+      "actual_git": "9c987e0624176259fce8ffcad83cc5f6d1562277",
+      "bytes": 1520440,
+      "capsule_git": "5231b25c663a3ca072092fdddf5d99a2b87013b8",
+      "direct_binary_git_utf8_fetch": false,
+      "full_original_binary_reconstructed_from_git_text_capsule": true,
+      "git_blob": "9c987e0624176259fce8ffcad83cc5f6d1562277",
+      "mode": 384,
+      "name": "corpus.jsonl.xz",
+      "original_fixed_pages": 24,
+      "original_raw": {
+        "bytes": 53012313,
+        "ends_with_newline": true,
+        "newline_count": 29760,
+        "sha256": "0b33c6ccea31b1a3fce128e162c3d46a2f52fa0670d59d27e7f9b4685d942471"
+      },
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/corpus.jsonl.xz",
+      "sha256": "596995d4ad594e8d7744a1d9cd6123889691aaec0138594767d5a66ba07c00b1",
+      "version": "2050:11054385:1520440:1798104988092829674:1798104988092829674"
+    },
+    {
+      "actual_git": "3fb781f955a7223dee1eed933d049054cb33ffd6",
+      "bytes": 126384,
+      "capsule_git": "bb7f282c99ae1ac4b88c076058410ddb8cdef056",
+      "direct_binary_git_utf8_fetch": false,
+      "full_original_binary_reconstructed_from_git_text_capsule": true,
+      "git_blob": "3fb781f955a7223dee1eed933d049054cb33ffd6",
+      "mode": 384,
+      "name": "properties.jsonl.xz",
+      "original_fixed_pages": 2,
+      "original_raw": {
+        "bytes": 6647266,
+        "ends_with_newline": true,
+        "newline_count": 2256,
+        "sha256": "bb778291ea55d0ddd0ab077db09ab779b21bb5e3a87ca8b7dadd9fb62b37470a"
+      },
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/properties.jsonl.xz",
+      "sha256": "1fd751b244422319ba59b20b674c3e3fe7b1eef414be1fa2b0ca9ed805d86426",
+      "version": "2050:11054463:126384:1798104990260750613:1798104990260750613"
+    }
+  ],
+  "binary_packet": "484a43d9638458a055032278e640dbbbe96d5040",
+  "complete_original_texts": [
+    {
+      "bytes": 118,
+      "git_blob": "8cfc919ff3dd82d54d9c6075346f93f1f4e874b0",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/child.json",
+      "sha256": "eb998b0ba9fb43c6757fd18c1bbd48880e8e74d966a68935cd61da401c8721af",
+      "version": "2050:17985168:118:1798104970158485571:1798104970162485424"
+    },
+    {
+      "bytes": 499,
+      "git_blob": "87f681d967f795963d0c4ade1a5999fa7c13d5c6",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.json",
+      "sha256": "01ff6de26217fb11c78a8a0cdef90dbd57b4003c5e92320efa198cdc851f0f5d",
+      "version": "2050:17985235:499:1798104990342747624:1798104990346747478"
+    },
+    {
+      "bytes": 208,
+      "git_blob": "74360ef31dcd9959bd276c87739c48a7416f0f0d",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.witness.json",
+      "sha256": "8b188131bc5564c8759d79af4eccc69bd4bddb5fc75ef4c007e333798a241943",
+      "version": "2050:17985236:208:1798104990352561860:1798104990356747113"
+    },
+    {
+      "bytes": 97,
+      "git_blob": "3ed79726edf7f803287a8714499a972d94b9af8e",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.json",
+      "sha256": "4bf6e95e2e20477fc7fb916102ed88b4994f8ada890b7147df45090bcde6b0bd",
+      "version": "2050:17985162:97:1798104970090534561:1798104970094487917"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "version": "2050:17985158:0:1798104970006491144:1798104970006491144"
+    },
+    {
+      "bytes": 333,
+      "git_blob": "195212876f35ce59808f270fa3623ebb61ad5ea7",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner-intent.json",
+      "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36",
+      "version": "2050:17985164:333:1798104970147950558:1798104970147950558"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "version": "2050:17985163:0:1798104970146486011:1798104970146486011"
+    },
+    {
+      "bytes": 7494,
+      "git_blob": "545907d57f30d48a897cd7de120fc8c8233651bb",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/request.json",
+      "sha256": "35cd9a6345aeb55dc7780e052568349431bed76a4d7d02613378c88d2b2ce844",
+      "version": "2050:17985160:7494:1798104970012490924:1798104970012490924"
+    },
+    {
+      "bytes": 40463,
+      "git_blob": "73bbd655c5ec5c9be2a0fbe62f8677301caff9c3",
+      "metadata_unchanged": true,
+      "mode": 448,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/runner.py",
+      "sha256": "65564ce756f3a341def2cf34b2c0d54ef3e75960923c6002c4c56db13564ebf1",
+      "version": "2050:17985161:40463:1798104970018350671:1798104970018350671"
+    },
+    {
+      "bytes": 333,
+      "git_blob": "195212876f35ce59808f270fa3623ebb61ad5ea7",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/started.json",
+      "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36",
+      "version": "2050:17985165:333:1798104970152886983:1798104970152886983"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "version": "2050:17985167:0:1798104970156485644:1798104970156485644"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdin.bin",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "version": "2050:17985159:0:1798104970007491107:1798104970008468433"
+    },
+    {
+      "bytes": 292,
+      "git_blob": "d7853b4215b5af930520e616c0ed28458bd45ca8",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdout.log",
+      "sha256": "7437a52c816a81307b3122de21f7f8ab5697b231124b4fd2cc4f14e2873deffe",
+      "version": "2050:17985166:292:1798104990308965885:1798104990308965885"
+    },
+    {
+      "bytes": 5586,
+      "git_blob": "489f4874adf2e5b16e2ebdfec143c69d19b03971",
+      "metadata_unchanged": true,
+      "mode": 384,
+      "original_batch_full_text": true,
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/report.json",
+      "sha256": "08fe0cbbde0b941474c7568ddae4086d8ce10de151cadbd20833e9d4bfee4b3e",
+      "version": "2050:11054464:5586:1798104990308965885:1798104990308965885"
+    }
+  ],
+  "global_status": {
+    "full_linux_rewrite_complete": false,
+    "gates": {
+      "IN_PROGRESS": 13,
+      "NOT_IMPLEMENTED": 4,
+      "total": 17
+    },
+    "inventory_complete": false,
+    "source_families": {
+      "IN_PROGRESS": 4,
+      "NOT_IMPLEMENTED": 655,
+      "total": 659
+    },
+    "x86_64_syscalls": {
+      "IN_PROGRESS": 41,
+      "NOT_IMPLEMENTED": 381,
+      "total": 422
+    }
+  },
+  "original_archive_report": "489f4874adf2e5b16e2ebdfec143c69d19b03971",
+  "original_archive_text_records": "9dc742c93fa104ec4784bc58da3bc745dc7eab65",
+  "original_raw3": {
+    "actual_whole_compressed_git_objects": 3,
+    "bytes": 71456137,
+    "compressed_bytes": 2159848,
+    "lines": 96344,
+    "original_binary_pages": 34,
+    "raw_original_git_identifiers": "Computed only; archive Git objects are actual."
+  },
+  "preservation": {
+    "binary_utf8_git_fetch": false,
+    "original_JSONL_not_parsed_or_reserialized": true,
+    "producer_reexecution": false,
+    "root_all_compressed_bytes_reconstructed_from_original_pages": true,
+    "source_VM_native_guest_reexecution": false,
+    "whole_decompression_verified_by_original_archive_job": true
+  },
+  "prior_small3": {
+    "actual_uncompressed_git": [
+      "996ed64d3b338f8fb38ed8d7ff0560a2600743e9",
+      "d34be4af438922bfbd004588a44ffc4e16d4bfa9",
+      "da29878ebd601f71a7633482485589951d9602f7"
+    ],
+    "bytes": 283561,
+    "lines": 223
+  },
+  "repository_context": {
+    "force": false,
+    "no_source_mutations": true,
+    "parent_commit": "a710b1afd6d3361e015af6f2143d34ec17dfadc1",
+    "parent_tree": "478331550deaa59efcb29aa726b28092b29c0261"
+  },
+  "root_actual_text_receipts": [
+    {
+      "actual_git": "8cfc919ff3dd82d54d9c6075346f93f1f4e874b0",
+      "identity": {
+        "bytes": 118,
+        "git_blob": "8cfc919ff3dd82d54d9c6075346f93f1f4e874b0",
+        "mode": 384,
+        "sha256": "eb998b0ba9fb43c6757fd18c1bbd48880e8e74d966a68935cd61da401c8721af"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/child.json",
+      "version": "2050:17985168:118:1798104970158485571:1798104970162485424"
+    },
+    {
+      "actual_git": "87f681d967f795963d0c4ade1a5999fa7c13d5c6",
+      "identity": {
+        "bytes": 499,
+        "git_blob": "87f681d967f795963d0c4ade1a5999fa7c13d5c6",
+        "mode": 384,
+        "sha256": "01ff6de26217fb11c78a8a0cdef90dbd57b4003c5e92320efa198cdc851f0f5d"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.json",
+      "version": "2050:17985235:499:1798104990342747624:1798104990346747478"
+    },
+    {
+      "actual_git": "74360ef31dcd9959bd276c87739c48a7416f0f0d",
+      "identity": {
+        "bytes": 208,
+        "git_blob": "74360ef31dcd9959bd276c87739c48a7416f0f0d",
+        "mode": 384,
+        "sha256": "8b188131bc5564c8759d79af4eccc69bd4bddb5fc75ef4c007e333798a241943"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.witness.json",
+      "version": "2050:17985236:208:1798104990352561860:1798104990356747113"
+    },
+    {
+      "actual_git": "3ed79726edf7f803287a8714499a972d94b9af8e",
+      "identity": {
+        "bytes": 97,
+        "git_blob": "3ed79726edf7f803287a8714499a972d94b9af8e",
+        "mode": 384,
+        "sha256": "4bf6e95e2e20477fc7fb916102ed88b4994f8ada890b7147df45090bcde6b0bd"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.json",
+      "version": "2050:17985162:97:1798104970090534561:1798104970094487917"
+    },
+    {
+      "actual_git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": 384,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.lock",
+      "version": "2050:17985158:0:1798104970006491144:1798104970006491144"
+    },
+    {
+      "actual_git": "195212876f35ce59808f270fa3623ebb61ad5ea7",
+      "identity": {
+        "bytes": 333,
+        "git_blob": "195212876f35ce59808f270fa3623ebb61ad5ea7",
+        "mode": 384,
+        "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner-intent.json",
+      "version": "2050:17985164:333:1798104970147950558:1798104970147950558"
+    },
+    {
+      "actual_git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": 384,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner.lock",
+      "version": "2050:17985163:0:1798104970146486011:1798104970146486011"
+    },
+    {
+      "actual_git": "545907d57f30d48a897cd7de120fc8c8233651bb",
+      "identity": {
+        "bytes": 7494,
+        "git_blob": "545907d57f30d48a897cd7de120fc8c8233651bb",
+        "mode": 384,
+        "sha256": "35cd9a6345aeb55dc7780e052568349431bed76a4d7d02613378c88d2b2ce844"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/request.json",
+      "version": "2050:17985160:7494:1798104970012490924:1798104970012490924"
+    },
+    {
+      "actual_git": "73bbd655c5ec5c9be2a0fbe62f8677301caff9c3",
+      "identity": {
+        "bytes": 40463,
+        "git_blob": "73bbd655c5ec5c9be2a0fbe62f8677301caff9c3",
+        "mode": 448,
+        "sha256": "65564ce756f3a341def2cf34b2c0d54ef3e75960923c6002c4c56db13564ebf1"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/runner.py",
+      "version": "2050:17985161:40463:1798104970018350671:1798104970018350671"
+    },
+    {
+      "actual_git": "195212876f35ce59808f270fa3623ebb61ad5ea7",
+      "identity": {
+        "bytes": 333,
+        "git_blob": "195212876f35ce59808f270fa3623ebb61ad5ea7",
+        "mode": 384,
+        "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/started.json",
+      "version": "2050:17985165:333:1798104970152886983:1798104970152886983"
+    },
+    {
+      "actual_git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": 384,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stderr.log",
+      "version": "2050:17985167:0:1798104970156485644:1798104970156485644"
+    },
+    {
+      "actual_git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "identity": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "mode": 384,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdin.bin",
+      "version": "2050:17985159:0:1798104970007491107:1798104970008468433"
+    },
+    {
+      "actual_git": "d7853b4215b5af930520e616c0ed28458bd45ca8",
+      "identity": {
+        "bytes": 292,
+        "git_blob": "d7853b4215b5af930520e616c0ed28458bd45ca8",
+        "mode": 384,
+        "sha256": "7437a52c816a81307b3122de21f7f8ab5697b231124b4fd2cc4f14e2873deffe"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdout.log",
+      "version": "2050:17985166:292:1798104990308965885:1798104990308965885"
+    },
+    {
+      "actual_git": "489f4874adf2e5b16e2ebdfec143c69d19b03971",
+      "identity": {
+        "bytes": 5586,
+        "git_blob": "489f4874adf2e5b16e2ebdfec143c69d19b03971",
+        "mode": 384,
+        "sha256": "08fe0cbbde0b941474c7568ddae4086d8ce10de151cadbd20833e9d4bfee4b3e"
+      },
+      "original_full_readback_preserved_in_records": true,
+      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/report.json",
+      "version": "2050:11054464:5586:1798104990308965885:1798104990308965885"
+    }
+  ],
+  "root_binary_checks": [
+    {
+      "check": "exact original stable binary metadata events",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/0",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/65535",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/131070",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/196605",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/262140",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/327675",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/393210",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk events/458745",
+      "pass": true
+    },
+    {
+      "check": "full binary SHA and actual Git events",
+      "pass": true
+    },
+    {
+      "check": "root original archive report row exact events",
+      "pass": true
+    },
+    {
+      "check": "manifest original source and actual capsule events",
+      "pass": true
+    },
+    {
+      "check": "binary never fetched as UTF8 or raw producer retried events",
+      "pass": true
+    },
+    {
+      "check": "exact original stable binary metadata corpus",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/0",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/65535",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/131070",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/196605",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/262140",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/327675",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/393210",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/458745",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/524280",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/589815",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/655350",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/720885",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/786420",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/851955",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/917490",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/983025",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1048560",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1114095",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1179630",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1245165",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1310700",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1376235",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1441770",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk corpus/1507305",
+      "pass": true
+    },
+    {
+      "check": "full binary SHA and actual Git corpus",
+      "pass": true
+    },
+    {
+      "check": "root original archive report row exact corpus",
+      "pass": true
+    },
+    {
+      "check": "manifest original source and actual capsule corpus",
+      "pass": true
+    },
+    {
+      "check": "binary never fetched as UTF8 or raw producer retried corpus",
+      "pass": true
+    },
+    {
+      "check": "exact original stable binary metadata properties",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk properties/0",
+      "pass": true
+    },
+    {
+      "check": "complete original chunk properties/65535",
+      "pass": true
+    },
+    {
+      "check": "full binary SHA and actual Git properties",
+      "pass": true
+    },
+    {
+      "check": "root original archive report row exact properties",
+      "pass": true
+    },
+    {
+      "check": "manifest original source and actual capsule properties",
+      "pass": true
+    },
+    {
+      "check": "binary never fetched as UTF8 or raw producer retried properties",
+      "pass": true
+    },
+    {
+      "check": "all three complete compressed bytes and pages",
+      "pass": true
+    },
+    {
+      "check": "all original source byte and line totals",
+      "pass": true
+    }
+  ],
+  "root_process_checks": [
+    {
+      "check": "exact root issued/start original blob",
+      "pass": true
+    },
+    {
+      "check": "frozen exact root request",
+      "pass": true
+    },
+    {
+      "check": "durable exact executable",
+      "pass": true
+    },
+    {
+      "check": "durable exact args",
+      "pass": true
+    },
+    {
+      "check": "durable exact cwd",
+      "pass": true
+    },
+    {
+      "check": "durable exact env",
+      "pass": true
+    },
+    {
+      "check": "durable exact memory_max_bytes",
+      "pass": true
+    },
+    {
+      "check": "durable exact timeout_seconds",
+      "pass": true
+    },
+    {
+      "check": "durable exact nice",
+      "pass": true
+    },
+    {
+      "check": "durable exact cpu_quota_percent",
+      "pass": true
+    },
+    {
+      "check": "full original stdin exact",
+      "pass": true
+    },
+    {
+      "check": "request exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "exit exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "witness exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "started exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "owner exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "authority exact job and nonce",
+      "pass": true
+    },
+    {
+      "check": "original start digest and idempotency",
+      "pass": true
+    },
+    {
+      "check": "durable digest string",
+      "pass": true
+    },
+    {
+      "check": "exact original exit witness",
+      "pass": true
+    },
+    {
+      "check": "original launch binding",
+      "pass": true
+    },
+    {
+      "check": "exact owner and started original bytes",
+      "pass": true
+    },
+    {
+      "check": "authoritative successful complete terminal",
+      "pass": true
+    },
+    {
+      "check": "entire original stdout stderr EOF",
+      "pass": true
+    },
+    {
+      "check": "all13 verified complete durable texts",
+      "pass": true
+    }
+  ],
+  "root_result_checks": [
+    {
+      "check": "original stdout/report binding",
+      "pass": true
+    },
+    {
+      "check": "three complete lossless archives",
+      "pass": true
+    },
+    {
+      "check": "actual source20 report binding",
+      "pass": true
+    },
+    {
+      "check": "fixed original metadata preserved call-events.jsonl",
+      "pass": true
+    },
+    {
+      "check": "full original and full decompression call-events.jsonl",
+      "pass": true
+    },
+    {
+      "check": "fixed XZ new output call-events.jsonl",
+      "pass": true
+    },
+    {
+      "check": "fixed original metadata preserved corpus.jsonl",
+      "pass": true
+    },
+    {
+      "check": "full original and full decompression corpus.jsonl",
+      "pass": true
+    },
+    {
+      "check": "fixed XZ new output corpus.jsonl",
+      "pass": true
+    },
+    {
+      "check": "fixed original metadata preserved properties.jsonl",
+      "pass": true
+    },
+    {
+      "check": "full original and full decompression properties.jsonl",
+      "pass": true
+    },
+    {
+      "check": "fixed XZ new output properties.jsonl",
+      "pass": true
+    },
+    {
+      "check": "no source/model/native/compiler/decoder/gate/guest replay",
+      "pass": true
+    }
+  ],
+  "schema": "heptakernel.lcm_source_original_raw3_archive_root_final.v1",
+  "source_original_records": "305f08a18ac8a29903cc224408e536f513f3afd4",
+  "source_packet": "8ff5150b610fc0a113d66ddcdaac58f39c4b4c14",
+  "source_qualification_commit": "a710b1afd6d3361e015af6f2143d34ec17dfadc1",
+  "status": "ALL_SIX_ORIGINAL_SOURCE_STREAMS_PRESERVED"
+}
