@@ -1,0 +1,7 @@
+# Explicit ordinary printf numeric/string field projections
+
+The pinned original test_number and test_string literal formats and expected strings are retained as exact derived excerpts, not whole upstream test source. Each ordinary field is explicitly projected to the known typed descriptor (integer narrowing, signedness, base, flags, width, precision; fixed supplied string length). This is not a dynamic format parser or variadic dispatcher. The prior native number/string/widen helpers and the actual original static C helper bodies are used; concatenating explicit fields/literal separators is a host projection, not a kernel printf invocation.
+
+All seven original numeric and nine string expected literal results matched exactly, 27 numeric fields and 20 string fields / 141 original C O0/O2/UBSan comparisons, independent model and complete field destination poison. Seven unchanged ELF objects, 15 exports, six typed relocations and zero linked relocations. Includes kernel documented unusual zero precision and negative/omitted string precision expectations via explicit descriptors, not an assertion that parser behavior was implemented. Temporary 417,792 bytes.
+
+No dynamic format_decode, full vsnprintf, variable argument handling, pointer/address formatting, actual log/device/socket or production kernel. Those cases are not claimed; stock KUnit remains NOT_RUN. No candidate source changed.
