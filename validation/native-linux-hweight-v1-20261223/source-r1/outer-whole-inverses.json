@@ -1,0 +1,437 @@
+{
+  "schema": "heptakernel.linux-hweight-v1-source-outer-whole-inverse.v1",
+  "status": "UNEXECUTED_SOURCE_CANDIDATE",
+  "parent_qualification": {
+    "component": "kstrto32-source22-r2",
+    "prepare_actual_report": "539203056660d0b2dafa58dff48a150aa423265c",
+    "source_actual_report": "b5b8b4d8e3b80e37df5385ad7177c01394631c1e",
+    "published_commit": "066862365f9f613641eb7b148e5e930db6260ee6",
+    "credit_inherited": false
+  },
+  "preparation": {
+    "parent": {
+      "bytes": 34596,
+      "sha256": "e83bfde27327c0f0f036052bb3395128e2c2ece92c1ad1f41716ec79a5a36c4b",
+      "git_blob": "09d2f5361bff522a3f6933b10a6b559aa4b56818"
+    },
+    "candidate": {
+      "bytes": 32427,
+      "sha256": "0e42f8f3e3190ccd9769f996299a79f2dd0fd24148ab4021b5f1ec395e0f3960",
+      "git_blob": "6cecfb5216f6e387d772f280a338f7871f417749"
+    },
+    "edits": [
+      {
+        "label": "component-doc",
+        "position": 23,
+        "count": 1,
+        "old": "\"\"\"Prepare exact immutable bounded kstrto32 sources using file I/O, AST and text only.\"\"\"",
+        "new": "\"\"\"Prepare immutable software hweight scalar sources using file I/O, AST and text only.\"\"\""
+      },
+      {
+        "label": "SELECTION_SHA256",
+        "position": 286,
+        "count": 1,
+        "old": "SELECTION_SHA256 = \"c6a34ed006ff8fa881a6d072fa7b387c180b56779ee8a6fd4d1f28e237d78db5\"",
+        "new": "SELECTION_SHA256 = \"04ded96298b3bd94118b7a247a31b5b173e9333fb534bfc5c0821c7aefbe15e5\""
+      },
+      {
+        "label": "BUNDLE_SHA256",
+        "position": 372,
+        "count": 1,
+        "old": "BUNDLE_SHA256 = \"d0bd34013f653994af3821a57249d86be3ad34f63328d1360930b5f50eedc83d\"",
+        "new": "BUNDLE_SHA256 = \"7b294fedde4b09f919e3899a822bbad76bf3220ba3f23a63bf0f3e7bcb2a2761\""
+      },
+      {
+        "label": "AUDITOR_SHA256",
+        "position": 455,
+        "count": 1,
+        "old": "AUDITOR_SHA256 = \"40d2ea5401fb05cc2d87bb5168481e8c9d53c39dd8ebd5a17c0c56b161dfa9a7\"",
+        "new": "AUDITOR_SHA256 = \"df67d06cf466d95c96683772e2d63668821760b1d6bda070cc0455a8423f8fce\""
+      },
+      {
+        "label": "complete-component-preparation-main",
+        "position": 3336,
+        "count": 1,
+        "old": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--selection\", required=True, type=Path)\n    parser.add_argument(\"--bundle\", required=True, type=Path)\n    parser.add_argument(\"--source-audit\", required=True, type=Path)\n    parser.add_argument(\"--output\", required=True, type=Path)\n    args = parser.parse_args()\n    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode, \"required -I -S -B\")\n    sys.addaudithook(no_machine)\n    original_modules = set(sys.modules)\n    review_paths = (args.selection, args.bundle, args.source_audit, Path(__file__).resolve())\n    review_before = {str(p): stable(p)[1] for p in review_paths}\n    selection_raw, selection_id = stable(args.selection)\n    bundle_raw, bundle_id = stable(args.bundle)\n    audit_raw, auditor_id = stable(args.source_audit)\n    require(selection_id[\"sha256\"] == SELECTION_SHA256, \"exact selection\")\n    require(bundle_id[\"sha256\"] == BUNDLE_SHA256, \"exact complete source text bundle\")\n    require(auditor_id[\"sha256\"] == AUDITOR_SHA256, \"exact future source-only auditor\")\n    selection, bundle = json.loads(selection_raw), json.loads(bundle_raw)\n    root, base, output = Path(selection[\"root\"]), Path(selection[\"base\"]), args.output\n    for path in (root, base, output):\n        require(path.is_absolute() and path.resolve() == path, \"absolute canonical path\")\n    require(base.is_dir() and not root.exists() and not output.exists(), \"fresh source and preparation output\")\n    require(root.parent == output.parent == base and root not in output.parents and output not in root.parents,\n            \"separate sibling root and output\")\n    rows = selection[\"files\"]\n    expected = {row[\"path\"]: identity_fields(row) for row in rows}\n    require(len(rows) == len(expected) == 32, \"exact 32 source paths\")\n    require(bundle[\"schema\"] == \"heptakernel.linux-kstrto32-v1-source-candidate-bundle.v1\",\n            \"reviewed source bundle schema\")\n    bundled = {row[\"path\"]: row for row in bundle[\"files\"]}\n    require(len(bundle[\"files\"]) == len(bundled) == 32 and set(bundled) == set(expected),\n            \"all and only 32 immutable Git text inputs\")\n    require(selection[\"expected_counts\"] == {\n        \"source_files\": 32, \"ast_modules\": 5, \"test_methods\": 22, \"author_pins\": 23,\n        \"linux_files\": 19, \"literal_facts\": 110, \"literal_offsets\": 8,\n        \"semantic_mutants\": 62, \"parser_refusals\": 16,\n        \"typed_interpreter_edits\": 6, \"hia_derivation_edits\": 6,\n        \"unsigned_projection_edits\": 6},\n        \"reviewed two-entry source counts, not actual source execution\")\n    source_data = {}\n    for row in rows:\n        relative = Path(row[\"path\"])\n        require(not relative.is_absolute() and \"..\" not in relative.parts and\n                relative.as_posix() == row[\"path\"], \"canonical relative path\")\n        require(row[\"origin\"] == \"immutable_git_bundle\", \"explicit immutable input origin\")\n        supplied = bundled[row[\"path\"]]\n        require(supplied[\"actual_git\"] == supplied[\"git_blob\"] == row[\"git_blob\"],\n                \"actual Git object identity\")\n        raw = supplied[\"content\"].encode(\"utf-8\")\n        require(identity(raw, row[\"mode\"]) == identity_fields(supplied) == expected[row[\"path\"]],\n                \"full input byte/mode pin: \" + row[\"path\"])\n        source_data[row[\"path\"]] = raw\n    require(sum(map(len, source_data.values())) < 1 << 20, \"bounded source materialization\")\n    root.mkdir(mode=0o700)\n    output.mkdir(mode=0o700)\n    for relative, raw in source_data.items():\n        write_exact(root / relative, raw, expected[relative][\"mode\"])\n    staged_before = inventory(root)\n    require(staged_before == expected, \"complete newly staged source tree\")\n    py_trees = {relative: ast.parse(raw.decode(\"utf-8\"), filename=str(root / relative))\n                for relative, raw in source_data.items() if relative.endswith(\".py\")}\n    lookup = {Path(relative).stem: relative for relative in py_trees}\n    require(len(lookup) == len(py_trees) == 5, \"exact five project Python modules\")\n    imports, external = {}, set()\n    for relative, tree in py_trees.items():\n        local = set()\n        for node in ast.walk(tree):\n            if isinstance(node, ast.Import):\n                names = [alias.name for alias in node.names]\n            elif isinstance(node, ast.ImportFrom):\n                require(node.level == 0, \"no implicit relative module dependency\")\n                names = [node.module]\n            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and\n                  isinstance(node.func.value, ast.Name) and node.func.value.id == \"importlib\" and\n                  node.func.attr == \"import_module\"):\n                require(len(node.args) == 1 and not node.keywords, \"one explicit dynamic module literal\")\n                name = ast.literal_eval(node.args[0])\n                require(type(name) is str, \"literal module name\")\n                names = [name]\n            else:\n                continue\n            for name in names:\n                if name in lookup:\n                    local.add(lookup[name])\n                else:\n                    require(name is not None and name.split(\".\", 1)[0] in sys.stdlib_module_names,\n                            \"undeclared external import: \" + str(name))\n                    external.add(name)\n        imports[relative] = sorted(local)\n    start = \"tests/test_linux_kstrto32_v1.py\"\n    pending, closure = [start], set()\n    while pending:\n        path = pending.pop()\n        if path in closure:\n            continue\n        closure.add(path)\n        pending.extend(imports[path])\n    require(closure == set(py_trees), \"complete static and literal-dynamic AST module closure\")\n    require(sorted(lookup) == sorted(selection[\"expected_project_modules\"]), \"expected module names\")\n    test_class = [node for node in py_trees[start].body if isinstance(node, ast.ClassDef)\n                  and node.name == \"Controls\"]\n    require(len(test_class) == 1, \"exact source control class\")\n    methods = [node.name for node in test_class[0].body if isinstance(node, ast.FunctionDef)\n               and node.name.startswith(\"test_\")]\n    require(methods == selection[\"test_methods\"] and len(methods) == 22, \"complete 22 original methods\")\n    author_path = \"tools/author_linux_kstrto32_v1.py\"\n    author = py_trees[author_path]\n    pins = static_assignment(author, \"PINS\")\n    require(pins == selection[\"author_pins\"] and len(pins) == 23, \"all 23 original author data pins\")\n    for pin in pins:\n        require(identity_fields(pin) == expected[pin[\"path\"]], \"complete author pin identity\")\n    names = {name: static_assignment(author, name) for name in (\"SOURCE\", \"ABI\", \"LINUX_LOCK\")}\n    core_nodes = [node.value for node in author.body if isinstance(node, ast.Assign) and\n                  len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and\n                  node.targets[0].id == \"CORE_PATHS\"]\n    require(len(core_nodes) == 1 and isinstance(core_nodes[0], ast.Tuple), \"one literal core-path tuple\")\n    core_paths = [names[node.id] if isinstance(node, ast.Name) and node.id in names\n                  else ast.literal_eval(node) for node in core_nodes[0].elts]\n    require(len(core_paths) == len(set(core_paths)) == 9 and\n            set(core_paths) | {row[\"path\"] for row in pins} == set(expected),\n            \"author full source declaration equals exact staged set\")\n    abi_raw = static_assignment(author, \"ABI_BYTES\").encode(\"ascii\")\n    lock_raw = static_assignment(author, \"LINUX_LOCK_BYTES\").encode(\"ascii\")\n    require(source_data[names[\"ABI\"]] == abi_raw, \"whole ABI literal\")\n    require(source_data[names[\"LINUX_LOCK\"]] == lock_raw, \"whole selected Linux lock literal\")\n    abi, lock = json.loads(abi_raw), json.loads(lock_raw)\n    linux = {row[\"local_path\"]: identity_fields(row) for row in lock[\"files\"]}\n    require(len(linux) == len(lock[\"files\"]) == 19 and\n            set(linux) == {row[\"path\"] for row in pins if row[\"path\"].startswith(\"tests/linux_reference/\")},\n            \"exact complete 19 Linux input files\")\n    require(all(expected[path] == pin for path, pin in linux.items()),\n            \"all Linux identities equal author pins and source stage\")\n    require(lock[\"linux\"][\"commit\"] == \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n            \"fixed complete upstream semantic sources\")\n    source_path = names[\"SOURCE\"]\n    hia = source_data[source_path].decode(\"ascii\")\n    require(hia == static_assignment(author, \"PUBLIC_SOURCE\"), \"whole canonical HIA literal\")\n    counts = {\"functions\": sum(line.startswith(\"fn \") for line in hia.splitlines()),\n              \"blocks\": sum(line.startswith(\"block \") for line in hia.splitlines()),\n              \"instructions\": sum(line.startswith(\"  \") for line in hia.splitlines())}\n    require(counts == abi[\"source_counts\"] == {\"functions\": 7, \"blocks\": 90, \"instructions\": 378},\n            \"complete HIA text census\")\n    require({k: expected[source_path][k] for k in (\"bytes\", \"sha256\", \"git_blob\")} ==\n            abi[\"source_identity\"], \"ABI complete source identity\")\n    require(hia.endswith(\"\\n\") and \"\\n\\n\" not in hia, \"fixed complete HIA line grammar\")\n    ssa, active = {}, None\n    for line in hia.splitlines():\n        if line.startswith(\"fn \"):\n            require(active is None, \"closed previous HIA function\")\n            match = re.fullmatch(r\"fn ([A-Za-z_][A-Za-z_0-9]*)\\(.*\", line)\n            require(match is not None and match.group(1) not in ssa, \"unique HIA function\")\n            active = match.group(1)\n            ssa[active] = set()\n        elif line == \"end\":\n            require(active is not None, \"matched HIA function end\")\n            active = None\n        elif line.startswith(\"block \"):\n            require(active is not None, \"block inside HIA function\")\n            fields = line[line.index(\"(\") + 1:-1]\n            defined = [field.split(\":\")[0] for field in fields.split(\",\")] if fields else []\n            require(len(defined) == len(set(defined)) and ssa[active].isdisjoint(defined),\n                    \"function-wide block SSA uniqueness\")\n            ssa[active].update(defined)\n        else:\n            match = re.match(r\"  ([A-Za-z_][A-Za-z_0-9]*):(?:u64|usize|u8|bool) = \", line)\n            if match:\n                require(active is not None and match.group(1) not in ssa[active],\n                        \"function-wide instruction SSA uniqueness\")\n                ssa[active].add(match.group(1))\n    export_names = (\"native_linux_kstrtouint_v1\", \"native_linux_kstrtoint_v1\")\n    require(active is None and list(ssa) == [\n        *export_names, \"kstrto32_v1_nul\", \"kstrto32_v1_at\", \"kstrto32_v1_digit\",\n        \"kstrto32_v1_unsigned_radix\", \"kstrto32_v1_signed_radix\"],\n        \"exact closed seven-function source\")\n    require(abi[\"profile\"] == \"hepta.hia.program.disjoint.v1\" and\n            abi[\"exports\"] == [{\n                \"name\": name,\n                \"parameters\": [\"captured:readbuf\", \"raw_base:u64\", \"output:mutbuf\"],\n                \"parameter_codes\": [6, 1, 7], \"result\": \"u64\", \"result_code\": 1,\n                \"effects\": [\"read\", \"write\", \"trap\"], \"effect_mask\": 14,\n                \"scalar_register_words\": 5, \"metadata_contract\": 1}\n                for name in export_names] and\n            abi[\"imports\"] == [] and abi[\"export_count\"] == 2 and abi[\"import_count\"] == 0 and\n            abi[\"output\"][\"bytes\"] == 4 and abi[\"failure_preserves_entire_output_root\"] is True,\n            \"exact two public ABI records, four-byte outputs and five flattened words\")\n    compiler = json.loads(source_data[\"compatibility/hia-link-disjoint-toolchain-lock.json\"])\n    require(compiler[\"profile\"] == abi[\"profile\"] and not compiler[\"alloc_allowed_in_link_profile\"],\n            \"unchanged ordinary Disjoint source profile\")\n    require(all(counts[k] <= compiler[\"link_payload_limits\"][k]\n                for k in (\"functions\", \"blocks\", \"instructions\")), \"original compiler payload limits\")\n    text_edits = static_assignment(py_trees[start], \"VM_EDITS\")\n    require(len(text_edits) == 6, \"exact six typed interpreter whole-region changes\")\n    vm_parent = selection[\"parent_vm\"]\n    require(vm_parent[\"path\"] == \"tests/fixtures/linux_kstrto32_v1/typed-parent.py.txt\" and\n            vm_parent[\"git_blob\"] == \"ded39232756db9f831060b54c5d5859d4e7cec0d\" and\n            identity_fields(vm_parent) == expected[vm_parent[\"path\"]],\n            \"complete approved signed typed-interpreter parent\")\n    old_text = source_data[vm_parent[\"path\"]].decode(\"ascii\")\n    new_text = source_data[\"tests/linux_kstrto32_v1_text.py\"].decode(\"ascii\")\n    forward = old_text\n    transformations = []\n    for index, edit in enumerate(text_edits):\n        count = forward.count(edit[\"old\"])\n        position = forward.index(edit[\"old\"])\n        require(count == edit[\"count\"] == 1 and position == edit[\"position\"], \"exact typed edit\")\n        forward = forward.replace(edit[\"old\"], edit[\"new\"], 1)\n        transformations.append({\"index\": index, \"count\": count, \"position\": position})\n    require(forward == new_text, \"whole typed interpreter forward equality\")\n    inverse = new_text\n    for edit in reversed(text_edits):\n        require(inverse.count(edit[\"new\"]) == 1 and inverse.index(edit[\"new\"]) == edit[\"position\"],\n                \"unique exact-position typed inverse\")\n        inverse = inverse.replace(edit[\"new\"], edit[\"old\"], 1)\n    require(inverse == old_text, \"whole typed interpreter inverse equality\")\n    hia_parent = selection[\"parent_hia\"]\n    require(hia_parent[\"path\"] == \"tests/fixtures/linux_kstrto32_v1/signed-hia-parent.hepta.txt\" and\n            hia_parent[\"git_blob\"] == \"11b607515db47e0d8a22a383c1922107e8e9b145\" and\n            identity_fields(hia_parent) == expected[hia_parent[\"path\"]],\n            \"complete approved signed HIA parent\")\n    hia_edits = static_assignment(py_trees[start], \"HIA_EDITS\")\n    require(len(hia_edits) == 6, \"six complete HIA source regions\")\n    old_hia = source_data[hia_parent[\"path\"]].decode(\"ascii\")\n    hia_forward = old_hia\n    hia_transformations = []\n    for index, edit in enumerate(hia_edits):\n        require(type(edit[\"old\"]) is str and type(edit[\"new\"]) is str and\n                edit[\"old\"] and edit[\"new\"] and edit[\"count\"] == 1,\n                \"complete nonempty HIA source regions\")\n        count = hia_forward.count(edit[\"old\"])\n        position = hia_forward.index(edit[\"old\"])\n        require(count == 1 and position == edit[\"position\"], \"exact HIA source edit\")\n        hia_forward = hia_forward.replace(edit[\"old\"], edit[\"new\"], 1)\n        hia_transformations.append({\"index\": index, \"count\": count, \"position\": position})\n    require(hia_forward == hia, \"whole HIA source forward equality\")\n    hia_inverse = hia\n    for edit in reversed(hia_edits):\n        require(hia_inverse[edit[\"position\"]:edit[\"position\"]+len(edit[\"new\"])] == edit[\"new\"],\n                \"exact-position complete HIA inverse\")\n        hia_inverse = (hia_inverse[:edit[\"position\"]] + edit[\"old\"] +\n                       hia_inverse[edit[\"position\"]+len(edit[\"new\"]):])\n    require(hia_inverse == old_hia, \"whole HIA source inverse equality\")\n    for edit in hia_edits[2:5]:\n        require(edit[\"old\"].replace(\"kstrtoll\", \"kstrto32\") == edit[\"new\"],\n                \"three readonly private HIA helpers are complete renames\")\n    function_regions = {match.group(1): match.group(0) for match in re.finditer(\n        r\"^fn ([A-Za-z_][A-Za-z_0-9]*)\\([^\\n]*\\n.*?^end\\n\", hia, re.MULTILINE | re.DOTALL)}\n    require(list(function_regions) == list(ssa) and\n            \"\".join(hia.splitlines(keepends=True)[:2]) + \"\".join(function_regions.values()) == hia,\n            \"complete contiguous seven HIA function regions\")\n    unsigned_parent = selection[\"parent_unsigned_hia\"]\n    require(unsigned_parent[\"path\"] == \"tests/fixtures/linux_kstrto32_v1/unsigned-hia-parent.hepta.txt\" and\n            unsigned_parent[\"git_blob\"] == \"a87252559eed7a75df1cb85fc1a9c509abd03924\" and\n            identity_fields(unsigned_parent) == expected[unsigned_parent[\"path\"]],\n            \"complete approved unsigned HIA parent\")\n    unsigned_source = source_data[unsigned_parent[\"path\"]].decode(\"ascii\")\n    projection_names = (export_names[0], \"kstrto32_v1_nul\", \"kstrto32_v1_at\",\n                        \"kstrto32_v1_digit\", \"kstrto32_v1_unsigned_radix\")\n    projection = (\"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\\n\" +\n                  \"exports(\" + export_names[0] + \")\\n\" +\n                  \"\".join(function_regions[name] for name in projection_names))\n    unsigned_edits = static_assignment(py_trees[start], \"UNSIGNED_HIA_EDITS\")\n    require(len(unsigned_edits) == 6, \"six complete unsigned HIA projection regions\")\n    unsigned_forward, unsigned_transformations = unsigned_source, []\n    for index, edit in enumerate(unsigned_edits):\n        require(type(edit[\"old\"]) is str and type(edit[\"new\"]) is str and\n                edit[\"old\"] and edit[\"new\"] and edit[\"count\"] == 1,\n                \"complete nonempty unsigned HIA source regions\")\n        count = unsigned_forward.count(edit[\"old\"])\n        position = unsigned_forward.index(edit[\"old\"])\n        require(count == 1 and position == edit[\"position\"], \"exact unsigned HIA source edit\")\n        unsigned_forward = unsigned_forward.replace(edit[\"old\"], edit[\"new\"], 1)\n        unsigned_transformations.append({\"index\": index, \"count\": count, \"position\": position})\n    require(unsigned_forward == projection, \"whole unsigned HIA projection forward equality\")\n    unsigned_inverse = projection\n    for edit in reversed(unsigned_edits):\n        require(unsigned_inverse[edit[\"position\"]:edit[\"position\"]+len(edit[\"new\"])] == edit[\"new\"],\n                \"exact-position complete unsigned HIA projection inverse\")\n        unsigned_inverse = (unsigned_inverse[:edit[\"position\"]] + edit[\"old\"] +\n                            unsigned_inverse[edit[\"position\"]+len(edit[\"new\"]):])\n    require(unsigned_inverse == unsigned_source, \"whole unsigned HIA projection inverse equality\")\n    for edit in unsigned_edits[2:5]:\n        require(edit[\"old\"].replace(\"kstrtoull\", \"kstrto32\") == edit[\"new\"],\n                \"three readonly helpers preserve complete unsigned parent bodies\")\n    require(identity(projection.encode(\"ascii\"), 0o644) == {\"bytes\":14179,\"sha256\":\"c0adccfe3b783ed21ab022635d4bc5551aaf5ea7cf4a847a1c436c3471ad205a\",\"git_blob\":\"bc32620669e2954e7a97818991711f9d2f32c814\",\"mode\":420},\n            \"fixed complete unsigned projection text identity\")\n    case_tree = py_trees[\"tests/linux_kstrto32_v1_cases.py\"]\n    literals = [node.value for node in case_tree.body if isinstance(node, ast.Assign) and\n                len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and\n                node.targets[0].id == \"LITERALS\"]\n    require(len(literals) == 1 and isinstance(literals[0], ast.Tuple) and len(literals[0].elts) == 110,\n            \"exact 110 literal witness rows\")\n    literal_names, literal_entries = [], {name: 0 for name in export_names}\n    named_entries = {\"UNSIGNED_EXPORT\": export_names[0], \"SIGNED_EXPORT\": export_names[1]}\n    for row in literals[0].elts:\n        require(isinstance(row, ast.Tuple) and len(row.elts) == 6, \"six literal witness fields\")\n        require(isinstance(row.elts[1], ast.Name) and row.elts[1].id in named_entries,\n                \"literal witness exact public entry\")\n        entry = named_entries[row.elts[1].id]\n        literal_entries[entry] += 1\n        for index, item in enumerate(row.elts):\n            if index == 1:\n                continue\n            if isinstance(item, ast.Name):\n                require(index == 4 and item.id in (\"EINVAL\", \"ERANGE\"), \"only named literal errno\")\n            else:\n                value = ast.literal_eval(item)\n                require((index == 0 and type(value) is str and value) or\n                        (index == 2 and type(value) is bytes) or\n                        (index in (3, 4) and type(value) is int and 0 <= value <= (1 << 64) - 1) or\n                        (index == 5 and (value is None or type(value) is int and\n                         (0 <= value <= (1 << 32) - 1 if entry == export_names[0] else\n                          -(1 << 31) <= value <= (1 << 31) - 1))),\n                        \"complete raw literal witness type and mathematical32 domain\")\n        literal_names.append(ast.literal_eval(row.elts[0]))\n    require(len(set(literal_names)) == 110 and\n            literal_entries == {export_names[0]: 50, export_names[1]: 60},\n            \"all original distinct unsigned and signed literal facts\")\n    mutation_rows = []\n    mutation_definitions = {}\n    mutations = static_assignment(py_trees[start], \"MUTATIONS\")\n    require(type(mutations) is list and len(mutations) == 62, \"complete inert semantic mutation table\")\n    mutation_fields = {\"name\", \"function\", \"old\", \"new\", \"entry\", \"captured_hex\",\n                       \"raw_base\", \"output_hex\", \"private_trace\", \"expected_difference\"}\n    labels, private_labels = [], []\n    for definition in mutations:\n        require(type(definition) is dict and set(definition) == mutation_fields,\n                \"exact semantic mutation fields\")\n        label, function = definition[\"name\"], definition[\"function\"]\n        original, replacement = definition[\"old\"], definition[\"new\"]\n        require(all(type(value) is str and value for value in (label, function, original)) and\n                type(replacement) is str and\n                (replacement or (label, function, original) in (\n                    (\"u-last-output-byte\", \"native_linux_kstrtouint_v1\",\n                     \"  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\\n\"),\n                    (\"s-last-output-byte\", \"native_linux_kstrtoint_v1\",\n                     \"  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)\\n\"))) and\n                function in function_regions and function_regions[function].count(original) == 1,\n                \"one explicit original literal; empty replacement only for the two named final-byte stores\")\n        require(definition[\"entry\"] in export_names and\n                type(definition[\"private_trace\"]) is bool and\n                type(definition[\"expected_difference\"]) is str and definition[\"expected_difference\"],\n                \"exact public mutation entry and explicit private-trace purpose\")\n        for field in (\"captured_hex\", \"output_hex\"):\n            require(type(definition[field]) is str and\n                    bytes.fromhex(definition[field]).hex() == definition[field],\n                    \"complete canonical mutation byte witness\")\n        raw_base = definition[\"raw_base\"]\n        require(type(raw_base) is str and raw_base.isascii() and raw_base.isdecimal() and\n                str(int(raw_base)) == raw_base and 0 <= int(raw_base) <= (1 << 64) - 1,\n                \"original raw-u64 witness remains exact decimal text\")\n        labels.append(label)\n        if definition[\"private_trace\"]:\n            private_labels.append(label)\n        mutation_rows.append({\"method\": \"test_11_explicit_semantic_mutants_are_observed\",\n                              \"label\": label, \"function\": function, \"entry\": definition[\"entry\"],\n                              \"old\": identity(original.encode(\"ascii\"), 0o644),\n                              \"new\": identity(replacement.encode(\"ascii\"), 0o644),\n                              \"original_occurrences_in_function\": 1,\n                              \"witness\": {key: definition[key] for key in\n                                          (\"captured_hex\", \"raw_base\", \"output_hex\", \"private_trace\",\n                                           \"expected_difference\")}})\n    require(len(labels) == len(set(labels)) == 62 and\n            private_labels == [\"u-private-saturation\", \"s-private-saturation\"] and\n            \"shared-scan-bound\" in labels, \"distinct complete semantic witnesses and explicit exception roles\")\n    mutation_definitions[\"test_11_explicit_semantic_mutants_are_observed\"] = labels\n    parser_name = \"test_13_typed_parser_refuses_malformed_or_duplicate_ssa\"\n    parser_methods = [node for node in test_class[0].body\n                      if isinstance(node, ast.FunctionDef) and node.name == parser_name]\n    require(len(parser_methods) == 1, \"one complete fixed parser mutation method\")\n    parser_method = parser_methods[0]\n    for local_name, attribute in ((\"unsigned\", \"UNSIGNED_EXPORT\"), (\"signed\", \"SIGNED_EXPORT\")):\n        assignments = [node.value for node in parser_method.body if isinstance(node, ast.Assign) and\n                       len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and\n                       node.targets[0].id == local_name]\n        require(len(assignments) == 1 and isinstance(assignments[0], ast.Attribute) and\n                isinstance(assignments[0].value, ast.Name) and assignments[0].value.id == \"ref\" and\n                assignments[0].attr == attribute,\n                \"parser local entry alias remains an explicit reference constant\")\n    definition_nodes = [node.value for node in parser_method.body if isinstance(node, ast.Assign) and\n                        len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and\n                        node.targets[0].id == \"definitions\"]\n    require(len(definition_nodes) == 1 and isinstance(definition_nodes[0], ast.Tuple) and\n            len(definition_nodes[0].elts) == 16, \"complete sixteen scoped parser mutation tuples\")\n    parser_labels = []\n    for node in definition_nodes[0].elts:\n        require(isinstance(node, ast.Tuple) and len(node.elts) == 4, \"four parser mutation fields\")\n        label = ast.literal_eval(node.elts[0])\n        original, replacement = (ast.literal_eval(value) for value in node.elts[2:])\n        function_node = node.elts[1]\n        if isinstance(function_node, ast.Constant) and function_node.value is None:\n            function = None\n        elif isinstance(function_node, ast.Name) and function_node.id in (\"unsigned\", \"signed\"):\n            function = export_names[0 if function_node.id == \"unsigned\" else 1]\n        else:\n            require(isinstance(function_node, ast.Attribute) and\n                    isinstance(function_node.value, ast.Name) and function_node.value.id == \"vm\" and\n                    function_node.attr == \"NUL\", \"only explicit known parser mutation function\")\n            function = \"kstrto32_v1_nul\"\n        scoped_source = hia if function is None else function_regions[function]\n        require(all(type(value) is str and value for value in (label, original, replacement)) and\n                scoped_source.count(original) == 1, \"one explicit scoped parser mutation literal\")\n        parser_labels.append(label)\n        mutation_rows.append({\"method\": parser_name, \"label\": label, \"function\": function,\n                              \"old\": identity(original.encode(\"ascii\"), 0o644),\n                              \"new\": identity(replacement.encode(\"ascii\"), 0o644),\n                              \"original_occurrences_in_scope\": 1})\n    require(len(set(parser_labels)) == 16, \"distinct complete parser mutation labels\")\n    mutation_definitions[parser_name] = parser_labels\n    staged_after = inventory(root)\n    review_after = {str(p): stable(p)[1] for p in review_paths}\n    require(staged_after == staged_before == expected, \"staged complete bytes/modes unchanged\")\n    require(review_after == review_before, \"all original review inputs unchanged\")\n    new_modules = sorted(set(sys.modules) - original_modules)\n    require(not any(str(getattr(sys.modules[name], \"__file__\", \"\") or \"\").startswith(str(root))\n                    for name in new_modules), \"no project imports\")\n    inputs = {\"schema\": \"heptakernel.linux-kstrto32-v1-source-inputs.v1\",\n              \"root\": str(root), \"files\": expected}\n    inputs_id = dump(output / \"inputs.json\", inputs)\n    source_request = {\n        \"host\": \"desktop\", \"executable\": \"/usr/bin/python3\", \"cwd\": str(base),\n        \"env\": {\"LC_ALL\": \"C.UTF-8\", \"TZ\": \"UTC\"}, \"memory_max_bytes\": 1073741824, \"nice\": 10,\n        \"args\": [\"-I\", \"-S\", \"-B\", str(args.source_audit), \"--selection\", str(args.selection),\n                 \"--inputs\", str(output / \"inputs.json\"), \"--inputs-sha256\", inputs_id[\"sha256\"],\n                 \"--output\", str(base / \"source-controls-r2\")],\n        \"timeout_seconds\": 1200,\n        \"idempotency_key\": \"hepta-kstrto32-v1-22-source-controls-r2-6caa\"}\n    future_id = dump(output / \"future-source-request.json\", source_request)\n    report = {\n        \"schema\": \"heptakernel.linux-kstrto32-v1-source-preparation.v1\", \"status\": \"PREPARED\",\n        \"root\": str(root), \"source_count\": len(expected),\n        \"source_inputs_before\": staged_before, \"source_inputs_after\": staged_after,\n        \"input_origin\": \"Complete immutable Git byte bundle; no pre-existing remote source tree is asserted.\",\n        \"review_inputs_before\": review_before, \"review_inputs_after\": review_after,\n        \"input_manifest\": inputs_id, \"future_source_request\": source_request,\n        \"future_source_request_file\": future_id,\n        \"ast_modules\": sorted(closure), \"ast_module_count\": len(closure), \"ast_import_edges\": imports,\n        \"stdlib_import_names\": sorted(external), \"test_methods\": methods,\n        \"author_pins\": pins, \"linux_input_count\": len(linux), \"hia_source_counts\": counts,\n        \"whole_hia_literal_equal\": True, \"function_wide_ssa_unique\": True,\n        \"ssa_definition_counts\": {name: len(values) for name, values in ssa.items()},\n        \"typed_interpreter_full_forward\": True, \"typed_interpreter_full_inverse\": True,\n        \"typed_interpreter_edits\": transformations, \"typed_interpreter_parent\": vm_parent,\n        \"whole_hia_source_forward\": True, \"whole_hia_source_inverse\": True,\n        \"hia_source_parent\": hia_parent, \"hia_source_edits\": hia_transformations,\n        \"unsigned_hia_projection_parent\": unsigned_parent,\n        \"unsigned_hia_projection_full_forward\": True, \"unsigned_hia_projection_full_inverse\": True,\n        \"unsigned_hia_projection_edits\": unsigned_transformations,\n        \"unsigned_hia_projection_identity\": identity(projection.encode(\"ascii\"), 0o644),\n        \"literal_rows\": len(literals[0].elts), \"literal_entries\": literal_entries,\n        \"semantic_mutants\": 62, \"parser_mutants\": 16,\n        \"mutation_definitions\": mutation_definitions, \"mutation_literals\": mutation_rows,\n        \"metadata_bytes_expected_only\": 32 + 2 * 320,\n        \"loaded_new_standard_library_modules\": new_modules,\n        \"execution\": {\"project_imports\": 0, \"project_calls\": 0, \"source_tests\": 0,\n                      \"compiler\": 0, \"decoder\": 0, \"gate\": 0, \"native_load\": 0,\n                      \"native_calls\": 0, \"guest\": 0},\n        \"source22\": \"Prepared only; execution requires the separately reviewed exact request.\"}\n    report_id = dump(output / \"report.json\", report)\n    print(json.dumps({\"status\": \"PREPARED\", \"sources\": len(expected), \"ast_modules\": len(closure),\n                      \"source_tests\": 0, \"machine\": 0, \"inputs_sha256\": inputs_id[\"sha256\"],\n                      \"report\": str(output / \"report.json\"), \"report_sha256\": report_id[\"sha256\"]}, sort_keys=True))\n    return 0\n",
+        "new": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--selection\", required=True, type=Path)\n    parser.add_argument(\"--bundle\", required=True, type=Path)\n    parser.add_argument(\"--source-audit\", required=True, type=Path)\n    parser.add_argument(\"--output\", required=True, type=Path)\n    args = parser.parse_args()\n    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode, \"required -I -S -B\")\n    sys.addaudithook(no_machine)\n    original_modules = set(sys.modules)\n    review_paths = (args.selection, args.bundle, args.source_audit, Path(__file__).resolve())\n    review_before = {str(p): stable(p)[1] for p in review_paths}\n    selection_raw, selection_id = stable(args.selection)\n    bundle_raw, bundle_id = stable(args.bundle)\n    audit_raw, auditor_id = stable(args.source_audit)\n    require(selection_id[\"sha256\"] == SELECTION_SHA256, \"exact selection\")\n    require(bundle_id[\"sha256\"] == BUNDLE_SHA256, \"exact complete source text bundle\")\n    require(auditor_id[\"sha256\"] == AUDITOR_SHA256, \"exact future source-only auditor\")\n    selection, bundle = json.loads(selection_raw), json.loads(bundle_raw)\n    root, base, output = Path(selection[\"root\"]), Path(selection[\"base\"]), args.output\n    for path in (root, base, output):\n        require(path.is_absolute() and path.resolve() == path, \"absolute canonical path\")\n    require(base.is_dir() and not root.exists() and not output.exists(), \"fresh source and preparation output\")\n    require(root.parent == output.parent == base and root not in output.parents and output not in root.parents,\n            \"separate sibling root and output\")\n    rows = selection[\"files\"]\n    expected = {row[\"path\"]: identity_fields(row) for row in rows}\n    require(len(rows) == len(expected) == 32, \"exact 32 source paths\")\n    require(bundle[\"schema\"] == \"heptakernel.linux-hweight-v1-source-bundle.v1\",\n            \"reviewed source bundle schema\")\n    bundled = {row[\"path\"]: row for row in bundle[\"files\"]}\n    require(len(bundle[\"files\"]) == len(bundled) == 32 and set(bundled) == set(expected),\n            \"all and only 32 immutable Git text inputs\")\n    require(selection[\"expected_counts\"] == {\n        \"source_files\": 32, \"ast_modules\": 5, \"test_methods\": 16, \"author_pins\": 23,\n        \"linux_files\": 14, \"literal_facts\": 96, \"literal_offsets\": 0,\n        \"semantic_mutants\": 24, \"parser_refusals\": 18,\n        \"typed_interpreter_edits\": 10, \"author_derivation_edits\": 10,\n        \"hweight_functions\": 4, \"hia_blocks\": 4, \"hia_instructions\": 100},\n        \"reviewed four-scalar source counts, not actual source execution\")\n    source_data = {}\n    for row in rows:\n        relative = Path(row[\"path\"])\n        require(not relative.is_absolute() and \"..\" not in relative.parts and\n                relative.as_posix() == row[\"path\"], \"canonical relative path\")\n        require(row[\"origin\"] == \"immutable_git_bundle\", \"explicit immutable input origin\")\n        supplied = bundled[row[\"path\"]]\n        require(supplied[\"actual_git\"] == supplied[\"git_blob\"] == row[\"git_blob\"],\n                \"actual Git object identity\")\n        raw = supplied[\"content\"].encode(\"utf-8\")\n        require(identity(raw, row[\"mode\"]) == identity_fields(supplied) == expected[row[\"path\"]],\n                \"full input byte/mode pin: \" + row[\"path\"])\n        source_data[row[\"path\"]] = raw\n    require(sum(map(len, source_data.values())) < 1 << 20, \"bounded source materialization\")\n    root.mkdir(mode=0o700)\n    output.mkdir(mode=0o700)\n    for relative, raw in source_data.items():\n        write_exact(root / relative, raw, expected[relative][\"mode\"])\n    staged_before = inventory(root)\n    require(staged_before == expected, \"complete newly staged source tree\")\n    py_trees = {relative: ast.parse(raw.decode(\"utf-8\"), filename=str(root / relative))\n                for relative, raw in source_data.items() if relative.endswith(\".py\")}\n    lookup = {Path(relative).stem: relative for relative in py_trees}\n    require(len(lookup) == len(py_trees) == 5, \"exact five project Python modules\")\n    imports, external = {}, set()\n    for relative, tree in py_trees.items():\n        local = set()\n        for node in ast.walk(tree):\n            if isinstance(node, ast.Import):\n                names = [alias.name for alias in node.names]\n            elif isinstance(node, ast.ImportFrom):\n                require(node.level == 0, \"no implicit relative module dependency\")\n                names = [node.module]\n            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and\n                  isinstance(node.func.value, ast.Name) and node.func.value.id == \"importlib\" and\n                  node.func.attr == \"import_module\"):\n                require(len(node.args) == 1 and not node.keywords, \"one explicit dynamic module literal\")\n                name = ast.literal_eval(node.args[0])\n                require(type(name) is str, \"literal module name\")\n                names = [name]\n            else:\n                continue\n            for name in names:\n                if name in lookup:\n                    local.add(lookup[name])\n                else:\n                    require(name is not None and name.split(\".\", 1)[0] in sys.stdlib_module_names,\n                            \"undeclared external import: \" + str(name))\n                    external.add(name)\n        imports[relative] = sorted(local)\n    start = \"tests/test_linux_hweight_v1.py\"\n    pending, closure = [start], set()\n    while pending:\n        path = pending.pop()\n        if path in closure:\n            continue\n        closure.add(path)\n        pending.extend(imports[path])\n    require(closure == set(py_trees), \"complete static and literal-dynamic AST module closure\")\n    require(sorted(lookup) == sorted(selection[\"expected_project_modules\"]), \"expected module names\")\n    test_class = [node for node in py_trees[start].body if isinstance(node, ast.ClassDef)\n                  and node.name == \"Controls\"]\n    require(len(test_class) == 1, \"exact source control class\")\n    methods = [node.name for node in test_class[0].body if isinstance(node, ast.FunctionDef)\n               and node.name.startswith(\"test_\")]\n    require(methods == selection[\"test_methods\"] and len(methods) == 16, \"complete 16 original methods\")\n    author_path = \"tools/author_linux_hweight_v1.py\"\n    author = py_trees[author_path]\n    pins = static_assignment(author, \"PINS\")\n    require(pins == selection[\"author_pins\"] and len(pins) == 23, \"all 23 complete author data pins\")\n    require(len({row[\"path\"] for row in pins}) == 23, \"distinct author data paths\")\n    for pin in pins:\n        require(identity_fields(pin) == expected[pin[\"path\"]], \"complete author pin identity\")\n    names = {name: static_assignment(author, name) for name in (\"SOURCE_REL\", \"ABI_REL\", \"LOCK_REL\")}\n    core_nodes = [node.value for node in author.body if isinstance(node, ast.Assign) and\n                  len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and\n                  node.targets[0].id == \"NEW_INPUTS\"]\n    require(len(core_nodes) == 1 and isinstance(core_nodes[0], ast.Tuple), \"one literal core-path tuple\")\n    core_paths = [names[node.id] if isinstance(node, ast.Name) and node.id in names\n                  else ast.literal_eval(node) for node in core_nodes[0].elts]\n    require(len(core_paths) == len(set(core_paths)) == 9 and\n            set(core_paths) | {row[\"path\"] for row in pins} == set(expected),\n            \"author full source declaration equals exact staged set\")\n    abi_raw, lock_raw = source_data[names[\"ABI_REL\"]], source_data[names[\"LOCK_REL\"]]\n    abi, lock = json.loads(abi_raw), json.loads(lock_raw)\n    require((json.dumps(abi, sort_keys=True, indent=2) + \"\\n\").encode() == abi_raw and\n            (json.dumps(lock, sort_keys=True, indent=2) + \"\\n\").encode() == lock_raw,\n            \"canonical complete ABI and lock bytes\")\n    linux = {row[\"local_path\"]: identity_fields(row) for row in lock[\"files\"]}\n    require(len(linux) == len(lock[\"files\"]) == 14 and\n            set(linux) == {row[\"path\"] for row in pins if row[\"repository\"] == \"gregkh/linux\"},\n            \"complete fourteen selected Linux files\")\n    require(all(expected[path] == pin for path, pin in linux.items()),\n            \"all Linux identities equal author pins and source stage\")\n    require(lock[\"repository\"] == \"gregkh/linux\" and\n            lock[\"commit\"] == static_assignment(author, \"LINUX_COMMIT\") ==\n            \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n            \"one fixed complete upstream semantic source\")\n    require(lock[\"files\"] == [{**row, \"local_path\": row[\"path\"]}\n                              for row in pins if row[\"repository\"] == \"gregkh/linux\"],\n            \"full original Linux row fields are retained\")\n    require(lock[\"selection\"] == {\"architecture\": \"x86_64\", \"abi\": \"LP64\",\n                                  \"CONFIG_64BIT\": True, \"BITS_PER_LONG\": 64,\n                                  \"implementation\": \"software non-fast-multiplier branch\"},\n            \"explicit selected word width and software branch\")\n    c_source = source_data[\"tests/linux_reference/hweight_locked/lib/hweight.c\"].decode(\"ascii\")\n    c_definitions, normalized = {}, static_assignment(author, \"EXPECTED_FUNCTIONS\")\n    require(set(normalized) == {\"__sw_hweight8\", \"__sw_hweight16\",\n                                \"__sw_hweight32\", \"__sw_hweight64\"},\n            \"all four complete Linux definitions\")\n    for name, body in normalized.items():\n        pattern = r\"^unsigned (?:int|long) \" + re.escape(name) + r\"\\([^\\n]*\\)\\n\\{\\n.*?^\\}\"\n        matches = re.findall(pattern, c_source, re.MULTILINE | re.DOTALL)\n        require(len(matches) == 1 and re.sub(r\"\\s+\", \"\", matches[0]) == body,\n                \"whole conditional C function: \" + name)\n        raw = matches[0].encode(\"ascii\")\n        c_definitions[name] = {\"text\": matches[0],\n                               **{key: value for key, value in identity(raw, 0o644).items() if key != \"mode\"}}\n    require(lock[\"definitions\"] == c_definitions, \"complete fixed C text and byte identities\")\n    require(\"#ifdef CONFIG_ARCH_HAS_FAST_MULTIPLIER\" in c_definitions[\"__sw_hweight32\"][\"text\"] and\n            \"#if BITS_PER_LONG == 32\" in c_definitions[\"__sw_hweight64\"][\"text\"] and\n            \"#elif BITS_PER_LONG == 64\" in c_definitions[\"__sw_hweight64\"][\"text\"],\n            \"all Linux conditional branches retained as source data\")\n    source_path = names[\"SOURCE_REL\"]\n    hia = source_data[source_path].decode(\"ascii\")\n    require(hia == static_assignment(author, \"HIA_SOURCE\"), \"whole authored HIA literal\")\n    counts = {\"functions\": sum(line.startswith(\"fn \") for line in hia.splitlines()),\n              \"blocks\": sum(line.startswith(\"block \") for line in hia.splitlines()),\n              \"instructions\": sum(line.startswith(\"  \") for line in hia.splitlines())}\n    require(counts == abi[\"source_counts\"] == {\"functions\": 4, \"blocks\": 4, \"instructions\": 100},\n            \"complete HIA text census\")\n    require({key: expected[source_path][key] for key in (\"bytes\", \"sha256\", \"git_blob\")} ==\n            abi[\"source_identity\"], \"ABI complete source identity\")\n    export_names = tuple(\"native_linux_hweight\" + str(width) + \"_v1\" for width in (8, 16, 32, 64))\n    require(hia.endswith(\"\\n\") and \"\\n\\n\" not in hia and \"\\r\" not in hia,\n            \"fixed complete HIA line grammar\")\n    require(hia.splitlines()[:2] == [\"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\",\n                                    \"exports(\" + \",\".join(export_names) + \")\"],\n            \"exact ordinary source profile and ordered exports\")\n    ssa, constant_values, shift_values, active, blocks = {}, {}, {}, None, {}\n    for line in hia.splitlines()[2:]:\n        match = re.fullmatch(r\"fn ([a-z][a-z_0-9]*)\\(value:u64\\) -> \\(u64\\) effects\\(trap\\) entry\\(start\\)\", line)\n        if match:\n            require(active is None and match.group(1) not in ssa, \"one complete scalar function\")\n            active = match.group(1)\n            require(active in export_names, \"one expected public function\")\n            ssa[active], constant_values[active], shift_values[active], blocks[active] = set(), {}, [], 0\n        elif line.startswith(\"block \"):\n            require(active is not None and line == \"block start(value:u64)\" and blocks[active] == 0,\n                    \"one exact typed entry block\")\n            ssa[active].add(\"value\")\n            blocks[active] += 1\n        elif line == \"end\":\n            require(active is not None and blocks[active] == 1, \"closed exact block\")\n            active = None\n        elif line.startswith(\"  ret(\"):\n            require(active is not None and re.fullmatch(r\"  ret\\([a-z][a-z_0-9]*\\)\", line) and\n                    line[6:-1] in ssa[active], \"known complete u64 return\")\n        else:\n            match = re.fullmatch(r\"  ([a-z][a-z_0-9]*):u64 = ([a-z.]+)\\(([^()]*)\\)(?: (\\{.*\\}))?\", line)\n            require(active is not None and blocks[active] == 1 and match is not None,\n                    \"scalar-only source instruction\")\n            name, operation, arguments, annotation = match.groups()\n            require(name not in ssa[active], \"function-wide unique SSA\")\n            if operation == \"const\":\n                require(arguments == \"\" and annotation is not None and\n                        re.fullmatch(r'\\{\"value\":[0-9]+\\}', annotation), \"one canonical unsigned literal\")\n                value = json.loads(annotation)[\"value\"]\n                require(type(value) is int and 0 <= value <= (1 << 64) - 1, \"raw-u64 constant\")\n                constant_values[active][name] = value\n            else:\n                operands = arguments.split(\",\")\n                require(operation in (\"int.add.wrap\", \"int.sub.wrap\", \"bit.and\", \"int.shr.checked\") and\n                        annotation is None and len(operands) == 2 and\n                        all(value in ssa[active] for value in operands), \"known scalar operands\")\n                if operation == \"int.shr.checked\":\n                    require(operands[1] in constant_values[active] and\n                            0 <= constant_values[active][operands[1]] < 64,\n                            \"canonical total checked shift under existing effect8\")\n                    shift_values[active].append(constant_values[active][operands[1]])\n            ssa[active].add(name)\n    require(active is None and tuple(ssa) == export_names and\n            [shift_values[name] for name in export_names] ==\n            [[1, 2, 4], [1, 2, 4, 8], [1, 2, 4, 8, 16], [1, 2, 4, 8, 16, 32]],\n            \"four closed scalar functions and exact constant shifts\")\n    require([constant_values[name][\"input_mask\"] for name in export_names] ==\n            [0xffffffff, 0xffffffff, 0xffffffff, (1 << 64) - 1],\n            \"first three C unsigned-int carriers and complete u64 carrier\")\n    require(abi[\"profile\"] == \"hepta.hia.program.disjoint.v1\" and\n            abi[\"exports\"] == [{\n                \"name\": name, \"linux_name\": \"__sw_hweight\" + str(width),\n                \"parameters\": [\"value:u64\"], \"parameter_codes\": [1],\n                \"scalar_register_words\": 1, \"result\": \"u64\", \"result_code\": 1,\n                \"effects\": [\"trap\"], \"effect_mask\": 8, \"metadata_contract\": 1,\n                \"selected_bits\": width, \"c_parameter_bits\": 64 if width == 64 else 32,\n                \"result_range\": [0, width]}\n                for width, name in zip((8, 16, 32, 64), export_names)] and\n            abi[\"export_count\"] == abi[\"record_count_expected\"] == 4 and\n            abi[\"import_count\"] == 0 and abi[\"imports\"] == [] and\n            abi[\"buffers\"] == abi[\"state\"] == abi[\"relocations_expected\"] == 0 and\n            abi[\"metadata_bytes_expected\"] == 32 + 320 * 4 == 1312 and\n            abi[\"metadata_contract\"] == 1 and\n            abi[\"linux_reference\"] == {\"commit\": lock[\"commit\"], \"lock\": names[\"LOCK_REL\"]},\n            \"four scalar metadata records, no imports or views and unchanged effect8\")\n    compiler = json.loads(source_data[\"compatibility/hia-link-disjoint-toolchain-lock.json\"])\n    require(compiler[\"profile\"] == abi[\"profile\"] and not compiler[\"alloc_allowed_in_link_profile\"] and\n            compiler[\"metadata_contract\"] == 1 and compiler[\"public_exports\"] >= 4,\n            \"unchanged ordinary Disjoint profile\")\n    require(all(counts[key] <= compiler[\"link_payload_limits\"][key]\n                for key in (\"functions\", \"blocks\", \"instructions\")), \"original payload limits\")\n    def whole_inverse(lineage, parent, candidate, expected_edits, label):\n        for field, raw in ((\"parent\", parent), (\"candidate\", candidate)):\n            require(all(lineage[field][key] == identity(raw, 0o644)[key]\n                        for key in (\"bytes\", \"sha256\", \"git_blob\")),\n                    label + \" complete original identity\")\n        require(len(lineage[\"edits\"]) == expected_edits, label + \" exact region count\")\n        forward = parent.decode(\"utf-8\")\n        recorded = []\n        for index, edit in enumerate(lineage[\"edits\"]):\n            position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n            require(type(position) is int and 0 <= position <= len(forward) and\n                    type(old) is str and old and type(new) is str and old != new and\n                    forward[position:position+len(old)] == old and forward.count(old) == 1,\n                    label + \" complete unique positioned source region\")\n            forward = forward[:position] + new + forward[position+len(old):]\n            recorded.append({\"index\": index, \"position\": position,\n                             \"old\": identity(old.encode(), 0o644), \"new\": identity(new.encode(), 0o644)})\n        require(forward.encode() == candidate, label + \" complete forward equality\")\n        inverse = candidate.decode(\"utf-8\")\n        for edit in reversed(lineage[\"edits\"]):\n            position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n            require(inverse[position:position+len(new)] == new, label + \" exact inverse position\")\n            inverse = inverse[:position] + old + inverse[position+len(new):]\n        require(inverse.encode() == parent, label + \" complete inverse equality\")\n        return recorded\n    def function_bodies(raw):\n        text = raw.decode(\"utf-8\")\n        tree, lines = ast.parse(text), text.splitlines(keepends=True)\n        return {node.name: \"\".join(lines[node.lineno-1:node.end_lineno]).encode()\n                for node in tree.body if isinstance(node, ast.FunctionDef)}\n    vm_parent, author_parent = selection[\"parent_vm\"], selection[\"parent_author\"]\n    require(identity_fields(vm_parent) == expected[vm_parent[\"path\"]] and\n            vm_parent[\"git_blob\"] == \"c73c4e69047c6f31a9f0c27fc45bc0bb150a26e2\" and\n            identity_fields(author_parent) == expected[author_parent[\"path\"]] and\n            author_parent[\"git_blob\"] == \"9fcb3eb19f62f503ccc8e1786b38af88001a8d5e\",\n            \"complete immutable scalar interpreter and author parents\")\n    vm_lineage_path = \"tests/fixtures/linux_hweight_v1/typed-whole-inverse.json\"\n    require(identity_fields(selection[\"vm_lineage\"]) == expected[vm_lineage_path],\n            \"whole interpreter lineage is a declared data input\")\n    vm_lineage = json.loads(source_data[vm_lineage_path])\n    vm_edits = whole_inverse(vm_lineage, source_data[vm_parent[\"path\"]],\n                             source_data[\"tests/linux_hweight_v1_text.py\"], 10, \"typed interpreter\")\n    author_edits = whole_inverse(selection[\"author_lineage\"], source_data[author_parent[\"path\"]],\n                                 source_data[author_path], 10, \"author\")\n    helper_comparison = {}\n    for label, parent, candidate, same_names in (\n            (\"typed_interpreter\", source_data[vm_parent[\"path\"]],\n             source_data[\"tests/linux_hweight_v1_text.py\"], (\"require\",)),\n            (\"author\", source_data[author_parent[\"path\"]], source_data[author_path],\n             (\"identity\", \"json_bytes\", \"read_pins\", \"emit\", \"main\"))):\n        old_bodies, new_bodies = function_bodies(parent), function_bodies(candidate)\n        require(set(old_bodies) == set(new_bodies), label + \" complete function set\")\n        require(all(old_bodies[name] == new_bodies[name] for name in same_names),\n                label + \" exact unchanged full functions\")\n        helper_comparison[label] = {name: {\n            \"parent\": identity(old_bodies[name], 0o644),\n            \"candidate\": identity(new_bodies[name], 0o644),\n            \"whole_text_equal\": old_bodies[name] == new_bodies[name]} for name in old_bodies}\n    literal_tree = ast.parse(source_data[\"tests/fixtures/linux_hweight_v1/literals.py.txt\"].decode(\"ascii\"))\n    facts = static_assignment(literal_tree, \"LITERALS\")\n    require(type(facts) is tuple and len(facts) == 96, \"complete literal witness tuple\")\n    fact_labels, fact_entries = [], {name: 0 for name in export_names}\n    for row in facts:\n        require(type(row) is tuple and len(row) == 4, \"four scalar literal fields\")\n        label, entry, word, expected_count = row\n        require(type(label) is str and label and type(entry) is str and entry in export_names and\n                type(word) is int and 0 <= word <= (1 << 64) - 1 and\n                type(expected_count) is int and\n                0 <= expected_count <= (8, 16, 32, 64)[export_names.index(entry)],\n                \"literal exact types, raw input and population-count domain\")\n        fact_labels.append(label)\n        fact_entries[entry] += 1\n    require(len(set(fact_labels)) == 96 and set(fact_entries.values()) == {24},\n            \"all ninety-six named scalar literal facts\")\n    function_regions = {match.group(1): match.group(0) for match in re.finditer(\n        r\"^fn ([a-z][a-z_0-9]*)\\([^\\n]*\\n.*?^end\\n\", hia, re.MULTILINE | re.DOTALL)}\n    require(tuple(function_regions) == export_names and\n            \"\".join(hia.splitlines(keepends=True)[:2]) + \"\".join(function_regions.values()) == hia,\n            \"four complete contiguous HIA regions\")\n    mutations = static_assignment(py_trees[start], \"MUTATIONS\")\n    require(type(mutations) is tuple and len(mutations) == 24, \"all inert semantic mutant definitions\")\n    mutant_labels, mutation_rows = [], []\n    for row in mutations:\n        require(type(row) is tuple and len(row) == 6, \"complete six-field scalar mutation\")\n        width, label, old, new, word, wrong = row\n        require(type(width) is int and width in (8, 16, 32, 64) and\n                type(label) is str and label and type(old) is str and old and\n                type(new) is str and new and old != new and\n                type(word) is int and 0 <= word <= (1 << 64) - 1 and\n                type(wrong) is int and 0 <= wrong <= (1 << 64) - 1,\n                \"exact scalar mutation types and full raw witness\")\n        entry = \"native_linux_hweight\" + str(width) + \"_v1\"\n        require(function_regions[entry].count(old) == 1, \"one explicit mutation in its complete function\")\n        mutated = function_regions[entry].replace(old, new, 1)\n        require(mutated != function_regions[entry] and mutated.startswith(\"fn \" + entry + \"(\") and\n                mutated.endswith(\"end\\n\"), \"single-function mutation preserves full boundary\")\n        mutant_labels.append((width, label))\n        mutation_rows.append({\"width\": width, \"label\": label, \"entry\": entry,\n                              \"old\": identity(old.encode(), 0o644), \"new\": identity(new.encode(), 0o644),\n                              \"input_raw\": word, \"input_hex\": format(word, \"016x\"),\n                              \"expected_wrong_literal\": wrong, \"original_occurrences_in_function\": 1})\n    require(len(set(mutant_labels)) == 24 and\n            all(sum(width == value for value, _ in mutant_labels) == 6 for width in (8, 16, 32, 64)),\n            \"six distinct typed-source semantic mutants per export\")\n    parser_methods = [node for node in test_class[0].body if isinstance(node, ast.FunctionDef) and\n                      node.name == \"test_11_eighteen_typed_parser_refusals\"]\n    require(len(parser_methods) == 1, \"one complete parser refusal method\")\n    variants = [node.value for node in parser_methods[0].body if isinstance(node, ast.Assign) and\n                len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and\n                node.targets[0].id == \"variants\"]\n    require(len(variants) == 1 and isinstance(variants[0], ast.List) and len(variants[0].elts) == 18,\n            \"all eighteen parser mutation expressions are present\")\n    parser_labels = []\n    for row in variants[0].elts:\n        require(isinstance(row, ast.Tuple) and len(row.elts) == 2, \"complete named parser expression\")\n        label = ast.literal_eval(row.elts[0])\n        require(type(label) is str and label, \"literal parser refusal name\")\n        parser_labels.append(label)\n    require(len(set(parser_labels)) == 18, \"distinct parser refusal labels\")\n    # This stage examines inert AST and exact bytes only. It does not evaluate\n    # project functions, mutation expressions, the oracle or the typed VM.\n    staged_after = inventory(root)\n    review_after = {str(path): stable(path)[1] for path in review_paths}\n    require(staged_after == staged_before == expected, \"staged complete bytes/modes unchanged\")\n    require(review_after == review_before, \"all original review inputs unchanged\")\n    new_modules = sorted(set(sys.modules) - original_modules)\n    require(not any(str(getattr(sys.modules[name], \"__file__\", \"\") or \"\").startswith(str(root))\n                    for name in new_modules), \"no project imports\")\n    inputs = {\"schema\": \"heptakernel.linux-hweight-v1-source-inputs.v1\",\n              \"root\": str(root), \"files\": expected}\n    inputs_id = dump(output / \"inputs.json\", inputs)\n    source_request = {\n        \"host\": \"desktop\", \"executable\": \"/usr/bin/python3\", \"cwd\": str(base),\n        \"env\": {\"LC_ALL\": \"C.UTF-8\", \"TZ\": \"UTC\"}, \"memory_max_bytes\": 1073741824, \"nice\": 10,\n        \"args\": [\"-I\", \"-S\", \"-B\", str(args.source_audit), \"--selection\", str(args.selection),\n                 \"--inputs\", str(output / \"inputs.json\"), \"--inputs-sha256\", inputs_id[\"sha256\"],\n                 \"--output\", str(base / \"source-controls-r1\")],\n        \"timeout_seconds\": 1200,\n        \"idempotency_key\": \"kernel-boot-ci-hweight-v1-16-source-controls-r1\"}\n    future_id = dump(output / \"future-source-request.json\", source_request)\n    report = {\n        \"schema\": \"heptakernel.linux-hweight-v1-source-preparation.v1\", \"status\": \"PREPARED\",\n        \"root\": str(root), \"source_count\": len(expected),\n        \"source_inputs_before\": staged_before, \"source_inputs_after\": staged_after,\n        \"input_origin\": \"Complete immutable Git byte bundle; no pre-existing remote source tree is asserted.\",\n        \"review_inputs_before\": review_before, \"review_inputs_after\": review_after,\n        \"input_manifest\": inputs_id, \"future_source_request\": source_request,\n        \"future_source_request_file\": future_id,\n        \"ast_modules\": sorted(closure), \"ast_module_count\": len(closure), \"ast_import_edges\": imports,\n        \"stdlib_import_names\": sorted(external), \"test_methods\": methods,\n        \"author_pins\": pins, \"linux_input_count\": len(linux), \"hia_source_counts\": counts,\n        \"whole_hia_literal_equal\": True, \"function_wide_ssa_unique\": True,\n        \"ssa_definition_counts\": {name: len(values) for name, values in ssa.items()},\n        \"canonical_checked_shifts\": shift_values, \"abi_effect_mask\": 8,\n        \"typed_interpreter_full_forward\": True, \"typed_interpreter_full_inverse\": True,\n        \"typed_interpreter_edits\": vm_edits, \"typed_interpreter_parent\": vm_parent,\n        \"author_full_forward\": True, \"author_full_inverse\": True,\n        \"author_edits\": author_edits, \"author_parent\": author_parent,\n        \"whole_function_comparison\": helper_comparison,\n        \"literal_rows\": len(facts), \"literal_entries\": fact_entries,\n        \"semantic_mutants\": 24, \"parser_mutants\": 18,\n        \"mutation_literals\": mutation_rows, \"parser_mutation_labels\": parser_labels,\n        \"metadata_bytes_expected_only\": 32 + 4 * 320,\n        \"linux_definitions\": c_definitions,\n        \"loaded_new_standard_library_modules\": new_modules,\n        \"execution\": {\"project_imports\": 0, \"project_calls\": 0, \"source_tests\": 0,\n                      \"compiler\": 0, \"decoder\": 0, \"gate\": 0, \"native_load\": 0,\n                      \"native_calls\": 0, \"guest\": 0},\n        \"source16\": \"Prepared only; execution requires the separately reviewed exact request.\",\n        \"qualification_limit\": \"No C build, HIA compilation, native call, Kconfig closure or Linux family completion.\"}\n    report_id = dump(output / \"report.json\", report)\n    print(json.dumps({\"status\": \"PREPARED\", \"sources\": len(expected), \"ast_modules\": len(closure),\n                      \"source_tests\": 0, \"machine\": 0, \"inputs_sha256\": inputs_id[\"sha256\"],\n                      \"report\": str(output / \"report.json\"), \"report_sha256\": report_id[\"sha256\"]}, sort_keys=True))\n    return 0\n"
+      }
+    ],
+    "whole_forward": true,
+    "whole_inverse": true
+  },
+  "auditor": {
+    "parent": {
+      "bytes": 19762,
+      "sha256": "40d2ea5401fb05cc2d87bb5168481e8c9d53c39dd8ebd5a17c0c56b161dfa9a7",
+      "git_blob": "d7c1b9eb3386c1f2c17d987194026d716f1ae002"
+    },
+    "candidate": {
+      "bytes": 19757,
+      "sha256": "df67d06cf466d95c96683772e2d63668821760b1d6bda070cc0455a8423f8fce",
+      "git_blob": "5ee2e284fd4b31f0c849c55fe378fd2936c83402"
+    },
+    "edits": [
+      {
+        "label": "doc",
+        "position": 23,
+        "count": 1,
+        "old": "\"\"\"One isolated bounded kstrto32 source suite with exact byte/mode and original-stream evidence.\"\"\"",
+        "new": "\"\"\"One isolated hweight scalar source suite with exact byte/mode and original-stream evidence.\"\"\""
+      },
+      {
+        "label": "module",
+        "position": 592,
+        "count": 1,
+        "old": "MODULE = \"test_linux_kstrto32_v1\"",
+        "new": "MODULE = \"test_linux_hweight_v1\""
+      },
+      {
+        "label": "selection",
+        "position": 625,
+        "count": 1,
+        "old": "SELECTION_SHA256 = \"c6a34ed006ff8fa881a6d072fa7b387c180b56779ee8a6fd4d1f28e237d78db5\"",
+        "new": "SELECTION_SHA256 = \"04ded96298b3bd94118b7a247a31b5b173e9333fb534bfc5c0821c7aefbe15e5\""
+      },
+      {
+        "label": "report-schema",
+        "position": 7800,
+        "count": 1,
+        "old": "\"schema\": \"heptakernel.linux-kstrto32-v1-source-audit.v1\"",
+        "new": "\"schema\": \"heptakernel.linux-hweight-v1-source-audit.v1\""
+      },
+      {
+        "label": "declared-method-count",
+        "position": 10001,
+        "count": 1,
+        "old": "len(observed_names) == 22,\n                        \"exact original 22 source methods\"",
+        "new": "len(observed_names) == 16,\n                        \"exact original 16 source methods\""
+      },
+      {
+        "label": "suite-entry",
+        "position": 10145,
+        "count": 1,
+        "old": "sys.argv = [str(root / \"tests/test_linux_kstrto32_v1.py\"), \"--output\", str(suite_output)]",
+        "new": "sys.argv = [str(root / \"tests/test_linux_hweight_v1.py\"), \"--output\", str(suite_output)]"
+      },
+      {
+        "label": "suite-schema",
+        "position": 11045,
+        "count": 1,
+        "old": "\"heptakernel.linux-kstrto32-v1-source-controls.v1\"",
+        "new": "\"heptakernel.linux-hweight-v1-source-controls.v1\""
+      },
+      {
+        "label": "planned-counts",
+        "position": 12959,
+        "count": 1,
+        "old": "\"corpus\": 18670, \"goldens\": 880, \"mutants\": 62, \"parser-refusals\": 16",
+        "new": "\"corpus\": 79700, \"goldens\": 96, \"mutants\": 24, \"parser-refusals\": 18"
+      },
+      {
+        "label": "counts-label",
+        "position": 13409,
+        "count": 1,
+        "old": "\"complete original corpus/110-by-8 literals/62 mutants/16 parser rows\"",
+        "new": "\"complete original corpus/96 scalar literals/24 mutants/18 parser rows\""
+      },
+      {
+        "label": "scalar-literals",
+        "position": 13586,
+        "count": 1,
+        "old": "report[\"literal_facts\"] = 110\n                    report[\"literal_source_offsets\"] = 8",
+        "new": "report[\"literal_facts\"] = 96\n                    report[\"literal_source_offsets\"] = 0"
+      },
+      {
+        "label": "counter-explanation",
+        "position": 14058,
+        "count": 1,
+        "old": "\"or assuming calls equal returns. Explicit malformed carriers, two \"\n                                               \"fuel refusals and the checked-load mutant are retained as reported.\"",
+        "new": "\"or assuming calls equal returns. Exact-type carrier refusals, four \"\n                                               \"fuel refusals and the checked-shift mutant are retained as reported.\""
+      },
+      {
+        "label": "tests-attempted",
+        "position": 14710,
+        "count": 1,
+        "old": "inner_report[\"tests_run\"] == 22, \"all original tests were attempted\"",
+        "new": "inner_report[\"tests_run\"] == 16, \"all original tests were attempted\""
+      },
+      {
+        "label": "verbose-methods",
+        "position": 16838,
+        "count": 1,
+        "old": "len(test_lines) != 22 or",
+        "new": "len(test_lines) != 16 or"
+      },
+      {
+        "label": "verbose-label",
+        "position": 17004,
+        "count": 1,
+        "old": "\"complete 22 original verbose method results\"",
+        "new": "\"complete 16 original verbose method results\""
+      },
+      {
+        "label": "final-methods",
+        "position": 18911,
+        "count": 1,
+        "old": "inner_report[\"tests_run\"] == 22 and fatal is None",
+        "new": "inner_report[\"tests_run\"] == 16 and fatal is None"
+      }
+    ],
+    "whole_forward": true,
+    "whole_inverse": true
+  },
+  "whole_helpers": [
+    {
+      "module": "prepare",
+      "name": "require",
+      "parent": {
+        "bytes": 75,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d",
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4"
+      },
+      "candidate": {
+        "bytes": 75,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d",
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "identity",
+      "parent": {
+        "bytes": 224,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083",
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5"
+      },
+      "candidate": {
+        "bytes": 224,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083",
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "stable",
+      "parent": {
+        "bytes": 538,
+        "sha256": "21c44bbd5f09131c01012f623ceae65d536c57e9abcf7a18fdd9528fd9788f52",
+        "git_blob": "d047caf89645c1767a03102a2aa37a475b49e762"
+      },
+      "candidate": {
+        "bytes": 538,
+        "sha256": "21c44bbd5f09131c01012f623ceae65d536c57e9abcf7a18fdd9528fd9788f52",
+        "git_blob": "d047caf89645c1767a03102a2aa37a475b49e762"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "identity_fields",
+      "parent": {
+        "bytes": 71,
+        "sha256": "3f504e3f2f8c592a3e7367452565c1d63dcd1a223d23a772ee38ad88a63ea2ff",
+        "git_blob": "050a547ca0dd3376aaf5636a646b239e4b40d6b1"
+      },
+      "candidate": {
+        "bytes": 71,
+        "sha256": "3f504e3f2f8c592a3e7367452565c1d63dcd1a223d23a772ee38ad88a63ea2ff",
+        "git_blob": "050a547ca0dd3376aaf5636a646b239e4b40d6b1"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "inventory",
+      "parent": {
+        "bytes": 395,
+        "sha256": "a4e1f9069f6ef9195221b928bb5b058eab64ff41161a28bc83ff4986b8677f35",
+        "git_blob": "4462bf3377473612af65acf21caee21ebfa26a94"
+      },
+      "candidate": {
+        "bytes": 395,
+        "sha256": "a4e1f9069f6ef9195221b928bb5b058eab64ff41161a28bc83ff4986b8677f35",
+        "git_blob": "4462bf3377473612af65acf21caee21ebfa26a94"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "static_assignment",
+      "parent": {
+        "bytes": 688,
+        "sha256": "0e226a54573741f22204353a6bf92f9e3af5a9b309cb0396c880bc85b2c1a116",
+        "git_blob": "f373c2a306caf5a534befaa5af30fda8e14b82ab"
+      },
+      "candidate": {
+        "bytes": 688,
+        "sha256": "0e226a54573741f22204353a6bf92f9e3af5a9b309cb0396c880bc85b2c1a116",
+        "git_blob": "f373c2a306caf5a534befaa5af30fda8e14b82ab"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "write_exact",
+      "parent": {
+        "bytes": 314,
+        "sha256": "95e14aae6cd8ac374b262786f0128990737fab3e68b0ea8b06e3001dbcd4a8f7",
+        "git_blob": "c2aa36f60332a04ac9c391ffc447eca4b2923f11"
+      },
+      "candidate": {
+        "bytes": 314,
+        "sha256": "95e14aae6cd8ac374b262786f0128990737fab3e68b0ea8b06e3001dbcd4a8f7",
+        "git_blob": "c2aa36f60332a04ac9c391ffc447eca4b2923f11"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "dump",
+      "parent": {
+        "bytes": 161,
+        "sha256": "e94b8d39272fc5757edcbc1ea54774b8ec19d9cbf27fd47d5c02678e14618677",
+        "git_blob": "1e1623db368e2b9e17b32ae5ca6047d0b0f72981"
+      },
+      "candidate": {
+        "bytes": 161,
+        "sha256": "e94b8d39272fc5757edcbc1ea54774b8ec19d9cbf27fd47d5c02678e14618677",
+        "git_blob": "1e1623db368e2b9e17b32ae5ca6047d0b0f72981"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "prepare",
+      "name": "no_machine",
+      "parent": {
+        "bytes": 321,
+        "sha256": "e33ae5a0b69c21534213887aced03d9b3d9dd934f003a49e1beaddb8866030d8",
+        "git_blob": "abb5167e007beede9f968821bfb27569e9a087ec"
+      },
+      "candidate": {
+        "bytes": 321,
+        "sha256": "e33ae5a0b69c21534213887aced03d9b3d9dd934f003a49e1beaddb8866030d8",
+        "git_blob": "abb5167e007beede9f968821bfb27569e9a087ec"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "auditor",
+      "name": "require",
+      "parent": {
+        "bytes": 75,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d",
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4"
+      },
+      "candidate": {
+        "bytes": 75,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d",
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "auditor",
+      "name": "identity",
+      "parent": {
+        "bytes": 224,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083",
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5"
+      },
+      "candidate": {
+        "bytes": 224,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083",
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "auditor",
+      "name": "stable",
+      "parent": {
+        "bytes": 546,
+        "sha256": "0e2a6e3ff226d407f170216d4ee8df8acb2c9c630d5d011f8b1810a1158b51c0",
+        "git_blob": "8fece2f61700d3c553b73624a757824635e0bce5"
+      },
+      "candidate": {
+        "bytes": 546,
+        "sha256": "0e2a6e3ff226d407f170216d4ee8df8acb2c9c630d5d011f8b1810a1158b51c0",
+        "git_blob": "8fece2f61700d3c553b73624a757824635e0bce5"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "auditor",
+      "name": "inside",
+      "parent": {
+        "bytes": 72,
+        "sha256": "3fb9979de4bad343f38adf23bfc5649f1a6ba4ee029e336b961210e2a2e3e83d",
+        "git_blob": "e72b01a8b273938a1273069faafb153f90021d3d"
+      },
+      "candidate": {
+        "bytes": 72,
+        "sha256": "3fb9979de4bad343f38adf23bfc5649f1a6ba4ee029e336b961210e2a2e3e83d",
+        "git_blob": "e72b01a8b273938a1273069faafb153f90021d3d"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "auditor",
+      "name": "inventory",
+      "parent": {
+        "bytes": 399,
+        "sha256": "9378215c307540338c8319f11e0f1bc37ab6526a34f319e06eeac85fb8a09525",
+        "git_blob": "8a49e9f4fc35af7999e39fe869b6d6b77ec0d47e"
+      },
+      "candidate": {
+        "bytes": 399,
+        "sha256": "9378215c307540338c8319f11e0f1bc37ab6526a34f319e06eeac85fb8a09525",
+        "git_blob": "8a49e9f4fc35af7999e39fe869b6d6b77ec0d47e"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "auditor",
+      "name": "write_json",
+      "parent": {
+        "bytes": 198,
+        "sha256": "ba9b8394f1061a23d8334158f8c7abc375175dde3bbe1d8e146ee6969eec6788",
+        "git_blob": "66b3ad59b91878553ad8987bcfa2ad528ee6ddb2"
+      },
+      "candidate": {
+        "bytes": 198,
+        "sha256": "ba9b8394f1061a23d8334158f8c7abc375175dde3bbe1d8e146ee6969eec6788",
+        "git_blob": "66b3ad59b91878553ad8987bcfa2ad528ee6ddb2"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "module": "auditor",
+      "name": "Audit",
+      "parent": {
+        "bytes": 3698,
+        "sha256": "90d34bf52eb0270622eb64ea72dfdeb087713bbd9c53095348b601104d60137a",
+        "git_blob": "e71d05827c70cb7531bd048f0df46a54b571ec1f"
+      },
+      "candidate": {
+        "bytes": 3698,
+        "sha256": "90d34bf52eb0270622eb64ea72dfdeb087713bbd9c53095348b601104d60137a",
+        "git_blob": "e71d05827c70cb7531bd048f0df46a54b571ec1f"
+      },
+      "whole_text_equal": true
+    }
+  ],
+  "scope": "Preparation main is replaced in full to statically bind the new scalar family. All nine preparation I/O helpers, six auditor helpers, and the complete existing Audit class are byte-identical. No project source is executed by this in-memory text comparison.",
+  "execution": {
+    "host_processes": 0,
+    "project_imports": 0,
+    "project_functions": 0,
+    "tests": 0,
+    "compiler": 0,
+    "decoder": 0,
+    "gate": 0,
+    "native": 0,
+    "guest": 0
+  }
+}

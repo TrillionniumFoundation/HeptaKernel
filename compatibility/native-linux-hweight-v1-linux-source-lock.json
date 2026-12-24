@@ -1,0 +1,196 @@
+{
+  "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "definitions": {
+    "__sw_hweight16": {
+      "bytes": 212,
+      "git_blob": "6927ef93e31a39dde023adca98e310bd394f3602",
+      "sha256": "0ffa1c590157188c7fe038cfff6d2a66388e9572177836cd8b1a989380580f9f",
+      "text": "unsigned int __sw_hweight16(unsigned int w)\n{\n\tunsigned int res = w - ((w >> 1) & 0x5555);\n\tres = (res & 0x3333) + ((res >> 2) & 0x3333);\n\tres = (res + (res >> 4)) & 0x0F0F;\n\treturn (res + (res >> 8)) & 0x00FF;\n}"
+    },
+    "__sw_hweight32": {
+      "bytes": 456,
+      "git_blob": "701c3b74eba58d307bc9e1313fddab93651053ef",
+      "sha256": "33c7f347171b8718de68935a28d3522f1af0321876d6aa874f0b93b698b12ff4",
+      "text": "unsigned int __sw_hweight32(unsigned int w)\n{\n#ifdef CONFIG_ARCH_HAS_FAST_MULTIPLIER\n\tw -= (w >> 1) & 0x55555555;\n\tw =  (w & 0x33333333) + ((w >> 2) & 0x33333333);\n\tw =  (w + (w >> 4)) & 0x0f0f0f0f;\n\treturn (w * 0x01010101) >> 24;\n#else\n\tunsigned int res = w - ((w >> 1) & 0x55555555);\n\tres = (res & 0x33333333) + ((res >> 2) & 0x33333333);\n\tres = (res + (res >> 4)) & 0x0F0F0F0F;\n\tres = res + (res >> 8);\n\treturn (res + (res >> 16)) & 0x000000FF;\n#endif\n}"
+    },
+    "__sw_hweight64": {
+      "bytes": 717,
+      "git_blob": "acf202456fb1ff28a6b6020e3b99be25c4bc1488",
+      "sha256": "94581b7ad0d50f72ed88317c2702e07105d2525d6310aba92fc8e4ece1b266a4",
+      "text": "unsigned long __sw_hweight64(__u64 w)\n{\n#if BITS_PER_LONG == 32\n\treturn __sw_hweight32((unsigned int)(w >> 32)) +\n\t       __sw_hweight32((unsigned int)w);\n#elif BITS_PER_LONG == 64\n#ifdef CONFIG_ARCH_HAS_FAST_MULTIPLIER\n\tw -= (w >> 1) & 0x5555555555555555ul;\n\tw =  (w & 0x3333333333333333ul) + ((w >> 2) & 0x3333333333333333ul);\n\tw =  (w + (w >> 4)) & 0x0f0f0f0f0f0f0f0ful;\n\treturn (w * 0x0101010101010101ul) >> 56;\n#else\n\t__u64 res = w - ((w >> 1) & 0x5555555555555555ul);\n\tres = (res & 0x3333333333333333ul) + ((res >> 2) & 0x3333333333333333ul);\n\tres = (res + (res >> 4)) & 0x0F0F0F0F0F0F0F0Ful;\n\tres = res + (res >> 8);\n\tres = res + (res >> 16);\n\treturn (res + (res >> 32)) & 0x00000000000000FFul;\n#endif\n#endif\n}"
+    },
+    "__sw_hweight8": {
+      "bytes": 167,
+      "git_blob": "09b88c5c544ccd185c06bd535e86407f34d80a74",
+      "sha256": "59183d09d7cfea8910062cd3f6e4c8d8213eeb8911f3989f89c1546135355d4c",
+      "text": "unsigned int __sw_hweight8(unsigned int w)\n{\n\tunsigned int res = w - ((w >> 1) & 0x55);\n\tres = (res & 0x33) + ((res >> 2) & 0x33);\n\treturn (res + (res >> 4)) & 0x0F;\n}"
+    }
+  },
+  "files": [
+    {
+      "bytes": 1971,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15",
+      "local_path": "tests/linux_reference/hweight_locked/lib/hweight.c",
+      "mode": 420,
+      "origin_path": "lib/hweight.c",
+      "path": "tests/linux_reference/hweight_locked/lib/hweight.c",
+      "repository": "gregkh/linux",
+      "sha256": "303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445"
+    },
+    {
+      "bytes": 555,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "c2705e1d220d1567186ecfc219c075fbe1aa0ba4",
+      "local_path": "tests/linux_reference/hweight_locked/include/asm-generic/bitops/arch_hweight.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/bitops/arch_hweight.h",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/bitops/arch_hweight.h",
+      "repository": "gregkh/linux",
+      "sha256": "409a1e3a13097682ec788a0d708394a9fcdada6ac5fb264ff5c2eb0ec4d13be5"
+    },
+    {
+      "bytes": 1711,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "149faeeeeaf2cca1dbc62891c8314bf5ab07e416",
+      "local_path": "tests/linux_reference/hweight_locked/include/asm-generic/bitops/const_hweight.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/bitops/const_hweight.h",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/bitops/const_hweight.h",
+      "repository": "gregkh/linux",
+      "sha256": "9bbc94bc89ae521e00be3fea4c2bc1e33fc7b4bf9b8cfd87df2c46236efe84c4"
+    },
+    {
+      "bytes": 254,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "6bf1bba83589686c1e628be659bebbace97a77e3",
+      "local_path": "tests/linux_reference/hweight_locked/include/asm-generic/bitops/hweight.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/bitops/hweight.h",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/bitops/hweight.h",
+      "repository": "gregkh/linux",
+      "sha256": "68be7f56214439269a08215058fa7d718c5b6a5a4ba3ad3b97589f7e8c397e33"
+    },
+    {
+      "bytes": 10494,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "local_path": "tests/linux_reference/hweight_locked/include/linux/bitops.h",
+      "mode": 420,
+      "origin_path": "include/linux/bitops.h",
+      "path": "tests/linux_reference/hweight_locked/include/linux/bitops.h",
+      "repository": "gregkh/linux",
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209"
+    },
+    {
+      "bytes": 11342,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2",
+      "local_path": "tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h",
+      "mode": 420,
+      "origin_path": "arch/x86/include/asm/bitops.h",
+      "path": "tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h",
+      "repository": "gregkh/linux",
+      "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008"
+    },
+    {
+      "bytes": 7039,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "local_path": "tests/linux_reference/hweight_locked/include/linux/types.h",
+      "mode": 420,
+      "origin_path": "include/linux/types.h",
+      "path": "tests/linux_reference/hweight_locked/include/linux/types.h",
+      "repository": "gregkh/linux",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    {
+      "bytes": 863,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "local_path": "tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h",
+      "repository": "gregkh/linux",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    {
+      "bytes": 879,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "local_path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h",
+      "mode": 420,
+      "origin_path": "include/uapi/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h",
+      "repository": "gregkh/linux",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    {
+      "bytes": 248,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "local_path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h",
+      "mode": 420,
+      "origin_path": "include/uapi/asm-generic/types.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h",
+      "repository": "gregkh/linux",
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35"
+    },
+    {
+      "bytes": 321,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "local_path": "tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "arch/x86/include/uapi/asm/bitsperlong.h",
+      "path": "tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "repository": "gregkh/linux",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    {
+      "bytes": 1466,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "local_path": "tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "include/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h",
+      "repository": "gregkh/linux",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    {
+      "bytes": 1107,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "local_path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "origin_path": "include/uapi/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h",
+      "repository": "gregkh/linux",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    {
+      "bytes": 2035,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "local_path": "tests/linux_reference/hweight_locked/include/uapi/linux/types.h",
+      "mode": 420,
+      "origin_path": "include/uapi/linux/types.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/linux/types.h",
+      "repository": "gregkh/linux",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    }
+  ],
+  "other_branches": "Controls compare fixed C fast-multiplier and BITS_PER_LONG=32 decomposition with the independent per-bit oracle. This is not a C build.",
+  "repository": "gregkh/linux",
+  "schema": "heptakernel.linux-hweight-v1-source-lock.v1",
+  "scope": "Complete four software definitions, every conditional branch in lib/hweight.c, and selected integer/header evidence; not a recursive C or Kconfig closure.",
+  "selection": {
+    "BITS_PER_LONG": 64,
+    "CONFIG_64BIT": true,
+    "abi": "LP64",
+    "architecture": "x86_64",
+    "implementation": "software non-fast-multiplier branch"
+  }
+}

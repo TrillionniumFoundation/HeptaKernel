@@ -1,0 +1,114 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hweight8_v1,native_linux_hweight16_v1,native_linux_hweight32_v1,native_linux_hweight64_v1)
+fn native_linux_hweight8_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  input_mask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(value,input_mask)
+  shift_one:u64 = const() {"value":1}
+  pairs_high:u64 = int.shr.checked(word,shift_one)
+  pairs_mask:u64 = const() {"value":85}
+  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)
+  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)
+  shift_two:u64 = const() {"value":2}
+  quads_high:u64 = int.shr.checked(pairs,shift_two)
+  quads_mask:u64 = const() {"value":51}
+  quads_low_part:u64 = bit.and(pairs,quads_mask)
+  quads_high_part:u64 = bit.and(quads_high,quads_mask)
+  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)
+  shift_four:u64 = const() {"value":4}
+  bytes_high:u64 = int.shr.checked(quads,shift_four)
+  bytes_sum:u64 = int.add.wrap(quads,bytes_high)
+  result_mask:u64 = const() {"value":15}
+  result:u64 = bit.and(bytes_sum,result_mask)
+  ret(result)
+end
+fn native_linux_hweight16_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  input_mask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(value,input_mask)
+  shift_one:u64 = const() {"value":1}
+  pairs_high:u64 = int.shr.checked(word,shift_one)
+  pairs_mask:u64 = const() {"value":21845}
+  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)
+  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)
+  shift_two:u64 = const() {"value":2}
+  quads_high:u64 = int.shr.checked(pairs,shift_two)
+  quads_mask:u64 = const() {"value":13107}
+  quads_low_part:u64 = bit.and(pairs,quads_mask)
+  quads_high_part:u64 = bit.and(quads_high,quads_mask)
+  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)
+  shift_four:u64 = const() {"value":4}
+  bytes_high:u64 = int.shr.checked(quads,shift_four)
+  bytes_sum:u64 = int.add.wrap(quads,bytes_high)
+  bytes_mask:u64 = const() {"value":3855}
+  bytes_count:u64 = bit.and(bytes_sum,bytes_mask)
+  shift_eight:u64 = const() {"value":8}
+  halfwords_high:u64 = int.shr.checked(bytes_count,shift_eight)
+  halfwords:u64 = int.add.wrap(bytes_count,halfwords_high)
+  result_mask:u64 = const() {"value":255}
+  result:u64 = bit.and(halfwords,result_mask)
+  ret(result)
+end
+fn native_linux_hweight32_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  input_mask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(value,input_mask)
+  shift_one:u64 = const() {"value":1}
+  pairs_high:u64 = int.shr.checked(word,shift_one)
+  pairs_mask:u64 = const() {"value":1431655765}
+  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)
+  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)
+  shift_two:u64 = const() {"value":2}
+  quads_high:u64 = int.shr.checked(pairs,shift_two)
+  quads_mask:u64 = const() {"value":858993459}
+  quads_low_part:u64 = bit.and(pairs,quads_mask)
+  quads_high_part:u64 = bit.and(quads_high,quads_mask)
+  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)
+  shift_four:u64 = const() {"value":4}
+  bytes_high:u64 = int.shr.checked(quads,shift_four)
+  bytes_sum:u64 = int.add.wrap(quads,bytes_high)
+  bytes_mask:u64 = const() {"value":252645135}
+  bytes_count:u64 = bit.and(bytes_sum,bytes_mask)
+  shift_eight:u64 = const() {"value":8}
+  halfwords_high:u64 = int.shr.checked(bytes_count,shift_eight)
+  halfwords:u64 = int.add.wrap(bytes_count,halfwords_high)
+  shift_sixteen:u64 = const() {"value":16}
+  words_high:u64 = int.shr.checked(halfwords,shift_sixteen)
+  words:u64 = int.add.wrap(halfwords,words_high)
+  result_mask:u64 = const() {"value":255}
+  result:u64 = bit.and(words,result_mask)
+  ret(result)
+end
+fn native_linux_hweight64_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  input_mask:u64 = const() {"value":18446744073709551615}
+  word:u64 = bit.and(value,input_mask)
+  shift_one:u64 = const() {"value":1}
+  pairs_high:u64 = int.shr.checked(word,shift_one)
+  pairs_mask:u64 = const() {"value":6148914691236517205}
+  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)
+  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)
+  shift_two:u64 = const() {"value":2}
+  quads_high:u64 = int.shr.checked(pairs,shift_two)
+  quads_mask:u64 = const() {"value":3689348814741910323}
+  quads_low_part:u64 = bit.and(pairs,quads_mask)
+  quads_high_part:u64 = bit.and(quads_high,quads_mask)
+  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)
+  shift_four:u64 = const() {"value":4}
+  bytes_high:u64 = int.shr.checked(quads,shift_four)
+  bytes_sum:u64 = int.add.wrap(quads,bytes_high)
+  bytes_mask:u64 = const() {"value":1085102592571150095}
+  bytes_count:u64 = bit.and(bytes_sum,bytes_mask)
+  shift_eight:u64 = const() {"value":8}
+  halfwords_high:u64 = int.shr.checked(bytes_count,shift_eight)
+  halfwords:u64 = int.add.wrap(bytes_count,halfwords_high)
+  shift_sixteen:u64 = const() {"value":16}
+  words_high:u64 = int.shr.checked(halfwords,shift_sixteen)
+  words:u64 = int.add.wrap(halfwords,words_high)
+  shift_thirty_two:u64 = const() {"value":32}
+  whole_high:u64 = int.shr.checked(words,shift_thirty_two)
+  whole:u64 = int.add.wrap(words,whole_high)
+  result_mask:u64 = const() {"value":255}
+  result:u64 = bit.and(whole,result_mask)
+  ret(result)
+end

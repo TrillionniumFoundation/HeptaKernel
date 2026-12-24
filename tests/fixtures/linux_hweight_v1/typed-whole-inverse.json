@@ -1,0 +1,124 @@
+{
+  "schema": "heptakernel.linux-hweight-v1-typed-vm-whole-inverse.v1",
+  "parent": {
+    "path": "tests/fixtures/linux_hweight_v1/typed-parent.py.txt",
+    "bytes": 5239,
+    "sha256": "5a7ebf741a7948dd62191a3097d1780ee8147054b1708353857c7f8b15e299a9",
+    "git_blob": "c73c4e69047c6f31a9f0c27fc45bc0bb150a26e2"
+  },
+  "candidate": {
+    "path": "tests/linux_hweight_v1_text.py",
+    "bytes": 5486,
+    "sha256": "8749da8ffd3266e903fd0709ed5ae8a75ae22df3f9fb9d103a78a6bcba1def33",
+    "git_blob": "2283ce9993640278031a45ca5ff251e8832f6ae6"
+  },
+  "edits": [
+    {
+      "label": "description",
+      "position": 0,
+      "old": "\"\"\"Bounded straight-line u64 HIA text interpreter; no native execution.\"\"\"",
+      "new": "\"\"\"Bounded scalar HIA text interpreter for four hweight exports; no native execution.\"\"\""
+    },
+    {
+      "label": "exports",
+      "position": 221,
+      "old": "OPERATIONS = (\"ktime_to_ns\", \"ns_to_ktime\", \"us_to_ktime\", \"ms_to_ktime\",\n              \"ktime_add_us\", \"ktime_add_ms\", \"ktime_sub_us\", \"ktime_sub_ms\",\n              \"ktime_add_unsafe\")",
+      "new": "OPERATIONS = (\"hweight8\", \"hweight16\", \"hweight32\", \"hweight64\")"
+    },
+    {
+      "label": "required-effects",
+      "position": 1059,
+      "old": "effects\\(\\) entry\\(start\\)",
+      "new": "effects\\(trap\\) entry\\(start\\)"
+    },
+    {
+      "label": "one-scalar-parameters",
+      "position": 1231,
+      "old": "            arity = 1 if EXPORTS.index(match[1]) < 4 else 2\n            params = \"value:u64\" + (\",delta:u64\" if arity == 2 else \"\")\n            require(match[2] == params, \"full-width parameter list\")\n            function = {\"name\": match[1], \"parameters\": (\"value\",) if arity == 1 else (\"value\", \"delta\"),",
+      "new": "            params = \"value:u64\"\n            require(match[2] == params, \"full-width parameter list\")\n            function = {\"name\": match[1], \"parameters\": (\"value\",),"
+    },
+    {
+      "label": "instruction-bound",
+      "position": 1809,
+      "old": "            require(len(function[\"instructions\"]) <= 8, \"instruction bound\")",
+      "new": "            require(len(function[\"instructions\"]) <= 64, \"instruction bound\")"
+    },
+    {
+      "label": "canonical-constant-annotation",
+      "position": 2916,
+      "old": "            value = json.loads(annotation or \"null\")",
+      "new": "            require(annotation is not None and re.fullmatch(r'\\{\"value\":[0-9]+\\}', annotation),\n                    \"canonical one-key constant annotation\")\n            value = json.loads(annotation)"
+    },
+    {
+      "label": "opcodes",
+      "position": 3383,
+      "old": "            require(op in (\"int.add.wrap\", \"int.sub.wrap\", \"int.mul.wrap\") and annotation is None,\n                    \"total arithmetic whitelist\")",
+      "new": "            require(op in (\"int.add.wrap\", \"int.sub.wrap\", \"int.mul.wrap\", \"bit.and\", \"int.shr.checked\")\n                    and annotation is None, \"scalar arithmetic/bitwise whitelist\")"
+    },
+    {
+      "label": "fuel-interface",
+      "position": 3949,
+      "old": "def run(program, entry, arguments):",
+      "new": "def run(program, entry, arguments, *, fuel=64):\n    require(type(fuel) is int and 1 <= fuel <= 64, \"bounded positive fuel\")"
+    },
+    {
+      "label": "runtime-bound",
+      "position": 4534,
+      "old": "        require(steps <= 8, \"fuel\")",
+      "new": "        require(steps <= fuel, \"fuel\")"
+    },
+    {
+      "label": "bitwise-shift-execution",
+      "position": 5040,
+      "old": "            elif op == \"int.mul.wrap\":\n                value = left * right\n            else:",
+      "new": "            elif op == \"int.mul.wrap\":\n                value = left * right\n            elif op == \"bit.and\":\n                value = left & right\n            elif op == \"int.shr.checked\":\n                require(0 <= right < 64, \"checked shift\")\n                value = left >> right\n            else:"
+    }
+  ],
+  "full_forward_equal": true,
+  "full_inverse_equal": true,
+  "functions": [
+    {
+      "name": "require",
+      "parent_identity": {
+        "bytes": 80,
+        "sha256": "c34b1a91d79c0333a6db3af9a3c9a3f96e7f05d26e447fcb5be35817e16154f4",
+        "git_blob": "fb20cfe0c6b4364b6769a53387954384e2b0e015"
+      },
+      "candidate_identity": {
+        "bytes": 80,
+        "sha256": "c34b1a91d79c0333a6db3af9a3c9a3f96e7f05d26e447fcb5be35817e16154f4",
+        "git_blob": "fb20cfe0c6b4364b6769a53387954384e2b0e015"
+      },
+      "whole_text_equal": true
+    },
+    {
+      "name": "parse",
+      "parent_identity": {
+        "bytes": 3440,
+        "sha256": "df31ecc6574140977b835577e6e3cf47a02f3aabedf85b1d8ba19ef35a1c1bf8",
+        "git_blob": "d6cef5eee9ab3c62b01efa908dac5fc635133ae1"
+      },
+      "candidate_identity": {
+        "bytes": 3494,
+        "sha256": "f72014bf4993341cf9aeaaa6f369700799742908176cfed05030d9e2732a1ce8",
+        "git_blob": "7176f6d0262365740f5ac718da1863cf5bfaa439"
+      },
+      "whole_text_equal": false
+    },
+    {
+      "name": "run",
+      "parent_identity": {
+        "bytes": 1237,
+        "sha256": "709bc2476ba42ef6c7c31010d469ee449566907379c89bd02528c334e52d632a",
+        "git_blob": "dfa4c760676210390e5a9620b72cf530350bf83f"
+      },
+      "candidate_identity": {
+        "bytes": 1537,
+        "sha256": "e1703211c033f67b29b4969216dc0ef0aa87854211b488ff35360338dba66787",
+        "git_blob": "2213b75741a84fa632616e9db30cd474601a1ac5"
+      },
+      "whole_text_equal": false
+    }
+  ],
+  "execution": "Pure string derivation only; no Python/VM or source test execution."
+}

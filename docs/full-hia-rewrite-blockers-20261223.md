@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## HIA software bit count: four exports, 16 source controls passed
+
+The HIA implementation now includes software bit counts for widths 8, 16, 32 and 64, bound to 14 Linux source files and 23 author pins. The original source suite passed all 16 methods over 79,700 corpus inputs, including the complete 8-bit and 16-bit domains, 96 fixed facts, 24 scoped semantic mutants, 18 parser refusals and 2,107 property observations. All 32 declared input files retained their full bytes and modes; five project modules were measured.
+
+The interpreter recorded 44 parses, 81,906 calls and 81,901 returns. Four deliberate fuel refusals and one checked-shift refusal explain the difference; the raw counters are retained. Root independently recomputed all 96 actual fixed facts with exact BigInt arithmetic and verified all 24 scoped mutated source identities. The source contains four functions, four blocks and 100 instructions, with checked-shift effect 8 and an expected four-record metadata size of 1,312 bytes.
+
+PREP retains 13 original durable files; SOURCE retains its actual 12 because stdin was omitted. Four small original JSONL streams totaling 441,632 bytes are committed unchanged. Full transfer of the 17,358,635-byte corpus remains open. This slice has source interpretation evidence; ordinary native BUILD/HOST/SAVED is the next separate stage. Source-family, syscall and whole-system statuses are unchanged.
+
+Evidence: [source qualification](../validation/native-linux-hweight-v1-20261223/source-r1/qualification.json), [root review](../validation/native-linux-hweight-v1-20261223/source-r1/root-final-review.json), [publication row map](../validation/native-linux-hweight-v1-20261223/source-r1/rowmap.json).
+
 ## kstrto32 adapter: original 22 controls passed
 
 The two-entry 32-bit conversion adapter now has an actual SOURCE result: 149,360 eight-offset synthetic observations, 880 literal facts, 58 refusal observations and 568 domain observations. The 45-file input tree includes all 32 unchanged core files and 13 new source, test and documentation paths; 44 functional reads and four project modules were measured. Both PREP and SOURCE retain their original 13 durable records, exact issued/start responses and complete streams.
