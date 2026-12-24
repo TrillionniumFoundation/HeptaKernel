@@ -1,0 +1,276 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mixed_integer_overflow_values_v1)
+import native_linux_wide_product_low_v1(u64,u64,u64) -> (u64) effects()
+import native_linux_wide_product_high_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_mixed_integer_overflow_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":48}
+  wanto:usize = const() {"value":16}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  good:bool = bool.and(iok,ook)
+  branch good parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  p40:u64 = const() {"value":40}
+  op:u64 = call(pi,p0) {"function":"mix_read"}
+  at:u64 = call(pi,p8) {"function":"mix_read"}
+  bt:u64 = call(pi,p16) {"function":"mix_read"}
+  dt:u64 = call(pi,p24) {"function":"mix_read"}
+  a:u64 = call(pi,p32) {"function":"mix_read"}
+  b:u64 = call(pi,p40) {"function":"mix_read"}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  opok:bool = compare.le(op,three)
+  atok:bool = compare.le(at,seven)
+  btok:bool = compare.le(bt,seven)
+  dtok:bool = compare.le(dt,seven)
+  q0:bool = bool.and(opok,atok)
+  q1:bool = bool.and(btok,dtok)
+  valid:bool = bool.and(q0,q1)
+  branch valid canonical(po,op,at,bt,dt,a,b) invalid()
+block canonical(co:mutbuf,ck:u64,cat:u64,cbt:u64,cdt:u64,ca:u64,cb:u64)
+  aok:bool = call(ca,cat) {"function":"mix_canonical"}
+  bok:bool = call(cb,cbt) {"function":"mix_canonical"}
+  both:bool = bool.and(aok,bok)
+  branch both dispatch(co,ck,cat,cbt,cdt,ca,cb) invalid()
+block dispatch(do:mutbuf,dk:u64,dat:u64,dbt:u64,ddt:u64,da:u64,db:u64)
+  three_d:u64 = const() {"value":3}
+  is_shift:bool = compare.eq(dk,three_d)
+  branch is_shift shift_domain(do,dat,dbt,ddt,da,db) arith(do,dk,dat,dbt,ddt,da,db)
+block arith(ao:mutbuf,ak:u64,aat:u64,abt:u64,adt:u64,aa:u64,ab:u64)
+  a_neg:bool = call(aa,aat) {"function":"mix_negative"}
+  b_neg:bool = call(ab,abt) {"function":"mix_negative"}
+  ma:u64 = call(aa,a_neg) {"function":"mix_mag"}
+  mb:u64 = call(ab,b_neg) {"function":"mix_mag"}
+  two:u64 = const() {"value":2}
+  mul:bool = compare.eq(ak,two)
+  branch mul product(ao,adt,ma,mb,a_neg,b_neg) choose_sign(ao,ak,adt,ma,mb,a_neg,b_neg)
+block choose_sign(so:mutbuf,sk:u64,sdt:u64,sa:u64,sb:u64,san:bool,sbn:bool)
+  one:u64 = const() {"value":1}
+  is_sub:bool = compare.eq(sk,one)
+  flipped:bool = bool.not(sbn)
+  branch is_sub add_mags(so,sdt,sa,sb,san,flipped) add_mags(so,sdt,sa,sb,san,sbn)
+block add_mags(mo:mutbuf,mdt:u64,ma2:u64,mb2:u64,man:bool,mbn:bool)
+  same:bool = compare.eq(man,mbn)
+  branch same sum_mags(mo,mdt,ma2,mb2,man) diff_mags(mo,mdt,ma2,mb2,man,mbn)
+block sum_mags(suo:mutbuf,sudt:u64,sua:u64,sub:u64,sun:bool)
+  sum:u64 = int.add.wrap(sua,sub)
+  carry:bool = compare.lt(sum,sua)
+  zero:u64 = const() {"value":0}
+  one_c:u64 = const() {"value":1}
+  branch carry arith_result(suo,sudt,sum,one_c,sun) arith_result(suo,sudt,sum,zero,sun)
+block diff_mags(dio:mutbuf,didt:u64,dia:u64,dib:u64,dian:bool,dibn:bool)
+  less:bool = compare.lt(dia,dib)
+  branch less subtract_mag(dio,didt,dib,dia,dibn) subtract_mag(dio,didt,dia,dib,dian)
+block subtract_mag(xo:mutbuf,xdt:u64,xa:u64,xb:u64,xn:bool)
+  diff:u64 = int.sub.wrap(xa,xb)
+  z:u64 = const() {"value":0}
+  jump arith_result(xo,xdt,diff,z,xn)
+block product(pro:mutbuf,prdt:u64,pra:u64,prb:u64,pran:bool,prbn:bool)
+  pz:u64 = const() {"value":0}
+  low:u64 = call(pra,prb,pz) {"function":"native_linux_wide_product_low_v1"}
+  high:u64 = call(pra,prb,pz) {"function":"native_linux_wide_product_high_v1"}
+  neg:bool = compare.ne(pran,prbn)
+  jump arith_result(pro,prdt,low,high,neg)
+block arith_result(aro:mutbuf,ardt:u64,arlo:u64,arhi:u64,arn:bool)
+  bound:u64 = call(ardt,arn) {"function":"mix_bound"}
+  zz:u64 = const() {"value":0}
+  hnon:bool = compare.ne(arhi,zz)
+  lnon:bool = compare.ne(arlo,zz)
+  nonzero:bool = bool.or(hnon,lnon)
+  large:bool = compare.lt(bound,arlo)
+  size_over:bool = bool.or(hnon,large)
+  four:u64 = const() {"value":4}
+  unsigned:bool = compare.lt(ardt,four)
+  unsigned_neg:bool = bool.and(unsigned,arn)
+  sign_over:bool = bool.and(unsigned_neg,nonzero)
+  over:bool = bool.or(size_over,sign_over)
+  negbits:u64 = int.sub.wrap(zz,arlo)
+  branch arn encode(aro,ardt,negbits,over) encode(aro,ardt,arlo,over)
+block encode(eco:mutbuf,ecdt:u64,ecbits:u64,ecf:bool)
+  stored:u64 = call(ecbits,ecdt) {"function":"mix_dst"}
+  jump emit(eco,stored,ecf)
+block shift_domain(sho:mutbuf,shat:u64,shbt:u64,shdt:u64,sha:u64,shb:u64)
+  sneg:bool = call(shb,shbt) {"function":"mix_negative"}
+  w:u64 = call(shdt) {"function":"mix_width"}
+  below:bool = compare.lt(shb,w)
+  nonneg:bool = bool.not(sneg)
+  shift_ok:bool = bool.and(below,nonneg)
+  branch shift_ok shift_value(sho,shat,shdt,sha,shb) shift_invalid(sho,shdt,sha)
+block shift_invalid(sio:mutbuf,sidt:u64,sia:u64)
+  st:u64 = call(sia,sidt) {"function":"mix_dst"}
+  invalid_shift:bool = const() {"value":true}
+  jump emit(sio,st,invalid_shift)
+block shift_value(svo:mutbuf,svat:u64,svdt:u64,sva:u64,svshift:u64)
+  shifted:u64 = int.shl.checked(sva,svshift)
+  svstored:u64 = call(shifted,svdt) {"function":"mix_dst"}
+  source_neg:bool = call(sva,svat) {"function":"mix_negative"}
+  dest_neg:bool = call(svstored,svdt) {"function":"mix_negative"}
+  neg_any:bool = bool.or(source_neg,dest_neg)
+  unshifted:u64 = int.shr.checked(svstored,svshift)
+  lost:bool = compare.ne(unshifted,sva)
+  shift_over:bool = bool.or(neg_any,lost)
+  jump emit(svo,svstored,shift_over)
+block emit(emo:mutbuf,emv:u64,emf:bool)
+  f0:u64 = const() {"value":0}
+  f1:u64 = const() {"value":1}
+  branch emf write(emo,emv,f1) write(emo,emv,f0)
+block write(out:mutbuf,value:u64,flag:u64)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  w0:u32 = call(out,o0,value) {"function":"mix_write"}
+  w1:u32 = call(out,o8,flag) {"function":"mix_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn mix_width(kind:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64)
+  three:u64 = const() {"value":3}
+  lane:u64 = bit.and(kind,three)
+  eight:u64 = const() {"value":8}
+  bits:u64 = int.shl.checked(eight,lane)
+  ret(bits)
+end
+fn mix_mask(width:u64) -> (u64) effects(trap) entry(start)
+block start(width:u64)
+  sixtyfour:u64 = const() {"value":64}
+  full:bool = compare.eq(width,sixtyfour)
+  branch full max() compute(width)
+block max()
+  val:u64 = const() {"value":18446744073709551615}
+  ret(val)
+block compute(cw:u64)
+  one:u64 = const() {"value":1}
+  pow:u64 = int.shl.checked(one,cw)
+  mask:u64 = int.sub.wrap(pow,one)
+  ret(mask)
+end
+fn mix_signbit(width:u64) -> (u64) effects(trap) entry(start)
+block start(width:u64)
+  one:u64 = const() {"value":1}
+  n:u64 = int.sub.wrap(width,one)
+  bit:u64 = int.shl.checked(one,n)
+  ret(bit)
+end
+fn mix_dst(bits:u64,kind:u64) -> (u64) effects(trap) entry(start)
+block start(bits:u64,kind:u64)
+  w:u64 = call(kind) {"function":"mix_width"}
+  mask:u64 = call(w) {"function":"mix_mask"}
+  low:u64 = bit.and(bits,mask)
+  four:u64 = const() {"value":4}
+  issigned:bool = compare.le(four,kind)
+  branch issigned signextend(low,mask,w) done(low)
+block signextend(sl:u64,sm:u64,sw:u64)
+  signbit:u64 = call(sw) {"function":"mix_signbit"}
+  bit:u64 = bit.and(sl,signbit)
+  z:u64 = const() {"value":0}
+  negative:bool = compare.ne(bit,z)
+  branch negative negative_value(sl,sm) done(sl)
+block negative_value(nl:u64,nm:u64)
+  all:u64 = const() {"value":18446744073709551615}
+  upper:u64 = bit.xor(nm,all)
+  extended:u64 = bit.or(nl,upper)
+  ret(extended)
+block done(dl:u64)
+  ret(dl)
+end
+fn mix_canonical(bits:u64,kind:u64) -> (bool) effects(trap) entry(start)
+block start(bits:u64,kind:u64)
+  projected:u64 = call(bits,kind) {"function":"mix_dst"}
+  good:bool = compare.eq(projected,bits)
+  ret(good)
+end
+fn mix_negative(bits:u64,kind:u64) -> (bool) effects() entry(start)
+block start(bits:u64,kind:u64)
+  four:u64 = const() {"value":4}
+  hi:u64 = const() {"value":9223372036854775808}
+  signed:bool = compare.le(four,kind)
+  bitset:bool = compare.le(hi,bits)
+  neg:bool = bool.and(signed,bitset)
+  ret(neg)
+end
+fn mix_mag(bits:u64,negative:bool) -> (u64) effects() entry(start)
+block start(bits:u64,negative:bool)
+  branch negative abs(bits) pos(bits)
+block abs(ab:u64)
+  z:u64 = const() {"value":0}
+  mag:u64 = int.sub.wrap(z,ab)
+  ret(mag)
+block pos(pb:u64)
+  ret(pb)
+end
+fn mix_bound(kind:u64,negative:bool) -> (u64) effects(trap) entry(start)
+block start(kind:u64,negative:bool)
+  width:u64 = call(kind) {"function":"mix_width"}
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,kind)
+  branch signed signed_bound(width,negative) unsigned_bound(width)
+block signed_bound(sw:u64,sn:bool)
+  bit:u64 = call(sw) {"function":"mix_signbit"}
+  one:u64 = const() {"value":1}
+  maxpos:u64 = int.sub.wrap(bit,one)
+  branch sn negbound(bit) posbound(maxpos)
+block negbound(nb:u64)
+  ret(nb)
+block posbound(pb:u64)
+  ret(pb)
+block unsigned_bound(uw:u64)
+  mask:u64 = call(uw) {"function":"mix_mask"}
+  ret(mask)
+end
+fn mix_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn mix_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
