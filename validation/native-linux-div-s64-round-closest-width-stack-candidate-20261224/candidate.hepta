@@ -1,0 +1,140 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_div_s64_round_closest_width_flags_v1,native_linux_div_s64_round_closest_width_kernel_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_check_add_i64_flag_v1(i64,i64) -> (bool) effects()
+import native_linux_check_sub_i64_flag_v1(i64,i64) -> (bool) effects()
+import native_linux_div64_s64_scalar_v1(i64,i64) -> (i64) effects(trap)
+fn ds64_close_half(d_start:u64) -> (i64) effects(trap) entry(start)
+block start(d_start:u64)
+  di_start:i64 = int.cast(d_start) {"mode":"wrap"}
+  shift_start:i64 = const() {"value":1}
+  zero_start:i64 = const() {"value":0}
+  neg_start:bool = compare.lt(di_start,zero_start)
+  branch neg_start negative(di_start,shift_start) halve(di_start,shift_start)
+block negative(nd_negative:i64,ns_negative:i64)
+  plus_negative:i64 = int.add.wrap(nd_negative,ns_negative)
+  jump halve(plus_negative,ns_negative)
+block halve(hd_halve:i64,hs_halve:i64)
+  half_halve:i64 = int.shr.checked(hd_halve,hs_halve)
+  ret(half_halve)
+end
+fn ds64_close_add(n_start:u64,d_start:u64) -> (bool) effects() entry(start)
+block start(n_start:u64,d_start:u64)
+  ni_start:i64 = int.cast(n_start) {"mode":"wrap"}
+  di_start:i64 = int.cast(d_start) {"mode":"wrap"}
+  zero_start:i64 = const() {"value":0}
+  np_start:bool = compare.lt(zero_start,ni_start)
+  dp_start:bool = compare.lt(zero_start,di_start)
+  same_start:bool = compare.eq(np_start,dp_start)
+  ret(same_start)
+end
+fn native_linux_div_s64_round_closest_width_flags_v1(profile_start:u64,x_start:u64,d_start:u64) -> (u64) effects(trap) entry(start)
+block start(profile_start:u64,x_start:u64,d_start:u64)
+  one_start:u64 = const() {"value":1}
+  valid_start:bool = compare.le(profile_start,one_start)
+  branch valid_start check(profile_start,x_start,d_start) invalid()
+block invalid()
+  bad_invalid:u64 = const() {"value":1}
+  ret(bad_invalid)
+block check(cp_check:u64,cx_check:u64,cd_check:u64)
+  six_check:u64 = const() {"value":6}
+  dd_check:u64 = call(six_check,cd_check) {"function":"native_linux_integer_normalize_v1"}
+  changed_check:bool = compare.ne(dd_check,cd_check)
+  thirtytwo_check:u64 = const() {"value":32}
+  zero_check:u64 = const() {"value":0}
+  branch changed_check zerochk(cp_check,cx_check,dd_check,thirtytwo_check) zerochk(cp_check,cx_check,dd_check,zero_check)
+block zerochk(zp_zerochk:u64,zx_zerochk:u64,zd_zerochk:u64,zf_zerochk:u64)
+  zero_zerochk:u64 = const() {"value":0}
+  dz_zerochk:bool = compare.eq(zd_zerochk,zero_zerochk)
+  branch dz_zerochk zeroresult(zf_zerochk) calculate(zp_zerochk,zx_zerochk,zd_zerochk,zf_zerochk)
+block zeroresult(zrf_zeroresult:u64)
+  two_zeroresult:u64 = const() {"value":2}
+  result_zeroresult:u64 = bit.or(zrf_zeroresult,two_zeroresult)
+  ret(result_zeroresult)
+block calculate(ap_calculate:u64,ax_calculate:u64,ad_calculate:u64,af_calculate:u64)
+  half_calculate:i64 = call(ad_calculate) {"function":"ds64_close_half"}
+  add_calculate:bool = call(ax_calculate,ad_calculate) {"function":"ds64_close_add"}
+  xi_calculate:i64 = int.cast(ax_calculate) {"mode":"wrap"}
+  branch add_calculate plus(ap_calculate,xi_calculate,half_calculate,ad_calculate,af_calculate) minus(ap_calculate,xi_calculate,half_calculate,ad_calculate,af_calculate)
+block plus(pp_plus:u64,px_plus:i64,ph_plus:i64,pd_plus:u64,pf_plus:u64)
+  rounded_plus:i64 = int.add.wrap(px_plus,ph_plus)
+  ov_plus:bool = call(px_plus,ph_plus) {"function":"native_linux_check_add_i64_flag_v1"}
+  jump finish(pp_plus,rounded_plus,pd_plus,pf_plus,ov_plus)
+block minus(mp_minus:u64,mx_minus:i64,mh_minus:i64,md_minus:u64,mf_minus:u64)
+  rnd_minus:i64 = int.sub.wrap(mx_minus,mh_minus)
+  overflow_minus:bool = call(mx_minus,mh_minus) {"function":"native_linux_check_sub_i64_flag_v1"}
+  jump finish(mp_minus,rnd_minus,md_minus,mf_minus,overflow_minus)
+block finish(fp_finish:u64,fr_finish:i64,fd_finish:u64,ff_finish:u64,fo_finish:bool)
+  four_finish:u64 = const() {"value":4}
+  withov_finish:u64 = bit.or(ff_finish,four_finish)
+  branch fo_finish profilecheck(fp_finish,fr_finish,fd_finish,withov_finish) profilecheck(fp_finish,fr_finish,fd_finish,ff_finish)
+block profilecheck(kp_profilecheck:u64,kr_profilecheck:i64,kd_profilecheck:u64,kf_profilecheck:u64)
+  min_profilecheck_bits:u64 = const() {"value":9223372036854775808}
+  min_profilecheck:i64 = int.cast(min_profilecheck_bits) {"mode":"wrap"}
+  nm_profilecheck:bool = compare.eq(kr_profilecheck,min_profilecheck)
+  zero_profilecheck:u64 = const() {"value":0}
+  lp_profilecheck:bool = compare.eq(kp_profilecheck,zero_profilecheck)
+  branch lp_profilecheck lpcheck(nm_profilecheck,kd_profilecheck,kf_profilecheck) genericcheck(nm_profilecheck,kd_profilecheck,kf_profilecheck)
+block lpcheck(ln_lpcheck:bool,ld_lpcheck:u64,lf_lpcheck:u64)
+  all_lpcheck:u64 = const() {"value":18446744073709551615}
+  dm_lpcheck:bool = compare.eq(ld_lpcheck,all_lpcheck)
+  bad_lpcheck:bool = bool.and(ln_lpcheck,dm_lpcheck)
+  eight_lpcheck:u64 = const() {"value":8}
+  flagged_lpcheck:u64 = bit.or(lf_lpcheck,eight_lpcheck)
+  branch bad_lpcheck done(flagged_lpcheck) done(lf_lpcheck)
+block genericcheck(gn_genericcheck:bool,gd_genericcheck:u64,gf_genericcheck:u64)
+  min32_genericcheck:u64 = const() {"value":18446744071562067968}
+  dm_genericcheck:bool = compare.eq(gd_genericcheck,min32_genericcheck)
+  bad_genericcheck:bool = bool.or(gn_genericcheck,dm_genericcheck)
+  sixteen_genericcheck:u64 = const() {"value":16}
+  flagged_genericcheck:u64 = bit.or(gf_genericcheck,sixteen_genericcheck)
+  branch bad_genericcheck done(flagged_genericcheck) done(gf_genericcheck)
+block done(result_done:u64)
+  ret(result_done)
+end
+fn native_linux_div_s64_round_closest_width_kernel_value_v1(profile_start:u64,x_start:u64,d_start:u64) -> (u64) effects(trap) entry(start)
+block start(profile_start:u64,x_start:u64,d_start:u64)
+  one_start:u64 = const() {"value":1}
+  valid_start:bool = compare.le(profile_start,one_start)
+  branch valid_start normalize(profile_start,x_start,d_start) refuse()
+block refuse()
+  zero_refuse:u64 = const() {"value":0}
+  ret(zero_refuse)
+block normalize(np_normalize:u64,nx_normalize:u64,nd_normalize:u64)
+  six_normalize:u64 = const() {"value":6}
+  dd_normalize:u64 = call(six_normalize,nd_normalize) {"function":"native_linux_integer_normalize_v1"}
+  zero_normalize:u64 = const() {"value":0}
+  dz_normalize:bool = compare.eq(dd_normalize,zero_normalize)
+  branch dz_normalize refuse() calculate(np_normalize,nx_normalize,dd_normalize)
+block calculate(ap_calculate:u64,ax_calculate:u64,ad_calculate:u64)
+  half_calculate:i64 = call(ad_calculate) {"function":"ds64_close_half"}
+  add_calculate:bool = call(ax_calculate,ad_calculate) {"function":"ds64_close_add"}
+  xi_calculate:i64 = int.cast(ax_calculate) {"mode":"wrap"}
+  branch add_calculate plus(ap_calculate,xi_calculate,half_calculate,ad_calculate) minus(ap_calculate,xi_calculate,half_calculate,ad_calculate)
+block plus(pp_plus:u64,px_plus:i64,ph_plus:i64,pd_plus:u64)
+  rnd_plus:i64 = int.add.wrap(px_plus,ph_plus)
+  jump quotient(pp_plus,rnd_plus,pd_plus)
+block minus(mp_minus:u64,mx_minus:i64,mh_minus:i64,md_minus:u64)
+  rnd_minus:i64 = int.sub.wrap(mx_minus,mh_minus)
+  jump quotient(mp_minus,rnd_minus,md_minus)
+block quotient(qp_quotient:u64,qn_quotient:i64,qd_quotient:u64)
+  min_quotient_bits:u64 = const() {"value":9223372036854775808}
+  min_quotient:i64 = int.cast(min_quotient_bits) {"mode":"wrap"}
+  mn_quotient:bool = compare.eq(qn_quotient,min_quotient)
+  all_quotient:u64 = const() {"value":18446744073709551615}
+  dm_quotient:bool = compare.eq(qd_quotient,all_quotient)
+  bad_quotient:bool = bool.and(mn_quotient,dm_quotient)
+  branch bad_quotient overflow(qp_quotient) divide(qn_quotient,qd_quotient)
+block overflow(op_overflow:u64)
+  zero_overflow:u64 = const() {"value":0}
+  lp_overflow:bool = compare.eq(op_overflow,zero_overflow)
+  branch lp_overflow refuse() wrap()
+block wrap()
+  min_wrap:u64 = const() {"value":9223372036854775808}
+  ret(min_wrap)
+block divide(dn_divide:i64,dd_divide:u64)
+  di_divide:i64 = int.cast(dd_divide) {"mode":"wrap"}
+  q_divide:i64 = call(dn_divide,di_divide) {"function":"native_linux_div64_s64_scalar_v1"}
+  r_divide:u64 = int.cast(q_divide) {"mode":"wrap"}
+  ret(r_divide)
+end
