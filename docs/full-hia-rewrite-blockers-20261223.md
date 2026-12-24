@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Hweight native raw archive completed
+
+The two original HOST streams are now fully preserved: 31,770,634 raw bytes and 239,100 lines, represented by 461,720 XZ bytes in two actual binary parts. The original archive job read every source byte, verified full decompression equality and preserved source modes and versions. Root independently reconstructed all eight original binary pages, checked both actual Git create responses and verified all 13 durable process files. No source or native producer was rerun.
+
+[Complete original-byte review](../validation/native-linux-hweight-v1-20261223/native-desktop-r1/raw-xz-r1/root-final-review.json) · [Exact ordered parts and identities](../validation/native-linux-hweight-v1-20261223/native-desktop-r1/raw-xz-r1/manifest.json).
+
+This closes the raw-content transfer pending in the preceding Hweight native checkpoint. The original 79,700 HOST calls and 79,700 saved rechecks remain unchanged. Whole-family, syscall and system-gate states remain unchanged.
+
 ## HIA integer square root: completed SOURCE20 campaign
 
 Two new HIA integer-square-root exports now have a completed source campaign over 34 exact inputs: 20 new repository files and 14 retained files. The 32-bit numeric profile uses the low 32 bits of its u64 carrier; the 64-bit numeric profile uses the complete value. This is not a native 32-bit ABI qualification.
