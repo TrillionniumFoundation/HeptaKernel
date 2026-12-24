@@ -1,0 +1,19 @@
+{
+  "schema":"heptakernel.native-linux-math64-div-v1",
+  "provider":"src/linux_math64_div_scalar_v1.hepta",
+  "adapter":"src/linux_math64_div_values_v1.hepta",
+  "source_lock":"compatibility/native-linux-math64-div-v1-linux-source-lock.json",
+  "target":"x86_64 ordinary SysV LP64",
+  "provider_exports":[
+    {"symbol":"native_linux_div64_u64_scalar_v1","arguments":["u64","u64"],"returns":"u64"},
+    {"symbol":"native_linux_div64_u64_remainder_scalar_v1","arguments":["u64","u64"],"returns":"u64"},
+    {"symbol":"native_linux_div_s64_scalar_v1","arguments":["i64","i32"],"returns":"i64"},
+    {"symbol":"native_linux_div_s64_remainder_scalar_v1","arguments":["i64","i32"],"returns":"i32"},
+    {"symbol":"native_linux_div64_s64_scalar_v1","arguments":["i64","i64"],"returns":"i64"},
+    {"symbol":"native_linux_div64_s64_remainder_scalar_v1","arguments":["i64","i64"],"returns":"i64"}
+  ],
+  "scalar_contract":"Each effects(trap); nonzero divisor, signed variants additionally exclude LONG_MIN/-1. Signed quotient truncates toward zero, signed remainder sign follows dividend.",
+  "buffer":{"symbol":"native_linux_math64_div_values_v1","input_bytes":24,"input_layout":"three little endian u64 words: kind 0 unsigned64/64, 1 signed64/32, 2 signed64/64; dividend bits and divisor bits. Kind 1 requires sign-extended i32 divisor.","output_bytes":16,"output_layout":"quotient and remainder u64 bit patterns; signed results and i32 remainder sign-extended","returns":{"0":"success","18446744073709551594":"EINVAL; malformed or undefined division, output unchanged"}},
+  "host_contract":"valid non-overlapping accessible buffers for declared lengths",
+  "production_integration":false
+}
