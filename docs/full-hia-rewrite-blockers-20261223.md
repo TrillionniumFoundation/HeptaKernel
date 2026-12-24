@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## LCM native adapter: 16 actual source controls and twelve tested paths
+
+The exact corrected adapter job `1a2a7ba83c6-d253-1b388` passed all 16 methods in 2.323 seconds. Its 54 input identities, four loaded project modules and 54 functional read paths match the actual PREP. This commit publishes twelve tested adapter, fixture and guide paths while retaining all 42 original SOURCE20 inputs.
+
+All 29,760 pair records remain ordered and intact, including 332 repeats. The four scalar entries retain two unsigned argument words and full unsigned results. Actual controls cover 128 fixed literals, 97 refusals and 1,244 domain observations, including 44 full-word boundary witnesses and 1,024 independent small-pair properties. The private proposal preserves the current strict observer, GuardedRoot and all 37 other native functions. The live shared runner is unchanged.
+
+[Root review](../validation/native-linux-lcm-v1-20261223/native-adapter-source-r1/root-final-review.json), [publication map](../validation/native-linux-lcm-v1-20261223/native-adapter-source-r1/root-row-map.json) and [scope notes](../validation/native-linux-lcm-v1-20261223/native-adapter-source-r1/README.md) bind the result. The root verified 18 original files, 446,171 bytes, 23 immutable pages and all 13 process durables. Public report and refusal copies are explicitly marked privacy projections; complete original identities are retained. The original observations and domain streams total 5,573,168 bytes and remain pending full transfer.
+
+SOURCE20, typed VM, compiler, decoder, admission gate, subject library, native subject and guest execution counters are zero for this adapter run. Ordinary native qualification remains a separate next step. All family, syscall, whole-gate and whole-Linux completion flags are unchanged.
+
 ## GCD ordinary adapter: actual SOURCE16 and full input preservation
 
 The exact private adapter run `1a2a77ccd8c-d253-1a9db` passed all 16 methods in 1.651 seconds. All 47 input bytes and modes, four loaded project modules and 47 functional read paths match the actual PREP. The original 35 SOURCE20 files remain unchanged; twelve new adapter, fixture and guide paths are published.
