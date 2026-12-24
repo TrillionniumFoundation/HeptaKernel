@@ -115,4 +115,8 @@ class TraceTests(unittest.TestCase):
             p=root/rel;p.parent.mkdir(parents=True);p.write_bytes(raw);tracked={rel:('100644','blob',fixed.blob(raw))}
             self.assertEqual(uapi.source_read_binding(root,'um',tracked)[0]['path'],rel)
 
+    def test_explicit_hexagon_target_flags_and_actual_status_separate(self):
+        self.assertEqual(uapi.PROFILE['hexagon'][6],('--target=hexagon-linux-musl','-mv60'))
+        self.assertEqual(uapi.PROFILE['hexagon'][5],63)
+
 if __name__=='__main__':unittest.main()

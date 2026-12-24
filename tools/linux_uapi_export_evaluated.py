@@ -44,6 +44,7 @@ PROFILE = {
     'microblaze': ('microblaze','microblazeel-buildroot-linux-gnu-gcc',189,1,1,3,('-mlittle-endian',)),
     'csky': ('csky','csky-linux-gcc',252,1,1,63,('-mcpu=ck807','-mlittle-endian','-msoft-float','-mdiv','-mno-stack-size')),
     'um': ('x86','gcc',62,2,1,0,('-m64',)),
+    'hexagon': ('hexagon','clang',164,1,1,63,('--target=hexagon-linux-musl','-mv60')),
 
 }
 READ_SOURCE = {
@@ -56,7 +57,7 @@ READ_SOURCE = {
        for arch,src in [('alpha','alpha'),('sparc64','sparc'),('m68k','m68k'),('parisc','parisc'),('sh','sh')]},
     'arc': (('scripts/syscall.tbl',r'^63\s+common\s+read\s+sys_read(?:\s|$)'),),
     'parisc64': (('arch/parisc/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
-    **{arch:(('scripts/syscall.tbl',r'^63\s+common\s+read\s+sys_read(?:\s|$)'),) for arch in ('openrisc','nios2','csky')},
+    **{arch:(('scripts/syscall.tbl',r'^63\s+common\s+read\s+sys_read(?:\s|$)'),) for arch in ('openrisc','nios2','csky','hexagon')},
     'microblaze': (('arch/microblaze/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
     'um': (('arch/x86/entry/syscalls/syscall_64.tbl',r'^0\s+common\s+read\s+sys_read(?:\s|$)'),),
 }
@@ -222,11 +223,18 @@ def code_probe(arch: str, env: dict, stage: Path, installed: Path, timeout: int)
     # No libc or host headers: consume only the actual exported UAPI tree.
     argv=[compiler,*flags,'-ffreestanding','-fno-pic','-nostdinc','-isystem',str(installed/'include'),
           '-Werror',f'-DEXPECTED_NR_READ={nr}','-x','c','-c','-','-o','uapi-probe.o']
+    isa={}
+    if arch=='hexagon':
+        macros,err=execute([compiler,*flags,'-dM','-E','-x','c','-'],env,stage,stage/'target-v60-macros.log',timeout,b'')
+        if b'#define __HEXAGON_ARCH__ 60' not in macros.splitlines():
+            raise ValueError('actual Hexagon explicit v60 compiler identity differs')
+        (stage/'target-v60-macros.txt').write_bytes(macros)
+        isa={'explicit_target_isa_version':60,'actual_target_isa_macros_sha256':fixed.digest(macros)}
     stdout,stderr=execute(argv,env,stage,stage/'uapi-probe.log',timeout,PROBE)
     raw=(stage/'uapi-probe.o').read_bytes()
     if cross.elf_identity(raw)!=(machine,cls,endian,1):
         raise ValueError('UAPI target consumption emitted the wrong ELF architecture')
-    return {'elf_machine':machine,'elf_class':cls,'elf_endian':endian,'nr_read':nr,
+    return {'elf_machine':machine,'elf_class':cls,'elf_endian':endian,'nr_read':nr,**isa,
             'source_sha256':fixed.digest(PROBE),'object_sha256':fixed.digest(raw),
             'argv':[x.replace(str(installed),'<INSTALL>') for x in argv],
             'stdout_sha256':fixed.digest(stdout),'stderr_sha256':fixed.digest(stderr)}
@@ -234,9 +242,9 @@ def code_probe(arch: str, env: dict, stage: Path, installed: Path, timeout: int)
 
 def run_export(source: Path, root: Path, arch: str, env: dict, tracked: dict, timeout: int) -> dict:
     build,install=root/'build',root/'install';build.mkdir();install.mkdir()
-    compiler=PROFILE[arch][1];prefix=compiler.removesuffix('gcc') if arch in cross.ARCH else ''
+    compiler=PROFILE[arch][1];prefix=compiler.removesuffix('gcc') if arch in cross.ARCH and arch!='hexagon' else ''
     argv=['make','-j2','-C',str(source),f'O={build}',f'ARCH={arch}',f'CROSS_COMPILE={prefix}',
-          f'CC={compiler}','HOSTCC=gcc',f'INSTALL_HDR_PATH={install}','V=1','headers_install']
+          f'CC={compiler}','HOSTCC=gcc',*(['LLVM=1'] if arch=='hexagon' else []),f'INSTALL_HDR_PATH={install}','V=1','headers_install']
     stdout,stderr=execute(argv,env,None,root/'headers_install.log',timeout)
     if arch=='um' and b'HEADER_ARCH= SRCARCH=x86 headers' not in stdout:
         raise ValueError('original UML header alias was not observed')
@@ -283,7 +291,7 @@ def qualify(source: Path,out: Path,arch: str,tool_path: str,lib_path: str|None,t
     _,after,_=source_admission(source,arch)
     if after['materialized_sha256']!=materialized['materialized_sha256']:raise ValueError('pinned source mutated during UAPI qualification')
     for row in results:row.pop('rows')
-    report={'schema':'heptakernel.linux-uapi-header-export-evaluated.v1','status':'PARTIAL_EVALUATED_ORIGINAL_UAPI_HEADER_EXPORT',
+    report={'schema':'heptakernel.linux-uapi-header-export-evaluated.v1','status':'PARTIAL_EVALUATED_ORIGINAL_UAPI_HEADER_EXPORT_HEXAGON_EXPLICIT_V60' if arch=='hexagon' else 'PARTIAL_EVALUATED_ORIGINAL_UAPI_HEADER_EXPORT',
             'linux_commit':fixed.COMMIT,'linux_root_tree':fixed.TREE,'inventory_complete':False,'full_rewrite_complete':False,
             'arch':arch,'srcarch':PROFILE[arch][0],**scope,'source_materialized_sha256':materialized['materialized_sha256'],
             'materialized_leaves':materialized['materialized_leaves'],'host_tools':tools,'target_toolchain':target,
