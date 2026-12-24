@@ -545,7 +545,9 @@ def run_make(source: Path, output: Path, arch: str, target: str, env: dict,
 
 def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: str,
             bison_data: str | None, python_path: str | None, lib_path: str | None,
-            timeout: int) -> dict:
+            timeout: int, hexagon_isa_version: int | None = None) -> dict:
+    if hexagon_isa_version is not None and (arch!='hexagon' or not 1<=hexagon_isa_version<=999):
+        raise ValueError('explicit Hexagon ISA version only applies to Hexagon')
     if arch not in ARCH:
         raise ValueError('target architecture not yet qualified by this gate')
     if not profiles or len(profiles) != len(set(profiles)) or not set(profiles) <= set(fixed.PROFILES):
@@ -565,6 +567,8 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
             necessary.update(p for p in tracked if p.startswith('arch/mips/configs/generic/board-') and p.endswith('.config'))
     else:
         necessary.add(f'arch/{source_arch(arch)}/configs/{ARCH[arch][5]}')
+    if hexagon_isa_version is not None:
+        necessary.add('scripts/config')
     if not necessary <= set(rows):
         raise ValueError('selected target Kbuild source inputs not materialized: ' + ', '.join(sorted(necessary-set(rows))))
     if arch=='um' and not {'arch/x86/Makefile.um','arch/x86/um/Kconfig','arch/um/Makefile-skas','arch/um/Makefile-os-Linux'} <= set(rows):
@@ -597,6 +601,27 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
         merges = observed_defconfig_merges(arch, (root/'logs'/f'{profile}.log').read_bytes().split(b'\n--- STDERR ---\n',1)[0], source, tracked) if profile == 'defconfig' else []
         conf = initial / 'scripts/kconfig/conf'
         original = (initial / '.config').read_bytes()
+        explicit_seed=None
+        if hexagon_isa_version is not None:
+            (root/'original-unseeded.config').write_bytes(original)
+            seed_command=[str(source/'scripts/config'),'--file',str(initial/'.config'),'--set-val','HEXAGON_ARCH_VERSION',str(hexagon_isa_version)]
+            result=subprocess.run(seed_command,env=initial_env,capture_output=True,timeout=30)
+            (root/'logs'/'explicit-seed.log').write_bytes(result.stdout+b'\n--- STDERR ---\n'+result.stderr)
+            if result.returncode:
+                raise ValueError('original Linux scripts/config explicit seed failed')
+            seeded=(initial/'.config').read_bytes()
+            (root/'requested-seed.config').write_bytes(seeded)
+            expected=fixed.parse_dotconfig(original);expected['CONFIG_HEXAGON_ARCH_VERSION']=str(hexagon_isa_version)
+            if fixed.parse_dotconfig(seeded)!=expected:
+                raise ValueError('explicit Hexagon seed modified another input symbol')
+            commands.append(run_make(source,initial,arch,'olddefconfig',initial_env,root/'logs',timeout))
+            original=(initial/'.config').read_bytes()
+            if fixed.parse_dotconfig(original).get('CONFIG_HEXAGON_ARCH_VERSION')!=str(hexagon_isa_version):
+                raise ValueError('original Kconfig did not preserve requested explicit ISA version')
+            explicit_seed={'original_unseeded_sha256':fixed.digest((root/'original-unseeded.config').read_bytes()),
+                           'requested_seed_sha256':fixed.digest(seeded),'requested_isa_version':hexagon_isa_version,
+                           'scripts_config_oid':rows['scripts/config'],
+                           'command':['<LINUX>/scripts/config','--file','<OUT>/.config','--set-val','HEXAGON_ARCH_VERSION',str(hexagon_isa_version)]}
         commands.append(run_make(source, initial, arch, 'syncconfig', initial_env, root / 'logs', timeout))
         auto = (initial / 'include/config/auto.conf').read_bytes()
         cmd = (initial / 'include/config/auto.conf.cmd').read_bytes()
@@ -625,6 +650,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
             oracle = {'collected': 21, 'passed': 21, 'command': oracle_run, 'conf_sha256': fixed.digest(conf.read_bytes())}
         results.append({'arch': arch, 'srcarch': source_arch(arch), 'profile': profile, **summary,
                         'actual_target_elf_probe': actual_probe,
+                        **({'explicit_hexagon_seed':explicit_seed} if explicit_seed is not None else {}),
                         'observed_original_defconfig_merges': merges,
                         'conf_sha256': fixed.digest(conf.read_bytes()),
                         'cold_conf_sha256': fixed.digest((cold / 'scripts/kconfig/conf').read_bytes()),
@@ -638,7 +664,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
     mismatch=(arch=='hexagon' and any(not row['actual_target_elf_probe']['hexagon_isa_qualification']['exact_isa_match'] for row in results))
     xtensa_hold=arch=='xtensa' and any(not row['actual_target_elf_probe']['xtensa_core_qualification']['exact_core_match'] for row in results)
     report = {'schema': 'heptakernel.linux-kconfig-evaluated-cross.v1', 'linux_commit': fixed.COMMIT,
-              'linux_root_tree': fixed.TREE, 'status': 'PARTIAL_EVALUATED_HEXAGON_FALLBACK_HOLD' if mismatch else ('PARTIAL_EVALUATED_XTENSA_CORE_HOLD' if xtensa_hold else 'PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES'),
+              'linux_root_tree': fixed.TREE, 'status': 'PARTIAL_EVALUATED_HEXAGON_FALLBACK_HOLD' if mismatch else ('PARTIAL_EVALUATED_XTENSA_CORE_HOLD' if xtensa_hold else ('PARTIAL_EVALUATED_HEXAGON_EXPLICIT_VERSION_PROFILE' if hexagon_isa_version is not None else 'PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES')),
               'inventory_complete': False, 'full_rewrite_complete': False,
               'architecture_directory_covered': source_arch(arch), 'requested_arch': arch, 'profiles': profiles,
               'source_materialized_sha256': source_report['materialized_sha256'],
@@ -666,10 +692,11 @@ def main() -> int:
     p.add_argument('--pytest-path')
     p.add_argument('--cross-library-path')
     p.add_argument('--timeout', type=int, default=120)
+    p.add_argument('--hexagon-isa-version',type=int)
     a = p.parse_args()
     try:
         report = qualify(a.source, a.out, a.arch, a.profile or list(fixed.PROFILES), a.tool_path,
-                         a.bison_data, a.pytest_path, a.cross_library_path, a.timeout)
+                         a.bison_data, a.pytest_path, a.cross_library_path, a.timeout, a.hexagon_isa_version)
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print(f'REJECT: {exc}', file=sys.stderr)
         return 1

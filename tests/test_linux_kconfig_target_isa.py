@@ -110,4 +110,9 @@ class TargetISA(unittest.TestCase):
             header.write_bytes(b'#define XCHAL_HAVE_MUL32 1\n')
             with self.assertRaises(ValueError):cross.check_profile(cfg,auto,cmd,'xtensa',root,tracked)
 
+    def test_explicit_hexagon_version_rejects_nonhexagon_arch_and_bad_range(self):
+        for arch,version in [('um',60),('hexagon',0),('hexagon',1000)]:
+            with self.assertRaisesRegex(ValueError,'explicit Hexagon ISA version'):
+                cross.qualify(Path('unused'),Path('unused-output'),arch,['defconfig'],'/usr/bin',None,None,None,5,version)
+
 if __name__=='__main__':unittest.main()
