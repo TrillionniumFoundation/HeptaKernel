@@ -1,0 +1,218 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nr_pcp_high_proposal_v1)
+fn native_linux_nr_pcp_high_proposal_v1(start__r:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__r:readbuf)
+  start__n:usize = buffer.len(start__r)
+  start__exact:usize = const() {"value":88}
+  start__ok:bool = compare.eq(start__n,start__exact)
+  branch start__ok check(start__r) invalid()
+block check(check__r:readbuf)
+  check__valid:bool = call(check__r) {"function":"validate"}
+  branch check__valid clamp_initial(check__r) invalid()
+block clamp_initial(clamp_initial__r:readbuf)
+  clamp_initial__o8:usize = const() {"value":8}
+  clamp_initial__o16:usize = const() {"value":16}
+  clamp_initial__o24:usize = const() {"value":24}
+  clamp_initial__high:u64 = call(clamp_initial__r,clamp_initial__o8) {"function":"read64"}
+  clamp_initial__min:u64 = call(clamp_initial__r,clamp_initial__o16) {"function":"read64"}
+  clamp_initial__max:u64 = call(clamp_initial__r,clamp_initial__o24) {"function":"read64"}
+  clamp_initial__order:bool = compare.le(clamp_initial__min,clamp_initial__max)
+  clamp_initial__below:bool = compare.lt(clamp_initial__high,clamp_initial__min)
+  clamp_initial__a:u64 = select(clamp_initial__below,clamp_initial__min,clamp_initial__high)
+  clamp_initial__above:bool = compare.gt(clamp_initial__a,clamp_initial__max)
+  clamp_initial__clamped:u64 = select(clamp_initial__above,clamp_initial__max,clamp_initial__a)
+  branch clamp_initial__order early(clamp_initial__r,clamp_initial__clamped,clamp_initial__min,clamp_initial__max) invalid()
+block early(early__r:readbuf,early__h:u64,early__min:u64,early__max:u64)
+  early__z:u64 = const() {"value":0}
+  early__empty:bool = compare.eq(early__h,early__z)
+  branch early__empty output(early__r,early__z,early__z) priority(early__r,early__h,early__min,early__max)
+block priority(priority__r:readbuf,priority__h:u64,priority__min:u64,priority__max:u64)
+  priority__offset:usize = const() {"value":56}
+  priority__z:u64 = const() {"value":0}
+  priority__flag:u64 = call(priority__r,priority__offset) {"function":"read64"}
+  priority__free:bool = compare.ne(priority__flag,priority__z)
+  branch priority__free free_high(priority__r,priority__h,priority__min) reclaim_check(priority__r,priority__h,priority__min,priority__max)
+block free_high(free_high__r:readbuf,free_high__h:u64,free_high__min:u64)
+  free_high__b:usize = const() {"value":32}
+  free_high__s:usize = const() {"value":80}
+  free_high__maxint:u64 = const() {"value":2147483647}
+  free_high__batch:u64 = call(free_high__r,free_high__b) {"function":"read64"}
+  free_high__scale:u64 = call(free_high__r,free_high__s) {"function":"read64"}
+  free_high__limit:u64 = int.shr.checked(free_high__maxint,free_high__scale)
+  free_high__ok:bool = compare.le(free_high__batch,free_high__limit)
+  branch free_high__ok free_apply(free_high__r,free_high__h,free_high__min,free_high__batch,free_high__scale) invalid()
+block free_apply(free_apply__r:readbuf,free_apply__h:u64,free_apply__min:u64,free_apply__b:u64,free_apply__s:u64)
+  free_apply__deduct:u64 = int.shl.checked(free_apply__b,free_apply__s)
+  free_apply__new:u64 = call(free_apply__h,free_apply__min,free_apply__deduct) {"function":"reduce_high"}
+  free_apply__z:u64 = const() {"value":0}
+  jump output(free_apply__r,free_apply__z,free_apply__new)
+block reclaim_check(reclaim_check__r:readbuf,reclaim_check__h:u64,reclaim_check__min:u64,reclaim_check__max:u64)
+  reclaim_check__offset:usize = const() {"value":64}
+  reclaim_check__z:u64 = const() {"value":0}
+  reclaim_check__flag:u64 = call(reclaim_check__r,reclaim_check__offset) {"function":"read64"}
+  reclaim_check__yes:bool = compare.ne(reclaim_check__flag,reclaim_check__z)
+  branch reclaim_check__yes reclaim(reclaim_check__r,reclaim_check__h,reclaim_check__min) fixed(reclaim_check__r,reclaim_check__h,reclaim_check__min,reclaim_check__max)
+block reclaim(reclaim__r:readbuf,reclaim__h:u64,reclaim__min:u64)
+  reclaim__offset:usize = const() {"value":32}
+  reclaim__limit:u64 = const() {"value":536870911}
+  reclaim__batch:u64 = call(reclaim__r,reclaim__offset) {"function":"read64"}
+  reclaim__ok:bool = compare.le(reclaim__batch,reclaim__limit)
+  branch reclaim__ok reclaim_apply(reclaim__r,reclaim__h,reclaim__min,reclaim__batch) invalid()
+block reclaim_apply(reclaim_apply__r:readbuf,reclaim_apply__h:u64,reclaim_apply__min:u64,reclaim_apply__b:u64)
+  reclaim_apply__free:u64 = call(reclaim_apply__r,reclaim_apply__b) {"function":"free_max"}
+  reclaim_apply__new:u64 = call(reclaim_apply__h,reclaim_apply__min,reclaim_apply__free) {"function":"reduce_high"}
+  reclaim_apply__two:u64 = const() {"value":2}
+  reclaim_apply__scaled:u64 = int.shl.checked(reclaim_apply__b,reclaim_apply__two)
+  reclaim_apply__less:bool = compare.le(reclaim_apply__scaled,reclaim_apply__new)
+  reclaim_apply__ret:u64 = select(reclaim_apply__less,reclaim_apply__scaled,reclaim_apply__new)
+  jump output(reclaim_apply__r,reclaim_apply__ret,reclaim_apply__new)
+block fixed(fixed__r:readbuf,fixed__h:u64,fixed__min:u64,fixed__max:u64)
+  fixed__same:bool = compare.eq(fixed__min,fixed__max)
+  branch fixed__same output(fixed__r,fixed__h,fixed__h) below_check(fixed__r,fixed__h,fixed__min,fixed__max)
+block below_check(below_check__r:readbuf,below_check__h:u64,below_check__min:u64,below_check__max:u64)
+  below_check__at:usize = const() {"value":72}
+  below_check__z:u64 = const() {"value":0}
+  below_check__flag:u64 = call(below_check__r,below_check__at) {"function":"read64"}
+  below_check__below:bool = compare.ne(below_check__flag,below_check__z)
+  branch below_check__below below_apply(below_check__r,below_check__h,below_check__min) grow_check(below_check__r,below_check__h,below_check__max)
+block below_apply(below_apply__r:readbuf,below_apply__h:u64,below_apply__min:u64)
+  below_apply__bo:usize = const() {"value":32}
+  below_apply__co:usize = const() {"value":48}
+  below_apply__batch:u64 = call(below_apply__r,below_apply__bo) {"function":"read64"}
+  below_apply__count:u64 = call(below_apply__r,below_apply__co) {"function":"read64"}
+  below_apply__free:u64 = call(below_apply__r,below_apply__batch) {"function":"free_max"}
+  below_apply__new:u64 = call(below_apply__h,below_apply__min,below_apply__free) {"function":"reduce_high"}
+  below_apply__more:bool = compare.ge(below_apply__count,below_apply__min)
+  below_apply__result:u64 = select(below_apply__more,below_apply__count,below_apply__min)
+  jump output(below_apply__r,below_apply__result,below_apply__new)
+block grow_check(grow_check__r:readbuf,grow_check__h:u64,grow_check__max:u64)
+  grow_check__at:usize = const() {"value":48}
+  grow_check__count:u64 = call(grow_check__r,grow_check__at) {"function":"read64"}
+  grow_check__need:bool = compare.ge(grow_check__count,grow_check__h)
+  branch grow_check__need grow(grow_check__r,grow_check__h,grow_check__max) output(grow_check__r,grow_check__h,grow_check__h)
+block grow(grow__r:readbuf,grow__h:u64,grow__max:u64)
+  grow__bo:usize = const() {"value":32}
+  grow__fo:usize = const() {"value":40}
+  grow__signed_limit:u64 = const() {"value":32768}
+  grow__b:u64 = call(grow__r,grow__bo) {"function":"read64"}
+  grow__f:u64 = call(grow__r,grow__fo) {"function":"read64"}
+  grow__neg:bool = compare.ge(grow__f,grow__signed_limit)
+  branch grow__neg negative(grow__r,grow__h,grow__max,grow__b,grow__f) positive(grow__r,grow__h,grow__max,grow__b,grow__f)
+block negative(negative__r:readbuf,negative__h:u64,negative__max:u64,negative__b:u64,negative__f:u64)
+  negative__mod:u64 = const() {"value":65536}
+  negative__z:u64 = const() {"value":0}
+  negative__abs:u64 = int.sub.wrap(negative__mod,negative__f)
+  negative__fits:bool = compare.ge(negative__b,negative__abs)
+  negative__diff:u64 = int.sub.wrap(negative__b,negative__abs)
+  negative__need:u64 = select(negative__fits,negative__diff,negative__z)
+  jump grow_apply(negative__r,negative__h,negative__max,negative__need)
+block positive(positive__r:readbuf,positive__h:u64,positive__max:u64,positive__b:u64,positive__f:u64)
+  positive__maxint:u64 = const() {"value":2147483647}
+  positive__need:u64 = int.add.wrap(positive__b,positive__f)
+  positive__ok:bool = compare.le(positive__need,positive__maxint)
+  branch positive__ok grow_apply(positive__r,positive__h,positive__max,positive__need) invalid()
+block grow_apply(grow_apply__r:readbuf,grow_apply__h:u64,grow_apply__max:u64,grow_apply__need:u64)
+  grow_apply__more:bool = compare.gt(grow_apply__need,grow_apply__h)
+  grow_apply__within:bool = compare.le(grow_apply__need,grow_apply__max)
+  grow_apply__cap:u64 = select(grow_apply__within,grow_apply__need,grow_apply__max)
+  grow_apply__new:u64 = select(grow_apply__more,grow_apply__cap,grow_apply__h)
+  jump output(grow_apply__r,grow_apply__h,grow_apply__new)
+block output(output__r:readbuf,output__result:u64,output__new:u64)
+  output__at:usize = const() {"value":0}
+  output__zero:u64 = const() {"value":0}
+  output__one:u64 = const() {"value":1}
+  output__two:u64 = const() {"value":2}
+  output__mode:u64 = call(output__r,output__at) {"function":"read64"}
+  output__m0:bool = compare.eq(output__mode,output__zero)
+  output__m2:bool = compare.eq(output__mode,output__two)
+  output__v:u64 = select(output__m0,output__result,output__new)
+  output__out:u64 = select(output__m2,output__one,output__v)
+  ret(output__out)
+block invalid()
+  invalid__res:u64 = const() {"value":18446744073709551615}
+  ret(invalid__res)
+end
+fn validate(start__r:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start__r:readbuf)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__r,start__z)
+block loop(loop__r:readbuf,loop__i:u64)
+  loop__n:u64 = const() {"value":11}
+  loop__more:bool = compare.lt(loop__i,loop__n)
+  branch loop__more word(loop__r,loop__i) yes()
+block word(word__r:readbuf,word__i:u64)
+  word__z:u64 = const() {"value":0}
+  word__one:u64 = const() {"value":1}
+  word__two:u64 = const() {"value":2}
+  word__five:u64 = const() {"value":5}
+  word__six:u64 = const() {"value":6}
+  word__seven:u64 = const() {"value":7}
+  word__nine:u64 = const() {"value":9}
+  word__ten:u64 = const() {"value":10}
+  word__eight:u64 = const() {"value":8}
+  word__short:u64 = const() {"value":65535}
+  word__maxint:u64 = const() {"value":2147483647}
+  word__mul:u64 = int.mul.wrap(word__i,word__eight)
+  word__at:usize = int.cast(word__mul) {"mode":"wrap"}
+  word__val:u64 = call(word__r,word__at) {"function":"read64"}
+  word__mode:bool = compare.eq(word__i,word__z)
+  word__free:bool = compare.eq(word__i,word__five)
+  word__s:bool = compare.eq(word__i,word__ten)
+  word__flo:bool = compare.ge(word__i,word__seven)
+  word__fhi:bool = compare.le(word__i,word__nine)
+  word__flag:bool = bool.and(word__flo,word__fhi)
+  word__l0:u64 = select(word__mode,word__two,word__maxint)
+  word__l1:u64 = select(word__free,word__short,word__l0)
+  word__l2:u64 = select(word__flag,word__one,word__l1)
+  word__l3:u64 = select(word__s,word__six,word__l2)
+  word__ok:bool = compare.le(word__val,word__l3)
+  word__next:u64 = int.add.wrap(word__i,word__one)
+  branch word__ok loop(word__r,word__next) no()
+block yes()
+  yes__y:bool = const() {"value":true}
+  ret(yes__y)
+block no()
+  no__n:bool = const() {"value":false}
+  ret(no__n)
+end
+fn reduce_high(h:u64,min:u64,d:u64) -> (u64) effects() entry(start)
+block start(h:u64,min:u64,d:u64)
+  fits:bool = compare.ge(h,d)
+  diff:u64 = int.sub.wrap(h,d)
+  above:bool = compare.ge(diff,min)
+  eligible:bool = bool.and(fits,above)
+  result:u64 = select(eligible,diff,min)
+  ret(result)
+end
+fn free_max(r:readbuf,batch:u64) -> (u64) effects(read,trap) entry(start)
+block start(r:readbuf,batch:u64)
+  off:usize = const() {"value":40}
+  sign:u64 = const() {"value":32768}
+  raw:u64 = call(r,off) {"function":"read64"}
+  pos:bool = compare.lt(raw,sign)
+  greater:bool = compare.ge(raw,batch)
+  use:bool = bool.and(pos,greater)
+  result:u64 = select(use,raw,batch)
+  ret(result)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end

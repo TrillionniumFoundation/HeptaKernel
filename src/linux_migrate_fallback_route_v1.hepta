@@ -1,0 +1,220 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_migrate_fallback_route_v1)
+import native_linux_find_suitable_fallback_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_migrate_fallback_route_v1(start__req:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__req:readbuf)
+  start__len:usize = buffer.len(start__req)
+  start__exact:usize = const() {"value":240}
+  start__sizeok:bool = compare.eq(start__len,start__exact)
+  branch start__sizeok validate(start__req) bad()
+block validate(validate__v:readbuf)
+  validate__vok:bool = call(validate__v) {"function":"validate_snapshot"}
+  branch validate__vok plan(validate__v) bad()
+block plan(plan__p:readbuf)
+  plan__p0:usize = const() {"value":0}
+  plan__p8:usize = const() {"value":8}
+  plan__p16:usize = const() {"value":16}
+  plan__p40:usize = const() {"value":40}
+  plan__p48:usize = const() {"value":48}
+  plan__mode:u64 = call(plan__p,plan__p0) {"function":"read64"}
+  plan__order:u64 = call(plan__p,plan__p8) {"function":"read64"}
+  plan__blockorder:u64 = call(plan__p,plan__p16) {"function":"read64"}
+  plan__flags:u64 = call(plan__p,plan__p40) {"function":"read64"}
+  plan__dma:u64 = call(plan__p,plan__p48) {"function":"read64"}
+  plan__zero:u64 = const() {"value":0}
+  plan__claim:bool = compare.eq(plan__mode,plan__zero)
+  branch plan__claim claim_plan(plan__p,plan__order,plan__blockorder,plan__flags,plan__dma) steal_plan(plan__p,plan__order)
+block claim_plan(claim_plan__cr:readbuf,claim_plan__co:u64,claim_plan__cb:u64,claim_plan__cf:u64,claim_plan__cdma:u64)
+  claim_plan__zero2:u64 = const() {"value":0}
+  claim_plan__one:u64 = const() {"value":1}
+  claim_plan__ten:u64 = const() {"value":10}
+  claim_plan__nofrag:u64 = const() {"value":256}
+  claim_plan__nbits:u64 = bit.and(claim_plan__cf,claim_plan__nofrag)
+  claim_plan__nset:bool = compare.ne(claim_plan__nbits,claim_plan__zero2)
+  claim_plan__cfg:bool = compare.eq(claim_plan__cdma,claim_plan__one)
+  claim_plan__below:bool = compare.lt(claim_plan__co,claim_plan__cb)
+  claim_plan__nc:bool = bool.and(claim_plan__nset,claim_plan__cfg)
+  claim_plan__constrained:bool = bool.and(claim_plan__nc,claim_plan__below)
+  claim_plan__minord:u64 = select(claim_plan__constrained,claim_plan__cb,claim_plan__co)
+  jump scan(claim_plan__cr,claim_plan__ten,claim_plan__minord,claim_plan__zero2)
+block steal_plan(steal_plan__sr:readbuf,steal_plan__so:u64)
+  steal_plan__zero3:u64 = const() {"value":0}
+  steal_plan__ten2:u64 = const() {"value":10}
+  jump scan(steal_plan__sr,steal_plan__so,steal_plan__ten2,steal_plan__zero3)
+block scan(scan__rr:readbuf,scan__ord:u64,scan__limit:u64,scan__count:u64)
+  scan__sixteen:u64 = const() {"value":16}
+  scan__startat:u64 = const() {"value":64}
+  scan__eight:u64 = const() {"value":8}
+  scan__mul:u64 = int.mul.wrap(scan__ord,scan__sixteen)
+  scan__base:u64 = int.add.wrap(scan__startat,scan__mul)
+  scan__maskat:u64 = int.add.wrap(scan__base,scan__eight)
+  scan__at:usize = int.cast(scan__base) {"mode":"wrap"}
+  scan__mat:usize = int.cast(scan__maskat) {"mode":"wrap"}
+  scan__nr:u64 = call(scan__rr,scan__at) {"function":"read64"}
+  scan__mask:u64 = call(scan__rr,scan__mat) {"function":"read64"}
+  scan__atb:usize = const() {"value":16}
+  scan__atm:usize = const() {"value":24}
+  scan__atd:usize = const() {"value":32}
+  scan__atmode:usize = const() {"value":0}
+  scan__bo:u64 = call(scan__rr,scan__atb) {"function":"read64"}
+  scan__mt:u64 = call(scan__rr,scan__atm) {"function":"read64"}
+  scan__dis:u64 = call(scan__rr,scan__atd) {"function":"read64"}
+  scan__md:u64 = call(scan__rr,scan__atmode) {"function":"read64"}
+  scan__z4:u64 = const() {"value":0}
+  scan__o4:u64 = const() {"value":1}
+  scan__t4:u64 = const() {"value":2}
+  scan__f4:u64 = const() {"value":4}
+  scan__isclaim:bool = compare.eq(scan__md,scan__z4)
+  scan__bitc:u64 = select(scan__isclaim,scan__o4,scan__z4)
+  scan__bitd:u64 = int.mul.wrap(scan__dis,scan__t4)
+  scan__bits:u64 = bit.or(scan__bitc,scan__bitd)
+  scan__control:u64 = bit.or(scan__bits,scan__f4)
+  scan__result:u64 = call(scan__ord,scan__bo,scan__mt,scan__control,scan__nr,scan__mask) {"function":"native_linux_find_suitable_fallback_v1"}
+  scan__inv:u64 = const() {"value":18446744073709551615}
+  scan__invres:bool = compare.eq(scan__result,scan__inv)
+  scan__visited:u64 = int.add.wrap(scan__count,scan__o4)
+  branch scan__invres bad() classify(scan__rr,scan__ord,scan__limit,scan__visited,scan__result,scan__isclaim)
+block classify(classify__kr:readbuf,classify__ko:u64,classify__kl:u64,classify__kv:u64,classify__kres:u64,classify__kclaim:bool)
+  classify__lowmask:u64 = const() {"value":255}
+  classify__zero4:u64 = const() {"value":0}
+  classify__one4:u64 = const() {"value":1}
+  classify__two4:u64 = const() {"value":2}
+  classify__kind:u64 = bit.and(classify__kres,classify__lowmask)
+  classify__found:bool = compare.eq(classify__kind,classify__zero4)
+  classify__empty:bool = compare.eq(classify__kind,classify__one4)
+  classify__no:bool = compare.eq(classify__kind,classify__two4)
+  branch classify__found found_result(classify__ko,classify__kv,classify__kres) decide(classify__kr,classify__ko,classify__kl,classify__kv,classify__kclaim,classify__empty,classify__no)
+block decide(decide__dr:readbuf,decide__do2:u64,decide__dl:u64,decide__dv:u64,decide__dc:bool,decide__de:bool,decide__dn:bool)
+  branch decide__de next_order(decide__dr,decide__do2,decide__dl,decide__dv,decide__dc) no_or_invalid(decide__do2,decide__dv,decide__dc,decide__dn)
+block no_or_invalid(no_or_invalid__no_ord:u64,no_or_invalid__no_count:u64,no_or_invalid__no_claim:bool,no_or_invalid__no_kind:bool)
+  no_or_invalid__both:bool = bool.and(no_or_invalid__no_claim,no_or_invalid__no_kind)
+  branch no_or_invalid__both noclaim_result(no_or_invalid__no_ord,no_or_invalid__no_count) bad()
+block next_order(next_order__ne:readbuf,next_order__no2:u64,next_order__nl:u64,next_order__nv:u64,next_order__nclaim:bool)
+  next_order__done:bool = compare.eq(next_order__no2,next_order__nl)
+  branch next_order__done none_result(next_order__nv) advance(next_order__ne,next_order__no2,next_order__nl,next_order__nv,next_order__nclaim)
+block advance(advance__ar:readbuf,advance__ao:u64,advance__al:u64,advance__av:u64,advance__aclaim:bool)
+  advance__one6:u64 = const() {"value":1}
+  advance__lower:u64 = int.sub.wrap(advance__ao,advance__one6)
+  advance__higher:u64 = int.add.wrap(advance__ao,advance__one6)
+  advance__next:u64 = select(advance__aclaim,advance__lower,advance__higher)
+  jump scan(advance__ar,advance__next,advance__al,advance__av)
+block found_result(found_result__fo:u64,found_result__fv:u64,found_result__fr:u64)
+  found_result__eight2:u64 = const() {"value":8}
+  found_result__sixteen2:u64 = const() {"value":16}
+  found_result__twentyfour:u64 = const() {"value":24}
+  found_result__migrate:u64 = int.shr.checked(found_result__fr,found_result__eight2)
+  found_result__two5:u64 = const() {"value":2}
+  found_result__good:bool = compare.le(found_result__migrate,found_result__two5)
+  branch found_result__good pack_found(found_result__fo,found_result__fv,found_result__migrate) bad()
+block pack_found(pack_found__po:u64,pack_found__pv:u64,pack_found__pm:u64)
+  pack_found__pe:u64 = const() {"value":8}
+  pack_found__ps:u64 = const() {"value":16}
+  pack_found__pt:u64 = const() {"value":24}
+  pack_found__x:u64 = int.shl.checked(pack_found__po,pack_found__pe)
+  pack_found__y:u64 = int.shl.checked(pack_found__pm,pack_found__ps)
+  pack_found__z:u64 = int.shl.checked(pack_found__pv,pack_found__pt)
+  pack_found__xy:u64 = bit.or(pack_found__x,pack_found__y)
+  pack_found__ans:u64 = bit.or(pack_found__xy,pack_found__z)
+  ret(pack_found__ans)
+block none_result(none_result__nn_count:u64)
+  none_result__constnone:u64 = const() {"value":16776961}
+  none_result__shiftcount:u64 = const() {"value":24}
+  none_result__ncnt:u64 = int.shl.checked(none_result__nn_count,none_result__shiftcount)
+  none_result__nout:u64 = bit.or(none_result__constnone,none_result__ncnt)
+  ret(none_result__nout)
+block noclaim_result(noclaim_result__no_order:u64,noclaim_result__no_count2:u64)
+  noclaim_result__constno:u64 = const() {"value":16711682}
+  noclaim_result__se:u64 = const() {"value":8}
+  noclaim_result__st:u64 = const() {"value":24}
+  noclaim_result__oshift:u64 = int.shl.checked(noclaim_result__no_order,noclaim_result__se)
+  noclaim_result__cshift:u64 = int.shl.checked(noclaim_result__no_count2,noclaim_result__st)
+  noclaim_result__a1:u64 = bit.or(noclaim_result__constno,noclaim_result__oshift)
+  noclaim_result__a2:u64 = bit.or(noclaim_result__a1,noclaim_result__cshift)
+  ret(noclaim_result__a2)
+block bad()
+  bad__badval:u64 = const() {"value":18446744073709551615}
+  ret(bad__badval)
+end
+fn validate_snapshot(start__r:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start__r:readbuf)
+  start__z:u64 = const() {"value":0}
+  jump header(start__r,start__z)
+block header(header__h:readbuf,header__hi:u64)
+  header__count:u64 = const() {"value":8}
+  header__more:bool = compare.lt(header__hi,header__count)
+  branch header__more word(header__h,header__hi) masks(header__h,header__hi)
+block word(word__w:readbuf,word__wi:u64)
+  word__eight:u64 = const() {"value":8}
+  word__mul:u64 = int.mul.wrap(word__wi,word__eight)
+  word__at:usize = int.cast(word__mul) {"mode":"wrap"}
+  word__value:u64 = call(word__w,word__at) {"function":"read64"}
+  word__zero:u64 = const() {"value":0}
+  word__one:u64 = const() {"value":1}
+  word__two:u64 = const() {"value":2}
+  word__three:u64 = const() {"value":3}
+  word__four:u64 = const() {"value":4}
+  word__five:u64 = const() {"value":5}
+  word__six:u64 = const() {"value":6}
+  word__seven:u64 = const() {"value":7}
+  word__ten:u64 = const() {"value":10}
+  word__max:u64 = const() {"value":4294967295}
+  word__is1:bool = compare.eq(word__wi,word__one)
+  word__is2:bool = compare.eq(word__wi,word__two)
+  word__is3:bool = compare.eq(word__wi,word__three)
+  word__is5:bool = compare.eq(word__wi,word__five)
+  word__is7:bool = compare.eq(word__wi,word__seven)
+  word__orderfield:bool = bool.or(word__is1,word__is2)
+  word__limit0:u64 = select(word__orderfield,word__ten,word__one)
+  word__limit1:u64 = select(word__is3,word__two,word__limit0)
+  word__limit2:u64 = select(word__is5,word__max,word__limit1)
+  word__limit3:u64 = select(word__is7,word__zero,word__limit2)
+  word__okay:bool = compare.le(word__value,word__limit3)
+  word__next:u64 = int.add.wrap(word__wi,word__one)
+  branch word__okay header(word__w,word__next) no()
+block masks(masks__m:readbuf,masks__unused:u64)
+  masks__z2:u64 = const() {"value":0}
+  jump m_loop(masks__m,masks__z2)
+block m_loop(m_loop__ml:readbuf,m_loop__mi:u64)
+  m_loop__n:u64 = const() {"value":11}
+  m_loop__mm:bool = compare.lt(m_loop__mi,m_loop__n)
+  branch m_loop__mm m_word(m_loop__ml,m_loop__mi) yes()
+block m_word(m_word__mw:readbuf,m_word__mj:u64)
+  m_word__sixteen:u64 = const() {"value":16}
+  m_word__startat:u64 = const() {"value":72}
+  m_word__mul2:u64 = int.mul.wrap(m_word__mj,m_word__sixteen)
+  m_word__off:u64 = int.add.wrap(m_word__mul2,m_word__startat)
+  m_word__at2:usize = int.cast(m_word__off) {"mode":"wrap"}
+  m_word__mask:u64 = call(m_word__mw,m_word__at2) {"function":"read64"}
+  m_word__maxm:u64 = const() {"value":63}
+  m_word__ok:bool = compare.le(m_word__mask,m_word__maxm)
+  m_word__one2:u64 = const() {"value":1}
+  m_word__next2:u64 = int.add.wrap(m_word__mj,m_word__one2)
+  branch m_word__ok m_loop(m_word__mw,m_word__next2) no()
+block yes()
+  yes__y:bool = const() {"value":true}
+  ret(yes__y)
+block no()
+  no__n2:bool = const() {"value":false}
+  ret(no__n2)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end

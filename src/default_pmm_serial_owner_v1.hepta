@@ -1,0 +1,140 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(owner:u64,bytes:u64,state:u64,state_bytes:u64,op:u64,credential:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(owner:u64,bytes:u64,state:u64,state_bytes:u64,op:u64,credential:u64)
+  exact:u64 = const() {"value":24}
+  low:u64 = const() {"value":4096}
+  high:u64 = const() {"value":18446744073709551592}
+  mask:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  lowbits:u64 = bit.and(owner,mask)
+  aligned:bool = compare.eq(lowbits,zero)
+  extent:bool = compare.eq(bytes,exact)
+  above:bool = compare.ge(owner,low)
+  below:bool = compare.le(owner,high)
+  a:bool = bool.and(aligned,extent)
+  b:bool = bool.and(above,below)
+  shape:bool = bool.and(a,b)
+  branch shape request(owner,state,state_bytes,op,credential) invalid()
+block request(ro:u64,rs:u64,rb:u64,rp:u64,rt:u64)
+  rz:u64 = const() {"value":0}
+  r1:u64 = const() {"value":1}
+  cpu_max:u64 = const() {"value":255}
+  max_token:u64 = const() {"value":4503599627370495}
+  acquire:bool = compare.eq(rp,rz)
+  release:bool = compare.eq(rp,r1)
+  cpu_ok:bool = compare.le(rt,cpu_max)
+  token_nonzero:bool = compare.gt(rt,rz)
+  token_fits:bool = compare.le(rt,max_token)
+  token_bit:u64 = bit.and(rt,r1)
+  token_held:bool = compare.eq(token_bit,r1)
+  token_r0:bool = bool.and(token_nonzero,token_fits)
+  token_ok:bool = bool.and(token_r0,token_held)
+  aok:bool = bool.and(acquire,cpu_ok)
+  rok:bool = bool.and(release,token_ok)
+  request_ok:bool = bool.or(aok,rok)
+  branch request_ok operation(ro,rs,rb,rp,rt) bad_request()
+block operation(oo:u64,os:u64,ob:u64,op2:u64,ot:u64)
+  oz:u64 = const() {"value":0}
+  old:u64 = x86.atomic.cmpxchg64(oo,oz,oz)
+  max:u64 = const() {"value":4503599627370495}
+  valid:bool = compare.le(old,max)
+  branch valid dispatch(oo,os,ob,op2,ot,old) invalid()
+block dispatch(do:u64,ds:u64,db:u64,dp:u64,dt:u64,dold:u64)
+  dz:u64 = const() {"value":0}
+  acquire_mode:bool = compare.eq(dp,dz)
+  branch acquire_mode acquire(do,ds,db,dt,dold) release(do,ds,db,dt,dold)
+block acquire(ao:u64,ast:u64,ab:u64,acpu:u64,aold:u64)
+  aone:u64 = const() {"value":1}
+  az:u64 = const() {"value":0}
+  low_mask:u64 = const() {"value":1023}
+  flags:u64 = bit.and(aold,low_mask)
+  held_bit:u64 = bit.and(flags,aone)
+  busy_now:bool = compare.eq(held_bit,aone)
+  idle:bool = compare.eq(flags,az)
+  branch busy_now busy() idle_check(ao,ast,ab,acpu,aold,idle)
+block idle_check(io:u64,ist:u64,ib:u64,icpu:u64,iold:u64,izero:bool)
+  branch izero generation(io,ist,ib,icpu,iold) invalid()
+block generation(go:u64,gs:u64,gb:u64,gcpu:u64,gold:u64)
+  g10:u64 = const() {"value":10}
+  g1:u64 = const() {"value":1}
+  gmax:u64 = const() {"value":4398046511103}
+  gen:u64 = int.shr.checked(gold,g10)
+  advances:bool = compare.lt(gen,gmax)
+  next_gen:u64 = int.add.wrap(gen,g1)
+  prefix:u64 = int.shl.checked(next_gen,g10)
+  cpu_tag:u64 = int.add.wrap(gcpu,g1)
+  encoded_cpu:u64 = int.shl.checked(cpu_tag,g1)
+  lease0:u64 = bit.or(prefix,encoded_cpu)
+  lease:u64 = bit.or(lease0,g1)
+  branch advances acquire_cas(go,gs,gb,gold,lease) exhausted()
+block acquire_cas(co:u64,cs:u64,cb:u64,cold:u64,ct:u64)
+  observed:u64 = x86.atomic.cmpxchg64(co,cold,ct)
+  won:bool = compare.eq(observed,cold)
+  branch won publish_state(co,cs,cb,ct) busy()
+block publish_state(po:u64,ps:u64,pb:u64,pt:u64)
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  pz:u64 = const() {"value":0}
+  state_ptr:u64 = int.add.wrap(po,p8)
+  bytes_ptr:u64 = int.add.wrap(po,p16)
+  before_state:u64 = x86.atomic.cmpxchg64(state_ptr,pz,ps)
+  state_empty:bool = compare.eq(before_state,pz)
+  branch state_empty publish_bytes(bytes_ptr,pb,pt) invalid()
+block publish_bytes(bp:u64,bb:u64,bt:u64)
+  bz:u64 = const() {"value":0}
+  before_bytes:u64 = x86.atomic.cmpxchg64(bp,bz,bb)
+  bytes_empty:bool = compare.eq(before_bytes,bz)
+  branch bytes_empty done(bt) invalid()
+block release(lo:u64,ls:u64,lb:u64,lt:u64,lold:u64)
+  token_match:bool = compare.eq(lt,lold)
+  branch token_match release_check(lo,ls,lb,lt) credential()
+block release_check(vo:u64,vs:u64,vb:u64,vt:u64)
+  v8:u64 = const() {"value":8}
+  v16:u64 = const() {"value":16}
+  vz:u64 = const() {"value":0}
+  sptr:u64 = int.add.wrap(vo,v8)
+  bptr:u64 = int.add.wrap(vo,v16)
+  current_state:u64 = x86.atomic.cmpxchg64(sptr,vz,vz)
+  current_bytes:u64 = x86.atomic.cmpxchg64(bptr,vz,vz)
+  state_match:bool = compare.eq(current_state,vs)
+  bytes_match:bool = compare.eq(current_bytes,vb)
+  match:bool = bool.and(state_match,bytes_match)
+  branch match clear_state(vo,sptr,bptr,vs,vb,vt) credential()
+block clear_state(so:u64,ssptr:u64,sbptr:u64,sstate:u64,sbytes:u64,st:u64)
+  sz:u64 = const() {"value":0}
+  old_state:u64 = x86.atomic.cmpxchg64(ssptr,sstate,sz)
+  removed:bool = compare.eq(old_state,sstate)
+  branch removed clear_bytes(so,sbptr,sbytes,st) invalid()
+block clear_bytes(bo:u64,bptr2:u64,bbytes:u64,btoken:u64)
+  bzero:u64 = const() {"value":0}
+  old_bytes:u64 = x86.atomic.cmpxchg64(bptr2,bbytes,bzero)
+  removed_b:bool = compare.eq(old_bytes,bbytes)
+  branch removed_b release_cas(bo,btoken) invalid()
+block release_cas(uo:u64,ut:u64)
+  idle_mask:u64 = const() {"value":4503599627369472}
+  next_idle:u64 = bit.and(ut,idle_mask)
+  old_lock:u64 = x86.atomic.cmpxchg64(uo,ut,next_idle)
+  ok:bool = compare.eq(old_lock,ut)
+  branch ok released() invalid()
+block released()
+  released_code:u64 = const() {"value":0}
+  ret(released_code)
+block done(result:u64)
+  ret(result)
+block invalid()
+  invalid_code:u64 = const() {"value":18014398509481984}
+  ret(invalid_code)
+block bad_request()
+  req:u64 = const() {"value":9007199254740992}
+  ret(req)
+block busy()
+  busy_code:u64 = const() {"value":31525197391593472}
+  ret(busy_code)
+block exhausted()
+  exhausted_code:u64 = const() {"value":36028797018963968}
+  ret(exhausted_code)
+block credential()
+  credential_code:u64 = const() {"value":40532396646334464}
+  ret(credential_code)
+end

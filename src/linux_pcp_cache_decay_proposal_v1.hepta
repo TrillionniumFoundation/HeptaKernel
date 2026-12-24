@@ -1,0 +1,78 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pcp_cache_slice_policy_v1,native_linux_pcp_decay_proposal_v1)
+fn native_linux_pcp_cache_slice_policy_v1(slice:u64,batch:u64) -> (u64) effects(trap) entry(start)
+block start(slice:u64,batch:u64)
+  maxslice:u64 = const() {"value":4294967295}
+  maxbatch:u64 = const() {"value":715827882}
+  a:bool = compare.le(slice,maxslice)
+  b:bool = compare.le(batch,maxbatch)
+  ok:bool = bool.and(a,b)
+  branch ok calc(slice,batch) invalid()
+block calc(cs:u64,cb:u64)
+  c12:u64 = const() {"value":12}
+  c3:u64 = const() {"value":3}
+  cone:u64 = const() {"value":1}
+  cz:u64 = const() {"value":0}
+  pages:u64 = int.shr.checked(cs,c12)
+  threshold:u64 = int.mul.wrap(cb,c3)
+  good:bool = compare.gt(pages,threshold)
+  result:u64 = select(good,cone,cz)
+  ret(result)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_pcp_decay_proposal_v1(mode:u64,high:u64,min:u64,count:u64,batch:u64,scale:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,high:u64,min:u64,count:u64,batch:u64,scale:u64)
+  three:u64 = const() {"value":3}
+  six:u64 = const() {"value":6}
+  imax:u64 = const() {"value":2147483647}
+  a:bool = compare.le(mode,three)
+  b:bool = compare.le(scale,six)
+  h_or_m:u64 = bit.or(high,min)
+  c_or_b:u64 = bit.or(count,batch)
+  all:u64 = bit.or(h_or_m,c_or_b)
+  ints:bool = compare.le(all,imax)
+  ab:bool = bool.and(a,b)
+  ok:bool = bool.and(ab,ints)
+  branch ok calc(mode,high,min,count,batch,scale) invalid()
+block calc(cm:u64,ch:u64,cmin:u64,cc:u64,cb:u64,cs:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three2:u64 = const() {"value":3}
+  cimax:u64 = const() {"value":2147483647}
+  mask:u64 = const() {"value":4294967295}
+  inv2:u64 = const() {"value":18446744073709551615}
+  decay:bool = compare.gt(ch,cmin)
+  amount:u64 = int.shl.checked(cb,cs)
+  shvalid:bool = compare.le(amount,cimax)
+  nodecay:bool = bool.not(decay)
+  valid:bool = bool.or(nodecay,shvalid)
+  countfits:bool = compare.ge(cc,amount)
+  diff:u64 = int.sub.wrap(cc,amount)
+  countpart:u64 = select(countfits,diff,z)
+  eighth:u64 = int.shr.checked(ch,three2)
+  hpart:u64 = int.sub.wrap(ch,eighth)
+  hgreater:bool = compare.ge(hpart,countpart)
+  max2:u64 = select(hgreater,hpart,countpart)
+  more:bool = compare.ge(max2,cmin)
+  max3:u64 = select(more,max2,cmin)
+  proposed:u64 = select(decay,max3,ch)
+  remains:bool = compare.gt(proposed,cmin)
+  todo:bool = bool.and(decay,remains)
+  drain_signed:u64 = int.sub.wrap(cc,proposed)
+  drain_bits:u64 = bit.and(drain_signed,mask)
+  todo_bit:u64 = select(todo,one,z)
+  m0:bool = compare.eq(cm,z)
+  m1:bool = compare.eq(cm,one)
+  m2:bool = compare.eq(cm,two)
+  t:u64 = select(m2,todo_bit,one)
+  d:u64 = select(m1,drain_bits,t)
+  p:u64 = select(m0,proposed,d)
+  answer:u64 = select(valid,p,inv2)
+  ret(answer)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end

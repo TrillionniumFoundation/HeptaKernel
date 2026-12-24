@@ -1,0 +1,126 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nr_free_zone_pages_v1)
+fn native_linux_nr_free_zone_pages_v1(start__req:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__req:readbuf)
+  start__length:usize = buffer.len(start__req)
+  start__min:usize = const() {"value":72}
+  start__max:usize = const() {"value":5192}
+  start__least:bool = compare.ge(start__length,start__min)
+  start__most:bool = compare.le(start__length,start__max)
+  start__valid:bool = bool.and(start__least,start__most)
+  branch start__valid header(start__req,start__length) invalid()
+block header(header__r:readbuf,header__len:usize)
+  header__o0:usize = const() {"value":0}
+  header__o8:usize = const() {"value":8}
+  header__o16:usize = const() {"value":16}
+  header__o24:usize = const() {"value":24}
+  header__mode:u64 = call(header__r,header__o0) {"function":"read64"}
+  header__types:u64 = call(header__r,header__o8) {"function":"read64"}
+  header__offset:u64 = call(header__r,header__o16) {"function":"read64"}
+  header__count:u64 = call(header__r,header__o24) {"function":"read64"}
+  header__one:u64 = const() {"value":1}
+  header__two:u64 = const() {"value":2}
+  header__five:u64 = const() {"value":5}
+  header__cap:u64 = const() {"value":129}
+  header__mok:bool = compare.le(header__mode,header__one)
+  header__t2:bool = compare.eq(header__types,header__two)
+  header__t5:bool = compare.eq(header__types,header__five)
+  header__tok:bool = bool.or(header__t2,header__t5)
+  header__ook:bool = compare.lt(header__offset,header__types)
+  header__nmin:bool = compare.ge(header__count,header__one)
+  header__nmax:bool = compare.le(header__count,header__cap)
+  header__a:bool = bool.and(header__mok,header__tok)
+  header__b:bool = bool.and(header__ook,header__nmin)
+  header__c:bool = bool.and(header__a,header__b)
+  header__ok:bool = bool.and(header__c,header__nmax)
+  branch header__ok size(header__r,header__len,header__mode,header__types,header__offset,header__count) invalid()
+block size(size__r:readbuf,size__len:usize,size__mode:u64,size__types:u64,size__offset:u64,size__count:u64)
+  size__stride:u64 = const() {"value":40}
+  size__head:u64 = const() {"value":32}
+  size__rows:u64 = int.mul.wrap(size__count,size__stride)
+  size__total:u64 = int.add.wrap(size__rows,size__head)
+  size__exact:usize = int.cast(size__total) {"mode":"wrap"}
+  size__ok:bool = compare.eq(size__len,size__exact)
+  size__z:u64 = const() {"value":0}
+  branch size__ok scan(size__r,size__mode,size__types,size__offset,size__count,size__z,size__z) invalid()
+block scan(scan__r:readbuf,scan__mode:u64,scan__types:u64,scan__off:u64,scan__count:u64,scan__index:u64,scan__sum:u64)
+  scan__more:bool = compare.lt(scan__index,scan__count)
+  branch scan__more record(scan__r,scan__mode,scan__types,scan__off,scan__count,scan__index,scan__sum) invalid()
+block record(record__r:readbuf,record__mode:u64,record__types:u64,record__off:u64,record__count:u64,record__index:u64,record__sum:u64)
+  record__stride:u64 = const() {"value":40}
+  record__head:u64 = const() {"value":32}
+  record__delta:u64 = int.mul.wrap(record__index,record__stride)
+  record__base:u64 = int.add.wrap(record__delta,record__head)
+  record__at:usize = int.cast(record__base) {"mode":"wrap"}
+  record__eight:usize = const() {"value":8}
+  record__idxat:usize = int.add.wrap(record__at,record__eight)
+  record__present:u64 = call(record__r,record__at) {"function":"read64"}
+  record__idx:u64 = call(record__r,record__idxat) {"function":"read64"}
+  record__one:u64 = const() {"value":1}
+  record__po:bool = compare.le(record__present,record__one)
+  record__io:bool = compare.lt(record__idx,record__types)
+  record__ok:bool = bool.and(record__po,record__io)
+  branch record__ok check(record__r,record__mode,record__types,record__off,record__count,record__index,record__sum,record__at,record__present,record__idx) invalid()
+block check(check__r:readbuf,check__mode:u64,check__types:u64,check__off:u64,check__count:u64,check__index:u64,check__sum:u64,check__at:usize,check__present:u64,check__idx:u64)
+  check__zero:u64 = const() {"value":0}
+  check__end:bool = compare.eq(check__present,check__zero)
+  branch check__end terminator(check__mode,check__idx,check__sum) filter(check__r,check__mode,check__types,check__off,check__count,check__index,check__sum,check__at,check__idx)
+block terminator(terminator__mode:u64,terminator__idx:u64,terminator__sum:u64)
+  terminator__zero:u64 = const() {"value":0}
+  terminator__ok:bool = compare.eq(terminator__idx,terminator__zero)
+  branch terminator__ok done(terminator__mode,terminator__sum) invalid()
+block filter(filter__r:readbuf,filter__mode:u64,filter__types:u64,filter__off:u64,filter__count:u64,filter__index:u64,filter__sum:u64,filter__at:usize,filter__idx:u64)
+  filter__eligible:bool = compare.le(filter__idx,filter__off)
+  branch filter__eligible add(filter__r,filter__mode,filter__types,filter__off,filter__count,filter__index,filter__sum,filter__at) advance(filter__r,filter__mode,filter__types,filter__off,filter__count,filter__index,filter__sum)
+block add(add__r:readbuf,add__mode:u64,add__types:u64,add__off:u64,add__count:u64,add__index:u64,add__sum:u64,add__at:usize)
+  add__sixteen:usize = const() {"value":16}
+  add__twentyfour:usize = const() {"value":24}
+  add__thirtytwo:usize = const() {"value":32}
+  add__ma:usize = int.add.wrap(add__at,add__sixteen)
+  add__ha:usize = int.add.wrap(add__at,add__twentyfour)
+  add__ba:usize = int.add.wrap(add__at,add__thirtytwo)
+  add__managed:u64 = call(add__r,add__ma) {"function":"read64"}
+  add__high:u64 = call(add__r,add__ha) {"function":"read64"}
+  add__boost:u64 = call(add__r,add__ba) {"function":"read64"}
+  add__wmark:u64 = int.add.wrap(add__high,add__boost)
+  add__positive:bool = compare.gt(add__managed,add__wmark)
+  add__diff:u64 = int.sub.wrap(add__managed,add__wmark)
+  add__zero:u64 = const() {"value":0}
+  add__part:u64 = select(add__positive,add__diff,add__zero)
+  add__newsum:u64 = int.add.wrap(add__sum,add__part)
+  jump advance(add__r,add__mode,add__types,add__off,add__count,add__index,add__newsum)
+block advance(advance__r:readbuf,advance__mode:u64,advance__types:u64,advance__off:u64,advance__count:u64,advance__index:u64,advance__sum:u64)
+  advance__one:u64 = const() {"value":1}
+  advance__next:u64 = int.add.wrap(advance__index,advance__one)
+  jump scan(advance__r,advance__mode,advance__types,advance__off,advance__count,advance__next,advance__sum)
+block done(done__mode:u64,done__sum:u64)
+  done__zero:u64 = const() {"value":0}
+  done__one:u64 = const() {"value":1}
+  done__value:bool = compare.eq(done__mode,done__zero)
+  done__result:u64 = select(done__value,done__sum,done__one)
+  ret(done__result)
+block invalid()
+  invalid__res:u64 = const() {"value":18446744073709551615}
+  ret(invalid__res)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end

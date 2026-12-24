@@ -1,0 +1,118 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_zone_wmark_setup_proposal_v1)
+fn native_linux_zone_wmark_setup_proposal_v1(mode:u64,minfree:u64,managed:u64,lowmem:u64,scale:u64,special:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,minfree:u64,managed:u64,lowmem:u64,scale:u64,special:u64)
+  five:u64 = const() {"value":5}
+  maxint:u64 = const() {"value":2147483647}
+  one:u64 = const() {"value":1}
+  three_k:u64 = const() {"value":3000}
+  zero:u64 = const() {"value":0}
+  m:bool = compare.le(mode,five)
+  f:bool = compare.le(minfree,maxint)
+  l:bool = compare.ne(lowmem,zero)
+  smin:bool = compare.ge(scale,one)
+  smax:bool = compare.le(scale,three_k)
+  sp:bool = compare.le(special,one)
+  mf:bool = bool.and(m,f)
+  ls:bool = bool.and(l,sp)
+  ss:bool = bool.and(smin,smax)
+  a:bool = bool.and(mf,ls)
+  valid:bool = bool.and(a,ss)
+  branch valid mode_check(mode,minfree,managed,lowmem,scale,special) invalid()
+block mode_check(mm:u64,mf2:u64,mg:u64,ml:u64,msc:u64,msp:u64)
+  m4:u64 = const() {"value":4}
+  m5:u64 = const() {"value":5}
+  status:bool = compare.eq(mm,m5)
+  boost:bool = compare.eq(mm,m4)
+  immediate:bool = bool.or(status,boost)
+  branch immediate result_status(status) compute(mm,mf2,mg,ml,msc,msp)
+block result_status(rs:bool)
+  rz:u64 = const() {"value":0}
+  ro:u64 = const() {"value":1}
+  out:u64 = select(rs,ro,rz)
+  ret(out)
+block compute(cm:u64,cf:u64,cg:u64,cl:u64,cs:u64,csp:u64)
+  c2:u64 = const() {"value":2}
+  c10:u64 = const() {"value":10}
+  c32:u64 = const() {"value":32}
+  c128:u64 = const() {"value":128}
+  c0:u64 = const() {"value":0}
+  pages_min:u64 = int.shr.checked(cf,c2)
+  product:u64 = int.mul.wrap(pages_min,cg)
+  tmp:u64 = call(product,cl) {"function":"div64"}
+  small:u64 = int.shr.checked(cg,c10)
+  below:bool = compare.lt(small,c32)
+  floor:u64 = select(below,c32,small)
+  above:bool = compare.gt(floor,c128)
+  capped:u64 = select(above,c128,floor)
+  restrict:bool = compare.ne(csp,c0)
+  minimum:u64 = select(restrict,capped,tmp)
+  jump distance(cm,cg,cs,tmp,minimum)
+block distance(dm:u64,dg:u64,ds:u64,dt:u64,dmin:u64)
+  d10000:u64 = const() {"value":10000}
+  d2:u64 = const() {"value":2}
+  q:u64 = call(dg,d10000) {"function":"div64"}
+  qd:u64 = int.mul.wrap(q,d10000)
+  r:u64 = int.sub.wrap(dg,qd)
+  qn:u64 = int.mul.wrap(q,ds)
+  rn:u64 = int.mul.wrap(r,ds)
+  part:u64 = call(rn,d10000) {"function":"div64"}
+  frac:u64 = int.add.wrap(qn,part)
+  quarter:u64 = int.shr.checked(dt,d2)
+  choose:bool = compare.ge(quarter,frac)
+  delta:u64 = select(choose,quarter,frac)
+  low:u64 = int.add.wrap(dmin,delta)
+  high:u64 = int.add.wrap(low,delta)
+  promo:u64 = int.add.wrap(high,delta)
+  z:u64 = const() {"value":0}
+  o:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  m0:bool = compare.eq(dm,z)
+  m1:bool = compare.eq(dm,o)
+  m2:bool = compare.eq(dm,two)
+  h_or_p:u64 = select(m2,high,promo)
+  l_or_h:u64 = select(m1,low,h_or_p)
+  result:u64 = select(m0,dmin,l_or_h)
+  ret(result)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn div64(x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,d:u64)
+  half:u64 = const() {"value":9223372036854775808}
+  large:bool = compare.gt(d,half)
+  branch large big(x,d) init(x,d)
+block big(bx:u64,bd:u64)
+  b1:u64 = const() {"value":1}
+  b0:u64 = const() {"value":0}
+  fits:bool = compare.ge(bx,bd)
+  qbig:u64 = select(fits,b1,b0)
+  ret(qbig)
+block init(ix:u64,id:u64)
+  sixtyfour:u64 = const() {"value":64}
+  zero:u64 = const() {"value":0}
+  jump loop(ix,id,sixtyfour,zero,zero)
+block loop(lx:u64,ld:u64,ll:u64,lq:u64,lr:u64)
+  z:u64 = const() {"value":0}
+  done:bool = compare.eq(ll,z)
+  branch done finish(lq) step(lx,ld,ll,lq,lr)
+block step(sx:u64,sd:u64,sl:u64,sq:u64,sr:u64)
+  one:u64 = const() {"value":1}
+  top:u64 = const() {"value":63}
+  sz:u64 = const() {"value":0}
+  bit:u64 = int.shr.checked(sx,top)
+  twice:u64 = int.add.wrap(sr,sr)
+  next:u64 = int.add.wrap(twice,bit)
+  take:bool = compare.ge(next,sd)
+  diff:u64 = int.sub.wrap(next,sd)
+  rem:u64 = select(take,diff,next)
+  qb:u64 = select(take,one,sz)
+  q2:u64 = int.add.wrap(sq,sq)
+  nq:u64 = int.add.wrap(q2,qb)
+  nx:u64 = int.shl.checked(sx,one)
+  nl:u64 = int.sub.wrap(sl,one)
+  jump loop(nx,sd,nl,nq,rem)
+block finish(fq:u64)
+  ret(fq)
+end

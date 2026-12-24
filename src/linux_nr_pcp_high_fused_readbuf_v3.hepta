@@ -1,0 +1,170 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nr_pcp_high_fused_readbuf_v3)
+fn native_linux_nr_pcp_high_fused_readbuf_v3(start__r:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__r:readbuf)
+  start__len:usize = buffer.len(start__r)
+  start__exact:usize = const() {"value":88}
+  start__ok:bool = compare.eq(start__len,start__exact)
+  branch start__ok decode(start__r) invalid()
+block decode(decode__r:readbuf)
+  decode__o0:usize = const() {"value":0}
+  decode__mode:u64 = call(decode__r,decode__o0) {"function":"read64"}
+  decode__o1:usize = const() {"value":8}
+  decode__old:u64 = call(decode__r,decode__o1) {"function":"read64"}
+  decode__o2:usize = const() {"value":16}
+  decode__min:u64 = call(decode__r,decode__o2) {"function":"read64"}
+  decode__o3:usize = const() {"value":24}
+  decode__max:u64 = call(decode__r,decode__o3) {"function":"read64"}
+  decode__o4:usize = const() {"value":32}
+  decode__batch:u64 = call(decode__r,decode__o4) {"function":"read64"}
+  decode__o5:usize = const() {"value":40}
+  decode__free:u64 = call(decode__r,decode__o5) {"function":"read64"}
+  decode__o6:usize = const() {"value":48}
+  decode__count:u64 = call(decode__r,decode__o6) {"function":"read64"}
+  decode__o7:usize = const() {"value":56}
+  decode__free_high:u64 = call(decode__r,decode__o7) {"function":"read64"}
+  decode__o8:usize = const() {"value":64}
+  decode__reclaim:u64 = call(decode__r,decode__o8) {"function":"read64"}
+  decode__o9:usize = const() {"value":72}
+  decode__below:u64 = call(decode__r,decode__o9) {"function":"read64"}
+  decode__o10:usize = const() {"value":80}
+  decode__scale:u64 = call(decode__r,decode__o10) {"function":"read64"}
+  decode__imax:u64 = const() {"value":2147483647}
+  decode__short:u64 = const() {"value":65535}
+  decode__one:u64 = const() {"value":1}
+  decode__two:u64 = const() {"value":2}
+  decode__three:u64 = const() {"value":3}
+  decode__four:u64 = const() {"value":4}
+  decode__six:u64 = const() {"value":6}
+  decode__v0:u64 = bit.or(decode__old,decode__min)
+  decode__v1:u64 = bit.or(decode__max,decode__batch)
+  decode__v2:u64 = bit.or(decode__v0,decode__v1)
+  decode__v3:u64 = bit.or(decode__v2,decode__count)
+  decode__f0:u64 = bit.or(decode__free_high,decode__reclaim)
+  decode__f1:u64 = bit.or(decode__f0,decode__below)
+  decode__ints:bool = compare.le(decode__v3,decode__imax)
+  decode__fok:bool = compare.le(decode__f1,decode__one)
+  decode__freeok:bool = compare.le(decode__free,decode__short)
+  decode__mok:bool = compare.le(decode__mode,decode__two)
+  decode__sok:bool = compare.le(decode__scale,decode__six)
+  decode__order:bool = compare.le(decode__min,decode__max)
+  decode__a:bool = bool.and(decode__ints,decode__fok)
+  decode__b:bool = bool.and(decode__freeok,decode__mok)
+  decode__c:bool = bool.and(decode__sok,decode__order)
+  decode__ab:bool = bool.and(decode__a,decode__b)
+  decode__valid:bool = bool.and(decode__ab,decode__c)
+  decode__freebit:u64 = int.shl.checked(decode__free_high,decode__two)
+  decode__reclbit:u64 = int.shl.checked(decode__reclaim,decode__three)
+  decode__belowbit:u64 = int.shl.checked(decode__below,decode__four)
+  decode__bits:u64 = bit.or(decode__freebit,decode__reclbit)
+  decode__ctl:u64 = bit.or(decode__bits,decode__belowbit)
+  branch decode__valid evaluate(decode__mode,decode__ctl,decode__old,decode__min,decode__max,decode__batch,decode__count,decode__free,decode__scale) invalid()
+block evaluate(evaluate__mode:u64,evaluate__ctl:u64,evaluate__old:u64,evaluate__min:u64,evaluate__max:u64,evaluate__b:u64,evaluate__count:u64,evaluate__f:u64,evaluate__s:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  sign:u64 = const() {"value":32768}
+  mod:u64 = const() {"value":65536}
+  imax:u64 = const() {"value":2147483647}
+  small:bool = compare.lt(evaluate__old,evaluate__min)
+  low:u64 = select(small,evaluate__min,evaluate__old)
+  big:bool = compare.gt(low,evaluate__max)
+  h:u64 = select(big,evaluate__max,low)
+  freebit:u64 = bit.and(evaluate__ctl,four)
+  reclbit:u64 = bit.and(evaluate__ctl,eight)
+  belowbit:u64 = bit.and(evaluate__ctl,sixteen)
+  free:bool = compare.ne(freebit,z)
+  reclaim:bool = compare.ne(reclbit,z)
+  below:bool = compare.ne(belowbit,z)
+  fixed:bool = compare.eq(evaluate__min,evaluate__max)
+  empty:bool = compare.eq(h,z)
+  fscaled:u64 = int.shl.checked(evaluate__b,evaluate__s)
+  fvalid:bool = compare.le(fscaled,imax)
+  fdiff:u64 = int.sub.wrap(h,fscaled)
+  ffits:bool = compare.ge(h,fscaled)
+  fabove:bool = compare.ge(fdiff,evaluate__min)
+  fok:bool = bool.and(ffits,fabove)
+  fnew:u64 = select(fok,fdiff,evaluate__min)
+  neg:bool = compare.ge(evaluate__f,sign)
+  pos:bool = bool.not(neg)
+  greater:bool = compare.ge(evaluate__f,evaluate__b)
+  use:bool = bool.and(pos,greater)
+  fmax:u64 = select(use,evaluate__f,evaluate__b)
+  rdiff:u64 = int.sub.wrap(h,fmax)
+  rfits:bool = compare.ge(h,fmax)
+  rabove:bool = compare.ge(rdiff,evaluate__min)
+  rok:bool = bool.and(rfits,rabove)
+  rnew:u64 = select(rok,rdiff,evaluate__min)
+  rscaled:u64 = int.shl.checked(evaluate__b,two)
+  rvalid:bool = compare.le(rscaled,imax)
+  rless:bool = compare.le(rscaled,rnew)
+  rret:u64 = select(rless,rscaled,rnew)
+  bmore:bool = compare.ge(evaluate__count,evaluate__min)
+  bret:u64 = select(bmore,evaluate__count,evaluate__min)
+  grow:bool = compare.ge(evaluate__count,h)
+  abs:u64 = int.sub.wrap(mod,evaluate__f)
+  nfit:bool = compare.ge(evaluate__b,abs)
+  ndiff:u64 = int.sub.wrap(evaluate__b,abs)
+  nneed:u64 = select(nfit,ndiff,z)
+  psum:u64 = int.add.wrap(evaluate__b,evaluate__f)
+  pvalid:bool = compare.le(psum,imax)
+  need:u64 = select(neg,nneed,psum)
+  need_ok:bool = bool.or(neg,pvalid)
+  more:bool = compare.gt(need,h)
+  within:bool = compare.le(need,evaluate__max)
+  cap:u64 = select(within,need,evaluate__max)
+  increase:bool = bool.and(grow,more)
+  gnew:u64 = select(increase,cap,h)
+  notgrow:bool = bool.not(grow)
+  gvalid:bool = bool.or(notgrow,need_ok)
+  trueval:bool = const() {"value":true}
+  t0:u64 = select(below,bret,h)
+  n0:u64 = select(below,rnew,gnew)
+  v0:bool = select(below,trueval,gvalid)
+  t1:u64 = select(fixed,h,t0)
+  n1:u64 = select(fixed,h,n0)
+  v1:bool = select(fixed,trueval,v0)
+  t2:u64 = select(reclaim,rret,t1)
+  n2:u64 = select(reclaim,rnew,n1)
+  v2:bool = select(reclaim,rvalid,v1)
+  t3:u64 = select(free,z,t2)
+  n3:u64 = select(free,fnew,n2)
+  v3:bool = select(free,fvalid,v2)
+  retv:u64 = select(empty,z,t3)
+  newv:u64 = select(empty,z,n3)
+  valid:bool = select(empty,trueval,v3)
+  m0:bool = compare.eq(evaluate__mode,z)
+  m2:bool = compare.eq(evaluate__mode,two)
+  value:u64 = select(m0,retv,newv)
+  answer:u64 = select(m2,one,value)
+  inv:u64 = const() {"value":18446744073709551615}
+  result:u64 = select(valid,answer,inv)
+  ret(result)
+block invalid()
+  invalid__res:u64 = const() {"value":18446744073709551615}
+  ret(invalid__res)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end

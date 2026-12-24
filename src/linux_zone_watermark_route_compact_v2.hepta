@@ -1,0 +1,191 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_zone_watermark_route_v1)
+import native_linux_zone_watermark_v1(readbuf) -> (u64) effects(read,trap)
+fn native_linux_zone_watermark_route_v1(control:readbuf,high:readbuf,selected:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(control:readbuf,high:readbuf,selected:readbuf)
+  state:u64 = call(control,high,selected) {"function":"admit"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.le(state,one)
+  branch valid choose(high,selected,state) bad()
+block choose(h:readbuf,s:readbuf,below:u64)
+  o:u64 = const() {"value":1}
+  already:bool = compare.eq(below,o)
+  base:u64 = const() {"value":65794}
+  branch already check_selected(s,base) check_high(h,s)
+block check_high(hh:readbuf,hs:readbuf)
+  hresult:u64 = call(hh) {"function":"native_linux_zone_watermark_v1"}
+  hzero:u64 = const() {"value":0}
+  hone:u64 = const() {"value":1}
+  hpass:bool = compare.eq(hresult,hone)
+  hfail:bool = compare.eq(hresult,hzero)
+  hbase:u64 = const() {"value":131330}
+  branch hpass tried_high() high_failed(hs,hfail,hbase)
+block high_failed(hf:readbuf,hvalid:bool,hb:u64)
+  branch hvalid check_selected(hf,hb) bad()
+block tried_high()
+  highresult:u64 = const() {"value":65537}
+  ret(highresult)
+block check_selected(cs:readbuf,cb:u64)
+  result:u64 = call(cs) {"function":"native_linux_zone_watermark_v1"}
+  cone:u64 = const() {"value":1}
+  ok:bool = compare.le(result,cone)
+  branch ok pack(result,cb) bad()
+block pack(pr:u64,pb:u64)
+  out:u64 = int.sub.wrap(pb,pr)
+  ret(out)
+block bad()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn admit(control:readbuf,high:readbuf,selected:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(control:readbuf,high:readbuf,selected:readbuf)
+  csize:usize = buffer.len(control)
+  hsize:usize = buffer.len(high)
+  ssize:usize = buffer.len(selected)
+  cexact:usize = const() {"value":56}
+  sexact:usize = const() {"value":272}
+  cgood:bool = compare.eq(csize,cexact)
+  hgood:bool = compare.eq(hsize,sexact)
+  sgood:bool = compare.eq(ssize,sexact)
+  ch:bool = bool.and(cgood,hgood)
+  shape:bool = bool.and(ch,sgood)
+  branch shape validate(control,high,selected) bad()
+block validate(vc:readbuf,vh:readbuf,vs:readbuf)
+  okay:bool = call(vc,vh,vs) {"function":"validate_pair"}
+  branch okay equal(vc,vh,vs) bad()
+block equal(ec:readbuf,eh:readbuf,es:readbuf)
+  eq:bool = call(eh,es) {"function":"same_except_mark"}
+  branch eq accept(ec) bad()
+block accept(a:readbuf)
+  at:usize = const() {"value":0}
+  below:u64 = call(a,at) {"function":"read64"}
+  ret(below)
+block bad()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn validate_pair(c:readbuf,h:readbuf,s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(c:readbuf,h:readbuf,s:readbuf)
+  z:u64 = const() {"value":0}
+  jump control(c,h,s,z)
+block control(cc:readbuf,ch:readbuf,cs:readbuf,ci:u64)
+  count:u64 = const() {"value":7}
+  more:bool = compare.lt(ci,count)
+  branch more cw(cc,ch,cs,ci) bind(cc,ch,cs)
+block cw(wc:readbuf,wh:readbuf,ws:readbuf,wi:u64)
+  eight:u64 = const() {"value":8}
+  off:u64 = int.mul.wrap(wi,eight)
+  at:usize = int.cast(off) {"mode":"wrap"}
+  val:u64 = call(wc,at) {"function":"read64"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  six:u64 = const() {"value":6}
+  mx:u64 = const() {"value":9223372036854775807}
+  first:bool = compare.eq(wi,zero)
+  last:bool = compare.eq(wi,six)
+  limit0:u64 = select(first,one,mx)
+  limit:u64 = select(last,zero,limit0)
+  ok:bool = compare.le(val,limit)
+  next:u64 = int.add.wrap(wi,one)
+  branch ok control(wc,wh,ws,next) no()
+block bind(bc:readbuf,bh:readbuf,bs:readbuf)
+  p0:usize = const() {"value":0}
+  p8:usize = const() {"value":8}
+  p24:usize = const() {"value":24}
+  p40:usize = const() {"value":40}
+  p72:usize = const() {"value":72}
+  p80:usize = const() {"value":80}
+  mode:u64 = call(bh,p0) {"function":"read64"}
+  flags:u64 = call(bh,p24) {"function":"read64"}
+  minmark:u64 = call(bh,p72) {"function":"read64"}
+  hboost:u64 = call(bh,p80) {"function":"read64"}
+  wm0:u64 = call(bc,p8) {"function":"read64"}
+  boost:u64 = call(bc,p40) {"function":"read64"}
+  two:u64 = const() {"value":2}
+  u32max:u64 = const() {"value":4294967295}
+  a:bool = compare.eq(mode,two)
+  b:bool = compare.le(flags,u32max)
+  cmin:bool = compare.eq(minmark,wm0)
+  d:bool = compare.eq(hboost,boost)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(cmin,d)
+  valid:bool = bool.and(ab,cd)
+  branch valid marks(bc,bh,bs,flags,boost) no()
+block marks(mc:readbuf,mh:readbuf,ms:readbuf,mf:u64,mb:u64)
+  m24:usize = const() {"value":24}
+  m40:usize = const() {"value":40}
+  eight2:u64 = const() {"value":8}
+  mask:u64 = const() {"value":3}
+  mx2:u64 = const() {"value":9223372036854775807}
+  idx:u64 = bit.and(mf,mask)
+  mul:u64 = int.mul.wrap(idx,eight2)
+  off2:u64 = int.add.wrap(mul,eight2)
+  at2:usize = int.cast(off2) {"mode":"wrap"}
+  highbase:u64 = call(mc,m24) {"function":"read64"}
+  selectedbase:u64 = call(mc,at2) {"function":"read64"}
+  hmark:u64 = call(mh,m40) {"function":"read64"}
+  smark:u64 = call(ms,m40) {"function":"read64"}
+  highsum:u64 = int.add.wrap(highbase,mb)
+  selectsum:u64 = int.add.wrap(selectedbase,mb)
+  hok:bool = compare.le(highsum,mx2)
+  sok:bool = compare.le(selectsum,mx2)
+  hmatch:bool = compare.eq(highsum,hmark)
+  smatch:bool = compare.eq(selectsum,smark)
+  rangeok:bool = bool.and(hok,sok)
+  matched:bool = bool.and(hmatch,smatch)
+  result:bool = bool.and(rangeok,matched)
+  ret(result)
+block no()
+  n:bool = const() {"value":false}
+  ret(n)
+end
+fn same_except_mark(h:readbuf,s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(h:readbuf,s:readbuf)
+  z:usize = const() {"value":0}
+  jump loop(h,s,z)
+block loop(lh:readbuf,ls:readbuf,li:usize)
+  cap:usize = const() {"value":272}
+  more:bool = compare.lt(li,cap)
+  branch more byte(lh,ls,li) yes()
+block byte(bh:readbuf,bs:readbuf,bi:usize)
+  lo:usize = const() {"value":40}
+  hi:usize = const() {"value":48}
+  before:bool = compare.lt(bi,lo)
+  after:bool = compare.ge(bi,hi)
+  compareit:bool = bool.or(before,after)
+  hv:u8 = buffer.load(bh,bi)
+  sv:u8 = buffer.load(bs,bi)
+  eqb:bool = compare.eq(hv,sv)
+  neq:bool = bool.not(eqb)
+  mismatch:bool = bool.and(compareit,neq)
+  oneb:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,oneb)
+  branch mismatch no() loop(bh,bs,next)
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block no()
+  n2:bool = const() {"value":false}
+  ret(n2)
+end
+fn read64(b:readbuf,base:usize) -> (u64) effects(read,trap) entry(start)
+block start(b:readbuf,base:usize)
+  z:u64 = const() {"value":0}
+  jump loop(b,base,z,z)
+block loop(lb:readbuf,la:usize,ls:u64,lv:u64)
+  cap:u64 = const() {"value":64}
+  more:bool = compare.lt(ls,cap)
+  branch more byte(lb,la,ls,lv) done(lv)
+block byte(bb:readbuf,ba:usize,bs:u64,bv:u64)
+  oct:u8 = buffer.load(bb,ba)
+  wide:u64 = int.cast(oct) {"mode":"wrap"}
+  part:u64 = int.shl.checked(wide,bs)
+  value:u64 = bit.or(bv,part)
+  one:usize = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  at:usize = int.add.wrap(ba,one)
+  next:u64 = int.add.wrap(bs,eight)
+  jump loop(bb,at,next,value)
+block done(v:u64)
+  ret(v)
+end

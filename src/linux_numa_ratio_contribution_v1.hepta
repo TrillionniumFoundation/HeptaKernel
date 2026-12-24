@@ -1,0 +1,45 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_numa_ratio_contribution_v1)
+fn native_linux_numa_ratio_contribution_v1(managed:u64,ratio:u64) -> (u64) effects(trap) entry(start)
+block start(managed:u64,ratio:u64)
+  maxratio:u64 = const() {"value":100}
+  ok:bool = compare.le(ratio,maxratio)
+  branch ok calc(managed,ratio) invalid()
+block calc(cm:u64,cr:u64)
+  product:u64 = int.mul.wrap(cm,cr)
+  result:u64 = call(product) {"function":"div100"}
+  ret(result)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn div100(x:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64)
+  shift:u64 = const() {"value":32}
+  mask:u64 = const() {"value":4294967295}
+  high:u64 = const() {"value":42949672}
+  low:u64 = const() {"value":4123168604}
+  divisor:u64 = const() {"value":100}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  a:u64 = int.shr.checked(x,shift)
+  b:u64 = bit.and(x,mask)
+  p0:u64 = int.mul.wrap(b,low)
+  p0h:u64 = int.shr.checked(p0,shift)
+  p1:u64 = int.mul.wrap(a,low)
+  t:u64 = int.add.wrap(p1,p0h)
+  th:u64 = int.shr.checked(t,shift)
+  tl:u64 = bit.and(t,mask)
+  p2:u64 = int.mul.wrap(b,high)
+  u:u64 = int.add.wrap(p2,tl)
+  uh:u64 = int.shr.checked(u,shift)
+  p3:u64 = int.mul.wrap(a,high)
+  q0:u64 = int.add.wrap(p3,th)
+  q:u64 = int.add.wrap(q0,uh)
+  qd:u64 = int.mul.wrap(q,divisor)
+  r:u64 = int.sub.wrap(x,qd)
+  needs:bool = compare.ge(r,divisor)
+  adj:u64 = select(needs,one,zero)
+  result:u64 = int.add.wrap(q,adj)
+  ret(result)
+end

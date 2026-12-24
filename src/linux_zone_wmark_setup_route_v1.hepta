@@ -1,0 +1,161 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_zone_wmark_setup_route_v1)
+import native_linux_zone_wmark_setup_proposal_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_zone_wmark_setup_route_v1(start__r:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__r:readbuf)
+  start__len:usize = buffer.len(start__r)
+  start__min:usize = const() {"value":72}
+  start__max:usize = const() {"value":824}
+  start__a:bool = compare.ge(start__len,start__min)
+  start__b:bool = compare.le(start__len,start__max)
+  start__ok:bool = bool.and(start__a,start__b)
+  branch start__ok header(start__r,start__len) invalid()
+block header(header__r:readbuf,header__len:usize)
+  header__o0:usize = const() {"value":0}
+  header__o8:usize = const() {"value":8}
+  header__o16:usize = const() {"value":16}
+  header__o24:usize = const() {"value":24}
+  header__o32:usize = const() {"value":32}
+  header__o40:usize = const() {"value":40}
+  header__o48:usize = const() {"value":48}
+  header__mode:u64 = call(header__r,header__o0) {"function":"read64"}
+  header__types:u64 = call(header__r,header__o8) {"function":"read64"}
+  header__nodes:u64 = call(header__r,header__o16) {"function":"read64"}
+  header__target:u64 = call(header__r,header__o24) {"function":"read64"}
+  header__zone:u64 = call(header__r,header__o32) {"function":"read64"}
+  header__minfree:u64 = call(header__r,header__o40) {"function":"read64"}
+  header__scale:u64 = call(header__r,header__o48) {"function":"read64"}
+  header__one:u64 = const() {"value":1}
+  header__two:u64 = const() {"value":2}
+  header__three:u64 = const() {"value":3}
+  header__five:u64 = const() {"value":5}
+  header__six:u64 = const() {"value":6}
+  header__sixteen:u64 = const() {"value":16}
+  header__maxint:u64 = const() {"value":2147483647}
+  header__three_k:u64 = const() {"value":3000}
+  header__m:bool = compare.le(header__mode,header__five)
+  header__t2:bool = compare.eq(header__types,header__two)
+  header__t3:bool = compare.eq(header__types,header__three)
+  header__t5:bool = compare.eq(header__types,header__five)
+  header__t6:bool = compare.eq(header__types,header__six)
+  header__t23:bool = bool.or(header__t2,header__t3)
+  header__t56:bool = bool.or(header__t5,header__t6)
+  header__tok:bool = bool.or(header__t23,header__t56)
+  header__nlo:bool = compare.ge(header__nodes,header__one)
+  header__nhi:bool = compare.le(header__nodes,header__sixteen)
+  header__ni:bool = compare.lt(header__target,header__nodes)
+  header__zi:bool = compare.lt(header__zone,header__types)
+  header__mf:bool = compare.le(header__minfree,header__maxint)
+  header__slo:bool = compare.ge(header__scale,header__one)
+  header__shi:bool = compare.le(header__scale,header__three_k)
+  header__mt:bool = bool.and(header__m,header__tok)
+  header__n:bool = bool.and(header__nlo,header__nhi)
+  header__sel:bool = bool.and(header__ni,header__zi)
+  header__s:bool = bool.and(header__slo,header__shi)
+  header__p:bool = bool.and(header__mf,header__s)
+  header__a:bool = bool.and(header__mt,header__n)
+  header__b:bool = bool.and(header__sel,header__p)
+  header__valid:bool = bool.and(header__a,header__b)
+  branch header__valid size(header__r,header__len,header__mode,header__types,header__nodes,header__target,header__zone,header__minfree,header__scale) invalid()
+block size(size__r:readbuf,size__len:usize,size__mode:u64,size__types:u64,size__nodes:u64,size__target:u64,size__zone:u64,size__minfree:u64,size__scale:u64)
+  size__eight:u64 = const() {"value":8}
+  size__head:u64 = const() {"value":56}
+  size__cnt:u64 = int.mul.wrap(size__nodes,size__types)
+  size__body:u64 = int.mul.wrap(size__cnt,size__eight)
+  size__need:u64 = int.add.wrap(size__head,size__body)
+  size__exact:usize = int.cast(size__need) {"mode":"wrap"}
+  size__ok:bool = compare.eq(size__exact,size__len)
+  branch size__ok plan(size__r,size__mode,size__types,size__cnt,size__target,size__zone,size__minfree,size__scale) invalid()
+block plan(plan__r:readbuf,plan__mode:u64,plan__types:u64,plan__cnt:u64,plan__target:u64,plan__zone:u64,plan__minfree:u64,plan__scale:u64)
+  plan__one:u64 = const() {"value":1}
+  plan__two:u64 = const() {"value":2}
+  plan__three:u64 = const() {"value":3}
+  plan__five:u64 = const() {"value":5}
+  plan__six:u64 = const() {"value":6}
+  plan__none:u64 = const() {"value":18446744073709551615}
+  plan__t3:bool = compare.eq(plan__types,plan__three)
+  plan__t6:bool = compare.eq(plan__types,plan__six)
+  plan__large:bool = compare.ge(plan__types,plan__five)
+  plan__hh:bool = bool.or(plan__t3,plan__t6)
+  plan__hidx:u64 = select(plan__t6,plan__three,plan__one)
+  plan__highidx:u64 = select(plan__hh,plan__hidx,plan__none)
+  plan__tail:u64 = select(plan__large,plan__two,plan__one)
+  plan__movable:u64 = int.sub.wrap(plan__types,plan__tail)
+  plan__total:u64 = call(plan__r,plan__types,plan__cnt,plan__highidx,plan__movable) {"function":"lowmem_sum"}
+  plan__z:u64 = const() {"value":0}
+  plan__nonzero:bool = compare.ne(plan__total,plan__z)
+  branch plan__nonzero calculate(plan__r,plan__mode,plan__types,plan__target,plan__zone,plan__minfree,plan__scale,plan__highidx,plan__movable,plan__total) invalid()
+block calculate(calculate__r:readbuf,calculate__mode:u64,calculate__types:u64,calculate__target:u64,calculate__zone:u64,calculate__minfree:u64,calculate__scale:u64,calculate__high:u64,calculate__movable:u64,calculate__total:u64)
+  calculate__eight:u64 = const() {"value":8}
+  calculate__head:u64 = const() {"value":56}
+  calculate__z:u64 = const() {"value":0}
+  calculate__one:u64 = const() {"value":1}
+  calculate__idx:u64 = int.mul.wrap(calculate__target,calculate__types)
+  calculate__word:u64 = int.add.wrap(calculate__idx,calculate__zone)
+  calculate__mul:u64 = int.mul.wrap(calculate__word,calculate__eight)
+  calculate__offset:u64 = int.add.wrap(calculate__head,calculate__mul)
+  calculate__at:usize = int.cast(calculate__offset) {"mode":"wrap"}
+  calculate__managed:u64 = call(calculate__r,calculate__at) {"function":"read64"}
+  calculate__hm:bool = compare.eq(calculate__zone,calculate__high)
+  calculate__mv:bool = compare.eq(calculate__zone,calculate__movable)
+  calculate__special:bool = bool.or(calculate__hm,calculate__mv)
+  calculate__bit:u64 = select(calculate__special,calculate__one,calculate__z)
+  calculate__result:u64 = call(calculate__mode,calculate__minfree,calculate__managed,calculate__total,calculate__scale,calculate__bit) {"function":"native_linux_zone_wmark_setup_proposal_v1"}
+  ret(calculate__result)
+block invalid()
+  invalid__res:u64 = const() {"value":18446744073709551615}
+  ret(invalid__res)
+end
+fn lowmem_sum(start__r:readbuf,start__types:u64,start__count:u64,start__high:u64,start__movable:u64) -> (u64) effects(read,trap) entry(start)
+block start(start__r:readbuf,start__types:u64,start__count:u64,start__high:u64,start__movable:u64)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__r,start__types,start__count,start__high,start__movable,start__z,start__z,start__z)
+block loop(loop__r:readbuf,loop__types:u64,loop__count:u64,loop__high:u64,loop__movable:u64,loop__i:u64,loop__zone:u64,loop__sum:u64)
+  loop__more:bool = compare.lt(loop__i,loop__count)
+  branch loop__more filter(loop__r,loop__types,loop__count,loop__high,loop__movable,loop__i,loop__zone,loop__sum) done(loop__sum)
+block filter(filter__r:readbuf,filter__types:u64,filter__count:u64,filter__high:u64,filter__movable:u64,filter__i:u64,filter__zone:u64,filter__sum:u64)
+  filter__hm:bool = compare.eq(filter__zone,filter__high)
+  filter__mv:bool = compare.eq(filter__zone,filter__movable)
+  filter__skip:bool = bool.or(filter__hm,filter__mv)
+  branch filter__skip advance(filter__r,filter__types,filter__count,filter__high,filter__movable,filter__i,filter__zone,filter__sum) add(filter__r,filter__types,filter__count,filter__high,filter__movable,filter__i,filter__zone,filter__sum)
+block add(add__r:readbuf,add__types:u64,add__count:u64,add__high:u64,add__movable:u64,add__i:u64,add__zone:u64,add__sum:u64)
+  add__eight:u64 = const() {"value":8}
+  add__head:u64 = const() {"value":56}
+  add__mul:u64 = int.mul.wrap(add__i,add__eight)
+  add__offset:u64 = int.add.wrap(add__head,add__mul)
+  add__at:usize = int.cast(add__offset) {"mode":"wrap"}
+  add__managed:u64 = call(add__r,add__at) {"function":"read64"}
+  add__total:u64 = int.add.wrap(add__sum,add__managed)
+  jump advance(add__r,add__types,add__count,add__high,add__movable,add__i,add__zone,add__total)
+block advance(advance__r:readbuf,advance__types:u64,advance__count:u64,advance__high:u64,advance__movable:u64,advance__i:u64,advance__zone:u64,advance__sum:u64)
+  advance__one:u64 = const() {"value":1}
+  advance__z:u64 = const() {"value":0}
+  advance__next:u64 = int.add.wrap(advance__i,advance__one)
+  advance__nextzone:u64 = int.add.wrap(advance__zone,advance__one)
+  advance__end:bool = compare.eq(advance__nextzone,advance__types)
+  advance__wrapped:u64 = select(advance__end,advance__z,advance__nextzone)
+  jump loop(advance__r,advance__types,advance__count,advance__high,advance__movable,advance__next,advance__wrapped,advance__sum)
+block done(done__sum:u64)
+  ret(done__sum)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end

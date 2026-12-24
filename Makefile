@@ -3620,3 +3620,6 @@ include tools/linux_time64_values_v1.mk
 
 # Whole-call directory reads through the original real CPL3 capture and return.
 include tools/ext2_dir_whole_call_cpl3.mk
+
+# Explicit original PMM serialized owner host closure; default remains unchanged.
+include tools/default_pmm_serialized_owner_v1.mk

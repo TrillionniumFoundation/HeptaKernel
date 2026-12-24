@@ -1,0 +1,1 @@
+#define SWAP_CLUSTER_MAX 32UL

@@ -1,0 +1,147 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pcp_allowed_order_v1,native_linux_pcp_order_to_index_v1,native_linux_pcp_index_to_order_v1,native_linux_pcp_admit_index_v1,native_linux_pcp_checked_index_to_order_v1)
+fn native_linux_pcp_allowed_order_v1(order:u64,thp:u64) -> (u64) effects() entry(start)
+block start(order:u64,thp:u64)
+  max:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  orderok:bool = compare.le(order,max)
+  thpok:bool = compare.le(thp,one)
+  valid:bool = bool.and(orderok,thpok)
+  branch valid check(order,thp) invalid()
+block check(co:u64,ct:u64)
+  costly:u64 = const() {"value":3}
+  pmd:u64 = const() {"value":9}
+  yesone:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  cheap:bool = compare.le(co,costly)
+  pmdcase:bool = compare.eq(co,pmd)
+  enabled:bool = compare.eq(ct,yesone)
+  huge:bool = bool.and(pmdcase,enabled)
+  allow:bool = bool.or(cheap,huge)
+  ans:u64 = select(allow,yesone,zero)
+  ret(ans)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_pcp_order_to_index_v1(migratetype:u64,order:u64,thp:u64) -> (u64) effects() entry(start)
+block start(migratetype:u64,order:u64,thp:u64)
+  two:u64 = const() {"value":2}
+  ten:u64 = const() {"value":10}
+  one:u64 = const() {"value":1}
+  mtok:bool = compare.le(migratetype,two)
+  ordok:bool = compare.le(order,ten)
+  thpok:bool = compare.le(thp,one)
+  both:bool = bool.and(mtok,ordok)
+  good:bool = bool.and(both,thpok)
+  branch good compute(migratetype,order,thp) invalid()
+block compute(cm:u64,co:u64,ct:u64)
+  three:u64 = const() {"value":3}
+  one2:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  twelve:u64 = const() {"value":12}
+  higher:bool = compare.gt(co,three)
+  enabled:bool = compare.eq(ct,one2)
+  huge:bool = bool.and(higher,enabled)
+  movable:bool = compare.eq(cm,one2)
+  offset:u64 = select(movable,one2,zero)
+  hp:u64 = int.add.wrap(twelve,offset)
+  mul:u64 = int.mul.wrap(three,co)
+  low:u64 = int.add.wrap(mul,cm)
+  ans:u64 = select(huge,hp,low)
+  ret(ans)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_pcp_index_to_order_v1(index:u64,thp:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64,thp:u64)
+  max:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  iok:bool = compare.le(index,max)
+  tok:bool = compare.le(thp,one)
+  valid:bool = bool.and(iok,tok)
+  branch valid compute(index,thp) invalid()
+block compute(ci:u64,ct:u64)
+  magic:u64 = const() {"value":2863311531}
+  shift:u64 = const() {"value":33}
+  twelve:u64 = const() {"value":12}
+  nine:u64 = const() {"value":9}
+  one2:u64 = const() {"value":1}
+  prod:u64 = int.mul.wrap(ci,magic)
+  div:u64 = int.shr.checked(prod,shift)
+  high:bool = compare.ge(ci,twelve)
+  enabled:bool = compare.eq(ct,one2)
+  huge:bool = bool.and(high,enabled)
+  ans:u64 = select(huge,nine,div)
+  ret(ans)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_pcp_admit_index_v1(migratetype:u64,order:u64,thp:u64) -> (u64) effects() entry(start)
+block start(migratetype:u64,order:u64,thp:u64)
+  two:u64 = const() {"value":2}
+  ten:u64 = const() {"value":10}
+  one:u64 = const() {"value":1}
+  m:bool = compare.le(migratetype,two)
+  o:bool = compare.le(order,ten)
+  t:bool = compare.le(thp,one)
+  mo:bool = bool.and(m,o)
+  valid:bool = bool.and(mo,t)
+  branch valid check(migratetype,order,thp) invalid()
+block check(cm:u64,co:u64,ct:u64)
+  three:u64 = const() {"value":3}
+  nine:u64 = const() {"value":9}
+  one2:u64 = const() {"value":1}
+  cheap:bool = compare.le(co,three)
+  pmd:bool = compare.eq(co,nine)
+  enabled:bool = compare.eq(ct,one2)
+  huge:bool = bool.and(pmd,enabled)
+  allow:bool = bool.or(cheap,huge)
+  branch allow index(cm,co,huge) not_admitted()
+block index(im:u64,io:u64,ih:bool)
+  t3:u64 = const() {"value":3}
+  one3:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  twelve:u64 = const() {"value":12}
+  movable:bool = compare.eq(im,one3)
+  off:u64 = select(movable,one3,zero)
+  hi:u64 = int.add.wrap(twelve,off)
+  mul:u64 = int.mul.wrap(t3,io)
+  low:u64 = int.add.wrap(mul,im)
+  result:u64 = select(ih,hi,low)
+  ret(result)
+block not_admitted()
+  nope:u64 = const() {"value":18446744073709551614}
+  ret(nope)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_pcp_checked_index_to_order_v1(index:u64,thp:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64,thp:u64)
+  one:u64 = const() {"value":1}
+  twelve:u64 = const() {"value":12}
+  fourteen:u64 = const() {"value":14}
+  tok:bool = compare.le(thp,one)
+  enabled:bool = compare.eq(thp,one)
+  count:u64 = select(enabled,fourteen,twelve)
+  iok:bool = compare.lt(index,count)
+  valid:bool = bool.and(tok,iok)
+  branch valid decode(index,enabled) invalid()
+block decode(di:u64,de:bool)
+  twelve2:u64 = const() {"value":12}
+  nine:u64 = const() {"value":9}
+  magic:u64 = const() {"value":2863311531}
+  shift:u64 = const() {"value":33}
+  prod:u64 = int.mul.wrap(di,magic)
+  div:u64 = int.shr.checked(prod,shift)
+  high:bool = compare.ge(di,twelve2)
+  huge:bool = bool.and(high,de)
+  ans:u64 = select(huge,nine,div)
+  ret(ans)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end

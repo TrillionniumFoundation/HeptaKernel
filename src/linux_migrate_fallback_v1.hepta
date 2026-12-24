@@ -1,0 +1,107 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_should_try_claim_block_v1,native_linux_find_suitable_fallback_v1)
+fn native_linux_should_try_claim_block_v1(order:u64,pageblock:u64,mt:u64,disabled:u64) -> (u64) effects(trap) entry(start)
+block start(order:u64,pageblock:u64,mt:u64,disabled:u64)
+  ten:u64 = const() {"value":10}
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  a:bool = compare.le(order,ten)
+  b:bool = compare.le(pageblock,ten)
+  c:bool = compare.le(mt,two)
+  d:bool = compare.le(disabled,one)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  valid:bool = bool.and(ab,cd)
+  branch valid check(order,pageblock,mt,disabled) invalid()
+block check(co:u64,cb:u64,cm:u64,cds:u64)
+  one2:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  whole:bool = compare.ge(co,cb)
+  half:u64 = int.shr.checked(cb,one2)
+  large:bool = compare.ge(co,half)
+  nonmovable:bool = compare.ne(cm,one2)
+  disable:bool = compare.eq(cds,one2)
+  wl:bool = bool.or(whole,large)
+  nd:bool = bool.or(nonmovable,disable)
+  allow:bool = bool.or(wl,nd)
+  result:u64 = select(allow,one2,zero)
+  ret(result)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_find_suitable_fallback_v1(order:u64,pageblock:u64,mt:u64,control:u64,nr_free:u64,mask:u64) -> (u64) effects(trap) entry(start)
+block start(order:u64,pageblock:u64,mt:u64,control:u64,nr_free:u64,mask:u64)
+  ten:u64 = const() {"value":10}
+  two:u64 = const() {"value":2}
+  seven:u64 = const() {"value":7}
+  sixbits:u64 = const() {"value":63}
+  a:bool = compare.le(order,ten)
+  b:bool = compare.le(pageblock,ten)
+  c:bool = compare.le(mt,two)
+  d:bool = compare.le(control,seven)
+  e:bool = compare.le(mask,sixbits)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  abcd:bool = bool.and(ab,cd)
+  valid:bool = bool.and(abcd,e)
+  branch valid check(order,pageblock,mt,control,nr_free,mask) invalid()
+block check(co:u64,cb:u64,cm:u64,cc:u64,cn:u64,cl:u64)
+  one:u64 = const() {"value":1}
+  two2:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  whole:bool = compare.ge(co,cb)
+  half:u64 = int.shr.checked(cb,one)
+  large:bool = compare.ge(co,half)
+  nonmovable:bool = compare.ne(cm,one)
+  disbit:u64 = bit.and(cc,two2)
+  disable:bool = compare.ne(disbit,zero)
+  wl:bool = bool.or(whole,large)
+  nd:bool = bool.or(nonmovable,disable)
+  should:bool = bool.or(wl,nd)
+  claimbit:u64 = bit.and(cc,one)
+  claim:bool = compare.ne(claimbit,zero)
+  denied:bool = bool.not(should)
+  refuse:bool = bool.and(claim,denied)
+  branch refuse noclaim() check_free(cm,cc,cn,cl)
+block check_free(fm:u64,fc:u64,fn:u64,fl:u64)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(fn,z)
+  branch empty empty_result() choose(fm,fc,fl)
+block choose(tm:u64,tc:u64,tl:u64)
+  zero2:u64 = const() {"value":0}
+  one2:u64 = const() {"value":1}
+  two3:u64 = const() {"value":2}
+  recla:bool = compare.eq(tm,two3)
+  movable:bool = compare.eq(tm,one2)
+  first:u64 = select(recla,zero2,two3)
+  second:u64 = select(movable,zero2,one2)
+  firstbit:u64 = int.shl.checked(one2,first)
+  secondbit:u64 = int.shl.checked(one2,second)
+  fa:u64 = bit.and(tl,firstbit)
+  sa:u64 = bit.and(tl,secondbit)
+  fp:bool = compare.ne(fa,zero2)
+  sp:bool = compare.ne(sa,zero2)
+  branch fp found(tc,first) other(tc,second,sp)
+block other(oc:u64,om:u64,ok:bool)
+  branch ok found(oc,om) empty_result()
+block found(fcontrol:u64,fmt:u64)
+  outmask:u64 = const() {"value":4}
+  zz:u64 = const() {"value":0}
+  sentinel:u64 = const() {"value":255}
+  eight:u64 = const() {"value":8}
+  ob:u64 = bit.and(fcontrol,outmask)
+  hasout:bool = compare.ne(ob,zz)
+  visible:u64 = select(hasout,fmt,sentinel)
+  result:u64 = int.shl.checked(visible,eight)
+  ret(result)
+block empty_result()
+  er:u64 = const() {"value":65281}
+  ret(er)
+block noclaim()
+  nr:u64 = const() {"value":65282}
+  ret(nr)
+block invalid()
+  inv2:u64 = const() {"value":18446744073709551615}
+  ret(inv2)
+end

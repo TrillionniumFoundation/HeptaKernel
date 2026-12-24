@@ -1,0 +1,482 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_find_next_bit_v1,native_linux_find_next_zero_bit_v1,native_linux_find_next_and_bit_v1,native_linux_find_next_andnot_bit_v1,native_linux_find_next_or_bit_v1)
+fn native_linux_find_next_bit_v1(b0:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(b0:readbuf,size:u64,offset:u64)
+  cap:u64 = const() {"value":4096}
+  size_valid:bool = compare.le(size,cap)
+  branch size_valid early(b0,size,offset) invalid()
+block early(eb0:readbuf,esize:u64,eoffset:u64)
+  exhausted:bool = compare.le(esize,eoffset)
+  branch exhausted done(esize) capacity(eb0,esize,eoffset)
+block capacity(cb0:readbuf,csize:u64,coffset:u64)
+  bias:u64 = const() {"value":63}
+  logword:u64 = const() {"value":6}
+  bytesper:u64 = const() {"value":8}
+  rounded:u64 = int.add.wrap(csize,bias)
+  words:u64 = int.shr.checked(rounded,logword)
+  required:u64 = int.mul.wrap(words,bytesper)
+  len0:usize = buffer.len(cb0)
+  len64_0:u64 = int.cast(len0) {"mode":"wrap"}
+  enough0:bool = compare.le(required,len64_0)
+  branch enough0 init(cb0,csize,coffset) invalid()
+block init(ib0:readbuf,isize:u64,ioffset:u64)
+  i_log:u64 = const() {"value":6}
+  i_mask:u64 = const() {"value":63}
+  i_full:u64 = const() {"value":18446744073709551615}
+  initial_word:u64 = int.shr.checked(ioffset,i_log)
+  within:u64 = bit.and(ioffset,i_mask)
+  first_mask:u64 = int.shl.checked(i_full,within)
+  jump scan(ib0,isize,initial_word,first_mask)
+block scan(sb0:readbuf,ssize:u64,sindex:u64,smask:u64)
+  s_wordbytes:u64 = const() {"value":8}
+  s_zero:u64 = const() {"value":0}
+  basebyte:u64 = int.mul.wrap(sindex,s_wordbytes)
+  jump bytes_loop(sb0,ssize,sindex,smask,basebyte,s_zero,s_zero)
+block bytes_loop(lb0:readbuf,lsize:u64,lindex:u64,lmask:u64,lbase:u64,li:u64,lword:u64)
+  l_limit:u64 = const() {"value":8}
+  byte_more:bool = compare.lt(li,l_limit)
+  branch byte_more byte_step(lb0,lsize,lindex,lmask,lbase,li,lword) word_ready(lb0,lsize,lindex,lmask,lword)
+block byte_step(db0:readbuf,dsize2:u64,dindex2:u64,dmask:u64,dbase:u64,di:u64,dword2:u64)
+  byte_pos:u64 = int.add.wrap(dbase,di)
+  byte_addr:usize = int.cast(byte_pos) {"mode":"wrap"}
+  octet0:u8 = buffer.load(db0,byte_addr)
+  word0:u64 = int.cast(octet0) {"mode":"wrap"}
+  byte_bits:u64 = const() {"value":8}
+  byte_one:u64 = const() {"value":1}
+  shift:u64 = int.mul.wrap(di,byte_bits)
+  shifted:u64 = int.shl.checked(word0,shift)
+  aggregate:u64 = bit.or(dword2,shifted)
+  advanced:u64 = int.add.wrap(di,byte_one)
+  jump bytes_loop(db0,dsize2,dindex2,dmask,dbase,advanced,aggregate)
+block word_ready(rb0:readbuf,rsize:u64,rindex:u64,rmask:u64,rword:u64)
+  candidates:u64 = bit.and(rword,rmask)
+  scan_zero:u64 = const() {"value":0}
+  nonzero:bool = compare.gt(candidates,scan_zero)
+  branch nonzero found(rsize,rindex,candidates) next(rb0,rsize,rindex)
+block next(nb0:readbuf,nsize:u64,nindex:u64)
+  n_one:u64 = const() {"value":1}
+  n_width:u64 = const() {"value":64}
+  n_full:u64 = const() {"value":18446744073709551615}
+  next_index:u64 = int.add.wrap(nindex,n_one)
+  next_bit:u64 = int.mul.wrap(next_index,n_width)
+  more:bool = compare.lt(next_bit,nsize)
+  branch more scan(nb0,nsize,next_index,n_full) done(nsize)
+block found(fsize:u64,findex:u64,fword:u64)
+  f_width:u64 = const() {"value":64}
+  half:u64 = const() {"value":32}
+  basebit:u64 = int.mul.wrap(findex,f_width)
+  jump ffs(fsize,fword,basebit,half)
+block ffs(qsize:u64,qword:u64,qindex:u64,qshift:u64)
+  q_zero:u64 = const() {"value":0}
+  rounds:bool = compare.gt(qshift,q_zero)
+  branch rounds divide(qsize,qword,qindex,qshift) clamp(qsize,qindex)
+block divide(dsize:u64,dword:u64,dindex:u64,dshift:u64)
+  d_one:u64 = const() {"value":1}
+  d_zero:u64 = const() {"value":0}
+  top:u64 = int.shl.checked(d_one,dshift)
+  mask:u64 = int.sub.wrap(top,d_one)
+  low:u64 = bit.and(dword,mask)
+  upper:u64 = int.shr.checked(dword,dshift)
+  low_nonzero:bool = compare.gt(low,d_zero)
+  upper_index:u64 = int.add.wrap(dindex,dshift)
+  reduced:u64 = int.shr.checked(dshift,d_one)
+  branch low_nonzero ffs(dsize,dword,dindex,reduced) ffs(dsize,upper,upper_index,reduced)
+block clamp(tsize:u64,tindex:u64)
+  fits:bool = compare.lt(tindex,tsize)
+  result:u64 = select(fits,tindex,tsize)
+  ret(result)
+block done(result_size:u64)
+  ret(result_size)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn native_linux_find_next_zero_bit_v1(b0:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(b0:readbuf,size:u64,offset:u64)
+  cap:u64 = const() {"value":4096}
+  size_valid:bool = compare.le(size,cap)
+  branch size_valid early(b0,size,offset) invalid()
+block early(eb0:readbuf,esize:u64,eoffset:u64)
+  exhausted:bool = compare.le(esize,eoffset)
+  branch exhausted done(esize) capacity(eb0,esize,eoffset)
+block capacity(cb0:readbuf,csize:u64,coffset:u64)
+  bias:u64 = const() {"value":63}
+  logword:u64 = const() {"value":6}
+  bytesper:u64 = const() {"value":8}
+  rounded:u64 = int.add.wrap(csize,bias)
+  words:u64 = int.shr.checked(rounded,logword)
+  required:u64 = int.mul.wrap(words,bytesper)
+  len0:usize = buffer.len(cb0)
+  len64_0:u64 = int.cast(len0) {"mode":"wrap"}
+  enough0:bool = compare.le(required,len64_0)
+  branch enough0 init(cb0,csize,coffset) invalid()
+block init(ib0:readbuf,isize:u64,ioffset:u64)
+  i_log:u64 = const() {"value":6}
+  i_mask:u64 = const() {"value":63}
+  i_full:u64 = const() {"value":18446744073709551615}
+  initial_word:u64 = int.shr.checked(ioffset,i_log)
+  within:u64 = bit.and(ioffset,i_mask)
+  first_mask:u64 = int.shl.checked(i_full,within)
+  jump scan(ib0,isize,initial_word,first_mask)
+block scan(sb0:readbuf,ssize:u64,sindex:u64,smask:u64)
+  s_wordbytes:u64 = const() {"value":8}
+  s_zero:u64 = const() {"value":0}
+  basebyte:u64 = int.mul.wrap(sindex,s_wordbytes)
+  jump bytes_loop(sb0,ssize,sindex,smask,basebyte,s_zero,s_zero)
+block bytes_loop(lb0:readbuf,lsize:u64,lindex:u64,lmask:u64,lbase:u64,li:u64,lword:u64)
+  l_limit:u64 = const() {"value":8}
+  byte_more:bool = compare.lt(li,l_limit)
+  branch byte_more byte_step(lb0,lsize,lindex,lmask,lbase,li,lword) word_ready(lb0,lsize,lindex,lmask,lword)
+block byte_step(db0:readbuf,dsize2:u64,dindex2:u64,dmask:u64,dbase:u64,di:u64,dword2:u64)
+  byte_pos:u64 = int.add.wrap(dbase,di)
+  byte_addr:usize = int.cast(byte_pos) {"mode":"wrap"}
+  octet0:u8 = buffer.load(db0,byte_addr)
+  word0:u64 = int.cast(octet0) {"mode":"wrap"}
+  byte_full_zero:u64 = const() {"value":255}
+  combined:u64 = bit.xor(word0,byte_full_zero)
+  byte_bits:u64 = const() {"value":8}
+  byte_one:u64 = const() {"value":1}
+  shift:u64 = int.mul.wrap(di,byte_bits)
+  shifted:u64 = int.shl.checked(combined,shift)
+  aggregate:u64 = bit.or(dword2,shifted)
+  advanced:u64 = int.add.wrap(di,byte_one)
+  jump bytes_loop(db0,dsize2,dindex2,dmask,dbase,advanced,aggregate)
+block word_ready(rb0:readbuf,rsize:u64,rindex:u64,rmask:u64,rword:u64)
+  candidates:u64 = bit.and(rword,rmask)
+  scan_zero:u64 = const() {"value":0}
+  nonzero:bool = compare.gt(candidates,scan_zero)
+  branch nonzero found(rsize,rindex,candidates) next(rb0,rsize,rindex)
+block next(nb0:readbuf,nsize:u64,nindex:u64)
+  n_one:u64 = const() {"value":1}
+  n_width:u64 = const() {"value":64}
+  n_full:u64 = const() {"value":18446744073709551615}
+  next_index:u64 = int.add.wrap(nindex,n_one)
+  next_bit:u64 = int.mul.wrap(next_index,n_width)
+  more:bool = compare.lt(next_bit,nsize)
+  branch more scan(nb0,nsize,next_index,n_full) done(nsize)
+block found(fsize:u64,findex:u64,fword:u64)
+  f_width:u64 = const() {"value":64}
+  half:u64 = const() {"value":32}
+  basebit:u64 = int.mul.wrap(findex,f_width)
+  jump ffs(fsize,fword,basebit,half)
+block ffs(qsize:u64,qword:u64,qindex:u64,qshift:u64)
+  q_zero:u64 = const() {"value":0}
+  rounds:bool = compare.gt(qshift,q_zero)
+  branch rounds divide(qsize,qword,qindex,qshift) clamp(qsize,qindex)
+block divide(dsize:u64,dword:u64,dindex:u64,dshift:u64)
+  d_one:u64 = const() {"value":1}
+  d_zero:u64 = const() {"value":0}
+  top:u64 = int.shl.checked(d_one,dshift)
+  mask:u64 = int.sub.wrap(top,d_one)
+  low:u64 = bit.and(dword,mask)
+  upper:u64 = int.shr.checked(dword,dshift)
+  low_nonzero:bool = compare.gt(low,d_zero)
+  upper_index:u64 = int.add.wrap(dindex,dshift)
+  reduced:u64 = int.shr.checked(dshift,d_one)
+  branch low_nonzero ffs(dsize,dword,dindex,reduced) ffs(dsize,upper,upper_index,reduced)
+block clamp(tsize:u64,tindex:u64)
+  fits:bool = compare.lt(tindex,tsize)
+  result:u64 = select(fits,tindex,tsize)
+  ret(result)
+block done(result_size:u64)
+  ret(result_size)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn native_linux_find_next_and_bit_v1(b0:readbuf,b1:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(b0:readbuf,b1:readbuf,size:u64,offset:u64)
+  cap:u64 = const() {"value":4096}
+  size_valid:bool = compare.le(size,cap)
+  branch size_valid early(b0,b1,size,offset) invalid()
+block early(eb0:readbuf,eb1:readbuf,esize:u64,eoffset:u64)
+  exhausted:bool = compare.le(esize,eoffset)
+  branch exhausted done(esize) capacity(eb0,eb1,esize,eoffset)
+block capacity(cb0:readbuf,cb1:readbuf,csize:u64,coffset:u64)
+  bias:u64 = const() {"value":63}
+  logword:u64 = const() {"value":6}
+  bytesper:u64 = const() {"value":8}
+  rounded:u64 = int.add.wrap(csize,bias)
+  words:u64 = int.shr.checked(rounded,logword)
+  required:u64 = int.mul.wrap(words,bytesper)
+  len0:usize = buffer.len(cb0)
+  len64_0:u64 = int.cast(len0) {"mode":"wrap"}
+  enough0:bool = compare.le(required,len64_0)
+  len1:usize = buffer.len(cb1)
+  len64_1:u64 = int.cast(len1) {"mode":"wrap"}
+  enough1:bool = compare.le(required,len64_1)
+  both:bool = bool.and(enough0,enough1)
+  branch both init(cb0,cb1,csize,coffset) invalid()
+block init(ib0:readbuf,ib1:readbuf,isize:u64,ioffset:u64)
+  i_log:u64 = const() {"value":6}
+  i_mask:u64 = const() {"value":63}
+  i_full:u64 = const() {"value":18446744073709551615}
+  initial_word:u64 = int.shr.checked(ioffset,i_log)
+  within:u64 = bit.and(ioffset,i_mask)
+  first_mask:u64 = int.shl.checked(i_full,within)
+  jump scan(ib0,ib1,isize,initial_word,first_mask)
+block scan(sb0:readbuf,sb1:readbuf,ssize:u64,sindex:u64,smask:u64)
+  s_wordbytes:u64 = const() {"value":8}
+  s_zero:u64 = const() {"value":0}
+  basebyte:u64 = int.mul.wrap(sindex,s_wordbytes)
+  jump bytes_loop(sb0,sb1,ssize,sindex,smask,basebyte,s_zero,s_zero)
+block bytes_loop(lb0:readbuf,lb1:readbuf,lsize:u64,lindex:u64,lmask:u64,lbase:u64,li:u64,lword:u64)
+  l_limit:u64 = const() {"value":8}
+  byte_more:bool = compare.lt(li,l_limit)
+  branch byte_more byte_step(lb0,lb1,lsize,lindex,lmask,lbase,li,lword) word_ready(lb0,lb1,lsize,lindex,lmask,lword)
+block byte_step(db0:readbuf,db1:readbuf,dsize2:u64,dindex2:u64,dmask:u64,dbase:u64,di:u64,dword2:u64)
+  byte_pos:u64 = int.add.wrap(dbase,di)
+  byte_addr:usize = int.cast(byte_pos) {"mode":"wrap"}
+  octet0:u8 = buffer.load(db0,byte_addr)
+  word0:u64 = int.cast(octet0) {"mode":"wrap"}
+  octet1:u8 = buffer.load(db1,byte_addr)
+  word1:u64 = int.cast(octet1) {"mode":"wrap"}
+  combined:u64 = bit.and(word0,word1)
+  byte_bits:u64 = const() {"value":8}
+  byte_one:u64 = const() {"value":1}
+  shift:u64 = int.mul.wrap(di,byte_bits)
+  shifted:u64 = int.shl.checked(combined,shift)
+  aggregate:u64 = bit.or(dword2,shifted)
+  advanced:u64 = int.add.wrap(di,byte_one)
+  jump bytes_loop(db0,db1,dsize2,dindex2,dmask,dbase,advanced,aggregate)
+block word_ready(rb0:readbuf,rb1:readbuf,rsize:u64,rindex:u64,rmask:u64,rword:u64)
+  candidates:u64 = bit.and(rword,rmask)
+  scan_zero:u64 = const() {"value":0}
+  nonzero:bool = compare.gt(candidates,scan_zero)
+  branch nonzero found(rsize,rindex,candidates) next(rb0,rb1,rsize,rindex)
+block next(nb0:readbuf,nb1:readbuf,nsize:u64,nindex:u64)
+  n_one:u64 = const() {"value":1}
+  n_width:u64 = const() {"value":64}
+  n_full:u64 = const() {"value":18446744073709551615}
+  next_index:u64 = int.add.wrap(nindex,n_one)
+  next_bit:u64 = int.mul.wrap(next_index,n_width)
+  more:bool = compare.lt(next_bit,nsize)
+  branch more scan(nb0,nb1,nsize,next_index,n_full) done(nsize)
+block found(fsize:u64,findex:u64,fword:u64)
+  f_width:u64 = const() {"value":64}
+  half:u64 = const() {"value":32}
+  basebit:u64 = int.mul.wrap(findex,f_width)
+  jump ffs(fsize,fword,basebit,half)
+block ffs(qsize:u64,qword:u64,qindex:u64,qshift:u64)
+  q_zero:u64 = const() {"value":0}
+  rounds:bool = compare.gt(qshift,q_zero)
+  branch rounds divide(qsize,qword,qindex,qshift) clamp(qsize,qindex)
+block divide(dsize:u64,dword:u64,dindex:u64,dshift:u64)
+  d_one:u64 = const() {"value":1}
+  d_zero:u64 = const() {"value":0}
+  top:u64 = int.shl.checked(d_one,dshift)
+  mask:u64 = int.sub.wrap(top,d_one)
+  low:u64 = bit.and(dword,mask)
+  upper:u64 = int.shr.checked(dword,dshift)
+  low_nonzero:bool = compare.gt(low,d_zero)
+  upper_index:u64 = int.add.wrap(dindex,dshift)
+  reduced:u64 = int.shr.checked(dshift,d_one)
+  branch low_nonzero ffs(dsize,dword,dindex,reduced) ffs(dsize,upper,upper_index,reduced)
+block clamp(tsize:u64,tindex:u64)
+  fits:bool = compare.lt(tindex,tsize)
+  result:u64 = select(fits,tindex,tsize)
+  ret(result)
+block done(result_size:u64)
+  ret(result_size)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn native_linux_find_next_andnot_bit_v1(b0:readbuf,b1:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(b0:readbuf,b1:readbuf,size:u64,offset:u64)
+  cap:u64 = const() {"value":4096}
+  size_valid:bool = compare.le(size,cap)
+  branch size_valid early(b0,b1,size,offset) invalid()
+block early(eb0:readbuf,eb1:readbuf,esize:u64,eoffset:u64)
+  exhausted:bool = compare.le(esize,eoffset)
+  branch exhausted done(esize) capacity(eb0,eb1,esize,eoffset)
+block capacity(cb0:readbuf,cb1:readbuf,csize:u64,coffset:u64)
+  bias:u64 = const() {"value":63}
+  logword:u64 = const() {"value":6}
+  bytesper:u64 = const() {"value":8}
+  rounded:u64 = int.add.wrap(csize,bias)
+  words:u64 = int.shr.checked(rounded,logword)
+  required:u64 = int.mul.wrap(words,bytesper)
+  len0:usize = buffer.len(cb0)
+  len64_0:u64 = int.cast(len0) {"mode":"wrap"}
+  enough0:bool = compare.le(required,len64_0)
+  len1:usize = buffer.len(cb1)
+  len64_1:u64 = int.cast(len1) {"mode":"wrap"}
+  enough1:bool = compare.le(required,len64_1)
+  both:bool = bool.and(enough0,enough1)
+  branch both init(cb0,cb1,csize,coffset) invalid()
+block init(ib0:readbuf,ib1:readbuf,isize:u64,ioffset:u64)
+  i_log:u64 = const() {"value":6}
+  i_mask:u64 = const() {"value":63}
+  i_full:u64 = const() {"value":18446744073709551615}
+  initial_word:u64 = int.shr.checked(ioffset,i_log)
+  within:u64 = bit.and(ioffset,i_mask)
+  first_mask:u64 = int.shl.checked(i_full,within)
+  jump scan(ib0,ib1,isize,initial_word,first_mask)
+block scan(sb0:readbuf,sb1:readbuf,ssize:u64,sindex:u64,smask:u64)
+  s_wordbytes:u64 = const() {"value":8}
+  s_zero:u64 = const() {"value":0}
+  basebyte:u64 = int.mul.wrap(sindex,s_wordbytes)
+  jump bytes_loop(sb0,sb1,ssize,sindex,smask,basebyte,s_zero,s_zero)
+block bytes_loop(lb0:readbuf,lb1:readbuf,lsize:u64,lindex:u64,lmask:u64,lbase:u64,li:u64,lword:u64)
+  l_limit:u64 = const() {"value":8}
+  byte_more:bool = compare.lt(li,l_limit)
+  branch byte_more byte_step(lb0,lb1,lsize,lindex,lmask,lbase,li,lword) word_ready(lb0,lb1,lsize,lindex,lmask,lword)
+block byte_step(db0:readbuf,db1:readbuf,dsize2:u64,dindex2:u64,dmask:u64,dbase:u64,di:u64,dword2:u64)
+  byte_pos:u64 = int.add.wrap(dbase,di)
+  byte_addr:usize = int.cast(byte_pos) {"mode":"wrap"}
+  octet0:u8 = buffer.load(db0,byte_addr)
+  word0:u64 = int.cast(octet0) {"mode":"wrap"}
+  octet1:u8 = buffer.load(db1,byte_addr)
+  word1:u64 = int.cast(octet1) {"mode":"wrap"}
+  byte_full_not:u64 = const() {"value":255}
+  inverted:u64 = bit.xor(word1,byte_full_not)
+  combined:u64 = bit.and(word0,inverted)
+  byte_bits:u64 = const() {"value":8}
+  byte_one:u64 = const() {"value":1}
+  shift:u64 = int.mul.wrap(di,byte_bits)
+  shifted:u64 = int.shl.checked(combined,shift)
+  aggregate:u64 = bit.or(dword2,shifted)
+  advanced:u64 = int.add.wrap(di,byte_one)
+  jump bytes_loop(db0,db1,dsize2,dindex2,dmask,dbase,advanced,aggregate)
+block word_ready(rb0:readbuf,rb1:readbuf,rsize:u64,rindex:u64,rmask:u64,rword:u64)
+  candidates:u64 = bit.and(rword,rmask)
+  scan_zero:u64 = const() {"value":0}
+  nonzero:bool = compare.gt(candidates,scan_zero)
+  branch nonzero found(rsize,rindex,candidates) next(rb0,rb1,rsize,rindex)
+block next(nb0:readbuf,nb1:readbuf,nsize:u64,nindex:u64)
+  n_one:u64 = const() {"value":1}
+  n_width:u64 = const() {"value":64}
+  n_full:u64 = const() {"value":18446744073709551615}
+  next_index:u64 = int.add.wrap(nindex,n_one)
+  next_bit:u64 = int.mul.wrap(next_index,n_width)
+  more:bool = compare.lt(next_bit,nsize)
+  branch more scan(nb0,nb1,nsize,next_index,n_full) done(nsize)
+block found(fsize:u64,findex:u64,fword:u64)
+  f_width:u64 = const() {"value":64}
+  half:u64 = const() {"value":32}
+  basebit:u64 = int.mul.wrap(findex,f_width)
+  jump ffs(fsize,fword,basebit,half)
+block ffs(qsize:u64,qword:u64,qindex:u64,qshift:u64)
+  q_zero:u64 = const() {"value":0}
+  rounds:bool = compare.gt(qshift,q_zero)
+  branch rounds divide(qsize,qword,qindex,qshift) clamp(qsize,qindex)
+block divide(dsize:u64,dword:u64,dindex:u64,dshift:u64)
+  d_one:u64 = const() {"value":1}
+  d_zero:u64 = const() {"value":0}
+  top:u64 = int.shl.checked(d_one,dshift)
+  mask:u64 = int.sub.wrap(top,d_one)
+  low:u64 = bit.and(dword,mask)
+  upper:u64 = int.shr.checked(dword,dshift)
+  low_nonzero:bool = compare.gt(low,d_zero)
+  upper_index:u64 = int.add.wrap(dindex,dshift)
+  reduced:u64 = int.shr.checked(dshift,d_one)
+  branch low_nonzero ffs(dsize,dword,dindex,reduced) ffs(dsize,upper,upper_index,reduced)
+block clamp(tsize:u64,tindex:u64)
+  fits:bool = compare.lt(tindex,tsize)
+  result:u64 = select(fits,tindex,tsize)
+  ret(result)
+block done(result_size:u64)
+  ret(result_size)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn native_linux_find_next_or_bit_v1(b0:readbuf,b1:readbuf,size:u64,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(b0:readbuf,b1:readbuf,size:u64,offset:u64)
+  cap:u64 = const() {"value":4096}
+  size_valid:bool = compare.le(size,cap)
+  branch size_valid early(b0,b1,size,offset) invalid()
+block early(eb0:readbuf,eb1:readbuf,esize:u64,eoffset:u64)
+  exhausted:bool = compare.le(esize,eoffset)
+  branch exhausted done(esize) capacity(eb0,eb1,esize,eoffset)
+block capacity(cb0:readbuf,cb1:readbuf,csize:u64,coffset:u64)
+  bias:u64 = const() {"value":63}
+  logword:u64 = const() {"value":6}
+  bytesper:u64 = const() {"value":8}
+  rounded:u64 = int.add.wrap(csize,bias)
+  words:u64 = int.shr.checked(rounded,logword)
+  required:u64 = int.mul.wrap(words,bytesper)
+  len0:usize = buffer.len(cb0)
+  len64_0:u64 = int.cast(len0) {"mode":"wrap"}
+  enough0:bool = compare.le(required,len64_0)
+  len1:usize = buffer.len(cb1)
+  len64_1:u64 = int.cast(len1) {"mode":"wrap"}
+  enough1:bool = compare.le(required,len64_1)
+  both:bool = bool.and(enough0,enough1)
+  branch both init(cb0,cb1,csize,coffset) invalid()
+block init(ib0:readbuf,ib1:readbuf,isize:u64,ioffset:u64)
+  i_log:u64 = const() {"value":6}
+  i_mask:u64 = const() {"value":63}
+  i_full:u64 = const() {"value":18446744073709551615}
+  initial_word:u64 = int.shr.checked(ioffset,i_log)
+  within:u64 = bit.and(ioffset,i_mask)
+  first_mask:u64 = int.shl.checked(i_full,within)
+  jump scan(ib0,ib1,isize,initial_word,first_mask)
+block scan(sb0:readbuf,sb1:readbuf,ssize:u64,sindex:u64,smask:u64)
+  s_wordbytes:u64 = const() {"value":8}
+  s_zero:u64 = const() {"value":0}
+  basebyte:u64 = int.mul.wrap(sindex,s_wordbytes)
+  jump bytes_loop(sb0,sb1,ssize,sindex,smask,basebyte,s_zero,s_zero)
+block bytes_loop(lb0:readbuf,lb1:readbuf,lsize:u64,lindex:u64,lmask:u64,lbase:u64,li:u64,lword:u64)
+  l_limit:u64 = const() {"value":8}
+  byte_more:bool = compare.lt(li,l_limit)
+  branch byte_more byte_step(lb0,lb1,lsize,lindex,lmask,lbase,li,lword) word_ready(lb0,lb1,lsize,lindex,lmask,lword)
+block byte_step(db0:readbuf,db1:readbuf,dsize2:u64,dindex2:u64,dmask:u64,dbase:u64,di:u64,dword2:u64)
+  byte_pos:u64 = int.add.wrap(dbase,di)
+  byte_addr:usize = int.cast(byte_pos) {"mode":"wrap"}
+  octet0:u8 = buffer.load(db0,byte_addr)
+  word0:u64 = int.cast(octet0) {"mode":"wrap"}
+  octet1:u8 = buffer.load(db1,byte_addr)
+  word1:u64 = int.cast(octet1) {"mode":"wrap"}
+  combined:u64 = bit.or(word0,word1)
+  byte_bits:u64 = const() {"value":8}
+  byte_one:u64 = const() {"value":1}
+  shift:u64 = int.mul.wrap(di,byte_bits)
+  shifted:u64 = int.shl.checked(combined,shift)
+  aggregate:u64 = bit.or(dword2,shifted)
+  advanced:u64 = int.add.wrap(di,byte_one)
+  jump bytes_loop(db0,db1,dsize2,dindex2,dmask,dbase,advanced,aggregate)
+block word_ready(rb0:readbuf,rb1:readbuf,rsize:u64,rindex:u64,rmask:u64,rword:u64)
+  candidates:u64 = bit.and(rword,rmask)
+  scan_zero:u64 = const() {"value":0}
+  nonzero:bool = compare.gt(candidates,scan_zero)
+  branch nonzero found(rsize,rindex,candidates) next(rb0,rb1,rsize,rindex)
+block next(nb0:readbuf,nb1:readbuf,nsize:u64,nindex:u64)
+  n_one:u64 = const() {"value":1}
+  n_width:u64 = const() {"value":64}
+  n_full:u64 = const() {"value":18446744073709551615}
+  next_index:u64 = int.add.wrap(nindex,n_one)
+  next_bit:u64 = int.mul.wrap(next_index,n_width)
+  more:bool = compare.lt(next_bit,nsize)
+  branch more scan(nb0,nb1,nsize,next_index,n_full) done(nsize)
+block found(fsize:u64,findex:u64,fword:u64)
+  f_width:u64 = const() {"value":64}
+  half:u64 = const() {"value":32}
+  basebit:u64 = int.mul.wrap(findex,f_width)
+  jump ffs(fsize,fword,basebit,half)
+block ffs(qsize:u64,qword:u64,qindex:u64,qshift:u64)
+  q_zero:u64 = const() {"value":0}
+  rounds:bool = compare.gt(qshift,q_zero)
+  branch rounds divide(qsize,qword,qindex,qshift) clamp(qsize,qindex)
+block divide(dsize:u64,dword:u64,dindex:u64,dshift:u64)
+  d_one:u64 = const() {"value":1}
+  d_zero:u64 = const() {"value":0}
+  top:u64 = int.shl.checked(d_one,dshift)
+  mask:u64 = int.sub.wrap(top,d_one)
+  low:u64 = bit.and(dword,mask)
+  upper:u64 = int.shr.checked(dword,dshift)
+  low_nonzero:bool = compare.gt(low,d_zero)
+  upper_index:u64 = int.add.wrap(dindex,dshift)
+  reduced:u64 = int.shr.checked(dshift,d_one)
+  branch low_nonzero ffs(dsize,dword,dindex,reduced) ffs(dsize,upper,upper_index,reduced)
+block clamp(tsize:u64,tindex:u64)
+  fits:bool = compare.lt(tindex,tsize)
+  result:u64 = select(fits,tindex,tsize)
+  ret(result)
+block done(result_size:u64)
+  ret(result_size)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end

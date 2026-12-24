@@ -1,0 +1,57 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nr_pcp_free_v1)
+fn native_linux_nr_pcp_free_v1(count:u64,batch:u64,high:u64,free_count:u64,free_high:u64,scale:u64) -> (u64) effects(trap) entry(start)
+block start(count:u64,batch:u64,high:u64,free_count:u64,free_high:u64,scale:u64)
+  maxint:u64 = const() {"value":2147483647}
+  maxshort:u64 = const() {"value":65535}
+  one:u64 = const() {"value":1}
+  six:u64 = const() {"value":6}
+  a:bool = compare.le(count,maxint)
+  b:bool = compare.le(batch,maxint)
+  c:bool = compare.le(high,maxint)
+  d:bool = compare.le(free_count,maxshort)
+  e:bool = compare.le(free_high,one)
+  f:bool = compare.le(scale,six)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  abcd:bool = bool.and(ab,cd)
+  valid:bool = bool.and(abcd,ef)
+  branch valid choose(count,batch,high,free_count,free_high,scale) invalid()
+block choose(cc:u64,cb:u64,ch:u64,cf:u64,cflag:u64,cs:u64)
+  z:u64 = const() {"value":0}
+  free:bool = compare.ne(cflag,z)
+  branch free free_path(cc,cb,cs) high_check(cb,ch,cf)
+block free_path(fc:u64,fb:u64,fs:u64)
+  imax:u64 = const() {"value":2147483647}
+  bound:u64 = int.shr.checked(imax,fs)
+  ok:bool = compare.le(fb,bound)
+  branch ok scaled(fc,fb,fs) invalid()
+block scaled(sc:u64,sb:u64,ss:u64)
+  amount:u64 = int.shl.checked(sb,ss)
+  less:bool = compare.le(sc,amount)
+  result:u64 = select(less,sc,amount)
+  ret(result)
+block high_check(hb:u64,hh:u64,hf:u64)
+  disabled:bool = compare.lt(hh,hb)
+  branch disabled single() clamp(hb,hh,hf)
+block clamp(kb:u64,kh:u64,kf:u64)
+  sign:u64 = const() {"value":32768}
+  maxfree:u64 = int.sub.wrap(kh,kb)
+  neg:bool = compare.ge(kf,sign)
+  branch neg lower(kb) positive(kb,maxfree,kf)
+block positive(pb:u64,ph:u64,pf:u64)
+  upper:bool = compare.ge(pf,ph)
+  below:bool = compare.le(pf,pb)
+  low_or_free:u64 = select(below,pb,pf)
+  result2:u64 = select(upper,ph,low_or_free)
+  ret(result2)
+block lower(lb:u64)
+  ret(lb)
+block single()
+  sone:u64 = const() {"value":1}
+  ret(sone)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
