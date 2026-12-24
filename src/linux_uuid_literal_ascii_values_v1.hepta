@@ -1,0 +1,114 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uuid_literal_ascii_values_v1)
+import native_linux_hex_byte_pack_v1(mutbuf,u64) -> (u64) effects(write,trap)
+import native_linux_hex_byte_pack_upper_v1(mutbuf,u64) -> (u64) effects(write,trap)
+fn native_linux_uuid_literal_ascii_values_v1(output:mutbuf,input:readbuf,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,mode:u64)
+  oo:usize = buffer.len(output)
+  ii:usize = buffer.len(input)
+  out:u64 = int.cast(oo) {"mode":"wrap"}
+  in:u64 = int.cast(ii) {"mode":"wrap"}
+  sixteen:u64 = const() {"value":16}
+  maximum:u64 = const() {"value":65536}
+  need:u64 = const() {"value":37}
+  maxmode:u64 = const() {"value":3}
+  exact:bool = compare.eq(in,sixteen)
+  fits:bool = compare.ge(out,need)
+  bounded:bool = compare.le(out,maximum)
+  allowed:bool = compare.le(mode,maxmode)
+  a:bool = bool.and(exact,fits)
+  b:bool = bool.and(bounded,allowed)
+  good:bool = bool.and(a,b)
+  branch good init(output,input,mode) invalid()
+block init(io:mutbuf,ii0:readbuf,im:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(io,ii0,im,zero,zero)
+block loop(lo:mutbuf,li:readbuf,lm:u64,lidx:u64,lout:u64)
+  max:u64 = const() {"value":16}
+  remain:bool = compare.lt(lidx,max)
+  branch remain read_byte(lo,li,lm,lidx,lout) finish(lo,lout)
+block read_byte(ro:mutbuf,ri:readbuf,rm:u64,ridx:u64,rout:u64)
+  actual:u64 = call(ridx,rm) {"function":"literal_index"}
+  at:usize = int.cast(actual) {"mode":"wrap"}
+  raw:u8 = buffer.load(ri,at)
+  value:u64 = int.cast(raw) {"mode":"wrap"}
+  written:u64 = call(ro,rout,value,rm) {"function":"emit_hex"}
+  two:u64 = const() {"value":2}
+  good_hex:bool = compare.eq(written,two)
+  branch good_hex separator(ro,ri,rm,ridx,rout) invalid()
+block separator(so:mutbuf,si:readbuf,sm:u64,sidx:u64,sout:u64)
+  three:u64 = const() {"value":3}
+  five:u64 = const() {"value":5}
+  seven:u64 = const() {"value":7}
+  nine:u64 = const() {"value":9}
+  two_s:u64 = const() {"value":2}
+  p3:bool = compare.eq(sidx,three)
+  p5:bool = compare.eq(sidx,five)
+  p7:bool = compare.eq(sidx,seven)
+  p9:bool = compare.eq(sidx,nine)
+  sa:bool = bool.or(p3,p5)
+  sb:bool = bool.or(p7,p9)
+  dash:bool = bool.or(sa,sb)
+  next_s:u64 = int.add.wrap(sout,two_s)
+  branch dash hyphen(so,si,sm,sidx,next_s) advance(so,si,sm,sidx,next_s)
+block hyphen(ho:mutbuf,hi:readbuf,hm:u64,hidx:u64,hout:u64)
+  hp:usize = int.cast(hout) {"mode":"wrap"}
+  marker:u8 = const() {"value":45}
+  _ = buffer.store(ho,hp,marker)
+  one_h:u64 = const() {"value":1}
+  next_h:u64 = int.add.wrap(hout,one_h)
+  jump advance(ho,hi,hm,hidx,next_h)
+block advance(ao:mutbuf,ai:readbuf,am:u64,aidx:u64,aout:u64)
+  one_a:u64 = const() {"value":1}
+  next_a:u64 = int.add.wrap(aidx,one_a)
+  jump loop(ao,ai,am,next_a,aout)
+block finish(fo:mutbuf,fpos:u64)
+  where:usize = int.cast(fpos) {"mode":"wrap"}
+  nul:u8 = const() {"value":0}
+  _ = buffer.store(fo,where,nul)
+  ret(fpos)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn literal_index(i:u64,mode:u64) -> (u64) effects() entry(start)
+block start(i:u64,mode:u64)
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  six:u64 = const() {"value":6}
+  eight:u64 = const() {"value":8}
+  three:u64 = const() {"value":3}
+  nine:u64 = const() {"value":9}
+  thirteen:u64 = const() {"value":13}
+  guid:bool = compare.ge(mode,two)
+  first:bool = compare.lt(i,four)
+  second:bool = compare.lt(i,six)
+  third:bool = compare.lt(i,eight)
+  a:u64 = int.sub.wrap(three,i)
+  b:u64 = int.sub.wrap(nine,i)
+  c:u64 = int.sub.wrap(thirteen,i)
+  v2:u64 = select(third,c,i)
+  v1:u64 = select(second,b,v2)
+  v0:u64 = select(first,a,v1)
+  result:u64 = select(guid,v0,i)
+  ret(result)
+end
+fn emit_hex(output:mutbuf,index:u64,value:u64,mode:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,value:u64,mode:u64)
+  at:usize = int.cast(index) {"mode":"wrap"}
+  size:usize = const() {"value":2}
+  one:u64 = const() {"value":1}
+  bit:u64 = bit.and(mode,one)
+  upper:bool = compare.eq(bit,one)
+  branch upper emit_upper(output,at,size,value) emit_lower(output,at,size,value)
+block emit_upper(o1:mutbuf,a1:usize,s1:usize,v1:u64)
+  view1:mutbuf = borrow.mut_range(o1,a1,s1)
+  r1:u64 = call(view1,v1) {"function":"native_linux_hex_byte_pack_upper_v1"}
+  _ = loan.end(view1)
+  ret(r1)
+block emit_lower(o2:mutbuf,a2:usize,s2:usize,v2:u64)
+  view2:mutbuf = borrow.mut_range(o2,a2,s2)
+  r2:u64 = call(view2,v2) {"function":"native_linux_hex_byte_pack_v1"}
+  _ = loan.end(view2)
+  ret(r2)
+end
