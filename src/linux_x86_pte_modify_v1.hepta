@@ -1,0 +1,254 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_x86_pte_modify_v1,native_linux_x86_pmd_modify_v1,native_linux_x86_pud_modify_v1,native_linux_x86_pgprot_modify_v1,native_linux_x86_pgprot_massage_v1,native_linux_x86_pfn_pte_v1,native_linux_x86_pfn_pmd_v1,native_linux_x86_pfn_pud_v1,native_linux_x86_pte_pfn_v1,native_linux_x86_pmd_pfn_v1,native_linux_x86_pud_pfn_v1)
+fn native_linux_x86_pte_modify_v1(old:u64,new:u64,supported:u64,physical:u64,cc:u64,config:u64) -> (u64) effects(trap) entry(start)
+block start(old:u64,new:u64,supported:u64,physical:u64,cc:u64,config:u64)
+  huge:u64 = const() {"value":0}
+  change:u64 = call(physical,cc,config,huge) {"function":"pte_change_mask"}
+  alignment_mask:u64 = const() {"value":18446744073709547520}
+  flip_mask:u64 = bit.and(physical,alignment_mask)
+  value:u64 = call(old,new,supported,change,flip_mask) {"function":"pte_modify_word"}
+  ret(value)
+end
+fn native_linux_x86_pmd_modify_v1(old:u64,new:u64,supported:u64,physical:u64,cc:u64,config:u64) -> (u64) effects(trap) entry(start)
+block start(old:u64,new:u64,supported:u64,physical:u64,cc:u64,config:u64)
+  huge:u64 = const() {"value":1}
+  change:u64 = call(physical,cc,config,huge) {"function":"pte_change_mask"}
+  alignment_mask:u64 = const() {"value":18446744073707454464}
+  flip_mask:u64 = bit.and(physical,alignment_mask)
+  value:u64 = call(old,new,supported,change,flip_mask) {"function":"pte_modify_word"}
+  ret(value)
+end
+fn native_linux_x86_pud_modify_v1(old:u64,new:u64,supported:u64,physical:u64,cc:u64,config:u64) -> (u64) effects(trap) entry(start)
+block start(old:u64,new:u64,supported:u64,physical:u64,cc:u64,config:u64)
+  huge:u64 = const() {"value":1}
+  change:u64 = call(physical,cc,config,huge) {"function":"pte_change_mask"}
+  alignment_mask:u64 = const() {"value":18446744072635809792}
+  flip_mask:u64 = bit.and(physical,alignment_mask)
+  value:u64 = call(old,new,supported,change,flip_mask) {"function":"pte_modify_word"}
+  ret(value)
+end
+fn native_linux_x86_pgprot_modify_v1(old:u64,new:u64,physical:u64,cc:u64,config:u64) -> (u64) effects() entry(start)
+block start(old:u64,new:u64,physical:u64,cc:u64,config:u64)
+  no_huge:u64 = const() {"value":0}
+  change:u64 = call(physical,cc,config,no_huge) {"function":"pte_change_mask"}
+  full:u64 = const() {"value":18446744073709551615}
+  inverse:u64 = bit.xor(change,full)
+  preserved:u64 = bit.and(old,change)
+  added:u64 = bit.and(new,inverse)
+  result:u64 = bit.or(preserved,added)
+  ret(result)
+end
+fn native_linux_x86_pgprot_massage_v1(prot:u64,supported:u64) -> (u64) effects() entry(start)
+block start(prot:u64,supported:u64)
+  present:u64 = const() {"value":1}
+  bit:u64 = bit.and(prot,present)
+  is_present:bool = compare.eq(bit,present)
+  branch is_present mask(prot,supported) done(prot)
+block mask(m_prot:u64,m_supported:u64)
+  filtered:u64 = bit.and(m_prot,m_supported)
+  jump done(filtered)
+block done(d_prot:u64)
+  ret(d_prot)
+end
+fn native_linux_x86_pfn_pte_v1(pfn:u64,prot:u64,supported:u64,physical:u64) -> (u64) effects(trap) entry(start)
+block start(pfn:u64,prot:u64,supported:u64,physical:u64)
+  alignment_mask:u64 = const() {"value":18446744073709547520}
+  mask:u64 = bit.and(physical,alignment_mask)
+  result:u64 = call(pfn,prot,supported,mask) {"function":"pte_construct"}
+  ret(result)
+end
+fn native_linux_x86_pte_pfn_v1(raw:u64,physical:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,physical:u64)
+  small_alignment:u64 = const() {"value":18446744073709547520}
+  small_mask:u64 = bit.and(physical,small_alignment)
+  jump extract(raw,small_mask)
+block extract(e_raw:u64,e_mask:u64)
+  pfn:u64 = call(e_raw,e_mask) {"function":"pte_extract"}
+  ret(pfn)
+end
+fn native_linux_x86_pfn_pmd_v1(pfn:u64,prot:u64,supported:u64,physical:u64) -> (u64) effects(trap) entry(start)
+block start(pfn:u64,prot:u64,supported:u64,physical:u64)
+  alignment_mask:u64 = const() {"value":18446744073707454464}
+  mask:u64 = bit.and(physical,alignment_mask)
+  result:u64 = call(pfn,prot,supported,mask) {"function":"pte_construct"}
+  ret(result)
+end
+fn native_linux_x86_pmd_pfn_v1(raw:u64,physical:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,physical:u64)
+  small_alignment:u64 = const() {"value":18446744073709547520}
+  small_mask:u64 = bit.and(physical,small_alignment)
+  pse:u64 = const() {"value":128}
+  raw_pse:u64 = bit.and(raw,pse)
+  leaf:bool = compare.eq(raw_pse,pse)
+  branch leaf huge(raw,physical) extract(raw,small_mask)
+block huge(h_raw:u64,h_physical:u64)
+  large_alignment:u64 = const() {"value":18446744073707454464}
+  large_mask:u64 = bit.and(h_physical,large_alignment)
+  jump extract(h_raw,large_mask)
+block extract(e_raw:u64,e_mask:u64)
+  pfn:u64 = call(e_raw,e_mask) {"function":"pte_extract"}
+  ret(pfn)
+end
+fn native_linux_x86_pfn_pud_v1(pfn:u64,prot:u64,supported:u64,physical:u64) -> (u64) effects(trap) entry(start)
+block start(pfn:u64,prot:u64,supported:u64,physical:u64)
+  alignment_mask:u64 = const() {"value":18446744072635809792}
+  mask:u64 = bit.and(physical,alignment_mask)
+  result:u64 = call(pfn,prot,supported,mask) {"function":"pte_construct"}
+  ret(result)
+end
+fn native_linux_x86_pud_pfn_v1(raw:u64,physical:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,physical:u64)
+  small_alignment:u64 = const() {"value":18446744073709547520}
+  small_mask:u64 = bit.and(physical,small_alignment)
+  pse:u64 = const() {"value":128}
+  raw_pse:u64 = bit.and(raw,pse)
+  leaf:bool = compare.eq(raw_pse,pse)
+  branch leaf huge(raw,physical) extract(raw,small_mask)
+block huge(h_raw:u64,h_physical:u64)
+  large_alignment:u64 = const() {"value":18446744072635809792}
+  large_mask:u64 = bit.and(h_physical,large_alignment)
+  jump extract(h_raw,large_mask)
+block extract(e_raw:u64,e_mask:u64)
+  pfn:u64 = call(e_raw,e_mask) {"function":"pte_extract"}
+  ret(pfn)
+end
+fn pte_change_mask(physical:u64,cc:u64,config:u64,huge:u64) -> (u64) effects() entry(start)
+block start(physical:u64,cc:u64,config:u64,huge:u64)
+  pte_alignment:u64 = const() {"value":18446744073709547520}
+  pfn_mask:u64 = bit.and(physical,pte_alignment)
+  common_flags:u64 = const() {"value":288230376151712376}
+  common:u64 = bit.or(pfn_mask,common_flags)
+  with_cc:u64 = bit.or(common,cc)
+  pat4k:u64 = const() {"value":128}
+  with_pat:u64 = bit.or(with_cc,pat4k)
+  soft_dirty_config:u64 = const() {"value":1}
+  soft_dirty_selected:u64 = bit.and(config,soft_dirty_config)
+  soft_dirty_on:bool = compare.eq(soft_dirty_selected,soft_dirty_config)
+  branch soft_dirty_on soft_dirty(with_pat,config,huge) uffd(with_pat,config,huge)
+block soft_dirty(s_mask:u64,s_config:u64,s_huge:u64)
+  soft_dirty_flag:u64 = const() {"value":2048}
+  with_soft_dirty:u64 = bit.or(s_mask,soft_dirty_flag)
+  jump uffd(with_soft_dirty,s_config,s_huge)
+block uffd(u_mask:u64,u_config:u64,u_huge:u64)
+  uffd_config:u64 = const() {"value":2}
+  uffd_selected:u64 = bit.and(u_config,uffd_config)
+  uffd_on:bool = compare.eq(uffd_selected,uffd_config)
+  branch uffd_on uffd_flag(u_mask,u_huge) large(u_mask,u_huge)
+block uffd_flag(f_mask:u64,f_huge:u64)
+  uffd_value:u64 = const() {"value":1024}
+  with_uffd:u64 = bit.or(f_mask,uffd_value)
+  jump large(with_uffd,f_huge)
+block large(l_mask:u64,l_huge:u64)
+  large_zero:u64 = const() {"value":0}
+  is_large:bool = compare.ne(l_huge,large_zero)
+  branch is_large large_flag(l_mask) done(l_mask)
+block large_flag(p_mask:u64)
+  pat_large:u64 = const() {"value":4096}
+  with_large:u64 = bit.or(p_mask,pat_large)
+  jump done(with_large)
+block done(d_mask:u64)
+  ret(d_mask)
+end
+fn pte_needs_invert(value:u64) -> (bool) effects() entry(start)
+block start(value:u64)
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(value,zero)
+  present:u64 = const() {"value":1}
+  bit:u64 = bit.and(value,present)
+  not_present:bool = compare.eq(bit,zero)
+  invert:bool = bool.and(nonzero,not_present)
+  ret(invert)
+end
+fn pte_modify_word(old:u64,new:u64,supported:u64,change_mask:u64,flip_mask:u64) -> (u64) effects(trap) entry(start)
+block start(old:u64,new:u64,supported:u64,change_mask:u64,flip_mask:u64)
+  massaged:u64 = call(new,supported) {"function":"native_linux_x86_pgprot_massage_v1"}
+  all_ones:u64 = const() {"value":18446744073709551615}
+  inverse:u64 = bit.xor(change_mask,all_ones)
+  preserved:u64 = bit.and(old,change_mask)
+  added:u64 = bit.and(massaged,inverse)
+  merged:u64 = bit.or(preserved,added)
+  old_invert:bool = call(old) {"function":"pte_needs_invert"}
+  new_invert:bool = call(merged) {"function":"pte_needs_invert"}
+  transition:bool = compare.ne(old_invert,new_invert)
+  branch transition flip(old,merged,flip_mask) dirty_route(old,merged)
+block flip(f_old:u64,f_merged:u64,f_mask:u64)
+  flipped:u64 = bit.xor(f_merged,f_mask)
+  jump dirty_route(f_old,flipped)
+block dirty_route(d_old:u64,d_new:u64)
+  old_rw_bit:u64 = const() {"value":2}
+  old_rw:u64 = bit.and(d_old,old_rw_bit)
+  old_writable:bool = compare.eq(old_rw,old_rw_bit)
+  branch old_writable save(d_new) restore(d_new)
+block save(s_new:u64)
+  saved:u64 = call(s_new) {"function":"pte_save_dirty"}
+  ret(saved)
+block restore(r_new:u64)
+  restored:u64 = call(r_new) {"function":"pte_restore_dirty"}
+  ret(restored)
+end
+fn pte_save_dirty(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  rw:u64 = const() {"value":2}
+  word_rw:u64 = bit.and(value,rw)
+  writable:bool = compare.eq(word_rw,rw)
+  branch writable done(value) move(value)
+block move(m_value:u64)
+  dirty_mask:u64 = const() {"value":64}
+  dirty:u64 = bit.and(m_value,dirty_mask)
+  shift:u64 = const() {"value":52}
+  saved:u64 = int.shl.checked(dirty,shift)
+  set_saved:u64 = bit.or(m_value,saved)
+  clear_dirty:u64 = const() {"value":18446744073709551551}
+  result:u64 = bit.and(set_saved,clear_dirty)
+  jump done(result)
+block done(d_value:u64)
+  ret(d_value)
+end
+fn pte_restore_dirty(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  rw:u64 = const() {"value":2}
+  word_rw:u64 = bit.and(value,rw)
+  writable:bool = compare.eq(word_rw,rw)
+  branch writable move(value) done(value)
+block move(m_value:u64)
+  saved_mask:u64 = const() {"value":288230376151711744}
+  saved:u64 = bit.and(m_value,saved_mask)
+  shift:u64 = const() {"value":52}
+  dirty:u64 = int.shr.checked(saved,shift)
+  set_dirty:u64 = bit.or(m_value,dirty)
+  clear_saved:u64 = const() {"value":18158513697557839871}
+  result:u64 = bit.and(set_dirty,clear_saved)
+  jump done(result)
+block done(d_value:u64)
+  ret(d_value)
+end
+fn pte_construct(pfn:u64,prot:u64,supported:u64,mask:u64) -> (u64) effects(trap) entry(start)
+block start(pfn:u64,prot:u64,supported:u64,mask:u64)
+  shift:u64 = const() {"value":12}
+  address:u64 = int.shl.checked(pfn,shift)
+  invert:bool = call(prot) {"function":"pte_needs_invert"}
+  branch invert flip(address,prot,supported,mask) merge(address,prot,supported,mask)
+block flip(f_address:u64,f_prot:u64,f_supported:u64,f_mask:u64)
+  full:u64 = const() {"value":18446744073709551615}
+  inverted:u64 = bit.xor(f_address,full)
+  jump merge(inverted,f_prot,f_supported,f_mask)
+block merge(m_address:u64,m_prot:u64,m_supported:u64,m_mask:u64)
+  physical:u64 = bit.and(m_address,m_mask)
+  template:u64 = call(m_prot,m_supported) {"function":"native_linux_x86_pgprot_massage_v1"}
+  value:u64 = bit.or(physical,template)
+  ret(value)
+end
+fn pte_extract(raw:u64,mask:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,mask:u64)
+  invert:bool = call(raw) {"function":"pte_needs_invert"}
+  branch invert flip(raw,mask) extract(raw,mask)
+block flip(f_raw:u64,f_mask:u64)
+  full:u64 = const() {"value":18446744073709551615}
+  inverted:u64 = bit.xor(f_raw,full)
+  jump extract(inverted,f_mask)
+block extract(e_raw:u64,e_mask:u64)
+  address:u64 = bit.and(e_raw,e_mask)
+  shift:u64 = const() {"value":12}
+  pfn:u64 = int.shr.checked(address,shift)
+  ret(pfn)
+end
