@@ -6,7 +6,9 @@ here=P(__file__).resolve().parent;repo=here.parent.parent
 pack=P(sys.argv[1]);build=json.loads((here/'build.json').read_text())
 assert hashlib.sha256((pack/'ordinary_math_v15.so').read_bytes()).hexdigest()==build['library_sha256']
 orig=repo/'validation/native-linux-math-pack-stack-v15-20261224/analyze.py'
-s=orig.read_text()
+raw=orig.read_bytes()
+assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='4382246b3f555a9ce19dbcc548112505fa9c3b1d'
+s=raw.decode()
 # All decoder and recurrence checks are unchanged; only fixed identity,
 # source-function/relocation roster and historical expected counters vary.
 s=s.replace('6fbcbd0656c00eb25cb7ddc589eb733489c27e475fbe23c27dfb9dc67c62c6c8',build['library_sha256'])
