@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap range: complete records and independent mathematics
+
+The [range native follow-up](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) now preserves all **203,003,592 original bytes** in 11 gzip parts. The archive producer checks lossless decompression against both original stream hashes and all 391,200 rows. The [manifest](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/host-followups-r1/archive-manifest.json) records the ordered part identities.
+
+An independent whole-bitmap integer model checks all **130,400 original observations** and their 260,800 journal events, including the eight recorded alignments, unchanged arguments and case order, and 50,233,264 bytes of before/after roots and guards. The [original report](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/host-followups-r1/independent-math-report.json) passes every check. These data-only followups add no native calls. Shared-runner integration, guest qualification and full Linux acceptance remain open.
+
 ## Bitmap binary: native adapter and source controls
 
 The [binary bitmap adapter](docs/native-linux-bitmap-binary-native-adapter.md) covers the eight existing 32-bit and 64-bit HIA AND, OR, XOR and ANDNOT exports. It preserves packed readonly operands, the full u64 right-operand offset, low32 bit-count normalization and an independent output buffer. Eleven new source paths accompany the unchanged 40-file source qualification.

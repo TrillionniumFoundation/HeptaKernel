@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Range native records and independent mathematics
+
+The [completed follow-up](../validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) closes the range HOST raw-record archival and independent mathematics checks. All 203,003,592 original bytes and 391,200 rows are preserved as 11 actual Git gzip parts; the archive job verifies complete decompression. The independent verifier checks every one of the 130,400 observations and 260,800 journal events, including all eight argument/label streams and the complete before/after roots and guards.
+
+The root review verifies the 16 original capture capsules, both issued process envelopes, 26 durable process files, both result reports, all 73 original compressed pages and all 11 actual binary create acknowledgements. Original transport diagnostics remain recorded. These data-only jobs do not repeat native calls or promote a syscall, subsystem or platform gate. Shared integration and guest qualification remain separate open work.
+
 ## Checkpoint 184: bitmap binary native-adapter source controls
 
 Eleven adapter source paths are added for the eight bitmap AND/OR/XOR/ANDNOT exports, retaining the 40 original qualified paths. Actual SOURCE16 passes all 16 tests: 37,120 synthetic observations, 1,536 fixed goldens, 70 refusals and 1,344 domain checks. The [root publication](../validation/native-linux-bitmap-binary-v1-20261223/adapter-source-r1/root-final.json) binds 51 measured files, four functional modules, 26 original process files, both original starts and complete report projections.
