@@ -1,0 +1,134 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_zone_unit_direct_values_v1)
+import native_linux_blk_zone_no_math_scalar_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_blk_bytes_to_sectors_u32_v1(u32) -> (u32) effects(trap)
+import native_linux_blk_sector_end_u64_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_blk_zone_unit_direct_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":56}
+  so:usize = const() {"value":24}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  sector:u64 = call(pi,p0) {"function":"zone_read"}
+  p8:u64 = const() {"value":8}
+  chunk:u64 = call(pi,p8) {"function":"zone_read"}
+  p16:u64 = const() {"value":16}
+  capacity:u64 = call(pi,p16) {"function":"zone_read"}
+  p24:u64 = const() {"value":24}
+  zc:u64 = call(pi,p24) {"function":"zone_read"}
+  p32:u64 = const() {"value":32}
+  last:u64 = call(pi,p32) {"function":"zone_read"}
+  p40:u64 = const() {"value":40}
+  size:u64 = call(pi,p40) {"function":"zone_read"}
+  p48:u64 = const() {"value":48}
+  zoned:u64 = call(pi,p48) {"function":"zone_read"}
+  max32:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  q0:bool = compare.le(chunk,max32)
+  q1:bool = compare.le(zc,max32)
+  q2:bool = compare.le(last,max32)
+  q3:bool = compare.le(size,max32)
+  q4:bool = compare.le(zoned,one)
+  inactive:bool = compare.eq(zoned,zero)
+  nonzero:bool = compare.ne(chunk,zero)
+  q5:bool = bool.or(inactive,nonzero)
+  a:bool = bool.and(q0,q1)
+  b:bool = bool.and(q2,q3)
+  c:bool = bool.and(q4,q5)
+  d:bool = bool.and(a,b)
+  good:bool = bool.and(c,d)
+  branch good evaluate(po,sector,chunk,capacity,zc,last,size,zoned) invalid()
+block evaluate(eo:mutbuf,es:u64,ec:u64,cap:u64,ezc:u64,el:u64,eb:u64,ez:u64)
+  sum:u64 = int.add.wrap(es,ec)
+  lastzone:bool = compare.le(cap,sum)
+  zone_cap:u64 = call(lastzone,el,ezc) {"function":"zone_choose"}
+  bytes32:u32 = int.cast(eb) {"mode":"wrap"}
+  bios32:u32 = call(bytes32) {"function":"native_linux_blk_bytes_to_sectors_u32_v1"}
+  bios:u64 = int.cast(bios32) {"mode":"wrap"}
+  zone:u64 = call(es,ec,ez) {"function":"native_linux_blk_zone_no_math_scalar_v1"}
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(bios,z)
+  branch empty write(eo,zone,zone_cap,z) straddle(eo,es,bytes32,ec,ez,zone,zone_cap)
+block straddle(so0:mutbuf,ss:u64,sb:u32,schunk:u64,sflag:u64,sz:u64,sc:u64)
+  one0:u64 = const() {"value":1}
+  zero1:u64 = const() {"value":0}
+  end:u64 = call(ss,sb) {"function":"native_linux_blk_sector_end_u64_v1"}
+  endminus:u64 = int.sub.wrap(end,one0)
+  endzone:u64 = call(endminus,schunk,sflag) {"function":"native_linux_blk_zone_no_math_scalar_v1"}
+  different:bool = compare.ne(sz,endzone)
+  strad:u64 = call(different,one0,zero1) {"function":"zone_choose"}
+  jump write(so0,sz,sc,strad)
+block write(wo:mutbuf,wz:u64,wc:u64,ws:u64)
+  p0w:u64 = const() {"value":0}
+  p8w:u64 = const() {"value":8}
+  p16w:u64 = const() {"value":16}
+  w0:u32 = call(wo,p0w,wz) {"function":"zone_write"}
+  w1:u32 = call(wo,p8w,wc) {"function":"zone_write"}
+  w2:u32 = call(wo,p16w,ws) {"function":"zone_write"}
+  ret(p0w)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn zone_choose(condition:bool,a:u64,b:u64) -> (u64) effects() entry(start)
+block start(condition:bool,a:u64,b:u64)
+  branch condition yes(a) no(b)
+block yes(y:u64)
+  ret(y)
+block no(n:u64)
+  ret(n)
+end
+fn zone_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn zone_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
