@@ -1,0 +1,7 @@
+# Independent selected ordinary integer fold graph
+
+This tests the exact four chosen source/object identities from the previous static selection, simultaneously linked into one user-space ELF in each link order: three Mersenne-modulus integer routes and one canonical arithmetic division/remainder supplier. Previous individual routes and their receipts remain unchanged. The actual source header is pinned by Git blob/SHA256; the original C numeric function text is unchanged and uses only a local copy of its two integer fields. No actual codec, system state, kernel caller or device is present.
+
+`run.py` compiles and checks each of the four exact objects twice, links only this small graph, confirms all five dynamic names and zero undefined symbols, and compares 31,197 defined input rows under original C O0/O2/UBSan and native graph forward/reverse (three algorithms). 52 adapter-invalid tuples are separately required to refuse, never sent to original undefined-domain C. 187,494 native and 93,591 original C calls all match the independent arithmetic result. Missing-provider and duplicate-provider link controls genuinely refuse in both orders. Initial harness check refused before build because the exact original C fields use tabs; corrected token comparison did not alter the original fields or source bytes.
+
+No stack requalification or whole graph linkage is claimed; all earlier stack holds and whole Linux HOLD remain unchanged.
