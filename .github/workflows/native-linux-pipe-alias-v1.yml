@@ -1,0 +1,57 @@
+name: Native HIA FIFO descriptor alias and OFD lifetime
+on:
+  push:
+    branches: [main, 'codex/native-pipe-poll-snapshot-20261224']
+    paths:
+      - 'src/linux_pipe_alias_v1.hepta'
+      - 'src/linux_pipe_owner_v1.hepta'
+      - 'src/linux_pipe_poll_snapshot_v1.hepta'
+      - 'compatibility/native-linux-pipe-alias*'
+      - 'tests/test_linux_pipe_alias_v1_native.py'
+      - 'tests/replay_linux_pipe_alias_v1.py'
+      - 'tests/linux_reference/pipe_alias_locked/**'
+      - 'tools/linux_pipe_alias_v1.mk'
+      - '.github/workflows/native-linux-pipe-alias-v1.yml'
+  pull_request:
+    paths:
+      - 'src/linux_pipe_alias_v1.hepta'
+      - 'src/linux_pipe_owner_v1.hepta'
+      - 'src/linux_pipe_poll_snapshot_v1.hepta'
+      - 'compatibility/native-linux-pipe-alias*'
+      - 'tests/test_linux_pipe_alias_v1_native.py'
+      - 'tests/replay_linux_pipe_alias_v1.py'
+      - 'tests/linux_reference/pipe_alias_locked/**'
+      - 'tools/linux_pipe_alias_v1.mk'
+      - '.github/workflows/native-linux-pipe-alias-v1.yml'
+permissions:
+  contents: read
+jobs:
+  alias:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Restore exact qualified compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_time64_native.mk restore-linux-time64-native-tools TIME64_NATIVE_WORK="$RUNNER_TEMP/pipe-alias/tools"
+      - name: Execute native alias, original C, full model and live FIFO dup
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_pipe_alias_v1.mk test-native-linux-pipe-alias \
+            PIPE_ALIAS_COMPILER="$RUNNER_TEMP/pipe-alias/tools/restored-tools/qualified-tools/disjoint/compiler-rebuilt-2" \
+            PIPE_ALIAS_OUTPUT="$RUNNER_TEMP/pipe-alias/result"
+      - name: Independently replay committed local transcript
+        run: python3 -I -B tests/replay_linux_pipe_alias_v1.py
+      - name: Preserve exact compiled objects, controls and observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-pipe-alias-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pipe-alias/result
+          if-no-files-found: error
+          retention-days: 30
