@@ -1,0 +1,7 @@
+# Independent nine-object v4 ordinary scalar alternate
+
+Exact math #442 v4 commit 5d91dd8f30dff71968370f9b485a6b32e3e988ff, build blob 65ab1bcf480b68e68f5f0c5866ef8da96d7f53a7 and static blob b80e512a543976d37b43843a2fe82580a3ebada4. The independent runner checks all 221 original external ABI signatures, 27 changed full provenance records, all 92 old object hashes, exact old reuse of 83 and nine replacements. All six shared provider objects and 33 shared records remain exactly unchanged. Both independently relinked orders are byte-identical to v4 forward/reverse SHA-256 be09ddd5b5de0b014c8d7e567b6ecab200d9730599edb7ea221a06420e04b6c2 and b419f3a03a6bb3b2e1ead3b2e9df49192f458b55785a7dda650cdbb722a3dc6b.
+
+The original exact 290 C consumer/extension and same 5,238-row corpus are unchanged. Four v4 provider combinations complete 20,952 actual native calls, zero mismatch, original 16 KiB stack, verified 4 KiB reserve, both real guard faults. Both original math controls again genuinely SIGSEGV. Full-math internal bound 7,024 => old conservative provision 25,192 >16,384 remains HOLD; per-entry v4 stack and admitted profile proof separate. No change to existing original and v1–v3 profiles, actual kernel caller, production or whole Linux qualification.
+
+Reproduce `tests/linux_ordinary_combined_scalar_alternate_v4_run.py` using prior held output, original math pack, exact v4 alternate pack and static receipt, original closure and fresh output. Evidence `docs/evidence/native-linux-ordinary-combined-scalar-alternate-v4-20261224.json`.
