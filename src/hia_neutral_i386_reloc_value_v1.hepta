@@ -1,0 +1,50 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_i386_reloc_value_v1)
+fn native_hia_neutral_i386_reloc_value_v1(kind:u64,s:u64,a:u64,p:u64,out:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(kind:u64,s:u64,a:u64,p:u64,out:mutbuf)
+  two:u64 = const() {"value":2}
+  max:u64 = const() {"value":4294967296}
+  four:usize = const() {"value":4}
+  ol:usize = buffer.len(out)
+  k:bool = compare.lt(kind,two)
+  cs:bool = compare.lt(s,max)
+  ca:bool = compare.lt(a,max)
+  cp:bool = compare.lt(p,max)
+  co:bool = compare.eq(ol,four)
+  x:bool = bool.and(k,cs)
+  y:bool = bool.and(ca,cp)
+  z:bool = bool.and(x,y)
+  ok:bool = bool.and(z,co)
+  branch ok compute(kind,s,a,p,out) bad()
+block compute(ck:u64,cs64:u64,ca64:u64,cp64:u64,cout:mutbuf)
+  su:u32 = int.cast(cs64) {"mode":"wrap"}
+  au:u32 = int.cast(ca64) {"mode":"wrap"}
+  pu:u32 = int.cast(cp64) {"mode":"wrap"}
+  sum:u32 = int.add.wrap(su,au)
+  diff:u32 = int.sub.wrap(sum,pu)
+  one:u64 = const() {"value":1}
+  pc:bool = compare.eq(ck,one)
+  branch pc begin(cout,diff) begin(cout,sum)
+block begin(bo:mutbuf,bv:u32)
+  z0:u64 = const() {"value":0}
+  wide:u64 = int.cast(bv) {"mode":"wrap"}
+  jump write(bo,wide,z0)
+block write(wo:mutbuf,wv:u64,wi:u64)
+  w1:u64 = const() {"value":1}
+  w4:u64 = const() {"value":4}
+  w8:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(wi,w8)
+  raw:u64 = int.shr.checked(wv,shift)
+  byte:u8 = int.cast(raw) {"mode":"wrap"}
+  idx:usize = int.cast(wi) {"mode":"wrap"}
+  _ = buffer.store(wo,idx,byte)
+  next:u64 = int.add.wrap(wi,w1)
+  more:bool = compare.lt(next,w4)
+  branch more write(wo,wv,next) done()
+block done()
+  result:u64 = const() {"value":4}
+  ret(result)
+block bad()
+  err:u64 = const() {"value":9223372036854775808}
+  ret(err)
+end
