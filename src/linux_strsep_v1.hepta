@@ -1,0 +1,53 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strsep_v1)
+import native_linux_strpbrk_v1(readbuf,readbuf) -> (u64) effects(read,trap)
+fn native_linux_strsep_v1(buffer:mutbuf,delimiter:readbuf,cursor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(buffer:mutbuf,delimiter:readbuf,cursor:u64)
+  null_cursor:u64 = const() {"value":4294967295}
+  empty:bool = compare.eq(cursor,null_cursor)
+  branch empty no_token() extent(buffer,delimiter,cursor)
+block extent(e_buffer:mutbuf,e_delimiter:readbuf,e_cursor:u64)
+  e_raw_size:usize = buffer.len(e_buffer)
+  e_size:u64 = int.cast(e_raw_size) {"mode":"wrap"}
+  e_cap:u64 = const() {"value":65536}
+  e_size_ok:bool = compare.le(e_size,e_cap)
+  e_inside:bool = compare.lt(e_cursor,e_size)
+  e_valid:bool = bool.and(e_size_ok,e_inside)
+  branch e_valid find(e_buffer,e_delimiter,e_cursor,e_size) invalid()
+block find(f_buffer:mutbuf,f_delimiter:readbuf,f_cursor:u64,f_size:u64)
+  f_remaining:u64 = int.sub.wrap(f_size,f_cursor)
+  f_offset:usize = int.cast(f_cursor) {"mode":"wrap"}
+  f_count:usize = int.cast(f_remaining) {"mode":"wrap"}
+  f_view:readbuf = borrow.read_range(f_buffer,f_offset,f_count)
+  f_match:u64 = call(f_view,f_delimiter) {"function":"native_linux_strpbrk_v1"}
+  _ = loan.end(f_view)
+  f_bad:u64 = const() {"value":9223372036854775808}
+  f_valid:bool = compare.ne(f_match,f_bad)
+  branch f_valid found_check(f_buffer,f_cursor,f_match) invalid()
+block found_check(fc_buffer:mutbuf,fc_cursor:u64,fc_match:u64)
+  fc_missing:u64 = const() {"value":18446744073709551615}
+  fc_found:bool = compare.ne(fc_match,fc_missing)
+  branch fc_found split(fc_buffer,fc_cursor,fc_match) final_token(fc_cursor)
+block split(sp_buffer:mutbuf,sp_cursor:u64,sp_match:u64)
+  sp_absolute:u64 = int.add.wrap(sp_cursor,sp_match)
+  sp_address:usize = int.cast(sp_absolute) {"mode":"wrap"}
+  sp_zero:u8 = const() {"value":0}
+  _ = buffer.store(sp_buffer,sp_address,sp_zero)
+  sp_one:u64 = const() {"value":1}
+  sp_next:u64 = int.add.wrap(sp_absolute,sp_one)
+  jump pack(sp_cursor,sp_next)
+block final_token(ft_cursor:u64)
+  ft_null:u64 = const() {"value":4294967295}
+  jump pack(ft_cursor,ft_null)
+block pack(pk_token:u64,pk_next:u64)
+  pk_shift:u64 = const() {"value":32}
+  pk_upper:u64 = int.shl.checked(pk_next,pk_shift)
+  pk_result:u64 = bit.or(pk_token,pk_upper)
+  ret(pk_result)
+block no_token()
+  nt_result:u64 = const() {"value":18446744073709551615}
+  ret(nt_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
