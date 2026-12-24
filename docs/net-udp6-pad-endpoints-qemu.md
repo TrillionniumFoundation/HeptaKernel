@@ -1,0 +1,15 @@
+# Actual QEMU mixed direct/strict atomic/padding-only UDP endpoint receive
+
+This opt-in emulated e1000 RX gate uses [bounded pad-only endpoint owner](net-udp6-pad-endpoints.md), retaining prior exact direct/atomic endpoint and staged FIFO ownership. Derives a test-only observer from existing mixed atomic endpoint fixture. For successful datagram independently observes direct/Fragment/HBH/Destination header position, requires immediate permitted one-pad/two-pad layout and hdrlen0, validates actual copied source/destination ports and payload bytes against RX DMA at dynamic physical offset62/70/78 before original RX recycle. Delayed take compares actual consumer output byte-for-byte against old independent FIFO slot snapshot, not current DMA. Other endpoint, rejected owner output, guards, queue epoch and full table CRC checked. All original RX descriptor checks, release and double-release refusal unchanged. No external network, no TX.
+
+```
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test_net_udp6_pad_endpoints_qemu.py --core /path/to/qualified/core --kernel /path/to/qualified/kernel --linux-source /path/to/exact/linux --qemu /path/to/qualified/qemu
+```
+
+Actual Dot QEMU10.0.13 pc TCG: 160 complete incoming Ethernet frames, ten RX-ring turns; hold A across two ring reuse turns while B takes, then drain and native unbind/rebind A; old token/port and busy/duplicate reject.
+- 20 direct, 19 strict atomic, 13 single-pad (including 7 actual 1518-byte maximum admitted frames), 15 two-pad (including 9 actual 1518-byte maximum frames) valid publications; 67 actual FIFO takes, both final drained. 17 full / 51 unknown or old port / 25 malformed or disallowed profile / 93 empty / 58 insufficient capacity / 320 stale turn controls. Three binds, one unbind, two duplicate, busy-unbind, stale old bind and stale old-binding take.
+- Host independently compares actual receive/take results, chosen endpoint, taken data CRC, whole table CRC and all four FIFO epochs to exact Linux TLV(max_count0) and skip/find compiled C + independent UDP pseudo-header checksum + dual FIFO reference. Actual DMA length/status/CRC and output guards checked; original RX release retained. Eighteen complete native HIA text spans in final executed guest match compiler objects. Two real received-descriptor EOP/error controls independently refuse before dispatch, all guest exit33 and zero TX.
+- Guest SHA256 `d8011b16978c24eef0f6b37acbfd3c1b02f9a2cd22f714a6517d783eb44a1273`; serial SHA256 `6298a311c214e861ab0d87c9bf6f5a195fb419e653f706bb221dfdf826d69923`; derived observer SHA256 `44053147ec20d1dcc55e3503fecc761be008ba33d6bc854fbe0a885d50e08415`.
+- EOP control image SHA256 `fb146862384299039e7f8f3aa8d28e7c0600de39c845688d0fd37e34f0fdadfd`; error control image SHA256 `049181cfa3fc069d1801e879375933ce58d8d2766f80537dd5969d7896cc70e9`.
+
+Only bounded padding profile accepted, not general IPv6 options/ordering/unknown-option processing, nonlinear skb, fragment reassembly, physical NIC or hardware FCS, production socket or route. No default path mutation.
