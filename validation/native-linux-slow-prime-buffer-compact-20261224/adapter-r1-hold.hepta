@@ -1,0 +1,93 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_slow_prime_values_v1)
+import native_linux_slow_is_prime_number_v1(u64) -> (bool) effects(trap)
+import native_linux_slow_next_prime_number_v1(u64) -> (u64) effects(trap)
+fn native_linux_slow_prime_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  sizei:usize = const() {"value":16}
+  sizeo:usize = const() {"value":8}
+  iok:bool = compare.eq(il,sizei)
+  ook:bool = compare.eq(ol,sizeo)
+  both:bool = bool.and(iok,ook)
+  branch both parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  kind:u64 = call(pi,o0) {"function":"prime_read"}
+  x:u64 = call(pi,o8) {"function":"prime_read"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.le(kind,one)
+  branch valid invoke(po,kind,x) invalid()
+block invoke(io:mutbuf,ik:u64,ix:u64)
+  val:u64 = call(ik,ix) {"function":"prime_calculate"}
+  stored:u32 = call(io,val) {"function":"prime_write"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn prime_calculate(kind:u64,x:u64) -> (u64) effects(trap) entry(start)
+block start(kind:u64,x:u64)
+  zero:u64 = const() {"value":0}
+  predicate:bool = compare.eq(kind,zero)
+  branch predicate primal(x) next(x)
+block primal(px:u64)
+  b:bool = call(px) {"function":"native_linux_slow_is_prime_number_v1"}
+  one:u64 = const() {"value":1}
+  none:u64 = const() {"value":0}
+  branch b done(one) done(none)
+block next(nx:u64)
+  result:u64 = call(nx) {"function":"native_linux_slow_next_prime_number_v1"}
+  ret(result)
+block done(v:u64)
+  ret(v)
+end
+fn prime_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn prime_write(output:mutbuf,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,value,first)
+block loop(l_output:mutbuf,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_value:u64,b_index:u64)
+  address:usize = int.cast(b_index) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
