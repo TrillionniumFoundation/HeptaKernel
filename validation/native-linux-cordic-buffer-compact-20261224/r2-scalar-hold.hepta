@@ -1,0 +1,161 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_cordic_iq_packed_v1)
+fn native_linux_cordic_iq_packed_v1(theta:i32) -> (u64) effects(trap) entry(start)
+block start(theta:i32)
+  packed:i64 = call(theta) {"function":"cordic_prepare"}
+  mask:i64 = const() {"value":-2}
+  fixed:i64 = bit.and(packed,mask)
+  one:i64 = const() {"value":1}
+  flags:i64 = bit.and(packed,one)
+  flip:bool = compare.eq(flags,one)
+  minus:i64 = const() {"value":-1}
+  sign:i64 = select(flip,minus,one)
+  result:u64 = call(fixed,sign) {"function":"cordic_rotate"}
+  ret(result)
+end
+fn cordic_prepare(theta:i32) -> (i64) effects(trap) entry(start)
+block start(theta:i32)
+  low:i16 = int.cast(theta) {"mode":"wrap"}
+  deg:i64 = int.cast(low) {"mode":"wrap"}
+  zero:i64 = const() {"value":0}
+  neg:bool = compare.lt(deg,zero)
+  pos180:i64 = const() {"value":180}
+  neg180:i64 = const() {"value":-180}
+  offset:i64 = select(neg,neg180,pos180)
+  added:i64 = int.add.wrap(deg,offset)
+  pre16:i16 = int.cast(added) {"mode":"wrap"}
+  pre:i64 = int.cast(pre16) {"mode":"wrap"}
+  full:i64 = const() {"value":360}
+  quot:i64 = int.div.checked(pre,full)
+  prod:i64 = int.mul.wrap(quot,full)
+  rem:i64 = int.sub.wrap(pre,prod)
+  norm:i64 = int.sub.wrap(rem,offset)
+  hi:i64 = const() {"value":90}
+  lo:i64 = const() {"value":-90}
+  upper:bool = compare.lt(hi,norm)
+  lower:bool = compare.lt(norm,lo)
+  outer:bool = bool.or(upper,lower)
+  ud:i64 = int.sub.wrap(norm,pos180)
+  ld:i64 = int.add.wrap(norm,pos180)
+  lower_adjust:i64 = select(lower,ld,norm)
+  adjusted:i64 = select(upper,ud,lower_adjust)
+  scale:i64 = const() {"value":65536}
+  fixed:i64 = int.mul.wrap(adjusted,scale)
+  one:i64 = const() {"value":1}
+  flag:i64 = select(outer,one,zero)
+  packed:i64 = bit.or(fixed,flag)
+  ret(packed)
+end
+fn cordic_rotate(theta:i64,sign:i64) -> (u64) effects(trap) entry(start)
+block start(theta:i64,sign:i64)
+  initial:i64 = const() {"value":39797}
+  zero:i64 = const() {"value":0}
+  jump loop(theta,sign,zero,initial,zero,zero)
+block loop(tt:i64,ts:i64,iter:i64,ii:i64,iq:i64,angle:i64)
+  bound:i64 = const() {"value":18}
+  more:bool = compare.lt(iter,bound)
+  branch more calculate(tt,ts,iter,ii,iq,angle) pack(ts,ii,iq)
+block calculate(xt:i64,xs:i64,xi:i64,xx:i64,xy:i64,xa:i64)
+  stepangle:i64 = call(xi) {"function":"cordic_atan"}
+  shiftx:i64 = int.shr.checked(xx,xi)
+  shifty:i64 = int.shr.checked(xy,xi)
+  positive_dir:bool = compare.lt(xa,xt)
+  xone:i64 = const() {"value":1}
+  nextiter:i64 = int.add.wrap(xi,xone)
+  z:i64 = const() {"value":0}
+  nx:i64 = int.sub.wrap(z,shiftx)
+  ny:i64 = int.sub.wrap(z,shifty)
+  na:i64 = int.sub.wrap(z,stepangle)
+  dx:i64 = select(positive_dir,ny,shifty)
+  dy:i64 = select(positive_dir,shiftx,nx)
+  da:i64 = select(positive_dir,stepangle,na)
+  newi:i64 = int.add.wrap(xx,dx)
+  newq:i64 = int.add.wrap(xy,dy)
+  newa:i64 = int.add.wrap(xa,da)
+  jump loop(xt,xs,nextiter,newi,newq,newa)
+block pack(pk_s:i64,pk_i:i64,pk_q:i64)
+  signed_i:i64 = int.mul.wrap(pk_s,pk_i)
+  signed_q:i64 = int.mul.wrap(pk_s,pk_q)
+  iw:u64 = int.cast(signed_i) {"mode":"wrap"}
+  qw:u64 = int.cast(signed_q) {"mode":"wrap"}
+  mask:u64 = const() {"value":4294967295}
+  low:u64 = bit.and(iw,mask)
+  thirtytwo:u64 = const() {"value":32}
+  upper_bits:u64 = int.shl.checked(qw,thirtytwo)
+  result:u64 = bit.or(low,upper_bits)
+  ret(result)
+end
+fn cordic_atan(iter:i64) -> (i64) effects(trap) entry(start)
+block start(iter:i64)
+  jump t_0_9(iter)
+block t_0_9(a_0_9:i64)
+  k_0_9:i64 = const() {"value":8}
+  b_0_9:bool = compare.lt(a_0_9,k_0_9)
+  branch b_0_9 t_0_4(a_0_9) t_4_9(a_0_9)
+block t_0_4(a_0_4:i64)
+  k_0_4:i64 = const() {"value":4}
+  b_0_4:bool = compare.lt(a_0_4,k_0_4)
+  branch b_0_4 t_0_2(a_0_4) t_2_4(a_0_4)
+block t_0_2(a_0_2:i64)
+  k_0_2:i64 = const() {"value":2}
+  b_0_2:bool = compare.lt(a_0_2,k_0_2)
+  branch b_0_2 t_0_1(a_0_2) t_1_2(a_0_2)
+block t_0_1(a_0_1:i64)
+  v_0_1:u64 = const() {"value":7302147801088}
+  jump unpack(a_0_1,v_0_1)
+block t_1_2(a_1_2:i64)
+  v_1_2:u64 = const() {"value":1958510201159}
+  jump unpack(a_1_2,v_1_2)
+block t_2_4(a_2_4:i64)
+  k_2_4:i64 = const() {"value":6}
+  b_2_4:bool = compare.lt(a_2_4,k_2_4)
+  branch b_2_4 t_2_3(a_2_4) t_3_4(a_2_4)
+block t_2_3(a_2_3:i64)
+  v_2_3:u64 = const() {"value":492008870795}
+  jump unpack(a_2_3,v_2_3)
+block t_3_4(a_3_4:i64)
+  v_3_4:u64 = const() {"value":123039966506}
+  jump unpack(a_3_4,v_3_4)
+block t_4_9(a_4_9:i64)
+  k_4_9:i64 = const() {"value":12}
+  b_4_9:bool = compare.lt(a_4_9,k_4_9)
+  branch b_4_9 t_4_6(a_4_9) t_6_9(a_4_9)
+block t_4_6(a_4_6:i64)
+  k_4_6:i64 = const() {"value":10}
+  b_4_6:bool = compare.lt(a_4_6,k_4_6)
+  branch b_4_6 t_4_5(a_4_6) t_5_6(a_4_6)
+block t_4_5(a_4_5:i64)
+  v_4_5:u64 = const() {"value":30761040204}
+  jump unpack(a_4_5,v_4_5)
+block t_5_6(a_5_6:i64)
+  v_5_6:u64 = const() {"value":7688162899}
+  jump unpack(a_5_6,v_5_6)
+block t_6_9(a_6_9:i64)
+  k_6_9:i64 = const() {"value":14}
+  b_6_9:bool = compare.lt(a_6_9,k_6_9)
+  branch b_6_9 t_6_7(a_6_9) t_7_9(a_6_9)
+block t_6_7(a_6_7:i64)
+  v_6_7:u64 = const() {"value":1920992149}
+  jump unpack(a_6_7,v_6_7)
+block t_7_9(a_7_9:i64)
+  k_7_9:i64 = const() {"value":16}
+  b_7_9:bool = compare.lt(a_7_9,k_7_9)
+  branch b_7_9 t_7_8(a_7_9) t_8_9(a_7_9)
+block t_7_8(a_7_8:i64)
+  v_7_8:u64 = const() {"value":482345189}
+  jump unpack(a_7_8,v_7_8)
+block t_8_9(a_8_9:i64)
+  v_8_9:u64 = const() {"value":121634873}
+  jump unpack(a_8_9,v_8_9)
+block unpack(ui:i64,up:u64)
+  raw:u64 = int.cast(ui) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  lane:u64 = bit.and(raw,one)
+  w:u64 = const() {"value":22}
+  shift:u64 = int.mul.wrap(lane,w)
+  v:u64 = int.shr.checked(up,shift)
+  mask:u64 = const() {"value":4194303}
+  low:u64 = bit.and(v,mask)
+  r:i64 = int.cast(low) {"mode":"wrap"}
+  ret(r)
+end
