@@ -1,0 +1,9 @@
+# Original copied linear-range numerical test bodies on external admitted ABI
+
+This separate opt-in replay uses the exact four original public linear-range numerical test bodies, exact original C array loops and prior host fixture from the independently qualified standalone linear receipt. It imports the four already-admitted scalar/count functions from the unchanged external alternate math/extension pair, and compiles against the checked 247-scalar C header. The real array iteration remains original C host composition; this is not native arbitrary arrays or stock KUnit, and does not access any real device, driver or register.
+
+Run `python3 -B tests/linux_ordinary_admitted_linear_kunit_v1_run.py --alternate-output <qualified-four-pair-output> --output <fresh-output>`. The runner checks the original source blobs, fixture/body/array hashes, three prior receipt pins, admitted header and all four exact provider pairs before staging. It does not rebuild or replace the previous three-object standalone graph.
+
+Actual local: original C O0/O2/UBSan each 28 API calls, 69 assertions (84 total calls); each of four external pair combinations at O0/O2/host-UBSan has four actual undefined native C symbols and four JUMP_SLOT relocations, 69 assertions and 32 native calls (9 get, 15 low, 7 high, 1 count). All 15 profiles reproduce the exact original transcript SHA-256 `4e7cac6b981850969c50076c5aefcc50011a462d904110f053f1404c1aa84730`; 384 native calls total and zero mismatches. An altered original expected count actually fails one assertion. Host UBSan does not instrument HIA. The earlier guarded-thread stack result for the 247-profile remains separate; this replay is not a new stack qualification of the original test wrapper. The full 290 conservative gate, whole Linux, production and actual kernel KUnit execution are not claimed.
+
+Evidence: `docs/evidence/native-linux-ordinary-admitted-linear-kunit-v1-20261224.json`.
