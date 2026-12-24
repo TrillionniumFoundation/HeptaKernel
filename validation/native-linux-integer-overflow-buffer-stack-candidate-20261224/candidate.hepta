@@ -1,0 +1,251 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_integer_overflow_values_v1)
+import native_linux_check_add_u64_flag_v1(u64,u64) -> (bool) effects()
+import native_linux_check_sub_u64_flag_v1(u64,u64) -> (bool) effects()
+import native_linux_check_add_i64_flag_v1(i64,i64) -> (bool) effects()
+import native_linux_check_sub_i64_flag_v1(i64,i64) -> (bool) effects()
+fn native_linux_integer_overflow_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":24}
+  wanto:usize = const() {"value":16}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  both:bool = bool.and(iok,ook)
+  branch both parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  mode:u64 = call(pi,p0) {"function":"ov_read"}
+  a:u64 = call(pi,p8) {"function":"ov_read"}
+  b:u64 = call(pi,p16) {"function":"ov_read"}
+  max:u64 = const() {"value":10}
+  good:bool = compare.le(mode,max)
+  branch good dispatch(po,mode,a,b) invalid()
+block dispatch(do:mutbuf,dk:u64,da:u64,db:u64)
+  three:u64 = const() {"value":3}
+  two:u64 = const() {"value":2}
+  op:u64 = bit.and(dk,three)
+  mul:bool = compare.eq(op,two)
+  branch mul mulflag(do,dk,da,db) other(do,dk,da,db,op)
+block mulflag(mo:mutbuf,mk:u64,ma:u64,mb:u64)
+  six:u64 = const() {"value":6}
+  signed:bool = compare.eq(mk,six)
+  mf:bool = call(ma,mb,signed) {"function":"ov_mul_over"}
+  jump finish(mo,mk,ma,mb,mf)
+block other(oo:mutbuf,ok:u64,oa:u64,ob:u64,op2:u64)
+  three2:u64 = const() {"value":3}
+  isshift:bool = compare.eq(op2,three2)
+  branch isshift shiftflag(oo,ok,oa,ob) addsub(oo,ok,oa,ob)
+block shiftflag(so:mutbuf,sk:u64,sa:u64,sb:u64)
+  seven:u64 = const() {"value":7}
+  ssg:bool = compare.eq(sk,seven)
+  sf:bool = call(sa,sb,ssg) {"function":"ov_shl_over"}
+  jump finish(so,sk,sa,sb,sf)
+block addsub(ao:mutbuf,ak:u64,aa:u64,ab:u64)
+  af:bool = call(ak,aa,ab) {"function":"ov_flag"}
+  jump finish(ao,ak,aa,ab,af)
+block finish(fo:mutbuf,fk:u64,fa:u64,fb:u64,flag:bool)
+  value:u64 = call(fk,fa,fb,flag) {"function":"ov_value"}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  branch flag write(fo,value,one) write(fo,value,zero)
+block write(out:mutbuf,outval:u64,outflag:u64)
+  o0:u64 = const() {"value":0}
+  o8:u64 = const() {"value":8}
+  w0:u32 = call(out,o0,outval) {"function":"ov_write"}
+  w1:u32 = call(out,o8,outflag) {"function":"ov_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn ov_flag(k:u64,a:u64,b:u64) -> (bool) effects(trap) entry(start)
+block start(k:u64,a:u64,b:u64)
+  nine:u64 = const() {"value":9}
+  sizesub:bool = compare.eq(k,nine)
+  branch sizesub size_sub(a,b) typed(k,a,b)
+block size_sub(zsa:u64,zsb:u64)
+  sentinel:u64 = const() {"value":18446744073709551615}
+  maxa:bool = compare.eq(zsa,sentinel)
+  maxb:bool = compare.eq(zsb,sentinel)
+  maxany:bool = bool.or(maxa,maxb)
+  subflag:bool = call(zsa,zsb) {"function":"native_linux_check_sub_u64_flag_v1"}
+  sat:bool = bool.or(maxany,subflag)
+  ret(sat)
+block typed(tk:u64,ta:u64,tb:u64)
+  one:u64 = const() {"value":1}
+  op:u64 = bit.and(tk,one)
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  lo:bool = compare.le(four,tk)
+  hi:bool = compare.le(tk,five)
+  signed:bool = bool.and(lo,hi)
+  branch signed signedflag(op,ta,tb) unsignedflag(op,ta,tb)
+block signedflag(sk:u64,sa:u64,sb:u64)
+  a_i:i64 = int.cast(sa) {"mode":"wrap"}
+  b_i:i64 = int.cast(sb) {"mode":"wrap"}
+  z:u64 = const() {"value":0}
+  add:bool = compare.eq(sk,z)
+  branch add sadd(a_i,b_i) ssub(a_i,b_i)
+block sadd(saa:i64,sab:i64)
+  saf:bool = call(saa,sab) {"function":"native_linux_check_add_i64_flag_v1"}
+  ret(saf)
+block ssub(sba:i64,sbb:i64)
+  sbf:bool = call(sba,sbb) {"function":"native_linux_check_sub_i64_flag_v1"}
+  ret(sbf)
+block unsignedflag(uk:u64,ua:u64,ub:u64)
+  zu:u64 = const() {"value":0}
+  uadd:bool = compare.eq(uk,zu)
+  branch uadd add_u(ua,ub) sub_u(ua,ub)
+block add_u(aa:u64,ab:u64)
+  af:bool = call(aa,ab) {"function":"native_linux_check_add_u64_flag_v1"}
+  ret(af)
+block sub_u(ba:u64,bb:u64)
+  bf:bool = call(ba,bb) {"function":"native_linux_check_sub_u64_flag_v1"}
+  ret(bf)
+end
+fn ov_mul_over(a:u64,b:u64,sg:bool) -> (bool) effects(trap) entry(start)
+block start(a:u64,b:u64,sg:bool)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(b,z)
+  branch empty no() route(a,b,sg)
+block no()
+  f:bool = const() {"value":false}
+  ret(f)
+block route(ra:u64,rb:u64,rs:bool)
+  branch rs signed(ra,rb) unsigned(ra,rb)
+block unsigned(ua:u64,ub:u64)
+  lim:u64 = const() {"value":18446744073709551615}
+  jump divide(ua,ub,lim)
+block signed(sa:u64,sb:u64)
+  ai:i64 = int.cast(sa) {"mode":"wrap"}
+  bi:i64 = int.cast(sb) {"mode":"wrap"}
+  shift:i64 = const() {"value":63}
+  amask:i64 = int.shr.checked(ai,shift)
+  bmask:i64 = int.shr.checked(bi,shift)
+  am:u64 = int.cast(amask) {"mode":"wrap"}
+  bm:u64 = int.cast(bmask) {"mode":"wrap"}
+  xa:u64 = bit.xor(sa,am)
+  xb:u64 = bit.xor(sb,bm)
+  maga:u64 = int.sub.wrap(xa,am)
+  magb:u64 = int.sub.wrap(xb,bm)
+  negmask:u64 = bit.xor(am,bm)
+  one:u64 = const() {"value":1}
+  sign:u64 = bit.and(negmask,one)
+  pos:u64 = const() {"value":9223372036854775807}
+  limit:u64 = int.add.wrap(pos,sign)
+  jump divide(maga,magb,limit)
+block divide(da:u64,db:u64,dl:u64)
+  q:u64 = int.div.checked(dl,db)
+  over:bool = compare.lt(q,da)
+  ret(over)
+end
+fn ov_shl_over(a:u64,b:u64,sg:bool) -> (bool) effects(trap) entry(start)
+block start(a:u64,b:u64,sg:bool)
+  width:u64 = const() {"value":64}
+  good:bool = compare.lt(b,width)
+  branch good bound(a,b,sg) invalid()
+block invalid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block bound(ba:u64,bb:u64,bs:bool)
+  maxu:u64 = const() {"value":18446744073709551615}
+  maxi:u64 = const() {"value":9223372036854775807}
+  branch bs calc(ba,bb,maxi) calc(ba,bb,maxu)
+block calc(ca:u64,cb:u64,cm:u64)
+  limit:u64 = int.shr.checked(cm,cb)
+  over:bool = compare.lt(limit,ca)
+  ret(over)
+end
+fn ov_value(k:u64,a:u64,b:u64,f:bool) -> (u64) effects(trap) entry(start)
+block start(k:u64,a:u64,b:u64,f:bool)
+  eight:u64 = const() {"value":8}
+  size:bool = compare.le(eight,k)
+  saturated:bool = bool.and(size,f)
+  branch saturated max() compute(k,a,b)
+block max()
+  maxval:u64 = const() {"value":18446744073709551615}
+  ret(maxval)
+block compute(ck:u64,ca:u64,cb:u64)
+  three:u64 = const() {"value":3}
+  op:u64 = bit.and(ck,three)
+  z:u64 = const() {"value":0}
+  add:bool = compare.eq(op,z)
+  branch add addval(ca,cb) other(op,ca,cb)
+block addval(aa:u64,ab:u64)
+  av:u64 = int.add.wrap(aa,ab)
+  ret(av)
+block other(ok:u64,oa:u64,ob:u64)
+  one:u64 = const() {"value":1}
+  sub:bool = compare.eq(ok,one)
+  branch sub subval(oa,ob) last(ok,oa,ob)
+block subval(sa:u64,sb:u64)
+  sv:u64 = int.sub.wrap(sa,sb)
+  ret(sv)
+block last(lk:u64,la:u64,lb:u64)
+  two:u64 = const() {"value":2}
+  mul:bool = compare.eq(lk,two)
+  branch mul mulval(la,lb) shlval(la,lb)
+block mulval(ma:u64,mb:u64)
+  mv:u64 = int.mul.wrap(ma,mb)
+  ret(mv)
+block shlval(ha:u64,hb:u64)
+  width:u64 = const() {"value":64}
+  good:bool = compare.lt(hb,width)
+  branch good shift(ha,hb) stored(ha)
+block shift(shsa:u64,shsb:u64)
+  ev:u64 = int.shl.checked(shsa,shsb)
+  ret(ev)
+block stored(st:u64)
+  ret(st)
+end
+fn ov_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn ov_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
