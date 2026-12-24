@@ -1,0 +1,3 @@
+# Ordinary Mac Inuit, Romanian, Turkish fixed byte maps
+
+Three final distinct Mac pinned stateless fixed mapping profiles; six supplied-value exports each, sparse reverse pages 7/9/9. Exact source tree locks, actual typed LE16, original C reference and full guards, compiled wrong packed-table control. Each exhaustively verifies 135,946 valid / 407,838 original-C comparisons over every Unicode16 and byte pair; total 407,838 valid / 1,223,514 original C. Original homogeneous Mac case table semantics are preserved; equal oversized supplied views tested only as adapter refusal, never original C invalid read. All nonzero forward mappings roundtrip. No actual macOS/kernel filesystem, registration or loading, no production replacement. Full Linux HOLD.
