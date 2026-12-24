@@ -1,0 +1,46 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_skip_atoi_values_v1)
+import native_linux_isdigit_v1(u64) -> (u64) effects()
+fn native_linux_printf_skip_atoi_values_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  size0:usize = buffer.len(input)
+  size:u64 = int.cast(size0) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  zero:u64 = const() {"value":0}
+  bounded:bool = compare.le(size,cap)
+  branch bounded scan(input,size,zero,zero) invalid()
+block scan(si:readbuf,ss:u64,sx:u64,sv:u64)
+  more:bool = compare.lt(sx,ss)
+  branch more step(si,ss,sx,sv) invalid()
+block step(ti:readbuf,ts:u64,tx:u64,tv:u64)
+  addr:usize = int.cast(tx) {"mode":"wrap"}
+  raw:u8 = buffer.load(ti,addr)
+  byte:u64 = int.cast(raw) {"mode":"wrap"}
+  digit:u64 = call(byte) {"function":"native_linux_isdigit_v1"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(digit,one)
+  branch accepted accumulate(ti,ts,tx,tv,byte) finish(tx,tv)
+block accumulate(ai:readbuf,as:u64,ax:u64,av:u64,ab:u64)
+  ten:u64 = const() {"value":10}
+  ascii0:u64 = const() {"value":48}
+  mask:u64 = const() {"value":4294967295}
+  one_a:u64 = const() {"value":1}
+  digit_a:u64 = int.sub.wrap(ab,ascii0)
+  product:u64 = int.mul.wrap(av,ten)
+  sum:u64 = int.add.wrap(product,digit_a)
+  nextv:u64 = bit.and(sum,mask)
+  nextx:u64 = int.add.wrap(ax,one_a)
+  jump scan(ai,as,nextx,nextv)
+block finish(fx:u64,fv:u64)
+  zero_f:u64 = const() {"value":0}
+  none:bool = compare.eq(fx,zero_f)
+  branch none invalid() pack(fx,fv)
+block pack(px:u64,pv:u64)
+  shift:u64 = const() {"value":32}
+  high:u64 = int.shl.checked(px,shift)
+  result:u64 = bit.or(high,pv)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
