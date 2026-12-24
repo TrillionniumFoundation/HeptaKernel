@@ -1,0 +1,37 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_sector_bytes_display_value_v1,native_linux_blk_sector_kb_display_value_v1,native_linux_blk_page_kb_display_value_v1)
+fn native_linux_blk_sector_bytes_display_value_v1(sectors:u32) -> (u64) effects(trap) entry(start)
+block start(sectors:u32)
+  wide:u64 = int.cast(sectors) {"mode":"wrap"}
+  shift:u64 = const() {"value":9}
+  result:u64 = int.shl.checked(wide,shift)
+  ret(result)
+end
+fn native_linux_blk_sector_kb_display_value_v1(sectors:u32) -> (u64) effects(trap) entry(start)
+block start(sectors:u32)
+  wide:u64 = int.cast(sectors) {"mode":"wrap"}
+  shift:u64 = const() {"value":1}
+  result:u64 = int.shr.checked(wide,shift)
+  ret(result)
+end
+fn native_linux_blk_page_kb_display_value_v1(pages:u64,profile:u32) -> (u64) effects(trap) entry(start)
+block start(pages:u64,profile:u32)
+  twelve:u32 = const() {"value":12}
+  fourteen:u32 = const() {"value":14}
+  sixteen:u32 = const() {"value":16}
+  a:bool = compare.eq(profile,twelve)
+  b:bool = compare.eq(profile,fourteen)
+  c:bool = compare.eq(profile,sixteen)
+  ab:bool = bool.or(a,b)
+  valid:bool = bool.or(ab,c)
+  branch valid calculate(pages,profile) invalid()
+block calculate(cp:u64,cf:u32)
+  wide:u64 = int.cast(cf) {"mode":"wrap"}
+  ten:u64 = const() {"value":10}
+  shift:u64 = int.sub.wrap(wide,ten)
+  result:u64 = int.shl.checked(cp,shift)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551615}
+  ret(err)
+end
