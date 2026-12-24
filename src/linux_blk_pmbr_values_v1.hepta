@@ -1,0 +1,181 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_pmbr_values_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_blk_pmbr_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":536}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  z:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  sectors:u64 = call(pi,z) {"function":"pm_read"}
+  logical:u64 = call(pi,p8) {"function":"pm_read"}
+  present:u64 = call(pi,p16) {"function":"pm_read"}
+  max_sector:u64 = const() {"value":18014398509481983}
+  max32:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  sok:bool = compare.le(sectors,max_sector)
+  lwide:bool = compare.le(logical,max32)
+  lnz:bool = compare.ne(logical,z)
+  pok:bool = compare.le(present,one)
+  q0:bool = bool.and(sok,lwide)
+  q1:bool = bool.and(lnz,pok)
+  good:bool = bool.and(q0,q1)
+  branch good evaluate(pi,po,sectors,logical,present) invalid()
+block evaluate(ei:readbuf,eo:mutbuf,es:u64,el:u64,ep:u64)
+  nine:u64 = const() {"value":9}
+  one0:u64 = const() {"value":1}
+  bytes:u64 = int.shl.checked(es,nine)
+  divisor:u32 = int.cast(el) {"mode":"wrap"}
+  count:u64 = call(bytes,divisor) {"function":"native_linux_div_u64_scalar_v1"}
+  last:u64 = int.sub.wrap(count,one0)
+  classification:u64 = call(ei,ep) {"function":"pm_classify"}
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  w0:u32 = call(eo,zero,last) {"function":"pm_write"}
+  w1:u32 = call(eo,eight,classification) {"function":"pm_write"}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn pm_classify(input:readbuf,present:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,present:u64)
+  z:u64 = const() {"value":0}
+  exists:bool = compare.ne(present,z)
+  branch exists signature(input) no()
+block signature(si:readbuf)
+  offset0:usize = const() {"value":534}
+  offset1:usize = const() {"value":535}
+  lo:u8 = buffer.load(si,offset0)
+  hi:u8 = buffer.load(si,offset1)
+  low:u8 = const() {"value":85}
+  high:u8 = const() {"value":170}
+  a:bool = compare.eq(lo,low)
+  b:bool = compare.eq(hi,high)
+  good:bool = bool.and(a,b)
+  branch good begin(si) no()
+block begin(bi:readbuf)
+  first:u64 = const() {"value":0}
+  found:bool = const() {"value":false}
+  hybrid:bool = const() {"value":false}
+  jump loop(bi,first,found,hybrid)
+block loop(li:readbuf,lj:u64,lf:bool,lh:bool)
+  four:u64 = const() {"value":4}
+  more:bool = compare.lt(lj,four)
+  branch more record(li,lj,lf,lh) decide(lf,lh)
+block record(ri:readbuf,rj:u64,rf:bool,rh:bool)
+  stride:u64 = const() {"value":16}
+  base:u64 = const() {"value":474}
+  since:u64 = int.mul.wrap(rj,stride)
+  type_pos:u64 = int.add.wrap(base,since)
+  pos:usize = int.cast(type_pos) {"mode":"wrap"}
+  os:u8 = buffer.load(ri,pos)
+  ee:u8 = const() {"value":238}
+  zero:u8 = const() {"value":0}
+  protective:bool = compare.eq(os,ee)
+  not_ee:bool = compare.ne(os,ee)
+  nonzero:bool = compare.ne(os,zero)
+  hybrid_here:bool = bool.and(not_ee,nonzero)
+  new_hybrid:bool = bool.or(rh,hybrid_here)
+  delta:u64 = const() {"value":4}
+  start_pos:u64 = int.add.wrap(type_pos,delta)
+  start_lba:u64 = call(ri,start_pos) {"function":"pm_read32"}
+  one:u64 = const() {"value":1}
+  start_valid:bool = compare.eq(start_lba,one)
+  valid_protective:bool = bool.and(protective,start_valid)
+  new_found:bool = bool.or(rf,valid_protective)
+  advance:u64 = int.add.wrap(rj,one)
+  jump loop(ri,advance,new_found,new_hybrid)
+block decide(df:bool,dh:bool)
+  branch df valid_hybrid(dh) no()
+block valid_hybrid(vh:bool)
+  branch vh hybrid() protective()
+block hybrid()
+  two:u64 = const() {"value":2}
+  ret(two)
+block protective()
+  one0:u64 = const() {"value":1}
+  ret(one0)
+block no()
+  z0:u64 = const() {"value":0}
+  ret(z0)
+end
+fn pm_read32(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":4}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn pm_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn pm_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
