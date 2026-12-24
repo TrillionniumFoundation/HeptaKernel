@@ -1,0 +1,31 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_ioc_missed_ppm_value_v1,native_linux_blk_ioc_done_count_value_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_blk_ioc_missed_ppm_value_v1(met:u32,missed:u32) -> (u32) effects(trap) entry(start)
+block start(met:u32,missed:u32)
+  count:u32 = int.add.wrap(met,missed)
+  z:u32 = const() {"value":0}
+  empty:bool = compare.eq(count,z)
+  branch empty zero() fraction(count,missed)
+block zero()
+  result0:u32 = const() {"value":0}
+  ret(result0)
+block fraction(total:u32,unmet:u32)
+  d:u64 = int.cast(total) {"mode":"wrap"}
+  m:u64 = int.cast(unmet) {"mode":"wrap"}
+  scale:u64 = const() {"value":1000000}
+  one:u64 = const() {"value":1}
+  p:u64 = int.mul.wrap(m,scale)
+  add:u64 = int.add.wrap(p,d)
+  rounded:u64 = int.sub.wrap(add,one)
+  q:u64 = call(rounded,d) {"function":"native_linux_div64_u64_scalar_v1"}
+  result:u32 = int.cast(q) {"mode":"wrap"}
+  ret(result)
+end
+fn native_linux_blk_ioc_done_count_value_v1(a:u32,b:u32,c:u32,d:u32) -> (u32) effects() entry(start)
+block start(a:u32,b:u32,c:u32,d:u32)
+  met:u32 = int.add.wrap(a,b)
+  next:u32 = int.add.wrap(met,c)
+  final:u32 = int.add.wrap(next,d)
+  ret(final)
+end
