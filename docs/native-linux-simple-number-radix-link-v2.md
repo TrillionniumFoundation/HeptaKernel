@@ -1,0 +1,9 @@
+# Shared ordinary radix determination, v2
+
+This selected numeric scanner variant keeps both historical HIA export ABIs and the 4096-byte caller text limit. It replaces the local duplicate prefix and radix selection with the actual typed native_linux_parse_radix_token_v1 provider from the separately qualified pinned Linux _parse_integer_fixup_radix. Original sign handling, permissive digit scan, saturating value, end offset and guarded output behavior remain unchanged. The old scanner object and old qualification receipts remain valid historical variants; the two scanner objects must not be linked together.
+
+Actual typed ELF links 10 modules, 24 unique exports and 18 PLT32 relocations with zero remaining relocations, no dynamic dependencies and omitted-provider refusal. The ordinary direct numeric scanner, match_int/octal/hex, match_token, memparse/get_option and get_options return bytes replay against the same pinned original C and independent models with all historic result streams equal: 84,640 native calls and 253,608 original C comparisons. (Each original memparse row compares both optional pointer and no-pointer call forms.) A compiled wrong shared provider changes auto-radix 10 to 8, making all seven observations across the five actual downstream consumer modules diverge on the same digit 9, while all nine other native object bytes are unchanged.
+
+    python3 -B tests/linux_simple_number_radix_link_native_v2.py /path/to/qualified-hia-compiler /tmp/shared-radix.json
+
+This is ordinary caller-owned numeric text and does not read or act on actual startup options, permissions or device configuration. No production symbols have been replaced; full Linux rewrite acceptance remains HOLD. No new ordinary export is counted for this same-ABI selected variant. The value accumulation loop remains local until a qualified offset-aware accumulator profile is available.
