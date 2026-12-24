@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Hweight ordinary adapter R3: actual source qualification
+
+The R3 pure source suite passed all 16 methods on 44 measured and unchanged physical/functional inputs, loading four project modules. This increment publishes 12 new live adapter and fixture paths while retaining all 32 original HIA source paths. The private observer now requires an exact list for roots; the original 624 domain/property rows include all 16 new empty-dictionary/empty-string refusal observations. The complete corpus has 79,700 synthetic observations, with 96 literals and 84 refusals. No compiler, decoder, gate, native subject load/call or guest ran in these source stages.
+
+Both original jobs and all 26 durable command records are retained. Root verified the complete report pages and all three small original JSONL streams without rewriting u64 integers. The domain stream is complete inside the corrected original-page capsule; its standalone Git create returned UNKNOWN and expected-object GET returned 404, and no repeat create was issued. The 12,399,698-byte large observation stream remains pending full archival transfer. R2 history and the single-field derived-state correction remain preserved.
+
+The private runner fixture remains distinct from current shared native code. Actual native closure, build/load/call qualification, whole-system gates and full Linux completion remain open. See [the original results](../validation/native-linux-hweight-v1-native-adapter-20261223/source-r3/README.md) and [root review](../validation/native-linux-hweight-v1-native-adapter-20261223/source-r3/root-final-review.json).
+
 ## Ordinary kstrto32: actual native execution and strict saved-data verification
 
 The frozen private two-export HIA component completed all five original stages with exit 0: preparation, build, ordinary host, saved verification and strict original JSON readback. The host returned 149,360 results across 18,670 original cases and eight offsets, including 74,640 unsigned and 74,720 signed results. It compared 26,826,904 complete allocation/guard bytes using one sealed library load.

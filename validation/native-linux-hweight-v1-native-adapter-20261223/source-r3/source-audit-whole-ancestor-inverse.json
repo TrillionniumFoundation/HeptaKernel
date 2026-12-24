@@ -1,0 +1,143 @@
+{
+  "changed_whole_definitions": [
+    {
+      "current_identity": {
+        "bytes": 12079,
+        "git_blob": "7189bd01c8633840e7d92c0ccbe96dbee77b7728",
+        "sha256": "fc53cca04cd4cd6bb5351d57df23a1759b616a60ada8d0ec3c12a6f917dc6561"
+      },
+      "name": "main",
+      "parent_identity": {
+        "bytes": 11060,
+        "git_blob": "218026da96840a256c1362bd6d492d4ac42ffb1e",
+        "sha256": "631f76c439ca1c67e1ffe9c27a6c0fdc09580bc4e7d090cc0ebb4566eaa39f4f"
+      }
+    }
+  ],
+  "comparison_boundary": "Complete top-level definition including all indented blocks; text-only JavaScript comparison. No Python/project/VM execution.",
+  "current_identity": {
+    "bytes": 23091,
+    "git_blob": "d3c6ca0904dcbea074a4a7b8738cfbd5026cf263",
+    "sha256": "b0814632c6b6f6bbeffc2a2cff555b5e16c63e081a774a4a694c787322694fda"
+  },
+  "current_path": "review/adapter-source-audit.py",
+  "edits": [
+    {
+      "count": 1,
+      "label": "four original list names and explicit journal paths/counts",
+      "new": "LISTS = (\"OBSERVATIONS\", \"GOLDEN_OBSERVATIONS\", \"REFUSAL_OBSERVATIONS\", \"DOMAIN_OBSERVATIONS\")\nJSONL_NAMES = dict(zip(LISTS, (\"observations.jsonl\", \"goldens.jsonl\", \"refusals.jsonl\", \"domain.jsonl\")))\nEXPECTED_LIST_ROWS = dict(zip(LISTS, (79700, 96, 84, 608)))\nMODULE = \"test_linux_hweight_native_cases\"\n",
+      "old": "LISTS = (\"OBSERVATIONS\", \"GOLDEN_OBSERVATIONS\", \"REFUSAL_OBSERVATIONS\", \"DOMAIN_OBSERVATIONS\")\nMODULE = \"test_linux_kstrto32_native_cases\"\n",
+      "position": 394
+    },
+    {
+      "count": 1,
+      "label": "hweight report schema and no old source16 rerun",
+      "new": "    report = {\"schema\": \"heptakernel.hweight-native-adapter-controls.v1\",\n              \"status\": \"FAILED\", \"scope\": \"Independent scalar count model and adapter data/ABI controls only\",\n              \"driver_identity\": driver_identity, \"original_source16_reruns\": 0,\n",
+      "old": "    report = {\"schema\": \"heptakernel.kstrto32-native-adapter-controls.v1\",\n              \"status\": \"FAILED\", \"scope\": \"Independent integer models and adapter data/ABI controls only\",\n              \"driver_identity\": driver_identity, \"original_source22_reruns\": 0,\n",
+      "position": 13628
+    },
+    {
+      "count": 1,
+      "label": "run exactly16 reviewed adapter methods with original outcome recording",
+      "new": "                module = importlib.import_module(MODULE)\n                module.OUTPUT = output\n                suite = unittest.defaultTestLoader.loadTestsFromModule(module)\n                observed_names = sorted(n for n in vars(module.HweightNativeAdapterTests) if n.startswith(\"test_\"))\n                require(observed_names == sorted(selection[\"test_methods\"]) and suite.countTestCases() == 16,\n                        \"exact new16 scalar adapter data methods\")\n                result = unittest.TextTestRunner(stream=stderr, verbosity=2,\n                                                 resultclass=module.RecordingResult).run(suite)\n",
+      "old": "                module = importlib.import_module(MODULE)\n                suite = unittest.defaultTestLoader.loadTestsFromModule(module)\n                observed_names = sorted(n for n in vars(module.AdapterControls) if n.startswith(\"test_\"))\n                require(observed_names == sorted(selection[\"test_methods\"]) and suite.countTestCases() == 22,\n                        \"exact new 22 adapter data methods\")\n                result = unittest.TextTestRunner(stream=stderr, verbosity=2).run(suite)\n",
+      "position": 15679
+    },
+    {
+      "count": 1,
+      "label": "retain four complete journals under frozen documented names",
+      "new": "                        path = output / JSONL_NAMES[name]\n",
+      "old": "                        path = output / (name.lower() + \".jsonl\")\n",
+      "position": 17059
+    },
+    {
+      "count": 1,
+      "label": "retain scalar corpus facts without inventing eight alignments",
+      "new": "                    report[\"adapter_facts\"] = {\n                        \"corpus_rows\": len(getattr(module.HweightNativeAdapterTests, \"rows\", ())),\n                        \"planned_offsets\": list(module.adapter.PLANNED_ALIGNMENTS),\n                        \"planned_native_calls\": 79700,\n                        \"planned_root_span_bytes\": 0,\n                        \"actual_native_calls\": 0,\n                        \"text_interpreter_executions\": 0,\n                    }\n                    report[\"control_evidence\"] = getattr(module, \"EVIDENCE\", {})\n",
+      "old": "                    report[\"adapter_facts\"] = {\n                        \"corpus_rows\": len(getattr(module.AdapterControls, \"cases\", ())),\n                        \"planned_offsets\": list(module.adapter.PLANNED_ALIGNMENTS),\n                        \"planned_native_calls\": 18670 * 8,\n                        \"actual_native_calls\": 0,\n                        \"text_interpreter_executions\": 0,\n                    }\n",
+      "position": 17608
+    },
+    {
+      "count": 1,
+      "label": "bind all actual recorded outcomes and journals to exact current cohort",
+      "new": "    outcomes = [] if result is None else getattr(result, \"outcomes\", [])\n    outcome_names = [row[\"test\"].rsplit(\".\", 1)[-1] for row in outcomes]\n    outcomes_exact = (len(outcomes) == 16 and sorted(outcome_names) == sorted(selection[\"test_methods\"])\n                      and all(row[\"outcome\"] == \"OK\" for row in outcomes))\n    list_counts = {name: row[\"rows\"] for name, row in observations.items()}\n    counts_exact = list_counts == EXPECTED_LIST_ROWS\n    report[\"test_outcomes\"] = outcomes\n    report[\"all16_outcomes_OK\"] = outcomes_exact\n    report[\"raw_list_counts_match_plan\"] = counts_exact\n    report[\"expected_raw_list_counts\"] = EXPECTED_LIST_ROWS\n    if (result is not None and result.wasSuccessful() and result.testsRun == 16\n            and not result.skipped and outcomes_exact and counts_exact\n            and fatal is None and not audit.forbidden):\n        report[\"status\"] = \"PASS\"\n",
+      "old": "    if result is not None and result.wasSuccessful() and result.testsRun == 22 and fatal is None and not audit.forbidden:\n        report[\"status\"] = \"PASS\"\n",
+      "position": 21496
+    },
+    {
+      "count": 1,
+      "label": "R3 exact domain rows including16 empty-container refusals",
+      "new": "EXPECTED_LIST_ROWS = dict(zip(LISTS, (79700, 96, 84, 624)))",
+      "old": "EXPECTED_LIST_ROWS = dict(zip(LISTS, (79700, 96, 84, 608)))",
+      "position": 595
+    }
+  ],
+  "immediate_R2_parent": {
+    "bytes": 23091,
+    "git_blob": "5a501d9b24d282b9108d511be31e1dc354e89059",
+    "sha256": "73c077d1e9707c1102835e1425308e6500b22efdbc56bb6b75bb31bb9fe91136"
+  },
+  "immediate_R2_to_R3_edit_count": 1,
+  "kind": "auditor",
+  "parent_identity": {
+    "bytes": 21907,
+    "git_blob": "729ffa7b4e37cdee6450ca5d0777a1c49b479bec",
+    "sha256": "88f885c17a2ff9d7164e756ef4011bc1252c8728fccffe24b361a68a462a91a9"
+  },
+  "parent_path": "review/adapter22-auditor.parent.py.txt",
+  "schema": "heptakernel.hweight-native-adapter-outer-whole-inverse.v1",
+  "status": "SOURCE_R3_CANDIDATE_NOT_EXECUTED",
+  "unchanged_whole_definitions": [
+    {
+      "bytes": 75,
+      "complete_text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+      "name": "require",
+      "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+    },
+    {
+      "bytes": 224,
+      "complete_text": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+      "name": "identity",
+      "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+    },
+    {
+      "bytes": 546,
+      "complete_text": "def stable(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular input: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in fields), \"changed during read: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n",
+      "git_blob": "8fece2f61700d3c553b73624a757824635e0bce5",
+      "name": "stable",
+      "sha256": "0e2a6e3ff226d407f170216d4ee8df8acb2c9c630d5d011f8b1810a1158b51c0"
+    },
+    {
+      "bytes": 72,
+      "complete_text": "def inside(path, root):\n    return path == root or root in path.parents\n",
+      "git_blob": "e72b01a8b273938a1273069faafb153f90021d3d",
+      "name": "inside",
+      "sha256": "3fb9979de4bad343f38adf23bfc5649f1a6ba4ee029e336b961210e2a2e3e83d"
+    },
+    {
+      "bytes": 399,
+      "complete_text": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink in source tree\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special source-tree entry\")\n        _, result[path.relative_to(root).as_posix()] = stable(path)\n    return result\n",
+      "git_blob": "8a49e9f4fc35af7999e39fe869b6d6b77ec0d47e",
+      "name": "inventory",
+      "sha256": "9378215c307540338c8319f11e0f1bc37ab6526a34f319e06eeac85fb8a09525"
+    },
+    {
+      "bytes": 198,
+      "complete_text": "def write_json(path, value):\n    raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n    path.write_bytes(raw)\n    path.chmod(0o644)\n    return identity(raw, 0o644)\n",
+      "git_blob": "66b3ad59b91878553ad8987bcfa2ad528ee6ddb2",
+      "name": "write_json",
+      "sha256": "ba9b8394f1061a23d8334158f8c7abc375175dde3bbe1d8e146ee6969eec6788"
+    },
+    {
+      "bytes": 8734,
+      "complete_text": "class Audit:\n    def __init__(self, root, output, declared, modules):\n        self.root, self.output = root, output\n        self.declared, self.modules = set(declared), dict(modules)\n        self.phase = \"snapshot\"\n        self.reads = {}\n        self.forbidden = []\n        self.python_exec_events = 0\n        self.stdlib_imports = set()\n        self.fd_reads = []\n        self.attributions = []\n        self.open_contexts = []\n        self.real_open = os.open\n        self.stdlib_roots = tuple(Path(p).resolve() for p in\n                                  (sys.base_prefix, sys.base_exec_prefix, \"/usr/lib\", \"/usr/local/lib\"))\n        self.enabled = True\n\n    def reject(self, event, args, reason):\n        self.forbidden.append({\"phase\": self.phase, \"event\": event,\n                               \"arguments\": repr(args), \"reason\": reason})\n        raise PermissionError(reason)\n\n    def fd_path(self, fd, *, directory, event):\n        if type(fd) is not int or fd < 0:\n            self.reject(event, fd, \"invalid supplied descriptor\")\n        first = os.fstat(fd)\n        if directory and not stat.S_ISDIR(first.st_mode):\n            self.reject(event, fd, \"dir_fd is not a directory\")\n        raw = os.readlink(\"/proc/self/fd/\" + str(fd))\n        path = Path(raw)\n        if (not path.is_absolute() or path.resolve(strict=True) != path or\n                not inside(path, self.output)):\n            self.reject(event, (fd, raw), \"descriptor not bound to fresh output\")\n        current = path.stat()\n        last = os.fstat(fd)\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\")\n        if any(getattr(first, k) != getattr(last, k) or\n               getattr(first, k) != getattr(current, k) for k in fields):\n            self.reject(event, (fd, raw), \"descriptor binding changed\")\n        return path, {\"fd\": fd, \"path\": str(path), \"device\": first.st_dev,\n                      \"inode\": first.st_ino, \"mode\": first.st_mode}\n\n    def attributed(self, value, dir_fd, event):\n        if not isinstance(value, (str, bytes, os.PathLike)):\n            self.reject(event, value, \"unrecognized path carrier\")\n        raw = os.fsdecode(value)\n        path = Path(raw)\n        binding = None\n        if not path.is_absolute():\n            if dir_fd not in (None, -1):\n                base, binding = self.fd_path(dir_fd, directory=True, event=event)\n                path = base / path\n            else:\n                path = Path.cwd() / path\n        resolved = path.resolve()\n        if binding is not None and not inside(resolved, self.output):\n            self.reject(event, (raw, dir_fd), \"dir_fd relative path escaped output\")\n        item = {\"phase\": self.phase, \"event\": event, \"raw_path\": raw,\n                \"supplied_dir_fd\": dir_fd, \"resolved_path\": str(resolved)}\n        if binding is not None:\n            item[\"directory_binding\"] = binding\n        self.attributions.append(item)\n        return resolved\n\n    def wrapped_open(self, *arguments, **keywords):\n        # Call the original with precisely the original supplied arguments.\n        path = arguments[0] if arguments else keywords.get(\"path\")\n        flags = arguments[1] if len(arguments) > 1 else keywords.get(\"flags\")\n        context = {\"path\": path, \"supplied_flags\": flags,\n                   \"dir_fd\": keywords.get(\"dir_fd\"),\n                   \"original_positional_count\": len(arguments),\n                   \"original_keyword_names\": sorted(keywords)}\n        self.open_contexts.append(context)\n        try:\n            return self.real_open(*arguments, **keywords)\n        finally:\n            if self.open_contexts.pop() is not context:\n                raise RuntimeError(\"os.open attribution stack changed\")\n\n    def __call__(self, event, args):\n        if not self.enabled:\n            return\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n                event.startswith((\"subprocess.\", \"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n            self.reject(event, args, \"source-only execution boundary\")\n        if event == \"exec\":\n            self.python_exec_events += 1\n            if args:\n                location = Path(args[0].co_filename)\n                if location.is_absolute() and inside(location, self.root):\n                    relative = location.relative_to(self.root).as_posix()\n                    if relative not in self.modules.values():\n                        self.reject(event, relative, \"undeclared project execution\")\n        if event == \"import\":\n            name = args[0]\n            top = name.split(\".\", 1)[0]\n            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:\n                self.reject(event, args, \"undeclared Python module\")\n            if name not in self.modules:\n                self.stdlib_imports.add(name)\n        if event == \"open\":\n            value, mode, flags = args\n            if type(value) is int:\n                path, binding = self.fd_path(value, directory=False, event=event)\n                self.fd_reads.append({\"phase\": self.phase, \"fd\": value,\n                                      \"mode\": mode, \"flags\": flags, \"binding\": binding})\n                return\n            dir_fd = None\n            context = None\n            if self.open_contexts:\n                context = self.open_contexts[-1]\n                if os.fsdecode(context[\"path\"]) != os.fsdecode(value):\n                    self.reject(event, args, \"os.open raw path does not match supplied invocation\")\n                dir_fd = context[\"dir_fd\"]\n            path = self.attributed(value, dir_fd, event)\n            self.attributions[-1][\"audit_flags\"] = flags\n            self.attributions[-1][\"audit_mode\"] = mode\n            if context is not None:\n                self.attributions[-1].update({k: v for k, v in context.items() if k != \"path\"})\n            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writes = writes or (isinstance(mode, str) and any(c in mode for c in \"wax+\"))\n            if inside(path, self.output):\n                return\n            if inside(path, self.root):\n                relative = path.relative_to(self.root).as_posix()\n                if (writes or relative not in self.declared or\n                        (self.phase == \"functional\" and relative not in self.functional_declared)):\n                    self.reject(event, args, \"source mutation or undeclared source read\")\n                self.reads.setdefault(self.phase, set()).add(relative)\n                return\n            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):\n                return\n            self.reject(event, args, \"file access outside source/stdlib/fresh output\")\n        if event in (\"os.scandir\", \"os.listdir\"):\n            value = args[0] if args else \".\"\n            if type(value) is int:\n                self.fd_path(value, directory=True, event=event)\n            else:\n                path = self.attributed(\".\" if value is None else value, None, event)\n                if not (inside(path, self.root) or inside(path, self.output) or\n                        any(inside(path, allowed) for allowed in self.stdlib_roots)):\n                    self.reject(event, args, \"directory read outside allowed roots\")\n        if event == \"os.chdir\":\n            self.reject(event, args, \"changing working directory is forbidden\")\n        if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\",\n                     \"os.chmod\", \"os.link\", \"os.symlink\", \"os.truncate\"):\n            if event in (\"os.rename\", \"os.link\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[3] if len(args) > 3 else None)]\n            elif event == \"os.symlink\":\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[2] if len(args) > 2 else None)]\n            elif event in (\"os.remove\", \"os.rmdir\"):\n                targets = [(args[0], args[1] if len(args) > 1 else None)]\n            elif event in (\"os.mkdir\", \"os.chmod\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None)]\n            else:\n                targets = [(args[0], None)]\n            for value, dir_fd in targets:\n                if type(value) is int:\n                    path, _ = self.fd_path(value, directory=False, event=event)\n                else:\n                    path = self.attributed(value, dir_fd, event)\n                if not inside(path, self.output):\n                    self.reject(event, args, \"filesystem mutation outside fresh output\")\n",
+      "git_blob": "46d9f8043d64d53ca7828642c9cb341b779eb161",
+      "name": "Audit",
+      "sha256": "89ecc75403359518a804f584ac576b92ba996d725cb04d64aecdff057bf523b6"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true
+}
