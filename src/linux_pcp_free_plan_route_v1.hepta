@@ -1,0 +1,88 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pcp_free_plan_route_v1)
+import native_linux_nr_pcp_high_proposal_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_nr_pcp_free_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_pcp_free_plan_route_v1(start__r:readbuf,start__nolock:u64,start__mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(start__r:readbuf,start__nolock:u64,start__mode:u64)
+  start__len:usize = buffer.len(start__r)
+  start__exact:usize = const() {"value":88}
+  start__one:u64 = const() {"value":1}
+  start__three:u64 = const() {"value":3}
+  start__shape:bool = compare.eq(start__len,start__exact)
+  start__n:bool = compare.le(start__nolock,start__one)
+  start__m:bool = compare.le(start__mode,start__three)
+  start__a:bool = bool.and(start__shape,start__n)
+  start__ok:bool = bool.and(start__a,start__m)
+  branch start__ok request_mode(start__r,start__nolock,start__mode) invalid()
+block request_mode(request_mode__r:readbuf,request_mode__nolock:u64,request_mode__mode:u64)
+  request_mode__at:usize = const() {"value":0}
+  request_mode__z:u64 = const() {"value":0}
+  request_mode__v:u64 = call(request_mode__r,request_mode__at) {"function":"read64"}
+  request_mode__ok:bool = compare.eq(request_mode__v,request_mode__z)
+  branch request_mode__ok choose(request_mode__r,request_mode__nolock,request_mode__mode) invalid()
+block choose(choose__r:readbuf,choose__nolock:u64,choose__mode:u64)
+  choose__z:u64 = const() {"value":0}
+  choose__yes:bool = compare.ne(choose__nolock,choose__z)
+  branch choose__yes output(choose__mode,choose__z,choose__z,choose__z) evaluate(choose__r,choose__mode)
+block evaluate(evaluate__r:readbuf,evaluate__mode:u64)
+  evaluate__high:u64 = call(evaluate__r) {"function":"native_linux_nr_pcp_high_proposal_v1"}
+  evaluate__maxint:u64 = const() {"value":2147483647}
+  evaluate__ok:bool = compare.le(evaluate__high,evaluate__maxint)
+  branch evaluate__ok count_check(evaluate__r,evaluate__mode,evaluate__high) invalid()
+block count_check(count_check__r:readbuf,count_check__mode:u64,count_check__high:u64)
+  count_check__at:usize = const() {"value":48}
+  count_check__z:u64 = const() {"value":0}
+  count_check__one:u64 = const() {"value":1}
+  count_check__count:u64 = call(count_check__r,count_check__at) {"function":"read64"}
+  count_check__skip:bool = compare.lt(count_check__count,count_check__high)
+  branch count_check__skip output(count_check__mode,count_check__one,count_check__z,count_check__high) plan(count_check__r,count_check__mode,count_check__high,count_check__count)
+block plan(plan__r:readbuf,plan__mode:u64,plan__high:u64,plan__count:u64)
+  plan__o32:usize = const() {"value":32}
+  plan__o40:usize = const() {"value":40}
+  plan__o56:usize = const() {"value":56}
+  plan__o80:usize = const() {"value":80}
+  plan__batch:u64 = call(plan__r,plan__o32) {"function":"read64"}
+  plan__freecount:u64 = call(plan__r,plan__o40) {"function":"read64"}
+  plan__freehigh:u64 = call(plan__r,plan__o56) {"function":"read64"}
+  plan__scale:u64 = call(plan__r,plan__o80) {"function":"read64"}
+  plan__amount:u64 = call(plan__count,plan__batch,plan__high,plan__freecount,plan__freehigh,plan__scale) {"function":"native_linux_nr_pcp_free_v1"}
+  plan__maxint:u64 = const() {"value":2147483647}
+  plan__two:u64 = const() {"value":2}
+  plan__ok:bool = compare.le(plan__amount,plan__maxint)
+  branch plan__ok output(plan__mode,plan__two,plan__amount,plan__high) invalid()
+block output(output__mode:u64,output__action:u64,output__amount:u64,output__high:u64)
+  output__z:u64 = const() {"value":0}
+  output__one:u64 = const() {"value":1}
+  output__two:u64 = const() {"value":2}
+  output__m0:bool = compare.eq(output__mode,output__z)
+  output__m1:bool = compare.eq(output__mode,output__one)
+  output__m2:bool = compare.eq(output__mode,output__two)
+  output__h:u64 = select(output__m2,output__high,output__one)
+  output__a:u64 = select(output__m1,output__amount,output__h)
+  output__res:u64 = select(output__m0,output__action,output__a)
+  ret(output__res)
+block invalid()
+  invalid__res:u64 = const() {"value":18446744073709551615}
+  ret(invalid__res)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end
