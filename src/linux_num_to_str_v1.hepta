@@ -1,0 +1,107 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_num_to_str_v1,native_linux_num_to_str_at_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_num_to_str_v1(output:mutbuf,num:u64,raw_size:u64,raw_width:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,num:u64,raw_size:u64,raw_width:u64)
+  mask:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  zero:u64 = const() {"value":0}
+  size:u64 = bit.and(raw_size,mask)
+  width:u64 = bit.and(raw_width,mask)
+  high:u64 = int.shl.checked(width,shift)
+  limits:u64 = bit.or(size,high)
+  result:u64 = call(output,zero,num,limits) {"function":"native_linux_num_to_str_at_v1"}
+  ret(result)
+end
+fn native_linux_num_to_str_at_v1(output:mutbuf,offset:u64,num:u64,raw_limits:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,num:u64,raw_limits:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  shift:u64 = const() {"value":32}
+  zero:u64 = const() {"value":0}
+  size:u64 = bit.and(raw_limits,mask)
+  width:u64 = int.shr.checked(raw_limits,shift)
+  positive:bool = compare.lt(size,sign)
+  nonempty:bool = compare.ne(size,zero)
+  width_ok:bool = compare.le(width,size)
+  a_ok:bool = bool.and(positive,nonempty)
+  valid:bool = bool.and(a_ok,width_ok)
+  branch valid count(output,offset,num,size,width) overflow()
+block count(c_output:mutbuf,c_offset:u64,c_num:u64,c_size:u64,c_width:u64)
+  c_digits:u64 = call(c_num) {"function":"decimal_length"}
+  c_fit:bool = compare.le(c_digits,c_size)
+  c_padding:bool = compare.gt(c_width,c_digits)
+  c_total:u64 = select(c_padding,c_width,c_digits)
+  branch c_fit viewcheck(c_output,c_offset,c_num,c_digits,c_total) overflow()
+block viewcheck(v_output:mutbuf,v_offset:u64,v_num:u64,v_digits:u64,v_total:u64)
+  v_raw:usize = buffer.len(v_output)
+  v_size:u64 = int.cast(v_raw) {"mode":"wrap"}
+  v_cap:u64 = const() {"value":65536}
+  v_capok:bool = compare.le(v_size,v_cap)
+  v_atok:bool = compare.le(v_offset,v_size)
+  v_left:u64 = int.sub.wrap(v_size,v_offset)
+  v_enough:bool = compare.ge(v_left,v_total)
+  v_bounds:bool = bool.and(v_capok,v_atok)
+  v_ok:bool = bool.and(v_bounds,v_enough)
+  v_zero:u64 = const() {"value":0}
+  v_pad:u64 = int.sub.wrap(v_total,v_digits)
+  branch v_ok pad(v_output,v_offset,v_num,v_digits,v_total,v_pad,v_zero) invalid()
+block pad(p_output:mutbuf,p_offset:u64,p_num:u64,p_digits:u64,p_total:u64,p_pad:u64,p_i:u64)
+  p_more:bool = compare.lt(p_i,p_pad)
+  branch p_more space(p_output,p_offset,p_num,p_digits,p_total,p_pad,p_i) digits(p_output,p_offset,p_num,p_digits,p_total)
+block space(s_output:mutbuf,s_offset:u64,s_num:u64,s_digits:u64,s_total:u64,s_pad:u64,s_i:u64)
+  s_one:u64 = const() {"value":1}
+  s_space:u8 = const() {"value":32}
+  s_at:u64 = int.add.wrap(s_offset,s_i)
+  s_addr:usize = int.cast(s_at) {"mode":"wrap"}
+  _ = buffer.store(s_output,s_addr,s_space)
+  s_next:u64 = int.add.wrap(s_i,s_one)
+  jump pad(s_output,s_offset,s_num,s_digits,s_total,s_pad,s_next)
+block digits(d_output:mutbuf,d_offset:u64,d_num:u64,d_digits:u64,d_total:u64)
+  d_at:u64 = int.add.wrap(d_offset,d_total)
+  jump emit(d_output,d_num,d_digits,d_total,d_at)
+block emit(e_output:mutbuf,e_value:u64,e_left:u64,e_total:u64,e_at:u64)
+  e_zero:u64 = const() {"value":0}
+  e_more:bool = compare.ne(e_left,e_zero)
+  branch e_more byte(e_output,e_value,e_left,e_total,e_at) done(e_total)
+block byte(b_output:mutbuf,b_value:u64,b_left:u64,b_total:u64,b_at:u64)
+  b_one:u64 = const() {"value":1}
+  b_ten:u64 = const() {"value":10}
+  b_divisor:u32 = const() {"value":10}
+  b_ascii:u64 = const() {"value":48}
+  b_q:u64 = call(b_value,b_divisor) {"function":"native_linux_div_u64_scalar_v1"}
+  b_product:u64 = int.mul.wrap(b_q,b_ten)
+  b_digit:u64 = int.sub.wrap(b_value,b_product)
+  b_char:u64 = int.add.wrap(b_digit,b_ascii)
+  b_raw:u8 = int.cast(b_char) {"mode":"wrap"}
+  b_nextat:u64 = int.sub.wrap(b_at,b_one)
+  b_addr:usize = int.cast(b_nextat) {"mode":"wrap"}
+  _ = buffer.store(b_output,b_addr,b_raw)
+  b_nextleft:u64 = int.sub.wrap(b_left,b_one)
+  jump emit(b_output,b_q,b_nextleft,b_total,b_nextat)
+block done(d_result:u64)
+  ret(d_result)
+block overflow()
+  o_zero:u64 = const() {"value":0}
+  ret(o_zero)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn decimal_length(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  one:u64 = const() {"value":1}
+  jump scan(value,one)
+block scan(s_value:u64,s_count:u64)
+  s_ten:u64 = const() {"value":10}
+  s_more:bool = compare.ge(s_value,s_ten)
+  branch s_more quotient(s_value,s_count) done(s_count)
+block quotient(q_value:u64,q_count:u64)
+  q_one:u64 = const() {"value":1}
+  q_divisor:u32 = const() {"value":10}
+  q_next:u64 = call(q_value,q_divisor) {"function":"native_linux_div_u64_scalar_v1"}
+  q_nextcount:u64 = int.add.wrap(q_count,q_one)
+  jump scan(q_next,q_nextcount)
+block done(d_count:u64)
+  ret(d_count)
+end
