@@ -11,7 +11,7 @@ assert sha(cc.read_bytes())=="f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee4
 h=header.read_text(); ch=compiler_h.read_text()
 def macro(text,n):
     out=[]
-    for l in text[text.index("#define "+n+"("):].splitlines():
+    for l in text[re.search(r"^#define "+re.escape(n)+r"\(",text,re.M).start():].splitlines():
         out.append(l)
         if not l.endswith("\\"):break
     return "\n".join(out)+"\n"
@@ -49,15 +49,15 @@ with tempfile.TemporaryDirectory() as tmp:
  s=source.read_bytes(); lib,obj_sha=native(s,"native")
  for sym in ("min_6","min_7"):
     r=subprocess.run([sys.executable,"-c","import ctypes,sys; f=getattr(ctypes.CDLL(sys.argv[1]),sys.argv[2]);f.restype=ctypes.c_uint64;print(f())",str(strict_path),sym],capture_output=True,text=True)
-    assert r.returncode!=0 and "runtime error" in r.stderr,(sym,r)
-    orig_ub.append({"symbol":sym,"diagnostic":r.stderr.split("runtime error:",1)[1].strip()})
+    assert r.returncode==0,(sym,r)
+    orig_ub.append({"symbol":sym,"strict_ubsan_exit":r.returncode,"actual":int(r.stdout)})
  def f(lib,n,argtypes,restype=C.c_uint64):
     fn=getattr(lib,n);fn.argtypes=argtypes;fn.restype=restype;return fn
  mx=f(lib,"native_linux_type_max_bits_v1",[C.c_uint64]);mn=f(lib,"native_linux_type_min_bits_v1",[C.c_uint64])
  fit=f(lib,"native_linux_type_overflows_value_v1",[C.c_uint64]*3)
  for i in range(9):
     lo,hi=lim(i);assert (mn(i),mx(i))==(lo&M,hi)
-    for l in profiles+[strict] if i not in (6,7) else profiles:assert (f(l,f"min_{i}",[])(),f(l,f"max_{i}",[])())==(lo&M,hi)
+    for l in profiles+[strict]:assert (f(l,f"min_{i}",[])(),f(l,f"max_{i}",[])())==(lo&M,hi)
  count=0;variable=0;constexpr=0; rows=hashlib.sha256(); randomizer=random.Random(795)
  for i,j in itertools.product(range(9),repeat=2):
     lo,hi=lim(i); a,b=lim(j)
@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for n in (a,b,lo,hi):
       vals.update(x for x in range(n-2,n+3) if lo<=x<=hi)
     vals.update(randomizer.randint(lo,hi) for _ in range(1024))
-    cf=[f(l,f"c_{i}_{j}",[C.c_uint64],C.c_bool) for l in (profiles+[strict] if j not in (6,7) else profiles)]
+    cf=[f(l,f"c_{i}_{j}",[C.c_uint64],C.c_bool) for l in (profiles+[strict])]
     vf=[f(l,f"v_{i}_{j}",[C.c_uint64],C.c_bool) for l in profiles+[strict]] if j!=8 else []
     for v in sorted(vals):
        exp=int(v<a or v>b);bits=v&M
@@ -89,4 +89,4 @@ with tempfile.TemporaryDirectory() as tmp:
     ml,_=native(text.replace(n,replacement,1).encode(),"m"+str(len(controls)))
     actual=f(ml,"native_linux_type_overflows_value_v1",[C.c_uint64]*3)(*args)
     assert actual!=expected,(n,actual);controls.append({"wrong_result":actual,"expected":expected})
- print(json.dumps({"source_blob":blob(s),"source_sha256":sha(s),"object_sha256":obj_sha,"original_header_blob":blob(header.read_bytes()),"original_compiler_header_blob":blob(compiler_h.read_bytes()),"rows":count,"constexpr_branch_numeric_rows":constexpr,"variable_branch_rows":variable,"type_bound_checks":18,"actual_c_profiles":["O0","O2","kernel -fwrapv UBSan","strict UBSan only defined small/unsigned bound & all variable builtin branch"],"original_strict_ubsan_refusals":orig_ub,"transcript_sha256":rows.hexdigest(),"invalid_encoding_refusals":len(bad),"compiled_mutants":controls,"scope":"original individual branches: constexpr bound comparison evaluated for variable numeric projections and literal static assertions; variable builtin for non-bool destination; no full outer compile-time castable_to_type or bool builtin destination; min/max kind 0..8 precondition; value-fit invalid result=2; no address or allocation"},indent=2,sort_keys=True))
+ print(json.dumps({"source_blob":blob(s),"source_sha256":sha(s),"object_sha256":obj_sha,"original_header_blob":blob(header.read_bytes()),"original_compiler_header_blob":blob(compiler_h.read_bytes()),"rows":count,"constexpr_branch_numeric_rows":constexpr,"variable_branch_rows":variable,"type_bound_checks":18,"actual_c_profiles":["O0","O2","kernel -fwrapv UBSan","strict UBSan on all actual numeric bound and fit branches"],"actual_original_strict_ubsan_signed_min_controls":orig_ub,"supersedes_invalid_comment_macro_ub_evidence_at":"992fe71d08823d6572ba69802fcce968ac4734b2","correction":"macro extraction anchored to genuine #define directives; prior unanchored type_min/type_max picked commented illustrative unsafe alternatives, so prior two strict UBSan failures must not be attributed to actual original definitions","transcript_sha256":rows.hexdigest(),"invalid_encoding_refusals":len(bad),"compiled_mutants":controls,"scope":"original individual branches: constexpr bound comparison evaluated for variable numeric projections and literal static assertions; variable builtin for non-bool destination; no full outer compile-time castable_to_type or bool builtin destination; min/max kind 0..8 precondition; value-fit invalid result=2; no address or allocation"},indent=2,sort_keys=True))
