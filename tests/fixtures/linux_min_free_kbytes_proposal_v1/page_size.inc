@@ -1,0 +1,1 @@
+#define PAGE_SIZE	(_AC(1,UL) << CONFIG_PAGE_SHIFT)

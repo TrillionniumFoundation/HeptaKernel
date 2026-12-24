@@ -1,0 +1,52 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_min_free_kbytes_proposal_v1)
+import native_linux_int_sqrt64_v1(u64) -> (u64) effects(trap)
+fn native_linux_min_free_kbytes_proposal_v1(mode:u64,free_pages:u64,user:u64,current:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,free_pages:u64,user:u64,current:u64)
+  three:u64 = const() {"value":3}
+  maxint:u64 = const() {"value":2147483647}
+  minusone:u64 = const() {"value":4294967295}
+  m:bool = compare.le(mode,three)
+  c:bool = compare.le(current,maxint)
+  u:bool = compare.le(user,maxint)
+  olduser:bool = compare.eq(user,minusone)
+  userok:bool = bool.or(u,olduser)
+  mc:bool = bool.and(m,c)
+  ok:bool = bool.and(mc,userok)
+  branch ok calc(mode,free_pages,user,current) invalid()
+block calc(cm:u64,cp:u64,cu:u64,cc:u64)
+  four:u64 = const() {"value":4}
+  sixteen:u64 = const() {"value":16}
+  cminus:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  c128:u64 = const() {"value":128}
+  ccap:u64 = const() {"value":262144}
+  cz:u64 = const() {"value":0}
+  cone:u64 = const() {"value":1}
+  ct:u64 = const() {"value":2}
+  lowmem:u64 = int.mul.wrap(cp,four)
+  radicand:u64 = int.mul.wrap(lowmem,sixteen)
+  root:u64 = call(radicand) {"function":"native_linux_int_sqrt64_v1"}
+  neg:bool = compare.ge(root,sign)
+  nonnegative:bool = bool.not(neg)
+  unset:bool = compare.eq(cu,cminus)
+  larger:bool = compare.gt(root,cu)
+  better:bool = bool.or(unset,larger)
+  update:bool = bool.and(nonnegative,better)
+  below:bool = compare.lt(root,c128)
+  floor:u64 = select(below,c128,root)
+  above:bool = compare.gt(floor,ccap)
+  capped:u64 = select(above,ccap,floor)
+  result:u64 = select(update,capped,cc)
+  flag:u64 = select(update,cone,cz)
+  m0:bool = compare.eq(cm,cz)
+  m1:bool = compare.eq(cm,cone)
+  m2:bool = compare.eq(cm,ct)
+  raw_or_status:u64 = select(m2,root,cone)
+  flag_or_other:u64 = select(m1,flag,raw_or_status)
+  answer:u64 = select(m0,result,flag_or_other)
+  ret(answer)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
