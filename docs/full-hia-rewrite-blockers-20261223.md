@@ -28,7 +28,32 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
-## Shared forward conversion integration: 199 source controls passed
+## Clock conversion shared integration: 214 source controls passed
+
+The [clock HZ integration](../validation/native-linux-jiffies-clock-hz-v1-20261223/native-integration-source-r2/README.md) brings the shared ordinary
+runner to **22 components**, adding the four jiffies/timespec64/clock conversion
+exports to the runner, launcher, Make fragment and CI matrix. The complete
+source campaign passed **214 controls in 210.613 seconds**, with zero failures
+or errors. All 344 physical source inputs remained byte- and mode-identical;
+344 source paths were read and 46 project modules loaded.
+
+The first 214-control run failed eight current-identity assertions. The original
+failure and all three original job records remain archived. The corrected run
+updates 30 identity rows in eight current-pin dictionaries and their exact
+restoration metadata. It preserves every method body and all R1 runtime,
+launcher, Make and workflow bytes. The successful cohort is 167 complete
+historical methods, four explicitly extended parent-restoration methods,
+28 retained adapter methods and 15 current integration methods.
+
+The clock synthetic observer produced 431,136 complete-root observations,
+including 1,440 refusals and 33,804,624 root-span bytes. This source campaign
+adds zero compiler, decoder, gate, native load/call or guest events; the earlier
+ordinary native qualification remains separate. Thirteen raw JSONL streams,
+1,101,824,258 bytes in total, remain pending archival with full original
+identities retained. All 17 whole-system gates, 422 syscall rows, 659 family
+obligations and whole-system completion flags remain unchanged.
+
+## Earlier shared forward conversion: 199 source controls passed
 
 The [21-component shared integration](../validation/native-linux-units-to-jiffies-hz-integration-20261223/source-r1/README.md) now wires
 milliseconds/microseconds-to-jiffies into the ordinary runner and refreshes the
