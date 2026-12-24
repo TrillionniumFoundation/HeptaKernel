@@ -202,6 +202,30 @@ def generator_commands(raw:bytes):
         result[dest]={'source_table_path':src,'destination':dest,'args':args,'options':opts}
     return result
 
+def explicit_visible_rename(name:str,number:int,local:dict[str,int],values:dict[str,int],headers:dict,active:set,installed_rows:dict,generated_header:str):
+    # A missing generated name can only be admitted when an actual active
+    # original tracked wrapper explicitly includes that generated header,
+    # defines one replacement macro and undefines the old name afterwards.
+    if name in values:
+        raise ValueError('explicit visible rename cannot replace a mismatched existing macro')
+    found=[]
+    for path in sorted(active):
+        row=installed_rows[path]
+        if row['source_kind']!='tracked_uapi':continue
+        lines=headers[path].decode('utf-8','strict').splitlines()
+        includes=[i for i,line in enumerate(lines) if re.fullmatch(r'\s*#\s*include\s+<'+re.escape(generated_header)+r'>\s*',line)]
+        undefs=[i for i,line in enumerate(lines) if re.fullmatch(r'\s*#\s*undef\s+'+re.escape(name)+r'\s*',line)]
+        if len(includes)!=1 or len(undefs)!=1 or undefs[0]<=includes[0]:continue
+        for alias,value in values.items():
+            if alias in local or metadata_name(alias) or value!=number:continue
+            defs=[i for i,line in enumerate(lines) if re.match(r'\s*#\s*define\s+'+re.escape(alias)+r'(?:\s|$)',line) and i>includes[0]]
+            if len(defs)!=1:continue
+            found.append({'source_macro':name,'visible_macro':alias,'actual_number':number,'installed_wrapper_path':path,
+                          'original_wrapper_path':row['input_path'],'original_wrapper_git_blob':row['input_git_blob'],
+                          'include_line':lines[includes[0]],'explicit_define_line':lines[defs[0]],'explicit_undef_line':lines[undefs[0]]})
+    if len(found)!=1:raise ValueError('missing explicit unique original visible rename for '+name)
+    return found[0]
+
 def regenerate_original_headers(source:Path,evidence:Path,out:Path,exp:str,values:dict[str,int],headers:dict,rows:list,tracked:dict,env:dict,timeout:int):
     summary,data=archive_data(evidence)
     common=generator_commands(data[f'{exp}/initial/headers_install.log.normalized'])
@@ -211,8 +235,8 @@ def regenerate_original_headers(source:Path,evidence:Path,out:Path,exp:str,value
     fixed.verify_file(source,'scripts/syscallhdr.sh',tracked['scripts/syscallhdr.sh'])
     if idx['scripts/syscallhdr.sh']!=tracked['scripts/syscallhdr.sh'][2]:raise ValueError('generator script Git identity differs')
     active=set(json.loads((out/'initial/dependencies.json').read_bytes()));out_rows={r['input_path']:r for r in rows if r['source_kind']=='kbuild_generated_uapi'}
-    reports=[];expected_active=set();matched=0
-    tables=out/'source-tables';tables.mkdir();links=out/'source-table-links';links.mkdir();generated=out/'generated';generated.mkdir()
+    reports=[];expected_active=set();matched=0;direct_matched=0;renames=[];installed_rows={r['installed_path']:r for r in rows}
+    tables=out/'source-tables';tables.mkdir();links=out/'source-table-links';links.mkdir();generated=out/'generated';generated.mkdir();wrappers=out/'original-rename-wrappers';wrappers.mkdir()
     for dest,cmd in sorted(common.items()):
         if dest not in out_rows:
             raise ValueError('observed syscall header generator output not bound in actual export')
@@ -247,9 +271,26 @@ def regenerate_original_headers(source:Path,evidence:Path,out:Path,exp:str,value
         if is_active:
             local={'__NR_'+prefix+r['name']:offset+r['number'] for r in selected}
             if len(local)!=len(selected):raise ValueError('duplicate active generated syscall name')
-            missing=[n for n,v in local.items() if values.get(n)!=v]
-            if missing:raise ValueError('actual compiler disagrees with original active generated table rows: '+','.join(missing[:8]))
-            expected_active.update(local);matched+=len(local)
+            visible=set();local_renames=[]
+            for n,v in local.items():
+                if values.get(n)==v:
+                    visible.add(n);direct_matched+=1
+                elif n in values:
+                    raise ValueError('actual present macro differs from original generated number: '+n)
+                else:
+                    rename=explicit_visible_rename(n,v,local,values,headers,active,installed_rows,rel)
+                    path=rename['original_wrapper_path'];fixed.verify_file(source,path,tracked[path])
+                    wrapper=(source/path).read_bytes()
+                    if fixed.blob(wrapper)!=tracked[path][2] or idx[path]!=tracked[path][2] or tracked[path][2]!=rename['original_wrapper_git_blob']:
+                        raise ValueError('explicit visible rename physical wrapper source Git identity differs')
+                    lines=wrapper.decode('utf-8','strict').splitlines()
+                    if not all(rename[k] in lines for k in ('include_line','explicit_define_line','explicit_undef_line')):
+                        raise ValueError('explicit visible rename not present in actual original tracked wrapper')
+                    saved=wrappers/path;saved.parent.mkdir(parents=True,exist_ok=True);saved.write_bytes(wrapper)
+                    rename['original_wrapper_source_sha256']=fixed.digest(wrapper)
+                    visible.add(rename['visible_macro']);local_renames.append(rename)
+            if len(visible)!=len(local):raise ValueError('duplicate visible macro after explicit source rename')
+            expected_active.update(visible);matched+=len(local);renames.extend(local_renames)
         reports.append({**cmd,'installed_path':rel,'active_in_real_target_dependency_list':is_active,
                         'source_table_git_blob':tracked[sp][2],'resolved_table_path':resolved,'resolved_table_git_blob':tracked[resolved][2],
                         'source_table_symlink_target':link_target,'source_table_content_sha256':fixed.digest(raw),'source_table_rows':len(allrows),'selected_table_rows':len(selected),
@@ -269,7 +310,8 @@ def regenerate_original_headers(source:Path,evidence:Path,out:Path,exp:str,value
         extra[n]={'value':v,'metadata':metadata_name(n),'definitions':definitions}
     return {'source_syscallhdr_git_blob':tracked['scripts/syscallhdr.sh'][2],'original_generator_commands':reports,
             'generated_headers_reproduced':len(reports),'active_generated_headers':sum(r['active_in_real_target_dependency_list'] for r in reports),
-            'active_selected_table_rows':matched,'actual_matched_active_rows':matched,'additional_actual_header_macros':extra}
+            'active_selected_table_rows':matched,'actual_matched_active_rows':matched,'direct_macro_name_matches':direct_matched,
+            'explicit_visible_source_renames':renames,'additional_actual_header_macros':extra}
 
 def qualify(source:Path,evidence:Path,out:Path,name:str,tool_path:str,lib_path:str|None,timeout:int):
     if name=='hexagon':raise ValueError('use separate explicit hexagon_v60 profile')

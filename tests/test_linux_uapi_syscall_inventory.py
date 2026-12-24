@@ -34,4 +34,18 @@ class MacroContracts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'escaped'):
             inv.generator_commands(raw.replace(b'<LINUX>/scripts/syscall.tbl',b'/external/syscall.tbl'))
 
+    def test_explicit_wrapper_rename_requires_exact_include_undef_number(self):
+        path='asm/unistd.h';raw=b'#include <asm/unistd_32.h>\n#define __NR_sync_file_range2 84\n#undef __NR_sync_file_range\n'
+        rows={path:{'source_kind':'tracked_uapi','input_path':'arch/csky/include/uapi/asm/unistd.h','input_git_blob':'fixture'}}
+        values={'__NR_sync_file_range2':84};local={'__NR_sync_file_range':84}
+        got=inv.explicit_visible_rename('__NR_sync_file_range',84,local,values,{path:raw},{path},rows,'asm/unistd_32.h')
+        self.assertEqual(got['visible_macro'],'__NR_sync_file_range2')
+        for bad in (raw.replace(b'#undef __NR_sync_file_range\n',b''),raw.replace(b'<asm/unistd_32.h>',b'<asm/other.h>')):
+            with self.assertRaisesRegex(ValueError,'missing explicit unique'):
+                inv.explicit_visible_rename('__NR_sync_file_range',84,local,values,{path:bad},{path},rows,'asm/unistd_32.h')
+        with self.assertRaisesRegex(ValueError,'missing explicit unique'):
+            inv.explicit_visible_rename('__NR_sync_file_range',84,local,{'__NR_sync_file_range2':85},{path:raw},{path},rows,'asm/unistd_32.h')
+        with self.assertRaisesRegex(ValueError,'mismatched existing'):
+            inv.explicit_visible_rename('__NR_sync_file_range',84,local,{'__NR_sync_file_range':85,'__NR_sync_file_range2':84},{path:raw},{path},rows,'asm/unistd_32.h')
+
 if __name__=='__main__':unittest.main()
