@@ -1,0 +1,229 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_log2_round_power_typed_flags_v1,native_linux_log2_round_power_typed_kernel_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_negative_v1(u64,u64) -> (bool) effects()
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+import native_linux_fls64_nonzero_v1(u64) -> (u64) effects(trap)
+fn word_top(p:u64) -> (u64) effects() entry(start)
+block start(p:u64)
+  z:u64 = const() {"value":0}
+  wide:bool = compare.eq(p,z)
+  a:u64 = const() {"value":9223372036854775808}
+  b:u64 = const() {"value":2147483648}
+  branch wide done(a) done(b)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_log2_round_power_typed_flags_v1(op:u64,profile:u64,mode:u64,k:u64,x:u64) -> (u64) effects(trap) entry(start)
+block start(op:u64,profile:u64,mode:u64,k:u64,x:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  op2:u64 = bit.or(op,profile)
+  op3:u64 = bit.or(op2,mode)
+  wok:bool = compare.le(op3,one)
+  kok:bool = compare.le(k,eight)
+  good:bool = bool.and(wok,kok)
+  branch good check(op,profile,mode,k,x) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block check(co:u64,cp:u64,cm:u64,ck:u64,cx:u64)
+  b8:u64 = const() {"value":8}
+  boolean:bool = compare.eq(ck,b8)
+  branch boolean boolnorm(co,cp,cm,ck,cx) intnorm(co,cp,cm,ck,cx)
+block boolnorm(bo:u64,bp:u64,bm:u64,bk:u64,bx:u64)
+  bz:u64 = const() {"value":0}
+  bn:bool = compare.ne(bx,bz)
+  bv:u64 = call(bn) {"function":"native_linux_bool_to_u64_v1"}
+  jump normalized(bo,bp,bm,bk,bv)
+block intnorm(io:u64,ip:u64,im:u64,ik:u64,ix:u64)
+  iv:u64 = call(ik,ix) {"function":"native_linux_integer_normalize_v1"}
+  jump normalized(io,ip,im,ik,iv)
+block normalized(no0:u64,np0:u64,nm0:u64,nk0:u64,n:u64)
+  neg:bool = call(nk0,n) {"function":"native_linux_integer_negative_v1"}
+  negword:u64 = call(neg) {"function":"native_linux_bool_to_u64_v1"}
+  thirtytwo:u64 = const() {"value":32}
+  nf:u64 = int.mul.wrap(negword,thirtytwo)
+  zero:u64 = const() {"value":0}
+  dyn:bool = compare.eq(nm0,zero)
+  branch dyn runtime(no0,np0,n,nf) literal(no0,np0,nk0,n,nf,neg)
+block runtime(ro:u64,rp:u64,rn:u64,rf:u64)
+  one2:u64 = const() {"value":1}
+  is32:bool = compare.eq(rp,one2)
+  top:u64 = call(rp) {"function":"word_top"}
+  branch is32 truncation(ro,rn,rf,top) range(ro,rn,top,rf)
+block truncation(to:u64,tn:u64,tf:u64,tt:u64)
+  low:u32 = int.cast(tn) {"mode":"wrap"}
+  low64:u64 = int.cast(low) {"mode":"wrap"}
+  changed:bool = compare.ne(tn,low64)
+  sixteen:u64 = const() {"value":16}
+  tflag:u64 = bit.or(tf,sixteen)
+  branch changed range(to,low64,tt,tflag) range(to,low64,tt,tf)
+block range(ao:u64,an:u64,at:u64,af:u64)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(an,z)
+  twelve:u64 = const() {"value":12}
+  ef:u64 = bit.or(af,twelve)
+  branch empty done(ef) range_nonzero(ao,an,at,af)
+block range_nonzero(rno:u64,rnn:u64,rnt:u64,rnf:u64)
+  z2:u64 = const() {"value":0}
+  up:bool = compare.eq(rno,z2)
+  big:bool = compare.lt(rnt,rnn)
+  invalid_shift:bool = bool.and(up,big)
+  four:u64 = const() {"value":4}
+  sf:u64 = bit.or(rnf,four)
+  branch invalid_shift done(sf) done(rnf)
+block literal(lo:u64,lp:u64,lk:u64,ln:u64,lf:u64,lneg:bool)
+  zero2:u64 = const() {"value":0}
+  empty2:bool = compare.eq(ln,zero2)
+  zw:u64 = call(empty2) {"function":"native_linux_bool_to_u64_v1"}
+  eight2:u64 = const() {"value":8}
+  zf:u64 = int.mul.wrap(zw,eight2)
+  base:u64 = bit.or(lf,zf)
+  lup:bool = compare.eq(lo,zero2)
+  branch lup litup(lp,lk,ln,base) litdown(lp,ln,base,lneg)
+block litdown(dp:u64,dn:u64,df:u64,dneg:bool)
+  one3:u64 = const() {"value":1}
+  narrow:bool = compare.eq(dp,one3)
+  nx:bool = bool.not(dneg)
+  test:bool = bool.and(narrow,nx)
+  limit:u64 = const() {"value":4294967296}
+  big2:bool = compare.le(limit,dn)
+  shiftbad:bool = bool.and(test,big2)
+  four2:u64 = const() {"value":4}
+  badf:u64 = bit.or(df,four2)
+  branch shiftbad done(badf) done(df)
+block litup(uprof:u64,uk:u64,un:u64,uf:u64)
+  one4:u64 = const() {"value":1}
+  special:bool = compare.eq(un,one4)
+  branch special done(uf) dec(uprof,uk,un,uf)
+block dec(ep:u64,ek:u64,en:u64,ef0:u64)
+  six:u64 = const() {"value":6}
+  pk:u64 = call(ek,six) {"function":"native_linux_integer_common_kind_v1"}
+  one5:u64 = const() {"value":1}
+  raw:u64 = int.sub.wrap(en,one5)
+  dval:u64 = call(pk,raw) {"function":"native_linux_integer_normalize_v1"}
+  top2:u64 = call(ep) {"function":"word_top"}
+  dneg2:bool = call(pk,dval) {"function":"native_linux_integer_negative_v1"}
+  positive:bool = bool.not(dneg2)
+  high:bool = compare.le(top2,dval)
+  shbad:bool = bool.and(positive,high)
+  shw:u64 = call(shbad) {"function":"native_linux_bool_to_u64_v1"}
+  f4:u64 = const() {"value":4}
+  shf:u64 = int.mul.wrap(shw,f4)
+  combined:u64 = bit.or(ef0,shf)
+  min32:u64 = const() {"value":18446744071562067968}
+  min64:u64 = const() {"value":9223372036854775808}
+  k32:bool = compare.eq(pk,six)
+  seven:u64 = const() {"value":7}
+  k64:bool = compare.eq(pk,seven)
+  n32:bool = compare.eq(en,min32)
+  n64:bool = compare.eq(en,min64)
+  over32:bool = bool.and(k32,n32)
+  over64:bool = bool.and(k64,n64)
+  ov:bool = bool.or(over32,over64)
+  two:u64 = const() {"value":2}
+  overflow:u64 = bit.or(combined,two)
+  branch ov done(overflow) done(combined)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_log2_round_power_typed_kernel_value_v1(op:u64,profile:u64,mode:u64,k:u64,x:u64) -> (u64) effects(trap) entry(start)
+block start(op:u64,profile:u64,mode:u64,k:u64,x:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  op2:u64 = bit.or(op,profile)
+  op3:u64 = bit.or(op2,mode)
+  wok:bool = compare.le(op3,one)
+  kok:bool = compare.le(k,eight)
+  good:bool = bool.and(wok,kok)
+  branch good calc(op,profile,mode,k,x) refuse()
+block refuse()
+  rz:u64 = const() {"value":0}
+  ret(rz)
+block calc(co:u64,cp:u64,cm:u64,ck:u64,cx:u64)
+  b8:u64 = const() {"value":8}
+  boolean:bool = compare.eq(ck,b8)
+  branch boolean boolnorm(co,cp,cm,ck,cx) intnorm(co,cp,cm,ck,cx)
+block boolnorm(bo:u64,bp:u64,bm:u64,bk:u64,bx:u64)
+  bz:u64 = const() {"value":0}
+  bn:bool = compare.ne(bx,bz)
+  bv:u64 = call(bn) {"function":"native_linux_bool_to_u64_v1"}
+  jump normalized(bo,bp,bm,bk,bv)
+block intnorm(io:u64,ip:u64,im:u64,ik:u64,ix:u64)
+  iv:u64 = call(ik,ix) {"function":"native_linux_integer_normalize_v1"}
+  jump normalized(io,ip,im,ik,iv)
+block normalized(no0:u64,np0:u64,nm0:u64,nk0:u64,n:u64)
+  zero:u64 = const() {"value":0}
+  dyn:bool = compare.eq(nm0,zero)
+  branch dyn runtime(no0,np0,n) literal(no0,np0,nk0,n)
+block runtime(ro:u64,rp:u64,rn:u64)
+  z:u64 = const() {"value":0}
+  wide:bool = compare.eq(rp,z)
+  branch wide dynrange(ro,rp,rn) narrow(ro,rp,rn)
+block narrow(no:u64,np:u64,nn:u64)
+  low:u32 = int.cast(nn) {"mode":"wrap"}
+  nv:u64 = int.cast(low) {"mode":"wrap"}
+  jump dynrange(no,np,nv)
+block dynrange(dro:u64,drp:u64,drn:u64)
+  zero2:u64 = const() {"value":0}
+  empty:bool = compare.eq(drn,zero2)
+  branch empty refuse() dyndir(dro,drp,drn)
+block dyndir(ddo:u64,ddp:u64,ddn:u64)
+  zero3:u64 = const() {"value":0}
+  up:bool = compare.eq(ddo,zero3)
+  branch up dynup(ddp,ddn) scan(ddp,ddn,zero3)
+block dynup(dup:u64,dun:u64)
+  top:u64 = call(dup) {"function":"word_top"}
+  big:bool = compare.lt(top,dun)
+  branch big refuse() dynvalid(dup,dun)
+block dynvalid(dvp:u64,dvn:u64)
+  one2:u64 = const() {"value":1}
+  special:bool = compare.eq(dvn,one2)
+  branch special done(one2) dynbefore(dvp,dvn)
+block dynbefore(dbp:u64,dbn:u64)
+  one3:u64 = const() {"value":1}
+  before:u64 = int.sub.wrap(dbn,one3)
+  jump scan(dbp,before,one3)
+block literal(lo:u64,lp:u64,lk:u64,ln:u64)
+  zero4:u64 = const() {"value":0}
+  lup:bool = compare.eq(lo,zero4)
+  branch lup litup(lp,lk,ln) litmeasure(lp,lk,ln,zero4)
+block litup(luprof:u64,luk:u64,lun:u64)
+  one4:u64 = const() {"value":1}
+  exact:bool = compare.eq(lun,one4)
+  branch exact done(one4) litdec(luprof,luk,lun)
+block litdec(ldp:u64,ldk:u64,ldn:u64)
+  six:u64 = const() {"value":6}
+  pk:u64 = call(ldk,six) {"function":"native_linux_integer_common_kind_v1"}
+  one5:u64 = const() {"value":1}
+  raw:u64 = int.sub.wrap(ldn,one5)
+  dec:u64 = call(pk,raw) {"function":"native_linux_integer_normalize_v1"}
+  jump litmeasure(ldp,pk,dec,one5)
+block litmeasure(lmp:u64,lmk:u64,lmn:u64,lmo:u64)
+  two:u64 = const() {"value":2}
+  small:bool = compare.lt(lmn,two)
+  neg:bool = call(lmk,lmn) {"function":"native_linux_integer_negative_v1"}
+  tiny:bool = bool.or(small,neg)
+  branch tiny finish(lmp,lmo) scan(lmp,lmn,lmo)
+block scan(sp:u64,sn:u64,so:u64)
+  idx:u64 = call(sn) {"function":"native_linux_fls64_nonzero_v1"}
+  exp:u64 = int.add.wrap(idx,so)
+  jump finish(sp,exp)
+block finish(fp:u64,fe:u64)
+  zero5:u64 = const() {"value":0}
+  wide2:bool = compare.eq(fp,zero5)
+  w64:u64 = const() {"value":64}
+  w32:u64 = const() {"value":32}
+  branch wide2 width(fe,w64) width(fe,w32)
+block width(we:u64,ww:u64)
+  valid:bool = compare.lt(we,ww)
+  branch valid shifted(we) refuse()
+block shifted(se:u64)
+  one6:u64 = const() {"value":1}
+  r:u64 = int.shl.checked(one6,se)
+  ret(r)
+block done(dr:u64)
+  ret(dr)
+end
