@@ -1,0 +1,216 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_bm_shift_tables_v1)
+import native_linux_toupper_v1(u64) -> (u64) effects(trap)
+import native_linux_tolower_v1(u64) -> (u64) effects(trap)
+fn native_linux_sched_supplied_bm_shift_tables_v1(pattern:readbuf,output:mutbuf,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(pattern:readbuf,output:mutbuf,flags:u64)
+  il:usize = buffer.len(pattern)
+  ol:usize = buffer.len(output)
+  n:u64 = int.cast(il) {"mode":"wrap"}
+  os:u64 = int.cast(ol) {"mode":"wrap"}
+  one:u64 = const() {"value":1}
+  cap:u64 = const() {"value":64}
+  base:u64 = const() {"value":256}
+  four:u64 = const() {"value":4}
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  amin:bool = compare.ge(n,one)
+  amax:bool = compare.le(n,cap)
+  entries:u64 = int.add.wrap(n,base)
+  need:u64 = int.mul.wrap(entries,four)
+  shape:bool = compare.eq(os,need)
+  f0:bool = compare.eq(flags,zero)
+  f2:bool = compare.eq(flags,two)
+  fok:bool = bool.or(f0,f2)
+  ab:bool = bool.and(amin,amax)
+  cd:bool = bool.and(shape,fok)
+  ok:bool = bool.and(ab,cd)
+  branch ok calculate(pattern,output,n,f2) invalid()
+block calculate(cp:readbuf,co:mutbuf,cn:u64,ci:bool)
+  r0:u64 = call(co,cn) {"function":"bm_init_bad"}
+  r1:u64 = call(cp,co,cn,ci) {"function":"bm_set_bad"}
+  r2:u64 = call(co,cn) {"function":"bm_init_good"}
+  r3:u64 = call(cp,co,cn,ci) {"function":"bm_set_good"}
+  zero_c:u64 = const() {"value":0}
+  ret(zero_c)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn bm_write(out:mutbuf,index:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,index:u64,value:u64)
+  four:u64 = const() {"value":4}
+  off:u64 = int.mul.wrap(index,four)
+  a:usize = int.cast(off) {"mode":"wrap"}
+  one:usize = const() {"value":1}
+  two:usize = const() {"value":2}
+  three:usize = const() {"value":3}
+  a1:usize = int.add.wrap(a,one)
+  a2:usize = int.add.wrap(a,two)
+  a3:usize = int.add.wrap(a,three)
+  v:u8 = int.cast(value) {"mode":"wrap"}
+  z:u8 = const() {"value":0}
+  _ = buffer.store(out,a,v)
+  _ = buffer.store(out,a1,z)
+  _ = buffer.store(out,a2,z)
+  _ = buffer.store(out,a3,z)
+  done:u64 = const() {"value":0}
+  ret(done)
+end
+fn bm_byte(pattern:readbuf,index:i64,icase:bool) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,index:i64,icase:bool)
+  off:usize = int.cast(index) {"mode":"wrap"}
+  raw:u8 = buffer.load(pattern,off)
+  raw64:u64 = int.cast(raw) {"mode":"wrap"}
+  branch icase upper(raw64) plain(raw64)
+block upper(u:u64)
+  v:u64 = call(u) {"function":"native_linux_toupper_v1"}
+  ret(v)
+block plain(p:u64)
+  ret(p)
+end
+fn bm_init_bad(out:mutbuf,n:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,n:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(out,n,zero)
+block loop(lo:mutbuf,ln:u64,li:u64)
+  cap:u64 = const() {"value":256}
+  more:bool = compare.lt(li,cap)
+  branch more item(lo,ln,li) done()
+block item(io:mutbuf,in0:u64,ii:u64)
+  ignored:u64 = call(io,ii,in0) {"function":"bm_write"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one)
+  jump loop(io,in0,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn bm_set_bad(pattern:readbuf,out:mutbuf,n:u64,icase:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(pattern:readbuf,out:mutbuf,n:u64,icase:bool)
+  one:u64 = const() {"value":1}
+  last:u64 = int.sub.wrap(n,one)
+  zero:u64 = const() {"value":0}
+  jump loop(pattern,out,last,icase,zero)
+block loop(lp:readbuf,lo:mutbuf,ll:u64,lc:bool,li:u64)
+  more:bool = compare.lt(li,ll)
+  branch more item(lp,lo,ll,lc,li) done()
+block item(ip:readbuf,io:mutbuf,il:u64,ic:bool,ii:u64)
+  idx:i64 = int.cast(ii) {"mode":"wrap"}
+  c:u64 = call(ip,idx,ic) {"function":"bm_byte"}
+  v:u64 = int.sub.wrap(il,ii)
+  ignored:u64 = call(io,c,v) {"function":"bm_write"}
+  branch ic alias(ip,io,il,ic,ii,c,v) advance(ip,io,il,ic,ii)
+block alias(ap:readbuf,ao:mutbuf,al:u64,ac:bool,ai:u64,byte:u64,av:u64)
+  low:u64 = call(byte) {"function":"native_linux_tolower_v1"}
+  r:u64 = call(ao,low,av) {"function":"bm_write"}
+  jump advance(ap,ao,al,ac,ai)
+block advance(tp:readbuf,to:mutbuf,tl:u64,tc:bool,ti:u64)
+  one_t:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ti,one_t)
+  jump loop(tp,to,tl,tc,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn bm_init_good(out:mutbuf,n:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,n:u64)
+  base:u64 = const() {"value":256}
+  one:u64 = const() {"value":1}
+  ignored:u64 = call(out,base,one) {"function":"bm_write"}
+  jump loop(out,n,one)
+block loop(lo:mutbuf,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more item(lo,ln,li) done()
+block item(io:mutbuf,in0:u64,ii:u64)
+  base_i:u64 = const() {"value":256}
+  at:u64 = int.add.wrap(base_i,ii)
+  r:u64 = call(io,at,in0) {"function":"bm_write"}
+  one_i:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ii,one_i)
+  jump loop(io,in0,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn bm_set_good(pattern:readbuf,out:mutbuf,n:u64,icase:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(pattern:readbuf,out:mutbuf,n:u64,icase:bool)
+  ns:i64 = int.cast(n) {"mode":"wrap"}
+  one:i64 = const() {"value":1}
+  jump suffix(pattern,out,ns,icase,one)
+block suffix(sp:readbuf,so:mutbuf,sn:i64,sc:bool,sg:i64)
+  more:bool = compare.lt(sg,sn)
+  branch more setup(sp,so,sn,sc,sg) done()
+block setup(ap:readbuf,ao:mutbuf,an:i64,ac:bool,ag:i64)
+  one_a:i64 = const() {"value":1}
+  i:i64 = int.sub.wrap(an,ag)
+  j:i64 = int.sub.wrap(i,one_a)
+  low:i64 = int.sub.wrap(one_a,ag)
+  jump candidate(ap,ao,an,ac,ag,i,j,low)
+block candidate(bp:readbuf,bo:mutbuf,bn:i64,bc:bool,bg:i64,bi:i64,bj:i64,bl:i64)
+  more_b:bool = compare.ge(bj,bl)
+  branch more_b compare_sub(bp,bo,bn,bc,bg,bi,bj,bl) next_suffix(bp,bo,bn,bc,bg)
+block compare_sub(cp:readbuf,co:mutbuf,cn:i64,cc:bool,cg:i64,ci:i64,cj:i64,cl:i64)
+  match:bool = call(cp,ci,cj,cg,cc) {"function":"bm_subpattern"}
+  branch match set(cp,co,cn,cc,cg,cj) previous(cp,co,cn,cc,cg,ci,cj,cl)
+block set(tp:readbuf,to:mutbuf,tn:i64,tc:bool,tg:i64,tj:i64)
+  a:i64 = int.sub.wrap(tn,tj)
+  v0:i64 = int.sub.wrap(a,tg)
+  v:u64 = int.cast(v0) {"mode":"wrap"}
+  g:u64 = int.cast(tg) {"mode":"wrap"}
+  base:u64 = const() {"value":256}
+  at:u64 = int.add.wrap(base,g)
+  r:u64 = call(to,at,v) {"function":"bm_write"}
+  jump next_suffix(tp,to,tn,tc,tg)
+block previous(pp:readbuf,po:mutbuf,pn:i64,pc:bool,pg:i64,pi:i64,pj:i64,pl:i64)
+  one_p:i64 = const() {"value":1}
+  before:i64 = int.sub.wrap(pj,one_p)
+  jump candidate(pp,po,pn,pc,pg,pi,before,pl)
+block next_suffix(np:readbuf,no:mutbuf,nn:i64,nc:bool,ng:i64)
+  one_n:i64 = const() {"value":1}
+  next:i64 = int.add.wrap(ng,one_n)
+  jump suffix(np,no,nn,nc,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn bm_subpattern(pattern:readbuf,i:i64,j:i64,g:i64,icase:bool) -> (bool) effects(read,trap) entry(start)
+block start(pattern:readbuf,i:i64,j:i64,g:i64,icase:bool)
+  one:i64 = const() {"value":1}
+  x0:i64 = int.add.wrap(i,g)
+  y0:i64 = int.add.wrap(j,g)
+  x:i64 = int.sub.wrap(x0,one)
+  y:i64 = int.sub.wrap(y0,one)
+  jump compare(pattern,i,j,g,icase,x,y)
+block compare(cp:readbuf,ci:i64,cj:i64,cg:i64,cc:bool,cx:i64,cy:i64)
+  a:u64 = call(cp,cx,cc) {"function":"bm_byte"}
+  b:u64 = call(cp,cy,cc) {"function":"bm_byte"}
+  equal:bool = compare.eq(a,b)
+  branch equal step(cp,ci,cj,cg,cc,cx,cy) no()
+block step(sp:readbuf,si:i64,sj:i64,sg:i64,sc:bool,sx:i64,sy:i64)
+  zero:i64 = const() {"value":0}
+  at_start:bool = compare.eq(sy,zero)
+  branch at_start yes() step2(sp,si,sj,sg,sc,sx,sy)
+block step2(tp:readbuf,ti:i64,tj:i64,tg:i64,tc:bool,tx:i64,ty:i64)
+  one_t:i64 = const() {"value":1}
+  zero_t:i64 = const() {"value":0}
+  left:i64 = int.sub.wrap(tg,one_t)
+  finished:bool = compare.eq(left,zero_t)
+  prevx:i64 = int.sub.wrap(tx,one_t)
+  prevy:i64 = int.sub.wrap(ty,one_t)
+  branch finished different(tp,ti,tj,tc) compare(tp,ti,tj,left,tc,prevx,prevy)
+block different(dp:readbuf,di:i64,dj:i64,dc:bool)
+  one_d:i64 = const() {"value":1}
+  ix:i64 = int.sub.wrap(di,one_d)
+  jx:i64 = int.sub.wrap(dj,one_d)
+  lhs:u64 = call(dp,ix,dc) {"function":"bm_byte"}
+  rhs:u64 = call(dp,jx,dc) {"function":"bm_byte"}
+  different_prev:bool = compare.ne(lhs,rhs)
+  ret(different_prev)
+block yes()
+  yes_v:bool = const() {"value":true}
+  ret(yes_v)
+block no()
+  no_v:bool = const() {"value":false}
+  ret(no_v)
+end
