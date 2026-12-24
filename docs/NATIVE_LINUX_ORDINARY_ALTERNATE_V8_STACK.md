@@ -1,0 +1,5 @@
+# Independent v8 ordinary supplied scalar stack proof
+
+Exact four real v8 combinations independently reproduce 496 original cross-DSO stack bounds (124×4), loaded text/eager GOT actual, max 15,568. Same strict ordinary decoder with existing precise register-only extensions independently proves all 153 math-only arithmetic-within values in both v8 ELF orders (306 observations), max 16,288, none unproved. Five new ordinary supplied integer sector-unit numeric aliases: div flags raw1928=>9904; quotient/remainder raw2024=>10192 each; round flags raw2312=>11056; round value raw2344=>11152. No real block device, pointer or state involved. Total 124+153=277 under unchanged old 16,384 capacity, 13 scalar HOLD and 22 buffers excluded. No actual v8 C profile implied by these static observations, full 290 conservative and whole Linux remain HOLD.
+
+Runners `tests/linux_ordinary_cross_dso_alternate_stack_v8_run.py`, `tests/linux_ordinary_math_alternate_within_stack_v8_run.py`; evidence `docs/evidence/native-linux-ordinary-cross-dso-alternate-stack-v8-20261224.json`, `docs/evidence/native-linux-ordinary-math-alternate-within-stack-v8-20261224.json`.
