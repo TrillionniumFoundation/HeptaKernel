@@ -1,0 +1,34 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sort_bsearch_u64_v1,native_linux_sort_bsearch_s64_v1)
+import native_linux_sort_u64_v1(mutbuf,u64) -> (u64) effects(read,write,trap)
+import native_linux_sort_s64_v1(mutbuf,u64) -> (u64) effects(read,write,trap)
+import native_linux_bsearch_u64_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+import native_linux_bsearch_s64_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+fn native_linux_sort_bsearch_u64_v1(input:mutbuf,count:u64,key:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:mutbuf,count:u64,key:u64)
+  status:u64 = call(input,count) {"function":"native_linux_sort_u64_v1"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(status,zero)
+  branch ok search(input,count,key) invalid(status)
+block search(s_input:mutbuf,s_count:u64,s_key:u64)
+  view:readbuf = borrow.read(s_input)
+  result:u64 = call(view,s_count,s_key) {"function":"native_linux_bsearch_u64_v1"}
+  _ = loan.end(view)
+  ret(result)
+block invalid(i_status:u64)
+  ret(i_status)
+end
+fn native_linux_sort_bsearch_s64_v1(input:mutbuf,count:u64,key:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:mutbuf,count:u64,key:u64)
+  status:u64 = call(input,count) {"function":"native_linux_sort_s64_v1"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(status,zero)
+  branch ok search(input,count,key) invalid(status)
+block search(s_input:mutbuf,s_count:u64,s_key:u64)
+  view:readbuf = borrow.read(s_input)
+  result:u64 = call(view,s_count,s_key) {"function":"native_linux_bsearch_s64_v1"}
+  _ = loan.end(view)
+  ret(result)
+block invalid(i_status:u64)
+  ret(i_status)
+end
