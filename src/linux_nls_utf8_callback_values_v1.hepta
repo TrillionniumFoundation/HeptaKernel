@@ -1,0 +1,143 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_utf8_uni2char_v1,native_linux_nls_utf8_char2uni_v1,native_linux_nls_utf8_tolower_v1,native_linux_nls_utf8_toupper_v1,native_linux_nls_utf8_strnicmp_v1,native_linux_nls_utf8_nullsize_v1)
+import native_linux_utf32_to_utf8_v1(mutbuf,u64,u64,u64) -> (u64) effects(write,trap)
+import native_linux_utf8_decode_token_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_nls_utf8_uni2char_v1(output:mutbuf,raw_uni:u64,raw_bound:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw_uni:u64,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  bound:u64 = bit.and(raw_bound,mask)
+  nonzero:bool = compare.ne(bound,zero)
+  positive:bool = compare.lt(bound,sign)
+  ok:bool = bool.and(nonzero,positive)
+  branch ok encode(output,raw_uni,raw_bound) nametoolong()
+block encode(e_out:mutbuf,e_uni:u64,e_bound:u64)
+  e_zero:u64 = const() {"value":0}
+  e_mask:u64 = const() {"value":65535}
+  e_code:u64 = bit.and(e_uni,e_mask)
+  e_result:u64 = call(e_out,e_code,e_bound,e_zero) {"function":"native_linux_utf32_to_utf8_v1"}
+  e_limit:u64 = const() {"value":9223372036854775808}
+  e_error:bool = compare.gt(e_result,e_limit)
+  branch e_error fallback(e_out) done(e_result)
+block fallback(f_out:mutbuf)
+  f_raw:usize = buffer.len(f_out)
+  f_size:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_cap:u64 = const() {"value":65536}
+  f_one:u64 = const() {"value":1}
+  f_enough:bool = compare.ge(f_size,f_one)
+  f_bounded:bool = compare.le(f_size,f_cap)
+  f_ok:bool = bool.and(f_enough,f_bounded)
+  branch f_ok store(f_out) invalid()
+block store(s_out:mutbuf)
+  s_addr:usize = const() {"value":0}
+  s_q:u8 = const() {"value":63}
+  _ = buffer.store(s_out,s_addr,s_q)
+  s_einval:u64 = const() {"value":18446744073709551594}
+  ret(s_einval)
+block done(d_rc:u64)
+  ret(d_rc)
+block nametoolong()
+  long:u64 = const() {"value":18446744073709551580}
+  ret(long)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_utf8_char2uni_v1(input:readbuf,output:mutbuf,raw_bound:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_bound:u64)
+  zero:u64 = const() {"value":0}
+  token:u64 = call(input,zero,raw_bound) {"function":"native_linux_utf8_decode_token_v1"}
+  limit:u64 = const() {"value":9223372036854775808}
+  invalid:bool = compare.eq(token,limit)
+  branch invalid done(token) choose(output,token)
+block choose(c_out:mutbuf,c_token:u64)
+  c_limit:u64 = const() {"value":9223372036854775808}
+  c_mask:u64 = const() {"value":4294967295}
+  c_max:u64 = const() {"value":65535}
+  c_q:u64 = const() {"value":63}
+  c_shift:u64 = const() {"value":32}
+  c_einval:u64 = const() {"value":18446744073709551594}
+  c_error:bool = compare.gt(c_token,c_limit)
+  c_code:u64 = bit.and(c_token,c_mask)
+  c_big:bool = compare.gt(c_code,c_max)
+  c_fallback:bool = bool.or(c_error,c_big)
+  c_value:u64 = select(c_fallback,c_q,c_code)
+  c_count:u64 = int.shr.checked(c_token,c_shift)
+  c_rc:u64 = select(c_fallback,c_einval,c_count)
+  c_zero:u64 = const() {"value":0}
+  c_status:u64 = call(c_out,c_zero,c_value) {"function":"native_linux_put_unaligned_le16_v1"}
+  c_ok:bool = compare.eq(c_status,c_zero)
+  c_result:u64 = select(c_ok,c_rc,c_status)
+  ret(c_result)
+block done(d_rc:u64)
+  ret(d_rc)
+end
+fn native_linux_nls_utf8_tolower_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  result:u64 = bit.and(raw,mask)
+  ret(result)
+end
+fn native_linux_nls_utf8_toupper_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  result:u64 = bit.and(raw,mask)
+  ret(result)
+end
+fn native_linux_nls_utf8_strnicmp_v1(a:readbuf,b:readbuf,raw_count:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,raw_count:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  count:u64 = bit.and(raw_count,mask)
+  valid:bool = compare.lt(count,sign)
+  empty:bool = compare.eq(count,zero)
+  branch valid check(a,b,count,empty) invalid()
+block check(c_a:readbuf,c_b:readbuf,c_count:u64,c_empty:bool)
+  branch c_empty equal() preflight(c_a,c_b,c_count)
+block preflight(p_a:readbuf,p_b:readbuf,p_count:u64)
+  p_a0:usize = buffer.len(p_a)
+  p_b0:usize = buffer.len(p_b)
+  p_x:u64 = int.cast(p_a0) {"mode":"wrap"}
+  p_y:u64 = int.cast(p_b0) {"mode":"wrap"}
+  p_cap:u64 = const() {"value":65536}
+  p_zero:u64 = const() {"value":0}
+  p_aok:bool = compare.le(p_x,p_cap)
+  p_bok:bool = compare.le(p_y,p_cap)
+  p_ok:bool = bool.and(p_aok,p_bok)
+  branch p_ok scan(p_a,p_b,p_count,p_x,p_y,p_zero) invalid()
+block scan(s_a:readbuf,s_b:readbuf,s_count:u64,s_x:u64,s_y:u64,s_i:u64)
+  s_more:bool = compare.lt(s_i,s_count)
+  branch s_more fit(s_a,s_b,s_count,s_x,s_y,s_i) equal()
+block fit(f_a:readbuf,f_b:readbuf,f_count:u64,f_x:u64,f_y:u64,f_i:u64)
+  f_aok:bool = compare.lt(f_i,f_x)
+  f_bok:bool = compare.lt(f_i,f_y)
+  f_ok:bool = bool.and(f_aok,f_bok)
+  branch f_ok compare_byte(f_a,f_b,f_count,f_x,f_y,f_i) invalid()
+block compare_byte(b_a:readbuf,b_b:readbuf,b_count:u64,b_x:u64,b_y:u64,b_i:u64)
+  b_one:u64 = const() {"value":1}
+  b_addr:usize = int.cast(b_i) {"mode":"wrap"}
+  b_rawa:u8 = buffer.load(b_a,b_addr)
+  b_rawb:u8 = buffer.load(b_b,b_addr)
+  b_a64:u64 = int.cast(b_rawa) {"mode":"wrap"}
+  b_b64:u64 = int.cast(b_rawb) {"mode":"wrap"}
+  b_same:bool = compare.eq(b_a64,b_b64)
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  branch b_same scan(b_a,b_b,b_count,b_x,b_y,b_next) different()
+block equal()
+  eq_zero:u64 = const() {"value":0}
+  ret(eq_zero)
+block different()
+  d_one:u64 = const() {"value":1}
+  ret(d_one)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_utf8_nullsize_v1() -> (u64) effects(trap) entry(start)
+block start()
+  one:u64 = const() {"value":1}
+  ret(one)
+end
