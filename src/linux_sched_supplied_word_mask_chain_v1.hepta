@@ -1,0 +1,70 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_word_mask_chain_v1)
+import native_linux_sched_supplied_word_zero_masks_v1(u64,u64,mutbuf) -> (u64) effects(write,trap)
+import native_linux_sched_supplied_zero_bytemask_v1(u64,u64,mutbuf) -> (u64) effects(write,trap)
+import native_linux_sched_supplied_word_byte_count_mask_v1(u64,u64,mutbuf) -> (u64) effects(write,trap)
+import native_linux_get_unaligned_le64_v1(readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_sched_supplied_word_mask_chain_v1(x:u64,config:u64,scratch:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,config:u64,scratch:mutbuf,output:mutbuf)
+  seven:u64 = const() {"value":7}
+  sz:usize = const() {"value":40}
+  os:usize = const() {"value":8}
+  sl:usize = buffer.len(scratch)
+  ol:usize = buffer.len(output)
+  a:bool = compare.le(config,seven)
+  b:bool = compare.eq(sl,sz)
+  c:bool = compare.eq(ol,os)
+  ab:bool = bool.and(a,b)
+  ok:bool = bool.and(ab,c)
+  branch ok domain(x,config,scratch,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block domain(dx:u64,dc:u64,ds:mutbuf,doo:mutbuf)
+  one:u64 = const() {"value":1}
+  zero_d:u64 = const() {"value":0}
+  bit:u64 = bit.and(dc,one)
+  wide:bool = compare.ne(bit,zero_d)
+  top32:u64 = const() {"value":4294967295}
+  fits:bool = compare.le(dx,top32)
+  good:bool = bool.or(wide,fits)
+  branch good decode(dx,dc,ds,doo) invalid()
+block decode(qx:u64,qc:u64,qs:mutbuf,qo:mutbuf)
+  three:u64 = const() {"value":3}
+  mode:u64 = bit.and(qc,three)
+  zero_q:u64 = const() {"value":0}
+  rc:u64 = call(qx,mode,qs) {"function":"native_linux_sched_supplied_word_zero_masks_v1"}
+  ok_q:bool = compare.eq(rc,zero_q)
+  branch ok_q read_mask(qc,mode,qs,qo) invalid()
+block read_mask(mc:u64,mm:u64,ms:mutbuf,mo:mutbuf)
+  off:usize = const() {"value":0}
+  eight_m:usize = const() {"value":8}
+  zero_m:u64 = const() {"value":0}
+  vw:readbuf = borrow.read_range(ms,off,eight_m)
+  raw:u64 = call(vw,zero_m) {"function":"native_linux_get_unaligned_le64_v1"}
+  _ = loan.end(vw)
+  nonzero:bool = compare.ne(raw,zero_m)
+  branch nonzero route(mc,mm,ms,mo) absent()
+block absent()
+  status:u64 = const() {"value":1}
+  ret(status)
+block route(tc:u64,tm:u64,ts:mutbuf,to:mutbuf)
+  four:u64 = const() {"value":4}
+  zero_t:u64 = const() {"value":0}
+  bit_t:u64 = bit.and(tc,four)
+  by_count:bool = compare.ne(bit_t,zero_t)
+  o24:usize = const() {"value":24}
+  o32:usize = const() {"value":32}
+  offset:usize = select(by_count,o32,o24)
+  size_t:usize = const() {"value":8}
+  v:readbuf = borrow.read_range(ts,offset,size_t)
+  arg:u64 = call(v,zero_t) {"function":"native_linux_get_unaligned_le64_v1"}
+  _ = loan.end(v)
+  branch by_count count_route(arg,tm,to) macro_route(arg,tm,to)
+block count_route(cn:u64,cm:u64,co:mutbuf)
+  cs:u64 = call(cn,cm,co) {"function":"native_linux_sched_supplied_word_byte_count_mask_v1"}
+  ret(cs)
+block macro_route(ma:u64,mmode:u64,moo:mutbuf)
+  st:u64 = call(ma,mmode,moo) {"function":"native_linux_sched_supplied_zero_bytemask_v1"}
+  ret(st)
+end
