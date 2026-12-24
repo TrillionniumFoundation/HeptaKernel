@@ -1,0 +1,800 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_pipe_guest_init_v1,native_linux_pipe_guest_frame_v1)
+import native_linux_pipe_alias_init_v1(mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_pipe_alias_step_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_pipe_alias_poll_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_pipe_guest_init_v1(start_ctx:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_ctx:mutbuf)
+  start_len:usize = buffer.len(start_ctx)
+  start_size:usize = const() {"value":59112}
+  start_shape:bool = compare.eq(start_len,start_size)
+  branch start_shape check(start_ctx) invalid()
+block check(check_c:mutbuf)
+  check_v:readbuf = borrow.read(check_c)
+  check_z:u64 = const() {"value":0}
+  check_n:u64 = const() {"value":59112}
+  check_empty:bool = call(check_v,check_z,check_n) {"function":"gw_zero"}
+  _ = loan.end(check_v)
+  branch check_empty initialize(check_c) busy()
+block initialize(initialize_c:mutbuf)
+  initialize_z:usize = const() {"value":0}
+  initialize_n:usize = const() {"value":25416}
+  initialize_alias:mutbuf = borrow.mut_range(initialize_c,initialize_z,initialize_n)
+  initialize_status:u64 = call(initialize_alias) {"function":"native_linux_pipe_alias_init_v1"}
+  _ = loan.end(initialize_alias)
+  ret(initialize_status)
+block invalid()
+  invalid_error_invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid_error_invalid)
+block busy()
+  busy_error_busy:u64 = const() {"value":18446744073709551600}
+  ret(busy_error_busy)
+end
+fn native_linux_pipe_guest_frame_v1(start_frame:readbuf,start_ctx:mutbuf,start_user:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_frame:readbuf,start_ctx:mutbuf,start_user:mutbuf)
+  start_fl:usize = buffer.len(start_frame)
+  start_cl:usize = buffer.len(start_ctx)
+  start_ul:usize = buffer.len(start_user)
+  start_fn:usize = const() {"value":160}
+  start_cn:usize = const() {"value":59112}
+  start_un:usize = const() {"value":8192}
+  start_fo:bool = compare.eq(start_fl,start_fn)
+  start_co:bool = compare.eq(start_cl,start_cn)
+  start_uo:bool = compare.eq(start_ul,start_un)
+  start_a:bool = bool.and(start_fo,start_co)
+  start_shape:bool = bool.and(start_a,start_uo)
+  branch start_shape check(start_frame,start_ctx,start_user) invalid()
+block check(check_f:readbuf,check_c:mutbuf,check_u:mutbuf)
+  check_v:readbuf = borrow.read(check_c)
+  check_at:u64 = const() {"value":25416}
+  check_n:u64 = const() {"value":33696}
+  check_clear:bool = call(check_v,check_at,check_n) {"function":"gw_zero"}
+  _ = loan.end(check_v)
+  check_frame:bool = call(check_f) {"function":"gw_frame_guard"}
+  check_valid:bool = bool.and(check_clear,check_frame)
+  branch check_valid dispatch(check_f,check_c,check_u) invalid()
+block dispatch(dispatch_f:readbuf,dispatch_c:mutbuf,dispatch_u:mutbuf)
+  dispatch_at:u64 = const() {"value":112}
+  dispatch_nr:u64 = call(dispatch_f,dispatch_at) {"function":"gw_word"}
+  dispatch_pipe2:u64 = const() {"value":293}
+  dispatch_pipe:bool = compare.eq(dispatch_nr,dispatch_pipe2)
+  branch dispatch_pipe call_pipe(dispatch_f,dispatch_c,dispatch_u) io_or_other(dispatch_f,dispatch_c,dispatch_u,dispatch_nr)
+block call_pipe(call_pipe_f:readbuf,call_pipe_c:mutbuf,call_pipe_u:mutbuf)
+  call_pipe_result:u64 = call(call_pipe_f,call_pipe_c,call_pipe_u) {"function":"gw_pipe2"}
+  ret(call_pipe_result)
+block io_or_other(io_or_other_f:readbuf,io_or_other_c:mutbuf,io_or_other_u:mutbuf,io_or_other_nr:u64)
+  io_or_other_one:u64 = const() {"value":1}
+  io_or_other_io:bool = compare.le(io_or_other_nr,io_or_other_one)
+  branch io_or_other_io io_call(io_or_other_f,io_or_other_c,io_or_other_u) poll_or_fd(io_or_other_f,io_or_other_c,io_or_other_u,io_or_other_nr)
+block io_call(io_call_f:readbuf,io_call_c:mutbuf,io_call_u:mutbuf)
+  io_call_result:u64 = call(io_call_f,io_call_c,io_call_u) {"function":"gw_io"}
+  ret(io_call_result)
+block poll_or_fd(poll_or_fd_f:readbuf,poll_or_fd_c:mutbuf,poll_or_fd_u:mutbuf,poll_or_fd_nr:u64)
+  poll_or_fd_seven:u64 = const() {"value":7}
+  poll_or_fd_poll:bool = compare.eq(poll_or_fd_nr,poll_or_fd_seven)
+  branch poll_or_fd_poll poll_call(poll_or_fd_f,poll_or_fd_c,poll_or_fd_u) fd_or_unknown(poll_or_fd_f,poll_or_fd_c,poll_or_fd_nr)
+block poll_call(poll_call_f:readbuf,poll_call_c:mutbuf,poll_call_u:mutbuf)
+  poll_call_result:u64 = call(poll_call_f,poll_call_c,poll_call_u) {"function":"gw_poll"}
+  ret(poll_call_result)
+block fd_or_unknown(fd_or_unknown_f:readbuf,fd_or_unknown_c:mutbuf,fd_or_unknown_nr:u64)
+  fd_or_unknown_close_nr:u64 = const() {"value":3}
+  fd_or_unknown_dup_nr:u64 = const() {"value":32}
+  fd_or_unknown_dup2_nr:u64 = const() {"value":33}
+  fd_or_unknown_close:bool = compare.eq(fd_or_unknown_nr,fd_or_unknown_close_nr)
+  fd_or_unknown_dup:bool = compare.eq(fd_or_unknown_nr,fd_or_unknown_dup_nr)
+  fd_or_unknown_dup2:bool = compare.eq(fd_or_unknown_nr,fd_or_unknown_dup2_nr)
+  fd_or_unknown_a:bool = bool.or(fd_or_unknown_dup,fd_or_unknown_dup2)
+  fd_or_unknown_known:bool = bool.or(fd_or_unknown_close,fd_or_unknown_a)
+  branch fd_or_unknown_known fd_call(fd_or_unknown_f,fd_or_unknown_c) nosys()
+block fd_call(fd_call_f:readbuf,fd_call_c:mutbuf)
+  fd_call_result:u64 = call(fd_call_f,fd_call_c) {"function":"gw_fdop"}
+  ret(fd_call_result)
+block invalid()
+  invalid_error_invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid_error_invalid)
+block nosys()
+  nosys_error_nosys:u64 = const() {"value":18446744073709551578}
+  ret(nosys_error_nosys)
+end
+fn gw_stage(c:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(c:mutbuf)
+  zero:u64 = const() {"value":0}
+  stage:u64 = const() {"value":25416}
+  result:u32 = call(c,zero,stage) {"function":"gw_ctx_copy"}
+  ret(result)
+end
+fn gw_clear(start_c:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(start_c:mutbuf)
+  start_at:usize = const() {"value":25416}
+  start_n:usize = const() {"value":33696}
+  start_scratch:mutbuf = borrow.mut_range(start_c,start_at,start_n)
+  start_zero:u8 = const() {"value":0}
+  _ = buffer.fill(start_scratch,start_zero)
+  _ = loan.end(start_scratch)
+  start_z:u32 = const() {"value":0}
+  ret(start_z)
+end
+fn gw_commit(c:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(c:mutbuf)
+  zero:u64 = const() {"value":0}
+  stage:u64 = const() {"value":25416}
+  copied:u32 = call(c,stage,zero) {"function":"gw_ctx_copy"}
+  cleared:u32 = call(c) {"function":"gw_clear"}
+  ret(cleared)
+end
+fn gw_ctx_copy(c:mutbuf,source:u64,target:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(c:mutbuf,source:u64,target:u64)
+  first:u64 = const() {"value":0}
+  jump loop(c,source,target,first)
+block loop(lc:mutbuf,ls:u64,lt:u64,li:u64)
+  size:u64 = const() {"value":25416}
+  more:bool = compare.lt(li,size)
+  branch more move(lc,ls,lt,li) done()
+block move(mc:mutbuf,ms:u64,mt:u64,mi:u64)
+  sa:u64 = int.add.wrap(ms,mi)
+  ta:u64 = int.add.wrap(mt,mi)
+  sp:usize = int.cast(sa) {"mode":"wrap"}
+  tp:usize = int.cast(ta) {"mode":"wrap"}
+  byte:u8 = buffer.load(mc,sp)
+  _ = buffer.store(mc,tp,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(mi,one)
+  jump loop(mc,ms,mt,next)
+block done()
+  z:u32 = const() {"value":0}
+  ret(z)
+end
+fn gw_mode(start_c:readbuf,start_fd:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_c:readbuf,start_fd:u64)
+  start_eight:u64 = const() {"value":8}
+  start_valid:bool = compare.lt(start_fd,start_eight)
+  branch start_valid find(start_c,start_fd) dead()
+block find(find_c:readbuf,find_fd:u64)
+  find_base:u64 = const() {"value":80}
+  find_stride:u64 = const() {"value":32}
+  find_p:u64 = int.mul.wrap(find_fd,find_stride)
+  find_a:u64 = int.add.wrap(find_base,find_p)
+  find_mode:u64 = call(find_c,find_a) {"function":"gw_word"}
+  ret(find_mode)
+block dead()
+  dead_z:u64 = const() {"value":0}
+  ret(dead_z)
+end
+fn gw_prepare(start_c:mutbuf,start_op:u64,start_fd:u64,start_target:u64,start_mode:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(start_c:mutbuf,start_op:u64,start_fd:u64,start_target:u64,start_mode:u64)
+  start_v:readbuf = borrow.read(start_c)
+  start_base:u64 = const() {"value":25480}
+  start_stride:u64 = const() {"value":32}
+  start_a:u64 = int.mul.wrap(start_fd,start_stride)
+  start_b:u64 = int.mul.wrap(start_target,start_stride)
+  start_foff:u64 = int.add.wrap(start_base,start_a)
+  start_toff:u64 = int.add.wrap(start_base,start_b)
+  start_gen:u64 = call(start_v,start_foff) {"function":"gw_word"}
+  start_tg:u64 = call(start_v,start_toff) {"function":"gw_word"}
+  start_epoch_at:u64 = const() {"value":25424}
+  start_epoch:u64 = call(start_v,start_epoch_at) {"function":"gw_word"}
+  _ = loan.end(start_v)
+  start_six:u64 = const() {"value":6}
+  start_isdup2:bool = compare.eq(start_op,start_six)
+  start_z:u64 = const() {"value":0}
+  start_selected_target:u64 = select(start_isdup2,start_target,start_z)
+  start_selected_gen:u64 = select(start_isdup2,start_tg,start_z)
+  start_opw_off:u64 = const() {"value":50832}
+  start_opw_written:u32 = call(start_c,start_opw_off,start_op) {"function":"gw_put"}
+  start_fdw_off:u64 = const() {"value":50840}
+  start_fdw_written:u32 = call(start_c,start_fdw_off,start_fd) {"function":"gw_put"}
+  start_genw_off:u64 = const() {"value":50848}
+  start_genw_written:u32 = call(start_c,start_genw_off,start_gen) {"function":"gw_put"}
+  start_tw_off:u64 = const() {"value":50856}
+  start_tw_written:u32 = call(start_c,start_tw_off,start_selected_target) {"function":"gw_put"}
+  start_tgw_off:u64 = const() {"value":50864}
+  start_tgw_written:u32 = call(start_c,start_tgw_off,start_selected_gen) {"function":"gw_put"}
+  start_ew_off:u64 = const() {"value":50872}
+  start_ew_written:u32 = call(start_c,start_ew_off,start_epoch) {"function":"gw_put"}
+  start_mw_off:u64 = const() {"value":50880}
+  start_mw_written:u32 = call(start_c,start_mw_off,start_mode) {"function":"gw_put"}
+  start_done:u32 = const() {"value":0}
+  ret(start_done)
+end
+fn gw_alias_step(start_c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_c:mutbuf)
+  start_qa:usize = const() {"value":50832}
+  start_qn:usize = const() {"value":4152}
+  start_ca:usize = const() {"value":25416}
+  start_cn:usize = const() {"value":25416}
+  start_ra:usize = const() {"value":54984}
+  start_rn:usize = const() {"value":4128}
+  start_q:readbuf = borrow.read_range(start_c,start_qa,start_qn)
+  start_alias:mutbuf = borrow.mut_range(start_c,start_ca,start_cn)
+  start_r:mutbuf = borrow.mut_range(start_c,start_ra,start_rn)
+  start_status:u64 = call(start_q,start_alias,start_r) {"function":"native_linux_pipe_alias_step_v1"}
+  _ = loan.end(start_r)
+  _ = loan.end(start_alias)
+  _ = loan.end(start_q)
+  ret(start_status)
+end
+fn gw_empty(start_c:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_c:readbuf)
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_c,start_zero)
+block loop(loop_c:readbuf,loop_i:u64)
+  loop_eight:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_i,loop_eight)
+  branch loop_more item(loop_c,loop_i) yes()
+block item(item_c:readbuf,item_i:u64)
+  item_base:u64 = const() {"value":72}
+  item_stride:u64 = const() {"value":32}
+  item_p:u64 = int.mul.wrap(item_i,item_stride)
+  item_offset:u64 = int.add.wrap(item_base,item_p)
+  item_v:u64 = call(item_c,item_offset) {"function":"gw_word"}
+  item_z:u64 = const() {"value":0}
+  item_one:u64 = const() {"value":1}
+  item_empty:bool = compare.eq(item_v,item_z)
+  item_next:u64 = int.add.wrap(item_i,item_one)
+  branch item_empty loop(item_c,item_next) no()
+block yes()
+  yes_z:u64 = const() {"value":0}
+  yes_r:bool = compare.eq(yes_z,yes_z)
+  ret(yes_r)
+block no()
+  no_z:u64 = const() {"value":0}
+  no_r:bool = compare.ne(no_z,no_z)
+  ret(no_r)
+end
+fn gw_span(start_ptr:u64,start_count:u64) -> (bool) effects() entry(start)
+block start(start_ptr:u64,start_count:u64)
+  start_base:u64 = const() {"value":1073745920}
+  start_size:u64 = const() {"value":8192}
+  start_size_ok:bool = compare.le(start_count,start_size)
+  branch start_size_ok extent(start_ptr,start_count,start_base,start_size) invalid()
+block extent(extent_ptr:u64,extent_count:u64,extent_base:u64,extent_size:u64)
+  extent_low:bool = compare.ge(extent_ptr,extent_base)
+  extent_rest:u64 = int.sub.wrap(extent_size,extent_count)
+  extent_limit:u64 = int.add.wrap(extent_base,extent_rest)
+  extent_high:bool = compare.le(extent_ptr,extent_limit)
+  extent_ok:bool = bool.and(extent_low,extent_high)
+  ret(extent_ok)
+block invalid()
+  invalid_z:u64 = const() {"value":0}
+  invalid_r:bool = compare.ne(invalid_z,invalid_z)
+  ret(invalid_r)
+end
+fn gw_offset(start_ptr:u64) -> (usize) effects() entry(start)
+block start(start_ptr:u64)
+  start_base:u64 = const() {"value":1073745920}
+  start_off:u64 = int.sub.wrap(start_ptr,start_base)
+  start_address:usize = int.cast(start_off) {"mode":"wrap"}
+  ret(start_address)
+end
+fn gw_pipe2(start_f:readbuf,start_c:mutbuf,start_u:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_f:readbuf,start_c:mutbuf,start_u:mutbuf)
+  start_ptr_off:u64 = const() {"value":72}
+  start_ptr:u64 = call(start_f,start_ptr_off) {"function":"gw_word"}
+  start_flagsraw_off:u64 = const() {"value":80}
+  start_flagsraw:u64 = call(start_f,start_flagsraw_off) {"function":"gw_word"}
+  start_mask:u64 = const() {"value":4294967295}
+  start_flags:u64 = bit.and(start_flagsraw,start_mask)
+  start_allowed:u64 = const() {"value":2048}
+  start_flagok:bool = compare.eq(start_flags,start_allowed)
+  branch start_flagok window(start_c,start_u,start_ptr) invalid()
+block window(window_c:mutbuf,window_u:mutbuf,window_ptr:u64)
+  window_eight:u64 = const() {"value":8}
+  window_ok:bool = call(window_ptr,window_eight) {"function":"gw_span"}
+  branch window_ok available(window_c,window_u,window_ptr) efault()
+block available(available_c:mutbuf,available_u:mutbuf,available_ptr:u64)
+  available_v:readbuf = borrow.read(available_c)
+  available_free:bool = call(available_v) {"function":"gw_empty"}
+  _ = loan.end(available_v)
+  branch available_free pair(available_c,available_u,available_ptr) emfile()
+block pair(pair_c:mutbuf,pair_u:mutbuf,pair_ptr:u64)
+  pair_staged:u32 = call(pair_c) {"function":"gw_stage"}
+  pair_z:u64 = const() {"value":0}
+  pair_one:u64 = const() {"value":1}
+  pair_first:u32 = call(pair_c,pair_one,pair_z,pair_z,pair_one) {"function":"gw_prepare"}
+  pair_status:u64 = call(pair_c) {"function":"gw_alias_step"}
+  pair_ok:bool = compare.eq(pair_status,pair_z)
+  branch pair_ok writer(pair_c,pair_u,pair_ptr) aborted(pair_c,pair_status)
+block writer(writer_c:mutbuf,writer_u:mutbuf,writer_ptr:u64)
+  writer_z:u64 = const() {"value":0}
+  writer_one:u64 = const() {"value":1}
+  writer_two:u64 = const() {"value":2}
+  writer_second:u32 = call(writer_c,writer_one,writer_one,writer_z,writer_two) {"function":"gw_prepare"}
+  writer_status:u64 = call(writer_c) {"function":"gw_alias_step"}
+  writer_ok:bool = compare.eq(writer_status,writer_z)
+  branch writer_ok normalize(writer_c,writer_u,writer_ptr) aborted(writer_c,writer_status)
+block normalize(normalize_c:mutbuf,normalize_u:mutbuf,normalize_ptr:u64)
+  normalize_ok:bool = call(normalize_c) {"function":"gw_anon_normalize"}
+  normalize_z:u64 = const() {"value":0}
+  normalize_error:u64 = const() {"value":18446744073709551611}
+  branch normalize_ok publish(normalize_c,normalize_u,normalize_ptr) aborted(normalize_c,normalize_error)
+block publish(publish_c:mutbuf,publish_u:mutbuf,publish_ptr:u64)
+  publish_off:usize = call(publish_ptr) {"function":"gw_offset"}
+  publish_off64:u64 = int.cast(publish_off) {"mode":"wrap"}
+  publish_pair:u64 = const() {"value":4294967296}
+  publish_copied:u32 = call(publish_u,publish_off64,publish_pair) {"function":"gw_put"}
+  publish_committed:u32 = call(publish_c) {"function":"gw_commit"}
+  publish_z:u64 = const() {"value":0}
+  ret(publish_z)
+block aborted(aborted_c:mutbuf,aborted_status:u64)
+  aborted_clear:u32 = call(aborted_c) {"function":"gw_clear"}
+  ret(aborted_status)
+block invalid()
+  invalid_error_invalid:u64 = const() {"value":18446744073709551594}
+  ret(invalid_error_invalid)
+block efault()
+  efault_error_efault:u64 = const() {"value":18446744073709551602}
+  ret(efault_error_efault)
+block emfile()
+  emfile_error_emfile:u64 = const() {"value":18446744073709551592}
+  ret(emfile_error_emfile)
+end
+fn gw_anon_normalize(start_c:mutbuf) -> (bool) effects(read,write,trap) entry(start)
+block start(start_c:mutbuf)
+  start_v:readbuf = borrow.read(start_c)
+  start_fd0obj_off:u64 = const() {"value":25488}
+  start_fd0obj:u64 = call(start_v,start_fd0obj_off) {"function":"gw_word"}
+  start_fd0mode_off:u64 = const() {"value":25496}
+  start_fd0mode:u64 = call(start_v,start_fd0mode_off) {"function":"gw_word"}
+  start_fd1obj_off:u64 = const() {"value":25520}
+  start_fd1obj:u64 = call(start_v,start_fd1obj_off) {"function":"gw_word"}
+  start_fd1mode_off:u64 = const() {"value":25528}
+  start_fd1mode:u64 = call(start_v,start_fd1mode_off) {"function":"gw_word"}
+  start_refs0_off:u64 = const() {"value":25736}
+  start_refs0:u64 = call(start_v,start_refs0_off) {"function":"gw_word"}
+  start_refs1_off:u64 = const() {"value":25744}
+  start_refs1:u64 = call(start_v,start_refs1_off) {"function":"gw_word"}
+  start_head_off:u64 = const() {"value":25816}
+  start_head:u64 = call(start_v,start_head_off) {"function":"gw_word"}
+  start_tail_off:u64 = const() {"value":25824}
+  start_tail:u64 = call(start_v,start_tail_off) {"function":"gw_word"}
+  start_readers_off:u64 = const() {"value":25832}
+  start_readers:u64 = call(start_v,start_readers_off) {"function":"gw_word"}
+  start_writers_off:u64 = const() {"value":25840}
+  start_writers:u64 = call(start_v,start_writers_off) {"function":"gw_word"}
+  start_generation_off:u64 = const() {"value":25848}
+  start_generation:u64 = call(start_v,start_generation_off) {"function":"gw_word"}
+  start_reader_fpipe_off:u64 = const() {"value":25896}
+  start_reader_fpipe:u64 = call(start_v,start_reader_fpipe_off) {"function":"gw_word"}
+  start_writer_fpipe_off:u64 = const() {"value":25936}
+  start_writer_fpipe:u64 = call(start_v,start_writer_fpipe_off) {"function":"gw_word"}
+  _ = loan.end(start_v)
+  start_z:u64 = const() {"value":0}
+  start_one:u64 = const() {"value":1}
+  start_two:u64 = const() {"value":2}
+  start_a0:bool = compare.eq(start_fd0obj,start_one)
+  start_a1:bool = compare.eq(start_fd0mode,start_one)
+  start_a2:bool = compare.eq(start_fd1obj,start_two)
+  start_a3:bool = compare.eq(start_fd1mode,start_two)
+  start_a4:bool = compare.eq(start_refs0,start_one)
+  start_a5:bool = compare.eq(start_refs1,start_one)
+  start_a6:bool = compare.eq(start_head,start_z)
+  start_a7:bool = compare.eq(start_tail,start_z)
+  start_a8:bool = compare.eq(start_readers,start_one)
+  start_a9:bool = compare.eq(start_writers,start_one)
+  start_a10:bool = compare.eq(start_generation,start_two)
+  start_a11:bool = compare.eq(start_reader_fpipe,start_one)
+  start_a12:bool = compare.eq(start_writer_fpipe,start_z)
+  start_b0:bool = bool.and(start_a0,start_a1)
+  start_b1:bool = bool.and(start_a2,start_a3)
+  start_b2:bool = bool.and(start_a4,start_a5)
+  start_b3:bool = bool.and(start_a6,start_a7)
+  start_b4:bool = bool.and(start_a8,start_a9)
+  start_b5:bool = bool.and(start_a10,start_a11)
+  start_c0:bool = bool.and(start_b0,start_b1)
+  start_c1:bool = bool.and(start_b2,start_b3)
+  start_c2:bool = bool.and(start_b4,start_b5)
+  start_d0:bool = bool.and(start_c0,start_c1)
+  start_d1:bool = bool.and(start_c2,start_a12)
+  start_ok:bool = bool.and(start_d0,start_d1)
+  branch start_ok fix(start_c) bad()
+block fix(fix_c:mutbuf)
+  fix_z:u64 = const() {"value":0}
+  fix_one:u64 = const() {"value":1}
+  fix_anon_counter_off:u64 = const() {"value":25848}
+  fix_anon_counter_written:u32 = call(fix_c,fix_anon_counter_off,fix_one) {"function":"gw_put"}
+  fix_reader_generation_off:u64 = const() {"value":25896}
+  fix_reader_generation_written:u32 = call(fix_c,fix_reader_generation_off,fix_z) {"function":"gw_put"}
+  fix_yes:bool = compare.eq(fix_z,fix_z)
+  ret(fix_yes)
+block bad()
+  bad_z:u64 = const() {"value":0}
+  bad_no:bool = compare.ne(bad_z,bad_z)
+  ret(bad_no)
+end
+fn gw_fdop(start_f:readbuf,start_c:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_f:readbuf,start_c:mutbuf)
+  start_nr_off:u64 = const() {"value":112}
+  start_nr:u64 = call(start_f,start_nr_off) {"function":"gw_word"}
+  start_rawfd_off:u64 = const() {"value":72}
+  start_rawfd:u64 = call(start_f,start_rawfd_off) {"function":"gw_word"}
+  start_rawtarget_off:u64 = const() {"value":80}
+  start_rawtarget:u64 = call(start_f,start_rawtarget_off) {"function":"gw_word"}
+  start_mask:u64 = const() {"value":4294967295}
+  start_fd:u64 = bit.and(start_rawfd,start_mask)
+  start_target:u64 = bit.and(start_rawtarget,start_mask)
+  start_eight:u64 = const() {"value":8}
+  start_fd_ok:bool = compare.lt(start_fd,start_eight)
+  branch start_fd_ok check(start_c,start_nr,start_fd,start_target) badfd()
+block check(check_c:mutbuf,check_nr:u64,check_fd:u64,check_target:u64)
+  check_v:readbuf = borrow.read(check_c)
+  check_mode:u64 = call(check_v,check_fd) {"function":"gw_mode"}
+  _ = loan.end(check_v)
+  check_z:u64 = const() {"value":0}
+  check_alive:bool = compare.ne(check_mode,check_z)
+  branch check_alive operation(check_c,check_nr,check_fd,check_target) badfd()
+block operation(operation_c:mutbuf,operation_nr:u64,operation_fd:u64,operation_target:u64)
+  operation_z:u64 = const() {"value":0}
+  operation_nclose:u64 = const() {"value":3}
+  operation_ndup2:u64 = const() {"value":33}
+  operation_two:u64 = const() {"value":2}
+  operation_five:u64 = const() {"value":5}
+  operation_six:u64 = const() {"value":6}
+  operation_eight:u64 = const() {"value":8}
+  operation_close:bool = compare.eq(operation_nr,operation_nclose)
+  operation_dup2:bool = compare.eq(operation_nr,operation_ndup2)
+  operation_target_range:bool = compare.lt(operation_target,operation_eight)
+  operation_nodup2:bool = bool.not(operation_dup2)
+  operation_allow:bool = bool.or(operation_nodup2,operation_target_range)
+  operation_other:u64 = select(operation_dup2,operation_six,operation_five)
+  operation_op:u64 = select(operation_close,operation_two,operation_other)
+  operation_t:u64 = select(operation_dup2,operation_target,operation_z)
+  branch operation_allow execute(operation_c,operation_op,operation_fd,operation_t) badfd()
+block execute(execute_c:mutbuf,execute_op:u64,execute_fd:u64,execute_target:u64)
+  execute_z:u64 = const() {"value":0}
+  execute_staged:u32 = call(execute_c) {"function":"gw_stage"}
+  execute_prepared:u32 = call(execute_c,execute_op,execute_fd,execute_target,execute_z) {"function":"gw_prepare"}
+  execute_status:u64 = call(execute_c) {"function":"gw_alias_step"}
+  execute_okay:bool = compare.eq(execute_status,execute_z)
+  branch execute_okay publish(execute_c) aborted(execute_c,execute_status)
+block publish(publish_c:mutbuf)
+  publish_v:readbuf = borrow.read(publish_c)
+  publish_at:u64 = const() {"value":55000}
+  publish_value:u64 = call(publish_v,publish_at) {"function":"gw_word"}
+  _ = loan.end(publish_v)
+  publish_committed:u32 = call(publish_c) {"function":"gw_commit"}
+  ret(publish_value)
+block aborted(aborted_c:mutbuf,aborted_status:u64)
+  aborted_clear:u32 = call(aborted_c) {"function":"gw_clear"}
+  ret(aborted_status)
+block badfd()
+  badfd_error_badfd:u64 = const() {"value":18446744073709551607}
+  ret(badfd_error_badfd)
+end
+fn gw_io(start_f:readbuf,start_c:mutbuf,start_u:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_f:readbuf,start_c:mutbuf,start_u:mutbuf)
+  start_nr_off:u64 = const() {"value":112}
+  start_nr:u64 = call(start_f,start_nr_off) {"function":"gw_word"}
+  start_rawfd_off:u64 = const() {"value":72}
+  start_rawfd:u64 = call(start_f,start_rawfd_off) {"function":"gw_word"}
+  start_ptr_off:u64 = const() {"value":80}
+  start_ptr:u64 = call(start_f,start_ptr_off) {"function":"gw_word"}
+  start_count_off:u64 = const() {"value":88}
+  start_count:u64 = call(start_f,start_count_off) {"function":"gw_word"}
+  start_mask:u64 = const() {"value":4294967295}
+  start_fd:u64 = bit.and(start_rawfd,start_mask)
+  start_v:readbuf = borrow.read(start_c)
+  start_mode:u64 = call(start_v,start_fd) {"function":"gw_mode"}
+  _ = loan.end(start_v)
+  start_z:u64 = const() {"value":0}
+  start_one:u64 = const() {"value":1}
+  start_two:u64 = const() {"value":2}
+  start_write:bool = compare.eq(start_nr,start_one)
+  start_need:u64 = select(start_write,start_two,start_one)
+  start_bits:u64 = bit.and(start_mode,start_need)
+  start_allowed:bool = compare.ne(start_bits,start_z)
+  branch start_allowed count_check(start_c,start_u,start_fd,start_ptr,start_count,start_write) badfd()
+block count_check(count_check_c:mutbuf,count_check_u:mutbuf,count_check_fd:u64,count_check_ptr:u64,count_check_count:u64,count_check_write:bool)
+  count_check_page:u64 = const() {"value":4096}
+  count_check_full:bool = compare.eq(count_check_count,count_check_page)
+  branch count_check_full window(count_check_c,count_check_u,count_check_fd,count_check_ptr,count_check_write) unsupported()
+block window(window_c:mutbuf,window_u:mutbuf,window_fd:u64,window_ptr:u64,window_write:bool)
+  window_page:u64 = const() {"value":4096}
+  window_okay:bool = call(window_ptr,window_page) {"function":"gw_span"}
+  branch window_okay prepare(window_c,window_u,window_fd,window_ptr,window_write) efault()
+block prepare(prepare_c:mutbuf,prepare_u:mutbuf,prepare_fd:u64,prepare_ptr:u64,prepare_write:bool)
+  prepare_three:u64 = const() {"value":3}
+  prepare_four:u64 = const() {"value":4}
+  prepare_z:u64 = const() {"value":0}
+  prepare_op:u64 = select(prepare_write,prepare_three,prepare_four)
+  prepare_staged:u32 = call(prepare_c) {"function":"gw_stage"}
+  prepare_prepared:u32 = call(prepare_c,prepare_op,prepare_fd,prepare_z,prepare_z) {"function":"gw_prepare"}
+  branch prepare_write capture(prepare_c,prepare_u,prepare_ptr) read_call(prepare_c,prepare_u,prepare_ptr)
+block capture(capture_c:mutbuf,capture_u:mutbuf,capture_ptr:u64)
+  capture_at:usize = call(capture_ptr) {"function":"gw_offset"}
+  capture_dst:usize = const() {"value":50888}
+  capture_page:usize = const() {"value":4096}
+  capture_source:readbuf = borrow.read_range(capture_u,capture_at,capture_page)
+  capture_target:mutbuf = borrow.mut_range(capture_c,capture_dst,capture_page)
+  _ = buffer.copy(capture_target,capture_source,capture_page)
+  _ = loan.end(capture_target)
+  _ = loan.end(capture_source)
+  capture_status:u64 = call(capture_c) {"function":"gw_alias_step"}
+  capture_z:u64 = const() {"value":0}
+  capture_okay:bool = compare.eq(capture_status,capture_z)
+  branch capture_okay write_publish(capture_c) aborted(capture_c,capture_status)
+block write_publish(write_publish_c:mutbuf)
+  write_publish_v:readbuf = borrow.read(write_publish_c)
+  write_publish_at:u64 = const() {"value":55000}
+  write_publish_count:u64 = call(write_publish_v,write_publish_at) {"function":"gw_word"}
+  _ = loan.end(write_publish_v)
+  write_publish_page:u64 = const() {"value":4096}
+  write_publish_ok:bool = compare.eq(write_publish_count,write_publish_page)
+  write_publish_error:u64 = const() {"value":18446744073709551611}
+  branch write_publish_ok finish(write_publish_c,write_publish_count) aborted(write_publish_c,write_publish_error)
+block read_call(read_call_c:mutbuf,read_call_u:mutbuf,read_call_ptr:u64)
+  read_call_status:u64 = call(read_call_c) {"function":"gw_alias_step"}
+  read_call_z:u64 = const() {"value":0}
+  read_call_okay:bool = compare.eq(read_call_status,read_call_z)
+  branch read_call_okay count_result(read_call_c,read_call_u,read_call_ptr) aborted(read_call_c,read_call_status)
+block count_result(count_result_c:mutbuf,count_result_u:mutbuf,count_result_ptr:u64)
+  count_result_v:readbuf = borrow.read(count_result_c)
+  count_result_at:u64 = const() {"value":55000}
+  count_result_count:u64 = call(count_result_v,count_result_at) {"function":"gw_word"}
+  _ = loan.end(count_result_v)
+  count_result_page:u64 = const() {"value":4096}
+  count_result_full:bool = compare.eq(count_result_count,count_result_page)
+  branch count_result_full publish_read(count_result_c,count_result_u,count_result_ptr,count_result_count) maybe_eof(count_result_c,count_result_count)
+block maybe_eof(me_ctx:mutbuf,me_count:u64)
+  me_zero:u64 = const() {"value":0}
+  me_ok:bool = compare.eq(me_count,me_zero)
+  me_error:u64 = const() {"value":18446744073709551611}
+  branch me_ok finish(me_ctx,me_count) aborted(me_ctx,me_error)
+block publish_read(publish_read_c:mutbuf,publish_read_u:mutbuf,publish_read_ptr:u64,publish_read_count:u64)
+  publish_read_at:usize = call(publish_read_ptr) {"function":"gw_offset"}
+  publish_read_source_at:usize = const() {"value":55016}
+  publish_read_page:usize = const() {"value":4096}
+  publish_read_source:readbuf = borrow.read_range(publish_read_c,publish_read_source_at,publish_read_page)
+  publish_read_target:mutbuf = borrow.mut_range(publish_read_u,publish_read_at,publish_read_page)
+  _ = buffer.copy(publish_read_target,publish_read_source,publish_read_page)
+  _ = loan.end(publish_read_target)
+  _ = loan.end(publish_read_source)
+  jump finish(publish_read_c,publish_read_count)
+block finish(finish_c:mutbuf,finish_count:u64)
+  finish_committed:u32 = call(finish_c) {"function":"gw_commit"}
+  ret(finish_count)
+block aborted(aborted_c:mutbuf,aborted_status:u64)
+  aborted_clear:u32 = call(aborted_c) {"function":"gw_clear"}
+  ret(aborted_status)
+block badfd()
+  badfd_error_badfd:u64 = const() {"value":18446744073709551607}
+  ret(badfd_error_badfd)
+block unsupported()
+  unsupported_error_unsupported:u64 = const() {"value":18446744073709551521}
+  ret(unsupported_error_unsupported)
+block efault()
+  efault_error_efault:u64 = const() {"value":18446744073709551602}
+  ret(efault_error_efault)
+end
+fn gw_poll(start_f:readbuf,start_c:mutbuf,start_u:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_f:readbuf,start_c:mutbuf,start_u:mutbuf)
+  start_ptr_off:u64 = const() {"value":72}
+  start_ptr:u64 = call(start_f,start_ptr_off) {"function":"gw_word"}
+  start_nfds_off:u64 = const() {"value":80}
+  start_nfds:u64 = call(start_f,start_nfds_off) {"function":"gw_word"}
+  start_timeout_raw_off:u64 = const() {"value":88}
+  start_timeout_raw:u64 = call(start_f,start_timeout_raw_off) {"function":"gw_word"}
+  start_one:u64 = const() {"value":1}
+  start_z:u64 = const() {"value":0}
+  start_m32:u64 = const() {"value":4294967295}
+  start_timeout:u64 = bit.and(start_timeout_raw,start_m32)
+  start_n_ok:bool = compare.eq(start_nfds,start_one)
+  start_t_ok:bool = compare.eq(start_timeout,start_z)
+  start_supported:bool = bool.and(start_n_ok,start_t_ok)
+  branch start_supported window(start_c,start_u,start_ptr) unsupported()
+block window(window_c:mutbuf,window_u:mutbuf,window_ptr:u64)
+  window_eight:u64 = const() {"value":8}
+  window_okay:bool = call(window_ptr,window_eight) {"function":"gw_span"}
+  branch window_okay record(window_c,window_u,window_ptr) efault()
+block record(record_c:mutbuf,record_u:mutbuf,record_ptr:u64)
+  record_off:usize = call(record_ptr) {"function":"gw_offset"}
+  record_off64:u64 = int.cast(record_off) {"mode":"wrap"}
+  record_v:readbuf = borrow.read(record_u)
+  record_word:u64 = call(record_v,record_off64) {"function":"gw_word"}
+  _ = loan.end(record_v)
+  record_m32:u64 = const() {"value":4294967295}
+  record_sign:u64 = const() {"value":2147483648}
+  record_fd:u64 = bit.and(record_word,record_m32)
+  record_ignored:bool = compare.ge(record_fd,record_sign)
+  branch record_ignored zero(record_u,record_off64) check_fd(record_c,record_u,record_fd,record_off64,record_word)
+block zero(zero_u:mutbuf,zero_off:u64)
+  zero_z:u64 = const() {"value":0}
+  zero_result:u64 = call(zero_u,zero_off,zero_z) {"function":"gw_revents"}
+  ret(zero_result)
+block check_fd(check_fd_c:mutbuf,check_fd_u:mutbuf,check_fd_fd:u64,check_fd_off:u64,check_fd_word:u64)
+  check_fd_v:readbuf = borrow.read(check_fd_c)
+  check_fd_mode:u64 = call(check_fd_v,check_fd_fd) {"function":"gw_mode"}
+  _ = loan.end(check_fd_v)
+  check_fd_z:u64 = const() {"value":0}
+  check_fd_live:bool = compare.ne(check_fd_mode,check_fd_z)
+  branch check_fd_live capture(check_fd_c,check_fd_u,check_fd_fd,check_fd_off,check_fd_word) nval(check_fd_u,check_fd_off)
+block nval(nval_u:mutbuf,nval_off:u64)
+  nval_value:u64 = const() {"value":32}
+  nval_result:u64 = call(nval_u,nval_off,nval_value) {"function":"gw_revents"}
+  ret(nval_result)
+block capture(capture_c:mutbuf,capture_u:mutbuf,capture_fd:u64,capture_off:u64,capture_word:u64)
+  capture_staged:u32 = call(capture_c) {"function":"gw_stage"}
+  capture_v:readbuf = borrow.read(capture_c)
+  capture_base:u64 = const() {"value":25480}
+  capture_stride:u64 = const() {"value":32}
+  capture_product:u64 = int.mul.wrap(capture_fd,capture_stride)
+  capture_a:u64 = int.add.wrap(capture_base,capture_product)
+  capture_generation:u64 = call(capture_v,capture_a) {"function":"gw_word"}
+  capture_ep_at:u64 = const() {"value":25424}
+  capture_epoch:u64 = call(capture_v,capture_ep_at) {"function":"gw_word"}
+  _ = loan.end(capture_v)
+  capture_pfd_off:u64 = const() {"value":50832}
+  capture_pfd_written:u32 = call(capture_c,capture_pfd_off,capture_fd) {"function":"gw_put"}
+  capture_pgen_off:u64 = const() {"value":50840}
+  capture_pgen_written:u32 = call(capture_c,capture_pgen_off,capture_generation) {"function":"gw_put"}
+  capture_pepoch_off:u64 = const() {"value":50848}
+  capture_pepoch_written:u32 = call(capture_c,capture_pepoch_off,capture_epoch) {"function":"gw_put"}
+  capture_qa:usize = const() {"value":50832}
+  capture_qn:usize = const() {"value":24}
+  capture_ca:usize = const() {"value":25416}
+  capture_cn:usize = const() {"value":25416}
+  capture_ra:usize = const() {"value":54984}
+  capture_rn:usize = const() {"value":80}
+  capture_request:readbuf = borrow.read_range(capture_c,capture_qa,capture_qn)
+  capture_owner:mutbuf = borrow.mut_range(capture_c,capture_ca,capture_cn)
+  capture_result:mutbuf = borrow.mut_range(capture_c,capture_ra,capture_rn)
+  capture_status:u64 = call(capture_request,capture_owner,capture_result) {"function":"native_linux_pipe_alias_poll_v1"}
+  _ = loan.end(capture_result)
+  _ = loan.end(capture_owner)
+  _ = loan.end(capture_request)
+  capture_z:u64 = const() {"value":0}
+  capture_okay:bool = compare.eq(capture_status,capture_z)
+  branch capture_okay mask(capture_c,capture_u,capture_off,capture_word) aborted(capture_c,capture_status)
+block mask(mask_c:mutbuf,mask_u:mutbuf,mask_off:u64,mask_word:u64)
+  mask_v:readbuf = borrow.read(mask_c)
+  mask_at:u64 = const() {"value":55056}
+  mask_ready:u64 = call(mask_v,mask_at) {"function":"gw_word"}
+  _ = loan.end(mask_v)
+  mask_shift:u64 = const() {"value":32}
+  mask_raw_events:u64 = int.shr.checked(mask_word,mask_shift)
+  mask_mask16:u64 = const() {"value":65535}
+  mask_events:u64 = bit.and(mask_raw_events,mask_mask16)
+  mask_always:u64 = const() {"value":24}
+  mask_filter:u64 = bit.or(mask_events,mask_always)
+  mask_result:u64 = bit.and(mask_ready,mask_filter)
+  mask_returned:u64 = call(mask_u,mask_off,mask_result) {"function":"gw_revents"}
+  mask_clear:u32 = call(mask_c) {"function":"gw_clear"}
+  ret(mask_returned)
+block aborted(aborted_c:mutbuf,aborted_status:u64)
+  aborted_clear:u32 = call(aborted_c) {"function":"gw_clear"}
+  ret(aborted_status)
+block efault()
+  efault_error_efault:u64 = const() {"value":18446744073709551602}
+  ret(efault_error_efault)
+block unsupported()
+  unsupported_error_unsupported:u64 = const() {"value":18446744073709551521}
+  ret(unsupported_error_unsupported)
+end
+fn gw_revents(start_u:mutbuf,start_off:u64,start_value:u64) -> (u64) effects(write,trap) entry(start)
+block start(start_u:mutbuf,start_off:u64,start_value:u64)
+  start_six:u64 = const() {"value":6}
+  start_seven:u64 = const() {"value":7}
+  start_eight:u64 = const() {"value":8}
+  start_a:u64 = int.add.wrap(start_off,start_six)
+  start_b:u64 = int.add.wrap(start_off,start_seven)
+  start_aa:usize = int.cast(start_a) {"mode":"wrap"}
+  start_bb:usize = int.cast(start_b) {"mode":"wrap"}
+  start_shifted:u64 = int.shr.checked(start_value,start_eight)
+  start_low:u8 = int.cast(start_value) {"mode":"wrap"}
+  start_hi:u8 = int.cast(start_shifted) {"mode":"wrap"}
+  _ = buffer.store(start_u,start_aa,start_low)
+  _ = buffer.store(start_u,start_bb,start_hi)
+  start_z:u64 = const() {"value":0}
+  start_one:u64 = const() {"value":1}
+  start_nonzero:bool = compare.ne(start_value,start_z)
+  start_result:u64 = select(start_nonzero,start_one,start_z)
+  ret(start_result)
+end
+fn gw_zero(start_source:readbuf,start_offset:u64,start_size:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_source:readbuf,start_offset:u64,start_size:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(start_source,start_offset,start_size,start_first)
+block loop(loop_l_source:readbuf,loop_l_offset:u64,loop_l_size:u64,loop_l_i:u64)
+  loop_more:bool = compare.lt(loop_l_i,loop_l_size)
+  branch loop_more byte(loop_l_source,loop_l_offset,loop_l_size,loop_l_i) success()
+block byte(byte_b_source:readbuf,byte_b_offset:u64,byte_b_size:u64,byte_b_i:u64)
+  byte_at:u64 = int.add.wrap(byte_b_offset,byte_b_i)
+  byte_address:usize = int.cast(byte_at) {"mode":"wrap"}
+  byte_actual:u8 = buffer.load(byte_b_source,byte_address)
+  byte_zero:u8 = const() {"value":0}
+  byte_zeroed:bool = compare.eq(byte_actual,byte_zero)
+  byte_one:u64 = const() {"value":1}
+  byte_next:u64 = int.add.wrap(byte_b_i,byte_one)
+  branch byte_zeroed loop(byte_b_source,byte_b_offset,byte_b_size,byte_next) fail()
+block success()
+  success_s:u64 = const() {"value":0}
+  success_yes:bool = compare.eq(success_s,success_s)
+  ret(success_yes)
+block fail()
+  fail_f:u64 = const() {"value":0}
+  fail_no:bool = compare.ne(fail_f,fail_f)
+  ret(fail_no)
+end
+fn gw_word(start_snapshot:readbuf,start_offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_snapshot:readbuf,start_offset:u64)
+  start_first:u64 = const() {"value":0}
+  start_empty:u64 = const() {"value":0}
+  jump loop(start_snapshot,start_offset,start_first,start_empty)
+block loop(loop_l_snapshot:readbuf,loop_l_offset:u64,loop_l_index:u64,loop_l_word:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_l_index,loop_width)
+  branch loop_more read_byte(loop_l_snapshot,loop_l_offset,loop_l_index,loop_l_word) done(loop_l_word)
+block read_byte(read_byte_b_snapshot:readbuf,read_byte_b_offset:u64,read_byte_b_index:u64,read_byte_b_word:u64)
+  read_byte_position:u64 = int.add.wrap(read_byte_b_offset,read_byte_b_index)
+  read_byte_address:usize = int.cast(read_byte_position) {"mode":"wrap"}
+  read_byte_octet:u8 = buffer.load(read_byte_b_snapshot,read_byte_address)
+  read_byte_widened:u64 = int.cast(read_byte_octet) {"mode":"wrap"}
+  read_byte_bits:u64 = const() {"value":8}
+  read_byte_shift:u64 = int.mul.wrap(read_byte_b_index,read_byte_bits)
+  read_byte_shifted:u64 = int.shl.checked(read_byte_widened,read_byte_shift)
+  read_byte_combined:u64 = bit.or(read_byte_b_word,read_byte_shifted)
+  read_byte_one:u64 = const() {"value":1}
+  read_byte_advanced:u64 = int.add.wrap(read_byte_b_index,read_byte_one)
+  jump loop(read_byte_b_snapshot,read_byte_b_offset,read_byte_advanced,read_byte_combined)
+block done(done_word:u64)
+  ret(done_word)
+end
+fn gw_put(start_output:mutbuf,start_offset:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_output:mutbuf,start_offset:u64,start_value:u64)
+  start_first:u64 = const() {"value":0}
+  jump loop(start_output,start_offset,start_value,start_first)
+block loop(loop_l_output:mutbuf,loop_l_offset:u64,loop_l_value:u64,loop_l_index:u64)
+  loop_width:u64 = const() {"value":8}
+  loop_more:bool = compare.lt(loop_l_index,loop_width)
+  branch loop_more write_byte(loop_l_output,loop_l_offset,loop_l_value,loop_l_index) done()
+block write_byte(write_byte_b_output:mutbuf,write_byte_b_offset:u64,write_byte_b_value:u64,write_byte_b_index:u64)
+  write_byte_position:u64 = int.add.wrap(write_byte_b_offset,write_byte_b_index)
+  write_byte_address:usize = int.cast(write_byte_position) {"mode":"wrap"}
+  write_byte_bits:u64 = const() {"value":8}
+  write_byte_shift:u64 = int.mul.wrap(write_byte_b_index,write_byte_bits)
+  write_byte_shifted:u64 = int.shr.checked(write_byte_b_value,write_byte_shift)
+  write_byte_octet:u8 = int.cast(write_byte_shifted) {"mode":"wrap"}
+  _ = buffer.store(write_byte_b_output,write_byte_address,write_byte_octet)
+  write_byte_one:u64 = const() {"value":1}
+  write_byte_advanced:u64 = int.add.wrap(write_byte_b_index,write_byte_one)
+  jump loop(write_byte_b_output,write_byte_b_offset,write_byte_b_value,write_byte_advanced)
+block done()
+  done_zero:u32 = const() {"value":0}
+  ret(done_zero)
+end
+fn gw_frame_guard(f:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(f:readbuf)
+  rip_at:u64 = const() {"value":120}
+  cs_at:u64 = const() {"value":128}
+  flags_at:u64 = const() {"value":136}
+  rsp_at:u64 = const() {"value":144}
+  ss_at:u64 = const() {"value":152}
+  rip:u64 = call(f,rip_at) {"function":"gw_word"}
+  cs:u64 = call(f,cs_at) {"function":"gw_word"}
+  flags:u64 = call(f,flags_at) {"function":"gw_word"}
+  rsp:u64 = call(f,rsp_at) {"function":"gw_word"}
+  ss:u64 = call(f,ss_at) {"function":"gw_word"}
+  ec:u64 = const() {"value":67}
+  es:u64 = const() {"value":59}
+  required:u64 = const() {"value":514}
+  allowed:u64 = const() {"value":2428887}
+  half:u64 = const() {"value":140737488355328}
+  zero:u64 = const() {"value":0}
+  cok:bool = compare.eq(cs,ec)
+  sok:bool = compare.eq(ss,es)
+  lowip:bool = compare.ne(rip,zero)
+  highip:bool = compare.lt(rip,half)
+  lowsp:bool = compare.ne(rsp,zero)
+  highsp:bool = compare.lt(rsp,half)
+  flagbits:u64 = bit.and(flags,allowed)
+  no_reserved:bool = compare.eq(flagbits,flags)
+  reqbits:u64 = bit.and(flags,required)
+  reqok:bool = compare.eq(reqbits,required)
+  a:bool = bool.and(cok,sok)
+  b:bool = bool.and(lowip,highip)
+  c:bool = bool.and(lowsp,highsp)
+  d:bool = bool.and(no_reserved,reqok)
+  e:bool = bool.and(a,b)
+  g:bool = bool.and(c,d)
+  valid:bool = bool.and(e,g)
+  ret(valid)
+end
