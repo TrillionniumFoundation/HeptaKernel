@@ -1,0 +1,1518 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_directory_dynamic_bank_context_check_v1,native_directory_dynamic_bank_witness_v1,native_directory_dynamic_bank_transition_v1)
+import native_default_task_domain_vm_state_check(readbuf,readbuf) -> (u64) effects(read,trap)
+fn native_directory_dynamic_bank_context_check_v1(p:readbuf,slot:u64) -> (u64) effects(read,trap) entry(start)
+block start(p:readbuf,slot:u64)
+  w1:usize = buffer.len(p)
+  w2:usize = const() {"value":352896}
+  w3:bool = compare.eq(w1,w2)
+  w4:u64 = const() {"value":1}
+  w5:bool = compare.le(slot,w4)
+  w6:bool = bool.and(w3,w5)
+  branch w6 views(p,slot) bad()
+block views(vp:readbuf,vs:u64)
+  zero:u64 = const() {"value":0}
+  first:bool = compare.eq(vs,zero)
+  cfg0:usize = const() {"value":512}
+  cfg1:usize = const() {"value":576}
+  ctx0:usize = const() {"value":640}
+  ctx1:usize = const() {"value":123520}
+  co:usize = select(first,cfg0,cfg1)
+  xo:usize = select(first,ctx0,ctx1)
+  cn:usize = const() {"value":64}
+  xn:usize = const() {"value":122880}
+  cv:readbuf = borrow.read_range(vp,co,cn)
+  xv:readbuf = borrow.read_range(vp,xo,xn)
+  result:u64 = call(cv,xv) {"function":"native_default_task_domain_vm_state_check"}
+  _ = loan.end(xv)
+  _ = loan.end(cv)
+  ret(result)
+block bad()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_directory_dynamic_bank_witness_v1(p:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(p:readbuf)
+  n:usize = buffer.len(p)
+  wanted:usize = const() {"value":352896}
+  good:bool = compare.eq(n,wanted)
+  branch good header(p) invalid()
+block header(hp:readbuf)
+  h:bool = call(hp) {"function":"dw_header"}
+  branch h first(hp) invalid()
+block first(fp:readbuf)
+  f:bool = call(fp) {"function":"dw_domain0"}
+  branch f second(fp) corrupt()
+block second(sp:readbuf)
+  s:bool = call(sp) {"function":"dw_domain1"}
+  branch s yes() corrupt()
+block yes()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  invalid_code:u64 = const() {"value":18446744073709551594}
+  ret(invalid_code)
+block corrupt()
+  corrupt_code:u64 = const() {"value":18446744073709551611}
+  ret(corrupt_code)
+end
+fn native_directory_dynamic_bank_transition_v1(before:readbuf,after:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(before:readbuf,after:readbuf)
+  a:u64 = call(before) {"function":"native_directory_dynamic_bank_witness_v1"}
+  zero:u64 = const() {"value":0}
+  good:bool = compare.eq(a,zero)
+  branch good second(before,after) refused(a)
+block second(bp:readbuf,ap:readbuf)
+  b:u64 = call(ap) {"function":"native_directory_dynamic_bank_witness_v1"}
+  sz:u64 = const() {"value":0}
+  valid:bool = compare.eq(b,sz)
+  branch valid choose(bp,ap) refused(b)
+block choose(cp:readbuf,dp:readbuf)
+  domain_at:u64 = const() {"value":32}
+  domain:u64 = call(cp,domain_at) {"function":"d327r_word"}
+  first_domain:u64 = const() {"value":0}
+  first:bool = compare.eq(domain,first_domain)
+  branch first first_slot(cp,dp) second_slot(cp,dp)
+block first_slot(fp:readbuf,fa:readbuf)
+  same0:bool = call(fp,fa) {"function":"dw_transition0"}
+  branch same0 yes() bad()
+block second_slot(sp:readbuf,sa:readbuf)
+  same1:bool = call(sp,sa) {"function":"dw_transition1"}
+  branch same1 yes() bad()
+block yes()
+  accepted:u64 = const() {"value":0}
+  ret(accepted)
+block bad()
+  error:u64 = const() {"value":18446744073709551611}
+  ret(error)
+block refused(status:u64)
+  ret(status)
+end
+fn dw_header(p:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(p:readbuf)
+  w1:u64 = const() {"value":24}
+  w2:u64 = call(p,w1) {"function":"d327r_word"}
+  w3:u64 = const() {"value":32}
+  w4:u64 = call(p,w3) {"function":"d327r_word"}
+  w5:u64 = const() {"value":0}
+  w6:u64 = call(p,w5) {"function":"d327r_word"}
+  w7:u64 = const() {"value":3544386058072640328}
+  w8:bool = compare.eq(w6,w7)
+  w9:u64 = const() {"value":8}
+  w10:u64 = call(p,w9) {"function":"d327r_word"}
+  w11:u64 = const() {"value":1}
+  w12:bool = compare.eq(w10,w11)
+  w13:u64 = const() {"value":16}
+  w14:u64 = call(p,w13) {"function":"d327r_word"}
+  w15:u64 = const() {"value":352896}
+  w16:bool = compare.eq(w14,w15)
+  w17:u64 = const() {"value":104}
+  w18:u64 = call(p,w17) {"function":"d327r_word"}
+  w19:u64 = const() {"value":0}
+  w20:bool = compare.eq(w18,w19)
+  w21:u64 = const() {"value":112}
+  w22:u64 = call(p,w21) {"function":"d327r_word"}
+  w23:u64 = const() {"value":0}
+  w24:bool = compare.eq(w22,w23)
+  w25:u64 = const() {"value":120}
+  w26:u64 = call(p,w25) {"function":"d327r_word"}
+  w27:u64 = const() {"value":0}
+  w28:bool = compare.eq(w26,w27)
+  w29:u64 = const() {"value":128}
+  w30:u64 = call(p,w29) {"function":"d327r_word"}
+  w31:u64 = const() {"value":3549741620046089032}
+  w32:bool = compare.eq(w30,w31)
+  w33:u64 = const() {"value":136}
+  w34:u64 = call(p,w33) {"function":"d327r_word"}
+  w35:u64 = const() {"value":1}
+  w36:bool = compare.eq(w34,w35)
+  w37:u64 = const() {"value":192}
+  w38:u64 = call(p,w37) {"function":"d327r_word"}
+  w39:u64 = const() {"value":6422528}
+  w40:bool = compare.eq(w38,w39)
+  w41:u64 = const() {"value":200}
+  w42:u64 = call(p,w41) {"function":"d327r_word"}
+  w43:u64 = const() {"value":1339392}
+  w44:bool = compare.eq(w42,w43)
+  w45:u64 = const() {"value":208}
+  w46:u64 = call(p,w45) {"function":"d327r_word"}
+  w47:u64 = const() {"value":1336192}
+  w48:bool = compare.eq(w46,w47)
+  w49:u64 = const() {"value":216}
+  w50:u64 = call(p,w49) {"function":"d327r_word"}
+  w51:u64 = const() {"value":6418432}
+  w52:bool = compare.eq(w50,w51)
+  w53:u64 = const() {"value":224}
+  w54:u64 = call(p,w53) {"function":"d327r_word"}
+  w55:u64 = const() {"value":7761920}
+  w56:bool = compare.eq(w54,w55)
+  w57:u64 = const() {"value":240}
+  w58:u64 = call(p,w57) {"function":"d327r_word"}
+  w59:u64 = const() {"value":0}
+  w60:bool = compare.eq(w58,w59)
+  w61:u64 = const() {"value":248}
+  w62:u64 = call(p,w61) {"function":"d327r_word"}
+  w63:u64 = const() {"value":0}
+  w64:bool = compare.eq(w62,w63)
+  w65:u64 = const() {"value":296}
+  w66:u64 = call(p,w65) {"function":"d327r_word"}
+  w67:u64 = const() {"value":232}
+  w68:u64 = call(p,w67) {"function":"d327r_word"}
+  w69:u64 = const() {"value":256}
+  w70:u64 = call(p,w69) {"function":"d327r_word"}
+  w71:u64 = const() {"value":3552274894836484936}
+  w72:bool = compare.eq(w70,w71)
+  w73:u64 = const() {"value":264}
+  w74:u64 = call(p,w73) {"function":"d327r_word"}
+  w75:u64 = const() {"value":1}
+  w76:bool = compare.eq(w74,w75)
+  w77:u64 = const() {"value":272}
+  w78:u64 = call(p,w77) {"function":"d327r_word"}
+  w79:u64 = const() {"value":256}
+  w80:bool = compare.eq(w78,w79)
+  w81:u64 = const() {"value":280}
+  w82:u64 = call(p,w81) {"function":"d327r_word"}
+  w83:u64 = const() {"value":6422528}
+  w84:bool = compare.eq(w82,w83)
+  w85:u64 = const() {"value":288}
+  w86:u64 = call(p,w85) {"function":"d327r_word"}
+  w87:u64 = const() {"value":1339392}
+  w88:bool = compare.eq(w86,w87)
+  w89:u64 = const() {"value":296}
+  w90:u64 = call(p,w89) {"function":"d327r_word"}
+  w91:bool = compare.eq(w90,w66)
+  w92:u64 = const() {"value":304}
+  w93:u64 = call(p,w92) {"function":"d327r_word"}
+  w94:u64 = const() {"value":327}
+  w95:bool = compare.eq(w93,w94)
+  w96:u64 = const() {"value":312}
+  w97:u64 = call(p,w96) {"function":"d327r_word"}
+  w98:u64 = const() {"value":2}
+  w99:bool = compare.eq(w97,w98)
+  w100:u64 = const() {"value":320}
+  w101:u64 = call(p,w100) {"function":"d327r_word"}
+  w102:bool = compare.eq(w101,w2)
+  w103:u64 = const() {"value":328}
+  w104:u64 = call(p,w103) {"function":"d327r_word"}
+  w105:u64 = const() {"value":0}
+  w106:bool = compare.eq(w104,w105)
+  w107:u64 = const() {"value":336}
+  w108:u64 = call(p,w107) {"function":"d327r_word"}
+  w109:u64 = const() {"value":0}
+  w110:bool = compare.eq(w108,w109)
+  w111:u64 = const() {"value":344}
+  w112:u64 = call(p,w111) {"function":"d327r_word"}
+  w113:u64 = const() {"value":0}
+  w114:bool = compare.eq(w112,w113)
+  w115:u64 = const() {"value":352}
+  w116:u64 = call(p,w115) {"function":"d327r_word"}
+  w117:u64 = const() {"value":0}
+  w118:bool = compare.eq(w116,w117)
+  w119:u64 = const() {"value":360}
+  w120:u64 = call(p,w119) {"function":"d327r_word"}
+  w121:u64 = const() {"value":0}
+  w122:bool = compare.eq(w120,w121)
+  w123:u64 = const() {"value":368}
+  w124:u64 = call(p,w123) {"function":"d327r_word"}
+  w125:u64 = const() {"value":0}
+  w126:bool = compare.eq(w124,w125)
+  w127:u64 = const() {"value":376}
+  w128:u64 = call(p,w127) {"function":"d327r_word"}
+  w129:u64 = const() {"value":0}
+  w130:bool = compare.eq(w128,w129)
+  w131:u64 = const() {"value":128}
+  w132:u64 = const() {"value":384}
+  w133:u64 = const() {"value":16}
+  w134:bool = call(p,w131,p,w132,w133) {"function":"dw_equal"}
+  w135:u64 = const() {"value":1}
+  w136:bool = compare.le(w4,w135)
+  w137:u64 = const() {"value":18446744073709551611}
+  w138:bool = compare.le(w2,w137)
+  w139:u64 = const() {"value":3}
+  w140:u64 = bit.and(w2,w139)
+  w141:u64 = const() {"value":2}
+  w142:u64 = int.mul.wrap(w4,w141)
+  w143:u64 = const() {"value":1}
+  w144:u64 = int.add.wrap(w142,w143)
+  w145:bool = compare.eq(w140,w144)
+  w146:u64 = const() {"value":144}
+  w147:u64 = call(p,w146) {"function":"d327r_word"}
+  w148:u64 = const() {"value":4095}
+  w149:u64 = bit.and(w147,w148)
+  w150:u64 = const() {"value":0}
+  w151:bool = compare.eq(w149,w150)
+  w152:u64 = const() {"value":144}
+  w153:u64 = call(p,w152) {"function":"d327r_word"}
+  w154:u64 = const() {"value":6152192}
+  w155:bool = compare.le(w153,w154)
+  w156:bool = call(p) {"function":"dw_geometry"}
+  w157:bool = bool.and(w8,w12)
+  w158:bool = bool.and(w157,w16)
+  w159:bool = bool.and(w158,w20)
+  w160:bool = bool.and(w159,w24)
+  w161:bool = bool.and(w160,w28)
+  w162:bool = bool.and(w161,w32)
+  w163:bool = bool.and(w162,w36)
+  w164:bool = bool.and(w163,w40)
+  w165:bool = bool.and(w164,w44)
+  w166:bool = bool.and(w165,w48)
+  w167:bool = bool.and(w166,w52)
+  w168:bool = bool.and(w167,w56)
+  w169:bool = bool.and(w168,w60)
+  w170:bool = bool.and(w169,w64)
+  w171:bool = bool.and(w170,w72)
+  w172:bool = bool.and(w171,w76)
+  w173:bool = bool.and(w172,w80)
+  w174:bool = bool.and(w173,w84)
+  w175:bool = bool.and(w174,w88)
+  w176:bool = bool.and(w175,w91)
+  w177:bool = bool.and(w176,w95)
+  w178:bool = bool.and(w177,w99)
+  w179:bool = bool.and(w178,w102)
+  w180:bool = bool.and(w179,w106)
+  w181:bool = bool.and(w180,w110)
+  w182:bool = bool.and(w181,w114)
+  w183:bool = bool.and(w182,w118)
+  w184:bool = bool.and(w183,w122)
+  w185:bool = bool.and(w184,w126)
+  w186:bool = bool.and(w185,w130)
+  w187:bool = bool.and(w186,w134)
+  w188:bool = bool.and(w187,w136)
+  w189:bool = bool.and(w188,w138)
+  w190:bool = bool.and(w189,w145)
+  w191:bool = bool.and(w190,w151)
+  w192:bool = bool.and(w191,w155)
+  w193:bool = bool.and(w192,w156)
+  ret(w193)
+end
+fn dw_geometry(p:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(p:readbuf)
+  w1:u64 = const() {"value":144}
+  w2:u64 = call(p,w1) {"function":"d327r_word"}
+  w3:u64 = const() {"value":296}
+  w4:u64 = call(p,w3) {"function":"d327r_word"}
+  w5:u64 = const() {"value":232}
+  w6:u64 = call(p,w5) {"function":"d327r_word"}
+  w7:u64 = const() {"value":152}
+  w8:u64 = call(p,w7) {"function":"d327r_word"}
+  w9:u64 = const() {"value":160}
+  w10:u64 = call(p,w9) {"function":"d327r_word"}
+  w11:u64 = const() {"value":168}
+  w12:u64 = call(p,w11) {"function":"d327r_word"}
+  w13:u64 = const() {"value":176}
+  w14:u64 = call(p,w13) {"function":"d327r_word"}
+  w15:u64 = const() {"value":184}
+  w16:u64 = call(p,w15) {"function":"d327r_word"}
+  w17:u64 = const() {"value":40}
+  w18:u64 = call(p,w17) {"function":"d327r_word"}
+  w19:u64 = const() {"value":48}
+  w20:u64 = call(p,w19) {"function":"d327r_word"}
+  w21:u64 = const() {"value":56}
+  w22:u64 = call(p,w21) {"function":"d327r_word"}
+  w23:u64 = const() {"value":64}
+  w24:u64 = call(p,w23) {"function":"d327r_word"}
+  w25:u64 = const() {"value":128}
+  w26:u64 = const() {"value":7}
+  w27:u64 = const() {"value":4194304}
+  w28:bool = call(w4,w25,w26,w27,w2) {"function":"dw_extent"}
+  w29:u64 = const() {"value":256}
+  w30:u64 = const() {"value":63}
+  w31:u64 = const() {"value":4194304}
+  w32:bool = call(w6,w29,w30,w31,w2) {"function":"dw_extent"}
+  w33:u64 = const() {"value":24576}
+  w34:u64 = const() {"value":4095}
+  w35:u64 = const() {"value":4194304}
+  w36:bool = call(w8,w33,w34,w35,w2) {"function":"dw_extent"}
+  w37:u64 = const() {"value":24576}
+  w38:u64 = const() {"value":4095}
+  w39:u64 = const() {"value":4194304}
+  w40:bool = call(w10,w37,w38,w39,w2) {"function":"dw_extent"}
+  w41:u64 = const() {"value":24576}
+  w42:u64 = const() {"value":4095}
+  w43:u64 = const() {"value":4194304}
+  w44:bool = call(w12,w41,w42,w43,w2) {"function":"dw_extent"}
+  w45:u64 = const() {"value":24576}
+  w46:u64 = const() {"value":4095}
+  w47:u64 = const() {"value":4194304}
+  w48:bool = call(w14,w45,w46,w47,w2) {"function":"dw_extent"}
+  w49:u64 = const() {"value":24640}
+  w50:u64 = const() {"value":7}
+  w51:u64 = const() {"value":4194304}
+  w52:bool = call(w16,w49,w50,w51,w2) {"function":"dw_extent"}
+  w53:u64 = const() {"value":122880}
+  w54:u64 = const() {"value":4095}
+  w55:u64 = const() {"value":1048576}
+  w56:bool = call(w18,w53,w54,w55,w2) {"function":"dw_extent"}
+  w57:u64 = const() {"value":122880}
+  w58:u64 = const() {"value":4095}
+  w59:u64 = const() {"value":1048576}
+  w60:bool = call(w20,w57,w58,w59,w2) {"function":"dw_extent"}
+  w61:u64 = const() {"value":4096}
+  w62:u64 = const() {"value":4095}
+  w63:u64 = const() {"value":4194304}
+  w64:bool = call(w22,w61,w62,w63,w2) {"function":"dw_extent"}
+  w65:u64 = const() {"value":4096}
+  w66:u64 = const() {"value":4095}
+  w67:u64 = const() {"value":4194304}
+  w68:bool = call(w24,w65,w66,w67,w2) {"function":"dw_extent"}
+  w69:u64 = const() {"value":128}
+  w70:u64 = const() {"value":256}
+  w71:bool = call(w4,w69,w6,w70) {"function":"d327l_apart"}
+  w72:u64 = const() {"value":128}
+  w73:u64 = const() {"value":24576}
+  w74:bool = call(w4,w72,w8,w73) {"function":"d327l_apart"}
+  w75:u64 = const() {"value":128}
+  w76:u64 = const() {"value":24576}
+  w77:bool = call(w4,w75,w10,w76) {"function":"d327l_apart"}
+  w78:u64 = const() {"value":128}
+  w79:u64 = const() {"value":24576}
+  w80:bool = call(w4,w78,w12,w79) {"function":"d327l_apart"}
+  w81:u64 = const() {"value":128}
+  w82:u64 = const() {"value":24576}
+  w83:bool = call(w4,w81,w14,w82) {"function":"d327l_apart"}
+  w84:u64 = const() {"value":128}
+  w85:u64 = const() {"value":24640}
+  w86:bool = call(w4,w84,w16,w85) {"function":"d327l_apart"}
+  w87:u64 = const() {"value":128}
+  w88:u64 = const() {"value":122880}
+  w89:bool = call(w4,w87,w18,w88) {"function":"d327l_apart"}
+  w90:u64 = const() {"value":128}
+  w91:u64 = const() {"value":122880}
+  w92:bool = call(w4,w90,w20,w91) {"function":"d327l_apart"}
+  w93:u64 = const() {"value":128}
+  w94:u64 = const() {"value":4096}
+  w95:bool = call(w4,w93,w22,w94) {"function":"d327l_apart"}
+  w96:u64 = const() {"value":128}
+  w97:u64 = const() {"value":4096}
+  w98:bool = call(w4,w96,w24,w97) {"function":"d327l_apart"}
+  w99:u64 = const() {"value":256}
+  w100:u64 = const() {"value":24576}
+  w101:bool = call(w6,w99,w8,w100) {"function":"d327l_apart"}
+  w102:u64 = const() {"value":256}
+  w103:u64 = const() {"value":24576}
+  w104:bool = call(w6,w102,w10,w103) {"function":"d327l_apart"}
+  w105:u64 = const() {"value":256}
+  w106:u64 = const() {"value":24576}
+  w107:bool = call(w6,w105,w12,w106) {"function":"d327l_apart"}
+  w108:u64 = const() {"value":256}
+  w109:u64 = const() {"value":24576}
+  w110:bool = call(w6,w108,w14,w109) {"function":"d327l_apart"}
+  w111:u64 = const() {"value":256}
+  w112:u64 = const() {"value":24640}
+  w113:bool = call(w6,w111,w16,w112) {"function":"d327l_apart"}
+  w114:u64 = const() {"value":256}
+  w115:u64 = const() {"value":122880}
+  w116:bool = call(w6,w114,w18,w115) {"function":"d327l_apart"}
+  w117:u64 = const() {"value":256}
+  w118:u64 = const() {"value":122880}
+  w119:bool = call(w6,w117,w20,w118) {"function":"d327l_apart"}
+  w120:u64 = const() {"value":256}
+  w121:u64 = const() {"value":4096}
+  w122:bool = call(w6,w120,w22,w121) {"function":"d327l_apart"}
+  w123:u64 = const() {"value":256}
+  w124:u64 = const() {"value":4096}
+  w125:bool = call(w6,w123,w24,w124) {"function":"d327l_apart"}
+  w126:u64 = const() {"value":24576}
+  w127:u64 = const() {"value":24576}
+  w128:bool = call(w8,w126,w10,w127) {"function":"d327l_apart"}
+  w129:u64 = const() {"value":24576}
+  w130:u64 = const() {"value":24576}
+  w131:bool = call(w8,w129,w12,w130) {"function":"d327l_apart"}
+  w132:u64 = const() {"value":24576}
+  w133:u64 = const() {"value":24576}
+  w134:bool = call(w8,w132,w14,w133) {"function":"d327l_apart"}
+  w135:u64 = const() {"value":24576}
+  w136:u64 = const() {"value":24640}
+  w137:bool = call(w8,w135,w16,w136) {"function":"d327l_apart"}
+  w138:u64 = const() {"value":24576}
+  w139:u64 = const() {"value":122880}
+  w140:bool = call(w8,w138,w18,w139) {"function":"d327l_apart"}
+  w141:u64 = const() {"value":24576}
+  w142:u64 = const() {"value":122880}
+  w143:bool = call(w8,w141,w20,w142) {"function":"d327l_apart"}
+  w144:u64 = const() {"value":24576}
+  w145:u64 = const() {"value":4096}
+  w146:bool = call(w8,w144,w22,w145) {"function":"d327l_apart"}
+  w147:u64 = const() {"value":24576}
+  w148:u64 = const() {"value":4096}
+  w149:bool = call(w8,w147,w24,w148) {"function":"d327l_apart"}
+  w150:u64 = const() {"value":24576}
+  w151:u64 = const() {"value":24576}
+  w152:bool = call(w10,w150,w12,w151) {"function":"d327l_apart"}
+  w153:u64 = const() {"value":24576}
+  w154:u64 = const() {"value":24576}
+  w155:bool = call(w10,w153,w14,w154) {"function":"d327l_apart"}
+  w156:u64 = const() {"value":24576}
+  w157:u64 = const() {"value":24640}
+  w158:bool = call(w10,w156,w16,w157) {"function":"d327l_apart"}
+  w159:u64 = const() {"value":24576}
+  w160:u64 = const() {"value":122880}
+  w161:bool = call(w10,w159,w18,w160) {"function":"d327l_apart"}
+  w162:u64 = const() {"value":24576}
+  w163:u64 = const() {"value":122880}
+  w164:bool = call(w10,w162,w20,w163) {"function":"d327l_apart"}
+  w165:u64 = const() {"value":24576}
+  w166:u64 = const() {"value":4096}
+  w167:bool = call(w10,w165,w22,w166) {"function":"d327l_apart"}
+  w168:u64 = const() {"value":24576}
+  w169:u64 = const() {"value":4096}
+  w170:bool = call(w10,w168,w24,w169) {"function":"d327l_apart"}
+  w171:u64 = const() {"value":24576}
+  w172:u64 = const() {"value":24576}
+  w173:bool = call(w12,w171,w14,w172) {"function":"d327l_apart"}
+  w174:u64 = const() {"value":24576}
+  w175:u64 = const() {"value":24640}
+  w176:bool = call(w12,w174,w16,w175) {"function":"d327l_apart"}
+  w177:u64 = const() {"value":24576}
+  w178:u64 = const() {"value":122880}
+  w179:bool = call(w12,w177,w18,w178) {"function":"d327l_apart"}
+  w180:u64 = const() {"value":24576}
+  w181:u64 = const() {"value":122880}
+  w182:bool = call(w12,w180,w20,w181) {"function":"d327l_apart"}
+  w183:u64 = const() {"value":24576}
+  w184:u64 = const() {"value":4096}
+  w185:bool = call(w12,w183,w22,w184) {"function":"d327l_apart"}
+  w186:u64 = const() {"value":24576}
+  w187:u64 = const() {"value":4096}
+  w188:bool = call(w12,w186,w24,w187) {"function":"d327l_apart"}
+  w189:u64 = const() {"value":24576}
+  w190:u64 = const() {"value":24640}
+  w191:bool = call(w14,w189,w16,w190) {"function":"d327l_apart"}
+  w192:u64 = const() {"value":24576}
+  w193:u64 = const() {"value":122880}
+  w194:bool = call(w14,w192,w18,w193) {"function":"d327l_apart"}
+  w195:u64 = const() {"value":24576}
+  w196:u64 = const() {"value":122880}
+  w197:bool = call(w14,w195,w20,w196) {"function":"d327l_apart"}
+  w198:u64 = const() {"value":24576}
+  w199:u64 = const() {"value":4096}
+  w200:bool = call(w14,w198,w22,w199) {"function":"d327l_apart"}
+  w201:u64 = const() {"value":24576}
+  w202:u64 = const() {"value":4096}
+  w203:bool = call(w14,w201,w24,w202) {"function":"d327l_apart"}
+  w204:u64 = const() {"value":24640}
+  w205:u64 = const() {"value":122880}
+  w206:bool = call(w16,w204,w18,w205) {"function":"d327l_apart"}
+  w207:u64 = const() {"value":24640}
+  w208:u64 = const() {"value":122880}
+  w209:bool = call(w16,w207,w20,w208) {"function":"d327l_apart"}
+  w210:u64 = const() {"value":24640}
+  w211:u64 = const() {"value":4096}
+  w212:bool = call(w16,w210,w22,w211) {"function":"d327l_apart"}
+  w213:u64 = const() {"value":24640}
+  w214:u64 = const() {"value":4096}
+  w215:bool = call(w16,w213,w24,w214) {"function":"d327l_apart"}
+  w216:u64 = const() {"value":122880}
+  w217:u64 = const() {"value":122880}
+  w218:bool = call(w18,w216,w20,w217) {"function":"d327l_apart"}
+  w219:u64 = const() {"value":122880}
+  w220:u64 = const() {"value":4096}
+  w221:bool = call(w18,w219,w22,w220) {"function":"d327l_apart"}
+  w222:u64 = const() {"value":122880}
+  w223:u64 = const() {"value":4096}
+  w224:bool = call(w18,w222,w24,w223) {"function":"d327l_apart"}
+  w225:u64 = const() {"value":122880}
+  w226:u64 = const() {"value":4096}
+  w227:bool = call(w20,w225,w22,w226) {"function":"d327l_apart"}
+  w228:u64 = const() {"value":122880}
+  w229:u64 = const() {"value":4096}
+  w230:bool = call(w20,w228,w24,w229) {"function":"d327l_apart"}
+  w231:u64 = const() {"value":4096}
+  w232:u64 = const() {"value":4096}
+  w233:bool = call(w22,w231,w24,w232) {"function":"d327l_apart"}
+  w234:bool = bool.and(w28,w32)
+  w235:bool = bool.and(w234,w36)
+  w236:bool = bool.and(w235,w40)
+  w237:bool = bool.and(w236,w44)
+  w238:bool = bool.and(w237,w48)
+  w239:bool = bool.and(w238,w52)
+  w240:bool = bool.and(w239,w56)
+  w241:bool = bool.and(w240,w60)
+  w242:bool = bool.and(w241,w64)
+  w243:bool = bool.and(w242,w68)
+  w244:bool = bool.and(w243,w71)
+  w245:bool = bool.and(w244,w74)
+  w246:bool = bool.and(w245,w77)
+  w247:bool = bool.and(w246,w80)
+  w248:bool = bool.and(w247,w83)
+  w249:bool = bool.and(w248,w86)
+  w250:bool = bool.and(w249,w89)
+  w251:bool = bool.and(w250,w92)
+  w252:bool = bool.and(w251,w95)
+  w253:bool = bool.and(w252,w98)
+  w254:bool = bool.and(w253,w101)
+  w255:bool = bool.and(w254,w104)
+  w256:bool = bool.and(w255,w107)
+  w257:bool = bool.and(w256,w110)
+  w258:bool = bool.and(w257,w113)
+  w259:bool = bool.and(w258,w116)
+  w260:bool = bool.and(w259,w119)
+  w261:bool = bool.and(w260,w122)
+  w262:bool = bool.and(w261,w125)
+  w263:bool = bool.and(w262,w128)
+  w264:bool = bool.and(w263,w131)
+  w265:bool = bool.and(w264,w134)
+  w266:bool = bool.and(w265,w137)
+  w267:bool = bool.and(w266,w140)
+  w268:bool = bool.and(w267,w143)
+  w269:bool = bool.and(w268,w146)
+  w270:bool = bool.and(w269,w149)
+  w271:bool = bool.and(w270,w152)
+  w272:bool = bool.and(w271,w155)
+  w273:bool = bool.and(w272,w158)
+  w274:bool = bool.and(w273,w161)
+  w275:bool = bool.and(w274,w164)
+  w276:bool = bool.and(w275,w167)
+  w277:bool = bool.and(w276,w170)
+  w278:bool = bool.and(w277,w173)
+  w279:bool = bool.and(w278,w176)
+  w280:bool = bool.and(w279,w179)
+  w281:bool = bool.and(w280,w182)
+  w282:bool = bool.and(w281,w185)
+  w283:bool = bool.and(w282,w188)
+  w284:bool = bool.and(w283,w191)
+  w285:bool = bool.and(w284,w194)
+  w286:bool = bool.and(w285,w197)
+  w287:bool = bool.and(w286,w200)
+  w288:bool = bool.and(w287,w203)
+  w289:bool = bool.and(w288,w206)
+  w290:bool = bool.and(w289,w209)
+  w291:bool = bool.and(w290,w212)
+  w292:bool = bool.and(w291,w215)
+  w293:bool = bool.and(w292,w218)
+  w294:bool = bool.and(w293,w221)
+  w295:bool = bool.and(w294,w224)
+  w296:bool = bool.and(w295,w227)
+  w297:bool = bool.and(w296,w230)
+  w298:bool = bool.and(w297,w233)
+  ret(w298)
+end
+fn dw_domain0(p:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(p:readbuf)
+  w1:u64 = const() {"value":72}
+  w2:u64 = call(p,w1) {"function":"d327r_word"}
+  w3:u64 = const() {"value":88}
+  w4:u64 = call(p,w3) {"function":"d327r_word"}
+  w5:u64 = const() {"value":40}
+  w6:u64 = call(p,w5) {"function":"d327r_word"}
+  w7:u64 = const() {"value":152}
+  w8:u64 = call(p,w7) {"function":"d327r_word"}
+  w9:u64 = const() {"value":512}
+  w10:u64 = call(p,w9) {"function":"d327r_word"}
+  w11:u64 = const() {"value":1}
+  w12:bool = compare.eq(w10,w11)
+  w13:u64 = const() {"value":536}
+  w14:u64 = call(p,w13) {"function":"d327r_word"}
+  w15:bool = compare.eq(w14,w8)
+  w16:u64 = const() {"value":560}
+  w17:u64 = call(p,w16) {"function":"d327r_word"}
+  w18:bool = compare.eq(w17,w6)
+  w19:u64 = const() {"value":568}
+  w20:u64 = call(p,w19) {"function":"d327r_word"}
+  w21:u64 = const() {"value":0}
+  w22:bool = compare.eq(w20,w21)
+  w23:u64 = const() {"value":512}
+  w24:u64 = const() {"value":57984}
+  w25:u64 = const() {"value":8}
+  w26:bool = call(p,w23,p,w24,w25) {"function":"dw_equal"}
+  w27:u64 = const() {"value":640}
+  w28:u64 = call(p,w27) {"function":"d327r_word"}
+  w29:u64 = const() {"value":3544406906179439432}
+  w30:bool = compare.eq(w28,w29)
+  w31:u64 = const() {"value":672}
+  w32:u64 = call(p,w31) {"function":"d327r_word"}
+  w33:bool = compare.eq(w32,w8)
+  w34:u64 = const() {"value":704}
+  w35:u64 = call(p,w34) {"function":"d327r_word"}
+  w36:bool = compare.eq(w35,w6)
+  w37:u64 = const() {"value":896}
+  w38:u64 = call(p,w37) {"function":"d327r_word"}
+  w39:u64 = const() {"value":3544424498365483848}
+  w40:bool = compare.eq(w38,w39)
+  w41:u64 = const() {"value":904}
+  w42:u64 = call(p,w41) {"function":"d327r_word"}
+  w43:u64 = const() {"value":1}
+  w44:bool = compare.eq(w42,w43)
+  w45:u64 = const() {"value":912}
+  w46:u64 = call(p,w45) {"function":"d327r_word"}
+  w47:bool = compare.eq(w46,w2)
+  w48:u64 = const() {"value":920}
+  w49:u64 = call(p,w48) {"function":"d327r_word"}
+  w50:bool = compare.eq(w49,w4)
+  w51:u64 = const() {"value":8848}
+  w52:u64 = call(p,w51) {"function":"d327r_word"}
+  w53:bool = compare.eq(w52,w2)
+  w54:u64 = const() {"value":41600}
+  w55:u64 = call(p,w54) {"function":"d327r_word"}
+  w56:u64 = const() {"value":3544417909583661896}
+  w57:bool = compare.eq(w55,w56)
+  w58:u64 = const() {"value":41616}
+  w59:u64 = call(p,w58) {"function":"d327r_word"}
+  w60:u64 = const() {"value":0}
+  w61:bool = compare.eq(w59,w60)
+  w62:u64 = const() {"value":1}
+  w63:bool = compare.le(w62,w2)
+  w64:u64 = const() {"value":1}
+  w65:bool = compare.le(w4,w64)
+  w66:u64 = const() {"value":1}
+  w67:u64 = int.sub.wrap(w2,w66)
+  w68:u64 = const() {"value":1}
+  w69:u64 = bit.and(w67,w68)
+  w70:bool = compare.eq(w4,w69)
+  w71:u64 = const() {"value":32768}
+  w72:u64 = const() {"value":4096}
+  w73:u64 = int.mul.wrap(w4,w72)
+  w74:u64 = int.add.wrap(w71,w73)
+  w75:u64 = int.add.wrap(w6,w74)
+  w76:u64 = const() {"value":7}
+  w77:u64 = bit.or(w75,w76)
+  w78:u64 = const() {"value":1}
+  w79:bool = compare.eq(w2,w78)
+  w80:u64 = const() {"value":0}
+  w81:u64 = select(w79,w80,w77)
+  w82:u64 = const() {"value":311944}
+  w83:u64 = call(p,w82) {"function":"d327r_word"}
+  w84:bool = compare.eq(w83,w81)
+  w85:u64 = const() {"value":4096}
+  w86:u64 = int.add.wrap(w8,w85)
+  w87:u64 = const() {"value":7}
+  w88:u64 = bit.or(w86,w87)
+  w89:u64 = const() {"value":295552}
+  w90:u64 = call(p,w89) {"function":"d327r_word"}
+  w91:u64 = const() {"value":18446744073709551583}
+  w92:u64 = bit.and(w90,w91)
+  w93:bool = compare.eq(w92,w88)
+  w94:u64 = const() {"value":4096}
+  w95:u64 = int.add.wrap(w8,w94)
+  w96:u64 = const() {"value":3}
+  w97:u64 = bit.or(w95,w96)
+  w98:u64 = const() {"value":297600}
+  w99:u64 = call(p,w98) {"function":"d327r_word"}
+  w100:u64 = const() {"value":18446744073709551583}
+  w101:u64 = bit.and(w99,w100)
+  w102:bool = compare.eq(w101,w97)
+  w103:u64 = const() {"value":8192}
+  w104:u64 = int.add.wrap(w8,w103)
+  w105:u64 = const() {"value":7}
+  w106:u64 = bit.or(w104,w105)
+  w107:u64 = const() {"value":299648}
+  w108:u64 = call(p,w107) {"function":"d327r_word"}
+  w109:u64 = const() {"value":18446744073709551583}
+  w110:u64 = bit.and(w108,w109)
+  w111:bool = compare.eq(w110,w106)
+  w112:u64 = const() {"value":16384}
+  w113:u64 = int.add.wrap(w8,w112)
+  w114:u64 = const() {"value":7}
+  w115:u64 = bit.or(w113,w114)
+  w116:u64 = const() {"value":299656}
+  w117:u64 = call(p,w116) {"function":"d327r_word"}
+  w118:u64 = const() {"value":18446744073709551583}
+  w119:u64 = bit.and(w117,w118)
+  w120:bool = compare.eq(w119,w115)
+  w121:u64 = const() {"value":12288}
+  w122:u64 = int.add.wrap(w8,w121)
+  w123:u64 = const() {"value":7}
+  w124:u64 = bit.or(w122,w123)
+  w125:u64 = const() {"value":303768}
+  w126:u64 = call(p,w125) {"function":"d327r_word"}
+  w127:u64 = const() {"value":18446744073709551583}
+  w128:u64 = bit.and(w126,w127)
+  w129:bool = compare.eq(w128,w124)
+  w130:u64 = const() {"value":20480}
+  w131:u64 = int.add.wrap(w8,w130)
+  w132:u64 = const() {"value":7}
+  w133:u64 = bit.or(w131,w132)
+  w134:u64 = const() {"value":311936}
+  w135:u64 = call(p,w134) {"function":"d327r_word"}
+  w136:u64 = const() {"value":18446744073709551583}
+  w137:u64 = bit.and(w135,w136)
+  w138:bool = compare.eq(w137,w133)
+  w139:u64 = const() {"value":246400}
+  w140:u64 = const() {"value":295552}
+  w141:bool = call(p,w139,w140) {"function":"dw_root"}
+  w142:u64 = const() {"value":33408}
+  w143:u64 = const() {"value":4096}
+  w144:u64 = int.mul.wrap(w4,w143)
+  w145:u64 = int.add.wrap(w142,w144)
+  w146:u64 = const() {"value":344704}
+  w147:bool = call(p,w145,w146) {"function":"dw_bank"}
+  w148:bool = bool.and(w12,w15)
+  w149:bool = bool.and(w148,w18)
+  w150:bool = bool.and(w149,w22)
+  w151:bool = bool.and(w150,w26)
+  w152:bool = bool.and(w151,w30)
+  w153:bool = bool.and(w152,w33)
+  w154:bool = bool.and(w153,w36)
+  w155:bool = bool.and(w154,w40)
+  w156:bool = bool.and(w155,w44)
+  w157:bool = bool.and(w156,w47)
+  w158:bool = bool.and(w157,w50)
+  w159:bool = bool.and(w158,w53)
+  w160:bool = bool.and(w159,w57)
+  w161:bool = bool.and(w160,w61)
+  w162:bool = bool.and(w161,w63)
+  w163:bool = bool.and(w162,w65)
+  w164:bool = bool.and(w163,w70)
+  w165:bool = bool.and(w164,w84)
+  w166:bool = bool.and(w165,w93)
+  w167:bool = bool.and(w166,w102)
+  w168:bool = bool.and(w167,w111)
+  w169:bool = bool.and(w168,w120)
+  w170:bool = bool.and(w169,w129)
+  w171:bool = bool.and(w170,w138)
+  w172:bool = bool.and(w171,w141)
+  w173:bool = bool.and(w172,w147)
+  ret(w173)
+end
+fn dw_domain1(p:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(p:readbuf)
+  w1:u64 = const() {"value":80}
+  w2:u64 = call(p,w1) {"function":"d327r_word"}
+  w3:u64 = const() {"value":96}
+  w4:u64 = call(p,w3) {"function":"d327r_word"}
+  w5:u64 = const() {"value":48}
+  w6:u64 = call(p,w5) {"function":"d327r_word"}
+  w7:u64 = const() {"value":160}
+  w8:u64 = call(p,w7) {"function":"d327r_word"}
+  w9:u64 = const() {"value":576}
+  w10:u64 = call(p,w9) {"function":"d327r_word"}
+  w11:u64 = const() {"value":1}
+  w12:bool = compare.eq(w10,w11)
+  w13:u64 = const() {"value":600}
+  w14:u64 = call(p,w13) {"function":"d327r_word"}
+  w15:bool = compare.eq(w14,w8)
+  w16:u64 = const() {"value":624}
+  w17:u64 = call(p,w16) {"function":"d327r_word"}
+  w18:bool = compare.eq(w17,w6)
+  w19:u64 = const() {"value":632}
+  w20:u64 = call(p,w19) {"function":"d327r_word"}
+  w21:u64 = const() {"value":1}
+  w22:bool = compare.eq(w20,w21)
+  w23:u64 = const() {"value":576}
+  w24:u64 = const() {"value":180864}
+  w25:u64 = const() {"value":8}
+  w26:bool = call(p,w23,p,w24,w25) {"function":"dw_equal"}
+  w27:u64 = const() {"value":123520}
+  w28:u64 = call(p,w27) {"function":"d327r_word"}
+  w29:u64 = const() {"value":3544406906179439432}
+  w30:bool = compare.eq(w28,w29)
+  w31:u64 = const() {"value":123552}
+  w32:u64 = call(p,w31) {"function":"d327r_word"}
+  w33:bool = compare.eq(w32,w8)
+  w34:u64 = const() {"value":123584}
+  w35:u64 = call(p,w34) {"function":"d327r_word"}
+  w36:bool = compare.eq(w35,w6)
+  w37:u64 = const() {"value":123776}
+  w38:u64 = call(p,w37) {"function":"d327r_word"}
+  w39:u64 = const() {"value":3544424498365483848}
+  w40:bool = compare.eq(w38,w39)
+  w41:u64 = const() {"value":123784}
+  w42:u64 = call(p,w41) {"function":"d327r_word"}
+  w43:u64 = const() {"value":1}
+  w44:bool = compare.eq(w42,w43)
+  w45:u64 = const() {"value":123792}
+  w46:u64 = call(p,w45) {"function":"d327r_word"}
+  w47:bool = compare.eq(w46,w2)
+  w48:u64 = const() {"value":123800}
+  w49:u64 = call(p,w48) {"function":"d327r_word"}
+  w50:bool = compare.eq(w49,w4)
+  w51:u64 = const() {"value":131728}
+  w52:u64 = call(p,w51) {"function":"d327r_word"}
+  w53:bool = compare.eq(w52,w2)
+  w54:u64 = const() {"value":164480}
+  w55:u64 = call(p,w54) {"function":"d327r_word"}
+  w56:u64 = const() {"value":3544417909583661896}
+  w57:bool = compare.eq(w55,w56)
+  w58:u64 = const() {"value":164496}
+  w59:u64 = call(p,w58) {"function":"d327r_word"}
+  w60:u64 = const() {"value":1}
+  w61:bool = compare.eq(w59,w60)
+  w62:u64 = const() {"value":1}
+  w63:bool = compare.le(w62,w2)
+  w64:u64 = const() {"value":1}
+  w65:bool = compare.le(w4,w64)
+  w66:u64 = const() {"value":1}
+  w67:u64 = int.sub.wrap(w2,w66)
+  w68:u64 = const() {"value":1}
+  w69:u64 = bit.and(w67,w68)
+  w70:bool = compare.eq(w4,w69)
+  w71:u64 = const() {"value":32768}
+  w72:u64 = const() {"value":4096}
+  w73:u64 = int.mul.wrap(w4,w72)
+  w74:u64 = int.add.wrap(w71,w73)
+  w75:u64 = int.add.wrap(w6,w74)
+  w76:u64 = const() {"value":7}
+  w77:u64 = bit.or(w75,w76)
+  w78:u64 = const() {"value":1}
+  w79:bool = compare.eq(w2,w78)
+  w80:u64 = const() {"value":0}
+  w81:u64 = select(w79,w80,w77)
+  w82:u64 = const() {"value":336520}
+  w83:u64 = call(p,w82) {"function":"d327r_word"}
+  w84:bool = compare.eq(w83,w81)
+  w85:u64 = const() {"value":4096}
+  w86:u64 = int.add.wrap(w8,w85)
+  w87:u64 = const() {"value":7}
+  w88:u64 = bit.or(w86,w87)
+  w89:u64 = const() {"value":320128}
+  w90:u64 = call(p,w89) {"function":"d327r_word"}
+  w91:u64 = const() {"value":18446744073709551583}
+  w92:u64 = bit.and(w90,w91)
+  w93:bool = compare.eq(w92,w88)
+  w94:u64 = const() {"value":4096}
+  w95:u64 = int.add.wrap(w8,w94)
+  w96:u64 = const() {"value":3}
+  w97:u64 = bit.or(w95,w96)
+  w98:u64 = const() {"value":322176}
+  w99:u64 = call(p,w98) {"function":"d327r_word"}
+  w100:u64 = const() {"value":18446744073709551583}
+  w101:u64 = bit.and(w99,w100)
+  w102:bool = compare.eq(w101,w97)
+  w103:u64 = const() {"value":8192}
+  w104:u64 = int.add.wrap(w8,w103)
+  w105:u64 = const() {"value":7}
+  w106:u64 = bit.or(w104,w105)
+  w107:u64 = const() {"value":324224}
+  w108:u64 = call(p,w107) {"function":"d327r_word"}
+  w109:u64 = const() {"value":18446744073709551583}
+  w110:u64 = bit.and(w108,w109)
+  w111:bool = compare.eq(w110,w106)
+  w112:u64 = const() {"value":16384}
+  w113:u64 = int.add.wrap(w8,w112)
+  w114:u64 = const() {"value":7}
+  w115:u64 = bit.or(w113,w114)
+  w116:u64 = const() {"value":324232}
+  w117:u64 = call(p,w116) {"function":"d327r_word"}
+  w118:u64 = const() {"value":18446744073709551583}
+  w119:u64 = bit.and(w117,w118)
+  w120:bool = compare.eq(w119,w115)
+  w121:u64 = const() {"value":12288}
+  w122:u64 = int.add.wrap(w8,w121)
+  w123:u64 = const() {"value":7}
+  w124:u64 = bit.or(w122,w123)
+  w125:u64 = const() {"value":328344}
+  w126:u64 = call(p,w125) {"function":"d327r_word"}
+  w127:u64 = const() {"value":18446744073709551583}
+  w128:u64 = bit.and(w126,w127)
+  w129:bool = compare.eq(w128,w124)
+  w130:u64 = const() {"value":20480}
+  w131:u64 = int.add.wrap(w8,w130)
+  w132:u64 = const() {"value":7}
+  w133:u64 = bit.or(w131,w132)
+  w134:u64 = const() {"value":336512}
+  w135:u64 = call(p,w134) {"function":"d327r_word"}
+  w136:u64 = const() {"value":18446744073709551583}
+  w137:u64 = bit.and(w135,w136)
+  w138:bool = compare.eq(w137,w133)
+  w139:u64 = const() {"value":270976}
+  w140:u64 = const() {"value":320128}
+  w141:bool = call(p,w139,w140) {"function":"dw_root"}
+  w142:u64 = const() {"value":156288}
+  w143:u64 = const() {"value":4096}
+  w144:u64 = int.mul.wrap(w4,w143)
+  w145:u64 = int.add.wrap(w142,w144)
+  w146:u64 = const() {"value":348800}
+  w147:bool = call(p,w145,w146) {"function":"dw_bank"}
+  w148:bool = bool.and(w12,w15)
+  w149:bool = bool.and(w148,w18)
+  w150:bool = bool.and(w149,w22)
+  w151:bool = bool.and(w150,w26)
+  w152:bool = bool.and(w151,w30)
+  w153:bool = bool.and(w152,w33)
+  w154:bool = bool.and(w153,w36)
+  w155:bool = bool.and(w154,w40)
+  w156:bool = bool.and(w155,w44)
+  w157:bool = bool.and(w156,w47)
+  w158:bool = bool.and(w157,w50)
+  w159:bool = bool.and(w158,w53)
+  w160:bool = bool.and(w159,w57)
+  w161:bool = bool.and(w160,w61)
+  w162:bool = bool.and(w161,w63)
+  w163:bool = bool.and(w162,w65)
+  w164:bool = bool.and(w163,w70)
+  w165:bool = bool.and(w164,w84)
+  w166:bool = bool.and(w165,w93)
+  w167:bool = bool.and(w166,w102)
+  w168:bool = bool.and(w167,w111)
+  w169:bool = bool.and(w168,w120)
+  w170:bool = bool.and(w169,w129)
+  w171:bool = bool.and(w170,w138)
+  w172:bool = bool.and(w171,w141)
+  w173:bool = bool.and(w172,w147)
+  ret(w173)
+end
+fn dw_transition0(before:readbuf,after:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(before:readbuf,after:readbuf)
+  w1:u64 = const() {"value":72}
+  w2:u64 = call(before,w1) {"function":"d327r_word"}
+  w3:u64 = const() {"value":72}
+  w4:u64 = call(after,w3) {"function":"d327r_word"}
+  w5:u64 = const() {"value":18446744073709551615}
+  w6:bool = compare.lt(w2,w5)
+  w7:u64 = const() {"value":1}
+  w8:u64 = int.add.wrap(w2,w7)
+  w9:bool = compare.eq(w4,w8)
+  w10:u64 = const() {"value":88}
+  w11:u64 = call(after,w10) {"function":"d327r_word"}
+  w12:u64 = const() {"value":88}
+  w13:u64 = call(before,w12) {"function":"d327r_word"}
+  w14:u64 = const() {"value":1}
+  w15:u64 = bit.xor(w13,w14)
+  w16:bool = compare.eq(w11,w15)
+  w17:u64 = const() {"value":0}
+  w18:u64 = call(before,w17) {"function":"d327r_word"}
+  w19:u64 = const() {"value":0}
+  w20:u64 = call(after,w19) {"function":"d327r_word"}
+  w21:bool = compare.eq(w18,w20)
+  w22:u64 = const() {"value":8}
+  w23:u64 = call(before,w22) {"function":"d327r_word"}
+  w24:u64 = const() {"value":8}
+  w25:u64 = call(after,w24) {"function":"d327r_word"}
+  w26:bool = compare.eq(w23,w25)
+  w27:u64 = const() {"value":16}
+  w28:u64 = call(before,w27) {"function":"d327r_word"}
+  w29:u64 = const() {"value":16}
+  w30:u64 = call(after,w29) {"function":"d327r_word"}
+  w31:bool = compare.eq(w28,w30)
+  w32:u64 = const() {"value":24}
+  w33:u64 = call(before,w32) {"function":"d327r_word"}
+  w34:u64 = const() {"value":24}
+  w35:u64 = call(after,w34) {"function":"d327r_word"}
+  w36:bool = compare.eq(w33,w35)
+  w37:u64 = const() {"value":32}
+  w38:u64 = call(before,w37) {"function":"d327r_word"}
+  w39:u64 = const() {"value":32}
+  w40:u64 = call(after,w39) {"function":"d327r_word"}
+  w41:bool = compare.eq(w38,w40)
+  w42:u64 = const() {"value":40}
+  w43:u64 = call(before,w42) {"function":"d327r_word"}
+  w44:u64 = const() {"value":40}
+  w45:u64 = call(after,w44) {"function":"d327r_word"}
+  w46:bool = compare.eq(w43,w45)
+  w47:u64 = const() {"value":48}
+  w48:u64 = call(before,w47) {"function":"d327r_word"}
+  w49:u64 = const() {"value":48}
+  w50:u64 = call(after,w49) {"function":"d327r_word"}
+  w51:bool = compare.eq(w48,w50)
+  w52:u64 = const() {"value":56}
+  w53:u64 = call(before,w52) {"function":"d327r_word"}
+  w54:u64 = const() {"value":56}
+  w55:u64 = call(after,w54) {"function":"d327r_word"}
+  w56:bool = compare.eq(w53,w55)
+  w57:u64 = const() {"value":64}
+  w58:u64 = call(before,w57) {"function":"d327r_word"}
+  w59:u64 = const() {"value":64}
+  w60:u64 = call(after,w59) {"function":"d327r_word"}
+  w61:bool = compare.eq(w58,w60)
+  w62:u64 = const() {"value":80}
+  w63:u64 = call(before,w62) {"function":"d327r_word"}
+  w64:u64 = const() {"value":80}
+  w65:u64 = call(after,w64) {"function":"d327r_word"}
+  w66:bool = compare.eq(w63,w65)
+  w67:u64 = const() {"value":96}
+  w68:u64 = call(before,w67) {"function":"d327r_word"}
+  w69:u64 = const() {"value":96}
+  w70:u64 = call(after,w69) {"function":"d327r_word"}
+  w71:bool = compare.eq(w68,w70)
+  w72:u64 = const() {"value":104}
+  w73:u64 = call(before,w72) {"function":"d327r_word"}
+  w74:u64 = const() {"value":104}
+  w75:u64 = call(after,w74) {"function":"d327r_word"}
+  w76:bool = compare.eq(w73,w75)
+  w77:u64 = const() {"value":112}
+  w78:u64 = call(before,w77) {"function":"d327r_word"}
+  w79:u64 = const() {"value":112}
+  w80:u64 = call(after,w79) {"function":"d327r_word"}
+  w81:bool = compare.eq(w78,w80)
+  w82:u64 = const() {"value":120}
+  w83:u64 = call(before,w82) {"function":"d327r_word"}
+  w84:u64 = const() {"value":120}
+  w85:u64 = call(after,w84) {"function":"d327r_word"}
+  w86:bool = compare.eq(w83,w85)
+  w87:u64 = const() {"value":128}
+  w88:u64 = const() {"value":128}
+  w89:u64 = const() {"value":64}
+  w90:bool = call(before,w87,after,w88,w89) {"function":"dw_equal"}
+  w91:u64 = const() {"value":123520}
+  w92:u64 = const() {"value":123520}
+  w93:u64 = const() {"value":15360}
+  w94:bool = call(before,w91,after,w92,w93) {"function":"dw_equal"}
+  w95:u64 = const() {"value":348800}
+  w96:u64 = const() {"value":348800}
+  w97:u64 = const() {"value":512}
+  w98:bool = call(before,w95,after,w96,w97) {"function":"dw_equal"}
+  w99:u64 = const() {"value":320128}
+  w100:u64 = const() {"value":320128}
+  w101:u64 = const() {"value":3072}
+  w102:bool = call(before,w99,after,w100,w101) {"function":"dw_equal"}
+  w103:u64 = const() {"value":41600}
+  w104:u64 = const() {"value":41600}
+  w105:u64 = const() {"value":10240}
+  w106:bool = call(before,w103,after,w104,w105) {"function":"dw_equal"}
+  w107:u64 = const() {"value":246400}
+  w108:u64 = const() {"value":3072}
+  w109:u64 = const() {"value":1}
+  w110:bool = call(before,after,w107,w108,w109) {"function":"dw_delta"}
+  w111:u64 = const() {"value":270976}
+  w112:u64 = const() {"value":3072}
+  w113:u64 = const() {"value":0}
+  w114:bool = call(before,after,w111,w112,w113) {"function":"dw_delta"}
+  w115:u64 = const() {"value":33408}
+  w116:u64 = const() {"value":88}
+  w117:u64 = call(before,w116) {"function":"d327r_word"}
+  w118:u64 = const() {"value":4096}
+  w119:u64 = int.mul.wrap(w117,w118)
+  w120:u64 = int.add.wrap(w115,w119)
+  w121:u64 = const() {"value":512}
+  w122:u64 = const() {"value":2}
+  w123:bool = call(before,after,w120,w121,w122) {"function":"dw_delta"}
+  w124:u64 = const() {"value":295552}
+  w125:u64 = const() {"value":295552}
+  w126:u64 = const() {"value":2049}
+  w127:bool = call(before,w124,after,w125,w126) {"function":"dw_equal"}
+  w128:u64 = const() {"value":311952}
+  w129:u64 = const() {"value":311952}
+  w130:u64 = const() {"value":1022}
+  w131:bool = call(before,w128,after,w129,w130) {"function":"dw_equal"}
+  w132:bool = bool.and(w6,w9)
+  w133:bool = bool.and(w132,w16)
+  w134:bool = bool.and(w133,w21)
+  w135:bool = bool.and(w134,w26)
+  w136:bool = bool.and(w135,w31)
+  w137:bool = bool.and(w136,w36)
+  w138:bool = bool.and(w137,w41)
+  w139:bool = bool.and(w138,w46)
+  w140:bool = bool.and(w139,w51)
+  w141:bool = bool.and(w140,w56)
+  w142:bool = bool.and(w141,w61)
+  w143:bool = bool.and(w142,w66)
+  w144:bool = bool.and(w143,w71)
+  w145:bool = bool.and(w144,w76)
+  w146:bool = bool.and(w145,w81)
+  w147:bool = bool.and(w146,w86)
+  w148:bool = bool.and(w147,w90)
+  w149:bool = bool.and(w148,w94)
+  w150:bool = bool.and(w149,w98)
+  w151:bool = bool.and(w150,w102)
+  w152:bool = bool.and(w151,w106)
+  w153:bool = bool.and(w152,w110)
+  w154:bool = bool.and(w153,w114)
+  w155:bool = bool.and(w154,w123)
+  w156:bool = bool.and(w155,w127)
+  w157:bool = bool.and(w156,w131)
+  ret(w157)
+end
+fn dw_transition1(before:readbuf,after:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(before:readbuf,after:readbuf)
+  w1:u64 = const() {"value":80}
+  w2:u64 = call(before,w1) {"function":"d327r_word"}
+  w3:u64 = const() {"value":80}
+  w4:u64 = call(after,w3) {"function":"d327r_word"}
+  w5:u64 = const() {"value":18446744073709551615}
+  w6:bool = compare.lt(w2,w5)
+  w7:u64 = const() {"value":1}
+  w8:u64 = int.add.wrap(w2,w7)
+  w9:bool = compare.eq(w4,w8)
+  w10:u64 = const() {"value":96}
+  w11:u64 = call(after,w10) {"function":"d327r_word"}
+  w12:u64 = const() {"value":96}
+  w13:u64 = call(before,w12) {"function":"d327r_word"}
+  w14:u64 = const() {"value":1}
+  w15:u64 = bit.xor(w13,w14)
+  w16:bool = compare.eq(w11,w15)
+  w17:u64 = const() {"value":0}
+  w18:u64 = call(before,w17) {"function":"d327r_word"}
+  w19:u64 = const() {"value":0}
+  w20:u64 = call(after,w19) {"function":"d327r_word"}
+  w21:bool = compare.eq(w18,w20)
+  w22:u64 = const() {"value":8}
+  w23:u64 = call(before,w22) {"function":"d327r_word"}
+  w24:u64 = const() {"value":8}
+  w25:u64 = call(after,w24) {"function":"d327r_word"}
+  w26:bool = compare.eq(w23,w25)
+  w27:u64 = const() {"value":16}
+  w28:u64 = call(before,w27) {"function":"d327r_word"}
+  w29:u64 = const() {"value":16}
+  w30:u64 = call(after,w29) {"function":"d327r_word"}
+  w31:bool = compare.eq(w28,w30)
+  w32:u64 = const() {"value":24}
+  w33:u64 = call(before,w32) {"function":"d327r_word"}
+  w34:u64 = const() {"value":24}
+  w35:u64 = call(after,w34) {"function":"d327r_word"}
+  w36:bool = compare.eq(w33,w35)
+  w37:u64 = const() {"value":32}
+  w38:u64 = call(before,w37) {"function":"d327r_word"}
+  w39:u64 = const() {"value":32}
+  w40:u64 = call(after,w39) {"function":"d327r_word"}
+  w41:bool = compare.eq(w38,w40)
+  w42:u64 = const() {"value":40}
+  w43:u64 = call(before,w42) {"function":"d327r_word"}
+  w44:u64 = const() {"value":40}
+  w45:u64 = call(after,w44) {"function":"d327r_word"}
+  w46:bool = compare.eq(w43,w45)
+  w47:u64 = const() {"value":48}
+  w48:u64 = call(before,w47) {"function":"d327r_word"}
+  w49:u64 = const() {"value":48}
+  w50:u64 = call(after,w49) {"function":"d327r_word"}
+  w51:bool = compare.eq(w48,w50)
+  w52:u64 = const() {"value":56}
+  w53:u64 = call(before,w52) {"function":"d327r_word"}
+  w54:u64 = const() {"value":56}
+  w55:u64 = call(after,w54) {"function":"d327r_word"}
+  w56:bool = compare.eq(w53,w55)
+  w57:u64 = const() {"value":64}
+  w58:u64 = call(before,w57) {"function":"d327r_word"}
+  w59:u64 = const() {"value":64}
+  w60:u64 = call(after,w59) {"function":"d327r_word"}
+  w61:bool = compare.eq(w58,w60)
+  w62:u64 = const() {"value":72}
+  w63:u64 = call(before,w62) {"function":"d327r_word"}
+  w64:u64 = const() {"value":72}
+  w65:u64 = call(after,w64) {"function":"d327r_word"}
+  w66:bool = compare.eq(w63,w65)
+  w67:u64 = const() {"value":88}
+  w68:u64 = call(before,w67) {"function":"d327r_word"}
+  w69:u64 = const() {"value":88}
+  w70:u64 = call(after,w69) {"function":"d327r_word"}
+  w71:bool = compare.eq(w68,w70)
+  w72:u64 = const() {"value":104}
+  w73:u64 = call(before,w72) {"function":"d327r_word"}
+  w74:u64 = const() {"value":104}
+  w75:u64 = call(after,w74) {"function":"d327r_word"}
+  w76:bool = compare.eq(w73,w75)
+  w77:u64 = const() {"value":112}
+  w78:u64 = call(before,w77) {"function":"d327r_word"}
+  w79:u64 = const() {"value":112}
+  w80:u64 = call(after,w79) {"function":"d327r_word"}
+  w81:bool = compare.eq(w78,w80)
+  w82:u64 = const() {"value":120}
+  w83:u64 = call(before,w82) {"function":"d327r_word"}
+  w84:u64 = const() {"value":120}
+  w85:u64 = call(after,w84) {"function":"d327r_word"}
+  w86:bool = compare.eq(w83,w85)
+  w87:u64 = const() {"value":128}
+  w88:u64 = const() {"value":128}
+  w89:u64 = const() {"value":64}
+  w90:bool = call(before,w87,after,w88,w89) {"function":"dw_equal"}
+  w91:u64 = const() {"value":640}
+  w92:u64 = const() {"value":640}
+  w93:u64 = const() {"value":15360}
+  w94:bool = call(before,w91,after,w92,w93) {"function":"dw_equal"}
+  w95:u64 = const() {"value":344704}
+  w96:u64 = const() {"value":344704}
+  w97:u64 = const() {"value":512}
+  w98:bool = call(before,w95,after,w96,w97) {"function":"dw_equal"}
+  w99:u64 = const() {"value":295552}
+  w100:u64 = const() {"value":295552}
+  w101:u64 = const() {"value":3072}
+  w102:bool = call(before,w99,after,w100,w101) {"function":"dw_equal"}
+  w103:u64 = const() {"value":164480}
+  w104:u64 = const() {"value":164480}
+  w105:u64 = const() {"value":10240}
+  w106:bool = call(before,w103,after,w104,w105) {"function":"dw_equal"}
+  w107:u64 = const() {"value":246400}
+  w108:u64 = const() {"value":3072}
+  w109:u64 = const() {"value":0}
+  w110:bool = call(before,after,w107,w108,w109) {"function":"dw_delta"}
+  w111:u64 = const() {"value":270976}
+  w112:u64 = const() {"value":3072}
+  w113:u64 = const() {"value":1}
+  w114:bool = call(before,after,w111,w112,w113) {"function":"dw_delta"}
+  w115:u64 = const() {"value":156288}
+  w116:u64 = const() {"value":96}
+  w117:u64 = call(before,w116) {"function":"d327r_word"}
+  w118:u64 = const() {"value":4096}
+  w119:u64 = int.mul.wrap(w117,w118)
+  w120:u64 = int.add.wrap(w115,w119)
+  w121:u64 = const() {"value":512}
+  w122:u64 = const() {"value":2}
+  w123:bool = call(before,after,w120,w121,w122) {"function":"dw_delta"}
+  w124:u64 = const() {"value":320128}
+  w125:u64 = const() {"value":320128}
+  w126:u64 = const() {"value":2049}
+  w127:bool = call(before,w124,after,w125,w126) {"function":"dw_equal"}
+  w128:u64 = const() {"value":336528}
+  w129:u64 = const() {"value":336528}
+  w130:u64 = const() {"value":1022}
+  w131:bool = call(before,w128,after,w129,w130) {"function":"dw_equal"}
+  w132:bool = bool.and(w6,w9)
+  w133:bool = bool.and(w132,w16)
+  w134:bool = bool.and(w133,w21)
+  w135:bool = bool.and(w134,w26)
+  w136:bool = bool.and(w135,w31)
+  w137:bool = bool.and(w136,w36)
+  w138:bool = bool.and(w137,w41)
+  w139:bool = bool.and(w138,w46)
+  w140:bool = bool.and(w139,w51)
+  w141:bool = bool.and(w140,w56)
+  w142:bool = bool.and(w141,w61)
+  w143:bool = bool.and(w142,w66)
+  w144:bool = bool.and(w143,w71)
+  w145:bool = bool.and(w144,w76)
+  w146:bool = bool.and(w145,w81)
+  w147:bool = bool.and(w146,w86)
+  w148:bool = bool.and(w147,w90)
+  w149:bool = bool.and(w148,w94)
+  w150:bool = bool.and(w149,w98)
+  w151:bool = bool.and(w150,w102)
+  w152:bool = bool.and(w151,w106)
+  w153:bool = bool.and(w152,w110)
+  w154:bool = bool.and(w153,w114)
+  w155:bool = bool.and(w154,w123)
+  w156:bool = bool.and(w155,w127)
+  w157:bool = bool.and(w156,w131)
+  ret(w157)
+end
+fn dw_equal(a:readbuf,ao:u64,b:readbuf,bo:u64,count:u64) -> (bool) effects(read,trap) entry(start)
+block start(a:readbuf,ao:u64,b:readbuf,bo:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(a,ao,b,bo,count,zero)
+block loop(la:readbuf,lao:u64,lb:readbuf,lbo:u64,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more read(la,lao,lb,lbo,ln,li) yes()
+block read(ra:readbuf,rao:u64,rb:readbuf,rbo:u64,rn:u64,ri:u64)
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ri,eight)
+  aa:u64 = int.add.wrap(rao,delta)
+  ba:u64 = int.add.wrap(rbo,delta)
+  av:u64 = call(ra,aa) {"function":"d327r_word"}
+  bv:u64 = call(rb,ba) {"function":"d327r_word"}
+  same:bool = compare.eq(av,bv)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ri,one)
+  branch same loop(ra,rao,rb,rbo,rn,next) no()
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block no()
+  n:bool = const() {"value":false}
+  ret(n)
+end
+fn dw_root(p:readbuf,actual:u64,reference:u64) -> (bool) effects(read,trap) entry(start)
+block start(p:readbuf,actual:u64,reference:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(p,actual,reference,zero)
+block loop(lp:readbuf,la:u64,lr:u64,li:u64)
+  total:u64 = const() {"value":3072}
+  more:bool = compare.lt(li,total)
+  branch more read(lp,la,lr,li) yes()
+block read(rp:readbuf,ra:u64,rr:u64,ri:u64)
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ri,eight)
+  aa:u64 = int.add.wrap(ra,delta)
+  ea:u64 = int.add.wrap(rr,delta)
+  observed:u64 = call(rp,aa) {"function":"d327r_word"}
+  expected:u64 = call(rp,ea) {"function":"d327r_word"}
+  structural:bool = call(expected,ri) {"function":"d327l_reference_word"}
+  monotone:bool = call(observed,expected,ri) {"function":"d327l_same_current"}
+  accepted:bool = bool.and(structural,monotone)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ri,one)
+  branch accepted loop(rp,ra,rr,next) no()
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block no()
+  n:bool = const() {"value":false}
+  ret(n)
+end
+fn dw_bank(p:readbuf,actual:u64,reference:u64) -> (bool) effects(read,trap) entry(start)
+block start(p:readbuf,actual:u64,reference:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(p,actual,reference,zero)
+block loop(lp:readbuf,la:u64,lr:u64,li:u64)
+  total:u64 = const() {"value":512}
+  more:bool = compare.lt(li,total)
+  branch more read(lp,la,lr,li) yes()
+block read(rp:readbuf,ra:u64,rr:u64,ri:u64)
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ri,eight)
+  aa:u64 = int.add.wrap(ra,delta)
+  ea:u64 = int.add.wrap(rr,delta)
+  observed:u64 = call(rp,aa) {"function":"d327r_word"}
+  expected:u64 = call(rp,ea) {"function":"d327r_word"}
+  leaf:u64 = const() {"value":2560}
+  index:u64 = int.add.wrap(leaf,ri)
+  monotone:bool = call(observed,expected,index) {"function":"d327l_same_current"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ri,one)
+  branch monotone loop(rp,ra,rr,next) no()
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block no()
+  n:bool = const() {"value":false}
+  ret(n)
+end
+fn dw_delta(before:readbuf,after:readbuf,base:u64,count:u64,kind:u64) -> (bool) effects(read,trap) entry(start)
+block start(before:readbuf,after:readbuf,base:u64,count:u64,kind:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(before,after,base,count,kind,zero)
+block loop(lb:readbuf,la:readbuf,lbase:u64,ln:u64,lk:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more classify(lb,la,lbase,ln,lk,li) yes()
+block classify(cb:readbuf,ca:readbuf,cbase:u64,cn:u64,ck:u64,ci:u64)
+  one:u64 = const() {"value":1}
+  selected:bool = compare.eq(ck,one)
+  parent:u64 = const() {"value":2049}
+  edited:bool = compare.eq(ci,parent)
+  exempt:bool = bool.and(selected,edited)
+  branch exempt advance(cb,ca,cbase,cn,ck,ci) read(cb,ca,cbase,cn,ck,ci)
+block read(rb:readbuf,ra:readbuf,rbase:u64,rn:u64,rk:u64,ri:u64)
+  eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ri,eight)
+  offset:u64 = int.add.wrap(rbase,delta)
+  old:u64 = call(rb,offset) {"function":"d327r_word"}
+  new:u64 = call(ra,offset) {"function":"d327r_word"}
+  two:u64 = const() {"value":2}
+  bank:bool = compare.eq(rk,two)
+  leaf:u64 = const() {"value":2560}
+  leafindex:u64 = int.add.wrap(leaf,ri)
+  index:u64 = select(bank,leafindex,ri)
+  monotone:bool = call(new,old,index) {"function":"d327l_same_current"}
+  branch monotone advance(rb,ra,rbase,rn,rk,ri) no()
+block advance(ab:readbuf,aa:readbuf,abase:u64,an:u64,ak:u64,ai:u64)
+  increment:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,increment)
+  jump loop(ab,aa,abase,an,ak,next)
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block no()
+  n:bool = const() {"value":false}
+  ret(n)
+end
+fn dw_extent(base:u64,bytes:u64,mask:u64,minimum:u64,limit:u64) -> (bool) effects() entry(start)
+block start(base:u64,bytes:u64,mask:u64,minimum:u64,limit:u64)
+  zero:u64 = const() {"value":0}
+  low:bool = compare.ge(base,minimum)
+  bits:u64 = bit.and(base,mask)
+  aligned:bool = compare.eq(bits,zero)
+  after:u64 = int.add.wrap(base,bytes)
+  nowrap:bool = compare.gt(after,base)
+  high:bool = compare.le(after,limit)
+  first:bool = bool.and(low,aligned)
+  second:bool = bool.and(nowrap,high)
+  valid:bool = bool.and(first,second)
+  ret(valid)
+end
+fn d327l_apart(left:u64,left_bytes:u64,right:u64,right_bytes:u64) -> (bool) effects() entry(start)
+block start(left:u64,left_bytes:u64,right:u64,right_bytes:u64)
+  left_after:u64 = int.add.wrap(left,left_bytes)
+  right_after:u64 = int.add.wrap(right,right_bytes)
+  first:bool = compare.le(left_after,right)
+  second:bool = compare.le(right_after,left)
+  apart:bool = bool.or(first,second)
+  ret(apart)
+end
+fn d327l_reference_word(expected:u64,index:u64) -> (bool) effects() entry(start)
+block start(expected:u64,index:u64)
+  first:u64 = const() {"value":1568}
+  after:u64 = const() {"value":1895}
+  low:bool = compare.ge(index,first)
+  high:bool = compare.lt(index,after)
+  target:bool = bool.and(low,high)
+  branch target workspace(expected,index) retained(expected,index)
+block workspace(we:u64,wi:u64)
+  wanted:u64 = call(wi) {"function":"d327l_workspace_word"}
+  correct:bool = compare.eq(we,wanted)
+  ret(correct)
+block retained(re:u64,ri:u64)
+  absent:bool = call(ri) {"function":"d327l_fixed_absent"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(re,zero)
+  other:bool = bool.not(absent)
+  accepted:bool = bool.or(other,empty)
+  ret(accepted)
+end
+fn d327l_leaf(index:u64,expected:u64) -> (bool) effects() entry(start)
+block start(index:u64,expected:u64)
+  first:u64 = const() {"value":1024}
+  after:u64 = const() {"value":1536}
+  pt_after:u64 = const() {"value":2048}
+  ps_mask:u64 = const() {"value":128}
+  user_first:u64 = const() {"value":2560}
+  a:bool = compare.ge(index,first)
+  b:bool = compare.lt(index,after)
+  ps:u64 = bit.and(expected,ps_mask)
+  c:bool = compare.eq(ps,ps_mask)
+  d:bool = compare.ge(index,user_first)
+  ab:bool = bool.and(a,b)
+  abc:bool = bool.and(ab,c)
+  pt_low:bool = compare.ge(index,after)
+  pt_high:bool = compare.lt(index,pt_after)
+  low_pt:bool = bool.and(pt_low,pt_high)
+  page_tables:bool = bool.or(low_pt,d)
+  leaf:bool = bool.or(abc,page_tables)
+  ret(leaf)
+end
+fn d327l_same_current(actual:u64,expected:u64,index:u64) -> (bool) effects() entry(start)
+block start(actual:u64,expected:u64,index:u64)
+  leaf:bool = call(index,expected) {"function":"d327l_leaf"}
+  ad_mask:u64 = const() {"value":18446744073709551519}
+  a_mask:u64 = const() {"value":18446744073709551583}
+  all:u64 = const() {"value":18446744073709551615}
+  zero:u64 = const() {"value":0}
+  present_mask:u64 = const() {"value":1}
+  present_bits:u64 = bit.and(expected,present_mask)
+  present:bool = compare.ne(present_bits,zero)
+  allowed_mask:u64 = select(leaf,ad_mask,a_mask)
+  selected_mask:u64 = select(present,allowed_mask,all)
+  actual_base:u64 = bit.and(actual,selected_mask)
+  expected_base:u64 = bit.and(expected,selected_mask)
+  same:bool = compare.eq(actual_base,expected_base)
+  union:u64 = bit.or(actual,expected)
+  monotone:bool = compare.eq(union,actual)
+  valid:bool = bool.and(same,monotone)
+  ret(valid)
+end
+fn d327l_workspace_word(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  first:u64 = const() {"value":1568}
+  base:u64 = const() {"value":6422528}
+  page:u64 = const() {"value":4096}
+  flags:u64 = const() {"value":9223372036854775811}
+  relative:u64 = int.sub.wrap(index,first)
+  delta:u64 = int.mul.wrap(relative,page)
+  frame:u64 = int.add.wrap(base,delta)
+  value:u64 = bit.or(frame,flags)
+  ret(value)
+end
+fn d327l_fixed_absent(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  loader_first:u64 = const() {"value":1552}
+  loader_after:u64 = const() {"value":1557}
+  guard_low:u64 = const() {"value":1567}
+  guard_high:u64 = const() {"value":1895}
+  a:bool = compare.ge(index,loader_first)
+  b:bool = compare.lt(index,loader_after)
+  c:bool = compare.eq(index,guard_low)
+  d:bool = compare.eq(index,guard_high)
+  loader:bool = bool.and(a,b)
+  guards:bool = bool.or(c,d)
+  absent:bool = bool.or(loader,guards)
+  ret(absent)
+end
+fn d327r_word(v0:readbuf,v1:u64) -> (u64) effects(read,trap) entry(b0)
+block b0(v0:readbuf,v1:u64)
+  v2:u64 = const() {"value":0}
+  jump b1(v0,v1,v2,v2)
+block b1(v3:readbuf,v4:u64,v5:u64,v6:u64)
+  v7:u64 = const() {"value":8}
+  v8:bool = compare.lt(v6,v7)
+  branch v8 b2(v3,v4,v5,v6) b3(v3,v5)
+block b2(v9:readbuf,v10:u64,v11:u64,v12:u64)
+  v17:u64 = int.add.wrap(v10,v12)
+  v18:usize = int.cast(v17) {"mode":"wrap"}
+  v19:u8 = buffer.load(v9,v18)
+  v20:u64 = int.cast(v19) {"mode":"wrap"}
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(v12,v21)
+  v23:u64 = int.shl.checked(v20,v22)
+  v24:u64 = bit.or(v11,v23)
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(v12,v25)
+  jump b1(v9,v10,v24,v26)
+block b3(v13:readbuf,v15:u64)
+  ret(v15)
+end
