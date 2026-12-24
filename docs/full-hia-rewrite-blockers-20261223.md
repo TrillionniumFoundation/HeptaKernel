@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Original kstrtoull host streams: complete lossless archive
+
+The original 50,808-call host campaign and saved verification at `c40c11ca672d0b6853b082c690f76a97380c3a96` are unchanged. Its two pending host JSONL streams are now preserved in full: **72,492,888 original bytes → 841,656 XZ bytes**. The reviewed archive job checked the complete decompression against the original hashes, lengths and newlines. All 14 immutable-version transfer pages reconstruct both actual binary Git objects from full read-back text capsules. The original sources retained their mode, version and SHA256. The archive's 13 durable files and complete 311-byte stdout/empty stderr are retained.
+
+See [manifest](../validation/native-linux-kstrtoull-v1-20261223/ordinary-native-r1/raw-xz-r1/manifest.json), [root review](../validation/native-linux-kstrtoull-v1-20261223/ordinary-native-r1/raw-xz-r1/root-final-review.json) and [publication rows](../validation/native-linux-kstrtoull-v1-20261223/ordinary-native-r1/raw-xz-r1/rowmap.json). The earlier saved-verification MCP start-response gap remains documented. Auxiliary build/gate/decoder transfer is pending; no source suite or native call was rerun. All source-family, syscall, whole-system, shared/default-runtime and guest acceptance states remain unchanged.
+
 ## Original kstrtoll host streams: complete lossless archive
 
 The ordinary qualification at `720b88c9f486183ae1291aada64db38d86a191cb` retained 102,112 host returns and 102,112 saved verifications. Its two pending original host JSONL streams are now fully preserved: **139,792,568 original bytes → 1,514,896 XZ bytes**. The reviewed archive job fully decompressed both streams and required their original SHA256, lengths, newline counts and final-newline state. All 25 fixed-version transfer pages and the actual binary-create responses are retained; read-back text page capsules reconstruct every compressed byte. Source mode and version stayed unchanged. All 13 original job durable files and complete 312-byte stdout/empty stderr are included.
