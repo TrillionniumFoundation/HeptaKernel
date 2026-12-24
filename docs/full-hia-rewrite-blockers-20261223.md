@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux find-bit: native execution and complete result verification
+
+The [find-bit native campaign](../validation/native-linux-find-bit-v1-20261223/ordinary-native-r2/README.md) completed 96,224 actual calls across four exports and eight offsets. An independent integer model verified every observation, both complete memory allocations and all 192,448 journal events. The original 143.5 MB of HOST records now has a complete lossless archive, accompanied by all 28 build artifacts. The retained historical HOST start-response gap is documented with the original authority and data that remain available. Default-runtime and whole-kernel acceptance are unchanged.
+
 ## Linux bitmap binary operations: eight HIA exports
 
 The [bitmap binary source qualification](../validation/native-linux-bitmap-binary-v1-20261223/source-r1/README.md) adds AND, OR, XOR and ANDNOT for both 32-bit and 64-bit word-value profiles. All 20 source controls passed across 40 unchanged inputs, with 15,416 typed-interpreter calls and 15,400 returns; the 16 nonreturns are explicit fuel and byte-boundary controls. The paired six-word ABI retains distinct logical-tail and return semantics. Both original process starts and full reports are retained. Complete raw archival transfer and ordinary native execution remain the next qualification steps.
