@@ -1,0 +1,11 @@
+# Ordinary fixed-width unaligned endian values, v1
+
+Linux include/linux/unaligned.h at 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d defines the original 18 fixed public inline get/put profiles: LE16/24/32/64 and BE16/24/32/48/64. This isolated HIA candidate reads or writes only caller-owned ordinary bytes at an explicit offset. There is no mapping, device I/O, actual kernel memory, DMA, hardware permission, or arbitrary typed pointer. The public width-specific original inline semantics and fixed 64-bit native consumer ABI are distinct from the generic get_unaligned/put_unaligned arbitrary type macros, which remain HOLD.
+
+All reads/writes preflight the full access against a bounded view of at most 65536 bytes, including overflow-safe offset and width checks. Writes preserve all other bytes and return 0 or 2^63 refusal. Scalars return original numeric values or the adapter's 2^63 refusal. Because 2^63 is a valid 64-bit value, scalar get64 is for callers with already-validated bounds; a distinct checked LE64/BE64 adapter returns unambiguous status and writes exactly eight little-endian result bytes to a disjoint caller view. No checked refusal writes any output. The checked adapters are not extra original functions.
+
+Actual native typed ELF has one module, 20 exports, zero imports/relocations and no external dynamic dependency. Original inline source and exact VDSO memcpy macros are compiled with pinned source-selected byteorder/type-unqualification macros and explicit fixed x86 builtin endian swap shim, O0/O2/UBSan; independent Python byte conversions and complete guarded destination bytes verify actual native outputs. Across nine profiles there are 43,866 data rows (87,732 get/put calls) and 263,196 original C comparisons, plus 9,748 checked-get64 calls including 68 valid 2^63 values. 108 malformed scalar-get/put noaccess refusals and four checked no-write refusals cover offset overflow, short input/output and cap violations. An actual compiled reversed byte order differs for all nine read profiles.
+
+    python3 -B tests/linux_unaligned_fixed_native_v1.py /path/to/qualified-hia-compiler /tmp/unaligned-fixed.json
+
+Eight exact original headers are pinned. Production replacement remains zero and full Linux acceptance is HOLD.
