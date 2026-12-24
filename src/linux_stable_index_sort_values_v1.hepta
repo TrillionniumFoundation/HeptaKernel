@@ -1,0 +1,156 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_stable_index_sort_values_v1)
+import native_linux_get_unaligned_le64_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+fn native_linux_stable_index_sort_values_v1(data:mutbuf,scratch:mutbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(data:mutbuf,scratch:mutbuf,count:u64)
+  d0:usize = buffer.len(data)
+  s0:usize = buffer.len(scratch)
+  dlen:u64 = int.cast(d0) {"mode":"wrap"}
+  slen:u64 = int.cast(s0) {"mode":"wrap"}
+  max:u64 = const() {"value":65536}
+  maxn:u64 = const() {"value":8192}
+  a:bool = compare.le(dlen,max)
+  b:bool = compare.le(slen,max)
+  c:bool = compare.le(count,maxn)
+  ab:bool = bool.and(a,b)
+  good:bool = bool.and(ab,c)
+  branch good choose(data,scratch,count,dlen,slen) invalid()
+block choose(cd:mutbuf,cs:mutbuf,cn:u64,cdl:u64,csl:u64)
+  one:u64 = const() {"value":1}
+  trivial:bool = compare.le(cn,one)
+  branch trivial success() extent(cd,cs,cn,cdl,csl)
+block extent(ed:mutbuf,es:mutbuf,en:u64,edl:u64,esl:u64)
+  eight:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(en,eight)
+  fitd:bool = compare.le(bytes,edl)
+  fits:bool = compare.le(bytes,esl)
+  valid_extent:bool = bool.and(fitd,fits)
+  branch valid_extent initialized(ed,es,en,bytes) invalid()
+block initialized(id:mutbuf,is:mutbuf,inn:u64,ib:u64)
+  width:u64 = const() {"value":1}
+  jump passes(id,is,inn,ib,width)
+block passes(pd:mutbuf,ps:mutbuf,pn:u64,pb:u64,pw:u64)
+  more:bool = compare.lt(pw,pn)
+  branch more pass(pd,ps,pn,pb,pw) success()
+block pass(md:mutbuf,ms:mutbuf,mn:u64,mb:u64,mw:u64)
+  zero:usize = const() {"value":0}
+  length:usize = int.cast(mb) {"mode":"wrap"}
+  source:readbuf = borrow.read_range(md,zero,length)
+  target:mutbuf = borrow.mut_range(ms,zero,length)
+  result:u64 = call(source,target,mn,mw) {"function":"merge_pass"}
+  _ = loan.end(target)
+  _ = loan.end(source)
+  z:u64 = const() {"value":0}
+  ok:bool = compare.eq(result,z)
+  branch ok copyback(md,ms,mn,mb,mw) invalid()
+block copyback(bd:mutbuf,bs:mutbuf,bn:u64,bb:u64,bw:u64)
+  zero_b:usize = const() {"value":0}
+  len_b:usize = int.cast(bb) {"mode":"wrap"}
+  copy_src:readbuf = borrow.read_range(bs,zero_b,len_b)
+  copy_dst:mutbuf = borrow.mut_range(bd,zero_b,len_b)
+  status:u64 = call(copy_dst,copy_src,bb) {"function":"native_linux_memcpy_v1"}
+  _ = loan.end(copy_dst)
+  _ = loan.end(copy_src)
+  zero64:u64 = const() {"value":0}
+  copied:bool = compare.eq(status,zero64)
+  branch copied advance(bd,bs,bn,bb,bw) invalid()
+block advance(ad:mutbuf,as:mutbuf,an:u64,ab0:u64,aw:u64)
+  doubled:u64 = int.add.wrap(aw,aw)
+  jump passes(ad,as,an,ab0,doubled)
+block success()
+  ok_value:u64 = const() {"value":0}
+  ret(ok_value)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn merge_pass(source:readbuf,target:mutbuf,count:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf,count:u64,width:u64)
+  zero:u64 = const() {"value":0}
+  jump runs(source,target,count,width,zero)
+block runs(rs:readbuf,rt:mutbuf,rn:u64,rw:u64,rstart:u64)
+  more:bool = compare.lt(rstart,rn)
+  branch more prepare(rs,rt,rn,rw,rstart) done()
+block prepare(ps:readbuf,pt:mutbuf,pn:u64,pw:u64,pstart:u64)
+  cand_mid:u64 = int.add.wrap(pstart,pw)
+  mid_fits:bool = compare.le(cand_mid,pn)
+  mid:u64 = select(mid_fits,cand_mid,pn)
+  cand_end:u64 = int.add.wrap(mid,pw)
+  end_fits:bool = compare.le(cand_end,pn)
+  last:u64 = select(end_fits,cand_end,pn)
+  rc:u64 = call(ps,pt,pstart,mid,last) {"function":"merge_run"}
+  zero_p:u64 = const() {"value":0}
+  ok:bool = compare.eq(rc,zero_p)
+  branch ok runs(ps,pt,pn,pw,last) invalid()
+block done()
+  zero_d:u64 = const() {"value":0}
+  ret(zero_d)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn merge_run(source:readbuf,target:mutbuf,first:u64,mid:u64,last:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf,first:u64,mid:u64,last:u64)
+  jump loop(source,target,first,mid,mid,last,first)
+block loop(ls:readbuf,lt:mutbuf,li:u64,lj:u64,lmid:u64,llast:u64,lk:u64)
+  hasleft:bool = compare.lt(li,lmid)
+  hasright:bool = compare.lt(lj,llast)
+  branch hasleft choose(ls,lt,li,lj,lmid,llast,lk,hasright) right_or_done(ls,lt,li,lj,lmid,llast,lk,hasright)
+block choose(cs:readbuf,ct:mutbuf,ci:u64,cj:u64,cmid:u64,clast:u64,ck:u64,cr:bool)
+  branch cr both(cs,ct,ci,cj,cmid,clast,ck) left(cs,ct,ci,cj,cmid,clast,ck)
+block both(bs:readbuf,bt:mutbuf,bi:u64,bj:u64,bmid:u64,blast:u64,bk:u64)
+  lval:u64 = call(bs,bi) {"function":"read_record"}
+  rval:u64 = call(bs,bj) {"function":"read_record"}
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  left_key:u64 = bit.and(lval,mask)
+  rk:u64 = bit.and(rval,mask)
+  lorder:u64 = bit.xor(left_key,sign)
+  rorder:u64 = bit.xor(rk,sign)
+  take_left:bool = compare.le(lorder,rorder)
+  one_b:u64 = const() {"value":1}
+  next_i:u64 = int.add.wrap(bi,one_b)
+  next_j:u64 = int.add.wrap(bj,one_b)
+  ii:u64 = select(take_left,next_i,bi)
+  ji:u64 = select(take_left,bj,next_j)
+  chosen:u64 = select(take_left,lval,rval)
+  jump emit(bs,bt,ii,ji,bmid,blast,bk,chosen)
+block left(lfs:readbuf,lft:mutbuf,lfi:u64,lfj:u64,lfmid:u64,lflast:u64,lfk:u64)
+  chosen_l:u64 = call(lfs,lfi) {"function":"read_record"}
+  one_l:u64 = const() {"value":1}
+  next_l:u64 = int.add.wrap(lfi,one_l)
+  jump emit(lfs,lft,next_l,lfj,lfmid,lflast,lfk,chosen_l)
+block right_or_done(rs:readbuf,rt:mutbuf,ri:u64,rj:u64,rmid:u64,rlast:u64,rk0:u64,rr:bool)
+  branch rr right(rs,rt,ri,rj,rmid,rlast,rk0) done()
+block right(ris:readbuf,rit:mutbuf,rii:u64,rij:u64,rimid:u64,rilast:u64,rik:u64)
+  chosen_r:u64 = call(ris,rij) {"function":"read_record"}
+  one_r:u64 = const() {"value":1}
+  next_r:u64 = int.add.wrap(rij,one_r)
+  jump emit(ris,rit,rii,next_r,rimid,rilast,rik,chosen_r)
+block emit(es:readbuf,et:mutbuf,ei:u64,ej:u64,emid:u64,elast:u64,ek:u64,ev:u64)
+  eight_e:u64 = const() {"value":8}
+  at:u64 = int.mul.wrap(ek,eight_e)
+  written:u64 = call(et,at,ev) {"function":"native_linux_put_unaligned_le64_v1"}
+  zero_e:u64 = const() {"value":0}
+  ok_e:bool = compare.eq(written,zero_e)
+  branch ok_e advance(es,et,ei,ej,emid,elast,ek) invalid()
+block advance(as:readbuf,at0:mutbuf,ai:u64,aj:u64,amid:u64,alast:u64,ak:u64)
+  one_a:u64 = const() {"value":1}
+  next_k:u64 = int.add.wrap(ak,one_a)
+  jump loop(as,at0,ai,aj,amid,alast,next_k)
+block done()
+  zero_done:u64 = const() {"value":0}
+  ret(zero_done)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn read_record(source:readbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(source:readbuf,index:u64)
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(index,eight)
+  val:u64 = call(source,offset) {"function":"native_linux_get_unaligned_le64_v1"}
+  ret(val)
+end
