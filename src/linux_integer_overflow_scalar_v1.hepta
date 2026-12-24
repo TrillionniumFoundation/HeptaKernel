@@ -1,0 +1,134 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_check_add_u64_flag_v1,native_linux_check_sub_u64_flag_v1,native_linux_check_mul_u64_flag_v1,native_linux_check_add_i64_flag_v1,native_linux_check_sub_i64_flag_v1,native_linux_check_mul_i64_flag_v1,native_linux_check_shl_u64_flag_v1,native_linux_check_shl_i64_flag_v1,native_linux_check_shl_result_u64_v1)
+import native_linux_wide_product_low_v1(u64,u64,u64) -> (u64) effects()
+import native_linux_wide_product_high_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_check_add_u64_flag_v1(a:u64,b:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64)
+  sum:u64 = int.add.wrap(a,b)
+  overflow:bool = compare.lt(sum,a)
+  ret(overflow)
+end
+fn native_linux_check_sub_u64_flag_v1(a:u64,b:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64)
+  overflow:bool = compare.lt(a,b)
+  ret(overflow)
+end
+fn native_linux_check_mul_u64_flag_v1(a:u64,b:u64) -> (bool) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  zero:u64 = const() {"value":0}
+  hi:u64 = call(a,b,zero) {"function":"native_linux_wide_product_high_v1"}
+  overflow:bool = compare.ne(hi,zero)
+  ret(overflow)
+end
+fn native_linux_check_add_i64_flag_v1(a:i64,b:i64) -> (bool) effects() entry(start)
+block start(a:i64,b:i64)
+  sum:i64 = int.add.wrap(a,b)
+  z:i64 = const() {"value":0}
+  positive:bool = compare.lt(z,b)
+  branch positive pos(a,sum) nonpos(a,sum)
+block pos(pa:i64,ps:i64)
+  p_over:bool = compare.lt(ps,pa)
+  ret(p_over)
+block nonpos(na:i64,ns:i64)
+  n_over:bool = compare.lt(na,ns)
+  ret(n_over)
+end
+fn native_linux_check_sub_i64_flag_v1(a:i64,b:i64) -> (bool) effects() entry(start)
+block start(a:i64,b:i64)
+  diff:i64 = int.sub.wrap(a,b)
+  z:i64 = const() {"value":0}
+  positive:bool = compare.lt(z,b)
+  branch positive pos(a,diff) nonpos(a,diff)
+block pos(pa:i64,pd:i64)
+  p_over:bool = compare.lt(pa,pd)
+  ret(p_over)
+block nonpos(na:i64,nd:i64)
+  n_over:bool = compare.lt(nd,na)
+  ret(n_over)
+end
+fn native_linux_check_mul_i64_flag_v1(a:i64,b:i64) -> (bool) effects(trap) entry(start)
+block start(a:i64,b:i64)
+  zero:i64 = const() {"value":0}
+  a_neg:bool = compare.lt(a,zero)
+  b_neg:bool = compare.lt(b,zero)
+  signs_differ:bool = compare.ne(a_neg,b_neg)
+  a_bits:u64 = int.cast(a) {"mode":"wrap"}
+  b_bits:u64 = int.cast(b) {"mode":"wrap"}
+  zero_u:u64 = const() {"value":0}
+  a_mag:u64 = int.sub.wrap(zero_u,a_bits)
+  b_mag:u64 = int.sub.wrap(zero_u,b_bits)
+  branch a_neg select_b(a_mag,b_bits,b_mag,b_neg,signs_differ) select_b(a_bits,b_bits,b_mag,b_neg,signs_differ)
+block select_b(sa:u64,sb:u64,sm:u64,sneg:bool,sign:bool)
+  branch sneg multiply(sa,sm,sign) multiply(sa,sb,sign)
+block multiply(ma:u64,mb:u64,mneg:bool)
+  z:u64 = const() {"value":0}
+  hi:u64 = call(ma,mb,z) {"function":"native_linux_wide_product_high_v1"}
+  lo:u64 = call(ma,mb,z) {"function":"native_linux_wide_product_low_v1"}
+  nonzero:bool = compare.ne(hi,z)
+  branch nonzero overflow() bound(lo,mneg)
+block overflow()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block bound(bl:u64,bn:bool)
+  max_pos:u64 = const() {"value":9223372036854775807}
+  max_neg:u64 = const() {"value":9223372036854775808}
+  branch bn compare_bound(bl,max_neg) compare_bound(bl,max_pos)
+block compare_bound(cl:u64,cb:u64)
+  over:bool = compare.lt(cb,cl)
+  ret(over)
+end
+fn native_linux_check_shl_result_u64_v1(a:u64,s:i64) -> (u64) effects(trap) entry(start)
+block start(a:u64,s:i64)
+  valid:bool = call(s) {"function":"shift_valid"}
+  branch valid shift(a,s) stored(a)
+block shift(sa:u64,ss:i64)
+  k:u64 = int.cast(ss) {"mode":"wrap"}
+  result:u64 = int.shl.checked(sa,k)
+  ret(result)
+block stored(st:u64)
+  ret(st)
+end
+fn native_linux_check_shl_u64_flag_v1(a:u64,s:i64) -> (bool) effects(trap) entry(start)
+block start(a:u64,s:i64)
+  valid:bool = call(s) {"function":"shift_valid"}
+  branch valid check(a,s) bad()
+block check(ca:u64,cs:i64)
+  k:u64 = int.cast(cs) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(ca,k)
+  unshifted:u64 = int.shr.checked(shifted,k)
+  diff:bool = compare.ne(unshifted,ca)
+  ret(diff)
+block bad()
+  over:bool = const() {"value":true}
+  ret(over)
+end
+fn native_linux_check_shl_i64_flag_v1(a:i64,s:i64) -> (bool) effects(trap) entry(start)
+block start(a:i64,s:i64)
+  valid:bool = call(s) {"function":"shift_valid"}
+  zero:i64 = const() {"value":0}
+  positive:bool = compare.le(zero,a)
+  both:bool = bool.and(valid,positive)
+  branch both compute(a,s) fail()
+block compute(ca:i64,cs:i64)
+  bits:u64 = int.cast(ca) {"mode":"wrap"}
+  k:u64 = int.cast(cs) {"mode":"wrap"}
+  shifted:u64 = int.shl.checked(bits,k)
+  max:u64 = const() {"value":9223372036854775807}
+  sign_set:bool = compare.lt(max,shifted)
+  reversed:u64 = int.shr.checked(shifted,k)
+  lost:bool = compare.ne(reversed,bits)
+  overflow:bool = bool.or(sign_set,lost)
+  ret(overflow)
+block fail()
+  no:bool = const() {"value":true}
+  ret(no)
+end
+fn shift_valid(s:i64) -> (bool) effects() entry(start)
+block start(s:i64)
+  zero:i64 = const() {"value":0}
+  limit:i64 = const() {"value":64}
+  nonnegative:bool = compare.le(zero,s)
+  below:bool = compare.lt(s,limit)
+  good:bool = bool.and(nonnegative,below)
+  ret(good)
+end
