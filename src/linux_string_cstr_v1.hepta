@@ -1,0 +1,71 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strlen_v1,native_linux_strchr_v1,native_linux_strchrnul_v1,native_linux_strrchr_v1)
+fn native_linux_strlen_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  character:u64 = const() {"value":0}
+  mode:u64 = const() {"value":1}
+  result:u64 = call(input,character,mode) {"function":"cstr_search_v1"}
+  ret(result)
+end
+fn native_linux_strchr_v1(input:readbuf,character:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,character:u64)
+  mode:u64 = const() {"value":0}
+  result:u64 = call(input,character,mode) {"function":"cstr_search_v1"}
+  ret(result)
+end
+fn native_linux_strchrnul_v1(input:readbuf,character:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,character:u64)
+  mode:u64 = const() {"value":1}
+  result:u64 = call(input,character,mode) {"function":"cstr_search_v1"}
+  ret(result)
+end
+fn native_linux_strrchr_v1(input:readbuf,character:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,character:u64)
+  mode:u64 = const() {"value":2}
+  result:u64 = call(input,character,mode) {"function":"cstr_search_v1"}
+  ret(result)
+end
+fn cstr_search_v1(input:readbuf,character:u64,mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,character:u64,mode:u64)
+  raw_extent:usize = buffer.len(input)
+  extent:u64 = int.cast(raw_extent) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  shorter:bool = compare.lt(extent,cap)
+  limit:u64 = select(shorter,extent,cap)
+  byte:u8 = int.cast(character) {"mode":"wrap"}
+  first:u64 = const() {"value":0}
+  missing:u64 = const() {"value":18446744073709551615}
+  jump scan(input,byte,mode,limit,first,missing)
+block scan(s_input:readbuf,s_character:u8,s_mode:u64,s_limit:u64,s_index:u64,s_match:u64)
+  s_inside:bool = compare.lt(s_index,s_limit)
+  branch s_inside read_byte(s_input,s_character,s_mode,s_limit,s_index,s_match) invalid()
+block read_byte(r_input:readbuf,r_character:u8,r_mode:u64,r_limit:u64,r_index:u64,r_match:u64)
+  r_address:usize = int.cast(r_index) {"mode":"wrap"}
+  r_byte:u8 = buffer.load(r_input,r_address)
+  r_equal:bool = compare.eq(r_byte,r_character)
+  r_missing:u64 = const() {"value":18446744073709551615}
+  r_unmatched:bool = compare.eq(r_match,r_missing)
+  r_last_mode:u64 = const() {"value":2}
+  r_last:bool = compare.eq(r_mode,r_last_mode)
+  r_take_mode:bool = bool.or(r_unmatched,r_last)
+  r_take:bool = bool.and(r_equal,r_take_mode)
+  r_updated:u64 = select(r_take,r_index,r_match)
+  r_zero:u8 = const() {"value":0}
+  r_nul:bool = compare.eq(r_byte,r_zero)
+  branch r_nul done(r_mode,r_index,r_updated) advance(r_input,r_character,r_mode,r_limit,r_index,r_updated)
+block advance(a_input:readbuf,a_character:u8,a_mode:u64,a_limit:u64,a_index:u64,a_match:u64)
+  a_one:u64 = const() {"value":1}
+  a_next:u64 = int.add.wrap(a_index,a_one)
+  jump scan(a_input,a_character,a_mode,a_limit,a_next,a_match)
+block done(d_mode:u64,d_index:u64,d_match:u64)
+  d_fallback_mode:u64 = const() {"value":1}
+  d_fallback:bool = compare.eq(d_mode,d_fallback_mode)
+  d_missing:u64 = const() {"value":18446744073709551615}
+  d_absent:bool = compare.eq(d_match,d_missing)
+  d_take_end:bool = bool.and(d_fallback,d_absent)
+  d_result:u64 = select(d_take_end,d_index,d_match)
+  ret(d_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
