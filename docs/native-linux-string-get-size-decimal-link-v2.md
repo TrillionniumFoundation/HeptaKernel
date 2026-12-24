@@ -1,0 +1,11 @@
+# Ordinary shared integer formatting for string_get_size, v2
+
+The same original ordinary string_get_size ABI is selected with its duplicate local long division removed in favor of the exact cross-PR native u64/u32 quotient provider. The integer part uses the actual previously qualified offset-aware num_to_str provider when its entirety fits the original snprintf-style available prefix (with one byte reserved for NUL). When an entire integer cannot fit, the original per-digit clipped-write/logical-length path is retained. This is necessary because original num_to_str itself does not emit partial prefixes on insufficient size. Original suffix, fractional rounding, clipped bytes and would-have-written length stay unchanged. Both selected variants are ordinary caller-owned display buffers; actual kernel log/proc/file/device interfaces are not selected.
+
+Actual three-module typed graph has five exports and four native PLT32 edges resolved to zero, exact previously qualified decimal and quotient object identities, no external dynamic dependency and missing-provider refusal. Complete historical original string_get_size corpus replays against the same O0/O2 C and independent formatting model: 42,138 valid rows, 84,276 original C comparisons, identical historical result stream, 7,045 truncated rows, 955 zero-extent and 4,896 unknown unit rows. Independent output-room model distinguishes 39,580 complete-integer-room cases and 2,558 cases with only partial/no integer room, without claiming a measured call-count trace. Four shared provider boundary calls supplement these replays.
+
+Actual compiled wrong shared decimal changes complete field 123 B to 234 B, while the original short capacity still returns the exact clipped prefix 1 and length 5 through the retained truncation path. Both other caller/quotient object bytes remain unchanged. The old standalone equivalent export provider and original receipt are retained, mutually exclusive with the selected variant.
+
+    python3 -B tests/linux_string_get_size_decimal_link_native_v2.py /path/to/qualified-hia-compiler /tmp/size-decimal.json
+
+No new export is counted for this same-ABI variant. Zero production replacements; full Linux acceptance HOLD.
