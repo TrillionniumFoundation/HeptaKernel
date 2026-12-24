@@ -1,0 +1,79 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_copied_pair_and_weight2_direct_v2,native_linux_copied_pair_andnot_weight2_direct_v2)
+import native_linux_hweight64_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_copied_pair_and_weight2_direct_v2(a:u64,b:u64,c:u64,d:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64,bits:u64)
+  max:u64 = const() {"value":128}
+  valid:bool = compare.le(bits,max)
+  branch valid calc(a,b,c,d,bits) invalid()
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+block calc(ca:u64,cb:u64,cc:u64,cd:u64,cbits:u64)
+  first:u64 = bit.and(ca,cc)
+  second:u64 = bit.and(cb,cd)
+  result:u64 = call(first,second,cbits) {"function":"prefix2"}
+  ret(result)
+end
+fn native_linux_copied_pair_andnot_weight2_direct_v2(a:u64,b:u64,c:u64,d:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64,bits:u64)
+  max:u64 = const() {"value":128}
+  valid:bool = compare.le(bits,max)
+  branch valid calc(a,b,c,d,bits) invalid()
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+block calc(ca:u64,cb:u64,cc:u64,cd:u64,cbits:u64)
+  all:u64 = const() {"value":18446744073709551615}
+  nc:u64 = bit.xor(cc,all)
+  nd:u64 = bit.xor(cd,all)
+  first:u64 = bit.and(ca,nc)
+  second:u64 = bit.and(cb,nd)
+  result:u64 = call(first,second,cbits) {"function":"prefix2"}
+  ret(result)
+end
+fn prefix2(a:u64,b:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,bits:u64)
+  z:u64 = const() {"value":0}
+  empty:bool = compare.eq(bits,z)
+  branch empty none() choose(a,b,bits)
+block none()
+  z2:u64 = const() {"value":0}
+  ret(z2)
+block choose(ca:u64,cb:u64,cbits:u64)
+  c64:u64 = const() {"value":64}
+  full:bool = compare.ge(cbits,c64)
+  branch full first_full(ca,cb,cbits) short(ca,cbits)
+block short(sa:u64,sbits:u64)
+  all:u64 = const() {"value":18446744073709551615}
+  c64s:u64 = const() {"value":64}
+  shift:u64 = int.sub.wrap(c64s,sbits)
+  mask:u64 = int.shr.checked(all,shift)
+  part:u64 = bit.and(sa,mask)
+  short_count:u64 = call(part) {"function":"native_linux_hweight64_value_v1"}
+  ret(short_count)
+block first_full(fa:u64,fb:u64,fbits:u64)
+  first:u64 = call(fa) {"function":"native_linux_hweight64_value_v1"}
+  c64f:u64 = const() {"value":64}
+  zf:u64 = const() {"value":0}
+  rem:u64 = int.sub.wrap(fbits,c64f)
+  done:bool = compare.eq(rem,zf)
+  branch done answer(first) tail_choose(fb,rem,first)
+block answer(v:u64)
+  ret(v)
+block tail_choose(tb:u64,tr:u64,tc:u64)
+  c64t:u64 = const() {"value":64}
+  full_tail:bool = compare.eq(tr,c64t)
+  branch full_tail second(tb,tc) tail_mask(tb,tr,tc)
+block tail_mask(mb:u64,mr:u64,mc:u64)
+  allm:u64 = const() {"value":18446744073709551615}
+  c64m:u64 = const() {"value":64}
+  mshift:u64 = int.sub.wrap(c64m,mr)
+  mmask:u64 = int.shr.checked(allm,mshift)
+  mpart:u64 = bit.and(mb,mmask)
+  jump second(mpart,mc)
+block second(sb:u64,sc:u64)
+  count:u64 = call(sb) {"function":"native_linux_hweight64_value_v1"}
+  result2:u64 = int.add.wrap(sc,count)
+  ret(result2)
+end
