@@ -5,7 +5,7 @@
 Candidate a8a5c1a0f796799ab2f12b5bb58fc8ae662a581a, based on main
 8fe520a1fef47ea555f0f1c2eceb84519ceb63ef, completed all 7,940 ordinary native
 calls and a separate saved-journal replay. The campaign ran in
-/home/qq/heptakernel-workspace-mapping-951e7f116f9f on AI395, with two CPUs,
+<REDACTED_HOME>/heptakernel-workspace-mapping-951e7f116f9f on AI395, with two CPUs,
 nice 5 and the original 45-minute overall limit. Durable job
 1a290f70cb1-774e-a65d finished with exit 0, complete durable output and a
 confirmed terminal publication. Its final stderr is empty.

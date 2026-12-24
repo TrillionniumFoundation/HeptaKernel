@@ -34,7 +34,7 @@
     "bytes": 163655,
     "git_blob": "5b85b5da8db7ee50c91242f32103cdae773c42c2",
     "mode": 420,
-    "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/source-controls-r1/report.json",
+    "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/source-controls-r1/report.json",
     "sha256": "959590cbd8d210bdbdca3f60b4b10240719d0c255a16589508c121890f36de3b"
   },
   "effects": 12,
@@ -183,15 +183,15 @@
         "full_streams": true,
         "job_id": "1a2a3bffa89-d253-1447e",
         "raw_mcp_json_strings_preserved": true,
-        "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a3bffa89-d253-1447e",
+        "remote_job_dir": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a3bffa89-d253-1447e",
         "request": {
           "args": [
             "-I",
             "-S",
             "-B",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-evidence-r1/pack.py"
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-evidence-r1/pack.py"
           ],
-          "cwd": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-evidence-r1",
+          "cwd": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-evidence-r1",
           "executable": "/usr/bin/python3",
           "host": "desktop",
           "idempotency_key": "hepta-clock-mult-shift-native-integration-source-evidence-pack-r1-6caa",
@@ -209,7 +209,7 @@
         "full_streams": true,
         "job_id": "1a2a3c17b5e-d253-144a4",
         "raw_mcp_json_strings_preserved": true,
-        "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a3c17b5e-d253-144a4",
+        "remote_job_dir": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a3c17b5e-d253-144a4",
         "request": {
           "args": [
             "-I",
@@ -217,13 +217,13 @@
             "-B",
             "-"
           ],
-          "cwd": "/home/qian-qi/.heptakernel-active-6caa",
+          "cwd": "<REDACTED_HOME>/.heptakernel-active-6caa",
           "executable": "/usr/bin/python3",
           "host": "desktop",
           "idempotency_key": "hepta-clock-mult-shift-source-pack-inventory-r1-6caa",
           "memory_max_bytes": 268435456,
           "nice": 5,
-          "stdin": "import hashlib,json,stat,sys\nfrom pathlib import Path\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nB=Path(\"/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1\")\nO=Path(\"/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-pack-inventory-r1\")\nassert not O.exists() and not O.is_relative_to(B) and not B.is_relative_to(O)\ndef barrier(event,args):\n    if event.startswith((\"subprocess.\",\"ctypes.\",\"socket.\",\"os.exec\",\"os.spawn\")) or event in (\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\",\"os.posix_spawnp\"):\n        raise RuntimeError(\"pure inventory refuses execution\")\nsys.addaudithook(barrier)\ndef scan():\n    assert B.resolve(strict=True)==B\n    result={}\n    total=0\n    for path in sorted(B.rglob(\"*\")):\n        st=path.lstat()\n        assert not stat.S_ISLNK(st.st_mode)\n        if stat.S_ISDIR(st.st_mode):continue\n        assert stat.S_ISREG(st.st_mode) and st.st_nlink==1 and path.resolve(strict=True)==path\n        assert st.st_size<=32*1024*1024\n        raw=path.read_bytes()\n        after=path.lstat()\n        assert all(getattr(st,k)==getattr(after,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n        assert len(raw)==st.st_size\n        total+=len(raw)\n        result[path.relative_to(B).as_posix()]={\"bytes\":len(raw),\"mode\":stat.S_IMODE(st.st_mode),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\n        assert len(result)<=2048 and total<=128*1024*1024\n    return result\nbefore=scan()\nafter=scan()\nassert before==after\ngroups={}\nfor name,row in before.items():\n    group=\"/\".join(name.split(\"/\")[:2])\n    groups.setdefault(group,{\"files\":0,\"bytes\":0})\n    groups[group][\"files\"]+=1\n    groups[group][\"bytes\"]+=row[\"bytes\"]\nreport={\"schema\":\"heptakernel.mult-shift-pack-file-inventory.v1\",\"status\":\"PASS\",\"root\":str(B),\"files\":len(before),\"payload_bytes\":sum(r[\"bytes\"] for r in before.values()),\"groups\":groups,\"before\":before,\"after\":after,\"all_bytes_modes_unchanged\":True,\"source_tests\":0,\"project_imports\":0,\"compiler\":0,\"decoder\":0,\"gate\":0,\"subject\":0}\nO.mkdir(mode=0o700)\nraw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\npath=O/\"report.json\"\nwith path.open(\"xb\") as f:f.write(raw)\npath.chmod(0o644)\nassert path.read_bytes()==raw\nprint(json.dumps({\"status\":\"PASS\",\"files\":len(before),\"payload_bytes\":report[\"payload_bytes\"],\"report\":str(path),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()},sort_keys=True))\n",
+          "stdin": "import hashlib,json,stat,sys\nfrom pathlib import Path\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nB=Path(\"<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1\")\nO=Path(\"<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-pack-inventory-r1\")\nassert not O.exists() and not O.is_relative_to(B) and not B.is_relative_to(O)\ndef barrier(event,args):\n    if event.startswith((\"subprocess.\",\"ctypes.\",\"socket.\",\"os.exec\",\"os.spawn\")) or event in (\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\",\"os.posix_spawnp\"):\n        raise RuntimeError(\"pure inventory refuses execution\")\nsys.addaudithook(barrier)\ndef scan():\n    assert B.resolve(strict=True)==B\n    result={}\n    total=0\n    for path in sorted(B.rglob(\"*\")):\n        st=path.lstat()\n        assert not stat.S_ISLNK(st.st_mode)\n        if stat.S_ISDIR(st.st_mode):continue\n        assert stat.S_ISREG(st.st_mode) and st.st_nlink==1 and path.resolve(strict=True)==path\n        assert st.st_size<=32*1024*1024\n        raw=path.read_bytes()\n        after=path.lstat()\n        assert all(getattr(st,k)==getattr(after,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n        assert len(raw)==st.st_size\n        total+=len(raw)\n        result[path.relative_to(B).as_posix()]={\"bytes\":len(raw),\"mode\":stat.S_IMODE(st.st_mode),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()}\n        assert len(result)<=2048 and total<=128*1024*1024\n    return result\nbefore=scan()\nafter=scan()\nassert before==after\ngroups={}\nfor name,row in before.items():\n    group=\"/\".join(name.split(\"/\")[:2])\n    groups.setdefault(group,{\"files\":0,\"bytes\":0})\n    groups[group][\"files\"]+=1\n    groups[group][\"bytes\"]+=row[\"bytes\"]\nreport={\"schema\":\"heptakernel.mult-shift-pack-file-inventory.v1\",\"status\":\"PASS\",\"root\":str(B),\"files\":len(before),\"payload_bytes\":sum(r[\"bytes\"] for r in before.values()),\"groups\":groups,\"before\":before,\"after\":after,\"all_bytes_modes_unchanged\":True,\"source_tests\":0,\"project_imports\":0,\"compiler\":0,\"decoder\":0,\"gate\":0,\"subject\":0}\nO.mkdir(mode=0o700)\nraw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\npath=O/\"report.json\"\nwith path.open(\"xb\") as f:f.write(raw)\npath.chmod(0o644)\nassert path.read_bytes()==raw\nprint(json.dumps({\"status\":\"PASS\",\"files\":len(before),\"payload_bytes\":report[\"payload_bytes\"],\"report\":str(path),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()},sort_keys=True))\n",
           "timeout_seconds": 120
         },
         "stderr_bytes": 0,
@@ -237,25 +237,25 @@
         "full_streams": true,
         "job_id": "1a2a39f2229-d253-1410b",
         "raw_mcp_json_strings_preserved": true,
-        "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a39f2229-d253-1410b",
+        "remote_job_dir": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a39f2229-d253-1410b",
         "request": {
           "args": [
             "-I",
             "-S",
             "-B",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/source-audit.py",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/source-audit.py",
             "--root",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/HeptaKernel",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/HeptaKernel",
             "--output",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/source-controls-r1",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/source-controls-r1",
             "--inputs",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/preparation-r1/inputs.json",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/preparation-r1/inputs.json",
             "--inputs-sha256",
             "1e8cdf8da0441769f0e6a2fd10a60f3f498647e32c5f8ce72b5d5c1803bcc604",
             "--driver-sha256",
             "086fc394a8a641d6a29c2682c112cb046e855591fa7855b03873ec9ea37c9cf5"
           ],
-          "cwd": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1",
+          "cwd": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1",
           "executable": "/usr/bin/python3",
           "host": "desktop",
           "idempotency_key": "hepta-clock-mult-shift-native-integration-118-source-controls-r1-6caa",
@@ -271,23 +271,23 @@
         "full_streams": true,
         "job_id": "1a2a39be401-d253-140b6",
         "raw_mcp_json_strings_preserved": true,
-        "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a39be401-d253-140b6",
+        "remote_job_dir": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a39be401-d253-140b6",
         "request": {
           "args": [
             "-I",
             "-S",
             "-B",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/prepare.py",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/prepare.py",
             "--selection",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/selection.json",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/selection.json",
             "--bundle",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/candidate-source-bundle.json",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/candidate-source-bundle.json",
             "--delta",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/full-delta.json",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/full-delta.json",
             "--auditor",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/source-audit.py",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/source-audit.py",
             "--output",
-            "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/preparation-r1",
+            "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/preparation-r1",
             "--selection-sha256",
             "a3044ec76558e85e54a01113e2e0624acb536386d6dd848b87d853e5afd52f2b",
             "--bundle-sha256",
@@ -299,7 +299,7 @@
             "--driver-sha256",
             "a5a7d455bb00fcab707ca1675f214e3fefddced8bb8415fb4ef89582134b4ad4"
           ],
-          "cwd": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1",
+          "cwd": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1",
           "executable": "/usr/bin/python3",
           "host": "desktop",
           "idempotency_key": "hepta-clock-mult-shift-native-integration-source-preparation-r1-6caa",
@@ -364,28 +364,28 @@
       "bytes": 14587,
       "git_blob": "3b18e8ebccd164350acfbf825470b9296bf466a0",
       "mode": 432,
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/runtime-source-peer-review.json",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/runtime-source-peer-review.json",
       "sha256": "f1f589aae07900be2106a6c9ffb39771b781a725ef89367ee78a1888aa98141c"
     },
     {
       "bytes": 4890,
       "git_blob": "4d67b25a6f233df562105b2fb9f07f7165c14582",
       "mode": 432,
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/runtime-preparation-peer-review.json",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/runtime-preparation-peer-review.json",
       "sha256": "3b2c3346993c65b879965f96ab6d34021d0a6c2e410a13ab648491d03757870b"
     },
     {
       "bytes": 7313,
       "git_blob": "18bf1e7bc5b857dc3cd5699ad371ed8253eb7e0a",
       "mode": 432,
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/runtime-controls-peer-review.json",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/runtime-controls-peer-review.json",
       "sha256": "12bd8a7c2a06c8e05fb9169b9b97974fbb3eb7a1be07081db8d221744eecfc27"
     },
     {
       "bytes": 2858,
       "git_blob": "81830ef41257c5989955381d695aefd1f1ca478d",
       "mode": 432,
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/boot-adapter-peer-review.json",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-clock-mult-shift-native-integration-source-r1/review/boot-adapter-peer-review.json",
       "sha256": "a892fc1407095c5071c8c519afde7a26abf5df64f6f1f1e95414dac360e301f2"
     }
   ],

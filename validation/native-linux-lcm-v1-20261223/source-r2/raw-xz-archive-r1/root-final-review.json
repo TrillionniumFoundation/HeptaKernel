@@ -17,10 +17,10 @@
         "-S",
         "-B",
         "-c",
-        "import lzma\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport time\n\nBASE = Path(\"/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2\")\nOUT = BASE / \"raw-xz-archive-r1\"\nPINS = [\n    {\n        \"name\": \"call-events.jsonl\",\n        \"bytes\": 11796558,\n        \"sha256\": \"8dedd08fd5e57fb806cee94130d9e2a6d031fcb50bee5b94deec7394a90a478f\",\n        \"mode\": 384,\n        \"version\": \"2050:11036696:11796558:1798103589814593795:1798103589827337682\"\n    },\n    {\n        \"name\": \"corpus.jsonl\",\n        \"bytes\": 53012313,\n        \"sha256\": \"0b33c6ccea31b1a3fce128e162c3d46a2f52fa0670d59d27e7f9b4685d942471\",\n        \"mode\": 384,\n        \"version\": \"2050:11036686:53012313:1798103588639432146:1798103588751370401\"\n    },\n    {\n        \"name\": \"properties.jsonl\",\n        \"bytes\": 6647266,\n        \"sha256\": \"bb778291ea55d0ddd0ab077db09ab779b21bb5e3a87ca8b7dadd9fb62b37470a\",\n        \"mode\": 384,\n        \"version\": \"2050:11036689:6647266:1798103589288733193:1798103589299353737\"\n    }\n]\n\ndef require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef no_execution(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"archive-only rejects \" + event)\n    if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\",\n                 \"os.link\", \"os.symlink\", \"os.truncate\"):\n        values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n        for value in values:\n            if isinstance(value, (str, bytes, os.PathLike)):\n                path = Path(os.fsdecode(value)).resolve()\n                require(path == OUT or OUT in path.parents, \"mutation outside fresh archive\")\n\ndef info(path):\n    st = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and stat.S_ISREG(st.st_mode)\n            and st.st_nlink == 1, \"single-link canonical regular file\")\n    return {\"bytes\": st.st_size, \"mode\": stat.S_IMODE(st.st_mode),\n            \"version\": \":\".join(str(v) for v in\n                               (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))}\n\ndef digest_stream(stream, sink=None):\n    digest = hashlib.sha256()\n    size = rows = 0\n    last = b\"\"\n    while True:\n        part = stream.read(1024 * 1024)\n        if not part:\n            break\n        digest.update(part)\n        size += len(part)\n        rows += part.count(b\"\\n\")\n        last = part[-1:]\n        if sink is not None:\n            sink.write(part)\n    return {\"bytes\": size, \"sha256\": digest.hexdigest(),\n            \"newline_count\": rows, \"ends_with_newline\": last == b\"\\n\"}\n\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n        \"required -I -S -B\")\nrequire(BASE.is_absolute() and BASE.resolve() == BASE and BASE.is_dir(), \"fixed canonical base\")\nrequire(not OUT.exists(), \"fresh archive output required\")\nsys.addaudithook(no_execution)\nOUT.mkdir(mode=0o700)\nstarted = time.monotonic()\nresults = []\nfor pin in PINS:\n    source = BASE / \"source-controls-r2\" / \"suite\" / pin[\"name\"]\n    before = info(source)\n    require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),\n            \"original input metadata mismatch\")\n    target = OUT / (pin[\"name\"] + \".xz\")\n    with source.open(\"rb\") as inp, target.open(\"xb\") as raw:\n        os.fchmod(raw.fileno(), 0o600)\n        with lzma.LZMAFile(raw, mode=\"w\", format=lzma.FORMAT_XZ,\n                           check=lzma.CHECK_CRC64, preset=6) as sink:\n            observed = digest_stream(inp, sink)\n    require(observed[\"bytes\"] == pin[\"bytes\"] and observed[\"sha256\"] == pin[\"sha256\"]\n            and observed[\"ends_with_newline\"], \"original full bytes mismatch\")\n    require(info(source) == before, \"original changed while archiving\")\n    with lzma.open(target, \"rb\") as replay:\n        recovered = digest_stream(replay)\n    require(recovered == observed, \"complete lossless decompression mismatch\")\n    archive_before = info(target)\n    with target.open(\"rb\") as inp:\n        archived = digest_stream(inp)\n    require(info(target) == archive_before, \"archive changed during complete readback\")\n    require(info(source) == before, \"original changed during saved archive verification\")\n    results.append({\"source\": str(source), \"original_identity\": pin, \"source_before\": before,\n                    \"source_after\": info(source), \"observed_complete_original\": observed,\n                    \"decompressed_complete_original\": recovered, \"archive\": str(target),\n                    \"archive_identity\": {**archive_before, \"sha256\": archived[\"sha256\"]},\n                    \"xz\": {\"format\": \"FORMAT_XZ\", \"check\": \"CHECK_CRC64\", \"preset\": 6}})\nreport = {\"schema\": \"heptakernel.lcm-source-original-jsonl-lossless-xz-archive.v1\",\n          \"status\": \"LOSSLESS_ARCHIVE_PASS\", \"scope\": \"Archive existing raw bytes only\",\n          \"original_source_report_sha256\": \"a207435824899ade8439ad39e1fed057463f230b2b278aef07dae156e8981ccf\",\n          \"files\": results, \"original_total_bytes\": sum(p[\"bytes\"] for p in PINS),\n          \"archive_total_bytes\": sum(r[\"archive_identity\"][\"bytes\"] for r in results),\n          \"elapsed_seconds\": time.monotonic() - started,\n          \"project_imports\": 0, \"project_tests\": 0, \"compiler\": 0, \"decoder\": 0,\n          \"library_loads\": 0, \"subject_calls\": 0, \"guest\": 0}\nraw_report = (json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\npath = OUT / \"report.json\"\nwith path.open(\"xb\") as stream:\n    os.fchmod(stream.fileno(), 0o600)\n    stream.write(raw_report)\nrequire(path.read_bytes() == raw_report, \"report complete byte readback\")\nprint(json.dumps({\"status\": report[\"status\"], \"original_total_bytes\": report[\"original_total_bytes\"],\n                  \"archive_total_bytes\": report[\"archive_total_bytes\"],\n                  \"report\": str(path), \"report_sha256\": hashlib.sha256(raw_report).hexdigest()},\n                 sort_keys=True))\n"
+        "import lzma\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport time\n\nBASE = Path(\"<REDACTED_HOME>/.heptakernel-active-6caa/linux-lcm-v1-source-r2\")\nOUT = BASE / \"raw-xz-archive-r1\"\nPINS = [\n    {\n        \"name\": \"call-events.jsonl\",\n        \"bytes\": 11796558,\n        \"sha256\": \"8dedd08fd5e57fb806cee94130d9e2a6d031fcb50bee5b94deec7394a90a478f\",\n        \"mode\": 384,\n        \"version\": \"2050:11036696:11796558:1798103589814593795:1798103589827337682\"\n    },\n    {\n        \"name\": \"corpus.jsonl\",\n        \"bytes\": 53012313,\n        \"sha256\": \"0b33c6ccea31b1a3fce128e162c3d46a2f52fa0670d59d27e7f9b4685d942471\",\n        \"mode\": 384,\n        \"version\": \"2050:11036686:53012313:1798103588639432146:1798103588751370401\"\n    },\n    {\n        \"name\": \"properties.jsonl\",\n        \"bytes\": 6647266,\n        \"sha256\": \"bb778291ea55d0ddd0ab077db09ab779b21bb5e3a87ca8b7dadd9fb62b37470a\",\n        \"mode\": 384,\n        \"version\": \"2050:11036689:6647266:1798103589288733193:1798103589299353737\"\n    }\n]\n\ndef require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef no_execution(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"archive-only rejects \" + event)\n    if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\",\n                 \"os.link\", \"os.symlink\", \"os.truncate\"):\n        values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n        for value in values:\n            if isinstance(value, (str, bytes, os.PathLike)):\n                path = Path(os.fsdecode(value)).resolve()\n                require(path == OUT or OUT in path.parents, \"mutation outside fresh archive\")\n\ndef info(path):\n    st = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and stat.S_ISREG(st.st_mode)\n            and st.st_nlink == 1, \"single-link canonical regular file\")\n    return {\"bytes\": st.st_size, \"mode\": stat.S_IMODE(st.st_mode),\n            \"version\": \":\".join(str(v) for v in\n                               (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))}\n\ndef digest_stream(stream, sink=None):\n    digest = hashlib.sha256()\n    size = rows = 0\n    last = b\"\"\n    while True:\n        part = stream.read(1024 * 1024)\n        if not part:\n            break\n        digest.update(part)\n        size += len(part)\n        rows += part.count(b\"\\n\")\n        last = part[-1:]\n        if sink is not None:\n            sink.write(part)\n    return {\"bytes\": size, \"sha256\": digest.hexdigest(),\n            \"newline_count\": rows, \"ends_with_newline\": last == b\"\\n\"}\n\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n        \"required -I -S -B\")\nrequire(BASE.is_absolute() and BASE.resolve() == BASE and BASE.is_dir(), \"fixed canonical base\")\nrequire(not OUT.exists(), \"fresh archive output required\")\nsys.addaudithook(no_execution)\nOUT.mkdir(mode=0o700)\nstarted = time.monotonic()\nresults = []\nfor pin in PINS:\n    source = BASE / \"source-controls-r2\" / \"suite\" / pin[\"name\"]\n    before = info(source)\n    require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),\n            \"original input metadata mismatch\")\n    target = OUT / (pin[\"name\"] + \".xz\")\n    with source.open(\"rb\") as inp, target.open(\"xb\") as raw:\n        os.fchmod(raw.fileno(), 0o600)\n        with lzma.LZMAFile(raw, mode=\"w\", format=lzma.FORMAT_XZ,\n                           check=lzma.CHECK_CRC64, preset=6) as sink:\n            observed = digest_stream(inp, sink)\n    require(observed[\"bytes\"] == pin[\"bytes\"] and observed[\"sha256\"] == pin[\"sha256\"]\n            and observed[\"ends_with_newline\"], \"original full bytes mismatch\")\n    require(info(source) == before, \"original changed while archiving\")\n    with lzma.open(target, \"rb\") as replay:\n        recovered = digest_stream(replay)\n    require(recovered == observed, \"complete lossless decompression mismatch\")\n    archive_before = info(target)\n    with target.open(\"rb\") as inp:\n        archived = digest_stream(inp)\n    require(info(target) == archive_before, \"archive changed during complete readback\")\n    require(info(source) == before, \"original changed during saved archive verification\")\n    results.append({\"source\": str(source), \"original_identity\": pin, \"source_before\": before,\n                    \"source_after\": info(source), \"observed_complete_original\": observed,\n                    \"decompressed_complete_original\": recovered, \"archive\": str(target),\n                    \"archive_identity\": {**archive_before, \"sha256\": archived[\"sha256\"]},\n                    \"xz\": {\"format\": \"FORMAT_XZ\", \"check\": \"CHECK_CRC64\", \"preset\": 6}})\nreport = {\"schema\": \"heptakernel.lcm-source-original-jsonl-lossless-xz-archive.v1\",\n          \"status\": \"LOSSLESS_ARCHIVE_PASS\", \"scope\": \"Archive existing raw bytes only\",\n          \"original_source_report_sha256\": \"a207435824899ade8439ad39e1fed057463f230b2b278aef07dae156e8981ccf\",\n          \"files\": results, \"original_total_bytes\": sum(p[\"bytes\"] for p in PINS),\n          \"archive_total_bytes\": sum(r[\"archive_identity\"][\"bytes\"] for r in results),\n          \"elapsed_seconds\": time.monotonic() - started,\n          \"project_imports\": 0, \"project_tests\": 0, \"compiler\": 0, \"decoder\": 0,\n          \"library_loads\": 0, \"subject_calls\": 0, \"guest\": 0}\nraw_report = (json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\npath = OUT / \"report.json\"\nwith path.open(\"xb\") as stream:\n    os.fchmod(stream.fileno(), 0o600)\n    stream.write(raw_report)\nrequire(path.read_bytes() == raw_report, \"report complete byte readback\")\nprint(json.dumps({\"status\": report[\"status\"], \"original_total_bytes\": report[\"original_total_bytes\"],\n                  \"archive_total_bytes\": report[\"archive_total_bytes\"],\n                  \"report\": str(path), \"report_sha256\": hashlib.sha256(raw_report).hexdigest()},\n                 sort_keys=True))\n"
       ],
       "cpu_quota_percent": 100,
-      "cwd": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2",
+      "cwd": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-lcm-v1-source-r2",
       "env": {
         "LC_ALL": "C.UTF-8",
         "TZ": "UTC"
@@ -53,7 +53,7 @@
         "newline_count": 64328,
         "sha256": "8dedd08fd5e57fb806cee94130d9e2a6d031fcb50bee5b94deec7394a90a478f"
       },
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/call-events.jsonl.xz",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/call-events.jsonl.xz",
       "sha256": "3e6c43f0dae4614871dcbdcb7a299ea2fcb5ff3a177bdb97e63d622c731c1259",
       "version": "2050:11054384:513024:1798104975883275841:1798104975883275841"
     },
@@ -73,7 +73,7 @@
         "newline_count": 29760,
         "sha256": "0b33c6ccea31b1a3fce128e162c3d46a2f52fa0670d59d27e7f9b4685d942471"
       },
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/corpus.jsonl.xz",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/corpus.jsonl.xz",
       "sha256": "596995d4ad594e8d7744a1d9cd6123889691aaec0138594767d5a66ba07c00b1",
       "version": "2050:11054385:1520440:1798104988092829674:1798104988092829674"
     },
@@ -93,7 +93,7 @@
         "newline_count": 2256,
         "sha256": "bb778291ea55d0ddd0ab077db09ab779b21bb5e3a87ca8b7dadd9fb62b37470a"
       },
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/properties.jsonl.xz",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/properties.jsonl.xz",
       "sha256": "1fd751b244422319ba59b20b674c3e3fe7b1eef414be1fa2b0ca9ed805d86426",
       "version": "2050:11054463:126384:1798104990260750613:1798104990260750613"
     }
@@ -106,7 +106,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/child.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/child.json",
       "sha256": "eb998b0ba9fb43c6757fd18c1bbd48880e8e74d966a68935cd61da401c8721af",
       "version": "2050:17985168:118:1798104970158485571:1798104970162485424"
     },
@@ -116,7 +116,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.json",
       "sha256": "01ff6de26217fb11c78a8a0cdef90dbd57b4003c5e92320efa198cdc851f0f5d",
       "version": "2050:17985235:499:1798104990342747624:1798104990346747478"
     },
@@ -126,7 +126,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.witness.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.witness.json",
       "sha256": "8b188131bc5564c8759d79af4eccc69bd4bddb5fc75ef4c007e333798a241943",
       "version": "2050:17985236:208:1798104990352561860:1798104990356747113"
     },
@@ -136,7 +136,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.json",
       "sha256": "4bf6e95e2e20477fc7fb916102ed88b4994f8ada890b7147df45090bcde6b0bd",
       "version": "2050:17985162:97:1798104970090534561:1798104970094487917"
     },
@@ -146,7 +146,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.lock",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.lock",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "version": "2050:17985158:0:1798104970006491144:1798104970006491144"
     },
@@ -156,7 +156,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner-intent.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner-intent.json",
       "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36",
       "version": "2050:17985164:333:1798104970147950558:1798104970147950558"
     },
@@ -166,7 +166,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner.lock",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner.lock",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "version": "2050:17985163:0:1798104970146486011:1798104970146486011"
     },
@@ -176,7 +176,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/request.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/request.json",
       "sha256": "35cd9a6345aeb55dc7780e052568349431bed76a4d7d02613378c88d2b2ce844",
       "version": "2050:17985160:7494:1798104970012490924:1798104970012490924"
     },
@@ -186,7 +186,7 @@
       "metadata_unchanged": true,
       "mode": 448,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/runner.py",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/runner.py",
       "sha256": "65564ce756f3a341def2cf34b2c0d54ef3e75960923c6002c4c56db13564ebf1",
       "version": "2050:17985161:40463:1798104970018350671:1798104970018350671"
     },
@@ -196,7 +196,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/started.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/started.json",
       "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36",
       "version": "2050:17985165:333:1798104970152886983:1798104970152886983"
     },
@@ -206,7 +206,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stderr.log",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stderr.log",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "version": "2050:17985167:0:1798104970156485644:1798104970156485644"
     },
@@ -216,7 +216,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdin.bin",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdin.bin",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "version": "2050:17985159:0:1798104970007491107:1798104970008468433"
     },
@@ -226,7 +226,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdout.log",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdout.log",
       "sha256": "7437a52c816a81307b3122de21f7f8ab5697b231124b4fd2cc4f14e2873deffe",
       "version": "2050:17985166:292:1798104990308965885:1798104990308965885"
     },
@@ -236,7 +236,7 @@
       "metadata_unchanged": true,
       "mode": 384,
       "original_batch_full_text": true,
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/report.json",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/report.json",
       "sha256": "08fe0cbbde0b941474c7568ddae4086d8ce10de151cadbd20833e9d4bfee4b3e",
       "version": "2050:11054464:5586:1798104990308965885:1798104990308965885"
     }
@@ -303,7 +303,7 @@
         "sha256": "eb998b0ba9fb43c6757fd18c1bbd48880e8e74d966a68935cd61da401c8721af"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/child.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/child.json",
       "version": "2050:17985168:118:1798104970158485571:1798104970162485424"
     },
     {
@@ -315,7 +315,7 @@
         "sha256": "01ff6de26217fb11c78a8a0cdef90dbd57b4003c5e92320efa198cdc851f0f5d"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.json",
       "version": "2050:17985235:499:1798104990342747624:1798104990346747478"
     },
     {
@@ -327,7 +327,7 @@
         "sha256": "8b188131bc5564c8759d79af4eccc69bd4bddb5fc75ef4c007e333798a241943"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.witness.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/exit.witness.json",
       "version": "2050:17985236:208:1798104990352561860:1798104990356747113"
     },
     {
@@ -339,7 +339,7 @@
         "sha256": "4bf6e95e2e20477fc7fb916102ed88b4994f8ada890b7147df45090bcde6b0bd"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.json",
       "version": "2050:17985162:97:1798104970090534561:1798104970094487917"
     },
     {
@@ -351,7 +351,7 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.lock",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/launch.lock",
       "version": "2050:17985158:0:1798104970006491144:1798104970006491144"
     },
     {
@@ -363,7 +363,7 @@
         "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner-intent.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner-intent.json",
       "version": "2050:17985164:333:1798104970147950558:1798104970147950558"
     },
     {
@@ -375,7 +375,7 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner.lock",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/owner.lock",
       "version": "2050:17985163:0:1798104970146486011:1798104970146486011"
     },
     {
@@ -387,7 +387,7 @@
         "sha256": "35cd9a6345aeb55dc7780e052568349431bed76a4d7d02613378c88d2b2ce844"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/request.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/request.json",
       "version": "2050:17985160:7494:1798104970012490924:1798104970012490924"
     },
     {
@@ -399,7 +399,7 @@
         "sha256": "65564ce756f3a341def2cf34b2c0d54ef3e75960923c6002c4c56db13564ebf1"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/runner.py",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/runner.py",
       "version": "2050:17985161:40463:1798104970018350671:1798104970018350671"
     },
     {
@@ -411,7 +411,7 @@
         "sha256": "58db1ed76fce9bdf7e9e2681a1343ad90a6e9a560f4e5da882505144005a2b36"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/started.json",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/started.json",
       "version": "2050:17985165:333:1798104970152886983:1798104970152886983"
     },
     {
@@ -423,7 +423,7 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stderr.log",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stderr.log",
       "version": "2050:17985167:0:1798104970156485644:1798104970156485644"
     },
     {
@@ -435,7 +435,7 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdin.bin",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdin.bin",
       "version": "2050:17985159:0:1798104970007491107:1798104970008468433"
     },
     {
@@ -447,7 +447,7 @@
         "sha256": "7437a52c816a81307b3122de21f7f8ab5697b231124b4fd2cc4f14e2873deffe"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdout.log",
+      "path": "<REDACTED_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2a76870e2-d253-1a729/stdout.log",
       "version": "2050:17985166:292:1798104990308965885:1798104990308965885"
     },
     {
@@ -459,7 +459,7 @@
         "sha256": "08fe0cbbde0b941474c7568ddae4086d8ce10de151cadbd20833e9d4bfee4b3e"
       },
       "original_full_readback_preserved_in_records": true,
-      "path": "/home/qian-qi/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/report.json",
+      "path": "<REDACTED_HOME>/.heptakernel-active-6caa/linux-lcm-v1-source-r2/raw-xz-archive-r1/report.json",
       "version": "2050:11054464:5586:1798104990308965885:1798104990308965885"
     }
   ],

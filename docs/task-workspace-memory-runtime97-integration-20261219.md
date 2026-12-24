@@ -72,7 +72,7 @@ the summary and closed command receipts are retained under
 `validation/task-workspace-memory-runtime97-20261219/`. Their original full
 sizes and hashes are checked in `retained-reports.json`. The complete raw
 journals remain at
-`/home/qq/heptakernel-workspace-951e7f116f9f/build/task-workspace-memory-ai395-r2-20261219/host`;
+`<REDACTED_HOME>/heptakernel-workspace-951e7f116f9f/build/task-workspace-memory-ai395-r2-20261219/host`;
 the original host report binds their complete sizes and hashes. Those large
 journals are not represented as copied into this Git evidence directory.
 
