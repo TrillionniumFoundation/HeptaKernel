@@ -1,0 +1,105 @@
+{
+  "admission_order": [
+    "output length exactly 8",
+    "captured length 1..4096",
+    "normalized base 0..16",
+    "first NUL present inside captured view",
+    "one optional plus and Linux radix fixup",
+    "checked multiply/add, saturating private accumulator and sticky overflow",
+    "ERANGE before zero-digit and trailing-character checks",
+    "optional one newline immediately before NUL",
+    "eight output byte stores"
+  ],
+  "commit": "Admission before eight ordered byte stores; no hardware-atomic publication claim.",
+  "default_runtime_integrated": false,
+  "export_count": 1,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_kstrtoull_v1",
+      "parameter_codes": [
+        6,
+        1,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "raw_base:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Stable disjoint resident input/output byte views and one raw unsigned64 base carrier; base normalizes to unsigned32.",
+  "input_is_readonly": true,
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-kstrtoull-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-kstrtoull-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "byte_order": "little",
+    "bytes": 8,
+    "failure_errno": {
+      "invalid": -22,
+      "range": -34
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594",
+      "range": "18446744073709551582"
+    },
+    "layout": [
+      {
+        "bytes": 8,
+        "name": "unsigned_long_long_value",
+        "offset": 0
+      }
+    ],
+    "success_status": 0
+  },
+  "preconditions": [
+    "The complete input is resident and stable for the call.",
+    "The complete output view is resident, exclusively mutable and disjoint from the input.",
+    "No live user pointer, concurrent mutation, physical memory fault or retained view is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-kstrtoull-v1-abi.v1",
+  "source": "src/linux_kstrtoull_v1.hepta",
+  "source_counts": {
+    "blocks": 48,
+    "functions": 5,
+    "instructions": 217
+  },
+  "source_identity": {
+    "bytes": 14965,
+    "git_blob": "a87252559eed7a75df1cb85fc1a9c509abd03924",
+    "sha256": "7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88"
+  },
+  "support_notes": [
+    "Normalized base 1 is included because the pinned implementation accepts nonempty all-zero digit sequences.",
+    "Normalized bases above 16 are outside the supported Linux contract and are rejected before input loads.",
+    "Captured input includes a NUL; all following bytes are ignored and never loaded.",
+    "A preliminary bounded NUL scan is wrapper admission, not an assertion about Linux C memory-access order.",
+    "The Linux default INT_MAX parser bound is not reached inside a 4096-byte capture."
+  ]
+}

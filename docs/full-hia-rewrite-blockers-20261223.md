@@ -605,6 +605,32 @@ shared runner and workflow remain unchanged; the actual machine-code campaign
 is the next component step. Full JSONL archival remains pending for the
 33,810,621 original bytes. No whole-system gate or source-family status changes.
 
+## Unsigned integer conversion: 14 source controls passed
+
+The pinned Linux `lib/kstrtox.c` conversion now has a [complete HIA source
+component and original execution record](../validation/native-linux-kstrtoull-v1-20261223/source-r1/README.md).
+It supplies `native_linux_kstrtoull_v1` with five functions, 48 blocks and
+217 instructions. The implementation preserves the low-32-bit radix, base-1
+zero behavior, optional plus, prefix fixup, first-NUL termination, one final
+newline, sticky overflow priority and unchanged output on error within the
+declared captured-view ABI.
+
+All 14 source controls passed. The original run retained 6,351 corpus rows,
+288 literal-offset rows, 2,875 property rows, 23 actual semantic mutants and
+12 parser refusals. All 29 inputs matched both original before/after
+snapshots and fresh host identities; five project modules were loaded.
+The original interpreter counters remain 9,536 calls and 9,534 returns.
+This delivery adds 28 source/data paths and retains one existing compiler
+lock. Ordinary native build and execution remain the next component phase.
+
+The five complete JSONL originals total 34,418,302 bytes and remain at their
+recorded host paths with verified identities; transfer of their full bodies
+is pending. The original process had no stdin and contains 12 durable files,
+all preserved. The [root final review](../validation/native-linux-kstrtoull-v1-20261223/source-r1/root-final-review.json)
+records the fourteen actual-data consistency checks. The inventory has no
+`lib` family row; this component is recorded here without assigning it to
+an unrelated subsystem or changing a whole-system gate.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
