@@ -1,0 +1,116 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hex_literal_ascii_values_v1)
+import native_linux_hex_nibble_lower_v1(u64) -> (u64) effects()
+fn native_linux_hex_literal_ascii_values_v1(output:mutbuf,input:readbuf,raw_width:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,raw_width:u64,mode:u64)
+  raw_out:usize = buffer.len(output)
+  raw_in:usize = buffer.len(input)
+  cap:u64 = int.cast(raw_out) {"mode":"wrap"}
+  extent:u64 = int.cast(raw_in) {"mode":"wrap"}
+  max:u64 = const() {"value":65536}
+  mask:u64 = const() {"value":4294967295}
+  mode_max:u64 = const() {"value":3}
+  cap_ok:bool = compare.le(cap,max)
+  extent_ok:bool = compare.le(extent,max)
+  width_ok:bool = compare.le(raw_width,mask)
+  mode_ok:bool = compare.le(mode,mode_max)
+  a:bool = bool.and(cap_ok,extent_ok)
+  b:bool = bool.and(width_ok,mode_ok)
+  ok:bool = bool.and(a,b)
+  branch ok choose(output,input,raw_width,mode,cap,extent) invalid()
+block choose(co:mutbuf,ci:readbuf,cw:u64,cm:u64,ccap:u64,ce:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(cw,zero)
+  branch empty finish(zero) prepare(co,ci,cw,cm,ccap,ce)
+block prepare(po:mutbuf,pi:readbuf,pw:u64,pm:u64,pcap:u64,pe:u64)
+  sign:u64 = const() {"value":2147483648}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  zero_p:u64 = const() {"value":0}
+  lim:u64 = const() {"value":64}
+  isneg:bool = compare.ge(pw,sign)
+  clamp:bool = compare.gt(pw,lim)
+  pos:u64 = select(clamp,lim,pw)
+  n:u64 = select(isneg,one,pos)
+  no_sep:bool = compare.eq(pm,three)
+  stride:u64 = select(no_sep,two,three)
+  back:u64 = select(no_sep,zero_p,one)
+  mult:u64 = int.mul.wrap(n,stride)
+  logical:u64 = int.sub.wrap(mult,back)
+  clipped:bool = compare.lt(pcap,logical)
+  visible:u64 = select(clipped,pcap,logical)
+  jump required(po,pi,pm,pe,n,stride,logical,visible,zero_p,zero_p)
+block required(ro:mutbuf,ri:readbuf,rm:u64,re:u64,rn:u64,rs:u64,rl:u64,rv:u64,rq:u64,rp:u64)
+  nremain:bool = compare.lt(rq,rn)
+  vremain:bool = compare.lt(rp,rv)
+  more:bool = bool.and(nremain,vremain)
+  branch more required_next(ro,ri,rm,re,rn,rs,rl,rv,rq,rp) fit(ro,ri,rm,re,rn,rs,rl,rv,rq)
+block required_next(no:mutbuf,ni:readbuf,nm:u64,ne:u64,nn:u64,ns:u64,nl:u64,nv:u64,nq:u64,np:u64)
+  one_n:u64 = const() {"value":1}
+  next_q:u64 = int.add.wrap(nq,one_n)
+  next_p:u64 = int.add.wrap(np,ns)
+  jump required(no,ni,nm,ne,nn,ns,nl,nv,next_q,next_p)
+block fit(fo:mutbuf,fi:readbuf,fm:u64,fe:u64,fnn:u64,fs:u64,fl:u64,fv:u64,fq:u64)
+  enough:bool = compare.le(fq,fe)
+  branch enough init(fo,fi,fm,fnn,fs,fl,fv,fq) invalid()
+block init(io:mutbuf,ii:readbuf,im:u64,inn:u64,is:u64,il:u64,iv:u64,iq:u64)
+  zero_i:u64 = const() {"value":0}
+  one_i:u64 = const() {"value":1}
+  two_i:u64 = const() {"value":2}
+  space:u64 = const() {"value":32}
+  colon:u64 = const() {"value":58}
+  dash:u64 = const() {"value":45}
+  c1:bool = compare.eq(im,one_i)
+  c2:bool = compare.eq(im,two_i)
+  sep0:u64 = select(c1,colon,space)
+  sep:u64 = select(c2,dash,sep0)
+  jump loop(io,ii,inn,is,il,iv,iq,zero_i,zero_i,sep)
+block loop(lo:mutbuf,li:readbuf,ln:u64,ls:u64,ll:u64,lv:u64,lneed:u64,lidx:u64,lpos:u64,lsep:u64)
+  remains:bool = compare.lt(lidx,lneed)
+  branch remains emit(lo,li,ln,ls,ll,lv,lneed,lidx,lpos,lsep) finish(ll)
+block emit(eo:mutbuf,ei:readbuf,en:u64,es:u64,el:u64,ev:u64,eneed:u64,eidx:u64,epos:u64,esep:u64)
+  index:usize = int.cast(eidx) {"mode":"wrap"}
+  raw:u8 = buffer.load(ei,index)
+  value:u64 = int.cast(raw) {"mode":"wrap"}
+  four:u64 = const() {"value":4}
+  hi:u64 = int.shr.checked(value,four)
+  high:u64 = call(hi) {"function":"native_linux_hex_nibble_lower_v1"}
+  low:u64 = call(value) {"function":"native_linux_hex_nibble_lower_v1"}
+  _ = call(eo,epos,ev,high) {"function":"put_if_visible"}
+  one_e:u64 = const() {"value":1}
+  two_e:u64 = const() {"value":2}
+  three_e:u64 = const() {"value":3}
+  p1:u64 = int.add.wrap(epos,one_e)
+  _ = call(eo,p1,ev,low) {"function":"put_if_visible"}
+  next_index:u64 = int.add.wrap(eidx,one_e)
+  between:bool = compare.lt(next_index,en)
+  has_sep:bool = compare.eq(es,three_e)
+  emit_sep:bool = bool.and(between,has_sep)
+  branch emit_sep separator(eo,ei,en,es,el,ev,eneed,next_index,epos,esep) advance(eo,ei,en,es,el,ev,eneed,next_index,epos,esep)
+block separator(so:mutbuf,si:readbuf,sn:u64,ss:u64,sl:u64,sv:u64,sneed:u64,sidx:u64,spos:u64,ssep:u64)
+  two_s:u64 = const() {"value":2}
+  at_s:u64 = int.add.wrap(spos,two_s)
+  _ = call(so,at_s,sv,ssep) {"function":"put_if_visible"}
+  jump advance(so,si,sn,ss,sl,sv,sneed,sidx,spos,ssep)
+block advance(ao:mutbuf,ai:readbuf,an:u64,as:u64,al:u64,av:u64,aneed:u64,aidx:u64,apos:u64,asep:u64)
+  next_a:u64 = int.add.wrap(apos,as)
+  jump loop(ao,ai,an,as,al,av,aneed,aidx,next_a,asep)
+block finish(done:u64)
+  ret(done)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn put_if_visible(output:mutbuf,index:u64,visible:u64,value:u64) -> () effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,visible:u64,value:u64)
+  inside:bool = compare.lt(index,visible)
+  branch inside put(output,index,value) done()
+block put(po:mutbuf,pi:u64,pv:u64)
+  at:usize = int.cast(pi) {"mode":"wrap"}
+  byte:u8 = int.cast(pv) {"mode":"wrap"}
+  _ = buffer.store(po,at,byte)
+  jump done()
+block done()
+  ret()
+end
