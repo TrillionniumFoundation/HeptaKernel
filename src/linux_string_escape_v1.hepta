@@ -1,0 +1,327 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_string_escape_mem_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_strchr_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_isascii_v1(u64) -> (u64) effects()
+import native_linux_isprint_v1(u64) -> (u64) effects(trap)
+fn native_linux_string_escape_mem_v1(output:mutbuf,input:readbuf,config:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,config:readbuf)
+  raw_input:usize = buffer.len(input)
+  raw_output:usize = buffer.len(output)
+  raw_config:usize = buffer.len(config)
+  input_len:u64 = int.cast(raw_input) {"mode":"wrap"}
+  output_len:u64 = int.cast(raw_output) {"mode":"wrap"}
+  config_len:u64 = int.cast(raw_config) {"mode":"wrap"}
+  in_cap:u64 = const() {"value":65536}
+  out_cap:u64 = const() {"value":262144}
+  cfg_min:u64 = const() {"value":8}
+  cfg_cap:u64 = const() {"value":4104}
+  in_ok:bool = compare.le(input_len,in_cap)
+  out_ok:bool = compare.le(output_len,out_cap)
+  cfg_min_ok:bool = compare.ge(config_len,cfg_min)
+  cfg_max_ok:bool = compare.le(config_len,cfg_cap)
+  io_ok:bool = bool.and(in_ok,out_ok)
+  cfg_ok:bool = bool.and(cfg_min_ok,cfg_max_ok)
+  valid:bool = bool.and(io_ok,cfg_ok)
+  branch valid config_read(output,input,config,input_len,output_len,config_len) invalid()
+block config_read(c_output:mutbuf,c_input:readbuf,c_config:readbuf,c_input_len:u64,c_output_len:u64,c_config_len:u64)
+  c_flags:u64 = call(c_config) {"function":"escape_flags_v1"}
+  c_eight:u64 = const() {"value":8}
+  c_dict_len:u64 = int.sub.wrap(c_config_len,c_eight)
+  c_zero:u64 = const() {"value":0}
+  c_has_dict:bool = compare.gt(c_dict_len,c_zero)
+  branch c_has_dict validate_dict(c_output,c_input,c_config,c_input_len,c_output_len,c_flags,c_dict_len) begin(c_output,c_input,c_config,c_input_len,c_output_len,c_flags,c_zero)
+block validate_dict(v_output:mutbuf,v_input:readbuf,v_config:readbuf,v_input_len:u64,v_output_len:u64,v_flags:u64,v_dict_len:u64)
+  v_offset:usize = const() {"value":8}
+  v_size:usize = int.cast(v_dict_len) {"mode":"wrap"}
+  v_view:readbuf = borrow.read_range(v_config,v_offset,v_size)
+  v_length:u64 = call(v_view) {"function":"native_linux_strlen_v1"}
+  _ = loan.end(v_view)
+  v_bad:u64 = const() {"value":9223372036854775808}
+  v_valid:bool = compare.ne(v_length,v_bad)
+  branch v_valid dict_ready(v_output,v_input,v_config,v_input_len,v_output_len,v_flags,v_dict_len,v_length) invalid()
+block dict_ready(dr_output:mutbuf,dr_input:readbuf,dr_config:readbuf,dr_input_len:u64,dr_output_len:u64,dr_flags:u64,dr_dict_len:u64,dr_length:u64)
+  dr_zero:u64 = const() {"value":0}
+  dr_empty:bool = compare.eq(dr_length,dr_zero)
+  dr_selected:u64 = select(dr_empty,dr_zero,dr_dict_len)
+  jump begin(dr_output,dr_input,dr_config,dr_input_len,dr_output_len,dr_flags,dr_selected)
+block begin(b_output:mutbuf,b_input:readbuf,b_config:readbuf,b_input_len:u64,b_output_len:u64,b_flags:u64,b_dict_len:u64)
+  b_zero:u64 = const() {"value":0}
+  jump scan(b_output,b_input,b_config,b_input_len,b_output_len,b_flags,b_dict_len,b_zero,b_zero)
+block scan(s_output:mutbuf,s_input:readbuf,s_config:readbuf,s_input_len:u64,s_output_len:u64,s_flags:u64,s_dict_len:u64,s_index:u64,s_out_pos:u64)
+  s_more:bool = compare.lt(s_index,s_input_len)
+  branch s_more inspect(s_output,s_input,s_config,s_input_len,s_output_len,s_flags,s_dict_len,s_index,s_out_pos) done(s_out_pos)
+block inspect(i_output:mutbuf,i_input:readbuf,i_config:readbuf,i_input_len:u64,i_output_len:u64,i_flags:u64,i_dict_len:u64,i_index:u64,i_out_pos:u64)
+  i_addr:usize = int.cast(i_index) {"mode":"wrap"}
+  i_byte:u8 = buffer.load(i_input,i_addr)
+  i_value:u64 = int.cast(i_byte) {"mode":"wrap"}
+  i_zero:u64 = const() {"value":0}
+  i_is_dict:bool = compare.gt(i_dict_len,i_zero)
+  branch i_is_dict membership(i_output,i_input,i_config,i_input_len,i_output_len,i_flags,i_dict_len,i_index,i_out_pos,i_value) no_dict(i_output,i_input,i_config,i_input_len,i_output_len,i_flags,i_dict_len,i_index,i_out_pos,i_value)
+block membership(m_output:mutbuf,m_input:readbuf,m_config:readbuf,m_input_len:u64,m_output_len:u64,m_flags:u64,m_dict_len:u64,m_index:u64,m_out_pos:u64,m_value:u64)
+  m_offset:usize = const() {"value":8}
+  m_size:usize = int.cast(m_dict_len) {"mode":"wrap"}
+  m_view:readbuf = borrow.read_range(m_config,m_offset,m_size)
+  m_find:u64 = call(m_view,m_value) {"function":"native_linux_strchr_v1"}
+  _ = loan.end(m_view)
+  m_absent:u64 = const() {"value":18446744073709551615}
+  m_member:bool = compare.ne(m_find,m_absent)
+  m_true:bool = const() {"value":true}
+  jump encode(m_output,m_input,m_config,m_input_len,m_output_len,m_flags,m_dict_len,m_index,m_out_pos,m_value,m_true,m_member)
+block no_dict(nd_output:mutbuf,nd_input:readbuf,nd_config:readbuf,nd_input_len:u64,nd_output_len:u64,nd_flags:u64,nd_dict_len:u64,nd_index:u64,nd_out_pos:u64,nd_value:u64)
+  nd_false:bool = const() {"value":false}
+  jump encode(nd_output,nd_input,nd_config,nd_input_len,nd_output_len,nd_flags,nd_dict_len,nd_index,nd_out_pos,nd_value,nd_false,nd_false)
+block encode(en_output:mutbuf,en_input:readbuf,en_config:readbuf,en_input_len:u64,en_output_len:u64,en_flags:u64,en_dict_len:u64,en_index:u64,en_out_pos:u64,en_value:u64,en_has_dict:bool,en_member:bool)
+  en_token:u64 = call(en_value,en_flags,en_has_dict,en_member) {"function":"escape_token_v1"}
+  en_next_out:u64 = call(en_output,en_output_len,en_out_pos,en_token) {"function":"escape_emit_v1"}
+  en_one:u64 = const() {"value":1}
+  en_next_index:u64 = int.add.wrap(en_index,en_one)
+  jump scan(en_output,en_input,en_config,en_input_len,en_output_len,en_flags,en_dict_len,en_next_index,en_next_out)
+block done(d_out_pos:u64)
+  ret(d_out_pos)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn escape_flags_v1(config:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(config:readbuf)
+  zero:u64 = const() {"value":0}
+  jump loop(config,zero,zero)
+block loop(l_config:readbuf,l_index:u64,l_value:u64)
+  l_four:u64 = const() {"value":4}
+  l_more:bool = compare.lt(l_index,l_four)
+  branch l_more read_byte(l_config,l_index,l_value) done(l_value)
+block read_byte(r_config:readbuf,r_index:u64,r_value:u64)
+  r_address:usize = int.cast(r_index) {"mode":"wrap"}
+  r_byte:u8 = buffer.load(r_config,r_address)
+  r_raw:u64 = int.cast(r_byte) {"mode":"wrap"}
+  r_eight:u64 = const() {"value":8}
+  r_shift:u64 = int.mul.wrap(r_index,r_eight)
+  r_bits:u64 = int.shl.checked(r_raw,r_shift)
+  r_next_value:u64 = bit.or(r_value,r_bits)
+  r_one:u64 = const() {"value":1}
+  r_next:u64 = int.add.wrap(r_index,r_one)
+  jump loop(r_config,r_next,r_next_value)
+block done(d_value:u64)
+  ret(d_value)
+end
+fn escape_token_v1(value:u64,flags:u64,is_dict:bool,in_dict:bool) -> (u64) effects(trap) entry(start)
+block start(value:u64,flags:u64,is_dict:bool,in_dict:bool)
+  append_mask:u64 = const() {"value":256}
+  zero:u64 = const() {"value":0}
+  append_bits:u64 = bit.and(flags,append_mask)
+  append:bool = compare.ne(append_bits,zero)
+  append_or_member:bool = bool.or(append,in_dict)
+  not_selected:bool = bool.not(append_or_member)
+  dictionary_excluded:bool = bool.and(is_dict,not_selected)
+  branch dictionary_excluded passthrough(value) classes(value,flags,append,in_dict)
+block classes(c_value:u64,c_flags:u64,c_append:bool,c_member:bool)
+  c_override:bool = bool.and(c_append,c_member)
+  branch c_override escape_space_check(c_value,c_flags) classify(c_value,c_flags)
+block classify(cl_value:u64,cl_flags:u64)
+  cl_ascii_raw:u64 = call(cl_value) {"function":"native_linux_isascii_v1"}
+  cl_print_raw:u64 = call(cl_value) {"function":"native_linux_isprint_v1"}
+  cl_one:u64 = const() {"value":1}
+  cl_zero:u64 = const() {"value":0}
+  cl_ascii:bool = compare.eq(cl_ascii_raw,cl_one)
+  cl_print:bool = compare.eq(cl_print_raw,cl_one)
+  cl_nap_mask:u64 = const() {"value":128}
+  cl_np_mask:u64 = const() {"value":16}
+  cl_na_mask:u64 = const() {"value":64}
+  cl_nap_bit:u64 = bit.and(cl_flags,cl_nap_mask)
+  cl_np_bit:u64 = bit.and(cl_flags,cl_np_mask)
+  cl_na_bit:u64 = bit.and(cl_flags,cl_na_mask)
+  cl_nap:bool = compare.ne(cl_nap_bit,cl_zero)
+  cl_np:bool = compare.ne(cl_np_bit,cl_zero)
+  cl_na:bool = compare.ne(cl_na_bit,cl_zero)
+  cl_both:bool = bool.and(cl_ascii,cl_print)
+  cl_nap_pass:bool = bool.and(cl_nap,cl_both)
+  cl_np_pass:bool = bool.and(cl_np,cl_print)
+  cl_na_pass:bool = bool.and(cl_na,cl_ascii)
+  cl_first:bool = bool.or(cl_nap_pass,cl_np_pass)
+  cl_pass:bool = bool.or(cl_first,cl_na_pass)
+  branch cl_pass passthrough(cl_value) escape_space_check(cl_value,cl_flags)
+block escape_space_check(es_value:u64,es_flags:u64)
+  es_mask:u64 = const() {"value":1}
+  es_zero:u64 = const() {"value":0}
+  es_bits:u64 = bit.and(es_flags,es_mask)
+  es_enabled:bool = compare.ne(es_bits,es_zero)
+  branch es_enabled space(es_value,es_flags) special_check(es_value,es_flags)
+block space(sp_value:u64,sp_flags:u64)
+  sp_code:u64 = call(sp_value) {"function":"escape_space_code_v1"}
+  sp_zero:u64 = const() {"value":0}
+  sp_found:bool = compare.ne(sp_code,sp_zero)
+  branch sp_found pair(sp_code) special_check(sp_value,sp_flags)
+block special_check(sc_value:u64,sc_flags:u64)
+  sc_mask:u64 = const() {"value":2}
+  sc_zero:u64 = const() {"value":0}
+  sc_bits:u64 = bit.and(sc_flags,sc_mask)
+  sc_enabled:bool = compare.ne(sc_bits,sc_zero)
+  branch sc_enabled special(sc_value,sc_flags) null_check(sc_value,sc_flags)
+block special(s_value:u64,s_flags:u64)
+  s_code:u64 = call(s_value) {"function":"escape_special_code_v1"}
+  s_zero:u64 = const() {"value":0}
+  s_found:bool = compare.ne(s_code,s_zero)
+  branch s_found pair(s_code) null_check(s_value,s_flags)
+block null_check(n_value:u64,n_flags:u64)
+  n_mask:u64 = const() {"value":4}
+  n_zero:u64 = const() {"value":0}
+  n_bits:u64 = bit.and(n_flags,n_mask)
+  n_enabled:bool = compare.ne(n_bits,n_zero)
+  n_nul:bool = compare.eq(n_value,n_zero)
+  n_both:bool = bool.and(n_enabled,n_nul)
+  branch n_both null_pair() octal_check(n_value,n_flags)
+block null_pair()
+  np_code:u64 = const() {"value":48}
+  jump pair(np_code)
+block octal_check(oc_value:u64,oc_flags:u64)
+  oc_eight:u64 = const() {"value":8}
+  oc_zero:u64 = const() {"value":0}
+  oc_bits:u64 = bit.and(oc_flags,oc_eight)
+  oc_enabled:bool = compare.ne(oc_bits,oc_zero)
+  branch oc_enabled octal(oc_value) hex_check(oc_value,oc_flags)
+block octal(o_value:u64)
+  o_six:u64 = const() {"value":6}
+  o_three:u64 = const() {"value":3}
+  o_mask:u64 = const() {"value":7}
+  o_ascii:u64 = const() {"value":48}
+  o_slash:u64 = const() {"value":92}
+  o_four:u64 = const() {"value":4}
+  o_hi_shift:u64 = int.shr.checked(o_value,o_six)
+  o_mid_shift:u64 = int.shr.checked(o_value,o_three)
+  o_hi:u64 = bit.and(o_hi_shift,o_mask)
+  o_mid:u64 = bit.and(o_mid_shift,o_mask)
+  o_lo:u64 = bit.and(o_value,o_mask)
+  o_hi_ascii:u64 = int.add.wrap(o_hi,o_ascii)
+  o_mid_ascii:u64 = int.add.wrap(o_mid,o_ascii)
+  o_lo_ascii:u64 = int.add.wrap(o_lo,o_ascii)
+  o_result:u64 = call(o_slash,o_hi_ascii,o_mid_ascii,o_lo_ascii,o_four) {"function":"escape_pack_v1"}
+  ret(o_result)
+block hex_check(hc_value:u64,hc_flags:u64)
+  hc_mask:u64 = const() {"value":32}
+  hc_zero:u64 = const() {"value":0}
+  hc_bits:u64 = bit.and(hc_flags,hc_mask)
+  hc_enabled:bool = compare.ne(hc_bits,hc_zero)
+  branch hc_enabled hex(hc_value) passthrough(hc_value)
+block hex(h_value:u64)
+  h_four:u64 = const() {"value":4}
+  h_mask:u64 = const() {"value":15}
+  h_hi:u64 = int.shr.checked(h_value,h_four)
+  h_lo:u64 = bit.and(h_value,h_mask)
+  h_hi_ascii:u64 = call(h_hi) {"function":"escape_hex_nib_v1"}
+  h_lo_ascii:u64 = call(h_lo) {"function":"escape_hex_nib_v1"}
+  h_slash:u64 = const() {"value":92}
+  h_x:u64 = const() {"value":120}
+  h_result:u64 = call(h_slash,h_x,h_hi_ascii,h_lo_ascii,h_four) {"function":"escape_pack_v1"}
+  ret(h_result)
+block pair(p_code:u64)
+  p_slash:u64 = const() {"value":92}
+  p_zero:u64 = const() {"value":0}
+  p_two:u64 = const() {"value":2}
+  p_result:u64 = call(p_slash,p_code,p_zero,p_zero,p_two) {"function":"escape_pack_v1"}
+  ret(p_result)
+block passthrough(pa_value:u64)
+  pa_zero:u64 = const() {"value":0}
+  pa_one:u64 = const() {"value":1}
+  pa_result:u64 = call(pa_value,pa_zero,pa_zero,pa_zero,pa_one) {"function":"escape_pack_v1"}
+  ret(pa_result)
+end
+fn escape_space_code_v1(value:u64) -> (u64) effects() entry(start)
+block start(value:u64)
+  n:u64 = const() {"value":10}
+  r:u64 = const() {"value":13}
+  t:u64 = const() {"value":9}
+  v:u64 = const() {"value":11}
+  f:u64 = const() {"value":12}
+  n_valid:bool = compare.eq(value,n)
+  r_valid:bool = compare.eq(value,r)
+  t_valid:bool = compare.eq(value,t)
+  v_valid:bool = compare.eq(value,v)
+  f_valid:bool = compare.eq(value,f)
+  n_code:u64 = const() {"value":110}
+  r_code:u64 = const() {"value":114}
+  t_code:u64 = const() {"value":116}
+  v_code:u64 = const() {"value":118}
+  f_code:u64 = const() {"value":102}
+  zero:u64 = const() {"value":0}
+  f_pick:u64 = select(f_valid,f_code,zero)
+  v_pick:u64 = select(v_valid,v_code,f_pick)
+  t_pick:u64 = select(t_valid,t_code,v_pick)
+  r_pick:u64 = select(r_valid,r_code,t_pick)
+  result:u64 = select(n_valid,n_code,r_pick)
+  ret(result)
+end
+fn escape_special_code_v1(value:u64) -> (u64) effects() entry(start)
+block start(value:u64)
+  slash:u64 = const() {"value":92}
+  a:u64 = const() {"value":7}
+  e:u64 = const() {"value":27}
+  quote:u64 = const() {"value":34}
+  slash_valid:bool = compare.eq(value,slash)
+  a_valid:bool = compare.eq(value,a)
+  e_valid:bool = compare.eq(value,e)
+  quote_valid:bool = compare.eq(value,quote)
+  a_code:u64 = const() {"value":97}
+  e_code:u64 = const() {"value":101}
+  zero:u64 = const() {"value":0}
+  quote_pick:u64 = select(quote_valid,quote,zero)
+  e_pick:u64 = select(e_valid,e_code,quote_pick)
+  a_pick:u64 = select(a_valid,a_code,e_pick)
+  result:u64 = select(slash_valid,slash,a_pick)
+  ret(result)
+end
+fn escape_hex_nib_v1(value:u64) -> (u64) effects() entry(start)
+block start(value:u64)
+  nine:u64 = const() {"value":9}
+  numeric:bool = compare.le(value,nine)
+  num_ascii:u64 = const() {"value":48}
+  alpha_ascii:u64 = const() {"value":87}
+  num:u64 = int.add.wrap(value,num_ascii)
+  alpha:u64 = int.add.wrap(value,alpha_ascii)
+  result:u64 = select(numeric,num,alpha)
+  ret(result)
+end
+fn escape_pack_v1(first:u64,second:u64,third:u64,fourth:u64,count:u64) -> (u64) effects(trap) entry(start)
+block start(first:u64,second:u64,third:u64,fourth:u64,count:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  thirtytwo:u64 = const() {"value":32}
+  b:u64 = int.shl.checked(second,eight)
+  c:u64 = int.shl.checked(third,sixteen)
+  d:u64 = int.shl.checked(fourth,twentyfour)
+  n:u64 = int.shl.checked(count,thirtytwo)
+  ab:u64 = bit.or(first,b)
+  cd:u64 = bit.or(c,d)
+  word:u64 = bit.or(ab,cd)
+  result:u64 = bit.or(word,n)
+  ret(result)
+end
+fn escape_emit_v1(output:mutbuf,extent:u64,position:u64,token:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,extent:u64,position:u64,token:u64)
+  count_shift:u64 = const() {"value":32}
+  count:u64 = int.shr.checked(token,count_shift)
+  zero:u64 = const() {"value":0}
+  jump scan(output,extent,position,token,count,zero)
+block scan(s_output:mutbuf,s_extent:u64,s_pos:u64,s_token:u64,s_count:u64,s_index:u64)
+  s_more:bool = compare.lt(s_index,s_count)
+  branch s_more check_extent(s_output,s_extent,s_pos,s_token,s_count,s_index) done(s_pos)
+block check_extent(ce_output:mutbuf,ce_extent:u64,ce_pos:u64,ce_token:u64,ce_count:u64,ce_index:u64)
+  ce_fits:bool = compare.lt(ce_pos,ce_extent)
+  branch ce_fits store(ce_output,ce_extent,ce_pos,ce_token,ce_count,ce_index) advance(ce_output,ce_extent,ce_pos,ce_token,ce_count,ce_index)
+block store(st_output:mutbuf,st_extent:u64,st_pos:u64,st_token:u64,st_count:u64,st_index:u64)
+  st_eight:u64 = const() {"value":8}
+  st_shift:u64 = int.mul.wrap(st_index,st_eight)
+  st_value:u64 = int.shr.checked(st_token,st_shift)
+  st_byte:u8 = int.cast(st_value) {"mode":"wrap"}
+  st_addr:usize = int.cast(st_pos) {"mode":"wrap"}
+  _ = buffer.store(st_output,st_addr,st_byte)
+  jump advance(st_output,st_extent,st_pos,st_token,st_count,st_index)
+block advance(a_output:mutbuf,a_extent:u64,a_pos:u64,a_token:u64,a_count:u64,a_index:u64)
+  a_one:u64 = const() {"value":1}
+  a_next_pos:u64 = int.add.wrap(a_pos,a_one)
+  a_next_index:u64 = int.add.wrap(a_index,a_one)
+  jump scan(a_output,a_extent,a_next_pos,a_token,a_count,a_next_index)
+block done(d_pos:u64)
+  ret(d_pos)
+end
