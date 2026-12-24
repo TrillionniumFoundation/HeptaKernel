@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Original kstrto32 source observations: all five streams retained
+
+The SOURCE22 result at `066862365f9f613641eb7b148e5e930db6260ee6` is unchanged. The three remaining large original streams now have complete lossless archives: **100,422,020 original bytes → 615,784 XZ bytes**. Full decompression matched original lengths, SHA256 and newline counts. All 11 fixed-version transfer pages, three actual binary Git creates and full read-back text capsules are retained, with unchanged source modes and versions. The archive job has all 13 durable files and complete 297-byte stdout/empty stderr.
+
+Together with the existing 260,288-byte mutants stream and 3,653-byte parser-refusals stream, all five original SOURCE22 observation files totaling **100,685,961 bytes** are now preserved. See [manifest](../validation/native-linux-kstrto32-v1-20261223/source-r2/raw-xz-r1/manifest.json), [root review](../validation/native-linux-kstrto32-v1-20261223/source-r2/raw-xz-r1/root-final-review.json) and [publication rows](../validation/native-linux-kstrto32-v1-20261223/source-r2/raw-xz-r1/rowmap.json). This archive performs no new source suite, HIA interpretation, compiler, machine call or guest execution; all whole-system obligations remain open as recorded.
+
 ## Original kstrtoull host streams: complete lossless archive
 
 The original 50,808-call host campaign and saved verification at `c40c11ca672d0b6853b082c690f76a97380c3a96` are unchanged. Its two pending host JSONL streams are now preserved in full: **72,492,888 original bytes → 841,656 XZ bytes**. The reviewed archive job checked the complete decompression against the original hashes, lengths and newlines. All 14 immutable-version transfer pages reconstruct both actual binary Git objects from full read-back text capsules. The original sources retained their mode, version and SHA256. The archive's 13 durable files and complete 311-byte stdout/empty stderr are retained.
