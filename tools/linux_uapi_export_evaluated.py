@@ -32,6 +32,12 @@ PROFILE = {
     's390': ('s390','s390x-linux-gnu-gcc',22,2,2,3,('-m64',)),
     'mips': ('mips','mips64el-linux-gnuabi64-gcc',8,2,1,5000,('-march=mips64r2','-mabi=64','-EL')),
     'loongarch': ('loongarch','loongarch64-linux-gnu-gcc',258,2,1,63,('-mabi=lp64d',)),
+    'alpha': ('alpha','alpha-linux-gnu-gcc',36902,2,1,3,()),
+    'sparc64': ('sparc','sparc64-linux-gnu-gcc',43,2,2,3,('-m64',)),
+    'm68k': ('m68k','m68k-linux-gnu-gcc',4,1,2,3,()),
+    'parisc': ('parisc','hppa-linux-gnu-gcc',15,1,2,3,()),
+    'sh': ('sh','sh4-linux-gnu-gcc',42,1,1,3,('-ml',)),
+    'arc': ('arc','arc-linux-gnu-gcc',195,1,1,63,('-mcpu=archs','-mlittle-endian')),
 
 }
 READ_SOURCE = {
@@ -40,6 +46,9 @@ READ_SOURCE = {
     'mips': (('arch/mips/kernel/syscalls/syscall_n64.tbl',r'^0\s+n64\s+read\s+sys_read(?:\s|$)'),
              ('arch/mips/include/uapi/asm/unistd.h',r'^#define\s+__NR_Linux\s+5000(?:\s|$)')),
     'loongarch': (('include/uapi/asm-generic/unistd.h',r'^#define\s+__NR_read\s+63(?:\s|$)'),),
+    **{arch:((f'arch/{src}/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),)
+       for arch,src in [('alpha','alpha'),('sparc64','sparc'),('m68k','m68k'),('parisc','parisc'),('sh','sh')]},
+    'arc': (('scripts/syscall.tbl',r'^63\s+common\s+read\s+sys_read(?:\s|$)'),),
 }
 
 

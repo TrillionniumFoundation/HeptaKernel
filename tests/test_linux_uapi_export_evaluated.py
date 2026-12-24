@@ -96,4 +96,14 @@ class TraceTests(unittest.TestCase):
             rel='arch/mips/include/uapi/asm/unistd.h';bad=b'#define __NR_Linux 4000\n';(root/rel).write_bytes(bad);tracked[rel]=('100644','blob',fixed.blob(bad))
             with self.assertRaisesRegex(ValueError,'read syscall source constant differs'):uapi.source_read_binding(root,'mips',tracked)
 
+    def test_sparc64_physical_alias_and_arc_generic_read_source(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);rows={'arch/sparc/kernel/syscalls/syscall.tbl':b'3 common read sys_read\n','scripts/syscall.tbl':b'63 common read sys_read\n'}
+            tracked={}
+            for rel,raw in rows.items():
+                p=root/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw);tracked[rel]=('100644','blob',fixed.blob(raw))
+            self.assertEqual(uapi.PROFILE['sparc64'][0],'sparc')
+            self.assertEqual(uapi.source_read_binding(root,'sparc64',tracked)[0]['path'],'arch/sparc/kernel/syscalls/syscall.tbl')
+            self.assertEqual(uapi.source_read_binding(root,'arc',tracked)[0]['path'],'scripts/syscall.tbl')
+
 if __name__=='__main__':unittest.main()
