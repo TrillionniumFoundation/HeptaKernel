@@ -1,0 +1,109 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn linux_ipv6_find_tlv(req:readbuf,reply:mutbuf,state:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(req:readbuf,reply:mutbuf,state:mutbuf)
+  n:usize = buffer.len(req)
+  min:usize = const() {"value":8}
+  max:usize = const() {"value":65583}
+  lo:bool = compare.le(min,n)
+  hi:bool = compare.le(n,max)
+  good:bool = bool.and(lo,hi)
+  branch good decode(req,n) invalid()
+block decode(p:readbuf,pn:usize)
+  zero:usize = const() {"value":0}
+  four:usize = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  off:u64 = call(p,zero) {"function":"read32r"}
+  typ:u64 = call(p,four) {"function":"read32r"}
+  maxoff:u64 = const() {"value":2147481599}
+  legal:bool = compare.le(off,maxoff)
+  n64:u64 = int.cast(pn) {"mode":"wrap"}
+  cap:u64 = int.sub.wrap(n64,eight)
+  branch legal header(p,cap,off,typ) invalid()
+block header(hp:readbuf,hcap:u64,hoff:u64,ht:u64)
+  two:u64 = const() {"value":2}
+  end:u64 = int.add.wrap(hoff,two)
+  fits:bool = compare.le(end,hcap)
+  branch fits extent(hp,hcap,hoff,ht,end) miss()
+block extent(ep:readbuf,ecap:u64,eoff:u64,et:u64,first:u64)
+  e1:u64 = const() {"value":1}
+  e3:u64 = const() {"value":3}
+  prefix:u64 = const() {"value":8}
+  at1:u64 = int.add.wrap(eoff,e1)
+  at2:u64 = int.add.wrap(at1,prefix)
+  ix:usize = int.cast(at2) {"mode":"wrap"}
+  hlen:u8 = buffer.load(ep,ix)
+  len64:u64 = int.cast(hlen) {"mode":"wrap"}
+  units:u64 = int.add.wrap(len64,e1)
+  width:u64 = int.shl.checked(units,e3)
+  last:u64 = int.add.wrap(eoff,width)
+  full:bool = compare.le(last,ecap)
+  branch full loop(ep,first,last,et) miss()
+block loop(lp:readbuf,pos:u64,stop:u64,lt:u64)
+  more:bool = compare.lt(pos,stop)
+  branch more test(lp,pos,stop,lt) miss()
+block test(tp:readbuf,tpos:u64,tstop:u64,tt:u64)
+  pre:u64 = const() {"value":8}
+  at:u64 = int.add.wrap(tpos,pre)
+  tx:usize = int.cast(at) {"mode":"wrap"}
+  tag:u8 = buffer.load(tp,tx)
+  tag64:u64 = int.cast(tag) {"mode":"wrap"}
+  match:bool = compare.eq(tag64,tt)
+  branch match found(tpos) skip(tp,tpos,tstop,tt,tag)
+block found(fpos:u64)
+  result:u32 = int.cast(fpos) {"mode":"wrap"}
+  ret(result)
+block skip(sp:readbuf,spos:u64,sstop:u64,st:u64,tag8:u8)
+  sz:u8 = const() {"value":0}
+  pad:bool = compare.eq(tag8,sz)
+  s1:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(spos,s1)
+  branch pad loop(sp,next,sstop,st) length(sp,spos,sstop,st)
+block length(q:readbuf,qpos:u64,qstop:u64,qt:u64)
+  q2:u64 = const() {"value":2}
+  qend:u64 = int.add.wrap(qpos,q2)
+  qfits:bool = compare.le(qend,qstop)
+  branch qfits skip_length(q,qpos,qstop,qt,qend) miss()
+block skip_length(bp:readbuf,bpos:u64,bstop:u64,bt:u64,bend:u64)
+  b9:u64 = const() {"value":9}
+  atb:u64 = int.add.wrap(bpos,b9)
+  bx:usize = int.cast(atb) {"mode":"wrap"}
+  b:u8 = buffer.load(bp,bx)
+  bl:u64 = int.cast(b) {"mode":"wrap"}
+  to:u64 = int.add.wrap(bend,bl)
+  bfits:bool = compare.le(to,bstop)
+  branch bfits loop(bp,to,bstop,bt) miss()
+block miss()
+  notfound:u32 = const() {"value":4294967295}
+  ret(notfound)
+block invalid()
+  bad:u32 = const() {"value":4294967274}
+  ret(bad)
+end
+fn read32r(p:readbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(p:readbuf,at:usize)
+  a1:usize = const() {"value":1}
+  a2:usize = const() {"value":2}
+  a3:usize = const() {"value":3}
+  b1:usize = int.add.wrap(at,a1)
+  b2:usize = int.add.wrap(at,a2)
+  b3:usize = int.add.wrap(at,a3)
+  a:u8 = buffer.load(p,at)
+  b:u8 = buffer.load(p,b1)
+  c:u8 = buffer.load(p,b2)
+  d:u8 = buffer.load(p,b3)
+  lo:u64 = call(a,b) {"function":"le16"}
+  hi:u64 = call(c,d) {"function":"le16"}
+  sh:u64 = const() {"value":16}
+  x:u64 = int.shl.checked(hi,sh)
+  v:u64 = bit.or(x,lo)
+  ret(v)
+end
+fn le16(lo:u8,hi:u8) -> (u64) effects(trap) entry(start)
+block start(lo:u8,hi:u8)
+  l:u64 = int.cast(lo) {"mode":"wrap"}
+  h:u64 = int.cast(hi) {"mode":"wrap"}
+  sh:u64 = const() {"value":8}
+  hi2:u64 = int.shl.checked(h,sh)
+  out:u64 = bit.or(l,hi2)
+  ret(out)
+end
