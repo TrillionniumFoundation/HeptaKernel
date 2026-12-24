@@ -1,0 +1,95 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_min_not_zero_proven_flags_v1,native_linux_min_not_zero_proven_value_v1)
+import native_linux_minmax_proven_pair_flags_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+import native_linux_minmax_proven_pair_value_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+fn nz_norm(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(k,eight)
+  branch boolean bnorm(v) inorm(k,v)
+block bnorm(bv:u64)
+  z:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(bv,z)
+  r:u64 = call(nonzero) {"function":"native_linux_bool_to_u64_v1"}
+  ret(r)
+block inorm(ik:u64,iv:u64)
+  i:u64 = call(ik,iv) {"function":"native_linux_integer_normalize_v1"}
+  ret(i)
+end
+fn native_linux_min_not_zero_proven_flags_v1(ka:u64,kb:u64,proof:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(ka:u64,kb:u64,proof:u64,a:u64,b:u64)
+  eight:u64 = const() {"value":8}
+  fifteen:u64 = const() {"value":15}
+  aok:bool = compare.le(ka,eight)
+  bok:bool = compare.le(kb,eight)
+  pok:bool = compare.le(proof,fifteen)
+  ab:bool = bool.and(aok,bok)
+  good:bool = bool.and(ab,pok)
+  branch good calculate(ka,kb,proof,a,b) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block calculate(ca:u64,cb:u64,cp:u64,cx:u64,cy:u64)
+  aa:u64 = call(ca,cx) {"function":"nz_norm"}
+  bb:u64 = call(cb,cy) {"function":"nz_norm"}
+  four:u64 = const() {"value":4}
+  eight2:u64 = const() {"value":8}
+  three:u64 = const() {"value":3}
+  z:u64 = const() {"value":0}
+  za:u64 = bit.and(cp,four)
+  zb:u64 = bit.and(cp,eight2)
+  pn:u64 = bit.and(cp,three)
+  az:bool = compare.ne(za,z)
+  bz:bool = compare.ne(zb,z)
+  anz:bool = compare.ne(aa,z)
+  bnz:bool = compare.ne(bb,z)
+  abad:bool = bool.and(az,anz)
+  bbad:bool = bool.and(bz,bnz)
+  proofbad:bool = bool.or(abad,bbad)
+  branch proofbad contradiction() checkpair(ca,cb,pn,cx,cy,az,bz)
+block contradiction()
+  eightbad:u64 = const() {"value":8}
+  ret(eightbad)
+block checkpair(pa:u64,pb:u64,pp:u64,px:u64,py:u64,pza:bool,pzb:bool)
+  z2:u64 = const() {"value":0}
+  f:u64 = call(z2,pa,pb,pp,px,py) {"function":"native_linux_minmax_proven_pair_flags_v1"}
+  knownzero:bool = bool.or(pza,pzb)
+  two:u64 = const() {"value":2}
+  incompatible:bool = compare.eq(f,two)
+  bypass:bool = bool.and(knownzero,incompatible)
+  branch bypass done(z2) done(f)
+block done(out:u64)
+  ret(out)
+end
+fn native_linux_min_not_zero_proven_value_v1(ka:u64,kb:u64,proof:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(ka:u64,kb:u64,proof:u64,a:u64,b:u64)
+  flags:u64 = call(ka,kb,proof,a,b) {"function":"native_linux_min_not_zero_proven_flags_v1"}
+  z:u64 = const() {"value":0}
+  ok:bool = compare.eq(flags,z)
+  branch ok compute(ka,kb,proof,a,b) refuse(z)
+block refuse(rz:u64)
+  ret(rz)
+block compute(ca:u64,cb:u64,cp:u64,cx:u64,cy:u64)
+  aa:u64 = call(ca,cx) {"function":"nz_norm"}
+  bb:u64 = call(cb,cy) {"function":"nz_norm"}
+  k:u64 = call(ca,cb) {"function":"native_linux_integer_common_kind_v1"}
+  zero:u64 = const() {"value":0}
+  leftzero:bool = compare.eq(aa,zero)
+  branch leftzero convert(k,bb) right(ca,cb,cp,cx,cy,aa,bb,k)
+block right(ra:u64,rb:u64,rp:u64,rx:u64,ry:u64,rax:u64,rby:u64,rk:u64)
+  z2:u64 = const() {"value":0}
+  rightzero:bool = compare.eq(rby,z2)
+  branch rightzero convert(rk,rax) minval(ra,rb,rp,rx,ry)
+block minval(ma:u64,mb:u64,mp:u64,mx:u64,my:u64)
+  three:u64 = const() {"value":3}
+  p:u64 = bit.and(mp,three)
+  z3:u64 = const() {"value":0}
+  r:u64 = call(z3,ma,mb,p,mx,my) {"function":"native_linux_minmax_proven_pair_value_v1"}
+  ret(r)
+block convert(ck:u64,cv:u64)
+  cr:u64 = call(ck,cv) {"function":"native_linux_integer_normalize_v1"}
+  ret(cr)
+end
