@@ -12,6 +12,7 @@ TIME64_PREDICATES_PROTECTED_REPLAY ?= $(TIME64_NATIVE_WORK)/predicates-protected
 .PHONY: check-linux-time64-alias-controls qualify-linux-time64-alias verify-linux-time64-alias
 .PHONY: check-linux-time64-predicates-protected-controls qualify-linux-time64-predicates-protected verify-linux-time64-predicates-protected
 .PHONY: test-linux-time64-jiffies-source test-linux-time64-ktime-source test-linux-time64-ktime_scalars-source
+.PHONY: test-linux-time64-kstrtoull-source
 
 define time64_alias_logged
 	@set -eu; umask 077; \
@@ -186,6 +187,9 @@ test-linux-time64-units_to_jiffies_hz-source:
 
 test-linux-time64-jiffies_clock_hz-source:
 	$(call time64_alias_logged,jiffies-clock-hz-source,tools/run_linux_ktime_leaf_checks.py --component jiffies_clock_hz --output "$(TIME64_NATIVE_WORK)/jiffies-clock-hz-source")
+
+test-linux-time64-kstrtoull-source:
+	$(call time64_alias_logged,kstrtoull-source,tools/run_linux_ktime_leaf_checks.py --component kstrtoull --output "$(TIME64_NATIVE_WORK)/kstrtoull-source")
 
 build-linux-time64-native:
 	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/linux_time64_native.py build --component "$(TIME64_NATIVE_COMPONENT)" --core-compiler "$(TIME64_NATIVE_CORE_COMPILER)" --disjoint-compiler-dir "$(TIME64_NATIVE_DISJOINT_DIR)" --output "$(TIME64_NATIVE_WORK)/$(TIME64_NATIVE_COMPONENT)-build"

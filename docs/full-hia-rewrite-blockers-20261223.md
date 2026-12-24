@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Shared unsigned conversion registration: 232 source controls
+
+The bounded HIA `kstrtoull` leaf is registered as shared ordinary component 23. The original campaign passed all 232 controls in 244.587 seconds with 387 unchanged source inputs and 49 actual project modules. Its 50-path execution allowlist is separate from the observed module count. The prior 214 controls remain as 210 whole bodies and four complete-parent restorations; 18 controls inspect the current integration.
+
+Five shared files, the frozen candidate guide and seven fixtures are published with complete inverses. The 50,808 new rows are synthetic; this stage adds no native calls. The separate launcher14 remains unexecuted. Both original jobs retain all 13 durable files, including SOURCE's empty stdin. Fourteen new JSONL files totaling 1,164,899,434 bytes remain at their recorded source locations and need full transfer.
+
+The earlier unsigned host's 72,492,888 raw bytes were already archived in commit `841c9ab7a723f748d37165d139740b8c57b6b5eb`; its original SAVED MCP start gap and auxiliary artifact transfer remain distinct. The candidate guide keeps its creation-time bytes, while [this actual summary](../validation/native-linux-kstrtoull-shared-integration-20261223/source-r1/summary.json) records current results. [Root review](../validation/native-linux-kstrtoull-shared-integration-20261223/source-r1/root-review.json) and [row map](../validation/native-linux-kstrtoull-shared-integration-20261223/source-r1/rowmap.json) bind the original records.
+
+A separate review identified permissive scalar-argument record equality (`False == 0` and `0.0 == 0`) in the inherited observer. Strict type validation and rejection witnesses are being developed separately; this result does not close that reader issue. The full Linux inventory, 659 family obligations, 422 syscall rows and 17 whole-system gates retain their prior status.
+
 ## HIA software bit count: four exports, 16 source controls passed
 
 The HIA implementation now includes software bit counts for widths 8, 16, 32 and 64, bound to 14 Linux source files and 23 author pins. The original source suite passed all 16 methods over 79,700 corpus inputs, including the complete 8-bit and 16-bit domains, 96 fixed facts, 24 scoped semantic mutants, 18 parser refusals and 2,107 property observations. All 32 declared input files retained their full bytes and modes; five project modules were measured.
