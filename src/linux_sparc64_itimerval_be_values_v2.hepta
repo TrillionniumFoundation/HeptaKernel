@@ -1,0 +1,343 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_itimerval_sparc64_be_get_lp64_v2,native_linux_itimerval_sparc64_be_put_lp64_v2,native_linux_itimerval_sparc64_be_get_compat32_v2,native_linux_itimerval_sparc64_be_put_compat32_v2)
+fn native_linux_itimerval_sparc64_be_get_lp64_v2(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":32}
+  so:usize = const() {"value":32}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid validate_value(input,output) invalid()
+block validate_value(vi:readbuf,vo:mutbuf)
+  secpos:u64 = const() {"value":16}
+  usecpos:u64 = const() {"value":24}
+  sw:u64 = const() {"value":8}
+  uw:u64 = const() {"value":4}
+  sec:u64 = call(vi,secpos,sw) {"function":"iv_read"}
+  usec:u64 = call(vi,usecpos,uw) {"function":"iv_read"}
+  sc:u64 = const() {"value":9223372036854775807}
+  uc:u64 = const() {"value":1000000}
+  spos:bool = compare.le(sec,sc)
+  uok:bool = compare.lt(usec,uc)
+  vok:bool = bool.and(spos,uok)
+  branch vok validate_interval(vi,vo) invalid()
+block validate_interval(ii:readbuf,io:mutbuf)
+  isecpos:u64 = const() {"value":0}
+  iusecpos:u64 = const() {"value":8}
+  isw:u64 = const() {"value":8}
+  iuw:u64 = const() {"value":4}
+  isec:u64 = call(ii,isecpos,isw) {"function":"iv_read"}
+  iusec:u64 = call(ii,iusecpos,iuw) {"function":"iv_read"}
+  isc:u64 = const() {"value":9223372036854775807}
+  iuc:u64 = const() {"value":1000000}
+  ispos:bool = compare.le(isec,isc)
+  iuok:bool = compare.lt(iusec,iuc)
+  iok2:bool = bool.and(ispos,iuok)
+  branch iok2 project(ii,io) invalid()
+block project(pi:readbuf,po:mutbuf)
+  i0:u64 = const() {"value":0}
+  iw0:u64 = const() {"value":8}
+  x0:u64 = call(pi,i0,iw0) {"function":"iv_read"}
+  o0:u64 = const() {"value":0}
+  ow0:u64 = const() {"value":8}
+  i1:u64 = const() {"value":8}
+  iw1:u64 = const() {"value":4}
+  x1:u64 = call(pi,i1,iw1) {"function":"iv_read"}
+  mult1:u64 = const() {"value":1000}
+  v1:u64 = int.mul.wrap(x1,mult1)
+  o1:u64 = const() {"value":8}
+  ow1:u64 = const() {"value":8}
+  i2:u64 = const() {"value":16}
+  iw2:u64 = const() {"value":8}
+  x2:u64 = call(pi,i2,iw2) {"function":"iv_read"}
+  o2:u64 = const() {"value":16}
+  ow2:u64 = const() {"value":8}
+  i3:u64 = const() {"value":24}
+  iw3:u64 = const() {"value":4}
+  x3:u64 = call(pi,i3,iw3) {"function":"iv_read"}
+  mult3:u64 = const() {"value":1000}
+  v3:u64 = int.mul.wrap(x3,mult3)
+  o3:u64 = const() {"value":24}
+  ow3:u64 = const() {"value":8}
+  q0:u32 = call(po,o0,x0,ow0) {"function":"iv_write"}
+  q1:u32 = call(po,o1,v1,ow1) {"function":"iv_write"}
+  q2:u32 = call(po,o2,x2,ow2) {"function":"iv_write"}
+  q3:u32 = call(po,o3,v3,ow3) {"function":"iv_write"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_itimerval_sparc64_be_put_lp64_v2(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":32}
+  so:usize = const() {"value":32}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  i0:u64 = const() {"value":0}
+  iw0:u64 = const() {"value":8}
+  x0:u64 = call(pi,i0,iw0) {"function":"iv_read"}
+  o0:u64 = const() {"value":0}
+  ow0:u64 = const() {"value":8}
+  i1:u64 = const() {"value":8}
+  iw1:u64 = const() {"value":8}
+  x1:u64 = call(pi,i1,iw1) {"function":"iv_read"}
+  v1:u64 = call(x1) {"function":"iv_signed_div1000"}
+  o1:u64 = const() {"value":8}
+  ow1:u64 = const() {"value":4}
+  i2:u64 = const() {"value":16}
+  iw2:u64 = const() {"value":8}
+  x2:u64 = call(pi,i2,iw2) {"function":"iv_read"}
+  o2:u64 = const() {"value":16}
+  ow2:u64 = const() {"value":8}
+  i3:u64 = const() {"value":24}
+  iw3:u64 = const() {"value":8}
+  x3:u64 = call(pi,i3,iw3) {"function":"iv_read"}
+  v3:u64 = call(x3) {"function":"iv_signed_div1000"}
+  o3:u64 = const() {"value":24}
+  ow3:u64 = const() {"value":4}
+  q0:u32 = call(po,o0,x0,ow0) {"function":"iv_write"}
+  q1:u32 = call(po,o1,v1,ow1) {"function":"iv_write"}
+  q2:u32 = call(po,o2,x2,ow2) {"function":"iv_write"}
+  q3:u32 = call(po,o3,v3,ow3) {"function":"iv_write"}
+  zero:u64 = const() {"value":0}
+  p0:u64 = const() {"value":12}
+  p1:u64 = const() {"value":28}
+  pw:u64 = const() {"value":4}
+  z0:u32 = call(po,p0,zero,pw) {"function":"iv_write"}
+  z1:u32 = call(po,p1,zero,pw) {"function":"iv_write"}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_itimerval_sparc64_be_get_compat32_v2(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":16}
+  so:usize = const() {"value":32}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid validate_value(input,output) invalid()
+block validate_value(vi:readbuf,vo:mutbuf)
+  secpos:u64 = const() {"value":8}
+  usecpos:u64 = const() {"value":12}
+  sw:u64 = const() {"value":4}
+  uw:u64 = const() {"value":4}
+  sec:u64 = call(vi,secpos,sw) {"function":"iv_read"}
+  usec:u64 = call(vi,usecpos,uw) {"function":"iv_read"}
+  sc:u64 = const() {"value":2147483647}
+  uc:u64 = const() {"value":1000000}
+  spos:bool = compare.le(sec,sc)
+  uok:bool = compare.lt(usec,uc)
+  vok:bool = bool.and(spos,uok)
+  branch vok validate_interval(vi,vo) invalid()
+block validate_interval(ii:readbuf,io:mutbuf)
+  isecpos:u64 = const() {"value":0}
+  iusecpos:u64 = const() {"value":4}
+  isw:u64 = const() {"value":4}
+  iuw:u64 = const() {"value":4}
+  isec:u64 = call(ii,isecpos,isw) {"function":"iv_read"}
+  iusec:u64 = call(ii,iusecpos,iuw) {"function":"iv_read"}
+  isc:u64 = const() {"value":2147483647}
+  iuc:u64 = const() {"value":1000000}
+  ispos:bool = compare.le(isec,isc)
+  iuok:bool = compare.lt(iusec,iuc)
+  iok2:bool = bool.and(ispos,iuok)
+  branch iok2 project(ii,io) invalid()
+block project(pi:readbuf,po:mutbuf)
+  i0:u64 = const() {"value":0}
+  iw0:u64 = const() {"value":4}
+  x0:u64 = call(pi,i0,iw0) {"function":"iv_read"}
+  o0:u64 = const() {"value":0}
+  ow0:u64 = const() {"value":8}
+  i1:u64 = const() {"value":4}
+  iw1:u64 = const() {"value":4}
+  x1:u64 = call(pi,i1,iw1) {"function":"iv_read"}
+  mult1:u64 = const() {"value":1000}
+  v1:u64 = int.mul.wrap(x1,mult1)
+  o1:u64 = const() {"value":8}
+  ow1:u64 = const() {"value":8}
+  i2:u64 = const() {"value":8}
+  iw2:u64 = const() {"value":4}
+  x2:u64 = call(pi,i2,iw2) {"function":"iv_read"}
+  o2:u64 = const() {"value":16}
+  ow2:u64 = const() {"value":8}
+  i3:u64 = const() {"value":12}
+  iw3:u64 = const() {"value":4}
+  x3:u64 = call(pi,i3,iw3) {"function":"iv_read"}
+  mult3:u64 = const() {"value":1000}
+  v3:u64 = int.mul.wrap(x3,mult3)
+  o3:u64 = const() {"value":24}
+  ow3:u64 = const() {"value":8}
+  q0:u32 = call(po,o0,x0,ow0) {"function":"iv_write"}
+  q1:u32 = call(po,o1,v1,ow1) {"function":"iv_write"}
+  q2:u32 = call(po,o2,x2,ow2) {"function":"iv_write"}
+  q3:u32 = call(po,o3,v3,ow3) {"function":"iv_write"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn native_linux_itimerval_sparc64_be_put_compat32_v2(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":32}
+  so:usize = const() {"value":16}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid project(input,output) invalid()
+block project(pi:readbuf,po:mutbuf)
+  i0:u64 = const() {"value":0}
+  iw0:u64 = const() {"value":8}
+  x0:u64 = call(pi,i0,iw0) {"function":"iv_read"}
+  o0:u64 = const() {"value":0}
+  ow0:u64 = const() {"value":4}
+  i1:u64 = const() {"value":8}
+  iw1:u64 = const() {"value":8}
+  x1:u64 = call(pi,i1,iw1) {"function":"iv_read"}
+  v1:u64 = call(x1) {"function":"iv_signed_div1000"}
+  o1:u64 = const() {"value":4}
+  ow1:u64 = const() {"value":4}
+  i2:u64 = const() {"value":16}
+  iw2:u64 = const() {"value":8}
+  x2:u64 = call(pi,i2,iw2) {"function":"iv_read"}
+  o2:u64 = const() {"value":8}
+  ow2:u64 = const() {"value":4}
+  i3:u64 = const() {"value":24}
+  iw3:u64 = const() {"value":8}
+  x3:u64 = call(pi,i3,iw3) {"function":"iv_read"}
+  v3:u64 = call(x3) {"function":"iv_signed_div1000"}
+  o3:u64 = const() {"value":12}
+  ow3:u64 = const() {"value":4}
+  q0:u32 = call(po,o0,x0,ow0) {"function":"iv_write"}
+  q1:u32 = call(po,o1,v1,ow1) {"function":"iv_write"}
+  q2:u32 = call(po,o2,x2,ow2) {"function":"iv_write"}
+  q3:u32 = call(po,o3,v3,ow3) {"function":"iv_write"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn iv_signed_div1000(x:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  neg:bool = compare.ge(x,sign)
+  branch neg negative(x) positive(x)
+block negative(nx:u64)
+  nz:u64 = const() {"value":0}
+  mag:u64 = int.sub.wrap(nz,nx)
+  nd:u64 = const() {"value":1000}
+  nq:u64 = call(mag,nd) {"function":"iv_div"}
+  result:u64 = int.sub.wrap(nz,nq)
+  ret(result)
+block positive(px:u64)
+  pd:u64 = const() {"value":1000}
+  pq:u64 = call(px,pd) {"function":"iv_div"}
+  ret(pq)
+end
+fn iv_div(x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,d:u64)
+  width:u64 = const() {"value":64}
+  first:u64 = const() {"value":0}
+  jump loop(x,d,width,first,first)
+block loop(lx:u64,ld:u64,ln:u64,lr:u64,lq:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(ln,zero)
+  branch more step(lx,ld,ln,lr,lq) done(lq)
+block step(sx:u64,sd:u64,sn:u64,sr:u64,sq:u64)
+  one:u64 = const() {"value":1}
+  index:u64 = int.sub.wrap(sn,one)
+  shifted:u64 = int.shr.checked(sx,index)
+  bit:u64 = bit.and(shifted,one)
+  double:u64 = int.shl.checked(sr,one)
+  rem:u64 = bit.or(double,bit)
+  enough:bool = compare.ge(rem,sd)
+  branch enough subtract(sx,sd,index,rem,sq) keep(sx,sd,index,rem,sq)
+block subtract(ax:u64,ad:u64,ai:u64,ar:u64,aq:u64)
+  rr:u64 = int.sub.wrap(ar,ad)
+  aone:u64 = const() {"value":1}
+  qbit:u64 = int.shl.checked(aone,ai)
+  qq:u64 = bit.or(aq,qbit)
+  jump loop(ax,ad,ai,rr,qq)
+block keep(kx:u64,kd:u64,ki:u64,kr:u64,kq:u64)
+  jump loop(kx,kd,ki,kr,kq)
+block done(q:u64)
+  ret(q)
+end
+fn iv_sign32(x:u64) -> (u64) effects() entry(start)
+block start(x:u64)
+  sign:u64 = const() {"value":2147483648}
+  neg:bool = compare.ge(x,sign)
+  branch neg extend(x) finite(x)
+block extend(e:u64)
+  high:u64 = const() {"value":18446744069414584320}
+  v:u64 = bit.or(e,high)
+  ret(v)
+block finite(f:u64)
+  ret(f)
+end
+fn iv_read(input:readbuf,offset:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64,count:u64)
+  first:u64 = const() {"value":0}
+  jump loop(input,offset,count,first,first)
+block loop(li:readbuf,lo:u64,lc:u64,ln:u64,lv:u64)
+  more:bool = compare.lt(ln,lc)
+  branch more read_byte(li,lo,lc,ln,lv) done(lv)
+block read_byte(bi:readbuf,bo:u64,bc:u64,bn:u64,bv:u64)
+  pos:u64 = int.add.wrap(bo,bn)
+  address:usize = int.cast(pos) {"mode":"wrap"}
+  octet:u8 = buffer.load(bi,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  be_one:u64 = const() {"value":1}
+  be_last:u64 = int.sub.wrap(bc,be_one)
+  be_index:u64 = int.sub.wrap(be_last,bn)
+  shift:u64 = int.mul.wrap(be_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(bv,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(bn,one)
+  jump loop(bi,bo,bc,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn iv_write(output:mutbuf,offset:u64,value:u64,count:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64,count:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,count,first)
+block loop(lo:mutbuf,lf:u64,lv:u64,lc:u64,ln:u64)
+  more:bool = compare.lt(ln,lc)
+  branch more write_byte(lo,lf,lv,lc,ln) done()
+block write_byte(bo:mutbuf,bf:u64,bv:u64,bc:u64,bn:u64)
+  pos:u64 = int.add.wrap(bf,bn)
+  address:usize = int.cast(pos) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  be_one:u64 = const() {"value":1}
+  be_last:u64 = int.sub.wrap(bc,be_one)
+  be_index:u64 = int.sub.wrap(be_last,bn)
+  shift:u64 = int.mul.wrap(be_index,bits)
+  shifted:u64 = int.shr.checked(bv,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(bo,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(bn,one)
+  jump loop(bo,bf,bv,bc,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
