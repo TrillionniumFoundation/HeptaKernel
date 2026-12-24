@@ -1,0 +1,47 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_modnn_fold_values_v1)
+fn native_linux_sched_supplied_modnn_fold_values_v1(value:i64,mm:u64,nn:u64) -> (i64) effects(trap) entry(start)
+block start(value:i64,mm:u64,nn:u64)
+  min32:i64 = const() {"value":-2147483648}
+  max32:i64 = const() {"value":2147483647}
+  one:u64 = const() {"value":1}
+  thirty:u64 = const() {"value":30}
+  xlo:bool = compare.ge(value,min32)
+  xhi:bool = compare.le(value,max32)
+  mlo:bool = compare.ge(mm,one)
+  mhi:bool = compare.le(mm,thirty)
+  a:bool = bool.and(xlo,xhi)
+  b:bool = bool.and(mlo,mhi)
+  valid:bool = bool.and(a,b)
+  branch valid validate_nn(value,mm,nn) invalid()
+block validate_nn(v:i64,m:u64,n:u64)
+  one_n:u64 = const() {"value":1}
+  power:u64 = int.shl.checked(one_n,m)
+  expected:u64 = int.sub.wrap(power,one_n)
+  ok:bool = compare.eq(expected,n)
+  branch ok check_negative(v,m,n) invalid()
+block check_negative(x:i64,mn:u64,nnc:u64)
+  zero:i64 = const() {"value":0}
+  negative:bool = compare.lt(x,zero)
+  branch negative preserve(x) enter(x,mn,nnc)
+block preserve(px:i64)
+  ret(px)
+block enter(ex:i64,em:u64,en:u64)
+  raw:u64 = int.cast(ex) {"mode":"wrap"}
+  jump fold(raw,em,en)
+block fold(fx:u64,fm:u64,fnn:u64)
+  again:bool = compare.ge(fx,fnn)
+  branch again reduce(fx,fm,fnn) done(fx)
+block reduce(rx:u64,rm:u64,rn:u64)
+  y:u64 = int.sub.wrap(rx,rn)
+  hi:u64 = int.shr.checked(y,rm)
+  lo:u64 = bit.and(y,rn)
+  z:u64 = int.add.wrap(hi,lo)
+  jump fold(z,rm,rn)
+block done(result:u64)
+  signed:i64 = int.cast(result) {"mode":"wrap"}
+  ret(signed)
+block invalid()
+  fail:i64 = const() {"value":-9223372036854775808}
+  ret(fail)
+end
