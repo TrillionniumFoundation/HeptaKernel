@@ -1,0 +1,197 @@
+{
+  "current_identity": {
+    "bytes": 34219,
+    "git_blob": "380d03d97b2a6c3afb55a5b2e333de1ea936a11e",
+    "mode": 420,
+    "sha256": "fa538179fe779dbeab2c2290f837acaa7ade8e8928ab6fad599dc5cd7c67b143"
+  },
+  "edit_count": 25,
+  "edits": [
+    {
+      "count": 1,
+      "name": "34 original files and13 insertions including one existing donor",
+      "new": "    expected_original = {row[\"path\"]: {k: row[k] for k in FIELDS} for row in payload[\"original_files\"]}\n    require(len(expected_original) == len(payload[\"original_files\"]) == 34, \"exact34 unique original rows\")\n    before = inventory(original)\n    require(before == expected_original, \"complete original source tree\")\n    replacements = {row[\"path\"]: row for row in payload[\"new_files\"] if row[\"path\"] in before}\n    require(not replacements, \"all34 core files are unchanged; no replacement is admitted\")\n    for relative, row in replacements.items():\n        require(row[\"expected_old\"] == before[relative], \"complete replacement preimage\")\n    require(len({row[\"path\"] for row in payload[\"new_files\"]}) == len(payload[\"new_files\"]) == 13,\n            \"exact13 staged insertions:12 new candidates plus1 published donor\")\n    require(len({row[\"path\"] for row in payload[\"review_files\"]}) == len(payload[\"review_files\"]) == 7,\n            \"exact7 unique review rows\")\n",
+      "old": "    expected_original = {row[\"path\"]: {k: row[k] for k in FIELDS} for row in payload[\"original_files\"]}\n    require(len(expected_original) == len(payload[\"original_files\"]) == 32, \"exact32 unique original rows\")\n    before = inventory(original)\n    require(before == expected_original, \"complete original source tree\")\n    replacements = {row[\"path\"]: row for row in payload[\"new_files\"] if row[\"path\"] in before}\n    require(not replacements, \"all32 core files are unchanged; no replacement is admitted\")\n    for relative, row in replacements.items():\n        require(row[\"expected_old\"] == before[relative], \"complete replacement preimage\")\n    require(len({row[\"path\"] for row in payload[\"new_files\"]}) == len(payload[\"new_files\"]) == 12,\n            \"exact12 unique new source rows\")\n    require(len({row[\"path\"] for row in payload[\"review_files\"]}) == len(payload[\"review_files\"]) == 7,\n            \"exact7 unique review rows\")\n",
+      "position": 5341
+    },
+    {
+      "count": 1,
+      "name": "fresh preparation-r1 output",
+      "new": "    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r1\"",
+      "old": "    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r3\"",
+      "position": 6823
+    },
+    {
+      "count": 1,
+      "name": "exact47 complete staged union preserving original34",
+      "new": "    staged = inventory(root)\n    require(len(staged) == 47 and set(staged) == set(before) | {row[\"path\"] for row in new_rows},\n            \"exact47 staged tree\")\n    require(all(staged[p] == pin for p, pin in before.items()),\n            \"all34 original bytes and modes retained\")\n    require(not replacements, \"zero fresh-target replacements\")\n",
+      "old": "    staged = inventory(root)\n    require(len(staged) == 44 and set(staged) == set(before) | {row[\"path\"] for row in new_rows},\n            \"exact44 staged tree\")\n    require(all(staged[p] == pin for p, pin in before.items()),\n            \"all32 original bytes and modes retained\")\n    require(not replacements, \"zero fresh-target replacements\")\n",
+      "position": 8252
+    },
+    {
+      "count": 1,
+      "name": "new module and full original34/fixture7/pin25 declarations",
+      "new": "    test_path = \"tests/test_linux_int_sqrt_native_cases.py\"\n    pending, closure = [test_path], set()\n    while pending:\n        path = pending.pop()\n        if path not in closure:\n            closure.add(path)\n            pending.extend(edges[path])\n    modules = {Path(p).stem: p for p in sorted(closure)}\n    require(set(modules) == {\"test_linux_int_sqrt_native_cases\",\n            \"linux_int_sqrt_native_cases\",\n            \"linux_int_sqrt_v1_cases\",\n            \"linux_int_sqrt_v1_reference\"}, \"exact four functional modules\")\n    require(len(trees) == 7, \"exact seven source ASTs; only four functional modules\")\n    cls = [n for n in trees[test_path].body if isinstance(n, ast.ClassDef) and\n           n.name == \"IntSqrtNativeAdapterTests\"]\n    require(len(cls) == 1, \"one control class\")\n    methods = [n.name for n in cls[0].body if isinstance(n, ast.FunctionDef) and n.name.startswith(\"test_\")]\n    require(len(methods) == len(set(methods)) == 16, \"sixteen distinct scalar adapter data/ABI controls\")\n    frozen = literal(trees[test_path], \"SOURCE_PINS\")\n    fixture_pins = literal(trees[test_path], \"FIXTURE_PINS\")\n    declared = literal(trees[test_path], \"ALL_INPUT_PATHS\")\n    author_path = \"tools/author_linux_int_sqrt_v1.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    adapter_path = \"tests/linux_int_sqrt_native_cases.py\"\n    adapter_pins = literal(trees[adapter_path], \"AUTHOR_DATA_PINS\")\n    require(type(frozen) is dict and frozen == before and len(frozen) == 34,\n            \"exact complete original34 data identity mapping\")\n    require(type(fixture_pins) is dict and len(fixture_pins) == 7,\n            \"seven whole parent/private/donor data fixtures\")\n    require(type(declared) is list and len(declared) == len(set(declared)) == 47\n            and set(declared) == set(staged), \"exact47 source-control declaration\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 25 and adapter_pins == pins,\n            \"complete identical25 author/adapter data pins\")\n",
+      "old": "    test_path = \"tests/test_linux_hweight_native_cases.py\"\n    pending, closure = [test_path], set()\n    while pending:\n        path = pending.pop()\n        if path not in closure:\n            closure.add(path)\n            pending.extend(edges[path])\n    modules = {Path(p).stem: p for p in sorted(closure)}\n    require(set(modules) == {\"test_linux_hweight_native_cases\",\n            \"linux_hweight_native_cases\",\n            \"linux_hweight_v1_cases\",\n            \"linux_hweight_v1_reference\"}, \"exact four functional modules\")\n    require(len(trees) == 7, \"exact seven source ASTs; only four functional modules\")\n    cls = [n for n in trees[test_path].body if isinstance(n, ast.ClassDef) and\n           n.name == \"HweightNativeAdapterTests\"]\n    require(len(cls) == 1, \"one control class\")\n    methods = [n.name for n in cls[0].body if isinstance(n, ast.FunctionDef) and n.name.startswith(\"test_\")]\n    require(len(methods) == len(set(methods)) == 16, \"sixteen distinct scalar adapter data/ABI controls\")\n    frozen = literal(trees[test_path], \"SOURCE_PINS\")\n    fixture_pins = literal(trees[test_path], \"FIXTURE_PINS\")\n    declared = literal(trees[test_path], \"ALL_INPUT_PATHS\")\n    author_path = \"tools/author_linux_hweight_v1.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    adapter_path = \"tests/linux_hweight_native_cases.py\"\n    adapter_pins = literal(trees[adapter_path], \"AUTHOR_DATA_PINS\")\n    require(type(frozen) is dict and frozen == before and len(frozen) == 32,\n            \"exact complete original32 data identity mapping\")\n    require(type(fixture_pins) is dict and len(fixture_pins) == 6,\n            \"six whole parent/private data fixtures\")\n    require(type(declared) is list and len(declared) == len(set(declared)) == 44\n            and set(declared) == set(staged), \"exact44 source-control declaration\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 23 and adapter_pins == pins,\n            \"complete identical23 author/adapter data pins\")\n",
+      "position": 9744
+    },
+    {
+      "count": 1,
+      "name": "complete47 functional reads and new inverse fixture prefix",
+      "new": "    functional = set(declared)\n    require(functional == set(staged), \"all47 functional reads include full snapshot/doc/proof controls\")\n    fixture = \"tests/fixtures/linux_int_sqrt_native_adapter/\"\n    adapter_parent = stable(root / (fixture + \"adapter-parent.py.txt\"))[0].decode()\n    adapter_text = stable(root / adapter_path)[0].decode()\n    adapter_proof = json.loads(stable(root / (fixture + \"adapter-whole-inverse.json\"))[0])\n    adapter_positions = apply_inverse(adapter_parent, adapter_text, adapter_proof)\n    pin_reader_parent = stable(root / (fixture + \"pin-reader-parent.py.txt\"))[0].decode()\n",
+      "old": "    functional = set(declared)\n    require(functional == set(staged), \"all44 functional reads include full snapshot/doc/proof controls\")\n    fixture = \"tests/fixtures/linux_hweight_native_adapter/\"\n    adapter_parent = stable(root / (fixture + \"adapter-parent.py.txt\"))[0].decode()\n    adapter_text = stable(root / adapter_path)[0].decode()\n    adapter_proof = json.loads(stable(root / (fixture + \"adapter-whole-inverse.json\"))[0])\n    adapter_positions = apply_inverse(adapter_parent, adapter_text, adapter_proof)\n    pin_reader_parent = stable(root / (fixture + \"pin-reader-parent.py.txt\"))[0].decode()\n",
+      "position": 12087
+    },
+    {
+      "count": 1,
+      "name": "exact17 torvalds Linux lock rows and original square-root source ABI",
+      "new": "    lock_path = \"compatibility/native-linux-int-sqrt-v1-linux-source-lock.json\"\n    lock_raw = stable(root / lock_path)[0]\n    lock = json.loads(lock_raw)\n    abi = json.loads(stable(root / \"compatibility/native-linux-int-sqrt-v1-abi.json\")[0])\n    require(lock[\"commit\"] == abi[\"linux_reference\"][\"commit\"] ==\n            literal(trees[author_path], \"LINUX_COMMIT\") ==\n            \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\", \"fixed Linux commit\")\n    require(abi[\"linux_reference\"][\"lock\"] == lock_path, \"exact Linux discovery lock\")\n    require(type(lock[\"files\"]) is list and len(lock[\"files\"]) == 17,\n            \"seventeen explicit Linux source-lock rows\")\n    author_by_path = {row[\"path\"]: row for row in pins}\n    for row in lock[\"files\"]:\n        require(row[\"local_path\"] == row[\"path\"] and row[\"repository\"] == \"torvalds/linux\"\n                and row[\"commit\"] == lock[\"commit\"], \"explicit Linux local-path identity\")\n        require({k: row[k] for k in FIELDS} ==\n                {k: author_by_path[row[\"local_path\"]][k] for k in FIELDS},\n                \"full Linux row equals original author pin\")\n",
+      "old": "    lock_path = \"compatibility/native-linux-hweight-v1-linux-source-lock.json\"\n    lock_raw = stable(root / lock_path)[0]\n    lock = json.loads(lock_raw)\n    abi = json.loads(stable(root / \"compatibility/native-linux-hweight-v1-abi.json\")[0])\n    require(lock[\"commit\"] == abi[\"linux_reference\"][\"commit\"] ==\n            literal(trees[author_path], \"LINUX_COMMIT\") ==\n            \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\", \"fixed Linux commit\")\n    require(abi[\"linux_reference\"][\"lock\"] == lock_path, \"exact Linux discovery lock\")\n    require(type(lock[\"files\"]) is list and len(lock[\"files\"]) == 14,\n            \"fourteen explicit Linux source-lock rows\")\n    author_by_path = {row[\"path\"]: row for row in pins}\n    for row in lock[\"files\"]:\n        require(row[\"local_path\"] == row[\"path\"] and row[\"repository\"] == \"gregkh/linux\"\n                and row[\"commit\"] == lock[\"commit\"], \"explicit Linux local-path identity\")\n        require({k: row[k] for k in FIELDS} ==\n                {k: author_by_path[row[\"local_path\"]][k] for k in FIELDS},\n                \"full Linux row equals original author pin\")\n",
+      "position": 12693
+    },
+    {
+      "count": 1,
+      "name": "two original raw-u64 effect8 contracts672 and15362 single-offset rows",
+      "new": "    source_raw = stable(root / \"src/linux_int_sqrt_v1.hepta\")[0]\n    require({k: identity(source_raw, 0o644)[k] for k in (\"bytes\", \"sha256\", \"git_blob\")} ==\n            abi[\"source_identity\"], \"complete immutable source/ABI identity\")\n    names = [\"native_linux_int_sqrt\" + str(width) + \"_v1\" for width in (32, 64)]\n    require(abi[\"profile\"] == \"hepta.hia.program.disjoint.v1\" and abi[\"imports\"] == []\n            and abi[\"import_count\"] == abi[\"buffers\"] == abi[\"state\"] == 0,\n            \"original scalar Disjoint/no-memory/import contract\")\n    require([row[\"name\"] for row in abi[\"exports\"]] == names and\n            abi[\"export_count\"] == abi[\"record_count_expected\"] == 2 and\n            abi[\"metadata_bytes_expected\"] == 32 + 320 * 2 == 672 and\n            abi[\"relocations_expected\"] == 0, \"exact two scalar records/metadata\")\n    for row in abi[\"exports\"]:\n        require(row[\"parameter_codes\"] == [1] and row[\"result\"] == \"u64\" and\n                row[\"result_code\"] == row[\"scalar_register_words\"] == row[\"metadata_contract\"] == 1\n                and row[\"effect_mask\"] == 8, \"fixed raw-u64 square-root/trap-effect signature\")\n    require(literal(trees[adapter_path], \"PLANNED_ALIGNMENTS\") == (0,) and\n            literal(trees[adapter_path], \"EXPECTED_TOTAL\") == 15362,\n            \"single scalar pass over complete original corpus\")\n",
+      "old": "    source_raw = stable(root / \"src/linux_hweight_v1.hepta\")[0]\n    require({k: identity(source_raw, 0o644)[k] for k in (\"bytes\", \"sha256\", \"git_blob\")} ==\n            abi[\"source_identity\"], \"complete immutable source/ABI identity\")\n    names = [\"native_linux_hweight\" + str(width) + \"_v1\" for width in (8, 16, 32, 64)]\n    require(abi[\"profile\"] == \"hepta.hia.program.disjoint.v1\" and abi[\"imports\"] == []\n            and abi[\"import_count\"] == abi[\"buffers\"] == abi[\"state\"] == 0,\n            \"original scalar Disjoint/no-memory/import contract\")\n    require([row[\"name\"] for row in abi[\"exports\"]] == names and\n            abi[\"export_count\"] == abi[\"record_count_expected\"] == 4 and\n            abi[\"metadata_bytes_expected\"] == 32 + 320 * 4 == 1312 and\n            abi[\"relocations_expected\"] == 0, \"exact four scalar records/metadata\")\n    for row in abi[\"exports\"]:\n        require(row[\"parameter_codes\"] == [1] and row[\"result\"] == \"u64\" and\n                row[\"result_code\"] == row[\"scalar_register_words\"] == row[\"metadata_contract\"] == 1\n                and row[\"effect_mask\"] == 8, \"fixed raw-u64 count/trap-effect signature\")\n    require(literal(trees[adapter_path], \"PLANNED_ALIGNMENTS\") == (0,) and\n            literal(trees[adapter_path], \"EXPECTED_TOTAL\") == 79700,\n            \"single scalar pass over complete original corpus\")\n",
+      "position": 13806
+    },
+    {
+      "count": 1,
+      "name": "fixed shared23 private parent, new candidate and existing strict donor",
+      "new": "    require(identity(native_parent.encode(), 0o644)[\"git_blob\"] ==\n            \"5b3cfed0879095ee570e2cafd629322562af6d92\" and\n            identity(native_candidate.encode(), 0o644)[\"git_blob\"] ==\n            \"39279143bfcb764fead6b715b29403c025683360\",\n            \"complete fixed shared23 parent and independent private candidate identities\")\n    require(len(native_proof[\"edits\"]) == 5, \"three private registration/data changes plus strict encoded-argument and roots-list validation\")\n    strict_donor_path = \"tests/fixtures/linux_hweight_native_adapter/native-candidate.py.txt\"\n    strict_donor = stable(root / strict_donor_path)[0].decode()\n    require(identity(strict_donor.encode(), 0o644)[\"git_blob\"] ==\n            \"12bd4bf45aa9c22c8f0d71d792487c415872399d\",\n            \"whole published Hweight R3 strict-validator donor retained as data\")\n",
+      "old": "    require(identity(native_parent.encode(), 0o644)[\"git_blob\"] ==\n            \"3a92f4112a2ae725ddbc33672702a2ad612f4efb\" and\n            identity(native_candidate.encode(), 0o644)[\"git_blob\"] ==\n            \"12bd4bf45aa9c22c8f0d71d792487c415872399d\",\n            \"complete historical private proposal identities, not fresh shared preimage\")\n    require(len(native_proof[\"edits\"]) == 5, \"three private registration/data changes plus strict encoded-argument and roots-list validation\")\n",
+      "position": 15500
+    },
+    {
+      "count": 1,
+      "name": "full current16 controls pin",
+      "new": "    require(controls_identity[\"git_blob\"] == \"c7df99dd4de288ab8d2e8e87703fe8868d5e150b\",",
+      "old": "    require(controls_identity[\"git_blob\"] == \"1d944ce283c8188dc7eaeb99cbe4d4dc490961eb\",",
+      "position": 16784
+    },
+    {
+      "count": 1,
+      "name": "complete actual16-controls auditor parent fixture name",
+      "new": "    auditor_parent = stable(review / \"adapter16-auditor.parent.py.txt\")[0].decode()",
+      "old": "    auditor_parent = stable(review / \"adapter22-auditor.parent.py.txt\")[0].decode()",
+      "position": 17113
+    },
+    {
+      "count": 1,
+      "name": "explicit preservation of eight whole control helpers and three complete methods",
+      "new": "    old_controls_helpers, controls_helpers = functions(controls_parent), functions(controls_current)\n    unchanged_control_helpers = (\"identity\", \"snapshot\", \"literal_constant\", \"whole_definitions\",\n                                 \"inverse\", \"pure_functions\", \"good_observation\", \"write_jsonl\")\n    require(all(old_controls_helpers[name] == controls_helpers[name]\n                for name in unchanged_control_helpers), \"eight entire control helpers unchanged\")\n    unchanged_methods = (\n        \"test_05_invalid_word_tuple_entry_and_output_carriers_are_refused\",\n        \"test_06_original_row_mutations_counts_and_labels_refused\",\n        \"test_08_observer_raw_result_and_scalar_protocol_mutations_rejected\")\n    control_methods = []\n    recording_classes = []\n    for text, class_name in ((controls_parent, \"HweightNativeAdapterTests\"),\n                             (controls_current, \"IntSqrtNativeAdapterTests\")):\n        lines = text.splitlines(keepends=True)\n        body = ast.parse(text).body\n        classes = [node for node in body if isinstance(node, ast.ClassDef) and node.name == class_name]\n        require(len(classes) == 1, \"one complete parent/current control class\")\n        control_methods.append({node.name: \"\".join(lines[node.lineno - 1:node.end_lineno])\n                                for node in classes[0].body if isinstance(node, ast.FunctionDef)})\n        recording = [node for node in body if isinstance(node, ast.ClassDef) and node.name == \"RecordingResult\"]\n        require(len(recording) == 1, \"one complete original RecordingResult\")\n        recording_classes.append(\"\".join(lines[recording[0].lineno - 1:recording[0].end_lineno]))\n    require(all(control_methods[0][name] == control_methods[1][name] for name in unchanged_methods),\n            \"three entire unchanged generic methods retained\")\n    require(recording_classes[0] == recording_classes[1], \"complete original RecordingResult unchanged\")\n",
+      "old": "    old_controls_helpers, controls_helpers = functions(controls_parent), functions(controls_current)\n",
+      "position": 18061
+    },
+    {
+      "count": 1,
+      "name": "strict observer whole body exactly equals the published donor",
+      "new": "            \"only source_paths and strict data validation change;36 entire bodies retained\")\n    require(native_functions_after[\"validate_observation\"] == functions(strict_donor)[\"validate_observation\"],\n            \"complete actual Hweight R3 strict observer reused without a new validator\")\n",
+      "old": "            \"only source_paths and strict data validation change;36 entire bodies retained\")\n",
+      "position": 20497
+    },
+    {
+      "count": 1,
+      "name": "exact adapter9 private5 controls19 auditor4 complete edits",
+      "new": "    require(len(adapter_positions) == 9 and len(native_positions) == 5 and\n            len(controls_positions) == 19 and len(auditor_positions) == 4,\n",
+      "old": "    require(len(adapter_positions) == 6 and len(native_positions) == 5 and\n            len(controls_positions) == 3 and len(auditor_positions) == 7,\n",
+      "position": 23766
+    },
+    {
+      "count": 1,
+      "name": "source20 identity scope and new independent selection",
+      "new": "    selection = {\n        \"schema\": \"heptakernel.int-sqrt-adapter-source-selection.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n        \"repository_context_at_review\": payload[\"repository_context_at_review\"],\n        \"adapter_core_packet\": payload[\"adapter_core_packet\"],\n        \"fixed_private_native_parent\": \"5b3cfed0879095ee570e2cafd629322562af6d92\",\n        \"base\": str(base), \"root\": str(root),\n        \"source_context_commit\": payload[\"source_context_commit\"],\n        \"source_core_packet\": payload[\"source_core_packet\"],\n        \"source20_expected_input_selection\": payload[\"original_selection_git\"],\n        \"original_source_root\": str(original),\n        \"files\": [{\"path\": path, **pin} for path, pin in sorted(staged.items())],\n        \"functional_source_paths\": sorted(functional),\n        \"expected_project_modules\": modules, \"test_methods\": methods,\n        \"stdlib_files\": stdlib_files,\n        \"new_project_imports\": sorted(modules),\n        \"source20_reruns\": 0, \"new_machine_executions\": 0,\n        \"shared_registration\": \"Independent adapter only; no shared source proposal is installed, imported or executed.\"\n    }\n",
+      "old": "    selection = {\n        \"schema\": \"heptakernel.hweight-adapter-source-selection.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n        \"repository_context_at_review\": payload[\"repository_context_at_review\"],\n        \"adapter_core_packet\": payload[\"adapter_core_packet\"],\n        \"historical_private_native_parent\": \"3a92f4112a2ae725ddbc33672702a2ad612f4efb\",\n        \"base\": str(base), \"root\": str(root),\n        \"source_context_commit\": payload[\"source_context_commit\"],\n        \"source_core_packet\": payload[\"source_core_packet\"],\n        \"source16_expected_input_selection\": payload[\"original_selection_git\"],\n        \"original_source_root\": str(original),\n        \"files\": [{\"path\": path, **pin} for path, pin in sorted(staged.items())],\n        \"functional_source_paths\": sorted(functional),\n        \"expected_project_modules\": modules, \"test_methods\": methods,\n        \"stdlib_files\": stdlib_files,\n        \"new_project_imports\": sorted(modules),\n        \"source16_reruns\": 0, \"new_machine_executions\": 0,\n        \"shared_registration\": \"Independent adapter only; no shared source proposal is installed, imported or executed.\"\n    }\n",
+      "position": 24119
+    },
+    {
+      "count": 1,
+      "name": "47-source manifest and independent source-controls-r1 output",
+      "new": "    inputs_id = emit(out / \"inputs.json\", {\n        \"schema\": \"heptakernel.int-sqrt-native-adapter-inputs.v1\",\n        \"root\": str(root), \"files\": staged})\n    expected_inputs_raw, expected_inputs_id = stable(review / \"independent-expected-inputs.json\")\n    require(inputs_id == expected_inputs_id == payload[\"expected_inputs_identity\"] and\n            stable(out / \"inputs.json\")[0] == expected_inputs_raw,\n            \"complete independent47 manifest bytes and identities\")\n    auditor_id = stable(review / \"adapter-source-audit.py\")[1]\n    source_output = base / \"source-controls-r1\"\n",
+      "old": "    inputs_id = emit(out / \"inputs.json\", {\n        \"schema\": \"heptakernel.hweight-native-adapter-inputs.v1\",\n        \"root\": str(root), \"files\": staged})\n    expected_inputs_raw, expected_inputs_id = stable(review / \"independent-expected-inputs.json\")\n    require(inputs_id == expected_inputs_id == payload[\"expected_inputs_identity\"] and\n            stable(out / \"inputs.json\")[0] == expected_inputs_raw,\n            \"complete independent44 manifest bytes and identities\")\n    auditor_id = stable(review / \"adapter-source-audit.py\")[1]\n    source_output = base / \"source-controls-r3\"\n",
+      "position": 25452
+    },
+    {
+      "count": 1,
+      "name": "fresh source16 idempotency key",
+      "new": "        \"idempotency_key\": \"kernel-boot-ci-int-sqrt-native-adapter-16-source-controls-r1\"",
+      "old": "        \"idempotency_key\": \"kernel-boot-ci-hweight-native-adapter-16-source-controls-r3\"",
+      "position": 26766
+    },
+    {
+      "count": 1,
+      "name": "accurate preparation report with source20 retained and explicit helper/method preservation",
+      "new": "    report = {\n        \"schema\": \"heptakernel.int-sqrt-native-adapter-preparation.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n        \"repository_context_at_review\": payload[\"repository_context_at_review\"],\n        \"adapter_core_packet\": payload[\"adapter_core_packet\"],\n        \"fixed_private_native_parent\": \"5b3cfed0879095ee570e2cafd629322562af6d92\",\n        \"status\": \"PREPARED\", \"base\": str(base), \"root\": str(root),\n        \"original_root\": str(original), \"original_before\": before,\n        \"original_after\": after_original, \"original_source_file_count\": len(before),\n        \"source_inputs_before\": staged, \"source_inputs_after\": after_candidate,\n        \"physical_source_count\": len(staged), \"python_ast_count\": len(trees),\n        \"functional_source_paths\": sorted(functional), \"functional_source_count\": len(functional),\n        \"functional_ast_modules\": modules, \"functional_ast_count\": len(modules),\n        \"ast_import_edges\": edges, \"stdlib_import_names\": sorted(stdlib),\n        \"new_files\": new_rows, \"review_files\": review_rows,\n        \"source20_original_tree_unchanged\": True, \"source20_reruns\": 0,\n        \"fresh_candidate_replacements\": sorted(replacements),\n        \"test_methods\": methods, \"source_controls\": 16,\n        \"complete_adapter_inverse_positions\": adapter_positions,\n        \"complete_private_proposal_inverse_positions\": native_positions,\n        \"complete_controls_inverse_positions\": controls_positions,\n        \"complete_auditor_inverse_positions\": auditor_positions,\n        \"complete_preparer_inverse_positions\": preparer_positions,\n        \"independent_controls\": controls_identity,\n        \"independent_controls_parentage\": \"Complete actual Hweight R3 parent restored by19 whole edits;16 integer-square-root adapter methods including3 complete generic methods retained. Original int_sqrt source20 and typed interpreter stay data only.\",\n        \"original_control_helper_names\": sorted(old_controls_helpers),\n        \"new_control_helper_names\": sorted(controls_helpers),\n        \"complete_control_helpers_unchanged\": sorted(name for name in\n            set(old_controls_helpers) & set(controls_helpers)\n            if old_controls_helpers[name] == controls_helpers[name]),\n        \"old_hweight_source_or_adapter_suite_executions\": 0,\n        \"complete_generic_control_methods_unchanged\": list(unchanged_methods),\n        \"complete_RecordingResult_unchanged\": True,\n        \"published_strict_observer_donor\": {\"path\": strict_donor_path, **staged[strict_donor_path]},\n        \"new_candidate_path_count\": 12, \"retained_existing_donor_path_count\": 1,\n        \"new_staged_insertion_count\": len(new_rows),\n        \"complete_adapter_helpers_unchanged\": [\"_checked_pin\"],\n        \"complete_native_functions_unchanged\": sorted(set(native_functions_before) - set(native_changed)),\n        \"complete_GuardedRoot_unchanged\": True,\n        \"pure_native_function_names\": list(pure_native_names),\n        \"pure_static_function_names\": list(pure_static_names),\n        \"complete_Audit_class_unchanged\": True,\n        \"complete_adapter_checked_pin_unchanged\": True,\n        \"private_runner_installed_or_imported\": False,\n        \"author_data_pins\": pins, \"stdlib_files\": stdlib_files,\n        \"selection\": selection_id, \"input_manifest\": inputs_id,\n        \"auditor\": auditor_id, \"exact_source_request\": request_id,\n        \"exact_source_request_state\": \"UNEXECUTED_PENDING_ROOT_REVIEW\",\n        \"execution\": {\"project_imports\": 0, \"model_calls\": 0, \"source_tests\": 0,\n                      \"compiler\": 0, \"decoder\": 0, \"gate\": 0,\n                      \"subject_load\": 0, \"subject_call\": 0, \"guest\": 0}\n    }\n",
+      "old": "    report = {\n        \"schema\": \"heptakernel.hweight-native-adapter-preparation.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n        \"repository_context_at_review\": payload[\"repository_context_at_review\"],\n        \"adapter_core_packet\": payload[\"adapter_core_packet\"],\n        \"historical_private_native_parent\": \"3a92f4112a2ae725ddbc33672702a2ad612f4efb\",\n        \"status\": \"PREPARED\", \"base\": str(base), \"root\": str(root),\n        \"original_root\": str(original), \"original_before\": before,\n        \"original_after\": after_original, \"original_source_file_count\": len(before),\n        \"source_inputs_before\": staged, \"source_inputs_after\": after_candidate,\n        \"physical_source_count\": len(staged), \"python_ast_count\": len(trees),\n        \"functional_source_paths\": sorted(functional), \"functional_source_count\": len(functional),\n        \"functional_ast_modules\": modules, \"functional_ast_count\": len(modules),\n        \"ast_import_edges\": edges, \"stdlib_import_names\": sorted(stdlib),\n        \"new_files\": new_rows, \"review_files\": review_rows,\n        \"source16_original_tree_unchanged\": True, \"source16_reruns\": 0,\n        \"fresh_candidate_replacements\": sorted(replacements),\n        \"test_methods\": methods, \"source_controls\": 16,\n        \"complete_adapter_inverse_positions\": adapter_positions,\n        \"complete_private_proposal_inverse_positions\": native_positions,\n        \"complete_controls_inverse_positions\": controls_positions,\n        \"complete_auditor_inverse_positions\": auditor_positions,\n        \"complete_preparer_inverse_positions\": preparer_positions,\n        \"independent_controls\": controls_identity,\n        \"independent_controls_parentage\": \"Complete order-control parent restored by3 whole edits;16 new scalar-data methods. Original hweight source16 and typed interpreter stay data only.\",\n        \"original_control_helper_names\": sorted(old_controls_helpers),\n        \"new_control_helper_names\": sorted(controls_helpers),\n        \"complete_control_helpers_unchanged\": sorted(name for name in\n            set(old_controls_helpers) & set(controls_helpers)\n            if old_controls_helpers[name] == controls_helpers[name]),\n        \"old_order_control_methods_executed\": 0,\n        \"complete_adapter_helpers_unchanged\": [\"_checked_pin\"],\n        \"complete_native_functions_unchanged\": sorted(set(native_functions_before) - set(native_changed)),\n        \"complete_GuardedRoot_unchanged\": True,\n        \"pure_native_function_names\": list(pure_native_names),\n        \"pure_static_function_names\": list(pure_static_names),\n        \"complete_Audit_class_unchanged\": True,\n        \"complete_adapter_checked_pin_unchanged\": True,\n        \"private_runner_installed_or_imported\": False,\n        \"author_data_pins\": pins, \"stdlib_files\": stdlib_files,\n        \"selection\": selection_id, \"input_manifest\": inputs_id,\n        \"auditor\": auditor_id, \"exact_source_request\": request_id,\n        \"exact_source_request_state\": \"UNEXECUTED_PENDING_ROOT_REVIEW\",\n        \"execution\": {\"project_imports\": 0, \"model_calls\": 0, \"source_tests\": 0,\n                      \"compiler\": 0, \"decoder\": 0, \"gate\": 0,\n                      \"subject_load\": 0, \"subject_call\": 0, \"guest\": 0}\n    }\n",
+      "position": 27494
+    },
+    {
+      "count": 1,
+      "label": "Fresh R2 preparation output inside the new R2 base",
+      "new": "    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r2\"\n",
+      "old": "    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r1\"\n",
+      "position": 6823
+    },
+    {
+      "count": 1,
+      "label": "Bind only the corrected full controls bytes",
+      "new": "    require(controls_identity[\"git_blob\"] == \"725dac531ae32e602edfdc62fa570db273447db5\",\n",
+      "old": "    require(controls_identity[\"git_blob\"] == \"c7df99dd4de288ab8d2e8e87703fe8868d5e150b\",\n",
+      "position": 16784
+    },
+    {
+      "count": 1,
+      "label": "PREP-only AST admission binds all96 fixed rows and the exact helper name",
+      "new": "    control_tree = trees[test_path]\n    # Bind the helper lookup to the complete fixed literal declaration before any SOURCE run.\n    literal_path = \"tests/fixtures/linux_int_sqrt_v1/literals.py.txt\"\n    literal_raw, literal_identity = stable(root / literal_path)\n    literal_tree = ast.parse(literal_raw, filename=str(root / literal_path))\n    literal_rows = literal(literal_tree, \"LITERAL_GOLDENS\")\n    require(type(literal_rows) is tuple and len(literal_rows) == 96,\n            \"exact96 fixed LITERAL_GOLDENS rows\")\n    literal_labels, literal_entry_counts = set(), {name: 0 for name in names}\n    for row in literal_rows:\n        require(type(row) is tuple and len(row) == 4, \"four-field literal tuple\")\n        label, entry, word, expected = row\n        require(type(label) is str and label and label not in literal_labels and\n                type(entry) is str and entry in literal_entry_counts and\n                type(word) is int and 0 <= word < (1 << 64) and\n                type(expected) is int and 0 <= expected < (1 << 32),\n                \"exact literal labels, entries and integer word/result carriers\")\n        literal_labels.add(label)\n        literal_entry_counts[entry] += 1\n    require(all(count == 48 for count in literal_entry_counts.values()),\n            \"two complete48-row literal export groups\")\n    literal_helpers = [node for node in control_tree.body\n                       if isinstance(node, ast.FunctionDef) and node.name == \"literals\"]\n    require(len(literal_helpers) == 1, \"one literal helper\")\n    literal_calls = [node for node in ast.walk(literal_helpers[0])\n                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)\n                     and node.func.id == \"literal_constant\"]\n    require(len(literal_calls) == 1 and len(literal_calls[0].args) == 2 and\n            not literal_calls[0].keywords and\n            isinstance(literal_calls[0].args[0], ast.Name) and\n            literal_calls[0].args[0].id == \"text\" and\n            isinstance(literal_calls[0].args[1], ast.Constant) and\n            type(literal_calls[0].args[1].value) is str and\n            literal_calls[0].args[1].value == \"LITERAL_GOLDENS\",\n            \"control helper requests the exact fixed literal declaration\")\n",
+      "old": "    control_tree = trees[test_path]\n",
+      "position": 21289
+    },
+    {
+      "count": 1,
+      "label": "Complete control derivation is the original19 plus one narrow correction",
+      "new": "            len(controls_positions) == 20 and len(auditor_positions) == 4,\n",
+      "old": "            len(controls_positions) == 19 and len(auditor_positions) == 4,\n",
+      "position": 26059
+    },
+    {
+      "count": 1,
+      "label": "Fresh R2 SOURCE output does not reuse failed R1",
+      "new": "    source_output = base / \"source-controls-r2\"\n",
+      "old": "    source_output = base / \"source-controls-r1\"\n",
+      "position": 28209
+    },
+    {
+      "count": 1,
+      "label": "New stable SOURCE identity for R2 only",
+      "new": "\"idempotency_key\": \"kernel-boot-ci-int-sqrt-native-adapter-16-source-controls-r2\"",
+      "old": "\"idempotency_key\": \"kernel-boot-ci-int-sqrt-native-adapter-16-source-controls-r1\"",
+      "position": 28992
+    },
+    {
+      "count": 1,
+      "label": "Accurate complete controls ancestor count in preparation report",
+      "new": "\"independent_controls_parentage\": \"Complete actual Hweight R3 parent restored by20 whole edits: original19 plus the R2 literal-name correction; all16 R1 method bodies are retained. Original int_sqrt source20 and typed interpreter stay data only.\"",
+      "old": "\"independent_controls_parentage\": \"Complete actual Hweight R3 parent restored by19 whole edits;16 integer-square-root adapter methods including3 complete generic methods retained. Original int_sqrt source20 and typed interpreter stay data only.\"",
+      "position": 31369
+    },
+    {
+      "count": 1,
+      "label": "Report the exact new PREP AST admission without test credit",
+      "new": "        \"test_methods\": methods, \"source_controls\": 16,\n        \"fixed_literal_admission\": {\"path\": literal_path, **literal_identity,\n                                    \"declaration\": \"LITERAL_GOLDENS\", \"rows\": len(literal_rows),\n                                    \"entry_counts\": literal_entry_counts,\n                                    \"helper_lookup_ast_equal\": True, \"project_calls\": 0},\n",
+      "old": "        \"test_methods\": methods, \"source_controls\": 16,\n",
+      "position": 30917
+    }
+  ],
+  "parent_git": "daf6351c5f1625e8b2fd7a11f591e7ce66c652eb",
+  "parent_identity": {
+    "bytes": 28774,
+    "git_blob": "daf6351c5f1625e8b2fd7a11f591e7ce66c652eb",
+    "mode": 420,
+    "sha256": "06c207a5014c51401ba6bf9ddde89d68d1ae35a2ca8c6a95488d1e32ca1daea5"
+  },
+  "schema": "heptakernel.int-sqrt-native-adapter-preparer-whole-inverse.v1",
+  "scope": "Pure JS text derivation; no Python process or project execution. The17 R1 whole edits and all nine helpers are preserved, with eight explicit R2 changes in main binding the exact96 literal AST, corrected controls identity and fresh phase outputs.",
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true
+}

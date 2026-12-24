@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Integer square-root adapter: 16 source controls qualified
+
+The [R2 adapter source qualification](../validation/native-linux-int-sqrt-v1-20261223/native-adapter-source-r2/README.md) records all 16 controls passing against 47 unchanged inputs and four actual project modules. The data path preserves 15,362 scalar observations, 96 literal results, 70 refusal observations, 568 domain observations and 820 repeated vector rows. The root verified all 19 original files, all 13 process durables and the three small JSONL streams; the 2,492,413-byte primary observation stream remains pending full transfer.
+
+The [complete review](../validation/native-linux-int-sqrt-v1-20261223/native-adapter-source-r2/root-final-review.json) retains the original R1 failure and its unchanged inputs. R2 corrects one literal-table lookup and adds exact literal AST admission in preparation; all 16 method bodies are preserved. The private runner is fixture data. Its future 15,362 native calls remain an unexecuted plan, while the original source20 suite and typed interpreter are not rerun by this adapter stage. All whole-system, source-family and syscall statuses remain unchanged.
+
 ## Linux GCD: HIA source checks qualified
 
 The [GCD source increment](../validation/native-linux-gcd-v1-20261223/source-r1/README.md) adds the two supplied-value low32 and full64 HIA profiles and preserves the frozen Linux binary-GCD body and explicit zero behavior. All 35 inputs retain the tested bytes and modes. The actual source suite passed all 20 tests, covering 14,880 corpus observations, 112 literal results, 34 mutant witnesses, 38 parser refusals and 1,468 properties. Its 16,470 admitted calls and 16,464 returns reconcile exactly with four deliberate fuel refusals and two checked-shift refusals.
