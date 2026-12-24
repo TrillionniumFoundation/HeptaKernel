@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ * Diagnostic only: real capture -> existing prefix, declared envelope &
+ * interval classification -> copy-only hypothetical successful insert ->
+ * hypothetical completion gates. Never mutate an actual skb or queue.
+ */
+.section .text,"ax",@progbits
+.global net_ipv6_frag_lifecycle_inspect
+.type net_ipv6_frag_lifecycle_inspect,@function
+net_ipv6_frag_lifecycle_inspect:
+    pushq %rbp
+    pushq %rbx
+    pushq %r12
+    pushq %r13
+    pushq %r14
+    pushq %r15
+    subq $2216,%rsp
+    movq %rdi,%r12
+    movq %rsi,%r13
+    movq %rdx,%r14
+    movq %rcx,%r15
+    movq %r8,%rbp
+    movq %r9,%rbx
+    cmpq $112,%r15
+    jb 9f
+    cmpq $72,%rbx
+    jb 9f
+    cmpq $200,%rbx
+    ja 9f
+    cmpb $1,60(%rbp)
+    ja 9f
+    movq %rsp,%rdi
+    movl $2048,%ecx
+    movb $0xa5,%al
+    rep stosb
+    movq %r12,%rdi
+    movq %r13,%rsi
+    movq %rsp,%rdx
+    movl $2048,%ecx
+    leaq 61(%rbp),%r8
+    movl $6,%r9d
+    call net_ipv6_frag_rcv_prefix_inspect
+    movl %eax,2144(%rsp)
+    movq %rsp,%rsi
+    movq %r14,%rdi
+    movl $20,%ecx
+    rep movsb
+    movl 2144(%rsp),%eax
+    testl %eax,%eax
+    jne 8f
+    movq %rsp,%rdi
+    movl $2048,%ecx
+    movb $0xa5,%al
+    rep stosb
+    movq %r12,%rdi
+    movq %r13,%rsi
+    movq %rsp,%rdx
+    movl $2048,%ecx
+    leaq 67(%rbp),%r8
+    leaq -67(%rbx),%r9
+    call net_frag_interval_inspect
+    movl %eax,2144(%rsp)
+    movq %rsp,%rsi
+    leaq 20(%r14),%rdi
+    movl $32,%ecx
+    rep movsb
+    movl 2144(%rsp),%eax
+    testl %eax,%eax
+    jne 8f
+    movl $0,%eax
+    cmpb $1,14(%rbp)
+    jne 1f
+    movl 36(%rbp),%eax
+1:
+    movl %eax,2048(%rsp)
+    movb 11(%rbp),%al
+    movb %al,2052(%rsp)
+    movq %r12,%rdi
+    movq %r13,%rsi
+    movq %rsp,%rdx
+    movl $2048,%ecx
+    leaq 2048(%rsp),%r8
+    movl $5,%r9d
+    call net_ipv6_frag_key_ecn_inspect
+    testl %eax,%eax
+    jne 7f
+    /* Key stage's actual contribution and prior interval's derived range.
+     * Build a separate copied fixture, never update the caller's state. */
+    movq %rbp,%rsi
+    leaq 2064(%rsp),%rdi
+    movl $60,%ecx
+    rep movsb
+    movl 20(%r14),%eax
+    movl %eax,2064(%rsp)
+    movl 24(%r14),%ecx
+    subl %eax,%ecx
+    movl %ecx,2084(%rsp)
+    movzwl 18(%r12),%eax
+    rolw $8,%ax
+    addl $40,%eax
+    subl %ecx,%eax
+    negl %eax
+    movl %eax,2080(%rsp)
+    movl 28(%r14),%eax
+    movl %eax,2092(%rsp)
+    movb 32(%r14),%al
+    movb %al,2074(%rsp)
+    movb 48(%rsp),%al
+    movb %al,2076(%rsp)
+    leaq 2064(%rsp),%rdi
+    movl $60,%esi
+    leaq 52(%r14),%rdx
+    leaq -52(%r15),%rcx
+    xorl %r8d,%r8d
+    xorl %r9d,%r9d
+    call linux_ip6_frag_queue_postinsert
+    cmpl $-22,%eax
+    je 7f
+    movl %eax,2144(%rsp)
+    movb $1,50(%r14)
+    movb $0,51(%r14)
+    cmpb $1,67(%r14)
+    jne 6f
+    movb 65(%r14),%al
+    movb %al,2128(%rsp)
+    movb 60(%rbp),%al
+    movb %al,2129(%rsp)
+    movl 2080(%rsp),%eax
+    movl %eax,2130(%rsp)
+    movl 56(%r14),%eax
+    movl %eax,2134(%rsp)
+    leaq 2128(%rsp),%rdi
+    movl $10,%esi
+    leaq 100(%r14),%rdx
+    leaq -100(%r15),%rcx
+    xorl %r8d,%r8d
+    xorl %r9d,%r9d
+    call linux_ip6_frag_reasm_prefix
+    cmpl $-22,%eax
+    je 7f
+    movb $1,51(%r14)
+6:
+    movl 2144(%rsp),%eax
+    jmp 8f
+7:
+    movb $2,50(%r14)
+9:
+    movl $-22,%eax
+8:
+    addq $2216,%rsp
+    popq %r15
+    popq %r14
+    popq %r13
+    popq %r12
+    popq %rbx
+    popq %rbp
+    ret
+.size net_ipv6_frag_lifecycle_inspect,.-net_ipv6_frag_lifecycle_inspect
+.section .note.GNU-stack,"",@progbits
