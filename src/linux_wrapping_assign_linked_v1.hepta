@@ -1,0 +1,15 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_wrapping_assign_value_linked_v1)
+import native_linux_wrapping_arithmetic_value_v1(u64,u64,u64,u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_wrapping_assign_value_linked_v1(mode:u64,ka:u64,kb:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,ka:u64,kb:u64,x:u64,y:u64)
+  one:u64 = const() {"value":1}
+  valid:bool = compare.le(mode,one)
+  branch valid calculate(mode,ka,kb,x,y) invalid()
+block invalid()
+  z:u64 = const() {"value":0}
+  ret(z)
+block calculate(cm:u64,ca:u64,cb:u64,cx:u64,cy:u64)
+  v:u64 = call(cm,ca,cb,ca,cx,cy) {"function":"native_linux_wrapping_arithmetic_value_v1"}
+  ret(v)
+end
