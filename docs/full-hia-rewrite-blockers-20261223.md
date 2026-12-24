@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Ordinary kstrto32: actual native execution and strict saved-data verification
+
+The frozen private two-export HIA component completed all five original stages with exit 0: preparation, build, ordinary host, saved verification and strict original JSON readback. The host returned 149,360 results across 18,670 original cases and eight offsets, including 74,640 unsigned and 74,720 signed results. It compared 26,826,904 complete allocation/guard bytes using one sealed library load.
+
+Both complete ELF files are retained with their original version-bound pages and actual binary create receipts. The 25,240-byte text and672-byte ABI agree between object and library; required stacks23,104/24,640 remain below65,536. The later strict reader checks every original observation and all298,720 started/returned events with exact JSON types, roots, addresses and full hex. It fully reads272,904,988 original input bytes with unchanged identities and no new project evaluation or machine call.
+
+Root verified528 checks and101 distinct complete original files, including65 durable process files and28 build artifacts. All106 source texts are retained:105 match current published paths, while executed private runtime4338f4711cdd644ddae0628c386d62eb378af813 is preserved as an explicit snapshot. The different current shared runtime5b3cfed0879095ee570e2cafd629322562af6d92 does not inherit this machine qualification. Shared registration remains separate. Full transfer of the two original host JSONL files,207,110,272 bytes, is pending despite their completed strict readback.
+
+[Actual qualification](../validation/native-linux-kstrto32-v1-20261223/ordinary-native-r1/README.md), [root review](../validation/native-linux-kstrto32-v1-20261223/ordinary-native-r1/root-final-actual-review.json), and [full publication mapping](../validation/native-linux-kstrto32-v1-20261223/ordinary-native-r1/root-publication-row-map.json) retain the original requests, outputs and scope. Whole-system, syscall and source-family acceptance states remain unchanged.
+
 ## Hweight 适配器 R2 原始执行证据与新增容器缺口
 
 - PREP 与 SOURCE16 均为原任务实际 exit 0；16 项测试通过，44 个源文件前后不变，4 个模块，79,700 条合成记录。
