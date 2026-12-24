@@ -1,0 +1,17 @@
+# Conditional normalized copied numerical sum and quotient bound
+
+This is an abstract supplied-value analysis of the original integer expressions in `accumulate_sum` and `___update_load_avg`, not a statement about any actual scheduler state, admission, resource control, or hardware. No live path is invoked or changed.
+
+Let Q=1024, M=47742, B=M-Q=46718, p in [0,1023] be an ordinary supplied fractional-period coordinate, and u a supplied u32 numerical sum. Assume nonnegative supplied delta with delta+p fitting u64, normalized supplied running flag 0/1 (zero if supplied load is zero), and the conditional upper bound u <= (B+p)Q+E. We seek a common additive slack E preserving this bound under the original numerical recurrence. The other supplied numeric lanes are irrelevant to this particular inequality.
+
+If there is no crossed period, delta+p<1024, and the sum increases by at most delta*Q while p increases by delta; hence the bound is invariant. Otherwise write delta+p=Qk+r, k>=1, r in [0,1023]. The maximal running contribution comes from the copied segment formula, and monotonicity of the original integer decay D gives
+`u' <= D((B+p)Q+E,k) + Q[D(Q-p,k)+B-D(M,k)+r]`.
+For u'=0/positive the unsigned operations stay in range: all individual terms are nonnegative by the normalized segment range, each contribution is <=47741*1024 and the pre-add sum is <=(B+1023)Q+E. For E=47134 these bounds fit u32 even before the stronger invariant is applied.
+
+Subtracting (B+r)Q cancels the remainder and reduces the invariant to a finite integer inequality:
+`G(p,k,E)=D((B+p)Q+E,k)+Q[D(Q-p,k)-D(M,k)] <= E`.
+For E=47134 and k>=832 all three decays are zero, by the prior pinned-table monotonicity and direct zero check at k=832 for their maximum possible arguments. The remaining exact grid p=0..1023, k=1..832 has 851,968 mathematical integer evaluations, all pass, with max G=47134. This is a finite proof check, separately hashed; it is not counted as native or C samples. This common slack is least among nonnegative integer common slacks for the conditional envelope: at p=884,k=1,E=47133, G=47134>E. Since D is nondecreasing and one-Lipschitz in its integer value argument (shift and the nonnegative factor<2^32 each increase the integer result by at most one per unit), G(p,k,E)-E is nonincreasing in E, so all smaller slacks fail at the same witness.
+
+The invariant implies u<=48,933,918 and the original copied quotient floor(u/(B+p))<=1025, because E<2B. A strict <=1024 statement is not true for arbitrary normalized supplied abstract trajectories. A concrete actual pinned C and HIA counterexample starts at p=44, u=(B+44)Q and feeds copied prior numeric results through 224 full-period updates of delta=1024 with constant supplied flags/load/runnable=1. The copied sum reaches 47,931,050; divider 46,762; quotient 1025. This is a conditional supplied-value witness only, not evidence that an actual kernel reaches such a state or any recommendation to modify/clamp the original result.
+
+1,718 actual original C and ordinary dual-cold native comparison rows exercise accumulation and quotient together, including 512 true prior-output-fed steps, the least-slack boundary witness, normalized crossed/noncrossed period boundaries and random supplied inputs. Original pinned source and all five existing native objects are unchanged. No live scheduling, real CPU, clock, or state is used. Replay: `tests/test_linux_sched_pelt_copied_sum_bound_v1_native.py --compiler <pin> --build <empty-dir> --pelt-original <pin> --fair-original <pin>`.
