@@ -713,6 +713,10 @@ from this archive operation.
 
 The [adapter source campaign](../validation/native-linux-kstrtoull-v1-20261223/native-adapter-source-r1/README.md) passed all 16 tests in 5.066 seconds with 38 unchanged physical inputs, 36 functional reads and four loaded project modules. Its synthetic eight-offset matrix retained 50,808 observations, plus 288 fixed literals and 28 refusals. The [root review](../validation/native-linux-kstrtoull-v1-20261223/native-adapter-source-r1/root-final-review.json) binds the actual job, all source identities and the complete original report and streams. Native compilation, loading, calls, text interpretation and guest execution were zero; the private runner is still a proposal. Ordinary BUILD/RUN/SAVED, full raw archive and remaining source durable capture remain open. Whole-system, syscall and source-family statuses are unchanged.
 
+## Signed kstrtoll native adapter: 19 actual data controls passed
+
+The [signed adapter campaign](../validation/native-linux-kstrtoll-v1-20261223/native-adapter-source-r1/README.md) passed all 19 tests in 10.130 seconds. Its 42 physical inputs and exact 40-path functional closure stayed unchanged; four project modules retained 102,112 synthetic observations, 512 literals, 28 refusals and 328 signed-specific observations. The [complete original report](../validation/native-linux-kstrtoll-v1-20261223/native-adapter-source-r1/report.json), all 13 source-job durable originals and full rejection JSONL are archived. Native and text-VM execution remain zero. Ordinary BUILD/RUN/SAVED, the three large raw streams and independent full PREP stdin-file capture remain open. No whole-system, syscall or source-family status changed.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
