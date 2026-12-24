@@ -1,0 +1,98 @@
+{
+  "candidate": {
+    "bytes": 17701,
+    "git_blob": "ebb3709c44e5245bb4cbdc3f88d75831c71b10e0",
+    "mode": 420,
+    "sha256": "a100af28f87ccd15d043aada50c03d3a5bbf01ce9d77aecbcb2c718fd458b2d7"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "component_description",
+      "new": "\"\"\"Typed interpreter of actual bounded find-bit HIA; no native code or oracle.\"\"\"",
+      "old": "\"\"\"Typed interpreter of actual kstrtobool HIA; no native code or table oracle.\"\"\"",
+      "position": 23
+    },
+    {
+      "count": 1,
+      "label": "four_exact_exports",
+      "new": "EXPORTS = (\"native_linux_find_next_bit32_v1\",\"native_linux_find_next_zero_bit32_v1\",\"native_linux_find_next_bit64_v1\",\"native_linux_find_next_zero_bit64_v1\",)",
+      "old": "EXPORT = \"native_linux_kstrtobool_v1\"",
+      "position": 149
+    },
+    {
+      "count": 1,
+      "label": "four_six_word_signatures",
+      "new": "SIGNATURES = {name: ((\"readbuf\", \"u64\", \"u64\", \"mutbuf\"), (\"read\", \"write\", \"trap\"))\n              for name in EXPORTS}",
+      "old": "SIGNATURES = {EXPORT: ((\"readbuf\", \"mutbuf\"), (\"read\", \"write\", \"trap\"))}",
+      "position": 401
+    },
+    {
+      "count": 1,
+      "label": "explicit_bitmap_instruction_bound",
+      "new": "INSTRUCTION_FUEL = {name: 65536 for name in EXPORTS}",
+      "old": "INSTRUCTION_FUEL = {EXPORT: 128}",
+      "position": 521
+    },
+    {
+      "count": 1,
+      "label": "explicit_bitmap_block_bound",
+      "new": "BLOCK_FUEL = {name: 8192 for name in EXPORTS}",
+      "old": "BLOCK_FUEL = {EXPORT: 32}",
+      "position": 574
+    },
+    {
+      "count": 1,
+      "label": "bounded_full_four_function_text",
+      "new": "0 < len(source) <= 65536",
+      "old": "0 < len(source) <= 16384",
+      "position": 1789
+    },
+    {
+      "count": 1,
+      "label": "bounded_full_four_function_lines",
+      "new": "len(lines) <= 1024",
+      "old": "len(lines) <= 256",
+      "position": 1912
+    },
+    {
+      "count": 1,
+      "label": "exact_complete_export_header",
+      "new": "\"exports(\" + \",\".join(EXPORTS) + \")\"",
+      "old": "\"exports(\" + EXPORT + \")\"",
+      "position": 2030
+    },
+    {
+      "count": 1,
+      "label": "exact_complete_function_order",
+      "new": "tuple(functions) == EXPORTS",
+      "old": "tuple(functions) == (EXPORT,)",
+      "position": 3668
+    },
+    {
+      "count": 1,
+      "label": "preserve_empty_call_graph",
+      "new": "calls == {name: set() for name in EXPORTS}, \"exact four-function call-free graph\"",
+      "old": "calls == {EXPORT: set()}, \"exact one-function call-free graph\"",
+      "position": 10833
+    },
+    {
+      "count": 1,
+      "label": "unchanged_disjoint_root_rule_new_output_index",
+      "new": "    if entry in EXPORTS:\n        require(supplied_args[0].obj is not supplied_args[3].obj,",
+      "old": "    if entry == EXPORT:\n        require(supplied_args[0].obj is not supplied_args[1].obj,",
+      "position": 12086
+    }
+  ],
+  "parent": {
+    "bytes": 17464,
+    "git_blob": "64b8419728d498a6788b06e7b69e4628c4fecb22",
+    "mode": 420,
+    "sha256": "33c6797c64b15e664d625333018b708b13d19b5b71b30fdb0f56aeb0717434c5"
+  },
+  "parent_fixture": "tests/fixtures/linux_find_bit_v1/typed-parent.py.txt",
+  "schema": "heptakernel.linux-find-bit-v1-typed-whole-inverse.v1",
+  "status": "UNEXECUTED",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

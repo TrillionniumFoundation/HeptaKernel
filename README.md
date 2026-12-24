@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Linux find-bit source qualification
+
+The [find-bit source campaign](validation/native-linux-find-bit-v1-20261223/source-r1/README.md) passed all 20 controls across 41 unchanged inputs. Four HIA exports implement bounded next-set-bit and next-zero-bit searches for 32-bit and 64-bit value profiles. The campaign records 23,392 interpreter calls, 42 distinguished semantic mutations and complete rejection checks. Native object and shared runtime qualification are the next steps; the large original observation streams await the separately tracked lossless archive.
+
 ## Reciprocal-scale adapter source qualification
 
 The [reciprocal-scale adapter](validation/native-linux-reciprocal-scale-native-adapter-20261223/source-r1/README.md) passed all 16 controls across 38 unchanged inputs. Its 8,097 scalar observations, 64 literal answers and complete refusal/domain records are retained and verified. Twelve new source and fixture paths prepare the component for ordinary native compilation; native execution is the next stage.

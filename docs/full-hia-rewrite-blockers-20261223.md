@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux find-bit v1: four exports, 20 source controls passed
+
+The [find-bit source campaign](../validation/native-linux-find-bit-v1-20261223/source-r1/README.md) passed all **20 controls** against **41 unchanged inputs** and five loaded project modules. Its four bounded set/zero-bit search exports use 32-bit and 64-bit value profiles. Actual interpreter totals are **23,392 calls and 23,384 returns**; eight deliberately admitted instruction/block-budget failures remain explicit. The campaign records 12,028 corpus rows, 1,024 literal executions from 128 facts at eight offsets, 10,244 property observations, 42 distinguished mutations, 32 parser refusals and 236 carrier/observer/pin/fuel refusal records.
+
+Root's **141 actual checks** verify every candidate Git object and preserve all tested source identities. Twenty original files totaling **804,070 bytes / 29 pages** are retained, including all 12 process files and the three smaller observation streams. The corpus, golden and property streams total **60,522,448 bytes** and remain metadata-only pending the separate lossless archive. The two public report projections preserve all 472 numeric tokens, including the two wide timestamp words, and invert exactly to the private originals.
+
+This commit installs 40 new frozen source/fixture/reference paths and retains the shared toolchain lock. Native compilation, native execution and shared bitmap/cpumask integration remain open. Compiler, native subject and guest execution counts are zero; all source-family, syscall and whole-system gate statuses are unchanged.
+
 ## Reciprocal-scale adapter source qualification completed
 
 The [reciprocal-scale adapter](../validation/native-linux-reciprocal-scale-native-adapter-20261223/source-r1/README.md) passed all 16 controls with 38 exact unchanged inputs and four project modules. Twelve frozen source/fixture paths are now published alongside all 26 retained source-component inputs. Its complete original data includes 8,097 scalar observations, 64 literal goldens, 77 adapter refusals and 1,559 domain records: 2,054,116 bytes and 9,797 rows. Root independently recomputed every scalar observation, golden answer and 1,481 numeric domain result with full-width integer arithmetic.

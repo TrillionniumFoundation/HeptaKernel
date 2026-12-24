@@ -1,0 +1,200 @@
+{
+  "admission_order": [
+    "Require output length exactly 8 before captured loads or stores.",
+    "Require captured length <=4096; empty captures are allowed.",
+    "Normalize size and offset to the selected unsigned-long width.",
+    "If normalized offset >= size, publish size with zero captured loads.",
+    "Otherwise require size <=32768 and captured length >=ceil(size/W)*(W/8) before any load.",
+    "Read words in ascending byte order; apply the first-word mask, skip zero words, scan a nonzero word, and clamp the candidate bit to size.",
+    "Publish all eight little-endian output bytes on success."
+  ],
+  "commit": "Eight byte stores occur only after full admission and result selection; no hardware-atomic publication claim.",
+  "default_runtime_integrated": false,
+  "expected_metadata_bytes": 1312,
+  "export_count": 4,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "find_zero": false,
+      "metadata_contract": 1,
+      "name": "native_linux_find_next_bit32_v1",
+      "normalization": "raw size and offset modulo 2^32",
+      "parameter_codes": [
+        6,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "raw_size:u64",
+        "raw_offset:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "find_zero": true,
+      "metadata_contract": 1,
+      "name": "native_linux_find_next_zero_bit32_v1",
+      "normalization": "raw size and offset modulo 2^32",
+      "parameter_codes": [
+        6,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "raw_size:u64",
+        "raw_offset:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "find_zero": false,
+      "metadata_contract": 1,
+      "name": "native_linux_find_next_bit64_v1",
+      "normalization": "raw size and offset modulo 2^64",
+      "parameter_codes": [
+        6,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "raw_size:u64",
+        "raw_offset:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_long_bits": 64
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "find_zero": true,
+      "metadata_contract": 1,
+      "name": "native_linux_find_next_zero_bit64_v1",
+      "normalization": "raw size and offset modulo 2^64",
+      "parameter_codes": [
+        6,
+        1,
+        1,
+        7
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "raw_size:u64",
+        "raw_offset:u64",
+        "output:mutbuf"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_long_bits": 64
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Stable disjoint resident views; at most 4096 captured bytes. Each scalar is an exact raw u64. Normalized offset >= size returns size without captured loads. All other calls require normalized size <=32768 and complete captured ceil(size/W) words.",
+  "input_is_readonly": true,
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-find-bit-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-find-bit-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "byte_order": "little",
+    "bytes": 8,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "layout": [
+      {
+        "bytes": 8,
+        "name": "bit_position_or_size",
+        "offset": 0
+      }
+    ],
+    "success_status": 0
+  },
+  "preconditions": [
+    "Input and output are resident and stable for the complete synchronous call.",
+    "Mutable output is disjoint from the complete captured allocation.",
+    "The explicit view admission boundary does not model invalid C pointers, fault handling, live kernel memory or concurrent mutation."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-find-bit-v1-abi.v1",
+  "source": "src/linux_find_bit_v1.hepta",
+  "source_counts": {
+    "blocks": 88,
+    "functions": 4,
+    "instructions": 636
+  },
+  "source_identity": {
+    "bytes": 38703,
+    "git_blob": "f5f55bc1861c1a9442a1a3f254674645d0dca207",
+    "sha256": "3e98b6187fd0f9bd093afd7bc9eb0023b3e4afe5bec8bf85ded84c870219985f"
+  },
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "block_fuel": 8192,
+    "blocks_per_function": 32,
+    "instruction_fuel": 65536,
+    "instructions_per_block": 16,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024
+  },
+  "support_notes": [
+    "Four one-bitmap searches are implemented. Offset zero provides first-search results without a separate exported first-bit helper.",
+    "Partial final words must be fully captured. Padding bits do not produce a result beyond size.",
+    "32-bit numeric profiles retain full raw u64 inputs before explicit low32 normalization; 64-bit profiles retain all bits.",
+    "The ordinary effect mask remains 14 because checked loads, stores and shifts are present.",
+    "First/last/nth, AND/OR searches, cpumask/bitmap subsystems and architecture-specific execution are not claimed complete."
+  ]
+}
