@@ -1,0 +1,411 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_base64_encode_v1,native_linux_base64_decode_v1)
+fn native_linux_base64_encode_v1(output:mutbuf,input:readbuf,padding:u64,variant:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,padding:u64,variant:u64)
+  raw_n:usize = buffer.len(input)
+  raw_out:usize = buffer.len(output)
+  n:u64 = int.cast(raw_n) {"mode":"wrap"}
+  extent:u64 = int.cast(raw_out) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  two:u64 = const() {"value":2}
+  n_ok:bool = compare.le(n,cap)
+  v_ok:bool = compare.le(variant,two)
+  valid:bool = bool.and(n_ok,v_ok)
+  branch valid bounds(output,input,padding,variant,n,extent) invalid()
+block bounds(b_output:mutbuf,b_input:readbuf,b_padding:u64,b_variant:u64,b_n:u64,b_extent:u64)
+  b_recip:u64 = const() {"value":43691}
+  b_shift:u64 = const() {"value":17}
+  b_three:u64 = const() {"value":3}
+  b_four:u64 = const() {"value":4}
+  b_zero:u64 = const() {"value":0}
+  b_one:u64 = const() {"value":1}
+  b_mul:u64 = int.mul.wrap(b_n,b_recip)
+  b_q:u64 = int.shr.checked(b_mul,b_shift)
+  b_used:u64 = int.mul.wrap(b_q,b_three)
+  b_rem:u64 = int.sub.wrap(b_n,b_used)
+  b_full:u64 = int.mul.wrap(b_q,b_four)
+  b_has:bool = compare.ne(b_rem,b_zero)
+  b_pad:bool = compare.ne(b_padding,b_zero)
+  b_tailraw:u64 = int.add.wrap(b_rem,b_one)
+  b_tail0:u64 = select(b_pad,b_four,b_tailraw)
+  b_tail:u64 = select(b_has,b_tail0,b_zero)
+  b_need:u64 = int.add.wrap(b_full,b_tail)
+  b_fits:bool = compare.le(b_need,b_extent)
+  branch b_fits scan(b_output,b_input,b_variant,b_pad,b_n,b_zero,b_zero,b_need) invalid()
+block scan(s_output:mutbuf,s_input:readbuf,s_variant:u64,s_pad:bool,s_n:u64,s_at:u64,s_out:u64,s_need:u64)
+  s_rem:u64 = int.sub.wrap(s_n,s_at)
+  s_three:u64 = const() {"value":3}
+  s_full:bool = compare.ge(s_rem,s_three)
+  branch s_full full(s_output,s_input,s_variant,s_pad,s_n,s_at,s_out,s_need) tail(s_output,s_input,s_variant,s_pad,s_rem,s_at,s_out,s_need)
+block full(f_output:mutbuf,f_input:readbuf,f_variant:u64,f_pad:bool,f_n:u64,f_at:u64,f_out:u64,f_need:u64)
+  f_three:u64 = const() {"value":3}
+  f_four:u64 = const() {"value":4}
+  f_ac:u64 = call(f_input,f_at,f_three) {"function":"base64_read_ac"}
+  f_status:u64 = call(f_output,f_out,f_ac,f_variant,f_four) {"function":"base64_emit_ac"}
+  f_nextat:u64 = int.add.wrap(f_at,f_three)
+  f_nextout:u64 = int.add.wrap(f_out,f_four)
+  jump scan(f_output,f_input,f_variant,f_pad,f_n,f_nextat,f_nextout,f_need)
+block tail(t_output:mutbuf,t_input:readbuf,t_variant:u64,t_pad:bool,t_rem:u64,t_at:u64,t_out:u64,t_need:u64)
+  t_zero:u64 = const() {"value":0}
+  t_more:bool = compare.ne(t_rem,t_zero)
+  branch t_more tail_write(t_output,t_input,t_variant,t_pad,t_rem,t_at,t_out,t_need) done(t_need)
+block tail_write(tw_output:mutbuf,tw_input:readbuf,tw_variant:u64,tw_pad:bool,tw_rem:u64,tw_at:u64,tw_out:u64,tw_need:u64)
+  tw_one:u64 = const() {"value":1}
+  tw_chars:u64 = int.add.wrap(tw_rem,tw_one)
+  tw_ac:u64 = call(tw_input,tw_at,tw_rem) {"function":"base64_read_ac"}
+  tw_status:u64 = call(tw_output,tw_out,tw_ac,tw_variant,tw_chars) {"function":"base64_emit_ac"}
+  tw_next:u64 = int.add.wrap(tw_out,tw_chars)
+  branch tw_pad pad(tw_output,tw_next,tw_need) done(tw_need)
+block pad(p_output:mutbuf,p_at:u64,p_need:u64)
+  p_more:bool = compare.lt(p_at,p_need)
+  branch p_more pad_one(p_output,p_at,p_need) done(p_need)
+block pad_one(po_output:mutbuf,po_at:u64,po_need:u64)
+  po_addr:usize = int.cast(po_at) {"mode":"wrap"}
+  po_equal:u8 = const() {"value":61}
+  po_one:u64 = const() {"value":1}
+  _ = buffer.store(po_output,po_addr,po_equal)
+  po_next:u64 = int.add.wrap(po_at,po_one)
+  jump pad(po_output,po_next,po_need)
+block done(d_need:u64)
+  ret(d_need)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn base64_read_ac(input:readbuf,at:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  shift:u64 = const() {"value":16}
+  jump scan(input,at,count,shift,zero)
+block scan(s_input:readbuf,s_at:u64,s_count:u64,s_shift:u64,s_val:u64)
+  s_zero:u64 = const() {"value":0}
+  s_more:bool = compare.ne(s_count,s_zero)
+  branch s_more read(s_input,s_at,s_count,s_shift,s_val) done(s_val)
+block read(r_input:readbuf,r_at:u64,r_count:u64,r_shift:u64,r_val:u64)
+  r_addr:usize = int.cast(r_at) {"mode":"wrap"}
+  r_raw:u8 = buffer.load(r_input,r_addr)
+  r_val0:u64 = int.cast(r_raw) {"mode":"wrap"}
+  r_bits:u64 = int.shl.checked(r_val0,r_shift)
+  r_nextval:u64 = bit.or(r_val,r_bits)
+  r_one:u64 = const() {"value":1}
+  r_eight:u64 = const() {"value":8}
+  r_nextat:u64 = int.add.wrap(r_at,r_one)
+  r_nextcount:u64 = int.sub.wrap(r_count,r_one)
+  r_nextshift:u64 = int.sub.wrap(r_shift,r_eight)
+  jump scan(r_input,r_nextat,r_nextcount,r_nextshift,r_nextval)
+block done(d_val:u64)
+  ret(d_val)
+end
+fn base64_emit_ac(output:mutbuf,at:u64,ac:u64,variant:u64,count:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,at:u64,ac:u64,variant:u64,count:u64)
+  shift:u64 = const() {"value":18}
+  jump scan(output,at,ac,variant,count,shift)
+block scan(s_output:mutbuf,s_at:u64,s_ac:u64,s_variant:u64,s_count:u64,s_shift:u64)
+  s_zero:u64 = const() {"value":0}
+  s_more:bool = compare.ne(s_count,s_zero)
+  branch s_more emit(s_output,s_at,s_ac,s_variant,s_count,s_shift) done()
+block emit(e_output:mutbuf,e_at:u64,e_ac:u64,e_variant:u64,e_count:u64,e_shift:u64)
+  e_mask:u64 = const() {"value":63}
+  e_raw:u64 = int.shr.checked(e_ac,e_shift)
+  e_sixbits:u64 = bit.and(e_raw,e_mask)
+  e_symbol:u64 = call(e_sixbits,e_variant) {"function":"base64_symbol"}
+  e_byte:u8 = int.cast(e_symbol) {"mode":"wrap"}
+  e_addr:usize = int.cast(e_at) {"mode":"wrap"}
+  _ = buffer.store(e_output,e_addr,e_byte)
+  e_one:u64 = const() {"value":1}
+  e_six:u64 = const() {"value":6}
+  e_nextat:u64 = int.add.wrap(e_at,e_one)
+  e_nextcount:u64 = int.sub.wrap(e_count,e_one)
+  e_nextshift:u64 = int.sub.wrap(e_shift,e_six)
+  jump scan(e_output,e_nextat,e_ac,e_variant,e_nextcount,e_nextshift)
+block done()
+  d_zero:u64 = const() {"value":0}
+  ret(d_zero)
+end
+fn base64_symbol(value:u64,variant:u64) -> (u64) effects() entry(start)
+block start(value:u64,variant:u64)
+  v26:u64 = const() {"value":26}
+  v52:u64 = const() {"value":52}
+  v62:u64 = const() {"value":62}
+  v65:u64 = const() {"value":65}
+  v71:u64 = const() {"value":71}
+  v4:u64 = const() {"value":4}
+  v43:u64 = const() {"value":43}
+  v45:u64 = const() {"value":45}
+  v47:u64 = const() {"value":47}
+  v95:u64 = const() {"value":95}
+  v44:u64 = const() {"value":44}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_url:bool = compare.eq(variant,one)
+  is_imap:bool = compare.eq(variant,two)
+  ch62:u64 = select(is_url,v45,v43)
+  ch63a:u64 = select(is_url,v95,v47)
+  ch63:u64 = select(is_imap,v44,ch63a)
+  is62:bool = compare.eq(value,v62)
+  special:u64 = select(is62,ch62,ch63)
+  alpha1:u64 = int.add.wrap(value,v65)
+  alpha2:u64 = int.add.wrap(value,v71)
+  num:u64 = int.sub.wrap(value,v4)
+  first:bool = compare.lt(value,v26)
+  second:bool = compare.lt(value,v52)
+  third:bool = compare.lt(value,v62)
+  r3:u64 = select(third,num,special)
+  r2:u64 = select(second,alpha2,r3)
+  r1:u64 = select(first,alpha1,r2)
+  ret(r1)
+end
+fn native_linux_base64_decode_v1(output:mutbuf,input:readbuf,padding:u64,variant:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,padding:u64,variant:u64)
+  raw_n:usize = buffer.len(input)
+  raw_out:usize = buffer.len(output)
+  n:u64 = int.cast(raw_n) {"mode":"wrap"}
+  extent:u64 = int.cast(raw_out) {"mode":"wrap"}
+  cap:u64 = const() {"value":262144}
+  two:u64 = const() {"value":2}
+  n_ok:bool = compare.le(n,cap)
+  v_ok:bool = compare.le(variant,two)
+  valid:bool = bool.and(n_ok,v_ok)
+  branch valid preflight(output,input,padding,variant,n,extent) invalid()
+block preflight(p_output:mutbuf,p_input:readbuf,p_padding:u64,p_variant:u64,p_n:u64,p_extent:u64)
+  p_zero:u64 = const() {"value":0}
+  p_one:u64 = const() {"value":1}
+  p_pad:bool = compare.ne(p_padding,p_zero)
+  p_no:bool = const() {"value":false}
+  p_packed:u64 = call(p_output,p_input,p_pad,p_variant,p_n,p_no) {"function":"base64_decode_core"}
+  p_count:u64 = int.shr.checked(p_packed,p_one)
+  p_fits:bool = compare.le(p_count,p_extent)
+  branch p_fits replay(p_output,p_input,p_pad,p_variant,p_n,p_packed,p_count) invalid()
+block replay(r_output:mutbuf,r_input:readbuf,r_pad:bool,r_variant:u64,r_n:u64,r_packed:u64,r_count:u64)
+  r_yes:bool = const() {"value":true}
+  r_actual:u64 = call(r_output,r_input,r_pad,r_variant,r_n,r_yes) {"function":"base64_decode_core"}
+  r_same:bool = compare.eq(r_actual,r_packed)
+  branch r_same finish(r_actual,r_count) invalid()
+block finish(f_packed:u64,f_count:u64)
+  f_one:u64 = const() {"value":1}
+  f_mask:u64 = bit.and(f_packed,f_one)
+  f_ok:bool = compare.eq(f_mask,f_one)
+  f_e:u64 = const() {"value":18446744073709551615}
+  f_result:u64 = select(f_ok,f_count,f_e)
+  ret(f_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn base64_decode_core(output:mutbuf,input:readbuf,pad:bool,variant:u64,n:u64,write:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,pad:bool,variant:u64,n:u64,write:bool)
+  zero:u64 = const() {"value":0}
+  jump scan(output,input,pad,variant,n,write,zero,zero)
+block scan(s_output:mutbuf,s_input:readbuf,s_pad:bool,s_variant:u64,s_n:u64,s_write:bool,s_at:u64,s_count:u64)
+  s_rem:u64 = int.sub.wrap(s_n,s_at)
+  s_four:u64 = const() {"value":4}
+  s_full:bool = compare.ge(s_rem,s_four)
+  branch s_full quad(s_output,s_input,s_pad,s_variant,s_n,s_write,s_at,s_count,s_rem) tail_check(s_output,s_input,s_pad,s_variant,s_write,s_at,s_count,s_rem)
+block quad(q_output:mutbuf,q_input:readbuf,q_pad:bool,q_variant:u64,q_n:u64,q_write:bool,q_at:u64,q_count:u64,q_rem:u64)
+  q_one:u64 = const() {"value":1}
+  q_two:u64 = const() {"value":2}
+  q_three:u64 = const() {"value":3}
+  q_pos1:u64 = int.add.wrap(q_at,q_one)
+  q_pos2:u64 = int.add.wrap(q_at,q_two)
+  q_pos3:u64 = int.add.wrap(q_at,q_three)
+  q_v0:u64 = call(q_input,q_at,q_variant) {"function":"base64_read_digit"}
+  q_v1:u64 = call(q_input,q_pos1,q_variant) {"function":"base64_read_digit"}
+  q_v2:u64 = call(q_input,q_pos2,q_variant) {"function":"base64_read_digit"}
+  q_v3:u64 = call(q_input,q_pos3,q_variant) {"function":"base64_read_digit"}
+  q_ab:u64 = bit.or(q_v0,q_v1)
+  q_cd:u64 = bit.or(q_v2,q_v3)
+  q_all:u64 = bit.or(q_ab,q_cd)
+  q_63:u64 = const() {"value":63}
+  q_valid:bool = compare.le(q_all,q_63)
+  branch q_valid compose(q_output,q_input,q_pad,q_variant,q_n,q_write,q_at,q_count,q_v0,q_v1,q_v2,q_v3) quad_invalid(q_output,q_input,q_pad,q_variant,q_write,q_at,q_count,q_rem,q_pos2,q_pos3)
+block compose(c_output:mutbuf,c_input:readbuf,c_pad:bool,c_variant:u64,c_n:u64,c_write:bool,c_at:u64,c_count:u64,c_v0:u64,c_v1:u64,c_v2:u64,c_v3:u64)
+  c_18:u64 = const() {"value":18}
+  c_12:u64 = const() {"value":12}
+  c_6:u64 = const() {"value":6}
+  c_a:u64 = int.shl.checked(c_v0,c_18)
+  c_b:u64 = int.shl.checked(c_v1,c_12)
+  c_c:u64 = int.shl.checked(c_v2,c_6)
+  c_ab:u64 = bit.or(c_a,c_b)
+  c_cd:u64 = bit.or(c_c,c_v3)
+  c_word:u64 = bit.or(c_ab,c_cd)
+  branch c_write quad_write(c_output,c_input,c_pad,c_variant,c_n,c_write,c_at,c_count,c_word) advance(c_output,c_input,c_pad,c_variant,c_n,c_write,c_at,c_count)
+block quad_write(qw_output:mutbuf,qw_input:readbuf,qw_pad:bool,qw_variant:u64,qw_n:u64,qw_write:bool,qw_at:u64,qw_count:u64,qw_word:u64)
+  qw_three:u64 = const() {"value":3}
+  qw_status:u64 = call(qw_output,qw_count,qw_word,qw_three) {"function":"base64_write_word"}
+  jump advance(qw_output,qw_input,qw_pad,qw_variant,qw_n,qw_write,qw_at,qw_count)
+block advance(a_output:mutbuf,a_input:readbuf,a_pad:bool,a_variant:u64,a_n:u64,a_write:bool,a_at:u64,a_count:u64)
+  a_three:u64 = const() {"value":3}
+  a_four:u64 = const() {"value":4}
+  a_nextat:u64 = int.add.wrap(a_at,a_four)
+  a_nextcount:u64 = int.add.wrap(a_count,a_three)
+  jump scan(a_output,a_input,a_pad,a_variant,a_n,a_write,a_nextat,a_nextcount)
+block quad_invalid(qi_output:mutbuf,qi_input:readbuf,qi_pad:bool,qi_variant:u64,qi_write:bool,qi_at:u64,qi_count:u64,qi_rem:u64,qi_pos2:u64,qi_pos3:u64)
+  qi_four:u64 = const() {"value":4}
+  qi_last:bool = compare.eq(qi_rem,qi_four)
+  qi_could:bool = bool.and(qi_pad,qi_last)
+  branch qi_could check_pad(qi_output,qi_input,qi_variant,qi_write,qi_at,qi_count,qi_pos2,qi_pos3) error(qi_count)
+block check_pad(cp_output:mutbuf,cp_input:readbuf,cp_variant:u64,cp_write:bool,cp_at:u64,cp_count:u64,cp_pos2:u64,cp_pos3:u64)
+  cp_addr:usize = int.cast(cp_pos3) {"mode":"wrap"}
+  cp_raw:u8 = buffer.load(cp_input,cp_addr)
+  cp_equal:u8 = const() {"value":61}
+  cp_pad:bool = compare.eq(cp_raw,cp_equal)
+  branch cp_pad pad_len(cp_output,cp_input,cp_variant,cp_write,cp_at,cp_count,cp_pos2) error(cp_count)
+block pad_len(pl_output:mutbuf,pl_input:readbuf,pl_variant:u64,pl_write:bool,pl_at:u64,pl_count:u64,pl_pos2:u64)
+  pl_addr:usize = int.cast(pl_pos2) {"mode":"wrap"}
+  pl_raw:u8 = buffer.load(pl_input,pl_addr)
+  pl_equal:u8 = const() {"value":61}
+  pl_double:bool = compare.eq(pl_raw,pl_equal)
+  pl_two:u64 = const() {"value":2}
+  pl_three:u64 = const() {"value":3}
+  pl_rem:u64 = select(pl_double,pl_two,pl_three)
+  jump tail_digits(pl_output,pl_input,pl_variant,pl_write,pl_at,pl_count,pl_rem)
+block tail_check(tc_output:mutbuf,tc_input:readbuf,tc_pad:bool,tc_variant:u64,tc_write:bool,tc_at:u64,tc_count:u64,tc_rem:u64)
+  tc_zero:u64 = const() {"value":0}
+  tc_empty:bool = compare.eq(tc_rem,tc_zero)
+  branch tc_empty success(tc_count) tail_len(tc_output,tc_input,tc_pad,tc_variant,tc_write,tc_at,tc_count,tc_rem)
+block tail_len(tl_output:mutbuf,tl_input:readbuf,tl_pad:bool,tl_variant:u64,tl_write:bool,tl_at:u64,tl_count:u64,tl_rem:u64)
+  tl_one:u64 = const() {"value":1}
+  tl_short:bool = compare.eq(tl_rem,tl_one)
+  tl_bad:bool = bool.or(tl_pad,tl_short)
+  branch tl_bad error(tl_count) tail_digits(tl_output,tl_input,tl_variant,tl_write,tl_at,tl_count,tl_rem)
+block tail_digits(td_output:mutbuf,td_input:readbuf,td_variant:u64,td_write:bool,td_at:u64,td_count:u64,td_rem:u64)
+  td_one:u64 = const() {"value":1}
+  td_63:u64 = const() {"value":63}
+  td_pos1:u64 = int.add.wrap(td_at,td_one)
+  td_v0:u64 = call(td_input,td_at,td_variant) {"function":"base64_read_digit"}
+  td_v1:u64 = call(td_input,td_pos1,td_variant) {"function":"base64_read_digit"}
+  td_all:u64 = bit.or(td_v0,td_v1)
+  td_ok:bool = compare.le(td_all,td_63)
+  branch td_ok tail_choice(td_output,td_input,td_variant,td_write,td_at,td_count,td_rem,td_v0,td_v1) error(td_count)
+block tail_choice(th_output:mutbuf,th_input:readbuf,th_variant:u64,th_write:bool,th_at:u64,th_count:u64,th_rem:u64,th_v0:u64,th_v1:u64)
+  th_two:u64 = const() {"value":2}
+  th_short:bool = compare.eq(th_rem,th_two)
+  branch th_short tail_two(th_output,th_write,th_count,th_v0,th_v1) tail_three(th_output,th_input,th_variant,th_write,th_at,th_count,th_v0,th_v1)
+block tail_two(tt_output:mutbuf,tt_write:bool,tt_count:u64,tt_v0:u64,tt_v1:u64)
+  tt_mask:u64 = const() {"value":15}
+  tt_zero:u64 = const() {"value":0}
+  tt_unused:u64 = bit.and(tt_v1,tt_mask)
+  tt_ok:bool = compare.eq(tt_unused,tt_zero)
+  branch tt_ok tail_compose_two(tt_output,tt_write,tt_count,tt_v0,tt_v1) error(tt_count)
+block tail_compose_two(t2_output:mutbuf,t2_write:bool,t2_count:u64,t2_v0:u64,t2_v1:u64)
+  t2_18:u64 = const() {"value":18}
+  t2_12:u64 = const() {"value":12}
+  t2_one:u64 = const() {"value":1}
+  t2_a:u64 = int.shl.checked(t2_v0,t2_18)
+  t2_b:u64 = int.shl.checked(t2_v1,t2_12)
+  t2_word:u64 = bit.or(t2_a,t2_b)
+  jump tail_emit(t2_output,t2_write,t2_count,t2_word,t2_one)
+block tail_three(t3_output:mutbuf,t3_input:readbuf,t3_variant:u64,t3_write:bool,t3_at:u64,t3_count:u64,t3_v0:u64,t3_v1:u64)
+  t3_two:u64 = const() {"value":2}
+  t3_pos:u64 = int.add.wrap(t3_at,t3_two)
+  t3_v2:u64 = call(t3_input,t3_pos,t3_variant) {"function":"base64_read_digit"}
+  t3_63:u64 = const() {"value":63}
+  t3_3:u64 = const() {"value":3}
+  t3_0:u64 = const() {"value":0}
+  t3_valid:bool = compare.le(t3_v2,t3_63)
+  t3_unused:u64 = bit.and(t3_v2,t3_3)
+  t3_canonical:bool = compare.eq(t3_unused,t3_0)
+  t3_ok:bool = bool.and(t3_valid,t3_canonical)
+  branch t3_ok tail_compose_three(t3_output,t3_write,t3_count,t3_v0,t3_v1,t3_v2) error(t3_count)
+block tail_compose_three(tct_output:mutbuf,tct_write:bool,tct_count:u64,tct_v0:u64,tct_v1:u64,tct_v2:u64)
+  tct_18:u64 = const() {"value":18}
+  tct_12:u64 = const() {"value":12}
+  tct_6:u64 = const() {"value":6}
+  tct_two:u64 = const() {"value":2}
+  tct_a:u64 = int.shl.checked(tct_v0,tct_18)
+  tct_b:u64 = int.shl.checked(tct_v1,tct_12)
+  tct_c:u64 = int.shl.checked(tct_v2,tct_6)
+  tct_ab:u64 = bit.or(tct_a,tct_b)
+  tct_word:u64 = bit.or(tct_ab,tct_c)
+  jump tail_emit(tct_output,tct_write,tct_count,tct_word,tct_two)
+block tail_emit(te_output:mutbuf,te_write:bool,te_count:u64,te_word:u64,te_bytes:u64)
+  branch te_write tail_write(te_output,te_count,te_word,te_bytes) tail_done(te_count,te_bytes)
+block tail_write(tw_output:mutbuf,tw_count:u64,tw_word:u64,tw_bytes:u64)
+  tw_status:u64 = call(tw_output,tw_count,tw_word,tw_bytes) {"function":"base64_write_word"}
+  jump tail_done(tw_count,tw_bytes)
+block tail_done(d_count:u64,d_bytes:u64)
+  d_total:u64 = int.add.wrap(d_count,d_bytes)
+  jump success(d_total)
+block success(ok_count:u64)
+  ok_two:u64 = const() {"value":2}
+  ok_one:u64 = const() {"value":1}
+  ok_shift:u64 = int.mul.wrap(ok_count,ok_two)
+  ok_packed:u64 = int.add.wrap(ok_shift,ok_one)
+  ret(ok_packed)
+block error(err_count:u64)
+  err_two:u64 = const() {"value":2}
+  err_packed:u64 = int.mul.wrap(err_count,err_two)
+  ret(err_packed)
+end
+fn base64_write_word(output:mutbuf,at:u64,word:u64,count:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,at:u64,word:u64,count:u64)
+  shift:u64 = const() {"value":16}
+  jump scan(output,at,word,count,shift)
+block scan(s_output:mutbuf,s_at:u64,s_word:u64,s_count:u64,s_shift:u64)
+  s_zero:u64 = const() {"value":0}
+  s_more:bool = compare.ne(s_count,s_zero)
+  branch s_more emit(s_output,s_at,s_word,s_count,s_shift) done()
+block emit(e_output:mutbuf,e_at:u64,e_word:u64,e_count:u64,e_shift:u64)
+  e_raw:u64 = int.shr.checked(e_word,e_shift)
+  e_byte:u8 = int.cast(e_raw) {"mode":"wrap"}
+  e_addr:usize = int.cast(e_at) {"mode":"wrap"}
+  _ = buffer.store(e_output,e_addr,e_byte)
+  e_one:u64 = const() {"value":1}
+  e_eight:u64 = const() {"value":8}
+  e_nextat:u64 = int.add.wrap(e_at,e_one)
+  e_nextcount:u64 = int.sub.wrap(e_count,e_one)
+  e_nextshift:u64 = int.sub.wrap(e_shift,e_eight)
+  jump scan(e_output,e_nextat,e_word,e_nextcount,e_nextshift)
+block done()
+  d_zero:u64 = const() {"value":0}
+  ret(d_zero)
+end
+fn base64_read_digit(input:readbuf,at:u64,variant:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64,variant:u64)
+  addr:usize = int.cast(at) {"mode":"wrap"}
+  raw:u8 = buffer.load(input,addr)
+  val:u64 = int.cast(raw) {"mode":"wrap"}
+  A:u64 = const() {"value":65}
+  Z:u64 = const() {"value":90}
+  a:u64 = const() {"value":97}
+  z:u64 = const() {"value":122}
+  zero:u64 = const() {"value":48}
+  nine:u64 = const() {"value":57}
+  off71:u64 = const() {"value":71}
+  off4:u64 = const() {"value":4}
+  sixty2:u64 = const() {"value":62}
+  sixty3:u64 = const() {"value":63}
+  plus:u64 = const() {"value":43}
+  dash:u64 = const() {"value":45}
+  slash:u64 = const() {"value":47}
+  under:u64 = const() {"value":95}
+  comma:u64 = const() {"value":44}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  invalid:u64 = const() {"value":64}
+  is_url:bool = compare.eq(variant,one)
+  is_imap:bool = compare.eq(variant,two)
+  ch62:u64 = select(is_url,dash,plus)
+  ch63a:u64 = select(is_url,under,slash)
+  ch63:u64 = select(is_imap,comma,ch63a)
+  ok62:bool = compare.eq(val,ch62)
+  ok63:bool = compare.eq(val,ch63)
+  sp63:u64 = select(ok63,sixty3,invalid)
+  sp:u64 = select(ok62,sixty2,sp63)
+  lo1:bool = compare.ge(val,A)
+  hi1:bool = compare.le(val,Z)
+  lo2:bool = compare.ge(val,a)
+  hi2:bool = compare.le(val,z)
+  lo3:bool = compare.ge(val,zero)
+  hi3:bool = compare.le(val,nine)
+  ok1:bool = bool.and(lo1,hi1)
+  ok2:bool = bool.and(lo2,hi2)
+  ok3:bool = bool.and(lo3,hi3)
+  r1:u64 = int.sub.wrap(val,A)
+  r2:u64 = int.sub.wrap(val,off71)
+  r3:u64 = int.add.wrap(val,off4)
+  result3:u64 = select(ok3,r3,sp)
+  result2:u64 = select(ok2,r2,result3)
+  result1:u64 = select(ok1,r1,result2)
+  ret(result1)
+end
