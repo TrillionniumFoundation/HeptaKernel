@@ -1,0 +1,236 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_cordic_iq_packed_v1)
+fn native_linux_cordic_iq_packed_v1(theta:i32) -> (u64) effects(trap) entry(start)
+block start(theta:i32)
+  input:i64 = int.cast(theta) {"mode":"wrap"}
+  scale:i64 = const() {"value":65536}
+  wide:i64 = int.mul.wrap(input,scale)
+  narrow:i32 = int.cast(wide) {"mode":"wrap"}
+  fixed:i64 = int.cast(narrow) {"mode":"wrap"}
+  zero:i64 = const() {"value":0}
+  neg:bool = compare.lt(fixed,zero)
+  pos180:i64 = const() {"value":11796480}
+  neg180:i64 = int.sub.wrap(zero,pos180)
+  branch neg normalize(fixed,neg180) normalize(fixed,pos180)
+block normalize(nf:i64,ns:i64)
+  pre:i64 = int.add.wrap(nf,ns)
+  pre32:i32 = int.cast(pre) {"mode":"wrap"}
+  wrapped:i64 = int.cast(pre32) {"mode":"wrap"}
+  full:i64 = const() {"value":23592960}
+  quot:i64 = int.div.checked(wrapped,full)
+  product:i64 = int.mul.wrap(quot,full)
+  rem:i64 = int.sub.wrap(wrapped,product)
+  normalized:i64 = int.sub.wrap(rem,ns)
+  nz:i64 = const() {"value":0}
+  negative:bool = compare.lt(normalized,nz)
+  branch negative round_neg(normalized) round_pos(normalized)
+block round_neg(rn:i64)
+  nzero:i64 = const() {"value":0}
+  abs:i64 = int.sub.wrap(nzero,rn)
+  rounded_abs:i64 = call(abs) {"function":"cordic_round_abs"}
+  rounded_neg:i64 = int.sub.wrap(nzero,rounded_abs)
+  jump quadrant(rn,rounded_neg)
+block round_pos(rp:i64)
+  rounded_pos:i64 = call(rp) {"function":"cordic_round_abs"}
+  jump quadrant(rp,rounded_pos)
+block quadrant(qtheta:i64,qr:i64)
+  ninety:i64 = const() {"value":90}
+  qzero:i64 = const() {"value":0}
+  neg90:i64 = int.sub.wrap(qzero,ninety)
+  high:bool = compare.lt(ninety,qr)
+  low:bool = compare.lt(qr,neg90)
+  branch high upper(qtheta) low_or_center(qtheta,low)
+block upper(ut:i64)
+  ufix:i64 = const() {"value":11796480}
+  uadjusted:i64 = int.sub.wrap(ut,ufix)
+  uz:i64 = const() {"value":0}
+  uone:i64 = const() {"value":1}
+  uneg:i64 = int.sub.wrap(uz,uone)
+  jump initial(uadjusted,uneg)
+block low_or_center(ct:i64,clow:bool)
+  branch clow lower(ct) center(ct)
+block lower(lt:i64)
+  lfix:i64 = const() {"value":11796480}
+  ladjusted:i64 = int.add.wrap(lt,lfix)
+  lz:i64 = const() {"value":0}
+  lone:i64 = const() {"value":1}
+  lneg:i64 = int.sub.wrap(lz,lone)
+  jump initial(ladjusted,lneg)
+block center(cen:i64)
+  positive:i64 = const() {"value":1}
+  jump initial(cen,positive)
+block initial(it:i64,is:i64)
+  angle_gen:i64 = const() {"value":39797}
+  izero:i64 = const() {"value":0}
+  jump loop(it,is,izero,angle_gen,izero,izero)
+block loop(tt:i64,ts:i64,iter:i64,ii:i64,iq:i64,angle:i64)
+  bound:i64 = const() {"value":18}
+  more:bool = compare.lt(iter,bound)
+  branch more calculate(tt,ts,iter,ii,iq,angle) pack(ts,ii,iq)
+block calculate(xt:i64,xs:i64,xi:i64,xx:i64,xy:i64,xa:i64)
+  stepangle:i64 = call(xi) {"function":"cordic_atan"}
+  shiftx:i64 = int.shr.checked(xx,xi)
+  shifty:i64 = int.shr.checked(xy,xi)
+  positive_dir:bool = compare.lt(xa,xt)
+  xone:i64 = const() {"value":1}
+  nextiter:i64 = int.add.wrap(xi,xone)
+  branch positive_dir clockwise(xt,xs,nextiter,xx,xy,xa,shiftx,shifty,stepangle) counter(xt,xs,nextiter,xx,xy,xa,shiftx,shifty,stepangle)
+block clockwise(pt:i64,ps:i64,pi:i64,px:i64,py:i64,pa:i64,pxs:i64,pys:i64,pangle:i64)
+  newi:i64 = int.sub.wrap(px,pys)
+  newq:i64 = int.add.wrap(py,pxs)
+  newa:i64 = int.add.wrap(pa,pangle)
+  jump loop(pt,ps,pi,newi,newq,newa)
+block counter(nt:i64,nsg:i64,ni:i64,nx:i64,ny:i64,na:i64,nxs:i64,nys:i64,nangle:i64)
+  oppi:i64 = int.add.wrap(nx,nys)
+  oppq:i64 = int.sub.wrap(ny,nxs)
+  oppa:i64 = int.sub.wrap(na,nangle)
+  jump loop(nt,nsg,ni,oppi,oppq,oppa)
+block pack(pk_s:i64,pk_i:i64,pk_q:i64)
+  signed_i:i64 = int.mul.wrap(pk_s,pk_i)
+  signed_q:i64 = int.mul.wrap(pk_s,pk_q)
+  i32:i32 = int.cast(signed_i) {"mode":"wrap"}
+  q32:i32 = int.cast(signed_q) {"mode":"wrap"}
+  i_bits:u32 = int.cast(i32) {"mode":"wrap"}
+  q_bits:u32 = int.cast(q32) {"mode":"wrap"}
+  iw:u64 = int.cast(i_bits) {"mode":"wrap"}
+  qw:u64 = int.cast(q_bits) {"mode":"wrap"}
+  thirtytwo:u64 = const() {"value":32}
+  upper_bits:u64 = int.shl.checked(qw,thirtytwo)
+  result:u64 = bit.or(iw,upper_bits)
+  ret(result)
+end
+fn cordic_round_abs(value:i64) -> (i64) effects(trap) entry(start)
+block start(value:i64)
+  s15:i64 = const() {"value":15}
+  first:i64 = int.shr.checked(value,s15)
+  one:i64 = const() {"value":1}
+  plus:i64 = int.add.wrap(first,one)
+  result:i64 = int.shr.checked(plus,one)
+  ret(result)
+end
+fn cordic_atan(iter:i64) -> (i64) effects() entry(start)
+block start(iter:i64)
+  jump t_0_18(iter)
+block t_0_18(a_0_18:i64)
+  k_0_18:i64 = const() {"value":9}
+  b_0_18:bool = compare.lt(a_0_18,k_0_18)
+  branch b_0_18 t_0_9(a_0_18) t_9_18(a_0_18)
+block t_0_9(a_0_9:i64)
+  k_0_9:i64 = const() {"value":4}
+  b_0_9:bool = compare.lt(a_0_9,k_0_9)
+  branch b_0_9 t_0_4(a_0_9) t_4_9(a_0_9)
+block t_0_4(a_0_4:i64)
+  k_0_4:i64 = const() {"value":2}
+  b_0_4:bool = compare.lt(a_0_4,k_0_4)
+  branch b_0_4 t_0_2(a_0_4) t_2_4(a_0_4)
+block t_0_2(a_0_2:i64)
+  k_0_2:i64 = const() {"value":1}
+  b_0_2:bool = compare.lt(a_0_2,k_0_2)
+  branch b_0_2 t_0_1(a_0_2) t_1_2(a_0_2)
+block t_0_1(a_0_1:i64)
+  v_0_1:i64 = const() {"value":2949120}
+  ret(v_0_1)
+block t_1_2(a_1_2:i64)
+  v_1_2:i64 = const() {"value":1740967}
+  ret(v_1_2)
+block t_2_4(a_2_4:i64)
+  k_2_4:i64 = const() {"value":3}
+  b_2_4:bool = compare.lt(a_2_4,k_2_4)
+  branch b_2_4 t_2_3(a_2_4) t_3_4(a_2_4)
+block t_2_3(a_2_3:i64)
+  v_2_3:i64 = const() {"value":919879}
+  ret(v_2_3)
+block t_3_4(a_3_4:i64)
+  v_3_4:i64 = const() {"value":466945}
+  ret(v_3_4)
+block t_4_9(a_4_9:i64)
+  k_4_9:i64 = const() {"value":6}
+  b_4_9:bool = compare.lt(a_4_9,k_4_9)
+  branch b_4_9 t_4_6(a_4_9) t_6_9(a_4_9)
+block t_4_6(a_4_6:i64)
+  k_4_6:i64 = const() {"value":5}
+  b_4_6:bool = compare.lt(a_4_6,k_4_6)
+  branch b_4_6 t_4_5(a_4_6) t_5_6(a_4_6)
+block t_4_5(a_4_5:i64)
+  v_4_5:i64 = const() {"value":234379}
+  ret(v_4_5)
+block t_5_6(a_5_6:i64)
+  v_5_6:i64 = const() {"value":117304}
+  ret(v_5_6)
+block t_6_9(a_6_9:i64)
+  k_6_9:i64 = const() {"value":7}
+  b_6_9:bool = compare.lt(a_6_9,k_6_9)
+  branch b_6_9 t_6_7(a_6_9) t_7_9(a_6_9)
+block t_6_7(a_6_7:i64)
+  v_6_7:i64 = const() {"value":58666}
+  ret(v_6_7)
+block t_7_9(a_7_9:i64)
+  k_7_9:i64 = const() {"value":8}
+  b_7_9:bool = compare.lt(a_7_9,k_7_9)
+  branch b_7_9 t_7_8(a_7_9) t_8_9(a_7_9)
+block t_7_8(a_7_8:i64)
+  v_7_8:i64 = const() {"value":29335}
+  ret(v_7_8)
+block t_8_9(a_8_9:i64)
+  v_8_9:i64 = const() {"value":14668}
+  ret(v_8_9)
+block t_9_18(a_9_18:i64)
+  k_9_18:i64 = const() {"value":13}
+  b_9_18:bool = compare.lt(a_9_18,k_9_18)
+  branch b_9_18 t_9_13(a_9_18) t_13_18(a_9_18)
+block t_9_13(a_9_13:i64)
+  k_9_13:i64 = const() {"value":11}
+  b_9_13:bool = compare.lt(a_9_13,k_9_13)
+  branch b_9_13 t_9_11(a_9_13) t_11_13(a_9_13)
+block t_9_11(a_9_11:i64)
+  k_9_11:i64 = const() {"value":10}
+  b_9_11:bool = compare.lt(a_9_11,k_9_11)
+  branch b_9_11 t_9_10(a_9_11) t_10_11(a_9_11)
+block t_9_10(a_9_10:i64)
+  v_9_10:i64 = const() {"value":7334}
+  ret(v_9_10)
+block t_10_11(a_10_11:i64)
+  v_10_11:i64 = const() {"value":3667}
+  ret(v_10_11)
+block t_11_13(a_11_13:i64)
+  k_11_13:i64 = const() {"value":12}
+  b_11_13:bool = compare.lt(a_11_13,k_11_13)
+  branch b_11_13 t_11_12(a_11_13) t_12_13(a_11_13)
+block t_11_12(a_11_12:i64)
+  v_11_12:i64 = const() {"value":1833}
+  ret(v_11_12)
+block t_12_13(a_12_13:i64)
+  v_12_13:i64 = const() {"value":917}
+  ret(v_12_13)
+block t_13_18(a_13_18:i64)
+  k_13_18:i64 = const() {"value":15}
+  b_13_18:bool = compare.lt(a_13_18,k_13_18)
+  branch b_13_18 t_13_15(a_13_18) t_15_18(a_13_18)
+block t_13_15(a_13_15:i64)
+  k_13_15:i64 = const() {"value":14}
+  b_13_15:bool = compare.lt(a_13_15,k_13_15)
+  branch b_13_15 t_13_14(a_13_15) t_14_15(a_13_15)
+block t_13_14(a_13_14:i64)
+  v_13_14:i64 = const() {"value":458}
+  ret(v_13_14)
+block t_14_15(a_14_15:i64)
+  v_14_15:i64 = const() {"value":229}
+  ret(v_14_15)
+block t_15_18(a_15_18:i64)
+  k_15_18:i64 = const() {"value":16}
+  b_15_18:bool = compare.lt(a_15_18,k_15_18)
+  branch b_15_18 t_15_16(a_15_18) t_16_18(a_15_18)
+block t_15_16(a_15_16:i64)
+  v_15_16:i64 = const() {"value":115}
+  ret(v_15_16)
+block t_16_18(a_16_18:i64)
+  k_16_18:i64 = const() {"value":17}
+  b_16_18:bool = compare.lt(a_16_18,k_16_18)
+  branch b_16_18 t_16_17(a_16_18) t_17_18(a_16_18)
+block t_16_17(a_16_17:i64)
+  v_16_17:i64 = const() {"value":57}
+  ret(v_16_17)
+block t_17_18(a_17_18:i64)
+  v_17_18:i64 = const() {"value":29}
+  ret(v_17_18)
+end
