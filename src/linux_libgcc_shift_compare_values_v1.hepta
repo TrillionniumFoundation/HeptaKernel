@@ -1,0 +1,40 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_libgcc_cmpdi2_v1,native_linux_libgcc_ashldi3_v1,native_linux_libgcc_ashrdi3_v1,native_linux_libgcc_lshrdi3_v1,native_linux_libgcc_shift_count_valid_v1)
+fn native_linux_libgcc_cmpdi2_v1(a:i64,b:i64) -> (u64) effects(trap) entry(start)
+block start(a:i64,b:i64)
+  less:bool = compare.lt(a,b)
+  more:bool = compare.lt(b,a)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  notless:u64 = select(more,two,one)
+  res:u64 = select(less,zero,notless)
+  ret(res)
+end
+fn native_linux_libgcc_ashldi3_v1(a:u64,count:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,count:u64)
+  res:u64 = int.shl.checked(a,count)
+  ret(res)
+end
+fn native_linux_libgcc_lshrdi3_v1(a:u64,count:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,count:u64)
+  res:u64 = int.shr.checked(a,count)
+  ret(res)
+end
+fn native_linux_libgcc_ashrdi3_v1(a:i64,count:i64) -> (i64) effects(trap) entry(start)
+block start(a:i64,count:i64)
+  res:i64 = int.shr.checked(a,count)
+  ret(res)
+end
+fn native_linux_libgcc_shift_count_valid_v1(count:i64) -> (bool) effects(trap) entry(start)
+block start(count:i64)
+  zero:i64 = const() {"value":0}
+  max:i64 = const() {"value":63}
+  neg:bool = compare.lt(count,zero)
+  more:bool = compare.lt(max,count)
+  bad:bool = bool.or(neg,more)
+  falseval:bool = const() {"value":false}
+  trueval:bool = const() {"value":true}
+  ok:bool = select(bad,falseval,trueval)
+  ret(ok)
+end

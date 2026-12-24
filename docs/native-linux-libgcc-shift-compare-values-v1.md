@@ -1,0 +1,7 @@
+# Ordinary Linux libgcc supplied compare / shift values
+
+Exact original Linux `libgcc.h` data model and `__cmpdi2`, `__ashldi3`, `__ashrdi3`, `__lshrdi3` bodies are locked. These application-facing trial exports only evaluate supplied integers. Comparison preserves original 0/1/2; shifts preserve raw fixed-width value, signed arithmetic shift, and independent unsigned logical shift. Original shift counts 0..63 are the defined domain. A separate bool candidate validity predicate identifies the admissible count; shift functions are tested only inside that original domain. The validity predicate is not an original function.
+
+81,409 signed comparison rows and 32,704 rows per shift (179,521 total), original LP64 C O0/O2/fatal UBSan, independent mathematical model and two cold HIA builds all match. An actual separate ELF32 original C process in QEMU user-mode uses genuine 32-bit word_type and 2,347 sampled rows in each O0/O2 profile, with a compiled wrong expected result proving the target process checks its arithmetic. Native original host execution is unsupported here, so the 32-bit evidence is explicitly QEMU user-mode, not physical i386 silicon or kernel execution.
+
+261 validity rows, 197 outside-domain refusals from the separate bool predicate, and four compiled HIA mutants distinguish comparison ordering, left/logical shift, signed/arithmetic shift and count-bound behavior. No actual toolchain binding, kernel integration, kernel state, production adoption or whole Linux replacement.
