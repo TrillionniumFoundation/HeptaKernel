@@ -1,0 +1,69 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_typed_tail_transform_v1)
+fn native_hia_neutral_typed_tail_transform_v1(input:readbuf,reference:readbuf,out:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,reference:readbuf,out:mutbuf)
+  want:usize = const() {"value":1648}
+  il:usize = buffer.len(input)
+  rl:usize = buffer.len(reference)
+  ol:usize = buffer.len(out)
+  a:bool = compare.eq(il,want)
+  b:bool = compare.eq(rl,want)
+  c:bool = compare.eq(ol,want)
+  ab:bool = bool.and(a,b)
+  abc:bool = bool.and(ab,c)
+  zero:u64 = const() {"value":0}
+  branch abc verify(input,reference,out,zero) bad()
+block verify(vi:readbuf,vr:readbuf,vo:mutbuf,vj:u64)
+  pos:usize = int.cast(vj) {"mode":"wrap"}
+  va:u8 = buffer.load(vi,pos)
+  vb:u8 = buffer.load(vr,pos)
+  eq:bool = compare.eq(va,vb)
+  branch eq advance(vi,vr,vo,vj) bad()
+block advance(ai:readbuf,ar:readbuf,ao:mutbuf,aj:u64)
+  a1:u64 = const() {"value":1}
+  a1648:u64 = const() {"value":1648}
+  an:u64 = int.add.wrap(aj,a1)
+  more:bool = compare.lt(an,a1648)
+  az:u64 = const() {"value":0}
+  branch more verify(ai,ar,ao,an) copy(ai,ao,az)
+block copy(ci:readbuf,co:mutbuf,cj:u64)
+  cidx:usize = int.cast(cj) {"mode":"wrap"}
+  byte:u8 = buffer.load(ci,cidx)
+  _ = buffer.store(co,cidx,byte)
+  c1:u64 = const() {"value":1}
+  ct:u64 = const() {"value":1648}
+  cn:u64 = int.add.wrap(cj,c1)
+  cm:bool = compare.lt(cn,ct)
+  c64:u64 = const() {"value":64}
+  branch cm copy(ci,co,cn) nop(co,c64)
+block nop(no:mutbuf,nj:u64)
+  n90:u8 = const() {"value":144}
+  n1:u64 = const() {"value":1}
+  n194:u64 = const() {"value":194}
+  nidx:usize = int.cast(nj) {"mode":"wrap"}
+  _ = buffer.store(no,nidx,n90)
+  nn:u64 = int.add.wrap(nj,n1)
+  nm:bool = compare.lt(nn,n194)
+  branch nm nop(no,nn) patch(no)
+block patch(po:mutbuf)
+  p145:usize = const() {"value":145}
+  p146:usize = const() {"value":146}
+  p147:usize = const() {"value":147}
+  p148:usize = const() {"value":148}
+  p149:usize = const() {"value":149}
+  p440:usize = const() {"value":440}
+  e9:u8 = const() {"value":233}
+  z:u8 = const() {"value":0}
+  newat:u8 = const() {"value":82}
+  _ = buffer.store(po,p145,e9)
+  _ = buffer.store(po,p146,z)
+  _ = buffer.store(po,p147,z)
+  _ = buffer.store(po,p148,z)
+  _ = buffer.store(po,p149,z)
+  _ = buffer.store(po,p440,newat)
+  retv:u64 = const() {"value":1648}
+  ret(retv)
+block bad()
+  err:u64 = const() {"value":9223372036854775808}
+  ret(err)
+end
