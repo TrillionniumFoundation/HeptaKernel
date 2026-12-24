@@ -9,8 +9,8 @@ x86-64 components. The current source ledger records `inventory_complete=false` 
 | --- | --- |
 | Whole-system gates | 17 pending: 13 IN_PROGRESS and four NOT_IMPLEMENTED |
 | x86 syscall-table rows | 422 pending: 41 IN_PROGRESS and 381 NOT_IMPLEMENTED |
-| Source-family obligations | 347 pending: four IN_PROGRESS and 343 NOT_IMPLEMENTED |
-| Family distribution | arch 21, drivers 144, fs 76, net 66, security 13, kernel 22, mm five |
+| Source-family obligations | 659 pending: four IN_PROGRESS and 655 NOT_IMPLEMENTED |
+| Family distribution | 635 subtree families and 24 direct-leaf buckets; all 24 top-level Linux directories and root-level leaves accounted for |
 
 The [time-family evidence refresh](../validation/kernel-time-coverage-refresh-20261223/source-r1/revision.json)
 mapped the preceding 19 HIA time-source files with exact original evidence
@@ -716,6 +716,30 @@ The [adapter source campaign](../validation/native-linux-kstrtoull-v1-20261223/n
 ## Signed kstrtoll native adapter: 19 actual data controls passed
 
 The [signed adapter campaign](../validation/native-linux-kstrtoll-v1-20261223/native-adapter-source-r1/README.md) passed all 19 tests in 10.130 seconds. Its 42 physical inputs and exact 40-path functional closure stayed unchanged; four project modules retained 102,112 synthetic observations, 512 literals, 28 refusals and 328 signed-specific observations. The [complete original report](../validation/native-linux-kstrtoll-v1-20261223/native-adapter-source-r1/report.json), all 13 source-job durable originals and full rejection JSONL are archived. Native and text-VM execution remain zero. Ordinary BUILD/RUN/SAVED, the three large raw streams and independent full PREP stdin-file capture remain open. No whole-system, syscall or source-family status changed.
+
+## Complete source-family leaf accounting: 659 obligations
+
+The [complete leaf accounting increment](../validation/linux-source-family-inventory-20261223/source-r2/README.md) assigns
+all **96,081 tracked leaves** in the fixed Linux source tree exactly once.
+The former 347 subtree obligations accounted for 61,820 leaves and omitted
+34,261. The new 312 obligations cover 17 previously absent top-level roots,
+direct leaves in the original seven roots, and repository-root leaves.
+Every original obligation, status and evidence entry is preserved; the additions
+are all NOT_IMPLEMENTED. The current ledger is four IN_PROGRESS and 655
+NOT_IMPLEMENTED, with 635 subtree families and 24 direct-leaf buckets.
+
+The new generator and coupled closure check passed **16 actual inventory tests**
+in 4.861 seconds. The complete closure controls also rejected 16 malformed
+manifests, passed 27 candidate-binding controls, and held one false-completion
+claim. All 13 declared source inputs were byte- and mode-identical afterward.
+The full reports, original tool responses, exact qualified coverage and all 13
+source-job durable files are archived. Eight exact insertion slices preserve
+all prior coverage text, including the later signed-adapter checkpoint.
+
+This closes omitted-leaf accounting only. The semantic Kconfig inventory,
+complete blob-content review, architecture ABIs and whole-system behaviors
+remain open. The 17 system gates, 422 syscall statuses, 23 mapped time sources,
+`inventory_complete=false` and `full_rewrite_complete=false` are unchanged.
 
 ## Whole-system gate map
 

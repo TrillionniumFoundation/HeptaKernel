@@ -47,6 +47,40 @@ FAMILY_IDENTITIES = {
     "kernel": (22, "7f539d5d5d2e5ed8b08b25a8c705ad72a178c5674b09baa9edb69271cd36a55d"),
     "mm": (5, "e9a07404f2012dc77b08b1249f4627ff7ceeb60a7c3ead1fbe092d83232405ee"),
 }
+# Additions are disjoint leaf selections derived from all 6,285 pinned trees.
+# The original seven FAMILY_IDENTITIES values above remain unchanged.
+# Hash sorted (path, tree, kind, leaf_count, tree_count, leaf_identity_sha256).
+ADDED_FAMILY_IDENTITIES = {
+    "@root": (1, "49a948d83625636bbc3153cbd09e7c8902ae31e3886c7fbe28087355a41dabc8"),
+    "Documentation": (76, "96800aacfe2e94ad6244084e1890a148f899d7ead5b633165e5f81d1038e7a9a"),
+    "LICENSES": (4, "f9b13e9ae30cc3a5602711223878d5d14aef7d8541f05f2df359a0835a42af29"),
+    "arch": (1, "49622de8ede99ec2b7602df64696060d2c5bf43e2ccd391e0ca28565ab4ded95"),
+    "block": (2, "a760e302db3daefb90f4da0d42705983d743c227de6634aa786068133cf0d192"),
+    "certs": (1, "09d1be6dcbaf08a1869fa81201385624d96a048b022b38c14b5fab8678319399"),
+    "crypto": (4, "acb753d9d5d85f41777f72644ae65dbac47c0e87981382bde1c96a68658c888f"),
+    "drivers": (1, "2ac3323a4136645cc560cdd1215078936dabf3d384d4cc2de3646192126029d5"),
+    "fs": (1, "55089bd0c9e12c8ae8f7b6af604b7c3085db0093d87dbebd7533a23c080b4f7f"),
+    "include": (32, "dcdffdbe8b977b3e4bca870c79254fae08f4c4a1de263a6a1575dc4be0c232dc"),
+    "init": (1, "512b002c5371b885955f13014b7042634fee3a99d7d784331a94c369a535f026"),
+    "io_uring": (1, "32b71019a959e20dfb726435b2159012f42a669e8070882842bab653b52f7650"),
+    "ipc": (1, "8e1c5d034aa982210852f254495a01911d34d43e4abd32fb2ab38bfe6139ed91"),
+    "kernel": (1, "531056de24b7bda7b7842143af8acedab65696a4cb2a86af5ce1f192eb4dd5f3"),
+    "lib": (21, "8adacf4a6c6e12d977ce6f92120ac77267d2cacfb4e0dfb6618e7b67b90063aa"),
+    "mm": (1, "95a10aae58f40466266fe4e6032b502617452e12a6bd3c3b9ab348c5a4fc8296"),
+    "net": (1, "096867d732cbab6081685994a56b8338710e46a3b2d190f145aab9cdc39ac8ff"),
+    "rust": (12, "5bece0c88506cc1339cf02aebb637ad9674e3b95504987589cae59b443871245"),
+    "samples": (46, "dc35c23aff2565083ace79ed696e86f2fa3202ceed42e5d94981a8b88d582dbd"),
+    "scripts": (23, "0a871149f37cb43a48124f0bd9180fb15a50f0ab45996a0f28886115807458e6"),
+    "security": (1, "c870c1d24ac01a2ebc6f7343c36b932cbc3be5f477d7b5c9f336ecfaf5b74b67"),
+    "sound": (26, "bc4d0cf529a9a6ab294aa7e08e3fedd17b327b3d28601d70b1e8c3bf5d4c9031"),
+    "tools": (48, "7a8a40aa3c80da9da125e7d911b4f02dea1e6be3c4f03ac640ef388da46cba60"),
+    "usr": (3, "550a87713a95fe7bb861997d8773c9cdfe85aa66926b848b31f8b6cf7ad5c94e"),
+    "virt": (3, "310ea28e89fe44fb5318c71e469701e444e2ae12a74cf45c730c43a7fe5bf29a"),
+}
+FAMILY_SELECTION_FIELDS = (
+    "selection_kind", "tracked_leaf_count", "tree_position_count",
+    "leaf_identity_sha256",
+)
 SYSCALL_COUNT = 422
 SYSCALL_IDENTITIES = "ef2d9eee05c035d8a0dcbe84f8cec8753df839e3e46f320592ef797702c7f1ba"
 STATES = {
@@ -298,6 +332,50 @@ def row_ready(root, row, *, kind, candidate_sha=None, candidate_paths=(), diagno
     return evidence_ok and implementation_ok and qualification_ok
 
 
+def check_source_family_identities(families):
+    """Keep all legacy locks and require every additional immutable selection."""
+    need(isinstance(families, dict)
+         and set(families) == set(FAMILY_IDENTITIES) | set(ADDED_FAMILY_IDENTITIES),
+         "source-family inventory keys changed")
+    for family, rows in families.items():
+        need(isinstance(rows, list), family + " source families must be an array")
+        need(all(isinstance(row, dict) and isinstance(row.get("path"), str)
+                 and isinstance(row.get("upstream_tree_sha"), str) for row in rows),
+             family + " source-family identity missing")
+        legacy = ([row for row in rows if row["path"].startswith(family + "/")]
+                  if family in FAMILY_IDENTITIES else [])
+        added = ([row for row in rows if not row["path"].startswith(family + "/")]
+                 if family in FAMILY_IDENTITIES else rows)
+        if family in FAMILY_IDENTITIES:
+            expected_count, expected_hash = FAMILY_IDENTITIES[family]
+            need(len(legacy) == expected_count,
+                 family + " original source-family count changed")
+            need(all(not any(field in row for field in FAMILY_SELECTION_FIELDS)
+                     for row in legacy),
+                 family + " original subtree cannot be re-scoped")
+            identities = sorted((row["path"], row["upstream_tree_sha"]) for row in legacy)
+            need(canonical_sha(identities) == expected_hash,
+                 family + " original source-family identities changed")
+        expected_count, expected_hash = ADDED_FAMILY_IDENTITIES[family]
+        need(len(added) == expected_count,
+             family + " added source-family count changed")
+        need(all(row.get("selection_kind") in ("SUBTREE", "DIRECT_CHILD_LEAVES")
+                 and type(row.get("tracked_leaf_count")) is int
+                 and row["tracked_leaf_count"] >= 0
+                 and type(row.get("tree_position_count")) is int
+                 and row["tree_position_count"] >= 0
+                 and isinstance(row.get("leaf_identity_sha256"), str)
+                 and re.fullmatch(r"[0-9a-f]{64}", row["leaf_identity_sha256"])
+                 for row in added), family + " added source-family selection missing")
+        identities = sorted((
+            row["path"], row["upstream_tree_sha"], row["selection_kind"],
+            row["tracked_leaf_count"], row["tree_position_count"],
+            row["leaf_identity_sha256"],
+        ) for row in added)
+        need(canonical_sha(identities) == expected_hash,
+             family + " added source-family identities changed")
+
+
 def inspect(manifest, root):
     root = root.resolve()
     need(isinstance(manifest, dict), "manifest must be an object")
@@ -327,20 +405,11 @@ def inspect(manifest, root):
     gate_pending = [g["id"] for g in gates if not ready_row(g, "gate")]
 
     families = manifest.get("source_family_obligations")
-    need(isinstance(families, dict) and set(families) == set(FAMILY_IDENTITIES),
-         "source-family inventory keys changed")
-    family_pending = {}
-    for family, (expected_count, expected_hash) in FAMILY_IDENTITIES.items():
-        rows = families[family]
-        need(isinstance(rows, list) and len(rows) == expected_count,
-             family + " source-family count changed")
-        need(all(isinstance(r, dict) and isinstance(r.get("path"), str) and
-                 isinstance(r.get("upstream_tree_sha"), str) for r in rows),
-             family + " source-family identity missing")
-        identities = sorted((r["path"], r["upstream_tree_sha"]) for r in rows)
-        need(canonical_sha(identities) == expected_hash,
-             family + " source-family identities changed")
-        family_pending[family] = sum(not ready_row(r, "source") for r in rows)
+    check_source_family_identities(families)
+    family_pending = {
+        family: sum(not ready_row(row, "source") for row in rows)
+        for family, rows in families.items()
+    }
 
     syscalls = manifest.get("x86_64_syscall_table")
     need(isinstance(syscalls, list) and len(syscalls) == SYSCALL_COUNT,

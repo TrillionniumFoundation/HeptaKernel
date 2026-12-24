@@ -199,6 +199,12 @@ def main():
         "removed source family": lambda d: d["source_family_obligations"]["arch"].pop(),
         "changed source identity": lambda d: d["source_family_obligations"]["arch"][0].update(
             upstream_tree_sha="0" * 40),
+        "removed added root": lambda d: d["source_family_obligations"].pop("lib"),
+        "removed direct root bucket": lambda d: d["source_family_obligations"]["@root"].pop(),
+        "changed added leaf selection": lambda d: d["source_family_obligations"]["@root"][0].update(
+            leaf_identity_sha256="0" * 64),
+        "re-scoped legacy subtree": lambda d: d["source_family_obligations"]["arch"][0].update(
+            selection_kind="DIRECT_CHILD_LEAVES"),
         "removed syscall": lambda d: d["x86_64_syscall_table"].pop(),
         "changed syscall identity": lambda d: d["x86_64_syscall_table"][0].update(number=999999),
         "non-boolean closure flag": lambda d: d.update(full_rewrite_complete="true"),
