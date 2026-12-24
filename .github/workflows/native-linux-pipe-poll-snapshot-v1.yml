@@ -1,0 +1,49 @@
+name: Native HIA Linux pipe readiness snapshot
+on:
+  push:
+    branches: [main, 'codex/native-pipe-poll-snapshot-20261224']
+    paths:
+      - 'src/linux_pipe_poll_snapshot_v1.hepta'
+      - 'compatibility/native-linux-pipe-poll*'
+      - 'tests/test_linux_pipe_poll_snapshot_v1_native.py'
+      - 'tests/linux_reference/pipe_poll_locked/**'
+      - 'tools/linux_pipe_poll_snapshot_v1.mk'
+      - '.github/workflows/native-linux-pipe-poll-snapshot-v1.yml'
+  pull_request:
+    paths:
+      - 'src/linux_pipe_poll_snapshot_v1.hepta'
+      - 'compatibility/native-linux-pipe-poll*'
+      - 'tests/test_linux_pipe_poll_snapshot_v1_native.py'
+      - 'tests/linux_reference/pipe_poll_locked/**'
+      - 'tools/linux_pipe_poll_snapshot_v1.mk'
+      - '.github/workflows/native-linux-pipe-poll-snapshot-v1.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Restore exact qualified compiler from the existing capsule
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_time64_native.mk restore-linux-time64-native-tools TIME64_NATIVE_WORK="$RUNNER_TEMP/pipe-poll/tools"
+      - name: Compare exact source, native machine object, and live Linux IPC
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/linux_pipe_poll_snapshot_v1.mk test-native-linux-pipe-poll-snapshot \
+            PIPE_POLL_COMPILER="$RUNNER_TEMP/pipe-poll/tools/restored-tools/qualified-tools/disjoint/compiler-rebuilt-2" \
+            PIPE_POLL_OUTPUT="$RUNNER_TEMP/pipe-poll/result"
+      - name: Retain exact compiled objects and observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-pipe-poll-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pipe-poll/result
+          if-no-files-found: error
+          retention-days: 30
