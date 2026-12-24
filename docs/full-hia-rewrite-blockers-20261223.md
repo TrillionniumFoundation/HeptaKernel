@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux bitmap range: native adapter source controls
+
+The [range adapter qualification](../validation/native-linux-bitmap-range-native-adapter-20261223/source-r1/README.md) publishes 11 new files after all 16 actual data/ABI controls passed across 54 unchanged inputs. Four modules retained 130,400 synthetic observations, 1,024 goldens, 70 refusals and 576 domain rows. Root checked the complete original report and 13 process durable files; the independent source review completed 593 static comparisons. The original start-response retention gap and pending 176,147,859-byte raw archive are recorded explicitly. Ordinary native compilation, execution and saved-result qualification remain open; whole-system and inventory states are unchanged.
+
 ## Linux mktime64: ordinary native qualification
 
 The [calendar helper qualification](../validation/native-linux-calendar64-values-v1-20261223/ordinary-native-r1/README.md) completes BUILD, HOST and SAVED for `native_linux_mktime64_v1` across 83 unchanged inputs. All 429 native scalar outputs and 858 call events were independently checked, including unsigned-32 intermediate overflow, high raw argument words, and 59 negative time values. Complete original observation and journal data are retained. Two identical compiled objects, one six-word ABI export and a 13,456-byte stack requirement satisfy the existing standalone bounds; shared runtime integration and whole-Linux acceptance remain open.
