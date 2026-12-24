@@ -1,0 +1,546 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_x86_calc_vm_prot_bits_v1,native_linux_x86_calc_vm_flag_bits_v1,native_linux_x86_arch_validate_prot_v1,native_linux_x86_override_mprotect_pkey_v1,native_linux_x86_mdwe_deny_v1,native_linux_x86_mm_pkey_is_allocated_v1,native_linux_x86_mprotect_vma_plan_v1,native_linux_x86_anon_mmap_vma_plan_v1)
+fn native_linux_x86_calc_vm_prot_bits_v1(prot:u64,pkey:u64,pkey_config:u64) -> (u64) effects(trap) entry(start)
+block start(prot:u64,pkey:u64,pkey_config:u64)
+  mask:u64 = const() {"value":7}
+  bits:u64 = bit.and(prot,mask)
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(pkey_config,zero)
+  branch enabled keyed(bits,pkey) done(bits)
+block keyed(k_bits:u64,k_pkey:u64)
+  pkey_mask:u64 = const() {"value":15}
+  key:u64 = bit.and(k_pkey,pkey_mask)
+  shift:u64 = const() {"value":32}
+  key_word:u64 = int.shl.checked(key,shift)
+  result:u64 = bit.or(k_bits,key_word)
+  jump done(result)
+block done(d_bits:u64)
+  ret(d_bits)
+end
+fn native_linux_x86_calc_vm_flag_bits_v1(flags:u64,thp_config:u64) -> (u64) effects(trap) entry(start)
+block start(flags:u64,thp_config:u64)
+  same_bits:u64 = const() {"value":8448}
+  base:u64 = bit.and(flags,same_bits)
+  sync_bit:u64 = const() {"value":524288}
+  sync:u64 = bit.and(flags,sync_bit)
+  sync_shift:u64 = const() {"value":4}
+  vm_sync:u64 = int.shl.checked(sync,sync_shift)
+  result:u64 = bit.or(base,vm_sync)
+  zero:u64 = const() {"value":0}
+  thp_enabled:bool = compare.ne(thp_config,zero)
+  branch thp_enabled stack(flags,result) done(result)
+block stack(s_flags:u64,s_result:u64)
+  stack_flag:u64 = const() {"value":131072}
+  stack_bit:u64 = bit.and(s_flags,stack_flag)
+  stack_shift:u64 = const() {"value":13}
+  no_huge:u64 = int.shl.checked(stack_bit,stack_shift)
+  with_stack:u64 = bit.or(s_result,no_huge)
+  jump done(with_stack)
+block done(d_result:u64)
+  ret(d_result)
+end
+fn native_linux_x86_arch_validate_prot_v1(prot:u64) -> (bool) effects() entry(start)
+block start(prot:u64)
+  unsupported:u64 = const() {"value":18446744073709551600}
+  outside:u64 = bit.and(prot,unsupported)
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.eq(outside,zero)
+  ret(valid)
+end
+fn native_linux_x86_override_mprotect_pkey_v1(old:u64,exec_key:u64,raw_prot:u64,raw_requested:u64,raw_sample:u64,features:u64) -> (u64) effects(trap) entry(start)
+block start(old:u64,exec_key:u64,raw_prot:u64,raw_requested:u64,raw_sample:u64,features:u64)
+  all_features:u64 = const() {"value":3}
+  active_features:u64 = bit.and(features,all_features)
+  active:bool = compare.eq(active_features,all_features)
+  branch active requested(old,exec_key,raw_prot,raw_requested,raw_sample) zero()
+block requested(r_old:u64,r_exec:u64,r_prot:u64,r_requested:u64,r_sample:u64)
+  mask:u64 = const() {"value":4294967295}
+  key:u64 = bit.and(r_requested,mask)
+  minus_one:u64 = const() {"value":4294967295}
+  explicit:bool = compare.ne(key,minus_one)
+  branch explicit explicit_key(key) execute(r_old,r_exec,r_prot,r_sample)
+block explicit_key(e_key:u64)
+  signed_key:u64 = call(e_key) {"function":"vma_signed32"}
+  ret(signed_key)
+block execute(x_old:u64,x_exec:u64,x_prot:u64,x_sample:u64)
+  prot_mask:u64 = const() {"value":4294967295}
+  prot:u64 = bit.and(x_prot,prot_mask)
+  exec_prot:u64 = const() {"value":4}
+  execute_only:bool = compare.eq(prot,exec_prot)
+  branch execute_only sample(x_old,x_sample) was_execute(x_old,x_exec)
+block sample(s_old:u64,s_raw:u64)
+  sample_mask:u64 = const() {"value":4294967295}
+  sampled:u64 = bit.and(s_raw,sample_mask)
+  sample_zero:u64 = const() {"value":0}
+  sign_bit:u64 = const() {"value":2147483648}
+  nonzero:bool = compare.ne(sampled,sample_zero)
+  nonnegative:bool = compare.lt(sampled,sign_bit)
+  positive:bool = bool.and(nonzero,nonnegative)
+  branch positive explicit_key(sampled) inherited(s_old)
+block was_execute(w_old:u64,w_exec:u64)
+  access_mask:u64 = const() {"value":7}
+  old_access:u64 = bit.and(w_old,access_mask)
+  exec_only:u64 = const() {"value":4}
+  old_exec_only:bool = compare.eq(old_access,exec_only)
+  branch old_exec_only compare_key(w_old,w_exec) inherited(w_old)
+block compare_key(c_old:u64,c_exec:u64)
+  keyshift:u64 = const() {"value":32}
+  shifted:u64 = int.shr.checked(c_old,keyshift)
+  mask4:u64 = const() {"value":15}
+  old_key:u64 = bit.and(shifted,mask4)
+  mask32:u64 = const() {"value":4294967295}
+  exec_key_low:u64 = bit.and(c_exec,mask32)
+  same:bool = compare.eq(old_key,exec_key_low)
+  branch same zero() inherited(c_old)
+block inherited(i_old:u64)
+  i_shift:u64 = const() {"value":32}
+  i_shifted:u64 = int.shr.checked(i_old,i_shift)
+  i_mask:u64 = const() {"value":15}
+  i_key:u64 = bit.and(i_shifted,i_mask)
+  ret(i_key)
+block zero()
+  default_key:u64 = const() {"value":0}
+  ret(default_key)
+end
+fn native_linux_x86_mdwe_deny_v1(old:u64,new:u64,enabled:u64) -> (bool) effects() entry(start)
+block start(old:u64,new:u64,enabled:u64)
+  zero:u64 = const() {"value":0}
+  active:bool = compare.ne(enabled,zero)
+  exec:u64 = const() {"value":4}
+  new_exec_bits:u64 = bit.and(new,exec)
+  new_exec:bool = compare.eq(new_exec_bits,exec)
+  old_exec_bits:u64 = bit.and(old,exec)
+  gain_exec:bool = compare.ne(old_exec_bits,exec)
+  write:u64 = const() {"value":2}
+  new_write_bits:u64 = bit.and(new,write)
+  new_write:bool = compare.eq(new_write_bits,write)
+  denied_change:bool = bool.or(new_write,gain_exec)
+  active_exec:bool = bool.and(active,new_exec)
+  denied:bool = bool.and(active_exec,denied_change)
+  ret(denied)
+end
+fn native_linux_x86_mm_pkey_is_allocated_v1(raw_key:u64,raw_exec_key:u64,allocation_map:u64,features:u64) -> (bool) effects(trap) entry(start)
+block start(raw_key:u64,raw_exec_key:u64,allocation_map:u64,features:u64)
+  mask32:u64 = const() {"value":4294967295}
+  key:u64 = bit.and(raw_key,mask32)
+  exec_key:u64 = bit.and(raw_exec_key,mask32)
+  compile_bit:u64 = const() {"value":1}
+  compile_bits:u64 = bit.and(features,compile_bit)
+  compiled:bool = compare.eq(compile_bits,compile_bit)
+  branch compiled max_key(key,exec_key,allocation_map,features) disabled(key)
+block disabled(d_key:u64)
+  zero:u64 = const() {"value":0}
+  key_zero:bool = compare.eq(d_key,zero)
+  ret(key_zero)
+block max_key(m_key:u64,m_exec:u64,m_map:u64,m_features:u64)
+  ospke_bit:u64 = const() {"value":2}
+  ospke_bits:u64 = bit.and(m_features,ospke_bit)
+  ospke:bool = compare.eq(ospke_bits,ospke_bit)
+  branch ospke enabled_max(m_key,m_exec,m_map) disabled_max(m_key,m_exec,m_map)
+block enabled_max(e_key:u64,e_exec:u64,e_map:u64)
+  sixteen:u64 = const() {"value":16}
+  jump range(e_key,e_exec,e_map,sixteen)
+block disabled_max(o_key:u64,o_exec:u64,o_map:u64)
+  one:u64 = const() {"value":1}
+  jump range(o_key,o_exec,o_map,one)
+block range(r_key:u64,r_exec:u64,r_map:u64,r_max:u64)
+  in_range:bool = compare.lt(r_key,r_max)
+  not_reserved:bool = compare.ne(r_key,r_exec)
+  valid:bool = bool.and(in_range,not_reserved)
+  branch valid allocated(r_key,r_map) refused()
+block allocated(a_key:u64,a_map:u64)
+  shifted:u64 = int.shr.checked(a_map,a_key)
+  bit_one:u64 = const() {"value":1}
+  allocated_bit:u64 = bit.and(shifted,bit_one)
+  is_allocated:bool = compare.eq(allocated_bit,bit_one)
+  ret(is_allocated)
+block refused()
+  false_zero:u64 = const() {"value":0}
+  false_one:u64 = const() {"value":1}
+  no:bool = compare.eq(false_zero,false_one)
+  ret(no)
+end
+fn native_linux_x86_mprotect_vma_plan_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  len:usize = buffer.len(input)
+  extent:usize = const() {"value":72}
+  valid:bool = compare.eq(len,extent)
+  branch valid out_shape(input,output) invalid()
+block out_shape(o_input:readbuf,o_output:mutbuf)
+  output_len:usize = buffer.len(o_output)
+  output_extent:usize = const() {"value":24}
+  output_valid:bool = compare.eq(output_len,output_extent)
+  branch output_valid protect(o_input,o_output) invalid()
+block protect(p_input:readbuf,p_output:mutbuf)
+  prot_offset:usize = const() {"value":8}
+  prot:u64 = call(p_input,prot_offset) {"function":"vma_read"}
+  valid_prot:bool = call(prot) {"function":"native_linux_x86_arch_validate_prot_v1"}
+  branch valid_prot key_admit(p_input,p_output,prot) invalid()
+block key_admit(k_input:readbuf,k_output:mutbuf,k_prot:u64)
+  requested_offset:usize = const() {"value":16}
+  requested:u64 = call(k_input,requested_offset) {"function":"vma_read"}
+  req_mask:u64 = const() {"value":4294967295}
+  req_low:u64 = bit.and(requested,req_mask)
+  req_minus_one:u64 = const() {"value":4294967295}
+  plain:bool = compare.eq(req_low,req_minus_one)
+  allocation_map_offset:usize = const() {"value":64}
+  allocation_map:u64 = call(k_input,allocation_map_offset) {"function":"vma_read"}
+  admission_exec_offset:usize = const() {"value":24}
+  admission_exec:u64 = call(k_input,admission_exec_offset) {"function":"vma_read"}
+  admission_features_offset:usize = const() {"value":40}
+  admission_features:u64 = call(k_input,admission_features_offset) {"function":"vma_read"}
+  allocation_ok:bool = call(requested,admission_exec,allocation_map,admission_features) {"function":"native_linux_x86_mm_pkey_is_allocated_v1"}
+  admitted:bool = bool.or(plain,allocation_ok)
+  branch admitted effective(k_input,k_output,k_prot,requested) invalid()
+block effective(e_input:readbuf,e_output:mutbuf,e_prot:u64,e_req:u64)
+  old_offset:usize = const() {"value":0}
+  old:u64 = call(e_input,old_offset) {"function":"vma_read"}
+  rier_offset:usize = const() {"value":48}
+  personality:u64 = call(e_input,rier_offset) {"function":"vma_read"}
+  person_zero:u64 = const() {"value":0}
+  rier:bool = compare.ne(personality,person_zero)
+  has_read_bit:u64 = const() {"value":1}
+  read_bits:u64 = bit.and(e_prot,has_read_bit)
+  has_read:bool = compare.eq(read_bits,has_read_bit)
+  may_exec_bit:u64 = const() {"value":64}
+  may_exec_bits:u64 = bit.and(old,may_exec_bit)
+  may_exec:bool = compare.eq(may_exec_bits,may_exec_bit)
+  read_implies:bool = bool.and(rier,has_read)
+  add_exec:bool = bool.and(read_implies,may_exec)
+  branch add_exec imply(e_input,e_output,e_prot,e_req,old) key(e_input,e_output,e_prot,e_req,old)
+block imply(i_input:readbuf,i_output:mutbuf,i_prot:u64,i_req:u64,i_old:u64)
+  exec:u64 = const() {"value":4}
+  effective_prot:u64 = bit.or(i_prot,exec)
+  jump key(i_input,i_output,effective_prot,i_req,i_old)
+block key(v_input:readbuf,v_output:mutbuf,v_prot:u64,v_req:u64,v_old:u64)
+  old_exec_offset:usize = const() {"value":24}
+  old_exec:u64 = call(v_input,old_exec_offset) {"function":"vma_read"}
+  sampled_offset:usize = const() {"value":32}
+  sample:u64 = call(v_input,sampled_offset) {"function":"vma_read"}
+  feature_offset:usize = const() {"value":40}
+  feature:u64 = call(v_input,feature_offset) {"function":"vma_read"}
+  v_key:u64 = call(v_old,old_exec,v_prot,v_req,sample,feature) {"function":"native_linux_x86_override_mprotect_pkey_v1"}
+  pkey_config_bit:u64 = const() {"value":1}
+  pkey_config:u64 = bit.and(feature,pkey_config_bit)
+  bits:u64 = call(v_prot,v_key,pkey_config) {"function":"native_linux_x86_calc_vm_prot_bits_v1"}
+  pkey_config_on:bool = compare.eq(pkey_config,pkey_config_bit)
+  branch pkey_config_on clear_pkey(v_input,v_output,v_prot,v_key,v_old,bits) clear_access(v_input,v_output,v_prot,v_key,v_old,bits)
+block clear_pkey(c_input:readbuf,c_output:mutbuf,c_prot:u64,c_key:u64,c_old:u64,c_bits:u64)
+  keep:u64 = const() {"value":18446744009285042168}
+  kept:u64 = bit.and(c_old,keep)
+  newflags:u64 = bit.or(kept,c_bits)
+  jump permission(c_input,c_output,c_prot,c_key,c_old,newflags)
+block clear_access(a_input:readbuf,a_output:mutbuf,a_prot:u64,a_key:u64,a_old:u64,a_bits:u64)
+  keep_access:u64 = const() {"value":18446744073709551608}
+  access_kept:u64 = bit.and(a_old,keep_access)
+  access_new:u64 = bit.or(access_kept,a_bits)
+  jump permission(a_input,a_output,a_prot,a_key,a_old,access_new)
+block permission(q_input:readbuf,q_output:mutbuf,q_prot:u64,q_key:u64,q_old:u64,q_new:u64)
+  four:u64 = const() {"value":4}
+  may_bits:u64 = int.shr.checked(q_new,four)
+  all_ones:u64 = const() {"value":18446744073709551615}
+  not_may:u64 = bit.xor(may_bits,all_ones)
+  not_permitted:u64 = bit.and(q_new,not_may)
+  mask:u64 = const() {"value":7}
+  denied_bits:u64 = bit.and(not_permitted,mask)
+  zero:u64 = const() {"value":0}
+  allowed:bool = compare.eq(denied_bits,zero)
+  branch allowed mdwe(q_input,q_output,q_prot,q_key,q_old,q_new) denied()
+block mdwe(m_input:readbuf,m_output:mutbuf,m_prot:u64,m_key:u64,m_old:u64,m_new:u64)
+  mdwe_offset:usize = const() {"value":56}
+  mdwe_enabled:u64 = call(m_input,mdwe_offset) {"function":"vma_read"}
+  mdwe_denied:bool = call(m_old,m_new,mdwe_enabled) {"function":"native_linux_x86_mdwe_deny_v1"}
+  branch mdwe_denied denied() publish(m_output,m_prot,m_key,m_new)
+block publish(pub_output:mutbuf,pub_prot:u64,pub_key:u64,pub_new:u64)
+  pub_off0:u64 = const() {"value":0}
+  pub_off1:u64 = const() {"value":8}
+  pub_off2:u64 = const() {"value":16}
+  write0:u64 = call(pub_output,pub_off0,pub_prot) {"function":"vma_store"}
+  write1:u64 = call(pub_output,pub_off1,pub_key) {"function":"vma_store"}
+  write2:u64 = call(pub_output,pub_off2,pub_new) {"function":"vma_store"}
+  ret(write2)
+block denied()
+  access_errno:u64 = const() {"value":18446744073709551603}
+  ret(access_errno)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn native_linux_x86_anon_mmap_vma_plan_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  len:usize = buffer.len(input)
+  extent:usize = const() {"value":72}
+  valid:bool = compare.eq(len,extent)
+  branch valid out_shape(input,output) invalid()
+block out_shape(o_input:readbuf,o_output:mutbuf)
+  output_len:usize = buffer.len(o_output)
+  output_extent:usize = const() {"value":32}
+  output_valid:bool = compare.eq(output_len,output_extent)
+  branch output_valid effective(o_input,o_output) invalid()
+block effective(e_input:readbuf,e_output:mutbuf)
+  prot_off:usize = const() {"value":16}
+  prot:u64 = call(e_input,prot_off) {"function":"vma_read"}
+  personality_off:usize = const() {"value":56}
+  personality:u64 = call(e_input,personality_off) {"function":"vma_read"}
+  zero:u64 = const() {"value":0}
+  rier:bool = compare.ne(personality,zero)
+  read_bit:u64 = const() {"value":1}
+  read:u64 = bit.and(prot,read_bit)
+  reads:bool = compare.eq(read,read_bit)
+  add_exec:bool = bool.and(rier,reads)
+  branch add_exec imply(e_input,e_output,prot) exec_key(e_input,e_output,prot)
+block imply(i_input:readbuf,i_output:mutbuf,i_prot:u64)
+  exec_bit:u64 = const() {"value":4}
+  implied:u64 = bit.or(i_prot,exec_bit)
+  jump exec_key(i_input,i_output,implied)
+block exec_key(k_input:readbuf,k_output:mutbuf,k_prot:u64)
+  feature_off:usize = const() {"value":48}
+  features:u64 = call(k_input,feature_off) {"function":"vma_read"}
+  both:u64 = const() {"value":3}
+  active_bits:u64 = bit.and(features,both)
+  active:bool = compare.eq(active_bits,both)
+  exec_only:u64 = const() {"value":4}
+  is_exec_only:bool = compare.eq(k_prot,exec_only)
+  use_sample:bool = bool.and(active,is_exec_only)
+  branch use_sample sample(k_input,k_output,k_prot,features) no_key(k_input,k_output,k_prot,features)
+block sample(s_input:readbuf,s_output:mutbuf,s_prot:u64,s_features:u64)
+  sample_off:usize = const() {"value":40}
+  raw_sample:u64 = call(s_input,sample_off) {"function":"vma_read"}
+  sample_mask:u64 = const() {"value":4294967295}
+  sample_low:u64 = bit.and(raw_sample,sample_mask)
+  sample_sign:u64 = const() {"value":2147483648}
+  nonnegative:bool = compare.lt(sample_low,sample_sign)
+  branch nonnegative convert(s_input,s_output,s_prot,s_features,sample_low) no_key(s_input,s_output,s_prot,s_features)
+block no_key(n_input:readbuf,n_output:mutbuf,n_prot:u64,n_features:u64)
+  default_key:u64 = const() {"value":0}
+  jump convert(n_input,n_output,n_prot,n_features,default_key)
+block convert(c_input:readbuf,c_output:mutbuf,c_prot:u64,c_features:u64,c_key:u64)
+  pkey_bit:u64 = const() {"value":1}
+  pkey_config:u64 = bit.and(c_features,pkey_bit)
+  thp_bit:u64 = const() {"value":4}
+  thp_config:u64 = bit.and(c_features,thp_bit)
+  prot_bits:u64 = call(c_prot,c_key,pkey_config) {"function":"native_linux_x86_calc_vm_prot_bits_v1"}
+  map_off:usize = const() {"value":24}
+  flags:u64 = call(c_input,map_off) {"function":"vma_read"}
+  flag_bits:u64 = call(flags,thp_config) {"function":"native_linux_x86_calc_vm_flag_bits_v1"}
+  combined:u64 = bit.or(prot_bits,flag_bits)
+  initial_off:usize = const() {"value":0}
+  initial:u64 = call(c_input,initial_off) {"function":"vma_read"}
+  def_off:usize = const() {"value":8}
+  defaults:u64 = call(c_input,def_off) {"function":"vma_read"}
+  with_initial:u64 = bit.or(combined,initial)
+  with_default:u64 = bit.or(with_initial,defaults)
+  maybits:u64 = const() {"value":112}
+  vma:u64 = bit.or(with_default,maybits)
+  type_mask:u64 = const() {"value":15}
+  kind:u64 = bit.and(flags,type_mask)
+  shared:u64 = const() {"value":1}
+  is_shared:bool = compare.eq(kind,shared)
+  branch is_shared shared_type(c_input,c_output,c_prot,c_key,vma) private_or_drop(c_input,c_output,c_prot,c_key,vma,kind)
+block shared_type(h_input:readbuf,h_output:mutbuf,h_prot:u64,h_key:u64,h_vma:u64)
+  grow_bit:u64 = const() {"value":256}
+  grow:u64 = bit.and(h_vma,grow_bit)
+  grows:bool = compare.eq(grow,grow_bit)
+  branch grows invalid() shared_allow(h_input,h_output,h_prot,h_key,h_vma)
+block shared_allow(sa_input:readbuf,sa_output:mutbuf,sa_prot:u64,sa_key:u64,sa_vma:u64)
+  shared_bits:u64 = const() {"value":136}
+  shared_vma:u64 = bit.or(sa_vma,shared_bits)
+  pgoff0:u64 = const() {"value":0}
+  jump reserve(sa_input,sa_output,sa_prot,sa_key,shared_vma,pgoff0)
+block private_or_drop(t_input:readbuf,t_output:mutbuf,t_prot:u64,t_key:u64,t_vma:u64,t_kind:u64)
+  drop:u64 = const() {"value":8}
+  droppable:bool = compare.eq(t_kind,drop)
+  branch droppable drop_check(t_input,t_output,t_prot,t_key,t_vma) private_check(t_input,t_output,t_prot,t_key,t_vma,t_kind)
+block private_check(p_input:readbuf,p_output:mutbuf,p_prot:u64,p_key:u64,p_vma:u64,p_kind:u64)
+  private_mode:u64 = const() {"value":2}
+  is_private:bool = compare.eq(p_kind,private_mode)
+  branch is_private private_allow(p_input,p_output,p_prot,p_key,p_vma) invalid()
+block drop_check(d_input:readbuf,d_output:mutbuf,d_prot:u64,d_key:u64,d_vma:u64)
+  d_map_off:usize = const() {"value":24}
+  d_flags:u64 = call(d_input,d_map_off) {"function":"vma_read"}
+  disallowed_mask:u64 = const() {"value":270336}
+  disallowed:u64 = bit.and(d_flags,disallowed_mask)
+  grow_bit2:u64 = const() {"value":256}
+  grow2:u64 = bit.and(d_vma,grow_bit2)
+  combined_bad:u64 = bit.or(disallowed,grow2)
+  bad_zero:u64 = const() {"value":0}
+  bad:bool = compare.ne(combined_bad,bad_zero)
+  branch bad invalid() drop_allow(d_input,d_output,d_prot,d_key,d_vma)
+block drop_allow(da_input:readbuf,da_output:mutbuf,da_prot:u64,da_key:u64,da_vma:u64)
+  drop_bits:u64 = const() {"value":1099614388224}
+  drop_vma:u64 = bit.or(da_vma,drop_bits)
+  jump private_allow(da_input,da_output,da_prot,da_key,drop_vma)
+block private_allow(pa_input:readbuf,pa_output:mutbuf,pa_prot:u64,pa_key:u64,pa_vma:u64)
+  addr_off:usize = const() {"value":32}
+  addr:u64 = call(pa_input,addr_off) {"function":"vma_read"}
+  page_shift:u64 = const() {"value":12}
+  private_pgoff:u64 = int.shr.checked(addr,page_shift)
+  jump reserve(pa_input,pa_output,pa_prot,pa_key,pa_vma,private_pgoff)
+block reserve(r_input:readbuf,r_output:mutbuf,r_prot:u64,r_key:u64,r_vma:u64,r_pgoff:u64)
+  r_flags_off:usize = const() {"value":24}
+  r_flags:u64 = call(r_input,r_flags_off) {"function":"vma_read"}
+  noreserve_bit:u64 = const() {"value":16384}
+  noreserve:u64 = bit.and(r_flags,noreserve_bit)
+  noreserve_requested:bool = compare.eq(noreserve,noreserve_bit)
+  policy_off:usize = const() {"value":64}
+  policy_raw:u64 = call(r_input,policy_off) {"function":"vma_read"}
+  policy_mask:u64 = const() {"value":4294967295}
+  policy:u64 = bit.and(policy_raw,policy_mask)
+  never:u64 = const() {"value":2}
+  overcommit_ok:bool = compare.ne(policy,never)
+  add_noreserve:bool = bool.and(noreserve_requested,overcommit_ok)
+  branch add_noreserve noreserve_allow(r_output,r_prot,r_key,r_vma,r_pgoff) publish(r_output,r_prot,r_key,r_vma,r_pgoff)
+block noreserve_allow(nr_output:mutbuf,nr_prot:u64,nr_key:u64,nr_vma:u64,nr_pgoff:u64)
+  vm_noreserve:u64 = const() {"value":2097152}
+  noreserve_vma:u64 = bit.or(nr_vma,vm_noreserve)
+  jump publish(nr_output,nr_prot,nr_key,noreserve_vma,nr_pgoff)
+block publish(pub_output:mutbuf,pub_prot:u64,pub_key:u64,pub_vma:u64,pub_pgoff:u64)
+  pub_off0:u64 = const() {"value":0}
+  pub_off1:u64 = const() {"value":8}
+  pub_off2:u64 = const() {"value":16}
+  pub_off3:u64 = const() {"value":24}
+  write0:u64 = call(pub_output,pub_off0,pub_prot) {"function":"vma_store"}
+  write1:u64 = call(pub_output,pub_off1,pub_key) {"function":"vma_store"}
+  write2:u64 = call(pub_output,pub_off2,pub_vma) {"function":"vma_store"}
+  write3:u64 = call(pub_output,pub_off3,pub_pgoff) {"function":"vma_store"}
+  ret(write3)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn vma_signed32(raw:u64) -> (u64) effects() entry(start)
+block start(raw:u64)
+  lowmask:u64 = const() {"value":4294967295}
+  low:u64 = bit.and(raw,lowmask)
+  sign:u64 = const() {"value":2147483648}
+  negative:bool = compare.ge(low,sign)
+  branch negative extend(low) done(low)
+block extend(e_low:u64)
+  high:u64 = const() {"value":18446744069414584320}
+  sign_extended:u64 = bit.or(e_low,high)
+  jump done(sign_extended)
+block done(d_word:u64)
+  ret(d_word)
+end
+fn vma_read(input:readbuf,offset:usize) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:usize)
+  read_initial:u64 = const() {"value":0}
+  read_delta_0:usize = const() {"value":0}
+  read_address_0:usize = int.add.wrap(offset,read_delta_0)
+  read_octet_0:u8 = buffer.load(input,read_address_0)
+  read_word_0:u64 = int.cast(read_octet_0) {"mode":"wrap"}
+  read_shift_0:u64 = const() {"value":0}
+  read_limb_0:u64 = int.shl.checked(read_word_0,read_shift_0)
+  read_value_0:u64 = bit.or(read_initial,read_limb_0)
+  read_delta_1:usize = const() {"value":1}
+  read_address_1:usize = int.add.wrap(offset,read_delta_1)
+  read_octet_1:u8 = buffer.load(input,read_address_1)
+  read_word_1:u64 = int.cast(read_octet_1) {"mode":"wrap"}
+  read_shift_1:u64 = const() {"value":8}
+  read_limb_1:u64 = int.shl.checked(read_word_1,read_shift_1)
+  read_value_1:u64 = bit.or(read_value_0,read_limb_1)
+  read_delta_2:usize = const() {"value":2}
+  read_address_2:usize = int.add.wrap(offset,read_delta_2)
+  read_octet_2:u8 = buffer.load(input,read_address_2)
+  read_word_2:u64 = int.cast(read_octet_2) {"mode":"wrap"}
+  read_shift_2:u64 = const() {"value":16}
+  read_limb_2:u64 = int.shl.checked(read_word_2,read_shift_2)
+  read_value_2:u64 = bit.or(read_value_1,read_limb_2)
+  read_delta_3:usize = const() {"value":3}
+  read_address_3:usize = int.add.wrap(offset,read_delta_3)
+  read_octet_3:u8 = buffer.load(input,read_address_3)
+  read_word_3:u64 = int.cast(read_octet_3) {"mode":"wrap"}
+  read_shift_3:u64 = const() {"value":24}
+  read_limb_3:u64 = int.shl.checked(read_word_3,read_shift_3)
+  read_value_3:u64 = bit.or(read_value_2,read_limb_3)
+  read_delta_4:usize = const() {"value":4}
+  read_address_4:usize = int.add.wrap(offset,read_delta_4)
+  read_octet_4:u8 = buffer.load(input,read_address_4)
+  read_word_4:u64 = int.cast(read_octet_4) {"mode":"wrap"}
+  read_shift_4:u64 = const() {"value":32}
+  read_limb_4:u64 = int.shl.checked(read_word_4,read_shift_4)
+  read_value_4:u64 = bit.or(read_value_3,read_limb_4)
+  read_delta_5:usize = const() {"value":5}
+  read_address_5:usize = int.add.wrap(offset,read_delta_5)
+  read_octet_5:u8 = buffer.load(input,read_address_5)
+  read_word_5:u64 = int.cast(read_octet_5) {"mode":"wrap"}
+  read_shift_5:u64 = const() {"value":40}
+  read_limb_5:u64 = int.shl.checked(read_word_5,read_shift_5)
+  read_value_5:u64 = bit.or(read_value_4,read_limb_5)
+  read_delta_6:usize = const() {"value":6}
+  read_address_6:usize = int.add.wrap(offset,read_delta_6)
+  read_octet_6:u8 = buffer.load(input,read_address_6)
+  read_word_6:u64 = int.cast(read_octet_6) {"mode":"wrap"}
+  read_shift_6:u64 = const() {"value":48}
+  read_limb_6:u64 = int.shl.checked(read_word_6,read_shift_6)
+  read_value_6:u64 = bit.or(read_value_5,read_limb_6)
+  read_delta_7:usize = const() {"value":7}
+  read_address_7:usize = int.add.wrap(offset,read_delta_7)
+  read_octet_7:u8 = buffer.load(input,read_address_7)
+  read_word_7:u64 = int.cast(read_octet_7) {"mode":"wrap"}
+  read_shift_7:u64 = const() {"value":56}
+  read_limb_7:u64 = int.shl.checked(read_word_7,read_shift_7)
+  read_value_7:u64 = bit.or(read_value_6,read_limb_7)
+  ret(read_value_7)
+end
+fn vma_store(output:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  store_delta_0:u64 = const() {"value":0}
+  store_offset_0:u64 = int.add.wrap(offset,store_delta_0)
+  store_addr_0:usize = int.cast(store_offset_0) {"mode":"wrap"}
+  store_shift_0:u64 = const() {"value":0}
+  store_limb_0:u64 = int.shr.checked(value,store_shift_0)
+  store_octet_0:u8 = int.cast(store_limb_0) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_0,store_octet_0)
+  store_delta_1:u64 = const() {"value":1}
+  store_offset_1:u64 = int.add.wrap(offset,store_delta_1)
+  store_addr_1:usize = int.cast(store_offset_1) {"mode":"wrap"}
+  store_shift_1:u64 = const() {"value":8}
+  store_limb_1:u64 = int.shr.checked(value,store_shift_1)
+  store_octet_1:u8 = int.cast(store_limb_1) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_1,store_octet_1)
+  store_delta_2:u64 = const() {"value":2}
+  store_offset_2:u64 = int.add.wrap(offset,store_delta_2)
+  store_addr_2:usize = int.cast(store_offset_2) {"mode":"wrap"}
+  store_shift_2:u64 = const() {"value":16}
+  store_limb_2:u64 = int.shr.checked(value,store_shift_2)
+  store_octet_2:u8 = int.cast(store_limb_2) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_2,store_octet_2)
+  store_delta_3:u64 = const() {"value":3}
+  store_offset_3:u64 = int.add.wrap(offset,store_delta_3)
+  store_addr_3:usize = int.cast(store_offset_3) {"mode":"wrap"}
+  store_shift_3:u64 = const() {"value":24}
+  store_limb_3:u64 = int.shr.checked(value,store_shift_3)
+  store_octet_3:u8 = int.cast(store_limb_3) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_3,store_octet_3)
+  store_delta_4:u64 = const() {"value":4}
+  store_offset_4:u64 = int.add.wrap(offset,store_delta_4)
+  store_addr_4:usize = int.cast(store_offset_4) {"mode":"wrap"}
+  store_shift_4:u64 = const() {"value":32}
+  store_limb_4:u64 = int.shr.checked(value,store_shift_4)
+  store_octet_4:u8 = int.cast(store_limb_4) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_4,store_octet_4)
+  store_delta_5:u64 = const() {"value":5}
+  store_offset_5:u64 = int.add.wrap(offset,store_delta_5)
+  store_addr_5:usize = int.cast(store_offset_5) {"mode":"wrap"}
+  store_shift_5:u64 = const() {"value":40}
+  store_limb_5:u64 = int.shr.checked(value,store_shift_5)
+  store_octet_5:u8 = int.cast(store_limb_5) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_5,store_octet_5)
+  store_delta_6:u64 = const() {"value":6}
+  store_offset_6:u64 = int.add.wrap(offset,store_delta_6)
+  store_addr_6:usize = int.cast(store_offset_6) {"mode":"wrap"}
+  store_shift_6:u64 = const() {"value":48}
+  store_limb_6:u64 = int.shr.checked(value,store_shift_6)
+  store_octet_6:u8 = int.cast(store_limb_6) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_6,store_octet_6)
+  store_delta_7:u64 = const() {"value":7}
+  store_offset_7:u64 = int.add.wrap(offset,store_delta_7)
+  store_addr_7:usize = int.cast(store_offset_7) {"mode":"wrap"}
+  store_shift_7:u64 = const() {"value":56}
+  store_limb_7:u64 = int.shr.checked(value,store_shift_7)
+  store_octet_7:u8 = int.cast(store_limb_7) {"mode":"wrap"}
+  _ = buffer.store(output,store_addr_7,store_octet_7)
+  store_zero:u64 = const() {"value":0}
+  ret(store_zero)
+end
