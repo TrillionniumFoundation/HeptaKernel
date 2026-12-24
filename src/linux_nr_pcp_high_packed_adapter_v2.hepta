@@ -1,0 +1,99 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nr_pcp_high_packed_adapter_v2)
+import native_linux_nr_pcp_high_packed_v2(u64,u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_nr_pcp_high_packed_adapter_v2(start__r:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(start__r:readbuf)
+  start__len:usize = buffer.len(start__r)
+  start__exact:usize = const() {"value":88}
+  start__ok:bool = compare.eq(start__len,start__exact)
+  start__z:u64 = const() {"value":0}
+  branch start__ok loop(start__r,start__z,start__z,start__z,start__z,start__z) invalid()
+block loop(loop__r:readbuf,loop__i:u64,loop__a:u64,loop__b:u64,loop__c:u64,loop__ctl:u64)
+  loop__n:u64 = const() {"value":11}
+  loop__more:bool = compare.lt(loop__i,loop__n)
+  branch loop__more word(loop__r,loop__i,loop__a,loop__b,loop__c,loop__ctl) done(loop__a,loop__b,loop__c,loop__ctl)
+block word(word__r:readbuf,word__i:u64,word__a:u64,word__b:u64,word__c:u64,word__ctl:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  eight:u64 = const() {"value":8}
+  nine:u64 = const() {"value":9}
+  ten:u64 = const() {"value":10}
+  s32:u64 = const() {"value":32}
+  short:u64 = const() {"value":65535}
+  imax:u64 = const() {"value":2147483647}
+  mul:u64 = int.mul.wrap(word__i,eight)
+  at:usize = int.cast(mul) {"mode":"wrap"}
+  v:u64 = call(word__r,at) {"function":"read64"}
+  i0:bool = compare.eq(word__i,z)
+  i1:bool = compare.eq(word__i,one)
+  i2:bool = compare.eq(word__i,two)
+  i3:bool = compare.eq(word__i,three)
+  i4:bool = compare.eq(word__i,four)
+  i5:bool = compare.eq(word__i,five)
+  i6:bool = compare.eq(word__i,six)
+  i10:bool = compare.eq(word__i,ten)
+  ctl_range:bool = compare.ge(word__i,seven)
+  flag_max:bool = compare.le(word__i,nine)
+  flag:bool = bool.and(ctl_range,flag_max)
+  l0:u64 = select(i0,two,imax)
+  l1:u64 = select(i5,short,l0)
+  l2:u64 = select(flag,one,l1)
+  limit:u64 = select(i10,six,l2)
+  ok:bool = compare.le(v,limit)
+  h0:bool = bool.or(i2,i4)
+  h1:bool = bool.or(h0,i5)
+  shift0:u64 = select(h1,s32,z)
+  ctl_shift:u64 = int.sub.wrap(word__i,five)
+  shift:u64 = select(ctl_range,ctl_shift,shift0)
+  branch ok insert(word__r,word__i,word__a,word__b,word__c,word__ctl,v,shift,i0,i1,i2,i3,i4,i5,i6,ctl_range) invalid()
+block insert(insert__r:readbuf,insert__i:u64,insert__a:u64,insert__b:u64,insert__c:u64,insert__ctl:u64,insert__v:u64,insert__shift:u64,insert__i0:bool,insert__i1:bool,insert__i2:bool,insert__i3:bool,insert__i4:bool,insert__i5:bool,insert__i6:bool,insert__cr:bool)
+  insert__one:u64 = const() {"value":1}
+  insert__part:u64 = int.shl.checked(insert__v,insert__shift)
+  insert__aa:bool = bool.or(insert__i1,insert__i2)
+  insert__bb:bool = bool.or(insert__i3,insert__i4)
+  insert__cc:bool = bool.or(insert__i5,insert__i6)
+  insert__ct:bool = bool.or(insert__i0,insert__cr)
+  insert__ap:u64 = bit.or(insert__a,insert__part)
+  insert__bp:u64 = bit.or(insert__b,insert__part)
+  insert__cp:u64 = bit.or(insert__c,insert__part)
+  insert__tp:u64 = bit.or(insert__ctl,insert__part)
+  insert__an:u64 = select(insert__aa,insert__ap,insert__a)
+  insert__bn:u64 = select(insert__bb,insert__bp,insert__b)
+  insert__cn:u64 = select(insert__cc,insert__cp,insert__c)
+  insert__tn:u64 = select(insert__ct,insert__tp,insert__ctl)
+  insert__next:u64 = int.add.wrap(insert__i,insert__one)
+  jump loop(insert__r,insert__next,insert__an,insert__bn,insert__cn,insert__tn)
+block done(done__a:u64,done__b:u64,done__c:u64,done__ctl:u64)
+  done__v:u64 = call(done__a,done__b,done__c,done__ctl) {"function":"native_linux_nr_pcp_high_packed_v2"}
+  ret(done__v)
+block invalid()
+  invalid__r:u64 = const() {"value":18446744073709551615}
+  ret(invalid__r)
+end
+fn read64(start__b:readbuf,start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(start__b:readbuf,start__base:usize)
+  start__z:u64 = const() {"value":0}
+  jump loop(start__b,start__base,start__z,start__z)
+block loop(loop__lb:readbuf,loop__la:usize,loop__ls:u64,loop__lv:u64)
+  loop__cap:u64 = const() {"value":64}
+  loop__more:bool = compare.lt(loop__ls,loop__cap)
+  branch loop__more byte(loop__lb,loop__la,loop__ls,loop__lv) done(loop__lv)
+block byte(byte__bb:readbuf,byte__ba:usize,byte__bs:u64,byte__bv:u64)
+  byte__oct:u8 = buffer.load(byte__bb,byte__ba)
+  byte__wide:u64 = int.cast(byte__oct) {"mode":"wrap"}
+  byte__part:u64 = int.shl.checked(byte__wide,byte__bs)
+  byte__value:u64 = bit.or(byte__bv,byte__part)
+  byte__one:usize = const() {"value":1}
+  byte__eight:u64 = const() {"value":8}
+  byte__at:usize = int.add.wrap(byte__ba,byte__one)
+  byte__next:u64 = int.add.wrap(byte__bs,byte__eight)
+  jump loop(byte__bb,byte__at,byte__next,byte__value)
+block done(done__v:u64)
+  ret(done__v)
+end
