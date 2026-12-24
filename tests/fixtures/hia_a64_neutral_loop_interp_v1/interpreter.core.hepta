@@ -1,0 +1,1952 @@
+{
+  "functions": [
+    {
+      "blocks": [
+        {
+          "id": "entry",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "cap",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "count",
+                "cap"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "bounded",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "count",
+              "type": "usize"
+            },
+            {
+              "name": "records",
+              "type": "readbuf"
+            },
+            {
+              "name": "seed",
+              "type": "u32"
+            },
+            {
+              "name": "iters",
+              "type": "u32"
+            },
+            {
+              "name": "result",
+              "type": "mutbuf"
+            }
+          ],
+          "term": {
+            "cond": "bounded",
+            "else": {
+              "args": [
+                "records",
+                "result"
+              ],
+              "target": "bad"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "records",
+                "result",
+                "count",
+                "seed",
+                "iters"
+              ],
+              "target": "extent"
+            }
+          }
+        },
+        {
+          "id": "extent",
+          "ops": [
+            {
+              "args": [
+                "er"
+              ],
+              "attrs": {},
+              "op": "buffer.len",
+              "out": [
+                {
+                  "name": "elen",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "eo"
+              ],
+              "attrs": {},
+              "op": "buffer.len",
+              "out": [
+                {
+                  "name": "olen",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 5
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "five",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "four",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "zero",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ec",
+                "five"
+              ],
+              "attrs": {},
+              "op": "int.mul.wrap",
+              "out": [
+                {
+                  "name": "need",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "elen",
+                "need"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "eok",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "olen",
+                "four"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "ook",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "eok",
+                "ook"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "match",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "er",
+              "type": "readbuf"
+            },
+            {
+              "name": "eo",
+              "type": "mutbuf"
+            },
+            {
+              "name": "ec",
+              "type": "usize"
+            },
+            {
+              "name": "ex",
+              "type": "u32"
+            },
+            {
+              "name": "en",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "cond": "match",
+            "else": {
+              "args": [
+                "er",
+                "eo"
+              ],
+              "target": "bad"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "er",
+                "eo",
+                "need",
+                "zero",
+                "ex",
+                "en"
+              ],
+              "target": "scan"
+            }
+          }
+        },
+        {
+          "id": "scan",
+          "ops": [
+            {
+              "args": [
+                "sp",
+                "sn"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "more_tag",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "sr",
+              "type": "readbuf"
+            },
+            {
+              "name": "so",
+              "type": "mutbuf"
+            },
+            {
+              "name": "sn",
+              "type": "usize"
+            },
+            {
+              "name": "sp",
+              "type": "usize"
+            },
+            {
+              "name": "sx",
+              "type": "u32"
+            },
+            {
+              "name": "si",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "cond": "more_tag",
+            "else": {
+              "args": [
+                "sr",
+                "so",
+                "sn",
+                "sx",
+                "si"
+              ],
+              "target": "check_iters"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "sr",
+                "so",
+                "sn",
+                "sp",
+                "sx",
+                "si"
+              ],
+              "target": "scan_tag"
+            }
+          }
+        },
+        {
+          "id": "scan_tag",
+          "ops": [
+            {
+              "args": [
+                "vr",
+                "vp"
+              ],
+              "attrs": {},
+              "op": "buffer.load",
+              "out": [
+                {
+                  "name": "vtag",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "vmax",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "vtag",
+                "vmax"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "valid_tag",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 5
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "vstep",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "vp",
+                "vstep"
+              ],
+              "attrs": {},
+              "op": "int.add.wrap",
+              "out": [
+                {
+                  "name": "vnext",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "vr",
+              "type": "readbuf"
+            },
+            {
+              "name": "vo",
+              "type": "mutbuf"
+            },
+            {
+              "name": "vn",
+              "type": "usize"
+            },
+            {
+              "name": "vp",
+              "type": "usize"
+            },
+            {
+              "name": "vx",
+              "type": "u32"
+            },
+            {
+              "name": "vi",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "cond": "valid_tag",
+            "else": {
+              "args": [
+                "vr",
+                "vo"
+              ],
+              "target": "bad"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "vr",
+                "vo",
+                "vn",
+                "vnext",
+                "vx",
+                "vi"
+              ],
+              "target": "scan"
+            }
+          }
+        },
+        {
+          "id": "check_iters",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 16
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "limit",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ci",
+                "limit"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "within",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "cr",
+              "type": "readbuf"
+            },
+            {
+              "name": "co",
+              "type": "mutbuf"
+            },
+            {
+              "name": "cn",
+              "type": "usize"
+            },
+            {
+              "name": "cx",
+              "type": "u32"
+            },
+            {
+              "name": "ci",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "cond": "within",
+            "else": {
+              "args": [
+                "cr",
+                "co"
+              ],
+              "target": "status_one"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "cr",
+                "co",
+                "cn",
+                "cx",
+                "ci"
+              ],
+              "target": "round"
+            }
+          }
+        },
+        {
+          "id": "status_one",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "one_status",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "xr",
+              "type": "readbuf"
+            },
+            {
+              "name": "xo",
+              "type": "mutbuf"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "one_status"
+            ]
+          }
+        },
+        {
+          "id": "round",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "qzero",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "qpos",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "qi",
+                "qzero"
+              ],
+              "attrs": {},
+              "op": "compare.ne",
+              "out": [
+                {
+                  "name": "qmore",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "qr",
+              "type": "readbuf"
+            },
+            {
+              "name": "qo",
+              "type": "mutbuf"
+            },
+            {
+              "name": "qn",
+              "type": "usize"
+            },
+            {
+              "name": "qx",
+              "type": "u32"
+            },
+            {
+              "name": "qi",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "cond": "qmore",
+            "else": {
+              "args": [
+                "qr",
+                "qo",
+                "qx"
+              ],
+              "target": "finish"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "qr",
+                "qo",
+                "qn",
+                "qpos",
+                "qx",
+                "qi"
+              ],
+              "target": "loop"
+            }
+          }
+        },
+        {
+          "id": "loop",
+          "ops": [
+            {
+              "args": [
+                "lp",
+                "ln"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "more",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "lr",
+              "type": "readbuf"
+            },
+            {
+              "name": "lo",
+              "type": "mutbuf"
+            },
+            {
+              "name": "ln",
+              "type": "usize"
+            },
+            {
+              "name": "lp",
+              "type": "usize"
+            },
+            {
+              "name": "lx",
+              "type": "u32"
+            },
+            {
+              "name": "li",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "cond": "more",
+            "else": {
+              "args": [
+                "lr",
+                "lo",
+                "ln",
+                "lx",
+                "li"
+              ],
+              "target": "next_round"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "lr",
+                "lo",
+                "ln",
+                "lp",
+                "lx",
+                "li"
+              ],
+              "target": "tag"
+            }
+          }
+        },
+        {
+          "id": "tag",
+          "ops": [
+            {
+              "args": [
+                "tr",
+                "tp"
+              ],
+              "attrs": {},
+              "op": "buffer.load",
+              "out": [
+                {
+                  "name": "tagv",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "max_tag",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "tagv",
+                "max_tag"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "known",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "tr",
+              "type": "readbuf"
+            },
+            {
+              "name": "to",
+              "type": "mutbuf"
+            },
+            {
+              "name": "tn",
+              "type": "usize"
+            },
+            {
+              "name": "tp",
+              "type": "usize"
+            },
+            {
+              "name": "tx",
+              "type": "u32"
+            },
+            {
+              "name": "ti",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "cond": "known",
+            "else": {
+              "args": [
+                "tr",
+                "to"
+              ],
+              "target": "bad"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "tr",
+                "to",
+                "tn",
+                "tp",
+                "tx",
+                "tagv",
+                "ti"
+              ],
+              "target": "record"
+            }
+          }
+        },
+        {
+          "id": "record",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "immzero",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "off0",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rp",
+                "off0"
+              ],
+              "attrs": {},
+              "op": "int.add.wrap",
+              "out": [
+                {
+                  "name": "index0",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rr",
+                "index0"
+              ],
+              "attrs": {},
+              "op": "buffer.load",
+              "out": [
+                {
+                  "name": "raw0",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "raw0"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "wide0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "shift0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wide0",
+                "shift0"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "part0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "immzero",
+                "part0"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "acc0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 2
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "off1",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rp",
+                "off1"
+              ],
+              "attrs": {},
+              "op": "int.add.wrap",
+              "out": [
+                {
+                  "name": "index1",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rr",
+                "index1"
+              ],
+              "attrs": {},
+              "op": "buffer.load",
+              "out": [
+                {
+                  "name": "raw1",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "raw1"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "wide1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "shift1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wide1",
+                "shift1"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "part1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "acc0",
+                "part1"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "acc1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 3
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "off2",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rp",
+                "off2"
+              ],
+              "attrs": {},
+              "op": "int.add.wrap",
+              "out": [
+                {
+                  "name": "index2",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rr",
+                "index2"
+              ],
+              "attrs": {},
+              "op": "buffer.load",
+              "out": [
+                {
+                  "name": "raw2",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "raw2"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "wide2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 16
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "shift2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wide2",
+                "shift2"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "part2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "acc1",
+                "part2"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "acc2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 4
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "off3",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rp",
+                "off3"
+              ],
+              "attrs": {},
+              "op": "int.add.wrap",
+              "out": [
+                {
+                  "name": "index3",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rr",
+                "index3"
+              ],
+              "attrs": {},
+              "op": "buffer.load",
+              "out": [
+                {
+                  "name": "raw3",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "raw3"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "wide3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 24
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "shift3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "wide3",
+                "shift3"
+              ],
+              "attrs": {},
+              "op": "int.shl.checked",
+              "out": [
+                {
+                  "name": "part3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "acc2",
+                "part3"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "acc3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rx",
+                "acc3"
+              ],
+              "attrs": {},
+              "op": "int.add.wrap",
+              "out": [
+                {
+                  "name": "v0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rx",
+                "acc3"
+              ],
+              "attrs": {},
+              "op": "bit.xor",
+              "out": [
+                {
+                  "name": "v1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rx",
+                "acc3"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "v2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rx",
+                "acc3"
+              ],
+              "attrs": {},
+              "op": "bit.or",
+              "out": [
+                {
+                  "name": "v3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rx",
+                "acc3"
+              ],
+              "attrs": {},
+              "op": "int.sub.wrap",
+              "out": [
+                {
+                  "name": "v4",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 3
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "t3",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rt",
+                "t3"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "eq3",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "eq3",
+                "v3",
+                "v4"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "sel3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 2
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "t2",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rt",
+                "t2"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "eq2",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "eq2",
+                "v2",
+                "sel3"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "sel2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "t1",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rt",
+                "t1"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "eq1",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "eq1",
+                "v1",
+                "sel2"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "sel1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "t0",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rt",
+                "t0"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "eq0",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "eq0",
+                "v0",
+                "sel1"
+              ],
+              "attrs": {},
+              "op": "select",
+              "out": [
+                {
+                  "name": "sel0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 5
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "step",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "rp",
+                "step"
+              ],
+              "attrs": {},
+              "op": "int.add.wrap",
+              "out": [
+                {
+                  "name": "next",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "rr",
+              "type": "readbuf"
+            },
+            {
+              "name": "ro",
+              "type": "mutbuf"
+            },
+            {
+              "name": "rn",
+              "type": "usize"
+            },
+            {
+              "name": "rp",
+              "type": "usize"
+            },
+            {
+              "name": "rx",
+              "type": "u32"
+            },
+            {
+              "name": "rt",
+              "type": "u8"
+            },
+            {
+              "name": "ri",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "args": [
+              "rr",
+              "ro",
+              "rn",
+              "next",
+              "sel0",
+              "ri"
+            ],
+            "op": "jump",
+            "target": "loop"
+          }
+        },
+        {
+          "id": "next_round",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "decr",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "ni",
+                "decr"
+              ],
+              "attrs": {},
+              "op": "int.sub.wrap",
+              "out": [
+                {
+                  "name": "remaining",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "nr",
+              "type": "readbuf"
+            },
+            {
+              "name": "no",
+              "type": "mutbuf"
+            },
+            {
+              "name": "nn",
+              "type": "usize"
+            },
+            {
+              "name": "nx",
+              "type": "u32"
+            },
+            {
+              "name": "ni",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "args": [
+              "nr",
+              "no",
+              "nn",
+              "nx",
+              "remaining"
+            ],
+            "op": "jump",
+            "target": "round"
+          }
+        },
+        {
+          "id": "finish",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "success",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fshift0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fx",
+                "fshift0"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "fw0",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fw0"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "fb0",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fi0",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fo",
+                "fi0",
+                "fb0"
+              ],
+              "attrs": {},
+              "op": "buffer.store",
+              "out": []
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fshift1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fx",
+                "fshift1"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "fw1",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fw1"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "fb1",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fi1",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fo",
+                "fi1",
+                "fb1"
+              ],
+              "attrs": {},
+              "op": "buffer.store",
+              "out": []
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 16
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fshift2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fx",
+                "fshift2"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "fw2",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fw2"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "fb2",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 2
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fi2",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fo",
+                "fi2",
+                "fb2"
+              ],
+              "attrs": {},
+              "op": "buffer.store",
+              "out": []
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 24
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fshift3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fx",
+                "fshift3"
+              ],
+              "attrs": {},
+              "op": "int.shr.checked",
+              "out": [
+                {
+                  "name": "fw3",
+                  "type": "u32"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fw3"
+              ],
+              "attrs": {
+                "mode": "wrap"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "fb3",
+                  "type": "u8"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 3
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "fi3",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "fo",
+                "fi3",
+                "fb3"
+              ],
+              "attrs": {},
+              "op": "buffer.store",
+              "out": []
+            }
+          ],
+          "params": [
+            {
+              "name": "fr",
+              "type": "readbuf"
+            },
+            {
+              "name": "fo",
+              "type": "mutbuf"
+            },
+            {
+              "name": "fx",
+              "type": "u32"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "success"
+            ]
+          }
+        },
+        {
+          "id": "bad",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 4294967274
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "error",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "br",
+              "type": "readbuf"
+            },
+            {
+              "name": "bo",
+              "type": "mutbuf"
+            }
+          ],
+          "term": {
+            "op": "ret",
+            "values": [
+              "error"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "entry",
+      "name": "neutral_a64_loop_interp",
+      "params": [
+        {
+          "name": "count",
+          "type": "usize"
+        },
+        {
+          "name": "records",
+          "type": "readbuf"
+        },
+        {
+          "name": "seed",
+          "type": "u32"
+        },
+        {
+          "name": "iters",
+          "type": "u32"
+        },
+        {
+          "name": "result",
+          "type": "mutbuf"
+        }
+      ],
+      "returns": [
+        "u32"
+      ]
+    }
+  ],
+  "module": "anonymous_a64_loop_interp",
+  "schema": "hepta.hia.program.v8"
+}
