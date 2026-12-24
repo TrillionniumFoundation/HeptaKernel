@@ -1,0 +1,321 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_utf8s_to_utf16s_v1,native_linux_utf16s_to_utf8s_v1)
+import native_linux_utf8_decode_token_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+import native_linux_utf32_to_utf8_at_v1(mutbuf,u64,u64,u64,u64) -> (u64) effects(write,trap)
+import native_linux_get_unaligned_le16_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_get_unaligned_be16_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_put_unaligned_be16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_utf8s_to_utf16s_v1(input:readbuf,output:mutbuf,raw_limits:u64,raw_endian:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_limits:u64,raw_endian:u64)
+  shift32:u64 = const() {"value":32}
+  shift31:u64 = const() {"value":31}
+  endianbit:u64 = const() {"value":4611686018427387904}
+  zero:u64 = const() {"value":0}
+  raw_max:u64 = int.shr.checked(raw_limits,shift32)
+  count:u64 = call(raw_limits) {"function":"positive32"}
+  budget:u64 = call(raw_max) {"function":"positive32"}
+  endian:bool = call(raw_endian) {"function":"is_be"}
+  high:u64 = int.shl.checked(budget,shift31)
+  flags:u64 = select(endian,endianbit,zero)
+  values:u64 = bit.or(count,high)
+  config:u64 = bit.or(values,flags)
+  check:u64 = call(input,output,config) {"function":"run8"}
+  bad:u64 = const() {"value":9223372036854775808}
+  valid:bool = compare.ne(check,bad)
+  branch valid execute(input,output,config) invalid()
+block execute(e_input:readbuf,e_output:mutbuf,e_config:u64)
+  e_mask:u64 = const() {"value":9223372036854775808}
+  e_writeconfig:u64 = bit.or(e_config,e_mask)
+  e_result:u64 = call(e_input,e_output,e_writeconfig) {"function":"run8"}
+  ret(e_result)
+block invalid()
+  i_bad:u64 = const() {"value":9223372036854775808}
+  ret(i_bad)
+end
+fn native_linux_utf16s_to_utf8s_v1(input:readbuf,output:mutbuf,raw_limits:u64,raw_endian:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_limits:u64,raw_endian:u64)
+  shift32:u64 = const() {"value":32}
+  shift31:u64 = const() {"value":31}
+  endianbit:u64 = const() {"value":4611686018427387904}
+  zero:u64 = const() {"value":0}
+  raw_max:u64 = int.shr.checked(raw_limits,shift32)
+  count:u64 = call(raw_limits) {"function":"positive32"}
+  budget:u64 = call(raw_max) {"function":"positive32"}
+  endian:bool = call(raw_endian) {"function":"is_be"}
+  high:u64 = int.shl.checked(budget,shift31)
+  flags:u64 = select(endian,endianbit,zero)
+  values:u64 = bit.or(count,high)
+  config:u64 = bit.or(values,flags)
+  check:u64 = call(input,output,config) {"function":"run16"}
+  bad:u64 = const() {"value":9223372036854775808}
+  valid:bool = compare.ne(check,bad)
+  branch valid execute(input,output,config) invalid()
+block execute(e_input:readbuf,e_output:mutbuf,e_config:u64)
+  e_mask:u64 = const() {"value":9223372036854775808}
+  e_writeconfig:u64 = bit.or(e_config,e_mask)
+  e_result:u64 = call(e_input,e_output,e_writeconfig) {"function":"run16"}
+  ret(e_result)
+block invalid()
+  i_bad:u64 = const() {"value":9223372036854775808}
+  ret(i_bad)
+end
+fn positive32(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  v:u64 = bit.and(raw,mask)
+  negative:bool = compare.ge(v,sign)
+  result:u64 = select(negative,zero,v)
+  ret(result)
+end
+fn is_be(raw:u64) -> (bool) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":4294967295}
+  two:u64 = const() {"value":2}
+  v:u64 = bit.and(raw,mask)
+  big:bool = compare.eq(v,two)
+  ret(big)
+end
+fn run8(input:readbuf,output:mutbuf,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,config:u64)
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":2147483647}
+  shift:u64 = const() {"value":31}
+  endianbit:u64 = const() {"value":4611686018427387904}
+  writebit:u64 = const() {"value":9223372036854775808}
+  count:u64 = bit.and(config,mask)
+  high:u64 = int.shr.checked(config,shift)
+  budget:u64 = bit.and(high,mask)
+  ef:u64 = bit.and(config,endianbit)
+  wf:u64 = bit.and(config,writebit)
+  be:bool = compare.ne(ef,zero)
+  write:bool = compare.ne(wf,zero)
+  jump scan(input,output,count,budget,be,write,zero,zero)
+block scan(s_input:readbuf,s_output:mutbuf,s_count:u64,s_budget:u64,s_be:bool,s_write:bool,s_at:u64,s_used:u64)
+  s_inmore:bool = compare.lt(s_at,s_count)
+  s_outmore:bool = compare.lt(s_used,s_budget)
+  s_more:bool = bool.and(s_inmore,s_outmore)
+  branch s_more read(s_input,s_output,s_count,s_budget,s_be,s_write,s_at,s_used) done(s_used)
+block read(r_input:readbuf,r_output:mutbuf,r_count:u64,r_budget:u64,r_be:bool,r_write:bool,r_at:u64,r_used:u64)
+  r_raw:usize = buffer.len(r_input)
+  r_extent:u64 = int.cast(r_raw) {"mode":"wrap"}
+  r_cap:u64 = const() {"value":65536}
+  r_bounded:bool = compare.le(r_extent,r_cap)
+  r_fit:bool = compare.lt(r_at,r_extent)
+  r_ok:bool = bool.and(r_bounded,r_fit)
+  branch r_ok lead(r_input,r_output,r_count,r_budget,r_be,r_write,r_at,r_used) invalid()
+block lead(l_input:readbuf,l_output:mutbuf,l_count:u64,l_budget:u64,l_be:bool,l_write:bool,l_at:u64,l_used:u64)
+  l_addr:usize = int.cast(l_at) {"mode":"wrap"}
+  l_raw:u8 = buffer.load(l_input,l_addr)
+  l_code:u64 = int.cast(l_raw) {"mode":"wrap"}
+  l_zero:u64 = const() {"value":0}
+  l_nul:bool = compare.eq(l_code,l_zero)
+  branch l_nul done(l_used) decode(l_input,l_output,l_count,l_budget,l_be,l_write,l_at,l_used,l_code)
+block decode(d_input:readbuf,d_output:mutbuf,d_count:u64,d_budget:u64,d_be:bool,d_write:bool,d_at:u64,d_used:u64,d_code:u64)
+  d_80:u64 = const() {"value":128}
+  d_one:u64 = const() {"value":1}
+  d_ascii:bool = compare.lt(d_code,d_80)
+  d_next:u64 = int.add.wrap(d_at,d_one)
+  branch d_ascii budget(d_input,d_output,d_count,d_budget,d_be,d_write,d_next,d_used,d_code) token(d_input,d_output,d_count,d_budget,d_be,d_write,d_at,d_used)
+block token(t_input:readbuf,t_output:mutbuf,t_count:u64,t_budget:u64,t_be:bool,t_write:bool,t_at:u64,t_used:u64)
+  t_rem:u64 = int.sub.wrap(t_count,t_at)
+  t_token:u64 = call(t_input,t_at,t_rem) {"function":"native_linux_utf8_decode_token_v1"}
+  t_bad:u64 = const() {"value":9223372036854775808}
+  t_adapter:bool = compare.eq(t_token,t_bad)
+  branch t_adapter invalid() decoded(t_input,t_output,t_count,t_budget,t_be,t_write,t_at,t_used,t_token)
+block decoded(dc_input:readbuf,dc_output:mutbuf,dc_count:u64,dc_budget:u64,dc_be:bool,dc_write:bool,dc_at:u64,dc_used:u64,dc_token:u64)
+  dc_bad:u64 = const() {"value":9223372036854775808}
+  dc_valid:bool = compare.lt(dc_token,dc_bad)
+  dc_mask:u64 = const() {"value":4294967295}
+  dc_shift:u64 = const() {"value":32}
+  dc_code:u64 = bit.and(dc_token,dc_mask)
+  dc_size:u64 = int.shr.checked(dc_token,dc_shift)
+  dc_next:u64 = int.add.wrap(dc_at,dc_size)
+  branch dc_valid budget(dc_input,dc_output,dc_count,dc_budget,dc_be,dc_write,dc_next,dc_used,dc_code) eilseq()
+block budget(b_input:readbuf,b_output:mutbuf,b_count:u64,b_budget:u64,b_be:bool,b_write:bool,b_at:u64,b_used:u64,b_code:u64)
+  b_plane:u64 = const() {"value":65536}
+  b_one:u64 = const() {"value":1}
+  b_two:u64 = const() {"value":2}
+  b_pair:bool = compare.ge(b_code,b_plane)
+  b_width:u64 = select(b_pair,b_two,b_one)
+  b_room:u64 = int.sub.wrap(b_budget,b_used)
+  b_fit:bool = compare.ge(b_room,b_width)
+  branch b_fit outcheck(b_input,b_output,b_count,b_budget,b_be,b_write,b_at,b_used,b_code,b_width,b_pair) done(b_used)
+block outcheck(oc_input:readbuf,oc_output:mutbuf,oc_count:u64,oc_budget:u64,oc_be:bool,oc_write:bool,oc_at:u64,oc_used:u64,oc_code:u64,oc_width:u64,oc_pair:bool)
+  oc_raw:usize = buffer.len(oc_output)
+  oc_size:u64 = int.cast(oc_raw) {"mode":"wrap"}
+  oc_cap:u64 = const() {"value":65536}
+  oc_next:u64 = int.add.wrap(oc_used,oc_width)
+  oc_need:u64 = int.add.wrap(oc_next,oc_next)
+  oc_bounded:bool = compare.le(oc_size,oc_cap)
+  oc_enough:bool = compare.ge(oc_size,oc_need)
+  oc_ok:bool = bool.and(oc_bounded,oc_enough)
+  branch oc_ok emit(oc_input,oc_output,oc_count,oc_budget,oc_be,oc_write,oc_at,oc_used,oc_next,oc_code,oc_pair) invalid()
+block emit(e_input:readbuf,e_output:mutbuf,e_count:u64,e_budget:u64,e_be:bool,e_write:bool,e_at:u64,e_used:u64,e_next:u64,e_code:u64,e_pair:bool)
+  branch e_write choose(e_input,e_output,e_count,e_budget,e_be,e_write,e_at,e_used,e_next,e_code,e_pair) scan(e_input,e_output,e_count,e_budget,e_be,e_write,e_at,e_next)
+block choose(ch_input:readbuf,ch_output:mutbuf,ch_count:u64,ch_budget:u64,ch_be:bool,ch_write:bool,ch_at:u64,ch_used:u64,ch_next:u64,ch_code:u64,ch_pair:bool)
+  branch ch_pair pair(ch_input,ch_output,ch_count,ch_budget,ch_be,ch_write,ch_at,ch_used,ch_next,ch_code) single(ch_input,ch_output,ch_count,ch_budget,ch_be,ch_write,ch_at,ch_used,ch_next,ch_code)
+block single(si_input:readbuf,si_output:mutbuf,si_count:u64,si_budget:u64,si_be:bool,si_write:bool,si_at:u64,si_used:u64,si_next:u64,si_code:u64)
+  si_status:u64 = call(si_output,si_used,si_code,si_be) {"function":"put16"}
+  jump scan(si_input,si_output,si_count,si_budget,si_be,si_write,si_at,si_next)
+block pair(p_input:readbuf,p_output:mutbuf,p_count:u64,p_budget:u64,p_be:bool,p_write:bool,p_at:u64,p_used:u64,p_next:u64,p_code:u64)
+  p_plane:u64 = const() {"value":65536}
+  p_shift:u64 = const() {"value":10}
+  p_mask:u64 = const() {"value":1023}
+  p_high:u64 = const() {"value":55296}
+  p_low:u64 = const() {"value":56320}
+  p_one:u64 = const() {"value":1}
+  p_v:u64 = int.sub.wrap(p_code,p_plane)
+  p_rawhi:u64 = int.shr.checked(p_v,p_shift)
+  p_bits:u64 = bit.and(p_v,p_mask)
+  p_hi:u64 = bit.or(p_rawhi,p_high)
+  p_lo:u64 = bit.or(p_bits,p_low)
+  p_nextslot:u64 = int.add.wrap(p_used,p_one)
+  p_status0:u64 = call(p_output,p_used,p_hi,p_be) {"function":"put16"}
+  p_status1:u64 = call(p_output,p_nextslot,p_lo,p_be) {"function":"put16"}
+  jump scan(p_input,p_output,p_count,p_budget,p_be,p_write,p_at,p_next)
+block done(d_result:u64)
+  ret(d_result)
+block eilseq()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn run16(input:readbuf,output:mutbuf,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,config:u64)
+  zero:u64 = const() {"value":0}
+  mask:u64 = const() {"value":2147483647}
+  shift:u64 = const() {"value":31}
+  endianbit:u64 = const() {"value":4611686018427387904}
+  writebit:u64 = const() {"value":9223372036854775808}
+  count:u64 = bit.and(config,mask)
+  high:u64 = int.shr.checked(config,shift)
+  budget:u64 = bit.and(high,mask)
+  ef:u64 = bit.and(config,endianbit)
+  wf:u64 = bit.and(config,writebit)
+  be:bool = compare.ne(ef,zero)
+  write:bool = compare.ne(wf,zero)
+  jump scan(input,output,count,budget,be,write,zero,zero)
+block scan(s_input:readbuf,s_output:mutbuf,s_count:u64,s_budget:u64,s_be:bool,s_write:bool,s_at:u64,s_used:u64)
+  s_inmore:bool = compare.lt(s_at,s_count)
+  s_outmore:bool = compare.lt(s_used,s_budget)
+  s_more:bool = bool.and(s_inmore,s_outmore)
+  branch s_more read(s_input,s_output,s_count,s_budget,s_be,s_write,s_at,s_used) done(s_used)
+block read(r_input:readbuf,r_output:mutbuf,r_count:u64,r_budget:u64,r_be:bool,r_write:bool,r_at:u64,r_used:u64)
+  r_code:u64 = call(r_input,r_at,r_be) {"function":"get16"}
+  r_bad:u64 = const() {"value":9223372036854775808}
+  r_ok:bool = compare.ne(r_code,r_bad)
+  branch r_ok check(r_input,r_output,r_count,r_budget,r_be,r_write,r_at,r_used,r_code) invalid()
+block check(c_input:readbuf,c_output:mutbuf,c_count:u64,c_budget:u64,c_be:bool,c_write:bool,c_at:u64,c_used:u64,c_code:u64)
+  c_zero:u64 = const() {"value":0}
+  c_one:u64 = const() {"value":1}
+  c_nul:bool = compare.eq(c_code,c_zero)
+  c_next:u64 = int.add.wrap(c_at,c_one)
+  branch c_nul done(c_used) classify(c_input,c_output,c_count,c_budget,c_be,c_write,c_next,c_used,c_code)
+block classify(cf_input:readbuf,cf_output:mutbuf,cf_count:u64,cf_budget:u64,cf_be:bool,cf_write:bool,cf_at:u64,cf_used:u64,cf_code:u64)
+  cf_mask:u64 = const() {"value":63488}
+  cf_surrogate:u64 = const() {"value":55296}
+  cf_bits:u64 = bit.and(cf_code,cf_mask)
+  cf_pair:bool = compare.eq(cf_bits,cf_surrogate)
+  branch cf_pair lowcheck(cf_input,cf_output,cf_count,cf_budget,cf_be,cf_write,cf_at,cf_used,cf_code) budget(cf_input,cf_output,cf_count,cf_budget,cf_be,cf_write,cf_at,cf_used,cf_code)
+block lowcheck(lc_input:readbuf,lc_output:mutbuf,lc_count:u64,lc_budget:u64,lc_be:bool,lc_write:bool,lc_at:u64,lc_used:u64,lc_code:u64)
+  lc_mask:u64 = const() {"value":1024}
+  lc_zero:u64 = const() {"value":0}
+  lc_bits:u64 = bit.and(lc_code,lc_mask)
+  lc_low:bool = compare.ne(lc_bits,lc_zero)
+  branch lc_low scan(lc_input,lc_output,lc_count,lc_budget,lc_be,lc_write,lc_at,lc_used) peekcheck(lc_input,lc_output,lc_count,lc_budget,lc_be,lc_write,lc_at,lc_used,lc_code)
+block peekcheck(pc_input:readbuf,pc_output:mutbuf,pc_count:u64,pc_budget:u64,pc_be:bool,pc_write:bool,pc_at:u64,pc_used:u64,pc_code:u64)
+  pc_more:bool = compare.lt(pc_at,pc_count)
+  branch pc_more peek(pc_input,pc_output,pc_count,pc_budget,pc_be,pc_write,pc_at,pc_used,pc_code) done(pc_used)
+block peek(p_input:readbuf,p_output:mutbuf,p_count:u64,p_budget:u64,p_be:bool,p_write:bool,p_at:u64,p_used:u64,p_code:u64)
+  p_value:u64 = call(p_input,p_at,p_be) {"function":"get16"}
+  p_bad:u64 = const() {"value":9223372036854775808}
+  p_ok:bool = compare.ne(p_value,p_bad)
+  branch p_ok second(p_input,p_output,p_count,p_budget,p_be,p_write,p_at,p_used,p_code,p_value) invalid()
+block second(se_input:readbuf,se_output:mutbuf,se_count:u64,se_budget:u64,se_be:bool,se_write:bool,se_at:u64,se_used:u64,se_code:u64,se_value:u64)
+  se_mask:u64 = const() {"value":64512}
+  se_low:u64 = const() {"value":56320}
+  se_bits:u64 = bit.and(se_value,se_mask)
+  se_match:bool = compare.eq(se_bits,se_low)
+  branch se_match pair(se_input,se_output,se_count,se_budget,se_be,se_write,se_at,se_used,se_code,se_value) scan(se_input,se_output,se_count,se_budget,se_be,se_write,se_at,se_used)
+block pair(pa_input:readbuf,pa_output:mutbuf,pa_count:u64,pa_budget:u64,pa_be:bool,pa_write:bool,pa_at:u64,pa_used:u64,pa_code:u64,pa_value:u64)
+  pa_plane:u64 = const() {"value":65536}
+  pa_mask:u64 = const() {"value":1023}
+  pa_shift:u64 = const() {"value":10}
+  pa_one:u64 = const() {"value":1}
+  pa_high:u64 = bit.and(pa_code,pa_mask)
+  pa_low:u64 = bit.and(pa_value,pa_mask)
+  pa_shifted:u64 = int.shl.checked(pa_high,pa_shift)
+  pa_bits:u64 = bit.or(pa_shifted,pa_low)
+  pa_scalar:u64 = int.add.wrap(pa_plane,pa_bits)
+  pa_next:u64 = int.add.wrap(pa_at,pa_one)
+  jump budget(pa_input,pa_output,pa_count,pa_budget,pa_be,pa_write,pa_next,pa_used,pa_scalar)
+block budget(b_input:readbuf,b_output:mutbuf,b_count:u64,b_budget:u64,b_be:bool,b_write:bool,b_at:u64,b_used:u64,b_code:u64)
+  b_width:u64 = call(b_code) {"function":"utfwidth"}
+  b_left:u64 = int.sub.wrap(b_budget,b_used)
+  b_fit:bool = compare.ge(b_left,b_width)
+  branch b_fit outcheck(b_input,b_output,b_count,b_budget,b_be,b_write,b_at,b_used,b_code,b_width,b_left) done(b_used)
+block outcheck(oc_input:readbuf,oc_output:mutbuf,oc_count:u64,oc_budget:u64,oc_be:bool,oc_write:bool,oc_at:u64,oc_used:u64,oc_code:u64,oc_width:u64,oc_left:u64)
+  oc_raw:usize = buffer.len(oc_output)
+  oc_size:u64 = int.cast(oc_raw) {"mode":"wrap"}
+  oc_cap:u64 = const() {"value":65536}
+  oc_next:u64 = int.add.wrap(oc_used,oc_width)
+  oc_bounded:bool = compare.le(oc_size,oc_cap)
+  oc_enough:bool = compare.ge(oc_size,oc_next)
+  oc_ok:bool = bool.and(oc_bounded,oc_enough)
+  branch oc_ok emit(oc_input,oc_output,oc_count,oc_budget,oc_be,oc_write,oc_at,oc_used,oc_next,oc_code,oc_left) invalid()
+block emit(e_input:readbuf,e_output:mutbuf,e_count:u64,e_budget:u64,e_be:bool,e_write:bool,e_at:u64,e_used:u64,e_next:u64,e_code:u64,e_left:u64)
+  branch e_write store(e_input,e_output,e_count,e_budget,e_be,e_write,e_at,e_used,e_next,e_code,e_left) scan(e_input,e_output,e_count,e_budget,e_be,e_write,e_at,e_next)
+block store(st_input:readbuf,st_output:mutbuf,st_count:u64,st_budget:u64,st_be:bool,st_write:bool,st_at:u64,st_used:u64,st_next:u64,st_code:u64,st_left:u64)
+  st_zero:u64 = const() {"value":0}
+  st_result:u64 = call(st_output,st_used,st_code,st_left,st_zero) {"function":"native_linux_utf32_to_utf8_at_v1"}
+  jump scan(st_input,st_output,st_count,st_budget,st_be,st_write,st_at,st_next)
+block done(d_result:u64)
+  ret(d_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn get16(input:readbuf,index:u64,be:bool) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,index:u64,be:bool)
+  off:u64 = int.add.wrap(index,index)
+  branch be big(input,off) little(input,off)
+block big(b_input:readbuf,b_off:u64)
+  b_value:u64 = call(b_input,b_off) {"function":"native_linux_get_unaligned_be16_v1"}
+  ret(b_value)
+block little(l_input:readbuf,l_off:u64)
+  l_value:u64 = call(l_input,l_off) {"function":"native_linux_get_unaligned_le16_v1"}
+  ret(l_value)
+end
+fn put16(output:mutbuf,index:u64,value:u64,be:bool) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,index:u64,value:u64,be:bool)
+  off:u64 = int.add.wrap(index,index)
+  branch be big(output,off,value) little(output,off,value)
+block big(b_output:mutbuf,b_off:u64,b_value:u64)
+  b_result:u64 = call(b_output,b_off,b_value) {"function":"native_linux_put_unaligned_be16_v1"}
+  ret(b_result)
+block little(l_output:mutbuf,l_off:u64,l_value:u64)
+  l_result:u64 = call(l_output,l_off,l_value) {"function":"native_linux_put_unaligned_le16_v1"}
+  ret(l_result)
+end
+fn utfwidth(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  a:u64 = const() {"value":128}
+  b:u64 = const() {"value":2048}
+  c:u64 = const() {"value":65536}
+  mid:bool = compare.ge(code,a)
+  big:bool = compare.ge(code,b)
+  largest:bool = compare.ge(code,c)
+  w2:u64 = select(mid,two,one)
+  w3:u64 = select(big,three,w2)
+  result:u64 = select(largest,four,w3)
+  ret(result)
+end
