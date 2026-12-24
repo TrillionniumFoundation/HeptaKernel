@@ -1,0 +1,56 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strnchr_early_stop_v1,native_linux_strnchrnul_early_stop_v1)
+fn native_linux_strnchr_early_stop_v1(input:readbuf,count:u64,character:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,character:u64)
+  mode:bool = const() {"value":false}
+  result:u64 = call(input,count,character,mode) {"function":"string_nchr_early_stop_v1"}
+  ret(result)
+end
+fn native_linux_strnchrnul_early_stop_v1(input:readbuf,count:u64,character:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,character:u64)
+  mode:bool = const() {"value":true}
+  result:u64 = call(input,count,character,mode) {"function":"string_nchr_early_stop_v1"}
+  ret(result)
+end
+fn string_nchr_early_stop_v1(input:readbuf,count:u64,character:u64,nul_fallback:bool) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,character:u64,nul_fallback:bool)
+  extent:usize = buffer.len(input)
+  n:usize = int.cast(count) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  extent_ok:bool = compare.le(n,extent)
+  cap_ok:bool = compare.le(count,cap)
+  bound:usize = select(extent_ok,n,extent)
+  branch cap_ok begin(input,bound,character,nul_fallback,extent_ok) invalid()
+block begin(b_input:readbuf,b_n:usize,b_character:u64,b_fallback:bool,b_complete:bool)
+  b_first:usize = const() {"value":0}
+  b_byte:u8 = int.cast(b_character) {"mode":"wrap"}
+  jump scan(b_input,b_n,b_byte,b_fallback,b_complete,b_first)
+block scan(s_input:readbuf,s_n:usize,s_byte:u8,s_fallback:bool,s_complete:bool,s_index:usize)
+  s_inside:bool = compare.lt(s_index,s_n)
+  branch s_inside inspect(s_input,s_n,s_byte,s_fallback,s_complete,s_index) exhausted(s_index,s_fallback,s_complete)
+block inspect(i_input:readbuf,i_n:usize,i_byte:u8,i_fallback:bool,i_complete:bool,i_index:usize)
+  i_value:u8 = buffer.load(i_input,i_index)
+  i_match:bool = compare.eq(i_value,i_byte)
+  branch i_match found(i_index) check_nul(i_input,i_n,i_byte,i_fallback,i_complete,i_index,i_value)
+block check_nul(c_input:readbuf,c_n:usize,c_byte:u8,c_fallback:bool,c_complete:bool,c_index:usize,c_value:u8)
+  c_zero:u8 = const() {"value":0}
+  c_nul:bool = compare.eq(c_value,c_zero)
+  branch c_nul absent(c_index,c_fallback) advance(c_input,c_n,c_byte,c_fallback,c_complete,c_index)
+block advance(a_input:readbuf,a_n:usize,a_byte:u8,a_fallback:bool,a_complete:bool,a_index:usize)
+  a_one:usize = const() {"value":1}
+  a_next:usize = int.add.wrap(a_index,a_one)
+  jump scan(a_input,a_n,a_byte,a_fallback,a_complete,a_next)
+block found(f_index:usize)
+  f_result:u64 = int.cast(f_index) {"mode":"wrap"}
+  ret(f_result)
+block exhausted(ex_index:usize,ex_fallback:bool,ex_complete:bool)
+  branch ex_complete absent(ex_index,ex_fallback) invalid()
+block absent(ab_index:usize,ab_fallback:bool)
+  ab_offset:u64 = int.cast(ab_index) {"mode":"wrap"}
+  ab_null:u64 = const() {"value":18446744073709551615}
+  ab_result:u64 = select(ab_fallback,ab_offset,ab_null)
+  ret(ab_result)
+block invalid()
+  invalid_result:u64 = const() {"value":9223372036854775808}
+  ret(invalid_result)
+end
