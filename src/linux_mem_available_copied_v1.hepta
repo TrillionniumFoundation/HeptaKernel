@@ -1,0 +1,22 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mem_available_copied_v1)
+fn native_linux_mem_available_copied_v1(free:u64,reserve:u64,cache:u64,reclaimable:u64,wmark:u64) -> (u64) effects(trap) entry(start)
+block start(free:u64,reserve:u64,cache:u64,reclaimable:u64,wmark:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  sign:u64 = const() {"value":9223372036854775808}
+  initial:u64 = int.sub.wrap(free,reserve)
+  cachehalf:u64 = int.shr.checked(cache,one)
+  cacheless:bool = compare.le(cachehalf,wmark)
+  retaincache:u64 = select(cacheless,cachehalf,wmark)
+  cachepart:u64 = int.sub.wrap(cache,retaincache)
+  stage:u64 = int.add.wrap(initial,cachepart)
+  reclaimhalf:u64 = int.shr.checked(reclaimable,one)
+  reclaimless:bool = compare.le(reclaimhalf,wmark)
+  retainreclaim:u64 = select(reclaimless,reclaimhalf,wmark)
+  reclaimpart:u64 = int.sub.wrap(reclaimable,retainreclaim)
+  result:u64 = int.add.wrap(stage,reclaimpart)
+  negative:bool = compare.ge(result,sign)
+  final:u64 = select(negative,zero,result)
+  ret(final)
+end
