@@ -1,0 +1,39 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_u128_addsub_low_v1,native_linux_u128_addsub_high_v1,native_linux_u128_addsub_flag_v1)
+import native_linux_integer_addsub_wrap_v1(u64,u64,bool) -> (u64) effects()
+import native_linux_check_add_u64_flag_v1(u64,u64) -> (bool) effects()
+import native_linux_check_sub_u64_flag_v1(u64,u64) -> (bool) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+fn u128_carry(add:bool,a:u64,b:u64) -> (bool) effects() entry(start)
+block start(add:bool,a:u64,b:u64)
+  branch add plus(a,b) minus(a,b)
+block plus(pa:u64,pb:u64)
+  c:bool = call(pa,pb) {"function":"native_linux_check_add_u64_flag_v1"}
+  ret(c)
+block minus(ma:u64,mb:u64)
+  borrow:bool = call(ma,mb) {"function":"native_linux_check_sub_u64_flag_v1"}
+  ret(borrow)
+end
+fn native_linux_u128_addsub_low_v1(add:bool,al:u64,bl:u64) -> (u64) effects() entry(start)
+block start(add:bool,al:u64,bl:u64)
+  r:u64 = call(al,bl,add) {"function":"native_linux_integer_addsub_wrap_v1"}
+  ret(r)
+end
+fn native_linux_u128_addsub_high_v1(add:bool,ah:u64,al:u64,bh:u64,bl:u64) -> (u64) effects() entry(start)
+block start(add:bool,ah:u64,al:u64,bh:u64,bl:u64)
+  carry:bool = call(add,al,bl) {"function":"u128_carry"}
+  c:u64 = call(carry) {"function":"native_linux_bool_to_u64_v1"}
+  high:u64 = call(ah,bh,add) {"function":"native_linux_integer_addsub_wrap_v1"}
+  r:u64 = call(high,c,add) {"function":"native_linux_integer_addsub_wrap_v1"}
+  ret(r)
+end
+fn native_linux_u128_addsub_flag_v1(add:bool,ah:u64,al:u64,bh:u64,bl:u64) -> (bool) effects() entry(start)
+block start(add:bool,ah:u64,al:u64,bh:u64,bl:u64)
+  carry:bool = call(add,al,bl) {"function":"u128_carry"}
+  c:u64 = call(carry) {"function":"native_linux_bool_to_u64_v1"}
+  high:u64 = call(ah,bh,add) {"function":"native_linux_integer_addsub_wrap_v1"}
+  first:bool = call(add,ah,bh) {"function":"u128_carry"}
+  second:bool = call(add,high,c) {"function":"u128_carry"}
+  overflow:bool = bool.or(first,second)
+  ret(overflow)
+end
