@@ -1,0 +1,14 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_fns32_value_v1)
+import native_linux_fns64_value_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_fns32_value_v1(word:u64,n:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64,n:u64)
+  mask:u64 = const() {"value":4294967295}
+  w:u64 = bit.and(word,mask)
+  result64:u64 = call(w,n) {"function":"native_linux_fns64_value_v1"}
+  absent64:u64 = const() {"value":64}
+  absent32:u64 = const() {"value":32}
+  absent:bool = compare.eq(result64,absent64)
+  result:u64 = select(absent,absent32,result64)
+  ret(result)
+end
