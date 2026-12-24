@@ -28,6 +28,21 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 182 — bitmap-range SOURCE16 raw records published
+
+The four raw records from the 54-input, 16-test native-adapter source campaign
+are now stored as complete gzip files under
+`validation/native-linux-bitmap-range-native-adapter-20261223/source-r1/raw-gzip-r1`.
+The archive preserves all 176,147,859 bytes and 132,070 newline-delimited rows;
+compressed size is 2,270,977 bytes. Original producer decompression, 38 complete
+collector pages and four actual binary Git create responses bind the delivery.
+Root checked 19 complete original file captures, 26 process bindings, 18 archive
+and projection checks, and all 70 original report numeric lexemes. The 54 source
+paths are unchanged. The original SOURCE16 start-response gap remains recorded;
+this archive resolves the raw-record publication item. The original SOURCE20
+and ordinary native HOST datasets have separate publication work. All global
+source-family, syscall and gate statuses and completion flags remain unchanged.
+
 ## Linux find-bit: native execution and complete result verification
 
 The [find-bit native campaign](../validation/native-linux-find-bit-v1-20261223/ordinary-native-r2/README.md) completed 96,224 actual calls across four exports and eight offsets. An independent integer model verified every observation, both complete memory allocations and all 192,448 journal events. The original 143.5 MB of HOST records now has a complete lossless archive, accompanied by all 28 build artifacts. The retained historical HOST start-response gap is documented with the original authority and data that remain available. Default-runtime and whole-kernel acceptance are unchanged.

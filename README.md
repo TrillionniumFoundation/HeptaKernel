@@ -12,6 +12,18 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap range: complete SOURCE16 raw records
+
+The [four original SOURCE16 records](validation/native-linux-bitmap-range-native-adapter-20261223/source-r1/raw-gzip-r1/README.md) are now available as
+lossless gzip files: **176,147,859 original bytes and 132,070 lines**, stored in
+**2,270,977 compressed bytes**. They contain 130,400 synthetic observations,
+1,024 literal goldens, 70 refusal controls and 576 strict domain controls.
+The frozen archiver verified complete decompression, hashes and line counts;
+all 38 compressed pages were collected and four binary Git objects were created.
+The [root review](validation/native-linux-bitmap-range-native-adapter-20261223/source-r1/raw-gzip-r1/root-final-review.json) binds these files to the
+published 54-input campaign and preserves its historical start-response gap.
+The original HIA source and acceptance status remain unchanged.
+
 ## Linux find-bit: native execution and complete result verification
 
 The [find-bit native campaign](validation/native-linux-find-bit-v1-20261223/ordinary-native-r2/README.md) completed 96,224 actual calls across four exports and eight offsets. An independent integer model verified every observation, both complete memory allocations and all 192,448 journal events. The original 143.5 MB of HOST records now has a complete lossless archive, accompanied by all 28 build artifacts. The retained historical HOST start-response gap is documented with the original authority and data that remain available. Default-runtime and whole-kernel acceptance are unchanged.
