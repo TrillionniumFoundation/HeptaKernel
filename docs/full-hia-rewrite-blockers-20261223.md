@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 184: bitmap binary native-adapter source controls
+
+Eleven adapter source paths are added for the eight bitmap AND/OR/XOR/ANDNOT exports, retaining the 40 original qualified paths. Actual SOURCE16 passes all 16 tests: 37,120 synthetic observations, 1,536 fixed goldens, 70 refusals and 1,344 domain checks. The [root publication](../validation/native-linux-bitmap-binary-v1-20261223/adapter-source-r1/root-final.json) binds 51 measured files, four functional modules, 26 original process files, both original starts and complete report projections.
+
+Native build, loading and calls remain the next acceptance step. The 223,792,660-byte raw archive is pending. Shared integration and whole Linux acceptance remain open; family, syscall and whole-system gate states are unchanged.
+
 ## Checkpoint 183: bitmap range ordinary native qualification
 
 Four bitmap set/clear exports have passed actual PREP, BUILD, HOST and SAVED using the frozen 115-source private build. HOST completed 130,400 native calls over eight alignments; SAVED checked the same 130,400 records with zero new compiler, decoder, library-load or subject-call activity. The [publication record](../validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/root-final.json) links all 28 measured build artifacts, 11 acknowledged binary artifact paths and the root verification of 52 original process files through 98 binding checks.

@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap binary: native adapter and source controls
+
+The [binary bitmap adapter](docs/native-linux-bitmap-binary-native-adapter.md) covers the eight existing 32-bit and 64-bit HIA AND, OR, XOR and ANDNOT exports. It preserves packed readonly operands, the full u64 right-operand offset, low32 bit-count normalization and an independent output buffer. Eleven new source paths accompany the unchanged 40-file source qualification.
+
+The actual 16-test campaign passed with zero errors and failures: **37,120 synthetic observations**, 1,536 fixed goldens, 70 refusal checks and 1,344 strict input-domain checks. Four functional modules and all 51 measured source paths match the frozen originals. The [publication record](validation/native-linux-bitmap-binary-v1-20261223/adapter-source-r1/root-final.json) includes original report projections, process bindings, source identities and the preparation recipe.
+
+Ordinary native build, load and call qualification is the next acceptance step. Raw observation archival and shared-runner integration remain tracked separately; this source campaign performs zero native calls.
+
 ## Bitmap range: native build, calls and saved replay
 
 The 32-bit and 64-bit HIA bitmap set/clear exports have completed the [ordinary native qualification](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/root-final.json). The frozen private build contains 115 measured source files, 52 parsed Python files and nine qualified tools. Its four exports compile to a 15,648-byte object with 13,422 text bytes.
