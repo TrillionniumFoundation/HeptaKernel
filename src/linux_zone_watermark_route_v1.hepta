@@ -1,0 +1,191 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_zone_watermark_route_v1)
+import native_linux_zone_watermark_v1(readbuf) -> (u64) effects(read,trap)
+fn native_linux_zone_watermark_route_v1(control:readbuf,high:readbuf,selected:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(control:readbuf,high:readbuf,selected:readbuf)
+  csize:usize = buffer.len(control)
+  hsize:usize = buffer.len(high)
+  ssize:usize = buffer.len(selected)
+  cexact:usize = const() {"value":56}
+  sexact:usize = const() {"value":272}
+  cgood:bool = compare.eq(csize,cexact)
+  hgood:bool = compare.eq(hsize,sexact)
+  sgood:bool = compare.eq(ssize,sexact)
+  ch:bool = bool.and(cgood,hgood)
+  shape:bool = bool.and(ch,sgood)
+  branch shape validate(control,high,selected) bad()
+block validate(vc:readbuf,vh:readbuf,vs:readbuf)
+  okay:bool = call(vc,vh,vs) {"function":"validate_pair"}
+  branch okay equal(vc,vh,vs) bad()
+block equal(ec:readbuf,eh:readbuf,es:readbuf)
+  eq:bool = call(eh,es) {"function":"same_except_mark"}
+  branch eq choose(ec,eh,es) bad()
+block choose(cc:readbuf,chigh:readbuf,cselected:readbuf)
+  c0:usize = const() {"value":0}
+  below:u64 = call(cc,c0) {"function":"read64"}
+  one:u64 = const() {"value":1}
+  already:bool = compare.eq(below,one)
+  branch already select_once(cselected) check_high(chigh,cselected)
+block check_high(hh:readbuf,hs:readbuf)
+  hresult:u64 = call(hh) {"function":"native_linux_zone_watermark_v1"}
+  hzero:u64 = const() {"value":0}
+  hone:u64 = const() {"value":1}
+  hpass:bool = compare.eq(hresult,hone)
+  hfail:bool = compare.eq(hresult,hzero)
+  branch hpass tried_high() high_failed(hs,hfail)
+block high_failed(hf:readbuf,hvalid:bool)
+  branch hvalid select_twice(hf) bad()
+block tried_high()
+  highresult:u64 = const() {"value":65537}
+  ret(highresult)
+block select_once(so:readbuf)
+  once:u64 = call(so) {"function":"native_linux_zone_watermark_v1"}
+  onceone:u64 = const() {"value":1}
+  onceok:bool = compare.le(once,onceone)
+  branch onceok pack_once(once) bad()
+block pack_once(po:u64)
+  pobase:u64 = const() {"value":65794}
+  por:u64 = int.sub.wrap(pobase,po)
+  ret(por)
+block select_twice(st:readbuf)
+  twice:u64 = call(st) {"function":"native_linux_zone_watermark_v1"}
+  twiceone:u64 = const() {"value":1}
+  twiceok:bool = compare.le(twice,twiceone)
+  branch twiceok pack_twice(twice) bad()
+block pack_twice(pt:u64)
+  ptbase:u64 = const() {"value":131330}
+  ptr:u64 = int.sub.wrap(ptbase,pt)
+  ret(ptr)
+block bad()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn validate_pair(c:readbuf,h:readbuf,s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(c:readbuf,h:readbuf,s:readbuf)
+  z0:usize = const() {"value":0}
+  z8:usize = const() {"value":8}
+  z16:usize = const() {"value":16}
+  z24:usize = const() {"value":24}
+  z32:usize = const() {"value":32}
+  z40:usize = const() {"value":40}
+  z48:usize = const() {"value":48}
+  z72:usize = const() {"value":72}
+  z80:usize = const() {"value":80}
+  below:u64 = call(c,z0) {"function":"read64"}
+  wm0:u64 = call(c,z8) {"function":"read64"}
+  wm1:u64 = call(c,z16) {"function":"read64"}
+  wm2:u64 = call(c,z24) {"function":"read64"}
+  wm3:u64 = call(c,z32) {"function":"read64"}
+  boost:u64 = call(c,z40) {"function":"read64"}
+  rz:u64 = call(c,z48) {"function":"read64"}
+  mode:u64 = call(h,z0) {"function":"read64"}
+  flags:u64 = call(h,z24) {"function":"read64"}
+  hmark:u64 = call(h,z40) {"function":"read64"}
+  smark:u64 = call(s,z40) {"function":"read64"}
+  minmark:u64 = call(h,z72) {"function":"read64"}
+  hboost:u64 = call(h,z80) {"function":"read64"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  max:u64 = const() {"value":9223372036854775807}
+  u32max:u64 = const() {"value":4294967295}
+  b0:bool = compare.le(below,one)
+  b1:bool = compare.le(wm0,max)
+  b2:bool = compare.le(wm1,max)
+  b3:bool = compare.le(wm2,max)
+  b4:bool = compare.le(wm3,max)
+  b5:bool = compare.le(boost,max)
+  b6:bool = compare.eq(rz,zero)
+  b7:bool = compare.eq(mode,two)
+  b8:bool = compare.le(flags,u32max)
+  b9:bool = compare.eq(wm0,minmark)
+  b10:bool = compare.eq(boost,hboost)
+  q0:bool = bool.and(b0,b1)
+  q1:bool = bool.and(b2,b3)
+  q2:bool = bool.and(b4,b5)
+  q3:bool = bool.and(b6,b7)
+  q4:bool = bool.and(b8,b9)
+  q5:bool = bool.and(q0,q1)
+  q6:bool = bool.and(q2,q3)
+  q7:bool = bool.and(q4,b10)
+  q8:bool = bool.and(q5,q6)
+  valid:bool = bool.and(q8,q7)
+  branch valid marks(wm0,wm1,wm2,wm3,boost,flags,hmark,smark) no()
+block marks(m0:u64,m1:u64,m2:u64,m3:u64,mb:u64,mf:u64,mh:u64,ms:u64)
+  mask:u64 = const() {"value":3}
+  zz:u64 = const() {"value":0}
+  oo:u64 = const() {"value":1}
+  tt:u64 = const() {"value":2}
+  mx:u64 = const() {"value":9223372036854775807}
+  idx:u64 = bit.and(mf,mask)
+  i0:bool = compare.eq(idx,zz)
+  i1:bool = compare.eq(idx,oo)
+  i2:bool = compare.eq(idx,tt)
+  v23:u64 = select(i2,m2,m3)
+  v123:u64 = select(i1,m1,v23)
+  selected:u64 = select(i0,m0,v123)
+  highsum:u64 = int.add.wrap(m2,mb)
+  selectsum:u64 = int.add.wrap(selected,mb)
+  hok:bool = compare.le(highsum,mx)
+  sok:bool = compare.le(selectsum,mx)
+  hmatch:bool = compare.eq(highsum,mh)
+  smatch:bool = compare.eq(selectsum,ms)
+  rangeok:bool = bool.and(hok,sok)
+  matched:bool = bool.and(hmatch,smatch)
+  result:bool = bool.and(rangeok,matched)
+  ret(result)
+block no()
+  n:bool = const() {"value":false}
+  ret(n)
+end
+fn same_except_mark(h:readbuf,s:readbuf) -> (bool) effects(read,trap) entry(start)
+block start(h:readbuf,s:readbuf)
+  z:usize = const() {"value":0}
+  jump loop(h,s,z)
+block loop(lh:readbuf,ls:readbuf,li:usize)
+  cap:usize = const() {"value":272}
+  more:bool = compare.lt(li,cap)
+  branch more byte(lh,ls,li) yes()
+block byte(bh:readbuf,bs:readbuf,bi:usize)
+  lo:usize = const() {"value":40}
+  hi:usize = const() {"value":48}
+  before:bool = compare.lt(bi,lo)
+  after:bool = compare.ge(bi,hi)
+  compareit:bool = bool.or(before,after)
+  hv:u8 = buffer.load(bh,bi)
+  sv:u8 = buffer.load(bs,bi)
+  eqb:bool = compare.eq(hv,sv)
+  neq:bool = bool.not(eqb)
+  mismatch:bool = bool.and(compareit,neq)
+  oneb:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,oneb)
+  branch mismatch no() loop(bh,bs,next)
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block no()
+  n2:bool = const() {"value":false}
+  ret(n2)
+end
+fn read64(b:readbuf,base:usize) -> (u64) effects(read,trap) entry(start)
+block start(b:readbuf,base:usize)
+  z:u64 = const() {"value":0}
+  jump loop(b,base,z,z)
+block loop(lb:readbuf,la:usize,ls:u64,lv:u64)
+  cap:u64 = const() {"value":64}
+  more:bool = compare.lt(ls,cap)
+  branch more byte(lb,la,ls,lv) done(lv)
+block byte(bb:readbuf,ba:usize,bs:u64,bv:u64)
+  oct:u8 = buffer.load(bb,ba)
+  wide:u64 = int.cast(oct) {"mode":"wrap"}
+  part:u64 = int.shl.checked(wide,bs)
+  value:u64 = bit.or(bv,part)
+  one:usize = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  at:usize = int.add.wrap(ba,one)
+  next:u64 = int.add.wrap(bs,eight)
+  jump loop(bb,at,next,value)
+block done(v:u64)
+  ret(v)
+end
