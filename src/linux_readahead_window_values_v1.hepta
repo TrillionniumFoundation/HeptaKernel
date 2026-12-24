@@ -1,0 +1,41 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_readahead_initial_window_v1,native_linux_readahead_next_window_v1)
+import native_linux_roundup_pow2_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_readahead_initial_window_v1(size:u64,max:u64) -> (u64) effects(trap) entry(start)
+block start(size:u64,max:u64)
+  rounded:u64 = call(size) {"function":"native_linux_roundup_pow2_value_v1"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(rounded,zero)
+  branch valid calc(rounded,max) invalid()
+block calc(r:u64,m:u64)
+  c1:u64 = const() {"value":1}
+  c2:u64 = const() {"value":2}
+  c5:u64 = const() {"value":5}
+  max32:u64 = int.shr.checked(m,c5)
+  max4:u64 = int.shr.checked(m,c2)
+  small:bool = compare.le(r,max32)
+  medium:bool = compare.le(r,max4)
+  twice:u64 = int.shl.checked(r,c1)
+  four:u64 = int.shl.checked(r,c2)
+  mid:u64 = select(medium,twice,m)
+  result:u64 = select(small,four,mid)
+  ret(result)
+block invalid()
+  refusal:u64 = const() {"value":0}
+  ret(refusal)
+end
+fn native_linux_readahead_next_window_v1(size:u64,max:u64) -> (u64) effects(trap) entry(start)
+block start(size:u64,max:u64)
+  c1:u64 = const() {"value":1}
+  c2:u64 = const() {"value":2}
+  c4:u64 = const() {"value":4}
+  max16:u64 = int.shr.checked(max,c4)
+  max2:u64 = int.shr.checked(max,c1)
+  small:bool = compare.lt(size,max16)
+  medium:bool = compare.le(size,max2)
+  twice:u64 = int.shl.checked(size,c1)
+  four:u64 = int.shl.checked(size,c2)
+  mid:u64 = select(medium,twice,max)
+  result:u64 = select(small,four,mid)
+  ret(result)
+end
