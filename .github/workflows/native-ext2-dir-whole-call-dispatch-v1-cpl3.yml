@@ -1,0 +1,75 @@
+name: Native ext2 directory single-dispatch CPL3
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/native-ext2-dir-whole-call-dispatch-v1-cpl3.yml
+      - src/ext2_dir_whole_call_dispatch_v1.hepta
+      - tests/*whole_call_dispatch_v1*
+      - tests/fixtures/ext2_dir_whole_call_dispatch_v1_cpl3.*
+      - tools/*whole_call_dispatch_v1*
+permissions:
+  contents: read
+concurrency:
+  group: native-ext2-dir-whole-call-dispatch-v1-cpl3-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-dispatch-cpl3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out exact source and immutable locked capsules
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/native-ext2-dir-whole-call-cpl3-20261223/real-cpl3-r2
+            validation/native-ext2-dir-fd-owner-guest-20261222/independent-six-object-r2
+      - name: Verify retained HIA source and actual transport object controls
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/author_ext2_dir_whole_call_dispatch_v1.py --check
+          python3 -I -S -B tests/test_ext2_dir_whole_call_dispatch_v1_source.py -v
+          python3 -I -S -B tools/author_ext2_dir_whole_call_dispatch_v1_cpl3_fixture.py --check
+          python3 -I -S -B tests/test_ext2_dir_whole_call_dispatch_v1_cpl3_transport.py -v
+      - name: Recover exact original provider/compiler inputs and QEMU runtime
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/recover_ext2_dir_whole_call_dispatch_v1_cpl3.py --output build/dispatch-v1-recovered
+      - name: Compile new HIA dispatcher, link, prove stack, execute all PC and Q35 cases
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/test_ext2_dir_whole_call_dispatch_v1_cpl3.py \
+            --capsule build/dispatch-v1-recovered/graph/raw-evidence.tar.xz \
+            --manifest build/dispatch-v1-recovered/graph/manifest.json.gz \
+            --extract build/dispatch-v1-recovered/graph/extract \
+            --qemu build/dispatch-v1-recovered/qemu/runtime/run-qemu \
+            --qemu-binary build/dispatch-v1-recovered/qemu/runtime/usr/bin/qemu-system-x86_64 \
+            --output build/dispatch-v1-native
+      - name: Recheck new saved native observations without rerunning guests
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/test_ext2_dir_whole_call_dispatch_v1_cpl3.py \
+            --verify-saved build/dispatch-v1-native/report.json --output build/dispatch-v1-saved
+          python3 -I -S -B tests/test_ext2_dir_whole_call_dispatch_v1_cpl3_controls.py \
+            --report build/dispatch-v1-native/report.json --output build/dispatch-v1-controls
+      - name: Report aggregate qualification only
+        if: always()
+        run: |
+          python3 -I -S -B - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          for name in ('native','saved','controls'):
+              p=Path('build')/('dispatch-v1-'+name)/'report.json'
+              if p.exists():
+                  raw=p.read_bytes();r=json.loads(raw)
+                  result={k:r[k] for k in ('status','actual_subject_compilations','actual_guest_executions',
+                      'verified_saved_guests','rejected','new_guest_executions') if k in r}
+                  print(json.dumps(dict(stage=name,sha256=hashlib.sha256(raw).hexdigest(),**result)))
+          PY
