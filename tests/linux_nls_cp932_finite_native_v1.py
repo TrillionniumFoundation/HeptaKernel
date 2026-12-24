@@ -12,8 +12,8 @@ import linux_nls_singlebyte_native_v1 as single
 import argparse,json,hashlib,struct,tempfile,re,random,shutil,os
 from pathlib import Path
 assert __debug__
-def cbuild(d,raw):
-    head=locked(scalar.BASE/'include/linux/nls.h',*scalar.LOCK['include/linux/nls.h']);st=re.search(r'^struct nls_table \{.*?\};',head,re.M|re.S).group();inline=head[head.index('static inline unsigned char nls_tolower('):head.index('#define MODULE_ALIAS_NLS(')];body=raw[raw.index('static const wchar_t c2u_81[256]'):raw.index('static int __init init_nls_cp932(')];p=d/'original.c';p.write_text('''#include <stdint.h>
+def cbuild(d,raw,tag="cp932"):
+    head=locked(scalar.BASE/'include/linux/nls.h',*scalar.LOCK['include/linux/nls.h']);st=re.search(r'^struct nls_table \{.*?\};',head,re.M|re.S).group();inline=head[head.index('static inline unsigned char nls_tolower('):head.index('#define MODULE_ALIAS_NLS(')];body=raw[re.search(r'^static const wchar_t c2u_[0-9a-fA-F]+\[256\]',raw,re.M).start():raw.index('static int __init init_nls_'+tag+'(')];p=d/'original.c';p.write_text('''#include <stdint.h>
 #include <stddef.h>
 #include <errno.h>
 #define wchar_t linux_wchar_t
