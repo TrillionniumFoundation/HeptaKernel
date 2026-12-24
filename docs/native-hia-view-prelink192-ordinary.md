@@ -1,0 +1,3 @@
+# Separate ordinary neutral 192-object prelink
+
+Explicit opt-in tools/hia_view_prelink192.py supports exactly 192 maximum metadata objects, new exact 131072 workspace and 1600 output, with original 1024 records, 16MiB input, 1MiB individual object limits intact. All prior profiles/locks preserved. See [qualification](../validation/native-hia-view-prelink192-ordinary-v1-20261224/README.md) and [lock](../compatibility/hia-view-prelink192-ordinary-lock.json). Actual neutral 192/193 and 1024/1025 controls, unchanged native stack shape and real protected user-space stack. Not actual kernel or giant graph admission.
