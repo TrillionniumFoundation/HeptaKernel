@@ -1,0 +1,11 @@
+function(receipt,expected,textValue){
+ const before=U(receipt.before_original),after=U(receipt.after_original);
+ if(I.canonical(before)!==I.canonical(after)||before.metadata.link_count!==1)throw Error("original metadata changed "+before.path);
+ let bytes=[],offset=0;
+ for(const raw of receipt.pages_original){const p=U(raw),a=I.base64Decode(p.data_base64);if(p.path!==before.path||p.version!==before.version||p.offset!==offset||p.next_offset!==offset+a.length||p.size!==before.size||I.sha256(a)!==p.chunk_sha256||p.eof!==(p.next_offset===before.size))throw Error("original page "+before.path+" "+offset);bytes=bytes.concat(a);offset=p.next_offset;}
+ if(offset!==before.size)throw Error("incomplete file "+before.path);
+ const id=I.identity(bytes,before.mode);
+ if(id.bytes!==expected.bytes||id.sha256!==expected.sha256||id.git_blob!==(expected.git_blob??expected.git_blob_sha)||id.sha256!==before.sha256||id.mode!==before.mode)throw Error("full identity "+before.path);
+ if(textValue!==undefined&&I.utf8Decode(bytes)!==textValue)throw Error("original text differs "+before.path);
+ return {path:before.path,...id,version:before.version,pages:receipt.pages_original.length,full_original_bytes_verified:true};
+}

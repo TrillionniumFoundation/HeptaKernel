@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Bool SOURCE17 original byte archive: four streams complete
+
+The complete four original streams from SOURCE17 job `1a2a6ac0f3a-d253-18d2e` are retained: **480,540,709 bytes and 530,491 lines**. The saved archive consists of **3,889,396 XZ bytes in 11 ordered Git blobs**, read through 66 original version-bound binary pages. The original archive job `1a2a6cb432f-d253-1912b` fully decompressed each file and compared the complete original hash, byte count and newline count; its 13 original process files bind the exact request, launch, successful exit and complete output.
+
+The largest compressed stream is stored as eight ordered parts; the other three are complete XZ blobs. The [manifest](../validation/native-linux-kstrtobool-native-adapter-20261223/source-r3/raw-xz-r1/manifest.json) records reconstruction order and full identities, and the [root review](../validation/native-linux-kstrtobool-native-adapter-20261223/source-r3/raw-xz-r1/root-final-review.json) records independent checks. The prior candidate and transfer-pending records remain historical snapshots. This closes raw transfer for this SOURCE17 cohort without changing the original 17 checks, 33 input identities, source code or native qualification.
+
 ## Hweight native raw archive completed
 
 The two original HOST streams are now fully preserved: 31,770,634 raw bytes and 239,100 lines, represented by 461,720 XZ bytes in two actual binary parts. The original archive job read every source byte, verified full decompression equality and preserved source modes and versions. Root independently reconstructed all eight original binary pages, checked both actual Git create responses and verified all 13 durable process files. No source or native producer was rerun.
