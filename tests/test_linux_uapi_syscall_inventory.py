@@ -22,4 +22,16 @@ class MacroContracts(unittest.TestCase):
         with self.assertRaises(ValueError):inv.section_values(b'not ELF',(62,1,1,1),3)
         raw=bytearray(64);raw[:4]=b'\x7fELF';raw[4:7]=bytes([2,1,1]);struct.pack_into('<HH',raw,16,1,62)
         with self.assertRaisesRegex(ValueError,'section table'):inv.section_values(bytes(raw),(62,2,1,1),3)
+    def test_actual_generator_command_options_and_rejections(self):
+        raw=b'sh <LINUX>/scripts/syscallhdr.sh --emit-nr --abis common,64 --offset __NR_Linux <LINUX>/scripts/syscall.tbl arch/a/include/generated/uapi/asm/unistd_64.h\n'
+        row=next(iter(inv.generator_commands(raw).values()))
+        self.assertEqual(row['source_table_path'],'scripts/syscall.tbl')
+        self.assertEqual(row['options'],{'--emit-nr':True,'--abis':'common,64','--offset':'__NR_Linux'})
+        with self.assertRaisesRegex(ValueError,'unknown/duplicate'):
+            inv.generator_commands(raw.replace(b'--emit-nr',b'--magic'))
+        with self.assertRaisesRegex(ValueError,'duplicate'):
+            inv.generator_commands(raw+raw)
+        with self.assertRaisesRegex(ValueError,'escaped'):
+            inv.generator_commands(raw.replace(b'<LINUX>/scripts/syscall.tbl',b'/external/syscall.tbl'))
+
 if __name__=='__main__':unittest.main()
