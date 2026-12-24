@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Hweight R3 original domain stream: standalone transfer recovered
+
+All 624 original domain/property observations (76,168 bytes) are now retained as a standalone [domain.jsonl](../validation/native-linux-hweight-v1-native-adapter-20261223/source-r3/domain.jsonl), with Git identity `dc75d0e61812cbfe2e038fbeaa14f027dc02220a`. Following the initial UNKNOWN/404 recorded in the earlier R3 checkpoint, one identical-byte recovery create and complete readback succeeded. The [receipt](../validation/native-linux-hweight-v1-native-adapter-20261223/source-r3/domain-recovery-r1/recovery-receipt.json) preserves the original failure and recovery responses. No source test, model, compiler or native call was rerun. The separate 12,399,698-byte large observation stream remains pending archival transfer; full Linux completion is unchanged.
+
 ## Hweight ordinary adapter R3: actual source qualification
 
 The R3 pure source suite passed all 16 methods on 44 measured and unchanged physical/functional inputs, loading four project modules. This increment publishes 12 new live adapter and fixture paths while retaining all 32 original HIA source paths. The private observer now requires an exact list for roots; the original 624 domain/property rows include all 16 new empty-dictionary/empty-string refusal observations. The complete corpus has 79,700 synthetic observations, with 96 literals and 84 refusals. No compiler, decoder, gate, native subject load/call or guest ran in these source stages.
