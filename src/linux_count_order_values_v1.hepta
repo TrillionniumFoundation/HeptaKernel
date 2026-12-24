@@ -1,0 +1,34 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_count_order32_value_v1,native_linux_count_order64_value_v1)
+import native_linux_fls32_v1(u64) -> (u64) effects(trap)
+import native_linux_fls64_v1(u64) -> (u64) effects(trap)
+fn native_linux_count_order32_value_v1(count:u64) -> (u64) effects(trap) entry(start)
+block start(count:u64)
+  mask:u64 = const() {"value":4294967295}
+  n:u64 = bit.and(count,mask)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(n,zero)
+  branch absent empty() compute(n)
+block empty()
+  minus_one:u64 = const() {"value":18446744073709551615}
+  ret(minus_one)
+block compute(x:u64)
+  one:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(x,one)
+  r:u64 = call(prev) {"function":"native_linux_fls32_v1"}
+  ret(r)
+end
+fn native_linux_count_order64_value_v1(count:u64) -> (u64) effects(trap) entry(start)
+block start(count:u64)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(count,zero)
+  branch absent empty() compute(count)
+block empty()
+  minus_one:u64 = const() {"value":18446744073709551615}
+  ret(minus_one)
+block compute(x:u64)
+  one:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(x,one)
+  r:u64 = call(prev) {"function":"native_linux_fls64_v1"}
+  ret(r)
+end
