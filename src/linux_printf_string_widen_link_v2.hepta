@@ -1,0 +1,66 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_string_nocheck_values_v1)
+import native_linux_strnlen_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_printf_widen_string_values_v1(mutbuf,u64,u64,u64) -> (u64) effects(read,write,trap)
+fn native_linux_printf_string_nocheck_values_v1(output:mutbuf,input:readbuf,spec:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,spec:u64)
+  cap:u64 = const() {"value":65536}
+  negcap:u64 = const() {"value":4294901760}
+  shift32:u64 = const() {"value":32}
+  shift16:u64 = const() {"value":16}
+  mask16:u64 = const() {"value":65535}
+  zero:u64 = const() {"value":0}
+  width:u64 = int.shr.checked(spec,shift32)
+  widthpos:bool = compare.le(width,cap)
+  widthneg:bool = compare.ge(width,negcap)
+  widthok:bool = bool.or(widthpos,widthneg)
+  prec0:u64 = int.shr.checked(spec,shift16)
+  prec:u64 = bit.and(prec0,mask16)
+  in0:usize = buffer.len(input)
+  out0:usize = buffer.len(output)
+  insize:u64 = int.cast(in0) {"mode":"wrap"}
+  outsize:u64 = int.cast(out0) {"mode":"wrap"}
+  inok:bool = compare.le(insize,cap)
+  outok:bool = compare.le(outsize,cap)
+  bounds:bool = bool.and(inok,outok)
+  ok:bool = bool.and(widthok,bounds)
+  branch ok scan(output,input,spec,prec,insize,outsize) invalid()
+block scan(s_out:mutbuf,s_input:readbuf,s_spec:u64,s_prec:u64,s_insize:u64,s_outsize:u64)
+  s_zero:u64 = const() {"value":0}
+  s_one:u64 = const() {"value":1}
+  s_sign:u64 = const() {"value":32768}
+  s_neg:bool = compare.ge(s_prec,s_sign)
+  s_unbounded:u64 = int.add.wrap(s_insize,s_one)
+  s_required:u64 = select(s_neg,s_unbounded,s_prec)
+  s_limited:bool = compare.le(s_required,s_insize)
+  s_count:u64 = select(s_limited,s_required,s_insize)
+  s_len:u64 = call(s_input,s_count) {"function":"native_linux_strnlen_v1"}
+  s_bad:u64 = const() {"value":9223372036854775808}
+  s_good:bool = compare.ne(s_len,s_bad)
+  s_terminated:bool = compare.lt(s_len,s_count)
+  s_valid:bool = bool.or(s_limited,s_terminated)
+  s_ok:bool = bool.and(s_good,s_valid)
+  branch s_ok copy_start(s_out,s_input,s_spec,s_len,s_outsize) invalid()
+block copy_start(c_out:mutbuf,c_input:readbuf,c_spec:u64,c_len:u64,c_outsize:u64)
+  c_zero:u64 = const() {"value":0}
+  c_clip:bool = compare.lt(c_outsize,c_len)
+  c_limit:u64 = select(c_clip,c_outsize,c_len)
+  jump copy(c_out,c_input,c_spec,c_len,c_limit,c_zero)
+block copy(cp_out:mutbuf,cp_input:readbuf,cp_spec:u64,cp_len:u64,cp_limit:u64,cp_i:u64)
+  cp_more:bool = compare.lt(cp_i,cp_limit)
+  branch cp_more byte(cp_out,cp_input,cp_spec,cp_len,cp_limit,cp_i) widen(cp_out,cp_spec,cp_len)
+block byte(b_out:mutbuf,b_input:readbuf,b_spec:u64,b_len:u64,b_limit:u64,b_i:u64)
+  b_addr:usize = int.cast(b_i) {"mode":"wrap"}
+  b_raw:u8 = buffer.load(b_input,b_addr)
+  _ = buffer.store(b_out,b_addr,b_raw)
+  b_one:u64 = const() {"value":1}
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  jump copy(b_out,b_input,b_spec,b_len,b_limit,b_next)
+block widen(w_out:mutbuf,w_spec:u64,w_len:u64)
+  w_zero:u64 = const() {"value":0}
+  w_result:u64 = call(w_out,w_zero,w_len,w_spec) {"function":"native_linux_printf_widen_string_values_v1"}
+  ret(w_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
