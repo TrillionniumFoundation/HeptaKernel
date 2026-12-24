@@ -1,0 +1,164 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_wide_mul_shift_values_v1)
+import native_linux_mul_u64_u64_shr_scalar_v1(u64,u64,u32) -> (u64) effects(trap)
+import native_linux_mul_u64_u32_shr_scalar_v1(u64,u32,u32) -> (u64) effects(trap)
+import native_linux_mul_u64_u32_add_u64_shr_scalar_v1(u64,u32,u64,u32) -> (u64) effects(trap)
+fn native_linux_wide_mul_shift_values_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  wanti:usize = const() {"value":40}
+  wanto:usize = const() {"value":8}
+  iok:bool = compare.eq(il,wanti)
+  ook:bool = compare.eq(ol,wanto)
+  both:bool = bool.and(iok,ook)
+  branch both parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  mode:u64 = call(pi,p0) {"function":"wshift_read"}
+  a:u64 = call(pi,p8) {"function":"wshift_read"}
+  b:u64 = call(pi,p16) {"function":"wshift_read"}
+  c:u64 = call(pi,p24) {"function":"wshift_read"}
+  s:u64 = call(pi,p32) {"function":"wshift_read"}
+  mapped:u64 = call(mode,a,b,c,s) {"function":"wide_shift_profile"}
+  limit:u64 = const() {"value":127}
+  valid:bool = compare.le(mapped,limit)
+  branch valid route(po,mode,a,b,c,mapped) invalid()
+block route(ro:mutbuf,rk:u64,ra:u64,rb:u64,rc:u64,rs:u64)
+  one:u64 = const() {"value":1}
+  wide:bool = compare.le(rk,one)
+  branch wide do_wide(ro,ra,rb,rs) narrow_op(ro,rk,ra,rb,rc,rs)
+block do_wide(do:mutbuf,da:u64,db:u64,ds:u64)
+  s32:u32 = int.cast(ds) {"mode":"wrap"}
+  result:u64 = call(da,db,s32) {"function":"native_linux_mul_u64_u64_shr_scalar_v1"}
+  jump write(do,result)
+block narrow_op(bo:mutbuf,bk:u64,ba:u64,bb:u64,bc:u64,bs:u64)
+  b32:u32 = int.cast(bb) {"mode":"wrap"}
+  shift32:u32 = int.cast(bs) {"mode":"wrap"}
+  four:u64 = const() {"value":4}
+  add:bool = compare.le(four,bk)
+  branch add do_add(bo,ba,b32,bc,shift32) do_plain(bo,ba,b32,shift32)
+block do_add(ao:mutbuf,aa:u64,ab:u32,ac:u64,ash:u32)
+  add_result:u64 = call(aa,ab,ac,ash) {"function":"native_linux_mul_u64_u32_add_u64_shr_scalar_v1"}
+  jump write(ao,add_result)
+block do_plain(po2:mutbuf,pa:u64,pb:u32,ps:u32)
+  plain:u64 = call(pa,pb,ps) {"function":"native_linux_mul_u64_u32_shr_scalar_v1"}
+  jump write(po2,plain)
+block write(out:mutbuf,value:u64)
+  offset:u64 = const() {"value":0}
+  done:u32 = call(out,offset,value) {"function":"wshift_write"}
+  ret(offset)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn wide_shift_profile(k:u64,a:u64,b:u64,c:u64,s:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,a:u64,b:u64,c:u64,s:u64)
+  max:u64 = const() {"value":4294967295}
+  lim:u64 = const() {"value":5}
+  shift_ok:bool = compare.le(s,max)
+  mode_ok:bool = compare.le(k,lim)
+  four:u64 = const() {"value":4}
+  add:bool = compare.le(four,k)
+  zero:u64 = const() {"value":0}
+  add_zero:bool = compare.eq(c,zero)
+  reserved:bool = bool.or(add,add_zero)
+  known:bool = bool.and(shift_ok,mode_ok)
+  valid:bool = bool.and(known,reserved)
+  branch valid width(k,a,b,s) invalid()
+block width(wk:u64,wa:u64,wb:u64,ws:u64)
+  one:u64 = const() {"value":1}
+  wide:bool = compare.le(wk,one)
+  branch wide wide_mode(wk,ws) narrow_width(wk,wa,wb,ws)
+block wide_mode(zk:u64,zs:u64)
+  zzero:u64 = const() {"value":0}
+  native:bool = compare.eq(zk,zzero)
+  branch native native_shift(zs) fallback_wide(zs)
+block native_shift(ns:u64)
+  maxshift:u64 = const() {"value":127}
+  valid_native:bool = compare.le(ns,maxshift)
+  branch valid_native done(ns) invalid()
+block fallback_wide(fs:u64)
+  sixtyfour:u64 = const() {"value":64}
+  below:bool = compare.lt(fs,sixtyfour)
+  mask63:u64 = const() {"value":63}
+  masked:u64 = bit.and(fs,mask63)
+  mapped:u64 = int.add.wrap(masked,sixtyfour)
+  branch below done(fs) done(mapped)
+block narrow_width(ck:u64,ca:u64,cb:u64,cs:u64)
+  max32:u64 = const() {"value":4294967295}
+  b_ok:bool = compare.le(cb,max32)
+  branch b_ok narrow_mode(ck,ca,cs) invalid()
+block narrow_mode(kk:u64,ka:u64,ks:u64)
+  lowbit:u64 = const() {"value":1}
+  bit:u64 = bit.and(kk,lowbit)
+  fallback:bool = compare.eq(bit,lowbit)
+  branch fallback fallback_narrow(ka,ks) native_shift(ks)
+block fallback_narrow(ea:u64,es:u64)
+  bit32:u64 = const() {"value":32}
+  high:u64 = int.shr.checked(ea,bit32)
+  ezero:u64 = const() {"value":0}
+  high_zero:bool = compare.eq(high,ezero)
+  max63:u64 = const() {"value":63}
+  first_shift:bool = compare.le(es,max63)
+  high_shift:bool = compare.le(es,bit32)
+  second:bool = bool.or(high_zero,high_shift)
+  domain:bool = bool.and(first_shift,second)
+  branch domain done(es) invalid()
+block done(r:u64)
+  ret(r)
+block invalid()
+  err:u64 = const() {"value":18446744073709551615}
+  ret(err)
+end
+fn wshift_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn wshift_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
