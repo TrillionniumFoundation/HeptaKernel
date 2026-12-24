@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+from pathlib import Path
+import sys,tempfile,unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
+import linux_kconfig_evaluated_cross as cross
+import linux_kconfig_evaluated as fixed
+
+
+class TargetISA(unittest.TestCase):
+    @staticmethod
+    def fixture(root,arch):
+        srcarch=cross.source_arch(arch);(root/f'arch/{srcarch}').mkdir(parents=True);paths=['Kconfig',f'arch/{srcarch}/Kconfig'];tracked={}
+        for rel in paths:
+            p=root/rel;p.write_bytes(b'config X\n');tracked[rel]=('100644','blob',fixed.blob(p.read_bytes()))
+        prefix=cross.ARCH[arch][0];cmd=('deps_config := \\\n'+''.join('\t'+p+' \\\n' for p in paths)+'\n$(autoconfig): $(deps_config)\n'+''.join(f'ifneq "$({k})" "{v}"\n' for k,v in [('ARCH',arch),('CC',prefix+'gcc'),('LD',prefix+'ld')])).encode()
+        return tracked,cmd
+
+    def test_sparc64_alias_and_actual_width(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'sparc64');cfg=b'CONFIG_SPARC=y\nCONFIG_SPARC64=y\nCONFIG_64BIT=y\nCONFIG_CPU_BIG_ENDIAN=y\n'
+            r=cross.check_profile(cfg,cfg,cmd,'sparc64',root,tracked);self.assertEqual(r['resolved_bits'],64);self.assertEqual(r['resolved_endian'],'big')
+            with self.assertRaisesRegex(ValueError,'architecture root'):
+                cross.dependencies(cmd.replace(b'arch/sparc/Kconfig',b'arch/sparc64/Kconfig'),'sparc64')
+            bad=cfg.replace(b'CONFIG_64BIT=y\n',b'')
+            with self.assertRaisesRegex(ValueError,'SPARC64 width/endian'):
+                cross.check_profile(bad,bad,cmd,'sparc64',root,tracked)
+
+    def test_arc_target_isa_is_not_inferred_from_compiler_name(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'arc')
+            for isa,wanted in [('CONFIG_ISA_ARCOMPACT','arcompact'),('CONFIG_ISA_ARCV2','arcv2')]:
+                cfg=f'CONFIG_ARC=y\n{isa}=y\n'.encode();r=cross.check_profile(cfg,cfg,cmd,'arc',root,tracked);self.assertEqual(r['resolved_isa'],wanted)
+            bad=b'CONFIG_ARC=y\nCONFIG_ISA_ARCOMPACT=y\nCONFIG_ISA_ARCV2=y\n'
+            with self.assertRaisesRegex(ValueError,'ARC ISA/width'):
+                cross.check_profile(bad,bad,cmd,'arc',root,tracked)
+
+    def test_alpha_m68k_and_sh_byte_order(self):
+        for arch,cfg,bits,endian in [('alpha',b'CONFIG_ALPHA=y\nCONFIG_64BIT=y\n',64,'little'),('m68k',b'CONFIG_M68K=y\nCONFIG_CPU_BIG_ENDIAN=y\n',32,'big'),('sh',b'CONFIG_SUPERH=y\nCONFIG_CPU_LITTLE_ENDIAN=y\n',32,'little'),('sh',b'CONFIG_SUPERH=y\nCONFIG_CPU_BIG_ENDIAN=y\n',32,'big')]:
+            with tempfile.TemporaryDirectory() as td:
+                root=Path(td);tracked,cmd=self.fixture(root,arch);r=cross.check_profile(cfg,cfg,cmd,arch,root,tracked)
+                self.assertEqual(r['resolved_bits'],bits);self.assertEqual(r['resolved_endian'],endian)
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'sh');bad=b'CONFIG_SUPERH=y\nCONFIG_CPU_LITTLE_ENDIAN=y\nCONFIG_CPU_BIG_ENDIAN=y\n'
+            with self.assertRaisesRegex(ValueError,'SuperH width/endian'):
+                cross.check_profile(bad,bad,cmd,'sh',root,tracked)
+
+if __name__=='__main__':unittest.main()

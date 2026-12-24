@@ -37,7 +37,7 @@ class CrossAdmission(unittest.TestCase):
 
     def test_arch_specific_dependency_graph(self):
         for arch in cross.ARCH:
-            paths = ['Kconfig',f'arch/{arch}/Kconfig']
+            paths = ['Kconfig',f'arch/{cross.source_arch(arch)}/Kconfig']
             self.assertEqual(cross.dependencies(generated(arch,*paths),arch),paths)
             for path in ('../Kconfig','/Kconfig','arch//Kconfig','Kconfig'):
                 with self.subTest(arch=arch,path=path),self.assertRaises(ValueError):

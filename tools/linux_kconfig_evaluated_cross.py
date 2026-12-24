@@ -29,7 +29,16 @@ ARCH = {
     's390': ('s390x-linux-gnu-', 's390x-linux-gnu', 22, 2, 'CONFIG_S390', 'defconfig'),
     'mips': ('mips64el-linux-gnuabi64-', 'mips64el-linux-gnuabi64', 8, 2, 'CONFIG_MIPS', '32r2el_defconfig'),
     'loongarch': ('loongarch64-linux-gnu-', 'loongarch64-linux-gnu', 258, 2, 'CONFIG_LOONGARCH', 'loongson64_defconfig'),
+    'alpha': ('alpha-linux-gnu-', 'alpha-linux-gnu', 36902, 2, 'CONFIG_ALPHA', 'defconfig'),
+    'sparc64': ('sparc64-linux-gnu-', 'sparc64-linux-gnu', 43, 2, 'CONFIG_SPARC', 'sparc64_defconfig'),
+    'm68k': ('m68k-linux-gnu-', 'm68k-linux-gnu', 4, 1, 'CONFIG_M68K', 'multi_defconfig'),
+    'parisc': ('hppa-linux-gnu-', 'hppa-linux-gnu', 15, 1, 'CONFIG_PARISC', 'generic-32bit_defconfig'),
+    'sh': ('sh4-linux-gnu-', 'sh4-linux-gnu', 42, 1, 'CONFIG_SUPERH', 'shx3_defconfig'),
+    'arc': ('arc-linux-gnu-', 'arc-linux-gnu', 195, 1, 'CONFIG_ARC', 'haps_hs_smp_defconfig'),
 }
+
+def source_arch(arch: str) -> str:
+    return 'sparc' if arch == 'sparc64' else arch
 EARLIER_ARCHES = {'arm64', 'riscv', 'arm'}
 GENERATED_DEFCONFIGS = {
     'powerpc': ('scripts/Makefile.defconf', 'arch/powerpc/configs/ppc64_defconfig',
@@ -60,7 +69,7 @@ def probe_run(argv: list[str], env: dict, cwd: Path, source: bytes | None = None
     return p.stdout
 
 
-def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool) -> dict:
+def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, isa: str | None = None) -> dict:
     prefix, machine_name, expected_machine, _, _, _ = ARCH[arch]
     probe_dir = root / f'elf-{bits}-{"be" if big_endian else "le"}'
     probe_dir.mkdir()
@@ -111,6 +120,42 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool) 
             raise ValueError('unsupported LoongArch width/endian')
         options = ['-mabi=lp64d'] if bits == 64 else ['-m32']
         ldoptions = ['-m', f'elf{bits}loongarch']
+    elif arch == 'alpha':
+        if bits != 64 or big_endian:
+            raise ValueError('Alpha requires 64-bit little-endian')
+        ldoptions = ['-m', 'elf64alpha']
+    elif arch == 'sparc64':
+        if bits != 64 or not big_endian:
+            raise ValueError('SPARC64 request requires 64-bit big-endian')
+        options = ['-m64']
+        ldoptions = ['-m', 'elf64_sparc']
+    elif arch == 'm68k':
+        if bits != 32 or not big_endian:
+            raise ValueError('m68k requires 32-bit big-endian')
+        ldoptions = ['-m', 'm68kelf']
+    elif arch == 'parisc':
+        if bits not in (32,64) or not big_endian:
+            raise ValueError('PA-RISC requires big-endian target')
+        if bits == 64:
+            options = ['-m64']
+            ldoptions = ['-m', 'hppa64linux']
+        else:
+            ldoptions = ['-m', 'hppalinux']
+    elif arch == 'sh':
+        if bits != 32:
+            raise ValueError('SuperH requires 32-bit target')
+        options = ['-mb' if big_endian else '-ml']
+        ldoptions = ['-EB'] if big_endian else ['-m', 'shlelf_linux']
+    elif arch == 'arc':
+        if bits != 32:
+            raise ValueError('ARC requires 32-bit target')
+        isa = isa or 'arcv2'
+        if isa not in ('arcv2','arcompact'):
+            raise ValueError('unsupported ARC ISA')
+        expected_machine = 195 if isa == 'arcv2' else 93
+        options = ['-mcpu=archs' if isa == 'arcv2' else '-mcpu=arc700',
+                   '-mbig-endian' if big_endian else '-mlittle-endian']
+        ldoptions = ['-m', 'arclinux'] + (['-EB'] if big_endian else [])
     argv = [prefix + 'gcc', *options, '-ffreestanding', '-fno-pic', '-x', 'c', '-c', '-', '-o', 'probe.o']
     probe_run(argv, env, probe_dir, PROBE_SOURCE)
     compiled = (probe_dir / 'probe.o').read_bytes()
@@ -121,6 +166,7 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool) 
     if elf_identity(compiled) != expected or elf_identity(linked) != expected:
         raise ValueError('host or wrong-target ELF cannot qualify cross Kconfig')
     return {'architecture': arch, 'dumpmachine': machine_name, 'bits': bits,
+            **({'isa': isa} if arch == 'arc' else {}),
             'endian': 'big' if big_endian else 'little', 'elf_machine': expected_machine,
             'compile_argv': argv, 'link_argv': link, 'probe_source_sha256': fixed.digest(PROBE_SOURCE),
             'compiled_sha256': fixed.digest(compiled), 'linked_sha256': fixed.digest(linked)}
@@ -153,7 +199,7 @@ def cross_tools(arch: str, tool_path: str, env: dict, root: Path) -> dict:
             internals[tool] = fixed.digest(p.resolve().read_bytes())
         else:
             raise ValueError(f'cross GCC internal tool unavailable: {tool}')
-    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, arch == 's390')
+    default_probe = target_probe(arch, env, root, 64 if cls == 2 else 32, arch in ('s390','sparc64','m68k','parisc'))
     return {'target_triple': got, 'prefix': prefix, 'tools': identities,
             'compiler_internal_sha256': internals, 'default_elf_probe': default_probe}
 
@@ -179,7 +225,7 @@ def dependencies(data: bytes, arch: str) -> list[str]:
             raise ValueError('unsafe or duplicate generated dependency path')
         out.append(path)
         seen.add(path)
-    if not out or out[0] != 'Kconfig' or f'arch/{arch}/Kconfig' not in seen:
+    if not out or out[0] != 'Kconfig' or f'arch/{source_arch(arch)}/Kconfig' not in seen:
         raise ValueError('missing requested evaluated architecture root')
     return out
 
@@ -210,6 +256,22 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
     if arch == 's390' and bits != 64:
         raise ValueError('s390x width inconsistent')
     big = dot.get('CONFIG_CPU_BIG_ENDIAN') == 'y'
+    isa = None
+    if arch == 'alpha' and (bits != 64 or big):
+        raise ValueError('resolved Alpha width/endian differs')
+    if arch == 'sparc64' and (bits != 64 or not big or dot.get('CONFIG_SPARC64') != 'y'):
+        raise ValueError('resolved SPARC64 width/endian differs')
+    if arch == 'm68k' and (bits != 32 or not big):
+        raise ValueError('resolved m68k width/endian differs')
+    if arch == 'parisc' and not big:
+        raise ValueError('resolved PA-RISC endian differs')
+    if arch == 'sh' and (bits != 32 or (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big):
+        raise ValueError('resolved SuperH width/endian differs')
+    if arch == 'arc':
+        compact, v2 = dot.get('CONFIG_ISA_ARCOMPACT') == 'y', dot.get('CONFIG_ISA_ARCV2') == 'y'
+        if bits != 32 or compact == v2:
+            raise ValueError('resolved ARC ISA/width differs')
+        isa = 'arcv2' if v2 else 'arcompact'
     if arch == 's390' and not big:
         raise ValueError('s390x endian inconsistent')
     if arch in ('powerpc', 'mips') and (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big:
@@ -231,6 +293,7 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
                        'y': sum(v == 'y' for v in auto.values()), 'm': sum(v == 'm' for v in auto.values()),
                        'parsed_include_files': len(rows)},
             'resolved_bits': bits, 'resolved_endian': 'big' if big else 'little',
+            **({'resolved_isa': isa} if isa else {}),
             'config_sha256': fixed.digest(dotconfig), 'auto_conf_sha256': fixed.digest(autoconf),
             'dependency_cmd_sha256': fixed.digest(cmd), 'dependencies_sha256': fixed.digest(fixed.json_bytes(rows)),
             'resolved_map_sha256': fixed.digest(fixed.json_bytes(dot)), 'dependencies': rows, 'resolved_map': dot}
@@ -304,7 +367,7 @@ def run_make(source: Path, output: Path, arch: str, target: str, env: dict,
             if any(marker not in stdout for marker in markers):
                 raise ValueError('Kbuild generated defconfig merge route not observed')
         else:
-            expected = f'--defconfig=arch/{arch}/configs/{ARCH[arch][5]} Kconfig'.encode()
+            expected = f'--defconfig=arch/{source_arch(arch)}/configs/{ARCH[arch][5]} Kconfig'.encode()
             if expected not in stdout:
                 raise ValueError('Kbuild defconfig did not invoke the original architecture definition')
     return {'argv': [a.replace(str(source), '<LINUX>').replace(str(output), '<OUT>') for a in argv],
@@ -327,13 +390,13 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
         raise ValueError('output must be a fresh separate directory')
     tracked, source_report = fixed.verify_source(source)
     rows = {r['path']: r['oid'] for r in source_report['rows']}
-    necessary = {f'arch/{arch}/Makefile'}
+    necessary = {f'arch/{source_arch(arch)}/Makefile'}
     if arch in GENERATED_DEFCONFIGS:
         necessary.update(GENERATED_DEFCONFIGS[arch])
         if arch == 'mips':
             necessary.update(p for p in tracked if p.startswith('arch/mips/configs/generic/board-') and p.endswith('.config'))
     else:
-        necessary.add(f'arch/{arch}/configs/{ARCH[arch][5]}')
+        necessary.add(f'arch/{source_arch(arch)}/configs/{ARCH[arch][5]}')
     if not necessary <= set(rows):
         raise ValueError('selected target Kbuild source inputs not materialized: ' + ', '.join(sorted(necessary-set(rows))))
     out.mkdir(parents=True)
@@ -368,7 +431,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
         if (initial / '.config').read_bytes() != original:
             raise ValueError('syncconfig changed original .config')
         summary = check_profile(original, auto, cmd, arch, source, tracked)
-        actual_probe = target_probe(arch, env, root, summary['resolved_bits'], summary['resolved_endian'] == 'big')
+        actual_probe = target_probe(arch, env, root, summary['resolved_bits'], summary['resolved_endian'] == 'big', summary.get('resolved_isa'))
         (cold / '.config').write_bytes(original)
         cold_commands = [run_make(source, cold, arch, 'olddefconfig', cold_env, root / 'cold-logs', timeout),
                          run_make(source, cold, arch, 'syncconfig', cold_env, root / 'cold-logs', timeout)]
@@ -388,7 +451,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
             if not re.search(r'collected 21 items\b', log) or not re.search(r'=+\s+21 passed\s+in [0-9.]+s\s+=+', log) or re.search(r'\b\d+ (?:failed|skipped|xfailed|xpassed|errors?)\b', log):
                 raise ValueError('original Kconfig testconfig did not pass exact 21-case roster')
             oracle = {'collected': 21, 'passed': 21, 'command': oracle_run, 'conf_sha256': fixed.digest(conf.read_bytes())}
-        results.append({'arch': arch, 'srcarch': arch, 'profile': profile, **summary,
+        results.append({'arch': arch, 'srcarch': source_arch(arch), 'profile': profile, **summary,
                         'actual_target_elf_probe': actual_probe,
                         'observed_original_defconfig_merges': merges,
                         'conf_sha256': fixed.digest(conf.read_bytes()),
@@ -403,7 +466,7 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
     report = {'schema': 'heptakernel.linux-kconfig-evaluated-cross.v1', 'linux_commit': fixed.COMMIT,
               'linux_root_tree': fixed.TREE, 'status': 'PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES',
               'inventory_complete': False, 'full_rewrite_complete': False,
-              'architecture_directory_covered': arch, 'requested_arch': arch, 'profiles': profiles,
+              'architecture_directory_covered': source_arch(arch), 'requested_arch': arch, 'profiles': profiles,
               'source_materialized_sha256': source_report['materialized_sha256'],
               'materialized_leaves': source_report['materialized_leaves'],
               'kconfig_candidate_paths_materialized': source_report['kconfig_candidates'],

@@ -80,7 +80,7 @@ def read_profiles(data: dict[str,bytes]) -> tuple[list[dict],dict[str,str]]:
         if arch in fixed.ARCHES:
             require_status='PARTIAL_EVALUATED_BOUND_X86_KBUILD_PROFILES';srcarch='x86'
         elif arch in cross.ARCH:
-            require_status='PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES';srcarch=arch
+            require_status='PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES';srcarch=cross.source_arch(arch)
         else:raise ValueError('unsupported saved profile architecture')
         if report.get('status')!=require_status:
             raise ValueError('unexpected evaluated report status')
