@@ -1,0 +1,70 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_fixp_linear_interpolate_value_v1)
+import native_linux_div64_s64_scalar_v1(i64,i64) -> (i64) effects(trap)
+fn native_linux_fixp_linear_interpolate_value_v1(x0:i32,y0:i32,x1:i32,y1:i32,x:i32) -> (u64) effects(trap) entry(start)
+block start(x0:i32,y0:i32,x1:i32,y1:i32,x:i32)
+  same_y:bool = compare.eq(y0,y1)
+  start_x:bool = compare.eq(x,x0)
+  first:bool = bool.or(same_y,start_x)
+  branch first answer(y0) check(x0,y0,x1,y1,x)
+block check(ax:i32,ay:i32,bx:i32,by:i32,cx:i32)
+  same_x:bool = compare.eq(ax,bx)
+  last_x:bool = compare.eq(cx,bx)
+  last:bool = bool.or(same_x,last_x)
+  branch last answer(by) differences(ax,ay,bx,by,cx)
+block differences(dx0:i32,dy0:i32,dx1:i32,dy1:i32,dx:i32)
+  x0w:i64 = int.cast(dx0) {"mode":"wrap"}
+  y0w:i64 = int.cast(dy0) {"mode":"wrap"}
+  x1w:i64 = int.cast(dx1) {"mode":"wrap"}
+  y1w:i64 = int.cast(dy1) {"mode":"wrap"}
+  xw:i64 = int.cast(dx) {"mode":"wrap"}
+  yd:i64 = int.sub.wrap(y1w,y0w)
+  xd:i64 = int.sub.wrap(xw,x0w)
+  den:i64 = int.sub.wrap(x1w,x0w)
+  fy:bool = call(yd) {"function":"fit_i32"}
+  fx:bool = call(xd) {"function":"fit_i32"}
+  fd:bool = call(den) {"function":"fit_i32"}
+  both:bool = bool.and(fy,fx)
+  good:bool = bool.and(both,fd)
+  branch good multiply(y0w,yd,xd,den) invalid()
+block multiply(my:i64,myd:i64,mxd:i64,md:i64)
+  product:i64 = int.mul.wrap(myd,mxd)
+  fit:bool = call(product) {"function":"fit_i32"}
+  branch fit divide_check(my,product,md) invalid()
+block divide_check(cy:i64,cp:i64,cd:i64)
+  min:i64 = const() {"value":-2147483648}
+  minusone:i64 = const() {"value":-1}
+  z:i64 = const() {"value":0}
+  minp:bool = compare.eq(cp,min)
+  negone:bool = compare.eq(cd,minusone)
+  of:bool = bool.and(minp,negone)
+  dz:bool = compare.eq(cd,z)
+  bad:bool = bool.or(of,dz)
+  branch bad invalid() divide(cy,cp,cd)
+block divide(yy:i64,pp:i64,dd:i64)
+  q:i64 = call(pp,dd) {"function":"native_linux_div64_s64_scalar_v1"}
+  total:i64 = int.add.wrap(yy,q)
+  fit2:bool = call(total) {"function":"fit_i32"}
+  branch fit2 convert(total) invalid()
+block convert(tt:i64)
+  narrowed:i32 = int.cast(tt) {"mode":"wrap"}
+  jump answer(narrowed)
+block answer(v:i32)
+  low:u32 = int.cast(v) {"mode":"wrap"}
+  bits:u64 = int.cast(low) {"mode":"wrap"}
+  ok:u64 = const() {"value":4294967296}
+  result:u64 = bit.or(bits,ok)
+  ret(result)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn fit_i32(v:i64) -> (bool) effects() entry(start)
+block start(v:i64)
+  lo:i64 = const() {"value":-2147483648}
+  hi:i64 = const() {"value":2147483647}
+  ge:bool = compare.ge(v,lo)
+  le:bool = compare.le(v,hi)
+  result:bool = bool.and(ge,le)
+  ret(result)
+end
