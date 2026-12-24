@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 183: bitmap range ordinary native qualification
+
+Four bitmap set/clear exports have passed actual PREP, BUILD, HOST and SAVED using the frozen 115-source private build. HOST completed 130,400 native calls over eight alignments; SAVED checked the same 130,400 records with zero new compiler, decoder, library-load or subject-call activity. The [publication record](../validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/root-final.json) links all 28 measured build artifacts, 11 acknowledged binary artifact paths and the root verification of 52 original process files through 98 binding checks.
+
+The 115 expected main source paths, including the shared runner, retain their prior values. Original HOST raw-record archival and independent mathematical-verifier publication continue as separate phases. The historical SOURCE16 original-start gap remains recorded. Default runtime integration, syscall completion, guest acceptance and the full Linux inventory remain open; this checkpoint changes no family, syscall or whole-system gate status.
+
 ## Checkpoint 182 — bitmap-range SOURCE16 raw records published
 
 The four raw records from the 54-input, 16-test native-adapter source campaign

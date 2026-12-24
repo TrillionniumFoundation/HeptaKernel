@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap range: native build, calls and saved replay
+
+The 32-bit and 64-bit HIA bitmap set/clear exports have completed the [ordinary native qualification](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/root-final.json). The frozen private build contains 115 measured source files, 52 parsed Python files and nine qualified tools. Its four exports compile to a 15,648-byte object with 13,422 text bytes.
+
+HOST completed **130,400 native calls** across 16,300 cases and eight byte alignments, with 32,600 calls per export. SAVED then checked all 130,400 original records without another compilation, decoder invocation, library load or subject call. The [root review](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/root-original-review.json) binds all 52 original process files and all 28 build artifacts; 11 binary artifact paths have actual Git create acknowledgements. Complete ELF, decoder and loaded-address checks are retained with the evidence.
+
+The tested driver remains an isolated qualification build. Shared-driver integration, original HOST JSONL archival publication and the separately executed mathematical-verification evidence remain tracked work. The existing SOURCE16 start-response gap stays recorded; full Linux acceptance and whole-kernel completion remain open.
+
 ## Bitmap range: complete SOURCE16 raw records
 
 The [four original SOURCE16 records](validation/native-linux-bitmap-range-native-adapter-20261223/source-r1/raw-gzip-r1/README.md) are now available as
