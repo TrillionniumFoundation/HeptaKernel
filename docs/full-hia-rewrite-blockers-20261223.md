@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Bulk native adapter: actual SOURCE16 and retained failure history
+
+The [R3 publication](../validation/native-linux-bitmap-bulk-v1-20261223/adapter-source-r3/root-final.json) closes the adapter source-control failures for the six bitmap zero/fill/copy exports. R1 failed during preparation; R2 completed 14 methods and reported two KeyErrors. R3 fixes those two flat-lock readers and their inverse fixture, and all 16 original methods now pass.
+
+The measured source tuple contains 50 files, including 11 new adapter/test paths and all 39 retained core paths. The successful campaign records 24,048 synthetic observations, 1,152 goldens, 432 refusals and 976 domain controls. Both original starts, all 26 durable process files and complete result projections are retained. The 54,183,530 bytes of raw records still require archival. Ordinary native execution and shared integration remain open; no family, syscall or whole-system gate changes state.
+
 ## Range native records and independent mathematics
 
 The [completed follow-up](../validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) closes the range HOST raw-record archival and independent mathematics checks. All 203,003,592 original bytes and 391,200 rows are preserved as 11 actual Git gzip parts; the archive job verifies complete decompression. The independent verifier checks every one of the 130,400 observations and 260,800 journal events, including all eight argument/label streams and the complete before/after roots and guards.

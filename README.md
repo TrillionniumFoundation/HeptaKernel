@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Bitmap bulk: six native-adapter exports and repaired source controls
+
+The [bulk adapter](docs/native-linux-bitmap-bulk-native-adapter.md) adds the 32-bit and 64-bit zero, fill and copy exports to a private native-runner candidate. It preserves complete destination allocations and low32 count normalization while retaining the original u64 arguments. Zero/fill use output argument 0; copy uses output argument 1.
+
+All **16 source-control tests pass**, covering 24,048 synthetic observations, 1,152 fixed goldens, 432 refusals and 976 JSON-domain controls. The 11 new source paths accompany the unchanged 39-file core. Two tests now read the actual flat Linux lock schema and its file-row fields. The [publication record](validation/native-linux-bitmap-bulk-v1-20261223/adapter-source-r3/root-final.json) retains both earlier failures and the successful R3 run. Ordinary native compilation and calls, raw-record archival and shared-runner integration remain the next acceptance steps.
+
 ## Bitmap range: complete records and independent mathematics
 
 The [range native follow-up](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/host-followups-r1/root-final.json) now preserves all **203,003,592 original bytes** in 11 gzip parts. The archive producer checks lossless decompression against both original stream hashes and all 391,200 rows. The [manifest](validation/native-linux-bitmap-range-v1-20261223/ordinary-native-r1/host-followups-r1/archive-manifest.json) records the ordered part identities.
