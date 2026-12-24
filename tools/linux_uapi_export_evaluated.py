@@ -47,6 +47,7 @@ PROFILE = {
     'hexagon': ('hexagon','clang',164,1,1,63,('--target=hexagon-linux-musl','-mv60')),
 
 }
+HEADER_ONLY_PROFILES = {'xtensa':'xtensa'}
 READ_SOURCE = {
     'powerpc': (('arch/powerpc/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
     's390': (('arch/s390/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
@@ -60,6 +61,7 @@ READ_SOURCE = {
     **{arch:(('scripts/syscall.tbl',r'^63\s+common\s+read\s+sys_read(?:\s|$)'),) for arch in ('openrisc','nios2','csky','hexagon')},
     'microblaze': (('arch/microblaze/kernel/syscalls/syscall.tbl',r'^3\s+common\s+read\s+sys_read(?:\s|$)'),),
     'um': (('arch/x86/entry/syscalls/syscall_64.tbl',r'^0\s+common\s+read\s+sys_read(?:\s|$)'),),
+    'xtensa': (('arch/xtensa/kernel/syscalls/syscall.tbl',r'^12\s+common\s+read\s+sys_read(?:\s|$)'),),
 }
 
 
@@ -92,7 +94,7 @@ HOST_TOOLS = ('make','gcc','ld','as','ar','nm','objcopy','objdump','readelf','st
 
 def source_admission(source: Path, arch: str) -> tuple[dict, dict, dict]:
     tracked, materialized = fixed.verify_source(source)
-    srcarch = PROFILE[arch][0]
+    srcarch = PROFILE[arch][0] if arch in PROFILE else HEADER_ONLY_PROFILES[arch]
     physical = {p for p in tracked if p.startswith('include/uapi/') or p.startswith(f'arch/{srcarch}/include/uapi/')}
     present = {r['path'] for r in materialized['rows']}
     required = physical | {'include/asm-generic/Kbuild', f'arch/{srcarch}/Makefile',
@@ -165,7 +167,7 @@ def header_map(root: Path, only_headers: bool) -> dict[str,str]:
 
 def parse_trace(raw: bytes, source: Path, build: Path, install: Path, arch: str,
                 tracked: dict) -> list[dict]:
-    srcarch=PROFILE[arch][0]
+    srcarch=PROFILE[arch][0] if arch in PROFILE else HEADER_ONLY_PROFILES[arch]
     script=str(source/'scripts/headers_install.sh')
     installed=header_map(install/'include', True)
     exported=header_map(build/'usr/include', False)

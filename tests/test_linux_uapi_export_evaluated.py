@@ -119,4 +119,10 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(uapi.PROFILE['hexagon'][6],('--target=hexagon-linux-musl','-mv60'))
         self.assertEqual(uapi.PROFILE['hexagon'][5],63)
 
+    def test_xtensa_header_only_cannot_enter_normal_target_qualifier(self):
+        self.assertNotIn('xtensa',uapi.PROFILE)
+        self.assertEqual(uapi.HEADER_ONLY_PROFILES['xtensa'],'xtensa')
+        with self.assertRaisesRegex(ValueError,'unsupported UAPI target profile'):
+            uapi.qualify(Path('unused'),Path('unused-output'),'xtensa','/usr/bin',None,5)
+
 if __name__=='__main__':unittest.main()
