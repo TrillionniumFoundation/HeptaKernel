@@ -1,0 +1,285 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_string_get_size_v1)
+fn native_linux_string_get_size_v1(output:mutbuf,size:u64,block_size:u64,units:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,size:u64,block_size:u64,units:u64)
+  raw_extent:usize = buffer.len(output)
+  extent:u64 = int.cast(raw_extent) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  valid:bool = compare.le(extent,cap)
+  branch valid unit_mode(output,size,block_size,units,extent) invalid()
+block unit_mode(u_output:mutbuf,u_size:u64,u_block:u64,u_units:u64,u_extent:u64)
+  u_one:u64 = const() {"value":1}
+  u_zero:u64 = const() {"value":0}
+  u_mode:u64 = bit.and(u_units,u_one)
+  u_binary:bool = compare.ne(u_mode,u_zero)
+  u_1000:u64 = const() {"value":1000}
+  u_1024:u64 = const() {"value":1024}
+  u_divisor:u64 = select(u_binary,u_1024,u_1000)
+  u_sz_zero:bool = compare.eq(u_size,u_zero)
+  u_blk_zero:bool = compare.eq(u_block,u_zero)
+  u_empty:bool = bool.or(u_sz_zero,u_blk_zero)
+  branch u_empty format(u_output,u_extent,u_units,u_binary,u_zero,u_zero,u_zero,u_zero) reduce_block(u_output,u_extent,u_units,u_binary,u_divisor,u_size,u_block,u_zero)
+block reduce_block(rb_output:mutbuf,rb_extent:u64,rb_units:u64,rb_binary:bool,rb_divisor:u64,rb_size:u64,rb_block:u64,rb_index:u64)
+  rb_max:u64 = const() {"value":4294967295}
+  rb_large:bool = compare.gt(rb_block,rb_max)
+  branch rb_large block_step(rb_output,rb_extent,rb_units,rb_binary,rb_divisor,rb_size,rb_block,rb_index) reduce_size(rb_output,rb_extent,rb_units,rb_binary,rb_divisor,rb_size,rb_block,rb_index)
+block block_step(bs_output:mutbuf,bs_extent:u64,bs_units:u64,bs_binary:bool,bs_divisor:u64,bs_size:u64,bs_block:u64,bs_index:u64)
+  bs_next_block:u64 = call(bs_block,bs_divisor) {"function":"size_div_u64_v1"}
+  bs_one:u64 = const() {"value":1}
+  bs_next_i:u64 = int.add.wrap(bs_index,bs_one)
+  jump reduce_block(bs_output,bs_extent,bs_units,bs_binary,bs_divisor,bs_size,bs_next_block,bs_next_i)
+block reduce_size(rs_output:mutbuf,rs_extent:u64,rs_units:u64,rs_binary:bool,rs_divisor:u64,rs_size:u64,rs_block:u64,rs_index:u64)
+  rs_max:u64 = const() {"value":4294967295}
+  rs_large:bool = compare.gt(rs_size,rs_max)
+  branch rs_large size_step(rs_output,rs_extent,rs_units,rs_binary,rs_divisor,rs_size,rs_block,rs_index) product(rs_output,rs_extent,rs_units,rs_binary,rs_divisor,rs_size,rs_block,rs_index)
+block size_step(ss_output:mutbuf,ss_extent:u64,ss_units:u64,ss_binary:bool,ss_divisor:u64,ss_size:u64,ss_block:u64,ss_index:u64)
+  ss_next_size:u64 = call(ss_size,ss_divisor) {"function":"size_div_u64_v1"}
+  ss_one:u64 = const() {"value":1}
+  ss_next_i:u64 = int.add.wrap(ss_index,ss_one)
+  jump reduce_size(ss_output,ss_extent,ss_units,ss_binary,ss_divisor,ss_next_size,ss_block,ss_next_i)
+block product(p_output:mutbuf,p_extent:u64,p_units:u64,p_binary:bool,p_divisor:u64,p_size:u64,p_block:u64,p_index:u64)
+  p_multiply:u64 = int.mul.wrap(p_size,p_block)
+  p_zero:u64 = const() {"value":0}
+  jump reduce_product(p_output,p_extent,p_units,p_binary,p_divisor,p_multiply,p_index,p_zero)
+block reduce_product(rp_output:mutbuf,rp_extent:u64,rp_units:u64,rp_binary:bool,rp_divisor:u64,rp_value:u64,rp_index:u64,rp_remainder:u64)
+  rp_large:bool = compare.ge(rp_value,rp_divisor)
+  branch rp_large product_step(rp_output,rp_extent,rp_units,rp_binary,rp_divisor,rp_value,rp_index) round_prepare(rp_output,rp_extent,rp_units,rp_binary,rp_value,rp_index,rp_remainder)
+block product_step(ps_output:mutbuf,ps_extent:u64,ps_units:u64,ps_binary:bool,ps_divisor:u64,ps_value:u64,ps_index:u64)
+  ps_quotient:u64 = call(ps_value,ps_divisor) {"function":"size_div_u64_v1"}
+  ps_back:u64 = int.mul.wrap(ps_quotient,ps_divisor)
+  ps_remainder:u64 = int.sub.wrap(ps_value,ps_back)
+  ps_one:u64 = const() {"value":1}
+  ps_next_i:u64 = int.add.wrap(ps_index,ps_one)
+  jump reduce_product(ps_output,ps_extent,ps_units,ps_binary,ps_divisor,ps_quotient,ps_next_i,ps_remainder)
+block round_prepare(rp2_output:mutbuf,rp2_extent:u64,rp2_units:u64,rp2_binary:bool,rp2_value:u64,rp2_index:u64,rp2_remainder:u64)
+  rp2_ten:u64 = const() {"value":10}
+  rp2_hundred:u64 = const() {"value":100}
+  rp2_small:bool = compare.lt(rp2_value,rp2_ten)
+  rp2_medium:bool = compare.lt(rp2_value,rp2_hundred)
+  rp2_zero:u64 = const() {"value":0}
+  rp2_one:u64 = const() {"value":1}
+  rp2_two:u64 = const() {"value":2}
+  rp2_medium_digits:u64 = select(rp2_medium,rp2_one,rp2_zero)
+  rp2_digits:u64 = select(rp2_small,rp2_two,rp2_medium_digits)
+  rp2_500:u64 = const() {"value":500}
+  rp2_50:u64 = const() {"value":50}
+  rp2_5:u64 = const() {"value":5}
+  rp2_medium_round:u64 = select(rp2_medium,rp2_50,rp2_500)
+  rp2_round:u64 = select(rp2_small,rp2_5,rp2_medium_round)
+  rp2_1000:u64 = const() {"value":1000}
+  rp2_scaled:u64 = int.mul.wrap(rp2_remainder,rp2_1000)
+  rp2_shifted:u64 = int.shr.checked(rp2_scaled,rp2_ten)
+  rp2_decimal:u64 = select(rp2_binary,rp2_shifted,rp2_remainder)
+  rp2_rounded:u64 = int.add.wrap(rp2_decimal,rp2_round)
+  rp2_carry:bool = compare.ge(rp2_rounded,rp2_1000)
+  rp2_sub:u64 = int.sub.wrap(rp2_rounded,rp2_1000)
+  rp2_increment:u64 = int.add.wrap(rp2_value,rp2_one)
+  rp2_final_rem:u64 = select(rp2_carry,rp2_sub,rp2_rounded)
+  rp2_final_value:u64 = select(rp2_carry,rp2_increment,rp2_value)
+  jump format(rp2_output,rp2_extent,rp2_units,rp2_binary,rp2_final_value,rp2_index,rp2_digits,rp2_final_rem)
+block format(f_output:mutbuf,f_extent:u64,f_units:u64,f_binary:bool,f_value:u64,f_index:u64,f_digits:u64,f_remainder:u64)
+  f_zero:u64 = const() {"value":0}
+  f_pos:u64 = call(f_output,f_extent,f_zero,f_value) {"function":"size_format_integer_v1"}
+  f_no_fraction:bool = compare.eq(f_digits,f_zero)
+  branch f_no_fraction suffix(f_output,f_extent,f_units,f_binary,f_index,f_pos) fraction(f_output,f_extent,f_units,f_binary,f_index,f_pos,f_digits,f_remainder)
+block fraction(fr_output:mutbuf,fr_extent:u64,fr_units:u64,fr_binary:bool,fr_index:u64,fr_pos:u64,fr_digits:u64,fr_remainder:u64)
+  fr_pos_after:u64 = call(fr_output,fr_extent,fr_pos,fr_digits,fr_remainder) {"function":"size_format_fraction_v1"}
+  jump suffix(fr_output,fr_extent,fr_units,fr_binary,fr_index,fr_pos_after)
+block suffix(su_output:mutbuf,su_extent:u64,su_units:u64,su_binary:bool,su_index:u64,su_pos:u64)
+  su_pos_after:u64 = call(su_output,su_extent,su_pos,su_units,su_binary,su_index) {"function":"size_format_suffix_v1"}
+  su_zero:u64 = const() {"value":0}
+  su_nonempty:bool = compare.gt(su_extent,su_zero)
+  branch su_nonempty terminate(su_output,su_extent,su_pos_after) done(su_pos_after)
+block terminate(t_output:mutbuf,t_extent:u64,t_pos:u64)
+  t_one:u64 = const() {"value":1}
+  t_max:u64 = int.sub.wrap(t_extent,t_one)
+  t_fits:bool = compare.lt(t_pos,t_max)
+  t_at:u64 = select(t_fits,t_pos,t_max)
+  t_addr:usize = int.cast(t_at) {"mode":"wrap"}
+  t_nul:u8 = const() {"value":0}
+  _ = buffer.store(t_output,t_addr,t_nul)
+  ret(t_pos)
+block done(d_pos:u64)
+  ret(d_pos)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn size_div_u64_v1(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  count:u64 = const() {"value":64}
+  zero:u64 = const() {"value":0}
+  jump loop(value,divisor,count,zero,zero)
+block loop(l_value:u64,l_divisor:u64,l_count:u64,l_quotient:u64,l_remainder:u64)
+  l_zero:u64 = const() {"value":0}
+  l_more:bool = compare.gt(l_count,l_zero)
+  branch l_more step(l_value,l_divisor,l_count,l_quotient,l_remainder) done(l_quotient)
+block step(s_value:u64,s_divisor:u64,s_count:u64,s_quotient:u64,s_remainder:u64)
+  s_one:u64 = const() {"value":1}
+  s_bit:u64 = int.sub.wrap(s_count,s_one)
+  s_shifted:u64 = int.shr.checked(s_value,s_bit)
+  s_low:u64 = bit.and(s_shifted,s_one)
+  s_rem_shift:u64 = int.shl.checked(s_remainder,s_one)
+  s_candidate:u64 = bit.or(s_rem_shift,s_low)
+  s_take:bool = compare.ge(s_candidate,s_divisor)
+  s_reduced:u64 = int.sub.wrap(s_candidate,s_divisor)
+  s_mask:u64 = int.shl.checked(s_one,s_bit)
+  s_added:u64 = bit.or(s_quotient,s_mask)
+  s_next_q:u64 = select(s_take,s_added,s_quotient)
+  s_next_r:u64 = select(s_take,s_reduced,s_candidate)
+  jump loop(s_value,s_divisor,s_bit,s_next_q,s_next_r)
+block done(d_quotient:u64)
+  ret(d_quotient)
+end
+fn size_append_v1(output:mutbuf,extent:u64,pos:u64,byte:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,extent:u64,pos:u64,byte:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(pos,one)
+  fits:bool = compare.lt(next,extent)
+  branch fits write(output,pos,byte,next) done(next)
+block write(w_output:mutbuf,w_pos:u64,w_byte:u64,w_next:u64)
+  w_addr:usize = int.cast(w_pos) {"mode":"wrap"}
+  w_raw:u8 = int.cast(w_byte) {"mode":"wrap"}
+  _ = buffer.store(w_output,w_addr,w_raw)
+  ret(w_next)
+block done(d_next:u64)
+  ret(d_next)
+end
+fn size_format_integer_v1(output:mutbuf,extent:u64,pos:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,extent:u64,pos:u64,value:u64)
+  one:u64 = const() {"value":1}
+  ten:u64 = const() {"value":10}
+  hundred:u64 = const() {"value":100}
+  thousand:u64 = const() {"value":1000}
+  big:bool = compare.ge(value,thousand)
+  medium:bool = compare.ge(value,hundred)
+  small:bool = compare.ge(value,ten)
+  small_scale:u64 = select(small,ten,one)
+  medium_scale:u64 = select(medium,hundred,small_scale)
+  scale:u64 = select(big,thousand,medium_scale)
+  jump loop(output,extent,pos,value,scale)
+block loop(l_output:mutbuf,l_extent:u64,l_pos:u64,l_value:u64,l_scale:u64)
+  l_zero:u64 = const() {"value":0}
+  l_more:bool = compare.gt(l_scale,l_zero)
+  branch l_more digit(l_output,l_extent,l_pos,l_value,l_scale) done(l_pos)
+block digit(d_output:mutbuf,d_extent:u64,d_pos:u64,d_value:u64,d_scale:u64)
+  d_number:u64 = call(d_value,d_scale) {"function":"size_div_u64_v1"}
+  d_ascii:u64 = const() {"value":48}
+  d_byte:u64 = int.add.wrap(d_number,d_ascii)
+  d_next_pos:u64 = call(d_output,d_extent,d_pos,d_byte) {"function":"size_append_v1"}
+  d_used:u64 = int.mul.wrap(d_number,d_scale)
+  d_remainder:u64 = int.sub.wrap(d_value,d_used)
+  d_ten:u64 = const() {"value":10}
+  d_next_scale:u64 = call(d_scale,d_ten) {"function":"size_div_u64_v1"}
+  jump loop(d_output,d_extent,d_next_pos,d_remainder,d_next_scale)
+block done(do_pos:u64)
+  ret(do_pos)
+end
+fn size_format_fraction_v1(output:mutbuf,extent:u64,pos:u64,digits:u64,remainder:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,extent:u64,pos:u64,digits:u64,remainder:u64)
+  point:u64 = const() {"value":46}
+  after_point:u64 = call(output,extent,pos,point) {"function":"size_append_v1"}
+  hundred:u64 = const() {"value":100}
+  ascii:u64 = const() {"value":48}
+  first:u64 = call(remainder,hundred) {"function":"size_div_u64_v1"}
+  first_byte:u64 = int.add.wrap(first,ascii)
+  after_first:u64 = call(output,extent,after_point,first_byte) {"function":"size_append_v1"}
+  two:u64 = const() {"value":2}
+  more:bool = compare.eq(digits,two)
+  branch more second(output,extent,after_first,remainder,first) done(after_first)
+block second(s_output:mutbuf,s_extent:u64,s_pos:u64,s_remainder:u64,s_first:u64)
+  s_hundred:u64 = const() {"value":100}
+  s_ten:u64 = const() {"value":10}
+  s_ascii:u64 = const() {"value":48}
+  s_used:u64 = int.mul.wrap(s_first,s_hundred)
+  s_remaining:u64 = int.sub.wrap(s_remainder,s_used)
+  s_digit:u64 = call(s_remaining,s_ten) {"function":"size_div_u64_v1"}
+  s_byte:u64 = int.add.wrap(s_digit,s_ascii)
+  s_result:u64 = call(s_output,s_extent,s_pos,s_byte) {"function":"size_append_v1"}
+  ret(s_result)
+block done(d_pos:u64)
+  ret(d_pos)
+end
+fn size_format_suffix_v1(output:mutbuf,extent:u64,pos:u64,units:u64,binary:bool,index:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,extent:u64,pos:u64,units:u64,binary:bool,index:u64)
+  space_mask:u64 = const() {"value":1073741824}
+  space_bits:u64 = bit.and(units,space_mask)
+  zero:u64 = const() {"value":0}
+  need_space:bool = compare.eq(space_bits,zero)
+  branch need_space space(output,extent,pos,units,binary,index) unit(output,extent,pos,units,binary,index)
+block space(s_output:mutbuf,s_extent:u64,s_pos:u64,s_units:u64,s_binary:bool,s_index:u64)
+  s_byte:u64 = const() {"value":32}
+  s_next:u64 = call(s_output,s_extent,s_pos,s_byte) {"function":"size_append_v1"}
+  jump unit(s_output,s_extent,s_next,s_units,s_binary,s_index)
+block unit(u_output:mutbuf,u_extent:u64,u_pos:u64,u_units:u64,u_binary:bool,u_index:u64)
+  u_zero:u64 = const() {"value":0}
+  u_empty:bool = compare.eq(u_index,u_zero)
+  branch u_empty bytes(u_output,u_extent,u_pos,u_units) unit_range(u_output,u_extent,u_pos,u_units,u_binary,u_index)
+block unit_range(ur_output:mutbuf,ur_extent:u64,ur_pos:u64,ur_units:u64,ur_binary:bool,ur_index:u64)
+  ur_eight:u64 = const() {"value":8}
+  ur_known:bool = compare.le(ur_index,ur_eight)
+  branch ur_known known(ur_output,ur_extent,ur_pos,ur_units,ur_binary,ur_index) unknown(ur_output,ur_extent,ur_pos,ur_units)
+block known(k_output:mutbuf,k_extent:u64,k_pos:u64,k_units:u64,k_binary:bool,k_index:u64)
+  k_prefix:u64 = call(k_index,k_binary) {"function":"size_unit_prefix_v1"}
+  k_next:u64 = call(k_output,k_extent,k_pos,k_prefix) {"function":"size_append_v1"}
+  branch k_binary binary_suffix(k_output,k_extent,k_next,k_units) bytes(k_output,k_extent,k_next,k_units)
+block binary_suffix(bs_output:mutbuf,bs_extent:u64,bs_pos:u64,bs_units:u64)
+  bs_i:u64 = const() {"value":105}
+  bs_next:u64 = call(bs_output,bs_extent,bs_pos,bs_i) {"function":"size_append_v1"}
+  jump bytes(bs_output,bs_extent,bs_next,bs_units)
+block unknown(un_output:mutbuf,un_extent:u64,un_pos:u64,un_units:u64)
+  un_u:u64 = const() {"value":85}
+  un_n:u64 = const() {"value":78}
+  un_k:u64 = const() {"value":75}
+  un_pos1:u64 = call(un_output,un_extent,un_pos,un_u) {"function":"size_append_v1"}
+  un_pos2:u64 = call(un_output,un_extent,un_pos1,un_n) {"function":"size_append_v1"}
+  un_pos3:u64 = call(un_output,un_extent,un_pos2,un_k) {"function":"size_append_v1"}
+  jump bytes(un_output,un_extent,un_pos3,un_units)
+block bytes(by_output:mutbuf,by_extent:u64,by_pos:u64,by_units:u64)
+  by_mask:u64 = const() {"value":2147483648}
+  by_bits:u64 = bit.and(by_units,by_mask)
+  by_zero:u64 = const() {"value":0}
+  by_need:bool = compare.eq(by_bits,by_zero)
+  branch by_need append_b(by_output,by_extent,by_pos) done(by_pos)
+block append_b(ab_output:mutbuf,ab_extent:u64,ab_pos:u64)
+  ab_byte:u64 = const() {"value":66}
+  ab_result:u64 = call(ab_output,ab_extent,ab_pos,ab_byte) {"function":"size_append_v1"}
+  ret(ab_result)
+block done(do_pos:u64)
+  ret(do_pos)
+end
+fn size_unit_prefix_v1(index:u64,binary:bool) -> (u64) effects() entry(start)
+block start(index:u64,binary:bool)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  is_one:bool = compare.eq(index,one)
+  is_two:bool = compare.eq(index,two)
+  is_three:bool = compare.eq(index,three)
+  is_four:bool = compare.eq(index,four)
+  is_five:bool = compare.eq(index,five)
+  is_six:bool = compare.eq(index,six)
+  is_seven:bool = compare.eq(index,seven)
+  k_lower:u64 = const() {"value":107}
+  k_upper:u64 = const() {"value":75}
+  k_prefix:u64 = select(binary,k_upper,k_lower)
+  m_prefix:u64 = const() {"value":77}
+  g_prefix:u64 = const() {"value":71}
+  t_prefix:u64 = const() {"value":84}
+  p_prefix:u64 = const() {"value":80}
+  e_prefix:u64 = const() {"value":69}
+  z_prefix:u64 = const() {"value":90}
+  y_prefix:u64 = const() {"value":89}
+  p7:u64 = select(is_seven,z_prefix,y_prefix)
+  p6:u64 = select(is_six,e_prefix,p7)
+  p5:u64 = select(is_five,p_prefix,p6)
+  p4:u64 = select(is_four,t_prefix,p5)
+  p3:u64 = select(is_three,g_prefix,p4)
+  p2:u64 = select(is_two,m_prefix,p3)
+  result:u64 = select(is_one,k_prefix,p2)
+  ret(result)
+end
