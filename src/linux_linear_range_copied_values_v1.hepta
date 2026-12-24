@@ -1,0 +1,149 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_linear_range_count_v1,native_linux_linear_range_max_v1,native_linux_linear_range_get_v1,native_linux_linear_range_low_v1,native_linux_linear_range_high_v1,native_linux_linear_range_within_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_linear_range_count_v1(low:u32,high:u32,present:u64) -> (u64) effects(trap) entry(start)
+block start(low:u32,high:u32,present:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  good:bool = compare.le(present,one)
+  branch good check(low,high,present) invalid()
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+block check(cl:u32,ch:u32,cp:u64)
+  z:u64 = const() {"value":0}
+  isnull:bool = compare.eq(cp,z)
+  branch isnull none() calc(cl,ch)
+block none()
+  z2:u64 = const() {"value":0}
+  ret(z2)
+block calc(xl:u32,xh:u32)
+  one32:u32 = const() {"value":1}
+  diff:u32 = int.sub.wrap(xh,xl)
+  cnt:u32 = int.add.wrap(diff,one32)
+  result:u64 = int.cast(cnt) {"mode":"wrap"}
+  ret(result)
+end
+fn native_linux_linear_range_max_v1(min:u32,low:u32,high:u32,step:u32) -> (u64) effects(trap) entry(start)
+block start(min:u32,low:u32,high:u32,step:u32)
+  v:u32 = call(min,low,high,step) {"function":"range_max"}
+  result:u64 = int.cast(v) {"mode":"wrap"}
+  ret(result)
+end
+fn native_linux_linear_range_get_v1(min:u32,low:u32,high:u32,step:u32,query:u32) -> (u64) effects(trap) entry(start)
+block start(min:u32,low:u32,high:u32,step:u32,query:u32)
+  ge:bool = compare.ge(query,low)
+  le:bool = compare.le(query,high)
+  inrange:bool = bool.and(ge,le)
+  branch inrange calc(min,low,step,query) invalid()
+block invalid()
+  z:u64 = const() {"value":0}
+  ret(z)
+block calc(cm:u32,cl:u32,cs:u32,cq:u32)
+  diff:u32 = int.sub.wrap(cq,cl)
+  product:u32 = int.mul.wrap(diff,cs)
+  val:u32 = int.add.wrap(cm,product)
+  raw:u64 = int.cast(val) {"mode":"wrap"}
+  flag:u64 = const() {"value":4294967296}
+  result:u64 = bit.or(raw,flag)
+  ret(result)
+end
+fn native_linux_linear_range_low_v1(min:u32,low:u32,high:u32,step:u32,query:u32) -> (u64) effects(trap) entry(start)
+block start(min:u32,low:u32,high:u32,step:u32,query:u32)
+  below:bool = compare.gt(min,query)
+  branch below invalid() check(min,low,high,step,query)
+block check(cm:u32,cl:u32,ch:u32,cs:u32,cq:u32)
+  mx:u32 = call(cm,cl,ch,cs) {"function":"range_max"}
+  above:bool = compare.lt(mx,cq)
+  branch above outside(ch) inside(cm,cl,ch,cs,cq)
+block invalid()
+  iz:u64 = const() {"value":0}
+  ret(iz)
+block outside(ov:u32)
+  ox:u64 = int.cast(ov) {"mode":"wrap"}
+  of:u64 = const() {"value":4294967296}
+  ores:u64 = bit.or(ox,of)
+  ret(ores)
+block inside(im:u32,il:u32,ih:u32,is:u32,iq:u32)
+  z:u32 = const() {"value":0}
+  nostep:bool = compare.eq(is,z)
+  branch nostep found(il) divide(im,il,is,iq)
+block divide(dm:u32,dl:u32,ds:u32,dq:u32)
+  delta:u32 = int.sub.wrap(dq,dm)
+  wide:u64 = int.cast(delta) {"mode":"wrap"}
+  quot:u64 = call(wide,ds) {"function":"native_linux_div_u64_scalar_v1"}
+  narrow:u32 = int.cast(quot) {"mode":"wrap"}
+  sel:u32 = int.add.wrap(narrow,dl)
+  jump found(sel)
+block found(x:u32)
+  bits:u64 = int.cast(x) {"mode":"wrap"}
+  both:u64 = const() {"value":12884901888}
+  result:u64 = bit.or(bits,both)
+  ret(result)
+end
+fn native_linux_linear_range_high_v1(min:u32,low:u32,high:u32,step:u32,query:u32) -> (u64) effects(trap) entry(start)
+block start(min:u32,low:u32,high:u32,step:u32,query:u32)
+  mx:u32 = call(min,low,high,step) {"function":"range_max"}
+  above:bool = compare.lt(mx,query)
+  branch above invalid() check(min,low,high,step,query)
+block check(cm:u32,cl:u32,ch:u32,cs:u32,cq:u32)
+  below:bool = compare.gt(cm,cq)
+  branch below outside(cl) inside(cm,cl,ch,cs,cq)
+block invalid()
+  iz:u64 = const() {"value":0}
+  ret(iz)
+block outside(ov:u32)
+  ox:u64 = int.cast(ov) {"mode":"wrap"}
+  of:u64 = const() {"value":4294967296}
+  ores:u64 = bit.or(ox,of)
+  ret(ores)
+block inside(im:u32,il:u32,ih:u32,is:u32,iq:u32)
+  z:u32 = const() {"value":0}
+  nostep:bool = compare.eq(is,z)
+  branch nostep found(ih) divide(im,il,is,iq)
+block divide(dm:u32,dl:u32,ds:u32,dq:u32)
+  delta:u32 = int.sub.wrap(dq,dm)
+  one:u32 = const() {"value":1}
+  plus:u32 = int.add.wrap(delta,ds)
+  num:u32 = int.sub.wrap(plus,one)
+  wide:u64 = int.cast(num) {"mode":"wrap"}
+  quot:u64 = call(wide,ds) {"function":"native_linux_div_u64_scalar_v1"}
+  narrow:u32 = int.cast(quot) {"mode":"wrap"}
+  sel:u32 = int.add.wrap(narrow,dl)
+  jump found(sel)
+block found(x:u32)
+  bits:u64 = int.cast(x) {"mode":"wrap"}
+  both:u64 = const() {"value":12884901888}
+  result:u64 = bit.or(bits,both)
+  ret(result)
+end
+fn native_linux_linear_range_within_v1(min:u32,low:u32,high:u32,step:u32,query:u32) -> (u64) effects(trap) entry(start)
+block start(min:u32,low:u32,high:u32,step:u32,query:u32)
+  below:bool = compare.gt(min,query)
+  branch below direct(low) check(min,low,high,step,query)
+block check(cm:u32,cl:u32,ch:u32,cs:u32,cq:u32)
+  mx:u32 = call(cm,cl,ch,cs) {"function":"range_max"}
+  above:bool = compare.lt(mx,cq)
+  branch above direct(ch) inside(cm,cl,ch,cs,cq)
+block inside(im:u32,il:u32,ih:u32,is:u32,iq:u32)
+  z:u32 = const() {"value":0}
+  nostep:bool = compare.eq(is,z)
+  branch nostep direct(il) divide(im,il,is,iq)
+block divide(dm:u32,dl:u32,ds:u32,dq:u32)
+  delta:u32 = int.sub.wrap(dq,dm)
+  wide:u64 = int.cast(delta) {"mode":"wrap"}
+  quot:u64 = call(wide,ds) {"function":"native_linux_div_u64_scalar_v1"}
+  narrow:u32 = int.cast(quot) {"mode":"wrap"}
+  sel:u32 = int.add.wrap(narrow,dl)
+  jump direct(sel)
+block direct(x:u32)
+  result:u64 = int.cast(x) {"mode":"wrap"}
+  ret(result)
+end
+fn range_max(min:u32,low:u32,high:u32,step:u32) -> (u32) effects(trap) entry(start)
+block start(min:u32,low:u32,high:u32,step:u32)
+  diff:u32 = int.sub.wrap(high,low)
+  product:u32 = int.mul.wrap(diff,step)
+  result:u32 = int.add.wrap(min,product)
+  ret(result)
+end
