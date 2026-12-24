@@ -1,0 +1,125 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_seq_buf_putmem_hex_v1)
+import native_linux_hex_nibble_lower_v1(u64) -> (u64) effects()
+fn native_linux_seq_buf_putmem_hex_v1(output:mutbuf,input:readbuf,used:u64,raw_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,used:u64,raw_count:u64)
+  raw:usize = buffer.len(output)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  mask:u64 = const() {"value":4294967295}
+  count:u64 = bit.and(raw_count,mask)
+  bound:u64 = int.add.wrap(size,one)
+  cap_ok:bool = compare.le(size,cap)
+  used_ok:bool = compare.le(used,bound)
+  ok:bool = bool.and(cap_ok,used_ok)
+  branch ok empty(output,input,used,size,count) invalid()
+block empty(e_output:mutbuf,e_input:readbuf,e_used:u64,e_size:u64,e_count:u64)
+  e_zero:u64 = const() {"value":0}
+  e_empty:bool = compare.eq(e_count,e_zero)
+  branch e_empty success(e_used) preflight(e_output,e_input,e_used,e_size,e_count)
+block preflight(p_output:mutbuf,p_input:readbuf,p_used:u64,p_size:u64,p_count:u64)
+  p_raw:usize = buffer.len(p_input)
+  p_extent:u64 = int.cast(p_raw) {"mode":"wrap"}
+  p_cap:u64 = const() {"value":65536}
+  p_need:u64 = call(p_size,p_used,p_count) {"function":"reachable"}
+  p_bounded:bool = compare.le(p_extent,p_cap)
+  p_enough:bool = compare.ge(p_extent,p_need)
+  p_ok:bool = bool.and(p_bounded,p_enough)
+  p_zero:u64 = const() {"value":0}
+  branch p_ok outer(p_output,p_input,p_size,p_used,p_count,p_zero) invalid()
+block outer(o_output:mutbuf,o_input:readbuf,o_size:u64,o_used:u64,o_remaining:u64,o_start:u64)
+  o_zero:u64 = const() {"value":0}
+  o_more:bool = compare.ne(o_remaining,o_zero)
+  branch o_more chunk(o_output,o_input,o_size,o_used,o_remaining,o_start) success(o_used)
+block chunk(ch_output:mutbuf,ch_input:readbuf,ch_size:u64,ch_used:u64,ch_remaining:u64,ch_start:u64)
+  ch_eight:u64 = const() {"value":8}
+  ch_one:u64 = const() {"value":1}
+  ch_small:bool = compare.lt(ch_remaining,ch_eight)
+  ch_n:u64 = select(ch_small,ch_remaining,ch_eight)
+  ch_twice:u64 = int.add.wrap(ch_n,ch_n)
+  ch_width:u64 = int.add.wrap(ch_twice,ch_one)
+  ch_end:u64 = int.add.wrap(ch_used,ch_width)
+  ch_fit:bool = compare.le(ch_end,ch_size)
+  ch_zero:u64 = const() {"value":0}
+  jump digits(ch_output,ch_input,ch_size,ch_used,ch_remaining,ch_start,ch_n,ch_width,ch_fit,ch_zero)
+block digits(d_output:mutbuf,d_input:readbuf,d_size:u64,d_used:u64,d_remaining:u64,d_start:u64,d_n:u64,d_width:u64,d_fit:bool,d_i:u64)
+  d_more:bool = compare.lt(d_i,d_n)
+  branch d_more byte(d_output,d_input,d_size,d_used,d_remaining,d_start,d_n,d_width,d_fit,d_i) finish_chunk(d_output,d_input,d_size,d_used,d_remaining,d_start,d_n,d_width,d_fit)
+block byte(b_output:mutbuf,b_input:readbuf,b_size:u64,b_used:u64,b_remaining:u64,b_start:u64,b_n:u64,b_width:u64,b_fit:bool,b_i:u64)
+  b_one:u64 = const() {"value":1}
+  b_four:u64 = const() {"value":4}
+  b_last:u64 = int.sub.wrap(b_n,b_one)
+  b_reverse:u64 = int.sub.wrap(b_last,b_i)
+  b_src:u64 = int.add.wrap(b_start,b_reverse)
+  b_addr:usize = int.cast(b_src) {"mode":"wrap"}
+  b_raw:u8 = buffer.load(b_input,b_addr)
+  b_value:u64 = int.cast(b_raw) {"mode":"wrap"}
+  b_high:u64 = int.shr.checked(b_value,b_four)
+  b_hi:u64 = call(b_high) {"function":"native_linux_hex_nibble_lower_v1"}
+  b_lo:u64 = call(b_value) {"function":"native_linux_hex_nibble_lower_v1"}
+  b_hi8:u8 = int.cast(b_hi) {"mode":"wrap"}
+  b_lo8:u8 = int.cast(b_lo) {"mode":"wrap"}
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  branch b_fit store(b_output,b_input,b_size,b_used,b_remaining,b_start,b_n,b_width,b_fit,b_i,b_next,b_hi8,b_lo8) digits(b_output,b_input,b_size,b_used,b_remaining,b_start,b_n,b_width,b_fit,b_next)
+block store(st_output:mutbuf,st_input:readbuf,st_size:u64,st_used:u64,st_remaining:u64,st_start:u64,st_n:u64,st_width:u64,st_fit:bool,st_i:u64,st_next:u64,st_hi:u8,st_lo:u8)
+  st_one:u64 = const() {"value":1}
+  st_twice:u64 = int.add.wrap(st_i,st_i)
+  st_at:u64 = int.add.wrap(st_used,st_twice)
+  st_nextat:u64 = int.add.wrap(st_at,st_one)
+  st_a:usize = int.cast(st_at) {"mode":"wrap"}
+  st_b:usize = int.cast(st_nextat) {"mode":"wrap"}
+  _ = buffer.store(st_output,st_a,st_hi)
+  _ = buffer.store(st_output,st_b,st_lo)
+  jump digits(st_output,st_input,st_size,st_used,st_remaining,st_start,st_n,st_width,st_fit,st_next)
+block finish_chunk(fc_output:mutbuf,fc_input:readbuf,fc_size:u64,fc_used:u64,fc_remaining:u64,fc_start:u64,fc_n:u64,fc_width:u64,fc_fit:bool)
+  branch fc_fit space(fc_output,fc_input,fc_size,fc_used,fc_remaining,fc_start,fc_n,fc_width) overflow(fc_size)
+block space(sp_output:mutbuf,sp_input:readbuf,sp_size:u64,sp_used:u64,sp_remaining:u64,sp_start:u64,sp_n:u64,sp_width:u64)
+  sp_one:u64 = const() {"value":1}
+  sp_space:u8 = const() {"value":32}
+  sp_end:u64 = int.add.wrap(sp_used,sp_width)
+  sp_at:u64 = int.sub.wrap(sp_end,sp_one)
+  sp_addr:usize = int.cast(sp_at) {"mode":"wrap"}
+  _ = buffer.store(sp_output,sp_addr,sp_space)
+  sp_next:u64 = int.add.wrap(sp_start,sp_n)
+  sp_left:u64 = int.sub.wrap(sp_remaining,sp_n)
+  jump outer(sp_output,sp_input,sp_size,sp_end,sp_left,sp_next)
+block success(s_used:u64)
+  s_shift:u64 = const() {"value":32}
+  s_result:u64 = int.shl.checked(s_used,s_shift)
+  ret(s_result)
+block overflow(ov_size:u64)
+  ov_one:u64 = const() {"value":1}
+  ov_shift:u64 = const() {"value":32}
+  ov_mask:u64 = const() {"value":4294967295}
+  ov_len:u64 = int.add.wrap(ov_size,ov_one)
+  ov_high:u64 = int.shl.checked(ov_len,ov_shift)
+  ov_result:u64 = bit.or(ov_high,ov_mask)
+  ret(ov_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn reachable(size:u64,used:u64,count:u64) -> (u64) effects(trap) entry(start)
+block start(size:u64,used:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(size,used,count,zero)
+block scan(s_size:u64,s_used:u64,s_remaining:u64,s_seen:u64)
+  s_zero:u64 = const() {"value":0}
+  s_more:bool = compare.ne(s_remaining,s_zero)
+  branch s_more step(s_size,s_used,s_remaining,s_seen) done(s_seen)
+block step(st_size:u64,st_used:u64,st_remaining:u64,st_seen:u64)
+  st_eight:u64 = const() {"value":8}
+  st_one:u64 = const() {"value":1}
+  st_small:bool = compare.lt(st_remaining,st_eight)
+  st_n:u64 = select(st_small,st_remaining,st_eight)
+  st_twice:u64 = int.add.wrap(st_n,st_n)
+  st_width:u64 = int.add.wrap(st_twice,st_one)
+  st_end:u64 = int.add.wrap(st_used,st_width)
+  st_nextseen:u64 = int.add.wrap(st_seen,st_n)
+  st_left:u64 = int.sub.wrap(st_remaining,st_n)
+  st_fit:bool = compare.le(st_end,st_size)
+  branch st_fit scan(st_size,st_end,st_left,st_nextseen) done(st_nextseen)
+block done(d_seen:u64)
+  ret(d_seen)
+end

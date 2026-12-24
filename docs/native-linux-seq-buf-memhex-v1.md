@@ -1,0 +1,11 @@
+# Ordinary seq-buffer memory-to-hex append, v1
+
+The pinned Linux lib/seq_buf.c seq_buf_putmem_hex original fixed little-endian behavior is represented as bounded caller memory, not kernel output, printk, tracing, paths, seq_file, or device memory. A group has up to eight input bytes, reversed within that group on the original x86 little-endian profile, two lower-case hex digits per byte plus a trailing space. The true previously qualified native lower hex nibble provider emits both nibbles. Original state and result are retained using explicit len/status packing from the append profile. Raw count is the low 32-bit unsigned value. Size and declared input extent are capped at 65536, valid caller len is within size+1.
+
+On overflow original forms the failing group's text before the append fails, retaining every preceding complete successfully appended group and marking len=size+1. The bounded candidate preflights the accessible prefix actually reachable (including the first failing group) and refuses insufficient reachable prefix before writes; it never requires access to unreachable later groups. Actual ordinary byte/hex calculation runs for the attempted failing group but doesn't store it. Zero count returns success and existing len unchanged, even after overflow, and accesses no input byte. Big-endian compilation profile and kernel descriptor ABI remain HOLD.
+
+Actual two-module graph has five exports, two typed PLT32 edges to the exact native nibble provider, no remaining relocations and no dynamic dependency. Exact original seq_buf_putmem_hex and putmem, original hex char table/macros and checked original generic string routines compiled O0/O2/O3 are compared with an independent group-reversal/formatting model, complete guarded bytes and result state. 11,396 valid rows, 34,188 original C comparisons, 7,417 original overflow rows, including 2,249 with prior partial written groups, 5,785 early-overflow cases where only the reached prefix is accessible, and 532 zero-count noaccess rows. Four malformed adapter cases refuse with no writes. Wrong actual compiled shared lowercase nibble makes ab become bc, while the caller object stays byte-identical.
+
+    python3 -B tests/linux_seq_buf_memhex_native_v1.py /path/to/qualified-hia-compiler /tmp/seq-buf-memhex.json
+
+Zero production replacements and full Linux acceptance HOLD.
