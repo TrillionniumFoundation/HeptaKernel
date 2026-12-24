@@ -1,0 +1,69 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mul_u64_add_u64_div_u64_generic_linked_v1,native_linux_mul_u64_u64_div_u64_linked_v1,native_linux_mul_u64_add_u64_div_u64_fit_linked_v1)
+import native_linux_wide_product_low_v1(u64,u64,u64) -> (u64) effects()
+import native_linux_wide_product_high_v1(u64,u64,u64) -> (u64) effects(trap)
+fn native_linux_mul_u64_add_u64_div_u64_generic_linked_v1(a:u64,b:u64,c:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64)
+  hi:u64 = call(a,b,c) {"function":"native_linux_wide_product_high_v1"}
+  lo:u64 = call(a,b,c) {"function":"native_linux_wide_product_low_v1"}
+  zero:u64 = const() {"value":0}
+  d_zero:bool = compare.eq(d,zero)
+  branch d_zero bad_divisor(lo,d) check_hi(hi,lo,d)
+block bad_divisor(bn:u64,bd:u64)
+  fail:u64 = int.div.checked(bn,bd)
+  ret(fail)
+block check_hi(ch:u64,cl:u64,cd:u64)
+  z:u64 = const() {"value":0}
+  narrow:bool = compare.eq(ch,z)
+  branch narrow fast(cl,cd) fit(ch,cl,cd)
+block fast(fl:u64,fd:u64)
+  direct:u64 = int.div.checked(fl,fd)
+  ret(direct)
+block fit(fh:u64,flw:u64,fdv:u64)
+  good:bool = compare.lt(fh,fdv)
+  branch good initial(fh,flw,fdv) overflow()
+block overflow()
+  sentinel:u64 = const() {"value":18446744073709551615}
+  ret(sentinel)
+block initial(ih:u64,il:u64,id:u64)
+  width:u64 = const() {"value":64}
+  empty:u64 = const() {"value":0}
+  jump loop(ih,il,id,width,empty)
+block loop(lr:u64,ll:u64,ld:u64,li:u64,lq:u64)
+  end_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(li,end_zero)
+  branch more take_bit(lr,ll,ld,li,lq) done(lq)
+block take_bit(tr:u64,tl:u64,td:u64,ti:u64,tq:u64)
+  one:u64 = const() {"value":1}
+  sixty3:u64 = const() {"value":63}
+  top:u64 = int.shr.checked(tr,sixty3)
+  carry:bool = compare.eq(top,one)
+  next_i:u64 = int.sub.wrap(ti,one)
+  low_bits:u64 = int.shr.checked(tl,next_i)
+  digit:u64 = bit.and(low_bits,one)
+  doubled:u64 = int.shl.checked(tr,one)
+  new_r:u64 = bit.or(doubled,digit)
+  new_q:u64 = int.shl.checked(tq,one)
+  large:bool = compare.le(td,new_r)
+  reduce:bool = bool.or(carry,large)
+  branch reduce subtract(new_r,tl,td,next_i,new_q) loop(new_r,tl,td,next_i,new_q)
+block subtract(sr:u64,sl:u64,sd:u64,si:u64,sq:u64)
+  remainder:u64 = int.sub.wrap(sr,sd)
+  oneq:u64 = const() {"value":1}
+  with_bit:u64 = bit.or(sq,oneq)
+  jump loop(remainder,sl,sd,si,with_bit)
+block done(q:u64)
+  ret(q)
+end
+fn native_linux_mul_u64_u64_div_u64_linked_v1(a:u64,b:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64,d:u64)
+  zero:u64 = const() {"value":0}
+  q:u64 = call(a,b,zero,d) {"function":"native_linux_mul_u64_add_u64_div_u64_generic_linked_v1"}
+  ret(q)
+end
+fn native_linux_mul_u64_add_u64_div_u64_fit_linked_v1(a:u64,b:u64,c:u64,d:u64) -> (bool) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64)
+  high:u64 = call(a,b,c) {"function":"native_linux_wide_product_high_v1"}
+  fits:bool = compare.lt(high,d)
+  ret(fits)
+end
