@@ -176,7 +176,7 @@ def traffic():
         changed=bytearray(frame);changed[at]^=0xff;frames.append(bytes(changed))
     return frames
 
-def execute(qemu,image,frames,oracle,*,error=False,machine="pc"):
+def execute(qemu,image,frames,oracle,*,error=False,machine="pc",expected_fn=inspect.composed_expected,meta_words=1):
     peer,dev=socket.socketpair()
     args=[str(qemu),"-machine",machine,"-cpu","qemu64","-smp","1","-m","64M","-accel","tcg","-nodefaults","-display","none","-serial","none","-monitor","none","-no-reboot","-device","isa-debug-exit,iobase=0xf4,iosize=0x04","-debugcon","stdio","-global","isa-debugcon.iobase=0xe9","-netdev",f"socket,id=n0,fd={dev.fileno()}","-device","e1000,netdev=n0,mac=52:54:00:12:34:56,addr=3,romfile=","-kernel",str(image)]
     p=subprocess.Popen(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,pass_fds=(dev.fileno(),),bufsize=0)
@@ -200,12 +200,14 @@ def execute(qemu,image,frames,oracle,*,error=False,machine="pc"):
             if error:
                 assert read(1)==b"J"
                 break
-            line=read(50)
+            line=read(42+8*meta_words)
             assert line[:1]==b"G" and line[-1:]==b"d",line
-            ix,length,status,result,meta,crc=[int(line[j:j+8],16) for j in range(1,49,8)]
-            want,meta_bytes=inspect.composed_expected(oracle,frame,2048,0)
+            words=[int(line[j:j+8],16) for j in range(1,len(line)-1,8)]
+            ix,length,status,result=words[:4]
+            meta=words[4:-1];crc=words[-1]
+            want,meta_bytes=expected_fn(oracle,frame,2048,0)
             assert ix==i and length==len(frame) and status&0xff03==3
-            assert result==want and meta==int.from_bytes(meta_bytes[:4],"little"),(i,line,want,meta_bytes[:4])
+            assert result==want and meta==[int.from_bytes(meta_bytes[j:j+4],"little") for j in range(0,4*meta_words,4)],(i,line,want,meta_bytes[:4*meta_words])
             assert crc==zlib.crc32(frame),(i,crc,zlib.crc32(frame))
         if not error:assert read(1)==b"P"
         assert p.wait(timeout=5)==33

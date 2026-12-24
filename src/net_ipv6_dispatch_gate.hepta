@@ -1,0 +1,165 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn ipv6_dispatch_gate(packet:readbuf,reply:mutbuf,meta:mutbuf) -> (u32) effects(read,trap) entry(start)
+block start(packet:readbuf,reply:mutbuf,meta:mutbuf)
+  n:usize = buffer.len(packet)
+  m:usize = buffer.len(meta)
+  min:usize = const() {"value":40}
+  cap:usize = const() {"value":65575}
+  need:usize = const() {"value":8}
+  low:bool = compare.le(min,n)
+  high:bool = compare.le(n,cap)
+  shape:bool = compare.eq(m,need)
+  extent:bool = bool.and(low,high)
+  valid:bool = bool.and(extent,shape)
+  branch valid decode(packet,n,meta) invalid()
+block decode(p:readbuf,total:usize,s:mutbuf)
+  a0:usize = const() {"value":0}
+  a1:usize = const() {"value":1}
+  a2:usize = const() {"value":2}
+  a3:usize = const() {"value":3}
+  a4:usize = const() {"value":4}
+  a5:usize = const() {"value":5}
+  a6:usize = const() {"value":6}
+  off0:u8 = buffer.load(s,a0)
+  off1:u8 = buffer.load(s,a1)
+  off2:u8 = buffer.load(s,a2)
+  off3:u8 = buffer.load(s,a3)
+  next_type:u8 = buffer.load(s,a4)
+  fraghi:u8 = buffer.load(s,a5)
+  fraglo:u8 = buffer.load(s,a6)
+  lo:u64 = call(off0,off1) {"function":"gate_le16"}
+  hi:u64 = call(off2,off3) {"function":"gate_le16"}
+  sh:u64 = const() {"value":16}
+  upper:u64 = int.shl.checked(hi,sh)
+  offset:u64 = bit.or(upper,lo)
+  frag:u64 = call(fraglo,fraghi) {"function":"gate_le16"}
+  abi:u64 = const() {"value":4294967294}
+  err:u64 = const() {"value":4294967295}
+  bad:bool = compare.eq(offset,abi)
+  failed:bool = compare.eq(offset,err)
+  branch bad invalid() test_failed(p,total,offset,next_type,frag,failed)
+block test_failed(f_p:readbuf,f_n:usize,f_off:u64,f_next:u8,f_frag:u64,f_bad:bool)
+  branch f_bad refused() packet_bounds(f_p,f_n,f_off,f_next,f_frag)
+block packet_bounds(b_p:readbuf,b_n:usize,b_off:u64,b_next:u8,b_frag:u64)
+  zero:usize = const() {"value":0}
+  four:usize = const() {"value":4}
+  five:usize = const() {"value":5}
+  six:usize = const() {"value":6}
+  vb:u8 = buffer.load(b_p,zero)
+  vh:u8 = const() {"value":240}
+  vwant:u8 = const() {"value":96}
+  v:u8 = bit.and(vb,vh)
+  vok:bool = compare.eq(v,vwant)
+  p_hi:u8 = buffer.load(b_p,four)
+  p_lo:u8 = buffer.load(b_p,five)
+  first:u8 = buffer.load(b_p,six)
+  pay:u64 = call(p_lo,p_hi) {"function":"gate_le16"}
+  base:u64 = const() {"value":40}
+  end:u64 = int.add.wrap(pay,base)
+  capture:u64 = int.cast(b_n) {"mode":"wrap"}
+  end_ok:bool = compare.le(end,capture)
+  lower:bool = compare.le(base,b_off)
+  upper_ok:bool = compare.le(b_off,end)
+  off_ok:bool = bool.and(lower,upper_ok)
+  all_a:bool = bool.and(vok,end_ok)
+  valid_packet:bool = bool.and(all_a,off_ok)
+  branch valid_packet fragment_bits(b_p,b_off,b_next,b_frag,first,end) malformed()
+block fragment_bits(g_p:readbuf,g_off:u64,g_next:u8,g_frag:u64,g_first:u8,g_end:u64)
+  reserved:u64 = const() {"value":6}
+  flags:u64 = bit.and(g_frag,reserved)
+  z:u64 = const() {"value":0}
+  reserved_ok:bool = compare.eq(flags,z)
+  branch reserved_ok nonfirst(g_p,g_off,g_next,g_frag,g_first,g_end) malformed()
+block nonfirst(n_p:readbuf,n_off:u64,n_next:u8,n_frag:u64,n_first:u8,n_end:u64)
+  fragment:u8 = const() {"value":44}
+  is_fragment:bool = compare.eq(n_next,fragment)
+  branch is_fragment nonfirst_extent(n_off,n_frag,n_end) first_more(n_p,n_off,n_next,n_frag,n_first,n_end)
+block nonfirst_extent(e_off:u64,e_frag:u64,e_end:u64)
+  mask:u64 = const() {"value":65528}
+  masked:u64 = bit.and(e_frag,mask)
+  e_zero:u64 = const() {"value":0}
+  hasoff:bool = compare.ne(masked,e_zero)
+  eight:u64 = const() {"value":8}
+  need_end:u64 = int.add.wrap(e_off,eight)
+  fits:bool = compare.le(need_end,e_end)
+  proper:bool = bool.and(hasoff,fits)
+  branch proper later_fragment() malformed()
+block first_more(m_p:readbuf,m_off:u64,m_next:u8,m_frag:u64,m_first:u8,m_end:u64)
+  m_one:u64 = const() {"value":1}
+  m_zero:u64 = const() {"value":0}
+  m_bit:u64 = bit.and(m_frag,m_one)
+  more:bool = compare.ne(m_bit,m_zero)
+  branch more first_fragment() direct(m_p,m_off,m_next,m_frag,m_first,m_end)
+block direct(d_p:readbuf,d_off:u64,d_next:u8,d_frag:u64,d_first:u8,d_end:u64)
+  udp:u8 = const() {"value":17}
+  d_base:u64 = const() {"value":40}
+  d_zero:u64 = const() {"value":0}
+  is_udp:bool = compare.eq(d_next,udp)
+  is_initial:bool = compare.eq(d_first,udp)
+  exact:bool = compare.eq(d_off,d_base)
+  none:bool = compare.eq(d_frag,d_zero)
+  no_extension:bool = bool.and(is_udp,is_initial)
+  no_fragment:bool = bool.and(exact,none)
+  direct_ok:bool = bool.and(no_extension,no_fragment)
+  branch direct_ok direct_extent(d_end) atomic(d_p,d_off,d_next,d_frag,d_first,d_end)
+block direct_extent(dd_end:u64)
+  dd_min:u64 = const() {"value":48}
+  dd_ok:bool = compare.le(dd_min,dd_end)
+  branch dd_ok udp_candidate() malformed()
+block atomic(a_p:readbuf,a_off:u64,a_next:u8,a_frag:u64,a_first:u8,a_end:u64)
+  a_fragment:u8 = const() {"value":44}
+  a_udp:u8 = const() {"value":17}
+  a_base:u64 = const() {"value":48}
+  a_zero:u64 = const() {"value":0}
+  atomic0:bool = compare.eq(a_first,a_fragment)
+  atomic1:bool = compare.eq(a_next,a_udp)
+  atomic2:bool = compare.eq(a_off,a_base)
+  atomic3:bool = compare.eq(a_frag,a_zero)
+  a01:bool = bool.and(atomic0,atomic1)
+  a23:bool = bool.and(atomic2,atomic3)
+  candidate:bool = bool.and(a01,a23)
+  branch candidate atomic_extent(a_p,a_end) unsupported()
+block atomic_extent(ae_p:readbuf,ae_end:u64)
+  ae_min:u64 = const() {"value":56}
+  ae_ok:bool = compare.le(ae_min,ae_end)
+  branch ae_ok atomic_reserved(ae_p) malformed()
+block atomic_reserved(ar_p:readbuf)
+  ar_ix:usize = const() {"value":41}
+  ar_val:u8 = buffer.load(ar_p,ar_ix)
+  ar_zero:u8 = const() {"value":0}
+  ar_ok:bool = compare.eq(ar_val,ar_zero)
+  branch ar_ok atomic_candidate() malformed()
+block udp_candidate()
+  cls0:u32 = const() {"value":0}
+  ret(cls0)
+block atomic_candidate()
+  cls1:u32 = const() {"value":1}
+  ret(cls1)
+block later_fragment()
+  cls2:u32 = const() {"value":2}
+  ret(cls2)
+block first_fragment()
+  cls3:u32 = const() {"value":3}
+  ret(cls3)
+block unsupported()
+  cls4:u32 = const() {"value":4}
+  ret(cls4)
+block malformed()
+  cls5:u32 = const() {"value":5}
+  ret(cls5)
+block refused()
+  cls6:u32 = const() {"value":6}
+  ret(cls6)
+block invalid()
+  cls7:u32 = const() {"value":7}
+  ret(cls7)
+end
+fn gate_le16(lo:u8,hi:u8) -> (u64) effects(trap) entry(start)
+block start(lo:u8,hi:u8)
+  l:u64 = int.cast(lo) {"mode":"wrap"}
+  h:u64 = int.cast(hi) {"mode":"wrap"}
+  shift:u64 = const() {"value":8}
+  high:u64 = int.shl.checked(h,shift)
+  result:u64 = bit.or(l,high)
+  ret(result)
+end
