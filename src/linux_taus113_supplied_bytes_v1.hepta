@@ -1,0 +1,112 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_taus113_supplied_bytes_v1)
+fn native_linux_taus113_supplied_bytes_v1(ab:u64,cd:u64,output:mutbuf,order:u64) -> (u64) effects(write,trap) entry(start)
+block start(ab:u64,cd:u64,output:mutbuf,order:u64)
+  sixteen:usize = const() {"value":16}
+  cap:usize = const() {"value":4112}
+  one:u64 = const() {"value":1}
+  extent:usize = buffer.len(output)
+  minok:bool = compare.ge(extent,sixteen)
+  maxok:bool = compare.le(extent,cap)
+  orderok:bool = compare.le(order,one)
+  sizeok:bool = bool.and(minok,maxok)
+  ok:bool = bool.and(sizeok,orderok)
+  branch ok setup(ab,cd,output,order,extent) invalid()
+block setup(s_ab:u64,s_cd:u64,s_out:mutbuf,s_order:u64,s_extent:usize)
+  sh:u64 = const() {"value":32}
+  first:usize = const() {"value":16}
+  s1:u32 = int.cast(s_ab) {"mode":"wrap"}
+  ab_hi:u64 = int.shr.checked(s_ab,sh)
+  s2:u32 = int.cast(ab_hi) {"mode":"wrap"}
+  s3:u32 = int.cast(s_cd) {"mode":"wrap"}
+  cd_hi:u64 = int.shr.checked(s_cd,sh)
+  s4:u32 = int.cast(cd_hi) {"mode":"wrap"}
+  jump loop(s_out,s_order,s_extent,first,s1,s2,s3,s4)
+block loop(l_out:mutbuf,l_order:u64,l_extent:usize,l_at:usize,l_s1:u32,l_s2:u32,l_s3:u32,l_s4:u32)
+  more:bool = compare.lt(l_at,l_extent)
+  branch more next(l_out,l_order,l_extent,l_at,l_s1,l_s2,l_s3,l_s4) finish(l_out,l_s1,l_s2,l_s3,l_s4)
+block next(n_out:mutbuf,n_order:u64,n_extent:usize,n_at:usize,n_s1:u32,n_s2:u32,n_s3:u32,n_s4:u32)
+  a1:u32 = const() {"value":6}
+  b1:u32 = const() {"value":13}
+  c1:u32 = const() {"value":4294967294}
+  d1:u32 = const() {"value":18}
+  v1:u32 = call(n_s1,a1,b1,c1,d1) {"function":"component"}
+  a2:u32 = const() {"value":2}
+  b2:u32 = const() {"value":27}
+  c2:u32 = const() {"value":4294967288}
+  d2:u32 = const() {"value":2}
+  v2:u32 = call(n_s2,a2,b2,c2,d2) {"function":"component"}
+  a3:u32 = const() {"value":13}
+  b3:u32 = const() {"value":21}
+  c3:u32 = const() {"value":4294967280}
+  d3:u32 = const() {"value":7}
+  v3:u32 = call(n_s3,a3,b3,c3,d3) {"function":"component"}
+  a4:u32 = const() {"value":3}
+  b4:u32 = const() {"value":12}
+  c4:u32 = const() {"value":4294967168}
+  d4:u32 = const() {"value":13}
+  v4:u32 = call(n_s4,a4,b4,c4,d4) {"function":"component"}
+  x:u32 = bit.xor(v1,v2)
+  y:u32 = bit.xor(v3,v4)
+  word:u32 = bit.xor(x,y)
+  four:usize = const() {"value":4}
+  zero:u64 = const() {"value":0}
+  remain:usize = int.sub.wrap(n_extent,n_at)
+  full:bool = compare.ge(remain,four)
+  n:usize = select(full,four,remain)
+  effective_order:u64 = select(full,n_order,zero)
+  _ = call(n_out,n_at,word,n,effective_order) {"function":"word_bytes"}
+  end:usize = int.add.wrap(n_at,n)
+  jump loop(n_out,n_order,n_extent,end,v1,v2,v3,v4)
+block finish(f_out:mutbuf,f_s1:u32,f_s2:u32,f_s3:u32,f_s4:u32)
+  four2:usize = const() {"value":4}
+  le:u64 = const() {"value":0}
+  off1:usize = const() {"value":0}
+  _ = call(f_out,off1,f_s1,four2,le) {"function":"word_bytes"}
+  off2:usize = const() {"value":4}
+  _ = call(f_out,off2,f_s2,four2,le) {"function":"word_bytes"}
+  off3:usize = const() {"value":8}
+  _ = call(f_out,off3,f_s3,four2,le) {"function":"word_bytes"}
+  off4:usize = const() {"value":12}
+  _ = call(f_out,off4,f_s4,four2,le) {"function":"word_bytes"}
+  ret(le)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn component(s:u32,a:u32,b:u32,c:u32,d:u32) -> (u32) effects(trap) entry(start)
+block start(s:u32,a:u32,b:u32,c:u32,d:u32)
+  mask:u32 = bit.and(s,c)
+  left:u32 = int.shl.checked(mask,d)
+  ahead:u32 = int.shl.checked(s,a)
+  delta:u32 = bit.xor(ahead,s)
+  right:u32 = int.shr.checked(delta,b)
+  out:u32 = bit.xor(left,right)
+  ret(out)
+end
+fn word_bytes(output:mutbuf,offset:usize,word:u32,n:usize,order:u64) -> () effects(write,trap) entry(start)
+block start(output:mutbuf,offset:usize,word:u32,n:usize,order:u64)
+  zero:usize = const() {"value":0}
+  jump loop(output,offset,word,n,order,zero)
+block loop(l_output:mutbuf,l_offset:usize,l_word:u32,l_n:usize,l_order:u64,l_i:usize)
+  more:bool = compare.lt(l_i,l_n)
+  branch more store(l_output,l_offset,l_word,l_n,l_order,l_i) done()
+block store(s_output:mutbuf,s_offset:usize,s_word:u32,s_n:usize,s_order:u64,s_i:usize)
+  three:usize = const() {"value":3}
+  one:usize = const() {"value":1}
+  eight:u32 = const() {"value":8}
+  be:u64 = const() {"value":1}
+  reverse:usize = int.sub.wrap(three,s_i)
+  big:bool = compare.eq(s_order,be)
+  selected:usize = select(big,reverse,s_i)
+  index:u32 = int.cast(selected) {"mode":"wrap"}
+  shift:u32 = int.mul.wrap(index,eight)
+  part:u32 = int.shr.checked(s_word,shift)
+  byte:u8 = int.cast(part) {"mode":"wrap"}
+  at:usize = int.add.wrap(s_offset,s_i)
+  _ = buffer.store(s_output,at,byte)
+  next:usize = int.add.wrap(s_i,one)
+  jump loop(s_output,s_offset,s_word,s_n,s_order,next)
+block done()
+  ret()
+end
