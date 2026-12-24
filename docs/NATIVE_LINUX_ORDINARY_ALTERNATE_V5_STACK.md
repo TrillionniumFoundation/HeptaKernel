@@ -1,0 +1,7 @@
+# Independent v5 ordinary external scalar stack proof
+
+On exact v5 four actual math/extension combinations, independently reproduce all 496 original 124 entry stack observations and exact loaded text/eager bindings, max conservative 15,568. Same strict direct-call decoder and previously tested exact ordinary register extensions, no further changes, independently re-prove all 137 arithmetic-within math-only names on each of two v5 ELF orders (274 observations), max 16,288. No missing or refused entry. All prior 256 names remain eligible.
+
+Five new both-order measurements: native_linux_i128_castable_type_v1 and native_linux_i128_overflows_type_v1 raw 3,288 =>13,984 each; native_linux_i128_minmax_high_v1 and native_linux_i128_minmax_low_v1 raw 2,456 =>11,488 each; native_linux_lcm_not_zero_u32_typed_v1 raw 3,912 =>15,856. Total 124+137=261, 29 scalar HOLD and 22 buffer exclusions under unchanged 3*(raw+8)+4096 <=16384. No corresponding new C consumer or actual kernel caller qualification implied by this static receipt. Existing original and v1–v4 consumer profiles remain unchanged; full 290 conservative and whole Linux HOLD.
+
+Exact runners `tests/linux_ordinary_cross_dso_alternate_stack_v5_run.py`, `tests/linux_ordinary_math_alternate_within_stack_v5_run.py`; evidence `docs/evidence/native-linux-ordinary-cross-dso-alternate-stack-v5-20261224.json`, `docs/evidence/native-linux-ordinary-math-alternate-within-stack-v5-20261224.json`.
