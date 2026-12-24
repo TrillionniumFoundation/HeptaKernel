@@ -1,0 +1,122 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ull_round_mixed_flags_v1,native_linux_ull_round_mixed_kernel_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+import native_linux_integer_addsub_signed_overflow_v1(u64,u64,u64,u64,u64,bool) -> (bool) effects()
+import native_linux_bool_to_u64_v1(bool) -> (u64) effects()
+import native_linux_div64_s64_scalar_v1(i64,i64) -> (i64) effects(trap)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn ull_half(k:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,y:u64)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,k)
+  branch signed signedhalf(y) unsignedhalf(y)
+block signedhalf(sy:u64)
+  aa:i64 = int.cast(sy) {"mode":"wrap"}
+  two:i64 = const() {"value":2}
+  q:i64 = call(aa,two) {"function":"native_linux_div64_s64_scalar_v1"}
+  bits:u64 = int.cast(q) {"mode":"wrap"}
+  ret(bits)
+block unsignedhalf(uy:u64)
+  one:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(uy,one)
+  ret(half)
+end
+fn native_linux_ull_round_mixed_flags_v1(mode:u64,kx:u64,ky:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,kx:u64,ky:u64,x:u64,y:u64)
+  two:u64 = const() {"value":2}
+  seven:u64 = const() {"value":7}
+  m:bool = compare.le(mode,two)
+  a:bool = compare.le(kx,seven)
+  b:bool = compare.le(ky,seven)
+  ab:bool = bool.and(a,b)
+  good:bool = bool.and(m,ab)
+  branch good calculate(mode,kx,ky,x,y) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block calculate(cm:u64,cx:u64,cy:u64,rx:u64,ry:u64)
+  ay:u64 = call(cy,ry) {"function":"native_linux_integer_normalize_v1"}
+  mask:u64 = const() {"value":4294967295}
+  yd:u64 = bit.and(ay,mask)
+  z:u64 = const() {"value":0}
+  zero:bool = compare.eq(yd,z)
+  changed:bool = compare.ne(yd,ay)
+  zw:u64 = call(zero) {"function":"native_linux_bool_to_u64_v1"}
+  cw:u64 = call(changed) {"function":"native_linux_bool_to_u64_v1"}
+  shift1:u64 = const() {"value":1}
+  shift3:u64 = const() {"value":3}
+  zf:u64 = int.shl.checked(zw,shift1)
+  cf:u64 = int.shl.checked(cw,shift3)
+  flags:u64 = bit.or(zf,cf)
+  two2:u64 = const() {"value":2}
+  closest:bool = compare.eq(cm,two2)
+  branch closest checkclosest(cx,cy,rx,ay,flags) done(flags)
+block checkclosest(ckx:u64,cky:u64,rawx:u64,rawy:u64,oldflags:u64)
+  ax:u64 = call(ckx,rawx) {"function":"native_linux_integer_normalize_v1"}
+  six:u64 = const() {"value":6}
+  py:u64 = call(cky,six) {"function":"native_linux_integer_common_kind_v1"}
+  yy:u64 = call(py,rawy) {"function":"native_linux_integer_normalize_v1"}
+  half:u64 = call(py,yy) {"function":"ull_half"}
+  k:u64 = call(ckx,py) {"function":"native_linux_integer_common_kind_v1"}
+  xx:u64 = call(k,ax) {"function":"native_linux_integer_normalize_v1"}
+  hh:u64 = call(k,half) {"function":"native_linux_integer_normalize_v1"}
+  rawsum:u64 = int.add.wrap(xx,hh)
+  sum:u64 = call(k,rawsum) {"function":"native_linux_integer_normalize_v1"}
+  plus:bool = const() {"value":true}
+  ov:bool = call(k,xx,hh,rawsum,sum,plus) {"function":"native_linux_integer_addsub_signed_overflow_v1"}
+  ow:u64 = call(ov) {"function":"native_linux_bool_to_u64_v1"}
+  shift2:u64 = const() {"value":2}
+  of:u64 = int.shl.checked(ow,shift2)
+  newflags:u64 = bit.or(of,oldflags)
+  jump done(newflags)
+block done(out:u64)
+  ret(out)
+end
+fn native_linux_ull_round_mixed_kernel_value_v1(mode:u64,kx:u64,ky:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,kx:u64,ky:u64,x:u64,y:u64)
+  seven:u64 = const() {"value":7}
+  kinds:u64 = bit.or(kx,ky)
+  kok:bool = compare.le(kinds,seven)
+  maxmode:u64 = const() {"value":2}
+  mok:bool = compare.le(mode,maxmode)
+  good:bool = bool.and(kok,mok)
+  branch good compute(mode,kx,ky,x,y) refuse()
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block compute(cm:u64,cx:u64,cy:u64,rx:u64,ry:u64)
+  ax:u64 = call(cx,rx) {"function":"native_linux_integer_normalize_v1"}
+  ay:u64 = call(cy,ry) {"function":"native_linux_integer_normalize_v1"}
+  low:u32 = int.cast(ay) {"mode":"wrap"}
+  zero2:u64 = const() {"value":0}
+  down:bool = compare.eq(cm,zero2)
+  branch down divide(ax,low) other(cm,cx,cy,ax,ay,low)
+block other(om:u64,ox:u64,oy:u64,oa:u64,ob:u64,ol:u32)
+  one:u64 = const() {"value":1}
+  up:bool = compare.eq(om,one)
+  branch up upnum(oa,ob,ol) close(ox,oy,oa,ob,ol)
+block upnum(ua:u64,ub:u64,ul:u32)
+  sum:u64 = int.add.wrap(ua,ub)
+  one2:u64 = const() {"value":1}
+  n:u64 = int.sub.wrap(sum,one2)
+  jump divide(n,ul)
+block close(ckx:u64,cky:u64,ca:u64,cb:u64,cl:u32)
+  six:u64 = const() {"value":6}
+  py:u64 = call(cky,six) {"function":"native_linux_integer_common_kind_v1"}
+  yy:u64 = call(py,cb) {"function":"native_linux_integer_normalize_v1"}
+  half:u64 = call(py,yy) {"function":"ull_half"}
+  k:u64 = call(ckx,py) {"function":"native_linux_integer_common_kind_v1"}
+  xx:u64 = call(k,ca) {"function":"native_linux_integer_normalize_v1"}
+  hh:u64 = call(k,half) {"function":"native_linux_integer_normalize_v1"}
+  rawsum:u64 = int.add.wrap(xx,hh)
+  closestn:u64 = call(k,rawsum) {"function":"native_linux_integer_normalize_v1"}
+  jump divide(closestn,cl)
+block divide(dn:u64,dd:u32)
+  dz:u32 = const() {"value":0}
+  empty:bool = compare.eq(dd,dz)
+  branch empty refuse() valid_div(dn,dd)
+block valid_div(vn:u64,vd:u32)
+  q:u64 = call(vn,vd) {"function":"native_linux_div_u64_scalar_v1"}
+  ret(q)
+end
