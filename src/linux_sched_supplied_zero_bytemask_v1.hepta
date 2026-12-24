@@ -1,0 +1,46 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_supplied_zero_bytemask_v1)
+import native_linux_fls64_nonzero_v1(u64) -> (u64) effects(trap)
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_sched_supplied_zero_bytemask_v1(mask:u64,mode:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(mask:u64,mode:u64,output:mutbuf)
+  three:u64 = const() {"value":3}
+  eight:usize = const() {"value":8}
+  len:usize = buffer.len(output)
+  mode_ok:bool = compare.le(mode,three)
+  len_ok:bool = compare.eq(len,eight)
+  ok:bool = bool.and(mode_ok,len_ok)
+  branch ok width(mask,mode,output) invalid()
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block width(wm:u64,wmode:u64,wo:mutbuf)
+  zero_w:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  wb:u64 = bit.and(wmode,one)
+  wide:bool = compare.ne(wb,zero_w)
+  top32:u64 = const() {"value":4294967295}
+  top64:u64 = const() {"value":18446744073709551615}
+  top:u64 = select(wide,top64,top32)
+  fits:bool = compare.le(wm,top)
+  branch fits endian(wm,wmode,wo,top) invalid()
+block endian(em:u64,emode:u64,eo:mutbuf,et:u64)
+  two:u64 = const() {"value":2}
+  big:bool = compare.ge(emode,two)
+  branch big nonzero(em,eo,et) finish(eo,em)
+block nonzero(nm:u64,no:mutbuf,nt:u64)
+  zero_n:u64 = const() {"value":0}
+  good:bool = compare.ne(nm,zero_n)
+  branch good calc(nm,no,nt) invalid()
+block calc(cm:u64,co:mutbuf,ct:u64)
+  idx:u64 = call(cm) {"function":"native_linux_fls64_nonzero_v1"}
+  one_c:u64 = const() {"value":1}
+  notone:u64 = bit.xor(ct,one_c)
+  shifted:u64 = int.shl.checked(notone,idx)
+  result:u64 = bit.and(shifted,ct)
+  jump finish(co,result)
+block finish(fo:mutbuf,fv:u64)
+  zero_f:u64 = const() {"value":0}
+  status:u64 = call(fo,zero_f,fv) {"function":"native_linux_put_unaligned_le64_v1"}
+  ret(status)
+end
