@@ -1,0 +1,3064 @@
+hia-asm.v1 hepta.hia.program.userviews.v1 selfhost_elf
+exports(native_ext2_dir_whole_call_dispatch_v1)
+import native_ext2_dir_owned_field_plan_v2(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_usercopy_plan(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_usercopy(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_ext2_dir_owned_probe(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_ext2_dir_owned_replay(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn whole_stage_begin(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:bool = call(start_raw,start_system,start_owner) {"function":"doc_shape"}
+  branch v0 select(start_raw,start_system,start_owner) invalid()
+block select(select_raw:mutbuf,select_system:mutbuf,select_owner:mutbuf)
+  v1:u64 = const() {"value":112}
+  v2:u64 = const() {"value":8}
+  v3:u64 = call(select_raw,v1,v2) {"function":"doc_enum_read"}
+  v4:u64 = const() {"value":4294967295}
+  v5:u64 = bit.and(v3,v4)
+  v6:u64 = const() {"value":217}
+  v7:bool = compare.eq(v5,v6)
+  branch v7 process(select_raw,select_system,select_owner) invalid()
+block process(process_raw:mutbuf,process_system:mutbuf,process_owner:mutbuf)
+  v8:bool = call(process_system) {"function":"doc_process"}
+  branch v8 copy_control(process_raw,process_system,process_owner) busy()
+block copy_control(copy_control_raw:mutbuf,copy_control_system:mutbuf,copy_control_owner:mutbuf)
+  v9:u64 = const() {"value":80320}
+  v10:u64 = const() {"value":128}
+  v11:bool = call(copy_control_system,v9,v10) {"function":"doc_enum_zero"}
+  v12:bool = const() {"value":true}
+  branch v11 enum_control(copy_control_raw,copy_control_system,copy_control_owner,v12) known(copy_control_raw,copy_control_system,copy_control_owner)
+block known(known_raw:mutbuf,known_system:mutbuf,known_owner:mutbuf)
+  v13:bool = call(known_system) {"function":"doc_control"}
+  branch v13 idle(known_raw,known_system,known_owner) invalid()
+block idle(idle_raw:mutbuf,idle_system:mutbuf,idle_owner:mutbuf)
+  v14:u64 = const() {"value":80336}
+  v15:u64 = const() {"value":8}
+  v16:u64 = call(idle_system,v14,v15) {"function":"doc_enum_read"}
+  v17:u64 = const() {"value":4}
+  v18:bool = compare.eq(v16,v17)
+  v19:bool = const() {"value":false}
+  branch v18 enum_control(idle_raw,idle_system,idle_owner,v19) busy()
+block enum_control(enum_control_raw:mutbuf,enum_control_system:mutbuf,enum_control_owner:mutbuf,enum_control_fresh:bool)
+  v20:u64 = const() {"value":18784}
+  v21:u64 = const() {"value":416}
+  v22:bool = call(enum_control_owner,v20,v21) {"function":"doc_enum_zero"}
+  branch v22 empty(enum_control_raw,enum_control_system,enum_control_owner,enum_control_fresh) enum_known(enum_control_raw,enum_control_system,enum_control_owner,enum_control_fresh)
+block empty(empty_raw:mutbuf,empty_system:mutbuf,empty_owner:mutbuf,empty_fresh:bool)
+  v23:u64 = const() {"value":1}
+  branch empty_fresh capture(empty_raw,empty_system,empty_owner,v23) invalid()
+block enum_known(enum_known_raw:mutbuf,enum_known_system:mutbuf,enum_known_owner:mutbuf,enum_known_fresh:bool)
+  v24:bool = call(enum_known_owner) {"function":"doc_enum_protocol"}
+  branch v24 enum_idle(enum_known_raw,enum_known_system,enum_known_owner,enum_known_fresh) invalid()
+block enum_idle(enum_idle_raw:mutbuf,enum_idle_system:mutbuf,enum_idle_owner:mutbuf,enum_idle_fresh:bool)
+  v25:u64 = const() {"value":18800}
+  v26:u64 = const() {"value":8}
+  v27:u64 = call(enum_idle_owner,v25,v26) {"function":"doc_enum_read"}
+  v28:u64 = const() {"value":4}
+  v29:bool = compare.eq(v27,v28)
+  branch v29 sequence(enum_idle_raw,enum_idle_system,enum_idle_owner,enum_idle_fresh) busy()
+block sequence(sequence_raw:mutbuf,sequence_system:mutbuf,sequence_owner:mutbuf,sequence_fresh:bool)
+  v30:u64 = const() {"value":80344}
+  v31:u64 = const() {"value":8}
+  v32:u64 = call(sequence_system,v30,v31) {"function":"doc_enum_read"}
+  v33:u64 = const() {"value":18808}
+  v34:u64 = const() {"value":8}
+  v35:u64 = call(sequence_owner,v33,v34) {"function":"doc_enum_read"}
+  v36:bool = compare.eq(v32,v35)
+  v37:bool = bool.or(sequence_fresh,v36)
+  branch v37 maximum(sequence_raw,sequence_system,sequence_owner) invalid()
+block maximum(maximum_raw:mutbuf,maximum_system:mutbuf,maximum_owner:mutbuf)
+  v38:u64 = const() {"value":18808}
+  v39:u64 = const() {"value":8}
+  v40:u64 = call(maximum_owner,v38,v39) {"function":"doc_enum_read"}
+  v41:u64 = const() {"value":18446744073709551615}
+  v42:bool = compare.lt(v40,v41)
+  v43:u64 = const() {"value":18808}
+  v44:u64 = const() {"value":8}
+  v45:u64 = call(maximum_owner,v43,v44) {"function":"doc_enum_read"}
+  v46:u64 = const() {"value":1}
+  v47:u64 = int.add.wrap(v45,v46)
+  branch v42 capture(maximum_raw,maximum_system,maximum_owner,v47) overflow()
+block capture(capture_raw:mutbuf,capture_system:mutbuf,capture_owner:mutbuf,capture_sequence:u64)
+  v48:usize = const() {"value":79280}
+  v49:usize = const() {"value":16}
+  v50:readbuf = borrow.read_range(capture_system,v48,v49)
+  v51:usize = const() {"value":79136}
+  v52:usize = const() {"value":128}
+  v53:mutbuf = borrow.mut_range(capture_system,v51,v52)
+  v54:u32 = call(v50,v53,capture_raw) {"function":"doc_adapter"}
+  _ = loan.end(v53)
+  _ = loan.end(v50)
+  v55:u64 = int.cast(v54) {"mode":"wrap"}
+  v56:u64 = const() {"value":0}
+  v57:bool = compare.eq(v55,v56)
+  branch v57 initialize(capture_raw,capture_system,capture_owner,capture_sequence) invalid()
+block initialize(initialize_raw:mutbuf,initialize_system:mutbuf,initialize_owner:mutbuf,initialize_sequence:u64)
+  v58:u32 = call(initialize_system) {"function":"doc_reset"}
+  v59:u64 = const() {"value":3544431108002302276}
+  v60:u64 = const() {"value":1}
+  v61:u64 = const() {"value":1}
+  v62:u64 = const() {"value":80320}
+  v63:u32 = call(initialize_system,v62,v59) {"function":"doc_enum_write"}
+  v64:u64 = const() {"value":80328}
+  v65:u32 = call(initialize_system,v64,v60) {"function":"doc_enum_write"}
+  v66:u64 = const() {"value":80336}
+  v67:u32 = call(initialize_system,v66,v61) {"function":"doc_enum_write"}
+  v68:u64 = const() {"value":80344}
+  v69:u32 = call(initialize_system,v68,initialize_sequence) {"function":"doc_enum_write"}
+  v70:u64 = const() {"value":0}
+  v71:u32 = call(initialize_raw,initialize_system,v70) {"function":"doc_move"}
+  v72:u64 = const() {"value":1}
+  v73:u32 = call(initialize_system,initialize_owner,v72) {"function":"doc_move"}
+  v74:u64 = const() {"value":217}
+  v75:u64 = const() {"value":0}
+  v76:u32 = call(initialize_owner,v75,v74) {"function":"doc_enum_write"}
+  v77:u64 = const() {"value":1}
+  ret(v77)
+block invalid()
+  v78:u64 = const() {"value":18446744073709551594}
+  ret(v78)
+block busy()
+  v79:u64 = const() {"value":18446744073709551600}
+  ret(v79)
+block overflow()
+  v80:u64 = const() {"value":18446744073709551541}
+  ret(v80)
+end
+fn whole_stage_copy(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:bool = call(start_raw,start_system,start_owner) {"function":"doc_shape"}
+  branch v0 process(start_raw,start_system,start_owner) invalid()
+block process(process_raw:mutbuf,process_system:mutbuf,process_owner:mutbuf)
+  v1:bool = call(process_system) {"function":"doc_process"}
+  branch v1 control(process_raw,process_system,process_owner) busy()
+block control(control_raw:mutbuf,control_system:mutbuf,control_owner:mutbuf)
+  v2:bool = call(control_system) {"function":"doc_control"}
+  branch v2 phase(control_raw,control_system,control_owner) invalid()
+block phase(phase_raw:mutbuf,phase_system:mutbuf,phase_owner:mutbuf)
+  v3:u64 = const() {"value":80336}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(phase_system,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":1}
+  v7:bool = compare.eq(v5,v6)
+  v8:u64 = const() {"value":3}
+  v9:bool = compare.eq(v5,v8)
+  v10:bool = bool.or(v7,v9)
+  branch v10 bound(phase_raw,phase_system,phase_owner) busy()
+block bound(bound_raw:mutbuf,bound_system:mutbuf,bound_owner:mutbuf)
+  v11:bool = call(bound_raw,bound_system,bound_owner) {"function":"doc_bound"}
+  branch v11 enumeration(bound_raw,bound_system,bound_owner) invalid()
+block enumeration(enumeration_raw:mutbuf,enumeration_system:mutbuf,enumeration_owner:mutbuf)
+  v12:bool = call(enumeration_owner) {"function":"doc_enum_protocol"}
+  v13:u64 = const() {"value":18808}
+  v14:u64 = const() {"value":8}
+  v15:u64 = call(enumeration_owner,v13,v14) {"function":"doc_enum_read"}
+  v16:u64 = const() {"value":80344}
+  v17:u64 = const() {"value":8}
+  v18:u64 = call(enumeration_system,v16,v17) {"function":"doc_enum_read"}
+  v19:bool = compare.eq(v15,v18)
+  v20:bool = bool.and(v12,v19)
+  branch v20 enum_phase(enumeration_raw,enumeration_system,enumeration_owner) invalid()
+block enum_phase(enum_phase_raw:mutbuf,enum_phase_system:mutbuf,enum_phase_owner:mutbuf)
+  v21:u64 = const() {"value":18800}
+  v22:u64 = const() {"value":8}
+  v23:u64 = call(enum_phase_owner,v21,v22) {"function":"doc_enum_read"}
+  v24:u64 = const() {"value":5}
+  v25:bool = compare.eq(v23,v24)
+  branch v25 enum_fatal(enum_phase_system,enum_phase_owner) choose(enum_phase_raw,enum_phase_system,enum_phase_owner)
+block enum_fatal(enum_fatal_system:mutbuf,enum_fatal_owner:mutbuf)
+  v26:u64 = const() {"value":1}
+  v27:u64 = const() {"value":18904}
+  v28:u64 = const() {"value":8}
+  v29:u64 = call(enum_fatal_owner,v27,v28) {"function":"doc_enum_read"}
+  v30:u64 = call(enum_fatal_system,v26,v29) {"function":"doc_fatal"}
+  ret(v30)
+block choose(choose_raw:mutbuf,choose_system:mutbuf,choose_owner:mutbuf)
+  v31:u64 = const() {"value":80336}
+  v32:u64 = const() {"value":8}
+  v33:u64 = call(choose_system,v31,v32) {"function":"doc_enum_read"}
+  v34:u64 = const() {"value":1}
+  v35:bool = compare.eq(v33,v34)
+  branch v35 probe(choose_raw,choose_system,choose_owner) replayed(choose_raw,choose_system,choose_owner)
+block replayed(replayed_raw:mutbuf,replayed_system:mutbuf,replayed_owner:mutbuf)
+  v36:u64 = const() {"value":18800}
+  v37:u64 = const() {"value":8}
+  v38:u64 = call(replayed_owner,v36,v37) {"function":"doc_enum_read"}
+  v39:u64 = const() {"value":4}
+  v40:bool = compare.eq(v38,v39)
+  branch v40 finish(replayed_raw,replayed_system,replayed_owner) busy()
+block finish(finish_raw:mutbuf,finish_system:mutbuf,finish_owner:mutbuf)
+  v41:u64 = call(finish_raw,finish_system,finish_owner) {"function":"doc_finish"}
+  ret(v41)
+block probe(probe_raw:mutbuf,probe_system:mutbuf,probe_owner:mutbuf)
+  v42:u64 = const() {"value":80352}
+  v43:u64 = const() {"value":8}
+  v44:u64 = call(probe_system,v42,v43) {"function":"doc_enum_read"}
+  v45:u64 = const() {"value":0}
+  v46:bool = compare.eq(v44,v45)
+  v47:u64 = const() {"value":80360}
+  v48:u64 = const() {"value":8}
+  v49:u64 = call(probe_system,v47,v48) {"function":"doc_enum_read"}
+  v50:u64 = const() {"value":0}
+  v51:bool = compare.eq(v49,v50)
+  v52:u64 = const() {"value":80368}
+  v53:u64 = const() {"value":8}
+  v54:u64 = call(probe_system,v52,v53) {"function":"doc_enum_read"}
+  v55:u64 = const() {"value":0}
+  v56:bool = compare.eq(v54,v55)
+  v57:u64 = const() {"value":80376}
+  v58:u64 = const() {"value":8}
+  v59:u64 = call(probe_system,v57,v58) {"function":"doc_enum_read"}
+  v60:u64 = const() {"value":0}
+  v61:bool = compare.eq(v59,v60)
+  v62:u64 = const() {"value":80384}
+  v63:u64 = const() {"value":8}
+  v64:u64 = call(probe_system,v62,v63) {"function":"doc_enum_read"}
+  v65:u64 = const() {"value":0}
+  v66:bool = compare.eq(v64,v65)
+  v67:u64 = const() {"value":80392}
+  v68:u64 = const() {"value":8}
+  v69:u64 = call(probe_system,v67,v68) {"function":"doc_enum_read"}
+  v70:u64 = const() {"value":0}
+  v71:bool = compare.eq(v69,v70)
+  v72:u64 = const() {"value":80400}
+  v73:u64 = const() {"value":8}
+  v74:u64 = call(probe_system,v72,v73) {"function":"doc_enum_read"}
+  v75:u64 = const() {"value":0}
+  v76:bool = compare.eq(v74,v75)
+  v77:u64 = const() {"value":80408}
+  v78:u64 = const() {"value":8}
+  v79:u64 = call(probe_system,v77,v78) {"function":"doc_enum_read"}
+  v80:u64 = const() {"value":0}
+  v81:bool = compare.eq(v79,v80)
+  v82:u64 = const() {"value":80416}
+  v83:u64 = const() {"value":8}
+  v84:u64 = call(probe_system,v82,v83) {"function":"doc_enum_read"}
+  v85:u64 = const() {"value":0}
+  v86:bool = compare.eq(v84,v85)
+  v87:u64 = const() {"value":80424}
+  v88:u64 = const() {"value":8}
+  v89:u64 = call(probe_system,v87,v88) {"function":"doc_enum_read"}
+  v90:u64 = const() {"value":0}
+  v91:bool = compare.eq(v89,v90)
+  v92:bool = bool.and(v46,v51)
+  v93:bool = bool.and(v92,v56)
+  v94:bool = bool.and(v93,v61)
+  v95:bool = bool.and(v94,v66)
+  v96:bool = bool.and(v95,v71)
+  v97:bool = bool.and(v96,v76)
+  v98:bool = bool.and(v97,v81)
+  v99:bool = bool.and(v98,v86)
+  v100:bool = bool.and(v99,v91)
+  branch v100 probe_phase(probe_raw,probe_system,probe_owner) invalid()
+block probe_phase(probe_phase_raw:mutbuf,probe_phase_system:mutbuf,probe_phase_owner:mutbuf)
+  v101:u64 = const() {"value":18800}
+  v102:u64 = const() {"value":8}
+  v103:u64 = call(probe_phase_owner,v101,v102) {"function":"doc_enum_read"}
+  v104:u64 = const() {"value":1}
+  v105:bool = compare.eq(v103,v104)
+  branch v105 ready(probe_phase_system,probe_phase_owner) nonpositive_phase(probe_phase_raw,probe_phase_system,probe_phase_owner)
+block nonpositive_phase(nonpositive_phase_raw:mutbuf,nonpositive_phase_system:mutbuf,nonpositive_phase_owner:mutbuf)
+  v106:u64 = const() {"value":18800}
+  v107:u64 = const() {"value":8}
+  v108:u64 = call(nonpositive_phase_owner,v106,v107) {"function":"doc_enum_read"}
+  v109:u64 = const() {"value":4}
+  v110:bool = compare.eq(v108,v109)
+  branch v110 nonpositive(nonpositive_phase_raw,nonpositive_phase_system,nonpositive_phase_owner) busy()
+block ready(ready_system:mutbuf,ready_owner:mutbuf)
+  v111:u64 = const() {"value":18864}
+  v112:u64 = const() {"value":8}
+  v113:u64 = call(ready_owner,v111,v112) {"function":"doc_enum_read"}
+  v114:u64 = const() {"value":0}
+  v115:bool = compare.eq(v113,v114)
+  v116:u64 = const() {"value":18872}
+  v117:u64 = const() {"value":8}
+  v118:u64 = call(ready_owner,v116,v117) {"function":"doc_enum_read"}
+  v119:u64 = const() {"value":0}
+  v120:bool = compare.eq(v118,v119)
+  v121:u64 = const() {"value":18880}
+  v122:u64 = const() {"value":8}
+  v123:u64 = call(ready_owner,v121,v122) {"function":"doc_enum_read"}
+  v124:u64 = const() {"value":0}
+  v125:bool = compare.eq(v123,v124)
+  v126:u64 = const() {"value":18888}
+  v127:u64 = const() {"value":8}
+  v128:u64 = call(ready_owner,v126,v127) {"function":"doc_enum_read"}
+  v129:u64 = const() {"value":0}
+  v130:bool = compare.eq(v128,v129)
+  v131:u64 = const() {"value":18896}
+  v132:u64 = const() {"value":8}
+  v133:u64 = call(ready_owner,v131,v132) {"function":"doc_enum_read"}
+  v134:u64 = const() {"value":0}
+  v135:bool = compare.eq(v133,v134)
+  v136:u64 = const() {"value":18904}
+  v137:u64 = const() {"value":8}
+  v138:u64 = call(ready_owner,v136,v137) {"function":"doc_enum_read"}
+  v139:u64 = const() {"value":0}
+  v140:bool = compare.eq(v138,v139)
+  v141:u64 = const() {"value":18912}
+  v142:u64 = const() {"value":8}
+  v143:u64 = call(ready_owner,v141,v142) {"function":"doc_enum_read"}
+  v144:u64 = const() {"value":0}
+  v145:bool = compare.eq(v143,v144)
+  v146:bool = call(ready_owner,ready_system) {"function":"doc_original"}
+  v147:bool = call(ready_owner) {"function":"doc_enum_candidate"}
+  v148:u64 = const() {"value":18824}
+  v149:u64 = const() {"value":8}
+  v150:u64 = call(ready_owner,v148,v149) {"function":"doc_enum_read"}
+  v151:bool = const() {"value":false}
+  v152:bool = call(ready_owner,ready_system,v150,v151) {"function":"doc_enum_authority"}
+  v153:bool = bool.and(v115,v120)
+  v154:bool = bool.and(v153,v125)
+  v155:bool = bool.and(v154,v130)
+  v156:bool = bool.and(v155,v135)
+  v157:bool = bool.and(v156,v140)
+  v158:bool = bool.and(v157,v145)
+  v159:bool = bool.and(v158,v146)
+  v160:bool = bool.and(v159,v147)
+  v161:bool = bool.and(v160,v152)
+  branch v161 copy(ready_owner,ready_system) invalid()
+block copy(copy_owner:mutbuf,copy_system:mutbuf)
+  v162:u64 = call(copy_owner,copy_system) {"function":"doc_run"}
+  ret(v162)
+block nonpositive(nonpositive_raw:mutbuf,nonpositive_system:mutbuf,nonpositive_owner:mutbuf)
+  v163:u64 = const() {"value":18816}
+  v164:u64 = const() {"value":8}
+  v165:u64 = call(nonpositive_owner,v163,v164) {"function":"doc_enum_read"}
+  v166:u64 = const() {"value":18840}
+  v167:u64 = const() {"value":8}
+  v168:u64 = call(nonpositive_owner,v166,v167) {"function":"doc_enum_read"}
+  v169:u64 = const() {"value":0}
+  v170:bool = compare.eq(v165,v169)
+  v171:u64 = const() {"value":9223372036854775808}
+  v172:bool = compare.ge(v165,v171)
+  v173:bool = bool.or(v170,v172)
+  v174:u64 = const() {"value":18904}
+  v175:u64 = const() {"value":8}
+  v176:u64 = call(nonpositive_owner,v174,v175) {"function":"doc_enum_read"}
+  v177:bool = compare.eq(v165,v176)
+  v178:u64 = const() {"value":18944}
+  v179:u64 = const() {"value":8}
+  v180:u64 = call(nonpositive_owner,v178,v179) {"function":"doc_enum_read"}
+  v181:u64 = const() {"value":40}
+  v182:u64 = const() {"value":8}
+  v183:u64 = call(nonpositive_owner,v181,v182) {"function":"doc_enum_read"}
+  v184:bool = compare.eq(v180,v183)
+  v185:u64 = const() {"value":18864}
+  v186:u64 = const() {"value":8}
+  v187:u64 = call(nonpositive_owner,v185,v186) {"function":"doc_enum_read"}
+  v188:u64 = const() {"value":0}
+  v189:bool = compare.eq(v187,v188)
+  v190:u64 = const() {"value":18872}
+  v191:u64 = const() {"value":8}
+  v192:u64 = call(nonpositive_owner,v190,v191) {"function":"doc_enum_read"}
+  v193:u64 = const() {"value":0}
+  v194:bool = compare.eq(v192,v193)
+  v195:u64 = const() {"value":18880}
+  v196:u64 = const() {"value":8}
+  v197:u64 = call(nonpositive_owner,v195,v196) {"function":"doc_enum_read"}
+  v198:u64 = const() {"value":0}
+  v199:bool = compare.eq(v197,v198)
+  v200:u64 = const() {"value":18888}
+  v201:u64 = const() {"value":8}
+  v202:u64 = call(nonpositive_owner,v200,v201) {"function":"doc_enum_read"}
+  v203:u64 = const() {"value":0}
+  v204:bool = compare.eq(v202,v203)
+  v205:u64 = const() {"value":18896}
+  v206:u64 = const() {"value":8}
+  v207:u64 = call(nonpositive_owner,v205,v206) {"function":"doc_enum_read"}
+  v208:u64 = const() {"value":0}
+  v209:bool = compare.eq(v207,v208)
+  v210:u64 = const() {"value":18912}
+  v211:u64 = const() {"value":8}
+  v212:u64 = call(nonpositive_owner,v210,v211) {"function":"doc_enum_read"}
+  v213:u64 = const() {"value":0}
+  v214:bool = compare.eq(v212,v213)
+  v215:u64 = const() {"value":18928}
+  v216:u64 = const() {"value":8}
+  v217:u64 = call(nonpositive_owner,v215,v216) {"function":"doc_enum_read"}
+  v218:u64 = const() {"value":0}
+  v219:bool = compare.eq(v217,v218)
+  v220:u64 = const() {"value":18936}
+  v221:u64 = const() {"value":8}
+  v222:u64 = call(nonpositive_owner,v220,v221) {"function":"doc_enum_read"}
+  v223:u64 = const() {"value":0}
+  v224:bool = compare.eq(v222,v223)
+  v225:bool = call(nonpositive_owner,nonpositive_system) {"function":"doc_original"}
+  v226:u64 = const() {"value":16}
+  v227:u64 = call(nonpositive_owner,v168,v226) {"function":"doc_enum_ofd"}
+  v228:u64 = const() {"value":18832}
+  v229:u64 = const() {"value":8}
+  v230:u64 = call(nonpositive_owner,v228,v229) {"function":"doc_enum_read"}
+  v231:bool = compare.eq(v227,v230)
+  v232:u64 = const() {"value":0}
+  v233:u64 = call(nonpositive_owner,v168,v232) {"function":"doc_enum_ofd"}
+  v234:u64 = const() {"value":18856}
+  v235:u64 = const() {"value":8}
+  v236:u64 = call(nonpositive_owner,v234,v235) {"function":"doc_enum_read"}
+  v237:bool = compare.eq(v233,v236)
+  v238:u64 = const() {"value":18832}
+  v239:u64 = const() {"value":8}
+  v240:u64 = call(nonpositive_owner,v238,v239) {"function":"doc_enum_read"}
+  v241:u64 = const() {"value":8}
+  v242:bool = compare.lt(v168,v241)
+  v243:bool = call(nonpositive_owner,nonpositive_system,v240,v242) {"function":"doc_enum_authority"}
+  v244:bool = bool.and(v173,v177)
+  v245:bool = bool.and(v244,v184)
+  v246:bool = bool.and(v245,v189)
+  v247:bool = bool.and(v246,v194)
+  v248:bool = bool.and(v247,v199)
+  v249:bool = bool.and(v248,v204)
+  v250:bool = bool.and(v249,v209)
+  v251:bool = bool.and(v250,v214)
+  v252:bool = bool.and(v251,v219)
+  v253:bool = bool.and(v252,v224)
+  v254:bool = bool.and(v253,v225)
+  v255:bool = bool.and(v254,v231)
+  v256:bool = bool.and(v255,v237)
+  v257:bool = bool.and(v256,v243)
+  branch v257 publish(nonpositive_raw,nonpositive_system,nonpositive_owner,v165) invalid()
+block publish(publish_raw:mutbuf,publish_system:mutbuf,publish_owner:mutbuf,publish_result:u64)
+  v258:u64 = call(publish_raw,publish_system,publish_owner,publish_result) {"function":"whole_nonpositive"}
+  ret(v258)
+block invalid()
+  v259:u64 = const() {"value":18446744073709551594}
+  ret(v259)
+block busy()
+  v260:u64 = const() {"value":18446744073709551600}
+  ret(v260)
+end
+fn doc_shape(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:usize = buffer.len(start_raw)
+  v1:usize = const() {"value":160}
+  v2:bool = compare.eq(v0,v1)
+  v3:usize = buffer.len(start_system)
+  v4:usize = const() {"value":122880}
+  v5:bool = compare.eq(v3,v4)
+  v6:usize = buffer.len(start_owner)
+  v7:usize = const() {"value":1336192}
+  v8:bool = compare.eq(v6,v7)
+  v9:bool = bool.and(v2,v5)
+  v10:bool = bool.and(v9,v8)
+  ret(v10)
+end
+fn doc_process(start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_system:mutbuf)
+  v0:u64 = const() {"value":79280}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.eq(v2,v3)
+  v5:u64 = const() {"value":79288}
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(start_system,v5,v6) {"function":"doc_enum_read"}
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.eq(v7,v8)
+  v10:u64 = const() {"value":79296}
+  v11:u64 = const() {"value":8}
+  v12:u64 = call(start_system,v10,v11) {"function":"doc_enum_read"}
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.eq(v12,v13)
+  v15:u64 = const() {"value":79304}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(start_system,v15,v16) {"function":"doc_enum_read"}
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.eq(v17,v18)
+  v20:bool = bool.and(v4,v9)
+  v21:bool = bool.and(v20,v14)
+  v22:bool = bool.and(v21,v19)
+  ret(v22)
+end
+fn doc_control(start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_system:mutbuf)
+  v0:u64 = const() {"value":80336}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":80320}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_system,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":3544431108002302276}
+  v7:bool = compare.eq(v5,v6)
+  v8:u64 = const() {"value":80328}
+  v9:u64 = const() {"value":8}
+  v10:u64 = call(start_system,v8,v9) {"function":"doc_enum_read"}
+  v11:u64 = const() {"value":1}
+  v12:bool = compare.eq(v10,v11)
+  v13:u64 = const() {"value":80344}
+  v14:u64 = const() {"value":8}
+  v15:u64 = call(start_system,v13,v14) {"function":"doc_enum_read"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.gt(v15,v16)
+  v18:u64 = const() {"value":1}
+  v19:bool = compare.ge(v2,v18)
+  v20:u64 = const() {"value":5}
+  v21:bool = compare.le(v2,v20)
+  v22:u64 = const() {"value":80432}
+  v23:u64 = const() {"value":8}
+  v24:u64 = call(start_system,v22,v23) {"function":"doc_enum_read"}
+  v25:u64 = const() {"value":0}
+  v26:bool = compare.eq(v24,v25)
+  v27:u64 = const() {"value":80440}
+  v28:u64 = const() {"value":8}
+  v29:u64 = call(start_system,v27,v28) {"function":"doc_enum_read"}
+  v30:u64 = const() {"value":0}
+  v31:bool = compare.eq(v29,v30)
+  v32:bool = bool.and(v7,v12)
+  v33:bool = bool.and(v32,v17)
+  v34:bool = bool.and(v33,v19)
+  v35:bool = bool.and(v34,v21)
+  v36:bool = bool.and(v35,v26)
+  v37:bool = bool.and(v36,v31)
+  ret(v37)
+end
+fn doc_equal(start_a:mutbuf,start_b:mutbuf,start_kind:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_a:mutbuf,start_b:mutbuf,start_kind:u64)
+  v0:u64 = const() {"value":0}
+  v1:bool = compare.eq(start_kind,v0)
+  v2:u64 = const() {"value":0}
+  v3:u64 = const() {"value":8}
+  v4:u64 = select(v1,v2,v3)
+  v5:u64 = const() {"value":80448}
+  v6:u64 = const() {"value":79144}
+  v7:u64 = select(v1,v5,v6)
+  v8:u64 = const() {"value":160}
+  v9:u64 = const() {"value":120}
+  v10:u64 = select(v1,v8,v9)
+  v11:u64 = const() {"value":0}
+  jump loop(start_a,start_b,v4,v7,v10,v11)
+block loop(loop_a:mutbuf,loop_b:mutbuf,loop_left:u64,loop_right:u64,loop_length:u64,loop_index:u64)
+  v12:bool = compare.lt(loop_index,loop_length)
+  branch v12 byte(loop_a,loop_b,loop_left,loop_right,loop_length,loop_index) good()
+block byte(byte_a:mutbuf,byte_b:mutbuf,byte_left:u64,byte_right:u64,byte_length:u64,byte_index:u64)
+  v13:u64 = int.add.wrap(byte_left,byte_index)
+  v14:u64 = const() {"value":1}
+  v15:u64 = call(byte_a,v13,v14) {"function":"doc_enum_read"}
+  v16:u64 = int.add.wrap(byte_right,byte_index)
+  v17:u64 = const() {"value":1}
+  v18:u64 = call(byte_b,v16,v17) {"function":"doc_enum_read"}
+  v19:u64 = const() {"value":8}
+  v20:bool = compare.eq(byte_left,v19)
+  v21:u64 = const() {"value":32}
+  v22:bool = compare.ge(v13,v21)
+  v23:u64 = const() {"value":48}
+  v24:bool = compare.lt(v13,v23)
+  v25:bool = bool.and(v20,v22)
+  v26:bool = bool.and(v25,v24)
+  v27:u64 = const() {"value":79168}
+  v28:u64 = const() {"value":8}
+  v29:u64 = call(byte_b,v27,v28) {"function":"doc_enum_read"}
+  v30:u64 = const() {"value":80672}
+  v31:u64 = const() {"value":8}
+  v32:u64 = call(byte_b,v30,v31) {"function":"doc_enum_read"}
+  v33:u64 = int.add.wrap(v29,v32)
+  v34:u64 = const() {"value":80664}
+  v35:u64 = const() {"value":8}
+  v36:u64 = call(byte_b,v34,v35) {"function":"doc_enum_read"}
+  v37:u64 = const() {"value":80672}
+  v38:u64 = const() {"value":8}
+  v39:u64 = call(byte_b,v37,v38) {"function":"doc_enum_read"}
+  v40:u64 = int.sub.wrap(v36,v39)
+  v41:u64 = const() {"value":4096}
+  v42:bool = compare.le(v40,v41)
+  v43:u64 = const() {"value":4096}
+  v44:u64 = select(v42,v40,v43)
+  v45:u64 = const() {"value":40}
+  v46:bool = compare.lt(v13,v45)
+  v47:u64 = select(v46,v33,v44)
+  v48:u64 = const() {"value":7}
+  v49:u64 = bit.and(v13,v48)
+  v50:u64 = const() {"value":8}
+  v51:u64 = int.mul.wrap(v49,v50)
+  v52:u64 = int.shr.checked(v47,v51)
+  v53:u64 = const() {"value":255}
+  v54:u64 = bit.and(v52,v53)
+  v55:u64 = select(v26,v54,v18)
+  v56:bool = compare.eq(v15,v55)
+  v57:u64 = const() {"value":1}
+  v58:u64 = int.add.wrap(byte_index,v57)
+  branch v56 loop(byte_a,byte_b,byte_left,byte_right,byte_length,v58) bad()
+block good()
+  v59:bool = const() {"value":true}
+  ret(v59)
+block bad()
+  v60:bool = const() {"value":false}
+  ret(v60)
+end
+fn doc_move(start_a:mutbuf,start_b:mutbuf,start_kind:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(start_a:mutbuf,start_b:mutbuf,start_kind:u64)
+  v0:u64 = const() {"value":0}
+  v1:bool = compare.eq(start_kind,v0)
+  v2:u64 = const() {"value":0}
+  v3:u64 = const() {"value":79136}
+  v4:u64 = select(v1,v2,v3)
+  v5:u64 = const() {"value":80448}
+  v6:u64 = const() {"value":0}
+  v7:u64 = select(v1,v5,v6)
+  v8:u64 = const() {"value":160}
+  v9:u64 = const() {"value":128}
+  v10:u64 = select(v1,v8,v9)
+  v11:u64 = const() {"value":0}
+  jump loop(start_a,start_b,v4,v7,v10,v11)
+block loop(loop_a:mutbuf,loop_b:mutbuf,loop_left:u64,loop_right:u64,loop_length:u64,loop_index:u64)
+  v12:bool = compare.lt(loop_index,loop_length)
+  branch v12 byte(loop_a,loop_b,loop_left,loop_right,loop_length,loop_index) done()
+block byte(byte_a:mutbuf,byte_b:mutbuf,byte_left:u64,byte_right:u64,byte_length:u64,byte_index:u64)
+  v13:u64 = int.add.wrap(byte_left,byte_index)
+  v14:usize = int.cast(v13) {"mode":"wrap"}
+  v15:u8 = buffer.load(byte_a,v14)
+  v16:u64 = int.add.wrap(byte_right,byte_index)
+  v17:usize = int.cast(v16) {"mode":"wrap"}
+  _ = buffer.store(byte_b,v17,v15)
+  v18:u64 = const() {"value":1}
+  v19:u64 = int.add.wrap(byte_index,v18)
+  jump loop(byte_a,byte_b,byte_left,byte_right,byte_length,v19)
+block done()
+  v20:u32 = const() {"value":0}
+  ret(v20)
+end
+fn doc_reset(start_system:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(start_system:mutbuf)
+  v0:u64 = const() {"value":0}
+  jump loop(start_system,v0)
+block loop(loop_system:mutbuf,loop_index:u64)
+  v1:u64 = const() {"value":128}
+  v2:bool = compare.lt(loop_index,v1)
+  branch v2 word(loop_system,loop_index) done()
+block word(word_system:mutbuf,word_index:u64)
+  v3:u64 = const() {"value":80320}
+  v4:u64 = int.add.wrap(word_index,v3)
+  v5:u64 = const() {"value":0}
+  v6:u32 = call(word_system,v4,v5) {"function":"doc_enum_write"}
+  v7:u64 = const() {"value":8}
+  v8:u64 = int.add.wrap(word_index,v7)
+  jump loop(word_system,v8)
+block done()
+  v9:u32 = const() {"value":0}
+  ret(v9)
+end
+fn doc_bound(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:u64 = const() {"value":0}
+  v1:bool = call(start_raw,start_system,v0) {"function":"doc_equal"}
+  v2:u64 = const() {"value":79136}
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(start_system,v2,v3) {"function":"doc_enum_read"}
+  v5:u64 = const() {"value":80560}
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(start_system,v5,v6) {"function":"doc_enum_read"}
+  v8:bool = compare.eq(v4,v7)
+  v9:u64 = const() {"value":79144}
+  v10:u64 = const() {"value":8}
+  v11:u64 = call(start_system,v9,v10) {"function":"doc_enum_read"}
+  v12:u64 = const() {"value":80552}
+  v13:u64 = const() {"value":8}
+  v14:u64 = call(start_system,v12,v13) {"function":"doc_enum_read"}
+  v15:bool = compare.eq(v11,v14)
+  v16:u64 = const() {"value":79152}
+  v17:u64 = const() {"value":8}
+  v18:u64 = call(start_system,v16,v17) {"function":"doc_enum_read"}
+  v19:u64 = const() {"value":80512}
+  v20:u64 = const() {"value":8}
+  v21:u64 = call(start_system,v19,v20) {"function":"doc_enum_read"}
+  v22:bool = compare.eq(v18,v21)
+  v23:u64 = const() {"value":79160}
+  v24:u64 = const() {"value":8}
+  v25:u64 = call(start_system,v23,v24) {"function":"doc_enum_read"}
+  v26:u64 = const() {"value":80520}
+  v27:u64 = const() {"value":8}
+  v28:u64 = call(start_system,v26,v27) {"function":"doc_enum_read"}
+  v29:bool = compare.eq(v25,v28)
+  v30:u64 = const() {"value":79168}
+  v31:u64 = const() {"value":8}
+  v32:u64 = call(start_system,v30,v31) {"function":"doc_enum_read"}
+  v33:u64 = const() {"value":80528}
+  v34:u64 = const() {"value":8}
+  v35:u64 = call(start_system,v33,v34) {"function":"doc_enum_read"}
+  v36:bool = compare.eq(v32,v35)
+  v37:u64 = const() {"value":79176}
+  v38:u64 = const() {"value":8}
+  v39:u64 = call(start_system,v37,v38) {"function":"doc_enum_read"}
+  v40:u64 = const() {"value":80536}
+  v41:u64 = const() {"value":8}
+  v42:u64 = call(start_system,v40,v41) {"function":"doc_enum_read"}
+  v43:bool = compare.eq(v39,v42)
+  v44:u64 = const() {"value":79184}
+  v45:u64 = const() {"value":8}
+  v46:u64 = call(start_system,v44,v45) {"function":"doc_enum_read"}
+  v47:u64 = const() {"value":80504}
+  v48:u64 = const() {"value":8}
+  v49:u64 = call(start_system,v47,v48) {"function":"doc_enum_read"}
+  v50:bool = compare.eq(v46,v49)
+  v51:u64 = const() {"value":79192}
+  v52:u64 = const() {"value":8}
+  v53:u64 = call(start_system,v51,v52) {"function":"doc_enum_read"}
+  v54:u64 = const() {"value":80496}
+  v55:u64 = const() {"value":8}
+  v56:u64 = call(start_system,v54,v55) {"function":"doc_enum_read"}
+  v57:bool = compare.eq(v53,v56)
+  v58:u64 = const() {"value":79200}
+  v59:u64 = const() {"value":8}
+  v60:u64 = call(start_system,v58,v59) {"function":"doc_enum_read"}
+  v61:u64 = const() {"value":80488}
+  v62:u64 = const() {"value":8}
+  v63:u64 = call(start_system,v61,v62) {"function":"doc_enum_read"}
+  v64:bool = compare.eq(v60,v63)
+  v65:u64 = const() {"value":79208}
+  v66:u64 = const() {"value":8}
+  v67:u64 = call(start_system,v65,v66) {"function":"doc_enum_read"}
+  v68:u64 = const() {"value":80472}
+  v69:u64 = const() {"value":8}
+  v70:u64 = call(start_system,v68,v69) {"function":"doc_enum_read"}
+  v71:bool = compare.eq(v67,v70)
+  v72:u64 = const() {"value":79216}
+  v73:u64 = const() {"value":8}
+  v74:u64 = call(start_system,v72,v73) {"function":"doc_enum_read"}
+  v75:u64 = const() {"value":80464}
+  v76:u64 = const() {"value":8}
+  v77:u64 = call(start_system,v75,v76) {"function":"doc_enum_read"}
+  v78:bool = compare.eq(v74,v77)
+  v79:u64 = const() {"value":79224}
+  v80:u64 = const() {"value":8}
+  v81:u64 = call(start_system,v79,v80) {"function":"doc_enum_read"}
+  v82:u64 = const() {"value":80456}
+  v83:u64 = const() {"value":8}
+  v84:u64 = call(start_system,v82,v83) {"function":"doc_enum_read"}
+  v85:bool = compare.eq(v81,v84)
+  v86:u64 = const() {"value":79232}
+  v87:u64 = const() {"value":8}
+  v88:u64 = call(start_system,v86,v87) {"function":"doc_enum_read"}
+  v89:u64 = const() {"value":80448}
+  v90:u64 = const() {"value":8}
+  v91:u64 = call(start_system,v89,v90) {"function":"doc_enum_read"}
+  v92:bool = compare.eq(v88,v91)
+  v93:u64 = const() {"value":79240}
+  v94:u64 = const() {"value":8}
+  v95:u64 = call(start_system,v93,v94) {"function":"doc_enum_read"}
+  v96:u64 = const() {"value":80544}
+  v97:u64 = const() {"value":8}
+  v98:u64 = call(start_system,v96,v97) {"function":"doc_enum_read"}
+  v99:bool = compare.eq(v95,v98)
+  v100:u64 = const() {"value":79248}
+  v101:u64 = const() {"value":8}
+  v102:u64 = call(start_system,v100,v101) {"function":"doc_enum_read"}
+  v103:u64 = const() {"value":80480}
+  v104:u64 = const() {"value":8}
+  v105:u64 = call(start_system,v103,v104) {"function":"doc_enum_read"}
+  v106:bool = compare.eq(v102,v105)
+  v107:u64 = const() {"value":79256}
+  v108:u64 = const() {"value":8}
+  v109:u64 = call(start_system,v107,v108) {"function":"doc_enum_read"}
+  v110:u64 = const() {"value":80592}
+  v111:u64 = const() {"value":8}
+  v112:u64 = call(start_system,v110,v111) {"function":"doc_enum_read"}
+  v113:bool = compare.eq(v109,v112)
+  v114:bool = bool.and(v8,v15)
+  v115:bool = bool.and(v114,v22)
+  v116:bool = bool.and(v115,v29)
+  v117:bool = bool.and(v116,v36)
+  v118:bool = bool.and(v117,v43)
+  v119:bool = bool.and(v118,v50)
+  v120:bool = bool.and(v119,v57)
+  v121:bool = bool.and(v120,v64)
+  v122:bool = bool.and(v121,v71)
+  v123:bool = bool.and(v122,v78)
+  v124:bool = bool.and(v123,v85)
+  v125:bool = bool.and(v124,v92)
+  v126:bool = bool.and(v125,v99)
+  v127:bool = bool.and(v126,v106)
+  v128:bool = bool.and(v127,v113)
+  v129:u64 = const() {"value":1}
+  v130:bool = call(start_owner,start_system,v129) {"function":"doc_equal"}
+  v131:u64 = const() {"value":79136}
+  v132:u64 = const() {"value":8}
+  v133:u64 = call(start_system,v131,v132) {"function":"doc_enum_read"}
+  v134:u64 = const() {"value":4294967295}
+  v135:u64 = bit.and(v133,v134)
+  v136:u64 = const() {"value":0}
+  v137:u64 = const() {"value":8}
+  v138:u64 = call(start_owner,v136,v137) {"function":"doc_enum_read"}
+  v139:u64 = const() {"value":217}
+  v140:bool = compare.eq(v138,v139)
+  v141:u64 = const() {"value":217}
+  v142:bool = compare.eq(v135,v141)
+  v143:bool = call(start_owner) {"function":"doc_enum_request_same"}
+  v144:bool = bool.and(v1,v128)
+  v145:bool = bool.and(v144,v130)
+  v146:bool = bool.and(v145,v140)
+  v147:bool = bool.and(v146,v142)
+  v148:bool = bool.and(v147,v143)
+  ret(v148)
+end
+fn doc_original(start_owner:mutbuf,start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf)
+  v0:u64 = call(start_owner) {"function":"doc_enum_lookup"}
+  v1:u64 = const() {"value":18840}
+  v2:u64 = const() {"value":8}
+  v3:u64 = call(start_owner,v1,v2) {"function":"doc_enum_read"}
+  v4:bool = compare.eq(v0,v3)
+  branch v4 index(start_owner,start_system,v0) bad()
+block index(index_owner:mutbuf,index_system:mutbuf,index_index:u64)
+  v5:u64 = const() {"value":8}
+  v6:bool = compare.lt(index_index,v5)
+  branch v6 valid(index_owner,index_system,index_index) absent(index_owner)
+block valid(valid_owner:mutbuf,valid_system:mutbuf,valid_index:u64)
+  v7:u64 = const() {"value":48}
+  v8:u64 = int.mul.wrap(valid_index,v7)
+  v9:u64 = const() {"value":82880}
+  v10:u64 = int.add.wrap(v8,v9)
+  v11:u64 = const() {"value":18848}
+  v12:u64 = const() {"value":8}
+  v13:u64 = call(valid_owner,v11,v12) {"function":"doc_enum_read"}
+  v14:u64 = const() {"value":8}
+  v15:u64 = call(valid_system,v10,v14) {"function":"doc_enum_read"}
+  v16:bool = compare.eq(v13,v15)
+  v17:u64 = const() {"value":18824}
+  v18:u64 = const() {"value":8}
+  v19:u64 = call(valid_owner,v17,v18) {"function":"doc_enum_read"}
+  v20:u64 = const() {"value":16}
+  v21:u64 = int.add.wrap(v10,v20)
+  v22:u64 = const() {"value":8}
+  v23:u64 = call(valid_system,v21,v22) {"function":"doc_enum_read"}
+  v24:bool = compare.eq(v19,v23)
+  v25:bool = bool.and(v16,v24)
+  ret(v25)
+block absent(absent_owner:mutbuf)
+  v26:u64 = const() {"value":18848}
+  v27:u64 = const() {"value":8}
+  v28:u64 = call(absent_owner,v26,v27) {"function":"doc_enum_read"}
+  v29:u64 = const() {"value":0}
+  v30:bool = compare.eq(v28,v29)
+  v31:u64 = const() {"value":18824}
+  v32:u64 = const() {"value":8}
+  v33:u64 = call(absent_owner,v31,v32) {"function":"doc_enum_read"}
+  v34:u64 = const() {"value":0}
+  v35:bool = compare.eq(v33,v34)
+  v36:bool = bool.and(v30,v35)
+  ret(v36)
+block bad()
+  v37:bool = const() {"value":false}
+  ret(v37)
+end
+fn doc_fatal(start_system:mutbuf,start_reason:u64,start_status:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_system:mutbuf,start_reason:u64,start_status:u64)
+  whole_fatal_at:u64 = const() {"value":80656}
+  whole_fatal_phase:u64 = const() {"value":3}
+  whole_fatal_store:u32 = call(start_system,whole_fatal_at,whole_fatal_phase) {"function":"doc_enum_write"}
+  v0:u64 = const() {"value":5}
+  v1:u64 = const() {"value":18446744073709551611}
+  v2:u64 = const() {"value":80336}
+  v3:u32 = call(start_system,v2,v0) {"function":"doc_enum_write"}
+  v4:u64 = const() {"value":80384}
+  v5:u32 = call(start_system,v4,v1) {"function":"doc_enum_write"}
+  v6:u64 = const() {"value":80392}
+  v7:u32 = call(start_system,v6,start_reason) {"function":"doc_enum_write"}
+  v8:u64 = const() {"value":80408}
+  v9:u32 = call(start_system,v8,start_status) {"function":"doc_enum_write"}
+  v10:u64 = const() {"value":3}
+  ret(v10)
+end
+fn doc_replay(start_owner:mutbuf,start_system:mutbuf,start_fault:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf,start_fault:u64)
+  v0:u64 = const() {"value":80352}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":18864}
+  v4:u32 = call(start_owner,v3,v2) {"function":"doc_enum_write"}
+  v5:u64 = const() {"value":18872}
+  v6:u32 = call(start_owner,v5,start_fault) {"function":"doc_enum_write"}
+  v7:u64 = const() {"value":80416}
+  v8:u32 = call(start_system,v7,start_fault) {"function":"doc_enum_write"}
+  v9:u64 = const() {"value":3}
+  v10:u64 = const() {"value":80336}
+  v11:u32 = call(start_system,v10,v9) {"function":"doc_enum_write"}
+  v12:u64 = const() {"value":2}
+  ret(v12)
+end
+fn doc_publish(start_raw:mutbuf,start_system:mutbuf,start_result:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_result:u64)
+  v0:u64 = const() {"value":2}
+  v1:u64 = const() {"value":80336}
+  v2:u32 = call(start_system,v1,v0) {"function":"doc_enum_write"}
+  v3:u64 = const() {"value":80384}
+  v4:u32 = call(start_system,v3,start_result) {"function":"doc_enum_write"}
+  v5:u64 = const() {"value":1}
+  v6:u64 = const() {"value":79264}
+  v7:u32 = call(start_system,v6,v5) {"function":"doc_enum_write"}
+  v8:u64 = const() {"value":79272}
+  v9:u32 = call(start_system,v8,start_result) {"function":"doc_enum_write"}
+  v10:usize = const() {"value":79264}
+  v11:usize = const() {"value":16}
+  v12:readbuf = borrow.read_range(start_system,v10,v11)
+  v13:usize = const() {"value":79136}
+  v14:usize = const() {"value":128}
+  v15:mutbuf = borrow.mut_range(start_system,v13,v14)
+  v16:u32 = call(v12,v15,start_raw) {"function":"doc_adapter"}
+  _ = loan.end(v15)
+  _ = loan.end(v12)
+  v17:u64 = int.cast(v16) {"mode":"wrap"}
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.eq(v17,v18)
+  v20:u64 = int.cast(v16) {"mode":"wrap"}
+  branch v19 done(start_system) fatal(start_system,v20)
+block done(done_system:mutbuf)
+  whole_done_at:u64 = const() {"value":80656}
+  whole_done_phase:u64 = const() {"value":2}
+  whole_done_store:u32 = call(done_system,whole_done_at,whole_done_phase) {"function":"doc_enum_write"}
+  whole_result_from:u64 = const() {"value":80384}
+  whole_word:u64 = const() {"value":8}
+  whole_result:u64 = call(done_system,whole_result_from,whole_word) {"function":"doc_enum_read"}
+  whole_result_at:u64 = const() {"value":80728}
+  whole_result_store:u32 = call(done_system,whole_result_at,whole_result) {"function":"doc_enum_write"}
+  v21:u64 = const() {"value":4}
+  v22:u64 = const() {"value":80336}
+  v23:u32 = call(done_system,v22,v21) {"function":"doc_enum_write"}
+  v24:u64 = const() {"value":0}
+  ret(v24)
+block fatal(fatal_system:mutbuf,fatal_status:u64)
+  v25:u64 = const() {"value":7}
+  v26:u64 = call(fatal_system,v25,fatal_status) {"function":"doc_fatal"}
+  ret(v26)
+end
+fn doc_transfer(start_system:mutbuf,start_address:u64,start_count:u64,start_partial:bool) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_system:mutbuf,start_address:u64,start_count:u64,start_partial:bool)
+  v0:u64 = const() {"value":3544386032320727880}
+  v1:u64 = const() {"value":1}
+  v2:u64 = const() {"value":1}
+  v3:u64 = const() {"value":0}
+  v4:u64 = const() {"value":0}
+  v5:u64 = const() {"value":0}
+  v6:u64 = const() {"value":79448}
+  v7:u32 = call(start_system,v6,v0) {"function":"doc_enum_write"}
+  v8:u64 = const() {"value":79456}
+  v9:u32 = call(start_system,v8,v1) {"function":"doc_enum_write"}
+  v10:u64 = const() {"value":79464}
+  v11:u32 = call(start_system,v10,v2) {"function":"doc_enum_write"}
+  v12:u64 = const() {"value":79472}
+  v13:u32 = call(start_system,v12,start_address) {"function":"doc_enum_write"}
+  v14:u64 = const() {"value":79480}
+  v15:u32 = call(start_system,v14,start_count) {"function":"doc_enum_write"}
+  v16:u64 = const() {"value":79488}
+  v17:u32 = call(start_system,v16,v3) {"function":"doc_enum_write"}
+  v18:u64 = const() {"value":79496}
+  v19:u32 = call(start_system,v18,v4) {"function":"doc_enum_write"}
+  v20:u64 = const() {"value":79504}
+  v21:u32 = call(start_system,v20,v5) {"function":"doc_enum_write"}
+  v22:usize = const() {"value":79448}
+  v23:usize = const() {"value":64}
+  v24:readbuf = borrow.read_range(start_system,v22,v23)
+  v25:usize = const() {"value":0}
+  v26:usize = const() {"value":65600}
+  v27:readbuf = borrow.read_range(start_system,v25,v26)
+  v28:usize = const() {"value":79512}
+  v29:usize = const() {"value":192}
+  v30:mutbuf = borrow.mut_range(start_system,v28,v29)
+  v31:u64 = call(v24,v27,v30) {"function":"native_disk_init_usercopy_plan"}
+  _ = loan.end(v30)
+  _ = loan.end(v27)
+  _ = loan.end(v24)
+  v32:u64 = const() {"value":80408}
+  v33:u32 = call(start_system,v32,v31) {"function":"doc_enum_write"}
+  v34:u64 = const() {"value":0}
+  v35:bool = compare.eq(v31,v34)
+  branch v35 prefix(start_system,start_count,start_partial) planner_error(start_system,v31)
+block planner_error(planner_error_system:mutbuf,planner_error_status:u64)
+  v36:u64 = const() {"value":18446744073709551602}
+  v37:bool = compare.eq(planner_error_status,v36)
+  branch v37 fault() planner_fatal(planner_error_system,planner_error_status)
+block planner_fatal(planner_fatal_system:mutbuf,planner_fatal_status:u64)
+  v38:u64 = const() {"value":3}
+  v39:u64 = call(planner_fatal_system,v38,planner_fatal_status) {"function":"doc_fatal"}
+  ret(v39)
+block prefix(prefix_system:mutbuf,prefix_count:u64,prefix_partial:bool)
+  v40:u64 = const() {"value":79552}
+  v41:u64 = const() {"value":8}
+  v42:u64 = call(prefix_system,v40,v41) {"function":"doc_enum_read"}
+  v43:bool = compare.le(v42,prefix_count)
+  branch v43 admitted(prefix_system,prefix_count,prefix_partial,v42) bad_count(prefix_system,v42)
+block admitted(admitted_system:mutbuf,admitted_count:u64,admitted_partial:bool,admitted_prefix:u64)
+  v44:bool = compare.eq(admitted_prefix,admitted_count)
+  v45:bool = bool.or(v44,admitted_partial)
+  branch v45 nonzero(admitted_system,admitted_count,admitted_prefix) fault()
+block nonzero(nonzero_system:mutbuf,nonzero_count:u64,nonzero_prefix:u64)
+  v46:u64 = const() {"value":0}
+  v47:bool = compare.gt(nonzero_prefix,v46)
+  branch v47 terminal(nonzero_system,nonzero_count,nonzero_prefix) fault()
+block terminal(terminal_system:mutbuf,terminal_count:u64,terminal_prefix:u64)
+  v48:usize = const() {"value":79512}
+  v49:usize = const() {"value":192}
+  v50:readbuf = borrow.read_range(terminal_system,v48,v49)
+  v51:usize = const() {"value":0}
+  v52:usize = const() {"value":65600}
+  v53:readbuf = borrow.read_range(terminal_system,v51,v52)
+  v54:usize = const() {"value":66016}
+  v55:usize = const() {"value":4096}
+  v56:mutbuf = borrow.mut_range(terminal_system,v54,v55)
+  v57:u64 = call(v50,v53,v56) {"function":"native_disk_init_usercopy"}
+  _ = loan.end(v56)
+  _ = loan.end(v53)
+  _ = loan.end(v50)
+  v58:u64 = const() {"value":80408}
+  v59:u32 = call(terminal_system,v58,v57) {"function":"doc_enum_write"}
+  v60:u64 = const() {"value":4096}
+  v61:bool = compare.le(v57,v60)
+  branch v61 copied(terminal_system,terminal_count,terminal_prefix,v57) terminal_fatal(terminal_system,v57)
+block terminal_fatal(terminal_fatal_system:mutbuf,terminal_fatal_copied:u64)
+  v62:u64 = const() {"value":4}
+  v63:u64 = call(terminal_fatal_system,v62,terminal_fatal_copied) {"function":"doc_fatal"}
+  ret(v63)
+block copied(copied_system:mutbuf,copied_count:u64,copied_prefix:u64,copied_copied:u64)
+  v64:bool = compare.eq(copied_copied,copied_prefix)
+  branch v64 complete(copied_count,copied_copied) bad_count(copied_system,copied_copied)
+block complete(complete_count:u64,complete_copied:u64)
+  v65:bool = compare.eq(complete_copied,complete_count)
+  branch v65 good() fault()
+block bad_count(bad_count_system:mutbuf,bad_count_status:u64)
+  v66:u64 = const() {"value":5}
+  v67:u64 = call(bad_count_system,v66,bad_count_status) {"function":"doc_fatal"}
+  ret(v67)
+block good()
+  v68:u64 = const() {"value":0}
+  ret(v68)
+block fault()
+  v69:u64 = const() {"value":1}
+  ret(v69)
+end
+fn doc_pack(start_owner:mutbuf,start_system:mutbuf,start_descriptor:u64) -> (bool) effects(read,write,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf,start_descriptor:u64)
+  v0:u64 = const() {"value":8}
+  v1:u64 = int.add.wrap(start_descriptor,v0)
+  v2:u64 = const() {"value":8}
+  v3:u64 = call(start_system,v1,v2) {"function":"doc_enum_read"}
+  v4:u64 = const() {"value":16}
+  v5:u64 = int.add.wrap(start_descriptor,v4)
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(start_system,v5,v6) {"function":"doc_enum_read"}
+  v8:u64 = const() {"value":24}
+  v9:u64 = int.add.wrap(start_descriptor,v8)
+  v10:u64 = const() {"value":8}
+  v11:u64 = call(start_system,v9,v10) {"function":"doc_enum_read"}
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.gt(v3,v12)
+  v14:u64 = const() {"value":255}
+  v15:bool = compare.le(v3,v14)
+  v16:u64 = const() {"value":1}
+  v17:bool = compare.le(v7,v16)
+  v18:bool = bool.and(v13,v15)
+  v19:bool = bool.and(v18,v17)
+  branch v19 kind(start_owner,start_system,v3,v7,v11) bad()
+block kind(kind_owner:mutbuf,kind_system:mutbuf,kind_length:u64,kind_kind:u64,kind_value:u64)
+  v20:u64 = const() {"value":0}
+  v21:bool = compare.eq(kind_kind,v20)
+  v22:u64 = const() {"value":8}
+  v23:bool = compare.le(kind_length,v22)
+  v24:u64 = const() {"value":4096}
+  v25:u64 = int.sub.wrap(v24,kind_length)
+  v26:bool = compare.le(kind_value,v25)
+  v27:bool = select(v21,v23,v26)
+  v28:u64 = const() {"value":0}
+  branch v27 loop(kind_owner,kind_system,kind_length,kind_kind,kind_value,v28) bad()
+block loop(loop_owner:mutbuf,loop_system:mutbuf,loop_length:u64,loop_kind:u64,loop_value:u64,loop_index:u64)
+  v29:bool = compare.lt(loop_index,loop_length)
+  branch v29 source(loop_owner,loop_system,loop_length,loop_kind,loop_value,loop_index) good()
+block source(source_owner:mutbuf,source_system:mutbuf,source_length:u64,source_kind:u64,source_value:u64,source_index:u64)
+  v30:u64 = const() {"value":0}
+  v31:bool = compare.eq(source_kind,v30)
+  branch v31 inline(source_owner,source_system,source_length,source_kind,source_value,source_index) stage(source_owner,source_system,source_length,source_kind,source_value,source_index)
+block inline(inline_owner:mutbuf,inline_system:mutbuf,inline_length:u64,inline_kind:u64,inline_value:u64,inline_index:u64)
+  v32:u64 = const() {"value":8}
+  v33:u64 = int.mul.wrap(inline_index,v32)
+  v34:u64 = int.shr.checked(inline_value,v33)
+  v35:u8 = int.cast(v34) {"mode":"wrap"}
+  jump store(inline_owner,inline_system,inline_length,inline_kind,inline_value,inline_index,v35)
+block stage(stage_owner:mutbuf,stage_system:mutbuf,stage_length:u64,stage_kind:u64,stage_value:u64,stage_index:u64)
+  v36:u64 = const() {"value":19200}
+  v37:u64 = int.add.wrap(stage_value,v36)
+  v38:u64 = int.add.wrap(v37,stage_index)
+  v39:usize = int.cast(v38) {"mode":"wrap"}
+  v40:u8 = buffer.load(stage_owner,v39)
+  jump store(stage_owner,stage_system,stage_length,stage_kind,stage_value,stage_index,v40)
+block store(store_owner:mutbuf,store_system:mutbuf,store_length:u64,store_kind:u64,store_value:u64,store_index:u64,store_byte:u8)
+  v41:u64 = const() {"value":66016}
+  v42:u64 = int.add.wrap(store_index,v41)
+  v43:usize = int.cast(v42) {"mode":"wrap"}
+  _ = buffer.store(store_system,v43,store_byte)
+  v44:u64 = const() {"value":1}
+  v45:u64 = int.add.wrap(store_index,v44)
+  jump loop(store_owner,store_system,store_length,store_kind,store_value,v45)
+block good()
+  v46:bool = const() {"value":true}
+  ret(v46)
+block bad()
+  v47:bool = const() {"value":false}
+  ret(v47)
+end
+fn doc_run(start_owner:mutbuf,start_system:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf)
+  v0:u64 = const() {"value":2}
+  v1:u64 = const() {"value":80336}
+  v2:u32 = call(start_system,v1,v0) {"function":"doc_enum_write"}
+  jump record(start_owner,start_system)
+block record(record_owner:mutbuf,record_system:mutbuf)
+  v3:u64 = const() {"value":80360}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(record_system,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":18928}
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(record_owner,v6,v7) {"function":"doc_enum_read"}
+  v9:bool = compare.lt(v5,v8)
+  branch v9 plan_request(record_owner,record_system,v5) all_done(record_owner,record_system)
+block plan_request(plan_request_owner:mutbuf,plan_request_system:mutbuf,plan_request_index:u64)
+  v10:u64 = const() {"value":80368}
+  v11:u32 = call(plan_request_system,v10,plan_request_index) {"function":"doc_enum_write"}
+  v12:u64 = const() {"value":80352}
+  v13:u64 = const() {"value":8}
+  v14:u64 = call(plan_request_system,v12,v13) {"function":"doc_enum_read"}
+  v15:u64 = const() {"value":80424}
+  v16:u32 = call(plan_request_system,v15,v14) {"function":"doc_enum_write"}
+  v17:u64 = const() {"value":0}
+  v18:u64 = const() {"value":80400}
+  v19:u32 = call(plan_request_system,v18,v17) {"function":"doc_enum_write"}
+  v20:u64 = const() {"value":18816}
+  v21:u64 = const() {"value":8}
+  v22:u64 = call(plan_request_owner,v20,v21) {"function":"doc_enum_read"}
+  v23:u64 = const() {"value":18928}
+  v24:u64 = const() {"value":8}
+  v25:u64 = call(plan_request_owner,v23,v24) {"function":"doc_enum_read"}
+  v26:u64 = const() {"value":18936}
+  v27:u64 = const() {"value":8}
+  v28:u64 = call(plan_request_owner,v26,v27) {"function":"doc_enum_read"}
+  v29:u64 = const() {"value":32}
+  v30:u64 = const() {"value":8}
+  v31:u64 = call(plan_request_owner,v29,v30) {"function":"doc_enum_read"}
+  v32:u64 = const() {"value":80688}
+  v33:u64 = const() {"value":8}
+  v34:u64 = call(plan_request_system,v32,v33) {"function":"doc_enum_read"}
+  v35:u64 = const() {"value":80696}
+  v36:u64 = const() {"value":8}
+  v37:u64 = call(plan_request_system,v35,v36) {"function":"doc_enum_read"}
+  v38:u64 = const() {"value":80672}
+  v39:u64 = const() {"value":8}
+  v40:u64 = call(plan_request_system,v38,v39) {"function":"doc_enum_read"}
+  v41:u64 = const() {"value":0}
+  v42:bool = compare.gt(v40,v41)
+  v43:u64 = const() {"value":1}
+  v44:u64 = const() {"value":0}
+  v45:u64 = select(v42,v43,v44)
+  v46:u64 = const() {"value":80000}
+  v47:u32 = call(plan_request_system,v46,plan_request_index) {"function":"doc_enum_write"}
+  v48:u64 = const() {"value":80008}
+  v49:u32 = call(plan_request_system,v48,v22) {"function":"doc_enum_write"}
+  v50:u64 = const() {"value":80016}
+  v51:u32 = call(plan_request_system,v50,v25) {"function":"doc_enum_write"}
+  v52:u64 = const() {"value":80024}
+  v53:u32 = call(plan_request_system,v52,v28) {"function":"doc_enum_write"}
+  v54:u64 = const() {"value":80032}
+  v55:u32 = call(plan_request_system,v54,v31) {"function":"doc_enum_write"}
+  v56:u64 = const() {"value":80040}
+  v57:u32 = call(plan_request_system,v56,v34) {"function":"doc_enum_write"}
+  v58:u64 = const() {"value":80048}
+  v59:u32 = call(plan_request_system,v58,v37) {"function":"doc_enum_write"}
+  v60:u64 = const() {"value":80056}
+  v61:u32 = call(plan_request_system,v60,v45) {"function":"doc_enum_write"}
+  v62:usize = const() {"value":19200}
+  v63:usize = const() {"value":4096}
+  v64:readbuf = borrow.read_range(plan_request_owner,v62,v63)
+  v65:usize = const() {"value":1072000}
+  v66:usize = const() {"value":264192}
+  v67:readbuf = borrow.read_range(plan_request_owner,v65,v66)
+  v68:usize = const() {"value":80000}
+  v69:usize = const() {"value":320}
+  v70:mutbuf = borrow.mut_range(plan_request_system,v68,v69)
+  v71:u64 = call(v64,v67,v70) {"function":"native_ext2_dir_owned_field_plan_v2"}
+  _ = loan.end(v70)
+  _ = loan.end(v67)
+  _ = loan.end(v64)
+  v72:u64 = const() {"value":80408}
+  v73:u32 = call(plan_request_system,v72,v71) {"function":"doc_enum_write"}
+  v74:u64 = const() {"value":0}
+  v75:bool = compare.eq(v71,v74)
+  branch v75 field_plan(plan_request_owner,plan_request_system) plan_error(plan_request_owner,plan_request_system,v71)
+block plan_error(plan_error_owner:mutbuf,plan_error_system:mutbuf,plan_error_status:u64)
+  v76:u64 = const() {"value":18446744073709551602}
+  v77:bool = compare.eq(plan_error_status,v76)
+  branch v77 fault(plan_error_owner,plan_error_system) plan_fatal(plan_error_system,plan_error_status)
+block plan_fatal(plan_fatal_system:mutbuf,plan_fatal_status:u64)
+  v78:u64 = const() {"value":2}
+  v79:u64 = call(plan_fatal_system,v78,plan_fatal_status) {"function":"doc_fatal"}
+  ret(v79)
+block field_plan(field_plan_owner:mutbuf,field_plan_system:mutbuf)
+  v80:u64 = const() {"value":80064}
+  v81:u64 = const() {"value":8}
+  v82:u64 = call(field_plan_system,v80,v81) {"function":"doc_enum_read"}
+  v83:u64 = const() {"value":80072}
+  v84:u64 = const() {"value":8}
+  v85:u64 = call(field_plan_system,v83,v84) {"function":"doc_enum_read"}
+  v86:u64 = const() {"value":80120}
+  v87:u64 = const() {"value":8}
+  v88:u64 = call(field_plan_system,v86,v87) {"function":"doc_enum_read"}
+  v89:u64 = const() {"value":3616465595166509380}
+  v90:bool = compare.eq(v88,v89)
+  v91:u64 = const() {"value":80352}
+  v92:u64 = const() {"value":8}
+  v93:u64 = call(field_plan_system,v91,v92) {"function":"doc_enum_read"}
+  v94:bool = compare.eq(v82,v93)
+  v95:u64 = const() {"value":24}
+  v96:bool = compare.ge(v85,v95)
+  v97:u64 = const() {"value":280}
+  v98:bool = compare.le(v85,v97)
+  v99:u64 = const() {"value":7}
+  v100:u64 = bit.and(v85,v99)
+  v101:u64 = const() {"value":0}
+  v102:bool = compare.eq(v100,v101)
+  v103:u64 = int.add.wrap(v82,v85)
+  v104:u64 = const() {"value":18816}
+  v105:u64 = const() {"value":8}
+  v106:u64 = call(field_plan_owner,v104,v105) {"function":"doc_enum_read"}
+  v107:bool = compare.le(v103,v106)
+  v108:bool = bool.and(v90,v94)
+  v109:bool = bool.and(v108,v96)
+  v110:bool = bool.and(v109,v98)
+  v111:bool = bool.and(v110,v102)
+  v112:bool = bool.and(v111,v107)
+  v113:u64 = const() {"value":0}
+  v114:u64 = const() {"value":18446744073709551611}
+  branch v112 field(field_plan_owner,field_plan_system,v113) plan_fatal(field_plan_system,v114)
+block field(field_owner:mutbuf,field_system:mutbuf,field_index:u64)
+  v115:u64 = const() {"value":6}
+  v116:bool = compare.lt(field_index,v115)
+  branch v116 descriptor(field_owner,field_system,field_index) record_done(field_owner,field_system)
+block descriptor(descriptor_owner:mutbuf,descriptor_system:mutbuf,descriptor_index:u64)
+  v117:u64 = const() {"value":80400}
+  v118:u32 = call(descriptor_system,v117,descriptor_index) {"function":"doc_enum_write"}
+  v119:u64 = const() {"value":32}
+  v120:u64 = int.mul.wrap(descriptor_index,v119)
+  v121:u64 = const() {"value":80128}
+  v122:u64 = int.add.wrap(v120,v121)
+  v123:bool = call(descriptor_owner,descriptor_system,v122) {"function":"doc_pack"}
+  v124:u64 = const() {"value":18446744073709551594}
+  branch v123 copy(descriptor_owner,descriptor_system,descriptor_index,v122) plan_fatal(descriptor_system,v124)
+block copy(copy_owner:mutbuf,copy_system:mutbuf,copy_index:u64,copy_descriptor:u64)
+  v125:u64 = const() {"value":8}
+  v126:u64 = call(copy_system,copy_descriptor,v125) {"function":"doc_enum_read"}
+  v127:u64 = const() {"value":8}
+  v128:u64 = int.add.wrap(copy_descriptor,v127)
+  v129:u64 = const() {"value":8}
+  v130:u64 = call(copy_system,v128,v129) {"function":"doc_enum_read"}
+  v131:u64 = const() {"value":5}
+  v132:bool = compare.eq(copy_index,v131)
+  v133:u64 = call(copy_system,v126,v130,v132) {"function":"doc_transfer"}
+  v134:u64 = const() {"value":0}
+  v135:bool = compare.eq(v133,v134)
+  v136:u64 = const() {"value":1}
+  v137:u64 = int.add.wrap(copy_index,v136)
+  branch v135 field(copy_owner,copy_system,v137) copy_error(copy_owner,copy_system,v133)
+block copy_error(copy_error_owner:mutbuf,copy_error_system:mutbuf,copy_error_status:u64)
+  v138:u64 = const() {"value":1}
+  v139:bool = compare.eq(copy_error_status,v138)
+  branch v139 fault(copy_error_owner,copy_error_system) fatal_result(copy_error_status)
+block fatal_result(fatal_result_status:u64)
+  ret(fatal_result_status)
+block record_done(record_done_owner:mutbuf,record_done_system:mutbuf)
+  v140:u64 = const() {"value":80064}
+  v141:u64 = const() {"value":8}
+  v142:u64 = call(record_done_system,v140,v141) {"function":"doc_enum_read"}
+  v143:u64 = const() {"value":80072}
+  v144:u64 = const() {"value":8}
+  v145:u64 = call(record_done_system,v143,v144) {"function":"doc_enum_read"}
+  v146:u64 = int.add.wrap(v142,v145)
+  v147:u64 = const() {"value":80352}
+  v148:u32 = call(record_done_system,v147,v146) {"function":"doc_enum_write"}
+  v149:u64 = const() {"value":80360}
+  v150:u64 = const() {"value":8}
+  v151:u64 = call(record_done_system,v149,v150) {"function":"doc_enum_read"}
+  v152:u64 = const() {"value":1}
+  v153:u64 = int.add.wrap(v151,v152)
+  v154:u64 = const() {"value":80360}
+  v155:u32 = call(record_done_system,v154,v153) {"function":"doc_enum_write"}
+  v156:u64 = const() {"value":80368}
+  v157:u32 = call(record_done_system,v156,v153) {"function":"doc_enum_write"}
+  v158:u64 = const() {"value":80376}
+  v159:u32 = call(record_done_system,v158,v142) {"function":"doc_enum_write"}
+  v160:u64 = const() {"value":6}
+  v161:u64 = const() {"value":80400}
+  v162:u32 = call(record_done_system,v161,v160) {"function":"doc_enum_write"}
+  jump record(record_done_owner,record_done_system)
+block fault(fault_owner:mutbuf,fault_system:mutbuf)
+  v163:u64 = const() {"value":1}
+  v164:u64 = call(fault_owner,fault_system,v163) {"function":"doc_replay"}
+  ret(v164)
+block all_done(all_done_owner:mutbuf,all_done_system:mutbuf)
+  v165:u64 = const() {"value":0}
+  v166:u64 = call(all_done_owner,all_done_system,v165) {"function":"doc_replay"}
+  ret(v166)
+end
+fn doc_pending(start_owner:mutbuf,start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf)
+  v0:u64 = const() {"value":18816}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_owner,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":18928}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_owner,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":80352}
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(start_system,v6,v7) {"function":"doc_enum_read"}
+  v9:u64 = const() {"value":80360}
+  v10:u64 = const() {"value":8}
+  v11:u64 = call(start_system,v9,v10) {"function":"doc_enum_read"}
+  v12:u64 = const() {"value":80416}
+  v13:u64 = const() {"value":8}
+  v14:u64 = call(start_system,v12,v13) {"function":"doc_enum_read"}
+  v15:u64 = const() {"value":80376}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(start_system,v15,v16) {"function":"doc_enum_read"}
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.eq(v11,v18)
+  v20:u64 = const() {"value":0}
+  v21:bool = compare.eq(v8,v20)
+  v22:u64 = const() {"value":0}
+  v23:bool = compare.eq(v17,v22)
+  v24:bool = bool.and(v21,v23)
+  v25:u64 = const() {"value":0}
+  v26:bool = compare.gt(v8,v25)
+  v27:bool = compare.lt(v17,v8)
+  v28:u64 = int.sub.wrap(v8,v17)
+  v29:u64 = const() {"value":24}
+  v30:bool = compare.ge(v28,v29)
+  v31:u64 = int.sub.wrap(v8,v17)
+  v32:u64 = const() {"value":280}
+  v33:bool = compare.le(v31,v32)
+  v34:bool = bool.and(v26,v27)
+  v35:bool = bool.and(v34,v30)
+  v36:bool = bool.and(v35,v33)
+  v37:bool = select(v19,v24,v36)
+  v38:bool = compare.eq(v8,v2)
+  v39:bool = compare.eq(v11,v5)
+  v40:u64 = const() {"value":80400}
+  v41:u64 = const() {"value":8}
+  v42:u64 = call(start_system,v40,v41) {"function":"doc_enum_read"}
+  v43:u64 = const() {"value":6}
+  v44:bool = compare.eq(v42,v43)
+  v45:u64 = const() {"value":80424}
+  v46:u64 = const() {"value":8}
+  v47:u64 = call(start_system,v45,v46) {"function":"doc_enum_read"}
+  v48:bool = compare.eq(v47,v17)
+  v49:bool = bool.and(v38,v39)
+  v50:bool = bool.and(v49,v44)
+  v51:bool = bool.and(v50,v48)
+  v52:bool = compare.lt(v8,v2)
+  v53:bool = compare.lt(v11,v5)
+  v54:u64 = const() {"value":80400}
+  v55:u64 = const() {"value":8}
+  v56:u64 = call(start_system,v54,v55) {"function":"doc_enum_read"}
+  v57:u64 = const() {"value":5}
+  v58:bool = compare.le(v56,v57)
+  v59:u64 = const() {"value":80424}
+  v60:u64 = const() {"value":8}
+  v61:u64 = call(start_system,v59,v60) {"function":"doc_enum_read"}
+  v62:bool = compare.eq(v61,v8)
+  v63:bool = bool.and(v52,v53)
+  v64:bool = bool.and(v63,v58)
+  v65:bool = bool.and(v64,v62)
+  v66:u64 = const() {"value":0}
+  v67:bool = compare.gt(v2,v66)
+  v68:u64 = const() {"value":4096}
+  v69:bool = compare.le(v2,v68)
+  v70:u64 = const() {"value":1}
+  v71:bool = compare.ge(v5,v70)
+  v72:u64 = const() {"value":64}
+  v73:bool = compare.le(v5,v72)
+  v74:bool = compare.le(v8,v2)
+  v75:bool = compare.le(v11,v5)
+  v76:u64 = const() {"value":80368}
+  v77:u64 = const() {"value":8}
+  v78:u64 = call(start_system,v76,v77) {"function":"doc_enum_read"}
+  v79:bool = compare.eq(v78,v11)
+  v80:u64 = const() {"value":1}
+  v81:bool = compare.le(v14,v80)
+  v82:u64 = const() {"value":7}
+  v83:u64 = bit.and(v8,v82)
+  v84:u64 = const() {"value":0}
+  v85:bool = compare.eq(v83,v84)
+  v86:u64 = const() {"value":7}
+  v87:u64 = bit.and(v17,v86)
+  v88:u64 = const() {"value":0}
+  v89:bool = compare.eq(v87,v88)
+  v90:u64 = const() {"value":80384}
+  v91:u64 = const() {"value":8}
+  v92:u64 = call(start_system,v90,v91) {"function":"doc_enum_read"}
+  v93:u64 = const() {"value":0}
+  v94:bool = compare.eq(v92,v93)
+  v95:u64 = const() {"value":80392}
+  v96:u64 = const() {"value":8}
+  v97:u64 = call(start_system,v95,v96) {"function":"doc_enum_read"}
+  v98:u64 = const() {"value":0}
+  v99:bool = compare.eq(v97,v98)
+  v100:u64 = const() {"value":0}
+  v101:bool = compare.eq(v14,v100)
+  v102:bool = select(v101,v51,v65)
+  v103:u64 = const() {"value":18864}
+  v104:u64 = const() {"value":8}
+  v105:u64 = call(start_owner,v103,v104) {"function":"doc_enum_read"}
+  v106:bool = compare.eq(v105,v8)
+  v107:u64 = const() {"value":18872}
+  v108:u64 = const() {"value":8}
+  v109:u64 = call(start_owner,v107,v108) {"function":"doc_enum_read"}
+  v110:bool = compare.eq(v109,v14)
+  v111:bool = bool.and(v67,v69)
+  v112:bool = bool.and(v111,v71)
+  v113:bool = bool.and(v112,v73)
+  v114:bool = bool.and(v113,v74)
+  v115:bool = bool.and(v114,v75)
+  v116:bool = bool.and(v115,v79)
+  v117:bool = bool.and(v116,v81)
+  v118:bool = bool.and(v117,v85)
+  v119:bool = bool.and(v118,v89)
+  v120:bool = bool.and(v119,v94)
+  v121:bool = bool.and(v120,v99)
+  v122:bool = bool.and(v121,v37)
+  v123:bool = bool.and(v122,v102)
+  v124:bool = bool.and(v123,v106)
+  v125:bool = bool.and(v124,v110)
+  ret(v125)
+end
+fn doc_prefix(start_owner:mutbuf,start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf)
+  v0:u64 = const() {"value":0}
+  v1:u64 = const() {"value":0}
+  jump loop(start_owner,start_system,v0,v1)
+block loop(loop_owner:mutbuf,loop_system:mutbuf,loop_index:u64,loop_position:u64)
+  v2:u64 = const() {"value":80360}
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(loop_system,v2,v3) {"function":"doc_enum_read"}
+  v5:bool = compare.lt(loop_index,v4)
+  branch v5 extent(loop_owner,loop_system,loop_index,loop_position) done(loop_system,loop_position)
+block extent(extent_owner:mutbuf,extent_system:mutbuf,extent_index:u64,extent_position:u64)
+  v6:u64 = const() {"value":24}
+  v7:u64 = int.add.wrap(extent_position,v6)
+  v8:u64 = const() {"value":80352}
+  v9:u64 = const() {"value":8}
+  v10:u64 = call(extent_system,v8,v9) {"function":"doc_enum_read"}
+  v11:bool = compare.le(v7,v10)
+  branch v11 record(extent_owner,extent_system,extent_index,extent_position) bad()
+block record(record_owner:mutbuf,record_system:mutbuf,record_index:u64,record_position:u64)
+  v12:u64 = const() {"value":19216}
+  v13:u64 = int.add.wrap(record_position,v12)
+  v14:u64 = const() {"value":2}
+  v15:u64 = call(record_owner,v13,v14) {"function":"doc_enum_read"}
+  v16:u64 = const() {"value":1}
+  v17:u64 = int.add.wrap(record_index,v16)
+  v18:u64 = const() {"value":80360}
+  v19:u64 = const() {"value":8}
+  v20:u64 = call(record_system,v18,v19) {"function":"doc_enum_read"}
+  v21:bool = compare.eq(v17,v20)
+  v22:u64 = const() {"value":24}
+  v23:bool = compare.ge(v15,v22)
+  v24:u64 = const() {"value":280}
+  v25:bool = compare.le(v15,v24)
+  v26:u64 = const() {"value":7}
+  v27:u64 = bit.and(v15,v26)
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.eq(v27,v28)
+  v30:u64 = int.add.wrap(record_position,v15)
+  v31:u64 = const() {"value":80352}
+  v32:u64 = const() {"value":8}
+  v33:u64 = call(record_system,v31,v32) {"function":"doc_enum_read"}
+  v34:bool = compare.le(v30,v33)
+  v35:bool = bool.not(v21)
+  v36:u64 = const() {"value":80376}
+  v37:u64 = const() {"value":8}
+  v38:u64 = call(record_system,v36,v37) {"function":"doc_enum_read"}
+  v39:bool = compare.eq(record_position,v38)
+  v40:bool = bool.or(v35,v39)
+  v41:bool = bool.and(v23,v25)
+  v42:bool = bool.and(v41,v29)
+  v43:bool = bool.and(v42,v34)
+  v44:bool = bool.and(v43,v40)
+  v45:u64 = const() {"value":1}
+  v46:u64 = int.add.wrap(record_index,v45)
+  v47:u64 = int.add.wrap(record_position,v15)
+  branch v44 loop(record_owner,record_system,v46,v47) bad()
+block done(done_system:mutbuf,done_position:u64)
+  v48:u64 = const() {"value":80352}
+  v49:u64 = const() {"value":8}
+  v50:u64 = call(done_system,v48,v49) {"function":"doc_enum_read"}
+  v51:bool = compare.eq(done_position,v50)
+  ret(v51)
+block bad()
+  v52:bool = const() {"value":false}
+  ret(v52)
+end
+fn doc_finish(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:bool = call(start_owner,start_system) {"function":"doc_pending"}
+  branch v0 commit(start_raw,start_system,start_owner) fatal(start_system)
+block commit(commit_raw:mutbuf,commit_system:mutbuf,commit_owner:mutbuf)
+  v1:u64 = const() {"value":80352}
+  v2:u64 = const() {"value":8}
+  v3:u64 = call(commit_system,v1,v2) {"function":"doc_enum_read"}
+  v4:u64 = const() {"value":0}
+  v5:bool = compare.gt(v3,v4)
+  v6:u64 = const() {"value":18446744073709551602}
+  v7:u64 = select(v5,v3,v6)
+  v8:u64 = const() {"value":18446744073709551594}
+  v9:u64 = select(v5,v3,v8)
+  v10:u64 = const() {"value":18912}
+  v11:u64 = const() {"value":8}
+  v12:u64 = call(commit_owner,v10,v11) {"function":"doc_enum_read"}
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.eq(v12,v13)
+  v15:u64 = const() {"value":18904}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(commit_owner,v15,v16) {"function":"doc_enum_read"}
+  v18:bool = compare.eq(v17,v7)
+  v19:u64 = const() {"value":18888}
+  v20:u64 = const() {"value":8}
+  v21:u64 = call(commit_owner,v19,v20) {"function":"doc_enum_read"}
+  v22:bool = compare.eq(v21,v9)
+  v23:u64 = const() {"value":18880}
+  v24:u64 = const() {"value":8}
+  v25:u64 = call(commit_owner,v23,v24) {"function":"doc_enum_read"}
+  v26:u64 = const() {"value":18896}
+  v27:u64 = const() {"value":8}
+  v28:u64 = call(commit_owner,v26,v27) {"function":"doc_enum_read"}
+  v29:bool = compare.eq(v25,v28)
+  v30:u64 = const() {"value":18944}
+  v31:u64 = const() {"value":8}
+  v32:u64 = call(commit_owner,v30,v31) {"function":"doc_enum_read"}
+  v33:u64 = const() {"value":40}
+  v34:u64 = const() {"value":8}
+  v35:u64 = call(commit_owner,v33,v34) {"function":"doc_enum_read"}
+  v36:bool = compare.eq(v32,v35)
+  v37:bool = call(commit_owner,commit_system) {"function":"doc_original"}
+  v38:bool = call(commit_owner,commit_system) {"function":"doc_prefix"}
+  v39:u64 = const() {"value":18896}
+  v40:u64 = const() {"value":8}
+  v41:u64 = call(commit_owner,v39,v40) {"function":"doc_enum_read"}
+  v42:bool = const() {"value":true}
+  v43:bool = call(commit_owner,commit_system,v41,v42) {"function":"doc_enum_authority"}
+  v44:bool = bool.and(v14,v18)
+  v45:bool = bool.and(v44,v22)
+  v46:bool = bool.and(v45,v29)
+  v47:bool = bool.and(v46,v36)
+  v48:bool = bool.and(v47,v37)
+  v49:bool = bool.and(v48,v38)
+  v50:bool = bool.and(v49,v43)
+  branch v50 cursor(commit_raw,commit_system,commit_owner) fatal(commit_system)
+block cursor(cursor_raw:mutbuf,cursor_system:mutbuf,cursor_owner:mutbuf)
+  v51:u64 = const() {"value":80360}
+  v52:u64 = const() {"value":8}
+  v53:u64 = call(cursor_system,v51,v52) {"function":"doc_enum_read"}
+  v54:u64 = const() {"value":0}
+  v55:bool = compare.gt(v53,v54)
+  branch v55 nonempty(cursor_raw,cursor_system,cursor_owner,v53) empty(cursor_raw,cursor_system,cursor_owner)
+block empty(empty_raw:mutbuf,empty_system:mutbuf,empty_owner:mutbuf)
+  v56:u64 = const() {"value":18896}
+  v57:u64 = const() {"value":8}
+  v58:u64 = call(empty_owner,v56,v57) {"function":"doc_enum_read"}
+  v59:u64 = const() {"value":18936}
+  v60:u64 = const() {"value":8}
+  v61:u64 = call(empty_owner,v59,v60) {"function":"doc_enum_read"}
+  v62:bool = compare.eq(v58,v61)
+  branch v62 empty_publish(empty_raw,empty_system,empty_owner) fatal(empty_system)
+block empty_publish(empty_publish_raw:mutbuf,empty_publish_system:mutbuf,empty_publish_owner:mutbuf)
+  whole_empty:u64 = call(empty_publish_raw,empty_publish_system,empty_publish_owner) {"function":"whole_after_replay"}
+  ret(whole_empty)
+block nonempty(nonempty_raw:mutbuf,nonempty_system:mutbuf,nonempty_owner:mutbuf,nonempty_records:u64)
+  v65:u64 = const() {"value":1}
+  v66:u64 = int.sub.wrap(nonempty_records,v65)
+  v67:u64 = const() {"value":4128}
+  v68:u64 = int.mul.wrap(v66,v67)
+  v69:u64 = const() {"value":1072008}
+  v70:u64 = int.add.wrap(v68,v69)
+  v71:u64 = const() {"value":18896}
+  v72:u64 = const() {"value":8}
+  v73:u64 = call(nonempty_owner,v71,v72) {"function":"doc_enum_read"}
+  v74:u64 = const() {"value":8}
+  v75:u64 = call(nonempty_owner,v70,v74) {"function":"doc_enum_read"}
+  v76:bool = compare.eq(v73,v75)
+  branch v76 final_address(nonempty_raw,nonempty_system,nonempty_owner) fatal(nonempty_system)
+block final_address(final_address_raw:mutbuf,final_address_system:mutbuf,final_address_owner:mutbuf)
+  whole_complete:u64 = call(final_address_raw,final_address_system,final_address_owner) {"function":"whole_after_replay"}
+  ret(whole_complete)
+block fatal(fatal_system:mutbuf)
+  v115:u64 = const() {"value":6}
+  v116:u64 = const() {"value":18446744073709551611}
+  v117:u64 = call(fatal_system,v115,v116) {"function":"doc_fatal"}
+  ret(v117)
+end
+fn doc_adapter(start__q:readbuf,start__s:mutbuf,start__f:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start__q:readbuf,start__s:mutbuf,start__f:mutbuf)
+  start__qn:usize = buffer.len(start__q)
+  start__sn:usize = buffer.len(start__s)
+  start__fn:usize = buffer.len(start__f)
+  start__qw:usize = const() {"value":16}
+  start__sw:usize = const() {"value":128}
+  start__fw:usize = const() {"value":160}
+  start__qok:bool = compare.eq(start__qn,start__qw)
+  start__sok:bool = compare.eq(start__sn,start__sw)
+  start__fok:bool = compare.eq(start__fn,start__fw)
+  start__a:bool = bool.and(start__qok,start__sok)
+  start__okay:bool = bool.and(start__a,start__fok)
+  branch start__okay operation(start__q,start__s,start__f) bad_size()
+block operation(operation__oq:readbuf,operation__os:mutbuf,operation__of:mutbuf)
+  operation__at:usize = const() {"value":0}
+  operation__op:u64 = call(operation__oq,operation__at) {"function":"doc_adapter_read_req"}
+  operation__one:u64 = const() {"value":1}
+  operation__supported:bool = compare.le(operation__op,operation__one)
+  branch operation__supported selectors(operation__oq,operation__os,operation__of,operation__op) bad_operation()
+block selectors(selectors__cq:readbuf,selectors__csaved:mutbuf,selectors__cf:mutbuf,selectors__cop:u64)
+  selectors__cat:usize = const() {"value":128}
+  selectors__sat:usize = const() {"value":152}
+  selectors__cs:u64 = call(selectors__cf,selectors__cat) {"function":"doc_adapter_read_frame"}
+  selectors__ss:u64 = call(selectors__cf,selectors__sat) {"function":"doc_adapter_read_frame"}
+  selectors__cwant:u64 = const() {"value":67}
+  selectors__swant:u64 = const() {"value":59}
+  selectors__cok:bool = compare.eq(selectors__cs,selectors__cwant)
+  selectors__sok:bool = compare.eq(selectors__ss,selectors__swant)
+  selectors__ok:bool = bool.and(selectors__cok,selectors__sok)
+  branch selectors__ok geometry(selectors__cq,selectors__csaved,selectors__cf,selectors__cop) bad_selectors()
+block geometry(geometry__gq:readbuf,geometry__gs:mutbuf,geometry__gf:mutbuf,geometry__gop:u64)
+  geometry__rat:usize = const() {"value":120}
+  geometry__sat:usize = const() {"value":144}
+  geometry__rip:u64 = call(geometry__gf,geometry__rat) {"function":"doc_adapter_read_frame"}
+  geometry__rsp:u64 = call(geometry__gf,geometry__sat) {"function":"doc_adapter_read_frame"}
+  geometry__low:u64 = const() {"value":4096}
+  geometry__high:u64 = const() {"value":140737488355328}
+  geometry__rlo:bool = compare.ge(geometry__rip,geometry__low)
+  geometry__rhi:bool = compare.lt(geometry__rip,geometry__high)
+  geometry__slo:bool = compare.ge(geometry__rsp,geometry__low)
+  geometry__shi:bool = compare.lt(geometry__rsp,geometry__high)
+  geometry__rok:bool = bool.and(geometry__rlo,geometry__rhi)
+  geometry__sok:bool = bool.and(geometry__slo,geometry__shi)
+  geometry__okay:bool = bool.and(geometry__rok,geometry__sok)
+  branch geometry__okay flags(geometry__gq,geometry__gs,geometry__gf,geometry__gop,geometry__rip) bad_geometry()
+block flags(flags__fq:readbuf,flags__fs:mutbuf,flags__ff:mutbuf,flags__fop:u64,flags__frip:u64)
+  flags__fat:usize = const() {"value":136}
+  flags__flags:u64 = call(flags__ff,flags__fat) {"function":"doc_adapter_read_frame"}
+  flags__allowed:u64 = const() {"value":2428887}
+  flags__required:u64 = const() {"value":514}
+  flags__present:u64 = bit.and(flags__flags,flags__required)
+  flags__permitted:u64 = bit.and(flags__flags,flags__allowed)
+  flags__required_ok:bool = compare.eq(flags__present,flags__required)
+  flags__allowed_ok:bool = compare.eq(flags__permitted,flags__flags)
+  flags__okay:bool = bool.and(flags__required_ok,flags__allowed_ok)
+  branch flags__okay binding(flags__fq,flags__fs,flags__ff,flags__fop,flags__frip,flags__flags) bad_flags()
+block binding(binding__bq:readbuf,binding__bs:mutbuf,binding__bf:mutbuf,binding__bop:u64,binding__brip:u64,binding__bflags:u64)
+  binding__rcx_at:usize = const() {"value":96}
+  binding__r11_at:usize = const() {"value":32}
+  binding__rcx:u64 = call(binding__bf,binding__rcx_at) {"function":"doc_adapter_read_frame"}
+  binding__r11:u64 = call(binding__bf,binding__r11_at) {"function":"doc_adapter_read_frame"}
+  binding__cxok:bool = compare.eq(binding__rcx,binding__brip)
+  binding__f11ok:bool = compare.eq(binding__r11,binding__bflags)
+  binding__okay:bool = bool.and(binding__cxok,binding__f11ok)
+  branch binding__okay choose(binding__bq,binding__bs,binding__bf,binding__bop) bad_binding()
+block choose(choose__hq:readbuf,choose__hs:mutbuf,choose__hf:mutbuf,choose__hop:u64)
+  choose__zero:u64 = const() {"value":0}
+  choose__capture:bool = compare.eq(choose__hop,choose__zero)
+  branch choose__capture capture(choose__hs,choose__hf) result(choose__hq,choose__hf)
+block capture(capture__saved:mutbuf,capture__frame:mutbuf)
+  capture__source_0:usize = const() {"value":112}
+  capture__value_0:u64 = call(capture__frame,capture__source_0) {"function":"doc_adapter_read_frame"}
+  capture__destination_0:usize = const() {"value":0}
+  capture__written_0:u32 = call(capture__saved,capture__destination_0,capture__value_0) {"function":"doc_adapter_write_word"}
+  capture__source_1:usize = const() {"value":104}
+  capture__value_1:u64 = call(capture__frame,capture__source_1) {"function":"doc_adapter_read_frame"}
+  capture__destination_1:usize = const() {"value":8}
+  capture__written_1:u32 = call(capture__saved,capture__destination_1,capture__value_1) {"function":"doc_adapter_write_word"}
+  capture__source_2:usize = const() {"value":64}
+  capture__value_2:u64 = call(capture__frame,capture__source_2) {"function":"doc_adapter_read_frame"}
+  capture__destination_2:usize = const() {"value":16}
+  capture__written_2:u32 = call(capture__saved,capture__destination_2,capture__value_2) {"function":"doc_adapter_write_word"}
+  capture__source_3:usize = const() {"value":72}
+  capture__value_3:u64 = call(capture__frame,capture__source_3) {"function":"doc_adapter_read_frame"}
+  capture__destination_3:usize = const() {"value":24}
+  capture__written_3:u32 = call(capture__saved,capture__destination_3,capture__value_3) {"function":"doc_adapter_write_word"}
+  capture__source_4:usize = const() {"value":80}
+  capture__value_4:u64 = call(capture__frame,capture__source_4) {"function":"doc_adapter_read_frame"}
+  capture__destination_4:usize = const() {"value":32}
+  capture__written_4:u32 = call(capture__saved,capture__destination_4,capture__value_4) {"function":"doc_adapter_write_word"}
+  capture__source_5:usize = const() {"value":88}
+  capture__value_5:u64 = call(capture__frame,capture__source_5) {"function":"doc_adapter_read_frame"}
+  capture__destination_5:usize = const() {"value":40}
+  capture__written_5:u32 = call(capture__saved,capture__destination_5,capture__value_5) {"function":"doc_adapter_write_word"}
+  capture__source_6:usize = const() {"value":56}
+  capture__value_6:u64 = call(capture__frame,capture__source_6) {"function":"doc_adapter_read_frame"}
+  capture__destination_6:usize = const() {"value":48}
+  capture__written_6:u32 = call(capture__saved,capture__destination_6,capture__value_6) {"function":"doc_adapter_write_word"}
+  capture__source_7:usize = const() {"value":48}
+  capture__value_7:u64 = call(capture__frame,capture__source_7) {"function":"doc_adapter_read_frame"}
+  capture__destination_7:usize = const() {"value":56}
+  capture__written_7:u32 = call(capture__saved,capture__destination_7,capture__value_7) {"function":"doc_adapter_write_word"}
+  capture__source_8:usize = const() {"value":40}
+  capture__value_8:u64 = call(capture__frame,capture__source_8) {"function":"doc_adapter_read_frame"}
+  capture__destination_8:usize = const() {"value":64}
+  capture__written_8:u32 = call(capture__saved,capture__destination_8,capture__value_8) {"function":"doc_adapter_write_word"}
+  capture__source_9:usize = const() {"value":24}
+  capture__value_9:u64 = call(capture__frame,capture__source_9) {"function":"doc_adapter_read_frame"}
+  capture__destination_9:usize = const() {"value":72}
+  capture__written_9:u32 = call(capture__saved,capture__destination_9,capture__value_9) {"function":"doc_adapter_write_word"}
+  capture__source_10:usize = const() {"value":16}
+  capture__value_10:u64 = call(capture__frame,capture__source_10) {"function":"doc_adapter_read_frame"}
+  capture__destination_10:usize = const() {"value":80}
+  capture__written_10:u32 = call(capture__saved,capture__destination_10,capture__value_10) {"function":"doc_adapter_write_word"}
+  capture__source_11:usize = const() {"value":8}
+  capture__value_11:u64 = call(capture__frame,capture__source_11) {"function":"doc_adapter_read_frame"}
+  capture__destination_11:usize = const() {"value":88}
+  capture__written_11:u32 = call(capture__saved,capture__destination_11,capture__value_11) {"function":"doc_adapter_write_word"}
+  capture__source_12:usize = const() {"value":0}
+  capture__value_12:u64 = call(capture__frame,capture__source_12) {"function":"doc_adapter_read_frame"}
+  capture__destination_12:usize = const() {"value":96}
+  capture__written_12:u32 = call(capture__saved,capture__destination_12,capture__value_12) {"function":"doc_adapter_write_word"}
+  capture__source_13:usize = const() {"value":96}
+  capture__value_13:u64 = call(capture__frame,capture__source_13) {"function":"doc_adapter_read_frame"}
+  capture__destination_13:usize = const() {"value":104}
+  capture__written_13:u32 = call(capture__saved,capture__destination_13,capture__value_13) {"function":"doc_adapter_write_word"}
+  capture__source_14:usize = const() {"value":32}
+  capture__value_14:u64 = call(capture__frame,capture__source_14) {"function":"doc_adapter_read_frame"}
+  capture__destination_14:usize = const() {"value":112}
+  capture__written_14:u32 = call(capture__saved,capture__destination_14,capture__value_14) {"function":"doc_adapter_write_word"}
+  capture__source_15:usize = const() {"value":144}
+  capture__value_15:u64 = call(capture__frame,capture__source_15) {"function":"doc_adapter_read_frame"}
+  capture__destination_15:usize = const() {"value":120}
+  capture__written_15:u32 = call(capture__saved,capture__destination_15,capture__value_15) {"function":"doc_adapter_write_word"}
+  capture__success:u32 = const() {"value":0}
+  ret(capture__success)
+block result(result__rq:readbuf,result__rf:mutbuf)
+  result__source:usize = const() {"value":8}
+  result__value:u64 = call(result__rq,result__source) {"function":"doc_adapter_read_req"}
+  result__target:usize = const() {"value":112}
+  result__written:u32 = call(result__rf,result__target,result__value) {"function":"doc_adapter_write_word"}
+  ret(result__written)
+block bad_size()
+  bad_size__error_size:u32 = const() {"value":1}
+  ret(bad_size__error_size)
+block bad_operation()
+  bad_operation__error_operation:u32 = const() {"value":2}
+  ret(bad_operation__error_operation)
+block bad_selectors()
+  bad_selectors__error_selectors:u32 = const() {"value":3}
+  ret(bad_selectors__error_selectors)
+block bad_geometry()
+  bad_geometry__error_geometry:u32 = const() {"value":4}
+  ret(bad_geometry__error_geometry)
+block bad_flags()
+  bad_flags__error_flags:u32 = const() {"value":5}
+  ret(bad_flags__error_flags)
+block bad_binding()
+  bad_binding__error_binding:u32 = const() {"value":6}
+  ret(bad_binding__error_binding)
+end
+fn doc_adapter_read_req(read_req__start__bytes:readbuf,read_req__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_req__start__bytes:readbuf,read_req__start__base:usize)
+  read_req__start__z:u64 = const() {"value":0}
+  jump loop(read_req__start__bytes,read_req__start__base,read_req__start__z,read_req__start__z)
+block loop(read_req__loop__bytes:readbuf,read_req__loop__base:usize,read_req__loop__i:u64,read_req__loop__value:u64)
+  read_req__loop__eight:u64 = const() {"value":8}
+  read_req__loop__more:bool = compare.lt(read_req__loop__i,read_req__loop__eight)
+  branch read_req__loop__more byte(read_req__loop__bytes,read_req__loop__base,read_req__loop__i,read_req__loop__value) done(read_req__loop__value)
+block byte(read_req__byte__bytes:readbuf,read_req__byte__base:usize,read_req__byte__i:u64,read_req__byte__value:u64)
+  read_req__byte__ix:usize = int.cast(read_req__byte__i) {"mode":"wrap"}
+  read_req__byte__at:usize = int.add.wrap(read_req__byte__base,read_req__byte__ix)
+  read_req__byte__octet:u8 = buffer.load(read_req__byte__bytes,read_req__byte__at)
+  read_req__byte__wide:u64 = int.cast(read_req__byte__octet) {"mode":"wrap"}
+  read_req__byte__eight:u64 = const() {"value":8}
+  read_req__byte__shift:u64 = int.mul.wrap(read_req__byte__i,read_req__byte__eight)
+  read_req__byte__part:u64 = int.shl.checked(read_req__byte__wide,read_req__byte__shift)
+  read_req__byte__nextvalue:u64 = bit.or(read_req__byte__value,read_req__byte__part)
+  read_req__byte__one:u64 = const() {"value":1}
+  read_req__byte__next:u64 = int.add.wrap(read_req__byte__i,read_req__byte__one)
+  jump loop(read_req__byte__bytes,read_req__byte__base,read_req__byte__next,read_req__byte__nextvalue)
+block done(read_req__done__value:u64)
+  ret(read_req__done__value)
+end
+fn doc_adapter_read_frame(read_frame__start__bytes:mutbuf,read_frame__start__base:usize) -> (u64) effects(read,trap) entry(start)
+block start(read_frame__start__bytes:mutbuf,read_frame__start__base:usize)
+  read_frame__start__z:u64 = const() {"value":0}
+  jump loop(read_frame__start__bytes,read_frame__start__base,read_frame__start__z,read_frame__start__z)
+block loop(read_frame__loop__bytes:mutbuf,read_frame__loop__base:usize,read_frame__loop__i:u64,read_frame__loop__value:u64)
+  read_frame__loop__eight:u64 = const() {"value":8}
+  read_frame__loop__more:bool = compare.lt(read_frame__loop__i,read_frame__loop__eight)
+  branch read_frame__loop__more byte(read_frame__loop__bytes,read_frame__loop__base,read_frame__loop__i,read_frame__loop__value) done(read_frame__loop__value)
+block byte(read_frame__byte__bytes:mutbuf,read_frame__byte__base:usize,read_frame__byte__i:u64,read_frame__byte__value:u64)
+  read_frame__byte__ix:usize = int.cast(read_frame__byte__i) {"mode":"wrap"}
+  read_frame__byte__at:usize = int.add.wrap(read_frame__byte__base,read_frame__byte__ix)
+  read_frame__byte__octet:u8 = buffer.load(read_frame__byte__bytes,read_frame__byte__at)
+  read_frame__byte__wide:u64 = int.cast(read_frame__byte__octet) {"mode":"wrap"}
+  read_frame__byte__eight:u64 = const() {"value":8}
+  read_frame__byte__shift:u64 = int.mul.wrap(read_frame__byte__i,read_frame__byte__eight)
+  read_frame__byte__part:u64 = int.shl.checked(read_frame__byte__wide,read_frame__byte__shift)
+  read_frame__byte__nextvalue:u64 = bit.or(read_frame__byte__value,read_frame__byte__part)
+  read_frame__byte__one:u64 = const() {"value":1}
+  read_frame__byte__next:u64 = int.add.wrap(read_frame__byte__i,read_frame__byte__one)
+  jump loop(read_frame__byte__bytes,read_frame__byte__base,read_frame__byte__next,read_frame__byte__nextvalue)
+block done(read_frame__done__value:u64)
+  ret(read_frame__done__value)
+end
+fn doc_adapter_write_word(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64) -> (u32) effects(write,trap) entry(start)
+block start(write_word__start__bytes:mutbuf,write_word__start__base:usize,write_word__start__value:u64)
+  write_word__start__z:u64 = const() {"value":0}
+  jump loop(write_word__start__bytes,write_word__start__base,write_word__start__value,write_word__start__z)
+block loop(write_word__loop__bytes:mutbuf,write_word__loop__base:usize,write_word__loop__value:u64,write_word__loop__i:u64)
+  write_word__loop__eight:u64 = const() {"value":8}
+  write_word__loop__more:bool = compare.lt(write_word__loop__i,write_word__loop__eight)
+  branch write_word__loop__more byte(write_word__loop__bytes,write_word__loop__base,write_word__loop__value,write_word__loop__i) done()
+block byte(write_word__byte__bytes:mutbuf,write_word__byte__base:usize,write_word__byte__value:u64,write_word__byte__i:u64)
+  write_word__byte__ix:usize = int.cast(write_word__byte__i) {"mode":"wrap"}
+  write_word__byte__at:usize = int.add.wrap(write_word__byte__base,write_word__byte__ix)
+  write_word__byte__eight:u64 = const() {"value":8}
+  write_word__byte__shift:u64 = int.mul.wrap(write_word__byte__i,write_word__byte__eight)
+  write_word__byte__part:u64 = int.shr.checked(write_word__byte__value,write_word__byte__shift)
+  write_word__byte__octet:u8 = int.cast(write_word__byte__part) {"mode":"wrap"}
+  _ = buffer.store(write_word__byte__bytes,write_word__byte__at,write_word__byte__octet)
+  write_word__byte__one:u64 = const() {"value":1}
+  write_word__byte__next:u64 = int.add.wrap(write_word__byte__i,write_word__byte__one)
+  jump loop(write_word__byte__bytes,write_word__byte__base,write_word__byte__value,write_word__byte__next)
+block done()
+  write_word__done__z:u32 = const() {"value":0}
+  ret(write_word__done__z)
+end
+fn doc_enum_protocol(start_owner:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf)
+  v0:u64 = const() {"value":18800}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_owner,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":18784}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_owner,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":3552589475724020036}
+  v7:bool = compare.eq(v5,v6)
+  v8:u64 = const() {"value":18792}
+  v9:u64 = const() {"value":8}
+  v10:u64 = call(start_owner,v8,v9) {"function":"doc_enum_read"}
+  v11:u64 = const() {"value":1}
+  v12:bool = compare.eq(v10,v11)
+  v13:u64 = const() {"value":18808}
+  v14:u64 = const() {"value":8}
+  v15:u64 = call(start_owner,v13,v14) {"function":"doc_enum_read"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.gt(v15,v16)
+  v18:u64 = const() {"value":1}
+  v19:bool = compare.ge(v2,v18)
+  v20:u64 = const() {"value":5}
+  v21:bool = compare.le(v2,v20)
+  v22:u64 = const() {"value":18952}
+  v23:u64 = const() {"value":24}
+  v24:bool = call(start_owner,v22,v23) {"function":"doc_enum_zero"}
+  v25:u64 = const() {"value":19104}
+  v26:u64 = const() {"value":96}
+  v27:bool = call(start_owner,v25,v26) {"function":"doc_enum_zero"}
+  v28:bool = bool.and(v7,v12)
+  v29:bool = bool.and(v28,v17)
+  v30:bool = bool.and(v29,v19)
+  v31:bool = bool.and(v30,v21)
+  v32:bool = bool.and(v31,v24)
+  v33:bool = bool.and(v32,v27)
+  ret(v33)
+end
+fn doc_enum_lookup(start_owner:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(start_owner:mutbuf)
+  v0:u64 = const() {"value":24}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_owner,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":4294967295}
+  v4:u64 = bit.and(v2,v3)
+  v5:u64 = const() {"value":8}
+  v6:bool = compare.lt(v4,v5)
+  branch v6 fd(start_owner,v4) bad()
+block fd(fd_owner:mutbuf,fd_fd:u64)
+  v7:u64 = const() {"value":32}
+  v8:u64 = int.mul.wrap(fd_fd,v7)
+  v9:u64 = const() {"value":712}
+  v10:u64 = int.add.wrap(v8,v9)
+  v11:u64 = const() {"value":8}
+  v12:u64 = call(fd_owner,v10,v11) {"function":"doc_enum_read"}
+  v13:u64 = const() {"value":1}
+  v14:bool = compare.ge(v12,v13)
+  v15:u64 = const() {"value":8}
+  v16:bool = compare.le(v12,v15)
+  v17:bool = bool.and(v14,v16)
+  branch v17 good(v12) bad()
+block good(good_object:u64)
+  v18:u64 = const() {"value":1}
+  v19:u64 = int.sub.wrap(good_object,v18)
+  ret(v19)
+block bad()
+  v20:u64 = const() {"value":18446744073709551615}
+  ret(v20)
+end
+fn doc_enum_ofd(start_owner:mutbuf,start_index:u64,start_field:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_owner:mutbuf,start_index:u64,start_field:u64)
+  v0:u64 = const() {"value":8}
+  v1:bool = compare.lt(start_index,v0)
+  branch v1 valid(start_owner,start_index,start_field) bad()
+block valid(valid_owner:mutbuf,valid_index:u64,valid_field:u64)
+  v2:u64 = const() {"value":48}
+  v3:u64 = int.mul.wrap(valid_index,v2)
+  v4:u64 = const() {"value":1088}
+  v5:u64 = int.add.wrap(v3,v4)
+  v6:u64 = int.add.wrap(v5,valid_field)
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(valid_owner,v6,v7) {"function":"doc_enum_read"}
+  ret(v8)
+block bad()
+  v9:u64 = const() {"value":0}
+  ret(v9)
+end
+fn doc_enum_authority(start_owner:mutbuf,start_system:mutbuf,start_cursor:u64,start_transition:bool) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf,start_cursor:u64,start_transition:bool)
+  v0:u64 = const() {"value":18824}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_owner,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":18848}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_owner,v3,v4) {"function":"doc_enum_read"}
+  v6:bool = compare.ne(v2,start_cursor)
+  v7:bool = bool.and(start_transition,v6)
+  v8:bool = bool.not(v7)
+  v9:u64 = const() {"value":18446744073709551615}
+  v10:bool = compare.lt(v5,v9)
+  v11:bool = bool.or(v8,v10)
+  branch v11 prepare(start_owner,start_system,start_cursor,start_transition,v7,v5) bad()
+block prepare(prepare_owner:mutbuf,prepare_system:mutbuf,prepare_cursor:u64,prepare_transition:bool,prepare_changed:bool,prepare_generation:u64)
+  v12:u64 = const() {"value":1}
+  v13:u64 = int.add.wrap(prepare_generation,v12)
+  v14:u64 = select(prepare_changed,v13,prepare_generation)
+  v15:u64 = const() {"value":18840}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(prepare_owner,v15,v16) {"function":"doc_enum_read"}
+  v18:u64 = const() {"value":0}
+  jump loop(prepare_owner,prepare_system,prepare_cursor,prepare_transition,v14,v17,v18)
+block loop(loop_owner:mutbuf,loop_system:mutbuf,loop_cursor:u64,loop_transition:bool,loop_generation:u64,loop_index:u64,loop_offset:u64)
+  v19:u64 = const() {"value":18560}
+  v20:bool = compare.lt(loop_offset,v19)
+  branch v20 word(loop_owner,loop_system,loop_cursor,loop_transition,loop_generation,loop_index,loop_offset) good()
+block word(word_owner:mutbuf,word_system:mutbuf,word_cursor:u64,word_transition:bool,word_generation:u64,word_index:u64,word_offset:u64)
+  v21:u64 = const() {"value":128}
+  v22:u64 = int.add.wrap(word_offset,v21)
+  v23:u64 = const() {"value":48}
+  v24:u64 = int.mul.wrap(word_index,v23)
+  v25:u64 = const() {"value":1088}
+  v26:u64 = int.add.wrap(v24,v25)
+  v27:u64 = const() {"value":48}
+  v28:u64 = int.mul.wrap(word_index,v27)
+  v29:u64 = const() {"value":10080}
+  v30:u64 = int.add.wrap(v28,v29)
+  v31:u64 = const() {"value":64}
+  v32:u64 = int.mul.wrap(word_index,v31)
+  v33:u64 = const() {"value":200}
+  v34:u64 = int.add.wrap(v32,v33)
+  v35:bool = compare.eq(v22,v26)
+  v36:bool = compare.eq(v22,v30)
+  v37:bool = compare.eq(v22,v34)
+  v38:bool = bool.or(v35,v36)
+  v39:bool = bool.or(v38,v37)
+  v40:bool = bool.and(word_transition,v39)
+  v41:u64 = const() {"value":16}
+  v42:u64 = int.add.wrap(v26,v41)
+  v43:bool = compare.eq(v22,v42)
+  v44:u64 = const() {"value":16}
+  v45:u64 = int.add.wrap(v30,v44)
+  v46:bool = compare.eq(v22,v45)
+  v47:bool = bool.or(v43,v46)
+  v48:bool = bool.and(word_transition,v47)
+  v49:u64 = const() {"value":81920}
+  v50:u64 = int.add.wrap(word_offset,v49)
+  v51:u64 = const() {"value":8}
+  v52:u64 = call(word_system,v50,v51) {"function":"doc_enum_read"}
+  v53:u64 = select(v40,word_generation,v52)
+  v54:u64 = select(v48,word_cursor,v53)
+  v55:u64 = const() {"value":8}
+  v56:u64 = call(word_owner,v22,v55) {"function":"doc_enum_read"}
+  v57:bool = compare.eq(v56,v54)
+  v58:u64 = const() {"value":8}
+  v59:u64 = int.add.wrap(word_offset,v58)
+  branch v57 loop(word_owner,word_system,word_cursor,word_transition,word_generation,word_index,v59) bad()
+block good()
+  v60:bool = const() {"value":true}
+  ret(v60)
+block bad()
+  v61:bool = const() {"value":false}
+  ret(v61)
+end
+fn doc_enum_first_live(start_owner:mutbuf,start_cursor:u64,start_size:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_owner:mutbuf,start_cursor:u64,start_size:u64)
+  jump scan(start_owner,start_cursor,start_size)
+block scan(scan_owner:mutbuf,scan_cursor:u64,scan_size:u64)
+  v0:bool = compare.lt(scan_cursor,scan_size)
+  branch v0 extent(scan_owner,scan_cursor,scan_size) bad()
+block extent(extent_owner:mutbuf,extent_cursor:u64,extent_size:u64)
+  v1:u64 = const() {"value":8}
+  v2:u64 = int.add.wrap(extent_cursor,v1)
+  v3:bool = compare.le(v2,extent_size)
+  branch v3 record(extent_owner,extent_cursor,extent_size) bad()
+block record(record_owner:mutbuf,record_cursor:u64,record_size:u64)
+  v4:u64 = const() {"value":23424}
+  v5:u64 = int.add.wrap(record_cursor,v4)
+  v6:u64 = const() {"value":4}
+  v7:u64 = int.add.wrap(v5,v6)
+  v8:u64 = const() {"value":2}
+  v9:u64 = call(record_owner,v7,v8) {"function":"doc_enum_read"}
+  v10:u64 = const() {"value":12}
+  v11:bool = compare.ge(v9,v10)
+  v12:u64 = const() {"value":3}
+  v13:u64 = bit.and(v9,v12)
+  v14:u64 = const() {"value":0}
+  v15:bool = compare.eq(v13,v14)
+  v16:u64 = int.add.wrap(record_cursor,v9)
+  v17:bool = compare.le(v16,record_size)
+  v18:bool = bool.and(v11,v15)
+  v19:bool = bool.and(v18,v17)
+  branch v19 inode(record_owner,record_cursor,record_size,v5,v9) bad()
+block inode(inode_owner:mutbuf,inode_cursor:u64,inode_size:u64,inode_at:u64,inode_length:u64)
+  v20:u64 = const() {"value":4}
+  v21:u64 = call(inode_owner,inode_at,v20) {"function":"doc_enum_read"}
+  v22:u64 = const() {"value":0}
+  v23:bool = compare.ne(v21,v22)
+  v24:u64 = int.add.wrap(inode_cursor,inode_length)
+  branch v23 found(inode_cursor) scan(inode_owner,v24,inode_size)
+block found(found_cursor:u64)
+  ret(found_cursor)
+block bad()
+  v25:u64 = const() {"value":18446744073709551615}
+  ret(v25)
+end
+fn doc_enum_name(start_owner:mutbuf,start_stage:u64,start_slot:u64,start_length:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf,start_stage:u64,start_slot:u64,start_length:u64)
+  v0:u64 = const() {"value":0}
+  jump loop(start_owner,start_stage,start_slot,start_length,v0)
+block loop(loop_owner:mutbuf,loop_stage:u64,loop_slot:u64,loop_length:u64,loop_index:u64)
+  v1:bool = compare.lt(loop_index,loop_length)
+  branch v1 byte(loop_owner,loop_stage,loop_slot,loop_length,loop_index) nul(loop_owner,loop_stage,loop_slot,loop_length)
+block byte(byte_owner:mutbuf,byte_stage:u64,byte_slot:u64,byte_length:u64,byte_index:u64)
+  v2:u64 = const() {"value":19}
+  v3:u64 = int.add.wrap(byte_stage,v2)
+  v4:u64 = int.add.wrap(v3,byte_index)
+  v5:u64 = const() {"value":1}
+  v6:u64 = call(byte_owner,v4,v5) {"function":"doc_enum_read"}
+  v7:u64 = const() {"value":32}
+  v8:u64 = int.add.wrap(byte_slot,v7)
+  v9:u64 = int.add.wrap(v8,byte_index)
+  v10:u64 = const() {"value":1}
+  v11:u64 = call(byte_owner,v9,v10) {"function":"doc_enum_read"}
+  v12:bool = compare.eq(v6,v11)
+  v13:u64 = const() {"value":47}
+  v14:bool = compare.ne(v11,v13)
+  v15:bool = bool.and(v12,v14)
+  v16:u64 = const() {"value":1}
+  v17:u64 = int.add.wrap(byte_index,v16)
+  branch v15 loop(byte_owner,byte_stage,byte_slot,byte_length,v17) bad()
+block nul(nul_owner:mutbuf,nul_stage:u64,nul_slot:u64,nul_length:u64)
+  v18:u64 = const() {"value":19}
+  v19:u64 = int.add.wrap(nul_stage,v18)
+  v20:u64 = int.add.wrap(v19,nul_length)
+  v21:u64 = const() {"value":1}
+  v22:u64 = call(nul_owner,v20,v21) {"function":"doc_enum_read"}
+  v23:u64 = const() {"value":0}
+  v24:bool = compare.eq(v22,v23)
+  v25:u64 = const() {"value":32}
+  v26:u64 = int.add.wrap(nul_slot,v25)
+  v27:u64 = int.add.wrap(v26,nul_length)
+  v28:u64 = const() {"value":1}
+  v29:u64 = call(nul_owner,v27,v28) {"function":"doc_enum_read"}
+  v30:u64 = const() {"value":0}
+  v31:bool = compare.eq(v29,v30)
+  v32:bool = bool.and(v24,v31)
+  ret(v32)
+block bad()
+  v33:bool = const() {"value":false}
+  ret(v33)
+end
+fn doc_enum_candidate(start_owner:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf)
+  v0:u64 = const() {"value":18840}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_owner,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":18816}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_owner,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":18928}
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(start_owner,v6,v7) {"function":"doc_enum_read"}
+  v9:u64 = const() {"value":18936}
+  v10:u64 = const() {"value":8}
+  v11:u64 = call(start_owner,v9,v10) {"function":"doc_enum_read"}
+  v12:u64 = const() {"value":8}
+  v13:bool = compare.lt(v2,v12)
+  v14:u64 = const() {"value":0}
+  v15:bool = compare.gt(v5,v14)
+  v16:u64 = const() {"value":4096}
+  v17:bool = compare.le(v5,v16)
+  v18:u64 = const() {"value":1}
+  v19:bool = compare.ge(v8,v18)
+  v20:u64 = const() {"value":64}
+  v21:bool = compare.le(v8,v20)
+  v22:bool = bool.and(v13,v15)
+  v23:bool = bool.and(v22,v17)
+  v24:bool = bool.and(v23,v19)
+  v25:bool = bool.and(v24,v21)
+  branch v25 owner(start_owner,v2,v5,v8,v11) bad()
+block owner(owner_owner:mutbuf,owner_index:u64,owner_result:u64,owner_count:u64,owner_first:u64)
+  v26:u64 = const() {"value":64}
+  v27:u64 = int.mul.wrap(owner_index,v26)
+  v28:u64 = const() {"value":192}
+  v29:u64 = int.add.wrap(v27,v28)
+  v30:u64 = const() {"value":32}
+  v31:u64 = int.add.wrap(v29,v30)
+  v32:u64 = const() {"value":8}
+  v33:u64 = call(owner_owner,v31,v32) {"function":"doc_enum_read"}
+  v34:u64 = const() {"value":18848}
+  v35:u64 = const() {"value":8}
+  v36:u64 = call(owner_owner,v34,v35) {"function":"doc_enum_read"}
+  v37:u64 = const() {"value":18824}
+  v38:u64 = const() {"value":8}
+  v39:u64 = call(owner_owner,v37,v38) {"function":"doc_enum_read"}
+  v40:u64 = const() {"value":18832}
+  v41:u64 = const() {"value":8}
+  v42:u64 = call(owner_owner,v40,v41) {"function":"doc_enum_read"}
+  v43:bool = compare.ne(v39,v42)
+  v44:u64 = const() {"value":1}
+  v45:u64 = int.add.wrap(v36,v44)
+  v46:u64 = select(v43,v45,v36)
+  v47:u64 = const() {"value":8}
+  v48:u64 = call(owner_owner,v29,v47) {"function":"doc_enum_read"}
+  v49:u64 = const() {"value":2}
+  v50:bool = compare.eq(v48,v49)
+  v51:u64 = const() {"value":1024}
+  v52:bool = compare.ge(v33,v51)
+  v53:u64 = const() {"value":1048576}
+  v54:bool = compare.le(v33,v53)
+  v55:u64 = const() {"value":1023}
+  v56:u64 = bit.and(v33,v55)
+  v57:u64 = const() {"value":0}
+  v58:bool = compare.eq(v56,v57)
+  v59:u64 = call(owner_owner) {"function":"doc_enum_lookup"}
+  v60:bool = compare.eq(v59,owner_index)
+  v61:u64 = const() {"value":0}
+  v62:u64 = const() {"value":8}
+  v63:u64 = call(owner_owner,v61,v62) {"function":"doc_enum_read"}
+  v64:u64 = const() {"value":217}
+  v65:bool = compare.eq(v63,v64)
+  v66:u64 = const() {"value":40}
+  v67:u64 = const() {"value":8}
+  v68:u64 = call(owner_owner,v66,v67) {"function":"doc_enum_read"}
+  v69:u64 = const() {"value":18944}
+  v70:u64 = const() {"value":8}
+  v71:u64 = call(owner_owner,v69,v70) {"function":"doc_enum_read"}
+  v72:bool = compare.eq(v68,v71)
+  v73:u64 = const() {"value":18944}
+  v74:u64 = const() {"value":8}
+  v75:u64 = call(owner_owner,v73,v74) {"function":"doc_enum_read"}
+  v76:u64 = const() {"value":4294967295}
+  v77:u64 = bit.and(v75,v76)
+  v78:bool = compare.le(owner_result,v77)
+  v79:u64 = const() {"value":23392}
+  v80:u64 = const() {"value":8}
+  v81:u64 = call(owner_owner,v79,v80) {"function":"doc_enum_read"}
+  v82:bool = compare.eq(owner_count,v81)
+  v83:u64 = const() {"value":23376}
+  v84:u64 = const() {"value":8}
+  v85:u64 = call(owner_owner,v83,v84) {"function":"doc_enum_read"}
+  v86:bool = compare.le(owner_count,v85)
+  v87:u64 = const() {"value":23376}
+  v88:u64 = const() {"value":8}
+  v89:u64 = call(owner_owner,v87,v88) {"function":"doc_enum_read"}
+  v90:u64 = const() {"value":64}
+  v91:bool = compare.le(v89,v90)
+  v92:u64 = const() {"value":18824}
+  v93:u64 = const() {"value":8}
+  v94:u64 = call(owner_owner,v92,v93) {"function":"doc_enum_read"}
+  v95:bool = compare.lt(v94,v33)
+  v96:bool = compare.lt(owner_first,v33)
+  v97:u64 = const() {"value":18832}
+  v98:u64 = const() {"value":8}
+  v99:u64 = call(owner_owner,v97,v98) {"function":"doc_enum_read"}
+  v100:u64 = const() {"value":23304}
+  v101:u64 = const() {"value":8}
+  v102:u64 = call(owner_owner,v100,v101) {"function":"doc_enum_read"}
+  v103:bool = compare.eq(v99,v102)
+  v104:u64 = const() {"value":18832}
+  v105:u64 = const() {"value":8}
+  v106:u64 = call(owner_owner,v104,v105) {"function":"doc_enum_read"}
+  v107:u64 = const() {"value":23400}
+  v108:u64 = const() {"value":8}
+  v109:u64 = call(owner_owner,v107,v108) {"function":"doc_enum_read"}
+  v110:bool = compare.eq(v106,v109)
+  v111:u64 = const() {"value":18856}
+  v112:u64 = const() {"value":8}
+  v113:u64 = call(owner_owner,v111,v112) {"function":"doc_enum_read"}
+  v114:bool = compare.eq(v113,v46)
+  v115:bool = bool.not(v43)
+  v116:u64 = const() {"value":18446744073709551615}
+  v117:bool = compare.lt(v36,v116)
+  v118:bool = bool.or(v115,v117)
+  v119:bool = bool.and(v50,v52)
+  v120:bool = bool.and(v119,v54)
+  v121:bool = bool.and(v120,v58)
+  v122:bool = bool.and(v121,v60)
+  v123:bool = bool.and(v122,v65)
+  v124:bool = bool.and(v123,v72)
+  v125:bool = bool.and(v124,v78)
+  v126:bool = bool.and(v125,v82)
+  v127:bool = bool.and(v126,v86)
+  v128:bool = bool.and(v127,v91)
+  v129:bool = bool.and(v128,v95)
+  v130:bool = bool.and(v129,v96)
+  v131:bool = bool.and(v130,v103)
+  v132:bool = bool.and(v131,v110)
+  v133:bool = bool.and(v132,v114)
+  v134:bool = bool.and(v133,v118)
+  branch v134 first(owner_owner,owner_result,owner_count,owner_first,v33) bad()
+block first(first_owner:mutbuf,first_result:u64,first_count:u64,first_first:u64,first_size:u64)
+  v135:u64 = const() {"value":18824}
+  v136:u64 = const() {"value":8}
+  v137:u64 = call(first_owner,v135,v136) {"function":"doc_enum_read"}
+  v138:u64 = call(first_owner,v137,first_size) {"function":"doc_enum_first_live"}
+  v139:bool = compare.eq(v138,first_first)
+  v140:u64 = const() {"value":0}
+  v141:u64 = const() {"value":0}
+  branch v139 loop(first_owner,first_result,first_count,first_size,v140,v141,first_first) bad()
+block loop(loop_owner:mutbuf,loop_result:u64,loop_count:u64,loop_size:u64,loop_index:u64,loop_used:u64,loop_previous:u64)
+  v142:bool = compare.lt(loop_index,loop_count)
+  branch v142 slot(loop_owner,loop_result,loop_count,loop_size,loop_index,loop_used,loop_previous) complete(loop_owner,loop_result,loop_used,loop_previous)
+block slot(slot_owner:mutbuf,slot_result:u64,slot_count:u64,slot_size:u64,slot_index:u64,slot_used:u64,slot_previous:u64)
+  v143:u64 = const() {"value":4128}
+  v144:u64 = int.mul.wrap(slot_index,v143)
+  v145:u64 = const() {"value":1072000}
+  v146:u64 = int.add.wrap(v144,v145)
+  v147:u64 = const() {"value":16}
+  v148:u64 = int.add.wrap(v146,v147)
+  v149:u64 = const() {"value":4}
+  v150:u64 = call(slot_owner,v148,v149) {"function":"doc_enum_read"}
+  v151:u64 = const() {"value":27}
+  v152:u64 = int.add.wrap(v150,v151)
+  v153:u64 = const() {"value":18446744073709551608}
+  v154:u64 = bit.and(v152,v153)
+  v155:u64 = int.add.wrap(slot_used,v154)
+  v156:u64 = const() {"value":8}
+  v157:u64 = int.add.wrap(v146,v156)
+  v158:u64 = const() {"value":8}
+  v159:u64 = call(slot_owner,v157,v158) {"function":"doc_enum_read"}
+  v160:u64 = const() {"value":1}
+  v161:bool = compare.ge(v150,v160)
+  v162:u64 = const() {"value":255}
+  v163:bool = compare.le(v150,v162)
+  v164:bool = compare.le(v155,slot_result)
+  v165:bool = compare.gt(v159,slot_previous)
+  v166:bool = compare.le(v159,slot_size)
+  v167:u64 = const() {"value":24}
+  v168:u64 = int.add.wrap(v146,v167)
+  v169:u64 = const() {"value":8}
+  v170:u64 = call(slot_owner,v168,v169) {"function":"doc_enum_read"}
+  v171:u64 = const() {"value":0}
+  v172:bool = compare.eq(v170,v171)
+  v173:bool = bool.and(v161,v163)
+  v174:bool = bool.and(v173,v164)
+  v175:bool = bool.and(v174,v165)
+  v176:bool = bool.and(v175,v166)
+  v177:bool = bool.and(v176,v172)
+  branch v177 record(slot_owner,slot_result,slot_count,slot_size,slot_index,slot_used,v146,v150,v154,v155,v159) bad()
+block record(record_owner:mutbuf,record_result:u64,record_count:u64,record_size:u64,record_index:u64,record_used:u64,record_slot:u64,record_length:u64,record_reclen:u64,record_end:u64,record_cookie:u64)
+  v178:u64 = const() {"value":19200}
+  v179:u64 = int.add.wrap(record_used,v178)
+  v180:u64 = const() {"value":8}
+  v181:u64 = call(record_owner,record_slot,v180) {"function":"doc_enum_read"}
+  v182:u64 = const() {"value":0}
+  v183:bool = compare.gt(v181,v182)
+  v184:u64 = const() {"value":4294967295}
+  v185:bool = compare.le(v181,v184)
+  v186:u64 = const() {"value":8}
+  v187:u64 = call(record_owner,v179,v186) {"function":"doc_enum_read"}
+  v188:bool = compare.eq(v187,v181)
+  v189:u64 = const() {"value":8}
+  v190:u64 = int.add.wrap(v179,v189)
+  v191:u64 = const() {"value":8}
+  v192:u64 = call(record_owner,v190,v191) {"function":"doc_enum_read"}
+  v193:bool = compare.eq(v192,record_cookie)
+  v194:u64 = const() {"value":16}
+  v195:u64 = int.add.wrap(v179,v194)
+  v196:u64 = const() {"value":2}
+  v197:u64 = call(record_owner,v195,v196) {"function":"doc_enum_read"}
+  v198:bool = compare.eq(v197,record_reclen)
+  v199:u64 = const() {"value":20}
+  v200:u64 = int.add.wrap(record_slot,v199)
+  v201:u64 = const() {"value":4}
+  v202:u64 = call(record_owner,v200,v201) {"function":"doc_enum_read"}
+  v203:u64 = const() {"value":15}
+  v204:bool = compare.le(v202,v203)
+  v205:u64 = const() {"value":18}
+  v206:u64 = int.add.wrap(v179,v205)
+  v207:u64 = const() {"value":1}
+  v208:u64 = call(record_owner,v206,v207) {"function":"doc_enum_read"}
+  v209:u64 = const() {"value":20}
+  v210:u64 = int.add.wrap(record_slot,v209)
+  v211:u64 = const() {"value":4}
+  v212:u64 = call(record_owner,v210,v211) {"function":"doc_enum_read"}
+  v213:bool = compare.eq(v208,v212)
+  v214:bool = bool.and(v183,v185)
+  v215:bool = bool.and(v214,v188)
+  v216:bool = bool.and(v215,v193)
+  v217:bool = bool.and(v216,v198)
+  v218:bool = bool.and(v217,v204)
+  v219:bool = bool.and(v218,v213)
+  branch v219 name(record_owner,record_result,record_count,record_size,record_index,v179,record_slot,record_length,record_end,record_cookie) bad()
+block name(name_owner:mutbuf,name_result:u64,name_count:u64,name_size:u64,name_index:u64,name_stage:u64,name_slot:u64,name_length:u64,name_end:u64,name_cookie:u64)
+  v220:bool = call(name_owner,name_stage,name_slot,name_length) {"function":"doc_enum_name"}
+  v221:u64 = const() {"value":1}
+  v222:u64 = int.add.wrap(name_index,v221)
+  branch v220 loop(name_owner,name_result,name_count,name_size,v222,name_end,name_cookie) bad()
+block complete(complete_owner:mutbuf,complete_result:u64,complete_used:u64,complete_previous:u64)
+  v223:bool = compare.eq(complete_result,complete_used)
+  v224:u64 = const() {"value":18832}
+  v225:u64 = const() {"value":8}
+  v226:u64 = call(complete_owner,v224,v225) {"function":"doc_enum_read"}
+  v227:bool = compare.eq(complete_previous,v226)
+  v228:bool = bool.and(v223,v227)
+  ret(v228)
+block bad()
+  v229:bool = const() {"value":false}
+  ret(v229)
+end
+fn doc_enum_read(start_root:mutbuf,start_at:u64,start_width:u64) -> (u64) effects(read,trap) entry(start)
+block start(start_root:mutbuf,start_at:u64,start_width:u64)
+  v0:u64 = const() {"value":0}
+  v1:u64 = const() {"value":0}
+  jump loop(start_root,start_at,start_width,v0,v1)
+block loop(loop_root:mutbuf,loop_at:u64,loop_width:u64,loop_index:u64,loop_value:u64)
+  v2:bool = compare.lt(loop_index,loop_width)
+  branch v2 byte(loop_root,loop_at,loop_width,loop_index,loop_value) done(loop_value)
+block byte(byte_root:mutbuf,byte_at:u64,byte_width:u64,byte_index:u64,byte_value:u64)
+  v3:u64 = int.add.wrap(byte_at,byte_index)
+  v4:usize = int.cast(v3) {"mode":"wrap"}
+  v5:u8 = buffer.load(byte_root,v4)
+  v6:u64 = int.cast(v5) {"mode":"wrap"}
+  v7:u64 = const() {"value":8}
+  v8:u64 = int.mul.wrap(byte_index,v7)
+  v9:u64 = int.shl.checked(v6,v8)
+  v10:u64 = const() {"value":1}
+  v11:u64 = int.add.wrap(byte_index,v10)
+  v12:u64 = bit.or(byte_value,v9)
+  jump loop(byte_root,byte_at,byte_width,v11,v12)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn doc_enum_write(start_root:mutbuf,start_at:u64,start_value:u64) -> (u32) effects(write,trap) entry(start)
+block start(start_root:mutbuf,start_at:u64,start_value:u64)
+  v0:u64 = const() {"value":0}
+  jump loop(start_root,start_at,start_value,v0)
+block loop(loop_root:mutbuf,loop_at:u64,loop_value:u64,loop_index:u64)
+  v1:u64 = const() {"value":8}
+  v2:bool = compare.lt(loop_index,v1)
+  branch v2 byte(loop_root,loop_at,loop_value,loop_index) done()
+block byte(byte_root:mutbuf,byte_at:u64,byte_value:u64,byte_index:u64)
+  v3:u64 = const() {"value":8}
+  v4:u64 = int.mul.wrap(byte_index,v3)
+  v5:u64 = int.shr.checked(byte_value,v4)
+  v6:u8 = int.cast(v5) {"mode":"wrap"}
+  v7:u64 = int.add.wrap(byte_at,byte_index)
+  v8:usize = int.cast(v7) {"mode":"wrap"}
+  _ = buffer.store(byte_root,v8,v6)
+  v9:u64 = const() {"value":1}
+  v10:u64 = int.add.wrap(byte_index,v9)
+  jump loop(byte_root,byte_at,byte_value,v10)
+block done()
+  v11:u32 = const() {"value":0}
+  ret(v11)
+end
+fn doc_enum_zero(start_root:mutbuf,start_at:u64,start_size:u64) -> (bool) effects(read,trap) entry(start)
+block start(start_root:mutbuf,start_at:u64,start_size:u64)
+  v0:u64 = const() {"value":0}
+  jump loop(start_root,start_at,start_size,v0)
+block loop(loop_root:mutbuf,loop_at:u64,loop_size:u64,loop_index:u64)
+  v1:bool = compare.lt(loop_index,loop_size)
+  branch v1 byte(loop_root,loop_at,loop_size,loop_index) good()
+block byte(byte_root:mutbuf,byte_at:u64,byte_size:u64,byte_index:u64)
+  v2:u64 = int.add.wrap(byte_at,byte_index)
+  v3:u64 = const() {"value":1}
+  v4:u64 = call(byte_root,v2,v3) {"function":"doc_enum_read"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  v7:u64 = const() {"value":1}
+  v8:u64 = int.add.wrap(byte_index,v7)
+  branch v6 loop(byte_root,byte_at,byte_size,v8) bad()
+block good()
+  v9:bool = const() {"value":true}
+  ret(v9)
+block bad()
+  v10:bool = const() {"value":false}
+  ret(v10)
+end
+fn doc_enum_request_same(start_owner:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_owner:mutbuf)
+  v0:u64 = const() {"value":0}
+  jump loop(start_owner,v0)
+block loop(loop_owner:mutbuf,loop_index:u64)
+  v1:u64 = const() {"value":128}
+  v2:bool = compare.lt(loop_index,v1)
+  branch v2 word(loop_owner,loop_index) good()
+block word(word_owner:mutbuf,word_index:u64)
+  v3:u64 = const() {"value":8}
+  v4:u64 = call(word_owner,word_index,v3) {"function":"doc_enum_read"}
+  v5:u64 = const() {"value":18976}
+  v6:u64 = int.add.wrap(word_index,v5)
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(word_owner,v6,v7) {"function":"doc_enum_read"}
+  v9:bool = compare.eq(v4,v8)
+  v10:u64 = const() {"value":8}
+  v11:u64 = int.add.wrap(word_index,v10)
+  branch v9 loop(word_owner,v11) bad()
+block good()
+  v12:bool = const() {"value":true}
+  ret(v12)
+block bad()
+  v13:bool = const() {"value":false}
+  ret(v13)
+end
+fn whole_count(start_raw:mutbuf) -> (u64) effects(read,trap) entry(start)
+block start(start_raw:mutbuf)
+  v0:u64 = const() {"value":88}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_raw,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":4294967295}
+  v4:u64 = bit.and(v2,v3)
+  v5:u64 = const() {"value":2147483647}
+  v6:bool = compare.le(v4,v5)
+  v7:u64 = const() {"value":0}
+  v8:u64 = select(v6,v4,v7)
+  ret(v8)
+end
+fn whole_format(start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_system:mutbuf)
+  v0:u64 = const() {"value":80640}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":3544416797137717572}
+  v4:bool = compare.eq(v2,v3)
+  v5:u64 = const() {"value":80648}
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(start_system,v5,v6) {"function":"doc_enum_read"}
+  v8:u64 = const() {"value":1}
+  v9:bool = compare.eq(v7,v8)
+  v10:u64 = const() {"value":80656}
+  v11:u64 = const() {"value":8}
+  v12:u64 = call(start_system,v10,v11) {"function":"doc_enum_read"}
+  v13:u64 = const() {"value":1}
+  v14:bool = compare.ge(v12,v13)
+  v15:u64 = const() {"value":80656}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(start_system,v15,v16) {"function":"doc_enum_read"}
+  v18:u64 = const() {"value":3}
+  v19:bool = compare.le(v17,v18)
+  v20:u64 = const() {"value":80664}
+  v21:u64 = const() {"value":8}
+  v22:u64 = call(start_system,v20,v21) {"function":"doc_enum_read"}
+  v23:u64 = const() {"value":2147483647}
+  v24:bool = compare.le(v22,v23)
+  v25:u64 = const() {"value":80672}
+  v26:u64 = const() {"value":8}
+  v27:u64 = call(start_system,v25,v26) {"function":"doc_enum_read"}
+  v28:u64 = const() {"value":80664}
+  v29:u64 = const() {"value":8}
+  v30:u64 = call(start_system,v28,v29) {"function":"doc_enum_read"}
+  v31:bool = compare.le(v27,v30)
+  v32:u64 = const() {"value":80736}
+  v33:u64 = const() {"value":8}
+  v34:u64 = call(start_system,v32,v33) {"function":"doc_enum_read"}
+  v35:u64 = const() {"value":0}
+  v36:bool = compare.eq(v34,v35)
+  v37:u64 = const() {"value":80744}
+  v38:u64 = const() {"value":8}
+  v39:u64 = call(start_system,v37,v38) {"function":"doc_enum_read"}
+  v40:u64 = const() {"value":0}
+  v41:bool = compare.eq(v39,v40)
+  v42:u64 = const() {"value":80752}
+  v43:u64 = const() {"value":8}
+  v44:u64 = call(start_system,v42,v43) {"function":"doc_enum_read"}
+  v45:u64 = const() {"value":0}
+  v46:bool = compare.eq(v44,v45)
+  v47:u64 = const() {"value":80760}
+  v48:u64 = const() {"value":8}
+  v49:u64 = call(start_system,v47,v48) {"function":"doc_enum_read"}
+  v50:u64 = const() {"value":0}
+  v51:bool = compare.eq(v49,v50)
+  v52:bool = bool.and(v4,v9)
+  v53:bool = bool.and(v52,v14)
+  v54:bool = bool.and(v53,v19)
+  v55:bool = bool.and(v54,v24)
+  v56:bool = bool.and(v55,v31)
+  v57:bool = bool.and(v56,v36)
+  v58:bool = bool.and(v57,v41)
+  v59:bool = bool.and(v58,v46)
+  v60:bool = bool.and(v59,v51)
+  ret(v60)
+end
+fn whole_bound(start_raw:mutbuf,start_system:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf)
+  v0:u64 = const() {"value":80672}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":80680}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_system,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":80688}
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(start_system,v6,v7) {"function":"doc_enum_read"}
+  v9:u64 = const() {"value":80696}
+  v10:u64 = const() {"value":8}
+  v11:u64 = call(start_system,v9,v10) {"function":"doc_enum_read"}
+  v12:u64 = const() {"value":80}
+  v13:u64 = const() {"value":8}
+  v14:u64 = call(start_raw,v12,v13) {"function":"doc_enum_read"}
+  v15:u64 = const() {"value":80720}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(start_system,v15,v16) {"function":"doc_enum_read"}
+  v18:u64 = const() {"value":80712}
+  v19:u64 = const() {"value":8}
+  v20:u64 = call(start_system,v18,v19) {"function":"doc_enum_read"}
+  v21:u64 = const() {"value":0}
+  v22:bool = compare.eq(v2,v21)
+  v23:u64 = const() {"value":0}
+  v24:bool = compare.eq(v5,v23)
+  v25:u64 = const() {"value":0}
+  v26:bool = compare.eq(v8,v25)
+  v27:u64 = const() {"value":0}
+  v28:bool = compare.eq(v11,v27)
+  v29:bool = bool.and(v22,v24)
+  v30:bool = bool.and(v29,v26)
+  v31:bool = bool.and(v30,v28)
+  v32:u64 = int.add.wrap(v14,v2)
+  v33:u64 = const() {"value":0}
+  v34:bool = compare.gt(v2,v33)
+  v35:u64 = const() {"value":0}
+  v36:bool = compare.gt(v5,v35)
+  v37:bool = compare.le(v5,v2)
+  v38:u64 = const() {"value":24}
+  v39:bool = compare.ge(v11,v38)
+  v40:u64 = const() {"value":280}
+  v41:bool = compare.le(v11,v40)
+  v42:u64 = const() {"value":7}
+  v43:u64 = bit.and(v11,v42)
+  v44:u64 = const() {"value":0}
+  v45:bool = compare.eq(v43,v44)
+  v46:bool = compare.le(v11,v2)
+  v47:u64 = const() {"value":18446744073709551615}
+  v48:u64 = int.sub.wrap(v47,v2)
+  v49:bool = compare.le(v14,v48)
+  v50:u64 = const() {"value":18446744073709551615}
+  v51:u64 = int.sub.wrap(v50,v11)
+  v52:bool = compare.le(v8,v51)
+  v53:u64 = int.add.wrap(v8,v11)
+  v54:bool = compare.eq(v53,v32)
+  v55:bool = compare.ge(v8,v14)
+  v56:bool = bool.and(v34,v36)
+  v57:bool = bool.and(v56,v37)
+  v58:bool = bool.and(v57,v39)
+  v59:bool = bool.and(v58,v41)
+  v60:bool = bool.and(v59,v45)
+  v61:bool = bool.and(v60,v46)
+  v62:bool = bool.and(v61,v49)
+  v63:bool = bool.and(v62,v52)
+  v64:bool = bool.and(v63,v54)
+  v65:bool = bool.and(v64,v55)
+  v66:bool = call(start_system) {"function":"whole_format"}
+  v67:u64 = const() {"value":80656}
+  v68:u64 = const() {"value":8}
+  v69:u64 = call(start_system,v67,v68) {"function":"doc_enum_read"}
+  v70:u64 = const() {"value":1}
+  v71:bool = compare.eq(v69,v70)
+  v72:u64 = const() {"value":80664}
+  v73:u64 = const() {"value":8}
+  v74:u64 = call(start_system,v72,v73) {"function":"doc_enum_read"}
+  v75:u64 = call(start_raw) {"function":"whole_count"}
+  v76:bool = compare.eq(v74,v75)
+  v77:bool = bool.or(v31,v65)
+  v78:u64 = const() {"value":7}
+  v79:u64 = bit.and(v2,v78)
+  v80:u64 = const() {"value":0}
+  v81:bool = compare.eq(v79,v80)
+  v82:u64 = const() {"value":0}
+  v83:bool = compare.gt(v17,v82)
+  v84:u64 = const() {"value":18446744073709551615}
+  v85:u64 = int.sub.wrap(v84,v17)
+  v86:bool = compare.le(v20,v85)
+  v87:u64 = int.add.wrap(v17,v20)
+  v88:u64 = const() {"value":80344}
+  v89:u64 = const() {"value":8}
+  v90:u64 = call(start_system,v88,v89) {"function":"doc_enum_read"}
+  v91:bool = compare.eq(v87,v90)
+  v92:u64 = const() {"value":80728}
+  v93:u64 = const() {"value":8}
+  v94:u64 = call(start_system,v92,v93) {"function":"doc_enum_read"}
+  v95:u64 = const() {"value":0}
+  v96:bool = compare.eq(v94,v95)
+  v97:bool = bool.and(v66,v71)
+  v98:bool = bool.and(v97,v76)
+  v99:bool = bool.and(v98,v77)
+  v100:bool = bool.and(v99,v81)
+  v101:bool = bool.and(v100,v83)
+  v102:bool = bool.and(v101,v86)
+  v103:bool = bool.and(v102,v91)
+  v104:bool = bool.and(v103,v96)
+  ret(v104)
+end
+fn whole_reset(start_system:mutbuf) -> (u32) effects(write,trap) entry(start)
+block start(start_system:mutbuf)
+  v0:u64 = const() {"value":0}
+  v1:u64 = const() {"value":80640}
+  v2:u32 = call(start_system,v1,v0) {"function":"doc_enum_write"}
+  v3:u64 = const() {"value":0}
+  v4:u64 = const() {"value":80648}
+  v5:u32 = call(start_system,v4,v3) {"function":"doc_enum_write"}
+  v6:u64 = const() {"value":0}
+  v7:u64 = const() {"value":80656}
+  v8:u32 = call(start_system,v7,v6) {"function":"doc_enum_write"}
+  v9:u64 = const() {"value":0}
+  v10:u64 = const() {"value":80664}
+  v11:u32 = call(start_system,v10,v9) {"function":"doc_enum_write"}
+  v12:u64 = const() {"value":0}
+  v13:u64 = const() {"value":80672}
+  v14:u32 = call(start_system,v13,v12) {"function":"doc_enum_write"}
+  v15:u64 = const() {"value":0}
+  v16:u64 = const() {"value":80680}
+  v17:u32 = call(start_system,v16,v15) {"function":"doc_enum_write"}
+  v18:u64 = const() {"value":0}
+  v19:u64 = const() {"value":80688}
+  v20:u32 = call(start_system,v19,v18) {"function":"doc_enum_write"}
+  v21:u64 = const() {"value":0}
+  v22:u64 = const() {"value":80696}
+  v23:u32 = call(start_system,v22,v21) {"function":"doc_enum_write"}
+  v24:u64 = const() {"value":0}
+  v25:u64 = const() {"value":80704}
+  v26:u32 = call(start_system,v25,v24) {"function":"doc_enum_write"}
+  v27:u64 = const() {"value":0}
+  v28:u64 = const() {"value":80712}
+  v29:u32 = call(start_system,v28,v27) {"function":"doc_enum_write"}
+  v30:u64 = const() {"value":0}
+  v31:u64 = const() {"value":80720}
+  v32:u32 = call(start_system,v31,v30) {"function":"doc_enum_write"}
+  v33:u64 = const() {"value":0}
+  v34:u64 = const() {"value":80728}
+  v35:u32 = call(start_system,v34,v33) {"function":"doc_enum_write"}
+  v36:u64 = const() {"value":0}
+  v37:u64 = const() {"value":80736}
+  v38:u32 = call(start_system,v37,v36) {"function":"doc_enum_write"}
+  v39:u64 = const() {"value":0}
+  v40:u64 = const() {"value":80744}
+  v41:u32 = call(start_system,v40,v39) {"function":"doc_enum_write"}
+  v42:u64 = const() {"value":0}
+  v43:u64 = const() {"value":80752}
+  v44:u32 = call(start_system,v43,v42) {"function":"doc_enum_write"}
+  v45:u64 = const() {"value":0}
+  v46:u64 = const() {"value":80760}
+  v47:u32 = call(start_system,v46,v45) {"function":"doc_enum_write"}
+  v48:u32 = const() {"value":0}
+  ret(v48)
+end
+fn whole_request(start_owner:mutbuf,start_system:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(start_owner:mutbuf,start_system:mutbuf)
+  v0:u64 = const() {"value":80672}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":80664}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_system,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = int.sub.wrap(v5,v2)
+  v7:u64 = const() {"value":4096}
+  v8:bool = compare.le(v6,v7)
+  v9:u64 = const() {"value":4096}
+  v10:u64 = select(v8,v6,v9)
+  v11:u64 = const() {"value":79168}
+  v12:u64 = const() {"value":8}
+  v13:u64 = call(start_system,v11,v12) {"function":"doc_enum_read"}
+  v14:u64 = int.add.wrap(v13,v2)
+  v15:u64 = const() {"value":32}
+  v16:u32 = call(start_owner,v15,v14) {"function":"doc_enum_write"}
+  v17:u64 = const() {"value":40}
+  v18:u32 = call(start_owner,v17,v10) {"function":"doc_enum_write"}
+  v19:u32 = const() {"value":0}
+  ret(v19)
+end
+fn native_ext2_dir_whole_call_begin(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:bool = call(start_raw,start_system,start_owner) {"function":"doc_shape"}
+  branch v0 format(start_raw,start_system,start_owner) invalid()
+block format(format_raw:mutbuf,format_system:mutbuf,format_owner:mutbuf)
+  v1:u64 = const() {"value":80640}
+  v2:u64 = const() {"value":128}
+  v3:bool = call(format_system,v1,v2) {"function":"doc_enum_zero"}
+  branch v3 stage(format_raw,format_system,format_owner) known(format_raw,format_system,format_owner)
+block known(known_raw:mutbuf,known_system:mutbuf,known_owner:mutbuf)
+  v4:bool = call(known_system) {"function":"whole_format"}
+  branch v4 idle(known_raw,known_system,known_owner) invalid()
+block idle(idle_raw:mutbuf,idle_system:mutbuf,idle_owner:mutbuf)
+  v5:u64 = const() {"value":80656}
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(idle_system,v5,v6) {"function":"doc_enum_read"}
+  v8:u64 = const() {"value":2}
+  v9:bool = compare.eq(v7,v8)
+  branch v9 stage(idle_raw,idle_system,idle_owner) busy()
+block stage(stage_raw:mutbuf,stage_system:mutbuf,stage_owner:mutbuf)
+  v10:u64 = call(stage_raw,stage_system,stage_owner) {"function":"whole_stage_begin"}
+  v11:u64 = const() {"value":1}
+  v12:bool = compare.eq(v10,v11)
+  branch v12 initialize(stage_raw,stage_system,stage_owner) returned(v10)
+block initialize(initialize_raw:mutbuf,initialize_system:mutbuf,initialize_owner:mutbuf)
+  v13:u32 = call(initialize_system) {"function":"whole_reset"}
+  v14:u64 = const() {"value":3544416797137717572}
+  v15:u64 = const() {"value":1}
+  v16:u64 = const() {"value":1}
+  v17:u64 = call(initialize_raw) {"function":"whole_count"}
+  v18:u64 = const() {"value":80344}
+  v19:u64 = const() {"value":8}
+  v20:u64 = call(initialize_system,v18,v19) {"function":"doc_enum_read"}
+  v21:u64 = const() {"value":80640}
+  v22:u32 = call(initialize_system,v21,v14) {"function":"doc_enum_write"}
+  v23:u64 = const() {"value":80648}
+  v24:u32 = call(initialize_system,v23,v15) {"function":"doc_enum_write"}
+  v25:u64 = const() {"value":80656}
+  v26:u32 = call(initialize_system,v25,v16) {"function":"doc_enum_write"}
+  v27:u64 = const() {"value":80664}
+  v28:u32 = call(initialize_system,v27,v17) {"function":"doc_enum_write"}
+  v29:u64 = const() {"value":80720}
+  v30:u32 = call(initialize_system,v29,v20) {"function":"doc_enum_write"}
+  v31:u32 = call(initialize_owner,initialize_system) {"function":"whole_request"}
+  v32:u64 = const() {"value":1}
+  ret(v32)
+block returned(returned_status:u64)
+  ret(returned_status)
+block invalid()
+  v33:u64 = const() {"value":18446744073709551594}
+  ret(v33)
+block busy()
+  v34:u64 = const() {"value":18446744073709551600}
+  ret(v34)
+end
+fn native_ext2_dir_whole_call_copy(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:bool = call(start_raw,start_system,start_owner) {"function":"doc_shape"}
+  branch v0 bound(start_raw,start_system,start_owner) invalid()
+block bound(bound_raw:mutbuf,bound_system:mutbuf,bound_owner:mutbuf)
+  v1:bool = call(bound_raw,bound_system) {"function":"whole_bound"}
+  branch v1 stage(bound_raw,bound_system,bound_owner) invalid()
+block stage(stage_raw:mutbuf,stage_system:mutbuf,stage_owner:mutbuf)
+  v2:u64 = call(stage_raw,stage_system,stage_owner) {"function":"whole_stage_copy"}
+  ret(v2)
+block invalid()
+  v3:u64 = const() {"value":18446744073709551594}
+  ret(v3)
+end
+fn whole_patch(start_raw:mutbuf,start_system:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf)
+  v0:u64 = const() {"value":80672}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.gt(v2,v3)
+  branch v4 address(start_raw,start_system) empty(start_raw,start_system)
+block empty(empty_raw:mutbuf,empty_system:mutbuf)
+  v5:u64 = const() {"value":18446744073709551602}
+  v6:u64 = call(empty_raw,empty_system,v5) {"function":"doc_publish"}
+  ret(v6)
+block address(address_raw:mutbuf,address_system:mutbuf)
+  v7:u64 = const() {"value":80688}
+  v8:u64 = const() {"value":8}
+  v9:u64 = call(address_system,v7,v8) {"function":"doc_enum_read"}
+  v10:u64 = const() {"value":140737488355312}
+  v11:bool = compare.le(v9,v10)
+  v12:u64 = const() {"value":8}
+  v13:u64 = int.add.wrap(v9,v12)
+  branch v11 patch(address_raw,address_system,v13) fault(address_raw,address_system)
+block patch(patch_raw:mutbuf,patch_system:mutbuf,patch_address:u64)
+  v14:u64 = const() {"value":2}
+  v15:u64 = const() {"value":80336}
+  v16:u32 = call(patch_system,v15,v14) {"function":"doc_enum_write"}
+  v17:u64 = const() {"value":80704}
+  v18:u64 = const() {"value":8}
+  v19:u64 = call(patch_system,v17,v18) {"function":"doc_enum_read"}
+  v20:u64 = const() {"value":66016}
+  v21:u32 = call(patch_system,v20,v19) {"function":"doc_enum_write"}
+  v22:u64 = const() {"value":8}
+  v23:bool = const() {"value":false}
+  v24:u64 = call(patch_system,patch_address,v22,v23) {"function":"doc_transfer"}
+  v25:u64 = const() {"value":0}
+  v26:bool = compare.eq(v24,v25)
+  v27:u64 = const() {"value":80672}
+  v28:u64 = const() {"value":8}
+  v29:u64 = call(patch_system,v27,v28) {"function":"doc_enum_read"}
+  branch v26 publish(patch_raw,patch_system,v29) patch_error(patch_raw,patch_system,v24)
+block patch_error(patch_error_raw:mutbuf,patch_error_system:mutbuf,patch_error_status:u64)
+  v30:u64 = const() {"value":1}
+  v31:bool = compare.eq(patch_error_status,v30)
+  branch v31 fault(patch_error_raw,patch_error_system) returned(patch_error_status)
+block fault(fault_raw:mutbuf,fault_system:mutbuf)
+  v32:u64 = const() {"value":18446744073709551602}
+  jump publish(fault_raw,fault_system,v32)
+block publish(publish_raw:mutbuf,publish_system:mutbuf,publish_value:u64)
+  v33:u64 = call(publish_raw,publish_system,publish_value) {"function":"doc_publish"}
+  ret(v33)
+block returned(returned_status:u64)
+  ret(returned_status)
+end
+fn whole_after_replay(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf)
+  v0:u64 = const() {"value":80352}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_system,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":80672}
+  v4:u64 = const() {"value":8}
+  v5:u64 = call(start_system,v3,v4) {"function":"doc_enum_read"}
+  v6:u64 = const() {"value":80664}
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(start_system,v6,v7) {"function":"doc_enum_read"}
+  v9:u64 = int.sub.wrap(v8,v5)
+  v10:bool = compare.le(v2,v9)
+  branch v10 aggregate(start_raw,start_system,start_owner,v2,v5) fatal(start_system)
+block aggregate(aggregate_raw:mutbuf,aggregate_system:mutbuf,aggregate_owner:mutbuf,aggregate_local:u64,aggregate_total:u64)
+  v11:u64 = int.add.wrap(aggregate_total,aggregate_local)
+  v12:u64 = const() {"value":80672}
+  v13:u32 = call(aggregate_system,v12,v11) {"function":"doc_enum_write"}
+  v14:u64 = const() {"value":80680}
+  v15:u64 = const() {"value":8}
+  v16:u64 = call(aggregate_system,v14,v15) {"function":"doc_enum_read"}
+  v17:u64 = const() {"value":80360}
+  v18:u64 = const() {"value":8}
+  v19:u64 = call(aggregate_system,v17,v18) {"function":"doc_enum_read"}
+  v20:u64 = int.add.wrap(v16,v19)
+  v21:u64 = const() {"value":80680}
+  v22:u32 = call(aggregate_system,v21,v20) {"function":"doc_enum_write"}
+  v23:u64 = const() {"value":18896}
+  v24:u64 = const() {"value":8}
+  v25:u64 = call(aggregate_owner,v23,v24) {"function":"doc_enum_read"}
+  v26:u64 = const() {"value":80704}
+  v27:u32 = call(aggregate_system,v26,v25) {"function":"doc_enum_write"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.gt(aggregate_local,v28)
+  branch v29 last(aggregate_raw,aggregate_system,aggregate_owner) decision(aggregate_raw,aggregate_system,aggregate_owner)
+block last(last_raw:mutbuf,last_system:mutbuf,last_owner:mutbuf)
+  v30:u64 = const() {"value":32}
+  v31:u64 = const() {"value":8}
+  v32:u64 = call(last_owner,v30,v31) {"function":"doc_enum_read"}
+  v33:u64 = const() {"value":80376}
+  v34:u64 = const() {"value":8}
+  v35:u64 = call(last_system,v33,v34) {"function":"doc_enum_read"}
+  v36:u64 = int.add.wrap(v32,v35)
+  v37:u64 = const() {"value":80688}
+  v38:u32 = call(last_system,v37,v36) {"function":"doc_enum_write"}
+  v39:u64 = const() {"value":80352}
+  v40:u64 = const() {"value":8}
+  v41:u64 = call(last_system,v39,v40) {"function":"doc_enum_read"}
+  v42:u64 = const() {"value":80376}
+  v43:u64 = const() {"value":8}
+  v44:u64 = call(last_system,v42,v43) {"function":"doc_enum_read"}
+  v45:u64 = int.sub.wrap(v41,v44)
+  v46:u64 = const() {"value":80696}
+  v47:u32 = call(last_system,v46,v45) {"function":"doc_enum_write"}
+  jump decision(last_raw,last_system,last_owner)
+block decision(decision_raw:mutbuf,decision_system:mutbuf,decision_owner:mutbuf)
+  v48:u64 = const() {"value":80416}
+  v49:u64 = const() {"value":8}
+  v50:u64 = call(decision_system,v48,v49) {"function":"doc_enum_read"}
+  v51:u64 = const() {"value":1}
+  v52:bool = compare.eq(v50,v51)
+  v53:u64 = const() {"value":80672}
+  v54:u64 = const() {"value":8}
+  v55:u64 = call(decision_system,v53,v54) {"function":"doc_enum_read"}
+  v56:u64 = const() {"value":80664}
+  v57:u64 = const() {"value":8}
+  v58:u64 = call(decision_system,v56,v57) {"function":"doc_enum_read"}
+  v59:bool = compare.eq(v55,v58)
+  v60:bool = bool.or(v52,v59)
+  branch v60 terminal(decision_raw,decision_system) sequence(decision_raw,decision_system,decision_owner)
+block sequence(sequence_raw:mutbuf,sequence_system:mutbuf,sequence_owner:mutbuf)
+  v61:u64 = const() {"value":80344}
+  v62:u64 = const() {"value":8}
+  v63:u64 = call(sequence_system,v61,v62) {"function":"doc_enum_read"}
+  v64:u64 = const() {"value":18446744073709551615}
+  v65:bool = compare.lt(v63,v64)
+  branch v65 next(sequence_system,sequence_owner) exhausted(sequence_system)
+block next(next_system:mutbuf,next_owner:mutbuf)
+  v66:u64 = const() {"value":80344}
+  v67:u64 = const() {"value":8}
+  v68:u64 = call(next_system,v66,v67) {"function":"doc_enum_read"}
+  v69:u64 = const() {"value":1}
+  v70:u64 = int.add.wrap(v68,v69)
+  v71:u64 = const() {"value":80712}
+  v72:u64 = const() {"value":8}
+  v73:u64 = call(next_system,v71,v72) {"function":"doc_enum_read"}
+  v74:u64 = const() {"value":1}
+  v75:u64 = int.add.wrap(v73,v74)
+  v76:u64 = const() {"value":80712}
+  v77:u32 = call(next_system,v76,v75) {"function":"doc_enum_write"}
+  v78:u32 = call(next_system) {"function":"doc_reset"}
+  v79:u64 = const() {"value":3544431108002302276}
+  v80:u64 = const() {"value":1}
+  v81:u64 = const() {"value":1}
+  v82:u64 = const() {"value":80320}
+  v83:u32 = call(next_system,v82,v79) {"function":"doc_enum_write"}
+  v84:u64 = const() {"value":80328}
+  v85:u32 = call(next_system,v84,v80) {"function":"doc_enum_write"}
+  v86:u64 = const() {"value":80336}
+  v87:u32 = call(next_system,v86,v81) {"function":"doc_enum_write"}
+  v88:u64 = const() {"value":80344}
+  v89:u32 = call(next_system,v88,v70) {"function":"doc_enum_write"}
+  v90:u32 = call(next_owner,next_system) {"function":"whole_request"}
+  v91:u64 = const() {"value":1}
+  ret(v91)
+block exhausted(exhausted_system:mutbuf)
+  v92:u64 = const() {"value":8}
+  v93:u64 = const() {"value":18446744073709551541}
+  v94:u64 = call(exhausted_system,v92,v93) {"function":"doc_fatal"}
+  ret(v94)
+block terminal(terminal_raw:mutbuf,terminal_system:mutbuf)
+  v95:u64 = call(terminal_raw,terminal_system) {"function":"whole_patch"}
+  ret(v95)
+block fatal(fatal_system:mutbuf)
+  v96:u64 = const() {"value":6}
+  v97:u64 = const() {"value":18446744073709551611}
+  v98:u64 = call(fatal_system,v96,v97) {"function":"doc_fatal"}
+  ret(v98)
+end
+fn whole_nonpositive(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf,start_result:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_raw:mutbuf,start_system:mutbuf,start_owner:mutbuf,start_result:u64)
+  v0:u64 = const() {"value":18832}
+  v1:u64 = const() {"value":8}
+  v2:u64 = call(start_owner,v0,v1) {"function":"doc_enum_read"}
+  v3:u64 = const() {"value":80704}
+  v4:u32 = call(start_system,v3,v2) {"function":"doc_enum_write"}
+  v5:u64 = const() {"value":80672}
+  v6:u64 = const() {"value":8}
+  v7:u64 = call(start_system,v5,v6) {"function":"doc_enum_read"}
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.gt(v7,v8)
+  branch v9 prefix(start_raw,start_system) empty(start_raw,start_system,start_result)
+block prefix(prefix_raw:mutbuf,prefix_system:mutbuf)
+  v10:u64 = call(prefix_raw,prefix_system) {"function":"whole_patch"}
+  ret(v10)
+block empty(empty_raw:mutbuf,empty_system:mutbuf,empty_result:u64)
+  v11:u64 = call(empty_raw,empty_system,empty_result) {"function":"doc_publish"}
+  ret(v11)
+end
+fn whole_dispatch_v1_begin(start_context:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_context:mutbuf,start_owner:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:usize = const() {"value":122880}
+  v2:mutbuf = borrow.mut_range(start_context,v0,v1)
+  v3:usize = const() {"value":122880}
+  v4:usize = const() {"value":160}
+  v5:mutbuf = borrow.mut_range(start_context,v3,v4)
+  v6:u64 = call(v5,v2,start_owner) {"function":"native_ext2_dir_whole_call_begin"}
+  _ = loan.end(v5)
+  _ = loan.end(v2)
+  ret(v6)
+end
+fn whole_dispatch_v1_copy(start_context:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_context:mutbuf,start_owner:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:usize = const() {"value":122880}
+  v2:mutbuf = borrow.mut_range(start_context,v0,v1)
+  v3:usize = const() {"value":122880}
+  v4:usize = const() {"value":160}
+  v5:mutbuf = borrow.mut_range(start_context,v3,v4)
+  v6:u64 = call(v5,v2,start_owner) {"function":"native_ext2_dir_whole_call_copy"}
+  _ = loan.end(v5)
+  _ = loan.end(v2)
+  ret(v6)
+end
+fn whole_dispatch_v1_probe(start_image:readbuf,start_context:mutbuf,start_owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_image:readbuf,start_context:mutbuf,start_owner:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:usize = const() {"value":122880}
+  v2:mutbuf = borrow.mut_range(start_context,v0,v1)
+  v3:u64 = call(start_image,start_owner,v2) {"function":"native_ext2_dir_owned_probe"}
+  _ = loan.end(v2)
+  ret(v3)
+end
+fn whole_dispatch_v1_replay(start_image:readbuf,start_context:mutbuf,start_owner:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(start_image:readbuf,start_context:mutbuf,start_owner:mutbuf)
+  v0:usize = const() {"value":0}
+  v1:usize = const() {"value":122880}
+  v2:mutbuf = borrow.mut_range(start_context,v0,v1)
+  v3:u64 = call(start_image,start_owner,v2) {"function":"native_ext2_dir_owned_replay"}
+  _ = loan.end(v2)
+  ret(v3)
+end
+fn native_ext2_dir_whole_call_dispatch_v1(start_image:readbuf,start_context:mutbuf,start_owner:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(start_image:readbuf,start_context:mutbuf,start_owner:mutbuf)
+  v0:usize = buffer.len(start_context)
+  v1:usize = buffer.len(start_owner)
+  v2:usize = const() {"value":123040}
+  v3:bool = compare.eq(v0,v2)
+  v4:usize = const() {"value":1336192}
+  v5:bool = compare.eq(v1,v4)
+  v6:bool = bool.and(v3,v5)
+  branch v6 begin(start_image,start_context,start_owner) invalid()
+block begin(begin_image:readbuf,begin_context:mutbuf,begin_owner:mutbuf)
+  v7:u64 = call(begin_context,begin_owner) {"function":"whole_dispatch_v1_begin"}
+  v8:u64 = const() {"value":1}
+  v9:bool = compare.eq(v7,v8)
+  v10:u64 = const() {"value":0}
+  branch v9 next(begin_image,begin_context,begin_owner,v10) begin_refused(v7)
+block begin_refused(begin_refused_status:u64)
+  v11:u64 = const() {"value":9223372036854775808}
+  v12:bool = compare.ge(begin_refused_status,v11)
+  branch v12 returned(begin_refused_status) protocol_error()
+block next(next_image:readbuf,next_context:mutbuf,next_owner:mutbuf,next_probes:u64)
+  v13:u64 = const() {"value":1024}
+  v14:bool = compare.lt(next_probes,v13)
+  branch v14 probe(next_image,next_context,next_owner,next_probes) exhausted()
+block probe(probe_image:readbuf,probe_context:mutbuf,probe_owner:mutbuf,probe_probes:u64)
+  v15:u64 = call(probe_image,probe_context,probe_owner) {"function":"whole_dispatch_v1_probe"}
+  v16:u64 = const() {"value":1}
+  v17:bool = compare.le(v15,v16)
+  v18:u64 = const() {"value":1}
+  v19:u64 = int.add.wrap(probe_probes,v18)
+  branch v17 copy(probe_image,probe_context,probe_owner,v19) protocol_error()
+block copy(copy_image:readbuf,copy_context:mutbuf,copy_owner:mutbuf,copy_probes:u64)
+  v20:u64 = call(copy_context,copy_owner) {"function":"whole_dispatch_v1_copy"}
+  v21:u64 = const() {"value":0}
+  v22:bool = compare.eq(v20,v21)
+  branch v22 complete() copy_action(copy_image,copy_context,copy_owner,copy_probes,v20)
+block copy_action(copy_action_image:readbuf,copy_action_context:mutbuf,copy_action_owner:mutbuf,copy_action_probes:u64,copy_action_status:u64)
+  v23:u64 = const() {"value":3}
+  v24:bool = compare.eq(copy_action_status,v23)
+  branch v24 fatal() copy_replay(copy_action_image,copy_action_context,copy_action_owner,copy_action_probes,copy_action_status)
+block copy_replay(copy_replay_image:readbuf,copy_replay_context:mutbuf,copy_replay_owner:mutbuf,copy_replay_probes:u64,copy_replay_status:u64)
+  v25:u64 = const() {"value":2}
+  v26:bool = compare.eq(copy_replay_status,v25)
+  branch v26 replay(copy_replay_image,copy_replay_context,copy_replay_owner,copy_replay_probes) protocol_error()
+block replay(replay_image:readbuf,replay_context:mutbuf,replay_owner:mutbuf,replay_probes:u64)
+  v27:u64 = call(replay_image,replay_context,replay_owner) {"function":"whole_dispatch_v1_replay"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.eq(v27,v28)
+  branch v29 finalize(replay_image,replay_context,replay_owner,replay_probes) protocol_error()
+block finalize(finalize_image:readbuf,finalize_context:mutbuf,finalize_owner:mutbuf,finalize_probes:u64)
+  v30:u64 = call(finalize_context,finalize_owner) {"function":"whole_dispatch_v1_copy"}
+  v31:u64 = const() {"value":1}
+  v32:bool = compare.eq(v30,v31)
+  branch v32 next(finalize_image,finalize_context,finalize_owner,finalize_probes) final_action(v30)
+block final_action(final_action_status:u64)
+  v33:u64 = const() {"value":0}
+  v34:bool = compare.eq(final_action_status,v33)
+  branch v34 complete() final_fatal(final_action_status)
+block final_fatal(final_fatal_status:u64)
+  v35:u64 = const() {"value":3}
+  v36:bool = compare.eq(final_fatal_status,v35)
+  branch v36 fatal() protocol_error()
+block returned(returned_status:u64)
+  ret(returned_status)
+block complete()
+  v37:u64 = const() {"value":0}
+  ret(v37)
+block fatal()
+  v38:u64 = const() {"value":3}
+  ret(v38)
+block invalid()
+  v39:u64 = const() {"value":18446744073709551594}
+  ret(v39)
+block protocol_error()
+  v40:u64 = const() {"value":18446744073709551611}
+  ret(v40)
+block exhausted()
+  v41:u64 = const() {"value":18446744073709551541}
+  ret(v41)
+end
