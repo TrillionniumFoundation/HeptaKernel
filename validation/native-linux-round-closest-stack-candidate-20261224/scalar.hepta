@@ -1,0 +1,277 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_round_closest_mixed_flags_v1,native_linux_round_closest_mixed_kernel_value_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div64_s64_scalar_v1(i64,i64) -> (i64) effects(trap)
+import native_linux_check_add_i64_flag_v1(i64,i64) -> (bool) effects()
+import native_linux_check_sub_i64_flag_v1(i64,i64) -> (bool) effects()
+fn native_linux_round_closest_mixed_flags_v1(kx:u64,kd:u64,x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(kx:u64,kd:u64,x:u64,d:u64)
+  seven:u64 = const() {"value":7}
+  xok:bool = compare.le(kx,seven)
+  dok:bool = compare.le(kd,seven)
+  ok:bool = bool.and(xok,dok)
+  branch ok classify(kx,kd,x,d) invalid()
+block invalid()
+  one:u64 = const() {"value":1}
+  ret(one)
+block classify(cx:u64,cd:u64,rx:u64,rd:u64)
+  xx:u64 = call(cx,rx) {"function":"round_norm"}
+  dd:u64 = call(cd,rd) {"function":"round_norm"}
+  doc:bool = call(cx,cd,xx,dd) {"function":"round_doc_bad"}
+  z:u64 = const() {"value":0}
+  zero:bool = compare.eq(dd,z)
+  branch zero baddiv(doc) prepare(cx,cd,xx,dd,doc)
+block baddiv(bdoc:bool)
+  eight:u64 = const() {"value":8}
+  two:u64 = const() {"value":2}
+  ten:u64 = int.add.wrap(eight,two)
+  branch bdoc done(ten) done(eight)
+block prepare(px:u64,pd:u64,ax:u64,ad:u64,pdoc:bool)
+  common:u64 = call(px,pd) {"function":"round_common"}
+  h:u64 = call(pd,ad) {"function":"round_half"}
+  add:bool = call(px,pd,ax,ad) {"function":"round_add"}
+  nx:u64 = call(common,ax) {"function":"round_norm"}
+  nh:u64 = call(common,h) {"function":"round_norm"}
+  nd:u64 = call(common,ad) {"function":"round_norm"}
+  raw:u64 = call(nx,nh,add) {"function":"round_arithmetic"}
+  result:u64 = call(common,raw) {"function":"round_norm"}
+  ov:bool = call(common,nx,nh,raw,result,add) {"function":"round_signed_overflow"}
+  divbad:bool = call(common,result,nd) {"function":"round_div_bad"}
+  docbits:u64 = call(pdoc) {"function":"round_bool_u64"}
+  ovbits:u64 = call(ov) {"function":"round_bool_u64"}
+  dbits:u64 = call(divbad) {"function":"round_bool_u64"}
+  one_shift:u64 = const() {"value":1}
+  two_shift:u64 = const() {"value":2}
+  three_shift:u64 = const() {"value":3}
+  df:u64 = int.shl.checked(docbits,one_shift)
+  of:u64 = int.shl.checked(ovbits,two_shift)
+  bf:u64 = int.shl.checked(dbits,three_shift)
+  m:u64 = bit.or(df,of)
+  final:u64 = bit.or(m,bf)
+  ret(final)
+block done(v:u64)
+  ret(v)
+end
+fn native_linux_round_closest_mixed_kernel_value_v1(kx:u64,kd:u64,x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(kx:u64,kd:u64,x:u64,d:u64)
+  seven:u64 = const() {"value":7}
+  xok:bool = compare.le(kx,seven)
+  dok:bool = compare.le(kd,seven)
+  valid:bool = bool.and(xok,dok)
+  z:u64 = const() {"value":0}
+  branch valid compute(kx,kd,x,d) refuse(z)
+block refuse(rz:u64)
+  ret(rz)
+block compute(cx:u64,cd:u64,rx:u64,rd:u64)
+  xx:u64 = call(cx,rx) {"function":"round_norm"}
+  dd:u64 = call(cd,rd) {"function":"round_norm"}
+  common:u64 = call(cx,cd) {"function":"round_common"}
+  half:u64 = call(cd,dd) {"function":"round_half"}
+  add:bool = call(cx,cd,xx,dd) {"function":"round_add"}
+  nx:u64 = call(common,xx) {"function":"round_norm"}
+  nh:u64 = call(common,half) {"function":"round_norm"}
+  nd:u64 = call(common,dd) {"function":"round_norm"}
+  raw:u64 = call(nx,nh,add) {"function":"round_arithmetic"}
+  num:u64 = call(common,raw) {"function":"round_norm"}
+  dbad:bool = call(common,num,nd) {"function":"round_div_bad"}
+  z2:u64 = const() {"value":0}
+  dz:bool = compare.eq(nd,z2)
+  bad:bool = bool.or(dbad,dz)
+  branch bad refuse(z2) divide(common,num,nd)
+block divide(dk:u64,dn:u64,dd2:u64)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,dk)
+  branch signed signeddiv(dn,dd2) unsigneddiv(dn,dd2)
+block signeddiv(sn:u64,sd:u64)
+  a:i64 = int.cast(sn) {"mode":"wrap"}
+  b:i64 = int.cast(sd) {"mode":"wrap"}
+  q:i64 = call(a,b) {"function":"native_linux_div64_s64_scalar_v1"}
+  bits:u64 = int.cast(q) {"mode":"wrap"}
+  ret(bits)
+block unsigneddiv(un:u64,ud:u64)
+  uq:u64 = call(un,ud) {"function":"native_linux_div64_u64_scalar_v1"}
+  ret(uq)
+end
+fn round_norm(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  three:u64 = const() {"value":3}
+  eight:u64 = const() {"value":8}
+  lane:u64 = bit.and(k,three)
+  width:u64 = int.shl.checked(eight,lane)
+  sixtyfour:u64 = const() {"value":64}
+  full:bool = compare.eq(width,sixtyfour)
+  branch full done(v) narrow(k,v,width)
+block narrow(nk:u64,nv:u64,nw:u64)
+  one:u64 = const() {"value":1}
+  pow:u64 = int.shl.checked(one,nw)
+  mask:u64 = int.sub.wrap(pow,one)
+  low:u64 = bit.and(nv,mask)
+  four:u64 = const() {"value":4}
+  sg:bool = compare.le(four,nk)
+  branch sg signed(low,pow,nw) done(low)
+block signed(sl:u64,sp:u64,sw:u64)
+  sone:u64 = const() {"value":1}
+  shift:u64 = int.sub.wrap(sw,sone)
+  signbit:u64 = int.shl.checked(sone,shift)
+  neg:bool = compare.le(signbit,sl)
+  branch neg negvalue(sl,sp) done(sl)
+block negvalue(nl:u64,np:u64)
+  r:u64 = int.sub.wrap(nl,np)
+  ret(r)
+block done(dr:u64)
+  ret(dr)
+end
+fn round_common(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  three:u64 = const() {"value":3}
+  au64:bool = compare.eq(a,three)
+  bu64:bool = compare.eq(b,three)
+  any:bool = bool.or(au64,bu64)
+  branch any done(three) signed64(a,b)
+block signed64(sa:u64,sb:u64)
+  seven:u64 = const() {"value":7}
+  as64:bool = compare.eq(sa,seven)
+  bs64:bool = compare.eq(sb,seven)
+  anys:bool = bool.or(as64,bs64)
+  branch anys done(seven) unsigned32(sa,sb)
+block unsigned32(ua:u64,ub:u64)
+  two:u64 = const() {"value":2}
+  u1:bool = compare.eq(ua,two)
+  u2:bool = compare.eq(ub,two)
+  uany:bool = bool.or(u1,u2)
+  six:u64 = const() {"value":6}
+  branch uany done(two) done(six)
+block done(r:u64)
+  ret(r)
+end
+fn round_negative(k:u64,v:u64) -> (bool) effects() entry(start)
+block start(k:u64,v:u64)
+  four:u64 = const() {"value":4}
+  hi:u64 = const() {"value":9223372036854775808}
+  sg:bool = compare.le(four,k)
+  neg:bool = compare.le(hi,v)
+  r:bool = bool.and(sg,neg)
+  ret(r)
+end
+fn round_doc_bad(kx:u64,kd:u64,x:u64,d:u64) -> (bool) effects() entry(start)
+block start(kx:u64,kd:u64,x:u64,d:u64)
+  four:u64 = const() {"value":4}
+  xu:bool = compare.lt(kx,four)
+  du:bool = compare.lt(kd,four)
+  xn:bool = call(kx,x) {"function":"round_negative"}
+  dn:bool = call(kd,d) {"function":"round_negative"}
+  p:bool = bool.and(xu,dn)
+  q:bool = bool.and(du,xn)
+  r:bool = bool.or(p,q)
+  ret(r)
+end
+fn round_half(k:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,d:u64)
+  n:bool = call(k,d) {"function":"round_negative"}
+  branch n neg(d) pos(d)
+block neg(nd:u64)
+  z:u64 = const() {"value":0}
+  mag:u64 = int.sub.wrap(z,nd)
+  one:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(mag,one)
+  r:u64 = int.sub.wrap(z,half)
+  ret(r)
+block pos(pd:u64)
+  pone:u64 = const() {"value":1}
+  pr:u64 = int.shr.checked(pd,pone)
+  ret(pr)
+end
+fn round_add(kx:u64,kd:u64,x:u64,d:u64) -> (bool) effects() entry(start)
+block start(kx:u64,kd:u64,x:u64,d:u64)
+  four:u64 = const() {"value":4}
+  xu:bool = compare.lt(kx,four)
+  du:bool = compare.lt(kd,four)
+  either:bool = bool.or(xu,du)
+  branch either yes() signed(x,d)
+block yes()
+  y:bool = const() {"value":true}
+  ret(y)
+block signed(sx:u64,sd:u64)
+  a:i64 = int.cast(sx) {"mode":"wrap"}
+  b:i64 = int.cast(sd) {"mode":"wrap"}
+  z:i64 = const() {"value":0}
+  apos:bool = compare.gt(a,z)
+  bpos:bool = compare.gt(b,z)
+  not_a:bool = bool.not(apos)
+  not_b:bool = bool.not(bpos)
+  both_pos:bool = bool.and(apos,bpos)
+  both_nonpos:bool = bool.and(not_a,not_b)
+  same:bool = bool.or(both_pos,both_nonpos)
+  ret(same)
+end
+fn round_arithmetic(a:u64,b:u64,add:bool) -> (u64) effects() entry(start)
+block start(a:u64,b:u64,add:bool)
+  branch add plus(a,b) minus(a,b)
+block plus(pa:u64,pb:u64)
+  p:u64 = int.add.wrap(pa,pb)
+  ret(p)
+block minus(ma:u64,mb:u64)
+  m:u64 = int.sub.wrap(ma,mb)
+  ret(m)
+end
+fn round_signed_overflow(k:u64,a:u64,b:u64,raw:u64,norm:u64,add:bool) -> (bool) effects() entry(start)
+block start(k:u64,a:u64,b:u64,raw:u64,norm:u64,add:bool)
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  small:bool = compare.eq(k,six)
+  large:bool = compare.eq(k,seven)
+  branch small smallcheck(raw,norm) other(large,a,b,add)
+block smallcheck(sr:u64,sn:u64)
+  bad:bool = compare.ne(sr,sn)
+  ret(bad)
+block other(ol:bool,oa:u64,ob:u64,op:bool)
+  branch ol wide(oa,ob,op) good()
+block good()
+  no:bool = const() {"value":false}
+  ret(no)
+block wide(wa:u64,wb:u64,wp:bool)
+  aa:i64 = int.cast(wa) {"mode":"wrap"}
+  bb:i64 = int.cast(wb) {"mode":"wrap"}
+  branch wp plus(aa,bb) minus(aa,bb)
+block plus(pa:i64,pb:i64)
+  p:bool = call(pa,pb) {"function":"native_linux_check_add_i64_flag_v1"}
+  ret(p)
+block minus(ma:i64,mb:i64)
+  m:bool = call(ma,mb) {"function":"native_linux_check_sub_i64_flag_v1"}
+  ret(m)
+end
+fn round_div_bad(k:u64,n:u64,d:u64) -> (bool) effects() entry(start)
+block start(k:u64,n:u64,d:u64)
+  all:u64 = const() {"value":18446744073709551615}
+  negone:bool = compare.eq(d,all)
+  branch negone mincheck(k,n) good()
+block mincheck(mk:u64,mn:u64)
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  small:bool = compare.eq(mk,six)
+  large:bool = compare.eq(mk,seven)
+  branch small checksmall(mn) other(large,mn)
+block checksmall(sn:u64)
+  min32:u64 = const() {"value":18446744071562067968}
+  s:bool = compare.eq(sn,min32)
+  ret(s)
+block other(ol:bool,on:u64)
+  branch ol checklarge(on) good()
+block checklarge(ln:u64)
+  min64:u64 = const() {"value":9223372036854775808}
+  l:bool = compare.eq(ln,min64)
+  ret(l)
+block good()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn round_bool_u64(v:bool) -> (u64) effects() entry(start)
+block start(v:bool)
+  branch v yes() no()
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
