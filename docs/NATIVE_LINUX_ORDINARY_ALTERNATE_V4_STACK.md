@@ -1,0 +1,7 @@
+# Independent v4 ordinary external scalar stack proof
+
+Exact v4 real four provider combinations independently reproduce all 496 original 124 cross-DSO conservative stack observations, max 15,568. The independent direct-call decoder (same tested exact register-only SETG and SAR extensions, no further expansion) independently proves all 132 math-only arithmetic-within names on both v4 ELF orderings, 264 observations, maximum 16,288. No missing entry or proof failure. All prior eligible 252 names remain represented.
+
+Four newly independently eligible names with both order bounds: native_linux_castable_type_projection_v1 raw 3,448 =>14,464; native_linux_div64_alias_kernel_value_v1 raw 3,496 =>14,608; native_linux_mul_s64_u64_shr_scalar_v1 raw 4,024 =>16,192; native_linux_overflows_type_projection_v1 raw 3,288 =>13,984. Total 124+132=256, 34 scalar HOLD, 22 buffer exclusions. Old formula and capacity 16,384 never relaxed. Full 290 conservative, actual kernel caller and whole Linux HOLD. No external v4 admitted C profile is implied by this static receipt; previous 252 profile kept unchanged.
+
+Exact independent runners `tests/linux_ordinary_cross_dso_alternate_stack_v4_run.py`, `tests/linux_ordinary_math_alternate_within_stack_v4_run.py`; receipts `docs/evidence/native-linux-ordinary-cross-dso-alternate-stack-v4-20261224.json`, `docs/evidence/native-linux-ordinary-math-alternate-within-stack-v4-20261224.json`.
