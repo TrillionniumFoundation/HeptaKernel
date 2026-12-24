@@ -1,0 +1,9 @@
+# 266 independently stack-admitted ordinary scalar external C ABI (v6)
+
+Separate exact v6 sixteen-object alternate profile, preserve previous 261 and all older. Mechanical reconstruction of 290 ordinary names with 496 new cross-DSO independent observations, 284 new math-only proof observations and 166 arithmetic classifications uses unchanged 3*(raw+8)+4096 <=16384. Old 261 ABI identities unchanged, only five exact additions (CORDIC packed, min-not-zero flags/value, minmax proven pair value, roundup power-of-two 32). 24 scalar HOLD and 22 buffer exclusions remain; header not a security boundary.
+
+Actual `tools/rebuild_ordinary_admission_lock_v6.py` reproduces byte-identical 58,768-byte manifest SHA-256 dbde29f3fc450e58eadd8d5c2336249508e0199222cc51d94fa2d7fa1993a47b; five manipulated receipt controls reject. Generated header SHA-256 9c9cc4d8dfb431c51d9410274465e0484c46973be23bc4180dfc8383fa98ae5f.
+
+Actual `tests/linux_ordinary_admitted_scalar_c_abi_v6_run.py` verifies exact v6 prior output, original combined corpus and original math catalog. Four real provider pairs, 266 actual UND/JUMP_SLOT each, 5,193 rows each, 20,772 native calls zero mismatches, actual 16 KiB stack with 4 KiB reserve, two guard faults each. 45 excluded rows. Four consumer ELF identical 82,736 bytes SHA-256 b5f074b6e0013174c7b0cf0355d90fc8379d76122ae03900b27ec5327e01305c. Actual bad index/arity reject before any native; excluded symbol compilation rejects. First preflight attempted a mistyped date in the receipt filename and refused without staging, SHA-256 of earlier runner ede2780b1dddb252a547a7e6ccef73b5792648d52bbf47cf9ecb01f95e4502d9. The exact path only was corrected; complete actual replay then passed.
+
+Full 290 conservative, actual kernel and production/default/whole Linux remain HOLD. Evidence `docs/evidence/native-linux-ordinary-admission-lock-rebuild-v6-20261224.json`, `docs/evidence/native-linux-ordinary-admitted-scalar-c-abi-v6-20261224.json`.
