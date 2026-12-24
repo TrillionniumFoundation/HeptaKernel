@@ -1,0 +1,215 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_validate_unit_v1)
+import native_linux_blk_boundaries_compatible_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_blk_guaranteed_bytes_scalar_v1(u64,u64) -> (u64) effects()
+fn native_linux_blk_validate_unit_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":72}
+  so:usize = const() {"value":32}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  valid:bool = bool.and(iok,ook)
+  branch valid parse(input,output) invalid()
+block parse(pi:readbuf,po:mutbuf)
+  p0:u64 = const() {"value":0}
+  seg:u64 = call(pi,p0) {"function":"vu_read"}
+  p8:u64 = const() {"value":8}
+  lbs:u64 = call(pi,p8) {"function":"vu_read"}
+  p16:u64 = const() {"value":16}
+  hw:u64 = call(pi,p16) {"function":"vu_read"}
+  p24:u64 = const() {"value":24}
+  awmax:u64 = call(pi,p24) {"function":"vu_read"}
+  p32:u64 = const() {"value":32}
+  awminunit:u64 = call(pi,p32) {"function":"vu_read"}
+  p40:u64 = const() {"value":40}
+  awmaxunit:u64 = call(pi,p40) {"function":"vu_read"}
+  p48:u64 = const() {"value":48}
+  awbound:u64 = call(pi,p48) {"function":"vu_read"}
+  p56:u64 = const() {"value":56}
+  chunk:u64 = call(pi,p56) {"function":"vu_read"}
+  p64:u64 = const() {"value":64}
+  feature:u64 = call(pi,p64) {"function":"vu_read"}
+  max16:u64 = const() {"value":65535}
+  max32:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  q0:bool = compare.le(seg,max16)
+  q1:bool = compare.le(lbs,max32)
+  q2:bool = compare.le(hw,max32)
+  q3:bool = compare.le(awmax,max32)
+  q4:bool = compare.le(awminunit,max32)
+  q5:bool = compare.le(awmaxunit,max32)
+  q6:bool = compare.le(awbound,max32)
+  q7:bool = compare.le(chunk,max32)
+  q8:bool = compare.le(feature,one)
+  both1:bool = bool.and(q0,q1)
+  both2:bool = bool.and(both1,q2)
+  both3:bool = bool.and(both2,q3)
+  both4:bool = bool.and(both3,q4)
+  both5:bool = bool.and(both4,q5)
+  both6:bool = bool.and(both5,q6)
+  both7:bool = bool.and(both6,q7)
+  both8:bool = bool.and(both7,q8)
+  branch both8 enabled(po,seg,lbs,hw,awmax,awminunit,awmaxunit,awbound,chunk,feature) invalid()
+block enabled(eo:mutbuf,es:u64,el:u64,eh:u64,em:u64,emin:u64,emax:u64,eb:u64,ec:u64,ef:u64)
+  zero:u64 = const() {"value":0}
+  sentinel:u64 = const() {"value":4294967295}
+  f:bool = compare.ne(ef,zero)
+  maxnz:bool = compare.ne(em,zero)
+  nonsentinel:bool = compare.ne(em,sentinel)
+  maxok:bool = bool.and(maxnz,nonsentinel)
+  eligible:bool = bool.and(f,maxok)
+  branch eligible units(eo,es,el,eh,em,emin,emax,eb,ec) unsupported(eo)
+block units(uo:mutbuf,us:u64,ul:u64,uh:u64,um:u64,umin:u64,umax:u64,ub:u64,uc:u64)
+  minpow:bool = call(umin) {"function":"vu_pow2"}
+  maxpow:bool = call(umax) {"function":"vu_pow2"}
+  unitorder:bool = compare.le(umin,umax)
+  upper:bool = compare.le(umax,um)
+  u0:bool = bool.and(minpow,maxpow)
+  u1:bool = bool.and(unitorder,upper)
+  good_units:bool = bool.and(u0,u1)
+  branch good_units chunk(uo,us,ul,uh,um,umin,umax,ub,uc) unsupported(uo)
+block chunk(co:mutbuf,cs:u64,cl:u64,ch:u64,cm:u64,cmin:u64,cmax:u64,cb:u64,cc:u64)
+  nine:u64 = const() {"value":9}
+  z:u64 = const() {"value":0}
+  maxsec:u64 = int.shr.checked(cm,nine)
+  chunk_set:bool = compare.ne(cc,z)
+  greater:bool = compare.lt(cc,maxsec)
+  bad:bool = bool.and(chunk_set,greater)
+  branch bad unsupported(co) boundary(co,cs,cl,ch,cm,cmin,cmax,cb,cc)
+block boundary(bo:mutbuf,bs:u64,bl:u64,bh:u64,bm:u64,bmin:u64,bmax:u64,bb:u64,bc:u64)
+  nine0:u64 = const() {"value":9}
+  z0:u64 = const() {"value":0}
+  bsec:u64 = int.shr.checked(bb,nine0)
+  absent:bool = compare.eq(bsec,z0)
+  branch absent update(bo,bs,bl,bh,bm,bmin,bmax,bb) check(bo,bs,bl,bh,bm,bmin,bmax,bb,bc,bsec)
+block check(ko:mutbuf,ks:u64,kl:u64,kh:u64,km:u64,kmin:u64,kmax:u64,kb:u64,kc:u64,ksec:u64)
+  fits:bool = compare.le(km,kb)
+  branch fits compatible(ko,ks,kl,kh,km,kmin,kmax,kb,kc,ksec) unsupported(ko)
+block compatible(qo:mutbuf,qs:u64,ql:u64,qh:u64,qm:u64,qmin:u64,qmax:u64,qb:u64,qc:u64,qsec:u64)
+  compatible_raw:u64 = call(qc,qsec) {"function":"native_linux_blk_boundaries_compatible_scalar_v1"}
+  one0:u64 = const() {"value":1}
+  compat:bool = compare.eq(compatible_raw,one0)
+  power:bool = call(qsec) {"function":"vu_pow2"}
+  good:bool = bool.and(compat,power)
+  branch good update(qo,qs,ql,qh,qm,qmin,qmax,qb) unsupported(qo)
+block update(to:mutbuf,ts:u64,tl:u64,th:u64,tm:u64,tmin:u64,tmax:u64,tb:u64)
+  nine1:u64 = const() {"value":9}
+  mask:u64 = const() {"value":4294967295}
+  zero0:u64 = const() {"value":0}
+  guarantee:u64 = call(ts,tl) {"function":"native_linux_blk_guaranteed_bytes_scalar_v1"}
+  hwbytes:u64 = int.shl.checked(th,nine1)
+  hw32:u64 = bit.and(hwbytes,mask)
+  limit:u64 = call(guarantee,hw32) {"function":"vu_min"}
+  defined:bool = compare.ne(limit,zero0)
+  branch defined finish(to,limit,th,tm,tmin,tmax,tb) invalid()
+block finish(fo:mutbuf,fl:u64,fh:u64,fm:u64,fmin:u64,fmax:u64,fb:u64)
+  nine2:u64 = const() {"value":9}
+  u:u64 = call(fl) {"function":"vu_floor"}
+  maxsec0:u64 = int.shr.checked(fm,nine2)
+  result_max:u64 = call(maxsec0,fh) {"function":"vu_min"}
+  result_min:u64 = call(fmin,u) {"function":"vu_min"}
+  result_unitmax:u64 = call(fmax,u) {"function":"vu_min"}
+  result_boundary:u64 = int.shr.checked(fb,nine2)
+  jump write(fo,result_max,result_min,result_unitmax,result_boundary)
+block unsupported(xo:mutbuf)
+  zero1:u64 = const() {"value":0}
+  jump write(xo,zero1,zero1,zero1,zero1)
+block write(wo:mutbuf,wm:u64,wmin:u64,wmax:u64,wb:u64)
+  o0:u64 = const() {"value":0}
+  o1:u64 = const() {"value":8}
+  o2:u64 = const() {"value":16}
+  o3:u64 = const() {"value":24}
+  w0:u32 = call(wo,o0,wm) {"function":"vu_write"}
+  w1:u32 = call(wo,o1,wmin) {"function":"vu_write"}
+  w2:u32 = call(wo,o2,wmax) {"function":"vu_write"}
+  w3:u32 = call(wo,o3,wb) {"function":"vu_write"}
+  ret(o0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn vu_pow2(v:u64) -> (bool) effects() entry(start)
+block start(v:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  mask:u64 = int.sub.wrap(v,one)
+  bit:u64 = bit.and(v,mask)
+  nz:bool = compare.ne(v,zero)
+  single:bool = compare.eq(bit,zero)
+  result:bool = bool.and(nz,single)
+  ret(result)
+end
+fn vu_min(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  less:bool = compare.lt(a,b)
+  branch less ret_a(a) ret_b(b)
+block ret_a(ra:u64)
+  ret(ra)
+block ret_b(rb:u64)
+  ret(rb)
+end
+fn vu_floor(v:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64)
+  one:u64 = const() {"value":1}
+  jump loop(v,one)
+block loop(lv:u64,lp:u64)
+  one0:u64 = const() {"value":1}
+  more:bool = compare.lt(one0,lv)
+  branch more step(lv,lp) done(lp)
+block step(sv:u64,sp:u64)
+  one1:u64 = const() {"value":1}
+  next:u64 = int.shr.checked(sv,one1)
+  power:u64 = int.shl.checked(sp,one1)
+  jump loop(next,power)
+block done(d:u64)
+  ret(d)
+end
+fn vu_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn vu_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
