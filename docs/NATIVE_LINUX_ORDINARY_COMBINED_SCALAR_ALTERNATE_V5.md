@@ -1,0 +1,7 @@
+# Independent twelve-object v5 ordinary scalar alternate
+
+Exact math #442 v5 99c860e3f5a6ea9314d3f049ed9226f45cbc45ea, build Git blob 70e4e55a8b26d2c65ad452a5ae12d38057dd7baa, static f7e4a3aabc61d2268f5b37b73b2b3dbee9c59954. All 221 signatures equal; 35 provenance records changed; actual six shared objects and 33 shared provider catalog entries unchanged. Independently check all 92 original pinned objects, exact reuse of 80 and twelve replacements, then relink forward/reverse byte-exact to the pinned v5 ELF SHA-256 24b7c2a3300b142335222ca9296e41c62e5c481c93b9c0c38746bcd643ff08e7 and b3b49c28b98ed428db69aa053b0bf574c1c09cec2b32a6b7da8548d3fa8a7b9f.
+
+Unchanged original 290 consumer, original extension and same 5,238 original sample rows, all four actual v5 math/extension combinations 20,952 native calls, zero mismatches, 16 KiB actual stack/4 KiB verified caller reserve and two real guard faults. Both old math provider original controls reproduce SIGSEGV. Full conservative old margin 25,192 remains HOLD; individual stack proof and v5 admitted C profile separate. No change to old profiles, production, kernel caller or full Linux.
+
+Reproduce `tests/linux_ordinary_combined_scalar_alternate_v5_run.py` using prior held output, original math pack, exact v5 alternate pack and pinned static receipt, original closure and fresh output. Evidence `docs/evidence/native-linux-ordinary-combined-scalar-alternate-v5-20261224.json`.
