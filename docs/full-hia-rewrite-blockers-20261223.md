@@ -28,6 +28,10 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## GCD source evidence: all six original streams preserved
+
+The [original-stream archive](../validation/native-linux-gcd-v1-20261223/source-raw-xz-r1/README.md) closes the three pending GCD SOURCE20 transfers: 16,161,147 original bytes and 49,288 lines, stored as three complete XZ archives totaling 697,896 bytes. The archive process verified complete decompression hashes, sizes, newline counts and unchanged original versions. All 12 binary read pages, three actual Git objects and all 13 process durables are preserved. Combined with the earlier three small JSONL files, all six original source streams are covered (16,433,488 bytes; 49,472 lines). The original source producer was not rerun and no family, syscall or whole-system status changed.
+
 ## Integer square-root adapter: 16 source controls qualified
 
 The [R2 adapter source qualification](../validation/native-linux-int-sqrt-v1-20261223/native-adapter-source-r2/README.md) records all 16 controls passing against 47 unchanged inputs and four actual project modules. The data path preserves 15,362 scalar observations, 96 literal results, 70 refusal observations, 568 domain observations and 820 repeated vector rows. The root verified all 19 original files, all 13 process durables and the three small JSONL streams; the 2,492,413-byte primary observation stream remains pending full transfer.
