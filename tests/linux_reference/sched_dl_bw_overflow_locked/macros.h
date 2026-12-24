@@ -1,0 +1,3 @@
+# define SCHED_FIXEDPOINT_SHIFT		10
+# define SCHED_CAPACITY_SHIFT		SCHED_FIXEDPOINT_SHIFT
+#define cap_scale(v, s)		((v)*(s) >> SCHED_CAPACITY_SHIFT)
