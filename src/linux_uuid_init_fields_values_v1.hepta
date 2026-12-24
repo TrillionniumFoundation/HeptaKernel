@@ -1,0 +1,51 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uuid_init_fields_values_v1)
+fn native_linux_uuid_init_fields_values_v1(output:mutbuf,input:readbuf,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,mode:u64)
+  on:usize = buffer.len(output)
+  in0:usize = buffer.len(input)
+  min:usize = const() {"value":16}
+  cap:usize = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  a:bool = compare.ge(on,min)
+  b:bool = compare.ge(in0,min)
+  c:bool = compare.le(on,cap)
+  d:bool = compare.le(in0,cap)
+  e:bool = compare.le(mode,one)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  abcd:bool = bool.and(ab,cd)
+  good:bool = bool.and(abcd,e)
+  zero:usize = const() {"value":0}
+  big:bool = compare.eq(mode,one)
+  branch good loop(output,input,big,zero) invalid()
+block loop(lo:mutbuf,li:readbuf,lb:bool,lp:usize)
+  sixteen:usize = const() {"value":16}
+  more:bool = compare.lt(lp,sixteen)
+  branch more move(lo,li,lb,lp) done()
+block move(mo:mutbuf,mi:readbuf,mb:bool,mp:usize)
+  zero_m:u64 = const() {"value":0}
+  one_m:u64 = const() {"value":1}
+  three_m:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  pos:u64 = int.cast(mp) {"mode":"wrap"}
+  first:bool = compare.lt(pos,four)
+  first8:bool = compare.lt(pos,eight)
+  flip0:u64 = select(first,three_m,one_m)
+  within:u64 = select(first8,flip0,zero_m)
+  flip:u64 = select(mb,within,zero_m)
+  src64:u64 = bit.xor(pos,flip)
+  addr:usize = int.cast(src64) {"mode":"wrap"}
+  value:u8 = buffer.load(mi,addr)
+  _ = buffer.store(mo,mp,value)
+  next64:u64 = int.add.wrap(pos,one_m)
+  next:usize = int.cast(next64) {"mode":"wrap"}
+  jump loop(mo,mi,mb,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
