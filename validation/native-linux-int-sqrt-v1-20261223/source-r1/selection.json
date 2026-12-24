@@ -1,0 +1,749 @@
+{
+  "author_lineage": {
+    "candidate": {
+      "bytes": 31136,
+      "git_blob_sha": "45198467b094644a3555f303190bca3fa33a78a3",
+      "sha256": "a5ba8bd34bcf181b5846019b24411451038603ac967780a33172d9c1fa40a1ff"
+    },
+    "complete_forward_equal": true,
+    "complete_reverse_equal": true,
+    "edits": [
+      {
+        "count": 1,
+        "label": "exact int_sqrt pins, profiles, original definitions and HIA literal",
+        "new": "\"\"\"Author two supplied-word Linux integer-square-root profiles from fixed sources.\"\"\"\nfrom __future__ import annotations\nimport argparse\nimport hashlib\nimport json\nimport re\nimport stat\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nSOURCE_REL = \"src/linux_int_sqrt_v1.hepta\"\nABI_REL = \"compatibility/native-linux-int-sqrt-v1-abi.json\"\nLOCK_REL = \"compatibility/native-linux-int-sqrt-v1-linux-source-lock.json\"\nPROFILE = \"hepta.hia.program.disjoint.v1\"\nLINUX_COMMIT = \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\"\nHEADER = \"tests/linux_reference/int_sqrt_locked/lib/math/int_sqrt.c\"\nMATH_HEADER = \"tests/linux_reference/int_sqrt_locked/include/linux/math.h\"\nPROFILE_LOCK = \"compatibility/hia-link-disjoint-toolchain-lock.json\"\nFIXTURES = \"tests/fixtures/linux_int_sqrt_v1/\"\nCOMPILER_FIXTURES = \"tests/fixtures/linux_hweight_v1/\"\nLITERALS = FIXTURES + \"literals.py.txt\"\nVM_PARENT = FIXTURES + \"typed-parent.py.txt\"\nVM_LINEAGE = FIXTURES + \"typed-whole-inverse.json\"\nPINS = json.loads(r'''[\n  {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/lib/math/int_sqrt.c\",\n    \"origin_path\": \"lib/math/int_sqrt.c\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/lib/math/int_sqrt.c\",\n    \"bytes\": 1179,\n    \"sha256\": \"a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846\",\n    \"git_blob\": \"a8170bb9142f396263a4164db4d83ba56665bdef\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": false\n  },\n  {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/include/linux/math.h\",\n    \"origin_path\": \"include/linux/math.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/math.h\",\n    \"bytes\": 6091,\n    \"sha256\": \"e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1\",\n    \"git_blob\": \"1e8fb3efbc8ce9099e11f43db6ff3088f1570e46\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": false\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/linux/bitops.h\",\n    \"origin_path\": \"include/linux/bitops.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/bitops.h\",\n    \"bytes\": 10494,\n    \"sha256\": \"fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209\",\n    \"git_blob\": \"657eab2725ceff50516fd807458620c5ea5a1b86\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h\",\n    \"origin_path\": \"arch/x86/include/asm/bitops.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/bitops.h\",\n    \"bytes\": 11342,\n    \"sha256\": \"90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008\",\n    \"git_blob\": \"c2ce213f2b9bf66960fe9ad9884b312875389db2\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/__fls.h\",\n    \"origin_path\": \"include/asm-generic/bitops/__fls.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitops/__fls.h\",\n    \"bytes\": 1038,\n    \"sha256\": \"47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e\",\n    \"git_blob\": \"35f33780ca6c37275b71db029b27b8c1d2f8968b\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": false\n  },\n  {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/fls.h\",\n    \"origin_path\": \"include/asm-generic/bitops/fls.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitops/fls.h\",\n    \"bytes\": 781,\n    \"sha256\": \"2a71e4c1b26cf8f4e186cea28779625b42d7ecf425a521ee974ef61c30fdd5ba\",\n    \"git_blob\": \"8eed3437edb95c1c4b2427efdec726e60847175f\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": false\n  },\n  {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/fls64.h\",\n    \"origin_path\": \"include/asm-generic/bitops/fls64.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitops/fls64.h\",\n    \"bytes\": 900,\n    \"sha256\": \"d6d7e4f1c5de8625766f3ca9c1a15e6bbf846c9ef97084f647f5df92fc827033\",\n    \"git_blob\": \"b5f58dd261a3707df3a69a04fb6d1b5c8e04a43c\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": false\n  },\n  {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/include/linux/limits.h\",\n    \"origin_path\": \"include/linux/limits.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/limits.h\",\n    \"bytes\": 809,\n    \"sha256\": \"0ed7dfdba324e0ce1fc732cd580338a2535727cc6a2103af9fbe027601092e33\",\n    \"git_blob\": \"38eb7f6f7e880125ca0afb02f71d4d440b87e8a9\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": false\n  },\n  {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/include/vdso/limits.h\",\n    \"origin_path\": \"include/vdso/limits.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/limits.h\",\n    \"bytes\": 564,\n    \"sha256\": \"653708a73389bd7a9ef4dd85acf45f19227ac60f2dc133d6285af29cff774544\",\n    \"git_blob\": \"0197888ad0e00b2f853d3f25ffa764f61cca7385\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": false\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/linux/types.h\",\n    \"origin_path\": \"include/linux/types.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/types.h\",\n    \"bytes\": 7039,\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\",\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/linux/types.h\",\n    \"origin_path\": \"include/uapi/linux/types.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/types.h\",\n    \"bytes\": 2035,\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\",\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h\",\n    \"origin_path\": \"include/asm-generic/int-ll64.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/int-ll64.h\",\n    \"bytes\": 863,\n    \"sha256\": \"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\",\n    \"git_blob\": \"a248545f1e18ca3919a3971fa2df23ec09194807\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h\",\n    \"origin_path\": \"include/uapi/asm-generic/int-ll64.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/int-ll64.h\",\n    \"bytes\": 879,\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\",\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h\",\n    \"origin_path\": \"include/uapi/asm-generic/types.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/types.h\",\n    \"bytes\": 248,\n    \"sha256\": \"e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35\",\n    \"git_blob\": \"7ad4dd01b8bf06ea32de159e04ab96bf2396dec0\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h\",\n    \"origin_path\": \"include/asm-generic/bitsperlong.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitsperlong.h\",\n    \"bytes\": 1466,\n    \"sha256\": \"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\",\n    \"git_blob\": \"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h\",\n    \"origin_path\": \"include/uapi/asm-generic/bitsperlong.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/bitsperlong.h\",\n    \"bytes\": 1107,\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\",\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n    \"origin_path\": \"arch/x86/include/uapi/asm/bitsperlong.h\",\n    \"repository\": \"torvalds/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"source_url\": \"https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/uapi/asm/bitsperlong.h\",\n    \"bytes\": 321,\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\",\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\",\n    \"mode\": 420,\n    \"mode_scope\": \"required local source-data mode; measured during future preparation\",\n    \"reuse_existing_published_data\": true\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/generate_hia_selfhost.py.txt\",\n    \"origin_path\": \"tools/generate_hia_selfhost.py\",\n    \"repository\": \"TrillionniumFoundation/Hepta\",\n    \"commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\",\n    \"mode\": 420,\n    \"bytes\": 86483,\n    \"sha256\": \"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0\",\n    \"git_blob\": \"5a509c2592420c6fcb869be2dc41da2e1630a419\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/hia_selfhost_effects.py.txt\",\n    \"origin_path\": \"tools/hia_selfhost_effects.py\",\n    \"repository\": \"TrillionniumFoundation/Hepta\",\n    \"commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\",\n    \"mode\": 420,\n    \"bytes\": 13948,\n    \"sha256\": \"7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf\",\n    \"git_blob\": \"63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/hia_selfhost_exports.py.txt\",\n    \"origin_path\": \"tools/hia_selfhost_exports.py\",\n    \"repository\": \"TrillionniumFoundation/Hepta\",\n    \"commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\",\n    \"mode\": 420,\n    \"bytes\": 6932,\n    \"sha256\": \"d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382\",\n    \"git_blob\": \"59d0e454e7c562d962b821b5417b03de64dfaa0b\"\n  },\n  {\n    \"path\": \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n    \"origin_path\": \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"commit\": \"75c17b44fb77f648aaac4f55b44b4f057a26857b\",\n    \"mode\": 420,\n    \"bytes\": 4436,\n    \"sha256\": \"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\",\n    \"git_blob\": \"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_int_sqrt_v1/typed-parent.py.txt\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"source_stage\": \"Immutable source/data ancestor or literal fixture; this leaf has not been executed.\",\n    \"bytes\": 12525,\n    \"sha256\": \"ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8\",\n    \"git_blob\": \"2ad646632fb785ad0b105103596a2380d41f731d\",\n    \"mode\": 420\n  },\n  {\n    \"path\": \"tests/fixtures/linux_int_sqrt_v1/typed-whole-inverse.json\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"source_stage\": \"Immutable source/data ancestor or literal fixture; this leaf has not been executed.\",\n    \"bytes\": 17651,\n    \"sha256\": \"d2c8afa7589771da2ecbbd336d3b7a464b5c74588c61c62de526c9ec2f844964\",\n    \"git_blob\": \"442b9804e0c3da53ca00c2164b9ecf02dbccdae2\",\n    \"mode\": 420\n  },\n  {\n    \"path\": \"tests/fixtures/linux_int_sqrt_v1/literals.py.txt\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"source_stage\": \"Immutable source/data ancestor or literal fixture; this leaf has not been executed.\",\n    \"bytes\": 7563,\n    \"sha256\": \"ab310bc3612dc7af42723d808743835f32c26eed72c36bf442534b150a2c230b\",\n    \"git_blob\": \"235dd03617ccc25b4643fcca10ef66096a1faee7\",\n    \"mode\": 420\n  },\n  {\n    \"path\": \"tests/fixtures/linux_int_sqrt_v1/author-parent.py.txt\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"source_stage\": \"Immutable source/data ancestor or literal fixture; this leaf has not been executed.\",\n    \"bytes\": 26472,\n    \"sha256\": \"f4fe61aaaa3f5e07d585a7e543157fc81c64dc2ae813a6ba62006d3b1f320bb8\",\n    \"git_blob\": \"e240982cfd3592aad2b83033c1dbe4c254c4619c\",\n    \"mode\": 420\n  }\n]''')\nWIDTHS = (32, 64)\nEXPORTS = tuple(\"native_linux_int_sqrt\" + str(width) + \"_v1\" for width in WIDTHS)\nNEW_INPUTS = (\n    SOURCE_REL, ABI_REL, LOCK_REL, \"tools/author_linux_int_sqrt_v1.py\",\n    \"tests/linux_int_sqrt_v1_reference.py\", \"tests/linux_int_sqrt_v1_cases.py\",\n    \"tests/linux_int_sqrt_v1_text.py\", \"tests/test_linux_int_sqrt_v1.py\",\n    \"docs/native-linux-int-sqrt-v1.md\",\n)\nEXPECTED_DEFINITIONS = json.loads(r'''{\n  \"int_sqrt\": {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/lib/math/int_sqrt.c\",\n    \"signature\": \"unsigned long int_sqrt(unsigned long x)\",\n    \"text\": \"unsigned long int_sqrt(unsigned long x)\\n{\\n\\tunsigned long b, m, y = 0;\\n\\n\\tif (x <= 1)\\n\\t\\treturn x;\\n\\n\\tm = 1UL << (__fls(x) & ~1UL);\\n\\twhile (m != 0) {\\n\\t\\tb = y + m;\\n\\t\\ty >>= 1;\\n\\n\\t\\tif (x >= b) {\\n\\t\\t\\tx -= b;\\n\\t\\t\\ty += m;\\n\\t\\t}\\n\\t\\tm >>= 2;\\n\\t}\\n\\n\\treturn y;\\n}\"\n  },\n  \"int_sqrt64_ilp32\": {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/lib/math/int_sqrt.c\",\n    \"signature\": \"u32 int_sqrt64(u64 x)\",\n    \"text\": \"u32 int_sqrt64(u64 x)\\n{\\n\\tu64 b, m, y = 0;\\n\\n\\tif (x <= ULONG_MAX)\\n\\t\\treturn int_sqrt((unsigned long) x);\\n\\n\\tm = 1ULL << ((fls64(x) - 1) & ~1ULL);\\n\\twhile (m != 0) {\\n\\t\\tb = y + m;\\n\\t\\ty >>= 1;\\n\\n\\t\\tif (x >= b) {\\n\\t\\t\\tx -= b;\\n\\t\\t\\ty += m;\\n\\t\\t}\\n\\t\\tm >>= 2;\\n\\t}\\n\\n\\treturn y;\\n}\"\n  },\n  \"int_sqrt64_lp64_inline\": {\n    \"path\": \"tests/linux_reference/int_sqrt_locked/include/linux/math.h\",\n    \"signature\": \"static inline u32 int_sqrt64(u64 x)\",\n    \"text\": \"static inline u32 int_sqrt64(u64 x)\\n{\\n\\treturn (u32)int_sqrt(x);\\n}\"\n  }\n}''')\nDECLARATION_CONTEXT = json.loads(r'''\"unsigned long int_sqrt(unsigned long);\\n\\n#if BITS_PER_LONG < 64\\nu32 int_sqrt64(u64 x);\\n#else\\nstatic inline u32 int_sqrt64(u64 x)\\n{\\n\\treturn (u32)int_sqrt(x);\\n}\\n#endif\\n\"''')\nHIA_SOURCE = r'''hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_linux_int_sqrt32_v1,native_linux_int_sqrt64_v1)\nfn native_linux_int_sqrt32_v1(value:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64)\n  word_mask:u64 = const() {\"value\":4294967295}\n  normalized:u64 = bit.and(value,word_mask)\n  initial_power:u64 = const() {\"value\":1073741824}\n  initial_result:u64 = const() {\"value\":0}\n  jump loop(normalized,initial_result,initial_power)\nblock loop(loop_x:u64,loop_y:u64,loop_m:u64)\n  loop_zero:u64 = const() {\"value\":0}\n  more:bool = compare.gt(loop_m,loop_zero)\n  branch more step(loop_x,loop_y,loop_m) done(loop_y)\nblock step(step_x:u64,step_y:u64,step_m:u64)\n  trial:u64 = int.add.wrap(step_y,step_m)\n  one:u64 = const() {\"value\":1}\n  half:u64 = int.shr.checked(step_y,one)\n  take:bool = compare.ge(step_x,trial)\n  branch take subtract(step_x,half,step_m,trial) skip(step_x,half,step_m)\nblock subtract(sub_x:u64,sub_y:u64,sub_m:u64,sub_trial:u64)\n  remainder:u64 = int.sub.wrap(sub_x,sub_trial)\n  next_y:u64 = int.add.wrap(sub_y,sub_m)\n  two:u64 = const() {\"value\":2}\n  next_m:u64 = int.shr.checked(sub_m,two)\n  jump loop(remainder,next_y,next_m)\nblock skip(skip_x:u64,skip_y:u64,skip_m:u64)\n  skip_two:u64 = const() {\"value\":2}\n  skip_next_m:u64 = int.shr.checked(skip_m,skip_two)\n  jump loop(skip_x,skip_y,skip_next_m)\nblock done(done_y:u64)\n  ret(done_y)\nend\nfn native_linux_int_sqrt64_v1(value:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64)\n  word_mask:u64 = const() {\"value\":18446744073709551615}\n  normalized:u64 = bit.and(value,word_mask)\n  initial_power:u64 = const() {\"value\":4611686018427387904}\n  initial_result:u64 = const() {\"value\":0}\n  jump loop(normalized,initial_result,initial_power)\nblock loop(loop_x:u64,loop_y:u64,loop_m:u64)\n  loop_zero:u64 = const() {\"value\":0}\n  more:bool = compare.gt(loop_m,loop_zero)\n  branch more step(loop_x,loop_y,loop_m) done(loop_y)\nblock step(step_x:u64,step_y:u64,step_m:u64)\n  trial:u64 = int.add.wrap(step_y,step_m)\n  one:u64 = const() {\"value\":1}\n  half:u64 = int.shr.checked(step_y,one)\n  take:bool = compare.ge(step_x,trial)\n  branch take subtract(step_x,half,step_m,trial) skip(step_x,half,step_m)\nblock subtract(sub_x:u64,sub_y:u64,sub_m:u64,sub_trial:u64)\n  remainder:u64 = int.sub.wrap(sub_x,sub_trial)\n  next_y:u64 = int.add.wrap(sub_y,sub_m)\n  two:u64 = const() {\"value\":2}\n  next_m:u64 = int.shr.checked(sub_m,two)\n  jump loop(remainder,next_y,next_m)\nblock skip(skip_x:u64,skip_y:u64,skip_m:u64)\n  skip_two:u64 = const() {\"value\":2}\n  skip_next_m:u64 = int.shr.checked(skip_m,skip_two)\n  jump loop(skip_x,skip_y,skip_next_m)\nblock done(done_y:u64)\n  ret(done_y)\nend\n'''\n\n",
+        "old": "\"\"\"Author four supplied-word Linux software hweight helpers from fixed sources.\"\"\"\nfrom __future__ import annotations\nimport argparse\nimport hashlib\nimport json\nimport re\nimport stat\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nSOURCE_REL = \"src/linux_hweight_v1.hepta\"\nABI_REL = \"compatibility/native-linux-hweight-v1-abi.json\"\nLOCK_REL = \"compatibility/native-linux-hweight-v1-linux-source-lock.json\"\nPROFILE = \"hepta.hia.program.disjoint.v1\"\nLINUX_COMMIT = \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\"\nHEADER = \"tests/linux_reference/hweight_locked/lib/hweight.c\"\nPROFILE_LOCK = \"compatibility/hia-link-disjoint-toolchain-lock.json\"\nFIXTURES = \"tests/fixtures/linux_hweight_v1/\"\nLITERALS = FIXTURES + \"literals.py.txt\"\nVM_PARENT = FIXTURES + \"typed-parent.py.txt\"\nVM_LINEAGE = FIXTURES + \"typed-whole-inverse.json\"\nPINS = json.loads(r'''[\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/lib/hweight.c\",\n    \"origin_path\": \"lib/hweight.c\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 1971,\n    \"sha256\": \"303e5b1657a56768bd1b640a068d8f028d5a7f35dbc469a2b279bcea6872a445\",\n    \"git_blob\": \"0dfcafc3fd393dc0f929fdaeb730bdf765b1ad15\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/asm-generic/bitops/arch_hweight.h\",\n    \"origin_path\": \"include/asm-generic/bitops/arch_hweight.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 555,\n    \"sha256\": \"409a1e3a13097682ec788a0d708394a9fcdada6ac5fb264ff5c2eb0ec4d13be5\",\n    \"git_blob\": \"c2705e1d220d1567186ecfc219c075fbe1aa0ba4\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/asm-generic/bitops/const_hweight.h\",\n    \"origin_path\": \"include/asm-generic/bitops/const_hweight.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 1711,\n    \"sha256\": \"9bbc94bc89ae521e00be3fea4c2bc1e33fc7b4bf9b8cfd87df2c46236efe84c4\",\n    \"git_blob\": \"149faeeeeaf2cca1dbc62891c8314bf5ab07e416\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/asm-generic/bitops/hweight.h\",\n    \"origin_path\": \"include/asm-generic/bitops/hweight.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 254,\n    \"sha256\": \"68be7f56214439269a08215058fa7d718c5b6a5a4ba3ad3b97589f7e8c397e33\",\n    \"git_blob\": \"6bf1bba83589686c1e628be659bebbace97a77e3\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/linux/bitops.h\",\n    \"origin_path\": \"include/linux/bitops.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 10494,\n    \"sha256\": \"fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209\",\n    \"git_blob\": \"657eab2725ceff50516fd807458620c5ea5a1b86\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h\",\n    \"origin_path\": \"arch/x86/include/asm/bitops.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 11342,\n    \"sha256\": \"90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008\",\n    \"git_blob\": \"c2ce213f2b9bf66960fe9ad9884b312875389db2\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/linux/types.h\",\n    \"origin_path\": \"include/linux/types.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 7039,\n    \"sha256\": \"d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6\",\n    \"git_blob\": \"53e0adca4b9fb516e5b7bbcaadeced855fa567b2\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h\",\n    \"origin_path\": \"include/asm-generic/int-ll64.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 863,\n    \"sha256\": \"6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a\",\n    \"git_blob\": \"a248545f1e18ca3919a3971fa2df23ec09194807\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h\",\n    \"origin_path\": \"include/uapi/asm-generic/int-ll64.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 879,\n    \"sha256\": \"faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc\",\n    \"git_blob\": \"1ed06964257c384b9a8cb0df90a650d043f8f232\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h\",\n    \"origin_path\": \"include/uapi/asm-generic/types.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 248,\n    \"sha256\": \"e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35\",\n    \"git_blob\": \"7ad4dd01b8bf06ea32de159e04ab96bf2396dec0\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h\",\n    \"origin_path\": \"arch/x86/include/uapi/asm/bitsperlong.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 321,\n    \"sha256\": \"8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43\",\n    \"git_blob\": \"5d72c84588388793d0d54a21b8252c48af3347d6\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h\",\n    \"origin_path\": \"include/asm-generic/bitsperlong.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 1466,\n    \"sha256\": \"58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b\",\n    \"git_blob\": \"90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h\",\n    \"origin_path\": \"include/uapi/asm-generic/bitsperlong.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 1107,\n    \"sha256\": \"fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6\",\n    \"git_blob\": \"fadb3f857f2855db40dca88333d977e6a51b4c11\"\n  },\n  {\n    \"path\": \"tests/linux_reference/hweight_locked/include/uapi/linux/types.h\",\n    \"origin_path\": \"include/uapi/linux/types.h\",\n    \"repository\": \"gregkh/linux\",\n    \"commit\": \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\",\n    \"mode\": 420,\n    \"bytes\": 2035,\n    \"sha256\": \"f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd\",\n    \"git_blob\": \"48b933938877d95d6c2a412ed2d7b2e62ace2797\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/generate_hia_selfhost.py.txt\",\n    \"origin_path\": \"tools/generate_hia_selfhost.py\",\n    \"repository\": \"TrillionniumFoundation/Hepta\",\n    \"commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\",\n    \"mode\": 420,\n    \"bytes\": 86483,\n    \"sha256\": \"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0\",\n    \"git_blob\": \"5a509c2592420c6fcb869be2dc41da2e1630a419\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/hia_selfhost_effects.py.txt\",\n    \"origin_path\": \"tools/hia_selfhost_effects.py\",\n    \"repository\": \"TrillionniumFoundation/Hepta\",\n    \"commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\",\n    \"mode\": 420,\n    \"bytes\": 13948,\n    \"sha256\": \"7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf\",\n    \"git_blob\": \"63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/hia_selfhost_exports.py.txt\",\n    \"origin_path\": \"tools/hia_selfhost_exports.py\",\n    \"repository\": \"TrillionniumFoundation/Hepta\",\n    \"commit\": \"f33d8da316de8fdf27b504371f1a5310997ff548\",\n    \"mode\": 420,\n    \"bytes\": 6932,\n    \"sha256\": \"d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382\",\n    \"git_blob\": \"59d0e454e7c562d962b821b5417b03de64dfaa0b\"\n  },\n  {\n    \"path\": \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n    \"origin_path\": \"compatibility/hia-link-disjoint-toolchain-lock.json\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"commit\": \"75c17b44fb77f648aaac4f55b44b4f057a26857b\",\n    \"mode\": 420,\n    \"bytes\": 4436,\n    \"sha256\": \"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04\",\n    \"git_blob\": \"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/typed-parent.py.txt\",\n    \"origin_path\": \"tests/linux_ktime_scalars_v1_text.py\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"commit\": \"75c17b44fb77f648aaac4f55b44b4f057a26857b\",\n    \"mode\": 420,\n    \"bytes\": 5239,\n    \"sha256\": \"5a7ebf741a7948dd62191a3097d1780ee8147054b1708353857c7f8b15e299a9\",\n    \"git_blob\": \"c73c4e69047c6f31a9f0c27fc45bc0bb150a26e2\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/author-parent.py.txt\",\n    \"origin_path\": \"tools/author_linux_ktime_scalars_v1.py\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"commit\": \"75c17b44fb77f648aaac4f55b44b4f057a26857b\",\n    \"mode\": 420,\n    \"bytes\": 17035,\n    \"sha256\": \"2c538056ac99820649dd4473632556e10d9560856a152988512871a015f93da3\",\n    \"git_blob\": \"9fcb3eb19f62f503ccc8e1786b38af88001a8d5e\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/scalar-parent.hepta.txt\",\n    \"origin_path\": \"src/linux_ktime_scalars_v1.hepta\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"commit\": \"75c17b44fb77f648aaac4f55b44b4f057a26857b\",\n    \"mode\": 420,\n    \"bytes\": 2164,\n    \"sha256\": \"575fa928aedcb307fe86925616880757de759aad5b28561bcd8addaa62fe8e21\",\n    \"git_blob\": \"e7725df0953c87efdb0219b11d1d778c532d70e6\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/literals.py.txt\",\n    \"origin_path\": \"tests/fixtures/linux_hweight_v1/literals.py.txt\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"mode\": 420,\n    \"bytes\": 7224,\n    \"sha256\": \"d4e2ad4488fd43e7a8b2bbd4ca0092aef12d3555adcbe9c6e7913972b6064cc8\",\n    \"git_blob\": \"ca267fafe1ddff618c1b53ba8a9a2686784dac6e\",\n    \"source_stage\": \"independent candidate data; immutable Git identity below\"\n  },\n  {\n    \"path\": \"tests/fixtures/linux_hweight_v1/typed-whole-inverse.json\",\n    \"origin_path\": \"tests/fixtures/linux_hweight_v1/typed-whole-inverse.json\",\n    \"repository\": \"TrillionniumFoundation/HeptaKernel\",\n    \"mode\": 420,\n    \"bytes\": 5685,\n    \"sha256\": \"fe3d1ed7dad9e4bc1df6d24bdb3f198d15fdc0ae7c644d3239a8add36eaf218a\",\n    \"git_blob\": \"884be68316a0133a717ad64441c0ede4b852bbf9\",\n    \"source_stage\": \"independent candidate data; immutable Git identity below\"\n  }\n]''')\nWIDTHS = (8, 16, 32, 64)\nEXPORTS = tuple(\"native_linux_hweight\" + str(width) + \"_v1\" for width in WIDTHS)\nNEW_INPUTS = (\n    SOURCE_REL, ABI_REL, LOCK_REL, \"tools/author_linux_hweight_v1.py\",\n    \"tests/linux_hweight_v1_reference.py\", \"tests/linux_hweight_v1_cases.py\",\n    \"tests/linux_hweight_v1_text.py\", \"tests/test_linux_hweight_v1.py\",\n    \"docs/native-linux-hweight-v1.md\",\n)\nEXPECTED_FUNCTIONS = json.loads(r'''{\n  \"__sw_hweight32\": \"unsignedint__sw_hweight32(unsignedintw){#ifdefCONFIG_ARCH_HAS_FAST_MULTIPLIERw-=(w>>1)&0x55555555;w=(w&0x33333333)+((w>>2)&0x33333333);w=(w+(w>>4))&0x0f0f0f0f;return(w*0x01010101)>>24;#elseunsignedintres=w-((w>>1)&0x55555555);res=(res&0x33333333)+((res>>2)&0x33333333);res=(res+(res>>4))&0x0F0F0F0F;res=res+(res>>8);return(res+(res>>16))&0x000000FF;#endif}\",\n  \"__sw_hweight16\": \"unsignedint__sw_hweight16(unsignedintw){unsignedintres=w-((w>>1)&0x5555);res=(res&0x3333)+((res>>2)&0x3333);res=(res+(res>>4))&0x0F0F;return(res+(res>>8))&0x00FF;}\",\n  \"__sw_hweight8\": \"unsignedint__sw_hweight8(unsignedintw){unsignedintres=w-((w>>1)&0x55);res=(res&0x33)+((res>>2)&0x33);return(res+(res>>4))&0x0F;}\",\n  \"__sw_hweight64\": \"unsignedlong__sw_hweight64(__u64w){#ifBITS_PER_LONG==32return__sw_hweight32((unsignedint)(w>>32))+__sw_hweight32((unsignedint)w);#elifBITS_PER_LONG==64#ifdefCONFIG_ARCH_HAS_FAST_MULTIPLIERw-=(w>>1)&0x5555555555555555ul;w=(w&0x3333333333333333ul)+((w>>2)&0x3333333333333333ul);w=(w+(w>>4))&0x0f0f0f0f0f0f0f0ful;return(w*0x0101010101010101ul)>>56;#else__u64res=w-((w>>1)&0x5555555555555555ul);res=(res&0x3333333333333333ul)+((res>>2)&0x3333333333333333ul);res=(res+(res>>4))&0x0F0F0F0F0F0F0F0Ful;res=res+(res>>8);res=res+(res>>16);return(res+(res>>32))&0x00000000000000FFul;#endif#endif}\"\n}''')\nHIA_SOURCE = r'''hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_linux_hweight8_v1,native_linux_hweight16_v1,native_linux_hweight32_v1,native_linux_hweight64_v1)\nfn native_linux_hweight8_v1(value:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64)\n  input_mask:u64 = const() {\"value\":4294967295}\n  word:u64 = bit.and(value,input_mask)\n  shift_one:u64 = const() {\"value\":1}\n  pairs_high:u64 = int.shr.checked(word,shift_one)\n  pairs_mask:u64 = const() {\"value\":85}\n  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)\n  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)\n  shift_two:u64 = const() {\"value\":2}\n  quads_high:u64 = int.shr.checked(pairs,shift_two)\n  quads_mask:u64 = const() {\"value\":51}\n  quads_low_part:u64 = bit.and(pairs,quads_mask)\n  quads_high_part:u64 = bit.and(quads_high,quads_mask)\n  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)\n  shift_four:u64 = const() {\"value\":4}\n  bytes_high:u64 = int.shr.checked(quads,shift_four)\n  bytes_sum:u64 = int.add.wrap(quads,bytes_high)\n  result_mask:u64 = const() {\"value\":15}\n  result:u64 = bit.and(bytes_sum,result_mask)\n  ret(result)\nend\nfn native_linux_hweight16_v1(value:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64)\n  input_mask:u64 = const() {\"value\":4294967295}\n  word:u64 = bit.and(value,input_mask)\n  shift_one:u64 = const() {\"value\":1}\n  pairs_high:u64 = int.shr.checked(word,shift_one)\n  pairs_mask:u64 = const() {\"value\":21845}\n  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)\n  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)\n  shift_two:u64 = const() {\"value\":2}\n  quads_high:u64 = int.shr.checked(pairs,shift_two)\n  quads_mask:u64 = const() {\"value\":13107}\n  quads_low_part:u64 = bit.and(pairs,quads_mask)\n  quads_high_part:u64 = bit.and(quads_high,quads_mask)\n  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)\n  shift_four:u64 = const() {\"value\":4}\n  bytes_high:u64 = int.shr.checked(quads,shift_four)\n  bytes_sum:u64 = int.add.wrap(quads,bytes_high)\n  bytes_mask:u64 = const() {\"value\":3855}\n  bytes_count:u64 = bit.and(bytes_sum,bytes_mask)\n  shift_eight:u64 = const() {\"value\":8}\n  halfwords_high:u64 = int.shr.checked(bytes_count,shift_eight)\n  halfwords:u64 = int.add.wrap(bytes_count,halfwords_high)\n  result_mask:u64 = const() {\"value\":255}\n  result:u64 = bit.and(halfwords,result_mask)\n  ret(result)\nend\nfn native_linux_hweight32_v1(value:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64)\n  input_mask:u64 = const() {\"value\":4294967295}\n  word:u64 = bit.and(value,input_mask)\n  shift_one:u64 = const() {\"value\":1}\n  pairs_high:u64 = int.shr.checked(word,shift_one)\n  pairs_mask:u64 = const() {\"value\":1431655765}\n  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)\n  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)\n  shift_two:u64 = const() {\"value\":2}\n  quads_high:u64 = int.shr.checked(pairs,shift_two)\n  quads_mask:u64 = const() {\"value\":858993459}\n  quads_low_part:u64 = bit.and(pairs,quads_mask)\n  quads_high_part:u64 = bit.and(quads_high,quads_mask)\n  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)\n  shift_four:u64 = const() {\"value\":4}\n  bytes_high:u64 = int.shr.checked(quads,shift_four)\n  bytes_sum:u64 = int.add.wrap(quads,bytes_high)\n  bytes_mask:u64 = const() {\"value\":252645135}\n  bytes_count:u64 = bit.and(bytes_sum,bytes_mask)\n  shift_eight:u64 = const() {\"value\":8}\n  halfwords_high:u64 = int.shr.checked(bytes_count,shift_eight)\n  halfwords:u64 = int.add.wrap(bytes_count,halfwords_high)\n  shift_sixteen:u64 = const() {\"value\":16}\n  words_high:u64 = int.shr.checked(halfwords,shift_sixteen)\n  words:u64 = int.add.wrap(halfwords,words_high)\n  result_mask:u64 = const() {\"value\":255}\n  result:u64 = bit.and(words,result_mask)\n  ret(result)\nend\nfn native_linux_hweight64_v1(value:u64) -> (u64) effects(trap) entry(start)\nblock start(value:u64)\n  input_mask:u64 = const() {\"value\":18446744073709551615}\n  word:u64 = bit.and(value,input_mask)\n  shift_one:u64 = const() {\"value\":1}\n  pairs_high:u64 = int.shr.checked(word,shift_one)\n  pairs_mask:u64 = const() {\"value\":6148914691236517205}\n  pairs_subtrahend:u64 = bit.and(pairs_high,pairs_mask)\n  pairs:u64 = int.sub.wrap(word,pairs_subtrahend)\n  shift_two:u64 = const() {\"value\":2}\n  quads_high:u64 = int.shr.checked(pairs,shift_two)\n  quads_mask:u64 = const() {\"value\":3689348814741910323}\n  quads_low_part:u64 = bit.and(pairs,quads_mask)\n  quads_high_part:u64 = bit.and(quads_high,quads_mask)\n  quads:u64 = int.add.wrap(quads_low_part,quads_high_part)\n  shift_four:u64 = const() {\"value\":4}\n  bytes_high:u64 = int.shr.checked(quads,shift_four)\n  bytes_sum:u64 = int.add.wrap(quads,bytes_high)\n  bytes_mask:u64 = const() {\"value\":1085102592571150095}\n  bytes_count:u64 = bit.and(bytes_sum,bytes_mask)\n  shift_eight:u64 = const() {\"value\":8}\n  halfwords_high:u64 = int.shr.checked(bytes_count,shift_eight)\n  halfwords:u64 = int.add.wrap(bytes_count,halfwords_high)\n  shift_sixteen:u64 = const() {\"value\":16}\n  words_high:u64 = int.shr.checked(halfwords,shift_sixteen)\n  words:u64 = int.add.wrap(halfwords,words_high)\n  shift_thirty_two:u64 = const() {\"value\":32}\n  whole_high:u64 = int.shr.checked(words,shift_thirty_two)\n  whole:u64 = int.add.wrap(words,whole_high)\n  result_mask:u64 = const() {\"value\":255}\n  result:u64 = bit.and(whole,result_mask)\n  ret(result)\nend\n'''\n\n",
+        "position": 0
+      },
+      {
+        "count": 1,
+        "label": "34 exact source-data paths",
+        "new": "def source_paths():\n    paths = [row[\"path\"] for row in PINS] + list(NEW_INPUTS)\n    assert len(paths) == len(set(paths)) == 34\n    return tuple(sorted(paths))\n\n",
+        "old": "def source_paths():\n    paths = [row[\"path\"] for row in PINS] + list(NEW_INPUTS)\n    assert len(paths) == len(set(paths)) == 32\n    return tuple(sorted(paths))\n\n",
+        "position": 20680
+      },
+      {
+        "count": 1,
+        "label": "complete upstream definitions and width/effect contracts",
+        "new": "def linux_definitions(inputs):\n    result = {}\n    for name, expected in EXPECTED_DEFINITIONS.items():\n        text = inputs[expected[\"path\"]].decode(\"ascii\")\n        pattern = r\"^\" + re.escape(expected[\"signature\"]) + r\"\\n\\{\\n.*?^\\}\"\n        rows = re.findall(pattern, text, re.M | re.S)\n        if rows != [expected[\"text\"]]:\n            raise ValueError(\"complete Linux definition changed: \" + name)\n        result[name] = rows[0]\n    header = inputs[HEADER].decode(\"ascii\")\n    math_header = inputs[MATH_HEADER].decode(\"ascii\")\n    if header.count(\"#if BITS_PER_LONG < 64\") != 1 or math_header.count(DECLARATION_CONTEXT) != 1:\n        raise ValueError(\"exact32/64-bit declaration and definition conditions\")\n    if \"#if BITS_PER_LONG < 64\\n/**\\n * int_sqrt64\" not in header:\n        raise ValueError(\"out-of-line int_sqrt64 is32-bit only\")\n    types = inputs[\"tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h\"].decode(\"ascii\")\n    for declaration in (\"typedef unsigned int __u32;\", \"typedef unsigned long long __u64;\"):\n        if declaration not in types:\n            raise ValueError(\"fixed unsigned32/64 types\")\n    word = inputs[\"tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h\"].decode(\"ascii\")\n    if \"#ifdef CONFIG_64BIT\\n#define BITS_PER_LONG 64\\n#else\\n#define BITS_PER_LONG 32\" not in word:\n        raise ValueError(\"both fixed unsigned-long widths\")\n    abi_word = inputs[\"tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h\"].decode(\"ascii\")\n    if \"#if defined(__x86_64__) && !defined(__ILP32__)\" not in abi_word:\n        raise ValueError(\"fixed x86 unsigned-long ABI distinction\")\n    limits = inputs[\"tests/linux_reference/int_sqrt_locked/include/vdso/limits.h\"].decode(\"ascii\")\n    if \"#define ULONG_MAX\\t(~0UL)\" not in limits:\n        raise ValueError(\"unsigned-long maximum\")\n    fls = inputs[\"tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/fls64.h\"].decode(\"ascii\")\n    if \"#if BITS_PER_LONG == 32\" not in fls or \"#elif BITS_PER_LONG == 64\" not in fls or \"return __fls(x) + 1;\" not in fls:\n        raise ValueError(\"fixed highest-set-bit conventions\")\n    compiler = inputs[COMPILER_FIXTURES + \"generate_hia_selfhost.py.txt\"].decode(\"ascii\")\n    if '\"u64\": 1' not in compiler:\n        raise ValueError(\"existing scalar code\")\n    for op in (\"int.add.wrap\", \"int.sub.wrap\", \"bit.and\", \"int.shr.checked\", \"compare.gt\", \"compare.ge\"):\n        if (\"@\" + op + \"@\") not in compiler or (\"'\" + op + \"'\") not in compiler:\n            raise ValueError(\"locked compiler scalar operation: \" + op)\n    effects = inputs[COMPILER_FIXTURES + \"hia_selfhost_effects.py.txt\"].decode(\"ascii\")\n    if '\"int.shr.checked\": 8' not in effects or \"def require_effects(\" not in effects:\n        raise ValueError(\"unchanged checked-shift effect obligation\")\n    return result\n\n",
+        "old": "def linux_definitions(inputs):\n    header = inputs[HEADER].decode(\"ascii\")\n    result = {}\n    for name, expected in EXPECTED_FUNCTIONS.items():\n        pattern = r\"^unsigned (?:int|long) \" + re.escape(name) + r\"\\([^\\n]*\\)\\n\\{\\n.*?^\\}\"\n        rows = re.findall(pattern, header, re.M | re.S)\n        if len(rows) != 1 or re.sub(r\"\\s+\", \"\", rows[0]) != expected:\n            raise ValueError(\"complete Linux conditional definition changed: \" + name)\n        result[name] = rows[0]\n    types = inputs[\"tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h\"].decode()\n    for pattern in (r\"typedef unsigned int __u32;\", r\"typedef unsigned long long __u64;\"):\n        if pattern not in types:\n            raise ValueError(\"fixed Linux unsigned type\")\n    generic = inputs[\"tests/linux_reference/hweight_locked/include/asm-generic/bitops/arch_hweight.h\"].decode()\n    for width in WIDTHS:\n        if \"return __sw_hweight\" + str(width) + \"(w);\" not in generic:\n            raise ValueError(\"complete generic software wrapper\")\n    word = inputs[\"tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h\"].decode()\n    if \"#ifdef CONFIG_64BIT\" not in word or \"#define BITS_PER_LONG 64\" not in word:\n        raise ValueError(\"fixed word-size conditional\")\n    compiler = inputs[FIXTURES + \"generate_hia_selfhost.py.txt\"].decode()\n    if '\"u64\": 1' not in compiler:\n        raise ValueError(\"existing scalar code\")\n    for op in (\"int.add.wrap\", \"int.sub.wrap\", \"bit.and\", \"int.shr.checked\"):\n        if (\"@\" + op + \"@\") not in compiler or (\"'\" + op + \"'\") not in compiler:\n            raise ValueError(\"locked compiler scalar operation: \" + op)\n    effects = inputs[FIXTURES + \"hia_selfhost_effects.py.txt\"].decode()\n    if '\"int.shr.checked\": 8' not in effects or \"def require_effects(\" not in effects:\n        raise ValueError(\"unchanged checked-shift effect obligation\")\n    parent = inputs[FIXTURES + \"scalar-parent.hepta.txt\"].decode()\n    if \"\\n\\n\" in parent or \"value:u64) -> (u64)\" not in parent:\n        raise ValueError(\"fixed scalar-only syntax precedent\")\n    return result\n\n",
+        "position": 21474
+      },
+      {
+        "count": 1,
+        "label": "whole locked Linux conditional binding",
+        "new": "def make_lock(inputs):\n    definitions = linux_definitions(inputs)\n    return {\n        \"schema\": \"heptakernel.linux-int-sqrt-v1-source-lock.v1\",\n        \"repository\": \"torvalds/linux\", \"commit\": LINUX_COMMIT,\n        \"selection\": {\n            \"word_profiles\": [32, 64],\n            \"int_sqrt\": \"unsigned long parameter/result;32-bit and64-bit value semantics are modeled separately\",\n            \"int_sqrt64_out_of_line\": \"lib/math/int_sqrt.c under BITS_PER_LONG<64, with u64 input and u32 result\",\n            \"int_sqrt64_inline\": \"include/linux/math.h under BITS_PER_LONG>=64, returning(u32)int_sqrt(x)\",\n            \"native_32bit_abi_execution\": False,\n        },\n        \"scope\": \"Complete original definitions and exact declaration conditionals with17 selected integer/bit-scan/header evidence files; not a recursive C, assembly or Kconfig closure.\",\n        \"files\": [{**row, \"local_path\": row[\"path\"]} for row in PINS if row[\"repository\"] == \"torvalds/linux\"],\n        \"definitions\": {name: {\"text\": body, **identity(body.encode(\"ascii\"))}\n                        for name, body in definitions.items()},\n        \"declaration_context\": {\"text\": DECLARATION_CONTEXT,\n                                **identity(DECLARATION_CONTEXT.encode(\"ascii\"))},\n        \"equivalence\": \"Fixed16/32-round loops insert only leading y=0 skip rounds before the C-selected highest power of four; x=0/1 is covered without evaluating __fls(0).\",\n    }\n\n",
+        "old": "def make_lock(inputs):\n    definitions = linux_definitions(inputs)\n    return {\n        \"schema\": \"heptakernel.linux-hweight-v1-source-lock.v1\",\n        \"repository\": \"gregkh/linux\", \"commit\": LINUX_COMMIT,\n        \"selection\": {\"architecture\": \"x86_64\", \"abi\": \"LP64\", \"CONFIG_64BIT\": True,\n                      \"BITS_PER_LONG\": 64, \"implementation\": \"software non-fast-multiplier branch\"},\n        \"scope\": \"Complete four software definitions, every conditional branch in lib/hweight.c, and selected integer/header evidence; not a recursive C or Kconfig closure.\",\n        \"files\": [{**row, \"local_path\": row[\"path\"]} for row in PINS if row[\"repository\"] == \"gregkh/linux\"],\n        \"definitions\": {name: {\"text\": body, **identity(body.encode())} for name, body in definitions.items()},\n        \"other_branches\": \"Controls compare fixed C fast-multiplier and BITS_PER_LONG=32 decomposition with the independent per-bit oracle. This is not a C build.\",\n    }\n\n",
+        "position": 24472
+      },
+      {
+        "count": 1,
+        "label": "two strict scalar word-profile ABI records",
+        "new": "def make_abi():\n    source = render()\n    exports = []\n    for width, name in zip(WIDTHS, EXPORTS):\n        bindings = ([\"int_sqrt when unsigned long is32 bits\"] if width == 32 else\n                    [\"int_sqrt when unsigned long is64 bits\",\n                     \"int_sqrt64 out-of-line when BITS_PER_LONG<64\",\n                     \"int_sqrt64 inline when BITS_PER_LONG>=64\"])\n        exports.append({\"name\": name, \"linux_name\": \"int_sqrt\" if width == 32 else \"int_sqrt64\",\n                        \"linux_bindings\": bindings,\n                        \"parameters\": [\"value:u64\"], \"parameter_codes\": [1],\n                        \"scalar_register_words\": 1, \"result\": \"u64\", \"result_code\": 1,\n                        \"effects\": [\"trap\"], \"effect_mask\": 8, \"metadata_contract\": 1,\n                        \"selected_bits\": width, \"result_range\": [0, (1 << (width // 2)) - 1],\n                        \"fixed_rounds\": width // 2})\n    return {\n        \"schema\": \"heptakernel.native-linux-int-sqrt-v1-abi.v1\", \"source\": SOURCE_REL,\n        \"source_identity\": identity(source), \"profile\": PROFILE, \"metadata_contract\": 1,\n        \"linux_reference\": {\"commit\": LINUX_COMMIT, \"lock\": LOCK_REL},\n        \"linux_source_lock\": LOCK_REL, \"export_count\": 2, \"exports\": exports,\n        \"import_count\": 0, \"imports\": [], \"buffers\": 0, \"state\": 0,\n        \"record_count_expected\": 2, \"metadata_bytes_expected\": 32 + 320 * 2,\n        \"relocations_expected\": 0,\n        \"input_domain\": \"Every exact raw u64 word. Profile32 normalizes to low32 once; profile64 retains the entire word.\",\n        \"output_encoding\": \"The floor square root is zero-extended integer data, never errno or bool. The full64 profile returns at most4294967295, so the original u32 cast is exact.\",\n        \"arithmetic\": \"Canonical guarded subtraction and partial-root additions never wrap; explicit u64 wrap operations match the exact integer invariant x=n-R^2 and y=2*R*2^k.\",\n        \"effect_contract\": \"Both checked right shifts have constant amounts1 or2 and require unchanged trap effect8. Every canonical input returns; no memory is read or written.\",\n        \"fixed_rounds\": {\"32\": 16, \"64\": 32},\n        \"instruction_bound\": {\"formula\": \"9+11*N+2*popcount(result), N=word_bits/2\",\n                              \"maximum32\": 217, \"maximum64\": 425, \"interpreter_fuel_limit\": 512},\n        \"source_counts\": {\"functions\": len(re.findall(rb\"(?m)^fn \", source)),\n                          \"blocks\": len(re.findall(rb\"(?m)^block \", source)),\n                          \"instructions\": sum(line.startswith(b\"  \") for line in source.splitlines())},\n        \"source_only_profiles\": \"The32-bit wrapper is a numeric C-conversion model, not an executed32-bit native ABI.\",\n        \"default_runtime_integrated\": False, \"full_linux_acceptance\": \"HOLD\",\n        \"qualification\": {\"stage\": \"source_only_candidate\", \"new_hia_compilations\": 0,\n                          \"new_library_loads\": 0, \"new_native_calls\": 0, \"new_guest_boots\": 0},\n    }\n\n",
+        "old": "def make_abi():\n    source = render()\n    exports = []\n    for width, name in zip(WIDTHS, EXPORTS):\n        exports.append({\"name\": name, \"linux_name\": \"__sw_hweight\" + str(width),\n                        \"parameters\": [\"value:u64\"], \"parameter_codes\": [1],\n                        \"scalar_register_words\": 1, \"result\": \"u64\", \"result_code\": 1,\n                        \"effects\": [\"trap\"], \"effect_mask\": 8, \"metadata_contract\": 1,\n                        \"selected_bits\": width, \"c_parameter_bits\": 64 if width == 64 else 32,\n                        \"result_range\": [0, width]})\n    return {\n        \"schema\": \"heptakernel.native-linux-hweight-v1-abi.v1\", \"source\": SOURCE_REL,\n        \"source_identity\": identity(source), \"profile\": PROFILE, \"metadata_contract\": 1,\n        \"linux_reference\": {\"commit\": LINUX_COMMIT, \"lock\": LOCK_REL},\n        \"linux_source_lock\": LOCK_REL, \"export_count\": 4, \"exports\": exports,\n        \"import_count\": 0, \"imports\": [], \"buffers\": 0, \"state\": 0,\n        \"record_count_expected\": 4, \"metadata_bytes_expected\": 32 + 320 * 4,\n        \"relocations_expected\": 0,\n        \"input_domain\": \"Every raw u64 word. The first three C unsigned-int parameters normalize to low32; their results count only the selected low8, low16 or low32 bits.\",\n        \"output_encoding\": \"Zero-extended unsigned population count; exact integer data in [0,N], never errno or bool.\",\n        \"arithmetic\": \"Unsigned modulo2^64 operations with explicit masks preserve the pinned software C result. No signed arithmetic is used.\",\n        \"effect_contract\": \"int.shr.checked requires the existing trap effect8. Canonical shifts are constants1,2,4,8,16,32, all below64; every raw input returns and no memory is read or written.\",\n        \"source_counts\": {\"functions\": len(re.findall(rb\"(?m)^fn \", source)),\n                          \"blocks\": len(re.findall(rb\"(?m)^block \", source)),\n                          \"instructions\": sum(line.startswith(b\"  \") for line in source.splitlines())},\n        \"default_runtime_integrated\": False, \"full_linux_acceptance\": \"HOLD\",\n        \"qualification\": {\"stage\": \"source_only_candidate\", \"new_hia_compilations\": 0,\n                          \"new_library_loads\": 0, \"new_native_calls\": 0, \"new_guest_boots\": 0},\n    }\n\n",
+        "position": 25911
+      },
+      {
+        "count": 1,
+        "label": "new source counts under unchanged profile limits",
+        "new": "def check(root=ROOT):\n    inputs = read_pins(root)\n    linux_definitions(inputs)\n    lock = json.loads(inputs[PROFILE_LOCK])\n    if lock[\"profile\"] != PROFILE or lock[\"metadata_contract\"] != 1 or lock[\"public_exports\"] < 2:\n        raise ValueError(\"unchanged profile capacity\")\n    abi = make_abi()\n    if abi[\"source_counts\"] != {\"functions\": 2, \"blocks\": 12, \"instructions\": 44}:\n        raise ValueError(\"complete integer-square-root source count\")\n    for key, value in abi[\"source_counts\"].items():\n        if value > lock[\"link_payload_limits\"][key]:\n            raise ValueError(\"unchanged source capacity\")\n    expected = {SOURCE_REL: render(), ABI_REL: json_bytes(abi), LOCK_REL: json_bytes(make_lock(inputs))}\n    for name, raw in expected.items():\n        if (root / name).read_bytes() != raw:\n            raise ValueError(\"authored file differs: \" + name)\n    source_inputs = {}\n    for name in source_paths():\n        path = root / name\n        if not path.is_file() or path.is_symlink() or stat.S_IMODE(path.stat().st_mode) != 0o644:\n            raise ValueError(\"exact source file/mode: \" + name)\n        source_inputs[name] = identity(path.read_bytes())\n    return {\"status\": \"SOURCE_BOUND\", \"source\": identity(expected[SOURCE_REL]), \"exports\": list(EXPORTS),\n            \"source_counts\": abi[\"source_counts\"], \"declared_inputs\": len(source_paths()), \"inputs\": source_inputs,\n            \"new_hia_compilations\": 0, \"new_native_calls\": 0, \"new_library_loads\": 0, \"new_guest_boots\": 0}\n\n",
+        "old": "def check(root=ROOT):\n    inputs = read_pins(root)\n    linux_definitions(inputs)\n    lock = json.loads(inputs[PROFILE_LOCK])\n    if lock[\"profile\"] != PROFILE or lock[\"metadata_contract\"] != 1 or lock[\"public_exports\"] < 4:\n        raise ValueError(\"unchanged profile capacity\")\n    abi = make_abi()\n    if abi[\"source_counts\"] != {\"functions\": 4, \"blocks\": 4, \"instructions\": 100}:\n        raise ValueError(\"complete hweight source count\")\n    for key, value in abi[\"source_counts\"].items():\n        if value > lock[\"link_payload_limits\"][key]:\n            raise ValueError(\"unchanged source capacity\")\n    expected = {SOURCE_REL: render(), ABI_REL: json_bytes(abi), LOCK_REL: json_bytes(make_lock(inputs))}\n    for name, raw in expected.items():\n        if (root / name).read_bytes() != raw:\n            raise ValueError(\"authored file differs: \" + name)\n    source_inputs = {}\n    for name in source_paths():\n        path = root / name\n        if not path.is_file() or path.is_symlink() or stat.S_IMODE(path.stat().st_mode) != 0o644:\n            raise ValueError(\"exact source file/mode: \" + name)\n        source_inputs[name] = identity(path.read_bytes())\n    return {\"status\": \"SOURCE_BOUND\", \"source\": identity(expected[SOURCE_REL]), \"exports\": list(EXPORTS),\n            \"source_counts\": abi[\"source_counts\"], \"declared_inputs\": len(source_paths()), \"inputs\": source_inputs,\n            \"new_hia_compilations\": 0, \"new_native_calls\": 0, \"new_library_loads\": 0, \"new_guest_boots\": 0}\n\n",
+        "position": 28901
+      }
+    ],
+    "new_project_execution": 0,
+    "parent": {
+      "bytes": 26472,
+      "git": "e240982cfd3592aad2b83033c1dbe4c254c4619c",
+      "git_blob_sha": "e240982cfd3592aad2b83033c1dbe4c254c4619c",
+      "sha256": "f4fe61aaaa3f5e07d585a7e543157fc81c64dc2ae813a6ba62006d3b1f320bb8"
+    },
+    "schema": "heptakernel.linux-int-sqrt-v1-author-whole-inverse.v1",
+    "status": "UNEXECUTED_SOURCE_DRAFT",
+    "unchanged_functions": [
+      "identity",
+      "json_bytes",
+      "read_pins",
+      "render",
+      "emit",
+      "main"
+    ]
+  },
+  "author_pins": [
+    {
+      "bytes": 1179,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "a8170bb9142f396263a4164db4d83ba56665bdef",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "lib/math/int_sqrt.c",
+      "path": "tests/linux_reference/int_sqrt_locked/lib/math/int_sqrt.c",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": false,
+      "sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/lib/math/int_sqrt.c"
+    },
+    {
+      "bytes": 6091,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/linux/math.h",
+      "path": "tests/linux_reference/int_sqrt_locked/include/linux/math.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": false,
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/math.h"
+    },
+    {
+      "bytes": 10494,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/linux/bitops.h",
+      "path": "tests/linux_reference/hweight_locked/include/linux/bitops.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/bitops.h"
+    },
+    {
+      "bytes": 11342,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "arch/x86/include/asm/bitops.h",
+      "path": "tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/asm/bitops.h"
+    },
+    {
+      "bytes": 1038,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "35f33780ca6c37275b71db029b27b8c1d2f8968b",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/asm-generic/bitops/__fls.h",
+      "path": "tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/__fls.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": false,
+      "sha256": "47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitops/__fls.h"
+    },
+    {
+      "bytes": 781,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "8eed3437edb95c1c4b2427efdec726e60847175f",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/asm-generic/bitops/fls.h",
+      "path": "tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/fls.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": false,
+      "sha256": "2a71e4c1b26cf8f4e186cea28779625b42d7ecf425a521ee974ef61c30fdd5ba",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitops/fls.h"
+    },
+    {
+      "bytes": 900,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "b5f58dd261a3707df3a69a04fb6d1b5c8e04a43c",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/asm-generic/bitops/fls64.h",
+      "path": "tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/fls64.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": false,
+      "sha256": "d6d7e4f1c5de8625766f3ca9c1a15e6bbf846c9ef97084f647f5df92fc827033",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitops/fls64.h"
+    },
+    {
+      "bytes": 809,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "38eb7f6f7e880125ca0afb02f71d4d440b87e8a9",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/linux/limits.h",
+      "path": "tests/linux_reference/int_sqrt_locked/include/linux/limits.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": false,
+      "sha256": "0ed7dfdba324e0ce1fc732cd580338a2535727cc6a2103af9fbe027601092e33",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/limits.h"
+    },
+    {
+      "bytes": 564,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "0197888ad0e00b2f853d3f25ffa764f61cca7385",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/vdso/limits.h",
+      "path": "tests/linux_reference/int_sqrt_locked/include/vdso/limits.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": false,
+      "sha256": "653708a73389bd7a9ef4dd85acf45f19227ac60f2dc133d6285af29cff774544",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/vdso/limits.h"
+    },
+    {
+      "bytes": 7039,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/linux/types.h",
+      "path": "tests/linux_reference/hweight_locked/include/linux/types.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/linux/types.h"
+    },
+    {
+      "bytes": 2035,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/uapi/linux/types.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/linux/types.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/linux/types.h"
+    },
+    {
+      "bytes": 863,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 879,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/uapi/asm-generic/int-ll64.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 248,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/uapi/asm-generic/types.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/types.h"
+    },
+    {
+      "bytes": 1466,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 1107,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "include/uapi/asm-generic/bitsperlong.h",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/include/uapi/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 321,
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "mode": 420,
+      "mode_scope": "required local source-data mode; measured during future preparation",
+      "origin_path": "arch/x86/include/uapi/asm/bitsperlong.h",
+      "path": "tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "repository": "torvalds/linux",
+      "reuse_existing_published_data": true,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "source_url": "https://github.com/torvalds/linux/blob/7595a62d45ee1a2297eafa5f2ef5d0a45142d84d/arch/x86/include/uapi/asm/bitsperlong.h"
+    },
+    {
+      "bytes": 86483,
+      "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "mode": 420,
+      "origin_path": "tools/generate_hia_selfhost.py",
+      "path": "tests/fixtures/linux_hweight_v1/generate_hia_selfhost.py.txt",
+      "repository": "TrillionniumFoundation/Hepta",
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+    },
+    {
+      "bytes": 13948,
+      "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "mode": 420,
+      "origin_path": "tools/hia_selfhost_effects.py",
+      "path": "tests/fixtures/linux_hweight_v1/hia_selfhost_effects.py.txt",
+      "repository": "TrillionniumFoundation/Hepta",
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf"
+    },
+    {
+      "bytes": 6932,
+      "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+      "mode": 420,
+      "origin_path": "tools/hia_selfhost_exports.py",
+      "path": "tests/fixtures/linux_hweight_v1/hia_selfhost_exports.py.txt",
+      "repository": "TrillionniumFoundation/Hepta",
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382"
+    },
+    {
+      "bytes": 4436,
+      "commit": "75c17b44fb77f648aaac4f55b44b4f057a26857b",
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "origin_path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+    },
+    {
+      "bytes": 12525,
+      "git_blob": "2ad646632fb785ad0b105103596a2380d41f731d",
+      "mode": 420,
+      "path": "tests/fixtures/linux_int_sqrt_v1/typed-parent.py.txt",
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8",
+      "source_stage": "Immutable source/data ancestor or literal fixture; this leaf has not been executed."
+    },
+    {
+      "bytes": 17651,
+      "git_blob": "442b9804e0c3da53ca00c2164b9ecf02dbccdae2",
+      "mode": 420,
+      "path": "tests/fixtures/linux_int_sqrt_v1/typed-whole-inverse.json",
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "sha256": "d2c8afa7589771da2ecbbd336d3b7a464b5c74588c61c62de526c9ec2f844964",
+      "source_stage": "Immutable source/data ancestor or literal fixture; this leaf has not been executed."
+    },
+    {
+      "bytes": 7563,
+      "git_blob": "235dd03617ccc25b4643fcca10ef66096a1faee7",
+      "mode": 420,
+      "path": "tests/fixtures/linux_int_sqrt_v1/literals.py.txt",
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "sha256": "ab310bc3612dc7af42723d808743835f32c26eed72c36bf442534b150a2c230b",
+      "source_stage": "Immutable source/data ancestor or literal fixture; this leaf has not been executed."
+    },
+    {
+      "bytes": 26472,
+      "git_blob": "e240982cfd3592aad2b83033c1dbe4c254c4619c",
+      "mode": 420,
+      "path": "tests/fixtures/linux_int_sqrt_v1/author-parent.py.txt",
+      "repository": "TrillionniumFoundation/HeptaKernel",
+      "sha256": "f4fe61aaaa3f5e07d585a7e543157fc81c64dc2ae813a6ba62006d3b1f320bb8",
+      "source_stage": "Immutable source/data ancestor or literal fixture; this leaf has not been executed."
+    }
+  ],
+  "base": "/home/qian-qi/.heptakernel-active-6caa/linux-int-sqrt-v1-source-r1",
+  "execution_policy": {
+    "compiler": 0,
+    "decoder": 0,
+    "gate": 0,
+    "guest": 0,
+    "main_ref_write": 0,
+    "native_calls": 0,
+    "native_load": 0,
+    "no_automatic_source_after_preparation": true,
+    "preparation": "file/hash/AST/text and literal integer data checks only; no project imports or calls",
+    "root_only_starter": true,
+    "source": "bounded typed HIA text interpretation, independent integer oracle and original evidence I/O"
+  },
+  "expected_counts": {
+    "ast_modules": 5,
+    "author_derivation_edits": 6,
+    "author_pins": 25,
+    "hia_blocks": 12,
+    "hia_instructions": 44,
+    "int_sqrt_functions": 2,
+    "linux_files": 17,
+    "literal_facts": 96,
+    "literal_offsets": 0,
+    "parser_refusals": 38,
+    "semantic_mutants": 24,
+    "source_files": 34,
+    "test_methods": 20,
+    "typed_interpreter_edits": 10
+  },
+  "expected_project_modules": [
+    "author_linux_int_sqrt_v1",
+    "linux_int_sqrt_v1_cases",
+    "linux_int_sqrt_v1_reference",
+    "linux_int_sqrt_v1_text",
+    "test_linux_int_sqrt_v1"
+  ],
+  "files": [
+    {
+      "bytes": 4436,
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+    },
+    {
+      "bytes": 3359,
+      "git_blob": "d7a4a7bf1b41e7e82921fcc522812b0166023ca2",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "compatibility/native-linux-int-sqrt-v1-abi.json",
+      "sha256": "6034ec9ab5d7ce858730128b302f0f050a3265993e8f2d694bb71711de84e9d0"
+    },
+    {
+      "bytes": 16121,
+      "git_blob": "16c0a3980228628bdde79c86d13dbf0a3372e027",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "compatibility/native-linux-int-sqrt-v1-linux-source-lock.json",
+      "sha256": "7dd054ceb9bfb10a0842dcb24a9058c3032ddd65550afd843033f56878dfccd5"
+    },
+    {
+      "bytes": 6617,
+      "git_blob": "acc9e66953b5447b71d97c9a4183d47382a87aeb",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "docs/native-linux-int-sqrt-v1.md",
+      "sha256": "223f1851ffc66c5daa20afa384412f5d9ed421494c387a02934a4f42d84a993f"
+    },
+    {
+      "bytes": 2668,
+      "git_blob": "890bf1f86f1b5bf55ad7a501a67d93d79ab16222",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "src/linux_int_sqrt_v1.hepta",
+      "sha256": "1dbe4c548de3912efe000a15180dc6544de6aac41891359d63d4250764ef2549"
+    },
+    {
+      "bytes": 86483,
+      "git_blob": "5a509c2592420c6fcb869be2dc41da2e1630a419",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_hweight_v1/generate_hia_selfhost.py.txt",
+      "sha256": "3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0"
+    },
+    {
+      "bytes": 13948,
+      "git_blob": "63016aaf9a70f6c97c2fa4ada89c06da3a2e0f05",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_hweight_v1/hia_selfhost_effects.py.txt",
+      "sha256": "7e4297659c6108767e593e43c36f247fb8dfd1b192b95e80ccea72ca0b9709cf"
+    },
+    {
+      "bytes": 6932,
+      "git_blob": "59d0e454e7c562d962b821b5417b03de64dfaa0b",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_hweight_v1/hia_selfhost_exports.py.txt",
+      "sha256": "d429d405c30cdfda9c9ed8141591c9803cf2a5670459d7eecf34e85230537382"
+    },
+    {
+      "bytes": 26472,
+      "git_blob": "e240982cfd3592aad2b83033c1dbe4c254c4619c",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_int_sqrt_v1/author-parent.py.txt",
+      "sha256": "f4fe61aaaa3f5e07d585a7e543157fc81c64dc2ae813a6ba62006d3b1f320bb8"
+    },
+    {
+      "bytes": 7563,
+      "git_blob": "235dd03617ccc25b4643fcca10ef66096a1faee7",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_int_sqrt_v1/literals.py.txt",
+      "sha256": "ab310bc3612dc7af42723d808743835f32c26eed72c36bf442534b150a2c230b"
+    },
+    {
+      "bytes": 12525,
+      "git_blob": "2ad646632fb785ad0b105103596a2380d41f731d",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_int_sqrt_v1/typed-parent.py.txt",
+      "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8"
+    },
+    {
+      "bytes": 17651,
+      "git_blob": "442b9804e0c3da53ca00c2164b9ecf02dbccdae2",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_int_sqrt_v1/typed-whole-inverse.json",
+      "sha256": "d2c8afa7589771da2ecbbd336d3b7a464b5c74588c61c62de526c9ec2f844964"
+    },
+    {
+      "bytes": 3338,
+      "git_blob": "cd00fd34e4a90edfb9a966709c2fe2b2dfc47c2e",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_int_sqrt_v1_cases.py",
+      "sha256": "4e67214f41f4a96d64444815d23494cc9841b62384e30a59f7cf113160c1630e"
+    },
+    {
+      "bytes": 1329,
+      "git_blob": "2457d70c6739aa3312dc8c6f53d39ec805ba33d6",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_int_sqrt_v1_reference.py",
+      "sha256": "633976afa43e6231629ac8ecee29857782bbcf3d00ecf37c1202539cee29f88c"
+    },
+    {
+      "bytes": 14642,
+      "git_blob": "7d8f56abf79cf3843b816165d23098e2c668381d",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_int_sqrt_v1_text.py",
+      "sha256": "67df1204f969439a0a6dcbc7a42d5e1e21a0b38eaa305349eecca0f44e6ce0d2"
+    },
+    {
+      "bytes": 11342,
+      "git_blob": "c2ce213f2b9bf66960fe9ad9884b312875389db2",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/arch/x86/include/asm/bitops.h",
+      "sha256": "90f9020b5b66d4d042cee0ed601133d77b27878fb2c839e8fe79fc36e58d7008"
+    },
+    {
+      "bytes": 321,
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    {
+      "bytes": 1466,
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/bitsperlong.h",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    {
+      "bytes": 863,
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/asm-generic/int-ll64.h",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    {
+      "bytes": 10494,
+      "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/linux/bitops.h",
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209"
+    },
+    {
+      "bytes": 7039,
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/linux/types.h",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    {
+      "bytes": 1107,
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/bitsperlong.h",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    {
+      "bytes": 879,
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/int-ll64.h",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    {
+      "bytes": 248,
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/asm-generic/types.h",
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35"
+    },
+    {
+      "bytes": 2035,
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/hweight_locked/include/uapi/linux/types.h",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    },
+    {
+      "bytes": 1038,
+      "git_blob": "35f33780ca6c37275b71db029b27b8c1d2f8968b",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/__fls.h",
+      "sha256": "47f63d0e7220ccc8fb9fe469f2abbb315ae199870271685475e8a55b3e67ac6e"
+    },
+    {
+      "bytes": 781,
+      "git_blob": "8eed3437edb95c1c4b2427efdec726e60847175f",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/fls.h",
+      "sha256": "2a71e4c1b26cf8f4e186cea28779625b42d7ecf425a521ee974ef61c30fdd5ba"
+    },
+    {
+      "bytes": 900,
+      "git_blob": "b5f58dd261a3707df3a69a04fb6d1b5c8e04a43c",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/int_sqrt_locked/include/asm-generic/bitops/fls64.h",
+      "sha256": "d6d7e4f1c5de8625766f3ca9c1a15e6bbf846c9ef97084f647f5df92fc827033"
+    },
+    {
+      "bytes": 809,
+      "git_blob": "38eb7f6f7e880125ca0afb02f71d4d440b87e8a9",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/int_sqrt_locked/include/linux/limits.h",
+      "sha256": "0ed7dfdba324e0ce1fc732cd580338a2535727cc6a2103af9fbe027601092e33"
+    },
+    {
+      "bytes": 6091,
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/int_sqrt_locked/include/linux/math.h",
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1"
+    },
+    {
+      "bytes": 564,
+      "git_blob": "0197888ad0e00b2f853d3f25ffa764f61cca7385",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/int_sqrt_locked/include/vdso/limits.h",
+      "sha256": "653708a73389bd7a9ef4dd85acf45f19227ac60f2dc133d6285af29cff774544"
+    },
+    {
+      "bytes": 1179,
+      "git_blob": "a8170bb9142f396263a4164db4d83ba56665bdef",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/int_sqrt_locked/lib/math/int_sqrt.c",
+      "sha256": "a51e271e78ec485015762a62838c2919a050b1fceb9cf6d0e306558ab97ff846"
+    },
+    {
+      "bytes": 49523,
+      "git_blob": "de01ac213f5e64093c6dfa8ce560a808fc088c61",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/test_linux_int_sqrt_v1.py",
+      "sha256": "22a8c8248b2f5ebb508aba0b81a20cfd121a8efd7cc8e484e0f08eb457781036"
+    },
+    {
+      "bytes": 31136,
+      "git_blob": "45198467b094644a3555f303190bca3fa33a78a3",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tools/author_linux_int_sqrt_v1.py",
+      "sha256": "a5ba8bd34bcf181b5846019b24411451038603ac967780a33172d9c1fa40a1ff"
+    }
+  ],
+  "parent_author": {
+    "bytes": 26472,
+    "git_blob": "e240982cfd3592aad2b83033c1dbe4c254c4619c",
+    "mode": 420,
+    "path": "tests/fixtures/linux_int_sqrt_v1/author-parent.py.txt",
+    "sha256": "f4fe61aaaa3f5e07d585a7e543157fc81c64dc2ae813a6ba62006d3b1f320bb8"
+  },
+  "parent_vm": {
+    "bytes": 12525,
+    "git_blob": "2ad646632fb785ad0b105103596a2380d41f731d",
+    "mode": 420,
+    "path": "tests/fixtures/linux_int_sqrt_v1/typed-parent.py.txt",
+    "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8"
+  },
+  "planned_corpus_per_export": {
+    "native_linux_int_sqrt32_v1": 7681,
+    "native_linux_int_sqrt64_v1": 7681
+  },
+  "planned_observation_counts": {
+    "corpus": 15362,
+    "goldens": 96,
+    "mutants": 24,
+    "parser-refusals": 38
+  },
+  "root": "/home/qian-qi/.heptakernel-active-6caa/linux-int-sqrt-v1-source-r1/HeptaKernel",
+  "schema": "heptakernel.linux-int-sqrt-v1-source-selection.v1",
+  "scope": "Pure source/data qualification of two fixed supplied-word integer-square-root profiles. 34 files/5 modules/20 methods are planned until preparation and actual source execution.",
+  "source_baseline": {
+    "core_packet": "0b78cbd3db392eaf070ce810319d7b7c08a2dc1a",
+    "current_controls": "de01ac213f5e64093c6dfa8ce560a808fc088c61",
+    "existing_data_paths_unchanged": 14,
+    "fixed_existing_data_main": "5a477d2088aeb4b6c6fc6d2934aaed06d580e117",
+    "kind": "immutable_actual_git_bundle",
+    "physical_source_root_exists": false,
+    "preexecution_refinement": "261ab8cf04da1f7bfa65cc7cad52879d9320f0fd",
+    "prior_candidate_controls": "ac6e8f7d464712ccefbc25a0457dc9d38cc6a585",
+    "source_executions": 0
+  },
+  "test_methods": [
+    "test_01_complete_source_pins_scalar_abi_and_function_wide_ssa",
+    "test_02_complete_raw_corpus_and_floor_inequalities",
+    "test_03_ninety_six_literal_square_root_facts",
+    "test_04_recorded_loop_invariant_and_exact_instruction_bound",
+    "test_05_perfect_squares_and_adjacent_values",
+    "test_06_raw_high_words_low32_aliases_and_full64_distinction",
+    "test_07_exact_linux_definitions_and_both_int_sqrt64_forms",
+    "test_08_monotonicity_and_single_step_root_changes",
+    "test_09_canonical_result_is_zero_extended_data",
+    "test_10_exact_fuel_boundary_and_four_admitted_refusals",
+    "test_11_twenty_four_scoped_numeric_hia_mutants",
+    "test_12_two_checked_shift_refusals_preserve_attempt_counts",
+    "test_13_thirty_eight_structural_parser_refusals",
+    "test_14_exact_python_carriers_reject_before_admission",
+    "test_15_independent_oracle_uses_unbounded_square_comparisons",
+    "test_16_scaled_squares_and_fourfold_floor_relationship",
+    "test_17_exact_pin_and_original_linux_semantic_refusals",
+    "test_18_complete_typed_parent_forward_and_inverse",
+    "test_19_deterministic_raw_corpus_and_preserved_author_helpers",
+    "test_20_complete_attempt_return_raise_census_and_original_counters"
+  ],
+  "vm_lineage": {
+    "bytes": 17651,
+    "git_blob": "442b9804e0c3da53ca00c2164b9ecf02dbccdae2",
+    "mode": 420,
+    "path": "tests/fixtures/linux_int_sqrt_v1/typed-whole-inverse.json",
+    "sha256": "d2c8afa7589771da2ecbbd336d3b7a464b5c74588c61c62de526c9ec2f844964"
+  }
+}

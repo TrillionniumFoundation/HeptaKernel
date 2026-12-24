@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## HIA integer square root: completed SOURCE20 campaign
+
+Two new HIA integer-square-root exports now have a completed source campaign over 34 exact inputs: 20 new repository files and 14 retained files. The 32-bit numeric profile uses the low 32 bits of its u64 carrier; the 64-bit numeric profile uses the complete value. This is not a native 32-bit ABI qualification.
+
+The 20 tests passed with 15,362 corpus cases, 96 literal facts, 24 numerical mutants and 38 parser refusals. The independent binary-search oracle checks the floor inequalities; the fixed shift/subtract invariant gives instruction bounds of 217 and 425. Original counters are 18,803 VM calls, 18,797 returns and six deliberate raises. All six original stream identities are retained; their 16,319,611 bytes remain pending full content transfer.
+
+[Exact source and original process review](../validation/native-linux-int-sqrt-v1-20261223/source-r1/root-final-review.json) · [Result and remaining native work](../validation/native-linux-int-sqrt-v1-20261223/source-r1/README.md) · [Original SOURCE20 report](../validation/native-linux-int-sqrt-v1-20261223/source-r1/source-report-original.json).
+
+Native adapter, compilation and real machine calls remain pending. Whole-family, syscall and full-system gate states are unchanged.
+
 ## Hweight R3: ordinary compiled host and saved qualification
 
 The [four-stage native result](../validation/native-linux-hweight-v1-20261223/native-desktop-r1/README.md) completed on its frozen private R3 runner: PREP measured 106 source inputs, 52 Python files and nine qualified tools; BUILD produced matching subject objects with four scalar exports; HOST performed 79,700 calls; SAVED rechecked the same 79,700 observations with no new compiler, decoder, library load or subject call.

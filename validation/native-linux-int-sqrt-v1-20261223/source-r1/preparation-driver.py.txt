@@ -1,0 +1,590 @@
+#!/usr/bin/env python3
+"""Prepare fixed integer-square-root sources with file/hash/AST/text and literal data checks only."""
+import argparse
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+
+FIELDS = ("bytes", "sha256", "git_blob", "mode")
+SELECTION_SHA256 = "ae82c46bed5aae2a7e4d9a0b5f8d356fe4bda45b3f2eaf4d039f6a6d5b68078e"
+BUNDLE_SHA256 = "82feca995662e75ec3634da3d16ef0f6c2822956f35bb09b7b61f08d311a27c4"
+AUDITOR_SHA256 = "2bd299d5f68eb94249b1bf1962558aba42be915647e268baf16f3dfa0507e59a"
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw, mode):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "mode": mode}
+
+def stable(path):
+    path = Path(path)
+    first = path.lstat()
+    require(path.is_absolute() and path.resolve() == path and
+            stat.S_ISREG(first.st_mode) and first.st_nlink == 1, "canonical regular file: " + str(path))
+    raw = path.read_bytes()
+    last = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(first, k) == getattr(last, k) for k in fields), "changed during read: " + str(path))
+    return raw, identity(raw, stat.S_IMODE(first.st_mode))
+
+def identity_fields(row):
+    return {key: row[key] for key in FIELDS}
+
+def inventory(root):
+    result = {}
+    for path in sorted(root.rglob("*")):
+        info = path.lstat()
+        require(not stat.S_ISLNK(info.st_mode), "symlink in inventory")
+        if stat.S_ISDIR(info.st_mode):
+            continue
+        require(stat.S_ISREG(info.st_mode), "special inventory entry")
+        _, result[path.relative_to(root).as_posix()] = stable(path)
+    return result
+
+def static_assignment(tree, name):
+    matches = [node.value for node in tree.body if isinstance(node, ast.Assign)
+               and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+               and node.targets[0].id == name]
+    require(len(matches) == 1, "one static assignment: " + name)
+    value = matches[0]
+    if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and
+            isinstance(value.func.value, ast.Name) and value.func.value.id == "json" and
+            value.func.attr == "loads" and len(value.args) == 1 and not value.keywords):
+        return json.loads(ast.literal_eval(value.args[0]))
+    return ast.literal_eval(value)
+
+def write_exact(path, raw, mode):
+    require(not path.exists(), "refuse to overwrite: " + str(path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as stream:
+        stream.write(raw)
+    path.chmod(mode)
+    require(stable(path)[1] == identity(raw, mode), "new-file full readback")
+
+def dump(path, value):
+    raw = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+    write_exact(path, raw, 0o644)
+    return identity(raw, 0o644)
+
+def no_machine(event, args):
+    if (event in ("subprocess.Popen", "os.system", "os.fork", "os.forkpty",
+                  "os.posix_spawn", "os.posix_spawnp", "pty.spawn") or
+            event.startswith(("os.exec", "os.spawn", "ctypes.", "socket."))):
+        raise PermissionError("pure preparation rejects " + event)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selection", required=True, type=Path)
+    parser.add_argument("--bundle", required=True, type=Path)
+    parser.add_argument("--source-audit", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode, "required -I -S -B")
+    sys.addaudithook(no_machine)
+    original_modules = set(sys.modules)
+    review_paths = (args.selection, args.bundle, args.source_audit, Path(__file__).resolve())
+    review_before = {str(p): stable(p)[1] for p in review_paths}
+    selection_raw, selection_id = stable(args.selection)
+    bundle_raw, bundle_id = stable(args.bundle)
+    audit_raw, auditor_id = stable(args.source_audit)
+    require(selection_id["sha256"] == SELECTION_SHA256, "exact selection")
+    require(bundle_id["sha256"] == BUNDLE_SHA256, "exact complete source text bundle")
+    require(auditor_id["sha256"] == AUDITOR_SHA256, "exact future source-only auditor")
+    selection, bundle = json.loads(selection_raw), json.loads(bundle_raw)
+    root, base, output = Path(selection["root"]), Path(selection["base"]), args.output
+    for path in (root, base, output):
+        require(path.is_absolute() and path.resolve() == path, "absolute canonical path")
+    require(base.is_dir() and not root.exists() and not output.exists(), "fresh source and preparation output")
+    require(root.parent == output.parent == base and root not in output.parents and output not in root.parents,
+            "separate sibling root and output")
+    rows = selection["files"]
+    expected = {row["path"]: identity_fields(row) for row in rows}
+    require(len(rows) == len(expected) == 34, "exact 34 source paths")
+    require(bundle["schema"] == "heptakernel.linux-int-sqrt-v1-source-bundle.v1",
+            "reviewed source bundle schema")
+    bundled = {row["path"]: row for row in bundle["files"]}
+    require(len(bundle["files"]) == len(bundled) == 34 and set(bundled) == set(expected),
+            "all and only 34 immutable Git text inputs")
+    require(selection["expected_counts"] == {
+        "source_files": 34, "ast_modules": 5, "test_methods": 20, "author_pins": 25,
+        "linux_files": 17, "literal_facts": 96, "literal_offsets": 0,
+        "semantic_mutants": 24, "parser_refusals": 38,
+        "typed_interpreter_edits": 10, "author_derivation_edits": 6,
+        "int_sqrt_functions": 2, "hia_blocks": 12, "hia_instructions": 44},
+        "reviewed two-profile source counts, not actual source execution")
+    source_data = {}
+    for row in rows:
+        relative = Path(row["path"])
+        require(not relative.is_absolute() and ".." not in relative.parts and
+                relative.as_posix() == row["path"], "canonical relative path")
+        require(row["origin"] == "immutable_git_bundle", "explicit immutable input origin")
+        supplied = bundled[row["path"]]
+        require(supplied["actual_git"] == supplied["git_blob"] == row["git_blob"],
+                "actual Git object identity")
+        raw = supplied["content"].encode("utf-8")
+        require(identity(raw, row["mode"]) == identity_fields(supplied) == expected[row["path"]],
+                "full input byte/mode pin: " + row["path"])
+        source_data[row["path"]] = raw
+    require(sum(map(len, source_data.values())) < 1 << 20, "bounded source materialization")
+    root.mkdir(mode=0o700)
+    output.mkdir(mode=0o700)
+    for relative, raw in source_data.items():
+        write_exact(root / relative, raw, expected[relative]["mode"])
+    staged_before = inventory(root)
+    require(staged_before == expected, "complete newly staged source tree")
+    py_trees = {relative: ast.parse(raw.decode("utf-8"), filename=str(root / relative))
+                for relative, raw in source_data.items() if relative.endswith(".py")}
+    lookup = {Path(relative).stem: relative for relative in py_trees}
+    require(len(lookup) == len(py_trees) == 5, "exact five project Python modules")
+    imports, external = {}, set()
+    for relative, tree in py_trees.items():
+        local = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                require(node.level == 0, "no implicit relative module dependency")
+                names = [node.module]
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and
+                  isinstance(node.func.value, ast.Name) and node.func.value.id == "importlib" and
+                  node.func.attr == "import_module"):
+                require(len(node.args) == 1 and not node.keywords, "one explicit dynamic module literal")
+                name = ast.literal_eval(node.args[0])
+                require(type(name) is str, "literal module name")
+                names = [name]
+            else:
+                continue
+            for name in names:
+                if name in lookup:
+                    local.add(lookup[name])
+                else:
+                    require(name is not None and name.split(".", 1)[0] in sys.stdlib_module_names,
+                            "undeclared external import: " + str(name))
+                    external.add(name)
+        imports[relative] = sorted(local)
+    start = "tests/test_linux_int_sqrt_v1.py"
+    pending, closure = [start], set()
+    while pending:
+        path = pending.pop()
+        if path in closure:
+            continue
+        closure.add(path)
+        pending.extend(imports[path])
+    require(closure == set(py_trees), "complete static and literal-dynamic AST module closure")
+    require(sorted(lookup) == sorted(selection["expected_project_modules"]), "expected module names")
+    test_class = [node for node in py_trees[start].body if isinstance(node, ast.ClassDef)
+                  and node.name == "Controls"]
+    require(len(test_class) == 1, "exact source control class")
+    methods = [node.name for node in test_class[0].body if isinstance(node, ast.FunctionDef)
+               and node.name.startswith("test_")]
+    require(methods == selection["test_methods"] and len(methods) == 20, "complete 20 original methods")
+    author_path = "tools/author_linux_int_sqrt_v1.py"
+    author = py_trees[author_path]
+    pins = static_assignment(author, "PINS")
+    require(pins == selection["author_pins"] and len(pins) == 25, "all 25 complete author data pins")
+    require(len({row["path"] for row in pins}) == 25, "distinct author data paths")
+    for pin in pins:
+        require(identity_fields(pin) == expected[pin["path"]], "complete author pin identity")
+    names = {name: static_assignment(author, name) for name in ("SOURCE_REL", "ABI_REL", "LOCK_REL")}
+    core_nodes = [node.value for node in author.body if isinstance(node, ast.Assign) and
+                  len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and
+                  node.targets[0].id == "NEW_INPUTS"]
+    require(len(core_nodes) == 1 and isinstance(core_nodes[0], ast.Tuple), "one literal core-path tuple")
+    core_paths = [names[node.id] if isinstance(node, ast.Name) and node.id in names
+                  else ast.literal_eval(node) for node in core_nodes[0].elts]
+    require(len(core_paths) == len(set(core_paths)) == 9 and
+            set(core_paths) | {row["path"] for row in pins} == set(expected),
+            "author full source declaration equals exact staged set")
+    abi_raw, lock_raw = source_data[names["ABI_REL"]], source_data[names["LOCK_REL"]]
+    abi, lock = json.loads(abi_raw), json.loads(lock_raw)
+    require((json.dumps(abi, sort_keys=True, indent=2) + "\n").encode() == abi_raw and
+            (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode() == lock_raw,
+            "canonical complete ABI and lock bytes")
+    linux = {row["local_path"]: identity_fields(row) for row in lock["files"]}
+    require(len(linux) == len(lock["files"]) == 17 and
+            set(linux) == {row["path"] for row in pins if row["repository"] == "torvalds/linux"},
+            "complete seventeen selected Linux files")
+    require(all(expected[path] == pin for path, pin in linux.items()),
+            "all Linux identities equal author pins and source stage")
+    require(lock["repository"] == "torvalds/linux" and
+            lock["commit"] == static_assignment(author, "LINUX_COMMIT") ==
+            "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+            "one fixed complete upstream semantic source")
+    require(lock["files"] == [{**row, "local_path": row["path"]}
+                              for row in pins if row["repository"] == "torvalds/linux"],
+            "full original Linux row fields retained")
+    require(lock["selection"] == {
+        "word_profiles": [32, 64],
+        "int_sqrt": "unsigned long parameter/result;32-bit and64-bit value semantics are modeled separately",
+        "int_sqrt64_out_of_line": "lib/math/int_sqrt.c under BITS_PER_LONG<64, with u64 input and u32 result",
+        "int_sqrt64_inline": "include/linux/math.h under BITS_PER_LONG>=64, returning(u32)int_sqrt(x)",
+        "native_32bit_abi_execution": False}, "exact numeric profiles and both original declarations")
+    specifications = static_assignment(author, "EXPECTED_DEFINITIONS")
+    require(set(specifications) == {"int_sqrt", "int_sqrt64_ilp32", "int_sqrt64_lp64_inline"},
+            "all three complete original definitions")
+    c_definitions = {}
+    for name, specification in specifications.items():
+        raw = source_data[specification["path"]]
+        pattern = "^" + re.escape(specification["signature"]) + r"\n\{\n.*?^\}"
+        found = re.findall(pattern, raw.decode("ascii"), re.MULTILINE | re.DOTALL)
+        require(found == [specification["text"]], "exact complete original C body: " + name)
+        body = found[0].encode("ascii")
+        c_definitions[name] = {"text": found[0],
+                              **{key: value for key, value in identity(body, 0o644).items() if key != "mode"}}
+    require(lock["definitions"] == c_definitions, "complete C source and every original identity")
+    declaration = static_assignment(author, "DECLARATION_CONTEXT")
+    math_header = source_data["tests/linux_reference/int_sqrt_locked/include/linux/math.h"].decode("ascii")
+    implementation = source_data["tests/linux_reference/int_sqrt_locked/lib/math/int_sqrt.c"].decode("ascii")
+    require(math_header.count(declaration) == 1 and
+            implementation.count("#if BITS_PER_LONG < 64") == 1 and
+            "#if BITS_PER_LONG < 64\n/**\n * int_sqrt64" in implementation,
+            "original declaration and out-of-line word-size conditionals")
+    require(lock["declaration_context"] == {"text": declaration, **{
+        key: value for key, value in identity(declaration.encode("ascii"), 0o644).items() if key != "mode"}},
+        "complete original declaration context identity")
+    source_path = names["SOURCE_REL"]
+    hia = source_data[source_path].decode("ascii")
+    require(hia == static_assignment(author, "HIA_SOURCE"), "whole authored HIA literal")
+    counts = {"functions": sum(line.startswith("fn ") for line in hia.splitlines()),
+              "blocks": sum(line.startswith("block ") for line in hia.splitlines()),
+              "instructions": sum(line.startswith("  ") for line in hia.splitlines())}
+    require(counts == abi["source_counts"] == {"functions": 2, "blocks": 12, "instructions": 44},
+            "complete two-profile HIA census")
+    require({key: expected[source_path][key] for key in ("bytes", "sha256", "git_blob")} ==
+            abi["source_identity"], "ABI whole source identity")
+    export_names = ("native_linux_int_sqrt32_v1", "native_linux_int_sqrt64_v1")
+    require(hia.endswith("end\n") and "\n\n" not in hia and "\r" not in hia,
+            "fixed complete HIA line grammar")
+    require(hia.splitlines()[:2] == ["hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+                                    "exports(" + ",".join(export_names) + ")"],
+            "exact source profile and ordered exports")
+    block_signatures = {
+        "start": [("value", "u64")],
+        "loop": [("loop_x", "u64"), ("loop_y", "u64"), ("loop_m", "u64")],
+        "step": [("step_x", "u64"), ("step_y", "u64"), ("step_m", "u64")],
+        "subtract": [("sub_x", "u64"), ("sub_y", "u64"), ("sub_m", "u64"), ("sub_trial", "u64")],
+        "skip": [("skip_x", "u64"), ("skip_y", "u64"), ("skip_m", "u64")],
+        "done": [("done_y", "u64")],
+    }
+    expected_edges = {"start": ["loop"], "loop": ["step", "done"],
+                      "step": ["subtract", "skip"], "subtract": ["loop"],
+                      "skip": ["loop"], "done": []}
+    ssa, constant_values, shift_values, block_names, edges = {}, {}, {}, {}, {}
+    active = current_block = None
+    local, local_constants, terminated = {}, {}, False
+    for line in hia.splitlines()[2:]:
+        match = re.fullmatch(r"fn ([a-z][a-z_0-9]*)\(value:u64\) -> \(u64\) effects\(trap\) entry\(start\)", line)
+        if match:
+            require(active is None and match[1] in export_names and match[1] not in ssa,
+                    "one exact scalar function")
+            active = match[1]
+            ssa[active], constant_values[active], shift_values[active] = set(), {}, []
+            block_names[active], edges[active] = [], {}
+            current_block, local, local_constants, terminated = None, {}, {}, False
+            continue
+        block = re.fullmatch(r"block ([a-z][a-z_0-9]*)\(([^()]*)\)", line)
+        if block:
+            require(active is not None and (current_block is None or terminated),
+                    "new block follows complete terminator")
+            current_block = block[1]
+            position = len(block_names[active])
+            require(position < len(block_signatures) and
+                    current_block == tuple(block_signatures)[position], "exact six ordered blocks")
+            parameters = [tuple(item.split(":")) for item in block[2].split(",")]
+            require(parameters == block_signatures[current_block], "exact typed block parameters")
+            require(all(name not in ssa[active] for name, _ in parameters),
+                    "function-wide unique block SSA")
+            ssa[active].update(name for name, _ in parameters)
+            local, local_constants, terminated = dict(parameters), {}, False
+            block_names[active].append(current_block)
+            continue
+        if line == "end":
+            require(active is not None and current_block == "done" and terminated and
+                    tuple(block_names[active]) == tuple(block_signatures), "closed complete six-block function")
+            active = current_block = None
+            continue
+        require(active is not None and current_block is not None and not terminated,
+                "instruction in one open unterminated block")
+        assignment = re.fullmatch(r"  ([a-z][a-z_0-9]*):(u64|bool) = ([a-z.]+)\(([^()]*)\)(?: (\{.*\}))?", line)
+        if assignment:
+            name, kind, operation, arguments, annotation = assignment.groups()
+            require(name not in ssa[active], "function-wide unique result SSA")
+            operands = [] if arguments == "" else arguments.split(",")
+            if operation == "const":
+                require(kind == "u64" and not operands and annotation is not None and
+                        re.fullmatch(r'\{"value":[0-9]+\}', annotation), "canonical unsigned constant")
+                value = json.loads(annotation)["value"]
+                require(type(value) is int and 0 <= value <= (1 << 64) - 1, "full u64 constant")
+                local_constants[name] = constant_values[active][name] = value
+            else:
+                require(operation in ("int.add.wrap", "int.sub.wrap", "bit.and", "int.shr.checked",
+                                      "compare.gt", "compare.ge") and annotation is None and
+                        len(operands) == 2 and all(local.get(value) == "u64" for value in operands),
+                        "exact canonical binary operation with block-local u64 operands")
+                require(kind == ("bool" if operation.startswith("compare.") else "u64"),
+                        "exact arithmetic or comparison result type")
+                if operation == "int.shr.checked":
+                    require(operands[1] in local_constants and local_constants[operands[1]] in (1, 2),
+                            "canonical local shift constants under unchanged effect8")
+                    shift_values[active].append(local_constants[operands[1]])
+            ssa[active].add(name)
+            local[name] = kind
+            continue
+        jump = re.fullmatch(r"  jump ([a-z][a-z_0-9]*)\(([^()]*)\)", line)
+        branch = re.fullmatch(r"  branch ([a-z][a-z_0-9]*) ([a-z][a-z_0-9]*)\(([^()]*)\) ([a-z][a-z_0-9]*)\(([^()]*)\)", line)
+        returned = re.fullmatch(r"  ret\(([a-z][a-z_0-9]*)\)", line)
+        if returned:
+            require(current_block == "done" and local.get(returned[1]) == "u64",
+                    "exact final scalar return")
+            successors = []
+        elif jump:
+            successors = [(jump[1], jump[2].split(","))]
+        elif branch:
+            require(local.get(branch[1]) == "bool", "strict typed branch condition")
+            successors = [(branch[2], branch[3].split(",")), (branch[4], branch[5].split(","))]
+        else:
+            raise ValueError("unsupported canonical source instruction: " + line)
+        for target, operands in successors:
+            require(target in block_signatures and
+                    [local.get(name) for name in operands] == [kind for _, kind in block_signatures[target]],
+                    "all successor arities and block-local argument types")
+        edges[active][current_block] = [target for target, _ in successors]
+        require(edges[active][current_block] == expected_edges[current_block],
+                "exact canonical fixed-round control-flow edges")
+        terminated = True
+    require(active is None and tuple(ssa) == export_names and
+            all(len(ssa[name]) == 31 and tuple(block_names[name]) == tuple(block_signatures) and
+                shift_values[name] == [1, 2, 2] and edges[name] == expected_edges for name in export_names),
+            "both complete scalar functions, unique definitions, edges and constant shifts")
+    require([constant_values[name]["word_mask"] for name in export_names] ==
+            [0xffffffff, (1 << 64) - 1] and
+            [constant_values[name]["initial_power"] for name in export_names] == [1 << 30, 1 << 62] and
+            [constant_values[name]["initial_result"] for name in export_names] == [0, 0],
+            "raw-word normalization and exact 16/32-round initial states")
+    exports = []
+    for width, name in zip((32, 64), export_names):
+        bindings = (["int_sqrt when unsigned long is32 bits"] if width == 32 else
+                    ["int_sqrt when unsigned long is64 bits",
+                     "int_sqrt64 out-of-line when BITS_PER_LONG<64",
+                     "int_sqrt64 inline when BITS_PER_LONG>=64"])
+        exports.append({"name": name, "linux_name": "int_sqrt" if width == 32 else "int_sqrt64",
+                        "linux_bindings": bindings, "parameters": ["value:u64"], "parameter_codes": [1],
+                        "scalar_register_words": 1, "result": "u64", "result_code": 1,
+                        "effects": ["trap"], "effect_mask": 8, "metadata_contract": 1,
+                        "selected_bits": width, "result_range": [0, (1 << (width // 2)) - 1],
+                        "fixed_rounds": width // 2})
+    require(abi["profile"] == "hepta.hia.program.disjoint.v1" and abi["exports"] == exports and
+            abi["export_count"] == abi["record_count_expected"] == 2 and
+            abi["import_count"] == 0 and abi["imports"] == [] and
+            abi["buffers"] == abi["state"] == abi["relocations_expected"] == 0 and
+            abi["metadata_bytes_expected"] == 32 + 320 * 2 == 672 and
+            abi["metadata_contract"] == 1 and
+            abi["linux_reference"] == {"commit": lock["commit"], "lock": names["LOCK_REL"]} and
+            abi["fixed_rounds"] == {"32": 16, "64": 32} and
+            abi["instruction_bound"] == {"formula": "9+11*N+2*popcount(result), N=word_bits/2",
+                                        "maximum32": 217, "maximum64": 425, "interpreter_fuel_limit": 512},
+            "two exact scalar records, fixed bounds and unchanged effect8")
+    compiler = json.loads(source_data["compatibility/hia-link-disjoint-toolchain-lock.json"])
+    require(compiler["profile"] == abi["profile"] and not compiler["alloc_allowed_in_link_profile"] and
+            compiler["metadata_contract"] == 1 and compiler["public_exports"] >= 2,
+            "unchanged ordinary Disjoint profile")
+    require(all(counts[key] <= compiler["link_payload_limits"][key]
+                for key in ("functions", "blocks", "instructions")), "original payload limits")
+    def whole_inverse(lineage, parent, candidate, expected_edits, label):
+        for field, raw in (("parent", parent), ("candidate", candidate)):
+            actual = identity(raw, 0o644)
+            require(lineage[field]["bytes"] == actual["bytes"] and
+                    lineage[field]["sha256"] == actual["sha256"] and
+                    lineage[field]["git_blob_sha"] == actual["git_blob"],
+                    label + " complete original identity")
+        require(len(lineage["edits"]) == expected_edits, label + " exact region count")
+        forward = parent.decode("utf-8")
+        recorded = []
+        for index, edit in enumerate(lineage["edits"]):
+            position, old, new = edit["position"], edit["old"], edit["new"]
+            require(type(position) is int and 0 <= position <= len(forward) and
+                    type(old) is str and old and type(new) is str and old != new and
+                    forward[position:position + len(old)] == old and forward.count(old) == 1,
+                    label + " complete unique positioned source region")
+            forward = forward[:position] + new + forward[position + len(old):]
+            recorded.append({"index": index, "position": position,
+                             "old": identity(old.encode(), 0o644), "new": identity(new.encode(), 0o644)})
+        require(forward.encode() == candidate, label + " complete forward equality")
+        inverse = candidate.decode("utf-8")
+        for edit in reversed(lineage["edits"]):
+            position, old, new = edit["position"], edit["old"], edit["new"]
+            require(inverse[position:position + len(new)] == new, label + " exact inverse position")
+            inverse = inverse[:position] + old + inverse[position + len(new):]
+        require(inverse.encode() == parent, label + " complete inverse equality")
+        return recorded
+    def function_bodies(raw):
+        text = raw.decode("utf-8")
+        tree, lines = ast.parse(text), text.splitlines(keepends=True)
+        return {node.name: "".join(lines[node.lineno - 1:node.end_lineno]).encode()
+                for node in tree.body if isinstance(node, ast.FunctionDef)}
+    vm_parent, author_parent = selection["parent_vm"], selection["parent_author"]
+    require(identity_fields(vm_parent) == expected[vm_parent["path"]] and
+            vm_parent["git_blob"] == "2ad646632fb785ad0b105103596a2380d41f731d" and
+            identity_fields(author_parent) == expected[author_parent["path"]] and
+            author_parent["git_blob"] == "e240982cfd3592aad2b83033c1dbe4c254c4619c",
+            "complete immutable typed-loop interpreter and author parents")
+    vm_lineage_path = "tests/fixtures/linux_int_sqrt_v1/typed-whole-inverse.json"
+    require(identity_fields(selection["vm_lineage"]) == expected[vm_lineage_path],
+            "whole interpreter lineage is a declared data input")
+    vm_lineage = json.loads(source_data[vm_lineage_path])
+    vm_edits = whole_inverse(vm_lineage, source_data[vm_parent["path"]],
+                             source_data["tests/linux_int_sqrt_v1_text.py"], 10, "typed interpreter")
+    author_edits = whole_inverse(selection["author_lineage"], source_data[author_parent["path"]],
+                                 source_data[author_path], 6, "author")
+    helper_comparison = {}
+    for label, parent, candidate, same_names in (
+            ("typed_interpreter", source_data[vm_parent["path"]],
+             source_data["tests/linux_int_sqrt_v1_text.py"], ("parameters", "arguments")),
+            ("author", source_data[author_parent["path"]], source_data[author_path],
+             ("identity", "json_bytes", "read_pins", "render", "emit", "main"))):
+        old_bodies, new_bodies = function_bodies(parent), function_bodies(candidate)
+        require(set(old_bodies) == set(new_bodies), label + " complete function set")
+        require(all(old_bodies[name] == new_bodies[name] for name in same_names),
+                label + " exact unchanged full functions")
+        helper_comparison[label] = {name: {
+            "parent": identity(old_bodies[name], 0o644),
+            "candidate": identity(new_bodies[name], 0o644),
+            "whole_text_equal": old_bodies[name] == new_bodies[name]} for name in old_bodies}
+    literal_tree = ast.parse(source_data["tests/fixtures/linux_int_sqrt_v1/literals.py.txt"].decode("ascii"))
+    facts = static_assignment(literal_tree, "LITERAL_GOLDENS")
+    require(type(facts) is tuple and len(facts) == 96, "complete literal square-root facts")
+    fact_labels, fact_entries = [], {name: 0 for name in export_names}
+    for row in facts:
+        require(type(row) is tuple and len(row) == 4, "four scalar literal fields")
+        label, entry, word, expected_root = row
+        require(type(label) is str and label and type(entry) is str and entry in export_names and
+                type(word) is int and 0 <= word <= (1 << 64) - 1 and type(expected_root) is int,
+                "literal exact types and full raw input")
+        width = 32 if entry == export_names[0] else 64
+        normalized = word & ((1 << width) - 1)
+        require(0 <= expected_root < 1 << (width // 2) and
+                expected_root * expected_root <= normalized < (expected_root + 1) * (expected_root + 1),
+                "independent unbounded literal square inequalities; not a project oracle call")
+        fact_labels.append(label)
+        fact_entries[entry] += 1
+    require(len(set(fact_labels)) == 96 and set(fact_entries.values()) == {48},
+            "ninety-six named facts, forty-eight per word profile")
+    function_regions = {match.group(1): match.group(0) for match in re.finditer(
+        r"^fn ([a-z][a-z_0-9]*)\([^\n]*\n.*?^end\n", hia, re.MULTILINE | re.DOTALL)}
+    require(tuple(function_regions) == export_names and
+            "".join(hia.splitlines(keepends=True)[:2]) + "".join(function_regions.values()) == hia,
+            "two complete contiguous HIA functions")
+    mutation_functions = [node for node in py_trees[start].body
+                          if isinstance(node, ast.FunctionDef) and node.name == "semantic_mutations"]
+    require(len(mutation_functions) == 1, "one complete scoped mutation description")
+    returns = [node.value for node in mutation_functions[0].body if isinstance(node, ast.Return)]
+    require(len(returns) == 1 and isinstance(returns[0], ast.Tuple) and len(returns[0].elts) == 12,
+            "twelve inert typed mutation specifications per profile")
+    mutant_labels, mutation_rows = [], []
+    for row in returns[0].elts:
+        require(isinstance(row, ast.Tuple) and len(row.elts) == 4,
+                "complete label/old/new/witness mutation expression")
+        label = ast.literal_eval(row.elts[0])
+        require(type(label) is str and label, "literal semantic mutation label")
+        witness = row.elts[3]
+        require((isinstance(witness, ast.Constant) and type(witness.value) is int and
+                 0 <= witness.value <= (1 << 64) - 1) or
+                (isinstance(witness, ast.Name) and witness.id == "cap"),
+                "literal raw-word witness or selected profile maximum")
+        mutant_labels.append(label)
+        mutation_rows.append({"label": label,
+                              "old_expression": ast.get_source_segment(source_data[start].decode(), row.elts[1]),
+                              "new_expression": ast.get_source_segment(source_data[start].decode(), row.elts[2]),
+                              "witness_expression": ast.get_source_segment(source_data[start].decode(), witness),
+                              "profiles": [32, 64], "expression_executed": False})
+    require(len(set(mutant_labels)) == 12, "twenty-four distinct profile-scoped mutant labels")
+    parser_methods = [node for node in test_class[0].body if isinstance(node, ast.FunctionDef) and
+                      node.name == "test_13_thirty_eight_structural_parser_refusals"]
+    require(len(parser_methods) == 1, "one complete structural refusal method")
+    parser_labels = []
+    for node in parser_methods[0].body:
+        if not isinstance(node, ast.Expr) or not isinstance(node.value, ast.Call):
+            continue
+        call = node.value
+        if isinstance(call.func, ast.Name) and call.func.id in ("whole", "scoped"):
+            require(len(call.args) == 3 and not call.keywords, "exact inert source replacement descriptor")
+            label = ast.literal_eval(call.args[0])
+        elif (isinstance(call.func, ast.Attribute) and call.func.attr == "append" and
+              isinstance(call.func.value, ast.Name) and call.func.value.id == "mutants"):
+            require(len(call.args) == 1 and not call.keywords and
+                    isinstance(call.args[0], ast.Tuple) and len(call.args[0].elts) == 2,
+                    "complete inert parser source expression")
+            label = ast.literal_eval(call.args[0].elts[0])
+        else:
+            continue
+        require(type(label) is str and label, "literal parser refusal name")
+        parser_labels.append(label)
+    require(len(parser_labels) == len(set(parser_labels)) == 38,
+            "all thirty-eight structural mutation expressions, not executed")
+    # This stage examines inert AST and exact bytes only. It does not evaluate
+    # project functions, mutation expressions, the oracle or the typed VM.
+    staged_after = inventory(root)
+    review_after = {str(path): stable(path)[1] for path in review_paths}
+    require(staged_after == staged_before == expected, "staged complete bytes/modes unchanged")
+    require(review_after == review_before, "all original review inputs unchanged")
+    new_modules = sorted(set(sys.modules) - original_modules)
+    require(not any(str(getattr(sys.modules[name], "__file__", "") or "").startswith(str(root))
+                    for name in new_modules), "no project imports")
+    inputs = {"schema": "heptakernel.linux-int-sqrt-v1-source-inputs.v1",
+              "root": str(root), "files": expected}
+    inputs_id = dump(output / "inputs.json", inputs)
+    source_request = {
+        "host": "desktop", "executable": "/usr/bin/python3", "cwd": str(base),
+        "env": {"LC_ALL": "C.UTF-8", "TZ": "UTC"}, "memory_max_bytes": 1073741824, "nice": 10,
+        "args": ["-I", "-S", "-B", str(args.source_audit), "--selection", str(args.selection),
+                 "--inputs", str(output / "inputs.json"), "--inputs-sha256", inputs_id["sha256"],
+                 "--output", str(base / "source-controls-r1")],
+        "timeout_seconds": 1200,
+        "idempotency_key": "kernel-runtime-int-sqrt-v1-20-source-controls-r1-6caa"}
+    future_id = dump(output / "future-source-request.json", source_request)
+    report = {
+        "schema": "heptakernel.linux-int-sqrt-v1-source-preparation.v1", "status": "PREPARED",
+        "root": str(root), "source_count": len(expected),
+        "source_inputs_before": staged_before, "source_inputs_after": staged_after,
+        "input_origin": "Complete immutable Git byte bundle; no pre-existing remote source tree is asserted.",
+        "review_inputs_before": review_before, "review_inputs_after": review_after,
+        "input_manifest": inputs_id, "future_source_request": source_request,
+        "future_source_request_file": future_id,
+        "ast_modules": sorted(closure), "ast_module_count": len(closure), "ast_import_edges": imports,
+        "stdlib_import_names": sorted(external), "test_methods": methods,
+        "author_pins": pins, "linux_input_count": len(linux), "hia_source_counts": counts,
+        "whole_hia_literal_equal": True, "function_wide_ssa_unique": True,
+        "ssa_definition_counts": {name: len(values) for name, values in ssa.items()},
+        "canonical_checked_shifts": shift_values, "abi_effect_mask": 8,
+        "typed_interpreter_full_forward": True, "typed_interpreter_full_inverse": True,
+        "typed_interpreter_edits": vm_edits, "typed_interpreter_parent": vm_parent,
+        "author_full_forward": True, "author_full_inverse": True,
+        "author_edits": author_edits, "author_parent": author_parent,
+        "whole_function_comparison": helper_comparison,
+        "literal_rows": len(facts), "literal_entries": fact_entries,
+        "semantic_mutants": 24, "parser_mutants": 38,
+        "mutation_literals": mutation_rows, "parser_mutation_labels": parser_labels,
+        "metadata_bytes_expected_only": 32 + 2 * 320,
+        "linux_definitions": c_definitions,
+        "loaded_new_standard_library_modules": new_modules,
+        "execution": {"project_imports": 0, "project_calls": 0, "source_tests": 0,
+                      "compiler": 0, "decoder": 0, "gate": 0, "native_load": 0,
+                      "native_calls": 0, "guest": 0},
+        "source20": "Prepared only; execution requires the separately reviewed exact request.",
+        "qualification_limit": "No C build, HIA compilation, native call, Kconfig closure or Linux family completion."}
+    report_id = dump(output / "report.json", report)
+    print(json.dumps({"status": "PREPARED", "sources": len(expected), "ast_modules": len(closure),
+                      "source_tests": 0, "machine": 0, "inputs_sha256": inputs_id["sha256"],
+                      "report": str(output / "report.json"), "report_sha256": report_id["sha256"]}, sort_keys=True))
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())

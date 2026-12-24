@@ -1,0 +1,291 @@
+{
+  "H_calls": 0,
+  "VM_calls": 0,
+  "complete_whole_inverse": {
+    "forward": true,
+    "reverse": true,
+    "steps": [
+      {
+        "count": 1,
+        "edit": 0,
+        "label": "leaf description",
+        "new_bytes": 245,
+        "old_bytes": 239,
+        "position": 0
+      },
+      {
+        "count": 1,
+        "edit": 1,
+        "label": "exact leaf constants and original counters",
+        "new_bytes": 376,
+        "old_bytes": 118,
+        "position": 305
+      },
+      {
+        "count": 1,
+        "edit": 2,
+        "label": "bounded exact raw parse",
+        "new_bytes": 344,
+        "old_bytes": 115,
+        "position": 1479
+      },
+      {
+        "count": 1,
+        "edit": 3,
+        "label": "exact ordered exports",
+        "new_bytes": 98,
+        "old_bytes": 108,
+        "position": 2028
+      },
+      {
+        "count": 1,
+        "edit": 4,
+        "label": "two exact public signatures",
+        "new_bytes": 211,
+        "old_bytes": 108,
+        "position": 2458
+      },
+      {
+        "count": 1,
+        "edit": 5,
+        "label": "canonical constants",
+        "new_bytes": 497,
+        "old_bytes": 192,
+        "position": 6420
+      },
+      {
+        "count": 1,
+        "edit": 6,
+        "label": "no call instruction",
+        "new_bytes": 0,
+        "old_bytes": 494,
+        "position": 7268
+      },
+      {
+        "count": 1,
+        "edit": 7,
+        "label": "complete bounded ordered module",
+        "new_bytes": 437,
+        "old_bytes": 132,
+        "position": 4922
+      },
+      {
+        "count": 1,
+        "edit": 8,
+        "label": "no internal calls instead of unused recursion walk",
+        "new_bytes": 133,
+        "old_bytes": 250,
+        "position": 8564
+      },
+      {
+        "count": 1,
+        "edit": 9,
+        "label": "bounded scalar execution with full attempted/returned counters and optional complete trace",
+        "new_bytes": 5891,
+        "old_bytes": 4359,
+        "position": 8751
+      }
+    ]
+  },
+  "findings": [
+    {
+      "finding": "Raw input must be exact bytes, nonempty and <=8192 bytes, end in end plus LF, and exclude CR and empty LF lines. Both ordered export names and ordered function names are fixed. Each signature is exactly value:u64 -> u64, effects(trap), entry(start); each has exactly the six ordered block names and <=32 IR instructions.",
+      "topic": "Bounded parse and exact entry inventory"
+    },
+    {
+      "finding": "The definitions set is reset for each function and shared across its blocks. Every block parameter and assignment is unique within that function. The supplied HIA has31 such definitions per function with no duplicates. The header/entry signature equality is checked separately. Operand lookup uses only the current block's typed environment, so block-external SSA is refused; branch condition must be bool, successor arities and all types must match, and return must be u64.",
+      "topic": "Whole-function SSA and typed edges"
+    },
+    {
+      "finding": "Only canonical u64 constants and the eight declared binary operations are accepted. Constants require exact integer values0..MASK and literal canonical annotations; Boolean/floating JSON aliases do not pass. Binary operands are both u64; comparisons produce bool and arithmetic/and/checked-shift produce u64. Internal/external call syntax is rejected by the unsupported-operation path; deleting the old call clause is exactly reversible at its recorded position.",
+      "topic": "Operation grammar"
+    },
+    {
+      "finding": "Export is exact str and in the fixed exports; word is exact int in0..MASK; fuel is exact int in1..512 and trace is exact bool. Bad public carriers are rejected before a new context or call counter. Accepted execution attempts increment calls/attempted_public_calls before _call; a successful typed return alone increments returns/interpreted_public_calls.",
+      "topic": "Run argument carrier checks"
+    },
+    {
+      "finding": "Fuel is checked before each instruction, then the executed/attempted instruction counters advance. Fuel exhaustion leaves returned false, result None, and the attempted calls/returns difference intact; finally updates maximum_call_steps on success or failure. No caller-side counter reset or normalization appears.",
+      "topic": "Fuel and failed execution accounting"
+    },
+    {
+      "finding": "Both shift operands have u64 type. Shift counts>=64 are refused before Python shift execution. Successful shifts alone update checked_shifts and the observed shift histogram/minimum/maximum. In the supplied HIA the only shift counts are1 and2, and two shifts occur per algorithm round.",
+      "topic": "Checked shifts"
+    },
+    {
+      "finding": "Each block entry records its name and immutable tuple of actual typed argument values before executing its nodes. Block counts/visits and subtraction-block visits are distinct from instruction counts. On a fuel refusal at a just-entered block, that block-entry record remains visible even when no instruction in it executes; this is consistent with the counter placement and is not a successful-return claim.",
+      "topic": "Complete optional trace"
+    },
+    {
+      "finding": "The supplied32-bit profile starts m=2^30 and masks the word to low32; the64-bit profile starts m=2^62 and uses the full u64 word. Every iteration shifts m right by2 on both branch paths, giving16 and32 rounds respectively. Five initial instructions, at most13 per round, a final three-instruction loop test and one return give static upper bounds217 and425, both below512.",
+      "topic": "Fixed program bounds"
+    }
+  ],
+  "hia_static_inventory": [
+    {
+      "blocks": [
+        "start",
+        "loop",
+        "step",
+        "subtract",
+        "skip",
+        "done"
+      ],
+      "definitions": [
+        "value",
+        "word_mask",
+        "normalized",
+        "initial_power",
+        "initial_result",
+        "loop_x",
+        "loop_y",
+        "loop_m",
+        "loop_zero",
+        "more",
+        "step_x",
+        "step_y",
+        "step_m",
+        "trial",
+        "one",
+        "half",
+        "take",
+        "sub_x",
+        "sub_y",
+        "sub_m",
+        "sub_trial",
+        "remainder",
+        "next_y",
+        "two",
+        "next_m",
+        "skip_x",
+        "skip_y",
+        "skip_m",
+        "skip_two",
+        "skip_next_m",
+        "done_y"
+      ],
+      "definitions_count": 31,
+      "instructions": 22,
+      "name": "native_linux_int_sqrt32_v1",
+      "ops": {
+        "bit.and": 1,
+        "compare.ge": 1,
+        "compare.gt": 1,
+        "const": 7,
+        "int.add.wrap": 2,
+        "int.shr.checked": 3,
+        "int.sub.wrap": 1
+      }
+    },
+    {
+      "blocks": [
+        "start",
+        "loop",
+        "step",
+        "subtract",
+        "skip",
+        "done"
+      ],
+      "definitions": [
+        "value",
+        "word_mask",
+        "normalized",
+        "initial_power",
+        "initial_result",
+        "loop_x",
+        "loop_y",
+        "loop_m",
+        "loop_zero",
+        "more",
+        "step_x",
+        "step_y",
+        "step_m",
+        "trial",
+        "one",
+        "half",
+        "take",
+        "sub_x",
+        "sub_y",
+        "sub_m",
+        "sub_trial",
+        "remainder",
+        "next_y",
+        "two",
+        "next_m",
+        "skip_x",
+        "skip_y",
+        "skip_m",
+        "skip_two",
+        "skip_next_m",
+        "done_y"
+      ],
+      "definitions_count": 31,
+      "instructions": 22,
+      "name": "native_linux_int_sqrt64_v1",
+      "ops": {
+        "bit.and": 1,
+        "compare.ge": 1,
+        "compare.gt": 1,
+        "const": 7,
+        "int.add.wrap": 2,
+        "int.shr.checked": 3,
+        "int.sub.wrap": 1
+      }
+    }
+  ],
+  "machine_calls": 0,
+  "main_writes": 0,
+  "mechanical_checks": {
+    "all_ir_ops_supported": true,
+    "complete_forward_equal": true,
+    "complete_reverse_equal": true,
+    "empty_new_call_clause_reinserted_at_exact_position": true,
+    "forty_four_total_IR": true,
+    "four_complete_git_text_identities": true,
+    "sixty_two_function_scoped_SSA_definitions_unique": true,
+    "static_max_fuel_sufficient_for_fixed_text": true,
+    "ten_positions_and_occurrence_counts": true,
+    "twelve_blocks": true,
+    "two_exports": true
+  },
+  "not_claimed": [
+    "No source test result or dynamic counter value is inferred from this review.",
+    "No author, reference, semantic mutant suite, ABI receipt, machine build, complete generic parser equivalence or ordinary native qualification is reviewed here."
+  ],
+  "process_starts": 0,
+  "project_imports": 0,
+  "reviewed": {
+    "hia": {
+      "actual": "890bf1f86f1b5bf55ad7a501a67d93d79ab16222",
+      "bytes": 2668,
+      "git_blob": "890bf1f86f1b5bf55ad7a501a67d93d79ab16222",
+      "mode": 420,
+      "sha256": "1dbe4c548de3912efe000a15180dc6544de6aac41891359d63d4250764ef2549"
+    },
+    "inverse": {
+      "actual": "442b9804e0c3da53ca00c2164b9ecf02dbccdae2",
+      "bytes": 17651,
+      "git_blob": "442b9804e0c3da53ca00c2164b9ecf02dbccdae2",
+      "mode": 420,
+      "sha256": "d2c8afa7589771da2ecbbd336d3b7a464b5c74588c61c62de526c9ec2f844964"
+    },
+    "parent": {
+      "actual": "2ad646632fb785ad0b105103596a2380d41f731d",
+      "bytes": 12525,
+      "git_blob": "2ad646632fb785ad0b105103596a2380d41f731d",
+      "mode": 420,
+      "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8"
+    },
+    "vm": {
+      "actual": "7d8f56abf79cf3843b816165d23098e2c668381d",
+      "bytes": 14642,
+      "git_blob": "7d8f56abf79cf3843b816165d23098e2c668381d",
+      "mode": 420,
+      "sha256": "67df1204f969439a0a6dcbc7a42d5e1e21a0b38eaa305349eecca0f44e6ce0d2"
+    }
+  },
+  "schema": "heptakernel.linux-int-sqrt-v1-typed-vm-kernel-abi-static-peer.v1",
+  "scope": "Complete read-only review of the candidate typed VM, its complete ten-edit inverse against the fixed parent, and the supplied two-function HIA text. No source suite, oracle, VM, compiler, process or native invocation.",
+  "source_tests": 0,
+  "status": "NO_CONCRETE_BLOCKER_FOUND_IN_REVIEWED_SCOPE"
+}

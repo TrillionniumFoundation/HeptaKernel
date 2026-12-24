@@ -1,0 +1,111 @@
+{
+  "arithmetic": "Canonical guarded subtraction and partial-root additions never wrap; explicit u64 wrap operations match the exact integer invariant x=n-R^2 and y=2*R*2^k.",
+  "buffers": 0,
+  "default_runtime_integrated": false,
+  "effect_contract": "Both checked right shifts have constant amounts1 or2 and require unchanged trap effect8. Every canonical input returns; no memory is read or written.",
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "fixed_rounds": 16,
+      "linux_bindings": [
+        "int_sqrt when unsigned long is32 bits"
+      ],
+      "linux_name": "int_sqrt",
+      "metadata_contract": 1,
+      "name": "native_linux_int_sqrt32_v1",
+      "parameter_codes": [
+        1
+      ],
+      "parameters": [
+        "value:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "result_range": [
+        0,
+        65535
+      ],
+      "scalar_register_words": 1,
+      "selected_bits": 32
+    },
+    {
+      "effect_mask": 8,
+      "effects": [
+        "trap"
+      ],
+      "fixed_rounds": 32,
+      "linux_bindings": [
+        "int_sqrt when unsigned long is64 bits",
+        "int_sqrt64 out-of-line when BITS_PER_LONG<64",
+        "int_sqrt64 inline when BITS_PER_LONG>=64"
+      ],
+      "linux_name": "int_sqrt64",
+      "metadata_contract": 1,
+      "name": "native_linux_int_sqrt64_v1",
+      "parameter_codes": [
+        1
+      ],
+      "parameters": [
+        "value:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "result_range": [
+        0,
+        4294967295
+      ],
+      "scalar_register_words": 1,
+      "selected_bits": 64
+    }
+  ],
+  "fixed_rounds": {
+    "32": 16,
+    "64": 32
+  },
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Every exact raw u64 word. Profile32 normalizes to low32 once; profile64 retains the entire word.",
+  "instruction_bound": {
+    "formula": "9+11*N+2*popcount(result), N=word_bits/2",
+    "interpreter_fuel_limit": 512,
+    "maximum32": 217,
+    "maximum64": 425
+  },
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-int-sqrt-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-int-sqrt-v1-linux-source-lock.json",
+  "metadata_bytes_expected": 672,
+  "metadata_contract": 1,
+  "output_encoding": "The floor square root is zero-extended integer data, never errno or bool. The full64 profile returns at most4294967295, so the original u32 cast is exact.",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "source_only_candidate"
+  },
+  "record_count_expected": 2,
+  "relocations_expected": 0,
+  "schema": "heptakernel.native-linux-int-sqrt-v1-abi.v1",
+  "source": "src/linux_int_sqrt_v1.hepta",
+  "source_counts": {
+    "blocks": 12,
+    "functions": 2,
+    "instructions": 44
+  },
+  "source_identity": {
+    "bytes": 2668,
+    "git_blob": "890bf1f86f1b5bf55ad7a501a67d93d79ab16222",
+    "sha256": "1dbe4c548de3912efe000a15180dc6544de6aac41891359d63d4250764ef2549"
+  },
+  "source_only_profiles": "The32-bit wrapper is a numeric C-conversion model, not an executed32-bit native ABI.",
+  "state": 0
+}

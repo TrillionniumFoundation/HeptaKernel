@@ -1,0 +1,139 @@
+import hashlib
+import json
+from pathlib import Path
+import stat
+import sys
+
+BASE = Path("/home/qian-qi/.heptakernel-active-6caa/linux-int-sqrt-v1-source-r1")
+EXPECTED = json.loads(r'''{
+  "drivers-whole-inverse.json": {
+    "bytes": 79881,
+    "sha256": "8819871d191b721bae2a3be96bba8ff92f48afb592c7d182ca9767461e0c470a",
+    "git_blob": "513cd44ac6de1e02395ca922e62377a14bd8f83e",
+    "mode": 420
+  },
+  "parent-prepare.py": {
+    "bytes": 32427,
+    "sha256": "0e42f8f3e3190ccd9769f996299a79f2dd0fd24148ab4021b5f1ec395e0f3960",
+    "git_blob": "6cecfb5216f6e387d772f280a338f7871f417749",
+    "mode": 420
+  },
+  "parent-source-audit.py": {
+    "bytes": 19757,
+    "sha256": "df67d06cf466d95c96683772e2d63668821760b1d6bda070cc0455a8423f8fce",
+    "git_blob": "5ee2e284fd4b31f0c849c55fe378fd2936c83402",
+    "mode": 420
+  },
+  "prepare.py": {
+    "bytes": 37808,
+    "sha256": "bdc040bc7d999c20028f154fa2e83fe1c2eb1cc92f7cad0d3c8c0c5a213ce899",
+    "git_blob": "898af8fb105c842c86b5c03840e0492fbc70c844",
+    "mode": 420
+  },
+  "selection.json": {
+    "bytes": 89917,
+    "sha256": "ae82c46bed5aae2a7e4d9a0b5f8d356fe4bda45b3f2eaf4d039f6a6d5b68078e",
+    "git_blob": "6b540f58d169d17355de4937e19d98bf039a879b",
+    "mode": 420
+  },
+  "source-audit.py": {
+    "bytes": 22000,
+    "sha256": "2bd299d5f68eb94249b1bf1962558aba42be915647e268baf16f3dfa0507e59a",
+    "git_blob": "5de8e3b425522c07b317322b6fd1ed828204ac12",
+    "mode": 420
+  },
+  "source-bundle.json": {
+    "bytes": 383069,
+    "sha256": "82feca995662e75ec3634da3d16ef0f6c2822956f35bb09b7b61f08d311a27c4",
+    "git_blob": "c13e2a290134cc63d3d728c3a7c81005e60dc206",
+    "mode": 420
+  }
+}''')
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw, mode):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "mode": mode}
+
+def no_machine(event, args):
+    if (event in ("subprocess.Popen", "os.system", "os.fork", "os.forkpty",
+                  "os.posix_spawn", "os.posix_spawnp", "pty.spawn") or
+            event.startswith(("os.exec", "os.spawn", "ctypes.", "socket."))):
+        raise PermissionError("pure preparation rejects " + event)
+
+def stable(path):
+    first = path.lstat()
+    require(path.is_absolute() and path.resolve() == path and
+            stat.S_ISREG(first.st_mode) and first.st_nlink == 1, "canonical single-link regular file")
+    raw = path.read_bytes()
+    last = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(first, field) == getattr(last, field) for field in fields),
+            "file changed during complete read")
+    return raw, identity(raw, stat.S_IMODE(first.st_mode))
+
+require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode, "required -I -S -B")
+sys.addaudithook(no_machine)
+stdin_raw = sys.stdin.buffer.read((1 << 20) + 1)
+require(0 < len(stdin_raw) <= 1 << 20, "bounded exact stdin")
+payload = json.loads(stdin_raw)
+require(payload["schema"] == "heptakernel.linux-int-sqrt-v1-preparation-bootstrap-input.v1",
+        "exact bootstrap schema")
+require(payload["base"] == str(BASE), "fixed fresh base")
+supplied = {row["name"]: row for row in payload["files"]}
+require(len(supplied) == len(payload["files"]) == len(EXPECTED) and set(supplied) == set(EXPECTED),
+        "all and only reviewed preparation files")
+raw_files = {}
+for name, pin in EXPECTED.items():
+    require(Path(name).name == name and name not in ("", ".", ".."), "review basename")
+    row = supplied[name]
+    raw = row["content"].encode("utf-8")
+    require({key: row[key] for key in ("bytes", "sha256", "git_blob", "mode")} ==
+            identity(raw, pin["mode"]) == pin, "whole reviewed input bytes/mode")
+    raw_files[name] = raw
+require(BASE.is_absolute() and BASE.resolve() == BASE and BASE.parent.is_dir() and not BASE.exists(),
+        "new canonical task base only")
+BASE.mkdir(mode=0o700)
+review = BASE / "review-r1"
+review.mkdir(mode=0o700)
+for name, raw in raw_files.items():
+    path = review / name
+    with path.open("xb") as stream:
+        stream.write(raw)
+    path.chmod(EXPECTED[name]["mode"])
+    require(stable(path)[1] == EXPECTED[name], "new review file full readback")
+before = {name: stable(review / name)[1] for name in EXPECTED}
+require(before == EXPECTED, "exact seven review inputs before preparation")
+prepare = review / "prepare.py"
+sys.argv = [str(prepare), "--selection", str(review / "selection.json"),
+            "--bundle", str(review / "source-bundle.json"),
+            "--source-audit", str(review / "source-audit.py"),
+            "--output", str(BASE / "preparation-r1")]
+exit_code = None
+try:
+    exec(compile(raw_files["prepare.py"], str(prepare), "exec"),
+         {"__name__": "__main__", "__file__": str(prepare), "__builtins__": __builtins__})
+    exit_code = 0
+except SystemExit as error:
+    exit_code = 0 if error.code is None else error.code
+    if exit_code != 0:
+        raise
+finally:
+    after = {name: stable(review / name)[1] for name in EXPECTED}
+    receipt = {"schema": "heptakernel.linux-int-sqrt-v1-preparation-bootstrap-receipt.v1",
+               "stdin": {k: v for k, v in identity(stdin_raw, 0o644).items() if k != "mode"},
+               "review_before": before, "review_after": after,
+               "unchanged": before == after == EXPECTED, "preparation_exit": exit_code,
+               "project_functions_executed": 0, "compiler": 0, "decoder": 0,
+               "gate": 0, "subject_load": 0, "subject_call": 0, "guest": 0}
+    raw = (json.dumps(receipt, sort_keys=True, indent=2) + "\n").encode()
+    path = BASE / "bootstrap-receipt.json"
+    with path.open("xb") as stream:
+        stream.write(raw)
+    path.chmod(0o644)
+    require(stable(path)[1] == identity(raw, 0o644), "bootstrap receipt full readback")
+    require(before == after == EXPECTED, "complete review files unchanged")

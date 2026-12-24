@@ -1,0 +1,96 @@
+{
+  "schema": "heptakernel.linux-int-sqrt-v1-typed-whole-inverse.v1",
+  "status": "SOURCE_DRAFT_UNEXECUTED",
+  "parent": {
+    "git": "2ad646632fb785ad0b105103596a2380d41f731d",
+    "bytes": 12525,
+    "sha256": "ebeb0a0ce499d858d5c704e6bd4bd98a19ecb8d39e8d852a02ff292284a6b1e8",
+    "git_blob_sha": "2ad646632fb785ad0b105103596a2380d41f731d"
+  },
+  "candidate": {
+    "bytes": 14642,
+    "sha256": "67df1204f969439a0a6dcbc7a42d5e1e21a0b38eaa305349eecca0f44e6ce0d2",
+    "git_blob_sha": "7d8f56abf79cf3843b816165d23098e2c668381d"
+  },
+  "edits": [
+    {
+      "label": "leaf description",
+      "position": 0,
+      "count": 1,
+      "old": "\"\"\"Bounded interpreter for the exact ordinary scalar HIA subset in this leaf.\n\nIt executes parsed text as Python integers. It produces no machine code and\ndoes not import compiler code, call ctypes, load an object, or invoke a process.\n\"\"\"",
+      "new": "\"\"\"Bounded typed HIA text interpreter for two supplied-word square-root profiles.\n\nOnly source text and Python integers are interpreted. No compiler, machine code,\nlibrary loader, ctypes, process, floating point or mathematical sqrt is used.\n\"\"\""
+    },
+    {
+      "label": "exact leaf constants and original counters",
+      "position": 305,
+      "count": 1,
+      "old": "MASK = (1 << 64) - 1\nHEADER = \"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\"\nNAME = r\"[A-Za-z_][A-Za-z0-9_]*\"",
+      "new": "MASK = (1 << 64) - 1\nHEADER = \"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\"\nEXPORTS = (\"native_linux_int_sqrt32_v1\", \"native_linux_int_sqrt64_v1\")\nBLOCKS = (\"start\", \"loop\", \"step\", \"subtract\", \"skip\", \"done\")\nMAX_FUEL = 512\nCOUNTERS = {\"parses\": 0, \"calls\": 0, \"returns\": 0, \"steps\": 0,\n            \"blocks\": 0, \"checked_shifts\": 0}\nNAME = r\"[A-Za-z_][A-Za-z0-9_]*\""
+    },
+    {
+      "label": "bounded exact raw parse",
+      "position": 1479,
+      "count": 1,
+      "old": "def parse(raw: bytes) -> dict:\n    lines = raw.decode(\"ascii\").splitlines()\n    if not lines or lines[0] != HEADER:",
+      "new": "def parse(raw: bytes) -> dict:\n    COUNTERS[\"parses\"] += 1\n    if (type(raw) is not bytes or not 0 < len(raw) <= 8192 or\n            not raw.endswith(b\"end\\n\") or b\"\\r\" in raw or b\"\\n\\n\" in raw):\n        raise ValueError(\"bounded canonical source bytes\")\n    lines = raw.decode(\"ascii\").splitlines()\n    if len(lines) < 3 or lines[0] != HEADER:"
+    },
+    {
+      "label": "exact ordered exports",
+      "position": 2028,
+      "count": 1,
+      "old": "    if not exports or len(set(exports)) != len(exports):\n        raise ValueError(\"duplicate/empty exports\")",
+      "new": "    if tuple(exports) != EXPORTS:\n        raise ValueError(\"exact ordered scalar profile exports\")"
+    },
+    {
+      "label": "two exact public signatures",
+      "position": 2458,
+      "count": 1,
+      "old": "            if current is not None or fn[1] in funcs:\n                raise ValueError((\"function\", number))",
+      "new": "            if (current is not None or fn[1] in funcs or fn[1] not in EXPORTS or\n                    fn[2] != \"value:u64\" or fn[3] != \"start\"):\n                raise ValueError((\"exact scalar function\", number))"
+    },
+    {
+      "label": "canonical constants",
+      "position": 6420,
+      "count": 1,
+      "old": "                    if op == \"const\":\n                        if args or set(attrs) != {\"value\"} or node[\"type\"] != \"u64\" or type(attrs[\"value\"]) is not int or not 0 <= attrs[\"value\"] <= MASK:",
+      "new": "                    if op == \"const\":\n                        if (re.fullmatch(r'\\{\"value\":[0-9]+\\}', json.dumps(attrs, separators=(\",\", \":\"))) is None or\n                                not re.search(r' = const\\(\\) \\{\"value\":[0-9]+\\}$', lines[node[\"line\"] - 1])):\n                            raise ValueError(\"canonical constant annotation\")\n                        if args or set(attrs) != {\"value\"} or node[\"type\"] != \"u64\" or type(attrs[\"value\"]) is not int or not 0 <= attrs[\"value\"] <= MASK:"
+    },
+    {
+      "label": "no call instruction",
+      "position": 7268,
+      "count": 1,
+      "old": "                    elif op == \"call\":\n                        if set(attrs) != {\"function\"} or attrs[\"function\"] not in funcs:\n                            raise ValueError(\"external/unknown call\")\n                        callee = funcs[attrs[\"function\"]]\n                        if arg_types != [typ for _, typ in callee[\"parameters\"]] or node[\"type\"] != \"u64\":\n                            raise ValueError(\"call signature\")\n                        function[\"calls\"].append(attrs[\"function\"])\n",
+      "new": ""
+    },
+    {
+      "label": "complete bounded ordered module",
+      "position": 4922,
+      "count": 1,
+      "old": "    if current is not None or not funcs or any(name not in funcs for name in exports):\n        raise ValueError(\"incomplete module\")",
+      "new": "    if current is not None or tuple(funcs) != EXPORTS:\n        raise ValueError(\"complete exact ordered functions\")\n    if any(tuple(function[\"blocks\"]) != BLOCKS for function in funcs.values()):\n        raise ValueError(\"six exact ordered blocks\")\n    if any(sum(len(part[\"ops\"]) for part in function[\"blocks\"].values()) > 32\n           for function in funcs.values()):\n        raise ValueError(\"bounded function instruction inventory\")"
+    },
+    {
+      "label": "no internal calls instead of unused recursion walk",
+      "position": 8564,
+      "count": 1,
+      "old": "    def acyclic(name, active):\n        if name in active:\n            raise ValueError(\"recursive call graph\")\n        for child in funcs[name][\"calls\"]:\n            acyclic(child, active | {name})\n    for name in funcs:\n        acyclic(name, set())\n",
+      "new": "    if any(function[\"calls\"] for function in funcs.values()):\n        raise ValueError(\"no internal or external calls in this leaf\")\n"
+    },
+    {
+      "label": "bounded scalar execution with full attempted/returned counters and optional complete trace",
+      "position": 8751,
+      "count": 1,
+      "old": "class Interpreter:\n    def __init__(self, raw: bytes):\n        self.module = parse(raw)\n        self.stats = {\"interpreted_public_calls\": 0, \"function_calls\": {},\n                      \"instruction_steps\": 0, \"maximum_call_steps\": 0,\n                      \"checked_shifts\": 0, \"minimum_shift\": None, \"maximum_shift\": None}\n\n    @staticmethod\n    def typed(value, kind):\n        if kind == \"u64\":\n            if type(value) is not int or not 0 <= value <= MASK:\n                raise ValueError((\"u64 value\", value))\n        elif kind == \"bool\":\n            if type(value) is not bool:\n                raise ValueError((\"bool value\", value))\n        else:\n            raise ValueError(\"type\")\n        return value\n\n    def run(self, export: str, word: int) -> int:\n        if export not in self.module[\"exports\"]:\n            raise ValueError(\"not an export\")\n        self.typed(word, \"u64\")\n        budget = [0]\n        result = self._call(export, [word], budget, 0)\n        self.stats[\"interpreted_public_calls\"] += 1\n        self.stats[\"maximum_call_steps\"] = max(self.stats[\"maximum_call_steps\"], budget[0])\n        return self.typed(result, \"u64\")\n\n    def _call(self, name, values, budget, depth):\n        if depth > 4:\n            raise ValueError(\"call depth\")\n        function = self.module[\"functions\"][name]\n        if len(values) != len(function[\"parameters\"]):\n            raise ValueError(\"argument count\")\n        self.stats[\"function_calls\"][name] = self.stats[\"function_calls\"].get(name, 0) + 1\n        block_name = function[\"entry\"]\n        while True:\n            block = function[\"blocks\"][block_name]\n            env = {key: self.typed(value, typ) for (key, typ), value in zip(block[\"parameters\"], values)}\n            for node in block[\"ops\"]:\n                budget[0] += 1\n                self.stats[\"instruction_steps\"] += 1\n                if budget[0] > 10000:\n                    raise ValueError(\"bounded interpreter step limit\")\n                kind = node[\"kind\"]\n                if kind == \"assign\":\n                    args = [env[arg] for arg in node[\"args\"]]\n                    op = node[\"op\"]\n                    if op == \"const\":\n                        result = node[\"attrs\"][\"value\"]\n                    elif op == \"call\":\n                        result = self._call(node[\"attrs\"][\"function\"], args, budget, depth + 1)\n                    elif op == \"int.add.wrap\":\n                        result = (args[0] + args[1]) & MASK\n                    elif op == \"int.sub.wrap\":\n                        result = (args[0] - args[1]) & MASK\n                    elif op == \"int.mul.wrap\":\n                        result = (args[0] * args[1]) & MASK\n                    elif op == \"bit.and\":\n                        result = args[0] & args[1]\n                    elif op == \"int.shr.checked\":\n                        if args[1] >= 64:\n                            raise ValueError((\"checked shift\", args[1]))\n                        result = args[0] >> args[1]\n                        self.stats[\"checked_shifts\"] += 1\n                        low, high = self.stats[\"minimum_shift\"], self.stats[\"maximum_shift\"]\n                        self.stats[\"minimum_shift\"] = args[1] if low is None else min(low, args[1])\n                        self.stats[\"maximum_shift\"] = args[1] if high is None else max(high, args[1])\n                    elif op == \"compare.eq\":\n                        result = args[0] == args[1]\n                    elif op == \"compare.gt\":\n                        result = args[0] > args[1]\n                    elif op == \"compare.ge\":\n                        result = args[0] >= args[1]\n                    else:\n                        raise ValueError(\"unimplemented parsed operation\")\n                    env[node[\"name\"]] = self.typed(result, node[\"type\"])\n                elif kind == \"ret\":\n                    return self.typed(env[node[\"value\"]], \"u64\")\n                else:\n                    if kind == \"jump\":\n                        target, operands = node[\"target\"], node[\"args\"]\n                    else:\n                        condition = self.typed(env[node[\"condition\"]], \"bool\")\n                        target, operands = node[\"true\"] if condition else node[\"false\"]\n                    values = [env[arg] for arg in operands]\n                    block_name = target\n                    break\n",
+      "new": "class Interpreter:\n    def __init__(self, raw: bytes):\n        self.module = parse(raw)\n        self.stats = {\"attempted_public_calls\": 0, \"interpreted_public_calls\": 0,\n                      \"function_calls\": {}, \"instruction_steps\": 0,\n                      \"maximum_call_steps\": 0, \"checked_shifts\": 0,\n                      \"minimum_shift\": None, \"maximum_shift\": None}\n        self.last_context = None\n\n    @staticmethod\n    def typed(value, kind):\n        if kind == \"u64\":\n            if type(value) is not int or not 0 <= value <= MASK:\n                raise ValueError((\"u64 value\", value))\n        elif kind == \"bool\":\n            if type(value) is not bool:\n                raise ValueError((\"bool value\", value))\n        else:\n            raise ValueError(\"type\")\n        return value\n\n    def run(self, export: str, word: int, *, fuel=MAX_FUEL, trace=False) -> int:\n        if type(export) is not str or export not in self.module[\"exports\"]:\n            raise ValueError(\"not an exact export\")\n        self.typed(word, \"u64\")\n        if type(fuel) is not int or not 1 <= fuel <= MAX_FUEL:\n            raise ValueError(\"bounded positive fuel\")\n        if type(trace) is not bool:\n            raise ValueError(\"exact trace flag\")\n        context = {\"entry\": export, \"raw_word\": word, \"fuel\": fuel,\n                   \"instructions\": 0, \"blocks\": 0, \"block_visits\": {},\n                   \"subtractions\": 0, \"shift_counts\": {},\n                   \"returned\": False, \"result\": None}\n        if trace:\n            context[\"block_states\"] = []\n        self.last_context = context\n        budget = [0]\n        COUNTERS[\"calls\"] += 1\n        self.stats[\"attempted_public_calls\"] += 1\n        try:\n            result = self._call(export, [word], budget, context, fuel, trace)\n            self.typed(result, \"u64\")\n            context[\"returned\"], context[\"result\"] = True, result\n            COUNTERS[\"returns\"] += 1\n            self.stats[\"interpreted_public_calls\"] += 1\n            return result\n        finally:\n            self.stats[\"maximum_call_steps\"] = max(self.stats[\"maximum_call_steps\"], budget[0])\n\n    def _call(self, name, values, budget, context, fuel, trace):\n        function = self.module[\"functions\"][name]\n        if len(values) != len(function[\"parameters\"]):\n            raise ValueError(\"argument count\")\n        self.stats[\"function_calls\"][name] = self.stats[\"function_calls\"].get(name, 0) + 1\n        block_name = function[\"entry\"]\n        while True:\n            block = function[\"blocks\"][block_name]\n            if len(values) != len(block[\"parameters\"]):\n                raise ValueError(\"block argument count\")\n            env = {key: self.typed(value, typ) for (key, typ), value in zip(block[\"parameters\"], values)}\n            COUNTERS[\"blocks\"] += 1\n            context[\"blocks\"] += 1\n            visits = context[\"block_visits\"]\n            visits[block_name] = visits.get(block_name, 0) + 1\n            if block_name == \"subtract\":\n                context[\"subtractions\"] += 1\n            if trace:\n                context[\"block_states\"].append((block_name, tuple(values)))\n            for node in block[\"ops\"]:\n                if budget[0] >= fuel:\n                    raise ValueError(\"bounded interpreter fuel\")\n                budget[0] += 1\n                context[\"instructions\"] = budget[0]\n                COUNTERS[\"steps\"] += 1\n                self.stats[\"instruction_steps\"] += 1\n                kind = node[\"kind\"]\n                if kind == \"assign\":\n                    args = [env[arg] for arg in node[\"args\"]]\n                    op = node[\"op\"]\n                    if op == \"const\":\n                        result = node[\"attrs\"][\"value\"]\n                    elif op == \"int.add.wrap\":\n                        result = (args[0] + args[1]) & MASK\n                    elif op == \"int.sub.wrap\":\n                        result = (args[0] - args[1]) & MASK\n                    elif op == \"int.mul.wrap\":\n                        result = (args[0] * args[1]) & MASK\n                    elif op == \"bit.and\":\n                        result = args[0] & args[1]\n                    elif op == \"int.shr.checked\":\n                        if args[1] >= 64:\n                            raise ValueError((\"checked shift\", args[1]))\n                        result = args[0] >> args[1]\n                        COUNTERS[\"checked_shifts\"] += 1\n                        self.stats[\"checked_shifts\"] += 1\n                        shifts = context[\"shift_counts\"]\n                        shifts[str(args[1])] = shifts.get(str(args[1]), 0) + 1\n                        low, high = self.stats[\"minimum_shift\"], self.stats[\"maximum_shift\"]\n                        self.stats[\"minimum_shift\"] = args[1] if low is None else min(low, args[1])\n                        self.stats[\"maximum_shift\"] = args[1] if high is None else max(high, args[1])\n                    elif op == \"compare.eq\":\n                        result = args[0] == args[1]\n                    elif op == \"compare.gt\":\n                        result = args[0] > args[1]\n                    elif op == \"compare.ge\":\n                        result = args[0] >= args[1]\n                    else:\n                        raise ValueError(\"unimplemented parsed operation\")\n                    env[node[\"name\"]] = self.typed(result, node[\"type\"])\n                elif kind == \"ret\":\n                    return self.typed(env[node[\"value\"]], \"u64\")\n                else:\n                    if kind == \"jump\":\n                        target, operands = node[\"target\"], node[\"args\"]\n                    else:\n                        condition = self.typed(env[node[\"condition\"]], \"bool\")\n                        target, operands = node[\"true\"] if condition else node[\"false\"]\n                    values = [env[arg] for arg in operands]\n                    block_name = target\n                    break\n"
+    }
+  ],
+  "forward_complete_equal": true,
+  "inverse_complete_equal": true,
+  "project_execution": 0,
+  "notes": [
+    "parameters and arguments helpers unchanged; whole typed validation still rejects duplicate function-wide names and block-external SSA.",
+    "Both exports and their six block names/order are exact; at most32 instructions per function and512 instructions per call.",
+    "Attempted calls and returns are separate; fuel and checked-shift refusals retain the original counter difference.",
+    "No internal call opcode, library/process/float/math.sqrt, or machine execution."
+  ]
+}
