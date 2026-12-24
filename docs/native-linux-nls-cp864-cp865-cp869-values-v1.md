@@ -1,0 +1,3 @@
+# Ordinary CP864, CP865, CP869 fixed maps
+
+Three further distinct pinned stateless byte profiles, six supplied exports each, exact original sparse reverse pages 6/7/4. Full original-C comparison corpus per profile 135,946 valid / 407,838 C comparisons, total 407,838 valid and 1,223,514 original C across every Unicode16 and every byte pair. Exact tree independently binds source roster; shared LE16 typed provider, guards/canaries, compiled wrong packed-table negative. Original unsupported byte and case fallback semantics preserved exactly (per-profile lock lists each nonidentity and exact value). No actual module initialization, registry/loading, filesystem or production adoption. Linux HOLD.
