@@ -1,0 +1,291 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_pick_eevdf_copy_v1)
+fn native_linux_sched_pick_eevdf_copy_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  si:usize = const() {"value":120}
+  so:usize = const() {"value":8}
+  iok:bool = compare.eq(il,si)
+  ook:bool = compare.eq(ol,so)
+  ok:bool = bool.and(iok,ook)
+  branch ok decode(input,output) invalid()
+block decode(di:readbuf,do:mutbuf)
+  p0:u64 = const() {"value":0}
+  p8:u64 = const() {"value":8}
+  p16:u64 = const() {"value":16}
+  p24:u64 = const() {"value":24}
+  p32:u64 = const() {"value":32}
+  n:u64 = call(di,p0) {"function":"pick_read"}
+  emask:u64 = call(di,p8) {"function":"pick_read"}
+  smask:u64 = call(di,p16) {"function":"pick_read"}
+  flags:u64 = call(di,p24) {"function":"pick_read"}
+  buddy:u64 = call(di,p32) {"function":"pick_read"}
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  maxflags:u64 = const() {"value":31}
+  n0:bool = compare.eq(n,p0)
+  n1:bool = compare.eq(n,one)
+  n3:bool = compare.eq(n,three)
+  n7:bool = compare.eq(n,seven)
+  nlow:bool = bool.or(n0,n1)
+  nhigh:bool = bool.or(n3,n7)
+  nvalid:bool = bool.or(nlow,nhigh)
+  fok:bool = compare.le(flags,maxflags)
+  bok:bool = compare.le(buddy,n)
+  ok2:bool = bool.and(nvalid,fok)
+  valid:bool = bool.and(ok2,bok)
+  branch valid masks(di,do,n,emask,smask,flags,buddy) invalid()
+block masks(mi:readbuf,mo:mutbuf,mn:u64,me:u64,ms:u64,mf:u64,mb:u64)
+  one_m:u64 = const() {"value":1}
+  power:u64 = int.shl.checked(one_m,mn)
+  allowed:u64 = int.sub.wrap(power,one_m)
+  both:u64 = bit.or(me,ms)
+  maskok:bool = compare.le(both,allowed)
+  branch maskok coherence(mi,mo,mn,me,ms,mf,mb) invalid()
+block coherence(ci:readbuf,co:mutbuf,cn:u64,ce:u64,cs:u64,cf:u64,cb:u64)
+  coherent:u64 = call(cn,ce,cs) {"function":"check_subtrees"}
+  one_c:u64 = const() {"value":1}
+  ok_c:bool = compare.eq(coherent,one_c)
+  branch ok_c count(ci,co,cn,ce,cs,cf,cb) invalid()
+block count(ti:readbuf,to:mutbuf,tn:u64,te:u64,ts:u64,tf:u64,tb:u64)
+  three_t:u64 = const() {"value":3}
+  one_t:u64 = const() {"value":1}
+  curr_pair:u64 = bit.and(tf,three_t)
+  curr_active:bool = compare.eq(curr_pair,three_t)
+  branch curr_active active(ti,to,tn,te,ts,tf,tb) inactive(ti,to,tn,te,ts,tf,tb)
+block active(ai:readbuf,ao:mutbuf,an:u64,ae:u64,as:u64,af:u64,ab:u64)
+  one_a:u64 = const() {"value":1}
+  total:u64 = int.add.wrap(an,one_a)
+  jump sole(ai,ao,an,ae,as,af,ab,total,one_a)
+block inactive(ii:readbuf,io:mutbuf,in_n:u64,ie:u64,is:u64,i_f:u64,ib:u64)
+  zero_i:u64 = const() {"value":0}
+  jump sole(ii,io,in_n,ie,is,i_f,ib,in_n,zero_i)
+block sole(si_in:readbuf,so_out:mutbuf,sn:u64,se:u64,ss:u64,sf:u64,sb:u64,st:u64,sa:u64)
+  one_s:u64 = const() {"value":1}
+  single:bool = compare.eq(st,one_s)
+  leftmost:u64 = call(sn) {"function":"pick_leftmost"}
+  branch single single_value(so_out,sa,leftmost) buddy_check(si_in,so_out,sn,se,ss,sf,sb,sa,leftmost)
+block single_value(vo:mutbuf,va:u64,vl:u64)
+  one_v:u64 = const() {"value":1}
+  current:bool = compare.eq(va,one_v)
+  branch current current_result(vo) publish(vo,vl)
+block buddy_check(bi:readbuf,bo:mutbuf,bn:u64,be:u64,bs:u64,bf:u64,bb:u64,ba:u64,bl:u64)
+  m24:u64 = const() {"value":24}
+  enabled_flags:u64 = bit.and(bf,m24)
+  enabled:bool = compare.eq(enabled_flags,m24)
+  zero_b:u64 = const() {"value":0}
+  hasbuddy:bool = compare.ne(bb,zero_b)
+  trybuddy:bool = bool.and(enabled,hasbuddy)
+  branch trybuddy buddy_eligible(bi,bo,bn,be,bs,bf,bb,ba,bl) current_check(bi,bo,bn,be,bs,bf,ba,bl)
+block buddy_eligible(bei:readbuf,beo:mutbuf,ben:u64,bee:u64,bes:u64,bef:u64,beb:u64,bea:u64,bel:u64)
+  selected:u64 = call(bee,beb) {"function":"mask_bit"}
+  one_be:u64 = const() {"value":1}
+  good:bool = compare.eq(selected,one_be)
+  branch good publish(beo,beb) current_check(bei,beo,ben,bee,bes,bef,bea,bel)
+block current_check(cci:readbuf,cco:mutbuf,ccn:u64,cce:u64,ccs:u64,ccf:u64,cca:u64,ccl:u64)
+  four:u64 = const() {"value":4}
+  m4:u64 = bit.and(ccf,four)
+  current_eligible:bool = compare.eq(m4,four)
+  one_cc:u64 = const() {"value":1}
+  current_active:bool = compare.eq(cca,one_cc)
+  valid_current:bool = bool.and(current_eligible,current_active)
+  branch valid_current protect_check(cci,cco,ccn,cce,ccs,ccf,ccl) no_current(cci,cco,ccn,cce,ccs,ccl)
+block protect_check(pi:readbuf,po:mutbuf,pn:u64,pe:u64,ps:u64,pf:u64,pl:u64)
+  eight:u64 = const() {"value":8}
+  protected_flag:u64 = bit.and(pf,eight)
+  zero_p:u64 = const() {"value":0}
+  protect_arg:bool = compare.ne(protected_flag,zero_p)
+  off_vr:u64 = const() {"value":48}
+  off_vprot:u64 = const() {"value":56}
+  vr:u64 = call(pi,off_vr) {"function":"pick_read"}
+  vprot:u64 = call(pi,off_vprot) {"function":"pick_read"}
+  protected:bool = call(vr,vprot) {"function":"pick_before"}
+  both_p:bool = bool.and(protect_arg,protected)
+  branch both_p current_result(po) leftmost_check(pi,po,pn,pe,ps,pl,eight)
+block no_current(ni:readbuf,no_out:mutbuf,nn:u64,ne:u64,ns:u64,nl:u64)
+  zero_n:u64 = const() {"value":0}
+  jump leftmost_check(ni,no_out,nn,ne,ns,nl,zero_n)
+block leftmost_check(li:readbuf,lo:mutbuf,ln:u64,le:u64,ls:u64,ll:u64,lc:u64)
+  zero_l:u64 = const() {"value":0}
+  hasleft:bool = compare.ne(ll,zero_l)
+  branch hasleft leftmost_eligible(li,lo,ln,le,ls,ll,lc) finish(li,lo,zero_l,lc)
+block leftmost_eligible(lei:readbuf,leo:mutbuf,len:u64,lee:u64,les:u64,lel:u64,lec:u64)
+  chosen:u64 = call(lee,lel) {"function":"mask_bit"}
+  one_le:u64 = const() {"value":1}
+  good_le:bool = compare.eq(chosen,one_le)
+  branch good_le finish(lei,leo,lel,lec) tree(lei,leo,len,lee,les,lec,one_le)
+block tree(ri:readbuf,ro:mutbuf,rn:u64,re:u64,rs:u64,rc:u64,node:u64)
+  left:u64 = int.add.wrap(node,node)
+  exists:bool = compare.le(left,rn)
+  branch exists check_left(ri,ro,rn,re,rs,rc,node,left) node_check(ri,ro,rn,re,rs,rc,node)
+block check_left(cli:readbuf,clo:mutbuf,cln:u64,cle:u64,cls:u64,clc:u64,clnode:u64,clleft:u64)
+  subtree:u64 = call(cls,clleft) {"function":"mask_bit"}
+  one_cl:u64 = const() {"value":1}
+  subtree_good:bool = compare.eq(subtree,one_cl)
+  branch subtree_good tree(cli,clo,cln,cle,cls,clc,clleft) node_check(cli,clo,cln,cle,cls,clc,clnode)
+block node_check(nci:readbuf,nco:mutbuf,ncn:u64,nce:u64,ncs:u64,ncc:u64,ncnode:u64)
+  node_eligible:u64 = call(nce,ncnode) {"function":"mask_bit"}
+  one_nc:u64 = const() {"value":1}
+  good_nc:bool = compare.eq(node_eligible,one_nc)
+  branch good_nc finish(nci,nco,ncnode,ncc) right(nci,nco,ncn,nce,ncs,ncc,ncnode)
+block right(rgi:readbuf,rgo:mutbuf,rgn:u64,rge:u64,rgs:u64,rgc:u64,rgnode:u64)
+  twice:u64 = int.add.wrap(rgnode,rgnode)
+  one_rg:u64 = const() {"value":1}
+  right_id:u64 = int.add.wrap(twice,one_rg)
+  zero_rg:u64 = const() {"value":0}
+  right_exists:bool = compare.le(right_id,rgn)
+  branch right_exists tree(rgi,rgo,rgn,rge,rgs,rgc,right_id) finish(rgi,rgo,zero_rg,rgc)
+block finish(fi:readbuf,fo:mutbuf,fb:u64,fc:u64)
+  zero_f:u64 = const() {"value":0}
+  no_best:bool = compare.eq(fb,zero_f)
+  no_curr:bool = compare.eq(fc,zero_f)
+  branch no_best publish(fo,fc) finish_best(fi,fo,fb,fc,no_curr)
+block finish_best(fbi:readbuf,fbo:mutbuf,fbb:u64,fbc:u64,fbnone:bool)
+  branch fbnone publish(fbo,fbb) compare_deadlines(fbi,fbo,fbb,fbc)
+block compare_deadlines(adi:readbuf,ado:mutbuf,adb:u64,adc:u64)
+  one_ad:u64 = const() {"value":1}
+  start_ad:u64 = const() {"value":64}
+  eight_ad:u64 = const() {"value":8}
+  offset_curr:u64 = const() {"value":40}
+  idx:u64 = int.sub.wrap(adb,one_ad)
+  scaled:u64 = int.mul.wrap(idx,eight_ad)
+  offset_best:u64 = int.add.wrap(start_ad,scaled)
+  bd:u64 = call(adi,offset_best) {"function":"pick_read"}
+  cd:u64 = call(adi,offset_curr) {"function":"pick_read"}
+  earlier:bool = call(cd,bd) {"function":"pick_before"}
+  branch earlier publish(ado,adc) publish(ado,adb)
+block current_result(cro:mutbuf)
+  current_id:u64 = const() {"value":8}
+  jump publish(cro,current_id)
+block publish(pout:mutbuf,pid:u64)
+  q0:u64 = const() {"value":0}
+  written:u32 = call(pout,q0,pid) {"function":"pick_write"}
+  ret(q0)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
+fn pick_leftmost(n:u64) -> (u64) effects() entry(start)
+block start(n:u64)
+  seven:u64 = const() {"value":7}
+  full:bool = compare.eq(n,seven)
+  branch full four() check(n)
+block four()
+  v4:u64 = const() {"value":4}
+  ret(v4)
+block check(cn:u64)
+  three:u64 = const() {"value":3}
+  small:bool = compare.eq(cn,three)
+  branch small two() base(cn)
+block two()
+  v2:u64 = const() {"value":2}
+  ret(v2)
+block base(v:u64)
+  ret(v)
+end
+fn mask_bit(mask:u64,idx:u64) -> (u64) effects(trap) entry(start)
+block start(mask:u64,idx:u64)
+  one:u64 = const() {"value":1}
+  shift:u64 = int.sub.wrap(idx,one)
+  shifted:u64 = int.shr.checked(mask,shift)
+  result:u64 = bit.and(shifted,one)
+  ret(result)
+end
+fn check_subtrees(n:u64,eligible:u64,subtree:u64) -> (u64) effects(trap) entry(start)
+block start(n:u64,eligible:u64,subtree:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(n,zero)
+  branch empty yes() begin(n,eligible,subtree)
+block begin(bn:u64,be:u64,bs:u64)
+  one_b:u64 = const() {"value":1}
+  jump loop(bn,be,bs,one_b)
+block loop(ln:u64,le:u64,ls:u64,li:u64)
+  own:u64 = call(le,li) {"function":"mask_bit"}
+  actual:u64 = call(ls,li) {"function":"mask_bit"}
+  left:u64 = int.add.wrap(li,li)
+  have_left:bool = compare.le(left,ln)
+  branch have_left with_left(ln,le,ls,li,own,actual,left) compare(ln,le,ls,li,own,actual)
+block with_left(wn:u64,we:u64,ws:u64,wi:u64,wo:u64,wa:u64,wl:u64)
+  leftbit:u64 = call(ws,wl) {"function":"mask_bit"}
+  one_w:u64 = const() {"value":1}
+  right:u64 = int.add.wrap(wl,one_w)
+  merged:u64 = bit.or(wo,leftbit)
+  have_right:bool = compare.le(right,wn)
+  branch have_right with_right(wn,we,ws,wi,merged,wa,right) compare(wn,we,ws,wi,merged,wa)
+block with_right(rn:u64,re:u64,rs:u64,ri:u64,rm:u64,ra:u64,rr:u64)
+  rightbit:u64 = call(rs,rr) {"function":"mask_bit"}
+  expected:u64 = bit.or(rm,rightbit)
+  jump compare(rn,re,rs,ri,expected,ra)
+block compare(cn:u64,ce:u64,cs:u64,ci:u64,cx:u64,ca:u64)
+  ok:bool = compare.eq(cx,ca)
+  branch ok next(cn,ce,cs,ci) no()
+block next(nn:u64,ne:u64,ns:u64,ni:u64)
+  finished:bool = compare.eq(nn,ni)
+  branch finished yes() advance(nn,ne,ns,ni)
+block advance(an:u64,ae:u64,as:u64,ai:u64)
+  one_a:u64 = const() {"value":1}
+  next_i:u64 = int.add.wrap(ai,one_a)
+  jump loop(an,ae,as,next_i)
+block yes()
+  y:u64 = const() {"value":1}
+  ret(y)
+block no()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn pick_before(a:u64,b:u64) -> (bool) effects() entry(start)
+block start(a:u64,b:u64)
+  diff:u64 = int.sub.wrap(a,b)
+  sign:u64 = const() {"value":9223372036854775808}
+  earlier:bool = compare.le(sign,diff)
+  ret(earlier)
+end
+fn pick_read(snapshot:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(snapshot:readbuf,offset:u64)
+  first:u64 = const() {"value":0}
+  empty:u64 = const() {"value":0}
+  jump loop(snapshot,offset,first,empty)
+block loop(l_snapshot:readbuf,l_offset:u64,l_index:u64,l_word:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more read_byte(l_snapshot,l_offset,l_index,l_word) done(l_word)
+block read_byte(b_snapshot:readbuf,b_offset:u64,b_index:u64,b_word:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  octet:u8 = buffer.load(b_snapshot,address)
+  widened:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shl.checked(widened,shift)
+  combined:u64 = bit.or(b_word,shifted)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_snapshot,b_offset,advanced,combined)
+block done(word:u64)
+  ret(word)
+end
+fn pick_write(output:mutbuf,offset:u64,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,value:u64)
+  first:u64 = const() {"value":0}
+  jump loop(output,offset,value,first)
+block loop(l_output:mutbuf,l_offset:u64,l_value:u64,l_index:u64)
+  width:u64 = const() {"value":8}
+  more:bool = compare.lt(l_index,width)
+  branch more write_byte(l_output,l_offset,l_value,l_index) done()
+block write_byte(b_output:mutbuf,b_offset:u64,b_value:u64,b_index:u64)
+  position:u64 = int.add.wrap(b_offset,b_index)
+  address:usize = int.cast(position) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(b_index,bits)
+  shifted:u64 = int.shr.checked(b_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(b_output,address,octet)
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(b_index,one)
+  jump loop(b_output,b_offset,b_value,advanced)
+block done()
+  zero:u32 = const() {"value":0}
+  ret(zero)
+end
