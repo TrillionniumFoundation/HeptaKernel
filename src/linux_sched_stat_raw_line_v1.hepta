@@ -1,0 +1,157 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sched_stat_raw_line_v1)
+import native_linux_sched_proc_stat_sum_lp64_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_times_nsec_to_clock_t_v1(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_sched_stat_tick_line_v2(readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_sched_stat_raw_line_v1(input:readbuf,scratch:mutbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,scratch:mutbuf,output:mutbuf)
+  il:usize = buffer.len(input)
+  sl:usize = buffer.len(scratch)
+  ol0:usize = buffer.len(output)
+  ol:u64 = int.cast(ol0) {"mode":"wrap"}
+  insz:usize = const() {"value":328}
+  worksz:usize = const() {"value":168}
+  cap:u64 = const() {"value":65536}
+  a:bool = compare.eq(il,insz)
+  b:bool = compare.eq(sl,worksz)
+  c:bool = compare.le(ol,cap)
+  ab:bool = bool.and(a,b)
+  shape:bool = bool.and(ab,c)
+  branch shape sum(input,scratch,output) invalid()
+block sum(src:readbuf,work:mutbuf,dst:mutbuf)
+  sum_at:usize = const() {"value":0}
+  sum_size:usize = const() {"value":80}
+  rawsum:mutbuf = borrow.mut_range(work,sum_at,sum_size)
+  rc:u64 = call(src,rawsum) {"function":"native_linux_sched_proc_stat_sum_lp64_v1"}
+  _ = loan.end(rawsum)
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(rc,zero)
+  branch ok convert(work,dst) invalid()
+block convert(cwork:mutbuf,cout:mutbuf)
+  eight:usize = const() {"value":8}
+  czero:u64 = const() {"value":0}
+  ra0:usize = const() {"value":0}
+  ta0:usize = const() {"value":80}
+  raw0:readbuf = borrow.read_range(cwork,ra0,eight)
+  tick0:mutbuf = borrow.mut_range(cwork,ta0,eight)
+  trc0:u64 = call(raw0,tick0) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick0)
+  _ = loan.end(raw0)
+  tok0:bool = compare.eq(trc0,czero)
+  ra1:usize = const() {"value":8}
+  ta1:usize = const() {"value":88}
+  raw1:readbuf = borrow.read_range(cwork,ra1,eight)
+  tick1:mutbuf = borrow.mut_range(cwork,ta1,eight)
+  trc1:u64 = call(raw1,tick1) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick1)
+  _ = loan.end(raw1)
+  tok1:bool = compare.eq(trc1,czero)
+  ra2:usize = const() {"value":16}
+  ta2:usize = const() {"value":96}
+  raw2:readbuf = borrow.read_range(cwork,ra2,eight)
+  tick2:mutbuf = borrow.mut_range(cwork,ta2,eight)
+  trc2:u64 = call(raw2,tick2) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick2)
+  _ = loan.end(raw2)
+  tok2:bool = compare.eq(trc2,czero)
+  ra3:usize = const() {"value":24}
+  ta3:usize = const() {"value":104}
+  raw3:readbuf = borrow.read_range(cwork,ra3,eight)
+  tick3:mutbuf = borrow.mut_range(cwork,ta3,eight)
+  trc3:u64 = call(raw3,tick3) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick3)
+  _ = loan.end(raw3)
+  tok3:bool = compare.eq(trc3,czero)
+  ra4:usize = const() {"value":32}
+  ta4:usize = const() {"value":112}
+  raw4:readbuf = borrow.read_range(cwork,ra4,eight)
+  tick4:mutbuf = borrow.mut_range(cwork,ta4,eight)
+  trc4:u64 = call(raw4,tick4) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick4)
+  _ = loan.end(raw4)
+  tok4:bool = compare.eq(trc4,czero)
+  ra5:usize = const() {"value":40}
+  ta5:usize = const() {"value":120}
+  raw5:readbuf = borrow.read_range(cwork,ra5,eight)
+  tick5:mutbuf = borrow.mut_range(cwork,ta5,eight)
+  trc5:u64 = call(raw5,tick5) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick5)
+  _ = loan.end(raw5)
+  tok5:bool = compare.eq(trc5,czero)
+  ra6:usize = const() {"value":48}
+  ta6:usize = const() {"value":128}
+  raw6:readbuf = borrow.read_range(cwork,ra6,eight)
+  tick6:mutbuf = borrow.mut_range(cwork,ta6,eight)
+  trc6:u64 = call(raw6,tick6) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick6)
+  _ = loan.end(raw6)
+  tok6:bool = compare.eq(trc6,czero)
+  ra7:usize = const() {"value":56}
+  ta7:usize = const() {"value":136}
+  raw7:readbuf = borrow.read_range(cwork,ra7,eight)
+  tick7:mutbuf = borrow.mut_range(cwork,ta7,eight)
+  trc7:u64 = call(raw7,tick7) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick7)
+  _ = loan.end(raw7)
+  tok7:bool = compare.eq(trc7,czero)
+  ra8:usize = const() {"value":64}
+  ta8:usize = const() {"value":144}
+  raw8:readbuf = borrow.read_range(cwork,ra8,eight)
+  tick8:mutbuf = borrow.mut_range(cwork,ta8,eight)
+  trc8:u64 = call(raw8,tick8) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick8)
+  _ = loan.end(raw8)
+  tok8:bool = compare.eq(trc8,czero)
+  ra9:usize = const() {"value":72}
+  ta9:usize = const() {"value":152}
+  raw9:readbuf = borrow.read_range(cwork,ra9,eight)
+  tick9:mutbuf = borrow.mut_range(cwork,ta9,eight)
+  trc9:u64 = call(raw9,tick9) {"function":"native_linux_times_nsec_to_clock_t_v1"}
+  _ = loan.end(tick9)
+  _ = loan.end(raw9)
+  tok9:bool = compare.eq(trc9,czero)
+  tboth1:bool = bool.and(tok0,tok1)
+  tboth2:bool = bool.and(tboth1,tok2)
+  tboth3:bool = bool.and(tboth2,tok3)
+  tboth4:bool = bool.and(tboth3,tok4)
+  tboth5:bool = bool.and(tboth4,tok5)
+  tboth6:bool = bool.and(tboth5,tok6)
+  tboth7:bool = bool.and(tboth6,tok7)
+  tboth8:bool = bool.and(tboth7,tok8)
+  tboth9:bool = bool.and(tboth8,tok9)
+  branch tboth9 format(cwork,cout) invalid()
+block format(fwork:mutbuf,fout:mutbuf)
+  lp0:usize = const() {"value":160}
+  lv0:u8 = const() {"value":99}
+  _ = buffer.store(fwork,lp0,lv0)
+  lp1:usize = const() {"value":161}
+  lv1:u8 = const() {"value":112}
+  _ = buffer.store(fwork,lp1,lv1)
+  lp2:usize = const() {"value":162}
+  lv2:u8 = const() {"value":117}
+  _ = buffer.store(fwork,lp2,lv2)
+  lp3:usize = const() {"value":163}
+  lv3:u8 = const() {"value":32}
+  _ = buffer.store(fwork,lp3,lv3)
+  lp4:usize = const() {"value":164}
+  lv4:u8 = const() {"value":32}
+  _ = buffer.store(fwork,lp4,lv4)
+  lp5:usize = const() {"value":165}
+  lv5:u8 = const() {"value":0}
+  _ = buffer.store(fwork,lp5,lv5)
+  lp6:usize = const() {"value":166}
+  lv6:u8 = const() {"value":32}
+  _ = buffer.store(fwork,lp6,lv6)
+  lp7:usize = const() {"value":167}
+  lv7:u8 = const() {"value":0}
+  _ = buffer.store(fwork,lp7,lv7)
+  la:usize = const() {"value":80}
+  ls:usize = const() {"value":88}
+  request:readbuf = borrow.read_range(fwork,la,ls)
+  result:u64 = call(request,fout) {"function":"native_linux_sched_stat_tick_line_v2"}
+  _ = loan.end(request)
+  ret(result)
+block invalid()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+end
