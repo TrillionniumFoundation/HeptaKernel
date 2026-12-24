@@ -1,0 +1,82 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_vmstat_normal_threshold_v1,native_linux_vmstat_pressure_threshold_v1)
+import native_linux_fls32_v1(u64) -> (u64) effects(trap)
+fn native_linux_vmstat_normal_threshold_v1(managed:u64,cpus:u64) -> (u64) effects(trap) entry(start)
+block start(managed:u64,cpus:u64)
+  mask:u64 = const() {"value":4294967295}
+  valid:bool = compare.le(cpus,mask)
+  branch valid calc(managed,cpus) invalid()
+block calc(cm:u64,cc:u64)
+  c15:u64 = const() {"value":15}
+  c1:u64 = const() {"value":1}
+  c2:u64 = const() {"value":2}
+  c125:u64 = const() {"value":125}
+  mem:u64 = int.shr.checked(cm,c15)
+  cpu_log:u64 = call(cc) {"function":"native_linux_fls32_v1"}
+  mem_log:u64 = call(mem) {"function":"native_linux_fls32_v1"}
+  plus:u64 = int.add.wrap(mem_log,c1)
+  factor:u64 = int.mul.wrap(cpu_log,c2)
+  threshold:u64 = int.mul.wrap(factor,plus)
+  cap:bool = compare.le(threshold,c125)
+  result:u64 = select(cap,threshold,c125)
+  ret(result)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn native_linux_vmstat_pressure_threshold_v1(low:u64,min:u64,boost:u64,cpus:u64) -> (u64) effects(trap) entry(start)
+block start(low:u64,min:u64,boost:u64,cpus:u64)
+  mask:u64 = const() {"value":4294967295}
+  z:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(cpus,z)
+  fit:bool = compare.le(cpus,mask)
+  valid:bool = bool.and(nonzero,fit)
+  branch valid calc(low,min,boost,cpus) invalid()
+block calc(cl:u64,cm:u64,cb:u64,cc:u64)
+  mask2:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  c1:u64 = const() {"value":1}
+  c125:u64 = const() {"value":125}
+  lowmark:u64 = int.add.wrap(cl,cb)
+  minmark:u64 = int.add.wrap(cm,cb)
+  diff:u64 = int.sub.wrap(lowmark,minmark)
+  dist:u64 = bit.and(diff,mask2)
+  q:u64 = call(dist,cc) {"function":"div32"}
+  neg:bool = compare.ge(q,sign)
+  small:bool = compare.lt(q,c1)
+  floor:bool = bool.or(neg,small)
+  threshold:u64 = select(floor,c1,q)
+  cap:bool = compare.le(threshold,c125)
+  result:u64 = select(cap,threshold,c125)
+  ret(result)
+block invalid()
+  inv:u64 = const() {"value":18446744073709551615}
+  ret(inv)
+end
+fn div32(x:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,d:u64)
+  n:u64 = const() {"value":32}
+  z:u64 = const() {"value":0}
+  jump loop(x,d,n,z,z)
+block loop(lx:u64,ld:u64,ll:u64,lq:u64,lr:u64)
+  lz:u64 = const() {"value":0}
+  done:bool = compare.eq(ll,lz)
+  branch done finish(lq) step(lx,ld,ll,lq,lr)
+block step(sx:u64,sd:u64,sl:u64,sq:u64,sr:u64)
+  one:u64 = const() {"value":1}
+  z2:u64 = const() {"value":0}
+  idx:u64 = int.sub.wrap(sl,one)
+  shifted:u64 = int.shr.checked(sx,idx)
+  b:u64 = bit.and(shifted,one)
+  twice:u64 = int.add.wrap(sr,sr)
+  next:u64 = int.add.wrap(twice,b)
+  take:bool = compare.ge(next,sd)
+  reduced:u64 = int.sub.wrap(next,sd)
+  rem:u64 = select(take,reduced,next)
+  qb:u64 = select(take,one,z2)
+  q2:u64 = int.add.wrap(sq,sq)
+  nq:u64 = int.add.wrap(q2,qb)
+  jump loop(sx,sd,idx,nq,rem)
+block finish(fq:u64)
+  ret(fq)
+end
