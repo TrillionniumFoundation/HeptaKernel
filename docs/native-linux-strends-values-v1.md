@@ -1,0 +1,5 @@
+# Original ordinary strends suffix predicate
+
+One independently scoped supplied-value HIA export matches the pinned inline `strends` header helper. Both C strings establish their own bounds and NUL by the exact typed canonical strlen provider before a bytewise suffix comparison within the two actual views. Empty suffix, longer suffix, embedded NUL, high bytes, and 65,535-byte lengths match the independent suffix oracle. The cap-bound/unterminated adapter refusal is not original-C equivalence on invalid strings.
+
+All eight exact pinned original KUnit-shaped rows plus additional guard-boundary rows passed: 4,560 original valid / 13,680 original C O0/O2/UBSan, five adapter-only refusals, compiled wrong suffix-base mutant detected and missing provider rejected. Two real ELF objects, five exports, two typed relocations and zero linked relocations. Exact original header helper and original strlen/strcmp dependencies compiled in ordinary host C. Temporary 200,704 bytes. No stock KUnit, user pointer, production/default or complete Linux claim.

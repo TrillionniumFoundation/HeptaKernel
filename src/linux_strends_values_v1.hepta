@@ -1,0 +1,44 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strends_values_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+fn native_linux_strends_values_v1(text:readbuf,suffix:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(text:readbuf,suffix:readbuf)
+  n:u64 = call(text) {"function":"native_linux_strlen_v1"}
+  m:u64 = call(suffix) {"function":"native_linux_strlen_v1"}
+  bad:u64 = const() {"value":9223372036854775808}
+  nb:bool = compare.eq(n,bad)
+  mb:bool = compare.eq(m,bad)
+  refused:bool = bool.or(nb,mb)
+  branch refused invalid() compare_length(text,suffix,n,m)
+block compare_length(ct:readbuf,cs:readbuf,cn:u64,cm:u64)
+  smaller:bool = compare.lt(cn,cm)
+  branch smaller no() prepare(ct,cs,cn,cm)
+block prepare(pt:readbuf,ps:readbuf,pn:u64,pm:u64)
+  base:u64 = int.sub.wrap(pn,pm)
+  zero:u64 = const() {"value":0}
+  jump scan(pt,ps,base,pm,zero)
+block scan(st:readbuf,ss:readbuf,sb:u64,sm:u64,sx:u64)
+  more:bool = compare.lt(sx,sm)
+  branch more step(st,ss,sb,sm,sx) yes()
+block step(tt:readbuf,ts:readbuf,tb:u64,tm:u64,tx:u64)
+  first:u64 = int.add.wrap(tb,tx)
+  ta:usize = int.cast(first) {"mode":"wrap"}
+  sa:usize = int.cast(tx) {"mode":"wrap"}
+  l:u8 = buffer.load(tt,ta)
+  r:u8 = buffer.load(ts,sa)
+  same:bool = compare.eq(l,r)
+  branch same advance(tt,ts,tb,tm,tx) no()
+block advance(at:readbuf,as:readbuf,ab:u64,am:u64,ax:u64)
+  one_a:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ax,one_a)
+  jump scan(at,as,ab,am,next)
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block no()
+  zero_n:u64 = const() {"value":0}
+  ret(zero_n)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
