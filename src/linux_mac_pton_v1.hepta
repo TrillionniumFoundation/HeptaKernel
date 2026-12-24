@@ -1,0 +1,98 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mac_pton_v1)
+import native_linux_strnlen_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_isxdigit_v1(u64) -> (u64) effects(trap)
+import native_linux_hex_to_bin_v1(u64) -> (u64) effects(trap)
+fn native_linux_mac_pton_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  raw:usize = buffer.len(input)
+  extent:u64 = int.cast(raw) {"mode":"wrap"}
+  required:u64 = const() {"value":17}
+  short:bool = compare.lt(extent,required)
+  n:u64 = select(short,extent,required)
+  length:u64 = call(input,n) {"function":"native_linux_strnlen_v1"}
+  terminated:bool = compare.lt(length,n)
+  branch terminated rejected() extent_check(input,output,extent)
+block extent_check(e_input:readbuf,e_output:mutbuf,e_extent:u64)
+  e_required:u64 = const() {"value":17}
+  e_ok:bool = compare.ge(e_extent,e_required)
+  branch e_ok begin(e_input,e_output) invalid()
+block begin(b_input:readbuf,b_output:mutbuf)
+  b_zero:u64 = const() {"value":0}
+  jump validate(b_input,b_output,b_zero)
+block validate(v_input:readbuf,v_output:mutbuf,v_at:u64)
+  v_17:u64 = const() {"value":17}
+  v_more:bool = compare.lt(v_at,v_17)
+  branch v_more pair(v_input,v_output,v_at) output_check(v_input,v_output)
+block pair(p_input:readbuf,p_output:mutbuf,p_at:u64)
+  p_addr:usize = int.cast(p_at) {"mode":"wrap"}
+  p_raw:u8 = buffer.load(p_input,p_addr)
+  p_hi:u64 = int.cast(p_raw) {"mode":"wrap"}
+  p_ok0:u64 = call(p_hi) {"function":"native_linux_isxdigit_v1"}
+  p_one:u64 = const() {"value":1}
+  p_ok:bool = compare.eq(p_ok0,p_one)
+  branch p_ok low(p_input,p_output,p_at) rejected()
+block low(l_input:readbuf,l_output:mutbuf,l_at:u64)
+  l_one:u64 = const() {"value":1}
+  l_pos:u64 = int.add.wrap(l_at,l_one)
+  l_addr:usize = int.cast(l_pos) {"mode":"wrap"}
+  l_raw:u8 = buffer.load(l_input,l_addr)
+  l_value:u64 = int.cast(l_raw) {"mode":"wrap"}
+  l_ok0:u64 = call(l_value) {"function":"native_linux_isxdigit_v1"}
+  l_ok:bool = compare.eq(l_ok0,l_one)
+  branch l_ok separator_check(l_input,l_output,l_at) rejected()
+block separator_check(sc_input:readbuf,sc_output:mutbuf,sc_at:u64)
+  sc_last:u64 = const() {"value":15}
+  sc_islast:bool = compare.eq(sc_at,sc_last)
+  branch sc_islast output_check(sc_input,sc_output) separator(sc_input,sc_output,sc_at)
+block separator(s_input:readbuf,s_output:mutbuf,s_at:u64)
+  s_two:u64 = const() {"value":2}
+  s_three:u64 = const() {"value":3}
+  s_pos:u64 = int.add.wrap(s_at,s_two)
+  s_addr:usize = int.cast(s_pos) {"mode":"wrap"}
+  s_char:u8 = buffer.load(s_input,s_addr)
+  s_colon:u8 = const() {"value":58}
+  s_ok:bool = compare.eq(s_char,s_colon)
+  s_next:u64 = int.add.wrap(s_at,s_three)
+  branch s_ok validate(s_input,s_output,s_next) rejected()
+block output_check(oc_input:readbuf,oc_output:mutbuf)
+  oc_size:usize = buffer.len(oc_output)
+  oc_six:usize = const() {"value":6}
+  oc_zero:u64 = const() {"value":0}
+  oc_ok:bool = compare.ge(oc_size,oc_six)
+  branch oc_ok decode(oc_input,oc_output,oc_zero,oc_zero) invalid()
+block decode(d_input:readbuf,d_output:mutbuf,d_at:u64,d_index:u64)
+  d_six:u64 = const() {"value":6}
+  d_more:bool = compare.lt(d_index,d_six)
+  branch d_more decode_pair(d_input,d_output,d_at,d_index) accepted()
+block decode_pair(dp_input:readbuf,dp_output:mutbuf,dp_at:u64,dp_index:u64)
+  dp_one:u64 = const() {"value":1}
+  dp_three:u64 = const() {"value":3}
+  dp_four:u64 = const() {"value":4}
+  dp_pos2:u64 = int.add.wrap(dp_at,dp_one)
+  dp_addr1:usize = int.cast(dp_at) {"mode":"wrap"}
+  dp_addr2:usize = int.cast(dp_pos2) {"mode":"wrap"}
+  dp_char1:u8 = buffer.load(dp_input,dp_addr1)
+  dp_char2:u8 = buffer.load(dp_input,dp_addr2)
+  dp_hi_raw:u64 = int.cast(dp_char1) {"mode":"wrap"}
+  dp_lo_raw:u64 = int.cast(dp_char2) {"mode":"wrap"}
+  dp_hi:u64 = call(dp_hi_raw) {"function":"native_linux_hex_to_bin_v1"}
+  dp_lo:u64 = call(dp_lo_raw) {"function":"native_linux_hex_to_bin_v1"}
+  dp_shift:u64 = int.shl.checked(dp_hi,dp_four)
+  dp_value:u64 = bit.or(dp_shift,dp_lo)
+  dp_byte:u8 = int.cast(dp_value) {"mode":"wrap"}
+  dp_out:usize = int.cast(dp_index) {"mode":"wrap"}
+  _ = buffer.store(dp_output,dp_out,dp_byte)
+  dp_nextat:u64 = int.add.wrap(dp_at,dp_three)
+  dp_nexti:u64 = int.add.wrap(dp_index,dp_one)
+  jump decode(dp_input,dp_output,dp_nextat,dp_nexti)
+block accepted()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block rejected()
+  no:u64 = const() {"value":0}
+  ret(no)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
