@@ -39,6 +39,8 @@ ARCH = {
     'openrisc': ('or1k-elf-', 'or1k-elf', 92, 1, 'CONFIG_OPENRISC', 'or1ksim_defconfig'),
     'nios2': ('nios2-buildroot-linux-gnu-', 'nios2-buildroot-linux-gnu', 113, 1, 'CONFIG_NIOS2', '3c120_defconfig'),
     'microblaze': ('microblazeel-buildroot-linux-gnu-', 'microblazeel-buildroot-linux-gnu', 189, 1, 'CONFIG_MICROBLAZE', 'mmu_defconfig'),
+    'um': ('', 'x86_64-linux-gnu', 62, 2, 'CONFIG_UML', 'x86_64_defconfig'),
+    'hexagon': ('', 'hexagon-linux-musl', 164, 1, 'CONFIG_HEXAGON', 'comet_defconfig'),
 }
 
 def source_arch(arch: str) -> str:
@@ -71,6 +73,10 @@ def probe_run(argv: list[str], env: dict, cwd: Path, source: bytes | None = None
     if p.returncode:
         raise ValueError(f'actual target probe failed: {argv[0]}')
     return p.stdout
+
+
+def target_names(arch: str) -> tuple[str, str]:
+    return ('clang', 'ld.lld') if arch == 'hexagon' else (ARCH[arch][0]+'gcc', ARCH[arch][0]+'ld')
 
 
 def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, isa: str | None = None) -> dict:
@@ -160,6 +166,38 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, 
             raise ValueError('MicroBlaze requires 32-bit target')
         options = ['-mbig-endian' if big_endian else '-mlittle-endian']
         ldoptions = ['-EB' if big_endian else '-EL']
+    elif arch == 'um':
+        if bits not in (32,64) or big_endian:
+            raise ValueError('native x86 UML target width/endian differs')
+        expected_machine = 62 if bits == 64 else 3
+        options = [f'-m{bits}']
+        ldoptions = ['-m','elf_x86_64' if bits == 64 else 'elf_i386']
+    elif arch == 'hexagon':
+        if bits != 32 or big_endian:
+            raise ValueError('Hexagon target width/endian differs')
+        options = ['--target=hexagon-linux-musl']
+        qualification = {}
+        if isa is not None:
+            if re.fullmatch(r'[0-9]+',isa) is None:
+                raise ValueError('invalid resolved Hexagon ISA version')
+            attempt = subprocess.run(['clang',*options,'-mv'+isa,'-dM','-E','-x','c','-'],
+                                     env=env,cwd=probe_dir,input=b'',capture_output=True,timeout=30)
+            qualification.update(requested_isa_version=isa, original_cc_option_exit=attempt.returncode,
+                                 original_cc_option_stderr_sha256=fixed.digest(attempt.stderr))
+            if attempt.returncode==0:
+                options.append('-mv'+isa)
+        macros = probe_run(['clang', *options, '-dM','-E','-x','c','-'],env,probe_dir,b'')
+        found = re.search(rb'^#define __HEXAGON_ARCH__ ([0-9]+)$',macros,re.M)
+        if not found:
+            raise ValueError('Hexagon compiler did not identify its effective ISA')
+        effective = found.group(1).decode()
+        qualification.update(effective_isa_version=effective, compiler_macros_sha256=fixed.digest(macros),
+                             exact_isa_match=(effective==isa) if isa is not None else None)
+        (probe_dir/'compiler-macros.txt').write_bytes(macros)
+        if isa is not None:
+            (probe_dir/'requested-option.stderr').write_bytes(attempt.stderr)
+        if qualification['exact_isa_match'] is False and attempt.returncode==0:
+            raise ValueError('compiler accepted requested Hexagon ISA but reports another')
     elif arch == 'sh':
         if bits != 32:
             raise ValueError('SuperH requires 32-bit target')
@@ -175,10 +213,11 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, 
         options = ['-mcpu=archs' if isa == 'arcv2' else '-mcpu=arc700',
                    '-mbig-endian' if big_endian else '-mlittle-endian']
         ldoptions = ['-m', 'arclinux'] + (['-EB'] if big_endian else [])
-    argv = [prefix + 'gcc', *options, '-ffreestanding', '-fno-pic', '-x', 'c', '-c', '-', '-o', 'probe.o']
+    cc,ld=target_names(arch)
+    argv = [cc, *options, '-ffreestanding', '-fno-pic', '-x', 'c', '-c', '-', '-o', 'probe.o']
     probe_run(argv, env, probe_dir, PROBE_SOURCE)
     compiled = (probe_dir / 'probe.o').read_bytes()
-    link = [prefix + 'ld', *ldoptions, '-r', '-o', 'linked.o', 'probe.o']
+    link = [ld, *ldoptions, '-r', '-o', 'linked.o', 'probe.o']
     probe_run(link, env, probe_dir)
     linked = (probe_dir / 'linked.o').read_bytes()
     expected = (expected_machine, 2 if bits == 64 else 1, 2 if big_endian else 1, 1)
@@ -186,6 +225,7 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, 
         raise ValueError('host or wrong-target ELF cannot qualify cross Kconfig')
     return {'architecture': arch, 'dumpmachine': machine_name, 'bits': bits,
             **({'isa': isa} if arch == 'arc' else {}),
+            **({'hexagon_isa_qualification': qualification} if arch == 'hexagon' else {}),
             'endian': 'big' if big_endian else 'little', 'elf_machine': expected_machine,
             'compile_argv': argv, 'link_argv': link, 'probe_source_sha256': fixed.digest(PROBE_SOURCE),
             'compiled_sha256': fixed.digest(compiled), 'linked_sha256': fixed.digest(linked)}
@@ -193,6 +233,18 @@ def target_probe(arch: str, env: dict, root: Path, bits: int, big_endian: bool, 
 
 def cross_tools(arch: str, tool_path: str, env: dict, root: Path) -> dict:
     prefix, machine_name, _, cls, _, _ = ARCH[arch]
+    if arch == 'hexagon':
+        identities={}
+        for name in ('clang','ld.lld','llvm-ar','llvm-nm','llvm-objcopy','llvm-objdump','llvm-readelf','llvm-strip'):
+            path=shutil.which(name,path=tool_path)
+            if not path:
+                raise ValueError(f'missing real LLVM target tool: {name}')
+            identities[name]={'name':name,'sha256':fixed.digest(Path(path).resolve().read_bytes()),
+                              'version':probe_run([name,'--version'],env,root).decode().splitlines()[0]}
+        return {'target_triple': machine_name,'backend':'LLVM_HEXAGON','tools':identities,
+                'default_elf_probe':target_probe(arch,env,root,32,False)}
+    if arch == 'um' and probe_run(['uname','-m'],env,root).decode().strip()!='x86_64':
+        raise ValueError('native x86_64 UML host required')
     identities = {}
     for tool in CROSS_TOOLS:
         name = prefix + tool
@@ -292,6 +344,15 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
         raise ValueError('resolved Nios II width/endian differs')
     if arch == 'microblaze' and (bits != 32 or (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big):
         raise ValueError('resolved MicroBlaze width/endian differs')
+    if arch == 'um':
+        if big or dot.get('CONFIG_UML_X86')!='y' or (dot.get('CONFIG_X86_64')=='y')!=(bits==64) or (dot.get('CONFIG_X86_32')=='y')!=(bits==32):
+            raise ValueError('native UML x86 identity differs')
+    if arch == 'hexagon':
+        if bits!=32 or big:
+            raise ValueError('Hexagon width/endian inconsistent')
+        isa=dot.get('CONFIG_HEXAGON_ARCH_VERSION')
+        if not isinstance(isa,str) or re.fullmatch(r'[0-9]+',isa) is None:
+            raise ValueError('Hexagon ISA version missing')
     if arch == 'sh' and (bits != 32 or (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big):
         raise ValueError('resolved SuperH width/endian differs')
     if arch == 'arc':
@@ -304,7 +365,13 @@ def check_profile(dotconfig: bytes, autoconf: bytes, cmd: bytes, arch: str,
     if arch in ('powerpc', 'mips') and (dot.get('CONFIG_CPU_LITTLE_ENDIAN') == 'y') == big:
         raise ValueError('resolved endian options inconsistent')
     lines = cmd.decode('utf-8', 'strict').splitlines()
-    for key, value in [('ARCH', arch), ('CC', prefix+'gcc'), ('LD', prefix+'ld')]:
+    cc,ld=target_names(arch)
+    guards=[('ARCH',arch),('CC',cc),('LD',ld)]
+    if arch=='um':
+        guards += [('SUBARCH','x86'),('HEADER_ARCH','x86')]
+    elif arch=='hexagon':
+        guards += [('CLANG_FLAGS','--target=hexagon-linux-musl -fintegrated-as -Werror=unknown-warning-option -Werror=ignored-optimization-argument -Werror=option-ignored -Werror=unused-command-line-argument')]
+    for key, value in guards:
         if f'ifneq "$({key})" "{value}"' not in lines:
             raise ValueError(f'generated dependency file did not bind {key}')
     deps = dependencies(cmd, arch)
@@ -361,7 +428,10 @@ def observed_defconfig_merges(arch: str, stdout: bytes, source: Path, tracked: d
 def run_make(source: Path, output: Path, arch: str, target: str, env: dict,
              logs: Path, timeout: int) -> dict:
     prefix = ARCH[arch][0]
-    if arch in EARLIER_ARCHES:
+    if arch in ('um','hexagon'):
+        argv=['make','-C',str(source),f'O={output}',f'ARCH={arch}',
+              *(['LLVM=1'] if arch=='hexagon' else []),'HOSTCC=gcc','V=1',target]
+    elif arch in EARLIER_ARCHES:
         # Keep the exact already qualified ARM/RISC-V entrypoint unchanged.
         argv = ['make', '-C', str(source), f'O={output}', f'ARCH={arch}', f'CROSS_COMPILE={prefix}',
                 f'CC={prefix}gcc', 'HOSTCC=gcc', *[f'{n.upper()}={prefix}{n}' for n in CROSS_TOOLS[1:] if n != 'as'],
@@ -426,6 +496,10 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
         necessary.add(f'arch/{source_arch(arch)}/configs/{ARCH[arch][5]}')
     if not necessary <= set(rows):
         raise ValueError('selected target Kbuild source inputs not materialized: ' + ', '.join(sorted(necessary-set(rows))))
+    if arch=='um' and not {'arch/x86/Makefile.um','arch/x86/um/Kconfig','arch/um/Makefile-skas','arch/um/Makefile-os-Linux'} <= set(rows):
+        raise ValueError('native UML source bindings missing')
+    if arch=='hexagon' and 'scripts/Makefile.clang' not in rows:
+        raise ValueError('pinned LLVM target mapping missing')
     out.mkdir(parents=True)
     (out / 'home').mkdir()
     env, host_tools = fixed.build_env(tool_path, out / 'home', bison_data, python_path)
@@ -490,8 +564,9 @@ def qualify(source: Path, out: Path, arch: str, profiles: list[str], tool_path: 
     _, after = fixed.verify_source(source)
     if after['materialized_sha256'] != source_report['materialized_sha256']:
         raise ValueError('pinned source mutated during cross evaluation')
+    mismatch=(arch=='hexagon' and any(not row['actual_target_elf_probe']['hexagon_isa_qualification']['exact_isa_match'] for row in results))
     report = {'schema': 'heptakernel.linux-kconfig-evaluated-cross.v1', 'linux_commit': fixed.COMMIT,
-              'linux_root_tree': fixed.TREE, 'status': 'PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES',
+              'linux_root_tree': fixed.TREE, 'status': 'PARTIAL_EVALUATED_HEXAGON_FALLBACK_HOLD' if mismatch else 'PARTIAL_EVALUATED_BOUND_CROSS_KBUILD_PROFILES',
               'inventory_complete': False, 'full_rewrite_complete': False,
               'architecture_directory_covered': source_arch(arch), 'requested_arch': arch, 'profiles': profiles,
               'source_materialized_sha256': source_report['materialized_sha256'],
@@ -528,7 +603,7 @@ def main() -> int:
         return 1
     print(json.dumps({'status': report['status'], 'arch': a.arch, 'profiles': len(report['results']),
                       'original_tests_passed': report['upstream_testconfig']['passed']}))
-    return 0
+    return 2 if report['status']=='PARTIAL_EVALUATED_HEXAGON_FALLBACK_HOLD' else 0
 
 
 if __name__ == '__main__':

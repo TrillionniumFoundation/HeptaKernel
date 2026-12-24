@@ -66,4 +66,25 @@ class TargetISA(unittest.TestCase):
                 bad=cfg+b'CONFIG_64BIT=y\n'
                 with self.assertRaises(ValueError):cross.check_profile(bad,bad,cmd,arch,root,tracked)
 
+    def test_native_uml_guard_and_arch_width(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'um')
+            cmd+=b'ifneq "$(SUBARCH)" "x86"\nifneq "$(HEADER_ARCH)" "x86"\n'
+            for cfg,bits in [(b'CONFIG_UML=y\nCONFIG_UML_X86=y\nCONFIG_X86_64=y\nCONFIG_64BIT=y\n',64),(b'CONFIG_UML=y\nCONFIG_UML_X86=y\nCONFIG_X86_32=y\n',32)]:
+                self.assertEqual(cross.check_profile(cfg,cfg,cmd,'um',root,tracked)['resolved_bits'],bits)
+                with self.assertRaisesRegex(ValueError,'SUBARCH'):
+                    cross.check_profile(cfg,cfg,cmd.replace(b'ifneq "$(SUBARCH)" "x86"\n',b''),'um',root,tracked)
+
+    def test_hexagon_requires_real_llvm_binding_and_isa(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);tracked,cmd=self.fixture(root,'hexagon')
+            cmd=cmd.replace(b'ifneq "$(CC)" "gcc"',b'ifneq "$(CC)" "clang"').replace(b'ifneq "$(LD)" "ld"',b'ifneq "$(LD)" "ld.lld"')
+            cmd+=b'ifneq "$(CLANG_FLAGS)" "--target=hexagon-linux-musl -fintegrated-as -Werror=unknown-warning-option -Werror=ignored-optimization-argument -Werror=option-ignored -Werror=unused-command-line-argument"\n'
+            cfg=b'CONFIG_HEXAGON=y\nCONFIG_HEXAGON_ARCH_VERSION=2\n'
+            self.assertEqual(cross.check_profile(cfg,cfg,cmd,'hexagon',root,tracked)['resolved_isa'],'2')
+            with self.assertRaisesRegex(ValueError,'version missing'):
+                cross.check_profile(b'CONFIG_HEXAGON=y\n',b'CONFIG_HEXAGON=y\n',cmd,'hexagon',root,tracked)
+            with self.assertRaisesRegex(ValueError,'CC'):
+                cross.check_profile(cfg,cfg,cmd.replace(b'"clang"',b'"gcc"'),'hexagon',root,tracked)
+
 if __name__=='__main__':unittest.main()
