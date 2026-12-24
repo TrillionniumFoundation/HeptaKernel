@@ -1,0 +1,55 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_convert_num_spec_v1,native_linux_printf_narrow_number_values_v1)
+import native_linux_printf_number_values_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_printf_convert_num_spec_v1(raw_val:u64,raw_size:u64,raw_flags:u64) -> (u64) effects() entry(start)
+block start(raw_val:u64,raw_size:u64,raw_flags:u64)
+  mask32:u64 = const() {"value":4294967295}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  n:u64 = bit.and(raw_size,mask32)
+  b1:bool = compare.eq(n,one)
+  b2:bool = compare.eq(n,two)
+  b4:bool = compare.eq(n,four)
+  a:bool = bool.or(b1,b2)
+  valid:bool = bool.or(a,b4)
+  branch valid narrow(raw_val,raw_flags,b1,b2) invalid()
+block narrow(v:u64,f:u64,q1:bool,q2:bool)
+  m1:u64 = const() {"value":255}
+  m2:u64 = const() {"value":65535}
+  m4:u64 = const() {"value":4294967295}
+  h1:u64 = const() {"value":128}
+  h2:u64 = const() {"value":32768}
+  h4:u64 = const() {"value":2147483648}
+  m24:u64 = select(q2,m2,m4)
+  mask:u64 = select(q1,m1,m24)
+  h24:u64 = select(q2,h2,h4)
+  high:u64 = select(q1,h1,h24)
+  value:u64 = bit.and(v,mask)
+  sign:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  s:u64 = bit.and(f,sign)
+  sgnflag:bool = compare.ne(s,zero)
+  negative:bool = compare.ge(value,high)
+  exbit:bool = bool.and(sgnflag,negative)
+  fullmask:u64 = const() {"value":18446744073709551615}
+  extension:u64 = bit.xor(mask,fullmask)
+  enlarged:u64 = bit.or(value,extension)
+  result:u64 = select(exbit,enlarged,value)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_printf_narrow_number_values_v1(output:mutbuf,val:u64,size:u64,spec:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,val:u64,size:u64,spec:u64)
+  v:u64 = call(val,size,spec) {"function":"native_linux_printf_convert_num_spec_v1"}
+  bad:u64 = const() {"value":9223372036854775808}
+  refused:bool = compare.eq(v,bad)
+  branch refused done(v) render(output,v,spec)
+block render(ro:mutbuf,rv:u64,rs:u64)
+  result:u64 = call(ro,rv,rs) {"function":"native_linux_printf_number_values_v1"}
+  ret(result)
+block done(dr:u64)
+  ret(dr)
+end
