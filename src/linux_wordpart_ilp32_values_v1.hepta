@@ -1,0 +1,23 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_repeat_byte_ilp32_value_v1)
+import native_linux_repeat_byte_u32_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_repeat_byte_ilp32_value_v1(profile:u64,value:u64) -> (u64) effects(trap) entry(start)
+block start(profile:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  narrow:bool = compare.eq(profile,zero)
+  branch narrow narrow_value(value) check(profile,value)
+block narrow_value(nv:u64)
+  outn:u64 = call(nv) {"function":"native_linux_repeat_byte_u32_value_v1"}
+  ret(outn)
+block check(cp:u64,cv:u64)
+  one:u64 = const() {"value":1}
+  wide:bool = compare.eq(cp,one)
+  branch wide wide_value(cv) invalid()
+block wide_value(wv:u64)
+  factor:u64 = const() {"value":16843009}
+  outw:u64 = int.mul.wrap(wv,factor)
+  ret(outw)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
