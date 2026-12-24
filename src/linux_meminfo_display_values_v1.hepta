@@ -1,0 +1,32 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_meminfo_cached_value_v1,native_linux_meminfo_pages_kib_value_v1)
+fn native_linux_meminfo_cached_value_v1(file:u64,swap:u64,buffers:u64) -> (u64) effects(trap) entry(start)
+block start(file:u64,swap:u64,buffers:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  stage:u64 = int.sub.wrap(file,swap)
+  raw:u64 = int.sub.wrap(stage,buffers)
+  neg:bool = compare.ge(raw,sign)
+  result:u64 = select(neg,zero,raw)
+  ret(result)
+end
+fn native_linux_meminfo_pages_kib_value_v1(pages:u64,page_shift:u64) -> (u64) effects(trap) entry(start)
+block start(pages:u64,page_shift:u64)
+  c12:u64 = const() {"value":12}
+  c14:u64 = const() {"value":14}
+  c16:u64 = const() {"value":16}
+  p12:bool = compare.eq(page_shift,c12)
+  p14:bool = compare.eq(page_shift,c14)
+  p16:bool = compare.eq(page_shift,c16)
+  a:bool = bool.or(p12,p14)
+  valid:bool = bool.or(a,p16)
+  branch valid calc(pages,page_shift) refuse()
+block calc(cp:u64,cs:u64)
+  ten:u64 = const() {"value":10}
+  shift:u64 = int.sub.wrap(cs,ten)
+  value:u64 = int.shl.checked(cp,shift)
+  ret(value)
+block refuse()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end
