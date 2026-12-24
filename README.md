@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Linux reciprocal_scale source component
+
+The [reciprocal_scale HIA component](docs/native-linux-reciprocal-scale-v1.md)
+implements the pinned Linux unsigned scaling operation with two raw u64
+carriers normalized to their low 32 bits. Its [completed source campaign](validation/native-linux-reciprocal-scale-v1-20261223/source-r1/README.md)
+passed all 20 controls, covering 8,097 corpus rows, 64 independent literal
+answers, 25 detected numeric mutants and 32 parser refusals. The complete
+26-file source tuple remained unchanged. Native object and runtime
+qualification are the next stages for this component.
+
 ## Linux time64 supplied-value operations — 2026-12-22
 
 The [HIA time64 value component](docs/native-linux-time64-values-v1.md)
@@ -34,8 +44,8 @@ decoder streams, all 57 frozen source files, nine qualified-tool files and
 The current [coverage ledger](compatibility/coverage.json) records
 `kernel/time` as partially implemented for this supplied-value component.
 It contains **17 whole-system gates (13 in progress, four not implemented),
-422 syscall rows (41 in progress, 381 not implemented), and 347 source
-families (four in progress, 343 not implemented)**. Clock hardware,
+422 syscall rows (41 in progress, 381 not implemented), and 659 source
+families (four in progress, 655 not implemented)**. Clock hardware,
 timekeeping, timer delivery and the clock syscalls remain open. Full Linux
 acceptance remains HOLD and both completion flags remain false. Historical
 sections below retain the counts of their named source checkpoints.
@@ -1636,7 +1646,7 @@ The separate 98-object candidate includes the fixture repair but still needs
 its complete runtime matrix before promotion. The [initial selector CLI failure](validation/kernel-segments-cli-failure-20261214/README.md)
 also remains recorded at its original source.
 
-All **17 acceptance gates, 422 syscall-table rows and 347 source-family
+All **17 acceptance gates, 422 syscall-table rows and 659 source-family
 obligations** remain within the complete Linux target. These inventories
 are not completion percentages. Full Linux acceptance remains **HOLD**.
 

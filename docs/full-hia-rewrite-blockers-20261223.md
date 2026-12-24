@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux reciprocal_scale: completed source increment
+
+The [new scalar HIA component](native-linux-reciprocal-scale-v1.md) implements the pinned Linux reciprocal_scale operation with low-32 normalization of both raw carriers and an exact high-32 product result. The [actual SOURCE20 campaign](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/README.md) passed all 20 original controls with zero failures or errors, preserving the complete 26-file tuple. It adds 13 source, ABI, model, fixture and documentation files while retaining 13 existing inputs.
+
+Root independently re-read all 21 original evidence files (236,769 B / 22 pages), the 64 full-width literal observations, all 25 distinguishing numeric mutations and all 32 parser refusals. The original interpreter counters remain 18,261 calls and 18,255 returns; the six admitted refusals are four fuel checks and two intentionally invalid shifts. Three large source streams totaling 16,206,430 B retain full hashes and versions; their complete bodies and archive remain pending. The [root review](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/root-final-review.json) and [row map](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/root-row-map.json) bind the exact source and publication result.
+
+This is a source-qualified component. Native object compilation, ordinary native behavior and runtime integration are subsequent stages. Every whole-system gate, syscall and source-family status remains unchanged.
+
 ## GCD ordinary native qualification and complete original HOST archive
 
 The GCD component has completed ordinary native PREP, BUILD, HOST and SAVED replay. The actual run completed **14,880 native calls** across the two scalar width profiles, followed by **14,880 saved-observation checks** with zero new calls. The complete BUILD evidence covers 28 original files, 5,736 bytes of machine text and 672 bytes of ABI metadata. Both complete HOST streams, 5,127,439 original bytes and 44,640 records, are retained as 136,396 bytes of lossless XZ.

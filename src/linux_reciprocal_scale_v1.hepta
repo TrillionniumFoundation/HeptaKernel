@@ -1,0 +1,12 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_reciprocal_scale_v1)
+fn native_linux_reciprocal_scale_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  product:u64 = int.mul.wrap(normalized_left,normalized_right)
+  shift:u64 = const() {"value":32}
+  result:u64 = int.shr.checked(product,shift)
+  ret(result)
+end
