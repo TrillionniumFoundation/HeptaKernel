@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Shared SOURCE232: all fourteen original streams archived
+
+The [complete original-data archive](../validation/native-linux-kstrtoull-shared-integration-20261223/source-r1/raw-xz-r1/README.md) now preserves every SOURCE232 JSONL body: 1,164,899,434 bytes and 1,765,681 lines, stored as 21,293,140 lossless XZ bytes in 52 binary parts. All 353 original read pages, fourteen completion records, complete original archive process records and full decompression comparisons are retained. Root independently reconstructed every compressed byte and verified all complete part and archive identities against the original producer report.
+
+No SOURCE232 raw-content file remains pending. This closes data retention for that existing 232-control result; it adds no source tests, VM runs, native calls or Linux acceptance. The original 387 source identities and all whole-gate, syscall and source-family statuses remain unchanged. The separate launcher14 and Boolean SOURCE17 raw cohorts retain their own pending statuses.
+
+A collector reset lost the last nine historical nested Git-create response bodies and interrupted an older completion create with an UNKNOWN outcome. Those gaps remain explicit. A separate immutable candidate tree confirms all nine existing blobs' types, modes, identities and sizes; all original pages and exact bytes are retained. No unknown create was blindly repeated, no binary UTF-8 readback is claimed, and the producer was not rerun.
+
 ## Boolean prefix native adapter: R3 SOURCE17 completed
 
 The [R3 source result](../validation/native-linux-kstrtobool-native-adapter-20261223/source-r3/README.md) records 17 passing controls, all 33 frozen physical inputs, 32 functional read paths and four loaded modules. Its complete original report, 13 durable process records, before/after identities, issued requests and inner logs are retained. The root independently checked all 17 method outcomes and every measured source identity before publication.

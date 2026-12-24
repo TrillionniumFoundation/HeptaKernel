@@ -1,0 +1,154 @@
+{
+  "additive_manifest_verification": "def verify_original_inputs():\n    \"\"\"Bind only existing reports, manifest and fourteen raw-file identities.\"\"\"\n    require(len(PINS) == 14 and sum(pin[\"bytes\"] for pin in PINS) == 1164899434,\n            \"exact fourteen-file original byte inventory\")\n    require(len({pin[\"name\"] for pin in PINS}) == len(PINS)\n            and all(Path(pin[\"name\"]).name == pin[\"name\"] for pin in PINS),\n            \"unique direct original file names\")\n    documents = {}\n    evidence = []\n    for pin in EVIDENCE_PINS:\n        path = Path(pin[\"path\"])\n        before = info(path)\n        require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),\n                \"original evidence metadata mismatch\")\n        raw = path.read_bytes()\n        require(len(raw) == pin[\"bytes\"]\n                and hashlib.sha256(raw).hexdigest() == pin[\"sha256\"]\n                and hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n                == pin[\"git_blob\"], \"complete original evidence bytes mismatch\")\n        require(info(path) == before, \"original evidence changed during read\")\n        documents[pin[\"key\"]] = json.loads(raw)\n        evidence.append({\"original_identity\": pin, \"before\": before, \"after\": info(path)})\n    outer, inner, manifest = (documents[key] for key in (\"outer\", \"inner\", \"manifest\"))\n    require(outer[\"status\"] == inner[\"status\"] == \"PASS\"\n            and outer[\"tests\"][\"ran\"] == inner[\"tests\"] == 232\n            and outer[\"tests\"][\"errors\"] == outer[\"tests\"][\"failures\"] == 0\n            and inner[\"errors\"] == inner[\"failures\"] == 0,\n            \"original completed SOURCE232 reports\")\n    require(len(manifest[\"source_inputs\"]) == 387\n            and manifest[\"source_inputs\"] == outer[\"source_inputs_before\"]\n            == outer[\"source_inputs_after\"] == inner[\"source_inputs\"]\n            and outer[\"source_inputs_unchanged\"] is True,\n            \"complete original387 source manifest equality\")\n    require(all(value == 0 for value in outer[\"new_execution\"].values()),\n            \"original source-only execution scope\")\n    expected = {\"controls/\" + pin[\"name\"]:\n                {key: pin[key] for key in (\"bytes\", \"sha256\", \"git_blob\", \"mode\")}\n                for pin in PINS}\n    actual = {path: row for path, row in outer[\"output_files\"].items()\n              if path.endswith(\".jsonl\")}\n    require(actual == expected, \"all original JSONL identities equal report inventory\")\n    return evidence\n\n\n",
+  "candidate": {
+    "bytes": 15251,
+    "git_blob": "4b5b2708a443f128e08df626d379cddee0b0a431",
+    "mode": 420,
+    "sha256": "0bddbaebef70d4006059c6a2807d7f80349c49faf9cb9ab7dc1a3a9be62a39bc"
+  },
+  "changes_scope": "Fixed new base,14 exact original files,3 report/manifest bindings and all-input pre/post validation. Compression/decompression loop, chunk read size1MiB, XZ/CRC64/preset6 and four complete guard/hash helpers unchanged.",
+  "coordinates": "Sequential forward character positions in complete ASCII source; undo in reverse order. Whole source equality and full hashes are mandatory.",
+  "edits": [
+    {
+      "label": "fixed cohort BASE",
+      "new": "linux-kstrtoull-shared23-source-r1",
+      "occurrence": 1,
+      "old": "linux-kstrto32-v1-source-r2",
+      "position": 162
+    },
+    {
+      "label": "exact14 raw pins plus3 evidence pins",
+      "new": "PINS = [\n    {\n        \"name\": \"clockevent-synthetic-observations.jsonl\",\n        \"bytes\": 39808496,\n        \"sha256\": \"c0aa2472c1d76b0f5e67bbd8d2d984cfee02f74f3c1f5162606a8f758a278910\",\n        \"git_blob\": \"8698ba92442ae3fc31df191aa990945089062650\",\n        \"mode\": 384,\n        \"version\": \"2050:10131826:39808496:1798084991769690646:1798084991769690646\"\n    },\n    {\n        \"name\": \"clocksource_delta-model-observer.jsonl\",\n        \"bytes\": 10770848,\n        \"sha256\": \"2e1525bce55a453524d6fc9000e6ff0dfb260034c08649b1dacd4eec44a7e28e\",\n        \"git_blob\": \"3a4ee1728249850b8fefaa0f056d5b49a915ed96\",\n        \"mode\": 384,\n        \"version\": \"2050:10131816:10770848:1798084958878861348:1798084958878861348\"\n    },\n    {\n        \"name\": \"cyc2ns-synthetic-observations.jsonl\",\n        \"bytes\": 24883344,\n        \"sha256\": \"7c79de08203bc2aca9506368db4575fb286f0341ef16bcd5062166758bf47f06\",\n        \"git_blob\": \"e74104a2aa56a4c85bc099de1632b9428e739d4d\",\n        \"mode\": 384,\n        \"version\": \"2050:10131818:24883344:1798084966012607038:1798084966012607038\"\n    },\n    {\n        \"name\": \"jiffies-clock-synthetic-observations.jsonl\",\n        \"bytes\": 288888056,\n        \"sha256\": \"1fa863601bbdc4bf9aca0f5720d4e4ea50896b432d25d09f8c15eefc00f32ac9\",\n        \"git_blob\": \"21587ac359131601962f83733e35d4713f280d91\",\n        \"mode\": 384,\n        \"version\": \"2050:10131103:288888056:1798085149356138946:1798085149356138946\"\n    },\n    {\n        \"name\": \"jiffies-word-units-synthetic-observations.jsonl\",\n        \"bytes\": 208751736,\n        \"sha256\": \"275b29cc70c788b567bf46d8b12a5530569ed8ab7281344f6aa6af8034e2d15c\",\n        \"git_blob\": \"8aa48f480635ae55c08c5480d48d1b7cbe61e7a2\",\n        \"mode\": 384,\n        \"version\": \"2050:10131829:208751736:1798085060498258460:1798085060498258460\"\n    },\n    {\n        \"name\": \"jiffies64-units-synthetic-observations.jsonl\",\n        \"bytes\": 140608808,\n        \"sha256\": \"37164e3babf975adea4d8dbe2d2ac8a8b56822bab5566b3d0600036e954f62a3\",\n        \"git_blob\": \"a3e6ca510a9efac67a65e54db05556a819d8c174\",\n        \"mode\": 384,\n        \"version\": \"2050:10131828:140608808:1798085027811412917:1798085027811412917\"\n    },\n    {\n        \"name\": \"kstrtoull-synthetic-observations.jsonl\",\n        \"bytes\": 63075176,\n        \"sha256\": \"34788a6cb377a21d777f52ba49d28d90f2c3610acd465e5a4920c7cc9819ab68\",\n        \"git_blob\": \"d96b71bc272d414d7a86f60b864f3febe0a59e33\",\n        \"mode\": 384,\n        \"version\": \"2050:10131879:63075176:1798085166903525886:1798085166903525886\"\n    },\n    {\n        \"name\": \"ktime_add_safe-model-observer.jsonl\",\n        \"bytes\": 6404228,\n        \"sha256\": \"5d211ef5415bcd0adf4dcec275c89c6ad81fb4c7d807487c092f8c44b7d05355\",\n        \"git_blob\": \"f8a61b1577ed96bbaf810fdf582b52ca05c4f820\",\n        \"mode\": 384,\n        \"version\": \"2050:10131809:6404228:1798084937968608078:1798084937968608078\"\n    },\n    {\n        \"name\": \"ktime_delta-model-observer.jsonl\",\n        \"bytes\": 1740670,\n        \"sha256\": \"ab294cb9ce7521dcc4d423766992ab31ec24eb7b1fc553d67ea6bc7e955f1799\",\n        \"git_blob\": \"2c1f6668495276bd1ebc0b87a70f5ff89b1632c5\",\n        \"mode\": 384,\n        \"version\": \"2050:10131812:1740670:1798084938714581405:1798084938714581405\"\n    },\n    {\n        \"name\": \"ktime_set-model-observer.jsonl\",\n        \"bytes\": 4028456,\n        \"sha256\": \"be519a3f1e8e60afa7c84161cd2323a4191a34133757c6021df76c11696c0dda\",\n        \"git_blob\": \"06f8d7d42a1373f481c6c985fe78d5b92901b3af\",\n        \"mode\": 384,\n        \"version\": \"2050:10131814:4028456:1798084953635048427:1798084953635048427\"\n    },\n    {\n        \"name\": \"limits-synthetic-observations.jsonl\",\n        \"bytes\": 26125688,\n        \"sha256\": \"ab226225a9725f673cc954ab88cc7ff3a87ddb598d272faa4c2f51245263080e\",\n        \"git_blob\": \"9be6ae605610b1d98297c9a9402239f3978af947\",\n        \"mode\": 384,\n        \"version\": \"2050:10131820:26125688:1798084981192066640:1798084981192066640\"\n    },\n    {\n        \"name\": \"mult-shift-synthetic-observations.jsonl\",\n        \"bytes\": 10804144,\n        \"sha256\": \"066479eae319f3f6dbde5f5b5c1907142a74b1ae33bd5f18de1009fc51bc437d\",\n        \"git_blob\": \"04529be6ae10caebcc9cfe37ee02a5ed91ba833d\",\n        \"mode\": 384,\n        \"version\": \"2050:10131819:10804144:1798084972937360390:1798084972937360390\"\n    },\n    {\n        \"name\": \"nsecs-jiffies-synthetic-observations.jsonl\",\n        \"bytes\": 71896632,\n        \"sha256\": \"5981c42574edc896322f21fc1121feb38c73a671297f82cfa3bbeb9f5a927a26\",\n        \"git_blob\": \"c831b2a81b26db512209dafb1bebe41b6535ae22\",\n        \"mode\": 384,\n        \"version\": \"2050:10131827:71896632:1798085004547237070:1798085004547237070\"\n    },\n    {\n        \"name\": \"units-to-jiffies-synthetic-observations.jsonl\",\n        \"bytes\": 267113152,\n        \"sha256\": \"41aba94f2718f04da48c8b4fe931e939ee90652aec7281c24a6b8916992e5e01\",\n        \"git_blob\": \"d1fe736c71da9762fd4b31c5b7a07cf018658850\",\n        \"mode\": 384,\n        \"version\": \"2050:10131102:267113152:1798085102965764293:1798085102965764293\"\n    }\n]\n\nEVIDENCE_PINS = [\n    {\n        \"key\": \"outer\",\n        \"path\": \"/home/qian-qi/.heptakernel-active-6caa/linux-kstrtoull-shared23-source-r1/source-controls-r1/report.json\",\n        \"bytes\": 401723,\n        \"sha256\": \"1cb43ab66ce589d3c914cab0aa2c5c3d354948457dadffa7ac303a0e4f605582\",\n        \"git_blob\": \"dd9db07b6c87faf3ff56415b49c8403670448a9a\",\n        \"mode\": 420,\n        \"version\": \"2050:10131219:401723:1798085197925079092:1798085197925079092\"\n    },\n    {\n        \"key\": \"inner\",\n        \"path\": \"/home/qian-qi/.heptakernel-active-6caa/linux-kstrtoull-shared23-source-r1/source-controls-r1/controls/report.json\",\n        \"bytes\": 246150,\n        \"sha256\": \"bd6365cfbd5e353a364cc25a6628d83f40b1b417fe3f5ef447d781a529377961\",\n        \"git_blob\": \"5820483b0dbd20bf6f03558eb775f536ae4e1e17\",\n        \"mode\": 384,\n        \"version\": \"2050:10131882:246150:1798085175451287459:1798085175451287459\"\n    },\n    {\n        \"key\": \"manifest\",\n        \"path\": \"/home/qian-qi/.heptakernel-active-6caa/linux-kstrtoull-shared23-source-r1/source-controls-r1/exact-input-manifest.json\",\n        \"bytes\": 101810,\n        \"sha256\": \"fc98d0ff241611557f9a798a214005888061bb30a55a00875c16f30c09c2532f\",\n        \"git_blob\": \"9b9fd2f5af9fe1d116afc9027ff8b0d10e5518cd\",\n        \"mode\": 384,\n        \"version\": \"2050:10131217:101810:1798084928076518717:1798084928076518717\"\n    }\n]",
+      "occurrence": 1,
+      "old": "PINS = [\n    {\"name\": \"corpus.jsonl\", \"bytes\": 65738185,\n     \"sha256\": \"5a443bcf3ac5c289fc6ec2eb6e9922fde1eb3e3b6f5dc6a5f7af3fe8869f24cf\",\n     \"mode\": 384,\n     \"version\": \"2050:9989890:65738185:1798080767837751473:1798080767837751473\"},\n    {\"name\": \"goldens.jsonl\", \"bytes\": 2474328,\n     \"sha256\": \"ac34224f8fb71a2f5cc0a6389c605b1df1174666e2a46c1db8dbb8e035a6274c\",\n     \"mode\": 384,\n     \"version\": \"2050:9989894:2474328:1798080768274737766:1798080768274737766\"},\n    {\"name\": \"properties.jsonl\", \"bytes\": 32209507,\n     \"sha256\": \"79c155b4147d3d088322e8a232c1d273731bf7f3c097bdcbc962e67cfe58c7a2\",\n     \"mode\": 384,\n     \"version\": \"2050:9989896:32209507:1798080768826720451:1798080768826720451\"},\n]",
+      "position": 232
+    },
+    {
+      "label": "insert exact original manifest validator",
+      "new": "def verify_original_inputs():\n    \"\"\"Bind only existing reports, manifest and fourteen raw-file identities.\"\"\"\n    require(len(PINS) == 14 and sum(pin[\"bytes\"] for pin in PINS) == 1164899434,\n            \"exact fourteen-file original byte inventory\")\n    require(len({pin[\"name\"] for pin in PINS}) == len(PINS)\n            and all(Path(pin[\"name\"]).name == pin[\"name\"] for pin in PINS),\n            \"unique direct original file names\")\n    documents = {}\n    evidence = []\n    for pin in EVIDENCE_PINS:\n        path = Path(pin[\"path\"])\n        before = info(path)\n        require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),\n                \"original evidence metadata mismatch\")\n        raw = path.read_bytes()\n        require(len(raw) == pin[\"bytes\"]\n                and hashlib.sha256(raw).hexdigest() == pin[\"sha256\"]\n                and hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n                == pin[\"git_blob\"], \"complete original evidence bytes mismatch\")\n        require(info(path) == before, \"original evidence changed during read\")\n        documents[pin[\"key\"]] = json.loads(raw)\n        evidence.append({\"original_identity\": pin, \"before\": before, \"after\": info(path)})\n    outer, inner, manifest = (documents[key] for key in (\"outer\", \"inner\", \"manifest\"))\n    require(outer[\"status\"] == inner[\"status\"] == \"PASS\"\n            and outer[\"tests\"][\"ran\"] == inner[\"tests\"] == 232\n            and outer[\"tests\"][\"errors\"] == outer[\"tests\"][\"failures\"] == 0\n            and inner[\"errors\"] == inner[\"failures\"] == 0,\n            \"original completed SOURCE232 reports\")\n    require(len(manifest[\"source_inputs\"]) == 387\n            and manifest[\"source_inputs\"] == outer[\"source_inputs_before\"]\n            == outer[\"source_inputs_after\"] == inner[\"source_inputs\"]\n            and outer[\"source_inputs_unchanged\"] is True,\n            \"complete original387 source manifest equality\")\n    require(all(value == 0 for value in outer[\"new_execution\"].values()),\n            \"original source-only execution scope\")\n    expected = {\"controls/\" + pin[\"name\"]:\n                {key: pin[key] for key in (\"bytes\", \"sha256\", \"git_blob\", \"mode\")}\n                for pin in PINS}\n    actual = {path: row for path, row in outer[\"output_files\"].items()\n              if path.endswith(\".jsonl\")}\n    require(actual == expected, \"all original JSONL identities equal report inventory\")\n    return evidence\n\n\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,",
+      "occurrence": 1,
+      "old": "require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,",
+      "position": 8336
+    },
+    {
+      "label": "preflight all pinned originals before fresh output",
+      "new": "sys.addaudithook(no_execution)\nevidence_before = verify_original_inputs()\ninput_before = {pin[\"name\"]: info(BASE / \"source-controls-r1\" / \"controls\" / pin[\"name\"])\n                for pin in PINS}\nrequire(all(all(input_before[pin[\"name\"]][key] == pin[key]\n                for key in (\"bytes\", \"mode\", \"version\")) for pin in PINS),\n        \"all14 original metadata admitted before archive creation\")\nOUT.mkdir(mode=0o700)",
+      "occurrence": 1,
+      "old": "sys.addaudithook(no_execution)\nOUT.mkdir(mode=0o700)",
+      "position": 11056
+    },
+    {
+      "label": "exact source directory",
+      "new": "source = BASE / \"source-controls-r1\" / \"controls\" / pin[\"name\"]",
+      "occurrence": 1,
+      "old": "source = BASE / \"source-controls-r2\" / \"suite\" / pin[\"name\"]",
+      "position": 11538
+    },
+    {
+      "label": "whole-cohort before matches each streaming input",
+      "new": "before = info(source)\n    require(before == input_before[pin[\"name\"]], \"original changed after full preflight\")\n    require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),",
+      "occurrence": 1,
+      "old": "before = info(source)\n    require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),",
+      "position": 11606
+    },
+    {
+      "label": "all original metadata and reports final readback before PASS",
+      "new": "evidence_after = verify_original_inputs()\nrequire(evidence_after == evidence_before, \"original reports or manifest changed\")\ninput_after = {pin[\"name\"]: info(BASE / \"source-controls-r1\" / \"controls\" / pin[\"name\"])\n               for pin in PINS}\nrequire(input_after == input_before, \"one of14 originals changed before final archive report\")\nreport = {\"schema\": \"heptakernel.kstrtoull-shared23-source232-original-jsonl-lossless-xz-archive.v1\",",
+      "occurrence": 1,
+      "old": "report = {\"schema\": \"heptakernel.kstrto32-source-original-jsonl-lossless-xz-archive.v1\",",
+      "position": 13311
+    },
+    {
+      "label": "source report SHA binding",
+      "new": "\"original_source_report_sha256\": \"1cb43ab66ce589d3c914cab0aa2c5c3d354948457dadffa7ac303a0e4f605582\",\n          \"original_source_job\": \"1a2a6369ee0-d253-17f50\",\n          \"original_evidence_before\": evidence_before, \"original_evidence_after\": evidence_after,\n          \"all14_input_metadata_before\": input_before, \"all14_input_metadata_after\": input_after,\n          \"original_file_count\": 14, \"all_original387_source_bindings_equal\": True,",
+      "occurrence": 1,
+      "old": "\"original_source_report_sha256\": \"316f06e2669b172a6cb99888498cfdea7492ebd8f8cbcc278dbeadc6b5348705\",",
+      "position": 13853
+    }
+  ],
+  "parent": {
+    "actual_git": "5a497bc7943d549e12228ac95fbd8f02522436c4",
+    "actual_parent_execution_packet": "56415ae21c2287a2806946bba5ed926feeac215c",
+    "actual_parent_exit": 0,
+    "actual_parent_job": "1a2a610d484-d253-17b1e",
+    "bytes": 6014,
+    "git_blob": "5a497bc7943d549e12228ac95fbd8f02522436c4",
+    "mode": 420,
+    "sha256": "2bb210c8037eed756bf84ac1e4c2bde2d7341df001bc1a98d5c2d359d1a262a1"
+  },
+  "project_or_machine_execution": 0,
+  "schema": "heptakernel.shared23-source232-raw-xz-complete-parent-inverse.v1",
+  "status": "CANDIDATE_NOT_EXECUTED",
+  "unchanged_helpers": [
+    {
+      "candidate": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "complete_text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "name": "require",
+      "parent": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 789,
+        "git_blob": "4b5ff6fae72f97fd1fdeae462b26d5933dc04d68",
+        "mode": 420,
+        "sha256": "103a40d5749a0e0637ea85426a0eab5222e6d6c7ec8f85f9ecd90f48408ef32e"
+      },
+      "complete_text": "def no_execution(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"archive-only rejects \" + event)\n    if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\",\n                 \"os.link\", \"os.symlink\", \"os.truncate\"):\n        values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n        for value in values:\n            if isinstance(value, (str, bytes, os.PathLike)):\n                path = Path(os.fsdecode(value)).resolve()\n                require(path == OUT or OUT in path.parents, \"mutation outside fresh archive\")\n",
+      "name": "no_execution",
+      "parent": {
+        "bytes": 789,
+        "git_blob": "4b5ff6fae72f97fd1fdeae462b26d5933dc04d68",
+        "mode": 420,
+        "sha256": "103a40d5749a0e0637ea85426a0eab5222e6d6c7ec8f85f9ecd90f48408ef32e"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 412,
+        "git_blob": "cd0a826d7959c6161240ee6fd6ac1b825a6d0087",
+        "mode": 420,
+        "sha256": "f8dc2ddd5fdb701c213419e26843810aee2068f4ff698e861d021a9a9c081228"
+      },
+      "complete_text": "def info(path):\n    st = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and stat.S_ISREG(st.st_mode)\n            and st.st_nlink == 1, \"single-link canonical regular file\")\n    return {\"bytes\": st.st_size, \"mode\": stat.S_IMODE(st.st_mode),\n            \"version\": \":\".join(str(v) for v in\n                               (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))}\n",
+      "name": "info",
+      "parent": {
+        "bytes": 412,
+        "git_blob": "cd0a826d7959c6161240ee6fd6ac1b825a6d0087",
+        "mode": 420,
+        "sha256": "f8dc2ddd5fdb701c213419e26843810aee2068f4ff698e861d021a9a9c081228"
+      },
+      "whole_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 497,
+        "git_blob": "5b17139bc693a66223f00d2951163a3cf21f159c",
+        "mode": 420,
+        "sha256": "c2a3918dfb0c59c302f937094e10af36e1604cb5cf1826d890c7cbc7d6fd13dc"
+      },
+      "complete_text": "def digest_stream(stream, sink=None):\n    digest = hashlib.sha256()\n    size = rows = 0\n    last = b\"\"\n    while True:\n        part = stream.read(1024 * 1024)\n        if not part:\n            break\n        digest.update(part)\n        size += len(part)\n        rows += part.count(b\"\\n\")\n        last = part[-1:]\n        if sink is not None:\n            sink.write(part)\n    return {\"bytes\": size, \"sha256\": digest.hexdigest(),\n            \"newline_count\": rows, \"ends_with_newline\": last == b\"\\n\"}\n",
+      "name": "digest_stream",
+      "parent": {
+        "bytes": 497,
+        "git_blob": "5b17139bc693a66223f00d2951163a3cf21f159c",
+        "mode": 420,
+        "sha256": "c2a3918dfb0c59c302f937094e10af36e1604cb5cf1826d890c7cbc7d6fd13dc"
+      },
+      "whole_equal": true
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}
