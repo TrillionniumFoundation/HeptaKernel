@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_widen_string_values_v1)
+import native_linux_memmove_v1(mutbuf,u64,u64,u64) -> (u64) effects(read,write,trap)
+fn native_linux_printf_widen_string_values_v1(output:mutbuf,start:u64,n:u64,spec:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,start:u64,n:u64,spec:u64)
+  cap:u64 = const() {"value":65536}
+  negcap:u64 = const() {"value":4294901760}
+  shift:u64 = const() {"value":32}
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  width:u64 = int.shr.checked(spec,shift)
+  posok:bool = compare.le(width,cap)
+  negok:bool = compare.ge(width,negcap)
+  widthok:bool = bool.or(posok,negok)
+  field:u64 = select(posok,width,zero)
+  left0:u64 = bit.and(spec,two)
+  left:bool = compare.ne(left0,zero)
+  ext0:usize = buffer.len(output)
+  ext:u64 = int.cast(ext0) {"mode":"wrap"}
+  extok:bool = compare.le(ext,cap)
+  startok:bool = compare.le(start,cap)
+  nok:bool = compare.le(n,cap)
+  t0:bool = bool.and(extok,widthok)
+  t1:bool = bool.and(startok,nok)
+  ok:bool = bool.and(t0,t1)
+  branch ok layout(output,start,n,field,left,ext) invalid()
+block layout(l_out:mutbuf,l_start:u64,l_n:u64,l_field:u64,l_left:bool,l_ext:u64)
+  l_cap:u64 = const() {"value":65536}
+  l_padneeded:bool = compare.gt(l_field,l_n)
+  l_length:u64 = select(l_padneeded,l_field,l_n)
+  l_total:u64 = int.add.wrap(l_start,l_length)
+  l_totalok:bool = compare.le(l_total,l_cap)
+  l_current:u64 = int.add.wrap(l_start,l_n)
+  l_spaces:u64 = int.sub.wrap(l_length,l_n)
+  branch l_totalok dispatch(l_out,l_start,l_n,l_left,l_ext,l_current,l_spaces,l_total) invalid()
+block dispatch(d_out:mutbuf,d_start:u64,d_n:u64,d_left:bool,d_ext:u64,d_current:u64,d_spaces:u64,d_total:u64)
+  d_zero:u64 = const() {"value":0}
+  d_need:bool = compare.ne(d_spaces,d_zero)
+  branch d_need choose(d_out,d_start,d_n,d_left,d_ext,d_current,d_spaces,d_total) done(d_total)
+block choose(c_out:mutbuf,c_start:u64,c_n:u64,c_left:bool,c_ext:u64,c_current:u64,c_spaces:u64,c_total:u64)
+  branch c_left left(c_out,c_current,c_ext,c_spaces,c_total) right(c_out,c_start,c_n,c_ext,c_spaces,c_total)
+block left(le_out:mutbuf,le_current:u64,le_ext:u64,le_spaces:u64,le_total:u64)
+  le_room:bool = compare.lt(le_current,le_ext)
+  le_avail:u64 = int.sub.wrap(le_ext,le_current)
+  le_fits:bool = compare.le(le_spaces,le_avail)
+  le_count:u64 = select(le_fits,le_spaces,le_avail)
+  branch le_room fill(le_out,le_current,le_count,le_total) done(le_total)
+block right(ri_out:mutbuf,ri_start:u64,ri_n:u64,ri_ext:u64,ri_spaces:u64,ri_total:u64)
+  ri_room:bool = compare.lt(ri_start,ri_ext)
+  branch ri_room fit(ri_out,ri_start,ri_n,ri_ext,ri_spaces,ri_total) done(ri_total)
+block fit(f_out:mutbuf,f_start:u64,f_n:u64,f_ext:u64,f_spaces:u64,f_total:u64)
+  f_avail:u64 = int.sub.wrap(f_ext,f_start)
+  f_all:bool = compare.le(f_avail,f_spaces)
+  f_remaining:u64 = int.sub.wrap(f_avail,f_spaces)
+  f_room:bool = compare.le(f_n,f_remaining)
+  f_count:u64 = select(f_room,f_n,f_remaining)
+  branch f_all fill(f_out,f_start,f_avail,f_total) shift(f_out,f_start,f_count,f_spaces,f_total)
+block shift(sh_out:mutbuf,sh_start:u64,sh_count:u64,sh_spaces:u64,sh_total:u64)
+  sh_zero:u64 = const() {"value":0}
+  sh_need:bool = compare.ne(sh_count,sh_zero)
+  branch sh_need move(sh_out,sh_start,sh_count,sh_spaces,sh_total) fill(sh_out,sh_start,sh_spaces,sh_total)
+block move(m_out:mutbuf,m_start:u64,m_count:u64,m_spaces:u64,m_total:u64)
+  m_dest:u64 = int.add.wrap(m_start,m_spaces)
+  m_rc:u64 = call(m_out,m_dest,m_start,m_count) {"function":"native_linux_memmove_v1"}
+  m_ok:bool = compare.eq(m_rc,m_dest)
+  branch m_ok fill(m_out,m_start,m_spaces,m_total) invalid()
+block fill(fi_out:mutbuf,fi_at:u64,fi_count:u64,fi_total:u64)
+  fi_zero:u64 = const() {"value":0}
+  fi_more:bool = compare.ne(fi_count,fi_zero)
+  branch fi_more byte(fi_out,fi_at,fi_count,fi_total) done(fi_total)
+block byte(b_out:mutbuf,b_at:u64,b_count:u64,b_total:u64)
+  b_ascii:u8 = const() {"value":32}
+  b_addr:usize = int.cast(b_at) {"mode":"wrap"}
+  _ = buffer.store(b_out,b_addr,b_ascii)
+  b_one:u64 = const() {"value":1}
+  b_next:u64 = int.add.wrap(b_at,b_one)
+  b_rem:u64 = int.sub.wrap(b_count,b_one)
+  jump fill(b_out,b_next,b_rem,b_total)
+block done(end:u64)
+  ret(end)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
