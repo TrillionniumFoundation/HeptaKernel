@@ -1,0 +1,218 @@
+{
+  "current_identity": {
+    "bytes": 23656,
+    "git_blob_sha": "1c195aebeac06fa3abeb2ca4571e483217097db0",
+    "sha256": "dd4a8299bf390776b69f0e535a4861cf7661215397423d9855987ae1297c2510"
+  },
+  "current_path": "review/prepare.py",
+  "edits": [
+    {
+      "count": 1,
+      "label": "exact32 original rows",
+      "new": "    require(len(expected_original) == len(payload[\"original_files\"]) == 32, \"exact32 unique original rows\")",
+      "old": "    require(len(expected_original) == len(payload[\"original_files\"]), \"unique original rows\")",
+      "position": 5449
+    },
+    {
+      "count": 1,
+      "label": "no core metadata replacement",
+      "new": "    require(not replacements, \"all32 core files are unchanged; no replacement is admitted\")",
+      "old": "    require(set(replacements) == {\n        \"compatibility/native-linux-kstrtoll-v1-linux-source-lock.json\",\n        \"tools/author_linux_kstrtoll_v1.py\"}, \"only the two explicit discovery replacements\")",
+      "position": 5759
+    },
+    {
+      "count": 1,
+      "label": "fixed new and review inventories",
+      "new": "    require(len({row[\"path\"] for row in payload[\"new_files\"]}) == len(payload[\"new_files\"]) == 13,\n            \"exact13 unique new source rows\")\n    require(len({row[\"path\"] for row in payload[\"review_files\"]}) == len(payload[\"review_files\"]) == 7,\n            \"exact7 unique review rows\")",
+      "old": "    require(len({row[\"path\"] for row in payload[\"new_files\"]}) == len(payload[\"new_files\"]),\n            \"unique new source rows\")\n    require(len({row[\"path\"] for row in payload[\"review_files\"]}) == len(payload[\"review_files\"]),\n            \"unique review rows\")",
+      "position": 5988
+    },
+    {
+      "count": 1,
+      "label": "45 exact physical files and no replaced source",
+      "new": "    require(len(staged) == 45 and set(staged) == set(before) | {row[\"path\"] for row in new_rows},\n            \"exact45 staged tree\")\n    require(all(staged[p] == pin for p, pin in before.items()),\n            \"all32 original bytes and modes retained\")\n    require(not replacements, \"zero fresh-target replacements\")",
+      "old": "    require(set(staged) == set(before) | {row[\"path\"] for row in new_rows}, \"exact staged tree\")\n    require(all(staged[p] == pin for p, pin in before.items() if p not in replacements),\n            \"all unmodified original bytes and modes retained\")\n    require(all(staged[p] == {key: row[key] for key in FIELDS}\n                for p, row in replacements.items()), \"exact two fresh-target replacements\")",
+      "position": 8250
+    },
+    {
+      "count": 1,
+      "label": "two-entry control path",
+      "new": "    test_path = \"tests/test_linux_kstrto32_native_cases.py\"",
+      "old": "    test_path = \"tests/test_linux_kstrtoll_native_cases.py\"",
+      "position": 9713
+    },
+    {
+      "count": 1,
+      "label": "exact four data modules",
+      "new": "    require(set(modules) == {\"test_linux_kstrto32_native_cases\",\n            \"linux_kstrto32_native_cases\",\n            \"linux_kstrto32_v1_cases\",\n            \"linux_kstrto32_v1_reference\"}, \"exact four functional modules\")\n    require(len(trees) == 7, \"exact seven source ASTs; only four functional modules\")",
+      "old": "    require(set(modules) == {\"test_linux_kstrtoll_native_cases\",\n            \"linux_kstrtoll_native_cases\",\n            \"linux_kstrtoll_v1_cases\",\n            \"linux_kstrtoll_v1_reference\"}, \"exact four functional modules\")",
+      "position": 10022
+    },
+    {
+      "count": 1,
+      "label": "22 controls and23 author inputs",
+      "new": "    require(len(methods) == len(set(methods)) == 22, \"twenty-two distinct adapter data/ABI controls\")\n    frozen = literal(trees[test_path], \"FROZEN_INPUTS\")\n    author_path = \"tools/author_linux_kstrto32_v1.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    require(len(frozen) == len({row[\"path\"] for row in frozen}) == 18, \"eighteen unique frozen data rows\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 23, \"twenty-three unique author data pins\")",
+      "old": "    require(len(methods) == 19, \"nineteen new adapter data/ABI controls\")\n    frozen = literal(trees[test_path], \"FROZEN_INPUTS\")\n    author_path = \"tools/author_linux_kstrtoll_v1.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    require(len(frozen) == len({row[\"path\"] for row in frozen}) == 17, \"seventeen unique frozen data rows\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 21, \"twenty-one unique author data pins\")",
+      "position": 10608
+    },
+    {
+      "count": 1,
+      "label": "complete functional original core including its documentation",
+      "new": "    functional = {r[\"path\"] for r in frozen} | {r[\"path\"] for r in pins} | closure | set(before)\n    require(len(functional) == 44 and\n            functional == set(staged) - {\"docs/native-linux-kstrto32-native-adapter.md\"},\n            \"exact44 functional reads include complete original32 core\")",
+      "old": "    functional = {r[\"path\"] for r in frozen} | {r[\"path\"] for r in pins} | closure\n    require(functional <= set(staged), \"complete declared functional reads\")",
+      "position": 11308
+    },
+    {
+      "count": 1,
+      "label": "signed adapter parent",
+      "new": "    fixture = \"tests/fixtures/linux_kstrto32_native_adapter/\"\n    adapter_parent = stable(root / (fixture + \"linux_kstrtoll_native_cases.py.txt\"))[0].decode()\n    adapter_text = stable(root / \"tests/linux_kstrto32_native_cases.py\")[0].decode()",
+      "old": "    fixture = \"tests/fixtures/linux_kstrtoll_native_adapter/\"\n    adapter_parent = stable(root / (fixture + \"linux_kstrtoull_native_cases.py.txt\"))[0].decode()\n    adapter_text = stable(root / \"tests/linux_kstrtoll_native_cases.py\")[0].decode()",
+      "position": 11606
+    },
+    {
+      "count": 1,
+      "label": "frozen32 expectation and unsigned-to-signed ancestry",
+      "new": "    core_expected_raw = stable(root / (fixture + \"core-source-expected-inputs.json\"))[0]\n    core_expected = json.loads(core_expected_raw)\n    require(core_expected[\"files\"] == before, \"complete original32 expected bytes and modes\")\n    unsigned_adapter = stable(root / (fixture + \"linux_kstrtoull_native_cases.py.txt\"))[0].decode()\n    ancestor_proof = json.loads(stable(root / (fixture + \"unsigned-to-signed-adapter-whole-inverse.json\"))[0])\n    unsigned_adapter_positions = apply_inverse(unsigned_adapter, adapter_parent, ancestor_proof)\n",
+      "old": "    alias_proof = json.loads(stable(root / (fixture + \"discovery-alias-whole-inverse.json\"))[0])\n    require({item[\"path\"] for item in alias_proof[\"changed\"]} == set(replacements) and\n            len(alias_proof[\"changed\"]) == 2, \"exact two discovery alias proofs\")\n    alias_positions = {}\n    for item in alias_proof[\"changed\"]:\n        old_raw, old_pin = stable(original / item[\"path\"])\n        new_raw, new_pin = stable(root / item[\"path\"])\n        require(old_pin == replacements[item[\"path\"]][\"expected_old\"] and\n                new_pin == staged[item[\"path\"]], \"whole alias preimage and candidate\")\n        alias_positions[item[\"path\"]] = apply_inverse(old_raw.decode(), new_raw.decode(), item)\n",
+      "position": 12024
+    },
+    {
+      "count": 1,
+      "label": "existing core lock andABI",
+      "new": "    lock_path = \"compatibility/native-linux-kstrto32-v1-linux-source-lock.json\"\n    lock_raw = stable(root / lock_path)[0]\n    lock = json.loads(lock_raw)\n    abi = json.loads(stable(root / \"compatibility/native-linux-kstrto32-v1-abi.json\")[0])",
+      "old": "    lock_path = \"compatibility/native-linux-kstrtoll-v1-linux-source-lock.json\"\n    lock_raw = stable(root / lock_path)[0]\n    lock = json.loads(lock_raw)\n    abi = json.loads(stable(root / \"compatibility/native-linux-kstrtoll-v1-abi.json\")[0])",
+      "position": 12565
+    },
+    {
+      "count": 1,
+      "label": "published shared runner fixed whole parent",
+      "new": "    native_parent = stable(root / (fixture + \"linux_time64_native.a44a18c3.py.txt\"))[0].decode()",
+      "old": "    native_parent = stable(root / (fixture + \"linux_time64_native.21d2d3f9.py.txt\"))[0].decode()",
+      "position": 13075
+    },
+    {
+      "count": 1,
+      "label": "private kstrto32 review identity",
+      "new": "            \"4338f4711cdd644ddae0628c386d62eb378af813\", \"complete private proposal identity\")",
+      "old": "            \"99d3f0333cabbe557e6981f61138e855cf86e0df\", \"complete private proposal identity\")",
+      "position": 14028
+    },
+    {
+      "count": 1,
+      "label": "direct published-parent private proof and signed control ancestor",
+      "new": "    require(len(native_proof[\"edits\"]) == 4, \"only four private registration additions\")\n    controls_parent = stable(root / (fixture + \"test_linux_kstrtoll_native_cases.py.txt\"))[0].decode()\n",
+      "old": "    unsigned_private = stable(root / (fixture + \"linux_time64_native.kstrtoull-private.py.txt\"))[0].decode()\n    unsigned_proof_raw = stable(root / (fixture + \"unsigned-private-runner-proposal.json\"))[0]\n    require(identity(unsigned_proof_raw, 0o644)[\"git_blob\"] ==\n            native_proof[\"unsigned_parent\"][\"proposal_git\"], \"complete unsigned private provenance\")\n    unsigned_proof = json.loads(unsigned_proof_raw)\n    unsigned_private_positions = apply_inverse(native_parent, unsigned_private, unsigned_proof)\n    unsigned_to_signed = {\n        \"parent_identity\": native_proof[\"unsigned_parent\"][\"identity\"],\n        \"candidate_identity\": native_proof[\"candidate_identity\"],\n        \"edits\": native_proof[\"unsigned_parent\"][\"edits\"]}\n    signed_from_unsigned_positions = apply_inverse(unsigned_private, native_candidate, unsigned_to_signed)\n    controls_parent = stable(root / (fixture + \"test_linux_kstrtoull_native_cases.py.txt\"))[0].decode()\n",
+      "position": 14122
+    },
+    {
+      "count": 1,
+      "label": "exact new22 control identity",
+      "new": "    require(controls_identity[\"git_blob\"] == \"e4357854d7270b6a2627b19c823f9b8dae0142d0\",\n            \"complete reviewed two-entry data controls\")",
+      "old": "    require(controls_identity[\"git_blob\"] == \"4e7f845846f6120a7f975a2d3f43f39d2996842b\",\n            \"complete reviewed signed data controls\")",
+      "position": 14441
+    },
+    {
+      "count": 1,
+      "label": "passed signed19 auditor full parent",
+      "new": "    auditor_parent = stable(review / \"adapter19-auditor.parent.py.txt\")[0].decode()",
+      "old": "    auditor_parent = stable(review / \"adapter16-auditor.parent.py.txt\")[0].decode()",
+      "position": 14760
+    },
+    {
+      "count": 1,
+      "label": "two unchanged adapter helpers andeleven unchanged control helpers",
+      "new": "    for name in (\"clone_args\", \"_checked_pin\"):\n        require(parent_adapter_functions[name] == adapter_functions[name],\n                \"complete original adapter helper \" + name)\n    old_controls_helpers, controls_helpers = functions(controls_parent), functions(controls_current)\n    require(set(old_controls_helpers) == set(controls_helpers) and len(controls_helpers) == 13,\n            \"all thirteen original control helper names retained\")\n    changed_control_helpers = {name for name in controls_helpers\n                               if old_controls_helpers[name] != controls_helpers[name]}\n    require(changed_control_helpers == {\"row\", \"check_synthetic\"},\n            \"only explicit entry routing changes two control helpers\")",
+      "old": "    for name in (\"clone_args\", \"expected\", \"_checked_pin\"):\n        require(parent_adapter_functions[name] == adapter_functions[name],\n                \"complete original adapter helper \" + name)\n    old_controls_helpers, controls_helpers = functions(controls_parent), functions(controls_current)\n    require(old_controls_helpers == controls_helpers and len(controls_helpers) == 13,\n            \"all thirteen original control helpers unchanged\")",
+      "position": 15566
+    },
+    {
+      "count": 1,
+      "label": "full preparation inverse actual check",
+      "new": "    require(audit_classes[0] == audit_classes[1], \"complete unchanged Audit class\")\n    preparer_parent = stable(review / \"adapter-preparer.parent.py.txt\")[0].decode()\n    preparer_current = stable(review / \"prepare.py\")[0].decode()\n    preparer_proof = json.loads(stable(review / \"preparer-whole-inverse.json\")[0])\n    preparer_positions = apply_inverse(preparer_parent, preparer_current, preparer_proof)\n    require(len(adapter_positions) == 6 and len(unsigned_adapter_positions) == 8 and\n            len(controls_positions) == 27 and len(auditor_positions) == 6,\n            \"exact complete derivation counts\")\n    stdlib_files = ",
+      "old": "    require(audit_classes[0] == audit_classes[1], \"complete unchanged Audit class\")\n    stdlib_files = ",
+      "position": 16682
+    },
+    {
+      "count": 1,
+      "label": "independent selection schema and expected core context",
+      "new": "        \"schema\": \"heptakernel.kstrto32-adapter-source-selection.v1\",\n        \"base\": str(base), \"root\": str(root),\n        \"source_context_commit\": payload[\"source_context_commit\"],\n        \"source_core_packet\": payload[\"source_core_packet\"],\n        \"source22_expected_input_selection\": payload[\"original_selection_git\"],",
+      "old": "        \"schema\": \"heptakernel.kstrtoll-adapter-source-selection.v1\",\n        \"base\": str(base), \"root\": str(root),\n        \"source_context_commit\": payload[\"source_context_commit\"],\n        \"source19_input_selection\": payload[\"original_selection_git\"],",
+      "position": 17469
+    },
+    {
+      "count": 1,
+      "label": "source22 not rerun in selection",
+      "new": "        \"source22_reruns\": 0, \"new_machine_executions\": 0,",
+      "old": "        \"source19_reruns\": 0, \"new_machine_executions\": 0,",
+      "position": 18133
+    },
+    {
+      "count": 1,
+      "label": "45 whole expected input andselection exact binding",
+      "new": "    selection_id = emit(review / \"selection.json\", selection)\n    require(selection_id == payload[\"expected_selection_identity\"], \"exact independently predicted selection\")\n    inputs_id = emit(out / \"inputs.json\", {\n        \"schema\": \"heptakernel.kstrto32-native-adapter-inputs.v1\",\n        \"root\": str(root), \"files\": staged})\n    expected_inputs_raw, expected_inputs_id = stable(review / \"independent-expected-inputs.json\")\n    require(inputs_id == expected_inputs_id == payload[\"expected_inputs_identity\"] and\n            stable(out / \"inputs.json\")[0] == expected_inputs_raw,\n            \"complete independent45 manifest bytes and identities\")",
+      "old": "    selection_id = emit(review / \"selection.json\", selection)\n    inputs_id = emit(out / \"inputs.json\", {\"root\": str(root), \"files\": staged})",
+      "position": 18319
+    },
+    {
+      "count": 1,
+      "label": "fresh adapter22 requestkey",
+      "new": "        \"idempotency_key\": \"hepta-kstrto32-native-adapter-22-source-controls-r1-6caa\"",
+      "old": "        \"idempotency_key\": \"hepta-kstrtoll-native-adapter-19-source-controls-r1-6caa\"",
+      "position": 19806
+    },
+    {
+      "count": 1,
+      "label": "generated source request exact equality without execution",
+      "new": "    require(request == payload[\"expected_source_request\"], \"exact independently reviewed future request\")\n    request_id = emit(review / \"exact-source-request.NOT-EXECUTED.json\", request)",
+      "old": "    request_id = emit(review / \"exact-source-request.NOT-EXECUTED.json\", request)",
+      "position": 19898
+    },
+    {
+      "count": 1,
+      "label": "new preparation report schema",
+      "new": "\"schema\": \"heptakernel.kstrto32-native-adapter-preparation.v1\"",
+      "old": "\"schema\": \"heptakernel.kstrtoll-native-adapter-preparation.v1\"",
+      "position": 20553
+    },
+    {
+      "count": 1,
+      "label": "original32 andnew22 result metadata",
+      "new": "        \"source22_original_tree_unchanged\": True, \"source22_reruns\": 0,\n        \"fresh_candidate_replacements\": sorted(replacements),\n        \"test_methods\": methods, \"source_controls\": 22,",
+      "old": "        \"source19_original_tree_unchanged\": True, \"source19_reruns\": 0,\n        \"fresh_candidate_alias_replacements\": sorted(replacements),\n        \"test_methods\": methods, \"source_controls\": 19,",
+      "position": 21309
+    },
+    {
+      "count": 1,
+      "label": "complete ancestry positions appropriate to unchangedcore",
+      "new": "        \"complete_adapter_inverse_positions\": adapter_positions,\n        \"complete_unsigned_to_signed_adapter_positions\": unsigned_adapter_positions,\n        \"complete_private_proposal_inverse_positions\": native_positions,\n        \"complete_controls_inverse_positions\": controls_positions,\n        \"complete_auditor_inverse_positions\": auditor_positions,\n        \"complete_preparer_inverse_positions\": preparer_positions,",
+      "old": "        \"complete_adapter_inverse_positions\": adapter_positions,\n        \"complete_discovery_alias_inverse_positions\": alias_positions,\n        \"complete_private_proposal_inverse_positions\": native_positions,\n        \"complete_unsigned_private_parent_positions\": unsigned_private_positions,\n        \"complete_signed_from_unsigned_positions\": signed_from_unsigned_positions,\n        \"complete_controls_inverse_positions\": controls_positions,\n        \"complete_auditor_inverse_positions\": auditor_positions,",
+      "position": 21499
+    },
+    {
+      "count": 1,
+      "label": "accurate passedparent attribution andhelper counts",
+      "new": "        \"independent_controls_parentage\": \"Passed signed19 data parent, twenty-seven whole edits and twenty-two new data methods; original core SOURCE22 is data only. Parent qualification is not inherited.\",\n        \"complete_control_helper_count\": len(controls_helpers),\n        \"complete_control_helpers_unchanged\": sorted(set(controls_helpers) - changed_control_helpers),\n        \"explicit_entry_control_helpers\": sorted(changed_control_helpers),\n        \"complete_adapter_helpers_unchanged\": [\"clone_args\", \"_checked_pin\"],",
+      "old": "        \"independent_controls_parentage\": \"Unexecuted unsigned16 parent, sixteen whole edits, nineteen signed data methods; original SOURCE19 is data only.\",\n        \"complete_control_helper_count\": len(controls_helpers),\n        \"complete_adapter_helpers_unchanged\": [\"clone_args\", \"expected\", \"_checked_pin\"],",
+      "position": 21972
+    },
+    {
+      "count": 1,
+      "label": "planned22 output label",
+      "new": "                      \"python_asts\": len(trees), \"new_tests\": 22,",
+      "old": "                      \"python_asts\": len(trees), \"new_tests\": 19,",
+      "position": 23360
+    }
+  ],
+  "parent_identity": {
+    "bytes": 22848,
+    "git_blob_sha": "76f3e5e6f8e8d225fda9d361b4cd133d65bbe931",
+    "sha256": "161cd7fca8a87417b95e90599048579146dafc9da1ae1f7a35373a52ba3e4b15"
+  },
+  "parent_path": "signed19/prepare.py",
+  "processes": 0,
+  "project_execution": 0,
+  "schema": "heptakernel.kstrto32-adapter-preparer-whole-inverse.v1",
+  "status": "UNEXECUTED_SOURCE_CANDIDATE",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

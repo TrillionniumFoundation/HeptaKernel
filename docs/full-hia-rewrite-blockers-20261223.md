@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## kstrto32 adapter: original 22 controls passed
+
+The two-entry 32-bit conversion adapter now has an actual SOURCE result: 149,360 eight-offset synthetic observations, 880 literal facts, 58 refusal observations and 568 domain observations. The 45-file input tree includes all 32 unchanged core files and 13 new source, test and documentation paths; 44 functional reads and four project modules were measured. Both PREP and SOURCE retain their original 13 durable records, exact issued/start responses and complete streams.
+
+The adapter controls do not run the typed HIA interpreter or native subject. The private four-addition runner proposal is reviewed data; shared native, Make and workflow sources are unchanged. Full transfer of the two large raw streams totaling 173,370,344 original bytes remains open; the two smaller streams totaling 789,782 bytes are preserved in full. The next execution stage is a separately qualified ordinary native BUILD/HOST/SAVED campaign for both 32-bit entries.
+
+Evidence: [original source result](../validation/native-linux-kstrto32-v1-20261223/adapter-source-r1/report.json), [root review](../validation/native-linux-kstrto32-v1-20261223/adapter-source-r1/root-final-review.json), [complete row map](../validation/native-linux-kstrto32-v1-20261223/adapter-source-r1/rowmap.json).
+
 ## Original kstrto32 source observations: all five streams retained
 
 The SOURCE22 result at `066862365f9f613641eb7b148e5e930db6260ee6` is unchanged. The three remaining large original streams now have complete lossless archives: **100,422,020 original bytes → 615,784 XZ bytes**. Full decompression matched original lengths, SHA256 and newline counts. All 11 fixed-version transfer pages, three actual binary Git creates and full read-back text capsules are retained, with unchanged source modes and versions. The archive job has all 13 durable files and complete 297-byte stdout/empty stderr.
