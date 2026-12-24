@@ -1,0 +1,24 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mask_shape_composed_value_v1)
+import native_linux_mask_interval_value_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_field_shape_value_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_mask_shape_composed_value_v1(mode:u64,width:u64,high:u64,low:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,width:u64,high:u64,low:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  islow:bool = compare.eq(mode,one)
+  ismax:bool = compare.eq(mode,two)
+  good:bool = bool.or(islow,ismax)
+  branch good mask(mode,width,high,low) invalid()
+block mask(m:u64,w:u64,h:u64,l:u64)
+  bits:u64 = call(w,h,l) {"function":"native_linux_mask_interval_value_v1"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(bits,zero)
+  branch valid normalize(m,bits) invalid()
+block normalize(nm:u64,nb:u64)
+  out:u64 = call(nm,nb) {"function":"native_linux_field_shape_value_v1"}
+  ret(out)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
