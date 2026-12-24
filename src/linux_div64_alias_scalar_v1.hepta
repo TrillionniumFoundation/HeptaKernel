@@ -1,0 +1,124 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_div64_alias_flags_v1,native_linux_div64_alias_kernel_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_division_min_overflow_v1(u64,u64,u64) -> (bool) effects()
+import native_linux_generic32_div_s64_strict_ok_v1(i64,i32) -> (bool) effects()
+import native_linux_div64_s64_scalar_v1(i64,i64) -> (i64) effects(trap)
+import native_linux_generic32_div_s64_v1(i64,i32) -> (i64) effects(trap)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_div64_alias_flags_v1(mode:u64,n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,n:u64,d:u64)
+  z:u64 = const() {"value":0}
+  s64m:bool = compare.eq(mode,z)
+  branch s64m check64s(n,d) other(mode,n,d)
+block other(om:u64,on:u64,od:u64)
+  one:u64 = const() {"value":1}
+  s32m:bool = compare.eq(om,one)
+  branch s32m check32s(on,od) uother(om,od)
+block uother(um:u64,ud:u64)
+  two:u64 = const() {"value":2}
+  u64m:bool = compare.eq(um,two)
+  branch u64m check64u(ud) last(um,ud)
+block last(lm:u64,ld:u64)
+  three:u64 = const() {"value":3}
+  match:bool = compare.eq(lm,three)
+  branch match check32u(ld) invalid()
+block invalid()
+  invalidflag:u64 = const() {"value":1}
+  ret(invalidflag)
+block check64s(sn:u64,sd:u64)
+  sz:u64 = const() {"value":0}
+  zero:bool = compare.eq(sd,sz)
+  branch zero zero64() min64(sn,sd)
+block min64(mn:u64,md:u64)
+  seven:u64 = const() {"value":7}
+  ov:bool = call(seven,mn,md) {"function":"native_linux_integer_division_min_overflow_v1"}
+  four:u64 = const() {"value":4}
+  mz:u64 = const() {"value":0}
+  branch ov done(four) done(mz)
+block check64u(cud:u64)
+  uz:u64 = const() {"value":0}
+  uzero:bool = compare.eq(cud,uz)
+  branch uzero zero64() done(uz)
+block zero64()
+  twoflag:u64 = const() {"value":2}
+  ret(twoflag)
+block check32u(tud:u64)
+  mask:u64 = const() {"value":4294967295}
+  low:u64 = bit.and(tud,mask)
+  changed:bool = compare.ne(tud,low)
+  sixteen:u64 = const() {"value":16}
+  uzero2:u64 = const() {"value":0}
+  branch changed zero32u(low,sixteen) zero32u(low,uzero2)
+block zero32u(zd:u64,zf:u64)
+  zero2:u64 = const() {"value":0}
+  dz:bool = compare.eq(zd,zero2)
+  two2:u64 = const() {"value":2}
+  zresult:u64 = bit.or(zf,two2)
+  branch dz done(zresult) done(zf)
+block check32s(tn:u64,td:u64)
+  six:u64 = const() {"value":6}
+  signedlow:u64 = call(six,td) {"function":"native_linux_integer_normalize_v1"}
+  schanged:bool = compare.ne(td,signedlow)
+  sixteen2:u64 = const() {"value":16}
+  szero:u64 = const() {"value":0}
+  branch schanged zero32s(tn,signedlow,sixteen2) zero32s(tn,signedlow,szero)
+block zero32s(ssn:u64,ssd:u64,ssf:u64)
+  sz3:u64 = const() {"value":0}
+  sdz:bool = compare.eq(ssd,sz3)
+  two3:u64 = const() {"value":2}
+  sresult:u64 = bit.or(ssf,two3)
+  branch sdz done(sresult) strict32(ssn,ssd,ssf)
+block strict32(stn:u64,std:u64,stf:u64)
+  ni:i64 = int.cast(stn) {"mode":"wrap"}
+  di:i32 = int.cast(std) {"mode":"wrap"}
+  ok:bool = call(ni,di) {"function":"native_linux_generic32_div_s64_strict_ok_v1"}
+  eight:u64 = const() {"value":8}
+  out:u64 = bit.or(stf,eight)
+  branch ok done(stf) done(out)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_div64_alias_kernel_value_v1(mode:u64,n:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,n:u64,d:u64)
+  flags:u64 = call(mode,n,d) {"function":"native_linux_div64_alias_flags_v1"}
+  seven:u64 = const() {"value":7}
+  bad:u64 = bit.and(flags,seven)
+  z:u64 = const() {"value":0}
+  ok:bool = compare.eq(bad,z)
+  branch ok compute(mode,n,d) refuse(z)
+block refuse(rz:u64)
+  ret(rz)
+block compute(cm:u64,cn:u64,cd:u64)
+  zero:u64 = const() {"value":0}
+  signed64:bool = compare.eq(cm,zero)
+  branch signed64 run64s(cn,cd) other(cm,cn,cd)
+block other(om:u64,on:u64,od:u64)
+  one:u64 = const() {"value":1}
+  signed32:bool = compare.eq(om,one)
+  branch signed32 run32s(on,od) unsigned(om,on,od)
+block unsigned(um:u64,un:u64,ud:u64)
+  two:u64 = const() {"value":2}
+  u64m:bool = compare.eq(um,two)
+  branch u64m run64u(un,ud) run32u(un,ud)
+block run64s(sn:u64,sd:u64)
+  aa:i64 = int.cast(sn) {"mode":"wrap"}
+  bb:i64 = int.cast(sd) {"mode":"wrap"}
+  q:i64 = call(aa,bb) {"function":"native_linux_div64_s64_scalar_v1"}
+  r:u64 = int.cast(q) {"mode":"wrap"}
+  ret(r)
+block run32s(tn:u64,td:u64)
+  ta:i64 = int.cast(tn) {"mode":"wrap"}
+  tb:i32 = int.cast(td) {"mode":"wrap"}
+  tq:i64 = call(ta,tb) {"function":"native_linux_generic32_div_s64_v1"}
+  tr:u64 = int.cast(tq) {"mode":"wrap"}
+  ret(tr)
+block run64u(run:u64,rud:u64)
+  u64q:u64 = call(run,rud) {"function":"native_linux_div64_u64_scalar_v1"}
+  ret(u64q)
+block run32u(qn:u64,qd:u64)
+  dd:u32 = int.cast(qd) {"mode":"wrap"}
+  u32q:u64 = call(qn,dd) {"function":"native_linux_div_u64_scalar_v1"}
+  ret(u32q)
+end
