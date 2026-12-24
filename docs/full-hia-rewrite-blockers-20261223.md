@@ -709,6 +709,10 @@ syscall, default-path and whole-system acceptance statuses gain no machine credi
 from this archive operation.
 
 
+## Unsigned kstrtoull native adapter: 16 actual data controls passed
+
+The [adapter source campaign](../validation/native-linux-kstrtoull-v1-20261223/native-adapter-source-r1/README.md) passed all 16 tests in 5.066 seconds with 38 unchanged physical inputs, 36 functional reads and four loaded project modules. Its synthetic eight-offset matrix retained 50,808 observations, plus 288 fixed literals and 28 refusals. The [root review](../validation/native-linux-kstrtoull-v1-20261223/native-adapter-source-r1/root-final-review.json) binds the actual job, all source identities and the complete original report and streams. Native compilation, loading, calls, text interpretation and guest execution were zero; the private runner is still a proposal. Ordinary BUILD/RUN/SAVED, full raw archive and remaining source durable capture remain open. Whole-system, syscall and source-family statuses are unchanged.
+
 ## Whole-system gate map
 
 The status below reproduces the ledger. The last column gives the acceptance
