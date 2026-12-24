@@ -1,0 +1,241 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_lcm32_v1,native_linux_lcm64_v1,native_linux_lcm_not_zero32_v1,native_linux_lcm_not_zero64_v1)
+fn native_linux_lcm32_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  initial_zero:u64 = const() {"value":0}
+  left_is_zero:bool = compare.eq(normalized_left,initial_zero)
+  branch left_is_zero done(initial_zero) nonzero_left(normalized_left,normalized_right)
+block nonzero_left(nz_left:u64,nz_right:u64)
+  second_zero:u64 = const() {"value":0}
+  right_is_zero:bool = compare.eq(nz_right,second_zero)
+  branch right_is_zero done(second_zero) compute(nz_left,nz_right)
+block compute(co_left:u64,co_right:u64)
+  common_divisor:u64 = call(co_left,co_right) {"function":"lcm_gcd32_v1"}
+  exact_quotient:u64 = call(co_left,common_divisor) {"function":"lcm_div_u64_v1"}
+  wrapped_product:u64 = int.mul.wrap(exact_quotient,co_right)
+  output_mask:u64 = const() {"value":4294967295}
+  selected_product:u64 = bit.and(wrapped_product,output_mask)
+  ret(selected_product)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn native_linux_lcm64_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":18446744073709551615}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  initial_zero:u64 = const() {"value":0}
+  left_is_zero:bool = compare.eq(normalized_left,initial_zero)
+  branch left_is_zero done(initial_zero) nonzero_left(normalized_left,normalized_right)
+block nonzero_left(nz_left:u64,nz_right:u64)
+  second_zero:u64 = const() {"value":0}
+  right_is_zero:bool = compare.eq(nz_right,second_zero)
+  branch right_is_zero done(second_zero) compute(nz_left,nz_right)
+block compute(co_left:u64,co_right:u64)
+  common_divisor:u64 = call(co_left,co_right) {"function":"lcm_gcd64_v1"}
+  exact_quotient:u64 = call(co_left,common_divisor) {"function":"lcm_div_u64_v1"}
+  wrapped_product:u64 = int.mul.wrap(exact_quotient,co_right)
+  output_mask:u64 = const() {"value":18446744073709551615}
+  selected_product:u64 = bit.and(wrapped_product,output_mask)
+  ret(selected_product)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn native_linux_lcm_not_zero32_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  lcm_value:u64 = call(normalized_left,normalized_right) {"function":"native_linux_lcm32_v1"}
+  initial_zero:u64 = const() {"value":0}
+  lcm_is_nonzero:bool = compare.gt(lcm_value,initial_zero)
+  branch lcm_is_nonzero done(lcm_value) fallback(normalized_left,normalized_right)
+block fallback(fallback_left:u64,fallback_right:u64)
+  fallback_zero:u64 = const() {"value":0}
+  right_is_nonzero:bool = compare.gt(fallback_right,fallback_zero)
+  branch right_is_nonzero done(fallback_right) done(fallback_left)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn native_linux_lcm_not_zero64_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":18446744073709551615}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  lcm_value:u64 = call(normalized_left,normalized_right) {"function":"native_linux_lcm64_v1"}
+  initial_zero:u64 = const() {"value":0}
+  lcm_is_nonzero:bool = compare.gt(lcm_value,initial_zero)
+  branch lcm_is_nonzero done(lcm_value) fallback(normalized_left,normalized_right)
+block fallback(fallback_left:u64,fallback_right:u64)
+  fallback_zero:u64 = const() {"value":0}
+  right_is_nonzero:bool = compare.gt(fallback_right,fallback_zero)
+  branch right_is_nonzero done(fallback_right) done(fallback_left)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn lcm_gcd32_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  either_bits:u64 = bit.or(normalized_left,normalized_right)
+  initial_zero:u64 = const() {"value":0}
+  left_is_zero:bool = compare.eq(normalized_left,initial_zero)
+  branch left_is_zero done(either_bits) nonzero_left(normalized_left,normalized_right,either_bits)
+block nonzero_left(nz_a:u64,nz_b:u64,nz_bits:u64)
+  second_zero:u64 = const() {"value":0}
+  right_is_zero:bool = compare.eq(nz_b,second_zero)
+  branch right_is_zero done(nz_bits) isolate(nz_a,nz_b,nz_bits)
+block isolate(iso_a:u64,iso_b:u64,iso_bits:u64)
+  isolate_zero:u64 = const() {"value":0}
+  negative_bits:u64 = int.sub.wrap(isolate_zero,iso_bits)
+  lowest_bit:u64 = bit.and(iso_bits,negative_bits)
+  jump b_loop(iso_a,iso_b,lowest_bit)
+block b_loop(bl_a:u64,bl_b:u64,bl_r:u64)
+  right_bit:u64 = bit.and(bl_b,bl_r)
+  right_zero:u64 = const() {"value":0}
+  right_even:bool = compare.eq(right_bit,right_zero)
+  branch right_even b_shift(bl_a,bl_b,bl_r) b_ready(bl_a,bl_b,bl_r)
+block b_shift(bs_a:u64,bs_b:u64,bs_r:u64)
+  right_one:u64 = const() {"value":1}
+  shifted_right:u64 = int.shr.checked(bs_b,right_one)
+  jump b_loop(bs_a,shifted_right,bs_r)
+block b_ready(br_a:u64,br_b:u64,br_r:u64)
+  right_is_lowest:bool = compare.eq(br_b,br_r)
+  branch right_is_lowest done(br_r) a_loop(br_a,br_b,br_r)
+block a_loop(al_a:u64,al_b:u64,al_r:u64)
+  left_bit:u64 = bit.and(al_a,al_r)
+  left_zero:u64 = const() {"value":0}
+  left_even:bool = compare.eq(left_bit,left_zero)
+  branch left_even a_shift(al_a,al_b,al_r) a_ready(al_a,al_b,al_r)
+block a_shift(as_a:u64,as_b:u64,as_r:u64)
+  left_one:u64 = const() {"value":1}
+  shifted_left:u64 = int.shr.checked(as_a,left_one)
+  jump a_loop(shifted_left,as_b,as_r)
+block a_ready(ar_a:u64,ar_b:u64,ar_r:u64)
+  left_is_lowest:bool = compare.eq(ar_a,ar_r)
+  branch left_is_lowest done(ar_r) equal(ar_a,ar_b,ar_r)
+block equal(eq_a:u64,eq_b:u64,eq_r:u64)
+  equal_words:bool = compare.eq(eq_a,eq_b)
+  branch equal_words done(eq_a) order(eq_a,eq_b,eq_r)
+block order(or_a:u64,or_b:u64,or_r:u64)
+  right_is_larger:bool = compare.gt(or_b,or_a)
+  branch right_is_larger subtract(or_b,or_a,or_r) subtract(or_a,or_b,or_r)
+block subtract(sub_large:u64,sub_small:u64,sub_r:u64)
+  difference:u64 = int.sub.wrap(sub_large,sub_small)
+  first_one:u64 = const() {"value":1}
+  first_half:u64 = int.shr.checked(difference,first_one)
+  correction_bit:u64 = bit.and(first_half,sub_r)
+  correction_zero:u64 = const() {"value":0}
+  correction_needed:bool = compare.gt(correction_bit,correction_zero)
+  branch correction_needed correct(first_half,sub_small,sub_r) finish(first_half,sub_small,sub_r)
+block correct(co_half:u64,co_b:u64,co_r:u64)
+  corrected_half:u64 = int.add.wrap(co_half,co_b)
+  jump finish(corrected_half,co_b,co_r)
+block finish(fi_half:u64,fi_b:u64,fi_r:u64)
+  final_one:u64 = const() {"value":1}
+  next_left:u64 = int.shr.checked(fi_half,final_one)
+  jump a_loop(next_left,fi_b,fi_r)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn lcm_gcd64_v1(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  word_mask:u64 = const() {"value":18446744073709551615}
+  normalized_left:u64 = bit.and(left,word_mask)
+  normalized_right:u64 = bit.and(right,word_mask)
+  either_bits:u64 = bit.or(normalized_left,normalized_right)
+  initial_zero:u64 = const() {"value":0}
+  left_is_zero:bool = compare.eq(normalized_left,initial_zero)
+  branch left_is_zero done(either_bits) nonzero_left(normalized_left,normalized_right,either_bits)
+block nonzero_left(nz_a:u64,nz_b:u64,nz_bits:u64)
+  second_zero:u64 = const() {"value":0}
+  right_is_zero:bool = compare.eq(nz_b,second_zero)
+  branch right_is_zero done(nz_bits) isolate(nz_a,nz_b,nz_bits)
+block isolate(iso_a:u64,iso_b:u64,iso_bits:u64)
+  isolate_zero:u64 = const() {"value":0}
+  negative_bits:u64 = int.sub.wrap(isolate_zero,iso_bits)
+  lowest_bit:u64 = bit.and(iso_bits,negative_bits)
+  jump b_loop(iso_a,iso_b,lowest_bit)
+block b_loop(bl_a:u64,bl_b:u64,bl_r:u64)
+  right_bit:u64 = bit.and(bl_b,bl_r)
+  right_zero:u64 = const() {"value":0}
+  right_even:bool = compare.eq(right_bit,right_zero)
+  branch right_even b_shift(bl_a,bl_b,bl_r) b_ready(bl_a,bl_b,bl_r)
+block b_shift(bs_a:u64,bs_b:u64,bs_r:u64)
+  right_one:u64 = const() {"value":1}
+  shifted_right:u64 = int.shr.checked(bs_b,right_one)
+  jump b_loop(bs_a,shifted_right,bs_r)
+block b_ready(br_a:u64,br_b:u64,br_r:u64)
+  right_is_lowest:bool = compare.eq(br_b,br_r)
+  branch right_is_lowest done(br_r) a_loop(br_a,br_b,br_r)
+block a_loop(al_a:u64,al_b:u64,al_r:u64)
+  left_bit:u64 = bit.and(al_a,al_r)
+  left_zero:u64 = const() {"value":0}
+  left_even:bool = compare.eq(left_bit,left_zero)
+  branch left_even a_shift(al_a,al_b,al_r) a_ready(al_a,al_b,al_r)
+block a_shift(as_a:u64,as_b:u64,as_r:u64)
+  left_one:u64 = const() {"value":1}
+  shifted_left:u64 = int.shr.checked(as_a,left_one)
+  jump a_loop(shifted_left,as_b,as_r)
+block a_ready(ar_a:u64,ar_b:u64,ar_r:u64)
+  left_is_lowest:bool = compare.eq(ar_a,ar_r)
+  branch left_is_lowest done(ar_r) equal(ar_a,ar_b,ar_r)
+block equal(eq_a:u64,eq_b:u64,eq_r:u64)
+  equal_words:bool = compare.eq(eq_a,eq_b)
+  branch equal_words done(eq_a) order(eq_a,eq_b,eq_r)
+block order(or_a:u64,or_b:u64,or_r:u64)
+  right_is_larger:bool = compare.gt(or_b,or_a)
+  branch right_is_larger subtract(or_b,or_a,or_r) subtract(or_a,or_b,or_r)
+block subtract(sub_large:u64,sub_small:u64,sub_r:u64)
+  difference:u64 = int.sub.wrap(sub_large,sub_small)
+  first_one:u64 = const() {"value":1}
+  first_half:u64 = int.shr.checked(difference,first_one)
+  correction_bit:u64 = bit.and(first_half,sub_r)
+  correction_zero:u64 = const() {"value":0}
+  correction_needed:bool = compare.gt(correction_bit,correction_zero)
+  branch correction_needed correct(first_half,sub_small,sub_r) finish(first_half,sub_small,sub_r)
+block correct(co_half:u64,co_b:u64,co_r:u64)
+  corrected_half:u64 = int.add.wrap(co_half,co_b)
+  jump finish(corrected_half,co_b,co_r)
+block finish(fi_half:u64,fi_b:u64,fi_r:u64)
+  final_one:u64 = const() {"value":1}
+  next_left:u64 = int.shr.checked(fi_half,final_one)
+  jump a_loop(next_left,fi_b,fi_r)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn lcm_div_u64_v1(value:u64,divisor:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,divisor:u64)
+  bit_count:u64 = const() {"value":64}
+  initial_quotient:u64 = const() {"value":0}
+  initial_remainder:u64 = const() {"value":0}
+  jump loop(value,bit_count,initial_quotient,initial_remainder,divisor)
+block loop(loop_value:u64,loop_index:u64,loop_quotient:u64,loop_remainder:u64,loop_divisor:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_index,zero)
+  branch more next_bit(loop_value,loop_index,loop_quotient,loop_remainder,loop_divisor) done(loop_quotient)
+block next_bit(bit_value:u64,bit_index:u64,bit_quotient:u64,bit_remainder:u64,bit_divisor:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.sub.wrap(bit_index,one)
+  shifted_value:u64 = int.shr.checked(bit_value,next_index)
+  digit:u64 = bit.and(shifted_value,one)
+  doubled_remainder:u64 = int.mul.wrap(bit_remainder,two)
+  remainder_candidate:u64 = int.add.wrap(doubled_remainder,digit)
+  doubled_quotient:u64 = int.mul.wrap(bit_quotient,two)
+  takes_one:bool = compare.ge(remainder_candidate,bit_divisor)
+  branch takes_one subtract(bit_value,next_index,doubled_quotient,remainder_candidate,bit_divisor) keep(bit_value,next_index,doubled_quotient,remainder_candidate,bit_divisor)
+block subtract(subtract_value:u64,subtract_index:u64,subtract_quotient:u64,subtract_remainder:u64,subtract_divisor:u64)
+  subtract_one:u64 = const() {"value":1}
+  advanced_quotient:u64 = int.add.wrap(subtract_quotient,subtract_one)
+  reduced_remainder:u64 = int.sub.wrap(subtract_remainder,subtract_divisor)
+  jump loop(subtract_value,subtract_index,advanced_quotient,reduced_remainder,subtract_divisor)
+block keep(keep_value:u64,keep_index:u64,keep_quotient:u64,keep_remainder:u64,keep_divisor:u64)
+  jump loop(keep_value,keep_index,keep_quotient,keep_remainder,keep_divisor)
+block done(done_quotient:u64)
+  ret(done_quotient)
+end

@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux LCM ordinary-native qualification completed
+
+The [LCM native results](../validation/native-linux-lcm-v1-20261223/ordinary-native-r1/README.md) now include four compiled exports and 29,760 successful native calls. A separate saved-result verifier rechecked all 29,760 calls without making new native calls. The complete build contains 28 artifacts, 9,539 native text bytes and 1,312 ABI metadata bytes; maximum decoded stack use is 15,088 bytes within the 65,536-byte reservation.
+
+The raw host record is complete: 59,520 journal rows and 29,760 observation rows total 12,677,314 bytes, archived into 280,324 bytes of XZ. The [root review](../validation/native-linux-lcm-v1-20261223/ordinary-native-r1/root-final-review.json) records 1,150 publication checks, including original binary pages and actual binary-create acknowledgements. Public JSON projections preserve retained number words; the complete originals remain privately retained with their original version strings. Twelve original byte containers total 10,631,700 bytes and have fresh complete SHA, size, version, mode and single-link confirmation. The root does not claim an additional full-body transfer of those containers or independent decompression of the XZ files.
+
+This closes the isolated LCM native qualification and original-record publication steps. The runner used for the campaign remains an isolated candidate; integration into the shared runtime and the existing whole-system acceptance gates are still pending. All 659 source-family, 422 syscall and 17 gate states remain unchanged.
+
 ## Linux reciprocal_scale: completed source increment
 
 The [new scalar HIA component](native-linux-reciprocal-scale-v1.md) implements the pinned Linux reciprocal_scale operation with low-32 normalization of both raw carriers and an exact high-32 product result. The [actual SOURCE20 campaign](../validation/native-linux-reciprocal-scale-v1-20261223/source-r1/README.md) passed all 20 original controls with zero failures or errors, preserving the complete 26-file tuple. It adds 13 source, ABI, model, fixture and documentation files while retaining 13 existing inputs.

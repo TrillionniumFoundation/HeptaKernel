@@ -12,6 +12,10 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Linux LCM native qualification
+
+The [LCM native campaign](validation/native-linux-lcm-v1-20261223/ordinary-native-r1/README.md) passed 29,760 native calls across four exports, followed by 29,760 saved-result rechecks. Its 28 build artifacts include 9,539 bytes of native text; the complete 12,677,314-byte host record is preserved in verified XZ archives. The [root publication review](validation/native-linux-lcm-v1-20261223/ordinary-native-r1/root-final-review.json) records 1,150 checks of the original artifacts, public projections and private original retention. This completes the isolated LCM native qualification; shared runtime integration remains a separate acceptance step.
+
 ## Linux reciprocal_scale source component
 
 The [reciprocal_scale HIA component](docs/native-linux-reciprocal-scale-v1.md)
