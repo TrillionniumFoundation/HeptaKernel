@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Linux GCD: HIA source checks qualified
+
+The [GCD source increment](../validation/native-linux-gcd-v1-20261223/source-r1/README.md) adds the two supplied-value low32 and full64 HIA profiles and preserves the frozen Linux binary-GCD body and explicit zero behavior. All 35 inputs retain the tested bytes and modes. The actual source suite passed all 20 tests, covering 14,880 corpus observations, 112 literal results, 34 mutant witnesses, 38 parser refusals and 1,468 properties. Its 16,470 admitted calls and 16,464 returns reconcile exactly with four deliberate fuel refusals and two checked-shift refusals.
+
+The [root review](../validation/native-linux-gcd-v1-20261223/source-r1/root-final-review.json) binds the complete original process and 19 version-bound files. All 12 existing process durables and three small JSONL streams are preserved; the exact request omitted stdin. Corpus, call-events and properties total 16,161,147 original bytes and remain pending full transfer. The numeric low32 profile has no machine ILP32 qualification. Compiler, decoder, gate, native and guest counts remain zero for this source increment; every family, syscall and whole-system gate status is unchanged.
+
 ## kstrtobool original HOST raw archive closure
 
 The complete original HOST journal and observations are now preserved in [host-raw-xz-r1](../validation/native-linux-kstrtobool-v1-20261223/host-raw-xz-r1/README.md): **585,613,752 raw bytes and1,585,248 lines** reconstruct from **2,933,900 XZ bytes across7 actual binary parts**. The original archive job compared full decompression SHA256/bytes/newlines, while root checked45 version-bound binary pages and13 complete durable files totaling49,592 bytes. [Root review](../validation/native-linux-kstrtobool-v1-20261223/host-raw-xz-r1/root-final-review.json) binds the original528,416 HOST calls and528,416 saved rechecks; this archive operation added no calls or tests.
