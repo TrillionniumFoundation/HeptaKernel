@@ -1,0 +1,322 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_minmax_proven_triple_flags_v1,native_linux_minmax_proven_triple_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_integer_common_kind_v1(u64,u64) -> (u64) effects()
+fn triple_norm(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  boolean:bool = compare.eq(k,eight)
+  branch boolean boolroute(v) ordinary(k,v)
+block boolroute(bv:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  nz:bool = compare.ne(bv,z)
+  branch nz done(one) done(z)
+block done(t:u64)
+  ret(t)
+block ordinary(ok:u64,ov:u64)
+  three:u64 = const() {"value":3}
+  eight2:u64 = const() {"value":8}
+  lane:u64 = bit.and(ok,three)
+  width:u64 = int.shl.checked(eight2,lane)
+  full:u64 = const() {"value":64}
+  shift:u64 = int.sub.wrap(full,width)
+  high:u64 = int.shl.checked(ov,shift)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,ok)
+  branch signed signedroute(high,shift) unsignedroute(high,shift)
+block signedroute(sh:u64,ss:u64)
+  si:i64 = int.cast(sh) {"mode":"wrap"}
+  is:i64 = int.cast(ss) {"mode":"wrap"}
+  r:i64 = int.shr.checked(si,is)
+  sr:u64 = int.cast(r) {"mode":"wrap"}
+  ret(sr)
+block unsignedroute(uh:u64,us:u64)
+  q:u64 = int.shr.checked(uh,us)
+  ret(q)
+end
+fn triple_raw_less(k:u64,a:u64,b:u64) -> (bool) effects() entry(start)
+block start(k:u64,a:u64,b:u64)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,k)
+  branch signed signedroute(a,b) unsignedroute(a,b)
+block signedroute(sa:u64,sb:u64)
+  x:i64 = int.cast(sa) {"mode":"wrap"}
+  y:i64 = int.cast(sb) {"mode":"wrap"}
+  sl:bool = compare.lt(x,y)
+  ret(sl)
+block unsignedroute(ua:u64,ub:u64)
+  ul:bool = compare.lt(ua,ub)
+  ret(ul)
+end
+fn triple_promoted(k:u64,x:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,x:u64)
+  two:u64 = const() {"value":2}
+  isunsigned:bool = compare.eq(k,two)
+  branch isunsigned unsigned32(x) others(k,x)
+block unsigned32(ux:u64)
+  lo:u32 = int.cast(ux) {"mode":"wrap"}
+  r:u64 = int.cast(lo) {"mode":"wrap"}
+  ret(r)
+block others(ok:u64,ox:u64)
+  six:u64 = const() {"value":6}
+  issigned:bool = compare.eq(ok,six)
+  branch issigned signed32(ox) done(ox)
+block signed32(sx:u64)
+  sli:i32 = int.cast(sx) {"mode":"wrap"}
+  wide:i64 = int.cast(sli) {"mode":"wrap"}
+  sr:u64 = int.cast(wide) {"mode":"wrap"}
+  ret(sr)
+block done(d:u64)
+  ret(d)
+end
+fn triple_less(k:u64,x:u64,y:u64) -> (bool) effects(trap) entry(start)
+block start(k:u64,x:u64,y:u64)
+  aa:u64 = call(k,x) {"function":"triple_promoted"}
+  bb:u64 = call(k,y) {"function":"triple_promoted"}
+  r:bool = call(k,aa,bb) {"function":"triple_raw_less"}
+  ret(r)
+end
+fn triple_pair(mode:u64,k:u64,x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,k:u64,x:u64,y:u64)
+  one:u64 = const() {"value":1}
+  odd:u64 = bit.and(k,one)
+  wide:bool = compare.eq(odd,one)
+  four:u64 = const() {"value":4}
+  signed:bool = compare.le(four,k)
+  branch wide widecase(mode,x,y,signed) narrowcase(mode,x,y,signed)
+block widecase(wm:u64,wx:u64,wy:u64,ws:bool)
+  branch ws signed64(wm,wx,wy) unsigned64(wm,wx,wy)
+block signed64(sm:u64,sx:u64,sy:u64)
+  si:i64 = int.cast(sx) {"mode":"wrap"}
+  sj:i64 = int.cast(sy) {"mode":"wrap"}
+  sl:bool = compare.lt(si,sj)
+  jump select(sm,sx,sy,sl)
+block unsigned64(um:u64,ux:u64,uy:u64)
+  ul:bool = compare.lt(ux,uy)
+  jump select(um,ux,uy,ul)
+block narrowcase(nm:u64,nx:u64,ny:u64,ns:bool)
+  branch ns signed32(nm,nx,ny) unsigned32(nm,nx,ny)
+block signed32(lm:u64,lx:u64,ly:u64)
+  li:i32 = int.cast(lx) {"mode":"wrap"}
+  lj:i32 = int.cast(ly) {"mode":"wrap"}
+  liw:i64 = int.cast(li) {"mode":"wrap"}
+  ljw:i64 = int.cast(lj) {"mode":"wrap"}
+  lxi:u64 = int.cast(liw) {"mode":"wrap"}
+  lyi:u64 = int.cast(ljw) {"mode":"wrap"}
+  ll:bool = compare.lt(li,lj)
+  jump select(lm,lxi,lyi,ll)
+block unsigned32(rm:u64,rx:u64,ry:u64)
+  ri:u32 = int.cast(rx) {"mode":"wrap"}
+  rj:u32 = int.cast(ry) {"mode":"wrap"}
+  rxi:u64 = int.cast(ri) {"mode":"wrap"}
+  ryi:u64 = int.cast(rj) {"mode":"wrap"}
+  rl:bool = compare.lt(ri,rj)
+  jump select(rm,rxi,ryi,rl)
+block select(cm:u64,ca:u64,cb:u64,cl:bool)
+  z:u64 = const() {"value":0}
+  ismin:bool = compare.eq(cm,z)
+  branch ismin minroute(cl,ca,cb) maxroute(cl,ca,cb)
+block minroute(ml:bool,ma:u64,mb:u64)
+  branch ml done(ma) done(mb)
+block maxroute(xl:bool,xa:u64,xb:u64)
+  branch xl done(xb) done(xa)
+block done(t:u64)
+  ret(t)
+end
+fn triple_status(k:u64,x:u64,proof:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,x:u64,proof:u64)
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  small:bool = compare.lt(k,two)
+  boolean:bool = compare.eq(k,eight)
+  both:bool = bool.or(small,boolean)
+  branch both maskboth() rest(k,x,proof)
+block rest(rk:u64,rx:u64,rp:u64)
+  four:u64 = const() {"value":4}
+  sg:bool = compare.le(four,rk)
+  branch sg signproof(rk,rx,rp) maskunsigned()
+block signproof(sk:u64,sx:u64,sp:u64)
+  zero:u64 = const() {"value":0}
+  asserted:bool = compare.ne(sp,zero)
+  branch asserted checksign(sk,sx) masksigned()
+block checksign(ck:u64,cx:u64)
+  three:u64 = const() {"value":3}
+  eight2:u64 = const() {"value":8}
+  lane:u64 = bit.and(ck,three)
+  width:u64 = int.shl.checked(eight2,lane)
+  one:u64 = const() {"value":1}
+  shift:u64 = int.sub.wrap(width,one)
+  raw:u64 = int.shr.checked(cx,shift)
+  sign:u64 = bit.and(raw,one)
+  negative:bool = compare.eq(sign,one)
+  branch negative proofbad() maskboth()
+block proofbad()
+  bad:u64 = const() {"value":8}
+  ret(bad)
+block maskboth()
+  mb:u64 = const() {"value":3}
+  ret(mb)
+block maskunsigned()
+  mu:u64 = const() {"value":1}
+  ret(mu)
+block masksigned()
+  ms:u64 = const() {"value":2}
+  ret(ms)
+end
+fn triple_tag(a:u64,b:u64) -> (u64) effects() entry(start)
+block start(a:u64,b:u64)
+  all:u64 = bit.or(a,b)
+  eight:u64 = const() {"value":8}
+  bad:bool = compare.le(eight,all)
+  branch bad fail() check(a,b)
+block fail()
+  f:u64 = const() {"value":8}
+  ret(f)
+block check(ca:u64,cb:u64)
+  inter:u64 = bit.and(ca,cb)
+  z:u64 = const() {"value":0}
+  m:u64 = const() {"value":2}
+  incompatible:bool = compare.eq(inter,z)
+  branch incompatible done(m) done(z)
+block done(r:u64)
+  ret(r)
+end
+fn triple_basic_flags(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64)
+  two:u64 = const() {"value":2}
+  fifteen:u64 = const() {"value":15}
+  maxcode:u64 = const() {"value":4095}
+  mok:bool = compare.le(mode,two)
+  tok:bool = compare.le(types,maxcode)
+  pok:bool = compare.le(proof,fifteen)
+  mt:bool = bool.and(mok,tok)
+  ok:bool = bool.and(mt,pok)
+  branch ok decoded(mode,types,proof,x,y,z) invalid()
+block invalid()
+  bad:u64 = const() {"value":1}
+  ret(bad)
+block decoded(dm:u64,dt:u64,dp:u64,dx:u64,dy:u64,dz:u64)
+  mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  ka:u64 = bit.and(dt,mask)
+  mid:u64 = int.shr.checked(dt,four)
+  high:u64 = int.shr.checked(dt,eight)
+  kb:u64 = bit.and(mid,mask)
+  kc:u64 = bit.and(high,mask)
+  kvalid1:bool = compare.le(ka,eight)
+  kvalid2:bool = compare.le(kb,eight)
+  kvalid3:bool = compare.le(kc,eight)
+  k12:bool = bool.and(kvalid1,kvalid2)
+  kall:bool = bool.and(k12,kvalid3)
+  branch kall part(dm,ka,kb,kc,dp,dx,dy,dz) invalid()
+block part(pm:u64,pa:u64,pb:u64,pc:u64,pp:u64,px:u64,py:u64,pz:u64)
+  one:u64 = const() {"value":1}
+  two2:u64 = const() {"value":2}
+  pfour:u64 = const() {"value":4}
+  ppa:u64 = bit.and(pp,one)
+  ppb:u64 = bit.and(pp,two2)
+  ppc:u64 = bit.and(pp,pfour)
+  ta:u64 = call(pa,px,ppa) {"function":"triple_status"}
+  tb:u64 = call(pb,py,ppb) {"function":"triple_status"}
+  tc:u64 = call(pc,pz,ppc) {"function":"triple_status"}
+  fab:u64 = call(ta,tb) {"function":"triple_tag"}
+  fbc:u64 = call(tb,tc) {"function":"triple_tag"}
+  fac:u64 = call(ta,tc) {"function":"triple_tag"}
+  f1:u64 = bit.or(fab,fbc)
+  fs:u64 = bit.or(f1,fac)
+  ret(fs)
+end
+fn native_linux_minmax_proven_triple_flags_v1(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64)
+  f:u64 = call(mode,types,proof,x,y,z) {"function":"triple_basic_flags"}
+  one:u64 = const() {"value":1}
+  invalid:bool = compare.eq(f,one)
+  branch invalid done(f) valid(mode,types,proof,y,z,f)
+block valid(vm:u64,vt:u64,vp:u64,vy:u64,vz:u64,vf:u64)
+  eight:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  invproof:u64 = bit.and(vp,eight)
+  inv:bool = compare.ne(invproof,zero)
+  branch inv inverted(vm,vt,vy,vz,vf) done(vf)
+block inverted(im:u64,it:u64,iy:u64,iz:u64,iff:u64)
+  twoi:u64 = const() {"value":2}
+  isclamp:bool = compare.eq(im,twoi)
+  one2:u64 = const() {"value":1}
+  branch isclamp checkinv(it,iy,iz,iff) done(one2)
+block checkinv(ct:u64,cy:u64,cz:u64,cf:u64)
+  ans:u64 = call(ct,cy,cz,cf) {"function":"triple_inverse"}
+  ret(ans)
+block done(dr:u64)
+  ret(dr)
+end
+fn triple_inverse(ct:u64,cy:u64,cz:u64,cf:u64) -> (u64) effects(trap) entry(start)
+block start(ct:u64,cy:u64,cz:u64,cf:u64)
+  four:u64 = const() {"value":4}
+  eight2:u64 = const() {"value":8}
+  mask:u64 = const() {"value":15}
+  shiftedb:u64 = int.shr.checked(ct,four)
+  shiftedc:u64 = int.shr.checked(ct,eight2)
+  cb:u64 = bit.and(shiftedb,mask)
+  cc:u64 = bit.and(shiftedc,mask)
+  yy:u64 = call(cb,cy) {"function":"triple_norm"}
+  zz:u64 = call(cc,cz) {"function":"triple_norm"}
+  common:u64 = call(cc,cb) {"function":"native_linux_integer_common_kind_v1"}
+  reversed:bool = call(common,zz,yy) {"function":"triple_less"}
+  accept:u64 = bit.or(cf,four)
+  contradiction:u64 = bit.or(cf,eight2)
+  branch reversed done(accept) done(contradiction)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_minmax_proven_triple_value_v1(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,types:u64,proof:u64,x:u64,y:u64,z:u64)
+  f:u64 = call(mode,types,proof,x,y,z) {"function":"triple_basic_flags"}
+  eight:u64 = const() {"value":8}
+  acceptedproof:bool = compare.lt(proof,eight)
+  zz0:u64 = const() {"value":0}
+  noflag:bool = compare.eq(f,zz0)
+  ok:bool = bool.and(acceptedproof,noflag)
+  branch ok compute_call(mode,types,x,y,z) refuse(zz0)
+block refuse(rz:u64)
+  ret(rz)
+block compute_call(cm:u64,ct:u64,cx:u64,cy:u64,cz:u64)
+  result:u64 = call(cm,ct,cx,cy,cz) {"function":"triple_value_compute"}
+  ret(result)
+end
+fn triple_value_compute(cm:u64,ct:u64,cx:u64,cy:u64,cz:u64) -> (u64) effects(trap) entry(compute)
+block compute(cm:u64,ct:u64,cx:u64,cy:u64,cz:u64)
+  mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  ka:u64 = bit.and(ct,mask)
+  mid:u64 = int.shr.checked(ct,four)
+  high:u64 = int.shr.checked(ct,eight)
+  kb:u64 = bit.and(mid,mask)
+  kc:u64 = bit.and(high,mask)
+  aa:u64 = call(ka,cx) {"function":"triple_norm"}
+  bb:u64 = call(kb,cy) {"function":"triple_norm"}
+  cc:u64 = call(kc,cz) {"function":"triple_norm"}
+  two:u64 = const() {"value":2}
+  clamp:bool = compare.eq(cm,two)
+  branch clamp clampv(ka,kb,kc,aa,bb,cc) minmaxv(cm,ka,kb,kc,aa,bb,cc)
+block minmaxv(mm:u64,ma:u64,mb:u64,mc:u64,mx:u64,my:u64,mz:u64)
+  ik:u64 = call(mb,mc) {"function":"native_linux_integer_common_kind_v1"}
+  fk3:u64 = call(ma,ik) {"function":"native_linux_integer_common_kind_v1"}
+  inner:u64 = call(mm,ik,my,mz) {"function":"triple_pair"}
+  result:u64 = call(mm,fk3,mx,inner) {"function":"triple_pair"}
+  ret(result)
+block clampv(ca:u64,cb:u64,ck:u64,ax:u64,ay:u64,az:u64)
+  ml:u64 = call(ca,cb) {"function":"native_linux_integer_common_kind_v1"}
+  fk:u64 = call(ml,ck) {"function":"native_linux_integer_common_kind_v1"}
+  hk:u64 = call(ca,ck) {"function":"native_linux_integer_common_kind_v1"}
+  lesshi:bool = call(hk,ax,az) {"function":"triple_less"}
+  branch lesshi lower(ml,ax,ay,fk) final(fk,az)
+block lower(lm:u64,lx:u64,ly:u64,lk:u64)
+  lowerthan:bool = call(lm,ly,lx) {"function":"triple_less"}
+  branch lowerthan final(lk,lx) final(lk,ly)
+block final(fk2:u64,fv:u64)
+  r:u64 = call(fk2,fv) {"function":"native_linux_integer_normalize_v1"}
+  ret(r)
+end
