@@ -1,0 +1,46 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_str_has_prefix_v1,native_linux_strstarts_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_strncmp_early_stop_v1(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_str_has_prefix_v1(text:readbuf,prefix:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(text:readbuf,prefix:readbuf)
+  is_bool:bool = const() {"value":false}
+  result:u64 = call(text,prefix,is_bool) {"function":"prefix_value"}
+  ret(result)
+end
+fn native_linux_strstarts_v1(text:readbuf,prefix:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(text:readbuf,prefix:readbuf)
+  is_bool:bool = const() {"value":true}
+  result:u64 = call(text,prefix,is_bool) {"function":"prefix_value"}
+  ret(result)
+end
+fn prefix_value(text:readbuf,prefix:readbuf,is_bool:bool) -> (u64) effects(read,trap) entry(start)
+block start(text:readbuf,prefix:readbuf,is_bool:bool)
+  tl:usize = buffer.len(text)
+  pl:usize = buffer.len(prefix)
+  cap:usize = const() {"value":65536}
+  a:bool = compare.le(tl,cap)
+  b:bool = compare.le(pl,cap)
+  ok:bool = bool.and(a,b)
+  branch ok length(text,prefix,is_bool) invalid()
+block length(lt:readbuf,lp:readbuf,lb:bool)
+  n:u64 = call(lp) {"function":"native_linux_strlen_v1"}
+  bad:u64 = const() {"value":9223372036854775808}
+  valid:bool = compare.ne(n,bad)
+  branch valid compare(lt,lp,lb,n) invalid()
+block compare(ct:readbuf,cp:readbuf,cb:bool,cn:u64)
+  eq:u64 = call(ct,cp,cn) {"function":"native_linux_strncmp_early_stop_v1"}
+  bad_c:u64 = const() {"value":9223372036854775808}
+  valid_c:bool = compare.ne(eq,bad_c)
+  branch valid_c result(cb,cn,eq) invalid()
+block result(rb:bool,rn:u64,rv:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  yes:bool = compare.eq(rv,zero)
+  on_match:u64 = select(rb,one,rn)
+  out:u64 = select(yes,on_match,zero)
+  ret(out)
+block invalid()
+  bad_i:u64 = const() {"value":9223372036854775808}
+  ret(bad_i)
+end
