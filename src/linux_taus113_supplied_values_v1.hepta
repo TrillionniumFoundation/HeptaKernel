@@ -1,0 +1,145 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_taus113_supplied_step_v1,native_linux_taus113_supplied_seed_v1)
+fn native_linux_taus113_supplied_step_v1(ab:u64,cd:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(ab:u64,cd:u64,output:mutbuf)
+  sixteen:usize = const() {"value":16}
+  extent:usize = buffer.len(output)
+  valid:bool = compare.eq(extent,sixteen)
+  branch valid project(ab,cd,output) bad()
+block project(p_ab:u64,p_cd:u64,p_out:mutbuf)
+  thirtytwo:u64 = const() {"value":32}
+  lo1:u32 = int.cast(p_ab) {"mode":"wrap"}
+  hi1:u64 = int.shr.checked(p_ab,thirtytwo)
+  lo2:u32 = int.cast(hi1) {"mode":"wrap"}
+  lo3:u32 = int.cast(p_cd) {"mode":"wrap"}
+  hi2:u64 = int.shr.checked(p_cd,thirtytwo)
+  lo4:u32 = int.cast(hi2) {"mode":"wrap"}
+  a1:u32 = const() {"value":6}
+  b1:u32 = const() {"value":13}
+  c1:u32 = const() {"value":4294967294}
+  d1:u32 = const() {"value":18}
+  m1:u32 = bit.and(lo1,c1)
+  l1:u32 = int.shl.checked(m1,d1)
+  ahead1:u32 = int.shl.checked(lo1,a1)
+  delta1:u32 = bit.xor(ahead1,lo1)
+  r1:u32 = int.shr.checked(delta1,b1)
+  v1:u32 = bit.xor(l1,r1)
+  a2:u32 = const() {"value":2}
+  b2:u32 = const() {"value":27}
+  c2:u32 = const() {"value":4294967288}
+  d2:u32 = const() {"value":2}
+  m2:u32 = bit.and(lo2,c2)
+  l2:u32 = int.shl.checked(m2,d2)
+  ahead2:u32 = int.shl.checked(lo2,a2)
+  delta2:u32 = bit.xor(ahead2,lo2)
+  r2:u32 = int.shr.checked(delta2,b2)
+  v2:u32 = bit.xor(l2,r2)
+  a3:u32 = const() {"value":13}
+  b3:u32 = const() {"value":21}
+  c3:u32 = const() {"value":4294967280}
+  d3:u32 = const() {"value":7}
+  m3:u32 = bit.and(lo3,c3)
+  l3:u32 = int.shl.checked(m3,d3)
+  ahead3:u32 = int.shl.checked(lo3,a3)
+  delta3:u32 = bit.xor(ahead3,lo3)
+  r3:u32 = int.shr.checked(delta3,b3)
+  v3:u32 = bit.xor(l3,r3)
+  a4:u32 = const() {"value":3}
+  b4:u32 = const() {"value":12}
+  c4:u32 = const() {"value":4294967168}
+  d4:u32 = const() {"value":13}
+  m4:u32 = bit.and(lo4,c4)
+  l4:u32 = int.shl.checked(m4,d4)
+  ahead4:u32 = int.shl.checked(lo4,a4)
+  delta4:u32 = bit.xor(ahead4,lo4)
+  r4:u32 = int.shr.checked(delta4,b4)
+  v4:u32 = bit.xor(l4,r4)
+  x12:u32 = bit.xor(v1,v2)
+  x34:u32 = bit.xor(v3,v4)
+  word:u32 = bit.xor(x12,x34)
+  result:u64 = int.cast(word) {"mode":"wrap"}
+  offset1:usize = const() {"value":0}
+  _ = call(p_out,offset1,v1) {"function":"store32"}
+  offset2:usize = const() {"value":4}
+  _ = call(p_out,offset2,v2) {"function":"store32"}
+  offset3:usize = const() {"value":8}
+  _ = call(p_out,offset3,v3) {"function":"store32"}
+  offset4:usize = const() {"value":12}
+  _ = call(p_out,offset4,v4) {"function":"store32"}
+  ret(result)
+block bad()
+  invalid:u64 = const() {"value":9223372036854775808}
+  ret(invalid)
+end
+fn native_linux_taus113_supplied_seed_v1(seed:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(seed:u64,output:mutbuf)
+  sixteen:usize = const() {"value":16}
+  extent:usize = buffer.len(output)
+  valid:bool = compare.eq(extent,sixteen)
+  branch valid project(seed,output) bad()
+block project(p_seed:u64,p_out:mutbuf)
+  sh32:u64 = const() {"value":32}
+  sh10:u64 = const() {"value":10}
+  high:u64 = int.shr.checked(p_seed,sh32)
+  left:u64 = int.shl.checked(p_seed,sh10)
+  mix:u64 = bit.xor(high,left)
+  raw:u64 = bit.xor(mix,p_seed)
+  word:u32 = int.cast(raw) {"mode":"wrap"}
+  min1:u32 = const() {"value":2}
+  low1:bool = compare.lt(word,min1)
+  plus1:u32 = int.add.wrap(word,min1)
+  v1:u32 = select(low1,plus1,word)
+  offset1:usize = const() {"value":0}
+  _ = call(p_out,offset1,v1) {"function":"store32"}
+  min2:u32 = const() {"value":8}
+  low2:bool = compare.lt(word,min2)
+  plus2:u32 = int.add.wrap(word,min2)
+  v2:u32 = select(low2,plus2,word)
+  offset2:usize = const() {"value":4}
+  _ = call(p_out,offset2,v2) {"function":"store32"}
+  min3:u32 = const() {"value":16}
+  low3:bool = compare.lt(word,min3)
+  plus3:u32 = int.add.wrap(word,min3)
+  v3:u32 = select(low3,plus3,word)
+  offset3:usize = const() {"value":8}
+  _ = call(p_out,offset3,v3) {"function":"store32"}
+  min4:u32 = const() {"value":128}
+  low4:bool = compare.lt(word,min4)
+  plus4:u32 = int.add.wrap(word,min4)
+  v4:u32 = select(low4,plus4,word)
+  offset4:usize = const() {"value":12}
+  _ = call(p_out,offset4,v4) {"function":"store32"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block bad()
+  invalid:u64 = const() {"value":9223372036854775808}
+  ret(invalid)
+end
+fn store32(output:mutbuf,offset:usize,word:u32) -> () effects(write,trap) entry(start)
+block start(output:mutbuf,offset:usize,word:u32)
+  shift0:u32 = const() {"value":0}
+  index0:usize = const() {"value":0}
+  byteword0:u32 = int.shr.checked(word,shift0)
+  byte0:u8 = int.cast(byteword0) {"mode":"wrap"}
+  at0:usize = int.add.wrap(offset,index0)
+  _ = buffer.store(output,at0,byte0)
+  shift1:u32 = const() {"value":8}
+  index1:usize = const() {"value":1}
+  byteword1:u32 = int.shr.checked(word,shift1)
+  byte1:u8 = int.cast(byteword1) {"mode":"wrap"}
+  at1:usize = int.add.wrap(offset,index1)
+  _ = buffer.store(output,at1,byte1)
+  shift2:u32 = const() {"value":16}
+  index2:usize = const() {"value":2}
+  byteword2:u32 = int.shr.checked(word,shift2)
+  byte2:u8 = int.cast(byteword2) {"mode":"wrap"}
+  at2:usize = int.add.wrap(offset,index2)
+  _ = buffer.store(output,at2,byte2)
+  shift3:u32 = const() {"value":24}
+  index3:usize = const() {"value":3}
+  byteword3:u32 = int.shr.checked(word,shift3)
+  byte3:u8 = int.cast(byteword3) {"mode":"wrap"}
+  at3:usize = int.add.wrap(offset,index3)
+  _ = buffer.store(output,at3,byte3)
+  ret()
+end
