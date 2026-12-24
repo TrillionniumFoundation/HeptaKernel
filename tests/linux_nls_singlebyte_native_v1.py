@@ -133,7 +133,15 @@ def main():
         rng=random.Random(24122503)
         for i in range(2000):
             n=rng.randrange(65);a=rng.randbytes(n);b=bytes(upper(x) for x in a) if i%2 else rng.randbytes(n);cmprow(a,b,n)
-        cmprow(b"\0A",b"\0z",2);cmprow(b"A",b"z",65536);cmprow(b"",b"",0)
+        cmprow(b"\0A",b"\0z",2)
+        # Historical profiles differ at A/z and safely return on the first byte.
+        # Some original Mac tables collapse every byte to 0xff: an oversized
+        # equal one-byte comparison is outside original C's accessible domain.
+        # Use a legal one-byte original comparison and keep the adapter refusal.
+        early_pair=(65,122) if lower(65)!=lower(122) else next(((0,x) for x in range(1,256) if lower(0)!=lower(x)),None)
+        if early_pair is not None:cmprow(bytes([early_pair[0]]),bytes([early_pair[1]]),65536)
+        else:cmprow(b"A",b"z",1)
+        cmprow(b"",b"",0)
         got=f["nullsize"]();assert got==1 and all(r["nullsize"]()==1 for r in refs);note("nullsize",got)
         dead=Guard(b"",True);b=WriteGuard(b"\x91"*2,True);g=Guard(b"A",True)
         try:
@@ -142,6 +150,10 @@ def main():
             assert f["char2uni"](g.pointer,1,b.pointer,1,0)==INVALID;b.check(b.data);invalid+=1
             assert f["strnicmp"](dead.base,0,dead.base,0,MASK)==INVALID;invalid+=1
             assert f["strnicmp"](g.pointer,1,g.pointer,1,2)==INVALID;invalid+=1
+            if early_pair is None:
+                h=Guard(b"z",True)
+                try:assert f["strnicmp"](g.pointer,1,h.pointer,1,65536)==INVALID;invalid+=1
+                finally:h.close()
         finally:dead.close();b.close();g.close()
         md=d/"wrong";md.mkdir();mf,mreport=hbuild(comp,md,source,True);g=Guard(b"A",True);h=Guard(b"a",True)
         try:assert mf["tolower"](65)!=lower(65) and mf["strnicmp"](g.pointer,1,h.pointer,1,1)==1
