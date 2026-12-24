@@ -1,0 +1,7 @@
+# Shared ordinary numeric label validator consolidation
+
+V4 renderer and V2 summary caller preserve the previous disjoint supplied-value interfaces and exact formatting semantics. The renderer now selects profile from the admitted 104/129/154-byte lengths, maps each field index to one of nine distinct original literal labels, validates both eight-byte chunks and NUL through one common helper, and validates the suffix once. A shared rendering loop remains unchanged in semantics. No real memory, process, CPU, architecture configuration, page table, filesystem, or runtime state is queried or modified.
+
+Historical exact V3 renderer was recompiled and matched its pinned receipt; source size 16,212→9,833 bytes (~39.3% smaller), native relocatable object 15,264→12,616 bytes (~17.3% smaller), measured on the same qualified compiler. These size reductions do not establish throughput improvement. Historical V1–V3 and original caller unchanged, no default selection.
+
+Two byte-identical cold builds and links, eight object identities, 2,078 full original C/native/model checks (same 692 raw and 1,386 direct historical input profiles) and identical transcript to V1 summary. 12 raw invalid controls, 267 literal controls, two real missing-provider link refusals, actual compiled wrong sum/width/literal controls plus new wrong-profile-map mutant rejected before output. The exact original six C statements and all original providers remain pinned; no original kernel replacements or deployment.
