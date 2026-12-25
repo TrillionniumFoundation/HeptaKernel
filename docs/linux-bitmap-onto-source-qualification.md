@@ -23,7 +23,7 @@ All 78 source inputs retained their exact bytes and modes. Actual interpreter to
 | Parser refusals | 33 |
 | Admission and interpreter refusals | 196 |
 
-The six raw streams total 40,494,573 bytes and 5,415 reported rows. Their 12 original before/after metadata responses agree with the SOURCE report; 69 root checks bind those observations. Full-body archival and independent newline counts are a separate pending checkpoint. This document does not treat metadata observations as an archival replay.
+The six raw streams total 40,494,573 bytes and 5,415 rows. Their 12 original before/after metadata responses agree with the SOURCE report. The subsequent [complete raw archive qualification](linux-bitmap-onto-raw-archive-qualification.md) captured all six compressed bodies and independently reconstructed every original byte, full digest, Git object identity, CRC and newline count. The 1,837,632 compressed bytes are preserved in nine actual binary objects; corpus and properties use ordered parts. The archive process read the existing SOURCE outputs without rerunning the suite.
 
 ## Performance and integration status
 

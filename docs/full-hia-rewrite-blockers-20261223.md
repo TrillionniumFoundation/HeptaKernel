@@ -56,6 +56,12 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 231 — Complete Onto78 raw observations and independent gzip replay
+
+The existing Onto78 SOURCE outputs now have complete lossless raw archival: 40,494,573 original bytes and 5,415 rows reconstruct from 1,837,632 gzip bytes. Root independently replayed all six complete streams with 515 original-page, binary-ACK and byte checks; 14 report/process originals passed 266 capture checks, 58 report checks and the unchanged 23-check process verifier. Nine actual binary objects preserve all compressed bytes, with ordered corpus/properties parts. Recovery retains 90 known original H records and explicitly preserves the earlier unknown goldens-read and lost ordinary Git-response boundary. No SOURCE or archive producer was restarted. All 990 retained source paths and the original Onto performance contract remain unchanged.
+
+Evidence: [root result](../validation/linux-bitmap-source-raw-archives-v1/onto78-r1/root-result.json), [root row map](../validation/linux-bitmap-source-raw-archives-v1/onto78-r1/root-row-map.json), [root final](../validation/linux-bitmap-source-raw-archives-v1/onto78-r1/root-final.json).
+
 ## Checkpoint 230 — HIA bitmap_onto: actual 20-test SOURCE qualification
 
 Qualified the frozen HIA `bitmap_onto` implementation for its 32-bit and 64-bit word models under the explicitly selected `onto-source-correctness-v1` profile. The actual isolated SOURCE run passed **20 tests / 0 errors / 0 failures**; all **78 input files / 1,554,768 bytes** retained their exact contents and modes. The implementation itself has **7 functions / 36 blocks / 210 instructions** in one HIA source file.
