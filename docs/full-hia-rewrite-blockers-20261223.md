@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 207 — Arr64 original-log archival
+
+The qualified Arr64 ordinary-native run now has a complete lossless archive of its original journal and observations: **105,021,888 original bytes**, stored as two gzip files totaling **1,507,830 bytes**. The dedicated isolated data-only job verified the complete decompressed byte identities, CRC values and all **44,544 journal rows / 22,272 observation rows**.
+
+Root verification passed **18 archival checks and 25 process checks**. Both compressed bodies and all 14 original text records were read completely with stable before/after versions: **16 files, 38 fixed-version pages and 70 original file responses**. Actual Git create ACKs match the complete compressed bytes; a reversible archive of the complete original transport also passed full text Git readback. The text-only Git interface cannot directly return binary bodies, and its original error is retained with the evidence. The original start timeout and the successful reconciliation using the exact same request and idempotency key are preserved.
+
+This commit adds archival data and evidence. All **473 tracked source paths** stay unchanged. Independent mathematical reanalysis of the raw rows remains pending; the archival job executes no project imports, compilers, decoders, subject calls or guests. Existing source-family, syscall, gate and full-Linux completion states remain unchanged.
+
+Evidence: [root result](../validation/native-linux-bitmap-arr64-v1-20261223/ordinary-r1/raw-archive-r1/root-result.json), [complete row map](../validation/native-linux-bitmap-arr64-v1-20261223/ordinary-r1/raw-archive-r1/root-row-map.json), [journal gzip](../validation/native-linux-bitmap-arr64-v1-20261223/ordinary-r1/raw-archive-r1/journal.jsonl.gz), [observations gzip](../validation/native-linux-bitmap-arr64-v1-20261223/ordinary-r1/raw-archive-r1/observations.jsonl.gz).
+
 ## Checkpoint 206 — bitmap-cut adapter SOURCE16
 
 The single-arena bitmap-cut adapter now passes all 16 source control tests over 58 exact inputs and four imported project modules. The change adds 11 adapter, fixture and test paths while retaining the previous 47 qualified inputs and all 462 previously tracked source paths. All 473 tracked source paths are checked in the resulting Git tree.
