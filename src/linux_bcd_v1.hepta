@@ -1,0 +1,51 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_bcd2bin_v1,native_linux_bin2bcd_v1,native_linux_bcd_is_valid_u8_v1)
+fn native_linux_bcd2bin_v1(raw_value:u64) -> (u64) effects(trap) entry(start)
+block start(raw_value:u64)
+  mask:u64 = const() {"value":255}
+  nibble_mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  ten:u64 = const() {"value":10}
+  value:u64 = bit.and(raw_value,mask)
+  low:u64 = bit.and(value,nibble_mask)
+  high:u64 = int.shr.checked(value,four)
+  high_decimal:u64 = int.mul.wrap(high,ten)
+  result:u64 = int.add.wrap(low,high_decimal)
+  ret(result)
+end
+fn native_linux_bin2bcd_v1(raw_value:u64) -> (u64) effects(trap) entry(start)
+block start(raw_value:u64)
+  mask32:u64 = const() {"value":4294967295}
+  mask8:u64 = const() {"value":255}
+  multiplier:u64 = const() {"value":103}
+  shift:u64 = const() {"value":10}
+  decimal:u64 = const() {"value":10}
+  nibble_shift:u64 = const() {"value":4}
+  value:u64 = bit.and(raw_value,mask32)
+  product:u64 = int.mul.wrap(value,multiplier)
+  product32:u64 = bit.and(product,mask32)
+  t:u64 = int.shr.checked(product32,shift)
+  shifted:u64 = int.shl.checked(t,nibble_shift)
+  tens:u64 = int.mul.wrap(t,decimal)
+  residual:u64 = int.sub.wrap(value,tens)
+  bits:u64 = bit.or(shifted,residual)
+  result:u64 = bit.and(bits,mask8)
+  ret(result)
+end
+fn native_linux_bcd_is_valid_u8_v1(raw_value:u64) -> (u64) effects(trap) entry(start)
+block start(raw_value:u64)
+  mask:u64 = const() {"value":255}
+  nibble_mask:u64 = const() {"value":15}
+  four:u64 = const() {"value":4}
+  ten:u64 = const() {"value":10}
+  value:u64 = bit.and(raw_value,mask)
+  low:u64 = bit.and(value,nibble_mask)
+  high:u64 = int.shr.checked(value,four)
+  low_valid:bool = compare.lt(low,ten)
+  high_valid:bool = compare.lt(high,ten)
+  valid:bool = bool.and(low_valid,high_valid)
+  yes:u64 = const() {"value":1}
+  no:u64 = const() {"value":0}
+  result:u64 = select(valid,yes,no)
+  ret(result)
+end

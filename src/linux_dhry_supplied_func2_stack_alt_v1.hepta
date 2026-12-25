@@ -1,0 +1,98 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_dhry_func2_supplied_v1)
+fn native_linux_dhry_func2_supplied_v1(a:readbuf,b:readbuf,prior:i64,ch:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,prior:i64,ch:u64)
+  thirtyone:usize = const() {"value":31}
+  cap:u64 = const() {"value":255}
+  minraw:u64 = const() {"value":18446744071562067968}
+  min:i64 = int.cast(minraw) {"mode":"wrap"}
+  max:i64 = const() {"value":2147483647}
+  al:usize = buffer.len(a)
+  bl:usize = buffer.len(b)
+  aok:bool = compare.eq(al,thirtyone)
+  bok:bool = compare.eq(bl,thirtyone)
+  lo:bool = compare.ge(prior,min)
+  hi:bool = compare.le(prior,max)
+  pok:bool = bool.and(lo,hi)
+  cok:bool = compare.le(ch,cap)
+  pair:bool = bool.and(aok,bok)
+  fields:bool = bool.and(pok,cok)
+  ok:bool = bool.and(pair,fields)
+  branch ok finite(a,b,prior,ch) invalid()
+block finite(f_a:readbuf,f_b:readbuf,f_prior:i64,f_ch:u64)
+  two:usize = const() {"value":2}
+  three:usize = const() {"value":3}
+  left:u8 = buffer.load(f_a,two)
+  right:u8 = buffer.load(f_b,three)
+  differs:bool = compare.ne(left,right)
+  branch differs compare(f_a,f_b,f_prior,f_ch) invalid()
+block compare(c_a:readbuf,c_b:readbuf,c_prior:i64,c_ch:u64)
+  c_zero:usize = const() {"value":0}
+  c_flags:u64 = const() {"value":0}
+  jump loop(c_a,c_b,c_prior,c_ch,c_zero,c_flags)
+block loop(l_a:readbuf,l_b:readbuf,l_prior:i64,l_ch:u64,l_i:usize,l_flags:u64)
+  l_cap:usize = const() {"value":31}
+  l_more:bool = compare.lt(l_i,l_cap)
+  branch l_more observe(l_a,l_b,l_prior,l_ch,l_i,l_flags) finish(l_prior,l_ch,l_flags)
+block observe(o_a:readbuf,o_b:readbuf,o_prior:i64,o_ch:u64,o_i:usize,o_flags:u64)
+  o_zero:u64 = const() {"value":0}
+  o_one:u64 = const() {"value":1}
+  o_two:u64 = const() {"value":2}
+  o_four:u64 = const() {"value":4}
+  o_eight:u64 = const() {"value":8}
+  o_nexti:usize = const() {"value":1}
+  o_ab:u8 = buffer.load(o_a,o_i)
+  o_bb:u8 = buffer.load(o_b,o_i)
+  o_av:u64 = int.cast(o_ab) {"mode":"wrap"}
+  o_bv:u64 = int.cast(o_bb) {"mode":"wrap"}
+  o_a_zero:bool = compare.eq(o_av,o_zero)
+  o_b_zero:bool = compare.eq(o_bv,o_zero)
+  o_a_flag:u64 = select(o_a_zero,o_one,o_zero)
+  o_b_flag:u64 = select(o_b_zero,o_two,o_zero)
+  o_seen:u64 = bit.or(o_a_flag,o_b_flag)
+  o_after_seen:u64 = bit.or(o_flags,o_seen)
+  o_old_decided:u64 = bit.and(o_flags,o_four)
+  o_undecided:bool = compare.eq(o_old_decided,o_zero)
+  o_diff:bool = compare.ne(o_av,o_bv)
+  o_unequal_or_end:bool = bool.or(o_diff,o_a_zero)
+  o_decide:bool = bool.and(o_undecided,o_unequal_or_end)
+  o_greater:bool = compare.gt(o_av,o_bv)
+  o_greater_flag:u64 = select(o_greater,o_eight,o_zero)
+  o_decision:u64 = bit.or(o_four,o_greater_flag)
+  o_add:u64 = select(o_decide,o_decision,o_zero)
+  o_nextflags:u64 = bit.or(o_after_seen,o_add)
+  o_index:usize = int.add.wrap(o_i,o_nexti)
+  jump loop(o_a,o_b,o_prior,o_ch,o_index,o_nextflags)
+block finish(fin_f_prior:i64,fin_f_ch:u64,fin_f_flags:u64)
+  fin_three:u64 = const() {"value":3}
+  fin_eight:u64 = const() {"value":8}
+  fin_zero:u64 = const() {"value":0}
+  fin_one:u64 = const() {"value":1}
+  fin_seen:u64 = bit.and(fin_f_flags,fin_three)
+  fin_both:bool = compare.eq(fin_seen,fin_three)
+  fin_gflag:u64 = bit.and(fin_f_flags,fin_eight)
+  fin_greater:bool = compare.eq(fin_gflag,fin_eight)
+  fin_cmp:u64 = select(fin_greater,fin_one,fin_zero)
+  branch fin_both result(fin_cmp,fin_f_prior,fin_f_ch) invalid()
+block result(r_actual:u64,r_prior:i64,r_ch:u64)
+  prior32:u32 = int.cast(r_prior) {"mode":"wrap"}
+  prior64:u64 = int.cast(prior32) {"mode":"wrap"}
+  ten:u64 = const() {"value":10}
+  zero:i64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  z:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  forty:u64 = const() {"value":40}
+  cmp:i64 = int.cast(r_actual) {"mode":"wrap"}
+  greater:bool = compare.gt(cmp,zero)
+  intglob:u64 = select(greater,ten,prior64)
+  result:u64 = select(greater,one,z)
+  globbits:u64 = int.shl.checked(intglob,eight)
+  chbits:u64 = int.shl.checked(r_ch,forty)
+  together:u64 = bit.or(globbits,chbits)
+  out:u64 = bit.or(together,result)
+  ret(out)
+block invalid()
+  error:u64 = const() {"value":9223372036854775808}
+  ret(error)
+end

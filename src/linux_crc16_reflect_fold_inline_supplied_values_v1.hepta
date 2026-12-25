@@ -1,0 +1,92 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc16_supplied_values_v1,native_linux_crc_ccitt_supplied_values_v1,native_linux_crc_itu_t_supplied_values_v1)
+import native_linux_crc_ccitt_byte_value_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_crc_itu_t_byte_value_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_crc16_supplied_values_v1(input:readbuf,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64)
+  mode:u64 = const() {"value":0}
+  out:u64 = call(input,seed,mode) {"function":"calculate"}
+  ret(out)
+end
+fn native_linux_crc_ccitt_supplied_values_v1(input:readbuf,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64)
+  mode:u64 = const() {"value":1}
+  out:u64 = call(input,seed,mode) {"function":"calculate"}
+  ret(out)
+end
+fn native_linux_crc_itu_t_supplied_values_v1(input:readbuf,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64)
+  mode:u64 = const() {"value":2}
+  out:u64 = call(input,seed,mode) {"function":"calculate"}
+  ret(out)
+end
+fn calculate(input:readbuf,seed:u64,mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64,mode:u64)
+  cap:usize = const() {"value":16384}
+  max:u64 = const() {"value":65535}
+  len:usize = buffer.len(input)
+  lok:bool = compare.le(len,cap)
+  sok:bool = compare.le(seed,max)
+  ok:bool = bool.and(lok,sok)
+  z:usize = const() {"value":0}
+  branch ok loop(input,len,z,seed,mode) invalid()
+block loop(l_input:readbuf,l_len:usize,l_i:usize,l_crc:u64,l_mode:u64)
+  more:bool = compare.lt(l_i,l_len)
+  branch more take(l_input,l_len,l_i,l_crc,l_mode) done(l_crc)
+block take(t_input:readbuf,t_len:usize,t_i:usize,t_crc:u64,t_mode:u64)
+  one:usize = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  b:u8 = buffer.load(t_input,t_i)
+  byte:u64 = int.cast(b) {"mode":"wrap"}
+  next:usize = int.add.wrap(t_i,one)
+  is_reflect:bool = compare.eq(t_mode,zero)
+  branch is_reflect reflect(t_input,t_len,next,t_crc,t_mode,byte) other(t_input,t_len,next,t_crc,t_mode,byte)
+block reflect(r_input:readbuf,r_len:usize,r_next:usize,r_crc:u64,r_mode:u64,r_byte:u64)
+  mix:u64 = bit.xor(r_crc,r_byte)
+  fold_one:u64 = const() {"value":1}
+  fold_two:u64 = const() {"value":2}
+  fold_four:u64 = const() {"value":4}
+  fold_six:u64 = const() {"value":6}
+  fold_seven:u64 = const() {"value":7}
+  fold_eight:u64 = const() {"value":8}
+  fold_fourteen:u64 = const() {"value":14}
+  fold_fifteen:u64 = const() {"value":15}
+  fold_mask:u64 = const() {"value":255}
+  fold_lo:u64 = bit.and(mix,fold_mask)
+  fold_hi:u64 = int.shr.checked(mix,fold_eight)
+  fold_sh4:u64 = int.shr.checked(fold_lo,fold_four)
+  fold_x4:u64 = bit.xor(fold_lo,fold_sh4)
+  fold_sh2:u64 = int.shr.checked(fold_x4,fold_two)
+  fold_x2:u64 = bit.xor(fold_x4,fold_sh2)
+  fold_sh1:u64 = int.shr.checked(fold_x2,fold_one)
+  fold_x1:u64 = bit.xor(fold_x2,fold_sh1)
+  fold_parity:u64 = bit.and(fold_x1,fold_one)
+  fold_top:u64 = int.shr.checked(fold_lo,fold_seven)
+  fold_p7:u64 = bit.xor(fold_parity,fold_top)
+  fold_lsh:u64 = int.shl.checked(fold_lo,fold_one)
+  fold_mid0:u64 = bit.xor(fold_lo,fold_lsh)
+  fold_mid1:u64 = bit.and(fold_mid0,fold_mask)
+  fold_middle:u64 = int.shl.checked(fold_mid1,fold_six)
+  fold_bit14:u64 = int.shl.checked(fold_p7,fold_fourteen)
+  fold_bit15:u64 = int.shl.checked(fold_parity,fold_fifteen)
+  fold_bits:u64 = bit.or(fold_bit15,fold_parity)
+  fold_a:u64 = bit.xor(fold_hi,fold_middle)
+  fold_b:u64 = bit.xor(fold_bit14,fold_bits)
+  fold_result:u64 = bit.xor(fold_a,fold_b)
+  jump loop(r_input,r_len,r_next,fold_result,r_mode)
+block other(o_input:readbuf,o_len:usize,o_next:usize,o_crc:u64,o_mode:u64,o_byte:u64)
+  ccitt:u64 = const() {"value":1}
+  is_ccitt:bool = compare.eq(o_mode,ccitt)
+  branch is_ccitt ccitt_step(o_input,o_len,o_next,o_crc,o_mode,o_byte) itu_step(o_input,o_len,o_next,o_crc,o_mode,o_byte)
+block ccitt_step(c_input:readbuf,c_len:usize,c_next:usize,c_crc:u64,c_mode:u64,c_byte:u64)
+  valuec:u64 = call(c_crc,c_byte) {"function":"native_linux_crc_ccitt_byte_value_v1"}
+  jump loop(c_input,c_len,c_next,valuec,c_mode)
+block itu_step(i_input:readbuf,i_len:usize,i_next:usize,i_crc:u64,i_mode:u64,i_byte:u64)
+  valuei:u64 = call(i_crc,i_byte) {"function":"native_linux_crc_itu_t_byte_value_v1"}
+  jump loop(i_input,i_len,i_next,valuei,i_mode)
+block done(out:u64)
+  ret(out)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

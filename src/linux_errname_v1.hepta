@@ -1,0 +1,1714 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_errname_v1)
+fn native_linux_errname_v1(raw:u64,output:mutbuf) -> (u64) effects(write,trap) entry(start)
+block start(raw:u64,output:mutbuf)
+  mask:u64 = const() {"value":4294967295}
+  signbit:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  code:u64 = bit.and(raw,mask)
+  sign:u64 = bit.and(code,signbit)
+  negative:bool = compare.ne(sign,zero)
+  inverse:u64 = int.sub.wrap(zero,code)
+  magnitude0:u64 = select(negative,inverse,code)
+  magnitude:u64 = bit.and(magnitude0,mask)
+  size:u64 = call(magnitude,zero) {"function":"lookup"}
+  known:bool = compare.ne(size,zero)
+  branch known capacity(output,magnitude,negative,size) missing()
+block capacity(c_output:mutbuf,c_magnitude:u64,c_negative:bool,c_size:u64)
+  c_zero:u64 = const() {"value":0}
+  c_one:u64 = const() {"value":1}
+  c_skip:u64 = select(c_negative,c_zero,c_one)
+  c_len:u64 = int.sub.wrap(c_size,c_skip)
+  c_need:u64 = int.add.wrap(c_len,c_one)
+  c_extent0:usize = buffer.len(c_output)
+  c_extent:u64 = int.cast(c_extent0) {"mode":"wrap"}
+  c_ok:bool = compare.ge(c_extent,c_need)
+  branch c_ok words(c_output,c_magnitude,c_skip,c_len) invalid()
+block words(w_output:mutbuf,w_code:u64,w_skip:u64,w_len:u64)
+  w_one:u64 = const() {"value":1}
+  w_two:u64 = const() {"value":2}
+  w_three:u64 = const() {"value":3}
+  w_zero:u64 = const() {"value":0}
+  w_a:u64 = call(w_code,w_one) {"function":"lookup"}
+  w_b:u64 = call(w_code,w_two) {"function":"lookup"}
+  w_c:u64 = call(w_code,w_three) {"function":"lookup"}
+  jump scan(w_output,w_skip,w_len,w_zero,w_a,w_b,w_c)
+block scan(s_output:mutbuf,s_skip:u64,s_len:u64,s_index:u64,s_a:u64,s_b:u64,s_c:u64)
+  s_more:bool = compare.le(s_index,s_len)
+  branch s_more emit(s_output,s_skip,s_len,s_index,s_a,s_b,s_c) done(s_len)
+block emit(e_output:mutbuf,e_skip:u64,e_len:u64,e_index:u64,e_a:u64,e_b:u64,e_c:u64)
+  e_8:u64 = const() {"value":8}
+  e_16:u64 = const() {"value":16}
+  e_7:u64 = const() {"value":7}
+  e_one:u64 = const() {"value":1}
+  e_pos:u64 = int.add.wrap(e_index,e_skip)
+  e_low:bool = compare.lt(e_pos,e_8)
+  e_mid:bool = compare.lt(e_pos,e_16)
+  e_bc:u64 = select(e_mid,e_b,e_c)
+  e_word:u64 = select(e_low,e_a,e_bc)
+  e_inword:u64 = bit.and(e_pos,e_7)
+  e_shift:u64 = int.mul.wrap(e_inword,e_8)
+  e_raw:u64 = int.shr.checked(e_word,e_shift)
+  e_byte:u8 = int.cast(e_raw) {"mode":"wrap"}
+  e_at:usize = int.cast(e_index) {"mode":"wrap"}
+  _ = buffer.store(e_output,e_at,e_byte)
+  e_next:u64 = int.add.wrap(e_index,e_one)
+  jump scan(e_output,e_skip,e_len,e_next,e_a,e_b,e_c)
+block done(d_len:u64)
+  ret(d_len)
+block missing()
+  absent:u64 = const() {"value":18446744073709551615}
+  ret(absent)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn lookup(code:u64,part:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64,part:u64)
+  shift:u64 = const() {"value":5}
+  group:u64 = int.shr.checked(code,shift)
+  jump g0(code,part,group)
+block g0(g0_code:u64,g0_part:u64,g0_group:u64)
+  g0_id:u64 = const() {"value":0}
+  g0_ok:bool = compare.eq(g0_group,g0_id)
+  branch g0_ok call0(g0_code,g0_part) g1(g0_code,g0_part,g0_group)
+block call0(c0_code:u64,c0_part:u64)
+  c0_result:u64 = call(c0_code,c0_part) {"function":"lookup_0"}
+  ret(c0_result)
+block g1(g1_code:u64,g1_part:u64,g1_group:u64)
+  g1_id:u64 = const() {"value":1}
+  g1_ok:bool = compare.eq(g1_group,g1_id)
+  branch g1_ok call1(g1_code,g1_part) g2(g1_code,g1_part,g1_group)
+block call1(c1_code:u64,c1_part:u64)
+  c1_result:u64 = call(c1_code,c1_part) {"function":"lookup_1"}
+  ret(c1_result)
+block g2(g2_code:u64,g2_part:u64,g2_group:u64)
+  g2_id:u64 = const() {"value":2}
+  g2_ok:bool = compare.eq(g2_group,g2_id)
+  branch g2_ok call2(g2_code,g2_part) g3(g2_code,g2_part,g2_group)
+block call2(c2_code:u64,c2_part:u64)
+  c2_result:u64 = call(c2_code,c2_part) {"function":"lookup_2"}
+  ret(c2_result)
+block g3(g3_code:u64,g3_part:u64,g3_group:u64)
+  g3_id:u64 = const() {"value":3}
+  g3_ok:bool = compare.eq(g3_group,g3_id)
+  branch g3_ok call3(g3_code,g3_part) g4(g3_code,g3_part,g3_group)
+block call3(c3_code:u64,c3_part:u64)
+  c3_result:u64 = call(c3_code,c3_part) {"function":"lookup_3"}
+  ret(c3_result)
+block g4(g4_code:u64,g4_part:u64,g4_group:u64)
+  g4_id:u64 = const() {"value":4}
+  g4_ok:bool = compare.eq(g4_group,g4_id)
+  branch g4_ok call4(g4_code,g4_part) g5(g4_code,g4_part,g4_group)
+block call4(c4_code:u64,c4_part:u64)
+  c4_result:u64 = call(c4_code,c4_part) {"function":"lookup_4"}
+  ret(c4_result)
+block g5(g5_code:u64,g5_part:u64,g5_group:u64)
+  g5_id:u64 = const() {"value":16}
+  g5_ok:bool = compare.eq(g5_group,g5_id)
+  branch g5_ok call5(g5_code,g5_part) miss()
+block call5(c5_code:u64,c5_part:u64)
+  c5_result:u64 = call(c5_code,c5_part) {"function":"lookup_16"}
+  ret(c5_result)
+block miss()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_0(code:u64,part:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64,part:u64)
+  jump b0(code,part)
+block b0(b0_code:u64,b0_part:u64)
+  b0_id:u64 = const() {"value":1}
+  b0_ok:bool = compare.eq(b0_code,b0_id)
+  branch b0_ok v0(b0_part) b1(b0_code,b0_part)
+block v0(v0_part:u64)
+  v0_n:u64 = const() {"value":6}
+  v0_w0:u64 = const() {"value":85015745545517}
+  v0_w1:u64 = const() {"value":0}
+  v0_w2:u64 = const() {"value":0}
+  jump select_part(v0_part,v0_n,v0_w0,v0_w1,v0_w2)
+block b1(b1_code:u64,b1_part:u64)
+  b1_id:u64 = const() {"value":2}
+  b1_ok:bool = compare.eq(b1_code,b1_id)
+  branch b1_ok v1(b1_part) b2(b1_code,b1_part)
+block v1(v1_part:u64)
+  v1_n:u64 = const() {"value":7}
+  v1_w0:u64 = const() {"value":23729957633934637}
+  v1_w1:u64 = const() {"value":0}
+  v1_w2:u64 = const() {"value":0}
+  jump select_part(v1_part,v1_n,v1_w0,v1_w1,v1_w2)
+block b2(b2_code:u64,b2_part:u64)
+  b2_id:u64 = const() {"value":3}
+  b2_ok:bool = compare.eq(b2_code,b2_id)
+  branch b2_ok v2(b2_part) b3(b2_code,b2_part)
+block v2(v2_part:u64)
+  v2_n:u64 = const() {"value":6}
+  v2_w0:u64 = const() {"value":79453981197613}
+  v2_w1:u64 = const() {"value":0}
+  v2_w2:u64 = const() {"value":0}
+  jump select_part(v2_part,v2_n,v2_w0,v2_w1,v2_w2)
+block b3(b3_code:u64,b3_part:u64)
+  b3_id:u64 = const() {"value":4}
+  b3_ok:bool = compare.eq(b3_code,b3_id)
+  branch b3_ok v3(b3_part) b4(b3_code,b3_part)
+block v3(v3_part:u64)
+  v3_n:u64 = const() {"value":6}
+  v3_w0:u64 = const() {"value":90522044155181}
+  v3_w1:u64 = const() {"value":0}
+  v3_w2:u64 = const() {"value":0}
+  jump select_part(v3_part,v3_n,v3_w0,v3_w1,v3_w2)
+block b4(b4_code:u64,b4_part:u64)
+  b4_id:u64 = const() {"value":5}
+  b4_ok:bool = compare.eq(b4_code,b4_id)
+  branch b4_ok v4(b4_part) b5(b4_code,b4_part)
+block v4(v4_part:u64)
+  v4_n:u64 = const() {"value":4}
+  v4_w0:u64 = const() {"value":1330201901}
+  v4_w1:u64 = const() {"value":0}
+  v4_w2:u64 = const() {"value":0}
+  jump select_part(v4_part,v4_n,v4_w0,v4_w1,v4_w2)
+block b5(b5_code:u64,b5_part:u64)
+  b5_id:u64 = const() {"value":6}
+  b5_ok:bool = compare.eq(b5_code,b5_id)
+  branch b5_ok v5(b5_part) b6(b5_code,b5_part)
+block v5(v5_part:u64)
+  v5_n:u64 = const() {"value":6}
+  v5_w0:u64 = const() {"value":87176432731437}
+  v5_w1:u64 = const() {"value":0}
+  v5_w2:u64 = const() {"value":0}
+  jump select_part(v5_part,v5_n,v5_w0,v5_w1,v5_w2)
+block b6(b6_code:u64,b6_part:u64)
+  b6_id:u64 = const() {"value":7}
+  b6_ok:bool = compare.eq(b6_code,b6_id)
+  branch b6_ok v6(b6_part) b7(b6_code,b6_part)
+block v6(v6_part:u64)
+  v6_n:u64 = const() {"value":6}
+  v6_w0:u64 = const() {"value":78379968775469}
+  v6_w1:u64 = const() {"value":0}
+  v6_w2:u64 = const() {"value":0}
+  jump select_part(v6_part,v6_n,v6_w0,v6_w1,v6_w2)
+block b7(b7_code:u64,b7_part:u64)
+  b7_id:u64 = const() {"value":8}
+  b7_ok:bool = compare.eq(b7_code,b7_id)
+  branch b7_ok v7(b7_part) b8(b7_code,b7_part)
+block v7(v7_part:u64)
+  v7_n:u64 = const() {"value":8}
+  v7_w0:u64 = const() {"value":4847377628640724269}
+  v7_w1:u64 = const() {"value":0}
+  v7_w2:u64 = const() {"value":0}
+  jump select_part(v7_part,v7_n,v7_w0,v7_w1,v7_w2)
+block b8(b8_code:u64,b8_part:u64)
+  b8_id:u64 = const() {"value":9}
+  b8_ok:bool = compare.eq(b8_code,b8_id)
+  branch b8_ok v8(b8_part) b9(b8_code,b8_part)
+block v8(v8_part:u64)
+  v8_n:u64 = const() {"value":6}
+  v8_w0:u64 = const() {"value":77258966582573}
+  v8_w1:u64 = const() {"value":0}
+  v8_w2:u64 = const() {"value":0}
+  jump select_part(v8_part,v8_n,v8_w0,v8_w1,v8_w2)
+block b9(b9_code:u64,b9_part:u64)
+  b9_id:u64 = const() {"value":10}
+  b9_ok:bool = compare.eq(b9_code,b9_id)
+  branch b9_ok v9(b9_part) b10(b9_code,b9_part)
+block v9(v9_part:u64)
+  v9_n:u64 = const() {"value":7}
+  v9_w0:u64 = const() {"value":19224176045016365}
+  v9_w1:u64 = const() {"value":0}
+  v9_w2:u64 = const() {"value":0}
+  jump select_part(v9_part,v9_n,v9_w0,v9_w1,v9_w2)
+block b10(b10_code:u64,b10_part:u64)
+  b10_id:u64 = const() {"value":11}
+  b10_ok:bool = compare.eq(b10_code,b10_id)
+  branch b10_ok v10(b10_part) b11(b10_code,b10_part)
+block v10(v10_part:u64)
+  v10_n:u64 = const() {"value":7}
+  v10_w0:u64 = const() {"value":22035592900592941}
+  v10_w1:u64 = const() {"value":0}
+  v10_w2:u64 = const() {"value":0}
+  jump select_part(v10_part,v10_n,v10_w0,v10_w1,v10_w2)
+block b11(b11_code:u64,b11_part:u64)
+  b11_id:u64 = const() {"value":12}
+  b11_ok:bool = compare.eq(b11_code,b11_id)
+  branch b11_ok v11(b11_part) b12(b11_code,b11_part)
+block v11(v11_part:u64)
+  v11_n:u64 = const() {"value":7}
+  v11_w0:u64 = const() {"value":21749771552048429}
+  v11_w1:u64 = const() {"value":0}
+  v11_w2:u64 = const() {"value":0}
+  jump select_part(v11_part,v11_n,v11_w0,v11_w1,v11_w2)
+block b12(b12_code:u64,b12_part:u64)
+  b12_id:u64 = const() {"value":13}
+  b12_ok:bool = compare.eq(b12_code,b12_id)
+  branch b12_ok v12(b12_part) b13(b12_code,b12_part)
+block v12(v12_part:u64)
+  v12_n:u64 = const() {"value":7}
+  v12_w0:u64 = const() {"value":23438578260460845}
+  v12_w1:u64 = const() {"value":0}
+  v12_w2:u64 = const() {"value":0}
+  jump select_part(v12_part,v12_n,v12_w0,v12_w1,v12_w2)
+block b13(b13_code:u64,b13_part:u64)
+  b13_id:u64 = const() {"value":14}
+  b13_ok:bool = compare.eq(b13_code,b13_id)
+  branch b13_ok v13(b13_part) b14(b13_code,b13_part)
+block v13(v13_part:u64)
+  v13_n:u64 = const() {"value":7}
+  v13_w0:u64 = const() {"value":23727827094750509}
+  v13_w1:u64 = const() {"value":0}
+  v13_w2:u64 = const() {"value":0}
+  jump select_part(v13_part,v13_n,v13_w0,v13_w1,v13_w2)
+block b14(b14_code:u64,b14_part:u64)
+  b14_id:u64 = const() {"value":15}
+  b14_ok:bool = compare.eq(b14_code,b14_id)
+  branch b14_ok v14(b14_part) b15(b14_code,b14_part)
+block v14(v14_part:u64)
+  v14_n:u64 = const() {"value":8}
+  v14_w0:u64 = const() {"value":5425784580949820717}
+  v14_w1:u64 = const() {"value":0}
+  v14_w2:u64 = const() {"value":0}
+  jump select_part(v14_part,v14_n,v14_w0,v14_w1,v14_w2)
+block b15(b15_code:u64,b15_part:u64)
+  b15_id:u64 = const() {"value":16}
+  b15_ok:bool = compare.eq(b15_code,b15_id)
+  branch b15_ok v15(b15_part) b16(b15_code,b15_part)
+block v15(v15_part:u64)
+  v15_n:u64 = const() {"value":6}
+  v15_w0:u64 = const() {"value":98214447564077}
+  v15_w1:u64 = const() {"value":0}
+  v15_w2:u64 = const() {"value":0}
+  jump select_part(v15_part,v15_n,v15_w0,v15_w1,v15_w2)
+block b16(b16_code:u64,b16_part:u64)
+  b16_id:u64 = const() {"value":17}
+  b16_ok:bool = compare.eq(b16_code,b16_id)
+  branch b16_ok v16(b16_part) b17(b16_code,b16_part)
+block v16(v16_part:u64)
+  v16_n:u64 = const() {"value":7}
+  v16_w0:u64 = const() {"value":23735472522347821}
+  v16_w1:u64 = const() {"value":0}
+  v16_w2:u64 = const() {"value":0}
+  jump select_part(v16_part,v16_n,v16_w0,v16_w1,v16_w2)
+block b17(b17_code:u64,b17_part:u64)
+  b17_id:u64 = const() {"value":18}
+  b17_ok:bool = compare.eq(b17_code,b17_id)
+  branch b17_ok v17(b17_part) b18(b17_code,b17_part)
+block v17(v17_part:u64)
+  v17_n:u64 = const() {"value":6}
+  v17_w0:u64 = const() {"value":94855499367725}
+  v17_w1:u64 = const() {"value":0}
+  v17_w2:u64 = const() {"value":0}
+  jump select_part(v17_part,v17_n,v17_w0,v17_w1,v17_w2)
+block b18(b18_code:u64,b18_part:u64)
+  b18_id:u64 = const() {"value":19}
+  b18_ok:bool = compare.eq(b18_code,b18_id)
+  branch b18_ok v18(b18_part) b19(b18_code,b18_part)
+block v18(v18_part:u64)
+  v18_n:u64 = const() {"value":7}
+  v18_w0:u64 = const() {"value":24283007687738669}
+  v18_w1:u64 = const() {"value":0}
+  v18_w2:u64 = const() {"value":0}
+  jump select_part(v18_part,v18_n,v18_w0,v18_w1,v18_w2)
+block b19(b19_code:u64,b19_part:u64)
+  b19_id:u64 = const() {"value":20}
+  b19_ok:bool = compare.eq(b19_code,b19_id)
+  branch b19_ok v19(b19_part) b20(b19_code,b19_part)
+block v19(v19_part:u64)
+  v19_n:u64 = const() {"value":8}
+  v19_w0:u64 = const() {"value":5929345513308439853}
+  v19_w1:u64 = const() {"value":0}
+  v19_w2:u64 = const() {"value":0}
+  jump select_part(v19_part,v19_n,v19_w0,v19_w1,v19_w2)
+block b20(b20_code:u64,b20_part:u64)
+  b20_id:u64 = const() {"value":21}
+  b20_ok:bool = compare.eq(b20_code,b20_id)
+  branch b20_ok v20(b20_part) b21(b20_code,b20_part)
+block v20(v20_part:u64)
+  v20_n:u64 = const() {"value":7}
+  v20_w0:u64 = const() {"value":23161505894188333}
+  v20_w1:u64 = const() {"value":0}
+  v20_w2:u64 = const() {"value":0}
+  jump select_part(v20_part,v20_n,v20_w0,v20_w1,v20_w2)
+block b21(b21_code:u64,b21_part:u64)
+  b21_id:u64 = const() {"value":22}
+  b21_ok:bool = compare.eq(b21_code,b21_id)
+  branch b21_ok v21(b21_part) b22(b21_code,b21_part)
+block v21(v21_part:u64)
+  v21_n:u64 = const() {"value":7}
+  v21_w0:u64 = const() {"value":21463937166427437}
+  v21_w1:u64 = const() {"value":0}
+  v21_w2:u64 = const() {"value":0}
+  jump select_part(v21_part,v21_n,v21_w0,v21_w1,v21_w2)
+block b22(b22_code:u64,b22_part:u64)
+  b22_id:u64 = const() {"value":23}
+  b22_ok:bool = compare.eq(b22_code,b22_id)
+  branch b22_ok v22(b22_part) b23(b22_code,b22_part)
+block v22(v22_part:u64)
+  v22_n:u64 = const() {"value":7}
+  v22_w0:u64 = const() {"value":19505650988893485}
+  v22_w1:u64 = const() {"value":0}
+  v22_w2:u64 = const() {"value":0}
+  jump select_part(v22_part,v22_n,v22_w0,v22_w1,v22_w2)
+block b23(b23_code:u64,b23_part:u64)
+  b23_id:u64 = const() {"value":24}
+  b23_ok:bool = compare.eq(b23_code,b23_id)
+  branch b23_ok v23(b23_part) b24(b23_code,b23_part)
+block v23(v23_part:u64)
+  v23_n:u64 = const() {"value":7}
+  v23_w0:u64 = const() {"value":19505650988827949}
+  v23_w1:u64 = const() {"value":0}
+  v23_w2:u64 = const() {"value":0}
+  jump select_part(v23_part,v23_n,v23_w0,v23_w1,v23_w2)
+block b24(b24_code:u64,b24_part:u64)
+  b24_id:u64 = const() {"value":25}
+  b24_ok:bool = compare.eq(b24_code,b24_id)
+  branch b24_ok v24(b24_part) b25(b24_code,b24_part)
+block v24(v24_part:u64)
+  v24_n:u64 = const() {"value":7}
+  v24_w0:u64 = const() {"value":25143994011764013}
+  v24_w1:u64 = const() {"value":0}
+  v24_w2:u64 = const() {"value":0}
+  jump select_part(v24_part,v24_n,v24_w0,v24_w1,v24_w2)
+block b25(b25_code:u64,b25_part:u64)
+  b25_id:u64 = const() {"value":26}
+  b25_ok:bool = compare.eq(b25_code,b25_id)
+  branch b25_ok v25(b25_part) b26(b25_code,b25_part)
+block v25(v25_part:u64)
+  v25_n:u64 = const() {"value":8}
+  v25_w0:u64 = const() {"value":6436561222469174573}
+  v25_w1:u64 = const() {"value":0}
+  v25_w2:u64 = const() {"value":0}
+  jump select_part(v25_part,v25_n,v25_w0,v25_w1,v25_w2)
+block b26(b26_code:u64,b26_part:u64)
+  b26_id:u64 = const() {"value":27}
+  b26_ok:bool = compare.eq(b26_code,b26_id)
+  branch b26_ok v26(b26_part) b27(b26_code,b26_part)
+block v26(v26_part:u64)
+  v26_n:u64 = const() {"value":6}
+  v26_w0:u64 = const() {"value":78379970086189}
+  v26_w1:u64 = const() {"value":0}
+  v26_w2:u64 = const() {"value":0}
+  jump select_part(v26_part,v26_n,v26_w0,v26_w1,v26_w2)
+block b27(b27_code:u64,b27_part:u64)
+  b27_id:u64 = const() {"value":28}
+  b27_ok:bool = compare.eq(b27_code,b27_id)
+  branch b27_ok v27(b27_part) b28(b27_code,b27_part)
+block v27(v27_part:u64)
+  v27_n:u64 = const() {"value":7}
+  v27_w0:u64 = const() {"value":18947142182651181}
+  v27_w1:u64 = const() {"value":0}
+  v27_w2:u64 = const() {"value":0}
+  jump select_part(v27_part,v27_n,v27_w0,v27_w1,v27_w2)
+block b28(b28_code:u64,b28_part:u64)
+  b28_id:u64 = const() {"value":29}
+  b28_ok:bool = compare.eq(b28_code,b28_id)
+  branch b28_ok v28(b28_part) b29(b28_code,b28_part)
+block v28(v28_part:u64)
+  v28_n:u64 = const() {"value":7}
+  v28_w0:u64 = const() {"value":19510049203504429}
+  v28_w1:u64 = const() {"value":0}
+  v28_w2:u64 = const() {"value":0}
+  jump select_part(v28_part,v28_n,v28_w0,v28_w1,v28_w2)
+block b29(b29_code:u64,b29_part:u64)
+  b29_id:u64 = const() {"value":30}
+  b29_ok:bool = compare.eq(b29_code,b29_id)
+  branch b29_ok v29(b29_part) b30(b29_code,b29_part)
+block v29(v29_part:u64)
+  v29_n:u64 = const() {"value":6}
+  v29_w0:u64 = const() {"value":91561443607853}
+  v29_w1:u64 = const() {"value":0}
+  v29_w2:u64 = const() {"value":0}
+  jump select_part(v29_part,v29_n,v29_w0,v29_w1,v29_w2)
+block b30(b30_code:u64,b30_part:u64)
+  b30_id:u64 = const() {"value":31}
+  b30_ok:bool = compare.eq(b30_code,b30_id)
+  branch b30_ok v30(b30_part) miss()
+block v30(v30_part:u64)
+  v30_n:u64 = const() {"value":7}
+  v30_w0:u64 = const() {"value":21196699973010733}
+  v30_w1:u64 = const() {"value":0}
+  v30_w2:u64 = const() {"value":0}
+  jump select_part(v30_part,v30_n,v30_w0,v30_w1,v30_w2)
+block select_part(p_part:u64,p_n:u64,p_a:u64,p_b:u64,p_c:u64)
+  p_zero:u64 = const() {"value":0}
+  p_one:u64 = const() {"value":1}
+  p_two:u64 = const() {"value":2}
+  p_len:bool = compare.eq(p_part,p_zero)
+  p_first:bool = compare.eq(p_part,p_one)
+  p_second:bool = compare.eq(p_part,p_two)
+  p_bc:u64 = select(p_second,p_b,p_c)
+  p_word:u64 = select(p_first,p_a,p_bc)
+  p_result:u64 = select(p_len,p_n,p_word)
+  ret(p_result)
+block miss()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_1(code:u64,part:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64,part:u64)
+  jump b0(code,part)
+block b0(b0_code:u64,b0_part:u64)
+  b0_id:u64 = const() {"value":32}
+  b0_ok:bool = compare.eq(b0_code,b0_id)
+  branch b0_ok v0(b0_part) b1(b0_code,b0_part)
+block v0(v0_part:u64)
+  v0_n:u64 = const() {"value":6}
+  v0_w0:u64 = const() {"value":76211129697581}
+  v0_w1:u64 = const() {"value":0}
+  v0_w2:u64 = const() {"value":0}
+  jump select_part(v0_part,v0_n,v0_w0,v0_w1,v0_w2)
+block b1(b1_code:u64,b1_part:u64)
+  b1_id:u64 = const() {"value":33}
+  b1_ok:bool = compare.eq(b1_code,b1_id)
+  branch b1_ok v1(b1_part) b2(b1_code,b1_part)
+block v1(v1_part:u64)
+  v1_n:u64 = const() {"value":5}
+  v1_w0:u64 = const() {"value":332042356013}
+  v1_w1:u64 = const() {"value":0}
+  v1_w2:u64 = const() {"value":0}
+  jump select_part(v1_part,v1_n,v1_w0,v1_w1,v1_w2)
+block b2(b2_code:u64,b2_part:u64)
+  b2_id:u64 = const() {"value":34}
+  b2_ok:bool = compare.eq(b2_code,b2_id)
+  branch b2_ok v2(b2_part) b3(b2_code,b2_part)
+block v2(v2_part:u64)
+  v2_n:u64 = const() {"value":7}
+  v2_w0:u64 = const() {"value":19500174821967149}
+  v2_w1:u64 = const() {"value":0}
+  v2_w2:u64 = const() {"value":0}
+  jump select_part(v2_part,v2_n,v2_w0,v2_w1,v2_w2)
+block b3(b3_code:u64,b3_part:u64)
+  b3_id:u64 = const() {"value":35}
+  b3_ok:bool = compare.eq(b3_code,b3_id)
+  branch b3_ok v3(b3_part) b4(b3_code,b3_part)
+block v3(v3_part:u64)
+  v3_n:u64 = const() {"value":8}
+  v3_w0:u64 = const() {"value":5425786698200270125}
+  v3_w1:u64 = const() {"value":0}
+  v3_w2:u64 = const() {"value":0}
+  jump select_part(v3_part,v3_n,v3_w0,v3_w1,v3_w2)
+block b4(b4_code:u64,b4_part:u64)
+  b4_id:u64 = const() {"value":36}
+  b4_ok:bool = compare.eq(b4_code,b4_id)
+  branch b4_ok v4(b4_part) b5(b4_code,b4_part)
+block v4(v4_part:u64)
+  v4_n:u64 = const() {"value":13}
+  v4_w0:u64 = const() {"value":5716270025150448941}
+  v4_w1:u64 = const() {"value":306256497743}
+  v4_w2:u64 = const() {"value":0}
+  jump select_part(v4_part,v4_n,v4_w0,v4_w1,v4_w2)
+block b5(b5_code:u64,b5_part:u64)
+  b5_id:u64 = const() {"value":37}
+  b5_ok:bool = compare.eq(b5_code,b5_id)
+  branch b5_ok v5(b5_part) b6(b5_code,b5_part)
+block v5(v5_part:u64)
+  v5_n:u64 = const() {"value":7}
+  v5_w0:u64 = const() {"value":21184618280404269}
+  v5_w1:u64 = const() {"value":0}
+  v5_w2:u64 = const() {"value":0}
+  jump select_part(v5_part,v5_n,v5_w0,v5_w1,v5_w2)
+block b6(b6_code:u64,b6_part:u64)
+  b6_id:u64 = const() {"value":38}
+  b6_ok:bool = compare.eq(b6_code,b6_id)
+  branch b6_ok v6(b6_part) b7(b6_code,b6_part)
+block v6(v6_part:u64)
+  v6_n:u64 = const() {"value":7}
+  v6_w0:u64 = const() {"value":23460637414671661}
+  v6_w1:u64 = const() {"value":0}
+  v6_w2:u64 = const() {"value":0}
+  jump select_part(v6_part,v6_n,v6_w0,v6_w1,v6_w2)
+block b7(b7_code:u64,b7_part:u64)
+  b7_id:u64 = const() {"value":39}
+  b7_ok:bool = compare.eq(b7_code,b7_id)
+  branch b7_ok v7(b7_part) b8(b7_code,b7_part)
+block v7(v7_part:u64)
+  v7_n:u64 = const() {"value":10}
+  v7_w0:u64 = const() {"value":5786357324651054381}
+  v7_w1:u64 = const() {"value":22868}
+  v7_w2:u64 = const() {"value":0}
+  jump select_part(v7_part,v7_n,v7_w0,v7_w1,v7_w2)
+block b8(b8_code:u64,b8_part:u64)
+  b8_id:u64 = const() {"value":40}
+  b8_ok:bool = compare.eq(b8_code,b8_id)
+  branch b8_ok v8(b8_part) b9(b8_code,b8_part)
+block v8(v8_part:u64)
+  v8_n:u64 = const() {"value":6}
+  v8_w0:u64 = const() {"value":88301563036973}
+  v8_w1:u64 = const() {"value":0}
+  v8_w2:u64 = const() {"value":0}
+  jump select_part(v8_part,v8_n,v8_w0,v8_w1,v8_w2)
+block b9(b9_code:u64,b9_part:u64)
+  b9_id:u64 = const() {"value":42}
+  b9_ok:bool = compare.eq(b9_code,b9_id)
+  branch b9_ok v9(b9_part) b10(b9_code,b9_part)
+block v9(v9_part:u64)
+  v9_n:u64 = const() {"value":7}
+  v9_w0:u64 = const() {"value":20076314854573357}
+  v9_w1:u64 = const() {"value":0}
+  v9_w2:u64 = const() {"value":0}
+  jump select_part(v9_part,v9_n,v9_w0,v9_w1,v9_w2)
+block b10(b10_code:u64,b10_part:u64)
+  b10_id:u64 = const() {"value":43}
+  b10_ok:bool = compare.eq(b10_code,b10_id)
+  branch b10_ok v10(b10_part) b11(b10_code,b10_part)
+block v10(v10_part:u64)
+  v10_n:u64 = const() {"value":6}
+  v10_w0:u64 = const() {"value":85015728309549}
+  v10_w1:u64 = const() {"value":0}
+  v10_w2:u64 = const() {"value":0}
+  jump select_part(v10_part,v10_n,v10_w0,v10_w1,v10_w2)
+block b11(b11_code:u64,b11_part:u64)
+  b11_id:u64 = const() {"value":44}
+  b11_ok:bool = compare.eq(b11_code,b11_id)
+  branch b11_ok v11(b11_part) b12(b11_code,b11_part)
+block v11(v11_part:u64)
+  v11_n:u64 = const() {"value":7}
+  v11_w0:u64 = const() {"value":20070838653109549}
+  v11_w1:u64 = const() {"value":0}
+  v11_w2:u64 = const() {"value":0}
+  jump select_part(v11_part,v11_n,v11_w0,v11_w1,v11_w2)
+block b12(b12_code:u64,b12_part:u64)
+  b12_id:u64 = const() {"value":45}
+  b12_ok:bool = compare.eq(b12_code,b12_id)
+  branch b12_ok v12(b12_part) b13(b12_code,b12_part)
+block v12(v12_part:u64)
+  v12_n:u64 = const() {"value":9}
+  v12_w0:u64 = const() {"value":5645635203202041133}
+  v12_w1:u64 = const() {"value":67}
+  v12_w2:u64 = const() {"value":0}
+  jump select_part(v12_part,v12_n,v12_w0,v12_w1,v12_w2)
+block b13(b13_code:u64,b13_part:u64)
+  b13_id:u64 = const() {"value":46}
+  b13_ok:bool = compare.eq(b13_code,b13_id)
+  branch b13_ok v13(b13_part) b14(b13_code,b13_part)
+block v13(v13_part:u64)
+  v13_n:u64 = const() {"value":7}
+  v13_w0:u64 = const() {"value":23727771025687853}
+  v13_w1:u64 = const() {"value":0}
+  v13_w2:u64 = const() {"value":0}
+  jump select_part(v13_part,v13_n,v13_w0,v13_w1,v13_w2)
+block b14(b14_code:u64,b14_part:u64)
+  b14_id:u64 = const() {"value":47}
+  b14_ok:bool = compare.eq(b14_code,b14_id)
+  branch b14_ok v14(b14_part) b15(b14_code,b14_part)
+block v14(v14_part:u64)
+  v14_n:u64 = const() {"value":7}
+  v14_w0:u64 = const() {"value":23735510556755245}
+  v14_w1:u64 = const() {"value":0}
+  v14_w2:u64 = const() {"value":0}
+  jump select_part(v14_part,v14_n,v14_w0,v14_w1,v14_w2)
+block b15(b15_code:u64,b15_part:u64)
+  b15_id:u64 = const() {"value":48}
+  b15_ok:bool = compare.eq(b15_code,b15_id)
+  branch b15_ok v15(b15_part) b16(b15_code,b15_part)
+block v15(v15_part:u64)
+  v15_n:u64 = const() {"value":7}
+  v15_w0:u64 = const() {"value":20070838754362669}
+  v15_w1:u64 = const() {"value":0}
+  v15_w2:u64 = const() {"value":0}
+  jump select_part(v15_part,v15_n,v15_w0,v15_w1,v15_w2)
+block b16(b16_code:u64,b16_part:u64)
+  b16_id:u64 = const() {"value":49}
+  b16_ok:bool = compare.eq(b16_code,b16_id)
+  branch b16_ok v16(b16_part) b17(b16_code,b16_part)
+block v16(v16_part:u64)
+  v16_n:u64 = const() {"value":8}
+  v16_w0:u64 = const() {"value":5207098233634243885}
+  v16_w1:u64 = const() {"value":0}
+  v16_w2:u64 = const() {"value":0}
+  jump select_part(v16_part,v16_n,v16_w0,v16_w1,v16_w2)
+block b17(b17_code:u64,b17_part:u64)
+  b17_id:u64 = const() {"value":50}
+  b17_ok:bool = compare.eq(b17_code,b17_id)
+  branch b17_ok v17(b17_part) b18(b17_code,b17_part)
+block v17(v17_part:u64)
+  v17_n:u64 = const() {"value":7}
+  v17_w0:u64 = const() {"value":20639221858321709}
+  v17_w1:u64 = const() {"value":0}
+  v17_w2:u64 = const() {"value":0}
+  jump select_part(v17_part,v17_n,v17_w0,v17_w1,v17_w2)
+block b18(b18_code:u64,b18_part:u64)
+  b18_id:u64 = const() {"value":51}
+  b18_ok:bool = compare.eq(b18_code,b18_id)
+  branch b18_ok v18(b18_part) b19(b18_code,b18_part)
+block v18(v18_part:u64)
+  v18_n:u64 = const() {"value":7}
+  v18_w0:u64 = const() {"value":23727771008910637}
+  v18_w1:u64 = const() {"value":0}
+  v18_w2:u64 = const() {"value":0}
+  jump select_part(v18_part,v18_n,v18_w0,v18_w1,v18_w2)
+block b19(b19_code:u64,b19_part:u64)
+  b19_id:u64 = const() {"value":52}
+  b19_ok:bool = compare.eq(b19_code,b19_id)
+  branch b19_ok v19(b19_part) b20(b19_code,b19_part)
+block v19(v19_part:u64)
+  v19_n:u64 = const() {"value":6}
+  v19_w0:u64 = const() {"value":76159454954797}
+  v19_w1:u64 = const() {"value":0}
+  v19_w2:u64 = const() {"value":0}
+  jump select_part(v19_part,v19_n,v19_w0,v19_w1,v19_w2)
+block b20(b20_code:u64,b20_part:u64)
+  b20_id:u64 = const() {"value":53}
+  b20_ok:bool = compare.eq(b20_code,b20_id)
+  branch b20_ok v20(b20_part) b21(b20_code,b20_part)
+block v20(v20_part:u64)
+  v20_n:u64 = const() {"value":6}
+  v20_w0:u64 = const() {"value":90453106115885}
+  v20_w1:u64 = const() {"value":0}
+  v20_w2:u64 = const() {"value":0}
+  jump select_part(v20_part,v20_n,v20_w0,v20_w1,v20_w2)
+block b21(b21_code:u64,b21_part:u64)
+  b21_id:u64 = const() {"value":54}
+  b21_ok:bool = compare.eq(b21_code,b21_id)
+  branch b21_ok v21(b21_part) b22(b21_code,b21_part)
+block v21(v21_part:u64)
+  v21_n:u64 = const() {"value":7}
+  v21_w0:u64 = const() {"value":21476027366130989}
+  v21_w1:u64 = const() {"value":0}
+  v21_w2:u64 = const() {"value":0}
+  jump select_part(v21_part,v21_n,v21_w0,v21_w1,v21_w2)
+block b22(b22_code:u64,b22_part:u64)
+  b22_id:u64 = const() {"value":55}
+  b22_ok:bool = compare.eq(b22_code,b22_id)
+  branch b22_ok v22(b22_part) b23(b22_code,b22_part)
+block v22(v22_part:u64)
+  v22_n:u64 = const() {"value":7}
+  v22_w0:u64 = const() {"value":22322565570512173}
+  v22_w1:u64 = const() {"value":0}
+  v22_w2:u64 = const() {"value":0}
+  jump select_part(v22_part,v22_n,v22_w0,v22_w1,v22_w2)
+block b23(b23_code:u64,b23_part:u64)
+  b23_id:u64 = const() {"value":56}
+  b23_ok:bool = compare.eq(b23_code,b23_id)
+  branch b23_ok v23(b23_part) b24(b23_code,b23_part)
+block v23(v23_part:u64)
+  v23_n:u64 = const() {"value":8}
+  v23_w0:u64 = const() {"value":4850748726760850733}
+  v23_w1:u64 = const() {"value":0}
+  v23_w2:u64 = const() {"value":0}
+  jump select_part(v23_part,v23_n,v23_w0,v23_w1,v23_w2)
+block b24(b24_code:u64,b24_part:u64)
+  b24_id:u64 = const() {"value":57}
+  b24_ok:bool = compare.eq(b24_code,b24_id)
+  branch b24_ok v24(b24_part) b25(b24_code,b24_part)
+block v24(v24_part:u64)
+  v24_n:u64 = const() {"value":8}
+  v24_w0:u64 = const() {"value":6074321550033700141}
+  v24_w1:u64 = const() {"value":0}
+  v24_w2:u64 = const() {"value":0}
+  jump select_part(v24_part,v24_n,v24_w0,v24_w1,v24_w2)
+block b25(b25_code:u64,b25_part:u64)
+  b25_id:u64 = const() {"value":59}
+  b25_ok:bool = compare.eq(b25_code,b25_id)
+  branch b25_ok v25(b25_part) b26(b25_code,b25_part)
+block v25(v25_part:u64)
+  v25_n:u64 = const() {"value":7}
+  v25_w0:u64 = const() {"value":23730000431826221}
+  v25_w1:u64 = const() {"value":0}
+  v25_w2:u64 = const() {"value":0}
+  jump select_part(v25_part,v25_n,v25_w0,v25_w1,v25_w2)
+block b26(b26_code:u64,b26_part:u64)
+  b26_id:u64 = const() {"value":60}
+  b26_ok:bool = compare.eq(b26_code,b26_id)
+  branch b26_ok v26(b26_part) b27(b26_code,b26_part)
+block v26(v26_part:u64)
+  v26_n:u64 = const() {"value":7}
+  v26_w0:u64 = const() {"value":23173664879822125}
+  v26_w1:u64 = const() {"value":0}
+  v26_w2:u64 = const() {"value":0}
+  jump select_part(v26_part,v26_n,v26_w0,v26_w1,v26_w2)
+block b27(b27_code:u64,b27_part:u64)
+  b27_id:u64 = const() {"value":61}
+  b27_ok:bool = compare.eq(b27_code,b27_id)
+  branch b27_ok v27(b27_part) b28(b27_code,b27_part)
+block v27(v27_part:u64)
+  v27_n:u64 = const() {"value":8}
+  v27_w0:u64 = const() {"value":4707459272153122093}
+  v27_w1:u64 = const() {"value":0}
+  v27_w2:u64 = const() {"value":0}
+  jump select_part(v27_part,v27_n,v27_w0,v27_w1,v27_w2)
+block b28(b28_code:u64,b28_part:u64)
+  b28_id:u64 = const() {"value":62}
+  b28_ok:bool = compare.eq(b28_code,b28_id)
+  branch b28_ok v28(b28_part) b29(b28_code,b28_part)
+block v28(v28_part:u64)
+  v28_n:u64 = const() {"value":6}
+  v28_w0:u64 = const() {"value":76198245057837}
+  v28_w1:u64 = const() {"value":0}
+  v28_w2:u64 = const() {"value":0}
+  jump select_part(v28_part,v28_n,v28_w0,v28_w1,v28_w2)
+block b29(b29_code:u64,b29_part:u64)
+  b29_id:u64 = const() {"value":63}
+  b29_ok:bool = compare.eq(b29_code,b29_id)
+  branch b29_ok v29(b29_part) miss()
+block v29(v29_part:u64)
+  v29_n:u64 = const() {"value":6}
+  v29_w0:u64 = const() {"value":90517766292781}
+  v29_w1:u64 = const() {"value":0}
+  v29_w2:u64 = const() {"value":0}
+  jump select_part(v29_part,v29_n,v29_w0,v29_w1,v29_w2)
+block select_part(p_part:u64,p_n:u64,p_a:u64,p_b:u64,p_c:u64)
+  p_zero:u64 = const() {"value":0}
+  p_one:u64 = const() {"value":1}
+  p_two:u64 = const() {"value":2}
+  p_len:bool = compare.eq(p_part,p_zero)
+  p_first:bool = compare.eq(p_part,p_one)
+  p_second:bool = compare.eq(p_part,p_two)
+  p_bc:u64 = select(p_second,p_b,p_c)
+  p_word:u64 = select(p_first,p_a,p_bc)
+  p_result:u64 = select(p_len,p_n,p_word)
+  ret(p_result)
+block miss()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_2(code:u64,part:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64,part:u64)
+  jump b0(code,part)
+block b0(b0_code:u64,b0_part:u64)
+  b0_id:u64 = const() {"value":64}
+  b0_ok:bool = compare.eq(b0_code,b0_id)
+  branch b0_ok v0(b0_part) b1(b0_code,b0_part)
+block v0(v0_part:u64)
+  v0_n:u64 = const() {"value":7}
+  v0_w0:u64 = const() {"value":23720100683990317}
+  v0_w1:u64 = const() {"value":0}
+  v0_w2:u64 = const() {"value":0}
+  jump select_part(v0_part,v0_n,v0_w0,v0_w1,v0_w2)
+block b1(b1_code:u64,b1_part:u64)
+  b1_id:u64 = const() {"value":65}
+  b1_ok:bool = compare.eq(b1_code,b1_id)
+  branch b1_ok v1(b1_part) b2(b1_code,b1_part)
+block v1(v1_part:u64)
+  v1_n:u64 = const() {"value":7}
+  v1_w0:u64 = const() {"value":20067531646453037}
+  v1_w1:u64 = const() {"value":0}
+  v1_w2:u64 = const() {"value":0}
+  jump select_part(v1_part,v1_n,v1_w0,v1_w1,v1_w2)
+block b2(b2_code:u64,b2_part:u64)
+  b2_id:u64 = const() {"value":66}
+  b2_ok:bool = compare.eq(b2_code,b2_id)
+  branch b2_ok v2(b2_part) b3(b2_code,b2_part)
+block v2(v2_part:u64)
+  v2_n:u64 = const() {"value":8}
+  v2_w0:u64 = const() {"value":4995705079954818349}
+  v2_w1:u64 = const() {"value":0}
+  v2_w2:u64 = const() {"value":0}
+  jump select_part(v2_part,v2_n,v2_w0,v2_w1,v2_w2)
+block b3(b3_code:u64,b3_part:u64)
+  b3_id:u64 = const() {"value":67}
+  b3_ok:bool = compare.eq(b3_code,b3_id)
+  branch b3_ok v3(b3_part) b4(b3_code,b3_part)
+block v3(v3_part:u64)
+  v3_n:u64 = const() {"value":8}
+  v3_w0:u64 = const() {"value":5426355193124898093}
+  v3_w1:u64 = const() {"value":0}
+  v3_w2:u64 = const() {"value":0}
+  jump select_part(v3_part,v3_n,v3_w0,v3_w1,v3_w2)
+block b4(b4_code:u64,b4_part:u64)
+  b4_id:u64 = const() {"value":68}
+  b4_ok:bool = compare.eq(b4_code,b4_id)
+  branch b4_ok v4(b4_part) b5(b4_code,b4_part)
+block v4(v4_part:u64)
+  v4_n:u64 = const() {"value":5}
+  v4_w0:u64 = const() {"value":370512315693}
+  v4_w1:u64 = const() {"value":0}
+  v4_w2:u64 = const() {"value":0}
+  jump select_part(v4_part,v4_n,v4_w0,v4_w1,v4_w2)
+block b5(b5_code:u64,b5_part:u64)
+  b5_id:u64 = const() {"value":69}
+  b5_ok:bool = compare.eq(b5_code,b5_id)
+  branch b5_ok v5(b5_part) b6(b5_code,b5_part)
+block v5(v5_part:u64)
+  v5_n:u64 = const() {"value":7}
+  v5_w0:u64 = const() {"value":23729992044332333}
+  v5_w1:u64 = const() {"value":0}
+  v5_w2:u64 = const() {"value":0}
+  jump select_part(v5_part,v5_n,v5_w0,v5_w1,v5_w2)
+block b6(b6_code:u64,b6_part:u64)
+  b6_id:u64 = const() {"value":70}
+  b6_ok:bool = compare.eq(b6_code,b6_id)
+  branch b6_ok v6(b6_part) b7(b6_code,b6_part)
+block v6(v6_part:u64)
+  v6_n:u64 = const() {"value":6}
+  v6_w0:u64 = const() {"value":84994437629229}
+  v6_w1:u64 = const() {"value":0}
+  v6_w2:u64 = const() {"value":0}
+  jump select_part(v6_part,v6_n,v6_w0,v6_w1,v6_w2)
+block b7(b7_code:u64,b7_part:u64)
+  b7_id:u64 = const() {"value":71}
+  b7_ok:bool = compare.eq(b7_code,b7_id)
+  branch b7_ok v7(b7_part) b8(b7_code,b7_part)
+block v7(v7_part:u64)
+  v7_n:u64 = const() {"value":7}
+  v7_w0:u64 = const() {"value":22329222820283693}
+  v7_w1:u64 = const() {"value":0}
+  v7_w2:u64 = const() {"value":0}
+  jump select_part(v7_part,v7_n,v7_w0,v7_w1,v7_w2)
+block b8(b8_code:u64,b8_part:u64)
+  b8_id:u64 = const() {"value":72}
+  b8_ok:bool = compare.eq(b8_code,b8_id)
+  branch b8_ok v8(b8_part) b9(b8_code,b8_part)
+block v8(v8_part:u64)
+  v8_n:u64 = const() {"value":10}
+  v8_w0:u64 = const() {"value":5208787130856064301}
+  v8_w1:u64 = const() {"value":20559}
+  v8_w2:u64 = const() {"value":0}
+  jump select_part(v8_part,v8_n,v8_w0,v8_w1,v8_w2)
+block b9(b9_code:u64,b9_part:u64)
+  b9_id:u64 = const() {"value":73}
+  b9_ok:bool = compare.eq(b9_code,b9_id)
+  branch b9_ok v9(b9_part) b10(b9_code,b9_part)
+block v9(v9_part:u64)
+  v9_n:u64 = const() {"value":8}
+  v9_w0:u64 = const() {"value":6075149551243904301}
+  v9_w1:u64 = const() {"value":0}
+  v9_w2:u64 = const() {"value":0}
+  jump select_part(v9_part,v9_n,v9_w0,v9_w1,v9_w2)
+block b10(b10_code:u64,b10_part:u64)
+  b10_id:u64 = const() {"value":74}
+  b10_ok:bool = compare.eq(b10_code,b10_id)
+  branch b10_ok v10(b10_part) b11(b10_code,b10_part)
+block v10(v10_part:u64)
+  v10_n:u64 = const() {"value":8}
+  v10_w0:u64 = const() {"value":5139536555307844909}
+  v10_w1:u64 = const() {"value":0}
+  v10_w2:u64 = const() {"value":0}
+  jump select_part(v10_part,v10_n,v10_w0,v10_w1,v10_w2)
+block b11(b11_code:u64,b11_part:u64)
+  b11_id:u64 = const() {"value":75}
+  b11_ok:bool = compare.eq(b11_code,b11_id)
+  branch b11_ok v11(b11_part) b12(b11_code,b11_part)
+block v11(v11_part:u64)
+  v11_n:u64 = const() {"value":10}
+  v11_w0:u64 = const() {"value":5496170853006525741}
+  v11_w1:u64 = const() {"value":22351}
+  v11_w2:u64 = const() {"value":0}
+  jump select_part(v11_part,v11_n,v11_w0,v11_w1,v11_w2)
+block b12(b12_code:u64,b12_part:u64)
+  b12_id:u64 = const() {"value":76}
+  b12_ok:bool = compare.eq(b12_code,b12_id)
+  branch b12_ok v12(b12_part) b13(b12_code,b12_part)
+block v12(v12_part:u64)
+  v12_n:u64 = const() {"value":9}
+  v12_w0:u64 = const() {"value":5282253233548313901}
+  v12_w1:u64 = const() {"value":81}
+  v12_w2:u64 = const() {"value":0}
+  jump select_part(v12_part,v12_n,v12_w0,v12_w1,v12_w2)
+block b13(b13_code:u64,b13_part:u64)
+  b13_id:u64 = const() {"value":77}
+  b13_ok:bool = compare.eq(b13_code,b13_id)
+  branch b13_ok v13(b13_part) b14(b13_code,b13_part)
+block v13(v13_part:u64)
+  v13_n:u64 = const() {"value":7}
+  v13_w0:u64 = const() {"value":19217557382907181}
+  v13_w1:u64 = const() {"value":0}
+  v13_w2:u64 = const() {"value":0}
+  jump select_part(v13_part,v13_n,v13_w0,v13_w1,v13_w2)
+block b14(b14_code:u64,b14_part:u64)
+  b14_id:u64 = const() {"value":78}
+  b14_ok:bool = compare.eq(b14_code,b14_id)
+  branch b14_ok v14(b14_part) b15(b14_code,b14_part)
+block v14(v14_part:u64)
+  v14_n:u64 = const() {"value":8}
+  v14_w0:u64 = const() {"value":5136429374170613037}
+  v14_w1:u64 = const() {"value":0}
+  v14_w2:u64 = const() {"value":0}
+  jump select_part(v14_part,v14_n,v14_w0,v14_w1,v14_w2)
+block b15(b15_code:u64,b15_part:u64)
+  b15_id:u64 = const() {"value":79}
+  b15_ok:bool = compare.eq(b15_code,b15_id)
+  branch b15_ok v15(b15_part) b16(b15_code,b15_part)
+block v15(v15_part:u64)
+  v15_n:u64 = const() {"value":8}
+  v15_w0:u64 = const() {"value":4846789376934167853}
+  v15_w1:u64 = const() {"value":0}
+  v15_w2:u64 = const() {"value":0}
+  jump select_part(v15_part,v15_n,v15_w0,v15_w1,v15_w2)
+block b16(b16_code:u64,b16_part:u64)
+  b16_id:u64 = const() {"value":80}
+  b16_ok:bool = compare.eq(b16_code,b16_id)
+  branch b16_ok v16(b16_part) b17(b16_code,b16_part)
+block v16(v16_part:u64)
+  v16_n:u64 = const() {"value":8}
+  v16_w0:u64 = const() {"value":4918285120530302253}
+  v16_w1:u64 = const() {"value":0}
+  v16_w2:u64 = const() {"value":0}
+  jump select_part(v16_part,v16_n,v16_w0,v16_w1,v16_w2)
+block b17(b17_code:u64,b17_part:u64)
+  b17_id:u64 = const() {"value":81}
+  b17_ok:bool = compare.eq(b17_code,b17_id)
+  branch b17_ok v17(b17_part) b18(b17_code,b17_part)
+block v17(v17_part:u64)
+  v17_n:u64 = const() {"value":8}
+  v17_w0:u64 = const() {"value":5639442702560675117}
+  v17_w1:u64 = const() {"value":0}
+  v17_w2:u64 = const() {"value":0}
+  jump select_part(v17_part,v17_n,v17_w0,v17_w1,v17_w2)
+block b18(b18_code:u64,b18_part:u64)
+  b18_id:u64 = const() {"value":82}
+  b18_ok:bool = compare.eq(b18_code,b18_id)
+  branch b18_ok v18(b18_part) b19(b18_code,b18_part)
+block v18(v18_part:u64)
+  v18_n:u64 = const() {"value":8}
+  v18_w0:u64 = const() {"value":6359449095916766509}
+  v18_w1:u64 = const() {"value":0}
+  v18_w2:u64 = const() {"value":0}
+  jump select_part(v18_part,v18_n,v18_w0,v18_w1,v18_w2)
+block b19(b19_code:u64,b19_part:u64)
+  b19_id:u64 = const() {"value":83}
+  b19_ok:bool = compare.eq(b19_code,b19_id)
+  branch b19_ok v19(b19_part) b20(b19_code,b19_part)
+block v19(v19_part:u64)
+  v19_n:u64 = const() {"value":9}
+  v19_w0:u64 = const() {"value":4996819937567458605}
+  v19_w1:u64 = const() {"value":67}
+  v19_w2:u64 = const() {"value":0}
+  jump select_part(v19_part,v19_n,v19_w0,v19_w1,v19_w2)
+block b20(b20_code:u64,b20_part:u64)
+  b20_id:u64 = const() {"value":84}
+  b20_ok:bool = compare.eq(b20_code,b20_id)
+  branch b20_ok v20(b20_part) b21(b20_code,b20_part)
+block v20(v20_part:u64)
+  v20_n:u64 = const() {"value":7}
+  v20_w0:u64 = const() {"value":22875697178035501}
+  v20_w1:u64 = const() {"value":0}
+  v20_w2:u64 = const() {"value":0}
+  jump select_part(v20_part,v20_n,v20_w0,v20_w1,v20_w2)
+block b21(b21_code:u64,b21_part:u64)
+  b21_id:u64 = const() {"value":85}
+  b21_ok:bool = compare.eq(b21_code,b21_id)
+  branch b21_ok v21(b21_part) b22(b21_code,b21_part)
+block v21(v21_part:u64)
+  v21_n:u64 = const() {"value":9}
+  v21_w0:u64 = const() {"value":5927111301218321709}
+  v21_w1:u64 = const() {"value":84}
+  v21_w2:u64 = const() {"value":0}
+  jump select_part(v21_part,v21_n,v21_w0,v21_w1,v21_w2)
+block b22(b22_code:u64,b22_part:u64)
+  b22_id:u64 = const() {"value":86}
+  b22_ok:bool = compare.eq(b22_code,b22_id)
+  branch b22_ok v22(b22_part) b23(b22_code,b22_part)
+block v22(v22_part:u64)
+  v22_n:u64 = const() {"value":9}
+  v22_w0:u64 = const() {"value":5785243510866396461}
+  v22_w1:u64 = const() {"value":69}
+  v22_w2:u64 = const() {"value":0}
+  jump select_part(v22_part,v22_n,v22_w0,v22_w1,v22_w2)
+block b23(b23_code:u64,b23_part:u64)
+  b23_id:u64 = const() {"value":87}
+  b23_ok:bool = compare.eq(b23_code,b23_id)
+  branch b23_ok v23(b23_part) b24(b23_code,b23_part)
+block v23(v23_part:u64)
+  v23_n:u64 = const() {"value":7}
+  v23_w0:u64 = const() {"value":23452880771302701}
+  v23_w1:u64 = const() {"value":0}
+  v23_w2:u64 = const() {"value":0}
+  jump select_part(v23_part,v23_n,v23_w0,v23_w1,v23_w2)
+block b24(b24_code:u64,b24_part:u64)
+  b24_id:u64 = const() {"value":88}
+  b24_ok:bool = compare.eq(b24_code,b24_id)
+  branch b24_ok v24(b24_part) b25(b24_code,b24_part)
+block v24(v24_part:u64)
+  v24_n:u64 = const() {"value":9}
+  v24_w0:u64 = const() {"value":4850186945274201389}
+  v24_w1:u64 = const() {"value":75}
+  v24_w2:u64 = const() {"value":0}
+  jump select_part(v24_part,v24_n,v24_w0,v24_w1,v24_w2)
+block b25(b25_code:u64,b25_part:u64)
+  b25_id:u64 = const() {"value":89}
+  b25_ok:bool = compare.eq(b25_code,b25_id)
+  branch b25_ok v25(b25_part) b26(b25_code,b25_part)
+block v25(v25_part:u64)
+  v25_n:u64 = const() {"value":13}
+  v25_w0:u64 = const() {"value":4918304984686413101}
+  v25_w1:u64 = const() {"value":349055373892}
+  v25_w2:u64 = const() {"value":0}
+  jump select_part(v25_part,v25_n,v25_w0,v25_w1,v25_w2)
+block b26(b26_code:u64,b26_part:u64)
+  b26_id:u64 = const() {"value":90}
+  b26_ok:bool = compare.eq(b26_code,b26_id)
+  branch b26_ok v26(b26_part) b27(b26_code,b26_part)
+block v26(v26_part:u64)
+  v26_n:u64 = const() {"value":9}
+  v26_w0:u64 = const() {"value":6505822702518748461}
+  v26_w1:u64 = const() {"value":69}
+  v26_w2:u64 = const() {"value":0}
+  jump select_part(v26_part,v26_n,v26_w0,v26_w1,v26_w2)
+block b27(b27_code:u64,b27_part:u64)
+  b27_id:u64 = const() {"value":91}
+  b27_ok:bool = compare.eq(b27_code,b27_id)
+  branch b27_ok v27(b27_part) b28(b27_code,b27_part)
+block v27(v27_part:u64)
+  v27_n:u64 = const() {"value":11}
+  v27_w0:u64 = const() {"value":6075167122006230317}
+  v27_w1:u64 = const() {"value":4542553}
+  v27_w2:u64 = const() {"value":0}
+  jump select_part(v27_part,v27_n,v27_w0,v27_w1,v27_w2)
+block b28(b28_code:u64,b28_part:u64)
+  b28_id:u64 = const() {"value":92}
+  b28_ok:bool = compare.eq(b28_code,b28_id)
+  branch b28_ok v28(b28_part) b29(b28_code,b28_part)
+block v28(v28_part:u64)
+  v28_n:u64 = const() {"value":12}
+  v28_w0:u64 = const() {"value":6075164927227479341}
+  v28_w1:u64 = const() {"value":1414549327}
+  v28_w2:u64 = const() {"value":0}
+  jump select_part(v28_part,v28_n,v28_w0,v28_w1,v28_w2)
+block b29(b29_code:u64,b29_part:u64)
+  b29_id:u64 = const() {"value":93}
+  b29_ok:bool = compare.eq(b29_code,b29_id)
+  branch b29_ok v29(b29_part) b30(b29_code,b29_part)
+block v29(v29_part:u64)
+  v29_n:u64 = const() {"value":16}
+  v29_w0:u64 = const() {"value":5642821557778662701}
+  v29_w1:u64 = const() {"value":6076006053639967567}
+  v29_w2:u64 = const() {"value":0}
+  jump select_part(v29_part,v29_n,v29_w0,v29_w1,v29_w2)
+block b30(b30_code:u64,b30_part:u64)
+  b30_id:u64 = const() {"value":94}
+  b30_ok:bool = compare.eq(b30_code,b30_id)
+  branch b30_ok v30(b30_part) b31(b30_code,b30_part)
+block v30(v30_part:u64)
+  v30_n:u64 = const() {"value":16}
+  v30_w0:u64 = const() {"value":5644218985467823405}
+  v30_w1:u64 = const() {"value":6076006053639967567}
+  v30_w2:u64 = const() {"value":0}
+  jump select_part(v30_part,v30_n,v30_w0,v30_w1,v30_w2)
+block b31(b31_code:u64,b31_part:u64)
+  b31_id:u64 = const() {"value":95}
+  b31_ok:bool = compare.eq(b31_code,b31_id)
+  branch b31_ok v31(b31_part) miss()
+block v31(v31_part:u64)
+  v31_n:u64 = const() {"value":11}
+  v31_w0:u64 = const() {"value":6004511400965129517}
+  v31_w1:u64 = const() {"value":5263445}
+  v31_w2:u64 = const() {"value":0}
+  jump select_part(v31_part,v31_n,v31_w0,v31_w1,v31_w2)
+block select_part(p_part:u64,p_n:u64,p_a:u64,p_b:u64,p_c:u64)
+  p_zero:u64 = const() {"value":0}
+  p_one:u64 = const() {"value":1}
+  p_two:u64 = const() {"value":2}
+  p_len:bool = compare.eq(p_part,p_zero)
+  p_first:bool = compare.eq(p_part,p_one)
+  p_second:bool = compare.eq(p_part,p_two)
+  p_bc:u64 = select(p_second,p_b,p_c)
+  p_word:u64 = select(p_first,p_a,p_bc)
+  p_result:u64 = select(p_len,p_n,p_word)
+  ret(p_result)
+block miss()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_3(code:u64,part:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64,part:u64)
+  jump b0(code,part)
+block b0(b0_code:u64,b0_part:u64)
+  b0_id:u64 = const() {"value":96}
+  b0_ok:bool = compare.eq(b0_code,b0_id)
+  branch b0_ok v0(b0_part) b1(b0_code,b0_part)
+block v0(v0_part:u64)
+  v0_n:u64 = const() {"value":13}
+  v0_w0:u64 = const() {"value":6148345113896568109}
+  v0_w1:u64 = const() {"value":362158182480}
+  v0_w2:u64 = const() {"value":0}
+  jump select_part(v0_part,v0_n,v0_w0,v0_w1,v0_w2)
+block b1(b1_code:u64,b1_part:u64)
+  b1_id:u64 = const() {"value":97}
+  b1_ok:bool = compare.eq(b1_code,b1_id)
+  branch b1_ok v1(b1_part) b2(b1_code,b1_part)
+block v1(v1_part:u64)
+  v1_n:u64 = const() {"value":13}
+  v1_w0:u64 = const() {"value":6148345113895585069}
+  v1_w1:u64 = const() {"value":362158182480}
+  v1_w2:u64 = const() {"value":0}
+  jump select_part(v1_part,v1_n,v1_w0,v1_w1,v1_w2)
+block b2(b2_code:u64,b2_part:u64)
+  b2_id:u64 = const() {"value":98}
+  b2_ok:bool = compare.eq(b2_code,b2_id)
+  branch b2_ok v2(b2_part) b3(b2_code,b2_part)
+block v2(v2_part:u64)
+  v2_n:u64 = const() {"value":11}
+  v2_w0:u64 = const() {"value":5641130461414638893}
+  v2_w1:u64 = const() {"value":4543317}
+  v2_w2:u64 = const() {"value":0}
+  jump select_part(v2_part,v2_n,v2_w0,v2_w1,v2_w2)
+block b3(b3_code:u64,b3_part:u64)
+  b3_id:u64 = const() {"value":99}
+  b3_ok:bool = compare.eq(b3_code,b3_id)
+  branch b3_ok v3(b3_part) b4(b3_code,b3_part)
+block v3(v3_part:u64)
+  v3_n:u64 = const() {"value":14}
+  v3_w0:u64 = const() {"value":5714595430336120109}
+  v3_w1:u64 = const() {"value":83877512495444}
+  v3_w2:u64 = const() {"value":0}
+  jump select_part(v3_part,v3_n,v3_w0,v3_w1,v3_w2)
+block b4(b4_code:u64,b4_part:u64)
+  b4_id:u64 = const() {"value":100}
+  b4_ok:bool = compare.eq(b4_code,b4_id)
+  branch b4_ok v4(b4_part) b5(b4_code,b4_part)
+block v4(v4_part:u64)
+  v4_n:u64 = const() {"value":9}
+  v4_w0:u64 = const() {"value":6291322333190571309}
+  v4_w1:u64 = const() {"value":78}
+  v4_w2:u64 = const() {"value":0}
+  jump select_part(v4_part,v4_n,v4_w0,v4_w1,v4_w2)
+block b5(b5_code:u64,b5_part:u64)
+  b5_id:u64 = const() {"value":101}
+  b5_ok:bool = compare.eq(b5_code,b5_id)
+  branch b5_ok v5(b5_part) b6(b5_code,b5_part)
+block v5(v5_part:u64)
+  v5_n:u64 = const() {"value":12}
+  v5_w0:u64 = const() {"value":5930771579721893165}
+  v5_w1:u64 = const() {"value":1212367173}
+  v5_w2:u64 = const() {"value":0}
+  jump select_part(v5_part,v5_n,v5_w0,v5_w1,v5_w2)
+block b6(b6_code:u64,b6_part:u64)
+  b6_id:u64 = const() {"value":102}
+  b6_ok:bool = compare.eq(b6_code,b6_id)
+  branch b6_ok v6(b6_part) b7(b6_code,b6_part)
+block v6(v6_part:u64)
+  v6_n:u64 = const() {"value":10}
+  v6_w0:u64 = const() {"value":6000292600434541869}
+  v6_w1:u64 = const() {"value":21573}
+  v6_w2:u64 = const() {"value":0}
+  jump select_part(v6_part,v6_n,v6_w0,v6_w1,v6_w2)
+block b7(b7_code:u64,b7_part:u64)
+  b7_id:u64 = const() {"value":103}
+  b7_ok:bool = compare.eq(b7_code,b7_id)
+  branch b7_ok v7(b7_part) b8(b7_code,b7_part)
+block v7(v7_part:u64)
+  v7_n:u64 = const() {"value":13}
+  v7_w0:u64 = const() {"value":4774183178233660717}
+  v7_w1:u64 = const() {"value":293220930127}
+  v7_w2:u64 = const() {"value":0}
+  jump select_part(v7_part,v7_n,v7_w0,v7_w1,v7_w2)
+block b8(b8_code:u64,b8_part:u64)
+  b8_id:u64 = const() {"value":104}
+  b8_ok:bool = compare.eq(b8_code,b8_id)
+  branch b8_ok v8(b8_part) b9(b8_code,b8_part)
+block v8(v8_part:u64)
+  v8_n:u64 = const() {"value":11}
+  v8_w0:u64 = const() {"value":4995141034951525677}
+  v8_w1:u64 = const() {"value":5522771}
+  v8_w2:u64 = const() {"value":0}
+  jump select_part(v8_part,v8_n,v8_w0,v8_w1,v8_w2)
+block b9(b9_code:u64,b9_part:u64)
+  b9_id:u64 = const() {"value":105}
+  b9_ok:bool = compare.eq(b9_code,b9_id)
+  branch b9_ok v9(b9_part) b10(b9_code,b9_part)
+block v9(v9_part:u64)
+  v9_n:u64 = const() {"value":8}
+  v9_w0:u64 = const() {"value":6000577296804496685}
+  v9_w1:u64 = const() {"value":0}
+  v9_w2:u64 = const() {"value":0}
+  jump select_part(v9_part,v9_n,v9_w0,v9_w1,v9_w2)
+block b10(b10_code:u64,b10_part:u64)
+  b10_id:u64 = const() {"value":106}
+  b10_ok:bool = compare.eq(b10_code,b10_id)
+  branch b10_ok v10(b10_part) b11(b10_code,b10_part)
+block v10(v10_part:u64)
+  v10_n:u64 = const() {"value":8}
+  v10_w0:u64 = const() {"value":5642534533720524077}
+  v10_w1:u64 = const() {"value":0}
+  v10_w2:u64 = const() {"value":0}
+  jump select_part(v10_part,v10_n,v10_w0,v10_w1,v10_w2)
+block b11(b11_code:u64,b11_part:u64)
+  b11_id:u64 = const() {"value":107}
+  b11_ok:bool = compare.eq(b11_code,b11_id)
+  branch b11_ok v11(b11_part) b12(b11_code,b11_part)
+block v11(v11_part:u64)
+  v11_n:u64 = const() {"value":9}
+  v11_w0:u64 = const() {"value":5642802887505364269}
+  v11_w1:u64 = const() {"value":78}
+  v11_w2:u64 = const() {"value":0}
+  jump select_part(v11_part,v11_n,v11_w0,v11_w1,v11_w2)
+block b12(b12_code:u64,b12_part:u64)
+  b12_id:u64 = const() {"value":108}
+  b12_ok:bool = compare.eq(b12_code,b12_id)
+  branch b12_ok v12(b12_part) b13(b12_code,b12_part)
+block v12(v12_part:u64)
+  v12_n:u64 = const() {"value":10}
+  v12_w0:u64 = const() {"value":5711782952675001645}
+  v12_w1:u64 = const() {"value":20055}
+  v12_w2:u64 = const() {"value":0}
+  jump select_part(v12_part,v12_n,v12_w0,v12_w1,v12_w2)
+block b13(b13_code:u64,b13_part:u64)
+  b13_id:u64 = const() {"value":109}
+  b13_ok:bool = compare.eq(b13_code,b13_id)
+  branch b13_ok v13(b13_part) b14(b13_code,b13_part)
+block v13(v13_part:u64)
+  v13_n:u64 = const() {"value":13}
+  v13_w0:u64 = const() {"value":5638873211473249581}
+  v13_w1:u64 = const() {"value":357661233753}
+  v13_w2:u64 = const() {"value":0}
+  jump select_part(v13_part,v13_n,v13_w0,v13_w1,v13_w2)
+block b14(b14_code:u64,b14_part:u64)
+  b14_id:u64 = const() {"value":110}
+  b14_ok:bool = compare.eq(b14_code,b14_id)
+  branch b14_ok v14(b14_part) b15(b14_code,b14_part)
+block v14(v14_part:u64)
+  v14_n:u64 = const() {"value":10}
+  v14_w0:u64 = const() {"value":5711766425657689389}
+  v14_w1:u64 = const() {"value":21589}
+  v14_w2:u64 = const() {"value":0}
+  jump select_part(v14_part,v14_n,v14_w0,v14_w1,v14_w2)
+block b15(b15_code:u64,b15_part:u64)
+  b15_id:u64 = const() {"value":111}
+  b15_ok:bool = compare.eq(b15_code,b15_id)
+  branch b15_ok v15(b15_part) b16(b15_code,b15_part)
+block v15(v15_part:u64)
+  v15_n:u64 = const() {"value":13}
+  v15_w0:u64 = const() {"value":4995141034951525677}
+  v15_w1:u64 = const() {"value":293220865350}
+  v15_w2:u64 = const() {"value":0}
+  jump select_part(v15_part,v15_n,v15_w0,v15_w1,v15_w2)
+block b16(b16_code:u64,b16_part:u64)
+  b16_id:u64 = const() {"value":112}
+  b16_ok:bool = compare.eq(b16_code,b16_id)
+  branch b16_ok v16(b16_part) b17(b16_code,b16_part)
+block v16(v16_part:u64)
+  v16_n:u64 = const() {"value":10}
+  v16_w0:u64 = const() {"value":5711782944201786669}
+  v16_w1:u64 = const() {"value":20055}
+  v16_w2:u64 = const() {"value":0}
+  jump select_part(v16_part,v16_n,v16_w0,v16_w1,v16_w2)
+block b17(b17_code:u64,b17_part:u64)
+  b17_id:u64 = const() {"value":113}
+  b17_ok:bool = compare.eq(b17_code,b17_id)
+  branch b17_ok v17(b17_part) b18(b17_code,b17_part)
+block v17(v17_part:u64)
+  v17_n:u64 = const() {"value":13}
+  v17_w0:u64 = const() {"value":5644510424767939885}
+  v17_w1:u64 = const() {"value":310365996370}
+  v17_w2:u64 = const() {"value":0}
+  jump select_part(v17_part,v17_n,v17_w0,v17_w1,v17_w2)
+block b18(b18_code:u64,b18_part:u64)
+  b18_id:u64 = const() {"value":114}
+  b18_ok:bool = compare.eq(b18_code,b18_id)
+  branch b18_ok v18(b18_part) b19(b18_code,b18_part)
+block v18(v18_part:u64)
+  v18_n:u64 = const() {"value":9}
+  v18_w0:u64 = const() {"value":4918288487834273069}
+  v18_w1:u64 = const() {"value":89}
+  v18_w2:u64 = const() {"value":0}
+  jump select_part(v18_part,v18_n,v18_w0,v18_w1,v18_w2)
+block b19(b19_code:u64,b19_part:u64)
+  b19_id:u64 = const() {"value":115}
+  b19_ok:bool = compare.eq(b19_code,b19_id)
+  branch b19_ok v19(b19_part) b20(b19_code,b19_part)
+block v19(v19_part:u64)
+  v19_n:u64 = const() {"value":12}
+  v19_w0:u64 = const() {"value":5138416204717311277}
+  v19_w1:u64 = const() {"value":1397966162}
+  v19_w2:u64 = const() {"value":0}
+  jump select_part(v19_part,v19_n,v19_w0,v19_w1,v19_w2)
+block b20(b20_code:u64,b20_part:u64)
+  b20_id:u64 = const() {"value":116}
+  b20_ok:bool = compare.eq(b20_code,b20_id)
+  branch b20_ok v20(b20_part) b21(b20_code,b20_part)
+block v20(v20_part:u64)
+  v20_n:u64 = const() {"value":7}
+  v20_w0:u64 = const() {"value":19505616864363821}
+  v20_w1:u64 = const() {"value":0}
+  v20_w2:u64 = const() {"value":0}
+  jump select_part(v20_part,v20_n,v20_w0,v20_w1,v20_w2)
+block b21(b21_code:u64,b21_part:u64)
+  b21_id:u64 = const() {"value":117}
+  b21_ok:bool = compare.eq(b21_code,b21_id)
+  branch b21_ok v21(b21_part) b22(b21_code,b21_part)
+block v21(v21_part:u64)
+  v21_n:u64 = const() {"value":8}
+  v21_w0:u64 = const() {"value":5638864402294064429}
+  v21_w1:u64 = const() {"value":0}
+  v21_w2:u64 = const() {"value":0}
+  jump select_part(v21_part,v21_n,v21_w0,v21_w1,v21_w2)
+block b22(b22_code:u64,b22_part:u64)
+  b22_id:u64 = const() {"value":118}
+  b22_ok:bool = compare.eq(b22_code,b22_id)
+  branch b22_ok v22(b22_part) b23(b22_code,b22_part)
+block v22(v22_part:u64)
+  v22_n:u64 = const() {"value":8}
+  v22_w0:u64 = const() {"value":5566816738421392685}
+  v22_w1:u64 = const() {"value":0}
+  v22_w2:u64 = const() {"value":0}
+  jump select_part(v22_part,v22_n,v22_w0,v22_w1,v22_w2)
+block b23(b23_code:u64,b23_part:u64)
+  b23_id:u64 = const() {"value":119}
+  b23_ok:bool = compare.eq(b23_code,b23_id)
+  branch b23_ok v23(b23_part) b24(b23_code,b23_part)
+block v23(v23_part:u64)
+  v23_n:u64 = const() {"value":8}
+  v23_w0:u64 = const() {"value":5496996658901042477}
+  v23_w1:u64 = const() {"value":0}
+  v23_w2:u64 = const() {"value":0}
+  jump select_part(v23_part,v23_n,v23_w0,v23_w1,v23_w2)
+block b24(b24_code:u64,b24_part:u64)
+  b24_id:u64 = const() {"value":120}
+  b24_ok:bool = compare.eq(b24_code,b24_id)
+  branch b24_ok v24(b24_part) b25(b24_code,b24_part)
+block v24(v24_part:u64)
+  v24_n:u64 = const() {"value":7}
+  v24_w0:u64 = const() {"value":21745377867285805}
+  v24_w1:u64 = const() {"value":0}
+  v24_w2:u64 = const() {"value":0}
+  jump select_part(v24_part,v24_n,v24_w0,v24_w1,v24_w2)
+block b25(b25_code:u64,b25_part:u64)
+  b25_id:u64 = const() {"value":121}
+  b25_ok:bool = compare.eq(b25_code,b25_id)
+  branch b25_ok v25(b25_part) b26(b25_code,b25_part)
+block v25(v25_part:u64)
+  v25_n:u64 = const() {"value":10}
+  v25_w0:u64 = const() {"value":4995705079954818349}
+  v25_w1:u64 = const() {"value":20297}
+  v25_w2:u64 = const() {"value":0}
+  jump select_part(v25_part,v25_n,v25_w0,v25_w1,v25_w2)
+block b26(b26_code:u64,b26_part:u64)
+  b26_id:u64 = const() {"value":122}
+  b26_ok:bool = compare.eq(b26_code,b26_id)
+  branch b26_ok v26(b26_part) b27(b26_code,b26_part)
+block v26(v26_part:u64)
+  v26_n:u64 = const() {"value":7}
+  v26_w0:u64 = const() {"value":23731125897938221}
+  v26_w1:u64 = const() {"value":0}
+  v26_w2:u64 = const() {"value":0}
+  jump select_part(v26_part,v26_n,v26_w0,v26_w1,v26_w2)
+block b27(b27_code:u64,b27_part:u64)
+  b27_id:u64 = const() {"value":123}
+  b27_ok:bool = compare.eq(b27_code,b27_id)
+  branch b27_ok v27(b27_part) b28(b27_code,b27_part)
+block v27(v27_part:u64)
+  v27_n:u64 = const() {"value":10}
+  v27_w0:u64 = const() {"value":5279420861530391853}
+  v27_w1:u64 = const() {"value":19797}
+  v27_w2:u64 = const() {"value":0}
+  jump select_part(v27_part,v27_n,v27_w0,v27_w1,v27_w2)
+block b28(b28_code:u64,b28_part:u64)
+  b28_id:u64 = const() {"value":124}
+  b28_ok:bool = compare.eq(b28_code,b28_id)
+  branch b28_ok v28(b28_part) b29(b28_code,b28_part)
+block v28(v28_part:u64)
+  v28_n:u64 = const() {"value":12}
+  v28_w0:u64 = const() {"value":5572440671510152493}
+  v28_w1:u64 = const() {"value":1162893652}
+  v28_w2:u64 = const() {"value":0}
+  jump select_part(v28_part,v28_n,v28_w0,v28_w1,v28_w2)
+block b29(b29_code:u64,b29_part:u64)
+  b29_id:u64 = const() {"value":125}
+  b29_ok:bool = compare.eq(b29_code,b29_id)
+  branch b29_ok v29(b29_part) b30(b29_code,b29_part)
+block v29(v29_part:u64)
+  v29_n:u64 = const() {"value":10}
+  v29_w0:u64 = const() {"value":5495872923656996141}
+  v29_w1:u64 = const() {"value":17477}
+  v29_w2:u64 = const() {"value":0}
+  jump select_part(v29_part,v29_n,v29_w0,v29_w1,v29_w2)
+block b30(b30_code:u64,b30_part:u64)
+  b30_id:u64 = const() {"value":126}
+  b30_ok:bool = compare.eq(b30_code,b30_id)
+  branch b30_ok v30(b30_part) b31(b30_code,b30_part)
+block v30(v30_part:u64)
+  v30_n:u64 = const() {"value":7}
+  v30_w0:u64 = const() {"value":25127462682641709}
+  v30_w1:u64 = const() {"value":0}
+  v30_w2:u64 = const() {"value":0}
+  jump select_part(v30_part,v30_n,v30_w0,v30_w1,v30_w2)
+block b31(b31_code:u64,b31_part:u64)
+  b31_id:u64 = const() {"value":127}
+  b31_ok:bool = compare.eq(b31_code,b31_id)
+  branch b31_ok v31(b31_part) miss()
+block v31(v31_part:u64)
+  v31_n:u64 = const() {"value":12}
+  v31_w0:u64 = const() {"value":5789453570701739309}
+  v31_w1:u64 = const() {"value":1145393737}
+  v31_w2:u64 = const() {"value":0}
+  jump select_part(v31_part,v31_n,v31_w0,v31_w1,v31_w2)
+block select_part(p_part:u64,p_n:u64,p_a:u64,p_b:u64,p_c:u64)
+  p_zero:u64 = const() {"value":0}
+  p_one:u64 = const() {"value":1}
+  p_two:u64 = const() {"value":2}
+  p_len:bool = compare.eq(p_part,p_zero)
+  p_first:bool = compare.eq(p_part,p_one)
+  p_second:bool = compare.eq(p_part,p_two)
+  p_bc:u64 = select(p_second,p_b,p_c)
+  p_word:u64 = select(p_first,p_a,p_bc)
+  p_result:u64 = select(p_len,p_n,p_word)
+  ret(p_result)
+block miss()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_4(code:u64,part:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64,part:u64)
+  jump b0(code,part)
+block b0(b0_code:u64,b0_part:u64)
+  b0_id:u64 = const() {"value":128}
+  b0_ok:bool = compare.eq(b0_code,b0_id)
+  branch b0_ok v0(b0_part) b1(b0_code,b0_part)
+block v0(v0_part:u64)
+  v0_n:u64 = const() {"value":12}
+  v0_w0:u64 = const() {"value":6216465404022965549}
+  v0_w1:u64 = const() {"value":1145391951}
+  v0_w2:u64 = const() {"value":0}
+  jump select_part(v0_part,v0_n,v0_w0,v0_w1,v0_w2)
+block b1(b1_code:u64,b1_part:u64)
+  b1_id:u64 = const() {"value":129}
+  b1_ok:bool = compare.eq(b1_code,b1_id)
+  branch b1_ok v1(b1_part) b2(b1_code,b1_part)
+block v1(v1_part:u64)
+  v1_n:u64 = const() {"value":13}
+  v1_w0:u64 = const() {"value":5351774275567830317}
+  v1_w1:u64 = const() {"value":293220926277}
+  v1_w2:u64 = const() {"value":0}
+  jump select_part(v1_part,v1_n,v1_w0,v1_w1,v1_w2)
+block b2(b2_code:u64,b2_part:u64)
+  b2_id:u64 = const() {"value":130}
+  b2_ok:bool = compare.eq(b2_code,b2_id)
+  branch b2_ok v2(b2_part) b3(b2_code,b2_part)
+block v2(v2_part:u64)
+  v2_n:u64 = const() {"value":11}
+  v2_w0:u64 = const() {"value":4923073545443951917}
+  v2_w1:u64 = const() {"value":4473157}
+  v2_w2:u64 = const() {"value":0}
+  jump select_part(v2_part,v2_n,v2_w0,v2_w1,v2_w2)
+block b3(b3_code:u64,b3_part:u64)
+  b3_id:u64 = const() {"value":131}
+  b3_ok:bool = compare.eq(b3_code,b3_id)
+  branch b3_ok v3(b3_part) b4(b3_code,b3_part)
+block v3(v3_part:u64)
+  v3_n:u64 = const() {"value":16}
+  v3_w0:u64 = const() {"value":4847371095995467053}
+  v3_w1:u64 = const() {"value":4993438935167620687}
+  v3_w2:u64 = const() {"value":0}
+  jump select_part(v3_part,v3_n,v3_w0,v3_w1,v3_w2)
+block b4(b4_code:u64,b4_part:u64)
+  b4_id:u64 = const() {"value":132}
+  b4_ok:bool = compare.eq(b4_code,b4_id)
+  branch b4_ok v4(b4_part) b5(b4_code,b4_part)
+block v4(v4_part:u64)
+  v4_n:u64 = const() {"value":8}
+  v4_w0:u64 = const() {"value":5497849832763704621}
+  v4_w1:u64 = const() {"value":0}
+  v4_w2:u64 = const() {"value":0}
+  jump select_part(v4_part,v4_n,v4_w0,v4_w1,v4_w2)
+block b5(b5_code:u64,b5_part:u64)
+  b5_id:u64 = const() {"value":133}
+  b5_ok:bool = compare.eq(b5_code,b5_id)
+  branch b5_ok v5(b5_part) miss()
+block v5(v5_part:u64)
+  v5_n:u64 = const() {"value":10}
+  v5_w0:u64 = const() {"value":6001415184928228653}
+  v5_w1:u64 = const() {"value":20047}
+  v5_w2:u64 = const() {"value":0}
+  jump select_part(v5_part,v5_n,v5_w0,v5_w1,v5_w2)
+block select_part(p_part:u64,p_n:u64,p_a:u64,p_b:u64,p_c:u64)
+  p_zero:u64 = const() {"value":0}
+  p_one:u64 = const() {"value":1}
+  p_two:u64 = const() {"value":2}
+  p_len:bool = compare.eq(p_part,p_zero)
+  p_first:bool = compare.eq(p_part,p_one)
+  p_second:bool = compare.eq(p_part,p_two)
+  p_bc:u64 = select(p_second,p_b,p_c)
+  p_word:u64 = select(p_first,p_a,p_bc)
+  p_result:u64 = select(p_len,p_n,p_word)
+  ret(p_result)
+block miss()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_16(code:u64,part:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64,part:u64)
+  jump b0(code,part)
+block b0(b0_code:u64,b0_part:u64)
+  b0_id:u64 = const() {"value":512}
+  b0_ok:bool = compare.eq(b0_code,b0_id)
+  branch b0_ok v0(b0_part) b1(b0_code,b0_part)
+block v0(v0_part:u64)
+  v0_n:u64 = const() {"value":12}
+  v0_w0:u64 = const() {"value":5927111301218321709}
+  v0_w1:u64 = const() {"value":1398362964}
+  v0_w2:u64 = const() {"value":0}
+  jump select_part(v0_part,v0_n,v0_w0,v0_w1,v0_w2)
+block b1(b1_code:u64,b1_part:u64)
+  b1_id:u64 = const() {"value":513}
+  b1_ok:bool = compare.eq(b1_code,b1_id)
+  branch b1_ok v1(b1_part) b2(b1_code,b1_part)
+block v1(v1_part:u64)
+  v1_n:u64 = const() {"value":15}
+  v1_w0:u64 = const() {"value":5927111301218321709}
+  v1_w1:u64 = const() {"value":23173643304390228}
+  v1_w2:u64 = const() {"value":0}
+  jump select_part(v1_part,v1_n,v1_w0,v1_w1,v1_w2)
+block b2(b2_code:u64,b2_part:u64)
+  b2_id:u64 = const() {"value":514}
+  b2_ok:bool = compare.eq(b2_code,b2_id)
+  branch b2_ok v2(b2_part) b3(b2_code,b2_part)
+block v2(v2_part:u64)
+  v2_n:u64 = const() {"value":15}
+  v2_w0:u64 = const() {"value":5927111301218321709}
+  v2_w1:u64 = const() {"value":19226340709322324}
+  v2_w2:u64 = const() {"value":0}
+  jump select_part(v2_part,v2_n,v2_w0,v2_w1,v2_w2)
+block b3(b3_code:u64,b3_part:u64)
+  b3_id:u64 = const() {"value":515}
+  b3_ok:bool = compare.eq(b3_code,b3_id)
+  branch b3_ok v3(b3_part) b4(b3_code,b3_part)
+block v3(v3_part:u64)
+  v3_n:u64 = const() {"value":12}
+  v3_w0:u64 = const() {"value":6071783898907297069}
+  v3_w1:u64 = const() {"value":1145914188}
+  v3_w2:u64 = const() {"value":0}
+  jump select_part(v3_part,v3_n,v3_w0,v3_w1,v3_w2)
+block b4(b4_code:u64,b4_part:u64)
+  b4_id:u64 = const() {"value":516}
+  b4_ok:bool = compare.eq(b4_code,b4_id)
+  branch b4_ok v4(b4_part) b5(b4_code,b4_part)
+block v4(v4_part:u64)
+  v4_n:u64 = const() {"value":22}
+  v4_w0:u64 = const() {"value":5927111301218321709}
+  v4_w1:u64 = const() {"value":5927111301218328404}
+  v4_w2:u64 = const() {"value":82752465289812}
+  jump select_part(v4_part,v4_n,v4_w0,v4_w1,v4_w2)
+block b5(b5_code:u64,b5_part:u64)
+  b5_id:u64 = const() {"value":517}
+  b5_ok:bool = compare.eq(b5_code,b5_id)
+  branch b5_ok v5(b5_part) b6(b5_code,b5_part)
+block v5(v5_part:u64)
+  v5_n:u64 = const() {"value":13}
+  v5_w0:u64 = const() {"value":6864966115447031085}
+  v5_w1:u64 = const() {"value":353349551428}
+  v5_w2:u64 = const() {"value":0}
+  jump select_part(v5_part,v5_n,v5_w0,v5_w1,v5_w2)
+block b6(b6_code:u64,b6_part:u64)
+  b6_id:u64 = const() {"value":518}
+  b6_ok:bool = compare.eq(b6_code,b6_id)
+  branch b6_ok v6(b6_part) b7(b6_code,b6_part)
+block v6(v6_part:u64)
+  v6_n:u64 = const() {"value":11}
+  v6_w0:u64 = const() {"value":6076286381860013357}
+  v6_w1:u64 = const() {"value":4541505}
+  v6_w2:u64 = const() {"value":0}
+  jump select_part(v6_part,v6_n,v6_w0,v6_w1,v6_w2)
+block b7(b7_code:u64,b7_part:u64)
+  b7_id:u64 = const() {"value":519}
+  b7_ok:bool = compare.eq(b7_code,b7_id)
+  branch b7_ok v7(b7_part) b8(b7_code,b7_part)
+block v7(v7_part:u64)
+  v7_n:u64 = const() {"value":9}
+  v7_w0:u64 = const() {"value":4706896373739308333}
+  v7_w1:u64 = const() {"value":77}
+  v7_w2:u64 = const() {"value":0}
+  jump select_part(v7_part,v7_n,v7_w0,v7_w1,v7_w2)
+block b8(b8_code:u64,b8_part:u64)
+  b8_id:u64 = const() {"value":521}
+  b8_ok:bool = compare.eq(b8_code,b8_id)
+  branch b8_ok v8(b8_part) b9(b8_code,b8_part)
+block v8(v8_part:u64)
+  v8_n:u64 = const() {"value":11}
+  v8_w0:u64 = const() {"value":5638867666434409773}
+  v8_w1:u64 = const() {"value":4541508}
+  v8_w2:u64 = const() {"value":0}
+  jump select_part(v8_part,v8_n,v8_w0,v8_w1,v8_w2)
+block b9(b9_code:u64,b9_part:u64)
+  b9_id:u64 = const() {"value":522}
+  b9_ok:bool = compare.eq(b9_code,b9_id)
+  branch b9_ok v9(b9_part) b10(b9_code,b9_part)
+block v9(v9_part:u64)
+  v9_n:u64 = const() {"value":9}
+  v9_w0:u64 = const() {"value":5645635229458515245}
+  v9_w1:u64 = const() {"value":67}
+  v9_w2:u64 = const() {"value":0}
+  jump select_part(v9_part,v9_n,v9_w0,v9_w1,v9_w2)
+block b10(b10_code:u64,b10_part:u64)
+  b10_id:u64 = const() {"value":523}
+  b10_ok:bool = compare.eq(b10_code,b10_id)
+  branch b10_ok v10(b10_part) b11(b10_code,b10_part)
+block v10(v10_part:u64)
+  v10_n:u64 = const() {"value":11}
+  v10_w0:u64 = const() {"value":5714860412588148013}
+  v10_w1:u64 = const() {"value":4540747}
+  v10_w2:u64 = const() {"value":0}
+  jump select_part(v10_part,v10_n,v10_w0,v10_w1,v10_w2)
+block b11(b11_code:u64,b11_part:u64)
+  b11_id:u64 = const() {"value":524}
+  b11_ok:bool = compare.eq(b11_code,b11_id)
+  branch b11_ok v11(b11_part) b12(b11_code,b11_part)
+block v11(v11_part:u64)
+  v11_n:u64 = const() {"value":9}
+  v11_w0:u64 = const() {"value":5788624517627528493}
+  v11_w1:u64 = const() {"value":80}
+  v11_w2:u64 = const() {"value":0}
+  jump select_part(v11_part,v11_n,v11_w0,v11_w1,v11_w2)
+block b12(b12_code:u64,b12_part:u64)
+  b12_id:u64 = const() {"value":525}
+  b12_ok:bool = compare.eq(b12_code,b12_id)
+  branch b12_ok v12(b12_part) b13(b12_code,b12_part)
+block v12(v12_part:u64)
+  v12_n:u64 = const() {"value":10}
+  v12_w0:u64 = const() {"value":4705508785770480941}
+  v12_w1:u64 = const() {"value":19532}
+  v12_w2:u64 = const() {"value":0}
+  jump select_part(v12_part,v12_n,v12_w0,v12_w1,v12_w2)
+block b13(b13_code:u64,b13_part:u64)
+  b13_id:u64 = const() {"value":526}
+  b13_ok:bool = compare.eq(b13_code,b13_id)
+  branch b13_ok v13(b13_part) b14(b13_code,b13_part)
+block v13(v13_part:u64)
+  v13_n:u64 = const() {"value":13}
+  v13_w0:u64 = const() {"value":5928239395853518125}
+  v13_w1:u64 = const() {"value":362057908550}
+  v13_w2:u64 = const() {"value":0}
+  jump select_part(v13_part,v13_n,v13_w0,v13_w1,v13_w2)
+block b14(b14_code:u64,b14_part:u64)
+  b14_id:u64 = const() {"value":527}
+  b14_ok:bool = compare.eq(b14_code,b14_id)
+  branch b14_ok v14(b14_part) b15(b14_code,b14_part)
+block v14(v14_part:u64)
+  v14_n:u64 = const() {"value":9}
+  v14_w0:u64 = const() {"value":5789751448090854701}
+  v14_w1:u64 = const() {"value":69}
+  v14_w2:u64 = const() {"value":0}
+  jump select_part(v14_part,v14_n,v14_w0,v14_w1,v14_w2)
+block b15(b15_code:u64,b15_part:u64)
+  b15_id:u64 = const() {"value":528}
+  b15_ok:bool = compare.eq(b15_code,b15_id)
+  branch b15_ok v15(b15_part) b16(b15_code,b15_part)
+block v15(v15_part:u64)
+  v15_n:u64 = const() {"value":9}
+  v15_w0:u64 = const() {"value":5711203467315004717}
+  v15_w1:u64 = const() {"value":88}
+  v15_w2:u64 = const() {"value":0}
+  jump select_part(v15_part,v15_n,v15_w0,v15_w1,v15_w2)
+block b16(b16_code:u64,b16_part:u64)
+  b16_id:u64 = const() {"value":529}
+  b16_ok:bool = compare.eq(b16_code,b16_id)
+  branch b16_ok v16(b16_part) b17(b16_code,b16_part)
+block v16(v16_part:u64)
+  v16_n:u64 = const() {"value":12}
+  v16_w0:u64 = const() {"value":6147767823197881645}
+  v16_w1:u64 = const() {"value":1145394501}
+  v16_w2:u64 = const() {"value":0}
+  jump select_part(v16_part,v16_n,v16_w0,v16_w1,v16_w2)
+block b17(b17_code:u64,b17_part:u64)
+  b17_id:u64 = const() {"value":530}
+  b17_ok:bool = compare.eq(b17_code,b17_id)
+  branch b17_ok v17(b17_part) miss()
+block v17(v17_part:u64)
+  v17_n:u64 = const() {"value":16}
+  v17_w0:u64 = const() {"value":5497841002294166829}
+  v17_w1:u64 = const() {"value":6071777314571439939}
+  v17_w2:u64 = const() {"value":0}
+  jump select_part(v17_part,v17_n,v17_w0,v17_w1,v17_w2)
+block select_part(p_part:u64,p_n:u64,p_a:u64,p_b:u64,p_c:u64)
+  p_zero:u64 = const() {"value":0}
+  p_one:u64 = const() {"value":1}
+  p_two:u64 = const() {"value":2}
+  p_len:bool = compare.eq(p_part,p_zero)
+  p_first:bool = compare.eq(p_part,p_one)
+  p_second:bool = compare.eq(p_part,p_two)
+  p_bc:u64 = select(p_second,p_b,p_c)
+  p_word:u64 = select(p_first,p_a,p_bc)
+  p_result:u64 = select(p_len,p_n,p_word)
+  ret(p_result)
+block miss()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

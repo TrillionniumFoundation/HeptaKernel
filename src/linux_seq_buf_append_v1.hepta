@@ -1,0 +1,127 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_seq_buf_putmem_v1,native_linux_seq_buf_puts_v1,native_linux_seq_buf_putc_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+fn native_linux_seq_buf_putmem_v1(output:mutbuf,input:readbuf,used:u64,raw_count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,used:u64,raw_count:u64)
+  mask:u64 = const() {"value":4294967295}
+  count:u64 = bit.and(raw_count,mask)
+  result:u64 = call(output,input,used,count,count) {"function":"append"}
+  ret(result)
+end
+fn native_linux_seq_buf_puts_v1(output:mutbuf,input:readbuf,used:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,used:u64)
+  raw:usize = buffer.len(output)
+  extent:u64 = int.cast(raw) {"mode":"wrap"}
+  ok:bool = call(extent,used) {"function":"valid"}
+  branch ok length(output,input,used) invalid()
+block length(l_output:mutbuf,l_input:readbuf,l_used:u64)
+  l_len:u64 = call(l_input) {"function":"native_linux_strlen_v1"}
+  l_bad:u64 = const() {"value":9223372036854775808}
+  l_one:u64 = const() {"value":1}
+  l_ok:bool = compare.ne(l_len,l_bad)
+  l_count:u64 = int.add.wrap(l_len,l_one)
+  branch l_ok copy(l_output,l_input,l_used,l_count,l_len) invalid()
+block copy(c_output:mutbuf,c_input:readbuf,c_used:u64,c_count:u64,c_len:u64)
+  c_result:u64 = call(c_output,c_input,c_used,c_count,c_len) {"function":"append"}
+  ret(c_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_seq_buf_putc_v1(output:mutbuf,used:u64,raw_character:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,used:u64,raw_character:u64)
+  raw:usize = buffer.len(output)
+  extent:u64 = int.cast(raw) {"mode":"wrap"}
+  ok:bool = call(extent,used) {"function":"valid"}
+  branch ok fit(output,extent,used,raw_character) invalid()
+block fit(f_output:mutbuf,f_extent:u64,f_used:u64,f_character:u64)
+  f_ok:bool = compare.lt(f_used,f_extent)
+  branch f_ok store(f_output,f_used,f_character) overflow(f_extent)
+block store(s_output:mutbuf,s_used:u64,s_character:u64)
+  s_addr:usize = int.cast(s_used) {"mode":"wrap"}
+  s_byte:u8 = int.cast(s_character) {"mode":"wrap"}
+  _ = buffer.store(s_output,s_addr,s_byte)
+  s_one:u64 = const() {"value":1}
+  s_newused:u64 = int.add.wrap(s_used,s_one)
+  s_zero:u64 = const() {"value":0}
+  s_result:u64 = call(s_newused,s_zero) {"function":"pack"}
+  ret(s_result)
+block overflow(o_extent:u64)
+  o_result:u64 = call(o_extent) {"function":"pack_overflow"}
+  ret(o_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn append(output:mutbuf,input:readbuf,used:u64,count:u64,increment:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,used:u64,count:u64,increment:u64)
+  raw:usize = buffer.len(output)
+  extent:u64 = int.cast(raw) {"mode":"wrap"}
+  ok:bool = call(extent,used) {"function":"valid"}
+  branch ok fit(output,input,extent,used,count,increment) invalid()
+block fit(f_output:mutbuf,f_input:readbuf,f_extent:u64,f_used:u64,f_count:u64,f_increment:u64)
+  f_end:u64 = int.add.wrap(f_used,f_count)
+  f_ok:bool = compare.le(f_end,f_extent)
+  branch f_ok empty(f_output,f_input,f_used,f_count,f_increment) overflow(f_extent)
+block empty(e_output:mutbuf,e_input:readbuf,e_used:u64,e_count:u64,e_increment:u64)
+  e_zero:u64 = const() {"value":0}
+  e_empty:bool = compare.eq(e_count,e_zero)
+  branch e_empty finish(e_used,e_increment) source_fit(e_output,e_input,e_used,e_count,e_increment)
+block source_fit(sf_output:mutbuf,sf_input:readbuf,sf_used:u64,sf_count:u64,sf_increment:u64)
+  sf_raw:usize = buffer.len(sf_input)
+  sf_extent:u64 = int.cast(sf_raw) {"mode":"wrap"}
+  sf_cap:u64 = const() {"value":65536}
+  sf_bounded:bool = compare.le(sf_extent,sf_cap)
+  sf_enough:bool = compare.ge(sf_extent,sf_count)
+  sf_ok:bool = bool.and(sf_bounded,sf_enough)
+  sf_zero:u64 = const() {"value":0}
+  branch sf_ok scan(sf_output,sf_input,sf_used,sf_count,sf_increment,sf_zero) invalid()
+block scan(s_output:mutbuf,s_input:readbuf,s_used:u64,s_count:u64,s_increment:u64,s_at:u64)
+  s_more:bool = compare.lt(s_at,s_count)
+  branch s_more store(s_output,s_input,s_used,s_count,s_increment,s_at) finish(s_used,s_increment)
+block store(st_output:mutbuf,st_input:readbuf,st_used:u64,st_count:u64,st_increment:u64,st_at:u64)
+  st_dest:u64 = int.add.wrap(st_used,st_at)
+  st_srcat:usize = int.cast(st_at) {"mode":"wrap"}
+  st_dstat:usize = int.cast(st_dest) {"mode":"wrap"}
+  st_byte:u8 = buffer.load(st_input,st_srcat)
+  _ = buffer.store(st_output,st_dstat,st_byte)
+  st_one:u64 = const() {"value":1}
+  st_next:u64 = int.add.wrap(st_at,st_one)
+  jump scan(st_output,st_input,st_used,st_count,st_increment,st_next)
+block finish(fi_used:u64,fi_increment:u64)
+  fi_newused:u64 = int.add.wrap(fi_used,fi_increment)
+  fi_zero:u64 = const() {"value":0}
+  fi_result:u64 = call(fi_newused,fi_zero) {"function":"pack"}
+  ret(fi_result)
+block overflow(o_extent:u64)
+  o_result:u64 = call(o_extent) {"function":"pack_overflow"}
+  ret(o_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn valid(extent:u64,used:u64) -> (bool) effects(trap) entry(start)
+block start(extent:u64,used:u64)
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  bound:u64 = int.add.wrap(extent,one)
+  cap_ok:bool = compare.le(extent,cap)
+  used_ok:bool = compare.le(used,bound)
+  ok:bool = bool.and(cap_ok,used_ok)
+  ret(ok)
+end
+fn pack(used:u64,rc:u64) -> (u64) effects(trap) entry(start)
+block start(used:u64,rc:u64)
+  shift:u64 = const() {"value":32}
+  high:u64 = int.shl.checked(used,shift)
+  result:u64 = bit.or(high,rc)
+  ret(result)
+end
+fn pack_overflow(extent:u64) -> (u64) effects(trap) entry(start)
+block start(extent:u64)
+  one:u64 = const() {"value":1}
+  error:u64 = const() {"value":4294967295}
+  used:u64 = int.add.wrap(extent,one)
+  result:u64 = call(used,error) {"function":"pack"}
+  ret(result)
+end

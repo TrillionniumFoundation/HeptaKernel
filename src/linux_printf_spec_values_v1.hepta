@@ -1,0 +1,66 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_spec_flag_v1,native_linux_printf_set_field_width_v1,native_linux_printf_set_precision_v1)
+fn native_linux_printf_spec_flag_v1(raw:u64) -> (u64) effects() entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  value:u64 = bit.and(raw,mask)
+  sp:u64 = const() {"value":32}
+  hash:u64 = const() {"value":35}
+  plus:u64 = const() {"value":43}
+  minus:u64 = const() {"value":45}
+  zchar:u64 = const() {"value":48}
+  a:bool = compare.eq(value,sp)
+  b:bool = compare.eq(value,hash)
+  c:bool = compare.eq(value,plus)
+  d:bool = compare.eq(value,minus)
+  e:bool = compare.eq(value,zchar)
+  space:u64 = const() {"value":8}
+  special:u64 = const() {"value":64}
+  more:u64 = const() {"value":4}
+  left:u64 = const() {"value":2}
+  zpad:u64 = const() {"value":16}
+  zero:u64 = const() {"value":0}
+  t0:u64 = select(a,space,zero)
+  t1:u64 = select(b,special,t0)
+  t2:u64 = select(c,more,t1)
+  t3:u64 = select(d,left,t2)
+  result:u64 = select(e,zpad,t3)
+  ret(result)
+end
+fn native_linux_printf_set_field_width_v1(spec:u64,raw_width:u64) -> (u64) effects(trap) entry(start)
+block start(spec:u64,raw_width:u64)
+  mask32:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  max:u64 = const() {"value":8388607}
+  min:u64 = const() {"value":4286578689}
+  shift:u64 = const() {"value":32}
+  value:u64 = bit.and(raw_width,mask32)
+  neg:bool = compare.ge(value,sign)
+  pos_high:bool = compare.gt(value,max)
+  neg_low:bool = compare.lt(value,min)
+  pos:u64 = select(pos_high,max,value)
+  negv:u64 = select(neg_low,min,value)
+  clampv:u64 = select(neg,negv,pos)
+  part:u64 = int.shl.checked(clampv,shift)
+  rest:u64 = bit.and(spec,mask32)
+  result:u64 = bit.or(part,rest)
+  ret(result)
+end
+fn native_linux_printf_set_precision_v1(spec:u64,raw_precision:u64) -> (u64) effects(trap) entry(start)
+block start(spec:u64,raw_precision:u64)
+  mask32:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  max:u64 = const() {"value":32767}
+  zero:u64 = const() {"value":0}
+  shift:u64 = const() {"value":16}
+  restmask:u64 = const() {"value":18446744069414649855}
+  value:u64 = bit.and(raw_precision,mask32)
+  neg:bool = compare.ge(value,sign)
+  high:bool = compare.gt(value,max)
+  pos:u64 = select(high,max,value)
+  clamped:u64 = select(neg,zero,pos)
+  part:u64 = int.shl.checked(clamped,shift)
+  rest:u64 = bit.and(spec,restmask)
+  result:u64 = bit.or(rest,part)
+  ret(result)
+end

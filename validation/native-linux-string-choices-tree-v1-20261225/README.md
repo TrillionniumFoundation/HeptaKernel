@@ -1,0 +1,5 @@
+# Balanced anonymous literal choice selector
+
+Only the numeric 11-pair dispatch has changed from a linear chain to a balanced decision tree, reducing the maximum label-pair comparisons from ten to four; all eleven leaf bodies, plural path, inversion, original capacity/selector gate, length, NUL write sequence and no-write error behavior are unchanged. The tree edges are independently followed for every valid pair index. The entire ABI bytes are equal.
+
+Two independent full original test replays match byte-for-byte: 9,660 actual native outputs, 17,079 short no-write refusals, three invalid adapter refusals, 9,660 original C comparisons, original actual compiled bad inverse and 138 actual protected-stack calls with two guard faults. The strict decoder runs before the actual correct and mutated entry calls; old 15,112-byte bound, new 15,016 within unchanged 16KiB. Only fixed anonymous literals; this does not inspect real state, log output, permissions, devices or systems. Original source and production remain unchanged.

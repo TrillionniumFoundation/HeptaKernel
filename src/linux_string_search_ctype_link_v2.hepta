@@ -1,0 +1,127 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strnchr_v1,native_linux_strnchrnul_v1,native_linux_strncmp_v1,native_linux_strncasecmp_v1)
+import native_linux_tolower_v1(u64) -> (u64) effects(trap)
+fn native_linux_strnchr_v1(input:readbuf,count:u64,character:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,character:u64)
+  mode:bool = const() {"value":false}
+  result:u64 = call(input,count,character,mode) {"function":"string_nchr_v1"}
+  ret(result)
+end
+fn native_linux_strnchrnul_v1(input:readbuf,count:u64,character:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,character:u64)
+  mode:bool = const() {"value":true}
+  result:u64 = call(input,count,character,mode) {"function":"string_nchr_v1"}
+  ret(result)
+end
+fn string_nchr_v1(input:readbuf,count:u64,character:u64,nul_fallback:bool) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,character:u64,nul_fallback:bool)
+  extent:usize = buffer.len(input)
+  n:usize = int.cast(count) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  extent_ok:bool = compare.le(n,extent)
+  cap_ok:bool = compare.le(count,cap)
+  valid:bool = bool.and(extent_ok,cap_ok)
+  branch valid begin(input,n,character,nul_fallback) invalid()
+block begin(b_input:readbuf,b_n:usize,b_character:u64,b_fallback:bool)
+  b_first:usize = const() {"value":0}
+  b_byte:u8 = int.cast(b_character) {"mode":"wrap"}
+  jump scan(b_input,b_n,b_byte,b_fallback,b_first)
+block scan(s_input:readbuf,s_n:usize,s_byte:u8,s_fallback:bool,s_index:usize)
+  s_inside:bool = compare.lt(s_index,s_n)
+  branch s_inside inspect(s_input,s_n,s_byte,s_fallback,s_index) absent(s_index,s_fallback)
+block inspect(i_input:readbuf,i_n:usize,i_byte:u8,i_fallback:bool,i_index:usize)
+  i_value:u8 = buffer.load(i_input,i_index)
+  i_match:bool = compare.eq(i_value,i_byte)
+  branch i_match found(i_index) check_nul(i_input,i_n,i_byte,i_fallback,i_index,i_value)
+block check_nul(c_input:readbuf,c_n:usize,c_byte:u8,c_fallback:bool,c_index:usize,c_value:u8)
+  c_zero:u8 = const() {"value":0}
+  c_nul:bool = compare.eq(c_value,c_zero)
+  branch c_nul absent(c_index,c_fallback) advance(c_input,c_n,c_byte,c_fallback,c_index)
+block advance(a_input:readbuf,a_n:usize,a_byte:u8,a_fallback:bool,a_index:usize)
+  a_one:usize = const() {"value":1}
+  a_next:usize = int.add.wrap(a_index,a_one)
+  jump scan(a_input,a_n,a_byte,a_fallback,a_next)
+block found(f_index:usize)
+  f_result:u64 = int.cast(f_index) {"mode":"wrap"}
+  ret(f_result)
+block absent(ab_index:usize,ab_fallback:bool)
+  ab_offset:u64 = int.cast(ab_index) {"mode":"wrap"}
+  ab_null:u64 = const() {"value":18446744073709551615}
+  ab_result:u64 = select(ab_fallback,ab_offset,ab_null)
+  ret(ab_result)
+block invalid()
+  invalid_result:u64 = const() {"value":9223372036854775808}
+  ret(invalid_result)
+end
+fn native_linux_strncmp_v1(left:readbuf,right:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,count:u64)
+  mode:bool = const() {"value":false}
+  result:u64 = call(left,right,count,mode) {"function":"string_ncmp_v1"}
+  ret(result)
+end
+fn native_linux_strncasecmp_v1(left:readbuf,right:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,count:u64)
+  mode:bool = const() {"value":true}
+  result:u64 = call(left,right,count,mode) {"function":"string_ncmp_v1"}
+  ret(result)
+end
+fn string_ncmp_v1(left:readbuf,right:readbuf,count:u64,case_insensitive:bool) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,count:u64,case_insensitive:bool)
+  l_size:usize = buffer.len(left)
+  r_size:usize = buffer.len(right)
+  n:usize = int.cast(count) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  l_ok:bool = compare.le(n,l_size)
+  r_ok:bool = compare.le(n,r_size)
+  cap_ok:bool = compare.le(count,cap)
+  extents_ok:bool = bool.and(l_ok,r_ok)
+  valid:bool = bool.and(extents_ok,cap_ok)
+  branch valid begin(left,right,n,case_insensitive) invalid()
+block begin(b_left:readbuf,b_right:readbuf,b_n:usize,b_mode:bool)
+  b_first:usize = const() {"value":0}
+  jump scan(b_left,b_right,b_n,b_mode,b_first)
+block scan(s_left:readbuf,s_right:readbuf,s_n:usize,s_mode:bool,s_index:usize)
+  s_more:bool = compare.lt(s_index,s_n)
+  branch s_more read_bytes(s_left,s_right,s_n,s_mode,s_index) equal()
+block read_bytes(r_left:readbuf,r_right:readbuf,r_n:usize,r_mode:bool,r_index:usize)
+  r_lb:u8 = buffer.load(r_left,r_index)
+  r_rb:u8 = buffer.load(r_right,r_index)
+  r_l:u64 = int.cast(r_lb) {"mode":"wrap"}
+  r_r:u64 = int.cast(r_rb) {"mode":"wrap"}
+  r_zero:u64 = const() {"value":0}
+  r_lnull:bool = compare.eq(r_l,r_zero)
+  r_rnull:bool = compare.eq(r_r,r_zero)
+  r_null:bool = bool.or(r_lnull,r_rnull)
+  branch r_null difference(r_l,r_r,r_mode) compare_bytes(r_left,r_right,r_n,r_mode,r_index,r_l,r_r)
+block compare_bytes(c_left:readbuf,c_right:readbuf,c_n:usize,c_mode:bool,c_index:usize,c_l:u64,c_r:u64)
+  c_same:bool = compare.eq(c_l,c_r)
+  branch c_same advance(c_left,c_right,c_n,c_mode,c_index) choose_mode(c_left,c_right,c_n,c_mode,c_index,c_l,c_r)
+block choose_mode(m_left:readbuf,m_right:readbuf,m_n:usize,m_mode:bool,m_index:usize,m_l:u64,m_r:u64)
+  branch m_mode fold(m_left,m_right,m_n,m_mode,m_index,m_l,m_r) difference(m_l,m_r,m_mode)
+block fold(f_left:readbuf,f_right:readbuf,f_n:usize,f_mode:bool,f_index:usize,f_l:u64,f_r:u64)
+  f_lower_l:u64 = call(f_l) {"function":"native_linux_tolower_v1"}
+  f_lower_r:u64 = call(f_r) {"function":"native_linux_tolower_v1"}
+  f_same:bool = compare.eq(f_lower_l,f_lower_r)
+  branch f_same advance(f_left,f_right,f_n,f_mode,f_index) difference(f_lower_l,f_lower_r,f_mode)
+block advance(a_left:readbuf,a_right:readbuf,a_n:usize,a_mode:bool,a_index:usize)
+  a_one:usize = const() {"value":1}
+  a_next:usize = int.add.wrap(a_index,a_one)
+  jump scan(a_left,a_right,a_n,a_mode,a_next)
+block difference(d_l:u64,d_r:u64,d_mode:bool)
+  d_raw:u64 = int.sub.wrap(d_l,d_r)
+  d_less:bool = compare.lt(d_l,d_r)
+  d_greater:bool = compare.gt(d_l,d_r)
+  d_negative:u64 = const() {"value":18446744073709551615}
+  d_positive:u64 = const() {"value":1}
+  d_zero:u64 = const() {"value":0}
+  d_nonnegative:u64 = select(d_greater,d_positive,d_zero)
+  d_sign:u64 = select(d_less,d_negative,d_nonnegative)
+  d_result:u64 = select(d_mode,d_raw,d_sign)
+  ret(d_result)
+block equal()
+  eq_result:u64 = const() {"value":0}
+  ret(eq_result)
+block invalid()
+  invalid_result:u64 = const() {"value":9223372036854775808}
+  ret(invalid_result)
+end

@@ -1,0 +1,208 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_glob_match_v1,native_linux_glob_match_len_v1)
+fn native_linux_glob_match_v1(pattern:readbuf,text:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,text:readbuf)
+  bounded:bool = const() {"value":false}
+  result:u64 = call(pattern,text,bounded) {"function":"glob_core"}
+  ret(result)
+end
+fn native_linux_glob_match_len_v1(pattern:readbuf,text:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,text:readbuf)
+  bounded:bool = const() {"value":true}
+  result:u64 = call(pattern,text,bounded) {"function":"glob_core"}
+  ret(result)
+end
+fn glob_core(pattern:readbuf,text:readbuf,bounded:bool) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,text:readbuf,bounded:bool)
+  raw_p:usize = buffer.len(pattern)
+  raw_s:usize = buffer.len(text)
+  pe:u64 = int.cast(raw_p) {"mode":"wrap"}
+  se:u64 = int.cast(raw_s) {"mode":"wrap"}
+  cap:u64 = const() {"value":4096}
+  p_ok:bool = compare.le(pe,cap)
+  s_ok:bool = compare.le(se,cap)
+  valid:bool = bool.and(p_ok,s_ok)
+  zero:u64 = const() {"value":0}
+  no:bool = const() {"value":false}
+  branch valid loop(pattern,text,bounded,pe,se,zero,zero,zero,zero,no) invalid()
+block loop(l_pattern:readbuf,l_text:readbuf,l_bound:bool,l_pe:u64,l_se:u64,l_p:u64,l_s:u64,l_bp:u64,l_bs:u64,l_star:bool)
+  l_read:bool = compare.lt(l_s,l_se)
+  branch l_read load_text(l_pattern,l_text,l_bound,l_pe,l_se,l_p,l_s,l_bp,l_bs,l_star) virtual_text(l_pattern,l_text,l_bound,l_pe,l_se,l_p,l_s,l_bp,l_bs,l_star)
+block load_text(lt_pattern:readbuf,lt_text:readbuf,lt_bound:bool,lt_pe:u64,lt_se:u64,lt_p:u64,lt_s:u64,lt_bp:u64,lt_bs:u64,lt_star:bool)
+  lt_c:u64 = call(lt_text,lt_s) {"function":"glob_read"}
+  jump pattern_check(lt_pattern,lt_text,lt_bound,lt_pe,lt_se,lt_p,lt_s,lt_bp,lt_bs,lt_star,lt_c)
+block virtual_text(vt_pattern:readbuf,vt_text:readbuf,vt_bound:bool,vt_pe:u64,vt_se:u64,vt_p:u64,vt_s:u64,vt_bp:u64,vt_bs:u64,vt_star:bool)
+  vt_zero:u64 = const() {"value":0}
+  branch vt_bound pattern_check(vt_pattern,vt_text,vt_bound,vt_pe,vt_se,vt_p,vt_s,vt_bp,vt_bs,vt_star,vt_zero) invalid()
+block pattern_check(pc_pattern:readbuf,pc_text:readbuf,pc_bound:bool,pc_pe:u64,pc_se:u64,pc_p:u64,pc_s:u64,pc_bp:u64,pc_bs:u64,pc_star:bool,pc_c:u64)
+  pc_ok:bool = compare.lt(pc_p,pc_pe)
+  branch pc_ok pattern_char(pc_pattern,pc_text,pc_bound,pc_pe,pc_se,pc_p,pc_s,pc_bp,pc_bs,pc_star,pc_c) invalid()
+block pattern_char(ch_pattern:readbuf,ch_text:readbuf,ch_bound:bool,ch_pe:u64,ch_se:u64,ch_p:u64,ch_s:u64,ch_bp:u64,ch_bs:u64,ch_star:bool,ch_c:u64)
+  ch_d:u64 = call(ch_pattern,ch_p) {"function":"glob_read"}
+  ch_one:u64 = const() {"value":1}
+  ch_q:u64 = const() {"value":63}
+  ch_np:u64 = int.add.wrap(ch_p,ch_one)
+  ch_ns:u64 = int.add.wrap(ch_s,ch_one)
+  ch_isq:bool = compare.eq(ch_d,ch_q)
+  branch ch_isq question(ch_pattern,ch_text,ch_bound,ch_pe,ch_se,ch_np,ch_ns,ch_bp,ch_bs,ch_star,ch_c) star_check(ch_pattern,ch_text,ch_bound,ch_pe,ch_se,ch_np,ch_s,ch_ns,ch_bp,ch_bs,ch_star,ch_c,ch_d)
+block question(q_pattern:readbuf,q_text:readbuf,q_bound:bool,q_pe:u64,q_se:u64,q_p:u64,q_s:u64,q_bp:u64,q_bs:u64,q_star:bool,q_c:u64)
+  q_zero:u64 = const() {"value":0}
+  q_nonzero:bool = compare.ne(q_c,q_zero)
+  branch q_nonzero loop(q_pattern,q_text,q_bound,q_pe,q_se,q_p,q_s,q_bp,q_bs,q_star) rejected()
+block star_check(sc_pattern:readbuf,sc_text:readbuf,sc_bound:bool,sc_pe:u64,sc_se:u64,sc_p:u64,sc_s:u64,sc_ns:u64,sc_bp:u64,sc_bs:u64,sc_star:bool,sc_c:u64,sc_d:u64)
+  sc_symbol:u64 = const() {"value":42}
+  sc_isstar:bool = compare.eq(sc_d,sc_symbol)
+  branch sc_isstar star(sc_pattern,sc_text,sc_bound,sc_pe,sc_se,sc_p,sc_s) class_check(sc_pattern,sc_text,sc_bound,sc_pe,sc_se,sc_p,sc_ns,sc_bp,sc_bs,sc_star,sc_c,sc_d)
+block star(st_pattern:readbuf,st_text:readbuf,st_bound:bool,st_pe:u64,st_se:u64,st_p:u64,st_s:u64)
+  st_ok:bool = compare.lt(st_p,st_pe)
+  branch st_ok star_next(st_pattern,st_text,st_bound,st_pe,st_se,st_p,st_s) invalid()
+block star_next(sn_pattern:readbuf,sn_text:readbuf,sn_bound:bool,sn_pe:u64,sn_se:u64,sn_p:u64,sn_s:u64)
+  sn_c:u64 = call(sn_pattern,sn_p) {"function":"glob_read"}
+  sn_zero:u64 = const() {"value":0}
+  sn_empty:bool = compare.eq(sn_c,sn_zero)
+  sn_yes:bool = const() {"value":true}
+  branch sn_empty accepted() loop(sn_pattern,sn_text,sn_bound,sn_pe,sn_se,sn_p,sn_s,sn_p,sn_s,sn_yes)
+block class_check(cc_pattern:readbuf,cc_text:readbuf,cc_bound:bool,cc_pe:u64,cc_se:u64,cc_p:u64,cc_s:u64,cc_bp:u64,cc_bs:u64,cc_star:bool,cc_c:u64,cc_d:u64)
+  cc_class:u64 = const() {"value":91}
+  cc_isclass:bool = compare.eq(cc_d,cc_class)
+  branch cc_isclass class_begin(cc_pattern,cc_text,cc_bound,cc_pe,cc_se,cc_p,cc_s,cc_bp,cc_bs,cc_star,cc_c,cc_d) escape_check(cc_pattern,cc_text,cc_bound,cc_pe,cc_se,cc_p,cc_s,cc_bp,cc_bs,cc_star,cc_c,cc_d)
+block class_begin(cb_pattern:readbuf,cb_text:readbuf,cb_bound:bool,cb_pe:u64,cb_se:u64,cb_p:u64,cb_s:u64,cb_bp:u64,cb_bs:u64,cb_star:bool,cb_c:u64,cb_d:u64)
+  cb_zero:u64 = const() {"value":0}
+  cb_nonzero:bool = compare.ne(cb_c,cb_zero)
+  branch cb_nonzero class_parse(cb_pattern,cb_text,cb_bound,cb_pe,cb_se,cb_p,cb_s,cb_bp,cb_bs,cb_star,cb_c,cb_d) rejected()
+block class_parse(cp_pattern:readbuf,cp_text:readbuf,cp_bound:bool,cp_pe:u64,cp_se:u64,cp_p:u64,cp_s:u64,cp_bp:u64,cp_bs:u64,cp_star:bool,cp_c:u64,cp_d:u64)
+  cp_packed:u64 = call(cp_pattern,cp_p,cp_pe,cp_c) {"function":"glob_class"}
+  cp_three:u64 = const() {"value":3}
+  cp_mask:u64 = bit.and(cp_packed,cp_three)
+  cp_invalid:bool = compare.eq(cp_mask,cp_three)
+  branch cp_invalid invalid() class_status(cp_pattern,cp_text,cp_bound,cp_pe,cp_se,cp_p,cp_s,cp_bp,cp_bs,cp_star,cp_c,cp_d,cp_packed,cp_mask)
+block class_status(cs_pattern:readbuf,cs_text:readbuf,cs_bound:bool,cs_pe:u64,cs_se:u64,cs_p:u64,cs_s:u64,cs_bp:u64,cs_bs:u64,cs_star:bool,cs_c:u64,cs_d:u64,cs_packed:u64,cs_mask:u64)
+  cs_two:u64 = const() {"value":2}
+  cs_malformed:bool = compare.eq(cs_mask,cs_two)
+  branch cs_malformed literal(cs_pattern,cs_text,cs_bound,cs_pe,cs_se,cs_p,cs_s,cs_bp,cs_bs,cs_star,cs_c,cs_d) class_result(cs_pattern,cs_text,cs_bound,cs_pe,cs_se,cs_s,cs_bp,cs_bs,cs_star,cs_c,cs_packed,cs_mask)
+block class_result(cr_pattern:readbuf,cr_text:readbuf,cr_bound:bool,cr_pe:u64,cr_se:u64,cr_s:u64,cr_bp:u64,cr_bs:u64,cr_star:bool,cr_c:u64,cr_packed:u64,cr_mask:u64)
+  cr_one:u64 = const() {"value":1}
+  cr_two:u64 = const() {"value":2}
+  cr_p:u64 = int.shr.checked(cr_packed,cr_two)
+  cr_match:bool = compare.eq(cr_mask,cr_one)
+  branch cr_match loop(cr_pattern,cr_text,cr_bound,cr_pe,cr_se,cr_p,cr_s,cr_bp,cr_bs,cr_star) backtrack(cr_pattern,cr_text,cr_bound,cr_pe,cr_se,cr_bp,cr_bs,cr_star,cr_c)
+block escape_check(ec_pattern:readbuf,ec_text:readbuf,ec_bound:bool,ec_pe:u64,ec_se:u64,ec_p:u64,ec_s:u64,ec_bp:u64,ec_bs:u64,ec_star:bool,ec_c:u64,ec_d:u64)
+  ec_slash:u64 = const() {"value":92}
+  ec_escaped:bool = compare.eq(ec_d,ec_slash)
+  branch ec_escaped escaped(ec_pattern,ec_text,ec_bound,ec_pe,ec_se,ec_p,ec_s,ec_bp,ec_bs,ec_star,ec_c) literal(ec_pattern,ec_text,ec_bound,ec_pe,ec_se,ec_p,ec_s,ec_bp,ec_bs,ec_star,ec_c,ec_d)
+block escaped(es_pattern:readbuf,es_text:readbuf,es_bound:bool,es_pe:u64,es_se:u64,es_p:u64,es_s:u64,es_bp:u64,es_bs:u64,es_star:bool,es_c:u64)
+  es_ok:bool = compare.lt(es_p,es_pe)
+  branch es_ok escape_load(es_pattern,es_text,es_bound,es_pe,es_se,es_p,es_s,es_bp,es_bs,es_star,es_c) invalid()
+block escape_load(el_pattern:readbuf,el_text:readbuf,el_bound:bool,el_pe:u64,el_se:u64,el_p:u64,el_s:u64,el_bp:u64,el_bs:u64,el_star:bool,el_c:u64)
+  el_d:u64 = call(el_pattern,el_p) {"function":"glob_read"}
+  el_one:u64 = const() {"value":1}
+  el_next:u64 = int.add.wrap(el_p,el_one)
+  jump literal(el_pattern,el_text,el_bound,el_pe,el_se,el_next,el_s,el_bp,el_bs,el_star,el_c,el_d)
+block literal(li_pattern:readbuf,li_text:readbuf,li_bound:bool,li_pe:u64,li_se:u64,li_p:u64,li_s:u64,li_bp:u64,li_bs:u64,li_star:bool,li_c:u64,li_d:u64)
+  li_equal:bool = compare.eq(li_c,li_d)
+  branch li_equal literal_equal(li_pattern,li_text,li_bound,li_pe,li_se,li_p,li_s,li_bp,li_bs,li_star,li_d) backtrack(li_pattern,li_text,li_bound,li_pe,li_se,li_bp,li_bs,li_star,li_c)
+block literal_equal(le_pattern:readbuf,le_text:readbuf,le_bound:bool,le_pe:u64,le_se:u64,le_p:u64,le_s:u64,le_bp:u64,le_bs:u64,le_star:bool,le_d:u64)
+  le_zero:u64 = const() {"value":0}
+  le_end:bool = compare.eq(le_d,le_zero)
+  branch le_end accepted() loop(le_pattern,le_text,le_bound,le_pe,le_se,le_p,le_s,le_bp,le_bs,le_star)
+block backtrack(bt_pattern:readbuf,bt_text:readbuf,bt_bound:bool,bt_pe:u64,bt_se:u64,bt_bp:u64,bt_bs:u64,bt_star:bool,bt_c:u64)
+  bt_zero:u64 = const() {"value":0}
+  bt_nonzero:bool = compare.ne(bt_c,bt_zero)
+  bt_retry:bool = bool.and(bt_star,bt_nonzero)
+  bt_one:u64 = const() {"value":1}
+  bt_next:u64 = int.add.wrap(bt_bs,bt_one)
+  branch bt_retry loop(bt_pattern,bt_text,bt_bound,bt_pe,bt_se,bt_bp,bt_next,bt_bp,bt_next,bt_star) rejected()
+block accepted()
+  a:u64 = const() {"value":1}
+  ret(a)
+block rejected()
+  r:u64 = const() {"value":0}
+  ret(r)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn glob_class(pattern:readbuf,at:u64,extent:u64,c:u64) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,at:u64,extent:u64,c:u64)
+  ok:bool = compare.lt(at,extent)
+  branch ok invert(pattern,at,extent,c) invalid()
+block invert(i_pattern:readbuf,i_at:u64,i_extent:u64,i_c:u64)
+  i_first:u64 = call(i_pattern,i_at) {"function":"glob_read"}
+  i_bang:u64 = const() {"value":33}
+  i_inverted:bool = compare.eq(i_first,i_bang)
+  i_one:u64 = const() {"value":1}
+  i_inc:u64 = int.add.wrap(i_at,i_one)
+  i_pos:u64 = select(i_inverted,i_inc,i_at)
+  i_ok:bool = compare.lt(i_pos,i_extent)
+  branch i_ok first(i_pattern,i_pos,i_extent,i_c,i_inverted) invalid()
+block first(f_pattern:readbuf,f_at:u64,f_extent:u64,f_c:u64,f_inverted:bool)
+  f_a:u64 = call(f_pattern,f_at) {"function":"glob_read"}
+  f_one:u64 = const() {"value":1}
+  f_next:u64 = int.add.wrap(f_at,f_one)
+  f_no:bool = const() {"value":false}
+  jump span(f_pattern,f_next,f_extent,f_c,f_inverted,f_no,f_a)
+block span(s_pattern:readbuf,s_at:u64,s_extent:u64,s_c:u64,s_inverted:bool,s_match:bool,s_a:u64)
+  s_zero:u64 = const() {"value":0}
+  s_malformed:bool = compare.eq(s_a,s_zero)
+  branch s_malformed malformed() range_check(s_pattern,s_at,s_extent,s_c,s_inverted,s_match,s_a)
+block range_check(rc_pattern:readbuf,rc_at:u64,rc_extent:u64,rc_c:u64,rc_inverted:bool,rc_match:bool,rc_a:u64)
+  rc_ok:bool = compare.lt(rc_at,rc_extent)
+  branch rc_ok range_char(rc_pattern,rc_at,rc_extent,rc_c,rc_inverted,rc_match,rc_a) invalid()
+block range_char(r_pattern:readbuf,r_at:u64,r_extent:u64,r_c:u64,r_inverted:bool,r_match:bool,r_a:u64)
+  r_char:u64 = call(r_pattern,r_at) {"function":"glob_read"}
+  r_dash:u64 = const() {"value":45}
+  r_range:bool = compare.eq(r_char,r_dash)
+  branch r_range range_next(r_pattern,r_at,r_extent,r_c,r_inverted,r_match,r_a) compare_span(r_pattern,r_at,r_extent,r_c,r_inverted,r_match,r_a,r_a)
+block range_next(rn_pattern:readbuf,rn_at:u64,rn_extent:u64,rn_c:u64,rn_inverted:bool,rn_match:bool,rn_a:u64)
+  rn_one:u64 = const() {"value":1}
+  rn_next:u64 = int.add.wrap(rn_at,rn_one)
+  rn_ok:bool = compare.lt(rn_next,rn_extent)
+  branch rn_ok range_end(rn_pattern,rn_at,rn_next,rn_extent,rn_c,rn_inverted,rn_match,rn_a) invalid()
+block range_end(re_pattern:readbuf,re_at:u64,re_next:u64,re_extent:u64,re_c:u64,re_inverted:bool,re_match:bool,re_a:u64)
+  re_b:u64 = call(re_pattern,re_next) {"function":"glob_read"}
+  re_close:u64 = const() {"value":93}
+  re_closed:bool = compare.eq(re_b,re_close)
+  branch re_closed compare_span(re_pattern,re_at,re_extent,re_c,re_inverted,re_match,re_a,re_a) range_open(re_pattern,re_next,re_extent,re_c,re_inverted,re_match,re_a,re_b)
+block range_open(ro_pattern:readbuf,ro_next:u64,ro_extent:u64,ro_c:u64,ro_inverted:bool,ro_match:bool,ro_a:u64,ro_b:u64)
+  ro_zero:u64 = const() {"value":0}
+  ro_one:u64 = const() {"value":1}
+  ro_bad:bool = compare.eq(ro_b,ro_zero)
+  ro_pos:u64 = int.add.wrap(ro_next,ro_one)
+  branch ro_bad malformed() compare_span(ro_pattern,ro_pos,ro_extent,ro_c,ro_inverted,ro_match,ro_a,ro_b)
+block compare_span(cs_pattern:readbuf,cs_at:u64,cs_extent:u64,cs_c:u64,cs_inverted:bool,cs_match:bool,cs_a:u64,cs_b:u64)
+  cs_lo:bool = compare.ge(cs_c,cs_a)
+  cs_hi:bool = compare.le(cs_c,cs_b)
+  cs_hit:bool = bool.and(cs_lo,cs_hi)
+  cs_nextmatch:bool = bool.or(cs_match,cs_hit)
+  cs_ok:bool = compare.lt(cs_at,cs_extent)
+  branch cs_ok next_span(cs_pattern,cs_at,cs_extent,cs_c,cs_inverted,cs_nextmatch) invalid()
+block next_span(ns_pattern:readbuf,ns_at:u64,ns_extent:u64,ns_c:u64,ns_inverted:bool,ns_match:bool)
+  ns_a:u64 = call(ns_pattern,ns_at) {"function":"glob_read"}
+  ns_close:u64 = const() {"value":93}
+  ns_one:u64 = const() {"value":1}
+  ns_next:u64 = int.add.wrap(ns_at,ns_one)
+  ns_closed:bool = compare.eq(ns_a,ns_close)
+  branch ns_closed finished(ns_next,ns_inverted,ns_match) span(ns_pattern,ns_next,ns_extent,ns_c,ns_inverted,ns_match,ns_a)
+block finished(fin_at:u64,fin_inverted:bool,fin_match:bool)
+  fin_wrong:bool = compare.eq(fin_match,fin_inverted)
+  fin_0:u64 = const() {"value":0}
+  fin_1:u64 = const() {"value":1}
+  fin_2:u64 = const() {"value":2}
+  fin_status:u64 = select(fin_wrong,fin_0,fin_1)
+  fin_high:u64 = int.shl.checked(fin_at,fin_2)
+  fin_result:u64 = bit.or(fin_high,fin_status)
+  ret(fin_result)
+block malformed()
+  m:u64 = const() {"value":2}
+  ret(m)
+block invalid()
+  bad:u64 = const() {"value":3}
+  ret(bad)
+end
+fn glob_read(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  addr:usize = int.cast(at) {"mode":"wrap"}
+  raw:u8 = buffer.load(input,addr)
+  value:u64 = int.cast(raw) {"mode":"wrap"}
+  ret(value)
+end

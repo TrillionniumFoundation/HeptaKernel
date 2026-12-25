@@ -1,0 +1,5 @@
+# Ordinary supplied-text whitespace count
+
+One scoped HIA export matches the original private count_argc function from pinned lib/argv_split.c, as an ordinary whitespace word counter only. The 65,536-byte caller view must contain a NUL; the original C has no view length and the adapter refuses missing terminator or excess size without reading out of range. The canonical qualified ctype provider is truly linked and preserves Linux whitespace including 0xA0. Neither argv allocation nor splitting, kernel state, command interpretation, or command execution is implemented or invoked.
+
+Actual 4,031 valid synthetic rows (12,093 original C calls, O0 signed-char / O2 unsigned-char / O2 signed-char UBSan), all-byte boundaries and max view, independent word-start model, 4 adapter-only refusals. A compiled wrong space-transition mutant is detected, and missing typed provider rejection is verified. Two native ELF objects, 19 unique exports and one typed relocation with no linked relocations. No production replacement; full Linux HOLD.

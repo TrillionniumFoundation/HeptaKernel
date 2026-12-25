@@ -1,0 +1,3 @@
+# Ordinary Mac Croatian, Gaelic and Icelandic fixed maps
+
+Three additional pinned ordinary stateless byte/Unicode and case profiles, six supplied exports each, sparse reverse pages 9/8/9. Each 135,946 valid / 407,838 three-build original C comparisons over every Unicode16 value and every byte pair, total 407,838 valid / 1,223,514 original C. Actual typed LE16, exact source/tree/table locks, guard/canaries, compiled wrong packed-table control. Original homogeneous case mapping is preserved and inaccessible overlength equal comparison is adapter-only refusal, not invalid original C execution. All nonzero forward bytes roundtrip in these three source tables. No registry, loading, actual filesystem or production adoption. Full Linux HOLD.

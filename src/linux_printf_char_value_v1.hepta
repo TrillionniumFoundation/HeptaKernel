@@ -1,0 +1,53 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_char_value_v1)
+fn native_linux_printf_char_value_v1(output:mutbuf,raw:u64,spec:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw:u64,spec:u64)
+  extent:usize = buffer.len(output)
+  cap:u64 = int.cast(extent) {"mode":"wrap"}
+  max:u64 = const() {"value":65536}
+  shift:u64 = const() {"value":32}
+  bits:u64 = int.shr.checked(spec,shift)
+  sign:u64 = const() {"value":2147483648}
+  min_encoded:u64 = const() {"value":4294901760}
+  neg:bool = compare.ge(bits,sign)
+  positive_ok:bool = compare.le(bits,max)
+  negative_ok:bool = compare.ge(bits,min_encoded)
+  width_ok:bool = select(neg,negative_ok,positive_ok)
+  cap_ok:bool = compare.le(cap,max)
+  good:bool = bool.and(width_ok,cap_ok)
+  branch good setup(output,raw,spec,bits,neg,cap) invalid()
+block setup(so:mutbuf,sraw:u64,sspec:u64,sbits:u64,sneg:bool,scap:u64)
+  zero_s:u64 = const() {"value":0}
+  one_s:u64 = const() {"value":1}
+  two_s:u64 = const() {"value":2}
+  nonpositive:bool = compare.le(sbits,zero_s)
+  small:bool = bool.or(sneg,nonpositive)
+  logical:u64 = select(small,one_s,sbits)
+  is_clipped:bool = compare.lt(scap,logical)
+  emitted:u64 = select(is_clipped,scap,logical)
+  leftbits:u64 = bit.and(sspec,two_s)
+  left:bool = compare.eq(leftbits,two_s)
+  last:u64 = int.sub.wrap(logical,one_s)
+  charpos:u64 = select(left,zero_s,last)
+  mask:u64 = const() {"value":255}
+  byte:u64 = bit.and(sraw,mask)
+  jump write_loop(so,byte,logical,emitted,charpos,zero_s)
+block write_loop(wo:mutbuf,wb:u64,wl:u64,we:u64,wp:u64,wi:u64)
+  remaining:bool = compare.lt(wi,we)
+  branch remaining emit(wo,wb,wl,we,wp,wi) finish(wl)
+block emit(eo:mutbuf,eb:u64,el:u64,ee:u64,ep:u64,ei:u64)
+  char_here:bool = compare.eq(ei,ep)
+  space:u64 = const() {"value":32}
+  actual:u64 = select(char_here,eb,space)
+  charbyte:u8 = int.cast(actual) {"mode":"wrap"}
+  offset:usize = int.cast(ei) {"mode":"wrap"}
+  _ = buffer.store(eo,offset,charbyte)
+  one_e:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one_e)
+  jump write_loop(eo,eb,el,ee,ep,next)
+block finish(fl:u64)
+  ret(fl)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

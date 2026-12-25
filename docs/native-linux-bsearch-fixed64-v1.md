@@ -1,0 +1,9 @@
+# Ordinary binary search fixed-width profiles, v1
+
+Pinned Linux lib/bsearch.c invokes the exact __inline_bsearch in include/linux/bsearch.h. The ordinary HIA candidate has two fixed signed/unsigned 64-bit element comparison profiles over caller-owned sorted little-endian bytes. It returns the exact original selected pivot byte offset (not the first duplicate), or UINT64_MAX for miss. Inputs may be unaligned; no mutation occurs. Count zero requires no access to input (including a wholly inaccessible pointer); for nonzero count, at most 8192 elements, 65536 declared bytes, and sufficient accessible bytes are required, otherwise 2^63 is returned without touching input. As in the original, the array must already be sorted under the selected comparator. The generic arbitrary key/comparator and original pointer ABI remain HOLD; this is neither a kernel entrypoint nor production adoption.
+
+Actual typed HIA has two exports in one module, zero imports/relocs, reproducible ELF, and no dynamic dependency. The original C wrapper and inline implementation are compiled O0/O2/O3 with a fixed independent u64/s64 comparator using memcpy for alignment, and compared with an independent Python half-open interval model. 12,510 C-valid rows (6,255 each signed/unsigned), 5,600 hits, 6,910 misses, 4,696 duplicate-hit rows, 3,500 unaligned rows, 8 original zero-count no-access rows, 37,554 original C comparisons, and 12 adapter-only noaccess refusals. Both actual native fixed comparator variants reject a compiled wrong-direction negative control by diverging from the original expected hit at byte offset 32.
+
+    python3 -B tests/linux_bsearch_fixed64_native_v1.py /path/to/qualified-hia-compiler /tmp/bsearch.json
+
+One original global definition and a header inline semantic profile are represented by two bounded ordinary exports. Zero production symbols have been replaced; full Linux acceptance remains HOLD.

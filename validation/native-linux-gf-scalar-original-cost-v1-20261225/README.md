@@ -1,0 +1,7 @@
+# Two original scalar GF(2^8) arithmetic functions: real common-caller cost
+
+Only the two exact pinned original scalar C function excerpts are compiled. Original generator `main`, table data names, payloads, and export machinery are not invoked or emitted. The prior exact 196,352 anonymous scalar rows are reproduced using mathematical carryless multiplication and exponent recurrence, matching the previous scalar transcript. Original C O0/O2/UBSan and existing old/compact HIA objects are independently rebuilt in two roots; each artifact reproduces exact bytes. All full checked values, checksums, and five out-of-domain controls per arm pass. Each measured observation times 18,849,792 checked calls. Only ordinary local mathematical values; no actual RAID/ECC, compression, files, storage, device, security or kernel processing.
+
+Paired median candidate/reference ratios (A / B): compact vs old multiply 0.956 / 0.969 (mixed individual pairs), compact vs old power 1.115 / 1.041 (mixed); old HIA vs original C multiply 6.779 / 6.346 and power 6.991 / 7.035; compact HIA vs original C multiply 6.656 / 5.821 and power 8.964 / 8.636. No robust scalar speed gain from existing compact change, and no original C performance gate closed. Prior compact strict stack qualification and old table strict HOLD remain separate; no table timing claim from this scalar benchmark.
+
+Reports A `dd918b0fb90017786e5848234d5d3039d70a045103b94268933bc998a5cb92a6`, B `ac9efaf10fc8015c851c1c7061ea6ff3c6ac68cdefd2f65c499e59c3171bfe4e`.

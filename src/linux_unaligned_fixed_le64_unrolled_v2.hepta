@@ -1,0 +1,407 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_get_unaligned_le16_v1,native_linux_put_unaligned_le16_v1,native_linux_get_unaligned_le24_v1,native_linux_put_unaligned_le24_v1,native_linux_get_unaligned_le32_v1,native_linux_put_unaligned_le32_v1,native_linux_get_unaligned_le64_v1,native_linux_put_unaligned_le64_v1,native_linux_get_unaligned_be16_v1,native_linux_put_unaligned_be16_v1,native_linux_get_unaligned_be24_v1,native_linux_put_unaligned_be24_v1,native_linux_get_unaligned_be32_v1,native_linux_put_unaligned_be32_v1,native_linux_get_unaligned_be48_v1,native_linux_put_unaligned_be48_v1,native_linux_get_unaligned_be64_v1,native_linux_put_unaligned_be64_v1,native_linux_get_unaligned_le64_checked_v1,native_linux_get_unaligned_be64_checked_v1)
+fn native_linux_get_unaligned_le16_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":2}
+  big:bool = const() {"value":false}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_le16_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":2}
+  big:bool = const() {"value":false}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_le24_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":3}
+  big:bool = const() {"value":false}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_le24_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":3}
+  big:bool = const() {"value":false}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_le32_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":4}
+  big:bool = const() {"value":false}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_le32_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":4}
+  big:bool = const() {"value":false}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_le64_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  extent0:usize = buffer.len(buffer)
+  extent:u64 = int.cast(extent0) {"mode":"wrap"}
+  width:u64 = const() {"value":8}
+  ok:bool = call(extent,offset,width) {"function":"fits"}
+  branch ok bytes(buffer,offset) invalid()
+block bytes(b_buffer:readbuf,b_offset:u64)
+  result:u64 = call(b_buffer,b_offset) {"function":"get_le64_unrolled"}
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_put_unaligned_le64_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  extent0:usize = buffer.len(buffer)
+  extent:u64 = int.cast(extent0) {"mode":"wrap"}
+  width:u64 = const() {"value":8}
+  ok:bool = call(extent,offset,width) {"function":"fits"}
+  branch ok bytes(buffer,offset,value) invalid()
+block bytes(b_buffer:mutbuf,b_offset:u64,b_value:u64)
+  result:u64 = call(b_buffer,b_offset,b_value) {"function":"put_le64_unrolled"}
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_get_unaligned_be16_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":2}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_be16_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":2}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_be24_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":3}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_be24_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":3}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_be32_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":4}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_be32_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":4}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_be48_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":6}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_be48_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":6}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_be64_v1(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  width:u64 = const() {"value":8}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big) {"function":"get_core"}
+  ret(result)
+end
+fn native_linux_put_unaligned_be64_v1(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  width:u64 = const() {"value":8}
+  big:bool = const() {"value":true}
+  result:u64 = call(buffer,offset,width,big,value) {"function":"put_core"}
+  ret(result)
+end
+fn native_linux_get_unaligned_le64_checked_v1(input:readbuf,offset:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,offset:u64,output:mutbuf)
+  eight:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  in0:usize = buffer.len(input)
+  out0:usize = buffer.len(output)
+  in_extent:u64 = int.cast(in0) {"mode":"wrap"}
+  out_extent:u64 = int.cast(out0) {"mode":"wrap"}
+  in_ok:bool = call(in_extent,offset,eight) {"function":"fits"}
+  out_ok:bool = call(out_extent,zero,eight) {"function":"fits"}
+  ok:bool = bool.and(in_ok,out_ok)
+  branch ok convert(input,offset,output) invalid()
+block convert(c_input:readbuf,c_offset:u64,c_output:mutbuf)
+  c_zero:u64 = const() {"value":0}
+  c_value:u64 = call(c_input,c_offset) {"function":"get_le64_unrolled"}
+  c_rc:u64 = call(c_output,c_zero,c_value) {"function":"put_le64_unrolled"}
+  ret(c_rc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_get_unaligned_be64_checked_v1(input:readbuf,offset:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,offset:u64,output:mutbuf)
+  big:bool = const() {"value":true}
+  result:u64 = call(input,offset,output,big) {"function":"get_checked"}
+  ret(result)
+end
+fn get_core(input:readbuf,offset:u64,width:u64,big:bool) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64,width:u64,big:bool)
+  extent0:usize = buffer.len(input)
+  extent:u64 = int.cast(extent0) {"mode":"wrap"}
+  ok:bool = call(extent,offset,width) {"function":"fits"}
+  branch ok read(input,offset,width,big) invalid()
+block read(r_input:readbuf,r_offset:u64,r_width:u64,r_big:bool)
+  r_raw:u64 = call(r_input,r_offset,r_width,r_big) {"function":"read_value"}
+  ret(r_raw)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn put_core(output:mutbuf,offset:u64,width:u64,big:bool,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,width:u64,big:bool,value:u64)
+  extent0:usize = buffer.len(output)
+  extent:u64 = int.cast(extent0) {"mode":"wrap"}
+  ok:bool = call(extent,offset,width) {"function":"fits"}
+  branch ok write(output,offset,width,big,value) invalid()
+block write(w_output:mutbuf,w_offset:u64,w_width:u64,w_big:bool,w_value:u64)
+  rc:u64 = call(w_output,w_offset,w_width,w_big,w_value) {"function":"write_value"}
+  ret(rc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn get_checked(input:readbuf,offset:u64,output:mutbuf,big:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,offset:u64,output:mutbuf,big:bool)
+  eight:u64 = const() {"value":8}
+  zero:u64 = const() {"value":0}
+  in0:usize = buffer.len(input)
+  out0:usize = buffer.len(output)
+  in_extent:u64 = int.cast(in0) {"mode":"wrap"}
+  out_extent:u64 = int.cast(out0) {"mode":"wrap"}
+  in_ok:bool = call(in_extent,offset,eight) {"function":"fits"}
+  out_ok:bool = call(out_extent,zero,eight) {"function":"fits"}
+  ok:bool = bool.and(in_ok,out_ok)
+  branch ok convert(input,offset,output,big) invalid()
+block convert(c_input:readbuf,c_offset:u64,c_output:mutbuf,c_big:bool)
+  c_eight:u64 = const() {"value":8}
+  c_zero:u64 = const() {"value":0}
+  c_no:bool = const() {"value":false}
+  c_value:u64 = call(c_input,c_offset,c_eight,c_big) {"function":"read_value"}
+  c_rc:u64 = call(c_output,c_zero,c_eight,c_no,c_value) {"function":"write_value"}
+  ret(c_rc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn fits(extent:u64,offset:u64,width:u64) -> (bool) effects(trap) entry(start)
+block start(extent:u64,offset:u64,width:u64)
+  cap:u64 = const() {"value":65536}
+  cap_ok:bool = compare.le(extent,cap)
+  at_ok:bool = compare.le(offset,extent)
+  avail:u64 = int.sub.wrap(extent,offset)
+  width_ok:bool = compare.le(width,avail)
+  a_ok:bool = bool.and(cap_ok,at_ok)
+  ok:bool = bool.and(a_ok,width_ok)
+  ret(ok)
+end
+fn read_value(input:readbuf,offset:u64,width:u64,big:bool) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,offset:u64,width:u64,big:bool)
+  zero:u64 = const() {"value":0}
+  jump scan(input,offset,width,big,zero,zero)
+block scan(s_input:readbuf,s_offset:u64,s_width:u64,s_big:bool,s_i:u64,s_value:u64)
+  s_more:bool = compare.lt(s_i,s_width)
+  branch s_more load(s_input,s_offset,s_width,s_big,s_i,s_value) done(s_value)
+block load(l_input:readbuf,l_offset:u64,l_width:u64,l_big:bool,l_i:u64,l_value:u64)
+  l_one:u64 = const() {"value":1}
+  l_8:u64 = const() {"value":8}
+  l_at:u64 = int.add.wrap(l_offset,l_i)
+  l_addr:usize = int.cast(l_at) {"mode":"wrap"}
+  l_raw:u8 = buffer.load(l_input,l_addr)
+  l_byte:u64 = int.cast(l_raw) {"mode":"wrap"}
+  l_last:u64 = int.sub.wrap(l_width,l_one)
+  l_reverse:u64 = int.sub.wrap(l_last,l_i)
+  l_ord:u64 = select(l_big,l_reverse,l_i)
+  l_shift:u64 = int.mul.wrap(l_ord,l_8)
+  l_part:u64 = int.shl.checked(l_byte,l_shift)
+  l_nextvalue:u64 = bit.or(l_value,l_part)
+  l_nexti:u64 = int.add.wrap(l_i,l_one)
+  jump scan(l_input,l_offset,l_width,l_big,l_nexti,l_nextvalue)
+block done(d_value:u64)
+  ret(d_value)
+end
+fn write_value(output:mutbuf,offset:u64,width:u64,big:bool,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,width:u64,big:bool,value:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(output,offset,width,big,value,zero)
+block scan(s_output:mutbuf,s_offset:u64,s_width:u64,s_big:bool,s_value:u64,s_i:u64)
+  s_more:bool = compare.lt(s_i,s_width)
+  branch s_more store(s_output,s_offset,s_width,s_big,s_value,s_i) done()
+block store(st_output:mutbuf,st_offset:u64,st_width:u64,st_big:bool,st_value:u64,st_i:u64)
+  st_one:u64 = const() {"value":1}
+  st_8:u64 = const() {"value":8}
+  st_last:u64 = int.sub.wrap(st_width,st_one)
+  st_reverse:u64 = int.sub.wrap(st_last,st_i)
+  st_ord:u64 = select(st_big,st_reverse,st_i)
+  st_shift:u64 = int.mul.wrap(st_ord,st_8)
+  st_part:u64 = int.shr.checked(st_value,st_shift)
+  st_byte:u8 = int.cast(st_part) {"mode":"wrap"}
+  st_at:u64 = int.add.wrap(st_offset,st_i)
+  st_addr:usize = int.cast(st_at) {"mode":"wrap"}
+  _ = buffer.store(st_output,st_addr,st_byte)
+  st_next:u64 = int.add.wrap(st_i,st_one)
+  jump scan(st_output,st_offset,st_width,st_big,st_value,st_next)
+block done()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+end
+fn get_le64_unrolled(buffer:readbuf,offset:u64) -> (u64) effects(read,trap) entry(start)
+block start(buffer:readbuf,offset:u64)
+  i0:u64 = const() {"value":0}
+  at0:u64 = int.add.wrap(offset,i0)
+  addr0:usize = int.cast(at0) {"mode":"wrap"}
+  shift0:u64 = const() {"value":0}
+  raw0:u8 = buffer.load(buffer,addr0)
+  byte0:u64 = int.cast(raw0) {"mode":"wrap"}
+  part0:u64 = int.shl.checked(byte0,shift0)
+  i1:u64 = const() {"value":1}
+  at1:u64 = int.add.wrap(offset,i1)
+  addr1:usize = int.cast(at1) {"mode":"wrap"}
+  shift1:u64 = const() {"value":8}
+  raw1:u8 = buffer.load(buffer,addr1)
+  byte1:u64 = int.cast(raw1) {"mode":"wrap"}
+  part1:u64 = int.shl.checked(byte1,shift1)
+  i2:u64 = const() {"value":2}
+  at2:u64 = int.add.wrap(offset,i2)
+  addr2:usize = int.cast(at2) {"mode":"wrap"}
+  shift2:u64 = const() {"value":16}
+  raw2:u8 = buffer.load(buffer,addr2)
+  byte2:u64 = int.cast(raw2) {"mode":"wrap"}
+  part2:u64 = int.shl.checked(byte2,shift2)
+  i3:u64 = const() {"value":3}
+  at3:u64 = int.add.wrap(offset,i3)
+  addr3:usize = int.cast(at3) {"mode":"wrap"}
+  shift3:u64 = const() {"value":24}
+  raw3:u8 = buffer.load(buffer,addr3)
+  byte3:u64 = int.cast(raw3) {"mode":"wrap"}
+  part3:u64 = int.shl.checked(byte3,shift3)
+  i4:u64 = const() {"value":4}
+  at4:u64 = int.add.wrap(offset,i4)
+  addr4:usize = int.cast(at4) {"mode":"wrap"}
+  shift4:u64 = const() {"value":32}
+  raw4:u8 = buffer.load(buffer,addr4)
+  byte4:u64 = int.cast(raw4) {"mode":"wrap"}
+  part4:u64 = int.shl.checked(byte4,shift4)
+  i5:u64 = const() {"value":5}
+  at5:u64 = int.add.wrap(offset,i5)
+  addr5:usize = int.cast(at5) {"mode":"wrap"}
+  shift5:u64 = const() {"value":40}
+  raw5:u8 = buffer.load(buffer,addr5)
+  byte5:u64 = int.cast(raw5) {"mode":"wrap"}
+  part5:u64 = int.shl.checked(byte5,shift5)
+  i6:u64 = const() {"value":6}
+  at6:u64 = int.add.wrap(offset,i6)
+  addr6:usize = int.cast(at6) {"mode":"wrap"}
+  shift6:u64 = const() {"value":48}
+  raw6:u8 = buffer.load(buffer,addr6)
+  byte6:u64 = int.cast(raw6) {"mode":"wrap"}
+  part6:u64 = int.shl.checked(byte6,shift6)
+  i7:u64 = const() {"value":7}
+  at7:u64 = int.add.wrap(offset,i7)
+  addr7:usize = int.cast(at7) {"mode":"wrap"}
+  shift7:u64 = const() {"value":56}
+  raw7:u8 = buffer.load(buffer,addr7)
+  byte7:u64 = int.cast(raw7) {"mode":"wrap"}
+  part7:u64 = int.shl.checked(byte7,shift7)
+  merge1:u64 = bit.or(part0,part1)
+  merge2:u64 = bit.or(merge1,part2)
+  merge3:u64 = bit.or(merge2,part3)
+  merge4:u64 = bit.or(merge3,part4)
+  merge5:u64 = bit.or(merge4,part5)
+  merge6:u64 = bit.or(merge5,part6)
+  merge7:u64 = bit.or(merge6,part7)
+  ret(merge7)
+end
+fn put_le64_unrolled(buffer:mutbuf,offset:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(buffer:mutbuf,offset:u64,value:u64)
+  i0:u64 = const() {"value":0}
+  at0:u64 = int.add.wrap(offset,i0)
+  addr0:usize = int.cast(at0) {"mode":"wrap"}
+  shift0:u64 = const() {"value":0}
+  part0:u64 = int.shr.checked(value,shift0)
+  byte0:u8 = int.cast(part0) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr0,byte0)
+  i1:u64 = const() {"value":1}
+  at1:u64 = int.add.wrap(offset,i1)
+  addr1:usize = int.cast(at1) {"mode":"wrap"}
+  shift1:u64 = const() {"value":8}
+  part1:u64 = int.shr.checked(value,shift1)
+  byte1:u8 = int.cast(part1) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr1,byte1)
+  i2:u64 = const() {"value":2}
+  at2:u64 = int.add.wrap(offset,i2)
+  addr2:usize = int.cast(at2) {"mode":"wrap"}
+  shift2:u64 = const() {"value":16}
+  part2:u64 = int.shr.checked(value,shift2)
+  byte2:u8 = int.cast(part2) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr2,byte2)
+  i3:u64 = const() {"value":3}
+  at3:u64 = int.add.wrap(offset,i3)
+  addr3:usize = int.cast(at3) {"mode":"wrap"}
+  shift3:u64 = const() {"value":24}
+  part3:u64 = int.shr.checked(value,shift3)
+  byte3:u8 = int.cast(part3) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr3,byte3)
+  i4:u64 = const() {"value":4}
+  at4:u64 = int.add.wrap(offset,i4)
+  addr4:usize = int.cast(at4) {"mode":"wrap"}
+  shift4:u64 = const() {"value":32}
+  part4:u64 = int.shr.checked(value,shift4)
+  byte4:u8 = int.cast(part4) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr4,byte4)
+  i5:u64 = const() {"value":5}
+  at5:u64 = int.add.wrap(offset,i5)
+  addr5:usize = int.cast(at5) {"mode":"wrap"}
+  shift5:u64 = const() {"value":40}
+  part5:u64 = int.shr.checked(value,shift5)
+  byte5:u8 = int.cast(part5) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr5,byte5)
+  i6:u64 = const() {"value":6}
+  at6:u64 = int.add.wrap(offset,i6)
+  addr6:usize = int.cast(at6) {"mode":"wrap"}
+  shift6:u64 = const() {"value":48}
+  part6:u64 = int.shr.checked(value,shift6)
+  byte6:u8 = int.cast(part6) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr6,byte6)
+  i7:u64 = const() {"value":7}
+  at7:u64 = int.add.wrap(offset,i7)
+  addr7:usize = int.cast(at7) {"mode":"wrap"}
+  shift7:u64 = const() {"value":56}
+  part7:u64 = int.shr.checked(value,shift7)
+  byte7:u8 = int.cast(part7) {"mode":"wrap"}
+  _ = buffer.store(buffer,addr7,byte7)
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

@@ -1,0 +1,333 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_scanf_numeric_literal_values_v1)
+fn native_linux_scanf_numeric_literal_values_v1(input:readbuf,output:mutbuf,mode:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,mode:u64,width:u64)
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(output)
+  cap:usize = const() {"value":4096}
+  ocap:usize = const() {"value":65536}
+  eight:usize = const() {"value":8}
+  four:u64 = const() {"value":4}
+  maxw:u64 = const() {"value":32767}
+  a:bool = compare.le(il,cap)
+  b:bool = compare.ge(ol,eight)
+  c:bool = compare.le(mode,four)
+  d:bool = compare.le(width,maxw)
+  e:bool = compare.le(ol,ocap)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  abcd:bool = bool.and(ab,cd)
+  good:bool = bool.and(abcd,e)
+  branch good prepare(input,output,mode,width) invalid()
+block prepare(pi:readbuf,po:mutbuf,pm:u64,pw:u64)
+  token:u64 = call(pi,pm,pw) {"function":"header"}
+  bad:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(token,bad)
+  matched:bool = compare.ne(token,zero)
+  branch valid decide(pi,po,token,matched) invalid()
+block decide(di:readbuf,doo:mutbuf,dt:u64,dm:bool)
+  branch dm scan(di,doo,dt) nomatch()
+block scan(si:readbuf,so:mutbuf,st:u64)
+  result:u64 = call(si,so,st) {"function":"accumulate"}
+  ret(result)
+block nomatch()
+  nz:u64 = const() {"value":0}
+  ret(nz)
+block invalid()
+  iz:u64 = const() {"value":9223372036854775808}
+  ret(iz)
+end
+fn header(input:readbuf,mode:u64,width:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,mode:u64,width:u64)
+  at:u64 = call(input) {"function":"first_nonspace"}
+  bad:u64 = const() {"value":9223372036854775808}
+  good:bool = compare.ne(at,bad)
+  branch good configure(input,mode,width,at) invalid()
+block configure(ci:readbuf,cm:u64,cw:u64,ca:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  ten:u64 = const() {"value":10}
+  sixteen:u64 = const() {"value":16}
+  full:u64 = const() {"value":4096}
+  aut:bool = compare.eq(cm,four)
+  hex:bool = compare.eq(cm,two)
+  oct:bool = compare.eq(cm,three)
+  decsign:bool = compare.eq(cm,one)
+  sign:bool = bool.or(aut,decsign)
+  base0:u64 = select(oct,eight,ten)
+  base1:u64 = select(hex,sixteen,base0)
+  base:u64 = select(aut,zero,base1)
+  implicit:bool = compare.eq(cw,zero)
+  limit:u64 = select(implicit,full,cw)
+  jump signcheck(ci,ca,base,sign,limit)
+block signcheck(si:readbuf,sa:u64,sb:u64,ss:bool,sw:u64)
+  addr:usize = int.cast(sa) {"mode":"wrap"}
+  ch:u8 = buffer.load(si,addr)
+  dash:u8 = const() {"value":45}
+  one_s:u64 = const() {"value":1}
+  isdash:bool = compare.eq(ch,dash)
+  neg:bool = bool.and(isdash,ss)
+  narrow:bool = compare.eq(sw,one_s)
+  refuse:bool = bool.and(neg,narrow)
+  npos:u64 = int.add.wrap(sa,one_s)
+  nw:u64 = int.sub.wrap(sw,one_s)
+  pos:u64 = select(neg,npos,sa)
+  limit_s:u64 = select(neg,nw,sw)
+  branch refuse no() digitcheck(si,pos,sb,limit_s,neg)
+block digitcheck(di:readbuf,dp:u64,db:u64,dw:u64,dn:bool)
+  raw0:usize = int.cast(dp) {"mode":"wrap"}
+  raw:u8 = buffer.load(di,raw0)
+  x:u64 = int.cast(raw) {"mode":"wrap"}
+  d:u64 = call(x) {"function":"digit"}
+  zero_d:u64 = const() {"value":0}
+  ten_d:u64 = const() {"value":10}
+  auto_d:bool = compare.eq(db,zero_d)
+  threshold:u64 = select(auto_d,ten_d,db)
+  ok:bool = compare.lt(d,threshold)
+  branch ok radix(di,dp,db,dw,dn) no()
+block radix(ri:readbuf,rp:u64,rb:u64,rw:u64,rn:bool)
+  tok:u64 = call(ri,rp,rb) {"function":"radix"}
+  mask:u64 = const() {"value":8191}
+  sh:u64 = const() {"value":13}
+  newpos:u64 = bit.and(tok,mask)
+  newbase:u64 = int.shr.checked(tok,sh)
+  prefix:u64 = int.sub.wrap(newpos,rp)
+  shorter:bool = compare.lt(prefix,rw)
+  diff:u64 = int.sub.wrap(rw,prefix)
+  zero_r:u64 = const() {"value":0}
+  emptypos:u64 = int.add.wrap(rp,rw)
+  pos_r:u64 = select(shorter,newpos,emptypos)
+  count_r:u64 = select(shorter,diff,zero_r)
+  jump packed(pos_r,newbase,count_r,rn)
+block packed(pp:u64,pb:u64,pc:u64,pn:bool)
+  shb:u64 = const() {"value":13}
+  shc:u64 = const() {"value":18}
+  shn:u64 = const() {"value":34}
+  one_p:u64 = const() {"value":1}
+  zero_p:u64 = const() {"value":0}
+  nb:u64 = select(pn,one_p,zero_p)
+  b:u64 = int.shl.checked(pb,shb)
+  c:u64 = int.shl.checked(pc,shc)
+  n:u64 = int.shl.checked(nb,shn)
+  pb0:u64 = bit.or(pp,b)
+  pc0:u64 = bit.or(pb0,c)
+  out:u64 = bit.or(pc0,n)
+  ret(out)
+block no()
+  z:u64 = const() {"value":0}
+  ret(z)
+block invalid()
+  z2:u64 = const() {"value":9223372036854775808}
+  ret(z2)
+end
+fn first_nonspace(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  size:usize = buffer.len(input)
+  n:u64 = int.cast(size) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  jump loop(input,n,zero,n)
+block loop(li:readbuf,ln:u64,lp:u64,lf:u64)
+  ok:bool = compare.lt(lp,ln)
+  branch ok inspect(li,ln,lp,lf) invalid()
+block inspect(ii:readbuf,in0:u64,ip:u64,if0:u64)
+  adr:usize = int.cast(ip) {"mode":"wrap"}
+  ch:u8 = buffer.load(ii,adr)
+  z:u8 = const() {"value":0}
+  nul:bool = compare.eq(ch,z)
+  branch nul done(ip,in0,if0) step(ii,in0,ip,if0,ch)
+block step(si:readbuf,sn:u64,sp:u64,sf:u64,sc:u8)
+  low:u8 = const() {"value":9}
+  high:u8 = const() {"value":13}
+  a:u8 = const() {"value":32}
+  b:u8 = const() {"value":160}
+  one:u64 = const() {"value":1}
+  g:bool = compare.ge(sc,low)
+  l:bool = compare.le(sc,high)
+  r:bool = bool.and(g,l)
+  ae:bool = compare.eq(sc,a)
+  be:bool = compare.eq(sc,b)
+  x:bool = bool.or(ae,be)
+  space:bool = bool.or(x,r)
+  unchosen:bool = compare.eq(sf,sn)
+  nonspace:bool = bool.not(space)
+  take:bool = bool.and(unchosen,nonspace)
+  new:u64 = select(take,sp,sf)
+  np:u64 = int.add.wrap(sp,one)
+  jump loop(si,sn,np,new)
+block done(dp:u64,dn:u64,df:u64)
+  unchosen2:bool = compare.eq(df,dn)
+  pos:u64 = select(unchosen2,dp,df)
+  ret(pos)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn digit(x:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64)
+  d0:u64 = const() {"value":48}
+  d9:u64 = const() {"value":57}
+  a:u64 = const() {"value":97}
+  f:u64 = const() {"value":102}
+  lowmask:u64 = const() {"value":32}
+  ten:u64 = const() {"value":10}
+  bad:u64 = const() {"value":99}
+  y:u64 = bit.or(x,lowmask)
+  g:bool = compare.ge(x,d0)
+  l:bool = compare.le(x,d9)
+  dec:bool = bool.and(g,l)
+  hg:bool = compare.ge(y,a)
+  hl:bool = compare.le(y,f)
+  hex:bool = bool.and(hg,hl)
+  decv:u64 = int.sub.wrap(x,d0)
+  h0:u64 = int.sub.wrap(y,a)
+  hv:u64 = int.add.wrap(h0,ten)
+  other:u64 = select(hex,hv,bad)
+  out:u64 = select(dec,decv,other)
+  ret(out)
+end
+fn radix(input:readbuf,pos:u64,base:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,pos:u64,base:u64)
+  zero:u64 = const() {"value":0}
+  sixteen:u64 = const() {"value":16}
+  aut:bool = compare.eq(base,zero)
+  hex:bool = compare.eq(base,sixteen)
+  need:bool = bool.or(aut,hex)
+  branch need first(input,pos,base,aut) pack(pos,base)
+block first(fi:readbuf,fp:u64,fb:u64,fa:bool)
+  idx:usize = int.cast(fp) {"mode":"wrap"}
+  ch:u8 = buffer.load(fi,idx)
+  zerochar:u8 = const() {"value":48}
+  zerohead:bool = compare.eq(ch,zerochar)
+  ten:u64 = const() {"value":10}
+  default:u64 = select(fa,ten,fb)
+  branch zerohead second(fi,fp,fb,fa) pack(fp,default)
+block second(si:readbuf,sp:u64,sb:u64,sa:bool)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  next:u64 = int.add.wrap(sp,one)
+  adr:usize = int.cast(next) {"mode":"wrap"}
+  ch2:u8 = buffer.load(si,adr)
+  x:u8 = const() {"value":120}
+  low:u8 = const() {"value":32}
+  lower:u8 = bit.or(ch2,low)
+  isx:bool = compare.eq(lower,x)
+  def:u64 = select(sa,eight,sb)
+  after:u64 = int.add.wrap(next,one)
+  branch isx third(si,sp,after,sa) pack(sp,def)
+block third(ti:readbuf,tp:u64,ta:u64,tauto:bool)
+  sixteen_t:u64 = const() {"value":16}
+  branch tauto auto_third(ti,tp,ta) pack(ta,sixteen_t)
+block auto_third(ai:readbuf,ap:u64,aa:u64)
+  adr3:usize = int.cast(aa) {"mode":"wrap"}
+  ch3:u8 = buffer.load(ai,adr3)
+  c:u64 = int.cast(ch3) {"mode":"wrap"}
+  d:u64 = call(c) {"function":"digit"}
+  hexbase:u64 = const() {"value":16}
+  octbase:u64 = const() {"value":8}
+  good:bool = compare.lt(d,hexbase)
+  newp:u64 = select(good,aa,ap)
+  newb:u64 = select(good,hexbase,octbase)
+  jump pack(newp,newb)
+block pack(pp:u64,pb:u64)
+  sh:u64 = const() {"value":13}
+  hi:u64 = int.shl.checked(pb,sh)
+  out:u64 = bit.or(pp,hi)
+  ret(out)
+end
+fn accumulate(input:readbuf,output:mutbuf,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,token:u64)
+  maskp:u64 = const() {"value":8191}
+  maskb:u64 = const() {"value":31}
+  maskc:u64 = const() {"value":65535}
+  shb:u64 = const() {"value":13}
+  shc:u64 = const() {"value":18}
+  shn:u64 = const() {"value":34}
+  p:u64 = bit.and(token,maskp)
+  b0:u64 = int.shr.checked(token,shb)
+  b:u64 = bit.and(b0,maskb)
+  c0:u64 = int.shr.checked(token,shc)
+  c:u64 = bit.and(c0,maskc)
+  n:u64 = int.shr.checked(token,shn)
+  zero:u64 = const() {"value":0}
+  jump loop(input,output,p,b,c,n,zero)
+block loop(li:readbuf,lo:mutbuf,lp:u64,lb:u64,lc:u64,ln:u64,lv:u64)
+  zero_l:u64 = const() {"value":0}
+  more:bool = compare.ne(lc,zero_l)
+  branch more inspect(li,lo,lp,lb,lc,ln,lv) finish(lo,lp,ln,lv)
+block inspect(ii:readbuf,io:mutbuf,ip:u64,ib:u64,ic:u64,in0:u64,iv:u64)
+  addr:usize = int.cast(ip) {"mode":"wrap"}
+  ch:u8 = buffer.load(ii,addr)
+  x:u64 = int.cast(ch) {"mode":"wrap"}
+  d:u64 = call(x) {"function":"digit"}
+  good:bool = compare.lt(d,ib)
+  branch good step(ii,io,ip,ib,ic,in0,iv,d) finish(io,ip,in0,iv)
+block step(si:readbuf,so:mutbuf,sp:u64,sb:u64,sc:u64,sn:u64,sv:u64,sd:u64)
+  v:u64 = call(sv,sb,sd) {"function":"sat"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(sp,one)
+  count:u64 = int.sub.wrap(sc,one)
+  jump loop(si,so,next,sb,count,sn,v)
+block finish(fo:mutbuf,fp:u64,fn:u64,fv:u64)
+  zero_f:u64 = const() {"value":0}
+  one_f:u64 = const() {"value":1}
+  neg:bool = compare.ne(fn,zero_f)
+  negval:u64 = int.sub.wrap(zero_f,fv)
+  val:u64 = select(neg,negval,fv)
+  end:u64 = int.add.wrap(fp,one_f)
+  rc:u64 = call(fo,val) {"function":"write"}
+  ret(end)
+end
+fn sat(v:u64,b:u64,d:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64,b:u64,d:u64)
+  eight:u64 = const() {"value":8}
+  ten:u64 = const() {"value":10}
+  q8:u64 = const() {"value":2305843009213693951}
+  q10:u64 = const() {"value":1844674407370955161}
+  q16:u64 = const() {"value":1152921504606846975}
+  r8:u64 = const() {"value":7}
+  r10:u64 = const() {"value":5}
+  r16:u64 = const() {"value":15}
+  max:u64 = const() {"value":18446744073709551615}
+  oct:bool = compare.eq(b,eight)
+  dec:bool = compare.eq(b,ten)
+  q0:u64 = select(dec,q10,q16)
+  q:u64 = select(oct,q8,q0)
+  r0:u64 = select(dec,r10,r16)
+  r:u64 = select(oct,r8,r0)
+  gt:bool = compare.gt(v,q)
+  eq:bool = compare.eq(v,q)
+  tail:bool = compare.gt(d,r)
+  extra:bool = bool.and(eq,tail)
+  overflow:bool = bool.or(gt,extra)
+  prod:u64 = int.mul.wrap(v,b)
+  total:u64 = int.add.wrap(prod,d)
+  out:u64 = select(overflow,max,total)
+  ret(out)
+end
+fn write(output:mutbuf,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(output,value,zero)
+block loop(lo:mutbuf,lv:u64,li:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(li,eight)
+  branch more emit(lo,lv,li) done()
+block emit(eo:mutbuf,ev:u64,ei:u64)
+  one:u64 = const() {"value":1}
+  eight_e:u64 = const() {"value":8}
+  sh:u64 = int.mul.wrap(ei,eight_e)
+  part:u64 = int.shr.checked(ev,sh)
+  byte:u8 = int.cast(part) {"mode":"wrap"}
+  addr:usize = int.cast(ei) {"mode":"wrap"}
+  _ = buffer.store(eo,addr,byte)
+  next:u64 = int.add.wrap(ei,one)
+  jump loop(eo,ev,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+end

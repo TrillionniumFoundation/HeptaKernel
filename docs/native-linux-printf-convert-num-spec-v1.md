@@ -1,0 +1,7 @@
+# Ordinary numeric convert_num_spec and true number consumer
+
+Two independent ordinary supplied integer exports implement the exact original private width conversion (1,2,4 bytes, SIGN flag only), and directly link that conversion into the previously qualified ordinary native number field renderer. Full original uint32 input low-width narrowing and signed result are preserved, with explicit rejection for invalid width. No actual argument decoding, pointer formatting, general printf, or kernel action.
+
+Actual 143,872 scalar rows (all byte and 16-bit values in both signs, and 4,096 full-width samples across three flag choices), plus 1,013 actual narrowed native number fields. The latter include the thirteen original explicit hhu/hhd/ho narrowing fields assembled against exact original test expected literals. Total 434,655 original C O0/O2/UBSan comparisons, six invalid-width no-write controls, compiled sign mutant visibly renders 128 instead of -128, and missing typed provider rejection. Four ELF objects, nine exports, four typed relocations and zero linked relocations; prior number object unchanged. Temporary 458,752 bytes. Initial two source compiler failures retained, corrected block names and full replay passed.
+
+Exact pinned original convert_num_spec contiguous excerpt is not a whole copy of lib/vsprintf.c; upstream hash and retained excerpt SHA are locked. No stock KUnit/general format parser/production switch. Full Linux HOLD.

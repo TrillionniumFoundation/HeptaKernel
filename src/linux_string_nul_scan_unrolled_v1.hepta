@@ -1,0 +1,164 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strnlen_v1,native_linux_memchr_v1,native_linux_memchr_inv_v1,native_linux_memcmp_v1)
+fn native_linux_strnlen_v1(input:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64)
+  raw:usize = buffer.len(input)
+  len:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  zero:u64 = const() {"value":0}
+  fits:bool = compare.le(count,len)
+  bounded:bool = compare.le(count,cap)
+  ok:bool = bool.and(fits,bounded)
+  branch ok scan(input,count,zero) invalid()
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+block scan(s_input:readbuf,s_limit:u64,s_i:u64)
+  s_four:u64 = const() {"value":4}
+  s_rem:u64 = int.sub.wrap(s_limit,s_i)
+  s_group:bool = compare.ge(s_rem,s_four)
+  branch s_group lane0(s_input,s_limit,s_i) tail(s_input,s_limit,s_i)
+block lane0(u0_input:readbuf,u0_limit:u64,u0_i:u64)
+  u0_at:usize = int.cast(u0_i) {"mode":"wrap"}
+  u0_byte:u8 = buffer.load(u0_input,u0_at)
+  u0_zero:u8 = const() {"value":0}
+  u0_one:u64 = const() {"value":1}
+  u0_found:bool = compare.eq(u0_byte,u0_zero)
+  u0_next:u64 = int.add.wrap(u0_i,u0_one)
+  branch u0_found result(u0_i) lane1(u0_input,u0_limit,u0_next)
+block lane1(u1_input:readbuf,u1_limit:u64,u1_i:u64)
+  u1_at:usize = int.cast(u1_i) {"mode":"wrap"}
+  u1_byte:u8 = buffer.load(u1_input,u1_at)
+  u1_zero:u8 = const() {"value":0}
+  u1_one:u64 = const() {"value":1}
+  u1_found:bool = compare.eq(u1_byte,u1_zero)
+  u1_next:u64 = int.add.wrap(u1_i,u1_one)
+  branch u1_found result(u1_i) lane2(u1_input,u1_limit,u1_next)
+block lane2(u2_input:readbuf,u2_limit:u64,u2_i:u64)
+  u2_at:usize = int.cast(u2_i) {"mode":"wrap"}
+  u2_byte:u8 = buffer.load(u2_input,u2_at)
+  u2_zero:u8 = const() {"value":0}
+  u2_one:u64 = const() {"value":1}
+  u2_found:bool = compare.eq(u2_byte,u2_zero)
+  u2_next:u64 = int.add.wrap(u2_i,u2_one)
+  branch u2_found result(u2_i) lane3(u2_input,u2_limit,u2_next)
+block lane3(u3_input:readbuf,u3_limit:u64,u3_i:u64)
+  u3_at:usize = int.cast(u3_i) {"mode":"wrap"}
+  u3_byte:u8 = buffer.load(u3_input,u3_at)
+  u3_zero:u8 = const() {"value":0}
+  u3_one:u64 = const() {"value":1}
+  u3_found:bool = compare.eq(u3_byte,u3_zero)
+  u3_next:u64 = int.add.wrap(u3_i,u3_one)
+  branch u3_found result(u3_i) scan(u3_input,u3_limit,u3_next)
+block tail(t_input:readbuf,t_limit:u64,t_i:u64)
+  t_more:bool = compare.lt(t_i,t_limit)
+  branch t_more tail_byte(t_input,t_limit,t_i) exhausted(t_limit)
+block tail_byte(b_input:readbuf,b_limit:u64,b_i:u64)
+  b_at:usize = int.cast(b_i) {"mode":"wrap"}
+  b_byte:u8 = buffer.load(b_input,b_at)
+  b_zero:u8 = const() {"value":0}
+  b_one:u64 = const() {"value":1}
+  b_found:bool = compare.eq(b_byte,b_zero)
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  branch b_found result(b_i) tail(b_input,b_limit,b_next)
+block result(r_result:u64)
+  ret(r_result)
+block exhausted(e_limit:u64)
+  ret(e_limit)
+end
+fn native_linux_memchr_v1(input:readbuf,character:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,character:u64,count:u64)
+  mode:u64 = const() {"value":1}
+  ret_value:u64 = call(input,count,character,mode) {"function":"string_scan_v1"}
+  ret(ret_value)
+end
+fn native_linux_memchr_inv_v1(input:readbuf,character:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,character:u64,count:u64)
+  mode:u64 = const() {"value":2}
+  ret_value:u64 = call(input,count,character,mode) {"function":"string_scan_v1"}
+  ret(ret_value)
+end
+fn string_scan_v1(input:readbuf,count:u64,character:u64,mode:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,character:u64,mode:u64)
+  size:usize = buffer.len(input)
+  n:usize = int.cast(count) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  extent_ok:bool = compare.le(n,size)
+  cap_ok:bool = compare.le(count,cap)
+  valid:bool = bool.and(extent_ok,cap_ok)
+  branch valid begin(input,n,character,mode) invalid()
+block begin(b_input:readbuf,b_n:usize,b_character:u64,b_mode:u64)
+  first:usize = const() {"value":0}
+  c_byte:u8 = int.cast(b_character) {"mode":"wrap"}
+  jump scan(b_input,b_n,c_byte,b_mode,first)
+block scan(s_input:readbuf,s_n:usize,s_character:u8,s_mode:u64,s_index:usize)
+  inside:bool = compare.lt(s_index,s_n)
+  branch inside inspect(s_input,s_n,s_character,s_mode,s_index) absent(s_n,s_mode)
+block inspect(i_input:readbuf,i_n:usize,i_character:u8,i_mode:u64,i_index:usize)
+  byte:u8 = buffer.load(i_input,i_index)
+  equal:bool = compare.eq(byte,i_character)
+  inverse_mode:u64 = const() {"value":2}
+  inverse:bool = compare.eq(i_mode,inverse_mode)
+  not_equal:bool = bool.not(equal)
+  not_inverse:bool = bool.not(inverse)
+  forward_hit:bool = bool.and(equal,not_inverse)
+  inverse_hit:bool = bool.and(not_equal,inverse)
+  hit:bool = bool.or(forward_hit,inverse_hit)
+  branch hit found(i_index) advance(i_input,i_n,i_character,i_mode,i_index)
+block advance(a_input:readbuf,a_n:usize,a_character:u8,a_mode:u64,a_index:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(a_index,one)
+  jump scan(a_input,a_n,a_character,a_mode,next)
+block found(f_index:usize)
+  result:u64 = int.cast(f_index) {"mode":"wrap"}
+  ret(result)
+block absent(abs_n:usize,abs_mode:u64)
+  length_mode:u64 = const() {"value":0}
+  is_length:bool = compare.eq(abs_mode,length_mode)
+  length:u64 = int.cast(abs_n) {"mode":"wrap"}
+  missing:u64 = const() {"value":18446744073709551615}
+  abs_result:u64 = select(is_length,length,missing)
+  ret(abs_result)
+block invalid()
+  invalid_result:u64 = const() {"value":9223372036854775808}
+  ret(invalid_result)
+end
+fn native_linux_memcmp_v1(left:readbuf,right:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,count:u64)
+  l_size:usize = buffer.len(left)
+  r_size:usize = buffer.len(right)
+  n:usize = int.cast(count) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  l_ok:bool = compare.le(n,l_size)
+  r_ok:bool = compare.le(n,r_size)
+  cap_ok:bool = compare.le(count,cap)
+  views_ok:bool = bool.and(l_ok,r_ok)
+  valid:bool = bool.and(views_ok,cap_ok)
+  branch valid begin(left,right,n) invalid()
+block begin(b_left:readbuf,b_right:readbuf,b_n:usize)
+  first:usize = const() {"value":0}
+  jump scan(b_left,b_right,b_n,first)
+block scan(s_left:readbuf,s_right:readbuf,s_n:usize,s_index:usize)
+  inside:bool = compare.lt(s_index,s_n)
+  branch inside inspect(s_left,s_right,s_n,s_index) equal()
+block inspect(i_left:readbuf,i_right:readbuf,i_n:usize,i_index:usize)
+  l_byte:u8 = buffer.load(i_left,i_index)
+  r_byte:u8 = buffer.load(i_right,i_index)
+  same:bool = compare.eq(l_byte,r_byte)
+  branch same advance(i_left,i_right,i_n,i_index) difference(l_byte,r_byte)
+block advance(a_left:readbuf,a_right:readbuf,a_n:usize,a_index:usize)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(a_index,one)
+  jump scan(a_left,a_right,a_n,next)
+block difference(d_left:u8,d_right:u8)
+  l_value:u64 = int.cast(d_left) {"mode":"wrap"}
+  r_value:u64 = int.cast(d_right) {"mode":"wrap"}
+  result:u64 = int.sub.wrap(l_value,r_value)
+  ret(result)
+block equal()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  invalid_result:u64 = const() {"value":9223372036854775808}
+  ret(invalid_result)
+end

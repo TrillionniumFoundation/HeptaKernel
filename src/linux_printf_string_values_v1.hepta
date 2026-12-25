@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_string_nocheck_values_v1)
+import native_linux_strnlen_v1(readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_printf_string_nocheck_values_v1(output:mutbuf,input:readbuf,spec:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,spec:u64)
+  cap:u64 = const() {"value":65536}
+  negcap:u64 = const() {"value":4294901760}
+  shift32:u64 = const() {"value":32}
+  shift16:u64 = const() {"value":16}
+  mask16:u64 = const() {"value":65535}
+  leftbit:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  width:u64 = int.shr.checked(spec,shift32)
+  widthpos:bool = compare.le(width,cap)
+  widthneg:bool = compare.ge(width,negcap)
+  widthok:bool = bool.or(widthpos,widthneg)
+  field:u64 = select(widthpos,width,zero)
+  prec0:u64 = int.shr.checked(spec,shift16)
+  prec:u64 = bit.and(prec0,mask16)
+  left0:u64 = bit.and(spec,leftbit)
+  left:bool = compare.ne(left0,zero)
+  in0:usize = buffer.len(input)
+  out0:usize = buffer.len(output)
+  insize:u64 = int.cast(in0) {"mode":"wrap"}
+  outsize:u64 = int.cast(out0) {"mode":"wrap"}
+  inok:bool = compare.le(insize,cap)
+  outok:bool = compare.le(outsize,cap)
+  bounds:bool = bool.and(inok,outok)
+  ok:bool = bool.and(widthok,bounds)
+  branch ok scan(output,input,field,prec,left,insize,outsize) invalid()
+block scan(s_out:mutbuf,s_input:readbuf,s_field:u64,s_prec:u64,s_left:bool,s_insize:u64,s_outsize:u64)
+  s_zero:u64 = const() {"value":0}
+  s_one:u64 = const() {"value":1}
+  s_sign:u64 = const() {"value":32768}
+  s_neg:bool = compare.ge(s_prec,s_sign)
+  s_unbounded:u64 = int.add.wrap(s_insize,s_one)
+  s_required:u64 = select(s_neg,s_unbounded,s_prec)
+  s_limited:bool = compare.le(s_required,s_insize)
+  s_count:u64 = select(s_limited,s_required,s_insize)
+  s_len:u64 = call(s_input,s_count) {"function":"native_linux_strnlen_v1"}
+  s_bad:u64 = const() {"value":9223372036854775808}
+  s_good:bool = compare.ne(s_len,s_bad)
+  s_terminated:bool = compare.lt(s_len,s_count)
+  s_valid:bool = bool.or(s_limited,s_terminated)
+  s_ok:bool = bool.and(s_good,s_valid)
+  branch s_ok layout(s_out,s_input,s_field,s_left,s_len,s_outsize) invalid()
+block layout(l_out:mutbuf,l_input:readbuf,l_field:u64,l_left:bool,l_len:u64,l_outsize:u64)
+  l_zero:u64 = const() {"value":0}
+  l_need:bool = compare.gt(l_field,l_len)
+  l_diff:u64 = int.sub.wrap(l_field,l_len)
+  l_pad:u64 = select(l_need,l_diff,l_zero)
+  l_lead:u64 = select(l_left,l_zero,l_pad)
+  l_total:u64 = int.add.wrap(l_len,l_pad)
+  l_clip:bool = compare.lt(l_outsize,l_total)
+  l_limit:u64 = select(l_clip,l_outsize,l_total)
+  jump emit(l_out,l_input,l_len,l_lead,l_total,l_limit,l_zero)
+block emit(e_out:mutbuf,e_input:readbuf,e_len:u64,e_lead:u64,e_total:u64,e_limit:u64,e_pos:u64)
+  e_more:bool = compare.lt(e_pos,e_limit)
+  branch e_more choose(e_out,e_input,e_len,e_lead,e_total,e_limit,e_pos) done(e_total)
+block choose(c_out:mutbuf,c_input:readbuf,c_len:u64,c_lead:u64,c_total:u64,c_limit:u64,c_pos:u64)
+  c_after:bool = compare.ge(c_pos,c_lead)
+  c_src:u64 = int.sub.wrap(c_pos,c_lead)
+  c_inside:bool = compare.lt(c_src,c_len)
+  c_copy:bool = bool.and(c_after,c_inside)
+  branch c_copy load(c_out,c_input,c_len,c_lead,c_total,c_limit,c_pos,c_src) space(c_out,c_input,c_len,c_lead,c_total,c_limit,c_pos)
+block load(r_out:mutbuf,r_input:readbuf,r_len:u64,r_lead:u64,r_total:u64,r_limit:u64,r_pos:u64,r_src:u64)
+  r_addr:usize = int.cast(r_src) {"mode":"wrap"}
+  r_byte:u8 = buffer.load(r_input,r_addr)
+  jump write(r_out,r_input,r_len,r_lead,r_total,r_limit,r_pos,r_byte)
+block space(p_out:mutbuf,p_input:readbuf,p_len:u64,p_lead:u64,p_total:u64,p_limit:u64,p_pos:u64)
+  p_ascii:u8 = const() {"value":32}
+  jump write(p_out,p_input,p_len,p_lead,p_total,p_limit,p_pos,p_ascii)
+block write(w_out:mutbuf,w_input:readbuf,w_len:u64,w_lead:u64,w_total:u64,w_limit:u64,w_pos:u64,w_byte:u8)
+  w_addr:usize = int.cast(w_pos) {"mode":"wrap"}
+  _ = buffer.store(w_out,w_addr,w_byte)
+  w_one:u64 = const() {"value":1}
+  w_next:u64 = int.add.wrap(w_pos,w_one)
+  jump emit(w_out,w_input,w_len,w_lead,w_total,w_limit,w_next)
+block done(end:u64)
+  ret(end)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

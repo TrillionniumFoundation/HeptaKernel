@@ -1,0 +1,499 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_cp949_finite_uni2char_v1,native_linux_nls_cp949_finite_char2uni_v1,native_linux_nls_cp949_finite_tolower_v1,native_linux_nls_cp949_finite_toupper_v1,native_linux_nls_cp949_finite_strnicmp_v1,native_linux_nls_cp949_finite_nullsize_v1)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_nls_default_tolower_v1(u64) -> (u64) effects(trap)
+import native_linux_nls_default_toupper_v1(u64) -> (u64) effects(trap)
+import native_linux_nls_default_strnicmp_v1(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_nls_default_nullsize_v1() -> (u64) effects(trap)
+fn native_linux_nls_cp949_finite_uni2char_v1(output:mutbuf,raw_uni:u64,raw_bound:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw_uni:u64,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  n:u64 = bit.and(raw_bound,mask)
+  nonzero:bool = compare.ne(n,zero)
+  positive:bool = compare.lt(n,sign)
+  ok:bool = bool.and(nonzero,positive)
+  branch ok classify(output,raw_uni,n) nametoolong()
+block classify(c_out:mutbuf,c_raw:u64,c_bound:u64)
+  c_mask:u64 = const() {"value":65535}
+  c_bmask:u64 = const() {"value":255}
+  c_shift:u64 = const() {"value":8}
+  c_euro:u64 = const() {"value":8364}
+  c_byte:u64 = const() {"value":128}
+  c_is936:bool = const() {"value":false}
+  c_uni:u64 = bit.and(c_raw,c_mask)
+  c_high:u64 = int.shr.checked(c_uni,c_shift)
+  c_low:u64 = bit.and(c_uni,c_bmask)
+  c_iseuro:bool = compare.eq(c_uni,c_euro)
+  c_special:bool = bool.and(c_is936,c_iseuro)
+  branch c_special fit_one(c_out,c_byte) page(c_out,c_high,c_low,c_bound)
+block page(p_out:mutbuf,p_high:u64,p_low:u64,p_bound:u64)
+  p_zero:u64 = const() {"value":0}
+  p_zero_page:bool = compare.eq(p_high,p_zero)
+  branch p_zero_page latin(p_out,p_low,p_bound) external(p_high,p_bound)
+block latin(l_out:mutbuf,l_low:u64,l_bound:u64)
+  l_is936:bool = const() {"value":false}
+  branch l_is936 pair(l_out,l_low,l_bound) plain(l_out,l_low)
+block plain(pl_out:mutbuf,pl_low:u64)
+  pl_zero:u64 = const() {"value":0}
+  pl_nonzero:bool = compare.ne(pl_low,pl_zero)
+  branch pl_nonzero fit_one(pl_out,pl_low) einval()
+block pair(p2_out:mutbuf,p2_low:u64,p2_bound:u64)
+  p2_pair:u64 = call(p2_low) {"function":"lookup_latin_pair"}
+  p2_zero:u64 = const() {"value":0}
+  p2_nonzero:bool = compare.ne(p2_pair,p2_zero)
+  branch p2_nonzero pair_budget(p2_out,p2_pair,p2_bound) ascii(p2_out,p2_low)
+block ascii(a_out:mutbuf,a_low:u64)
+  a_max:u64 = const() {"value":127}
+  a_ok:bool = compare.le(a_low,a_max)
+  branch a_ok fit_one(a_out,a_low) einval()
+block pair_budget(pb_out:mutbuf,pb_pair:u64,pb_bound:u64)
+  pb_two:u64 = const() {"value":2}
+  pb_room:bool = compare.ge(pb_bound,pb_two)
+  branch pb_room pair_store(pb_out,pb_pair) nametoolong()
+block pair_store(ps_out:mutbuf,ps_pair:u64)
+  ps_zero:u64 = const() {"value":0}
+  ps_two:u64 = const() {"value":2}
+  ps_rc:u64 = call(ps_out,ps_zero,ps_pair) {"function":"native_linux_put_unaligned_le16_v1"}
+  ps_ok:bool = compare.eq(ps_rc,ps_zero)
+  ps_result:u64 = select(ps_ok,ps_two,ps_rc)
+  ret(ps_result)
+block external(e_high:u64,e_bound:u64)
+  e_present:u64 = call(e_high) {"function":"lookup_encode_present"}
+  e_zero:u64 = const() {"value":0}
+  e_has:bool = compare.ne(e_present,e_zero)
+  branch e_has budget(e_bound) einval()
+block budget(b_bound:u64)
+  b_two:u64 = const() {"value":2}
+  b_short:bool = compare.lt(b_bound,b_two)
+  branch b_short nametoolong() invalid()
+block fit_one(f_out:mutbuf,f_byte:u64)
+  f_raw:usize = buffer.len(f_out)
+  f_size:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_cap:u64 = const() {"value":65536}
+  f_one:u64 = const() {"value":1}
+  f_bounded:bool = compare.le(f_size,f_cap)
+  f_enough:bool = compare.ge(f_size,f_one)
+  f_ok:bool = bool.and(f_bounded,f_enough)
+  branch f_ok store(f_out,f_byte) invalid()
+block store(s_out:mutbuf,s_raw:u64)
+  s_addr:usize = const() {"value":0}
+  s_byte:u8 = int.cast(s_raw) {"mode":"wrap"}
+  _ = buffer.store(s_out,s_addr,s_byte)
+  s_one:u64 = const() {"value":1}
+  ret(s_one)
+block nametoolong()
+  long:u64 = const() {"value":18446744073709551580}
+  ret(long)
+block einval()
+  err:u64 = const() {"value":18446744073709551594}
+  ret(err)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_cp949_finite_char2uni_v1(input:readbuf,output:mutbuf,raw_bound:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  bound:u64 = bit.and(raw_bound,mask)
+  nonzero:bool = compare.ne(bound,zero)
+  positive:bool = compare.lt(bound,sign)
+  ok:bool = bool.and(nonzero,positive)
+  branch ok preflight(input,output,bound) nametoolong()
+block preflight(p_in:readbuf,p_out:mutbuf,p_bound:u64)
+  p_raw:usize = buffer.len(p_in)
+  p_size:u64 = int.cast(p_raw) {"mode":"wrap"}
+  p_cap:u64 = const() {"value":65536}
+  p_one:u64 = const() {"value":1}
+  p_bounded:bool = compare.le(p_size,p_cap)
+  p_enough:bool = compare.ge(p_size,p_one)
+  p_ok:bool = bool.and(p_bounded,p_enough)
+  branch p_ok read(p_in,p_out,p_bound,p_size) invalid()
+block read(r_in:readbuf,r_out:mutbuf,r_bound:u64,r_size:u64)
+  r_addr:usize = const() {"value":0}
+  r_raw:u8 = buffer.load(r_in,r_addr)
+  r_byte:u64 = int.cast(r_raw) {"mode":"wrap"}
+  r_one:u64 = const() {"value":1}
+  r_two:u64 = const() {"value":2}
+  r_single:bool = compare.eq(r_bound,r_one)
+  r_room:bool = compare.ge(r_size,r_two)
+  branch r_single fallback(r_out,r_byte) view(r_in,r_out,r_byte,r_room)
+block view(v_in:readbuf,v_out:mutbuf,v_byte:u64,v_room:bool)
+  branch v_room trail(v_in,v_out,v_byte) invalid()
+block trail(t_in:readbuf,t_out:mutbuf,t_byte:u64)
+  t_addr:usize = const() {"value":1}
+  t_raw:u8 = buffer.load(t_in,t_addr)
+  t_low:u64 = int.cast(t_raw) {"mode":"wrap"}
+  t_present:u64 = call(t_byte) {"function":"lookup_decode_present"}
+  t_zero:u64 = const() {"value":0}
+  t_nonzero:bool = compare.ne(t_low,t_zero)
+  t_has:bool = compare.ne(t_present,t_zero)
+  t_reached:bool = bool.and(t_nonzero,t_has)
+  branch t_reached invalid() fallback(t_out,t_byte)
+block fallback(f_out:mutbuf,f_byte:u64)
+  f_euro:u64 = const() {"value":8364}
+  f_bit:u64 = const() {"value":128}
+  f_is936:bool = const() {"value":false}
+  f_match:bool = compare.eq(f_byte,f_bit)
+  f_special:bool = bool.and(f_is936,f_match)
+  f_value:u64 = select(f_special,f_euro,f_byte)
+  f_zero:u64 = const() {"value":0}
+  f_one:u64 = const() {"value":1}
+  f_rc:u64 = call(f_out,f_zero,f_value) {"function":"native_linux_put_unaligned_le16_v1"}
+  f_ok:bool = compare.eq(f_rc,f_zero)
+  f_result:u64 = select(f_ok,f_one,f_rc)
+  ret(f_result)
+block nametoolong()
+  long:u64 = const() {"value":18446744073709551580}
+  ret(long)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_cp949_finite_tolower_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  rc:u64 = call(raw) {"function":"native_linux_nls_default_tolower_v1"}
+  ret(rc)
+end
+fn native_linux_nls_cp949_finite_toupper_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  rc:u64 = call(raw) {"function":"native_linux_nls_default_toupper_v1"}
+  ret(rc)
+end
+fn native_linux_nls_cp949_finite_strnicmp_v1(a:readbuf,b:readbuf,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,n:u64)
+  rc:u64 = call(a,b,n) {"function":"native_linux_nls_default_strnicmp_v1"}
+  ret(rc)
+end
+fn native_linux_nls_cp949_finite_nullsize_v1() -> (u64) effects(trap) entry(start)
+block start()
+  rc:u64 = call() {"function":"native_linux_nls_default_nullsize_v1"}
+  ret(rc)
+end
+fn lookup_encode_present(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_encode_present"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_encode_present(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c0(index)
+block c0(c0_index:u64)
+  c0_id:u64 = const() {"value":0}
+  c0_ok:bool = compare.eq(c0_index,c0_id)
+  branch c0_ok v0() c2(c0_index)
+block v0()
+  v0_word:u64 = const() {"value":4311810304}
+  ret(v0_word)
+block c2(c2_index:u64)
+  c2_id:u64 = const() {"value":2}
+  c2_ok:bool = compare.eq(c2_index,c2_id)
+  branch c2_ok v2() c4(c2_index)
+block v2()
+  v2_word:u64 = const() {"value":256}
+  ret(v2_word)
+block c4(c4_index:u64)
+  c4_id:u64 = const() {"value":4}
+  c4_ok:bool = compare.eq(c4_index,c4_id)
+  branch c4_ok v4() c6(c4_index)
+block v4()
+  v4_word:u64 = const() {"value":282578800148737}
+  ret(v4_word)
+block c6(c6_index:u64)
+  c6_id:u64 = const() {"value":6}
+  c6_ok:bool = compare.eq(c6_index,c6_id)
+  branch c6_ok v6() c9(c6_index)
+block v6()
+  v6_word:u64 = const() {"value":16843009}
+  ret(v6_word)
+block c9(c9_index:u64)
+  c9_id:u64 = const() {"value":9}
+  c9_ok:bool = compare.eq(c9_index,c9_id)
+  branch c9_ok v9() c10(c9_index)
+block v9()
+  v9_word:u64 = const() {"value":72339069014638592}
+  ret(v9_word)
+block c10(c10_index:u64)
+  c10_id:u64 = const() {"value":10}
+  c10_ok:bool = compare.eq(c10_index,c10_id)
+  branch c10_ok v10() c11(c10_index)
+block v10()
+  v10_word:u64 = const() {"value":72340172838076673}
+  ret(v10_word)
+block c11(c11_index:u64)
+  c11_id:u64 = const() {"value":11}
+  c11_ok:bool = compare.eq(c11_index,c11_id)
+  branch c11_ok v11() c12(c11_index)
+block v11()
+  v11_word:u64 = const() {"value":72340172838076673}
+  ret(v11_word)
+block c12(c12_index:u64)
+  c12_id:u64 = const() {"value":12}
+  c12_ok:bool = compare.eq(c12_index,c12_id)
+  branch c12_ok v12() c13(c12_index)
+block v12()
+  v12_word:u64 = const() {"value":72340172838076673}
+  ret(v12_word)
+block c13(c13_index:u64)
+  c13_id:u64 = const() {"value":13}
+  c13_ok:bool = compare.eq(c13_index,c13_id)
+  branch c13_ok v13() c14(c13_index)
+block v13()
+  v13_word:u64 = const() {"value":72340172838076673}
+  ret(v13_word)
+block c14(c14_index:u64)
+  c14_id:u64 = const() {"value":14}
+  c14_ok:bool = compare.eq(c14_index,c14_id)
+  branch c14_ok v14() c15(c14_index)
+block v14()
+  v14_word:u64 = const() {"value":72340172838076673}
+  ret(v14_word)
+block c15(c15_index:u64)
+  c15_id:u64 = const() {"value":15}
+  c15_ok:bool = compare.eq(c15_index,c15_id)
+  branch c15_ok v15() c16(c15_index)
+block v15()
+  v15_word:u64 = const() {"value":72340172838076673}
+  ret(v15_word)
+block c16(c16_index:u64)
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(c16_index,c16_id)
+  branch c16_ok v16() c17(c16_index)
+block v16()
+  v16_word:u64 = const() {"value":72340172838076673}
+  ret(v16_word)
+block c17(c17_index:u64)
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(c17_index,c17_id)
+  branch c17_ok v17() c18(c17_index)
+block v17()
+  v17_word:u64 = const() {"value":72340172838076673}
+  ret(v17_word)
+block c18(c18_index:u64)
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(c18_index,c18_id)
+  branch c18_ok v18() c19(c18_index)
+block v18()
+  v18_word:u64 = const() {"value":72340172838076673}
+  ret(v18_word)
+block c19(c19_index:u64)
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(c19_index,c19_id)
+  branch c19_ok v19() c21(c19_index)
+block v19()
+  v19_word:u64 = const() {"value":72340172838076673}
+  ret(v19_word)
+block c21(c21_index:u64)
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(c21_index,c21_id)
+  branch c21_ok v21() c22(c21_index)
+block v21()
+  v21_word:u64 = const() {"value":72340172821233664}
+  ret(v21_word)
+block c22(c22_index:u64)
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(c22_index,c22_id)
+  branch c22_ok v22() c23(c22_index)
+block v22()
+  v22_word:u64 = const() {"value":72340172838076673}
+  ret(v22_word)
+block c23(c23_index:u64)
+  c23_id:u64 = const() {"value":23}
+  c23_ok:bool = compare.eq(c23_index,c23_id)
+  branch c23_ok v23() c24(c23_index)
+block v23()
+  v23_word:u64 = const() {"value":72340172838076673}
+  ret(v23_word)
+block c24(c24_index:u64)
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(c24_index,c24_id)
+  branch c24_ok v24() c25(c24_index)
+block v24()
+  v24_word:u64 = const() {"value":72340172838076673}
+  ret(v24_word)
+block c25(c25_index:u64)
+  c25_id:u64 = const() {"value":25}
+  c25_ok:bool = compare.eq(c25_index,c25_id)
+  branch c25_ok v25() c26(c25_index)
+block v25()
+  v25_word:u64 = const() {"value":72340172838076673}
+  ret(v25_word)
+block c26(c26_index:u64)
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(c26_index,c26_id)
+  branch c26_ok v26() c27(c26_index)
+block v26()
+  v26_word:u64 = const() {"value":72340172838076673}
+  ret(v26_word)
+block c27(c27_index:u64)
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(c27_index,c27_id)
+  branch c27_ok v27() c31(c27_index)
+block v27()
+  v27_word:u64 = const() {"value":4294967296}
+  ret(v27_word)
+block c31(c31_index:u64)
+  c31_id:u64 = const() {"value":31}
+  c31_ok:bool = compare.eq(c31_index,c31_id)
+  branch c31_ok v31() missing()
+block v31()
+  v31_word:u64 = const() {"value":72057594037993728}
+  ret(v31_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_decode_present(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_decode_present"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_decode_present(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c16(index)
+block c16(c16_index:u64)
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(c16_index,c16_id)
+  branch c16_ok v16() c17(c16_index)
+block v16()
+  v16_word:u64 = const() {"value":72340172838076672}
+  ret(v16_word)
+block c17(c17_index:u64)
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(c17_index,c17_id)
+  branch c17_ok v17() c18(c17_index)
+block v17()
+  v17_word:u64 = const() {"value":72340172838076673}
+  ret(v17_word)
+block c18(c18_index:u64)
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(c18_index,c18_id)
+  branch c18_ok v18() c19(c18_index)
+block v18()
+  v18_word:u64 = const() {"value":72340172838076673}
+  ret(v18_word)
+block c19(c19_index:u64)
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(c19_index,c19_id)
+  branch c19_ok v19() c20(c19_index)
+block v19()
+  v19_word:u64 = const() {"value":72340172838076673}
+  ret(v19_word)
+block c20(c20_index:u64)
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(c20_index,c20_id)
+  branch c20_ok v20() c21(c20_index)
+block v20()
+  v20_word:u64 = const() {"value":72340172838076673}
+  ret(v20_word)
+block c21(c21_index:u64)
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(c21_index,c21_id)
+  branch c21_ok v21() c22(c21_index)
+block v21()
+  v21_word:u64 = const() {"value":72340172838076673}
+  ret(v21_word)
+block c22(c22_index:u64)
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(c22_index,c22_id)
+  branch c22_ok v22() c23(c22_index)
+block v22()
+  v22_word:u64 = const() {"value":72340172838076673}
+  ret(v22_word)
+block c23(c23_index:u64)
+  c23_id:u64 = const() {"value":23}
+  c23_ok:bool = compare.eq(c23_index,c23_id)
+  branch c23_ok v23() c24(c23_index)
+block v23()
+  v23_word:u64 = const() {"value":72340172838076673}
+  ret(v23_word)
+block c24(c24_index:u64)
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(c24_index,c24_id)
+  branch c24_ok v24() c25(c24_index)
+block v24()
+  v24_word:u64 = const() {"value":72340172838076673}
+  ret(v24_word)
+block c25(c25_index:u64)
+  c25_id:u64 = const() {"value":25}
+  c25_ok:bool = compare.eq(c25_index,c25_id)
+  branch c25_ok v25() c26(c25_index)
+block v25()
+  v25_word:u64 = const() {"value":72340172838076417}
+  ret(v25_word)
+block c26(c26_index:u64)
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(c26_index,c26_id)
+  branch c26_ok v26() c27(c26_index)
+block v26()
+  v26_word:u64 = const() {"value":72340172838076673}
+  ret(v26_word)
+block c27(c27_index:u64)
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(c27_index,c27_id)
+  branch c27_ok v27() c28(c27_index)
+block v27()
+  v27_word:u64 = const() {"value":72340172838076673}
+  ret(v27_word)
+block c28(c28_index:u64)
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(c28_index,c28_id)
+  branch c28_ok v28() c29(c28_index)
+block v28()
+  v28_word:u64 = const() {"value":72340172838076673}
+  ret(v28_word)
+block c29(c29_index:u64)
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(c29_index,c29_id)
+  branch c29_ok v29() c30(c29_index)
+block v29()
+  v29_word:u64 = const() {"value":72340172838076673}
+  ret(v29_word)
+block c30(c30_index:u64)
+  c30_id:u64 = const() {"value":30}
+  c30_ok:bool = compare.eq(c30_index,c30_id)
+  branch c30_ok v30() c31(c30_index)
+block v30()
+  v30_word:u64 = const() {"value":72340172838076673}
+  ret(v30_word)
+block c31(c31_index:u64)
+  c31_id:u64 = const() {"value":31}
+  c31_ok:bool = compare.eq(c31_index,c31_id)
+  branch c31_ok v31() missing()
+block v31()
+  v31_word:u64 = const() {"value":1103823438081}
+  ret(v31_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_latin_pair(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

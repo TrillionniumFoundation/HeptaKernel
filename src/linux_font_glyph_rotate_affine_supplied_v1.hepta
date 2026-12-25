@@ -1,0 +1,119 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_font_glyph_rotate_affine_supplied_v1)
+fn native_linux_font_glyph_rotate_affine_supplied_v1(input:readbuf,out:mutbuf,meta:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf,meta:u64)
+  s_zero:u64 = const() {"value":0}
+  s_one:u64 = const() {"value":1}
+  s_two:u64 = const() {"value":2}
+  s_3:u64 = const() {"value":3}
+  s_7:u64 = const() {"value":7}
+  s_8:u64 = const() {"value":8}
+  s_16:u64 = const() {"value":16}
+  s_24:u64 = const() {"value":24}
+  s_64:u64 = const() {"value":64}
+  s_255:u64 = const() {"value":255}
+  w:u64 = bit.and(meta,s_255)
+  s_hr:u64 = int.shr.checked(meta,s_8)
+  h:u64 = bit.and(s_hr,s_255)
+  s_mr:u64 = int.shr.checked(meta,s_16)
+  mode:u64 = bit.and(s_mr,s_255)
+  s_upper:u64 = int.shr.checked(meta,s_24)
+  s_wok:bool = compare.le(w,s_64)
+  s_hok:bool = compare.le(h,s_64)
+  s_mok:bool = compare.le(mode,s_two)
+  s_uok:bool = compare.eq(s_upper,s_zero)
+  s_wh:bool = bool.and(s_wok,s_hok)
+  s_mu:bool = bool.and(s_mok,s_uok)
+  s_metaok:bool = bool.and(s_wh,s_mu)
+  s_flip:bool = compare.ne(mode,s_one)
+  ow:u64 = select(s_flip,h,w)
+  oh:u64 = select(s_flip,w,h)
+  s_w7:u64 = int.add.wrap(w,s_7)
+  ip:u64 = int.shr.checked(s_w7,s_3)
+  s_ow7:u64 = int.add.wrap(ow,s_7)
+  op:u64 = int.shr.checked(s_ow7,s_3)
+  s_inlen:u64 = int.mul.wrap(ip,h)
+  s_outlen:u64 = int.mul.wrap(op,oh)
+  s_il0:usize = buffer.len(input)
+  s_ol0:usize = buffer.len(out)
+  s_il:u64 = int.cast(s_il0) {"mode":"wrap"}
+  s_ol:u64 = int.cast(s_ol0) {"mode":"wrap"}
+  s_iok:bool = compare.eq(s_il,s_inlen)
+  s_ook:bool = compare.eq(s_ol,s_outlen)
+  s_lenok:bool = bool.and(s_iok,s_ook)
+  s_ok:bool = bool.and(s_lenok,s_metaok)
+  branch s_ok init(input,out,w,h,mode,ip,op,ow,oh,s_outlen) invalid()
+block init(ii:readbuf,io:mutbuf,iw:u64,ih:u64,im:u64,ipitch:u64,opitch:u64,ixw:u64,ixh:u64,inlen:u64)
+  iz:u64 = const() {"value":0}
+  iempty:bool = compare.eq(inlen,iz)
+  branch iempty done(inlen) setup(ii,io,iw,ih,im,ipitch,ixw,ixh,inlen)
+block setup(si:readbuf,so:mutbuf,sw:u64,sh:u64,sm:u64,sip:u64,sow:u64,soh:u64,sol:u64)
+  qz:u64 = const() {"value":0}
+  q1:u64 = const() {"value":1}
+  q2:u64 = const() {"value":2}
+  q8:u64 = const() {"value":8}
+  qpitch:u64 = int.mul.wrap(sip,q8)
+  qminus1:u64 = int.sub.wrap(qz,q1)
+  qminusp:u64 = int.sub.wrap(qz,qpitch)
+  qw1:u64 = int.sub.wrap(sw,q1)
+  qh1:u64 = int.sub.wrap(sh,q1)
+  qlastrow:u64 = int.mul.wrap(qh1,qpitch)
+  qlastbit:u64 = int.add.wrap(qlastrow,qw1)
+  qmode0:bool = compare.eq(sm,qz)
+  qmode2:bool = compare.eq(sm,q2)
+  qstart0:u64 = select(qmode0,qlastrow,qlastbit)
+  qstart:u64 = select(qmode2,qw1,qstart0)
+  qstep0:u64 = select(qmode0,qminusp,qminus1)
+  qstep:u64 = select(qmode2,qpitch,qstep0)
+  qrow0:u64 = select(qmode0,q1,qminusp)
+  qrow:u64 = select(qmode2,qminus1,qrow0)
+  jump row(si,so,sow,soh,sol,qstep,qrow,qstart,qz,qz)
+block row(ri:readbuf,ro:mutbuf,rw:u64,rh:u64,rl:u64,rs:u64,rr:u64,rb:u64,ry:u64,roff:u64)
+  rz:u64 = const() {"value":0}
+  r128:u64 = const() {"value":128}
+  jump pixel(ri,ro,rw,rh,rl,rs,rr,rb,ry,roff,rw,rb,r128,rz)
+block pixel(pi:readbuf,po:mutbuf,pw:u64,ph:u64,pl:u64,ps:u64,pr:u64,pb:u64,py:u64,poff:u64,premain:u64,psrc:u64,pmask:u64,pval:u64)
+  p1:u64 = const() {"value":1}
+  p3:u64 = const() {"value":3}
+  p7:u64 = const() {"value":7}
+  pz:u64 = const() {"value":0}
+  p128:u64 = const() {"value":128}
+  pidx0:u64 = int.shr.checked(psrc,p3)
+  pidx:usize = int.cast(pidx0) {"mode":"wrap"}
+  pbyte:u8 = buffer.load(pi,pidx)
+  pwide:u64 = int.cast(pbyte) {"mode":"wrap"}
+  pbit:u64 = bit.and(psrc,p7)
+  psource_mask:u64 = int.shr.checked(p128,pbit)
+  pflag:u64 = bit.and(pwide,psource_mask)
+  pyes:bool = compare.ne(pflag,pz)
+  ppiece:u64 = select(pyes,pmask,pz)
+  pnewval:u64 = bit.or(pval,ppiece)
+  pnextsrc:u64 = int.add.wrap(psrc,ps)
+  pnextremain:u64 = int.sub.wrap(premain,p1)
+  pnextmask:u64 = int.shr.checked(pmask,p1)
+  pmore1:bool = compare.ne(pnextremain,pz)
+  pmore2:bool = compare.ne(pnextmask,pz)
+  pmore:bool = bool.and(pmore1,pmore2)
+  branch pmore pixel(pi,po,pw,ph,pl,ps,pr,pb,py,poff,pnextremain,pnextsrc,pnextmask,pnewval) store(pi,po,pw,ph,pl,ps,pr,pb,py,poff,pnextremain,pnextsrc,pnewval)
+block store(ti:readbuf,to:mutbuf,tw:u64,th:u64,tl:u64,ts:u64,tr:u64,tb:u64,ty:u64,toff:u64,tremain:u64,tsrc:u64,tval:u64)
+  t1:u64 = const() {"value":1}
+  tz:u64 = const() {"value":0}
+  t128:u64 = const() {"value":128}
+  tidx:usize = int.cast(toff) {"mode":"wrap"}
+  tout:u8 = int.cast(tval) {"mode":"wrap"}
+  _ = buffer.store(to,tidx,tout)
+  tnextoff:u64 = int.add.wrap(toff,t1)
+  tmore:bool = compare.ne(tremain,tz)
+  branch tmore pixel(ti,to,tw,th,tl,ts,tr,tb,ty,tnextoff,tremain,tsrc,t128,tz) advance(ti,to,tw,th,tl,ts,tr,tb,ty,tnextoff)
+block advance(ai:readbuf,ao:mutbuf,aw:u64,ah:u64,al:u64,as:u64,ar:u64,ab:u64,ay:u64,aoff:u64)
+  a1:u64 = const() {"value":1}
+  anexty:u64 = int.add.wrap(ay,a1)
+  anextbase:u64 = int.add.wrap(ab,ar)
+  amore:bool = compare.lt(anexty,ah)
+  branch amore row(ai,ao,aw,ah,al,as,ar,anextbase,anexty,aoff) done(al)
+block done(n:u64)
+  ret(n)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

@@ -1,0 +1,105 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uuid_opaque16_equal_v1,native_linux_uuid_opaque16_copy_v1,native_linux_uuid_opaque16_is_null_v1)
+fn native_linux_uuid_opaque16_equal_v1(left:readbuf,right:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  ln:usize = buffer.len(left)
+  rn:usize = buffer.len(right)
+  min:usize = const() {"value":16}
+  cap:usize = const() {"value":65536}
+  a:bool = compare.ge(ln,min)
+  b:bool = compare.ge(rn,min)
+  c:bool = compare.le(ln,cap)
+  d:bool = compare.le(rn,cap)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ok:bool = bool.and(ab,cd)
+  branch ok compare(left,right) invalid()
+block compare(cl:readbuf,cr:readbuf)
+  zero:usize = const() {"value":0}
+  jump loop(cl,cr,zero)
+block loop(ll:readbuf,lr:readbuf,li:usize)
+  n:usize = const() {"value":16}
+  more:bool = compare.lt(li,n)
+  branch more inspect(ll,lr,li) same()
+block inspect(il:readbuf,ir:readbuf,ii:usize)
+  a_i:u8 = buffer.load(il,ii)
+  b_i:u8 = buffer.load(ir,ii)
+  eq:bool = compare.eq(a_i,b_i)
+  one_i:usize = const() {"value":1}
+  next:usize = int.add.wrap(ii,one_i)
+  branch eq loop(il,ir,next) different()
+block same()
+  one:u64 = const() {"value":1}
+  ret(one)
+block different()
+  z:u64 = const() {"value":0}
+  ret(z)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_uuid_opaque16_copy_v1(output:mutbuf,input:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf)
+  on:usize = buffer.len(output)
+  in0:usize = buffer.len(input)
+  min:usize = const() {"value":16}
+  cap:usize = const() {"value":65536}
+  a:bool = compare.ge(on,min)
+  b:bool = compare.ge(in0,min)
+  c:bool = compare.le(on,cap)
+  d:bool = compare.le(in0,cap)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ok:bool = bool.and(ab,cd)
+  branch ok copy(output,input) invalid()
+block copy(co:mutbuf,ci:readbuf)
+  zero:usize = const() {"value":0}
+  jump loop(co,ci,zero)
+block loop(lo:mutbuf,li:readbuf,lp:usize)
+  sixteen:usize = const() {"value":16}
+  more:bool = compare.lt(lp,sixteen)
+  branch more move(lo,li,lp) done()
+block move(mo:mutbuf,mi:readbuf,mp:usize)
+  byte:u8 = buffer.load(mi,mp)
+  _ = buffer.store(mo,mp,byte)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(mp,one)
+  jump loop(mo,mi,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_uuid_opaque16_is_null_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  n:usize = buffer.len(input)
+  min:usize = const() {"value":16}
+  cap:usize = const() {"value":65536}
+  a:bool = compare.ge(n,min)
+  b:bool = compare.le(n,cap)
+  good:bool = bool.and(a,b)
+  zero:usize = const() {"value":0}
+  branch good loop(input,zero) invalid()
+block loop(li:readbuf,lpos:usize)
+  sixteen:usize = const() {"value":16}
+  more:bool = compare.lt(lpos,sixteen)
+  branch more inspect(li,lpos) yes()
+block inspect(ii:readbuf,ipos:usize)
+  ch:u8 = buffer.load(ii,ipos)
+  zero_i:u8 = const() {"value":0}
+  one_i:usize = const() {"value":1}
+  same:bool = compare.eq(ch,zero_i)
+  next:usize = int.add.wrap(ipos,one_i)
+  branch same loop(ii,next) no()
+block yes()
+  y:u64 = const() {"value":1}
+  ret(y)
+block no()
+  n0:u64 = const() {"value":0}
+  ret(n0)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

@@ -1,0 +1,5 @@
+# Eight exact ordinary numerical replacements
+
+Both fresh runs independently rebuild all eight reviewed anonymous numerical/copied-buffer candidate objects using the exact disjoint compiler and unchanged original source lock. The two reports match byte-for-byte, SHA-256 `93970c4d00232a921cbb819f4963f613d017701e7692c53c960fd9ebf652b53e`. Each forward/reverse linked profile preserves all 17 callable exports with no undefined references or residual relocation; all 17 engineering stack checks pass in each order. Each run executes 7,680 checked composed calls across the same 128 rows and nine split identities plus 90 actual local guard calls, and preserves the original joint transcript `886d7887a070b6c21dba3bc14d331fc71272d3e4eb45e3dc7e8b304028916c52`.
+
+This is the complete eight-object replacement of the previously scoped local caller, not the complete Linux subsystem. CRC4 retains its independent narrower supplied scalar domain. No original kernel adoption or production acceptance, no real packets, devices, storage, authentication, or filesystem processing. Whole-caller cost against the exact original C reference is a separate gate.

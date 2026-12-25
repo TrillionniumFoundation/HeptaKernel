@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mem_is_zero_values_v1,native_linux_memset_l_values_v1,native_linux_strstrip_values_v1)
+import native_linux_memchr_inv_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+import native_linux_memset32_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_memset64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_mem_is_zero_values_v1(input:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  absent:u64 = const() {"value":18446744073709551615}
+  invalid:u64 = const() {"value":9223372036854775808}
+  got:u64 = call(input,zero,count) {"function":"native_linux_memchr_inv_v1"}
+  valid:bool = compare.ne(got,invalid)
+  all_zero:bool = compare.eq(got,absent)
+  truth:u64 = select(all_zero,one,zero)
+  result:u64 = select(valid,truth,invalid)
+  ret(result)
+end
+fn native_linux_memset_l_values_v1(out:mutbuf,value:u64,count:u64,width:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,value:u64,count:u64,width:u64)
+  thirtytwo:u64 = const() {"value":32}
+  sixtyfour:u64 = const() {"value":64}
+  small:bool = compare.eq(width,thirtytwo)
+  large:bool = compare.eq(width,sixtyfour)
+  branch small fill32(out,value,count) other(out,value,count,large)
+block fill32(s_out:mutbuf,s_value:u64,s_count:u64)
+  s_rc:u64 = call(s_out,s_value,s_count) {"function":"native_linux_memset32_v1"}
+  ret(s_rc)
+block other(o_out:mutbuf,o_value:u64,o_count:u64,o_large:bool)
+  branch o_large fill64(o_out,o_value,o_count) invalid()
+block fill64(l_out:mutbuf,l_value:u64,l_count:u64)
+  l_rc:u64 = call(l_out,l_value,l_count) {"function":"native_linux_memset64_v1"}
+  ret(l_rc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_strstrip_values_v1(buffer:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(buffer:mutbuf)
+  raw:usize = buffer.len(buffer)
+  len:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  shorter:bool = compare.lt(len,cap)
+  limit:u64 = select(shorter,len,cap)
+  zero:u64 = const() {"value":0}
+  absent:u64 = const() {"value":18446744073709551615}
+  jump scan(buffer,limit,zero,absent,zero)
+block scan(s_buffer:mutbuf,s_limit:u64,s_i:u64,s_first:u64,s_finish:u64)
+  s_inside:bool = compare.lt(s_i,s_limit)
+  branch s_inside inspect(s_buffer,s_limit,s_i,s_first,s_finish) invalid()
+block inspect(i_buffer:mutbuf,i_limit:u64,i_i:u64,i_first:u64,i_finish:u64)
+  i_at:usize = int.cast(i_i) {"mode":"wrap"}
+  i_byte:u8 = buffer.load(i_buffer,i_at)
+  i_zero:u8 = const() {"value":0}
+  i_nul:bool = compare.eq(i_byte,i_zero)
+  branch i_nul finish_check(i_buffer,i_i,i_first,i_finish) classify(i_buffer,i_limit,i_i,i_first,i_finish,i_byte)
+block classify(c_buffer:mutbuf,c_limit:u64,c_i:u64,c_first:u64,c_finish:u64,c_byte:u8)
+  c_tab:u8 = const() {"value":9}
+  c_cr:u8 = const() {"value":13}
+  c_space:u8 = const() {"value":32}
+  c_nbsp:u8 = const() {"value":160}
+  c_ge:bool = compare.ge(c_byte,c_tab)
+  c_le:bool = compare.le(c_byte,c_cr)
+  c_ascii:bool = bool.and(c_ge,c_le)
+  c_blank:bool = compare.eq(c_byte,c_space)
+  c_nonbreak:bool = compare.eq(c_byte,c_nbsp)
+  c_space0:bool = bool.or(c_ascii,c_blank)
+  c_space1:bool = bool.or(c_space0,c_nonbreak)
+  c_one:u64 = const() {"value":1}
+  c_next:u64 = int.add.wrap(c_i,c_one)
+  c_absent:u64 = const() {"value":18446744073709551615}
+  c_unset:bool = compare.eq(c_first,c_absent)
+  c_take:u64 = select(c_unset,c_i,c_first)
+  c_first_next:u64 = select(c_space1,c_first,c_take)
+  c_finish_next:u64 = select(c_space1,c_finish,c_next)
+  jump scan(c_buffer,c_limit,c_next,c_first_next,c_finish_next)
+block finish_check(f_buffer:mutbuf,f_i:u64,f_first:u64,f_finish:u64)
+  f_zero:u64 = const() {"value":0}
+  f_empty:bool = compare.eq(f_i,f_zero)
+  branch f_empty empty() terminate(f_buffer,f_first,f_finish)
+block empty()
+  e_zero:u64 = const() {"value":0}
+  ret(e_zero)
+block terminate(t_buffer:mutbuf,t_first:u64,t_finish:u64)
+  t_at:usize = int.cast(t_finish) {"mode":"wrap"}
+  t_nul:u8 = const() {"value":0}
+  _ = buffer.store(t_buffer,t_at,t_nul)
+  t_absent:u64 = const() {"value":18446744073709551615}
+  t_zero:u64 = const() {"value":0}
+  t_all:bool = compare.eq(t_first,t_absent)
+  t_result:u64 = select(t_all,t_zero,t_first)
+  ret(t_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

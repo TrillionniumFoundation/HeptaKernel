@@ -1,0 +1,180 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_seq_put_decimal_ull_width_v1,native_linux_seq_put_decimal_ull_v1,native_linux_seq_put_decimal_ll_v1)
+import native_linux_num_to_str_at_v1(mutbuf,u64,u64,u64) -> (u64) effects(write,trap)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_seq_putc_values_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_seq_write_values_v1(mutbuf,readbuf,u64,u64) -> (u64) effects(read,write,trap)
+fn native_linux_seq_put_decimal_ull_width_v1(output:mutbuf,delimiter:readbuf,num:u64,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,delimiter:readbuf,num:u64,config:u64)
+  result:u64 = call(output,delimiter,num,config) {"function":"unsigned_append"}
+  ret(result)
+end
+fn native_linux_seq_put_decimal_ull_v1(output:mutbuf,delimiter:readbuf,num:u64,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,delimiter:readbuf,num:u64,config:u64)
+  mask:u64 = const() {"value":4294967295}
+  adjusted:u64 = bit.and(config,mask)
+  result:u64 = call(output,delimiter,num,adjusted) {"function":"unsigned_append"}
+  ret(result)
+end
+fn unsigned_append(output:mutbuf,delimiter:readbuf,num:u64,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,delimiter:readbuf,num:u64,config:u64)
+  raw:usize = buffer.len(output)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  mask:u64 = const() {"value":2147483647}
+  nullbit:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  shift:u64 = const() {"value":32}
+  count:u64 = bit.and(config,mask)
+  nullraw:u64 = bit.and(config,nullbit)
+  nullable:bool = compare.ne(nullraw,zero)
+  width:u64 = int.shr.checked(config,shift)
+  countok:bool = compare.le(count,size)
+  capok:bool = compare.le(size,cap)
+  ok:bool = bool.and(countok,capok)
+  branch ok initial(output,delimiter,num,size,count,width,nullable) invalid()
+block initial(i_output:mutbuf,i_delim:readbuf,i_num:u64,i_size:u64,i_count:u64,i_width:u64,i_null:bool)
+  i_two:u64 = const() {"value":2}
+  i_min:u64 = int.add.wrap(i_count,i_two)
+  i_room:bool = compare.lt(i_min,i_size)
+  branch i_room append(i_output,i_delim,i_num,i_size,i_count,i_width,i_null) overflow(i_size)
+block append(a_output:mutbuf,a_delim:readbuf,a_num:u64,a_size:u64,a_count:u64,a_width:u64,a_null:bool)
+  a_new:u64 = call(a_output,a_delim,a_count,a_null) {"function":"append_delimiter"}
+  a_bad:u64 = const() {"value":9223372036854775808}
+  a_ok:bool = compare.ne(a_new,a_bad)
+  branch a_ok widthcheck(a_output,a_num,a_size,a_new,a_width) invalid()
+block widthcheck(w_output:mutbuf,w_num:u64,w_size:u64,w_count:u64,w_width:u64)
+  w_zero:u64 = const() {"value":0}
+  w_one:u64 = const() {"value":1}
+  w_zerow:bool = compare.eq(w_width,w_zero)
+  w_field:u64 = select(w_zerow,w_one,w_width)
+  w_min:u64 = int.add.wrap(w_count,w_field)
+  w_room:bool = compare.lt(w_min,w_size)
+  branch w_room decimal(w_output,w_num,w_size,w_count,w_field) overflow(w_size)
+block decimal(d_output:mutbuf,d_num:u64,d_size:u64,d_count:u64,d_width:u64)
+  d_shift:u64 = const() {"value":32}
+  d_zero:u64 = const() {"value":0}
+  d_left:u64 = int.sub.wrap(d_size,d_count)
+  d_high:u64 = int.shl.checked(d_width,d_shift)
+  d_limits:u64 = bit.or(d_left,d_high)
+  d_len:u64 = call(d_output,d_count,d_num,d_limits) {"function":"native_linux_num_to_str_at_v1"}
+  d_nonzero:bool = compare.ne(d_len,d_zero)
+  d_end:u64 = int.add.wrap(d_count,d_len)
+  branch d_nonzero done(d_end) overflow(d_size)
+block done(d_result:u64)
+  ret(d_result)
+block overflow(o_size:u64)
+  ret(o_size)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_seq_put_decimal_ll_v1(output:mutbuf,delimiter:readbuf,raw_num:u64,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,delimiter:readbuf,raw_num:u64,config:u64)
+  raw:usize = buffer.len(output)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  mask:u64 = const() {"value":2147483647}
+  nullbit:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  count:u64 = bit.and(config,mask)
+  nullraw:u64 = bit.and(config,nullbit)
+  nullable:bool = compare.ne(nullraw,zero)
+  countok:bool = compare.le(count,size)
+  capok:bool = compare.le(size,cap)
+  ok:bool = bool.and(countok,capok)
+  branch ok initial(output,delimiter,raw_num,size,count,nullable) invalid()
+block initial(i_output:mutbuf,i_delim:readbuf,i_num:u64,i_size:u64,i_count:u64,i_null:bool)
+  i_three:u64 = const() {"value":3}
+  i_min:u64 = int.add.wrap(i_count,i_three)
+  i_room:bool = compare.lt(i_min,i_size)
+  branch i_room append(i_output,i_delim,i_num,i_size,i_count,i_null) overflow(i_size)
+block append(a_output:mutbuf,a_delim:readbuf,a_num:u64,a_size:u64,a_count:u64,a_null:bool)
+  a_new:u64 = call(a_output,a_delim,a_count,a_null) {"function":"append_delimiter"}
+  a_bad:u64 = const() {"value":9223372036854775808}
+  a_ok:bool = compare.ne(a_new,a_bad)
+  branch a_ok spacecheck(a_output,a_num,a_size,a_new) invalid()
+block spacecheck(sc_output:mutbuf,sc_num:u64,sc_size:u64,sc_count:u64)
+  sc_two:u64 = const() {"value":2}
+  sc_min:u64 = int.add.wrap(sc_count,sc_two)
+  sc_room:bool = compare.lt(sc_min,sc_size)
+  branch sc_room signcheck(sc_output,sc_num,sc_size,sc_count) overflow(sc_size)
+block signcheck(si_output:mutbuf,si_num:u64,si_size:u64,si_count:u64)
+  si_sign:u64 = const() {"value":9223372036854775808}
+  si_negative:bool = compare.ge(si_num,si_sign)
+  branch si_negative minus(si_output,si_num,si_size,si_count) choose(si_output,si_num,si_size,si_count)
+block minus(m_output:mutbuf,m_num:u64,m_size:u64,m_count:u64)
+  m_zero:u64 = const() {"value":0}
+  m_one:u64 = const() {"value":1}
+  m_minus:u8 = const() {"value":45}
+  m_addr:usize = int.cast(m_count) {"mode":"wrap"}
+  _ = buffer.store(m_output,m_addr,m_minus)
+  m_abs:u64 = int.sub.wrap(m_zero,m_num)
+  m_next:u64 = int.add.wrap(m_count,m_one)
+  jump choose(m_output,m_abs,m_size,m_next)
+block choose(ch_output:mutbuf,ch_num:u64,ch_size:u64,ch_count:u64)
+  ch_ten:u64 = const() {"value":10}
+  ch_sign:u64 = const() {"value":9223372036854775808}
+  ch_small:bool = compare.lt(ch_num,ch_ten)
+  ch_wrapped_negative:bool = compare.ge(ch_num,ch_sign)
+  ch_single:bool = bool.or(ch_small,ch_wrapped_negative)
+  branch ch_single digit(ch_output,ch_num,ch_count) decimal(ch_output,ch_num,ch_size,ch_count)
+block digit(di_output:mutbuf,di_num:u64,di_count:u64)
+  di_ascii:u64 = const() {"value":48}
+  di_one:u64 = const() {"value":1}
+  di_raw:u64 = int.add.wrap(di_num,di_ascii)
+  di_byte:u8 = int.cast(di_raw) {"mode":"wrap"}
+  di_addr:usize = int.cast(di_count) {"mode":"wrap"}
+  _ = buffer.store(di_output,di_addr,di_byte)
+  di_next:u64 = int.add.wrap(di_count,di_one)
+  ret(di_next)
+block decimal(d_output:mutbuf,d_num:u64,d_size:u64,d_count:u64)
+  d_zero:u64 = const() {"value":0}
+  d_left:u64 = int.sub.wrap(d_size,d_count)
+  d_len:u64 = call(d_output,d_count,d_num,d_left) {"function":"native_linux_num_to_str_at_v1"}
+  d_nonzero:bool = compare.ne(d_len,d_zero)
+  d_end:u64 = int.add.wrap(d_count,d_len)
+  branch d_nonzero done(d_end) overflow(d_size)
+block done(d_result:u64)
+  ret(d_result)
+block overflow(o_size:u64)
+  ret(o_size)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn append_delimiter(output:mutbuf,input:readbuf,count:u64,nullable:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64,nullable:bool)
+  branch nullable done(count) length(output,input,count)
+block length(l_out:mutbuf,l_input:readbuf,l_count:u64)
+  l_len:u64 = call(l_input) {"function":"native_linux_strlen_v1"}
+  l_bad:u64 = const() {"value":9223372036854775808}
+  l_ok:bool = compare.ne(l_len,l_bad)
+  branch l_ok choose(l_out,l_input,l_count,l_len) invalid()
+block choose(c_out:mutbuf,c_input:readbuf,c_count:u64,c_len:u64)
+  c_zero:u64 = const() {"value":0}
+  c_empty:bool = compare.eq(c_len,c_zero)
+  branch c_empty done(c_count) width(c_out,c_input,c_count,c_len)
+block width(w_out:mutbuf,w_input:readbuf,w_count:u64,w_len:u64)
+  w_one:u64 = const() {"value":1}
+  w_single:bool = compare.eq(w_len,w_one)
+  branch w_single char(w_out,w_input,w_count) write(w_out,w_input,w_count,w_len)
+block char(ch_out:mutbuf,ch_input:readbuf,ch_count:u64)
+  ch_zero:usize = const() {"value":0}
+  ch_raw:u8 = buffer.load(ch_input,ch_zero)
+  ch_byte:u64 = int.cast(ch_raw) {"mode":"wrap"}
+  ch_result:u64 = call(ch_out,ch_count,ch_byte) {"function":"native_linux_seq_putc_values_v1"}
+  ret(ch_result)
+block write(wr_out:mutbuf,wr_input:readbuf,wr_count:u64,wr_len:u64)
+  wr_result:u64 = call(wr_out,wr_input,wr_count,wr_len) {"function":"native_linux_seq_write_values_v1"}
+  wr_bad:u64 = const() {"value":9223372036854775808}
+  wr_ok:bool = compare.ne(wr_result,wr_bad)
+  wr_shift:u64 = const() {"value":32}
+  wr_new:u64 = int.shr.checked(wr_result,wr_shift)
+  branch wr_ok done(wr_new) invalid()
+block done(d_count:u64)
+  ret(d_count)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

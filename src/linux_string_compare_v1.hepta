@@ -1,0 +1,82 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strcmp_v1,native_linux_strcasecmp_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_strncmp_v1(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_strncasecmp_v1(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_strcmp_v1(left:readbuf,right:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  mode:bool = const() {"value":false}
+  result:u64 = call(left,right,mode) {"function":"cstr_compare_v1"}
+  ret(result)
+end
+fn native_linux_strcasecmp_v1(left:readbuf,right:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  mode:bool = const() {"value":true}
+  result:u64 = call(left,right,mode) {"function":"cstr_compare_v1"}
+  ret(result)
+end
+fn cstr_compare_v1(left:readbuf,right:readbuf,mode:bool) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf,mode:bool)
+  l_length:u64 = call(left) {"function":"native_linux_strlen_v1"}
+  reject:u64 = const() {"value":9223372036854775808}
+  l_valid:bool = compare.ne(l_length,reject)
+  branch l_valid second(left,right,mode,l_length) invalid()
+block second(s_left:readbuf,s_right:readbuf,s_mode:bool,s_l_length:u64)
+  s_r_length:u64 = call(s_right) {"function":"native_linux_strlen_v1"}
+  s_reject:u64 = const() {"value":9223372036854775808}
+  s_valid:bool = compare.ne(s_r_length,s_reject)
+  branch s_valid prepare(s_left,s_right,s_mode,s_l_length,s_r_length) invalid()
+block prepare(p_left:readbuf,p_right:readbuf,p_mode:bool,p_l_length:u64,p_r_length:u64)
+  p_short:bool = compare.lt(p_l_length,p_r_length)
+  p_prefix:u64 = select(p_short,p_l_length,p_r_length)
+  branch p_mode folded_prefix(p_left,p_right,p_prefix) ordinary(p_left,p_right,p_prefix)
+block ordinary(o_left:readbuf,o_right:readbuf,o_prefix:u64)
+  o_one:u64 = const() {"value":1}
+  o_count:u64 = int.add.wrap(o_prefix,o_one)
+  o_result:u64 = call(o_left,o_right,o_count) {"function":"native_linux_strncmp_v1"}
+  ret(o_result)
+block folded_prefix(fp_left:readbuf,fp_right:readbuf,fp_count:u64)
+  fp_result:u64 = call(fp_left,fp_right,fp_count) {"function":"native_linux_strncasecmp_v1"}
+  fp_zero:u64 = const() {"value":0}
+  fp_equal:bool = compare.eq(fp_result,fp_zero)
+  branch fp_equal terminator(fp_left,fp_right,fp_count) different(fp_result)
+block terminator(t_left:readbuf,t_right:readbuf,t_count:u64)
+  t_address:usize = int.cast(t_count) {"mode":"wrap"}
+  t_lbyte:u8 = buffer.load(t_left,t_address)
+  t_rbyte:u8 = buffer.load(t_right,t_address)
+  t_l:u64 = int.cast(t_lbyte) {"mode":"wrap"}
+  t_r:u64 = int.cast(t_rbyte) {"mode":"wrap"}
+  t_lfold:u64 = call(t_l) {"function":"cstr_tolower_v1"}
+  t_rfold:u64 = call(t_r) {"function":"cstr_tolower_v1"}
+  t_result:u64 = int.sub.wrap(t_lfold,t_rfold)
+  ret(t_result)
+block different(d_result:u64)
+  ret(d_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn cstr_tolower_v1(value:u64) -> (u64) effects() entry(start)
+block start(value:u64)
+  lo_a:u64 = const() {"value":65}
+  hi_z:u64 = const() {"value":90}
+  lo_latin:u64 = const() {"value":192}
+  hi_latin:u64 = const() {"value":214}
+  lo_latin2:u64 = const() {"value":216}
+  hi_latin2:u64 = const() {"value":222}
+  a:bool = compare.ge(value,lo_a)
+  z:bool = compare.le(value,hi_z)
+  l1:bool = compare.ge(value,lo_latin)
+  h1:bool = compare.le(value,hi_latin)
+  l2:bool = compare.ge(value,lo_latin2)
+  h2:bool = compare.le(value,hi_latin2)
+  ascii:bool = bool.and(a,z)
+  latin1:bool = bool.and(l1,h1)
+  latin2:bool = bool.and(l2,h2)
+  latin:bool = bool.or(latin1,latin2)
+  upper:bool = bool.or(ascii,latin)
+  delta:u64 = const() {"value":32}
+  lowered:u64 = int.add.wrap(value,delta)
+  result:u64 = select(upper,lowered,value)
+  ret(result)
+end

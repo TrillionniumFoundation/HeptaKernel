@@ -1,0 +1,83 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uuid_opaque16_equal_v1,native_linux_uuid_opaque16_copy_v1,native_linux_uuid_opaque16_is_null_v1)
+import native_linux_memcmp_v1(readbuf,readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+fn native_linux_uuid_opaque16_equal_v1(left:readbuf,right:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(left:readbuf,right:readbuf)
+  ln:usize = buffer.len(left)
+  rn:usize = buffer.len(right)
+  min:usize = const() {"value":16}
+  cap:usize = const() {"value":65536}
+  a:bool = compare.ge(ln,min)
+  b:bool = compare.ge(rn,min)
+  c:bool = compare.le(ln,cap)
+  d:bool = compare.le(rn,cap)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ok:bool = bool.and(ab,cd)
+  branch ok compare(left,right) invalid()
+block compare(cl:readbuf,cr:readbuf)
+  n:u64 = const() {"value":16}
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  rv:u64 = call(cl,cr,n) {"function":"native_linux_memcmp_v1"}
+  same:bool = compare.eq(rv,z)
+  out:u64 = select(same,one,z)
+  ret(out)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_uuid_opaque16_copy_v1(output:mutbuf,input:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf)
+  on:usize = buffer.len(output)
+  in0:usize = buffer.len(input)
+  min:usize = const() {"value":16}
+  cap:usize = const() {"value":65536}
+  a:bool = compare.ge(on,min)
+  b:bool = compare.ge(in0,min)
+  c:bool = compare.le(on,cap)
+  d:bool = compare.le(in0,cap)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ok:bool = bool.and(ab,cd)
+  branch ok copy(output,input) invalid()
+block copy(co:mutbuf,ci:readbuf)
+  n:u64 = const() {"value":16}
+  rc:u64 = call(co,ci,n) {"function":"native_linux_memcpy_v1"}
+  ret(rc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_uuid_opaque16_is_null_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  n:usize = buffer.len(input)
+  min:usize = const() {"value":16}
+  cap:usize = const() {"value":65536}
+  a:bool = compare.ge(n,min)
+  b:bool = compare.le(n,cap)
+  good:bool = bool.and(a,b)
+  zero:usize = const() {"value":0}
+  branch good loop(input,zero) invalid()
+block loop(li:readbuf,lpos:usize)
+  sixteen:usize = const() {"value":16}
+  more:bool = compare.lt(lpos,sixteen)
+  branch more inspect(li,lpos) yes()
+block inspect(ii:readbuf,ipos:usize)
+  ch:u8 = buffer.load(ii,ipos)
+  zero_i:u8 = const() {"value":0}
+  one_i:usize = const() {"value":1}
+  same:bool = compare.eq(ch,zero_i)
+  next:usize = int.add.wrap(ipos,one_i)
+  branch same loop(ii,next) no()
+block yes()
+  y:u64 = const() {"value":1}
+  ret(y)
+block no()
+  n0:u64 = const() {"value":0}
+  ret(n0)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

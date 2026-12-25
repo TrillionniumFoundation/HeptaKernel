@@ -1,0 +1,104 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_kmp_prefix_values_v1)
+import native_linux_toupper_v1(u64) -> (u64) effects(trap)
+import native_linux_get_unaligned_le32_v1(readbuf,u64) -> (u64) effects(read,trap)
+import native_linux_put_unaligned_le32_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_kmp_prefix_values_v1(output:mutbuf,pattern:readbuf,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,pattern:readbuf,flags:u64)
+  po:usize = buffer.len(output)
+  pi:usize = buffer.len(pattern)
+  outs:u64 = int.cast(po) {"mode":"wrap"}
+  ins:u64 = int.cast(pi) {"mode":"wrap"}
+  maxo:u64 = const() {"value":65536}
+  maxi:u64 = const() {"value":16384}
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  nonempty:bool = compare.gt(ins,zero)
+  bounded:bool = compare.le(ins,maxi)
+  output_bounded:bool = compare.le(outs,maxo)
+  noflags:bool = compare.eq(flags,zero)
+  ignorecase:bool = compare.eq(flags,two)
+  allowed:bool = bool.or(noflags,ignorecase)
+  x:bool = bool.and(nonempty,bounded)
+  xy:bool = bool.and(x,output_bounded)
+  valid:bool = bool.and(xy,allowed)
+  branch valid extent(output,pattern,ins,flags,outs) invalid()
+block extent(eo0:mutbuf,ei0:readbuf,en0:u64,ef0:u64,ec0:u64)
+  two_e:u64 = const() {"value":2}
+  need:u64 = int.shl.checked(en0,two_e)
+  fits:bool = compare.le(need,ec0)
+  branch fits first(eo0,ei0,en0,ef0) invalid()
+block first(fo:mutbuf,fi:readbuf,fnn:u64,ff:u64)
+  zero_f:u64 = const() {"value":0}
+  previous:u64 = call(fo,zero_f) {"function":"prefix_read"}
+  first_zero:bool = compare.eq(previous,zero_f)
+  branch first_zero initialize(fo,fi,fnn,ff) invalid()
+block initialize(io:mutbuf,ii:readbuf,inn:u64,iflag:u64)
+  q_i:u64 = const() {"value":1}
+  k_i:u64 = const() {"value":0}
+  jump outer(io,ii,inn,iflag,q_i,k_i)
+block outer(oo:mutbuf,oi:readbuf,onn:u64,oflag:u64,oq:u64,ok:u64)
+  remain:bool = compare.lt(oq,onn)
+  branch remain compare_byte(oo,oi,onn,oflag,oq,ok) complete()
+block compare_byte(co:mutbuf,ci:readbuf,cnn:u64,cf:u64,cq:u64,ck:u64)
+  left:u64 = call(ci,ck,cf) {"function":"pattern_byte"}
+  right:u64 = call(ci,cq,cf) {"function":"pattern_byte"}
+  equal:bool = compare.eq(left,right)
+  branch equal match_byte(co,ci,cnn,cf,cq,ck) mismatch(co,ci,cnn,cf,cq,ck)
+block mismatch(mo:mutbuf,mi:readbuf,mnn:u64,mf:u64,mq:u64,mk:u64)
+  zero_m:u64 = const() {"value":0}
+  positive:bool = compare.gt(mk,zero_m)
+  branch positive fallback(mo,mi,mnn,mf,mq,mk) store(mo,mi,mnn,mf,mq,mk)
+block fallback(bo:mutbuf,bi:readbuf,bnn:u64,bf:u64,bq:u64,bk:u64)
+  one_b:u64 = const() {"value":1}
+  previous_b:u64 = int.sub.wrap(bk,one_b)
+  next_b:u64 = call(bo,previous_b) {"function":"prefix_read"}
+  jump compare_byte(bo,bi,bnn,bf,bq,next_b)
+block match_byte(ao:mutbuf,ai:readbuf,ann:u64,af:u64,aq:u64,ak:u64)
+  one_a:u64 = const() {"value":1}
+  next_a:u64 = int.add.wrap(ak,one_a)
+  jump store(ao,ai,ann,af,aq,next_a)
+block store(so:mutbuf,si:readbuf,snn:u64,sf:u64,sq:u64,sk:u64)
+  two_s:u64 = const() {"value":2}
+  position:u64 = int.shl.checked(sq,two_s)
+  status:u64 = call(so,position,sk) {"function":"native_linux_put_unaligned_le32_v1"}
+  zero_s:u64 = const() {"value":0}
+  good:bool = compare.eq(status,zero_s)
+  branch good advance(so,si,snn,sf,sq,sk) invalid()
+block advance(eo:mutbuf,ei:readbuf,enn:u64,ef:u64,eq:u64,ek:u64)
+  one_e:u64 = const() {"value":1}
+  next_q:u64 = int.add.wrap(eq,one_e)
+  jump outer(eo,ei,enn,ef,next_q,ek)
+block complete()
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn prefix_read(output:mutbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(output:mutbuf,index:u64)
+  two:u64 = const() {"value":2}
+  pos:u64 = int.shl.checked(index,two)
+  at:usize = int.cast(pos) {"mode":"wrap"}
+  four:usize = const() {"value":4}
+  view:readbuf = borrow.read_range(output,at,four)
+  zero:u64 = const() {"value":0}
+  n:u64 = call(view,zero) {"function":"native_linux_get_unaligned_le32_v1"}
+  _ = loan.end(view)
+  ret(n)
+end
+fn pattern_byte(pattern:readbuf,index:u64,flags:u64) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,index:u64,flags:u64)
+  at:usize = int.cast(index) {"mode":"wrap"}
+  byte:u8 = buffer.load(pattern,at)
+  raw:u64 = int.cast(byte) {"mode":"wrap"}
+  two:u64 = const() {"value":2}
+  folded:bool = compare.eq(flags,two)
+  branch folded upper(raw) direct(raw)
+block upper(u:u64)
+  result:u64 = call(u) {"function":"native_linux_toupper_v1"}
+  ret(result)
+block direct(d:u64)
+  ret(d)
+end

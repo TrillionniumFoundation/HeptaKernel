@@ -1,0 +1,123 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_font_glyph_rotate180_byte_supplied_v1)
+fn native_linux_font_glyph_rotate180_byte_supplied_v1(input:readbuf,out:mutbuf,meta:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf,meta:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  sixtyfour:u64 = const() {"value":64}
+  m255:u64 = const() {"value":255}
+  w:u64 = bit.and(meta,m255)
+  sh:u64 = int.shr.checked(meta,eight)
+  h:u64 = bit.and(sh,m255)
+  sm:u64 = int.shr.checked(meta,sixteen)
+  mode:u64 = bit.and(sm,m255)
+  top:u64 = int.shr.checked(meta,twentyfour)
+  a:bool = compare.le(w,sixtyfour)
+  b:bool = compare.le(h,sixtyfour)
+  c:bool = compare.eq(mode,one)
+  d:bool = compare.eq(top,z)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  valid:bool = bool.and(ab,cd)
+  w7:u64 = int.add.wrap(w,seven)
+  pitch:u64 = int.shr.checked(w7,three)
+  len:u64 = int.mul.wrap(pitch,h)
+  il0:usize = buffer.len(input)
+  ol0:usize = buffer.len(out)
+  il:u64 = int.cast(il0) {"mode":"wrap"}
+  ol:u64 = int.cast(ol0) {"mode":"wrap"}
+  ia:bool = compare.eq(il,len)
+  oa:bool = compare.eq(ol,len)
+  eq:bool = bool.and(ia,oa)
+  good:bool = bool.and(valid,eq)
+  branch good init(input,out,w,pitch,len) invalid()
+block init(ii:readbuf,io:mutbuf,iw:u64,ip:u64,iln:u64)
+  iz:u64 = const() {"value":0}
+  empty:bool = compare.eq(iln,iz)
+  branch empty done(iln) setup(ii,io,iw,ip,iln)
+block setup(si:readbuf,so:mutbuf,sw:u64,sp:u64,sl:u64)
+  q8:u64 = const() {"value":8}
+  q1:u64 = const() {"value":1}
+  qz:u64 = const() {"value":0}
+  pb:u64 = int.mul.wrap(sp,q8)
+  pad:u64 = int.sub.wrap(pb,sw)
+  right:u64 = int.sub.wrap(q8,pad)
+  last:u64 = int.sub.wrap(sl,q1)
+  jump row(si,so,sp,sl,pad,right,last,qz)
+block row(ri:readbuf,ro:mutbuf,rp:u64,rl:u64,rpad:u64,rshift:u64,rs:u64,rd:u64)
+  ri0:usize = int.cast(rs) {"mode":"wrap"}
+  rb:u8 = buffer.load(ri,ri0)
+  rw:u64 = int.cast(rb) {"mode":"wrap"}
+  cur:u64 = call(rw) {"function":"reverse8"}
+  jump byte(ri,ro,rp,rl,rpad,rshift,rs,rd,rp,cur)
+block byte(bi:readbuf,bo:mutbuf,bp:u64,bl:u64,bpad:u64,bshift:u64,bs:u64,bd:u64,br:u64,bc:u64)
+  b1:u64 = const() {"value":1}
+  more:bool = compare.gt(br,b1)
+  branch more next(bi,bo,bp,bl,bpad,bshift,bs,bd,br,bc) last(bi,bo,bp,bl,bpad,bshift,bs,bd,br,bc)
+block next(ni:readbuf,no:mutbuf,np:u64,nl:u64,npad:u64,nshift:u64,ns:u64,nd:u64,nr:u64,nc:u64)
+  n1:u64 = const() {"value":1}
+  ni0:u64 = int.sub.wrap(ns,n1)
+  ni1:usize = int.cast(ni0) {"mode":"wrap"}
+  nb:u8 = buffer.load(ni,ni1)
+  nw:u64 = int.cast(nb) {"mode":"wrap"}
+  nv:u64 = call(nw) {"function":"reverse8"}
+  jump store(ni,no,np,nl,npad,nshift,ns,nd,nr,nc,nv)
+block last(li:readbuf,lo:mutbuf,lp:u64,ll:u64,lpad:u64,lshift:u64,ls:u64,ld:u64,lr:u64,lc:u64)
+  lz:u64 = const() {"value":0}
+  jump store(li,lo,lp,ll,lpad,lshift,ls,ld,lr,lc,lz)
+block store(ti:readbuf,to:mutbuf,tp:u64,tl:u64,tpad:u64,tshift:u64,ts:u64,td:u64,tr:u64,tc:u64,tn:u64)
+  t1:u64 = const() {"value":1}
+  tz:u64 = const() {"value":0}
+  x:u64 = int.shl.checked(tc,tpad)
+  y:u64 = int.shr.checked(tn,tshift)
+  v:u64 = bit.or(x,y)
+  v8:u8 = int.cast(v) {"mode":"wrap"}
+  ti0:usize = int.cast(td) {"mode":"wrap"}
+  _ = buffer.store(to,ti0,v8)
+  tnextsrc:u64 = int.sub.wrap(ts,t1)
+  tnextdst:u64 = int.add.wrap(td,t1)
+  tnextrem:u64 = int.sub.wrap(tr,t1)
+  tmore:bool = compare.ne(tnextrem,tz)
+  branch tmore byte(ti,to,tp,tl,tpad,tshift,tnextsrc,tnextdst,tnextrem,tn) advance(ti,to,tp,tl,tpad,tshift,tnextsrc,tnextdst)
+block advance(ai:readbuf,ao:mutbuf,ap:u64,al:u64,apad:u64,ashift:u64,as:u64,ad:u64)
+  am:bool = compare.lt(ad,al)
+  branch am row(ai,ao,ap,al,apad,ashift,as,ad) done(al)
+block done(n:u64)
+  ret(n)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn reverse8(v:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  m55:u64 = const() {"value":85}
+  maa:u64 = const() {"value":170}
+  m33:u64 = const() {"value":51}
+  mcc:u64 = const() {"value":204}
+  m0f:u64 = const() {"value":15}
+  mf0:u64 = const() {"value":240}
+  a:u64 = bit.and(v,m55)
+  b:u64 = bit.and(v,maa)
+  aa:u64 = int.shl.checked(a,one)
+  bb:u64 = int.shr.checked(b,one)
+  x:u64 = bit.or(aa,bb)
+  c:u64 = bit.and(x,m33)
+  d:u64 = bit.and(x,mcc)
+  cc:u64 = int.shl.checked(c,two)
+  dd:u64 = int.shr.checked(d,two)
+  y:u64 = bit.or(cc,dd)
+  e:u64 = bit.and(y,m0f)
+  f:u64 = bit.and(y,mf0)
+  ee:u64 = int.shl.checked(e,four)
+  ff:u64 = int.shr.checked(f,four)
+  result:u64 = bit.or(ee,ff)
+  ret(result)
+end

@@ -1,0 +1,96 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_seq_put_hex_ll_v1)
+import native_linux_hex_nibble_lower_v1(u64) -> (u64) effects()
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+fn native_linux_seq_put_hex_ll_v1(output:mutbuf,delimiter:readbuf,num:u64,config:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,delimiter:readbuf,num:u64,config:u64)
+  raw:usize = buffer.len(output)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  mask:u64 = const() {"value":2147483647}
+  nullbit:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  shift:u64 = const() {"value":32}
+  count:u64 = bit.and(config,mask)
+  nullraw:u64 = bit.and(config,nullbit)
+  nullable:bool = compare.ne(nullraw,zero)
+  width:u64 = int.shr.checked(config,shift)
+  countok:bool = compare.le(count,size)
+  capok:bool = compare.le(size,cap)
+  ok:bool = bool.and(countok,capok)
+  branch ok append(output,delimiter,num,size,count,width,nullable) invalid()
+block append(a_output:mutbuf,a_delim:readbuf,a_num:u64,a_size:u64,a_count:u64,a_width:u64,a_null:bool)
+  a_new:u64 = call(a_output,a_delim,a_count,a_null) {"function":"append_delimiter"}
+  a_bad:u64 = const() {"value":9223372036854775808}
+  a_ok:bool = compare.ne(a_new,a_bad)
+  a_one:u64 = const() {"value":1}
+  branch a_ok length(a_output,a_num,a_num,a_size,a_new,a_width,a_one) invalid()
+block length(l_output:mutbuf,l_num:u64,l_scan:u64,l_size:u64,l_count:u64,l_width:u64,l_len:u64)
+  l_four:u64 = const() {"value":4}
+  l_zero:u64 = const() {"value":0}
+  l_one:u64 = const() {"value":1}
+  l_next:u64 = int.shr.checked(l_scan,l_four)
+  l_more:bool = compare.ne(l_next,l_zero)
+  l_nextlen:u64 = int.add.wrap(l_len,l_one)
+  branch l_more length(l_output,l_num,l_next,l_size,l_count,l_width,l_nextlen) fit(l_output,l_num,l_size,l_count,l_width,l_len)
+block fit(f_output:mutbuf,f_num:u64,f_size:u64,f_count:u64,f_width:u64,f_len:u64)
+  f_wider:bool = compare.gt(f_width,f_len)
+  f_field:u64 = select(f_wider,f_width,f_len)
+  f_end:u64 = int.add.wrap(f_count,f_field)
+  f_room:bool = compare.le(f_end,f_size)
+  branch f_room write(f_output,f_num,f_count,f_end,f_end) done(f_size)
+block write(w_output:mutbuf,w_num:u64,w_count:u64,w_at:u64,w_end:u64)
+  w_one:u64 = const() {"value":1}
+  w_four:u64 = const() {"value":4}
+  w_i:u64 = int.sub.wrap(w_at,w_one)
+  w_hex:u64 = call(w_num) {"function":"native_linux_hex_nibble_lower_v1"}
+  w_byte:u8 = int.cast(w_hex) {"mode":"wrap"}
+  w_addr:usize = int.cast(w_i) {"mode":"wrap"}
+  _ = buffer.store(w_output,w_addr,w_byte)
+  w_next:u64 = int.shr.checked(w_num,w_four)
+  w_more:bool = compare.gt(w_i,w_count)
+  branch w_more write(w_output,w_next,w_count,w_i,w_end) done(w_end)
+block done(d_result:u64)
+  ret(d_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn append_delimiter(output:mutbuf,input:readbuf,count:u64,nullable:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64,nullable:bool)
+  branch nullable done(count) length(output,input,count)
+block length(l_output:mutbuf,l_input:readbuf,l_count:u64)
+  l_len:u64 = call(l_input) {"function":"native_linux_strlen_v1"}
+  l_bad:u64 = const() {"value":9223372036854775808}
+  l_ok:bool = compare.ne(l_len,l_bad)
+  branch l_ok fit(l_output,l_input,l_count,l_len) invalid()
+block fit(f_output:mutbuf,f_input:readbuf,f_count:u64,f_len:u64)
+  f_raw:usize = buffer.len(f_output)
+  f_size:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_end:u64 = int.add.wrap(f_count,f_len)
+  f_strict:bool = compare.lt(f_end,f_size)
+  f_one:u64 = const() {"value":1}
+  f_single:bool = compare.eq(f_len,f_one)
+  f_equal:bool = compare.eq(f_end,f_size)
+  f_exact:bool = bool.and(f_single,f_equal)
+  f_room:bool = bool.or(f_strict,f_exact)
+  f_zero:u64 = const() {"value":0}
+  branch f_room scan(f_output,f_input,f_count,f_len,f_zero,f_end) done(f_size)
+block scan(s_output:mutbuf,s_input:readbuf,s_count:u64,s_len:u64,s_i:u64,s_end:u64)
+  s_more:bool = compare.lt(s_i,s_len)
+  branch s_more copy(s_output,s_input,s_count,s_len,s_i,s_end) done(s_end)
+block copy(c_output:mutbuf,c_input:readbuf,c_count:u64,c_len:u64,c_i:u64,c_end:u64)
+  c_one:u64 = const() {"value":1}
+  c_at:u64 = int.add.wrap(c_count,c_i)
+  c_addr:usize = int.cast(c_at) {"mode":"wrap"}
+  c_src:usize = int.cast(c_i) {"mode":"wrap"}
+  c_byte:u8 = buffer.load(c_input,c_src)
+  _ = buffer.store(c_output,c_addr,c_byte)
+  c_next:u64 = int.add.wrap(c_i,c_one)
+  jump scan(c_output,c_input,c_count,c_len,c_next,c_end)
+block done(d_result:u64)
+  ret(d_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

@@ -1,0 +1,133 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_strnstr_v1,native_linux_strstr_v1)
+fn native_linux_strnstr_v1(haystack:readbuf,needle:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(haystack:readbuf,needle:readbuf,count:u64)
+  cap:u64 = const() {"value":4096}
+  n_length:u64 = call(needle,cap) {"function":"substr_nul_v1"}
+  invalid_value:u64 = const() {"value":18446744073709551615}
+  valid:bool = compare.ne(n_length,invalid_value)
+  branch valid needle_ready(haystack,needle,count,n_length) invalid()
+block needle_ready(nr_hay:readbuf,nr_needle:readbuf,nr_count:u64,nr_length:u64)
+  nr_zero:u64 = const() {"value":0}
+  nr_empty:bool = compare.eq(nr_length,nr_zero)
+  branch nr_empty empty() length_check(nr_hay,nr_needle,nr_count,nr_length)
+block length_check(lc_hay:readbuf,lc_needle:readbuf,lc_count:u64,lc_length:u64)
+  lc_short:bool = compare.lt(lc_count,lc_length)
+  branch lc_short absent() extent(lc_hay,lc_needle,lc_count,lc_length)
+block extent(e_hay:readbuf,e_needle:readbuf,e_count:u64,e_length:u64)
+  e_hay_len:usize = buffer.len(e_hay)
+  e_hay_size:u64 = int.cast(e_hay_len) {"mode":"wrap"}
+  e_cap:u64 = const() {"value":65536}
+  e_cap_ok:bool = compare.le(e_count,e_cap)
+  e_extent_ok:bool = compare.le(e_count,e_hay_size)
+  e_valid:bool = bool.and(e_cap_ok,e_extent_ok)
+  branch e_valid dispatch(e_hay,e_needle,e_count,e_length) invalid()
+block dispatch(d_hay:readbuf,d_needle:readbuf,d_count:u64,d_length:u64)
+  d_result:u64 = call(d_hay,d_needle,d_count,d_length) {"function":"substr_find_v1"}
+  ret(d_result)
+block empty()
+  em_result:u64 = const() {"value":0}
+  ret(em_result)
+block absent()
+  ab_result:u64 = const() {"value":18446744073709551615}
+  ret(ab_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn native_linux_strstr_v1(haystack:readbuf,needle:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(haystack:readbuf,needle:readbuf)
+  n_cap:u64 = const() {"value":4096}
+  n_length:u64 = call(needle,n_cap) {"function":"substr_nul_v1"}
+  missing:u64 = const() {"value":18446744073709551615}
+  valid:bool = compare.ne(n_length,missing)
+  branch valid needle_ready(haystack,needle,n_length) invalid()
+block needle_ready(nr_hay:readbuf,nr_needle:readbuf,nr_length:u64)
+  nr_zero:u64 = const() {"value":0}
+  nr_empty:bool = compare.eq(nr_length,nr_zero)
+  branch nr_empty empty() hay_length(nr_hay,nr_needle,nr_length)
+block hay_length(h_hay:readbuf,h_needle:readbuf,h_nlen:u64)
+  h_cap:u64 = const() {"value":65536}
+  h_hlen:u64 = call(h_hay,h_cap) {"function":"substr_nul_v1"}
+  h_missing:u64 = const() {"value":18446744073709551615}
+  h_valid:bool = compare.ne(h_hlen,h_missing)
+  branch h_valid length_check(h_hay,h_needle,h_hlen,h_nlen) invalid()
+block length_check(lc_hay:readbuf,lc_needle:readbuf,lc_hlen:u64,lc_nlen:u64)
+  lc_short:bool = compare.lt(lc_hlen,lc_nlen)
+  branch lc_short absent() dispatch(lc_hay,lc_needle,lc_hlen,lc_nlen)
+block dispatch(d_hay:readbuf,d_needle:readbuf,d_hlen:u64,d_nlen:u64)
+  d_result:u64 = call(d_hay,d_needle,d_hlen,d_nlen) {"function":"substr_find_v1"}
+  ret(d_result)
+block empty()
+  em_result:u64 = const() {"value":0}
+  ret(em_result)
+block absent()
+  ab_result:u64 = const() {"value":18446744073709551615}
+  ret(ab_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn substr_nul_v1(input:readbuf,cap:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,cap:u64)
+  raw_size:usize = buffer.len(input)
+  size:u64 = int.cast(raw_size) {"mode":"wrap"}
+  smaller:bool = compare.lt(size,cap)
+  limit:u64 = select(smaller,size,cap)
+  first:u64 = const() {"value":0}
+  jump scan(input,limit,first)
+block scan(s_input:readbuf,s_limit:u64,s_index:u64)
+  s_inside:bool = compare.lt(s_index,s_limit)
+  branch s_inside inspect(s_input,s_limit,s_index) missing()
+block inspect(i_input:readbuf,i_limit:u64,i_index:u64)
+  i_address:usize = int.cast(i_index) {"mode":"wrap"}
+  i_byte:u8 = buffer.load(i_input,i_address)
+  i_zero:u8 = const() {"value":0}
+  i_is_null:bool = compare.eq(i_byte,i_zero)
+  branch i_is_null found(i_index) advance(i_input,i_limit,i_index)
+block advance(a_input:readbuf,a_limit:u64,a_index:u64)
+  a_one:u64 = const() {"value":1}
+  a_next:u64 = int.add.wrap(a_index,a_one)
+  jump scan(a_input,a_limit,a_next)
+block found(f_index:u64)
+  ret(f_index)
+block missing()
+  m_result:u64 = const() {"value":18446744073709551615}
+  ret(m_result)
+end
+fn substr_find_v1(haystack:readbuf,needle:readbuf,hlen:u64,nlen:u64) -> (u64) effects(read,trap) entry(start)
+block start(haystack:readbuf,needle:readbuf,hlen:u64,nlen:u64)
+  max_offset:u64 = int.sub.wrap(hlen,nlen)
+  first:u64 = const() {"value":0}
+  jump outer(haystack,needle,max_offset,nlen,first)
+block outer(o_hay:readbuf,o_needle:readbuf,o_max:u64,o_nlen:u64,o_offset:u64)
+  o_zero:u64 = const() {"value":0}
+  jump inner(o_hay,o_needle,o_max,o_nlen,o_offset,o_zero)
+block inner(i_hay:readbuf,i_needle:readbuf,i_max:u64,i_nlen:u64,i_offset:u64,i_pos:u64)
+  i_more:bool = compare.lt(i_pos,i_nlen)
+  branch i_more inspect(i_hay,i_needle,i_max,i_nlen,i_offset,i_pos) found(i_offset)
+block inspect(in_hay:readbuf,in_needle:readbuf,in_max:u64,in_nlen:u64,in_offset:u64,in_pos:u64)
+  in_hay_pos:u64 = int.add.wrap(in_offset,in_pos)
+  in_hay_addr:usize = int.cast(in_hay_pos) {"mode":"wrap"}
+  in_needle_addr:usize = int.cast(in_pos) {"mode":"wrap"}
+  in_hay_byte:u8 = buffer.load(in_hay,in_hay_addr)
+  in_needle_byte:u8 = buffer.load(in_needle,in_needle_addr)
+  in_equal:bool = compare.eq(in_hay_byte,in_needle_byte)
+  branch in_equal advance_inner(in_hay,in_needle,in_max,in_nlen,in_offset,in_pos) advance_outer(in_hay,in_needle,in_max,in_nlen,in_offset)
+block advance_inner(ai_hay:readbuf,ai_needle:readbuf,ai_max:u64,ai_nlen:u64,ai_offset:u64,ai_pos:u64)
+  ai_one:u64 = const() {"value":1}
+  ai_next:u64 = int.add.wrap(ai_pos,ai_one)
+  jump inner(ai_hay,ai_needle,ai_max,ai_nlen,ai_offset,ai_next)
+block advance_outer(ao_hay:readbuf,ao_needle:readbuf,ao_max:u64,ao_nlen:u64,ao_offset:u64)
+  ao_more:bool = compare.lt(ao_offset,ao_max)
+  branch ao_more next(ao_hay,ao_needle,ao_max,ao_nlen,ao_offset) absent()
+block next(n_hay:readbuf,n_needle:readbuf,n_max:u64,n_nlen:u64,n_offset:u64)
+  n_one:u64 = const() {"value":1}
+  n_next:u64 = int.add.wrap(n_offset,n_one)
+  jump outer(n_hay,n_needle,n_max,n_nlen,n_next)
+block found(f_offset:u64)
+  ret(f_offset)
+block absent()
+  a_result:u64 = const() {"value":18446744073709551615}
+  ret(a_result)
+end

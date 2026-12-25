@@ -1,0 +1,118 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_dhry_proc8_supplied_v1)
+fn native_linux_dhry_proc8_supplied_v1(output:mutbuf,a:i64,b:i64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,a:i64,b:i64)
+  size:usize = const() {"value":10200}
+  aminraw:u64 = const() {"value":18446744073709551612}
+  amax:i64 = const() {"value":14}
+  bminraw:u64 = const() {"value":18446744071562067968}
+  bmax:i64 = const() {"value":2147483647}
+  amin:i64 = int.cast(aminraw) {"mode":"wrap"}
+  bmin:i64 = int.cast(bminraw) {"mode":"wrap"}
+  n:usize = buffer.len(output)
+  sizeok:bool = compare.eq(n,size)
+  alo:bool = compare.ge(a,amin)
+  ahi:bool = compare.le(a,amax)
+  blo:bool = compare.ge(b,bmin)
+  bhi:bool = compare.le(b,bmax)
+  aok:bool = bool.and(alo,ahi)
+  bok:bool = bool.and(blo,bhi)
+  abok:bool = bool.and(aok,bok)
+  ok:bool = bool.and(abok,sizeok)
+  branch ok project(output,a,b) invalid()
+block project(p_out:mutbuf,p_a:i64,p_b:i64)
+  five:i64 = const() {"value":5}
+  four:usize = const() {"value":4}
+  twohundred:usize = const() {"value":200}
+  one32:u32 = const() {"value":1}
+  loc_i:i64 = int.add.wrap(p_a,five)
+  loc:usize = int.cast(loc_i) {"mode":"wrap"}
+  loc32:u32 = int.cast(loc) {"mode":"wrap"}
+  bv:u32 = int.cast(p_b) {"mode":"wrap"}
+  idx1:usize = int.mul.wrap(loc,four)
+  idx2:usize = int.add.wrap(idx1,four)
+  one_twenty:usize = const() {"value":120}
+  idx3:usize = int.add.wrap(idx1,one_twenty)
+  coeff:usize = const() {"value":204}
+  d0byte0:usize = int.mul.wrap(loc,coeff)
+  d0byte:usize = int.add.wrap(d0byte0,twohundred)
+  d1byte:usize = int.add.wrap(d0byte,four)
+  dmbyte:usize = int.sub.wrap(d0byte,four)
+  four_thousand:usize = const() {"value":4000}
+  obyte:usize = int.add.wrap(d0byte,four_thousand)
+  read:readbuf = borrow.read(p_out)
+  old:u32 = call(read,dmbyte) {"function":"read32"}
+  _ = loan.end(read)
+  inc:u32 = int.add.wrap(old,one32)
+  _ = call(p_out,idx1,bv) {"function":"store32"}
+  _ = call(p_out,idx2,bv) {"function":"store32"}
+  _ = call(p_out,idx3,loc32) {"function":"store32"}
+  _ = call(p_out,d0byte,loc32) {"function":"store32"}
+  _ = call(p_out,d1byte,loc32) {"function":"store32"}
+  _ = call(p_out,dmbyte,inc) {"function":"store32"}
+  _ = call(p_out,obyte,bv) {"function":"store32"}
+  done:u64 = const() {"value":5}
+  ret(done)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn read32(input:readbuf,offset:usize) -> (u32) effects(read,trap) entry(start)
+block start(input:readbuf,offset:usize)
+  i0:usize = const() {"value":0}
+  s0:u32 = const() {"value":0}
+  at0:usize = int.add.wrap(offset,i0)
+  b0:u8 = buffer.load(input,at0)
+  u0:u32 = int.cast(b0) {"mode":"wrap"}
+  p0:u32 = int.shl.checked(u0,s0)
+  i1:usize = const() {"value":1}
+  s1:u32 = const() {"value":8}
+  at1:usize = int.add.wrap(offset,i1)
+  b1:u8 = buffer.load(input,at1)
+  u1:u32 = int.cast(b1) {"mode":"wrap"}
+  p1:u32 = int.shl.checked(u1,s1)
+  i2:usize = const() {"value":2}
+  s2:u32 = const() {"value":16}
+  at2:usize = int.add.wrap(offset,i2)
+  b2:u8 = buffer.load(input,at2)
+  u2:u32 = int.cast(b2) {"mode":"wrap"}
+  p2:u32 = int.shl.checked(u2,s2)
+  i3:usize = const() {"value":3}
+  s3:u32 = const() {"value":24}
+  at3:usize = int.add.wrap(offset,i3)
+  b3:u8 = buffer.load(input,at3)
+  u3:u32 = int.cast(b3) {"mode":"wrap"}
+  p3:u32 = int.shl.checked(u3,s3)
+  lo:u32 = bit.or(p0,p1)
+  hi:u32 = bit.or(p2,p3)
+  word:u32 = bit.or(lo,hi)
+  ret(word)
+end
+fn store32(output:mutbuf,offset:usize,word:u32) -> () effects(write,trap) entry(start)
+block start(output:mutbuf,offset:usize,word:u32)
+  i0:usize = const() {"value":0}
+  s0:u32 = const() {"value":0}
+  word0:u32 = int.shr.checked(word,s0)
+  b0:u8 = int.cast(word0) {"mode":"wrap"}
+  at0:usize = int.add.wrap(offset,i0)
+  _ = buffer.store(output,at0,b0)
+  i1:usize = const() {"value":1}
+  s1:u32 = const() {"value":8}
+  word1:u32 = int.shr.checked(word,s1)
+  b1:u8 = int.cast(word1) {"mode":"wrap"}
+  at1:usize = int.add.wrap(offset,i1)
+  _ = buffer.store(output,at1,b1)
+  i2:usize = const() {"value":2}
+  s2:u32 = const() {"value":16}
+  word2:u32 = int.shr.checked(word,s2)
+  b2:u8 = int.cast(word2) {"mode":"wrap"}
+  at2:usize = int.add.wrap(offset,i2)
+  _ = buffer.store(output,at2,b2)
+  i3:usize = const() {"value":3}
+  s3:u32 = const() {"value":24}
+  word3:u32 = int.shr.checked(word,s3)
+  b3:u8 = int.cast(word3) {"mode":"wrap"}
+  at3:usize = int.add.wrap(offset,i3)
+  _ = buffer.store(output,at3,b3)
+  ret()
+end

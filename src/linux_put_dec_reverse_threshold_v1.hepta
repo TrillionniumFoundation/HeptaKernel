@@ -1,0 +1,103 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_put_dec_reverse_values_v1)
+fn native_linux_put_dec_reverse_values_v1(output:mutbuf,value:u64,mode:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64,mode:u64)
+  max:u64 = const() {"value":99999999}
+  two:u64 = const() {"value":2}
+  four_max:u64 = const() {"value":9999}
+  mode_ok:bool = compare.le(mode,two)
+  value_ok:bool = compare.le(value,max)
+  is_four:bool = compare.eq(mode,two)
+  small_ok:bool = compare.le(value,four_max)
+  not_four:bool = compare.ne(mode,two)
+  four_ok:bool = bool.or(small_ok,not_four)
+  first_ok:bool = bool.and(mode_ok,value_ok)
+  valid:bool = bool.and(first_ok,four_ok)
+  branch valid lengths(output,value,mode,is_four) invalid()
+block lengths(l_output:mutbuf,l_value:u64,l_mode:u64,l_four:bool)
+  l_zero:u64 = const() {"value":0}
+  l_one:u64 = const() {"value":1}
+  l_four_count:u64 = const() {"value":4}
+  l_eight:u64 = const() {"value":8}
+  l_full:u64 = select(l_four,l_four_count,l_eight)
+  l_trunc:bool = compare.eq(l_mode,l_zero)
+  branch l_trunc magnitude(l_output,l_value) check(l_output,l_value,l_full,l_full)
+block magnitude(o_magnitude:mutbuf,v_magnitude:u64)
+  t_magnitude:u64 = const() {"value":10000}
+  c_magnitude:bool = compare.lt(v_magnitude,t_magnitude)
+  branch c_magnitude low(o_magnitude,v_magnitude) high(o_magnitude,v_magnitude)
+block low(o_low:mutbuf,v_low:u64)
+  t_low:u64 = const() {"value":100}
+  c_low:bool = compare.lt(v_low,t_low)
+  branch c_low small(o_low,v_low) mid(o_low,v_low)
+block high(o_high:mutbuf,v_high:u64)
+  t_high:u64 = const() {"value":1000000}
+  c_high:bool = compare.lt(v_high,t_high)
+  branch c_high large(o_high,v_high) largest(o_high,v_high)
+block small(o_small:mutbuf,v_small:u64)
+  t_small:u64 = const() {"value":10}
+  a_small:u64 = const() {"value":1}
+  b_small:u64 = const() {"value":2}
+  c_small:bool = compare.lt(v_small,t_small)
+  n_small:u64 = select(c_small,a_small,b_small)
+  jump round(o_small,v_small,n_small)
+block mid(o_mid:mutbuf,v_mid:u64)
+  t_mid:u64 = const() {"value":1000}
+  a_mid:u64 = const() {"value":3}
+  b_mid:u64 = const() {"value":4}
+  c_mid:bool = compare.lt(v_mid,t_mid)
+  n_mid:u64 = select(c_mid,a_mid,b_mid)
+  jump round(o_mid,v_mid,n_mid)
+block large(o_large:mutbuf,v_large:u64)
+  t_large:u64 = const() {"value":100000}
+  a_large:u64 = const() {"value":5}
+  b_large:u64 = const() {"value":6}
+  c_large:bool = compare.lt(v_large,t_large)
+  n_large:u64 = select(c_large,a_large,b_large)
+  jump round(o_large,v_large,n_large)
+block largest(o_largest:mutbuf,v_largest:u64)
+  t_largest:u64 = const() {"value":10000000}
+  a_largest:u64 = const() {"value":7}
+  b_largest:u64 = const() {"value":8}
+  c_largest:bool = compare.lt(v_largest,t_largest)
+  n_largest:u64 = select(c_largest,a_largest,b_largest)
+  jump round(o_largest,v_largest,n_largest)
+block round(r_output:mutbuf,r_value:u64,r_logical:u64)
+  r_one:u64 = const() {"value":1}
+  r_odd:u64 = bit.and(r_logical,r_one)
+  r_physical:u64 = int.add.wrap(r_logical,r_odd)
+  jump check(r_output,r_value,r_logical,r_physical)
+block check(v_output:mutbuf,v_value:u64,v_logical:u64,v_physical:u64)
+  v_raw:usize = buffer.len(v_output)
+  v_len:u64 = int.cast(v_raw) {"mode":"wrap"}
+  v_max:u64 = const() {"value":32}
+  v_zero:u64 = const() {"value":0}
+  v_fit:bool = compare.le(v_physical,v_len)
+  v_bound:bool = compare.le(v_len,v_max)
+  v_ok:bool = bool.and(v_fit,v_bound)
+  branch v_ok write(v_output,v_value,v_logical,v_physical,v_zero) invalid()
+block write(w_output:mutbuf,w_value:u64,w_logical:u64,w_physical:u64,w_i:u64)
+  w_more:bool = compare.lt(w_i,w_physical)
+  branch w_more digit(w_output,w_value,w_logical,w_physical,w_i) done(w_logical)
+block digit(d_output:mutbuf,d_value:u64,d_logical:u64,d_physical:u64,d_i:u64)
+  d_magic:u64 = const() {"value":3435973837}
+  d_shift:u64 = const() {"value":35}
+  d_ten:u64 = const() {"value":10}
+  d_ascii:u64 = const() {"value":48}
+  d_one:u64 = const() {"value":1}
+  d_product:u64 = int.mul.wrap(d_value,d_magic)
+  d_quotient:u64 = int.shr.checked(d_product,d_shift)
+  d_times10:u64 = int.mul.wrap(d_quotient,d_ten)
+  d_rem:u64 = int.sub.wrap(d_value,d_times10)
+  d_byte:u64 = int.add.wrap(d_rem,d_ascii)
+  d_value_byte:u8 = int.cast(d_byte) {"mode":"wrap"}
+  d_addr:usize = int.cast(d_i) {"mode":"wrap"}
+  _ = buffer.store(d_output,d_addr,d_value_byte)
+  d_next:u64 = int.add.wrap(d_i,d_one)
+  jump write(d_output,d_quotient,d_logical,d_physical,d_next)
+block done(result:u64)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

@@ -1,0 +1,3 @@
+# Ordinary ISO8859-5, ISO8859-9 and ISO8859-13 fixed maps
+
+Three additional exact pinned stateless byte profiles, six fixed supplied exports each, original reverse pages 3/2/3. Every Unicode16 input and all byte-pair cases are compared to pinned original C: 135,946 valid / 407,838 C comparisons per profile, total 407,838 valid / 1,223,514 original C. Exact tree-source, table, native ELF and receipt locks; real typed shared LE16 and compiled wrong packed-table controls. All original nonzero forward bytes roundtrip in each profile. No registry, module initialization/loading, filesystem or production replacement. Full Linux HOLD.

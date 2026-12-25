@@ -1,0 +1,97 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_str_has_prefix_v1,native_linux_strstarts_v1)
+fn native_linux_str_has_prefix_v1(text:readbuf,prefix:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(text:readbuf,prefix:readbuf)
+  is_bool:bool = const() {"value":false}
+  result:u64 = call(text,prefix,is_bool) {"function":"core"}
+  ret(result)
+end
+fn native_linux_strstarts_v1(text:readbuf,prefix:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(text:readbuf,prefix:readbuf)
+  is_bool:bool = const() {"value":true}
+  result:u64 = call(text,prefix,is_bool) {"function":"core"}
+  ret(result)
+end
+fn core(text:readbuf,prefix:readbuf,is_bool:bool) -> (u64) effects(read,trap) entry(start)
+block start(text:readbuf,prefix:readbuf,is_bool:bool)
+  tl:usize = buffer.len(text)
+  pl:usize = buffer.len(prefix)
+  cap:usize = const() {"value":65536}
+  zero:usize = const() {"value":0}
+  a:bool = compare.le(tl,cap)
+  b:bool = compare.le(pl,cap)
+  ok:bool = bool.and(a,b)
+  branch ok lens(text,prefix,is_bool,tl,pl,zero) invalid()
+block lens(lt:readbuf,lp:readbuf,lb:bool,ltn:usize,lpn:usize,li:usize)
+  left_l:usize = int.sub.wrap(lpn,li)
+  four_l:usize = const() {"value":4}
+  fast_l:bool = compare.ge(left_l,four_l)
+  branch fast_l lane0(lt,lp,lb,ltn,lpn,li) tail(lt,lp,lb,ltn,lpn,li)
+block tail(tt:readbuf,tp:readbuf,tb:bool,ttn:usize,tpn:usize,ti:usize)
+  ok_t:bool = compare.lt(ti,tpn)
+  branch ok_t inspect(tt,tp,tb,ttn,tpn,ti) invalid()
+block lane0(t0:readbuf,p0:readbuf,b0:bool,tn0:usize,pn0:usize,i0:usize)
+  ch0:u8 = buffer.load(p0,i0)
+  z0:u8 = const() {"value":0}
+  stop0:bool = compare.eq(ch0,z0)
+  one0:usize = const() {"value":1}
+  next0:usize = int.add.wrap(i0,one0)
+  zero0:usize = const() {"value":0}
+  branch stop0 scan(t0,p0,b0,tn0,i0,zero0) lane1(t0,p0,b0,tn0,pn0,next0)
+block lane1(t1:readbuf,p1:readbuf,b1:bool,tn1:usize,pn1:usize,i1:usize)
+  ch1:u8 = buffer.load(p1,i1)
+  z1:u8 = const() {"value":0}
+  stop1:bool = compare.eq(ch1,z1)
+  one1:usize = const() {"value":1}
+  next1:usize = int.add.wrap(i1,one1)
+  zero1:usize = const() {"value":0}
+  branch stop1 scan(t1,p1,b1,tn1,i1,zero1) lane2(t1,p1,b1,tn1,pn1,next1)
+block lane2(t2:readbuf,p2:readbuf,b2:bool,tn2:usize,pn2:usize,i2:usize)
+  ch2:u8 = buffer.load(p2,i2)
+  z2:u8 = const() {"value":0}
+  stop2:bool = compare.eq(ch2,z2)
+  one2:usize = const() {"value":1}
+  next2:usize = int.add.wrap(i2,one2)
+  zero2:usize = const() {"value":0}
+  branch stop2 scan(t2,p2,b2,tn2,i2,zero2) lane3(t2,p2,b2,tn2,pn2,next2)
+block lane3(t3:readbuf,p3:readbuf,b3:bool,tn3:usize,pn3:usize,i3:usize)
+  ch3:u8 = buffer.load(p3,i3)
+  z3:u8 = const() {"value":0}
+  stop3:bool = compare.eq(ch3,z3)
+  one3:usize = const() {"value":1}
+  next3:usize = int.add.wrap(i3,one3)
+  zero3:usize = const() {"value":0}
+  branch stop3 scan(t3,p3,b3,tn3,i3,zero3) lens(t3,p3,b3,tn3,pn3,next3)
+block inspect(it:readbuf,ip:readbuf,ib:bool,itn:usize,ipn:usize,ii:usize)
+  ch:u8 = buffer.load(ip,ii)
+  zero_i:u8 = const() {"value":0}
+  one_i:usize = const() {"value":1}
+  nul:bool = compare.eq(ch,zero_i)
+  next:usize = int.add.wrap(ii,one_i)
+  start_cmp:usize = const() {"value":0}
+  branch nul scan(it,ip,ib,itn,ii,start_cmp) lens(it,ip,ib,itn,ipn,next)
+block scan(st:readbuf,sp:readbuf,sb:bool,stn:usize,slen:usize,si:usize)
+  more:bool = compare.lt(si,slen)
+  branch more text_fit(st,sp,sb,stn,slen,si) matched(sb,slen)
+block text_fit(ft:readbuf,fp:readbuf,fb:bool,ftn:usize,flen:usize,fi:usize)
+  ok_f:bool = compare.lt(fi,ftn)
+  branch ok_f compare(ft,fp,fb,ftn,flen,fi) invalid()
+block compare(ct:readbuf,cp:readbuf,cb:bool,ctn:usize,clen:usize,ci:usize)
+  a_c:u8 = buffer.load(ct,ci)
+  b_c:u8 = buffer.load(cp,ci)
+  equal:bool = compare.eq(a_c,b_c)
+  one_c:usize = const() {"value":1}
+  next_c:usize = int.add.wrap(ci,one_c)
+  branch equal scan(ct,cp,cb,ctn,clen,next_c) absent()
+block matched(rb:bool,rn:usize)
+  one:u64 = const() {"value":1}
+  len:u64 = int.cast(rn) {"mode":"wrap"}
+  result:u64 = select(rb,one,len)
+  ret(result)
+block absent()
+  z:u64 = const() {"value":0}
+  ret(z)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

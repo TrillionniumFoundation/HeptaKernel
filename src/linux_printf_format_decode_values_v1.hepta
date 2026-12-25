@@ -1,0 +1,479 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_printf_format_decode_values_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_printf_spec_flag_v1(u64) -> (u64) effects()
+import native_linux_printf_set_field_width_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_printf_set_precision_v1(u64,u64) -> (u64) effects(trap)
+import native_linux_printf_skip_atoi_values_v1(readbuf) -> (u64) effects(read,trap)
+import native_linux_isdigit_v1(u64) -> (u64) effects()
+import native_linux_put_unaligned_le64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_printf_format_decode_values_v1(output:mutbuf,input:readbuf,token:u64,spec:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,token:u64,spec:u64)
+  sh_token:u64 = const() {"value":32}
+  low_token:u64 = const() {"value":4294967295}
+  state_size:u64 = int.shr.checked(token,sh_token)
+  offset:u64 = bit.and(token,low_token)
+  out0:usize = buffer.len(output)
+  in0:usize = buffer.len(input)
+  outs:u64 = int.cast(out0) {"mode":"wrap"}
+  ins:u64 = int.cast(in0) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  need:u64 = const() {"value":16}
+  maxss:u64 = const() {"value":65535}
+  out_enough:bool = compare.ge(outs,need)
+  out_bounded:bool = compare.le(outs,cap)
+  in_bounded:bool = compare.le(ins,cap)
+  ss_bounded:bool = compare.le(state_size,maxss)
+  a:bool = bool.and(out_enough,out_bounded)
+  b:bool = bool.and(in_bounded,ss_bounded)
+  ok:bool = bool.and(a,b)
+  branch ok preflight(output,input,offset,state_size,spec) invalid()
+block preflight(po:mutbuf,pi:readbuf,px:u64,pss:u64,ps:u64)
+  length:u64 = call(pi) {"function":"native_linux_strlen_v1"}
+  bad:u64 = const() {"value":9223372036854775808}
+  valid:bool = compare.ne(length,bad)
+  inside:bool = compare.le(px,length)
+  okp:bool = bool.and(valid,inside)
+  branch okp route(po,pi,px,length,pss,ps) invalid()
+block route(ro:mutbuf,ri:readbuf,rx:u64,rl:u64,rss:u64,rs:u64)
+  mask:u64 = const() {"value":255}
+  shift:u64 = const() {"value":8}
+  state:u64 = bit.and(rss,mask)
+  size:u64 = int.shr.checked(rss,shift)
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  width:bool = compare.eq(state,two)
+  prec:bool = compare.eq(state,three)
+  resume:bool = bool.or(width,prec)
+  isptr:bool = compare.eq(state,six)
+  allowed:bool = compare.le(state,seven)
+  np:bool = bool.not(isptr)
+  ordinary:bool = bool.and(allowed,np)
+  branch ordinary choose(ro,ri,rx,rl,size,rs,resume,width) invalid()
+block choose(co:mutbuf,ci:readbuf,cx:u64,cl:u64,cz:u64,cs:u64,cr:bool,cw:bool)
+  branch cr continue_state(co,ci,cx,cl,cz,cs,cw) normal(co,ci,cx,cl,cz,cs)
+block continue_state(so:mutbuf,si:readbuf,sx:u64,sl:u64,sz:u64,ss:u64,sw:bool)
+  branch sw resume_width(so,si,sx,sl,sz,ss) resume_precision(so,si,sx,ss)
+block resume_width(wo:mutbuf,wi:readbuf,wx:u64,wl:u64,wz:u64,ws:u64)
+  sh:u64 = const() {"value":32}
+  raw:u64 = int.shr.checked(ws,sh)
+  sign:u64 = const() {"value":2147483648}
+  max:u64 = const() {"value":8388607}
+  min:u64 = const() {"value":4286578689}
+  neg:bool = compare.ge(raw,sign)
+  posok:bool = compare.le(raw,max)
+  negok:bool = compare.ge(raw,min)
+  allowed_w:bool = select(neg,negok,posok)
+  branch allowed_w width_resume_value(wo,wi,wx,wl,wz,ws,raw,neg) invalid()
+block width_resume_value(vo:mutbuf,vi:readbuf,vx:u64,vl:u64,vz:u64,vs:u64,vr:u64,vn:bool)
+  zero_v:u64 = const() {"value":0}
+  mask_v:u64 = const() {"value":4294967295}
+  left_v:u64 = const() {"value":2}
+  abs64:u64 = int.sub.wrap(zero_v,vr)
+  abs32:u64 = bit.and(abs64,mask_v)
+  actual:u64 = select(vn,abs32,vr)
+  leftspec:u64 = bit.or(vs,left_v)
+  prepared:u64 = select(vn,leftspec,vs)
+  spec_v:u64 = call(prepared,actual) {"function":"native_linux_printf_set_field_width_v1"}
+  jump precision(vo,vi,vx,vl,vz,spec_v)
+block resume_precision(qo:mutbuf,qi:readbuf,qx:u64,qs:u64)
+  shift_q:u64 = const() {"value":16}
+  mask_q:u64 = const() {"value":65535}
+  sign_q:u64 = const() {"value":32768}
+  zero_q:u64 = const() {"value":0}
+  bits_q:u64 = int.shr.checked(qs,shift_q)
+  raw_q:u64 = bit.and(bits_q,mask_q)
+  neg_q:bool = compare.ge(raw_q,sign_q)
+  value_q:u64 = select(neg_q,zero_q,raw_q)
+  spec_q:u64 = call(qs,value_q) {"function":"native_linux_printf_set_precision_v1"}
+  jump qualifier(qo,qi,qx,spec_q)
+block normal(no:mutbuf,ni:readbuf,nx:u64,nl:u64,nz:u64,ns:u64)
+  percent:u64 = const() {"value":37}
+  v:u64 = call(ni,nx) {"function":"at_byte"}
+  starts:bool = compare.eq(v,percent)
+  branch starts flags_prepare(no,ni,nx,nl,nz,ns) literal(no,ni,nx,nl,nz,ns)
+block literal(lo:mutbuf,li:readbuf,lx:u64,ll:u64,lz:u64,ls:u64)
+  ch:u64 = call(li,lx) {"function":"at_byte"}
+  nul_byte:u64 = const() {"value":0}
+  percent_l:u64 = const() {"value":37}
+  nul:bool = compare.eq(ch,nul_byte)
+  percent_hit:bool = compare.eq(ch,percent_l)
+  stop:bool = bool.or(nul,percent_hit)
+  branch stop emit_literal(lo,lx,lz,ls) literal_next(lo,li,lx,ll,lz,ls)
+block literal_next(lno:mutbuf,lni:readbuf,lnx:u64,lnl:u64,lnz:u64,lns:u64)
+  one_l:u64 = const() {"value":1}
+  next_l:u64 = int.add.wrap(lnx,one_l)
+  jump literal(lno,lni,next_l,lnl,lnz,lns)
+block emit_literal(elo:mutbuf,elx:u64,elz:u64,els:u64)
+  none:u64 = const() {"value":0}
+  r_l:u64 = call(elo,elx,none,elz,els) {"function":"emit"}
+  ret(r_l)
+block flags_prepare(p0_flags_prepare_0:mutbuf,p0_flags_prepare_1:readbuf,p0_flags_prepare_2:u64,p0_flags_prepare_3:u64,p0_flags_prepare_4:u64,p0_flags_prepare_5:u64)
+  rr_flags_prepare:u64 = call(p0_flags_prepare_0,p0_flags_prepare_1,p0_flags_prepare_2,p0_flags_prepare_3,p0_flags_prepare_4,p0_flags_prepare_5) {"function":"decode_field_width"}
+  ret(rr_flags_prepare)
+block precision(p0_precision_0:mutbuf,p0_precision_1:readbuf,p0_precision_2:u64,p0_precision_3:u64,p0_precision_4:u64,p0_precision_5:u64)
+  rr_precision:u64 = call(p0_precision_0,p0_precision_1,p0_precision_2,p0_precision_3,p0_precision_4,p0_precision_5) {"function":"decode_field_precision"}
+  ret(rr_precision)
+block qualifier(p0_qualifier_0:mutbuf,p0_qualifier_1:readbuf,p0_qualifier_2:u64,p0_qualifier_3:u64)
+  rr_qualifier:u64 = call(p0_qualifier_0,p0_qualifier_1,p0_qualifier_2,p0_qualifier_3) {"function":"decode_field_type"}
+  ret(rr_qualifier)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
+fn decode_field_width(fpo:mutbuf,fpi:readbuf,fpx:u64,fpl:u64,fpz:u64,fps:u64) -> (u64) effects(read,write,trap) entry(flags_prepare)
+block flags_prepare(fpo:mutbuf,fpi:readbuf,fpx:u64,fpl:u64,fpz:u64,fps:u64)
+  one_fp:u64 = const() {"value":1}
+  clear_flags:u64 = const() {"value":18446744073709551360}
+  next_fp:u64 = int.add.wrap(fpx,one_fp)
+  spec_fp:u64 = bit.and(fps,clear_flags)
+  jump flags(fpo,fpi,next_fp,fpl,fpz,spec_fp)
+block flags(fo:mutbuf,fi:readbuf,fx:u64,fl:u64,fz:u64,fs:u64)
+  ch_f:u64 = call(fi,fx) {"function":"at_byte"}
+  flag:u64 = call(ch_f) {"function":"native_linux_printf_spec_flag_v1"}
+  zero_f:u64 = const() {"value":0}
+  more_f:bool = compare.ne(flag,zero_f)
+  spec_f:u64 = bit.or(fs,flag)
+  branch more_f flags_next(fo,fi,fx,fl,fz,spec_f) width(fo,fi,fx,fl,fz,spec_f)
+block flags_next(fno:mutbuf,fni:readbuf,fnx:u64,fnl:u64,fnz:u64,fns:u64)
+  one_fn:u64 = const() {"value":1}
+  next_fn:u64 = int.add.wrap(fnx,one_fn)
+  jump flags(fno,fni,next_fn,fnl,fnz,fns)
+block width(avo:mutbuf,avi:readbuf,avx:u64,avl:u64,avz:u64,avs:u64)
+  lower_mask:u64 = const() {"value":4294967295}
+  default_w:u64 = const() {"value":18446744069414584320}
+  preserved:u64 = bit.and(avs,lower_mask)
+  spec_w:u64 = bit.or(preserved,default_w)
+  ch_w:u64 = call(avi,avx) {"function":"at_byte"}
+  digit_w:u64 = call(ch_w) {"function":"native_linux_isdigit_v1"}
+  one_w:u64 = const() {"value":1}
+  star_w:u64 = const() {"value":42}
+  is_digit_w:bool = compare.eq(digit_w,one_w)
+  starw:bool = compare.eq(ch_w,star_w)
+  branch is_digit_w width_digits(avo,avi,avx,avl,avz,spec_w) width_star_check(avo,avi,avx,avl,avz,spec_w,starw)
+block width_star_check(wso:mutbuf,wsi:readbuf,wsx:u64,wsl:u64,wsz:u64,wss:u64,wst:bool)
+  branch wst width_star(wso,wsi,wsx,wsz,wss) precision(wso,wsi,wsx,wsl,wsz,wss)
+block width_star(sto:mutbuf,sti:readbuf,stx:u64,stz:u64,sts:u64)
+  one_st:u64 = const() {"value":1}
+  next_st:u64 = int.add.wrap(stx,one_st)
+  true_st:bool = const() {"value":true}
+  tail_st:bool = call(sti,next_st,true_st) {"function":"supported_suffix"}
+  branch tail_st emit_width_star(sto,next_st,stz,sts) invalid()
+block emit_width_star(ewo:mutbuf,ewx:u64,ewz:u64,ews:u64)
+  two_ew:u64 = const() {"value":2}
+  rc_st:u64 = call(ewo,ewx,two_ew,ewz,ews) {"function":"emit"}
+  ret(rc_st)
+block width_digits(wdo:mutbuf,wdi:readbuf,wdx:u64,wdl:u64,wdz:u64,wds:u64)
+  token_w:u64 = call(wdi,wdx,wdl) {"function":"digits_at"}
+  bad_w:u64 = const() {"value":9223372036854775808}
+  fail_w:bool = compare.eq(token_w,bad_w)
+  branch fail_w invalid() width_value(wdo,wdi,wdl,wdz,wds,token_w)
+block width_value(wvo:mutbuf,wvi:readbuf,wvl:u64,wvz:u64,wvs:u64,wvt:u64)
+  shift_wv:u64 = const() {"value":32}
+  mask_wv:u64 = const() {"value":4294967295}
+  val_wv:u64 = bit.and(wvt,mask_wv)
+  idx_wv:u64 = int.shr.checked(wvt,shift_wv)
+  spec_wv:u64 = call(wvs,val_wv) {"function":"native_linux_printf_set_field_width_v1"}
+  jump precision(wvo,wvi,idx_wv,wvl,wvz,spec_wv)
+block precision(p1_precision_0:mutbuf,p1_precision_1:readbuf,p1_precision_2:u64,p1_precision_3:u64,p1_precision_4:u64,p1_precision_5:u64)
+  rr_precision:u64 = call(p1_precision_0,p1_precision_1,p1_precision_2,p1_precision_3,p1_precision_4,p1_precision_5) {"function":"decode_field_precision"}
+  ret(rr_precision)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
+fn decode_field_precision(pno:mutbuf,pni:readbuf,pnx:u64,pnl:u64,pnz:u64,pns:u64) -> (u64) effects(read,write,trap) entry(precision)
+block precision(pno:mutbuf,pni:readbuf,pnx:u64,pnl:u64,pnz:u64,pns:u64)
+  mask_pn:u64 = const() {"value":18446744069414649855}
+  def_pn:u64 = const() {"value":4294901760}
+  rest_pn:u64 = bit.and(pns,mask_pn)
+  spec_pn:u64 = bit.or(rest_pn,def_pn)
+  ch_pn:u64 = call(pni,pnx) {"function":"at_byte"}
+  dot:u64 = const() {"value":46}
+  hasdot:bool = compare.eq(ch_pn,dot)
+  branch hasdot after_dot(pno,pni,pnx,pnl,pnz,spec_pn) qualifier(pno,pni,pnx,spec_pn)
+block after_dot(ado:mutbuf,adi:readbuf,adx:u64,adl:u64,adz:u64,ads:u64)
+  one_ad:u64 = const() {"value":1}
+  idx_ad:u64 = int.add.wrap(adx,one_ad)
+  ch_ad:u64 = call(adi,idx_ad) {"function":"at_byte"}
+  dig_ad:u64 = call(ch_ad) {"function":"native_linux_isdigit_v1"}
+  isdig_ad:bool = compare.eq(dig_ad,one_ad)
+  star_ad:u64 = const() {"value":42}
+  isstar_ad:bool = compare.eq(ch_ad,star_ad)
+  branch isdig_ad precision_digits(ado,adi,idx_ad,adl,ads) precision_star_check(ado,adi,idx_ad,adz,ads,isstar_ad)
+block precision_star_check(pso:mutbuf,psi:readbuf,psx:u64,psz:u64,pss2:u64,pst:bool)
+  branch pst precision_star(pso,psi,psx,psz,pss2) qualifier(pso,psi,psx,pss2)
+block precision_star(pto:mutbuf,pti:readbuf,ptx:u64,ptz:u64,pts:u64)
+  one_pt:u64 = const() {"value":1}
+  next_pt:u64 = int.add.wrap(ptx,one_pt)
+  false_pt:bool = const() {"value":false}
+  tail_pt:bool = call(pti,next_pt,false_pt) {"function":"supported_suffix"}
+  branch tail_pt emit_precision_star(pto,next_pt,ptz,pts) invalid()
+block emit_precision_star(epo:mutbuf,epx:u64,epz:u64,eps:u64)
+  three_ep:u64 = const() {"value":3}
+  rc_pt:u64 = call(epo,epx,three_ep,epz,eps) {"function":"emit"}
+  ret(rc_pt)
+block precision_digits(pdo:mutbuf,pdi:readbuf,pdx:u64,pdl:u64,pds:u64)
+  tok_pd:u64 = call(pdi,pdx,pdl) {"function":"digits_at"}
+  bad_pd:u64 = const() {"value":9223372036854775808}
+  fail_pd:bool = compare.eq(tok_pd,bad_pd)
+  branch fail_pd invalid() precision_value(pdo,pdi,pds,tok_pd)
+block precision_value(pvo:mutbuf,pvi:readbuf,pvs:u64,pvt:u64)
+  shift_pv:u64 = const() {"value":32}
+  mask_pv:u64 = const() {"value":4294967295}
+  val_pv:u64 = bit.and(pvt,mask_pv)
+  idx_pv:u64 = int.shr.checked(pvt,shift_pv)
+  spec_pv:u64 = call(pvs,val_pv) {"function":"native_linux_printf_set_precision_v1"}
+  jump qualifier(pvo,pvi,idx_pv,spec_pv)
+block qualifier(p2_qualifier_0:mutbuf,p2_qualifier_1:readbuf,p2_qualifier_2:u64,p2_qualifier_3:u64)
+  rr_qualifier:u64 = call(p2_qualifier_0,p2_qualifier_1,p2_qualifier_2,p2_qualifier_3) {"function":"decode_field_type"}
+  ret(rr_qualifier)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
+fn decode_field_type(qlo:mutbuf,qli:readbuf,qlx:u64,qls:u64) -> (u64) effects(read,write,trap) entry(qualifier)
+block qualifier(qlo:mutbuf,qli:readbuf,qlx:u64,qls:u64)
+  cql:u64 = call(qli,qlx) {"function":"at_byte"}
+  h:u64 = const() {"value":104}
+  H:u64 = const() {"value":72}
+  l:u64 = const() {"value":108}
+  L:u64 = const() {"value":76}
+  z:u64 = const() {"value":122}
+  t:u64 = const() {"value":116}
+  qh:bool = compare.eq(cql,h)
+  qH:bool = compare.eq(cql,H)
+  is_l:bool = compare.eq(cql,l)
+  qL:bool = compare.eq(cql,L)
+  qz:bool = compare.eq(cql,z)
+  qt:bool = compare.eq(cql,t)
+  aql:bool = bool.or(qh,qH)
+  bql:bool = bool.or(is_l,qL)
+  cql2:bool = bool.or(qz,qt)
+  dql:bool = bool.or(aql,bql)
+  length_token:bool = bool.or(dql,cql2)
+  one_ql:u64 = const() {"value":1}
+  two_ql:u64 = const() {"value":2}
+  four_ql:u64 = const() {"value":4}
+  eight_ql:u64 = const() {"value":8}
+  shsize:u64 = select(qh,two_ql,eight_ql)
+  size_ql:u64 = select(qH,one_ql,shsize)
+  doubled:bool = bool.or(qh,is_l)
+  branch length_token qualifier_next(qlo,qli,qlx,qls,cql,size_ql,doubled) type(qlo,qli,qlx,qls,four_ql)
+block qualifier_next(qno:mutbuf,qni:readbuf,qnx:u64,qns:u64,qnc:u64,qnz:u64,qnd:bool)
+  one_qn:u64 = const() {"value":1}
+  next_qn:u64 = int.add.wrap(qnx,one_qn)
+  cqn:u64 = call(qni,next_qn) {"function":"at_byte"}
+  repeat_qn:bool = compare.eq(qnc,cqn)
+  twice:bool = bool.and(qnd,repeat_qn)
+  hqn:u64 = const() {"value":104}
+  ish_qn:bool = compare.eq(qnc,hqn)
+  eight_qn:u64 = const() {"value":8}
+  double_size:u64 = select(ish_qn,one_qn,eight_qn)
+  size_qn:u64 = select(twice,double_size,qnz)
+  after_qn:u64 = int.add.wrap(next_qn,one_qn)
+  idx_qn:u64 = select(twice,after_qn,next_qn)
+  jump type(qno,qni,idx_qn,qns,size_qn)
+block type(tyo:mutbuf,tyi:readbuf,tyx:u64,tys:u64,tyz:u64)
+  byte_ty:u64 = call(tyi,tyx) {"function":"at_byte"}
+  cc:u64 = const() {"value":99}
+  schar:u64 = const() {"value":115}
+  percent_ty:u64 = const() {"value":37}
+  dd:u64 = const() {"value":100}
+  ii:u64 = const() {"value":105}
+  uu:u64 = const() {"value":117}
+  oo:u64 = const() {"value":111}
+  xx:u64 = const() {"value":120}
+  XX:u64 = const() {"value":88}
+  is_c:bool = compare.eq(byte_ty,cc)
+  is_s:bool = compare.eq(byte_ty,schar)
+  is_percent:bool = compare.eq(byte_ty,percent_ty)
+  is_d:bool = compare.eq(byte_ty,dd)
+  is_i:bool = compare.eq(byte_ty,ii)
+  is_u:bool = compare.eq(byte_ty,uu)
+  is_o:bool = compare.eq(byte_ty,oo)
+  is_x:bool = compare.eq(byte_ty,xx)
+  is_X:bool = compare.eq(byte_ty,XX)
+  sign_ty:bool = bool.or(is_d,is_i)
+  hx_ty:bool = bool.or(is_x,is_X)
+  n0:bool = bool.or(sign_ty,is_u)
+  n1:bool = bool.or(is_o,hx_ty)
+  numeric:bool = bool.or(n0,n1)
+  t0:bool = bool.or(is_c,is_s)
+  t1:bool = bool.or(t0,is_percent)
+  supported:bool = bool.or(t1,numeric)
+  branch supported finish_type(tyo,tyx,tys,tyz,is_c,is_s,is_percent,is_o,hx_ty,is_x,sign_ty) invalid()
+block finish_type(fto:mutbuf,ftx:u64,fts:u64,ftz:u64,fc:bool,fs2:bool,fp:bool,fo2:bool,fh:bool,fx2:bool,fsg:bool)
+  one_ft:u64 = const() {"value":1}
+  four_ft:u64 = const() {"value":4}
+  five_ft:u64 = const() {"value":5}
+  seven_ft:u64 = const() {"value":7}
+  eight_ft:u64 = const() {"value":8}
+  ten_ft:u64 = const() {"value":10}
+  sixteen:u64 = const() {"value":16}
+  thirtytwo:u64 = const() {"value":32}
+  zero_ft:u64 = const() {"value":0}
+  nbase:u64 = select(fh,sixteen,ten_ft)
+  base_ft:u64 = select(fo2,eight_ft,nbase)
+  st0:u64 = select(fc,four_ft,one_ft)
+  st1:u64 = select(fs2,five_ft,st0)
+  state_ft:u64 = select(fp,seven_ft,st1)
+  signflag:u64 = select(fsg,one_ft,zero_ft)
+  smallflag:u64 = select(fx2,thirtytwo,zero_ft)
+  flag_ft:u64 = bit.or(signflag,smallflag)
+  base_shift:u64 = int.shl.checked(base_ft,eight_ft)
+  base_mask:u64 = const() {"value":18446744073709486335}
+  base_clear:u64 = bit.and(fts,base_mask)
+  spec0:u64 = bit.or(base_clear,base_shift)
+  spec_ft:u64 = bit.or(spec0,flag_ft)
+  next_ft:u64 = int.add.wrap(ftx,one_ft)
+  rc_ft:u64 = call(fto,next_ft,state_ft,ftz,spec_ft) {"function":"emit"}
+  ret(rc_ft)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end
+fn at_byte(input:readbuf,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,index:u64)
+  addr:usize = int.cast(index) {"mode":"wrap"}
+  raw:u8 = buffer.load(input,addr)
+  value:u64 = int.cast(raw) {"mode":"wrap"}
+  ret(value)
+end
+fn digits_at(input:readbuf,index:u64,limit:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,index:u64,limit:u64)
+  one:u64 = const() {"value":1}
+  full:u64 = int.add.wrap(limit,one)
+  remaining:u64 = int.sub.wrap(full,index)
+  start0:usize = int.cast(index) {"mode":"wrap"}
+  len:usize = int.cast(remaining) {"mode":"wrap"}
+  view:readbuf = borrow.read_range(input,start0,len)
+  tok:u64 = call(view) {"function":"native_linux_printf_skip_atoi_values_v1"}
+  _ = loan.end(view)
+  bad:u64 = const() {"value":9223372036854775808}
+  refused:bool = compare.eq(tok,bad)
+  branch refused invalid() absolute(index,tok)
+block absolute(ai:u64,at:u64)
+  sh:u64 = const() {"value":32}
+  mask:u64 = const() {"value":4294967295}
+  delta:u64 = int.shr.checked(at,sh)
+  offset:u64 = int.add.wrap(ai,delta)
+  high:u64 = int.shl.checked(offset,sh)
+  low:u64 = bit.and(at,mask)
+  result:u64 = bit.or(high,low)
+  ret(result)
+block invalid()
+  ivd:u64 = const() {"value":9223372036854775808}
+  ret(ivd)
+end
+fn emit(output:mutbuf,offset:u64,state:u64,size:u64,spec:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,offset:u64,state:u64,size:u64,spec:u64)
+  sh_state:u64 = const() {"value":32}
+  sh_size:u64 = const() {"value":40}
+  statebits:u64 = int.shl.checked(state,sh_state)
+  sizebits:u64 = int.shl.checked(size,sh_size)
+  first:u64 = bit.or(offset,statebits)
+  token:u64 = bit.or(first,sizebits)
+  zero_e:u64 = const() {"value":0}
+  rc:u64 = call(output,zero_e,token) {"function":"native_linux_put_unaligned_le64_v1"}
+  ok:bool = compare.eq(rc,zero_e)
+  branch ok second(output,spec) done(rc)
+block second(so:mutbuf,ss:u64)
+  eight_e:u64 = const() {"value":8}
+  rc2:u64 = call(so,eight_e,ss) {"function":"native_linux_put_unaligned_le64_v1"}
+  ret(rc2)
+block done(dr:u64)
+  ret(dr)
+end
+fn supported_suffix(input:readbuf,idx:u64,width:bool) -> (bool) effects(read,trap) entry(start)
+block start(input:readbuf,idx:u64,width:bool)
+  byte0:u64 = call(input,idx) {"function":"at_byte"}
+  dot0:u64 = const() {"value":46}
+  has_dot:bool = compare.eq(byte0,dot0)
+  do_precision:bool = bool.and(has_dot,width)
+  branch do_precision precision_begin(input,idx) qualifier_check(input,idx)
+block precision_begin(pi:readbuf,px:u64)
+  one_pb:u64 = const() {"value":1}
+  pnext:u64 = int.add.wrap(px,one_pb)
+  pbyte:u64 = call(pi,pnext) {"function":"at_byte"}
+  star_pb:u64 = const() {"value":42}
+  is_star:bool = compare.eq(pbyte,star_pb)
+  branch is_star precision_star_tail(pi,pnext) precision_digit_tail(pi,pnext)
+block precision_star_tail(si:readbuf,sx:u64)
+  one_ps:u64 = const() {"value":1}
+  next_ps:u64 = int.add.wrap(sx,one_ps)
+  jump qualifier_check(si,next_ps)
+block precision_digit_tail(di:readbuf,dx:u64)
+  db:u64 = call(di,dx) {"function":"at_byte"}
+  dlo:u64 = const() {"value":48}
+  dhi:u64 = const() {"value":57}
+  ge:bool = compare.ge(db,dlo)
+  le:bool = compare.le(db,dhi)
+  digit:bool = bool.and(ge,le)
+  branch digit precision_digit_next(di,dx) qualifier_check(di,dx)
+block precision_digit_next(ni:readbuf,nx:u64)
+  one_pn:u64 = const() {"value":1}
+  next_pn:u64 = int.add.wrap(nx,one_pn)
+  jump precision_digit_tail(ni,next_pn)
+block qualifier_check(qi:readbuf,qx:u64)
+  qb:u64 = call(qi,qx) {"function":"at_byte"}
+  hq:u64 = const() {"value":104}
+  Hq:u64 = const() {"value":72}
+  lq:u64 = const() {"value":108}
+  Lq:u64 = const() {"value":76}
+  zq:u64 = const() {"value":122}
+  tq:u64 = const() {"value":116}
+  qh:bool = compare.eq(qb,hq)
+  qH:bool = compare.eq(qb,Hq)
+  ql:bool = compare.eq(qb,lq)
+  qL:bool = compare.eq(qb,Lq)
+  qz:bool = compare.eq(qb,zq)
+  qt:bool = compare.eq(qb,tq)
+  qshort:bool = bool.or(qh,qH)
+  qlong:bool = bool.or(ql,qL)
+  qplatform:bool = bool.or(qz,qt)
+  qh_l:bool = bool.or(qshort,qlong)
+  qany:bool = bool.or(qh_l,qplatform)
+  qdouble:bool = bool.or(qh,ql)
+  branch qany qualifier_advance(qi,qx,qb,qdouble) type_check(qi,qx)
+block qualifier_advance(ai:readbuf,ax:u64,ab:u64,ad:bool)
+  one_qa:u64 = const() {"value":1}
+  next_qa:u64 = int.add.wrap(ax,one_qa)
+  nextbyte:u64 = call(ai,next_qa) {"function":"at_byte"}
+  same:bool = compare.eq(nextbyte,ab)
+  twice_qa:bool = bool.and(ad,same)
+  after_qa:u64 = int.add.wrap(next_qa,one_qa)
+  typeidx:u64 = select(twice_qa,after_qa,next_qa)
+  jump type_check(ai,typeidx)
+block type_check(ti:readbuf,tx:u64)
+  tb:u64 = call(ti,tx) {"function":"at_byte"}
+  tc:u64 = const() {"value":99}
+  ts:u64 = const() {"value":115}
+  tp:u64 = const() {"value":37}
+  td:u64 = const() {"value":100}
+  ti2:u64 = const() {"value":105}
+  tu:u64 = const() {"value":117}
+  to:u64 = const() {"value":111}
+  tx2:u64 = const() {"value":120}
+  tX:u64 = const() {"value":88}
+  bc:bool = compare.eq(tb,tc)
+  bs:bool = compare.eq(tb,ts)
+  bp:bool = compare.eq(tb,tp)
+  bd:bool = compare.eq(tb,td)
+  bi:bool = compare.eq(tb,ti2)
+  bu:bool = compare.eq(tb,tu)
+  bo:bool = compare.eq(tb,to)
+  bx:bool = compare.eq(tb,tx2)
+  bX:bool = compare.eq(tb,tX)
+  cs_ok:bool = bool.or(bc,bs)
+  csp_ok:bool = bool.or(cs_ok,bp)
+  di_ok:bool = bool.or(bd,bi)
+  diu_ok:bool = bool.or(di_ok,bu)
+  xx_ok:bool = bool.or(bx,bX)
+  oxx_ok:bool = bool.or(bo,xx_ok)
+  nums_ok:bool = bool.or(diu_ok,oxx_ok)
+  allowed:bool = bool.or(csp_ok,nums_ok)
+  ret(allowed)
+end

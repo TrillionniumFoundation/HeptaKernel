@@ -1,0 +1,92 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sized_strscpy_scalar_v1,native_linux_sized_strscpy_aligned_v1)
+fn native_linux_sized_strscpy_scalar_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  start__scalar:bool = const() {"value":true}
+  start__result:u64 = call(output,input,count,start__scalar) {"function":"sized_strscpy_v1"}
+  ret(start__result)
+end
+fn native_linux_sized_strscpy_aligned_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  start__scalar:bool = const() {"value":false}
+  start__result:u64 = call(output,input,count,start__scalar) {"function":"sized_strscpy_v1"}
+  ret(start__result)
+end
+fn sized_strscpy_v1(output:mutbuf,input:readbuf,count:u64,scalar:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64,scalar:bool)
+  start__zero:u64 = const() {"value":0}
+  start__intmax:u64 = const() {"value":2147483647}
+  start__empty:bool = compare.eq(count,start__zero)
+  start__excessive:bool = compare.gt(count,start__intmax)
+  start__size_error:bool = bool.or(start__empty,start__excessive)
+  branch start__size_error truncated() capture(output,input,count,scalar)
+block capture(c_output:mutbuf,c_input:readbuf,c_count:u64,c_scalar:bool)
+  capture__cap:u64 = const() {"value":65536}
+  capture__valid_cap:bool = compare.le(c_count,capture__cap)
+  capture__n:u64 = int.cast(c_count) {"mode":"wrap"}
+  capture__in_len:usize = buffer.len(c_input)
+  capture__out_len:usize = buffer.len(c_output)
+  capture__in_size:u64 = int.cast(capture__in_len) {"mode":"wrap"}
+  capture__out_size:u64 = int.cast(capture__out_len) {"mode":"wrap"}
+  capture__input_ok:bool = compare.le(capture__n,capture__in_size)
+  capture__output_ok:bool = compare.le(capture__n,capture__out_size)
+  capture__extent_ok:bool = bool.and(capture__input_ok,capture__output_ok)
+  capture__valid:bool = bool.and(capture__valid_cap,capture__extent_ok)
+  branch capture__valid prepare(c_output,c_input,capture__n,c_scalar) invalid()
+block prepare(p_output:mutbuf,p_input:readbuf,p_n:u64,p_scalar:bool)
+  prepare__first:u64 = const() {"value":0}
+  prepare__mask:u64 = const() {"value":18446744073709551608}
+  prepare__rounded:u64 = bit.and(p_n,prepare__mask)
+  prepare__word_bytes:u64 = select(p_scalar,prepare__first,prepare__rounded)
+  jump scan(p_output,p_input,p_n,prepare__word_bytes,prepare__first)
+block scan(s_output:mutbuf,s_input:readbuf,s_n:u64,s_word_bytes:u64,s_index:u64)
+  scan__s_address:usize = int.cast(s_index) {"mode":"wrap"}
+  scan__byte:u8 = buffer.load(s_input,scan__s_address)
+  scan__is_zero:u8 = const() {"value":0}
+  scan__zero_hit:bool = compare.eq(scan__byte,scan__is_zero)
+  branch scan__zero_hit found(s_output,s_word_bytes,s_index) nonzero(s_output,s_input,s_n,s_word_bytes,s_index,scan__byte)
+block nonzero(n_output:mutbuf,n_input:readbuf,n_n:u64,n_word_bytes:u64,n_index:u64,n_byte:u8)
+  nonzero__one:u64 = const() {"value":1}
+  nonzero__next:u64 = int.add.wrap(n_index,nonzero__one)
+  nonzero__last:bool = compare.eq(nonzero__next,n_n)
+  branch nonzero__last truncate_write(n_output,n_index) write_next(n_output,n_input,n_n,n_word_bytes,n_index,nonzero__next,n_byte)
+block write_next(w_output:mutbuf,w_input:readbuf,w_n:u64,w_word_bytes:u64,w_index:u64,w_next:u64,w_byte:u8)
+  write_next__w_address:usize = int.cast(w_index) {"mode":"wrap"}
+  _ = buffer.store(w_output,write_next__w_address,w_byte)
+  jump scan(w_output,w_input,w_n,w_word_bytes,w_next)
+block found(f_output:mutbuf,f_word_bytes:u64,f_index:u64)
+  found__word_hit:bool = compare.lt(f_index,f_word_bytes)
+  found__one:u64 = const() {"value":1}
+  found__scalar_end:u64 = int.add.wrap(f_index,found__one)
+  found__seven:u64 = const() {"value":7}
+  found__mask:u64 = const() {"value":18446744073709551608}
+  found__base:u64 = bit.and(f_index,found__mask)
+  found__last_byte:u64 = int.add.wrap(found__base,found__seven)
+  found__word_end:u64 = int.add.wrap(found__last_byte,found__one)
+  found__finish_index:u64 = select(found__word_hit,found__word_end,found__scalar_end)
+  jump clear(f_output,f_index,f_index,found__finish_index)
+block clear(cl_output:mutbuf,cl_result:u64,cl_index:u64,cl_end:u64)
+  clear__more:bool = compare.lt(cl_index,cl_end)
+  branch clear__more clear_byte(cl_output,cl_result,cl_index,cl_end) done(cl_result)
+block clear_byte(cb_output:mutbuf,cb_result:u64,cb_index:u64,cb_end:u64)
+  clear_byte__zero:u8 = const() {"value":0}
+  clear_byte__cb_address:usize = int.cast(cb_index) {"mode":"wrap"}
+  _ = buffer.store(cb_output,clear_byte__cb_address,clear_byte__zero)
+  clear_byte__one:u64 = const() {"value":1}
+  clear_byte__next:u64 = int.add.wrap(cb_index,clear_byte__one)
+  jump clear(cb_output,cb_result,clear_byte__next,cb_end)
+block truncate_write(t_output:mutbuf,t_index:u64)
+  truncate_write__zero:u8 = const() {"value":0}
+  truncate_write__t_address:usize = int.cast(t_index) {"mode":"wrap"}
+  _ = buffer.store(t_output,truncate_write__t_address,truncate_write__zero)
+  jump truncated()
+block done(d_result:u64)
+  done__result:u64 = int.cast(d_result) {"mode":"wrap"}
+  ret(done__result)
+block truncated()
+  truncated__result_e2big:u64 = const() {"value":18446744073709551609}
+  ret(truncated__result_e2big)
+block invalid()
+  invalid__result_invalid:u64 = const() {"value":9223372036854775808}
+  ret(invalid__result_invalid)
+end

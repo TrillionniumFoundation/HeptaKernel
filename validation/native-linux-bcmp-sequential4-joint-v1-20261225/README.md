@@ -1,0 +1,8 @@
+# Ordinary bcmp typed caller, sequential-four provider
+
+The original caller is byte-identical to the prior move receipt at SHA256 `dc771168…`; the original provider is `linux_string_v1`. In a distinct two-object graph each of the old and the sequential-four provider uses its exact four callable exports and the caller's single typed import. Two link orders per provider are built twice, checked for missing-provider rejection, and subjected to the unchanged strict stack analysis **before** any entry call. The provider ABI bytes are equal. All 5/5 entries pass each order; bcmp's engineering stack bound changes from 10,696 to 12,760 bytes, within the unchanged 16,384-byte limit.
+
+Each order exercises the original bcmp corpus (65,568 ordinary rows and 31 read-only alias rows), freshly compares against the three original C profiles (196,797 comparisons per order), and retains the original 8 invalid and one zero-count inaccessible-view checks. The comparison stream is identical for all four orders. This scoped stream is new, not the previous combined move/scan/bcmp stream. A separate physical 16 KiB stack with 4 KiB caller reserve and independent read-only views tests 49 calls and six demonstrated guard faults per order. The original full combined corpus and previous wrong-provider control remain in their historical receipts; the direct sequential-four wrong-lane negative is separately recorded. No unrelated memmove/memscan execution, performance claim, actual kernel replacement, real system or device memory, or production selection.
+
+Replay from repository root:
+`python tests/linux_bcmp_sequential4_joint_v1.py --compiler /path/to/pinned/compiler --report /tmp/bcmp-report.json`.

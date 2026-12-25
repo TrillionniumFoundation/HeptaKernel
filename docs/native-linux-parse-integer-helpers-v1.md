@@ -1,0 +1,13 @@
+# Ordinary Linux integer parsing internals, v1
+
+The pinned Linux source is lib/kstrtox.c at 7595a62d45ee1a2297eafa5f2ef5d0a45142d84d. This is an isolated ordinary caller-owned text profile, not invocation of actual boot parameters, device settings, user-pointer interfaces, or kernel policy. There are zero production replacements and complete Linux rewrite remains HOLD.
+
+The two original internal global definitions are native HIA exports: _parse_integer_fixup_radix (return byte offset instead of original pointer, first four mutable bytes hold the original unsigned radix) and _parse_integer_limit (original unsigned multiply-accumulate with initial value, maximum consumed characters and sticky overflow count bit). The shared packed radix-token export provides the same radix/offset result without a mutable radix field. Bounded views are disjoint and at most 65,536 bytes, with base 0..16 for accumulation; malformed adapter views refuse with 2^63 and no destination modification. Fixup accepts other 32-bit radix values unchanged, including no access to input when the original does not read it. An explicit hexadecimal prefix may return a one-past offset without inspecting a third byte; automatic radix detection requires that third byte. Limit accepts count zero even for a wholly inaccessible input pointer, writing the supplied initial value.
+
+A reproducible real HIA typed graph has two modules, four unique exports, two actual native PLT32 imports to the previously qualified hex digit provider, zero remaining relocations, no dynamic dependency, and an omitted-provider linker refusal. The same original locked C definitions are extracted by the existing ordinary parser test harness and built under O0 signed char, O2 signed char and O2 unsigned char; independent lexical and arbitrary-precision multiply-accumulate models verify the same complete result and guarded destination bytes. The 28,125 native valid calls consist of 6,152 fixup, 6,192 packed token and 15,781 limit; 84,375 original C comparisons, 63 original no-access calls, 1,060 overflow rows and 13 adapter-only rejections. A real compiled wrong overflow flag returns 0x40000001 instead of 0x80000001 with the exact shared hex provider bytes unchanged.
+
+Run from the repository root:
+
+    python3 -B tests/linux_parse_integer_helpers_native_v1.py /path/to/qualified-hia-compiler /tmp/parse-integer-helpers.json
+
+The source/object/ABI graph pins and receipt are checked into compatibility and validation. Independent integration into strict kstrto* and permissive callers remains future work; those historic candidate modules and receipts are unchanged.

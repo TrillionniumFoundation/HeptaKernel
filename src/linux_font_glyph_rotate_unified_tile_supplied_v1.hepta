@@ -1,0 +1,238 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_font_glyph_rotate_unified_tile_supplied_v1)
+fn native_linux_font_glyph_rotate_unified_tile_supplied_v1(input:readbuf,out:mutbuf,meta:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf,meta:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  sixtyfour:u64 = const() {"value":64}
+  m255:u64 = const() {"value":255}
+  w:u64 = bit.and(meta,m255)
+  sh:u64 = int.shr.checked(meta,eight)
+  h:u64 = bit.and(sh,m255)
+  sm:u64 = int.shr.checked(meta,sixteen)
+  mode:u64 = bit.and(sm,m255)
+  top:u64 = int.shr.checked(meta,twentyfour)
+  va:bool = compare.le(w,sixtyfour)
+  vb:bool = compare.le(h,sixtyfour)
+  vc:bool = compare.le(mode,two)
+  vd:bool = compare.eq(top,z)
+  v1:bool = bool.and(va,vb)
+  v2:bool = bool.and(vc,vd)
+  valid:bool = bool.and(v1,v2)
+  m180:bool = compare.eq(mode,one)
+  ow:u64 = select(m180,w,h)
+  oh:u64 = select(m180,h,w)
+  w7:u64 = int.add.wrap(w,seven)
+  ow7:u64 = int.add.wrap(ow,seven)
+  ip:u64 = int.shr.checked(w7,three)
+  op:u64 = int.shr.checked(ow7,three)
+  p8:u64 = int.mul.wrap(ip,eight)
+  pad:u64 = int.sub.wrap(p8,w)
+  ilen:u64 = int.mul.wrap(ip,h)
+  olen:u64 = int.mul.wrap(op,oh)
+  il0:usize = buffer.len(input)
+  ol0:usize = buffer.len(out)
+  il:u64 = int.cast(il0) {"mode":"wrap"}
+  ol:u64 = int.cast(ol0) {"mode":"wrap"}
+  ia:bool = compare.eq(il,ilen)
+  oa:bool = compare.eq(ol,olen)
+  eq:bool = bool.and(ia,oa)
+  good:bool = bool.and(valid,eq)
+  branch good init(input,out,h,oh,ip,op,mode,pad,olen) invalid()
+block init(ii:readbuf,io:mutbuf,ih:u64,ioh:u64,iip:u64,iop:u64,im:u64,ipad:u64,inlen:u64)
+  iz:u64 = const() {"value":0}
+  empty:bool = compare.eq(inlen,iz)
+  branch empty done(inlen) tile(ii,io,ih,ioh,iip,iop,im,ipad,iz,iz)
+block tile(ti:readbuf,to:mutbuf,th:u64,toh:u64,tip:u64,topitch:u64,tm:u64,tpad:u64,tj:u64,tb:u64)
+  t1:u64 = const() {"value":1}
+  t8:u64 = const() {"value":8}
+  t56:u64 = const() {"value":56}
+  tz:u64 = const() {"value":0}
+  tm180:bool = compare.eq(tm,t1)
+  tg:u64 = select(tm180,tj,tb)
+  tr0:u64 = int.mul.wrap(tg,t8)
+  tip1:u64 = int.sub.wrap(tip,t1)
+  trevcol:u64 = int.sub.wrap(tip1,tb)
+  tcol:u64 = select(tm180,trevcol,tj)
+  jump pack(ti,to,th,toh,tip,topitch,tm,tpad,tj,tb,tcol,tr0,t56,tz,tz)
+block pack(pi:readbuf,po:mutbuf,ph:u64,poh:u64,pip:u64,pop:u64,pm:u64,ppad:u64,pj:u64,pb:u64,pcol:u64,pr:u64,pshift:u64,pword:u64,pnextword:u64)
+  p1:u64 = const() {"value":1}
+  p2:u64 = const() {"value":2}
+  pz:u64 = const() {"value":0}
+  pm270:bool = compare.eq(pm,p2)
+  pm180:bool = compare.eq(pm,p1)
+  ph1:u64 = int.sub.wrap(ph,p1)
+  pyrev:u64 = int.sub.wrap(ph1,pr)
+  py:u64 = select(pm270,pr,pyrev)
+  proff:u64 = int.mul.wrap(py,pip)
+  pidx0:u64 = int.add.wrap(proff,pcol)
+  pidx:usize = int.cast(pidx0) {"mode":"wrap"}
+  pbyte:u8 = buffer.load(pi,pidx)
+  pwide:u64 = int.cast(pbyte) {"mode":"wrap"}
+  ppiece:u64 = int.shl.checked(pwide,pshift)
+  pnewword:u64 = bit.or(pword,ppiece)
+  pc:bool = compare.ne(pcol,pz)
+  pneed:bool = bool.and(pm180,pc)
+  branch pneed loadnext(pi,po,ph,poh,pip,pop,pm,ppad,pj,pb,pcol,pr,pshift,pnewword,pnextword,pidx0) step(pi,po,ph,poh,pip,pop,pm,ppad,pj,pb,pcol,pr,pshift,pnewword,pnextword)
+block loadnext(ni:readbuf,no:mutbuf,nh:u64,noh:u64,nip:u64,nop:u64,nm:u64,npad:u64,nj:u64,nb:u64,ncol:u64,nr:u64,nshift:u64,nw:u64,nnext:u64,nidx:u64)
+  n1:u64 = const() {"value":1}
+  nii:u64 = int.sub.wrap(nidx,n1)
+  ni0:usize = int.cast(nii) {"mode":"wrap"}
+  nbyte:u8 = buffer.load(ni,ni0)
+  nwide:u64 = int.cast(nbyte) {"mode":"wrap"}
+  npiece:u64 = int.shl.checked(nwide,nshift)
+  nnew:u64 = bit.or(nnext,npiece)
+  jump step(ni,no,nh,noh,nip,nop,nm,npad,nj,nb,ncol,nr,nshift,nw,nnew)
+block step(si:readbuf,so:mutbuf,shh:u64,soh:u64,sip:u64,sop:u64,smode:u64,spad:u64,sj:u64,sb:u64,scol:u64,sr:u64,sshift:u64,sword:u64,snext:u64)
+  s1:u64 = const() {"value":1}
+  s8:u64 = const() {"value":8}
+  sz:u64 = const() {"value":0}
+  srow:u64 = int.add.wrap(sr,s1)
+  sshift2:u64 = int.sub.wrap(sshift,s8)
+  sqa:bool = compare.lt(srow,shh)
+  sqb:bool = compare.ne(sshift,sz)
+  sq:bool = bool.and(sqa,sqb)
+  branch sq pack(si,so,shh,soh,sip,sop,smode,spad,sj,sb,scol,srow,sshift2,sword,snext) trans(si,so,shh,soh,sip,sop,smode,spad,sj,sb,sword,snext)
+block trans(ri:readbuf,ro:mutbuf,rh:u64,roh:u64,rip:u64,rop:u64,rm:u64,rpad:u64,rj:u64,rb:u64,rword:u64,rnext:u64)
+  r8:u64 = const() {"value":8}
+  r56:u64 = const() {"value":56}
+  rx0:u64 = int.mul.wrap(rj,r8)
+  trv:u64 = call(rword,rnext,rpad,rm) {"function":"transform"}
+  jump emit(ri,ro,rh,roh,rip,rop,rm,rpad,rj,rb,rx0,r56,trv)
+block emit(ei:readbuf,eo:mutbuf,eh:u64,eoh:u64,eip:u64,eop:u64,em:u64,epad:u64,ej:u64,eb:u64,ex:u64,eshift:u64,et:u64)
+  e1:u64 = const() {"value":1}
+  e2:u64 = const() {"value":2}
+  e8:u64 = const() {"value":8}
+  ez:u64 = const() {"value":0}
+  e270:bool = compare.eq(em,e2)
+  ew1:u64 = int.sub.wrap(eoh,e1)
+  erev:u64 = int.sub.wrap(ew1,ex)
+  ey:u64 = select(e270,erev,ex)
+  eroff:u64 = int.mul.wrap(ey,eop)
+  eidx0:u64 = int.add.wrap(eroff,eb)
+  eidx:usize = int.cast(eidx0) {"mode":"wrap"}
+  epiece:u64 = int.shr.checked(et,eshift)
+  ebyte:u8 = int.cast(epiece) {"mode":"wrap"}
+  _ = buffer.store(eo,eidx,ebyte)
+  enextx:u64 = int.add.wrap(ex,e1)
+  enextshift:u64 = int.sub.wrap(eshift,e8)
+  emore1:bool = compare.lt(enextx,eoh)
+  emore2:bool = compare.ne(eshift,ez)
+  emore:bool = bool.and(emore1,emore2)
+  branch emore emit(ei,eo,eh,eoh,eip,eop,em,epad,ej,eb,enextx,enextshift,et) advance(ei,eo,eh,eoh,eip,eop,em,epad,ej,eb)
+block advance(ai:readbuf,ao:mutbuf,ah:u64,aoh:u64,aip:u64,aop:u64,am:u64,apad:u64,aj:u64,abx:u64)
+  a1:u64 = const() {"value":1}
+  a3:u64 = const() {"value":3}
+  a7:u64 = const() {"value":7}
+  az:u64 = const() {"value":0}
+  ag0:u64 = int.add.wrap(aoh,a7)
+  ag:u64 = int.shr.checked(ag0,a3)
+  anb:u64 = int.add.wrap(abx,a1)
+  bm:bool = compare.lt(anb,aop)
+  anj:u64 = int.add.wrap(aj,a1)
+  jm:bool = compare.lt(anj,ag)
+  more:bool = bool.or(bm,jm)
+  bj:u64 = select(bm,aj,anj)
+  bb:u64 = select(bm,anb,az)
+  total:u64 = int.mul.wrap(aoh,aop)
+  branch more tile(ai,ao,ah,aoh,aip,aop,am,apad,bj,bb) done(total)
+block done(n:u64)
+  ret(n)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn transform(v:u64,n:u64,pad:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64,n:u64,pad:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  m180:bool = compare.eq(mode,one)
+  branch m180 reverse(v,n,pad) transpose(v)
+block transpose(tv:u64)
+  s7:u64 = const() {"value":7}
+  s14:u64 = const() {"value":14}
+  s28:u64 = const() {"value":28}
+  m1:u64 = const() {"value":47851476196393130}
+  m2:u64 = const() {"value":225176545447116}
+  m3:u64 = const() {"value":4042322160}
+  a:u64 = int.shr.checked(tv,s7)
+  b:u64 = bit.xor(tv,a)
+  t1:u64 = bit.and(b,m1)
+  c:u64 = int.shl.checked(t1,s7)
+  d:u64 = bit.xor(t1,c)
+  x:u64 = bit.xor(tv,d)
+  e:u64 = int.shr.checked(x,s14)
+  f:u64 = bit.xor(x,e)
+  t2:u64 = bit.and(f,m2)
+  g:u64 = int.shl.checked(t2,s14)
+  h:u64 = bit.xor(t2,g)
+  y:u64 = bit.xor(x,h)
+  i:u64 = int.shr.checked(y,s28)
+  j:u64 = bit.xor(y,i)
+  t3:u64 = bit.and(j,m3)
+  k:u64 = int.shl.checked(t3,s28)
+  l:u64 = bit.xor(t3,k)
+  result:u64 = bit.xor(y,l)
+  ret(result)
+block reverse(rv:u64,rn:u64,rpad:u64)
+  rone:u64 = const() {"value":1}
+  rtwo:u64 = const() {"value":2}
+  rfour:u64 = const() {"value":4}
+  reight:u64 = const() {"value":8}
+  rm55:u64 = const() {"value":6148914691236517205}
+  rmaa:u64 = const() {"value":12297829382473034410}
+  rm33:u64 = const() {"value":3689348814741910323}
+  rmcc:u64 = const() {"value":14757395258967641292}
+  rm0f:u64 = const() {"value":1085102592571150095}
+  rmf0:u64 = const() {"value":17361641481138401520}
+  rm255:u64 = const() {"value":255}
+  repeat:u64 = const() {"value":72340172838076673}
+  ua0:u64 = bit.and(rv,rm55)
+  ub0:u64 = bit.and(rv,rmaa)
+  uc0:u64 = int.shl.checked(ua0,rone)
+  ud0:u64 = int.shr.checked(ub0,rone)
+  ux0:u64 = bit.or(uc0,ud0)
+  ua1:u64 = bit.and(ux0,rm33)
+  ub1:u64 = bit.and(ux0,rmcc)
+  uc1:u64 = int.shl.checked(ua1,rtwo)
+  ud1:u64 = int.shr.checked(ub1,rtwo)
+  ux1:u64 = bit.or(uc1,ud1)
+  ua2:u64 = bit.and(ux1,rm0f)
+  ub2:u64 = bit.and(ux1,rmf0)
+  uc2:u64 = int.shl.checked(ua2,rfour)
+  ud2:u64 = int.shr.checked(ub2,rfour)
+  ux2:u64 = bit.or(uc2,ud2)
+  qa0:u64 = bit.and(rn,rm55)
+  qb0:u64 = bit.and(rn,rmaa)
+  qc0:u64 = int.shl.checked(qa0,rone)
+  qd0:u64 = int.shr.checked(qb0,rone)
+  qx0:u64 = bit.or(qc0,qd0)
+  qa1:u64 = bit.and(qx0,rm33)
+  qb1:u64 = bit.and(qx0,rmcc)
+  qc1:u64 = int.shl.checked(qa1,rtwo)
+  qd1:u64 = int.shr.checked(qb1,rtwo)
+  qx1:u64 = bit.or(qc1,qd1)
+  qa2:u64 = bit.and(qx1,rm0f)
+  qb2:u64 = bit.and(qx1,rmf0)
+  qc2:u64 = int.shl.checked(qa2,rfour)
+  qd2:u64 = int.shr.checked(qb2,rfour)
+  qx2:u64 = bit.or(qc2,qd2)
+  lm0:u64 = int.shl.checked(rm255,rpad)
+  lm1:u64 = bit.and(lm0,rm255)
+  lm:u64 = int.mul.wrap(lm1,repeat)
+  rm0:u64 = int.shl.checked(rone,rpad)
+  rm1:u64 = int.sub.wrap(rm0,rone)
+  rm:u64 = int.mul.wrap(rm1,repeat)
+  right:u64 = int.sub.wrap(reight,rpad)
+  aleft:u64 = int.shl.checked(ux2,rpad)
+  aright:u64 = int.shr.checked(qx2,right)
+  amasked:u64 = bit.and(aleft,lm)
+  bmasked:u64 = bit.and(aright,rm)
+  merged:u64 = bit.or(amasked,bmasked)
+  ret(merged)
+end

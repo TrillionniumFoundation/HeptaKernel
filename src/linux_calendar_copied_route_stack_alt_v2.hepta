@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_calendar_copied_route_v1)
+import native_linux_calendar_subday_copied_value_v1(u64,u64,u64) -> (u64) effects(trap)
+import native_linux_calendar_day_copied_value_v2(u64,u64) -> (u64) effects(trap)
+fn native_linux_calendar_copied_route_v1(raw:u64,offset:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,offset:u64,mode:u64)
+  four:u64 = const() {"value":4}
+  three:u64 = const() {"value":3}
+  one:u64 = const() {"value":1}
+  use_date:bool = compare.le(mode,four)
+  shifted:u64 = int.sub.wrap(mode,three)
+  selector:u64 = select(use_date,one,shifted)
+  field:u64 = call(raw,offset,selector) {"function":"native_linux_calendar_subday_copied_value_v1"}
+  branch use_date date(field,mode) done(field)
+block date(d:u64,m:u64)
+  result:u64 = call(d,m) {"function":"native_linux_calendar_day_copied_value_v2"}
+  ret(result)
+block done(v:u64)
+  ret(v)
+end

@@ -1,0 +1,227 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_dhry_fixed_loop_control_v1)
+fn native_linux_dhry_fixed_loop_control_v1(arrays:mutbuf,records:mutbuf,meta:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(arrays:mutbuf,records:mutbuf,meta:mutbuf)
+  asize:usize = const() {"value":10200}
+  rsize:usize = const() {"value":94}
+  msize:usize = const() {"value":36}
+  an:usize = buffer.len(arrays)
+  rn:usize = buffer.len(records)
+  mn:usize = buffer.len(meta)
+  aok:bool = compare.eq(an,asize)
+  rok:bool = compare.eq(rn,rsize)
+  mok:bool = compare.eq(mn,msize)
+  ar:bool = bool.and(aok,rok)
+  valid:bool = bool.and(ar,mok)
+  branch valid count(arrays,records,meta) invalid()
+block count(c_arrays:mutbuf,c_records:mutbuf,c_meta:mutbuf)
+  zero:usize = const() {"value":0}
+  one32:u32 = const() {"value":1}
+  cap:u32 = const() {"value":8192}
+  read:readbuf = borrow.read(c_meta)
+  n32:u32 = call(read,zero) {"function":"read32"}
+  _ = loan.end(read)
+  lo:bool = compare.ge(n32,one32)
+  hi:bool = compare.le(n32,cap)
+  n_ok:bool = bool.and(lo,hi)
+  n:u64 = int.cast(n32) {"mode":"wrap"}
+  branch n_ok validate(c_arrays,c_records,c_meta,n) invalid()
+block validate(v_arrays:mutbuf,v_records:mutbuf,v_meta:mutbuf,v_n:u64)
+  o0:usize = const() {"value":0}
+  o4:usize = const() {"value":4}
+  o8:usize = const() {"value":8}
+  o47:usize = const() {"value":47}
+  o51:usize = const() {"value":51}
+  o55:usize = const() {"value":55}
+  oa:usize = const() {"value":1828}
+  r:readbuf = borrow.read(v_records)
+  ap:u32 = call(r,o0) {"function":"read32"}
+  ad:u32 = call(r,o4) {"function":"read32"}
+  ae:u32 = call(r,o8) {"function":"read32"}
+  bp:u32 = call(r,o47) {"function":"read32"}
+  bd:u32 = call(r,o51) {"function":"read32"}
+  be:u32 = call(r,o55) {"function":"read32"}
+  _ = loan.end(r)
+  one:u32 = const() {"value":1}
+  two:u32 = const() {"value":2}
+  z:u32 = const() {"value":0}
+  four:u32 = const() {"value":4}
+  av:bool = compare.eq(ap,one)
+  adv:bool = compare.eq(ad,z)
+  aev:bool = compare.eq(ae,two)
+  bv:bool = compare.le(bp,one)
+  bdv:bool = compare.eq(bd,z)
+  bev:bool = compare.le(be,four)
+  aa:bool = bool.and(av,adv)
+  aaa:bool = bool.and(aa,aev)
+  bb:bool = bool.and(bv,bdv)
+  bbb:bool = bool.and(bb,bev)
+  record_ok:bool = bool.and(aaa,bbb)
+  ar_view:readbuf = borrow.read(v_arrays)
+  cell:u32 = call(ar_view,oa) {"function":"read32"}
+  _ = loan.end(ar_view)
+  signed:i32 = int.cast(cell) {"mode":"wrap"}
+  wide:i64 = int.cast(signed) {"mode":"wrap"}
+  signed_n:i64 = int.cast(v_n) {"mode":"wrap"}
+  last:i64 = int.add.wrap(wide,signed_n)
+  max:i64 = const() {"value":2147483647}
+  strict:bool = compare.le(last,max)
+  ok:bool = bool.and(record_ok,strict)
+  branch ok apply(v_arrays,v_records,v_meta,v_n) invalid()
+block apply(a:mutbuf,r0:mutbuf,m:mutbuf,nv:u64)
+  _ = call(a,nv) {"function":"write_arrays"}
+  _ = call(r0) {"function":"write_records"}
+  _ = call(m) {"function":"write_meta"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  error:u64 = const() {"value":9223372036854775808}
+  ret(error)
+end
+fn write_arrays(a:mutbuf,n:u64) -> () effects(read,write,trap) entry(start)
+block start(a:mutbuf,n:u64)
+  off:usize = const() {"value":1828}
+  v:readbuf = borrow.read(a)
+  old:u32 = call(v,off) {"function":"read32"}
+  _ = loan.end(v)
+  count:u32 = int.cast(n) {"mode":"wrap"}
+  value:u32 = int.add.wrap(old,count)
+  _ = call(a,off,value) {"function":"store32"}
+  seven:u32 = const() {"value":7}
+  eight:u32 = const() {"value":8}
+  o32:usize = const() {"value":32}
+  o36:usize = const() {"value":36}
+  o152:usize = const() {"value":152}
+  o1832:usize = const() {"value":1832}
+  o1836:usize = const() {"value":1836}
+  o5832:usize = const() {"value":5832}
+  _ = call(a,o32,seven) {"function":"store32"}
+  _ = call(a,o36,seven) {"function":"store32"}
+  _ = call(a,o152,eight) {"function":"store32"}
+  _ = call(a,o1832,eight) {"function":"store32"}
+  _ = call(a,o1836,eight) {"function":"store32"}
+  _ = call(a,o5832,seven) {"function":"store32"}
+  ret()
+end
+fn write_records(r:mutbuf) -> () effects(read,write,trap) entry(start)
+block start(r:mutbuf)
+  seventeen:u32 = const() {"value":17}
+  eighteen:u32 = const() {"value":18}
+  one:u32 = const() {"value":1}
+  zero:u32 = const() {"value":0}
+  a12:usize = const() {"value":12}
+  b0:usize = const() {"value":47}
+  b4:usize = const() {"value":51}
+  b8:usize = const() {"value":55}
+  b12:usize = const() {"value":59}
+  i0:usize = const() {"value":0}
+  _ = call(r,a12,seventeen) {"function":"store32"}
+  _ = call(r,b0,one) {"function":"store32"}
+  _ = call(r,b4,zero) {"function":"store32"}
+  _ = call(r,b8,one) {"function":"store32"}
+  _ = call(r,b12,eighteen) {"function":"store32"}
+  jump copy(r,i0)
+block copy(cp:mutbuf,i:usize)
+  cap:usize = const() {"value":31}
+  more:bool = compare.lt(i,cap)
+  branch more copybyte(cp,i) done()
+block copybyte(c:mutbuf,ci:usize)
+  left:usize = const() {"value":16}
+  right:usize = const() {"value":63}
+  stride:usize = const() {"value":1}
+  a:usize = int.add.wrap(left,ci)
+  b:usize = int.add.wrap(right,ci)
+  v:readbuf = borrow.read(c)
+  ch:u8 = buffer.load(v,a)
+  _ = loan.end(v)
+  _ = buffer.store(c,b,ch)
+  next:usize = int.add.wrap(ci,stride)
+  jump copy(c,next)
+block done()
+  ret()
+end
+fn write_meta(d_meta:mutbuf) -> () effects(write,trap) entry(start)
+block start(d_meta:mutbuf)
+  d4:usize = const() {"value":4}
+  d8:usize = const() {"value":8}
+  d12:usize = const() {"value":12}
+  d16:usize = const() {"value":16}
+  d20:usize = const() {"value":20}
+  d24:usize = const() {"value":24}
+  d28:usize = const() {"value":28}
+  d32:usize = const() {"value":32}
+  d5:u32 = const() {"value":5}
+  d1:u32 = const() {"value":1}
+  d65:u32 = const() {"value":65}
+  d66:u32 = const() {"value":66}
+  d13:u32 = const() {"value":13}
+  d7:u32 = const() {"value":7}
+  _ = call(d_meta,d4,d5) {"function":"store32"}
+  _ = call(d_meta,d8,d1) {"function":"store32"}
+  _ = call(d_meta,d12,d65) {"function":"store32"}
+  _ = call(d_meta,d16,d66) {"function":"store32"}
+  _ = call(d_meta,d20,d5) {"function":"store32"}
+  _ = call(d_meta,d24,d13) {"function":"store32"}
+  _ = call(d_meta,d28,d7) {"function":"store32"}
+  _ = call(d_meta,d32,d1) {"function":"store32"}
+  ret()
+end
+fn read32(input:readbuf,offset:usize) -> (u32) effects(read,trap) entry(start)
+block start(input:readbuf,offset:usize)
+  i0:usize = const() {"value":0}
+  s0:u32 = const() {"value":0}
+  at0:usize = int.add.wrap(offset,i0)
+  b0:u8 = buffer.load(input,at0)
+  u0:u32 = int.cast(b0) {"mode":"wrap"}
+  p0:u32 = int.shl.checked(u0,s0)
+  i1:usize = const() {"value":1}
+  s1:u32 = const() {"value":8}
+  at1:usize = int.add.wrap(offset,i1)
+  b1:u8 = buffer.load(input,at1)
+  u1:u32 = int.cast(b1) {"mode":"wrap"}
+  p1:u32 = int.shl.checked(u1,s1)
+  i2:usize = const() {"value":2}
+  s2:u32 = const() {"value":16}
+  at2:usize = int.add.wrap(offset,i2)
+  b2:u8 = buffer.load(input,at2)
+  u2:u32 = int.cast(b2) {"mode":"wrap"}
+  p2:u32 = int.shl.checked(u2,s2)
+  i3:usize = const() {"value":3}
+  s3:u32 = const() {"value":24}
+  at3:usize = int.add.wrap(offset,i3)
+  b3:u8 = buffer.load(input,at3)
+  u3:u32 = int.cast(b3) {"mode":"wrap"}
+  p3:u32 = int.shl.checked(u3,s3)
+  lo:u32 = bit.or(p0,p1)
+  hi:u32 = bit.or(p2,p3)
+  word:u32 = bit.or(lo,hi)
+  ret(word)
+end
+fn store32(output:mutbuf,offset:usize,word:u32) -> () effects(write,trap) entry(start)
+block start(output:mutbuf,offset:usize,word:u32)
+  i0:usize = const() {"value":0}
+  s0:u32 = const() {"value":0}
+  word0:u32 = int.shr.checked(word,s0)
+  b0:u8 = int.cast(word0) {"mode":"wrap"}
+  at0:usize = int.add.wrap(offset,i0)
+  _ = buffer.store(output,at0,b0)
+  i1:usize = const() {"value":1}
+  s1:u32 = const() {"value":8}
+  word1:u32 = int.shr.checked(word,s1)
+  b1:u8 = int.cast(word1) {"mode":"wrap"}
+  at1:usize = int.add.wrap(offset,i1)
+  _ = buffer.store(output,at1,b1)
+  i2:usize = const() {"value":2}
+  s2:u32 = const() {"value":16}
+  word2:u32 = int.shr.checked(word,s2)
+  b2:u8 = int.cast(word2) {"mode":"wrap"}
+  at2:usize = int.add.wrap(offset,i2)
+  _ = buffer.store(output,at2,b2)
+  i3:usize = const() {"value":3}
+  s3:u32 = const() {"value":24}
+  word3:u32 = int.shr.checked(word,s3)
+  b3:u8 = int.cast(word3) {"mode":"wrap"}
+  at3:usize = int.add.wrap(offset,i3)
+  _ = buffer.store(output,at3,b3)
+  ret()
+end

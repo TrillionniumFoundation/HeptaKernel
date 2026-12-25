@@ -1,0 +1,5 @@
+# Ordinary supplied numeric sequence graph
+
+Six actual HIA objects combine the previously verified decimal-width, unsigned, signed and hex supplied-value paths. Exact existing decimal quotient (#442), shared renderer, lower nibble and strlen providers are reused. Six modules, sixteen unique exports, seven typed PLT32 relocations resolved to zero; replay links byte-identical in each of two opposite module orders. No new exports or production adoption.
+
+For each link order, 1,333 sequences of four operations (5,332 native steps and 15,996 original C comparisons) use the same caller-owned byte buffer and the actual prior native return count. Original C local synthetic count flows independently at O0/O2/UBSan; a third independent model and whole-buffer guards are checked after every step. Both orders match identical result stream `2899979ca0225f6b3172a7853188c3eeb72bfe4cfdc95575e4cddd76b22f089c`. The compiled wrong decimal and wrong nibble providers affect their respective fields of the same supplied output sequence, each with five other objects unchanged. Neither exercises a real seq_file, proc, file or kernel state. Full Linux HOLD.

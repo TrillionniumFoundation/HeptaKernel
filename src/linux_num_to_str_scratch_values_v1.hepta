@@ -1,0 +1,184 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_num_to_str_scratch32_values_v1,native_linux_num_to_str_scratch64_values_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+import native_linux_put_dec_full_values_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_num_to_str_scratch32_values_v1(out:mutbuf,scratch:mutbuf,num:u64,raw_limits:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(out:mutbuf,scratch:mutbuf,num:u64,raw_limits:u64)
+  rawlen:usize = buffer.len(out)
+  rawscratch:usize = buffer.len(scratch)
+  len:u64 = int.cast(rawlen) {"mode":"wrap"}
+  scratchlen:u64 = int.cast(rawscratch) {"mode":"wrap"}
+  max:u64 = const() {"value":65536}
+  scratch_size:u64 = const() {"value":24}
+  mask:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  profile:u64 = const() {"value":32}
+  one:u64 = const() {"value":1}
+  size:u64 = bit.and(raw_limits,mask)
+  width:u64 = int.shr.checked(raw_limits,shift)
+  l_ok:bool = compare.le(len,max)
+  s_ok:bool = compare.eq(scratchlen,scratch_size)
+  bounds:bool = bool.and(l_ok,s_ok)
+  branch bounds count(out,scratch,num,num,size,width,profile,len,one) invalid()
+block count(c_out:mutbuf,c_scratch:mutbuf,c_num:u64,c_rest:u64,c_size:u64,c_width:u64,c_prof:u64,c_cap:u64,c_digits:u64)
+  c_ten:u64 = const() {"value":10}
+  c_more:bool = compare.ge(c_rest,c_ten)
+  branch c_more step(c_out,c_scratch,c_num,c_rest,c_size,c_width,c_prof,c_cap,c_digits) plan(c_out,c_scratch,c_num,c_size,c_width,c_prof,c_cap,c_digits)
+block step(s_out:mutbuf,s_scratch:mutbuf,s_num:u64,s_rest:u64,s_size:u64,s_width:u64,s_prof:u64,s_cap:u64,s_digits:u64)
+  s_ten:u32 = const() {"value":10}
+  s_one:u64 = const() {"value":1}
+  s_q:u64 = call(s_rest,s_ten) {"function":"native_linux_div_u64_scalar_v1"}
+  s_next:u64 = int.add.wrap(s_digits,s_one)
+  jump count(s_out,s_scratch,s_num,s_q,s_size,s_width,s_prof,s_cap,s_next)
+block plan(p_out:mutbuf,p_scratch:mutbuf,p_num:u64,p_size:u64,p_width:u64,p_prof:u64,p_cap:u64,p_digits:u64)
+  p_sign:u64 = const() {"value":2147483648}
+  p_zero:u64 = const() {"value":0}
+  p_nonnegative:bool = compare.lt(p_size,p_sign)
+  p_sizefit:bool = compare.le(p_digits,p_size)
+  p_widthfit:bool = compare.le(p_width,p_size)
+  p_0:bool = bool.and(p_nonnegative,p_sizefit)
+  p_success:bool = bool.and(p_0,p_widthfit)
+  p_wide:bool = compare.gt(p_width,p_digits)
+  p_need:u64 = select(p_wide,p_width,p_digits)
+  p_total:u64 = select(p_success,p_need,p_zero)
+  p_fit:bool = compare.le(p_total,p_cap)
+  branch p_fit choose(p_out,p_scratch,p_num,p_prof,p_digits,p_total) invalid()
+block choose(a_out:mutbuf,a_scratch:mutbuf,a_num:u64,a_prof:u64,a_digits:u64,a_total:u64)
+  a_nine:u64 = const() {"value":9}
+  a_single:bool = compare.le(a_num,a_nine)
+  branch a_single small(a_out,a_scratch,a_num,a_digits,a_total) large(a_out,a_scratch,a_num,a_prof,a_digits,a_total)
+block small(m_out:mutbuf,m_scratch:mutbuf,m_num:u64,m_digits:u64,m_total:u64)
+  m_ascii:u64 = const() {"value":48}
+  m_at:usize = const() {"value":0}
+  m_v:u64 = int.add.wrap(m_num,m_ascii)
+  m_byte:u8 = int.cast(m_v) {"mode":"wrap"}
+  _ = buffer.store(m_scratch,m_at,m_byte)
+  jump begin(m_out,m_scratch,m_digits,m_total)
+block large(g_out:mutbuf,g_scratch:mutbuf,g_num:u64,g_prof:u64,g_digits:u64,g_total:u64)
+  g_actual:u64 = call(g_scratch,g_num,g_prof) {"function":"native_linux_put_dec_full_values_v1"}
+  g_ok:bool = compare.eq(g_actual,g_digits)
+  branch g_ok begin(g_out,g_scratch,g_digits,g_total) invalid()
+block begin(b_out:mutbuf,b_scratch:mutbuf,b_digits:u64,b_total:u64)
+  b_zero:u64 = const() {"value":0}
+  b_ok:bool = compare.ne(b_total,b_zero)
+  b_pad:u64 = int.sub.wrap(b_total,b_digits)
+  branch b_ok padding(b_out,b_scratch,b_digits,b_total,b_pad,b_zero) done(b_total)
+block padding(q_out:mutbuf,q_scratch:mutbuf,q_digits:u64,q_total:u64,q_pad:u64,q_i:u64)
+  q_more:bool = compare.lt(q_i,q_pad)
+  branch q_more pad_byte(q_out,q_scratch,q_digits,q_total,q_pad,q_i) copy(q_out,q_scratch,q_digits,q_total,q_i)
+block pad_byte(r_out:mutbuf,r_scratch:mutbuf,r_digits:u64,r_total:u64,r_pad:u64,r_i:u64)
+  r_space:u8 = const() {"value":32}
+  r_one:u64 = const() {"value":1}
+  r_at:usize = int.cast(r_i) {"mode":"wrap"}
+  _ = buffer.store(r_out,r_at,r_space)
+  r_next:u64 = int.add.wrap(r_i,r_one)
+  jump padding(r_out,r_scratch,r_digits,r_total,r_pad,r_next)
+block copy(y_out:mutbuf,y_scratch:mutbuf,y_left:u64,y_total:u64,y_i:u64)
+  y_zero:u64 = const() {"value":0}
+  y_more:bool = compare.ne(y_left,y_zero)
+  branch y_more copy_byte(y_out,y_scratch,y_left,y_total,y_i) done(y_total)
+block copy_byte(d_out:mutbuf,d_scratch:mutbuf,d_left:u64,d_total:u64,d_i:u64)
+  d_one:u64 = const() {"value":1}
+  d_index:u64 = int.sub.wrap(d_left,d_one)
+  d_at:usize = int.cast(d_index) {"mode":"wrap"}
+  d_dst:usize = int.cast(d_i) {"mode":"wrap"}
+  d_byte:u8 = buffer.load(d_scratch,d_at)
+  _ = buffer.store(d_out,d_dst,d_byte)
+  d_next:u64 = int.add.wrap(d_i,d_one)
+  jump copy(d_out,d_scratch,d_index,d_total,d_next)
+block done(result:u64)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_num_to_str_scratch64_values_v1(out:mutbuf,scratch:mutbuf,num:u64,raw_limits:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(out:mutbuf,scratch:mutbuf,num:u64,raw_limits:u64)
+  rawlen:usize = buffer.len(out)
+  rawscratch:usize = buffer.len(scratch)
+  len:u64 = int.cast(rawlen) {"mode":"wrap"}
+  scratchlen:u64 = int.cast(rawscratch) {"mode":"wrap"}
+  max:u64 = const() {"value":65536}
+  scratch_size:u64 = const() {"value":24}
+  mask:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  profile:u64 = const() {"value":64}
+  one:u64 = const() {"value":1}
+  size:u64 = bit.and(raw_limits,mask)
+  width:u64 = int.shr.checked(raw_limits,shift)
+  l_ok:bool = compare.le(len,max)
+  s_ok:bool = compare.eq(scratchlen,scratch_size)
+  bounds:bool = bool.and(l_ok,s_ok)
+  branch bounds count(out,scratch,num,num,size,width,profile,len,one) invalid()
+block count(c_out:mutbuf,c_scratch:mutbuf,c_num:u64,c_rest:u64,c_size:u64,c_width:u64,c_prof:u64,c_cap:u64,c_digits:u64)
+  c_ten:u64 = const() {"value":10}
+  c_more:bool = compare.ge(c_rest,c_ten)
+  branch c_more step(c_out,c_scratch,c_num,c_rest,c_size,c_width,c_prof,c_cap,c_digits) plan(c_out,c_scratch,c_num,c_size,c_width,c_prof,c_cap,c_digits)
+block step(s_out:mutbuf,s_scratch:mutbuf,s_num:u64,s_rest:u64,s_size:u64,s_width:u64,s_prof:u64,s_cap:u64,s_digits:u64)
+  s_ten:u32 = const() {"value":10}
+  s_one:u64 = const() {"value":1}
+  s_q:u64 = call(s_rest,s_ten) {"function":"native_linux_div_u64_scalar_v1"}
+  s_next:u64 = int.add.wrap(s_digits,s_one)
+  jump count(s_out,s_scratch,s_num,s_q,s_size,s_width,s_prof,s_cap,s_next)
+block plan(p_out:mutbuf,p_scratch:mutbuf,p_num:u64,p_size:u64,p_width:u64,p_prof:u64,p_cap:u64,p_digits:u64)
+  p_sign:u64 = const() {"value":2147483648}
+  p_zero:u64 = const() {"value":0}
+  p_nonnegative:bool = compare.lt(p_size,p_sign)
+  p_sizefit:bool = compare.le(p_digits,p_size)
+  p_widthfit:bool = compare.le(p_width,p_size)
+  p_0:bool = bool.and(p_nonnegative,p_sizefit)
+  p_success:bool = bool.and(p_0,p_widthfit)
+  p_wide:bool = compare.gt(p_width,p_digits)
+  p_need:u64 = select(p_wide,p_width,p_digits)
+  p_total:u64 = select(p_success,p_need,p_zero)
+  p_fit:bool = compare.le(p_total,p_cap)
+  branch p_fit choose(p_out,p_scratch,p_num,p_prof,p_digits,p_total) invalid()
+block choose(a_out:mutbuf,a_scratch:mutbuf,a_num:u64,a_prof:u64,a_digits:u64,a_total:u64)
+  a_nine:u64 = const() {"value":9}
+  a_single:bool = compare.le(a_num,a_nine)
+  branch a_single small(a_out,a_scratch,a_num,a_digits,a_total) large(a_out,a_scratch,a_num,a_prof,a_digits,a_total)
+block small(m_out:mutbuf,m_scratch:mutbuf,m_num:u64,m_digits:u64,m_total:u64)
+  m_ascii:u64 = const() {"value":48}
+  m_at:usize = const() {"value":0}
+  m_v:u64 = int.add.wrap(m_num,m_ascii)
+  m_byte:u8 = int.cast(m_v) {"mode":"wrap"}
+  _ = buffer.store(m_scratch,m_at,m_byte)
+  jump begin(m_out,m_scratch,m_digits,m_total)
+block large(g_out:mutbuf,g_scratch:mutbuf,g_num:u64,g_prof:u64,g_digits:u64,g_total:u64)
+  g_actual:u64 = call(g_scratch,g_num,g_prof) {"function":"native_linux_put_dec_full_values_v1"}
+  g_ok:bool = compare.eq(g_actual,g_digits)
+  branch g_ok begin(g_out,g_scratch,g_digits,g_total) invalid()
+block begin(b_out:mutbuf,b_scratch:mutbuf,b_digits:u64,b_total:u64)
+  b_zero:u64 = const() {"value":0}
+  b_ok:bool = compare.ne(b_total,b_zero)
+  b_pad:u64 = int.sub.wrap(b_total,b_digits)
+  branch b_ok padding(b_out,b_scratch,b_digits,b_total,b_pad,b_zero) done(b_total)
+block padding(q_out:mutbuf,q_scratch:mutbuf,q_digits:u64,q_total:u64,q_pad:u64,q_i:u64)
+  q_more:bool = compare.lt(q_i,q_pad)
+  branch q_more pad_byte(q_out,q_scratch,q_digits,q_total,q_pad,q_i) copy(q_out,q_scratch,q_digits,q_total,q_i)
+block pad_byte(r_out:mutbuf,r_scratch:mutbuf,r_digits:u64,r_total:u64,r_pad:u64,r_i:u64)
+  r_space:u8 = const() {"value":32}
+  r_one:u64 = const() {"value":1}
+  r_at:usize = int.cast(r_i) {"mode":"wrap"}
+  _ = buffer.store(r_out,r_at,r_space)
+  r_next:u64 = int.add.wrap(r_i,r_one)
+  jump padding(r_out,r_scratch,r_digits,r_total,r_pad,r_next)
+block copy(y_out:mutbuf,y_scratch:mutbuf,y_left:u64,y_total:u64,y_i:u64)
+  y_zero:u64 = const() {"value":0}
+  y_more:bool = compare.ne(y_left,y_zero)
+  branch y_more copy_byte(y_out,y_scratch,y_left,y_total,y_i) done(y_total)
+block copy_byte(d_out:mutbuf,d_scratch:mutbuf,d_left:u64,d_total:u64,d_i:u64)
+  d_one:u64 = const() {"value":1}
+  d_index:u64 = int.sub.wrap(d_left,d_one)
+  d_at:usize = int.cast(d_index) {"mode":"wrap"}
+  d_dst:usize = int.cast(d_i) {"mode":"wrap"}
+  d_byte:u8 = buffer.load(d_scratch,d_at)
+  _ = buffer.store(d_out,d_dst,d_byte)
+  d_next:u64 = int.add.wrap(d_i,d_one)
+  jump copy(d_out,d_scratch,d_index,d_total,d_next)
+block done(result:u64)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

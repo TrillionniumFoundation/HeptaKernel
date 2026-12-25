@@ -1,0 +1,92 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_memmove_v1,native_linux_memscan_v1)
+fn native_linux_memmove_v1(buffer:mutbuf,destination:u64,source:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(buffer:mutbuf,destination:u64,source:u64,count:u64)
+  raw_size:usize = buffer.len(buffer)
+  size:u64 = int.cast(raw_size) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  d_offset_ok:bool = compare.le(destination,size)
+  s_offset_ok:bool = compare.le(source,size)
+  cap_ok:bool = compare.le(count,cap)
+  offsets_ok:bool = bool.and(d_offset_ok,s_offset_ok)
+  size_ok:bool = compare.le(size,cap)
+  counts_ok:bool = bool.and(cap_ok,size_ok)
+  valid:bool = bool.and(offsets_ok,counts_ok)
+  branch valid extents(buffer,destination,source,count,size) invalid()
+block extents(e_buffer:mutbuf,e_destination:u64,e_source:u64,e_count:u64,e_size:u64)
+  e_d_remaining:u64 = int.sub.wrap(e_size,e_destination)
+  e_s_remaining:u64 = int.sub.wrap(e_size,e_source)
+  e_d_ok:bool = compare.le(e_count,e_d_remaining)
+  e_s_ok:bool = compare.le(e_count,e_s_remaining)
+  e_valid:bool = bool.and(e_d_ok,e_s_ok)
+  branch e_valid direction(e_buffer,e_destination,e_source,e_count) invalid()
+block direction(d_buffer:mutbuf,d_destination:u64,d_source:u64,d_count:u64)
+  d_forward:bool = compare.le(d_destination,d_source)
+  branch d_forward forward_start(d_buffer,d_destination,d_source,d_count) backward(d_buffer,d_destination,d_source,d_count)
+block forward_start(fs_buffer:mutbuf,fs_destination:u64,fs_source:u64,fs_count:u64)
+  fs_first:u64 = const() {"value":0}
+  jump forward(fs_buffer,fs_destination,fs_source,fs_count,fs_first)
+block forward(f_buffer:mutbuf,f_destination:u64,f_source:u64,f_count:u64,f_index:u64)
+  f_more:bool = compare.lt(f_index,f_count)
+  branch f_more forward_byte(f_buffer,f_destination,f_source,f_count,f_index) done(f_destination)
+block forward_byte(fb_buffer:mutbuf,fb_destination:u64,fb_source:u64,fb_count:u64,fb_index:u64)
+  fb_src:u64 = int.add.wrap(fb_source,fb_index)
+  fb_dst:u64 = int.add.wrap(fb_destination,fb_index)
+  fb_saddr:usize = int.cast(fb_src) {"mode":"wrap"}
+  fb_daddr:usize = int.cast(fb_dst) {"mode":"wrap"}
+  fb_value:u8 = buffer.load(fb_buffer,fb_saddr)
+  _ = buffer.store(fb_buffer,fb_daddr,fb_value)
+  fb_one:u64 = const() {"value":1}
+  fb_next:u64 = int.add.wrap(fb_index,fb_one)
+  jump forward(fb_buffer,fb_destination,fb_source,fb_count,fb_next)
+block backward(b_buffer:mutbuf,b_destination:u64,b_source:u64,b_count:u64)
+  b_zero:u64 = const() {"value":0}
+  b_more:bool = compare.gt(b_count,b_zero)
+  branch b_more backward_byte(b_buffer,b_destination,b_source,b_count) done(b_destination)
+block backward_byte(bb_buffer:mutbuf,bb_destination:u64,bb_source:u64,bb_count:u64)
+  bb_one:u64 = const() {"value":1}
+  bb_next:u64 = int.sub.wrap(bb_count,bb_one)
+  bb_src:u64 = int.add.wrap(bb_source,bb_next)
+  bb_dst:u64 = int.add.wrap(bb_destination,bb_next)
+  bb_saddr:usize = int.cast(bb_src) {"mode":"wrap"}
+  bb_daddr:usize = int.cast(bb_dst) {"mode":"wrap"}
+  bb_value:u8 = buffer.load(bb_buffer,bb_saddr)
+  _ = buffer.store(bb_buffer,bb_daddr,bb_value)
+  jump backward(bb_buffer,bb_destination,bb_source,bb_next)
+block done(done_destination:u64)
+  ret(done_destination)
+block invalid()
+  inv_result:u64 = const() {"value":9223372036854775808}
+  ret(inv_result)
+end
+fn native_linux_memscan_v1(input:readbuf,character:u64,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,character:u64,count:u64)
+  extent:usize = buffer.len(input)
+  n:usize = int.cast(count) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  cap_ok:bool = compare.le(count,cap)
+  extent_ok:bool = compare.le(n,extent)
+  valid:bool = bool.and(cap_ok,extent_ok)
+  branch valid begin(input,n,character) invalid()
+block begin(b_input:readbuf,b_n:usize,b_character:u64)
+  b_first:usize = const() {"value":0}
+  b_byte:u8 = int.cast(b_character) {"mode":"wrap"}
+  jump scan(b_input,b_n,b_byte,b_first)
+block scan(s_input:readbuf,s_n:usize,s_byte:u8,s_index:usize)
+  s_more:bool = compare.lt(s_index,s_n)
+  branch s_more inspect(s_input,s_n,s_byte,s_index) done(s_index)
+block inspect(i_input:readbuf,i_n:usize,i_byte:u8,i_index:usize)
+  i_value:u8 = buffer.load(i_input,i_index)
+  i_match:bool = compare.eq(i_value,i_byte)
+  branch i_match done(i_index) advance(i_input,i_n,i_byte,i_index)
+block advance(a_input:readbuf,a_n:usize,a_byte:u8,a_index:usize)
+  a_one:usize = const() {"value":1}
+  a_next:usize = int.add.wrap(a_index,a_one)
+  jump scan(a_input,a_n,a_byte,a_next)
+block done(d_index:usize)
+  d_result:u64 = int.cast(d_index) {"mode":"wrap"}
+  ret(d_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end

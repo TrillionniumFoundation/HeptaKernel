@@ -1,0 +1,132 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_match_wildcard_v1,native_linux_match_strlcpy_v1)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+fn native_linux_match_strlcpy_v1(output:mutbuf,span:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,span:readbuf)
+  raw_out:usize = buffer.len(output)
+  raw_in:usize = buffer.len(span)
+  capacity:u64 = int.cast(raw_out) {"mode":"wrap"}
+  length:u64 = int.cast(raw_in) {"mode":"wrap"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(capacity,zero)
+  branch empty done(length) prepare(output,span,capacity,length)
+block prepare(p_output:mutbuf,p_span:readbuf,p_capacity:u64,p_length:u64)
+  p_one:u64 = const() {"value":1}
+  p_limit:u64 = int.sub.wrap(p_capacity,p_one)
+  p_short:bool = compare.lt(p_length,p_limit)
+  p_count:u64 = select(p_short,p_length,p_limit)
+  p_cap:u64 = const() {"value":65536}
+  p_zero:u64 = const() {"value":0}
+  p_ok:bool = compare.le(p_count,p_cap)
+  branch p_ok copy_check(p_output,p_span,p_length,p_count) invalid()
+block copy_check(c_output:mutbuf,c_span:readbuf,c_length:u64,c_count:u64)
+  c_zero:u64 = const() {"value":0}
+  c_empty:bool = compare.eq(c_count,c_zero)
+  branch c_empty finish(c_output,c_length,c_count) copy(c_output,c_span,c_length,c_count)
+block copy(cp_output:mutbuf,cp_span:readbuf,cp_length:u64,cp_count:u64)
+  cp_offset:usize = const() {"value":0}
+  cp_size:usize = int.cast(cp_count) {"mode":"wrap"}
+  cp_view:mutbuf = borrow.mut_range(cp_output,cp_offset,cp_size)
+  cp_rc:u64 = call(cp_view,cp_span,cp_count) {"function":"native_linux_memcpy_v1"}
+  _ = loan.end(cp_view)
+  cp_zero:u64 = const() {"value":0}
+  cp_ok:bool = compare.eq(cp_rc,cp_zero)
+  branch cp_ok finish(cp_output,cp_length,cp_count) invalid()
+block finish(f_output:mutbuf,f_length:u64,f_count:u64)
+  f_addr:usize = int.cast(f_count) {"mode":"wrap"}
+  f_nul:u8 = const() {"value":0}
+  _ = buffer.store(f_output,f_addr,f_nul)
+  ret(f_length)
+block done(d_length:u64)
+  ret(d_length)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_match_wildcard_v1(pattern:readbuf,str:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(pattern:readbuf,str:readbuf)
+  raw_p:usize = buffer.len(pattern)
+  raw_s:usize = buffer.len(str)
+  p_extent:u64 = int.cast(raw_p) {"mode":"wrap"}
+  s_extent:u64 = int.cast(raw_s) {"mode":"wrap"}
+  cap:u64 = const() {"value":4096}
+  p_ok:bool = compare.le(p_extent,cap)
+  s_ok:bool = compare.le(s_extent,cap)
+  valid:bool = bool.and(p_ok,s_ok)
+  zero:u64 = const() {"value":0}
+  no:bool = const() {"value":false}
+  branch valid loop(pattern,str,p_extent,s_extent,zero,zero,zero,zero,no) invalid()
+block loop(l_pattern:readbuf,l_str:readbuf,l_pe:u64,l_se:u64,l_p:u64,l_s:u64,l_pa:u64,l_sa:u64,l_star:bool)
+  l_ok:bool = compare.lt(l_s,l_se)
+  branch l_ok loadstr(l_pattern,l_str,l_pe,l_se,l_p,l_s,l_pa,l_sa,l_star) invalid()
+block loadstr(ls_pattern:readbuf,ls_str:readbuf,ls_pe:u64,ls_se:u64,ls_p:u64,ls_s:u64,ls_pa:u64,ls_sa:u64,ls_star:bool)
+  ls_addr:usize = int.cast(ls_s) {"mode":"wrap"}
+  ls_raw:u8 = buffer.load(ls_str,ls_addr)
+  ls_nul:u8 = const() {"value":0}
+  ls_end:bool = compare.eq(ls_raw,ls_nul)
+  branch ls_end tail(ls_pattern,ls_pe,ls_p) checkpat(ls_pattern,ls_str,ls_pe,ls_se,ls_p,ls_s,ls_pa,ls_sa,ls_star,ls_raw)
+block checkpat(cp_pattern:readbuf,cp_str:readbuf,cp_pe:u64,cp_se:u64,cp_p:u64,cp_s:u64,cp_pa:u64,cp_sa:u64,cp_star:bool,cp_raw:u8)
+  cp_ok:bool = compare.lt(cp_p,cp_pe)
+  branch cp_ok loadpat(cp_pattern,cp_str,cp_pe,cp_se,cp_p,cp_s,cp_pa,cp_sa,cp_star,cp_raw) invalid()
+block loadpat(lp_pattern:readbuf,lp_str:readbuf,lp_pe:u64,lp_se:u64,lp_p:u64,lp_s:u64,lp_pa:u64,lp_sa:u64,lp_star:bool,lp_raw:u8)
+  lp_addr:usize = int.cast(lp_p) {"mode":"wrap"}
+  lp_char:u8 = buffer.load(lp_pattern,lp_addr)
+  lp_q:u8 = const() {"value":63}
+  lp_splat:u8 = const() {"value":42}
+  lp_qmark:bool = compare.eq(lp_char,lp_q)
+  lp_splatmark:bool = compare.eq(lp_char,lp_splat)
+  lp_equal:bool = compare.eq(lp_char,lp_raw)
+  lp_direct:bool = bool.or(lp_qmark,lp_equal)
+  branch lp_splatmark star(lp_pattern,lp_str,lp_pe,lp_se,lp_p,lp_s) direct(lp_pattern,lp_str,lp_pe,lp_se,lp_p,lp_s,lp_pa,lp_sa,lp_star,lp_direct)
+block direct(d_pattern:readbuf,d_str:readbuf,d_pe:u64,d_se:u64,d_p:u64,d_s:u64,d_pa:u64,d_sa:u64,d_star:bool,d_match:bool)
+  branch d_match advance(d_pattern,d_str,d_pe,d_se,d_p,d_s,d_pa,d_sa,d_star) fallback(d_pattern,d_str,d_pe,d_se,d_pa,d_sa,d_star)
+block advance(a_pattern:readbuf,a_str:readbuf,a_pe:u64,a_se:u64,a_p:u64,a_s:u64,a_pa:u64,a_sa:u64,a_star:bool)
+  a_one:u64 = const() {"value":1}
+  a_np:u64 = int.add.wrap(a_p,a_one)
+  a_ns:u64 = int.add.wrap(a_s,a_one)
+  jump loop(a_pattern,a_str,a_pe,a_se,a_np,a_ns,a_pa,a_sa,a_star)
+block star(st_pattern:readbuf,st_str:readbuf,st_pe:u64,st_se:u64,st_p:u64,st_s:u64)
+  st_one:u64 = const() {"value":1}
+  st_next:u64 = int.add.wrap(st_p,st_one)
+  st_ok:bool = compare.lt(st_next,st_pe)
+  branch st_ok star_next(st_pattern,st_str,st_pe,st_se,st_next,st_s) invalid()
+block star_next(sn_pattern:readbuf,sn_str:readbuf,sn_pe:u64,sn_se:u64,sn_next:u64,sn_s:u64)
+  sn_addr:usize = int.cast(sn_next) {"mode":"wrap"}
+  sn_raw:u8 = buffer.load(sn_pattern,sn_addr)
+  sn_nul:u8 = const() {"value":0}
+  sn_end:bool = compare.eq(sn_raw,sn_nul)
+  sn_yes:bool = const() {"value":true}
+  branch sn_end accepted() loop(sn_pattern,sn_str,sn_pe,sn_se,sn_next,sn_s,sn_next,sn_s,sn_yes)
+block fallback(f_pattern:readbuf,f_str:readbuf,f_pe:u64,f_se:u64,f_pa:u64,f_sa:u64,f_star:bool)
+  branch f_star backtrack(f_pattern,f_str,f_pe,f_se,f_pa,f_sa,f_star) rejected()
+block backtrack(bt_pattern:readbuf,bt_str:readbuf,bt_pe:u64,bt_se:u64,bt_pa:u64,bt_sa:u64,bt_star:bool)
+  bt_one:u64 = const() {"value":1}
+  bt_next:u64 = int.add.wrap(bt_sa,bt_one)
+  jump loop(bt_pattern,bt_str,bt_pe,bt_se,bt_pa,bt_next,bt_pa,bt_next,bt_star)
+block tail(t_pattern:readbuf,t_pe:u64,t_p:u64)
+  t_ok:bool = compare.lt(t_p,t_pe)
+  branch t_ok tail_char(t_pattern,t_pe,t_p) invalid()
+block tail_char(tc_pattern:readbuf,tc_pe:u64,tc_p:u64)
+  tc_addr:usize = int.cast(tc_p) {"mode":"wrap"}
+  tc_char:u8 = buffer.load(tc_pattern,tc_addr)
+  tc_star:u8 = const() {"value":42}
+  tc_nul:u8 = const() {"value":0}
+  tc_isstar:bool = compare.eq(tc_char,tc_star)
+  tc_end:bool = compare.eq(tc_char,tc_nul)
+  branch tc_isstar tail_step(tc_pattern,tc_pe,tc_p) tail_done(tc_end)
+block tail_step(ts_pattern:readbuf,ts_pe:u64,ts_p:u64)
+  ts_one:u64 = const() {"value":1}
+  ts_next:u64 = int.add.wrap(ts_p,ts_one)
+  jump tail(ts_pattern,ts_pe,ts_next)
+block tail_done(td_end:bool)
+  branch td_end accepted() rejected()
+block accepted()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block rejected()
+  no_result:u64 = const() {"value":0}
+  ret(no_result)
+block invalid()
+  bad_result:u64 = const() {"value":9223372036854775808}
+  ret(bad_result)
+end

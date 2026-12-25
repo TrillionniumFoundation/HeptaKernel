@@ -1,0 +1,131 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_kstrtou16_v1,native_linux_kstrtos16_v1,native_linux_kstrtou8_v1,native_linux_kstrtos8_v1)
+import native_linux_kstrtoull_v1(readbuf,u64,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_kstrtoll_v1(readbuf,u64,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+fn native_linux_kstrtou16_v1(config:readbuf,output:mutbuf,scratch:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,output:mutbuf,scratch:mutbuf)
+  width:u64 = const() {"value":2}
+  max:u64 = const() {"value":65535}
+  min:u64 = const() {"value":0}
+  signed:bool = const() {"value":false}
+  rc:u64 = call(config,output,scratch,width,max,min,signed) {"function":"kstrto_narrow"}
+  ret(rc)
+end
+fn native_linux_kstrtos16_v1(config:readbuf,output:mutbuf,scratch:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,output:mutbuf,scratch:mutbuf)
+  width:u64 = const() {"value":2}
+  max:u64 = const() {"value":32767}
+  min:u64 = const() {"value":18446744073709518848}
+  signed:bool = const() {"value":true}
+  rc:u64 = call(config,output,scratch,width,max,min,signed) {"function":"kstrto_narrow"}
+  ret(rc)
+end
+fn native_linux_kstrtou8_v1(config:readbuf,output:mutbuf,scratch:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,output:mutbuf,scratch:mutbuf)
+  width:u64 = const() {"value":1}
+  max:u64 = const() {"value":255}
+  min:u64 = const() {"value":0}
+  signed:bool = const() {"value":false}
+  rc:u64 = call(config,output,scratch,width,max,min,signed) {"function":"kstrto_narrow"}
+  ret(rc)
+end
+fn native_linux_kstrtos8_v1(config:readbuf,output:mutbuf,scratch:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,output:mutbuf,scratch:mutbuf)
+  width:u64 = const() {"value":1}
+  max:u64 = const() {"value":127}
+  min:u64 = const() {"value":18446744073709551488}
+  signed:bool = const() {"value":true}
+  rc:u64 = call(config,output,scratch,width,max,min,signed) {"function":"kstrto_narrow"}
+  ret(rc)
+end
+fn kstrto_narrow(config:readbuf,output:mutbuf,scratch:mutbuf,width:u64,max:u64,min:u64,signed:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,output:mutbuf,scratch:mutbuf,width:u64,max:u64,min:u64,signed:bool)
+  raw_config:usize = buffer.len(config)
+  raw_scratch:usize = buffer.len(scratch)
+  size:u64 = int.cast(raw_config) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  eight_size:usize = const() {"value":8}
+  cap:u64 = const() {"value":4104}
+  lo:bool = compare.ge(size,eight)
+  hi:bool = compare.le(size,cap)
+  s_ok:bool = compare.eq(raw_scratch,eight_size)
+  cfg_ok:bool = bool.and(lo,hi)
+  ok:bool = bool.and(cfg_ok,s_ok)
+  branch ok captured(config,output,scratch,width,max,min,signed,size) invalid()
+block captured(c_config:readbuf,c_output:mutbuf,c_scratch:mutbuf,c_width:u64,c_max:u64,c_min:u64,c_signed:bool,c_size:u64)
+  c_base:u64 = call(c_config) {"function":"narrow_read_u64"}
+  c_eight:u64 = const() {"value":8}
+  c_start:usize = const() {"value":8}
+  c_len:u64 = int.sub.wrap(c_size,c_eight)
+  c_extent:usize = int.cast(c_len) {"mode":"wrap"}
+  c_view:readbuf = borrow.read_range(c_config,c_start,c_extent)
+  c_rc:u64 = call(c_view,c_base,c_scratch,c_signed) {"function":"narrow_parse"}
+  _ = loan.end(c_view)
+  c_zero:u64 = const() {"value":0}
+  c_ok:bool = compare.eq(c_rc,c_zero)
+  branch c_ok range_check(c_output,c_scratch,c_width,c_max,c_min,c_signed) done(c_rc)
+block range_check(r_output:mutbuf,r_scratch:mutbuf,r_width:u64,r_max:u64,r_min:u64,r_signed:bool)
+  r_view:readbuf = borrow.read(r_scratch)
+  r_value:u64 = call(r_view) {"function":"narrow_read_u64"}
+  _ = loan.end(r_view)
+  r_low:bool = compare.le(r_value,r_max)
+  r_high:bool = compare.ge(r_value,r_min)
+  r_negative:bool = bool.and(r_high,r_signed)
+  r_ok:bool = bool.or(r_low,r_negative)
+  branch r_ok fit(r_output,r_scratch,r_width) erange()
+block fit(f_output:mutbuf,f_scratch:mutbuf,f_width:u64)
+  f_raw:usize = buffer.len(f_output)
+  f_extent:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_ok:bool = compare.ge(f_extent,f_width)
+  branch f_ok publish(f_output,f_scratch,f_width) invalid()
+block publish(p_output:mutbuf,p_scratch:mutbuf,p_width:u64)
+  p_zero:usize = const() {"value":0}
+  p_size:usize = int.cast(p_width) {"mode":"wrap"}
+  p_dst:mutbuf = borrow.mut_range(p_output,p_zero,p_size)
+  p_src:readbuf = borrow.read_range(p_scratch,p_zero,p_size)
+  p_rc:u64 = call(p_dst,p_src,p_width) {"function":"native_linux_memcpy_v1"}
+  _ = loan.end(p_src)
+  _ = loan.end(p_dst)
+  ret(p_rc)
+block erange()
+  result:u64 = const() {"value":18446744073709551582}
+  ret(result)
+block done(d_result:u64)
+  ret(d_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn narrow_parse(input:readbuf,base:u64,output:mutbuf,signed:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,base:u64,output:mutbuf,signed:bool)
+  branch signed parse_signed(input,base,output) parse_unsigned(input,base,output)
+block parse_signed(s_input:readbuf,s_base:u64,s_output:mutbuf)
+  s_rc:u64 = call(s_input,s_base,s_output) {"function":"native_linux_kstrtoll_v1"}
+  ret(s_rc)
+block parse_unsigned(u_input:readbuf,u_base:u64,u_output:mutbuf)
+  u_rc:u64 = call(u_input,u_base,u_output) {"function":"native_linux_kstrtoull_v1"}
+  ret(u_rc)
+end
+fn narrow_read_u64(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  zero:u64 = const() {"value":0}
+  jump scan(input,zero,zero)
+block scan(s_input:readbuf,s_at:u64,s_value:u64)
+  s_8:u64 = const() {"value":8}
+  s_more:bool = compare.lt(s_at,s_8)
+  branch s_more load(s_input,s_at,s_value) done(s_value)
+block load(l_input:readbuf,l_at:u64,l_value:u64)
+  l_addr:usize = int.cast(l_at) {"mode":"wrap"}
+  l_raw:u8 = buffer.load(l_input,l_addr)
+  l_byte:u64 = int.cast(l_raw) {"mode":"wrap"}
+  l_8:u64 = const() {"value":8}
+  l_shift:u64 = int.mul.wrap(l_at,l_8)
+  l_bits:u64 = int.shl.checked(l_byte,l_shift)
+  l_nextval:u64 = bit.or(l_value,l_bits)
+  l_one:u64 = const() {"value":1}
+  l_nextat:u64 = int.add.wrap(l_at,l_one)
+  jump scan(l_input,l_nextat,l_nextval)
+block done(d_value:u64)
+  ret(d_value)
+end

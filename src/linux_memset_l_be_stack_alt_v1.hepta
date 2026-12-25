@@ -1,0 +1,51 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_memset_l_be_values_v1)
+fn native_linux_memset_l_be_values_v1(out:mutbuf,value:u64,count:u64,width:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,value:u64,count:u64,width:u64)
+  thirtytwo:u64 = const() {"value":32}
+  sixtyfour:u64 = const() {"value":64}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  cap32:u64 = const() {"value":16384}
+  cap64:u64 = const() {"value":8192}
+  small:bool = compare.eq(width,thirtytwo)
+  large:bool = compare.eq(width,sixtyfour)
+  valid:bool = bool.or(small,large)
+  step:u64 = select(small,four,eight)
+  max:u64 = select(small,cap32,cap64)
+  fits:bool = compare.le(count,max)
+  ok:bool = bool.and(valid,fits)
+  branch ok check(out,value,count,step,small) invalid()
+block check(c_out:mutbuf,c_value:u64,c_count:u64,c_step:u64,c_small:bool)
+  c_len0:usize = buffer.len(c_out)
+  c_len:u64 = int.cast(c_len0) {"mode":"wrap"}
+  c_cap:u64 = const() {"value":65536}
+  c_need:u64 = int.mul.wrap(c_count,c_step)
+  c_fit:bool = compare.le(c_need,c_len)
+  c_bound:bool = compare.le(c_len,c_cap)
+  c_ok:bool = bool.and(c_fit,c_bound)
+  c_zero:u64 = const() {"value":0}
+  branch c_ok scan(c_out,c_value,c_need,c_step,c_small,c_zero) invalid()
+block scan(s_out:mutbuf,s_value:u64,s_need:u64,s_step:u64,s_small:bool,s_offset:u64)
+  s_more:bool = compare.lt(s_offset,s_need)
+  branch s_more write(s_out,s_value,s_need,s_step,s_small,s_offset) done()
+block write(w_out:mutbuf,w_value:u64,w_need:u64,w_step:u64,w_small:bool,w_offset:u64)
+  w_one:u64 = const() {"value":1}
+  w_eight:u64 = const() {"value":8}
+  w_mask:u64 = int.sub.wrap(w_step,w_one)
+  w_index:u64 = bit.and(w_offset,w_mask)
+  w_reverse:u64 = int.sub.wrap(w_mask,w_index)
+  w_shift:u64 = int.mul.wrap(w_reverse,w_eight)
+  w_raw:u64 = int.shr.checked(w_value,w_shift)
+  w_byte:u8 = int.cast(w_raw) {"mode":"wrap"}
+  w_address:usize = int.cast(w_offset) {"mode":"wrap"}
+  _ = buffer.store(w_out,w_address,w_byte)
+  w_next:u64 = int.add.wrap(w_offset,w_one)
+  jump scan(w_out,w_value,w_need,w_step,w_small,w_next)
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

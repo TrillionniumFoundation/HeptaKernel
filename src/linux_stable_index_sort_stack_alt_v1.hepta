@@ -1,0 +1,152 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_stable_index_sort_values_v1)
+fn native_linux_stable_index_sort_values_v1(data:mutbuf,scratch:mutbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(data:mutbuf,scratch:mutbuf,count:u64)
+  d:usize = buffer.len(data)
+  s:usize = buffer.len(scratch)
+  du:u64 = int.cast(d) {"mode":"wrap"}
+  su:u64 = int.cast(s) {"mode":"wrap"}
+  admitted:u64 = call(du,su,count) {"function":"admit"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(admitted,zero)
+  branch valid choose(data,scratch,count) invalid()
+block choose(cd:mutbuf,cs:mutbuf,cn:u64)
+  one:u64 = const() {"value":1}
+  trivial:bool = compare.le(cn,one)
+  branch trivial done() prepare(cd,cs,cn)
+block prepare(ed:mutbuf,es:mutbuf,en:u64)
+  eight:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(en,eight)
+  zero_p:u64 = const() {"value":0}
+  jump passes(ed,es,bytes,zero_p)
+block passes(pd:mutbuf,ps:mutbuf,pbytes:u64,pbit:u64)
+  limit:u64 = const() {"value":32}
+  more:bool = compare.lt(pbit,limit)
+  branch more run(pd,ps,pbytes,pbit) done()
+block run(rd:mutbuf,rs:mutbuf,rb:u64,rbit:u64)
+  rsource:readbuf = borrow.read(rd)
+  rc:u64 = call(rsource,rs,rb,rbit) {"function":"partition"}
+  _ = loan.end(rsource)
+  csource:readbuf = borrow.read(rs)
+  cc:u64 = call(csource,rd,rb) {"function":"copy_bytes"}
+  _ = loan.end(csource)
+  next_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(rbit,next_one)
+  jump passes(rd,rs,rb,next)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn admit(d:u64,s:u64,n:u64) -> (u64) effects(trap) entry(start)
+block start(d:u64,s:u64,n:u64)
+  cap:u64 = const() {"value":65536}
+  maxn:u64 = const() {"value":8192}
+  a:bool = compare.le(d,cap)
+  b:bool = compare.le(s,cap)
+  c:bool = compare.le(n,maxn)
+  ab:bool = bool.and(a,b)
+  ok:bool = bool.and(ab,c)
+  branch ok choose(d,s,n) invalid()
+block choose(cd:u64,cs:u64,cn:u64)
+  one:u64 = const() {"value":1}
+  trivial:bool = compare.le(cn,one)
+  branch trivial success() extent(cd,cs,cn)
+block extent(ed:u64,es:u64,en:u64)
+  eight:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(en,eight)
+  aa:bool = compare.le(bytes,ed)
+  bb:bool = compare.le(bytes,es)
+  fit:bool = bool.and(aa,bb)
+  branch fit success() invalid()
+block success()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn partition(source:readbuf,target:mutbuf,count:u64,bit:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf,count:u64,bit:u64)
+  seven:u64 = const() {"value":7}
+  three:u64 = const() {"value":3}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  k31:u64 = const() {"value":31}
+  by:u64 = int.shr.checked(bit,three)
+  shift:u64 = bit.and(bit,seven)
+  lastbit:bool = compare.eq(bit,k31)
+  polarity:u64 = select(lastbit,one,zero)
+  jump scan(source,target,count,by,shift,polarity,zero,zero,zero)
+block scan(ss:readbuf,st:mutbuf,sn:u64,sby:u64,ssh:u64,spol:u64,sphase:u64,si:u64,so:u64)
+  more:bool = compare.lt(si,sn)
+  branch more examine(ss,st,sn,sby,ssh,spol,sphase,si,so) advance(ss,st,sn,sby,ssh,spol,sphase,so)
+block examine(xs:readbuf,xt:mutbuf,xn:u64,xby:u64,xsh:u64,xpol:u64,xphase:u64,xi:u64,xo:u64)
+  e8:u64 = const() {"value":8}
+  e1:u64 = const() {"value":1}
+  off0:u64 = int.add.wrap(xi,xby)
+  off:usize = int.cast(off0) {"mode":"wrap"}
+  byte:u8 = buffer.load(xs,off)
+  byte64:u64 = int.cast(byte) {"mode":"wrap"}
+  moved:u64 = int.shr.checked(byte64,xsh)
+  bit0:u64 = bit.and(moved,e1)
+  ordered:u64 = bit.xor(bit0,xpol)
+  include:bool = compare.eq(ordered,xphase)
+  nxi:u64 = int.add.wrap(xi,e8)
+  branch include emit(xs,xt,xn,xby,xsh,xpol,xphase,nxi,xo,xi) scan(xs,xt,xn,xby,xsh,xpol,xphase,nxi,xo)
+block emit(es:readbuf,et:mutbuf,en:u64,eby:u64,esh:u64,epol:u64,ephase:u64,ei:u64,eo:u64,ebase:u64)
+  e8b:u64 = const() {"value":8}
+  copied:u64 = call(es,et,ebase,eo) {"function":"record"}
+  no:u64 = int.add.wrap(eo,e8b)
+  jump scan(es,et,en,eby,esh,epol,ephase,ei,no)
+block advance(as:readbuf,at:mutbuf,an:u64,aby:u64,ash:u64,apol:u64,aphase:u64,ao:u64)
+  zero_a:u64 = const() {"value":0}
+  one_a:u64 = const() {"value":1}
+  next_phase:bool = compare.eq(aphase,zero_a)
+  branch next_phase scan(as,at,an,aby,ash,apol,one_a,zero_a,ao) done()
+block done()
+  zz:u64 = const() {"value":0}
+  ret(zz)
+end
+fn record(source:readbuf,target:mutbuf,src:u64,dst:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf,src:u64,dst:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(source,target,src,dst,zero)
+block loop(ls:readbuf,lt:mutbuf,la:u64,lb:u64,li:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(li,eight)
+  branch more move(ls,lt,la,lb,li) done()
+block move(ms:readbuf,mt:mutbuf,ma:u64,mb:u64,mi:u64)
+  one:u64 = const() {"value":1}
+  aa:u64 = int.add.wrap(ma,mi)
+  bb:u64 = int.add.wrap(mb,mi)
+  aaa:usize = int.cast(aa) {"mode":"wrap"}
+  bbb:usize = int.cast(bb) {"mode":"wrap"}
+  value:u8 = buffer.load(ms,aaa)
+  _ = buffer.store(mt,bbb,value)
+  ni:u64 = int.add.wrap(mi,one)
+  jump loop(ms,mt,ma,mb,ni)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+end
+fn copy_bytes(source:readbuf,target:mutbuf,bytes:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(source:readbuf,target:mutbuf,bytes:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(source,target,bytes,zero)
+block loop(ls:readbuf,lt:mutbuf,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more move(ls,lt,ln,li) done()
+block move(ms:readbuf,mt:mutbuf,mn:u64,mi:u64)
+  one:u64 = const() {"value":1}
+  addr:usize = int.cast(mi) {"mode":"wrap"}
+  val:u8 = buffer.load(ms,addr)
+  _ = buffer.store(mt,addr,val)
+  ni:u64 = int.add.wrap(mi,one)
+  jump loop(ms,mt,mn,ni)
+block done()
+  z:u64 = const() {"value":0}
+  ret(z)
+end

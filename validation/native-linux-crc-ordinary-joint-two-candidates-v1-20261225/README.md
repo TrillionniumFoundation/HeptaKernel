@@ -1,0 +1,5 @@
+# Exact ordinary numeric family with two independent replacement objects
+
+Keep the exact original prior input lock and eight-object family. Substitute only the independently reviewed CRC4-fold/CRC7-block4 joint source/object and the previously reviewed reflected CRC16 folded helper object, keeping every other provider and original CCITT/ITU source path unchanged. This is a separate qualified local numerical candidate selection, never a production switch or Linux kernel claim.
+
+Two complete cold reruns have byte-identical whole evidence. Forward/reverse ordinary host-native links, final undefined/relocations zero; each report 7,680 actual composed calls on exact original 128 copied-value split rows/nine algorithms, original transcript unchanged, 90 actual guard calls, all 17 conservative export limits pass. Per-component cost HOLD versus original C stays; no whole-family speed claim at this step. No actual packet, network, security/authentication, file, storage, device, IRQ or kernel operation.

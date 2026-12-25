@@ -1,0 +1,119 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_cp932_table2_encode_v1,native_linux_nls_cp932_table2_decode_v1)
+fn native_linux_nls_cp932_table2_encode_v1(out:mutbuf,table:readbuf,raw_uni:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(out:mutbuf,table:readbuf,raw_uni:u64)
+  mode:u64 = const() {"value":0}
+  rc:u64 = call(out,table,raw_uni,mode) {"function":"apply_record"}
+  ret(rc)
+end
+fn native_linux_nls_cp932_table2_decode_v1(input:readbuf,out:mutbuf,table:readbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf,table:readbuf)
+  two:usize = const() {"value":2}
+  table_size:usize = const() {"value":262144}
+  il:usize = buffer.len(input)
+  ol:usize = buffer.len(out)
+  tl:usize = buffer.len(table)
+  iok:bool = compare.eq(il,two)
+  ook:bool = compare.eq(ol,two)
+  tok:bool = compare.eq(tl,table_size)
+  ok0:bool = bool.and(iok,ook)
+  ok:bool = bool.and(ok0,tok)
+  branch ok key(input,out,table) invalid()
+block key(k_input:readbuf,k_out:mutbuf,k_table:readbuf)
+  k_zero:usize = const() {"value":0}
+  k_one:usize = const() {"value":1}
+  k_eight:u64 = const() {"value":8}
+  k_mode:u64 = const() {"value":1}
+  k_a:u8 = buffer.load(k_input,k_zero)
+  k_b:u8 = buffer.load(k_input,k_one)
+  k_a64:u64 = int.cast(k_a) {"mode":"wrap"}
+  k_b64:u64 = int.cast(k_b) {"mode":"wrap"}
+  k_hi:u64 = int.shl.checked(k_a64,k_eight)
+  k_index:u64 = bit.or(k_hi,k_b64)
+  k_result:u64 = call(k_out,k_table,k_index,k_mode) {"function":"apply_record"}
+  ret(k_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn apply_record(out:mutbuf,table:readbuf,key:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(out:mutbuf,table:readbuf,key:u64,mode:u64)
+  max:u64 = const() {"value":65535}
+  two:usize = const() {"value":2}
+  table_size:usize = const() {"value":262144}
+  ol:usize = buffer.len(out)
+  tl:usize = buffer.len(table)
+  key_ok:bool = compare.le(key,max)
+  out_ok:bool = compare.eq(ol,two)
+  table_ok:bool = compare.eq(tl,table_size)
+  bounds:bool = bool.and(out_ok,table_ok)
+  ok:bool = bool.and(bounds,key_ok)
+  branch ok load(out,table,key,mode) invalid()
+block load(l_out:mutbuf,l_table:readbuf,l_key:u64,l_mode:u64)
+  l_four:u64 = const() {"value":4}
+  l_one:u64 = const() {"value":1}
+  l_two:u64 = const() {"value":2}
+  l_three:u64 = const() {"value":3}
+  l_offset:u64 = int.mul.wrap(l_key,l_four)
+  l_mask_offset:u64 = int.add.wrap(l_offset,l_one)
+  l_byte0_offset:u64 = int.add.wrap(l_offset,l_two)
+  l_byte1_offset:u64 = int.add.wrap(l_offset,l_three)
+  l_i0:usize = int.cast(l_offset) {"mode":"wrap"}
+  l_i1:usize = int.cast(l_mask_offset) {"mode":"wrap"}
+  l_i2:usize = int.cast(l_byte0_offset) {"mode":"wrap"}
+  l_i3:usize = int.cast(l_byte1_offset) {"mode":"wrap"}
+  l_status:u8 = buffer.load(l_table,l_i0)
+  l_mask:u8 = buffer.load(l_table,l_i1)
+  l_byte0:u8 = buffer.load(l_table,l_i2)
+  l_byte1:u8 = buffer.load(l_table,l_i3)
+  jump validate(l_out,l_mode,l_status,l_mask,l_byte0,l_byte1)
+block validate(v_out:mutbuf,v_mode:u64,v_status:u8,v_mask:u8,v_byte0:u8,v_byte1:u8)
+  v_zero:u8 = const() {"value":0}
+  v_one:u8 = const() {"value":1}
+  v_two:u8 = const() {"value":2}
+  v_three:u8 = const() {"value":3}
+  v_errno:u8 = const() {"value":234}
+  v_mode_zero:u64 = const() {"value":0}
+  v_encode:bool = compare.eq(v_mode,v_mode_zero)
+  v_status1:bool = compare.eq(v_status,v_one)
+  v_status2:bool = compare.eq(v_status,v_two)
+  v_error:bool = compare.eq(v_status,v_errno)
+  v_m0:bool = compare.eq(v_mask,v_zero)
+  v_m1:bool = compare.eq(v_mask,v_one)
+  v_m3:bool = compare.eq(v_mask,v_three)
+  v_b0:bool = compare.eq(v_byte0,v_zero)
+  v_b1:bool = compare.eq(v_byte1,v_zero)
+  v_bothzero:bool = bool.and(v_b0,v_b1)
+  v_no_write:bool = bool.and(v_m0,v_bothzero)
+  v_m1good:bool = bool.and(v_m1,v_b1)
+  v_s1mask:bool = select(v_encode,v_m1good,v_m3)
+  v_s1ok:bool = bool.and(v_status1,v_s1mask)
+  v_s2ok:bool = bool.and(v_status2,v_m3)
+  v_errmask:bool = bool.or(v_no_write,v_m3)
+  v_errok:bool = bool.and(v_error,v_errmask)
+  v_sok:bool = bool.or(v_s1ok,v_s2ok)
+  v_ok:bool = bool.or(v_sok,v_errok)
+  v_pos:u64 = int.cast(v_status) {"mode":"wrap"}
+  v_neg:u64 = const() {"value":18446744073709551594}
+  v_result:u64 = select(v_error,v_neg,v_pos)
+  branch v_ok dispatch(v_out,v_mask,v_byte0,v_byte1,v_result) invalid()
+block dispatch(d_out:mutbuf,d_mask:u8,d_byte0:u8,d_byte1:u8,d_result:u64)
+  d_zero:u8 = const() {"value":0}
+  d_none:bool = compare.eq(d_mask,d_zero)
+  branch d_none done(d_result) first(d_out,d_mask,d_byte0,d_byte1,d_result)
+block first(f_out:mutbuf,f_mask:u8,f_byte0:u8,f_byte1:u8,f_result:u64)
+  f_at:usize = const() {"value":0}
+  f_three:u8 = const() {"value":3}
+  _ = buffer.store(f_out,f_at,f_byte0)
+  f_both:bool = compare.eq(f_mask,f_three)
+  branch f_both second(f_out,f_byte1,f_result) done(f_result)
+block second(s_out:mutbuf,s_byte:u8,s_result:u64)
+  s_at:usize = const() {"value":1}
+  _ = buffer.store(s_out,s_at,s_byte)
+  ret(s_result)
+block done(result:u64)
+  ret(result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

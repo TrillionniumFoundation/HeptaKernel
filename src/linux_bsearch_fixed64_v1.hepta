@@ -1,0 +1,89 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_bsearch_u64_v1,native_linux_bsearch_s64_v1)
+fn native_linux_bsearch_u64_v1(input:readbuf,count:u64,key:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,key:u64)
+  mask:u64 = const() {"value":0}
+  result:u64 = call(input,count,key,mask) {"function":"search"}
+  ret(result)
+end
+fn native_linux_bsearch_s64_v1(input:readbuf,count:u64,key:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,key:u64)
+  mask:u64 = const() {"value":9223372036854775808}
+  result:u64 = call(input,count,key,mask) {"function":"search"}
+  ret(result)
+end
+fn search(input:readbuf,count:u64,key:u64,mask:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64,key:u64,mask:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty missing() preflight(input,count,key,mask)
+block preflight(p_input:readbuf,p_count:u64,p_key:u64,p_mask:u64)
+  p_cap:u64 = const() {"value":8192}
+  p_capbytes:u64 = const() {"value":65536}
+  p_eight:u64 = const() {"value":8}
+  p_room:usize = buffer.len(p_input)
+  p_extent:u64 = int.cast(p_room) {"mode":"wrap"}
+  p_need:u64 = int.mul.wrap(p_count,p_eight)
+  p_count_ok:bool = compare.le(p_count,p_cap)
+  p_extent_ok:bool = compare.le(p_extent,p_capbytes)
+  p_sufficient:bool = compare.ge(p_extent,p_need)
+  p_bounds:bool = bool.and(p_count_ok,p_extent_ok)
+  p_ok:bool = bool.and(p_bounds,p_sufficient)
+  p_key_ordered:u64 = bit.xor(p_key,p_mask)
+  p_zero:u64 = const() {"value":0}
+  branch p_ok scan(p_input,p_count,p_key_ordered,p_mask,p_zero) invalid()
+block scan(s_input:readbuf,s_count:u64,s_key:u64,s_mask:u64,s_base:u64)
+  s_zero:u64 = const() {"value":0}
+  s_more:bool = compare.ne(s_count,s_zero)
+  branch s_more probe(s_input,s_count,s_key,s_mask,s_base) missing()
+block probe(pr_input:readbuf,pr_count:u64,pr_key:u64,pr_mask:u64,pr_base:u64)
+  pr_one:u64 = const() {"value":1}
+  pr_eight:u64 = const() {"value":8}
+  pr_half:u64 = int.shr.checked(pr_count,pr_one)
+  pr_index:u64 = int.add.wrap(pr_base,pr_half)
+  pr_offset:u64 = int.mul.wrap(pr_index,pr_eight)
+  pr_raw:u64 = call(pr_input,pr_offset) {"function":"read64"}
+  pr_value:u64 = bit.xor(pr_raw,pr_mask)
+  pr_equal:bool = compare.eq(pr_key,pr_value)
+  branch pr_equal done(pr_offset) compare_side(pr_input,pr_count,pr_key,pr_mask,pr_base,pr_index,pr_value)
+block compare_side(cs_input:readbuf,cs_count:u64,cs_key:u64,cs_mask:u64,cs_base:u64,cs_pivot:u64,cs_value:u64)
+  cs_one:u64 = const() {"value":1}
+  cs_right:bool = compare.gt(cs_key,cs_value)
+  cs_upper:u64 = int.add.wrap(cs_pivot,cs_one)
+  cs_reduced:u64 = int.sub.wrap(cs_count,cs_one)
+  cs_newbase:u64 = select(cs_right,cs_upper,cs_base)
+  cs_adjusted:u64 = select(cs_right,cs_reduced,cs_count)
+  cs_newcount:u64 = int.shr.checked(cs_adjusted,cs_one)
+  jump scan(cs_input,cs_newcount,cs_key,cs_mask,cs_newbase)
+block done(d_offset:u64)
+  ret(d_offset)
+block missing()
+  absent:u64 = const() {"value":18446744073709551615}
+  ret(absent)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn read64(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  zero:u64 = const() {"value":0}
+  jump gather(input,at,zero,zero)
+block gather(g_input:readbuf,g_at:u64,g_i:u64,g_value:u64)
+  g_8:u64 = const() {"value":8}
+  g_more:bool = compare.lt(g_i,g_8)
+  branch g_more load(g_input,g_at,g_i,g_value) done(g_value)
+block load(l_input:readbuf,l_at:u64,l_i:u64,l_value:u64)
+  l_8:u64 = const() {"value":8}
+  l_one:u64 = const() {"value":1}
+  l_off:u64 = int.add.wrap(l_at,l_i)
+  l_addr:usize = int.cast(l_off) {"mode":"wrap"}
+  l_raw:u8 = buffer.load(l_input,l_addr)
+  l_byte:u64 = int.cast(l_raw) {"mode":"wrap"}
+  l_shift:u64 = int.mul.wrap(l_i,l_8)
+  l_part:u64 = int.shl.checked(l_byte,l_shift)
+  l_nextvalue:u64 = bit.or(l_value,l_part)
+  l_nexti:u64 = int.add.wrap(l_i,l_one)
+  jump gather(l_input,l_at,l_nexti,l_nextvalue)
+block done(d_value:u64)
+  ret(d_value)
+end

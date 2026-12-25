@@ -1,0 +1,148 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uuid_is_valid_v1,native_linux_uuid_parse_v1,native_linux_guid_parse_v1)
+import native_linux_hex_to_bin_v1(u64) -> (u64) effects(trap)
+fn native_linux_uuid_is_valid_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  extent:usize = buffer.len(input)
+  required:usize = const() {"value":36}
+  valid:bool = compare.ge(extent,required)
+  branch valid begin(input) invalid()
+block begin(b_input:readbuf)
+  b_start:u64 = const() {"value":0}
+  jump scan(b_input,b_start)
+block scan(s_input:readbuf,s_index:u64)
+  s_limit:u64 = const() {"value":36}
+  s_inside:bool = compare.lt(s_index,s_limit)
+  branch s_inside inspect(s_input,s_index) accepted()
+block inspect(i_input:readbuf,i_index:u64)
+  i_addr:usize = int.cast(i_index) {"mode":"wrap"}
+  i_byte:u8 = buffer.load(i_input,i_addr)
+  i_separator:bool = call(i_index) {"function":"uuid_separator_v1"}
+  branch i_separator separator(i_input,i_index,i_byte) digit(i_input,i_index,i_byte)
+block separator(se_input:readbuf,se_index:u64,se_byte:u8)
+  se_dash:u8 = const() {"value":45}
+  se_valid:bool = compare.eq(se_byte,se_dash)
+  branch se_valid advance(se_input,se_index) rejected()
+block digit(d_input:readbuf,d_index:u64,d_byte:u8)
+  d_raw:u64 = int.cast(d_byte) {"mode":"wrap"}
+  d_value:u64 = call(d_raw) {"function":"native_linux_hex_to_bin_v1"}
+  d_bad:u64 = const() {"value":18446744073709551615}
+  d_valid:bool = compare.ne(d_value,d_bad)
+  branch d_valid advance(d_input,d_index) rejected()
+block advance(a_input:readbuf,a_index:u64)
+  a_one:u64 = const() {"value":1}
+  a_next:u64 = int.add.wrap(a_index,a_one)
+  jump scan(a_input,a_next)
+block accepted()
+  ac_result:u64 = const() {"value":1}
+  ret(ac_result)
+block rejected()
+  re_result:u64 = const() {"value":0}
+  ret(re_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn native_linux_uuid_parse_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  guid:bool = const() {"value":false}
+  result:u64 = call(input,output,guid) {"function":"uuid_parse_v1"}
+  ret(result)
+end
+fn native_linux_guid_parse_v1(input:readbuf,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf)
+  guid:bool = const() {"value":true}
+  result:u64 = call(input,output,guid) {"function":"uuid_parse_v1"}
+  ret(result)
+end
+fn uuid_parse_v1(input:readbuf,output:mutbuf,guid:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,guid:bool)
+  in_size:usize = buffer.len(input)
+  out_size:usize = buffer.len(output)
+  in_required:usize = const() {"value":36}
+  out_required:usize = const() {"value":16}
+  in_ok:bool = compare.ge(in_size,in_required)
+  out_ok:bool = compare.ge(out_size,out_required)
+  valid:bool = bool.and(in_ok,out_ok)
+  branch valid validate(input,output,guid) invalid()
+block validate(v_input:readbuf,v_output:mutbuf,v_guid:bool)
+  v_result:u64 = call(v_input) {"function":"native_linux_uuid_is_valid_v1"}
+  v_one:u64 = const() {"value":1}
+  v_accepted:bool = compare.eq(v_result,v_one)
+  branch v_accepted begin(v_input,v_output,v_guid) rejected()
+block begin(b_input:readbuf,b_output:mutbuf,b_guid:bool)
+  b_first:u64 = const() {"value":0}
+  jump loop(b_input,b_output,b_guid,b_first,b_first)
+block loop(l_input:readbuf,l_output:mutbuf,l_guid:bool,l_byte:u64,l_pos:u64)
+  l_limit:u64 = const() {"value":16}
+  l_more:bool = compare.lt(l_byte,l_limit)
+  branch l_more decode(l_input,l_output,l_guid,l_byte,l_pos) done()
+block decode(d_input:readbuf,d_output:mutbuf,d_guid:bool,d_byte:u64,d_pos:u64)
+  d_one:u64 = const() {"value":1}
+  d_pos2:u64 = int.add.wrap(d_pos,d_one)
+  d_high_addr:usize = int.cast(d_pos) {"mode":"wrap"}
+  d_low_addr:usize = int.cast(d_pos2) {"mode":"wrap"}
+  d_high_byte:u8 = buffer.load(d_input,d_high_addr)
+  d_low_byte:u8 = buffer.load(d_input,d_low_addr)
+  d_high_raw:u64 = int.cast(d_high_byte) {"mode":"wrap"}
+  d_low_raw:u64 = int.cast(d_low_byte) {"mode":"wrap"}
+  d_high:u64 = call(d_high_raw) {"function":"native_linux_hex_to_bin_v1"}
+  d_low:u64 = call(d_low_raw) {"function":"native_linux_hex_to_bin_v1"}
+  d_four:u64 = const() {"value":4}
+  d_high_bits:u64 = int.shl.checked(d_high,d_four)
+  d_value:u64 = bit.or(d_high_bits,d_low)
+  d_store:u8 = int.cast(d_value) {"mode":"wrap"}
+  d_guid_index:u64 = call(d_byte) {"function":"guid_index_v1"}
+  d_dest:u64 = select(d_guid,d_guid_index,d_byte)
+  d_dest_addr:usize = int.cast(d_dest) {"mode":"wrap"}
+  _ = buffer.store(d_output,d_dest_addr,d_store)
+  d_next_byte:u64 = int.add.wrap(d_byte,d_one)
+  d_pos_next:u64 = int.add.wrap(d_pos2,d_one)
+  d_sep:bool = call(d_pos_next) {"function":"uuid_separator_v1"}
+  d_after_sep:u64 = int.add.wrap(d_pos_next,d_one)
+  d_next_pos:u64 = select(d_sep,d_after_sep,d_pos_next)
+  jump loop(d_input,d_output,d_guid,d_next_byte,d_next_pos)
+block done()
+  do_result:u64 = const() {"value":0}
+  ret(do_result)
+block rejected()
+  re_result:u64 = const() {"value":18446744073709551594}
+  ret(re_result)
+block invalid()
+  in_result:u64 = const() {"value":9223372036854775808}
+  ret(in_result)
+end
+fn uuid_separator_v1(index:u64) -> (bool) effects() entry(start)
+block start(index:u64)
+  eight:u64 = const() {"value":8}
+  thirteen:u64 = const() {"value":13}
+  eighteen:u64 = const() {"value":18}
+  twenty_three:u64 = const() {"value":23}
+  a:bool = compare.eq(index,eight)
+  b:bool = compare.eq(index,thirteen)
+  c:bool = compare.eq(index,eighteen)
+  d:bool = compare.eq(index,twenty_three)
+  ab:bool = bool.or(a,b)
+  cd:bool = bool.or(c,d)
+  result:bool = bool.or(ab,cd)
+  ret(result)
+end
+fn guid_index_v1(index:u64) -> (u64) effects() entry(start)
+block start(index:u64)
+  four:u64 = const() {"value":4}
+  six:u64 = const() {"value":6}
+  eight:u64 = const() {"value":8}
+  three:u64 = const() {"value":3}
+  nine:u64 = const() {"value":9}
+  thirteen:u64 = const() {"value":13}
+  a:bool = compare.lt(index,four)
+  b:bool = compare.lt(index,six)
+  c:bool = compare.lt(index,eight)
+  reversed_a:u64 = int.sub.wrap(three,index)
+  reversed_b:u64 = int.sub.wrap(nine,index)
+  reversed_c:u64 = int.sub.wrap(thirteen,index)
+  r_c:u64 = select(c,reversed_c,index)
+  r_b:u64 = select(b,reversed_b,r_c)
+  result:u64 = select(a,reversed_a,r_b)
+  ret(result)
+end

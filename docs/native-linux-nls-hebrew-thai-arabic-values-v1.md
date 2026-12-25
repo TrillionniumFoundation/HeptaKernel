@@ -1,0 +1,5 @@
+# Ordinary CP1255, CP874 and ISO8859-6 fixed mappings
+
+Three distinct pinned stateless single-byte profiles, six supplied-value exports each (two private callback profiles and four fixed header helpers), original sparse reverse pages 6/3/2. Exact previous packed generator and full original C comparison corpus reused. No registry, module initialization/loading, actual filesystem or production use.
+
+Each has 135,946 C-valid rows and 407,838 three-build original C comparisons, total 407,838 valid and 1,223,514 original C across all Unicode16 inputs and all byte pairs; whole-buffer guards, exact table and typed LE16 object pins, actual packed-table mutation controls. No-access counts 65,396/65,403/65,416, case fallback 423/192/270. CP1255 preserves 28 nonidentity forward values: 24 unsupported zero mappings plus 4 nonzero original reverse gaps (0xa1→U+00A1→0, 0xaf→U+203E→0, 0xbf→U+00BF→0, 0xdf→U+2017→0). CP874 32 and ISO8859-6 45 unsupported zero mappings; every nonzero mapped forward byte of those two roundtrips. Full anomaly lists and exact locks in receipts. Linux HOLD; production replacements zero.

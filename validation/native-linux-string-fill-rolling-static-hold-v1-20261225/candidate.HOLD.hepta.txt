@@ -1,0 +1,94 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_memset_v1,native_linux_memset16_v1,native_linux_memset32_v1,native_linux_memset64_v1,native_linux_memcpy_v1)
+fn native_linux_memset_v1(output:mutbuf,value:u64,count:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64,count:u64)
+  width:u64 = const() {"value":1}
+  cap:u64 = const() {"value":65536}
+  result:u64 = call(output,value,count,width,cap) {"function":"string_fill_v1"}
+  ret(result)
+end
+fn native_linux_memset16_v1(output:mutbuf,value:u64,count:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64,count:u64)
+  width:u64 = const() {"value":2}
+  cap:u64 = const() {"value":32768}
+  result:u64 = call(output,value,count,width,cap) {"function":"string_fill_v1"}
+  ret(result)
+end
+fn native_linux_memset32_v1(output:mutbuf,value:u64,count:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64,count:u64)
+  width:u64 = const() {"value":4}
+  cap:u64 = const() {"value":16384}
+  result:u64 = call(output,value,count,width,cap) {"function":"string_fill_v1"}
+  ret(result)
+end
+fn native_linux_memset64_v1(output:mutbuf,value:u64,count:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64,count:u64)
+  width:u64 = const() {"value":8}
+  cap:u64 = const() {"value":8192}
+  result:u64 = call(output,value,count,width,cap) {"function":"string_fill_v1"}
+  ret(result)
+end
+fn string_fill_v1(output:mutbuf,value:u64,count:u64,width:u64,cap:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,value:u64,count:u64,width:u64,cap:u64)
+  cap_ok:bool = compare.le(count,cap)
+  branch cap_ok extent(output,value,count,width) invalid()
+block extent(e_output:mutbuf,e_value:u64,e_count:u64,e_width:u64)
+  bytes:u64 = int.mul.wrap(e_count,e_width)
+  n:usize = int.cast(bytes) {"mode":"wrap"}
+  extent_size:usize = buffer.len(e_output)
+  size_ok:bool = compare.le(n,extent_size)
+  branch size_ok begin(e_output,e_value,e_width,n) invalid()
+block begin(b_output:mutbuf,b_value:u64,b_width:u64,b_n:usize)
+  first:usize = const() {"value":0}
+  first_byte:u64 = const() {"value":0}
+  jump loop(b_output,b_value,b_width,b_n,first,first_byte,b_value)
+block loop(l_output:mutbuf,l_value:u64,l_width:u64,l_n:usize,l_index:usize,l_byte:u64,l_rolling:u64)
+  inside:bool = compare.lt(l_index,l_n)
+  branch inside store(l_output,l_value,l_width,l_n,l_index,l_byte,l_rolling) done()
+block store(s_output:mutbuf,s_value:u64,s_width:u64,s_n:usize,s_index:usize,s_byte:u64,shifted:u64)
+  eight:u64 = const() {"value":8}
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(s_output,s_index,octet)
+  one:usize = const() {"value":1}
+  one_byte:u64 = const() {"value":1}
+  index_next:usize = int.add.wrap(s_index,one)
+  byte_next:u64 = int.add.wrap(s_byte,one_byte)
+  wrap:bool = compare.eq(byte_next,s_width)
+  zero:u64 = const() {"value":0}
+  byte_pos:u64 = select(wrap,zero,byte_next)
+  next_shifted:u64 = int.shr.checked(shifted,eight)
+  rolling:u64 = select(wrap,s_value,next_shifted)
+  jump loop(s_output,s_value,s_width,s_n,index_next,byte_pos,rolling)
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+block invalid()
+  result_err:u64 = const() {"value":9223372036854775808}
+  ret(result_err)
+end
+fn native_linux_memcpy_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  cap:u64 = const() {"value":65536}
+  cap_ok:bool = compare.le(count,cap)
+  n:usize = int.cast(count) {"mode":"wrap"}
+  out_size:usize = buffer.len(output)
+  in_size:usize = buffer.len(input)
+  out_ok:bool = compare.le(n,out_size)
+  in_ok:bool = compare.le(n,in_size)
+  extents_ok:bool = bool.and(out_ok,in_ok)
+  valid:bool = bool.and(cap_ok,extents_ok)
+  branch valid prepare(output,input,n) invalid()
+block prepare(p_output:mutbuf,p_input:readbuf,p_n:usize)
+  zero:usize = const() {"value":0}
+  nonempty:bool = compare.gt(p_n,zero)
+  branch nonempty copy(p_output,p_input,p_n) done()
+block copy(c_output:mutbuf,c_input:readbuf,c_n:usize)
+  _ = buffer.copy(c_output,c_input,c_n)
+  jump done()
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+block invalid()
+  result_err:u64 = const() {"value":9223372036854775808}
+  ret(result_err)
+end

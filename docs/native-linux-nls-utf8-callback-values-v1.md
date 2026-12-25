@@ -1,0 +1,7 @@
+# Ordinary named UTF8 fixed supplied callback graph
+
+Exact pinned named UTF8 two private callbacks and four fixed header helpers. Identity table is initialized only in a local original-C synthetic fixture, no original module initializer, registry/loading, actual filesystem or kernel state. Native typed calls reuse exact already verified scalar UTF8 encode/token decode and LE16 output provider; three actual ELF objects, 30 unique exports, four typed PLT32 resolved to zero. Named case helpers preserve original raw byte identity, including zero fallback; `strnicmp` checks reachable ordinary byte pairs and early mismatch, not Unicode folding.
+
+Original uni2char wchar16 positive-bound precedence and question-mark write on scalar error; nonpositive returns ENAMETOOLONG without access. Original char2uni maps malformed/too-short UTF8 or valid scalar above wchar16 to '?' with EINVAL, while ASCII success at nonpositive bound remains exact. Adapter inaccessible views refuse without write, no reconstruction. Actual compiled wrong `?` control changes fallback output with both provider objects unchanged.
+
+199,280 original C-valid rows / 597,840 O0/O2/UBSan comparisons, all wchar16 encode and all lead/second-byte pairs plus bounded scalar cases, all byte-pair case compares. 2,066 encode '?' rows, 32,781 decode '?' rows, 1,901 valid supplementary scalar fallback, 6 nonpositive ASCII success, 44 encode nonpositive no-access and five adapter no-write refusals. Exact locks and guards in receipt. Zero production replaced; full Linux HOLD.

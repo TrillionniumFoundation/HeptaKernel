@@ -1,0 +1,215 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc4_supplied_values_v1,native_linux_crc7_be_supplied_values_v1)
+fn native_linux_crc4_supplied_values_v1(crc:u64,x:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(crc:u64,x:u64,bits:u64)
+  fifteen:u64 = const() {"value":15}
+  sixty3:u64 = const() {"value":63}
+  c_ok:bool = compare.le(crc,fifteen)
+  bits_ok:bool = compare.le(bits,sixty3)
+  ok:bool = bool.and(c_ok,bits_ok)
+  branch ok setup(crc,x,bits) invalid()
+block setup(s_crc:u64,s_x:u64,s_bits:u64)
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  alignmask:u64 = const() {"value":18446744073709551612}
+  top:u64 = int.shl.checked(one,s_bits)
+  mask:u64 = int.sub.wrap(top,one)
+  masked:u64 = bit.and(s_x,mask)
+  up:u64 = int.add.wrap(s_bits,three)
+  aligned:u64 = bit.and(up,alignmask)
+  seven:u64 = const() {"value":7}
+  fourteen:u64 = const() {"value":14}
+  twenty8:u64 = const() {"value":28}
+  fifty6:u64 = const() {"value":56}
+  x7:u64 = int.shr.checked(masked,seven)
+  f7:u64 = bit.xor(masked,x7)
+  x14:u64 = int.shr.checked(f7,fourteen)
+  f14:u64 = bit.xor(f7,x14)
+  x28:u64 = int.shr.checked(f14,twenty8)
+  f28:u64 = bit.xor(f14,x28)
+  x56:u64 = int.shr.checked(f28,fifty6)
+  f56:u64 = bit.xor(f28,x56)
+  low7:u64 = const() {"value":127}
+  folded:u64 = bit.and(f56,low7)
+  pad_mod:u64 = int.rem.checked(aligned,seven)
+  seeded:u64 = int.shl.checked(s_crc,pad_mod)
+  four:u64 = const() {"value":4}
+  data_term:u64 = int.shl.checked(folded,four)
+  combined:u64 = bit.xor(seeded,data_term)
+  upper:u64 = int.shr.checked(combined,seven)
+  merged:u64 = bit.xor(combined,upper)
+  ring:u64 = bit.and(merged,low7)
+  zero:u64 = const() {"value":0}
+  bit6:u64 = const() {"value":64}
+  bit5:u64 = const() {"value":32}
+  bit4:u64 = const() {"value":16}
+  poly6:u64 = const() {"value":92}
+  poly5:u64 = const() {"value":46}
+  poly4:u64 = const() {"value":23}
+  high6:bool = compare.ge(ring,bit6)
+  reduce6:u64 = select(high6,poly6,zero)
+  r6:u64 = bit.xor(ring,reduce6)
+  high5:bool = compare.ge(r6,bit5)
+  reduce5:u64 = select(high5,poly5,zero)
+  r5:u64 = bit.xor(r6,reduce5)
+  high4:bool = compare.ge(r5,bit4)
+  reduce4:u64 = select(high4,poly4,zero)
+  r4:u64 = bit.xor(r5,reduce4)
+  ret(r4)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_crc7_be_supplied_values_v1(input:readbuf,crc:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,crc:u64)
+  cap:usize = const() {"value":16384}
+  max:u64 = const() {"value":255}
+  len:usize = buffer.len(input)
+  lok:bool = compare.le(len,cap)
+  cok:bool = compare.le(crc,max)
+  ok:bool = bool.and(lok,cok)
+  z:usize = const() {"value":0}
+  branch ok loop(input,len,z,crc) invalid()
+block loop(l_input:readbuf,l_len:usize,l_i:usize,l_crc:u64)
+  l4:usize = const() {"value":4}
+  rem:usize = int.sub.wrap(l_len,l_i)
+  batch:bool = compare.ge(rem,l4)
+  branch batch four(l_input,l_len,l_i,l_crc) tail(l_input,l_len,l_i,l_crc)
+block tail(ta:readbuf,tal:usize,tai:usize,tac:u64)
+  more:bool = compare.lt(tai,tal)
+  branch more take(ta,tal,tai,tac) done(tac)
+block four(fi:readbuf,fl:usize,fidx:usize,fc:u64)
+  f1:usize = const() {"value":1}
+  f2:usize = const() {"value":2}
+  f3:usize = const() {"value":3}
+  f4:usize = const() {"value":4}
+  g4:u64 = const() {"value":4}
+  g7:u64 = const() {"value":7}
+  g8:u64 = const() {"value":8}
+  g15:u64 = const() {"value":15}
+  g255:u64 = const() {"value":255}
+  fi1:usize = int.add.wrap(fidx,f1)
+  fi2:usize = int.add.wrap(fidx,f2)
+  fi3:usize = int.add.wrap(fidx,f3)
+  fnext:usize = int.add.wrap(fidx,f4)
+  b0:u8 = buffer.load(fi,fidx)
+  b1:u8 = buffer.load(fi,fi1)
+  b2:u8 = buffer.load(fi,fi2)
+  b3:u8 = buffer.load(fi,fi3)
+  u0:u64 = int.cast(b0) {"mode":"wrap"}
+  u1:u64 = int.cast(b1) {"mode":"wrap"}
+  u2:u64 = int.cast(b2) {"mode":"wrap"}
+  u3:u64 = int.cast(b3) {"mode":"wrap"}
+  xx:u64 = bit.xor(u0,fc)
+  q0_tl0:u64 = const() {"value":1302699280813524480}
+  q0_tl1:u64 = const() {"value":2460142046761727536}
+  q0_th0:u64 = const() {"value":3626227361562779648}
+  q0_th1:u64 = const() {"value":316594085009184310}
+  q0_low:u64 = bit.and(xx,g15)
+  q0_high:u64 = int.shr.checked(xx,g4)
+  q0_lsmall:bool = compare.lt(q0_low,g8)
+  q0_hsmall:bool = compare.lt(q0_high,g8)
+  q0_ltab:u64 = select(q0_lsmall,q0_tl0,q0_tl1)
+  q0_htab:u64 = select(q0_hsmall,q0_th0,q0_th1)
+  q0_li:u64 = bit.and(q0_low,g7)
+  q0_hi:u64 = bit.and(q0_high,g7)
+  q0_loff:u64 = int.mul.wrap(q0_li,g8)
+  q0_hoff:u64 = int.mul.wrap(q0_hi,g8)
+  q0_lv:u64 = int.shr.checked(q0_ltab,q0_loff)
+  q0_hv:u64 = int.shr.checked(q0_htab,q0_hoff)
+  q0_raw:u64 = bit.xor(q0_lv,q0_hv)
+  q0_out:u64 = bit.and(q0_raw,g255)
+  q1_tl0:u64 = const() {"value":9860126067849453056}
+  q1_tl1:u64 = const() {"value":6630108709004020436}
+  q1_th0:u64 = const() {"value":1200902872890784256}
+  q1_th1:u64 = const() {"value":11106154060131872906}
+  q1_low:u64 = bit.and(u1,g15)
+  q1_high:u64 = int.shr.checked(u1,g4)
+  q1_lsmall:bool = compare.lt(q1_low,g8)
+  q1_hsmall:bool = compare.lt(q1_high,g8)
+  q1_ltab:u64 = select(q1_lsmall,q1_tl0,q1_tl1)
+  q1_htab:u64 = select(q1_hsmall,q1_th0,q1_th1)
+  q1_li:u64 = bit.and(q1_low,g7)
+  q1_hi:u64 = bit.and(q1_high,g7)
+  q1_loff:u64 = int.mul.wrap(q1_li,g8)
+  q1_hoff:u64 = int.mul.wrap(q1_hi,g8)
+  q1_lv:u64 = int.shr.checked(q1_ltab,q1_loff)
+  q1_hv:u64 = int.shr.checked(q1_htab,q1_hoff)
+  q1_raw:u64 = bit.xor(q1_lv,q1_hv)
+  q1_out:u64 = bit.and(q1_raw,g255)
+  q2_tl0:u64 = const() {"value":7094381453855430144}
+  q2_tl1:u64 = const() {"value":15187544118111545008}
+  q2_th0:u64 = const() {"value":5494014252226474496}
+  q2_th1:u64 = const() {"value":16904277127883576486}
+  q2_low:u64 = bit.and(u2,g15)
+  q2_high:u64 = int.shr.checked(u2,g4)
+  q2_lsmall:bool = compare.lt(q2_low,g8)
+  q2_hsmall:bool = compare.lt(q2_high,g8)
+  q2_ltab:u64 = select(q2_lsmall,q2_tl0,q2_tl1)
+  q2_htab:u64 = select(q2_hsmall,q2_th0,q2_th1)
+  q2_li:u64 = bit.and(q2_low,g7)
+  q2_hi:u64 = bit.and(q2_high,g7)
+  q2_loff:u64 = int.mul.wrap(q2_li,g8)
+  q2_hoff:u64 = int.mul.wrap(q2_hi,g8)
+  q2_lv:u64 = int.shr.checked(q2_ltab,q2_loff)
+  q2_hv:u64 = int.shr.checked(q2_htab,q2_hoff)
+  q2_raw:u64 = bit.xor(q2_lv,q2_hv)
+  q2_out:u64 = bit.and(q2_raw,g255)
+  q3_tl0:u64 = const() {"value":9109755412456149504}
+  q3_tl1:u64 = const() {"value":17220862107016528528}
+  q3_th0:u64 = const() {"value":11433789292336656896}
+  q3_th1:u64 = const() {"value":2030692744785473666}
+  q3_low:u64 = bit.and(u3,g15)
+  q3_high:u64 = int.shr.checked(u3,g4)
+  q3_lsmall:bool = compare.lt(q3_low,g8)
+  q3_hsmall:bool = compare.lt(q3_high,g8)
+  q3_ltab:u64 = select(q3_lsmall,q3_tl0,q3_tl1)
+  q3_htab:u64 = select(q3_hsmall,q3_th0,q3_th1)
+  q3_li:u64 = bit.and(q3_low,g7)
+  q3_hi:u64 = bit.and(q3_high,g7)
+  q3_loff:u64 = int.mul.wrap(q3_li,g8)
+  q3_hoff:u64 = int.mul.wrap(q3_hi,g8)
+  q3_lv:u64 = int.shr.checked(q3_ltab,q3_loff)
+  q3_hv:u64 = int.shr.checked(q3_htab,q3_hoff)
+  q3_raw:u64 = bit.xor(q3_lv,q3_hv)
+  q3_out:u64 = bit.and(q3_raw,g255)
+  fxa:u64 = bit.xor(q0_out,q1_out)
+  fxb:u64 = bit.xor(q2_out,q3_out)
+  fx:u64 = bit.xor(fxa,fxb)
+  jump loop(fi,fl,fnext,fx)
+block take(t_input:readbuf,t_len:usize,t_i:usize,t_crc:u64)
+  one:usize = const() {"value":1}
+  b:u8 = buffer.load(t_input,t_i)
+  u:u64 = int.cast(b) {"mode":"wrap"}
+  x:u64 = bit.xor(u,t_crc)
+  m15:u64 = const() {"value":15}
+  m7:u64 = const() {"value":7}
+  m8:u64 = const() {"value":8}
+  m4:u64 = const() {"value":4}
+  m255:u64 = const() {"value":255}
+  tl0:u64 = const() {"value":9109755412456149504}
+  tl1:u64 = const() {"value":17220862107016528528}
+  th0:u64 = const() {"value":11433789292336656896}
+  th1:u64 = const() {"value":2030692744785473666}
+  low:u64 = bit.and(x,m15)
+  high:u64 = int.shr.checked(x,m4)
+  lsmall:bool = compare.lt(low,m8)
+  hsmall:bool = compare.lt(high,m8)
+  ltable:u64 = select(lsmall,tl0,tl1)
+  htable:u64 = select(hsmall,th0,th1)
+  li:u64 = bit.and(low,m7)
+  hi:u64 = bit.and(high,m7)
+  loff:u64 = int.mul.wrap(li,m8)
+  hoff:u64 = int.mul.wrap(hi,m8)
+  lv:u64 = int.shr.checked(ltable,loff)
+  hv:u64 = int.shr.checked(htable,hoff)
+  rawout:u64 = bit.xor(lv,hv)
+  out:u64 = bit.and(rawout,m255)
+  next:usize = int.add.wrap(t_i,one)
+  jump loop(t_input,t_len,next,out)
+block done(d_crc:u64)
+  ret(d_crc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

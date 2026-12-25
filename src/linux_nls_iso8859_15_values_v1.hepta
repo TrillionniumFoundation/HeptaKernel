@@ -1,0 +1,1473 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_nls_iso8859_15_uni2char_v1,native_linux_nls_iso8859_15_char2uni_v1,native_linux_nls_iso8859_15_tolower_v1,native_linux_nls_iso8859_15_toupper_v1,native_linux_nls_iso8859_15_strnicmp_v1,native_linux_nls_iso8859_15_nullsize_v1)
+import native_linux_put_unaligned_le16_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+fn native_linux_nls_iso8859_15_uni2char_v1(output:mutbuf,raw_uni:u64,raw_bound:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,raw_uni:u64,raw_bound:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  n:u64 = bit.and(raw_bound,mask)
+  nonzero:bool = compare.ne(n,zero)
+  positive:bool = compare.lt(n,sign)
+  ok:bool = bool.and(nonzero,positive)
+  branch ok code(output,raw_uni) nametoolong()
+block code(c_output:mutbuf,c_raw:u64)
+  c_mask:u64 = const() {"value":65535}
+  c_zero:u64 = const() {"value":0}
+  c_uni:u64 = bit.and(c_raw,c_mask)
+  c_byte:u64 = call(c_uni) {"function":"lookup_uni"}
+  c_ok:bool = compare.ne(c_byte,c_zero)
+  branch c_ok fit(c_output,c_byte) einval()
+block fit(f_output:mutbuf,f_uni:u64)
+  f_raw:usize = buffer.len(f_output)
+  f_size:u64 = int.cast(f_raw) {"mode":"wrap"}
+  f_cap:u64 = const() {"value":65536}
+  f_one:u64 = const() {"value":1}
+  f_bounded:bool = compare.le(f_size,f_cap)
+  f_enough:bool = compare.ge(f_size,f_one)
+  f_ok:bool = bool.and(f_bounded,f_enough)
+  branch f_ok store(f_output,f_uni) invalid()
+block store(s_output:mutbuf,s_uni:u64)
+  s_zero:usize = const() {"value":0}
+  s_byte:u8 = int.cast(s_uni) {"mode":"wrap"}
+  _ = buffer.store(s_output,s_zero,s_byte)
+  s_one:u64 = const() {"value":1}
+  ret(s_one)
+block nametoolong()
+  long:u64 = const() {"value":18446744073709551580}
+  ret(long)
+block einval()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_iso8859_15_char2uni_v1(input:readbuf,output:mutbuf,raw_bound:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,raw_bound:u64)
+  raw:usize = buffer.len(input)
+  size:u64 = int.cast(raw) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  bounded:bool = compare.le(size,cap)
+  enough:bool = compare.ge(size,one)
+  ok:bool = bool.and(bounded,enough)
+  branch ok read(input,output) invalid()
+block read(r_input:readbuf,r_output:mutbuf)
+  r_zero:usize = const() {"value":0}
+  r_off:u64 = const() {"value":0}
+  r_one:u64 = const() {"value":1}
+  r_bad:u64 = const() {"value":18446744073709551594}
+  r_raw:u8 = buffer.load(r_input,r_zero)
+  r_index:u64 = int.cast(r_raw) {"mode":"wrap"}
+  r_value:u64 = call(r_index) {"function":"lookup_charset2uni"}
+  r_status:u64 = call(r_output,r_off,r_value) {"function":"native_linux_put_unaligned_le16_v1"}
+  r_statusok:bool = compare.eq(r_status,r_off)
+  r_nonzero:bool = compare.ne(r_value,r_off)
+  r_original:u64 = select(r_nonzero,r_one,r_bad)
+  r_result:u64 = select(r_statusok,r_original,r_status)
+  ret(r_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_iso8859_15_tolower_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  result:u64 = call(raw) {"function":"lower"}
+  ret(result)
+end
+fn native_linux_nls_iso8859_15_toupper_v1(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  zero:u64 = const() {"value":0}
+  value:u64 = bit.and(raw,mask)
+  mapped:u64 = call(value) {"function":"lookup_charset2upper"}
+  nonzero:bool = compare.ne(mapped,zero)
+  result:u64 = select(nonzero,mapped,value)
+  ret(result)
+end
+fn lower(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  zero:u64 = const() {"value":0}
+  value:u64 = bit.and(raw,mask)
+  mapped:u64 = call(value) {"function":"lookup_charset2lower"}
+  nonzero:bool = compare.ne(mapped,zero)
+  result:u64 = select(nonzero,mapped,value)
+  ret(result)
+end
+fn native_linux_nls_iso8859_15_strnicmp_v1(a:readbuf,b:readbuf,raw_count:u64) -> (u64) effects(read,trap) entry(start)
+block start(a:readbuf,b:readbuf,raw_count:u64)
+  mask:u64 = const() {"value":4294967295}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  count:u64 = bit.and(raw_count,mask)
+  valid:bool = compare.lt(count,sign)
+  empty:bool = compare.eq(count,zero)
+  branch valid check(a,b,count,empty) invalid()
+block check(c_a:readbuf,c_b:readbuf,c_count:u64,c_empty:bool)
+  branch c_empty equal() preflight(c_a,c_b,c_count)
+block preflight(p_a:readbuf,p_b:readbuf,p_count:u64)
+  p_a0:usize = buffer.len(p_a)
+  p_b0:usize = buffer.len(p_b)
+  p_x:u64 = int.cast(p_a0) {"mode":"wrap"}
+  p_y:u64 = int.cast(p_b0) {"mode":"wrap"}
+  p_cap:u64 = const() {"value":65536}
+  p_zero:u64 = const() {"value":0}
+  p_aok:bool = compare.le(p_x,p_cap)
+  p_bok:bool = compare.le(p_y,p_cap)
+  p_ok:bool = bool.and(p_aok,p_bok)
+  branch p_ok scan(p_a,p_b,p_count,p_x,p_y,p_zero) invalid()
+block scan(s_a:readbuf,s_b:readbuf,s_count:u64,s_x:u64,s_y:u64,s_i:u64)
+  s_more:bool = compare.lt(s_i,s_count)
+  branch s_more fit(s_a,s_b,s_count,s_x,s_y,s_i) equal()
+block fit(f_a:readbuf,f_b:readbuf,f_count:u64,f_x:u64,f_y:u64,f_i:u64)
+  f_aok:bool = compare.lt(f_i,f_x)
+  f_bok:bool = compare.lt(f_i,f_y)
+  f_ok:bool = bool.and(f_aok,f_bok)
+  branch f_ok compare_byte(f_a,f_b,f_count,f_x,f_y,f_i) invalid()
+block compare_byte(b_a:readbuf,b_b:readbuf,b_count:u64,b_x:u64,b_y:u64,b_i:u64)
+  b_one:u64 = const() {"value":1}
+  b_addr:usize = int.cast(b_i) {"mode":"wrap"}
+  b_rawa:u8 = buffer.load(b_a,b_addr)
+  b_rawb:u8 = buffer.load(b_b,b_addr)
+  b_a64:u64 = int.cast(b_rawa) {"mode":"wrap"}
+  b_b64:u64 = int.cast(b_rawb) {"mode":"wrap"}
+  b_lowera:u64 = call(b_a64) {"function":"lower"}
+  b_lowerb:u64 = call(b_b64) {"function":"lower"}
+  b_same:bool = compare.eq(b_lowera,b_lowerb)
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  branch b_same scan(b_a,b_b,b_count,b_x,b_y,b_next) different()
+block equal()
+  eq_zero:u64 = const() {"value":0}
+  ret(eq_zero)
+block different()
+  d_one:u64 = const() {"value":1}
+  ret(d_one)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_nls_iso8859_15_nullsize_v1() -> (u64) effects(trap) entry(start)
+block start()
+  one:u64 = const() {"value":1}
+  ret(one)
+end
+fn lookup_charset2uni(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":2}
+  lowmask:u64 = const() {"value":3}
+  width:u64 = const() {"value":16}
+  value_mask:u64 = const() {"value":65535}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_charset2uni"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_charset2uni(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c0(index)
+block c0(c0_index:u64)
+  c0_id:u64 = const() {"value":0}
+  c0_ok:bool = compare.eq(c0_index,c0_id)
+  branch c0_ok v0() c1(c0_index)
+block v0()
+  v0_word:u64 = const() {"value":844433520132096}
+  ret(v0_word)
+block c1(c1_index:u64)
+  c1_id:u64 = const() {"value":1}
+  c1_ok:bool = compare.eq(c1_index,c1_id)
+  branch c1_ok v1() c2(c1_index)
+block v1()
+  v1_word:u64 = const() {"value":1970350607106052}
+  ret(v1_word)
+block c2(c2_index:u64)
+  c2_id:u64 = const() {"value":2}
+  c2_ok:bool = compare.eq(c2_index,c2_id)
+  branch c2_ok v2() c3(c2_index)
+block v2()
+  v2_word:u64 = const() {"value":3096267694080008}
+  ret(v2_word)
+block c3(c3_index:u64)
+  c3_id:u64 = const() {"value":3}
+  c3_ok:bool = compare.eq(c3_index,c3_id)
+  branch c3_ok v3() c4(c3_index)
+block v3()
+  v3_word:u64 = const() {"value":4222184781053964}
+  ret(v3_word)
+block c4(c4_index:u64)
+  c4_id:u64 = const() {"value":4}
+  c4_ok:bool = compare.eq(c4_index,c4_id)
+  branch c4_ok v4() c5(c4_index)
+block v4()
+  v4_word:u64 = const() {"value":5348101868027920}
+  ret(v4_word)
+block c5(c5_index:u64)
+  c5_id:u64 = const() {"value":5}
+  c5_ok:bool = compare.eq(c5_index,c5_id)
+  branch c5_ok v5() c6(c5_index)
+block v5()
+  v5_word:u64 = const() {"value":6474018955001876}
+  ret(v5_word)
+block c6(c6_index:u64)
+  c6_id:u64 = const() {"value":6}
+  c6_ok:bool = compare.eq(c6_index,c6_id)
+  branch c6_ok v6() c7(c6_index)
+block v6()
+  v6_word:u64 = const() {"value":7599936041975832}
+  ret(v6_word)
+block c7(c7_index:u64)
+  c7_id:u64 = const() {"value":7}
+  c7_ok:bool = compare.eq(c7_index,c7_id)
+  branch c7_ok v7() c8(c7_index)
+block v7()
+  v7_word:u64 = const() {"value":8725853128949788}
+  ret(v7_word)
+block c8(c8_index:u64)
+  c8_id:u64 = const() {"value":8}
+  c8_ok:bool = compare.eq(c8_index,c8_id)
+  branch c8_ok v8() c9(c8_index)
+block v8()
+  v8_word:u64 = const() {"value":9851770215923744}
+  ret(v8_word)
+block c9(c9_index:u64)
+  c9_id:u64 = const() {"value":9}
+  c9_ok:bool = compare.eq(c9_index,c9_id)
+  branch c9_ok v9() c10(c9_index)
+block v9()
+  v9_word:u64 = const() {"value":10977687302897700}
+  ret(v9_word)
+block c10(c10_index:u64)
+  c10_id:u64 = const() {"value":10}
+  c10_ok:bool = compare.eq(c10_index,c10_id)
+  branch c10_ok v10() c11(c10_index)
+block v10()
+  v10_word:u64 = const() {"value":12103604389871656}
+  ret(v10_word)
+block c11(c11_index:u64)
+  c11_id:u64 = const() {"value":11}
+  c11_ok:bool = compare.eq(c11_index,c11_id)
+  branch c11_ok v11() c12(c11_index)
+block v11()
+  v11_word:u64 = const() {"value":13229521476845612}
+  ret(v11_word)
+block c12(c12_index:u64)
+  c12_id:u64 = const() {"value":12}
+  c12_ok:bool = compare.eq(c12_index,c12_id)
+  branch c12_ok v12() c13(c12_index)
+block v12()
+  v12_word:u64 = const() {"value":14355438563819568}
+  ret(v12_word)
+block c13(c13_index:u64)
+  c13_id:u64 = const() {"value":13}
+  c13_ok:bool = compare.eq(c13_index,c13_id)
+  branch c13_ok v13() c14(c13_index)
+block v13()
+  v13_word:u64 = const() {"value":15481355650793524}
+  ret(v13_word)
+block c14(c14_index:u64)
+  c14_id:u64 = const() {"value":14}
+  c14_ok:bool = compare.eq(c14_index,c14_id)
+  branch c14_ok v14() c15(c14_index)
+block v14()
+  v14_word:u64 = const() {"value":16607272737767480}
+  ret(v14_word)
+block c15(c15_index:u64)
+  c15_id:u64 = const() {"value":15}
+  c15_ok:bool = compare.eq(c15_index,c15_id)
+  branch c15_ok v15() c16(c15_index)
+block v15()
+  v15_word:u64 = const() {"value":17733189824741436}
+  ret(v15_word)
+block c16(c16_index:u64)
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(c16_index,c16_id)
+  branch c16_ok v16() c17(c16_index)
+block v16()
+  v16_word:u64 = const() {"value":18859106911715392}
+  ret(v16_word)
+block c17(c17_index:u64)
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(c17_index,c17_id)
+  branch c17_ok v17() c18(c17_index)
+block v17()
+  v17_word:u64 = const() {"value":19985023998689348}
+  ret(v17_word)
+block c18(c18_index:u64)
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(c18_index,c18_id)
+  branch c18_ok v18() c19(c18_index)
+block v18()
+  v18_word:u64 = const() {"value":21110941085663304}
+  ret(v18_word)
+block c19(c19_index:u64)
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(c19_index,c19_id)
+  branch c19_ok v19() c20(c19_index)
+block v19()
+  v19_word:u64 = const() {"value":22236858172637260}
+  ret(v19_word)
+block c20(c20_index:u64)
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(c20_index,c20_id)
+  branch c20_ok v20() c21(c20_index)
+block v20()
+  v20_word:u64 = const() {"value":23362775259611216}
+  ret(v20_word)
+block c21(c21_index:u64)
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(c21_index,c21_id)
+  branch c21_ok v21() c22(c21_index)
+block v21()
+  v21_word:u64 = const() {"value":24488692346585172}
+  ret(v21_word)
+block c22(c22_index:u64)
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(c22_index,c22_id)
+  branch c22_ok v22() c23(c22_index)
+block v22()
+  v22_word:u64 = const() {"value":25614609433559128}
+  ret(v22_word)
+block c23(c23_index:u64)
+  c23_id:u64 = const() {"value":23}
+  c23_ok:bool = compare.eq(c23_index,c23_id)
+  branch c23_ok v23() c24(c23_index)
+block v23()
+  v23_word:u64 = const() {"value":26740526520533084}
+  ret(v23_word)
+block c24(c24_index:u64)
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(c24_index,c24_id)
+  branch c24_ok v24() c25(c24_index)
+block v24()
+  v24_word:u64 = const() {"value":27866443607507040}
+  ret(v24_word)
+block c25(c25_index:u64)
+  c25_id:u64 = const() {"value":25}
+  c25_ok:bool = compare.eq(c25_index,c25_id)
+  branch c25_ok v25() c26(c25_index)
+block v25()
+  v25_word:u64 = const() {"value":28992360694480996}
+  ret(v25_word)
+block c26(c26_index:u64)
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(c26_index,c26_id)
+  branch c26_ok v26() c27(c26_index)
+block v26()
+  v26_word:u64 = const() {"value":30118277781454952}
+  ret(v26_word)
+block c27(c27_index:u64)
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(c27_index,c27_id)
+  branch c27_ok v27() c28(c27_index)
+block v27()
+  v27_word:u64 = const() {"value":31244194868428908}
+  ret(v27_word)
+block c28(c28_index:u64)
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(c28_index,c28_id)
+  branch c28_ok v28() c29(c28_index)
+block v28()
+  v28_word:u64 = const() {"value":32370111955402864}
+  ret(v28_word)
+block c29(c29_index:u64)
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(c29_index,c29_id)
+  branch c29_ok v29() c30(c29_index)
+block v29()
+  v29_word:u64 = const() {"value":33496029042376820}
+  ret(v29_word)
+block c30(c30_index:u64)
+  c30_id:u64 = const() {"value":30}
+  c30_ok:bool = compare.eq(c30_index,c30_id)
+  branch c30_ok v30() c31(c30_index)
+block v30()
+  v30_word:u64 = const() {"value":34621946129350776}
+  ret(v30_word)
+block c31(c31_index:u64)
+  c31_id:u64 = const() {"value":31}
+  c31_ok:bool = compare.eq(c31_index,c31_id)
+  branch c31_ok v31() c32(c31_index)
+block v31()
+  v31_word:u64 = const() {"value":35747863216324732}
+  ret(v31_word)
+block c32(c32_index:u64)
+  c32_id:u64 = const() {"value":32}
+  c32_ok:bool = compare.eq(c32_index,c32_id)
+  branch c32_ok v32() c33(c32_index)
+block v32()
+  v32_word:u64 = const() {"value":36873780303298688}
+  ret(v32_word)
+block c33(c33_index:u64)
+  c33_id:u64 = const() {"value":33}
+  c33_ok:bool = compare.eq(c33_index,c33_id)
+  branch c33_ok v33() c34(c33_index)
+block v33()
+  v33_word:u64 = const() {"value":37999697390272644}
+  ret(v33_word)
+block c34(c34_index:u64)
+  c34_id:u64 = const() {"value":34}
+  c34_ok:bool = compare.eq(c34_index,c34_id)
+  branch c34_ok v34() c35(c34_index)
+block v34()
+  v34_word:u64 = const() {"value":39125614477246600}
+  ret(v34_word)
+block c35(c35_index:u64)
+  c35_id:u64 = const() {"value":35}
+  c35_ok:bool = compare.eq(c35_index,c35_id)
+  branch c35_ok v35() c36(c35_index)
+block v35()
+  v35_word:u64 = const() {"value":40251531564220556}
+  ret(v35_word)
+block c36(c36_index:u64)
+  c36_id:u64 = const() {"value":36}
+  c36_ok:bool = compare.eq(c36_index,c36_id)
+  branch c36_ok v36() c37(c36_index)
+block v36()
+  v36_word:u64 = const() {"value":41377448651194512}
+  ret(v36_word)
+block c37(c37_index:u64)
+  c37_id:u64 = const() {"value":37}
+  c37_ok:bool = compare.eq(c37_index,c37_id)
+  branch c37_ok v37() c38(c37_index)
+block v37()
+  v37_word:u64 = const() {"value":42503365738168468}
+  ret(v37_word)
+block c38(c38_index:u64)
+  c38_id:u64 = const() {"value":38}
+  c38_ok:bool = compare.eq(c38_index,c38_id)
+  branch c38_ok v38() c39(c38_index)
+block v38()
+  v38_word:u64 = const() {"value":43629282825142424}
+  ret(v38_word)
+block c39(c39_index:u64)
+  c39_id:u64 = const() {"value":39}
+  c39_ok:bool = compare.eq(c39_index,c39_id)
+  branch c39_ok v39() c40(c39_index)
+block v39()
+  v39_word:u64 = const() {"value":44755199912116380}
+  ret(v39_word)
+block c40(c40_index:u64)
+  c40_id:u64 = const() {"value":40}
+  c40_ok:bool = compare.eq(c40_index,c40_id)
+  branch c40_ok v40() c41(c40_index)
+block v40()
+  v40_word:u64 = const() {"value":45881116999090336}
+  ret(v40_word)
+block c41(c41_index:u64)
+  c41_id:u64 = const() {"value":41}
+  c41_ok:bool = compare.eq(c41_index,c41_id)
+  branch c41_ok v41() c42(c41_index)
+block v41()
+  v41_word:u64 = const() {"value":47007832949989548}
+  ret(v41_word)
+block c42(c42_index:u64)
+  c42_id:u64 = const() {"value":42}
+  c42_ok:bool = compare.eq(c42_index,c42_id)
+  branch c42_ok v42() c43(c42_index)
+block v42()
+  v42_word:u64 = const() {"value":48132951173038433}
+  ret(v42_word)
+block c43(c43_index:u64)
+  c43_id:u64 = const() {"value":43}
+  c43_ok:bool = compare.eq(c43_index,c43_id)
+  branch c43_ok v43() c44(c43_index)
+block v43()
+  v43_word:u64 = const() {"value":49258868260012204}
+  ret(v43_word)
+block c44(c44_index:u64)
+  c44_id:u64 = const() {"value":44}
+  c44_ok:bool = compare.eq(c44_index,c44_id)
+  branch c44_ok v44() c45(c44_index)
+block v44()
+  v44_word:u64 = const() {"value":50384785346986160}
+  ret(v44_word)
+block c45(c45_index:u64)
+  c45_id:u64 = const() {"value":45}
+  c45_ok:bool = compare.eq(c45_index,c45_id)
+  branch c45_ok v45() c46(c45_index)
+block v45()
+  v45_word:u64 = const() {"value":51510702433960317}
+  ret(v45_word)
+block c46(c46_index:u64)
+  c46_id:u64 = const() {"value":46}
+  c46_ok:bool = compare.eq(c46_index,c46_id)
+  branch c46_ok v46() c47(c46_index)
+block v46()
+  v46_word:u64 = const() {"value":52636619520934270}
+  ret(v46_word)
+block c47(c47_index:u64)
+  c47_id:u64 = const() {"value":47}
+  c47_ok:bool = compare.eq(c47_index,c47_id)
+  branch c47_ok v47() c48(c47_index)
+block v47()
+  v47_word:u64 = const() {"value":53763335481655634}
+  ret(v47_word)
+block c48(c48_index:u64)
+  c48_id:u64 = const() {"value":48}
+  c48_ok:bool = compare.eq(c48_index,c48_id)
+  branch c48_ok v48() c49(c48_index)
+block v48()
+  v48_word:u64 = const() {"value":54888453694881984}
+  ret(v48_word)
+block c49(c49_index:u64)
+  c49_id:u64 = const() {"value":49}
+  c49_ok:bool = compare.eq(c49_index,c49_id)
+  branch c49_ok v49() c50(c49_index)
+block v49()
+  v49_word:u64 = const() {"value":56014370781855940}
+  ret(v49_word)
+block c50(c50_index:u64)
+  c50_id:u64 = const() {"value":50}
+  c50_ok:bool = compare.eq(c50_index,c50_id)
+  branch c50_ok v50() c51(c50_index)
+block v50()
+  v50_word:u64 = const() {"value":57140287868829896}
+  ret(v50_word)
+block c51(c51_index:u64)
+  c51_id:u64 = const() {"value":51}
+  c51_ok:bool = compare.eq(c51_index,c51_id)
+  branch c51_ok v51() c52(c51_index)
+block v51()
+  v51_word:u64 = const() {"value":58266204955803852}
+  ret(v51_word)
+block c52(c52_index:u64)
+  c52_id:u64 = const() {"value":52}
+  c52_ok:bool = compare.eq(c52_index,c52_id)
+  branch c52_ok v52() c53(c52_index)
+block v52()
+  v52_word:u64 = const() {"value":59392122042777808}
+  ret(v52_word)
+block c53(c53_index:u64)
+  c53_id:u64 = const() {"value":53}
+  c53_ok:bool = compare.eq(c53_index,c53_id)
+  branch c53_ok v53() c54(c53_index)
+block v53()
+  v53_word:u64 = const() {"value":60518039129751764}
+  ret(v53_word)
+block c54(c54_index:u64)
+  c54_id:u64 = const() {"value":54}
+  c54_ok:bool = compare.eq(c54_index,c54_id)
+  branch c54_ok v54() c55(c54_index)
+block v54()
+  v54_word:u64 = const() {"value":61643956216725720}
+  ret(v54_word)
+block c55(c55_index:u64)
+  c55_id:u64 = const() {"value":55}
+  c55_ok:bool = compare.eq(c55_index,c55_id)
+  branch c55_ok v55() c56(c55_index)
+block v55()
+  v55_word:u64 = const() {"value":62769873303699676}
+  ret(v55_word)
+block c56(c56_index:u64)
+  c56_id:u64 = const() {"value":56}
+  c56_ok:bool = compare.eq(c56_index,c56_id)
+  branch c56_ok v56() c57(c56_index)
+block v56()
+  v56_word:u64 = const() {"value":63895790390673632}
+  ret(v56_word)
+block c57(c57_index:u64)
+  c57_id:u64 = const() {"value":57}
+  c57_ok:bool = compare.eq(c57_index,c57_id)
+  branch c57_ok v57() c58(c57_index)
+block v57()
+  v57_word:u64 = const() {"value":65021707477647588}
+  ret(v57_word)
+block c58(c58_index:u64)
+  c58_id:u64 = const() {"value":58}
+  c58_ok:bool = compare.eq(c58_index,c58_id)
+  branch c58_ok v58() c59(c58_index)
+block v58()
+  v58_word:u64 = const() {"value":66147624564621544}
+  ret(v58_word)
+block c59(c59_index:u64)
+  c59_id:u64 = const() {"value":59}
+  c59_ok:bool = compare.eq(c59_index,c59_id)
+  branch c59_ok v59() c60(c59_index)
+block v59()
+  v59_word:u64 = const() {"value":67273541651595500}
+  ret(v59_word)
+block c60(c60_index:u64)
+  c60_id:u64 = const() {"value":60}
+  c60_ok:bool = compare.eq(c60_index,c60_id)
+  branch c60_ok v60() c61(c60_index)
+block v60()
+  v60_word:u64 = const() {"value":68399458738569456}
+  ret(v60_word)
+block c61(c61_index:u64)
+  c61_id:u64 = const() {"value":61}
+  c61_ok:bool = compare.eq(c61_index,c61_id)
+  branch c61_ok v61() c62(c61_index)
+block v61()
+  v61_word:u64 = const() {"value":69525375825543412}
+  ret(v61_word)
+block c62(c62_index:u64)
+  c62_id:u64 = const() {"value":62}
+  c62_ok:bool = compare.eq(c62_index,c62_id)
+  branch c62_ok v62() c63(c62_index)
+block v62()
+  v62_word:u64 = const() {"value":70651292912517368}
+  ret(v62_word)
+block c63(c63_index:u64)
+  c63_id:u64 = const() {"value":63}
+  c63_ok:bool = compare.eq(c63_index,c63_id)
+  branch c63_ok v63() missing()
+block v63()
+  v63_word:u64 = const() {"value":71777209999491324}
+  ret(v63_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_charset2lower(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_charset2lower"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_charset2lower(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c0(index)
+block c0(c0_index:u64)
+  c0_id:u64 = const() {"value":0}
+  c0_ok:bool = compare.eq(c0_index,c0_id)
+  branch c0_ok v0() c1(c0_index)
+block v0()
+  v0_word:u64 = const() {"value":506097522914230528}
+  ret(v0_word)
+block c1(c1_index:u64)
+  c1_id:u64 = const() {"value":1}
+  c1_ok:bool = compare.eq(c1_index,c1_id)
+  branch c1_ok v1() c2(c1_index)
+block v1()
+  v1_word:u64 = const() {"value":1084818905618843912}
+  ret(v1_word)
+block c2(c2_index:u64)
+  c2_id:u64 = const() {"value":2}
+  c2_ok:bool = compare.eq(c2_index,c2_id)
+  branch c2_ok v2() c3(c2_index)
+block v2()
+  v2_word:u64 = const() {"value":1663540288323457296}
+  ret(v2_word)
+block c3(c3_index:u64)
+  c3_id:u64 = const() {"value":3}
+  c3_ok:bool = compare.eq(c3_index,c3_id)
+  branch c3_ok v3() c4(c3_index)
+block v3()
+  v3_word:u64 = const() {"value":2242261671028070680}
+  ret(v3_word)
+block c4(c4_index:u64)
+  c4_id:u64 = const() {"value":4}
+  c4_ok:bool = compare.eq(c4_index,c4_id)
+  branch c4_ok v4() c5(c4_index)
+block v4()
+  v4_word:u64 = const() {"value":2820983053732684064}
+  ret(v4_word)
+block c5(c5_index:u64)
+  c5_id:u64 = const() {"value":5}
+  c5_ok:bool = compare.eq(c5_index,c5_id)
+  branch c5_ok v5() c6(c5_index)
+block v5()
+  v5_word:u64 = const() {"value":3399704436437297448}
+  ret(v5_word)
+block c6(c6_index:u64)
+  c6_id:u64 = const() {"value":6}
+  c6_ok:bool = compare.eq(c6_index,c6_id)
+  branch c6_ok v6() c7(c6_index)
+block v6()
+  v6_word:u64 = const() {"value":3978425819141910832}
+  ret(v6_word)
+block c7(c7_index:u64)
+  c7_id:u64 = const() {"value":7}
+  c7_ok:bool = compare.eq(c7_index,c7_id)
+  branch c7_ok v7() c8(c7_index)
+block v7()
+  v7_word:u64 = const() {"value":4557147201846524216}
+  ret(v7_word)
+block c8(c8_index:u64)
+  c8_id:u64 = const() {"value":8}
+  c8_ok:bool = compare.eq(c8_index,c8_id)
+  branch c8_ok v8() c9(c8_index)
+block v8()
+  v8_word:u64 = const() {"value":7450754115369591104}
+  ret(v8_word)
+block c9(c9_index:u64)
+  c9_id:u64 = const() {"value":9}
+  c9_ok:bool = compare.eq(c9_index,c9_id)
+  branch c9_ok v9() c10(c9_index)
+block v9()
+  v9_word:u64 = const() {"value":8029475498074204520}
+  ret(v9_word)
+block c10(c10_index:u64)
+  c10_id:u64 = const() {"value":10}
+  c10_ok:bool = compare.eq(c10_index,c10_id)
+  branch c10_ok v10() c11(c10_index)
+block v10()
+  v10_word:u64 = const() {"value":8608196880778817904}
+  ret(v10_word)
+block c11(c11_index:u64)
+  c11_id:u64 = const() {"value":11}
+  c11_ok:bool = compare.eq(c11_index,c11_id)
+  branch c11_ok v11() c12(c11_index)
+block v11()
+  v11_word:u64 = const() {"value":6872032732667083128}
+  ret(v11_word)
+block c12(c12_index:u64)
+  c12_id:u64 = const() {"value":12}
+  c12_ok:bool = compare.eq(c12_index,c12_id)
+  branch c12_ok v12() c13(c12_index)
+block v12()
+  v12_word:u64 = const() {"value":7450754115369591136}
+  ret(v12_word)
+block c13(c13_index:u64)
+  c13_id:u64 = const() {"value":13}
+  c13_ok:bool = compare.eq(c13_index,c13_id)
+  branch c13_ok v13() c14(c13_index)
+block v13()
+  v13_word:u64 = const() {"value":8029475498074204520}
+  ret(v13_word)
+block c14(c14_index:u64)
+  c14_id:u64 = const() {"value":14}
+  c14_ok:bool = compare.eq(c14_index,c14_id)
+  branch c14_ok v14() c15(c14_index)
+block v14()
+  v14_word:u64 = const() {"value":8608196880778817904}
+  ret(v14_word)
+block c15(c15_index:u64)
+  c15_id:u64 = const() {"value":15}
+  c15_ok:bool = compare.eq(c15_index,c15_id)
+  branch c15_ok v15() c16(c15_index)
+block v15()
+  v15_word:u64 = const() {"value":9186918263483431288}
+  ret(v15_word)
+block c16(c16_index:u64)
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(c16_index,c16_id)
+  branch c16_ok v16() c17(c16_index)
+block v16()
+  v16_word:u64 = const() {"value":9765639646188044672}
+  ret(v16_word)
+block c17(c17_index:u64)
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(c17_index,c17_id)
+  branch c17_ok v17() c18(c17_index)
+block v17()
+  v17_word:u64 = const() {"value":10344361028892658056}
+  ret(v17_word)
+block c18(c18_index:u64)
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(c18_index,c18_id)
+  branch c18_ok v18() c19(c18_index)
+block v18()
+  v18_word:u64 = const() {"value":10923082411597271440}
+  ret(v18_word)
+block c19(c19_index:u64)
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(c19_index,c19_id)
+  branch c19_ok v19() c20(c19_index)
+block v19()
+  v19_word:u64 = const() {"value":11501803794301884824}
+  ret(v19_word)
+block c20(c20_index:u64)
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(c20_index,c20_id)
+  branch c20_ok v20() c21(c20_index)
+block v20()
+  v20_word:u64 = const() {"value":12081088126959919520}
+  ret(v20_word)
+block c21(c21_index:u64)
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(c21_index,c21_id)
+  branch c21_ok v21() c22(c21_index)
+block v21()
+  v21_word:u64 = const() {"value":12659246559711111592}
+  ret(v21_word)
+block c22(c22_index:u64)
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(c22_index,c22_id)
+  branch c22_ok v22() c23(c22_index)
+block v22()
+  v22_word:u64 = const() {"value":13237967959595594160}
+  ret(v22_word)
+block c23(c23_index:u64)
+  c23_id:u64 = const() {"value":23}
+  c23_ok:bool = compare.eq(c23_index,c23_id)
+  branch c23_ok v23() c24(c23_index)
+block v23()
+  v23_word:u64 = const() {"value":13834985202901498296}
+  ret(v23_word)
+block c24(c24_index:u64)
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(c24_index,c24_id)
+  branch c24_ok v24() c25(c24_index)
+block v24()
+  v24_word:u64 = const() {"value":16710296238643405280}
+  ret(v24_word)
+block c25(c25_index:u64)
+  c25_id:u64 = const() {"value":25}
+  c25_ok:bool = compare.eq(c25_index,c25_id)
+  branch c25_ok v25() c26(c25_index)
+block v25()
+  v25_word:u64 = const() {"value":17289017621348018664}
+  ret(v25_word)
+block c26(c26_index:u64)
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(c26_index,c26_id)
+  branch c26_ok v26() c27(c26_index)
+block v26()
+  v26_word:u64 = const() {"value":15561895994838938096}
+  ret(v26_word)
+block c27(c27_index:u64)
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(c27_index,c27_id)
+  branch c27_ok v27() c28(c27_index)
+block v27()
+  v27_word:u64 = const() {"value":16140617377543551480}
+  ret(v27_word)
+block c28(c28_index:u64)
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(c28_index,c28_id)
+  branch c28_ok v28() c29(c28_index)
+block v28()
+  v28_word:u64 = const() {"value":16710296238643405280}
+  ret(v28_word)
+block c29(c29_index:u64)
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(c29_index,c29_id)
+  branch c29_ok v29() c30(c29_index)
+block v29()
+  v29_word:u64 = const() {"value":17289017621348018664}
+  ret(v29_word)
+block c30(c30_index:u64)
+  c30_id:u64 = const() {"value":30}
+  c30_ok:bool = compare.eq(c30_index,c30_id)
+  branch c30_ok v30() c31(c30_index)
+block v30()
+  v30_word:u64 = const() {"value":17867739004052632048}
+  ret(v30_word)
+block c31(c31_index:u64)
+  c31_id:u64 = const() {"value":31}
+  c31_ok:bool = compare.eq(c31_index,c31_id)
+  branch c31_ok v31() missing()
+block v31()
+  v31_word:u64 = const() {"value":18446460386757245432}
+  ret(v31_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_charset2upper(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_charset2upper"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_charset2upper(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c0(index)
+block c0(c0_index:u64)
+  c0_id:u64 = const() {"value":0}
+  c0_ok:bool = compare.eq(c0_index,c0_id)
+  branch c0_ok v0() c1(c0_index)
+block v0()
+  v0_word:u64 = const() {"value":506097522914230528}
+  ret(v0_word)
+block c1(c1_index:u64)
+  c1_id:u64 = const() {"value":1}
+  c1_ok:bool = compare.eq(c1_index,c1_id)
+  branch c1_ok v1() c2(c1_index)
+block v1()
+  v1_word:u64 = const() {"value":1084818905618843912}
+  ret(v1_word)
+block c2(c2_index:u64)
+  c2_id:u64 = const() {"value":2}
+  c2_ok:bool = compare.eq(c2_index,c2_id)
+  branch c2_ok v2() c3(c2_index)
+block v2()
+  v2_word:u64 = const() {"value":1663540288323457296}
+  ret(v2_word)
+block c3(c3_index:u64)
+  c3_id:u64 = const() {"value":3}
+  c3_ok:bool = compare.eq(c3_index,c3_id)
+  branch c3_ok v3() c4(c3_index)
+block v3()
+  v3_word:u64 = const() {"value":2242261671028070680}
+  ret(v3_word)
+block c4(c4_index:u64)
+  c4_id:u64 = const() {"value":4}
+  c4_ok:bool = compare.eq(c4_index,c4_id)
+  branch c4_ok v4() c5(c4_index)
+block v4()
+  v4_word:u64 = const() {"value":2820983053732684064}
+  ret(v4_word)
+block c5(c5_index:u64)
+  c5_id:u64 = const() {"value":5}
+  c5_ok:bool = compare.eq(c5_index,c5_id)
+  branch c5_ok v5() c6(c5_index)
+block v5()
+  v5_word:u64 = const() {"value":3399704436437297448}
+  ret(v5_word)
+block c6(c6_index:u64)
+  c6_id:u64 = const() {"value":6}
+  c6_ok:bool = compare.eq(c6_index,c6_id)
+  branch c6_ok v6() c7(c6_index)
+block v6()
+  v6_word:u64 = const() {"value":3978425819141910832}
+  ret(v6_word)
+block c7(c7_index:u64)
+  c7_id:u64 = const() {"value":7}
+  c7_ok:bool = compare.eq(c7_index,c7_id)
+  branch c7_ok v7() c8(c7_index)
+block v7()
+  v7_word:u64 = const() {"value":4557147201846524216}
+  ret(v7_word)
+block c8(c8_index:u64)
+  c8_id:u64 = const() {"value":8}
+  c8_ok:bool = compare.eq(c8_index,c8_id)
+  branch c8_ok v8() c9(c8_index)
+block v8()
+  v8_word:u64 = const() {"value":5135868584551137600}
+  ret(v8_word)
+block c9(c9_index:u64)
+  c9_id:u64 = const() {"value":9}
+  c9_ok:bool = compare.eq(c9_index,c9_id)
+  branch c9_ok v9() c10(c9_index)
+block v9()
+  v9_word:u64 = const() {"value":5714589967255750984}
+  ret(v9_word)
+block c10(c10_index:u64)
+  c10_id:u64 = const() {"value":10}
+  c10_ok:bool = compare.eq(c10_index,c10_id)
+  branch c10_ok v10() c11(c10_index)
+block v10()
+  v10_word:u64 = const() {"value":6293311349960364368}
+  ret(v10_word)
+block c11(c11_index:u64)
+  c11_id:u64 = const() {"value":11}
+  c11_ok:bool = compare.eq(c11_index,c11_id)
+  branch c11_ok v11() c12(c11_index)
+block v11()
+  v11_word:u64 = const() {"value":6872032732664977752}
+  ret(v11_word)
+block c12(c12_index:u64)
+  c12_id:u64 = const() {"value":12}
+  c12_ok:bool = compare.eq(c12_index,c12_id)
+  branch c12_ok v12() c13(c12_index)
+block v12()
+  v12_word:u64 = const() {"value":5135868584551137632}
+  ret(v12_word)
+block c13(c13_index:u64)
+  c13_id:u64 = const() {"value":13}
+  c13_ok:bool = compare.eq(c13_index,c13_id)
+  branch c13_ok v13() c14(c13_index)
+block v13()
+  v13_word:u64 = const() {"value":5714589967255750984}
+  ret(v13_word)
+block c14(c14_index:u64)
+  c14_id:u64 = const() {"value":14}
+  c14_ok:bool = compare.eq(c14_index,c14_id)
+  branch c14_ok v14() c15(c14_index)
+block v14()
+  v14_word:u64 = const() {"value":6293311349960364368}
+  ret(v14_word)
+block c15(c15_index:u64)
+  c15_id:u64 = const() {"value":15}
+  c15_ok:bool = compare.eq(c15_index,c15_id)
+  branch c15_ok v15() c16(c15_index)
+block v15()
+  v15_word:u64 = const() {"value":9186918263481325912}
+  ret(v15_word)
+block c16(c16_index:u64)
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(c16_index,c16_id)
+  branch c16_ok v16() c17(c16_index)
+block v16()
+  v16_word:u64 = const() {"value":9765639646188044672}
+  ret(v16_word)
+block c17(c17_index:u64)
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(c17_index,c17_id)
+  branch c17_ok v17() c18(c17_index)
+block v17()
+  v17_word:u64 = const() {"value":10344361028892658056}
+  ret(v17_word)
+block c18(c18_index:u64)
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(c18_index,c18_id)
+  branch c18_ok v18() c19(c18_index)
+block v18()
+  v18_word:u64 = const() {"value":10923082411597271440}
+  ret(v18_word)
+block c19(c19_index:u64)
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(c19_index,c19_id)
+  branch c19_ok v19() c20(c19_index)
+block v19()
+  v19_word:u64 = const() {"value":11501803794301884824}
+  ret(v19_word)
+block c20(c20_index:u64)
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(c20_index,c20_id)
+  branch c20_ok v20() c21(c20_index)
+block v20()
+  v20_word:u64 = const() {"value":12080525177006498208}
+  ret(v20_word)
+block c21(c21_index:u64)
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(c21_index,c21_id)
+  branch c21_ok v21() c22(c21_index)
+block v21()
+  v21_word:u64 = const() {"value":12659246559711111590}
+  ret(v21_word)
+block c22(c22_index:u64)
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(c22_index,c22_id)
+  branch c22_ok v22() c23(c22_index)
+block v22()
+  v22_word:u64 = const() {"value":13237768930811097520}
+  ret(v22_word)
+block c23(c23_index:u64)
+  c23_id:u64 = const() {"value":23}
+  c23_ok:bool = compare.eq(c23_index,c23_id)
+  branch c23_ok v23() c24(c23_index)
+block v23()
+  v23_word:u64 = const() {"value":13816688225608710580}
+  ret(v23_word)
+block c24(c24_index:u64)
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(c24_index,c24_id)
+  branch c24_ok v24() c25(c24_index)
+block v24()
+  v24_word:u64 = const() {"value":14395410707824951744}
+  ret(v24_word)
+block c25(c25_index:u64)
+  c25_id:u64 = const() {"value":25}
+  c25_ok:bool = compare.eq(c25_index,c25_id)
+  branch c25_ok v25() c26(c25_index)
+block v25()
+  v25_word:u64 = const() {"value":14974132090529565128}
+  ret(v25_word)
+block c26(c26_index:u64)
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(c26_index,c26_id)
+  branch c26_ok v26() c27(c26_index)
+block v26()
+  v26_word:u64 = const() {"value":15552853473234178512}
+  ret(v26_word)
+block c27(c27_index:u64)
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(c27_index,c27_id)
+  branch c27_ok v27() c28(c27_index)
+block v27()
+  v27_word:u64 = const() {"value":16131574855938791896}
+  ret(v27_word)
+block c28(c28_index:u64)
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(c28_index,c28_id)
+  branch c28_ok v28() c29(c28_index)
+block v28()
+  v28_word:u64 = const() {"value":14395410707824951744}
+  ret(v28_word)
+block c29(c29_index:u64)
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(c29_index,c29_id)
+  branch c29_ok v29() c30(c29_index)
+block v29()
+  v29_word:u64 = const() {"value":14974132090529565128}
+  ret(v29_word)
+block c30(c30_index:u64)
+  c30_id:u64 = const() {"value":30}
+  c30_ok:bool = compare.eq(c30_index,c30_id)
+  branch c30_ok v30() c31(c30_index)
+block v30()
+  v30_word:u64 = const() {"value":17858696482447872464}
+  ret(v30_word)
+block c31(c31_index:u64)
+  c31_id:u64 = const() {"value":31}
+  c31_ok:bool = compare.eq(c31_index,c31_id)
+  branch c31_ok v31() missing()
+block v31()
+  v31_word:u64 = const() {"value":13753674252687170008}
+  ret(v31_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_page00(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_page00"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_page00(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c0(index)
+block c0(c0_index:u64)
+  c0_id:u64 = const() {"value":0}
+  c0_ok:bool = compare.eq(c0_index,c0_id)
+  branch c0_ok v0() c1(c0_index)
+block v0()
+  v0_word:u64 = const() {"value":506097522914230528}
+  ret(v0_word)
+block c1(c1_index:u64)
+  c1_id:u64 = const() {"value":1}
+  c1_ok:bool = compare.eq(c1_index,c1_id)
+  branch c1_ok v1() c2(c1_index)
+block v1()
+  v1_word:u64 = const() {"value":1084818905618843912}
+  ret(v1_word)
+block c2(c2_index:u64)
+  c2_id:u64 = const() {"value":2}
+  c2_ok:bool = compare.eq(c2_index,c2_id)
+  branch c2_ok v2() c3(c2_index)
+block v2()
+  v2_word:u64 = const() {"value":1663540288323457296}
+  ret(v2_word)
+block c3(c3_index:u64)
+  c3_id:u64 = const() {"value":3}
+  c3_ok:bool = compare.eq(c3_index,c3_id)
+  branch c3_ok v3() c4(c3_index)
+block v3()
+  v3_word:u64 = const() {"value":2242261671028070680}
+  ret(v3_word)
+block c4(c4_index:u64)
+  c4_id:u64 = const() {"value":4}
+  c4_ok:bool = compare.eq(c4_index,c4_id)
+  branch c4_ok v4() c5(c4_index)
+block v4()
+  v4_word:u64 = const() {"value":2820983053732684064}
+  ret(v4_word)
+block c5(c5_index:u64)
+  c5_id:u64 = const() {"value":5}
+  c5_ok:bool = compare.eq(c5_index,c5_id)
+  branch c5_ok v5() c6(c5_index)
+block v5()
+  v5_word:u64 = const() {"value":3399704436437297448}
+  ret(v5_word)
+block c6(c6_index:u64)
+  c6_id:u64 = const() {"value":6}
+  c6_ok:bool = compare.eq(c6_index,c6_id)
+  branch c6_ok v6() c7(c6_index)
+block v6()
+  v6_word:u64 = const() {"value":3978425819141910832}
+  ret(v6_word)
+block c7(c7_index:u64)
+  c7_id:u64 = const() {"value":7}
+  c7_ok:bool = compare.eq(c7_index,c7_id)
+  branch c7_ok v7() c8(c7_index)
+block v7()
+  v7_word:u64 = const() {"value":4557147201846524216}
+  ret(v7_word)
+block c8(c8_index:u64)
+  c8_id:u64 = const() {"value":8}
+  c8_ok:bool = compare.eq(c8_index,c8_id)
+  branch c8_ok v8() c9(c8_index)
+block v8()
+  v8_word:u64 = const() {"value":5135868584551137600}
+  ret(v8_word)
+block c9(c9_index:u64)
+  c9_id:u64 = const() {"value":9}
+  c9_ok:bool = compare.eq(c9_index,c9_id)
+  branch c9_ok v9() c10(c9_index)
+block v9()
+  v9_word:u64 = const() {"value":5714589967255750984}
+  ret(v9_word)
+block c10(c10_index:u64)
+  c10_id:u64 = const() {"value":10}
+  c10_ok:bool = compare.eq(c10_index,c10_id)
+  branch c10_ok v10() c11(c10_index)
+block v10()
+  v10_word:u64 = const() {"value":6293311349960364368}
+  ret(v10_word)
+block c11(c11_index:u64)
+  c11_id:u64 = const() {"value":11}
+  c11_ok:bool = compare.eq(c11_index,c11_id)
+  branch c11_ok v11() c12(c11_index)
+block v11()
+  v11_word:u64 = const() {"value":6872032732664977752}
+  ret(v11_word)
+block c12(c12_index:u64)
+  c12_id:u64 = const() {"value":12}
+  c12_ok:bool = compare.eq(c12_index,c12_id)
+  branch c12_ok v12() c13(c12_index)
+block v12()
+  v12_word:u64 = const() {"value":7450754115369591136}
+  ret(v12_word)
+block c13(c13_index:u64)
+  c13_id:u64 = const() {"value":13}
+  c13_ok:bool = compare.eq(c13_index,c13_id)
+  branch c13_ok v13() c14(c13_index)
+block v13()
+  v13_word:u64 = const() {"value":8029475498074204520}
+  ret(v13_word)
+block c14(c14_index:u64)
+  c14_id:u64 = const() {"value":14}
+  c14_ok:bool = compare.eq(c14_index,c14_id)
+  branch c14_ok v14() c15(c14_index)
+block v14()
+  v14_word:u64 = const() {"value":8608196880778817904}
+  ret(v14_word)
+block c15(c15_index:u64)
+  c15_id:u64 = const() {"value":15}
+  c15_ok:bool = compare.eq(c15_index,c15_id)
+  branch c15_ok v15() c16(c15_index)
+block v15()
+  v15_word:u64 = const() {"value":9186918263483431288}
+  ret(v15_word)
+block c16(c16_index:u64)
+  c16_id:u64 = const() {"value":16}
+  c16_ok:bool = compare.eq(c16_index,c16_id)
+  branch c16_ok v16() c17(c16_index)
+block v16()
+  v16_word:u64 = const() {"value":9765639646188044672}
+  ret(v16_word)
+block c17(c17_index:u64)
+  c17_id:u64 = const() {"value":17}
+  c17_ok:bool = compare.eq(c17_index,c17_id)
+  branch c17_ok v17() c18(c17_index)
+block v17()
+  v17_word:u64 = const() {"value":10344361028892658056}
+  ret(v17_word)
+block c18(c18_index:u64)
+  c18_id:u64 = const() {"value":18}
+  c18_ok:bool = compare.eq(c18_index,c18_id)
+  branch c18_ok v18() c19(c18_index)
+block v18()
+  v18_word:u64 = const() {"value":10923082411597271440}
+  ret(v18_word)
+block c19(c19_index:u64)
+  c19_id:u64 = const() {"value":19}
+  c19_ok:bool = compare.eq(c19_index,c19_id)
+  branch c19_ok v19() c20(c19_index)
+block v19()
+  v19_word:u64 = const() {"value":11501803794301884824}
+  ret(v19_word)
+block c20(c20_index:u64)
+  c20_id:u64 = const() {"value":20}
+  c20_ok:bool = compare.eq(c20_index,c20_id)
+  branch c20_ok v20() c21(c20_index)
+block v20()
+  v20_word:u64 = const() {"value":12033799626497892768}
+  ret(v20_word)
+block c21(c21_index:u64)
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(c21_index,c21_id)
+  branch c21_ok v21() c22(c21_index)
+block v21()
+  v21_word:u64 = const() {"value":12659246559711111424}
+  ret(v21_word)
+block c22(c22_index:u64)
+  c22_id:u64 = const() {"value":22}
+  c22_ok:bool = compare.eq(c22_index,c22_id)
+  branch c22_ok v22() c23(c22_index)
+block v22()
+  v22_word:u64 = const() {"value":13237967169321611696}
+  ret(v22_word)
+block c23(c23_index:u64)
+  c23_id:u64 = const() {"value":23}
+  c23_ok:bool = compare.eq(c23_index,c23_id)
+  branch c23_ok v23() c24(c23_index)
+block v23()
+  v23_word:u64 = const() {"value":13763000464393812224}
+  ret(v23_word)
+block c24(c24_index:u64)
+  c24_id:u64 = const() {"value":24}
+  c24_ok:bool = compare.eq(c24_index,c24_id)
+  branch c24_ok v24() c25(c24_index)
+block v24()
+  v24_word:u64 = const() {"value":14395410707824951744}
+  ret(v24_word)
+block c25(c25_index:u64)
+  c25_id:u64 = const() {"value":25}
+  c25_ok:bool = compare.eq(c25_index,c25_id)
+  branch c25_ok v25() c26(c25_index)
+block v25()
+  v25_word:u64 = const() {"value":14974132090529565128}
+  ret(v25_word)
+block c26(c26_index:u64)
+  c26_id:u64 = const() {"value":26}
+  c26_ok:bool = compare.eq(c26_index,c26_id)
+  branch c26_ok v26() c27(c26_index)
+block v26()
+  v26_word:u64 = const() {"value":15552853473234178512}
+  ret(v26_word)
+block c27(c27_index:u64)
+  c27_id:u64 = const() {"value":27}
+  c27_ok:bool = compare.eq(c27_index,c27_id)
+  branch c27_ok v27() c28(c27_index)
+block v27()
+  v27_word:u64 = const() {"value":16131574855938791896}
+  ret(v27_word)
+block c28(c28_index:u64)
+  c28_id:u64 = const() {"value":28}
+  c28_ok:bool = compare.eq(c28_index,c28_id)
+  branch c28_ok v28() c29(c28_index)
+block v28()
+  v28_word:u64 = const() {"value":16710296238643405280}
+  ret(v28_word)
+block c29(c29_index:u64)
+  c29_id:u64 = const() {"value":29}
+  c29_ok:bool = compare.eq(c29_index,c29_id)
+  branch c29_ok v29() c30(c29_index)
+block v29()
+  v29_word:u64 = const() {"value":17289017621348018664}
+  ret(v29_word)
+block c30(c30_index:u64)
+  c30_id:u64 = const() {"value":30}
+  c30_ok:bool = compare.eq(c30_index,c30_id)
+  branch c30_ok v30() c31(c30_index)
+block v30()
+  v30_word:u64 = const() {"value":17867739004052632048}
+  ret(v30_word)
+block c31(c31_index:u64)
+  c31_id:u64 = const() {"value":31}
+  c31_ok:bool = compare.eq(c31_index,c31_id)
+  branch c31_ok v31() missing()
+block v31()
+  v31_word:u64 = const() {"value":18446460386757245432}
+  ret(v31_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_page01(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_page01"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_page01(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c10(index)
+block c10(c10_index:u64)
+  c10_id:u64 = const() {"value":10}
+  c10_ok:bool = compare.eq(c10_index,c10_id)
+  branch c10_ok v10() c12(c10_index)
+block v10()
+  v10_word:u64 = const() {"value":3183214592}
+  ret(v10_word)
+block c12(c12_index:u64)
+  c12_id:u64 = const() {"value":12}
+  c12_ok:bool = compare.eq(c12_index,c12_id)
+  branch c12_ok v12() c15(c12_index)
+block v12()
+  v12_word:u64 = const() {"value":43174}
+  ret(v12_word)
+block c15(c15_index:u64)
+  c15_id:u64 = const() {"value":15}
+  c15_ok:bool = compare.eq(c15_index,c15_id)
+  branch c15_ok v15() missing()
+block v15()
+  v15_word:u64 = const() {"value":51989307807760574}
+  ret(v15_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_page20(raw:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64)
+  mask:u64 = const() {"value":255}
+  step:u64 = const() {"value":3}
+  lowmask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  value_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(raw,mask)
+  wordindex:u64 = int.shr.checked(index,step)
+  low:u64 = bit.and(index,lowmask)
+  bitoff:u64 = int.mul.wrap(low,width)
+  word:u64 = call(wordindex) {"function":"word_page20"}
+  shifted:u64 = int.shr.checked(word,bitoff)
+  result:u64 = bit.and(shifted,value_mask)
+  ret(result)
+end
+fn word_page20(index:u64) -> (u64) effects(trap) entry(start)
+block start(index:u64)
+  jump c21(index)
+block c21(c21_index:u64)
+  c21_id:u64 = const() {"value":21}
+  c21_ok:bool = compare.eq(c21_index,c21_id)
+  branch c21_ok v21() missing()
+block v21()
+  v21_word:u64 = const() {"value":704374636544}
+  ret(v21_word)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn lookup_uni(code:u64) -> (u64) effects(trap) entry(start)
+block start(code:u64)
+  shift:u64 = const() {"value":8}
+  mask:u64 = const() {"value":255}
+  page:u64 = int.shr.checked(code,shift)
+  low:u64 = bit.and(code,mask)
+  jump page0(page,low)
+block page0(p0_page:u64,p0_low:u64)
+  p0_id:u64 = const() {"value":0}
+  p0_ok:bool = compare.eq(p0_page,p0_id)
+  branch p0_ok entry0(p0_low) page1(p0_page,p0_low)
+block entry0(e0_low:u64)
+  e0_value:u64 = call(e0_low) {"function":"lookup_page00"}
+  ret(e0_value)
+block page1(p1_page:u64,p1_low:u64)
+  p1_id:u64 = const() {"value":1}
+  p1_ok:bool = compare.eq(p1_page,p1_id)
+  branch p1_ok entry1(p1_low) page32(p1_page,p1_low)
+block entry1(e1_low:u64)
+  e1_value:u64 = call(e1_low) {"function":"lookup_page01"}
+  ret(e1_value)
+block page32(p32_page:u64,p32_low:u64)
+  p32_id:u64 = const() {"value":32}
+  p32_ok:bool = compare.eq(p32_page,p32_id)
+  branch p32_ok entry32(p32_low) missing()
+block entry32(e32_low:u64)
+  e32_value:u64 = call(e32_low) {"function":"lookup_page20"}
+  ret(e32_value)
+block missing()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end

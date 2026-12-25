@@ -1,0 +1,143 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_seq_putc_values_v1,native_linux_seq_write_values_v1,native_linux_seq_puts_values_v1,native_linux_seq_pad_values_v1)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+fn native_linux_seq_putc_values_v1(output:mutbuf,count:u64,raw:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,count:u64,raw:u64)
+  size0:usize = buffer.len(output)
+  size:u64 = int.cast(size0) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  capok:bool = compare.le(size,cap)
+  countok:bool = compare.le(count,size)
+  ok:bool = bool.and(capok,countok)
+  branch ok room(output,count,raw,size) invalid()
+block room(r_out:mutbuf,r_count:u64,r_raw:u64,r_size:u64)
+  r_has:bool = compare.lt(r_count,r_size)
+  branch r_has write(r_out,r_count,r_raw) done(r_count)
+block write(w_out:mutbuf,w_count:u64,w_raw:u64)
+  w_byte:u8 = int.cast(w_raw) {"mode":"wrap"}
+  w_at:usize = int.cast(w_count) {"mode":"wrap"}
+  _ = buffer.store(w_out,w_at,w_byte)
+  w_one:u64 = const() {"value":1}
+  w_end:u64 = int.add.wrap(w_count,w_one)
+  ret(w_end)
+block done(d_count:u64)
+  ret(d_count)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_seq_write_values_v1(output:mutbuf,input:readbuf,count:u64,len:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64,len:u64)
+  size0:usize = buffer.len(output)
+  size:u64 = int.cast(size0) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  capok:bool = compare.le(size,cap)
+  countok:bool = compare.le(count,size)
+  lenok:bool = compare.le(len,cap)
+  t0:bool = bool.and(capok,countok)
+  ok:bool = bool.and(t0,lenok)
+  branch ok check(output,input,count,len,size) invalid()
+block check(c_out:mutbuf,c_input:readbuf,c_count:u64,c_len:u64,c_size:u64)
+  c_end:u64 = int.add.wrap(c_count,c_len)
+  c_room:bool = compare.lt(c_end,c_size)
+  branch c_room source(c_out,c_input,c_count,c_len,c_end) overflow(c_size)
+block source(s_out:mutbuf,s_input:readbuf,s_count:u64,s_len:u64,s_end:u64)
+  s_extent0:usize = buffer.len(s_input)
+  s_extent:u64 = int.cast(s_extent0) {"mode":"wrap"}
+  s_ok:bool = compare.le(s_len,s_extent)
+  s_zero:u64 = const() {"value":0}
+  branch s_ok copy(s_out,s_input,s_count,s_len,s_end,s_zero) invalid()
+block copy(cp_out:mutbuf,cp_input:readbuf,cp_count:u64,cp_len:u64,cp_end:u64,cp_i:u64)
+  cp_more:bool = compare.lt(cp_i,cp_len)
+  branch cp_more byte(cp_out,cp_input,cp_count,cp_len,cp_end,cp_i) success(cp_end)
+block byte(b_out:mutbuf,b_input:readbuf,b_count:u64,b_len:u64,b_end:u64,b_i:u64)
+  b_src:usize = int.cast(b_i) {"mode":"wrap"}
+  b_at:u64 = int.add.wrap(b_count,b_i)
+  b_dst:usize = int.cast(b_at) {"mode":"wrap"}
+  b_raw:u8 = buffer.load(b_input,b_src)
+  _ = buffer.store(b_out,b_dst,b_raw)
+  b_one:u64 = const() {"value":1}
+  b_next:u64 = int.add.wrap(b_i,b_one)
+  jump copy(b_out,b_input,b_count,b_len,b_end,b_next)
+block success(su_end:u64)
+  su_shift:u64 = const() {"value":32}
+  su_result:u64 = int.shl.checked(su_end,su_shift)
+  ret(su_result)
+block overflow(o_size:u64)
+  o_shift:u64 = const() {"value":32}
+  o_mask:u64 = const() {"value":4294967295}
+  o_high:u64 = int.shl.checked(o_size,o_shift)
+  o_result:u64 = bit.or(o_high,o_mask)
+  ret(o_result)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_seq_puts_values_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  size0:usize = buffer.len(output)
+  size:u64 = int.cast(size0) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  capok:bool = compare.le(size,cap)
+  countok:bool = compare.le(count,size)
+  ok:bool = bool.and(capok,countok)
+  branch ok length(output,input,count) invalid()
+block length(l_out:mutbuf,l_input:readbuf,l_count:u64)
+  l_len:u64 = call(l_input) {"function":"native_linux_strlen_v1"}
+  l_bad:u64 = const() {"value":9223372036854775808}
+  l_ok:bool = compare.ne(l_len,l_bad)
+  branch l_ok write(l_out,l_input,l_count,l_len) invalid()
+block write(w_out:mutbuf,w_input:readbuf,w_count:u64,w_len:u64)
+  w_result:u64 = call(w_out,w_input,w_count,w_len) {"function":"native_linux_seq_write_values_v1"}
+  w_bad:u64 = const() {"value":9223372036854775808}
+  w_shift:u64 = const() {"value":32}
+  w_ok:bool = compare.ne(w_result,w_bad)
+  w_new:u64 = int.shr.checked(w_result,w_shift)
+  branch w_ok done(w_new) invalid()
+block done(d_count:u64)
+  ret(d_count)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_seq_pad_values_v1(output:mutbuf,count:u64,pad_until:u64,raw:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,count:u64,pad_until:u64,raw:u64)
+  size0:usize = buffer.len(output)
+  size:u64 = int.cast(size0) {"mode":"wrap"}
+  cap:u64 = const() {"value":65536}
+  capok:bool = compare.le(size,cap)
+  countok:bool = compare.le(count,size)
+  padok:bool = compare.le(pad_until,cap)
+  t0:bool = bool.and(capok,countok)
+  ok:bool = bool.and(t0,padok)
+  branch ok choose(output,count,pad_until,raw,size) invalid()
+block choose(c_out:mutbuf,c_count:u64,c_pad:u64,c_raw:u64,c_size:u64)
+  c_more:bool = compare.gt(c_pad,c_count)
+  branch c_more fit(c_out,c_count,c_pad,c_raw,c_size) suffix(c_out,c_count,c_raw)
+block fit(f_out:mutbuf,f_count:u64,f_pad:u64,f_raw:u64,f_size:u64)
+  f_room:bool = compare.le(f_pad,f_size)
+  branch f_room fill(f_out,f_count,f_pad,f_raw) done(f_size)
+block fill(fi_out:mutbuf,fi_count:u64,fi_pad:u64,fi_raw:u64)
+  fi_more:bool = compare.lt(fi_count,fi_pad)
+  branch fi_more byte(fi_out,fi_count,fi_pad,fi_raw) suffix(fi_out,fi_count,fi_raw)
+block byte(b_out:mutbuf,b_count:u64,b_pad:u64,b_raw:u64)
+  b_space:u8 = const() {"value":32}
+  b_at:usize = int.cast(b_count) {"mode":"wrap"}
+  _ = buffer.store(b_out,b_at,b_space)
+  b_one:u64 = const() {"value":1}
+  b_next:u64 = int.add.wrap(b_count,b_one)
+  jump fill(b_out,b_next,b_pad,b_raw)
+block suffix(s_out:mutbuf,s_count:u64,s_raw:u64)
+  s_byte:u8 = int.cast(s_raw) {"mode":"wrap"}
+  s_zero:u8 = const() {"value":0}
+  s_more:bool = compare.ne(s_byte,s_zero)
+  branch s_more put(s_out,s_count,s_raw) done(s_count)
+block put(p_out:mutbuf,p_count:u64,p_raw:u64)
+  p_result:u64 = call(p_out,p_count,p_raw) {"function":"native_linux_seq_putc_values_v1"}
+  ret(p_result)
+block done(d_count:u64)
+  ret(d_count)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end

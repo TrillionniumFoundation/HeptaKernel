@@ -1,0 +1,3 @@
+# Ordinary KOI8-U, Mac Celtic and Mac Central-European fixed maps
+
+Three distinct pinned stateless byte profiles, six supplied-value exports each, original sparse reverse pages 5/9/7. Every Unicode16 and every byte pair tested: each 135,946 C-valid/407,838 original C comparisons; total 407,838 valid/1,223,514 original C. Exact typed shared LE16 provider, source/tree/table locks and guards/compiled wrong packed-table controls. Original Mac homogeneous case tables preserved; original C only called on accessible lengths and bounded adapter refuses oversized matching views. All nonzero forward bytes roundtrip in these three sources. No module registration/loading, actual filesystem or production change. Full Linux HOLD.

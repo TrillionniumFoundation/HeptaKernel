@@ -1,0 +1,76 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sized_strscpy_scalar_early_nul_v1,native_linux_sized_strscpy_pad_scalar_early_nul_v1)
+import native_linux_strnlen_early_nul_v1(readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_sized_strscpy_scalar_early_nul_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  no:bool = const() {"value":false}
+  rc:u64 = call(output,input,count,no) {"function":"scalar_copy"}
+  ret(rc)
+end
+fn native_linux_sized_strscpy_pad_scalar_early_nul_v1(output:mutbuf,input:readbuf,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64)
+  yes:bool = const() {"value":true}
+  rc:u64 = call(output,input,count,yes) {"function":"scalar_copy"}
+  ret(rc)
+end
+fn scalar_copy(output:mutbuf,input:readbuf,count:u64,pad:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(output:mutbuf,input:readbuf,count:u64,pad:bool)
+  zero:u64 = const() {"value":0}
+  intmax:u64 = const() {"value":2147483647}
+  empty:bool = compare.eq(count,zero)
+  excessive:bool = compare.gt(count,intmax)
+  err:bool = bool.or(empty,excessive)
+  branch err truncated() check(output,input,count,pad)
+block check(co:mutbuf,ci:readbuf,cn:u64,cp:bool)
+  cap:u64 = const() {"value":65536}
+  len:usize = buffer.len(co)
+  outsize:u64 = int.cast(len) {"mode":"wrap"}
+  capok:bool = compare.le(cn,cap)
+  enough:bool = compare.le(cn,outsize)
+  ok:bool = bool.and(capok,enough)
+  branch ok preflight(co,ci,cn,cp) invalid()
+block preflight(po:mutbuf,pi:readbuf,pn:u64,pp:bool)
+  result:u64 = call(pi,pn) {"function":"native_linux_strnlen_early_nul_v1"}
+  bad:u64 = const() {"value":9223372036854775808}
+  refused:bool = compare.eq(result,bad)
+  branch refused invalid() prepare(po,pi,pn,pp,result)
+block prepare(qo:mutbuf,qi:readbuf,qn:u64,qp:bool,qz:u64)
+  one:u64 = const() {"value":1}
+  zero_q:u64 = const() {"value":0}
+  last:u64 = int.sub.wrap(qn,one)
+  full:bool = compare.eq(qz,qn)
+  copied:u64 = select(full,last,qz)
+  end:u64 = int.add.wrap(copied,one)
+  clear_end:u64 = select(qp,qn,end)
+  trunc:u64 = const() {"value":18446744073709551609}
+  rc:u64 = select(full,trunc,qz)
+  jump copy(qo,qi,copied,clear_end,rc,zero_q)
+block copy(oo:mutbuf,oi:readbuf,oc:u64,oe:u64,orr:u64,ox:u64)
+  more:bool = compare.lt(ox,oc)
+  branch more onebyte(oo,oi,oc,oe,orr,ox) clear(oo,oe,orr,ox)
+block onebyte(bo:mutbuf,bi:readbuf,bc:u64,be:u64,br:u64,bx:u64)
+  addr:usize = int.cast(bx) {"mode":"wrap"}
+  value:u8 = buffer.load(bi,addr)
+  _ = buffer.store(bo,addr,value)
+  one_b:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(bx,one_b)
+  jump copy(bo,bi,bc,be,br,next)
+block clear(lo:mutbuf,le:u64,lr:u64,lx:u64)
+  more_l:bool = compare.lt(lx,le)
+  branch more_l zero_byte(lo,le,lr,lx) done(lr)
+block zero_byte(zo:mutbuf,ze:u64,zr:u64,zx:u64)
+  addr_z:usize = int.cast(zx) {"mode":"wrap"}
+  zero_z:u8 = const() {"value":0}
+  _ = buffer.store(zo,addr_z,zero_z)
+  one_z:u64 = const() {"value":1}
+  next_z:u64 = int.add.wrap(zx,one_z)
+  jump clear(zo,ze,zr,next_z)
+block done(dr:u64)
+  ret(dr)
+block truncated()
+  tr:u64 = const() {"value":18446744073709551609}
+  ret(tr)
+block invalid()
+  iv:u64 = const() {"value":9223372036854775808}
+  ret(iv)
+end

@@ -1,0 +1,7 @@
+# Dense original memset16/32/64 KUnit geometry, ordinary owned guards
+
+The three exact upstream KUnit operation matrices, every offset 0–255 and count 0–255 in a 512-element buffer, are projected into three reusable ordinary host-owned guarded buffers per width. No actual kernel allocator, page table, permission, or kernel memory operation is used. The existing native write object and original C reference fixture are unchanged. Before each call the full poison image and surrounding canaries are checked; after each call all 512 elements and surrounding bytes are checked. Native result is adapter success, both exact original C profiles return the requested destination pointer.
+
+All 196,608 rows (65,536 for each width), 393,216 original C O0/O2 comparisons, 1,409,286,144 payload bytes logically verified across the actual three paths. The primary matrix temporary allocation was 90,112 bytes; the separate actual compiled wrong-value mutant stage 53,248 bytes, with expected low-byte duplication visible in the actual output. The initial Python harness edit quoting failure is recorded; the unchanged full matrix passed, then the separate negative actually executed. The committed runner also performs that negative after the matrix.
+
+Pinned full lib/string.c is whole upstream blob. The retained three KUnit bodies are exact derived concatenation, not the complete upstream test file; original full hash and exact selected bytes are pinned. No stock KUnit or actual benchmark execution, no production replacement. Full Linux remains HOLD.

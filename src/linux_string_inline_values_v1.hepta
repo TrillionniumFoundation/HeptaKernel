@@ -1,0 +1,43 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mem_is_zero_values_v1,native_linux_memset_l_values_v1,native_linux_strstrip_values_v1)
+import native_linux_memchr_inv_v1(readbuf,u64,u64) -> (u64) effects(read,trap)
+import native_linux_memset32_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_memset64_v1(mutbuf,u64,u64) -> (u64) effects(write,trap)
+import native_linux_strim_v1(mutbuf) -> (u64) effects(read,write,trap)
+fn native_linux_mem_is_zero_values_v1(input:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,count:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  absent:u64 = const() {"value":18446744073709551615}
+  invalid:u64 = const() {"value":9223372036854775808}
+  got:u64 = call(input,zero,count) {"function":"native_linux_memchr_inv_v1"}
+  valid:bool = compare.ne(got,invalid)
+  all_zero:bool = compare.eq(got,absent)
+  truth:u64 = select(all_zero,one,zero)
+  result:u64 = select(valid,truth,invalid)
+  ret(result)
+end
+fn native_linux_memset_l_values_v1(out:mutbuf,value:u64,count:u64,width:u64) -> (u64) effects(write,trap) entry(start)
+block start(out:mutbuf,value:u64,count:u64,width:u64)
+  thirtytwo:u64 = const() {"value":32}
+  sixtyfour:u64 = const() {"value":64}
+  small:bool = compare.eq(width,thirtytwo)
+  large:bool = compare.eq(width,sixtyfour)
+  branch small fill32(out,value,count) other(out,value,count,large)
+block fill32(s_out:mutbuf,s_value:u64,s_count:u64)
+  s_rc:u64 = call(s_out,s_value,s_count) {"function":"native_linux_memset32_v1"}
+  ret(s_rc)
+block other(o_out:mutbuf,o_value:u64,o_count:u64,o_large:bool)
+  branch o_large fill64(o_out,o_value,o_count) invalid()
+block fill64(l_out:mutbuf,l_value:u64,l_count:u64)
+  l_rc:u64 = call(l_out,l_value,l_count) {"function":"native_linux_memset64_v1"}
+  ret(l_rc)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_strstrip_values_v1(buffer:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(buffer:mutbuf)
+  result:u64 = call(buffer) {"function":"native_linux_strim_v1"}
+  ret(result)
+end

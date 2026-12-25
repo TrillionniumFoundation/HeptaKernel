@@ -1,0 +1,82 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_scanf_numeric_narrow_values_v1)
+import native_linux_scanf_numeric_literal_values_v1(readbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)
+import native_linux_memcpy_v1(mutbuf,readbuf,u64) -> (u64) effects(read,write,trap)
+import native_linux_get_unaligned_le64_v1(readbuf,u64) -> (u64) effects(read,trap)
+fn native_linux_scanf_numeric_narrow_values_v1(input:readbuf,output:mutbuf,scratch:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,scratch:mutbuf)
+  sl0:usize = buffer.len(scratch)
+  min:usize = const() {"value":16}
+  max:usize = const() {"value":65536}
+  ge:bool = compare.ge(sl0,min)
+  le:bool = compare.le(sl0,max)
+  fit:bool = bool.and(ge,le)
+  branch fit read_config(input,output,scratch) invalid()
+block read_config(ri:readbuf,ro:mutbuf,rs:mutbuf)
+  zero:u64 = const() {"value":0}
+  view:readbuf = borrow.read(rs)
+  config:u64 = call(view,zero) {"function":"native_linux_get_unaligned_le64_v1"}
+  _ = loan.end(view)
+  mask16:u64 = const() {"value":65535}
+  mask8:u64 = const() {"value":255}
+  shift16:u64 = const() {"value":16}
+  shift24:u64 = const() {"value":24}
+  shift32:u64 = const() {"value":32}
+  width:u64 = bit.and(config,mask16)
+  rawmode:u64 = int.shr.checked(config,shift16)
+  mode:u64 = bit.and(rawmode,mask8)
+  rawsize:u64 = int.shr.checked(config,shift24)
+  bytes:u64 = bit.and(rawsize,mask8)
+  reserved:u64 = int.shr.checked(config,shift32)
+  clean:bool = compare.eq(reserved,zero)
+  branch clean check(ri,ro,rs,mode,width,bytes) invalid()
+block check(input2:readbuf,output2:mutbuf,scratch2:mutbuf,mode2:u64,width2:u64,bytes2:u64)
+  ol:usize = buffer.len(output2)
+  cap:usize = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  need:usize = int.cast(bytes2) {"mode":"wrap"}
+  b1:bool = compare.eq(bytes2,one)
+  b2:bool = compare.eq(bytes2,two)
+  b4:bool = compare.eq(bytes2,four)
+  b8:bool = compare.eq(bytes2,eight)
+  s12:bool = bool.or(b1,b2)
+  s48:bool = bool.or(b4,b8)
+  sz:bool = bool.or(s12,s48)
+  o_fit:bool = compare.ge(ol,need)
+  o_cap:bool = compare.le(ol,cap)
+  oo:bool = bool.and(o_fit,o_cap)
+  good:bool = bool.and(sz,oo)
+  branch good convert(input2,output2,scratch2,mode2,width2,bytes2) invalid()
+block convert(ci:readbuf,co:mutbuf,cs:mutbuf,cm:u64,cw:u64,cb:u64)
+  start:usize = const() {"value":8}
+  len:usize = const() {"value":8}
+  work:mutbuf = borrow.mut_range(cs,start,len)
+  result:u64 = call(ci,work,cm,cw) {"function":"native_linux_scanf_numeric_literal_values_v1"}
+  _ = loan.end(work)
+  zero_c:u64 = const() {"value":0}
+  bad:u64 = const() {"value":9223372036854775808}
+  active:bool = compare.ne(result,zero_c)
+  valid:bool = compare.ne(result,bad)
+  match:bool = bool.and(active,valid)
+  branch match copy(co,cs,cb,result) done(result)
+block copy(po:mutbuf,ps:mutbuf,pb:u64,pr:u64)
+  zero_usize:usize = const() {"value":0}
+  eight_usize:usize = const() {"value":8}
+  count:usize = int.cast(pb) {"mode":"wrap"}
+  source:readbuf = borrow.read_range(ps,eight_usize,count)
+  target:mutbuf = borrow.mut_range(po,zero_usize,count)
+  copy_result:u64 = call(target,source,pb) {"function":"native_linux_memcpy_v1"}
+  _ = loan.end(target)
+  _ = loan.end(source)
+  zero_copy:u64 = const() {"value":0}
+  ok:bool = compare.eq(copy_result,zero_copy)
+  branch ok done(pr) invalid()
+block done(r:u64)
+  ret(r)
+block invalid()
+  z:u64 = const() {"value":9223372036854775808}
+  ret(z)
+end

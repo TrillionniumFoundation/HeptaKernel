@@ -1,0 +1,230 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_get_options_v1)
+import native_linux_get_option_v1(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_simple_number_value_v1(readbuf,u64,u64,mutbuf) -> (u64) effects(read,write,trap)
+import native_linux_strlen_v1(readbuf) -> (u64) effects(read,trap)
+fn native_linux_get_options_v1(config:readbuf,output:mutbuf,scratch:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(config:readbuf,output:mutbuf,scratch:mutbuf)
+  raw:usize = buffer.len(config)
+  raw_out:usize = buffer.len(output)
+  raw_tmp:usize = buffer.len(scratch)
+  extent:u64 = int.cast(raw) {"mode":"wrap"}
+  out:u64 = int.cast(raw_out) {"mode":"wrap"}
+  eight:u64 = const() {"value":8}
+  eight_size:usize = const() {"value":8}
+  cap:u64 = const() {"value":4104}
+  lo:bool = compare.ge(extent,eight)
+  hi:bool = compare.le(extent,cap)
+  tmpok:bool = compare.eq(raw_tmp,eight_size)
+  cfok:bool = bool.and(lo,hi)
+  ok:bool = bool.and(cfok,tmpok)
+  branch ok counts(config,output,scratch,extent,out) invalid()
+block counts(c_config:readbuf,c_output:mutbuf,c_scratch:mutbuf,c_extent:u64,c_out:u64)
+  c_zero:u64 = const() {"value":0}
+  c_one:u64 = const() {"value":1}
+  c_4:u64 = const() {"value":4}
+  c_sign:u64 = const() {"value":2147483648}
+  c_cap:u64 = const() {"value":16384}
+  c_n:u64 = call(c_config,c_zero) {"function":"options_read_u32"}
+  c_negative:bool = compare.ge(c_n,c_sign)
+  c_validate:bool = compare.eq(c_n,c_zero)
+  c_nonnegative:u64 = select(c_negative,c_zero,c_n)
+  c_small:bool = compare.le(c_nonnegative,c_cap)
+  c_none:bool = compare.eq(c_nonnegative,c_zero)
+  c_required:u64 = select(c_none,c_one,c_nonnegative)
+  c_need:u64 = int.mul.wrap(c_required,c_4)
+  c_fits:bool = compare.le(c_need,c_out)
+  c_ok:bool = bool.and(c_small,c_fits)
+  branch c_ok view(c_config,c_output,c_scratch,c_extent,c_nonnegative,c_validate) invalid()
+block view(v_config:readbuf,v_output:mutbuf,v_scratch:mutbuf,v_extent:u64,v_n:u64,v_validate:bool)
+  v_eight:u64 = const() {"value":8}
+  v_start:usize = const() {"value":8}
+  v_len:u64 = int.sub.wrap(v_extent,v_eight)
+  v_size:usize = int.cast(v_len) {"mode":"wrap"}
+  v_text:readbuf = borrow.read_range(v_config,v_start,v_size)
+  v_ret:u64 = call(v_text,v_output,v_scratch,v_n,v_validate,v_len) {"function":"options_core"}
+  _ = loan.end(v_text)
+  ret(v_ret)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn options_core(input:readbuf,output:mutbuf,scratch:mutbuf,n:u64,validate:bool,extent:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,scratch:mutbuf,n:u64,validate:bool,extent:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  canparse:bool = compare.gt(n,one)
+  needed:bool = bool.or(canparse,validate)
+  branch needed nonempty(input,output,scratch,n,validate,extent) finish(output,zero,one)
+block nonempty(ne_input:readbuf,ne_output:mutbuf,ne_scratch:mutbuf,ne_n:u64,ne_validate:bool,ne_extent:u64)
+  ne_zero:u64 = const() {"value":0}
+  ne_one:u64 = const() {"value":1}
+  ne_nonempty:bool = compare.ne(ne_extent,ne_zero)
+  branch ne_nonempty validate_input(ne_input,ne_output,ne_scratch,ne_n,ne_validate,ne_extent) finish(ne_output,ne_zero,ne_one)
+block validate_input(vi_input:readbuf,vi_output:mutbuf,vi_scratch:mutbuf,vi_n:u64,vi_validate:bool,vi_extent:u64)
+  vi_len:u64 = call(vi_input) {"function":"native_linux_strlen_v1"}
+  vi_bad:u64 = const() {"value":9223372036854775808}
+  vi_ok:bool = compare.ne(vi_len,vi_bad)
+  vi_zero:u64 = const() {"value":0}
+  vi_one:u64 = const() {"value":1}
+  branch vi_ok loop(vi_input,vi_output,vi_scratch,vi_n,vi_validate,vi_extent,vi_zero,vi_one) invalid()
+block loop(l_input:readbuf,l_output:mutbuf,l_scratch:mutbuf,l_n:u64,l_validate:bool,l_extent:u64,l_at:u64,l_i:u64)
+  l_room:bool = compare.lt(l_i,l_n)
+  l_more:bool = bool.or(l_room,l_validate)
+  branch l_more parse(l_input,l_output,l_scratch,l_n,l_validate,l_extent,l_at,l_i) finish(l_output,l_at,l_i)
+block parse(p_input:readbuf,p_output:mutbuf,p_scratch:mutbuf,p_n:u64,p_validate:bool,p_extent:u64,p_at:u64,p_i:u64)
+  p_zero:u64 = const() {"value":0}
+  p_four:u64 = const() {"value":4}
+  p_four_size:usize = const() {"value":4}
+  p_slot:u64 = select(p_validate,p_zero,p_i)
+  p_pos:u64 = int.mul.wrap(p_slot,p_four)
+  p_out_start:usize = int.cast(p_pos) {"mode":"wrap"}
+  p_in_start:usize = int.cast(p_at) {"mode":"wrap"}
+  p_rem:u64 = int.sub.wrap(p_extent,p_at)
+  p_in_size:usize = int.cast(p_rem) {"mode":"wrap"}
+  p_out:mutbuf = borrow.mut_range(p_output,p_out_start,p_four_size)
+  p_in:readbuf = borrow.read_range(p_input,p_in_start,p_in_size)
+  p_result:u64 = call(p_in,p_out,p_scratch) {"function":"native_linux_get_option_v1"}
+  _ = loan.end(p_in)
+  _ = loan.end(p_out)
+  p_bad:u64 = const() {"value":9223372036854775808}
+  p_ok:bool = compare.ne(p_result,p_bad)
+  branch p_ok status(p_input,p_output,p_scratch,p_n,p_validate,p_extent,p_at,p_i,p_pos,p_result) invalid()
+block status(st_input:readbuf,st_output:mutbuf,st_scratch:mutbuf,st_n:u64,st_validate:bool,st_extent:u64,st_at:u64,st_i:u64,st_pos:u64,st_result:u64)
+  st_two:u64 = const() {"value":2}
+  st_three:u64 = const() {"value":3}
+  st_zero:u64 = const() {"value":0}
+  st_state:u64 = bit.and(st_result,st_three)
+  st_offset:u64 = int.shr.checked(st_result,st_two)
+  st_next:u64 = int.add.wrap(st_at,st_offset)
+  st_none:bool = compare.eq(st_state,st_zero)
+  branch st_none finish(st_output,st_next,st_i) status_range(st_input,st_output,st_scratch,st_n,st_validate,st_extent,st_next,st_i,st_pos,st_state)
+block status_range(sr_input:readbuf,sr_output:mutbuf,sr_scratch:mutbuf,sr_n:u64,sr_validate:bool,sr_extent:u64,sr_next:u64,sr_i:u64,sr_pos:u64,sr_state:u64)
+  sr_three:u64 = const() {"value":3}
+  sr_one:u64 = const() {"value":1}
+  sr_range:bool = compare.eq(sr_state,sr_three)
+  sr_end:bool = compare.eq(sr_state,sr_one)
+  sr_inc:u64 = int.add.wrap(sr_i,sr_one)
+  branch sr_range range(sr_input,sr_output,sr_scratch,sr_n,sr_validate,sr_extent,sr_next,sr_i,sr_pos) advance(sr_input,sr_output,sr_scratch,sr_n,sr_validate,sr_extent,sr_next,sr_inc,sr_end)
+block advance(a_input:readbuf,a_output:mutbuf,a_scratch:mutbuf,a_n:u64,a_validate:bool,a_extent:u64,a_next:u64,a_i:u64,a_end:bool)
+  branch a_end finish(a_output,a_next,a_i) loop(a_input,a_output,a_scratch,a_n,a_validate,a_extent,a_next,a_i)
+block range(r_input:readbuf,r_output:mutbuf,r_scratch:mutbuf,r_n:u64,r_validate:bool,r_extent:u64,r_at:u64,r_i:u64,r_pos:u64)
+  r_one:u64 = const() {"value":1}
+  r_upat:u64 = int.add.wrap(r_at,r_one)
+  r_view:readbuf = borrow.read(r_output)
+  r_lower:u64 = call(r_view,r_pos) {"function":"options_read_u32"}
+  _ = loan.end(r_view)
+  r_config:u64 = const() {"value":4294967296}
+  r_rc:u64 = call(r_input,r_upat,r_config,r_scratch) {"function":"native_linux_simple_number_value_v1"}
+  r_bad:u64 = const() {"value":9223372036854775808}
+  r_ok:bool = compare.ne(r_rc,r_bad)
+  branch r_ok upper(r_input,r_output,r_scratch,r_n,r_validate,r_extent,r_upat,r_i,r_pos,r_lower) invalid()
+block upper(up_input:readbuf,up_output:mutbuf,up_scratch:mutbuf,up_n:u64,up_validate:bool,up_extent:u64,up_at:u64,up_i:u64,up_pos:u64,up_lower:u64)
+  up_zero:u64 = const() {"value":0}
+  up_view:readbuf = borrow.read(up_scratch)
+  up_upper:u64 = call(up_view,up_zero) {"function":"options_read_u32"}
+  _ = loan.end(up_view)
+  up_mask:u64 = const() {"value":4294967295}
+  up_bias:u64 = const() {"value":2147483648}
+  up_lowkey0:u64 = int.add.wrap(up_lower,up_bias)
+  up_upkey0:u64 = int.add.wrap(up_upper,up_bias)
+  up_lowkey:u64 = bit.and(up_lowkey0,up_mask)
+  up_upkey:u64 = bit.and(up_upkey0,up_mask)
+  up_negative:bool = compare.lt(up_upkey,up_lowkey)
+  branch up_negative finish(up_output,up_at,up_i) diff(up_input,up_output,up_scratch,up_n,up_validate,up_extent,up_at,up_i,up_pos,up_lower,up_lowkey,up_upkey)
+block diff(d_input:readbuf,d_output:mutbuf,d_scratch:mutbuf,d_n:u64,d_validate:bool,d_extent:u64,d_at:u64,d_i:u64,d_pos:u64,d_lower:u64,d_lowkey:u64,d_upkey:u64)
+  d_raw:u64 = int.sub.wrap(d_upkey,d_lowkey)
+  d_max:u64 = const() {"value":2147483647}
+  d_wide:bool = compare.gt(d_raw,d_max)
+  d_diff:u64 = select(d_wide,d_max,d_raw)
+  d_zero:u64 = const() {"value":0}
+  d_n_raw:u64 = int.sub.wrap(d_n,d_i)
+  d_room:u64 = select(d_validate,d_zero,d_n_raw)
+  d_small:bool = compare.lt(d_diff,d_room)
+  d_fill:u64 = select(d_small,d_diff,d_room)
+  d_status:u64 = call(d_output,d_pos,d_lower,d_fill) {"function":"options_fill_range"}
+  d_no:bool = bool.not(d_validate)
+  d_over:bool = compare.gt(d_diff,d_room)
+  d_full:bool = bool.and(d_no,d_over)
+  branch d_full finish(d_output,d_at,d_n) count_check(d_input,d_output,d_scratch,d_n,d_validate,d_extent,d_at,d_i,d_diff)
+block count_check(cc_input:readbuf,cc_output:mutbuf,cc_scratch:mutbuf,cc_n:u64,cc_validate:bool,cc_extent:u64,cc_at:u64,cc_i:u64,cc_diff:u64)
+  cc_max:u64 = const() {"value":2147483647}
+  cc_rem:u64 = int.sub.wrap(cc_max,cc_i)
+  cc_large:bool = compare.ge(cc_diff,cc_rem)
+  cc_next:u64 = int.add.wrap(cc_i,cc_diff)
+  branch cc_large finish(cc_output,cc_at,cc_i) loop(cc_input,cc_output,cc_scratch,cc_n,cc_validate,cc_extent,cc_at,cc_next)
+block finish(f_output:mutbuf,f_at:u64,f_i:u64)
+  f_one:u64 = const() {"value":1}
+  f_zero:u64 = const() {"value":0}
+  f_count:u64 = int.sub.wrap(f_i,f_one)
+  f_status:u64 = call(f_output,f_zero,f_count) {"function":"options_write_u32"}
+  ret(f_at)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn options_fill_range(output:mutbuf,pos:u64,value:u64,count:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,pos:u64,value:u64,count:u64)
+  jump loop(output,pos,value,count)
+block loop(l_output:mutbuf,l_pos:u64,l_value:u64,l_count:u64)
+  l_zero:u64 = const() {"value":0}
+  l_more:bool = compare.ne(l_count,l_zero)
+  branch l_more emit(l_output,l_pos,l_value,l_count) done()
+block emit(e_output:mutbuf,e_pos:u64,e_value:u64,e_count:u64)
+  e_status:u64 = call(e_output,e_pos,e_value) {"function":"options_write_u32"}
+  e_4:u64 = const() {"value":4}
+  e_one:u64 = const() {"value":1}
+  e_nextpos:u64 = int.add.wrap(e_pos,e_4)
+  e_nextval:u64 = int.add.wrap(e_value,e_one)
+  e_nextcount:u64 = int.sub.wrap(e_count,e_one)
+  jump loop(e_output,e_nextpos,e_nextval,e_nextcount)
+block done()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn options_read_u32(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(input,at,zero,zero)
+block loop(l_input:readbuf,l_at:u64,l_index:u64,l_value:u64)
+  l_4:u64 = const() {"value":4}
+  l_more:bool = compare.lt(l_index,l_4)
+  branch l_more load(l_input,l_at,l_index,l_value) done(l_value)
+block load(ld_input:readbuf,ld_at:u64,ld_index:u64,ld_value:u64)
+  ld_pos:u64 = int.add.wrap(ld_at,ld_index)
+  ld_addr:usize = int.cast(ld_pos) {"mode":"wrap"}
+  ld_raw:u8 = buffer.load(ld_input,ld_addr)
+  ld_byte:u64 = int.cast(ld_raw) {"mode":"wrap"}
+  ld_8:u64 = const() {"value":8}
+  ld_shift:u64 = int.mul.wrap(ld_index,ld_8)
+  ld_part:u64 = int.shl.checked(ld_byte,ld_shift)
+  ld_nextval:u64 = bit.or(ld_value,ld_part)
+  ld_one:u64 = const() {"value":1}
+  ld_nexti:u64 = int.add.wrap(ld_index,ld_one)
+  jump loop(ld_input,ld_at,ld_nexti,ld_nextval)
+block done(d_value:u64)
+  ret(d_value)
+end
+fn options_write_u32(output:mutbuf,at:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,at:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(output,at,value,zero)
+block loop(l_output:mutbuf,l_at:u64,l_value:u64,l_index:u64)
+  l_4:u64 = const() {"value":4}
+  l_more:bool = compare.lt(l_index,l_4)
+  branch l_more emit(l_output,l_at,l_value,l_index) done()
+block emit(e_output:mutbuf,e_at:u64,e_value:u64,e_index:u64)
+  e_8:u64 = const() {"value":8}
+  e_shift:u64 = int.mul.wrap(e_index,e_8)
+  e_part:u64 = int.shr.checked(e_value,e_shift)
+  e_byte:u8 = int.cast(e_part) {"mode":"wrap"}
+  e_pos:u64 = int.add.wrap(e_at,e_index)
+  e_addr:usize = int.cast(e_pos) {"mode":"wrap"}
+  _ = buffer.store(e_output,e_addr,e_byte)
+  e_one:u64 = const() {"value":1}
+  e_next:u64 = int.add.wrap(e_index,e_one)
+  jump loop(e_output,e_at,e_value,e_next)
+block done()
+  d_zero:u64 = const() {"value":0}
+  ret(d_zero)
+end

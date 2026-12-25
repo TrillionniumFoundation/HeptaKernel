@@ -1,0 +1,174 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_string_choices_literal_v1)
+fn native_linux_string_choices_literal_v1(output:mutbuf,selector:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(output:mutbuf,selector:u64,value:u64)
+  n:usize = buffer.len(output)
+  cap:usize = const() {"value":4096}
+  last:u64 = const() {"value":22}
+  a:bool = compare.le(n,cap)
+  b:bool = compare.le(selector,last)
+  fit:bool = bool.and(a,b)
+  branch fit determine(output,selector,value,n) invalid()
+block determine(do_:mutbuf,ds:u64,dv:u64,dn:usize)
+  word:u64 = call(ds,dv) {"function":"label"}
+  length:u64 = call(word) {"function":"length"}
+  one:u64 = const() {"value":1}
+  needed:u64 = int.add.wrap(length,one)
+  ext:u64 = int.cast(dn) {"mode":"wrap"}
+  fits:bool = compare.le(needed,ext)
+  branch fits setup(do_,word,length) invalid()
+block setup(so:mutbuf,sw:u64,sl:u64)
+  zero:u64 = const() {"value":0}
+  jump emit(so,sw,sl,zero)
+block emit(eo:mutbuf,ew:u64,el:u64,ei:u64)
+  x:u8 = int.cast(ew) {"mode":"wrap"}
+  addr:usize = int.cast(ei) {"mode":"wrap"}
+  _ = buffer.store(eo,addr,x)
+  more:bool = compare.lt(ei,el)
+  branch more advance(eo,ew,el,ei) done(el)
+block advance(ao:mutbuf,aw:u64,al:u64,ai:u64)
+  eight:u64 = const() {"value":8}
+  one_a:u64 = const() {"value":1}
+  shifted:u64 = int.shr.checked(aw,eight)
+  next:u64 = int.add.wrap(ai,one_a)
+  jump emit(ao,shifted,al,next)
+block done(dl:u64)
+  ret(dl)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn length(word:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(word,zero)
+block scan(sw:u64,sn:u64)
+  z:u64 = const() {"value":0}
+  more:bool = compare.ne(sw,z)
+  branch more next(sw,sn) done(sn)
+block next(nw:u64,nn:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  nv:u64 = int.shr.checked(nw,eight)
+  ni:u64 = int.add.wrap(nn,one)
+  jump scan(nv,ni)
+block done(dn:u64)
+  ret(dn)
+end
+fn label(selector:u64,value:u64) -> (u64) effects(trap) entry(start)
+block start(selector:u64,value:u64)
+  plural:u64 = const() {"value":22}
+  is_plural:bool = compare.eq(selector,plural)
+  branch is_plural plural_word(value) pair(selector,value)
+block plural_word(pv:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  s:u64 = const() {"value":115}
+  singular:bool = compare.eq(pv,one)
+  word:u64 = select(singular,zero,s)
+  ret(word)
+block pair(ps:u64,pv2:u64)
+  one_p:u64 = const() {"value":1}
+  zero_p:u64 = const() {"value":0}
+  inv:u64 = bit.and(ps,one_p)
+  truth:bool = compare.ne(pv2,zero_p)
+  inverse:bool = compare.ne(inv,zero_p)
+  actual:bool = compare.ne(truth,inverse)
+  idx:u64 = int.shr.checked(ps,one_p)
+  jump node_0_11(idx,actual)
+block node_0_11(q_0_11:u64,t_0_11:bool)
+  k_0_11:u64 = const() {"value":5}
+  c_0_11:bool = compare.lt(q_0_11,k_0_11)
+  branch c_0_11 node_0_5(q_0_11,t_0_11) node_5_11(q_0_11,t_0_11)
+block node_5_11(q_5_11:u64,t_5_11:bool)
+  k_5_11:u64 = const() {"value":8}
+  c_5_11:bool = compare.lt(q_5_11,k_5_11)
+  branch c_5_11 node_5_8(q_5_11,t_5_11) node_8_11(q_5_11,t_5_11)
+block node_8_11(q_8_11:u64,t_8_11:bool)
+  k_8_11:u64 = const() {"value":9}
+  c_8_11:bool = compare.lt(q_8_11,k_8_11)
+  branch c_8_11 value8(t_8_11) node_9_11(q_8_11,t_8_11)
+block node_9_11(q_9_11:u64,t_9_11:bool)
+  k_9_11:u64 = const() {"value":10}
+  c_9_11:bool = compare.lt(q_9_11,k_9_11)
+  branch c_9_11 value9(t_9_11) value10(t_9_11)
+block node_5_8(q_5_8:u64,t_5_8:bool)
+  k_5_8:u64 = const() {"value":6}
+  c_5_8:bool = compare.lt(q_5_8,k_5_8)
+  branch c_5_8 value5(t_5_8) node_6_8(q_5_8,t_5_8)
+block node_6_8(q_6_8:u64,t_6_8:bool)
+  k_6_8:u64 = const() {"value":7}
+  c_6_8:bool = compare.lt(q_6_8,k_6_8)
+  branch c_6_8 value6(t_6_8) value7(t_6_8)
+block node_0_5(q_0_5:u64,t_0_5:bool)
+  k_0_5:u64 = const() {"value":2}
+  c_0_5:bool = compare.lt(q_0_5,k_0_5)
+  branch c_0_5 node_0_2(q_0_5,t_0_5) node_2_5(q_0_5,t_0_5)
+block node_2_5(q_2_5:u64,t_2_5:bool)
+  k_2_5:u64 = const() {"value":3}
+  c_2_5:bool = compare.lt(q_2_5,k_2_5)
+  branch c_2_5 value2(t_2_5) node_3_5(q_2_5,t_2_5)
+block node_3_5(q_3_5:u64,t_3_5:bool)
+  k_3_5:u64 = const() {"value":4}
+  c_3_5:bool = compare.lt(q_3_5,k_3_5)
+  branch c_3_5 value3(t_3_5) value4(t_3_5)
+block node_0_2(q_0_2:u64,t_0_2:bool)
+  k_0_2:u64 = const() {"value":1}
+  c_0_2:bool = compare.lt(q_0_2,k_0_2)
+  branch c_0_2 value0(t_0_2) value1(t_0_2)
+block value0(truth0:bool)
+  pos0:u64 = const() {"value":128034677158753}
+  neg0:u64 = const() {"value":8390880602276062564}
+  chosen0:u64 = select(truth0,pos0,neg0)
+  ret(chosen0)
+block value1(truth1:bool)
+  pos1:u64 = const() {"value":111516181425765}
+  neg1:u64 = const() {"value":28548142445324644}
+  chosen1:u64 = select(truth1,pos1,neg1)
+  ret(chosen1)
+block value2(truth2:bool)
+  pos2:u64 = const() {"value":28259013852491365}
+  neg2:u64 = const() {"value":7234307546238118244}
+  chosen2:u64 = select(truth2,pos2,neg2)
+  ret(chosen2)
+block value3(truth3:bool)
+  pos3:u64 = const() {"value":26984}
+  neg3:u64 = const() {"value":28524}
+  chosen3:u64 = select(truth3,pos3,neg3)
+  ret(chosen3)
+block value4(truth4:bool)
+  pos4:u64 = const() {"value":1751607656}
+  neg4:u64 = const() {"value":7827308}
+  chosen4:u64 = select(truth4,pos4,neg4)
+  ret(chosen4)
+block value5(truth5:bool)
+  pos5:u64 = const() {"value":500186508905}
+  neg5:u64 = const() {"value":128047746676079}
+  chosen5:u64 = select(truth5,pos5,neg5)
+  ret(chosen5)
+block value6(truth6:bool)
+  pos6:u64 = const() {"value":28271}
+  neg6:u64 = const() {"value":6710895}
+  chosen6:u64 = select(truth6,pos6,neg6)
+  ret(chosen6)
+block value7(truth7:bool)
+  pos7:u64 = const() {"value":1684104562}
+  neg7:u64 = const() {"value":435744764535}
+  chosen7:u64 = select(truth7,pos7,neg7)
+  ret(chosen7)
+block value8(truth8:bool)
+  pos8:u64 = const() {"value":1702195828}
+  neg8:u64 = const() {"value":435728179558}
+  chosen8:u64 = select(truth8,pos8,neg8)
+  ret(chosen8)
+block value9(truth9:bool)
+  pos9:u64 = const() {"value":28789}
+  neg9:u64 = const() {"value":1853321060}
+  chosen9:u64 = select(truth9,pos9,neg9)
+  ret(chosen9)
+block value10(truth10:bool)
+  pos10:u64 = const() {"value":7562617}
+  neg10:u64 = const() {"value":28526}
+  chosen10:u64 = select(truth10,pos10,neg10)
+  ret(chosen10)
+end
