@@ -1,0 +1,5 @@
+# Anonymous numerical count-order fixed stages: original C matched cost
+
+Each of two independent CPU8-affined ABBA/BAAB rounds executes 3,386,592 timed checked calls and 128,280 separate precheck calls over every one of the original 12,828 numeric rows (6,542 32-bit, 6,286 64-bit). Exact original within-mode order, original expected values, original O0/O2/UBSan C prechecks, same common direct caller and original old/new full two-object graphs are used. Both graphs pass the unchanged complete seven-export conservative 16 KiB strict gate before any actual timing. The actual original C-only i386 correctness campaign is pinned separately, not treated as HIA i386 performance.
+
+Hot median factors old HIA / new HIA: 32-bit 3.455x / 3.251x; 64-bit 3.286x / 3.158x. First pass also improves both observations. The candidate remains approximately 4.8–5.3x slower than original optimized LP64 C on the paired C profiles. No aggregate kernel/production speed or acceptance claim. Retain all historical original C, typed caller, strict, guard and failure receipts. No actual resource, system or device calls are part of this numerical measurement.
