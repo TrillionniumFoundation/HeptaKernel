@@ -12,6 +12,25 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 217 — device preparation composed with the native HIA string object
+
+A versioned device-preparation coordinator now calls the complete, unchanged
+HIA string object to clear the real 256-byte RAM device context. It preserves
+exact 512/256-byte admission, full-width refusal, the original three runtime
+publications and modulo-64-bit counter behavior. Nonzero provider status is
+returned before any runtime publication.
+
+The ordinary two-object graph passes original sealed prelink24 admission,
+four deterministic subject compiles, complete text/ABI/relocation binding and
+an 11,488-byte transitive stack requirement. Actual qualification passes
+**4,048 production calls**, **29 protected-memory calls**, five compiled
+controls and independent saved replay. All seven provider exports remain in
+the image; the provider object is byte-identical to its standalone qualification.
+Default-image selection remains a separate integration gate.
+
+Details: [device/string composition](docs/native-disk-init-device-prepare-string-v1.md).
+Evidence: [component checkpoint](validation/native-disk-init-device-prepare-string-v1-20261225/component/summary.json).
+
 ## Checkpoint 216 — public bitmap runner integration and native rank qualification
 
 The shared native runner now exposes 29 components, adding `bitmap_pos_to_ord`

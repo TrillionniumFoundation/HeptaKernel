@@ -1,4 +1,4 @@
-name: Native HIA Linux byte and list primitives v1
+name: Native HIA Linux byte, list and device composition v1
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,11 @@ on:
       - Makefile
       - src/linux_string_v1.hepta
       - src/linux_list_v1.hepta
+      - src/disk_init_device_prepare_string_v1.hepta
+      - compatibility/disk-init-device-prepare-string-v1-abi.json
+      - tests/disk_init_device_prepare_string_v1_build_support.py
+      - tests/test_disk_init_device_prepare_string_v1.py
+      - tools/disk_init_device_prepare_string_v1.mk
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
@@ -38,6 +43,11 @@ on:
       - Makefile
       - src/linux_string_v1.hepta
       - src/linux_list_v1.hepta
+      - src/disk_init_device_prepare_string_v1.hepta
+      - compatibility/disk-init-device-prepare-string-v1-abi.json
+      - tests/disk_init_device_prepare_string_v1_build_support.py
+      - tests/test_disk_init_device_prepare_string_v1.py
+      - tools/disk_init_device_prepare_string_v1.mk
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
@@ -74,9 +84,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        primitive: [string, list]
+        include:
+          - primitive: string
+            runner: tests/test_linux_string_v1_native.py
+          - primitive: list
+            runner: tests/test_linux_list_v1_native.py
+          - primitive: device_prepare_string
+            runner: tests/test_disk_init_device_prepare_string_v1.py
     env:
       HIA_PRIMITIVE: ${{ matrix.primitive }}
+      HIA_PRIMITIVE_RUNNER: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -103,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          python3 -I -S -B "tests/test_linux_${HIA_PRIMITIVE}_v1_native.py" \
+          python3 -I -S -B "$HIA_PRIMITIVE_RUNNER" \
             --core-compiler "$evidence/tools/qualified-tools/core/native-compiler-rebuilt-2" \
             --disjoint-compiler-dir "$evidence/tools/qualified-tools/disjoint" \
             --output "$evidence/native" 2>&1 | tee "$evidence/native.log"
@@ -112,9 +129,10 @@ jobs:
         run: |
           set -euo pipefail
           evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          python3 -I -S -B "tests/test_linux_${HIA_PRIMITIVE}_v1_native.py" \
+          python3 -I -S -B "$HIA_PRIMITIVE_RUNNER" \
             --verify-only "$evidence/native/report.json" 2>&1 | tee "$evidence/saved.log"
       - name: Reject corrupted saved stack records
+        if: matrix.primitive != 'device_prepare_string'
         shell: bash
         run: |
           set -euo pipefail

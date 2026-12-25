@@ -1,0 +1,86 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_device_prepare_string_v1)
+import native_linux_memset_v1(mutbuf,u64,u64,u64) -> (u64) effects(read,write,trap)
+fn native_disk_init_device_prepare_string_v1(runtime:mutbuf,device:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(runtime:mutbuf,device:mutbuf)
+  runtime_bytes:usize = buffer.len(runtime)
+  runtime_wanted:usize = const() {"value":512}
+  runtime_ok:bool = compare.eq(runtime_bytes,runtime_wanted)
+  device_bytes:usize = buffer.len(device)
+  device_wanted:usize = const() {"value":256}
+  device_ok:bool = compare.eq(device_bytes,device_wanted)
+  shapes_ok:bool = bool.and(runtime_ok,device_ok)
+  branch shapes_ok clear(runtime,device) invalid()
+block clear(clear_runtime:mutbuf,clear_device:mutbuf)
+  zero_word:u64 = const() {"value":0}
+  clear_count:u64 = const() {"value":256}
+  status:u64 = call(clear_device,zero_word,zero_word,clear_count) {"function":"native_linux_memset_v1"}
+  status_ok:bool = compare.eq(status,zero_word)
+  branch status_ok publish(clear_runtime) failed(status)
+block failed(provider_status:u64)
+  ret(provider_status)
+block publish(publish_runtime:mutbuf)
+  admitted_at:usize = const() {"value":144}
+  admitted:u64 = const() {"value":1}
+  admitted_written:u32 = call(publish_runtime,admitted_at,admitted) {"function":"device_prepare_string_v1_write_word"}
+  phase_at:usize = const() {"value":16}
+  phase:u64 = const() {"value":3}
+  phase_written:u32 = call(publish_runtime,phase_at,phase) {"function":"device_prepare_string_v1_write_word"}
+  count_at:usize = const() {"value":48}
+  prior_count:u64 = call(publish_runtime,count_at) {"function":"device_prepare_string_v1_read_word"}
+  one:u64 = const() {"value":1}
+  next_count:u64 = int.add.wrap(prior_count,one)
+  count_written:u32 = call(publish_runtime,count_at,next_count) {"function":"device_prepare_string_v1_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block invalid()
+  shape_error:u64 = const() {"value":18446744073709551594}
+  ret(shape_error)
+end
+fn device_prepare_string_v1_read_word(work:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(work:mutbuf,at:usize)
+  device_prepare_v147:usize = const() {"value":0}
+  device_prepare_v148:u64 = const() {"value":0}
+  jump loop(work,at,device_prepare_v147,device_prepare_v148)
+block loop(device_prepare_loop_work:mutbuf,device_prepare_loop_at:usize,device_prepare_loop_index:usize,device_prepare_loop_word:u64)
+  device_prepare_v149:usize = const() {"value":8}
+  device_prepare_v150:bool = compare.lt(device_prepare_loop_index,device_prepare_v149)
+  branch device_prepare_v150 byte(device_prepare_loop_work,device_prepare_loop_at,device_prepare_loop_index,device_prepare_loop_word) done(device_prepare_loop_word)
+block byte(device_prepare_byte_work:mutbuf,device_prepare_byte_at:usize,device_prepare_byte_index:usize,device_prepare_byte_word:u64)
+  device_prepare_v151:usize = int.add.wrap(device_prepare_byte_at,device_prepare_byte_index)
+  device_prepare_v152:usize = const() {"value":8}
+  device_prepare_v153:usize = int.mul.wrap(device_prepare_byte_index,device_prepare_v152)
+  device_prepare_v154:u64 = int.cast(device_prepare_v153) {"mode":"wrap"}
+  device_prepare_v155:u8 = buffer.load(device_prepare_byte_work,device_prepare_v151)
+  device_prepare_v156:u64 = int.cast(device_prepare_v155) {"mode":"wrap"}
+  device_prepare_v157:u64 = int.shl.checked(device_prepare_v156,device_prepare_v154)
+  device_prepare_v158:u64 = bit.or(device_prepare_byte_word,device_prepare_v157)
+  device_prepare_v159:usize = const() {"value":1}
+  device_prepare_v160:usize = int.add.wrap(device_prepare_byte_index,device_prepare_v159)
+  jump loop(device_prepare_byte_work,device_prepare_byte_at,device_prepare_v160,device_prepare_v158)
+block done(device_prepare_done_word:u64)
+  ret(device_prepare_done_word)
+end
+fn device_prepare_string_v1_write_word(work:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(work:mutbuf,at:usize,value:u64)
+  device_prepare_v161:usize = const() {"value":0}
+  jump loop(work,at,device_prepare_v161,value)
+block loop(device_prepare_loop_work:mutbuf,device_prepare_loop_at:usize,device_prepare_loop_index:usize,device_prepare_loop_word:u64)
+  device_prepare_v162:usize = const() {"value":8}
+  device_prepare_v163:bool = compare.lt(device_prepare_loop_index,device_prepare_v162)
+  branch device_prepare_v163 byte(device_prepare_loop_work,device_prepare_loop_at,device_prepare_loop_index,device_prepare_loop_word) done(device_prepare_loop_word)
+block byte(device_prepare_byte_work:mutbuf,device_prepare_byte_at:usize,device_prepare_byte_index:usize,device_prepare_byte_word:u64)
+  device_prepare_v164:usize = int.add.wrap(device_prepare_byte_at,device_prepare_byte_index)
+  device_prepare_v165:usize = const() {"value":8}
+  device_prepare_v166:usize = int.mul.wrap(device_prepare_byte_index,device_prepare_v165)
+  device_prepare_v167:u64 = int.cast(device_prepare_v166) {"mode":"wrap"}
+  device_prepare_v168:u64 = int.shr.checked(device_prepare_byte_word,device_prepare_v167)
+  device_prepare_v169:u8 = int.cast(device_prepare_v168) {"mode":"wrap"}
+  _ = buffer.store(device_prepare_byte_work,device_prepare_v164,device_prepare_v169)
+  device_prepare_v170:usize = const() {"value":1}
+  device_prepare_v171:usize = int.add.wrap(device_prepare_byte_index,device_prepare_v170)
+  jump loop(device_prepare_byte_work,device_prepare_byte_at,device_prepare_v171,device_prepare_byte_word)
+block done(device_prepare_done_word:u64)
+  device_prepare_v172:u32 = const() {"value":0}
+  ret(device_prepare_v172)
+end
