@@ -122,3 +122,28 @@ recorded numerical observations and journal completeness.
 The `native-linux-bitmap-shared.yml` workflow runs all historical observer
 controls, both public native routes, saved verification and portable archival
 replay on affected changes.
+
+### Complete-input and stream rejection controls
+
+The archive verifier derives the exact 183-file input union from the unchanged
+two-component source collector and checks that inventory and its bytes before
+and after replay. Missing and foreign inputs are refused. Each compressed stream
+is read once into immutable bytes used by both identity checks and complete
+semantic replay. Closed record schemas, exact integer types, duplicate-key
+rejection and canonical archive paths prevent incomplete metadata from passing
+as a full record.
+
+All 13 dedicated controls pass, including omitted or reordered observations,
+extra gzip members, truncated footers, incorrect results, changed guards and
+boolean/integer confusion. They use in-memory subsets of the retained original
+records; the subsequent full replay independently passes all 69,152 observations.
+The original four gzip streams and 12 checkpoint files retain their byte
+identities. The control logs and preservation measurements are retained in
+[`archive-controls/`](../validation/native-linux-bitmap-shared-integration-20261225/archive-controls/).
+The first control harness attempt stopped before running tests because its
+fixture selector found no matching row; that failure is retained alongside the
+corrected 13-test result.
+
+```sh
+python3 -I -S -B tests/test_linux_bitmap_shared_archive.py
+```

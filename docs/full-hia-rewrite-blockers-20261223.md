@@ -28,6 +28,30 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Current completed increments and next boundaries — 2026-12-25
+
+The later qualifications below update current planning. Earlier checkpoint
+wording retains its original source and execution stage.
+
+| Work item | Completed evidence | Remaining boundary |
+| --- | --- | --- |
+| Bitmap rank native execution | 42,528 actual calls and complete saved replay | Default-kernel routing and full Linux bounds |
+| Public bitmap runner | Both rank and replacement registered in shared29; 69,152 public-route calls; all 280 historical controls pass | Additional bitmap components and whole-kernel integration |
+| Shared29 original stream archive | All four original streams, 130,164,968 raw bytes, and portable numerical replay of all observations/events | Earlier private campaigns keep their own archive obligations |
+| Byte/string and intrusive-list primitives | Fourteen native exports; 81,729 string and 9,961 list calls; protected pages and saved replay | Live kernel consumers and synchronized ownership |
+| Device clear through generic HIA string object | Two-object graph, 4,048 native calls, 29 protected calls and five compiled controls | Independently qualified candidate image and default selection |
+| Fresh runtime101 regression | Exact source `832fb7d4`, 34 actual guest boots, 1,074 syscalls, 1,068 returns and 34 saved rereads | Complete current-image 82-target matrix and candidate-specific regression |
+
+Implementation and original records are linked from
+[shared bitmap integration](native-linux-bitmap-shared-integration.md),
+[byte/string primitives](native-linux-string-v1.md),
+[intrusive lists](native-linux-list-v1.md),
+[device/string composition](native-disk-init-device-prepare-string-v1.md), and
+[runtime101 regression](runtime101-regression-20261225.md).
+The 103-object device/string image remains a separately qualified candidate;
+host calls and original runtime101 boots are not transferred to that image.
+The whole-system, syscall, family and completeness states above are unchanged.
+
 ## Checkpoint 214 — bitmap_replace ordinary native execution and saved readback
 
 Qualified the frozen bitmap_replace 32/64 HIA implementation through actual PREP, BUILD, HOST and SAVED. PREP measured 125 source files, 52 parsed Python files and 9 qualified tools. BUILD completed two subject compiles and one Core admission gate, producing two exports, 672 ABI bytes and 18,353 machine-text bytes; the maximum stack frame is 22,240 bytes within the existing 65,536-byte bound.
