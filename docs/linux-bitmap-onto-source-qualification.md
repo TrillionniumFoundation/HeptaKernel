@@ -1,0 +1,38 @@
+# Linux bitmap_onto SOURCE qualification
+
+This checkpoint qualifies the frozen HIA implementation in `src/linux_bitmap_onto_v1.hepta` under the explicitly selected `onto-source-correctness-v1` interpreter profile. The two exports, `native_linux_bitmap_onto32_v1` and `native_linux_bitmap_onto64_v1`, implement the admitted 32-bit and 64-bit little-endian bitmap models against Linux commit `7595a62d45ee1a2297eafa5f2ef5d0a45142d84d`.
+
+## Implementation and admitted domain
+
+The HIA source is 16,266 bytes, with seven functions, 36 blocks and 210 instructions. Its source object is `f3eddbc1e782c42f0f5b6c829c954507850d9ff7`. Each export accepts one exclusively borrowed byte arena, three full unsigned 64-bit byte offsets, and a raw bit count. Only the bit count is normalized to its low 32 bits. The admitted arena is at most 16,384 bytes; each bitmap prefix is at most 4,096 bytes and the non-alias logical domain is at most 32,768 bits. Exact aliases and partial overlaps follow the source algorithm's ordered reads and writes after admission.
+
+The frozen input set contains 78 files and 1,554,768 bytes: the HIA implementation, source interpreter, control suite, literal cases, locked Linux reference files, metadata and supporting documents. The count is an input inventory, not a count of HIA modules. Bundle `54f45984a2a0bbf331d63b7d3f40bf9381f29cfe` and manifest `c3abb9ad6af82ec2c22f76d15ed991b5bbe26b00` bind the complete set.
+
+## Actual execution
+
+The one actual SOURCE process completed successfully with 20 tests, zero errors, zero failures, exit code 0, 331 bytes of process stdout and zero bytes of process stderr. The root reader independently restored all five critical files and all 12 process files from their complete original captures: 192,502 bytes over 18 fixed-version pages. Their 328 capture checks passed. The frozen functional reader passed all 146 checks; the process reader passed 24 checks plus six additional bindings. Four original authority responses bind the complete directory, initial and final status, and full output stream. The actual PREP selection is explicitly reused from its qualified original capture.
+
+All 78 source inputs retained their exact bytes and modes. Actual interpreter totals were 87 parses, 5,202 calls, 5,186 returns, 4,197,282 instructions, 666,298 blocks, 126,188 internal calls, 170,276 loads and 159,269 stores. The 16 controlled nonreturns retain their actual counter deltas, including any partial memory access.
+
+| Raw stream | Reported rows |
+| --- | ---: |
+| Corpus | 3,984 |
+| Literal goldens | 1,024 |
+| Properties | 118 |
+| Semantic mutants | 60 |
+| Parser refusals | 33 |
+| Admission and interpreter refusals | 196 |
+
+The six raw streams total 40,494,573 bytes and 5,415 reported rows. Their 12 original before/after metadata responses agree with the SOURCE report; 69 root checks bind those observations. Full-body archival and independent newline counts are a separate pending checkpoint. This document does not treat metadata observations as an archival replay.
+
+## Performance and integration status
+
+The selected correctness profile permits 524,288 instructions and 65,536 blocks per invocation. The original performance contract remains 65,536 instructions and 8,192 blocks. Its independently derived full-domain maxima for this frozen implementation are 385,103 instructions and 40,976 blocks, so that contract remains `BLOCKED`. Aggregate suite counters above and per-invocation maxima measure different quantities.
+
+This checkpoint establishes source-level functional behavior within the admitted caller profile. Native compilation, kernel or guest execution, default-runtime integration, concurrency and full Linux acceptance remain open. Further optimization candidates are qualified separately before they can replace this tested source.
+
+## Evidence and historical inputs
+
+The [root result](../validation/native-linux-bitmap-onto-v1-20261223/source-r1/root-result.json), [root row map](../validation/native-linux-bitmap-onto-v1-20261223/source-r1/root-row-map.json), and [root final](../validation/native-linux-bitmap-onto-v1-20261223/source-r1/root-final.json) identify the exact source objects, static replay inputs, preparation records, process originals, reversible public projections and verification helpers. Original private runtime bindings are represented by reversible, identity-bound slots.
+
+`docs/native-linux-bitmap-onto-v1.md` is an immutable authoring snapshot inside the executed 78-file bundle; its earlier unexecuted status records that point in time. This document records the subsequent actual SOURCE qualification without changing the frozen input bytes. The first unreferenced direct materialization of the functional result is retained in the diagnostic record and excluded from the public row map; the public result uses the verified reversible projection.

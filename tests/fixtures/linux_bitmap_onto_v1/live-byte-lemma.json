@@ -1,0 +1,672 @@
+{
+  "claims": [
+    {
+      "argument": "find_next_bit masks indices below its start and returns the least current set bit orN. Between returned visits the C body is the only writer. An ascending per-position scan reads the same current bit values; zero positions skipped by find_next_bit cause no write or ordinal increment. Whole-word loading and tail clamping therefore select exactly the same(n,m) events.",
+      "name": "Fresh-word scan equals ascending live bit decisions"
+    },
+    {
+      "argument": "During positions8j..8j+7 all destination writes go to physical byteD+j. The relmap byte isR+j. For D!=R these are distinct, so that byte's remaining bits cannot change inside the group. For D==R the initial clear makes every visited relmap bit zero, so there are no set-bit events.",
+      "name": "Current relmap byte can be held for one destination byte"
+    },
+    {
+      "argument": "Before groupj, at most8j relmap positions have been visited, so m<=8j. After consuming at most8 current-mask hits, every consumed orig byte indexq is<=j. With delta=D-O>=1, writes in groupj touch orig-relative bytej+delta>j. They cannot alter any input byte being consumed in this group. Future group writes have even greater byte indices.",
+      "name": "Original reads are stable within each target-byte group when D>O"
+    },
+    {
+      "argument": "If the original region is disjoint above the destination there is no overlap. Otherwise let h=O-D with0<h<B and L=8*(B-h). Initial clearing makes orig indices[0,L) all zero. Before ordinalm reachesL, every test is zero, so no set_bit can create a new one. When m>=L, an output write at n<N can affect orig indexp=n-8h only if p>=0; then p<=N-1-8h<=8B-1-8h=L-1<m. Writes can affect only already-consumed original indices. The remaining original suffix lies outside the cleared/written destination.",
+      "name": "Original reads are stable after clear when D<O"
+    },
+    {
+      "argument": "For D>O, the preceding group argument shows that after a byte first becomes consumable, no subsequent destination write can alter it. For D<O, all future consumed bits are stable after the initial clear. The current byte may therefore be cached until its last bit is consumed. Do not fetch an unneeded next byte early: with D>O, a preceding target group may still update that future input byte.",
+      "name": "Cache only the currently consumed original byte"
+    },
+    {
+      "argument": "Let M be the fresh current relmap byte masked to the remaining logical tail and k=popcount(M). Consume exactly k current original bits in increasing ordinal order, forming X. Place bit r ofX into the r-th set position ofM forr=0..k-1. Writing that byte once gives the same selected target bits; before this group the byte is zero and earlier groups wrote different destination bytes. Advance m byk and proceed to the next fresh relmap byte.",
+      "name": "Exact per-byte deposit"
+    }
+  ],
+  "conclusion": "The live-byte algorithm preserves complete final arena and selected(n,m,orig_bit) events for every admitted offset/overlap/count. Its cached original byte is not an immutable snapshot of the original bitmap.",
+  "counterexamples": {
+    "original_snapshot": {
+      "input": {
+        "arena": [
+          254,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bits": 15,
+        "destination": 1,
+        "original": 0,
+        "relative": 0,
+        "trace": true,
+        "word_bits": 32
+      },
+      "live": {
+        "arena": [
+          254,
+          252,
+          100,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "m": 0,
+            "n": 1,
+            "selected": 0
+          },
+          {
+            "m": 1,
+            "n": 2,
+            "selected": 1
+          },
+          {
+            "m": 2,
+            "n": 3,
+            "selected": 1
+          },
+          {
+            "m": 3,
+            "n": 4,
+            "selected": 1
+          },
+          {
+            "m": 4,
+            "n": 5,
+            "selected": 1
+          },
+          {
+            "m": 5,
+            "n": 6,
+            "selected": 1
+          },
+          {
+            "m": 6,
+            "n": 7,
+            "selected": 1
+          },
+          {
+            "m": 7,
+            "n": 10,
+            "selected": 1
+          },
+          {
+            "m": 8,
+            "n": 11,
+            "selected": 0
+          },
+          {
+            "m": 9,
+            "n": 12,
+            "selected": 0
+          },
+          {
+            "m": 10,
+            "n": 13,
+            "selected": 1
+          },
+          {
+            "m": 11,
+            "n": 14,
+            "selected": 1
+          }
+        ],
+        "visits": 12
+      },
+      "wrong": {
+        "arena": [
+          254,
+          252,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "m": 0,
+            "n": 1,
+            "selected": 0
+          },
+          {
+            "m": 1,
+            "n": 2,
+            "selected": 1
+          },
+          {
+            "m": 2,
+            "n": 3,
+            "selected": 1
+          },
+          {
+            "m": 3,
+            "n": 4,
+            "selected": 1
+          },
+          {
+            "m": 4,
+            "n": 5,
+            "selected": 1
+          },
+          {
+            "m": 5,
+            "n": 6,
+            "selected": 1
+          },
+          {
+            "m": 6,
+            "n": 7,
+            "selected": 1
+          },
+          {
+            "m": 7,
+            "n": 10,
+            "selected": 1
+          },
+          {
+            "m": 8,
+            "n": 11,
+            "selected": 0
+          },
+          {
+            "m": 9,
+            "n": 12,
+            "selected": 0
+          },
+          {
+            "m": 10,
+            "n": 13,
+            "selected": 0
+          },
+          {
+            "m": 11,
+            "n": 14,
+            "selected": 0
+          }
+        ],
+        "visits": 12
+      }
+    },
+    "rank_is_visit_ordinal": {
+      "input": {
+        "arena": [
+          0,
+          0,
+          0,
+          0,
+          154,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bits": 24,
+        "destination": 0,
+        "original": 4,
+        "relative": 2,
+        "trace": true,
+        "word_bits": 32
+      },
+      "live": {
+        "arena": [
+          0,
+          0,
+          136,
+          0,
+          154,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "m": 0,
+            "n": 17,
+            "selected": 0
+          },
+          {
+            "m": 1,
+            "n": 19,
+            "selected": 1
+          },
+          {
+            "m": 2,
+            "n": 20,
+            "selected": 0
+          },
+          {
+            "m": 3,
+            "n": 23,
+            "selected": 1
+          }
+        ],
+        "visits": 4
+      },
+      "witness": {
+        "arena_before_test": [
+          0,
+          0,
+          8,
+          0,
+          154,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "live_rank_before_this_test": 3,
+        "m": 2,
+        "n": 20,
+        "selected": 0
+      }
+    },
+    "relmap_snapshot": {
+      "input": {
+        "arena": [
+          227,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bits": 9,
+        "destination": 1,
+        "original": 0,
+        "relative": 0,
+        "trace": true,
+        "word_bits": 32
+      },
+      "live": {
+        "arena": [
+          227,
+          3,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "m": 0,
+            "n": 0,
+            "selected": 1
+          },
+          {
+            "m": 1,
+            "n": 1,
+            "selected": 1
+          },
+          {
+            "m": 2,
+            "n": 5,
+            "selected": 0
+          },
+          {
+            "m": 3,
+            "n": 6,
+            "selected": 0
+          },
+          {
+            "m": 4,
+            "n": 7,
+            "selected": 0
+          },
+          {
+            "m": 5,
+            "n": 8,
+            "selected": 1
+          }
+        ],
+        "visits": 6
+      },
+      "wrong": {
+        "arena": [
+          227,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "m": 0,
+            "n": 0,
+            "selected": 1
+          },
+          {
+            "m": 1,
+            "n": 1,
+            "selected": 1
+          },
+          {
+            "m": 2,
+            "n": 5,
+            "selected": 0
+          },
+          {
+            "m": 3,
+            "n": 6,
+            "selected": 0
+          },
+          {
+            "m": 4,
+            "n": 7,
+            "selected": 0
+          }
+        ],
+        "visits": 5
+      }
+    },
+    "word_tail": {
+      "input32": {
+        "arena": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bits": 1,
+        "destination": 0,
+        "original": 8,
+        "relative": 7,
+        "trace": true,
+        "word_bits": 32
+      },
+      "input64": {
+        "arena": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bits": 1,
+        "destination": 0,
+        "original": 8,
+        "relative": 7,
+        "trace": true,
+        "word_bits": 64
+      },
+      "output32": {
+        "arena": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "m": 0,
+            "n": 0,
+            "selected": 1
+          }
+        ],
+        "visits": 1
+      },
+      "output64": {
+        "arena": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [],
+        "visits": 0
+      }
+    }
+  },
+  "finite_controls": {
+    "bytes": 1793,
+    "git_blob": "779937eb32447218b2e4efe0cd6a740758c3403f",
+    "mode": 420,
+    "sha256": "d959728f83f024f7bbd693639027c284a33b90478be0c00e5a2e6225cd315b23"
+  },
+  "no_execution": true,
+  "premises": [
+    "Use one byte-addressed live arena with little-endian32/64-bit logical words and a synchronous exclusive borrow.",
+    "D,O,R are byte offsets; exact D==O returns before the algorithm. A positive admittedN has B=ceil(N/W)*W/8 and all padded extents present.",
+    "The original destination is cleared in full before traversal. Only target bits at positionsn<N are subsequently set."
+  ],
+  "remaining_budget_work": "The lemma removes repeated per-bit original loads and writes. It does not bound a concrete HIA byte-deposit implementation below the existing65536/8192 limits. The blocked baseline and its exact static cost witness remain explicit.",
+  "schema": "heptakernel.bitmap-onto.live-byte-refinement-lemma.v1"
+}
+

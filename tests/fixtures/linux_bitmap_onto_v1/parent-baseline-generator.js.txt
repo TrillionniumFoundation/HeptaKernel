@@ -1,0 +1,49 @@
+function buildOntoBaseline(parentZero,I){
+ if(I.gitBlob(parentZero)!=="6c5e8e63f740384858cdca678f4c7df3d532abbe")throw Error("full exact zero parent");
+ const out=["hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf","exports(native_linux_bitmap_onto32_v1,native_linux_bitmap_onto64_v1)"];
+ const args=(p,defs)=>defs.map(([n,t])=>p+"_"+n+":"+t).join(",");
+ const vals=(p,defs)=>defs.map(([n])=>p+"_"+n).join(",");
+ const block=(p,defs,ops)=>out.push("block "+p+"("+args(p,defs)+")",...ops.map(x=>"  "+x));
+ const fn=(name,defs,ops)=>{out.push("fn "+name+"("+args("start",defs)+") -> (u64) effects("+ops+") entry(start)");};
+ const def=(s)=>s.split(",").map(x=>x.split(":"));
+ const pub=def("a:mutbuf,d:u64,o:u64,r:u64,raw_n:u64");
+ for(const [W,shift]of [[32,5],[64,6]]){
+  fn("native_linux_bitmap_onto"+W+"_v1",pub,"read,write,trap");
+  block("start",pub,['start_shift:u64 = const() {"value":'+shift+'}','start_nb:u64 = call('+vals("start",pub)+',start_shift) {"function":"onto_validate"}','start_zero:u64 = const() {"value":0}',"start_empty:bool = compare.eq(start_nb,start_zero)","branch start_empty done(start_nb) check(start_a,start_d,start_o,start_r,start_nb)"]);
+  const p=def("a:mutbuf,d:u64,o:u64,r:u64,nb:u64");
+  block("check",p,['check_error:u64 = const() {"value":18446744073709551594}',"check_bad:bool = compare.eq(check_nb,check_error)","branch check_bad done(check_nb) run("+vals("check",p)+")"]);
+  block("run",p,['run_mask:u64 = const() {"value":4294967295}',"run_n:u64 = bit.and(run_nb,run_mask)",'run_s32:u64 = const() {"value":32}',"run_bytes:u64 = int.shr.checked(run_nb,run_s32)",'run_dc:usize = int.cast(run_d) {"mode":"wrap"}','run_oc:usize = int.cast(run_o) {"mode":"wrap"}','run_rc:usize = int.cast(run_r) {"mode":"wrap"}','run_nc:usize = int.cast(run_n) {"mode":"wrap"}','run_bc:usize = int.cast(run_bytes) {"mode":"wrap"}','run_cleared:u64 = call(run_a,run_dc,run_bc) {"function":"onto_zero_bytes"}','run_result:u64 = call(run_a,run_dc,run_oc,run_rc,run_nc) {"function":"onto_baseline_bits"}',"ret(run_result)"]);
+  block("done",def("value:u64"),["ret(done_value)"]);out.push("end");
+ }
+ const v=def("a:mutbuf,d:u64,o:u64,r:u64,raw_n:u64,shift:u64");
+ fn("onto_validate",v,"read,trap");
+ block("start",v,["start_len:usize = buffer.len(start_a)",'start_cap:usize = const() {"value":16384}',"start_ok:bool = compare.le(start_len,start_cap)","branch start_ok alias(start_d,start_o,start_r,start_raw_n,start_shift,start_len) error()"]);
+ const a=def("d:u64,o:u64,r:u64,raw_n:u64,shift:u64,len:usize");
+ block("alias",a,["alias_equal:bool = compare.eq(alias_d,alias_o)","branch alias_equal zero() count("+vals("alias",a)+")"]);
+ block("count",a,['count_mask:u64 = const() {"value":4294967295}',"count_n:u64 = bit.and(count_raw_n,count_mask)",'count_zero:u64 = const() {"value":0}',"count_empty:bool = compare.eq(count_n,count_zero)","branch count_empty zero() count_limit(count_d,count_o,count_r,count_n,count_shift,count_len)"]);
+ const e=def("d:u64,o:u64,r:u64,n:u64,shift:u64,len:usize");
+ block("count_limit",e,['count_limit_cap:u64 = const() {"value":32768}',"count_limit_ok:bool = compare.le(count_limit_n,count_limit_cap)","branch count_limit_ok extent("+vals("count_limit",e)+") error()"]);
+ block("extent",e,['extent_one:u64 = const() {"value":1}',"extent_word:u64 = int.shl.checked(extent_one,extent_shift)","extent_last:u64 = int.sub.wrap(extent_word,extent_one)","extent_rounded:u64 = int.add.wrap(extent_n,extent_last)","extent_words:u64 = int.shr.checked(extent_rounded,extent_shift)",'extent_three:u64 = const() {"value":3}',"extent_bshift:u64 = int.sub.wrap(extent_shift,extent_three)","extent_bytes:u64 = int.shl.checked(extent_words,extent_bshift)",'extent_l:u64 = int.cast(extent_len) {"mode":"wrap"}',"extent_ok:bool = compare.le(extent_d,extent_l)","branch extent_ok destination(extent_d,extent_o,extent_r,extent_n,extent_bytes,extent_l) error()"]);
+ block("destination",def("d:u64,o:u64,r:u64,n:u64,bytes:u64,len:u64"),["destination_left:u64 = int.sub.wrap(destination_len,destination_d)","destination_ok:bool = compare.le(destination_bytes,destination_left)","branch destination_ok original_start(destination_o,destination_r,destination_n,destination_bytes,destination_len) error()"]);
+ const po=def("o:u64,r:u64,n:u64,bytes:u64,len:u64");
+ block("original_start",po,["original_start_ok:bool = compare.le(original_start_o,original_start_len)","branch original_start_ok original("+vals("original_start",po)+") error()"]);
+ block("original",po,["original_left:u64 = int.sub.wrap(original_len,original_o)","original_ok:bool = compare.le(original_bytes,original_left)","branch original_ok relative_start(original_r,original_n,original_bytes,original_len) error()"]);
+ const pr=def("r:u64,n:u64,bytes:u64,len:u64");
+ block("relative_start",pr,["relative_start_ok:bool = compare.le(relative_start_r,relative_start_len)","branch relative_start_ok relative("+vals("relative_start",pr)+") error()"]);
+ block("relative",pr,["relative_left:u64 = int.sub.wrap(relative_len,relative_r)","relative_ok:bool = compare.le(relative_bytes,relative_left)","branch relative_ok pack(relative_n,relative_bytes) error()"]);
+ block("pack",def("n:u64,bytes:u64"),['pack_shift:u64 = const() {"value":32}',"pack_high:u64 = int.shl.checked(pack_bytes,pack_shift)","pack_value:u64 = bit.or(pack_high,pack_n)","ret(pack_value)"]);
+ block("zero",[],['zero_value:u64 = const() {"value":0}',"ret(zero_value)"]);block("error",[],['error_value:u64 = const() {"value":18446744073709551594}',"ret(error_value)"]);out.push("end");
+ const zero=parentZero.replace("fn fold_zero_bytes(","fn onto_zero_bytes(");if(zero===parentZero)throw Error("zero rename");out.push(zero.trimEnd());
+ const init=def("a:mutbuf,d:usize,o:usize,r:usize,end:usize");
+ fn("onto_baseline_bits",init,"read,write,trap");
+ block("start",init,['start_zero:usize = const() {"value":0}','start_one:usize = const() {"value":1}','start_three:usize = const() {"value":3}','start_seven:usize = const() {"value":7}','start_one8:u8 = const() {"value":1}','start_zero8:u8 = const() {"value":0}',"jump loop(start_a,start_d,start_o,start_r,start_zero,start_zero,start_end,start_one,start_three,start_seven,start_one8,start_zero8)"]);
+ const base=def("a:mutbuf,d:usize,o:usize,r:usize,n:usize,m:usize,end:usize,one:usize,three:usize,seven:usize,one8:u8,zero8:u8");
+ block("loop",base,["loop_byte:usize = int.shr.checked(loop_n,loop_three)","loop_shift:usize = bit.and(loop_n,loop_seven)",'loop_shift8:u8 = int.cast(loop_shift) {"mode":"wrap"}',"loop_mask:u8 = int.shl.checked(loop_one8,loop_shift8)","loop_address:usize = int.add.wrap(loop_r,loop_byte)","loop_value:u8 = buffer.load(loop_a,loop_address)","loop_bit:u8 = bit.and(loop_value,loop_mask)","loop_set:bool = compare.ne(loop_bit,loop_zero8)","branch loop_set hit("+vals("loop",base)+",loop_byte,loop_mask) advance("+vals("loop",base)+")"]);
+ const extra=[...base,["byte","usize"],["mask","u8"]];
+ block("hit",extra,["hit_mbyte:usize = int.shr.checked(hit_m,hit_three)","hit_shift:usize = bit.and(hit_m,hit_seven)",'hit_shift8:u8 = int.cast(hit_shift) {"mode":"wrap"}',"hit_mmask:u8 = int.shl.checked(hit_one8,hit_shift8)","hit_address:usize = int.add.wrap(hit_o,hit_mbyte)","hit_value:u8 = buffer.load(hit_a,hit_address)","hit_bit:u8 = bit.and(hit_value,hit_mmask)","hit_next:usize = int.add.wrap(hit_m,hit_one)","hit_set:bool = compare.ne(hit_bit,hit_zero8)","branch hit_set write("+vals("hit",extra).replace("hit_m,","hit_next,")+") advance("+vals("hit",base).replace("hit_m,","hit_next,")+")"]);
+ block("write",extra,["write_address:usize = int.add.wrap(write_d,write_byte)","write_old:u8 = buffer.load(write_a,write_address)","write_value:u8 = bit.or(write_old,write_mask)","_ = buffer.store(write_a,write_address,write_value)","jump advance("+vals("write",base)+")"]);
+ block("advance",base,["advance_next:usize = int.add.wrap(advance_n,advance_one)","advance_more:bool = compare.lt(advance_next,advance_end)","branch advance_more loop("+vals("advance",base).replace("advance_n,","advance_next,")+") done()"]);
+ block("done",[],['done_value:u64 = const() {"value":0}',"ret(done_value)"]);out.push("end");
+ const text=out.join("\n")+"\n";
+ return {hia:text,zero_helper:zero,zero_inverse:{before_identity:I.identity(parentZero),after_identity:I.identity(zero),edits:[{byte_offset:3,removed:"fold_zero_bytes",inserted:"onto_zero_bytes"}],parent_complete_text:parentZero,child_complete_text:zero},state:"BASELINE_FULL_DOMAIN_VALUE_CANDIDATE_BLOCKED_BY_EXISTING_FUEL_LIMITS_NOT_EXECUTED"};
+}

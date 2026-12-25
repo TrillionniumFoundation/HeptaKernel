@@ -1,0 +1,51 @@
+function buildOntoCases(plan,I){
+ const U=(1n<<64n)-1n,rows=[];
+ const hex=a=>Array.from(a,v=>v.toString(16).padStart(2,"0")).join("");
+ const add=(entry,label,a,d,o,r,n)=>rows.push({entry,label,arena_hex:hex(a),dst:String(d),orig:String(o),relative:String(r),raw_nbits:String(n)});
+ const fill=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+ const arrangement=(kind,B)=>{
+  const g=B+3,m={"disjoint":[2*g,0,g],"reverse":[0,2*g,g],"dst-orig":[1,1,g],
+   "dst-relative":[1,g,1],"orig-relative":[g,1,1],"triple":[1,1,1],
+   "forward-both":[2,0,1],"reverse-both":[0,2,1],"dst-between":[1,0,2],"relative-forward":[2,1,0]};
+  const [d,o,r]=m[kind];return[d,o,r,Math.max(d,o,r)+B+4];
+ };
+ for(const W of[32,64]){
+  const entry="native_linux_bitmap_onto"+W+"_v1",unit=W/8;
+  for(const N of plan.grid_counts){const B=Math.ceil(N/W)*unit;
+   for(let ai=0;ai<plan.arrangements.length;ai++){const kind=plan.arrangements[ai],[d,o,r,L]=arrangement(kind,B);
+    for(const pattern of plan.patterns){const seed=(N*11+ai*31+W)&255;
+     const a=fill(L,i=>pattern==="zero"?0:pattern==="ones"?255:pattern==="alternating"?(i%2?85:170):(i*37+seed)&255);
+     add(entry,"grid/"+N+"/"+kind+"/"+pattern,a,d,o,r,N);
+    }
+   }
+  }
+  for(const N of plan.overlap_counts){const B=Math.ceil(N/W)*unit;
+   for(const d of plan.overlap_offsets)for(const o of plan.overlap_offsets)for(const r of plan.overlap_offsets)
+    add(entry,"overlap/"+N+"/"+d+"/"+o+"/"+r,fill(B+8,i=>(i*53+d*17+o*29+r*43+N)&255),d,o,r,N);
+  }
+  for(let M=0;M<plan.mask_values;M++){const a=fill(24,()=>90);a[0]=M^165;a[8]=M;add(entry,"mask/"+M,a,16,0,8,8);}
+  for(const L of plan.zero_lengths)for(let hi=0;hi<plan.high_words.length;hi++)for(const alias of[false,true])
+   add(entry,"zero/"+L+"/"+hi+"/"+(alias?1:0),fill(L,()=>90),U,alias?U:0n,U,BigInt(plan.high_words[hi]));
+  for(let hi=0;hi<plan.high_words.length;hi++){const H=BigInt(plan.high_words[hi]);
+   add(entry,"raw-count/"+hi,fill(32,()=>165),16,0,8,H|17n);
+   for(const O of plan.wide_offsets)for(let slot=0;slot<3;slot++){const v=[16n,0n,8n];v[slot]=BigInt(O);
+    add(entry,"raw-offset/"+hi+"/"+O+"/"+slot,fill(32,()=>129),...v,H|1n);}
+  }
+  for(const N of plan.extent_counts){const B=Math.ceil(N/W)*unit;
+   for(let slot=0;slot<3;slot++)for(const delta of[-1,0,1]){const v=[0,0,0];v[slot]=B+2;if(slot===2)v[0]=1;
+    add(entry,"extent/"+N+"/"+slot+"/"+delta,fill(2*B+2+delta,()=>255),...v,N);}
+  }
+  for(const N of[32769,0xffffffff])for(const alias of[false,true])
+   add(entry,"count-limit/"+N+"/"+(alias?1:0),fill(32,()=>0),0,alias?0:16,8,N);
+  for(const kind of plan.max_patterns){const a=fill(12288,i=>i<4096?165:i>=8192?90:0);
+   if(kind==="max-ir")for(let j=0;j<4096;j++)a[4096+j]=j>0&&j%7===0?63:127;
+   else if(kind==="max-blocks"){a[4096]=1;for(let j=1;j<4096;j++)a[4096+j]=255;}
+   else if(kind==="all-ones")for(let j=0;j<4096;j++)a[4096+j]=255;
+   else if(kind!=="all-zero")throw Error("unknown maximum pattern");
+   add(entry,"maximum/"+kind,a,8192,0,4096,32768);
+  }
+ }
+ if(rows.length!==3984)throw Error("complete finite rows");
+ if(new Set(rows.map(x=>x.entry+"/"+x.label)).size!==rows.length)throw Error("unique original labels");
+ return {schema:"heptakernel.bitmap-onto.corpus-inputs.v1",scope:"STATIC_INPUTS_NOT_EXECUTION",rows};
+}

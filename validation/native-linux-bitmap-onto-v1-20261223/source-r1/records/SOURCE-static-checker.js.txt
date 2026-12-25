@@ -1,0 +1,158 @@
+function reviewOntoSourceReader(T,I){
+ "use strict";
+ const pins={
+  "parent_source_reader": {
+    "bytes": 8336,
+    "sha256": "ab80f454ccf4a0271e30b6d97b2f5fe81a1b45260f5ad8ecec313e0d9685d938",
+    "git_blob": "619d92538bfffe57c36c87b618925a6daa81e736",
+    "mode": 420
+  },
+  "parent_source_mode_inverse": {
+    "bytes": 10437,
+    "sha256": "06549c785ea7f8e42f1fb623395aacb02ed6dba9178c48415f72a2447c6a10d8",
+    "git_blob": "578299365f5495eb51c2d010db242b76dcd6e48b",
+    "mode": 420
+  },
+  "parent_synthetic_fixture": {
+    "bytes": 11035,
+    "sha256": "8be0244139747fffac32f2ad0911c851c98dfa4ac07df5e126c85af7ae2f5ed3",
+    "git_blob": "ac2ffecd8401cb1495425795d8e2b58257420318",
+    "mode": 420
+  },
+  "parent_auditor": {
+    "bytes": 42736,
+    "sha256": "529631fde415647bad7ff57a290a085f9462c16d05b866fd2a1e87b0c56fd9ba",
+    "git_blob": "e9fabf6cec159bdb9b94793abfd2076a19d578d3",
+    "mode": 420
+  },
+  "auditor": {
+    "bytes": 58343,
+    "sha256": "beddb7b70d55c38fd45ffc6ebc1354c7f17390fcae04574a54c1326838259cff",
+    "git_blob": "1d6197ba844d0a7ec4b3f266fb896af249217776",
+    "mode": 420
+  },
+  "auditor_inverse": {
+    "bytes": 95990,
+    "sha256": "987867583944ff3c398e80f127de0c4460bb5fd47d265c011c8be70d54001103",
+    "git_blob": "843ac9dc62e0c50b29e7f9bcd200a55f9cc4fa26",
+    "mode": 420
+  },
+  "selection_template": {
+    "bytes": 32531,
+    "sha256": "9475a29744801d70cb63880dd65511f9c1904e9d225ae98d556c49a1adedad1c",
+    "git_blob": "84e85c234c1328e351d566106d799e60efef78ff",
+    "mode": 420
+  },
+  "source_reader": {
+    "bytes": 11440,
+    "sha256": "10316598203b59abf8131941a3ecafab33b1993e962fb0314a071907223ad47d",
+    "git_blob": "b8e40efab247035162bab0a8392806ffcc7bc1cf",
+    "mode": 420
+  },
+  "source_reader_inverse": {
+    "bytes": 11744,
+    "sha256": "33095254ccc06532af7019757ec4cba6f64c0b3eec89edaabf39333ce9c2bd29",
+    "git_blob": "1a5d4a217a89c8566f4586852930a43c90bd327a",
+    "mode": 420
+  },
+  "source_fixture": {
+    "bytes": 6261,
+    "sha256": "9e9d74b519022989ab523728eb14981af0f21243aeff2c745f01806c18a62436",
+    "git_blob": "39350b6492d3c161f1319493f7223925831b74f2",
+    "mode": 420
+  },
+  "source_fixture_inverse": {
+    "bytes": 18478,
+    "sha256": "38dbc2a8b699d7cd094eac22522367ef511a0e176604e0dfdd0996a665a197fd",
+    "git_blob": "fd41508dfbd1e54210135b3612075c368c0a160c",
+    "mode": 420
+  },
+  "negative_plan": {
+    "bytes": 9986,
+    "sha256": "e4d159e4379ff965d03369b288988aa2fab9776a8185678209fc684dfb7532c3",
+    "git_blob": "24b63f9408255d12fd2ba55cdf10deb90246fe28",
+    "mode": 420
+  },
+  "diagnostics": {
+    "bytes": 1796,
+    "sha256": "366681e594e897eff2826f9da5b45be1325bf9f1d714f883d669f4e5f835aa30",
+    "git_blob": "0abd82145c995544cff9f7f8a15834712d475a8d",
+    "mode": 420
+  },
+  "bundle": {
+    "bytes": 1644645,
+    "sha256": "993525f4ff2a6d7945dd2bb5ce60d2ae2102c08bf4ca92276cdf452c95ff3e55",
+    "git_blob": "54f45984a2a0bbf331d63b7d3f40bf9381f29cfe",
+    "mode": 420
+  },
+  "manifest": {
+    "bytes": 25533,
+    "sha256": "d8cb802622b18089f86c4d108a00b704ef02e51c9cce9b4b7bc39c8ae09efd48",
+    "git_blob": "c3abb9ad6af82ec2c22f76d15ed991b5bbe26b00",
+    "mode": 420
+  }
+};
+ const same=(a,b)=>I.canonical(a)===I.canonical(b),clone=x=>JSON.parse(JSON.stringify(x));
+ const checks=[],ck=(check,pass)=>{if(!pass)throw Error(check);checks.push({check,pass:true});};
+ ck("exact immutable public role set",same(Object.keys(T).sort(),Object.keys(pins).sort()));
+ for(const[role,pin]of Object.entries(pins))ck("whole immutable input "+role,typeof T[role]==="string"&&same(I.identity(T[role]),pin));
+ function inverse(proof,parent,candidate,label){
+  ck(label+" full parent identity",same(proof.parent,I.identity(parent)));ck(label+" full candidate identity",same(proof.candidate,I.identity(candidate)));
+  let s=parent;for(const[n,e]of proof.edits.entries()){ck(label+" exact edit fields "+n,same(Object.keys(e).sort(),["count","label","new","old","position"])&&Number.isSafeInteger(e.position)&&e.position>=0&&e.count===1);ck(label+" unique full old span "+n,s.slice(e.position,e.position+e.old.length)===e.old&&s.indexOf(e.old)===s.lastIndexOf(e.old));s=s.slice(0,e.position)+e.new+s.slice(e.position+e.old.length);}
+  ck(label+" full forward text",s===candidate);for(const[n,e]of [...proof.edits].reverse().entries()){ck(label+" full reverse span "+n,s.slice(e.position,e.position+e.new.length)===e.new);s=s.slice(0,e.position)+e.old+s.slice(e.position+e.new.length);}ck(label+" full parent restored",s===parent);
+ }
+ inverse(JSON.parse(T.source_reader_inverse),T.parent_source_reader,T.source_reader,"actual mode384 Fold reader14");
+ inverse(JSON.parse(T.source_fixture_inverse),T.parent_synthetic_fixture,T.source_fixture,"actual mode384 Fold fixture1");
+ inverse(JSON.parse(T.auditor_inverse),T.parent_auditor,T.auditor,"frozen Onto auditor5");
+ ck("complete exact inverse counts",JSON.parse(T.source_reader_inverse).edits.length===14&&JSON.parse(T.source_fixture_inverse).edits.length===1&&JSON.parse(T.auditor_inverse).edits.length===5);
+ const bundle=JSON.parse(T.bundle),manifest=JSON.parse(T.manifest),template=JSON.parse(T.selection_template);
+ ck("complete78 immutable core rows",Array.isArray(bundle.files)&&bundle.files.length===78&&new Set(bundle.files.map(x=>x.path)).size===78&&manifest.count===78);
+ const byPath={};for(const row of bundle.files){ck("whole canonical source "+row.path,same(I.identity(row.text),Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,row[k]]))));byPath[row.path]=row;}
+ ck("entire source manifest rows",same(manifest.files,bundle.files.map(({text,...row})=>row)));
+ ck("selection all78 exact full identities",same(template.files.map(row=>Object.fromEntries(["path","bytes","sha256","git_blob","mode"].map(k=>[k,row[k]]))).sort((a,b)=>a.path.localeCompare(b.path)),bundle.files.map(row=>Object.fromEntries(["path","bytes","sha256","git_blob","mode"].map(k=>[k,row[k]]))).sort((a,b)=>a.path.localeCompare(b.path))));
+ const controls=byPath[template.paths.controls].text,abi=JSON.parse(byPath[template.paths.abi].text),plan=JSON.parse(byPath[template.paths.fixture+"/control-plan.json"].text);
+ ck("actual20 method names from the complete controls body",same([...controls.matchAll(/^    def (test_\w+)\(self\):/gm)].map(m=>m[1]).sort(),template.test_methods));
+ ck("complete named configuration from original ABI and control plan",same(abi.source_correctness_profile,template.explicit_source_correctness_profile)&&same(abi.original_performance_contract,template.original_performance_contract)&&same(plan.profile,template.explicit_source_correctness_profile)&&same(plan.original_performance,template.original_performance_contract));
+
+ function unit(text,name){const rows=[...text.matchAll(/^(?:def|class) ([A-Za-z_]\w*)[(:]/gm)],i=rows.findIndex(m=>m[1]===name);if(i<0)throw Error("missing complete unit "+name);return text.slice(rows[i].index,i+1<rows.length?rows[i+1].index:text.length);}
+ for(const name of ["require","identity","stable","inside","inventory","write_json","Audit"])ck("unchanged full outer boundary "+name,unit(T.auditor,name)===unit(T.parent_auditor,name));
+ const main=T.auditor.slice(T.auditor.indexOf("def main(")),listReturn=T.auditor.slice(T.auditor.indexOf('return {"actual_observation_counts":'),T.auditor.indexOf("\nclass Audit:"));
+ const emit=main+"\n"+listReturn;
+ const reportFields=[...new Set([...T.source_reader.matchAll(/\br\.([A-Za-z_]\w*)/g)].map(x=>x[1]))].sort();
+ for(const field of reportFields)ck("actual frozen auditor emits reader field "+field,new RegExp('["\\\']'+field+'["\\\']\\s*:').test(emit));
+ const innerText=main.slice(main.indexOf("inner_report = {"),main.indexOf("inner_identity = write_json"));
+ for(const field of [...new Set([...T.source_reader.matchAll(/\binner\.([A-Za-z_]\w*)/g)].map(x=>x[1]))].sort())ck("actual frozen inner report emits "+field,new RegExp('["\\\']'+field+'["\\\']\\s*:').test(innerText));
+ ck("source reader original roles exactly five critical plus prepared selection",same([...new Set([...T.source_reader.matchAll(/\bt\.([A-Za-z_]\w*)/g)].map(x=>x[1]))].sort(),["inner_report","inner_stderr","inner_stdout","inputs","report","selection"]));
+ ck("actual single frozen20 unittest route",main.includes('getattr(module, "OntoControls")')&&main.includes('unittest.defaultTestLoader.loadTestsFromTestCase(control_class)')&&main.includes('unittest.TextTestRunner(stream=stderr, verbosity=2).run(suite)')&&!main.includes("module.main("));
+ ck("actual real exception delta aggregate without fixed donor residual",T.auditor.includes('exceptional_totals = {key: sum(row["counter_delta"][key] for row in exceptional)')&&T.auditor.includes('counters[key] == totals[key] + exceptional_totals[key]'));
+ ck("actual original performance failure retains partial destination writes",T.auditor.includes('after != before, "original-performance failure retains actual partial destination writes"'));
+ ck("actual primitive and semantic sources separate",T.auditor.includes('["primitive-conformance"] * 28 + ["semantic-mutant"] * 32')&&T.auditor.includes('"semantic_mutants": 32, "primitive_conformance_returns": 28'));
+ ck("actual failed contexts never fabricated",main.includes('"failed_contexts_reconstructed": 0')&&listReturn.includes('"failed_contexts_reconstructed": 0'));
+ const reader=eval("("+T.source_reader+")"),builder=eval("("+T.source_fixture+")");
+ const selection=clone(template);delete selection.runtime_binding;
+ selection.schema="heptakernel.bitmap-onto-source-selection.v1";
+ selection.base="/synthetic-onto-source-reader/linux-bitmap-onto-v1-source-r1";selection.root=selection.base+"/HeptaKernel";selection.future_source_key="synthetic-onto-reader-never-dispatched";
+ const inputs={schema:"heptakernel.linux-bitmap-onto-v1-source-inputs.v1",root:selection.root,files:Object.fromEntries(selection.files.map(row=>[row.path,Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,row[k]]))]))};
+ const fixture=builder(I,I.canonical(selection),I.canonical(inputs),bundle);
+ ck("synthetic interface clearly separated from actual execution",fixture.scope==="SYNTHETIC_INTERFACE_TESTS_ONLY_NO_SOURCE_OR_NATIVE_EXECUTION"&&fixture.actual_jobs===0&&fixture.actual_VM_or_HIA_runs===0);
+ function make(){return{r:clone(fixture.source.r),t:clone(fixture.source.t),s:clone(fixture.selection),manifest:clone(fixture.inputs),prepReview:{complete_original_outputs:clone(fixture.expected_original_outputs)},coreManifest:clone(fixture.core_manifest)};}
+ function inner(c,fn){const x=JSON.parse(c.t.inner_report);fn(x);c.t.inner_report=I.canonical(x);c.r.original_suite_report.identity=I.identity(c.t.inner_report);}
+ function run(c){c.t.report=I.canonical(c.r);return reader(I,c.r,c.t,c.s,c.manifest,c.prepReview);}
+ const positive=run(make());for(const item of positive.checks)ck("synthetic positive: "+item.check,item.pass);
+ ck("positive output binds original log mode0600",positive.complete_original_outputs.inner_stdout.mode===384&&positive.complete_original_outputs.inner_stderr.mode===384);
+ ck("positive output never qualifies original performance or native",positive.native_qualification===false&&positive.original_performance_qualification===false&&positive.verified_source_profile==="onto-source-correctness-v1");
+ ck("raw archive remains pending",Object.values(positive.raw_streams).length===6&&Object.values(positive.raw_streams).every(x=>x.full_body_archive==="PENDING"));
+ const altered=make();
+ for(const[k,v]of Object.entries({instructions:29,blocks:11,loads:17,stores:23,internal_calls:5})){altered.r.exceptional_counter_totals[k]+=v;altered.r.vm_counters[k]+=v;}
+ inner(altered,x=>{x.exceptional_counter_totals=clone(altered.r.exceptional_counter_totals);x.vm_counters=clone(altered.r.vm_counters);});
+ const partialMemory=run(altered);for(const item of partialMemory.checks)ck("synthetic alternate measured exceptions: "+item.check,item.pass);
+ const negativePlan=JSON.parse(T.negative_plan),refusals=[];
+ ck("all66 fixed independent report negative cases",Array.isArray(negativePlan)&&negativePlan.length===66&&new Set(negativePlan.map(x=>x[0])).size===66);
+ for(const[label,code,expected]of negativePlan){
+  const c=make();eval("(function(c,inner,clone,I){"+code+"})")(c,inner,clone,I);
+  let error=null;try{run(c);}catch(e){error=String(e.message||e);}
+  ck("strict rejection "+label,typeof error==="string"&&error.includes(expected));
+  refusals.push({label,diagnostic:error,matched_expected_guard:expected});
+ }
+ return {schema:"heptakernel.bitmap-onto-source-reader-static-review.v1",state:"STATIC_SYNTHETIC_INTERFACE_VALIDATED_SOURCE20_UNEXECUTED",checks,check_count:checks.length,negative_cases:refusals,negative_count:refusals.length,positive_cases:[{scope:fixture.scope,checks:positive.checks.length},{scope:"Alternate measured partial-memory exception deltas, not a fixed residual",checks:partialMemory.checks.length}],canonical_source_count:78,actual_report_fields_bound:reportFields,required_inputs:pins,actual_SOURCE20:null,actual_H_or_producer:0,actual_project_parser_or_VM_or_HIA_calls:0,original_performance_state:"BLOCKED",native_qualification:false,raw_full_body_archive:"PENDING",diagnostics:JSON.parse(T.diagnostics)};
+}

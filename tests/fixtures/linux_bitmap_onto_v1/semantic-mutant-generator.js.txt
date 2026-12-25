@@ -1,0 +1,37 @@
+function buildOntoMutants(hia,model,I){
+ const rows=[],U=(1n<<64n)-1n,hex=a=>a.map(v=>v.toString(16).padStart(2,"0")).join("");
+ const small=(o=165,r=255,n=8)=>{const a=Array(32).fill(90);a[0]=o;a.fill(0,8,16);a[8]=r;return{arena_hex:hex(a),dst:"16",orig:"0",relative:"8",raw_nbits:String(n)};};
+ const tail=()=>{const a=Array(24).fill(0);a[7]=a[8]=1;return{arena_hex:hex(a),dst:"0",orig:"8",relative:"7",raw_nbits:"1"};};
+ const multi=(O,R)=>{const a=Array(32).fill(0);O.forEach((v,i)=>a[i]=v);R.forEach((v,i)=>a[8+i]=v);a.fill(90,16,24);return{arena_hex:hex(a),dst:"16",orig:"0",relative:"8",raw_nbits:"16"};};
+ const full={arena_hex:hex(Array(12288).fill(0)),dst:"8192",orig:"0",relative:"4096",raw_nbits:"32768"};
+ const defs=[
+ ["arena-cap","onto_validate",'start_cap:usize = const() {"value":16384}','start_cap:usize = const() {"value":8192}',{arena_hex:hex(Array(8193).fill(90)),dst:"0",orig:"0",relative:String(U),raw_nbits:"0"},"narrows permitted arena"],
+ ["alias-reversal","onto_validate","alias_equal:bool = compare.eq(alias_d,alias_o)","alias_equal:bool = compare.ne(alias_d,alias_o)",small(),"no-op instead of live transform"],
+ ["count-mask","onto_validate",'count_mask:u64 = const() {"value":4294967295}','count_mask:u64 = const() {"value":65535}',{...small(),raw_nbits:"65536"},"misreads count refusal as zero"],
+ ["count-cap","onto_validate",'count_limit_cap:u64 = const() {"value":32768}','count_limit_cap:u64 = const() {"value":32767}',full,"rejects original maximum"],
+ ["fill-byte","onto_zero_bytes",'start_zero:u8 = const() {"value":0}','start_zero:u8 = const() {"value":255}',small(165,0),"wrong complete padded clear"],
+ ["tail-plus","onto_live_bytes","start_partial:u8 = int.sub.wrap(start_power,start_one8)","start_partial:u8 = int.add.wrap(start_power,start_one8)",small(255,255,1),"activates a nonlogical tail bit"],
+ ["tail-select","onto_live_bytes","start_mask:u8 = select(start_aligned,start_ff,start_partial)","start_mask:u8 = select(start_aligned,start_partial,start_ff)",small(255,255),"aligned tail wrongly zero"],
+ ["relative-or","onto_live_bytes","loop_relative:u8 = bit.and(loop_raw,loop_mask)","loop_relative:u8 = bit.or(loop_raw,loop_mask)",small(255,0),"creates absent relmap hits"],
+ ["ordinal-popcount","onto_apply_byte","count_k:u64 = int.rem.checked(count_bits,count_modulus)",'count_k:u64 = const() {"value":1}',multi([2,0],[3,1]),"second group consumes wrong ordinal"],
+ ["cross-width","onto_apply_byte",'read_eight:u64 = const() {"value":8}','read_eight:u64 = const() {"value":7}',multi([0,1,0],[255,255]),"wrong high-byte shift"],
+ ["low-shift-direction","onto_apply_byte","read_low:u64 = int.shr.checked(read_wide,read_offset)","read_low:u64 = int.shl.checked(read_wide,read_offset)",multi([2,1],[1,255]),"wrong intra-byte source bits"],
+ ["ordinal-retain","onto_apply_byte","ret(write_next)","ret(write_m)",multi([1,0],[1,1]),"ordinal never advances"],
+ ["full-mask-result","onto_deposit_byte",'full_value:u64 = int.cast(full_x) {"mode":"wrap"}','full_value:u64 = const() {"value":255}',small(0,255),"full mask replaces source data"],
+ ["generic-or","onto_deposit_byte","generic_output:u64 = bit.and(generic_packed,generic_m)","generic_output:u64 = bit.or(generic_packed,generic_m)",small(0,1),"absent source bit becomes one"],
+ ["status-zero","onto_validate",'error_value:u64 = const() {"value":18446744073709551594}','error_value:u64 = const() {"value":0}',{...small(),dst:"32"},"loses explicit domain refusal"],
+ ];
+ for(const W of[32,64]){
+  const entry="native_linux_bitmap_onto"+W+"_v1";
+  const local=defs.concat([["word-profile",entry,'start_shift:u64 = const() {"value":'+(W===32?5:6)+'}','start_shift:u64 = const() {"value":'+(W===32?6:5)+'}',tail(),"complete padded extent profile"]]);
+  for(const [id,fn,old,neu,input,note]of local){
+   const start=hia.indexOf("fn "+fn+"("),stop=hia.indexOf("\nend",start)+4,body=hia.slice(start,stop);
+   if(start<0||body.split(old).length!==2)throw Error("exact mutant "+id);
+   const mutated=hia.slice(0,start)+body.replace(old,neu)+hia.slice(stop);
+   rows.push({id:id+"/"+W,function:fn,old,new:neu,entry,input,expected_original:model(input,W,"word"),
+     mutated_source_identity:I.identity(mutated),static_discriminator:note,planned_status:"MUST_RETURN_NORMALLY_WITH_DIFFERENT_COMPLETE_RESULT"});
+  }
+ }
+ if(rows.length!==32)throw Error("32 numeric mutants");
+ return{schema:"heptakernel.bitmap-onto.semantic-mutants.v1",count:rows.length,rows};
+}

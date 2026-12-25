@@ -1,0 +1,34 @@
+function ontoSourceValue(row,W,algorithm="word"){
+ const U=(1n<<64n)-1n,E=U-21n,a=Array.from(row.arena_hex.match(/../g)||[],x=>parseInt(x,16));
+ const [D,O,R,RAW]=[row.dst,row.orig,row.relative,row.raw_nbits].map(x=>{if(typeof x!=="string"||!/^(0|[1-9]\d*)$/.test(x))throw Error("canonical raw word");const v=BigInt(x);if(v>U)throw Error("u64");return v;});
+ if(![32,64].includes(W)||!["word","ascending","byte"].includes(algorithm))throw Error("model choice");
+ const N=Number(RAW&0xffffffffn),before=a.slice(),hex=x=>x.map(b=>b.toString(16).padStart(2,"0")).join("");
+ const done=(status,path,extent=null,visits=0)=>({return:String(status),after_hex:hex(a),path,nbits:String(N),extent,visits});
+ if(a.length>16384)return done(E,"capture");
+ if(D===O)return done(0n,"exact-alias");
+ if(N===0)return done(0n,"zero-count");
+ if(N>32768)return done(E,"count");
+ const B=Math.ceil(N/W)*(W/8);
+ for(const [offset,path]of[[D,"destination"],[O,"original"],[R,"relative"]])
+  if(offset>BigInt(a.length)||BigInt(B)>BigInt(a.length)-offset)return done(E,path);
+ const d=Number(D),o=Number(O),r=Number(R),unit=W/8;
+ a.fill(0,d,d+B);let m=0;
+ const readWord=at=>{let v=0n;for(let j=0;j<unit;j++)v|=BigInt(a[at+j])<<BigInt(8*j);return v;};
+ const writeWord=(at,v)=>{for(let j=0;j<unit;j++)a[at+j]=Number((v>>BigInt(8*j))&255n);};
+ if(algorithm==="word"){
+  const next=start=>{while(start<N){const low=Math.floor(start/W)*W,at=r+low/8;
+   let v=readWord(at)&(((1n<<BigInt(W))-1n)^((1n<<BigInt(start-low))-1n));
+   if(v){let k=0;while((v&1n)===0n){k++;v>>=1n;}return Math.min(low+k,N);}start=low+W;}return N;};
+  for(let n=next(0);n<N;n=next(n+1)){const v=readWord(o+Math.floor(m/W)*unit);
+   if((v>>BigInt(m%W))&1n){const at=d+Math.floor(n/W)*unit;writeWord(at,readWord(at)|(1n<<BigInt(n%W)));}m++;}
+ }else if(algorithm==="ascending"){
+  for(let n=0;n<N;n++)if((a[r+(n>>3)]>>(n&7))&1){if((a[o+(m>>3)]>>(m&7))&1)a[d+(n>>3)]|=1<<(n&7);m++;}
+ }else{
+  for(let j=0;j<Math.ceil(N/8);j++){const width=Math.min(8,N-8*j),M=a[r+j]&((1<<width)-1);let out=0;
+   for(let k=0;k<width;k++)if(M&(1<<k)){if((a[o+(m>>3)]>>(m&7))&1)out|=1<<k;m++;}
+   a[d+j]=out;
+  }
+ }
+ for(let j=0;j<a.length;j++)if((j<d||j>=d+B)&&a[j]!==before[j])throw Error("outside destination changed");
+ return done(0n,"onto",B,m);
+}

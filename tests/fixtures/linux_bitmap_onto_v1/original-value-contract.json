@@ -1,0 +1,89 @@
+{
+  "abi_proposal": {
+    "arena_cap": 16384,
+    "arena_cap_provenance": {
+      "meaning": "Existing three-region Replace mutable-root source uses16384. This proposal does not silently inherit the two-region Fold8192 arena cap.",
+      "source": "e3fa80f234e1491eb87803385f0aa121d4a7d5a9"
+    },
+    "borrow": "one exclusively borrowed mutable root; all three regions may overlap",
+    "effect_mask": 14,
+    "execution_budgets": {
+      "blocks": 8192,
+      "instructions": 65536,
+      "physical_parameters": 16,
+      "typed_parameters": 16
+    },
+    "exports": [
+      "native_linux_bitmap_onto32_v1",
+      "native_linux_bitmap_onto64_v1"
+    ],
+    "logical_count_cap": 32768,
+    "metadata_types": [
+      7,
+      1,
+      1,
+      1,
+      1
+    ],
+    "output_type": 0,
+    "padded_extent_cap_per_region": 4096,
+    "parameters": [
+      "arena:mutbuf",
+      "destination_offset:u64",
+      "original_offset:u64",
+      "relative_offset:u64",
+      "raw_bits:u64"
+    ],
+    "physical_words": 6
+  },
+  "alias_cases": {
+    "destination_equals_original": "No-op before all original C clears/reads; wrapper cap check still precedes it.",
+    "destination_equals_relative": "For nonalias-to-original admitted input, the initial destination clear makes relmap empty; result is the full padded zero destination.",
+    "original_equals_relative": "No special shortcut. Read ordinal bits and scan positions from the same live region with the original event order.",
+    "partial_overlap": "Preserve current-arena order. Both immutable-input snapshots are disproved by the retained minimal examples."
+  },
+  "linux": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "extended_lock": {
+      "bytes": 41173,
+      "git_blob": "15cf1cfe1635800ad93a13b27a2424b83c355d6c",
+      "mode": 420,
+      "sha256": "30874443613c91a8451d27afa6826e70b28af674c97263e363147a9c8c58bb12"
+    },
+    "function": {
+      "computed_git_blob": "6e9f7bebfbf0506a2affdb8d6c57c3386a30d89c",
+      "end_line": 709,
+      "start_line": 683
+    },
+    "native_function_return": "void; the numeric wrapper returns0 on admitted success and unsigned-u64 representation of-22 on domain refusal",
+    "parent_lock": "70217aaa34f83c58fae406966eeddebe76f1582f",
+    "repository": "gregkh/linux",
+    "whole_bitmap_c": "ed685127a1073b175f8a15352b59749b790dd8d4"
+  },
+  "linux_order": [
+    "If dst==orig, the original C body returns immediately.",
+    "Otherwise clear every byte in the complete padded physical destination-word extent, including tail bits beyondN.",
+    "Initialize visit ordinalm=0. Each for_each_set_bit iteration calls fresh find_next_bit on the current relmap, starting after the previously returned bit.",
+    "For a live set positionn<N, read current orig[m]. Set dst[n] iff that current bit is1. Incrementm on every visited set position, even when the tested orig bit is0.",
+    "Partial-overlap writes can change later relmap discoveries and later orig bits. m is the count of previous visits, not a recomputed rank in the initial or final relmap.",
+    "Padding source bits>=N never produce a visit. Only destination bytes D..D+B-1 may change; all other root bytes remain identical."
+  ],
+  "schema": "heptakernel.bitmap-onto.h0-value-contract.v1",
+  "scope_exclusions": [
+    "The model is synchronous and exclusively borrowed; Linux instrumentation callbacks, atomic concurrency and machine alignment behavior are not newly implemented.",
+    "The lock conservatively preserves39 complete upstream files/34 whole definitions, including original Fold definitions. It does not claim a whole Linux preprocessing or sanitizer build.",
+    "The source candidate is a correctness baseline with a demonstrated static fuel violation. It is not dispatchable and has no SOURCE/native qualification."
+  ],
+  "state": "SEMANTICS_AND_BASELINE_FROZEN_BUDGET_REFINEMENT_PENDING_NO_EXECUTION",
+  "validation_order": [
+    "Exact raw-u64 argument and byte-vector representation are transport/model preconditions.",
+    "Reject root length above16384 before alias/count checks.",
+    "If full-u64 destination_offset equals original_offset, return0 with complete arena unchanged; relative_offset, count and extents are not inspected by the numeric source body.",
+    "Normalize raw_bits by low32. Zero returns0 unchanged before offset/extent validation.",
+    "Reject positive normalized count above32768.",
+    "Compute B=ceil(N/W)*(W/8), where W is32 or64.",
+    "For destination, original, relative in that order, require full-u64 offset<=root length before computing remaining=root length-offset, then require B<=remaining.",
+    "All refusal checks finish before any store; accepted nonalias positive count proceeds to original clear/scan semantics."
+  ]
+}
+

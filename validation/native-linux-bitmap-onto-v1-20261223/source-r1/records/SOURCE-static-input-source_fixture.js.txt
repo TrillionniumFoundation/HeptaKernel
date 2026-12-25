@@ -1,0 +1,50 @@
+function makeOntoSourceReaderSyntheticFixtures(I,selectionRaw,inputsRaw,bundle){
+ "use strict";
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const s=JSON.parse(selectionRaw),root=s.root,base=s.base,files=Object.fromEntries(s.files.map(row=>[row.path,Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,row[k]]))]));
+ const assembly={selection_raw:selectionRaw,predicted_inputs_raw:inputsRaw,computed:{inputs:I.identity(inputsRaw),selection:I.identity(selectionRaw)}};
+ const names={OBSERVATIONS:"corpus",GOLDEN_OBSERVATIONS:"goldens",PROPERTY_OBSERVATIONS:"properties",MUTANT_OBSERVATIONS:"mutants",PARSER_REFUSALS:"parser-refusals",REFUSAL_OBSERVATIONS:"refusals"};
+ const streams=Object.fromEntries(Object.entries(names).map(([name,stem])=>[name,{path:base+"/source-controls-r1/suite/"+stem+".jsonl",rows:s.planned_observation_counts[stem],...I.identity("{}\n".repeat(s.planned_observation_counts[stem]))}]));
+ const totals={instructions:518600,blocks:51860,loads:60000,stores:20000,memory_events:80000,internal_calls:30000,captured_bytes:82976,admitted:4000,refused:1186,rows:5186};
+ const exceptional={parses:0,calls:16,returns:0,instructions:131100,blocks:14000,internal_calls:2000,loads:3000,stores:8192};
+ const counters={parses:87,calls:5202,returns:5186,...Object.fromEntries(["instructions","blocks","internal_calls","loads","stores"].map(k=>[k,totals[k]+exceptional[k]]))};
+ const variantCounts={"canonical":5126,"semantic-mutant":32,"primitive-conformance":28};
+ const inner={
+  _scope:"SYNTHETIC_READER_INTERFACE_FIXTURE_NOT_A_PROCESS_RESULT",
+  schema:"heptakernel.linux-bitmap-onto-v1-source-controls.v1",producer:"Outer unittest runner over the unchanged frozen OntoControls class",
+  status:"PASS",tests_run:20,errors:0,failures:0,skipped:0,suite_returncode:0,failure_details:[],error_details:[],skipped_details:[],
+  methods_collected:s.test_methods,source_inputs_before:clone(files),source_inputs_after:clone(files),source_inputs_unchanged:true,
+  observation_streams:Object.fromEntries(Object.entries(names).map(([name,stem])=>[stem,streams[name]])),vm_counters:clone(counters),
+  source_correctness_profile:clone(s.explicit_source_correctness_profile),original_performance_contract:clone(s.original_performance_contract),returned_source_variant_counts:clone(variantCounts),exceptional_counter_totals:clone(exceptional),failed_contexts_reconstructed:0,
+  compiler_invocations:0,decoder_invocations:0,gate_calls:0,native_loads:0,native_calls:0,guest_executions:0
+ };
+ const stdout="",stderr=s.test_methods.map(m=>m+" (synthetic.reader.OntoControls."+m+") ... ok").join("\n")+"\n\n----------------------------------------------------------------------\nRan 20 tests in 0.000s\n\nOK\n";
+ const innerText=I.canonical(inner),all=Object.keys(files).sort();
+ const report={
+  _scope:"SYNTHETIC_READER_INTERFACE_FIXTURE_NOT_A_PROCESS_RESULT",
+  schema:"heptakernel.linux-bitmap-onto-v1-source-audit.v1",status:"PASS",tests:20,errors:0,failures:0,fatal:null,suite_returncode:0,
+  original_suite_report:{path:base+"/source-controls-r1/suite/report.json",identity:I.identity(innerText),origin:"Actual outer-runner serialization of the unittest result, not a pre-existing project main() report"},
+  stdout:I.identity(stdout,384),stderr:I.identity(stderr,384),observed_original_methods:s.test_methods,
+  execution:{compiler:0,decoder:0,gate:0,subject_loads:0,subject_calls:0,guest:0},forbidden_attempts:[],
+  root,output:base+"/source-controls-r1",inputs_manifest:assembly.computed.inputs,selection:assembly.computed.selection,
+  source_input_count:78,source_inputs_before:clone(files),source_inputs_after:clone(files),source_bytes_modes_unchanged:true,
+  source_reads_by_phase:{snapshot:all,after:all,suite:[s.paths.controls,s.paths.hia].sort()},
+  suite_read_paths:[s.paths.controls,s.paths.hia].sort(),actual_read_paths:all,
+  loaded_project_module_count:4,loaded_project_modules:Object.fromEntries(s.expected_project_modules.map(name=>[name,{path:"tests/"+name+".py",...files["tests/"+name+".py"]}])),
+  actual_observation_counts:s.planned_observation_counts,raw_observations:streams,
+  ordinary_existing_rows_inspected:5186,ordinary_observation_totals:totals,
+  literal_facts:128,literal_input_tuples:64,literal_aligned_observations:1024,semantic_mutants:32,primitive_conformance_returns:28,parser_refusals:33,
+  corpus_per_entry:Object.fromEntries(s.export_order.map(e=>[e,1992])),vm_counters:counters,vm_calls_minus_returns:16,
+  exceptional_counter_totals:exceptional,controlled_nonreturns:[...["original-performance-remains-blocked","instruction-fuel","block-fuel"].flatMap(kind=>s.export_order.map(entry=>[entry,kind])),...s.export_order.flatMap(entry=>[[entry,"checked-shift"],[entry,"checked-shift"]]),...["empty-past-end","full-count-overflow","wide-offset"].flatMap(()=>s.export_order.map(entry=>[entry,"checked-fill"]))],
+  counter_scope:"Existing complete original return records and original exception deltas. Independent live-bit inspection, AST literals and source-text counts do not invoke a project model, parser, VM or subject again."
+ };
+ report.source_correctness_profile=clone(s.explicit_source_correctness_profile);
+ report.original_performance_contract=clone(s.original_performance_contract);
+ report.actual_validation_profiles={"original-performance":[65536,8192],"onto-source-correctness-v1":[524288,65536]};
+ report.returned_source_variant_counts=clone(variantCounts);
+ report.distinct_returned_source_variants=32;
+ report.actual_refusal_counts={"original-performance-remains-blocked":2,"instruction-fuel":2,"block-fuel":2,"checked-shift":4,"checked-fill":6,"argument-domain":72,"root-domain":12,"validation-profile":26,"observer":70};
+ report.failed_contexts_reconstructed=0;
+ const sourceTexts={report:I.canonical(report),inner_report:innerText,inner_stdout:stdout,inner_stderr:stderr,inputs:assembly.predicted_inputs_raw,selection:assembly.selection_raw};
+ return {scope:"SYNTHETIC_INTERFACE_TESTS_ONLY_NO_SOURCE_OR_NATIVE_EXECUTION",selection:s,inputs:JSON.parse(inputsRaw),source:{r:report,t:sourceTexts},expected_original_outputs:{inputs:assembly.computed.inputs,selection:assembly.computed.selection},core_manifest:{files:bundle.files.map(({text,...x})=>x)},actual_jobs:0,actual_VM_or_HIA_runs:0};
+}

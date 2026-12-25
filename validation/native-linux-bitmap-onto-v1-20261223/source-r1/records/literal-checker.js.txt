@@ -1,0 +1,40 @@
+function verifyOntoRootLiteralValues(goldenText,I){
+ "use strict";
+ const g=JSON.parse(goldenText),checks=[],U=(1n<<64n)-1n,E=U-21n;
+ const ck=(check,pass)=>{checks.push({check,pass:!!pass});if(!pass)throw Error(check);};
+ const hex=a=>Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
+ ck("128 complete literal profiles",g.rows.length===128&&g.profile_observations===128&&g.tuple_count===64);
+ ck("unique profile and literal labels",new Set(g.rows.map(x=>x.entry+"/"+x.label)).size===128);
+ const paths={},widths={32:0,64:0};
+ for(const row of g.rows){
+  ck(row.entry+"/"+row.label+" complete typed input",typeof row.arena_hex==="string"&&/^(?:[0-9a-f]{2})*$/.test(row.arena_hex)&&[32,64].includes(row.word_bits)&&row.entry==="native_linux_bitmap_onto"+row.word_bits+"_v1"&&["dst","orig","relative","raw_nbits"].every(k=>typeof row[k]==="string"&&/^(?:0|[1-9][0-9]*)$/.test(row[k])&&BigInt(row[k])<=U));
+  const a=Uint8Array.from(row.arena_hex.match(/../g)||[],v=>parseInt(v,16)),d=BigInt(row.dst),o=BigInt(row.orig),r=BigInt(row.relative),n=Number(BigInt(row.raw_nbits)&0xffffffffn),W=row.word_bits;
+  const out=(status,path,extent=null,visits=0)=>({return:String(status),after_hex:hex(a),path,extent,visits,nbits:String(n)});
+  let value;
+  if(a.length>16384)value=out(E,"capture");
+  else if(d===o)value=out(0n,"exact-alias");
+  else if(n===0)value=out(0n,"zero-count");
+  else if(n>32768)value=out(E,"count");
+  else{
+   const B=Math.ceil(n/W)*(W/8),L=BigInt(a.length);
+   for(const [offset,path]of [[d,"destination"],[o,"original"],[r,"relative"]]){
+    if(offset>L||BigInt(B)>L-offset){value=out(E,path);break;}
+   }
+   if(!value){
+    const D=Number(d),O=Number(o),R=Number(r);a.fill(0,D,D+B);
+    let ordinal=0,position=0;
+    while(position<n){
+     while(position<n&&((a[R+(position>>3)]>>(position&7))&1)===0)position++;
+     if(position===n)break;
+     if(((a[O+(ordinal>>3)]>>(ordinal&7))&1)!==0)a[D+(position>>3)]|=1<<(position&7);
+     ordinal++;position++;
+    }
+    value=out(0n,"onto",B,ordinal);
+   }
+  }
+  ck(row.entry+"/"+row.label+" complete live-arena result",I.canonical(value)===I.canonical(row.expected));
+  paths[value.path]=(paths[value.path]||0)+1;widths[W]++;
+ }
+ ck("both 64-literal word profiles",widths[32]===64&&widths[64]===64);
+ return{schema:"heptakernel.bitmap-onto.root-independent-literal-values.v1",state:"PASS_STATIC_VALUES_NOT_SOURCE_EXECUTION",checks,check_count:checks.length,profiles:128,paths,widths,goldens:I.identity(goldenText),oracle:"Direct live ascending bit search and bitwise writes; independent of byte-deposit HIA and Python word-scan reference.",linux_bitmap_c:"ed685127a1073b175f8a15352b59749b790dd8d4",source_execution:0,native_execution:0};
+}

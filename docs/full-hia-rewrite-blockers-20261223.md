@@ -56,6 +56,18 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 230 — HIA bitmap_onto: actual 20-test SOURCE qualification
+
+Qualified the frozen HIA `bitmap_onto` implementation for its 32-bit and 64-bit word models under the explicitly selected `onto-source-correctness-v1` profile. The actual isolated SOURCE run passed **20 tests / 0 errors / 0 failures**; all **78 input files / 1,554,768 bytes** retained their exact contents and modes. The implementation itself has **7 functions / 36 blocks / 210 instructions** in one HIA source file.
+
+The root independently restored **17 complete original files / 192,502 bytes / 18 pages**, passed **328 capture checks**, replayed all **146 functional checks**, and verified **24 process checks plus 6 additional bindings**. Actual interpreter totals were **87 parses / 5,202 calls / 5,186 returns**, with all **16 controlled nonreturns** retaining their observed counters. The two original stage writes, one PREP process and one SOURCE process are bound to their immutable originals and were not repeated.
+
+Six raw streams report **5,415 rows / 40,494,573 bytes**. Their complete before/after metadata matches the SOURCE report; the full-body archive remains a separate pending checkpoint. The original **65,536 instruction / 8,192 block** performance contract remains **BLOCKED**; this SOURCE qualification uses the explicit **524,288 / 65,536** correctness profile. Native, guest, default-runtime and full-Linux qualification remain open.
+
+Publishes **77 new canonical paths**, preserves the shared toolchain lock and verifies **990 retained source paths**. See the [current qualification](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/docs/linux-bitmap-onto-source-qualification.md) for the admitted caller domain and the exact relationship to the immutable authoring snapshot.
+
+Evidence: [root result](../validation/native-linux-bitmap-onto-v1-20261223/source-r1/root-result.json), [root row map](../validation/native-linux-bitmap-onto-v1-20261223/source-r1/root-row-map.json), [root final](../validation/native-linux-bitmap-onto-v1-20261223/source-r1/root-final.json).
+
 ## Checkpoint 229 — Complete bitmap_fold SOURCE originals
 
 The six original bitmap_fold SOURCE observation streams are now retained and independently replayed in full: **46,319,143 original bytes, 3,978 LF rows and 4,463,069 gzip bytes**. Root checked all 73 fixed-version binary pages, fifteen actual binary CREATE acknowledgements and all six complete expected byte-verification results (696 checks), with 55 additional bindings to the unchanged original SOURCE identities and metadata.

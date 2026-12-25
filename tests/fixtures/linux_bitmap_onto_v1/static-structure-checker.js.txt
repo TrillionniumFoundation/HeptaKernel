@@ -1,0 +1,56 @@
+function inspectOntoLiveByteCandidate(source,I){
+ const funcs=[];let fn=null,block=null;const errors=[],counts={checks:0};
+ const ck=(v,msg)=>{counts.checks++;if(!v)errors.push(msg);};
+ const params=s=>s===""?[]:s.split(",").map(x=>{const m=/^([A-Za-z0-9_]+):([A-Za-z0-9_]+)$/.exec(x);if(!m)throw Error("parameter "+x);return{name:m[1],type:m[2]};});
+ const args=s=>s===""?[]:s.split(",");
+ const lines=source.trimEnd().split("\n");
+ ck(lines[0]==="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf","fixed source format");
+ ck(lines[1]==="exports(native_linux_bitmap_onto32_v1,native_linux_bitmap_onto64_v1)","two exact exports");
+ for(let n=2;n<lines.length;n++){
+  const line=lines[n];let m;
+  if((m=/^fn (\w+)\(([^)]*)\) -> \(u64\) effects\(([^)]*)\) entry\((\w+)\)$/.exec(line))){
+   ck(fn===null,"previous complete function at"+n);fn={name:m[1],params:params(m[2]),effects:m[3].split(","),entry:m[4],blocks:[],calls:[]};funcs.push(fn);block=null;
+  }else if((m=/^block (\w+)\(([^)]*)\)$/.exec(line))){ck(!!fn,"block inside function");block={name:m[1],params:params(m[2]),lines:[]};fn.blocks.push(block);
+  }else if(line==="end"){ck(!!fn&&!!block,"complete fn end");fn=null;block=null;
+  }else{ck(!!block&&line.startsWith("  "),"instruction belongs to block");if(block)block.lines.push(line.trim());}
+ }
+ ck(fn===null,"last complete end");
+ const FM=new Map(funcs.map(f=>[f.name,f]));ck(FM.size===funcs.length,"unique function names");
+ let maxTyped=0,maxPhysical=0,totalBlocks=0,totalIR=0;
+ for(const f of funcs){
+  const BM=new Map(f.blocks.map(b=>[b.name,b]));ck(BM.size===f.blocks.length,"unique block "+f.name);
+  ck(BM.has(f.entry)&&JSON.stringify(BM.get(f.entry).params)===JSON.stringify(f.params),"exact entry signature "+f.name);
+  for(const b of f.blocks){
+   maxTyped=Math.max(maxTyped,b.params.length);maxPhysical=Math.max(maxPhysical,b.params.reduce((n,p)=>n+(p.type==="mutbuf"?2:1),0));
+   const V=new Map(b.params.map(p=>[p.name,p.type]));ck(V.size===b.params.length,"unique block parameters");totalBlocks++;totalIR+=b.lines.length;
+   const use=name=>{ck(V.has(name),"defined local "+f.name+"/"+b.name+"/"+name);return V.get(name);};
+   const edge=(name,values)=>{const target=BM.get(name);ck(!!target,"actual block edge "+name);if(target){ck(values.length===target.params.length,"edge arity "+name);values.forEach((v,j)=>ck(use(v)===target.params[j]?.type,"edge type "+name+"/"+j));}};
+   for(let k=0;k<b.lines.length;k++){
+    const line=b.lines[k];let m;
+    if((m=/^branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/.exec(line))){ck(k===b.lines.length-1,"last branch");ck(use(m[1])==="bool","branch bool");edge(m[2],args(m[3]));edge(m[4],args(m[5]));continue;}
+    if((m=/^jump (\w+)\(([^)]*)\)$/.exec(line))){ck(k===b.lines.length-1,"last jump");edge(m[1],args(m[2]));continue;}
+    if((m=/^ret\((\w+)\)$/.exec(line))){ck(k===b.lines.length-1,"last return");ck(use(m[1])==="u64","u64 return");continue;}
+    m=/^(?:(\w+):(\w+)|(_)) = ([\w.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(line);ck(!!m,"complete ordinary instruction "+line);if(!m)continue;
+    ck(k<b.lines.length-1,"instruction before terminator");
+    const name=m[1],type=m[2],op=m[4],values=args(m[5]),types=values.map(use),attr=op==="const"?{value_lexeme:/^\{"value":([0-9]+)\}$/.exec(m[6]||"")?.[1]}:(m[6]?JSON.parse(m[6]):{});
+    if(op==="const"){ck(values.length===0&&["u8","u64","usize"].includes(type),"integer constant");ck(typeof attr.value_lexeme==="string","preserved exact integer literal token");if(attr.value_lexeme){const v=BigInt(attr.value_lexeme),bits=type==="u8"?8n:64n;ck(v>=0n&&v<(1n<<bits),"literal within exact typed width");}}
+    else if(op==="call"){const callee=FM.get(attr.function);ck(!!callee,"declared callee");if(callee){ck(values.length===callee.params.length,"call arity");types.forEach((t,j)=>ck(t===callee.params[j]?.type,"call type"));f.calls.push(callee.name);}ck(type==="u64","single u64 call result");}
+    else if(op==="select")ck(types.length===3&&types[0]==="bool"&&types[1]===types[2]&&types[1]===type&&["u8","u64","usize","bool"].includes(type),"existing scalar select");
+    else if(op==="buffer.fill_range")ck(types.join()==="mutbuf,usize,usize,u8"&&m[3]==="_","existing bounded range fill");
+    else if(op==="buffer.len")ck(types.join()==="mutbuf"&&type==="usize","buffer length");
+    else if(op==="buffer.load")ck(types.join()==="mutbuf,usize"&&type==="u8","byte read");
+    else if(op==="buffer.store")ck(types.join()==="mutbuf,usize,u8"&&m[3]==="_","byte write");
+    else if(op==="int.cast")ck(types.length===1&&["u8","u64","usize"].includes(types[0])&&["u8","u64","usize"].includes(type)&&attr.mode==="wrap","wrap cast");
+    else if(/^compare\.(eq|ne|lt|le|gt|ge)$/.test(op))ck(types.length===2&&types[0]===types[1]&&type==="bool","typed compare");
+    else if(/^(bit\.(and|or|xor)|int\.(add|sub|mul)\.wrap|int\.(shl|shr|rem)\.checked)$/.test(op))ck(types.length===2&&types[0]===types[1]&&type===types[0],"typed integer op");
+    else ck(false,"unsupported baseline instruction "+op);
+    if(name){ck(!V.has(name),"SSA unique "+name);V.set(name,type);}
+   }
+   ck(/^(branch |jump |ret\()/.test(b.lines.at(-1)||""),"complete block terminator");
+  }
+ }
+ const depth=(name,seen=[])=>{ck(!seen.includes(name),"acyclic calls");if(seen.includes(name))return Infinity;const f=FM.get(name);return 1+Math.max(0,...f.calls.map(x=>depth(x,[...seen,name])));};
+ const frames=Math.max(...funcs.map(f=>depth(f.name)));
+ ck(maxTyped<=16&&maxPhysical<=16,"unchanged parameter limits");
+ return {schema:"heptakernel.bitmap-onto.live-byte-static-shape.v1",source:I.identity(source),checks:counts.checks,all_checks_passed:errors.length===0,errors,shape:{functions:funcs.length,blocks:totalBlocks,instructions:totalIR,max_typed_parameters:maxTyped,max_physical_parameters:maxPhysical,max_active_frames:frames},block_costs:Object.fromEntries(funcs.map(f=>[f.name,Object.fromEntries(f.blocks.map(b=>[b.name,b.lines.length]))])),scope:"Exact source parsing, local SSA/type/edge checks and static call graph only; no HIA interpretation or execution."};
+}

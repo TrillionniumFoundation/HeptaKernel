@@ -1,0 +1,195 @@
+function reviewOntoCorrectnessCore(T,I){
+ const checks=[],ck=(ok,label,detail=null)=>{checks.push({label,ok:!!ok,...(detail===null?{}:{detail})});if(!ok)throw Error(label);};
+ const B=JSON.parse(T.bundle),M=JSON.parse(T.manifest);
+ ck(B.schema==="heptakernel.bitmap-onto.source-correctness-bundle.v1"&&B.source_count===78&&B.files.length===78,"complete declared tuple");
+ const F=Object.fromEntries(B.files.map(r=>[r.path,r]));
+ ck(Object.keys(F).length===78,"unique canonical paths");
+ for(const row of B.files){const id=I.identity(row.text);ck(row.mode===420&&["bytes","sha256","git_blob"].every(k=>row[k]===id[k]),"whole source identity "+row.path);}
+ ck(I.canonical(M.files)===I.canonical(B.files.map(({text,...r})=>r)),"complete manifest rows in exact order");
+ ck(M.source_bytes===B.files.reduce((n,r)=>n+r.bytes,0),"all original source bytes");
+ const fi="tests/fixtures/linux_bitmap_onto_v1/",get=path=>{ck(path in F,"complete input "+path);return F[path].text;};
+ const hia=get("src/linux_bitmap_onto_v1.hepta"),vm=get("tests/linux_bitmap_onto_v1_typed_vm.py"),controls=get("tests/test_linux_bitmap_onto_v1.py");
+ ck(I.gitBlob(hia)==="f3eddbc1e782c42f0f5b6c829c954507850d9ff7","same blocked-performance subject");
+ const abi=JSON.parse(get("compatibility/native-linux-bitmap-onto-v1-abi.json")),plan=JSON.parse(get(fi+"control-plan.json"));
+ const shapeReader=eval("("+get(fi+"static-structure-checker.js.txt")+")"),shape=shapeReader(hia,I);
+ ck(shape.all_checks_passed&&I.canonical(shape.shape)===I.canonical({functions:7,blocks:36,instructions:210,max_typed_parameters:11,max_physical_parameters:12,max_active_frames:4}),"complete HIA typed/SSA/CFG shape",shape.shape);
+ const cost=JSON.parse(get(fi+"static-cost.json")),budget=JSON.parse(get(fi+"source-correctness-budget.json"));
+ ck(cost.state==="BLOCKED_NO_EXECUTION"&&cost.limits.instructions===65536&&cost.limits.blocks===8192,"original performance evidence remains blocked");
+ ck(I.gitBlob(I.canonical(cost))==="501097ae4a141be735e88915f1c37130b5d5f257","original complete cost unchanged");
+ ck(cost.maxima.instructions===385103&&cost.maxima.blocks===40976&&cost.maxima.loads===12287&&cost.maxima.stores===8192,"four separate exact maxima");
+ ck(budget.explicit_correctness_profile.instructions===524288&&budget.explicit_correctness_profile.blocks===65536&&budget.explicit_correctness_profile.active_frames===4,"explicit isolated workload");
+ ck(cost.maxima.instructions<=524288&&cost.maxima.blocks<=65536&&cost.maxima.instructions>65536&&cost.maxima.blocks>8192,"correctness fit and original performance mismatch");
+ for(const [proofFile,path,parentPath,count,key]of[
+ ["hia-whole-inverse.json","src/linux_bitmap_onto_v1.hepta","parent-baseline.hepta.txt",4,"child"],
+ ["typed-vm-whole-inverse.json","tests/linux_bitmap_onto_v1_typed_vm.py","parent-fold-typed-vm.py.txt",3,"candidate"],
+ ["reference-whole-inverse.json","tests/linux_bitmap_onto_v1_reference.py","parent-fold-reference.py.txt",1,"candidate"],
+ ["cases-whole-inverse.json","tests/linux_bitmap_onto_v1_cases.py","parent-fold-cases.py.txt",1,"candidate"],
+ ["controls-whole-inverse.json","tests/test_linux_bitmap_onto_v1.py","parent-fold-controls.py.txt",1,"candidate"]]){
+  const proof=JSON.parse(get(fi+proofFile)),child=get(path),parent=get(fi+parentPath);let s=parent;
+  ck(proof.edits.length===count&&I.canonical(I.identity(child))===I.canonical(proof[key])&&I.canonical(I.identity(parent))===I.canonical(proof.parent),"complete inverse endpoints "+proofFile);
+  for(const e of proof.edits){ck(Object.keys(e).sort().join()==="count,label,new,old,position"&&e.count===1&&Number.isInteger(e.position)&&e.position>=0,"strict inverse edit "+e.label);
+   ck(s.slice(e.position,e.position+e.old.length)===e.old&&s.split(e.old).length===2,"whole exact forward span "+e.label);s=s.slice(0,e.position)+e.new+s.slice(e.position+e.old.length);}
+  ck(s===child,"whole forward "+proofFile);
+  for(const e of proof.edits.slice().reverse()){ck(s.slice(e.position,e.position+e.new.length)===e.new,"whole exact inverse span "+e.label);s=s.slice(0,e.position)+e.old+s.slice(e.position+e.new.length);}
+  ck(s===parent,"whole reverse "+proofFile);
+ }
+ const unit=(s,name)=>{const a=s.indexOf("def "+name+"(");if(a<0)throw Error("unit "+name);const tail=s.slice(a),m=/\n(?:def |class )/.exec(tail);return m?tail.slice(0,m.index+1):tail;};
+ const parentVM=get(fi+"parent-fold-typed-vm.py.txt"),parentControls=get(fi+"parent-fold-controls.py.txt");
+ for(const name of["require","annotation","parameters","arguments","checked_value"])ck(unit(vm,name)===unit(parentVM,name),"whole unchanged VM helper "+name);
+ for(const name of["require","exact_equal","hex_bytes","identity","apply_function_edit"])ck(unit(controls,name)===unit(parentControls,name),"whole unchanged control helper "+name);
+ const requiredVM=[
+ 'INSTRUCTION_FUEL = {name: 65536 for name in EXPORTS}',
+ 'BLOCK_FUEL = {name: 8192 for name in EXPORTS}',
+ 'PERFORMANCE_PROFILE = "original-performance"',
+ 'CORRECTNESS_PROFILE = "onto-source-correctness-v1"',
+ 'CORRECTNESS_PROFILE: (524288, 65536)',
+ 'profile=PERFORMANCE_PROFILE',
+ 'type(profile) is str and profile in VALIDATION_PROFILES',
+ 'type(limit) is int and 0 < limit <= instruction_cap',
+ 'type(block_limit) is int and 0 < block_limit <= block_cap',
+ 'context["instructions"] <= limit','context["blocks"] <= block_limit',
+ 'width = 8 if typ == "u8" else 64','0 <= operands[1] < width',
+ '(operands[0] + operands[1]) & LIMITS[typ]',
+ '(operands[0] - operands[1]) & LIMITS[typ]',
+ '(operands[0] * operands[1]) & LIMITS[typ]',
+ 'value = operands[0] ^ operands[1]',
+ 'value = operands[1] if operands[0] else operands[2]',
+ '0 <= offset <= len(view) and 0 <= count <= len(view) - offset',
+ 'for position in range(offset, offset + count):',
+ 'context["stores"].append((position, value))',
+ 'context["memory_events"].append(("store", position, value))',
+ 'types == ("bool", typ, typ)','("mutbuf", "usize", "usize", "u8")'
+ ];
+ for(const x of requiredVM)ck(vm.includes(x),"VM real consumer "+x);
+ ck(vm.indexOf("complete checked fill range before any store")<vm.indexOf("for position in range(offset, offset + count):"),"whole fill checked before first byte");
+ ck(!/vm\.(?:INSTRUCTION_FUEL|BLOCK_FUEL|VALIDATION_PROFILES)\[[^\n]+\]\s*=(?!=)/.test(controls),"controls never mutate shared/global limits");
+ ck(controls.includes('profile=vm.CORRECTNESS_PROFILE')&&controls.includes('block_fuel=block_fuel, trace=trace, profile=profile'),"caller explicitly selects correctness profile");
+ ck(controls.includes('vm.run(self.program, entry, *args)')&&controls.includes('"original-performance-remains-blocked"'),"separate original default exhaustion remains required");
+ for(const x of['fill_instruction_total == 1','len(result["stores"]) == expected["extent"] + ordinary_store_total','all(dst <= offset < end for offset, _ in result["stores"])','"extra-idempotent-outside-store"','"extra-idempotent-inside-store"','"source_variant"','"actual/requested profile identity"'])
+  ck(controls.includes(x),"complete standalone observer "+x);
+ ck(abi.input_domain.arena_bytes_max===16384&&abi.input_domain.nonalias_logical_bits_max===32768&&abi.input_domain.bitmap_prefix_bytes_max===4096,"complete unchanged input domain");
+ ck(abi.source_correctness_profile.instruction_fuel===524288&&abi.source_correctness_profile.block_fuel===65536&&abi.original_performance_contract.state==="BLOCKED","explicit ABI split");
+ for(const e of abi.exports)ck(e.parameter_codes.join()==="7,1,1,1,1"&&e.scalar_register_words===6&&e.effect_mask===14&&e.output_argument_index===0,"one-root ABI "+e.name);
+ const methods=[...controls.matchAll(/^    def (test_(\d\d)_\w+)\(/gm)].map(m=>({name:m[1],number:Number(m[2])}));
+ ck(methods.length===20&&methods.every((x,i)=>x.number===i+1),"exact ordered twenty methods");
+ function lexicalPython(source){
+  const stack=[];let i=0,lines=1;
+  while(i<source.length){const c=source[i];if(c==="\n"){lines++;i++;continue;}if(c==="#"){while(i<source.length&&source[i]!=="\n")i++;continue;}
+   if(c==="'"||c==='"'){const triple=source.slice(i,i+3)===c.repeat(3),end=triple?c.repeat(3):c;i+=end.length;let closed=false;
+    while(i<source.length){if(source[i]==="\\"){i+=2;continue;}if(source.slice(i,i+end.length)===end){i+=end.length;closed=true;break;}if(source[i]==="\n"){if(!triple)throw Error("unterminated one-line Python literal");lines++;}i++;}
+    if(!closed)throw Error("unterminated Python string");continue;
+   }
+   if("([{".includes(c))stack.push(c);
+   else if(")]}".includes(c)){const expected={")":"(","]":"[","}":"{"}[c];if(stack.pop()!==expected)throw Error("Python delimiter mismatch");}
+   i++;
+  }
+  if(stack.length)throw Error("unclosed Python delimiter");return {lines,characters:source.length};
+ }
+ for(const path of["tests/linux_bitmap_onto_v1_typed_vm.py","tests/linux_bitmap_onto_v1_reference.py","tests/linux_bitmap_onto_v1_cases.py","tests/test_linux_bitmap_onto_v1.py"])
+  ck(!!lexicalPython(get(path)),"static Python delimiter/string scan (not AST or execution) "+path);
+ const lock=JSON.parse(get("compatibility/native-linux-bitmap-onto-v1-linux-source-lock.json")),originals={};
+ ck(lock.repository==="gregkh/linux"&&lock.commit==="7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"&&lock.files.length===39&&lock.definitions.length===34,"complete pinned upstream scope");
+ for(const row of lock.files){const t=get(row.local_path),id=I.identity(t);ck(["bytes","sha256","git_blob"].every(k=>row[k]===id[k]),"whole upstream file "+row.upstream_path);originals[row.upstream_path]=t;}
+ for(const d of lock.definitions){const t=originals[d.upstream_path].split("\n").slice(d.start_line-1,d.end_line).join("\n");ck(t===d.text&&I.identity(t).git_blob===d.git_blob,"whole upstream definition "+(d.name||d.label||d.start_line));}
+ function literalAt(s,at){
+  let i=at;const ws=()=>{while(/\s/.test(s[i]||"")&&i<s.length)i++;};
+  function read(){ws();const c=s[i];
+   if(c==="("||c==="["){const close=c==="("?")":"]",out=[];i++;ws();while(s[i]!==close){out.push(read());ws();if(s[i]===close)break;if(s[i++]!==",")throw Error("literal comma");ws();}i++;return out;}
+   if(c==="'"||c==='"'){i++;let out="";while(i<s.length){const x=s[i++];if(x===c)return out;if(x==="\\"){const e=s[i++],m={n:"\n",r:"\r",t:"\t","\\":"\\","'":"'",'"':'"'};if(!(e in m))throw Error("literal escape "+e);out+=m[e];}else out+=x;}throw Error("literal string");}
+   for(const [word,value]of[["None",null],["True",true],["False",false]])if(s.slice(i,i+word.length)===word){i+=word.length;return value;}
+   const m=/^-?\d+/.exec(s.slice(i));if(m){i+=m[0].length;const n=Number(m[0]);if(!Number.isSafeInteger(n))throw Error("wide Python literal must remain a string");return n;}
+   throw Error("outside restricted data literal at "+s.slice(i,i+50));
+  }
+  return {value:read(),end:i};
+ }
+ const ops=literalAt(controls,controls.indexOf("(",controls.indexOf("        operations = "))).value;
+ const fills=literalAt(controls,controls.indexOf("(",controls.indexOf("        fills = "))).value;
+ ck(ops.length===12&&fills.length===5,"complete literal primitive-control definitions");
+ const primitiveExpected={"u8-sub-wrap":Number((-1n)&255n),"u8-add-wrap":(250+10)&255,"u8-mul-wrap":(17*17)&255,
+  "u8-shl-wrap":(129<<1)&255,"u8-shr":128>>>7,"u8-xor":165^90,
+  "usize-and":Number(9223372036854775973n&255n),"usize-shr":Number((1n<<63n)>>63n),
+  "u8-compare-select":9===9?165:0,"u64-high-select":(9223372036854775809n===9223372036854775809n)?165:0,
+  "usize-false-select":((1n<<64n)-1n!==0n)?165:0,"u8-rem":255%128};
+ const primitives=[];
+ const replaceBlock=(fn,label,lines)=>{const start=hia.indexOf("block "+label+"(",hia.indexOf("fn "+fn+"(")),stop=hia.indexOf("\nend",start),header=hia.slice(start,hia.indexOf("\n",start)+1);
+  return hia.slice(0,start)+header+lines.map(x=>"  "+x).join("\n")+hia.slice(stop);};
+ for(const[label,lines,expected]of ops){
+  ck(primitiveExpected[label]===expected,"independent declared-width arithmetic "+label);
+  const source=replaceBlock("onto_deposit_byte","generic",lines.concat(['result:u64 = int.cast(v) {"mode":"wrap"}',"ret(result)"])),s=shapeReader(source,I);
+  ck(s.all_checks_passed,"complete typed primitive program "+label);
+  primitives.push({label,kind:"primitive-conformance",source_identity:I.identity(source),expected_byte:expected,shape:s.shape});
+ }
+ for(const[label,lines,error]of fills){
+  const source=replaceBlock("onto_zero_bytes","start",lines.concat(['result:u64 = const() {"value":0}',"ret(result)"])),s=shapeReader(source,I);
+  ck(s.all_checks_passed,"complete typed fill program "+label);
+  primitives.push({label,kind:error?"controlled-nonreturn":"primitive-conformance",source_identity:I.identity(source),expected_error:error,shape:s.shape});
+ }
+ const casePlan=JSON.parse(get(fi+"case-plan.json")),builder=eval("("+get(fi+"case-generator.js.txt")+")"),
+       model=eval("("+get(fi+"word-live-model.js.txt")+")"),corpus=builder(casePlan,I),
+       caseCensus=JSON.parse(get(fi+"case-census.json"));
+ ck(corpus.rows.length===3984&&I.canonical(I.identity(I.canonical(corpus)))===I.canonical(caseCensus.identity),"complete 3984 ordered original cases");
+ const census={},perExport={};
+ for(const row of corpus.rows){
+  const W=Number(/onto(32|64)_/.exec(row.entry)[1]),word=model(row,W,"word"),bit=model(row,W,"ascending"),byte=model(row,W,"byte");
+  ck(I.canonical(word)===I.canonical(bit)&&I.canonical(bit)===I.canonical(byte),"independent full arena models "+row.entry+"/"+row.label);
+  census[word.path]=(census[word.path]||0)+1;perExport[row.entry]=(perExport[row.entry]||0)+1;
+  for(const k of["dst","orig","relative","raw_nbits"])ck(typeof row[k]==="string"&&BigInt(row[k])>=0n&&BigInt(row[k])<(1n<<64n),"complete u64 "+row.label+"/"+k);
+ }
+ ck(Object.values(perExport).every(n=>n===1992),"two unchanged full profile domains");
+ const literalBuilder=eval("("+get(fi+"literal-input-generator.js.txt")+")"),literalInputs=literalBuilder(I),goldens=JSON.parse(get(fi+"literal-goldens.json"));
+ ck(literalInputs.rows.length===64&&goldens.rows.length===128,"64 tuples with both word profiles");
+ const expectedGoldens=[];
+ for(const row of literalInputs.rows)for(const W of[32,64]){
+  const expected=model(row,W,"word");ck(I.canonical(expected)===I.canonical(model(row,W,"ascending")),"independent literal full-root "+row.label+"/"+W);
+  expectedGoldens.push({...row,entry:"native_linux_bitmap_onto"+W+"_v1",word_bits:W,expected});
+ }
+ ck(I.canonical(expectedGoldens)===I.canonical(goldens.rows),"entire 128 literal rows including all raw words and full hex");
+ const mutants=JSON.parse(get(fi+"semantic-mutants.json")),mutantBuilder=eval("("+get(fi+"semantic-mutant-generator.js.txt")+")");
+ ck(I.canonical(mutantBuilder(hia,model,I))===I.canonical(mutants),"complete exact 32 semantic mutations");
+ const mutantReview=eval("("+T.mutant_checker+")")(hia,mutants,model,shapeReader,I);
+ ck(I.canonical(mutantReview)===T.mutant_result,"complete independent mutant witness result");
+ const parserPlan=JSON.parse(get(fi+"parser-refusals.json"));
+ ck(parserPlan.count===33&&parserPlan.rows.length===33,"all parser-refusal input records");
+ for(const r of parserPlan.rows){let s=hia;
+  if(r.kind==="empty")s="";
+  else if(r.kind==="strip-final-LF")s=s.slice(0,-1);
+  else if(r.kind==="oversized-source")s+=" ".repeat(65536)+"\n";
+  else if(r.kind==="too-many-lines")s+="\n".repeat(1025);
+  else if(r.kind==="missing-final-end")s=s.slice(0,-4);
+  else {ck(r.kind==="spans","known parser mutation format "+r.id);for(const e of r.edits){ck(s.slice(e.position,e.position+e.old.length)===e.old,"exact parser mutation span "+r.id);s=s.slice(0,e.position)+e.new+s.slice(e.position+e.old.length);}}
+  ck(I.canonical(I.identity(s))===I.canonical(r.mutated_source_identity),"complete parser refusal identity "+r.id);
+  ck(s!==hia,"refusal is not unchanged subject "+r.id);
+ }
+ const families={grid:casePlan.grid_counts.length*casePlan.arrangements.length*casePlan.patterns.length,
+  overlap:casePlan.overlap_counts.length*casePlan.overlap_offsets.length**3,
+  mask:casePlan.mask_values,zero:casePlan.zero_lengths.length*casePlan.high_words.length*2,
+  raw:casePlan.high_words.length*(1+casePlan.wide_offsets.length*3),extent:casePlan.extent_counts.length*3*3,
+  count_limit:2*2,maximum:casePlan.max_patterns.length};
+ ck(I.canonical(families)===I.canonical(caseCensus.groups_per_export),"all case-family combinatorics");
+ const properties={"04":2*(4*2+1),"05":2*(4+3*3+1),"06":2*(3*3+1),"07":2*4,"08":4*2,
+  "09":2*6,"10":2*3,"11":2*4,"12":2*2,"13":2*2,"19":2};
+ const returns=3984+128*8+Object.values(properties).reduce((a,b)=>a+b,0)+2*ops.length+2*fills.filter(r=>r[2]===null).length+mutants.count;
+ const nonreturns=2+2+2+2*2+2*fills.filter(r=>r[2]!==null).length;
+ const parseCount=1+2*2+ops.length+fills.length+mutants.count+parserPlan.count;
+ const observerMethod=controls.slice(controls.indexOf("    def test_19_"),controls.indexOf("    def test_20_"));
+ const observerCases=[...observerMethod.matchAll(/^\s+\("([^"]+)", lambda r:/gm)].map(m=>m[1]);
+ ck(observerCases.length===35&&new Set(observerCases).size===35,"35 concrete observer negative edits");
+ const refusalCount=nonreturns+2*13+2*9*4+2*6+2*observerCases.length;
+ ck(I.canonical(properties)===I.canonical(plan.properties_by_method),"complete property-method arithmetic");
+ ck(returns===5186&&nonreturns===16&&parseCount===87&&refusalCount===196,"independent full suite totals");
+ ck(plan.returns===returns&&plan.calls===returns+nonreturns&&plan.parses===parseCount&&plan.controlled_nonreturns===nonreturns,"planned counters are exact and unexecuted");
+ ck(I.canonical(plan.streams)===I.canonical({corpus:3984,goldens:1024,properties:118,mutants:60,parser_refusals:33,refusals:196}),"six explicit stream contracts");
+ ck(controls.includes('sum(r["calls"] for r in exceptional)')&&controls.includes('sum(r["returns"] for r in exceptional)')&&controls.includes('sum(r[field] for r in exceptional)'),"actual exceptional deltas must close counters");
+ ck(controls.includes('"before": before.hex(), "after": bytes(args[0]).hex()')&&!controls.includes('"failed_memory_events"'),"no invented failure trace");
+ return {schema:"heptakernel.bitmap-onto.source-correctness-static-review.v1",
+  state:"STATIC_ONLY_SOURCE_CORRECTNESS_UNEXECUTED_ORIGINAL_PERFORMANCE_BLOCKED",
+  checked_subject:I.identity(hia),bundle:I.identity(T.bundle),manifest:I.identity(T.manifest),
+  checks:checks.length,all_checks_passed:checks.every(x=>x.ok),complete_check_inventory_identity:I.identity(I.canonical(checks)),
+  canonical_sources:B.files.length,canonical_source_bytes:M.source_bytes,shape:shape.shape,shape_checks:shape.checks,
+  vm:I.identity(vm),controls:I.identity(controls),profiles:{original:{instructions:65536,blocks:8192,state:"BLOCKED"},correctness:{instructions:524288,blocks:65536,state:"UNEXECUTED"}},
+  census,per_export:perExport,corpus_identity:I.identity(I.canonical(corpus)),literal_profiles:128,
+  literal_identity:I.identity(I.canonical(goldens)),mutant_witness_checks:mutantReview.checks,
+  primitive_programs:primitives,planned:{streams:plan.streams,parses:parseCount,calls:returns+nonreturns,returns,controlled_nonreturns:nonreturns},
+  boundaries:{H_calls:0,project_runs:0,Python_runs:0,VM_runs:0,HIA_runs:0,compiler_runs:0,native_calls:0,main_writes:0},
+  scope:"Complete file/whole-inverse/type-structure/text-consumer checks, restricted literal parsing, and independent finite mathematical comparisons only. The Python delimiter scan is not an AST parse. No project parser or interpreter was executed."};
+}

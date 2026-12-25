@@ -1,0 +1,773 @@
+#!/usr/bin/env python3
+"""Prepare immutable Onto78 bytes and explicit SOURCE correctness contracts; original performance remains blocked."""
+import argparse
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+
+FIELDS = ("bytes", "sha256", "git_blob", "mode")
+SELECTION_SHA256 = "f61448adebcaab5426f0b1fafe2a2edaa0e32cd638c9a237040fbca00660d229"
+BUNDLE_SHA256 = "993525f4ff2a6d7945dd2bb5ce60d2ae2102c08bf4ca92276cdf452c95ff3e55"
+AUDITOR_SHA256 = "beddb7b70d55c38fd45ffc6ebc1354c7f17390fcae04574a54c1326838259cff"
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw, mode):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "mode": mode}
+
+def stable(path):
+    path = Path(path)
+    first = path.lstat()
+    require(path.is_absolute() and path.resolve() == path and
+            stat.S_ISREG(first.st_mode) and first.st_nlink == 1, "canonical regular file: " + str(path))
+    raw = path.read_bytes()
+    last = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(first, k) == getattr(last, k) for k in fields), "changed during read: " + str(path))
+    return raw, identity(raw, stat.S_IMODE(first.st_mode))
+
+def identity_fields(row):
+    return {key: row[key] for key in FIELDS}
+
+def inventory(root):
+    result = {}
+    for path in sorted(root.rglob("*")):
+        info = path.lstat()
+        require(not stat.S_ISLNK(info.st_mode), "symlink in inventory")
+        if stat.S_ISDIR(info.st_mode):
+            continue
+        require(stat.S_ISREG(info.st_mode), "special inventory entry")
+        _, result[path.relative_to(root).as_posix()] = stable(path)
+    return result
+
+def static_assignment(tree, name):
+    matches = [node.value for node in tree.body if isinstance(node, ast.Assign)
+               and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+               and node.targets[0].id == name]
+    require(len(matches) == 1, "one static assignment: " + name)
+    value = matches[0]
+    if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and
+            isinstance(value.func.value, ast.Name) and value.func.value.id == "json" and
+            value.func.attr == "loads" and len(value.args) == 1 and not value.keywords):
+        return json.loads(ast.literal_eval(value.args[0]))
+    return ast.literal_eval(value)
+
+def write_exact(path, raw, mode):
+    require(not path.exists(), "refuse to overwrite: " + str(path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as stream:
+        stream.write(raw)
+    path.chmod(mode)
+    require(stable(path)[1] == identity(raw, mode), "new-file full readback")
+
+def dump(path, value):
+    raw = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+    write_exact(path, raw, 0o644)
+    return identity(raw, 0o644)
+
+def no_machine(event, args):
+    if (event in ("subprocess.Popen", "os.system", "os.fork", "os.forkpty",
+                  "os.posix_spawn", "os.posix_spawnp", "pty.spawn") or
+            event.startswith(("os.exec", "os.spawn", "ctypes.", "socket."))):
+        raise PermissionError("pure preparation rejects " + event)
+
+
+def hia_shape(text, exports, contracts):
+    """Full inert typed/SSA/edge/call admission, without instruction execution."""
+    lines = text.splitlines()
+    require(text.endswith("\n") and len(text.encode()) <= 65536 and len(lines) <= 1024,
+            "unchanged source byte and line limits")
+    require(lines[:2] == ["hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+                         "exports(" + ",".join(exports) + ")"], "exact public profile")
+    name = r"[A-Za-z_][A-Za-z_0-9]*"
+    limits = {"u64": (1 << 64) - 1, "usize": (1 << 64) - 1, "u8": 255, "bool": 1}
+    def params(value):
+        result = []
+        for field in value.split(",") if value else ():
+            match = re.fullmatch("(" + name + r"):(u64|usize|u8|bool|mutbuf)", field)
+            require(match is not None, "typed scalar or mutable arena parameter")
+            result.append(match.groups())
+        require(len(result) == len({n for n, _ in result}), "unique typed parameters")
+        return tuple(result)
+    def unique(pairs):
+        result = dict(pairs)
+        require(len(result) == len(pairs), "unique annotation fields")
+        return result
+    functions = {}
+    function = block = None
+    for line in lines[2:]:
+        match = re.fullmatch(r"fn (" + name + r")\(([^)]*)\) -> \(u64\) effects\(([^)]*)\) entry\(start\)", line)
+        if match:
+            require(function is None and match[1] in contracts and match[1] not in functions, "exact declared function")
+            function = {"parameters": params(match[2]), "effects": match[3].split(",") if match[3] else [], "blocks": {}}
+            functions[match[1]], block = function, None
+        elif line == "end":
+            require(function is not None and block is not None, "complete function")
+            function = block = None
+        else:
+            require(function is not None, "line within function")
+            match = re.fullmatch(r"block (" + name + r")\(([^)]*)\)", line)
+            if match:
+                require(match[1] not in function["blocks"], "unique block")
+                block = {"parameters": params(match[2]), "lines": []}
+                function["blocks"][match[1]] = block
+            else:
+                require(block is not None and line.startswith("  "), "instruction within block")
+                block["lines"].append(line[2:])
+    require(function is None and set(functions) == set(contracts) and list(functions)[:2] == exports,
+            "complete seven functions and exact public order")
+    counts = {"functions": len(functions), "blocks": 0, "instructions": 0}
+    maximum = {"typed_parameters": 0, "physical_parameters": 0, "instructions_per_block": 0}
+    shapes, calls = {}, {key: set() for key in functions}
+    for entry, fn in functions.items():
+        contract = contracts[entry]
+        require([t for _, t in fn["parameters"]] == contract["signature"] and fn["effects"] == contract["effects"],
+                "exact function signature and effects")
+        blocks, definitions, edges, instructions = fn["blocks"], set(), [], 0
+        require(len(blocks) == contract["blocks"] and len(blocks) <= 40 and
+                blocks["start"]["parameters"] == fn["parameters"], "complete bounded blocks and entry")
+        for label, bb in blocks.items():
+            scope = dict(bb["parameters"])
+            typed = len(bb["parameters"])
+            physical = sum(2 if t == "mutbuf" else 1 for _, t in bb["parameters"])
+            require(typed <= 16 and physical <= 16 and 1 <= len(bb["lines"]) <= 64,
+                    "sixteen typed/physical and isolated64-instruction block bounds")
+            require(definitions.isdisjoint(scope), "function-wide block SSA")
+            definitions.update(scope)
+            maximum["typed_parameters"] = max(maximum["typed_parameters"], typed)
+            maximum["physical_parameters"] = max(maximum["physical_parameters"], physical)
+            maximum["instructions_per_block"] = max(maximum["instructions_per_block"], len(bb["lines"]))
+            def edge(target, arguments):
+                supplied = tuple(arguments.split(",")) if arguments else ()
+                require(target in blocks and target != "start" and all(a in scope for a in supplied),
+                        "defined nonentry edge and arguments")
+                require(tuple(scope[a] for a in supplied) == tuple(t for _, t in blocks[target]["parameters"]),
+                        "complete typed edge")
+                edges.append((label, target))
+            for ordinal, line in enumerate(bb["lines"]):
+                last = ordinal == len(bb["lines"]) - 1
+                store = re.fullmatch(r"_ = buffer.store\(([^)]*)\)", line)
+                match = re.fullmatch("(" + name + r"):(u64|usize|u8|bool) = ([a-z.]+)\(([^)]*)\)(?: (\{.*\}))?", line)
+                fill = re.fullmatch(r"_ = buffer.fill_range\(([^)]*)\)", line)
+                if fill:
+                    args = tuple(fill[1].split(","))
+                    require(not last and all(a in scope for a in args) and
+                            tuple(scope[a] for a in args) == ("mutbuf", "usize", "usize", "u8") and
+                            {"write", "trap"} <= set(fn["effects"]), "complete checked fill-range types and effects")
+                elif store:
+                    args = tuple(store[1].split(","))
+                    require(not last and all(a in scope for a in args) and
+                            tuple(scope[a] for a in args) == ("mutbuf", "usize", "u8") and
+                            {"write", "trap"} <= set(fn["effects"]), "complete byte store and effects")
+                elif match:
+                    require(not last, "nonterminal assignment")
+                    target, typ, op, args, attrs = match.groups()
+                    args = tuple(args.split(",")) if args else ()
+                    require(target not in definitions and all(a in scope for a in args), "SSA and dominance")
+                    types = tuple(scope[a] for a in args)
+                    annotation = json.loads(attrs, object_pairs_hook=unique) if attrs else None
+                    if op == "const":
+                        require(not args and type(annotation) is dict and set(annotation) == {"value"} and
+                                type(annotation["value"]) is int and 0 <= annotation["value"] <= limits[typ],
+                                "typed bounded constant")
+                    elif op in ("int.add.wrap", "int.sub.wrap", "int.mul.wrap"):
+                        require(annotation is None and typ in ("u64", "usize", "u8") and types == (typ, typ), "same-width wrapping arithmetic")
+                    elif op in ("int.shl.checked", "int.shr.checked", "int.rem.checked"):
+                        require(annotation is None and typ in ("u64", "usize", "u8") and types == (typ, typ) and
+                                "trap" in fn["effects"], "same-width checked scalar arithmetic")
+                    elif op in ("bit.and", "bit.or", "bit.xor"):
+                        require(annotation is None and typ in ("u64", "usize", "u8") and types == (typ, typ), "same-width bitops")
+                    elif op == "select":
+                        require(annotation is None and typ in limits and types == ("bool", typ, typ),
+                                "canonical scalar select types")
+                    elif op.startswith("compare."):
+                        require(op in ("compare.eq", "compare.ne", "compare.lt", "compare.le", "compare.gt", "compare.ge") and
+                                annotation is None and typ == "bool" and len(types) == 2 and
+                                types[0] == types[1] and types[0] in limits, "comparison types")
+                    elif op == "buffer.len":
+                        require(annotation is None and typ == "usize" and types == ("mutbuf",), "mutable arena length")
+                    elif op == "buffer.load":
+                        require(annotation is None and typ == "u8" and types == ("mutbuf", "usize") and
+                                {"read", "trap"} <= set(fn["effects"]), "bounded byte load")
+                    elif op == "int.cast":
+                        require(annotation == {"mode": "wrap"} and typ in ("u64", "usize", "u8") and
+                                len(types) == 1 and types[0] in ("u64", "usize", "u8"), "explicit wrapping cast")
+                    elif op == "call":
+                        require(type(annotation) is dict and set(annotation) == {"function"} and
+                                annotation["function"] in functions and typ == "u64", "declared canonical call")
+                        callee = annotation["function"]
+                        require(types == tuple(t for _, t in functions[callee]["parameters"]) and
+                                set(functions[callee]["effects"]) <= set(fn["effects"]), "callee exact types and effects")
+                        calls[entry].add(callee)
+                    else:
+                        raise ValueError("undeclared opcode: " + op)
+                    definitions.add(target)
+                    scope[target] = typ
+                else:
+                    require(last, "only final terminal")
+                    branch = re.fullmatch(r"branch (" + name + r") (" + name + r")\(([^)]*)\) (" + name + r")\(([^)]*)\)", line)
+                    jump = re.fullmatch(r"jump (" + name + r")\(([^)]*)\)", line)
+                    ret = re.fullmatch(r"ret\((" + name + r")\)", line)
+                    if branch:
+                        require(scope.get(branch[1]) == "bool", "boolean branch")
+                        edge(branch[2], branch[3])
+                        edge(branch[4], branch[5])
+                    elif jump:
+                        edge(jump[1], jump[2])
+                    else:
+                        require(ret is not None and scope.get(ret[1]) == "u64", "u64 return")
+            instructions += len(bb["lines"])
+        reachable, pending = set(), ["start"]
+        while pending:
+            label = pending.pop()
+            if label not in reachable:
+                reachable.add(label)
+                pending.extend(b for a, b in edges if a == label)
+        require(reachable == set(blocks) and instructions == contract["instructions"],
+                "all blocks reachable and full function instruction count")
+        counts["blocks"] += len(blocks)
+        counts["instructions"] += instructions
+        shapes[entry] = {"blocks": len(blocks), "instructions": instructions, "edges": edges,
+                         "ssa_definitions": len(definitions)}
+    def depth(entry, active):
+        require(entry not in active, "acyclic canonical call graph")
+        return 1 + max((depth(child, active | {entry}) for child in calls[entry]), default=0)
+    depths = {entry: depth(entry, set()) for entry in functions}
+    require(max(depths.values()) == 4, "unchanged four active frames")
+    require(counts == {"functions": 7, "blocks": 36, "instructions": 210} and
+            maximum == {"typed_parameters": 11, "physical_parameters": 12, "instructions_per_block": 43},
+            "exact optimized structural census")
+    return {"counts": counts, "maximum": maximum, "functions": shapes,
+            "call_graph": {entry: sorted(value) for entry, value in calls.items()}, "call_depths": depths}
+
+def onto_mathematics(entry, arena, words, exports):
+    """Independent ascending live-bit arithmetic; no project parser/model/VM call."""
+    require(entry in exports and type(arena) is bytes and type(words) is list and len(words) == 4,
+            "known Onto entry and complete captured arena/four raw words")
+    require(all(type(value) is int and 0 <= value < 1 << 64 for value in words),
+            "exact unsigned64 carrier types")
+    dst, orig, relative, raw_nbits = words
+    nbits = raw_nbits & 0xffffffff
+    def result(status, data, path, extent=None, visits=0):
+        return {"return": status, "after_hex": bytes(data).hex(), "path": path,
+                "nbits": nbits, "extent": extent, "visits": visits}
+    def invalid(path):
+        return result((1 << 64) - 22, arena, path)
+    if len(arena) > 16384:
+        return invalid("capture")
+    if dst == orig:
+        return result(0, arena, "exact-alias")
+    if nbits == 0:
+        return result(0, arena, "zero-count")
+    if nbits > 32768:
+        return invalid("count")
+    width = 32 if entry == exports[0] else 64
+    extent = ((nbits + width - 1) // width) * (width // 8)
+    for offset, path in ((dst, "destination"), (orig, "original"), (relative, "relative")):
+        if offset > len(arena) or extent > len(arena) - offset:
+            return invalid(path)
+    after = bytearray(arena)
+    after[dst:dst + extent] = bytes(extent)
+    ordinal = 0
+    for position in range(nbits):
+        if (after[relative + position // 8] >> (position % 8)) & 1:
+            value = (after[orig + ordinal // 8] >> (ordinal % 8)) & 1
+            if value:
+                after[dst + position // 8] |= 1 << (position % 8)
+            ordinal += 1
+    return result(0, after, "onto", extent, ordinal)
+
+def onto_cost_check(cost):
+    """Independent finite residue dynamic programs; no source instruction execution."""
+    require(cost["state"] == "BLOCKED_NO_EXECUTION" and cost["dispatcher_admission"] is False and
+            cost["limits"] == {"instructions": 65536, "blocks": 8192,
+                              "typed_parameters": 16, "physical_parameters": 16},
+            "historical original-performance proof remains blocked at its unchanged limits")
+    require(cost["fixed"] == {"instructions": 85, "blocks": 17} and
+            cost["maxima"] == {"instructions": 385103, "blocks": 40976, "loads": 12287, "stores": 8192},
+            "full-domain separate metric bounds")
+    transitions = []
+    for offset in range(8):
+        for count in range(9):
+            cross = count > 0 and offset + count > 8
+            transitions.append({"offset": offset, "k": count, "cross": cross,
+                                "next_offset": (offset + count) % 8,
+                                "instructions": 10 if count == 0 else (41 if count == 8 else 88) + 7 * cross,
+                                "blocks": 2 if count == 0 else 9 + cross,
+                                "loads": 1 if count == 0 else 2 + cross})
+    require(cost["byte_transitions"] == transitions, "all72 exact live-byte residue transitions")
+    maxima, checks = {}, 0
+    for metric in ("instructions", "blocks", "loads"):
+        state = [0] + [None] * 7
+        for length in range(1, 4097):
+            following = [None] * 8
+            for row in transitions:
+                prior = state[row["offset"]]
+                if prior is None:
+                    continue
+                value = prior + row[metric]
+                at = row["next_offset"]
+                if following[at] is None or value > following[at]:
+                    following[at] = value
+            state = following
+            measured = max(value for value in state if value is not None)
+            bound = (88 * length + 7 * (6 * length // 7) if metric == "instructions"
+                     else 10 * length - 1 if metric == "blocks" else 3 * length - 1)
+            require(measured == bound, "all live residue sequences at every bounded byte length")
+            checks += 1
+        maxima[metric] = measured + cost["fixed"].get(metric, 0)
+    maxima["stores"] = 4096 + 4096
+    require(checks == cost["path_bound_lengths_checked"] == 12288 and maxima == cost["maxima"],
+            "all12288 independent length/metric recurrences and padded fill/store bound")
+    witness_checks = []
+    for metric, schedule in (("instructions", [63 if j > 0 and j % 7 == 0 else 127 for j in range(4096)]),
+                             ("blocks", [1] + [255] * 4095), ("loads", [1] + [255] * 4095)):
+        measured = {"instructions": 85, "blocks": 17, "loads": 0, "stores": 8192}
+        offset = ordinal = crosses = 0
+        for value in schedule:
+            count = value.bit_count()
+            row = transitions[9 * offset + count]
+            for key in ("instructions", "blocks", "loads"):
+                measured[key] += row[key]
+            offset, ordinal, crosses = row["next_offset"], ordinal + count, crosses + row["cross"]
+        witness = cost["attaining_metric_witnesses"][metric]
+        require(all(witness[key] == measured[key] for key in measured) and
+                witness["ordinal"] == ordinal and witness["crosses"] == crosses and
+                witness["relative_bytes_identity"] == identity(bytes(schedule), 0o644) and
+                witness["bits"] == 32768 and witness["arena_bytes"] == 12288 and
+                witness["destination"] == 8192 and witness["original"] == 0 and witness["relative"] == 4096 and
+                witness["word_profiles"] == [32, 64] and measured[metric] == maxima[metric],
+                "each independent attaining metric witness; no joint-attainment claim")
+        witness_checks.append(metric)
+    return {"transitions": len(transitions), "length_metric_checks": checks,
+            "attaining_metrics": witness_checks, "maxima": maxima}
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selection", required=True, type=Path)
+    parser.add_argument("--bundle", required=True, type=Path)
+    parser.add_argument("--source-audit", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode, "required -I -S -B")
+    sys.addaudithook(no_machine)
+    original_modules = set(sys.modules)
+    review_paths = (args.selection, args.bundle, args.source_audit, Path(__file__).resolve())
+    review_before = {str(p): stable(p)[1] for p in review_paths}
+    selection_raw, selection_id = stable(args.selection)
+    bundle_raw, bundle_id = stable(args.bundle)
+    audit_raw, auditor_id = stable(args.source_audit)
+    require(selection_id["sha256"] == SELECTION_SHA256 and bundle_id["sha256"] == BUNDLE_SHA256 and
+            auditor_id["sha256"] == AUDITOR_SHA256, "exact selection, complete source bundle, future auditor")
+    selection, bundle = json.loads(selection_raw), json.loads(bundle_raw)
+    require(selection["schema"] == "heptakernel.bitmap-onto-source-selection.v1" and
+            bundle["schema"] == "heptakernel.bitmap-onto.source-correctness-bundle.v1" and
+            set(bundle) == {"schema", "state", "profile", "source_count", "files"} and
+            bundle["state"] == "UNEXECUTED_CORRECTNESS_PROFILE_ORIGINAL_PERFORMANCE_BLOCKED" and
+            bundle["profile"] == "onto-source-correctness-v1" and bundle["source_count"] == 78 and
+            type(bundle["files"]) is list and len(bundle["files"]) == 78, "exact source consumer schemas")
+    root, base, output = Path(selection["root"]), Path(selection["base"]), args.output
+    for path in (root, base, output):
+        require(path.is_absolute() and path.resolve() == path, "absolute canonical path")
+    require(base.name == "linux-bitmap-onto-v1-source-r1" and
+            root == base / "HeptaKernel" and output == base / "preparation-r1",
+            "fixed new component and preparation leaf")
+    require(base.is_dir() and not root.exists() and not output.exists(), "fresh source and preparation output")
+    require(root.parent == output.parent == base and root not in output.parents and output not in root.parents,
+            "separate sibling root and output")
+    bundle_files = {row["path"]: row for row in bundle["files"]}
+    require(len(bundle_files) == len(bundle["files"]), "unique complete bundle paths")
+    rows = selection["files"]
+    expected = {row["path"]: identity_fields(row) for row in rows}
+    require(len(rows) == len(expected) == len(bundle["files"]) == 78 and set(bundle_files) == set(expected),
+            "all and only78 immutable source declarations")
+    require(selection["expected_counts"] == {
+    "HIA_blocks": 36,
+    "HIA_functions": 7,
+    "HIA_instructions": 210,
+    "active_frames_max": 4,
+    "ast_modules": 4,
+    "corpus": 3984,
+    "goldens": 1024,
+    "linux_definitions": 34,
+    "linux_files": 39,
+    "literal_profile_observations": 128,
+    "literal_tuples": 64,
+    "physical_parameters_max": 12,
+    "source_file_bytes": 1554768,
+    "source_files": 78,
+    "test_methods": 20,
+    "typed_parameters_max": 11
+},
+            "complete fixed counts; not execution evidence")
+    source_data = {}
+    for row in rows:
+        relative = Path(row["path"])
+        require(not relative.is_absolute() and ".." not in relative.parts and
+                relative.as_posix() == row["path"] and row["mode"] == 0o644 and
+                row["origin"] == "immutable_git_bundle", "canonical immutable source path")
+        supplied = bundle_files[row["path"]]
+        require(set(supplied) == {"path", "bytes", "sha256", "git_blob", "mode", "role", "text"} and
+                type(supplied["text"]) is str, "complete seven-field original source body")
+        raw = supplied["text"].encode("utf-8")
+        require(identity(raw, row["mode"]) == identity_fields(supplied) == expected[row["path"]],
+                "full source bytes and mode: " + row["path"])
+        source_data[row["path"]] = raw
+    require(sum(map(len, source_data.values())) == 1554768, "complete frozen source byte extent")
+    root.mkdir(mode=0o700)
+    output.mkdir(mode=0o700)
+    for relative, raw in source_data.items():
+        write_exact(root / relative, raw, expected[relative]["mode"])
+    staged_before = inventory(root)
+    require(staged_before == expected, "exact newly copied source tree")
+    py_trees = {relative: ast.parse(raw.decode("utf-8"), filename=str(root / relative))
+                for relative, raw in source_data.items() if relative.endswith(".py")}
+    lookup = {Path(relative).stem: relative for relative in py_trees}
+    require(len(lookup) == len(py_trees) == 4, "exact four isolated Python modules")
+    imports, external = {}, set()
+    for relative, tree in py_trees.items():
+        local = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                require(node.level == 0, "no implicit relative module dependency")
+                names = [node.module]
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and
+                  isinstance(node.func.value, ast.Name) and node.func.value.id == "importlib" and
+                  node.func.attr == "import_module"):
+                require(len(node.args) == 1 and not node.keywords, "one explicit dynamic module literal")
+                name = ast.literal_eval(node.args[0])
+                require(type(name) is str, "literal module name")
+                names = [name]
+            else:
+                continue
+            for name in names:
+                if name in lookup:
+                    local.add(lookup[name])
+                else:
+                    require(name is not None and name.split(".", 1)[0] in sys.stdlib_module_names,
+                            "undeclared external import: " + str(name))
+                    external.add(name)
+        imports[relative] = sorted(local)
+    paths = selection["paths"]
+    start = paths["controls"]
+    pending, closure = [start], set()
+    while pending:
+        path = pending.pop()
+        if path not in closure:
+            closure.add(path)
+            pending.extend(imports[path])
+    require(closure == set(py_trees) and sorted(lookup) == sorted(selection["expected_project_modules"]),
+            "complete actual AST closure and exact modules")
+    classes = [n for n in py_trees[start].body if isinstance(n, ast.ClassDef) and n.name == "OntoControls"]
+    require(len(classes) == 1, "exact source control class")
+    methods = [n.name for n in classes[0].body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")]
+    require(methods == selection["test_methods"] and len(methods) == 20, "complete twenty source methods")
+    for name in ("OBSERVATIONS", "GOLDEN_OBSERVATIONS", "PROPERTY_OBSERVATIONS",
+                 "MUTANT_OBSERVATIONS", "PARSER_REFUSALS", "REFUSAL_OBSERVATIONS"):
+        require(static_assignment(py_trees[start], name) == [], "six initially empty actual observation lists")
+    fixture = paths["fixture"] + "/"
+    source_text = source_data[paths["hia"]].decode("utf-8")
+    abi = json.loads(source_data[paths["abi"]])
+    lock = json.loads(source_data[paths["linux_lock"]])
+    require(abi["schema"] == "heptakernel.native-linux-bitmap-onto-v1-abi.v1" and
+            lock["schema"] == "heptakernel.native-linux-bitmap-onto-v1-linux-source-lock.v1",
+            "actual Onto ABI and flat Linux lock schemas")
+    require(abi["source_identity"] == expected[paths["hia"]], "complete four-field HIA identity")
+    require(abi["export_count"] == 2 and abi["import_count"] == 0 and abi["imports"] == [] and
+            abi["expected_metadata_bytes"] == 672 and
+            [row["name"] for row in abi["exports"]] == selection["export_order"], "two exact mutable-arena exports")
+    for row, width in zip(abi["exports"], (32, 64)):
+        require(row["parameter_codes"] == [7, 1, 1, 1, 1] and row["scalar_register_words"] == 6 and
+                row["effect_mask"] == 14 and row["effects"] == ["read", "write", "trap"] and
+                row["output_argument_index"] == 0 and row["unsigned_int_bits"] == 32 and
+                row["unsigned_long_bits"] == width, "all exact Onto ABI fields")
+    domain = abi["input_domain"]
+    require(domain["arena_bytes_max"] == 16384 and domain["bitmap_prefix_bytes_max"] == 4096 and
+            domain["nonalias_logical_bits_max"] == 32768 and domain["roots"] == 1,
+            "complete mutable arena and independent full-width logical prefixes")
+    measured_shape = hia_shape(source_text, selection["export_order"], selection["function_contracts"])
+    require(measured_shape["call_graph"] == selection["canonical_call_graph"] and
+            measured_shape["call_depths"] == selection["canonical_call_depths"], "complete call graph and frame depths")
+    require(lock["repository"] == "gregkh/linux" and
+            lock["commit"] == "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d" and
+            lock["selected_functions"] == ["bitmap_fold","bitmap_zero","find_next_bit","_find_next_bit","set_bit","arch_set_bit","bitmap_onto","test_bit","_test_bit","arch_test_bit","variable_test_bit","constant_test_bit","generic_test_bit","const_test_bit"] and
+            len(lock["files"]) == 39 and len(lock["definitions"]) == 34, "exact pinned Linux39 closure")
+    linux_by_upstream = {}
+    for row in lock["files"]:
+        require(set(row) == {"upstream_path", "local_path", "bytes", "sha256", "git_blob", "mode"} and
+                row["local_path"] == "tests/linux_reference/bitmap_onto_locked/" + row["upstream_path"] and
+                identity_fields(row) == expected[row["local_path"]], "actual six-field complete original Linux row")
+        linux_by_upstream[row["upstream_path"]] = source_data[row["local_path"]].decode("utf-8")
+    for row in lock["definitions"]:
+        complete = "\n".join(linux_by_upstream[row["upstream_path"]].split("\n")[row["start_line"] - 1:row["end_line"]])
+        found = identity(complete.encode(), 0o644)
+        require(complete == row["text"] and found == identity_fields(row),
+                "complete verbatim Linux function or definition, exact LF boundary")
+    inverse_results = []
+    for item in selection["whole_inverse_contracts"]:
+        proof = json.loads(source_data[fixture + item["path"]])
+        parent = source_data[fixture + item["parent"]].decode()
+        candidate = source_data[item["candidate"]].decode()
+        require(identity(parent.encode(), 0o644) == proof["parent"] and
+                item["child_key"] in ("child", "candidate") and
+                identity(candidate.encode(), 0o644) == proof[item["child_key"]] and
+                len(proof["edits"]) == item["edits"], "complete inverse endpoints and counts")
+        state = parent
+        for edit in proof["edits"]:
+            require(set(edit) == {"label", "position", "old", "new", "count"} and
+                    type(edit["position"]) is int and edit["position"] >= 0 and
+                    type(edit["count"]) is int and edit["count"] == 1, "exact five-field original edit")
+            at = edit["position"]
+            require(state[at:at + len(edit["old"])] == edit["old"] and state.count(edit["old"]) == 1,
+                    "unique original span at exact position")
+            state = state[:at] + edit["new"] + state[at + len(edit["old"]):]
+        require(state == candidate, "whole original forward transformation")
+        for edit in reversed(proof["edits"]):
+            at = edit["position"]
+            require(state[at:at + len(edit["new"])] == edit["new"], "whole original inverse span")
+            state = state[:at] + edit["old"] + state[at + len(edit["new"]):]
+        require(state == parent, "complete original parent restored")
+        inverse_results.append({"path": item["path"], "edits": len(proof["edits"]), "forward": True, "reverse": True})
+    def complete_function(raw, name):
+        tree = ast.parse(raw)
+        node = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name]
+        require(len(node) == 1, "one complete helper: " + name)
+        lines = raw.splitlines(keepends=True)
+        return "".join(lines[node[0].lineno - 1:node[0].end_lineno])
+    helper_comparison = {}
+    vm_text = source_data[paths["vm"]].decode()
+    vm_parent = source_data[fixture + "parent-fold-typed-vm.py.txt"].decode()
+    for name in ("require", "annotation", "parameters", "arguments", "checked_value"):
+        same = complete_function(vm_text, name) == complete_function(vm_parent, name)
+        require(same, "entire qualified VM helper retained")
+        helper_comparison[paths["vm"] + ":" + name] = same
+    control_text = source_data[paths["controls"]].decode()
+    control_parent = source_data[fixture + "parent-fold-controls.py.txt"].decode()
+    for name in ("require", "exact_equal", "hex_bytes", "identity", "apply_function_edit"):
+        same = complete_function(control_text, name) == complete_function(control_parent, name)
+        require(same, "entire qualified control helper retained")
+        helper_comparison[paths["controls"] + ":" + name] = same
+    vm_tree = py_trees[paths["vm"]]
+    for name, bound in (("INSTRUCTION_FUEL", 65536), ("BLOCK_FUEL", 8192)):
+        nodes = [n.value for n in vm_tree.body if isinstance(n, ast.Assign) and
+                 len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name]
+        require(len(nodes) == 1 and isinstance(nodes[0], ast.DictComp) and
+                isinstance(nodes[0].value, ast.Constant) and nodes[0].value.value == bound,
+                "original interpreter fuel unchanged")
+    require(static_assignment(vm_tree, "EXPORTS") == tuple(selection["export_order"]),
+            "exact typed interpreter export order")
+    initial_counters = static_assignment(vm_tree, "COUNTERS")
+    require(set(initial_counters) == {"parses", "calls", "returns", "instructions", "blocks", "internal_calls", "loads", "stores"} and
+            all(type(v) is int and v == 0 for v in initial_counters.values()),
+            "all eight interpreter counters initially zero")
+    nodes = [n.value for n in vm_tree.body if isinstance(n, ast.Assign) and
+             len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "SIGNATURES"]
+    require(len(nodes) == 1 and isinstance(nodes[0], ast.Dict), "literal declared signature map")
+    signatures = {}
+    for key, value in zip(nodes[0].keys, nodes[0].values):
+        if isinstance(key, ast.Subscript):
+            require(isinstance(key.value, ast.Name) and key.value.id == "EXPORTS" and
+                    isinstance(key.slice, ast.Constant) and type(key.slice.value) is int and
+                    key.slice.value in (0, 1), "two exact public signature keys")
+            name = selection["export_order"][key.slice.value]
+        else:
+            name = ast.literal_eval(key)
+        require(type(name) is str and name not in signatures, "unique signature name")
+        signatures[name] = ast.literal_eval(value)
+    require(set(signatures) == set(selection["function_contracts"]), "all seven exact VM signatures")
+    for name, contract in selection["function_contracts"].items():
+        require(signatures[name] == (tuple(contract["signature"]), tuple(contract["effects"])),
+                "complete inert VM signature/effect binding")
+    require("0 <= depth <= 3" in vm_text and "len(block[\"parameters\"]) <= 16" in vm_text and
+            "sum(2 if typ in (\"readbuf\", \"mutbuf\") else 1" in vm_text,
+            "fixed four frames and sixteen typed/physical parameters")
+    require(static_assignment(vm_tree, "PERFORMANCE_PROFILE") == "original-performance" and
+            static_assignment(vm_tree, "CORRECTNESS_PROFILE") == "onto-source-correctness-v1",
+            "explicitly separate validation profile names")
+    profile_nodes = [n.value for n in vm_tree.body if isinstance(n, ast.Assign) and
+                     len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and
+                     n.targets[0].id == "VALIDATION_PROFILES"]
+    require(len(profile_nodes) == 1 and isinstance(profile_nodes[0], ast.Dict), "literal profile map")
+    profile_names = {"PERFORMANCE_PROFILE": "original-performance", "CORRECTNESS_PROFILE": "onto-source-correctness-v1"}
+    profiles = {}
+    for key, value in zip(profile_nodes[0].keys, profile_nodes[0].values):
+        require(isinstance(key, ast.Name) and key.id in profile_names and profile_names[key.id] not in profiles,
+                "exact two constant profile keys")
+        profiles[profile_names[key.id]] = ast.literal_eval(value)
+    require(profiles == {"original-performance": (65536, 8192), "onto-source-correctness-v1": (524288, 65536)},
+            "unchanged defaults and explicit isolated SOURCE correctness bounds")
+    require(static_assignment(vm_tree, "SOURCE_BOUNDS") ==
+            {"bytes": 65536, "lines": 1024, "blocks_per_function": 40,
+             "instructions_per_block": 64, "typed_parameters": 16, "physical_parameters": 16, "active_frames": 4},
+            "exact new component parser bounds; compiler parameter cap unchanged")
+    run_nodes = [n for n in vm_tree.body if isinstance(n, ast.FunctionDef) and n.name == "run"]
+    require(len(run_nodes) == 1, "one complete interpreter entry definition")
+    run_defaults = dict(zip((a.arg for a in run_nodes[0].args.kwonlyargs), run_nodes[0].args.kw_defaults))
+    require(isinstance(run_defaults.get("profile"), ast.Name) and run_defaults["profile"].id == "PERFORMANCE_PROFILE",
+            "omitting profile retains the original blocked performance limit")
+    observe_nodes = [n for n in py_trees[start].body if isinstance(n, ast.FunctionDef) and n.name == "observe"]
+    require(len(observe_nodes) == 1, "one complete observation helper")
+    observe_args = observe_nodes[0].args
+    observe_defaults = dict(zip((a.arg for a in observe_args.args[-len(observe_args.defaults):]), observe_args.defaults))
+    selected_profile = observe_defaults.get("profile")
+    require(isinstance(selected_profile, ast.Attribute) and isinstance(selected_profile.value, ast.Name) and
+            selected_profile.value.id == "vm" and selected_profile.attr == "CORRECTNESS_PROFILE",
+            "normal source controls explicitly select correctness without changing VM defaults")
+    require(abi["source_correctness_profile"] == selection["explicit_source_correctness_profile"] and
+            abi["source_correctness_profile"]["name"] == "onto-source-correctness-v1" and
+            abi["source_correctness_profile"]["instruction_fuel"] == 524288 and
+            abi["source_correctness_profile"]["block_fuel"] == 65536 and
+            abi["source_correctness_profile"]["explicit_selection_required"] is True and
+            abi["original_performance_contract"] == selection["original_performance_contract"] and
+            abi["original_performance_contract"]["name"] == "original-performance" and
+            abi["original_performance_contract"]["instruction_fuel"] == 65536 and
+            abi["original_performance_contract"]["block_fuel"] == 8192 and
+            abi["original_performance_contract"]["state"] == "BLOCKED" and
+            abi["original_performance_contract"]["fixed_hia_unchanged"] is True,
+            "source-correctness cannot be reported as original-performance acceptance")
+    require(abi["source_interpreter_bounds"] ==
+            {"active_frames": 4, "actual_max_instructions_per_block": 43,
+             "actual_max_physical_parameters": 12, "actual_max_typed_parameters": 11,
+             "blocks_per_function": 40, "instructions_per_block": 64, "max_source_bytes": 65536,
+             "max_source_lines": 1024, "physical_parameters_per_block": 16, "physical_parameters_per_helper": 16,
+             "public_physical_words": 6, "typed_parameters_per_block": 16},
+            "all actual and limiting shape fields independently measured")
+    literals = json.loads(source_data[fixture + "literal-goldens.json"])
+    require(literals["tuple_count"] == 64 and literals["profile_observations"] == len(literals["rows"]) == 128,
+            "complete128 literal word-profile observations")
+    literal_entries, literal_keys = {entry: 0 for entry in selection["export_order"]}, set()
+    for row in literals["rows"]:
+        require(set(row) == {"entry", "word_bits", "label", "arena_hex", "dst", "orig", "relative", "raw_nbits", "expected"} and
+                row["entry"] in literal_entries and row["word_bits"] == (32 if row["entry"] == selection["export_order"][0] else 64) and
+                (row["entry"], row["label"]) not in literal_keys, "complete unique literal fields")
+        literal_keys.add((row["entry"], row["label"]))
+        require(type(row["arena_hex"]) is str and re.fullmatch(r"(?:[0-9a-f]{2})*", row["arena_hex"]),
+                "complete canonical literal arena")
+        words = []
+        for key in ("dst", "orig", "relative", "raw_nbits"):
+            require(type(row[key]) is str and re.fullmatch(r"0|[1-9][0-9]*", row[key]) and
+                    int(row[key]) < 1 << 64, "complete exact literal u64")
+            words.append(int(row[key]))
+        answer = onto_mathematics(row["entry"], bytes.fromhex(row["arena_hex"]), words, selection["export_order"])
+        answer = {**answer, "return": str(answer["return"]), "nbits": str(answer["nbits"])}
+        require(answer == row["expected"], "independent complete arena/literal result")
+        literal_entries[row["entry"]] += 1
+    require(set(literal_entries.values()) == {64}, "balanced literal word profiles")
+    cost = json.loads(source_data[fixture + "static-cost.json"])
+    budget = json.loads(source_data[fixture + "source-correctness-budget.json"])
+    require(cost["source"] == expected[paths["hia"]] and
+            cost["shape"] == {"functions": 7, "blocks": 36, "instructions": 210,
+                              "max_typed_parameters": 11, "max_physical_parameters": 12, "max_active_frames": 4},
+            "complete static cost endpoints and measured source shape")
+    cost_replay = onto_cost_check(cost)
+    require(budget["schema"] == "heptakernel.bitmap-onto.source-correctness-budget.v1" and
+            budget["subject"] == expected[paths["hia"]] and
+            budget["source_cost"] == expected[fixture + "static-cost.json"] and
+            budget["source_shape"] == cost["shape"] and budget["static_bounds"] == cost_replay["maxima"] and
+            budget["default_vm_profile"] == "original-performance" and
+            budget["explicit_correctness_profile"] ==
+            {"active_frames": 4, "blocks": 65536, "instructions": 524288, "name": "onto-source-correctness-v1"} and
+            budget["unchanged_performance_limits"] == {"instructions": 65536, "blocks": 8192, "state": "BLOCKED"} and
+            budget["fits_correctness"] == {"instructions": True, "blocks": True} and
+            budget["does_not_fit_original"] == {"instructions": True, "blocks": True} and
+            budget["no_existing_component_changed"] is True and budget["no_input_restriction"] is True and
+            budget["state"] == "STATIC_ACCEPTANCE_ONLY_NO_EXECUTION",
+            "new explicit profile proof preserves the historical original-performance block")
+    require(cost_replay["maxima"]["instructions"] <= 524288 and cost_replay["maxima"]["blocks"] <= 65536 and
+            cost_replay["maxima"]["instructions"] > 65536 and cost_replay["maxima"]["blocks"] > 8192,
+            "separate attaining maxima fit only the explicitly selected correctness profile")
+    plan = json.loads(source_data[fixture + "control-plan.json"])
+    require(plan["schema"] == "heptakernel.bitmap-onto.source-correctness-control-plan.v1" and
+            plan["methods"] == 20 and plan["modules"] == 4 and
+            {key: plan[key] for key in ("parses", "calls", "returns")} == {"parses": 87, "calls": 5202, "returns": 5186} and
+            plan["streams"] == {"corpus": 3984, "goldens": 1024, "properties": 118, "mutants": 60,
+                                "parser_refusals": 33, "refusals": 196} and
+            plan["controlled_nonreturns"] == 16 and
+            plan["nonreturn_kinds"] == {"original-performance-remains-blocked": 2, "instruction-fuel": 2,
+                                       "block-fuel": 2, "checked-shift": 4, "checked-fill": 6} and
+            plan["precall_refusal_kinds"] == {"argument-domain": 72, "observer": 70, "root-domain": 12,
+                                            "validation-profile": 26} and
+            plan["mutant_partition"] == {"primitive_conformance_normal_return": 28, "semantic_normal_return_wrong_value": 32} and
+            plan["canonical_hia"] == expected[paths["hia"]] and
+            plan["profile"] == abi["source_correctness_profile"] and
+            plan["original_performance"] == abi["original_performance_contract"] and
+            plan["state"] == "STATIC_PLAN_NOT_EXECUTED",
+            "all actual source plan schemas, full controls and separate budget contracts")
+    # Only inert AST, exact text and independent integer data have been inspected.
+    # No project import, parser, interpreter, compiler or source test is called here.
+    staged_after = inventory(root)
+    review_after = {str(path): stable(path)[1] for path in review_paths}
+    require(staged_after == staged_before == expected, "complete copied source bytes and modes unchanged")
+    require(review_after == review_before, "all original review inputs unchanged")
+    new_modules = sorted(set(sys.modules) - original_modules)
+    require(not any(str(getattr(sys.modules[name], "__file__", "") or "").startswith(str(root))
+                    for name in new_modules), "no project imports")
+    inputs = {"schema": "heptakernel.linux-bitmap-onto-v1-source-inputs.v1",
+              "root": str(root), "files": expected}
+    inputs_id = dump(output / "inputs.json", inputs)
+    source_request = {
+        "host": "desktop", "executable": "/usr/bin/python3", "cwd": str(base),
+        "env": {"LC_ALL": "C.UTF-8", "TZ": "UTC"}, "memory_max_bytes": 1073741824, "nice": 10,
+        "args": ["-I", "-S", "-B", str(args.source_audit), "--selection", str(args.selection),
+                 "--inputs", str(output / "inputs.json"), "--inputs-sha256", inputs_id["sha256"],
+                 "--output", str(base / "source-controls-r1")],
+        "timeout_seconds": 1200, "idempotency_key": selection["future_source_key"]}
+    future_id = dump(output / "future-source-request.json", source_request)
+    report = {
+        "schema": "heptakernel.linux-bitmap-onto-v1-source-preparation.v1", "status": "PREPARED",
+        "root": str(root), "source_count": len(expected),
+        "source_inputs_before": staged_before, "source_inputs_after": staged_after,
+        "input_origin": "Complete immutable Git byte bundle; no pre-existing remote source tree is asserted.",
+        "review_inputs_before": review_before, "review_inputs_after": review_after,
+        "input_manifest": inputs_id, "future_source_request": source_request,
+        "future_source_request_file": future_id,
+        "ast_modules": sorted(closure), "ast_module_count": len(closure), "ast_import_edges": imports,
+        "stdlib_import_names": sorted(external), "test_class": "OntoControls", "test_methods": methods,
+        "linux_input_count": len(lock["files"]), "linux_definition_count": len(lock["definitions"]),
+        "linux_definitions": lock["definitions"], "hia_source_counts": measured_shape["counts"],
+        "measured_static_function_shapes": measured_shape, "function_wide_ssa_unique": True,
+        "abi_effect_masks": {row["name"]: row["effect_mask"] for row in abi["exports"]},
+        "abi_parameter_codes": {row["name"]: row["parameter_codes"] for row in abi["exports"]},
+        "canonical_internal_calls": measured_shape["call_graph"],
+        "canonical_call_depths": measured_shape["call_depths"],
+        "complete_derivation_edits": inverse_results, "whole_function_comparison": helper_comparison,
+        "literal_rows": len(literals["rows"]), "literal_input_tuples": literals["tuple_count"],
+        "literal_entries": literal_entries,
+        "static_resource_maximum": cost_replay["maxima"],
+        "static_resource_scope": "Independent full-domain residue bounds with separate attaining witnesses; the maxima tuple is not claimed jointly attained. Only the explicit correctness profile fits; original performance stays BLOCKED.",
+        "static_cost_replay": cost_replay,
+        "source_correctness_profile": abi["source_correctness_profile"],
+        "original_performance_contract": abi["original_performance_contract"],
+        "actual_inert_validation_profiles": profiles,
+        "default_vm_profile_preserved": True,
+        "declared_core_manifest_identity": selection["core_manifest"],
+        "planned_observation_counts": selection["planned_observation_counts"],
+        "planned_counter_subset_not_execution": selection["planned_counter_subset"],
+        "planned_controlled_nonreturns_not_execution": plan["nonreturn_kinds"],
+        "planned_mutant_partition_not_execution": plan["mutant_partition"],
+        "metadata_bytes_expected_only": 672,
+        "loaded_new_standard_library_modules": new_modules,
+        "execution": {"project_imports": 0, "project_calls": 0, "source_tests": 0,
+                      "compiler": 0, "decoder": 0, "gate": 0, "native_load": 0,
+                      "native_calls": 0, "guest": 0},
+        "source20": "Prepared only; execution requires the separately reviewed exact request.",
+        "qualification_limit": "No original-performance acceptance, C build, HIA compilation, native call, bitmap/cpumask subsystem, Kconfig closure or Linux family completion."}
+    report_id = dump(output / "report.json", report)
+    print(json.dumps({"status": "PREPARED", "sources": len(expected), "ast_modules": len(closure),
+                      "source_tests": 0, "machine": 0, "inputs_sha256": inputs_id["sha256"],
+                      "report": str(output / "report.json"), "report_sha256": report_id["sha256"]}, sort_keys=True))
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())

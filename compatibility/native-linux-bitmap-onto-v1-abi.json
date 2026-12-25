@@ -1,0 +1,187 @@
+{
+  "admission_order": [
+    "Exact raw-u64 argument and byte-vector representation are transport/model preconditions.",
+    "Reject root length above16384 before alias/count checks.",
+    "If full-u64 destination_offset equals original_offset, return0 with complete arena unchanged; relative_offset, count and extents are not inspected by the numeric source body.",
+    "Normalize raw_bits by low32. Zero returns0 unchanged before offset/extent validation.",
+    "Reject positive normalized count above32768.",
+    "Compute B=ceil(N/W)*(W/8), where W is32 or64.",
+    "For destination, original, relative in that order, require full-u64 offset<=root length before computing remaining=root length-offset, then require B<=remaining.",
+    "All refusal checks finish before any store; accepted nonalias positive count proceeds to original clear/scan semantics."
+  ],
+  "cost": {
+    "blocks_upper": 40976,
+    "checker": "tests/fixtures/linux_bitmap_onto_v1/static-cost-checker.js.txt",
+    "inspector": "tests/fixtures/linux_bitmap_onto_v1/static-structure-checker.js.txt",
+    "instructions_upper": 385103,
+    "kind": "Separately attaining static metric bounds; coordinates are not asserted to attain together.",
+    "loads_upper": 12287,
+    "proof": "tests/fixtures/linux_bitmap_onto_v1/static-cost.json",
+    "stores_upper": 8192
+  },
+  "default_runtime_integrated": false,
+  "expected_metadata_bytes": 672,
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_onto32_v1",
+      "operation": "bitmap_onto",
+      "output_argument_index": 0,
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1,
+        1
+      ],
+      "parameters": [
+        "arena:mutbuf",
+        "destination:u64",
+        "original:u64",
+        "relative:u64",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_onto64_v1",
+      "operation": "bitmap_onto",
+      "output_argument_index": 0,
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1,
+        1
+      ],
+      "parameters": [
+        "arena:mutbuf",
+        "destination:u64",
+        "original:u64",
+        "relative:u64",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": {
+    "aliasing": "All exact and partial overlaps in the exclusively borrowed arena are accepted after prefix admission.",
+    "alignment": "Little-endian byte-access numeric extension. No claim about portable misaligned C pointers, concurrency, or instrumented callbacks.",
+    "arena_bytes_max": 16384,
+    "bitmap_prefix_bytes_max": 4096,
+    "nonalias_logical_bits_max": 32768,
+    "offsets": "Three separate full unsigned64 byte offsets. Do not truncate them.",
+    "roots": 1,
+    "scalar_normalization": "Only raw_nbits is normalized to unsigned-int low32; all four original raw carriers are retained.",
+    "word_profiles": [
+      32,
+      64
+    ]
+  },
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "configuration": "Inside CONFIG_NUMA; no kernel configuration or sanitizer instrumentation is claimed.",
+    "end_line": 709,
+    "function": "lib/bitmap.c:bitmap_onto",
+    "lock": "compatibility/native-linux-bitmap-onto-v1-linux-source-lock.json",
+    "original_return": "void; wrapper returns 0 or encoded -22",
+    "repository": "gregkh/linux",
+    "start_line": 683
+  },
+  "metadata_contract": 1,
+  "original_performance_contract": {
+    "block_fuel": 8192,
+    "fixed_hia_unchanged": true,
+    "instruction_fuel": 65536,
+    "name": "original-performance",
+    "reason": "The same complete-domain source has independent maxima 385103 IR and 40976 blocks; no native or original-performance qualification is claimed.",
+    "state": "BLOCKED"
+  },
+  "output": {
+    "dynamic_bytes": true,
+    "exact_alias": "Destination==original returns before count and other prefix checks, after capture check.",
+    "extent": "Clear the complete padded B-byte destination prefix before live reads. Preserve all bytes outside that prefix.",
+    "failure_errno": -22,
+    "failure_return_u64": "18446744073709551594",
+    "feedback": "Fresh ascending relmap finds and current original visit-ordinal bits; later groups observe prior writes.",
+    "in_place": true,
+    "roots": 1,
+    "success_status": 0,
+    "zero_count": "No accesses after capture check."
+  },
+  "preconditions": [
+    "One synchronous exclusively borrowed resident byte arena, no concurrent mutation or device memory.",
+    "No allocation, native library load, privileged operation, guest, kernel state or default-runtime integration.",
+    "A source caller must provide all five exact arguments. bool, float, negative and oversized scalar carriers are invalid typed inputs."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "compilations": 0,
+    "guest_runs": 0,
+    "native_calls": 0,
+    "original_performance": "BLOCKED",
+    "project_runs": 0,
+    "state": "UNEXECUTED_SOURCE_CORRECTNESS_CANDIDATE",
+    "vm_runs": 0
+  },
+  "schema": "heptakernel.native-linux-bitmap-onto-v1-abi.v1",
+  "source": "src/linux_bitmap_onto_v1.hepta",
+  "source_correctness_profile": {
+    "block_fuel": 65536,
+    "explicit_selection_required": true,
+    "instruction_fuel": 524288,
+    "name": "onto-source-correctness-v1",
+    "purpose": "Bound SOURCE interpreter verification of the same unchanged full domain only. This does not change any other module/default or satisfy the original performance contract."
+  },
+  "source_counts": {
+    "blocks": 36,
+    "functions": 7,
+    "instructions": 210
+  },
+  "source_identity": {
+    "bytes": 16266,
+    "git_blob": "f3eddbc1e782c42f0f5b6c829c954507850d9ff7",
+    "mode": 420,
+    "sha256": "caabed13868bc84f45e820334ea89fd85e468bec590450dfd3c33fee95f349c4"
+  },
+  "source_interpreter_bounds": {
+    "active_frames": 4,
+    "actual_max_instructions_per_block": 43,
+    "actual_max_physical_parameters": 12,
+    "actual_max_typed_parameters": 11,
+    "blocks_per_function": 40,
+    "instructions_per_block": 64,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024,
+    "physical_parameters_per_block": 16,
+    "physical_parameters_per_helper": 16,
+    "public_physical_words": 6,
+    "typed_parameters_per_block": 16
+  }
+}

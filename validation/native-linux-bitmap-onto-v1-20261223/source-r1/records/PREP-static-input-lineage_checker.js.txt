@@ -1,0 +1,35 @@
+function verifyOntoPreparationReaderLineage(T,I){
+ const checks=[],summaries=[],same=(a,b)=>I.canonical(a)===I.canonical(b);
+ function ck(label,ok){checks.push({label,pass:!!ok});if(!ok)throw Error(label);}
+ for(const[label,p,c,raw,n]of[
+ ["PREP-reader",T.parent_reader,T.reader,T.reader_inverse,21],
+ ["PREP-synthetic",T.parent_synthetic,T.synthetic,T.synthetic_inverse,5],
+ ["actual-PREP-producer-interface",T.prepare_parent,T.prepare,T.prepare_inverse,4]]){
+  const proof=JSON.parse(raw);ck(label+": complete parent identity",same(I.identity(p),proof.parent));ck(label+": complete child identity",same(I.identity(c),proof.candidate));ck(label+": exact edit count",proof.edits.length===n);
+  let state=p;const states=[];
+  for(let k=0;k<proof.edits.length;k++){const e=proof.edits[k];
+   ck(label+":"+k+": complete five-field edit",same(Object.keys(e).sort(),["count","label","new","old","position"]));
+   ck(label+":"+k+": exact count and byte position",e.count===1&&Number.isSafeInteger(e.position)&&e.position>=0&&I.utf8(state.slice(0,e.position)).length===e.position);
+   ck(label+":"+k+": entire original span",state.slice(e.position,e.position+e.old.length)===e.old&&state.split(e.old).length===2);
+   const before=I.identity(state);state=state.slice(0,e.position)+e.new+state.slice(e.position+e.old.length);const after=I.identity(state);
+   if(proof.states){ck(label+":"+k+": complete recorded intermediate identities",same(proof.states[k],{label:e.label,position:e.position,before,after}));}
+   states.push({label:e.label,position:e.position,before,after});
+  }
+  ck(label+": exact complete forward",state===c);
+  for(const e of proof.edits.slice().reverse()){ck(label+":"+e.label+": entire inverse span",state.slice(e.position,e.position+e.new.length)===e.new);state=state.slice(0,e.position)+e.old+state.slice(e.position+e.new.length);}
+  ck(label+": exact complete inverse",state===p);summaries.push({label,parent:I.identity(p),candidate:I.identity(c),edits:n,states});
+ }
+ function bounded(text,start,end){const a=text.indexOf(start),z=text.indexOf(end,a);if(a<0||z<0)throw Error("complete named helper bounds");return text.slice(a,z);}
+ ck("integer lexical helper retained in full",bounded(T.parent_reader," function integerLexemes","\n const s=")===bounded(T.reader," function integerLexemes","\n const s="));
+ ck("independent source-shape fixture helper retained in full",bounded(T.parent_synthetic," function independentShapes","\n const measured=")===bounded(T.synthetic," function independentShapes","\n const measured="));
+ const report=T.prepare.slice(T.prepare.lastIndexOf("report = {"));
+ for(const field of["static_cost_replay","source_correctness_profile","original_performance_contract","actual_inert_validation_profiles","default_vm_profile_preserved","declared_core_manifest_identity","planned_mutant_partition_not_execution"])
+  ck("actual producer emits reader-bound field "+field,report.includes('"'+field+'":')&&T.reader.includes("r."+field));
+ ck("actual producer no stale Fold cost field",!report.includes('"large_size_envelope_checks"'));
+ ck("actual producer inert grammar supports used new operations",T.prepare.includes('elif op == "select":')&&T.prepare.includes('"bit.xor"')&&T.prepare.includes('r"_ = buffer.fill_range\\(([^)]*)\\)"'));
+ ck("actual producer fixed base",T.prepare.includes('base.name == "linux-bitmap-onto-v1-source-r1"'));
+ ck("actual producer actual-profile map",T.prepare.includes('profiles == {"original-performance": (65536, 8192), "onto-source-correctness-v1": (524288, 65536)}'));
+ ck("actual producer preserves VM default",T.prepare.includes('run_defaults["profile"].id == "PERFORMANCE_PROFILE"'));
+ ck("actual producer only PREP source work",T.prepare.includes('"project_imports": 0, "project_calls": 0, "source_tests": 0')&&T.prepare.includes('sys.addaudithook(no_machine)'));
+ return {schema:"heptakernel.bitmap-onto.preparation-reader-lineage-review.v1",state:"STATIC_ONLY_NO_PROJECT_EXECUTION",check_count:checks.length,checks,summaries,execution:{H:0,Python:0,project_parser:0,project_VM:0,HIA:0,producer:0,main:0}};
+}

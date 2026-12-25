@@ -1,0 +1,29 @@
+(function ontoInertPythonLiterals(){
+"use strict";
+function parseAt(text,at=0,names={}) {
+ let p=at;
+ const fail=m=>{throw Error("inert Python literal: "+m+" at "+p);};
+ function ws(){for(;;){while(/\s/.test(text[p]||"")&&p<text.length)p++;if(text[p]==="#"){while(p<text.length&&text[p]!=="\n")p++;}else return;}}
+ function str(){const quote=text[p++];let out="";for(;;){if(p>=text.length)fail("unterminated string");let c=text[p++];if(c===quote)return out;if(c!=="\\"){out+=c;continue;}if(p>=text.length)fail("escape");c=text[p++];if(c==="\n")continue;const simple={n:"\n",r:"\r",t:"\t",b:"\b",f:"\f",v:"\v",a:"\x07","\\":"\\","'":"'",'"':'"'};if(Object.prototype.hasOwnProperty.call(simple,c)){out+=simple[c];continue;}if(c==="x"||c==="u"||c==="U"){let n=c==="x"?2:c==="u"?4:8,h=text.slice(p,p+n);if(!new RegExp("^[0-9a-fA-F]{"+n+"}$").test(h))fail("hex escape");out+=String.fromCodePoint(parseInt(h,16));p+=n;continue;}if(/[0-7]/.test(c)){let h=c;while(h.length<3&&/[0-7]/.test(text[p]||"")&&p<text.length)h+=text[p++];out+=String.fromCodePoint(parseInt(h,8));continue;}out+="\\"+c;}}
+ function value(){ws();let c=text[p];if(c==="'"||c==='"'){let s=str();for(;;){const before=p;ws();if(text[p]==="'"||text[p]==='"')s+=str();else{p=before;break;}}return s;}
+  if(c==="["||c==="("){const open=c,close=c==="["?"]":")";p++;ws();const a=[];if(text[p]===close){p++;return a;}a.push(value());ws();let comma=false;while(text[p]===","){comma=true;p++;ws();if(text[p]===close)break;a.push(value());ws();}if(text[p]!==close)fail("sequence close");p++;return open==="("&&!comma?a[0]:a;}
+  if(c==="{"){p++;ws();const o={};if(text[p]==="}"){p++;return o;}for(;;){const k=value();if(!["string","number"].includes(typeof k))fail("dictionary key");ws();if(text[p++]!==":")fail("dictionary colon");if(Object.prototype.hasOwnProperty.call(o,k))fail("duplicate dictionary key");o[k]=value();ws();if(text[p]==="}"){p++;return o;}if(text[p++]!==",")fail("dictionary separator");ws();if(text[p]==="}"){p++;return o;}}}
+  const num=/^-?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|[0-9][0-9_]*)(?:\.[0-9]+)?/.exec(text.slice(p));if(num){p+=num[0].length;const n=Number(num[0].replace(/_/g,""));if(!Number.isSafeInteger(n))fail("non-safe number must remain a quoted original word");return n;}
+  const ident=/^[A-Za-z_][A-Za-z_0-9]*/.exec(text.slice(p));if(!ident)fail("literal token");p+=ident[0].length;let v;if(ident[0]==="True")v=true;else if(ident[0]==="False")v=false;else if(ident[0]==="None")v=null;else if(Object.prototype.hasOwnProperty.call(names,ident[0]))v=names[ident[0]];else fail("unbound literal name "+ident[0]);ws();if(text[p]==="["){p++;const index=value();ws();if(text[p++]!=="]"||!Number.isInteger(index)||!Array.isArray(v)||index<0||index>=v.length)fail("literal index");v=v[index];}return v;
+ }
+ const valueResult=value();return{value:valueResult,end:p};
+}
+function assignment(text,name,names={},indent=null){const re=new RegExp("^"+(indent===null?"[ ]*":" ".repeat(indent))+name+"[ ]*=[ ]*","gm"),m=[...text.matchAll(re)];if(m.length!==1)throw Error("one literal assignment "+name+" found "+m.length);return parseAt(text,m[0].index+m[0][0].length,names).value;}
+function unit(text,name,indent=0,kind="def"){
+ const lines=text.split("\n"),prefix=" ".repeat(indent)+kind+" "+name;
+ const starts=lines.map((x,i)=>x.startsWith(prefix)&&((kind==="def"&&x[prefix.length]==="(")||(kind==="class"&&["(",":"].includes(x[prefix.length])))?i:-1).filter(x=>x>=0);
+ if(starts.length!==1)throw Error("one complete unit "+name);
+ const begin=starts[0];let end=begin,depth=0,quote=null;
+ function scan(line){for(let p=0;p<line.length;p++){const c=line[p];if(quote){if(c==="\\"){p++;continue;}if(line.startsWith(quote,p)){p+=quote.length-1;quote=null;}continue;}if(c==="#")break;if(c==="'"||c==='"'){quote=line.startsWith(c.repeat(3),p)?c.repeat(3):c;p+=quote.length-1;continue;}if("([{".includes(c))depth++;if(")]}".includes(c))depth--;if(depth<0)throw Error("unbalanced inert unit "+name);}}
+ for(;end<lines.length;end++){const line=lines[end];if(end>begin&&quote===null&&depth===0&&line.trim()!==""&&!line.trimStart().startsWith("#")&&line.length-line.trimStart().length<=indent)break;scan(line);}
+ if(quote!==null||depth!==0)throw Error("incomplete inert unit "+name);
+ while(end>begin+1&&!lines[end-1].trim())end--;
+ return lines.slice(begin,end).join("\n")+"\n";
+}
+return{parseAt,assignment,unit};
+})

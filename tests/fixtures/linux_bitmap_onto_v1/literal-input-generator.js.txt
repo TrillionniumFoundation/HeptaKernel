@@ -1,0 +1,24 @@
+function buildOntoLiteralInputs(I){
+ const rows=[],U=(1n<<64n)-1n,fill=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+ const add=(label,a,d,o,r,n)=>rows.push({label,arena_hex:a.map(v=>v.toString(16).padStart(2,"0")).join(""),dst:String(d),orig:String(o),relative:String(r),raw_nbits:String(n)});
+ let a=fill(24,()=>0);a[0]=227;add("live-relative-snapshot-discriminator",a,1,0,0,9);
+ a=fill(24,()=>0);a[0]=254;add("live-original-snapshot-discriminator",a,1,0,0,15);
+ a=fill(24,()=>0);a[4]=154;add("visit-ordinal-not-current-rank",a,0,4,2,24);
+ a=fill(24,()=>0);a[7]=a[8]=1;add("padded-zero-profile-discriminator",a,0,8,7,1);
+ for(const M of[0,1,2,3,85,127,128,255]){a=fill(32,()=>90);a[0]=165;a[8]=M;add("deposit-mask-"+M,a,16,0,8,8);}
+ for(const N of[1,7,8,9,15,17,31,33])add("tail-"+N,fill(48,()=>255),32,0,16,N);
+ const aliases=[[2,0,1],[0,2,1],[1,0,2],[2,1,0],[1,2,0],[0,1,2],[1,1,0],[1,0,1],[0,1,1],[1,1,1],[3,0,1],[0,3,1]];
+ for(let i=0;i<aliases.length;i++)add("overlap-"+i,fill(24,j=>(j*53+i*19+7)&255),...aliases[i],17);
+ const Ns=[0n,1n<<32n,1n<<63n,0xffffffff00000011n,32769n,0xffffffffn,(1n<<63n)|1n,0x1ffffffffn];
+ for(let i=0;i<Ns.length;i++)add("raw-count-"+i,fill(32,()=>165),16,0,8,Ns[i]);
+ for(const O of[1n<<32n,(1n<<63n)+1n,U])for(let slot=0;slot<3;slot++){const offsets=[16n,0n,8n];offsets[slot]=O;add("raw-offset-"+slot+"-"+O,fill(32,()=>129),...offsets,1);}
+ for(const L of[7,8,11,12,15,16])add("physical-prefix-"+L,fill(L,()=>255),4,0,8,1);
+ for(const L of[16384,16385])for(const same of[false,true])add("capture-"+L+"-"+Number(same),fill(L,()=>90),U,same?U:0n,U,0);
+ add("alias-before-positive-count-refusal",fill(0,()=>0),U,U,U,U);
+ add("alias-before-short-prefix",fill(1,()=>255),0,0,U,32768);
+ add("zero-before-wide-offset",fill(1,()=>255),U,0,U,0);
+ add("zero-high-count",fill(0,()=>0),U,0,U,0xffffffff00000000n);
+ add("all-three-alias-full-raw",fill(16,()=>129),U,U,U,0xffffffffn);
+ if(rows.length!==64||new Set(rows.map(x=>x.label)).size!==64)throw Error("exact distinct full tuples");
+ return {schema:"heptakernel.bitmap-onto.literal-inputs.v1",rows};
+}

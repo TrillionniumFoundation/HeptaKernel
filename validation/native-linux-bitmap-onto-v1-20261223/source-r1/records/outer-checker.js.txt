@@ -1,0 +1,268 @@
+(function reviewOntoSourceOuter(T,I,privateBindings){
+"use strict";
+const originalIdentity=I.identity.bind(I),identityCache=new Map();
+I={...I,identity(value,mode=420){if(typeof value!=="string")return originalIdentity(value,mode);let row=identityCache.get(value);if(!row){row=new Map();identityCache.set(value,row);}if(!row.has(mode))row.set(mode,originalIdentity(value,mode));return row.get(mode);}};
+const checks=[],negatives=[],observed={};
+const equal=(a,b)=>I.canonical(a)===I.canonical(b);
+function ck(ok,label,details=null){if(!ok)throw Error("Onto outer: "+label);checks.push({label,pass:true,...(details===null?{}:{details})});}
+function eq(a,b,label){ck(equal(a,b),label);}
+function id(text,mode=420){return I.identity(text,mode);}
+function once(text,old){if(old==="")return 0;let n=0,p=0;while((p=text.indexOf(old,p))!==-1){n++;p+=old.length;}return n;}
+function inverse(proof,parent,child,label,childKey="candidate",wanted=null){
+ eq(id(parent),proof.parent,label+" parent endpoint");eq(id(child),proof[childKey],label+" child endpoint");
+ if(wanted!==null)ck(proof.edits.length===wanted,label+" exact edit count");
+ let s=parent;for(let j=0;j<proof.edits.length;j++){const e=proof.edits[j];eq(Object.keys(e).sort(),["count","label","new","old","position"],label+" five complete fields "+j);ck(Number.isSafeInteger(e.position)&&e.position>=0&&e.count===1&&typeof e.old==="string"&&typeof e.new==="string",label+" exact positioned edit "+j);ck(s.slice(e.position,e.position+e.old.length)===e.old&&once(s,e.old)===1,label+" unique old span "+j);s=s.slice(0,e.position)+e.new+s.slice(e.position+e.old.length);}
+ ck(s===child,label+" complete forward");
+ for(let j=proof.edits.length-1;j>=0;j--){const e=proof.edits[j];ck(s.slice(e.position,e.position+e.new.length)===e.new,label+" complete reverse span "+j);s=s.slice(0,e.position)+e.old+s.slice(e.position+e.new.length);}ck(s===parent,label+" complete original parent restored");
+}
+const required=["spec","assembler","preparer","auditor","bootstrap","selection","bundle","manifest","prep_inverse","audit_inverse","bootstrap_inverse","assembler_inverse","selection_inverse","spec_inverse","parent_preparer","parent_auditor","parent_bootstrap","parent_selection","parent_spec","parent_assembler","parent_bundle","parent_prep_issued","parent_source_issued","request_inverse","prep_exact","source_exact","lexical_projector","inert_literals","independent_math","core_final","parent_source_root_review","part0","part1"].sort();
+eq(Object.keys(T).sort(),required,"complete33 public input roles");
+for(const role of required)ck(typeof T[role]==="string"&&T[role].length>0,"whole input text "+role);
+const S=JSON.parse(T.spec),Q=JSON.parse(T.selection),bundle=JSON.parse(T.bundle),manifest=JSON.parse(T.manifest),V=eval(T.inert_literals)(),F=eval(T.lexical_projector);
+ck(privateBindings&&typeof privateBindings==="object","explicit private bindings only in memory");
+function valueFor(pin){const matches=[...new Set(Object.values(privateBindings))].filter(x=>typeof x==="string"&&I.utf8(x).length===pin.bytes&&I.sha256(I.utf8(x))===pin.sha256);if(matches.length!==1)throw Error("one private literal for hash");return matches[0];}
+function restore(raw,label){const e=JSON.parse(raw),bindings={};for(const [marker,pin]of Object.entries(e.private_slots)){bindings[marker]=valueFor(pin);ck(!raw.includes(bindings[marker]),label+" private literal absent from public capsule");}
+ const r=F(e.projection,bindings,"restore",I).text;eq(id(r,e.original_identity.mode??420),e.original_identity,label+" original complete identity");return JSON.parse(r);}
+const bindings={};for(const[k,sha]of Object.entries(S.binding_sha256)){const a=[...new Set(Object.values(privateBindings))].filter(x=>typeof x==="string"&&I.sha256(I.utf8(x))===sha);ck(a.length===1,"exact in-memory "+k);bindings[k]=a[0];}
+for(const v of Object.values(privateBindings))for(const role of required)ck(!T[role].includes(v),"public role excludes supplied private literal "+role,{binding_sha256:I.sha256(I.utf8(v))});
+const roles={"bootstrap.py":"bootstrap","prepare.py":"preparer","selection-template.json":"selection","source-audit.py":"auditor","source-bundle.json":"bundle","source-manifest.json":"manifest"},texts={};
+eq(Object.keys(S.objects).sort(),Object.keys(roles).sort(),"six static assembler roles including actual manifest");
+for(const[name,role]of Object.entries(roles)){eq(id(T[role]),S.objects[name],"whole static input "+name);texts[name]=T[role];}
+for(const[name,parent,child,n]of [["prep","parent_preparer","preparer",4],["audit","parent_auditor","auditor",5],["bootstrap","parent_bootstrap","bootstrap",5],["assembler","parent_assembler","assembler",10],["selection","parent_selection","selection",1],["spec","parent_spec","spec",1]])inverse(JSON.parse(T[name+"_inverse"]),T[parent],T[child],name,"candidate",n);
+const helpers={preparer:["require","identity","stable","identity_fields","inventory","static_assignment","write_exact","dump","no_machine"],auditor:["require","identity","stable","inside","inventory","write_json"],bootstrap:["require","identity","no_machine","stable"]};
+const wholeHelpers={};for(const[role,names]of Object.entries(helpers)){wholeHelpers[role]={};for(const name of names){const a=V.unit(T["parent_"+role],name),b=V.unit(T[role],name);ck(a===b,"whole qualified "+role+" helper "+name);wholeHelpers[role][name]=id(b);}}
+ck(V.unit(T.parent_auditor,"Audit",0,"class")===V.unit(T.auditor,"Audit",0,"class"),"whole qualified Audit class");
+ck(V.unit(T.parent_auditor,"exact_equal")===V.unit(T.auditor,"exact_equal"),"whole original exact_equal helper");
+const parentReview=JSON.parse(T.parent_source_root_review);
+ck(parentReview.state==="SOURCE20_PASS_COMPLETE_PHASE_ORIGINALS_RAW_BODY_ARCHIVE_PENDING"&&parentReview.tests===20&&parentReview.errors===0&&parentReview.failures===0&&parentReview.exit_code===0&&parentReview.source_files===69,"actual qualified Fold SOURCE20 parent; no Onto result inherited");
+const assemble=eval(T.assembler),A=assemble(S,texts,bindings,I);
+ck(A.executed===false,"pure assembler has no execution");
+const parentSpec=JSON.parse(T.parent_spec),parentBindings={};
+for(const[k,sha]of Object.entries(parentSpec.binding_sha256)){const candidates=[...new Set(Object.values(privateBindings))].filter(x=>typeof x==="string"&&I.sha256(I.utf8(x))===sha);ck(candidates.length===1,"exact parent binding "+k);parentBindings[k]=candidates[0];}
+const parentNames={"bootstrap.py":"parent_bootstrap","prepare.py":"parent_preparer","selection-template.json":"parent_selection","source-audit.py":"parent_auditor","source-bundle.json":"parent_bundle"};
+const parentA=eval(T.parent_assembler)(parentSpec,Object.fromEntries(Object.entries(parentNames).map(([k,v])=>[k,T[v]])),parentBindings,I);
+const parentIssued={PREP:restore(T.parent_prep_issued,"actual parent PREP issued"),SOURCE:restore(T.parent_source_issued,"actual parent SOURCE issued")};
+const currentExact={PREP:restore(T.prep_exact,"new PREP projection"),SOURCE:restore(T.source_exact,"new SOURCE projection")};
+const requestProof=restore(T.request_inverse,"complete request fields inverse");
+const exacts={PREP:A.prep_request_raw,SOURCE:A.source_request_raw},parentExacts={PREP:parentA.prep_request_raw,SOURCE:parentA.source_request_raw};
+for(const phase of ["PREP","SOURCE"]){
+ const p=requestProof.phases[phase],child=exacts[phase],parent=parentExacts[phase],parentRequest=JSON.parse(parent),childRequest=JSON.parse(child);
+ ck(parentIssued[phase].request_exact_text===parent,"actual issued parent equals rebuilt complete "+phase);
+ eq(currentExact[phase],childRequest,"projection equals rebuilt "+phase+" fields");
+ ck(p.parent_exact_text===parent&&p.candidate_exact_text===child,"both complete "+phase+" request texts retained");
+ eq(id(parent),p.parent,phase+" parent request identity");eq(id(child),p.candidate,phase+" new request identity");
+ eq(Object.keys(parentRequest).sort(),Object.keys(childRequest).sort(),phase+" exact field set preserved");
+ const changed=Object.keys(parentRequest).filter(k=>!equal(parentRequest[k],childRequest[k])).sort();
+ eq(changed,phase==="PREP"?["args","idempotency_key","stdin"]:["args","cwd","idempotency_key"],phase+" only precise changed fields");
+ eq(p.changed_fields.slice().sort(),changed,phase+" complete declared changed fields");
+ let state=JSON.parse(parent);for(const e of p.edits){eq(state[e.field],e.old,phase+" complete old field "+e.field);state[e.field]=e.new;}ck(I.canonical(state)===child,phase+" whole request forward");
+ for(const e of [...p.edits].reverse()){eq(state[e.field],e.new,phase+" complete new field "+e.field);state[e.field]=e.old;}ck(I.canonical(state)===parent,phase+" whole request reverse");
+ for(const k of Object.keys(childRequest).filter(k=>!changed.includes(k)))eq(parentRequest[k],childRequest[k],phase+" unchanged original request field "+k);
+ ck(childRequest.memory_max_bytes===1073741824&&childRequest.nice===10&&childRequest.timeout_seconds===(phase==="PREP"?300:1200),"exact "+phase+" original resources");
+ ck(!Object.prototype.hasOwnProperty.call(childRequest,"cpu_quota_percent")&&!Object.prototype.hasOwnProperty.call(childRequest,"cpu_quota"),phase+" CPU remains omitted");
+ ck(Object.prototype.hasOwnProperty.call(childRequest,"stdin")===(phase==="PREP"),phase+" original stdin presence");
+ eq(childRequest.env,{LC_ALL:"C.UTF-8",TZ:"UTC"},phase+" exact explicit environment");
+ ck(childRequest.executable==="/usr/bin/python3"&&childRequest.host==="desktop"&&equal(childRequest.args.slice(0,3),["-I","-S","-B"]),phase+" original isolated executable/flags");
+}
+const privateSelection=JSON.parse(A.selection_raw),inputs=JSON.parse(A.predicted_inputs_raw),payload=JSON.parse(A.stdin_raw);
+eq(id(A.selection_raw),S.selection_identity,"bound selection complete bytes");eq(id(A.predicted_inputs_raw),S.input_manifest_identity,"predicted inputs complete bytes");
+eq(privateSelection.explicit_source_correctness_profile,S.explicit_source_correctness_profile,"explicit correctness profile selection/spec");
+eq(privateSelection.original_performance_contract,S.original_performance_contract,"unchanged blocked performance selection/spec");
+ck(I.utf8(A.stdin_raw).length<=1048576&&payload.files.length===3,"original1MiB inline input limit");
+eq(payload.files.map(x=>x.name),["prepare.py","selection.json","source-audit.py"],"three exact inline review files only");
+ck(!payload.files.some(x=>x.name==="source-bundle.json"),"full source bundle remains external");
+for(const row of payload.files)eq(id(row.content),Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,row[k]])),"inline exact bytes "+row.name);
+ck(A.external_bundle_raw===T.bundle&&A.external_parts.length===2,"complete external bundle exact");
+for(let j=0;j<2;j++){const part=A.external_parts[j];ck(part.text===T["part"+j],"actual immutable Git slice "+j);eq(id(part.text,384),S.external_bundle.parts[j].identity,"planned private physical slice identity "+j);ck(S.external_bundle.parts[j].offset===(j===0?0:900000),"fixed original slice offset "+j);}
+ck(T.part0+T.part1===T.bundle,"two original slices complete byte join");
+function inertJsonAssignment(text,name){const prefix=name+" = json.loads(r'''",at=text.indexOf(prefix);ck(at>=0&&text.indexOf(prefix,at+1)===-1,"one inert JSON literal "+name);const begin=at+prefix.length,end=text.indexOf("''')",begin);ck(end>begin,"complete inert JSON literal "+name);return JSON.parse(text.slice(begin,end));}
+const bootNames=V.assignment(T.bootstrap,"INLINE_NAMES",{},0),bootExpected=inertJsonAssignment(T.bootstrap,"EXPECTED"),bootParts=inertJsonAssignment(T.bootstrap,"EXTERNAL_BUNDLE_PARTS");
+eq(bootNames,["prepare.py","selection.json","source-audit.py"],"bootstrap exact inline names");
+eq(bootParts,S.external_bundle.parts.map(p=>({name:p.name,identity:p.identity})),"bootstrap exact two slice consumers");
+for(const[n,role]of [["prepare.py","preparer"],["source-audit.py","auditor"],["source-bundle.json","bundle"]])eq(bootExpected[n],id(T[role]),"bootstrap frozen identity "+n);
+eq(bootExpected["selection.json"],id(A.selection_raw),"bootstrap frozen bound selection");
+eq(V.assignment(T.preparer,"SELECTION_SHA256",{},0),id(A.selection_raw).sha256,"PREP exact selection hash consumer");
+eq(V.assignment(T.preparer,"BUNDLE_SHA256",{},0),id(T.bundle).sha256,"PREP full external bundle hash consumer");
+eq(V.assignment(T.preparer,"AUDITOR_SHA256",{},0),id(T.auditor).sha256,"PREP exact future auditor hash consumer");
+ck(JSON.parse(A.source_request_raw).args.includes(inputs.root.replace(/\/HeptaKernel$/,"")+"/preparation-r1/inputs.json"),"future SOURCE exact prepared inputs path");
+
+const fileMap={},selected=new Map(Q.files.map(r=>[r.path,r])),manifestRows=manifest.files;
+eq(Object.keys(bundle).sort(),["files","profile","schema","source_count","state"],"actual bundle fields only");
+ck(bundle.source_count===78&&bundle.files.length===78&&manifest.count===78&&manifest.source_bytes===1554768,"core78 exact frozen sizes");
+ck(bundle.state==="UNEXECUTED_CORRECTNESS_PROFILE_ORIGINAL_PERFORMANCE_BLOCKED"&&bundle.profile==="onto-source-correctness-v1"&&manifest.state===bundle.state,"new tuple has no inherited execution");
+let bytes=0;for(let j=0;j<bundle.files.length;j++){const r=bundle.files[j],m=manifestRows[j],s=selected.get(r.path);
+ eq(Object.keys(r).sort(),["bytes","git_blob","mode","path","role","sha256","text"],"exact seven-field core source "+j);
+ ck(r.mode===420&&!r.path.startsWith("/")&&!r.path.split("/").includes("..")&&!Object.prototype.hasOwnProperty.call(fileMap,r.path),"relative unique source path "+j);
+ const pin=id(r.text);eq(pin,Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,r[k]])),"whole source identity "+j);
+ ck(m.path===r.path&&m.role===r.role&&s.origin==="immutable_git_bundle","ordered manifest and immutable origin "+j);
+ for(const k of ["bytes","sha256","git_blob","mode"])ck(pin[k]===m[k]&&pin[k]===s[k],"source/manifest/selection four-field binding "+j+" "+k);
+ eq(inputs.files[r.path],pin,"predicted input source identity "+j);fileMap[r.path]=r.text;bytes+=r.bytes;
+}
+ck(bytes===1554768&&Object.keys(fileMap).length===78&&Object.keys(inputs.files).length===78,"entire source byte closure");
+const paths=Q.paths,fix=paths.fixture+"/",source=fileMap[paths.hia],vm=fileMap[paths.vm],control=fileMap[paths.controls],abi=JSON.parse(fileMap[paths.abi]),lock=JSON.parse(fileMap[paths.linux_lock]),plan=JSON.parse(fileMap[fix+"control-plan.json"]),cost=JSON.parse(fileMap[fix+"static-cost.json"]),budget=JSON.parse(fileMap[fix+"source-correctness-budget.json"]);
+const pyPaths=Object.keys(fileMap).filter(x=>x.endsWith(".py")),modules=Object.fromEntries(pyPaths.map(p=>[p.split("/").at(-1).slice(0,-3),p])),edges={},external=new Set();
+eq(pyPaths.length,4,"four exact Python module bodies");
+eq(Object.keys(modules).sort(),Q.expected_project_modules.slice().sort(),"four declared isolated module names");
+for(const path of pyPaths){const names=[];for(const line of fileMap[path].split("\n")){let m=/^\s*import ([A-Za-z_0-9.]+)(?: as [A-Za-z_0-9]+)?$/.exec(line);if(m)names.push(m[1]);m=/^\s*from ([A-Za-z_0-9.]+) import /.exec(line);if(m)names.push(m[1]);}
+ edges[path]=[];for(const name of names){if(modules[name])edges[path].push(modules[name]);else{ck(["copy","hashlib","json","pathlib","unittest","re"].includes(name),"declared standard-library import "+path+":"+name);external.add(name);}}edges[path]=[...new Set(edges[path])].sort();}
+const closure=new Set(),queue=[paths.controls];while(queue.length){const x=queue.pop();if(!closure.has(x)){closure.add(x);queue.push(...edges[x]);}}
+eq([...closure].sort(),pyPaths.sort(),"complete inert import closure from actual controls");
+const controlClass=V.unit(control,"OntoControls",0,"class"),methods=[...controlClass.matchAll(/^    def (test_[A-Za-z_0-9]+)\(/gm)].map(m=>m[1]);
+eq(methods,Q.test_methods,"actual twenty methods exact order");ck(methods.length===20,"one complete twenty-method suite");
+for(const n of ["OBSERVATIONS","GOLDEN_OBSERVATIONS","PROPERTY_OBSERVATIONS","MUTANT_OBSERVATIONS","PARSER_REFUSALS","REFUSAL_OBSERVATIONS"])eq(V.assignment(control,n,{},0),[],"original empty stream "+n);
+ck(abi.schema==="heptakernel.native-linux-bitmap-onto-v1-abi.v1"&&lock.schema==="heptakernel.native-linux-bitmap-onto-v1-linux-source-lock.v1","exact ABI/flat lock schemas consumed");
+eq(abi.source_identity,id(source),"complete ABI HIA identity");
+ck(abi.export_count===2&&abi.import_count===0&&abi.imports.length===0&&abi.expected_metadata_bytes===672,"exact two exports/no imports/672 expected metadata");
+eq(abi.exports.map(r=>r.name),Q.export_order,"ABI public export order");
+for(let j=0;j<2;j++){const e=abi.exports[j];eq(e.parameter_codes,[7,1,1,1,1],"six-word mutable arena layout "+j);ck(e.scalar_register_words===6&&e.effect_mask===14&&e.output_argument_index===0&&e.unsigned_int_bits===32&&e.unsigned_long_bits===(j===0?32:64),"full Onto public ABI "+j);eq(e.effects,["read","write","trap"],"ordered effects "+j);}
+ck(abi.input_domain.arena_bytes_max===16384&&abi.input_domain.bitmap_prefix_bytes_max===4096&&abi.input_domain.nonalias_logical_bits_max===32768&&abi.input_domain.roots===1,"original complete arena/domain unchanged");
+eq(abi.source_correctness_profile,Q.explicit_source_correctness_profile,"ABI/source explicit correctness profile");eq(abi.original_performance_contract,Q.original_performance_contract,"ABI original performance stays blocked");
+eq(abi.source_interpreter_bounds,{active_frames:4,actual_max_instructions_per_block:43,actual_max_physical_parameters:12,actual_max_typed_parameters:11,blocks_per_function:40,instructions_per_block:64,max_source_bytes:65536,max_source_lines:1024,physical_parameters_per_block:16,physical_parameters_per_helper:16,public_physical_words:6,typed_parameters_per_block:16},"all declared component shape limits");
+const shapeResult=eval("("+fileMap[fix+"static-structure-checker.js.txt"]+")")(source,I);
+ck(shapeResult.all_checks_passed&&shapeResult.errors.length===0,"existing frozen pure-text SSA/edge/type checker");
+eq(shapeResult.shape,{functions:7,blocks:36,instructions:210,max_typed_parameters:11,max_physical_parameters:12,max_active_frames:4},"actual independently parsed source shape");
+const funcs={};let fn=null,bl=null;
+for(const line of source.trimEnd().split("\n").slice(2)){let m;if((m=/^fn (\w+)\(([^)]*)\) -> \(u64\) effects\(([^)]*)\) entry\((\w+)\)$/.exec(line))){fn={name:m[1],signature:m[2].split(",").map(x=>x.split(":")[1]),effects:m[3].split(","),blocks:[],defs:new Set(),calls:[]};funcs[fn.name]=fn;bl=null;}
+ else if((m=/^block (\w+)\(([^)]*)\)$/.exec(line))){bl={name:m[1],lines:[],params:m[2]?m[2].split(",").map(x=>x.split(":")):[]};fn.blocks.push(bl);for(const[n]of bl.params){ck(!fn.defs.has(n),"function-wide block SSA "+fn.name+":"+n);fn.defs.add(n);}}
+ else if(line==="end"){fn=null;bl=null;}
+ else if(line.startsWith("  ")){bl.lines.push(line.slice(2));m=/^  (\w+):(?:u64|usize|u8|bool) = /.exec(line);if(m){ck(!fn.defs.has(m[1]),"function-wide assigned SSA "+fn.name+":"+m[1]);fn.defs.add(m[1]);}m=/ = call\([^)]*\) (\{.*\})$/.exec(line);if(m)fn.calls.push(JSON.parse(m[1]).function);}
+ else throw Error("unexpected fixed source line");
+}
+eq(Object.keys(funcs).sort(),Object.keys(Q.function_contracts).sort(),"seven actual public/private definitions");
+for(const[name,f]of Object.entries(funcs)){const actual={blocks:f.blocks.length,effects:f.effects,instructions:f.blocks.reduce((n,b)=>n+b.lines.length,0),signature:f.signature};eq(actual,Q.function_contracts[name],"whole function contract "+name);eq([...new Set(f.calls)].sort(),Q.canonical_call_graph[name],"actual complete call graph "+name);}
+const depth=(name,seen=[])=>{if(seen.includes(name))throw Error("recursive static call graph");return 1+Math.max(0,...funcs[name].calls.map(x=>depth(x,[...seen,name])));};
+for(const name of Object.keys(funcs))ck(depth(name)===Q.canonical_call_depths[name],"actual bounded call depth "+name);
+
+const exports=V.assignment(vm,"EXPORTS",{},0);
+eq(exports,Q.export_order,"VM exact export tuple");
+const signatures=V.assignment(vm,"SIGNATURES",{EXPORTS:exports},0);
+for(const[name,c]of Object.entries(Q.function_contracts))eq(signatures[name],[c.signature,c.effects],"VM inert exact signature "+name);
+eq(V.assignment(vm,"COUNTERS",{},0),{parses:0,calls:0,returns:0,instructions:0,blocks:0,internal_calls:0,loads:0,stores:0},"all eight counters initially zero");
+eq(V.assignment(vm,"PERFORMANCE_PROFILE",{},0),"original-performance","actual default profile name");
+eq(V.assignment(vm,"CORRECTNESS_PROFILE",{},0),"onto-source-correctness-v1","actual explicit profile name");
+eq(V.assignment(vm,"VALIDATION_PROFILES",{PERFORMANCE_PROFILE:"original-performance",CORRECTNESS_PROFILE:"onto-source-correctness-v1"},0),{"original-performance":[65536,8192],"onto-source-correctness-v1":[524288,65536]},"literal profiles do not change defaults");
+eq(V.assignment(vm,"SOURCE_BOUNDS",{},0),{bytes:65536,lines:1024,blocks_per_function:40,instructions_per_block:64,typed_parameters:16,physical_parameters:16,active_frames:4},"actual component parser limits");
+ck(/^INSTRUCTION_FUEL = \{name: 65536 for name in EXPORTS\}$/m.test(vm)&&/^BLOCK_FUEL = \{name: 8192 for name in EXPORTS\}$/m.test(vm),"actual unchanged original fuel dictionaries");
+ck(V.unit(vm,"run").split("\n").slice(0,5).join("\n").includes("profile=PERFORMANCE_PROFILE"),"omitted VM profile retains original performance");
+ck(V.unit(control,"observe").split("\n").slice(0,5).join("\n").includes("profile=vm.CORRECTNESS_PROFILE"),"normal controls explicitly select correctness profile");
+for(const contract of Q.whole_inverse_contracts)inverse(JSON.parse(fileMap[fix+contract.path]),fileMap[fix+contract.parent],fileMap[contract.candidate],"core "+contract.path,contract.child_key,contract.edits);
+for(const[name,text,parent]of [["VM",vm,fileMap[fix+"parent-fold-typed-vm.py.txt"]],["controls",control,fileMap[fix+"parent-fold-controls.py.txt"]]]){
+ const names=name==="VM"?["require","annotation","parameters","arguments","checked_value"]:["require","exact_equal","hex_bytes","identity","apply_function_edit"];
+ for(const helper of names)ck(V.unit(text,helper)===V.unit(parent,helper),"entire qualified core "+name+" helper "+helper);
+}
+ck(lock.repository==="gregkh/linux"&&lock.commit==="7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"&&lock.files.length===39&&lock.definitions.length===34,"complete pinned Linux39/34 closure");
+eq(lock.selected_functions,["bitmap_fold","bitmap_zero","find_next_bit","_find_next_bit","set_bit","arch_set_bit","bitmap_onto","test_bit","_test_bit","arch_test_bit","variable_test_bit","constant_test_bit","generic_test_bit","const_test_bit"],"actual inherited and new selected Linux definitions");
+const linux={};for(const r of lock.files){eq(Object.keys(r).sort(),["bytes","git_blob","local_path","mode","sha256","upstream_path"],"six-field Linux original "+r.upstream_path);ck(r.local_path==="tests/linux_reference/bitmap_onto_locked/"+r.upstream_path,"exact pinned path "+r.upstream_path);eq(id(fileMap[r.local_path]),Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,r[k]])),"complete Linux original bytes "+r.upstream_path);linux[r.upstream_path]=fileMap[r.local_path];}
+for(let j=0;j<lock.definitions.length;j++){const r=lock.definitions[j],exact=linux[r.upstream_path].split("\n").slice(r.start_line-1,r.end_line).join("\n");ck(exact===r.text,"verbatim complete Linux definition "+j);eq(id(exact),Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,r[k]])),"complete Linux definition identity "+j);}
+const literals=JSON.parse(fileMap[fix+"literal-goldens.json"]),live=eval("("+T.independent_math+")"),literalSeen=new Set(),literalCounts=Object.fromEntries(exports.map(e=>[e,0]));
+ck(literals.rows.length===128&&literals.profile_observations===128&&literals.tuple_count===64,"complete128 literal observations/64 tuples");
+for(const row of literals.rows){eq(Object.keys(row).sort(),["arena_hex","dst","entry","expected","label","orig","raw_nbits","relative","word_bits"],"complete literal schema "+row.entry+":"+row.label);const key=row.entry+":"+row.label;ck(!literalSeen.has(key)&&exports.includes(row.entry)&&row.word_bits===(row.entry===exports[0]?32:64),"literal unique exact profile "+key);literalSeen.add(key);literalCounts[row.entry]++;for(const k of ["dst","orig","relative","raw_nbits"])ck(typeof row[k]==="string"&&/^(0|[1-9][0-9]*)$/.test(row[k])&&BigInt(row[k])<(1n<<64n),"literal complete u64 "+key+":"+k);eq(live(row),row.expected,"independent live-bit entire arena/return/path "+key);}
+eq(Object.values(literalCounts),[64,64],"balanced complete literals");
+const transitions=[];for(let offset=0;offset<8;offset++)for(let k=0;k<9;k++){const cross=k>0&&offset+k>8;transitions.push({offset,k,cross,next_offset:(offset+k)%8,instructions:k===0?10:(k===8?41:88)+7*Number(cross),blocks:k===0?2:9+Number(cross),loads:k===0?1:2+Number(cross)});}
+eq(transitions,cost.byte_transitions,"all72 independent live-byte residue costs");
+ck(cost.state==="BLOCKED_NO_EXECUTION"&&cost.dispatcher_admission===false,"original static cost retains blocked history");
+eq(cost.limits,{instructions:65536,blocks:8192,physical_parameters:16,typed_parameters:16},"original immutable performance budget");
+const maxima={};let dpChecks=0;for(const metric of ["instructions","blocks","loads"]){let state=[0,...Array(7).fill(-Infinity)],last=0;for(let L=1;L<=4096;L++){const next=Array(8).fill(-Infinity);for(const tr of transitions)next[tr.next_offset]=Math.max(next[tr.next_offset],state[tr.offset]+tr[metric]);state=next;last=Math.max(...state);const bound=metric==="instructions"?88*L+7*Math.floor(6*L/7):metric==="blocks"?10*L-1:3*L-1;if(last!==bound)throw Error("cost recurrence mismatch "+metric+" "+L);dpChecks++;}maxima[metric]=last+(cost.fixed[metric]||0);ck(true,"all4096 exact residue lengths "+metric,{lengths:4096});}
+maxima.stores=8192;eq(maxima,cost.maxima,"independent full-domain separate maxima");ck(dpChecks===12288&&cost.path_bound_lengths_checked===12288,"exact recurrence coverage");
+const witnessRows=[];for(const metric of ["instructions","blocks","loads"]){const schedule=Uint8Array.from({length:4096},(_,j)=>metric==="instructions"?(j>0&&j%7===0?63:127):(j===0?1:255));let offset=0,ordinal=0,crosses=0,measured={instructions:85,blocks:17,loads:0,stores:8192};for(const byte of schedule){let k=0,x=byte;while(x){k+=x&1;x>>=1;}const tr=transitions[9*offset+k];for(const key of ["instructions","blocks","loads"])measured[key]+=tr[key];offset=tr.next_offset;ordinal+=k;crosses+=Number(tr.cross);}
+ const w=cost.attaining_metric_witnesses[metric];for(const[key,n]of Object.entries(measured))ck(w[key]===n,"attaining witness actual "+metric+" "+key);eq(w.relative_bytes_identity,id(schedule),"complete4096 witness data "+metric);ck(w.ordinal===ordinal&&w.crosses===crosses&&measured[metric]===maxima[metric]&&w.bits===32768&&w.arena_bytes===12288&&w.destination===8192&&w.original===0&&w.relative===4096,"separate attaining witness shape "+metric);eq(w.word_profiles,[32,64],"both width profiles "+metric);witnessRows.push({metric,...measured,ordinal,crosses});}
+eq(cost.source,id(source),"cost exact unchanged HIA");eq(cost.shape,shapeResult.shape,"cost actual static source shape");eq(budget.subject,id(source),"budget exact unchanged HIA");eq(budget.source_cost,id(fileMap[fix+"static-cost.json"]),"budget exact whole cost object");eq(budget.static_bounds,maxima,"explicit correctness proven bound");eq(budget.source_shape,shapeResult.shape,"budget actual whole shape");
+eq(budget.explicit_correctness_profile,{active_frames:4,blocks:65536,instructions:524288,name:"onto-source-correctness-v1"},"explicit bounded correctness only");eq(budget.unchanged_performance_limits,{instructions:65536,blocks:8192,state:"BLOCKED"},"default contract remains blocked");ck(maxima.instructions<=524288&&maxima.blocks<=65536&&maxima.instructions>65536&&maxima.blocks>8192,"both separate maxima meet correctness and fail original contract");
+eq(plan.streams,{corpus:3984,goldens:1024,properties:118,mutants:60,parser_refusals:33,refusals:196},"all six actual frozen stream plans");eq(plan.nonreturn_kinds,{"original-performance-remains-blocked":2,"instruction-fuel":2,"block-fuel":2,"checked-shift":4,"checked-fill":6},"exact planned16 exception families");
+eq(plan.precall_refusal_kinds,{"argument-domain":72,"observer":70,"root-domain":12,"validation-profile":26},"all180 planned pre-call refusal cases");
+ck(plan.methods===20&&plan.modules===4&&plan.parses===87&&plan.calls===5202&&plan.returns===5186&&plan.controlled_nonreturns===16,"source plan exact test/counter totals");
+eq(plan.mutant_partition,{primitive_conformance_normal_return:28,semantic_normal_return_wrong_value:32},"returned variant meanings remain distinct");
+ck(plan.returns===3984+1024+118+60&&plan.calls===plan.returns+16&&196===180+16,"exact total return/nonreturn arithmetic");
+eq(plan.profile,Q.explicit_source_correctness_profile,"plan explicit profile");eq(plan.original_performance,Q.original_performance_contract,"plan blocked original performance");
+
+function editFunction(name,old,replacement){const start=source.indexOf("fn "+name+"("),stop=source.indexOf("\nend",start)+4,body=source.slice(start,stop);ck(start>=0&&stop>start&&once(body,old)===1,"one complete inert variant edit "+name);return source.slice(0,start)+body.replace(old,replacement)+source.slice(stop);}
+const semanticPlan=JSON.parse(fileMap[fix+"semantic-mutants.json"]),semanticSources=new Map(),semanticOrder=[];
+ck(semanticPlan.count===32&&semanticPlan.rows.length===32,"complete32 semantic witness rows");
+for(const item of semanticPlan.rows){const changed=editFunction(item.function,item.old,item.new),pin=id(changed);eq(pin,item.mutated_source_identity,"complete semantic source "+item.id);ck(pin.git_blob!==id(source).git_blob,"semantic source differs "+item.id);if(semanticSources.has(pin.git_blob))ck(semanticSources.get(pin.git_blob)===changed,"duplicate source witness preserves identical text "+item.id);semanticSources.set(pin.git_blob,changed);semanticOrder.push([item.entry,item.id,pin.git_blob]);}
+ck(semanticSources.size===17,"17 distinct semantic source variants with all32 witnesses retained");
+const method15=V.unit(control,"test_15_primitive_width_fill_and_ordered_observer",4),operations=V.assignment(method15,"operations"),fills=V.assignment(method15,"fills"),primitiveSources=new Map(),primitiveOrder=[],primitiveFacts=[];
+ck(operations.length===12&&fills.length===5,"complete inert original primitive lists");
+let start=source.indexOf("block generic(",source.indexOf("fn onto_deposit_byte(")),stop=source.indexOf("\nend",start),header=source.slice(start,source.indexOf("\n",start)+1),old=source.slice(start,stop);
+for(const[label,lines,wanted]of operations){const replacement=header+lines.map(l=>"  "+l).join("\n")+'\n  result:u64 = int.cast(v) {"mode":"wrap"}\n  ret(result)',changed=editFunction("onto_deposit_byte",old,replacement),pin=id(changed);
+ ck(!primitiveSources.has(pin.git_blob)&&!semanticSources.has(pin.git_blob)&&pin.git_blob!==id(source).git_blob,"distinct original primitive "+label);primitiveSources.set(pin.git_blob,changed);for(const entry of exports)primitiveOrder.push([entry,label,pin.git_blob]);primitiveFacts.push({label,expected_byte:wanted,source:pin});
+}
+start=source.indexOf("block start(",source.indexOf("fn onto_zero_bytes("));stop=source.indexOf("\nend",start);header=source.slice(start,source.indexOf("\n",start)+1);old=source.slice(start,stop);
+for(const[label,lines,error]of fills){const replacement=header+lines.map(l=>"  "+l).join("\n")+'\n  result:u64 = const() {"value":0}\n  ret(result)',changed=editFunction("onto_zero_bytes",old,replacement),pin=id(changed);
+ if(error===null){ck(!primitiveSources.has(pin.git_blob),"distinct successful fill source "+label);primitiveSources.set(pin.git_blob,changed);for(const entry of exports)primitiveOrder.push([entry,label,pin.git_blob]);}
+ else ck(error==="complete checked fill range","actual complete checked-fill error contract "+label);
+}
+ck(primitiveSources.size===14&&primitiveOrder.length===28&&semanticOrder.length===32&&1+primitiveSources.size+semanticSources.size===32,"all returned source variants and original ordered witnesses");
+eq(operations.map(x=>x[2]),[255,4,33,2,1,255,165,1,165,165,165,127],"original twelve primitive literal facts");
+const computedPrimitive=[Number((0n-1n)&255n),Number((250n+10n)&255n),Number((17n*17n)&255n),Number((129n<<1n)&255n),Number(128n>>7n),Number(165n^90n),Number(9223372036854775973n&255n),Number(9223372036854775808n>>63n),165,Number(9223372036854775809n===9223372036854775809n?165n:0n),Number(18446744073709551615n===18446744073709551615n?165n:0n),Number(255n%128n)];
+eq(computedPrimitive,operations.map(x=>x[2]),"independent integer primitive values without source execution");
+const parserPlan=JSON.parse(fileMap[fix+"parser-refusals.json"]);ck(parserPlan.count===33&&parserPlan.rows.length===33,"complete33 parser-source transforms");
+for(const r of parserPlan.rows){let changed;if(r.kind==="empty")changed="";else if(r.kind==="strip-final-LF")changed=source.slice(0,-1);else if(r.kind==="oversized-source")changed=source+" ".repeat(65536)+"\n";else if(r.kind==="too-many-lines")changed=source+"\n".repeat(1025);else if(r.kind==="missing-final-end")changed=source.slice(0,-4);else{ck(r.kind==="spans","exact original parser transform kind "+r.id);changed=source;for(const e of r.edits){ck(Number.isInteger(e.position)&&e.position>=0&&changed.slice(e.position,e.position+e.old.length)===e.old,"whole parser before-span "+r.id);changed=changed.slice(0,e.position)+e.new+changed.slice(e.position+e.old.length);}}
+ eq(id(changed),r.mutated_source_identity,"complete original parser candidate bytes "+r.id);
+}
+
+const prepMain=V.unit(T.preparer,"main"),auditMain=V.unit(T.auditor,"main"),inspectLists=V.unit(T.auditor,"inspect_lists"),inspectOne=V.unit(T.auditor,"inspect_observation"),inspectRefusals=V.unit(T.auditor,"inspect_refusals");
+for(const [label,owner,needle]of [
+ ["PREP exact fixed basename",T.preparer,'base.name == "linux-bitmap-onto-v1-source-r1"'],
+ ["PREP exact original ret syntax",T.preparer,'re.fullmatch(r"ret\\((" + name + r")\\)", line)'],
+ ["PREP no project import guarantee",prepMain,'"project_imports": 0'],
+ ["PREP no execution qualification",prepMain,'"source_tests": 0'],
+ ["PREP count correct independent cost",prepMain,'"static_cost_replay": cost_replay'],
+ ["PREP full original before/after",prepMain,'staged_after == staged_before == expected'],
+ ["SOURCE fresh output",auditMain,'not output.exists()'],
+ ["SOURCE actual testcase class",auditMain,'getattr(module, "OntoControls")'],
+ ["SOURCE both original and returned variant profiles",inspectLists,'"original-performance": (65536, 8192), "onto-source-correctness-v1": (524288, 65536)'],
+ ["SOURCE exact returned variant partition",inspectLists,'{"canonical": 5126, "semantic-mutant": 32, "primitive-conformance": 28}'],
+ ["SOURCE exact primitive-before-semantic order",inspectLists,'["primitive-conformance"] * 28 + ["semantic-mutant"] * 32'],
+ ["SOURCE actual exception delta aggregate",inspectLists,'sum(row["counter_delta"][key] for row in exceptional)'],
+ ["SOURCE original counters exact addition",inspectLists,'counters[key] == totals[key] + exceptional_totals[key]'],
+ ["SOURCE complete observation validation",inspectOne,'set(validation) == {"profile", "instruction_fuel", "block_fuel"}'],
+ ["SOURCE explicit correctness",inspectOne,'validation["profile"] == "onto-source-correctness-v1"'],
+ ["SOURCE exception no failed context invention",inspectRefusals,'no fabricated failed context or event trace'],
+ ["SOURCE all originals retained on failure",auditMain,'"failure_details"'],
+ ["SOURCE actual inner suite report",auditMain,'inner_identity = write_json(suite_output / "report.json", inner_report)'],
+ ["SOURCE actual original source identity",auditMain,'before == after == expected'],
+ ["SOURCE no second failed trace",auditMain,'"failed_contexts_reconstructed": 0'],
+ ["bootstrap exact basename",T.bootstrap,'BASE.name == "linux-bitmap-onto-v1-source-r1"'],
+ ["bootstrap full slice hash",T.bootstrap,'before_identity == part["identity"]'],
+ ["bootstrap before/after version",T.bootstrap,'external_unchanged'],
+ ["bootstrap fresh root",T.bootstrap,'not BASE.exists()'],
+ ["bootstrap original1MiB bound",T.bootstrap,'sys.stdin.buffer.read((1 << 20) + 1)']
+])ck(owner.includes(needle),label);
+ck((auditMain.match(/\.run\(suite\)/g)||[]).length===1,"only one unchanged suite run");
+ck((auditMain.match(/importlib\.import_module\(MODULE\)/g)||[]).length===1,"only one original controls import");
+ck((auditMain.match(/inspect_lists\(module,/g)||[]).length===1,"one original result audit without rerun");
+ck(!/\b(?:module\.main|vm\.run|vm\.parse|reference\.\w+)\s*\(/.test(inspectLists+inspectOne+inspectRefusals),"auditor never calls subject/model/parser on collected rows");
+ck(!/\b(?:module\.main|vm\.run|vm\.parse|reference\.\w+)\s*\(/.test(prepMain),"PREP never calls project subject/model/parser");
+eq(V.unit(T.preparer,"onto_mathematics"),V.unit(T.auditor,"onto_mathematics"),"same reviewed standalone live-bit function in both inert consumers");
+for(const field of ["source_correctness_profile","original_performance_contract","actual_validation_profiles","returned_source_variant_counts","primitive_conformance_returns","distinct_returned_source_variants","controlled_nonreturns","exceptional_counter_totals","failed_contexts_reconstructed"])ck(T.auditor.includes('"'+field+'"'),"actual emitted SOURCE field "+field);
+function rejected(label,call,pattern){let error=null;try{call();}catch(e){error=String(e.message||e);}ck(error!==null&&(!pattern||pattern.test(error)),"targeted negative "+label);negatives.push({label,rejected:true,guard:pattern?pattern.source:"inert validation"});}
+for(const key of Object.keys(bindings))rejected("changed private "+key,()=>assemble(S,texts,{...bindings,[key]:bindings[key]+"x"},I),/exact private binding/);
+rejected("missing manifest static input",()=>{const t={...texts};delete t["source-manifest.json"];assemble(S,t,bindings,I);},/all six complete/);
+rejected("changed complete immutable preparer",()=>assemble(S,{...texts,"prepare.py":texts["prepare.py"]+"\n"},bindings,I),/complete original immutable text/);
+rejected("wrong PREP duration",()=>{const x=JSON.parse(T.spec);x.phases.PREP.timeout_seconds=301;assemble(x,texts,bindings,I);},/resource/);
+rejected("SOURCE explicit stdin injected",()=>{const x=JSON.parse(T.spec);x.phases.SOURCE.stdin="";assemble(x,texts,bindings,I);},/resource/);
+rejected("SOURCE CPU injected",()=>{const x=JSON.parse(T.spec);x.phases.SOURCE.cpu_quota=100;assemble(x,texts,bindings,I);},/resource/);
+rejected("unsafe integer literal",()=>V.parseAt("18446744073709551615"),/non-safe number/);
+rejected("unbound literal call",()=>V.parseAt("__import__('os')"),/unbound literal name/);
+rejected("duplicate literal dictionary key",()=>V.parseAt("{'x': 1, 'x': 2}"),/duplicate dictionary key/);
+rejected("truncated whole helper",()=>V.unit("def different():\n    pass\n","require"),/one complete unit/);
+return {
+ schema:"heptakernel.bitmap-onto-source-outer-static-review.v1",
+ state:"STATIC_PASS_PREP_AND_SOURCE_UNEXECUTED",
+ scope:"Whole immutable source/consumer/request analysis in JavaScript only. No Python program, project parser, HIA interpreter, compiler, native, guest, process, staging or main operation.",
+ all_checks_passed:true,checks:checks.length,check_records:checks,
+ targeted_negatives:negatives.length,negative_results:negatives,
+ inputs:Object.fromEntries(required.map(r=>[r,id(T[r])])),
+ original_qualified_parent:{source_root_review:id(T.parent_source_root_review),PREP_issued:id(T.parent_prep_issued),SOURCE_issued:id(T.parent_source_issued),qualified_for_new_source:false},
+ whole_inverse_counts:{preparer:4,auditor:5,bootstrap:5,assembler:10,selection:1,spec:1,core:[4,3,1,1,1]},
+ complete_preserved_helpers:wholeHelpers,whole_Audit:id(V.unit(T.auditor,"Audit",0,"class")),
+ computed_requests:A.computed,request_changed_fields:{PREP:["args","idempotency_key","stdin"],SOURCE:["args","cwd","idempotency_key"]},
+ actual_source_tuple:{files:78,bytes,manifest:id(T.manifest),bundle:id(T.bundle),module_closure:[...closure].sort(),imports:edges,external:[...external].sort()},
+ static_shape:shapeResult,independent_cost:{transitions:72,exact_length_metric_checks:dpChecks,maxima,separate_attaining_witnesses:witnessRows},
+ literal_full_arena_rows:128,original_semantic_witnesses:32,distinct_semantic_sources:17,original_primitive_witnesses:28,distinct_primitive_sources:14,distinct_returned_sources:32,
+ ordered_semantic_sources:semanticOrder,ordered_primitive_sources:primitiveOrder,primitive_integer_facts:primitiveFacts,
+ planned_calls:5202,planned_returns:5186,planned_parses:87,planned_nonreturns:16,
+ source_correctness_profile:Q.explicit_source_correctness_profile,original_performance_contract:Q.original_performance_contract,
+ actual_PREP:null,actual_SOURCE:null,stage:false,producer_starts:0,main_writes:0
+};
+})
