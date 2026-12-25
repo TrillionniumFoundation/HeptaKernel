@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_blk_diskstat_single_ms_value_v1,native_linux_blk_diskstat_total_ms_value_v1)
+import native_linux_div_u64_scalar_v1(u64,u32) -> (u64) effects(trap)
+fn native_linux_blk_diskstat_single_ms_value_v1(value:u64) -> (u32) effects(trap) entry(start)
+block start(value:u64)
+  unit:u64 = const() {"value":1000000}
+  q:u64 = int.div.checked(value,unit)
+  count:u32 = int.cast(q) {"mode":"wrap"}
+  ret(count)
+end
+fn native_linux_blk_diskstat_total_ms_value_v1(a:u64,b:u64,c:u64,d:u64) -> (u32) effects(trap) entry(start)
+block start(a:u64,b:u64,c:u64,d:u64)
+  ab:u64 = int.add.wrap(a,b)
+  abc:u64 = int.add.wrap(ab,c)
+  sum:u64 = int.add.wrap(abc,d)
+  unit:u32 = const() {"value":1000000}
+  q:u64 = call(sum,unit) {"function":"native_linux_div_u64_scalar_v1"}
+  count:u32 = int.cast(q) {"mode":"wrap"}
+  ret(count)
+end
