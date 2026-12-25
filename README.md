@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 221 — Retire the duplicate Pos native execution plan
+
+Retires the unexecuted private Pos BUILD/HOST/SAVED plan after reproducing 829 shared29 equivalence checks and 114 complete original Git request/response serializations. The separately published shared route records 5,316 cases across eight offsets: 42,528 native calls, 21,264 per export, and 42,528 saved observations rechecked. All 72 original Pos sources remain byte-identical; 59 enter shared BUILD and 13 remain supporting files. A fresh 163-path comparison binds these sources and shared reports to the current main tree.
+
+The private PREP remains FAILED due to its original syntax error, and its two-byte repair remains unexecuted. This change adds the reviewed retirement record and preserves all 700 source paths. It does not repeat native execution or claim new reads of the shared binary/gzip bodies or process authority artifacts; the original retention gap remains explicit.
+
+Evidence: [root result](validation/native-linux-bitmap-pos-to-ord-v1-20261223/shared29-plan-retirement/root-result.json), [root row map](validation/native-linux-bitmap-pos-to-ord-v1-20261223/shared29-plan-retirement/root-row-map.json), [root final](validation/native-linux-bitmap-pos-to-ord-v1-20261223/shared29-plan-retirement/root-final.json).
+
 ## Checkpoint 220 — Qualify HIA bitmap_bitremap source controls
 
 Qualifies the two HIA bitmap_bitremap word profiles with the actual independent SOURCE R2 run: 20 tests, zero failures/errors, 65 unchanged source inputs and five executed project modules. Root independently reproduces all 146 frozen functional checks and 24 original process checks, verifies all 17 complete files (183,490 bytes; 18 fixed-version pages), and checks all 73 original H response records. The 64 new canonical paths retain the existing toolchain lock and all 636 previously pinned source paths.
