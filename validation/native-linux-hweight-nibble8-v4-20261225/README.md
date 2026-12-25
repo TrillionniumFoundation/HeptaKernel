@@ -1,0 +1,5 @@
+# Isolated ordinary eight-bit population candidate
+
+The prior two-width nibble candidate had mixed 16-bit cost. This variant uses only the exact 8-bit body from that qualified candidate and the exact other three bodies from the preceding sum-product image. No new algorithm or removed validity check; the packed table proof for 8-bit covers all 256 values with both high-zero and high-one portions. All three original/new/preceding full four-export graphs independently pass strict stack before actual calls. Engineering bound 8-bit 7240→7000 bytes; the other three remain 7384/7432/7432.
+
+Two complete cold runs, equal report SHA-256 `189254b087fc7d8d8ba967b6193974f1caca773eecdad4d34f49f5207480b813`. Each variant per run: original 104,340 native values, complete original four C configurations, exact original corpus, 104,340 protected-thread calls plus two actual faults. Eight actual compiled arithmetic controls per run, strict first. Prior typed admission and original i386 evidence historical, not re-executed. Cost will be measured separately; no adoption or actual kernel claim.
