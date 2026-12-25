@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 204: bitmap array32 ordinary native passed
+
+PREP, BUILD, HOST and SAVED pass for four array32 FROM/TO exports with 32/64-bit bitmap-word profiles. The original HOST completes 22,272 calls at eight offsets, and SAVED rechecks all 22,272 without another subject execution. BUILD has 16,192 machine-text bytes, 1,312 ABI bytes and 11,056-byte maximum stack under the existing 65,536-byte bound.
+
+The [complete evidence](../validation/native-linux-bitmap-arr32-v1-20261223/native-r1/root-result.json) preserves 88 original file records, eight actual binary objects and 511 root checks. The two HOST streams total 105,016,544 bytes and still require full-body archival; derived row counts are distinguished from independent newline enumeration. Four supplementary BUILD receipt operations remain explicitly unknown after the prior runtime reset, while all original BUILD file bytes and eight binary creation acknowledgments are retained.
+
+Shared/default-runtime integration, the complete syscall and source-family obligations and all 17 whole-system gates remain at their existing statuses. The final publication revalidates the existing 462 source paths.
+
 ## Checkpoint 203: bitmap_cut SOURCE20 passed
 
 Added 46 frozen source, test, reference and documentation paths. The 47-file input set passes all 20 original methods with 6,418 HIA interpreter calls, 6,412 returns and six classified control nonreturns. Actual worst-path work is 64,503 instructions/5,509 blocks; shared 16-parameter bounds and 65,536/8,192 fuel budgets remain unchanged. The complete publication tree retains 462 source paths.

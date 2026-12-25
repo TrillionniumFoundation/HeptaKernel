@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 204: bitmap array32 ordinary native qualification
+
+The four HIA bitmap array32 FROM/TO exports now pass their original ordinary PREP, BUILD, HOST and SAVED stages for 32-bit and 64-bit bitmap words. BUILD binds 16,192 machine-text bytes and 1,312 ABI metadata bytes. Maximum stack use is 11,056 bytes against the unchanged 65,536-byte limit.
+
+HOST completed 22,272 calls over 2,784 cases at offsets 0–7, with 5,568 calls per export and one sealed library load. Each call checks the complete independent source and destination allocations, including guards. The validator reports 15,928,352 bytes counted once per complete allocation; the combined before/after images contain 31,856,704 bytes. SAVED rechecked every recorded call with no additional compilation, decoding, library load or subject execution.
+
+Root review verifies 411 functional checks, 100 process checks and 88 complete original file records totaling 2,604,073 bytes. Eight original binary objects, their actual Git acknowledgments, complete capture projections and explicit body reuses are retained. Two raw streams totaling 105,016,544 bytes retain unchanged metadata after SAVED; full-body archival and independent newline enumeration remain pending. Existing receipt gaps are stated in the evidence inventory.
+
+Evidence: [root result](validation/native-linux-bitmap-arr32-v1-20261223/native-r1/root-result.json), [complete row map](validation/native-linux-bitmap-arr32-v1-20261223/native-r1/root-row-map.json), and [four-phase inventory](validation/native-linux-bitmap-arr32-v1-20261223/native-r1/inventory/all-four-phases.json). All 462 source paths remain unchanged; this qualification advances the component evidence while whole Linux compatibility and shared runtime integration remain unfinished.
+
 ## Checkpoint 203: bitmap_cut source qualification
 
 The HIA `bitmap_cut` implementation passes its original 20 source-control tests for 32-bit and 64-bit numeric word profiles. One captured mutable arena represents exact, partial and disjoint overlap; the implementation preserves Linux's keep-before-memmove order, padded-tail shift and final first-word merge.

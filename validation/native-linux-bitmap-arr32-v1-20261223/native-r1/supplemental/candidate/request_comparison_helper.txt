@@ -1,0 +1,44 @@
+function compareArr32ScopeRevision(before,after,beforePreparer,afterPreparer,I){
+ const checks=[],ok=(v,name,detail)=>{if(!v)throw Error(name);checks.push({name,pass:true,...(detail===undefined?{}:{detail})});},has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const old="The current SOURCE16_QUALIFICATION is explicitly HOLD before any output creation; a later complete root-reviewed revision must bind actual SOURCE16 report, process and publication before these assertions can pass.";
+ const replacement="The current SOURCE16_QUALIFICATION is explicitly bound to the actual main200 SOURCE16 report, process and publication; that source qualification does not execute or qualify any ordinary native phase.";
+ ok(beforePreparer.split(old).length===2&&afterPreparer===beforePreparer.replace(old,replacement),"exact sole report-scope sentence edit");
+ ok(afterPreparer.includes("This PREP and all three generated machine phases remain unexecuted until their separate root releases."),"original separate-phase release sentence retained");
+ const changedRoles=[];
+ for(const role of Object.keys(before.private_raw.texts)){
+  const a=before.private_raw.texts[role],b=after.private_raw.texts[role];
+  ok(typeof a==="string"&&typeof b==="string","complete original text strings "+role);
+  if(a!==b)changedRoles.push(role);
+  if(["BUILD_request","HOST_request","SAVED_request","future_requests"].includes(role))ok(a===b,"entire future original bytes unchanged "+role,I.identity(b));
+ }
+ ok(changedRoles.join(",")==="selection,PREP_request","only selection and PREP text identities change",changedRoles);
+ const oldSelection=JSON.parse(before.private_raw.texts.selection),newSelection=JSON.parse(after.private_raw.texts.selection);
+ ok(oldSelection.driver_text===beforePreparer&&newSelection.driver_text===afterPreparer,"selection embeds exact complete preparer");
+ const expectedSelection={...oldSelection,driver_text:afterPreparer};
+ ok(I.canonical(expectedSelection)===after.private_raw.texts.selection,"selection has no other field or byte change");
+ const oldRequest=JSON.parse(before.private_raw.texts.PREP_request),newRequest=JSON.parse(after.private_raw.texts.PREP_request);
+ ok(oldRequest.args[4]===beforePreparer&&newRequest.args[4]===afterPreparer,"PREP args[4] exact complete preparer");
+ const expectedRequest={...oldRequest,args:oldRequest.args.slice(),stdin:after.private_raw.texts.selection};expectedRequest.args[4]=afterPreparer;
+ ok(I.canonical(expectedRequest)===after.private_raw.texts.PREP_request,"only PREP args[4] and stdin change");
+ for(const key of ["host","executable","cwd","env","memory_max","timeout_seconds","cpu_quota_percent","nice","idempotency_key"]){
+  ok(has(oldRequest,key)===has(newRequest,key),"preserve PREP field presence "+key);
+  if(has(oldRequest,key))ok(I.canonical(oldRequest[key])===I.canonical(newRequest[key]),"preserve PREP field complete value "+key);
+ }
+ ok(before.source_pool_count===181&&after.source_pool_count===181,"available pool181 unchanged, no actual closure inferred");
+ ok(before.actual_native_closure_count===null&&after.actual_native_closure_count===null&&after.actual_project_AST_count===null,"future measured closure and AST remain null");
+ ok(I.canonical(before.actual_source16_qualification)===I.canonical(after.actual_source16_qualification),"actual main200 qualification remains exact");
+ ok(after.executable_without_root_release===false&&after.raw_operational_Git_creates===0,"no root release or raw operational Git creation claimed");
+ const proofs={};
+ for(const role of ["selection","PREP_request"]){
+  const a=before.private_raw.texts[role],b=after.private_raw.texts[role];let left=0;while(left<Math.min(a.length,b.length)&&a[left]===b[left])left++;
+  let right=0;while(right<a.length-left&&right<b.length-left&&a[a.length-1-right]===b[b.length-1-right])right++;
+  const oldSpan=a.slice(left,a.length-right),newSpan=b.slice(left,b.length-right);
+  const e={label:"scope-prose-and-linked-PREP-only",position:left,old:oldSpan,new:newSpan,count:1};
+  ok(a.slice(0,left)+newSpan+a.slice(left+oldSpan.length)===b,"complete request forward "+role);
+  ok(b.slice(0,left)+oldSpan+b.slice(left+newSpan.length)===a,"complete request inverse "+role);
+  proofs[role]={parent_identity:I.identity(a),candidate_identity:I.identity(b),edits:[e],whole_forward_equal:true,whole_reverse_equal:true};
+ }
+ const privateProofText=I.canonical({schema:"heptakernel.arr32-ordinary-scope-request-inverses.v1",proofs});
+ return {public_review:{schema:"heptakernel.arr32-ordinary-scope-only-request-review.v1",status:"STATIC_DATA_COMPARISON_PASS_ALL_PHASES_UNEXECUTED",checks,check_count:checks.length,original_qualified_packet:"3d041c846e88e260e2d8d2f69606cc244dfa898a",before_identities:before.computed_identities,after_identities:after.computed_identities,raw_request_inverse_identity:I.identity(privateProofText),storage:"Computed-only raw requests/inverses; public exact assembler and identity metadata only.",H:0,producer:0,project:0,main:0},private_request_inverse_text:privateProofText};
+}
+
