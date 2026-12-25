@@ -9,6 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/"tests"),str(ROOT/"tools")]
 import ext2_regular_fd_read_dispatch_v1_enumeration_build_support as parent
 import author_ext2_typed_openat_v1 as author
+import hia_ordinary_elf as ordinary_elf
 from hia_link_views_support import abi_records
 foundation,legacy=parent.foundation,parent.legacy
 sha,identity,elf=parent.sha,parent.identity,parent.elf
@@ -33,7 +34,7 @@ ROLE_IMPORT_SITES["openat"]=[author.IMPORT]
 ROLE_RECORDS["openat"]=[[author.EXPORT,2,[6,7,6],1,14,6,0,1],
  [author.IMPORT,1,list(LINEAR_RECORD[2]),1,14,6,1,1]]
 ROLE_COMPILERS["openat"]="disjoint"
-COPIED_FUNCTIONS=("inspect_object","text_bindings","admit_and_link_static","measure_stack","command","files","local_imports")
+COPIED_FUNCTIONS=("inspect_object","text_bindings","measure_stack","command","files","local_imports")
 PARENT_BUILDER=ROOT/"tests/ext2_regular_fd_read_dispatch_v1_enumeration_build_support.py"
 PARENT_BUILDER_GIT="f71d153b3dd958d9d33f1156b49b6b03f0bae37b"
 PARENT_BUILDER_SHA256="75d6fd10aa9e1b7615c1da57d5634dd4e81733537a1febca654fa0017ee932ad"
@@ -71,6 +72,18 @@ def python_function_bytes(raw,name):
  assert len(rows)==1,name
  return ast.get_source_segment(text,rows[0]).encode()
 
+def linker_function_derivation(original,current):
+ """Bind the sole linker change to the complete preserved parent function."""
+ before=python_function_bytes(original,"admit_and_link_static")
+ after=python_function_bytes(current,"admit_and_link_static")
+ prior=b"[tools['ld']['path'],'-shared','--no-undefined','-Bsymbolic',"
+ explicit=b"[tools['ld']['path'],'-shared','--hash-style=gnu','--no-undefined','-Bsymbolic',"
+ assert before.count(prior)==1
+ assert after==before.replace(prior,explicit,1),"only the GNU hash-style option may differ"
+ return dict(original_bytes=len(before),original_sha256=sha(before),
+  derived_bytes=len(after),derived_sha256=sha(after),
+  sole_added_linker_option="--hash-style=gnu",complete_original_function_preserved_except_option=True)
+
 def source_binding():
  ancestor=parent.source_binding()
  original=PARENT_BUILDER.read_bytes()
@@ -107,6 +120,7 @@ def source_binding():
   before=python_function_bytes(original,name);after=python_function_bytes(current,name)
   assert before==after,name
   copies[name]=dict(bytes=len(before),sha256=sha(before),whole_function_byte_identical=True)
+ linker_derivation=linker_function_derivation(original,current)
  for role in LINK_ORDER:
   profile=b"hepta.hia.program.disjoint.v1" if ROLE_COMPILERS[role]=="disjoint" else b"hepta.hia.program.link-views.v1"
   assert role_source(role).split(b"\n",1)[0]==b"hia-asm.v1 "+profile+b" selfhost_elf"
@@ -120,6 +134,7 @@ def source_binding():
   prior_seven_role_sources_and_contracts_unchanged=True,
   prior_graph_evidence_is_not_new_eighth_object_qualification=True,
   complete_original_providers=True,preserved_verifier_functions=copies,
+  ordinary_linker_derivation=linker_derivation,
   typed_openat_parameter_codes=[6,7,6],captured_path_read_only=True,
   external_linearizer=author.IMPORT,external_linearizer_parameter_codes=list(LINEAR_RECORD[2]),
   subject_execution_qualified=False,privileged_subject_operations=0,guest_executions=0,
@@ -193,6 +208,8 @@ def verify(result):
   inspect_object(row,role)
  rows=[result["objects"][r] for r in LINK_ORDER]
  assert result["static_text_binding"]==text_bindings(rows,result["graph"]["linked"]["path"])
+ raw=Path(result["graph"]["linked"]["path"]).read_bytes()
+ assert result["ordinary_loader_metadata"]==ordinary_elf.validate(raw,elf(raw),composition(LINK_ORDER)["exports"])
  assert result["stack"]==measure_stack(result["graph"]["linked"]["path"])
  gate=result["graph"]["prelink"];admission=output/"admission"
  assert (gate["objects"],gate["records"],gate["relocations"],gate["code"])==(8,20,8,0)
@@ -235,6 +252,8 @@ def build(output,*,core_compiler,views_compiler_dir,disjoint_compiler_dir):
   for role in LINK_ORDER:result["objects"][role]=compile_pair(result,output,role,paths[ROLE_COMPILERS[role]])
   admission=output/"admission";admission.mkdir();rows=[result["objects"][role] for role in LINK_ORDER]
   result["graph"]=admit_and_link_static(paths["core"],admission,rows);result["actual_native_gate_calls"]=1
+  raw=Path(result["graph"]["linked"]["path"]).read_bytes()
+  result["ordinary_loader_metadata"]=ordinary_elf.validate(raw,elf(raw),composition(LINK_ORDER)["exports"])
   result["static_text_binding"]=text_bindings(rows,result["graph"]["linked"]["path"])
   result["stack"]=measure_stack(result["graph"]["linked"]["path"],receipt_path=output/"standalone-stack.json")
   compiler_events=[e for e in process_events if e["executable"] in {str(p) for p in paths.values()}]
@@ -380,7 +399,7 @@ def admit_and_link_static(core_compiler,output,rows,*,roles=LINK_ORDER):
             unified.verify_originals(paths,snapshot['payloads'])
             linked_dir=output/'linked';linked_dir.mkdir()
             shared=linked_dir/(spec['exports'][0]+'.so')
-            command('subject-link',[tools['ld']['path'],'-shared','--no-undefined','-Bsymbolic',
+            command('subject-link',[tools['ld']['path'],'-shared','--hash-style=gnu','--no-undefined','-Bsymbolic',
                 '-z','noexecstack','-o',str(shared),*map(str,snapshot['paths'])],
                 pass_fds=snapshot['descriptors'])
             assert command('subject-undefined-symbols',[tools['nm']['path'],'-u',str(shared)]).strip()==b''

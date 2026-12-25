@@ -84,6 +84,7 @@ check-ext2-typed-openat-v1-host-controls:
 	$(call typed_openat_v1_prepare_output,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT))
 	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT)/controls,tests/test_ext2_typed_openat_v1_host_controls.py --graph-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)")
 	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT)/loader,tests/test_hia_ordinary_elf.py)
+	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT)/linker,tests/test_ext2_typed_openat_v1_linker.py --graph-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)")
 	$(call typed_openat_v1_run_logged,$(TYPED_OPENAT_V1_HOST_CONTROLS_OUTPUT)/admission,tests/test_ext2_typed_openat_v1_host_admission_controls.py --graph-report "$(TYPED_OPENAT_V1_GRAPH_REPORT)")
 
 run-ext2-typed-openat-v1-host:
