@@ -1,0 +1,7 @@
+# 842 isolated literal value sibling candidate: real C cost HOLD
+
+Two fresh rounds on the exact original 8,286 numerical rows and all four historical result classes, exact original isolated C body O0/O2/UBSan over its defined domain, old typed HIA, compact HIA and sibling candidate. Each round times 397,728 checked calls with full output, cursor, supplied input and canaries. HIA additionally checks its public scratch result; the original isolated C wrapper consumes the same initial parameters but has no public scratch output, so checks its unchanged input parameters instead. Whole caller metrics include reset/check overhead. Two rebuilt roots reproduce all artifacts byte-identically. Prior zero-width original C UB remains excluded, all original negative cases in the defined row corpus retained. Only caller-owned anonymous 16/8/8 copied values, no actual decoder, file/network, dictionary/index, device/system/kernel/production.
+
+Paired median candidate/reference ratios (A / B): siblings vs original typed HIA 1.133 / 0.925 (mixed individual pairs); siblings vs compact 0.846 / 0.950 (B pairs include >1); siblings vs original C O2 4.844 / 4.767 (all eight pairs slower). Strict stack result and exact original numerical semantics remain achieved, but no robust prior-HIA speedup or original C performance closure is claimed. Prior providers/candidates retained, no production substitution.
+
+A SHA-256 `9f9c5f54764540828e1107e1af4e2ff2f1d841f95ed11323f525d182562a43c8`, B `c66b657f59c242903e1634ebf68f840839a0d315e419fa044898986d7995ba07`.
