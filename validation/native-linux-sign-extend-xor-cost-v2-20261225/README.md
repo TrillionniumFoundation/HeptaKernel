@@ -1,0 +1,3 @@
+# Anonymous integer sign extension: checked call cost
+
+Two rounds on the same pinned CPU, each with 8,183,136 timed and 236,052 precheck calls. Both native variant objects were rebuilt twice and passed the complete strict stack gate before any call. Every timed result was checked against the original defined rows (13,113 width-32, 26,229 width-64); original status/refusal cases are preserved in the paired complete semantic report, not timed here. C is the same original O2 fixture. The old/new median speedup was 1.042/1.102 for width 32 and 1.022/1.078 for width 64. Original C remains 5.38–6.16 times faster; no adoption or Linux completion claim.
