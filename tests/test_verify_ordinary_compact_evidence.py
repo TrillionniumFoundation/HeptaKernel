@@ -26,6 +26,11 @@ class VerifyTest(unittest.TestCase):
         self.receipt.write_text(json.dumps({'status':'PASS_SEVEN_EXACT_REMOTE_JSON_RESTORATIONS','remote_reports':self.rows,'compact_total_bytes':sum(x['compact_bytes'] for x in self.rows),'restored_total_bytes':sum(x['restored_bytes'] for x in self.rows)}))
     def test_positive(self):
         self.assertEqual(m.verify(self.root,self.receipt)['reports'],7)
+    def test_declared_count(self):
+        doc=json.loads(self.receipt.read_bytes());doc['status']='PASS_EXACT_REMOTE_JSON_RESTORATIONS';doc['expected_reports']=7
+        self.receipt.write_text(json.dumps(doc));self.assertEqual(m.verify(self.root,self.receipt)['reports'],7)
+        doc['expected_reports']=6;self.receipt.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError,'unexpected report roster'):m.verify(self.root,self.receipt)
     def test_compact_tamper(self):
         p=self.root/self.rows[0]['path'];p.write_bytes(p.read_bytes()+b' ')
         with self.assertRaisesRegex(ValueError,'compact identity'):m.verify(self.root,self.receipt)

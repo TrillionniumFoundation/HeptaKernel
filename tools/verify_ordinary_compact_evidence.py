@@ -15,10 +15,17 @@ def git_blob(b):
 def verify(root, receipt):
     root=root.resolve(strict=True)
     doc=json.loads(receipt.read_text(encoding='utf-8'))
-    if doc.get('status')!='PASS_SEVEN_EXACT_REMOTE_JSON_RESTORATIONS':
+    status=doc.get('status')
+    if status=='PASS_SEVEN_EXACT_REMOTE_JSON_RESTORATIONS':
+        expected=7
+    elif status=='PASS_EXACT_REMOTE_JSON_RESTORATIONS':
+        expected=doc.get('expected_reports')
+        if type(expected) is not int or not 1<=expected<=1000:
+            raise ValueError('invalid declared report count')
+    else:
         raise ValueError('unsupported receipt status')
     rows=doc.get('remote_reports')
-    if not isinstance(rows,list) or len(rows)!=7:
+    if not isinstance(rows,list) or len(rows)!=expected:
         raise ValueError('unexpected report roster')
     found=set()
     compact_total=0
