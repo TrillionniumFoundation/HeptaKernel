@@ -1,0 +1,20 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_font_glyph_rotate_optimized_supplied_v1)
+import native_linux_font_glyph_rotate180_byte_supplied_v1(readbuf,mutbuf,u64) -> (u64) effects(read,write,trap)
+import native_linux_font_glyph_rotate90_270_tile_inline_supplied_v1(readbuf,mutbuf,u64) -> (u64) effects(read,write,trap)
+fn native_linux_font_glyph_rotate_optimized_supplied_v1(input:readbuf,out:mutbuf,meta:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf,meta:u64)
+  s16:u64 = const() {"value":16}
+  m255:u64 = const() {"value":255}
+  one:u64 = const() {"value":1}
+  sh:u64 = int.shr.checked(meta,s16)
+  mode:u64 = bit.and(sh,m255)
+  is180:bool = compare.eq(mode,one)
+  branch is180 rot180(input,out,meta) tile(input,out,meta)
+block rot180(ai:readbuf,ao:mutbuf,am:u64)
+  v:u64 = call(ai,ao,am) {"function":"native_linux_font_glyph_rotate180_byte_supplied_v1"}
+  ret(v)
+block tile(ti:readbuf,to:mutbuf,tm:u64)
+  r:u64 = call(ti,to,tm) {"function":"native_linux_font_glyph_rotate90_270_tile_inline_supplied_v1"}
+  ret(r)
+end
