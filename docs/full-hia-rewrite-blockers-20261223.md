@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 199: predicates R2 adapter source qualification
+
+**Closed:** the new adapter controls now execute successfully against the actual SOURCE57 R2 source tuple. The unique SOURCE16 job completes with exit 0, 16 successful methods, no failures/errors, all 68 source identities unchanged and four imported project modules. Root's 126 functional and 24 process checks bind the original report, inputs, exact request, nonce, digest and complete EOF streams. All 13 process durable files, including empty stdin, are fully captured; the independent collector contributes 122 checks.
+
+The commit changes three existing source files and preserves the other 65 adapter inputs. Retention verification includes 394 source paths; eleven existing adapter support files are newly included in that checklist. These are not eleven newly added source files.
+
+**Remaining:** ordinary native compilation/execution against this exact tuple, complete archival of the 219,242,471-byte four-stream source observation corpus, the other component native campaigns, privileged boot/guest integration and full Linux replacement. The old native R1 compilation failure and receipt gaps are retained. Full-rewrite, default-runtime and inventory completion remain false; no family, syscall or gate status is promoted by this source-control run.
+
+Evidence: [root result](../validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r2/root-result.json), [original source verification](../validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r2/root-source-review.json), [publication map](../validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r2/root-row-map.json).
+
 ## Checkpoint 198 — bitmap/arr64 source behavior
 
 The four new conversions cover both directions and both bitmap word widths.

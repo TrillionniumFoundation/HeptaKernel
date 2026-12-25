@@ -1,16 +1,22 @@
 # Bounded Linux bitmap predicates ordinary data adapter
 
-This candidate connects the twelve fixed bitmap predicate and reduction value
-profiles to a private ordinary native test runner. Its own source controls,
-PREP, BUILD/HOST/SAVED stages remain unexecuted. Qualification must come from
-the separately authorized actual stages and cannot be inherited from the
-source-only controls or the parent bitmap-binary adapter.
+This R2 candidate connects the twelve fixed bitmap predicate and reduction
+profiles to the unchanged private ordinary native test runner. The repaired
+57-input SOURCE20 actually passed all 20 methods and was published at commit
+463146e765d44cac4dda46f4ff9d1de55f34f03b. Fresh R2 adapter16, ordinary PREP
+and BUILD/HOST/SAVED stages remain unexecuted. Original R1 source20 and
+adapter16 passed on their old tuple; ordinary R1 PREP passed but BUILD failed
+at compile-0. All original results and failure records remain separate.
+The new tuple requires each later qualification in that order.
 
 ## Original implementation and exact scope
 
-The original 57 source inputs remain byte-identical, including the twelve HIA
-exports, ABI, independent integer-set reference, deterministic corpus, typed
-VM, original SOURCE20 controls, full parent fixtures and pinned Linux texts.
+The R2 source57 baseline changes eight existing files from R1: HIA, ABI, author,
+source controls, source documentation and three complete ancestry proofs. The
+other 49 files remain byte-identical, including the independent integer-set
+reference, deterministic corpus, typed VM, full parent fixtures and Linux texts.
+Only weight32/64 internal constant routing changes; all twelve public signatures
+and the other ten complete HIA functions remain unchanged.
 The component implements empty, full, equal, intersects, subset and weight,
 each with a 32-bit and 64-bit unsigned-long value profile. This does not claim
 an executed 32-bit machine ABI or completion of the bitmap subsystem.
@@ -70,7 +76,7 @@ The 192 original seven-field GOLDENS plan 1,536 offset observations. They
 include zero identities, complete-word extent refusals, ignored tail bits,
 paired aliases, raw high words and weight boundaries.
 
-Sixteen new data-control methods cover the complete ABI, all original rows,
+Sixteen data-control methods cover the complete ABI, all original rows,
 strict carrier and arity checks, whole-buffer observations, fixed goldens,
 low32 aliases, full-width right offsets, aliasing logical slices, cap-first
 zero behavior, tail masks, maximum counts, malformed oracle record refusal,
@@ -105,7 +111,15 @@ top-level helpers remain byte-identical. Original full parent files accompany
 the transforms. A fresh independent PREP must confirm the complete 68-input
 cohort, AST imports and all sixteen method names before any source execution.
 
-The source-only HIA instruction/block budgets remain 65,536 and 8,192. This
-cohort does not rerun the original SOURCE20 or reinterpret its existing result.
-Future ordinary closure, compilation, machine execution and saved replay need
-their own measured manifests and original receipts.
+The source-only HIA instruction/block budgets remain 65,536 and 8,192. Weight
+has at most 46,126 instructions and 4,103 blocks after local constant rebuilding;
+all internal blocks have at most 15 typed parameters / 16 physical words.
+The fixed compiler's 16-value parameter and edge limits are unchanged. Source
+and adapter controls independently check the candidate's list bounds. The
+adapter source, private runner and twelve shared control helpers stay byte-identical.
+The original R2 SOURCE20 report has private computed Git identity
+f6310d5089c9bf89cfdbecf79d54b8133209b51c; its published root final is
+e038561ed61b3e5ed6c117d1c05913eb3d98a7f1. This adapter retains all 57 input
+files of that tested R2 tuple byte-for-byte and never reruns original R1 SOURCE20.
+Fresh R2 adapter16, ordinary closure, compilation, machine execution and saved
+replay require their own measured results and original receipts.

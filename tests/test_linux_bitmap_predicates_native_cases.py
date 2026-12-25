@@ -41,8 +41,8 @@ FROZEN_INPUTS = tuple(json.loads(r'''[
   {
     "path": "compatibility/native-linux-bitmap-predicates-v1-abi.json",
     "bytes": 13035,
-    "sha256": "fe944ebd399b38f144485df22f03c16513b4df554864908ab4c010a64996abb5",
-    "git_blob": "e88e60c453c5faffe7637f9d089d5ac8f12ccb82",
+    "sha256": "d64031b2061d674fe0b0be2167864c0e3efc023196d85e3953ec0f8ad7dc6718",
+    "git_blob": "65d3cebe41c4be2b864d6a9df445cc34166c890b",
     "mode": 420
   },
   {
@@ -54,23 +54,23 @@ FROZEN_INPUTS = tuple(json.loads(r'''[
   },
   {
     "path": "docs/native-linux-bitmap-predicates-native-adapter.md",
-    "bytes": 6606,
-    "sha256": "160fda18b42454924a62c2513af4cf760f14d2c01b61ad2a297e18f5ddf84268",
-    "git_blob": "18aae909d3349278bf46df31716e0237378002dc",
+    "bytes": 7677,
+    "sha256": "55e772d231e81c0c8a9538334a8fbf427737afd42ab942aabdb52fafe6594f20",
+    "git_blob": "4f7eb7c7d0ef6993d9a4bf707b95b288ad6f274b",
     "mode": 420
   },
   {
     "path": "docs/native-linux-bitmap-predicates-v1.md",
-    "bytes": 9583,
-    "sha256": "7a112be09459767a369309b04f37e0958ce6fd5782bd3ac6d9435e9ba12eda67",
-    "git_blob": "e021ed42ff631aea7afcd3f468503bd0acb5807c",
+    "bytes": 11777,
+    "sha256": "f74fed1dc0e0029725f5795099b7516dd3f198360a53e8b1ac63d443ffd01e54",
+    "git_blob": "cee79e953fffbf99c95d20045b32ee01792ac757",
     "mode": 420
   },
   {
     "path": "src/linux_bitmap_predicates_v1.hepta",
-    "bytes": 54437,
-    "sha256": "e05eedbabae40a9071a9c72fdfe4252e158154f5acd090886770421b42dee1f2",
-    "git_blob": "7c3fdd69dc667ac02296d83d11fc9eb6dc2cef24",
+    "bytes": 53433,
+    "sha256": "58ec29388de7686e711344f451397fd19c478a37969250770bcbebfa9e53f1e4",
+    "git_blob": "a6865a7734443644124991d39e1cc297070de9eb",
     "mode": 420
   },
   {
@@ -131,9 +131,9 @@ FROZEN_INPUTS = tuple(json.loads(r'''[
   },
   {
     "path": "tests/fixtures/linux_bitmap_predicates_v1/author-whole-inverse.json",
-    "bytes": 227185,
-    "sha256": "1794dbe2beeca8d9885b68fb53b1c7cb1568bfc702b464844df69186f008bd5c",
-    "git_blob": "dfcb067a9e365f8caca404a5e15ea304950180d5",
+    "bytes": 230601,
+    "sha256": "68273c359441d168680441ef2bd53cf663a6990c0bc1a72a7647a9659c3eb593",
+    "git_blob": "9f8c1229730f20d5ae9884dd43ad76ede697d088",
     "mode": 420
   },
   {
@@ -145,16 +145,16 @@ FROZEN_INPUTS = tuple(json.loads(r'''[
   },
   {
     "path": "tests/fixtures/linux_bitmap_predicates_v1/controls-whole-inverse.json",
-    "bytes": 148220,
-    "sha256": "e3a989c876eb5ae7351810b7f680cca75714c1d032be0eaeaa360a8d65b3802d",
-    "git_blob": "9bd467dd5c6a5333a12590da54a315df9003d102",
+    "bytes": 149724,
+    "sha256": "ea146bec4a63b8e055af7ee689d60cb2ad383b5619242bb3394baae33cb1b9b5",
+    "git_blob": "d384a0c09a73fb8233b2539a9794b04803bab7a7",
     "mode": 420
   },
   {
     "path": "tests/fixtures/linux_bitmap_predicates_v1/hia-whole-inverse.json",
-    "bytes": 101141,
-    "sha256": "5ad27ed866c8b86171a327d7f1369dda04f04c7e35eeefa6e93c22113777b949",
-    "git_blob": "cb051376264b53703cb1e573b2c66f5d65e112bd",
+    "bytes": 100137,
+    "sha256": "8c9e749dac87a8e3ae1d1bfe09f4fe1ef83149617aef339db5cb5ce8b03b8c34",
+    "git_blob": "012e79f1d546e0659abef420603fe753548efdd2",
     "mode": 420
   },
   {
@@ -474,16 +474,16 @@ FROZEN_INPUTS = tuple(json.loads(r'''[
   },
   {
     "path": "tests/test_linux_bitmap_predicates_v1.py",
-    "bytes": 66239,
-    "sha256": "c6f75b6a1e729d449023f2f77e993b43bd3bf81c4c81b524da4d10f2c84dfacb",
-    "git_blob": "d11e801261b621bcf15076b4c1922f6e4cf051e6",
+    "bytes": 67689,
+    "sha256": "59e5cfcc2ea69f0c7f41f8c350dd5f07c02d300a7e2a180d7918e5bcda409046",
+    "git_blob": "7152f38f7c114943e00f84a7b0ef7e0335febd01",
     "mode": 420
   },
   {
     "path": "tools/author_linux_bitmap_predicates_v1.py",
-    "bytes": 131823,
-    "sha256": "ccac09a4021601a89498c039ffe94e1fb4090715651ee9ccec0f838157323a03",
-    "git_blob": "12274d155659fda9f0e5d93d66384a660b4b541d",
+    "bytes": 131394,
+    "sha256": "ac397aa1e3ccc95313692968a4f07d92e0e19ecb3d38b8b0edcb4a33db62c2f8",
+    "git_blob": "860aacc0d2ee4303fdb17e1bab515850ba4b03f3",
     "mode": 420
   }
 ]'''))
@@ -872,6 +872,32 @@ class AdapterControls(unittest.TestCase):
             "git_blob": git_blob(self.raw[abi["source"]])})
         self.assertEqual((abi["source_interpreter_bounds"]["instruction_fuel"],
                           abi["source_interpreter_bounds"]["block_fuel"]), (65536, 8192))
+        # Independent text-only admission for the fixed compiler's two16-entry lists.
+        hia_text = self.raw[abi["source"]].decode("ascii")
+        block_typed, block_physical, edge_arguments = [], [], []
+        for line in hia_text.splitlines():
+            if line.startswith("block "):
+                match = re.fullmatch(r"block [a-z][a-z_0-9]*\(([^()]*)\)", line)
+                self.assertIsNotNone(match)
+                parameters = [] if not match[1] else [item.split(":") for item in match[1].split(",")]
+                self.assertTrue(all(len(item) == 2 for item in parameters))
+                block_typed.append(len(parameters))
+                block_physical.append(sum(2 if kind in ("readbuf", "mutbuf") else 1
+                                          for _, kind in parameters))
+                self.assertLessEqual(block_typed[-1], 16)
+                self.assertLessEqual(block_physical[-1], 16)
+            elif line.startswith(("  jump ", "  branch ")):
+                targets = re.findall(r"[a-z][a-z_0-9]*\(([^()]*)\)", line)
+                self.assertEqual(len(targets), 2 if line.startswith("  branch ") else 1)
+                for arguments in targets:
+                    edge_arguments.append(0 if not arguments else len(arguments.split(",")))
+                    self.assertLessEqual(edge_arguments[-1], 16)
+        self.assertEqual((len(block_typed), len(edge_arguments)), (154, 216))
+        self.assertEqual((max(block_typed), max(block_physical)), (15, 16))
+        for width in (32, 64):
+            bound = abi["static_bounds"]["native_linux_bitmap_weight%d_v1" % width]
+            self.assertEqual((bound["instructions"], bound["blocks"]), (46126, 4103))
+            self.assertEqual(bound["instruction_formula"], "46 + 45 * ceil(n / 32)")
         original = ast.parse(self.raw["tests/test_linux_bitmap_predicates_v1.py"])
         self.assertEqual(sum(isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
                              for node in ast.walk(original)), 20)

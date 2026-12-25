@@ -1,0 +1,307 @@
+{
+  "auditor_ancestral_edits": 4,
+  "auditor_ancestral_inverse": {
+    "bytes": 5864,
+    "git_blob": "13fb142987be2e4963bc04053b46c7a25bd79ed0",
+    "mode": 420,
+    "sha256": "2cc2804e6023b16e12f287a3153832cca82d97b4e07ced4ae6ec28ab6afa18b5"
+  },
+  "auditor_ancestral_parent": {
+    "bytes": 27242,
+    "git_blob": "042a5c8d6f8c71a16cb17442674adf8822915896",
+    "mode": 420,
+    "sha256": "0b791d44d557ad383154dd20447a8d35c8fda4ccc4841da68532ac249444b4ba"
+  },
+  "auditor_full_forward_reverse": true,
+  "auditor_parent_and_current_identical": {
+    "bytes": 27392,
+    "git_blob": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+    "mode": 420,
+    "sha256": "0a2519d4ce0ed182d3f90e206445d53406a6d6e4454d53ef3798e9e8f0b1b015"
+  },
+  "auditor_r1_to_r2_edits": 0,
+  "preparer": {
+    "bytes": 66080,
+    "git_blob": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+    "mode": 420,
+    "sha256": "5449cb44ce2f7ef34e0b191994af11629eb3329716536270aa3f9d933b09ae0a"
+  },
+  "preparer_parent": {
+    "bytes": 59187,
+    "git_blob": "ab10ceb2c268ddc100b069dc20775f6123ffaced",
+    "mode": 420,
+    "sha256": "9c3118f256edac9d60f73955696ce53c6fc3dd2c59b7ffe4a893349256b2d34e"
+  },
+  "project_or_interpreter_execution": 0,
+  "reader_diagnostic": "Initial source-region reader assumed a class without a base-list; RecordingResult has an explicit base. Corrected only the reader marker before this proof was created. No source, project or phase execution occurred.",
+  "schema": "heptakernel.predicates-adapter-r2-whole-boundary-preservation.v1",
+  "status": "STATIC_ONLY",
+  "whole_source_regions": [
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "equal": true,
+      "identity": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "name": "require",
+      "parent_complete_text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "equal": true,
+      "identity": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "name": "identity",
+      "parent_complete_text": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def stable(path):\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve(strict=True) == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular file: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    keys = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in keys), \"changed file: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n",
+      "equal": true,
+      "identity": {
+        "bytes": 523,
+        "git_blob": "a7e8198df2753c816f6d035c77707996510fbbcc",
+        "mode": 420,
+        "sha256": "6067c54e376d6309c67f4a2dbb733c85363ee4c4166bad74af793def66ff761a"
+      },
+      "name": "stable",
+      "parent_complete_text": "def stable(path):\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve(strict=True) == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular file: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    keys = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in keys), \"changed file: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special file\")\n        result[path.relative_to(root).as_posix()] = stable(path)[1]\n    return result\n",
+      "equal": true,
+      "identity": {
+        "bytes": 371,
+        "git_blob": "f0b3ee2bd5d18ccc9d381c169b1906c730431264",
+        "mode": 420,
+        "sha256": "51d489d1a984bdd8826f24b141f99fd5ad22899abf60d7c4afa08085cc4db819"
+      },
+      "name": "inventory",
+      "parent_complete_text": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special file\")\n        result[path.relative_to(root).as_posix()] = stable(path)[1]\n    return result\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def write(path, raw, mode=0o644):\n    require(not path.exists() and not path.is_symlink(), \"fresh file\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(mode)\n    require(stable(path)[1] == identity(raw, mode), \"full file readback\")\n    return identity(raw, mode)\n",
+      "equal": true,
+      "identity": {
+        "bytes": 344,
+        "git_blob": "8749e58f3caa6cd282cc15bacca9c36673f1dffd",
+        "mode": 420,
+        "sha256": "2e2909eb45524c691a9dc4a17df90470b5ecb147e4fb6ee83b941edffdfb0d6d"
+      },
+      "name": "write",
+      "parent_complete_text": "def write(path, raw, mode=0o644):\n    require(not path.exists() and not path.is_symlink(), \"fresh file\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(mode)\n    require(stable(path)[1] == identity(raw, mode), \"full file readback\")\n    return identity(raw, mode)\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def emit(path, value):\n    return write(path, (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode())\n",
+      "equal": true,
+      "identity": {
+        "bytes": 126,
+        "git_blob": "df08f1463df8d0bf35aae20228ab90559017f8d8",
+        "mode": 420,
+        "sha256": "8d1abc3247b1cfc2305896083f7633197da6a5f953f1e1fe297c5d9ed295d1fc"
+      },
+      "name": "emit",
+      "parent_complete_text": "def emit(path, value):\n    return write(path, (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode())\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def literal(tree, name):\n    nodes = [n.value for n in tree.body if isinstance(n, ast.Assign) and\n             len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name]\n    require(len(nodes) == 1, \"unique literal \" + name)\n    value = nodes[0]\n    if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"tuple\":\n        require(len(value.args) == 1 and not value.keywords, \"tuple literal wrapper\")\n        value = value.args[0]\n    if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and\n            isinstance(value.func.value, ast.Name) and value.func.value.id == \"json\" and\n            value.func.attr == \"loads\"):\n        require(len(value.args) == 1 and not value.keywords, \"json literal wrapper\")\n        return json.loads(ast.literal_eval(value.args[0]))\n    return ast.literal_eval(value)\n",
+      "equal": true,
+      "identity": {
+        "bytes": 884,
+        "git_blob": "034246199cb5281d0fe1557cc242c1cfc6f01cd8",
+        "mode": 420,
+        "sha256": "2a900dc6e49e86e213dee202bba1d3aa942b6f1f0424101f20b587facc720a74"
+      },
+      "name": "literal",
+      "parent_complete_text": "def literal(tree, name):\n    nodes = [n.value for n in tree.body if isinstance(n, ast.Assign) and\n             len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name]\n    require(len(nodes) == 1, \"unique literal \" + name)\n    value = nodes[0]\n    if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"tuple\":\n        require(len(value.args) == 1 and not value.keywords, \"tuple literal wrapper\")\n        value = value.args[0]\n    if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and\n            isinstance(value.func.value, ast.Name) and value.func.value.id == \"json\" and\n            value.func.attr == \"loads\"):\n        require(len(value.args) == 1 and not value.keywords, \"json literal wrapper\")\n        return json.loads(ast.literal_eval(value.args[0]))\n    return ast.literal_eval(value)\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def apply_inverse(parent, current, proof):\n    parent_pin = proof[\"parent_identity\"]\n    current_pin = proof.get(\"current_identity\", proof.get(\"candidate_identity\"))\n    for text, pin in ((parent, parent_pin), (current, current_pin)):\n        measured = identity(text.encode(), 0o644)\n        require(pin is not None and measured[\"bytes\"] == pin[\"bytes\"] and\n                measured[\"sha256\"] == pin[\"sha256\"] and\n                measured[\"git_blob\"] == pin[\"git_blob\"], \"whole proof identity\")\n    forward = parent\n    positions = []\n    for edit in proof[\"edits\"]:\n        position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n        require(type(position) is int and type(edit[\"count\"]) is int and\n                edit[\"count\"] == 1 and 0 <= position <= len(forward) and\n                forward[position:position + len(old)] == old, \"exact sequential span\")\n        if old:\n            require(forward.count(old) == 1 and forward.index(old) == position,\n                    \"unique sequential old span\")\n        positions.append(position)\n        forward = forward[:position] + new + forward[position + len(old):]\n    require(forward == current, \"whole forward\")\n    restored = current\n    for edit in reversed(proof[\"edits\"]):\n        position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n        require(restored[position:position + len(new)] == new, \"exact inverse span\")\n        restored = restored[:position] + old + restored[position + len(new):]\n    require(restored == parent, \"whole inverse\")\n    return positions\n",
+      "equal": true,
+      "identity": {
+        "bytes": 1548,
+        "git_blob": "2d6350aa1ce2595506b283003fee79b976d787a5",
+        "mode": 420,
+        "sha256": "f1d3066096d91cfa12bc11359ae971b16e672a1afb0fdbf40efee5726c8f936e"
+      },
+      "name": "apply_inverse",
+      "parent_complete_text": "def apply_inverse(parent, current, proof):\n    parent_pin = proof[\"parent_identity\"]\n    current_pin = proof.get(\"current_identity\", proof.get(\"candidate_identity\"))\n    for text, pin in ((parent, parent_pin), (current, current_pin)):\n        measured = identity(text.encode(), 0o644)\n        require(pin is not None and measured[\"bytes\"] == pin[\"bytes\"] and\n                measured[\"sha256\"] == pin[\"sha256\"] and\n                measured[\"git_blob\"] == pin[\"git_blob\"], \"whole proof identity\")\n    forward = parent\n    positions = []\n    for edit in proof[\"edits\"]:\n        position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n        require(type(position) is int and type(edit[\"count\"]) is int and\n                edit[\"count\"] == 1 and 0 <= position <= len(forward) and\n                forward[position:position + len(old)] == old, \"exact sequential span\")\n        if old:\n            require(forward.count(old) == 1 and forward.index(old) == position,\n                    \"unique sequential old span\")\n        positions.append(position)\n        forward = forward[:position] + new + forward[position + len(old):]\n    require(forward == current, \"whole forward\")\n    restored = current\n    for edit in reversed(proof[\"edits\"]):\n        position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n        require(restored[position:position + len(new)] == new, \"exact inverse span\")\n        restored = restored[:position] + old + restored[position + len(new):]\n    require(restored == parent, \"whole inverse\")\n    return positions\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def no_machine(event, args):\n    if (event.startswith((\"subprocess.\", \"ctypes.\", \"socket.\", \"os.exec\", \"os.spawn\")) or\n            event in (\"os.system\", \"os.fork\", \"os.forkpty\", \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\")):\n        raise PermissionError(\"pure preparation refuses \" + event)\n",
+      "equal": true,
+      "identity": {
+        "bytes": 298,
+        "git_blob": "d037ee868dd39d03820000f2772dc4209f92d8c3",
+        "mode": 420,
+        "sha256": "7d00ebe8cc14dcdbcc5be422ff69c653de6d67367a0c02639ec1231140cf6116"
+      },
+      "name": "no_machine",
+      "parent_complete_text": "def no_machine(event, args):\n    if (event.startswith((\"subprocess.\", \"ctypes.\", \"socket.\", \"os.exec\", \"os.spawn\")) or\n            event in (\"os.system\", \"os.fork\", \"os.forkpty\", \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\")):\n        raise PermissionError(\"pure preparation refuses \" + event)\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def core_inverse(parent, current, proof, *, private):\n    \"\"\"Normalize only the three exact frozen predicates proof schemas.\"\"\"\n    current_key = \"candidate_identity\" if private else \"current_identity\"\n    require(current_key in proof and\n            (\"current_identity\" not in proof if private else \"candidate_identity\" not in proof),\n            \"exact frozen current-identity key\")\n    parent_pin, current_pin = proof[\"parent_identity\"], proof[current_key]\n    measured = []\n    for text, pin in ((parent, parent_pin), (current, current_pin)):\n        require(type(pin) is dict and set(pin) == {\"bytes\", \"sha256\", \"git_blob_sha\"},\n                \"exact three-field source transform identity\")\n        actual = identity(text.encode(), 0o644)\n        require({\"bytes\": actual[\"bytes\"], \"sha256\": actual[\"sha256\"],\n                 \"git_blob_sha\": actual[\"git_blob\"]} == pin, \"complete core transform identity\")\n        measured.append(actual)\n    require(type(proof[\"edits\"]) is list and proof[\"edits\"], \"complete core edit list\")\n    normalized = {\"parent_identity\": measured[0], \"current_identity\": measured[1], \"edits\": []}\n    state = parent\n    for edit in proof[\"edits\"]:\n        require(type(edit) is dict and\n                set(edit) == {\"label\", \"position\", \"count\", \"old\", \"new\", \"state_before\"} and\n                type(edit[\"label\"]) is str and type(edit[\"old\"]) is str and\n                type(edit[\"new\"]) is str and type(edit[\"position\"]) is int and\n                type(edit[\"count\"]) is int and edit[\"count\"] == 1,\n                \"exact positioned core edit schema\")\n        require(edit[\"state_before\"] == identity(state.encode(), 0o644),\n                \"complete sequential state identity\")\n        position = edit[\"position\"]\n        require(0 <= position <= len(state) and\n                state[position:position + len(edit[\"old\"])] == edit[\"old\"],\n                \"complete sequential source span\")\n        state = state[:position] + edit[\"new\"] + state[position + len(edit[\"old\"]):]\n        normalized[\"edits\"].append({key: edit[key] for key in\n                                   (\"label\", \"position\", \"count\", \"old\", \"new\")})\n    require(state == current, \"complete core sequential candidate\")\n    return apply_inverse(parent, current, normalized)\n",
+      "equal": true,
+      "identity": {
+        "bytes": 2277,
+        "git_blob": "d5eab59fb081491555a0add79a8e072cbc587ada",
+        "mode": 420,
+        "sha256": "c86a84bafe0132927b9a56b90c305b2ca0626f1519e1f41ea1c2d60b6bc0810a"
+      },
+      "name": "core_inverse",
+      "parent_complete_text": "def core_inverse(parent, current, proof, *, private):\n    \"\"\"Normalize only the three exact frozen predicates proof schemas.\"\"\"\n    current_key = \"candidate_identity\" if private else \"current_identity\"\n    require(current_key in proof and\n            (\"current_identity\" not in proof if private else \"candidate_identity\" not in proof),\n            \"exact frozen current-identity key\")\n    parent_pin, current_pin = proof[\"parent_identity\"], proof[current_key]\n    measured = []\n    for text, pin in ((parent, parent_pin), (current, current_pin)):\n        require(type(pin) is dict and set(pin) == {\"bytes\", \"sha256\", \"git_blob_sha\"},\n                \"exact three-field source transform identity\")\n        actual = identity(text.encode(), 0o644)\n        require({\"bytes\": actual[\"bytes\"], \"sha256\": actual[\"sha256\"],\n                 \"git_blob_sha\": actual[\"git_blob\"]} == pin, \"complete core transform identity\")\n        measured.append(actual)\n    require(type(proof[\"edits\"]) is list and proof[\"edits\"], \"complete core edit list\")\n    normalized = {\"parent_identity\": measured[0], \"current_identity\": measured[1], \"edits\": []}\n    state = parent\n    for edit in proof[\"edits\"]:\n        require(type(edit) is dict and\n                set(edit) == {\"label\", \"position\", \"count\", \"old\", \"new\", \"state_before\"} and\n                type(edit[\"label\"]) is str and type(edit[\"old\"]) is str and\n                type(edit[\"new\"]) is str and type(edit[\"position\"]) is int and\n                type(edit[\"count\"]) is int and edit[\"count\"] == 1,\n                \"exact positioned core edit schema\")\n        require(edit[\"state_before\"] == identity(state.encode(), 0o644),\n                \"complete sequential state identity\")\n        position = edit[\"position\"]\n        require(0 <= position <= len(state) and\n                state[position:position + len(edit[\"old\"])] == edit[\"old\"],\n                \"complete sequential source span\")\n        state = state[:position] + edit[\"new\"] + state[position + len(edit[\"old\"]):]\n        normalized[\"edits\"].append({key: edit[key] for key in\n                                   (\"label\", \"position\", \"count\", \"old\", \"new\")})\n    require(state == current, \"complete core sequential candidate\")\n    return apply_inverse(parent, current, normalized)\n",
+      "role": "preparer"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "equal": true,
+      "identity": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "name": "require",
+      "parent_complete_text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "equal": true,
+      "identity": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "name": "identity",
+      "parent_complete_text": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def stable(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular input: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in fields), \"changed during read: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n",
+      "equal": true,
+      "identity": {
+        "bytes": 546,
+        "git_blob": "8fece2f61700d3c553b73624a757824635e0bce5",
+        "mode": 420,
+        "sha256": "0e2a6e3ff226d407f170216d4ee8df8acb2c9c630d5d011f8b1810a1158b51c0"
+      },
+      "name": "stable",
+      "parent_complete_text": "def stable(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular input: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in fields), \"changed during read: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def inside(path, root):\n    return path == root or root in path.parents\n",
+      "equal": true,
+      "identity": {
+        "bytes": 72,
+        "git_blob": "e72b01a8b273938a1273069faafb153f90021d3d",
+        "mode": 420,
+        "sha256": "3fb9979de4bad343f38adf23bfc5649f1a6ba4ee029e336b961210e2a2e3e83d"
+      },
+      "name": "inside",
+      "parent_complete_text": "def inside(path, root):\n    return path == root or root in path.parents\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink in source tree\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special source-tree entry\")\n        _, result[path.relative_to(root).as_posix()] = stable(path)\n    return result\n",
+      "equal": true,
+      "identity": {
+        "bytes": 399,
+        "git_blob": "8a49e9f4fc35af7999e39fe869b6d6b77ec0d47e",
+        "mode": 420,
+        "sha256": "9378215c307540338c8319f11e0f1bc37ab6526a34f319e06eeac85fb8a09525"
+      },
+      "name": "inventory",
+      "parent_complete_text": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink in source tree\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special source-tree entry\")\n        _, result[path.relative_to(root).as_posix()] = stable(path)\n    return result\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def write_json(path, value):\n    raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n    path.write_bytes(raw)\n    path.chmod(0o644)\n    return identity(raw, 0o644)\n",
+      "equal": true,
+      "identity": {
+        "bytes": 198,
+        "git_blob": "66b3ad59b91878553ad8987bcfa2ad528ee6ddb2",
+        "mode": 420,
+        "sha256": "ba9b8394f1061a23d8334158f8c7abc375175dde3bbe1d8e146ee6969eec6788"
+      },
+      "name": "write_json",
+      "parent_complete_text": "def write_json(path, value):\n    raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n    path.write_bytes(raw)\n    path.chmod(0o644)\n    return identity(raw, 0o644)\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level region including separating LF",
+      "current_complete_text": "def streamed_jsonl_identity(path, expected_rows):\n    \"\"\"Read every saved byte with bounded extra memory; never reserialize it.\"\"\"\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve(strict=True) == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1,\n            \"canonical regular JSONL evidence\")\n    require(type(expected_rows) is int and expected_rows >= 0, \"exact JSONL row count\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    count = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1 << 20)\n            if not chunk:\n                break\n            sha.update(chunk)\n            git.update(chunk)\n            count += len(chunk)\n            lines += chunk.count(b\"\\n\")\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, key) == getattr(after, key) for key in fields)\n            and count == before.st_size and after.st_nlink == 1,\n            \"complete stable JSONL readback\")\n    require(lines == expected_rows and\n            ((count == 0 and expected_rows == 0 and last == b\"\") or\n             (count > 0 and last == b\"\\n\")), \"complete JSONL rows and final LF\")\n    return {\"bytes\": count, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest(),\n            \"mode\": stat.S_IMODE(before.st_mode)}\n\n",
+      "equal": true,
+      "identity": {
+        "bytes": 1522,
+        "git_blob": "e3e793cb2cd84663440b81957a1968cc46b00954",
+        "mode": 420,
+        "sha256": "3aa57afb98edeb59bf055d84c43589018f38ad6ec162f8af4c21184119bfb252"
+      },
+      "name": "streamed_jsonl_identity",
+      "parent_complete_text": "def streamed_jsonl_identity(path, expected_rows):\n    \"\"\"Read every saved byte with bounded extra memory; never reserialize it.\"\"\"\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve(strict=True) == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1,\n            \"canonical regular JSONL evidence\")\n    require(type(expected_rows) is int and expected_rows >= 0, \"exact JSONL row count\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    count = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1 << 20)\n            if not chunk:\n                break\n            sha.update(chunk)\n            git.update(chunk)\n            count += len(chunk)\n            lines += chunk.count(b\"\\n\")\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, key) == getattr(after, key) for key in fields)\n            and count == before.st_size and after.st_nlink == 1,\n            \"complete stable JSONL readback\")\n    require(lines == expected_rows and\n            ((count == 0 and expected_rows == 0 and last == b\"\") or\n             (count > 0 and last == b\"\\n\")), \"complete JSONL rows and final LF\")\n    return {\"bytes\": count, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest(),\n            \"mode\": stat.S_IMODE(before.st_mode)}\n\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level class region including separating LF",
+      "current_complete_text": "class Audit:\n    def __init__(self, root, output, declared, modules):\n        self.root, self.output = root, output\n        self.declared, self.modules = set(declared), dict(modules)\n        self.phase = \"snapshot\"\n        self.reads = {}\n        self.forbidden = []\n        self.python_exec_events = 0\n        self.stdlib_imports = set()\n        self.fd_reads = []\n        self.attributions = []\n        self.open_contexts = []\n        self.real_open = os.open\n        self.stdlib_roots = tuple(Path(p).resolve() for p in\n                                  (sys.base_prefix, sys.base_exec_prefix, \"/usr/lib\", \"/usr/local/lib\"))\n        self.enabled = True\n\n    def reject(self, event, args, reason):\n        self.forbidden.append({\"phase\": self.phase, \"event\": event,\n                               \"arguments\": repr(args), \"reason\": reason})\n        raise PermissionError(reason)\n\n    def fd_path(self, fd, *, directory, event):\n        if type(fd) is not int or fd < 0:\n            self.reject(event, fd, \"invalid supplied descriptor\")\n        first = os.fstat(fd)\n        if directory and not stat.S_ISDIR(first.st_mode):\n            self.reject(event, fd, \"dir_fd is not a directory\")\n        raw = os.readlink(\"/proc/self/fd/\" + str(fd))\n        path = Path(raw)\n        if (not path.is_absolute() or path.resolve(strict=True) != path or\n                not inside(path, self.output)):\n            self.reject(event, (fd, raw), \"descriptor not bound to fresh output\")\n        current = path.stat()\n        last = os.fstat(fd)\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\")\n        if any(getattr(first, k) != getattr(last, k) or\n               getattr(first, k) != getattr(current, k) for k in fields):\n            self.reject(event, (fd, raw), \"descriptor binding changed\")\n        return path, {\"fd\": fd, \"path\": str(path), \"device\": first.st_dev,\n                      \"inode\": first.st_ino, \"mode\": first.st_mode}\n\n    def attributed(self, value, dir_fd, event):\n        if not isinstance(value, (str, bytes, os.PathLike)):\n            self.reject(event, value, \"unrecognized path carrier\")\n        raw = os.fsdecode(value)\n        path = Path(raw)\n        binding = None\n        if not path.is_absolute():\n            if dir_fd not in (None, -1):\n                base, binding = self.fd_path(dir_fd, directory=True, event=event)\n                path = base / path\n            else:\n                path = Path.cwd() / path\n        resolved = path.resolve()\n        if binding is not None and not inside(resolved, self.output):\n            self.reject(event, (raw, dir_fd), \"dir_fd relative path escaped output\")\n        item = {\"phase\": self.phase, \"event\": event, \"raw_path\": raw,\n                \"supplied_dir_fd\": dir_fd, \"resolved_path\": str(resolved)}\n        if binding is not None:\n            item[\"directory_binding\"] = binding\n        self.attributions.append(item)\n        return resolved\n\n    def wrapped_open(self, *arguments, **keywords):\n        # Call the original with precisely the original supplied arguments.\n        path = arguments[0] if arguments else keywords.get(\"path\")\n        flags = arguments[1] if len(arguments) > 1 else keywords.get(\"flags\")\n        context = {\"path\": path, \"supplied_flags\": flags,\n                   \"dir_fd\": keywords.get(\"dir_fd\"),\n                   \"original_positional_count\": len(arguments),\n                   \"original_keyword_names\": sorted(keywords)}\n        self.open_contexts.append(context)\n        try:\n            return self.real_open(*arguments, **keywords)\n        finally:\n            if self.open_contexts.pop() is not context:\n                raise RuntimeError(\"os.open attribution stack changed\")\n\n    def __call__(self, event, args):\n        if not self.enabled:\n            return\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n                event.startswith((\"subprocess.\", \"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n            self.reject(event, args, \"source-only execution boundary\")\n        if event == \"exec\":\n            self.python_exec_events += 1\n            if args:\n                location = Path(args[0].co_filename)\n                if location.is_absolute() and inside(location, self.root):\n                    relative = location.relative_to(self.root).as_posix()\n                    if relative not in self.modules.values():\n                        self.reject(event, relative, \"undeclared project execution\")\n        if event == \"import\":\n            name = args[0]\n            top = name.split(\".\", 1)[0]\n            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:\n                self.reject(event, args, \"undeclared Python module\")\n            if name not in self.modules:\n                self.stdlib_imports.add(name)\n        if event == \"open\":\n            value, mode, flags = args\n            if type(value) is int:\n                path, binding = self.fd_path(value, directory=False, event=event)\n                self.fd_reads.append({\"phase\": self.phase, \"fd\": value,\n                                      \"mode\": mode, \"flags\": flags, \"binding\": binding})\n                return\n            dir_fd = None\n            context = None\n            if self.open_contexts:\n                context = self.open_contexts[-1]\n                if os.fsdecode(context[\"path\"]) != os.fsdecode(value):\n                    self.reject(event, args, \"os.open raw path does not match supplied invocation\")\n                dir_fd = context[\"dir_fd\"]\n            path = self.attributed(value, dir_fd, event)\n            self.attributions[-1][\"audit_flags\"] = flags\n            self.attributions[-1][\"audit_mode\"] = mode\n            if context is not None:\n                self.attributions[-1].update({k: v for k, v in context.items() if k != \"path\"})\n            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writes = writes or (isinstance(mode, str) and any(c in mode for c in \"wax+\"))\n            if inside(path, self.output):\n                return\n            if inside(path, self.root):\n                relative = path.relative_to(self.root).as_posix()\n                if (writes or relative not in self.declared or\n                        (self.phase == \"functional\" and relative not in self.functional_declared)):\n                    self.reject(event, args, \"source mutation or undeclared source read\")\n                self.reads.setdefault(self.phase, set()).add(relative)\n                return\n            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):\n                return\n            self.reject(event, args, \"file access outside source/stdlib/fresh output\")\n        if event in (\"os.scandir\", \"os.listdir\"):\n            value = args[0] if args else \".\"\n            if type(value) is int:\n                self.fd_path(value, directory=True, event=event)\n            else:\n                path = self.attributed(\".\" if value is None else value, None, event)\n                if not (inside(path, self.root) or inside(path, self.output) or\n                        any(inside(path, allowed) for allowed in self.stdlib_roots)):\n                    self.reject(event, args, \"directory read outside allowed roots\")\n        if event == \"os.chdir\":\n            self.reject(event, args, \"changing working directory is forbidden\")\n        if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\",\n                     \"os.chmod\", \"os.link\", \"os.symlink\", \"os.truncate\"):\n            if event in (\"os.rename\", \"os.link\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[3] if len(args) > 3 else None)]\n            elif event == \"os.symlink\":\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[2] if len(args) > 2 else None)]\n            elif event in (\"os.remove\", \"os.rmdir\"):\n                targets = [(args[0], args[1] if len(args) > 1 else None)]\n            elif event in (\"os.mkdir\", \"os.chmod\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None)]\n            else:\n                targets = [(args[0], None)]\n            for value, dir_fd in targets:\n                if type(value) is int:\n                    path, _ = self.fd_path(value, directory=False, event=event)\n                else:\n                    path = self.attributed(value, dir_fd, event)\n                if not inside(path, self.output):\n                    self.reject(event, args, \"filesystem mutation outside fresh output\")\n\n",
+      "equal": true,
+      "identity": {
+        "bytes": 8735,
+        "git_blob": "f9006be001e8c472c081cddbe0cee0e125aaf9b7",
+        "mode": 420,
+        "sha256": "abbe9f792f5aedb21b3da1c66caacf817fbcbddc23f0aafcd52b29196fb6bf85"
+      },
+      "name": "Audit",
+      "parent_complete_text": "class Audit:\n    def __init__(self, root, output, declared, modules):\n        self.root, self.output = root, output\n        self.declared, self.modules = set(declared), dict(modules)\n        self.phase = \"snapshot\"\n        self.reads = {}\n        self.forbidden = []\n        self.python_exec_events = 0\n        self.stdlib_imports = set()\n        self.fd_reads = []\n        self.attributions = []\n        self.open_contexts = []\n        self.real_open = os.open\n        self.stdlib_roots = tuple(Path(p).resolve() for p in\n                                  (sys.base_prefix, sys.base_exec_prefix, \"/usr/lib\", \"/usr/local/lib\"))\n        self.enabled = True\n\n    def reject(self, event, args, reason):\n        self.forbidden.append({\"phase\": self.phase, \"event\": event,\n                               \"arguments\": repr(args), \"reason\": reason})\n        raise PermissionError(reason)\n\n    def fd_path(self, fd, *, directory, event):\n        if type(fd) is not int or fd < 0:\n            self.reject(event, fd, \"invalid supplied descriptor\")\n        first = os.fstat(fd)\n        if directory and not stat.S_ISDIR(first.st_mode):\n            self.reject(event, fd, \"dir_fd is not a directory\")\n        raw = os.readlink(\"/proc/self/fd/\" + str(fd))\n        path = Path(raw)\n        if (not path.is_absolute() or path.resolve(strict=True) != path or\n                not inside(path, self.output)):\n            self.reject(event, (fd, raw), \"descriptor not bound to fresh output\")\n        current = path.stat()\n        last = os.fstat(fd)\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\")\n        if any(getattr(first, k) != getattr(last, k) or\n               getattr(first, k) != getattr(current, k) for k in fields):\n            self.reject(event, (fd, raw), \"descriptor binding changed\")\n        return path, {\"fd\": fd, \"path\": str(path), \"device\": first.st_dev,\n                      \"inode\": first.st_ino, \"mode\": first.st_mode}\n\n    def attributed(self, value, dir_fd, event):\n        if not isinstance(value, (str, bytes, os.PathLike)):\n            self.reject(event, value, \"unrecognized path carrier\")\n        raw = os.fsdecode(value)\n        path = Path(raw)\n        binding = None\n        if not path.is_absolute():\n            if dir_fd not in (None, -1):\n                base, binding = self.fd_path(dir_fd, directory=True, event=event)\n                path = base / path\n            else:\n                path = Path.cwd() / path\n        resolved = path.resolve()\n        if binding is not None and not inside(resolved, self.output):\n            self.reject(event, (raw, dir_fd), \"dir_fd relative path escaped output\")\n        item = {\"phase\": self.phase, \"event\": event, \"raw_path\": raw,\n                \"supplied_dir_fd\": dir_fd, \"resolved_path\": str(resolved)}\n        if binding is not None:\n            item[\"directory_binding\"] = binding\n        self.attributions.append(item)\n        return resolved\n\n    def wrapped_open(self, *arguments, **keywords):\n        # Call the original with precisely the original supplied arguments.\n        path = arguments[0] if arguments else keywords.get(\"path\")\n        flags = arguments[1] if len(arguments) > 1 else keywords.get(\"flags\")\n        context = {\"path\": path, \"supplied_flags\": flags,\n                   \"dir_fd\": keywords.get(\"dir_fd\"),\n                   \"original_positional_count\": len(arguments),\n                   \"original_keyword_names\": sorted(keywords)}\n        self.open_contexts.append(context)\n        try:\n            return self.real_open(*arguments, **keywords)\n        finally:\n            if self.open_contexts.pop() is not context:\n                raise RuntimeError(\"os.open attribution stack changed\")\n\n    def __call__(self, event, args):\n        if not self.enabled:\n            return\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n                event.startswith((\"subprocess.\", \"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n            self.reject(event, args, \"source-only execution boundary\")\n        if event == \"exec\":\n            self.python_exec_events += 1\n            if args:\n                location = Path(args[0].co_filename)\n                if location.is_absolute() and inside(location, self.root):\n                    relative = location.relative_to(self.root).as_posix()\n                    if relative not in self.modules.values():\n                        self.reject(event, relative, \"undeclared project execution\")\n        if event == \"import\":\n            name = args[0]\n            top = name.split(\".\", 1)[0]\n            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:\n                self.reject(event, args, \"undeclared Python module\")\n            if name not in self.modules:\n                self.stdlib_imports.add(name)\n        if event == \"open\":\n            value, mode, flags = args\n            if type(value) is int:\n                path, binding = self.fd_path(value, directory=False, event=event)\n                self.fd_reads.append({\"phase\": self.phase, \"fd\": value,\n                                      \"mode\": mode, \"flags\": flags, \"binding\": binding})\n                return\n            dir_fd = None\n            context = None\n            if self.open_contexts:\n                context = self.open_contexts[-1]\n                if os.fsdecode(context[\"path\"]) != os.fsdecode(value):\n                    self.reject(event, args, \"os.open raw path does not match supplied invocation\")\n                dir_fd = context[\"dir_fd\"]\n            path = self.attributed(value, dir_fd, event)\n            self.attributions[-1][\"audit_flags\"] = flags\n            self.attributions[-1][\"audit_mode\"] = mode\n            if context is not None:\n                self.attributions[-1].update({k: v for k, v in context.items() if k != \"path\"})\n            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writes = writes or (isinstance(mode, str) and any(c in mode for c in \"wax+\"))\n            if inside(path, self.output):\n                return\n            if inside(path, self.root):\n                relative = path.relative_to(self.root).as_posix()\n                if (writes or relative not in self.declared or\n                        (self.phase == \"functional\" and relative not in self.functional_declared)):\n                    self.reject(event, args, \"source mutation or undeclared source read\")\n                self.reads.setdefault(self.phase, set()).add(relative)\n                return\n            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):\n                return\n            self.reject(event, args, \"file access outside source/stdlib/fresh output\")\n        if event in (\"os.scandir\", \"os.listdir\"):\n            value = args[0] if args else \".\"\n            if type(value) is int:\n                self.fd_path(value, directory=True, event=event)\n            else:\n                path = self.attributed(\".\" if value is None else value, None, event)\n                if not (inside(path, self.root) or inside(path, self.output) or\n                        any(inside(path, allowed) for allowed in self.stdlib_roots)):\n                    self.reject(event, args, \"directory read outside allowed roots\")\n        if event == \"os.chdir\":\n            self.reject(event, args, \"changing working directory is forbidden\")\n        if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\",\n                     \"os.chmod\", \"os.link\", \"os.symlink\", \"os.truncate\"):\n            if event in (\"os.rename\", \"os.link\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[3] if len(args) > 3 else None)]\n            elif event == \"os.symlink\":\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[2] if len(args) > 2 else None)]\n            elif event in (\"os.remove\", \"os.rmdir\"):\n                targets = [(args[0], args[1] if len(args) > 1 else None)]\n            elif event in (\"os.mkdir\", \"os.chmod\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None)]\n            else:\n                targets = [(args[0], None)]\n            for value, dir_fd in targets:\n                if type(value) is int:\n                    path, _ = self.fd_path(value, directory=False, event=event)\n                else:\n                    path = self.attributed(value, dir_fd, event)\n                if not inside(path, self.output):\n                    self.reject(event, args, \"filesystem mutation outside fresh output\")\n\n",
+      "role": "auditor"
+    },
+    {
+      "boundary": "Complete top-level class region including separating LF",
+      "current_complete_text": "class RecordingResult(unittest.TextTestResult):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.outcomes = []\n\n    def addSuccess(self, test):\n        super().addSuccess(test)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"OK\"})\n\n    def addFailure(self, test, error):\n        super().addFailure(test, error)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"FAIL\",\n                              \"detail\": self._exc_info_to_string(error, test)})\n\n    def addError(self, test, error):\n        super().addError(test, error)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"ERROR\",\n                              \"detail\": self._exc_info_to_string(error, test)})\n\n    def addSkip(self, test, reason):\n        super().addSkip(test, reason)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"SKIP\", \"reason\": reason})\n\n",
+      "equal": true,
+      "identity": {
+        "bytes": 908,
+        "git_blob": "e694d242577c5f41c1c373813ebf8bf9adc1445a",
+        "mode": 420,
+        "sha256": "877568dcc0c00cccf762f82ad33afc0d6130c61d5a21c011527eff4197bbac77"
+      },
+      "name": "RecordingResult",
+      "parent_complete_text": "class RecordingResult(unittest.TextTestResult):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.outcomes = []\n\n    def addSuccess(self, test):\n        super().addSuccess(test)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"OK\"})\n\n    def addFailure(self, test, error):\n        super().addFailure(test, error)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"FAIL\",\n                              \"detail\": self._exc_info_to_string(error, test)})\n\n    def addError(self, test, error):\n        super().addError(test, error)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"ERROR\",\n                              \"detail\": self._exc_info_to_string(error, test)})\n\n    def addSkip(self, test, reason):\n        super().addSkip(test, reason)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"SKIP\", \"reason\": reason})\n\n",
+      "role": "auditor"
+    }
+  ]
+}

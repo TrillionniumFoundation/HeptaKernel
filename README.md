@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 199: predicates R2 adapter SOURCE16
+
+The predicates adapter now has an actual successful SOURCE16 run against the corrected SOURCE57 R2 inputs: **16 tests, zero failures/errors, 68 unchanged input identities and four imported modules**. The three published adapter changes preserve the original 16-parameter compiler limit and the 65 other source inputs. Root independently verifies 126 functional checks and 24 process checks, alongside the collector's 122 checks.
+
+The complete original report, inner logs, inputs, issued/start record and all 13 process durable files are captured with reversible public projections. The run records 90,528 synthetic observations, 1,536 goldens, 104 refusals and 1,368 domain cases. The four raw JSONL bodies total 219,242,471 bytes and still require complete archival. This phase executes no compiler, native subject or guest; ordinary native R2 qualification is the next separate step. Original R1 failures and reset receipt gaps remain recorded.
+
+See [the complete result](validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r2/root-result.json) and [the exact publication map](validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r2/root-row-map.json). Existing kernel family, syscall and acceptance-gate status values remain unchanged.
+
 ## Checkpoint 198: HIA bitmap/arr64 conversions pass SOURCE20
 
 Four HIA exports now convert bitmap words to and from arrays of 64-bit elements
