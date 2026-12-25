@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 202: predicates R2 ordinary native qualification
+
+The HIA bitmap predicates now pass the ordinary native BUILD, HOST and SAVED stages after their recorded R2 source qualifications. Twelve exports cover empty, full, equal, intersects, subset and weight for 32-bit and 64-bit bitmap words on the x86-64 host. HOST completed 90,528 calls over 11,316 cases at offsets 0–7; SAVED checked all 90,528 recorded calls with no additional subject execution.
+
+BUILD independently binds 44,410 machine-text bytes and 3,872 ABI metadata bytes across the original object, linked library and decoder records. Maximum stack use is 14,560 bytes against the unchanged 65,536-byte limit. The root review includes 447 functional and 98 process checks, 91 complete original file records totaling 3,969,497 bytes, and eight original binary objects.
+
+The 228,032,512 bytes of HOST raw observations still await complete-body archive. Their original metadata and the on-host SAVED verification are retained separately. The original R1 BUILD failure remains recorded. This checkpoint changes no source code and preserves all 416 retained source paths. Full Linux compatibility and default-runtime replacement remain unfinished.
+
+See the [root result](validation/native-linux-bitmap-predicates-v1-20261223/ordinary-native-r2/root-result.json), [exact row map](validation/native-linux-bitmap-predicates-v1-20261223/ordinary-native-r2/root-row-map.json) and [final review](validation/native-linux-bitmap-predicates-v1-20261223/ordinary-native-r2/root-final.json).
+
 ## Checkpoint 201: Arr64 adapter SOURCE16 qualified
 
 The Arr64 conversion adapter passed all 16 source controls over 69 exact inputs and four imported modules. This adds 11 adapter files while retaining the 58 previously qualified component inputs. The final tree preserves 416 tracked source paths.

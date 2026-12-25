@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 202 — predicates ordinary native R2 completed
+
+The already source-qualified HIA predicates completed four distinct actual stages: PREP measured 126 source files, 52 parsed Python sources and nine qualified tool files; BUILD qualified twelve exports; HOST completed 90,528 calls; SAVED checked all 90,528 stored calls without a new compiler, decoder, library load or subject call. The native word profiles are 32 and 64 bits, executed in the recorded x86-64 host ABI.
+
+The root checks comprise 185/221/34/7 functional checks and 23/25/25/25 process checks for PREP/BUILD/HOST/SAVED. Ninety-one complete original records total 3,969,497 bytes. Eight original binary Git objects are attached with verified original bytes and actual create acknowledgments. Three BUILD log paths explicitly reuse donor object bytes after independent matching metadata; they are not presented as separately paginated bodies.
+
+The two HOST streams total 228,032,512 bytes. Their complete body archive remains open; successful on-host saved readback does not close that archive task. The original R1 compile failure and unexecuted R1 later stages remain in the lineage. Ten supplemental Arr64 SOURCE16 evidence files, including checkpoint 201's actual publication receipt, are added without repeating its successful producer.
+
+No source-family, syscall, whole-system gate or completion flag is promoted. All 416 retained source paths remain exact. See [root result](../validation/native-linux-bitmap-predicates-v1-20261223/ordinary-native-r2/root-result.json) and [row map](../validation/native-linux-bitmap-predicates-v1-20261223/ordinary-native-r2/root-row-map.json).
+
 ## Checkpoint 201 — Arr64 adapter source qualification
 
 The unique SOURCE16 job `1a2ab8ac814-d253-23282` passed 16 tests with zero failures or errors. PREP and SOURCE bind 69 exact files, including 58 retained qualified inputs and 11 new adapter files. Existing family, syscall, gate and completion states are preserved.

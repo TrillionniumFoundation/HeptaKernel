@@ -1,0 +1,577 @@
+import ast,hashlib,json,os,shutil,stat,sys,traceback
+from pathlib import Path
+assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and __debug__
+raw_input=sys.stdin.buffer.read();S=json.loads(raw_input)
+B=Path(S["target_base"]);R=B/"HeptaKernel";Q=B/"qualified-tools";OUT=B/"preparation-r1"
+C=S["component"]
+SPECS={
+ "bitmap_predicates":dict(tests=16,source_tests=20,physical=68,source_physical=57,author_pins=43,linux_inputs=36,case_rows=11316,exports=12,metadata=3872,functions=12,blocks=154,instructions=844,adapter_git="c05f641fdfd2623b79b3797e72779a967ba4b2e7",hia_git="a6865a7734443644124991d39e1cc297070de9eb",abi_git="65d3cebe41c4be2b864d6a9df445cc34166c890b")}
+assert C in SPECS
+SPEC=SPECS[C]
+FORBIDDEN={"subprocess.Popen","ctypes.dlopen","ctypes.call_function","os.system","os.fork","os.forkpty","os.exec","os.posix_spawn","os.posix_spawnp","os.spawn","socket.__new__","socket.connect","socket.getaddrinfo"}
+events=[]
+def audit(event,args):
+    if event in FORBIDDEN:events.append({"event":event,"arguments":repr(args)});raise AssertionError(("forbidden",event))
+sys.addaudithook(audit)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def git(raw):return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+def identity(raw,mode):return dict(bytes=len(raw),sha256=sha(raw),git_blob=git(raw),mode=mode)
+def subset(row):return {k:row[k] for k in ("bytes","sha256","git_blob","mode")}
+def read(p):
+    p=Path(p);assert p.is_absolute() and p.resolve()==p
+    a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1
+    raw=p.read_bytes();z=p.lstat()
+    fields=("st_dev","st_ino","st_size","st_mtime_ns","st_ctime_ns","st_mode")
+    assert tuple(getattr(a,k) for k in fields)==tuple(getattr(z,k) for k in fields),str(p)
+    return raw,stat.S_IMODE(z.st_mode)
+originals={}
+def original(p):
+    p=Path(p);v=read(p);assert originals.setdefault(str(p),v)==v;return v
+def write(p,raw,mode=0o644):
+    assert p.resolve().is_relative_to(B);p.parent.mkdir(parents=True,exist_ok=True)
+    with p.open("xb") as f:f.write(raw)
+    p.chmod(mode);assert read(p)==(raw,mode)
+def save(p,v):write(p,(json.dumps(v,indent=2,sort_keys=True)+"\n").encode())
+def inventory(root):
+    result={}
+    for p in sorted(root.rglob("*")):
+        st=p.lstat();assert not stat.S_ISLNK(st.st_mode)
+        if stat.S_ISDIR(st.st_mode):continue
+        assert stat.S_ISREG(st.st_mode) and st.st_nlink==1
+        result[p.relative_to(root).as_posix()]=p
+    return result
+# This immutable revision binds the actual repaired68 SOURCE16 qualification
+# published at main199. Both exact qualification assertions below remain intact
+# and precede the first directory or output creation. Ordinary stages are not run
+# by this revision or its pure assembler; root releases each stage separately.
+# The original HOLD and actual R1 compile0 return2/BUILD exit1 remain history.
+SOURCE16_QUALIFICATION = json.loads("{\"inputs_git\":\"bf76ffaae1e7efbb8338a91cd955140b8a5261b2\",\"original_records_index_computed_git\":\"2964cb546974ae5233f4503cb0da928bb53ad954\",\"preparation_report_git\":\"3e814d6b30505b1ac178871c4e1d0aa732fc82c4\",\"publication_commit\":\"9b451d01ff66d9fb4f7e542bda85b94380f3e7ea\",\"publication_packet_git\":\"ec294ead8601adc9ea5e18ee3c15c933b67f199c\",\"publication_tree\":\"88b947017e742ed55a1b593d826252b90f68a21f\",\"root_review_git\":\"8fcdbeafa82fb187c0477d24c8046c9b3749eec4\",\"source_job\":\"1a2ab3261b9-d253-22a3f\",\"source_report_git\":\"086f6dee08881e1021752bbb38381d194f42026c\",\"state\":\"ACTUAL_SOURCE16_PASS_FROZEN\"}")
+assert SOURCE16_QUALIFICATION["state"]=="ACTUAL_SOURCE16_PASS_FROZEN", "bitmap-predicates SOURCE16 qualification must match the exact published tuple"
+assert S["adapter16_qualification"]==SOURCE16_QUALIFICATION
+assert S["source_preparation_report_path"]==str(Path(S["revised_source_root"]).parent/"preparation-r2"/"report.json")
+assert S["source_control_inputs_path"]==str(Path(S["revised_source_root"]).parent/"preparation-r2"/"inputs.json")
+assert B.is_absolute() and B.resolve()==B and not B.exists()
+assert S["available_sources"]["tests/linux_time64_native.py"]["path"]==str(OUT/"input-private-native.py.txt")
+for p in [Path(S["parent_base"]),*(Path(row["path"]).parents[1] for name,row in S["available_sources"].items() if name!="tests/linux_time64_native.py")]:
+    assert B!=p and not B.is_relative_to(p) and not p.is_relative_to(B)
+B.mkdir(mode=0o700);OUT.mkdir(mode=0o700)
+result={"schema":"heptakernel.bitmap-predicates-ordinary-source-preparation.v1","status":"FAIL","project_imports":0,"tests":0,"HIA_compilers":0,"decoders":0,"gate_calls":0,"subject_loads":0,"native_calls":0,"guests":0,"privileged_actions":0}
+exit_code=1
+try:
+    write(OUT/"selection-and-driver-input.json",raw_input)
+    write(OUT/"preparation-driver.py",S["driver_text"].encode())
+    inline_expected={
+      "input-private-native.py.txt":"6073c697fa5b8ef906c631c9c759b65eb8dfceca",
+      "input-native-parent.py.txt":"435acc7f033cf04a27fc9eb84ff0b14dd9310d4c",
+      "input-ancestor-preparer.py.txt":"7f133ea593768e49a81a5981c486bde008f17696",
+      "input-native-inverse.json":"c0503cb2ce324046ed48911e5570535cc5a29009"}
+    assert set(S["inlined_metadata"])==set(inline_expected)
+    for name,wanted in inline_expected.items():
+        row=S["inlined_metadata"][name];raw=row["text"].encode()
+        assert row["mode"]==0o644 and identity(raw,row["mode"])==subset(row) and git(raw)==wanted
+        write(OUT/name,raw,row["mode"])
+    assert S["parent_native_path"]==str(OUT/"input-native-parent.py.txt")
+    assert S["ancestor_driver_path"]==str(OUT/"input-ancestor-preparer.py.txt")
+    assert S["private_native_inverse_path"]==str(OUT/"input-native-inverse.json")
+    metadata={}
+    for label,pathfield,gitfield in (
+      ("qualification-manifest","parent_manifest_path","parent_manifest_git"),
+      ("adapter-preparation","source_preparation_report_path","source_preparation_report_git"),
+      ("adapter-inputs","source_control_inputs_path","source_control_inputs_git"),
+      ("source20-qualification","source20_report_path","source20_report_git"),
+      ("adapter16-qualification","source_control_report_path","source_control_report_git")):
+        raw,mode=original(S[pathfield]);assert git(raw)==S[gitfield],label
+        metadata[label]=json.loads(raw);write(OUT/("original-"+label+".json"),raw,mode)
+    M=metadata["qualification-manifest"]
+    prepared=metadata["adapter-preparation"];controlled=metadata["adapter-inputs"]
+    source20=metadata["source20-qualification"];adapter16=metadata["adapter16-qualification"]
+    assert S["parent_manifest_git"]=="b35f21774bce36bbef459cde0736cf673f83370c"
+    assert len(M["sources"])==116 and len(M["tools"])==9
+    assert S["source_preparation_report_git"]==SOURCE16_QUALIFICATION["preparation_report_git"]
+    assert S["source_control_inputs_git"]==SOURCE16_QUALIFICATION["inputs_git"]
+    assert prepared["schema"]=="heptakernel.bitmap-predicates-native-adapter-preparation.v1"
+    assert prepared["status"]=="PREPARED" and prepared["physical_source_count"]==len(controlled["files"])==SPEC["physical"]
+    assert prepared["source_inputs_before"]==prepared["source_inputs_after"]==controlled["files"]
+    assert prepared["root"]==controlled["root"]==S["revised_source_root"]
+    assert prepared["python_ast_count"]==7 and prepared["functional_ast_count"]==len(prepared["functional_ast_modules"])==4
+    assert prepared["functional_source_count"]==len(prepared["functional_source_paths"])==SPEC["physical"]
+    assert all(value==0 for value in prepared["execution"].values())
+    assert prepared["test_methods"]==S["expected_source_test_methods"] and len(prepared["test_methods"])==SPEC["tests"]
+    assert prepared["fixed_private_native_parent"]=="435acc7f033cf04a27fc9eb84ff0b14dd9310d4c"
+    assert prepared["complete_GuardedRoot_unchanged"] is True
+    assert prepared["complete_Audit_class_unchanged"] is True
+    assert prepared["source20_qualification_is_labelled_projection"] is True
+    assert prepared["source20_public_qualification"]==json.loads("{\"bytes\":67384,\"sha256\":\"a7e0f901aacb4cb69f08aa061831887d66cfa1dd24a95cf3995309f70e398f3c\",\"git_blob\":\"32685ae35546050f74c6bf92e621172661d39351\",\"mode\":420}")
+    assert S["source20_root_final_git"]=="e038561ed61b3e5ed6c117d1c05913eb3d98a7f1"
+    assert prepared["source20_publication"]==json.loads("{\"commit\":\"463146e765d44cac4dda46f4ff9d1de55f34f03b\",\"root_final\":\"e038561ed61b3e5ed6c117d1c05913eb3d98a7f1\",\"rowmap\":\"bd8a8629de1d0e4af96ae08a405c010279370e31\",\"tree\":\"a2528fbfbd920d17079925444bad537103e78fdd\"}")
+    assert prepared["source20_original_inputs_identity"]==json.loads("{\"bytes\":15574,\"git_blob\":\"c71e987d5f0a8a2d2846769d641fa0edf6b9498a\",\"mode\":420,\"sha256\":\"8f3c31b8871ca8660727dbd83b6a8339a67b684ee9462918b46622e1f969ca03\"}")
+    assert prepared["source20_actual_process_binding"]==json.loads("{\"exit_code\":0,\"job_id\":\"1a2aac5f336-d253-21f4f\",\"nonce\":\"6b2e033917d6dd43d232c8ad88d456d1\",\"request_digest\":\"e8c27d07cfeb6d271187ce304d8207c98a92089f8081f818e2936464e12aa04a\",\"state\":\"succeeded\"}")
+    assert prepared["fixed_literal_admission"]=={"path":"tests/fixtures/linux_bitmap_predicates_v1/literal-goldens.py.txt",**controlled["files"]["tests/fixtures/linux_bitmap_predicates_v1/literal-goldens.py.txt"],"declaration":"GOLDENS","rows":192,"fields_per_row":7,"entry_counts":dict.fromkeys(S["export_names"],16),"helper_lookup_ast_equal":True,"project_calls":0}
+    assert S["source20_report_git"]=="f6310d5089c9bf89cfdbecf79d54b8133209b51c"
+    assert source20["schema"]=="heptakernel.linux-bitmap-predicates-v1-source-audit.v1"
+    assert source20["status"]=="PASS" and source20["tests"]==SPEC["source_tests"]
+    assert source20["failures"]==source20["errors"]==0 and source20["forbidden_attempts"]==[] and source20["fatal"] is None
+    assert source20["root"]==S["source20_root"]==prepared["original_root"]
+    assert source20["source_input_count"]==len(source20["source_inputs_before"])==SPEC["source_physical"]
+    assert source20["source_inputs_before"]==source20["source_inputs_after"]==prepared["original_before"]==prepared["original_after"]
+    assert set(source20["source_inputs_before"])<=set(controlled["files"])
+    assert all(controlled["files"][name]==pin for name,pin in source20["source_inputs_before"].items())
+    assert source20["observed_original_methods"]==S["expected_source20_test_methods"]
+    assert {key:row["rows"] for key,row in source20["raw_observations"].items()}==json.loads("{\"CORPUS_OBSERVATIONS\":11316,\"GOLDEN_OBSERVATIONS\":1536,\"MUTANT_OBSERVATIONS\":90,\"PARSER_OBSERVATIONS\":36,\"PROPERTY_OBSERVATIONS\":24492,\"REFUSAL_OBSERVATIONS\":784}")
+    assert source20["source_bytes_modes_unchanged"] is True
+    assert source20["loaded_project_module_count"]==len(source20["loaded_project_modules"])==5
+    assert source20["literal_facts"]==192
+    assert source20["vm_counters"]==json.loads("{\"blocks\":1425205,\"calls\":37482,\"instructions\":11916609,\"internal_calls\":0,\"loads\":1677540,\"parses\":127,\"returns\":37446,\"stores\":0}")
+    assert source20["vm_calls_minus_returns"]==36
+    assert source20["actual_fuel_refusal_counts"]=={"instruction":12,"block":12}
+    assert len(source20["checked_shift_mutant_entries"])==12
+    assert prepared["source20_reruns"]==0 and prepared["source20_original_tree_unchanged"] is True
+    assert prepared["private_runner_installed_or_imported"] is False
+    assert S["source_control_report_git"]==SOURCE16_QUALIFICATION["source_report_git"]
+    assert S["source_control_job"]==SOURCE16_QUALIFICATION["source_job"]
+    assert S["adapter16_publication_commit"]==S["source_commit"]==SOURCE16_QUALIFICATION["publication_commit"]
+    assert S["source_tree"]==SOURCE16_QUALIFICATION["publication_tree"]
+    assert S["adapter16_root_review_git"]==SOURCE16_QUALIFICATION["root_review_git"]
+    assert S["adapter16_actual_publication_packet_git"]==SOURCE16_QUALIFICATION["publication_packet_git"]
+    assert S["adapter16_actual_original_records_index_computed_git"]==SOURCE16_QUALIFICATION["original_records_index_computed_git"]
+    assert adapter16["schema"]=="heptakernel.bitmap-predicates-native-adapter-controls.v1"
+    assert adapter16["status"]=="PASS" and adapter16["tests"]==SPEC["tests"]
+    assert adapter16["failures"]==adapter16["errors"]==adapter16["forbidden_attempts"]==[] and adapter16["fatal"] is None
+    assert adapter16["source_inputs_before"]==adapter16["source_inputs_after"]==controlled["files"]
+    assert adapter16["source_input_count"]==SPEC["physical"] and adapter16["source_bytes_modes_unchanged"] is True
+    assert adapter16["root"]==prepared["root"] and adapter16["functional_read_paths"]==prepared["functional_source_paths"]
+    assert adapter16["loaded_project_module_count"]==4
+    assert set(adapter16["loaded_project_modules"])==set(prepared["functional_ast_modules"])
+    assert adapter16["adapter_facts"]==json.loads("{\"actual_native_calls\":0,\"adapter_corpus_rows\":11316,\"all_complete_roots_retained_in_observations\":true,\"buffer_argument_indices\":[0],\"count_normalization\":\"low32 in both word profiles; original raw-u64 retained\",\"export_count\":12,\"input_capture_caps\":{\"logical_bitmap\":4096,\"paired\":8192,\"unary\":4096},\"mutable_output_roots\":0,\"original_corpus_rows\":11316,\"output_index\":null,\"planned_native_calls\":90528,\"planned_offsets\":[0,1,2,3,4,5,6,7],\"planned_single_comparison_root_bytes\":31872712,\"raw_scalar_argument_indices_by_arity\":{\"paired\":[1,2],\"unary\":[1]},\"readonly_roots_per_call\":1,\"right_offset_normalization\":\"paired only; complete raw-u64 without narrowing\",\"text_interpreter_executions\":0}")
+    assert adapter16["original_source20_reruns"]==0
+    assert adapter16["all16_outcomes_OK"] is True and len(adapter16["test_outcomes"])==16
+    observed_names=[row["test"] for row in adapter16["test_outcomes"]]
+    expected_names=["test_linux_bitmap_predicates_native_cases.AdapterControls."+name for name in S["expected_source_test_methods"]]
+    assert len(set(observed_names))==16 and sorted(observed_names)==sorted(expected_names)
+    assert all(row["outcome"]=="OK" for row in adapter16["test_outcomes"])
+    assert {key:row["rows"] for key,row in adapter16["raw_observations"].items()}=={"OBSERVATIONS":90528,"GOLDEN_OBSERVATIONS":1536,"REFUSAL_OBSERVATIONS":104,"DOMAIN_OBSERVATIONS":1368}
+    assert prepared["planned_source_list_rows"]==adapter16["expected_raw_list_counts"]=={key:row["rows"] for key,row in adapter16["raw_observations"].items()}
+    assert adapter16["raw_list_counts_match_plan"] is True
+    assert adapter16["control_evidence"]["whole_lists"]==["OBSERVATIONS","GOLDEN_OBSERVATIONS","REFUSAL_OBSERVATIONS","DOMAIN_OBSERVATIONS"]
+    assert adapter16["control_evidence"]["source20_and_typed_vm_reruns"]==0
+    assert adapter16["control_evidence"]["native_and_static_whole_modules_imported"] is False
+    assert adapter16["control_evidence"]["pure_native_functions"]==["guard","encoded_arguments","validate_observation","validate_cases","campaign_alignments","expected_records"]
+    assert adapter16["control_evidence"]["pure_static_functions"]==["expected_records","composition"]
+    for observed in (source20,adapter16):
+        assert all(observed["execution"][key]==0 for key in ("compiler","decoder","gate","subject_loads","subject_calls","guest"))
+    source_method_bindings={}
+    for label,source_root,pins,test_name,wanted,names in (
+      ("source20",Path(S["source20_root"]),source20["source_inputs_before"],"tests/test_linux_bitmap_predicates_v1.py",20,S["expected_source20_test_methods"]),
+      ("adapter16",Path(S["revised_source_root"]),controlled["files"],"tests/test_linux_bitmap_predicates_native_cases.py",16,S["expected_source_test_methods"])):
+        control_raw,control_mode=original(source_root/test_name)
+        assert identity(control_raw,control_mode)==pins[test_name]
+        candidates=[]
+        for node in ast.parse(control_raw,filename=test_name).body:
+            if isinstance(node,ast.ClassDef):
+                found=[n.name for n in node.body if isinstance(n,ast.FunctionDef) and n.name.startswith("test_")]
+                if found:candidates.append((node.name,found))
+        assert len(candidates)==1
+        class_name,methods=candidates[0]
+        assert methods==names and len(methods)==len(set(methods))==wanted
+        write(OUT/("complete-"+label+"-controls.py.txt"),control_raw,control_mode)
+        source_method_bindings[label]={"path":test_name,**identity(control_raw,control_mode),"class":class_name,"methods":methods,"executed_by_preparation":False}
+    ancestor,ancestor_mode=original(S["ancestor_driver_path"])
+    assert git(ancestor)=="7f133ea593768e49a81a5981c486bde008f17696" and ancestor_mode==0o644
+    write(OUT/"ancestor-preparation-driver.py.txt",ancestor,ancestor_mode)
+    assert S["source_commit"]==SOURCE16_QUALIFICATION["publication_commit"]
+    assert S["published_native_git"]=="435acc7f033cf04a27fc9eb84ff0b14dd9310d4c"
+    assert S["parent_native_git"]=="435acc7f033cf04a27fc9eb84ff0b14dd9310d4c"
+    assert S["shared_native_git"]=="6073c697fa5b8ef906c631c9c759b65eb8dfceca"
+    assert S["private_native_inverse_git"]=="c0503cb2ce324046ed48911e5570535cc5a29009"
+    assert len(S["published_pool_rows"])==len(S["available_sources"])==S["source_pool_count"]
+    changed=S["revised_sources"];assert "tests/linux_time64_native.py" in changed
+    for name,pin in S["available_sources"].items():
+        row=S["published_pool_rows"][name]
+        if name in changed:
+            change=changed[name]
+            assert subset(pin)==subset(change["after"])
+            if name=="tests/linux_time64_native.py":
+                assert change["before"]["git_blob"]==S["published_native_git"]
+                assert change["after"]["git_blob"]==S["shared_native_git"]
+            else:
+                assert subset(pin)==controlled["files"][name] and pin["path"]==str(Path(S["revised_source_root"])/name)
+            if change["before"] is None:
+                assert row is None
+            else:
+                assert row["type"]=="blob" and row["mode"]=="100644"
+                assert row["sha"]==change["before"]["git_blob"] and row["size"]==change["before"]["bytes"]
+        else:
+            assert row["type"]=="blob" and row["mode"]=="100644",name
+            assert row["sha"]==pin["git_blob"] and row["size"]==pin["bytes"],name
+    save(OUT/"published-source-tree-bindings.json",S["published_pool_rows"])
+    pool=S["available_sources"];assert len(pool)==S["source_pool_count"]
+    loaded={}
+    def safe(name):
+        p=Path(name);assert type(name) is str and p.as_posix()==name and not p.is_absolute() and ".." not in p.parts and ".git" not in p.parts
+        return name
+    def source(name):
+        safe(name);assert name in pool,("missing exact source",name)
+        if name not in loaded:
+            raw,mode=original(pool[name]["path"]);assert identity(raw,mode)==subset(pool[name]),name
+            loaded[name]=(raw,mode)
+        return loaded[name][0]
+    def tree(name):return ast.parse(source(name),filename=name)
+    def literal(name,key):
+        found=[n.value for n in tree(name).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==key for t in n.targets)]
+        assert len(found)==1,(name,key);return ast.literal_eval(found[0])
+    def body(raw,name):
+        s=raw.decode();nodes=[n for n in ast.parse(s).body if isinstance(n,ast.FunctionDef) and n.name==name]
+        assert len(nodes)==1,name;return ast.get_source_segment(s,nodes[0]).encode()
+    native="tests/linux_time64_native.py";helper="tests/linux_time64_native_static.py"
+    assert git(source(native))==S["shared_native_git"]
+    assert git(source(helper))=="8ee2dcae191015a71a8301a4559e853da09a16a6"
+    components=literal(native,"COMPONENTS");corpus=literal(native,"CORPUS_MODULES")
+    parent_native_raw,parent_native_mode=original(S["parent_native_path"])
+    assert git(parent_native_raw)==S["parent_native_git"] and parent_native_mode==0o644
+    write(OUT/"published-native-parent.py.txt",parent_native_raw,parent_native_mode)
+    native_inverse_raw,native_inverse_mode=original(S["private_native_inverse_path"])
+    assert git(native_inverse_raw)==S["private_native_inverse_git"] and native_inverse_mode==0o644
+    native_inverse=json.loads(native_inverse_raw)
+    assert native_inverse["schema"]=="heptakernel.bitmap-predicates-private-runner-proposal.v1"
+    assert set(native_inverse["parent_identity"])==set(native_inverse["candidate_identity"])=={"bytes","sha256","git_blob_sha"}
+    assert native_inverse["parent_identity"]=={"bytes":len(parent_native_raw),"sha256":sha(parent_native_raw),"git_blob_sha":git(parent_native_raw)}
+    assert native_inverse["candidate_identity"]=={"bytes":len(source(native)),"sha256":sha(source(native)),"git_blob_sha":git(source(native))}
+    assert native_inverse["parent_actual_git"]==S["parent_native_git"] and parent_native_mode==loaded[native][1]==0o644
+    assert native_inverse["original_components"]==27 and native_inverse["proposed_components"]==28
+    assert native_inverse["new_component"]=="bitmap_predicates"
+    assert native_inverse["all_existing_components_preserved"] is True
+    assert native_inverse["guarded_root_complete_unchanged"] is True
+    assert native_inverse["strict_observer_complete_unchanged"] is True
+    assert native_inverse["unchanged_static_git"]=="8ee2dcae191015a71a8301a4559e853da09a16a6"
+    assert native_inverse["main_modified"] is False and native_inverse["shared_files_modified"] is False and native_inverse["new_processes"]==0
+    assert native_inverse["whole_forward_equal"] is True and native_inverse["whole_reverse_equal"] is True
+    assert len(native_inverse["edits"])==4
+    assert [edit["label"] for edit in native_inverse["edits"]]==["component-registry","corpus-route","author-data-source-closure","only-new-component-eight-offsets"]
+    forward=parent_native_raw.decode()
+    for edit in native_inverse["edits"]:
+        assert set(edit)=={"label","old","new","position","count","state_before"} and edit["count"]==1
+        assert edit["state_before"]==identity(forward.encode(),0o644)
+        pos=edit["position"];old=edit["old"];new=edit["new"]
+        assert type(pos) is int and 0<=pos<=len(forward) and type(old) is str and old and type(new) is str
+        assert forward.count(old)==1 and forward[pos:pos+len(old)]==old
+        forward=forward[:pos]+new+forward[pos+len(old):]
+    assert forward.encode()==source(native)
+    reverse=forward
+    for edit in reversed(native_inverse["edits"]):
+        pos=edit["position"];old=edit["old"];new=edit["new"]
+        assert reverse[pos:pos+len(new)]==new
+        reverse=reverse[:pos]+old+reverse[pos+len(new):]
+        assert edit["state_before"]==identity(reverse.encode(),0o644)
+    assert reverse.encode()==parent_native_raw
+    write(OUT/"private-native-whole-inverse.json",native_inverse_raw,native_inverse_mode)
+    parent_tree=ast.parse(parent_native_raw)
+    original_maps={}
+    for key in ("COMPONENTS","CORPUS_MODULES"):
+        matches=[node.value for node in parent_tree.body if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id==key for t in node.targets)]
+        assert len(matches)==1;original_maps[key]=ast.literal_eval(matches[0])
+    assert components[C]==S["component_stem"] and len(components)==28 and len(original_maps["COMPONENTS"])==27
+    assert {k:v for k,v in components.items() if k!=C}==original_maps["COMPONENTS"]
+    assert corpus[C]==("linux_bitmap_predicates_native_cases","linux_bitmap_predicates_native_cases")
+    assert {k:v for k,v in corpus.items() if k!=C}==original_maps["CORPUS_MODULES"]
+    stem=components[C];subject_source="src/"+stem+".hepta"
+    abi="compatibility/native-"+stem.replace("_","-")+"-abi.json";lock_name=abi.replace("-abi.json","-linux-source-lock.json")
+    contract=json.loads(source(abi));hia=source(subject_source)
+    assert git(hia)==SPEC["hia_git"] and git(source(abi))==SPEC["abi_git"]
+    assert contract["source"]==subject_source and contract["source_identity"]=={key:identity(hia,0o644)[key] for key in ("bytes","sha256","git_blob")}
+    assert contract["profile"]=="hepta.hia.program.disjoint.v1" and contract["imports"]==[] and contract["import_count"]==0
+    assert contract["export_count"]==len(contract["exports"])==SPEC["exports"]
+    assert subset({"bytes":len(hia),"sha256":sha(hia),"git_blob":git(hia),"mode":0o644})==controlled["files"][subject_source]
+    assert contract["schema"]=="heptakernel.native-linux-bitmap-predicates-v1-abi.v1"
+    assert contract["metadata_contract"]==1
+    assert contract["source_counts"]=={key:SPEC[key] for key in ("functions","blocks","instructions")}
+    assert 32+320*SPEC["exports"]==SPEC["metadata"]==contract["expected_metadata_bytes"]==3872
+    expected_exports=S["export_names"]
+    assert [x["name"] for x in contract["exports"]]==expected_exports==["native_linux_bitmap_empty32_v1","native_linux_bitmap_full32_v1","native_linux_bitmap_equal32_v1","native_linux_bitmap_intersects32_v1","native_linux_bitmap_subset32_v1","native_linux_bitmap_weight32_v1","native_linux_bitmap_empty64_v1","native_linux_bitmap_full64_v1","native_linux_bitmap_equal64_v1","native_linux_bitmap_intersects64_v1","native_linux_bitmap_subset64_v1","native_linux_bitmap_weight64_v1"]
+    for index,x in enumerate(contract["exports"]):
+        width=32 if index<6 else 64
+        operation=("empty","full","equal","intersects","subset","weight")[index%6]
+        paired=operation in ("equal","intersects","subset")
+        assert x["parameter_codes"]==([6,1,1] if paired else [6,1])
+        assert type(x["scalar_register_words"]) is int and x["scalar_register_words"]==(4 if paired else 3)
+        assert x["metadata_contract"]==1
+        assert x["parameters"]==(["data:readbuf","raw_nbits:u64","raw_right_offset:u64"] if paired else ["data:readbuf","raw_nbits:u64"])
+        assert x["unsigned_long_bits"]==width and x["unsigned_int_bits"]==32 and x["operation"]==operation
+        assert x["effect_mask"]==10 and x["effects"]==["read","trap"]
+        assert x["result"]=="u64" and type(x["result_code"]) is int and x["result_code"]==1
+        assert x["zero_count_result"]==int(operation in ("empty","full","equal","subset"))
+        assert x["success_result"]==("number of set logical bits in [0, normalized nbits], at most 32768" if operation=="weight" else "Boolean 0 or 1")
+        assert all(code!=7 for code in x["parameter_codes"])
+    assert b"buffer.store(" not in hia and b"effects(read,trap)" in hia
+    assert contract["input"]==json.loads("{\"unary_capture_max_bytes\":4096,\"pair_capture_max_bytes\":8192,\"logical_bitmap_max_bytes\":4096,\"max_nbits\":32768,\"raw_nbits\":\"exact u64 carrier; normalize low32 unsigned int in both profiles\",\"raw_right_offset\":\"paired entries only; exact full u64 byte offset without low32 normalization\",\"left_offset\":0,\"right_source_slice_may_overlap_left\":true,\"required_nonzero_bytes\":\"ceil(normalized_nbits / word_bits) * (word_bits / 8) for each logical bitmap\",\"zero_count\":\"First check entire captured length cap. Then normalized zero returns its operation-specific identity without any byte load or extent/right-offset check.\",\"admission_order\":{\"unary\":[\"entire capture <=4096\",\"nbits=raw_nbits low32\",\"zero identity without loads\",\"complete 32/64-word extent <= capture (also proves nbits<=32768)\"],\"paired\":[\"entire capture <=8192\",\"nbits=raw_nbits low32\",\"zero identity without loads and ignoring right\",\"nbits<=32768\",\"complete 32/64-word extent <= capture\",\"full-u64 right<=capture length\",\"complete extent <= length-right\"]}}")
+    assert contract["output"]==json.loads("{\"kind\":\"scalar_only\",\"mutable_roots\":0,\"rootspan_bytes\":0,\"failure_return_u64\":{\"invalid\":\"18446744073709551594\"},\"input_entire_root_unchanged_on_all_paths\":true}")
+    assert contract["word_layout"]==json.loads("\"Little-endian captured bytes. 32/64 are value profiles. Future ordinary producer uses its independently checked ELF64/System V borrowed-view wrapper; this source does not claim an executed 32-bit machine ABI.\"")
+    assert contract["source_interpreter_bounds"]==json.loads("{\"active_frames\":1,\"instruction_fuel\":65536,\"block_fuel\":8192,\"max_source_bytes\":65536,\"max_source_lines\":1024,\"blocks_per_function\":32,\"instructions_per_block\":16}")
+    assert contract["static_bounds"]==json.loads("{\"native_linux_bitmap_empty32_v1\":{\"instructions\":24614,\"blocks\":4103,\"instruction_formula\":\"36 + 6 * floor(n / 8) + 8 * (n % 8 != 0)\",\"block_formula\":\"7 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"1 * ceil(n / 8)\"},\"native_linux_bitmap_full32_v1\":{\"instructions\":28711,\"blocks\":4103,\"instruction_formula\":\"37 + 7 * floor(n / 8) + 9 * (n % 8 != 0)\",\"block_formula\":\"7 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"1 * ceil(n / 8)\"},\"native_linux_bitmap_equal32_v1\":{\"instructions\":41008,\"blocks\":4106,\"instruction_formula\":\"45 + 10 * floor(n / 8) + 13 * (n % 8 != 0)\",\"block_formula\":\"10 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"2 * ceil(n / 8)\"},\"native_linux_bitmap_intersects32_v1\":{\"instructions\":41007,\"blocks\":4106,\"instruction_formula\":\"45 + 10 * floor(n / 8) + 12 * (n % 8 != 0)\",\"block_formula\":\"10 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"2 * ceil(n / 8)\"},\"native_linux_bitmap_subset32_v1\":{\"instructions\":45103,\"blocks\":4106,\"instruction_formula\":\"45 + 11 * floor(n / 8) + 13 * (n % 8 != 0)\",\"block_formula\":\"10 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"2 * ceil(n / 8)\"},\"native_linux_bitmap_weight32_v1\":{\"instructions\":46126,\"blocks\":4103,\"instruction_formula\":\"46 + 45 * ceil(n / 32)\",\"block_formula\":\"7 + 4 * ceil(n / 32)\",\"loads_formula\":\"4 * ceil(n / 32)\"},\"native_linux_bitmap_empty64_v1\":{\"instructions\":24614,\"blocks\":4103,\"instruction_formula\":\"36 + 6 * floor(n / 8) + 8 * (n % 8 != 0)\",\"block_formula\":\"7 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"1 * ceil(n / 8)\"},\"native_linux_bitmap_full64_v1\":{\"instructions\":28711,\"blocks\":4103,\"instruction_formula\":\"37 + 7 * floor(n / 8) + 9 * (n % 8 != 0)\",\"block_formula\":\"7 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"1 * ceil(n / 8)\"},\"native_linux_bitmap_equal64_v1\":{\"instructions\":41008,\"blocks\":4106,\"instruction_formula\":\"45 + 10 * floor(n / 8) + 13 * (n % 8 != 0)\",\"block_formula\":\"10 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"2 * ceil(n / 8)\"},\"native_linux_bitmap_intersects64_v1\":{\"instructions\":41007,\"blocks\":4106,\"instruction_formula\":\"45 + 10 * floor(n / 8) + 12 * (n % 8 != 0)\",\"block_formula\":\"10 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"2 * ceil(n / 8)\"},\"native_linux_bitmap_subset64_v1\":{\"instructions\":45103,\"blocks\":4106,\"instruction_formula\":\"45 + 11 * floor(n / 8) + 13 * (n % 8 != 0)\",\"block_formula\":\"10 + floor(n / 8) + (n % 8 != 0)\",\"loads_formula\":\"2 * ceil(n / 8)\"},\"native_linux_bitmap_weight64_v1\":{\"instructions\":46126,\"blocks\":4103,\"instruction_formula\":\"46 + 45 * ceil(n / 32)\",\"block_formula\":\"7 + 4 * ceil(n / 32)\",\"loads_formula\":\"4 * ceil(n / 32)\"}}")
+    assert contract["source_only_draft"] is True and contract["native_compilation_executed"] is False
+    lock=json.loads(source(lock_name))
+    assert type(lock) is dict and set(lock)=={"schema","repository","commit","scope","selected_functions","files","definitions","numeric_profiles","exact_source_notes"}
+    assert lock["schema"]=="heptakernel.linux-bitmap-predicates-v1-source-lock.v1" and lock["repository"]=="gregkh/linux"
+    assert lock["commit"]==contract["linux_reference"]["commit"]=="7595a62d45ee1a2297eafa5f2ef5d0a45142d84d"
+    assert contract["linux_reference"]["lock"]==lock_name
+    assert lock["selected_functions"]==["bitmap_empty","bitmap_full","bitmap_equal","bitmap_intersects","bitmap_subset","bitmap_weight"]
+    assert lock["numeric_profiles"]==json.loads("[{\"unsigned_int_bits\":32,\"unsigned_long_bits\":32,\"byte_order\":\"little\"},{\"unsigned_int_bits\":32,\"unsigned_long_bits\":64,\"byte_order\":\"little\"}]")
+    assert type(lock["definitions"]) is list and [item["name"] for item in lock["definitions"]]==["bitmap_equal","bitmap_intersects","bitmap_subset","bitmap_empty","bitmap_full","bitmap_weight","__bitmap_equal","__bitmap_intersects","__bitmap_subset","__bitmap_weight","BITMAP_WEIGHT","BITMAP_LAST_WORD_MASK","small_const_nbits","BITMAP_MEM_ALIGNMENT_and_MASK","find_first_bit","find_first_zero_bit","_find_first_bit","_find_first_zero_bit","FIND_FIRST_BIT","hweight_long","__sw_hweight32","__sw_hweight64","memcmp","__const_hweight8","__const_hweight16","__const_hweight32","__const_hweight64","hweight32","hweight64","generic___ffs","__ffs","ffz","BITS_PER_LONG_profiles","u32_and_u64_integer_typedefs"]
+    entries=list(lock["files"].items()) if type(lock["files"]) is dict else [(r["local_path"],r) for r in lock["files"]]
+    assert len(entries)==len({n for n,_ in entries})
+    locked={lock_name}
+    for name,row in entries:
+        raw=source(name);assert len(raw)==row["bytes"] and sha(raw)==row["sha256"]
+        if "git_blob" in row:assert git(raw)==row["git_blob"]
+        locked.add(name)
+    adapter="tests/"+corpus[C][0]+".py"
+    assert git(source(adapter))==SPEC["adapter_git"]
+    def json_literal(name,key):
+        nodes=[n.value for n in tree(name).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==key for t in n.targets)]
+        assert len(nodes)==1,(name,key)
+        node=nodes[0]
+        if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id=="tuple":
+            assert len(node.args)==1 and not node.keywords
+            node=node.args[0]
+        assert isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute)
+        assert isinstance(node.func.value,ast.Name) and node.func.value.id=="json" and node.func.attr=="loads"
+        assert len(node.args)==1 and not node.keywords
+        return json.loads(ast.literal_eval(node.args[0]))
+    author_data=json_literal(adapter,"AUTHOR_DATA_PINS")
+    assert type(author_data) is list and len(author_data)==len({row["path"] for row in author_data})==SPEC["author_pins"]
+    for row in author_data:assert identity(source(row["path"]),loaded[row["path"]][1])==subset(row)
+    seeds={native,subject_source,abi,adapter,"tests/"+corpus[C][1]+".py","src/linux_dirent64_batch.hepta","tools/author_"+stem+".py"}
+    seeds.update({"tools/bootstrap_hia_link_disjoint.py","compatibility/hia-link-disjoint-toolchain-lock.json","tools/hia_link_disjoint_overlay.py","tools/hia_link_scalar_overlay.py","tools/hia_link_views_overlay.py","tools/hia_link_subviews_overlay.py","tools/bootstrap_hia_link_subviews.py","tools/bootstrap_hia_link_views.py","tools/bootstrap_hia_kernel.py","tools/author_hia_view_prelink.py","tools/author_hia_scalar_prelink.py","src/hia_view_prelink.hepta"})
+    all_locks={n for n in pool if n.startswith("compatibility/") and n.count("/")==1 and n.endswith("toolchain-lock.json")}
+    parent_locks={n for n in M["sources"] if n.startswith("compatibility/") and n.count("/")==1 and n.endswith("toolchain-lock.json")}
+    assert all_locks==parent_locks and len(all_locks)==17
+    published_locks={row["path"]:row for row in S["published_toolchain_locks"]}
+    assert all_locks==set(published_locks)
+    for name,row in published_locks.items():
+        assert pool[name]["git_blob"]==row["sha"] and pool[name]["bytes"]==row["size"],name
+    seeds.update(all_locks)
+    seeds.update({"src/hia_view_prelink24.hepta","compatibility/hia-view-prelink24-lock.json","src/hia_view_prelink32.hepta","compatibility/hia-view-prelink32-lock.json"})
+    for n in ("compatibility/hia-view-prelink24-lock.json","compatibility/hia-view-prelink32-lock.json"):seeds.update(json.loads(source(n))["preserved_inputs"])
+    seeds.update({"tools/check_stack_unsigned_core_arithmetic.py","compatibility/disk-init-boot-stack-abi.json","tests/test_disk_init_boot_stack.py","tests/test_stack_unsigned_core_arithmetic.py","tests/virtio_blk_legacy_support.py"})
+    time64={n for n in pool if n.startswith("tests/linux_reference/time64_locked/") and n.endswith((".c",".h"))}
+    assert len(time64)==4
+    seeds.update(time64);seeds.update(locked);seeds.update(x["path"] for x in author_data)
+    seed_receipts={}
+    for name,fn in (
+      ("tools/bootstrap_hia_link_disjoint.py","input_paths"),
+      ("tools/build_hia_linux_vfs_dispatch.py","prelink_input_paths"),
+      ("tools/check_stack_unsigned_core_arithmetic.py","source_paths")):
+        old_raw,old_mode=original(Path(S["parent_base"])/"HeptaKernel"/name)
+        assert identity(old_raw,old_mode)==subset(M["sources"][name])
+        raw=source(name);assert raw==old_raw
+        value=body(raw,fn);assert value==body(old_raw,fn)
+        seed_receipts[name+":"+fn]={"bytes":len(value),"sha256":sha(value),"complete_source_git":git(raw),"whole_source_unchanged":True}
+    parent_helper_raw,parent_helper_mode=original(Path(S["parent_base"])/"HeptaKernel"/helper)
+    assert identity(parent_helper_raw,parent_helper_mode)==subset(M["sources"][helper])
+    assert source(helper)==parent_helper_raw
+    unchanged_native_functions=[]
+    source_paths_additions=(b'    if subject["name"] == "bitmap_predicates":\n        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n',)
+    alignment_addition=b'    if subject.get("name") == "bitmap_predicates":\n        return (0, 1, 2, 3, 4, 5, 6, 7)\n'
+    for node in parent_tree.body:
+        if isinstance(node,ast.FunctionDef):
+            current_body=body(source(native),node.name)
+            original_body=body(parent_native_raw,node.name)
+            if node.name=="source_paths":
+                assert current_body.count(source_paths_additions[0])==1
+                assert current_body.replace(source_paths_additions[0],b"",1)==original_body
+            elif node.name=="campaign_alignments":
+                assert current_body.count(alignment_addition)==1
+                assert current_body.replace(alignment_addition,b"",1)==original_body
+            else:
+                assert current_body==original_body,node.name
+                unchanged_native_functions.append(node.name)
+    assert len(unchanged_native_functions)==36
+    assert set(unchanged_native_functions)==set(native_inverse["unchanged_functions"]) and len(native_inverse["unchanged_functions"])==36
+    assert "validate_observation" in unchanged_native_functions
+    assert "run_host" in unchanged_native_functions and "verify_host" in unchanged_native_functions
+    current_guard=[n for n in tree(native).body if isinstance(n,ast.ClassDef) and n.name=="GuardedRoot"]
+    parent_guard=[n for n in parent_tree.body if isinstance(n,ast.ClassDef) and n.name=="GuardedRoot"]
+    assert len(current_guard)==len(parent_guard)==1
+    assert ast.get_source_segment(source(native).decode(),current_guard[0])==ast.get_source_segment(parent_native_raw.decode(),parent_guard[0])
+    assert (b'    if subject["name"] == "'+C.encode()+b'":\n        paths.update(subject["cases"].author_data_paths(ROOT, component=subject["name"]))\n') in body(source(native),"source_paths")
+    assert body(source(helper),"provenance_paths")==body(parent_helper_raw,"provenance_paths")
+    PARENT=literal(helper,"PARENT")
+    def closure(initial):
+        pending=list(initial);visited=set();parsed=set();edges=[]
+        while pending:
+            name=safe(pending.pop())
+            if name in visited:continue
+            visited.add(name);raw=source(name);assert name!=PARENT
+            if not name.endswith(".py"):continue
+            parsed.add(name)
+            for node in ast.walk(ast.parse(raw,filename=name)):
+                modules=[a.name for a in node.names] if isinstance(node,ast.Import) else []
+                if isinstance(node,ast.ImportFrom) and node.module:modules.append(node.module)
+                for module in modules:
+                    relative="/".join(module.split("."))+".py"
+                    for prefix in ("tests/","tools/",""):
+                        target=prefix+relative
+                        if target in pool:
+                            assert target!=PARENT;pending.append(target);edges.append({"source":name,"module":module,"target":target})
+        return {"paths":sorted(visited),"parsed_python_sources":sorted(parsed),"edges":edges}
+    graph=closure(seeds);declared=set(graph["paths"])|{PARENT}
+    assert literal(helper,"PARENT_GIT")=="bd56ecc9972c443d7f9ef1bb3a0598a456580b24"
+    assert git(source(PARENT))==literal(helper,"PARENT_GIT")
+    assert "tests/linux_ktime_order_static_contract.py" in declared
+    assert git(source("tests/linux_ktime_order_static_contract.py"))=="9f008c446adc2bb7ecc1ac370bc46052c15e32a4"
+    author="tools/author_"+stem+".py"
+    pin_rows=json_literal(author,"PINS");assert type(pin_rows) is list and len(pin_rows)==SPEC["author_pins"]
+    pins={row["path"]:row for row in pin_rows};assert len(pins)==SPEC["author_pins"]
+    assert pin_rows==author_data
+    assert literal(author,"LINUX_LOCK_BYTES").encode("ascii")==source(lock_name)
+    assert literal(author,"ABI_BYTES").encode("ascii")==source(abi)
+    assert literal(author,"PUBLIC_SOURCE").encode("ascii")==hia
+    assert literal(author,"EXPORTS")==tuple(expected_exports)
+    assert type(lock["files"]) is list and len(lock["files"])==SPEC["linux_inputs"]
+    linux_rows={row["local_path"]:row for row in lock["files"]}
+    assert len(linux_rows)==SPEC["linux_inputs"]
+    assert set(linux_rows)==locked-{lock_name}=={name for name in pins if name.startswith("tests/linux_reference/")}
+    assert len(set(pins)-set(linux_rows))==7
+    for name,row in linux_rows.items():
+        assert type(row) is dict and set(row)=={"bytes","sha256","git_blob","mode","local_path","upstream_path","repository","commit"}
+        upstream=row["upstream_path"]
+        assert type(upstream) is str and upstream and not Path(upstream).is_absolute() and ".." not in Path(upstream).parts
+        assert row["local_path"]==name=="tests/linux_reference/bitmap_predicates_locked/"+upstream
+        assert row["repository"]==lock["repository"] and row["commit"]==lock["commit"]
+        assert row["mode"]==0o644 and identity(source(name),loaded[name][1])==subset(row)==subset(pins[name])
+    for n,pin in pins.items():
+        assert n in declared
+        actual=identity(source(n),loaded[n][1])
+        assert all(actual[k]==pin[k] for k in ("bytes","sha256","git_blob")),n
+        assert actual["mode"]==0o644
+    # Every directly loaded seed/path helper is itself reached through the same AST closure.
+    assert set(loaded)==declared,sorted(set(loaded)-declared)
+    R.mkdir(mode=0o700);source_rows={}
+    for n in sorted(declared):
+        raw=source(n);mode=loaded[n][1]
+        assert mode==0o644
+        source_origin=changed[n]["origin"] if n in changed else M["sources"][n]["origin"]
+        assert type(source_origin) is str and source_origin,("source origin",n)
+        write(R/n,raw,mode)
+        source_rows[n]={**identity(raw,mode),"original_path":pool[n]["path"],"origin":source_origin}
+    assert set(inventory(R))==declared
+    # Repeat source_paths' actual root-based AST traversal over the copied files.
+    staged_seen=set();staged_pending=list(seeds);staged_edges=[]
+    while staged_pending:
+        n=staged_pending.pop()
+        if n in staged_seen:continue
+        staged_seen.add(n);raw,mode=read(R/n)
+        if not n.endswith(".py"):continue
+        for node in ast.walk(ast.parse(raw,filename=n)):
+            modules=[a.name for a in node.names] if isinstance(node,ast.Import) else []
+            if isinstance(node,ast.ImportFrom) and node.module:modules.append(node.module)
+            for module in modules:
+                relative=Path(*module.split(".")).with_suffix(".py")
+                for d in (R/"tests",R/"tools",R):
+                    p=d/relative
+                    if p.is_file():
+                        assert not p.is_symlink()
+                        target=p.relative_to(R).as_posix();staged_pending.append(target);staged_edges.append({"source":n,"module":module,"target":target})
+    assert staged_seen|{PARENT}==declared
+    assert sorted(staged_edges,key=lambda v:tuple(v.values()))==sorted(graph["edges"],key=lambda v:tuple(v.values()))
+    Q.mkdir(mode=0o700);tools={}
+    for n,row in sorted(S["qualification_tools"].items()):
+        safe(n);raw,mode=original(row["path"])
+        assert identity(raw,mode)==subset(row)==subset(M["tools"][n])
+        write(Q/n,raw,mode);tools[n]={**identity(raw,mode),"original_path":row["path"],"staged_path":str(Q/n)}
+    assert len(tools)==9 and set(inventory(Q))==set(tools)
+    qualifier=json.loads(read(Q/"disjoint/report.json")[0])
+    assert qualifier["schema"]=="heptakernel.hia-link-disjoint-bootstrap.v1" and qualifier["status"]=="PASS"
+    assert qualifier["native_successor_rebuilds"]==3 and qualifier["all_four_native_executables_byte_identical"]
+    qualifier_sources={}
+    for n,wanted in qualifier["source_inputs"].items():
+        assert n in declared and sha(source(n))==wanted,n
+        qualifier_sources[n]=subset(source_rows[n])
+    dlock=json.loads(source("compatibility/hia-link-disjoint-toolchain-lock.json"))
+    assert dlock["profile"]==contract["profile"] and dlock["alloc_allowed_in_link_profile"] is False
+    assert all(contract["source_counts"][name]<=dlock["link_payload_limits"][name] for name in ("functions","blocks","instructions"))
+    assert qualifier["upstream"]["authoring_python_manifest_sha256"]==dlock["authoring_python_manifest_sha256"]
+    for n in ("compiler-seed","compiler","compiler-rebuilt-1","compiler-rebuilt-2"):
+        assert tools["disjoint/"+n]["sha256"]==dlock["compiler_sha256"] and tools["disjoint/"+n]["bytes"]==dlock["compiler_bytes"]
+    for n,key in (("disjoint/candidate/candidate-seed.hepta","seed_source_sha256"),("disjoint/candidate/candidate-self.hepta","compiler_source_sha256")):assert tools[n]["sha256"]==dlock[key]
+    core_lock=json.loads(source("compatibility/hia-toolchain-lock.json"));assert tools["core/native-compiler-rebuilt-2"]["sha256"]==core_lock["compiler_sha256"]
+    host_tool_identities={}
+    for label in ("ld","nm","objdump","python"):
+        invoked=sys.executable if label=="python" else shutil.which(label,path="/usr/bin:/bin")
+        assert invoked is not None,label
+        physical=Path(invoked).resolve();raw,mode=original(physical)
+        assert mode&0o111,label
+        write(OUT/"host-tool-bytes"/label,raw,mode)
+        host_tool_identities[label]={**identity(raw,mode),"invoked_path":invoked,"canonical_path":str(physical),"snapshot":str(OUT/"host-tool-bytes"/label),"executed_by_preparation":False}
+    tmp=B/"tmp";tmp.mkdir(mode=0o700);requests={}
+    common={"host":"desktop","executable":"/usr/bin/python3","cwd":str(R),"stdin":"","cpu_quota_percent":100,"memory_max_bytes":1073741824,"nice":5,"timeout_seconds":1200}
+    phases={
+      "build":["build","--component",C,"--core-compiler",str(Q/"core/native-compiler-rebuilt-2"),"--disjoint-compiler-dir",str(Q/"disjoint"),"--output",str(B/"build-r1")],
+      "run":["run","--build-report",str(B/"build-r1"/"report.json"),"--output",str(B/"host-r1")],
+      "saved":["verify","--report",str(B/"host-r1"/"report.json"),"--output",str(B/"replay-r1")]}
+    for phase,extra in phases.items():
+        t=tmp/("verify" if phase=="saved" else phase);t.mkdir(mode=0o700)
+        output=B/{"build":"build-r1","run":"host-r1","saved":"replay-r1"}[phase]
+        assert output.resolve()==output and not output.exists() and not output.is_relative_to(R) and not output.is_relative_to(Q) and not R.is_relative_to(output) and not Q.is_relative_to(output)
+        assert t.resolve()==t and not t.is_relative_to(R) and not t.is_relative_to(Q)
+        key_phase="verify-saved8g" if phase=="saved" else phase
+        requests[phase]={**common,"args":["-I","-S","-B",str(R/native)]+extra,"env":{"PATH":"/usr/bin:/bin","TMPDIR":str(t)},"idempotency_key":"hepta-"+C.replace("_","-")+"-ordinary-native-"+key_phase+"-r2-20261223"}
+        if phase=="saved":requests[phase]["memory_max_bytes"]=8589934592
+    assert requests==S["expected_future_requests"]
+    for path,value in originals.items():assert read(path)==value,path
+    for name,pin in source_rows.items():assert identity(*read(R/name))==subset(pin)
+    for name,pin in tools.items():assert identity(*read(Q/name))==subset(pin)
+    assert set(inventory(R))==declared and set(inventory(Q))==set(tools)
+    assert closure(seeds)==graph
+    project_roots={R,Path(S["parent_base"])/"HeptaKernel"}
+    project_roots.update(Path(row["path"]).parents[1] for row in pool.values() if row["path"].endswith(".py"))
+    project_imports=[]
+    for name,module in tuple(sys.modules.items()):
+        filename=getattr(module,"__file__",None)
+        if isinstance(filename,str):
+            p=Path(filename).resolve()
+            if any(p.is_relative_to(root) for root in project_roots):project_imports.append({"module":name,"path":str(p)})
+    assert project_imports==[] and events==[]
+    result.update(status="PREPARED_ONLY_NO_PROJECT_EXECUTION",
+      source_commit=S["source_commit"],source_root=str(R),tool_root=str(Q),native_component=C,
+      physical_source_files=len(source_rows),native_source_count=len(declared),parsed_python_count=len(graph["parsed_python_sources"]),
+      complete_declared_paths=sorted(declared),source_inputs=source_rows,complete_seed_paths=sorted(seeds),
+      parsed_python_sources=graph["parsed_python_sources"],import_edges=graph["edges"],copied_root_ast_equal=True,
+      unchanged_seed_function_receipts=seed_receipts,unchanged_complete_native_functions=unchanged_native_functions,
+      native_source_paths_change="Private exact four-edit binding against frozen published shared27 parent435acc. Bitmap predicates adds all43 original author data paths, its registry/dual corpus route, and one explicit eight-offset branch. All36 other top-level functions, the complete strict JSON observer and GuardedRoot remain byte-for-byte identical. The private runner is installed only in this isolated test tree; no live shared file is overwritten.",
+      native_alignment_change="Only bitmap_predicates is added to campaign_alignments. Removing that exact branch restores the complete parent function. Each of11316 original rows is planned at offsets0..7 with one complete readonly captured root. Paired logical slices may overlap within that same root; raw_right_offset remains the full u64. Scalar-only output means zero mutable roots, not zero observed input roots. No ordinary calls have run.",
+
+      source_paths_additions=[value.decode() for value in source_paths_additions],
+      published_pool_rows=S["published_pool_rows"],published_toolchain_locks=S["published_toolchain_locks"],
+      host_tool_identities=host_tool_identities,
+      component_map_parsed_from_ast=components,corpus_map_parsed_from_ast=corpus,
+      source_preparation_lineage={"job":S["source_preparation_job"],"declared_adapter_tests":SPEC["tests"],"source_inputs":SPEC["physical"],"status":"PREPARED","report_git":S["source_preparation_report_git"],"not_rerun":True},
+      complete_source_method_bindings=source_method_bindings,
+      source_controls_qualification={"source20":{"job":S["source20_job"],"status":"PASS","report_git":S["source20_report_git"],"tests":20,"not_rerun":True,"original_counters":source20["vm_counters"],"calls_minus_returns":source20["vm_calls_minus_returns"]},"adapter16":{"job":S["source_control_job"],"status":"PASS","report_git":S["source_control_report_git"],"tests":16,"exact_request_git":S["source_control_exact_git"],"not_rerun":True}},
+      private_native_whole_inverse_git=S["private_native_inverse_git"],published_native_parent_git=S["parent_native_git"],current_published_native_git=S["published_native_git"],shared_integration_performed=False,adapter16_publication_commit=S["adapter16_publication_commit"],adapter16_root_review_git=S["adapter16_root_review_git"],
+      original_operational_identity_storage=S["operational_identity_storage"],
+      adapter16_actual_original_records_index_computed_git=S["adapter16_actual_original_records_index_computed_git"],
+      revised_source_inputs=S["revised_sources"],current_component_author_data=pins,current_component_linux_source_paths=sorted(locked),
+      raw_provenance_parent={"path":PARENT,"git_blob":git(source(PARENT)),"imported":False},
+      qualification_tool_files=tools,qualification_tool_file_count=len(tools),qualification_reexecuted=False,
+      original_qualifier_source_inputs=qualifier_sources,
+      available_parent_manifest_source_count=len(M["sources"]),available_pool_source_count=len(pool),
+      unused_pool_paths_not_staged=sorted(set(pool)-set(source_rows)),
+      qualification_only_pool_reads=sorted(name for name,row in pool.items() if name not in source_rows and row["path"] in originals),
+      unread_pool_paths=sorted(name for name,row in pool.items() if row["path"] not in originals),
+      actual_original_file_reads={p:identity(*v) for p,v in sorted(originals.items())},
+      original_and_staged_bytes_modes_unchanged=True,project_modules_imported=[],
+      actual_forbidden_events=events,future_exact_requests=requests,future_requests_started=False,
+      planned_build={"subject_compiles":2,"Core_gate_compiles":1,"ordinary_gate_calls":1,"decoder_processes":1,"subject_loads":0,"subject_calls":0,"objects":1,"records":SPEC["exports"],"imports":0,"relocations":0,"exports":SPEC["exports"],"metadata_bytes":SPEC["metadata"],"result_codes":[1]*SPEC["exports"],"stack_limit":65536},
+      planned_host=json.loads("{\"case_rows\":11316,\"alignment_passes\":[0,1,2,3,4,5,6,7],\"native_calls_if_all_return\":90528,\"journal_events_if_all_return\":181056,\"calls_by_export_if_all_return\":{\"native_linux_bitmap_empty32_v1\":6920,\"native_linux_bitmap_full32_v1\":6920,\"native_linux_bitmap_equal32_v1\":8168,\"native_linux_bitmap_intersects32_v1\":8168,\"native_linux_bitmap_subset32_v1\":8168,\"native_linux_bitmap_weight32_v1\":6920,\"native_linux_bitmap_empty64_v1\":6920,\"native_linux_bitmap_full64_v1\":6920,\"native_linux_bitmap_equal64_v1\":8168,\"native_linux_bitmap_intersects64_v1\":8168,\"native_linux_bitmap_subset64_v1\":8168,\"native_linux_bitmap_weight64_v1\":6920},\"subject_loads\":1,\"buffer_roots_per_call\":1,\"buffer_argument_indices\":[0],\"raw_u64_argument_indices_by_shape\":{\"unary\":[1],\"paired\":[1,2]},\"flattened_words_by_shape\":{\"unary\":3,\"paired\":4},\"parameter_codes_by_shape\":{\"unary\":[6,1],\"paired\":[6,1,1]},\"output_argument_index\":null,\"output_kind\":\"scalar_only\",\"mutable_roots\":0,\"mutable_output_rootspan_bytes\":0,\"complete_input_root_count_if_all_return\":90528,\"complete_root_span_bytes_if_all_return\":31872712,\"complete_root_span_scope\":\"The unchanged strict observer compares one entire captured allocation including both guards per call. It retains before and after images, totaling63745424 logical bytes. Paired logical bitmap slices alias within this one readonly allocation; no separate mutable root is introduced.\",\"root_span_static_census_git\":\"db71f53d91f6c2a2d8970c6f24a9c79afd4ca927\",\"success_calls_if_all_match\":73536,\"refusal_calls_if_all_match\":16992,\"scope\":\"Twelve original empty/full/equal/intersects/subset/weight32/64 exports preserve complete input bytes, raw-u64 count/right offset, original labels and duplicate rows. Count is normalized low32 for both numeric profiles; right offset is not narrowed. Cap-first admission precedes operation-specific zero identities; nonzero input requires complete-word extents. All outcomes preserve every input byte and guard; scalar result is Boolean, logical popcount or exact refusal. These counts and spans are plans, not native execution evidence.\"}"),
+      planned_replay={"new_compilers":0,"new_decoders":0,"new_gate_calls":0,"new_loads":0,"new_subject_calls":0},
+      scope="Pure byte/mode/JSON/AST preparation for twelve ordinary readonly bitmap-predicate/reduction exports. Unary records flatten to3 words and paired records to4; every case has one complete input root and no mutable output. Original SOURCE20 and adapter SOURCE16 remain separate qualifications and neither is rerun. The complete actual adapter result and root-reviewed publication must be frozen in SOURCE16_QUALIFICATION before any output creation. Every ordinary phase requires root's separate release. No project input_paths/qualifier/source test/model/compiler/decoder/gate/load/subject is executed by preparation. Build/run/verify requests are generated and compared with the frozen plan, never executed. Native closure is measured from the true source pool, not inherited. The actual Bulk R2 parent and its preserved failed R1 remain external ancestry, not qualification for this new tuple. No shared main/Make/workflow/control integration.")
+    save(OUT/"source-tool-inputs.json",{"sources":source_rows,"tools":tools})
+    save(OUT/"future-exact-requests.json",requests)
+    exit_code=0
+except BaseException as error:
+    result["error"]=repr(error);traceback.print_exc()
+finally:
+    result["actual_forbidden_events"]=events
+    save(OUT/"report.json",result)
+    print(json.dumps({k:result[k] for k in ("status","project_imports","tests","HIA_compilers","decoders","gate_calls","subject_loads","native_calls","guests","privileged_actions")}|{"native_source_count":result.get("native_source_count",0),"parsed_python_count":result.get("parsed_python_count",0),"qualified_tool_files":result.get("qualification_tool_file_count",0)},sort_keys=True))
+raise SystemExit(exit_code)
