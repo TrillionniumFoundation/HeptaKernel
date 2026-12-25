@@ -12,6 +12,27 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 215 — native HIA byte and intrusive-list primitives
+
+Added fourteen ordinary native HIA exports: seven byte/string operations and
+seven intrusive-list operations. Byte primitives pass **81,729 native calls**,
+**81,685 exact pinned Linux C comparisons** and **70 protected-memory calls**.
+Lists pass **9,961 native calls**, including 48 continuous randomized histories,
+**50 protected-memory calls** and four compiled incorrect-implementation controls.
+Both complete objects pass sealed prelink admission, byte-identical double
+compilation, complete loaded-text checks and the unchanged 64 KiB stack policy.
+
+Saved replay independently reconstructs stack bounds from ELF and rechecks every
+retained observation. Five stack controls and eleven string-report controls
+reject corrupted summaries without loading a subject. A new matrix workflow
+repeats both modules' native and replay gates. Default-runtime adoption and
+whole-Linux acceptance remain open.
+
+Implementation: [byte/string primitives](docs/native-linux-string-v1.md),
+[intrusive lists](docs/native-linux-list-v1.md). Results:
+[string checkpoint](validation/native-linux-primitives-20261225/string-v1.json),
+[list checkpoint](validation/native-linux-primitives-20261225/list-v1.json).
+
 ## Checkpoint 214 — bitmap_replace ordinary native execution and saved readback
 
 Qualified the frozen bitmap_replace 32/64 HIA implementation through actual PREP, BUILD, HOST and SAVED. PREP measured 125 source files, 52 parsed Python files and 9 qualified tools. BUILD completed two subject compiles and one Core admission gate, producing two exports, 672 ABI bytes and 18,353 machine-text bytes; the maximum stack frame is 22,240 bytes within the existing 65,536-byte bound.

@@ -3620,3 +3620,9 @@ include tools/linux_time64_values_v1.mk
 
 # Whole-call directory reads through the original real CPL3 capture and return.
 include tools/ext2_dir_whole_call_cpl3.mk
+
+# Ordinary native byte primitives with locked Linux reference comparisons.
+include tools/linux_string_v1.mk
+
+# Ordinary native intrusive list primitives over a bounded owned arena.
+include tools/linux_list_v1.mk
