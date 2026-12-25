@@ -56,6 +56,12 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 232 — Qualified standalone Onto20 repository command
+
+A fresh invocation of the complete repository CLI passed all 20 original Onto source tests with 78 exact inputs, zero errors and zero failures. The root verified 19 original files / 269,445 bytes / 20 pages, 366 capture checks, 38 entry checks, the unchanged 146-check SOURCE reader and 24 process checks. The 354-check static result and exact Make inverse preserve prior command bodies. Six fresh raw-file identities match the already fully archived 40,494,573 bytes and 5,415 rows through 73 explicit bindings; those existing bytes are reused. The canonical launcher, guide and standalone Make target are now available. The original performance budget remains BLOCKED, and the root Makefile, Bitremap launcher and frozen HIA inputs remain unchanged.
+
+Evidence: [root result](../validation/linux-bitmap-onto-source-cli-v1/r1/root-result.json), [root row map](../validation/linux-bitmap-onto-source-cli-v1/r1/root-row-map.json), [root final](../validation/linux-bitmap-onto-source-cli-v1/r1/root-final.json).
+
 ## Checkpoint 231 — Complete Onto78 raw observations and independent gzip replay
 
 The existing Onto78 SOURCE outputs now have complete lossless raw archival: 40,494,573 original bytes and 5,415 rows reconstruct from 1,837,632 gzip bytes. Root independently replayed all six complete streams with 515 original-page, binary-ACK and byte checks; 14 report/process originals passed 266 capture checks, 58 report checks and the unchanged 23-check process verifier. Nine actual binary objects preserve all compressed bytes, with ordered corpus/properties parts. Recovery retains 90 known original H records and explicitly preserves the earlier unknown goldens-read and lost ordinary Git-response boundary. No SOURCE or archive producer was restarted. All 990 retained source paths and the original Onto performance contract remain unchanged.
