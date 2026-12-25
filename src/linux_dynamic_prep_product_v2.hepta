@@ -1,0 +1,53 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_dynamic_field_prep_value_v1,native_linux_dynamic_field_get_value_v1)
+import native_linux_ffs64_nonzero_v1(u64) -> (u64) effects(trap)
+fn native_linux_dynamic_field_prep_value_v1(mask:u64,word:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(mask:u64,word:u64,mode:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  nz:bool = compare.ne(mask,z)
+  mok:bool = compare.le(mode,one)
+  ok:bool = bool.and(nz,mok)
+  branch ok choose(mask,word,mode) invalid()
+block choose(cm:u64,cw:u64,cs:u64)
+  z2:u64 = const() {"value":0}
+  status:bool = compare.eq(cs,z2)
+  branch status yes() calc(cm,cw)
+block yes()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block invalid()
+  refusal:u64 = const() {"value":0}
+  ret(refusal)
+block calc(m:u64,w:u64)
+  zero:u64 = const() {"value":0}
+  negative:u64 = int.sub.wrap(zero,m)
+  low:u64 = bit.and(m,negative)
+  placed:u64 = int.mul.wrap(w,low)
+  result:u64 = bit.and(placed,m)
+  ret(result)
+end
+fn native_linux_dynamic_field_get_value_v1(mask:u64,word:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(mask:u64,word:u64,mode:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  nz:bool = compare.ne(mask,z)
+  mok:bool = compare.le(mode,one)
+  ok:bool = bool.and(nz,mok)
+  branch ok choose(mask,word,mode) invalid()
+block choose(cm:u64,cw:u64,cs:u64)
+  z2:u64 = const() {"value":0}
+  status:bool = compare.eq(cs,z2)
+  branch status yes() calc(cm,cw)
+block yes()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block invalid()
+  refusal:u64 = const() {"value":0}
+  ret(refusal)
+block calc(m:u64,w:u64)
+  shift:u64 = call(m) {"function":"native_linux_ffs64_nonzero_v1"}
+  masked:u64 = bit.and(w,m)
+  result:u64 = int.shr.checked(masked,shift)
+  ret(result)
+end
