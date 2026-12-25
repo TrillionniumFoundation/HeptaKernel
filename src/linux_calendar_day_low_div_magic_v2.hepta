@@ -1,0 +1,115 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_calendar_day_copied_value_v1)
+import native_linux_div64_u64_scalar_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_calendar_day_copied_value_v1(raw:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(raw:u64,mode:u64)
+  max:u64 = const() {"value":106751991167300}
+  min:u64 = const() {"value":18446637321718384316}
+  pos:bool = compare.le(raw,max)
+  branch pos checkmode(raw,mode) checkneg(raw,mode)
+block checkneg(nraw:u64,nmode:u64)
+  nmin:u64 = const() {"value":18446637321718384316}
+  neg:bool = compare.ge(nraw,nmin)
+  branch neg checkmode(nraw,nmode) invalid()
+block checkmode(craw:u64,cmode:u64)
+  four:u64 = const() {"value":4}
+  ok:bool = compare.le(cmode,four)
+  branch ok validmode(craw,cmode) invalid()
+block validmode(vraw:u64,vmode:u64)
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.eq(vmode,zero)
+  branch valid yes() compute(vraw,vmode)
+block compute(dayraw:u64,which:u64)
+  bias:u64 = const() {"value":2305843009213814918}
+  udays:u64 = int.add.wrap(dayraw,bias)
+  quad:u64 = const() {"value":4}
+  three:u64 = const() {"value":3}
+  a:u64 = int.mul.wrap(udays,quad)
+  scaled:u64 = int.add.wrap(a,three)
+  cycle:u64 = const() {"value":146097}
+  century:u64 = call(scaled,cycle) {"function":"native_linux_div64_u64_scalar_v1"}
+  cprod:u64 = int.mul.wrap(century,cycle)
+  rem:u64 = int.sub.wrap(scaled,cprod)
+  two:u64 = const() {"value":2}
+  dc:u64 = int.shr.checked(rem,two)
+  da:u64 = int.mul.wrap(dc,quad)
+  db:u64 = int.add.wrap(da,three)
+  k:u64 = const() {"value":2939745}
+  product:u64 = int.mul.wrap(db,k)
+  shift32:u64 = const() {"value":32}
+  yc:u64 = int.shr.checked(product,shift32)
+  mask32:u64 = const() {"value":4294967295}
+  low:u64 = bit.and(product,mask32)
+  q_magic:u64 = const() {"value":1531969483}
+  q_shift:u64 = const() {"value":52}
+  q_product:u64 = int.mul.wrap(low,q_magic)
+  q:u64 = int.shr.checked(q_product,q_shift)
+  dy:u64 = int.shr.checked(q,two)
+  hundred:u64 = const() {"value":100}
+  years:u64 = int.mul.wrap(century,hundred)
+  year:u64 = int.add.wrap(years,yc)
+  zero0:u64 = const() {"value":0}
+  cyzero:bool = compare.eq(yc,zero0)
+  branch cyzero leap(century,year,dy,which) leap(yc,year,dy,which)
+block leap(leapbase:u64,lyear:u64,ldy:u64,lmode:u64)
+  mask3:u64 = const() {"value":3}
+  lrem:u64 = bit.and(leapbase,mask3)
+  lzero:u64 = const() {"value":0}
+  leapyear:bool = compare.eq(lrem,lzero)
+  branch leapyear date(lyear,ldy,lmode,mask3) date(lyear,ldy,lmode,lzero)
+block date(year0:u64,doy:u64,mode0:u64,leapflag:u64)
+  aa:u64 = const() {"value":2141}
+  bb:u64 = const() {"value":132377}
+  prod0:u64 = int.mul.wrap(doy,aa)
+  enc:u64 = int.add.wrap(prod0,bb)
+  sixteen:u64 = const() {"value":16}
+  mm:u64 = int.shr.checked(enc,sixteen)
+  low16:u64 = const() {"value":65535}
+  md0:u64 = bit.and(enc,low16)
+  md_magic:u64 = const() {"value":31345}
+  md_shift:u64 = const() {"value":26}
+  md_product:u64 = int.mul.wrap(md0,md_magic)
+  md1:u64 = int.shr.checked(md_product,md_shift)
+  one:u64 = const() {"value":1}
+  mday:u64 = int.add.wrap(md1,one)
+  jan:u64 = const() {"value":306}
+  janfeb:bool = compare.ge(doy,jan)
+  branch janfeb adjustjan(year0,mm,mday,doy,mode0) adjustmar(year0,mm,mday,doy,mode0,leapflag)
+block adjustjan(jy:u64,jm:u64,jd:u64,jdy:u64,jmode:u64)
+  jone:u64 = const() {"value":1}
+  yy:u64 = int.add.wrap(jy,jone)
+  twelve:u64 = const() {"value":12}
+  month:u64 = int.sub.wrap(jm,twelve)
+  jbias:u64 = const() {"value":306}
+  yday:u64 = int.sub.wrap(jdy,jbias)
+  jump result(yy,month,jd,yday,jmode)
+block adjustmar(my:u64,mm0:u64,md:u64,mdy:u64,mmode:u64,ml:u64)
+  mone:u64 = const() {"value":1}
+  flag:u64 = bit.and(ml,mone)
+  days59:u64 = const() {"value":59}
+  delta:u64 = int.add.wrap(days59,flag)
+  outdy:u64 = int.add.wrap(mdy,delta)
+  jump result(my,mm0,md,outdy,mmode)
+block result(ry:u64,rm:u64,rd:u64,rdy:u64,rmode:u64)
+  yearbias:u64 = const() {"value":6313183731941900}
+  yout:u64 = int.sub.wrap(ry,yearbias)
+  rone:u64 = const() {"value":1}
+  yearq:bool = compare.eq(rmode,rone)
+  branch yearq answer(yout) result2(rm,rd,rdy,rmode)
+block result2(qm:u64,qd:u64,qdy:u64,qmode:u64)
+  rtwo:u64 = const() {"value":2}
+  mq:bool = compare.eq(qmode,rtwo)
+  branch mq answer(qm) result3(qd,qdy,qmode)
+block result3(sd:u64,sdy:u64,smode:u64)
+  rthree:u64 = const() {"value":3}
+  dq:bool = compare.eq(smode,rthree)
+  branch dq answer(sd) answer(sdy)
+block answer(out:u64)
+  ret(out)
+block yes()
+  y:u64 = const() {"value":1}
+  ret(y)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
