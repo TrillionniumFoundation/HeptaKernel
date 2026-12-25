@@ -1,0 +1,61 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_uminmax_value_v1)
+import native_linux_integer_normalize_v1(u64,u64) -> (u64) effects(trap)
+fn native_linux_uminmax_value_v1(mode:u64,ka:u64,kb:u64,a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(mode:u64,ka:u64,kb:u64,a:u64,b:u64)
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  mk:bool = compare.le(mode,one)
+  ak:bool = compare.le(ka,eight)
+  bk:bool = compare.le(kb,eight)
+  ab:bool = bool.and(ak,bk)
+  ok:bool = bool.and(ab,mk)
+  branch ok valid(mode,ka,kb,a,b) invalid()
+block invalid()
+  iz:u64 = const() {"value":0}
+  ret(iz)
+block valid(vm:u64,vka:u64,vkb:u64,va:u64,vb:u64)
+  aa:u64 = call(vka,va) {"function":"uminmax_convert"}
+  bb:u64 = call(vkb,vb) {"function":"uminmax_convert"}
+  z:u64 = const() {"value":0}
+  ismin:bool = compare.eq(vm,z)
+  branch ismin minimum(aa,bb) maximum(aa,bb)
+block minimum(ma:u64,mb:u64)
+  less:bool = compare.lt(ma,mb)
+  branch less done(ma) done(mb)
+block maximum(xa:u64,xb:u64)
+  greater:bool = compare.lt(xb,xa)
+  branch greater done(xa) done(xb)
+block done(r:u64)
+  ret(r)
+end
+fn uminmax_convert(k:u64,v:u64) -> (u64) effects(trap) entry(start)
+block start(k:u64,v:u64)
+  eight:u64 = const() {"value":8}
+  isbool:bool = compare.eq(k,eight)
+  branch isbool boolcase(v) integer(k,v)
+block boolcase(bv:u64)
+  bz:u64 = const() {"value":0}
+  bn:bool = compare.ne(bv,bz)
+  branch bn truecase() falsecase()
+block truecase()
+  bo:u64 = const() {"value":1}
+  ret(bo)
+block falsecase()
+  bzero:u64 = const() {"value":0}
+  ret(bzero)
+block integer(ik:u64,iv:u64)
+  converted:u64 = call(ik,iv) {"function":"native_linux_integer_normalize_v1"}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  wideu:bool = compare.eq(ik,three)
+  wides:bool = compare.eq(ik,seven)
+  wide:bool = bool.or(wideu,wides)
+  branch wide keep(converted) low(converted)
+block low(lv:u64)
+  mask:u64 = const() {"value":4294967295}
+  r:u64 = bit.and(lv,mask)
+  ret(r)
+block keep(kv:u64)
+  ret(kv)
+end
