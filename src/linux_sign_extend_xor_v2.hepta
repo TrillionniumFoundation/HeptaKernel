@@ -1,0 +1,58 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_sign_extend32_value_v1,native_linux_sign_extend64_value_v1)
+fn native_linux_sign_extend32_value_v1(value:u64,index:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,index:u64,mode:u64)
+  imax:u64 = const() {"value":31}
+  one:u64 = const() {"value":1}
+  indexok:bool = compare.le(index,imax)
+  modeok:bool = compare.le(mode,one)
+  valid:bool = bool.and(indexok,modeok)
+  branch valid choose(value,index,mode) invalid()
+block choose(cv:u64,ci:u64,cm:u64)
+  zero:u64 = const() {"value":0}
+  status:bool = compare.eq(cm,zero)
+  branch status yes() calc(cv,ci)
+block yes()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block invalid()
+  refusal:u64 = const() {"value":0}
+  ret(refusal)
+block calc(v:u64,i:u64)
+  one3:u64 = const() {"value":1}
+  sign:u64 = int.shl.checked(one3,i)
+  lowmask:u64 = int.sub.wrap(sign,one3)
+  fullmask:u64 = bit.or(lowmask,sign)
+  masked:u64 = bit.and(v,fullmask)
+  toggled:u64 = bit.xor(masked,sign)
+  result:u64 = int.sub.wrap(toggled,sign)
+  ret(result)
+end
+fn native_linux_sign_extend64_value_v1(value:u64,index:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,index:u64,mode:u64)
+  imax:u64 = const() {"value":63}
+  one:u64 = const() {"value":1}
+  indexok:bool = compare.le(index,imax)
+  modeok:bool = compare.le(mode,one)
+  valid:bool = bool.and(indexok,modeok)
+  branch valid choose(value,index,mode) invalid()
+block choose(cv:u64,ci:u64,cm:u64)
+  zero:u64 = const() {"value":0}
+  status:bool = compare.eq(cm,zero)
+  branch status yes() calc(cv,ci)
+block yes()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block invalid()
+  refusal:u64 = const() {"value":0}
+  ret(refusal)
+block calc(v:u64,i:u64)
+  one3:u64 = const() {"value":1}
+  sign:u64 = int.shl.checked(one3,i)
+  lowmask:u64 = int.sub.wrap(sign,one3)
+  fullmask:u64 = bit.or(lowmask,sign)
+  masked:u64 = bit.and(v,fullmask)
+  toggled:u64 = bit.xor(masked,sign)
+  result:u64 = int.sub.wrap(toggled,sign)
+  ret(result)
+end

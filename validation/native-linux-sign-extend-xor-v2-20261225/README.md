@@ -1,0 +1,5 @@
+# Anonymous integer sign extension: XOR/subtract candidate
+
+Both original numerical entry points preserve the exact index/mode checks. For valid `i`, `h=2^i`, let the low portion be `l` in `[0,h)`; `(x & (2h-1)) ^ h` equals `h+l` if the sign was clear and `l` if it was set. Subtracting `h` modulo 2^64 therefore yields the exact sign extension, including i=63. No signed overflow or out-of-domain shift is introduced.
+
+Two separate strict-first builds of both variants produced identical reports (SHA-256 `a2dd3a0da0705d0726b6c7ad7b4d45b24d6ca742de7e669b3c1fa12cbfd4ad25`). Per variant per run: 82,812 native calls and 78,684 original C calls, exact original corpus and refusal counts, protected-thread replay including both faults. Eight separately compiled negative controls and all four original C undefined-shift controls were detected each run. Both original and candidate exports pass the complete strict stack gate. Original typed-admission proof remains historical; no actual kernel or deployment claim. Candidate is separate, old default unchanged; comparative timing not yet measured.
