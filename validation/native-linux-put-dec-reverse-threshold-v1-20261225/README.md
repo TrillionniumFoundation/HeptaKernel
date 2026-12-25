@@ -1,0 +1,5 @@
+# Fixed reverse decimal scratch length threshold alternative
+
+Mode zero replaces only the repeated reciprocal-divide count loop with three level decimal magnitude comparisons. The eight intervals partition 0 through 99,999,999; each leaf returns the exact decimal length, including zero. The original round-to-even physical count, view validation, every byte write and returned logical length are byte-identical source suffixes. Fixed modes remain unchanged. The exact original ABI bytes are retained.
+
+Both cold reports are byte-identical. The original 5,012 numeric rows, 10,024 native guarded value calls, 5,019 no-write malformed calls, 21,642 actual original C comparisons on x64 and i386, compiled wrong-ASCII control and nine stack-guard calls/two real faults are retained. Strict stack checks precede each native candidate/control invocation. Old engineering bound 10,312 bytes, replacement 11,464; both within unchanged 16 KiB limit. This does not replace the original candidate or establish production, system formatting, logs, or actual kernel functionality. Cost is separate.
