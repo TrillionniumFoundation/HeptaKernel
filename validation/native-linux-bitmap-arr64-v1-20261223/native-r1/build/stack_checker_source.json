@@ -1,0 +1,34 @@
+function verifyActualStack(prefix,I){
+ const rows=load(prefix+"decoded_rows"),maps=load(prefix+"elf_maps"),report=load(prefix+"report:value"),by=new Map(rows.map(r=>[r.address,r]));
+ const exports=maps.library.symbols.filter(s=>s.table===".symtab"&&s.info===18&&s.section===maps.library.sections.findIndex(x=>x.name===".text"));
+ if(exports.length!==4)throw Error("expected four actual export roots");
+ const starts=[...new Set(exports.map(s=>s.value).concat(rows.filter(r=>r.mnemonic==="call").map(r=>parseInt(r.operand,16))))].sort((a,b)=>a-b),end=maps.library.text_section.address+maps.library.text_section.bytes;
+ const memo=new Map(),active=new Set(),checks=[];
+ const ck=(check,pass,detail)=>{checks.push({check,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass){store(prefix+"stack_failed_checks",checks);throw Error(check);}};
+ function fn(start){
+  if(memo.has(start))return memo.get(start);if(active.has(start))throw Error("recursive stack");active.add(start);
+  const stop=starts[starts.indexOf(start)+1]??end,pending=[[start,0,null]],seen=new Map();let maximum=0,chain=[start],returns=0,traps=0;const reachable=new Set([start]);
+  while(pending.length){let[pc,d,bp]=pending.pop();const signature=d+":"+bp;if(seen.has(pc)){if(seen.get(pc)!==signature)throw Error("inconsistent stack merge "+pc);continue;}if(pc<start||pc>=stop||!by.has(pc))throw Error("stack CFG bound "+pc);seen.set(pc,signature);const r=by.get(pc),next=pc+r.size;let terminal=false,branches=null;
+   if(r.mnemonic==="push"){if(r.operand!=="rbp")throw Error("unexpected push");d+=8;}
+   else if(r.mnemonic==="pop"){if(r.operand!=="rbp")throw Error("unexpected pop");d-=8;bp=null;}
+   else if(r.mnemonic==="mov"&&r.operand==="rbp,rsp")bp=d;
+   else if(r.mnemonic==="mov"&&r.operand==="rsp,rbp"){if(bp===null)throw Error("missing frame");d=bp;}
+   else if(r.mnemonic==="sub"&&/^rsp,0x[0-9a-f]+$/.test(r.operand))d+=parseInt(r.operand.slice(4),16);
+   else if(r.mnemonic==="add"&&/^rsp,0x[0-9a-f]+$/.test(r.operand))d-=parseInt(r.operand.slice(4),16);
+   else if(r.mnemonic==="leave"){if(bp===null)throw Error("leave frame");d=bp-8;bp=null;}
+   else if(r.mnemonic==="ret"){if(d!==0)throw Error("return stack");returns++;terminal=true;}
+   else if(r.mnemonic==="ud2"){traps++;terminal=true;}
+   else if(r.mnemonic==="call"){if(!/^0x[0-9a-f]+$/.test(r.operand))throw Error("indirect call");const target=parseInt(r.operand,16);if(!starts.includes(target))throw Error("call target");const child=fn(target);for(const x of child.reachable)reachable.add(x);const use=d+8+child.maximum;if(use>maximum){maximum=use;chain=[start,...child.chain];}}
+   else if(r.mnemonic[0]==="j"){if(!/^0x[0-9a-f]+$/.test(r.operand))throw Error("indirect branch");const target=parseInt(r.operand,16);branches=r.mnemonic==="jmp"?[target]:[target,next];}
+   else if(/^(?:rsp|rbp)(?:,|$)/.test(r.operand))throw Error("unclassified frame mutation "+r.mnemonic+" "+r.operand);
+   if(d<0||d>65536)throw Error("stack depth");if(d>maximum){maximum=d;chain=[start];}
+   if(!terminal)for(const to of branches||[next])pending.push([to,d,bp]);
+  }
+  active.delete(start);const v={entry:start,end:stop,maximum,chain,returns,traps,instructions:seen.size,reachable:[...reachable]};memo.set(start,v);return v;
+ }
+ const measured={};for(const s of exports){const f=fn(s.value),required=3*(f.maximum+8)+4096,expected=report.stack.exports[s.name];ck("whole-CFG stack "+s.name,f.returns>0&&f.maximum===expected.body_bytes&&required===expected.required_stack_bytes&&required<=65536&&f.reachable.length===expected.reachable_functions&&I.canonical(f.chain)===I.canonical(expected.critical_chain));measured[s.name]={body_bytes:f.maximum,required_stack_bytes:required,reachable_functions:f.reachable.length,critical_chain:f.chain,return_sites:f.returns};}
+ const totals=[...memo.values()].reduce((s,f)=>({instructions:s.instructions+f.instructions,returns:s.returns+f.returns,traps:s.traps+f.traps}),{instructions:0,returns:0,traps:0});
+ ck("all 2588 decoded instructions assigned to whole-CFG functions",totals.instructions===rows.length&&memo.size===8);
+ ck("maximum stack and original capacity unchanged",Math.max(...Object.values(measured).map(x=>x.required_stack_bytes))===report.stack.maximum_required_stack_bytes&&report.stack.fixed_stack_bytes===65536);
+ store(prefix+"stack_analysis",{method:"Pure-JS static CFG of saved complete disassembly, exact stack/frame states at every join, direct-call composition with 8-byte return addresses; ud2 paths are explicit terminal traps. No instruction is executed.",functions:[...memo.values()],exports:measured,totals,checks});return{checks:checks.length,totals,measured};
+}

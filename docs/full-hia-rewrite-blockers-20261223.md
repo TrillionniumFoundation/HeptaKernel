@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 205: bitmap array64 ordinary native passed
+
+PREP, BUILD, HOST and SAVED pass for four array64 FROM/TO exports with 32/64-bit bitmap-word profiles. The original HOST executes 22,272 calls over 2,784 cases and eight alignment offsets; SAVED rechecks all 22,272 calls without new subject execution. Original compiler output is 16,192 text bytes with 1,312 ABI bytes; maximum stack use is 11,056 against the unchanged 65,536 limit.
+
+The root review retains 448 functional and 100 process checks, 88 complete original records and eight actual binary-object acknowledgments. PREP measures 123 sources; 122 match current main exactly and one explicitly isolated runner override leaves the live shared runner unchanged. All 462 tracked source paths are retained.
+
+The two original HOST streams, totaling 105,021,888 bytes, retain unchanged metadata after SAVED. Full raw-body archival, independent newline enumeration and separate mathematical reanalysis remain open. The existing whole-Linux inventory, default runtime integration, architecture and syscall obligations are unchanged. See [root result](../validation/native-linux-bitmap-arr64-v1-20261223/native-r1/root-result.json) and [complete source and evidence map](../validation/native-linux-bitmap-arr64-v1-20261223/native-r1/root-row-map.json).
+
 ## Checkpoint 204: bitmap array32 ordinary native passed
 
 PREP, BUILD, HOST and SAVED pass for four array32 FROM/TO exports with 32/64-bit bitmap-word profiles. The original HOST completes 22,272 calls at eight offsets, and SAVED rechecks all 22,272 without another subject execution. BUILD has 16,192 machine-text bytes, 1,312 ABI bytes and 11,056-byte maximum stack under the existing 65,536-byte bound.

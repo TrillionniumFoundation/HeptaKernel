@@ -1,0 +1,48 @@
+{
+  "candidate": {
+    "bytes": 3037,
+    "git_blob": "c89614194e92edfcf291b200da3fbb6d0175a024",
+    "mode": 420,
+    "sha256": "15287cc0d05e5469e1077a6a4a6f09c8b7625e8569c8d0393ae8f9a3b72e9f4e"
+  },
+  "complete_inverse": true,
+  "parent": {
+    "bytes": 2703,
+    "git_blob": "bcec7b636103099fac518f4256778ac54073f1e5",
+    "mode": 420,
+    "sha256": "1b83975b1692de428da262cfd0ecd2f07d07cc3eecbd0e5bbb537c336b3bedcf"
+  },
+  "scope": "Reader prepared before actual HOST originals arrive; no native result claimed.",
+  "steps": [
+    {
+      "label": "Arr64 reader and original metadata input",
+      "new": "function verifyArr64Host(I,r,b,buildId,rawMetadata)",
+      "old": "function verifyArr32Host(I,r,b,buildId)",
+      "position": 0
+    },
+    {
+      "label": "exact Arr64 scope",
+      "new": "ck(\"original ordinary Arr64 HOST successful\",r.schema===\"heptakernel.linux-time64-native-host.v2\"&&r.status===\"PASS\"&&r.component===\"bitmap_arr64\");",
+      "old": "ck(\"original ordinary Arr32 HOST successful\",r.schema===\"heptakernel.linux-time64-native-host.v2\"&&r.status===\"PASS\"&&r.component===\"bitmap_arr32\");",
+      "position": 193
+    },
+    {
+      "label": "whole independent original metadata pairs instead of Arr32-only byte sizes",
+      "new": "ck(\"only two independent original raw metadata pairs\",eq(Object.keys(rawMetadata).sort(),[\"journal.jsonl\",\"observations.jsonl\"]));for(const name of [\"journal.jsonl\",\"observations.jsonl\"]){const x=rawMetadata[name],a=r.artifact_files[name];ck(\"whole original raw metadata unchanged \"+name,eq(x.before,x.after)&&x.before.path===a.path&&x.before.size===a.bytes&&x.before.sha256===a.sha256&&x.before.mode===384&&x.before.metadata.link_count===1);} ",
+      "old": "ck(\"raw streams retained as metadata pending complete archive\",r.artifact_files[\"journal.jsonl\"].bytes===6231680&&r.artifact_files[\"observations.jsonl\"].bytes===98784864);",
+      "position": 2069
+    },
+    {
+      "label": "result schema",
+      "new": "schema:\"heptakernel.arr64-native-r1-host-root-functional.v1\"",
+      "old": "schema:\"heptakernel.arr32-native-r1-host-root-functional.v1\"",
+      "position": 2712
+    },
+    {
+      "label": "actual raw byte total from independently bound metadata",
+      "new": "raw_metadata_only_bytes:Object.values(r.artifact_files).reduce((n,x)=>n+x.bytes,0)",
+      "old": "raw_metadata_only_bytes:105016544",
+      "position": 2919
+    }
+  ]
+}

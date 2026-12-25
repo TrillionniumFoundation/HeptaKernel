@@ -1,0 +1,33 @@
+function verifyBuildELF(prefix,I){
+ const report=load(prefix+"report:value"),abi=JSON.parse(load("arr64_ordinary_peer:bundle_files")["compatibility/native-linux-bitmap-arr64-v1-abi.json"].content),names=abi.exports.map(x=>x.name),checks=[],maps={};
+ const ck=(check,pass,detail)=>{checks.push({check,pass:!!pass,...(detail===undefined?{}:{detail})});if(!pass){store(prefix+"ELF_checks_failed",checks);throw Error(check);}};
+ const rd=(b,o,n)=>{if(o<0||o+n>b.length)throw Error("bounded ELF reader");let v=0n;for(let j=n-1;j>=0;j--)v=(v<<8n)|BigInt(b[o+j]);if(v>BigInt(Number.MAX_SAFE_INTEGER))throw Error("unsafe ELF integer");return Number(v);};
+ const cstr=(b,o,end)=>{let n=o;while(n<end&&b[n]!==0)n++;if(n===end)throw Error("bounded symbol string");return I.utf8Decode(b.slice(o,n));};
+ for(const[role,key]of [["subject","binary_07"],["library","binary_05"],["gate_object","binary_03"],["gate_library","binary_04"]]){
+  const b=I.base64Decode(load(prefix+key+":base64")),sections=load(prefix+role+":sections"),symbols=[];
+  ck(role+" ELF class/machine/type",b.slice(0,7).join(",")==="127,69,76,70,2,1,1"&&rd(b,18,2)===62&&rd(b,16,2)===(role.includes("library")?3:1));
+  for(const s of sections.filter(s=>[2,11].includes(s.type))){ck(role+" symbol stride "+s.name,s.entry_bytes===24&&s.bytes%24===0);const strings=sections[s.link];for(let at=0;at<s.bytes;at+=24){const o=s.offset+at,ni=rd(b,o,4);symbols.push({table:s.name,index:at/24,name:cstr(b,strings.offset+ni,strings.offset+strings.bytes),info:b[o+4],other:b[o+5],section:rd(b,o+6,2),value:rd(b,o+8,8),size:rd(b,o+16,8)});}}
+  const text=sections.find(s=>s.name===".text");ck(role+" no undefined named symbols",symbols.every(s=>!s.name||s.section!==0));ck(role+" no nonempty relocations",sections.every(s=>![4,9].includes(s.type)||s.bytes===0));ck(role+" object nonexecutable stack marker",role.includes("library")||sections.some(s=>s.name===".note.GNU-stack"&&s.flags===0&&s.bytes===0));
+  maps[role]={sections,symbols,text_identity:I.identity(b.slice(text.offset,text.offset+text.bytes)),text_section:text};
+  if(role==="subject"||role==="library"){
+   const publicSyms=symbols.filter(s=>s.table===".symtab"&&s.info===18&&sections[s.section]===text);
+   ck(role+" exact four public symbols",I.canonical(publicSyms.map(s=>s.name).sort())===I.canonical(names.slice().sort()));
+   const spans=publicSyms.map(s=>[s.value,s.value+s.size]).sort((a,b)=>a[0]-b[0]);ck(role+" bounded disjoint symbol spans",spans.every(s=>s[0]>=text.address&&s[1]>s[0]&&s[1]<=text.address+text.bytes)&&spans.slice(1).every((s,j)=>spans[j][1]<=s[0]));
+   const m=sections.find(s=>s.name===".hia.abi");ck(role+" ABI exactly1312B and header",m.bytes===1312&&m.type===1&&m.flags===0&&m.alignment===8&&I.utf8Decode(b.slice(m.offset,m.offset+8))==="HIALVW01"&&rd(b,m.offset+8,8)===1&&rd(b,m.offset+16,8)===4&&rd(b,m.offset+24,8)===320);
+   const records=[];for(let j=0;j<4;j++){const o=m.offset+32+320*j,count=rd(b,o+16,8),len=rd(b,o+8,8),parameters=Array.from({length:count},(_,k)=>rd(b,o+40+8*k,8)),name=I.utf8Decode(b.slice(o+168,o+168+len));
+    const row={name,symbol:rd(b,o+296,8),kind:rd(b,o,8),parameters,result:rd(b,o+24,8),effects:rd(b,o+32,8),register_words:parameters.reduce((s,k)=>s+([6,7].includes(k)?2:1),0),calls:rd(b,o+304,8),contract:rd(b,o+312,8)};
+    ck(role+" ABI record "+j,I.canonical(row)===I.canonical(report.static_object.abi[j])&&row.name===abi.exports[j].name&&row.effects===14&&I.canonical(row.parameters)===I.canonical([6,7,1])&&row.register_words===5&&row.contract===1);
+    ck(role+" ABI padding "+j,b.slice(o+40+8*count,o+168).every(x=>x===0)&&b.slice(o+168+len,o+296).every(x=>x===0));records.push(row);
+   }maps[role].ABI=records;maps[role].abi_identity=I.identity(b.slice(m.offset,m.offset+m.bytes));
+   for(const s of publicSyms)ck(role+" export exact byte offset "+s.name,role==="subject"?report.graph.linked.bindings[0].exports[s.name].object_offset===s.value:report.text_binding.export_offsets[s.name]===s.value);
+  }
+ }
+ ck("full linked subject text and decoder bytes identical",maps.subject.text_identity.sha256===maps.library.text_identity.sha256&&maps.subject.text_identity.sha256===load(prefix+"binary_06:identity").sha256&&maps.subject.text_identity.bytes===16192&&maps.subject.text_identity.sha256===report.static_object.text_sha256);
+ ck("subject ABI whole bytes preserved in library",maps.subject.abi_identity.sha256===maps.library.abi_identity.sha256);
+ ck("full gate text preserved in linked gate",maps.gate_object.text_identity.sha256===maps.gate_library.text_identity.sha256&&maps.gate_object.text_identity.sha256===report.graph.prelink.native_gate.loaded_complete_text_sha256);
+ const raw=I.base64Decode(load(prefix+"binary_06:base64")),base=maps.library.text_section.address,rows=[];let cursor=base;
+ for(const line of load(prefix+"text_10:text").split(/\r?\n/)){const m=/^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}[ \t]+)+)(.*)$/.exec(line);if(!m)continue;const address=parseInt(m[1],16),octets=m[2].trim().split(/\s+/).map(x=>parseInt(x,16)),rendered=m[3].split("#")[0].trim(),space=rendered.search(/\s/),mnemonic=space<0?rendered:rendered.slice(0,space),operand=space<0?"":rendered.slice(space).trim();if(address!==cursor||octets.length<1||octets.length>15||octets.some((v,j)=>raw[address-base+j]!==v))throw Error("decoder exact byte coverage at "+address);rows.push({address,size:octets.length,mnemonic,operand});cursor+=octets.length;}
+ ck("complete decoder covers every16192 text bytes exactly",cursor===base+raw.length&&rows.length>0,{instructions:rows.length,bytes:raw.length});
+ const calls=rows.filter(r=>r.mnemonic==="call");ck("exactly four direct export wrapper calls",calls.length===4&&calls.every(r=>/^0x[0-9a-f]+$/.test(r.operand)));
+ store(prefix+"elf_maps",maps);store(prefix+"decoded_rows",rows);store(prefix+"ELF_checks",checks);return{checks:checks.length,rows:rows.length,calls};
+}

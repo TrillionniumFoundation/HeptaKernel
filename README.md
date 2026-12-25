@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 205: bitmap array64 ordinary native qualification
+
+All four HIA bitmap array64 FROM/TO exports now pass their original ordinary PREP, BUILD, HOST and SAVED stages for 32-bit and 64-bit bitmap words. PREP measures 123 sources, 52 Python ASTs and nine qualified tools. BUILD produces 16,192 machine-text bytes and 1,312 ABI metadata bytes; maximum stack demand is 11,056 bytes within the unchanged 65,536-byte limit.
+
+HOST completes 22,272 calls over 2,784 cases at offsets 0–7, with 5,568 calls per export and one sealed library load. Every call checks the complete independent source and destination allocations and guards. The single-state allocation span is 15,928,352 bytes; combined before/after images contain 31,856,704 bytes. SAVED rechecks all recorded calls with zero new compilation, decoding, subject loading or execution.
+
+Root review verifies 448 functional checks, 100 process checks and 88 complete original file records totaling 2,633,251 bytes. All eight original binary objects and their actual Git acknowledgments are bound; four common gate objects reuse exact existing paths. The two original raw streams total 105,021,888 bytes with unchanged metadata after SAVED. Their full-body archive, independent newline counts and separate mathematical reanalysis remain pending.
+
+Evidence: [root result](validation/native-linux-bitmap-arr64-v1-20261223/native-r1/root-result.json), [complete root row map](validation/native-linux-bitmap-arr64-v1-20261223/native-r1/root-row-map.json), and [four-stage handoff](validation/native-linux-bitmap-arr64-v1-20261223/native-r1/inventory/final.json). This checkpoint preserves all 462 tracked source paths and every whole-system gate, syscall, source-family and global completion status.
+
 ## Checkpoint 204: bitmap array32 ordinary native qualification
 
 The four HIA bitmap array32 FROM/TO exports now pass their original ordinary PREP, BUILD, HOST and SAVED stages for 32-bit and 64-bit bitmap words. BUILD binds 16,192 machine-text bytes and 1,312 ABI metadata bytes. Maximum stack use is 11,056 bytes against the unchanged 65,536-byte limit.
