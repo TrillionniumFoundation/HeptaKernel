@@ -27,6 +27,13 @@ default-image adoption remains a separate integration task. These component
 results do not close the concurrency, upstream test compatibility, whole-system
 workload or complete HIA closure gates.
 
+The [fresh runtime101 regression](runtime101-regression-20261225.md), bound to
+source `832fb7d4`, completes a new 101-object build and 34 original guest boots:
+12 writable, 12 readonly, six process-exit and four timer cases. It records
+1,074 actual syscalls and 1,068 returns; separate saved readback passes all
+34 cases without new boots. Its evidence remains separate from the pending
+103-object device/string candidate and the complete 82-target matrix.
+
 ## Qualified local QEMU runtime restored — 2026-12-23
 
 The [locked QEMU runtime](../validation/qualified-qemu-recovery-20261223/README.md)
