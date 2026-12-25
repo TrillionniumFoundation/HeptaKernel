@@ -1,0 +1,14 @@
+function verifyFactoredTextCapture(capsule,I,bindings){
+ const U=I.U,VB=eval("("+load("root-verify-complete-captured-binary-source")+")"),same=(a,b)=>I.canonical(a)===I.canonical(b),records=[],files={};
+ const allowed={};for(const slot of capsule.private_slots){const v=bindings[slot.slot],id=I.identity(v);if(id.bytes!==slot.bytes||id.sha256!==slot.sha256)throw Error("factored private slot");allowed[slot.slot]=v;}
+ function restore(text){let value=text;for(const[m,v]of Object.entries(allowed))value=value.split(m).join(v);let inverse=value;for(const[m,v]of Object.entries(allowed).sort((a,b)=>b[1].length-a[1].length))inverse=inverse.split(v).join(m);if(inverse!==text)throw Error("exact literal projection inverse");return value;}
+ function original(w){const text=restore(w.projected_serialization);if(!same(I.identity(text),w.original_identity))throw Error("original metadata serialization");const r=JSON.parse(text);if(r.isError)throw Error("original metadata error");return r;}
+ for(const f of capsule.files){if(Object.hasOwn(files,f.role))throw Error("duplicate capture role");const body=restore(f.original_text_projection),bytes=I.utf8(body),id=I.identity(body,f.mode);if(!same(id,f.original_identity))throw Error("factored complete original body");const path=restore(f.path),pages=[];
+  for(const p of f.pages){let raw=restore(p.projected_factored_original_serialization);const x=p.base64_factor;if(x){if(!x.token||x.source_role!==f.role||x.offset!==p.offset||x.next_offset!==p.next_offset||x.offset<0||x.next_offset>bytes.length||x.next_offset<=x.offset||raw.split(x.token).length-1!==x.occurrences)throw Error("exact base64 factor");
+   const part=bytes.slice(x.offset,x.next_offset);if(part.length!==p.chunk_bytes||I.sha256(part)!==p.chunk_sha256)throw Error("factored original chunk");raw=raw.split(x.token).join(I.base64Encode(part));}else if(bytes.length!==0||p.offset!==0||p.next_offset!==0||p.chunk_bytes!==0||p.chunk_sha256!==I.sha256([]))throw Error("unfactored empty original page");if(!same(I.identity(raw),p.original_response_identity))throw Error("complete original page serialization");const response=JSON.parse(raw);if(response.isError)throw Error("original binary error");pages.push({original_response:response});}
+  const got=VB(original(f.before),original(f.after),pages,{...id,path});
+  if(got.version!==f.version||I.utf8Decode(got.bytes)!==body||f.link_count!==1)throw Error("whole reconstructed original readback");
+  files[f.role]={text:body,identity:id,path,version:got.version};records.push({role:f.role,identity:id,version:got.version,pages:got.pages,original_responses:got.pages+2,before_after_equal:true,complete_original_body_verified:true});
+ }
+ return{files,records};
+}

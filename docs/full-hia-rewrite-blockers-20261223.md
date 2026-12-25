@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 206 — bitmap-cut adapter SOURCE16
+
+The single-arena bitmap-cut adapter now passes all 16 source control tests over 58 exact inputs and four imported project modules. The change adds 11 adapter, fixture and test paths while retaining the previous 47 qualified inputs and all 462 previously tracked source paths. All 473 tracked source paths are checked in the resulting Git tree.
+
+PREP and SOURCE each pass 109 root functional checks and 25 process checks. The complete 34 original files total 1,248,766 bytes; exact root-issued requests are retained separately. Controls cover genuine partial and exact overlap, original duplicate-case ordering, three raw 64-bit scalar carriers, packed source/destination offsets, 128 complete-arena literal cases, and unchanged memory for refused inputs.
+
+The original SOURCE16 report records 36,352 synthetic, 1,024 golden, 80 refusal and 336 domain observations. Their four raw bodies total 38,192,036 bytes and still require full-body archival and independent mathematical reanalysis. This adapter run invokes no subject compiler, native subject call, guest or earlier SOURCE20 interpreter run. Ordinary native execution is the next qualification stage; shared/default runtime integration and whole Linux acceptance remain unfinished.
+
+Evidence: [`root-final.json`](../validation/native-linux-bitmap-cut-v1-20261223/adapter-source-r1/root-final.json), [`root-result.json`](../validation/native-linux-bitmap-cut-v1-20261223/adapter-source-r1/root-result.json), and [`root-row-map.json`](../validation/native-linux-bitmap-cut-v1-20261223/adapter-source-r1/root-row-map.json).
+
 ## Checkpoint 205: bitmap array64 ordinary native passed
 
 PREP, BUILD, HOST and SAVED pass for four array64 FROM/TO exports with 32/64-bit bitmap-word profiles. The original HOST executes 22,272 calls over 2,784 cases and eight alignment offsets; SAVED rechecks all 22,272 calls without new subject execution. Original compiler output is 16,192 text bytes with 1,312 ABI bytes; maximum stack use is 11,056 against the unchanged 65,536 limit.
