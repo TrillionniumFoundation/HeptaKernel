@@ -1,0 +1,144 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_font_glyph_rotate90_270_tile_supplied_v1)
+fn native_linux_font_glyph_rotate90_270_tile_supplied_v1(input:readbuf,out:mutbuf,meta:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:readbuf,out:mutbuf,meta:u64)
+  z:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  seven:u64 = const() {"value":7}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  sixtyfour:u64 = const() {"value":64}
+  m255:u64 = const() {"value":255}
+  w:u64 = bit.and(meta,m255)
+  sh:u64 = int.shr.checked(meta,eight)
+  h:u64 = bit.and(sh,m255)
+  sm:u64 = int.shr.checked(meta,sixteen)
+  mode:u64 = bit.and(sm,m255)
+  top:u64 = int.shr.checked(meta,twentyfour)
+  a:bool = compare.le(w,sixtyfour)
+  b:bool = compare.le(h,sixtyfour)
+  m90:bool = compare.eq(mode,z)
+  m270:bool = compare.eq(mode,two)
+  c:bool = bool.or(m90,m270)
+  d:bool = compare.eq(top,z)
+  vab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  valid:bool = bool.and(vab,cd)
+  w7:u64 = int.add.wrap(w,seven)
+  h7:u64 = int.add.wrap(h,seven)
+  ip:u64 = int.shr.checked(w7,three)
+  op:u64 = int.shr.checked(h7,three)
+  ilen:u64 = int.mul.wrap(ip,h)
+  olen:u64 = int.mul.wrap(op,w)
+  il0:usize = buffer.len(input)
+  ol0:usize = buffer.len(out)
+  il:u64 = int.cast(il0) {"mode":"wrap"}
+  ol:u64 = int.cast(ol0) {"mode":"wrap"}
+  ia:bool = compare.eq(il,ilen)
+  oa:bool = compare.eq(ol,olen)
+  eq:bool = bool.and(ia,oa)
+  good:bool = bool.and(valid,eq)
+  branch good init(input,out,w,h,ip,op,m90,olen) invalid()
+block init(ii:readbuf,io:mutbuf,iw:u64,ih:u64,iip:u64,iop:u64,im:bool,inlen:u64)
+  iz:u64 = const() {"value":0}
+  empty:bool = compare.eq(inlen,iz)
+  branch empty done(inlen) tile(ii,io,iw,ih,iip,iop,im,iz,iz)
+block tile(ti:readbuf,to:mutbuf,tw:u64,th:u64,tip:u64,topitch:u64,tm:bool,tj:u64,tb:u64)
+  t8:u64 = const() {"value":8}
+  t56:u64 = const() {"value":56}
+  tz:u64 = const() {"value":0}
+  tr0:u64 = int.mul.wrap(tb,t8)
+  jump pack(ti,to,tw,th,tip,topitch,tm,tj,tb,tr0,t56,tz)
+block pack(pi:readbuf,po:mutbuf,pw:u64,ph:u64,pip:u64,pop:u64,pm:bool,pj:u64,pb:u64,pr:u64,pshift:u64,pword:u64)
+  p1:u64 = const() {"value":1}
+  p8:u64 = const() {"value":8}
+  pz:u64 = const() {"value":0}
+  ph1:u64 = int.sub.wrap(ph,p1)
+  pyrev:u64 = int.sub.wrap(ph1,pr)
+  py:u64 = select(pm,pyrev,pr)
+  proff:u64 = int.mul.wrap(py,pip)
+  pidx0:u64 = int.add.wrap(proff,pj)
+  pidx:usize = int.cast(pidx0) {"mode":"wrap"}
+  pbyte:u8 = buffer.load(pi,pidx)
+  pwide:u64 = int.cast(pbyte) {"mode":"wrap"}
+  ppiece:u64 = int.shl.checked(pwide,pshift)
+  pnextword:u64 = bit.or(pword,ppiece)
+  pnextrow:u64 = int.add.wrap(pr,p1)
+  pnextshift:u64 = int.sub.wrap(pshift,p8)
+  pmore1:bool = compare.lt(pnextrow,ph)
+  pmore2:bool = compare.ne(pshift,pz)
+  pmore:bool = bool.and(pmore1,pmore2)
+  branch pmore pack(pi,po,pw,ph,pip,pop,pm,pj,pb,pnextrow,pnextshift,pnextword) trans(pi,po,pw,ph,pip,pop,pm,pj,pb,pnextword)
+block trans(ri:readbuf,ro:mutbuf,rw:u64,rh:u64,rip:u64,rop:u64,rm:bool,rj:u64,rb:u64,rword:u64)
+  r8:u64 = const() {"value":8}
+  r56:u64 = const() {"value":56}
+  x0:u64 = int.mul.wrap(rj,r8)
+  tr:u64 = call(rword) {"function":"transpose8"}
+  jump emit(ri,ro,rw,rh,rip,rop,rm,rj,rb,x0,r56,tr)
+block emit(ei:readbuf,eo:mutbuf,ew:u64,eh:u64,eip:u64,eop:u64,em:bool,ej:u64,eb:u64,ex:u64,eshift:u64,et:u64)
+  e1:u64 = const() {"value":1}
+  e8:u64 = const() {"value":8}
+  ez:u64 = const() {"value":0}
+  ew1:u64 = int.sub.wrap(ew,e1)
+  erev:u64 = int.sub.wrap(ew1,ex)
+  ey:u64 = select(em,ex,erev)
+  eroff:u64 = int.mul.wrap(ey,eop)
+  eidx0:u64 = int.add.wrap(eroff,eb)
+  eidx:usize = int.cast(eidx0) {"mode":"wrap"}
+  epiece:u64 = int.shr.checked(et,eshift)
+  ebyte:u8 = int.cast(epiece) {"mode":"wrap"}
+  _ = buffer.store(eo,eidx,ebyte)
+  enextx:u64 = int.add.wrap(ex,e1)
+  enextshift:u64 = int.sub.wrap(eshift,e8)
+  emore1:bool = compare.lt(enextx,ew)
+  emore2:bool = compare.ne(eshift,ez)
+  emore:bool = bool.and(emore1,emore2)
+  branch emore emit(ei,eo,ew,eh,eip,eop,em,ej,eb,enextx,enextshift,et) advance(ei,eo,ew,eh,eip,eop,em,ej,eb)
+block advance(ai:readbuf,ao:mutbuf,aw:u64,ah:u64,aip:u64,aop:u64,am:bool,aj:u64,ab:u64)
+  a1:u64 = const() {"value":1}
+  az:u64 = const() {"value":0}
+  nb:u64 = int.add.wrap(ab,a1)
+  bm:bool = compare.lt(nb,aop)
+  nj:u64 = int.add.wrap(aj,a1)
+  jm:bool = compare.lt(nj,aip)
+  more:bool = bool.or(bm,jm)
+  bj:u64 = select(bm,aj,nj)
+  bb:u64 = select(bm,nb,az)
+  total:u64 = int.mul.wrap(aw,aop)
+  branch more tile(ai,ao,aw,ah,aip,aop,am,bj,bb) done(total)
+block done(n:u64)
+  ret(n)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn transpose8(v:u64) -> (u64) effects(trap) entry(start)
+block start(v:u64)
+  s7:u64 = const() {"value":7}
+  s14:u64 = const() {"value":14}
+  s28:u64 = const() {"value":28}
+  m1:u64 = const() {"value":47851476196393130}
+  m2:u64 = const() {"value":225176545447116}
+  m3:u64 = const() {"value":4042322160}
+  a:u64 = int.shr.checked(v,s7)
+  b:u64 = bit.xor(v,a)
+  t1:u64 = bit.and(b,m1)
+  c:u64 = int.shl.checked(t1,s7)
+  d:u64 = bit.xor(t1,c)
+  x:u64 = bit.xor(v,d)
+  e:u64 = int.shr.checked(x,s14)
+  f:u64 = bit.xor(x,e)
+  t2:u64 = bit.and(f,m2)
+  g:u64 = int.shl.checked(t2,s14)
+  h:u64 = bit.xor(t2,g)
+  y:u64 = bit.xor(x,h)
+  i:u64 = int.shr.checked(y,s28)
+  j:u64 = bit.xor(y,i)
+  t3:u64 = bit.and(j,m3)
+  k:u64 = int.shl.checked(t3,s28)
+  l:u64 = bit.xor(t3,k)
+  result:u64 = bit.xor(y,l)
+  ret(result)
+end
