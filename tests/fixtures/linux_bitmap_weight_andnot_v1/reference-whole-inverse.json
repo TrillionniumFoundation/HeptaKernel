@@ -1,0 +1,76 @@
+{
+  "candidate_identity": {
+    "bytes": 2057,
+    "git_blob": "8ddead19b41915eefc22155e6dab41ee10856b70",
+    "mode": 420,
+    "sha256": "e8d257eee10f9dc2e24e857a4bf3dda3e8dfb365dbe3b20bfc5db7eff698a023"
+  },
+  "edits": [
+    {
+      "byte_position": 67,
+      "label": "independent complete-root integer model description",
+      "new": "\"\"\"Independent complete-root integer model of bounded Linux bitmap_weight_andnot.\n\nBoth readonly views are decoded into Python integers; one logical-domain mask\nand bit_count define the result. No HIA, VM, compiler or native code is imported.\n\"\"\"",
+      "old": "\"\"\"Independent integer-set model of bounded Linux bitmap predicates/reductions.\n\nThis model decodes the captured bytes into unbounded Python integers, masks the\nlogical domain once, and uses integer equality/intersection/subset/population.\nIt imports no HIA, typed interpreter, generated author, compiler, or native code.\n\"\"\"",
+      "position": 67,
+      "state_after": {
+        "bytes": 3347,
+        "git_blob": "1ccd500a7ce3be29f01d20f5426cb27204e6a481",
+        "mode": 420,
+        "sha256": "123c54409ac8ebec78e1409681724e57cfb7f9e24f0d8158cd3de96f226809a1"
+      },
+      "state_before": {
+        "bytes": 3426,
+        "git_blob": "0a4159b79972b634041dcec99ab0b01b76cd6295",
+        "mode": 420,
+        "sha256": "4285b86102471dc7aeebd173f7cf261df5db94864e069913490e3e580941c5a8"
+      }
+    },
+    {
+      "byte_position": 421,
+      "label": "exact two paired profiles",
+      "new": "ENTRIES = {\"native_linux_bitmap_weight_andnot32_v1\": 32,\n           \"native_linux_bitmap_weight_andnot64_v1\": 64}",
+      "old": "ENTRIES = {\n    \"native_linux_bitmap_empty32_v1\": (32, \"empty\"),\n    \"native_linux_bitmap_full32_v1\": (32, \"full\"),\n    \"native_linux_bitmap_equal32_v1\": (32, \"equal\"),\n    \"native_linux_bitmap_intersects32_v1\": (32, \"intersects\"),\n    \"native_linux_bitmap_subset32_v1\": (32, \"subset\"),\n    \"native_linux_bitmap_weight32_v1\": (32, \"weight\"),\n    \"native_linux_bitmap_empty64_v1\": (64, \"empty\"),\n    \"native_linux_bitmap_full64_v1\": (64, \"full\"),\n    \"native_linux_bitmap_equal64_v1\": (64, \"equal\"),\n    \"native_linux_bitmap_intersects64_v1\": (64, \"intersects\"),\n    \"native_linux_bitmap_subset64_v1\": (64, \"subset\"),\n    \"native_linux_bitmap_weight64_v1\": (64, \"weight\"),\n}",
+      "position": 421,
+      "state_after": {
+        "bytes": 2787,
+        "git_blob": "67ad2edd9bbafd9d3d33214bf40c317a88128297",
+        "mode": 420,
+        "sha256": "adc5a1af611e53b8055b7c9d9a83defd2d6597c1a390f258b59f3cd10a29a4b8"
+      },
+      "state_before": {
+        "bytes": 3347,
+        "git_blob": "1ccd500a7ce3be29f01d20f5426cb27204e6a481",
+        "mode": 420,
+        "sha256": "123c54409ac8ebec78e1409681724e57cfb7f9e24f0d8158cd3de96f226809a1"
+      }
+    },
+    {
+      "byte_position": 1019,
+      "label": "whole independently formulated expected function",
+      "new": "def expected(entry, captured, raw_nbits, raw_right_offset):\n    if type(entry) is not str or entry not in ENTRIES:\n        raise ValueError(\"known bitmap-weight-andnot entry\")\n    width = ENTRIES[entry]\n    data, count = byte_view(captured), raw_word(raw_nbits) % (1 << 32)\n    right = raw_word(raw_right_offset)\n    refusal = {\"return\": EINVAL, \"input\": data, \"required_bytes\": None}\n    if len(data) > MAX_PAIR_BYTES:\n        return refusal\n    if count == 0:\n        return {\"return\": 0, \"input\": data, \"required_bytes\": 0}\n    if count > MAX_BITS:\n        return refusal\n    required = ((count + width - 1) // width) * (width // 8)\n    if required > len(data):\n        return refusal\n    if right > len(data) or required > len(data) - right:\n        return refusal\n    mask = (1 << count) - 1\n    left = int.from_bytes(data[:required], \"little\")\n    other = int.from_bytes(data[right:right + required], \"little\")\n    result = (left & ~other & mask).bit_count()\n    return {\"return\": result, \"input\": data, \"required_bytes\": required}\n",
+      "old": "def expected(entry, captured, raw_nbits, raw_right_offset=None):\n    if type(entry) is not str or entry not in ENTRIES:\n        raise ValueError(\"known bitmap-predicates entry\")\n    width, operation = ENTRIES[entry]\n    paired = operation in (\"equal\", \"intersects\", \"subset\")\n    data, count = byte_view(captured), raw_word(raw_nbits) % (1 << 32)\n    if paired:\n        right = raw_word(raw_right_offset)\n    elif raw_right_offset is not None:\n        raise ValueError(\"unary entry has no right-offset argument\")\n    else:\n        right = 0\n    refusal = {\"return\": EINVAL, \"input\": data, \"required_bytes\": None}\n    if len(data) > (MAX_PAIR_BYTES if paired else MAX_BITMAP_BYTES):\n        return refusal\n    if count == 0:\n        result = int(operation in (\"empty\", \"full\", \"equal\", \"subset\"))\n        return {\"return\": result, \"input\": data, \"required_bytes\": 0}\n    if count > MAX_BITS:\n        return refusal\n    required = ((count + width - 1) // width) * (width // 8)\n    if required > len(data):\n        return refusal\n    if paired and (right > len(data) or required > len(data) - right):\n        return refusal\n    mask = (1 << count) - 1\n    left = int.from_bytes(data[:required], \"little\") & mask\n    if paired:\n        other = int.from_bytes(data[right:right + required], \"little\") & mask\n    if operation == \"empty\":\n        result = int(left == 0)\n    elif operation == \"full\":\n        result = int(left == mask)\n    elif operation == \"equal\":\n        result = int(left == other)\n    elif operation == \"intersects\":\n        result = int((left & other) != 0)\n    elif operation == \"subset\":\n        result = int((left | other) == other)\n    else:\n        result = left.bit_count()\n    return {\"return\": result, \"input\": data, \"required_bytes\": required}\n",
+      "position": 1019,
+      "state_after": {
+        "bytes": 2057,
+        "git_blob": "8ddead19b41915eefc22155e6dab41ee10856b70",
+        "mode": 420,
+        "sha256": "e8d257eee10f9dc2e24e857a4bf3dda3e8dfb365dbe3b20bfc5db7eff698a023"
+      },
+      "state_before": {
+        "bytes": 2787,
+        "git_blob": "67ad2edd9bbafd9d3d33214bf40c317a88128297",
+        "mode": 420,
+        "sha256": "adc5a1af611e53b8055b7c9d9a83defd2d6597c1a390f258b59f3cd10a29a4b8"
+      }
+    }
+  ],
+  "parent_identity": {
+    "bytes": 3426,
+    "git_blob": "0a4159b79972b634041dcec99ab0b01b76cd6295",
+    "mode": 420,
+    "sha256": "4285b86102471dc7aeebd173f7cf261df5db94864e069913490e3e580941c5a8"
+  },
+  "schema": "heptakernel.complete-static-text-inverse.v1",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

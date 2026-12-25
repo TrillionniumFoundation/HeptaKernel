@@ -1,0 +1,76 @@
+{
+  "actual_HIA_return_statements": [
+    "  ret(al_sum)",
+    "  ret(r0_value)",
+    "  ret(iv_errno)",
+    "  ret(al_sum)",
+    "  ret(r0_value)",
+    "  ret(iv_errno)"
+  ],
+  "candidate_hia": "724a69e73a1d9d10c97429bbc64461159dcfffcd",
+  "candidate_prepare": "fdecd23fcd438eb8e4df13f091cc18eeb5d4d28f",
+  "consumer_context": "                    else:\n                        raise ValueError(\"undeclared opcode: \" + op)\n                    definitions.add(target)\n                    scope[target] = typ\n                else:\n                    require(last, \"only final terminal\")\n                    m = re.fullmatch(r\"branch (\" + name + r\") (\" + name + r\")\\(([^)]*)\\) (\" + name + r\")\\(([^)]*)\\)\", line)\n                    jump = re.fullmatch(r\"jump (\" + name + r\")\\(([^)]*)\\)\", line)\n                    ret = re.fullmatch(r\"return (\" + name + \")\", line)\n                    if m:\n                        require(scope.get(m[1]) == \"bool\", \"boolean branch\")\n                        edge(m[2], m[3])\n                        edge(m[4], m[5])\n                    elif jump:\n                        edge(jump[1], jump[2])\n                    else:\n                        require(ret is not None and scope.get(ret[1]) == \"u64\", \"u64 return\")\n            instructions += len(bb[\"lines\"])\n        reachable, pending = set(), [\"start\"]",
+  "exact_pure_text_witnesses": [
+    {
+      "actual_VM_grammar_accepts": true,
+      "line": "  ret(al_sum)",
+      "original_consumer_accepts": false
+    },
+    {
+      "actual_VM_grammar_accepts": true,
+      "line": "  ret(r0_value)",
+      "original_consumer_accepts": false
+    },
+    {
+      "actual_VM_grammar_accepts": true,
+      "line": "  ret(iv_errno)",
+      "original_consumer_accepts": false
+    },
+    {
+      "actual_VM_grammar_accepts": true,
+      "line": "  ret(al_sum)",
+      "original_consumer_accepts": false
+    },
+    {
+      "actual_VM_grammar_accepts": true,
+      "line": "  ret(r0_value)",
+      "original_consumer_accepts": false
+    },
+    {
+      "actual_VM_grammar_accepts": true,
+      "line": "  ret(iv_errno)",
+      "original_consumer_accepts": false
+    }
+  ],
+  "execution": {
+    "H": 0,
+    "main": 0,
+    "producer": 0,
+    "staging": 0
+  },
+  "failure": "The PREP hia_shape matcher accepts return NAME, but every frozen return is ret(NAME); first accumulate_last terminal necessarily fails the u64 return require before SOURCE. This was found by full text review; no PREP or HIA executed.",
+  "identity_bindings": {
+    "HIA": {
+      "bytes": 19375,
+      "git_blob": "724a69e73a1d9d10c97429bbc64461159dcfffcd",
+      "mode": 420,
+      "sha256": "6314afedd606994e779ddf0ab8e9bd38d3df3180988df9fecd0052099f30a5fd"
+    },
+    "VM": {
+      "bytes": 18285,
+      "git_blob": "d01a7db2d9c2354fe70fc6e4dff84114394b162b",
+      "mode": 420,
+      "sha256": "3dcbf27961e7a24b4b894ffa6d90da8303aeb707452afb85e1ac582b063a7e0d"
+    },
+    "prepare": {
+      "bytes": 34715,
+      "git_blob": "fdecd23fcd438eb8e4df13f091cc18eeb5d4d28f",
+      "mode": 420,
+      "sha256": "0f467e890af6a6bfea97e77fc0e8f6626b09b6975db6f6f7b1f95b045b70ff9b"
+    }
+  },
+  "original_consumer_expression": "ret = re.fullmatch(r\"return (\" + name + \")\", line)",
+  "proposed_scope": "Fix only the static PREP terminal consumer to the frozen ret(NAME) grammar, retaining the unchanged core68. Preserve unexecuted old outer and full parent inverse; update dependent identities/requests.",
+  "reader_function": "hia_shape",
+  "schema": "heptakernel.weight-andnot68-pre-execution-consumer-blocker.v1"
+}

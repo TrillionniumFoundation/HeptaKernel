@@ -1,0 +1,114 @@
+{
+  "candidate_identity": {
+    "bytes": 7120,
+    "git_blob": "99aa1dd77230e2c818d2d51c86d9ccdf96dad7a8",
+    "mode": 420,
+    "sha256": "6b0e2566e4285ca28a42e6cff24794306864a5c0a631b2a39b5fa5a68aa711f4"
+  },
+  "edits": [
+    {
+      "byte_position": 0,
+      "label": "isolated checker schema and function",
+      "new": "function inspectBitmapWeightAndNotHIA(text,I) {\n const lines=text.split(\"\\n\"),checks=[];\n const ok=(name,value)=>{if(!value)throw Error(name);checks.push({check:name,pass:true});};\n const list=x=>x?x.split(\",\"):[];\n const params=x=>list(x).map(s=>{const m=/^([A-Za-z_][A-Za-z_0-9]*):(readbuf|u64|usize|u8|bool)$/.exec(s);if(!m)throw Error(\"parameter \"+s);return{name:m[1],type:m[2]};});\n ok(\"unchanged qualified HIA header\",lines[0]===\"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\");\n const ex=/^exports\\(([^)]*)\\)$/.exec(lines[1]);ok(\"complete exports declaration\",!!ex);\n const functions=[],allNames=new Set();let f=null,b=null;\n for(let line=2;line<lines.length;line++) {\n  const s=lines[line];if(s===\"\")continue;\n  let m=/^fn ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) -> \\((u64)\\) effects\\(read,trap\\) entry\\(([A-Za-z_][A-Za-z_0-9]*)\\)$/.exec(s);\n  if(m){ok(\"non-nested and unique function \"+m[1],!f&&!allNames.has(m[1]));f={name:m[1],parameters:params(m[2]),result:m[3],entry:m[4],blocks:[],line:line+1};allNames.add(m[1]);functions.push(f);b=null;continue;}\n  m=/^block ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/.exec(s);\n  if(m){ok(\"unique block \"+f?.name+\" \"+m[1],!!f&&!f.blocks.some(x=>x.name===m[1]));b={name:m[1],parameters:params(m[2]),instructions:[],line:line+1};f.blocks.push(b);continue;}\n  if(s===\"end\"){ok(\"function closes after complete block\",!!f&&!!b&&b.instructions.length>0);f=null;b=null;continue;}\n  ok(\"instruction within block line \"+(line+1),!!f&&!!b&&s.startsWith(\"  \"));\n  const raw=s.slice(2);m=/^([A-Za-z_][A-Za-z_0-9]*):(u64|usize|u8|bool) = ([a-z][a-z0-9_.]*)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(raw);\n  if(m){b.instructions.push({kind:\"assignment\",name:m[1],type:m[2],op:m[3],args:list(m[4]),attributes:m[5]||null,raw,line:line+1});continue;}\n  m=/^jump ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/.exec(raw);\n  if(m){b.instructions.push({kind:\"jump\",targets:[{name:m[1],args:list(m[2])}],raw,line:line+1});continue;}\n  m=/^branch ([A-Za-z_][A-Za-z_0-9]*) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/.exec(raw);\n  if(m){b.instructions.push({kind:\"branch\",condition:m[1],targets:[{name:m[2],args:list(m[3])},{name:m[4],args:list(m[5])}],raw,line:line+1});continue;}\n  m=/^ret\\(([^)]*)\\)$/.exec(raw);\n  if(m){b.instructions.push({kind:\"ret\",args:list(m[1]),raw,line:line+1});continue;}\n  throw Error(\"unrecognized HIA line \"+(line+1));\n }\n ok(\"no unfinished function\",!f);\n ok(\"exports equal exact function order\",JSON.stringify(list(ex[1]))===JSON.stringify(functions.map(f=>f.name)));\n const max={typed_parameters:0,physical_parameters:0,instructions_per_block:0,blocks_per_function:0};\n const integer=t=>[\"u8\",\"u64\",\"usize\"].includes(t),operations=new Set();\n for(const fun of functions) {\n  const byName=Object.fromEntries(fun.blocks.map(x=>[x.name,x]));\n  ok(\"entry parameter identity \"+fun.name,!!byName[fun.entry]&&JSON.stringify(byName[fun.entry].parameters)===JSON.stringify(fun.parameters));\n  max.blocks_per_function=Math.max(max.blocks_per_function,fun.blocks.length);\n  for(const block of fun.blocks) {\n   const env=Object.fromEntries(block.parameters.map(x=>[x.name,x.type]));\n   ok(\"unique block parameters \"+fun.name+\" \"+block.name,Object.keys(env).length===block.parameters.length);\n   max.typed_parameters=Math.max(max.typed_parameters,block.parameters.length);\n   max.physical_parameters=Math.max(max.physical_parameters,block.parameters.reduce((n,x)=>n+(x.type===\"readbuf\"?2:1),0));\n   max.instructions_per_block=Math.max(max.instructions_per_block,block.instructions.length);\n   for(let at=0;at<block.instructions.length;at++) {\n    const ins=block.instructions[at],label=fun.name+\"/\"+block.name+\"/\"+at;\n    if(ins.kind===\"assignment\") {\n     ok(\"SSA assignment and dominance \"+label,!env[ins.name]&&ins.args.every(x=>Object.hasOwn(env,x)));\n     operations.add(ins.op);const types=ins.args.map(x=>env[x]);let valid=false;\n     if(ins.op===\"const\"){\n      const c=/^\\{\"value\":([0-9]+)\\}$/.exec(ins.attributes||\"\");\n      valid=types.length===0&&!!c&&integer(ins.type);\n      if(valid){const v=BigInt(c[1]),limit=ins.type===\"u8\"?255n:18446744073709551615n;valid=v<=limit;}\n     } else if(ins.op===\"buffer.len\")valid=types.length===1&&types[0]===\"readbuf\"&&ins.type===\"usize\"&&!ins.attributes;\n     else if(ins.op===\"buffer.load\")valid=types.length===2&&types[0]===\"readbuf\"&&types[1]===\"usize\"&&ins.type===\"u8\"&&!ins.attributes;\n     else if(ins.op===\"int.cast\")valid=types.length===1&&integer(types[0])&&integer(ins.type)&&ins.attributes==='{\"mode\":\"wrap\"}';\n     else if([\"compare.le\",\"compare.eq\"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&integer(types[0])&&ins.type===\"bool\"&&!ins.attributes;\n     else if([\"int.add.wrap\",\"int.sub.wrap\",\"int.shl.checked\",\"int.shr.checked\",\"bit.and\",\"bit.or\"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&types[0]===ins.type&&integer(ins.type)&&!ins.attributes;\n     ok(\"primitive type and full attributes \"+label,valid);env[ins.name]=ins.type;\n    } else {\n     ok(\"exact last terminator \"+label,at===block.instructions.length-1);\n     if(ins.kind===\"branch\")ok(\"boolean branch \"+label,env[ins.condition]===\"bool\");\n     if(ins.kind===\"ret\")ok(\"scalar function return \"+label,ins.args.length===1&&env[ins.args[0]]===fun.result);\n     for(const target of ins.targets||[]) {\n      const dst=byName[target.name];\n      ok(\"typed block edge \"+label+\" -> \"+target.name,!!dst&&target.args.length===dst.parameters.length&&target.args.every((x,i)=>env[x]===dst.parameters[i].type));\n     }\n    }\n   }\n   ok(\"block has terminator \"+fun.name+\"/\"+block.name,block.instructions.length>0&&block.instructions.at(-1).kind!==\"assignment\");\n  }\n  const seen=new Set(),visit=name=>{if(seen.has(name))return;seen.add(name);for(const x of byName[name].instructions.at(-1).targets||[])visit(x.name);};visit(fun.entry);\n  ok(\"all emitted blocks reachable \"+fun.name,seen.size===fun.blocks.length);\n }\n const bytes=I.utf8(text).length;\n ok(\"no source or control-flow budget increase\",bytes<=65536&&lines.length<=1024&&max.blocks_per_function<=32&&max.instructions_per_block<=16&&max.typed_parameters<=16&&max.physical_parameters<=16);\n return {schema:\"heptakernel.bitmap-weight-andnot-static-HIA-structure.v1\",source_identity:I.identity(text),functions,exports:list(ex[1]),max,source_lines:lines.length,source_bytes:bytes,operations:[...operations].sort(),checks,check_count:checks.length,execution:\"PURE_STATIC_TEXT_INSPECTION_NO_HIA_OR_VM_EXECUTION\"};\n}",
+      "old": "function inspectBitmapWeightAndHIA(text,I) {\n const lines=text.split(\"\\n\"),checks=[];\n const ok=(name,value)=>{if(!value)throw Error(name);checks.push({check:name,pass:true});};\n const list=x=>x?x.split(\",\"):[];\n const params=x=>list(x).map(s=>{const m=/^([A-Za-z_][A-Za-z_0-9]*):(readbuf|u64|usize|u8|bool)$/.exec(s);if(!m)throw Error(\"parameter \"+s);return{name:m[1],type:m[2]};});\n ok(\"unchanged qualified HIA header\",lines[0]===\"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\");\n const ex=/^exports\\(([^)]*)\\)$/.exec(lines[1]);ok(\"complete exports declaration\",!!ex);\n const functions=[],allNames=new Set();let f=null,b=null;\n for(let line=2;line<lines.length;line++) {\n  const s=lines[line];if(s===\"\")continue;\n  let m=/^fn ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) -> \\((u64)\\) effects\\(read,trap\\) entry\\(([A-Za-z_][A-Za-z_0-9]*)\\)$/.exec(s);\n  if(m){ok(\"non-nested and unique function \"+m[1],!f&&!allNames.has(m[1]));f={name:m[1],parameters:params(m[2]),result:m[3],entry:m[4],blocks:[],line:line+1};allNames.add(m[1]);functions.push(f);b=null;continue;}\n  m=/^block ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/.exec(s);\n  if(m){ok(\"unique block \"+f?.name+\" \"+m[1],!!f&&!f.blocks.some(x=>x.name===m[1]));b={name:m[1],parameters:params(m[2]),instructions:[],line:line+1};f.blocks.push(b);continue;}\n  if(s===\"end\"){ok(\"function closes after complete block\",!!f&&!!b&&b.instructions.length>0);f=null;b=null;continue;}\n  ok(\"instruction within block line \"+(line+1),!!f&&!!b&&s.startsWith(\"  \"));\n  const raw=s.slice(2);m=/^([A-Za-z_][A-Za-z_0-9]*):(u64|usize|u8|bool) = ([a-z][a-z0-9_.]*)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(raw);\n  if(m){b.instructions.push({kind:\"assignment\",name:m[1],type:m[2],op:m[3],args:list(m[4]),attributes:m[5]||null,raw,line:line+1});continue;}\n  m=/^jump ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/.exec(raw);\n  if(m){b.instructions.push({kind:\"jump\",targets:[{name:m[1],args:list(m[2])}],raw,line:line+1});continue;}\n  m=/^branch ([A-Za-z_][A-Za-z_0-9]*) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\) ([A-Za-z_][A-Za-z_0-9]*)\\(([^)]*)\\)$/.exec(raw);\n  if(m){b.instructions.push({kind:\"branch\",condition:m[1],targets:[{name:m[2],args:list(m[3])},{name:m[4],args:list(m[5])}],raw,line:line+1});continue;}\n  m=/^ret\\(([^)]*)\\)$/.exec(raw);\n  if(m){b.instructions.push({kind:\"ret\",args:list(m[1]),raw,line:line+1});continue;}\n  throw Error(\"unrecognized HIA line \"+(line+1));\n }\n ok(\"no unfinished function\",!f);\n ok(\"exports equal exact function order\",JSON.stringify(list(ex[1]))===JSON.stringify(functions.map(f=>f.name)));\n const max={typed_parameters:0,physical_parameters:0,instructions_per_block:0,blocks_per_function:0};\n const integer=t=>[\"u8\",\"u64\",\"usize\"].includes(t),operations=new Set();\n for(const fun of functions) {\n  const byName=Object.fromEntries(fun.blocks.map(x=>[x.name,x]));\n  ok(\"entry parameter identity \"+fun.name,!!byName[fun.entry]&&JSON.stringify(byName[fun.entry].parameters)===JSON.stringify(fun.parameters));\n  max.blocks_per_function=Math.max(max.blocks_per_function,fun.blocks.length);\n  for(const block of fun.blocks) {\n   const env=Object.fromEntries(block.parameters.map(x=>[x.name,x.type]));\n   ok(\"unique block parameters \"+fun.name+\" \"+block.name,Object.keys(env).length===block.parameters.length);\n   max.typed_parameters=Math.max(max.typed_parameters,block.parameters.length);\n   max.physical_parameters=Math.max(max.physical_parameters,block.parameters.reduce((n,x)=>n+(x.type===\"readbuf\"?2:1),0));\n   max.instructions_per_block=Math.max(max.instructions_per_block,block.instructions.length);\n   for(let at=0;at<block.instructions.length;at++) {\n    const ins=block.instructions[at],label=fun.name+\"/\"+block.name+\"/\"+at;\n    if(ins.kind===\"assignment\") {\n     ok(\"SSA assignment and dominance \"+label,!env[ins.name]&&ins.args.every(x=>Object.hasOwn(env,x)));\n     operations.add(ins.op);const types=ins.args.map(x=>env[x]);let valid=false;\n     if(ins.op===\"const\"){\n      const c=/^\\{\"value\":([0-9]+)\\}$/.exec(ins.attributes||\"\");\n      valid=types.length===0&&!!c&&integer(ins.type);\n      if(valid){const v=BigInt(c[1]),limit=ins.type===\"u8\"?255n:18446744073709551615n;valid=v<=limit;}\n     } else if(ins.op===\"buffer.len\")valid=types.length===1&&types[0]===\"readbuf\"&&ins.type===\"usize\"&&!ins.attributes;\n     else if(ins.op===\"buffer.load\")valid=types.length===2&&types[0]===\"readbuf\"&&types[1]===\"usize\"&&ins.type===\"u8\"&&!ins.attributes;\n     else if(ins.op===\"int.cast\")valid=types.length===1&&integer(types[0])&&integer(ins.type)&&ins.attributes==='{\"mode\":\"wrap\"}';\n     else if([\"compare.le\",\"compare.eq\"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&integer(types[0])&&ins.type===\"bool\"&&!ins.attributes;\n     else if([\"int.add.wrap\",\"int.sub.wrap\",\"int.shl.checked\",\"int.shr.checked\",\"bit.and\",\"bit.or\"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&types[0]===ins.type&&integer(ins.type)&&!ins.attributes;\n     ok(\"primitive type and full attributes \"+label,valid);env[ins.name]=ins.type;\n    } else {\n     ok(\"exact last terminator \"+label,at===block.instructions.length-1);\n     if(ins.kind===\"branch\")ok(\"boolean branch \"+label,env[ins.condition]===\"bool\");\n     if(ins.kind===\"ret\")ok(\"scalar function return \"+label,ins.args.length===1&&env[ins.args[0]]===fun.result);\n     for(const target of ins.targets||[]) {\n      const dst=byName[target.name];\n      ok(\"typed block edge \"+label+\" -> \"+target.name,!!dst&&target.args.length===dst.parameters.length&&target.args.every((x,i)=>env[x]===dst.parameters[i].type));\n     }\n    }\n   }\n   ok(\"block has terminator \"+fun.name+\"/\"+block.name,block.instructions.length>0&&block.instructions.at(-1).kind!==\"assignment\");\n  }\n  const seen=new Set(),visit=name=>{if(seen.has(name))return;seen.add(name);for(const x of byName[name].instructions.at(-1).targets||[])visit(x.name);};visit(fun.entry);\n  ok(\"all emitted blocks reachable \"+fun.name,seen.size===fun.blocks.length);\n }\n const bytes=I.utf8(text).length;\n ok(\"no source or control-flow budget increase\",bytes<=65536&&lines.length<=1024&&max.blocks_per_function<=32&&max.instructions_per_block<=16&&max.typed_parameters<=16&&max.physical_parameters<=16);\n return {schema:\"heptakernel.bitmap-weight-and-static-HIA-structure.v1\",source_identity:I.identity(text),functions,exports:list(ex[1]),max,source_lines:lines.length,source_bytes:bytes,operations:[...operations].sort(),checks,check_count:checks.length,execution:\"PURE_STATIC_TEXT_INSPECTION_NO_HIA_OR_VM_EXECUTION\"};\n}",
+      "position": 0,
+      "state_after": {
+        "bytes": 6477,
+        "git_blob": "ce1a5225998eba97acfd7f8434425103723db339",
+        "mode": 420,
+        "sha256": "428f56dccf413ab16d38d481fe289a3c8c6ab03a19bb4be8d5648a9af61b7749"
+      },
+      "state_before": {
+        "bytes": 6471,
+        "git_blob": "69f61d1d9e74f97cc669f2eb4b72ca6720d4391b",
+        "mode": 420,
+        "sha256": "6ead09271132b832e13d8011c86a691cab010460b57d663e9469a4e0c6accecf"
+      }
+    },
+    {
+      "byte_position": 2742,
+      "label": "function-wide definition tracking",
+      "new": "  const byName=Object.fromEntries(fun.blocks.map(x=>[x.name,x])),definitions=new Set();",
+      "old": "  const byName=Object.fromEntries(fun.blocks.map(x=>[x.name,x]));",
+      "position": 2742,
+      "state_after": {
+        "bytes": 6499,
+        "git_blob": "f5621cb0d7f1c7646b245455beb538ed3850097e",
+        "mode": 420,
+        "sha256": "cf9aec0eb0ec615373875c9ffab0c44a248e89e423002f7eb6aad45029653f37"
+      },
+      "state_before": {
+        "bytes": 6477,
+        "git_blob": "ce1a5225998eba97acfd7f8434425103723db339",
+        "mode": 420,
+        "sha256": "428f56dccf413ab16d38d481fe289a3c8c6ab03a19bb4be8d5648a9af61b7749"
+      }
+    },
+    {
+      "byte_position": 3087,
+      "label": "unique whole-function block parameters",
+      "new": "   const env=Object.fromEntries(block.parameters.map(x=>[x.name,x.type]));\n   for(const p of block.parameters){ok(\"function-wide block parameter SSA \"+fun.name+\"/\"+p.name,!definitions.has(p.name));definitions.add(p.name);}",
+      "old": "   const env=Object.fromEntries(block.parameters.map(x=>[x.name,x.type]));",
+      "position": 3087,
+      "state_after": {
+        "bytes": 6647,
+        "git_blob": "394c3733917616194961464f79581fa2b968f752",
+        "mode": 420,
+        "sha256": "0d8a2525a03671e8a968f08a602ea0cf28f96a4731eb1e9a0237c41d8080939d"
+      },
+      "state_before": {
+        "bytes": 6499,
+        "git_blob": "f5621cb0d7f1c7646b245455beb538ed3850097e",
+        "mode": 420,
+        "sha256": "cf9aec0eb0ec615373875c9ffab0c44a248e89e423002f7eb6aad45029653f37"
+      }
+    },
+    {
+      "byte_position": 3878,
+      "label": "whole-function instruction SSA",
+      "new": "     ok(\"SSA assignment and dominance \"+label,!env[ins.name]&&!definitions.has(ins.name)&&ins.args.every(x=>Object.hasOwn(env,x)));definitions.add(ins.name);",
+      "old": "     ok(\"SSA assignment and dominance \"+label,!env[ins.name]&&ins.args.every(x=>Object.hasOwn(env,x)));",
+      "position": 3878,
+      "state_after": {
+        "bytes": 6701,
+        "git_blob": "c9982cfc427e48a7ed217b16a72894c91a2b15e6",
+        "mode": 420,
+        "sha256": "16b3aeb3507119cf55f332d152eb1b05883c9d387167c5c004df99c13d49fabe"
+      },
+      "state_before": {
+        "bytes": 6647,
+        "git_blob": "394c3733917616194961464f79581fa2b968f752",
+        "mode": 420,
+        "sha256": "0d8a2525a03671e8a968f08a602ea0cf28f96a4731eb1e9a0237c41d8080939d"
+      }
+    },
+    {
+      "byte_position": 4911,
+      "label": "existing qualified u8 bit operations exact typing",
+      "new": "     else if([\"bit.and\",\"bit.or\"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&types[0]===ins.type&&[\"u8\",\"u64\"].includes(ins.type)&&!ins.attributes;\n     else if(ins.op===\"bit.not\")valid=types.length===1&&types[0]===ins.type&&[\"u8\",\"u64\"].includes(ins.type)&&!ins.attributes;\n     else if([\"int.add.wrap\",\"int.sub.wrap\"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&types[0]===ins.type&&[\"u64\",\"usize\"].includes(ins.type)&&!ins.attributes;\n     else if([\"int.shl.checked\",\"int.shr.checked\"].includes(ins.op))valid=types.length===2&&types[0]===\"u64\"&&types[1]===\"u64\"&&ins.type===\"u64\"&&!ins.attributes;",
+      "old": "     else if([\"int.add.wrap\",\"int.sub.wrap\",\"int.shl.checked\",\"int.shr.checked\",\"bit.and\",\"bit.or\"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&types[0]===ins.type&&integer(ins.type)&&!ins.attributes;",
+      "position": 4911,
+      "state_after": {
+        "bytes": 7120,
+        "git_blob": "99aa1dd77230e2c818d2d51c86d9ccdf96dad7a8",
+        "mode": 420,
+        "sha256": "6b0e2566e4285ca28a42e6cff24794306864a5c0a631b2a39b5fa5a68aa711f4"
+      },
+      "state_before": {
+        "bytes": 6701,
+        "git_blob": "c9982cfc427e48a7ed217b16a72894c91a2b15e6",
+        "mode": 420,
+        "sha256": "16b3aeb3507119cf55f332d152eb1b05883c9d387167c5c004df99c13d49fabe"
+      }
+    }
+  ],
+  "parent_identity": {
+    "bytes": 6471,
+    "git_blob": "69f61d1d9e74f97cc669f2eb4b72ca6720d4391b",
+    "mode": 420,
+    "sha256": "6ead09271132b832e13d8011c86a691cab010460b57d663e9469a4e0c6accecf"
+  },
+  "schema": "heptakernel.complete-static-text-inverse.v1",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

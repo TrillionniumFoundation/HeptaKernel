@@ -1,0 +1,42 @@
+function enumerateBitmapWeightAndNotCases(casesText,semanticTools,I){
+ if(I.identity(casesText).git_blob!=="5a41cdf74fd6da35db561305d7aaf945edd05906")throw Error("frozen complete finite corpus generator");
+ const U64=(1n<<64n)-1n,U32=(1n<<32n)-1n,counts=[0,1,7,8,9,31,32,33,63,64,65,127,128,129,255,256,257],highs=[0n,1n<<32n,1n<<63n,U64^U32],rows=[];
+ const hex=xs=>Array.from(xs,x=>x.toString(16).padStart(2,"0")).join("");
+ function add(label,entry,bytes,count,right){rows.push({label,entry,data_hex:hex(bytes),raw_nbits:String(count),raw_right_offset:String(right)});}
+ for(const w of [32,64]){
+  const entry="native_linux_bitmap_weight_andnot"+w+"_v1",unit=w/8,prefix=entry+"/";
+  for(let octet=0;octet<256;octet++){
+   const left=[octet,...Array.from({length:2*unit-1},(_,i)=>(i*17+3)&255)],right=[octet^0xA5,...left.slice(1)];
+   for(const n of [1,8])add(prefix+"byte/"+octet+"/"+n,entry,[...left,...right],n,2*unit);
+  }
+  for(const n of counts){const required=Math.ceil(n/w)*unit;for(const delta of [-1,0,1]){const length=Math.max(0,required+delta);for(const fill of [0,255,165])add(prefix+"extent/"+n+"/"+delta+"/"+fill,entry,[...Array(length).fill(fill),...Array(length).fill(fill^0x81)],n,length);}}
+  for(const n of [0,1,w-1,w,w+1,32768,32769,Number(U32)])for(let hi=0;hi<highs.length;hi++){
+   const left=Array.from({length:3*unit+1},(_,i)=>(i*29+150)&255);add(prefix+"alias/"+n+"/"+hi,entry,[...left,...left],highs[hi]|BigInt(n),left.length);
+  }
+  const length=3*unit,offsets=[0n,1n,BigInt(unit-1),BigInt(unit),BigInt(2*unit),BigInt(length),BigInt(length+1),1n<<32n,U64];
+  for(const n of [0,1,w,w+1])for(const right of offsets)for(const fill of [0,255,165])add(prefix+"right/"+n+"/"+right+"/"+fill,entry,Array(length).fill(fill),n,right);
+  const zeroLengths=[0,1,unit-1,unit,4096,4097,8192,8193];
+  for(let li=0;li<zeroLengths.length;li++)for(let hi=0;hi<highs.length;hi++)for(const right of [0n,U64])add(prefix+"zero/"+li+"/"+hi+"/"+right,entry,Array(zeroLengths[li]).fill(90),highs[hi],right);
+  for(const n of [32761,32767,32768,32769])for(const extra of [0,1])for(const right of [4096,4097])add(prefix+"max-extent/"+n+"/"+extra+"/"+right,entry,[...Array(8192).fill(165),...Array(extra).fill(60)],n,right);
+  let state=0x243F6A8885A308D3n^BigInt(w)^BigInt("weight_andnot".length);
+  for(let index=0;index<128;index++){
+   state=(state*6364136223846793005n+1442695040888963407n)&U64;
+   const len=Number((state>>48n)%129n),count=Number((state>>17n)%BigInt(1024+w+1)),high=state&(U64^U32);
+   const data=Array.from({length:len},(_,i)=>Number(((state>>BigInt((i%8)*8))^BigInt(i*37))&255n)),right=(state>>32n)%BigInt(len+2);
+   add(prefix+"seed/"+index,entry,data,high|BigInt(count),right);
+  }
+  for(const fill of [0,255,85,170])for(const n of [32761,32768])add(prefix+"maximum/"+fill+"/"+n,entry,[...Array(4096).fill(fill),...Array(4096).fill(fill^0xA5)],n,4096);
+ }
+ const profiles={},stages={},labels=new Set(),records=[];let payloadBytes=0,oneStateAllOffsets=0,admitted=0,zero=0,refused=0;
+ for(let j=0;j<rows.length;j++){
+  const p=rows[j],row={...p,id:String(j).padStart(6,"0")+"/"+p.label,expected_return:"0"};
+  if(labels.has(p.label))throw Error("unexpected duplicate generator label");labels.add(p.label);
+  const a=semanticTools.denseReference(row),b=semanticTools.wordReference(row),c=semanticTools.swarReference(row);
+  if(I.canonical(a)!==I.canonical(b)||I.canonical(a)!==I.canonical(c)||a.input_after_hex!==p.data_hex)throw Error("independent exact complete-root case "+j);
+  const len=p.data_hex.length/2;payloadBytes+=len;for(let align=0;align<8;align++)oneStateAllOffsets+=len+64+align;
+  profiles[p.entry]=(profiles[p.entry]||0)+1;stages[a.stage]=(stages[a.stage]||0)+1;if(a.stage==="admitted")admitted++;else if(a.stage==="zero")zero++;else refused++;
+  records.push({ordinal:j,label:p.label,entry:p.entry,raw_nbits:p.raw_nbits,raw_right_offset:p.raw_right_offset,input_bytes:len,data_hex_identity:I.identity(p.data_hex),expected_return:a.value,admission:a.stage,required_bytes:a.required});
+ }
+ if(rows.length!==2042||Object.values(profiles).some(n=>n!==1021))throw Error("complete generator census");
+ return {schema:"heptakernel.bitmap-weight-andnot-independent-case-census.v1",status:"PASS_STATIC_MATH_ONLY",generator_identity:I.identity(casesText),case_count:rows.length,unique_labels:labels.size,profiles,stages,admitted,zero,refused,payload_bytes:payloadBytes,planned_eight_offset_calls:rows.length*8,planned_complete_root_and_guards_one_state_bytes:oneStateAllOffsets,planned_two_state_bytes:oneStateAllOffsets*2,complete_case_sequence_identity:I.identity(I.canonical(rows)),records,new_Python_calls:0,new_VM_calls:0,new_HIA_calls:0,new_native_calls:0,new_H_calls:0,limit:"The JavaScript finite enumerator is checked against the pinned Python generator text; Python and HIA were not run. Native offsets/spans are planned arithmetic, not execution."};
+}

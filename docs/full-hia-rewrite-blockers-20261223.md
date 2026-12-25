@@ -56,6 +56,16 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 224 — HIA bitmap_weight_andnot SOURCE20
+
+Added both HIA `bitmap_weight_andnot` word profiles with 68 canonical source files (1,346,871 bytes). One actual SOURCE20 run passed all 20 tests with zero errors or failures: 12 parses, 2,444 calls, 2,438 returns, 2,372,834 instructions, 235,312 blocks and 288,264 loads; zero stores or internal calls. The six expected nonreturns cover the frozen fuel and checked-shift controls.
+
+The root review verified 18 complete original files (207,169 bytes, 19 fixed-version pages), 122 functional checks, 347 original-file checks, the unchanged 24 process checks and 21 additional bindings. A result-reader mismatch was corrected at four identity calls on two lines: both original log files are mode `0600`. The original reader failure, exact inverse and independent 45-check review are retained; the original producer and captured bytes are unchanged.
+
+All 774 previously registered source paths are preserved; the retained source set now contains 842 paths. The six raw streams have complete original metadata (19,740,201 bytes and 2,471 reported rows); complete body archives remain pending. Native, boot and full-Linux gates keep their previous states.
+
+Evidence: [root result](../validation/native-linux-bitmap-weight-andnot-v1-20261223/source-r1/root-result.json), [root row map](../validation/native-linux-bitmap-weight-andnot-v1-20261223/source-r1/root-row-map.json), [root final](../validation/native-linux-bitmap-weight-andnot-v1-20261223/source-r1/root-final.json).
+
 ## Checkpoint 223 — Qualify HIA bitmap_weight_and source controls
 
 Adds the two HIA bitmap_weight_and word profiles and 63 exact canonical source, ABI, Linux-reference and test files. One actual SOURCE20 process passes all 20 methods with five project modules and unchanged source identities. The readonly paired-capture contract supports both 32-bit and 64-bit word profiles, full-width right offsets, low-32-bit unsigned bit counts, readonly overlap and a 32,768-bit admitted bound.

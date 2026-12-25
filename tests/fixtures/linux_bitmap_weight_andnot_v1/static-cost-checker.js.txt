@@ -1,0 +1,61 @@
+function proveBitmapWeightAndNotStaticCost(hia,inspect,I) {
+ if(I.identity(hia).git_blob!=="724a69e73a1d9d10c97429bbc64461159dcfffcd")throw Error("frozen complete HIA");
+ const structure=inspect(hia,I),checks=[],ok=(check,predicate)=>{if(!predicate)throw Error(check);checks.push({check,pass:true});};
+ const prefix=["start","normalize","bound","extent","right_offset","right_extent","initialize","constants"];
+ const cycle=["load0","load1","load2","load3","popcount","accumulate"];
+ const last=["load0","load1","load2","load3","mask_last","popcount_last","accumulate_last"];
+ const count=(blocks,path)=>path.reduce((n,k)=>n+blocks[k].instructions.length,0);
+ const paths={
+  capture_cap:["start","invalid"],
+  zero:["start","normalize","return_zero"],
+  nbits_cap:["start","normalize","bound","invalid"],
+  left_extent:["start","normalize","bound","extent","invalid"],
+  right_offset:["start","normalize","bound","extent","right_offset","invalid"],
+  right_extent:["start","normalize","bound","extent","right_offset","right_extent","invalid"]
+ };
+ const reports=[];let fullPositiveDomainChecks=0;
+ for(const f of structure.functions) {
+  const width=Number(/(32|64)_v1$/.exec(f.name)[1]),b=Object.fromEntries(f.blocks.map(x=>[x.name,x]));
+  const terminal=name=>b[name].instructions.at(-1),line=(name,fragment)=>b[name].instructions.some(x=>x.raw===fragment);
+  ok(f.name+" exact cap-first, low32 then zero routing",line("start",'st_cap:usize = const() {"value":8192}')&&line("normalize",'no_mask:u64 = const() {"value":4294967295}')&&terminal("normalize").condition==="no_empty"&&terminal("normalize").targets[0].name==="return_zero"&&terminal("normalize").targets[1].name==="bound");
+  ok(f.name+" positive count cap before all extents",line("bound",'bo_limit:u64 = const() {"value":32768}')&&terminal("bound").targets[0].name==="extent");
+  ok(f.name+" exact profile whole-word extent",line("extent",'ex_padding:u64 = const() {"value":'+(width-1)+'}')&&line("extent",'ex_log_word:u64 = const() {"value":'+(width===32?5:6)+'}')&&line("extent",'ex_log_bytes:u64 = const() {"value":'+(width===32?2:3)+'}'));
+  ok(f.name+" full raw-u64 right checked before subtraction",line("right_offset","ro_valid:bool = compare.le(ro_right,ro_length64)")&&terminal("right_offset").targets[0].name==="right_extent"&&line("right_extent","re_remaining:u64 = int.sub.wrap(re_length64,re_right)")&&line("right_extent","re_enough:bool = compare.le(re_required,re_remaining)"));
+  ok(f.name+" checked small right cast only after extent",line("initialize",'in_right_at:usize = int.cast(in_right) {"mode":"wrap"}')&&terminal("right_extent").targets[0].name==="initialize");
+  ok(f.name+" initialize strict 32-bit chunk domain",line("initialize",'in_log_word:u64 = const() {"value":5}')&&line("initialize",'in_log_bytes:u64 = const() {"value":2}')&&line("initialize",'in_bits_mask:u64 = const() {"value":31}')&&line("initialize","in_last:u64 = int.sub.wrap(in_count,in_one)")&&line("initialize","in_last_bits:u64 = int.add.wrap(in_remainder,in_one)")&&line("initialize","in_upper:u64 = int.shl.checked(in_one,in_last_bits)")&&line("initialize","in_last_mask:u64 = int.sub.wrap(in_upper,in_one)"));
+  ok(f.name+" exact nonlast/last branch",line("load3","l3_last:bool = compare.eq(l3_at,l3_last_at)")&&terminal("load3").kind==="branch"&&terminal("load3").targets[0].name==="mask_last"&&terminal("load3").targets[1].name==="popcount");
+  ok(f.name+" nonlast advance cannot follow last",terminal("accumulate").kind==="jump"&&terminal("accumulate").targets[0].name==="load0"&&line("accumulate",'ac_step:usize = const() {"value":4}')&&line("accumulate","ac_next:usize = int.add.wrap(ac_at,ac_step)"));
+  ok(f.name+" last path has only terminal scalar return",terminal("mask_last").targets[0].name==="popcount_last"&&terminal("popcount_last").targets[0].name==="accumulate_last"&&terminal("accumulate_last").kind==="ret");
+  const loads=f.blocks.flatMap(x=>x.instructions.filter(z=>z.kind==="assignment"&&z.op==="buffer.load").map(z=>({block:x.name,op:z})));
+  ok(f.name+" exactly four paired byte loads",loads.length===8&&loads.every(x=>/^load[0-3]$/.test(x.block)));
+  ok(f.name+" readonly/no calls arithmetic-only body",f.blocks.every(x=>x.instructions.every(z=>z.kind!=="assignment"||!/(?:store|call|alloc|borrow|retain)/.test(z.op))));
+  ok(f.name+" exactly four typed u8 complements and four u8 conjunctions",f.blocks.flatMap(x=>x.instructions).filter(x=>x.kind==="assignment"&&x.op==="bit.not"&&x.type==="u8").length===4&&f.blocks.flatMap(x=>x.instructions).filter(x=>x.kind==="assignment"&&x.op==="bit.and"&&x.type==="u8").length===4);
+  for(let j=0;j<4;j++){const p="l"+j;ok(f.name+" complete byte ANDNOT before widening "+j,line("load"+j,p+"_inverse:u8 = bit.not("+p+"_right8)")&&line("load"+j,p+(j===0?"_both":"_both8")+":u8 = bit.and("+p+"_left,"+p+"_inverse)")&&line("load"+j,p+(j===0?"_word":"_both")+":u64 = int.cast("+p+(j===0?"_both":"_both8")+') {"mode":"wrap"}'));}
+  const pc=count(b,prefix),cc=count(b,cycle),lc=count(b,last);
+  ok(f.name+" whole counted prefix and cycles",pc===51&&cc===63&&lc===63&&prefix.length===8&&cycle.length===6&&last.length===7);
+  const refusalPaths=Object.fromEntries(Object.entries(paths).map(([name,p])=>[name,{instructions:count(b,p),blocks:p.length,buffer_loads:0,return:name==="zero"?"0":"18446744073709551594"}]));
+  ok(f.name+" exact short paths",refusalPaths.capture_cap.instructions===6&&refusalPaths.zero.instructions===11&&refusalPaths.nbits_cap.instructions===14&&refusalPaths.left_extent.instructions===23&&refusalPaths.right_offset.instructions===25&&refusalPaths.right_extent.instructions===28);
+  let maxIR=0,maxBlocks=0,maxLoads=0;
+  for(let n=1;n<=32768;n++){
+   const k=Math.ceil(n/32),lastAt=4*Math.floor((n-1)/32),lastBits=(n-1)%32+1,required=Math.ceil(n/width)*(width/8);
+   const ir=pc+(k-1)*cc+lc,blocks=prefix.length+(k-1)*cycle.length+last.length,loadCount=8*k;
+   if(!(k>=1&&k<=1024&&lastAt===4*(k-1)&&lastBits>=1&&lastBits<=32&&lastAt+4<=required&&required<=4096&&ir<=65536&&blocks<=8192))throw Error("full normalized positive domain "+f.name+" "+n);
+   fullPositiveDomainChecks++;
+   maxIR=Math.max(maxIR,ir);maxBlocks=Math.max(maxBlocks,blocks);maxLoads=Math.max(maxLoads,loadCount);
+  }
+  ok(f.name+" full-domain attained maxima",maxIR===64563&&maxBlocks===6153&&maxLoads===8192);
+  reports.push({entry:f.name,word_bits:width,block_instruction_counts:Object.fromEntries(f.blocks.map(x=>[x.name,x.instructions.length])),prefix,nonlast_cycle:cycle,last_path:last,exact_positive_formulas:{k:"ceil(normalized_nbits / 32)",instructions:"51 + 63*k",blocks:"9 + 6*k",byte_loads:"8*k",stores:0,calls:0},maximum:{instructions:maxIR,blocks:maxBlocks,loads:maxLoads,stores:0},maximum_witness:{captured_bytes:8192,raw_nbits:"32768",raw_right_offset:"4096"},remaining_budget:{instructions:65536-maxIR,blocks:8192-maxBlocks},short_paths:refusalPaths});
+ }
+ const invariants=[
+  "The actual paired Predicates admission prefix is retained completely except the exported function name. Capture length<=8192 is checked before low32 normalization and before a zero return.",
+  "For positive n, n<=32768 and required=ceil(n/W)*(W/8) are checked against the left extent. Full raw-u64 right<=length is checked before length-right; required<=length-right is checked before any cast or byte load.",
+  "At loop entry, at=4*j, last_at=4*(k-1), k=ceil(n/32), 0<=j<k. load3 tests at==last_at. Its nonlast branch therefore implies j<k-1; accumulate advances exactly4 and jumps to load0. Its last branch masks and returns without another iteration.",
+  "For every iteration and lane byte i in0..3, at+i<4*k<=required<=length and right+at+i<right+required<=length<=8192. Every addition is bounded; arbitrary readonly alias/overlap is admissible because there are no stores.",
+  "Each right byte is complemented in the existing u8 domain, ANDed with its left u8 byte, then zero-extended to u64. These three instructions replace the static WeightAnd donor's two widenings and one AND without increasing the count. Combining shifts0,8,16,24 forms the exact little-endian32-bit ANDNOT lane. Existing qualified Replace semantics fix u8 complement to (~byte)&255. All checked shifts remain within u64 width.",
+  "The final mask has1..32 low bits; it is applied only to the last logical32-bit chunk, before the unchanged complete donor SWAR arithmetic. The64-bit value profile counts the same bit set as its two32-bit halves.",
+  "Each unchanged SWAR block maps a masked32-bit word to a count in0..32. Prefix accumulation is the disjoint sum of visited logical bits and remains<=n<=32768, so u64 wrap never changes the mathematical count.",
+  "Masking first ensures high bits in the last word do not affect the result. Requiring a complete32/64-bit source word is preserved even when the implementation need not read its unused suffix.",
+  "The cost arithmetic counts every actual assignment, jump, branch and ret in the full source. It does not run a HIA interpreter, compiler or native function."
+ ];
+ return {schema:"heptakernel.bitmap-weight-andnot-exact-static-cost.v1",status:"PASS_STATIC_ONLY",source_identity:I.identity(hia),structure_check_count:structure.check_count,local_check_count:checks.length,positive_normalized_domain_checks:fullPositiveDomainChecks,checks,exports:reports,source_shape:{functions:2,total_blocks:38,total_instructions:278,lines:structure.source_lines,bytes:structure.source_bytes,...structure.max},preserved_limits:{instruction_fuel:65536,block_fuel:8192,typed_parameters_per_block:16,physical_parameters_per_block:16,blocks_per_function:32,instructions_per_block:16,active_frames:1,max_source_bytes:65536,max_source_lines:1024},invariants,HIA_execution:false,compiler_invocations:0,native_calls:0,guest_executions:0,new_H_calls:0};
+}

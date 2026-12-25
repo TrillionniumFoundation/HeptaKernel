@@ -1,0 +1,80 @@
+function buildBitmapWeightAndNotMetadata(P,I) {
+ const pin=(body,git)=>{if(I.identity(body).git_blob!==git)throw Error("complete input "+git);};
+ pin(P.parent_abi,"65d3cebe41c4be2b864d6a9df445cc34166c890b");
+ pin(P.parent_lock,"d6e1f493c661da96fb467503305c83d42d99fb63");
+ pin(P.hia,"724a69e73a1d9d10c97429bbc64461159dcfffcd");
+ const parentABI=JSON.parse(P.parent_abi),parentLock=JSON.parse(P.parent_lock),cost=P.cost;
+ const id3=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+ const exports=[32,64].map(width=>{
+  const base=parentABI.exports.find(x=>x.name==="native_linux_bitmap_intersects"+width+"_v1");
+  if(!base||I.canonical(base.parameter_codes)!=="[\n  6,\n  1,\n  1\n]\n")throw Error("exact paired ABI donor");
+  return {...base,name:"native_linux_bitmap_weight_andnot"+width+"_v1",operation:"weight_andnot",output_argument_index:null,success_result:"Unsigned64 encoding of the number of indices i with0<=i<normalized_nbits and the logical left bit set while the logical right bit is clear; result0..32768."};
+ });
+ const input=parentABI.input;
+ const abi={
+  schema:"heptakernel.native-linux-bitmap-weight-andnot-v1-abi.v1",profile:parentABI.profile,metadata_contract:parentABI.metadata_contract,
+  source:"src/linux_bitmap_weight_andnot_v1.hepta",source_identity:id3(I.identity(P.hia)),source_counts:{functions:2,blocks:38,instructions:278},
+  export_count:2,import_count:0,imports:[],expected_metadata_bytes:672,exports,
+  input:{capture_max_bytes:input.pair_capture_max_bytes,logical_bitmap_max_bytes:input.logical_bitmap_max_bytes,max_nbits:input.max_nbits,
+   raw_nbits:input.raw_nbits,raw_right_offset:input.raw_right_offset,left_offset:input.left_offset,right_source_slice_may_overlap_left:input.right_source_slice_may_overlap_left,
+   required_nonzero_bytes:input.required_nonzero_bytes,zero_count:input.zero_count,admission_order:input.admission_order.paired,
+   readonly_C_view_projection:"One stable resident captured arena. Logical left is arena[0:required]; logical right is arena[raw_right_offset:raw_right_offset+required]. Both const inputs may overlap or alias completely. No ownership or disjoint-write claim is made."},
+  output:{...parentABI.output,success_return_min:"0",success_return_max:"32768",zero_result:"0",count_is_not_a_boolean:true},
+  word_layout:parentABI.word_layout,
+  linux_reference:{repository:parentLock.repository,commit:parentLock.commit,lock:"compatibility/native-linux-bitmap-weight-andnot-v1-linux-source-lock.json",public_function:"bitmap_weight_andnot",generic_function:"__bitmap_weight_andnot",macro:"BITMAP_WEIGHT"},
+  source_interpreter_bounds:{...parentABI.source_interpreter_bounds,typed_parameters_per_block:16,physical_parameters_per_block:16,actual_max_typed_parameters:15,actual_max_physical_parameters:16},
+  static_bounds:Object.fromEntries(cost.exports.map(x=>[x.entry,{...x.maximum,instruction_formula:x.exact_positive_formulas.instructions,block_formula:x.exact_positive_formulas.blocks,loads_formula:x.exact_positive_formulas.byte_loads,domain:"1<=normalized_nbits<=32768; zero/refusal paths are separately shorter."}])),
+  exact_cost_identity:id3(I.identity(I.canonical(cost))),
+  qualification:{state:"UNEXECUTED_H0_CANDIDATE",source_interpreter_executions:0,compiler_invocations:0,native_calls:0,guest_executions:0,parent_qualification_not_inherited:true},
+  parent_constraints:{parent_HIA:"a6865a7734443644124991d39e1cc297070de9eb",parent_ABI:"65d3cebe41c4be2b864d6a9df445cc34166c890b",actual_R2_native_root:"fbe1fb5a5487a596db57702d9f442903b2a3193d",limits_unchanged:true,qualified_u8_operation_HIA:"e3fa80f234e1491eb87803385f0aa121d4a7d5a9",qualified_u8_operation_native_final:"ed0be84c6b796e2622083b532bc9845bbf7a9a15",static_only_weight_and_donor:"036f864cdab1583a20dc0907764779a711ac2af1",weight_and_execution_qualification_inherited:false},
+  full_linux_acceptance:"HOLD",default_runtime_integrated:false
+ };
+ if(abi.input.capture_max_bytes!==8192||abi.input.logical_bitmap_max_bytes!==4096||abi.input.max_nbits!==32768)throw Error("original bounds");
+ const files=parentLock.files.map(row=>{
+  const body=P.linux_files[row.upstream_path];if(typeof body!=="string")throw Error("complete Linux file "+row.upstream_path);
+  const id=I.identity(body,row.mode);if(id.bytes!==row.bytes||id.sha256!==row.sha256||id.git_blob!==row.git_blob)throw Error("Linux original bytes "+row.upstream_path);
+  return {...row,local_path:row.local_path.replace("/bitmap_predicates_locked/","/bitmap_weight_andnot_locked/")};
+ });
+ function definition(name,path,returnType){
+  const body=P.linux_files[path],re=new RegExp("^(?:static [^\\n]+\\n)?"+returnType+" "+name+"\\([^;]*?\\n\\{","m"),match=re.exec(body);
+  if(!match)throw Error("full selected C definition "+name);
+  const start=match.index,finish=body.indexOf("\n}",start)+2;if(finish<2)throw Error("C definition end");
+  const text=body.slice(start,finish),id=I.identity(text);
+  return {name,upstream_path:path,start_line:body.slice(0,start).split("\n").length,end_line:body.slice(0,finish).split("\n").length,kind:"complete_function",bytes:id.bytes,sha256:id.sha256,git_blob:id.git_blob,text};
+ }
+ const keep=["BITMAP_WEIGHT","BITMAP_LAST_WORD_MASK","small_const_nbits","hweight_long","__sw_hweight32","__sw_hweight64","__const_hweight8","__const_hweight16","__const_hweight32","__const_hweight64","hweight32","hweight64","BITS_PER_LONG_profiles","u32_and_u64_integer_typedefs"];
+ const preserved=keep.map(name=>{
+  const row=parentLock.definitions.find(x=>x.name===name);if(!row)throw Error("parent definition "+name);
+  const body=P.linux_files[row.upstream_path],selected=body.split("\n").slice(row.start_line-1,row.end_line).join("\n");
+  if(selected!==row.text||I.identity(selected).git_blob!==row.git_blob)throw Error("complete parent definition "+name);
+  return row;
+ });
+ const lock={
+  schema:"heptakernel.native-linux-bitmap-weight-andnot-v1-linux-source-lock.v1",repository:parentLock.repository,commit:parentLock.commit,
+  scope:"Bounded readonly bitmap_weight_andnot numeric reduction for Linux32/64 unsigned-long profiles. Preserve the complete36-file qualified Predicates closure; this conservative retained closure is not claimed minimal.",
+  selected_functions:["bitmap_weight_andnot","__bitmap_weight_andnot"],files,
+  definitions:[definition("bitmap_weight_andnot","include/linux/bitmap.h","unsigned long"),definition("__bitmap_weight_andnot","lib/bitmap.c","unsigned int"),...preserved],
+  numeric_profiles:parentLock.numeric_profiles,
+  exact_source_notes:{
+   zero:"small_const_nbits excludes zero. BITMAP_WEIGHT loops over no full words and has no partial tail when bits==0, so returns0 without accessing either const input.",
+   tail:"Every full unsigned-long word contributes hweight_long(left_word & ~right_word); the optional final word is masked with BITMAP_LAST_WORD_MASK before population counting.",
+   unsigned_count:"The C bits parameter is unsigned int. Both value profiles preserve the complete raw-u64 carrier and normalize low32. Within32768 bits the C unsigned-int accumulator cannot overflow.",
+   single_arena:"The wrapper represents the two C const inputs as two admitted views of one resident readonly arena, left at0 and right at a complete raw-u64 byte offset. Overlap is permitted; byte-order and alignment are the existing Predicates numeric capture extension.",
+   admission:"The exact paired Predicates capture-first/zero/nbits/left/right/remaining order is retained. In particular, zero ignores right only after checking the full8192-byte capture cap. Right is never normalized low32.",
+   hweight:"The complete original software32/64 population definitions and constant forms are retained. New HIA uses the unchanged qualified non-fast-multiplier32-bit SWAR arithmetic. Each pair of loaded bytes uses qualified u8 complement and conjunction before widening. 64-bit logical words are counted by disjoint32-bit halves.",
+   C_defined_domain:"No atomics, volatile or concurrent memory, faulting pointers, allocation, mutable destination, ownership transfer, guest, privilege, kernel integration or runtime completion is modeled.",
+   identities:"File identities refer to complete original Git bodies. Definition identities are computed over the full selected declaration/body text retained verbatim here; they are not claims of separately fetched blob objects."
+  },
+  complete_parent_lock_identity:id3(I.identity(P.parent_lock)),parent_lock_preserved_full:true
+ };
+ function inverse(parentText,nextValue,kind){
+  const candidate=I.canonical(nextValue),a=JSON.parse(parentText),b=nextValue,keys=[...new Set([...Object.keys(a),...Object.keys(b)])].sort(),changes=[];
+  for(const key of keys){const before=Object.hasOwn(a,key),after=Object.hasOwn(b,key);if(before!==after||I.canonical(a[key])!==I.canonical(b[key]))changes.push({key,old_present:before,new_present:after,...(before?{old_value:a[key]}:{}),...(after?{new_value:b[key]}:{})});}
+  const rebuilt={...a};for(const c of changes){if(c.new_present)rebuilt[c.key]=c.new_value;else delete rebuilt[c.key];}
+  if(I.canonical(rebuilt)!==candidate)throw Error("whole structured forward");
+  for(const c of changes.slice().reverse()){if(c.old_present)rebuilt[c.key]=c.old_value;else delete rebuilt[c.key];}
+  if(I.canonical(rebuilt)!==I.canonical(a))throw Error("whole structured reverse");
+  return {schema:"heptakernel.bitmap-weight-andnot-complete-json-parent-inverse.v1",kind,parent_identity:I.identity(parentText),candidate_identity:I.identity(candidate),original_complete_text:parentText,candidate_complete_text:candidate,top_level_complete_field_changes:changes,whole_text_edit:{position:0,byte_position:0,old:parentText,new:candidate},complete_original_format_retained:true,whole_forward_equal:true,whole_reverse_equal:true};
+ }
+ return {abi,abi_text:I.canonical(abi),lock,lock_text:I.canonical(lock),abi_inverse:inverse(P.parent_abi,abi,"ABI"),lock_inverse:inverse(P.parent_lock,lock,"Linux source lock")};
+}

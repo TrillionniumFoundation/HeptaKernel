@@ -1,0 +1,164 @@
+{
+  "candidate_identity": {
+    "bytes": 18285,
+    "git_blob": "d01a7db2d9c2354fe70fc6e4dff84114394b162b",
+    "mode": 420,
+    "sha256": "3dcbf27961e7a24b4b894ffa6d90da8303aeb707452afb85e1ac582b063a7e0d"
+  },
+  "edits": [
+    {
+      "byte_position": 23,
+      "label": "new isolated readonly component description",
+      "new": "\"\"\"Typed interpreter of readonly bitmap_weight_andnot HIA; no native code or oracle.\"\"\"",
+      "old": "\"\"\"Typed interpreter of readonly bitmap predicates HIA; no native code or oracle.\"\"\"",
+      "position": 23,
+      "state_after": {
+        "bytes": 18193,
+        "git_blob": "986847e3235e6672d99849ef809b08bd47ff7a0d",
+        "mode": 420,
+        "sha256": "39ac546b0afff68a2952038793563b270e787899950eb8e48b89a4bb11bf015d"
+      },
+      "state_before": {
+        "bytes": 18190,
+        "git_blob": "ad51b8070654e192749b5a2f582e0a02e8f7f053",
+        "mode": 420,
+        "sha256": "33247cef20c90cb626288cb36aa6d41feb9d62eba0f362e0d9e934a34592522f"
+      }
+    },
+    {
+      "byte_position": 155,
+      "label": "exact two exports",
+      "new": "EXPORTS = (\"native_linux_bitmap_weight_andnot32_v1\",\"native_linux_bitmap_weight_andnot64_v1\",)",
+      "old": "EXPORTS = (\"native_linux_bitmap_empty32_v1\",\"native_linux_bitmap_full32_v1\",\"native_linux_bitmap_equal32_v1\",\"native_linux_bitmap_intersects32_v1\",\"native_linux_bitmap_subset32_v1\",\"native_linux_bitmap_weight32_v1\",\"native_linux_bitmap_empty64_v1\",\"native_linux_bitmap_full64_v1\",\"native_linux_bitmap_equal64_v1\",\"native_linux_bitmap_intersects64_v1\",\"native_linux_bitmap_subset64_v1\",\"native_linux_bitmap_weight64_v1\",)",
+      "position": 155,
+      "state_after": {
+        "bytes": 17867,
+        "git_blob": "5e2ab842f97553cce34f046d1a6ade80f7510222",
+        "mode": 420,
+        "sha256": "e762f979450dcd8e92d0995c3e6edaf08c47718ac6c1756147494b056fea7bee"
+      },
+      "state_before": {
+        "bytes": 18193,
+        "git_blob": "986847e3235e6672d99849ef809b08bd47ff7a0d",
+        "mode": 420,
+        "sha256": "39ac546b0afff68a2952038793563b270e787899950eb8e48b89a4bb11bf015d"
+      }
+    },
+    {
+      "byte_position": 343,
+      "label": "exact paired signature",
+      "new": "SIGNATURES = {name: ((\"readbuf\", \"u64\", \"u64\"), (\"read\", \"trap\")) for name in EXPORTS}\n",
+      "old": "SIGNATURES = {\n    name: ((\"readbuf\", \"u64\", \"u64\") if any(part in name for part in (\"_equal\", \"_intersects\", \"_subset\"))\n           else (\"readbuf\", \"u64\"), (\"read\", \"trap\"))\n    for name in EXPORTS\n}\n",
+      "position": 343,
+      "state_after": {
+        "bytes": 17752,
+        "git_blob": "56790a7ae7caf8e5e6e3753ef78471401e439caf",
+        "mode": 420,
+        "sha256": "32e32a49159ee60b47a7d44b318557e9d724b6e907ba4dabfaf4c03a3d1aca5b"
+      },
+      "state_before": {
+        "bytes": 17867,
+        "git_blob": "5e2ab842f97553cce34f046d1a6ade80f7510222",
+        "mode": 420,
+        "sha256": "e762f979450dcd8e92d0995c3e6edaf08c47718ac6c1756147494b056fea7bee"
+      }
+    },
+    {
+      "byte_position": 4135,
+      "label": "explicit existing compiler typed and physical block caps",
+      "new": "            scope = dict(block[\"parameters\"])\n            require(len(block[\"parameters\"]) <= 16 and\n                    sum(2 if typ in (\"readbuf\", \"mutbuf\") else 1 for _, typ in block[\"parameters\"]) <= 16,\n                    \"unchanged sixteen typed and physical block parameters\")\n",
+      "old": "            scope = dict(block[\"parameters\"])\n",
+      "position": 4135,
+      "state_after": {
+        "bytes": 17991,
+        "git_blob": "b1e8af8ff42d5fd64bc9aa46205c998d27f70b1c",
+        "mode": 420,
+        "sha256": "96b290d733d6294ca21c1862827d98a7fccfb11139d105bbfddac29f0d4e3493"
+      },
+      "state_before": {
+        "bytes": 17752,
+        "git_blob": "56790a7ae7caf8e5e6e3753ef78471401e439caf",
+        "mode": 420,
+        "sha256": "32e32a49159ee60b47a7d44b318557e9d724b6e907ba4dabfaf4c03a3d1aca5b"
+      }
+    },
+    {
+      "byte_position": 6607,
+      "label": "qualified same-width u8 and unary complement type guards",
+      "new": "                    elif op in (\"bit.and\", \"bit.or\"):\n                        require(raw_annotation is None and typ in (\"u64\", \"u8\") and types == (typ, typ), \"same-width bit operation types\")\n                    elif op == \"bit.not\":\n                        require(raw_annotation is None and typ in (\"u64\", \"u8\") and types == (typ,), \"same-width unary complement type\")",
+      "old": "                    elif op in (\"bit.and\", \"bit.or\"):\n                        require(raw_annotation is None and typ == \"u64\" and types == (\"u64\", \"u64\"), \"bit operation types\")",
+      "position": 6607,
+      "state_after": {
+        "bytes": 18185,
+        "git_blob": "424dd568cc7757cfe8adc25614b03affb52d8207",
+        "mode": 420,
+        "sha256": "f2d60a53e623a5ff87ff85220759b70961449cbe2e24c0eadc165e47dbfb0aad"
+      },
+      "state_before": {
+        "bytes": 17991,
+        "git_blob": "b1e8af8ff42d5fd64bc9aa46205c998d27f70b1c",
+        "mode": 420,
+        "sha256": "96b290d733d6294ca21c1862827d98a7fccfb11139d105bbfddac29f0d4e3493"
+      }
+    },
+    {
+      "byte_position": 11219,
+      "label": "exact two function graph label",
+      "new": "\"exact two-function call-free graph\"",
+      "old": "\"exact twelve-function call-free graph\"",
+      "position": 11219,
+      "state_after": {
+        "bytes": 18182,
+        "git_blob": "b0b6827ffa5cc1d2df4bb87a9624c4fdee9a0567",
+        "mode": 420,
+        "sha256": "fd738c983002d9858b4e33eb1b9dcc62b8b118df65a189b1400396504db7cf81"
+      },
+      "state_before": {
+        "bytes": 18185,
+        "git_blob": "424dd568cc7757cfe8adc25614b03affb52d8207",
+        "mode": 420,
+        "sha256": "f2d60a53e623a5ff87ff85220759b70961449cbe2e24c0eadc165e47dbfb0aad"
+      }
+    },
+    {
+      "byte_position": 15274,
+      "label": "qualified width-masked complement executor",
+      "new": "                    elif op == \"bit.or\":\n                        value = operands[0] | operands[1]\n                    elif op == \"bit.not\":\n                        value = (~operands[0]) & LIMITS[typ]\n",
+      "old": "                    elif op == \"bit.or\":\n                        value = operands[0] | operands[1]\n",
+      "position": 15274,
+      "state_after": {
+        "bytes": 18285,
+        "git_blob": "d01a7db2d9c2354fe70fc6e4dff84114394b162b",
+        "mode": 420,
+        "sha256": "3dcbf27961e7a24b4b894ffa6d90da8303aeb707452afb85e1ac582b063a7e0d"
+      },
+      "state_before": {
+        "bytes": 18182,
+        "git_blob": "b0b6827ffa5cc1d2df4bb87a9624c4fdee9a0567",
+        "mode": 420,
+        "sha256": "fd738c983002d9858b4e33eb1b9dcc62b8b118df65a189b1400396504db7cf81"
+      }
+    }
+  ],
+  "new_execution": 0,
+  "parent_identity": {
+    "bytes": 18190,
+    "git_blob": "ad51b8070654e192749b5a2f582e0a02e8f7f053",
+    "mode": 420,
+    "sha256": "33247cef20c90cb626288cb36aa6d41feb9d62eba0f362e0d9e934a34592522f"
+  },
+  "qualified_type_and_evaluation_donor": {
+    "bytes": 18669,
+    "git_blob": "76d3c4f72a41ad52e4b5af2cdd8402fb6040bab8",
+    "mode": 420,
+    "sha256": "20db8cc1afadcb6b8217edd54f70cb0bf6ce535475ee711143c0a510f7f2ddcc"
+  },
+  "schema": "heptakernel.complete-static-text-inverse.v1",
+  "unchanged_budgets": {
+    "blocks": 8192,
+    "instructions": 65536,
+    "parameters": 16
+  },
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}
