@@ -1,0 +1,1 @@
+Four timing position rotations across entire original defined scalar corpus. v3/v2 elapsed 32-bit .776–.912, 64-bit .873–.996, v3/old 32-bit .471–.893, 64-bit .828–.884. Original C remains 3.499–5.216x faster. Complete original full semantic including refusal/status separately exact. No production/default adoption, full Linux HOLD.
