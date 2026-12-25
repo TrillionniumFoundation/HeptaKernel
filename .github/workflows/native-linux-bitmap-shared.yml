@@ -1,0 +1,79 @@
+name: Native HIA shared bitmap rank and replacement
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-linux-bitmap-shared.yml
+      - src/linux_bitmap*hepta
+      - tests/*linux_time64_native*
+      - tests/*linux_bitmap*
+      - tests/fixtures/linux_bitmap_native_integration/**
+      - tools/linux_time64_native.mk
+      - tools/verify_linux_bitmap_shared_archive.py
+      - validation/native-linux-bitmap-shared-integration-20261225/**
+  pull_request:
+    paths:
+      - .github/workflows/native-linux-bitmap-shared.yml
+      - src/linux_bitmap*hepta
+      - tests/*linux_time64_native*
+      - tests/*linux_bitmap*
+      - tests/fixtures/linux_bitmap_native_integration/**
+      - tools/linux_time64_native.mk
+      - tools/verify_linux_bitmap_shared_archive.py
+      - validation/native-linux-bitmap-shared-integration-20261225/**
+permissions:
+  contents: read
+concurrency:
+  group: native-linux-bitmap-shared-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-and-saved:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/linux-time64-native-20261223
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+            validation/native-linux-bitmap-shared-integration-20261225
+      - name: Check complete historical and current observers
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/shared-bitmap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$work"
+          python3 -I -S -B tests/test_linux_time64_native.py 2>&1 | tee "$work/observer.log"
+          python3 -I -S -B tests/test_linux_time64_native_replay_controls.py 2>&1 | tee "$work/replay-controls.log"
+          python3 -I -S -B tests/test_linux_time64_native_static.py --output "$work/static" 2>&1 | tee "$work/static.log"
+      - name: Restore locked compilers and execute both public native routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/shared-bitmap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          make -f tools/linux_time64_native.mk restore-linux-time64-native-tools TIME64_NATIVE_WORK="$work" 2>&1 | tee "$work/restore.log"
+          make -f tools/linux_time64_native.mk qualify-linux-bitmap-native TIME64_NATIVE_WORK="$work" 2>&1 | tee "$work/native.log"
+      - name: Replay complete committed original streams
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/shared-bitmap-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/verify_linux_bitmap_shared_archive.py --report "$work/archive-replay.json" 2>&1 | tee "$work/archive-replay.log"
+      - name: Retain complete native and replay evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: shared-bitmap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/shared-bitmap-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

@@ -91,3 +91,34 @@ The original bitmap source and adapter documents retain their original stage
 descriptions as frozen qualification inputs. This document records the later
 shared-runner and actual native result; historical source-only results are not
 reclassified as machine execution.
+
+## Complete shared29 raw archives and portable replay
+
+All four original shared29 HOST streams are now retained under
+`validation/native-linux-bitmap-shared-integration-20261225/raw/`: both full
+observation streams and both start/return journals. Their **130,164,968 raw
+bytes** compress to **13,798,943 bytes** without changing any source byte.
+`raw-manifest.json` binds compressed and original identities, exact newline
+counts, the two original HOST reports and 183 complete source inputs.
+
+The portable numerical replay reads all **69,152 observations** and **138,304
+journal events** directly from gzip, regenerates the deterministic cases, and
+uses the unchanged complete-root observer. It rechecks every result, argument,
+root byte, canary, alignment, start and return event under the original
+no-execution guard. The actual portable replay passes with zero compilers,
+decoders, library loads, subject calls or guests:
+
+```sh
+python3 -I -S -B tools/verify_linux_bitmap_shared_archive.py
+```
+
+This archive belongs to the two public shared29 runs recorded here. The compact
+`checkpoint/` directory preserves its original reports unchanged; its statements
+about raw bodies refer to that compact package. The preceding private-candidate
+campaign retains its own archival status. Original build admission remains
+documented by the build and SAVED reports; portable log replay verifies the
+recorded numerical observations and journal completeness.
+
+The `native-linux-bitmap-shared.yml` workflow runs all historical observer
+controls, both public native routes, saved verification and portable archival
+replay on affected changes.
