@@ -1,0 +1,5 @@
+# Isolated ordinary eight-bit population: same-process crossover
+
+Prior cross-process full-width cost showed noise in source-identical controls. This independent narrower cost check loads both full strictly verified original and selective HIA images plus exact original LP64 fast C in one process. All 3,393 original 8-bit values and 68,673 original 16-bit values run in original within-width order. Every result checked; all six arm permutations balanced over 24 blocks, width order alternates. Each round 9,830,376 timed and 216,198 precheck calls.
+
+8-bit median old/new 1.211 and 1.217, 19/24 and 20/24 favorable blocks. The unchanged 16-bit control has 1.117 and 1.025 median old/new, 18/24 and 16/24 favorable. Descriptive paired normalization by the unchanged-width control gives median 1.043/1.139. The new 8-bit remains 2.07–2.10x slower than original C. The consistent observed direction is narrow and the normalized benefit is smaller; no inference of generalized speedup, no adoption, no real kernel.
