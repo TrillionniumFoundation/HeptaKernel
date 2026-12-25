@@ -1,6 +1,6 @@
 # Bounded Linux bitmap predicates and weight
 
-Status: immutable source draft; no HIA interpreter, project test, compiler, native call, or host process has run for this component. The existing range adapter and Shared27 collection remain separate tasks.
+Status: R2 block-arity repair candidate, not yet executed. The original source20 and adapter16 results remain valid for their original tuple. Its ordinary preparation succeeded, then BUILD failed at compile-0 with returncode 2 and empty compiler stdout/stderr. No HOST or SAVED phase followed. This new tuple requires fresh source20, adapter16 and ordinary qualification.
 
 ## Contract
 
@@ -26,7 +26,7 @@ Boolean predicates scan complete logical bytes in one loop block and handle a fi
 
 Weight loads four bytes as one little-endian 32-bit chunk. The final chunk is masked to 1..32 valid bits before the standard software parallel population count. The 64-bit value profile is the same logical population over two 32-bit halves; its admission still requires complete 64-bit words. This avoids one loop iteration per bit while keeping the existing opcode and fuel budgets.
 
-The source has 12 functions, 154 blocks, 844 instructions, 54437 ASCII bytes and exactly 1024 lines. No helper calls, stores, allocation, global registry changes or parser budget extensions are introduced. Every block contains <=16 instructions and every function <=32 blocks. The fixed compiler lock admits these source counts within its original 128/1536/8192 function/block/instruction limits.
+The source has 12 functions, 154 blocks, 844 instructions, 53433 ASCII bytes and exactly 1024 lines. No helper calls, stores, allocation, global registry changes or parser budget extensions are introduced. Every block contains <=16 instructions and every function <=32 blocks. The original 128/1536/8192 aggregate limits remain unchanged. The fixed compiler also imposes separate 16-value parameter and edge-argument limits; all current blocks have at most 15 typed parameters and 16 physical words, including the two words of a readonly view.
 
 For positive normalized count n, let q=floor(n/8), p=1 if n mod 8 != 0 else 0, and k=ceil(n/32). The exact static costs include terminals:
 
@@ -37,9 +37,17 @@ For positive normalized count n, let q=floor(n/8), p=1 if n mod 8 != 0 else 0, a
 | equal | 45 + 10q + 13p | 10 + q + p | 41008 | 4106 |
 | intersects | 45 + 10q + 12p | 10 + q + p | 41007 | 4106 |
 | subset | 45 + 11q + 13p | 10 + q + p | 45103 | 4106 |
-| weight | 51 + 40k | 7 + 4k | 41011 | 4103 |
+| weight | 46 + 45k | 7 + 4k | 46126 | 4103 |
 
 These are text-derived bounds, not executed measurements. They fit the unchanged 65536-instruction / 8192-block VM limits. The Boolean maximum instruction count occurs already at n=32761 due to the partial-byte branch. Weight reaches its maximum for every n from 32737 through 32768. Every shift amount is a fixed value below64 or a proven final-byte 1..7 / final-chunk 1..32.
+
+## R2 compiler admission repair
+
+The failed input was the original 54437-byte HIA 7c3fdd69dc667ac02296d83d11fc9eb6dc2cef24. The qualified compiler source is 23502affa36632f440ba2b7fa624c87863a9b0b6. Its f4 argument parser rejects a seventeenth edge value, and its f2 block parser independently rejects a seventeenth typed parameter. The first source-order conflict was constants -> work_low with 19 arguments; the following work_low declaration had 19 parameters. Four further blocks in each weight function had 20. Ten block declarations and fourteen edge lists exceeded the fixed bounds. The actual returncode 2 remains the observed failure; internal codes 15 and 7 are static compiler-source findings, not recorded stderr. Full diagnosis: 666f8520df5abb34a4063855d4105d79b859f6d7.
+
+Only weight32 and weight64 change. Five loop-carried constants (255, 24, and byte offsets 1, 2, 3) are reconstructed in the blocks that consume them. All nonconstant arithmetic, memory reads, branch conditions, public signatures, original 65536/8192 limits and complete readonly-root semantics remain unchanged. Five initial constants disappear and five local constants execute per four-byte chunk, so the old 51 + 40k cost becomes 46 + 45k. For 1 <= n <= 32768, k <= 1024, hence at most 46126 instructions, 4103 blocks and 4096 loads. At k=1 the instruction count is unchanged. No compiler limit is raised.
+
+The author now enforces both fixed list limits and the candidate's conservative 16-physical-word bound. Source test01 checks every parsed block/edge and includes three author-only rejection witnesses for 17 typed parameters, 17 physical words, and 17 edge arguments. These checks do not add VM calls, parses or observation rows. The remaining corpus, literal vectors, mutants, parser refusals and original model budgets retain their exact scope. All new execution claims remain pending.
 
 ## Independent source controls
 

@@ -12,6 +12,28 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 195: Predicates fixed-arity repair passes fresh SOURCE20
+
+The 32-bit and 64-bit population-count exports now rematerialize five constants
+at their point of use. The source fits the existing compiler limits: at most
+15 typed parameters and 16 physical words per block or edge. The other ten
+predicate functions and all public signatures retain their exact bytes.
+
+Fresh preparation and all 20 source controls pass on the new 57-file tuple.
+The original 37,482 interpreter calls include 36 expected fuel/shift failures;
+11,316 corpus rows, 1,536 literal goldens and 24,492 property rows retain their
+full source scope. Maximum weight cost is 46,126 instructions and 4,103 blocks,
+within the unchanged 65,536/8,192 budgets. Eight source paths change; 49 remain
+unchanged. [Actual result and review scope](validation/native-linux-bitmap-predicates-v1-20261223/source-r2/root-result.json)
+records the observed counters, exact input identities and pending archives.
+
+The new 16-control adapter and ordinary native phases are pending. The original
+R1 compiler return 2 remains preserved. Complete SOURCE process archival and
+166,314,652 original JSONL bytes remain pending after a read-only transport
+interruption. Frozen candidate documents retain their creation-time status;
+the later actual execution is recorded in the linked result. Whole-kernel,
+syscall, source-family, gate and default-runtime acceptance remain unchanged.
+
 ## Checkpoint 194: Four bounded HIA bitmap shift exports pass SOURCE20
 
 The frozen 52-source shift implementation now has complete original PREP and SOURCE20 evidence. The four left/right 32/64-bit exports pass all 20 source-model and typed-interpreter methods, covering 6,752 corpus cases, 1,024 literal goldens, 10,456 property rows, 96 mutants, 48 parser refusals and 256 refusal observations. The executed sources total 1,027,832 bytes; 51 new source paths and one retained profile match the exact qualified inputs.

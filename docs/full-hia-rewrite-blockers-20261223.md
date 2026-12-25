@@ -28,6 +28,22 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 195: Predicates source arity repaired; native qualification pending
+
+The old weight functions exceeded the fixed compiler's 16-value block/edge
+limits. Eight exact source replacements remove five carried constant slots in
+each weight function, establish at most 15 typed parameters / 16 physical words,
+and preserve all other predicate functions and public signatures. Fresh PREP
+and SOURCE20 pass with 20 tests and unchanged source budgets. The original
+native R1 failure remains distinct from this source-only result.
+
+Remaining work is the fresh 16-control adapter, ordinary native build/host/saved
+phases on the new tuple, complete SOURCE process evidence archival and the
+166,314,652-byte original JSONL archive. Root verified all 57 executed inputs,
+76 source-result checks, and the PREP 13 durables / 24 process checks / 74 gates.
+[Root publication evidence](../validation/native-linux-bitmap-predicates-v1-20261223/source-r2/root-final.json)
+binds this source repair. All existing kernel acceptance counts remain unchanged.
+
 ## Checkpoint 194: Shift SOURCE20 evidence and remaining native work
 
 The four bounded HIA bitmap shift exports have passed the original 20-method source-model and typed-interpreter suite. Root confirms all 52 frozen source identities, 39 complete original records, both original starts and the unchanged 65,536-instruction / 8,192-block budgets. All 18,348 VM calls, 18,336 returns and twelve controlled nonreturns are preserved. The exact qualified input pool includes 51 new source paths and one retained profile.

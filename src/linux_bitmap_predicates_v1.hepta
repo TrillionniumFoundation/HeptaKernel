@@ -444,18 +444,14 @@ block constants(co_data:readbuf,co_at:usize,co_last_at:usize,co_last_mask:u64,co
   co_m1:u64 = const() {"value":1431655765}
   co_m2:u64 = const() {"value":858993459}
   co_m4:u64 = const() {"value":252645135}
-  co_mf:u64 = const() {"value":255}
   co_s1:u64 = const() {"value":1}
   co_s2:u64 = const() {"value":2}
   co_s4:u64 = const() {"value":4}
   co_s8:u64 = const() {"value":8}
   co_s16:u64 = const() {"value":16}
-  co_s24:u64 = const() {"value":24}
-  co_o1:usize = const() {"value":1}
-  co_o2:usize = const() {"value":2}
-  co_o3:usize = const() {"value":3}
-  jump work_low(co_data,co_at,co_last_at,co_last_mask,co_acc,co_step,co_m1,co_m2,co_m4,co_mf,co_s1,co_s2,co_s4,co_s8,co_s16,co_s24,co_o1,co_o2,co_o3)
-block work_low(wl_data:readbuf,wl_at:usize,wl_last_at:usize,wl_last_mask:u64,wl_acc:u64,wl_step:usize,wl_m1:u64,wl_m2:u64,wl_m4:u64,wl_mf:u64,wl_s1:u64,wl_s2:u64,wl_s4:u64,wl_s8:u64,wl_s16:u64,wl_s24:u64,wl_o1:usize,wl_o2:usize,wl_o3:usize)
+  jump work_low(co_data,co_at,co_last_at,co_last_mask,co_acc,co_step,co_m1,co_m2,co_m4,co_s1,co_s2,co_s4,co_s8,co_s16)
+block work_low(wl_data:readbuf,wl_at:usize,wl_last_at:usize,wl_last_mask:u64,wl_acc:u64,wl_step:usize,wl_m1:u64,wl_m2:u64,wl_m4:u64,wl_s1:u64,wl_s2:u64,wl_s4:u64,wl_s8:u64,wl_s16:u64)
+  wl_o1:usize = const() {"value":1}
   wl_x0:u8 = buffer.load(wl_data,wl_at)
   wl_v0:u64 = int.cast(wl_x0) {"mode":"wrap"}
   wl_p1:usize = int.add.wrap(wl_at,wl_o1)
@@ -463,8 +459,11 @@ block work_low(wl_data:readbuf,wl_at:usize,wl_last_at:usize,wl_last_mask:u64,wl_
   wl_v1:u64 = int.cast(wl_x1) {"mode":"wrap"}
   wl_h1:u64 = int.shl.checked(wl_v1,wl_s8)
   wl_value:u64 = bit.or(wl_v0,wl_h1)
-  jump work_high(wl_data,wl_at,wl_last_at,wl_last_mask,wl_acc,wl_step,wl_m1,wl_m2,wl_m4,wl_mf,wl_s1,wl_s2,wl_s4,wl_s8,wl_s16,wl_s24,wl_o1,wl_o2,wl_o3,wl_value)
-block work_high(wh_data:readbuf,wh_at:usize,wh_last_at:usize,wh_last_mask:u64,wh_acc:u64,wh_step:usize,wh_m1:u64,wh_m2:u64,wh_m4:u64,wh_mf:u64,wh_s1:u64,wh_s2:u64,wh_s4:u64,wh_s8:u64,wh_s16:u64,wh_s24:u64,wh_o1:usize,wh_o2:usize,wh_o3:usize,wh_value:u64)
+  jump work_high(wl_data,wl_at,wl_last_at,wl_last_mask,wl_acc,wl_step,wl_m1,wl_m2,wl_m4,wl_s1,wl_s2,wl_s4,wl_s8,wl_s16,wl_value)
+block work_high(wh_data:readbuf,wh_at:usize,wh_last_at:usize,wh_last_mask:u64,wh_acc:u64,wh_step:usize,wh_m1:u64,wh_m2:u64,wh_m4:u64,wh_s1:u64,wh_s2:u64,wh_s4:u64,wh_s8:u64,wh_s16:u64,wh_value:u64)
+  wh_o2:usize = const() {"value":2}
+  wh_o3:usize = const() {"value":3}
+  wh_s24:u64 = const() {"value":24}
   wh_p2:usize = int.add.wrap(wh_at,wh_o2)
   wh_x2:u8 = buffer.load(wh_data,wh_p2)
   wh_v2:u64 = int.cast(wh_x2) {"mode":"wrap"}
@@ -476,11 +475,11 @@ block work_high(wh_data:readbuf,wh_at:usize,wh_last_at:usize,wh_last_mask:u64,wh
   wh_h3:u64 = int.shl.checked(wh_v3,wh_s24)
   wh_word:u64 = bit.or(wh_low24,wh_h3)
   wh_last:bool = compare.eq(wh_at,wh_last_at)
-  branch wh_last mask_last(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_mf,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_s24,wh_o1,wh_o2,wh_o3,wh_word) popcount(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_mf,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_s24,wh_o1,wh_o2,wh_o3,wh_word)
-block mask_last(ma_data:readbuf,ma_at:usize,ma_last_at:usize,ma_last_mask:u64,ma_acc:u64,ma_step:usize,ma_m1:u64,ma_m2:u64,ma_m4:u64,ma_mf:u64,ma_s1:u64,ma_s2:u64,ma_s4:u64,ma_s8:u64,ma_s16:u64,ma_s24:u64,ma_o1:usize,ma_o2:usize,ma_o3:usize,ma_value:u64)
+  branch wh_last mask_last(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_word) popcount(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_word)
+block mask_last(ma_data:readbuf,ma_at:usize,ma_last_at:usize,ma_last_mask:u64,ma_acc:u64,ma_step:usize,ma_m1:u64,ma_m2:u64,ma_m4:u64,ma_s1:u64,ma_s2:u64,ma_s4:u64,ma_s8:u64,ma_s16:u64,ma_value:u64)
   ma_masked:u64 = bit.and(ma_value,ma_last_mask)
-  jump popcount(ma_data,ma_at,ma_last_at,ma_last_mask,ma_acc,ma_step,ma_m1,ma_m2,ma_m4,ma_mf,ma_s1,ma_s2,ma_s4,ma_s8,ma_s16,ma_s24,ma_o1,ma_o2,ma_o3,ma_masked)
-block popcount(pc_data:readbuf,pc_at:usize,pc_last_at:usize,pc_last_mask:u64,pc_acc:u64,pc_step:usize,pc_m1:u64,pc_m2:u64,pc_m4:u64,pc_mf:u64,pc_s1:u64,pc_s2:u64,pc_s4:u64,pc_s8:u64,pc_s16:u64,pc_s24:u64,pc_o1:usize,pc_o2:usize,pc_o3:usize,pc_value:u64)
+  jump popcount(ma_data,ma_at,ma_last_at,ma_last_mask,ma_acc,ma_step,ma_m1,ma_m2,ma_m4,ma_s1,ma_s2,ma_s4,ma_s8,ma_s16,ma_masked)
+block popcount(pc_data:readbuf,pc_at:usize,pc_last_at:usize,pc_last_mask:u64,pc_acc:u64,pc_step:usize,pc_m1:u64,pc_m2:u64,pc_m4:u64,pc_s1:u64,pc_s2:u64,pc_s4:u64,pc_s8:u64,pc_s16:u64,pc_value:u64)
   pc_a:u64 = int.shr.checked(pc_value,pc_s1)
   pc_am:u64 = bit.and(pc_a,pc_m1)
   pc_v1:u64 = int.sub.wrap(pc_value,pc_am)
@@ -495,13 +494,14 @@ block popcount(pc_data:readbuf,pc_at:usize,pc_last_at:usize,pc_last_mask:u64,pc_
   pc_v4:u64 = int.add.wrap(pc_v3,pc_shift8)
   pc_shift16:u64 = int.shr.checked(pc_v4,pc_s16)
   pc_v5:u64 = int.add.wrap(pc_v4,pc_shift16)
-  jump accumulate(pc_data,pc_at,pc_last_at,pc_last_mask,pc_acc,pc_step,pc_m1,pc_m2,pc_m4,pc_mf,pc_s1,pc_s2,pc_s4,pc_s8,pc_s16,pc_s24,pc_o1,pc_o2,pc_o3,pc_v5)
-block accumulate(ac_data:readbuf,ac_at:usize,ac_last_at:usize,ac_last_mask:u64,ac_acc:u64,ac_step:usize,ac_m1:u64,ac_m2:u64,ac_m4:u64,ac_mf:u64,ac_s1:u64,ac_s2:u64,ac_s4:u64,ac_s8:u64,ac_s16:u64,ac_s24:u64,ac_o1:usize,ac_o2:usize,ac_o3:usize,ac_value:u64)
+  jump accumulate(pc_data,pc_at,pc_last_at,pc_last_mask,pc_acc,pc_step,pc_m1,pc_m2,pc_m4,pc_s1,pc_s2,pc_s4,pc_s8,pc_s16,pc_v5)
+block accumulate(ac_data:readbuf,ac_at:usize,ac_last_at:usize,ac_last_mask:u64,ac_acc:u64,ac_step:usize,ac_m1:u64,ac_m2:u64,ac_m4:u64,ac_s1:u64,ac_s2:u64,ac_s4:u64,ac_s8:u64,ac_s16:u64,ac_value:u64)
+  ac_mf:u64 = const() {"value":255}
   ac_weight:u64 = bit.and(ac_value,ac_mf)
   ac_sum:u64 = int.add.wrap(ac_acc,ac_weight)
   ac_next:usize = int.add.wrap(ac_at,ac_step)
   ac_more:bool = compare.le(ac_next,ac_last_at)
-  branch ac_more work_low(ac_data,ac_next,ac_last_at,ac_last_mask,ac_sum,ac_step,ac_m1,ac_m2,ac_m4,ac_mf,ac_s1,ac_s2,ac_s4,ac_s8,ac_s16,ac_s24,ac_o1,ac_o2,ac_o3) finish(ac_sum)
+  branch ac_more work_low(ac_data,ac_next,ac_last_at,ac_last_mask,ac_sum,ac_step,ac_m1,ac_m2,ac_m4,ac_s1,ac_s2,ac_s4,ac_s8,ac_s16) finish(ac_sum)
 block finish(fi_acc:u64)
   ret(fi_acc)
 block return_zero()
@@ -955,18 +955,14 @@ block constants(co_data:readbuf,co_at:usize,co_last_at:usize,co_last_mask:u64,co
   co_m1:u64 = const() {"value":1431655765}
   co_m2:u64 = const() {"value":858993459}
   co_m4:u64 = const() {"value":252645135}
-  co_mf:u64 = const() {"value":255}
   co_s1:u64 = const() {"value":1}
   co_s2:u64 = const() {"value":2}
   co_s4:u64 = const() {"value":4}
   co_s8:u64 = const() {"value":8}
   co_s16:u64 = const() {"value":16}
-  co_s24:u64 = const() {"value":24}
-  co_o1:usize = const() {"value":1}
-  co_o2:usize = const() {"value":2}
-  co_o3:usize = const() {"value":3}
-  jump work_low(co_data,co_at,co_last_at,co_last_mask,co_acc,co_step,co_m1,co_m2,co_m4,co_mf,co_s1,co_s2,co_s4,co_s8,co_s16,co_s24,co_o1,co_o2,co_o3)
-block work_low(wl_data:readbuf,wl_at:usize,wl_last_at:usize,wl_last_mask:u64,wl_acc:u64,wl_step:usize,wl_m1:u64,wl_m2:u64,wl_m4:u64,wl_mf:u64,wl_s1:u64,wl_s2:u64,wl_s4:u64,wl_s8:u64,wl_s16:u64,wl_s24:u64,wl_o1:usize,wl_o2:usize,wl_o3:usize)
+  jump work_low(co_data,co_at,co_last_at,co_last_mask,co_acc,co_step,co_m1,co_m2,co_m4,co_s1,co_s2,co_s4,co_s8,co_s16)
+block work_low(wl_data:readbuf,wl_at:usize,wl_last_at:usize,wl_last_mask:u64,wl_acc:u64,wl_step:usize,wl_m1:u64,wl_m2:u64,wl_m4:u64,wl_s1:u64,wl_s2:u64,wl_s4:u64,wl_s8:u64,wl_s16:u64)
+  wl_o1:usize = const() {"value":1}
   wl_x0:u8 = buffer.load(wl_data,wl_at)
   wl_v0:u64 = int.cast(wl_x0) {"mode":"wrap"}
   wl_p1:usize = int.add.wrap(wl_at,wl_o1)
@@ -974,8 +970,11 @@ block work_low(wl_data:readbuf,wl_at:usize,wl_last_at:usize,wl_last_mask:u64,wl_
   wl_v1:u64 = int.cast(wl_x1) {"mode":"wrap"}
   wl_h1:u64 = int.shl.checked(wl_v1,wl_s8)
   wl_value:u64 = bit.or(wl_v0,wl_h1)
-  jump work_high(wl_data,wl_at,wl_last_at,wl_last_mask,wl_acc,wl_step,wl_m1,wl_m2,wl_m4,wl_mf,wl_s1,wl_s2,wl_s4,wl_s8,wl_s16,wl_s24,wl_o1,wl_o2,wl_o3,wl_value)
-block work_high(wh_data:readbuf,wh_at:usize,wh_last_at:usize,wh_last_mask:u64,wh_acc:u64,wh_step:usize,wh_m1:u64,wh_m2:u64,wh_m4:u64,wh_mf:u64,wh_s1:u64,wh_s2:u64,wh_s4:u64,wh_s8:u64,wh_s16:u64,wh_s24:u64,wh_o1:usize,wh_o2:usize,wh_o3:usize,wh_value:u64)
+  jump work_high(wl_data,wl_at,wl_last_at,wl_last_mask,wl_acc,wl_step,wl_m1,wl_m2,wl_m4,wl_s1,wl_s2,wl_s4,wl_s8,wl_s16,wl_value)
+block work_high(wh_data:readbuf,wh_at:usize,wh_last_at:usize,wh_last_mask:u64,wh_acc:u64,wh_step:usize,wh_m1:u64,wh_m2:u64,wh_m4:u64,wh_s1:u64,wh_s2:u64,wh_s4:u64,wh_s8:u64,wh_s16:u64,wh_value:u64)
+  wh_o2:usize = const() {"value":2}
+  wh_o3:usize = const() {"value":3}
+  wh_s24:u64 = const() {"value":24}
   wh_p2:usize = int.add.wrap(wh_at,wh_o2)
   wh_x2:u8 = buffer.load(wh_data,wh_p2)
   wh_v2:u64 = int.cast(wh_x2) {"mode":"wrap"}
@@ -987,11 +986,11 @@ block work_high(wh_data:readbuf,wh_at:usize,wh_last_at:usize,wh_last_mask:u64,wh
   wh_h3:u64 = int.shl.checked(wh_v3,wh_s24)
   wh_word:u64 = bit.or(wh_low24,wh_h3)
   wh_last:bool = compare.eq(wh_at,wh_last_at)
-  branch wh_last mask_last(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_mf,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_s24,wh_o1,wh_o2,wh_o3,wh_word) popcount(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_mf,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_s24,wh_o1,wh_o2,wh_o3,wh_word)
-block mask_last(ma_data:readbuf,ma_at:usize,ma_last_at:usize,ma_last_mask:u64,ma_acc:u64,ma_step:usize,ma_m1:u64,ma_m2:u64,ma_m4:u64,ma_mf:u64,ma_s1:u64,ma_s2:u64,ma_s4:u64,ma_s8:u64,ma_s16:u64,ma_s24:u64,ma_o1:usize,ma_o2:usize,ma_o3:usize,ma_value:u64)
+  branch wh_last mask_last(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_word) popcount(wh_data,wh_at,wh_last_at,wh_last_mask,wh_acc,wh_step,wh_m1,wh_m2,wh_m4,wh_s1,wh_s2,wh_s4,wh_s8,wh_s16,wh_word)
+block mask_last(ma_data:readbuf,ma_at:usize,ma_last_at:usize,ma_last_mask:u64,ma_acc:u64,ma_step:usize,ma_m1:u64,ma_m2:u64,ma_m4:u64,ma_s1:u64,ma_s2:u64,ma_s4:u64,ma_s8:u64,ma_s16:u64,ma_value:u64)
   ma_masked:u64 = bit.and(ma_value,ma_last_mask)
-  jump popcount(ma_data,ma_at,ma_last_at,ma_last_mask,ma_acc,ma_step,ma_m1,ma_m2,ma_m4,ma_mf,ma_s1,ma_s2,ma_s4,ma_s8,ma_s16,ma_s24,ma_o1,ma_o2,ma_o3,ma_masked)
-block popcount(pc_data:readbuf,pc_at:usize,pc_last_at:usize,pc_last_mask:u64,pc_acc:u64,pc_step:usize,pc_m1:u64,pc_m2:u64,pc_m4:u64,pc_mf:u64,pc_s1:u64,pc_s2:u64,pc_s4:u64,pc_s8:u64,pc_s16:u64,pc_s24:u64,pc_o1:usize,pc_o2:usize,pc_o3:usize,pc_value:u64)
+  jump popcount(ma_data,ma_at,ma_last_at,ma_last_mask,ma_acc,ma_step,ma_m1,ma_m2,ma_m4,ma_s1,ma_s2,ma_s4,ma_s8,ma_s16,ma_masked)
+block popcount(pc_data:readbuf,pc_at:usize,pc_last_at:usize,pc_last_mask:u64,pc_acc:u64,pc_step:usize,pc_m1:u64,pc_m2:u64,pc_m4:u64,pc_s1:u64,pc_s2:u64,pc_s4:u64,pc_s8:u64,pc_s16:u64,pc_value:u64)
   pc_a:u64 = int.shr.checked(pc_value,pc_s1)
   pc_am:u64 = bit.and(pc_a,pc_m1)
   pc_v1:u64 = int.sub.wrap(pc_value,pc_am)
@@ -1006,13 +1005,14 @@ block popcount(pc_data:readbuf,pc_at:usize,pc_last_at:usize,pc_last_mask:u64,pc_
   pc_v4:u64 = int.add.wrap(pc_v3,pc_shift8)
   pc_shift16:u64 = int.shr.checked(pc_v4,pc_s16)
   pc_v5:u64 = int.add.wrap(pc_v4,pc_shift16)
-  jump accumulate(pc_data,pc_at,pc_last_at,pc_last_mask,pc_acc,pc_step,pc_m1,pc_m2,pc_m4,pc_mf,pc_s1,pc_s2,pc_s4,pc_s8,pc_s16,pc_s24,pc_o1,pc_o2,pc_o3,pc_v5)
-block accumulate(ac_data:readbuf,ac_at:usize,ac_last_at:usize,ac_last_mask:u64,ac_acc:u64,ac_step:usize,ac_m1:u64,ac_m2:u64,ac_m4:u64,ac_mf:u64,ac_s1:u64,ac_s2:u64,ac_s4:u64,ac_s8:u64,ac_s16:u64,ac_s24:u64,ac_o1:usize,ac_o2:usize,ac_o3:usize,ac_value:u64)
+  jump accumulate(pc_data,pc_at,pc_last_at,pc_last_mask,pc_acc,pc_step,pc_m1,pc_m2,pc_m4,pc_s1,pc_s2,pc_s4,pc_s8,pc_s16,pc_v5)
+block accumulate(ac_data:readbuf,ac_at:usize,ac_last_at:usize,ac_last_mask:u64,ac_acc:u64,ac_step:usize,ac_m1:u64,ac_m2:u64,ac_m4:u64,ac_s1:u64,ac_s2:u64,ac_s4:u64,ac_s8:u64,ac_s16:u64,ac_value:u64)
+  ac_mf:u64 = const() {"value":255}
   ac_weight:u64 = bit.and(ac_value,ac_mf)
   ac_sum:u64 = int.add.wrap(ac_acc,ac_weight)
   ac_next:usize = int.add.wrap(ac_at,ac_step)
   ac_more:bool = compare.le(ac_next,ac_last_at)
-  branch ac_more work_low(ac_data,ac_next,ac_last_at,ac_last_mask,ac_sum,ac_step,ac_m1,ac_m2,ac_m4,ac_mf,ac_s1,ac_s2,ac_s4,ac_s8,ac_s16,ac_s24,ac_o1,ac_o2,ac_o3) finish(ac_sum)
+  branch ac_more work_low(ac_data,ac_next,ac_last_at,ac_last_mask,ac_sum,ac_step,ac_m1,ac_m2,ac_m4,ac_s1,ac_s2,ac_s4,ac_s8,ac_s16) finish(ac_sum)
 block finish(fi_acc:u64)
   ret(fi_acc)
 block return_zero()

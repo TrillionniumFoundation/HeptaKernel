@@ -1,0 +1,48 @@
+{
+  "schema": "heptakernel.predicates-arity16-r1-to-r2-whole-inverse.v1",
+  "parent": {
+    "bytes": 9583,
+    "sha256": "7a112be09459767a369309b04f37e0958ce6fd5782bd3ac6d9435e9ba12eda67",
+    "git_blob": "e021ed42ff631aea7afcd3f468503bd0acb5807c",
+    "mode": 420
+  },
+  "candidate": {
+    "bytes": 11777,
+    "sha256": "f74fed1dc0e0029725f5795099b7516dd3f198360a53e8b1ac63d443ffd01e54",
+    "git_blob": "cee79e953fffbf99c95d20045b32ee01792ac757",
+    "mode": 420
+  },
+  "edits": [
+    {
+      "label": "explicit current and historical qualification",
+      "position": 46,
+      "count": 1,
+      "old": "Status: immutable source draft; no HIA interpreter, project test, compiler, native call, or host process has run for this component. The existing range adapter and Shared27 collection remain separate tasks.",
+      "new": "Status: R2 block-arity repair candidate, not yet executed. The original source20 and adapter16 results remain valid for their original tuple. Its ordinary preparation succeeded, then BUILD failed at compile-0 with returncode 2 and empty compiler stdout/stderr. No HOST or SAVED phase followed. This new tuple requires fresh source20, adapter16 and ordinary qualification."
+    },
+    {
+      "label": "current source counts and distinct compiler limits",
+      "position": 4151,
+      "count": 1,
+      "old": "The source has 12 functions, 154 blocks, 844 instructions, 54437 ASCII bytes and exactly 1024 lines. No helper calls, stores, allocation, global registry changes or parser budget extensions are introduced. Every block contains <=16 instructions and every function <=32 blocks. The fixed compiler lock admits these source counts within its original 128/1536/8192 function/block/instruction limits.",
+      "new": "The source has 12 functions, 154 blocks, 844 instructions, 53433 ASCII bytes and exactly 1024 lines. No helper calls, stores, allocation, global registry changes or parser budget extensions are introduced. Every block contains <=16 instructions and every function <=32 blocks. The original 128/1536/8192 aggregate limits remain unchanged. The fixed compiler also imposes separate 16-value parameter and edge-argument limits; all current blocks have at most 15 typed parameters and 16 physical words, including the two words of a readonly view."
+    },
+    {
+      "label": "exact new weight path cost",
+      "position": 5214,
+      "count": 1,
+      "old": "| weight | 51 + 40k | 7 + 4k | 41011 | 4103 |",
+      "new": "| weight | 46 + 45k | 7 + 4k | 46126 | 4103 |"
+    },
+    {
+      "label": "whole repair explanation and additional admission witnesses",
+      "position": 5639,
+      "count": 1,
+      "old": "## Independent source controls\n",
+      "new": "## R2 compiler admission repair\n\nThe failed input was the original 54437-byte HIA 7c3fdd69dc667ac02296d83d11fc9eb6dc2cef24. The qualified compiler source is 23502affa36632f440ba2b7fa624c87863a9b0b6. Its f4 argument parser rejects a seventeenth edge value, and its f2 block parser independently rejects a seventeenth typed parameter. The first source-order conflict was constants -> work_low with 19 arguments; the following work_low declaration had 19 parameters. Four further blocks in each weight function had 20. Ten block declarations and fourteen edge lists exceeded the fixed bounds. The actual returncode 2 remains the observed failure; internal codes 15 and 7 are static compiler-source findings, not recorded stderr. Full diagnosis: 666f8520df5abb34a4063855d4105d79b859f6d7.\n\nOnly weight32 and weight64 change. Five loop-carried constants (255, 24, and byte offsets 1, 2, 3) are reconstructed in the blocks that consume them. All nonconstant arithmetic, memory reads, branch conditions, public signatures, original 65536/8192 limits and complete readonly-root semantics remain unchanged. Five initial constants disappear and five local constants execute per four-byte chunk, so the old 51 + 40k cost becomes 46 + 45k. For 1 <= n <= 32768, k <= 1024, hence at most 46126 instructions, 4103 blocks and 4096 loads. At k=1 the instruction count is unchanged. No compiler limit is raised.\n\nThe author now enforces both fixed list limits and the candidate's conservative 16-physical-word bound. Source test01 checks every parsed block/edge and includes three author-only rejection witnesses for 17 typed parameters, 17 physical words, and 17 edge arguments. These checks do not add VM calls, parses or observation rows. The remaining corpus, literal vectors, mutants, parser refusals and original model budgets retain their exact scope. All new execution claims remain pending.\n\n## Independent source controls\n"
+    }
+  ],
+  "forward_whole_equal": true,
+  "reverse_whole_equal": true,
+  "unexecuted": true
+}

@@ -171,7 +171,7 @@ def expected_path(entry, original, raw_count, raw_right, result):
         for label in ("work_low", "work_high", "popcount", "accumulate"):
             visited[label] = chunks
         visited["mask_last"] = visited["finish"] = 1
-        return 51 + 40 * chunks, visited, list(range(4 * chunks))
+        return 46 + 45 * chunks, visited, list(range(4 * chunks))
     full, remainder = divmod(count, 8)
     if full:
         visited["work"] = full
@@ -489,7 +489,7 @@ class Controls(unittest.TestCase):
         self.assertEqual(contract["output"]["mutable_roots"], 0)
         self.assertEqual(contract["output"]["rootspan_bytes"], 0)
         self.assertEqual(tuple(PROGRAM), EXPORTS)
-        self.assertEqual((len(SOURCE), len(SOURCE.splitlines())), (54437, 1024))
+        self.assertEqual((len(SOURCE), len(SOURCE.splitlines())), (53433, 1024))
         for row, entry in zip(contract["exports"], EXPORTS):
             self.assertEqual(row["name"], entry)
             self.assertEqual(row["parameter_codes"], [6, 1, 1] if is_paired(entry) else [6, 1])
@@ -498,15 +498,35 @@ class Controls(unittest.TestCase):
             self.assertEqual((vm.INSTRUCTION_FUEL[entry], vm.BLOCK_FUEL[entry]), (65536, 8192))
             names = set()
             for block in PROGRAM[entry]["blocks"].values():
+                self.assertLessEqual(len(block["parameters"]), 16)
+                self.assertLessEqual(sum(2 if typ in ("readbuf", "mutbuf") else 1
+                                         for _, typ in block["parameters"]), 16)
                 for name, _ in block["parameters"]:
                     self.assertNotIn(name, names)
                     names.add(name)
                 for instruction in block["instructions"]:
+                    if instruction[0] == "jump":
+                        self.assertLessEqual(len(instruction[1][1]), 16)
+                    elif instruction[0] == "branch":
+                        for _, arguments in instruction[2]:
+                            self.assertLessEqual(len(arguments), 16)
                     if instruction[0] == "assign":
                         self.assertNotIn(instruction[1], names)
                         names.add(instruction[1])
         self.assertNotIn("buffer.store", SOURCE)
         self.assertNotIn(" = call(", SOURCE)
+
+        # These are author admission checks, with no interpreter call or parse.
+        header = next(line for line in SOURCE.splitlines() if line.startswith("block work_low("))
+        for extra, message in ((3, "fixed compiler block parameter limit"),
+                               (2, "candidate physical block-word limit")):
+            invalid = header[:-1] + "".join(",extra%d:u64" % index for index in range(extra)) + ")"
+            with self.assertRaisesRegex(ValueError, message):
+                author.lexical_counts(SOURCE.replace(header, invalid, 1).encode("ascii"))
+        edge = next(line for line in SOURCE.splitlines() if line.startswith("  jump work_low("))
+        invalid_edge = edge[:-1] + ",co_acc,co_acc,co_acc)"
+        with self.assertRaisesRegex(ValueError, "fixed compiler edge argument limit"):
+            author.lexical_counts(SOURCE.replace(edge, invalid_edge, 1).encode("ascii"))
 
     def test_02_complete_parent_inverses_and_original_helpers(self):
         for proof, parent, current, count in (
@@ -700,7 +720,7 @@ class Controls(unittest.TestCase):
         before = len(PROPERTY_OBSERVATIONS)
         maxima = {"empty": (24614, 4103), "full": (28711, 4103),
                   "equal": (41008, 4106), "intersects": (41007, 4106),
-                  "subset": (45103, 4106), "weight": (41011, 4103)}
+                  "subset": (45103, 4106), "weight": (46126, 4103)}
         for entry, operation in zip(EXPORTS, OPERATIONS):
             data, right = ((b"\xa5" * 4096 + b"\x5a" * 4096), 4096) if is_paired(entry) else (
                 b"\xa5" * 4096, None)
@@ -1099,7 +1119,7 @@ def main():
             "equal": {"instructions": 41008, "blocks": 4106},
             "intersects": {"instructions": 41007, "blocks": 4106},
             "subset": {"instructions": 45103, "blocks": 4106},
-            "weight": {"instructions": 41011, "blocks": 4103}},
+            "weight": {"instructions": 46126, "blocks": 4103}},
         "admitted_expected_exceptions": {"instruction_fuel": 12, "block_fuel": 12,
                                           "checked_shift_mutants": 12},
         "max_unary_capture_bytes": 4096, "max_paired_capture_bytes": 8192,
