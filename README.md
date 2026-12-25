@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 222 — Qualify bitmap_bitremap adapter source controls
+
+Qualifies the bitmap_bitremap adapter and its source controls with one actual SOURCE16 run: all 16 tests pass, 76 source identities remain unchanged, and four project modules execute. The eleven new canonical files preserve the two complete readonly roots, signed low-32-bit scalar normalization, eight alignment offsets, and the distinction between admitted minus-22 results and refused observations. The previously qualified 65-file HIA implementation is retained without rerunning SOURCE20.
+
+Root independently verifies 17 complete original files (713,176 bytes; 26 fixed-version pages), 138 frozen functional checks, 368 original-file checks, 24 unchanged process checks, 12 additional process checks, and 24 metadata checks. The original preparation metadata timeout and successful later readonly recovery remain separate. All 700 previously retained source paths are preserved; the resulting retained source set has 711 paths.
+
+Compiler, decoder, gate, guest, native subject execution, and physical-address alias execution remain unexecuted in this phase. The four generated JSONL streams total 169,525,696 bytes by original before/after metadata; their 38,150 rows and Git identities remain report values, and full-body archival is pending. Existing native, boot, concurrency, upstream-test, workload, and full Linux completion gates retain their prior status.
+
+Evidence: [root result](validation/native-linux-bitmap-bitremap-v1-20261223/native-adapter-source16-r1/root-result.json), [root row map](validation/native-linux-bitmap-bitremap-v1-20261223/native-adapter-source16-r1/root-row-map.json), [root final](validation/native-linux-bitmap-bitremap-v1-20261223/native-adapter-source16-r1/root-final.json).
+
 ## Checkpoint 221 — Retire the duplicate Pos native execution plan
 
 Retires the unexecuted private Pos BUILD/HOST/SAVED plan after reproducing 829 shared29 equivalence checks and 114 complete original Git request/response serializations. The separately published shared route records 5,316 cases across eight offsets: 42,528 native calls, 21,264 per export, and 42,528 saved observations rechecked. All 72 original Pos sources remain byte-identical; 59 enter shared BUILD and 13 remain supporting files. A fresh 163-path comparison binds these sources and shared reports to the current main tree.

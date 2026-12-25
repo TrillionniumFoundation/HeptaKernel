@@ -1,0 +1,260 @@
+{
+  "schema": "heptakernel.bitmap-bitremap-adapter-whole-boundaries.v1",
+  "scope": "Complete source regions bounded by the next top-level def/class. Trailing interstitial blank lines are included; these are exact byte identities, not executed AST results.",
+  "state": "STATIC_ONLY",
+  "unit_count": 18,
+  "units": [
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 76,
+        "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf",
+        "mode": 420,
+        "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd"
+      },
+      "kind": "complete_top_level_region",
+      "name": "require",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 225,
+        "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6",
+        "mode": 420,
+        "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4"
+      },
+      "kind": "complete_top_level_region",
+      "name": "identity",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 524,
+        "git_blob": "c062f64498196e225402c0e960e7bb5013c205e1",
+        "mode": 420,
+        "sha256": "c22dbd3ab74fa97024b2c28b10ba99332ddd5e5df1e75c98f70bf67ac1fb4e3e"
+      },
+      "kind": "complete_top_level_region",
+      "name": "stable",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def stable(path):\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve(strict=True) == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular file: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    keys = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in keys), \"changed file: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 372,
+        "git_blob": "67aa85ec086ea9a002c264608da15abc543171c9",
+        "mode": 420,
+        "sha256": "adc532cd5c28870d7ef759d43977027685352e4d6427cd6b850e432b334ab448"
+      },
+      "kind": "complete_top_level_region",
+      "name": "inventory",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special file\")\n        result[path.relative_to(root).as_posix()] = stable(path)[1]\n    return result\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 345,
+        "git_blob": "683b4a20285e9fb2693d2da6358596b0374deeb6",
+        "mode": 420,
+        "sha256": "d338fa33ecc8d8bb3c1de8fffe705d4bf36d9bada1e3ed50b2cf300f42cead78"
+      },
+      "kind": "complete_top_level_region",
+      "name": "write",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def write(path, raw, mode=0o644):\n    require(not path.exists() and not path.is_symlink(), \"fresh file\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(mode)\n    require(stable(path)[1] == identity(raw, mode), \"full file readback\")\n    return identity(raw, mode)\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 127,
+        "git_blob": "a8a56a81249f0f8031730b48e09fb5b4cc8d062d",
+        "mode": 420,
+        "sha256": "1ce4b7331553398bdcace83222fabe41df80f25b7a4ab088119f05679fc98399"
+      },
+      "kind": "complete_top_level_region",
+      "name": "emit",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def emit(path, value):\n    return write(path, (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode())\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 885,
+        "git_blob": "8270ec979c7ff6506f6d3021860625dc9c146f15",
+        "mode": 420,
+        "sha256": "5029f847a226c9a4ea0bf156491f5b2a7410b587cbe09e824f96bc4297e9571e"
+      },
+      "kind": "complete_top_level_region",
+      "name": "literal",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def literal(tree, name):\n    nodes = [n.value for n in tree.body if isinstance(n, ast.Assign) and\n             len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name]\n    require(len(nodes) == 1, \"unique literal \" + name)\n    value = nodes[0]\n    if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == \"tuple\":\n        require(len(value.args) == 1 and not value.keywords, \"tuple literal wrapper\")\n        value = value.args[0]\n    if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and\n            isinstance(value.func.value, ast.Name) and value.func.value.id == \"json\" and\n            value.func.attr == \"loads\"):\n        require(len(value.args) == 1 and not value.keywords, \"json literal wrapper\")\n        return json.loads(ast.literal_eval(value.args[0]))\n    return ast.literal_eval(value)\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 1549,
+        "git_blob": "49d74feb2a35deac0ada57a70638021837d0c02f",
+        "mode": 420,
+        "sha256": "517fdbd3ebcd1eda9c7923ada5c9e6b50f3d8325372d72b2f589959b3d6af7d6"
+      },
+      "kind": "complete_top_level_region",
+      "name": "apply_inverse",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def apply_inverse(parent, current, proof):\n    parent_pin = proof[\"parent_identity\"]\n    current_pin = proof.get(\"current_identity\", proof.get(\"candidate_identity\"))\n    for text, pin in ((parent, parent_pin), (current, current_pin)):\n        measured = identity(text.encode(), 0o644)\n        require(pin is not None and measured[\"bytes\"] == pin[\"bytes\"] and\n                measured[\"sha256\"] == pin[\"sha256\"] and\n                measured[\"git_blob\"] == pin[\"git_blob\"], \"whole proof identity\")\n    forward = parent\n    positions = []\n    for edit in proof[\"edits\"]:\n        position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n        require(type(position) is int and type(edit[\"count\"]) is int and\n                edit[\"count\"] == 1 and 0 <= position <= len(forward) and\n                forward[position:position + len(old)] == old, \"exact sequential span\")\n        if old:\n            require(forward.count(old) == 1 and forward.index(old) == position,\n                    \"unique sequential old span\")\n        positions.append(position)\n        forward = forward[:position] + new + forward[position + len(old):]\n    require(forward == current, \"whole forward\")\n    restored = current\n    for edit in reversed(proof[\"edits\"]):\n        position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n        require(restored[position:position + len(new)] == new, \"exact inverse span\")\n        restored = restored[:position] + old + restored[position + len(new):]\n    require(restored == parent, \"whole inverse\")\n    return positions\n\n"
+    },
+    {
+      "candidate_source": "b3ea6557570a6d5d648560c18afc37d19718b7dc",
+      "identity": {
+        "bytes": 299,
+        "git_blob": "f07c873507df7f622612803a0a4d5df449ba8165",
+        "mode": 420,
+        "sha256": "5c809121b402f15a8fedf5f7481e913e2e92e0b2fce840995ee5d302d9ab780f"
+      },
+      "kind": "complete_top_level_region",
+      "name": "no_machine",
+      "parent_source": "c6e2c8325c39e49bdbee1d8cf224493ec8d128ad",
+      "phase": "PREPARATION",
+      "text": "def no_machine(event, args):\n    if (event.startswith((\"subprocess.\", \"ctypes.\", \"socket.\", \"os.exec\", \"os.spawn\")) or\n            event in (\"os.system\", \"os.fork\", \"os.forkpty\", \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\")):\n        raise PermissionError(\"pure preparation refuses \" + event)\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 76,
+        "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf",
+        "mode": 420,
+        "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd"
+      },
+      "kind": "complete_top_level_region",
+      "name": "require",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 225,
+        "git_blob": "b5f4d973438e83459b484472c8bf5c6c0bb90af6",
+        "mode": 420,
+        "sha256": "7dcf5ef211de5c8fc28807526ab14fa2ce62e37f6c83886baf6a77a2966f5da4"
+      },
+      "kind": "complete_top_level_region",
+      "name": "identity",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 547,
+        "git_blob": "ce6214007957c0e878fc4f836605111a87c0b6ef",
+        "mode": 420,
+        "sha256": "c1931690d67050942ddf4046eed78d51d499db70a0c4b248f9b0ede801f45485"
+      },
+      "kind": "complete_top_level_region",
+      "name": "stable",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "def stable(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular input: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in fields), \"changed during read: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 73,
+        "git_blob": "09eae6a0ab0da6f218318fcb0f05180a98c9935d",
+        "mode": 420,
+        "sha256": "a03638d945256c236c1ba5da14b4f9b06eb2704c58e6a2deb564622e65d68bc1"
+      },
+      "kind": "complete_top_level_region",
+      "name": "inside",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "def inside(path, root):\n    return path == root or root in path.parents\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 400,
+        "git_blob": "859209a75c440a72399e2cde9e886b57525fc9d7",
+        "mode": 420,
+        "sha256": "5fd5ac3383a6e3b0ddecbfb0c3220bbf777e9635cb96ccb7d2f24c16ae08da65"
+      },
+      "kind": "complete_top_level_region",
+      "name": "inventory",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink in source tree\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special source-tree entry\")\n        _, result[path.relative_to(root).as_posix()] = stable(path)\n    return result\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 199,
+        "git_blob": "2e799adf9f73af18982f51b335b7bef990ba87ab",
+        "mode": 420,
+        "sha256": "b18eb06017906b4eabebffb1064df6b097e33261b7404bfc4c880d7185c8b9c5"
+      },
+      "kind": "complete_top_level_region",
+      "name": "write_json",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "def write_json(path, value):\n    raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n    path.write_bytes(raw)\n    path.chmod(0o644)\n    return identity(raw, 0o644)\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 1523,
+        "git_blob": "64607e9b3742b9d942516c915cea6a6f8825e128",
+        "mode": 420,
+        "sha256": "50ecf7f7d27d7cfb53406b939c90ea3754a678c2c3ebd47abfe0e85a4c2b5246"
+      },
+      "kind": "complete_top_level_region",
+      "name": "streamed_jsonl_identity",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "def streamed_jsonl_identity(path, expected_rows):\n    \"\"\"Read every saved byte with bounded extra memory; never reserialize it.\"\"\"\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve(strict=True) == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1,\n            \"canonical regular JSONL evidence\")\n    require(type(expected_rows) is int and expected_rows >= 0, \"exact JSONL row count\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    count = lines = 0\n    last = b\"\"\n    with path.open(\"rb\") as stream:\n        while True:\n            chunk = stream.read(1 << 20)\n            if not chunk:\n                break\n            sha.update(chunk)\n            git.update(chunk)\n            count += len(chunk)\n            lines += chunk.count(b\"\\n\")\n            last = chunk[-1:]\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, key) == getattr(after, key) for key in fields)\n            and count == before.st_size and after.st_nlink == 1,\n            \"complete stable JSONL readback\")\n    require(lines == expected_rows and\n            ((count == 0 and expected_rows == 0 and last == b\"\") or\n             (count > 0 and last == b\"\\n\")), \"complete JSONL rows and final LF\")\n    return {\"bytes\": count, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest(),\n            \"mode\": stat.S_IMODE(before.st_mode)}\n\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 8736,
+        "git_blob": "90a29be99fe7077a524511b6e8627ce745182004",
+        "mode": 420,
+        "sha256": "417942cda904a21eab959d7af1c21019cfa24f8ca4522864f23ad636c909430c"
+      },
+      "kind": "complete_top_level_class_region",
+      "name": "Audit",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "class Audit:\n    def __init__(self, root, output, declared, modules):\n        self.root, self.output = root, output\n        self.declared, self.modules = set(declared), dict(modules)\n        self.phase = \"snapshot\"\n        self.reads = {}\n        self.forbidden = []\n        self.python_exec_events = 0\n        self.stdlib_imports = set()\n        self.fd_reads = []\n        self.attributions = []\n        self.open_contexts = []\n        self.real_open = os.open\n        self.stdlib_roots = tuple(Path(p).resolve() for p in\n                                  (sys.base_prefix, sys.base_exec_prefix, \"/usr/lib\", \"/usr/local/lib\"))\n        self.enabled = True\n\n    def reject(self, event, args, reason):\n        self.forbidden.append({\"phase\": self.phase, \"event\": event,\n                               \"arguments\": repr(args), \"reason\": reason})\n        raise PermissionError(reason)\n\n    def fd_path(self, fd, *, directory, event):\n        if type(fd) is not int or fd < 0:\n            self.reject(event, fd, \"invalid supplied descriptor\")\n        first = os.fstat(fd)\n        if directory and not stat.S_ISDIR(first.st_mode):\n            self.reject(event, fd, \"dir_fd is not a directory\")\n        raw = os.readlink(\"/proc/self/fd/\" + str(fd))\n        path = Path(raw)\n        if (not path.is_absolute() or path.resolve(strict=True) != path or\n                not inside(path, self.output)):\n            self.reject(event, (fd, raw), \"descriptor not bound to fresh output\")\n        current = path.stat()\n        last = os.fstat(fd)\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\")\n        if any(getattr(first, k) != getattr(last, k) or\n               getattr(first, k) != getattr(current, k) for k in fields):\n            self.reject(event, (fd, raw), \"descriptor binding changed\")\n        return path, {\"fd\": fd, \"path\": str(path), \"device\": first.st_dev,\n                      \"inode\": first.st_ino, \"mode\": first.st_mode}\n\n    def attributed(self, value, dir_fd, event):\n        if not isinstance(value, (str, bytes, os.PathLike)):\n            self.reject(event, value, \"unrecognized path carrier\")\n        raw = os.fsdecode(value)\n        path = Path(raw)\n        binding = None\n        if not path.is_absolute():\n            if dir_fd not in (None, -1):\n                base, binding = self.fd_path(dir_fd, directory=True, event=event)\n                path = base / path\n            else:\n                path = Path.cwd() / path\n        resolved = path.resolve()\n        if binding is not None and not inside(resolved, self.output):\n            self.reject(event, (raw, dir_fd), \"dir_fd relative path escaped output\")\n        item = {\"phase\": self.phase, \"event\": event, \"raw_path\": raw,\n                \"supplied_dir_fd\": dir_fd, \"resolved_path\": str(resolved)}\n        if binding is not None:\n            item[\"directory_binding\"] = binding\n        self.attributions.append(item)\n        return resolved\n\n    def wrapped_open(self, *arguments, **keywords):\n        # Call the original with precisely the original supplied arguments.\n        path = arguments[0] if arguments else keywords.get(\"path\")\n        flags = arguments[1] if len(arguments) > 1 else keywords.get(\"flags\")\n        context = {\"path\": path, \"supplied_flags\": flags,\n                   \"dir_fd\": keywords.get(\"dir_fd\"),\n                   \"original_positional_count\": len(arguments),\n                   \"original_keyword_names\": sorted(keywords)}\n        self.open_contexts.append(context)\n        try:\n            return self.real_open(*arguments, **keywords)\n        finally:\n            if self.open_contexts.pop() is not context:\n                raise RuntimeError(\"os.open attribution stack changed\")\n\n    def __call__(self, event, args):\n        if not self.enabled:\n            return\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n                event.startswith((\"subprocess.\", \"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n            self.reject(event, args, \"source-only execution boundary\")\n        if event == \"exec\":\n            self.python_exec_events += 1\n            if args:\n                location = Path(args[0].co_filename)\n                if location.is_absolute() and inside(location, self.root):\n                    relative = location.relative_to(self.root).as_posix()\n                    if relative not in self.modules.values():\n                        self.reject(event, relative, \"undeclared project execution\")\n        if event == \"import\":\n            name = args[0]\n            top = name.split(\".\", 1)[0]\n            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:\n                self.reject(event, args, \"undeclared Python module\")\n            if name not in self.modules:\n                self.stdlib_imports.add(name)\n        if event == \"open\":\n            value, mode, flags = args\n            if type(value) is int:\n                path, binding = self.fd_path(value, directory=False, event=event)\n                self.fd_reads.append({\"phase\": self.phase, \"fd\": value,\n                                      \"mode\": mode, \"flags\": flags, \"binding\": binding})\n                return\n            dir_fd = None\n            context = None\n            if self.open_contexts:\n                context = self.open_contexts[-1]\n                if os.fsdecode(context[\"path\"]) != os.fsdecode(value):\n                    self.reject(event, args, \"os.open raw path does not match supplied invocation\")\n                dir_fd = context[\"dir_fd\"]\n            path = self.attributed(value, dir_fd, event)\n            self.attributions[-1][\"audit_flags\"] = flags\n            self.attributions[-1][\"audit_mode\"] = mode\n            if context is not None:\n                self.attributions[-1].update({k: v for k, v in context.items() if k != \"path\"})\n            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writes = writes or (isinstance(mode, str) and any(c in mode for c in \"wax+\"))\n            if inside(path, self.output):\n                return\n            if inside(path, self.root):\n                relative = path.relative_to(self.root).as_posix()\n                if (writes or relative not in self.declared or\n                        (self.phase == \"functional\" and relative not in self.functional_declared)):\n                    self.reject(event, args, \"source mutation or undeclared source read\")\n                self.reads.setdefault(self.phase, set()).add(relative)\n                return\n            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):\n                return\n            self.reject(event, args, \"file access outside source/stdlib/fresh output\")\n        if event in (\"os.scandir\", \"os.listdir\"):\n            value = args[0] if args else \".\"\n            if type(value) is int:\n                self.fd_path(value, directory=True, event=event)\n            else:\n                path = self.attributed(\".\" if value is None else value, None, event)\n                if not (inside(path, self.root) or inside(path, self.output) or\n                        any(inside(path, allowed) for allowed in self.stdlib_roots)):\n                    self.reject(event, args, \"directory read outside allowed roots\")\n        if event == \"os.chdir\":\n            self.reject(event, args, \"changing working directory is forbidden\")\n        if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\",\n                     \"os.chmod\", \"os.link\", \"os.symlink\", \"os.truncate\"):\n            if event in (\"os.rename\", \"os.link\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[3] if len(args) > 3 else None)]\n            elif event == \"os.symlink\":\n                targets = [(args[0], args[2] if len(args) > 2 else None),\n                           (args[1], args[2] if len(args) > 2 else None)]\n            elif event in (\"os.remove\", \"os.rmdir\"):\n                targets = [(args[0], args[1] if len(args) > 1 else None)]\n            elif event in (\"os.mkdir\", \"os.chmod\"):\n                targets = [(args[0], args[2] if len(args) > 2 else None)]\n            else:\n                targets = [(args[0], None)]\n            for value, dir_fd in targets:\n                if type(value) is int:\n                    path, _ = self.fd_path(value, directory=False, event=event)\n                else:\n                    path = self.attributed(value, dir_fd, event)\n                if not inside(path, self.output):\n                    self.reject(event, args, \"filesystem mutation outside fresh output\")\n\n\n"
+    },
+    {
+      "candidate_source": "044a6bae8535ed248657a41bf51b0aeaccde4b3b",
+      "identity": {
+        "bytes": 909,
+        "git_blob": "ee6e9f167b014656996655c0c891f60484ac918f",
+        "mode": 420,
+        "sha256": "ae5de39becf758c5f61a10b3dd3a66e40f802cb500bbc61ef97b5644b02c68e1"
+      },
+      "kind": "complete_top_level_class_region",
+      "name": "RecordingResult",
+      "parent_source": "9db5a3ed9f307bb7daef4dcd271c8514878c3a3e",
+      "phase": "SOURCE16",
+      "text": "class RecordingResult(unittest.TextTestResult):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n        self.outcomes = []\n\n    def addSuccess(self, test):\n        super().addSuccess(test)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"OK\"})\n\n    def addFailure(self, test, error):\n        super().addFailure(test, error)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"FAIL\",\n                              \"detail\": self._exc_info_to_string(error, test)})\n\n    def addError(self, test, error):\n        super().addError(test, error)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"ERROR\",\n                              \"detail\": self._exc_info_to_string(error, test)})\n\n    def addSkip(self, test, reason):\n        super().addSkip(test, reason)\n        self.outcomes.append({\"test\": test.id(), \"outcome\": \"SKIP\", \"reason\": reason})\n\n\n"
+    }
+  ]
+}
