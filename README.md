@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 194: Four bounded HIA bitmap shift exports pass SOURCE20
+
+The frozen 52-source shift implementation now has complete original PREP and SOURCE20 evidence. The four left/right 32/64-bit exports pass all 20 source-model and typed-interpreter methods, covering 6,752 corpus cases, 1,024 literal goldens, 10,456 property rows, 96 mutants, 48 parser refusals and 256 refusal observations. The executed sources total 1,027,832 bytes; 51 new source paths and one retained profile match the exact qualified inputs.
+
+Left shift retains the full padded source word; right shift masks the original logical source tail. Both operations normalize count and shift to their low 32 bits, enforce 4,096-byte captured-buffer limits, handle a whole-word offset equal to the word extent by producing zero, and refuse offsets beyond the extent without writes. The wrapper's zero-size behavior and the upstream constant-expression case are documented explicitly.
+
+Root verifies 39 complete original records, 25 durable process files, both actual starts, 48 process checks, 149 functional checks and every source binding. The original interpreter counters remain 18,348 calls and 18,336 returns, with twelve deliberate budget/checked-shift nonreturns. Six labelled public projections preserve all 2,782 retained original numeric tokens and three quoted withheld request tokens. Three small observation streams are completely archived (1,729,567 bytes); the remaining 83,437,806 bytes await archive. A large Git receipt read suffered two preserved transport failures; its three independently created and fully read parts reconstruct the exact original receipt.
+
+Static inspection finds at most 15 physical block or jump parameters, within the current compiler limit of 16. Native compilation, native execution and default-runtime integration remain pending. Whole-kernel, syscall, source-family and platform acceptance states are unchanged. [Root result](validation/native-linux-bitmap-shift-v1-20261223/source-r1/root-final.json), [original review](validation/native-linux-bitmap-shift-v1-20261223/source-r1/root-original-review.json), [source qualification](validation/native-linux-bitmap-shift-v1-20261223/source-r1/README.md).
+
 ## Checkpoint 193: Bulk R2 HOST archive and mathematical verification
 
 The existing Bulk R2 HOST observations now have a complete lossless archive and a passing independent integer verifier. The archive preserves 67,522,400 raw bytes as 930,983 compressed bytes across three actual binary Git objects. All 15 original compressed pages and the complete file hashes were verified; the producer also decompressed both files and matched the original bytes, hashes and row counts.

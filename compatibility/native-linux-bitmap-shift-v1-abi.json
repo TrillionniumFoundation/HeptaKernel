@@ -1,0 +1,226 @@
+{
+  "admission_order": [
+    "Check destination capture<=4096 bytes, then readonly source capture<=4096.",
+    "Normalize raw_nbits and raw_shift to unsigned-int low32.",
+    "If normalized nbits==0, return success without loads/stores; shift does not affect this no-access extension.",
+    "Reject nonzero nbits>32768 before subtract-one rounding.",
+    "Compute lim=ceil(nbits/W), required=lim*(W/8); check complete destination extent, then complete source extent.",
+    "Require off=floor(shift/W)<=lim before the first load/store. off>lim returns encoded EINVAL with both entire roots unchanged.",
+    "Left: shift the complete padded source integer, keeping all high tail-word bits still inside the full destination extent. Right: discard original source bits above nbits before shifting. off==lim succeeds with zero full words.",
+    "Write exactly the full required prefix, preserve every following destination byte and both guards, and preserve the entire captured source root."
+  ],
+  "default_runtime_integrated": false,
+  "exact_cost": {
+    "C": "left N-floor(shift/8) when shift<8N; right ceil(nbits/8)-floor(shift/8) when shift<nbits; otherwise0",
+    "N": "required whole-word byte extent,1..4096 after admission (minimum4 or8)",
+    "empty": "16 instructions;4 blocks;0 loads/stores",
+    "left_all_zero": "47+4*N instructions;N+10 blocks;0 loads,N stores",
+    "left_nonzero_copy": "56+11*C+4*(N-C) instructions;N+10 blocks;C readonly loads,N stores",
+    "maximum_blocks": 4108,
+    "maximum_instructions": 49223,
+    "per_profile": [
+      {
+        "maximum_blocks": 4106,
+        "maximum_instructions": 45112,
+        "operation": "left"
+      },
+      {
+        "maximum_blocks": 4108,
+        "maximum_instructions": 49223,
+        "operation": "right"
+      }
+    ],
+    "right_all_zero": "45+4*N instructions;N+10 blocks;0 loads,N stores",
+    "right_nonzero_copy": "71+12*C+4*(N-C) instructions;N+12 blocks;C readonly loads,N stores"
+  },
+  "expected_metadata_bytes": 1312,
+  "export_count": 4,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_shift_left32_v1",
+      "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+      "operation": "shift_left",
+      "output_argument_index": 1,
+      "parameter_codes": [
+        6,
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_shift:u64",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_shift_left64_v1",
+      "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+      "operation": "shift_left",
+      "output_argument_index": 1,
+      "parameter_codes": [
+        6,
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_shift:u64",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_shift_right32_v1",
+      "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+      "operation": "shift_right",
+      "output_argument_index": 1,
+      "parameter_codes": [
+        6,
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_shift:u64",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_shift_right64_v1",
+      "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+      "operation": "shift_right",
+      "output_argument_index": 1,
+      "parameter_codes": [
+        6,
+        7,
+        1,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_shift:u64",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 6,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Separate stable readonly source and mutable destination resident byte views, each at most4096bytes; exact full raw-u64 shift and nbits carriers. Nonzero count<=32768; complete-word extents and off<=lim safety bound.",
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-shift-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-shift-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "dynamic_bytes": true,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "in_place": false,
+    "outside_extent": "Every destination byte beyond ceil(low32(nbits)/W)*(W/8), including both external guards, is unchanged.",
+    "success_status": 0
+  },
+  "preconditions": [
+    "The destination is exclusively borrowed for the synchronous call.",
+    "Source and destination have disjoint roots; readonly source bytes remain unchanged.",
+    "No concurrent mutation, device memory, faulting pointers, kernel state, allocation or synchronization is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-bitmap-shift-v1-abi.v1",
+  "source": "src/linux_bitmap_shift_v1.hepta",
+  "source_counts": {
+    "blocks": 62,
+    "functions": 4,
+    "instructions": 352
+  },
+  "source_identity": {
+    "bytes": 23641,
+    "git_blob": "238ceb0ab9612b339af359194596fa02ebc8c042",
+    "sha256": "c3cdecdc9137f782cfe2b4c615688dc500e84bf3dd58dbd376b96258f2d28667"
+  },
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "block_fuel": 8192,
+    "blocks_per_function": 32,
+    "instruction_fuel": 65536,
+    "instructions_per_block": 16,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024
+  },
+  "support_notes": [
+    "Generic __bitmap_shift_left/right return C void; success0 and encodedEINVAL are the captured wrapper status.",
+    "32/64 are explicit unsigned-long numeric profiles, not proof that a32-bit nativeABI has run.",
+    "The public inline left small_const_nbits specialization masks its output; generic left does not. The exports intentionally model the generic dynamic-nbits path within the declared safe domain.",
+    "The extra off<=lim bound and cap-first zero-count no-access rule prevent out-of-extent C behaviors rather than assigning them new Linux semantics.",
+    "Byte-carry HIA uses one readonly load per retained source byte; independent reference uses one arbitrary-width integer operation, and source properties use per-bit selection.",
+    "All checked shift counts in the accepted HIA are0..8, with rounding constants2/3/5/6; source fuel65536 and block fuel8192 remain unchanged.",
+    "This leaf does not complete bitmap/cpumask integration, allocation, synchronization, guest boot, default runtime adoption or any privileged path."
+  ]
+}

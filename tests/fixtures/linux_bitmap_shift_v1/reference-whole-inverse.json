@@ -1,0 +1,39 @@
+{
+  "candidate": {
+    "bytes": 2961,
+    "git_blob": "a1858e481568d7bc28bb1617e6a05c67d936818a",
+    "sha256": "a2ae307f2613fb27db549e0fdfa394bf22ce8f5299cb75ec4138b32e222a2652"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "module contract",
+      "new": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-or-later\n\"\"\"Independent complete-integer model of bounded generic Linux bitmap shifts.\n\nThis model uses one arbitrary-width integer and a single mathematical shift;\nit does not parse HIA, simulate its byte carry loop, or import its interpreter.\nThe generic left path retains padding bits in the final complete word. Right\nshift masks the original integer to nbits before shifting. Constant-specialized\nbitmap_shift_left is intentionally a separately documented upstream behavior.\n\"\"\"\n",
+      "old": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-or-later\n\"\"\"Independent full-integer model of bounded Linux bitmap_complement.\n\nThe model forms one mathematical integer from the complete source extent and\nXORs its full-width mask. It does not mirror the HIA byte subtraction loop,\nparse HIA, import its interpreter, or construct native code. Both profiles\nnormalize the unsigned-int count to low32 and retain all tail-word bits.\n\"\"\"\n",
+      "position": 0
+    },
+    {
+      "count": 1,
+      "label": "four exact generic numeric profiles",
+      "new": "ENTRIES = {\n    \"native_linux_bitmap_shift_left32_v1\": (\"left\", 32),\n    \"native_linux_bitmap_shift_left64_v1\": (\"left\", 64),\n    \"native_linux_bitmap_shift_right32_v1\": (\"right\", 32),\n    \"native_linux_bitmap_shift_right64_v1\": (\"right\", 64),\n}",
+      "old": "ENTRIES = {\n    \"native_linux_bitmap_complement32_v1\": 32,\n    \"native_linux_bitmap_complement64_v1\": 64,\n}",
+      "position": 628
+    },
+    {
+      "count": 1,
+      "label": "full-integer operation and explicit safety admission",
+      "new": "def expected(entry, *arguments):\n    if type(entry) is not str or entry not in ENTRIES:\n        raise ValueError(\"known generic bitmap-shift entry\")\n    if len(arguments) != 4:\n        raise ValueError(\"captured source, independent destination, raw shift, raw nbits\")\n    captured, initial, shift, count = arguments\n    captured, initial = byte_view(captured), byte_view(initial)\n    shift, count = raw_word(shift) % (1 << 32), raw_word(count) % (1 << 32)\n    if len(initial) > MAX_CAPTURE_BYTES:\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    if len(captured) > MAX_CAPTURE_BYTES:\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    if count == 0:\n        return {\"return\": 0, \"output\": initial, \"required_bytes\": 0}\n    if count > MAX_BITS:\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    operation, width = ENTRIES[entry]\n    words = (count + width - 1) // width\n    required = words * (width // 8)\n    if required > len(initial) or required > len(captured):\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    if shift // width > words:\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    value = int.from_bytes(captured[:required], \"little\")\n    if operation == \"right\":\n        shifted = (value & ((1 << count) - 1)) >> shift\n    else:\n        shifted = (value << shift) & ((1 << (required * 8)) - 1)\n    prefix = shifted.to_bytes(required, \"little\")\n    return {\"return\": 0, \"output\": prefix + initial[required:], \"required_bytes\": required}\n",
+      "old": "def expected(entry, *arguments):\n    if type(entry) is not str or entry not in ENTRIES:\n        raise ValueError(\"known bitmap-complement entry\")\n    if len(arguments) != 3:\n        raise ValueError(\"captured source, independent destination, raw count\")\n    captured, initial, count = arguments\n    captured, initial = byte_view(captured), byte_view(initial)\n    count = raw_word(count) % (1 << 32)\n    if len(initial) > MAX_CAPTURE_BYTES or len(captured) > MAX_CAPTURE_BYTES:\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    if count == 0:\n        return {\"return\": 0, \"output\": initial, \"required_bytes\": 0}\n    if count > MAX_BITS:\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    width = ENTRIES[entry]\n    required = ((count + width - 1) // width) * (width // 8)\n    if required > len(initial) or required > len(captured):\n        return {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None}\n    word = int.from_bytes(captured[:required], \"little\")\n    full_mask = (1 << (required * 8)) - 1\n    prefix = (full_mask ^ word).to_bytes(required, \"little\")\n    return {\"return\": 0, \"output\": prefix + initial[required:], \"required_bytes\": required}\n",
+      "position": 1358
+    }
+  ],
+  "execution": "NOT_EXECUTED",
+  "parent": {
+    "bytes": 2342,
+    "git_blob": "dab0f9c9d5e1fd358a0758f847f4a39d2411e36d",
+    "sha256": "4862c3a9babdd580bad7a7dfa60a606f562c2059e6657d76169c49a3f76b5b5a"
+  },
+  "schema": "heptakernel.complete-positioned-source-transform.v1",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

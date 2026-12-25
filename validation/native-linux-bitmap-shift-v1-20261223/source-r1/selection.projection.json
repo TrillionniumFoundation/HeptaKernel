@@ -1,0 +1,4350 @@
+{
+  "abi_expected": {
+    "admission_order": [
+      "Check destination capture<=4096 bytes, then readonly source capture<=4096.",
+      "Normalize raw_nbits and raw_shift to unsigned-int low32.",
+      "If normalized nbits==0, return success without loads/stores; shift does not affect this no-access extension.",
+      "Reject nonzero nbits>32768 before subtract-one rounding.",
+      "Compute lim=ceil(nbits/W), required=lim*(W/8); check complete destination extent, then complete source extent.",
+      "Require off=floor(shift/W)<=lim before the first load/store. off>lim returns encoded EINVAL with both entire roots unchanged.",
+      "Left: shift the complete padded source integer, keeping all high tail-word bits still inside the full destination extent. Right: discard original source bits above nbits before shifting. off==lim succeeds with zero full words.",
+      "Write exactly the full required prefix, preserve every following destination byte and both guards, and preserve the entire captured source root."
+    ],
+    "default_runtime_integrated": false,
+    "exact_cost": {
+      "C": "left N-floor(shift/8) when shift<8N; right ceil(nbits/8)-floor(shift/8) when shift<nbits; otherwise0",
+      "N": "required whole-word byte extent,1..4096 after admission (minimum4 or8)",
+      "empty": "16 instructions;4 blocks;0 loads/stores",
+      "left_all_zero": "47+4*N instructions;N+10 blocks;0 loads,N stores",
+      "left_nonzero_copy": "56+11*C+4*(N-C) instructions;N+10 blocks;C readonly loads,N stores",
+      "maximum_blocks": 4108,
+      "maximum_instructions": 49223,
+      "per_profile": [
+        {
+          "maximum_blocks": 4106,
+          "maximum_instructions": 45112,
+          "operation": "left"
+        },
+        {
+          "maximum_blocks": 4108,
+          "maximum_instructions": 49223,
+          "operation": "right"
+        }
+      ],
+      "right_all_zero": "45+4*N instructions;N+10 blocks;0 loads,N stores",
+      "right_nonzero_copy": "71+12*C+4*(N-C) instructions;N+12 blocks;C readonly loads,N stores"
+    },
+    "expected_metadata_bytes": 1312,
+    "export_count": 4,
+    "exports": [
+      {
+        "effect_mask": 14,
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "metadata_contract": 1,
+        "name": "native_linux_bitmap_shift_left32_v1",
+        "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+        "operation": "shift_left",
+        "output_argument_index": 1,
+        "parameter_codes": [
+          6,
+          7,
+          1,
+          1
+        ],
+        "parameters": [
+          "captured:readbuf",
+          "destination:mutbuf",
+          "raw_shift:u64",
+          "raw_nbits:u64"
+        ],
+        "result": "u64",
+        "result_code": 1,
+        "scalar_register_words": 6,
+        "unsigned_int_bits": 32,
+        "unsigned_long_bits": 32
+      },
+      {
+        "effect_mask": 14,
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "metadata_contract": 1,
+        "name": "native_linux_bitmap_shift_left64_v1",
+        "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+        "operation": "shift_left",
+        "output_argument_index": 1,
+        "parameter_codes": [
+          6,
+          7,
+          1,
+          1
+        ],
+        "parameters": [
+          "captured:readbuf",
+          "destination:mutbuf",
+          "raw_shift:u64",
+          "raw_nbits:u64"
+        ],
+        "result": "u64",
+        "result_code": 1,
+        "scalar_register_words": 6,
+        "unsigned_int_bits": 32,
+        "unsigned_long_bits": 64
+      },
+      {
+        "effect_mask": 14,
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "metadata_contract": 1,
+        "name": "native_linux_bitmap_shift_right32_v1",
+        "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+        "operation": "shift_right",
+        "output_argument_index": 1,
+        "parameter_codes": [
+          6,
+          7,
+          1,
+          1
+        ],
+        "parameters": [
+          "captured:readbuf",
+          "destination:mutbuf",
+          "raw_shift:u64",
+          "raw_nbits:u64"
+        ],
+        "result": "u64",
+        "result_code": 1,
+        "scalar_register_words": 6,
+        "unsigned_int_bits": 32,
+        "unsigned_long_bits": 32
+      },
+      {
+        "effect_mask": 14,
+        "effects": [
+          "read",
+          "write",
+          "trap"
+        ],
+        "metadata_contract": 1,
+        "name": "native_linux_bitmap_shift_right64_v1",
+        "normalization": "raw_shift and raw_nbits modulo 2^32 in both profiles",
+        "operation": "shift_right",
+        "output_argument_index": 1,
+        "parameter_codes": [
+          6,
+          7,
+          1,
+          1
+        ],
+        "parameters": [
+          "captured:readbuf",
+          "destination:mutbuf",
+          "raw_shift:u64",
+          "raw_nbits:u64"
+        ],
+        "result": "u64",
+        "result_code": 1,
+        "scalar_register_words": 6,
+        "unsigned_int_bits": 32,
+        "unsigned_long_bits": 64
+      }
+    ],
+    "failure_preserves_entire_output_root": true,
+    "full_linux_acceptance": "HOLD",
+    "import_count": 0,
+    "imports": [],
+    "input_domain": "Separate stable readonly source and mutable destination resident byte views, each at most4096bytes; exact full raw-u64 shift and nbits carriers. Nonzero count<=32768; complete-word extents and off<=lim safety bound.",
+    "linux_reference": {
+      "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+      "lock": "compatibility/native-linux-bitmap-shift-v1-linux-source-lock.json"
+    },
+    "linux_source_lock": "compatibility/native-linux-bitmap-shift-v1-linux-source-lock.json",
+    "metadata_contract": 1,
+    "output": {
+      "dynamic_bytes": true,
+      "failure_errno": {
+        "invalid": -22
+      },
+      "failure_return_u64": {
+        "invalid": "18446744073709551594"
+      },
+      "in_place": false,
+      "outside_extent": "Every destination byte beyond ceil(low32(nbits)/W)*(W/8), including both external guards, is unchanged.",
+      "success_status": 0
+    },
+    "preconditions": [
+      "The destination is exclusively borrowed for the synchronous call.",
+      "Source and destination have disjoint roots; readonly source bytes remain unchanged.",
+      "No concurrent mutation, device memory, faulting pointers, kernel state, allocation or synchronization is modeled."
+    ],
+    "profile": "hepta.hia.program.disjoint.v1",
+    "qualification": {
+      "new_guest_boots": 0,
+      "new_hia_compilations": 0,
+      "new_library_loads": 0,
+      "new_native_calls": 0,
+      "stage": "unexecuted_source_candidate"
+    },
+    "schema": "heptakernel.native-linux-bitmap-shift-v1-abi.v1",
+    "source": "src/linux_bitmap_shift_v1.hepta",
+    "source_counts": {
+      "blocks": 62,
+      "functions": 4,
+      "instructions": 352
+    },
+    "source_identity": {
+      "bytes": 23641,
+      "git_blob": "238ceb0ab9612b339af359194596fa02ebc8c042",
+      "sha256": "c3cdecdc9137f782cfe2b4c615688dc500e84bf3dd58dbd376b96258f2d28667"
+    },
+    "source_interpreter_bounds": {
+      "active_frames": 1,
+      "block_fuel": 8192,
+      "blocks_per_function": 32,
+      "instruction_fuel": 65536,
+      "instructions_per_block": 16,
+      "max_source_bytes": 65536,
+      "max_source_lines": 1024
+    },
+    "support_notes": [
+      "Generic __bitmap_shift_left/right return C void; success0 and encodedEINVAL are the captured wrapper status.",
+      "32/64 are explicit unsigned-long numeric profiles, not proof that a32-bit nativeABI has run.",
+      "The public inline left small_const_nbits specialization masks its output; generic left does not. The exports intentionally model the generic dynamic-nbits path within the declared safe domain.",
+      "The extra off<=lim bound and cap-first zero-count no-access rule prevent out-of-extent C behaviors rather than assigning them new Linux semantics.",
+      "Byte-carry HIA uses one readonly load per retained source byte; independent reference uses one arbitrary-width integer operation, and source properties use per-bit selection.",
+      "All checked shift counts in the accepted HIA are0..8, with rounding constants2/3/5/6; source fuel65536 and block fuel8192 remain unchanged.",
+      "This leaf does not complete bitmap/cpumask integration, allocation, synchronization, guest boot, default runtime adoption or any privileged path."
+    ]
+  },
+  "author_pins": [
+    {
+      "bytes": 31839,
+      "git_blob": "7df1573a409c3c4959d119c337672965e27d5102",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/bitmap.h",
+      "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f"
+    },
+    {
+      "bytes": 139,
+      "git_blob": "55debf105a5d610c592e5c53a4153018ea1ae2c6",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/align.h",
+      "sha256": "4da2b94e368dab1745dc81e83bd29f580c6620e4f3fa19c871a77b10c31bee36"
+    },
+    {
+      "bytes": 551,
+      "git_blob": "02dd8626b5c5aa59d2ee0b15799b6e9adb343f65",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/vdso/align.h",
+      "sha256": "8e7ce9486c193d4a46395d4f14d56c01a0f9e06e95fd4d5bdd9b35a236d98ff8"
+    },
+    {
+      "bytes": 196,
+      "git_blob": "94b385ad438d3c0e1f120c89a9147cdbac1166b3",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/vdso/const.h",
+      "sha256": "063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490"
+    },
+    {
+      "bytes": 2185,
+      "git_blob": "565f309b9df8b158b8c5f91ccec25b55e957480d",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/linux/const.h",
+      "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855"
+    },
+    {
+      "bytes": 100,
+      "git_blob": "81b8aae5a8559c9fabf0665c48d8e8659db4f239",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/const.h",
+      "sha256": "17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf"
+    },
+    {
+      "bytes": 1466,
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/asm-generic/bitsperlong.h",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    {
+      "bytes": 321,
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    {
+      "bytes": 1107,
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/bitsperlong.h",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    {
+      "bytes": 2901,
+      "git_blob": "b7509f15718e620d5508040e84c456c9ce96618f",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/bits.h",
+      "sha256": "6a9733a90bf9287535cbe4b5da6362d7107c1fc505bf2b24186ac3c7f514a77c"
+    },
+    {
+      "bytes": 10494,
+      "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/bitops.h",
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209"
+    },
+    {
+      "bytes": 19201,
+      "git_blob": "5702daca4326b7ebbfcecf6a84f710fe75ef8542",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/string.h",
+      "sha256": "4dbc380b35f81d4e3992abae48fbb23b4f392fd28f633d0d96114be166d5dfd5"
+    },
+    {
+      "bytes": 18566,
+      "git_blob": "a3778d5aab4afd2a1f1449ef8984ee6e33d8d56c",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/lib/string.c",
+      "sha256": "708fd782a7c09e0b04b2eafa87007004ffb81283e0ac37941f59738a9288f497"
+    },
+    {
+      "bytes": 7039,
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/types.h",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    {
+      "bytes": 863,
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/asm-generic/int-ll64.h",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    {
+      "bytes": 879,
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/int-ll64.h",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    {
+      "bytes": 248,
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/types.h",
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35"
+    },
+    {
+      "bytes": 2035,
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/linux/types.h",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    },
+    {
+      "bytes": 1481,
+      "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/errno.h",
+      "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6"
+    },
+    {
+      "bytes": 23,
+      "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/linux/errno.h",
+      "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261"
+    },
+    {
+      "bytes": 1612,
+      "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/errno-base.h",
+      "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c"
+    },
+    {
+      "bytes": 5826,
+      "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/errno.h",
+      "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be"
+    },
+    {
+      "bytes": 27989,
+      "git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "mode": 420,
+      "path": "tests/linux_reference/bitmap_shift_locked/lib/bitmap.c",
+      "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56"
+    },
+    {
+      "bytes": 4436,
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+    },
+    {
+      "bytes": 6459,
+      "git_blob": "165b45207e1133f0e9a921e598d137f8d95807a9",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/hia-parent.hepta.txt",
+      "sha256": "da2abbab32e2f77f6929fd6dc46e06098d69ff7bb35d6e95c1d3e9e3e402d977"
+    },
+    {
+      "bytes": 2342,
+      "git_blob": "dab0f9c9d5e1fd358a0758f847f4a39d2411e36d",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/reference-parent.py.txt",
+      "sha256": "4862c3a9babdd580bad7a7dfa60a606f562c2059e6657d76169c49a3f76b5b5a"
+    },
+    {
+      "bytes": 2568,
+      "git_blob": "e619a91473c4c795b2c5a82aa747c14c7d30c3b0",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/cases-parent.py.txt",
+      "sha256": "cb25bb5b3ffb49acee5f537df0c5cdb635091489f6c2511e13fc9ce334eebdc3"
+    },
+    {
+      "bytes": 17625,
+      "git_blob": "1a44940382bd40cd8d47ff4d034f60aa69d4a750",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/typed-parent.py.txt",
+      "sha256": "febbf7d7be3695804c080e0eb7630f6b241c6f31e540f668db866c3b83dbe412"
+    },
+    {
+      "bytes": 43398,
+      "git_blob": "6e7b5588f4b65dd0c07805c516890641e10cf561",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/author-parent.py.txt",
+      "sha256": "404bb49e1c86d9ea6e2745cd8cc834f9349d3f1492f638cc3c541b750c7553b3"
+    },
+    {
+      "bytes": 95160,
+      "git_blob": "9813531d25a6664e1c4def8e4dce065edbd1630c",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/controls-parent.py.txt",
+      "sha256": "0ebf20778deda7397a9ceeae43dc9d2ebfbebaafa5e389811b7d8ce2f2dced3e"
+    },
+    {
+      "bytes": 5129,
+      "git_blob": "11c6714bb836cd48d15a6417fb20b8841b1cbb74",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/abi-parent.json.txt",
+      "sha256": "5fb9df850038591a27c47f7f4d864a4a86c443aaf7f4037484b143a231ed9ec6"
+    },
+    {
+      "bytes": 14176,
+      "git_blob": "374c61d3e23e2184109b69eb5ab464bc855ce8e9",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/lock-parent.json.txt",
+      "sha256": "b9714ed9fa784052d4bb72d955208affd45d2ecec042dd4d39a9e361e3df1c33"
+    },
+    {
+      "bytes": 7486,
+      "git_blob": "ffbd69a05866687c672b986a754924dcba87f7ec",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/doc-parent.md.txt",
+      "sha256": "5816934147e48f862c7bdbcc2092f24a0c18d62caf76896944922acafb0dde8b"
+    },
+    {
+      "bytes": 21035,
+      "git_blob": "61978d6fae5e82eac8dbd1da27f7bd87fe97e017",
+      "mode": 420,
+      "path": "tests/fixtures/linux_bitmap_shift_v1/literal-goldens.py.txt",
+      "sha256": "68e9abcce8c713df1aaa57f98c1df0ef55cdc52cc3f688d5f09c1121aaeebc30"
+    }
+  ],
+  "base": "private-value:sha256:cd809274cf22c060fb6fd514bf2d80d6859796035438549bdf2e5bb6f7f0ddda",
+  "bundle_transport": {
+    "external_original_bytes": true,
+    "normalization": "none; join exact UTF-8 byte slices in fixed order",
+    "part_bytes": [
+      900000,
+      221748
+    ],
+    "payload_limit_bytes": 1048576,
+    "schema": "heptakernel.bitmap-shift-complete-source-bundle.v1",
+    "total_bytes": 1121748
+  },
+  "execution_policy": {
+    "cpu_quota_request": "omitted",
+    "preparation": "Pure I/O, AST and fixed literal arithmetic only; zero project imports/calls.",
+    "resources": {
+      "memory_max_bytes": 1073741824,
+      "nice": 10,
+      "preparation_timeout_seconds": 300,
+      "source_timeout_seconds": 1200
+    },
+    "source": "Exactly one call to the unchanged original Controls main; six original lists and COUNTERS retained.",
+    "stdin_limit_bytes": 1048576,
+    "vm_limits": {
+      "blocks": 8192,
+      "instructions": 65536
+    }
+  },
+  "expected_counts": {
+    "ast_modules": 5,
+    "author_pins": 34,
+    "core_paths": 18,
+    "hia_blocks": 62,
+    "hia_functions": 4,
+    "hia_instructions": 352,
+    "lineage_edits": 26,
+    "lineage_files": 9,
+    "linux_definitions": 16,
+    "linux_files": 23,
+    "literal_facts": 128,
+    "literal_offsets": 8,
+    "numeric_mutants": 96,
+    "parser_refusals": 48,
+    "source_file_bytes": 1027832,
+    "source_files": 52,
+    "test_methods": 20,
+    "whole_preserved_core_helpers": 22
+  },
+  "expected_project_modules": [
+    "author_linux_bitmap_shift_v1",
+    "linux_bitmap_shift_v1_cases",
+    "linux_bitmap_shift_v1_reference",
+    "linux_bitmap_shift_v1_text",
+    "test_linux_bitmap_shift_v1"
+  ],
+  "export_order": [
+    "native_linux_bitmap_shift_left32_v1",
+    "native_linux_bitmap_shift_left64_v1",
+    "native_linux_bitmap_shift_right32_v1",
+    "native_linux_bitmap_shift_right64_v1"
+  ],
+  "files": [
+    {
+      "bytes": 4436,
+      "git_blob": "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "compatibility/hia-link-disjoint-toolchain-lock.json",
+      "sha256": "c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04"
+    },
+    {
+      "bytes": 8091,
+      "git_blob": "baba7e1c51309e1b14b63f59e0eeb335b3dfc3b5",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "compatibility/native-linux-bitmap-shift-v1-abi.json",
+      "sha256": "ad11b67d05861c547983437abba8428686a9e35132b38f02edfaf42f17e3dc69"
+    },
+    {
+      "bytes": 18639,
+      "git_blob": "09c5e7946af0437914ba8c1e317d276510c12650",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "compatibility/native-linux-bitmap-shift-v1-linux-source-lock.json",
+      "sha256": "0a6754851760d8a28829520d766fe9c5ea4116d2b9933fa4ca97cde785643f35"
+    },
+    {
+      "bytes": 9151,
+      "git_blob": "b40b69c5657cf9fe616110268cd5ad313386327f",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "docs/native-linux-bitmap-shift-v1.md",
+      "sha256": "2aabce747cde89ce19eebc45b44481877dc9378269ef53292add240c1b69c5f2"
+    },
+    {
+      "bytes": 23641,
+      "git_blob": "238ceb0ab9612b339af359194596fa02ebc8c042",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "src/linux_bitmap_shift_v1.hepta",
+      "sha256": "c3cdecdc9137f782cfe2b4c615688dc500e84bf3dd58dbd376b96258f2d28667"
+    },
+    {
+      "bytes": 5129,
+      "git_blob": "11c6714bb836cd48d15a6417fb20b8841b1cbb74",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/abi-parent.json.txt",
+      "sha256": "5fb9df850038591a27c47f7f4d864a4a86c443aaf7f4037484b143a231ed9ec6"
+    },
+    {
+      "bytes": 14970,
+      "git_blob": "a20a428ec2011cd22fbced7e8127e6aa94f15051",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/abi-whole-inverse.json",
+      "sha256": "29298c9f73dd8ab07314904dd71ac889d27d2c357f1c7506b81dbd6bbc3a52b8"
+    },
+    {
+      "bytes": 43398,
+      "git_blob": "6e7b5588f4b65dd0c07805c516890641e10cf561",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/author-parent.py.txt",
+      "sha256": "404bb49e1c86d9ea6e2745cd8cc834f9349d3f1492f638cc3c541b750c7553b3"
+    },
+    {
+      "bytes": 116685,
+      "git_blob": "419defc41250477aa435b11ea9061575768ec419",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/author-whole-inverse.json",
+      "sha256": "b3237413c8d6622a9bd74b13b070a17c0c8fc24cb40e6487d52fa57b95549b28"
+    },
+    {
+      "bytes": 2568,
+      "git_blob": "e619a91473c4c795b2c5a82aa747c14c7d30c3b0",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/cases-parent.py.txt",
+      "sha256": "cb25bb5b3ffb49acee5f537df0c5cdb635091489f6c2511e13fc9ce334eebdc3"
+    },
+    {
+      "bytes": 7091,
+      "git_blob": "08c330eff28701bab02ae124ca78eb16d71be9ae",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/cases-whole-inverse.json",
+      "sha256": "02a49dc1ff040b5ec57087280fd2f8ccf343ac338423cda6cf7ae474f88908f8"
+    },
+    {
+      "bytes": 95160,
+      "git_blob": "9813531d25a6664e1c4def8e4dce065edbd1630c",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/controls-parent.py.txt",
+      "sha256": "0ebf20778deda7397a9ceeae43dc9d2ebfbebaafa5e389811b7d8ce2f2dced3e"
+    },
+    {
+      "bytes": 187582,
+      "git_blob": "8a616688fdff8d864cbb14f51f1788c53fb11e2f",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/controls-whole-inverse.json",
+      "sha256": "961993471988c69ba151b3e43da6c06229691d7e759185e0bdd8038954bc0d72"
+    },
+    {
+      "bytes": 7486,
+      "git_blob": "ffbd69a05866687c672b986a754924dcba87f7ec",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/doc-parent.md.txt",
+      "sha256": "5816934147e48f862c7bdbcc2092f24a0c18d62caf76896944922acafb0dde8b"
+    },
+    {
+      "bytes": 17656,
+      "git_blob": "47387e3b8243a55e7c28b8b2a4a5bb51cfd69319",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/doc-whole-inverse.json",
+      "sha256": "a9b826198aa53b781e90baaee93600918ad00e8cd21ab55c12ab4589bdab3205"
+    },
+    {
+      "bytes": 6459,
+      "git_blob": "165b45207e1133f0e9a921e598d137f8d95807a9",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/hia-parent.hepta.txt",
+      "sha256": "da2abbab32e2f77f6929fd6dc46e06098d69ff7bb35d6e95c1d3e9e3e402d977"
+    },
+    {
+      "bytes": 43401,
+      "git_blob": "b8b57bb25a164233e39e834f11ac5dc456df7130",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/hia-whole-inverse.json",
+      "sha256": "132fdc98b60ea314ac1bca4664cf5beec419ae227ef572abc884c9a13573ba46"
+    },
+    {
+      "bytes": 21035,
+      "git_blob": "61978d6fae5e82eac8dbd1da27f7bd87fe97e017",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/literal-goldens.py.txt",
+      "sha256": "68e9abcce8c713df1aaa57f98c1df0ef55cdc52cc3f688d5f09c1121aaeebc30"
+    },
+    {
+      "bytes": 14176,
+      "git_blob": "374c61d3e23e2184109b69eb5ab464bc855ce8e9",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/lock-parent.json.txt",
+      "sha256": "b9714ed9fa784052d4bb72d955208affd45d2ecec042dd4d39a9e361e3df1c33"
+    },
+    {
+      "bytes": 36122,
+      "git_blob": "2f6ce6abd2e1833979c33af36107ecd40fa4e9b3",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/lock-whole-inverse.json",
+      "sha256": "f47539c37a90fd557ccabc2df0d2c9028312d9f4e2af4ca408bf5a9ecea8d5df"
+    },
+    {
+      "bytes": 2342,
+      "git_blob": "dab0f9c9d5e1fd358a0758f847f4a39d2411e36d",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/reference-parent.py.txt",
+      "sha256": "4862c3a9babdd580bad7a7dfa60a606f562c2059e6657d76169c49a3f76b5b5a"
+    },
+    {
+      "bytes": 5322,
+      "git_blob": "1d76085e91632e39b76394cf69d9fe4ec0a162dd",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/reference-whole-inverse.json",
+      "sha256": "6e0c2c330714ab29b078d296f5d0c4be4f88d53fcef5d9a5da8da02e60d60c0d"
+    },
+    {
+      "bytes": 17625,
+      "git_blob": "1a44940382bd40cd8d47ff4d034f60aa69d4a750",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/typed-parent.py.txt",
+      "sha256": "febbf7d7be3695804c080e0eb7630f6b241c6f31e540f668db866c3b83dbe412"
+    },
+    {
+      "bytes": 1751,
+      "git_blob": "44c7bf595de2d11ef6d7f69d7faf9d82e8c81d28",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/fixtures/linux_bitmap_shift_v1/typed-whole-inverse.json",
+      "sha256": "b131ac566592199e4b9ae3052995382dda3dc4aee09778ec04839a1a1a470d42"
+    },
+    {
+      "bytes": 3678,
+      "git_blob": "7b81be057f900ac177cd0e20e4ded002cc671048",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_bitmap_shift_v1_cases.py",
+      "sha256": "c8be6d39420c39a9fdeb1654394d889a4864b1b1ebe90157a7ec007fa377bb9c"
+    },
+    {
+      "bytes": 2961,
+      "git_blob": "a1858e481568d7bc28bb1617e6a05c67d936818a",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_bitmap_shift_v1_reference.py",
+      "sha256": "a2ae307f2613fb27db549e0fdfa394bf22ce8f5299cb75ec4138b32e222a2652"
+    },
+    {
+      "bytes": 17714,
+      "git_blob": "7f2659104ef4df037ffacb04665ce994e5523e26",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_bitmap_shift_v1_text.py",
+      "sha256": "379e0879018b9508903ed308d713755d4d3c806635de2b03f9daca3d1f3122cb"
+    },
+    {
+      "bytes": 321,
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43"
+    },
+    {
+      "bytes": 1466,
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/asm-generic/bitsperlong.h",
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b"
+    },
+    {
+      "bytes": 863,
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/asm-generic/int-ll64.h",
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a"
+    },
+    {
+      "bytes": 139,
+      "git_blob": "55debf105a5d610c592e5c53a4153018ea1ae2c6",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/align.h",
+      "sha256": "4da2b94e368dab1745dc81e83bd29f580c6620e4f3fa19c871a77b10c31bee36"
+    },
+    {
+      "bytes": 31839,
+      "git_blob": "7df1573a409c3c4959d119c337672965e27d5102",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/bitmap.h",
+      "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f"
+    },
+    {
+      "bytes": 10494,
+      "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/bitops.h",
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209"
+    },
+    {
+      "bytes": 2901,
+      "git_blob": "b7509f15718e620d5508040e84c456c9ce96618f",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/bits.h",
+      "sha256": "6a9733a90bf9287535cbe4b5da6362d7107c1fc505bf2b24186ac3c7f514a77c"
+    },
+    {
+      "bytes": 100,
+      "git_blob": "81b8aae5a8559c9fabf0665c48d8e8659db4f239",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/const.h",
+      "sha256": "17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf"
+    },
+    {
+      "bytes": 1481,
+      "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/errno.h",
+      "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6"
+    },
+    {
+      "bytes": 19201,
+      "git_blob": "5702daca4326b7ebbfcecf6a84f710fe75ef8542",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/string.h",
+      "sha256": "4dbc380b35f81d4e3992abae48fbb23b4f392fd28f633d0d96114be166d5dfd5"
+    },
+    {
+      "bytes": 7039,
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/linux/types.h",
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6"
+    },
+    {
+      "bytes": 1107,
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/bitsperlong.h",
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6"
+    },
+    {
+      "bytes": 1612,
+      "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/errno-base.h",
+      "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c"
+    },
+    {
+      "bytes": 5826,
+      "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/errno.h",
+      "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be"
+    },
+    {
+      "bytes": 879,
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/int-ll64.h",
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc"
+    },
+    {
+      "bytes": 248,
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/asm-generic/types.h",
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35"
+    },
+    {
+      "bytes": 2185,
+      "git_blob": "565f309b9df8b158b8c5f91ccec25b55e957480d",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/linux/const.h",
+      "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855"
+    },
+    {
+      "bytes": 23,
+      "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/linux/errno.h",
+      "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261"
+    },
+    {
+      "bytes": 2035,
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/uapi/linux/types.h",
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd"
+    },
+    {
+      "bytes": 551,
+      "git_blob": "02dd8626b5c5aa59d2ee0b15799b6e9adb343f65",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/vdso/align.h",
+      "sha256": "8e7ce9486c193d4a46395d4f14d56c01a0f9e06e95fd4d5bdd9b35a236d98ff8"
+    },
+    {
+      "bytes": 196,
+      "git_blob": "94b385ad438d3c0e1f120c89a9147cdbac1166b3",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/include/vdso/const.h",
+      "sha256": "063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490"
+    },
+    {
+      "bytes": 27989,
+      "git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/lib/bitmap.c",
+      "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56"
+    },
+    {
+      "bytes": 18566,
+      "git_blob": "a3778d5aab4afd2a1f1449ef8984ee6e33d8d56c",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/linux_reference/bitmap_shift_locked/lib/string.c",
+      "sha256": "708fd782a7c09e0b04b2eafa87007004ffb81283e0ac37941f59738a9288f497"
+    },
+    {
+      "bytes": 87641,
+      "git_blob": "52c3c4679448689a21eb83a089ac2a9a27d869a7",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tests/test_linux_bitmap_shift_v1.py",
+      "sha256": "d7ceacf5148fad89fd90eba639215673f1fe3e12290b614e28a88f5bd204989e"
+    },
+    {
+      "bytes": 68861,
+      "git_blob": "63569f481b624059885ea147331aff907a75702c",
+      "mode": 420,
+      "origin": "immutable_git_bundle",
+      "path": "tools/author_linux_bitmap_shift_v1.py",
+      "sha256": "e86189feca0fe561b4f933314c1c78dc17bf16e48e5aa5174bae54df72178a5f"
+    }
+  ],
+  "future_source_key": "withheld-operational-node:sha256:ce00dc2fa0fa97f3ed72824230b61b75b1d03c00a365e75fd5b3072f79924bf3",
+  "hia_shape_census": [
+    {
+      "block_costs": [
+        {
+          "instructions": 4,
+          "name": "start"
+        },
+        {
+          "instructions": 4,
+          "name": "capture_source"
+        },
+        {
+          "instructions": 6,
+          "name": "normalize"
+        },
+        {
+          "instructions": 3,
+          "name": "bound"
+        },
+        {
+          "instructions": 11,
+          "name": "extent"
+        },
+        {
+          "instructions": 4,
+          "name": "source_extent"
+        },
+        {
+          "instructions": 4,
+          "name": "shift_bound"
+        },
+        {
+          "instructions": 4,
+          "name": "configure"
+        },
+        {
+          "instructions": 14,
+          "name": "left_setup"
+        },
+        {
+          "instructions": 4,
+          "name": "left_prefix"
+        },
+        {
+          "instructions": 11,
+          "name": "left_copy"
+        },
+        {
+          "instructions": 5,
+          "name": "zero_setup"
+        },
+        {
+          "instructions": 4,
+          "name": "zero_fill"
+        },
+        {
+          "instructions": 2,
+          "name": "success"
+        },
+        {
+          "instructions": 2,
+          "name": "invalid"
+        }
+      ],
+      "blocks": 15,
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "instructions": 82,
+      "ssa_parameters": 68,
+      "ssa_results": 64,
+      "unique_ssa": 132
+    },
+    {
+      "block_costs": [
+        {
+          "instructions": 4,
+          "name": "start"
+        },
+        {
+          "instructions": 4,
+          "name": "capture_source"
+        },
+        {
+          "instructions": 6,
+          "name": "normalize"
+        },
+        {
+          "instructions": 3,
+          "name": "bound"
+        },
+        {
+          "instructions": 11,
+          "name": "extent"
+        },
+        {
+          "instructions": 4,
+          "name": "source_extent"
+        },
+        {
+          "instructions": 4,
+          "name": "shift_bound"
+        },
+        {
+          "instructions": 4,
+          "name": "configure"
+        },
+        {
+          "instructions": 14,
+          "name": "left_setup"
+        },
+        {
+          "instructions": 4,
+          "name": "left_prefix"
+        },
+        {
+          "instructions": 11,
+          "name": "left_copy"
+        },
+        {
+          "instructions": 5,
+          "name": "zero_setup"
+        },
+        {
+          "instructions": 4,
+          "name": "zero_fill"
+        },
+        {
+          "instructions": 2,
+          "name": "success"
+        },
+        {
+          "instructions": 2,
+          "name": "invalid"
+        }
+      ],
+      "blocks": 15,
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "instructions": 82,
+      "ssa_parameters": 68,
+      "ssa_results": 64,
+      "unique_ssa": 132
+    },
+    {
+      "block_costs": [
+        {
+          "instructions": 4,
+          "name": "start"
+        },
+        {
+          "instructions": 4,
+          "name": "capture_source"
+        },
+        {
+          "instructions": 6,
+          "name": "normalize"
+        },
+        {
+          "instructions": 3,
+          "name": "bound"
+        },
+        {
+          "instructions": 11,
+          "name": "extent"
+        },
+        {
+          "instructions": 4,
+          "name": "source_extent"
+        },
+        {
+          "instructions": 4,
+          "name": "shift_bound"
+        },
+        {
+          "instructions": 2,
+          "name": "configure"
+        },
+        {
+          "instructions": 13,
+          "name": "right_setup"
+        },
+        {
+          "instructions": 15,
+          "name": "right_mask"
+        },
+        {
+          "instructions": 12,
+          "name": "right_copy"
+        },
+        {
+          "instructions": 3,
+          "name": "right_tail"
+        },
+        {
+          "instructions": 5,
+          "name": "zero_setup"
+        },
+        {
+          "instructions": 4,
+          "name": "zero_fill"
+        },
+        {
+          "instructions": 2,
+          "name": "success"
+        },
+        {
+          "instructions": 2,
+          "name": "invalid"
+        }
+      ],
+      "blocks": 16,
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "instructions": 94,
+      "ssa_parameters": 75,
+      "ssa_results": 76,
+      "unique_ssa": 151
+    },
+    {
+      "block_costs": [
+        {
+          "instructions": 4,
+          "name": "start"
+        },
+        {
+          "instructions": 4,
+          "name": "capture_source"
+        },
+        {
+          "instructions": 6,
+          "name": "normalize"
+        },
+        {
+          "instructions": 3,
+          "name": "bound"
+        },
+        {
+          "instructions": 11,
+          "name": "extent"
+        },
+        {
+          "instructions": 4,
+          "name": "source_extent"
+        },
+        {
+          "instructions": 4,
+          "name": "shift_bound"
+        },
+        {
+          "instructions": 2,
+          "name": "configure"
+        },
+        {
+          "instructions": 13,
+          "name": "right_setup"
+        },
+        {
+          "instructions": 15,
+          "name": "right_mask"
+        },
+        {
+          "instructions": 12,
+          "name": "right_copy"
+        },
+        {
+          "instructions": 3,
+          "name": "right_tail"
+        },
+        {
+          "instructions": 5,
+          "name": "zero_setup"
+        },
+        {
+          "instructions": 4,
+          "name": "zero_fill"
+        },
+        {
+          "instructions": 2,
+          "name": "success"
+        },
+        {
+          "instructions": 2,
+          "name": "invalid"
+        }
+      ],
+      "blocks": 16,
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "instructions": 94,
+      "ssa_parameters": 75,
+      "ssa_results": 76,
+      "unique_ssa": 151
+    }
+  ],
+  "lineages": [
+    {
+      "candidate": {
+        "bytes": 23641,
+        "git_blob": "238ceb0ab9612b339af359194596fa02ebc8c042",
+        "mode": 420,
+        "path": "src/linux_bitmap_shift_v1.hepta",
+        "sha256": "c3cdecdc9137f782cfe2b4c615688dc500e84bf3dd58dbd376b96258f2d28667"
+      },
+      "edits": 4,
+      "parent": {
+        "bytes": 6459,
+        "git_blob": "165b45207e1133f0e9a921e598d137f8d95807a9",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/hia-parent.hepta.txt",
+        "sha256": "da2abbab32e2f77f6929fd6dc46e06098d69ff7bb35d6e95c1d3e9e3e402d977"
+      },
+      "proof": {
+        "bytes": 43401,
+        "git_blob": "b8b57bb25a164233e39e834f11ac5dc456df7130",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/hia-whole-inverse.json",
+        "sha256": "132fdc98b60ea314ac1bca4664cf5beec419ae227ef572abc884c9a13573ba46"
+      },
+      "role": "hia"
+    },
+    {
+      "candidate": {
+        "bytes": 8091,
+        "git_blob": "baba7e1c51309e1b14b63f59e0eeb335b3dfc3b5",
+        "mode": 420,
+        "path": "compatibility/native-linux-bitmap-shift-v1-abi.json",
+        "sha256": "ad11b67d05861c547983437abba8428686a9e35132b38f02edfaf42f17e3dc69"
+      },
+      "edits": 1,
+      "parent": {
+        "bytes": 5129,
+        "git_blob": "11c6714bb836cd48d15a6417fb20b8841b1cbb74",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/abi-parent.json.txt",
+        "sha256": "5fb9df850038591a27c47f7f4d864a4a86c443aaf7f4037484b143a231ed9ec6"
+      },
+      "proof": {
+        "bytes": 14970,
+        "git_blob": "a20a428ec2011cd22fbced7e8127e6aa94f15051",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/abi-whole-inverse.json",
+        "sha256": "29298c9f73dd8ab07314904dd71ac889d27d2c357f1c7506b81dbd6bbc3a52b8"
+      },
+      "role": "abi"
+    },
+    {
+      "candidate": {
+        "bytes": 18639,
+        "git_blob": "09c5e7946af0437914ba8c1e317d276510c12650",
+        "mode": 420,
+        "path": "compatibility/native-linux-bitmap-shift-v1-linux-source-lock.json",
+        "sha256": "0a6754851760d8a28829520d766fe9c5ea4116d2b9933fa4ca97cde785643f35"
+      },
+      "edits": 1,
+      "parent": {
+        "bytes": 14176,
+        "git_blob": "374c61d3e23e2184109b69eb5ab464bc855ce8e9",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/lock-parent.json.txt",
+        "sha256": "b9714ed9fa784052d4bb72d955208affd45d2ecec042dd4d39a9e361e3df1c33"
+      },
+      "proof": {
+        "bytes": 36122,
+        "git_blob": "2f6ce6abd2e1833979c33af36107ecd40fa4e9b3",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/lock-whole-inverse.json",
+        "sha256": "f47539c37a90fd557ccabc2df0d2c9028312d9f4e2af4ca408bf5a9ecea8d5df"
+      },
+      "role": "lock"
+    },
+    {
+      "candidate": {
+        "bytes": 68861,
+        "git_blob": "63569f481b624059885ea147331aff907a75702c",
+        "mode": 420,
+        "path": "tools/author_linux_bitmap_shift_v1.py",
+        "sha256": "e86189feca0fe561b4f933314c1c78dc17bf16e48e5aa5174bae54df72178a5f"
+      },
+      "edits": 2,
+      "parent": {
+        "bytes": 43398,
+        "git_blob": "6e7b5588f4b65dd0c07805c516890641e10cf561",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/author-parent.py.txt",
+        "sha256": "404bb49e1c86d9ea6e2745cd8cc834f9349d3f1492f638cc3c541b750c7553b3"
+      },
+      "proof": {
+        "bytes": 116685,
+        "git_blob": "419defc41250477aa435b11ea9061575768ec419",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/author-whole-inverse.json",
+        "sha256": "b3237413c8d6622a9bd74b13b070a17c0c8fc24cb40e6487d52fa57b95549b28"
+      },
+      "role": "author"
+    },
+    {
+      "candidate": {
+        "bytes": 2961,
+        "git_blob": "a1858e481568d7bc28bb1617e6a05c67d936818a",
+        "mode": 420,
+        "path": "tests/linux_bitmap_shift_v1_reference.py",
+        "sha256": "a2ae307f2613fb27db549e0fdfa394bf22ce8f5299cb75ec4138b32e222a2652"
+      },
+      "edits": 3,
+      "parent": {
+        "bytes": 2342,
+        "git_blob": "dab0f9c9d5e1fd358a0758f847f4a39d2411e36d",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/reference-parent.py.txt",
+        "sha256": "4862c3a9babdd580bad7a7dfa60a606f562c2059e6657d76169c49a3f76b5b5a"
+      },
+      "proof": {
+        "bytes": 5322,
+        "git_blob": "1d76085e91632e39b76394cf69d9fe4ec0a162dd",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/reference-whole-inverse.json",
+        "sha256": "6e0c2c330714ab29b078d296f5d0c4be4f88d53fcef5d9a5da8da02e60d60c0d"
+      },
+      "role": "reference"
+    },
+    {
+      "candidate": {
+        "bytes": 3678,
+        "git_blob": "7b81be057f900ac177cd0e20e4ded002cc671048",
+        "mode": 420,
+        "path": "tests/linux_bitmap_shift_v1_cases.py",
+        "sha256": "c8be6d39420c39a9fdeb1654394d889a4864b1b1ebe90157a7ec007fa377bb9c"
+      },
+      "edits": 2,
+      "parent": {
+        "bytes": 2568,
+        "git_blob": "e619a91473c4c795b2c5a82aa747c14c7d30c3b0",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/cases-parent.py.txt",
+        "sha256": "cb25bb5b3ffb49acee5f537df0c5cdb635091489f6c2511e13fc9ce334eebdc3"
+      },
+      "proof": {
+        "bytes": 7091,
+        "git_blob": "08c330eff28701bab02ae124ca78eb16d71be9ae",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/cases-whole-inverse.json",
+        "sha256": "02a49dc1ff040b5ec57087280fd2f8ccf343ac338423cda6cf7ae474f88908f8"
+      },
+      "role": "cases"
+    },
+    {
+      "candidate": {
+        "bytes": 17714,
+        "git_blob": "7f2659104ef4df037ffacb04665ce994e5523e26",
+        "mode": 420,
+        "path": "tests/linux_bitmap_shift_v1_text.py",
+        "sha256": "379e0879018b9508903ed308d713755d4d3c806635de2b03f9daca3d1f3122cb"
+      },
+      "edits": 4,
+      "parent": {
+        "bytes": 17625,
+        "git_blob": "1a44940382bd40cd8d47ff4d034f60aa69d4a750",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/typed-parent.py.txt",
+        "sha256": "febbf7d7be3695804c080e0eb7630f6b241c6f31e540f668db866c3b83dbe412"
+      },
+      "proof": {
+        "bytes": 1751,
+        "git_blob": "44c7bf595de2d11ef6d7f69d7faf9d82e8c81d28",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/typed-whole-inverse.json",
+        "sha256": "b131ac566592199e4b9ae3052995382dda3dc4aee09778ec04839a1a1a470d42"
+      },
+      "role": "vm"
+    },
+    {
+      "candidate": {
+        "bytes": 87641,
+        "git_blob": "52c3c4679448689a21eb83a089ac2a9a27d869a7",
+        "mode": 420,
+        "path": "tests/test_linux_bitmap_shift_v1.py",
+        "sha256": "d7ceacf5148fad89fd90eba639215673f1fe3e12290b614e28a88f5bd204989e"
+      },
+      "edits": 8,
+      "parent": {
+        "bytes": 95160,
+        "git_blob": "9813531d25a6664e1c4def8e4dce065edbd1630c",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/controls-parent.py.txt",
+        "sha256": "0ebf20778deda7397a9ceeae43dc9d2ebfbebaafa5e389811b7d8ce2f2dced3e"
+      },
+      "proof": {
+        "bytes": 187582,
+        "git_blob": "8a616688fdff8d864cbb14f51f1788c53fb11e2f",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/controls-whole-inverse.json",
+        "sha256": "961993471988c69ba151b3e43da6c06229691d7e759185e0bdd8038954bc0d72"
+      },
+      "role": "controls"
+    },
+    {
+      "candidate": {
+        "bytes": 9151,
+        "git_blob": "b40b69c5657cf9fe616110268cd5ad313386327f",
+        "mode": 420,
+        "path": "docs/native-linux-bitmap-shift-v1.md",
+        "sha256": "2aabce747cde89ce19eebc45b44481877dc9378269ef53292add240c1b69c5f2"
+      },
+      "edits": 1,
+      "parent": {
+        "bytes": 7486,
+        "git_blob": "ffbd69a05866687c672b986a754924dcba87f7ec",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/doc-parent.md.txt",
+        "sha256": "5816934147e48f862c7bdbcc2092f24a0c18d62caf76896944922acafb0dde8b"
+      },
+      "proof": {
+        "bytes": 17656,
+        "git_blob": "47387e3b8243a55e7c28b8b2a4a5bb51cfd69319",
+        "mode": 420,
+        "path": "tests/fixtures/linux_bitmap_shift_v1/doc-whole-inverse.json",
+        "sha256": "a9b826198aa53b781e90baaee93600918ad00e8cd21ab55c12ab4589bdab3205"
+      },
+      "role": "doc"
+    }
+  ],
+  "mutation_plan": [
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/nbits-low32",
+      "mutated_source": {
+        "bytes": 23651,
+        "git_blob": "0f962beed120c921e1cd638fd569efd3588ddbc5",
+        "mode": 420,
+        "sha256": "066c77f3f1e348bf4a92976c9b6d51e5bbbfff3751534e9c36c474fc36ad0a71"
+      },
+      "new": "no_mask:u64 = const() {\"value\":18446744073709551615}",
+      "old": "no_mask:u64 = const() {\"value\":4294967295}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "4294967297",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "8cddb703b79ee9fbfcbfb3853d1530c2419d4199ad66de715b45c6f137ae3508",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/shift-zero",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "d53e1761960776e38520ff9d5bd73a10f21abd9a",
+        "mode": 420,
+        "sha256": "d7b5a30622529020867a20a04308be2d6187293654078f2be92b931ca7685b5b"
+      },
+      "new": "no_sh:u64 = int.sub.wrap(no_shift,no_shift)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)",
+      "predicted_mutant_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "33",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5",
+      "kind": "numeric",
+      "label": "32/left/destination-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "3d1513da5f0e36044c5cbf2001513633669833fb",
+        "mode": 420,
+        "sha256": "170091cbf47690166f2b5add38d976969aff1ad6809e5e8ba8d45f859c975211"
+      },
+      "new": "st_cap:usize = const() {\"value\":0}",
+      "old": "st_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "03",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/left/source-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "5af6c19ea07b2736e5152b0d570b0395b0ed147e",
+        "mode": 420,
+        "sha256": "c8a7aa2d6627cf1f7c2e9041597d338b9f0dd8270cc04ec59ff78cdb15a71311"
+      },
+      "new": "cs_cap:usize = const() {\"value\":0}",
+      "old": "cs_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/bounded-count",
+      "mutated_source": {
+        "bytes": 23637,
+        "git_blob": "9b68a9e31ebe73643a6853bfa36b1f1f30bd86f7",
+        "mode": 420,
+        "sha256": "ae962f342ab450625fee6d700bb5aab2f1981480a027967fa1644d27bf23e24c"
+      },
+      "new": "bo_cap:u64 = const() {\"value\":0}",
+      "old": "bo_cap:u64 = const() {\"value\":32768}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "cef7f3db269e9abc02c616dbb8dfb558c31ec4d57203d75a2908c5eff892e127",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/destination-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "a5cabb5d135388ca5357d52598f8315d7231fc9f",
+        "mode": 420,
+        "sha256": "267ed66cc3e1828a738ea8e3c35d1ba5f3638a4328dcf43ce47965d4f11353bf"
+      },
+      "new": "ex_ok:bool = compare.gt(ex_len64,ex_required)",
+      "old": "ex_ok:bool = compare.ge(ex_len64,ex_required)",
+      "predicted_mutant_output_sha256": "e51245c8418dd3f3629da3001ddfed530dc7b5d85c74ecc4acf507e073938422",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "e7e7e7e7",
+      "correct_output_sha256": "3844304c42c096b54ad178897c12312507a8b75f7188fe5fcd041704b38b8fd6",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/source-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "0c4e0de8672e2c4231bdc1051448663fa0f3cd4f",
+        "mode": 420,
+        "sha256": "c999118e901a0dc2dc8b2a1821e68fa9c5097f5717aa24d49a28b5d39331e98e"
+      },
+      "new": "se_ok:bool = compare.gt(se_len64,se_required)",
+      "old": "se_ok:bool = compare.ge(se_len64,se_required)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/word-rounding",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "fd56f69ebdc82380f5322e409e95fc1a0d6e3f51",
+        "mode": 420,
+        "sha256": "3f33d17420dffdf37c218671f8544620e88fa6cf0654949191067ee7c4386e00"
+      },
+      "new": "ex_word_log:u64 = const() {\"value\":6}",
+      "old": "ex_word_log:u64 = const() {\"value\":5}",
+      "predicted_mutant_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "33",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/byte-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "e1f0c9e34d692d825f67d3ed75bb43e7541e200d",
+        "mode": 420,
+        "sha256": "760b450e3d6e85ab1182936d13f6bf9ae5adfeb6ea4585ee29fb2ff527d261b8"
+      },
+      "new": "ex_byte_log:u64 = const() {\"value\":3}",
+      "old": "ex_byte_log:u64 = const() {\"value\":2}",
+      "predicted_mutant_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/off-equal-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "ba12652a885ee3d8a7cc31670af186f1b500dbd5",
+        "mode": 420,
+        "sha256": "929052d66ab11249e78c3bac60b6a356b301ee62630e32d17cbc7865ba943c0c"
+      },
+      "new": "sb_ok:bool = compare.lt(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "32"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/off-greater-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "ea72ef8d6d7df64c34abef59edb5d63f927b1270",
+        "mode": 420,
+        "sha256": "c1d208478b3e6e6e76c2e3cc97ade3afec14d6dda1ef41652f8c17cfc7c5271f"
+      },
+      "new": "sb_ok:bool = compare.ge(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "64"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/left/success-status",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "e680cd0f252dfa5c519d1e1320d4860f1efd3ae3",
+        "mode": 420,
+        "sha256": "1abaafbdfb74e677e84406d4f39696909c9b21b78f87487611160dcf1fcb70b4"
+      },
+      "new": "success_status:u64 = const() {\"value\":1}",
+      "old": "success_status:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "1",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/left/failure-status",
+      "mutated_source": {
+        "bytes": 23622,
+        "git_blob": "3d23de953d5d11cb8cf9dc69abee93947508a29a",
+        "mode": 420,
+        "sha256": "cd088b4773117f74b3bf8d42e57918f0aca9917697730f58545c5ea34fff506b"
+      },
+      "new": "invalid_errno:u64 = const() {\"value\":0}",
+      "old": "invalid_errno:u64 = const() {\"value\":18446744073709551594}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/left/zero-count",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "5cb6be04f21a4eaa067e9dd69e0cee52bddcf495",
+        "mode": 420,
+        "sha256": "62da6dd82a4f57f1ef5c929310e9fe52ce2781c813c71c40690ce68a62dc6b8f"
+      },
+      "new": "branch no_empty invalid() bound(no_s,no_d,no_sh,no_nbits)",
+      "old": "branch no_empty success() bound(no_s,no_d,no_sh,no_nbits)",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "28c471281e5dcf03f54647615b0b7006fd3f68faaf402646aba3b3294520d479",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/bit-remainder",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "c95c202b340e2f85225a89d795d3a19edab23538",
+        "mode": 420,
+        "sha256": "e4d26f012d7cc9e8086b9eacaf1dfe79bee625da502f1777fafc873c0db2721b"
+      },
+      "new": "ls_seven:u64 = const() {\"value\":0}",
+      "old": "ls_seven:u64 = const() {\"value\":7}",
+      "predicted_mutant_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "6ceb84d57b73ca5f1a6af714f36edd7557bf26120ccb28008145ff2e21ac9e08",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/byte-offset",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "abf772004e7a452873ad9fcf8e234cfde495100e",
+        "mode": 420,
+        "sha256": "976e5dac6c41c6c1f46f8b4313cdb7bbb28782caefb49c01fe5535b245c64aed"
+      },
+      "new": "ls_three:u64 = const() {\"value\":2}",
+      "old": "ls_three:u64 = const() {\"value\":3}",
+      "predicted_mutant_output_sha256": "de36fe3d4bd2d5901fc46664a6c89a6b3aa76aefb66ced73cddcaad70501571e",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "8"
+    },
+    {
+      "captured_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "458572874c4f52a5991bb52c1fc709e5760c57bb6721107b8196ccfed38fac6e",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/carry-distance",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "aad4a60f925189e4ba074c7605429dcbc3c307b2",
+        "mode": 420,
+        "sha256": "338c18452db4829bdcd9f7381bc45c196b4d418234e332d98c79a161e3544700"
+      },
+      "new": "ls_eight:u64 = const() {\"value\":7}",
+      "old": "ls_eight:u64 = const() {\"value\":8}",
+      "predicted_mutant_output_sha256": "3273d2fa34ddc053820a72c36f9b919a094447c97537fc25ea5f746e7377028a",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/initial-carry",
+      "mutated_source": {
+        "bytes": 23643,
+        "git_blob": "529f05efc1e0c32644179c009992a88101533541",
+        "mode": 420,
+        "sha256": "a82168939b0f9ef05d46d8acc7c67b9ce3f452dd38ead2e399bce0f73c95050a"
+      },
+      "new": "ls_prev:u64 = const() {\"value\":255}",
+      "old": "ls_prev:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0300000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "6c77065963e8fedc3571a71b6438494b5fdb9d634efc7a3d862701f0a45b5536",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/lower-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "2d9f9481ce79e37f36ede719eb39bd605d0f267a",
+        "mode": 420,
+        "sha256": "d56d7c95be5c27dc1bccbeb23349433eb0e4b6ee40a008579a8f4e4bf3727ba5"
+      },
+      "new": "lc_lower:u64 = int.shr.checked(lc_wide,lc_rem)",
+      "old": "lc_lower:u64 = int.shl.checked(lc_wide,lc_rem)",
+      "predicted_mutant_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "458572874c4f52a5991bb52c1fc709e5760c57bb6721107b8196ccfed38fac6e",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/carry-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "2c8a07c71519bfd9a7a80d03965f3154dc972a75",
+        "mode": 420,
+        "sha256": "8a45e58dcd5e3b4bb1dc908d6922228607dc62aebd53f732e5ee3eec0f058bd3"
+      },
+      "new": "lc_carry:u64 = int.shl.checked(lc_prev,lc_back)",
+      "old": "lc_carry:u64 = int.shr.checked(lc_prev,lc_back)",
+      "predicted_mutant_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "28c471281e5dcf03f54647615b0b7006fd3f68faaf402646aba3b3294520d479",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/carry-combine",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "e6cd936c7895c8ed4a298bf124c6bd91c2a70da7",
+        "mode": 420,
+        "sha256": "59e85c80f75ad1d2bb55016c6ae70de4ad3fcf0046d6e3faed5b2b366520a6c4"
+      },
+      "new": "lc_combined:u64 = bit.and(lc_lower,lc_carry)",
+      "old": "lc_combined:u64 = bit.or(lc_lower,lc_carry)",
+      "predicted_mutant_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "458572874c4f52a5991bb52c1fc709e5760c57bb6721107b8196ccfed38fac6e",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/carry-propagation",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "75aea2b8ee1789458168dfd9bf1770fc7d6f35a8",
+        "mode": 420,
+        "sha256": "8061376b7484dd3eb143d2fd8172b3b61bdb7c53ac5ee57faf435af945586776"
+      },
+      "new": "branch lc_more left_copy(lc_s,lc_d,lc_snext,lc_dnext,lc_limit,lc_one,lc_rem,lc_back,lc_prev) success()",
+      "old": "branch lc_more left_copy(lc_s,lc_d,lc_snext,lc_dnext,lc_limit,lc_one,lc_rem,lc_back,lc_wide) success()",
+      "predicted_mutant_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "6ceb84d57b73ca5f1a6af714f36edd7557bf26120ccb28008145ff2e21ac9e08",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/zero-prefix",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "16b2ee2c46ec475a76d8bfe50dafe5ca07cee021",
+        "mode": 420,
+        "sha256": "d5c277f87ba4870ea0e8ca98435d046d30117294ac67d7d6f18763cf96693641"
+      },
+      "new": "ls_bytezero:u8 = const() {\"value\":1}",
+      "old": "ls_bytezero:u8 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "f99d4df7caedd8932c4e085bcef643f7fb93fe26cd43b14d3c35bc81475bf4a7",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "8"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/left/last-store-loop",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "b4dad073d55b0172e76753fef8b949a839586b80",
+        "mode": 420,
+        "sha256": "2d5b6b83a52bed3341740450b2f586e0575d2189dd8d86413fe19be4e1343b19"
+      },
+      "new": "lc_more:bool = compare.gt(lc_dnext,lc_limit)",
+      "old": "lc_more:bool = compare.lt(lc_dnext,lc_limit)",
+      "predicted_mutant_output_sha256": "0ce47407d4b9e012f432e7b30b454b8c34680fe162c4489b8820f4977524eaf6",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/nbits-low32",
+      "mutated_source": {
+        "bytes": 23651,
+        "git_blob": "34244b3383f3b440974c68c17553d5cdf66a32eb",
+        "mode": 420,
+        "sha256": "0f3262845f3df6db6f1dfc1234696ff3721aaf656f8212d04dbc02122fece5eb"
+      },
+      "new": "no_mask:u64 = const() {\"value\":18446744073709551615}",
+      "old": "no_mask:u64 = const() {\"value\":4294967295}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "4294967297",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "46ed95302bab8b9e14c8c7c69630263d9b39d0f352afd031d912228dc9046ae1",
+      "correct_required_bytes": 16,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/shift-zero",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "e2b44fbd3e591ab7e6c4b4498f519817ee0871b5",
+        "mode": 420,
+        "sha256": "06e492f5357a0afd22bb9d1547f758c89ceaeacce14bb2e1631554df1f49ec21"
+      },
+      "new": "no_sh:u64 = int.sub.wrap(no_shift,no_shift)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)",
+      "predicted_mutant_output_sha256": "b861bf8e8a92d6132d232c44f5c6b60186c4dc230a6f1602e164909c98862e15",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "65",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5",
+      "kind": "numeric",
+      "label": "64/left/destination-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "aad0443e112861a9860840c847d17f981ef5fc65",
+        "mode": 420,
+        "sha256": "313c4a755ee5108d7a1661b335c054cd3987826914f2675b87dc3d897f8dba9f"
+      },
+      "new": "st_cap:usize = const() {\"value\":0}",
+      "old": "st_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "03",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/left/source-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "a49a7b8f0fa0c5038bbf8886b1494568f4920d15",
+        "mode": 420,
+        "sha256": "cd34dd3b66882b45a8c620e21fc06ecf1e0f70a45f0d45831101ea44a6e72f05"
+      },
+      "new": "cs_cap:usize = const() {\"value\":0}",
+      "old": "cs_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/bounded-count",
+      "mutated_source": {
+        "bytes": 23637,
+        "git_blob": "a742f498304e0fc79a7fb8ecb32a8f297210bfdc",
+        "mode": 420,
+        "sha256": "4584afaded2d7a622d55fb183be6dee5297c7ed061fd3e40fe71e446a269c238"
+      },
+      "new": "bo_cap:u64 = const() {\"value\":0}",
+      "old": "bo_cap:u64 = const() {\"value\":32768}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "9b88e9c038bc0563bbac0ca6059c37d5cf3c63476172183cb587810671aa0a5a",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/destination-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "06b07bbcf26c25042ad43e60525f3bbfc4505bf2",
+        "mode": 420,
+        "sha256": "1b59d3111d705f30cce76071b4075e0433692ca8af4bbde7d6671282241e8d64"
+      },
+      "new": "ex_ok:bool = compare.gt(ex_len64,ex_required)",
+      "old": "ex_ok:bool = compare.ge(ex_len64,ex_required)",
+      "predicted_mutant_output_sha256": "ed0b4dd158a46dc424a660c0e9aaa52558406cb7c106391897bb07fd8dc3ba99",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "e7e7e7e7e7e7e7e7",
+      "correct_output_sha256": "d82dbb3092665a8661ea2b331d5b86f947fc7649b33c8a83f9f4f139060878e7",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/source-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "dc847b54c8379aa8ded2247be467ef22c876954d",
+        "mode": 420,
+        "sha256": "b02cdfbbc0eb58dc4f8a879bcd3e06e382f29bbc889602979f61001616b93a6b"
+      },
+      "new": "se_ok:bool = compare.gt(se_len64,se_required)",
+      "old": "se_ok:bool = compare.ge(se_len64,se_required)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "b861bf8e8a92d6132d232c44f5c6b60186c4dc230a6f1602e164909c98862e15",
+      "correct_required_bytes": 16,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/word-rounding",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "a6b52c42f8599e969ec395debd439e2c918df0b9",
+        "mode": 420,
+        "sha256": "bc2bb53463b6c3171cdf10b91a2a97f26efc8b33e65b938c74f6df00a3e5cfe6"
+      },
+      "new": "ex_word_log:u64 = const() {\"value\":5}",
+      "old": "ex_word_log:u64 = const() {\"value\":6}",
+      "predicted_mutant_output_sha256": "1dec60c0dd6f9e4f4a9f4529dacbd46e5d505f9a2e513dca55a87720df24749b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "65",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/byte-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "6a6a68fa7b2f8666035b22c1da30709e46a68210",
+        "mode": 420,
+        "sha256": "9e5babae516b6c044e6db6ef58eb0cdb3fb58610df450ee8655c988fda31d5c8"
+      },
+      "new": "ex_byte_log:u64 = const() {\"value\":2}",
+      "old": "ex_byte_log:u64 = const() {\"value\":3}",
+      "predicted_mutant_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/off-equal-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "0b81a56007a43fa7282edf362ba06398b08da08d",
+        "mode": 420,
+        "sha256": "215c121c2d41bf1a8e5ecb7d0f3edc15e4d7dc8b9ab3cb93efdbf6181e9060f0"
+      },
+      "new": "sb_ok:bool = compare.lt(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "64"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/off-greater-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "3205a4c1f517239175dec28f61a366467f806e2e",
+        "mode": 420,
+        "sha256": "8c5d5a4a018e68f5c80e07b12749f8e5898ce9c2bc523878de0b64dbeac8589e"
+      },
+      "new": "sb_ok:bool = compare.ge(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "128"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/left/success-status",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "57923c76e725bb5e69b0c950a2dee8662affded7",
+        "mode": 420,
+        "sha256": "9374b96226b3b2af77b0dcb594c543b1e0ebeb7037c51015c886605586aa217b"
+      },
+      "new": "success_status:u64 = const() {\"value\":1}",
+      "old": "success_status:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "1",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/left/failure-status",
+      "mutated_source": {
+        "bytes": 23622,
+        "git_blob": "be67928cc77edea56407ce8b9172779c1cc5924c",
+        "mode": 420,
+        "sha256": "18bb135157300770e0ef5613b9e3b1e0ddcc97e806f4f6946d266ab55ac2df6e"
+      },
+      "new": "invalid_errno:u64 = const() {\"value\":0}",
+      "old": "invalid_errno:u64 = const() {\"value\":18446744073709551594}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/left/zero-count",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "50b83895aa61d4bb827bab9e5f6a7a43e39899a0",
+        "mode": 420,
+        "sha256": "24f4b2563911344687446661174d22d79a84d042faa12ad45de73375575000ea"
+      },
+      "new": "branch no_empty invalid() bound(no_s,no_d,no_sh,no_nbits)",
+      "old": "branch no_empty success() bound(no_s,no_d,no_sh,no_nbits)",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "8cddb703b79ee9fbfcbfb3853d1530c2419d4199ad66de715b45c6f137ae3508",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/bit-remainder",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "0768ae3dcf18e2f5dbf5437b96bb0df1fc7ecd24",
+        "mode": 420,
+        "sha256": "66624cb962d1af38e80dadcbc3cd758fac60ee77a1cb2e4ecd2ca3feebd219c1"
+      },
+      "new": "ls_seven:u64 = const() {\"value\":0}",
+      "old": "ls_seven:u64 = const() {\"value\":7}",
+      "predicted_mutant_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "4ae7c3b9aa65a3f00887aa119c53724204a1e09e25751008a692ec2d6190f61d",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/byte-offset",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "8ba8d03c151d21cee35bf4196a269ff1374e3526",
+        "mode": 420,
+        "sha256": "069dff8676ae804d2652d15f5949ac4b42ac0ba3989a192ad55ec48e551dfbe5"
+      },
+      "new": "ls_three:u64 = const() {\"value\":2}",
+      "old": "ls_three:u64 = const() {\"value\":3}",
+      "predicted_mutant_output_sha256": "1ab665eafa64518e845aaa45772c31c26ac79f773894bfbadcae580f514440b1",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "8"
+    },
+    {
+      "captured_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "6e3d75b270502ebf3b8f413e4af3f76b08c22bb32d6cd32eedf6fdf6628fe132",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/carry-distance",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "3d45cdb5d86a9e4be51d614dbe0aaa382e1d3a58",
+        "mode": 420,
+        "sha256": "0161f52be11718cd3e63350a7e96a5de75296466fe883202fdd918c4983bbdae"
+      },
+      "new": "ls_eight:u64 = const() {\"value\":7}",
+      "old": "ls_eight:u64 = const() {\"value\":8}",
+      "predicted_mutant_output_sha256": "cbf50a5606c00d851671cb6f4e4d1f07b3ff7e7e1169191d5f9b6db483bb1990",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/initial-carry",
+      "mutated_source": {
+        "bytes": 23643,
+        "git_blob": "11b68958d84210c2d6ef8794dc7557e3f2300a4f",
+        "mode": 420,
+        "sha256": "e02707eb3ec6a58e754c7eab4a005369bb48c5c93c812715184fc4fd4dbb7009"
+      },
+      "new": "ls_prev:u64 = const() {\"value\":255}",
+      "old": "ls_prev:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0300000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "2b3781a3d1cd3da7a8f75bcfbe4329a97736482fe2b8fc791fe6140bb67fb606",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/lower-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "8aca5112d5e396b6afa517579832eff543723ac7",
+        "mode": 420,
+        "sha256": "cbce602deb17cf8d85ddbb5192feb3bab52a3a1d7f6f033d59dfc2f3606a6064"
+      },
+      "new": "lc_lower:u64 = int.shr.checked(lc_wide,lc_rem)",
+      "old": "lc_lower:u64 = int.shl.checked(lc_wide,lc_rem)",
+      "predicted_mutant_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "6e3d75b270502ebf3b8f413e4af3f76b08c22bb32d6cd32eedf6fdf6628fe132",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/carry-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "7931717d3117f1ccd4c72e41ad8c98c3c08350ea",
+        "mode": 420,
+        "sha256": "2ce377d5b5d3b636c34502e2712a5279b0277052fa1548189d3d7125e7121f50"
+      },
+      "new": "lc_carry:u64 = int.shl.checked(lc_prev,lc_back)",
+      "old": "lc_carry:u64 = int.shr.checked(lc_prev,lc_back)",
+      "predicted_mutant_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "8cddb703b79ee9fbfcbfb3853d1530c2419d4199ad66de715b45c6f137ae3508",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/carry-combine",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "cbfdf63643c5c7ee8ad240cc61dbfc407d5e9265",
+        "mode": 420,
+        "sha256": "4683683bbbf57c9f36ed80e50a63e42ba8f8cd76e211fb988e9e06b7a9b6c1f3"
+      },
+      "new": "lc_combined:u64 = bit.and(lc_lower,lc_carry)",
+      "old": "lc_combined:u64 = bit.or(lc_lower,lc_carry)",
+      "predicted_mutant_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "8000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "6e3d75b270502ebf3b8f413e4af3f76b08c22bb32d6cd32eedf6fdf6628fe132",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/carry-propagation",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "dfa9602b2347ca11b02ab3cda5ecc9528acf1bd1",
+        "mode": 420,
+        "sha256": "c53a7be98ab41b470cb468e22c4414e95ca4deed6896f1b6f88406effee19738"
+      },
+      "new": "branch lc_more left_copy(lc_s,lc_d,lc_snext,lc_dnext,lc_limit,lc_one,lc_rem,lc_back,lc_prev) success()",
+      "old": "branch lc_more left_copy(lc_s,lc_d,lc_snext,lc_dnext,lc_limit,lc_one,lc_rem,lc_back,lc_wide) success()",
+      "predicted_mutant_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "4ae7c3b9aa65a3f00887aa119c53724204a1e09e25751008a692ec2d6190f61d",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/zero-prefix",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "caf0ca3d821e0d7adefe17302464b38ccd22d537",
+        "mode": 420,
+        "sha256": "a331a639644a12b8f7c5b679209f98b666057d404de216ff6df4288ff003176b"
+      },
+      "new": "ls_bytezero:u8 = const() {\"value\":1}",
+      "old": "ls_bytezero:u8 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "fd9895e9b2caa95c87b0a43412489c88a85a5bae9038cfcb3b391b3f93cb8dc5",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "8"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/left/last-store-loop",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "55edc336d0271f61c95534659ecc52c7f8b39742",
+        "mode": 420,
+        "sha256": "a0080c7e1aff0eedf82fe925983631fd7be5d3f1fc82e7f9c9f8fea6cf46332a"
+      },
+      "new": "lc_more:bool = compare.gt(lc_dnext,lc_limit)",
+      "old": "lc_more:bool = compare.lt(lc_dnext,lc_limit)",
+      "predicted_mutant_output_sha256": "0ce47407d4b9e012f432e7b30b454b8c34680fe162c4489b8820f4977524eaf6",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/nbits-low32",
+      "mutated_source": {
+        "bytes": 23651,
+        "git_blob": "87f5d94f1afdcbb0f319e7fcc7ec356755fd9333",
+        "mode": 420,
+        "sha256": "ef99b527361e2089812ebdadbe65655552499d3f5333bd9d0846e49ba4726283"
+      },
+      "new": "no_mask:u64 = const() {\"value\":18446744073709551615}",
+      "old": "no_mask:u64 = const() {\"value\":4294967295}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "4294967297",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "5dd36278e0e2249d8e5abe3f25550d36d98dcc84caa1585f7eebc445d68a2f13",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/shift-zero",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "e7ad154128474745f13c22e5ac85f762703101a8",
+        "mode": 420,
+        "sha256": "a42416d10294c3745e7e414b38e81cc320a025a58c944c93f390541ea8c25acb"
+      },
+      "new": "no_sh:u64 = int.sub.wrap(no_shift,no_shift)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)",
+      "predicted_mutant_output_sha256": "934dc33238e251de3ec6d2febc4b42be150c5c2e6ee8d8c5ebdfb9d02c5b5d21",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "33",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5",
+      "kind": "numeric",
+      "label": "32/right/destination-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "11c07e8236c22b9a0457c284f5168690186b0622",
+        "mode": 420,
+        "sha256": "e2215dfa026892d21064a268f23199e57a26cd7b4ac53ece7474667e0b26f239"
+      },
+      "new": "st_cap:usize = const() {\"value\":0}",
+      "old": "st_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "03",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/right/source-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "b2931ae927672a5721977f748b740c96e93b4beb",
+        "mode": 420,
+        "sha256": "e132174c23c2a7826c3deed812f6f14d1255a230bf4ad2673e57583b2d00fe7c"
+      },
+      "new": "cs_cap:usize = const() {\"value\":0}",
+      "old": "cs_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/bounded-count",
+      "mutated_source": {
+        "bytes": 23637,
+        "git_blob": "8ce18a051ed3f7afe41c76602aae57dc6f1471af",
+        "mode": 420,
+        "sha256": "a235ab5145c03ef05cd447e36b480e42dcb66eeb5016d22a1d6a7d717045b9ac"
+      },
+      "new": "bo_cap:u64 = const() {\"value\":0}",
+      "old": "bo_cap:u64 = const() {\"value\":32768}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "cef7f3db269e9abc02c616dbb8dfb558c31ec4d57203d75a2908c5eff892e127",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/destination-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "a96fc0a59ffb59900467c4a07c525967b35f8af3",
+        "mode": 420,
+        "sha256": "d2ed62ef29c2d64b9b05bc5bb57de40b85c2b03282da97e6bc54f70f335f08fa"
+      },
+      "new": "ex_ok:bool = compare.gt(ex_len64,ex_required)",
+      "old": "ex_ok:bool = compare.ge(ex_len64,ex_required)",
+      "predicted_mutant_output_sha256": "e51245c8418dd3f3629da3001ddfed530dc7b5d85c74ecc4acf507e073938422",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "e7e7e7e7",
+      "correct_output_sha256": "3844304c42c096b54ad178897c12312507a8b75f7188fe5fcd041704b38b8fd6",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/source-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "15ff6a140bd218e704c8101ce59fc137928f78c0",
+        "mode": 420,
+        "sha256": "2340d39e18efeedc19a0ae42e7bbf41bcf6bee20c57e7dad98e891c2fa34771c"
+      },
+      "new": "se_ok:bool = compare.gt(se_len64,se_required)",
+      "old": "se_ok:bool = compare.ge(se_len64,se_required)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "934dc33238e251de3ec6d2febc4b42be150c5c2e6ee8d8c5ebdfb9d02c5b5d21",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/word-rounding",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "f6784272bb46036325dc475148706d4a7fcd6eac",
+        "mode": 420,
+        "sha256": "caca7316fc02e1325fec478c9db6c6f791553957a24374505af87360a66486c8"
+      },
+      "new": "ex_word_log:u64 = const() {\"value\":6}",
+      "old": "ex_word_log:u64 = const() {\"value\":5}",
+      "predicted_mutant_output_sha256": "fc6e671fc25e18672836d76ac1c5f65e09423b6e166ae81c5ce76a50e8ee1da7",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "33",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/byte-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "20a0820f59b35f1720956960f546689f1c58bf16",
+        "mode": 420,
+        "sha256": "ac112786f20b603de8db3b26a380c37aac986673eb0491c5c2ef4326e4450550"
+      },
+      "new": "ex_byte_log:u64 = const() {\"value\":3}",
+      "old": "ex_byte_log:u64 = const() {\"value\":2}",
+      "predicted_mutant_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/off-equal-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "aa58de638b3054a8f89f335e14e76485bd3dbd5c",
+        "mode": 420,
+        "sha256": "a596d5ce2b8bdd2e126937b49c7215d6964feea2f88d7756f33a26f37305d9cf"
+      },
+      "new": "sb_ok:bool = compare.lt(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "32"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/off-greater-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "9c8108d4c94ef16ae8095961331132908bf1a60b",
+        "mode": 420,
+        "sha256": "9c00ac3988c16ac468d94841ca4e2a55dd1917cc13539f7a02a5f621a5d67a18"
+      },
+      "new": "sb_ok:bool = compare.ge(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "64"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/right/success-status",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "2405593c29ea732bc0fdbe3ac6a6ed1e4cd0310c",
+        "mode": 420,
+        "sha256": "584b34eee6a3ea2123854acacd0831e264a0aeb2e8cd5958b3f83426da316d3a"
+      },
+      "new": "success_status:u64 = const() {\"value\":1}",
+      "old": "success_status:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "1",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/right/failure-status",
+      "mutated_source": {
+        "bytes": 23622,
+        "git_blob": "c71c3b31de055c8213216e47576e7d0a2b3c1e3e",
+        "mode": 420,
+        "sha256": "6f8838f31b43ffb12f7e3ce4de8e0f40f3f88b63fccba716677bfffa0c3e4630"
+      },
+      "new": "invalid_errno:u64 = const() {\"value\":0}",
+      "old": "invalid_errno:u64 = const() {\"value\":18446744073709551594}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "32/right/zero-count",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "0664470895b748e4ed36cc4ec0a6327b78b0c697",
+        "mode": 420,
+        "sha256": "c5de5a4e22909417f55234a5725fcd97fbeabbb82e0c73a141dc34035fbfb09a"
+      },
+      "new": "branch no_empty invalid() bound(no_s,no_d,no_sh,no_nbits)",
+      "old": "branch no_empty success() bound(no_s,no_d,no_sh,no_nbits)",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "a3a6d1dc3e6835eb08d8bd5a3872780e1a5d45ca2f89ec66a73761e8831066c0",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/bit-remainder",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "4492468e441ac77f07975e952f1ea2d78f0bc4d6",
+        "mode": 420,
+        "sha256": "fa7152cf32d3b398613b92e2e1b2a53fcdac1f06168c69decaa517ec5195065c"
+      },
+      "new": "rs_seven:u64 = const() {\"value\":0}",
+      "old": "rs_seven:u64 = const() {\"value\":7}",
+      "predicted_mutant_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7",
+      "correct_output_sha256": "dd884cc35aefb115ebd158221c99f7b5c2865c8975431acc031913952689b588",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/byte-offset",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "32df0cf6ba5d0b8ddf225d1b750db73cbfb84d3b",
+        "mode": 420,
+        "sha256": "c1e64307761000621fab8cf65dc89695e9a62b2c0eb1d3618cada7d9d55ef9df"
+      },
+      "new": "rs_three:u64 = const() {\"value\":2}",
+      "old": "rs_three:u64 = const() {\"value\":3}",
+      "predicted_mutant_output_sha256": "670ba14c3e71d2c25db3092dd4f0592b7f21d24c8e947905e046cfafee7e43c6",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "8"
+    },
+    {
+      "captured_hex": "8080808080808080808080808080808080808080808080808080808080808080",
+      "correct_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/source-tail-mask",
+      "mutated_source": {
+        "bytes": 23632,
+        "git_blob": "ff0aa002eac4480424b65dfaedb1f4f4eb03a1c1",
+        "mode": 420,
+        "sha256": "a2f36152031b1406f2c5e2d43753799fd2afddc3b8351fac96ed705477d65b61"
+      },
+      "new": "rm_firstmask:u64 = bit.or(rm_fullmask,rm_pad)",
+      "old": "rm_firstmask:u64 = int.shr.checked(rm_fullmask,rm_pad)",
+      "predicted_mutant_output_sha256": "6b70d6f57fc13bcbe4ed20f6d3f09eaf471e7db945fb8c124e5c0f4fbd430f3a",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "correct_output_sha256": "35f78c201963c5b83093eef447f4fedb451e7614db666c60460439737917e60b",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/only-final-source-mask",
+      "mutated_source": {
+        "bytes": 23637,
+        "git_blob": "f78d6f84420fa400f1826d231cf97f11363fad63",
+        "mode": 420,
+        "sha256": "82e0ac9605ebe37e131b5afb0522dbcb4c9b6d445808b697c098ec703c83efb3"
+      },
+      "new": "branch rc_more right_copy(rc_s,rc_d,rc_snext,rc_dnext,rc_fill,rc_limit,rc_one,rc_zero,rc_rem,rc_back,rc_masked,rc_mask,rc_fullmask) right_tail(rc_d,rc_fill,rc_limit,rc_one)",
+      "old": "branch rc_more right_copy(rc_s,rc_d,rc_snext,rc_dnext,rc_fill,rc_limit,rc_one,rc_zero,rc_rem,rc_back,rc_masked,rc_fullmask,rc_fullmask) right_tail(rc_d,rc_fill,rc_limit,rc_one)",
+      "predicted_mutant_output_sha256": "53a5755fa5fbd8f6e249a2cc1b762a7c3d95e1f22e8537ea09a90f45dedf4dc1",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "33",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/initial-carry",
+      "mutated_source": {
+        "bytes": 23643,
+        "git_blob": "c590dafa410355249d963a5c3c15e84cc0548651",
+        "mode": 420,
+        "sha256": "14b3216f6a873efcc1b5462ae7c68a2c0093dce081af9a44326ecc247bcb8166"
+      },
+      "new": "rm_prev:u64 = const() {\"value\":255}",
+      "old": "rm_prev:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "1cf329d793c6f7449e4b530aef0b5e8318ea69c96e69a3bff56f15851ccad4ca",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0300000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/lower-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "22df8fba37eb3a836d699681632d036499577979",
+        "mode": 420,
+        "sha256": "db2be5094845e96ec8dfd048fe4329069fa3d218e16ff9131a238badd214b901"
+      },
+      "new": "rc_lower:u64 = int.shl.checked(rc_masked,rc_rem)",
+      "old": "rc_lower:u64 = int.shr.checked(rc_masked,rc_rem)",
+      "predicted_mutant_output_sha256": "6c77065963e8fedc3571a71b6438494b5fdb9d634efc7a3d862701f0a45b5536",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0001000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "6b70d6f57fc13bcbe4ed20f6d3f09eaf471e7db945fb8c124e5c0f4fbd430f3a",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/carry-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "360cc97d5a5a29d4a614659c8efe5be98f9b4152",
+        "mode": 420,
+        "sha256": "44c9983ab6ed3b281407de5d22e8f00897c8138d788cd8d8145f01758182442f"
+      },
+      "new": "rc_carry:u64 = int.shr.checked(rc_prev,rc_back)",
+      "old": "rc_carry:u64 = int.shl.checked(rc_prev,rc_back)",
+      "predicted_mutant_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "a3a6d1dc3e6835eb08d8bd5a3872780e1a5d45ca2f89ec66a73761e8831066c0",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/carry-combine",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "acd8d9dc505e9b7df9020044c1d0fe67b96620f1",
+        "mode": 420,
+        "sha256": "cd0c09ba5e47dfc511e46e7ef058784913da15137a9fd4ad6daa672d9a8d77f7"
+      },
+      "new": "rc_combined:u64 = bit.and(rc_lower,rc_carry)",
+      "old": "rc_combined:u64 = bit.or(rc_lower,rc_carry)",
+      "predicted_mutant_output_sha256": "9aa97c0bb654643f1c53f84452733badcbb36559927a31e03220f112b869ff7f",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "15c7767e85ce4788d588cd622f914b35c9721d3a21bfe73d8a2b20e89396bf5c",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/last-store-loop",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "70c3542eb6f339003789eefec72a59ff4235ef6c",
+        "mode": 420,
+        "sha256": "8e659e1c40d3dd8d513da741c6a52f97e28abbd039c2b117a3002de9cc035943"
+      },
+      "new": "rc_more:bool = compare.eq(rc_dst,rc_zero)",
+      "old": "rc_more:bool = compare.ne(rc_dst,rc_zero)",
+      "predicted_mutant_output_sha256": "f4878eda71d659fead9c8f36d35a65b895d95eb0825f84293fbd4247edba719a",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "32",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "0100000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "correct_required_bytes": 4,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "32/right/zero-tail",
+      "mutated_source": {
+        "bytes": 23643,
+        "git_blob": "0ff48dce81c890173ce21402a40fd629f142e19b",
+        "mode": 420,
+        "sha256": "dd1e0c71b41b45b2fb49ea60464f2ed7feaf3c08e23c61e7002fcc7303907ca9"
+      },
+      "new": "rt_zero:u8 = const() {\"value\":255}",
+      "old": "rt_zero:u8 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "fa1c14426c7c1b69c058bf2d426027631cab00e7de2e8ebbc4b5486f10a9f8ab",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/nbits-low32",
+      "mutated_source": {
+        "bytes": 23651,
+        "git_blob": "a52730fe801f9df6e83b497a428845a8af2956ce",
+        "mode": 420,
+        "sha256": "c9049609c04e167af389c790d33dddd89dc8fa87b10574cb9fc4d41d28ca9644"
+      },
+      "new": "no_mask:u64 = const() {\"value\":18446744073709551615}",
+      "old": "no_mask:u64 = const() {\"value\":4294967295}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "4294967297",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "877cc0e861f86a85069c6795ad3e52b2fd7fad768f544e003753166d275d3397",
+      "correct_required_bytes": 16,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/shift-zero",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "835479b57a5fbb41473d65288f28524f817a8dbb",
+        "mode": 420,
+        "sha256": "49ab40212b2163232cab6eef1e0d5e22b23d84ef50d2341fe7799c47bc9684e0"
+      },
+      "new": "no_sh:u64 = int.sub.wrap(no_shift,no_shift)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)",
+      "predicted_mutant_output_sha256": "a5e65bdf4615e2628bf46bb6a46305a930e46ac8ffe81efb67ea5e996595edec",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "65",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5",
+      "kind": "numeric",
+      "label": "64/right/destination-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "894d390e50a9067bf16e2f624284d867d8a5f961",
+        "mode": 420,
+        "sha256": "2c9925eeab26ff554e10e4348c48a3d28b97e30dc91374a68fed41f98352f6aa"
+      },
+      "new": "st_cap:usize = const() {\"value\":0}",
+      "old": "st_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "6922e93e3827642ce4b883c756b31abf80036649d3614bf5fcb3adda43b8ea32",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "03",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/right/source-cap",
+      "mutated_source": {
+        "bytes": 23638,
+        "git_blob": "c57ae6337544389b5d6ac7a97ab01a246c768f78",
+        "mode": 420,
+        "sha256": "c32ea879a1dd3790ee11ab96d9ba31d1502c5aab120e5f9b8ab28e5f37d1fa1a"
+      },
+      "new": "cs_cap:usize = const() {\"value\":0}",
+      "old": "cs_cap:usize = const() {\"value\":4096}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/bounded-count",
+      "mutated_source": {
+        "bytes": 23637,
+        "git_blob": "d3feb132e5811ffa6d324c0e75148a7bde9ba6b6",
+        "mode": 420,
+        "sha256": "f008f9c9a9c0fa13f54b3e4102d7da29b4f41663dd9f08d24c7fdf983ee97645"
+      },
+      "new": "bo_cap:u64 = const() {\"value\":0}",
+      "old": "bo_cap:u64 = const() {\"value\":32768}",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "9b88e9c038bc0563bbac0ca6059c37d5cf3c63476172183cb587810671aa0a5a",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/destination-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "a4333a06ccc82e2417cbaea6cdc298332f1a2570",
+        "mode": 420,
+        "sha256": "5121e90afce6c385ba2d2896d4621686b48947d161ee49dd32c4f51d4ca7aa32"
+      },
+      "new": "ex_ok:bool = compare.gt(ex_len64,ex_required)",
+      "old": "ex_ok:bool = compare.ge(ex_len64,ex_required)",
+      "predicted_mutant_output_sha256": "ed0b4dd158a46dc424a660c0e9aaa52558406cb7c106391897bb07fd8dc3ba99",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "e7e7e7e7e7e7e7e7",
+      "correct_output_sha256": "d82dbb3092665a8661ea2b331d5b86f947fc7649b33c8a83f9f4f139060878e7",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/source-exact-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "75a07a0b1ddaf919b77589434e21cf14c993f800",
+        "mode": 420,
+        "sha256": "e825fa4184a93c8a45ba7bd5a4a9c4a00d436f8f6f2c8d63a35a61cc7ab4b665"
+      },
+      "new": "se_ok:bool = compare.gt(se_len64,se_required)",
+      "old": "se_ok:bool = compare.ge(se_len64,se_required)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "a5e65bdf4615e2628bf46bb6a46305a930e46ac8ffe81efb67ea5e996595edec",
+      "correct_required_bytes": 16,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/word-rounding",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "6fe8aa0764214edf0bcbc2b0f1f0b9e8921578fd",
+        "mode": 420,
+        "sha256": "d77685a502c3b6169a0e273615492ed5bc10e98a0c295da1dc7f62d164279f69"
+      },
+      "new": "ex_word_log:u64 = const() {\"value\":5}",
+      "old": "ex_word_log:u64 = const() {\"value\":6}",
+      "predicted_mutant_output_sha256": "feb286ed77bab77df16afa0785baf1ef4b1dddd229af198324bc3f9f47bc788b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "65",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/byte-extent",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "70910f91e9eb6998d70e2806871a9d52447b2733",
+        "mode": 420,
+        "sha256": "f3f060dc76095b148e6953ab8f761f609dfb1f51629523b0e10fc3d43ff4f557"
+      },
+      "new": "ex_byte_log:u64 = const() {\"value\":2}",
+      "old": "ex_byte_log:u64 = const() {\"value\":3}",
+      "predicted_mutant_output_sha256": "76a2d4ceae102df725ed514f16e5d5a62092107792cc11ee1965674fa54b9fbc",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/off-equal-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "a82c5d326e3aaa2a2751126f180253388f3edf36",
+        "mode": 420,
+        "sha256": "3b0e72d669faa0f4a971740064d8a001024cddca7671593a13a16ba077a8e2c8"
+      },
+      "new": "sb_ok:bool = compare.lt(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "64"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "fc8b64001c5fdd0f2f40fb67dae4a865a2c5bd17836676d6d5b58b7917e33717",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/off-greater-lim",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "1629fa8773ad3f4776e382da991616715b56657c",
+        "mode": 420,
+        "sha256": "bd02530bea28b59bc6484c75492ccaf21d9eac924c30510076444beb166e21c1"
+      },
+      "new": "sb_ok:bool = compare.ge(sb_off,sb_words)",
+      "old": "sb_ok:bool = compare.le(sb_off,sb_words)",
+      "predicted_mutant_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "128"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/right/success-status",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "1293b2fa72816e02d6333a71bcdf62c29ce2e7cd",
+        "mode": 420,
+        "sha256": "ae48f396c1fc791664e2bb8498f4ae0fa14e67222eaa501f9b0eb7d9d8eebbbd"
+      },
+      "new": "success_status:u64 = const() {\"value\":1}",
+      "old": "success_status:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "1",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": null,
+      "correct_result_decimal": "18446744073709551594",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/right/failure-status",
+      "mutated_source": {
+        "bytes": 23622,
+        "git_blob": "ff563b0efba24b6e91d8834ba12934031b13f7eb",
+        "mode": 420,
+        "sha256": "b67990e53fb64e1f5a88c1da19d4d6dd59d6dcdd2bf70854d9e9dcc30229badb"
+      },
+      "new": "invalid_errno:u64 = const() {\"value\":0}",
+      "old": "invalid_errno:u64 = const() {\"value\":18446744073709551594}",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "",
+      "correct_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "correct_required_bytes": 0,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "",
+      "kind": "numeric",
+      "label": "64/right/zero-count",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "08d4102551ad165b6b70fa69e927d8fc8164e38d",
+        "mode": 420,
+        "sha256": "fdc7ef7d4ca1bccd61deafaebe5980d8bc64ccc0c58a282b0bdca2b08d8150c0"
+      },
+      "new": "branch no_empty invalid() bound(no_s,no_d,no_sh,no_nbits)",
+      "old": "branch no_empty success() bound(no_s,no_d,no_sh,no_nbits)",
+      "predicted_mutant_output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "predicted_mutant_result_decimal": "18446744073709551594",
+      "raw_nbits_decimal": "0",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "c060ce8f533ed587ceb4021858843fb12b4f36f5c550eb3ff902c6df12e90bb8",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/bit-remainder",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "a229fa05145dbd53f5f05c2f15c5eb8edf7a5d00",
+        "mode": 420,
+        "sha256": "60a0ce9824a86cf75d37b6e17813f113a79f52510ed86bbec235f2117eac9f52"
+      },
+      "new": "rs_seven:u64 = const() {\"value\":0}",
+      "old": "rs_seven:u64 = const() {\"value\":7}",
+      "predicted_mutant_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7",
+      "correct_output_sha256": "670ba14c3e71d2c25db3092dd4f0592b7f21d24c8e947905e046cfafee7e43c6",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/byte-offset",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "9bfeb72efe4aa0edbb2dc7b9685e542496c1f688",
+        "mode": 420,
+        "sha256": "8a75a43958e15b52ca426be4aa93981b2dc82e691cca30c15d4643f9040546ea"
+      },
+      "new": "rs_three:u64 = const() {\"value\":2}",
+      "old": "rs_three:u64 = const() {\"value\":3}",
+      "predicted_mutant_output_sha256": "55690d05c9f4a31b0306964a60630f3c8081ce60f97dcdeaca6fc9abfcba0aaa",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "8"
+    },
+    {
+      "captured_hex": "8080808080808080808080808080808080808080808080808080808080808080",
+      "correct_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/source-tail-mask",
+      "mutated_source": {
+        "bytes": 23632,
+        "git_blob": "fda740d5906c41190331da1bf9295777adcff5fa",
+        "mode": 420,
+        "sha256": "b2011679e9af956dc51b7198c6c5340c394a8d3a23a693a3e633e273bf7e788e"
+      },
+      "new": "rm_firstmask:u64 = bit.or(rm_fullmask,rm_pad)",
+      "old": "rm_firstmask:u64 = int.shr.checked(rm_fullmask,rm_pad)",
+      "predicted_mutant_output_sha256": "01211b7457ae7e15ae438d576039bb43053be890c2ba5d6ceb2b271ca7091740",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "correct_output_sha256": "0abaedfd885bd0f26f45ca62074cfe33b9c5872ba9b34e18ddca4ab38cd80937",
+      "correct_required_bytes": 16,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/only-final-source-mask",
+      "mutated_source": {
+        "bytes": 23637,
+        "git_blob": "4b45c430ee538eb52965e76bdabf9da40ed1f6dc",
+        "mode": 420,
+        "sha256": "61a90868d430e4f92eeb85d95b75e054fe6ed2b34690e65b944ef65e77fded9f"
+      },
+      "new": "branch rc_more right_copy(rc_s,rc_d,rc_snext,rc_dnext,rc_fill,rc_limit,rc_one,rc_zero,rc_rem,rc_back,rc_masked,rc_mask,rc_fullmask) right_tail(rc_d,rc_fill,rc_limit,rc_one)",
+      "old": "branch rc_more right_copy(rc_s,rc_d,rc_snext,rc_dnext,rc_fill,rc_limit,rc_one,rc_zero,rc_rem,rc_back,rc_masked,rc_fullmask,rc_fullmask) right_tail(rc_d,rc_fill,rc_limit,rc_one)",
+      "predicted_mutant_output_sha256": "612ecf0e8e653465dc63a90f5768c30c708e22ec7f6b71050dc535b7e38514af",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "65",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/initial-carry",
+      "mutated_source": {
+        "bytes": 23643,
+        "git_blob": "b3d1a04d4a3d01b2a2fa76141e3eaffe71cd9273",
+        "mode": 420,
+        "sha256": "8e6f24567d011ef46d0ce3b8f5c55d6bd70a804b065b2e14ea550241ac5a9748"
+      },
+      "new": "rm_prev:u64 = const() {\"value\":255}",
+      "old": "rm_prev:u64 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "92f772de426dcc2733f05f2954ff78c9e90734544dacf3bca5012c15b807dbc6",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0300000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/lower-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "73ebe150a574e6ff296e3c975c7813b6baee0a71",
+        "mode": 420,
+        "sha256": "6a5df2c6007d90c50d3f5eb5f87bc4b5f61bb7a37a02edd00c29faab84aefcd8"
+      },
+      "new": "rc_lower:u64 = int.shl.checked(rc_masked,rc_rem)",
+      "old": "rc_lower:u64 = int.shr.checked(rc_masked,rc_rem)",
+      "predicted_mutant_output_sha256": "2b3781a3d1cd3da7a8f75bcfbe4329a97736482fe2b8fc791fe6140bb67fb606",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "0001000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "01211b7457ae7e15ae438d576039bb43053be890c2ba5d6ceb2b271ca7091740",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/carry-direction",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "6c0bc8b8a9cdfde6ab77a0b2abac2d4d42bf92c1",
+        "mode": 420,
+        "sha256": "6de34db5435b96cb45e42f819e5f00857020ba9ea2fd7dd1c530622a4154cac9"
+      },
+      "new": "rc_carry:u64 = int.shr.checked(rc_prev,rc_back)",
+      "old": "rc_carry:u64 = int.shl.checked(rc_prev,rc_back)",
+      "predicted_mutant_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "c060ce8f533ed587ceb4021858843fb12b4f36f5c550eb3ff902c6df12e90bb8",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/carry-combine",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "c7a6f3cdabb4e2eea90eeadb68fa691955ccdf43",
+        "mode": 420,
+        "sha256": "131e82c8acb65b7a644824065d9bd0108821034dd3920a4acf0d51821209b0c7"
+      },
+      "new": "rc_combined:u64 = bit.and(rc_lower,rc_carry)",
+      "old": "rc_combined:u64 = bit.or(rc_lower,rc_carry)",
+      "predicted_mutant_output_sha256": "028c60ab505dbe1979a7ed326cecf2054ab34ec9969ccbfca17e4ed086ecea7b",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "1"
+    },
+    {
+      "captured_hex": "038001e73c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "correct_output_sha256": "704fb37ab4e2d18d74cd6a4142a1af31be31174624b6be5afd7f186f8895bcbf",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/last-store-loop",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "91a59ff93032d98a7f9491d648019040b29600c3",
+        "mode": 420,
+        "sha256": "5e0408ecad33871afb69ab1e78586405b6592add85253b3f20090853d51e2a9e"
+      },
+      "new": "rc_more:bool = compare.eq(rc_dst,rc_zero)",
+      "old": "rc_more:bool = compare.ne(rc_dst,rc_zero)",
+      "predicted_mutant_output_sha256": "8f465a47428e55edbfe881a944d96e66dc22db1ea476d17775cbf512d3cc4423",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "64",
+      "raw_shift_decimal": "0"
+    },
+    {
+      "captured_hex": "0100000000000000000000000000000000000000000000000000000000000000",
+      "correct_output_sha256": "898cdf8fcb5bd92c05df47ce0c99f5b79a5ab6e1fc6139d8b80d9c92535e3809",
+      "correct_required_bytes": 8,
+      "correct_result_decimal": "0",
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "initial_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "kind": "numeric",
+      "label": "64/right/zero-tail",
+      "mutated_source": {
+        "bytes": 23643,
+        "git_blob": "538069e30d959ca9e3ed914a8ce24ee6c421c4bf",
+        "mode": 420,
+        "sha256": "1c866455ba70651b1da8dc195820883317112ed21fb28b7ef80cdb3a58df6835"
+      },
+      "new": "rt_zero:u8 = const() {\"value\":255}",
+      "old": "rt_zero:u8 = const() {\"value\":0}",
+      "predicted_mutant_output_sha256": "6bd142e0de9fe0ba780c207be006291c2a5fa68deb19b6e4d9f4965352eda0e7",
+      "predicted_mutant_result_decimal": "0",
+      "raw_nbits_decimal": "1",
+      "raw_shift_decimal": "0"
+    }
+  ],
+  "parser_plan": [
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/readonly-signature",
+      "mutated_source": {
+        "bytes": 23640,
+        "git_blob": "8d615fb9f459c59d54fdf76d99765bc622ce77b6",
+        "mode": 420,
+        "sha256": "46d7c2463b73355d93d90f7f4a9e588cb50c0d7ff06798414f6df9144ee9e004"
+      },
+      "new": "fn native_linux_bitmap_shift_left32_v1(captured:mutbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)",
+      "old": "fn native_linux_bitmap_shift_left32_v1(captured:readbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/missing-read",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "77f930f1564d1413893626a11f11bbf501c9e0cd",
+        "mode": 420,
+        "sha256": "ebe57865e7fd451fb099e8178acfd513553ff61051d2a2fcaddef30759b0718d"
+      },
+      "new": "effects(write,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/missing-write",
+      "mutated_source": {
+        "bytes": 23635,
+        "git_blob": "488a9949d9ff2332e6d4e22d0fa5d03b682c3696",
+        "mode": 420,
+        "sha256": "19e5941c9a56fc68be6ee62ca4a712243c8666591cdc4283396f3b0dc077cf1c"
+      },
+      "new": "effects(read,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/missing-trap",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "5349d0493b2d6b3ef71ce7794b4c0202037327f1",
+        "mode": 420,
+        "sha256": "c105e3c97139aa7e6550b2e2c514f97f88143c36c3f06153c2512e6ee93021eb"
+      },
+      "new": "effects(read,write)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/bool-constant",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "654d30ff3c6d088763afc0031df3910f5ef5e4ed",
+        "mode": 420,
+        "sha256": "03ae78c89c3add16f5d9c65632e55b68bc96a1482078aace1ece89817b2d0571"
+      },
+      "new": "st_cap:usize = const() {\"value\":true}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/overflow-constant",
+      "mutated_source": {
+        "bytes": 23657,
+        "git_blob": "dbf0e26c48d8efeabb7b1dcefe48fab7e72241f5",
+        "mode": 420,
+        "sha256": "3365c3c0c4bec60c4ded9a519dd4cf7112d35f3b84cea42ce90d66b7a86e2752"
+      },
+      "new": "st_cap:usize = const() {\"value\":18446744073709551616}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/duplicate-SSA",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "9710e8c476a451b196a686a4c39fdd57f01ed028",
+        "mode": 420,
+        "sha256": "52d6b4747f4e55b527c7eb8807f0d321c8d934c61054ab4c1e788e5de4905ee9"
+      },
+      "new": "st_len:bool = compare.le(st_len,st_cap)",
+      "old": "st_ok:bool = compare.le(st_len,st_cap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/unknown-edge",
+      "mutated_source": {
+        "bytes": 23634,
+        "git_blob": "811dc1afda730ce0d37f778093e51cb3649ca60c",
+        "mode": 420,
+        "sha256": "9daaa52bbc1364fd0f289ec7009026e225a6c9683a8426cf965f92c1742aeba5"
+      },
+      "new": "branch st_ok missing(captured,destination,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/wrong-edge-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "155cb3273b0e20dc3cb6070b14298bd0f3451e05",
+        "mode": 420,
+        "sha256": "9d5bd2d3a3e7abb714a9e60b107441edb8fade0c84409e7baf99c45f5631b004"
+      },
+      "new": "branch st_ok capture_source(destination,captured,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/store-index-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "c433297a528b1fffe5f6be39fe0bb1030bf2919c",
+        "mode": 420,
+        "sha256": "16a1cffca3ee733faa99ae33176b78caf9b4ff5f3246ef8c50e75133d11f2cbd"
+      },
+      "new": "_ = buffer.store(zf_d,zf_byte,zf_at)",
+      "old": "_ = buffer.store(zf_d,zf_at,zf_byte)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/undefined-scalar",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "e783239cc028748b3bb74fc28f85817c559c74bd",
+        "mode": 420,
+        "sha256": "bcc02eea41995f7bb21b3554a1ec4c8475a5052f441cd266ffcd70256bf0c372"
+      },
+      "new": "no_sh:u64 = bit.and(undefined_word,no_mask)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left32_v1",
+      "kind": "parser",
+      "label": "32/left/mutable-load",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "3914b8b250cc043f7e9f5b597379445f721f0bf4",
+        "mode": 420,
+        "sha256": "0ecf2f005e9120dfed69908d681b4387dad55dacf4fc258c723c098305a4d401"
+      },
+      "new": "lc_byte:u8 = buffer.load(lc_d,lc_src)",
+      "old": "lc_byte:u8 = buffer.load(lc_s,lc_src)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/readonly-signature",
+      "mutated_source": {
+        "bytes": 23640,
+        "git_blob": "0463083cf3ec06853e074f286b93ff3c4e0719f1",
+        "mode": 420,
+        "sha256": "b2c770d03b3fa9e0cae60ce0458801c3b54ed72ed3f91e5bd29735acdc87ed94"
+      },
+      "new": "fn native_linux_bitmap_shift_left64_v1(captured:mutbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)",
+      "old": "fn native_linux_bitmap_shift_left64_v1(captured:readbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/missing-read",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "6261ae0638a8dbacee9d7a467b73f1f4390459da",
+        "mode": 420,
+        "sha256": "d64d301e0a84b6cf2e8328594fb57233151509cf4b07757d89977db90ca3d04d"
+      },
+      "new": "effects(write,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/missing-write",
+      "mutated_source": {
+        "bytes": 23635,
+        "git_blob": "ff89dd335b07671e7d2684d6f36cfa2afe31c27d",
+        "mode": 420,
+        "sha256": "4cb96e5f3a7ecf38606a8b465ba2307760d01f860f3dc8dbdd5b0adfc847dc21"
+      },
+      "new": "effects(read,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/missing-trap",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "30a60e8d6b1d3a511c425e55338e539d2326f951",
+        "mode": 420,
+        "sha256": "07d8844636a25794b8dd4f122455757f1f76ab911cacb0cc06d45e60d415ac0d"
+      },
+      "new": "effects(read,write)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/bool-constant",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "a890224201d014569aa0e3b225304f763e6812ca",
+        "mode": 420,
+        "sha256": "204f25617fcb7a6450f10c90d2edb429c3336dd4b7a109f6b2fec897ccd0346c"
+      },
+      "new": "st_cap:usize = const() {\"value\":true}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/overflow-constant",
+      "mutated_source": {
+        "bytes": 23657,
+        "git_blob": "29134cefd4b397d864e34cac9f5b40ecc0786b44",
+        "mode": 420,
+        "sha256": "ebe5434da1cc7375215051464b246cae8bbd217c3aa90edf2b1dcf27025255f7"
+      },
+      "new": "st_cap:usize = const() {\"value\":18446744073709551616}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/duplicate-SSA",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "c63024456f5dd25829ae24ea47ee0dbb76fbcf75",
+        "mode": 420,
+        "sha256": "62d41e67ffa4626715016dfb0884685dc870d3bb29db3b233289137ce0d3f41c"
+      },
+      "new": "st_len:bool = compare.le(st_len,st_cap)",
+      "old": "st_ok:bool = compare.le(st_len,st_cap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/unknown-edge",
+      "mutated_source": {
+        "bytes": 23634,
+        "git_blob": "61264756d21193e3c4cf58c363bf5bd77bc81b1d",
+        "mode": 420,
+        "sha256": "4958c0ec255c4a75c7c68f9b9e77aa668d1ad78a1bc9064b64bd51a323bddde6"
+      },
+      "new": "branch st_ok missing(captured,destination,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/wrong-edge-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "75820d8647ebc4fd583de9cd53bed7d49a07d60b",
+        "mode": 420,
+        "sha256": "38b2ba3e3d9c168657303e74ddd6225eabc641079a5a02b926721b4a70ba3d16"
+      },
+      "new": "branch st_ok capture_source(destination,captured,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/store-index-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "aed595ab902a7ff20d9593a27fe4f071f11dbb65",
+        "mode": 420,
+        "sha256": "b7a7f7a7837a1778c50cfed9231609e208397b89a6725c296897ae706752f682"
+      },
+      "new": "_ = buffer.store(zf_d,zf_byte,zf_at)",
+      "old": "_ = buffer.store(zf_d,zf_at,zf_byte)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/undefined-scalar",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "0b55bf5268c06764178215dae425f5163aa5301e",
+        "mode": 420,
+        "sha256": "55a301710f5f15956752cbc9dcbbe4b2122e0804c9690cb7adbddfc010820b4d"
+      },
+      "new": "no_sh:u64 = bit.and(undefined_word,no_mask)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_left64_v1",
+      "kind": "parser",
+      "label": "64/left/mutable-load",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "741241c2e3c29f7ff1a253c2d7c002a5a0c74913",
+        "mode": 420,
+        "sha256": "b6f1a4ee5c862052ffbfd07e577eb3326fc50d5ef0c45e1b4678b85cca09eb5f"
+      },
+      "new": "lc_byte:u8 = buffer.load(lc_d,lc_src)",
+      "old": "lc_byte:u8 = buffer.load(lc_s,lc_src)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/readonly-signature",
+      "mutated_source": {
+        "bytes": 23640,
+        "git_blob": "db3b4f7276f64a4de311e00a6c5560246fd516b8",
+        "mode": 420,
+        "sha256": "ed8182ddb77aca9ff6b8b4d86b959e827ee0de92202183f25fb521e56e4f5634"
+      },
+      "new": "fn native_linux_bitmap_shift_right32_v1(captured:mutbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)",
+      "old": "fn native_linux_bitmap_shift_right32_v1(captured:readbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/missing-read",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "b7c76511881c8976a2d4239271bcc05b45249f57",
+        "mode": 420,
+        "sha256": "baf7916720a88491402887aea39f54ea6240ac2f3a5c57c942a3334c2d03939d"
+      },
+      "new": "effects(write,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/missing-write",
+      "mutated_source": {
+        "bytes": 23635,
+        "git_blob": "e876645405f37b494e33d026aee15e10912d2891",
+        "mode": 420,
+        "sha256": "a2d3efd36e63ba51462081ea31a3eb0459c99d64706625da82dfb4822069c58d"
+      },
+      "new": "effects(read,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/missing-trap",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "2b8c453ad057e2dbd348648cf9de9680927f8dce",
+        "mode": 420,
+        "sha256": "e691769d287a7239cc90b79d05991fd30eedbbcbddb7017e9ec3f3d8138b2a79"
+      },
+      "new": "effects(read,write)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/bool-constant",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "56f104fe08800cf48138e91ecd8f879efcc6e5e1",
+        "mode": 420,
+        "sha256": "5627cceee942857765b481ed238a670d62365a7b1d4513099fa75bfaaccab515"
+      },
+      "new": "st_cap:usize = const() {\"value\":true}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/overflow-constant",
+      "mutated_source": {
+        "bytes": 23657,
+        "git_blob": "661274673fe86b62174c7f6318e6fd1a1e250fa3",
+        "mode": 420,
+        "sha256": "908b9df7d795e12b0adb979f4ee6624ff32a0419d976015755c9ff1869973fa8"
+      },
+      "new": "st_cap:usize = const() {\"value\":18446744073709551616}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/duplicate-SSA",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "ba761a55436c7f38a44f1ad9b13a6c5eb4f3b556",
+        "mode": 420,
+        "sha256": "4440cb164716d97066346d0ececb55fd8979ad95d38d0410301e9bdb3268d2b5"
+      },
+      "new": "st_len:bool = compare.le(st_len,st_cap)",
+      "old": "st_ok:bool = compare.le(st_len,st_cap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/unknown-edge",
+      "mutated_source": {
+        "bytes": 23634,
+        "git_blob": "d46d00088ebf2898059195fdb97158fe01ebd733",
+        "mode": 420,
+        "sha256": "9b16bb18e5c9f3bd943eca5a0c761d4f2aa167b6c0c2bbc3c91e5504e58b71bb"
+      },
+      "new": "branch st_ok missing(captured,destination,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/wrong-edge-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "098feff4703918130f6864de9f83e7c072c32acd",
+        "mode": 420,
+        "sha256": "ae6248c78642766966684807a82f4a59065f0be78681020282b0381d9b6e4453"
+      },
+      "new": "branch st_ok capture_source(destination,captured,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/store-index-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "111718c0647000d8fd9c81aae40213ffe9d3c133",
+        "mode": 420,
+        "sha256": "5da35c7b0325d3af21f5cfc784633a9f5f38cfdfb260d30066439d06df3fe337"
+      },
+      "new": "_ = buffer.store(zf_d,zf_byte,zf_at)",
+      "old": "_ = buffer.store(zf_d,zf_at,zf_byte)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/undefined-scalar",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "2bccf8d1a8ab11e76afd958c07c3f5a88f1e7033",
+        "mode": 420,
+        "sha256": "650d6041e37d6af030ba1a9fcd78f668a30915809a6106202f94c629d87e4483"
+      },
+      "new": "no_sh:u64 = bit.and(undefined_word,no_mask)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right32_v1",
+      "kind": "parser",
+      "label": "32/right/mutable-load",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "24ec3973a94335555d3a8220544bca509b53ca0c",
+        "mode": 420,
+        "sha256": "5fdd9a0733f9c7e118703cf457c689cadbe7207efb3ddf9f88bc07c1dc2c6ec2"
+      },
+      "new": "rc_byte:u8 = buffer.load(rc_d,rc_src)",
+      "old": "rc_byte:u8 = buffer.load(rc_s,rc_src)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/readonly-signature",
+      "mutated_source": {
+        "bytes": 23640,
+        "git_blob": "5fca77ca65d01da975e1644aa873451f34157651",
+        "mode": 420,
+        "sha256": "5a49dde45baf6e4a56c52574ab9d46af51e6218d285d14e1de651b42ef9fe736"
+      },
+      "new": "fn native_linux_bitmap_shift_right64_v1(captured:mutbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)",
+      "old": "fn native_linux_bitmap_shift_right64_v1(captured:readbuf,destination:mutbuf,raw_shift:u64,raw_nbits:u64)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/missing-read",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "fdaf1c790895951bd7699a5f4a358472b2b1f58e",
+        "mode": 420,
+        "sha256": "13f4acde17308f5a0be248cf9cfad9ceea91e9714255223ca39428d334dcd10a"
+      },
+      "new": "effects(write,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/missing-write",
+      "mutated_source": {
+        "bytes": 23635,
+        "git_blob": "f2dcabebb340a687138243893014944159b85454",
+        "mode": 420,
+        "sha256": "0270c1772bbc1eb64437f61a31e8db53cfe6a76a3ddcaabbb5a5e8611277f984"
+      },
+      "new": "effects(read,trap)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/missing-trap",
+      "mutated_source": {
+        "bytes": 23636,
+        "git_blob": "0431b6dec556485e8b5281f1893cc690730b3944",
+        "mode": 420,
+        "sha256": "1cb4c5657ae38e2d96ffdc4cf9f8f1f3193d974d01868e7396f8ab5c71121905"
+      },
+      "new": "effects(read,write)",
+      "old": "effects(read,write,trap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/bool-constant",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "3744d86aeb1b0d121f85222e7bf3c3e19af65ab1",
+        "mode": 420,
+        "sha256": "24cb4a631bd88cf4be880fb6a01c04caefe4e6db38bc1ee8da22e3583922fe8d"
+      },
+      "new": "st_cap:usize = const() {\"value\":true}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/overflow-constant",
+      "mutated_source": {
+        "bytes": 23657,
+        "git_blob": "c03cf95632ad5d57370fd425ab89852f424069ff",
+        "mode": 420,
+        "sha256": "70df2cf0abf55663838e2a937b1f46ce785d15ec3ea9b53a4d9a2cec58a264c7"
+      },
+      "new": "st_cap:usize = const() {\"value\":18446744073709551616}",
+      "old": "st_cap:usize = const() {\"value\":4096}"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/duplicate-SSA",
+      "mutated_source": {
+        "bytes": 23642,
+        "git_blob": "63200075313a8a5574ce7ab5369725d6f0bfa435",
+        "mode": 420,
+        "sha256": "d5c2cf33a8ea2ebfda2bc76aa3dc2fb56a27b6c8f56595fde52af08d8095543a"
+      },
+      "new": "st_len:bool = compare.le(st_len,st_cap)",
+      "old": "st_ok:bool = compare.le(st_len,st_cap)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/unknown-edge",
+      "mutated_source": {
+        "bytes": 23634,
+        "git_blob": "54a19283962379140c2c98c0b6853d65578f4a09",
+        "mode": 420,
+        "sha256": "36770476760f9e37bbd899d86e8f0bbe126af8803e960986a20d5cff94163e8c"
+      },
+      "new": "branch st_ok missing(captured,destination,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/wrong-edge-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "3489dbb242424a4478078458fefb8591ae6ee01d",
+        "mode": 420,
+        "sha256": "307e33f3f88b291d0f6021de903a02e2a4d0d26e91f33966c48e2931dbc78042"
+      },
+      "new": "branch st_ok capture_source(destination,captured,raw_shift,raw_nbits) invalid()",
+      "old": "branch st_ok capture_source(captured,destination,raw_shift,raw_nbits) invalid()"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/store-index-type",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "3600b45ad376694a9e1014e5350fc08b1a04be74",
+        "mode": 420,
+        "sha256": "f806ea061d991c6edb9e02a673d5a3d361a294c1bf04b02f25ea488c186de2fc"
+      },
+      "new": "_ = buffer.store(zf_d,zf_byte,zf_at)",
+      "old": "_ = buffer.store(zf_d,zf_at,zf_byte)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/undefined-scalar",
+      "mutated_source": {
+        "bytes": 23647,
+        "git_blob": "4a1849b3492df611c6014318637d316a14ece087",
+        "mode": 420,
+        "sha256": "f4060fbd77e012ba32626383501d600d72309cb3d7db8a9df10102292ca0a519"
+      },
+      "new": "no_sh:u64 = bit.and(undefined_word,no_mask)",
+      "old": "no_sh:u64 = bit.and(no_shift,no_mask)"
+    },
+    {
+      "entry": "native_linux_bitmap_shift_right64_v1",
+      "kind": "parser",
+      "label": "64/right/mutable-load",
+      "mutated_source": {
+        "bytes": 23641,
+        "git_blob": "bad4b8d51d1b85aae11086d8663371326b08da51",
+        "mode": 420,
+        "sha256": "dd290328db8143bd27d52040e0f54664756984754b19a4a2671f7c995caa754d"
+      },
+      "new": "rc_byte:u8 = buffer.load(rc_d,rc_src)",
+      "old": "rc_byte:u8 = buffer.load(rc_s,rc_src)"
+    }
+  ],
+  "planned_admitted_refusals": {
+    "block_fuel": 4,
+    "checked_shift": 4,
+    "instruction_fuel": 4,
+    "total": 12
+  },
+  "planned_corpus_per_export": {
+    "native_linux_bitmap_shift_left32_v1": 1688,
+    "native_linux_bitmap_shift_left64_v1": 1688,
+    "native_linux_bitmap_shift_right32_v1": 1688,
+    "native_linux_bitmap_shift_right64_v1": 1688
+  },
+  "planned_counter_subset": {
+    "calls": 18348,
+    "internal_calls": 0,
+    "parses": 149,
+    "returns": 18336
+  },
+  "planned_observation_counts": {
+    "corpus": 6752,
+    "goldens": 1024,
+    "mutants": 96,
+    "parser-refusals": 48,
+    "properties": 10456,
+    "python-observer-pin-refusals": 256
+  },
+  "planned_refusal_counts": {
+    "aliased-roots": 4,
+    "block-fuel": 4,
+    "checked-shift": 4,
+    "instruction-fuel": 4,
+    "observer": 124,
+    "observer-empty": 16,
+    "pin": 4,
+    "python-scalar": 64,
+    "readonly-output": 4,
+    "strided-output": 4,
+    "strided-source": 4,
+    "trace-type": 16,
+    "typed-source": 4
+  },
+  "root": "private-value:sha256:85d54b37e42e295c894bb0963bf97efdf3d67e83a0391f9bc78a994e07a70b5c",
+  "schema": "heptakernel.bitmap-shift-source-selection.v1",
+  "scope": "Four bounded generic captured-byte bitmap shift value profiles; source controls only. Generic left and small_const_nbits left differ explicitly.",
+  "source_baseline": {
+    "complete_source_bundle": {
+      "bytes": 1121748,
+      "git_blob": "2872edcd5d3d5f44abc24f7ed6d556ff16741bd7",
+      "mode": 420,
+      "sha256": "64ba3c01cb948fc9da8a27851a6072c38369e6d71e28f6e7da8d1de2590a199e"
+    },
+    "complete_source_manifest": "50abe69d6383855faf1723d3201e5e54ea8659ba",
+    "core_packet": "b6282548f10d34c71eabba3699cdc1a5a90fb84b",
+    "core_planned_census": "385e0797cb3e0a8cae4eff499fd1a8b4b39daa63",
+    "core_static_author_review": "6a902c77bee8b91ca65e93042604e3749472761e",
+    "current_context_main": "bcfb6beaf3cb7d3272dc1ae2ef4cfd04a005f085",
+    "earlier_outer_actual_root_review": "e846314db6623ef88a50194ed1db427cc4041101",
+    "earlier_outer_actual_source_commit": "a363427e8ce684f4cda7044eefe20dbab0f9bc3e",
+    "immediate_outer_parent_packet": "ecf805e851c20fc2acbbf3ccc8b2b6f7aa4bddb6",
+    "immediate_outer_parent_qualification": "Frozen complement52 outer; no execution inherited."
+  },
+  "status": "FROZEN_UNEXECUTED_SOURCE20",
+  "test_methods": [
+    "test_01_complete_hia_scope_and_function_ssa",
+    "test_02_complete_parent_lineage_and_preserved_helpers",
+    "test_03_original_corpus_and_raw_carriers",
+    "test_04_independent_literal_goldens_all_alignments",
+    "test_05_all_first_bytes_eight_offsets",
+    "test_06_both_unsigned_int_low32_aliases",
+    "test_07_generic_left_tail_and_inline_difference",
+    "test_08_right_ignores_original_source_tail_bits",
+    "test_09_off_equal_lim_and_bounded_rejection",
+    "test_10_zero_capture_caps_and_full_word_extents",
+    "test_11_python_refusals_preserve_both_roots",
+    "test_12_exact_abi_four_exports_and_effects",
+    "test_13_all_scoped_mutants_have_wrong_public_result",
+    "test_14_parser_refuses_exact_scoped_invalid_sources",
+    "test_15_strict_json_observer_types_and_whole_roots",
+    "test_16_full_locked_linux_schema_and_branch_semantics",
+    "test_17_complete_pin_identity_and_mode_refusals",
+    "test_18_per_bit_relation_and_composition",
+    "test_19_original_case_clones_and_full_scalar_arguments",
+    "test_20_exact_cost_bounds_and_preaccess_fuel_refusals"
+  ],
+  "whole_unchanged_functions": {
+    "author": [
+      "require",
+      "identity",
+      "read_pin",
+      "source_paths",
+      "derive_source",
+      "abi_contract",
+      "check",
+      "main"
+    ],
+    "cases": [
+      "patterned"
+    ],
+    "controls": [
+      "identity",
+      "snapshot",
+      "replace_once",
+      "scoped_replace",
+      "require_case",
+      "full_inverse"
+    ],
+    "reference": [
+      "raw_word",
+      "byte_view"
+    ],
+    "vm": [
+      "require",
+      "annotation",
+      "parameters",
+      "arguments",
+      "checked_value"
+    ]
+  }
+,
+  "_public_evidence_projection": {
+  "kind": "labelled_public_projection",
+  "original_identity": {
+    "bytes": 177849,
+    "sha256": "b20a00162665a82dfe1a787fd8aa4f29fec9bf8eda9cf31a35444b6a9b91a22b",
+    "computed_git_blob": "08933810af9f65db82127f576871af41abafe628",
+    "mode": 420
+  },
+  "original_storage": "private original; this projection is not the original byte identity",
+  "private_string_occurrences": 2,
+  "retained_numeric_token_count": 826,
+  "retained_numeric_tokens_sha256": "9c81cc630701a2703449933e3abda7aa7982651ed10bbfad3ccd8109a3ccb225",
+  "withheld_operational_nodes": [
+    {
+      "field": "future_source_key",
+      "computed_identity": {
+        "bytes": 50,
+        "sha256": "ce00dc2fa0fa97f3ed72824230b61b75b1d03c00a365e75fd5b3072f79924bf3",
+        "git_blob": "e9463b5ba80e2e6192c3bce281fcb2509eda8a6b",
+        "mode": 420
+      },
+      "original_numeric_tokens": []
+    }
+  ],
+  "whole_reverse_to_original_verified": true
+}
+}

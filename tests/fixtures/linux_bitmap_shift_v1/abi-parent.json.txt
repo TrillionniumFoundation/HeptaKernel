@@ -1,0 +1,143 @@
+{
+  "admission_order": [
+    "Validate destination capture length <=4096.",
+    "Validate readonly source capture length <=4096.",
+    "Normalize raw nbits to unsigned-int low32 in both numeric profiles.",
+    "Zero normalized nbits succeeds with no loads/stores after both caps, including empty views.",
+    "Require nonzero nbits <=32768 before any rounding.",
+    "Require ceil(nbits/W)*(W/8) complete destination bytes, then complete source bytes, before any load/store.",
+    "Invert every bit of all complete words, including high tail-word bits beyond nbits; preserve the entire remaining destination allocation."
+  ],
+  "default_runtime_integrated": false,
+  "exact_cost": {
+    "N": "complete required byte extent, 4..4096 or 8..4096",
+    "empty": "15 instructions; 4 blocks; 0 loads/stores",
+    "maximum_blocks": 4104,
+    "maximum_instructions": 36901,
+    "nonempty": "37+9*N instructions; N+8 blocks; N loads, N stores"
+  },
+  "expected_metadata_bytes": 672,
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_complement32_v1",
+      "normalization": "raw_nbits modulo 2^32 in both profiles",
+      "operation": "complement",
+      "output_argument_index": 1,
+      "parameter_codes": [
+        6,
+        7,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_complement64_v1",
+      "normalization": "raw_nbits modulo 2^32 in both profiles",
+      "operation": "complement",
+      "output_argument_index": 1,
+      "parameter_codes": [
+        6,
+        7,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Two independent stable resident contiguous byte views, each at most 4096 bytes; source readonly, destination mutable; exact full raw-u64 scalar carrier.",
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-complement-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-complement-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "dynamic_bytes": true,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "in_place": false,
+    "outside_extent": "Every destination byte beyond ceil(low32(nbits)/W)*(W/8), including both external guards, is unchanged.",
+    "success_status": 0
+  },
+  "preconditions": [
+    "The destination is exclusively borrowed for the synchronous call.",
+    "Source and destination have disjoint roots; readonly source bytes remain unchanged.",
+    "No concurrent mutation, device memory, faulting pointers, kernel state, allocation or synchronization is modeled."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-bitmap-complement-v1-abi.v1",
+  "source": "src/linux_bitmap_complement_v1.hepta",
+  "source_counts": {
+    "blocks": 20,
+    "functions": 2,
+    "instructions": 96
+  },
+  "source_identity": {
+    "bytes": 6459,
+    "git_blob": "165b45207e1133f0e9a921e598d137f8d95807a9",
+    "sha256": "da2abbab32e2f77f6929fd6dc46e06098d69ff7bb35d6e95c1d3e9e3e402d977"
+  },
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "block_fuel": 8192,
+    "blocks_per_function": 32,
+    "instruction_fuel": 65536,
+    "instructions_per_block": 16,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024
+  },
+  "support_notes": [
+    "Linux bitmap_complement and __bitmap_complement return void; success 0 and encoded EINVAL are this bounded wrapper's explicit status.",
+    "The 32/64 profile selects unsigned-long byte extent, not a claim of an executed 32-bit native ABI.",
+    "The observed fixed Linux generic and small-constant implementations both complement complete tail words without masking.",
+    "Per-byte HIA computes 255 minus each u8 using existing u64 wrapping subtraction and casts; the independent model uses a complete arbitrary-width integer XOR.",
+    "This leaf does not implement bitmap allocation, cpumask integration, synchronization or the complete Linux bitmap subsystem."
+  ]
+}

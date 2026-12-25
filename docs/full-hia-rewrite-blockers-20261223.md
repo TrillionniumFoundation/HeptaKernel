@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 194: Shift SOURCE20 evidence and remaining native work
+
+The four bounded HIA bitmap shift exports have passed the original 20-method source-model and typed-interpreter suite. Root confirms all 52 frozen source identities, 39 complete original records, both original starts and the unchanged 65,536-instruction / 8,192-block budgets. All 18,348 VM calls, 18,336 returns and twelve controlled nonreturns are preserved. The exact qualified input pool includes 51 new source paths and one retained profile.
+
+Complete original small logs total 1,729,567 bytes; 83,437,806 bytes of corpus, golden and property observations still require archival. Six public projections have complete positional inverses and preserve all original numeric lexemes. The failed whole Git-receipt reads remain recorded alongside the verified three-part reconstruction.
+
+Remaining work for this slice includes the native adapter qualification, ordinary native build/load/observation checks and integration with kernel callers. Static block and jump parameter counts fit the existing compiler cap; this does not advance the native execution gates. Source-family obligations remain 4 IN_PROGRESS / 655 NOT_IMPLEMENTED, syscall rows 41 IN_PROGRESS / 381 NOT_IMPLEMENTED, and whole-system gates 13 IN_PROGRESS / 4 NOT_IMPLEMENTED. Full rewrite and default-runtime completion remain false. [Root result](../validation/native-linux-bitmap-shift-v1-20261223/source-r1/root-final.json) and [complete original review](../validation/native-linux-bitmap-shift-v1-20261223/source-r1/root-original-review.json).
+
 ## Checkpoint 193: Bulk R2 HOST archive and mathematical verification
 
 The existing Bulk R2 HOST observations now have a complete lossless archive and a passing independent integer verifier. The archive preserves 67,522,400 raw bytes as 930,983 compressed bytes across three actual binary Git objects. All 15 original compressed pages and the complete file hashes were verified; the producer also decompressed both files and matched the original bytes, hashes and row counts.
