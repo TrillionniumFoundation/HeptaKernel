@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 227 — AndNot source outputs preserved as complete byte archives
+
+The six existing AndNot SOURCE20 outputs now have complete lossless archives: 882,885 gzip bytes reconstruct 19,740,201 original bytes and 2,471 lines. Root independently replayed all six entire results against the original source-report identities. The evidence retains 18 original compressed pages, seven actual binary CREATE acknowledgements, 334 capture/byte checks, twelve exact metadata-pair checks, and the complete report plus thirteen durable files (63,032 bytes). Five gzip objects were created whole; corpus retains two actual parts and a computed whole identity. The one data-only archive job succeeded without rerunning SOURCE20. All 845 retained source paths and every whole-kernel, syscall and source-family status remain unchanged.
+
+Evidence: [root result](validation/linux-bitmap-source-raw-archives-v1/andnot68-r1/root-result.json), [root row map](validation/linux-bitmap-source-raw-archives-v1/andnot68-r1/root-row-map.json), [root final](validation/linux-bitmap-source-raw-archives-v1/andnot68-r1/root-final.json).
+
 ## Checkpoint 226 — Complete bitmap source observation archives
 
 Closed complete-byte retention for all four Bitremap adapter and six WeightAnd source streams: 22,124,489 gzip bytes recover exactly 229,604,620 original bytes and 43,460 newline-terminated records. Root and independent collector obtained identical full results for all ten files, with 2,695 archive checks, 345 original pages and 63 actual binary CREATE acknowledgements. Ordered binary parts, complete original capture capsules, source/process evidence, pinned decoders and licenses are preserved with a replay manifest. Seven gzip files have whole-blob CREATEs; three are retained as exact ordered parts with explicitly computed whole identities. This is data preservation of existing qualified source results; no source suite, native kernel or guest was rerun. All 845 retained source paths and all existing kernel gates remain unchanged.
