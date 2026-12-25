@@ -1,0 +1,45 @@
+function verifyArr64AdapterPreparation(I,r,t,h){
+ const checks=[],eq=(a,b)=>I.canonical(a)===I.canonical(b),ck=(check,pass)=>{if(!pass)throw Error(check);checks.push({check,pass:true});};
+ const req=JSON.parse(h.request_texts.PREPARATION),p=JSON.parse(req.stdin),fields=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob,mode:x.mode});
+ const original=Object.fromEntries(p.original_files.map(x=>[x.path,fields(x)])),all=Object.fromEntries(h.source_files.map(x=>[x.path,fields(x)])),selection=JSON.parse(t.selection),inputs=JSON.parse(t.inputs);
+ ck("actual PREPARED status",r.status==="PREPARED"&&r.schema==="heptakernel.bitmap-arr64-native-adapter-preparation.v1");
+ ck("actual physical functional AST counts",r.physical_source_count===69&&r.functional_source_count===69&&r.python_ast_count===7&&r.functional_ast_count===4);
+ ck("all original58 exact before and after",r.original_source_file_count===58&&eq(r.original_before,original)&&eq(r.original_after,original));
+ ck("all candidate69 exact before and after",eq(r.source_inputs_before,all)&&eq(r.source_inputs_after,all));
+ for(const[path,pin]of Object.entries(all))ck("complete candidate identity "+path,eq(pin,r.source_inputs_after[path]));
+ ck("original source58 snapshot unchanged without rerun",r.source20_original_tree_unchanged===true&&r.source20_reruns===0&&r.parent_bitmap_arr32_source_or_adapter_suite_executions===0);
+ ck("zero fresh-target replacements",Array.isArray(r.fresh_candidate_replacements)&&r.fresh_candidate_replacements.length===0);
+ ck("exact eleven new paths",r.new_candidate_path_count===11&&r.new_staged_insertion_count===11&&r.new_files.length===11&&r.retained_existing_donor_path_count===0&&r.new_files.every(x=>!original[x.path]&&eq(fields(x),all[x.path])));
+ ck("actual payload byte count",r.source_payload_bytes===2200835&&Object.values(all).reduce((a,x)=>a+x.bytes,0)===2200835);
+ ck("actual full external bundle",eq(r.complete_external_bundle_identity,h.external_source_bundle.whole_identity));
+ ck("three external original pieces unchanged",eq(r.external_parts_before,r.external_parts_after)&&Object.keys(r.external_parts_before).length===3);
+ for(const x of h.external_source_bundle.parts)ck("complete original external slice "+x.index,eq(r.external_parts_before[x.path],fields(x)));
+ ck("no project source native or compiler execution",Object.values(r.execution).every(x=>x===0)&&r.private_runner_installed_or_imported===false);
+ ck("planned sixteen distinct methods",r.source_controls===16&&r.test_methods.length===16&&new Set(r.test_methods).size===16);
+ ck("exact candidate root",r.base===p.base&&r.root===p.base+"/HeptaKernel"&&r.original_root===p.original_root);
+ ck("actual original source qualification identities",r.source20_public_qualification.git_blob==="2cffa63d78469c1d3382a51027e05ea63accf60d"&&r.source20_root_final_review.git_blob==="e453a4eff14cd60bdfcdfec3b6d4d83bd8cf3c12"&&r.source58_qualified_map_identity.git_blob==="bb52bc73fab7cac1c0e84f80b4d8380ecf79e9a5"&&r.source20_qualification_is_public_record===true);
+ ck("exact original58 input qualification",eq(r.source20_original_inputs_identity,p.source20_original_inputs_identity));
+ ck("exact source tuple publication context",r.source_basis_commit===p.source_context_commit&&r.source_basis_commit==="3a57219ff6cb5fb337ab85e969e06ae2ff676c48");
+ ck("exact expected actual selection text",t.selection===h.selection_text&&eq(I.identity(t.selection),r.selection));
+ ck("exact expected actual inputs text",t.inputs===h.inputs_text&&eq(I.identity(t.inputs),r.input_manifest)&&eq(inputs.files,all));
+ ck("exact future SOURCE16 text",t.future===h.request_texts.SOURCE16&&eq(I.identity(t.future),r.exact_source_request)&&r.exact_source_request_state==="UNEXECUTED_PENDING_ROOT_REVIEW");
+ ck("actual selection files and methods",eq(selection.files,h.source_files)&&eq(selection.test_methods,r.test_methods)&&eq(selection.functional_source_paths,r.functional_source_paths)&&eq(selection.expected_project_modules,r.functional_ast_modules));
+ ck("four actual import closure modules",eq(Object.keys(r.functional_ast_modules).sort(),["linux_bitmap_arr64_native_cases","linux_bitmap_arr64_v1_cases","linux_bitmap_arr64_v1_reference","test_linux_bitmap_arr64_native_cases"]));
+ ck("seven typed and nine physical words under fixed limit16",eq(r.static_compiler_parameter_shape,{blocks:48,compiler_execution:0,edges:80,limit:16,max_flattened_words:9,max_jump_flattened_words:9,max_logical:7}));
+ const lit=r.fixed_literal_admission;ck("all128 complete nine-field literal rows",lit.rows===128&&lit.fields_per_row===9&&lit.project_calls===0&&lit.helper_lookup_ast_equal===true&&Object.keys(lit.entry_counts).length===4&&Object.values(lit.entry_counts).every(x=>x===32)&&eq(fields(lit),all[lit.path]));
+ ck("core full inverse position counts",r.complete_adapter_inverse_positions.length===7&&r.complete_controls_inverse_positions.length===6&&r.complete_private_proposal_inverse_positions.length===4);
+ for(const[name,field,n]of[["preparer-whole-inverse.json","complete_preparer_inverse_positions",3],["auditor-whole-inverse.json","complete_auditor_inverse_positions",5]]){const proof=JSON.parse(p.review_files.find(x=>x.path===name).text);ck("whole original "+name+" positions",proof.edits.length===n&&eq(proof.edits.map(x=>x.position),r[field]));}
+ ck("eighteen complete control helper names retained",r.original_control_helper_names.length===18&&eq(r.original_control_helper_names,r.new_control_helper_names));
+ ck("eighteen unchanged control helper bodies",r.complete_control_helpers_unchanged.length===18);
+ ck("all sixteen methods explicitly adapted",r.explicit_adapted_control_methods.length===16&&eq(r.complete_generic_control_methods_unchanged,["test_03_original_oracle_full_result_and_independent_ownership","test_06_low32_aliases_keep_the_complete_raw_u64_carrier","test_09_clone_ownership_and_strict_count_carrier","test_15_synthetic_and_current_generic_json_refusals"]));
+ ck("complete RecordingResult and Audit preserved",r.complete_RecordingResult_unchanged===true&&r.complete_Audit_class_unchanged===true);
+ ck("complete native guard and strict adapter pin preserved",r.complete_GuardedRoot_unchanged===true&&r.complete_adapter_checked_pin_unchanged===true&&eq(r.complete_adapter_helpers_unchanged,["_checked_pin","clone_args"]));
+ ck("all thirty-six generic native functions retained",r.complete_native_functions_unchanged.length===36);
+ ck("nine preparer and six auditor complete helpers",eq(r.complete_preparer_helper_names,["require","identity","stable","inventory","write","emit","literal","apply_inverse","no_machine"])&&eq(r.complete_auditor_helper_names,["require","identity","stable","inside","inventory","write_json"]));
+ ck("all29 pinned Linux source files",r.linux_data_pin_count===29&&Object.keys(all).filter(x=>x.startsWith("tests/linux_reference/bitmap_arr64_locked/")).length===29);
+ ck("frozen observation plan only",eq(r.planned_source_list_rows,{OBSERVATIONS:22272,GOLDEN_OBSERVATIONS:1024,REFUSAL_OBSERVATIONS:65,DOMAIN_OBSERVATIONS:624}));
+ ck("all ten exact review file identities",r.review_files.length===10);for(const row of p.review_files)ck("review original "+row.path,eq(r.review_files.find(x=>x.path===row.path),{path:row.path,...fields(row)}));
+ ck("auditor full original identity",r.auditor.git_blob==="432a1680e613ac78bfedc4951e6157a81ddc0f3e"&&r.auditor.bytes===26999);
+ ck("all twenty-eight bounded and short-buffer refusals",r.fixed_literal_admission.refusals===28&&eq(r.fixed_literal_admission.refusal_kinds,{"bounded-count":8,"short-buffer":20})&&eq(r.fixed_literal_admission.refusals_per_export,{native_linux_bitmap_from_arr64_32_v1:6,native_linux_bitmap_from_arr64_64_v1:8,native_linux_bitmap_to_arr64_32_v1:6,native_linux_bitmap_to_arr64_64_v1:8}));
+ return checks;
+}

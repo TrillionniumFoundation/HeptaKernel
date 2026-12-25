@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 201 — Arr64 adapter source qualification
+
+The unique SOURCE16 job `1a2ab8ac814-d253-23282` passed 16 tests with zero failures or errors. PREP and SOURCE bind 69 exact files, including 58 retained qualified inputs and 11 new adapter files. Existing family, syscall, gate and completion states are preserved.
+
+Root verification covers 120 functional checks, 25 process checks and the complete original source report, inputs, inner streams, 13 durable files and issued request. Reported streams total 23,985 observations; the 88,272,387 raw body bytes remain an explicit archival follow-up. Ordinary native validation of this adapter remains open. Evidence: [validation/native-linux-bitmap-arr64-v1-20261223/adapter-source-r1/root-source-review.json](../validation/native-linux-bitmap-arr64-v1-20261223/adapter-source-r1/root-source-review.json).
+
 ## Checkpoint 200: Arr32 adapter source qualification
 
 **Closed:** the bitmap/arr32 adapter completes SOURCE16 with exit 0, sixteen successful methods, no failures/errors, 66 unchanged source identities and four project modules. Root verifies 117 functional and 24 process checks. Eighteen complete original files total 608,557 bytes, including the complete report, input manifest, inner logs, original issued/start record and all thirteen process durable files with explicit empty stdin.

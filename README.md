@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 201: Arr64 adapter SOURCE16 qualified
+
+The Arr64 conversion adapter passed all 16 source controls over 69 exact inputs and four imported modules. This adds 11 adapter files while retaining the 58 previously qualified component inputs. The final tree preserves 416 tracked source paths.
+
+The root review checks 120 functional conditions and 25 process conditions against 18 complete original records totaling 630,774 bytes, including the issued request and all 13 durable process files. Four raw streams report 22,272 synthetic, 1,024 golden, 65 refusal, and 624 domain observations. Their 88,272,387 body bytes remain pending complete archival. The source phase performs no native/compiler/guest execution. Native qualification and complete Linux acceptance remain open.
+
+See [validation/native-linux-bitmap-arr64-v1-20261223/adapter-source-r1/root-result.json](validation/native-linux-bitmap-arr64-v1-20261223/adapter-source-r1/root-result.json) and [validation/native-linux-bitmap-arr64-v1-20261223/adapter-source-r1/root-final.json](validation/native-linux-bitmap-arr64-v1-20261223/adapter-source-r1/root-final.json).
+
 ## Checkpoint 200: bitmap/arr32 adapter SOURCE16
 
 The Arr32 conversion adapter passes its actual SOURCE16 run: **16 tests, zero failures/errors, 66 unchanged input identities and four imported modules**. Eleven new adapter, fixture, control and documentation files extend the 55 previously qualified source inputs. Root verifies 117 functional checks and 24 process checks, including the original request, complete output streams and all 13 process durable files.
