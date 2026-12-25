@@ -1,0 +1,103 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_parity8_value_v1,native_linux_fns64_value_v1)
+import native_linux_ffs64_nonzero_v1(u64) -> (u64) effects(trap)
+fn native_linux_parity8_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  four:u64 = const() {"value":4}
+  nibble:u64 = const() {"value":15}
+  table:u64 = const() {"value":27030}
+  one:u64 = const() {"value":1}
+  upper:u64 = int.shr.checked(value,four)
+  folded:u64 = bit.xor(value,upper)
+  index:u64 = bit.and(folded,nibble)
+  raw:u64 = int.shr.checked(table,index)
+  result:u64 = bit.and(raw,one)
+  ret(result)
+end
+fn native_linux_fns64_value_v1(word:u64,n:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64,n:u64)
+  mask:u64 = const() {"value":4294967295}
+  count:u64 = bit.and(n,mask)
+  zero:u64 = const() {"value":0}
+  eight:u64 = const() {"value":8}
+  large:bool = compare.ge(count,eight)
+  branch large prefix(word,count) loop(word,count,zero)
+block prefix(pw:u64,pn:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  m1:u64 = const() {"value":6148914691236517205}
+  m2:u64 = const() {"value":3689348814741910323}
+  m3:u64 = const() {"value":1085102592571150095}
+  m4:u64 = const() {"value":72340172838076673}
+  fiftysix:u64 = const() {"value":56}
+  r1:u64 = int.shr.checked(pw,one)
+  a1:u64 = bit.and(r1,m1)
+  v1:u64 = int.sub.wrap(pw,a1)
+  a2:u64 = bit.and(v1,m2)
+  r2:u64 = int.shr.checked(v1,two)
+  b2:u64 = bit.and(r2,m2)
+  v2:u64 = int.add.wrap(a2,b2)
+  r3:u64 = int.shr.checked(v2,four)
+  v3:u64 = int.add.wrap(v2,r3)
+  byte_counts:u64 = bit.and(v3,m3)
+  sums:u64 = int.mul.wrap(byte_counts,m4)
+  total:u64 = int.shr.checked(sums,fiftysix)
+  exists:bool = compare.lt(pn,total)
+  branch exists parallel_byte(pw,pn,sums) absent()
+block parallel_byte(aw:u64,an:u64,asums:u64)
+  onep:u64 = const() {"value":1}
+  bytefactor:u64 = const() {"value":72340172838076673}
+  highmarkers:u64 = const() {"value":9259542123273814144}
+  seven:u64 = const() {"value":7}
+  fiftysixp:u64 = const() {"value":56}
+  eightp:u64 = const() {"value":8}
+  threep:u64 = const() {"value":3}
+  zerop:u64 = const() {"value":0}
+  byte_maskp:u64 = const() {"value":255}
+  rank1:u64 = int.add.wrap(an,onep)
+  ranks:u64 = int.mul.wrap(rank1,bytefactor)
+  guarded:u64 = bit.or(asums,highmarkers)
+  differences:u64 = int.sub.wrap(guarded,ranks)
+  markers:u64 = bit.and(differences,highmarkers)
+  units:u64 = int.shr.checked(markers,seven)
+  allhits:u64 = int.mul.wrap(units,bytefactor)
+  hits:u64 = int.shr.checked(allhits,fiftysixp)
+  ordinal:u64 = int.sub.wrap(eightp,hits)
+  basep:u64 = int.shl.checked(ordinal,threep)
+  shiftedp:u64 = int.shr.checked(aw,basep)
+  selected:u64 = bit.and(shiftedp,byte_maskp)
+  firstp:bool = compare.eq(basep,zerop)
+  branch firstp known(selected,an,basep,zerop) prior_byte(selected,an,basep,asums)
+block prior_byte(bw:u64,bn:u64,bb:u64,bs:u64)
+  eightb:u64 = const() {"value":8}
+  byte_maskb:u64 = const() {"value":255}
+  before_shift:u64 = int.sub.wrap(bb,eightb)
+  prevshifted:u64 = int.shr.checked(bs,before_shift)
+  previous:u64 = bit.and(prevshifted,byte_maskb)
+  jump known(bw,bn,bb,previous)
+block known(sw0:u64,sn0:u64,sbase0:u64,sprev:u64)
+  local_n:u64 = int.sub.wrap(sn0,sprev)
+  jump loop(sw0,local_n,sbase0)
+block loop(lw:u64,ln:u64,lb:u64)
+  z2:u64 = const() {"value":0}
+  live:bool = compare.ne(lw,z2)
+  branch live check(lw,ln,lb) absent()
+block check(cw:u64,cn:u64,cb:u64)
+  z3:u64 = const() {"value":0}
+  more:bool = compare.ne(cn,z3)
+  branch more clear(cw,cn,cb) found(cw,cb)
+block clear(sw:u64,sn:u64,sb:u64)
+  one1:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(sw,one1)
+  nextword:u64 = bit.and(sw,prev)
+  nextn:u64 = int.sub.wrap(sn,one1)
+  jump loop(nextword,nextn,sb)
+block found(fw:u64,fb:u64)
+  bit:u64 = call(fw) {"function":"native_linux_ffs64_nonzero_v1"}
+  result:u64 = int.add.wrap(bit,fb)
+  ret(result)
+block absent()
+  none:u64 = const() {"value":64}
+  ret(none)
+end
