@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 210 — bitmap_cut complete original-log archive
+
+The qualified `bitmap_cut` native run now has a complete archive of both original logs: **45,200,408 raw bytes**, stored as two gzip files totaling **1,779,056 bytes**. The isolated archival process counts **72,704 journal rows and 36,352 observation rows**, verifies the complete decompressed identities and CRC values, and compares every decompressed byte directly with the original file descriptor.
+
+Root verification passes 257 static checks, 26 archive checks and 25 process checks. The complete original record set comprises 16 files, 1,837,001 bytes, 42 fixed-version pages and 74 file responses. All 81 collected read-only requests are bound to their exact originals. Both compressed Git objects have actual create acknowledgments, supported by complete reversible opaque transport readback. The collector's later tool reset and the finite recovery records are retained explicitly.
+
+Independent mathematical reanalysis of individual log rows remains open. This data-only phase adds no compiler, decoder, subject execution or guest run. All 525 tracked source paths and the whole-kernel acceptance states are retained.
+
+Evidence: [root result](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/raw-archive-r1/root-result.json), [complete row map](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/raw-archive-r1/root-row-map.json), [root final](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/raw-archive-r1/root-final.json), [journal archive](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/raw-archive-r1/journal.jsonl.gz), [observation archive](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/raw-archive-r1/observations.jsonl.gz).
+
 ## Checkpoint 209 — bitmap_cut four-phase ordinary-native qualification
 
 The 32-bit and 64-bit `bitmap_cut` exports now complete the actual PREP, BUILD, HOST and independent SAVED phases. Two subject compilations and one admission gate produce 38,466 bytes of machine text; the maximum 28,768-byte stack remains within the existing 65,536-byte budget. One sealed library load completes **36,352 calls across 4,544 cases and eight offsets**. The independent saved pass rechecks every call with no additional compilation, decoding, library loading or subject calls.
