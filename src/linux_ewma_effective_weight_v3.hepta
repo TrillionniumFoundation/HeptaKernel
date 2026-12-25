@@ -1,0 +1,51 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ewma_profile_valid_v1,native_linux_ewma_add_copied_v1,native_linux_ewma_read_copied_v1)
+fn native_linux_ewma_profile_valid_v1(precision:u64,weight_log:u64) -> (u64) effects(trap) entry(start)
+block start(precision:u64,weight_log:u64)
+  pmax:u64 = const() {"value":30}
+  wmax:u64 = const() {"value":63}
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  pp:bool = compare.le(precision,pmax)
+  ww:bool = compare.le(weight_log,wmax)
+  both:bool = bool.and(pp,ww)
+  result:u64 = select(both,one,z)
+  ret(result)
+end
+fn native_linux_ewma_add_copied_v1(internal:u64,value:u64,precision:u64,weight_log:u64) -> (u64) effects(trap) entry(start)
+block start(internal:u64,value:u64,precision:u64,weight_log:u64)
+  pmax:u64 = const() {"value":30}
+  wmax:u64 = const() {"value":63}
+  pp:bool = compare.le(precision,pmax)
+  ww:bool = compare.le(weight_log,wmax)
+  both:bool = bool.and(pp,ww)
+  branch both calc(internal,value,precision,weight_log) refuse()
+block calc(i:u64,v:u64,p:u64,w:u64)
+  z:u64 = const() {"value":0}
+  first:bool = compare.eq(i,z)
+  scaled:u64 = int.shl.checked(v,p)
+  effective:u64 = select(first,z,w)
+  shifted:u64 = int.shl.checked(i,effective)
+  decay:u64 = int.sub.wrap(shifted,i)
+  numerator:u64 = int.add.wrap(decay,scaled)
+  mix:u64 = int.shr.checked(numerator,effective)
+  ret(mix)
+block refuse()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end
+fn native_linux_ewma_read_copied_v1(internal:u64,precision:u64,weight_log:u64) -> (u64) effects(trap) entry(start)
+block start(internal:u64,precision:u64,weight_log:u64)
+  pmax:u64 = const() {"value":30}
+  wmax:u64 = const() {"value":63}
+  pp:bool = compare.le(precision,pmax)
+  ww:bool = compare.le(weight_log,wmax)
+  both:bool = bool.and(pp,ww)
+  branch both calc(internal,precision) refuse()
+block calc(i:u64,p:u64)
+  result:u64 = int.shr.checked(i,p)
+  ret(result)
+block refuse()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end

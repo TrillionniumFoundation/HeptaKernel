@@ -1,0 +1,39 @@
+--- src/linux_ewma_copied_values_v1.hepta
++++ src/linux_ewma_effective_weight_v3.hepta
+@@ -24,12 +24,12 @@
+   z:u64 = const() {"value":0}
+   first:bool = compare.eq(i,z)
+   scaled:u64 = int.shl.checked(v,p)
+-  shifted:u64 = int.shl.checked(i,w)
++  effective:u64 = select(first,z,w)
++  shifted:u64 = int.shl.checked(i,effective)
+   decay:u64 = int.sub.wrap(shifted,i)
+   numerator:u64 = int.add.wrap(decay,scaled)
+-  mix:u64 = int.shr.checked(numerator,w)
+-  result:u64 = select(first,scaled,mix)
+-  ret(result)
++  mix:u64 = int.shr.checked(numerator,effective)
++  ret(mix)
+ block refuse()
+   no:u64 = const() {"value":18446744073709551615}
+   ret(no)
+--- src/linux_ewma_ilp32_copied_values_v1.hepta
++++ src/linux_ewma_ilp32_effective_weight_v3.hepta
+@@ -28,13 +28,13 @@
+   first:bool = compare.eq(ii,z)
+   raw_scale:u64 = int.shl.checked(vv,p)
+   scaled:u64 = bit.and(raw_scale,mask)
+-  shifted:u64 = int.shl.checked(ii,w)
++  effective:u64 = select(first,z,w)
++  shifted:u64 = int.shl.checked(ii,effective)
+   decay:u64 = int.sub.wrap(shifted,ii)
+   raw_num:u64 = int.add.wrap(decay,scaled)
+   numerator:u64 = bit.and(raw_num,mask)
+-  mix:u64 = int.shr.checked(numerator,w)
+-  result:u64 = select(first,scaled,mix)
+-  ret(result)
++  mix:u64 = int.shr.checked(numerator,effective)
++  ret(mix)
+ block refuse()
+   no:u64 = const() {"value":18446744073709551615}
+   ret(no)
