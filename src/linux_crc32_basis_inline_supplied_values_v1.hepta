@@ -1,0 +1,249 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc32_le_supplied_values_v1,native_linux_crc32_be_supplied_values_v1,native_linux_crc32c_supplied_values_v1)
+fn native_linux_crc32_le_supplied_values_v1(input:readbuf,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64)
+  cap:usize = const() {"value":16384}
+  max:u64 = const() {"value":4294967295}
+  len:usize = buffer.len(input)
+  lok:bool = compare.le(len,cap)
+  sok:bool = compare.le(seed,max)
+  ok:bool = bool.and(lok,sok)
+  idx:usize = const() {"value":0}
+  seed32:u32 = int.cast(seed) {"mode":"wrap"}
+  branch ok loop(input,len,idx,seed32) invalid()
+block loop(l_input:readbuf,l_len:usize,l_idx:usize,l_crc:u32)
+  more:bool = compare.lt(l_idx,l_len)
+  branch more step(l_input,l_len,l_idx,l_crc) done(l_crc)
+block step(s_input:readbuf,s_len:usize,s_idx:usize,s_crc:u32)
+  one:usize = const() {"value":1}
+  b:u8 = buffer.load(s_input,s_idx)
+  inl_cv:u64 = int.cast(s_crc) {"mode":"wrap"}
+  inl_bv:u64 = int.cast(b) {"mode":"wrap"}
+  inl_mixed:u64 = bit.xor(inl_cv,inl_bv)
+  inl_shift8:u64 = const() {"value":8}
+  inl_top:u64 = int.shr.checked(inl_cv,inl_shift8)
+  inl_z:u64 = const() {"value":0}
+  inl_mask0:u64 = const() {"value":1}
+  inl_bit0:u64 = bit.and(inl_mixed,inl_mask0)
+  inl_set0:bool = compare.ne(inl_bit0,inl_z)
+  inl_basis0:u64 = const() {"value":1996959894}
+  inl_col0:u64 = select(inl_set0,inl_basis0,inl_z)
+  inl_acc0:u64 = bit.xor(inl_top,inl_col0)
+  inl_mask1:u64 = const() {"value":2}
+  inl_bit1:u64 = bit.and(inl_mixed,inl_mask1)
+  inl_set1:bool = compare.ne(inl_bit1,inl_z)
+  inl_basis1:u64 = const() {"value":3993919788}
+  inl_col1:u64 = select(inl_set1,inl_basis1,inl_z)
+  inl_acc1:u64 = bit.xor(inl_acc0,inl_col1)
+  inl_mask2:u64 = const() {"value":4}
+  inl_bit2:u64 = bit.and(inl_mixed,inl_mask2)
+  inl_set2:bool = compare.ne(inl_bit2,inl_z)
+  inl_basis2:u64 = const() {"value":124634137}
+  inl_col2:u64 = select(inl_set2,inl_basis2,inl_z)
+  inl_acc2:u64 = bit.xor(inl_acc1,inl_col2)
+  inl_mask3:u64 = const() {"value":8}
+  inl_bit3:u64 = bit.and(inl_mixed,inl_mask3)
+  inl_set3:bool = compare.ne(inl_bit3,inl_z)
+  inl_basis3:u64 = const() {"value":249268274}
+  inl_col3:u64 = select(inl_set3,inl_basis3,inl_z)
+  inl_acc3:u64 = bit.xor(inl_acc2,inl_col3)
+  inl_mask4:u64 = const() {"value":16}
+  inl_bit4:u64 = bit.and(inl_mixed,inl_mask4)
+  inl_set4:bool = compare.ne(inl_bit4,inl_z)
+  inl_basis4:u64 = const() {"value":498536548}
+  inl_col4:u64 = select(inl_set4,inl_basis4,inl_z)
+  inl_acc4:u64 = bit.xor(inl_acc3,inl_col4)
+  inl_mask5:u64 = const() {"value":32}
+  inl_bit5:u64 = bit.and(inl_mixed,inl_mask5)
+  inl_set5:bool = compare.ne(inl_bit5,inl_z)
+  inl_basis5:u64 = const() {"value":997073096}
+  inl_col5:u64 = select(inl_set5,inl_basis5,inl_z)
+  inl_acc5:u64 = bit.xor(inl_acc4,inl_col5)
+  inl_mask6:u64 = const() {"value":64}
+  inl_bit6:u64 = bit.and(inl_mixed,inl_mask6)
+  inl_set6:bool = compare.ne(inl_bit6,inl_z)
+  inl_basis6:u64 = const() {"value":1994146192}
+  inl_col6:u64 = select(inl_set6,inl_basis6,inl_z)
+  inl_acc6:u64 = bit.xor(inl_acc5,inl_col6)
+  inl_mask7:u64 = const() {"value":128}
+  inl_bit7:u64 = bit.and(inl_mixed,inl_mask7)
+  inl_set7:bool = compare.ne(inl_bit7,inl_z)
+  inl_basis7:u64 = const() {"value":3988292384}
+  inl_col7:u64 = select(inl_set7,inl_basis7,inl_z)
+  inl_acc7:u64 = bit.xor(inl_acc6,inl_col7)
+  val:u32 = int.cast(inl_acc7) {"mode":"wrap"}
+  next:usize = int.add.wrap(s_idx,one)
+  jump loop(s_input,s_len,next,val)
+block done(d_crc:u32)
+  out:u64 = int.cast(d_crc) {"mode":"wrap"}
+  ret(out)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_crc32_be_supplied_values_v1(input:readbuf,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64)
+  cap:usize = const() {"value":16384}
+  max:u64 = const() {"value":4294967295}
+  len:usize = buffer.len(input)
+  lok:bool = compare.le(len,cap)
+  sok:bool = compare.le(seed,max)
+  ok:bool = bool.and(lok,sok)
+  idx:usize = const() {"value":0}
+  seed32:u32 = int.cast(seed) {"mode":"wrap"}
+  branch ok loop(input,len,idx,seed32) invalid()
+block loop(l_input:readbuf,l_len:usize,l_idx:usize,l_crc:u32)
+  more:bool = compare.lt(l_idx,l_len)
+  branch more step(l_input,l_len,l_idx,l_crc) done(l_crc)
+block step(s_input:readbuf,s_len:usize,s_idx:usize,s_crc:u32)
+  one:usize = const() {"value":1}
+  b:u8 = buffer.load(s_input,s_idx)
+  inl_cv:u64 = int.cast(s_crc) {"mode":"wrap"}
+  inl_bv:u64 = int.cast(b) {"mode":"wrap"}
+  inl_shift8:u64 = const() {"value":8}
+  inl_z:u64 = const() {"value":0}
+  inl_shift24:u64 = const() {"value":24}
+  inl_index:u64 = int.shr.checked(inl_cv,inl_shift24)
+  inl_mixed:u64 = bit.xor(inl_index,inl_bv)
+  inl_shifted:u64 = int.shl.checked(inl_cv,inl_shift8)
+  inl_mask32:u64 = const() {"value":4294967295}
+  inl_top:u64 = bit.and(inl_shifted,inl_mask32)
+  inl_mask0:u64 = const() {"value":1}
+  inl_bit0:u64 = bit.and(inl_mixed,inl_mask0)
+  inl_set0:bool = compare.ne(inl_bit0,inl_z)
+  inl_basis0:u64 = const() {"value":79764919}
+  inl_col0:u64 = select(inl_set0,inl_basis0,inl_z)
+  inl_acc0:u64 = bit.xor(inl_top,inl_col0)
+  inl_mask1:u64 = const() {"value":2}
+  inl_bit1:u64 = bit.and(inl_mixed,inl_mask1)
+  inl_set1:bool = compare.ne(inl_bit1,inl_z)
+  inl_basis1:u64 = const() {"value":159529838}
+  inl_col1:u64 = select(inl_set1,inl_basis1,inl_z)
+  inl_acc1:u64 = bit.xor(inl_acc0,inl_col1)
+  inl_mask2:u64 = const() {"value":4}
+  inl_bit2:u64 = bit.and(inl_mixed,inl_mask2)
+  inl_set2:bool = compare.ne(inl_bit2,inl_z)
+  inl_basis2:u64 = const() {"value":319059676}
+  inl_col2:u64 = select(inl_set2,inl_basis2,inl_z)
+  inl_acc2:u64 = bit.xor(inl_acc1,inl_col2)
+  inl_mask3:u64 = const() {"value":8}
+  inl_bit3:u64 = bit.and(inl_mixed,inl_mask3)
+  inl_set3:bool = compare.ne(inl_bit3,inl_z)
+  inl_basis3:u64 = const() {"value":638119352}
+  inl_col3:u64 = select(inl_set3,inl_basis3,inl_z)
+  inl_acc3:u64 = bit.xor(inl_acc2,inl_col3)
+  inl_mask4:u64 = const() {"value":16}
+  inl_bit4:u64 = bit.and(inl_mixed,inl_mask4)
+  inl_set4:bool = compare.ne(inl_bit4,inl_z)
+  inl_basis4:u64 = const() {"value":1276238704}
+  inl_col4:u64 = select(inl_set4,inl_basis4,inl_z)
+  inl_acc4:u64 = bit.xor(inl_acc3,inl_col4)
+  inl_mask5:u64 = const() {"value":32}
+  inl_bit5:u64 = bit.and(inl_mixed,inl_mask5)
+  inl_set5:bool = compare.ne(inl_bit5,inl_z)
+  inl_basis5:u64 = const() {"value":2552477408}
+  inl_col5:u64 = select(inl_set5,inl_basis5,inl_z)
+  inl_acc5:u64 = bit.xor(inl_acc4,inl_col5)
+  inl_mask6:u64 = const() {"value":64}
+  inl_bit6:u64 = bit.and(inl_mixed,inl_mask6)
+  inl_set6:bool = compare.ne(inl_bit6,inl_z)
+  inl_basis6:u64 = const() {"value":881225847}
+  inl_col6:u64 = select(inl_set6,inl_basis6,inl_z)
+  inl_acc6:u64 = bit.xor(inl_acc5,inl_col6)
+  inl_mask7:u64 = const() {"value":128}
+  inl_bit7:u64 = bit.and(inl_mixed,inl_mask7)
+  inl_set7:bool = compare.ne(inl_bit7,inl_z)
+  inl_basis7:u64 = const() {"value":1762451694}
+  inl_col7:u64 = select(inl_set7,inl_basis7,inl_z)
+  inl_acc7:u64 = bit.xor(inl_acc6,inl_col7)
+  val:u32 = int.cast(inl_acc7) {"mode":"wrap"}
+  next:usize = int.add.wrap(s_idx,one)
+  jump loop(s_input,s_len,next,val)
+block done(d_crc:u32)
+  out:u64 = int.cast(d_crc) {"mode":"wrap"}
+  ret(out)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
+fn native_linux_crc32c_supplied_values_v1(input:readbuf,seed:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,seed:u64)
+  cap:usize = const() {"value":16384}
+  max:u64 = const() {"value":4294967295}
+  len:usize = buffer.len(input)
+  lok:bool = compare.le(len,cap)
+  sok:bool = compare.le(seed,max)
+  ok:bool = bool.and(lok,sok)
+  idx:usize = const() {"value":0}
+  seed32:u32 = int.cast(seed) {"mode":"wrap"}
+  branch ok loop(input,len,idx,seed32) invalid()
+block loop(l_input:readbuf,l_len:usize,l_idx:usize,l_crc:u32)
+  more:bool = compare.lt(l_idx,l_len)
+  branch more step(l_input,l_len,l_idx,l_crc) done(l_crc)
+block step(s_input:readbuf,s_len:usize,s_idx:usize,s_crc:u32)
+  one:usize = const() {"value":1}
+  b:u8 = buffer.load(s_input,s_idx)
+  inl_cv:u64 = int.cast(s_crc) {"mode":"wrap"}
+  inl_bv:u64 = int.cast(b) {"mode":"wrap"}
+  inl_shift8:u64 = const() {"value":8}
+  inl_z:u64 = const() {"value":0}
+  inl_mixed:u64 = bit.xor(inl_cv,inl_bv)
+  inl_top:u64 = int.shr.checked(inl_cv,inl_shift8)
+  inl_mask0:u64 = const() {"value":1}
+  inl_bit0:u64 = bit.and(inl_mixed,inl_mask0)
+  inl_set0:bool = compare.ne(inl_bit0,inl_z)
+  inl_basis0:u64 = const() {"value":4067132163}
+  inl_col0:u64 = select(inl_set0,inl_basis0,inl_z)
+  inl_acc0:u64 = bit.xor(inl_top,inl_col0)
+  inl_mask1:u64 = const() {"value":2}
+  inl_bit1:u64 = bit.and(inl_mixed,inl_mask1)
+  inl_set1:bool = compare.ne(inl_bit1,inl_z)
+  inl_basis1:u64 = const() {"value":3778769143}
+  inl_col1:u64 = select(inl_set1,inl_basis1,inl_z)
+  inl_acc1:u64 = bit.xor(inl_acc0,inl_col1)
+  inl_mask2:u64 = const() {"value":4}
+  inl_bit2:u64 = bit.and(inl_mixed,inl_mask2)
+  inl_set2:bool = compare.ne(inl_bit2,inl_z)
+  inl_basis2:u64 = const() {"value":3348797215}
+  inl_col2:u64 = select(inl_set2,inl_basis2,inl_z)
+  inl_acc2:u64 = bit.xor(inl_acc1,inl_col2)
+  inl_mask3:u64 = const() {"value":8}
+  inl_bit3:u64 = bit.and(inl_mixed,inl_mask3)
+  inl_set3:bool = compare.ne(inl_bit3,inl_z)
+  inl_basis3:u64 = const() {"value":2329499855}
+  inl_col3:u64 = select(inl_set3,inl_basis3,inl_z)
+  inl_acc3:u64 = bit.xor(inl_acc2,inl_col3)
+  inl_mask4:u64 = const() {"value":16}
+  inl_bit4:u64 = bit.and(inl_mixed,inl_mask4)
+  inl_set4:bool = compare.ne(inl_bit4,inl_z)
+  inl_basis4:u64 = const() {"value":274646895}
+  inl_col4:u64 = select(inl_set4,inl_basis4,inl_z)
+  inl_acc4:u64 = bit.xor(inl_acc3,inl_col4)
+  inl_mask5:u64 = const() {"value":32}
+  inl_bit5:u64 = bit.and(inl_mixed,inl_mask5)
+  inl_set5:bool = compare.ne(inl_bit5,inl_z)
+  inl_basis5:u64 = const() {"value":549293790}
+  inl_col5:u64 = select(inl_set5,inl_basis5,inl_z)
+  inl_acc5:u64 = bit.xor(inl_acc4,inl_col5)
+  inl_mask6:u64 = const() {"value":64}
+  inl_bit6:u64 = bit.and(inl_mixed,inl_mask6)
+  inl_set6:bool = compare.ne(inl_bit6,inl_z)
+  inl_basis6:u64 = const() {"value":1098587580}
+  inl_col6:u64 = select(inl_set6,inl_basis6,inl_z)
+  inl_acc6:u64 = bit.xor(inl_acc5,inl_col6)
+  inl_mask7:u64 = const() {"value":128}
+  inl_bit7:u64 = bit.and(inl_mixed,inl_mask7)
+  inl_set7:bool = compare.ne(inl_bit7,inl_z)
+  inl_basis7:u64 = const() {"value":2197175160}
+  inl_col7:u64 = select(inl_set7,inl_basis7,inl_z)
+  inl_acc7:u64 = bit.xor(inl_acc6,inl_col7)
+  val:u32 = int.cast(inl_acc7) {"mode":"wrap"}
+  next:usize = int.add.wrap(s_idx,one)
+  jump loop(s_input,s_len,next,val)
+block done(d_crc:u32)
+  out:u64 = int.cast(d_crc) {"mode":"wrap"}
+  ret(out)
+block invalid()
+  bad:u64 = const() {"value":9223372036854775808}
+  ret(bad)
+end
