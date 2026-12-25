@@ -56,6 +56,12 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 226 — Complete bitmap source observation archives
+
+Closed complete-byte retention for all four Bitremap adapter and six WeightAnd source streams: 22,124,489 gzip bytes recover exactly 229,604,620 original bytes and 43,460 newline-terminated records. Root and independent collector obtained identical full results for all ten files, with 2,695 archive checks, 345 original pages and 63 actual binary CREATE acknowledgements. Ordered binary parts, complete original capture capsules, source/process evidence, pinned decoders and licenses are preserved with a replay manifest. Seven gzip files have whole-blob CREATEs; three are retained as exact ordered parts with explicitly computed whole identities. This is data preservation of existing qualified source results; no source suite, native kernel or guest was rerun. All 845 retained source paths and all existing kernel gates remain unchanged.
+
+Evidence: [root result](../validation/linux-bitmap-source-raw-archives-v1/bit76-weight63-r1/root-result.json), [root row map](../validation/linux-bitmap-source-raw-archives-v1/bit76-weight63-r1/root-row-map.json), [root final](../validation/linux-bitmap-source-raw-archives-v1/bit76-weight63-r1/root-final.json).
+
 ## Checkpoint 225 — Explicit repository bitmap source entry
 
 Added an explicit repository Makefile, the Bitremap adapter source launcher, and usage documentation. The new launcher was executed once over the unchanged 76-source closure: all 16 methods passed, zero errors/failures, and exactly four project modules loaded. Independent replay checks 19 complete original files (751,188 bytes, 28 fixed pages), all 406 original-file checks, 144 functional checks, 78 complete-source checks, 24 process checks plus seven additional process checks, and four raw-file metadata pairs. All four raw content identities match the earlier qualified source run. The largest existing raw observation archive is still being retained separately. This increment also attaches the completed WeightAndNot SOURCE20 collector index and finite receipts. Existing kernel, syscall and native/guest statuses are unchanged.
