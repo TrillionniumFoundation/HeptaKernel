@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 193: Bulk R2 HOST archive and mathematical verification
+
+The existing Bulk R2 HOST observations now have a complete lossless archive and a passing independent integer verifier. The archive preserves 67,522,400 raw bytes as 930,983 compressed bytes across three actual binary Git objects. All 15 original compressed pages and the complete file hashes were verified; the producer also decompressed both files and matched the original bytes, hashes and row counts.
+
+The verifier checked all 24,048 observations and 48,096 paired journal events across eight alignments, including 9,616 admitted outcomes and 14,432 refusals. Complete roots and guards account for 9,666,800 bytes per state, or 19,333,600 bytes across before and after. No new native execution was performed. Root checked 30 complete original records, both starts, 26 durables, 54 process conditions and 29 result conditions. The two report projections retain all 163 original numeric tokens.
+
+Evidence: [root result](../validation/native-linux-bitmap-bulk-v1-20261223/ordinary-native-r2/host-followups-r1/root-final.json), [root original review](../validation/native-linux-bitmap-bulk-v1-20261223/ordinary-native-r2/host-followups-r1/root-original-review.json), [archive and reconstruction instructions](../validation/native-linux-bitmap-bulk-v1-20261223/ordinary-native-r2/host-followups-r1/README.md). The 165 parent source paths and all whole-kernel acceptance statuses are preserved.
+
 ## Checkpoint 192: bitmap complement SOURCE20
 
 The bounded 32-bit and 64-bit bitmap-complement implementation now has 52 frozen inputs and 20 passing original source-control methods. It complements the entire rounded storage-word extent, including final-word padding, within 4,096-byte captured roots. The interpreter recorded 6,266 calls and 6,260 returns; the six nonreturns are the expected instruction-fuel, block-fuel and checked-shift refusals.
