@@ -1,0 +1,6 @@
+# Rotate v4 fixed remote source double cold replay
+
+Two separate temporary roots received all 15 immutable source/test/lock/historical semantic compact text blobs from the fixed GitHub commit. Each Git object and materialized text SHA-256 verified. Identical historical compact A/B independently fetched; one physical copy written per root. The remote report-format manifest was used to restore exact original 117095-byte pretty JSON, including SHA-256 and Git blob identity, repeated independently. Three original previously retained local historical observation/summary/negative records are explicitly not represented as newly fetched; their full exact previous identities were checked. No local candidate source or precompiled object was reused.
+
+Complete original C, exact eight-export strict graphs, actual guarded calls, all 12 source mutants and original ordinary refusal controls reran. Original historical raw-byte controls remained recorded but were not executed. Both complete fresh reports match the restored immutable remote original byte-for-byte, not merely selected fields. Actual two whole raw reports and both restored original reports remain retained locally; no need to duplicate those large exact identities in repository. No timing repeated; no default or production change.
+
