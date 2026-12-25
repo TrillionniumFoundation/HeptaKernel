@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 208 — bitmap_replace SOURCE20 closed; native and raw archive boundaries remain
+
+The actual PREP and SOURCE processes qualify both `bitmap_replace` exports against the unchanged 53-file source set. Twenty tests pass. Root review records 411 PREP and 131 SOURCE functional checks, three complete original-version checks, and 25 process checks per phase. The 35 original critical/durable files total 1,550,849 bytes, 54 fixed-version pages and 124 complete original file responses. Complete execution identities, raw metadata pairs, exact reader corrections and preimages are preserved.
+
+The source VM records 83 parses, 6,104 calls and 6,098 returns. The six controlled nonreturns comprise two checked-shift mutations and four explicit fuel checks; their work is already included in the reported totals. The maximum ordinary path stays at 55,353 instructions and 5,135 blocks under the existing 65,536/8,192 limits. No producer rerun or limit change was used.
+
+Remaining boundaries for this leaf: native adapter qualification, actual native execution, and complete archival plus independent mathematical review of the six original logs (86,493,592 bytes). All 473 earlier tracked source paths are unchanged, with 52 newly qualified paths added. Global family, syscall, gate, inventory, shared-default-runtime and full Linux acceptance states are retained.
+
+Evidence: [root result](../validation/native-linux-bitmap-replace-v1-20261223/source-r1/root-result.json), [row map](../validation/native-linux-bitmap-replace-v1-20261223/source-r1/root-row-map.json), [source original review](../validation/native-linux-bitmap-replace-v1-20261223/source-r1/source/root-review.json), [root final](../validation/native-linux-bitmap-replace-v1-20261223/source-r1/root-final.json).
+
 ## Checkpoint 207 — Arr64 original-log archival
 
 The qualified Arr64 ordinary-native run now has a complete lossless archive of its original journal and observations: **105,021,888 original bytes**, stored as two gzip files totaling **1,507,830 bytes**. The dedicated isolated data-only job verified the complete decompressed byte identities, CRC values and all **44,544 journal rows / 22,272 observation rows**.

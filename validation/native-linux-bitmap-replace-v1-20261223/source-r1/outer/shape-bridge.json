@@ -1,0 +1,40 @@
+function replacePreparationShapes(source, checkFixedText) {
+  const checked=checkFixedText(source);
+  const regions=[...source.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\(([^()\n]*)\) -> \(u64\) effects\(read,write,trap\) entry\(start\)\n(.*?)^end\n/gms)];
+  const P=s=>s?s.split(",").map(x=>x.split(":")):[];
+  return regions.map((m,at)=>{
+    const blocks=[];let block;
+    for(const line of m[3].trimEnd().split("\n")){
+      const h=/^block (\w+)\(([^()]*)\)$/.exec(line);
+      if(h){block={name:h[1],parameters:P(h[2]),lines:[]};blocks.push(block);}
+      else block.lines.push(line);
+    }
+    let parameter_count=0,result_count=0;const constants={},shifts=[],loads=[],stores=[],edges=[];
+    for(const b of blocks){
+      parameter_count+=b.parameters.length;
+      for(const line of b.lines){
+        let a=/^  (\w+):(u64|usize|u8|bool) = ([a-z.]+)\(([^()]*)\)(?: (\{.*\}))?$/.exec(line);
+        if(a){
+          result_count++;const operands=a[4]?a[4].split(","):[];
+          if(a[3]==="const")constants[a[1]]=a[5].slice(9,-1);
+          if(a[3].endsWith(".checked"))shifts.push({block:b.name,result:a[1],operation:a[3],value_operand:operands[0],count_operand:operands[1]});
+          if(a[3]==="buffer.load")loads.push({block:b.name,operands});
+          continue;
+        }
+        a=/^  _ = buffer.store\(([^()]*)\)$/.exec(line);
+        if(a){stores.push({block:b.name,operands:a[1].split(",")});continue;}
+        a=/^  jump (\w+)\(([^()]*)\)$/.exec(line);
+        if(a){edges.push({from:b.name,to:a[1],arguments:a[2]?a[2].split(","):[]});continue;}
+        a=/^  branch \w+ (\w+)\(([^()]*)\) (\w+)\(([^()]*)\)$/.exec(line);
+        if(a){edges.push({from:b.name,to:a[1],arguments:a[2]?a[2].split(","):[]},{from:b.name,to:a[3],arguments:a[4]?a[4].split(","):[]});}
+      }
+    }
+    const c=checked.functions[at];
+    if(c.blocks!==blocks.length||c.edges!==edges.length)throw Error("shape bridge independently counted graph");
+    return {entry:m[1],signature:P(m[2]),blocks:blocks.length,instructions:c.instructions,
+      ssa_parameters:parameter_count,ssa_results:result_count,unique_ssa:parameter_count+result_count,
+      maximum_typed:c.max_typed,maximum_physical:c.max_physical,maximum_block_instructions:c.max_block_instructions,
+      block_costs:blocks.map(b=>({name:b.name,parameters:b.parameters,instructions:b.lines.length})),
+      edges,constants,checked_shifts:shifts,load_sites:loads,store_sites:stores};
+  });
+}

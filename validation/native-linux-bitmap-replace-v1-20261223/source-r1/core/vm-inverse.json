@@ -1,0 +1,95 @@
+{
+  "schema": "heptakernel.bitmap-replace.typed-whole-inverse.v1",
+  "parent_identity": {
+    "bytes": 18447,
+    "sha256": "9b0111805dc4e3f06f8e9454c19dc2c1792218082182fb08675256bbefc831ad",
+    "git_blob": "998cacf64d6a908de2e87c04b81bcb6ddb0801c5",
+    "mode": 420
+  },
+  "candidate_identity": {
+    "bytes": 18669,
+    "sha256": "20db8cc1afadcb6b8217edd54f70cb0bf6ce535475ee711143c0a510f7f2ddcc",
+    "git_blob": "76d3c4f72a41ad52e4b5af2cdd8402fb6040bab8",
+    "mode": 420
+  },
+  "edits": [
+    {
+      "label": "component documentation",
+      "position": 25,
+      "old": "\"Typed interpreter of bounded bitmap-cut HIA; no native code or oracle.\"",
+      "new": "\"Typed interpreter of bounded bitmap-replace HIA; no native code or oracle.\"",
+      "count": 1
+    },
+    {
+      "label": "two exact exports",
+      "position": 148,
+      "old": "EXPORTS = (\"native_linux_bitmap_cut32_v1\", \"native_linux_bitmap_cut64_v1\")",
+      "new": "EXPORTS = (\"native_linux_bitmap_replace32_v1\", \"native_linux_bitmap_replace64_v1\")",
+      "count": 1
+    },
+    {
+      "label": "single arena two packed offsets and count",
+      "position": 324,
+      "old": "SIGNATURES = {name: ((\"mutbuf\", \"u64\", \"u64\", \"u64\", \"u64\"), (\"read\", \"write\", \"trap\"))",
+      "new": "SIGNATURES = {name: ((\"mutbuf\", \"u64\", \"u64\", \"u64\"), (\"read\", \"write\", \"trap\"))",
+      "count": 1
+    },
+    {
+      "label": "component block label",
+      "position": 3858,
+      "old": "\"bounded bitmap-cut blocks\"",
+      "new": "\"bounded bitmap-replace blocks\"",
+      "count": 1
+    },
+    {
+      "label": "declared same-width u8 bit pairs",
+      "position": 6739,
+      "old": "require(raw_annotation is None and typ == \"u64\" and types == (\"u64\", \"u64\"), \"bit operation types\")",
+      "new": "require(raw_annotation is None and typ in (\"u64\", \"u8\") and types == (typ, typ), \"same-width bit operation types\")",
+      "count": 1
+    },
+    {
+      "label": "declared same-width u8 complement",
+      "position": 6920,
+      "old": "require(raw_annotation is None and typ == \"u64\" and types == (\"u64\",), \"unary bit complement type\")",
+      "new": "require(raw_annotation is None and typ in (\"u64\", \"u8\") and types == (typ,), \"same-width unary complement type\")",
+      "count": 1
+    },
+    {
+      "label": "supplied exact arity",
+      "position": 12483,
+      "old": "require(len(supplied_args) == 5 and type(supplied_args[0]) is memoryview,\n            \"one mutable arena, packed offsets and three raw scalar words\")",
+      "new": "require(len(supplied_args) == 4 and type(supplied_args[0]) is memoryview,\n            \"one mutable arena, two full offset words and one raw count\")",
+      "count": 1
+    },
+    {
+      "label": "retain chronological memory events",
+      "position": 12988,
+      "old": "\"block_visits\": {}, \"active_frames_max\": 0}",
+      "new": "\"block_visits\": {}, \"active_frames_max\": 0, \"memory_events\": []}",
+      "count": 1
+    },
+    {
+      "label": "u8 complement masks exactly its declared width",
+      "position": 15664,
+      "old": "value = (~operands[0]) & MASK",
+      "new": "value = (~operands[0]) & LIMITS[typ]",
+      "count": 1
+    },
+    {
+      "label": "load chronology",
+      "position": 16712,
+      "old": "context[\"loads\"].append((name, offset, value))\n                        COUNTERS[\"loads\"] += 1",
+      "new": "context[\"loads\"].append((name, offset, value))\n                        context[\"memory_events\"].append((\"load\", offset, value))\n                        COUNTERS[\"loads\"] += 1",
+      "count": 1
+    },
+    {
+      "label": "store chronology",
+      "position": 17582,
+      "old": "context[\"stores\"].append((offset, value))\n                    COUNTERS[\"stores\"] += 1",
+      "new": "context[\"stores\"].append((offset, value))\n                    context[\"memory_events\"].append((\"store\", offset, value))\n                    COUNTERS[\"stores\"] += 1",
+      "count": 1
+    }
+  ],
+  "scope": "Local source interpreter grammar admits the already defined same-width u8 bit operators. Compiler, machine runner and all original 65536/8192 and 16-parameter limits are unchanged. No execution is claimed."
+}

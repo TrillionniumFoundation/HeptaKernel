@@ -1,0 +1,88 @@
+function buildBitmapReplace(width) {
+  if (width !== 32 && width !== 64) throw Error("explicit Linux word profile");
+  const unit=width/8, lines=[], blocks=[];
+  const base=[["a","mutbuf"],["d","usize"],["o","usize"],["n","usize"],["m","usize"],["end","usize"],["one","usize"]];
+  function block(label,params,body) {
+    const v=Object.fromEntries(params.map(([n])=>[n,label+"_"+n])), code=[], values=[];
+    const op=(n,t,f,args=[],ann)=>{const name=label+"_v_"+n;code.push(name+":"+t+" = "+f+"("+args.join(",")+")"+(ann?" "+JSON.stringify(ann):""));values.push({name,type:t,op:f,args,annotation:ann});return name;};
+    const cn=(n,t,value)=>op(n,t,"const",[],{value});
+    const literal=(n,t,value)=>{const name=label+"_v_"+n;code.push(name+":"+t+' = const() {"value":'+value+'}');values.push({name,type:t,op:"const",args:[],literal:value});return name;};
+    const jump=(target,args)=>code.push("jump "+target+"("+args.join(",")+")");
+    const branch=(c,y,ya,n,na)=>code.push("branch "+c+" "+y+"("+ya.join(",")+") "+n+"("+na.join(",")+")");
+    const put=(at,value)=>code.push("_ = buffer.store("+v.a+","+at+","+value+")");
+    const ret=value=>code.push("ret("+value+")");
+    body({v,op,cn,literal,jump,branch,put,ret});
+    const parameters=params.map(([n,t])=>[v[n],t]);blocks.push({label,parameters,values,lines:code});
+    lines.push("block "+label+"("+parameters.map(([n,t])=>n+":"+t).join(",")+")",...code.map(x=>"  "+x));
+  }
+  const args=(v,p)=>p.map(([n])=>v[n]);
+  const pub=[["a","mutbuf"],["dst_old","u64"],["new_mask","u64"],["nbits","u64"]];
+  const raw=pub.concat([["len","usize"]]);
+  block("start",pub,({v,op,cn,branch})=>{
+    const len=op("len","usize","buffer.len",[v.a]),cap=cn("cap","usize",16384),ok=op("ok","bool","compare.le",[len,cap]);
+    branch(ok,"count",[...args(v,pub),len],"invalid",[]);
+  });
+  block("count",raw,({v,op,cn,branch})=>{
+    const low=cn("mask","u64",4294967295),n=op("nbits","u64","bit.and",[v.nbits,low]),z=cn("zero","u64",0),empty=op("empty","bool","compare.eq",[n,z]);
+    branch(empty,"success",[],"bit_cap",[v.a,v.dst_old,v.new_mask,n,v.len]);
+  });
+  block("bit_cap",raw,({v,op,cn,branch})=>{
+    const cap=cn("cap","u64",32768),ok=op("ok","bool","compare.le",[v.nbits,cap]);
+    branch(ok,"decode",args(v,raw),"invalid",[]);
+  });
+  const shape=[["a","mutbuf"],["d","u64"],["o","u64"],["n","u64"],["m","u64"],["nbits","u64"],["len","u64"]];
+  block("decode",raw,({v,op,cn,jump})=>{
+    const mask=cn("mask","u64",4294967295),shift=cn("shift","u64",32),
+      d=op("d","u64","bit.and",[v.dst_old,mask]),o=op("o","u64","int.shr.checked",[v.dst_old,shift]),
+      n=op("n","u64","bit.and",[v.new_mask,mask]),m=op("m","u64","int.shr.checked",[v.new_mask,shift]),
+      len=op("len","u64","int.cast",[v.len],{mode:"wrap"});
+    jump("layout",[v.a,d,o,n,m,v.nbits,len]);
+  });
+  const checks=[["a","mutbuf"],["d","u64"],["o","u64"],["n","u64"],["m","u64"],["extent","u64"],["len","u64"]];
+  block("layout",shape,({v,op,cn,jump})=>{
+    const mask=cn("round","u64",width-1),log=cn("log","u64",width===32?5:6),bytes=cn("unit","u64",unit),
+      rounded=op("rounded","u64","int.add.wrap",[v.nbits,mask]),words=op("words","u64","int.shr.checked",[rounded,log]),extent=op("extent","u64","int.mul.wrap",[words,bytes]);
+    jump("dst_offset",[v.a,v.d,v.o,v.n,v.m,extent,v.len]);
+  });
+  for(const [i,name,field] of [[0,"dst","d"],[1,"old","o"],[2,"new","n"],[3,"mask","m"]]) {
+    block(name+"_offset",checks,({v,op,branch})=>{
+      const ok=op("ok","bool","compare.le",[v[field],v.len]);
+      branch(ok,name+"_extent",args(v,checks),"invalid",[]);
+    });
+    block(name+"_extent",checks,({v,op,branch})=>{
+      const left=op("left","u64","int.sub.wrap",[v.len,v[field]]),ok=op("ok","bool","compare.le",[v.extent,left]);
+      branch(ok,["old_offset","new_offset","mask_offset","setup"][i],args(v,checks),"invalid",[]);
+    });
+  }
+  block("setup",checks,({v,op,cn,jump})=>{
+    const d=op("d","usize","int.cast",[v.d],{mode:"wrap"}),o=op("o","usize","int.cast",[v.o],{mode:"wrap"}),n=op("n","usize","int.cast",[v.n],{mode:"wrap"}),m=op("m","usize","int.cast",[v.m],{mode:"wrap"}),
+      end64=op("end64","u64","int.add.wrap",[v.d,v.extent]),end=op("end","usize","int.cast",[end64],{mode:"wrap"}),one=cn("one","usize",1);
+    jump("read0",[v.a,d,o,n,m,end,one]);
+  });
+  for(let i=0;i<unit;i++) {
+    const prior=Array.from({length:i},(_,j)=>["q"+j,"u8"]);
+    block("read"+i,base.concat(prior),({v,op,jump})=>{
+      const old=op("old","u8","buffer.load",[v.a,v.o]),fresh=op("new","u8","buffer.load",[v.a,v.n]),mask=op("mask","u8","buffer.load",[v.a,v.m]),
+        inverse=op("inverse","u8","bit.not",[mask]),kept=op("kept","u8","bit.and",[old,inverse]),replaced=op("replaced","u8","bit.and",[fresh,mask]),q=op("result","u8","bit.or",[kept,replaced]),
+        o=op("o","usize","int.add.wrap",[v.o,v.one]),n=op("n","usize","int.add.wrap",[v.n,v.one]),m=op("m","usize","int.add.wrap",[v.m,v.one]);
+      jump(i+1<unit?"read"+(i+1):"write0",[v.a,v.d,o,n,m,v.end,v.one,...args(v,prior),q]);
+    });
+  }
+  for(let start=0;start<unit;start+=4) {
+    const pending=Array.from({length:unit-start},(_,j)=>["q"+(start+j),"u8"]);
+    block("write"+start,base.concat(pending),({v,op,put,jump,branch})=>{
+      let at=v.d;
+      for(let j=start;j<Math.min(start+4,unit);j++){put(at,v["q"+j]);at=op("d"+j,"usize","int.add.wrap",[at,v.one]);}
+      if(start+4<unit)jump("write"+(start+4),[v.a,at,v.o,v.n,v.m,v.end,v.one,...Array.from({length:unit-start-4},(_,j)=>v["q"+(start+4+j)])]);
+      else{const more=op("more","bool","compare.lt",[at,v.end]);branch(more,"read0",[v.a,at,v.o,v.n,v.m,v.end,v.one],"success",[]);}
+    });
+  }
+  block("success",[],({cn,ret})=>ret(cn("zero","u64",0)));
+  block("invalid",[],({literal,ret})=>ret(literal("status","u64","18446744073709551594")));
+  const name="native_linux_bitmap_replace"+width+"_v1";
+  return {name,width,blocks,text:"fn "+name+"("+pub.map(([n,t])=>"start_"+n+":"+t).join(",")+") -> (u64) effects(read,write,trap) entry(start)\n"+lines.join("\n")+"\nend\n"};
+}
+function buildBitmapReplaceModule() {
+  const functions=[buildBitmapReplace(32),buildBitmapReplace(64)];
+  return {functions,text:"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports("+functions.map(f=>f.name).join(",")+")\n"+functions.map(f=>f.text).join("")};
+}

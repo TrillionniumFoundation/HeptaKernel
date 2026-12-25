@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 208 — bitmap_replace source implementation and original execution evidence
+
+The 32-bit and 64-bit `bitmap_replace` HIA exports now pass the actual 20-test source qualification. Their 53-file input set contains 52 new paths and the unchanged compiler lock. The operation uses one bounded 16 KiB arena with four 4 KiB bitmap prefixes; complete-word replacement, mask selection and overlapping-word execution order are retained. Existing VM and compiler limits remain unchanged.
+
+Root verification passes 900 core-static and 465 outer-static checks, followed by 411 PREP functional checks and 131 SOURCE functional checks. Both actual processes pass 25 independent lifecycle checks. All 35 critical and durable original files are preserved with exact metadata and complete pages. The three root-reader schema corrections are recorded with full forward and inverse revisions; the executed producer and its observations were unchanged.
+
+The six source observation logs contain 6,444 reported rows and 86,493,592 bytes. Their metadata is verified; complete body archival and independent mathematical reanalysis remain open. Native qualification is the next boundary for this leaf. All 473 earlier tracked source paths are retained, bringing this tracked qualified set to 525; global Linux coverage and full-rewrite acceptance remain unchanged.
+
+Evidence: [root result](validation/native-linux-bitmap-replace-v1-20261223/source-r1/root-result.json), [complete row map](validation/native-linux-bitmap-replace-v1-20261223/source-r1/root-row-map.json), [source original review](validation/native-linux-bitmap-replace-v1-20261223/source-r1/source/root-review.json), [root final](validation/native-linux-bitmap-replace-v1-20261223/source-r1/root-final.json).
+
 ## Checkpoint 207 — Arr64 original-log archival
 
 The qualified Arr64 ordinary-native run now has a complete lossless archive of its original journal and observations: **105,021,888 original bytes**, stored as two gzip files totaling **1,507,830 bytes**. The dedicated isolated data-only job verified the complete decompressed byte identities, CRC values and all **44,544 journal rows / 22,272 observation rows**.
