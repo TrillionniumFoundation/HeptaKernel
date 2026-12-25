@@ -56,6 +56,18 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 223 — Qualify HIA bitmap_weight_and source controls
+
+Adds the two HIA bitmap_weight_and word profiles and 63 exact canonical source, ABI, Linux-reference and test files. One actual SOURCE20 process passes all 20 methods with five project modules and unchanged source identities. The readonly paired-capture contract supports both 32-bit and 64-bit word profiles, full-width right offsets, low-32-bit unsigned bit counts, readonly overlap and a 32,768-bit admitted bound.
+
+The typed interpreter records 55 parses, 5,122 calls, 5,116 returns, 5,752,718 instructions, 568,510 blocks and 699,024 loads, with zero stores or internal calls. The six expected nonreturns are two instruction-budget cases, two block-budget cases and two checked-shift mutants. Static maxima remain 64,563 instructions and 6,153 blocks within the unchanged 65,536/8,192 limits.
+
+Root independently verifies 18 complete original files (322,207 bytes; 21 fixed-version pages), 111 frozen functional checks, 357 original-file checks, 24 unchanged process checks, 13 additional process checks and 54 raw-metadata checks. The first staging write timeout, later confirmed absence and successful fresh create remain separate. All 711 previously retained source paths are preserved; the final retained source set has 774 paths. The unchanged numeric-token reader is also exposed beside the preceding checkpoint's original-file consumers.
+
+Six raw JSONL streams total 60,078,924 bytes by original before/after metadata, with 5,310 rows reported by the frozen source auditor. Their full-body archive remains pending. Compiler, native subject, guest and boot execution are not added by this source phase; whole-system, syscall, source-family and full Linux gate statuses remain unchanged.
+
+Evidence: [root result](../validation/native-linux-bitmap-weight-and-v1-20261223/source-r1/root-result.json), [root row map](../validation/native-linux-bitmap-weight-and-v1-20261223/source-r1/root-row-map.json), [root final](../validation/native-linux-bitmap-weight-and-v1-20261223/source-r1/root-final.json).
+
 ## Checkpoint 222 — Qualify bitmap_bitremap adapter source controls
 
 Qualifies the bitmap_bitremap adapter and its source controls with one actual SOURCE16 run: all 16 tests pass, 76 source identities remain unchanged, and four project modules execute. The eleven new canonical files preserve the two complete readonly roots, signed low-32-bit scalar normalization, eight alignment offsets, and the distinction between admitted minus-22 results and refused observations. The previously qualified 65-file HIA implementation is retained without rerunning SOURCE20.

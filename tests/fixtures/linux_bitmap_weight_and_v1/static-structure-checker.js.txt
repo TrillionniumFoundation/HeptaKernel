@@ -1,0 +1,74 @@
+function inspectBitmapWeightAndHIA(text,I) {
+ const lines=text.split("\n"),checks=[];
+ const ok=(name,value)=>{if(!value)throw Error(name);checks.push({check:name,pass:true});};
+ const list=x=>x?x.split(","):[];
+ const params=x=>list(x).map(s=>{const m=/^([A-Za-z_][A-Za-z_0-9]*):(readbuf|u64|usize|u8|bool)$/.exec(s);if(!m)throw Error("parameter "+s);return{name:m[1],type:m[2]};});
+ ok("unchanged qualified HIA header",lines[0]==="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf");
+ const ex=/^exports\(([^)]*)\)$/.exec(lines[1]);ok("complete exports declaration",!!ex);
+ const functions=[],allNames=new Set();let f=null,b=null;
+ for(let line=2;line<lines.length;line++) {
+  const s=lines[line];if(s==="")continue;
+  let m=/^fn ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\) -> \((u64)\) effects\(read,trap\) entry\(([A-Za-z_][A-Za-z_0-9]*)\)$/.exec(s);
+  if(m){ok("non-nested and unique function "+m[1],!f&&!allNames.has(m[1]));f={name:m[1],parameters:params(m[2]),result:m[3],entry:m[4],blocks:[],line:line+1};allNames.add(m[1]);functions.push(f);b=null;continue;}
+  m=/^block ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\)$/.exec(s);
+  if(m){ok("unique block "+f?.name+" "+m[1],!!f&&!f.blocks.some(x=>x.name===m[1]));b={name:m[1],parameters:params(m[2]),instructions:[],line:line+1};f.blocks.push(b);continue;}
+  if(s==="end"){ok("function closes after complete block",!!f&&!!b&&b.instructions.length>0);f=null;b=null;continue;}
+  ok("instruction within block line "+(line+1),!!f&&!!b&&s.startsWith("  "));
+  const raw=s.slice(2);m=/^([A-Za-z_][A-Za-z_0-9]*):(u64|usize|u8|bool) = ([a-z][a-z0-9_.]*)\(([^)]*)\)(?: (\{.*\}))?$/.exec(raw);
+  if(m){b.instructions.push({kind:"assignment",name:m[1],type:m[2],op:m[3],args:list(m[4]),attributes:m[5]||null,raw,line:line+1});continue;}
+  m=/^jump ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\)$/.exec(raw);
+  if(m){b.instructions.push({kind:"jump",targets:[{name:m[1],args:list(m[2])}],raw,line:line+1});continue;}
+  m=/^branch ([A-Za-z_][A-Za-z_0-9]*) ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\) ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\)$/.exec(raw);
+  if(m){b.instructions.push({kind:"branch",condition:m[1],targets:[{name:m[2],args:list(m[3])},{name:m[4],args:list(m[5])}],raw,line:line+1});continue;}
+  m=/^ret\(([^)]*)\)$/.exec(raw);
+  if(m){b.instructions.push({kind:"ret",args:list(m[1]),raw,line:line+1});continue;}
+  throw Error("unrecognized HIA line "+(line+1));
+ }
+ ok("no unfinished function",!f);
+ ok("exports equal exact function order",JSON.stringify(list(ex[1]))===JSON.stringify(functions.map(f=>f.name)));
+ const max={typed_parameters:0,physical_parameters:0,instructions_per_block:0,blocks_per_function:0};
+ const integer=t=>["u8","u64","usize"].includes(t),operations=new Set();
+ for(const fun of functions) {
+  const byName=Object.fromEntries(fun.blocks.map(x=>[x.name,x]));
+  ok("entry parameter identity "+fun.name,!!byName[fun.entry]&&JSON.stringify(byName[fun.entry].parameters)===JSON.stringify(fun.parameters));
+  max.blocks_per_function=Math.max(max.blocks_per_function,fun.blocks.length);
+  for(const block of fun.blocks) {
+   const env=Object.fromEntries(block.parameters.map(x=>[x.name,x.type]));
+   ok("unique block parameters "+fun.name+" "+block.name,Object.keys(env).length===block.parameters.length);
+   max.typed_parameters=Math.max(max.typed_parameters,block.parameters.length);
+   max.physical_parameters=Math.max(max.physical_parameters,block.parameters.reduce((n,x)=>n+(x.type==="readbuf"?2:1),0));
+   max.instructions_per_block=Math.max(max.instructions_per_block,block.instructions.length);
+   for(let at=0;at<block.instructions.length;at++) {
+    const ins=block.instructions[at],label=fun.name+"/"+block.name+"/"+at;
+    if(ins.kind==="assignment") {
+     ok("SSA assignment and dominance "+label,!env[ins.name]&&ins.args.every(x=>Object.hasOwn(env,x)));
+     operations.add(ins.op);const types=ins.args.map(x=>env[x]);let valid=false;
+     if(ins.op==="const"){
+      const c=/^\{"value":([0-9]+)\}$/.exec(ins.attributes||"");
+      valid=types.length===0&&!!c&&integer(ins.type);
+      if(valid){const v=BigInt(c[1]),limit=ins.type==="u8"?255n:18446744073709551615n;valid=v<=limit;}
+     } else if(ins.op==="buffer.len")valid=types.length===1&&types[0]==="readbuf"&&ins.type==="usize"&&!ins.attributes;
+     else if(ins.op==="buffer.load")valid=types.length===2&&types[0]==="readbuf"&&types[1]==="usize"&&ins.type==="u8"&&!ins.attributes;
+     else if(ins.op==="int.cast")valid=types.length===1&&integer(types[0])&&integer(ins.type)&&ins.attributes==='{"mode":"wrap"}';
+     else if(["compare.le","compare.eq"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&integer(types[0])&&ins.type==="bool"&&!ins.attributes;
+     else if(["int.add.wrap","int.sub.wrap","int.shl.checked","int.shr.checked","bit.and","bit.or"].includes(ins.op))valid=types.length===2&&types[0]===types[1]&&types[0]===ins.type&&integer(ins.type)&&!ins.attributes;
+     ok("primitive type and full attributes "+label,valid);env[ins.name]=ins.type;
+    } else {
+     ok("exact last terminator "+label,at===block.instructions.length-1);
+     if(ins.kind==="branch")ok("boolean branch "+label,env[ins.condition]==="bool");
+     if(ins.kind==="ret")ok("scalar function return "+label,ins.args.length===1&&env[ins.args[0]]===fun.result);
+     for(const target of ins.targets||[]) {
+      const dst=byName[target.name];
+      ok("typed block edge "+label+" -> "+target.name,!!dst&&target.args.length===dst.parameters.length&&target.args.every((x,i)=>env[x]===dst.parameters[i].type));
+     }
+    }
+   }
+   ok("block has terminator "+fun.name+"/"+block.name,block.instructions.length>0&&block.instructions.at(-1).kind!=="assignment");
+  }
+  const seen=new Set(),visit=name=>{if(seen.has(name))return;seen.add(name);for(const x of byName[name].instructions.at(-1).targets||[])visit(x.name);};visit(fun.entry);
+  ok("all emitted blocks reachable "+fun.name,seen.size===fun.blocks.length);
+ }
+ const bytes=I.utf8(text).length;
+ ok("no source or control-flow budget increase",bytes<=65536&&lines.length<=1024&&max.blocks_per_function<=32&&max.instructions_per_block<=16&&max.typed_parameters<=16&&max.physical_parameters<=16);
+ return {schema:"heptakernel.bitmap-weight-and-static-HIA-structure.v1",source_identity:I.identity(text),functions,exports:list(ex[1]),max,source_lines:lines.length,source_bytes:bytes,operations:[...operations].sort(),checks,check_count:checks.length,execution:"PURE_STATIC_TEXT_INSPECTION_NO_HIA_OR_VM_EXECUTION"};
+}

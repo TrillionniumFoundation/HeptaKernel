@@ -1,0 +1,184 @@
+function createBitmapWeightAndSemanticTools(I) {
+ const U64=18446744073709551615n,EINVAL=18446744073709551594n;
+ const raw=x=>{if(typeof x!=="string"||!/^(0|[1-9][0-9]*)$/.test(x))throw Error("canonical decimal raw-u64 string");const n=BigInt(x);if(n>U64)throw Error("raw-u64 overflow");return n;};
+ const width=entry=>{const m=/^native_linux_bitmap_weight_and(32|64)_v1$/.exec(entry);if(!m)throw Error("exact weight-and entry");return Number(m[1]);};
+ const bytes=hex=>{if(typeof hex!=="string"||!/^(?:[0-9a-f]{2})*$/.test(hex))throw Error("complete canonical lowercase hex bytes");const b=new Uint8Array(hex.length/2);for(let i=0;i<b.length;i++)b[i]=parseInt(hex.slice(2*i,2*i+2),16);return b;};
+ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+ function strictJSON(text) {
+  if(typeof text!=="string")throw Error("JSON text");let at=0;
+  const space=()=>{while(/[ \t\r\n]/.test(text[at]||"\uFFFF"))at++;};
+  function string(){
+   if(text[at]!=='"')throw Error("JSON string");const start=at++;
+   while(at<text.length){const c=text[at++];if(c==='"')return JSON.parse(text.slice(start,at));if(c==="\\"){if(at>=text.length)throw Error("JSON escape");at++;}else if(c.charCodeAt(0)<32)throw Error("JSON control character");}
+   throw Error("unterminated JSON string");
+  }
+  function value(){
+   space();const c=text[at];
+   if(c==='"')return string();
+   if(c==="{"){at++;const o=Object.create(null),seen=new Set();space();if(text[at]==="}"){at++;return o;}
+    while(true){space();const key=string();if(seen.has(key))throw Error("duplicate JSON key");seen.add(key);space();if(text[at++]!==":")throw Error("JSON colon");o[key]=value();space();if(text[at]==="}"){at++;return o;}if(text[at++]!==",")throw Error("JSON object delimiter");}
+   }
+   if(c==="["){at++;const a=[];space();if(text[at]==="]"){at++;return a;}while(true){a.push(value());space();if(text[at]==="]"){at++;return a;}if(text[at++]!==",")throw Error("JSON array delimiter");}}
+   for(const [token,v]of [["true",true],["false",false],["null",null]])if(text.startsWith(token,at)){at+=token.length;return v;}
+   const m=/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(text.slice(at));
+   if(m){const token=m[0];at+=token.length;if(/[.eE]/.test(token)||token==="-0")throw Error("case JSON integers must be canonical");const n=BigInt(token);if(n>9007199254740991n||n< -9007199254740991n)throw Error("unsafe JSON numeric token; use exact raw-u64 string");return Number(n);}
+   throw Error("invalid JSON value");
+  }
+  const result=value();space();if(at!==text.length)throw Error("trailing JSON content");return result;
+ }
+ function validateRow(row,ordinal){
+  const keys=["data_hex","entry","expected_return","id","label","raw_nbits","raw_right_offset"];
+  if(!row||typeof row!=="object"||Array.isArray(row)||JSON.stringify(Object.keys(row).sort())!==JSON.stringify(keys))throw Error("exact semantic row fields");
+  if(typeof row.label!=="string"||!row.label||row.id!==String(ordinal).padStart(6,"0")+"/"+row.label)throw Error("original ordinal and label");
+  const w=width(row.entry),data=bytes(row.data_hex),n=raw(row.raw_nbits),right=raw(row.raw_right_offset),expected=raw(row.expected_return);
+  return {w,data,n,right,expected};
+ }
+ function admit(row){
+  const w=width(row.entry),data=bytes(row.data_hex),n=raw(row.raw_nbits)&4294967295n,right=raw(row.raw_right_offset);
+  const result=(stage,value,required)=>({w,data,n:Number(n),right,stage,value:String(value),required});
+  if(data.length>8192)return result("capture_cap",EINVAL,null);
+  if(n===0n)return result("zero",0n,0);
+  if(n>32768n)return result("nbits_cap",EINVAL,null);
+  const required=Number((n+BigInt(w-1))/BigInt(w))*w/8;
+  if(required>data.length)return result("left_extent",EINVAL,null);
+  if(right>BigInt(data.length))return result("right_offset",EINVAL,null);
+  if(BigInt(required)>BigInt(data.length)-right)return result("right_extent",EINVAL,null);
+  return {w,data,n:Number(n),right:Number(right),stage:"admitted",required};
+ }
+ function denseReference(row){
+  const a=admit(row);if(a.stage!=="admitted")return{value:a.value,required:a.required,stage:a.stage,input_after_hex:hex(a.data)};
+  let count=0;for(let bit=0;bit<a.n;bit++){const at=Math.floor(bit/8),shift=bit%8;if(((a.data[at]>>shift)&1)&&((a.data[a.right+at]>>shift)&1))count++;}
+  return{value:String(count),required:a.required,stage:a.stage,input_after_hex:hex(a.data)};
+ }
+ const pop=v=>{let count=0;while(v){v&=v-1n;count++;}return count;};
+ function wordReference(row){
+  const w=width(row.entry),data=bytes(row.data_hex),countWord=BigInt.asUintN(32,raw(row.raw_nbits)),rightWord=raw(row.raw_right_offset);
+  let stage="admitted",required=null,value=null;
+  if(BigInt(data.length)>8192n){stage="capture_cap";value=EINVAL;}
+  else if(countWord===0n){stage="zero";value=0n;required=0;}
+  else if(countWord>32768n){stage="nbits_cap";value=EINVAL;}
+  else{
+   const extent=((countWord-1n)/BigInt(w)+1n)*BigInt(w/8);
+   if(extent>BigInt(data.length)){stage="left_extent";value=EINVAL;}
+   else if(rightWord>BigInt(data.length)){stage="right_offset";value=EINVAL;}
+   else if(rightWord+extent>BigInt(data.length)){stage="right_extent";value=EINVAL;}
+   else required=Number(extent);
+  }
+  if(stage!=="admitted")return{value:String(value),required,stage,input_after_hex:hex(data)};
+  const a={w,data,n:Number(countWord),right:Number(rightWord),stage,required};
+  const unit=a.w/8;let count=0;
+  for(let word=0;word<Math.ceil(a.n/a.w);word++){
+   let left=0n,right=0n;for(let i=0;i<unit;i++){left|=BigInt(a.data[word*unit+i])<<BigInt(8*i);right|=BigInt(a.data[a.right+word*unit+i])<<BigInt(8*i);}
+   const remaining=Math.min(a.w,a.n-word*a.w),mask=(1n<<BigInt(remaining))-1n;
+   count+=pop((left&right)&mask);
+  }
+  return{value:String(count),required:a.required,stage:a.stage,input_after_hex:hex(a.data)};
+ }
+ function swar32(value){
+  let v=BigInt(value);v-=((v>>1n)&1431655765n);
+  v=(v&858993459n)+((v>>2n)&858993459n);
+  v=(v+(v>>4n))&252645135n;v+=v>>8n;v+=v>>16n;
+  return Number(v&255n);
+ }
+ function swarReference(row){
+  const a=admit(row);if(a.stage!=="admitted")return{value:a.value,required:a.required,stage:a.stage,input_after_hex:hex(a.data)};
+  let count=0;
+  for(let chunk=0;chunk<Math.ceil(a.n/32);chunk++){
+   let value=0n;for(let i=0;i<4;i++)value|=BigInt(a.data[chunk*4+i]&a.data[a.right+chunk*4+i])<<BigInt(8*i);
+   const remain=Math.min(32,a.n-chunk*32);value&=(1n<<BigInt(remain))-1n;count+=swar32(value);
+  }
+  return{value:String(count),required:a.required,stage:a.stage,input_after_hex:hex(a.data)};
+ }
+ function buildCorpus(){
+  const rows=[],literal_ids=[];
+  const add=(w,label,data,n,right,expected,literal=false)=>{
+   const row={id:String(rows.length).padStart(6,"0")+"/"+label,label,entry:"native_linux_bitmap_weight_and"+w+"_v1",data_hex:typeof data==="string"?data:hex(data),raw_nbits:String(n),raw_right_offset:String(right),expected_return:"0"};
+   row.expected_return=expected===undefined?denseReference(row).value:String(expected);
+   if(literal)literal_ids.push(row.id);rows.push(row);
+  };
+  for(const w of [32,64]){
+   const unit=w/8,all="ff".repeat(unit),high="00".repeat(unit-1)+"80";
+   const literal=(label,data,n,r,e)=>add(w,"literal-"+w+"-"+label,data,n,r,e,true);
+   literal("empty-zero","",0,U64,0);
+   literal("empty-high-zero","",4294967296n,U64,0);
+   literal("cap-first-zero","ff".repeat(8193),0,0,EINVAL);
+   literal("cap-exact-zero","ff".repeat(8192),0,U64,0);
+   literal("short-left-one","ff".repeat(unit-1),1,0,EINVAL);
+   literal("clear-one-alias","00".repeat(unit),1,0,0);
+   literal("set-one-alias",all,1,0,1);
+   literal("all-word-alias",all,w,0,w);
+   literal("disjoint-half",all+"55".repeat(unit),w,unit,w/2);
+   literal("disjoint-inverse","aa".repeat(unit)+"55".repeat(unit),w,unit,0);
+   literal("tail-poison",high,w-1,0,0);
+   literal("high-bit",high,w,0,1);
+   literal("right-at-end",all,1,unit,EINVAL);
+   literal("right-beyond",all,1,unit+1,EINVAL);
+   literal("right-low32-trap",all,1,4294967296n,EINVAL);
+   literal("count-cap",all,32769,0,EINVAL);
+   literal("raw-max-count",all,U64,0,EINVAL);
+   literal("high-raw-count",all+all,4294967296n+BigInt(w),unit,w);
+   literal("overlap-complement",Uint8Array.from({length:unit+1},(_,i)=>i%2?0x55:0xaa),w,1,0);
+   literal("maximum-alias","ff".repeat(4096),32768,0,32768);
+   literal("maximum-disjoint","ff".repeat(4096)+"f0".repeat(4096),32768,4096,16384);
+   literal("maximum-tail","ff".repeat(8192),32767,4096,32767);
+   const counts=[1,2,7,8,9,15,16,17,31,32,33,63,64,65,127,128,129,255,511,1023];
+   for(let j=0;j<counts.length;j++)for(const right of [0,1,3,7]){
+    const n=counts[j],required=Math.ceil(n/w)*(w/8),data=Uint8Array.from({length:required+right},(_,i)=>(i*73+n*19+right*11)&255);
+    add(w,"generated-"+w+"-n"+n+"-r"+right,data,BigInt(n)+(j%2?4294967296n:0n),right);
+   }
+   for(const right of [0,1,2,3,4,7,8,15]){
+    const n=13,required=Math.ceil(n/w)*(w/8);
+    add(w,"refusal-"+w+"-short-right"+right,"ff".repeat(required+right-1),n,right,EINVAL);
+   }
+  }
+  return {schema:"heptakernel.bitmap-weight-and-small-core-corpus.v1",status:"PURE_MATH_EXPECTATIONS_NOT_HIA_EXECUTION",raw_u64_encoding:"Canonical decimal strings; no float or implicit low32 right-offset truncation.",rows,literal_ids,case_count:rows.length,manual_literal_count:literal_ids.length};
+ }
+ function verifyCorpus(corpusText){
+  const corpus=strictJSON(corpusText),checks=[],ok=(check,v)=>{if(!v)throw Error(check);checks.push({check,pass:true});};
+  ok("exact semantic corpus envelope",JSON.stringify(Object.keys(corpus).sort())===JSON.stringify(["case_count","literal_ids","manual_literal_count","raw_u64_encoding","rows","schema","status"].sort()));
+  ok("exact corpus schema and counts",corpus.schema==="heptakernel.bitmap-weight-and-small-core-corpus.v1"&&Array.isArray(corpus.rows)&&corpus.rows.length===corpus.case_count&&corpus.literal_ids.length===corpus.manual_literal_count);
+  const ids=new Set(),stages={},profiles={},rowResults=[];
+  for(let ordinal=0;ordinal<corpus.rows.length;ordinal++){
+   const row=corpus.rows[ordinal];validateRow(row,ordinal);ok("unique source ordinal "+row.id,!ids.has(row.id));ids.add(row.id);
+   const a=denseReference(row),b=wordReference(row),c=swarReference(row);
+   ok("independent dense/word/SWAR semantics "+row.id,a.value===row.expected_return&&b.value===a.value&&c.value===a.value&&a.stage===b.stage&&b.stage===c.stage&&a.required===b.required&&b.required===c.required);
+   ok("complete mathematical input unchanged "+row.id,a.input_after_hex===row.data_hex&&b.input_after_hex===row.data_hex&&c.input_after_hex===row.data_hex);
+   stages[a.stage]=(stages[a.stage]||0)+1;profiles[row.entry]=(profiles[row.entry]||0)+1;
+   rowResults.push({id:row.id,expected_return:row.expected_return,admission:a.stage,required_bytes:a.required,input_bytes:row.data_hex.length/2,input_identity:I.identity(row.data_hex),manual_literal:corpus.literal_ids.includes(row.id)});
+  }
+  ok("all manual literals retained in order",corpus.literal_ids.every(id=>ids.has(id))&&corpus.manual_literal_count===44);
+  let bytePairs=0;for(let a=0;a<256;a++)for(let b=0;b<256;b++){let d=0;for(let bit=0;bit<8;bit++)d+=((a>>bit)&1)&((b>>bit)&1);if(d!==pop(BigInt(a)&BigInt(b))||d!==swar32(BigInt(a&b)))throw Error("exhaustive byte pair");bytePairs++;}
+  let low16=0;for(let v=0;v<65536;v++){let d=0;for(let bit=0;bit<16;bit++)d+=(v>>bit)&1;if(d!==swar32(BigInt(v)))throw Error("exhaustive low16 SWAR");low16++;}
+  let tails=0;for(const v of [0n,1n,2147483648n,4294967295n,2863311530n,1431655765n,252645135n,4042322160n,305419896n,3735928559n])for(let n=1;n<=32;n++){const x=v&((1n<<BigInt(n))-1n);if(pop(x)!==swar32(x))throw Error("all last masks");tails++;}
+  const base=corpus.rows[0],rowText=JSON.stringify(base),rejects=[];
+  const badRows=[
+   ["raw-u64 bool",{...base,raw_nbits:true}],
+   ["raw-u64 number",{...base,raw_nbits:0}],
+   ["raw-u64 negative",{...base,raw_nbits:"-1"}],
+   ["raw-u64 leading zero",{...base,raw_nbits:"00"}],
+   ["raw-u64 overflow",{...base,raw_nbits:"18446744073709551616"}],
+   ["full right overflow",{...base,raw_right_offset:"18446744073709551616"}],
+   ["invalid byte hex",{...base,data_hex:"0g"}],
+   ["partial byte hex",{...base,data_hex:"f"}],
+   ["noncanonical uppercase hex",{...base,data_hex:"FF"}],
+   ["unknown entry",{...base,entry:"native_linux_bitmap_weight32_v1"}],
+   ["unknown field",{...base,ignored:true}],
+   ["wrong ordinal",{...base,id:"000001/"+base.label}]
+  ];
+  for(const [name,row]of badRows)rejects.push([name,JSON.stringify(row),v=>validateRow(v,0)]);
+  rejects.push(
+   ["duplicate field",rowText.replace('"raw_nbits":"0"','"raw_nbits":"0","raw_nbits":"0"'),v=>validateRow(v,0)],
+   ["unsafe JSON number",'{"value":18446744073709551615}',()=>{}],
+   ["fractional JSON number",'{"value":1.5}',()=>{}],
+   ["exponent JSON number",'{"value":1e0}',()=>{}],
+   ["NaN JSON",'{"value":NaN}',()=>{}],
+   ["Infinity JSON",'{"value":Infinity}',()=>{}],
+   ["trailing JSON",rowText+"null",v=>validateRow(v,0)],
+   ["trailing comma",rowText.slice(0,-1)+",}",v=>validateRow(v,0)]
+  );
+  const refused=[];
+  for(const [name,text,next]of rejects){let message=null;try{next(strictJSON(text));}catch(e){message=String(e);}ok("strict refusal "+name,message!==null);refused.push({name,original_text:text,original_identity:I.identity(text),message});}
+  return {schema:"heptakernel.bitmap-weight-and-semantic-controls.v1",status:"PASS_PURE_MATH_ONLY",corpus_identity:I.identity(corpusText),case_count:corpus.case_count,manual_literal_count:corpus.manual_literal_count,checks,check_count:checks.length,exhaustive_byte_pairs:bytePairs,exhaustive_low16_swar:low16,full_32bit_tail_mask_vectors:tails,strict_refusals:refused,stage_census:stages,profile_census:profiles,row_results:rowResults,no_HIA_execution:true,no_VM_execution:true,no_compiler_execution:true,no_native_execution:true,new_H_calls:0};
+ }
+ return {strictJSON,validateRow,denseReference,wordReference,swarReference,swar32,buildCorpus,verifyCorpus};
+}

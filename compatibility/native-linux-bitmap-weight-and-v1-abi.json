@@ -1,0 +1,177 @@
+{
+  "default_runtime_integrated": false,
+  "exact_cost_identity": {
+    "bytes": 11695,
+    "git_blob": "35a4603b4dff18482744e70e98f93569eebb07f8",
+    "sha256": "4360db3945f1a054a90a4bf241c96f17b34f586f9a04071d85159c104abe16a5"
+  },
+  "expected_metadata_bytes": 672,
+  "export_count": 2,
+  "exports": [
+    {
+      "effect_mask": 10,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_weight_and32_v1",
+      "operation": "weight_and",
+      "output_argument_index": null,
+      "parameter_codes": [
+        6,
+        1,
+        1
+      ],
+      "parameters": [
+        "data:readbuf",
+        "raw_nbits:u64",
+        "raw_right_offset:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4,
+      "success_result": "Unsigned64 encoding of the number of indices i with0<=i<normalized_nbits and both logical readonly input bits set; result0..32768.",
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32,
+      "zero_count_result": 0
+    },
+    {
+      "effect_mask": 10,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_weight_and64_v1",
+      "operation": "weight_and",
+      "output_argument_index": null,
+      "parameter_codes": [
+        6,
+        1,
+        1
+      ],
+      "parameters": [
+        "data:readbuf",
+        "raw_nbits:u64",
+        "raw_right_offset:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 4,
+      "success_result": "Unsigned64 encoding of the number of indices i with0<=i<normalized_nbits and both logical readonly input bits set; result0..32768.",
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64,
+      "zero_count_result": 0
+    }
+  ],
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input": {
+    "admission_order": [
+      "entire capture <=8192",
+      "nbits=raw_nbits low32",
+      "zero identity without loads and ignoring right",
+      "nbits<=32768",
+      "complete 32/64-word extent <= capture",
+      "full-u64 right<=capture length",
+      "complete extent <= length-right"
+    ],
+    "capture_max_bytes": 8192,
+    "left_offset": 0,
+    "logical_bitmap_max_bytes": 4096,
+    "max_nbits": 32768,
+    "raw_nbits": "exact u64 carrier; normalize low32 unsigned int in both profiles",
+    "raw_right_offset": "paired entries only; exact full u64 byte offset without low32 normalization",
+    "readonly_C_view_projection": "One stable resident captured arena. Logical left is arena[0:required]; logical right is arena[raw_right_offset:raw_right_offset+required]. Both const inputs may overlap or alias completely. No ownership or disjoint-write claim is made.",
+    "required_nonzero_bytes": "ceil(normalized_nbits / word_bits) * (word_bits / 8) for each logical bitmap",
+    "right_source_slice_may_overlap_left": true,
+    "zero_count": "First check entire captured length cap. Then normalized zero returns its operation-specific identity without any byte load or extent/right-offset check."
+  },
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "generic_function": "__bitmap_weight_and",
+    "lock": "compatibility/native-linux-bitmap-weight-and-v1-linux-source-lock.json",
+    "macro": "BITMAP_WEIGHT",
+    "public_function": "bitmap_weight_and",
+    "repository": "gregkh/linux"
+  },
+  "metadata_contract": 1,
+  "output": {
+    "count_is_not_a_boolean": true,
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "input_entire_root_unchanged_on_all_paths": true,
+    "kind": "scalar_only",
+    "mutable_roots": 0,
+    "rootspan_bytes": 0,
+    "success_return_max": "32768",
+    "success_return_min": "0",
+    "zero_result": "0"
+  },
+  "parent_constraints": {
+    "actual_R2_native_root": "fbe1fb5a5487a596db57702d9f442903b2a3193d",
+    "limits_unchanged": true,
+    "parent_ABI": "65d3cebe41c4be2b864d6a9df445cc34166c890b",
+    "parent_HIA": "a6865a7734443644124991d39e1cc297070de9eb"
+  },
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "compiler_invocations": 0,
+    "guest_executions": 0,
+    "native_calls": 0,
+    "parent_qualification_not_inherited": true,
+    "source_interpreter_executions": 0,
+    "state": "UNEXECUTED_H0_CANDIDATE"
+  },
+  "schema": "heptakernel.native-linux-bitmap-weight-and-v1-abi.v1",
+  "source": "src/linux_bitmap_weight_and_v1.hepta",
+  "source_counts": {
+    "blocks": 38,
+    "functions": 2,
+    "instructions": 278
+  },
+  "source_identity": {
+    "bytes": 19535,
+    "git_blob": "036f864cdab1583a20dc0907764779a711ac2af1",
+    "sha256": "9606b9ff5c1a46e12f59bc975a2bc36a3fb3038dbf07f71a55a05aeeb5aa4186"
+  },
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "actual_max_physical_parameters": 16,
+    "actual_max_typed_parameters": 15,
+    "block_fuel": 8192,
+    "blocks_per_function": 32,
+    "instruction_fuel": 65536,
+    "instructions_per_block": 16,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024,
+    "physical_parameters_per_block": 16,
+    "typed_parameters_per_block": 16
+  },
+  "static_bounds": {
+    "native_linux_bitmap_weight_and32_v1": {
+      "block_formula": "9 + 6*k",
+      "blocks": 6153,
+      "domain": "1<=normalized_nbits<=32768; zero/refusal paths are separately shorter.",
+      "instruction_formula": "51 + 63*k",
+      "instructions": 64563,
+      "loads": 8192,
+      "loads_formula": "8*k",
+      "stores": 0
+    },
+    "native_linux_bitmap_weight_and64_v1": {
+      "block_formula": "9 + 6*k",
+      "blocks": 6153,
+      "domain": "1<=normalized_nbits<=32768; zero/refusal paths are separately shorter.",
+      "instruction_formula": "51 + 63*k",
+      "instructions": 64563,
+      "loads": 8192,
+      "loads_formula": "8*k",
+      "stores": 0
+    }
+  },
+  "word_layout": "Little-endian captured bytes. 32/64 are value profiles. Future ordinary producer uses its independently checked ELF64/System V borrowed-view wrapper; this source does not claim an executed 32-bit machine ABI."
+}
