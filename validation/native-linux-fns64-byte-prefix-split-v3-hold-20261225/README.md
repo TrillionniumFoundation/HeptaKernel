@@ -1,0 +1,5 @@
+# Ordinary numeric rank: split fast-path candidate remains HOLD
+
+The existing byte cumulative-count candidate's cost receipt showed a low-rank regression while high-rank absence improved considerably. A separate alternative attempted to isolate the pure mathematical prefix routine from the original unchanged low-rank recurrence, leaving the old typed nonzero bit-index provider used on the low path. The initial ordinary HIA text was rejected by the exact fixed compiler with exit 2 and zero output bytes. A name-only normalization of the internal helper's entry block was also rejected with exit 2 and zero output bytes; no specific compiler rejection reason was established. Both texts are kept as validation-only evidence, not active implementation sources.
+
+No object was emitted, neither candidate reached a static stack measurement, and no execution, guard, or cost comparison occurred. No backend substitution, raw-byte generation, decoder/gate modification or further retry was attempted. The previously verified original and byte-prefix ordinary implementations and their full cost/guard evidence remain unchanged. This is not whole-kernel or production work.
