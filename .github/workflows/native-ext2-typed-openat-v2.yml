@@ -1,0 +1,72 @@
+name: Native HIA typed openat parent traversal v2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-ext2-typed-openat-v2.yml
+      - src/ext2_typed_openat_v2.hepta
+      - compatibility/native-ext2-typed-openat-v2-abi.json
+      - tools/author_ext2_typed_openat_v2.py
+      - tools/ext2_typed_openat_v2.mk
+      - tests/*ext2_typed_openat_v2*
+  pull_request:
+    paths:
+      - .github/workflows/native-ext2-typed-openat-v2.yml
+      - src/ext2_typed_openat_v2.hepta
+      - compatibility/native-ext2-typed-openat-v2-abi.json
+      - tools/author_ext2_typed_openat_v2.py
+      - tools/ext2_typed_openat_v2.mk
+      - tests/*ext2_typed_openat_v2*
+permissions:
+  contents: read
+concurrency:
+  group: native-ext2-typed-openat-v2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  parent-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Check exact HIA derivation, complete source, and independent models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/author_ext2_typed_openat_v2.py --check
+          python3 -I -S -B tests/test_ext2_typed_openat_v2.py \
+            --report "$RUNNER_TEMP/typed-openat-v2/source/report.json" -v
+      - name: Restore exact original qualified native compilers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
+            --restore-tools --output "$RUNNER_TEMP/typed-openat-v2/tools"
+      - name: Compile and call the complete native public entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -f tools/ext2_typed_openat_v2.mk check-ext2-typed-openat-v2-native \
+            TYPED_OPENAT_V2_CORE_COMPILER_DIR="$RUNNER_TEMP/typed-openat-v2/tools/qualified-tools/core" \
+            TYPED_OPENAT_V2_VIEWS_COMPILER_DIR="$RUNNER_TEMP/typed-openat-v2/tools/qualified-tools/views" \
+            TYPED_OPENAT_V2_DISJOINT_COMPILER_DIR="$RUNNER_TEMP/typed-openat-v2/tools/qualified-tools/disjoint" \
+            TYPED_OPENAT_V2_NATIVE_OUTPUT="$RUNNER_TEMP/typed-openat-v2/native"
+      - name: Preserve complete source and native evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ext2-typed-openat-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/typed-openat-v2
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
