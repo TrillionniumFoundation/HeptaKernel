@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Light contract controls only; never invokes a HIA producer or a guest."""
 from pathlib import Path
+import json
 import subprocess
 import sys
 import tempfile
@@ -74,6 +75,36 @@ class WorkflowControls(unittest.TestCase):
             changed=source.replace(old,new,1)
             self.assertNotEqual(changed,source)
             with self.assertRaises(AssertionError):ci.check_contract(changed)
+
+    def test_complete_smoke_output_can_be_archived_after_external_link_refusal(self):
+        # Reproduce the hosted layout: ci-controls is inside the directory
+        # later archived by the unchanged strict production archive program.
+        with tempfile.TemporaryDirectory() as directory:
+            cwd=Path(directory)
+            output=cwd/ci.PREFIX
+            controls=output/'ci-controls'
+            report=ci.smoke(controls)
+            self.assertEqual(report['status'],'PASS')
+            negative=controls/'archive-external-link-refusal'
+            fixture=json.loads((negative/'rejected-link.json').read_bytes())
+            self.assertEqual(fixture['target'],'/etc/passwd')
+            self.assertTrue(fixture['removed'])
+            link=controls/fixture['path']
+            self.assertFalse(link.exists())
+            self.assertFalse(link.is_symlink())
+            status=json.loads((controls/'archive-external-link-refusal-command/status.json').read_bytes())
+            self.assertNotEqual(status['returncode'],0)
+            self.assertFalse((negative/'build/ext2-dir-cpl3-ci-evidence.json').exists())
+            internal=controls/'archive-full-byte-mode-link-readback'/ci.PREFIX/'link'
+            self.assertTrue(internal.is_symlink())
+            script=cwd/'archive.py'
+            script.write_text(ci.program('archive'))
+            result=subprocess.run([sys.executable,'-I','-S','-B',str(script)],
+                                  cwd=cwd,capture_output=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stderr.decode(errors='replace'))
+            receipt=json.loads((cwd/'build/ext2-dir-cpl3-ci-evidence.json').read_bytes())
+            self.assertEqual(receipt['status'],'PASS')
+            self.assertTrue(receipt['complete_hash_size_mode_link_inventory_readback'])
 
 if __name__=='__main__':
     assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode

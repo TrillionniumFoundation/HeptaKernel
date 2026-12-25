@@ -287,9 +287,26 @@ def smoke(output):
             cwd=output/name;payload=cwd/PREFIX;payload.mkdir(parents=True)
             data=payload/'binary';data.write_bytes(bytes(range(256))*17);data.chmod(0o751)
             (payload/'empty').write_bytes(b'');(payload/'directory').mkdir(mode=0o710)
-            (payload/'link').symlink_to('/etc/passwd' if negative else 'binary')
+            link=payload/'link'
+            link.symlink_to('/etc/passwd' if negative else 'binary')
             script=cwd/'archive.py';script.write_text(program('archive'))
-            result=run_record(output,name+'-command',[sys.executable,'-I','-S','-B',script],cwd=cwd)
+            # Keep the real rejection logs and exact test-input description,
+            # then remove only this deliberately inadmissible fixture link.
+            # It must not poison the enclosing CI archive. The production
+            # archiver's external-link refusal remains unchanged.
+            if negative:
+                fixture=dict(path=link.relative_to(output).as_posix(),
+                    kind='symlink',target=os.readlink(link),
+                    mode=stat.S_IMODE(link.lstat().st_mode),removed=False)
+                write_json(cwd/'rejected-link.json',fixture)
+            try:
+                result=run_record(output,name+'-command',[sys.executable,'-I','-S','-B',script],cwd=cwd)
+            finally:
+                if negative:
+                    assert link.is_symlink() and os.readlink(link)==fixture['target']
+                    link.unlink()
+                    fixture['removed']=True
+                    write_json(cwd/'rejected-link.json',fixture)
             receipt=cwd/'build/ext2-dir-cpl3-ci-evidence.json'
             if negative:assert result.returncode!=0 and not receipt.exists()
             else:
