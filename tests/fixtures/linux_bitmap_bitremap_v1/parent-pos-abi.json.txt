@@ -1,0 +1,270 @@
+{
+  "schema": "heptakernel.native-linux-bitmap-pos-to-ord-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_bitmap_pos_to_ord_v1.hepta",
+  "source_identity": {
+    "bytes": 16505,
+    "git_blob": "22ec6f769fb7fde52af48134a8a2e99a0c2f2cd3",
+    "sha256": "179cd9771cb4d6240f4c239c066917216f408fa5ba57b7802be2ce77c1006f05"
+  },
+  "source_counts": {
+    "functions": 2,
+    "blocks": 38,
+    "instructions": 250
+  },
+  "export_count": 2,
+  "expected_metadata_bytes": 672,
+  "metadata_contract": 1,
+  "imports": [],
+  "import_count": 0,
+  "exports": [
+    {
+      "name": "native_linux_bitmap_pos_to_ord32_v1",
+      "operation": "bitmap_pos_to_ord",
+      "unsigned_long_bits": 32,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "data:readbuf",
+        "raw_pos:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        6,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "scalar_register_words": 4,
+      "output_argument_index": null,
+      "normalization": "Preserve both original raw-u64 carriers; independently normalize pos and nbits to unsigned-int low32."
+    },
+    {
+      "name": "native_linux_bitmap_pos_to_ord64_v1",
+      "operation": "bitmap_pos_to_ord",
+      "unsigned_long_bits": 64,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "data:readbuf",
+        "raw_pos:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        6,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "scalar_register_words": 4,
+      "output_argument_index": null,
+      "normalization": "Preserve both original raw-u64 carriers; independently normalize pos and nbits to unsigned-int low32."
+    }
+  ],
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-pos-to-ord-v1-linux-source-lock.json",
+    "function": "lib/bitmap.c:bitmap_pos_to_ord",
+    "upstream_linkage": "static internal helper"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-pos-to-ord-v1-linux-source-lock.json",
+  "input_domain": "One complete resident readonly little-endian byte capture, length0..4096. Two complete raw-u64 carriers normalize independently to low32. The declared numeric domain requires nbits<=32768. If pos>=nbits no byte is required or read; otherwise the entire target32/64-bit word must fit. No requirement is invented to allocate or read the unaccessed suffix up to nbits.",
+  "admission_order": [
+    "Require complete captured byte length<=4096 before access.",
+    "Normalize both raw scalar words low32, then require nbits<=32768.",
+    "If pos>=nbits, return sign-extended Linux int -1 without memory reads.",
+    "For an in-range position, require (floor(pos/W)+1)*(W/8)<=capture_length before any memory read.",
+    "Read exactly the complete target profile word. If the target bit is zero, return -1 without scanning the prefix.",
+    "If the target bit is one and pos==0, return0.",
+    "Otherwise count only bits0..pos-1 using the qualified32-bit SWAR arithmetic, masking the final lane. Preserve all original bytes and guards."
+  ],
+  "output": {
+    "kind": "unsigned64 encoding of bounded Linux int",
+    "rank_min": 0,
+    "rank_max": 32767,
+    "not_set_signed_int": -1,
+    "not_set_return_u64": "18446744073709551615",
+    "domain_refusal_signed_errno": -22,
+    "domain_refusal_return_u64": "18446744073709551594",
+    "not_set_is_not_a_refusal": true,
+    "mutable_roots": 0,
+    "readonly_roots": 1,
+    "root_state": "Complete original input allocation and external guards remain byte-identical for every normal result and domain refusal."
+  },
+  "byte_order": "little-endian",
+  "alignment": "All accesses are checked byte loads; offsets0..7 are observed as an unaligned-safe numeric extension. No claim of unaligned C pointer validity, atomicity or volatile synchronization.",
+  "preconditions": [
+    "One stable resident capture, no concurrent writer, device or faulting memory.",
+    "The single argument cannot encode multiple writable overlapping regions. Multiple readonly aliases to the same owner are admissible and observe unchanged bytes.",
+    "No allocation, ownership adoption, lease, default runtime, guest, privileged operation, kernel state or C runtime is modeled."
+  ],
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "instruction_fuel": 65536,
+    "block_fuel": 8192,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024,
+    "blocks_per_function": 40,
+    "instructions_per_block": 16,
+    "typed_parameters_per_block": 16,
+    "physical_parameters_per_block": 16,
+    "actual_max_typed_parameters": 15,
+    "actual_max_physical_parameters": 16
+  },
+  "exact_cost": [
+    {
+      "entry": "native_linux_bitmap_pos_to_ord32_v1",
+      "maximum": {
+        "blocks": 4111,
+        "instructions": 46184,
+        "loads": 4100,
+        "stores": 0
+      },
+      "maximum_witness": {
+        "captured_bytes": 4096,
+        "nbits": 32768,
+        "pos": 32767,
+        "target_bit": 1
+      },
+      "paths": {
+        "capture_cap": {
+          "blocks": 2,
+          "instructions": 6,
+          "loads": 0
+        },
+        "nbits_cap": {
+          "blocks": 3,
+          "instructions": 12,
+          "loads": 0
+        },
+        "pos_outside": {
+          "blocks": 4,
+          "instructions": 14,
+          "loads": 0,
+          "return": "18446744073709551615"
+        },
+        "pos_zero_set": {
+          "blocks": 12,
+          "instructions": 78,
+          "loads": 4,
+          "return": "0"
+        },
+        "short_target_word": {
+          "blocks": 5,
+          "instructions": 23,
+          "loads": 0
+        },
+        "target_clear": {
+          "blocks": 11,
+          "instructions": 75,
+          "loads": 4,
+          "return": "18446744073709551615"
+        }
+      },
+      "positive_pos_iterations": "ceil(pos / 32)",
+      "rank_nonzero": {
+        "IR_base": 104,
+        "IR_per_iteration": 45,
+        "blocks_base": 15,
+        "blocks_per_iteration": 4,
+        "loads_base": 4,
+        "loads_per_iteration": 4
+      },
+      "symbolic_invariants": [
+        "The target loop visits exactly unit consecutive bytes of the one target profile word; shift=8*i is at most56 before every checked shift.",
+        "Only a set target bit reaches rank_gate; pos=0 returns0 without the prefix loop.",
+        "For positive pos, k=ceil(pos/32) is in1..1024. The prefix loop advances by4 bytes and visits0..4*(k-1); mask_last is reached exactly once.",
+        "The last mask has1..32 low bits; it excludes the target bit and every higher bit. The donor SWAR arithmetic has no data-dependent control flow.",
+        "Each admitted rank access lies before or within the already checked complete target profile word. Neither target nor prefix execution stores or invokes another function."
+      ],
+      "word_bytes": 4
+    },
+    {
+      "entry": "native_linux_bitmap_pos_to_ord64_v1",
+      "maximum": {
+        "blocks": 4115,
+        "instructions": 46224,
+        "loads": 4104,
+        "stores": 0
+      },
+      "maximum_witness": {
+        "captured_bytes": 4096,
+        "nbits": 32768,
+        "pos": 32767,
+        "target_bit": 1
+      },
+      "paths": {
+        "capture_cap": {
+          "blocks": 2,
+          "instructions": 6,
+          "loads": 0
+        },
+        "nbits_cap": {
+          "blocks": 3,
+          "instructions": 12,
+          "loads": 0
+        },
+        "pos_outside": {
+          "blocks": 4,
+          "instructions": 14,
+          "loads": 0,
+          "return": "18446744073709551615"
+        },
+        "pos_zero_set": {
+          "blocks": 16,
+          "instructions": 118,
+          "loads": 8,
+          "return": "0"
+        },
+        "short_target_word": {
+          "blocks": 5,
+          "instructions": 23,
+          "loads": 0
+        },
+        "target_clear": {
+          "blocks": 15,
+          "instructions": 115,
+          "loads": 8,
+          "return": "18446744073709551615"
+        }
+      },
+      "positive_pos_iterations": "ceil(pos / 32)",
+      "rank_nonzero": {
+        "IR_base": 144,
+        "IR_per_iteration": 45,
+        "blocks_base": 19,
+        "blocks_per_iteration": 4,
+        "loads_base": 8,
+        "loads_per_iteration": 4
+      },
+      "symbolic_invariants": [
+        "The target loop visits exactly unit consecutive bytes of the one target profile word; shift=8*i is at most56 before every checked shift.",
+        "Only a set target bit reaches rank_gate; pos=0 returns0 without the prefix loop.",
+        "For positive pos, k=ceil(pos/32) is in1..1024. The prefix loop advances by4 bytes and visits0..4*(k-1); mask_last is reached exactly once.",
+        "The last mask has1..32 low bits; it excludes the target bit and every higher bit. The donor SWAR arithmetic has no data-dependent control flow.",
+        "Each admitted rank access lies before or within the already checked complete target profile word. Neither target nor prefix execution stores or invokes another function."
+      ],
+      "word_bytes": 8
+    }
+  ],
+  "qualification": {
+    "state": "UNEXECUTED",
+    "source_tests": 0,
+    "compiler_invocations": 0,
+    "native_calls": 0,
+    "guest_executions": 0
+  }
+}

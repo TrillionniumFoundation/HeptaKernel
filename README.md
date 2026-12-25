@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 220 — Qualify HIA bitmap_bitremap source controls
+
+Qualifies the two HIA bitmap_bitremap word profiles with the actual independent SOURCE R2 run: 20 tests, zero failures/errors, 65 unchanged source inputs and five executed project modules. Root independently reproduces all 146 frozen functional checks and 24 original process checks, verifies all 17 complete files (183,490 bytes; 18 fixed-version pages), and checks all 73 original H response records. The 64 new canonical paths retain the existing toolchain lock and all 636 previously pinned source paths.
+
+The original failed R1 auditor run, its five refused traceback self-reads, the unchanged PREP/old-auditor binding, and the separately installed one-expression R2 repair remain distinct. The six JSONL bodies total 119,445,223 bytes and have metadata verification only. Native adapter execution and full Linux acceptance remain open.
+
+Evidence: [root result](validation/native-linux-bitmap-bitremap-v1-20261223/source-controls-r2/root-result.json), [root row map](validation/native-linux-bitmap-bitremap-v1-20261223/source-controls-r2/root-row-map.json), [root final](validation/native-linux-bitmap-bitremap-v1-20261223/source-controls-r2/root-final.json).
+
 ## Checkpoint 219 — Replace whole-state replay and complete original log archives
 
 The completed independent mathematical replay checks all 26,624 recorded Replace observations and 53,248 journal events across eight alignments. It retains sequential whole-word semantics, later-word alias feedback, low-32-bit counts and unmasked final-word behavior. The complete before-and-after arena comparison covers 9,165,760 bytes; every alignment preserves the same argument sequence.

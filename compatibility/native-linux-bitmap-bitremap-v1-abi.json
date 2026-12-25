@@ -1,0 +1,330 @@
+{
+  "schema": "heptakernel.native-linux-bitmap-bitremap-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_bitmap_bitremap_v1.hepta",
+  "source_identity": {
+    "bytes": 42603,
+    "git_blob": "97c7f33d5b6df8f2e46531efe08050c7aa4de4a9",
+    "sha256": "0b6e544acaac6ce0b7820bb8547b7e9cdb94404a99aeaf362ea45a50edcee15c"
+  },
+  "source_counts": {
+    "functions": 7,
+    "blocks": 73,
+    "instructions": 456
+  },
+  "export_count": 2,
+  "expected_metadata_bytes": 672,
+  "metadata_contract": 1,
+  "imports": [],
+  "import_count": 0,
+  "exports": [
+    {
+      "name": "native_linux_bitmap_bitremap32_v1",
+      "operation": "bitmap_bitremap",
+      "unsigned_long_bits": 32,
+      "c_int_bits": 32,
+      "parameters": [
+        "old:readbuf",
+        "new:readbuf",
+        "raw_oldbit:u64",
+        "raw_bits:u64"
+      ],
+      "parameter_codes": [
+        6,
+        6,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "scalar_register_words": 6,
+      "output_argument_index": null,
+      "normalization": "Preserve both complete raw-u64 carriers; independently apply C int low32, with identity result sign extension."
+    },
+    {
+      "name": "native_linux_bitmap_bitremap64_v1",
+      "operation": "bitmap_bitremap",
+      "unsigned_long_bits": 64,
+      "c_int_bits": 32,
+      "parameters": [
+        "old:readbuf",
+        "new:readbuf",
+        "raw_oldbit:u64",
+        "raw_bits:u64"
+      ],
+      "parameter_codes": [
+        6,
+        6,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "trap"
+      ],
+      "effect_mask": 10,
+      "scalar_register_words": 6,
+      "output_argument_index": null,
+      "normalization": "Preserve both complete raw-u64 carriers; independently apply C int low32, with identity result sign extension."
+    }
+  ],
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-bitremap-v1-linux-source-lock.json",
+    "function": "lib/bitmap.c:bitmap_bitremap",
+    "upstream_linkage": "int return and EXPORT_SYMBOL(bitmap_bitremap)"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-bitremap-v1-linux-source-lock.json",
+  "input_domain": [
+    "Both scalar C arguments and the return are int. Each raw carrier is an exact u64, normalized by low32; identity returns sign-extend signed32 to u64.",
+    "Count admits signed bits in [0,32768]. Negative signed counts and larger counts reject. Negative oldbit is admitted and returns its sign-extended identity after the new weight phase.",
+    "New weight precedes the complete old position-to-ordinal phase. Weight zero cannot skip old extent validation, target load, or a set-bit prefix rank.",
+    "Zero bits performs no data loads and returns normalized signed oldbit. Both complete capture caps precede this path.",
+    "Two complete stable readonly captures, including duplicate values and permitted readonly aliases, retain every byte. Neither buffer is written. Cap4096 each; little-endian captured value model, not concurrent C pointer execution.",
+    "New capture must contain ceil(bits/W)*(W/8) bytes before weight. Old capture only needs its full target W-bit word when low32(oldbit)<bits; no old suffix extent is demanded.",
+    "New weight and nth selection mask logical tail. Old prefix rank excludes the target bit.",
+    "For n>=0 and w>0, n%w is a valid set-bit ordinal in stable new data. The general >=size failure of find_nth_bit is unreachable here.",
+    "Admitted identity oldbit=-22 and refusal EINVAL share an encoded return; explicit admission and reason evidence distinguish them.",
+    "bitmap_ord_to_pos is absent and is not a dependency."
+  ],
+  "admission_order": [
+    "old complete capture<=4096",
+    "new complete capture<=4096",
+    "normalize signed C int count low32 and admit0..32768",
+    "zero bits returns normalized oldbit identity with no data access",
+    "new complete profile-word extent before weight loads",
+    "complete all new logical weight loads and scalar summaries",
+    "old position outside or negative returns identity after new weight",
+    "old full target word extent before old target loads",
+    "unset old target returns identity",
+    "set old target always completes strict prefix rank, including when new weight zero",
+    "w zero returns identity; otherwise checked positive-weight remainder and bounded selected128-byte rescan"
+  ],
+  "output": {
+    "kind": "u64 encoding of signed C int return or EINVAL",
+    "identity_range_signed32": [
+      -2147483648,
+      2147483647
+    ],
+    "mapped_bit_range": [
+      0,
+      32767
+    ],
+    "domain_refusal_signed_errno": -22,
+    "domain_refusal_return_u64": "18446744073709551594",
+    "identity_minus22_is_admitted": true,
+    "mutable_roots": 0,
+    "readonly_roots": 2,
+    "root_state": "Both complete captures and all external guards remain unchanged on success and refusal."
+  },
+  "byte_order": "little-endian",
+  "alias_contract": "Two stable readonly roots may duplicate or alias each other. Checked byte loads provide an unaligned-safe numeric value mapping. No unaligned C pointer, atomic or volatile compatibility is claimed.",
+  "source_interpreter_bounds": {
+    "active_frames": 4,
+    "instruction_fuel": 65536,
+    "block_fuel": 8192,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024,
+    "blocks_per_function": 40,
+    "instructions_per_block": 16,
+    "typed_parameters_per_block": 16,
+    "physical_parameters_per_block": 16,
+    "actual_max_typed_parameters": 14,
+    "actual_max_physical_parameters": 16
+  },
+  "exact_static_cost": {
+    "proof": {
+      "bytes": 37511,
+      "sha256": "3b577e392640d93fe738cb9b3b26402148eb3c6532155e53c86e7947b2beb582",
+      "git_blob": "a8e492ffb5123b0eb80bc35e49690fe565ad80ab",
+      "mode": 420
+    },
+    "independent_metric_upper_bounds": {
+      "32": {
+        "instructions": {
+          "value": 64878,
+          "bits": 32767,
+          "oldbit": 32761,
+          "selected_bit": 32766
+        },
+        "blocks": {
+          "value": 4651,
+          "bits": 32761,
+          "oldbit": 32760,
+          "selected_bit": 28671
+        },
+        "loads": {
+          "value": 8324,
+          "bits": 32762,
+          "oldbit": 32761,
+          "selected_bit": 1016
+        }
+      },
+      "64": {
+        "instructions": {
+          "value": 64910,
+          "bits": 32767,
+          "oldbit": 32761,
+          "selected_bit": 32766
+        },
+        "blocks": {
+          "value": 4655,
+          "bits": 32761,
+          "oldbit": 32760,
+          "selected_bit": 28671
+        },
+        "loads": {
+          "value": 8328,
+          "bits": 32762,
+          "oldbit": 32761,
+          "selected_bit": 1016
+        }
+      }
+    },
+    "attaining_metric_witnesses": [
+      {
+        "word_bits": 32,
+        "metric": "instructions",
+        "instructions": 64878,
+        "blocks": 4650,
+        "loads": 8324,
+        "bits": 32767,
+        "oldbit": 32766,
+        "selected_bit": 32766,
+        "old_capture": {
+          "bytes": 4096,
+          "formula": "((1 << selected_bit) - 1) | (1 << oldbit)",
+          "encoding": "little-endian zero padded full4096"
+        },
+        "new_capture": {
+          "bytes": 4096,
+          "pattern": "ff"
+        },
+        "weight_new": 32767,
+        "rank_old": 32766
+      },
+      {
+        "word_bits": 32,
+        "metric": "blocks",
+        "instructions": 64858,
+        "blocks": 4651,
+        "loads": 8323,
+        "bits": 32761,
+        "oldbit": 32760,
+        "selected_bit": 28671,
+        "old_capture": {
+          "bytes": 4096,
+          "formula": "((1 << selected_bit) - 1) | (1 << oldbit)",
+          "encoding": "little-endian zero padded full4096"
+        },
+        "new_capture": {
+          "bytes": 4096,
+          "pattern": "ff"
+        },
+        "weight_new": 32761,
+        "rank_old": 28671
+      },
+      {
+        "word_bits": 32,
+        "metric": "loads",
+        "instructions": 64744,
+        "blocks": 4614,
+        "loads": 8324,
+        "bits": 32762,
+        "oldbit": 32761,
+        "selected_bit": 1016,
+        "old_capture": {
+          "bytes": 4096,
+          "formula": "((1 << selected_bit) - 1) | (1 << oldbit)",
+          "encoding": "little-endian zero padded full4096"
+        },
+        "new_capture": {
+          "bytes": 4096,
+          "pattern": "ff"
+        },
+        "weight_new": 32762,
+        "rank_old": 1016
+      },
+      {
+        "word_bits": 64,
+        "metric": "instructions",
+        "instructions": 64910,
+        "blocks": 4654,
+        "loads": 8328,
+        "bits": 32767,
+        "oldbit": 32766,
+        "selected_bit": 32766,
+        "old_capture": {
+          "bytes": 4096,
+          "formula": "((1 << selected_bit) - 1) | (1 << oldbit)",
+          "encoding": "little-endian zero padded full4096"
+        },
+        "new_capture": {
+          "bytes": 4096,
+          "pattern": "ff"
+        },
+        "weight_new": 32767,
+        "rank_old": 32766
+      },
+      {
+        "word_bits": 64,
+        "metric": "blocks",
+        "instructions": 64890,
+        "blocks": 4655,
+        "loads": 8327,
+        "bits": 32761,
+        "oldbit": 32760,
+        "selected_bit": 28671,
+        "old_capture": {
+          "bytes": 4096,
+          "formula": "((1 << selected_bit) - 1) | (1 << oldbit)",
+          "encoding": "little-endian zero padded full4096"
+        },
+        "new_capture": {
+          "bytes": 4096,
+          "pattern": "ff"
+        },
+        "weight_new": 32761,
+        "rank_old": 28671
+      },
+      {
+        "word_bits": 64,
+        "metric": "loads",
+        "instructions": 64776,
+        "blocks": 4618,
+        "loads": 8328,
+        "bits": 32762,
+        "oldbit": 32761,
+        "selected_bit": 1016,
+        "old_capture": {
+          "bytes": 4096,
+          "formula": "((1 << selected_bit) - 1) | (1 << oldbit)",
+          "encoding": "little-endian zero padded full4096"
+        },
+        "new_capture": {
+          "bytes": 4096,
+          "pattern": "ff"
+        },
+        "weight_new": 32762,
+        "rank_old": 1016
+      }
+    ]
+  },
+  "qualification": {
+    "state": "UNEXECUTED",
+    "source_tests": 0,
+    "compiler_invocations": 0,
+    "native_calls": 0,
+    "guest_executions": 0
+  }
+}

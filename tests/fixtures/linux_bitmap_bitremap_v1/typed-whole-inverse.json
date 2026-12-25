@@ -1,0 +1,132 @@
+{
+  "schema": "whole-source-positional-inverse.v1",
+  "parent": {
+    "bytes": 18480,
+    "sha256": "737ea50bb6cbdcff48d08923301b72765338754246922f773ee79e8dab40e57f",
+    "git_blob": "3c1e63ab92f0d6337a95943014f613ebd1302ee8",
+    "mode": 420
+  },
+  "child": {
+    "bytes": 20115,
+    "sha256": "c15a8b85dd05437a6e3b3a3322c7d70bd04d9a90db522e2eb626b0bd76f2133d",
+    "git_blob": "69594ff0edf8e608d8db38b747daa23295feff18",
+    "mode": 420
+  },
+  "edits": [
+    {
+      "label": "component-description",
+      "position": 26,
+      "old": "Typed interpreter of bounded bitmap-pos-to-ord HIA; no native code or oracle.",
+      "new": "Typed interpreter of bounded bitmap-bitremap HIA; no native code or oracle."
+    },
+    {
+      "label": "exports",
+      "position": 149,
+      "old": "EXPORTS = (\"native_linux_bitmap_pos_to_ord32_v1\", \"native_linux_bitmap_pos_to_ord64_v1\")",
+      "new": "EXPORTS = (\"native_linux_bitmap_bitremap32_v1\", \"native_linux_bitmap_bitremap64_v1\")"
+    },
+    {
+      "label": "exact-signatures",
+      "position": 327,
+      "old": "SIGNATURES = {name: ((\"readbuf\", \"u64\", \"u64\"), (\"read\", \"trap\"))\n              for name in EXPORTS}",
+      "new": "SIGNATURES = {\n    EXPORTS[0]: ((\"readbuf\", \"readbuf\", \"u64\", \"u64\"), (\"read\", \"trap\")),\n    EXPORTS[1]: ((\"readbuf\", \"readbuf\", \"u64\", \"u64\"), (\"read\", \"trap\")),\n    \"bitmap_bitremap_count\": ((\"readbuf\", \"usize\", \"usize\", \"u64\"), (\"read\", \"trap\")),\n    \"bitmap_bitremap_pack\": ((\"readbuf\", \"usize\", \"u64\"), (\"read\", \"trap\")),\n    \"bitmap_bitremap_rank\": ((\"readbuf\", \"u64\", \"u64\", \"u64\"), (\"read\", \"trap\")),\n    \"bitmap_bitremap_select\": ((\"readbuf\", \"usize\", \"u64\", \"u64\", \"u64\"), (\"read\", \"trap\")),\n    \"bitmap_bitremap_engine\": ((\"readbuf\", \"readbuf\", \"u64\", \"u64\", \"u64\"), (\"read\", \"trap\")),\n}"
+    },
+    {
+      "label": "function-closure",
+      "position": 4044,
+      "old": "require(function is None and tuple(functions) == EXPORTS, \"complete exact functions\")",
+      "new": "require(function is None and tuple(functions) == tuple(SIGNATURES), \"complete exact public/private functions\")"
+    },
+    {
+      "label": "block-label",
+      "position": 4370,
+      "old": "bounded bitmap-pos-to-ord blocks",
+      "new": "bounded bitmap-bitremap blocks"
+    },
+    {
+      "label": "function-entry-words",
+      "position": 4501,
+      "old": "require(sum(2 if typ in (\"readbuf\", \"mutbuf\") else 1 for _, typ in function[\"parameters\"]) <= 4, \"four flattened words per function\")",
+      "new": "require(sum(2 if typ in (\"readbuf\", \"mutbuf\") else 1 for _, typ in function[\"parameters\"]) <= 7, \"bounded public/helper argument words\")\n        if function[\"name\"] in EXPORTS:\n            require(sum(2 if typ == \"readbuf\" else 1 for _, typ in function[\"parameters\"]) == 6, \"six flattened public words\")"
+    },
+    {
+      "label": "checked-remainder-type",
+      "position": 7062,
+      "old": "                    elif op in (\"int.shl.checked\", \"int.shr.checked\"):\n                        require(raw_annotation is None and typ == \"u64\" and types == (\"u64\", \"u64\"), \"checked shift types\")\n                        require(\"trap\" in function[\"effects\"], \"checked shift effect\")",
+      "new": "                    elif op in (\"int.shl.checked\", \"int.shr.checked\", \"int.rem.checked\"):\n                        require(raw_annotation is None and typ == \"u64\" and types == (\"u64\", \"u64\"), \"checked integer types\")\n                        require(\"trap\" in function[\"effects\"], \"checked integer effect\")"
+    },
+    {
+      "label": "exact-call-graph",
+      "position": 11899,
+      "old": "require(calls == {name: set() for name in EXPORTS}, \"exact two-function call-free graph\")",
+      "new": "require(calls == {\n        EXPORTS[0]: {\"bitmap_bitremap_engine\"}, EXPORTS[1]: {\"bitmap_bitremap_engine\"},\n        \"bitmap_bitremap_count\": set(), \"bitmap_bitremap_pack\": {\"bitmap_bitremap_count\"},\n        \"bitmap_bitremap_rank\": {\"bitmap_bitremap_count\"}, \"bitmap_bitremap_select\": set(),\n        \"bitmap_bitremap_engine\": {\"bitmap_bitremap_pack\", \"bitmap_bitremap_rank\", \"bitmap_bitremap_select\"},\n    }, \"exact acyclic four-frame helper graph\")"
+    },
+    {
+      "label": "public-run-entry",
+      "position": 12903,
+      "old": "require(type(entry) is str and entry in SIGNATURES, \"declared interpreter entry\")",
+      "new": "require(type(entry) is str and entry in EXPORTS, \"declared public interpreter entry\")"
+    },
+    {
+      "label": "complete-root-arguments",
+      "position": 13521,
+      "old": "    require(len(supplied_args) == 3 and type(supplied_args[0]) is memoryview and\n            supplied_args[0].readonly, \"one readonly capture and two complete raw scalar words\")",
+      "new": "    require(len(supplied_args) == 4 and all(type(value) is memoryview and value.readonly\n            for value in supplied_args[:2]), \"two complete readonly captures and two raw scalar words\")"
+    },
+    {
+      "label": "bounded-shared-frames",
+      "position": 14162,
+      "old": "require(depth == 0 and name in program, \"single-frame call-free execution\")",
+      "new": "require(type(depth) is int and 0 <= depth <= 3 and name in program, \"four frames with shared transitive fuel\")"
+    },
+    {
+      "label": "checked-remainder-body",
+      "position": 16218,
+      "old": "                    elif op in (\"int.shl.checked\", \"int.shr.checked\"):\n                        require(0 <= operands[1] < 64, \"checked shift range\")",
+      "new": "                    elif op == \"int.rem.checked\":\n                        require(operands[1] != 0, \"checked remainder divisor\")\n                        value = operands[0] % operands[1]\n                    elif op in (\"int.shl.checked\", \"int.shr.checked\"):\n                        require(0 <= operands[1] < 64, \"checked shift range\")"
+    },
+    {
+      "label": "root-qualified-loads",
+      "position": 17965,
+      "old": "                        context[\"loads\"].append((name, offset, value))",
+      "new": "                        root_index = next((i for i, root in enumerate(supplied_args[:2])\n                                           if view is root), None)\n                        require(type(root_index) is int and root_index in (0, 1),\n                                \"load belongs to one complete supplied root\")\n                        context[\"loads\"].append((name, root_index, offset, value))"
+    }
+  ],
+  "preserved_complete_helpers": [
+    {
+      "name": "require",
+      "bytes": 91,
+      "sha256": "50ec46f62bae613a2bb2ed94edc4cadbfe9950e2839082c7464e0ae1b316b839",
+      "git_blob": "b79d051c742b001d208b63576828fcec30c4c6fc",
+      "mode": 420
+    },
+    {
+      "name": "annotation",
+      "bytes": 285,
+      "sha256": "6db04893357354fd173c55a811e67448346ee2df82a377677bd5661f759a1083",
+      "git_blob": "03cc454954ceb9d1da48d8774dcda9f4e2bf2eb3",
+      "mode": 420
+    },
+    {
+      "name": "parameters",
+      "bytes": 392,
+      "sha256": "f1565848c0361b8975136f7347a4d107e486a14c9e4e1bac24e5143d2e2a2bad",
+      "git_blob": "8c3310fc917fd1ad06190b8ed1893aebf301dee9",
+      "mode": 420
+    },
+    {
+      "name": "arguments",
+      "bytes": 175,
+      "sha256": "34ab5e366f0ffb3cb7990f279f6e1288d8315bf26dd644bd2db50dac62c3b3f4",
+      "git_blob": "cce64d3564d28b753eaf48bd52802f939a6b9fcc",
+      "mode": 420
+    },
+    {
+      "name": "checked_value",
+      "bytes": 473,
+      "sha256": "e2cca233a597f9b784969a4e9ea608f1d660468cd87432e09f7eb68fd45510ef",
+      "git_blob": "35837087176e492d8c937e626d786494847d0cce",
+      "mode": 420
+    }
+  ]
+}
