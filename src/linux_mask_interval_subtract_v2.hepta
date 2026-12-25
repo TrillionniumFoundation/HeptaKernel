@@ -1,0 +1,31 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_mask_interval_value_v1)
+fn native_linux_mask_interval_value_v1(width:u64,high:u64,low:u64) -> (u64) effects(trap) entry(start)
+block start(width:u64,high:u64,low:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  thirtytwo:u64 = const() {"value":32}
+  sixtyfour:u64 = const() {"value":64}
+  is8:bool = compare.eq(width,eight)
+  is16:bool = compare.eq(width,sixteen)
+  is32:bool = compare.eq(width,thirtytwo)
+  is64:bool = compare.eq(width,sixtyfour)
+  a:bool = bool.or(is8,is16)
+  b:bool = bool.or(is32,is64)
+  w:bool = bool.or(a,b)
+  hi_ok:bool = compare.lt(high,width)
+  lo_ok:bool = compare.le(low,high)
+  interval_ok:bool = bool.and(hi_ok,lo_ok)
+  valid:bool = bool.and(w,interval_ok)
+  branch valid construct(high,low) invalid()
+block construct(h:u64,l:u64)
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  upper:u64 = int.shl.checked(two,h)
+  lower:u64 = int.shl.checked(one,l)
+  result:u64 = int.sub.wrap(upper,lower)
+  ret(result)
+block invalid()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
