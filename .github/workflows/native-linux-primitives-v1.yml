@@ -1,0 +1,140 @@
+name: Native HIA Linux byte and list primitives v1
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-linux-primitives-v1.yml
+      - Makefile
+      - src/linux_string_v1.hepta
+      - src/linux_list_v1.hepta
+      - src/hia_*prelink*.hepta
+      - compatibility/native-linux-string-v1-abi.json
+      - compatibility/native-linux-list-v1-abi.json
+      - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
+      - compatibility/disk-init-boot-stack-abi.json
+      - compatibility/hia-*.json
+      - tests/*linux_string_v1*
+      - tests/*linux_list_v1*
+      - tests/*hia_primitives_native*
+      - tests/hia_link_*_support.py
+      - tests/test_hia_link_scalar.py
+      - tests/virtio_blk_legacy_support.py
+      - tests/ext2_dir_fd_stat_owner_v1_enumeration_build_support.py
+      - tests/linux_reference/bitmap_replace_locked/lib/string.c
+      - tools/linux_string_v1.mk
+      - tools/linux_list_v1.mk
+      - tools/bootstrap_hia*.py
+      - tools/author_hia*.py
+      - tools/hia_*.py
+      - tools/build_hia_vfs_linked_io.py
+      - tools/check_stack_unsigned_core_arithmetic.py
+      - tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py
+      - tools/runtime_build_processes.py
+      - validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**
+  pull_request:
+    paths:
+      - .github/workflows/native-linux-primitives-v1.yml
+      - Makefile
+      - src/linux_string_v1.hepta
+      - src/linux_list_v1.hepta
+      - src/hia_*prelink*.hepta
+      - compatibility/native-linux-string-v1-abi.json
+      - compatibility/native-linux-list-v1-abi.json
+      - compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json
+      - compatibility/disk-init-boot-stack-abi.json
+      - compatibility/hia-*.json
+      - tests/*linux_string_v1*
+      - tests/*linux_list_v1*
+      - tests/*hia_primitives_native*
+      - tests/hia_link_*_support.py
+      - tests/test_hia_link_scalar.py
+      - tests/virtio_blk_legacy_support.py
+      - tests/ext2_dir_fd_stat_owner_v1_enumeration_build_support.py
+      - tests/linux_reference/bitmap_replace_locked/lib/string.c
+      - tools/linux_string_v1.mk
+      - tools/linux_list_v1.mk
+      - tools/bootstrap_hia*.py
+      - tools/author_hia*.py
+      - tools/hia_*.py
+      - tools/build_hia_vfs_linked_io.py
+      - tools/check_stack_unsigned_core_arithmetic.py
+      - tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py
+      - tools/runtime_build_processes.py
+      - validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3/**
+permissions:
+  contents: read
+concurrency:
+  group: native-linux-primitives-v1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  primitive-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        primitive: [string, list]
+    env:
+      HIA_PRIMITIVE: ${{ matrix.primitive }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            tests
+            tools
+            arch
+            compatibility
+            docs
+            validation/native-ext2-dir-fd-stat-enumeration-v1-20261222/objects-r3
+      - name: Restore exact original qualified native compilers
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$(dirname "$evidence")"
+          mkdir -m 700 "$evidence"
+          python3 -I -S -B tools/run_ext2_dir_fd_stat_enumeration_v1_ci.py \
+            --restore-tools --output "$evidence/tools" 2>&1 | tee "$evidence/restore.log"
+      - name: Compile and execute native primitives
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B "tests/test_linux_${HIA_PRIMITIVE}_v1_native.py" \
+            --core-compiler "$evidence/tools/qualified-tools/core/native-compiler-rebuilt-2" \
+            --disjoint-compiler-dir "$evidence/tools/qualified-tools/disjoint" \
+            --output "$evidence/native" 2>&1 | tee "$evidence/native.log"
+      - name: Verify saved native observations
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B "tests/test_linux_${HIA_PRIMITIVE}_v1_native.py" \
+            --verify-only "$evidence/native/report.json" 2>&1 | tee "$evidence/saved.log"
+      - name: Reject corrupted saved stack records
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_hia_primitives_native_stack.py \
+            --build-report "$evidence/native/build/report.json" 2>&1 | tee "$evidence/stack-controls.log"
+      - name: Reject corrupted string qualification records
+        if: matrix.primitive == 'string'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tests/test_linux_string_v1_replay.py \
+            --report "$evidence/native/report.json" 2>&1 | tee "$evidence/string-replay-controls.log"
+      - name: Preserve complete native evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-linux-${{ matrix.primitive }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-linux-primitives-v1/${{ matrix.primitive }}/${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

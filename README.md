@@ -12,6 +12,27 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 214 — native HIA byte and intrusive-list primitives
+
+Added fourteen ordinary native HIA exports: seven byte/string operations and
+seven intrusive-list operations. Byte primitives pass **81,729 native calls**,
+**81,685 exact pinned Linux C comparisons** and **70 protected-memory calls**.
+Lists pass **9,961 native calls**, including 48 continuous randomized histories,
+**50 protected-memory calls** and four compiled incorrect-implementation controls.
+Both complete objects pass sealed prelink admission, byte-identical double
+compilation, complete loaded-text checks and the unchanged 64 KiB stack policy.
+
+Saved replay independently reconstructs stack bounds from ELF and rechecks every
+retained observation. Five stack controls and eleven string-report controls
+reject corrupted summaries without loading a subject. A new matrix workflow
+repeats both modules' native and replay gates. Default-runtime adoption and
+whole-Linux acceptance remain open.
+
+Implementation: [byte/string primitives](docs/native-linux-string-v1.md),
+[intrusive lists](docs/native-linux-list-v1.md). Results:
+[string checkpoint](validation/native-linux-primitives-20261225/string-v1.json),
+[list checkpoint](validation/native-linux-primitives-20261225/list-v1.json).
+
 ## Checkpoint 213 — bitmap_pos_to_ord native adapter source controls
 
 Qualified the bitmap_pos_to_ord native adapter's 72-file source snapshot, retaining all 61 previously qualified files and adding 11 adapter, control, fixture and documentation paths. The actual PREP and SOURCE16 runs succeeded; all 16 tests passed with 0 errors and 0 failures across 4 project modules and 42,528 corpus observations. Independent root checks passed 166/132 functional assertions and 26/26 process assertions. All 34 original files (1,592,172 bytes) are preserved through complete captures: 25 actual fixed-version binary pages and 30 actual batch-read files, with both 13-file process directories retained. The initial staging ENOSPC and successful exact-request retry remain recorded; the cause is unestablished and no cleanup was performed. Four raw streams have verified metadata totaling 83,879,238 bytes and 44,136 reported rows; their full bodies await archival. Ordinary native compilation, machine-code execution and guest qualification remain pending for this component. All 607 tracked source paths and all whole-kernel acceptance states are retained.

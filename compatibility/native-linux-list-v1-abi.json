@@ -1,0 +1,46 @@
+{
+  "schema": "heptakernel.native-linux-list-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_list_v1.hepta",
+  "arena": {
+    "minimum_bytes": 16,
+    "maximum_bytes": 65536,
+    "byte_multiple": 16,
+    "node_bytes": 16,
+    "next_u64_le_offset": 0,
+    "prev_u64_le_offset": 8,
+    "links": "full-width unsigned byte offsets relative to the same arena",
+    "uninitialized_nodes_require_init": true,
+    "exclusive_mutable_ownership": true
+  },
+  "exports": {
+    "native_linux_list_init_v1": ["arena:mutbuf", "node:u64"],
+    "native_linux_list_add_v1": ["arena:mutbuf", "node:u64", "head:u64"],
+    "native_linux_list_add_tail_v1": ["arena:mutbuf", "node:u64", "head:u64"],
+    "native_linux_list_del_init_v1": ["arena:mutbuf", "node:u64"],
+    "native_linux_list_move_tail_v1": ["arena:mutbuf", "node:u64", "head:u64"],
+    "native_linux_list_splice_tail_init_v1": ["arena:mutbuf", "source_head:u64", "destination_head:u64"],
+    "native_linux_list_empty_v1": ["arena:mutbuf", "head:u64"]
+  },
+  "result": "u64; mutations return 0, empty returns 0 or 1, validation refusal returns two's-complement -22",
+  "mutation_prechecks": [
+    "arena geometry and full-width aligned node offsets",
+    "addressable next and prev nodes and reciprocal adjacent links",
+    "new insertion nodes are initialized and self-linked",
+    "distinct node/head or source/destination arguments",
+    "nonempty splice validates every source-ring node and excludes destination head"
+  ],
+  "splice_maximum_visits": 4096,
+  "failure_preserves_entire_arena": true,
+  "imports": 0,
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "path": "include/linux/list.h",
+    "git_blob": "77fb62f79928ac65d3d04d30fcbbcfb3794d1422"
+  },
+  "concurrency_qualified": false,
+  "pointer_abi_compatible": false,
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

@@ -1,0 +1,303 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_list_init_v1,native_linux_list_add_v1,native_linux_list_add_tail_v1,native_linux_list_del_init_v1,native_linux_list_move_tail_v1,native_linux_list_splice_tail_init_v1,native_linux_list_empty_v1)
+fn list_v1_valid(arena:mutbuf,node:u64) -> (bool) effects(read) entry(start)
+block start(arena:mutbuf,node:u64)
+  length:usize = buffer.len(arena)
+  minimum:usize = const() {"value":16}
+  maximum:usize = const() {"value":65536}
+  enough:bool = compare.ge(length,minimum)
+  bounded:bool = compare.le(length,maximum)
+  range_ok:bool = bool.and(enough,bounded)
+  branch range_ok offset(length,node) invalid()
+block offset(offset_length:usize,offset_node:u64)
+  size:u64 = int.cast(offset_length) {"mode":"wrap"}
+  mask:u64 = const() {"value":15}
+  width:u64 = const() {"value":16}
+  zero:u64 = const() {"value":0}
+  size_low:u64 = bit.and(size,mask)
+  node_low:u64 = bit.and(offset_node,mask)
+  size_aligned:bool = compare.eq(size_low,zero)
+  node_aligned:bool = compare.eq(node_low,zero)
+  last:u64 = int.sub.wrap(size,width)
+  inside:bool = compare.le(offset_node,last)
+  aligned:bool = bool.and(size_aligned,node_aligned)
+  valid:bool = bool.and(aligned,inside)
+  ret(valid)
+block invalid()
+  invalid_value:bool = const() {"value":false}
+  ret(invalid_value)
+end
+fn list_v1_load(arena:mutbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(arena:mutbuf,at:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(arena,at,zero,zero)
+block loop(loop_arena:mutbuf,loop_at:u64,loop_index:u64,loop_value:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(loop_index,eight)
+  branch more byte(loop_arena,loop_at,loop_index,loop_value) done(loop_value)
+block byte(byte_arena:mutbuf,byte_at:u64,byte_index:u64,byte_value:u64)
+  address:u64 = int.add.wrap(byte_at,byte_index)
+  index:usize = int.cast(address) {"mode":"wrap"}
+  octet:u8 = buffer.load(byte_arena,index)
+  wide:u64 = int.cast(octet) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shl.checked(wide,shift)
+  combined:u64 = bit.or(byte_value,shifted)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_arena,byte_at,next,combined)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn list_v1_store(arena:mutbuf,at:u64,value:u64) -> (u64) effects(write,trap) entry(start)
+block start(arena:mutbuf,at:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(arena,at,value,zero)
+block loop(loop_arena:mutbuf,loop_at:u64,loop_value:u64,loop_index:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(loop_index,eight)
+  branch more byte(loop_arena,loop_at,loop_value,loop_index) done()
+block byte(byte_arena:mutbuf,byte_at:u64,byte_value:u64,byte_index:u64)
+  address:u64 = int.add.wrap(byte_at,byte_index)
+  index:usize = int.cast(address) {"mode":"wrap"}
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(byte_index,bits)
+  shifted:u64 = int.shr.checked(byte_value,shift)
+  octet:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(byte_arena,index,octet)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(byte_index,one)
+  jump loop(byte_arena,byte_at,byte_value,next)
+block done()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
+fn list_v1_links(arena:mutbuf,node:u64) -> (bool) effects(read,trap) entry(start)
+block start(arena:mutbuf,node:u64)
+  node_valid:bool = call(arena,node) {"function":"list_v1_valid"}
+  branch node_valid read(arena,node) invalid()
+block read(read_arena:mutbuf,read_node:u64)
+  eight:u64 = const() {"value":8}
+  prev_at:u64 = int.add.wrap(read_node,eight)
+  next:u64 = call(read_arena,read_node) {"function":"list_v1_load"}
+  prev:u64 = call(read_arena,prev_at) {"function":"list_v1_load"}
+  next_valid:bool = call(read_arena,next) {"function":"list_v1_valid"}
+  prev_valid:bool = call(read_arena,prev) {"function":"list_v1_valid"}
+  adjacent_valid:bool = bool.and(next_valid,prev_valid)
+  branch adjacent_valid reciprocal(read_arena,read_node,next,prev) invalid()
+block reciprocal(recip_arena:mutbuf,recip_node:u64,recip_next:u64,recip_prev:u64)
+  prev_offset:u64 = const() {"value":8}
+  next_prev_at:u64 = int.add.wrap(recip_next,prev_offset)
+  next_prev:u64 = call(recip_arena,next_prev_at) {"function":"list_v1_load"}
+  prev_next:u64 = call(recip_arena,recip_prev) {"function":"list_v1_load"}
+  forward:bool = compare.eq(next_prev,recip_node)
+  backward:bool = compare.eq(prev_next,recip_node)
+  both:bool = bool.and(forward,backward)
+  ret(both)
+block invalid()
+  invalid_value:bool = const() {"value":false}
+  ret(invalid_value)
+end
+fn list_v1_insert(arena:mutbuf,node:u64,head:u64,tail:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,node:u64,head:u64,tail:bool)
+  node_valid:bool = call(arena,node) {"function":"list_v1_valid"}
+  head_valid:bool = call(arena,head) {"function":"list_v1_links"}
+  distinct:bool = compare.ne(node,head)
+  valid:bool = bool.and(node_valid,head_valid)
+  admitted:bool = bool.and(valid,distinct)
+  branch admitted detached(arena,node,head,tail) invalid()
+block detached(det_arena:mutbuf,det_node:u64,det_head:u64,det_tail:bool)
+  eight:u64 = const() {"value":8}
+  prev_at:u64 = int.add.wrap(det_node,eight)
+  next:u64 = call(det_arena,det_node) {"function":"list_v1_load"}
+  prev:u64 = call(det_arena,prev_at) {"function":"list_v1_load"}
+  next_self:bool = compare.eq(next,det_node)
+  prev_self:bool = compare.eq(prev,det_node)
+  self_linked:bool = bool.and(next_self,prev_self)
+  branch self_linked choose(det_arena,det_node,det_head,det_tail) invalid()
+block choose(choose_arena:mutbuf,choose_node:u64,choose_head:u64,choose_tail:bool)
+  prev_offset:u64 = const() {"value":8}
+  head_prev_at:u64 = int.add.wrap(choose_head,prev_offset)
+  head_next:u64 = call(choose_arena,choose_head) {"function":"list_v1_load"}
+  head_prev:u64 = call(choose_arena,head_prev_at) {"function":"list_v1_load"}
+  before:u64 = select(choose_tail,head_prev,choose_head)
+  after:u64 = select(choose_tail,choose_head,head_next)
+  result:u64 = call(choose_arena,choose_node,before,after) {"function":"list_v1_insert_links"}
+  ret(result)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn list_v1_insert_links(arena:mutbuf,node:u64,prev:u64,next:u64) -> (u64) effects(write,trap) entry(start)
+block start(arena:mutbuf,node:u64,prev:u64,next:u64)
+  eight:u64 = const() {"value":8}
+  next_prev_at:u64 = int.add.wrap(next,eight)
+  node_prev_at:u64 = int.add.wrap(node,eight)
+  w0:u64 = call(arena,next_prev_at,node) {"function":"list_v1_store"}
+  w1:u64 = call(arena,node,next) {"function":"list_v1_store"}
+  w2:u64 = call(arena,node_prev_at,prev) {"function":"list_v1_store"}
+  w3:u64 = call(arena,prev,node) {"function":"list_v1_store"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn list_v1_disjoint_cycle(arena:mutbuf,head:u64,excluded:u64) -> (bool) effects(read,trap) entry(start)
+block start(arena:mutbuf,head:u64,excluded:u64)
+  length:usize = buffer.len(arena)
+  length_word:u64 = int.cast(length) {"mode":"wrap"}
+  shift:u64 = const() {"value":4}
+  capacity:u64 = int.shr.checked(length_word,shift)
+  jump loop(arena,head,excluded,head,capacity)
+block loop(loop_arena:mutbuf,loop_head:u64,loop_excluded:u64,loop_node:u64,loop_left:u64)
+  zero:u64 = const() {"value":0}
+  available:bool = compare.gt(loop_left,zero)
+  distinct:bool = compare.ne(loop_node,loop_excluded)
+  continue_ok:bool = bool.and(available,distinct)
+  branch continue_ok validate(loop_arena,loop_head,loop_excluded,loop_node,loop_left) invalid()
+block validate(val_arena:mutbuf,val_head:u64,val_excluded:u64,val_node:u64,val_left:u64)
+  links_ok:bool = call(val_arena,val_node) {"function":"list_v1_links"}
+  branch links_ok advance(val_arena,val_head,val_excluded,val_node,val_left) invalid()
+block advance(advance_arena:mutbuf,advance_head:u64,advance_excluded:u64,advance_node:u64,advance_left:u64)
+  next:u64 = call(advance_arena,advance_node) {"function":"list_v1_load"}
+  one:u64 = const() {"value":1}
+  remaining:u64 = int.sub.wrap(advance_left,one)
+  closed:bool = compare.eq(next,advance_head)
+  branch closed valid() loop(advance_arena,advance_head,advance_excluded,next,remaining)
+block valid()
+  valid_value:bool = const() {"value":true}
+  ret(valid_value)
+block invalid()
+  invalid_value:bool = const() {"value":false}
+  ret(invalid_value)
+end
+fn native_linux_list_init_v1(arena:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,node:u64)
+  valid:bool = call(arena,node) {"function":"list_v1_valid"}
+  branch valid initialize(arena,node) invalid()
+block initialize(init_arena:mutbuf,init_node:u64)
+  eight:u64 = const() {"value":8}
+  prev_at:u64 = int.add.wrap(init_node,eight)
+  next_written:u64 = call(init_arena,init_node,init_node) {"function":"list_v1_store"}
+  prev_written:u64 = call(init_arena,prev_at,init_node) {"function":"list_v1_store"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_linux_list_add_v1(arena:mutbuf,node:u64,head:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,node:u64,head:u64)
+  tail:bool = const() {"value":false}
+  result:u64 = call(arena,node,head,tail) {"function":"list_v1_insert"}
+  ret(result)
+end
+fn native_linux_list_add_tail_v1(arena:mutbuf,node:u64,head:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,node:u64,head:u64)
+  tail:bool = const() {"value":true}
+  result:u64 = call(arena,node,head,tail) {"function":"list_v1_insert"}
+  ret(result)
+end
+fn native_linux_list_del_init_v1(arena:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,node:u64)
+  valid:bool = call(arena,node) {"function":"list_v1_links"}
+  branch valid unlink(arena,node) invalid()
+block unlink(unlink_arena:mutbuf,unlink_node:u64)
+  eight:u64 = const() {"value":8}
+  node_prev_at:u64 = int.add.wrap(unlink_node,eight)
+  next:u64 = call(unlink_arena,unlink_node) {"function":"list_v1_load"}
+  prev:u64 = call(unlink_arena,node_prev_at) {"function":"list_v1_load"}
+  next_prev_at:u64 = int.add.wrap(next,eight)
+  w0:u64 = call(unlink_arena,next_prev_at,prev) {"function":"list_v1_store"}
+  w1:u64 = call(unlink_arena,prev,next) {"function":"list_v1_store"}
+  w2:u64 = call(unlink_arena,unlink_node,unlink_node) {"function":"list_v1_store"}
+  w3:u64 = call(unlink_arena,node_prev_at,unlink_node) {"function":"list_v1_store"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_linux_list_move_tail_v1(arena:mutbuf,node:u64,head:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,node:u64,head:u64)
+  node_valid:bool = call(arena,node) {"function":"list_v1_links"}
+  head_valid:bool = call(arena,head) {"function":"list_v1_links"}
+  distinct:bool = compare.ne(node,head)
+  valid:bool = bool.and(node_valid,head_valid)
+  admitted:bool = bool.and(valid,distinct)
+  branch admitted destination(arena,node,head) invalid()
+block destination(dest_arena:mutbuf,dest_node:u64,dest_head:u64)
+  eight:u64 = const() {"value":8}
+  head_prev_at:u64 = int.add.wrap(dest_head,eight)
+  head_prev:u64 = call(dest_arena,head_prev_at) {"function":"list_v1_load"}
+  already_tail:bool = compare.eq(head_prev,dest_node)
+  branch already_tail done() move(dest_arena,dest_node,dest_head,head_prev)
+block move(move_arena:mutbuf,move_node:u64,move_head:u64,move_prev:u64)
+  prev_offset:u64 = const() {"value":8}
+  node_prev_at:u64 = int.add.wrap(move_node,prev_offset)
+  old_next:u64 = call(move_arena,move_node) {"function":"list_v1_load"}
+  old_prev:u64 = call(move_arena,node_prev_at) {"function":"list_v1_load"}
+  old_next_prev_at:u64 = int.add.wrap(old_next,prev_offset)
+  w0:u64 = call(move_arena,old_next_prev_at,old_prev) {"function":"list_v1_store"}
+  w1:u64 = call(move_arena,old_prev,old_next) {"function":"list_v1_store"}
+  inserted:u64 = call(move_arena,move_node,move_prev,move_head) {"function":"list_v1_insert_links"}
+  ret(inserted)
+block done()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_linux_list_splice_tail_init_v1(arena:mutbuf,source:u64,head:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(arena:mutbuf,source:u64,head:u64)
+  source_valid:bool = call(arena,source) {"function":"list_v1_links"}
+  head_valid:bool = call(arena,head) {"function":"list_v1_links"}
+  distinct:bool = compare.ne(source,head)
+  valid:bool = bool.and(source_valid,head_valid)
+  admitted:bool = bool.and(valid,distinct)
+  branch admitted empty(arena,source,head) invalid()
+block empty(empty_arena:mutbuf,empty_source:u64,empty_head:u64)
+  first:u64 = call(empty_arena,empty_source) {"function":"list_v1_load"}
+  is_empty:bool = compare.eq(first,empty_source)
+  branch is_empty done() cycle(empty_arena,empty_source,empty_head)
+block cycle(cycle_arena:mutbuf,cycle_source:u64,cycle_head:u64)
+  disjoint:bool = call(cycle_arena,cycle_source,cycle_head) {"function":"list_v1_disjoint_cycle"}
+  branch disjoint splice(cycle_arena,cycle_source,cycle_head) invalid()
+block splice(splice_arena:mutbuf,splice_source:u64,splice_head:u64)
+  eight:u64 = const() {"value":8}
+  source_prev_at:u64 = int.add.wrap(splice_source,eight)
+  head_prev_at:u64 = int.add.wrap(splice_head,eight)
+  source_first:u64 = call(splice_arena,splice_source) {"function":"list_v1_load"}
+  source_last:u64 = call(splice_arena,source_prev_at) {"function":"list_v1_load"}
+  head_last:u64 = call(splice_arena,head_prev_at) {"function":"list_v1_load"}
+  first_prev_at:u64 = int.add.wrap(source_first,eight)
+  w0:u64 = call(splice_arena,first_prev_at,head_last) {"function":"list_v1_store"}
+  w1:u64 = call(splice_arena,head_last,source_first) {"function":"list_v1_store"}
+  w2:u64 = call(splice_arena,source_last,splice_head) {"function":"list_v1_store"}
+  w3:u64 = call(splice_arena,head_prev_at,source_last) {"function":"list_v1_store"}
+  w4:u64 = call(splice_arena,splice_source,splice_source) {"function":"list_v1_store"}
+  w5:u64 = call(splice_arena,source_prev_at,splice_source) {"function":"list_v1_store"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block done()
+  done_value:u64 = const() {"value":0}
+  ret(done_value)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
+fn native_linux_list_empty_v1(arena:mutbuf,head:u64) -> (u64) effects(read,trap) entry(start)
+block start(arena:mutbuf,head:u64)
+  valid:bool = call(arena,head) {"function":"list_v1_links"}
+  branch valid empty(arena,head) invalid()
+block empty(empty_arena:mutbuf,empty_head:u64)
+  next:u64 = call(empty_arena,empty_head) {"function":"list_v1_load"}
+  is_empty:bool = compare.eq(next,empty_head)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  result:u64 = select(is_empty,one,zero)
+  ret(result)
+block invalid()
+  error:u64 = const() {"value":18446744073709551594}
+  ret(error)
+end
