@@ -1,0 +1,294 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_hia_neutral_elf32_symrel_validate_v1)
+fn native_hia_neutral_elf32_symrel_validate_v1(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  l0:usize = buffer.len(input)
+  len:u64 = int.cast(l0) {"mode":"wrap"}
+  min:u64 = const() {"value":16}
+  max:u64 = const() {"value":2049}
+  a:bool = compare.ge(len,min)
+  b:bool = compare.lt(len,max)
+  ok:bool = bool.and(a,b)
+  branch ok header(input,len) bad()
+block header(hi:readbuf,hlen:u64)
+  h0:u64 = const() {"value":0}
+  h4:u64 = const() {"value":4}
+  h8:u64 = const() {"value":8}
+  h12:u64 = const() {"value":12}
+  n:u64 = call(hi,h0) {"function":"read4"}
+  sl:u64 = call(hi,h4) {"function":"read4"}
+  r:u64 = call(hi,h8) {"function":"read4"}
+  ex:u64 = call(hi,h12) {"function":"read4"}
+  two:u64 = const() {"value":2}
+  sev:u64 = const() {"value":17}
+  maxstr:u64 = const() {"value":513}
+  one:u64 = const() {"value":1}
+  na:bool = compare.ge(n,two)
+  nb:bool = compare.lt(n,sev)
+  sa:bool = compare.ge(sl,two)
+  sb:bool = compare.lt(sl,maxstr)
+  ra:bool = compare.lt(r,sev)
+  ea:bool = compare.ge(ex,one)
+  eb:bool = compare.lt(ex,maxstr)
+  x1:bool = bool.and(na,nb)
+  x2:bool = bool.and(sa,sb)
+  x3:bool = bool.and(ea,eb)
+  x4:bool = bool.and(x1,x2)
+  x5:bool = bool.and(ra,x3)
+  good:bool = bool.and(x4,x5)
+  branch good exact(hi,hlen,n,sl,r,ex) bad()
+block exact(ei:readbuf,elen:u64,en:u64,es:u64,er:u64,ee:u64)
+  e16:u64 = const() {"value":16}
+  e8:u64 = const() {"value":8}
+  symbytes:u64 = int.mul.wrap(en,e16)
+  relbytes:u64 = int.mul.wrap(er,e8)
+  startstr:u64 = int.add.wrap(e16,symbytes)
+  startrel:u64 = int.add.wrap(startstr,es)
+  total:u64 = int.add.wrap(startrel,relbytes)
+  eql:bool = compare.eq(total,elen)
+  branch eql syms(ei,en,es,er,ee) bad()
+block syms(si:readbuf,sn:u64,ss:u64,sr:u64,se:u64)
+  check:u64 = call(si,sn,ss,se) {"function":"validate_syms"}
+  sz:u64 = const() {"value":0}
+  good2:bool = compare.eq(check,sz)
+  branch good2 rels(si,sn,ss,sr,se) bad()
+block rels(ri:readbuf,rn:u64,rs:u64,rr:u64,re:u64)
+  rcheck:u64 = call(ri,rn,rs,rr,re) {"function":"validate_rels"}
+  rz:u64 = const() {"value":0}
+  rok:bool = compare.eq(rcheck,rz)
+  branch rok done(rn,rr) bad()
+block done(dn:u64,dr:u64)
+  d8:u64 = const() {"value":8}
+  sh:u64 = int.shl.checked(dr,d8)
+  result:u64 = bit.or(dn,sh)
+  ret(result)
+block bad()
+  err:u64 = const() {"value":9223372036854775808}
+  ret(err)
+end
+fn validate_syms(input:readbuf,n:u64,str_len:u64,extent:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,n:u64,str_len:u64,extent:u64)
+  sixteen:u64 = const() {"value":16}
+  twenty:u64 = const() {"value":20}
+  twentyfour:u64 = const() {"value":24}
+  twentyeight:u64 = const() {"value":28}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  n0:u64 = call(input,sixteen) {"function":"read4"}
+  n1:u64 = call(input,twenty) {"function":"read4"}
+  n2:u64 = call(input,twentyfour) {"function":"read4"}
+  n3:u64 = call(input,twentyeight) {"function":"read4"}
+  x:u64 = bit.or(n0,n1)
+  y:u64 = bit.or(n2,n3)
+  all:u64 = bit.or(x,y)
+  nullok:bool = compare.eq(all,zero)
+  symbytes:u64 = int.mul.wrap(n,sixteen)
+  stroff:u64 = int.add.wrap(sixteen,symbytes)
+  strlast0:u64 = int.add.wrap(stroff,str_len)
+  strlast:u64 = int.sub.wrap(strlast0,one)
+  firstidx:usize = int.cast(stroff) {"mode":"wrap"}
+  lastidx:usize = int.cast(strlast) {"mode":"wrap"}
+  first:u8 = buffer.load(input,firstidx)
+  last:u8 = buffer.load(input,lastidx)
+  z8:u8 = const() {"value":0}
+  fz:bool = compare.eq(first,z8)
+  lz:bool = compare.eq(last,z8)
+  both:bool = bool.and(fz,lz)
+  good:bool = bool.and(nullok,both)
+  branch good loop(input,n,stroff,str_len,extent,one) bad()
+block loop(li:readbuf,ln:u64,ls:u64,ll:u64,le:u64,lj:u64)
+  l16:u64 = const() {"value":16}
+  mul:u64 = int.mul.wrap(lj,l16)
+  at:u64 = int.add.wrap(l16,mul)
+  check:u64 = call(li,at,ls,ll,le) {"function":"check_symbol"}
+  lzero:u64 = const() {"value":0}
+  ok:bool = compare.eq(check,lzero)
+  branch ok advance(li,ln,ls,ll,le,lj) bad()
+block advance(ai:readbuf,an:u64,as:u64,al:u64,ae:u64,aj:u64)
+  a1:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(aj,a1)
+  more:bool = compare.lt(next,an)
+  branch more loop(ai,an,as,al,ae,next) good()
+block good()
+  yz:u64 = const() {"value":0}
+  ret(yz)
+block bad()
+  ez:u64 = const() {"value":1}
+  ret(ez)
+end
+fn check_symbol(input:readbuf,at:u64,stroff:u64,str_len:u64,extent:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64,stroff:u64,str_len:u64,extent:u64)
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  twelve:u64 = const() {"value":12}
+  a4:u64 = int.add.wrap(at,four)
+  a8:u64 = int.add.wrap(at,eight)
+  a12:u64 = int.add.wrap(at,twelve)
+  name:u64 = call(input,at) {"function":"read4"}
+  val:u64 = call(input,a4) {"function":"read4"}
+  size:u64 = call(input,a8) {"function":"read4"}
+  meta:u64 = call(input,a12) {"function":"read4"}
+  result:u64 = call(input,stroff,str_len,name) {"function":"validate_name"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.eq(result,zero)
+  branch ok fields(val,size,meta,extent) bad()
+block fields(fv:u64,fs:u64,fm:u64,fe:u64)
+  mask:u64 = const() {"value":65535}
+  sixteen:u64 = const() {"value":16}
+  meta0:u64 = bit.and(fm,mask)
+  sh:u64 = int.shr.checked(fm,sixteen)
+  zero2:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  undef:bool = compare.eq(sh,zero2)
+  def:bool = compare.eq(sh,one)
+  branch undef undefined(fv,fs,meta0) check_defined(fv,fs,meta0,fe,def)
+block undefined(uv:u64,us:u64,um:u64)
+  z:u64 = const() {"value":0}
+  global:u64 = const() {"value":16}
+  a:bool = compare.eq(uv,z)
+  b:bool = compare.eq(us,z)
+  c:bool = compare.eq(um,global)
+  ab:bool = bool.and(a,b)
+  ok1:bool = bool.and(ab,c)
+  branch ok1 good() bad()
+block check_defined(dv:u64,ds:u64,dm:u64,de:u64,dd:bool)
+  obj:u64 = const() {"value":17}
+  func:u64 = const() {"value":18}
+  one2:u64 = const() {"value":1}
+  a1:bool = compare.eq(dm,obj)
+  b1:bool = compare.eq(dm,func)
+  typeok:bool = bool.or(a1,b1)
+  nonempty:bool = compare.ge(ds,one2)
+  dend:u64 = int.add.wrap(dv,ds)
+  fit:bool = compare.ge(de,dend)
+  ab2:bool = bool.and(typeok,nonempty)
+  cd2:bool = bool.and(fit,dd)
+  all2:bool = bool.and(ab2,cd2)
+  branch all2 good() bad()
+block good()
+  yes:u64 = const() {"value":0}
+  ret(yes)
+block bad()
+  no:u64 = const() {"value":1}
+  ret(no)
+end
+fn validate_name(input:readbuf,stroff:u64,str_len:u64,name:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,stroff:u64,str_len:u64,name:u64)
+  one:u64 = const() {"value":1}
+  a:bool = compare.ge(name,one)
+  b:bool = compare.lt(name,str_len)
+  ok:bool = bool.and(a,b)
+  branch ok first(input,stroff,str_len,name) bad()
+block first(fi:readbuf,fo:u64,fl:u64,fnm:u64)
+  fpos:u64 = int.add.wrap(fo,fnm)
+  fidx:usize = int.cast(fpos) {"mode":"wrap"}
+  fbyte:u8 = buffer.load(fi,fidx)
+  fzero:u8 = const() {"value":0}
+  empty:bool = compare.eq(fbyte,fzero)
+  branch empty bad() loop(fi,fo,fl,fnm)
+block loop(li:readbuf,lo:u64,ll:u64,lj:u64)
+  pos:u64 = int.add.wrap(lo,lj)
+  idx:usize = int.cast(pos) {"mode":"wrap"}
+  byte:u8 = buffer.load(li,idx)
+  z:u8 = const() {"value":0}
+  term:bool = compare.eq(byte,z)
+  branch term good() charcheck(li,lo,ll,lj,byte)
+block charcheck(ci:readbuf,co:u64,cl:u64,cj:u64,cv:u8)
+  low:u8 = const() {"value":33}
+  high:u8 = const() {"value":127}
+  ca:bool = compare.ge(cv,low)
+  cb:bool = compare.lt(cv,high)
+  cok:bool = bool.and(ca,cb)
+  branch cok advance(ci,co,cl,cj) bad()
+block advance(ai:readbuf,ao:u64,al:u64,aj:u64)
+  aone:u64 = const() {"value":1}
+  nxt:u64 = int.add.wrap(aj,aone)
+  more:bool = compare.lt(nxt,al)
+  branch more loop(ai,ao,al,nxt) bad()
+block good()
+  yes:u64 = const() {"value":0}
+  ret(yes)
+block bad()
+  no:u64 = const() {"value":1}
+  ret(no)
+end
+fn validate_rels(input:readbuf,n:u64,str_len:u64,r:u64,extent:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,n:u64,str_len:u64,r:u64,extent:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(r,zero)
+  branch empty good() init(input,n,str_len,r,extent)
+block init(ii:readbuf,in_count:u64,is:u64,ir:u64,ie:u64)
+  i16:u64 = const() {"value":16}
+  sb:u64 = int.mul.wrap(in_count,i16)
+  so:u64 = int.add.wrap(sb,i16)
+  relstart:u64 = int.add.wrap(so,is)
+  iz:u64 = const() {"value":0}
+  jump loop(ii,in_count,ir,ie,relstart,iz,iz)
+block loop(li:readbuf,ln:u64,lr:u64,le:u64,lo:u64,lj:u64,prev:u64)
+  l8:u64 = const() {"value":8}
+  l4:u64 = const() {"value":4}
+  mul:u64 = int.mul.wrap(lj,l8)
+  at:u64 = int.add.wrap(lo,mul)
+  at2:u64 = int.add.wrap(at,l4)
+  offset:u64 = call(li,at) {"function":"read4"}
+  info:u64 = call(li,at2) {"function":"read4"}
+  mask:u64 = const() {"value":255}
+  kind:u64 = bit.and(info,mask)
+  sym:u64 = int.shr.checked(info,l8)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  k1:bool = compare.eq(kind,one)
+  k2:bool = compare.eq(kind,two)
+  kindok:bool = bool.or(k1,k2)
+  si1:bool = compare.ge(sym,one)
+  si2:bool = compare.lt(sym,ln)
+  siok:bool = bool.and(si1,si2)
+  end:u64 = int.add.wrap(offset,l4)
+  fit:bool = compare.ge(le,end)
+  sorted:bool = compare.ge(offset,prev)
+  a:bool = bool.and(kindok,siok)
+  b:bool = bool.and(fit,sorted)
+  all:bool = bool.and(a,b)
+  branch all check(li,ln,lr,le,lo,lj,end,sym) bad()
+block check(ci:readbuf,cn:u64,cr:u64,ce:u64,co:u64,cj:u64,cend:u64,csym:u64)
+  c16:u64 = const() {"value":16}
+  c28:u64 = const() {"value":28}
+  mulsym:u64 = int.mul.wrap(csym,c16)
+  syat:u64 = int.add.wrap(mulsym,c28)
+  meta:u64 = call(ci,syat) {"function":"read4"}
+  expect:u64 = const() {"value":16}
+  valid:bool = compare.eq(meta,expect)
+  branch valid advance(ci,cn,cr,ce,co,cj,cend) bad()
+block advance(ai:readbuf,an:u64,ar:u64,ae:u64,ao:u64,aj:u64,aend:u64)
+  a1:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(aj,a1)
+  more:bool = compare.lt(next,ar)
+  branch more loop(ai,an,ar,ae,ao,next,aend) good()
+block good()
+  retgood:u64 = const() {"value":0}
+  ret(retgood)
+block bad()
+  retbad:u64 = const() {"value":1}
+  ret(retbad)
+end
+fn read4(input:readbuf,at:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,at:u64)
+  z:u64 = const() {"value":0}
+  jump loop(input,at,z,z)
+block loop(li:readbuf,la:u64,lj:u64,lv:u64)
+  one:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  pos:u64 = int.add.wrap(la,lj)
+  idx:usize = int.cast(pos) {"mode":"wrap"}
+  b:u8 = buffer.load(li,idx)
+  wide:u64 = int.cast(b) {"mode":"wrap"}
+  sh:u64 = int.mul.wrap(lj,eight)
+  w:u64 = int.shl.checked(wide,sh)
+  val:u64 = bit.or(lv,w)
+  nxt:u64 = int.add.wrap(lj,one)
+  more:bool = compare.lt(nxt,four)
+  branch more loop(li,la,nxt,val) done(val)
+block done(v:u64)
+  ret(v)
+end
