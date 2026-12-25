@@ -28,6 +28,14 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 191: predicates HIA native-adapter source controls
+
+The predicates adapter now has an actual PREP and SOURCE16 PASS over 68 frozen source files: 57 preserved files and 11 new files. All 16 tests passed, covering 90,528 synthetic observations, 1,536 fixed goldens, 104 refusals and 1,368 domain observations for 12 readonly exports. Root checked 37 complete original files, both original starts, 26 durable files, 48 process checks, 154 functional checks, and all 68 source identities.
+
+The public report projections retain all 2,144 original numeric tokens with exact reversible string substitutions. The complete 150,733-byte refusal stream is published; three larger source streams totaling 219,091,738 bytes still require complete body archival. The existing external bundle write-response gap is retained. Ordinary native execution remains the next qualification stage. The shared runner and all global acceptance statuses are unchanged.
+
+Evidence: [validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-final.json](validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-final.json), [validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-original-review.json](validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-original-review.json).
+
 ## Bulk bitmap ordinary native qualification — checkpoint 190
 
 [Root review](../validation/native-linux-bitmap-bulk-v1-20261223/ordinary-native-r2/root-final.json) binds six zero/fill/copy exports, 24,048 real calls and 24,048 saved-result checks. The complete tested closure has 111 sources, 52 parsed Python files and nine fixed tool artifacts. Both compiler output objects match; the full object/linked/decoder code is 11,182 bytes, with 1,952 unchanged ABI bytes. Root verifies 91 complete original records (2,609,539 bytes / 118 pages), four original starts, 52 durables, 102 process checks, 48 functional checks and eight actual binary uploads.

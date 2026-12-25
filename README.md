@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 191: predicates HIA native-adapter source controls
+
+The predicates adapter now has an actual PREP and SOURCE16 PASS over 68 frozen source files: 57 preserved files and 11 new files. All 16 tests passed, covering 90,528 synthetic observations, 1,536 fixed goldens, 104 refusals and 1,368 domain observations for 12 readonly exports. Root checked 37 complete original files, both original starts, 26 durable files, 48 process checks, 154 functional checks, and all 68 source identities.
+
+The public report projections retain all 2,144 original numeric tokens with exact reversible string substitutions. The complete 150,733-byte refusal stream is published; three larger source streams totaling 219,091,738 bytes still require complete body archival. The existing external bundle write-response gap is retained. Ordinary native execution remains the next qualification stage. The shared runner and all global acceptance statuses are unchanged.
+
+Evidence: [validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-final.json](validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-final.json), [validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-original-review.json](validation/native-linux-bitmap-predicates-v1-20261223/adapter-source-r1/root-original-review.json).
+
 ## Bitmap bulk: six exports complete ordinary native qualification
 
 The [ordinary native R2 evidence](validation/native-linux-bitmap-bulk-v1-20261223/ordinary-native-r2/root-final.json) qualifies zero, fill and copy in both 32-bit and 64-bit word profiles. **24,048 actual calls pass** across 3,006 cases and eight address alignments, followed by verification of every saved result with zero new calls. Full root and guard comparisons cover 9,666,800 bytes per recorded state.
