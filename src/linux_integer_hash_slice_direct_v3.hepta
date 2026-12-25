@@ -1,0 +1,72 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_hash32_raw_value_v1,native_linux_hash32_slice_value_v1,native_linux_hash64_lp64_slice_value_v1,native_linux_hash64_32math_slice_value_v1)
+fn native_linux_hash32_raw_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  v:u32 = int.cast(value) {"mode":"wrap"}
+  k:u32 = const() {"value":1640531527}
+  product:u32 = int.mul.wrap(v,k)
+  result:u64 = int.cast(product) {"mode":"wrap"}
+  ret(result)
+end
+fn native_linux_hash32_slice_value_v1(value:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,bits:u64)
+  z:u64 = const() {"value":0}
+  max:u64 = const() {"value":32}
+  nz:bool = compare.ne(bits,z)
+  fit:bool = compare.le(bits,max)
+  valid:bool = bool.and(nz,fit)
+  branch valid calc(value,bits) invalid()
+block calc(v:u64,b:u64)
+  width:u64 = const() {"value":32}
+  shift:u64 = int.sub.wrap(width,b)
+  raw:u64 = call(v) {"function":"native_linux_hash32_raw_value_v1"}
+  result:u64 = int.shr.checked(raw,shift)
+  ret(result)
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end
+fn native_linux_hash64_lp64_slice_value_v1(value:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,bits:u64)
+  z:u64 = const() {"value":0}
+  max:u64 = const() {"value":64}
+  nz:bool = compare.ne(bits,z)
+  fit:bool = compare.le(bits,max)
+  valid:bool = bool.and(nz,fit)
+  branch valid calc(value,bits) invalid()
+block calc(v:u64,b:u64)
+  width:u64 = const() {"value":64}
+  k:u64 = const() {"value":7046029254386353131}
+  mask:u64 = const() {"value":4294967295}
+  product:u64 = int.mul.wrap(v,k)
+  shift:u64 = int.sub.wrap(width,b)
+  raw:u64 = int.shr.checked(product,shift)
+  result:u64 = bit.and(raw,mask)
+  ret(result)
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end
+fn native_linux_hash64_32math_slice_value_v1(value:u64,bits:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,bits:u64)
+  z:u64 = const() {"value":0}
+  max:u64 = const() {"value":32}
+  nz:bool = compare.ne(bits,z)
+  fit:bool = compare.le(bits,max)
+  valid:bool = bool.and(nz,fit)
+  branch valid calc(value,bits) invalid()
+block calc(v:u64,b:u64)
+  c32:u64 = const() {"value":32}
+  mask:u64 = const() {"value":4294967295}
+  high:u64 = int.shr.checked(v,c32)
+  highhash:u64 = call(high) {"function":"native_linux_hash32_raw_value_v1"}
+  low:u64 = bit.and(v,mask)
+  combined:u64 = bit.xor(low,highhash)
+  raw:u64 = call(combined) {"function":"native_linux_hash32_raw_value_v1"}
+  shift:u64 = int.sub.wrap(c32,b)
+  result:u64 = int.shr.checked(raw,shift)
+  ret(result)
+block invalid()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end
