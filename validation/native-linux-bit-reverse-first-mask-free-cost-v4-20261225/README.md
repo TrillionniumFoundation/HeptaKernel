@@ -1,0 +1,1 @@
+Four timing-position rotations with original full corpus. Candidate v4 versus v3 new/old elapsed ranges: 16-bit .7528–1.0660, 32-bit .9494–1.0394, four independent byte lanes .9150–1.0377. Unchanged byte function .8590–1.1564 illustrates noise. Three changed stack bounds reduce 96 bytes each; timing mixed, retain old default. No system or kernel acceptance.
