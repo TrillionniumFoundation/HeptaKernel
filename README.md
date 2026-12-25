@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 229 — Complete bitmap_fold SOURCE originals
+
+The six original bitmap_fold SOURCE observation streams are now retained and independently replayed in full: **46,319,143 original bytes, 3,978 LF rows and 4,463,069 gzip bytes**. Root checked all 73 fixed-version binary pages, fifteen actual binary CREATE acknowledgements and all six complete expected byte-verification results (696 checks), with 55 additional bindings to the unchanged original SOURCE identities and metadata.
+
+The original archive process and its fourteen report/runtime files (62,866 bytes) pass 58 report and 25 process checks. Four complete gzip objects and two ordered multipart streams retain their actual publication boundaries. The original SOURCE campaign was not rerun; all 913 pinned source paths and existing Linux acceptance statuses are preserved. See the [complete archive and replay guide](https://github.com/TrillionniumFoundation/HeptaKernel/blob/main/validation/linux-bitmap-source-raw-archives-v1/fold69-r1/README.md).
+
+Evidence: [root result](validation/linux-bitmap-source-raw-archives-v1/fold69-r1/root-result.json), [root row map](validation/linux-bitmap-source-raw-archives-v1/fold69-r1/root-row-map.json), [root final](validation/linux-bitmap-source-raw-archives-v1/fold69-r1/root-final.json).
+
 ## Checkpoint 228 — Linux bitmap_fold source20 with live overlap and complete phase records
 
 The new 32/64-bit bitmap_fold HIA subject passes all twenty original source methods: 37 parses, 3,846 calls and 3,840 returns, plus six deliberate fuel/checked-shift nonreturns. The 69 frozen inputs retain 1,117,617 bytes, including 68 new paths and one unchanged shared lock. Complete PREP18/SOURCE17 phase captures, exact process authority, the corrected physical-log-mode reader and independent semantic/cost reviews are preserved. Full-domain bounds remain 64,273 instructions / 8,047 blocks under unchanged 65,536 / 8,192 limits. Six raw streams bind 46,319,143 bytes and 3,978 reported rows; independent full-body archival is the next data-only step. Native, guest, default-route and whole-Linux gates retain their current states.

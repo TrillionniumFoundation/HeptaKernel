@@ -1,0 +1,99 @@
+{
+  "changed_literals_only": [
+    "metadata stdin SHA256",
+    "exact private base SHA256",
+    "archive report schema",
+    "source report provenance SHA256"
+  ],
+  "child_identity": {
+    "bytes": 6412,
+    "git_blob": "bddf7e1398c70cb064aceadbbb724d215736dad7",
+    "mode": 420,
+    "sha256": "70a171d0203284cb8f3dad93dfab44378fcb3e7411e9bccc160524daed6e26c6"
+  },
+  "complete_helpers_unchanged": {
+    "digest_stream": {
+      "bytes": 498,
+      "git_blob": "00e1b5b9520474520849e44e5dc6c03e312d84e9",
+      "mode": 420,
+      "sha256": "a7b77aec8707d8e71dfb51dd59a0e5aaea21e84c2d671e57c97783358a707068"
+    },
+    "info": {
+      "bytes": 413,
+      "git_blob": "736daabd55dcf0b76c5c63b3353fd3c563bf1262",
+      "mode": 420,
+      "sha256": "348deb6045b280073644bf3220b11416cffe315367840d4bea84d018f60a08a7"
+    },
+    "no_execution": {
+      "bytes": 790,
+      "git_blob": "e171f9ca34d9b0644a59a3da4e9e465c4ee7a2db",
+      "mode": 420,
+      "sha256": "367f557a98aa5969d237547071f0e2b720cc4d936a4453c9a538204e063757d9"
+    },
+    "require": {
+      "bytes": 76,
+      "git_blob": "87e9505be82e04fc8bebec0eea68b86020146faf",
+      "mode": 420,
+      "sha256": "5a8273cd8e39db7e3049e9dd825e339ce24edb231ef9bb2d1ab0c006782d86dd"
+    }
+  },
+  "complete_parent_text": "import gzip\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport time\n\nif len(sys.argv) != 2:\n    raise ValueError(\"exact private source-base argument required\")\nBASE = Path(sys.argv[1])\nOUT = BASE / \"source-raw-gzip-archive-r1\"\nPIN_TEXT = sys.stdin.read(65537)\nif (len(PIN_TEXT.encode(\"utf-8\")) > 65536 or\n        hashlib.sha256(PIN_TEXT.encode(\"utf-8\")).hexdigest() != \"2d2643b21d0ed512f60fadf0b07c2057fa3b3022a55d38831d090b179cb37fcb\"):\n    raise ValueError(\"exact private six-stream metadata required\")\nPINS = json.loads(PIN_TEXT)\n\ndef require(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef no_execution(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"archive-only rejects \" + event)\n    if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\",\n                 \"os.link\", \"os.symlink\", \"os.truncate\"):\n        values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n        for value in values:\n            if isinstance(value, (str, bytes, os.PathLike)):\n                path = Path(os.fsdecode(value)).resolve()\n                require(path == OUT or OUT in path.parents, \"mutation outside fresh archive\")\n\ndef info(path):\n    st = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and stat.S_ISREG(st.st_mode)\n            and st.st_nlink == 1, \"single-link canonical regular file\")\n    return {\"bytes\": st.st_size, \"mode\": stat.S_IMODE(st.st_mode),\n            \"version\": \":\".join(str(v) for v in\n                               (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns))}\n\ndef digest_stream(stream, sink=None):\n    digest = hashlib.sha256()\n    size = rows = 0\n    last = b\"\"\n    while True:\n        part = stream.read(1024 * 1024)\n        if not part:\n            break\n        digest.update(part)\n        size += len(part)\n        rows += part.count(b\"\\n\")\n        last = part[-1:]\n        if sink is not None:\n            sink.write(part)\n    return {\"bytes\": size, \"sha256\": digest.hexdigest(),\n            \"newline_count\": rows, \"ends_with_newline\": last == b\"\\n\"}\n\nrequire(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n        \"required -I -S -B\")\nrequire(BASE.is_absolute() and BASE.resolve() == BASE and BASE.is_dir(), \"fixed canonical base\")\nrequire(hashlib.sha256(str(BASE).encode()).hexdigest() == \"3517bc2aaf6b4d0aa16610991e8db1ea7ddd848075d0eec7bc4e5a07b97e2bc0\",\n        \"exact frozen private source-base identity\")\nrequire(not OUT.exists(), \"fresh archive output required\")\nsys.addaudithook(no_execution)\nOUT.mkdir(mode=0o700)\nstarted = time.monotonic()\nresults = []\nfor pin in PINS:\n    source = BASE / \"source-controls-r1\" / \"suite\" / pin[\"name\"]\n    before = info(source)\n    require(all(before[key] == pin[key] for key in (\"bytes\", \"mode\", \"version\")),\n            \"original input metadata mismatch\")\n    target = OUT / (pin[\"name\"] + \".gz\")\n    with source.open(\"rb\") as inp, target.open(\"xb\") as raw:\n        os.fchmod(raw.fileno(), 0o600)\n        with gzip.GzipFile(filename=\"\", mode=\"wb\", compresslevel=6,\n                           fileobj=raw, mtime=0) as sink:\n            observed = digest_stream(inp, sink)\n    require(observed[\"bytes\"] == pin[\"bytes\"] and observed[\"sha256\"] == pin[\"sha256\"]\n            and observed[\"ends_with_newline\"] and observed[\"newline_count\"] == pin[\"rows\"],\n            \"original full bytes and exact original line count mismatch\")\n    require(info(source) == before, \"original changed while archiving\")\n    archive_before = info(target)\n    with target.open(\"rb\") as inp:\n        compressed_before = digest_stream(inp)\n    require(info(target) == archive_before\n            and compressed_before[\"bytes\"] == archive_before[\"bytes\"],\n            \"complete stable compressed identity before decompression\")\n    with gzip.open(target, \"rb\") as replay:\n        recovered = digest_stream(replay)\n    require(recovered == observed, \"complete lossless decompression mismatch\")\n    require(info(target) == archive_before, \"archive metadata unchanged after decompression\")\n    with target.open(\"rb\") as inp:\n        archived = digest_stream(inp)\n    require(info(target) == archive_before and archived == compressed_before,\n            \"same complete compressed bytes before and after decompression\")\n    require(info(source) == before, \"original changed during saved archive verification\")\n    results.append({\"source\": str(source), \"original_identity\": pin, \"source_before\": before,\n                    \"source_after\": info(source), \"observed_complete_original\": observed,\n                    \"decompressed_complete_original\": recovered, \"archive\": str(target),\n                    \"archive_identity\": {**archive_before, \"sha256\": archived[\"sha256\"]},\n                    \"gzip\": {\"format\": \"gzip\", \"check\": \"CRC32_AND_ISIZE\", \"compresslevel\": 6,\n                             \"mtime\": 0, \"filename\": \"\"}})\nreport = {\"schema\": \"heptakernel.bitmap-weight-andnot-SOURCE-original-jsonl-lossless-gzip-archive.v1\",\n          \"status\": \"LOSSLESS_ARCHIVE_PASS\", \"scope\": \"Archive existing raw bytes only\",\n          \"original_source_report_sha256\": \"f34c522e56919f4a5827a2bc6f22cc036bd7d7f2de2e13b2f1bdfe7736a3e9a4\",\n          \"files\": results, \"original_total_bytes\": sum(p[\"bytes\"] for p in PINS),\n          \"archive_total_bytes\": sum(r[\"archive_identity\"][\"bytes\"] for r in results),\n          \"elapsed_seconds\": time.monotonic() - started,\n          \"project_imports\": 0, \"project_tests\": 0, \"compiler\": 0, \"decoder\": 0,\n          \"library_loads\": 0, \"subject_calls\": 0, \"guest\": 0}\nraw_report = (json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\npath = OUT / \"report.json\"\nwith path.open(\"xb\") as stream:\n    os.fchmod(stream.fileno(), 0o600)\n    stream.write(raw_report)\nrequire(path.read_bytes() == raw_report, \"report complete byte readback\")\nprint(json.dumps({\"status\": report[\"status\"], \"original_total_bytes\": report[\"original_total_bytes\"],\n                  \"archive_total_bytes\": report[\"archive_total_bytes\"],\n                  \"report\": str(path), \"report_sha256\": hashlib.sha256(raw_report).hexdigest()},\n                 sort_keys=True))\n",
+  "edits": [
+    {
+      "count": 1,
+      "new": "f4dc82f2ac5bc7b48ea23c39635a7a9d379dfaa8ccc8777ccd2208407979b4fd",
+      "old": "2d2643b21d0ed512f60fadf0b07c2057fa3b3022a55d38831d090b179cb37fcb",
+      "state_before": {
+        "bytes": 6421,
+        "git_blob": "a628b9403571d108570fa21b7e792d07ed501190",
+        "mode": 420,
+        "sha256": "cf4a82b0a3d2353e32a352f7407ceec1a013f093ee901f85d308a32bd53705b5"
+      }
+    },
+    {
+      "count": 1,
+      "new": "eb0c3d5d78e08869833960115a6bdfe1c15bc1f73c1ca7aa7e670de1e0838a38",
+      "old": "3517bc2aaf6b4d0aa16610991e8db1ea7ddd848075d0eec7bc4e5a07b97e2bc0",
+      "state_before": {
+        "bytes": 6421,
+        "git_blob": "520943cf3578fb292fa1f3c09717b59a0ebec424",
+        "mode": 420,
+        "sha256": "5c6b0b44138af735c78c7aa51d66a5657db69a7b49f1813b080a8da6ede36327"
+      }
+    },
+    {
+      "count": 1,
+      "new": "heptakernel.bitmap-fold-SOURCE-original-jsonl-lossless-gzip-archive.v1",
+      "old": "heptakernel.bitmap-weight-andnot-SOURCE-original-jsonl-lossless-gzip-archive.v1",
+      "state_before": {
+        "bytes": 6421,
+        "git_blob": "26b0bbe84e6e307247fc1cb09f78c904145e3022",
+        "mode": 420,
+        "sha256": "512f42484dbe09b536405770257f5b3f8577901a66b008a5542a2e521397efe9"
+      }
+    },
+    {
+      "count": 1,
+      "new": "dac726f606953c9251d2c0177e957469c98c3bf6edfe76d13cc6980f4c38acf2",
+      "old": "f34c522e56919f4a5827a2bc6f22cc036bd7d7f2de2e13b2f1bdfe7736a3e9a4",
+      "state_before": {
+        "bytes": 6412,
+        "git_blob": "418c3168323bcdfc0ecaf876b91f73595f5231d5",
+        "mode": 420,
+        "sha256": "5330c2e0589299d574686a1e97cd5e29cc9827c75bae593fad908fe9dd2c0330"
+      }
+    }
+  ],
+  "full_forward_and_reverse": true,
+  "parent_actual_git": "a628b9403571d108570fa21b7e792d07ed501190",
+  "parent_actual_job": "1a2ae87d784-d253-28cd4",
+  "parent_identity": {
+    "bytes": 6421,
+    "git_blob": "a628b9403571d108570fa21b7e792d07ed501190",
+    "mode": 420,
+    "sha256": "cf4a82b0a3d2353e32a352f7407ceec1a013f093ee901f85d308a32bd53705b5"
+  },
+  "parent_issued_projection": "187f6dbc243e8ed9115930030c95264e310d29a9",
+  "schema": "heptakernel.fold-source-raw6-gzip-program-whole-inverse.v1",
+  "scope": "UNEXECUTED data-only candidate. Parent actual success is lineage only."
+}
