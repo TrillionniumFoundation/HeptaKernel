@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Strict-first original two-object anonymous numeric kth-set-bit reference validation."""
+import argparse,hashlib,json,subprocess,tempfile,sys,random
+from pathlib import Path
+import linux_scalar_parity_fns_values_v1_compare as compare
+import linux_priority_arrays_stack_v1 as stack
+R=Path(__file__).resolve().parents[1]
+FIX=R/'tests/fixtures/linux_scalar_parity_fns_values_v1'
+LOCK=R/'compatibility/native-linux-scalar-parity-fns-values-v1-source-lock.json'
+BASE=R/'docs/evidence/native-linux-scalar-parity-fns-values-v1.json'
+OLD=('linux_scalar_parity_fns_values_v1','dfe0ae79ae77f9e17fc1814b6457eaa1580096bbf9563e4b287c230ea1b01f96','0d8c24b94c883eb938eb8b406d20a8236b0d822800566e3f1d21b1f7ad138434')
+NEW=('linux_fns64_byte_prefix_v2','ae3225be6ba949320e29be3cb9172b00eb6f72da19d1b5963ad1da3be6c08e95','129932e5d1ee1e3ec810b38c3b0fdf8cff3e614735f2a9bb504e5e015a7e75fe')
+PROVIDER=('linux_bit_scan_v1','e55ab86134ef2a4920b8971d710e1e95e281ee3534526acc897f310d4f0cf844','940d6703e47bf1a153a46b732b32a9002f530f560d08519e19332606368b176a')
+COMP='f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07'
+DECODE='5f830831cffe837864993d80c06dd074a22d91d9f04bf8ae59a229c4756f8dbf'
+NAMES={'native_linux_parity8_value_v1','native_linux_fns64_value_v1','native_linux_fls32_v1','native_linux_fls64_v1','native_linux_ffs32_v1','native_linux_fls64_nonzero_v1','native_linux_ffs64_nonzero_v1'}
+def sha(b):return hashlib.sha256(b).hexdigest()
+def run(*a,**kw):return subprocess.run([str(x) for x in a],capture_output=True,check=True,**kw).stdout
+def source(pin):
+    n,s,o=pin;b=(R/'src'/(n+'.hepta')).read_bytes();assert sha(b)==s;return b
+def prefix(word):
+    v=word-((word>>1)&0x5555555555555555)
+    v=(v&0x3333333333333333)+((v>>2)&0x3333333333333333)
+    v=(v+(v>>4))&0x0f0f0f0f0f0f0f0f
+    return (v*0x0101010101010101)&((1<<64)-1)
+def mathematical():
+    # Every individual byte representation and eight possible byte shifts.
+    checks=0
+    for i in range(8):
+        for b in range(256):
+            w=b<<(8*i);p=prefix(w)
+            for j in range(8):assert (p>>(8*j))&255==(b.bit_count() if j>=i else 0);checks+=1
+    # No carries: every byte count <=8, every cumulative sum <=64.
+    # All cumulative values and rank selection on the exact fixed word corpus.
+    how={'bounded_low_rank_clear':0,'prefix_absent':0,'prefix_present':0}
+    for m,w,n in compare.cases():
+        p=prefix(w)
+        for j in range(8):assert ((p>>(8*j))&255)==(w&((1<<(8*(j+1)))-1)).bit_count()
+        if not m:continue
+        n&=0xffffffff
+        if n<8:how['bounded_low_rank_clear']+=1;continue
+        if n>=p>>56:assert compare.model(1,w,n)==64;how['prefix_absent']+=1;continue
+        j=next(i for i in range(8) if n<((p>>(8*i))&255))
+        prev=0 if not j else (p>>(8*(j-1)))&255
+        local=n-prev;assert 0<=local<8
+        wanted=compare.model(1,(w>>(8*j))&255,local)+8*j
+        assert wanted==compare.model(1,w,n);how['prefix_present']+=1
+    return dict(independent_byte_basis_checks=checks,exact_original_fns_routes=how)
+def main():
+    ap=argparse.ArgumentParser();ap.add_argument('--compiler',type=Path,required=True);ap.add_argument('--upstream-dir',type=Path,required=True);ap.add_argument('--report',type=Path,required=True);a=ap.parse_args();c=a.compiler.resolve()
+    assert sha(c.read_bytes())==COMP and sha((R/'tests/linux_priority_arrays_stack_v1.py').read_bytes())==DECODE
+    raw=BASE.read_bytes();assert sha(raw)=='c1e01e5e49af706333d5f166970da7c351a9e17bc2af0162d43789b88d740ab8';prior=json.loads(raw)
+    rawlock=LOCK.read_bytes();assert sha(rawlock)==prior['source_lock']['sha256'];lock=json.loads(rawlock);up={}
+    for path,r in lock['source_files'].items():
+        b=(a.upstream_dir/Path(path).name).read_bytes();assert len(b)==r['bytes'] and sha(b)==r['sha256'] and hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==r['git_blob'];up[path]=b
+    for name,r in lock['exact_excerpts'].items():
+        b=(FIX/name).read_bytes();assert len(b)==r['bytes'] and sha(b)==r['sha256'] and any(b in v for v in up.values())
+    old,new,provider=map(source,(OLD,NEW,PROVIDER));assert hashlib.sha1(b'blob '+str(len(provider)).encode()+b'\0'+provider).hexdigest()==lock['existing_provider']['git_blob']
+    assert old.split(b'fn native_linux_fns64_value_v1(')[0]==new.split(b'fn native_linux_fns64_value_v1(')[0]
+    run(sys.executable,R/'tools/author_linux_fns64_byte_prefix_v2.py','--check')
+    proof=mathematical()
+    with tempfile.TemporaryDirectory() as tmp:
+        d=Path(tmp);stack.NAMES=NAMES
+        def comp(tag,b,pin=None):
+            o=run(c,input=b,env={'PATH':''});assert o==run(c,input=b,env={'PATH':''}) and (not pin or sha(o)==pin)
+            obj=d/(tag+'.o');obj.write_bytes(o)
+            dst=d/(tag+'.abi');run('objcopy','--dump-section','.hia.abi='+str(dst),obj,d/(tag+'-copy.o'));assert obj.read_bytes()==o
+            return obj,o,dst.read_bytes()
+        pr=comp('provider',provider,PROVIDER[2]);o0=comp('old',old,OLD[2]);o1=comp('new',new,NEW[2]);assert o0[2]==o1[2]
+        for o in (o0,o1):
+            rel=run('readelf','-Wr',o[0]);assert rel.count(b'R_X86_64_PLT32')==1 and b'native_linux_ffs64_nonzero_v1' in rel
+        def link(tag,objs):
+            so=d/(tag+'.so');run('ld','-shared','-Bsymbolic','-z','noexecstack','--no-undefined',*objs,'-o',so)
+            assert b'There are no relocations' in run('readelf','-Wr',so) and not run('nm','-u',so).strip()
+            st=stack.analyze(so,7);assert st['engineering_pass']==7
+            return so,st
+        links={}
+        for tag,v in [('old',o0),('new',o1)]:
+            for order,objs in [('forward',[pr[0],v[0]]),('reverse',[v[0],pr[0]])]:links[tag+'_'+order]=link(tag+'_'+order,objs)
+        # Both original and candidate graph orders are now strict before any execution.
+        for order in ('forward','reverse'):
+            b=links['old_'+order][1]['entries'];n=links['new_'+order][1]['entries']
+            for name,x in b.items():
+                if name!='native_linux_fns64_value_v1':assert x['native_SP_excursion_bound']==n[name]['native_SP_excursion_bound']
+        for label,objs in [('missing',[o1[0]]),('duplicate',[pr[0],pr[0],o1[0]])]:
+            z=subprocess.run(['ld','-shared','-Bsymbolic','-z','noexecstack','--no-undefined',*map(str,objs),'-o',str(d/(label+'.so'))],capture_output=True);assert z.returncode!=0
+        refs={}
+        for tag,opt in [('o0','-O0'),('o2','-O2')]:
+            p=d/(tag+'.so');run('gcc','-shared','-fPIC',opt,'-Wall','-Wextra','-Werror','-fsanitize=undefined','-fno-sanitize-recover=undefined',FIX/'oracle.c','-o',p);refs[tag]=p
+        exe=d/'guard';run('gcc','-O2','-std=gnu11','-Wall','-Wextra','-Werror','-pthread',R/'tests/linux_scalar_parity_fns_values_v1_stack.c','-o',exe,'-ldl')
+        replay={}
+        for tag,(so,st) in links.items():
+            out=d/(tag+'.json');corpus=d/(tag+'.bin')
+            run(sys.executable,'-I','-S','-B',Path(compare.__file__),'--native',so,'--original-o0',refs['o0'],'--original-o2',refs['o2'],'--output',out,'--corpus',corpus)
+            cmp=json.loads(out.read_bytes());assert cmp==prior['comparison']
+            guard=json.loads(run('sh','-c','ulimit -c 0; exec "$@"','guard',exe,so,corpus));assert guard==prior['actual_protected_thread']
+            replay[tag]=dict(static_stack=st,comparison=cmp,actual_guard=guard,linked_sha256=sha(so.read_bytes()))
+        muts=[('wrong-parity-fold',0,b'bit.xor(byte,upper)',b'bit.or(byte,upper)'),('wrong-parity-table',0,b'{"value":27030}',b'{"value":27031}'),('wrong-parity-mask',0,b'{"value":255}',b'{"value":127}'),('wrong-fns-narrow',1,b'{"value":4294967295}',b'{"value":65535}'),('wrong-fns-absent',1,b'{"value":64}',b'{"value":63}'),('wrong-fns-clear',1,b'bit.and(sw,prev)',b'bit.and(sw,one1)'),('wrong-fns-n',1,b'nextn:u64 = int.sub.wrap(sn,one1)',b'nextn:u64 = int.sub.wrap(sn,sn)'),('wrong-prefix-local-n',1,b'local_n:u64 = int.sub.wrap(sn0,sprev)',b'local_n:u64 = int.add.wrap(sn0,sprev)')]
+        good=compare.native(links['new_forward'][0]);rc=[compare.oracle(refs['o0']),compare.oracle(refs['o2'])];results={}
+        def detect(tag,o,p):
+            so,st=link(tag+'-linked',[p[0],o[0]]);f=compare.native(so)
+            for m,w,n in compare.cases():
+                want=compare.model(m,w,n);observed=compare.invoke(f,m,w,n)
+                if observed!=want:
+                    assert compare.invoke(good,m,w,n)==want and all(compare.invoke(x,m,w,n)==want for x in rc)
+                    results[tag]=dict(mode=m,word=w,n=n,expected=want,observed=observed,object_sha256=sha(o[1]),provider_object_sha256=sha(p[1]),strict_pass=st['engineering_pass']);return
+            raise AssertionError(tag)
+        for tag,mode,a0,b0 in muts:
+            i=new.index(b'fn '+compare.NAMES[mode].encode()+b'(');j=new.index(b'\nend\n',i)+5;s=new[i:j];assert s.count(a0)==1
+            detect(tag,comp(tag,new[:i]+s.replace(a0,b0)+new[j:]),pr)
+        i=provider.index(b'fn native_linux_ffs64_nonzero_v1(');j=provider.index(b'\nend\n',i)+5;s=provider[i:j];a0=b'initial_index:u64 = const() {"value":0}';assert s.count(a0)==1
+        detect('wrong-ffs-provider',o1,comp('wrong-provider',provider[:i]+s.replace(a0,b'initial_index:u64 = const() {"value":1}')+provider[j:]))
+        out=dict(status='PASS_ORDINARY_FNS_BYTE_PREFIX',compiler_sha256=COMP,decoder_sha256=DECODE,old=OLD,new=NEW,unchanged_provider=PROVIDER,original_report_sha256=sha(raw),source_lock_sha256=sha(rawlock),exact_caller_abi_sha256=sha(o1[2]),caller_relocations=1,actual_missing_duplicate_link_refusals=2,mathematical_proof=proof,replay=replay,actual_compiled_controls=results,scope='Only original anonymous supplied numeric words and narrowed rank; no actual bitmap, resource, permission, device, kernel or system. Same full ordinary two-object linked graph; prior original typed gate controls pinned but not rerun or claimed for new object. No new backend or actual original data export.',full_linux='HOLD')
+        a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(out,sort_keys=True,indent=2)+'\n');print(json.dumps(dict(status=out['status'],rows=prior['comparison']['actual_native_calls'],proof=proof,controls=len(results))))
+if __name__=='__main__':main()
