@@ -1,0 +1,5 @@
+# Exact main/draft acceptance reconciliation
+
+This read-only metadata snapshot pins the exact main coverage file and six draft PR heads at 2026-12-25 02:27 UTC. It does not combine their artifacts into a single qualified image. Main records 196 checkpoints, but only 13 of the 17 whole-target gates are in progress and the remaining four are not implemented; none is reported accepted. 41/422 syscall obligations and 4/659 source-family obligations are in progress, not accepted. Both inventory_complete and full_rewrite_complete are false. The distinct draft local numerical receipts remain scoped, and their recorded bases differ.
+
+For four exact heads, the connector returned 79 pull-request runs each, all nonterminal, with no conclusions; two heads returned no runs. No push-triggered runs were returned. Absence does not establish success, and no reruns or gate updates were made. Any future whole-target claim must be at one exact candidate with the repository's original acceptance rule, not a sum of scoped certificates or historical branch counts. The snapshot creates no new kernel implementation, codegen, system action, merged change, or production change.
