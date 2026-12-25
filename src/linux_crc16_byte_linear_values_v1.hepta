@@ -1,0 +1,48 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_crc_ccitt_byte_value_v1,native_linux_crc_itu_t_byte_value_v1)
+fn native_linux_crc_ccitt_byte_value_v1(seed:u64,byte:u64) -> (u64) effects(trap) entry(start)
+block start(seed:u64,byte:u64)
+  mask:u64 = const() {"value":65535}
+  bmask:u64 = const() {"value":255}
+  eight:u64 = const() {"value":8}
+  four:u64 = const() {"value":4}
+  three:u64 = const() {"value":3}
+  s:u64 = bit.and(seed,mask)
+  mixed:u64 = bit.xor(s,byte)
+  i:u64 = bit.and(mixed,bmask)
+  rest:u64 = int.shr.checked(s,eight)
+  hi:u64 = int.shl.checked(i,four)
+  hi8:u64 = bit.and(hi,bmask)
+  x:u64 = bit.xor(i,hi8)
+  a:u64 = int.shl.checked(x,eight)
+  b:u64 = int.shl.checked(x,three)
+  c:u64 = int.shr.checked(x,four)
+  ab:u64 = bit.xor(a,b)
+  tab:u64 = bit.xor(ab,c)
+  result:u64 = bit.xor(tab,rest)
+  ret(result)
+end
+fn native_linux_crc_itu_t_byte_value_v1(seed:u64,byte:u64) -> (u64) effects(trap) entry(start)
+block start(seed:u64,byte:u64)
+  mask:u64 = const() {"value":65535}
+  bmask:u64 = const() {"value":255}
+  eight:u64 = const() {"value":8}
+  four:u64 = const() {"value":4}
+  twelve:u64 = const() {"value":12}
+  five:u64 = const() {"value":5}
+  s:u64 = bit.and(seed,mask)
+  upper:u64 = int.shr.checked(s,eight)
+  mixed:u64 = bit.xor(upper,byte)
+  i:u64 = bit.and(mixed,bmask)
+  shift:u64 = int.shl.checked(s,eight)
+  rest:u64 = bit.and(shift,mask)
+  hi:u64 = int.shr.checked(i,four)
+  x:u64 = bit.xor(i,hi)
+  a:u64 = int.shl.checked(x,twelve)
+  b:u64 = int.shl.checked(x,five)
+  ab:u64 = bit.xor(a,b)
+  raw:u64 = bit.xor(ab,x)
+  tab:u64 = bit.and(raw,mask)
+  result:u64 = bit.xor(tab,rest)
+  ret(result)
+end
