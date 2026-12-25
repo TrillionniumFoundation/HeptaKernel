@@ -1,0 +1,1 @@
+Complete fixed original corpus, all four timing positions. Parity candidate/old elapsed .806–.908 across four rounds; candidate/previous XOR fold .813–1.104 (mixed). Original C remains 1.742–2.309x faster. The unchanged complete rank-path control varied; no combined throughput or kernel claim. No default adoption.
