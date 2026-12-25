@@ -12,6 +12,18 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 211 — bitmap_pos_to_ord source implementation and 20 controls
+
+The `bitmap_pos_to_ord` implementation and its bounded source controls are qualified. This checkpoint adds **60 source, test and reference files** and retains the existing compiler lock, for **61 exact source files and 1,386,853 bytes**. The two HIA functions contain 38 blocks and 250 instructions. The read-only interface counts set bits strictly before a set position, preserves the `-1` missing-position result separately from `-22` admission refusal, and enforces the fixed 4,096-byte / 32,768-bit bounds.
+
+The unique PREP and SOURCE20 processes both complete successfully. All **20 tests pass**, including 128 literal cases. Root verifies **420 PREP functional checks, 143 SOURCE functional checks and 50 process checks**. Complete original capture covers 35 files, 998,609 bytes and 47 fixed-version pages. Both staged-part versions are matched without rounding their original metadata words. SOURCE retains its original omitted CPU and stdin fields and twelve durable files.
+
+The source VM records **67 parses, 6,886 calls, 6,880 returns, 2,539,357 instructions, 252,790 blocks and 207,634 loads, with zero stores**. Six classified nonreturns are retained in those totals. The maximum ordinary path is 46,224 instructions and 4,115 blocks, within the unchanged 65,536 / 8,192 limits. Static source, outer-program, reader and staging reviews remain separately reproducible from their complete frozen inputs.
+
+The six raw streams total 37,029,534 bytes; their complete original metadata is retained and their full-body archive is pending. Native adapter qualification is the next implementation step. This checkpoint adds no machine-code compilation, native subject call or guest execution. All 585 tracked source paths are checked in the final tree; whole-kernel family, syscall, gate and completion states are preserved.
+
+Evidence: [root result](validation/native-linux-bitmap-pos-to-ord-v1-20261223/source-r1/root-result.json), [root row map](validation/native-linux-bitmap-pos-to-ord-v1-20261223/source-r1/root-row-map.json), [root final](validation/native-linux-bitmap-pos-to-ord-v1-20261223/source-r1/root-final.json).
+
 ## Checkpoint 210 — bitmap_cut complete original-log archive
 
 The qualified `bitmap_cut` native run now has a complete archive of both original logs: **45,200,408 raw bytes**, stored as two gzip files totaling **1,779,056 bytes**. The isolated archival process counts **72,704 journal rows and 36,352 observation rows**, verifies the complete decompressed identities and CRC values, and compares every decompressed byte directly with the original file descriptor.

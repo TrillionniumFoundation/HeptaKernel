@@ -1,0 +1,1624 @@
+{
+  "candidate_identity": {
+    "bytes": 52914,
+    "git_blob": "f44fd5b404ee63fa20b7b4c5f0ca875858590180",
+    "mode": 420,
+    "sha256": "217cd82357a7f52e64c45d5fb787e79ca6bb8a12f78b0cd771fd21e3774707da"
+  },
+  "edits": [
+    {
+      "label": "complete preparation change 1",
+      "new": "\"\"\"Prepare two bounded readonly bitmap-pos-to-ord profiles using exact bytes, AST/text and independent literal data only.\"\"\"\n",
+      "old": "\"\"\"Prepare two bounded single-arena bitmap-replace profiles using exact bytes, AST/text and independent literal data only.\"\"\"\n",
+      "position": 23,
+      "state_after": {
+        "bytes": 53640,
+        "git_blob": "d1151f65f85fced0e88864136871f5acd6df48f5",
+        "mode": 420,
+        "sha256": "73566823b49995e724967037de3640b96ca6aceff3670feb4fca822c0e5992f1"
+      },
+      "state_before": {
+        "bytes": 53641,
+        "git_blob": "63b0c3bb6198d881749c665537092bc05d76002c",
+        "mode": 420,
+        "sha256": "1dd5fc142486487771696525986410101825f7a68547becbc53d04ef9bc217f5"
+      }
+    },
+    {
+      "label": "complete preparation change 2",
+      "new": "SELECTION_SHA256 = \"ea94fa017d2bceb098a432f2e84222c87b46025954444ed4f487e0fb891b3e29\"\nBUNDLE_SHA256 = \"684fc190cc17f28cdb8fde1e074e800a7bb51167f3fd94a968831417a74b6c9d\"\nAUDITOR_SHA256 = \"1d47c277416f902d2939a4367cf6e9a1e500f8134f4368cca49da9f0bb3645c9\"\n",
+      "old": "SELECTION_SHA256 = \"cd8510824baeeede2f44e78dda68d63cb32b6c4060e1d121e509179eae4ae4c0\"\nBUNDLE_SHA256 = \"fb59735b8259c79d8c24de264596912baa5319ebc6728456b4a0d1ae2789195b\"\nAUDITOR_SHA256 = \"052a9b69a8da4de74f723d6e5a154a7ae2427ecc0f1b6e4d420d6a147b78e674\"\n",
+      "position": 320,
+      "state_after": {
+        "bytes": 53640,
+        "git_blob": "0c160807d81a8503ba9199c97046f95bda72f00f",
+        "mode": 420,
+        "sha256": "b0535b1a21247fa0e41d1b8e915525a90c215bc6f52121eec9e5ac63cbf8455a"
+      },
+      "state_before": {
+        "bytes": 53640,
+        "git_blob": "d1151f65f85fced0e88864136871f5acd6df48f5",
+        "mode": 420,
+        "sha256": "73566823b49995e724967037de3640b96ca6aceff3670feb4fca822c0e5992f1"
+      }
+    },
+    {
+      "label": "complete preparation change 3",
+      "new": "def pos_to_ord_mathematics(original, raw_pos, raw_nbits, width):\n    \"\"\"Independent whole-integer strict-prefix rank; preserve every captured byte.\"\"\"\n    pos, nbits, unit = raw_pos & ((1 << 32) - 1), raw_nbits & ((1 << 32) - 1), width // 8\n    first = (pos // width) * unit\n    required = first + unit\n",
+      "old": "def replace_mathematics(original, packed_dst_old, packed_new_mask, raw_nbits, width):\n    \"\"\"Independent current-word bit selection over the complete captured arena.\"\"\"\n    low32 = (1 << 32) - 1\n    count, unit = raw_nbits & low32, width // 8\n    offsets = (packed_dst_old & low32, packed_dst_old >> 32,\n               packed_new_mask & low32, packed_new_mask >> 32)\n    needed = ((count + width - 1) // width) * unit\n",
+      "position": 3370,
+      "state_after": {
+        "bytes": 53525,
+        "git_blob": "bfcf41565b95b80adf87090ef19d0191eeab1417",
+        "mode": 420,
+        "sha256": "6a111d858d21b1e9101b28cf1b2c8ee33883336372c44e8d042da407f833c3af"
+      },
+      "state_before": {
+        "bytes": 53640,
+        "git_blob": "0c160807d81a8503ba9199c97046f95bda72f00f",
+        "mode": 420,
+        "sha256": "b0535b1a21247fa0e41d1b8e915525a90c215bc6f52121eec9e5ac63cbf8455a"
+      }
+    },
+    {
+      "label": "complete preparation change 4",
+      "new": "             \"pos\": pos, \"nbits\": nbits, \"target_word_begin\": first, \"target_word_end\": required}\n    reason = \"capture-cap\" if len(original) > 4096 else \"nbits-cap\" if nbits > 32768 else None\n",
+      "old": "             \"nbits\": count, \"required_bytes\": needed,\n             **{name + \"_offset\": value for name, value in\n                zip((\"destination\", \"old\", \"new\", \"mask\"), offsets)}}\n    reason = \"arena-cap\" if len(original) > 16384 else None\n    if reason is None and count:\n        if count > 32768:\n            reason = \"nbits-cap\"\n        else:\n            for name, offset in zip((\"destination\", \"old\", \"new\", \"mask\"), offsets):\n                if offset > len(original):\n                    reason = name + \"-offset\"\n                    break\n                if needed > len(original) - offset:\n                    reason = name + \"-prefix\"\n                    break\n    facts.update({\"admitted\": reason is None, \"reason\": reason})\n",
+      "position": 3760,
+      "state_after": {
+        "bytes": 52979,
+        "git_blob": "dbce505c7b9245760ff65202bb2d769426b06da8",
+        "mode": 420,
+        "sha256": "f8a704611a98afedff0702af4031e44e4433940b374f17782f4f9dd6b7fd2a0d"
+      },
+      "state_before": {
+        "bytes": 53525,
+        "git_blob": "bfcf41565b95b80adf87090ef19d0191eeab1417",
+        "mode": 420,
+        "sha256": "6a111d858d21b1e9101b28cf1b2c8ee33883336372c44e8d042da407f833c3af"
+      }
+    },
+    {
+      "label": "complete preparation change 5",
+      "new": "        facts.update({\"admitted\": False, \"reason\": reason, \"path\": \"refusal\", \"required_bytes\": 0})\n",
+      "old": "",
+      "position": 3980,
+      "state_after": {
+        "bytes": 53079,
+        "git_blob": "0355020e8804c66d1ed2bed24e63b6e4dbec5305",
+        "mode": 420,
+        "sha256": "383f5aff342697fc31ff6a51fac0427509157c904ab7f5b535fb7ce7068b90e2"
+      },
+      "state_before": {
+        "bytes": 52979,
+        "git_blob": "dbce505c7b9245760ff65202bb2d769426b06da8",
+        "mode": 420,
+        "sha256": "f8a704611a98afedff0702af4031e44e4433940b374f17782f4f9dd6b7fd2a0d"
+      }
+    },
+    {
+      "label": "complete preparation change 6",
+      "new": "    if pos >= nbits:\n        facts.update({\"admitted\": True, \"reason\": None, \"path\": \"pos-outside\", \"required_bytes\": 0})\n        return (1 << 64) - 1, original, facts\n    if required > len(original):\n        facts.update({\"admitted\": False, \"reason\": \"target-word-extent\",\n                      \"path\": \"refusal\", \"required_bytes\": required})\n        return (1 << 64) - 22, original, facts\n    facts.update({\"admitted\": True, \"reason\": None, \"path\": \"target-word\", \"required_bytes\": required})\n    integer = int.from_bytes(original, \"little\")\n    result = ((integer & ((1 << pos) - 1)).bit_count() if (integer >> pos) & 1 else (1 << 64) - 1)\n    return result, original, facts\n",
+      "old": "    require(count == 0 or needed <= 4096, \"four bounded complete logical prefixes\")\n    result = bytearray(original)\n    destination, old, new, mask = offsets\n    for relative in range(0, needed, unit):\n        bits = []\n        for bit in range(width):\n            selected = (result[mask + relative + bit // 8] >> (bit % 8)) & 1\n            source = new if selected else old\n            bits.append((result[source + relative + bit // 8] >> (bit % 8)) & 1)\n        # The complete word's RHS is captured before its first store.\n        for byte in range(unit):\n            result[destination + relative + byte] = sum(bits[8 * byte + bit] << bit for bit in range(8))\n    return 0, bytes(result), facts\n",
+      "position": 4127,
+      "state_after": {
+        "bytes": 53056,
+        "git_blob": "7194fd463b2c72a1eb0b9ad72f73b16d18230613",
+        "mode": 420,
+        "sha256": "57cfa84f72cfa2f48338f513a0bc6618884e0942db362e9eaff9d70b77d4e67e"
+      },
+      "state_before": {
+        "bytes": 53079,
+        "git_blob": "0355020e8804c66d1ed2bed24e63b6e4dbec5305",
+        "mode": 420,
+        "sha256": "383f5aff342697fc31ff6a51fac0427509157c904ab7f5b535fb7ce7068b90e2"
+      }
+    },
+    {
+      "label": "complete preparation change 7",
+      "new": "def pos_to_ord_static_shape(source):\n",
+      "old": "def replace_static_shape(source):\n",
+      "position": 4806,
+      "state_after": {
+        "bytes": 53059,
+        "git_blob": "099e8ee2ff4801dd7a96a2c67e708c43c662d50d",
+        "mode": 420,
+        "sha256": "516bc50a52035741c18bc646fdcc39111cf7b29a4302d6b9c58c2687a3815507"
+      },
+      "state_before": {
+        "bytes": 53056,
+        "git_blob": "7194fd463b2c72a1eb0b9ad72f73b16d18230613",
+        "mode": 420,
+        "sha256": "57cfa84f72cfa2f48338f513a0bc6618884e0942db362e9eaff9d70b77d4e67e"
+      }
+    },
+    {
+      "label": "complete preparation change 8",
+      "new": "        r\"^fn ([A-Za-z_][A-Za-z_0-9]*)\\(([^()\\n]*)\\) -> \\(u64\\) effects\\(read,trap\\) entry\\(start\\)\\n(.*?)^end\\n\",\n",
+      "old": "        r\"^fn ([A-Za-z_][A-Za-z_0-9]*)\\(([^()\\n]*)\\) -> \\(u64\\) effects\\(read,write,trap\\) entry\\(start\\)\\n(.*?)^end\\n\",\n",
+      "position": 4967,
+      "state_after": {
+        "bytes": 53053,
+        "git_blob": "3ef6679835d2442ff665a6045e624346982a309f",
+        "mode": 420,
+        "sha256": "bd73381381919397d449e609bace0624c8069d3a559390e56ae3093e30fceaa4"
+      },
+      "state_before": {
+        "bytes": 53059,
+        "git_blob": "099e8ee2ff4801dd7a96a2c67e708c43c662d50d",
+        "mode": 420,
+        "sha256": "516bc50a52035741c18bc646fdcc39111cf7b29a4302d6b9c58c2687a3815507"
+      }
+    },
+    {
+      "label": "complete preparation change 9",
+      "new": "    names = [\"native_linux_bitmap_pos_to_ord32_v1\", \"native_linux_bitmap_pos_to_ord64_v1\"]\n",
+      "old": "    names = [\"native_linux_bitmap_replace32_v1\", \"native_linux_bitmap_replace64_v1\"]\n",
+      "position": 5125,
+      "state_after": {
+        "bytes": 53059,
+        "git_blob": "c0b8e00467c248a648b27f10c51e5566fcdda772",
+        "mode": 420,
+        "sha256": "9a6c624ca661b862a3e994491b38e144019e0add388b9f858351899422d12fd6"
+      },
+      "state_before": {
+        "bytes": 53053,
+        "git_blob": "3ef6679835d2442ff665a6045e624346982a309f",
+        "mode": 420,
+        "sha256": "bd73381381919397d449e609bace0624c8069d3a559390e56ae3093e30fceaa4"
+      }
+    },
+    {
+      "label": "complete preparation change 10",
+      "new": "        require(signature == [[\"data\", \"readbuf\"], [\"raw_pos\", \"u64\"], [\"raw_nbits\", \"u64\"]],\n                \"one readonly capture and two raw words; four public physical words\")\n",
+      "old": "        require(signature == [[\"start_a\", \"mutbuf\"], [\"start_dst_old\", \"u64\"],\n                              [\"start_new_mask\", \"u64\"], [\"start_nbits\", \"u64\"]],\n                \"single arena and three raw words; five public physical words\")\n",
+      "position": 5656,
+      "state_after": {
+        "bytes": 52998,
+        "git_blob": "e527b2cba6324a94998ed10d32e8056bcc0a92b2",
+        "mode": 420,
+        "sha256": "877660ad09344d7207236bb81caa3e1fabb5b9888e3ec53a005f332a7d9cbffd"
+      },
+      "state_before": {
+        "bytes": 53059,
+        "git_blob": "c0b8e00467c248a648b27f10c51e5566fcdda772",
+        "mode": 420,
+        "sha256": "9a6c624ca661b862a3e994491b38e144019e0add388b9f858351899422d12fd6"
+      }
+    },
+    {
+      "label": "complete preparation change 11",
+      "new": "                            item[1] in (\"u64\", \"usize\", \"u8\", \"bool\", \"readbuf\")\n",
+      "old": "                            item[1] in (\"u64\", \"usize\", \"u8\", \"bool\", \"readbuf\", \"mutbuf\")\n",
+      "position": 6198,
+      "state_after": {
+        "bytes": 52988,
+        "git_blob": "303002cc11105b0e5e40390fbf4ed4047cf05a09",
+        "mode": 420,
+        "sha256": "6d4688ee6a4f6c0fddbe7a16fdd182d4e8d913e11d35b0c56694813e1cb59a12"
+      },
+      "state_before": {
+        "bytes": 52998,
+        "git_blob": "e527b2cba6324a94998ed10d32e8056bcc0a92b2",
+        "mode": 420,
+        "sha256": "877660ad09344d7207236bb81caa3e1fabb5b9888e3ec53a005f332a7d9cbffd"
+      }
+    },
+    {
+      "label": "complete preparation change 12",
+      "new": "        require(len(blocks) == len(by_name) == 19 and len(blocks) <= 40 and\n",
+      "old": "        require(len(blocks) == len(by_name) == (21 if match[1] == names[0] else 26) and len(blocks) <= 40 and\n",
+      "position": 6716,
+      "state_after": {
+        "bytes": 52954,
+        "git_blob": "4ddd7b27f778565f36099297bf15569700aa97e5",
+        "mode": 420,
+        "sha256": "5c5a1649c35ae2050125af92dfd5d1568a3fb7e750705851f805079aa41ac055"
+      },
+      "state_before": {
+        "bytes": 52988,
+        "git_blob": "303002cc11105b0e5e40390fbf4ed4047cf05a09",
+        "mode": 420,
+        "sha256": "6d4688ee6a4f6c0fddbe7a16fdd182d4e8d913e11d35b0c56694813e1cb59a12"
+      }
+    },
+    {
+      "label": "complete preparation change 13",
+      "new": "                \"original parser40 and compiler16 remain unchanged; actual19/19 blocks\")\n",
+      "old": "                \"original parser40 and compiler16 remain unchanged; actual21/26 blocks\")\n",
+      "position": 6879,
+      "state_after": {
+        "bytes": 52954,
+        "git_blob": "42684c9c1772e26f5995ef44b65324b357490e72",
+        "mode": 420,
+        "sha256": "0e7f43fbc8a651a3955af989f9463966668e1115b6ea1823dac88d4a1feeffe8"
+      },
+      "state_before": {
+        "bytes": 52954,
+        "git_blob": "4ddd7b27f778565f36099297bf15569700aa97e5",
+        "mode": 420,
+        "sha256": "5c5a1649c35ae2050125af92dfd5d1568a3fb7e750705851f805079aa41ac055"
+      }
+    },
+    {
+      "label": "complete preparation change 14",
+      "new": "",
+      "old": "                    elif operation == \"bit.not\":\n                        require(annotation is None and kind in (\"u8\", \"u64\", \"usize\") and types == [kind],\n                                \"existing same-width unsigned bitwise complement\")\n",
+      "position": 9082,
+      "state_after": {
+        "bytes": 52715,
+        "git_blob": "2e4a2a7d25fa8b63a6781698309ee5f205ad83a5",
+        "mode": 420,
+        "sha256": "706fcb1f2bd9b07f2067e5c71b797f345ddd9f9c9b0102ca4966a3683213f584"
+      },
+      "state_before": {
+        "bytes": 52954,
+        "git_blob": "42684c9c1772e26f5995ef44b65324b357490e72",
+        "mode": 420,
+        "sha256": "0e7f43fbc8a651a3955af989f9463966668e1115b6ea1823dac88d4a1feeffe8"
+      }
+    },
+    {
+      "label": "complete preparation change 15",
+      "new": "                        require(annotation is None and kind == \"usize\" and types == [\"readbuf\"],\n                                \"resident readonly capture length\")\n",
+      "old": "                        require(annotation is None and kind == \"usize\" and types == [\"mutbuf\"],\n                                \"resident single arena length\")\n",
+      "position": 10638,
+      "state_after": {
+        "bytes": 52720,
+        "git_blob": "4223315163ae36c6c532438224004d1b0dca10e3",
+        "mode": 420,
+        "sha256": "b78b6c241ff8d14d55795079b71e89988bfa037acc1d69120d6ea8172dbb1624"
+      },
+      "state_before": {
+        "bytes": 52715,
+        "git_blob": "2e4a2a7d25fa8b63a6781698309ee5f205ad83a5",
+        "mode": 420,
+        "sha256": "706fcb1f2bd9b07f2067e5c71b797f345ddd9f9c9b0102ca4966a3683213f584"
+      }
+    },
+    {
+      "label": "complete preparation change 16",
+      "new": "                        require(annotation is None and kind == \"u8\" and types == [\"readbuf\", \"usize\"],\n                                \"byte load through the same readonly capture\")\n",
+      "old": "                        require(annotation is None and kind == \"u8\" and types == [\"mutbuf\", \"usize\"],\n                                \"byte load through the same mutable arena\")\n",
+      "position": 10856,
+      "state_after": {
+        "bytes": 52724,
+        "git_blob": "7034a052865e7b3eea593c6702830acd6c1f6fe6",
+        "mode": 420,
+        "sha256": "0ee64488085df7543bc22376ce005aea2d61ca7208d43028bb55eefa64a6bb5b"
+      },
+      "state_before": {
+        "bytes": 52720,
+        "git_blob": "4223315163ae36c6c532438224004d1b0dca10e3",
+        "mode": 420,
+        "sha256": "b78b6c241ff8d14d55795079b71e89988bfa037acc1d69120d6ea8172dbb1624"
+      }
+    },
+    {
+      "label": "complete preparation change 17",
+      "new": "                        raise ValueError(\"operation outside fixed pos-to-ord component: \" + operation)\n",
+      "old": "                        raise ValueError(\"operation outside fixed replace component: \" + operation)\n",
+      "position": 11149,
+      "state_after": {
+        "bytes": 52727,
+        "git_blob": "061f435abfaf1acc9f5db641de826dc52e362134",
+        "mode": 420,
+        "sha256": "9de7351f5c5adab972d6bab2c49005f98683c2bda9a9257067658db7011c0756"
+      },
+      "state_before": {
+        "bytes": 52724,
+        "git_blob": "7034a052865e7b3eea593c6702830acd6c1f6fe6",
+        "mode": 420,
+        "sha256": "0ee64488085df7543bc22376ce005aea2d61ca7208d43028bb55eefa64a6bb5b"
+      }
+    },
+    {
+      "label": "complete preparation change 18",
+      "new": "",
+      "old": "                stored = re.fullmatch(r\"  _ = buffer.store\\(([^()]*)\\)\", line)\n                if stored:\n                    operands = stored[1].split(\",\")\n                    require(not last and [scope.get(item) for item in operands] == [\"mutbuf\", \"usize\", \"u8\"],\n                            \"exact bounded byte store shape\")\n                    stores.append({\"block\": block[\"name\"], \"operands\": operands})\n                    continue\n",
+      "position": 11400,
+      "state_after": {
+        "bytes": 52286,
+        "git_blob": "b700555d1a83c358dbe5c9b0a0a8efed3510e414",
+        "mode": 420,
+        "sha256": "f7ed0ff07a5410fed7fb3a56c99612ef2ea408b1f43f2d8c00246addd35a1471"
+      },
+      "state_before": {
+        "bytes": 52727,
+        "git_blob": "061f435abfaf1acc9f5db641de826dc52e362134",
+        "mode": 420,
+        "sha256": "9de7351f5c5adab972d6bab2c49005f98683c2bda9a9257067658db7011c0756"
+      }
+    },
+    {
+      "label": "complete preparation change 19",
+      "new": "                            block[\"name\"] in (\"finish\", \"return_zero\", \"invalid\", \"return_not_set\"), \"complete bounded rank, sign-extended -1 or separate EINVAL\")\n",
+      "old": "                            block[\"name\"] in (\"success\", \"invalid\"), \"replace status result only\")\n",
+      "position": 12198,
+      "state_after": {
+        "bytes": 52350,
+        "git_blob": "5476da78a854914e6114911eddd6ce3e28f927a6",
+        "mode": 420,
+        "sha256": "e81eec5a8107fe1b94875ca37d1d178ac153f458b3f9cc9b85a60be67b723d0b"
+      },
+      "state_before": {
+        "bytes": 52286,
+        "git_blob": "b700555d1a83c358dbe5c9b0a0a8efed3510e414",
+        "mode": 420,
+        "sha256": "f7ed0ff07a5410fed7fb3a56c99612ef2ea408b1f43f2d8c00246addd35a1471"
+      }
+    },
+    {
+      "label": "complete preparation change 20",
+      "new": "    require(selection[\"schema\"] == \"heptakernel.bitmap-pos-to-ord-source-selection.v1\", \"exact selection schema\")\n",
+      "old": "    require(selection[\"schema\"] == \"heptakernel.bitmap-replace-source-selection.v1\", \"replace selection schema\")\n",
+      "position": 15866,
+      "state_after": {
+        "bytes": 52351,
+        "git_blob": "c6ffa44f3893dc5943f6f18080c98f33b9e9afd4",
+        "mode": 420,
+        "sha256": "9ff0eeeb96aea7a681126bb398be7107266a0df7d242f8893099a99243f6989a"
+      },
+      "state_before": {
+        "bytes": 52350,
+        "git_blob": "5476da78a854914e6114911eddd6ce3e28f927a6",
+        "mode": 420,
+        "sha256": "e81eec5a8107fe1b94875ca37d1d178ac153f458b3f9cc9b85a60be67b723d0b"
+      }
+    },
+    {
+      "label": "complete preparation change 21",
+      "new": "    require(type(rows) is list and len(rows) == len(expected) == 61, \"all61 exact original source paths\")\n    require(set(bundle) == {\"schema\", \"state\", \"source_count\", \"files\"} and\n            bundle[\"schema\"] == \"heptakernel.bitmap-pos-to-ord-complete-source-bundle.v1\" and\n            bundle[\"state\"] == \"UNEXECUTED\" and type(bundle[\"source_count\"]) is int and\n            bundle[\"source_count\"] == 61 and type(bundle[\"files\"]) is dict and len(bundle[\"files\"]) == 61,\n            \"actual complete61 bundle uses its exact immutable path-map schema\")\n    supplied_by_path = bundle[\"files\"]\n    require(set(supplied_by_path) == set(expected) and list(supplied_by_path) == sorted(expected) and\n            [row[\"path\"] for row in rows] == sorted(expected), \"unique sorted original source path maps\")\n",
+      "old": "    require(type(rows) is list and len(rows) == len(expected) == 53, \"all53 exact original source paths\")\n    require(set(bundle) == {\"schema\", \"status\", \"source_count\", \"inputs\"} and\n            bundle[\"schema\"] == \"heptakernel.bitmap-replace.v1-complete-source-bundle.v1\" and\n            bundle[\"status\"] == \"UNEXECUTED\" and type(bundle[\"source_count\"]) is int and\n            bundle[\"source_count\"] == 53 and type(bundle[\"inputs\"]) is list and len(bundle[\"inputs\"]) == 53,\n            \"actual53 source bundle uses its exact six-field input-array schema\")\n    supplied_by_path = {row[\"path\"]: row for row in bundle[\"inputs\"]}\n    require(len(supplied_by_path) == 53 and set(supplied_by_path) == set(expected) and\n            [row[\"path\"] for row in bundle[\"inputs\"]] == sorted(expected),\n            \"all original source paths, uniqueness and fixed sorted order\")\n",
+      "position": 16077,
+      "state_after": {
+        "bytes": 52284,
+        "git_blob": "fda39b44e26833371844567d5c6e27449bafaae2",
+        "mode": 420,
+        "sha256": "64758f3613acff01dde5b027f2e20539bfed4277214436caf7d2659ca643d7f7"
+      },
+      "state_before": {
+        "bytes": 52351,
+        "git_blob": "c6ffa44f3893dc5943f6f18080c98f33b9e9afd4",
+        "mode": 420,
+        "sha256": "9ff0eeeb96aea7a681126bb398be7107266a0df7d242f8893099a99243f6989a"
+      }
+    },
+    {
+      "label": "complete preparation change 22",
+      "new": "        require(set(supplied) == {\"bytes\", \"sha256\", \"git_blob\", \"mode\", \"content\"} and\n                type(supplied[\"content\"]) is str, \"actual five-field original content row\")\n        raw = supplied[\"content\"].encode(\"utf-8\")\n",
+      "old": "        require(set(supplied) == {\"path\", \"bytes\", \"sha256\", \"git_blob\", \"mode\", \"text\"} and\n                supplied[\"path\"] == row[\"path\"] and type(supplied[\"text\"]) is str,\n                \"actual original six-field replace source row\")\n        raw = supplied[\"text\"].encode(\"utf-8\")\n",
+      "position": 17322,
+      "state_after": {
+        "bytes": 52227,
+        "git_blob": "5798592d4ee85875bc2f674c149b502b4a162b91",
+        "mode": 420,
+        "sha256": "a445bdae77e8d64dc6340e6512d580a490fc46eb95dc36e3fceb90115ad898ae"
+      },
+      "state_before": {
+        "bytes": 52284,
+        "git_blob": "fda39b44e26833371844567d5c6e27449bafaae2",
+        "mode": 420,
+        "sha256": "64758f3613acff01dde5b027f2e20539bfed4277214436caf7d2659ca643d7f7"
+      }
+    },
+    {
+      "label": "complete preparation change 23",
+      "new": "    require(sum(map(len, source_data.values())) == 1386853, \"all61 complete source bytes\")\n",
+      "old": "    require(sum(map(len, source_data.values())) == 2306294, \"complete53 source bytes\")\n",
+      "position": 17765,
+      "state_after": {
+        "bytes": 52231,
+        "git_blob": "be0bc24f732b3cef9e6ff7ff47dc09786222b8a3",
+        "mode": 420,
+        "sha256": "90fb43f94effb274feb6aa8c8c56e86a6bf82c3e9c10ac226e25cbc20592d7d2"
+      },
+      "state_before": {
+        "bytes": 52227,
+        "git_blob": "5798592d4ee85875bc2f674c149b502b4a162b91",
+        "mode": 420,
+        "sha256": "a445bdae77e8d64dc6340e6512d580a490fc46eb95dc36e3fceb90115ad898ae"
+      }
+    },
+    {
+      "label": "complete preparation change 24",
+      "new": "        \"source_files\": 61, \"source_file_bytes\": 1386853, \"ast_modules\": 5,\n        \"author_pins\": 50, \"core_paths\": 11, \"linux_files\": 31, \"linux_definitions\": 29,\n        \"hia_functions\": 2, \"hia_blocks\": 38, \"hia_instructions\": 250, \"test_methods\": 20,\n        \"literal_facts\": 128, \"literal_offsets\": 8, \"semantic_mutants\": 34,\n        \"checked_shift_mutants\": 2, \"parser_refusals\": 32, \"lineage_files\": 6,\n        \"lineage_edits\": 18, \"whole_preserved_core_helpers\": 22},\n        \"fixed complete source census without execution qualification\")\n",
+      "old": "        \"source_files\": 53, \"source_file_bytes\": 2306294, \"ast_modules\": 5,\n        \"author_pins\": 42, \"core_paths\": 11, \"linux_files\": 23, \"linux_definitions\": 12,\n        \"hia_functions\": 2, \"hia_blocks\": 47, \"hia_instructions\": 279, \"test_methods\": 20,\n        \"literal_facts\": 128, \"literal_offsets\": 8, \"semantic_mutants\": 50,\n        \"checked_shift_mutants\": 2, \"parser_refusals\": 32, \"lineage_files\": 4,\n        \"lineage_edits\": 20, \"whole_preserved_core_helpers\": 23},\n        \"fixed source census; no execution qualification\")\n",
+      "position": 17902,
+      "state_after": {
+        "bytes": 52244,
+        "git_blob": "a492227f054cbf200d1f5a323e0b59d7055b3d8b",
+        "mode": 420,
+        "sha256": "6c9a84adb25a22c917d53bff7d6288b00a720d73631edff8ced0466d498ffc44"
+      },
+      "state_before": {
+        "bytes": 52231,
+        "git_blob": "be0bc24f732b3cef9e6ff7ff47dc09786222b8a3",
+        "mode": 420,
+        "sha256": "90fb43f94effb274feb6aa8c8c56e86a6bf82c3e9c10ac226e25cbc20592d7d2"
+      }
+    },
+    {
+      "label": "complete preparation change 25",
+      "new": "    start = \"tests/test_linux_bitmap_pos_to_ord_v1.py\"\n",
+      "old": "    start = \"tests/test_linux_bitmap_replace_v1.py\"\n",
+      "position": 20399,
+      "state_after": {
+        "bytes": 52247,
+        "git_blob": "6aad16b32d4ab2c47e0c49c80fcf6afad5c86517",
+        "mode": 420,
+        "sha256": "941e28914d5ec983c070063fa39be944ea2c5388819c2b271740acc882ff576b"
+      },
+      "state_before": {
+        "bytes": 52244,
+        "git_blob": "a492227f054cbf200d1f5a323e0b59d7055b3d8b",
+        "mode": 420,
+        "sha256": "6c9a84adb25a22c917d53bff7d6288b00a720d73631edff8ced0466d498ffc44"
+      }
+    },
+    {
+      "label": "complete preparation change 26",
+      "new": "    author_path = \"tools/author_linux_bitmap_pos_to_ord_v1.py\"\n",
+      "old": "    author_path = \"tools/author_linux_bitmap_replace_v1.py\"\n",
+      "position": 21257,
+      "state_after": {
+        "bytes": 52250,
+        "git_blob": "a569573a349bdc0ba99bceabf09d2702874051e9",
+        "mode": 420,
+        "sha256": "df52feabc067e7f6df92214c3cc1d83ef039e719f9b5f1485ca9a9f2540e7b0a"
+      },
+      "state_before": {
+        "bytes": 52247,
+        "git_blob": "6aad16b32d4ab2c47e0c49c80fcf6afad5c86517",
+        "mode": 420,
+        "sha256": "941e28914d5ec983c070063fa39be944ea2c5388819c2b271740acc882ff576b"
+      }
+    },
+    {
+      "label": "complete preparation change 27",
+      "new": "    require(pins == selection[\"author_pins\"] and len(pins) == len({row[\"path\"] for row in pins}) == 50,\n            \"all50 complete original author data pins\")\n",
+      "old": "    require(pins == selection[\"author_pins\"] and len(pins) == len({row[\"path\"] for row in pins}) == 42,\n            \"all42 complete original author data pins\")\n",
+      "position": 21400,
+      "state_after": {
+        "bytes": 52250,
+        "git_blob": "e8565bb5d2ce4bba22c4a814f4345c207a2ddfec",
+        "mode": 420,
+        "sha256": "a7ac7ed0ee48c3c7f61dd053e9647289e73bd2f5cfd5fa81f9e93c4f16890e28"
+      },
+      "state_before": {
+        "bytes": 52250,
+        "git_blob": "a569573a349bdc0ba99bceabf09d2702874051e9",
+        "mode": 420,
+        "sha256": "df52feabc067e7f6df92214c3cc1d83ef039e719f9b5f1485ca9a9f2540e7b0a"
+      }
+    },
+    {
+      "label": "complete preparation change 28",
+      "new": "            \"eleven exact core paths plus50 original data pins equal all61\")\n",
+      "old": "            \"eleven original core paths plus42 data pins equal all53\")\n",
+      "position": 22074,
+      "state_after": {
+        "bytes": 52256,
+        "git_blob": "69f241b560bd7813f6a0f3322ec328b931eefa36",
+        "mode": 420,
+        "sha256": "46a2474f3c7743003622854e1fbf8989f0c20f82ddbc6378fe1b3d23d0a6bd3a"
+      },
+      "state_before": {
+        "bytes": 52250,
+        "git_blob": "e8565bb5d2ce4bba22c4a814f4345c207a2ddfec",
+        "mode": 420,
+        "sha256": "a7ac7ed0ee48c3c7f61dd053e9647289e73bd2f5cfd5fa81f9e93c4f16890e28"
+      }
+    },
+    {
+      "label": "complete preparation change 29",
+      "new": "            \"complete original author ABI and Linux-lock literals\")\n",
+      "old": "            \"whole original author ABI and Linux-lock literals\")\n",
+      "position": 22462,
+      "state_after": {
+        "bytes": 52259,
+        "git_blob": "affdd02cbf20c7781c64b73dc07d4738212a11d7",
+        "mode": 420,
+        "sha256": "6cb43876817fdc2b80bfce7ba1e2f16fcbbc414f574cc9e8585acc8699d33d98"
+      },
+      "state_before": {
+        "bytes": 52256,
+        "git_blob": "69f241b560bd7813f6a0f3322ec328b931eefa36",
+        "mode": 420,
+        "sha256": "46a2474f3c7743003622854e1fbf8989f0c20f82ddbc6378fe1b3d23d0a6bd3a"
+      }
+    },
+    {
+      "label": "complete preparation change 30",
+      "new": "            lock[\"schema\"] == \"heptakernel.native-linux-bitmap-pos-to-ord-v1-linux-source-lock.v1\" and\n",
+      "old": "            lock[\"schema\"] == \"heptakernel.native-linux-bitmap-replace-v1-linux-source-lock.v1\" and\n",
+      "position": 22759,
+      "state_after": {
+        "bytes": 52262,
+        "git_blob": "4ff963616d0d6d566ab4b5d5948499779e305185",
+        "mode": 420,
+        "sha256": "d70e4bf4d352bff72eb8058eeab7151a126112fbb0e386b997c6d4e7526cb87f"
+      },
+      "state_before": {
+        "bytes": 52259,
+        "git_blob": "affdd02cbf20c7781c64b73dc07d4738212a11d7",
+        "mode": 420,
+        "sha256": "6cb43876817fdc2b80bfce7ba1e2f16fcbbc414f574cc9e8585acc8699d33d98"
+      }
+    },
+    {
+      "label": "complete preparation change 31",
+      "new": "            lock[\"selected_functions\"] == [\"bitmap_pos_to_ord\"],\n            \"actual flat eight-key source lock, exact repository and selected static helper\")\n    prefix = \"tests/linux_reference/bitmap_pos_to_ord_locked/\"\n",
+      "old": "            lock[\"selected_functions\"] == [\"lib/bitmap.c:__bitmap_replace\", \"include/linux/bitmap.h:bitmap_replace\"],\n            \"actual flat eight-key replace Linux lock and exact repository spelling\")\n    prefix = \"tests/linux_reference/bitmap_replace_locked/\"\n",
+      "position": 22950,
+      "state_after": {
+        "bytes": 52220,
+        "git_blob": "a95bee297bfa117b1e0a16c9408d253ca5e64396",
+        "mode": 420,
+        "sha256": "d411826d24954a1566c02854d11cef6cb1223caf622dde374e5c0f5212912a4c"
+      },
+      "state_before": {
+        "bytes": 52262,
+        "git_blob": "4ff963616d0d6d566ab4b5d5948499779e305185",
+        "mode": 420,
+        "sha256": "d70e4bf4d352bff72eb8058eeab7151a126112fbb0e386b997c6d4e7526cb87f"
+      }
+    },
+    {
+      "label": "complete preparation change 32",
+      "new": "    require(len(linux) == len(lock[\"files\"]) == 31 and\n",
+      "old": "    require(len(linux) == len(lock[\"files\"]) == 23 and\n",
+      "position": 23251,
+      "state_after": {
+        "bytes": 52220,
+        "git_blob": "7a899f769cd9d61e8e6f97c0bef6bac458542a8f",
+        "mode": 420,
+        "sha256": "6faf678aaf6cc5d981ad75e973c1ec705298a0918135960796927d0a807f5ad4"
+      },
+      "state_before": {
+        "bytes": 52220,
+        "git_blob": "a95bee297bfa117b1e0a16c9408d253ca5e64396",
+        "mode": 420,
+        "sha256": "d411826d24954a1566c02854d11cef6cb1223caf622dde374e5c0f5212912a4c"
+      }
+    },
+    {
+      "label": "complete preparation change 33",
+      "new": "            \"all31 complete pinned Linux data files\")\n",
+      "old": "            \"all23 fixed original Linux files\")\n",
+      "position": 23397,
+      "state_after": {
+        "bytes": 52226,
+        "git_blob": "e89f419273b61b5f2482de4ece6c69576a21eea2",
+        "mode": 420,
+        "sha256": "9280e1fe28c05311efa0274449cca684c3ee78e8ef0760b45fa192e1e7a4ce10"
+      },
+      "state_before": {
+        "bytes": 52220,
+        "git_blob": "7a899f769cd9d61e8e6f97c0bef6bac458542a8f",
+        "mode": 420,
+        "sha256": "6faf678aaf6cc5d981ad75e973c1ec705298a0918135960796927d0a807f5ad4"
+      }
+    },
+    {
+      "label": "complete preparation change 34",
+      "new": "    require(type(lock[\"definitions\"]) is list and len(lock[\"definitions\"]) == 29,\n            \"all29 complete named Linux regions\")\n",
+      "old": "    require(type(lock[\"definitions\"]) is list and len(lock[\"definitions\"]) == 12,\n            \"all12 full original Linux definition regions\")\n",
+      "position": 23800,
+      "state_after": {
+        "bytes": 52216,
+        "git_blob": "f0bd8ef230d728fc95709691e10e6d4458e88700",
+        "mode": 420,
+        "sha256": "6974d89d43436ded2394e86a91177a53634c7d4b2ffca04fe5c6c53a7314d0a7"
+      },
+      "state_before": {
+        "bytes": 52226,
+        "git_blob": "e89f419273b61b5f2482de4ece6c69576a21eea2",
+        "mode": 420,
+        "sha256": "9280e1fe28c05311efa0274449cca684c3ee78e8ef0760b45fa192e1e7a4ce10"
+      }
+    },
+    {
+      "label": "complete preparation change 35",
+      "new": "        require(set(definition) == {\"name\", \"upstream_path\", \"first_line\", \"text\", \"bytes\", \"sha256\", \"git_blob\", \"mode\"} and\n                type(definition[\"name\"]) is str and definition[\"name\"], \"actual eight-field named definition schema\")\n",
+      "old": "        require(set(definition) == {\"upstream_path\", \"first_line\", \"text\", \"bytes\", \"sha256\", \"git_blob\", \"mode\"},\n                \"exact original definition schema\")\n",
+      "position": 23975,
+      "state_after": {
+        "bytes": 52293,
+        "git_blob": "a7678707b1e72cd7bc5a53b3919a0e71586f1b5f",
+        "mode": 420,
+        "sha256": "d1f8ca08f35f84a4537b8837f864fccfa8b6b0c7653a1f2b693842be84a15819"
+      },
+      "state_before": {
+        "bytes": 52216,
+        "git_blob": "f0bd8ef230d728fc95709691e10e6d4458e88700",
+        "mode": 420,
+        "sha256": "6974d89d43436ded2394e86a91177a53634c7d4b2ffca04fe5c6c53a7314d0a7"
+      }
+    },
+    {
+      "label": "complete preparation change 36",
+      "new": "                \"full original definition bytes and physical first line\")\n    selected = [row[\"text\"] for row in lock[\"definitions\"] if row[\"name\"] == \"bitmap_pos_to_ord\"]\n    require(len(selected) == 1 and\n            identity(selected[0].encode(\"ascii\"), 0o644)[\"git_blob\"] == \"e6e1be1e5898586d311b8082625493be5bbd3e2a\" and\n            \"if (pos >= nbits || !test_bit(pos, buf))\" in selected[0] and\n            \"return -1;\" in selected[0] and \"return bitmap_weight(buf, pos);\" in selected[0],\n            \"complete pinned static signature and both short-circuit returns\")\n",
+      "old": "                \"full original definition bytes and physical line\")\n",
+      "position": 24688,
+      "state_after": {
+        "bytes": 52798,
+        "git_blob": "65b2db52c7bb362a36c3bf66c701d06cd34a67eb",
+        "mode": 420,
+        "sha256": "f9b02f4fd0d90b388281b1dd3d5b8f4067ed66757d26e8362b5c5b9dac9820c4"
+      },
+      "state_before": {
+        "bytes": 52293,
+        "git_blob": "a7678707b1e72cd7bc5a53b3919a0e71586f1b5f",
+        "mode": 420,
+        "sha256": "d1f8ca08f35f84a4537b8837f864fccfa8b6b0c7653a1f2b693842be84a15819"
+      }
+    },
+    {
+      "label": "complete preparation change 37",
+      "new": "    require(hia == static_assignment(author, \"PUBLIC_SOURCE\") and len(hia.encode(\"ascii\")) == 16505 and\n            len(hia.splitlines()) == 294 <= 1024 and len(hia) <= 65536 and\n",
+      "old": "    require(hia == static_assignment(author, \"PUBLIC_SOURCE\") and len(hia.encode(\"ascii\")) == 24574 and\n            len(hia.splitlines()) == 332 <= 1024 and len(hia) <= 65536 and\n",
+      "position": 25346,
+      "state_after": {
+        "bytes": 52798,
+        "git_blob": "e0f2c7ba02dde24437f4c0465c9e5ba45dd07f9b",
+        "mode": 420,
+        "sha256": "9f81b0076e95136723a21cf3c0ba90f91fc5da7f8decd5f93af569c29ccd7977"
+      },
+      "state_before": {
+        "bytes": 52798,
+        "git_blob": "65b2db52c7bb362a36c3bf66c701d06cd34a67eb",
+        "mode": 420,
+        "sha256": "f9b02f4fd0d90b388281b1dd3d5b8f4067ed66757d26e8362b5c5b9dac9820c4"
+      }
+    },
+    {
+      "label": "complete preparation change 38",
+      "new": "            \"whole authored HIA bytes and unchanged text limits\")\n    export_names = (\"native_linux_bitmap_pos_to_ord32_v1\", \"native_linux_bitmap_pos_to_ord64_v1\")\n",
+      "old": "            \"whole unchanged authored HIA bytes and original text limits\")\n    export_names = (\"native_linux_bitmap_replace32_v1\", \"native_linux_bitmap_replace64_v1\")\n",
+      "position": 25602,
+      "state_after": {
+        "bytes": 52795,
+        "git_blob": "fbeb97295747fbfa1ea99c016f23265f3f02be6d",
+        "mode": 420,
+        "sha256": "ad5aab7def5703c113f067d8994a1dffca7e17cc3b34dc45177f4cfb99d80d9f"
+      },
+      "state_before": {
+        "bytes": 52798,
+        "git_blob": "e0f2c7ba02dde24437f4c0465c9e5ba45dd07f9b",
+        "mode": 420,
+        "sha256": "9f81b0076e95136723a21cf3c0ba90f91fc5da7f8decd5f93af569c29ccd7977"
+      }
+    },
+    {
+      "label": "complete preparation change 39",
+      "new": "            \"two exact ordered readonly exports\")\n    shapes = pos_to_ord_static_shape(hia)\n",
+      "old": "            \"two exact ordered replace exports\")\n    shapes = replace_static_shape(hia)\n",
+      "position": 25875,
+      "state_after": {
+        "bytes": 52799,
+        "git_blob": "d07fa769e78890047a1ef1fa7174f25c21f43a81",
+        "mode": 420,
+        "sha256": "f3e483fc463d78c509c2955f7313e81f6fa5fbfb1855ff853691a3bbf7e5b327"
+      },
+      "state_before": {
+        "bytes": 52795,
+        "git_blob": "fbeb97295747fbfa1ea99c016f23265f3f02be6d",
+        "mode": 420,
+        "sha256": "ad5aab7def5703c113f067d8994a1dffca7e17cc3b34dc45177f4cfb99d80d9f"
+      }
+    },
+    {
+      "label": "complete preparation change 40",
+      "new": "            [(19, 125, 220, 114, 106, 24, 15, 16, 16)] * 2 and\n            all(row[\"store_sites\"] == [] for row in shapes),\n            \"complete independently measured readonly graphs and all48 typed edges\")\n    counts = {\"functions\": 2, \"blocks\": 38, \"instructions\": 250}\n",
+      "old": "            [(21, 113, 222, 134, 88, 31, 11, 12, 11), (26, 166, 331, 199, 132, 36, 15, 16, 11)],\n            \"complete independently measured typed graph and all67 edges\")\n    counts = {\"functions\": 2, \"blocks\": 47, \"instructions\": 279}\n",
+      "position": 26286,
+      "state_after": {
+        "bytes": 52836,
+        "git_blob": "ba485f2aad0d040248f661c8725c7e12e0910bf5",
+        "mode": 420,
+        "sha256": "b9052717fd4be4f9a65332a007b3b06d664129798f211fed7acc40909f8f84e5"
+      },
+      "state_before": {
+        "bytes": 52799,
+        "git_blob": "d07fa769e78890047a1ef1fa7174f25c21f43a81",
+        "mode": 420,
+        "sha256": "f3e483fc463d78c509c2955f7313e81f6fa5fbfb1855ff853691a3bbf7e5b327"
+      }
+    },
+    {
+      "label": "complete preparation change 41",
+      "new": "            abi[\"schema\"] == \"heptakernel.native-linux-bitmap-pos-to-ord-v1-abi.v1\" and\n",
+      "old": "            abi[\"schema\"] == \"heptakernel.native-linux-bitmap-replace-v1-abi.v1\" and\n",
+      "position": 26763,
+      "state_after": {
+        "bytes": 52839,
+        "git_blob": "449a336445a598c99581119e202069699e15abf6",
+        "mode": 420,
+        "sha256": "086c1a932ce5002eba742b24b2d3556e8fe5f728c4bb846390bc64cea3504f9c"
+      },
+      "state_before": {
+        "bytes": 52836,
+        "git_blob": "ba485f2aad0d040248f661c8725c7e12e0910bf5",
+        "mode": 420,
+        "sha256": "b9052717fd4be4f9a65332a007b3b06d664129798f211fed7acc40909f8f84e5"
+      }
+    },
+    {
+      "label": "complete preparation change 42",
+      "new": "                \"lock\": names[\"LINUX_LOCK\"], \"function\": \"lib/bitmap.c:bitmap_pos_to_ord\",\n                \"upstream_linkage\": \"static internal helper\"} and\n",
+      "old": "                \"lock\": names[\"LINUX_LOCK\"], \"generic\": \"lib/bitmap.c:__bitmap_replace\",\n                \"inline\": \"include/linux/bitmap.h:bitmap_replace\"} and\n",
+      "position": 27107,
+      "state_after": {
+        "bytes": 52836,
+        "git_blob": "68036b1c6b0c5862ee4a756943108a19b0ebe8b6",
+        "mode": 420,
+        "sha256": "10f13b610edef672cb640e57da5341af6c4e7d90946223c1e85c6063abfa32b3"
+      },
+      "state_before": {
+        "bytes": 52839,
+        "git_blob": "449a336445a598c99581119e202069699e15abf6",
+        "mode": 420,
+        "sha256": "086c1a932ce5002eba742b24b2d3556e8fe5f728c4bb846390bc64cea3504f9c"
+      }
+    },
+    {
+      "label": "complete preparation change 43",
+      "new": "            \"exact original ABI and bounded four-physical-word signature\")\n",
+      "old": "            \"all original ABI bytes and exact captured five-word signature\")\n",
+      "position": 27460,
+      "state_after": {
+        "bytes": 52834,
+        "git_blob": "3e61f7861859a53c5865f1919384f4da80641399",
+        "mode": 420,
+        "sha256": "d179fc27978ea4e5df7b212f00a807b345134e166b622fa3edfa09b66ef27c46"
+      },
+      "state_before": {
+        "bytes": 52836,
+        "git_blob": "68036b1c6b0c5862ee4a756943108a19b0ebe8b6",
+        "mode": 420,
+        "sha256": "10f13b610edef672cb640e57da5341af6c4e7d90946223c1e85c6063abfa32b3"
+      }
+    },
+    {
+      "label": "complete preparation change 44",
+      "new": "        require(row[\"name\"] == entry and row[\"operation\"] == \"bitmap_pos_to_ord\" and\n",
+      "old": "        require(row[\"name\"] == entry and row[\"operation\"] == \"bitmap_replace\" and\n",
+      "position": 27609,
+      "state_after": {
+        "bytes": 52837,
+        "git_blob": "8665c107343f69a50d4405f7d6d70509153e4be5",
+        "mode": 420,
+        "sha256": "f17f6076b0c3b09fbc27cc8fae58210b9eb48eae9644f7827974ba6b6ace7278"
+      },
+      "state_before": {
+        "bytes": 52834,
+        "git_blob": "3e61f7861859a53c5865f1919384f4da80641399",
+        "mode": 420,
+        "sha256": "d179fc27978ea4e5df7b212f00a807b345134e166b622fa3edfa09b66ef27c46"
+      }
+    },
+    {
+      "label": "complete preparation change 45",
+      "new": "                row[\"parameters\"] == [\"data:readbuf\", \"raw_pos:u64\", \"raw_nbits:u64\"] and\n                row[\"parameter_codes\"] == [6, 1, 1] and row[\"scalar_register_words\"] == 4 and\n",
+      "old": "                row[\"parameters\"] == [\"arena:mutbuf\", \"packed_dst_old:u64\", \"packed_new_mask:u64\", \"raw_nbits:u64\"] and\n                row[\"parameter_codes\"] == [7, 1, 1, 1] and row[\"scalar_register_words\"] == 5 and\n",
+      "position": 27784,
+      "state_after": {
+        "bytes": 52804,
+        "git_blob": "d9a45f9ee0c9c7f7469a4e99d326e9b25afa9f9b",
+        "mode": 420,
+        "sha256": "7e3fdeafaec1c6299c03e77c8cf1d2d1b81dffd912e0a8e6036718ec6b31975e"
+      },
+      "state_before": {
+        "bytes": 52837,
+        "git_blob": "8665c107343f69a50d4405f7d6d70509153e4be5",
+        "mode": 420,
+        "sha256": "f17f6076b0c3b09fbc27cc8fae58210b9eb48eae9644f7827974ba6b6ace7278"
+      }
+    },
+    {
+      "label": "complete preparation change 46",
+      "new": "                row[\"effects\"] == [\"read\", \"trap\"] and row[\"effect_mask\"] == 10 and\n                row[\"output_argument_index\"] is None, \"each complete readonly ABI profile\")\n",
+      "old": "                row[\"effects\"] == [\"read\", \"write\", \"trap\"] and row[\"effect_mask\"] == 14 and\n                row[\"output_argument_index\"] == 0, \"each complete explicit one-arena ABI profile\")\n",
+      "position": 28073,
+      "state_after": {
+        "bytes": 52788,
+        "git_blob": "d22634cbbc83cfad1a9dd2d2d8892f991f8211d9",
+        "mode": 420,
+        "sha256": "562f92078ade8eeb13b8ee32cc04848895c0889048c2df7d22c6c21915fd5bed"
+      },
+      "state_before": {
+        "bytes": 52804,
+        "git_blob": "d9a45f9ee0c9c7f7469a4e99d326e9b25afa9f9b",
+        "mode": 420,
+        "sha256": "7e3fdeafaec1c6299c03e77c8cf1d2d1b81dffd912e0a8e6036718ec6b31975e"
+      }
+    },
+    {
+      "label": "complete preparation change 47",
+      "new": "        \"actual_max_physical_parameters\": 16}, \"original parser, execution and compiler caps\")\n    require(type(abi[\"exact_cost\"]) is list and len(abi[\"exact_cost\"]) == 2 and\n            [row[\"entry\"] for row in abi[\"exact_cost\"]] == list(export_names) and\n            [row[\"maximum\"] for row in abi[\"exact_cost\"]] == [\n                {\"instructions\": 46184, \"blocks\": 4111, \"loads\": 4100, \"stores\": 0},\n                {\"instructions\": 46224, \"blocks\": 4115, \"loads\": 4104, \"stores\": 0}] and\n            abi[\"output\"][\"rank_min\"] == 0 and abi[\"output\"][\"rank_max\"] == 32767 and\n            abi[\"output\"][\"not_set_signed_int\"] == -1 and\n            abi[\"output\"][\"not_set_return_u64\"] == \"18446744073709551615\" and\n            abi[\"output\"][\"domain_refusal_signed_errno\"] == -22 and\n            abi[\"output\"][\"domain_refusal_return_u64\"] == \"18446744073709551594\" and\n            abi[\"output\"][\"not_set_is_not_a_refusal\"] is True and\n            abi[\"output\"][\"mutable_roots\"] == 0 and abi[\"output\"][\"readonly_roots\"] == 1,\n            \"distinct Linux not-set and domain refusal, complete readonly roots and fixed maxima\")\n    for width, profile in zip((32, 64), abi[\"exact_cost\"]):\n        unit = width // 8\n        require(profile[\"rank_nonzero\"] == {\n            \"IR_base\": 64 + 10 * unit, \"IR_per_iteration\": 45, \"blocks_base\": 11 + unit,\n            \"blocks_per_iteration\": 4, \"loads_base\": unit, \"loads_per_iteration\": 4},\n            \"exact bounded strict-prefix loop costs\")\n        for pos in range(1, 32768):\n            count = (pos + 31) // 32\n            require(64 + 10 * unit + 45 * count <= profile[\"maximum\"][\"instructions\"] < 65536 and\n                    11 + unit + 4 * count <= profile[\"maximum\"][\"blocks\"] < 8192,\n                    \"independent integer cost bound for every positive admitted position\")\n",
+      "old": "        \"actual_max_physical_parameters\": 16}, \"original parser, execution and compiler caps unchanged\")\n    require(abi[\"input_domain\"] == {\"arena_bytes_max\": 16384, \"logical_prefix_bytes_max\": 4096,\n                \"nbits_low32_max\": 32768, \"roots\": 1, \"full_capture\": True} and\n            abi[\"exact_cost\"][\"maximum_32\"] == {\"instructions\": 55353, \"blocks\": 5135, \"loads\": 12288, \"stores\": 4096} and\n            abi[\"exact_cost\"][\"maximum_64\"] == {\"instructions\": 54841, \"blocks\": 5135, \"loads\": 12288, \"stores\": 4096} and\n            55353 < 65536 and 5135 < 8192 and abi[\"output\"][\"in_place\"] is True and\n            abi[\"output\"][\"roots\"] == 1 and abi[\"output\"][\"success_status\"] == 0 and\n            abi[\"output\"][\"failure_errno\"] == {\"invalid\": -22} and\n            abi[\"output\"][\"failure_return_u64\"] == {\"invalid\": \"18446744073709551594\"} and\n            abi[\"failure_preserves_entire_output_root\"] is True,\n            \"four complete4096 prefixes inside one16384 arena; static maxima are not actual counters\")\n",
+      "position": 28614,
+      "state_after": {
+        "bytes": 53594,
+        "git_blob": "72883e3875e8b659cae384d7940c3f7b1a4b1deb",
+        "mode": 420,
+        "sha256": "bbdaa5c9651ea7a8f610e67d2d716504b4649d743497a2960b1e5cf78bfd559b"
+      },
+      "state_before": {
+        "bytes": 52788,
+        "git_blob": "d22634cbbc83cfad1a9dd2d2d8892f991f8211d9",
+        "mode": 420,
+        "sha256": "562f92078ade8eeb13b8ee32cc04848895c0889048c2df7d22c6c21915fd5bed"
+      }
+    },
+    {
+      "label": "complete preparation change 48",
+      "new": "        \"hia\": (\"a6865a7734443644124991d39e1cc297070de9eb\", 1),\n        \"typed\": (\"998cacf64d6a908de2e87c04b81bcb6ddb0801c5\", 7),\n        \"reference\": (\"e10359f720a8d044118bdcaca36612778d20838f\", 1),\n        \"cases\": (\"d2eae33891c9255ee4179637a0d91c66464d0f64\", 1),\n        \"author\": (\"b5e57b8aeb024b1a4195cb6d982bc09143fa449f\", 7),\n        \"controls\": (\"03d67d63931f5a05797d4d4c9420723a5ff4fcb1\", 1)}\n    require(type(selection[\"lineages\"]) is list and len(selection[\"lineages\"]) == 6 and\n",
+      "old": "        \"hia\": (\"b69a61da93cf3d7e438ecd3a87c8aca5ef0236b1\", 1),\n        \"typed\": (\"998cacf64d6a908de2e87c04b81bcb6ddb0801c5\", 11),\n        \"author\": (\"b5e57b8aeb024b1a4195cb6d982bc09143fa449f\", 4),\n        \"controls\": (\"03d67d63931f5a05797d4d4c9420723a5ff4fcb1\", 4)}\n    proof_schemas = {\n        \"hia\": \"heptakernel.bitmap-replace.complete-hia-inverse.v1\",\n        \"typed\": \"heptakernel.bitmap-replace.typed-whole-inverse.v1\",\n        \"author\": \"heptakernel.bitmap-replace.author-whole-inverse.v1\",\n        \"controls\": \"heptakernel.bitmap-replace.controls-whole-inverse.v1\"}\n    require(type(selection[\"lineages\"]) is list and len(selection[\"lineages\"]) == 4 and\n",
+      "position": 33101,
+      "state_after": {
+        "bytes": 53420,
+        "git_blob": "90dab8201c88ca289de52386fb974f648b052ccc",
+        "mode": 420,
+        "sha256": "4bc7048bc7315d72fe175a029db630401c9989d1f2502061525d7fde9fd1eb75"
+      },
+      "state_before": {
+        "bytes": 53594,
+        "git_blob": "72883e3875e8b659cae384d7940c3f7b1a4b1deb",
+        "mode": 420,
+        "sha256": "bbdaa5c9651ea7a8f610e67d2d716504b4649d743497a2960b1e5cf78bfd559b"
+      }
+    },
+    {
+      "label": "complete preparation change 49",
+      "new": "            \"six complete original parent/candidate pairs\")\n",
+      "old": "            \"four complete parent/candidate pairs\")\n",
+      "position": 33673,
+      "state_after": {
+        "bytes": 53428,
+        "git_blob": "64b50ff3377bc0672e3ad72ae71de4c2efd46ea0",
+        "mode": 420,
+        "sha256": "7d5163f9fc849d827851edf58da1e6331fe3b4f4b413be9f0492d0be2644ad57"
+      },
+      "state_before": {
+        "bytes": 53420,
+        "git_blob": "90dab8201c88ca289de52386fb974f648b052ccc",
+        "mode": 420,
+        "sha256": "4bc7048bc7315d72fe175a029db630401c9989d1f2502061525d7fde9fd1eb75"
+      }
+    },
+    {
+      "label": "complete preparation change 50",
+      "new": "                \"fixed whole parent, candidate and inverse bytes\")\n",
+      "old": "                \"complete fixed parent, candidate and inverse bytes\")\n",
+      "position": 34182,
+      "state_after": {
+        "bytes": 53425,
+        "git_blob": "d56b3796e3db096a96e73827aa66af3ab4d16d74",
+        "mode": 420,
+        "sha256": "7b3a6601ea5e99ed6908760f88f8eda4f79264d1bc1487317d5e34f55cee1c3d"
+      },
+      "state_before": {
+        "bytes": 53428,
+        "git_blob": "64b50ff3377bc0672e3ad72ae71de4c2efd46ea0",
+        "mode": 420,
+        "sha256": "7d5163f9fc849d827851edf58da1e6331fe3b4f4b413be9f0492d0be2644ad57"
+      }
+    },
+    {
+      "label": "complete preparation change 51",
+      "new": "        require(sorted(proof) == lineage[\"proof_keys\"] and\n                proof[\"schema\"] == \"heptakernel.bitmap-pos-to-ord.complete-positioned-source-inverse.v1\" and\n",
+      "old": "        require(sorted(proof) == lineage[\"proof_keys\"] and proof[\"schema\"] == proof_schemas[role] and\n",
+      "position": 34308,
+      "state_after": {
+        "bytes": 53491,
+        "git_blob": "68588781c7466494432df8b6fcd931c495785f57",
+        "mode": 420,
+        "sha256": "bf12fb4da0176a85305c11090feefb3b90ec45057f3876f3f73ef978e415d4c4"
+      },
+      "state_before": {
+        "bytes": 53425,
+        "git_blob": "d56b3796e3db096a96e73827aa66af3ab4d16d74",
+        "mode": 420,
+        "sha256": "7b3a6601ea5e99ed6908760f88f8eda4f79264d1bc1487317d5e34f55cee1c3d"
+      }
+    },
+    {
+      "label": "complete preparation change 52",
+      "new": "                proof[\"candidate_identity\"] == identity_fields(candidate) and proof[\"state\"] == \"UNEXECUTED\" and\n                proof[\"forward_whole_equal\"] is True and proof[\"reverse_whole_equal\"] is True and\n",
+      "old": "                proof[\"candidate_identity\"] == identity_fields(candidate) and\n",
+      "position": 34660,
+      "state_after": {
+        "bytes": 53624,
+        "git_blob": "3cef199308206ba2a2e09788aa186482321ae5a4",
+        "mode": 420,
+        "sha256": "1169afed0499274a1360754941027710229316d251864b6a4033b953bedafa77"
+      },
+      "state_before": {
+        "bytes": 53491,
+        "git_blob": "68588781c7466494432df8b6fcd931c495785f57",
+        "mode": 420,
+        "sha256": "bf12fb4da0176a85305c11090feefb3b90ec45057f3876f3f73ef978e415d4c4"
+      }
+    },
+    {
+      "label": "complete preparation change 53",
+      "new": "                \"exact original proof schema and metadata, without invented path or count fields\")\n        require(lineage[\"edit_keys\"] == [\"label\", \"new\", \"old\", \"position\"],\n                \"all original four-field positioned edits\")\n",
+      "old": "                \"exact actual proof schema and all original metadata, without invented fields\")\n        if role == \"hia\":\n            require(proof[\"status\"] == \"UNEXECUTED_SOURCE_CANDIDATE\" and\n                    proof[\"parent_path\"] == \"src/linux_bitmap_cut_v1.hepta\" and\n                    proof[\"candidate_path\"] == source_path, \"original complete HIA lineage metadata\")\n        edit_keys = ([\"count\", \"label\", \"new\", \"old\", \"position\"] if role in (\"hia\", \"typed\") else\n                     [\"label\", \"new\", \"old\", \"position\"])\n        require(lineage[\"edit_keys\"] == edit_keys, \"exact five-field HIA/typed and four-field author/control edits\")\n",
+      "position": 34961,
+      "state_after": {
+        "bytes": 53209,
+        "git_blob": "0914ae89da02f6cf4af6567f66235a5226b083de",
+        "mode": 420,
+        "sha256": "d5c4741a24598c28e4b3a55ea533c01f484dddb1a8eb200214b352d31a6255b7"
+      },
+      "state_before": {
+        "bytes": 53624,
+        "git_blob": "3cef199308206ba2a2e09788aa186482321ae5a4",
+        "mode": 420,
+        "sha256": "1169afed0499274a1360754941027710229316d251864b6a4033b953bedafa77"
+      }
+    },
+    {
+      "label": "complete preparation change 54",
+      "new": "            require(type(edit) is dict and sorted(edit) == lineage[\"edit_keys\"] and\n                    type(edit[\"label\"]) is str and edit[\"label\"], \"complete original edit metadata\")\n",
+      "old": "            require(type(edit) is dict and sorted(edit) == edit_keys and\n                    type(edit[\"label\"]) is str and edit[\"label\"] and\n                    (\"count\" not in edit or type(edit[\"count\"]) is int and edit[\"count\"] == 1),\n                    \"preserve exact count field and reject boolean/float aliases\")\n",
+      "position": 35233,
+      "state_after": {
+        "bytes": 53073,
+        "git_blob": "d0c19af288650685c1b3cd9cc5893e8d2b11344d",
+        "mode": 420,
+        "sha256": "c5d9dd175960ad11b4eff1850bf50dc465422b339532a7068910343ffd413863"
+      },
+      "state_before": {
+        "bytes": 53209,
+        "git_blob": "0914ae89da02f6cf4af6567f66235a5226b083de",
+        "mode": 420,
+        "sha256": "d5c4741a24598c28e4b3a55ea533c01f484dddb1a8eb200214b352d31a6255b7"
+      }
+    },
+    {
+      "label": "complete preparation change 55",
+      "new": "        \"controls\": [\"identity\", \"snapshot\", \"replace_once\", \"scoped_replace\",\n",
+      "old": "        \"controls\": [\"identity\", \"snapshot\", \"replace_once\", \"scoped_replace\", \"require_case\",\n",
+      "position": 36830,
+      "state_after": {
+        "bytes": 53057,
+        "git_blob": "1ae0b101fdf1a3310e6607bfed1834a5e372ee69",
+        "mode": 420,
+        "sha256": "5e8675c444f6c684debe3d1451b56b2faa2d5b705f8cdaefb9ee5e3d20af455e"
+      },
+      "state_before": {
+        "bytes": 53073,
+        "git_blob": "d0c19af288650685c1b3cd9cc5893e8d2b11344d",
+        "mode": 420,
+        "sha256": "c5d9dd175960ad11b4eff1850bf50dc465422b339532a7068910343ffd413863"
+      }
+    },
+    {
+      "label": "complete preparation change 56",
+      "new": "        sum(map(len, derivation_edits.values())) == 18 and sum(map(len, helper_comparison.values())) == 22,\n        \"18 complete source edits and22 whole preserved core helpers\")\n    vm_raw = source_data[\"tests/linux_bitmap_pos_to_ord_v1_text.py\"].decode(\"ascii\")\n    old_vm = source_data[parent_rows[\"typed\"][\"path\"]].decode(\"ascii\")\n    anchor = \"    limit = INSTRUCTION_FUEL[entry]\"\n    require(old_vm.count(anchor) == vm_raw.count(anchor) == 1 and\n            old_vm.split(anchor, 1)[1] == vm_raw.split(anchor, 1)[1],\n            \"complete original execution body suffix unchanged after the explicit readonly argument gate\")\n",
+      "old": "        sum(map(len, derivation_edits.values())) == 20 and\n        sum(map(len, helper_comparison.values())) == 23,\n        \"20 full edits and23 whole core helpers; no inherited execution qualification\")\n    vm_raw = source_data[\"tests/linux_bitmap_replace_v1_text.py\"].decode(\"ascii\")\n",
+      "position": 36972,
+      "state_after": {
+        "bytes": 53400,
+        "git_blob": "03873c9f62cfa907148855bf0b4a8c55c800b0cb",
+        "mode": 420,
+        "sha256": "ca3859628fd9ce120beab48c4054964d0bb75f106efef303eebddca71eb0def5"
+      },
+      "state_before": {
+        "bytes": 53057,
+        "git_blob": "1ae0b101fdf1a3310e6607bfed1834a5e372ee69",
+        "mode": 420,
+        "sha256": "5e8675c444f6c684debe3d1451b56b2faa2d5b705f8cdaefb9ee5e3d20af455e"
+      }
+    },
+    {
+      "label": "complete preparation change 57",
+      "new": "        \"explicit_changes\": [\"component bindings/signature\", \"readonly byte-load admission\",\n                             \"complete runner argument gate\"], \"engine_suffix_claimed_unchanged\": True} and\n",
+      "old": "        \"explicit_changes\": [\"component bindings/signature\", \"existing same-width u8 bit operators\",\n                             \"chronological complete memory_events evidence\"],\n        \"engine_suffix_claimed_unchanged\": False} and\n",
+      "position": 37838,
+      "state_after": {
+        "bytes": 53367,
+        "git_blob": "31fa89e1e1a5e61cbc5862a5bf7c57b55ea2e02c",
+        "mode": 420,
+        "sha256": "96e21ac8b9697a71aebe74ab43922ca7df5ff9824f634057c751824f2d7de3d4"
+      },
+      "state_before": {
+        "bytes": 53400,
+        "git_blob": "03873c9f62cfa907148855bf0b4a8c55c800b0cb",
+        "mode": 420,
+        "sha256": "ca3859628fd9ce120beab48c4054964d0bb75f106efef303eebddca71eb0def5"
+      }
+    },
+    {
+      "label": "complete preparation change 58",
+      "new": "        'require(1 <= len(blocks) <= 40 and \"start\" in blocks, \"bounded bitmap-pos-to-ord blocks\")' in vm_raw,\n        \"full explicit VM inverse and unchanged budgets\")\n    literal_path = \"tests/fixtures/linux_bitmap_pos_to_ord_v1/literal-goldens.py.txt\"\n",
+      "old": "        'require(1 <= len(blocks) <= 40 and \"start\" in blocks, \"bounded bitmap-replace blocks\")' in vm_raw,\n        \"explicit full VM inverse includes new same-width operators/events; original limits remain\")\n    literal_path = \"tests/fixtures/linux_bitmap_replace_v1/literal-goldens.py.txt\"\n",
+      "position": 38186,
+      "state_after": {
+        "bytes": 53330,
+        "git_blob": "cf8fc0ac12b5df2b295a9cd78e52cdecfbb1b7fc",
+        "mode": 420,
+        "sha256": "92ea2bdc6bbe02720c6221aca3f2c0fe429c631dc710b10169a36b94dff18c9c"
+      },
+      "state_before": {
+        "bytes": 53367,
+        "git_blob": "31fa89e1e1a5e61cbc5862a5bf7c57b55ea2e02c",
+        "mode": 420,
+        "sha256": "96e21ac8b9697a71aebe74ab43922ca7df5ff9824f634057c751824f2d7de3d4"
+      }
+    },
+    {
+      "label": "complete preparation change 59",
+      "new": "            \"one original128-row six-field literal tuple\")\n",
+      "old": "            \"one original128-row nine-field GOLDENS literal\")\n",
+      "position": 38613,
+      "state_after": {
+        "bytes": 53327,
+        "git_blob": "6784838f743a7886e0430182c9806e0265f92c08",
+        "mode": 420,
+        "sha256": "d35c5a9e64a2ce43642ecca36cba10c625dd44d6a496eeb7dbf53cc1b2db2897"
+      },
+      "state_before": {
+        "bytes": 53330,
+        "git_blob": "cf8fc0ac12b5df2b295a9cd78e52cdecfbb1b7fc",
+        "mode": 420,
+        "sha256": "92ea2bdc6bbe02720c6221aca3f2c0fe429c631dc710b10169a36b94dff18c9c"
+      }
+    },
+    {
+      "label": "complete preparation change 60",
+      "new": "    literal_refusals, literal_not_set, literal_rank, literal_results = 0, 0, 0, []\n",
+      "old": "    literal_refusals, literal_results, literal_keys = 0, [], set()\n",
+      "position": 38728,
+      "state_after": {
+        "bytes": 53343,
+        "git_blob": "734321a31f6e8ce1ac528ae4d6b12867170c365b",
+        "mode": 420,
+        "sha256": "ea7e21bda25746eb3596db50dd2c27039f6541e389ea4f30b72b52c247e4c9f4"
+      },
+      "state_before": {
+        "bytes": 53327,
+        "git_blob": "6784838f743a7886e0430182c9806e0265f92c08",
+        "mode": 420,
+        "sha256": "d35c5a9e64a2ce43642ecca36cba10c625dd44d6a496eeb7dbf53cc1b2db2897"
+      }
+    },
+    {
+      "label": "complete preparation change 61",
+      "new": "        require(type(row) is tuple and len(row) == 6 and\n                all(type(row[at]) is str for at in (0, 1, 5)) and\n                all(type(row[at]) is int and 0 <= row[at] < (1 << 64) for at in (2, 3, 4)) and\n                row[0] in export_names, \"all six fields preserve exact original raw-u64 carriers\")\n        entry, before_hex, raw_pos, raw_nbits, declared_result, after_hex = row\n",
+      "old": "        require(type(row) is tuple and len(row) == 9 and\n                all(type(row[at]) is str for at in (0, 1, 2, 8)) and\n                all(type(row[at]) is int and 0 <= row[at] < (1 << 64) for at in (3, 4, 5, 6)) and\n                row[0] in export_names and row[1] and\n                (row[7] is None or type(row[7]) is int and 0 <= row[7] <= 4096),\n                \"all nine literal fields retain exact raw-u64 and optional extent types\")\n        entry, label, before_hex, packed_do, packed_nm, nbits, declared_result, extent, after_hex = row\n        require((entry, label) not in literal_keys, \"unique original entry/label literal pair\")\n        literal_keys.add((entry, label))\n",
+      "position": 38858,
+      "state_after": {
+        "bytes": 53050,
+        "git_blob": "5797a6f095384d6e9b0dc1ca0d59706263bbac70",
+        "mode": 420,
+        "sha256": "b8c9c4013519526b35952dfbd1b3973d7b038a3e083af459a5f9be5c6926a255"
+      },
+      "state_before": {
+        "bytes": 53343,
+        "git_blob": "734321a31f6e8ce1ac528ae4d6b12867170c365b",
+        "mode": 420,
+        "sha256": "ea7e21bda25746eb3596db50dd2c27039f6541e389ea4f30b72b52c247e4c9f4"
+      }
+    },
+    {
+      "label": "complete preparation change 62",
+      "new": "                original == declared_after and len(original) <= 4097, \"whole canonical readonly literal capture\")\n        result, after, facts = pos_to_ord_mathematics(\n            original, raw_pos, raw_nbits, 32 if entry == export_names[0] else 64)\n        require(result == declared_result and after == declared_after,\n                \"independent complete integer prefix equation and exact short-circuit domain\")\n",
+      "old": "                len(original) == len(declared_after) <= 16385, \"whole canonical literal arena\")\n        width = 32 if entry == export_names[0] else 64\n        result, after, facts = replace_mathematics(original, packed_do, packed_nm, nbits, width)\n        require(result == declared_result and after == declared_after and\n                extent == (facts[\"required_bytes\"] if facts[\"admitted\"] else None),\n                \"independent full-word selection/feedback, complete padding and refusal metadata\")\n",
+      "position": 39429,
+      "state_after": {
+        "bytes": 52962,
+        "git_blob": "b1320da26bee126d9c2122bae1b7866ed72b3d23",
+        "mode": 420,
+        "sha256": "2a17003c6a457b6eefa87935bd43c8b366a9782b77f36291d2f20bb259fb348f"
+      },
+      "state_before": {
+        "bytes": 53050,
+        "git_blob": "5797a6f095384d6e9b0dc1ca0d59706263bbac70",
+        "mode": 420,
+        "sha256": "b8c9c4013519526b35952dfbd1b3973d7b038a3e083af459a5f9be5c6926a255"
+      }
+    },
+    {
+      "label": "complete preparation change 63",
+      "new": "        literal_refusals += result == (1 << 64) - 22\n        literal_not_set += result == (1 << 64) - 1\n        literal_rank += result <= 32767\n        literal_results.append({\"index\": index, \"entry\": entry, \"admitted\": facts[\"admitted\"],\n                                \"path\": facts[\"path\"], \"refusal_reason\": facts[\"reason\"],\n                                \"result_decimal\": str(result), \"whole_capture_sha256\": hashlib.sha256(after).hexdigest()})\n    require(set(fact_entries.values()) == {64} and\n            (literal_rank, literal_not_set, literal_refusals) == (69, 44, 15),\n            \"64 complete facts per width; distinguish69 ranks/44 Linux -1/15 domain EINVAL\")\n",
+      "old": "        literal_refusals += result != 0\n        literal_results.append({\"index\": index, \"entry\": entry, \"label\": label, \"admitted\": facts[\"admitted\"],\n                                \"refusal_reason\": facts[\"reason\"], \"result_decimal\": str(result),\n                                \"extent\": extent, \"whole_arena_sha256\": hashlib.sha256(after).hexdigest()})\n    require(set(fact_entries.values()) == {64} and literal_refusals == 20,\n            \"64 complete facts per width including20 ordinary admission refusals\")\n",
+      "position": 39879,
+      "state_after": {
+        "bytes": 53122,
+        "git_blob": "766c94a382d1eb7c3d9c5d836e7ffcdeb2724a20",
+        "mode": 420,
+        "sha256": "007f1186ee95e8540954320c03da41d0999e1be2d8f9d20903b23363c6e9bdd4"
+      },
+      "state_before": {
+        "bytes": 52962,
+        "git_blob": "b1320da26bee126d9c2122bae1b7866ed72b3d23",
+        "mode": 420,
+        "sha256": "2a17003c6a457b6eefa87935bd43c8b366a9782b77f36291d2f20bb259fb348f"
+      }
+    },
+    {
+      "label": "complete preparation change 64",
+      "new": "    semantic = json.loads(source_data[\"tests/fixtures/linux_bitmap_pos_to_ord_v1/semantic-mutants.json\"])\n    parser_mutants = json.loads(source_data[\"tests/fixtures/linux_bitmap_pos_to_ord_v1/parser-refusals.json\"])\n    static_mutations = json.loads(source_data[\"tests/fixtures/linux_bitmap_pos_to_ord_v1/mutation-static-proof.json\"])\n    static_values = {row[\"label\"]: row for row in static_mutations[\"semantic_witnesses\"]}\n    require(set(semantic) == {\"schema\", \"state\", \"source_identity\", \"normal_mutants\", \"checked_shift_mutants\", \"mutants\"} and\n            semantic[\"schema\"] == \"heptakernel.bitmap-pos-to-ord-semantic-mutants.v1\" and\n            semantic[\"state\"] == \"UNEXECUTED\" and semantic[\"normal_mutants\"] == 32 and semantic[\"checked_shift_mutants\"] == 2 and\n            set(parser_mutants) == {\"schema\", \"state\", \"source_identity\", \"mutants\"} and\n            parser_mutants[\"schema\"] == \"heptakernel.bitmap-pos-to-ord-parser-refusals.v1\" and\n            parser_mutants[\"state\"] == \"UNEXECUTED\" and\n            semantic[\"source_identity\"] == parser_mutants[\"source_identity\"] == expected[source_path] and\n            len(static_values) == 32, \"complete original semantic/parser fixture schemas\")\n",
+      "old": "    semantic = json.loads(source_data[\"tests/fixtures/linux_bitmap_replace_v1/semantic-mutants.json\"])\n    parser_mutants = json.loads(source_data[\"tests/fixtures/linux_bitmap_replace_v1/parser-refusals.json\"])\n    require(set(semantic) == {\"schema\", \"scope\", \"normal_return_mismatches\", \"checked_shift_nonreturns\", \"observations\"} and\n            semantic[\"schema\"] == \"heptakernel.bitmap-replace.v1.semantic-mutations.static\" and\n            semantic[\"normal_return_mismatches\"] == 48 and semantic[\"checked_shift_nonreturns\"] == 2 and\n            set(parser_mutants) == {\"schema\", \"scope\", \"rows\"} and\n            parser_mutants[\"schema\"] == \"heptakernel.bitmap-replace.v1.parser-refusals.static\",\n            \"actual distinct semantic/parser fixture schemas\")\n",
+      "position": 40806,
+      "state_after": {
+        "bytes": 53568,
+        "git_blob": "433535adc9659edd2ce732a9ac010c7a236ea454",
+        "mode": 420,
+        "sha256": "91623ecccfaae848f574cc133ec8b79f12417471be8b12645696908fbe453308"
+      },
+      "state_before": {
+        "bytes": 53122,
+        "git_blob": "766c94a382d1eb7c3d9c5d836e7ffcdeb2724a20",
+        "mode": 420,
+        "sha256": "007f1186ee95e8540954320c03da41d0999e1be2d8f9d20903b23363c6e9bdd4"
+      }
+    },
+    {
+      "label": "complete preparation change 65",
+      "new": "            (\"semantic\", semantic[\"mutants\"], selection[\"mutation_plan\"], 34),\n            (\"parser\", parser_mutants[\"mutants\"], selection[\"parser_plan\"], 32)):\n",
+      "old": "            (\"semantic\", semantic[\"observations\"], selection[\"mutation_plan\"], 50),\n            (\"parser\", parser_mutants[\"rows\"], selection[\"parser_plan\"], 32)):\n",
+      "position": 42060,
+      "state_after": {
+        "bytes": 53566,
+        "git_blob": "f1e57ead3fe03bc3994d159e7bebd77bfce1369d",
+        "mode": 420,
+        "sha256": "ebb259e5506c860ff7b9a7bb486fcb7b037ed6007c4f1a71c207781b509e5d15"
+      },
+      "state_before": {
+        "bytes": 53568,
+        "git_blob": "433535adc9659edd2ce732a9ac010c7a236ea454",
+        "mode": 420,
+        "sha256": "91623ecccfaae848f574cc133ec8b79f12417471be8b12645696908fbe453308"
+      }
+    },
+    {
+      "label": "complete preparation change 66",
+      "new": "                \"complete original mutation descriptor counts\")\n",
+      "old": "                \"complete original mutation descriptor count\")\n",
+      "position": 42308,
+      "state_after": {
+        "bytes": 53567,
+        "git_blob": "4148b2c1e8da0d77366a0c1c87d51121b6c8a9a4",
+        "mode": 420,
+        "sha256": "5cc05f036463325894040baeff2dafb9eae119aff229886b7978188fad4b9e09"
+      },
+      "state_before": {
+        "bytes": 53566,
+        "git_blob": "f1e57ead3fe03bc3994d159e7bebd77bfce1369d",
+        "mode": 420,
+        "sha256": "ebb259e5506c860ff7b9a7bb486fcb7b037ed6007c4f1a71c207781b509e5d15"
+      }
+    },
+    {
+      "label": "complete preparation change 67",
+      "new": "            keys = {\"entry\", \"label\", \"old\", \"new\"}\n",
+      "old": "            common = {\"entry\", \"label\", \"old\", \"new\"}\n",
+      "position": 42429,
+      "state_after": {
+        "bytes": 53565,
+        "git_blob": "ab1a5a59ab3c0f5710ff8f00c32f501a93619037",
+        "mode": 420,
+        "sha256": "5919a49939885fe9e8dd18d6d27bffcc873b621a2380f16bb8649982e1f5e05c"
+      },
+      "state_before": {
+        "bytes": 53567,
+        "git_blob": "4148b2c1e8da0d77366a0c1c87d51121b6c8a9a4",
+        "mode": 420,
+        "sha256": "5cc05f036463325894040baeff2dafb9eae119aff229886b7978188fad4b9e09"
+      }
+    },
+    {
+      "label": "complete preparation change 68",
+      "new": "                keys |= {\"expected_checked_shift_exception\", \"initial_hex\", \"raw_pos\", \"raw_nbits\"}\n",
+      "old": "                common |= {\"expected_exception\", \"initial_hex\", \"packed_dst_old\", \"packed_new_mask\", \"raw_nbits\"}\n                keys = common | ({\"expected_message\", \"expected_no_loads_or_stores\"} if descriptor[\"expected_exception\"]\n                                 else {\"original_status\", \"original_after_hex\", \"mutant_status\",\n                                       \"mutant_after_hex\", \"static_prediction\"})\n            else:\n                keys = common | {\"expected_message\"}\n",
+      "position": 42516,
+      "state_after": {
+        "bytes": 53181,
+        "git_blob": "e7af531b56a8df3377730e1dca684d88fdb37063",
+        "mode": 420,
+        "sha256": "72229925446b4f2143b6e3e4561bba89f23fcea83ca98985bf00d1c2c1ff1587"
+      },
+      "state_before": {
+        "bytes": 53565,
+        "git_blob": "ab1a5a59ab3c0f5710ff8f00c32f501a93619037",
+        "mode": 420,
+        "sha256": "5919a49939885fe9e8dd18d6d27bffcc873b621a2380f16bb8649982e1f5e05c"
+      }
+    },
+    {
+      "label": "complete preparation change 69",
+      "new": "                    \"exact complete original descriptors and entry-qualified labels\")\n",
+      "old": "                    \"exact original semantic/parser descriptors and entry-qualified labels\")\n",
+      "position": 42944,
+      "state_after": {
+        "bytes": 53174,
+        "git_blob": "c3651b97ff49fb825bf15adcfa615de6714d2150",
+        "mode": 420,
+        "sha256": "5f33700ccb58ff352620ddb9466a9290f0f56d890c3d291a288db2807c4b4937"
+      },
+      "state_before": {
+        "bytes": 53181,
+        "git_blob": "e7af531b56a8df3377730e1dca684d88fdb37063",
+        "mode": 420,
+        "sha256": "72229925446b4f2143b6e3e4561bba89f23fcea83ca98985bf00d1c2c1ff1587"
+      }
+    },
+    {
+      "label": "complete preparation change 70",
+      "new": "                    regions[entry].count(old) == 1, \"one whole function-scoped source region\")\n",
+      "old": "                    regions[entry].count(old) == 1, \"one complete function-scoped mutation region\")\n",
+      "position": 43285,
+      "state_after": {
+        "bytes": 53169,
+        "git_blob": "dcf05fc97fadb149d01574974689f3fafe5700fd",
+        "mode": 420,
+        "sha256": "7c0dcd267ce69ac3b7636d0083074bf6d9415966e9c9ddf12751c04cf1a31bef"
+      },
+      "state_before": {
+        "bytes": 53174,
+        "git_blob": "c3651b97ff49fb825bf15adcfa615de6714d2150",
+        "mode": 420,
+        "sha256": "5f33700ccb58ff352620ddb9466a9290f0f56d890c3d291a288db2807c4b4937"
+      }
+    },
+    {
+      "label": "complete preparation change 71",
+      "new": "                    \"whole rebuilt mutant identity without project parser or VM calls\")\n",
+      "old": "                    \"whole independently rebuilt mutant identity without a project parser or VM\")\n",
+      "position": 43577,
+      "state_after": {
+        "bytes": 53159,
+        "git_blob": "3a1ca7a6164906092eeb2e4531a40ecff4cdbbf5",
+        "mode": 420,
+        "sha256": "508aae093e043a8dbbb70ffb014c0089708d4525f7ae96e3d1e8bffaf525dfe1"
+      },
+      "state_before": {
+        "bytes": 53169,
+        "git_blob": "dcf05fc97fadb149d01574974689f3fafe5700fd",
+        "mode": 420,
+        "sha256": "7c0dcd267ce69ac3b7636d0083074bf6d9415966e9c9ddf12751c04cf1a31bef"
+      }
+    },
+    {
+      "label": "complete preparation change 72",
+      "new": "                require(type(descriptor[\"expected_checked_shift_exception\"]) is bool and\n                        type(descriptor[\"initial_hex\"]) is str, \"exact exception flag and full capture\")\n",
+      "old": "                require(type(descriptor[\"expected_exception\"]) is bool and type(descriptor[\"initial_hex\"]) is str,\n                        \"exact declared exception flag and whole arena\")\n",
+      "position": 43700,
+      "state_after": {
+        "bytes": 53165,
+        "git_blob": "5f5cbf858b455c3db474152946cc9ef4b5fb8e9b",
+        "mode": 420,
+        "sha256": "a7db4dccc42c53600bcc79f2f4b4dd36cef6d31543e34a2be3c779afc42351e4"
+      },
+      "state_before": {
+        "bytes": 53159,
+        "git_blob": "3a1ca7a6164906092eeb2e4531a40ecff4cdbbf5",
+        "mode": 420,
+        "sha256": "508aae093e043a8dbbb70ffb014c0089708d4525f7ae96e3d1e8bffaf525dfe1"
+      }
+    },
+    {
+      "label": "complete preparation change 73",
+      "new": "                require(original.hex() == descriptor[\"initial_hex\"] and len(original) <= 4097,\n                        \"canonical full witness capture\")\n",
+      "old": "                require(original.hex() == descriptor[\"initial_hex\"] and len(original) <= 16385,\n                        \"canonical full mutation witness arena\")\n",
+      "position": 43962,
+      "state_after": {
+        "bytes": 53157,
+        "git_blob": "453daf3ffd8add75d4f8f4ec97b587b0d43a9f5b",
+        "mode": 420,
+        "sha256": "3eb44b7b349045433e04e2aa3d55ba20a49072c11de83511dc56e91369c1aca1"
+      },
+      "state_before": {
+        "bytes": 53165,
+        "git_blob": "5f5cbf858b455c3db474152946cc9ef4b5fb8e9b",
+        "mode": 420,
+        "sha256": "a7db4dccc42c53600bcc79f2f4b4dd36cef6d31543e34a2be3c779afc42351e4"
+      }
+    },
+    {
+      "label": "complete preparation change 74",
+      "new": "                for name in (\"raw_pos\", \"raw_nbits\"):\n",
+      "old": "                for name in (\"packed_dst_old\", \"packed_new_mask\", \"raw_nbits\"):\n",
+      "position": 44142,
+      "state_after": {
+        "bytes": 53131,
+        "git_blob": "bf1dffd5b721aafd5bb6cabd69e785b53b0b2624",
+        "mode": 420,
+        "sha256": "2517265e3999a380dee35f502e6b37bcb7cd99f6dcc31312f9b1ce1bca82e9a6"
+      },
+      "state_before": {
+        "bytes": 53157,
+        "git_blob": "453daf3ffd8add75d4f8f4ec97b587b0d43a9f5b",
+        "mode": 420,
+        "sha256": "3eb44b7b349045433e04e2aa3d55ba20a49072c11de83511dc56e91369c1aca1"
+      }
+    },
+    {
+      "label": "complete preparation change 75",
+      "new": "                            0 <= int(value) < (1 << 64), \"complete original decimal-u64 word\")\n",
+      "old": "                            0 <= int(value) < (1 << 64), \"original decimal-u64 mutation carrier\")\n",
+      "position": 44334,
+      "state_after": {
+        "bytes": 53128,
+        "git_blob": "dd5e7638c370791e2f09de08d26680acf30f1afb",
+        "mode": 420,
+        "sha256": "42ce7d6dfecbcc8fb7081ad18aa406ba0cfce9218a6354c14d1948384705a098"
+      },
+      "state_before": {
+        "bytes": 53131,
+        "git_blob": "bf1dffd5b721aafd5bb6cabd69e785b53b0b2624",
+        "mode": 420,
+        "sha256": "2517265e3999a380dee35f502e6b37bcb7cd99f6dcc31312f9b1ce1bca82e9a6"
+      }
+    },
+    {
+      "label": "complete preparation change 76",
+      "new": "                result, after, facts = pos_to_ord_mathematics(original, *words, 32 if entry == export_names[0] else 64)\n                require(plan[\"original_expectation\"] == {\"result_decimal\": str(result), \"facts\": facts} and\n                        after == original, \"independent complete original witness equation\")\n                if descriptor[\"expected_checked_shift_exception\"]:\n                    require(descriptor[\"label\"] == entry + \"/checked-shift-64\" and\n                            plan[\"static_mutant_result_not_execution\"] is None,\n                            \"two checked-shift witnesses stay explicit planned nonreturns\")\n",
+      "old": "                result, after, facts = replace_mathematics(original, *words, 32 if entry == export_names[0] else 64)\n                require(plan[\"original_expectation\"] == {\n                    \"result_decimal\": str(result), \"whole_arena_sha256\": hashlib.sha256(after).hexdigest(),\n                    \"layout\": facts}, \"independent full original witness expectation\")\n                if descriptor[\"expected_exception\"]:\n                    require(descriptor[\"expected_message\"] == \"checked shift range\" and\n                            descriptor[\"expected_no_loads_or_stores\"] is True,\n                            \"two fixed checked-shift witnesses remain planned nonreturns\")\n",
+      "position": 44474,
+      "state_after": {
+        "bytes": 53090,
+        "git_blob": "8f829305d981cd9f16b899e5441c94fecf798b7c",
+        "mode": 420,
+        "sha256": "fe80072e6794b541e7d9b15b665f1b471532fbe9afddff0cb5811d55f081a643"
+      },
+      "state_before": {
+        "bytes": 53128,
+        "git_blob": "dd5e7638c370791e2f09de08d26680acf30f1afb",
+        "mode": 420,
+        "sha256": "42ce7d6dfecbcc8fb7081ad18aa406ba0cfce9218a6354c14d1948384705a098"
+      }
+    },
+    {
+      "label": "complete preparation change 77",
+      "new": "                    value = static_values[descriptor[\"label\"]]\n                    require(value[\"ordinary_expected\"] == str(result) and\n                            value[\"candidate_identity\"] == plan[\"mutated_source\"] and value[\"difference\"] is True and\n                            type(value[\"mutant_expected\"]) is str and\n                            re.fullmatch(r\"0|[1-9][0-9]*\", value[\"mutant_expected\"]) and\n                            0 <= int(value[\"mutant_expected\"]) < (1 << 64) and\n                            value[\"mutant_expected\"] != str(result) and\n                            value[\"mutant_expected\"] == plan[\"static_mutant_result_not_execution\"],\n                            \"32 frozen differing predictions are data only; no mutant has executed here\")\n",
+      "old": "                    require(descriptor[\"original_status\"] == str(result) and descriptor[\"original_after_hex\"] == after.hex() and\n                            type(descriptor[\"mutant_status\"]) is str and\n                            re.fullmatch(r\"0|[1-9][0-9]*\", descriptor[\"mutant_status\"]) and\n                            0 <= int(descriptor[\"mutant_status\"]) < (1 << 64) and\n                            type(descriptor[\"mutant_after_hex\"]) is str and\n                            bytes.fromhex(descriptor[\"mutant_after_hex\"]).hex() == descriptor[\"mutant_after_hex\"] and\n                            len(descriptor[\"mutant_after_hex\"]) == len(original) * 2 and\n                            (descriptor[\"mutant_status\"], descriptor[\"mutant_after_hex\"]) != (str(result), after.hex()),\n                            \"declared complete differing mutant outcome is planned only, not executed\")\n            else:\n                require(type(descriptor[\"expected_message\"]) is str and descriptor[\"expected_message\"],\n                        \"original parser refusal message\")\n",
+      "position": 45139,
+      "state_after": {
+        "bytes": 52796,
+        "git_blob": "2767ab17676f4a8b329a40678a7356c133634c94",
+        "mode": 420,
+        "sha256": "43ec6f4592645b1824037155f0cca279e6d37340a76c4ae88a7335c58b33af13"
+      },
+      "state_before": {
+        "bytes": 53090,
+        "git_blob": "8f829305d981cd9f16b899e5441c94fecf798b7c",
+        "mode": 420,
+        "sha256": "fe80072e6794b541e7d9b15b665f1b471532fbe9afddff0cb5811d55f081a643"
+      }
+    },
+    {
+      "label": "complete preparation change 78",
+      "new": "    require(sum(row[\"expected_checked_shift_exception\"] for row in semantic[\"mutants\"]) == 2 and\n            all(sum(row[\"entry\"] == entry for row in semantic[\"mutants\"]) == 17 and\n                sum(row[\"entry\"] == entry for row in parser_mutants[\"mutants\"]) == 16 for entry in export_names),\n            \"32 value mutations,2 checked shifts and32 parser rejections planned\")\n",
+      "old": "    require(sum(row[\"expected_exception\"] for row in semantic[\"observations\"]) == 2 and\n            all(sum(row[\"entry\"] == entry for row in semantic[\"observations\"]) == 25 and\n                sum(row[\"entry\"] == entry for row in parser_mutants[\"rows\"]) == 16 for entry in export_names),\n            \"48 value mutations,2 checked shifts and32 parser rejections planned\")\n",
+      "position": 46213,
+      "state_after": {
+        "bytes": 52803,
+        "git_blob": "299ecc8d0208182f43d63d57664d13c7ec3c5f7e",
+        "mode": 420,
+        "sha256": "5187935a26fca686cade1ae52b161fd4198885d3360d205d23896577c1b98de6"
+      },
+      "state_before": {
+        "bytes": 52796,
+        "git_blob": "2767ab17676f4a8b329a40678a7356c133634c94",
+        "mode": 420,
+        "sha256": "43ec6f4592645b1824037155f0cca279e6d37340a76c4ae88a7335c58b33af13"
+      }
+    },
+    {
+      "label": "complete preparation change 79",
+      "new": "                \"corpus\": 5316, \"goldens\": 1024, \"properties\": 508, \"mutants\": 34,\n                \"parser-refusals\": 32, \"python-observer-pin-refusals\": 310} and\n            selection[\"planned_corpus_per_export\"] == {entry: 2658 for entry in export_names} and\n            selection[\"planned_counter_subset\"] == {\n                \"parses\": 67, \"calls\": 6886, \"returns\": 6880, \"internal_calls\": 0, \"stores\": 0} and\n",
+      "old": "                \"corpus\": 3328, \"goldens\": 1024, \"properties\": 1698, \"mutants\": 50,\n                \"parser-refusals\": 32, \"python-observer-pin-refusals\": 312} and\n            selection[\"planned_corpus_per_export\"] == {entry: 1664 for entry in export_names} and\n            selection[\"planned_counter_subset\"] == {\"parses\": 83, \"calls\": 6104, \"returns\": 6098, \"internal_calls\": 0} and\n",
+      "position": 46648,
+      "state_after": {
+        "bytes": 52832,
+        "git_blob": "0385a5604afa11ae93cf8c904dcc8550a700e018",
+        "mode": 420,
+        "sha256": "fd0c90327e9b8873a75d5ac72be04b68deeb9ff9413bb1ea323a570b6963718c"
+      },
+      "state_before": {
+        "bytes": 52803,
+        "git_blob": "299ecc8d0208182f43d63d57664d13c7ec3c5f7e",
+        "mode": 420,
+        "sha256": "5187935a26fca686cade1ae52b161fd4198885d3360d205d23896577c1b98de6"
+      }
+    },
+    {
+      "label": "complete preparation change 80",
+      "new": "                \"raw-carrier\": 24, \"readonly-carrier\": 10, \"fuel-admission\": 8,\n                \"actual-fuel-exception\": 4, \"strict-observer\": 64, \"pin-refusal\": 200} and\n",
+      "old": "                \"typed-carrier-refusal\": 42, \"typed-root-refusal\": 8, \"actual-fuel-exception\": 4,\n                \"observer-refusal\": 70, \"observer-event-refusal\": 12, \"observer-container-refusal\": 8, \"pin-refusal\": 168} and\n",
+      "position": 47115,
+      "state_after": {
+        "bytes": 52778,
+        "git_blob": "2d7d5a912e9ce437bcdd31c8ccca2cc4479ad198",
+        "mode": 420,
+        "sha256": "bfd2bc3afb2d4282d912d35c88a195a8fe48023b31ba9a8315c2775010657b76"
+      },
+      "state_before": {
+        "bytes": 52832,
+        "git_blob": "0385a5604afa11ae93cf8c904dcc8550a700e018",
+        "mode": 420,
+        "sha256": "fd0c90327e9b8873a75d5ac72be04b68deeb9ff9413bb1ea323a570b6963718c"
+      }
+    },
+    {
+      "label": "complete preparation change 81",
+      "new": "                \"instruction_fuel\": 2, \"block_fuel\": 2, \"checked_shift_mutants\": 2, \"total\": 6,\n                \"instructions\": 32, \"blocks\": 12, \"loads\": 0, \"stores\": 0},\n            \"complete planned original six-list census without execution credit\")\n",
+      "old": "                \"instruction_fuel\": 2, \"block_fuel\": 2, \"checked_shift_mutants\": 2, \"total\": 6},\n            \"complete planned six-list census without source execution credit\")\n",
+      "position": 47344,
+      "state_after": {
+        "bytes": 52855,
+        "git_blob": "c299b994342c0b5b039f6eb852ef88a9652ce270",
+        "mode": 420,
+        "sha256": "a5ab112b3ec5c7a275b32684c3a2c5f7539fe1a8ac9488859471f5f8a56e4ae4"
+      },
+      "state_before": {
+        "bytes": 52778,
+        "git_blob": "2d7d5a912e9ce437bcdd31c8ccca2cc4479ad198",
+        "mode": 420,
+        "sha256": "bfd2bc3afb2d4282d912d35c88a195a8fe48023b31ba9a8315c2775010657b76"
+      }
+    },
+    {
+      "label": "complete preparation change 82",
+      "new": "    inputs = {\"schema\": \"heptakernel.linux-bitmap-pos-to-ord-v1-source-inputs.v1\",\n",
+      "old": "    inputs = {\"schema\": \"heptakernel.linux-bitmap-replace-v1-source-inputs.v1\",\n",
+      "position": 48107,
+      "state_after": {
+        "bytes": 52858,
+        "git_blob": "bd50a46e30ee876213b2aebc255de5c75562befb",
+        "mode": 420,
+        "sha256": "8e3b2a8290a45550fc269d95f3d452e83bc1d149a22d3a001817d5f16401620a"
+      },
+      "state_before": {
+        "bytes": 52855,
+        "git_blob": "c299b994342c0b5b039f6eb852ef88a9652ce270",
+        "mode": 420,
+        "sha256": "a5ab112b3ec5c7a275b32684c3a2c5f7539fe1a8ac9488859471f5f8a56e4ae4"
+      }
+    },
+    {
+      "label": "complete preparation change 83",
+      "new": "        \"schema\": \"heptakernel.linux-bitmap-pos-to-ord-v1-source-preparation.v1\", \"status\": \"PREPARED\",\n",
+      "old": "        \"schema\": \"heptakernel.linux-bitmap-replace-v1-source-preparation.v1\", \"status\": \"PREPARED\",\n",
+      "position": 48924,
+      "state_after": {
+        "bytes": 52861,
+        "git_blob": "3b4c725835b4ded705a11a06dd785b2316d333ca",
+        "mode": 420,
+        "sha256": "402a04e26b0ecd68163f001374f929085f63f4d985a57f281dee00eee8ffe504"
+      },
+      "state_before": {
+        "bytes": 52858,
+        "git_blob": "bd50a46e30ee876213b2aebc255de5c75562befb",
+        "mode": 420,
+        "sha256": "8e3b2a8290a45550fc269d95f3d452e83bc1d149a22d3a001817d5f16401620a"
+      }
+    },
+    {
+      "label": "complete preparation change 84",
+      "new": "        \"component_block_limit\": {\"parent\": 40, \"candidate\": 40, \"actual_per_function\": [19, 19]},\n",
+      "old": "        \"component_block_limit\": {\"parent\": 40, \"candidate\": 40, \"actual_per_function\": [21, 26]},\n",
+      "position": 50213,
+      "state_after": {
+        "bytes": 52861,
+        "git_blob": "98447977929351ad9140bd6d1d69302320e76fc7",
+        "mode": 420,
+        "sha256": "55c1185f07944a521f80085033ca7df80cfb035ee45677fac6970d425da9627f"
+      },
+      "state_before": {
+        "bytes": 52861,
+        "git_blob": "3b4c725835b4ded705a11a06dd785b2316d333ca",
+        "mode": 420,
+        "sha256": "402a04e26b0ecd68163f001374f929085f63f4d985a57f281dee00eee8ffe504"
+      }
+    },
+    {
+      "label": "complete preparation change 85",
+      "new": "        \"whole_function_comparison\": helper_comparison, \"whole_vm_engine_suffix_equal\": True,\n",
+      "old": "        \"whole_function_comparison\": helper_comparison, \"whole_vm_engine_suffix_equal\": False,\n",
+      "position": 50677,
+      "state_after": {
+        "bytes": 52860,
+        "git_blob": "872c843e2a26f772c65a4e44a27e4b06d276d74f",
+        "mode": 420,
+        "sha256": "73f3eefa5aa23e6040c6b9433e2d35a4e490a0d00ae2b7c9a0d435d66502c5c4"
+      },
+      "state_before": {
+        "bytes": 52861,
+        "git_blob": "98447977929351ad9140bd6d1d69302320e76fc7",
+        "mode": 420,
+        "sha256": "55c1185f07944a521f80085033ca7df80cfb035ee45677fac6970d425da9627f"
+      }
+    },
+    {
+      "label": "complete preparation change 86",
+      "new": "        \"literal_admission_refusals\": literal_refusals, \"literal_not_set\": literal_not_set,\n        \"literal_rank\": literal_rank, \"independent_literal_results\": literal_results,\n",
+      "old": "        \"literal_admission_refusals\": literal_refusals, \"independent_literal_results\": literal_results,\n",
+      "position": 51092,
+      "state_after": {
+        "bytes": 52934,
+        "git_blob": "7d0663dbca72fbc08e2e0e45bdea9146ce49b7c5",
+        "mode": 420,
+        "sha256": "d9302a22039f92f86bc0575c19010499d8954c02a7afdaece897980cb59cbb8a"
+      },
+      "state_before": {
+        "bytes": 52860,
+        "git_blob": "872c843e2a26f772c65a4e44a27e4b06d276d74f",
+        "mode": 420,
+        "sha256": "73f3eefa5aa23e6040c6b9433e2d35a4e490a0d00ae2b7c9a0d435d66502c5c4"
+      }
+    },
+    {
+      "label": "complete preparation change 87",
+      "new": "        \"semantic_mutants\": 34, \"numeric_mutants\": 32, \"planned_checked_shift_refusals\": 2,\n",
+      "old": "        \"semantic_mutants\": 50, \"numeric_mutants\": 48, \"planned_checked_shift_refusals\": 2,\n",
+      "position": 51336,
+      "state_after": {
+        "bytes": 52934,
+        "git_blob": "57ba818452f9e0c36263bcf8fd6e90ed4a4cff66",
+        "mode": 420,
+        "sha256": "04cc6fd625909fa8855cde6b5097f9ff624fff0f75413cc3e3d887dce061a81a"
+      },
+      "state_before": {
+        "bytes": 52934,
+        "git_blob": "7d0663dbca72fbc08e2e0e45bdea9146ce49b7c5",
+        "mode": 420,
+        "sha256": "d9302a22039f92f86bc0575c19010499d8954c02a7afdaece897980cb59cbb8a"
+      }
+    },
+    {
+      "label": "complete preparation change 88",
+      "new": "        \"metadata_bytes_expected_only\": 672, \"static_maxima_not_actual_counters\": {row[\"entry\"]: row[\"maximum\"] for row in abi[\"exact_cost\"]},\n",
+      "old": "        \"metadata_bytes_expected_only\": 672, \"static_maxima_not_actual_counters\": {key: abi[\"exact_cost\"][key] for key in (\"maximum_32\", \"maximum_64\")},\n",
+      "position": 51829,
+      "state_after": {
+        "bytes": 52924,
+        "git_blob": "a6ed2441ef3de5688c18dfbd60e48636c75cc786",
+        "mode": 420,
+        "sha256": "70b8fcc3591bc22d1a7fb5aba8c3e33cfa8dd19d4adaad8b06aa4aee9b64d746"
+      },
+      "state_before": {
+        "bytes": 52934,
+        "git_blob": "57ba818452f9e0c36263bcf8fd6e90ed4a4cff66",
+        "mode": 420,
+        "sha256": "04cc6fd625909fa8855cde6b5097f9ff624fff0f75413cc3e3d887dce061a81a"
+      }
+    },
+    {
+      "label": "complete preparation change 89",
+      "new": "        \"qualification_limit\": \"Bounded readonly pos-to-ord leaf only; no native, guest, adoption, C pointer ABI or complete bitmap subsystem qualification.\"}\n",
+      "old": "        \"qualification_limit\": \"Bounded captured single-arena replace leaf only; no native, guest, adoption, C pointer ABI or complete bitmap subsystem qualification.\"}\n",
+      "position": 52323,
+      "state_after": {
+        "bytes": 52914,
+        "git_blob": "f44fd5b404ee63fa20b7b4c5f0ca875858590180",
+        "mode": 420,
+        "sha256": "217cd82357a7f52e64c45d5fb787e79ca6bb8a12f78b0cd771fd21e3774707da"
+      },
+      "state_before": {
+        "bytes": 52924,
+        "git_blob": "a6ed2441ef3de5688c18dfbd60e48636c75cc786",
+        "mode": 420,
+        "sha256": "70b8fcc3591bc22d1a7fb5aba8c3e33cfa8dd19d4adaad8b06aa4aee9b64d746"
+      }
+    }
+  ],
+  "empty_old_admission": "Only a precise in-bounds position with exact whole state_before/state_after identity is allowed.",
+  "parent_identity": {
+    "bytes": 53641,
+    "git_blob": "63b0c3bb6198d881749c665537092bc05d76002c",
+    "mode": 420,
+    "sha256": "1dd5fc142486487771696525986410101825f7a68547becbc53d04ef9bc217f5"
+  },
+  "position_unit": "UTF16 code units; these source texts are ASCII",
+  "schema": "heptakernel.bitmap-pos-to-ord.outer-whole-positioned-inverse.v1",
+  "state": "UNEXECUTED",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

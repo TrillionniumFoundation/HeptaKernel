@@ -1,0 +1,1570 @@
+{
+  "candidate_identity": {
+    "bytes": 55237,
+    "git_blob": "7d08f1a449ada6ac6c4094f6f017e218812d5795",
+    "mode": 420,
+    "sha256": "1d47c277416f902d2939a4367cf6e9a1e500f8134f4368cca49da9f0bb3645c9"
+  },
+  "edits": [
+    {
+      "label": "complete auditor change 1",
+      "new": "\"\"\"One isolated bounded readonly bitmap-pos-to-ord suite with complete original streams and measured counters.\"\"\"\n",
+      "old": "\"\"\"One isolated bounded single-arena bitmap-replace suite with complete original streams and measured counters.\"\"\"\n",
+      "position": 23,
+      "state_after": {
+        "bytes": 59655,
+        "git_blob": "71979f7dbd657d5f4f49221d9fe6f8a8801149e6",
+        "mode": 420,
+        "sha256": "10708ddc2a6c3af3a9eec727ad1756dc7c237aad80044ba3e0262dd153e3aeec"
+      },
+      "state_before": {
+        "bytes": 59656,
+        "git_blob": "afb82a773d03769c2c12b4969958da63d4878cea",
+        "mode": 420,
+        "sha256": "052a9b69a8da4de74f723d6e5a154a7ae2427ecc0f1b6e4d420d6a147b78e674"
+      }
+    },
+    {
+      "label": "complete auditor change 2",
+      "new": "MODULE = \"test_linux_bitmap_pos_to_ord_v1\"\nSELECTION_SHA256 = \"ea94fa017d2bceb098a432f2e84222c87b46025954444ed4f487e0fb891b3e29\"\n",
+      "old": "MODULE = \"test_linux_bitmap_replace_v1\"\nSELECTION_SHA256 = \"cd8510824baeeede2f44e78dda68d63cb32b6c4060e1d121e509179eae4ae4c0\"\n",
+      "position": 687,
+      "state_after": {
+        "bytes": 59658,
+        "git_blob": "88749f52e4dca507f61c6b6517e71256a6b6dcf8",
+        "mode": 420,
+        "sha256": "2dcd2a6126a5a73db44980ecd7270cc140a44262e8b3e91917abea813102a878"
+      },
+      "state_before": {
+        "bytes": 59655,
+        "git_blob": "71979f7dbd657d5f4f49221d9fe6f8a8801149e6",
+        "mode": 420,
+        "sha256": "10708ddc2a6c3af3a9eec727ad1756dc7c237aad80044ba3e0262dd153e3aeec"
+      }
+    },
+    {
+      "label": "complete auditor change 3",
+      "new": "def pos_to_ord_mathematics(original, raw_pos, raw_nbits, width):\n    \"\"\"Independent whole-integer strict-prefix rank; preserve every captured byte.\"\"\"\n    pos, nbits, unit = raw_pos & ((1 << 32) - 1), raw_nbits & ((1 << 32) - 1), width // 8\n    first = (pos // width) * unit\n    required = first + unit\n",
+      "old": "def replace_mathematics(original, packed_dst_old, packed_new_mask, raw_nbits, width):\n    \"\"\"Independent current-word bit selection over the complete captured arena.\"\"\"\n    low32 = (1 << 32) - 1\n    count, unit = raw_nbits & low32, width // 8\n    offsets = (packed_dst_old & low32, packed_dst_old >> 32,\n               packed_new_mask & low32, packed_new_mask >> 32)\n    needed = ((count + width - 1) // width) * unit\n",
+      "position": 2337,
+      "state_after": {
+        "bytes": 59543,
+        "git_blob": "43a24f731bf909bf9078b9cd3f610ab4b1e895a3",
+        "mode": 420,
+        "sha256": "60a805b5791f577b81023ac46c37ea67906d9b0fa1d79485b27c716b01d371d8"
+      },
+      "state_before": {
+        "bytes": 59658,
+        "git_blob": "88749f52e4dca507f61c6b6517e71256a6b6dcf8",
+        "mode": 420,
+        "sha256": "2dcd2a6126a5a73db44980ecd7270cc140a44262e8b3e91917abea813102a878"
+      }
+    },
+    {
+      "label": "complete auditor change 4",
+      "new": "             \"pos\": pos, \"nbits\": nbits, \"target_word_begin\": first, \"target_word_end\": required}\n    reason = \"capture-cap\" if len(original) > 4096 else \"nbits-cap\" if nbits > 32768 else None\n",
+      "old": "             \"nbits\": count, \"required_bytes\": needed,\n             **{name + \"_offset\": value for name, value in\n                zip((\"destination\", \"old\", \"new\", \"mask\"), offsets)}}\n    reason = \"arena-cap\" if len(original) > 16384 else None\n    if reason is None and count:\n        if count > 32768:\n            reason = \"nbits-cap\"\n        else:\n            for name, offset in zip((\"destination\", \"old\", \"new\", \"mask\"), offsets):\n                if offset > len(original):\n                    reason = name + \"-offset\"\n                    break\n                if needed > len(original) - offset:\n                    reason = name + \"-prefix\"\n                    break\n    facts.update({\"admitted\": reason is None, \"reason\": reason})\n",
+      "position": 2727,
+      "state_after": {
+        "bytes": 58997,
+        "git_blob": "44570a6d2d2a737602b6a07f958c1849ba9d176f",
+        "mode": 420,
+        "sha256": "dd0129ea1912ad383fdcb77aff56f0588e9016c8d54d0be25ad0d4724b83609c"
+      },
+      "state_before": {
+        "bytes": 59543,
+        "git_blob": "43a24f731bf909bf9078b9cd3f610ab4b1e895a3",
+        "mode": 420,
+        "sha256": "60a805b5791f577b81023ac46c37ea67906d9b0fa1d79485b27c716b01d371d8"
+      }
+    },
+    {
+      "label": "complete auditor change 5",
+      "new": "        facts.update({\"admitted\": False, \"reason\": reason, \"path\": \"refusal\", \"required_bytes\": 0})\n",
+      "old": "",
+      "position": 2947,
+      "state_after": {
+        "bytes": 59097,
+        "git_blob": "8fb136a57c0b67e9ba560fddd46157be9423f147",
+        "mode": 420,
+        "sha256": "a1514180994e5dee1f92ef29302976fbbc13b21cbac29ce19ca8ebd7f4e2c5a2"
+      },
+      "state_before": {
+        "bytes": 58997,
+        "git_blob": "44570a6d2d2a737602b6a07f958c1849ba9d176f",
+        "mode": 420,
+        "sha256": "dd0129ea1912ad383fdcb77aff56f0588e9016c8d54d0be25ad0d4724b83609c"
+      }
+    },
+    {
+      "label": "complete auditor change 6",
+      "new": "    if pos >= nbits:\n        facts.update({\"admitted\": True, \"reason\": None, \"path\": \"pos-outside\", \"required_bytes\": 0})\n        return (1 << 64) - 1, original, facts\n    if required > len(original):\n        facts.update({\"admitted\": False, \"reason\": \"target-word-extent\",\n                      \"path\": \"refusal\", \"required_bytes\": required})\n        return (1 << 64) - 22, original, facts\n    facts.update({\"admitted\": True, \"reason\": None, \"path\": \"target-word\", \"required_bytes\": required})\n    integer = int.from_bytes(original, \"little\")\n    result = ((integer & ((1 << pos) - 1)).bit_count() if (integer >> pos) & 1 else (1 << 64) - 1)\n    return result, original, facts\n",
+      "old": "    require(count == 0 or needed <= 4096, \"four bounded complete logical prefixes\")\n    result = bytearray(original)\n    destination, old, new, mask = offsets\n    for relative in range(0, needed, unit):\n        bits = []\n        for bit in range(width):\n            selected = (result[mask + relative + bit // 8] >> (bit % 8)) & 1\n            source = new if selected else old\n            bits.append((result[source + relative + bit // 8] >> (bit % 8)) & 1)\n        # The complete word's RHS is captured before its first store.\n        for byte in range(unit):\n            result[destination + relative + byte] = sum(bits[8 * byte + bit] << bit for bit in range(8))\n    return 0, bytes(result), facts\n",
+      "position": 3094,
+      "state_after": {
+        "bytes": 59074,
+        "git_blob": "c4f7f97c249d59255935439967a40d67257b0c72",
+        "mode": 420,
+        "sha256": "1822015e4002cbc302cdf85897db82ea285fa27cff1ac55ed3995789209f9872"
+      },
+      "state_before": {
+        "bytes": 59097,
+        "git_blob": "8fb136a57c0b67e9ba560fddd46157be9423f147",
+        "mode": 420,
+        "sha256": "a1514180994e5dee1f92ef29302976fbbc13b21cbac29ce19ca8ebd7f4e2c5a2"
+      }
+    },
+    {
+      "label": "complete auditor change 7",
+      "new": "def pos_to_ord_path(entry, original, result, facts, block_costs):\n    \"\"\"Independent short-circuit multiplicities and every ordered readonly byte load.\"\"\"\n",
+      "old": "def replace_path(entry, original, result, facts, block_costs):\n    \"\"\"Independent block multiplicities and chronological current-word byte events.\"\"\"\n",
+      "position": 3773,
+      "state_after": {
+        "bytes": 59079,
+        "git_blob": "112af326a79f672065c720caa46fdd26a2d5b21f",
+        "mode": 420,
+        "sha256": "a39ccb4dc7807eaf5e69b3339b504792bb0c87ba1dd608f803c30222ac6ac3cf"
+      },
+      "state_before": {
+        "bytes": 59074,
+        "git_blob": "c4f7f97c249d59255935439967a40d67257b0c72",
+        "mode": 420,
+        "sha256": "1822015e4002cbc302cdf85897db82ea285fa27cff1ac55ed3995789209f9872"
+      }
+    },
+    {
+      "label": "complete auditor change 8",
+      "new": "    reason, unit, pos = facts[\"reason\"], facts[\"word_bytes\"], facts[\"pos\"]\n    if reason != \"capture-cap\":\n        visits[\"normalize\"] = 1\n        if reason != \"nbits-cap\":\n            visits[\"bounds\"] = 1\n            if facts[\"path\"] != \"pos-outside\":\n                visits[\"target_extent\"] = 1\n                if reason != \"target-word-extent\":\n                    visits.update({\"target_initialize\": 1, \"target_loop\": unit, \"target_test\": 1})\n    loads = []\n",
+      "old": "    if facts[\"reason\"] != \"arena-cap\":\n        visits[\"count\"] = 1\n        if facts[\"nbits\"]:\n            visits[\"bit_cap\"] = 1\n            if facts[\"reason\"] != \"nbits-cap\":\n                visits.update({\"decode\": 1, \"layout\": 1})\n                for name, block in ((\"destination\", \"dst\"), (\"old\", \"old\"), (\"new\", \"new\"), (\"mask\", \"mask\")):\n                    visits[block + \"_offset\"] = 1\n                    if facts[\"reason\"] == name + \"-offset\":\n                        break\n                    visits[block + \"_extent\"] = 1\n                    if facts[\"reason\"] == name + \"-prefix\":\n                        break\n    loads, stores, events = [], [], []\n",
+      "position": 3954,
+      "state_after": {
+        "bytes": 58878,
+        "git_blob": "fd9af34014b9ab2fc5c67f01c5ead43696062522",
+        "mode": 420,
+        "sha256": "92645c2aced8e66be6158d898872834aec4d33281f666e64ed88e873edf72c23"
+      },
+      "state_before": {
+        "bytes": 59079,
+        "git_blob": "112af326a79f672065c720caa46fdd26a2d5b21f",
+        "mode": 420,
+        "sha256": "a39ccb4dc7807eaf5e69b3339b504792bb0c87ba1dd608f803c30222ac6ac3cf"
+      }
+    },
+    {
+      "label": "complete auditor change 9",
+      "new": "        wanted = {\"capture-cap\": (6, 2), \"nbits-cap\": (12, 3),\n                  \"target-word-extent\": (23, 5)}[reason]\n    elif facts[\"path\"] == \"pos-outside\":\n        visits[\"return_not_set\"] = 1\n        wanted = (14, 4)\n",
+      "old": "",
+      "position": 4476,
+      "state_after": {
+        "bytes": 59101,
+        "git_blob": "446b8b1ff42cc5b285e814dc8eb63dcecd6fc9de",
+        "mode": 420,
+        "sha256": "dd5510504bd1c6420c9a8d5265c96cd752473e436cad0877b308297ca51c9477"
+      },
+      "state_before": {
+        "bytes": 58878,
+        "git_blob": "fd9af34014b9ab2fc5c67f01c5ead43696062522",
+        "mode": 420,
+        "sha256": "92645c2aced8e66be6158d898872834aec4d33281f666e64ed88e873edf72c23"
+      }
+    },
+    {
+      "label": "complete auditor change 10",
+      "new": "        loads = [(entry, index, original[index])\n                 for index in range(facts[\"target_word_begin\"], facts[\"target_word_end\"])]\n        if not ((original[pos // 8] >> (pos % 8)) & 1):\n            visits[\"return_not_set\"] = 1\n            wanted = (35 + 10 * unit, 7 + unit)\n        else:\n            visits[\"rank_gate\"] = 1\n            if pos == 0:\n                visits[\"return_zero\"] = 1\n                wanted = (38 + 10 * unit, 8 + unit)\n            else:\n                count = (pos + 31) // 32\n                visits.update({\"initialize\": 1, \"constants\": 1, \"work_low\": count,\n                               \"work_high\": count, \"mask_last\": 1, \"popcount\": count,\n                               \"accumulate\": count, \"finish\": 1})\n                loads.extend((entry, index, original[index]) for index in range(4 * count))\n                wanted = (64 + 10 * unit + 45 * count, 11 + unit + 4 * count)\n",
+      "old": "        visits[\"success\"] = 1\n        if facts[\"nbits\"]:\n            visits[\"setup\"] = 1\n            unit, needed = facts[\"word_bytes\"], facts[\"required_bytes\"]\n            words = needed // unit\n            for byte in range(unit):\n                visits[\"read\" + str(byte)] = words\n            visits[\"write0\"] = words\n            if unit == 8:\n                visits[\"write4\"] = words\n            arena = bytearray(original)\n            destination, old, new, mask = (facts[name + \"_offset\"] for name in (\"destination\", \"old\", \"new\", \"mask\"))\n            for relative in range(0, needed, unit):\n                selected = []\n                for byte in range(unit):\n                    indexes = (old + relative + byte, new + relative + byte, mask + relative + byte)\n                    old_byte, new_byte, mask_byte = (arena[index] for index in indexes)\n                    for index, value in zip(indexes, (old_byte, new_byte, mask_byte)):\n                        loads.append((entry, index, value))\n                        events.append((\"load\", index, value))\n                    selected.append(sum(((new_byte if mask_byte & (1 << bit) else old_byte) >> bit & 1) << bit\n                                        for bit in range(8)))\n                for byte, value in enumerate(selected):\n                    index = destination + relative + byte\n                    arena[index] = value\n                    stores.append((index, value))\n                    events.append((\"store\", index, value))\n            require(bytes(arena) == result, \"independent complete event sequence agrees with whole-word bit selection\")\n",
+      "position": 4709,
+      "state_after": {
+        "bytes": 58395,
+        "git_blob": "0cc68b1315d059364082621fa64a0491c3763902",
+        "mode": 420,
+        "sha256": "ca55b4c804a4399fd5bb6b09a293fbf8640e45b33bb4fd44204dc23dc2adbebe"
+      },
+      "state_before": {
+        "bytes": 59101,
+        "git_blob": "446b8b1ff42cc5b285e814dc8eb63dcecd6fc9de",
+        "mode": 420,
+        "sha256": "dd5510504bd1c6420c9a8d5265c96cd752473e436cad0877b308297ca51c9477"
+      }
+    },
+    {
+      "label": "complete auditor change 11",
+      "new": "            \"blocks\": sum(visits.values()), \"loads\": len(loads), \"stores\": 0}\n    require((cost[\"instructions\"], cost[\"blocks\"]) == wanted,\n            \"independent complete path formulas and original block costs\")\n    return cost, visits, loads\n",
+      "old": "            \"blocks\": sum(visits.values()), \"loads\": len(loads), \"stores\": len(stores)}\n    if not facts[\"admitted\"]:\n        reason = facts[\"reason\"]\n        if reason == \"arena-cap\":\n            wanted = (6, 2)\n        elif reason == \"nbits-cap\":\n            wanted = (14, 4)\n        else:\n            name, kind = reason.rsplit(\"-\", 1)\n            index = (\"destination\", \"old\", \"new\", \"mask\").index(name)\n            wanted = ((31 if kind == \"offset\" else 34) + 5 * index,\n                      (7 if kind == \"offset\" else 8) + 2 * index)\n    elif facts[\"nbits\"] == 0:\n        wanted = (11, 3)\n    else:\n        words = facts[\"required_bytes\"] // facts[\"word_bytes\"]\n        wanted = (57 + (54 if facts[\"word_bits\"] == 32 else 107) * words,\n                  15 + (5 if facts[\"word_bits\"] == 32 else 10) * words)\n    require((cost[\"instructions\"], cost[\"blocks\"]) == wanted, \"independent path formula and exact frozen block costs\")\n    return cost, visits, loads, stores, events\n",
+      "position": 5721,
+      "state_after": {
+        "bytes": 57658,
+        "git_blob": "93c9d89f92452b863e064a66e7454b0e86dd07b2",
+        "mode": 420,
+        "sha256": "fdea078f15e1442d6dac971c5fdb108a9dc77de97486a48f6f218c8692b5bad5"
+      },
+      "state_before": {
+        "bytes": 58395,
+        "git_blob": "0cc68b1315d059364082621fa64a0491c3763902",
+        "mode": 420,
+        "sha256": "ca55b4c804a4399fd5bb6b09a293fbf8640e45b33bb4fd44204dc23dc2adbebe"
+      }
+    },
+    {
+      "label": "complete auditor change 12",
+      "new": "def pos_to_ord_observation(row, shapes, *, mathematical=True, interrupted=None):\n    \"\"\"Inspect retained data only; never call a project parser, validator, oracle or VM.\"\"\"\n    fields = {\"case\", \"entry\", \"raw_pos\", \"raw_nbits\", \"offset\", \"input_before\",\n              \"input_after\", \"return_u64\", \"exception\", \"expected_return_u64\",\n              \"input_root_before\", \"input_root_after\", \"expected_input_root_after\", \"actual_interpreter\"}\n",
+      "old": "def replace_observation(row, shapes, *, mathematical=True, interrupted=None):\n    \"\"\"Inspect existing evidence only; no project parser, validator, oracle or VM calls.\"\"\"\n    fields = {\"case\", \"entry\", \"packed_dst_old\", \"packed_new_mask\", \"raw_nbits\", \"offset\",\n              \"arena_before\", \"arena_after\", \"return_u64\", \"exception\", \"expected_return_u64\",\n              \"output_root_before\", \"output_root_after\", \"expected_output_root_after\", \"actual_interpreter\"}\n",
+      "position": 5968,
+      "state_after": {
+        "bytes": 57632,
+        "git_blob": "f6994317b9ccbafba2cf79c7bed0dcd6702bd0f1",
+        "mode": 420,
+        "sha256": "d2005b731181691d0f2524d42c98a661ab7223fc0156daaff0cfb06459d29d4b"
+      },
+      "state_before": {
+        "bytes": 57658,
+        "git_blob": "93c9d89f92452b863e064a66e7454b0e86dd07b2",
+        "mode": 420,
+        "sha256": "fdea078f15e1442d6dac971c5fdb108a9dc77de97486a48f6f218c8692b5bad5"
+      }
+    },
+    {
+      "label": "complete auditor change 13",
+      "new": "    words = tuple(row[name] for name in (\"raw_pos\", \"raw_nbits\"))\n",
+      "old": "    words = tuple(row[name] for name in (\"packed_dst_old\", \"packed_new_mask\", \"raw_nbits\"))\n",
+      "position": 6621,
+      "state_after": {
+        "bytes": 57606,
+        "git_blob": "8c5c7c72ca0d79455893edffbe40c07abd9f6751",
+        "mode": 420,
+        "sha256": "8c94831be2c3296098e11a390ccdc272ebcad696e962a803855456240081d915"
+      },
+      "state_before": {
+        "bytes": 57632,
+        "git_blob": "f6994317b9ccbafba2cf79c7bed0dcd6702bd0f1",
+        "mode": 420,
+        "sha256": "d2005b731181691d0f2524d42c98a661ab7223fc0156daaff0cfb06459d29d4b"
+      }
+    },
+    {
+      "label": "complete auditor change 14",
+      "new": "            type(row[\"offset\"]) is int and 0 <= row[\"offset\"] <= 7, \"exact two raw-u64 words and offset\")\n",
+      "old": "            type(row[\"offset\"]) is int and 0 <= row[\"offset\"] <= 7, \"exact raw words and offset\")\n",
+      "position": 6773,
+      "state_after": {
+        "bytes": 57614,
+        "git_blob": "5e5d80b34b0f7e556562007e07430e1fd20ca0bc",
+        "mode": 420,
+        "sha256": "506643e73afb071c741a66510a8519d8be61d17763f5515828a99e54527165be"
+      },
+      "state_before": {
+        "bytes": 57606,
+        "git_blob": "8c5c7c72ca0d79455893edffbe40c07abd9f6751",
+        "mode": 420,
+        "sha256": "8c94831be2c3296098e11a390ccdc272ebcad696e962a803855456240081d915"
+      }
+    },
+    {
+      "label": "complete auditor change 15",
+      "new": "    for name in (\"input_before\", \"input_after\", \"input_root_before\", \"input_root_after\",\n                 \"expected_input_root_after\"):\n        require(type(row[name]) is str, \"exact full hex text\")\n",
+      "old": "    for name in (\"arena_before\", \"arena_after\", \"output_root_before\", \"output_root_after\",\n                 \"expected_output_root_after\"):\n        require(type(row[name]) is str, \"exact hex text\")\n",
+      "position": 6896,
+      "state_after": {
+        "bytes": 57616,
+        "git_blob": "5c887862440cf61fa9fab9b2b6ce4681da56efa4",
+        "mode": 420,
+        "sha256": "4fd471350c29317f6cab7928acd03dace1fada24b69cd5e7368901e772fa5987"
+      },
+      "state_before": {
+        "bytes": 57614,
+        "git_blob": "5e5d80b34b0f7e556562007e07430e1fd20ca0bc",
+        "mode": 420,
+        "sha256": "506643e73afb071c741a66510a8519d8be61d17763f5515828a99e54527165be"
+      }
+    },
+    {
+      "label": "complete auditor change 16",
+      "new": "        require(value.hex() == row[name], \"canonical whole capture hex\")\n",
+      "old": "        require(value.hex() == row[name], \"canonical complete hex\")\n",
+      "position": 7136,
+      "state_after": {
+        "bytes": 57621,
+        "git_blob": "b428d6524a435d54bc2abab9fac77e40f1c6414a",
+        "mode": 420,
+        "sha256": "0fb1476e1e49f7a8d7b96bbe86a4a007ca2439569fa65f64a8a9874afce3ccd4"
+      },
+      "state_before": {
+        "bytes": 57616,
+        "git_blob": "5c887862440cf61fa9fab9b2b6ce4681da56efa4",
+        "mode": 420,
+        "sha256": "4fd471350c29317f6cab7928acd03dace1fada24b69cd5e7368901e772fa5987"
+      }
+    },
+    {
+      "label": "complete auditor change 17",
+      "new": "    original, after = decoded[\"input_before\"], decoded[\"input_after\"]\n    require(len(original) == len(after) <= 4097, \"complete capture including cap+1 witnesses\")\n    result, wanted, facts = pos_to_ord_mathematics(\n        original, *words, 32 if entry == \"native_linux_bitmap_pos_to_ord32_v1\" else 64)\n    whole = b\"\\xc7\" * (32 + row[\"offset\"]) + original + b\"\\x59\" * 32\n    require(after == original == wanted and decoded[\"input_root_before\"] == whole and\n            decoded[\"input_root_after\"] == whole == decoded[\"expected_input_root_after\"] and\n",
+      "old": "    original, after = decoded[\"arena_before\"], decoded[\"arena_after\"]\n    require(len(original) == len(after) <= 16385, \"bounded full original arena including cap+1 witnesses\")\n    width = 32 if entry == \"native_linux_bitmap_replace32_v1\" else 64\n    result, wanted, facts = replace_mathematics(original, *words, width)\n    prefix, suffix = b\"\\xc7\" * (32 + row[\"offset\"]), b\"\\x59\" * 32\n    require(decoded[\"output_root_before\"] == prefix + original + suffix and\n            decoded[\"output_root_after\"] == prefix + after + suffix and\n            decoded[\"expected_output_root_after\"] == prefix + wanted + suffix and\n",
+      "position": 7239,
+      "state_after": {
+        "bytes": 57558,
+        "git_blob": "7b6ee00437066f1b3b44c34c137de0029bb48b93",
+        "mode": 420,
+        "sha256": "129f2c5a2ddc06468d79f4d79a5a3ce2b8baef51595182a8106c4fe45b9edb47"
+      },
+      "state_before": {
+        "bytes": 57621,
+        "git_blob": "b428d6524a435d54bc2abab9fac77e40f1c6414a",
+        "mode": 420,
+        "sha256": "0fb1476e1e49f7a8d7b96bbe86a4a007ca2439569fa65f64a8a9874afce3ccd4"
+      }
+    },
+    {
+      "label": "complete auditor change 18",
+      "new": "            \"whole readonly capture, both guards and independent expected result\")\n",
+      "old": "            \"entire arena and both allocation guards; independent expected result\")\n",
+      "position": 7886,
+      "state_after": {
+        "bytes": 57557,
+        "git_blob": "6bde67594983ee0faa6bab22cc31dc7a64b79055",
+        "mode": 420,
+        "sha256": "0cfea779e98eda9502b3995ef14f876ac306732e30b64ed74278440829a6991e"
+      },
+      "state_before": {
+        "bytes": 57558,
+        "git_blob": "7b6ee00437066f1b3b44c34c137de0029bb48b93",
+        "mode": 420,
+        "sha256": "129f2c5a2ddc06468d79f4d79a5a3ce2b8baef51595182a8106c4fe45b9edb47"
+      }
+    },
+    {
+      "label": "complete auditor change 19",
+      "new": "                row[\"actual_interpreter\"] is None, \"exact retained controlled interruption\")\n",
+      "old": "                row[\"actual_interpreter\"] is None and after == original and\n                decoded[\"output_root_after\"] == decoded[\"output_root_before\"], \"original admitted controlled interruption\")\n",
+      "position": 8300,
+      "state_after": {
+        "bytes": 57450,
+        "git_blob": "49806c0506f22ab5c283902cd8138b3467049472",
+        "mode": 420,
+        "sha256": "ebbc292756441e2fc452ec5e724a85911b9b31bfcf34090bc05eb3f07bdf2d68"
+      },
+      "state_before": {
+        "bytes": 57557,
+        "git_blob": "6bde67594983ee0faa6bab22cc31dc7a64b79055",
+        "mode": 420,
+        "sha256": "0cfea779e98eda9502b3995ef14f876ac306732e30b64ed74278440829a6991e"
+      }
+    },
+    {
+      "label": "complete auditor change 20",
+      "new": "            0 <= row[\"return_u64\"] < (1 << 64), \"completed exact u64 return\")\n",
+      "old": "            0 <= row[\"return_u64\"] < (1 << 64), \"completed exact u64 result\")\n",
+      "position": 8549,
+      "state_after": {
+        "bytes": 57450,
+        "git_blob": "d785d374565e32988569f32793f6aebf85dde86e",
+        "mode": 420,
+        "sha256": "14e41d4701569383427e253aaaf4d269dbe98edea20e52b838ee041c08fbbcbe"
+      },
+      "state_before": {
+        "bytes": 57450,
+        "git_blob": "49806c0506f22ab5c283902cd8138b3467049472",
+        "mode": 420,
+        "sha256": "ebbc292756441e2fc452ec5e724a85911b9b31bfcf34090bc05eb3f07bdf2d68"
+      }
+    },
+    {
+      "label": "complete auditor change 21",
+      "new": "    vm_fields = {\"return\", \"instructions\", \"blocks\", \"loads\", \"stores\", \"block_visits\", \"active_frames_max\"}\n",
+      "old": "    vm_fields = {\"return\", \"instructions\", \"blocks\", \"loads\", \"stores\", \"block_visits\", \"active_frames_max\", \"memory_events\"}\n",
+      "position": 8666,
+      "state_after": {
+        "bytes": 57433,
+        "git_blob": "329c7e11d122bf9f632e9c73c96e7f4dcdc4d051",
+        "mode": 420,
+        "sha256": "fb07a0be2edc96a4dd311b70d1a3b373f6a9b3f2df907f95bc061b1eacf0570a"
+      },
+      "state_before": {
+        "bytes": 57450,
+        "git_blob": "d785d374565e32988569f32793f6aebf85dde86e",
+        "mode": 420,
+        "sha256": "14e41d4701569383427e253aaaf4d269dbe98edea20e52b838ee041c08fbbcbe"
+      }
+    },
+    {
+      "label": "complete auditor change 22",
+      "new": "            \"complete strict original VM fields and unchanged bounds; no invented memory_events\")\n",
+      "old": "            \"complete strict original interpreter result and unchanged execution bounds\")\n",
+      "position": 9223,
+      "state_after": {
+        "bytes": 57441,
+        "git_blob": "bc55b720c417f0b7c9cb6b3d230358c3ed0d3695",
+        "mode": 420,
+        "sha256": "6fdf37f9915d8879fdbaf39f4c048a34506f63dfb80f0e79630a1dea182da14e"
+      },
+      "state_before": {
+        "bytes": 57433,
+        "git_blob": "329c7e11d122bf9f632e9c73c96e7f4dcdc4d051",
+        "mode": 420,
+        "sha256": "fb07a0be2edc96a4dd311b70d1a3b373f6a9b3f2df907f95bc061b1eacf0570a"
+      }
+    },
+    {
+      "label": "complete auditor change 23",
+      "new": "        sum(visits.values()) == actual[\"blocks\"], \"exact complete block census\")\n",
+      "old": "        sum(visits.values()) == actual[\"blocks\"], \"complete exact block census\")\n",
+      "position": 9683,
+      "state_after": {
+        "bytes": 57441,
+        "git_blob": "5e88ee065ff65a9e06a1543245bcc84f368da996",
+        "mode": 420,
+        "sha256": "f80cf0906446c1cbfc758cc37aeb8a2c502848d0a8e0541fbb6bcdfa1b65edee"
+      },
+      "state_before": {
+        "bytes": 57441,
+        "git_blob": "bc55b720c417f0b7c9cb6b3d230358c3ed0d3695",
+        "mode": 420,
+        "sha256": "6fdf37f9915d8879fdbaf39f4c048a34506f63dfb80f0e79630a1dea182da14e"
+      }
+    },
+    {
+      "label": "complete auditor change 24",
+      "new": "    require(type(loads) is list and type(stores) is list and stores == [] and all(\n        type(item) is tuple and len(item) == 3 and type(item[0]) is str and item[0] == entry and\n",
+      "old": "    require(type(loads) is list and type(stores) is list, \"exact access-list containers\")\n    require(all(type(item) is tuple and len(item) == 3 and type(item[0]) is str and item[0] == entry and\n                type(item[1]) is int and 0 <= item[1] < len(original) and\n                type(item[2]) is int and 0 <= item[2] < 256 for item in loads),\n            \"all original exact typed load events\")\n    require(all(type(item) is tuple and len(item) == 2 and type(item[0]) is int and\n                0 <= item[0] < len(original) and type(item[1]) is int and 0 <= item[1] < 256\n                for item in stores), \"all original exact typed store events\")\n    events = actual[\"memory_events\"]\n    require(type(events) is list and len(events) == len(loads) + len(stores) and all(\n        type(item) is tuple and len(item) == 3 and type(item[0]) is str and item[0] in (\"load\", \"store\") and\n",
+      "position": 9818,
+      "state_after": {
+        "bytes": 56733,
+        "git_blob": "e6bcc65b74c36153529386ea6558ad7d93e81446",
+        "mode": 420,
+        "sha256": "d6e60def7b899c5055f82ab758bb8f57698fbe3bdf3d3454c75df8624ef260a7"
+      },
+      "state_before": {
+        "bytes": 57441,
+        "git_blob": "5e88ee065ff65a9e06a1543245bcc84f368da996",
+        "mode": 420,
+        "sha256": "f80cf0906446c1cbfc758cc37aeb8a2c502848d0a8e0541fbb6bcdfa1b65edee"
+      }
+    },
+    {
+      "label": "complete auditor change 25",
+      "new": "        type(item[2]) is int and 0 <= item[2] < 256 and item[2] == original[item[1]] for item in loads),\n        \"every original exact typed readonly byte event and zero stores\")\n",
+      "old": "        type(item[2]) is int and 0 <= item[2] < 256 for item in events),\n        \"complete chronological memory-event schema; booleans/floats are not indexes\")\n    require([(entry, index, value) for kind, index, value in events if kind == \"load\"] == loads and\n            [(index, value) for kind, index, value in events if kind == \"store\"] == stores,\n            \"chronological stream includes every original load/store in its original order\")\n    reconstructed = bytearray(original)\n    for kind, index, value in events:\n        if kind == \"load\":\n            require(reconstructed[index] == value, \"load observes the arena after all earlier original stores\")\n        else:\n            reconstructed[index] = value\n    require(bytes(reconstructed) == after, \"complete original event sequence reconstructs the final arena\")\n",
+      "position": 10064,
+      "state_after": {
+        "bytes": 56087,
+        "git_blob": "4093045dcdee27923d72a94cd2a50679e4a267d3",
+        "mode": 420,
+        "sha256": "f0d0e8423a7cd53a16e5409ebc8b7fe2d32a8d8de12692a1da302824027b2fe3"
+      },
+      "state_before": {
+        "bytes": 56733,
+        "git_blob": "e6bcc65b74c36153529386ea6558ad7d93e81446",
+        "mode": 420,
+        "sha256": "d6e60def7b899c5055f82ab758bb8f57698fbe3bdf3d3454c75df8624ef260a7"
+      }
+    },
+    {
+      "label": "complete auditor change 26",
+      "new": "        cost, expected_visits, expected_loads = pos_to_ord_path(\n            entry, original, wanted, facts, {name: block[\"instructions\"] for name, block in by_name.items()})\n        require(row[\"return_u64\"] == result and\n",
+      "old": "        cost, expected_visits, expected_loads, expected_stores, expected_events = replace_path(\n            entry, original, wanted, facts,\n            {name: block[\"instructions\"] for name, block in by_name.items()})\n        require(row[\"return_u64\"] == result and after == wanted and\n",
+      "position": 10264,
+      "state_after": {
+        "bytes": 56024,
+        "git_blob": "5f7826853db4ff71508c74abc6d5ca6872f0060d",
+        "mode": 420,
+        "sha256": "0b9f2e1e0ed706ac9be710e6c3e2aa2c025ab221f0e0f1f0bc86a302d8ada843"
+      },
+      "state_before": {
+        "bytes": 56087,
+        "git_blob": "4093045dcdee27923d72a94cd2a50679e4a267d3",
+        "mode": 420,
+        "sha256": "f0d0e8423a7cd53a16e5409ebc8b7fe2d32a8d8de12692a1da302824027b2fe3"
+      }
+    },
+    {
+      "label": "complete auditor change 27",
+      "new": "                loads == expected_loads and len(loads) == cost[\"loads\"],\n                \"independent short-circuit result, exact path and every ordered load\")\n        if not facts[\"admitted\"] or facts[\"path\"] == \"pos-outside\":\n            require(not loads, \"EINVAL or outside-pos path reads no captured byte\")\n        elif result == (1 << 64) - 1:\n            require(len(loads) == facts[\"word_bytes\"], \"in-range clear target reads only the complete target word\")\n",
+      "old": "                loads == expected_loads and stores == expected_stores and events == expected_events and\n                len(loads) == cost[\"loads\"] and len(stores) == cost[\"stores\"],\n                \"independent complete-word bit selection, path costs and every chronological original byte event\")\n        if result:\n            require(not loads and not stores and original == after,\n                    \"ordinary admission refusal precedes every byte access\")\n",
+      "position": 10679,
+      "state_after": {
+        "bytes": 56028,
+        "git_blob": "eb7d8b1fe8344227b6c05ce1c57eae92011766fe",
+        "mode": 420,
+        "sha256": "7d87133dad131e6d703a5bb138f084109c5b2c82dcc8612f8227cd6d402b8b14"
+      },
+      "state_before": {
+        "bytes": 56024,
+        "git_blob": "5f7826853db4ff71508c74abc6d5ca6872f0060d",
+        "mode": 420,
+        "sha256": "0b9f2e1e0ed706ac9be710e6c3e2aa2c025ab221f0e0f1f0bc86a302d8ada843"
+      }
+    },
+    {
+      "label": "complete auditor change 28",
+      "new": "        require(type(states) is list and len(states) == actual[\"blocks\"], \"complete optional block states\")\n",
+      "old": "        require(type(states) is list and len(states) == actual[\"blocks\"], \"complete optional trace\")\n",
+      "position": 11218,
+      "state_after": {
+        "bytes": 56035,
+        "git_blob": "9ceff3094d983b73fe00d3b6671dfa6b6fbae50e",
+        "mode": 420,
+        "sha256": "d5db68b50cf070ff528a8e34338c749b5892dcf04222d2d60b5cfb858e233204"
+      },
+      "state_before": {
+        "bytes": 56028,
+        "git_blob": "eb7d8b1fe8344227b6c05ce1c57eae92011766fe",
+        "mode": 420,
+        "sha256": "7d87133dad131e6d703a5bb138f084109c5b2c82dcc8612f8227cd6d402b8b14"
+      }
+    },
+    {
+      "label": "complete auditor change 29",
+      "new": "            parameters = {key: kind for key, kind in by_name[name][\"parameters\"] if kind != \"readbuf\"}\n",
+      "old": "            parameters = {key: kind for key, kind in by_name[name][\"parameters\"]\n                          if kind not in (\"readbuf\", \"mutbuf\")}\n",
+      "position": 11760,
+      "state_after": {
+        "bytes": 55993,
+        "git_blob": "f1eb72ed52828633f317614d38fcf8dbba294515",
+        "mode": 420,
+        "sha256": "ef8818d8179c73465b55f65b391c73d138861415c0f22fc8c94665a5e9b5bf64"
+      },
+      "state_before": {
+        "bytes": 56035,
+        "git_blob": "9ceff3094d983b73fe00d3b6671dfa6b6fbae50e",
+        "mode": 420,
+        "sha256": "d5db68b50cf070ff528a8e34338c749b5892dcf04222d2d60b5cfb858e233204"
+      }
+    },
+    {
+      "label": "complete auditor change 30",
+      "new": "                for key, value in state[\"scalars\"].items()), \"all exact original typed trace parameters\")\n",
+      "old": "                for key, value in state[\"scalars\"].items()), \"complete exact typed trace parameters\")\n",
+      "position": 12047,
+      "state_after": {
+        "bytes": 55997,
+        "git_blob": "58af2767c45945e2078618daedecf00603f9a72b",
+        "mode": 420,
+        "sha256": "88f9292c6450034848d71834c33de4dff23190e188f6be76191a9a353bc99bb3"
+      },
+      "state_before": {
+        "bytes": 55993,
+        "git_blob": "f1eb72ed52828633f317614d38fcf8dbba294515",
+        "mode": 420,
+        "sha256": "ef8818d8179c73465b55f65b391c73d138861415c0f22fc8c94665a5e9b5bf64"
+      }
+    },
+    {
+      "label": "complete auditor change 31",
+      "new": "                    \"complete trace follows frozen CFG edges\")\n",
+      "old": "                    \"trace follows only frozen CFG edges\")\n",
+      "position": 12241,
+      "state_after": {
+        "bytes": 56001,
+        "git_blob": "e8a5f8a7d4828dce5982deaebde0e7c80930525b",
+        "mode": 420,
+        "sha256": "1e91695b2a0cd1350992dafcc085c4ad25e6eff4db0eb88e791ce0e8b5b06323"
+      },
+      "state_before": {
+        "bytes": 55997,
+        "git_blob": "58af2767c45945e2078618daedecf00603f9a72b",
+        "mode": 420,
+        "sha256": "88f9292c6450034848d71834c33de4dff23190e188f6be76191a9a353bc99bb3"
+      }
+    },
+    {
+      "label": "complete auditor change 32",
+      "new": "        require(census == visits and previous in (\"finish\", \"return_zero\", \"invalid\", \"return_not_set\"),\n                \"complete terminal trace census\")\n",
+      "old": "        require(census == visits and previous in (\"success\", \"invalid\"), \"complete terminal trace census\")\n",
+      "position": 12403,
+      "state_after": {
+        "bytes": 56049,
+        "git_blob": "a7113050e8f8a64874e0eb13babc3b9f528fbee3",
+        "mode": 420,
+        "sha256": "0f1d35abae96277db683a44dca343af00429d9a31652467ff43377534e04df7d"
+      },
+      "state_before": {
+        "bytes": 56001,
+        "git_blob": "e8a5f8a7d4828dce5982deaebde0e7c80930525b",
+        "mode": 420,
+        "sha256": "1e91695b2a0cd1350992dafcc085c4ad25e6eff4db0eb88e791ce0e8b5b06323"
+      }
+    },
+    {
+      "label": "complete auditor change 33",
+      "new": "            \"loads\": len(loads), \"stores\": 0}, facts\n",
+      "old": "            \"loads\": len(loads), \"stores\": len(stores)}, facts\n",
+      "position": 12638,
+      "state_after": {
+        "bytes": 56039,
+        "git_blob": "5e20ebfddbe9ff5cd0a896d0a8bb11bebb4f639b",
+        "mode": 420,
+        "sha256": "2dbe2c5b94850a72bc35ab335138071c3b0b532142d403c793a4f5e4eecd909e"
+      },
+      "state_before": {
+        "bytes": 56049,
+        "git_blob": "a7113050e8f8a64874e0eb13babc3b9f528fbee3",
+        "mode": 420,
+        "sha256": "0f1d35abae96277db683a44dca343af00429d9a31652467ff43377534e04df7d"
+      }
+    },
+    {
+      "label": "complete auditor change 34",
+      "new": "def pos_to_ord_counter_delta(before, after):\n",
+      "old": "\ndef replace_counter_delta(before, after):\n",
+      "position": 12692,
+      "state_after": {
+        "bytes": 56041,
+        "git_blob": "603a5c4c65f35b8fb2ecc10c93e6fe1b6bf99ac1",
+        "mode": 420,
+        "sha256": "35a12bf6d6187f8a70eb029a7f5fdb10f3e8a0674bf8b072583811ac5a0c43dc"
+      },
+      "state_before": {
+        "bytes": 56039,
+        "git_blob": "5e20ebfddbe9ff5cd0a896d0a8bb11bebb4f639b",
+        "mode": 420,
+        "sha256": "2dbe2c5b94850a72bc35ab335138071c3b0b532142d403c793a4f5e4eecd909e"
+      }
+    },
+    {
+      "label": "complete auditor change 35",
+      "new": "def pos_to_ord_negative_observation(baseline, label):\n    \"\"\"Reconstruct only a recorded data mutation; no project call.\"\"\"\n",
+      "old": "def replace_negative_observation(baseline, label):\n    \"\"\"Rebuild only a retained negative's data mutation; no project call.\"\"\"\n",
+      "position": 13289,
+      "state_after": {
+        "bytes": 56037,
+        "git_blob": "c30395005b6dff7dd4056e1b0fd118fd2daf0e38",
+        "mode": 420,
+        "sha256": "19dbc8d7bbefb7237a5c513ab3dbdfd1d8d1cc23d9fa447315e94faaef9a66ab"
+      },
+      "state_before": {
+        "bytes": 56041,
+        "git_blob": "603a5c4c65f35b8fb2ecc10c93e6fe1b6bf99ac1",
+        "mode": 420,
+        "sha256": "35a12bf6d6187f8a70eb029a7f5fdb10f3e8a0674bf8b072583811ac5a0c43dc"
+      }
+    },
+    {
+      "label": "complete auditor change 36",
+      "new": "    entry = baseline[\"entry\"]\n",
+      "old": "    scalar = (\"packed_dst_old\", \"packed_new_mask\", \"raw_nbits\", \"offset\", \"return_u64\", \"expected_return_u64\")\n    hexes = (\"arena_before\", \"arena_after\", \"output_root_before\", \"output_root_after\", \"expected_output_root_after\")\n",
+      "position": 13451,
+      "state_after": {
+        "bytes": 55839,
+        "git_blob": "be819f355b13f8e5b4badd3a575aec9c0d30c58f",
+        "mode": 420,
+        "sha256": "3379c6f6f88fa3aa37a6ded02496aa26c07c4a2ec5250a702ec8465d0f31ff74"
+      },
+      "state_before": {
+        "bytes": 56037,
+        "git_blob": "c30395005b6dff7dd4056e1b0fd118fd2daf0e38",
+        "mode": 420,
+        "sha256": "19dbc8d7bbefb7237a5c513ab3dbdfd1d8d1cc23d9fa447315e94faaef9a66ab"
+      }
+    },
+    {
+      "label": "complete auditor change 37",
+      "new": "        require(field in (\"raw_pos\", \"raw_nbits\") and kind in (\"bool\", \"float\", \"negative\", \"wide\"),\n                \"known raw-word negative\")\n        value = {\"bool\": True, \"float\": float(baseline[field]), \"negative\": -1, \"wide\": 1 << 64}[kind]\n        changed[field] = value\n        return changed\n    fields = {\n        \"case-bool\": (\"case\", False), \"entry-unknown\": (\"entry\", \"native_linux_bitmap_pos_to_ord128_v1\"),\n        \"offset-bool\": (\"offset\", False), \"offset-float\": (\"offset\", 0.0),\n        \"return-bool\": (\"return_u64\", False), \"return-float\": (\"return_u64\", float(baseline[\"return_u64\"])),\n        \"expected-return-bool\": (\"expected_return_u64\", False),\n        \"input-uppercase\": (\"input_before\", baseline[\"input_before\"].upper()),\n        \"input-nonhex\": (\"input_before\", \"zz\"), \"input-truncated\": (\"input_after\", baseline[\"input_after\"][:-2]),\n        \"root-truncated\": (\"input_root_after\", baseline[\"input_root_after\"][:-2]),\n        \"root-wrong-byte\": (\"input_root_after\", \"00\" + baseline[\"input_root_after\"][2:]),\n        \"exception-empty\": (\"exception\", {}), \"vm-list\": (\"actual_interpreter\", []),\n        \"vm-empty-dict\": (\"actual_interpreter\", {}), \"extra-field\": (\"unexpected\", 0)}\n    if label in fields:\n        name, value = fields[label]\n        changed[name] = value\n        return changed\n    actual = changed[\"actual_interpreter\"]\n    choices = {\"vm-bool-instructions\": (\"instructions\", True),\n               \"vm-float-blocks\": (\"blocks\", float(actual[\"blocks\"])),\n               \"loads-empty-dict\": (\"loads\", {}), \"stores-empty-string\": (\"stores\", \"\"),\n               \"trace-empty-dict\": (\"block_states\", {}), \"frame-bool\": (\"active_frames_max\", True)}\n    if label in choices:\n        name, value = choices[label]\n        actual[name] = value\n",
+      "old": "        if field in scalar and kind in (\"bool\", \"float\"):\n            path, value = (field,), False if kind == \"bool\" else float(baseline[field])\n        elif field in hexes and kind in (\"truncated\", \"whitespace\"):\n            path, value = (field,), baseline[field][:-2] if kind == \"truncated\" else baseline[field] + \" \"\n        else:\n            raise ValueError(\"unknown original observer mutation\")\n",
+      "position": 13544,
+      "state_after": {
+        "bytes": 57214,
+        "git_blob": "0e8d236e9780f8b63772fd7f6ee65d1022f0ec72",
+        "mode": 420,
+        "sha256": "63e12583a590e3ea39ab9e0d0aa2d6e70ccd17d4e3f918300905949cb57596d1"
+      },
+      "state_before": {
+        "bytes": 55839,
+        "git_blob": "be819f355b13f8e5b4badd3a575aec9c0d30c58f",
+        "mode": 420,
+        "sha256": "3379c6f6f88fa3aa37a6ded02496aa26c07c4a2ec5250a702ec8465d0f31ff74"
+      }
+    },
+    {
+      "label": "complete auditor change 38",
+      "new": "        require(label in (\"load-bool-index\", \"load-float-index\"), \"known exact strict-observer label\")\n        actual[\"loads\"][0] = (entry, False if label == \"load-bool-index\" else 0.0, actual[\"loads\"][0][2])\n",
+      "old": "        choices = {\n            \"unknown-entry\": ((\"entry\",), \"unknown\"), \"nontext-case\": ((\"case\",), 1),\n            \"exception\": ((\"exception\",), {}),\n            \"instructions-bool\": ((\"actual_interpreter\", \"instructions\"), True),\n            \"blocks-float\": ((\"actual_interpreter\", \"blocks\"), float(baseline[\"actual_interpreter\"][\"blocks\"])),\n            \"return-bool\": ((\"actual_interpreter\", \"return\"), False),\n            \"frames-bool\": ((\"actual_interpreter\", \"active_frames_max\"), True),\n            \"loads-dict\": ((\"actual_interpreter\", \"loads\"), {}),\n            \"stores-tuple\": ((\"actual_interpreter\", \"stores\"), tuple(baseline[\"actual_interpreter\"][\"stores\"])),\n            \"events-dict\": ((\"actual_interpreter\", \"memory_events\"), {}),\n            \"events-missing\": ((\"actual_interpreter\", \"memory_events\"), baseline[\"actual_interpreter\"][\"memory_events\"][:-1]),\n            \"states-dict\": ((\"actual_interpreter\", \"block_states\"), {}),\n            \"visits-bool\": ((\"actual_interpreter\", \"block_visits\", baseline[\"entry\"] + \":start\"), True)}\n        require(label in choices, \"known original strict observer label\")\n        path, value = choices[label]\n    target = changed\n    for key in path[:-1]:\n        target = target[key]\n    target[path[-1]] = value\n",
+      "position": 15332,
+      "state_after": {
+        "bytes": 56153,
+        "git_blob": "52ebe6bdee4c59bbe84dbddbe98ce2d7e6ee1f54",
+        "mode": 420,
+        "sha256": "a8696042dac69c3c5ebe3e732582fa6b9b37001ef54b3dea28a70461d3d23379"
+      },
+      "state_before": {
+        "bytes": 57214,
+        "git_blob": "0e8d236e9780f8b63772fd7f6ee65d1022f0ec72",
+        "mode": 420,
+        "sha256": "63e12583a590e3ea39ab9e0d0aa2d6e70ccd17d4e3f918300905949cb57596d1"
+      }
+    },
+    {
+      "label": "complete auditor change 39",
+      "new": "    require(len(expected) == len(selection[\"files\"]) == 61, \"exact61 declarations\")\n    require(inputs[\"schema\"] == \"heptakernel.linux-bitmap-pos-to-ord-v1-source-inputs.v1\" and\n",
+      "old": "    require(len(expected) == len(selection[\"files\"]) == 53, \"exact53 declarations\")\n    require(inputs[\"schema\"] == \"heptakernel.linux-bitmap-replace-v1-source-inputs.v1\" and\n",
+      "position": 20183,
+      "state_after": {
+        "bytes": 56156,
+        "git_blob": "1a4bbf97e27bc00422193d796b35bc44e718683f",
+        "mode": 420,
+        "sha256": "4cdfef3ff54b15eeb3b2eec7ad850ef650f85d4f35012167694d26485d23348c"
+      },
+      "state_before": {
+        "bytes": 56153,
+        "git_blob": "52ebe6bdee4c59bbe84dbddbe98ce2d7e6ee1f54",
+        "mode": 420,
+        "sha256": "a8696042dac69c3c5ebe3e732582fa6b9b37001ef54b3dea28a70461d3d23379"
+      }
+    },
+    {
+      "label": "complete auditor change 40",
+      "new": "    report = {\"schema\": \"heptakernel.linux-bitmap-pos-to-ord-v1-source-audit.v1\",\n",
+      "old": "    report = {\"schema\": \"heptakernel.linux-bitmap-replace-v1-source-audit.v1\",\n",
+      "position": 21208,
+      "state_after": {
+        "bytes": 56159,
+        "git_blob": "f5a9854ba39609444f7eb9f6550dc4c08ce6aab7",
+        "mode": 420,
+        "sha256": "77466e1224be0c99644e60ec5d2c2917584a2685f034523e97dd20a66b71c261"
+      },
+      "state_before": {
+        "bytes": 56156,
+        "git_blob": "1a4bbf97e27bc00422193d796b35bc44e718683f",
+        "mode": 420,
+        "sha256": "4cdfef3ff54b15eeb3b2eec7ad850ef650f85d4f35012167694d26485d23348c"
+      }
+    },
+    {
+      "label": "complete auditor change 41",
+      "new": "                sys.argv = [str(root / \"tests/test_linux_bitmap_pos_to_ord_v1.py\"), \"--output\", str(suite_output)]\n",
+      "old": "                sys.argv = [str(root / \"tests/test_linux_bitmap_replace_v1.py\"), \"--output\", str(suite_output)]\n",
+      "position": 23561,
+      "state_after": {
+        "bytes": 56162,
+        "git_blob": "980ed2fd0ddda70170bdf897e08892191c1fdd7e",
+        "mode": 420,
+        "sha256": "82f7b8b99edd69c03b1654f9f93c216fb664ff6e108721baeaa2fa5365718dc6"
+      },
+      "state_before": {
+        "bytes": 56159,
+        "git_blob": "f5a9854ba39609444f7eb9f6550dc4c08ce6aab7",
+        "mode": 420,
+        "sha256": "77466e1224be0c99644e60ec5d2c2917584a2685f034523e97dd20a66b71c261"
+      }
+    },
+    {
+      "label": "complete auditor change 42",
+      "new": "                    require(inner_report[\"schema\"] == \"heptakernel.linux-bitmap-pos-to-ord-v1-source-controls.v1\",\n                            \"actual original pos-to-ord suite report schema\")\n",
+      "old": "                    require(inner_report[\"schema\"] == \"heptakernel.linux-bitmap-replace-v1-source-controls.v1\",\n                            \"actual original replace suite report schema\")\n",
+      "position": 24433,
+      "state_after": {
+        "bytes": 56168,
+        "git_blob": "eff119287d3c4fe96b9ae51a66594918abdcd68f",
+        "mode": 420,
+        "sha256": "aef929300426495a53795580b6babbce32cc7ba841882d302b17f324aa08df01"
+      },
+      "state_before": {
+        "bytes": 56162,
+        "git_blob": "980ed2fd0ddda70170bdf897e08892191c1fdd7e",
+        "mode": 420,
+        "sha256": "82f7b8b99edd69c03b1654f9f93c216fb664ff6e108721baeaa2fa5365718dc6"
+      }
+    },
+    {
+      "label": "complete auditor change 43",
+      "new": "                        require(type(rows) is list and len(rows) == len(mapping) == 61 and mapping == expected,\n",
+      "old": "                        require(type(rows) is list and len(rows) == len(mapping) == 53 and mapping == expected,\n",
+      "position": 24860,
+      "state_after": {
+        "bytes": 56168,
+        "git_blob": "1efe8301ec30c2e98d882aa181fba82d19a259a0",
+        "mode": 420,
+        "sha256": "51c19487bc486f47f612de91d34ba8a2aea4a999b67d238e712da36b2af0bb3b"
+      },
+      "state_before": {
+        "bytes": 56168,
+        "git_blob": "eff119287d3c4fe96b9ae51a66594918abdcd68f",
+        "mode": 420,
+        "sha256": "aef929300426495a53795580b6babbce32cc7ba841882d302b17f324aa08df01"
+      }
+    },
+    {
+      "label": "complete auditor change 44",
+      "new": "                        \"corpus\": 5316, \"goldens\": 1024, \"properties\": 508, \"mutants\": 34,\n                        \"parser-refusals\": 32, \"python-observer-pin-refusals\": 310},\n                        \"all six complete original lists\")\n                    export_names = (\"native_linux_bitmap_pos_to_ord32_v1\", \"native_linux_bitmap_pos_to_ord64_v1\")\n",
+      "old": "                        \"corpus\": 3328, \"goldens\": 1024, \"properties\": 1698, \"mutants\": 50,\n                        \"parser-refusals\": 32, \"python-observer-pin-refusals\": 312}, \"six actual original counts\")\n                    export_names = (\"native_linux_bitmap_replace32_v1\", \"native_linux_bitmap_replace64_v1\")\n",
+      "position": 26965,
+      "state_after": {
+        "bytes": 56202,
+        "git_blob": "e9e730cb9272d5f6aad6194e5db96ff7d678f0db",
+        "mode": 420,
+        "sha256": "31b16f08896c0b019ca9bebbd182593d825ad77957789f9a9acde99247bb07eb"
+      },
+      "state_before": {
+        "bytes": 56168,
+        "git_blob": "1efe8301ec30c2e98d882aa181fba82d19a259a0",
+        "mode": 420,
+        "sha256": "51c19487bc486f47f612de91d34ba8a2aea4a999b67d238e712da36b2af0bb3b"
+      }
+    },
+    {
+      "label": "complete auditor change 45",
+      "new": "                            \"two exact ordered readonly exports\")\n",
+      "old": "                            \"two original ordered one-arena exports\")\n",
+      "position": 27417,
+      "state_after": {
+        "bytes": 56198,
+        "git_blob": "ee58bb485b73d9f8ef3cf449364542473847d791",
+        "mode": 420,
+        "sha256": "eb9047d9b6fdcd63f687931709ed2d6f6ad242da1d9cb6bd5c9387759c7694f6"
+      },
+      "state_before": {
+        "bytes": 56202,
+        "git_blob": "e9e730cb9272d5f6aad6194e5db96ff7d678f0db",
+        "mode": 420,
+        "sha256": "31b16f08896c0b019ca9bebbd182593d825ad77957789f9a9acde99247bb07eb"
+      }
+    },
+    {
+      "label": "complete auditor change 46",
+      "new": "                            {entry: 2658 for entry in export_names} and inner_report[\"literal_vectors\"] == 128 and\n                            inner_report[\"semantic_mutants\"] == 34 and inner_report[\"parser_refusals\"] == 32 and\n                            inner_report[\"corpus_cases\"] == 5316 and inner_report[\"corpus_alignment_offset\"] == 0 and\n",
+      "old": "                            {entry: 1664 for entry in export_names} and inner_report[\"literal_vectors\"] == 128 and\n                            inner_report[\"semantic_mutants\"] == 50 and inner_report[\"parser_refusals\"] == 32 and\n                            inner_report[\"corpus_cases\"] == 3328 and inner_report[\"corpus_alignment_offset\"] == 0 and\n",
+      "position": 27785,
+      "state_after": {
+        "bytes": 56198,
+        "git_blob": "2cb24fe39c6bbce1113eb1c13e5d64544de08884",
+        "mode": 420,
+        "sha256": "0bd68dff470e9a373f7c2a3710ea8b08199d33eb7984597a29c734f9cad061b6"
+      },
+      "state_before": {
+        "bytes": 56198,
+        "git_blob": "ee58bb485b73d9f8ef3cf449364542473847d791",
+        "mode": 420,
+        "sha256": "eb9047d9b6fdcd63f687931709ed2d6f6ad242da1d9cb6bd5c9387759c7694f6"
+      }
+    },
+    {
+      "label": "complete auditor change 47",
+      "new": "                            inner_report[\"max_captured_bytes\"] == 4096 and inner_report[\"max_bitmap_bits\"] == 32768 and\n",
+      "old": "                            inner_report[\"max_captured_bytes\"] == 16384 and inner_report[\"max_logical_prefix_bytes\"] == 4096 and\n                            inner_report[\"max_bitmap_bits\"] == 32768 and\n",
+      "position": 28459,
+      "state_after": {
+        "bytes": 56116,
+        "git_blob": "33947dc5b5b49d948f36f309bf714eff87595ee7",
+        "mode": 420,
+        "sha256": "68cd026978ddc8121a462d12ab1db8a05b4b6ed8b58812542efbaa8841ef3711"
+      },
+      "state_before": {
+        "bytes": 56198,
+        "git_blob": "2cb24fe39c6bbce1113eb1c13e5d64544de08884",
+        "mode": 420,
+        "sha256": "0bd68dff470e9a373f7c2a3710ea8b08199d33eb7984597a29c734f9cad061b6"
+      }
+    },
+    {
+      "label": "complete auditor change 48",
+      "new": "                            inner_report[\"optimized_maximum\"] == {\"instructions\": 46224, \"blocks\": 4115, \"loads\": 4104, \"stores\": 0},\n                            \"actual original readonly-domain and fixed-budget declarations\")\n",
+      "old": "                            inner_report[\"optimized_maximum\"] == {\"instructions\": 55353, \"blocks\": 5135, \"loads\": 12288, \"stores\": 4096},\n                            \"actual full arena/offset/source budget declarations\")\n",
+      "position": 28699,
+      "state_after": {
+        "bytes": 56122,
+        "git_blob": "0440e945af5eae081f9c702206ed16b3e3354d88",
+        "mode": 420,
+        "sha256": "27dff2f416d6da6fbe37e8d4b44382c89926012c9370513519ac883ff462f753"
+      },
+      "state_before": {
+        "bytes": 56116,
+        "git_blob": "33947dc5b5b49d948f36f309bf714eff87595ee7",
+        "mode": 420,
+        "sha256": "68cd026978ddc8121a462d12ab1db8a05b4b6ed8b58812542efbaa8841ef3711"
+      }
+    },
+    {
+      "label": "complete auditor change 49",
+      "new": "                            \"One complete readonly capture; readonly aliases to a stable owner are admissible and all original bytes remain unchanged.\" and\n",
+      "old": "                            \"One complete mutable arena; four independent complete prefixes may overlap. Every full word is read before its stores; later words see earlier writes.\" and\n",
+      "position": 28988,
+      "state_after": {
+        "bytes": 56093,
+        "git_blob": "f5c86a9f1f816104b111088503b218f782441f2b",
+        "mode": 420,
+        "sha256": "035e81a8d288eb4073e2a597561162efa704b7a43347fd3f38705f1f67281e7d"
+      },
+      "state_before": {
+        "bytes": 56122,
+        "git_blob": "0440e945af5eae081f9c702206ed16b3e3354d88",
+        "mode": 420,
+        "sha256": "27dff2f416d6da6fbe37e8d4b44382c89926012c9370513519ac883ff462f753"
+      }
+    },
+    {
+      "label": "complete auditor change 50",
+      "new": "                            \"After capture/count admission, pos>=nbits returns sign-extended -1 without memory reads.\",\n                            \"original short-circuit and readonly alias contract\")\n",
+      "old": "                            \"After the complete arena cap, zero low32 count succeeds without offset checks or memory access.\",\n                            \"exact original full-word overlap and zero-count contract\")\n",
+      "position": 29211,
+      "state_after": {
+        "bytes": 56080,
+        "git_blob": "71f49f8592141fd4379e67014245552c9f883c6f",
+        "mode": 420,
+        "sha256": "0240b84f574ce45e2701715df5d88f01db694c158b54e5ed0a739266c49b8493"
+      },
+      "state_before": {
+        "bytes": 56093,
+        "git_blob": "f5c86a9f1f816104b111088503b218f782441f2b",
+        "mode": 420,
+        "sha256": "035e81a8d288eb4073e2a597561162efa704b7a43347fd3f38705f1f67281e7d"
+      }
+    },
+    {
+      "label": "complete auditor change 51",
+      "new": "                            actual, _ = pos_to_ord_observation(row, shapes)\n",
+      "old": "                            actual, _ = replace_observation(row, shapes)\n",
+      "position": 29753,
+      "state_after": {
+        "bytes": 56083,
+        "git_blob": "c1c7f11be497097f007999e647ac497a8af1f9ff",
+        "mode": 420,
+        "sha256": "66a0dec058c138872a081919f958507c7bcaeeb7a8041f22c3efb58100317ca9"
+      },
+      "state_before": {
+        "bytes": 56080,
+        "git_blob": "71f49f8592141fd4379e67014245552c9f883c6f",
+        "mode": 420,
+        "sha256": "0240b84f574ce45e2701715df5d88f01db694c158b54e5ed0a739266c49b8493"
+      }
+    },
+    {
+      "label": "complete auditor change 52",
+      "new": "                    require(ordinary_rows == 6848 and maxima == inner_report[\"optimized_maximum\"],\n                            \"all6848 ordinary records and exact observed maxima\")\n",
+      "old": "                    require(ordinary_rows == 6050 and maxima == inner_report[\"optimized_maximum\"],\n                            \"all6050 ordinary rows, complete chronological events and actual maxima checked\")\n",
+      "position": 30058,
+      "state_after": {
+        "bytes": 56055,
+        "git_blob": "a856c5afe3a7a753ef44f2a27577d430635e7854",
+        "mode": 420,
+        "sha256": "97985df972d71c4d509fd6f92add1056fc480e3a0b393ec8bd23ea217419152c"
+      },
+      "state_before": {
+        "bytes": 56083,
+        "git_blob": "c1c7f11be497097f007999e647ac497a8af1f9ff",
+        "mode": 420,
+        "sha256": "66a0dec058c138872a081919f958507c7bcaeeb7a8041f22c3efb58100317ca9"
+      }
+    },
+    {
+      "label": "complete auditor change 53",
+      "new": "                    require(all(row[\"offset\"] == 0 for row in corpus) and len({row[\"case\"] for row in corpus}) == 5310 and\n",
+      "old": "                    require(all(row[\"offset\"] == 0 for row in corpus) and len({row[\"case\"] for row in corpus}) == 3328 and\n",
+      "position": 30295,
+      "state_after": {
+        "bytes": 56055,
+        "git_blob": "5e28dab96d55c4f2abb997577e65b54fc129354f",
+        "mode": 420,
+        "sha256": "1ba5163ef2ceab4232531e58f152ed726621700badea5e77acd90f940abb3201"
+      },
+      "state_before": {
+        "bytes": 56055,
+        "git_blob": "a856c5afe3a7a753ef44f2a27577d430635e7854",
+        "mode": 420,
+        "sha256": "97985df972d71c4d509fd6f92add1056fc480e3a0b393ec8bd23ea217419152c"
+      }
+    },
+    {
+      "label": "complete auditor change 54",
+      "new": "                            selection[\"planned_corpus_per_export\"],\n                            \"all5316 corpus rows and5310 labels retain their deliberate duplicates\")\n",
+      "old": "                            selection[\"planned_corpus_per_export\"], \"original unique corpus and exact per-entry totals\")\n",
+      "position": 30529,
+      "state_after": {
+        "bytes": 56103,
+        "git_blob": "e1bbf3613185f3566ef80b624c6e982c684be48e",
+        "mode": 420,
+        "sha256": "d079a4e0d7cd0c378a22084f19116881958110a3b49d2fd94bcb5a42ba688da4"
+      },
+      "state_before": {
+        "bytes": 56055,
+        "git_blob": "5e28dab96d55c4f2abb997577e65b54fc129354f",
+        "mode": 420,
+        "sha256": "1ba5163ef2ceab4232531e58f152ed726621700badea5e77acd90f940abb3201"
+      }
+    },
+    {
+      "label": "complete auditor change 55",
+      "new": "                        duplicates = [row for row in corpus\n                                      if row[\"case\"] == entry + \"/intentional-identical-duplicate\"]\n                        require(len(duplicates) == 4 and all(row == duplicates[0] for row in duplicates),\n                                \"four complete identical original rows per profile\")\n",
+      "old": "",
+      "position": 30745,
+      "state_after": {
+        "bytes": 56454,
+        "git_blob": "bd3676cb404a105cc1312e92ed8f1b64f028cff4",
+        "mode": 420,
+        "sha256": "97ba9cd82c01e1fab10ee6362abd1a6b4facf1231e847fb838a8cbcc7a08f2c3"
+      },
+      "state_before": {
+        "bytes": 56103,
+        "git_blob": "e1bbf3613185f3566ef80b624c6e982c684be48e",
+        "mode": 420,
+        "sha256": "d079a4e0d7cd0c378a22084f19116881958110a3b49d2fd94bcb5a42ba688da4"
+      }
+    },
+    {
+      "label": "complete auditor change 56",
+      "new": "                                \"original corpus visits every frozen block\")\n                    literal_raw, _ = stable(root / \"tests/fixtures/linux_bitmap_pos_to_ord_v1/literal-goldens.py.txt\")\n",
+      "old": "                                \"actual original corpus visits every frozen block\")\n                    literal_raw, _ = stable(root / \"tests/fixtures/linux_bitmap_replace_v1/literal-goldens.py.txt\")\n",
+      "position": 31388,
+      "state_after": {
+        "bytes": 56450,
+        "git_blob": "d33daa2372bf22c5bb1c11559e7906510cc7bcde",
+        "mode": 420,
+        "sha256": "97874087da61300b78ba13c6e6e27e89caf0c3994410aeed5b0fa0a395484534"
+      },
+      "state_before": {
+        "bytes": 56454,
+        "git_blob": "bd3676cb404a105cc1312e92ed8f1b64f028cff4",
+        "mode": 420,
+        "sha256": "97ba9cd82c01e1fab10ee6362abd1a6b4facf1231e847fb838a8cbcc7a08f2c3"
+      }
+    },
+    {
+      "label": "complete auditor change 57",
+      "new": "                    require(len(assignments) == 1, \"one complete literal assignment\")\n",
+      "old": "                    require(len(assignments) == 1, \"one exact original GOLDENS assignment\")\n",
+      "position": 31907,
+      "state_after": {
+        "bytes": 56444,
+        "git_blob": "a15345f049f5483a5f958add8791f0c32b89df88",
+        "mode": 420,
+        "sha256": "48b652c0109a00413c1c55e32f3d2f4b1e76c8ba688908ba426d097b20417335"
+      },
+      "state_before": {
+        "bytes": 56450,
+        "git_blob": "d33daa2372bf22c5bb1c11559e7906510cc7bcde",
+        "mode": 420,
+        "sha256": "97874087da61300b78ba13c6e6e27e89caf0c3994410aeed5b0fa0a395484534"
+      }
+    },
+    {
+      "label": "complete auditor change 58",
+      "new": "                    require(type(literals) is tuple and len(literals) == 128, \"128 complete original facts\")\n",
+      "old": "                    require(type(literals) is tuple and len(literals) == 128, \"128 original complete literal facts\")\n",
+      "position": 32057,
+      "state_after": {
+        "bytes": 56436,
+        "git_blob": "d6fef72ac46346bc0883c7e11f3e9e9c9af939ac",
+        "mode": 420,
+        "sha256": "67c5b82047579bd5ed17d8b4e76a39df7176cbd93bd78ffa10b3aa51397f5e86"
+      },
+      "state_before": {
+        "bytes": 56444,
+        "git_blob": "a15345f049f5483a5f958add8791f0c32b89df88",
+        "mode": 420,
+        "sha256": "48b652c0109a00413c1c55e32f3d2f4b1e76c8ba688908ba426d097b20417335"
+      }
+    },
+    {
+      "label": "complete auditor change 59",
+      "new": "                        entry, before_hex, pos, nbits, result, after_hex = fact\n",
+      "old": "                        entry, label, before_hex, packed_do, packed_nm, nbits, result, extent, after_hex = fact\n",
+      "position": 32226,
+      "state_after": {
+        "bytes": 56404,
+        "git_blob": "4ea9f22517af434f7f8ac86218a471ba25fef9cf",
+        "mode": 420,
+        "sha256": "d72f1872580ffb21c3d0c4f87bcf9e93fac5d164e658b9ac10b02b07bf2be2bc"
+      },
+      "state_before": {
+        "bytes": 56436,
+        "git_blob": "d6fef72ac46346bc0883c7e11f3e9e9c9af939ac",
+        "mode": 420,
+        "sha256": "67c5b82047579bd5ed17d8b4e76a39df7176cbd93bd78ffa10b3aa51397f5e86"
+      }
+    },
+    {
+      "label": "complete auditor change 60",
+      "new": "                            actual_tuple = (row[\"entry\"], row[\"input_before\"], row[\"raw_pos\"],\n                                            row[\"raw_nbits\"], row[\"return_u64\"], row[\"input_after\"])\n                            require(actual_tuple == fact and row[\"case\"] == \"literal/%d\" % index and\n                                    row[\"offset\"] == offset, \"all1024 ordered six-field literal observations\")\n",
+      "old": "                            actual_tuple = (row[\"entry\"], label, row[\"arena_before\"], row[\"packed_dst_old\"],\n                                            row[\"packed_new_mask\"], row[\"raw_nbits\"], row[\"return_u64\"], extent, row[\"arena_after\"])\n                            _, _, facts = replace_mathematics(bytes.fromhex(before_hex), packed_do, packed_nm, nbits,\n                                                             32 if entry == export_names[0] else 64)\n                            require(actual_tuple == fact and extent == (facts[\"required_bytes\"] if facts[\"admitted\"] else None) and\n                                    row[\"case\"] == \"literal/\" + label and row[\"offset\"] == offset,\n                                    \"all1024 ordered nine-field literal/offset observations\")\n",
+      "position": 32435,
+      "state_after": {
+        "bytes": 56026,
+        "git_blob": "c2da28ea7492129b4368a2976d6242a27585df61",
+        "mode": 420,
+        "sha256": "c258bdd2e56e3c8b667493a94e70c2419a4c2930446bf0de4d3ec24f54770ecc"
+      },
+      "state_before": {
+        "bytes": 56404,
+        "git_blob": "4ea9f22517af434f7f8ac86218a471ba25fef9cf",
+        "mode": 420,
+        "sha256": "d72f1872580ffb21c3d0c4f87bcf9e93fac5d164e658b9ac10b02b07bf2be2bc"
+      }
+    },
+    {
+      "label": "complete auditor change 61",
+      "new": "                    nonreturn = {\"instructions\": 0, \"blocks\": 0, \"loads\": 0, \"stores\": 0}\n",
+      "old": "",
+      "position": 32899,
+      "state_after": {
+        "bytes": 56116,
+        "git_blob": "43b4d64b36ec011e98d3707eb3bad80097a5f20e",
+        "mode": 420,
+        "sha256": "3b1154d282f359fe8acc6b4be358507a8af05e2491a177dc6c050d60eb54d71c"
+      },
+      "state_before": {
+        "bytes": 56026,
+        "git_blob": "c2da28ea7492129b4368a2976d6242a27585df61",
+        "mode": 420,
+        "sha256": "c258bdd2e56e3c8b667493a94e70c2419a4c2930446bf0de4d3ec24f54770ecc"
+      }
+    },
+    {
+      "label": "complete auditor change 62",
+      "new": "                        require(type(row) is dict and set(row) == {\n                            \"label\", \"mutation\", \"mutated_source\", \"counts_before\", \"counts_after\", \"observation\"} and\n                            row[\"label\"] == descriptor[\"label\"] and row[\"mutation\"] == descriptor and\n                            row[\"mutated_source\"] == {key: plan[\"mutated_source\"][key] for key in (\"bytes\", \"sha256\", \"git_blob\")},\n                            \"complete original mutation descriptor and whole changed-source identity\")\n",
+      "old": "                        require(type(row) is dict and set(row) == {\"label\", \"entry\", \"expected_exception\", \"observation\"} and\n                                row[\"entry\"] == descriptor[\"entry\"] and row[\"label\"] == descriptor[\"label\"] and\n                                type(row[\"expected_exception\"]) is bool and row[\"expected_exception\"] == descriptor[\"expected_exception\"],\n                                \"actual original mutant wrapper and exact exception flag\")\n",
+      "position": 33143,
+      "state_after": {
+        "bytes": 56172,
+        "git_blob": "e2a3714b98a1496e368ea3751571fd1e9ecbf8ea",
+        "mode": 420,
+        "sha256": "53c41f836de82e35a4ed0b96c0b763b0322a740a2c78c7caab24d6851e95eaf7"
+      },
+      "state_before": {
+        "bytes": 56116,
+        "git_blob": "43b4d64b36ec011e98d3707eb3bad80097a5f20e",
+        "mode": 420,
+        "sha256": "3b1154d282f359fe8acc6b4be358507a8af05e2491a177dc6c050d60eb54d71c"
+      }
+    },
+    {
+      "label": "complete auditor change 63",
+      "new": "                        require(observed[\"entry\"] == descriptor[\"entry\"] and observed[\"case\"] == descriptor[\"label\"] and\n                                observed[\"input_before\"] == descriptor[\"initial_hex\"] and\n                                all(observed[name] == int(descriptor[name]) for name in (\"raw_pos\", \"raw_nbits\")) and\n                                observed[\"offset\"] == 0, \"both complete raw words, label and full capture retained\")\n                        trapped = descriptor[\"expected_checked_shift_exception\"]\n                        actual, _ = pos_to_ord_observation(observed, shapes, mathematical=False,\n                            interrupted=\"checked shift range\" if trapped else None)\n                        delta = pos_to_ord_counter_delta(row[\"counts_before\"], row[\"counts_after\"])\n                        require(delta[\"parses\"] == delta[\"internal_calls\"] == 0 and delta[\"calls\"] == 1,\n                                \"counter snapshots surround exactly the one original mutant call\")\n                        if trapped:\n                            require(delta == {\"parses\": 0, \"calls\": 1, \"returns\": 0, \"instructions\": 14,\n                                              \"blocks\": 4, \"internal_calls\": 0, \"loads\": 0, \"stores\": 0},\n                                    \"checked shift charges its exact14IR/4blocks before any load\")\n                            for key in nonreturn:\n                                nonreturn[key] += delta[key]\n                            interrupted.append({\"kind\": \"checked-shift\", \"entry\": observed[\"entry\"], \"label\": row[\"label\"]})\n",
+      "old": "                        require(observed[\"entry\"] == row[\"entry\"] and observed[\"case\"] == row[\"label\"] and\n                                observed[\"arena_before\"] == descriptor[\"initial_hex\"] and\n                                all(observed[name] == int(descriptor[name]) for name in (\"packed_dst_old\", \"packed_new_mask\", \"raw_nbits\")) and\n                                observed[\"offset\"] == 0, \"unchanged original mutation carriers and whole arena\")\n                        actual, _ = replace_observation(observed, shapes, mathematical=False,\n                                                       interrupted=\"checked shift range\" if row[\"expected_exception\"] else None)\n                        if row[\"expected_exception\"]:\n                            interrupted.append({\"kind\": \"checked-shift\", \"entry\": row[\"entry\"], \"label\": row[\"label\"]})\n",
+      "position": 33721,
+      "state_after": {
+        "bytes": 56915,
+        "git_blob": "1b46cf2001f35d4a8f6e4a58a860551526e530c8",
+        "mode": 420,
+        "sha256": "57492e5117ed2a76925d406e0b57960e81a798864017db235381c248181f4045"
+      },
+      "state_before": {
+        "bytes": 56172,
+        "git_blob": "e2a3714b98a1496e368ea3751571fd1e9ecbf8ea",
+        "mode": 420,
+        "sha256": "53c41f836de82e35a4ed0b96c0b763b0322a740a2c78c7caab24d6851e95eaf7"
+      }
+    },
+    {
+      "label": "complete auditor change 64",
+      "new": "                            require(delta[\"returns\"] == 1 and all(delta[key] == actual[key] for key in totals) and\n                                    str(observed[\"return_u64\"]) == plan[\"static_mutant_result_not_execution\"] and\n                                    str(observed[\"expected_return_u64\"]) == plan[\"original_expectation\"][\"result_decimal\"] and\n                                    observed[\"return_u64\"] != observed[\"expected_return_u64\"],\n                                    \"32 actual numeric mutants differ exactly while preserving the entire readonly root\")\n",
+      "old": "                            require((str(observed[\"return_u64\"]), observed[\"arena_after\"]) ==\n                                    (descriptor[\"mutant_status\"], descriptor[\"mutant_after_hex\"]) and\n                                    (str(observed[\"expected_return_u64\"]), bytes.fromhex(observed[\"expected_output_root_after\"])[32:-32].hex()) ==\n                                    (descriptor[\"original_status\"], descriptor[\"original_after_hex\"]) and\n                                    (observed[\"return_u64\"], observed[\"output_root_after\"]) !=\n                                    (observed[\"expected_return_u64\"], observed[\"expected_output_root_after\"]),\n                                    \"all48 value mutants have their exact declared complete differing result\")\n",
+      "position": 35345,
+      "state_after": {
+        "bytes": 56722,
+        "git_blob": "ab9af3533690458b613788c0619f5e39a7dcd47e",
+        "mode": 420,
+        "sha256": "7b5a92f1cd6e0714648ca9d08c980f6cbfd0909133911fc9cac499a266801c45"
+      },
+      "state_before": {
+        "bytes": 56915,
+        "git_blob": "1b46cf2001f35d4a8f6e4a58a860551526e530c8",
+        "mode": 420,
+        "sha256": "57492e5117ed2a76925d406e0b57960e81a798864017db235381c248181f4045"
+      }
+    },
+    {
+      "label": "complete auditor change 65",
+      "new": "                        mutant_labels.append(row[\"label\"])\n                    require(len(mutant_labels) == len(set(mutant_labels)) == 34 and len(interrupted) == 2,\n                            \"all32 numeric and two original checked-shift records\")\n",
+      "old": "                        mutant_labels.append((row[\"entry\"], row[\"label\"]))\n                    require(len(mutant_labels) == len(set(mutant_labels)) == 50 and len(interrupted) == 2,\n                            \"48 numeric and2 checked-shift original witnesses retained\")\n",
+      "position": 36024,
+      "state_after": {
+        "bytes": 56701,
+        "git_blob": "8d73c38301c59c19ff4a9a2c16b6f8e769d957eb",
+        "mode": 420,
+        "sha256": "2e2bed96042be98a87ab8384d60b17398e6e1a30f6e531926edabcb4304f8e72"
+      },
+      "state_before": {
+        "bytes": 56722,
+        "git_blob": "ab9af3533690458b613788c0619f5e39a7dcd47e",
+        "mode": 420,
+        "sha256": "7b5a92f1cd6e0714648ca9d08c980f6cbfd0909133911fc9cac499a266801c45"
+      }
+    },
+    {
+      "label": "complete auditor change 66",
+      "new": "                        require(type(row) is dict and set(row) == {\n                            \"label\", \"mutation\", \"mutated_source\", \"exception\", \"counts_before\", \"counts_after\"} and\n                            row[\"label\"] == descriptor[\"label\"] and row[\"mutation\"] == descriptor and\n                            row[\"mutated_source\"] == {key: plan[\"mutated_source\"][key] for key in (\"bytes\", \"sha256\", \"git_blob\")} and\n                            type(row[\"exception\"]) is dict and set(row[\"exception\"]) == {\"type\", \"message\"} and\n                            row[\"exception\"][\"type\"] in (\"TypeError\", \"ValueError\") and\n                            type(row[\"exception\"][\"message\"]) is str and row[\"exception\"][\"message\"],\n                            \"all original malformed-source identities and strict refusal messages\")\n                        require(pos_to_ord_counter_delta(row[\"counts_before\"], row[\"counts_after\"]) ==\n                                {\"parses\": 1, \"calls\": 0, \"returns\": 0, \"instructions\": 0, \"blocks\": 0,\n                                 \"internal_calls\": 0, \"loads\": 0, \"stores\": 0},\n                                \"one original rejected parse adds no invocation or byte access\")\n",
+      "old": "                        require(type(row) is dict and set(row) == {\"label\", \"entry\", \"source_identity\", \"error\"} and\n                                row[\"label\"] == descriptor[\"label\"] and row[\"entry\"] == descriptor[\"entry\"] and\n                                row[\"source_identity\"] == {key: plan[\"mutated_source\"][key] for key in (\"bytes\", \"sha256\", \"git_blob\")} and\n                                type(row[\"error\"]) is str and descriptor[\"expected_message\"] in row[\"error\"],\n                                \"all32 exact original malformed-source identities and refusal messages\")\n",
+      "position": 36426,
+      "state_after": {
+        "bytes": 57325,
+        "git_blob": "a6fdb608222c68f257124d36f73088083cb3f4ac",
+        "mode": 420,
+        "sha256": "7b18664adf5f976c6fb7887b7f5b88dfff1bd779cce6843ed6b3f5608e1b173b"
+      },
+      "state_before": {
+        "bytes": 56701,
+        "git_blob": "8d73c38301c59c19ff4a9a2c16b6f8e769d957eb",
+        "mode": 420,
+        "sha256": "2e2bed96042be98a87ab8384d60b17398e6e1a30f6e531926edabcb4304f8e72"
+      }
+    },
+    {
+      "label": "complete auditor change 67",
+      "new": "                        \"case-bool\", \"entry-unknown\", \"offset-bool\", \"offset-float\", \"return-bool\", \"return-float\",\n                        \"expected-return-bool\", \"input-uppercase\", \"input-nonhex\", \"input-truncated\",\n                        \"root-truncated\", \"root-wrong-byte\", \"exception-empty\", \"vm-list\", \"vm-empty-dict\",\n                        \"vm-bool-instructions\", \"vm-float-blocks\", \"load-bool-index\", \"load-float-index\",\n                        \"loads-empty-dict\", \"stores-empty-string\", \"trace-empty-dict\", \"frame-bool\", \"extra-field\"}\n",
+      "old": "                        \"unknown-entry\", \"nontext-case\", \"exception\", \"instructions-bool\", \"blocks-float\",\n                        \"return-bool\", \"frames-bool\", \"loads-dict\", \"stores-tuple\", \"events-dict\",\n                        \"events-missing\", \"states-dict\", \"visits-bool\"}\n",
+      "position": 37680,
+      "state_after": {
+        "bytes": 57595,
+        "git_blob": "194c64a58469241ebe3ab4c06ed5d38df8a96394",
+        "mode": 420,
+        "sha256": "6ff9a7649e14c8ea365384a8580419744a20738a531c5fb8f580acfb13b65958"
+      },
+      "state_before": {
+        "bytes": 57325,
+        "git_blob": "a6fdb608222c68f257124d36f73088083cb3f4ac",
+        "mode": 420,
+        "sha256": "7b18664adf5f976c6fb7887b7f5b88dfff1bd779cce6843ed6b3f5608e1b173b"
+      }
+    },
+    {
+      "label": "complete auditor change 68",
+      "new": "                        field + \"/\" + kind for field in (\"raw_pos\", \"raw_nbits\")\n                        for kind in (\"bool\", \"float\", \"negative\", \"wide\")}\n",
+      "old": "                        field + \"/\" + kind for field in\n                        (\"packed_dst_old\", \"packed_new_mask\", \"raw_nbits\", \"offset\", \"return_u64\", \"expected_return_u64\")\n                        for kind in (\"bool\", \"float\")} | {\n                        field + \"/\" + kind for field in\n                        (\"arena_before\", \"arena_after\", \"output_root_before\", \"output_root_after\", \"expected_output_root_after\")\n                        for kind in (\"truncated\", \"whitespace\")}\n",
+      "position": 38301,
+      "state_after": {
+        "bytes": 57264,
+        "git_blob": "94b5d021a19fc2e820cc8da91e65a537da954664",
+        "mode": 420,
+        "sha256": "9be6795e7f42f9b366a35b780930c74c364e23dd000fcad14be0417d1f33a108"
+      },
+      "state_before": {
+        "bytes": 57595,
+        "git_blob": "194c64a58469241ebe3ab4c06ed5d38df8a96394",
+        "mode": 420,
+        "sha256": "6ff9a7649e14c8ea365384a8580419744a20738a531c5fb8f580acfb13b65958"
+      }
+    },
+    {
+      "label": "complete auditor change 69",
+      "new": "                        require(len(rows) == 1, \"one original strict-observer baseline per profile\")\n",
+      "old": "                        require(len(rows) == 1, \"one retained original strict observer baseline per entry\")\n",
+      "position": 38712,
+      "state_after": {
+        "bytes": 57257,
+        "git_blob": "543d7d4d087b071d1c7a6461e808a27acbbf0d03",
+        "mode": 420,
+        "sha256": "3b8e48f6ba7a6eb381f8f7fcdeab91295dcc685646b706690b310dc51bb200a2"
+      },
+      "state_before": {
+        "bytes": 57264,
+        "git_blob": "94b5d021a19fc2e820cc8da91e65a537da954664",
+        "mode": 420,
+        "sha256": "9be6795e7f42f9b366a35b780930c74c364e23dd000fcad14be0417d1f33a108"
+      }
+    },
+    {
+      "label": "complete auditor change 70",
+      "new": "                    refusal_counts, observer_labels, raw_bad, capture_bad, fuel_bad = {}, {}, {}, {}, {}\n",
+      "old": "                    refusal_counts, observer_labels, raw_bad, arena_bad, event_bad, container_bad = {}, {}, {}, {}, {}, {}\n",
+      "position": 38864,
+      "state_after": {
+        "bytes": 57239,
+        "git_blob": "a83905b4e02c5fb3a4f2a4a263bf22d9fbdae75a",
+        "mode": 420,
+        "sha256": "d6fcf2285582931468fca388a4dc63d3b78da4f8bc1718b9b7d8adc4288c3c2b"
+      },
+      "state_before": {
+        "bytes": 57257,
+        "git_blob": "543d7d4d087b071d1c7a6461e808a27acbbf0d03",
+        "mode": 420,
+        "sha256": "3b8e48f6ba7a6eb381f8f7fcdeab91295dcc685646b706690b310dc51bb200a2"
+      }
+    },
+    {
+      "label": "complete auditor change 71",
+      "new": "                        require(type(row) is dict and type(row.get(\"kind\")) is str, \"exact refusal kind\")\n",
+      "old": "                        require(type(row) is dict and type(row.get(\"kind\")) is str, \"original refusal kind\")\n",
+      "position": 39166,
+      "state_after": {
+        "bytes": 57236,
+        "git_blob": "244e33d829e182c7f0342fcde21399af4edf3f98",
+        "mode": 420,
+        "sha256": "8ab6dd287c3af974050618fc68ea083fabbff9701988f203708013d1a361299a"
+      },
+      "state_before": {
+        "bytes": 57239,
+        "git_blob": "a83905b4e02c5fb3a4f2a4a263bf22d9fbdae75a",
+        "mode": 420,
+        "sha256": "d6fcf2285582931468fca388a4dc63d3b78da4f8bc1718b9b7d8adc4288c3c2b"
+      }
+    },
+    {
+      "label": "complete auditor change 72",
+      "new": "                        if kind == \"raw-carrier\":\n                            require(set(row) == {\"kind\", \"entry\", \"index\", \"value\", \"error\", \"counts_before\", \"counts_after\"} and\n                                    row[\"entry\"] in export_names and type(row[\"index\"]) is int and row[\"index\"] in (1, 2) and\n                                    type(row[\"error\"]) is str and row[\"error\"],\n                                    \"exact original invalid raw-word record\")\n                            require(all(value == 0 for value in pos_to_ord_counter_delta(\n                                row[\"counts_before\"], row[\"counts_after\"]).values()),\n                                \"carrier rejection before every original counter increment\")\n                            raw_bad.setdefault((row[\"entry\"], row[\"index\"]), []).append((type(row[\"value\"]).__name__, repr(row[\"value\"])))\n                        elif kind == \"readonly-carrier\":\n                            require(set(row) == {\"kind\", \"entry\", \"python_type\", \"error\"} and\n                                    row[\"entry\"] in export_names and type(row[\"python_type\"]) is str and\n                                    type(row[\"error\"]) is str and row[\"error\"], \"exact original invalid root record\")\n                            capture_bad.setdefault(row[\"entry\"], []).append(row[\"python_type\"])\n                        elif kind == \"fuel-admission\":\n                            require(set(row) == {\"kind\", \"entry\", \"value\", \"error\"} and row[\"entry\"] in export_names and\n                                    type(row[\"error\"]) is str and row[\"error\"], \"exact rejected fuel carrier\")\n                            fuel_bad.setdefault(row[\"entry\"], []).append((type(row[\"value\"]).__name__, repr(row[\"value\"])))\n",
+      "old": "                        require(type(row.get(\"error\", \"\")) is str, \"refusal error text when present\")\n                        if kind == \"typed-carrier-refusal\":\n                            require(set(row) == {\"kind\", \"entry\", \"argument_index\", \"value_type\", \"value\", \"error\"} and\n                                    row[\"entry\"] in export_names and type(row[\"argument_index\"]) is int and\n                                    1 <= row[\"argument_index\"] <= 3 and type(row[\"value_type\"]) is str and\n                                    type(row[\"value\"]) is str and row[\"error\"], \"exact original invalid scalar record\")\n                            raw_bad.setdefault((row[\"entry\"], row[\"argument_index\"]), []).append((row[\"value_type\"], row[\"value\"]))\n                        elif kind == \"typed-root-refusal\":\n                            require(set(row) == {\"kind\", \"entry\", \"value_type\", \"error\"} and\n                                    row[\"entry\"] in export_names and type(row[\"value_type\"]) is str and row[\"error\"],\n                                    \"exact original invalid root record\")\n                            arena_bad.setdefault(row[\"entry\"], []).append(row[\"value_type\"])\n",
+      "position": 39394,
+      "state_after": {
+        "bytes": 57803,
+        "git_blob": "4a0caa36d33826ed37157ea97c2e6e4c125b3d2e",
+        "mode": 420,
+        "sha256": "5c45b16768f304380f46edc8dfc21803be3587e1b0bb1014ea015f2c237cdbe2"
+      },
+      "state_before": {
+        "bytes": 57236,
+        "git_blob": "244e33d829e182c7f0342fcde21399af4edf3f98",
+        "mode": 420,
+        "sha256": "8ab6dd287c3af974050618fc68ea083fabbff9701988f203708013d1a361299a"
+      }
+    },
+    {
+      "label": "complete auditor change 73",
+      "new": "                            require(set(row) == {\"kind\", \"fuel_kind\", \"counts_before\", \"counts_after\", \"observation\"} and\n                                    row[\"fuel_kind\"] in (\"instruction\", \"block\"), \"exact admitted fuel record\")\n",
+      "old": "                            require(set(row) == {\"kind\", \"limit\", \"observation\"} and row[\"limit\"] in (\"instructions\", \"blocks\"),\n                                    \"exact admitted original instruction/block fuel record\")\n",
+      "position": 41209,
+      "state_after": {
+        "bytes": 57815,
+        "git_blob": "6f9ce727248644021ed225f7d81a76148618982d",
+        "mode": 420,
+        "sha256": "2c3b7dbead403e4e64f9ca33f5bf3bf1a529f6e310349a136ae36378ea72cc44"
+      },
+      "state_before": {
+        "bytes": 57803,
+        "git_blob": "4a0caa36d33826ed37157ea97c2e6e4c125b3d2e",
+        "mode": 420,
+        "sha256": "5c45b16768f304380f46edc8dfc21803be3587e1b0bb1014ea015f2c237cdbe2"
+      }
+    },
+    {
+      "label": "complete auditor change 74",
+      "new": "                            pos_to_ord_observation(observed, shapes, mathematical=False,\n                                interrupted=\"transitive \" + row[\"fuel_kind\"] + \" fuel\")\n",
+      "old": "                            _, facts = replace_observation(observed, shapes, mathematical=False,\n                                interrupted=\"instruction fuel\" if row[\"limit\"] == \"instructions\" else \"block fuel\")\n",
+      "position": 41501,
+      "state_after": {
+        "bytes": 57779,
+        "git_blob": "3e3ab724629b6bef78ca1e8e0e1e424088a53b33",
+        "mode": 420,
+        "sha256": "e5c34cf853a0bde888e4166fa3c6178b75500002ed24774b64b0db516f10475a"
+      },
+      "state_before": {
+        "bytes": 57815,
+        "git_blob": "6f9ce727248644021ed225f7d81a76148618982d",
+        "mode": 420,
+        "sha256": "2c3b7dbead403e4e64f9ca33f5bf3bf1a529f6e310349a136ae36378ea72cc44"
+      }
+    },
+    {
+      "label": "complete auditor change 75",
+      "new": "                            require((entry, row[\"fuel_kind\"]) not in fuel_seen and\n                                    observed[\"case\"] == \"first-\" + row[\"fuel_kind\"] + \"-fuel\" and\n                                    observed[\"input_before\"] == \"ff\" * 8 and\n                                    (observed[\"raw_pos\"], observed[\"raw_nbits\"], observed[\"offset\"]) == (5, 8, 0),\n                                    \"four exact original controlled no-load witnesses\")\n                            delta = pos_to_ord_counter_delta(row[\"counts_before\"], row[\"counts_after\"])\n                            require(delta == {\"parses\": 0, \"calls\": 1, \"returns\": 0,\n                                              \"instructions\": 2 if row[\"fuel_kind\"] == \"instruction\" else 0,\n                                              \"blocks\": 1, \"internal_calls\": 0, \"loads\": 0, \"stores\": 0},\n                                    \"instruction fuel1 and block fuel0 preserve their original distinct charges\")\n                            for key in nonreturn:\n                                nonreturn[key] += delta[key]\n                            fuel_seen.add((entry, row[\"fuel_kind\"]))\n                            interrupted.append({\"kind\": row[\"fuel_kind\"] + \"-fuel\", \"entry\": entry})\n                        elif kind == \"strict-observer\":\n                            require(set(row) == {\"kind\", \"label\", \"entry\", \"observation\", \"exception\"} and\n                                    row[\"entry\"] in export_names and row[\"label\"] in expected_observer_labels and\n                                    type(row[\"exception\"]) is dict and set(row[\"exception\"]) == {\"type\", \"message\"} and\n                                    row[\"exception\"][\"type\"] == \"ValueError\" and\n                                    type(row[\"exception\"][\"message\"]) is str and row[\"exception\"][\"message\"],\n                                    \"all original complete strict-observer witnesses\")\n                            negative = pos_to_ord_negative_observation(baselines[row[\"entry\"]], row[\"label\"])\n                            require(json.dumps(negative, sort_keys=True, separators=(\",\", \":\"), allow_nan=False) ==\n                                    json.dumps(row[\"observation\"], sort_keys=True, separators=(\",\", \":\"), allow_nan=False),\n                                    \"exact changed negative data including bool/float and empty containers\")\n",
+      "old": "                            require((entry, row[\"limit\"]) not in fuel_seen and observed[\"case\"] == \"controlled-fuel\" and\n                                    observed[\"arena_before\"] == bytes((61 + 37 * i + (i * i) % 251) & 255 for i in range(128)).hex() and\n                                    observed[\"packed_dst_old\"] == (24 << 32) and\n                                    observed[\"packed_new_mask\"] == 48 | (72 << 32) and\n                                    observed[\"raw_nbits\"] == (33 if entry == export_names[0] else 65) and observed[\"offset\"] == 0 and\n                                    facts[\"admitted\"], \"four fixed original no-access interrupted witnesses\")\n                            fuel_seen.add((entry, row[\"limit\"]))\n                            interrupted.append({\"kind\": row[\"limit\"] + \"-fuel\", \"entry\": entry})\n                        elif kind == \"observer-refusal\":\n                            require(set(row) == {\"kind\", \"entry\", \"mutation\", \"error\"} and\n                                    row[\"entry\"] in export_names and row[\"mutation\"] in expected_observer_labels and row[\"error\"],\n                                    \"every original strict observer negative label\")\n                            negative = replace_negative_observation(baselines[row[\"entry\"]], row[\"mutation\"])\n",
+      "position": 41732,
+      "state_after": {
+        "bytes": 58867,
+        "git_blob": "b4f13b7d2c0f629f0c00407908b2cec937b7f470",
+        "mode": 420,
+        "sha256": "334b95e469e8932a53f7541113553ed9657008bad174249857331cf657b780d9"
+      },
+      "state_before": {
+        "bytes": 57779,
+        "git_blob": "3e3ab724629b6bef78ca1e8e0e1e424088a53b33",
+        "mode": 420,
+        "sha256": "e5c34cf853a0bde888e4166fa3c6178b75500002ed24774b64b0db516f10475a"
+      }
+    },
+    {
+      "label": "complete auditor change 76",
+      "new": "                                pos_to_ord_observation(row[\"observation\"], shapes)\n",
+      "old": "                                replace_observation(negative, shapes)\n",
+      "position": 44204,
+      "state_after": {
+        "bytes": 58880,
+        "git_blob": "b62ba4b5126bc416f1bd447b04b9caaa85ad61ee",
+        "mode": 420,
+        "sha256": "578d247362ad7ffa780e07507619e4b6fa5a9d356e98953a39c68490c1ff8027"
+      },
+      "state_before": {
+        "bytes": 58867,
+        "git_blob": "b4f13b7d2c0f629f0c00407908b2cec937b7f470",
+        "mode": 420,
+        "sha256": "334b95e469e8932a53f7541113553ed9657008bad174249857331cf657b780d9"
+      }
+    },
+    {
+      "label": "complete auditor change 77",
+      "new": "                            require(rejected, \"independent reader rejects the retained original negative\")\n                            observer_labels.setdefault(row[\"entry\"], []).append(row[\"label\"])\n",
+      "old": "                            require(rejected, \"independent evidence reader rejects the same reconstructed original negative data\")\n                            observer_labels.setdefault(row[\"entry\"], []).append(row[\"mutation\"])\n                        elif kind == \"observer-event-refusal\":\n                            require(set(row) == {\"kind\", \"entry\", \"field\", \"value_type\", \"error\"} and\n                                    row[\"entry\"] in export_names and row[\"field\"] in (\"loads\", \"stores\", \"memory_events\") and\n                                    row[\"value_type\"] in (\"bool\", \"float\") and row[\"error\"], \"exact event-carrier rejection\")\n                            negative = copy.deepcopy(baselines[row[\"entry\"]])\n                            at = 0 if row[\"field\"] == \"stores\" else 1\n                            event = list(negative[\"actual_interpreter\"][row[\"field\"]][0])\n                            event[at] = False if row[\"value_type\"] == \"bool\" else 0.0\n                            negative[\"actual_interpreter\"][row[\"field\"]][0] = tuple(event)\n                            rejected = False\n                            try:\n                                replace_observation(negative, shapes)\n                            except (ValueError, TypeError):\n                                rejected = True\n                            require(rejected, \"independent reader preserves strict event-index rejection\")\n                            event_bad.setdefault(row[\"entry\"], []).append((row[\"field\"], row[\"value_type\"]))\n                        elif kind == \"observer-container-refusal\":\n                            require(set(row) == {\"kind\", \"entry\", \"value_type\", \"error\"} and row[\"entry\"] in export_names and\n                                    row[\"value_type\"] in (\"dict\", \"str\", \"list\", \"tuple\") and row[\"error\"],\n                                    \"four original empty container rejections per entry\")\n                            containers = {\"dict\": {}, \"str\": \"\", \"list\": [], \"tuple\": ()}\n                            rejected = False\n                            try:\n                                replace_observation(containers[row[\"value_type\"]], shapes)\n                            except (ValueError, TypeError):\n                                rejected = True\n                            require(rejected, \"independent reader rejects original empty container\")\n                            container_bad.setdefault(row[\"entry\"], []).append(row[\"value_type\"])\n",
+      "position": 44395,
+      "state_after": {
+        "bytes": 56593,
+        "git_blob": "cd6cdcf1a963fb7bc5226bcb011d81732aa40121",
+        "mode": 420,
+        "sha256": "aff3f6df7c3ad064ea0aa5adf21ab421b08383b5551f86bd62d11960555dfb90"
+      },
+      "state_before": {
+        "bytes": 58880,
+        "git_blob": "b62ba4b5126bc416f1bd447b04b9caaa85ad61ee",
+        "mode": 420,
+        "sha256": "578d247362ad7ffa780e07507619e4b6fa5a9d356e98953a39c68490c1ff8027"
+      }
+    },
+    {
+      "label": "complete auditor change 78",
+      "new": "                                    (row[\"path\"], row[\"mutation\"]) not in pin_seen and\n                                    type(row[\"error\"]) is str and row[\"error\"], \"all50 original four-way data-pin refusals\")\n",
+      "old": "                                    (row[\"path\"], row[\"mutation\"]) not in pin_seen and row[\"error\"],\n                                    \"all42 original data-pin four-way rejections\")\n",
+      "position": 44891,
+      "state_after": {
+        "bytes": 56621,
+        "git_blob": "9cc0a4a711a808bc6082c4dc17c5c085688f203c",
+        "mode": 420,
+        "sha256": "5b8deead9575139b873db8d51b27ed09acad57d45285ba3e8cb6f1e56a0cd151"
+      },
+      "state_before": {
+        "bytes": 56593,
+        "git_blob": "cd6cdcf1a963fb7bc5226bcb011d81732aa40121",
+        "mode": 420,
+        "sha256": "aff3f6df7c3ad064ea0aa5adf21ab421b08383b5551f86bd62d11960555dfb90"
+      }
+    },
+    {
+      "label": "complete auditor change 79",
+      "new": "                            require(pin == {key: pins[row[\"path\"]][key] for key in FIELDS}, \"exact unchanged original pin\")\n                            changed = ((bytes((raw[0] ^ 1,)) + raw[1:]) if raw else b\"x\") if row[\"mutation\"] == \"bytes\" else raw\n                            wanted = identity(changed, pin[\"mode\"])\n",
+      "old": "                            require(pin == {key: pins[row[\"path\"]][key] for key in FIELDS}, \"original pin remains exact\")\n                            content = ((bytes((raw[0] ^ 1,)) + raw[1:]) if raw else b\"x\") if row[\"mutation\"] == \"bytes\" else raw\n                            wanted = identity(content, pin[\"mode\"])\n",
+      "position": 45169,
+      "state_after": {
+        "bytes": 56623,
+        "git_blob": "a5f90f90e09fd4aac86dca14f6db45d5bf39313e",
+        "mode": 420,
+        "sha256": "ebfb312869987d6af01ea3f358a7ae24edd16570277aebdaf34c18df9c2a2fe4"
+      },
+      "state_before": {
+        "bytes": 56621,
+        "git_blob": "9cc0a4a711a808bc6082c4dc17c5c085688f203c",
+        "mode": 420,
+        "sha256": "5b8deead9575139b873db8d51b27ed09acad57d45285ba3e8cb6f1e56a0cd151"
+      }
+    },
+    {
+      "label": "complete auditor change 80",
+      "new": "                                    \"complete retained pin-refusal byte identity\")\n",
+      "old": "                                    \"full original content identity of each pin refusal\")\n",
+      "position": 45616,
+      "state_after": {
+        "bytes": 56616,
+        "git_blob": "83d9ef939fae1502ad2086b84a2d87e7496fe664",
+        "mode": 420,
+        "sha256": "61d3f9caef4b5e054b47d4b6ebb29466af845f5657808967de069f73acd43076"
+      },
+      "state_before": {
+        "bytes": 56623,
+        "git_blob": "a5f90f90e09fd4aac86dca14f6db45d5bf39313e",
+        "mode": 420,
+        "sha256": "ebfb312869987d6af01ea3f358a7ae24edd16570277aebdaf34c18df9c2a2fe4"
+      }
+    },
+    {
+      "label": "complete auditor change 81",
+      "new": "                        \"raw-carrier\": 24, \"readonly-carrier\": 10, \"fuel-admission\": 8,\n                        \"actual-fuel-exception\": 4, \"strict-observer\": 64, \"pin-refusal\": 200},\n                        \"all310 original refusal records\")\n",
+      "old": "                        \"typed-carrier-refusal\": 42, \"typed-root-refusal\": 8, \"actual-fuel-exception\": 4,\n                        \"observer-refusal\": 70, \"observer-event-refusal\": 12, \"observer-container-refusal\": 8, \"pin-refusal\": 168},\n                        \"all312 original refusal records\")\n",
+      "position": 45960,
+      "state_after": {
+        "bytes": 56562,
+        "git_blob": "583d31a6adfbc014b073a725d4f3e2ace8b9afb9",
+        "mode": 420,
+        "sha256": "c0439b3ed77a723c1580c72899fab6e9b2d11edc660c5dad5cf430278730d0a1"
+      },
+      "state_before": {
+        "bytes": 56616,
+        "git_blob": "83d9ef939fae1502ad2086b84a2d87e7496fe664",
+        "mode": 420,
+        "sha256": "61d3f9caef4b5e054b47d4b6ebb29466af845f5657808967de069f73acd43076"
+      }
+    },
+    {
+      "label": "complete auditor change 82",
+      "new": "                        wanted_raw = [(\"int\", \"-1\"), (\"int\", \"18446744073709551616\"), (\"bool\", \"True\"),\n                                      (\"float\", \"1.0\"), (\"NoneType\", \"None\"), (\"str\", \"'1'\")]\n                        require(all(raw_bad.get((entry, index)) == wanted_raw for index in (1, 2)) and\n                                capture_bad.get(entry) == [\"NoneType\", \"str\", \"list\", \"memoryview\", \"memoryview\"] and\n                                fuel_bad.get(entry) == [(\"bool\", \"False\"), (\"int\", \"0\"), (\"int\", \"65537\"), (\"float\", \"1.5\")] and\n                                set(observer_labels.get(entry, [])) == expected_observer_labels and\n                                len(observer_labels[entry]) == 32,\n                                \"exact ordered raw/root/fuel/observer negative families\")\n                    require(len(pin_seen) == 200 and fuel_seen == {(entry, kind) for entry in export_names\n                            for kind in (\"instruction\", \"block\")} and len(interrupted) == 6 and\n                            nonreturn == {\"instructions\": 32, \"blocks\": 12, \"loads\": 0, \"stores\": 0},\n                            \"all four actual fuel and two checked-shift nonreturns; original counters never zeroed\")\n",
+      "old": "                        wanted_raw = [(\"bool\", \"True\"), (\"bool\", \"False\"), (\"float\", \"1.0\"), (\"int\", \"-1\"),\n                                      (\"int\", \"18446744073709551616\"), (\"str\", \"'1'\"), (\"NoneType\", \"None\")]\n                        require(all(raw_bad.get((entry, index)) == wanted_raw for index in range(1, 4)) and\n                                arena_bad.get(entry) == [\"bytes\", \"list\", \"memoryview\", \"int\"] and\n                                set(observer_labels.get(entry, [])) == expected_observer_labels and len(observer_labels[entry]) == 35 and\n                                event_bad.get(entry) == [(field, kind) for field in (\"loads\", \"stores\", \"memory_events\")\n                                                         for kind in (\"bool\", \"float\")] and\n                                container_bad.get(entry) == [\"dict\", \"str\", \"list\", \"tuple\"],\n                                \"complete exact ordered raw/root/observer/event/container rejection families\")\n                    require(len(pin_seen) == 168 and fuel_seen == {(entry, kind) for entry in export_names\n                            for kind in (\"instructions\", \"blocks\")} and len(interrupted) == 6,\n                            \"all original pin witnesses and two instruction/two block/two checked-shift nonreturns\")\n                    # The original VM charges before testing limits. Instruction fuel1 charges2 instructions/1block;\n                    # block fuel1 charges the full4-instruction start block and the rejected second block.\n                    # Each checked shift stops at decode instruction4 after start4/count5/bit_cap3.\n                    nonreturn = {\"instructions\": 0, \"blocks\": 0, \"loads\": 0, \"stores\": 0}\n                    for entry in export_names:\n                        costs = {block[\"name\"]: block[\"instructions\"] for block in shapes[entry][\"block_costs\"]}\n                        require(costs[\"start\"] == 4 and costs[\"count\"] == 5 and costs[\"bit_cap\"] == 3,\n                                \"exact fixed instruction prefixes for original controlled nonreturns\")\n                        nonreturn[\"instructions\"] += 2 + costs[\"start\"] + costs[\"start\"] + costs[\"count\"] + costs[\"bit_cap\"] + 4\n                        nonreturn[\"blocks\"] += 1 + 2 + 4\n                    require(nonreturn == {\"instructions\": 44, \"blocks\": 14, \"loads\": 0, \"stores\": 0},\n                            \"six original pre-access nonreturn charges; never fabricate missing returns\")\n",
+      "position": 46250,
+      "state_after": {
+        "bytes": 55316,
+        "git_blob": "ffa39dde432cbab65b0059a87436ea64e91be819",
+        "mode": 420,
+        "sha256": "58a175858a2eb7541bda0904d7c6ec738a8e9d88257ac664c244d0a0006b25d5"
+      },
+      "state_before": {
+        "bytes": 56562,
+        "git_blob": "583d31a6adfbc014b073a725d4f3e2ace8b9afb9",
+        "mode": 420,
+        "sha256": "c0439b3ed77a723c1580c72899fab6e9b2d11edc660c5dad5cf430278730d0a1"
+      }
+    },
+    {
+      "label": "complete auditor change 83",
+      "new": "                            all(value == 0 for value in pos_to_ord_counter_delta(counters, counters).values()) and\n                            selection[\"planned_counter_subset\"] == {\n                                \"parses\": 67, \"calls\": 6886, \"returns\": 6880, \"internal_calls\": 0, \"stores\": 0} and\n",
+      "old": "                            all(value == 0 for value in replace_counter_delta(counters, counters).values()) and\n                            selection[\"planned_counter_subset\"] == {\"parses\": 83, \"calls\": 6104, \"returns\": 6098, \"internal_calls\": 0} and\n",
+      "position": 47693,
+      "state_after": {
+        "bytes": 55365,
+        "git_blob": "2fc04a9f8ef63b23e7aeb841cca487d82347024e",
+        "mode": 420,
+        "sha256": "92296033e7b474d0cbe778fec206ebd12a552e757551178e3961c748fbfd0f61"
+      },
+      "state_before": {
+        "bytes": 55316,
+        "git_blob": "ffa39dde432cbab65b0059a87436ea64e91be819",
+        "mode": 420,
+        "sha256": "58a175858a2eb7541bda0904d7c6ec738a8e9d88257ac664c244d0a0006b25d5"
+      }
+    },
+    {
+      "label": "complete auditor change 84",
+      "new": "                            \"all original returned records plus six measured nonreturn prefixes close every counter\")\n",
+      "old": "                            \"all actual original counters close against returned event records plus six exact nonreturn prefixes\")\n",
+      "position": 48293,
+      "state_after": {
+        "bytes": 55352,
+        "git_blob": "609f2c75362e7af7027e478367b808dd7eddf0a6",
+        "mode": 420,
+        "sha256": "694d42e8af59748d18c2e885b064c410e4348b9ca58be27721292a995487c13e"
+      },
+      "state_before": {
+        "bytes": 55365,
+        "git_blob": "2fc04a9f8ef63b23e7aeb841cca487d82347024e",
+        "mode": 420,
+        "sha256": "92296033e7b474d0cbe778fec206ebd12a552e757551178e3961c748fbfd0f61"
+      }
+    },
+    {
+      "label": "complete auditor change 85",
+      "new": "                        \"literal_facts\": 128, \"literal_source_offsets\": list(range(8)), \"vm_counters\": counters,\n                        \"vm_calls_minus_returns\": 6, \"actual_refusal_counts\": refusal_counts,\n                        \"controlled_nonreturn_entries\": interrupted, \"original_nonreturn_counter_contribution\": nonreturn,\n",
+      "old": "                        \"literal_facts\": 128, \"literal_source_offsets\": list(range(8)),\n                        \"vm_counters\": counters, \"vm_calls_minus_returns\": 6,\n                        \"actual_refusal_counts\": refusal_counts, \"controlled_nonreturn_entries\": interrupted,\n                        \"original_nonreturn_counter_contribution\": nonreturn,\n",
+      "position": 48676,
+      "state_after": {
+        "bytes": 55328,
+        "git_blob": "506f56d9387cab27eb933877de220eed75eb0f19",
+        "mode": 420,
+        "sha256": "c527380bb1685e34aebc1ca50e7cb9e9b2c91283b3493780b11c602f239be545"
+      },
+      "state_before": {
+        "bytes": 55352,
+        "git_blob": "609f2c75362e7af7027e478367b808dd7eddf0a6",
+        "mode": 420,
+        "sha256": "694d42e8af59748d18c2e885b064c410e4348b9ca58be27721292a995487c13e"
+      }
+    },
+    {
+      "label": "complete auditor change 86",
+      "new": "                        \"component_block_limit\": {\"parent\": 40, \"candidate\": 40, \"actual_per_function\": [19, 19]},\n                        \"counter_scope\": \"The six original lists and COUNTERS are retained without project reruns. \"\n                                         \"All6848 ordinary rows and32 completed mutants contribute their original loads; \"\n                                         \"two instruction-fuel, two block-fuel and two checked-shift calls return no result. \"\n                                         \"All complete input allocations remain unchanged; memory_events is not an original VM field.\"})\n",
+      "old": "                        \"component_block_limit\": {\"parent\": 40, \"candidate\": 40, \"actual_per_function\": [21, 26]},\n                        \"counter_scope\": \"Original six lists and original COUNTERS remain unchanged. All6050 ordinary records \"\n                                         \"and48 completed mutants contribute complete measured events; the two instruction-fuel, \"\n                                         \"two block-fuel and two checked-shift calls return no result. \"\n                                         \"No project parser, oracle, validator, test or VM is rerun. \"\n                                         \"The outer reader checks the chronological memory stream and full word RHS barrier.\"})\n",
+      "position": 49088,
+      "state_after": {
+        "bytes": 55237,
+        "git_blob": "7d08f1a449ada6ac6c4094f6f017e218812d5795",
+        "mode": 420,
+        "sha256": "1d47c277416f902d2939a4367cf6e9a1e500f8134f4368cca49da9f0bb3645c9"
+      },
+      "state_before": {
+        "bytes": 55328,
+        "git_blob": "506f56d9387cab27eb933877de220eed75eb0f19",
+        "mode": 420,
+        "sha256": "c527380bb1685e34aebc1ca50e7cb9e9b2c91283b3493780b11c602f239be545"
+      }
+    }
+  ],
+  "empty_old_admission": "Only a precise in-bounds position with exact whole state_before/state_after identity is allowed.",
+  "parent_identity": {
+    "bytes": 59656,
+    "git_blob": "afb82a773d03769c2c12b4969958da63d4878cea",
+    "mode": 420,
+    "sha256": "052a9b69a8da4de74f723d6e5a154a7ae2427ecc0f1b6e4d420d6a147b78e674"
+  },
+  "position_unit": "UTF16 code units; these source texts are ASCII",
+  "schema": "heptakernel.bitmap-pos-to-ord.outer-whole-positioned-inverse.v1",
+  "state": "UNEXECUTED",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}
