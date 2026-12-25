@@ -1,0 +1,3 @@
+# Selected recent numeric implementation evidence, not deployment selection
+
+This ledger joins verified fixed semantic/cost/independent remote commits for 13 distinct recent ordinary numeric proposals. It explicitly records favorable local directions, mixed results, regressions, and one original-graph static HOLD; it does not count these as 13 new Linux subsystems or full implementation progress. Integer PREP and isolated eight-bit population deserve continued scoped verification, not default selection. Several alternatives passed semantics yet showed unstable or negative cost. Original C baseline often remains faster. The original default and full coverage flags remain unchanged. See the exact receipts for original corpus, guard, stack and error-boundary details.
