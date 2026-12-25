@@ -12,9 +12,21 @@ def digest(b):
 def git_blob(b):
     return hashlib.sha1(f'blob {len(b)}\0'.encode('ascii')+b).hexdigest()
 
+def strict_json(text):
+    def pairs(items):
+        obj={}
+        for key,value in items:
+            if key in obj:
+                raise ValueError('duplicate JSON key')
+            obj[key]=value
+        return obj
+    def constant(name):
+        raise ValueError('nonfinite JSON value')
+    return json.loads(text,object_pairs_hook=pairs,parse_constant=constant)
+
 def verify(root, receipt):
     root=root.resolve(strict=True)
-    doc=json.loads(receipt.read_text(encoding='utf-8'))
+    doc=strict_json(receipt.read_text(encoding='utf-8'))
     status=doc.get('status')
     if status=='PASS_SEVEN_EXACT_REMOTE_JSON_RESTORATIONS':
         expected=7
@@ -32,7 +44,7 @@ def verify(root, receipt):
     restored_total=0
     for row in rows:
         rel=row['path'];p=PurePosixPath(rel)
-        if p.is_absolute() or '..' in p.parts or rel in found or p.parts[0]!='validation':
+        if not p.parts or p.as_posix()!=rel or p.is_absolute() or '..' in p.parts or rel in found or p.parts[0]!='validation':
             raise ValueError('invalid or duplicate report path')
         found.add(rel)
         file=(root/p).resolve(strict=True)
@@ -41,7 +53,7 @@ def verify(root, receipt):
         b=file.read_bytes()
         if (len(b),digest(b),git_blob(b))!=(row['compact_bytes'],row['compact_sha256'],row['compact_git_blob']):
             raise ValueError('compact identity mismatch: '+rel)
-        raw=(json.dumps(json.loads(b.decode('utf-8')),sort_keys=True,indent=2)+'\n').encode('utf-8')
+        raw=(json.dumps(strict_json(b.decode('utf-8')),sort_keys=True,indent=2,allow_nan=False)+'\n').encode('utf-8')
         if (len(raw),digest(raw))!=(row['restored_bytes'],row['restored_sha256']):
             raise ValueError('restored identity mismatch: '+rel)
         compact_total+=len(b);restored_total+=len(raw)

@@ -31,6 +31,13 @@ class VerifyTest(unittest.TestCase):
         self.receipt.write_text(json.dumps(doc));self.assertEqual(m.verify(self.root,self.receipt)['reports'],7)
         doc['expected_reports']=6;self.receipt.write_text(json.dumps(doc))
         with self.assertRaisesRegex(ValueError,'unexpected report roster'):m.verify(self.root,self.receipt)
+    def test_duplicate_json_key(self):
+        with self.assertRaisesRegex(ValueError,'duplicate JSON key'):m.strict_json('{"key":1,"key":2}')
+    def test_nonfinite_json(self):
+        with self.assertRaisesRegex(ValueError,'nonfinite'):m.strict_json('{"value":NaN}')
+    def test_empty_path(self):
+        self.rows[0]['path']='';self.save()
+        with self.assertRaisesRegex(ValueError,'invalid'):m.verify(self.root,self.receipt)
     def test_compact_tamper(self):
         p=self.root/self.rows[0]['path'];p.write_bytes(p.read_bytes()+b' ')
         with self.assertRaisesRegex(ValueError,'compact identity'):m.verify(self.root,self.receipt)
