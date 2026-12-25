@@ -1,0 +1,585 @@
+/* Deterministic data-only assembly; expanded operational output stays private.
+   No filesystem, network, process or project execution occurs here. */
+(function assembleBitmapReplaceNativeAdapter(textByGit, H, bindings) {
+  "use strict";
+  const locators = [
+  [
+    "preparer",
+    "9ad2d651c200672fcd07f2bbf7bcc898aeb8edaf"
+  ],
+  [
+    "auditor",
+    "f90c7956b510c6c3abc845be27a4ae326637ccf8"
+  ],
+  [
+    "preparer_inverse",
+    "cc76a35b7b21cbd51725f5a7ec5ba7dc988e88a9"
+  ],
+  [
+    "auditor_inverse",
+    "2ae13209bcfde5e7edce99ab5602e14a6a758949"
+  ],
+  [
+    "bundle",
+    "17f2f236c07f7924ad80db08e3af10ad1be403ea"
+  ],
+  [
+    "manifest64",
+    "0bc5cce22ad4cbde3cac979ed91bce86627bfb6c"
+  ],
+  [
+    "source53_index",
+    "2f07a34e7ca4df7b8f2b6be0419a501d88a7411b"
+  ],
+  [
+    "source20_public_packet",
+    "4c65642f14a8d546c73250930a0d9128df36057e"
+  ],
+  [
+    "source20_root_final",
+    "1c1a4e347d4005a9b6b82a9ea302e043664c227b"
+  ],
+  [
+    "source53_manifest",
+    "9d6d8baaf536593518ededdd0c23130fa1138f46"
+  ],
+  [
+    "core_packet",
+    "ee0c27384f391c915c6c43c7ef9b68f72e9f6f89"
+  ],
+  [
+    "publication_lineage",
+    "52dfab3e4145c89a5738d343eb512c7104473eef"
+  ],
+  [
+    "parent_preparer",
+    "340336515537cb3e5a472e8f592d42a90958f864"
+  ],
+  [
+    "parent_auditor",
+    "bed79c70d397d4251653019373d76b223603527a"
+  ],
+  [
+    "recording_result_donor",
+    "ff78223cfc394ff437ec32f152da45faf41e51cf"
+  ],
+  [
+    "parent_assembler",
+    "e0083e08259697b507a86a0338ac727d2b7113fb"
+  ],
+  [
+    "parent_preparation_root_final",
+    "259a7ebb33448d91e831745ee71f4fe1b3324602"
+  ],
+  [
+    "parent_source16_root_final",
+    "d9e73820afdbd7963006a1129bf56c25cc699be3"
+  ],
+  [
+    "parent_issued_projection",
+    "78a687ac5d13bd29884c83bf798c648c334d26e1"
+  ],
+  [
+    "projector",
+    "f0cfdfd1a847e8675155e5630b46c32377364d97"
+  ]
+];
+  const checks=[],input={},pins={};
+  function need(ok,label) {
+    if(!ok) throw new Error("bitmap-replace assembly: "+label);
+    checks.push({label,pass:true});
+  }
+  function pin(value,mode=420) {return {...H.identity(value),mode};}
+  function equal(a,b) {return H.canonical(a)===H.canonical(b);}
+  function f4(row) {return {bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob,mode:row.mode};}
+  for(const [role,git] of locators) {
+    need(typeof textByGit[git]==="string","complete input "+role);
+    input[role]=textByGit[git];pins[role]=pin(input[role]);
+    need(pins[role].git_blob===git,"exact input Git "+role);
+  }
+  function whole(parent,current,proof,label,count) {
+    function normalized(row) {
+      need(row && Number.isInteger(row.bytes),"whole pin "+label);
+      return {bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob||row.git_blob_sha,mode:420};
+    }
+    need(equal(pin(parent),normalized(proof.parent_identity)),label+" parent");
+    need(equal(pin(current),normalized(proof.current_identity||proof.candidate_identity)),label+" current");
+    need(Array.isArray(proof.edits)&&proof.edits.length===count,label+" count");
+    let value=parent;
+    for(let i=0;i<proof.edits.length;i++) {
+      const e=proof.edits[i];
+      if(Object.hasOwn(e,"state_before")) need(equal(pin(value),e.state_before),
+        label+" complete prior-state identity "+i);
+      need(Number.isInteger(e.position)&&e.position>=0&&e.position<=value.length&&
+        typeof e.old==="string"&&typeof e.new==="string"&&(e.count===undefined||e.count===1)&&
+        value.slice(e.position,e.position+e.old.length)===e.old,label+" forward span "+i);
+      if(e.old) need(value.indexOf(e.old)===e.position&&value.indexOf(e.old,e.position+1)<0,
+        label+" unique old "+i);
+      value=value.slice(0,e.position)+e.new+value.slice(e.position+e.old.length);
+    }
+    need(value===current,label+" whole forward");
+    for(let i=proof.edits.length-1;i>=0;i--) {
+      const e=proof.edits[i];
+      need(value.slice(e.position,e.position+e.new.length)===e.new,label+" reverse span "+i);
+      value=value.slice(0,e.position)+e.old+value.slice(e.position+e.new.length);
+    }
+    need(value===parent,label+" whole reverse");
+  }
+
+  whole(input.parent_preparer,input.preparer,JSON.parse(input.preparer_inverse),"preparer",7);
+  whole(input.parent_auditor,input.auditor,JSON.parse(input.auditor_inverse),"auditor",2);
+  const bundle=JSON.parse(input.bundle),manifest=JSON.parse(input.manifest64);
+  const original=JSON.parse(input.source53_index),sourceManifest=JSON.parse(input.source53_manifest);
+  const expectedMetadata={"schema":"heptakernel.bitmap-replace-native-adapter-complete-inputs.v1","status":"STATIC_UNEXECUTED_ADAPTER64","source_parent_bundle_git":"08c45d45fbf636e29f2190e28257c4e1f7a8fcd9","source_parent_manifest_git":"9d6d8baaf536593518ededdd0c23130fa1138f46","original_source_qualification":{"source53_collector_final_git":"1f8c3a32b1e27607ec8b98d78b92aea59fde0f37","source53_root_final_git":"1c1a4e347d4005a9b6b82a9ea302e043664c227b","source53_observed_tests":20,"source53_errors":0,"source53_failures":0,"root_source20_state":"ACTUAL_SOURCE20_PASS_ROOT_VERIFIED","publication_binding":"This static core asserts no publication commit. Any future runnable outer must bind the root's exact published source53 tuple.","new_adapter_source16":"UNEXECUTED","ordinary_native":"UNEXECUTED"},"project_or_machine_executions":0};
+  need(equal(Object.keys(bundle).sort(),["files",...Object.keys(expectedMetadata)].sort())&&
+    equal(Object.fromEntries(Object.keys(expectedMetadata).map(k=>[k,bundle[k]])),expectedMetadata)&&
+    Number.isInteger(bundle.project_or_machine_executions)&&bundle.project_or_machine_executions===0&&
+    Array.isArray(bundle.files)&&bundle.files.length===64,"exact complete frozen64 bundle, no inherited execution");
+  need(original.schema==="heptakernel.bitmap-replace-source20-qualified53-map.v1"&&
+    original.status==="DERIVED_PUBLIC_SOURCE_BINDING_NOT_ORIGINAL_REPORT"&&
+    original.source_qualification==="SOURCE20_PASS"&&original.source_files_unchanged===true&&
+    original.native_qualified===false&&original.source_count===53&&original.files.length===53,
+    "complete actual original53 map");
+  const byPath={},originalPins={};
+  for(const row of original.files) {
+    need(typeof row.path==="string"&&!Object.hasOwn(originalPins,row.path),"unique original "+row.path);
+    originalPins[row.path]=f4(row);
+  }
+  need(equal(sourceManifest.inputs.map(({path,...row})=>({path,...f4(row)})),original.files)&&
+    sourceManifest.source_count===53&&sourceManifest.total_bytes===2306294,"original fixed53 manifest");
+  for(const row of bundle.files) {
+    need(equal(Object.keys(row).sort(),["actual_git","bytes","git_blob","mode","path","sha256","text"])&&
+      typeof row.text==="string"&&typeof row.path==="string"&&!row.path.startsWith("/")&&
+      !row.path.split("/").some(x=>!x||x==="."||x==="..")&&!Object.hasOwn(byPath,row.path),
+      "unique normalized complete source "+row.path);
+    need(equal(pin(row.text,row.mode),f4(row))&&row.actual_git===row.git_blob,
+      "complete source identity "+row.path);
+    if(Object.hasOwn(originalPins,row.path))need(equal(originalPins[row.path],f4(row)),
+      "unchanged original "+row.path);
+    byPath[row.path]=row;
+  }
+  need(Object.keys(byPath).length===64&&Object.keys(originalPins).every(p=>byPath[p])&&
+    Object.keys(byPath).filter(p=>!Object.hasOwn(originalPins,p)).length===11,
+    "53 actual source inputs plus11 unexecuted adapter inputs");
+  need(manifest.total_files===64&&manifest.original_source_files===53&&manifest.new_files===11&&
+    manifest.total_bytes===2846956&&manifest.source53_byte_for_byte_preserved===true&&
+    equal(manifest.bundle_identity,pins.bundle)&&
+    equal(manifest.files.map(({path,...row})=>({path,...f4(row)})),
+      Object.keys(byPath).sort().map(path=>({path,...f4(byPath[path])}))),"full64 manifest binding");
+  const fixture="tests/fixtures/linux_bitmap_replace_native_adapter/";
+  function content(path){need(!!byPath[path],"required complete source "+path);return byPath[path].text;}
+  function coreWhole(parent,current,proof,label,count,kind){
+    const fields=["label","position","old","new",...(kind==="adapter"?["count"]:[])].sort();
+    need(proof.edits.every(e=>equal(Object.keys(e).sort(),fields)&&
+      (kind!=="adapter"||Number.isInteger(e.count)&&e.count===1)),label+" role-specific edit schema");
+    whole(parent,current,proof,label,count);
+  }
+  coreWhole(content(fixture+"linux_bitmap_cut_native_cases.py.txt"),
+    content("tests/linux_bitmap_replace_native_cases.py"),
+    JSON.parse(content(fixture+"adapter-whole-inverse.json")),"adapter",8,"adapter");
+  const controls=content("tests/test_linux_bitmap_replace_native_cases.py");
+  coreWhole(content(fixture+"test_linux_bitmap_cut_native_cases.py.txt"),controls,
+    JSON.parse(content(fixture+"controls-whole-inverse.json")),"controls",3,"controls");
+  const shared=content(fixture+"linux_time64_native.shared27.py.txt");
+  const privateText=content(fixture+"linux_time64_native.private.py.txt");
+  const privateProof=JSON.parse(content(fixture+"private-runner-proposal.json"));
+  coreWhole(shared,privateText,privateProof,"private from actual shared435",4,"private");
+  let cutPrivate=shared;
+  for(const e of privateProof.donor_shared_parent_edits){
+    need(cutPrivate.slice(e.position,e.position+e.old.length)===e.old,"exact donor private reconstruction");
+    cutPrivate=cutPrivate.slice(0,e.position)+e.new+cutPrivate.slice(e.position+e.old.length);
+  }
+  coreWhole(shared,cutPrivate,{parent_identity:privateProof.parent_identity,
+    candidate_identity:privateProof.donor_identity,edits:privateProof.donor_shared_parent_edits},
+    "actual Cut donor private",4,"private");
+  coreWhole(cutPrivate,privateText,{parent_identity:privateProof.donor_identity,
+    candidate_identity:privateProof.candidate_identity,edits:privateProof.donor_to_candidate_edits},
+    "actual Cut private to Replace private",4,"private");
+  need(pin(shared).git_blob==="435acc7f033cf04a27fc9eb84ff0b14dd9310d4c"&&
+    pin(cutPrivate).git_blob==="68c9fd969757a58eb657c40eae95c78b3522846b"&&
+    pin(privateText).git_blob==="e133b46a981f991e7be644e0f950374f3d6d2eb8","full fixed private lineage");
+  const methods=Array.from(controls.matchAll(/^    def (test_[A-Za-z0-9_]+)\(/gm),m=>m[1]);
+  need(methods.length===16&&new Set(methods).size===16&&
+    methods[4]==="test_05_all128_original_nine_field_complete_arena_literals","exact sixteen new controls");
+  function topUnits(text){
+    const found=Array.from(text.matchAll(/^(?:def|class) (\w+)[^\n]*\n/gm));
+    return Object.fromEntries(found.map((m,i)=>[m[1],text.slice(m.index,i+1<found.length?
+      found[i+1].index:(text.indexOf('if __name__',m.index)>0?text.indexOf('if __name__',m.index):text.length))]));
+  }
+  const originalObservationFunctions=topUnits(content(fixture+"test_linux_bitmap_cut_native_cases.py.txt"));
+  const currentObservationFunctions=topUnits(controls);
+  need(originalObservationFunctions.native_observation===currentObservationFunctions.native_observation,
+    "entire native_observation helper unchanged in the frozen controls");
+  for(const name of ["row","synthetic_observation","check_synthetic","native_mutations","synthetic_mutations"])
+    need(typeof originalObservationFunctions[name]==="string"&&
+      typeof currentObservationFunctions[name]==="string"&&
+      originalObservationFunctions[name]!==currentObservationFunctions[name],
+      "entire changed observation helper "+name);
+  need(input.preparer.includes('unchanged_observation_helpers = ("native_observation",)')&&
+    input.preparer.includes("complete native_observation helper unchanged")&&
+    input.preparer.includes("five complete single-arena/four-carrier observation adaptations covered by whole inverse"),
+    "exact corrected one-unchanged and five-adapted PREP guards");
+  const prepOld=topUnits(input.parent_preparer),prepNew=topUnits(input.preparer);
+  const auditOld=topUnits(input.parent_auditor),auditNew=topUnits(input.auditor);
+  for(const name of ["require","identity","stable","inventory","write","emit","literal","apply_inverse","no_machine","core_inverse"])
+    need(prepOld[name]===prepNew[name],"entire PREP unit "+name);
+  for(const name of ["require","identity","stable","inside","inventory","write_json","Audit","streamed_jsonl_identity","RecordingResult"])
+    need(auditOld[name]===auditNew[name],"entire SOURCE16 unit "+name);
+  const qualified=JSON.parse(input.source20_public_packet),rootQualified=JSON.parse(input.source20_root_final);
+  need(qualified.schema==="heptakernel.bitmap-replace53-actual-source-qualification.v1"&&
+    qualified.status==="DERIVED_FROM_ACTUAL_ROOT_VERIFIED_SOURCE20_NOT_A_NEW_RUN"&&qualified.checkpoint===208&&
+    qualified.source_count===53&&qualified.source_bytes===2306294&&qualified.native_qualification===false&&
+    qualified.new_adapter_source16==="UNEXECUTED"&&qualified.no_source20_rerun===true&&
+    equal(qualified.root_original_review_identity,pins.source20_root_final),"actual main208 source53 qualification");
+  const actual=qualified.actual_source;
+  need(actual.tests===20&&actual.failures===0&&actual.errors===0&&actual.project_modules===5&&
+    equal(actual.VM_counters,{blocks:404028,calls:6104,instructions:3765303,internal_calls:0,
+      loads:770136,parses:83,returns:6098,stores:256712})&&
+    equal(actual.observations,{corpus:3328,goldens:1024,mutants:50,"parser-refusals":32,
+      properties:1698,"python-observer-pin-refusals":312})&&
+    actual.controlled_nonreturns.length===6&&equal(actual.nonreturn_work_already_in_totals,
+      {blocks:14,instructions:44,loads:0,stores:0})&&
+    actual.functional_checks===131&&actual.process_checks===25,"actual source20 counters already include nonreturns");
+  need(rootQualified.schema==="heptakernel.bitmap-replace53-source-root-original-review.v1"&&
+    rootQualified.status==="ACTUAL_SOURCE20_PASS_ROOT_VERIFIED"&&rootQualified.actual_tests===20&&
+    rootQualified.actual_source_files===53&&rootQualified.actual_project_modules===5&&
+    equal(rootQualified.original_job,qualified.actual_process)&&qualified.actual_process.exit_code===0&&
+    qualified.actual_process.state==="succeeded"&&qualified.actual_process.complete_eof===true&&
+    equal(rootQualified.actual_VM_counters,actual.VM_counters)&&
+    equal(rootQualified.actual_observation_counts,actual.observations)&&
+    equal(rootQualified.actual_controlled_nonreturns,actual.controlled_nonreturns)&&
+    rootQualified.source_bytes_modes_unchanged===true&&rootQualified.producer_reruns===0&&
+    rootQualified.native_qualification===false&&rootQualified.functional_checks.length===131&&
+    rootQualified.process_checks.length===25&&
+    [...rootQualified.functional_checks,...rootQualified.process_checks].every(x=>x.pass===true),
+    "original actual root verification, no candidate execution");
+  const originals=Object.fromEntries(rootQualified.original_file_rows.map(x=>[x.role,x.identity]));
+  need(equal(originals.report,qualified.original_report_identity)&&
+    equal(originals.inputs,qualified.original_inputs_identity)&&
+    equal(original.original_inputs_identity,originals.inputs)&&
+    equal(original.original_report_identity,originals.report)&&
+    original.root_review_git===pins.source20_root_final.git_blob&&
+    original.source_summary_git===pins.source20_public_packet.git_blob&&
+    original.source_collector_final_git===qualified.source_collector_final_git&&
+    equal(original.actual_source,actual)&&equal(original.actual_process,qualified.actual_process),
+    "original complete report and manifest identity binding");
+  // Direct actual Cut58 requests are recovered from the retained full issued envelope.
+  // This avoids recursively materializing older source bundles and does not re-run an ancestor assembler.
+  const parentPrepRoot=JSON.parse(input.parent_preparation_root_final);
+  const parentSourceRoot=JSON.parse(input.parent_source16_root_final);
+  const issuedEnvelope=JSON.parse(input.parent_issued_projection);
+  need(parentPrepRoot.status==="PASS"&&parentPrepRoot.source_files===58&&
+    parentPrepRoot.project_executions===0&&parentSourceRoot.status==="PASS_SOURCE16"&&
+    parentSourceRoot.source_files===58&&parentSourceRoot.source_tests===16&&
+    parentSourceRoot.functional_modules===4&&parentSourceRoot.original47_unchanged===true&&
+    parentSourceRoot.original_SOURCE20_reruns===0,"actual Cut58 PREP and SOURCE16 donor acceptance");
+  need(equal(pin(input.parent_issued_projection),parentPrepRoot.original_root_issued_projection)&&
+    issuedEnvelope.projector_git===pins.projector.git_blob&&issuedEnvelope.complete_inverse===true,
+    "whole actual root-issued projection and exact fixed projector");
+  need(bindings&&typeof bindings==="object"&&!Array.isArray(bindings)&&
+    equal(Object.keys(bindings).sort(),issuedEnvelope.private_slots.map(s=>s.slot).sort()),
+    "exact caller-supplied private binding slots");
+  for(const slot of issuedEnvelope.private_slots){
+    need(typeof bindings[slot.slot]==="string","private slot string");
+    const id=pin(bindings[slot.slot]);
+    need(id.bytes===slot.bytes&&id.sha256===slot.sha256,"full private slot identity "+slot.slot);
+  }
+  const projector=eval(input.projector);
+  const originalIssuedText=projector(issuedEnvelope.projection,bindings,"restore",H).text;
+  need(equal(pin(originalIssuedText),issuedEnvelope.original_identity)&&
+    equal(pin(originalIssuedText),parentPrepRoot.original_root_issued),
+    "complete actual root-issued original serialization");
+  need(projector(originalIssuedText,bindings,"project",H).text===issuedEnvelope.projection,
+    "whole root-issued forward projection inverse");
+  const issued=JSON.parse(originalIssuedText),parentPreparationText=issued.request_exact_text;
+  need(pin(parentPreparationText).git_blob==="43deb06c3f2a7a07885471fc842138956f7bfac5"&&
+    equal(pin(parentPreparationText),parentPrepRoot.frozen_exact_request),"actual complete Cut PREP request");
+  const parentPrep=JSON.parse(parentPreparationText),parentPayload=JSON.parse(parentPrep.stdin);
+  const parentSourceText=H.canonical(parentPayload.expected_source_request),parentSource=JSON.parse(parentSourceText);
+  need(pin(parentSourceText).git_blob==="cd8a432c3ceb5798f6ef67a2ca862805ac615c33"&&
+    equal(pin(parentSourceText),parentSourceRoot.frozen_exact_request),
+    "actual complete Cut SOURCE16 request and original explicit empty stdin");
+  need(H.canonical(parentPrep)===parentPreparationText&&
+    parentPrep.args[4]===input.parent_preparer&&parentPayload.driver===input.parent_preparer,
+    "exact whole parent requests embed their own Cut PREP");
+  need(parentPrep.host===parentSource.host&&parentPrep.host==="desktop"&&
+    parentPrep.executable===parentSource.executable&&parentPrep.executable==="/usr/bin/python3"&&
+    parentPrep.memory_max_bytes===1073741824&&parentSource.memory_max_bytes===1073741824&&
+    parentPrep.timeout_seconds===300&&parentSource.timeout_seconds===1200&&
+    parentPrep.nice===10&&parentSource.nice===10&&parentSource.stdin===""&&
+    !Object.hasOwn(parentPrep,"cpu_quota_percent")&&!Object.hasOwn(parentSource,"cpu_quota_percent")&&
+    equal(parentPrep.env,{LC_ALL:"C.UTF-8",TZ:"UTC"}),"unchanged actual parent resource and field presence");
+  const common=parentPrep.cwd;
+  need(common===bindings["<PRIVATE_WORKSPACE>"]&&typeof common==="string"&&
+    common.startsWith("/")&&!common.endsWith("/")&&!common.slice(1).split("/").some(x=>!x||x==="."||x===".."),
+    "existing exact common parent");
+  need(parentPayload.base===common+"/linux-bitmap-cut-native-adapter-source-r1"&&
+    parentSource.cwd===parentPayload.base,"actual Cut58 request root lineage");
+  const base=common+"/linux-bitmap-replace-native-adapter-source-r2",root=base+"/HeptaKernel";
+  const review=base+"/review",out=base+"/preparation-r1",sourceOutput=base+"/source-controls-r1";
+  const originalRoot=common+"/linux-bitmap-replace-v1-source-r1/HeptaKernel";
+  const sourceCommit="7d0392e05921d1c53fea37fcb180caf390d5b144",contextCommit=sourceCommit;
+  const originalInputsIdentity=original.original_inputs_identity;
+  need(qualified.published_commit===sourceCommit&&original.published_commit===sourceCommit&&
+    qualified.published_tree==="4efe8c5895014003105042b4c82836f7648582ce"&&
+    original.published_tree===qualified.published_tree,"exact actual208 publication basis");
+  const stdlibFiles={
+    "/usr/lib/python3.12/shutil.py":{bytes:58873,
+      sha256:"9013a2b66d1f331d8b47d32ac6de9b9f6dfc94b9b2f7e21427586f53bfb2cd32",
+      git_blob:"a706e5d77c91ccb4f3d31fd796dc6312e2483654",mode:420},
+    "/usr/lib/python3.12/tempfile.py":{bytes:40483,
+      sha256:"3b47e1b4cdd57d6892473d09deafb7b62c2b9396f648a0e70f3010b6262af8c1",
+      git_blob:"d6cdb76fff54a9e67009dd75f42a1a93554db80f",mode:420}
+  };
+
+  const files=Object.keys(byPath).sort().map(path=>({path,...f4(byPath[path])}));
+  const allPins=Object.fromEntries(files.map(row=>[row.path,f4(row)]));
+  const bytes=H.utf8(input.bundle);
+  need(bytes.length===3019778&&pins.bundle.sha256===
+    "c34fd053a572df6f8a4e7ad038176ac6e2268e928a0589310d4fc71c1fbc1726","exact original bundle bytes");
+  const partSpecs=[
+  {
+    "offset": 0,
+    "bytes": 900000,
+    "sha256": "a6dd1b8e4f1962ea787ba4029a3a272a8fd5db07c7631e2180805f0c657d8149",
+    "git_blob": "c6309dd753b1da5cc34f090af918b32925471f18",
+    "mode": 384
+  },
+  {
+    "offset": 900000,
+    "bytes": 900000,
+    "sha256": "b83ddb2dc4ee48c99202feedb96bf6b90d0b7782b20be892656a429c2cc3a87e",
+    "git_blob": "e40d2a2fd486ed78a036819fcdaebc3e9d76b549",
+    "mode": 384
+  },
+  {
+    "offset": 1800000,
+    "bytes": 900000,
+    "sha256": "62d2795682d1904482a82420cca14a9f8fbb6cbd8a170007f0a7440862c86b92",
+    "git_blob": "624aa18851c35dafb901d49a0991e55e01672dcd",
+    "mode": 384
+  },
+  {
+    "offset": 2700000,
+    "bytes": 319778,
+    "sha256": "582b93ae4438c65660b80d212822b3c5dafd72cf1a1c122aa125309a1cab9d29",
+    "git_blob": "60efe445cfd1c644c1bd003878d1420e27d1d15b",
+    "mode": 384
+  }
+];
+  const slices=partSpecs.map(s=>bytes.slice(s.offset,s.offset+s.bytes));
+  const parts=partSpecs.map((s,index)=>{
+    need(equal(pin(slices[index],384),f4(s))&&s.bytes<=900000,
+      "exact bounded original raw slice "+index);
+    const filename="linux-bitmap-replace-native-adapter-source-r1-source-bundle-r1.part-"+
+      String(index).padStart(3,"0")+"-"+s.git_blob+".original";
+    return {path:common+"/"+filename,...s};
+  });
+  const joined=new Uint8Array(bytes.length);
+  slices.forEach((slice,i)=>joined.set(slice,partSpecs[i].offset));
+  need(equal(pin(joined),pins.bundle)&&H.utf8Decode(joined)===input.bundle,
+    "complete original four-part byte concatenation; no JSON reconstruction");
+  const external={whole_identity:pins.bundle,parts};
+  const modules={
+    linux_bitmap_replace_native_cases:"tests/linux_bitmap_replace_native_cases.py",
+    linux_bitmap_replace_v1_cases:"tests/linux_bitmap_replace_v1_cases.py",
+    linux_bitmap_replace_v1_reference:"tests/linux_bitmap_replace_v1_reference.py",
+    test_linux_bitmap_replace_native_cases:"tests/test_linux_bitmap_replace_native_cases.py"
+  };
+  need(Object.values(modules).every(p=>Object.hasOwn(byPath,p)),"four functional-module sources");
+  const selection={
+    schema:"heptakernel.bitmap-replace-adapter-source-selection.v1",
+    source_basis_commit:sourceCommit,repository_context_at_review:contextCommit,
+    adapter_core_packet:"ee0c27384f391c915c6c43c7ef9b68f72e9f6f89",
+    fixed_private_native_parent:"435acc7f033cf04a27fc9eb84ff0b14dd9310d4c",
+    base,root,source_context_commit:sourceCommit,
+    source_core_packet:"56bfa1eca5ccf94e5062fb5e8fac588241566e12",
+    source20_original_inputs_identity:originalInputsIdentity,
+    source20_public_qualification_git:pins.source20_public_packet.git_blob,
+    source20_qualification_is_public_record:true,
+    source20_root_final_review_git:pins.source20_root_final.git_blob,
+    source53_qualified_map_identity:pins.source53_index,
+    original_source_root:originalRoot,external_source_bundle_identity:pins.bundle,
+    files,functional_source_paths:files.map(r=>r.path),expected_project_modules:modules,
+    test_methods:methods,stdlib_files:stdlibFiles,new_project_imports:Object.keys(modules).sort(),
+    source20_reruns:0,new_machine_executions:0,
+    shared_registration:"Independent adapter only; no shared source proposal is installed, imported or executed."
+  };
+  const inputs={schema:"heptakernel.bitmap-replace-native-adapter-inputs.v1",root,files:allPins};
+  const selectionText=H.canonical(selection),inputsText=H.canonical(inputs);
+  const selectionPin=pin(selectionText),inputsPin=pin(inputsText);
+  const sourceRequest={
+    host:"desktop",executable:"/usr/bin/python3",
+    args:["-I","-S","-B",review+"/adapter-source-audit.py","--selection",review+"/selection.json",
+      "--selection-sha256",selectionPin.sha256,"--driver-sha256",pins.auditor.sha256,
+      "--inputs",out+"/inputs.json","--inputs-sha256",inputsPin.sha256,"--output",sourceOutput],
+    cwd:base,stdin:"",env:{LC_ALL:"C.UTF-8",TZ:"UTC",TMPDIR:sourceOutput+"/temporary"},
+    timeout_seconds:1200,memory_max_bytes:1073741824,nice:10,
+    idempotency_key:"hepta-bitmap-replace-native-adapter-16-source-controls-r2-20261223"
+  };
+  const producerBaseMatches=Array.from(input.preparer.matchAll(/and base\.name == "([^"]+)", "fresh canonical fixed base"\)/g));
+  need(producerBaseMatches.length===1&&producerBaseMatches[0][1]==="linux-bitmap-replace-native-adapter-source-r2"&&
+    base===common+"/"+producerBaseMatches[0][1],"PREP consumer exact fresh R2 basename");
+  const producerPartStemMatches=Array.from(input.preparer.matchAll(/        filename = \("([^"]+)" \+ str\(index\)\.zfill\(3\)\n                    \+ "-" \+ spec\["git_blob"\] \+ "\.original"\)/g));
+  need(producerPartStemMatches.length===1&&producerPartStemMatches[0][1]===
+    "linux-bitmap-replace-native-adapter-source-r1-source-bundle-r1.part-",
+    "PREP consumer fixed existing R1 source-part stem");
+  const producerPartBlock=input.preparer.match(/    specs = \(\n((?:        \{[^\n]+\},\n)+)    \)\n    whole = (\{[^\n]+\})\n/);
+  need(!!producerPartBlock,"PREP consumer complete ordered part specifications and whole identity");
+  const producerParts=producerPartBlock[1].trim().split("\n").map(line=>JSON.parse(line.trim().replace(/,$/,"")));
+  need(producerParts.length===4&&equal(JSON.parse(producerPartBlock[2]),pins.bundle),
+    "PREP consumer original four parts and complete bundle identity");
+  producerParts.forEach((row,index)=>{
+    need(equal(row,partSpecs[index]),"PREP consumer exact ordered part identity "+index);
+    const expectedPath=common+"/"+producerPartStemMatches[0][1]+String(index).padStart(3,"0")+"-"+row.git_blob+".original";
+    need(parts[index].path===expectedPath,"PREP consumer exact full existing part path "+index);
+  });
+  need(input.preparer.includes('    root, review, out = base / "HeptaKernel", base / "review", base / "preparation-r1"')&&
+    root===base+"/HeptaKernel"&&review===base+"/review"&&out===base+"/preparation-r1",
+    "PREP consumer exact intentionally retained preparation leaf");
+  need(input.preparer.includes('    source_output = base / "source-controls-r1"')&&
+    sourceOutput===base+"/source-controls-r1","PREP consumer exact intentionally retained source leaf");
+  const producerKeyMatches=Array.from(input.preparer.matchAll(/        "idempotency_key": "([^"]+)"/g));
+  need(producerKeyMatches.length===1&&producerKeyMatches[0][1]===
+    "hepta-bitmap-replace-native-adapter-16-source-controls-r2-20261223"&&
+    sourceRequest.idempotency_key===producerKeyMatches[0][1],"PREP consumer exact future R2 SOURCE16 key");
+  need(input.preparer.includes('    require(request == payload["expected_source_request"], "exact independently reviewed future request")')&&
+    sourceRequest.cwd===base&&sourceRequest.args[3]===review+"/adapter-source-audit.py"&&
+    sourceRequest.args[5]===review+"/selection.json"&&sourceRequest.args[11]===out+"/inputs.json"&&
+    sourceRequest.args[15]===sourceOutput&&sourceRequest.env.TMPDIR===sourceOutput+"/temporary",
+    "PREP consumer complete output routing and exact future comparison retained");
+  function reviewRow(path,text) {return {path,...pin(text),text};}
+  const reviewFiles=[
+    reviewRow("adapter16-auditor.parent.py.txt",input.parent_auditor),
+    reviewRow("adapter-source-audit.py",input.auditor),
+    reviewRow("auditor-whole-inverse.json",input.auditor_inverse),
+    reviewRow("adapter-preparer.parent.py.txt",input.parent_preparer),
+    reviewRow("preparer-whole-inverse.json",input.preparer_inverse),
+    reviewRow("independent-expected-inputs.json",inputsText),
+    reviewRow("original-recording-result.parent.py.txt",input.recording_result_donor),
+    reviewRow("source20-public-qualification.json",input.source20_public_packet),
+    reviewRow("source20-root-final-review.json",input.source20_root_final),
+    reviewRow("source53-qualified-map.json",input.source53_index)
+  ];
+  const payload={
+    schema:"heptakernel.bitmap-replace-native-adapter-preparation-input.v1",
+    base,original_root:originalRoot,driver:input.preparer,
+    source_context_commit:sourceCommit,repository_context_at_review:contextCommit,
+    source_core_packet:"56bfa1eca5ccf94e5062fb5e8fac588241566e12",
+    source20_original_inputs_identity:originalInputsIdentity,
+    adapter_core_packet:"ee0c27384f391c915c6c43c7ef9b68f72e9f6f89",
+    core_static_review_git:"023e3f2274e2c8ecbfbe94ce12fad9f7408d1707",
+    adapter_full_bundle_git:pins.bundle.git_blob,
+    original_files:Object.keys(originalPins).sort().map(path=>({path,...originalPins[path]})),
+    external_source_bundle:external,review_files:reviewFiles,expected_stdlib_files:stdlibFiles,
+    expected_selection_identity:selectionPin,expected_inputs_identity:inputsPin,
+    expected_source_request:sourceRequest
+  };
+  const payloadText=H.canonical(payload);
+  need(H.utf8(payloadText).length<=(1<<20),"exact stdin within original1MiB limit");
+  need(!Object.hasOwn(payload,"new_files")&&reviewFiles.length===10&&payload.original_files.length===53,
+    "new sources only from original four-part bundle");
+  const prepRequest=JSON.parse(parentPreparationText);
+  prepRequest.args=["-I","-S","-B","-c",input.preparer];prepRequest.stdin=payloadText;
+  prepRequest.idempotency_key="hepta-bitmap-replace-native-adapter-source-preparation-r2-20261223";
+
+  function requestInverse(beforeText,afterObject,label,expectedPaths) {
+    const before=JSON.parse(beforeText),afterText=H.canonical(afterObject),edits=[];
+    function walk(a,b,path) {
+      if(equal(a,b)) return;
+      if(Array.isArray(a)&&Array.isArray(b)) {
+        need(a.length===b.length,label+" array length "+path.join("."));
+        a.forEach((v,i)=>walk(v,b[i],path.concat(i)));return;
+      }
+      if(a!==null&&b!==null&&typeof a==="object"&&typeof b==="object"&&
+         !Array.isArray(a)&&!Array.isArray(b)) {
+        const ka=Object.keys(a).sort(),kb=Object.keys(b).sort();
+        need(equal(ka,kb),label+" field set "+path.join("."));
+        ka.forEach(k=>walk(a[k],b[k],path.concat(k)));return;
+      }
+      edits.push({path,before:a,after:b});
+    }
+    walk(before,afterObject,[]);
+    need(equal(edits.map(e=>e.path.join(".")).sort(),expectedPaths.slice().sort()),
+      label+" exact permitted changes");
+    function apply(value,reverse) {
+      const result=JSON.parse(H.canonical(value));
+      for(const e of reverse?edits.slice().reverse():edits) {
+        let target=result;
+        for(const k of e.path.slice(0,-1)) target=target[k];
+        const key=e.path[e.path.length-1];
+        need(equal(target[key],reverse?e.after:e.before),
+          label+" exact "+(reverse?"reverse":"forward")+" field "+e.path.join("."));
+        target[key]=reverse?e.before:e.after;
+      }
+      return result;
+    }
+    need(H.canonical(apply(before,false))===afterText,label+" entire forward bytes");
+    need(H.canonical(apply(afterObject,true))===beforeText,label+" entire inverse bytes");
+    return {schema:"heptakernel.complete-exact-request-field-inverse.v1",label,
+      parent_identity:pin(beforeText),candidate_identity:pin(afterText),edits,
+      whole_forward_bytes_equal:true,whole_inverse_bytes_equal:true,
+      disclosure:"Private expanded operational data. Do not upload raw."};
+  }
+  const prepInverse=requestInverse(parentPreparationText,prepRequest,
+    "PREPARATION",["args.4","stdin","idempotency_key"]);
+  const sourceInverse=requestInverse(parentSourceText,sourceRequest,
+    "SOURCE16",["args.3","args.5","args.7","args.9","args.11","args.13","args.15",
+      "cwd","env.TMPDIR","idempotency_key"]);
+  const preparationText=H.canonical(prepRequest),sourceText=H.canonical(sourceRequest);
+  const installParts=parts.map((part,index)=>({
+    index,offset:part.offset,identity:f4(part),
+    read_only_reuse:{host:"desktop",path:part.path,mutations_authorized:false,
+      original_staging_index_git:"324f5e0814736f6d202c43e8efd03548711d765a",
+      original_staging_final_git:"c451b9a4864fb6fc95f59574668e1a9a4263fb3c"},
+    required_postconditions:{bytes:part.bytes,mode:384,link_count:1,type:"regular",
+      same_existing_parent_as_request_cwd:true,complete_fixed_version_binary_readback:true,
+      sha256:part.sha256,git_blob:part.git_blob}
+  }));
+  const sourceByteTotal=files.reduce((sum,row)=>sum+row.bytes,0);
+  need(sourceByteTotal===2846956,"source byte total2846956");
+  need(files.filter(row=>row.path.endsWith(".py")).length===7,"seven source Python texts");
+  need(prepRequest.stdin===payloadText&&prepRequest.args[4]===payload.driver&&
+    equal(payload.expected_source_request,sourceRequest),"exact stdin/driver/future binding");
+  return {
+    schema:"heptakernel.bitmap-replace-native-adapter-deterministic-assembly.v1",
+    status:"UNEXECUTED_PENDING_ROOT_REVIEW",source_basis_commit:sourceCommit,
+    repository_context_at_review:contextCommit,
+    preparation_request:prepRequest,source_request:sourceRequest,
+    external_source_bundle_installation:{
+      status:"EXISTING_R1_PARTS_READ_ONLY_REUSE",only_existing_parent:true,create_only:false,mutations_authorized:false,
+      whole_original_identity:pins.bundle,parts:installParts,
+      reconstruct:"Concatenate four original byte slices in ascending offset order. No JSON reconstruction.",
+      no_directory_or_process_request:true
+    },
+    private_texts:{
+      selection:selectionText,inputs:inputsText,preparation_stdin:payloadText,
+      preparation_request:preparationText,source_request:sourceText,
+      preparation_request_inverse:H.canonical(prepInverse),
+      source_request_inverse:H.canonical(sourceInverse)
+    },
+    expected_identities:{
+      preparer:pins.preparer,auditor:pins.auditor,full_external_bundle:pins.bundle,
+      selection:selectionPin,inputs:inputsPin,preparation_stdin:pin(payloadText),
+      preparation_request:pin(preparationText),source_request:pin(sourceText),
+      original_source53_inputs:originalInputsIdentity,
+      preparation_request_inverse:pin(H.canonical(prepInverse)),
+      source_request_inverse:pin(H.canonical(sourceInverse))
+    },
+    actual_parent_source16_root_review_git:pins.parent_source16_root_final.git_blob,
+    actual_parent_preparation_root_review_git:pins.parent_preparation_root_final.git_blob,
+    actual_parent_issued_projection_git:pins.parent_issued_projection.git_blob,
+    parent_qualification_bound_to_actual_originals:true,
+    original_input_identities:pins,source_files:files,source_byte_total:sourceByteTotal,
+    original_source_file_count:53,new_source_file_count:11,total_source_file_count:64,
+    review_files:reviewFiles.map(({text,...row})=>row),test_methods:methods,
+    expected_project_modules:modules,
+    planned_observation_counts:{OBSERVATIONS:26624,GOLDEN_OBSERVATIONS:1024,
+      REFUSAL_OBSERVATIONS:75,DOMAIN_OBSERVATIONS:312},
+    resources:{PREPARATION:{memory_max_bytes:1073741824,timeout_seconds:300,nice:10},
+      SOURCE16:{memory_max_bytes:1073741824,timeout_seconds:1200,nice:10}},
+    static_checks:checks,project_execution:0,process_execution:0,main_writes:0,
+    historical_failed_PREP:{job_id:"1a2acbed40c-d253-25aef",exit_code:1,source16_started:false,root_diagnosis_git:"e22682a9830e0c0aa243ecfd912bada16069589e",originals_preserved:true},
+    disclosure:"Expanded requests, selection, stdin, existing-part paths and complete request inverses are private operational outputs. Publish computed identities or labelled projections. R1 PREP failed; R2 PREP and SOURCE16 are unexecuted. The four exact existing R1 source parts are reused read-only; no staging or process operation is performed."
+  };
+})

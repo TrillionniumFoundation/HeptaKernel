@@ -1,0 +1,143 @@
+(function reviewReplace64PreparationR2(textByGit, H, bindings) {
+ "use strict";
+ const checks=[];
+ function ck(label,ok){if(!ok)throw Error(label);checks.push({label,pass:true});}
+ function equal(a,b){return H.canonical(a)===H.canonical(b);}
+ function get(g){ck("complete actual immutable input "+g,typeof textByGit[g]==="string");const t=textByGit[g];ck("full Git identity "+g,H.identity(t).git_blob===g);return t;}
+ function identityEqual(t,p){return ["bytes","sha256","git_blob","mode"].every(k=>H.identity(t)[k]===p[k]);}
+ function whole(parent,current,proof,label){
+  ck(label+" complete parent pin",identityEqual(parent,proof.parent_identity));
+  ck(label+" complete current pin",identityEqual(current,proof.current_identity));
+  let t=parent;
+  for(const [i,e]of proof.edits.entries()){
+   ck(label+" forward position "+i,Number.isInteger(e.position)&&e.position>=0&&t.slice(e.position,e.position+e.old.length)===e.old);
+   ck(label+" unique original occurrence "+i,e.count===1&&e.old.length>0&&t.indexOf(e.old)===e.position&&t.indexOf(e.old,e.position+1)===-1);
+   t=t.slice(0,e.position)+e.new+t.slice(e.position+e.old.length);
+  }
+  ck(label+" whole forward",t===current);
+  for(const [i,e]of [...proof.edits].reverse().entries()){
+   ck(label+" inverse position "+i,t.slice(e.position,e.position+e.new.length)===e.new);
+   t=t.slice(0,e.position)+e.old+t.slice(e.position+e.new.length);
+  }
+  ck(label+" whole inverse",t===parent);
+ }
+ const spec=JSON.parse(get("d8e6244da5c96189c311f05b8e8f64f659c150c8"));
+ const oldSpec=JSON.parse(get("a8289edfc68f42f1e5784c525f1101278fefd48b"));
+ const oldP=get("55018eaf541feddd0eafc906db5d2080a4cf6c39"),newP=get("9ad2d651c200672fcd07f2bbf7bcc898aeb8edaf");
+ const oldA=get("eeab861d7791c0199d93b13182fd268abdf085af"),newA=get("b4d72010c520bc8e0e61afea4c0356d7ecf6309f");
+ whole(oldP,newP,JSON.parse(get("d2068411bbdb5239bcdaaad5ad9d90ec5fe3a2f0")),"failed R1 to R2 PREP");
+ whole(get("340336515537cb3e5a472e8f592d42a90958f864"),newP,JSON.parse(get("cc76a35b7b21cbd51725f5a7ec5ba7dc988e88a9")),"actual Cut PREP to R2");
+ whole(oldA,newA,JSON.parse(get("e8e895510ffa3b0a117d57690251f6484c83f49e")),"R1 to R2 assembler");
+ whole(get("e0083e08259697b507a86a0338ac727d2b7113fb"),newA,JSON.parse(get("095f2e94bcb6a3f5ab9a44a7132e4e3c92f05f62")),"actual Cut assembler to R2");
+ function top(t){
+  const found=[...t.matchAll(/^(?:def|class) (\w+)[^\n]*\n/gm)];
+  return Object.fromEntries(found.map((m,i)=>[m[1],t.slice(m.index,i+1<found.length?found[i+1].index:(t.indexOf("if __name__",m.index)>0?t.indexOf("if __name__",m.index):t.length))]));
+ }
+ const po=top(oldP),pn=top(newP),pc=top(get("340336515537cb3e5a472e8f592d42a90958f864"));
+ const units=JSON.parse(get("0bdb8a31fb0b9a56625c0a7233927848836d1045"));
+ const ao=top(get("bed79c70d397d4251653019373d76b223603527a")),an=top(get("f90c7956b510c6c3abc845be27a4ae326637ccf8"));
+ ck("all nineteen original units retained",units.count===19&&units.units.length===19);
+ for(const u of units.units) ck("entire unit "+u.role+"."+u.name,u.role==="PREP"?po[u.name]===pn[u.name]&&pn[u.name]===pc[u.name]:ao[u.name]===an[u.name]);
+ const oldC=get("d75e5df7723da393fcb647588a8a2c34a38ac919"),newC=get("3c4fc9d248893f8e11aa463ac0adee41f34dbf93"),of=top(oldC),nf=top(newC);
+ ck("complete native_observation is unchanged",of.native_observation===nf.native_observation);
+ ck("805-byte exact native_observation boundary",H.identity(of.native_observation.replace(/\n+$/,"\n")).git_blob==="86398c03e803c1ae85de515e2e066053b4416e89");
+ for(const n of ["row","synthetic_observation","check_synthetic","native_mutations","synthetic_mutations"])ck("complete adapted helper "+n,typeof of[n]==="string"&&typeof nf[n]==="string"&&of[n]!==nf[n]);
+ for(const n of ["git_blob","identity","read_frozen","assignment","literal","json_literal","functions","apply_edits","typed_value","guard","pure_subset","changed_at"])ck("entire original control helper "+n,of[n]===nf[n]);
+ ck("two report lists remain computed from corrected groups",newP.includes('"complete_observation_helper_names_unchanged": list(unchanged_observation_helpers)')&&newP.includes('"complete_observation_helper_names_adapted": list(adapted_observation_helpers)'));
+ for(const g of ["fe81d4d68731681e358450fd67ff8fcd7ee2ce75","4edf03011f24de9faee3e39faee1cda7bb7fcd65"])ck("actual reader has no old six-helper textual contract "+g,!/adapted_observation_helpers|unchanged_observation_helpers|six complete/.test(get(g)));
+ ck("same twenty assembly roles",spec.complete_input_pool.length===20&&oldSpec.complete_input_pool.length===20);
+ for(let i=0;i<20;i++){
+  const a=oldSpec.complete_input_pool[i],b=spec.complete_input_pool[i];
+  ck("same ordered role "+i,a.role===b.role);
+  ck("only PREP and complete PREP inverse input identities changed "+i,["preparer","preparer_inverse"].includes(a.role)?a.git_blob!==b.git_blob:equal(a,b));
+  ck("whole candidate input identity "+b.role,identityEqual(get(b.git_blob),b));
+ }
+ const before=eval(oldA)(textByGit,H,bindings),after=eval(newA)(textByGit,H,bindings);
+ ck("actual R1 pure assembler retains522 checks",before.static_checks.length===522&&before.static_checks.every(x=>x.pass));
+ ck("corrected R2 pure assembler passes558 checks",after.static_checks.length===558&&after.static_checks.every(x=>x.pass));
+ ck("expected complete R2 identities",equal(after.expected_identities,spec.expected_computed_identities));
+ const project=eval(get("f0cfdfd1a847e8675155e5630b46c32377364d97"));
+ function restore(g){const e=JSON.parse(get(g)),t=project(e.projection,bindings,"restore",H).text;ck("complete original projection identity "+g,identityEqual(t,e.original_identity));return t;}
+ const issued=JSON.parse(restore("cd0132a3fdcde923baca67320368b4e4045937a7"));
+ ck("R1 exact equals actual original failed root-issued request",issued.request_exact_text===before.private_texts.preparation_request);
+ ck("R1 failed original source untouched",equal(before.source_files,after.source_files)&&after.total_source_file_count===64&&after.original_source_file_count===53&&after.new_source_file_count===11);
+ ck("all four functional modules unchanged",equal(before.expected_project_modules,after.expected_project_modules));
+ ck("all sixteen methods unchanged",equal(before.test_methods,after.test_methods)&&after.test_methods.length===16);
+ ck("resources unchanged",equal(before.resources,after.resources)&&after.preparation_request.memory_max_bytes===1073741824&&after.source_request.memory_max_bytes===1073741824&&after.preparation_request.timeout_seconds===300&&after.source_request.timeout_seconds===1200&&after.preparation_request.nice===10&&after.source_request.nice===10);
+ ck("CPU omitted in both exact requests",!Object.hasOwn(after.preparation_request,"cpu_quota_percent")&&!Object.hasOwn(after.source_request,"cpu_quota_percent"));
+ ck("SOURCE has explicit empty stdin",Object.hasOwn(after.source_request,"stdin")&&after.source_request.stdin==="");
+ ck("PREP stdin remains within original oneMiB",H.utf8(after.preparation_request.stdin).length===521423&&H.utf8(after.preparation_request.stdin).length<=1048576);
+ ck("new base and two distinct keys",after.source_request.cwd.endsWith("/linux-bitmap-replace-native-adapter-source-r2")&&after.source_request.cwd!==before.source_request.cwd&&after.preparation_request.idempotency_key!==before.preparation_request.idempotency_key&&after.source_request.idempotency_key!==before.source_request.idempotency_key);
+ ck("existing parts reused read-only",after.external_source_bundle_installation.status==="EXISTING_R1_PARTS_READ_ONLY_REUSE"&&after.external_source_bundle_installation.mutations_authorized===false&&after.external_source_bundle_installation.parts.length===4);
+ for(let i=0;i<4;i++){const a=before.external_source_bundle_installation.parts[i],b=after.external_source_bundle_installation.parts[i];ck("exact original part read-only "+i,equal(a.identity,b.identity)&&a.write_request.path===b.read_only_reuse.path&&!Object.hasOwn(b,"write_request")&&b.read_only_reuse.mutations_authorized===false);}
+ ck("full R2 PREP exact projection",restore("3ef8ef20fdaa6cf8e8fef72db28d92bfd0f587d7")===after.private_texts.preparation_request);
+ ck("full R2 SOURCE exact projection",restore("59b8fc5e81a61ecfb55237a2cbdac154b1f73d6e")===after.private_texts.source_request);
+ const inv=JSON.parse(restore("fd0f0fad803b1e95cc1b449eb6bdcf22c33b73c3"));
+ function set(o,p,v){let q=o;for(const k of p.slice(0,-1))q=q[k];q[p.at(-1)]=v;}
+ for(const[phase,key,count]of [["PREPARATION","preparation_request",3],["SOURCE16","source_request",9]]){
+  const r=inv.phases[phase],old=before.private_texts[key],neu=after.private_texts[key],v=JSON.parse(old);
+  ck(phase+" exact full field inverse count",r.edits.length===count);
+  ck(phase+" original identity",identityEqual(old,r.parent_identity));
+  ck(phase+" new identity",identityEqual(neu,r.candidate_identity));
+  for(const e of r.edits)set(v,e.path,e.new);ck(phase+" whole forward",H.canonical(v)===neu);
+  for(const e of [...r.edits].reverse())set(v,e.path,e.old);ck(phase+" whole inverse",H.canonical(v)===old);
+ }
+ ck("actual Cut PREP to R2 exact full inverse projection",restore("4938915ea10c985b11557eb3cb87cd21a6c65e3a")===after.private_texts.preparation_request_inverse);
+ ck("actual Cut SOURCE to R2 exact full inverse projection",restore("8c8efb9c5551e5f1f0c1a2084a01e89051da11fa")===after.private_texts.source_request_inverse);
+ const oldIntermediateP=get("d616130b25e993100a17d95f48c64214902e5285");
+ const oldIntermediateA=get("eb916253509bb0acb972baba6e374ab9234f4a0a");
+ whole(oldIntermediateP,newP,JSON.parse(get("88579a5039713c9c0b6157a20c398a3a660a8d01")),"unexecuted old R2 to corrected PREP");
+ whole(oldIntermediateA,newA,JSON.parse(get("d2a5edefc15462fbf2f80ba01eb5820ee0b0ebd3")),"unexecuted old R2 to corrected assembler");
+ whole(get("f03c285eee1e2ad76024a813d0d140ff70101462"),H.canonical(spec),JSON.parse(get("4ada73ccc8c72450c99cd61ff1f87db298096bc8")),"unexecuted old R2 to corrected complete spec");
+ whole(H.canonical(oldSpec),H.canonical(spec),JSON.parse(get("03fa89c3322afa9fbc9669d941cc3c0ec3437638")),"failed R1 to corrected complete spec");
+ function consumer(t){
+  const lines=t.split("\n");
+  function line(token){const x=lines.filter(v=>v.includes(token));return x.length===1?x[0]:null;}
+  const b=line('and base.name == '),p=line('        filename = '),k=line('        "idempotency_key": '),
+    prep=line('    root, review, out = base / '),source=line('    source_output = base / ');
+  const base=b?.match(/== "([^"]+)"/)?.[1]??null;
+  const stem=p?.startsWith('        filename = ("')?p.slice('        filename = ("'.length).split('"')[0]:null;
+  const key=k?.match(/: "([^"]+)"/)?.[1]??null;
+  return {base,stem,key,prep,source};
+ }
+ const c=consumer(newP),common=after.preparation_request.cwd;
+ ck("independent PREP consumer basename equals exact fresh base",c.base==="linux-bitmap-replace-native-adapter-source-r2"&&after.source_request.cwd===common+"/"+c.base);
+ ck("independent external part stem remains fixed R1",c.stem==="linux-bitmap-replace-native-adapter-source-r1-source-bundle-r1.part-");
+ ck("independent future key equals exact R2 source",c.key==="hepta-bitmap-replace-native-adapter-16-source-controls-r2-20261223"&&c.key===after.source_request.idempotency_key);
+ ck("intentional two r1 leaves remain literal",c.prep==='    root, review, out = base / "HeptaKernel", base / "review", base / "preparation-r1"'&&c.source==='    source_output = base / "source-controls-r1"');
+ const payload=JSON.parse(after.preparation_request.stdin);
+ for(const[i,part]of payload.external_source_bundle.parts.entries()){
+  ck("independent complete consumer path "+i,part.path===common+"/"+c.stem+String(i).padStart(3,"0")+"-"+part.git_blob+".original");
+  ck("independent complete part order identity "+i,equal(part,JSON.parse(before.preparation_request.stdin).external_source_bundle.parts[i]));
+ }
+ const futureStart='    request = {\n',futureEnd='    require(request == payload["expected_source_request"], "exact independently reviewed future request")\n';
+ function futureSpan(t){const p=t.indexOf(futureStart),q=t.indexOf(futureEnd,p);ck("entire fixed future request span present",p>=0&&q>p);return t.slice(p,q+futureEnd.length);}
+ ck("whole producer future dictionary changes only the exact key",futureSpan(oldP).replace('"hepta-bitmap-replace-native-adapter-16-source-controls-r1-20261223"','"hepta-bitmap-replace-native-adapter-16-source-controls-r2-20261223"')===futureSpan(newP));
+ function accepted(t){const q=consumer(t);return q.base===c.base&&q.stem===c.stem&&q.key===c.key;}
+ const pathFix=JSON.parse(get("88579a5039713c9c0b6157a20c398a3a660a8d01"));
+ ck("exact three path consumer corrections",pathFix.edits.length===3);
+ for(const e of pathFix.edits){const mutated=newP.replace(e.new,e.old);ck("old consumer regression rejected: "+e.label,mutated!==newP&&!accepted(mutated));}
+ ck("old unexecuted producer has all three actual mismatches",consumer(oldIntermediateP).base!==c.base&&consumer(oldIntermediateP).stem!==c.stem&&consumer(oldIntermediateP).key!==c.key);
+ const narrowInv=JSON.parse(restore("22c4612d6158ea1283b78e88ab1da63a6605d037"));
+ const previousPrep=restore("13ccc21e545ee745033845cd58ad2c0d39098af0");
+ const previousSource=restore("59b8fc5e81a61ecfb55237a2cbdac154b1f73d6e");
+ for(const[phase,beforeText,afterText,paths]of [
+  ["PREPARATION",previousPrep,after.private_texts.preparation_request,["args.4","stdin"]],
+  ["SOURCE16",previousSource,after.private_texts.source_request,[]]
+ ]){
+  const p=narrowInv.phases[phase],v=JSON.parse(beforeText);
+  ck(phase+" path correction exact fields",equal(p.edits.map(e=>e.path.join(".")),paths));
+  ck(phase+" path correction complete parent identity",identityEqual(beforeText,p.parent_identity));
+  ck(phase+" path correction complete candidate identity",identityEqual(afterText,p.candidate_identity));
+  for(const e of p.edits)set(v,e.path,e.new);ck(phase+" path correction whole forward",H.canonical(v)===afterText);
+  for(const e of [...p.edits].reverse())set(v,e.path,e.old);ck(phase+" path correction whole reverse",H.canonical(v)===beforeText);
+ }
+ ck("selection byte identity unchanged from previous unexecuted candidate",JSON.parse(previousPrep).stdin&&equal(JSON.parse(JSON.parse(previousPrep).stdin).expected_selection_identity,payload.expected_selection_identity));
+ ck("all input bodies and source readers unchanged",equal(JSON.parse(JSON.parse(previousPrep).stdin).expected_inputs_identity,payload.expected_inputs_identity)&&spec.root_reader_contract.git_blob==="313f703e2f0af88785ed12f8b59bdf2519de7135");
+ const audit=JSON.parse(get("f6cf0199140d5a270521841b694b443fea214e51"));
+ ck("old static results explicitly unexecuted and limited",audit.unexecuted_path_mismatch_history.executed===false&&audit.unexecuted_path_mismatch_history.old_assembly_checks===533&&audit.unexecuted_path_mismatch_history.old_reproducer_checks===305);
+ ck("all preserved path and metadata guards remain",audit.all_existing_path_mode_link_containment_identity_and_after_guards_preserved===true);
+ const fail=JSON.parse(get("c53ccb231ed075a9a268b66afc0f629bbbff0c51"));
+ ck("actual R1 failure complete without SOURCE",fail.exit_code===1&&fail.file_count===13&&fail.file_bytes===631262&&fail.stderr_bytes===252&&fail.stdout_bytes===0&&fail.source16_started===false);
+ return {schema:"heptakernel.replace64-r2-narrow-reproduction-result.v1",status:"STATIC_PASS_NOT_EXECUTED",checks,check_count:checks.length,parent_assembly_checks:522,candidate_assembly_checks:558,expected_candidate_identities:after.expected_identities,core64_unchanged:true,source16_qualification:false,R1_failure_retained:true,H_calls:0,producer_starts:0,main_writes:0};
+})

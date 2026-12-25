@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 212 — bitmap_replace native adapter source controls
+
+Qualified the bitmap_replace native adapter's 64-file source snapshot, retaining all 53 previously qualified files and adding 11 adapter, control, fixture and documentation paths. The actual corrected PREP and SOURCE16 runs succeeded; 16 tests passed with 0 errors and 0 failures across 4 project modules and 26,624 corpus observations. Independent root checks passed 118/115 functional assertions and 26/26 process assertions. All 34 original files (1,394,161 bytes) are preserved through exact complete captures, including both 13-file process directories and explicit empty SOURCE stdin. The original failed R1 preparation, narrow guard fixes, complete inverses and reader diagnostics remain available. Four raw streams total 39,189,658 bytes and 28,035 reported rows; full raw bodies await archival. Ordinary native compilation, machine-code execution and guest qualification remain pending. All 596 tracked source paths and all whole-kernel acceptance states are retained.
+
+Evidence: [root result](validation/native-linux-bitmap-replace-v1-20261223/adapter-source-r2/root-result.json), [root row map](validation/native-linux-bitmap-replace-v1-20261223/adapter-source-r2/root-row-map.json), [root final](validation/native-linux-bitmap-replace-v1-20261223/adapter-source-r2/root-final.json).
+
 ## Checkpoint 211 — bitmap_pos_to_ord source implementation and 20 controls
 
 The `bitmap_pos_to_ord` implementation and its bounded source controls are qualified. This checkpoint adds **60 source, test and reference files** and retains the existing compiler lock, for **61 exact source files and 1,386,853 bytes**. The two HIA functions contain 38 blocks and 250 instructions. The read-only interface counts set bits strictly before a set position, preserves the `-1` missing-position result separately from `-22` admission refusal, and enforces the fixed 4,096-byte / 32,768-bit bounds.
