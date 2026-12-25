@@ -28,6 +28,22 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 197 — bitmap/arr32 source behavior
+
+The four new conversions cover both directions and both 32-bit/64-bit bitmap
+word profiles, with independent per-bit comparisons, separate full extents,
+tail clearing, unchanged suffixes, low-32-bit count normalization and bounded
+refusals. All 20 source tests passed over the exact 55 inputs. The complete
+13-file PREP and 12-file SOURCE process captures, original starts and EOF streams
+are retained. Root verifies 78 result checks, 24 SOURCE process checks and 1,038
+original numeric lexemes through reversible source evidence projections.
+
+[Checkpoint 197 result](../validation/native-linux-bitmap-arr32-v1-20261223/source-r1/root-result.json) records
+2,205,814 interpreter instructions, 418,662 blocks, 292,270 loads and 320,584
+stores. Six original streams totaling 55,043,079 bytes still need full archival;
+ordinary native execution is the next qualification stage. The existing source,
+syscall and system-gate inventories are unchanged.
+
 ## Checkpoint 196: Preserve predicates R2 source evidence with explicit archive gaps
 
 The actual R2 SOURCE20 evidence is now public through lossless labelled

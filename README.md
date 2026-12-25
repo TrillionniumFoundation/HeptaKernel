@@ -12,6 +12,23 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 197: HIA bitmap/arr32 conversions pass SOURCE20
+
+Four new HIA exports convert bitmap words to and from arrays of 32-bit elements,
+with distinct input/output extents for 32-bit and 64-bit bitmap profiles. The
+frozen 55-file source tuple passed all 20 tests with zero failures or errors.
+The suite recorded 2,784 corpus observations, 1,024 aligned golden checks,
+9,068 properties, 96 semantic mutants, 48 parser refusals and 244 admission
+refusals. Its 12,992 interpreter calls include 12 deliberate fuel/shift
+interruptions; the remaining 12,980 calls returned normally.
+
+The [actual source result](validation/native-linux-bitmap-arr32-v1-20261223/source-r1/root-result.json)
+binds the full source tuple, complete original PREP and SOURCE process records,
+and the unchanged 65,536-instruction / 8,192-block budgets. Source documents
+retain their original creation-time labels; this result records later execution.
+The six original JSONL streams contain 55,043,079 bytes and await full archival.
+Ordinary native qualification and whole-kernel completion remain open.
+
 ## Checkpoint 196: Predicates R2 original source evidence retained
 
 The existing 20-test SOURCE20 pass now has labelled public PREP, source, input

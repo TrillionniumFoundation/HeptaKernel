@@ -1,0 +1,32 @@
+{
+  "candidate": {
+    "bytes": 2368,
+    "git_blob": "14470fe4956b0a37f861687f158355596d5b971b",
+    "sha256": "d07403d948d1a4625814c684ed36af25f00578bfc14521d5ec83f6815c869188"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "four-arr32-corpus-profile",
+      "new": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-or-later\n\"\"\"Finite original corpus for four bounded bitmap/arr32 conversions.\"\"\"\nMASK64 = (1 << 64) - 1\nENTRIES = (\"native_linux_bitmap_from_arr32_32_v1\",\"native_linux_bitmap_to_arr32_32_v1\",\"native_linux_bitmap_from_arr32_64_v1\",\"native_linux_bitmap_to_arr32_64_v1\",)\nCOUNTS = (0, 1, 7, 8, 31, 32, 33, 63, 64, 65, 127, 128, 129, 511, 512, 513)\nLENGTHS = (0, 1, 3, 4, 7, 8, 9, 16, 17)\nPLANNED_CASES = 2784\n\n\n",
+      "old": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-or-later\n\"\"\"Finite original corpus for six bounded bitmap bulk operations.\"\"\"\nMASK64 = (1 << 64) - 1\nENTRIES = (\"native_linux_bitmap_zero32_v1\",\"native_linux_bitmap_fill32_v1\",\"native_linux_bitmap_copy32_v1\",\"native_linux_bitmap_zero64_v1\",\"native_linux_bitmap_fill64_v1\",\"native_linux_bitmap_copy64_v1\",)\nCOUNTS = (0, 1, 7, 8, 31, 32, 33, 63, 64, 65, 127, 128, 129, 511, 512, 513)\nLENGTHS = (0, 1, 3, 4, 7, 8, 17, 64)\nPLANNED_CASES = 3006\n\n\n",
+      "position": 0
+    },
+    {
+      "count": 1,
+      "label": "whole-original-arr32-corpus",
+      "new": "def selected_cases():\n    for entry in ENTRIES:\n        def make(label, count, source_length, output_length, seed=85):\n            source = patterned(source_length, seed ^ 165)\n            initial = bytearray(patterned(output_length, seed))\n            return {\"label\": entry + \"/\" + label, \"entry\": entry,\n                    \"arguments\": (source, initial, count)}\n\n        for length in LENGTHS:\n            for count in COUNTS:\n                for seed in (0, 85, 255):\n                    yield make(\"grid/%d/%d/%d\" % (length, count, seed),\n                               count, length, length, seed)\n        for count in (0, 1, 31, 32, 33, 64, 65):\n            for high in (1, 0x7fffffff, 0xffffffff):\n                for source_length, output_length in ((0, 0), (4, 8), (8, 4), (16, 17)):\n                    raw = (high << 32) | count\n                    yield make(\"alias/%d/%d/%d/%d\" % (count, high, source_length, output_length),\n                               raw, source_length, output_length)\n        for length in (4095, 4096, 4097):\n            for count in (0, 1, 32736, 32737, 32768, 32769, 0x100000000):\n                yield make(\"source-capacity/%d/%d\" % (length, count), count, length, 4096)\n                yield make(\"output-capacity/%d/%d\" % (length, count), count, 4096, length)\n        for count in (32769, 65535, 0x7fffffff, 0xffffffdf, 0xffffffe0, 0xffffffff):\n            for length in (8, 4096):\n                yield make(\"bounded-refusal/%d/%d\" % (count, length), count, length, length)\n        for length in (0, 1, 3, 4, 7, 8, 9, 16, 17):\n            for count in (0, 1, 32, 33, 64, 65, 128):\n                yield make(\"source-extent/%d/%d\" % (length, count), count, length, 17)\n                yield make(\"output-extent/%d/%d\" % (length, count), count, 17, length)\n",
+      "old": "def selected_cases():\n    for entry in ENTRIES:\n        copy_operation = \"_copy\" in entry\n\n        def make(label, count, length, seed=85, source_length=None):\n            initial = bytearray(patterned(length, seed))\n            if copy_operation:\n                source = patterned(length if source_length is None else source_length, seed ^ 165)\n                args = (source, initial, count)\n            else:\n                args = (initial, count)\n            return {\"label\": entry + \"/\" + label, \"entry\": entry, \"arguments\": args}\n\n        for length in LENGTHS:\n            for count in COUNTS:\n                for seed in (0, 85, 255):\n                    yield make(\"grid/%d/%d/%d\" % (length, count, seed), count, length, seed)\n        for count in (0, 1, 31, 32, 33, 64, 65):\n            for high in (1, 0x7fffffff, 0xffffffff):\n                for length in (0, 8, 16):\n                    raw = (high << 32) | count\n                    yield make(\"alias/%d/%d/%d\" % (count, high, length), raw, length)\n        for length in (4095, 4096, 4097):\n            for count in (0, 1, 32704, 32705, 32736, 32768, 32769):\n                yield make(\"capacity/%d/%d\" % (length, count), count, length)\n        for count in (32769, 65535, 0x7fffffff, 0xffffffdf, 0xffffffe0, 0xffffffff):\n            for length in (8, 4096):\n                yield make(\"bounded-refusal/%d/%d\" % (count, length), count, length)\n        if copy_operation:\n            for length in (0, 1, 3, 4, 7, 8, 9, 16, 17):\n                for count in (0, 1, 32, 33, 64, 65, 128):\n                    yield make(\"source-extent/%d/%d\" % (length, count), count, 17,\n                               source_length=length)\n",
+      "position": 568
+    }
+  ],
+  "execution": "NOT_EXECUTED",
+  "parent": {
+    "bytes": 2290,
+    "git_blob": "a8da746bdcfefbdd34927f6990f6cc292f6412a9",
+    "sha256": "148f6e64c3324af7dd49d9719c0d73599666eb9c9e106184583458041d6e8a92"
+  },
+  "schema": "heptakernel.complete-positioned-source-transform.v1",
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true
+}

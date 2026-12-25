@@ -1,0 +1,454 @@
+{
+  "complete_Audit_class": 1,
+  "core_original_helpers": {
+    "author": [
+      "require",
+      "identity",
+      "read_pin",
+      "source_paths",
+      "derive_source",
+      "abi_contract",
+      "check",
+      "main"
+    ],
+    "cases": [
+      "patterned"
+    ],
+    "controls": [
+      "identity",
+      "snapshot",
+      "replace_once",
+      "scoped_replace",
+      "require_case",
+      "full_inverse"
+    ],
+    "reference": [
+      "raw_word",
+      "byte_view"
+    ],
+    "vm": [
+      "require",
+      "annotation",
+      "parameters",
+      "arguments",
+      "checked_value"
+    ]
+  },
+  "explicit_component_changes": [
+    "Two independent arr32 mathematics/path functions replace shift-specific functions.",
+    "Only component-specific main bindings, schema/count consumers and exact metadata change.",
+    "Four current bytes hashes, complete original parts and fresh component scope remain exact.",
+    "Fixed compiler f2/f4 typed caps16 and conservative physical16 are checked before source execution."
+  ],
+  "limits": {
+    "memory_bytes": 1073741824,
+    "source_blocks": 8192,
+    "source_instructions": 65536,
+    "source_text_bytes": 65536,
+    "source_text_lines": 1024,
+    "stdin_bytes": 1048576
+  },
+  "nested_functions": 2,
+  "ordinary_functions": 19,
+  "outer_helper_count": 22,
+  "qualification": "STATIC_ONLY; no stage executed",
+  "rows": [
+    {
+      "candidate": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "complete_equal_body": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "name": "require",
+      "parent": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "complete_equal_body": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "name": "identity",
+      "parent": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 538,
+        "git_blob": "d047caf89645c1767a03102a2aa37a475b49e762",
+        "mode": 420,
+        "sha256": "21c44bbd5f09131c01012f623ceae65d536c57e9abcf7a18fdd9528fd9788f52"
+      },
+      "complete_equal_body": "def stable(path):\n    path = Path(path)\n    first = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and\n            stat.S_ISREG(first.st_mode) and first.st_nlink == 1, \"canonical regular file: \" + str(path))\n    raw = path.read_bytes()\n    last = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(first, k) == getattr(last, k) for k in fields), \"changed during read: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(first.st_mode))\n",
+      "name": "stable",
+      "parent": {
+        "bytes": 538,
+        "git_blob": "d047caf89645c1767a03102a2aa37a475b49e762",
+        "mode": 420,
+        "sha256": "21c44bbd5f09131c01012f623ceae65d536c57e9abcf7a18fdd9528fd9788f52"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 71,
+        "git_blob": "050a547ca0dd3376aaf5636a646b239e4b40d6b1",
+        "mode": 420,
+        "sha256": "3f504e3f2f8c592a3e7367452565c1d63dcd1a223d23a772ee38ad88a63ea2ff"
+      },
+      "complete_equal_body": "def identity_fields(row):\n    return {key: row[key] for key in FIELDS}\n",
+      "name": "identity_fields",
+      "parent": {
+        "bytes": 71,
+        "git_blob": "050a547ca0dd3376aaf5636a646b239e4b40d6b1",
+        "mode": 420,
+        "sha256": "3f504e3f2f8c592a3e7367452565c1d63dcd1a223d23a772ee38ad88a63ea2ff"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 395,
+        "git_blob": "4462bf3377473612af65acf21caee21ebfa26a94",
+        "mode": 420,
+        "sha256": "a4e1f9069f6ef9195221b928bb5b058eab64ff41161a28bc83ff4986b8677f35"
+      },
+      "complete_equal_body": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink in inventory\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special inventory entry\")\n        _, result[path.relative_to(root).as_posix()] = stable(path)\n    return result\n",
+      "name": "inventory",
+      "parent": {
+        "bytes": 395,
+        "git_blob": "4462bf3377473612af65acf21caee21ebfa26a94",
+        "mode": 420,
+        "sha256": "a4e1f9069f6ef9195221b928bb5b058eab64ff41161a28bc83ff4986b8677f35"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 688,
+        "git_blob": "f373c2a306caf5a534befaa5af30fda8e14b82ab",
+        "mode": 420,
+        "sha256": "0e226a54573741f22204353a6bf92f9e3af5a9b309cb0396c880bc85b2c1a116"
+      },
+      "complete_equal_body": "def static_assignment(tree, name):\n    matches = [node.value for node in tree.body if isinstance(node, ast.Assign)\n               and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)\n               and node.targets[0].id == name]\n    require(len(matches) == 1, \"one static assignment: \" + name)\n    value = matches[0]\n    if (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and\n            isinstance(value.func.value, ast.Name) and value.func.value.id == \"json\" and\n            value.func.attr == \"loads\" and len(value.args) == 1 and not value.keywords):\n        return json.loads(ast.literal_eval(value.args[0]))\n    return ast.literal_eval(value)\n",
+      "name": "static_assignment",
+      "parent": {
+        "bytes": 688,
+        "git_blob": "f373c2a306caf5a534befaa5af30fda8e14b82ab",
+        "mode": 420,
+        "sha256": "0e226a54573741f22204353a6bf92f9e3af5a9b309cb0396c880bc85b2c1a116"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 314,
+        "git_blob": "c2aa36f60332a04ac9c391ffc447eca4b2923f11",
+        "mode": 420,
+        "sha256": "95e14aae6cd8ac374b262786f0128990737fab3e68b0ea8b06e3001dbcd4a8f7"
+      },
+      "complete_equal_body": "def write_exact(path, raw, mode):\n    require(not path.exists(), \"refuse to overwrite: \" + str(path))\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(mode)\n    require(stable(path)[1] == identity(raw, mode), \"new-file full readback\")\n",
+      "name": "write_exact",
+      "parent": {
+        "bytes": 314,
+        "git_blob": "c2aa36f60332a04ac9c391ffc447eca4b2923f11",
+        "mode": 420,
+        "sha256": "95e14aae6cd8ac374b262786f0128990737fab3e68b0ea8b06e3001dbcd4a8f7"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 161,
+        "git_blob": "1e1623db368e2b9e17b32ae5ca6047d0b0f72981",
+        "mode": 420,
+        "sha256": "e94b8d39272fc5757edcbc1ea54774b8ec19d9cbf27fd47d5c02678e14618677"
+      },
+      "complete_equal_body": "def dump(path, value):\n    raw = (json.dumps(value, sort_keys=True, indent=2) + \"\\n\").encode()\n    write_exact(path, raw, 0o644)\n    return identity(raw, 0o644)\n",
+      "name": "dump",
+      "parent": {
+        "bytes": 161,
+        "git_blob": "1e1623db368e2b9e17b32ae5ca6047d0b0f72981",
+        "mode": 420,
+        "sha256": "e94b8d39272fc5757edcbc1ea54774b8ec19d9cbf27fd47d5c02678e14618677"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 321,
+        "git_blob": "abb5167e007beede9f968821bfb27569e9a087ec",
+        "mode": 420,
+        "sha256": "e33ae5a0b69c21534213887aced03d9b3d9dd934f003a49e1beaddb8866030d8"
+      },
+      "complete_equal_body": "def no_machine(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"pure preparation rejects \" + event)\n",
+      "name": "no_machine",
+      "parent": {
+        "bytes": 321,
+        "git_blob": "abb5167e007beede9f968821bfb27569e9a087ec",
+        "mode": 420,
+        "sha256": "e33ae5a0b69c21534213887aced03d9b3d9dd934f003a49e1beaddb8866030d8"
+      },
+      "role": "prepare",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "complete_equal_body": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "name": "require",
+      "parent": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "role": "auditor",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "complete_equal_body": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "name": "identity",
+      "parent": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "role": "auditor",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 546,
+        "git_blob": "8fece2f61700d3c553b73624a757824635e0bce5",
+        "mode": 420,
+        "sha256": "0e2a6e3ff226d407f170216d4ee8df8acb2c9c630d5d011f8b1810a1158b51c0"
+      },
+      "complete_equal_body": "def stable(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and\n            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"canonical regular input: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(before, k) == getattr(after, k) for k in fields), \"changed during read: \" + str(path))\n    return raw, identity(raw, stat.S_IMODE(before.st_mode))\n",
+      "name": "stable",
+      "parent": {
+        "bytes": 546,
+        "git_blob": "8fece2f61700d3c553b73624a757824635e0bce5",
+        "mode": 420,
+        "sha256": "0e2a6e3ff226d407f170216d4ee8df8acb2c9c630d5d011f8b1810a1158b51c0"
+      },
+      "role": "auditor",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 72,
+        "git_blob": "e72b01a8b273938a1273069faafb153f90021d3d",
+        "mode": 420,
+        "sha256": "3fb9979de4bad343f38adf23bfc5649f1a6ba4ee029e336b961210e2a2e3e83d"
+      },
+      "complete_equal_body": "def inside(path, root):\n    return path == root or root in path.parents\n",
+      "name": "inside",
+      "parent": {
+        "bytes": 72,
+        "git_blob": "e72b01a8b273938a1273069faafb153f90021d3d",
+        "mode": 420,
+        "sha256": "3fb9979de4bad343f38adf23bfc5649f1a6ba4ee029e336b961210e2a2e3e83d"
+      },
+      "role": "auditor",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 399,
+        "git_blob": "8a49e9f4fc35af7999e39fe869b6d6b77ec0d47e",
+        "mode": 420,
+        "sha256": "9378215c307540338c8319f11e0f1bc37ab6526a34f319e06eeac85fb8a09525"
+      },
+      "complete_equal_body": "def inventory(root):\n    result = {}\n    for path in sorted(root.rglob(\"*\")):\n        info = path.lstat()\n        require(not stat.S_ISLNK(info.st_mode), \"symlink in source tree\")\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        require(stat.S_ISREG(info.st_mode), \"special source-tree entry\")\n        _, result[path.relative_to(root).as_posix()] = stable(path)\n    return result\n",
+      "name": "inventory",
+      "parent": {
+        "bytes": 399,
+        "git_blob": "8a49e9f4fc35af7999e39fe869b6d6b77ec0d47e",
+        "mode": 420,
+        "sha256": "9378215c307540338c8319f11e0f1bc37ab6526a34f319e06eeac85fb8a09525"
+      },
+      "role": "auditor",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 198,
+        "git_blob": "66b3ad59b91878553ad8987bcfa2ad528ee6ddb2",
+        "mode": 420,
+        "sha256": "ba9b8394f1061a23d8334158f8c7abc375175dde3bbe1d8e146ee6969eec6788"
+      },
+      "complete_equal_body": "def write_json(path, value):\n    raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n    path.write_bytes(raw)\n    path.chmod(0o644)\n    return identity(raw, 0o644)\n",
+      "name": "write_json",
+      "parent": {
+        "bytes": 198,
+        "git_blob": "66b3ad59b91878553ad8987bcfa2ad528ee6ddb2",
+        "mode": 420,
+        "sha256": "ba9b8394f1061a23d8334158f8c7abc375175dde3bbe1d8e146ee6969eec6788"
+      },
+      "role": "auditor",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 3698,
+        "git_blob": "e71d05827c70cb7531bd048f0df46a54b571ec1f",
+        "mode": 420,
+        "sha256": "90d34bf52eb0270622eb64ea72dfdeb087713bbd9c53095348b601104d60137a"
+      },
+      "complete_equal_body": "class Audit:\n    def __init__(self, root, output, declared, modules):\n        self.root, self.output = root, output\n        self.declared, self.modules = set(declared), set(modules)\n        self.phase = \"snapshot\"\n        self.reads = {}\n        self.forbidden = []\n        self.python_exec_events = 0\n        self.stdlib_imports = set()\n        self.fd_reads = []\n        self.stdlib_roots = tuple(Path(p).resolve() for p in\n                                  (sys.base_prefix, sys.base_exec_prefix, \"/usr/lib\", \"/usr/local/lib\"))\n        self.enabled = True\n\n    def reject(self, event, args, reason):\n        self.forbidden.append({\"phase\": self.phase, \"event\": event,\n                               \"arguments\": repr(args), \"reason\": reason})\n        raise PermissionError(reason)\n\n    def __call__(self, event, args):\n        if not self.enabled:\n            return\n        if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                      \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n                event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n            self.reject(event, args, \"source-only execution boundary\")\n        if event == \"exec\":\n            self.python_exec_events += 1\n        if event == \"import\":\n            name = args[0]\n            top = name.split(\".\", 1)[0]\n            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:\n                self.reject(event, args, \"undeclared Python module\")\n            if name not in self.modules:\n                self.stdlib_imports.add(name)\n        if event == \"open\":\n            value, mode, flags = args\n            if isinstance(value, int):\n                self.fd_reads.append({\"phase\": self.phase, \"fd\": value, \"mode\": mode, \"flags\": flags})\n                if value not in (0, 1, 2):\n                    self.reject(event, args, \"unexpected descriptor open\")\n                return\n            if not isinstance(value, (str, bytes, os.PathLike)):\n                self.reject(event, args, \"unrecognized path carrier\")\n            path = Path(os.fsdecode(value))\n            if not path.is_absolute():\n                path = Path.cwd() / path\n            path = path.resolve()\n            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n            writes = writes or (isinstance(mode, str) and any(c in mode for c in \"wax+\"))\n            if inside(path, self.output):\n                return\n            if inside(path, self.root):\n                relative = path.relative_to(self.root).as_posix()\n                if writes or relative not in self.declared:\n                    self.reject(event, args, \"source mutation or undeclared source read\")\n                self.reads.setdefault(self.phase, set()).add(relative)\n                return\n            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):\n                return\n            self.reject(event, args, \"file access outside source/stdlib/fresh output\")\n        if event in (\"os.remove\", \"os.rmdir\", \"os.rename\", \"os.mkdir\", \"os.chmod\", \"os.link\", \"os.symlink\", \"os.truncate\"):\n            values = args[:2] if event in (\"os.rename\", \"os.link\", \"os.symlink\") else args[:1]\n            for value in values:\n                if isinstance(value, (str, bytes, os.PathLike)):\n                    path = Path(os.fsdecode(value))\n                    if not path.is_absolute():\n                        path = Path.cwd() / path\n                    if not inside(path.resolve(), self.output):\n                        self.reject(event, args, \"filesystem mutation outside fresh output\")\n",
+      "name": "Audit",
+      "parent": {
+        "bytes": 3698,
+        "git_blob": "e71d05827c70cb7531bd048f0df46a54b571ec1f",
+        "mode": 420,
+        "sha256": "90d34bf52eb0270622eb64ea72dfdeb087713bbd9c53095348b601104d60137a"
+      },
+      "role": "auditor",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 1881,
+        "git_blob": "53bf6b6576fe0ec2289fb5099f85db46a8d56121",
+        "mode": 420,
+        "sha256": "76eeabbb0d539ed7e61d83d62649fb05e92f0d8df1e673ea2dadc6efa49d97f3"
+      },
+      "complete_equal_body": "    def whole_inverse(lineage, parent, candidate, expected_edits, label):\n        for field, raw in ((\"parent\", parent), (\"candidate\", candidate)):\n            actual = identity(raw, 0o644)\n            require(lineage[field][\"bytes\"] == actual[\"bytes\"] and\n                    lineage[field][\"sha256\"] == actual[\"sha256\"] and\n                    lineage[field][\"git_blob\"] == actual[\"git_blob\"],\n                    label + \" complete original identity\")\n        require(len(lineage[\"edits\"]) == expected_edits, label + \" exact region count\")\n        forward = parent.decode(\"utf-8\")\n        recorded = []\n        for index, edit in enumerate(lineage[\"edits\"]):\n            position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n            require(type(position) is int and 0 <= position <= len(forward) and\n                    type(old) is str and type(new) is str and old != new and\n                    forward[position:position + len(old)] == old and\n                    old and forward.count(old) == 1,\n                    label + \" complete unique positioned source region\")\n            forward = forward[:position] + new + forward[position + len(old):]\n            recorded.append({\"index\": index, \"position\": position,\n                             \"old\": identity(old.encode(), 0o644), \"new\": identity(new.encode(), 0o644)})\n        require(forward.encode() == candidate, label + \" complete forward equality\")\n        inverse = candidate.decode(\"utf-8\")\n        for edit in reversed(lineage[\"edits\"]):\n            position, old, new = edit[\"position\"], edit[\"old\"], edit[\"new\"]\n            require(inverse[position:position + len(new)] == new, label + \" exact inverse position\")\n            inverse = inverse[:position] + old + inverse[position + len(new):]\n        require(inverse.encode() == parent, label + \" complete inverse equality\")\n        return recorded\n",
+      "name": "whole_inverse",
+      "parent": {
+        "bytes": 1881,
+        "git_blob": "53bf6b6576fe0ec2289fb5099f85db46a8d56121",
+        "mode": 420,
+        "sha256": "76eeabbb0d539ed7e61d83d62649fb05e92f0d8df1e673ea2dadc6efa49d97f3"
+      },
+      "role": "prepare_nested",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 295,
+        "git_blob": "f24c6832a002c767ee01b78b5fabf6c2e43b9873",
+        "mode": 420,
+        "sha256": "3d2fbe05f68a0b8851ad227fc5cd31664d4d22bba808aa8333ace46c68d3ecfd"
+      },
+      "complete_equal_body": "    def function_bodies(raw):\n        text = raw.decode(\"utf-8\")\n        tree, lines = ast.parse(text), text.splitlines(keepends=True)\n        return {node.name: \"\".join(lines[node.lineno - 1:node.end_lineno]).encode()\n                for node in tree.body if isinstance(node, ast.FunctionDef)}\n",
+      "name": "function_bodies",
+      "parent": {
+        "bytes": 295,
+        "git_blob": "f24c6832a002c767ee01b78b5fabf6c2e43b9873",
+        "mode": 420,
+        "sha256": "3d2fbe05f68a0b8851ad227fc5cd31664d4d22bba808aa8333ace46c68d3ecfd"
+      },
+      "role": "prepare_nested",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "complete_equal_body": "def require(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "name": "require",
+      "parent": {
+        "bytes": 75,
+        "git_blob": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "mode": 420,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      },
+      "role": "bootstrap",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "complete_equal_body": "def identity(raw, mode):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"mode\": mode}\n",
+      "name": "identity",
+      "parent": {
+        "bytes": 224,
+        "git_blob": "244105b92c8ee05a8f3a5ed9f16da40d1fc6bba5",
+        "mode": 420,
+        "sha256": "26658f1e1bd98a911aee01d636824cfc5b2f53bf4277583bd1d1a4266a76d083"
+      },
+      "role": "bootstrap",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 321,
+        "git_blob": "abb5167e007beede9f968821bfb27569e9a087ec",
+        "mode": 420,
+        "sha256": "e33ae5a0b69c21534213887aced03d9b3d9dd934f003a49e1beaddb8866030d8"
+      },
+      "complete_equal_body": "def no_machine(event, args):\n    if (event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                  \"os.posix_spawn\", \"os.posix_spawnp\", \"pty.spawn\") or\n            event.startswith((\"os.exec\", \"os.spawn\", \"ctypes.\", \"socket.\"))):\n        raise PermissionError(\"pure preparation rejects \" + event)\n",
+      "name": "no_machine",
+      "parent": {
+        "bytes": 321,
+        "git_blob": "abb5167e007beede9f968821bfb27569e9a087ec",
+        "mode": 420,
+        "sha256": "e33ae5a0b69c21534213887aced03d9b3d9dd934f003a49e1beaddb8866030d8"
+      },
+      "role": "bootstrap",
+      "whole_text_equal": true
+    },
+    {
+      "candidate": {
+        "bytes": 538,
+        "git_blob": "4b5b837d615d5e3eb987034fb22bbd547f82a166",
+        "mode": 420,
+        "sha256": "149568a7a6596d37cd225dd989840e85b4094642489310c1d53b0b432a4f91de"
+      },
+      "complete_equal_body": "def stable(path):\n    first = path.lstat()\n    require(path.is_absolute() and path.resolve() == path and\n            stat.S_ISREG(first.st_mode) and first.st_nlink == 1, \"canonical single-link regular file\")\n    raw = path.read_bytes()\n    last = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    require(all(getattr(first, field) == getattr(last, field) for field in fields),\n            \"file changed during complete read\")\n    return raw, identity(raw, stat.S_IMODE(first.st_mode))\n",
+      "name": "stable",
+      "parent": {
+        "bytes": 538,
+        "git_blob": "4b5b837d615d5e3eb987034fb22bbd547f82a166",
+        "mode": 420,
+        "sha256": "149568a7a6596d37cd225dd989840e85b4094642489310c1d53b0b432a4f91de"
+      },
+      "role": "bootstrap",
+      "whole_text_equal": true
+    }
+  ],
+  "schema": "heptakernel.bitmap-arr32-source-outer-helper-preservation.v1"
+}
