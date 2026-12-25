@@ -56,6 +56,12 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 225 — Explicit repository bitmap source entry
+
+Added an explicit repository Makefile, the Bitremap adapter source launcher, and usage documentation. The new launcher was executed once over the unchanged 76-source closure: all 16 methods passed, zero errors/failures, and exactly four project modules loaded. Independent replay checks 19 complete original files (751,188 bytes, 28 fixed pages), all 406 original-file checks, 144 functional checks, 78 complete-source checks, 24 process checks plus seven additional process checks, and four raw-file metadata pairs. All four raw content identities match the earlier qualified source run. The largest existing raw observation archive is still being retained separately. This increment also attaches the completed WeightAndNot SOURCE20 collector index and finite receipts. Existing kernel, syscall and native/guest statuses are unchanged.
+
+Evidence: [root result](../validation/linux-bitmap-repository-source-entry-v1/source-r1/root-result.json), [root row map](../validation/linux-bitmap-repository-source-entry-v1/source-r1/root-row-map.json), [root final](../validation/linux-bitmap-repository-source-entry-v1/source-r1/root-final.json).
+
 ## Checkpoint 224 — HIA bitmap_weight_andnot SOURCE20
 
 Added both HIA `bitmap_weight_andnot` word profiles with 68 canonical source files (1,346,871 bytes). One actual SOURCE20 run passed all 20 tests with zero errors or failures: 12 parses, 2,444 calls, 2,438 returns, 2,372,834 instructions, 235,312 blocks and 288,264 loads; zero stores or internal calls. The six expected nonreturns cover the frozen fuel and checked-shift controls.

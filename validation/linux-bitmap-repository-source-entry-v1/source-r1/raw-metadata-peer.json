@@ -1,0 +1,172 @@
+{
+  "archive_note": "This collector has not transferred raw bodies. Parent may bind its already archived previous Bit SOURCE16 content by exact complete-file identities; no new gzip or SOURCE process is authorized.",
+  "capture_computed": {
+    "bytes": 16105,
+    "git_blob": "fc7623ddf3453a9b209c278b6d7104972247f929",
+    "mode": 420,
+    "sha256": "b12c06ef9821cd0d3b05b38951192ef3fe784523a99a9c861ac086882ca14e7a"
+  },
+  "original_raw_report": {
+    "bytes": 610828,
+    "git_blob": "840cdabd064cb609287d459951d5ce924d55af88",
+    "mode": 420,
+    "sha256": "e7d38bfa8c5fed2f8ef90453eef50f060ef5909fb827a9ea80b343f97152e89a"
+  },
+  "result": {
+    "checks": [
+      {
+        "check": "OBSERVATIONS exact declared path",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS original info request before",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS original info request after",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS actual info kinds and success",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS complete original response identities",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS original metadata strings unchanged",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS complete original numeric lexemes unchanged",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS actual size SHA physical0644",
+        "pass": true
+      },
+      {
+        "check": "OBSERVATIONS version and one physical link stable",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS exact declared path",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS original info request before",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS original info request after",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS actual info kinds and success",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS complete original response identities",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS original metadata strings unchanged",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS complete original numeric lexemes unchanged",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS actual size SHA physical0644",
+        "pass": true
+      },
+      {
+        "check": "GOLDEN_OBSERVATIONS version and one physical link stable",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS exact declared path",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS original info request before",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS original info request after",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS actual info kinds and success",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS complete original response identities",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS original metadata strings unchanged",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS complete original numeric lexemes unchanged",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS actual size SHA physical0644",
+        "pass": true
+      },
+      {
+        "check": "REFUSAL_OBSERVATIONS version and one physical link stable",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS exact declared path",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS original info request before",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS original info request after",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS actual info kinds and success",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS complete original response identities",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS original metadata strings unchanged",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS complete original numeric lexemes unchanged",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS actual size SHA physical0644",
+        "pass": true
+      },
+      {
+        "check": "DOMAIN_OBSERVATIONS version and one physical link stable",
+        "pass": true
+      }
+    ],
+    "files": 4,
+    "metadata_responses": 8,
+    "new_raw_Git_objects": 0,
+    "raw_body_transfer": false,
+    "reported_rows": 38150,
+    "total_bytes": 169525696
+  },
+  "schema": "heptakernel.bitmap-repository-entry-source16-raw-metadata-review.v1",
+  "status": "PASS_METADATA_ONLY",
+  "verifier_source": "function verifyRepositoryEntryRawMetadata(files,output,I,N){\n const checks=[],same=(a,b)=>I.canonical(a)===I.canonical(b),ck=(check,pass)=>{if(!pass)throw Error(check);checks.push({check,pass:true});};\n const names={OBSERVATIONS:\"observations.jsonl\",GOLDEN_OBSERVATIONS:\"goldens.jsonl\",REFUSAL_OBSERVATIONS:\"refusals.jsonl\",DOMAIN_OBSERVATIONS:\"domain.jsonl\"};\n for(const[name,basename]of Object.entries(names)){\n  const f=files[name],path=output+\"/run/\"+basename,b=I.U(JSON.parse(f.before.original_response_text)),a=I.U(JSON.parse(f.after.original_response_text));\n  ck(name+\" exact declared path\",f.reported.path===path&&b.path===path&&a.path===path);\n  ck(name+\" original info request before\",same(f.before.request,{host:\"desktop\",path})&&f.before.request_text===JSON.stringify(f.before.request));\n  ck(name+\" original info request after\",same(f.after.request,{host:\"desktop\",path})&&f.after.request_text===JSON.stringify(f.after.request));\n  ck(name+\" actual info kinds and success\",[f.before,f.after].every(r=>r.kind===\"info\"&&JSON.parse(r.original_response_text).isError===false));\n  ck(name+\" complete original response identities\",[f.before,f.after].every(r=>same(I.identity(r.original_response_text),r.original_response_identity)));\n  ck(name+\" original metadata strings unchanged\",f.before.original_response_text===f.after.original_response_text);\n  ck(name+\" complete original numeric lexemes unchanged\",same(N(f.before.original_response_text,I),N(f.after.original_response_text,I)));\n  ck(name+\" actual size SHA physical0644\",b.size===f.reported.bytes&&b.sha256===f.reported.sha256&&b.mode===420&&f.reported.mode===420);\n  ck(name+\" version and one physical link stable\",b.version===a.version&&b.metadata.link_count===1&&a.metadata.link_count===1);\n }\n return{checks,files:4,metadata_responses:8,total_bytes:Object.values(files).reduce((s,f)=>s+f.reported.bytes,0),reported_rows:Object.values(files).reduce((s,f)=>s+f.reported.rows,0),raw_body_transfer:false,new_raw_Git_objects:0};\n}"
+}
