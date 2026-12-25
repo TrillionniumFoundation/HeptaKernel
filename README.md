@@ -12,6 +12,24 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 218 — actual device/string integration in runtime103
+
+The device-preparation coordinator and complete HIA string provider now run in
+an explicit 103-object kernel image. It preserves all 101 original objects and
+25 assembly call sites. Complete ELF64/ELF32 text, metadata, relocation and
+physical bindings pass, as do all four original positive stack proofs and six
+rejection controls against copies of the actual images.
+
+One candidate image passes **34 actual guest boots**, **1,074 syscall entries**,
+**1,068 returns**, **722 CPL3 timer IRQs** and 32 timer corruption controls.
+Separate saved readback passes all 34 cases with no new boots. The complete
+build and guest JSON reports are retained losslessly as gzip files. Strict
+postqualification checks and the full current **83-target** matrix remain
+distinct from these four guest campaigns; default selection remains 101.
+
+Details: [runtime103 qualification](docs/native-disk-init-device-prepare-string-v1-qualification.md).
+Evidence: [original summary](validation/native-disk-init-device-prepare-string-v1-20261225/runtime-r2/qualification-summary.json).
+
 ## Checkpoint 217 — device preparation composed with the native HIA string object
 
 A versioned device-preparation coordinator now calls the complete, unchanged

@@ -37,5 +37,9 @@ copy of the complete remote artifact tree.
 
 This result belongs to the exact runtime101 source and image above. It does
 not grant guest credit to the new 103-object device/string candidate, replace
-the complete current-image 82-target matrix, or close a whole-Linux acceptance
+the complete current-image 83-target matrix, or close a whole-Linux acceptance
 gate. The candidate has its own build, binding and guest qualification.
+
+The historical promotion audit lists 82 targets. The current workflow has 83,
+including `test-disk-init-large-directories`. The 34 boots above belong to four
+named guest campaigns; they are not 34 entries in that target inventory.

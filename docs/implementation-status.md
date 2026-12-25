@@ -31,8 +31,23 @@ The [fresh runtime101 regression](runtime101-regression-20261225.md), bound to
 source `832fb7d4`, completes a new 101-object build and 34 original guest boots:
 12 writable, 12 readonly, six process-exit and four timer cases. It records
 1,074 actual syscalls and 1,068 returns; separate saved readback passes all
-34 cases without new boots. Its evidence remains separate from the pending
-103-object device/string candidate and the complete 82-target matrix.
+34 cases without new boots. Its evidence remains separate from the
+103-object device/string candidate and the complete current 83-target matrix.
+The current workflow adds `test-disk-init-large-directories` to the historical
+82-target inventory. Thirty-four boots cover four guest campaigns; boot counts
+and named Make targets are tracked separately.
+The [current target inventory](../validation/runtime-target-inventory-20261225/source-inventory.json)
+checks the workflow's actual Make invocation against its recorded target list:
+nine source/model, 18 component, 15 image/control, 13 host, 27 guest and one
+cache target. This source inventory grants no unexecuted target credit.
+
+The [device/string runtime103 candidate](native-disk-init-device-prepare-string-v1-qualification.md)
+now also completes its own 34 actual boots, 1,074 syscall entries and 1,068
+returns on one 2,530,632-byte image. All four positive stack proofs and six
+real ELF rejection controls pass. Its independent original saved readback
+passes all 34 cases. Strict postqualification, stack mutation cohorts, managed
+cache and complete target coverage retain separate qualification records.
+The default runtime selection remains 101 objects.
 
 ## Qualified local QEMU runtime restored — 2026-12-23
 

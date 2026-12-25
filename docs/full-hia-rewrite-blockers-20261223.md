@@ -38,9 +38,9 @@ wording retains its original source and execution stage.
 | Bitmap rank native execution | 42,528 actual calls and complete saved replay | Default-kernel routing and full Linux bounds |
 | Public bitmap runner | Both rank and replacement registered in shared29; 69,152 public-route calls; all 280 historical controls pass | Additional bitmap components and whole-kernel integration |
 | Shared29 original stream archive | All four original streams, 130,164,968 raw bytes, and portable numerical replay of all observations/events | Earlier private campaigns keep their own archive obligations |
-| Byte/string and intrusive-list primitives | Fourteen native exports; 81,729 string and 9,961 list calls; protected pages and saved replay | Live kernel consumers and synchronized ownership |
-| Device clear through generic HIA string object | Two-object graph, 4,048 native calls, 29 protected calls and five compiled controls | Independently qualified candidate image and default selection |
-| Fresh runtime101 regression | Exact source `832fb7d4`, 34 actual guest boots, 1,074 syscalls, 1,068 returns and 34 saved rereads | Complete current-image 82-target matrix and candidate-specific regression |
+| Byte/string and intrusive-list primitives | Fourteen native exports; 81,729 string and 9,961 list calls; protected pages and saved replay | Additional live consumers, default selection and synchronized ownership |
+| Device clear through generic HIA string object | Two-object graph, 4,048 native calls, 29 protected calls and five compiled controls; explicit runtime103 image passes its own 34 boots and six real ELF controls | Strict postqualification, full target coverage and default selection |
+| Fresh runtime101 regression | Exact source `832fb7d4`, 34 actual guest boots, 1,074 syscalls, 1,068 returns and 34 saved rereads | Complete current-image 83-target matrix and candidate-specific regression |
 
 Implementation and original records are linked from
 [shared bitmap integration](native-linux-bitmap-shared-integration.md),
@@ -48,9 +48,13 @@ Implementation and original records are linked from
 [intrusive lists](native-linux-list-v1.md),
 [device/string composition](native-disk-init-device-prepare-string-v1.md), and
 [runtime101 regression](runtime101-regression-20261225.md).
-The 103-object device/string image remains a separately qualified candidate;
-host calls and original runtime101 boots are not transferred to that image.
+The [103-object device/string qualification](native-disk-init-device-prepare-string-v1-qualification.md)
+has its own image, 34 boots and independent original saved replay. Host calls
+and original runtime101 boots are not transferred to that image.
 The whole-system, syscall, family and completeness states above are unchanged.
+The current workflow contains 83 named Make targets, adding the large-directory
+campaign to the historical 82-target audit. The 34 boots are cases within four
+guest campaigns and are never subtracted from the target inventory.
 
 ## Checkpoint 214 — bitmap_replace ordinary native execution and saved readback
 

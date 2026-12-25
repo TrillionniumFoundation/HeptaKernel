@@ -13,6 +13,17 @@ on:
       - tests/disk_init_device_prepare_string_v1_build_support.py
       - tests/test_disk_init_device_prepare_string_v1.py
       - tools/disk_init_device_prepare_string_v1.mk
+      - arch/x86_64/disk_init_device_prepare_string_v1_boot.S
+      - arch/x86_64/disk_init_device_prepare_string_v1_boot.ld.in
+      - tools/author_disk_init_device_prepare_string_v1_runtime.py
+      - tools/build_disk_init_device_prepare_string_v1_runtime.py
+      - tools/disk_init_device_prepare_string_v1_runtime.mk
+      - tests/test_disk_init_device_prepare_string_v1_runtime_binding.py
+      - tests/test_guest_disk_init_device_prepare_string_v1.py
+      - docs/native-disk-init-device-prepare-string-v1-runtime.md
+      - tests/disk_init_device_prepare_string_v1_stack_controls.py
+      - tests/test_disk_init_device_prepare_string_v1_stack_controls.py
+      - docs/native-disk-init-device-prepare-string-v1-stack-controls.md
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
@@ -48,6 +59,17 @@ on:
       - tests/disk_init_device_prepare_string_v1_build_support.py
       - tests/test_disk_init_device_prepare_string_v1.py
       - tools/disk_init_device_prepare_string_v1.mk
+      - arch/x86_64/disk_init_device_prepare_string_v1_boot.S
+      - arch/x86_64/disk_init_device_prepare_string_v1_boot.ld.in
+      - tools/author_disk_init_device_prepare_string_v1_runtime.py
+      - tools/build_disk_init_device_prepare_string_v1_runtime.py
+      - tools/disk_init_device_prepare_string_v1_runtime.mk
+      - tests/test_disk_init_device_prepare_string_v1_runtime_binding.py
+      - tests/test_guest_disk_init_device_prepare_string_v1.py
+      - docs/native-disk-init-device-prepare-string-v1-runtime.md
+      - tests/disk_init_device_prepare_string_v1_stack_controls.py
+      - tests/test_disk_init_device_prepare_string_v1_stack_controls.py
+      - docs/native-disk-init-device-prepare-string-v1-stack-controls.md
       - src/hia_*prelink*.hepta
       - compatibility/native-linux-string-v1-abi.json
       - compatibility/native-linux-list-v1-abi.json
@@ -131,6 +153,18 @@ jobs:
           evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python3 -I -S -B "$HIA_PRIMITIVE_RUNNER" \
             --verify-only "$evidence/native/report.json" 2>&1 | tee "$evidence/saved.log"
+      - name: Check candidate source, call transport and guest case selection
+        if: matrix.primitive == 'device_prepare_string'
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-linux-primitives-v1/$HIA_PRIMITIVE/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 -I -S -B tools/author_disk_init_device_prepare_string_v1_runtime.py \
+            --check 2>&1 | tee "$evidence/runtime-source.log"
+          python3 -I -S -B tests/test_disk_init_device_prepare_string_v1_runtime_binding.py \
+            2>&1 | tee "$evidence/runtime-source-controls.log"
+          python3 -I -S -B tests/test_disk_init_device_prepare_string_v1_stack_controls.py \
+            2>&1 | tee "$evidence/runtime-stack-source-controls.log"
       - name: Reject corrupted saved stack records
         if: matrix.primitive != 'device_prepare_string'
         shell: bash
