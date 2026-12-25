@@ -1,0 +1,23 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_gcd32_v1,native_linux_gcd64_v1)
+fn native_linux_gcd32_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  mask:u64 = const() {"value":4294967295}
+  x:u64 = bit.and(a,mask)
+  y:u64 = bit.and(b,mask)
+  r:u64 = call(x,y) {"function":"native_linux_gcd64_v1"}
+  ret(r)
+end
+fn native_linux_gcd64_v1(a:u64,b:u64) -> (u64) effects(trap) entry(start)
+block start(a:u64,b:u64)
+  jump loop(a,b)
+block loop(x:u64,y:u64)
+  z:u64 = const() {"value":0}
+  done:bool = compare.eq(y,z)
+  branch done finish(x) step(x,y)
+block step(sx:u64,sy:u64)
+  r:u64 = int.rem.checked(sx,sy)
+  jump loop(sy,r)
+block finish(out:u64)
+  ret(out)
+end
