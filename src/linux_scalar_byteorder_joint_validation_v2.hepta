@@ -1,0 +1,87 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_copied_byteorder16_value_v1,native_linux_copied_byteorder32_value_v1,native_linux_copied_byteorder64_value_v1)
+import native_linux_swab16_value_v1(u64) -> (u64) effects(trap)
+import native_linux_swab32_value_v1(u64) -> (u64) effects(trap)
+import native_linux_swab64_value_v1(u64) -> (u64) effects(trap)
+fn native_linux_copied_byteorder16_value_v1(value:u64,profile:u64,target:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,profile:u64,target:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  pt:u64 = bit.or(profile,target)
+  combined:u64 = bit.or(pt,mode)
+  valid:bool = compare.le(combined,one)
+  branch valid choose(value,profile,target,mode) invalid()
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+block choose(cv:u64,cp:u64,ct:u64,cm:u64)
+  z:u64 = const() {"value":0}
+  status:bool = compare.eq(cm,z)
+  branch status yes() convert(cv,cp,ct)
+block yes()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block convert(v:u64,p:u64,t:u64)
+  same:bool = compare.eq(p,t)
+  branch same identity(v) swap(v)
+block identity(iv:u64)
+  mask:u64 = const() {"value":65535}
+  result:u64 = bit.and(iv,mask)
+  ret(result)
+block swap(sv:u64)
+  swapped:u64 = call(sv) {"function":"native_linux_swab16_value_v1"}
+  ret(swapped)
+end
+fn native_linux_copied_byteorder32_value_v1(value:u64,profile:u64,target:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,profile:u64,target:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  pt:u64 = bit.or(profile,target)
+  combined:u64 = bit.or(pt,mode)
+  valid:bool = compare.le(combined,one)
+  branch valid choose(value,profile,target,mode) invalid()
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+block choose(cv:u64,cp:u64,ct:u64,cm:u64)
+  z:u64 = const() {"value":0}
+  status:bool = compare.eq(cm,z)
+  branch status yes() convert(cv,cp,ct)
+block yes()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block convert(v:u64,p:u64,t:u64)
+  same:bool = compare.eq(p,t)
+  branch same identity(v) swap(v)
+block identity(iv:u64)
+  mask:u64 = const() {"value":4294967295}
+  result:u64 = bit.and(iv,mask)
+  ret(result)
+block swap(sv:u64)
+  swapped:u64 = call(sv) {"function":"native_linux_swab32_value_v1"}
+  ret(swapped)
+end
+fn native_linux_copied_byteorder64_value_v1(value:u64,profile:u64,target:u64,mode:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,profile:u64,target:u64,mode:u64)
+  one:u64 = const() {"value":1}
+  pt:u64 = bit.or(profile,target)
+  combined:u64 = bit.or(pt,mode)
+  valid:bool = compare.le(combined,one)
+  branch valid choose(value,profile,target,mode) invalid()
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+block choose(cv:u64,cp:u64,ct:u64,cm:u64)
+  z:u64 = const() {"value":0}
+  status:bool = compare.eq(cm,z)
+  branch status yes() convert(cv,cp,ct)
+block yes()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block convert(v:u64,p:u64,t:u64)
+  same:bool = compare.eq(p,t)
+  branch same identity(v) swap(v)
+block identity(iv:u64)
+  ret(iv)
+block swap(sv:u64)
+  swapped:u64 = call(sv) {"function":"native_linux_swab64_value_v1"}
+  ret(swapped)
+end
