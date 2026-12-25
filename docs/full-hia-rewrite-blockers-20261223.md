@@ -28,6 +28,12 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 203: bitmap_cut SOURCE20 passed
+
+Added 46 frozen source, test, reference and documentation paths. The 47-file input set passes all 20 original methods with 6,418 HIA interpreter calls, 6,412 returns and six classified control nonreturns. Actual worst-path work is 64,503 instructions/5,509 blocks; shared 16-parameter bounds and 65,536/8,192 fuel budgets remain unchanged. The complete publication tree retains 462 source paths.
+
+The next component gate is ordinary native compilation, HOST execution and saved readback. Six SOURCE streams totaling 40,010,747 bytes remain pending full-body archival. Root reviews, complete original output/process captures and the explicit read-response reset gap are retained in the [checkpoint evidence](../validation/native-linux-bitmap-cut-v1-20261223/source-r1/root-final.json). Whole-system acceptance and the family/syscall/gate inventory retain their existing statuses.
+
 ## Checkpoint 202 — predicates ordinary native R2 completed
 
 The already source-qualified HIA predicates completed four distinct actual stages: PREP measured 126 source files, 52 parsed Python sources and nine qualified tool files; BUILD qualified twelve exports; HOST completed 90,528 calls; SAVED checked all 90,528 stored calls without a new compiler, decoder, library load or subject call. The native word profiles are 32 and 64 bits, executed in the recorded x86-64 host ABI.

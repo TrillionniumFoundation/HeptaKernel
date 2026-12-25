@@ -1,0 +1,204 @@
+{
+  "schema": "heptakernel.native-linux-bitmap-cut-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_bitmap_cut_v1.hepta",
+  "source_identity": {
+    "bytes": 58951,
+    "git_blob": "b69a61da93cf3d7e438ecd3a87c8aca5ef0236b1",
+    "sha256": "17d6b4a1ee84ee88ab4f84e7327e6ca0042da316b56bbc509d25eb4dac9f92b4"
+  },
+  "source_counts": {
+    "functions": 2,
+    "blocks": 74,
+    "instructions": 456
+  },
+  "export_count": 2,
+  "expected_metadata_bytes": 672,
+  "metadata_contract": 1,
+  "imports": [],
+  "import_count": 0,
+  "exports": [
+    {
+      "name": "native_linux_bitmap_cut32_v1",
+      "operation": "bitmap_cut",
+      "unsigned_long_bits": 32,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "arena:mutbuf",
+        "packed_offsets:u64",
+        "raw_first:u64",
+        "raw_cut:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14,
+      "scalar_register_words": 6,
+      "output_argument_index": 0,
+      "normalization": "first, cut and nbits each retain the complete raw-u64 carrier and use its unsigned-int low32 value; offsets are two distinct packed unsigned-32 byte offsets."
+    },
+    {
+      "name": "native_linux_bitmap_cut64_v1",
+      "operation": "bitmap_cut",
+      "unsigned_long_bits": 64,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "arena:mutbuf",
+        "packed_offsets:u64",
+        "raw_first:u64",
+        "raw_cut:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14,
+      "scalar_register_words": 6,
+      "output_argument_index": 0,
+      "normalization": "first, cut and nbits each retain the complete raw-u64 carrier and use its unsigned-int low32 value; offsets are two distinct packed unsigned-32 byte offsets."
+    }
+  ],
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-cut-v1-linux-source-lock.json",
+    "function": "lib/bitmap.c:bitmap_cut",
+    "overlap_reference": "lib/string.c:memmove"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-cut-v1-linux-source-lock.json",
+  "input_domain": "One exclusively borrowed resident mutable byte arena of at most 8192 bytes. A reversible packed word selects source and destination byte offsets within this same arena. The complete arena is captured before and after; true partial and exact overlaps are supported. Three exact raw-u64 carriers are normalized low32. nbits<=32768 and every required complete-word access must fit.",
+  "offset_contract": {
+    "encoding": "packed_offsets = source_byte_offset | (destination_byte_offset << 32)",
+    "decoding": {
+      "source": "packed_offsets & 0xffffffff",
+      "destination": "packed_offsets >> 32"
+    },
+    "source_offset_range": "0..0xffffffff",
+    "destination_offset_range": "0..0xffffffff",
+    "total_physical_words": 6,
+    "byte_order": "little-endian",
+    "alignment": "Byte loads/stores define an unaligned-safe numeric-profile extension; no claim of a 32-bit C ABI execution or every platform's unaligned C pointer behavior."
+  },
+  "admission_order": [
+    "Require the complete mutable arena capture<=8192 before any source or destination access.",
+    "Decode both packed offsets exactly; normalize raw_first, raw_cut and raw_nbits independently to unsigned-int low32.",
+    "Require nbits<=32768, source_offset<=arena_length, and destination_offset<=arena_length in this order.",
+    "Compute N=ceil(nbits/W)*(W/8), F=floor(first/W)*(W/8), r=first%W and need=F+W/8 in wide arithmetic.",
+    "Require the source prefix of N bytes, destination prefix of N bytes, and destination first-word extent need, in that order.",
+    "If r!=0, additionally require the source first-word extent need. If r==0, that source word is never loaded; a one-past source offset is valid only when N==0.",
+    "Only after all checks read keep from the original source first word, then memmove N bytes with overlap-safe direction.",
+    "Shift the entire padded destination suffix starting at F right by cut bits. There is no logical-nbits tail mask and no implicit clamp of first or cut.",
+    "Always merge keep into the destination first word, including nbits==0 or first beyond the copied prefix; preserve every other arena byte."
+  ],
+  "output": {
+    "success_status": 0,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "dynamic_bytes": true,
+    "in_place": true,
+    "roots": 1,
+    "outside_extent": "Every byte outside the copied destination prefix and the destination first word is unchanged. The source is a region of the same mutable arena; overlapping destination writes may change it.",
+    "zero_nbits": "No prefix copy or shift; still performs the original conditional source keep and unconditional destination first-word read/merge/write.",
+    "refusal": "All admission refusals return encoded EINVAL before the first load/store and preserve the entire arena."
+  },
+  "failure_preserves_entire_output_root": true,
+  "preconditions": [
+    "The entire arena is exclusively borrowed for the synchronous call; no other live view is passed.",
+    "Both bitmap regions refer to this same captured allocation, so actual partial/complete aliasing is represented without violating the compiler's mutable-view disjointness contract.",
+    "No concurrent mutation, device memory, faulting pointers, kernel state, allocation, synchronization, C runtime, guest or privileged action is modeled."
+  ],
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "instruction_fuel": 65536,
+    "block_fuel": 8192,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024,
+    "blocks_per_function": 40,
+    "instructions_per_block": 16,
+    "typed_parameters_per_block": 16,
+    "physical_parameters_per_block": 16,
+    "actual_max_typed_parameters": 11,
+    "actual_max_physical_parameters": 12
+  },
+  "exact_cost": {
+    "definitions": {
+      "Wb": "profile bytes 4 or 8",
+      "N": "ceil(nbits/W)*(W/8),0..4096",
+      "F": "floor(first/W)*(W/8)",
+      "G": "floor(N/3)",
+      "T": "N modulo 3",
+      "P": "41 + (first%W ? 15+10*Wb : 0)",
+      "final": "13+16*Wb instructions;3+2*Wb blocks;Wb loads and Wb stores"
+    },
+    "empty": "P+4+13+16*Wb instructions. Empty nbits is not a no-access path.",
+    "nonempty_before_shift": "P+4+15+2+(dst>src?7:3)+14*G+3+8*T+2 instructions.",
+    "shift_inactive": "F>=N adds0; F<N and cut==0 adds3.",
+    "shift_zero": "F<N and cut>=8*(N-F)>0 adds12+4*(N-F).",
+    "shift_nonzero": "0<cut<8*(N-F) adds19+11*C+4*O, where O=floor(cut/8),C=N-F-O.",
+    "maxima": {
+      "instructions": 64503,
+      "blocks": 5509,
+      "loads": 8208,
+      "stores": 8200
+    },
+    "maximum_witness": {
+      "word_bits": 64,
+      "arena_bytes": 4097,
+      "source_offset": 0,
+      "destination_offset": 1,
+      "raw_first": "1",
+      "raw_cut": "1",
+      "raw_nbits": "32768",
+      "actual_partial_overlap": true
+    },
+    "static_proof": "tests/fixtures/linux_bitmap_cut_v1/static-core-proof.json",
+    "division_by_three": "((N*2863311531)>>33)==floor(N/3) independently checked for all4097 possible N; no multiplication wraps."
+  },
+  "support_notes": [
+    "The Linux C function returns void. This captured ABI adds success0 and encodedEINVAL as explicit wrapper status; failures are outside the admitted bounded domain.",
+    "Linux documents complete and partial overlap. keep is snapshotted before memmove, and the final first-word merge follows every cut iteration.",
+    "Repeated one-bit shifts are replaced by the equivalent whole padded suffix shift; huge normalized cut may zero the suffix in bounded time. The original raw cut is never rewritten.",
+    "first>nbits and cut==0 are not assigned shift-helper semantics. Extra first-word accesses are admitted whenever their actual complete-word extents fit.",
+    "Cap8192 describes one allocation that can contain two full4096-byte prefixes; it does not reduce the32768-bit bitmap cap.",
+    "Component parser cap40 admits the37 source blocks per function. Compiler payload caps, six public physical words,16 typed/physical internal parameters, instruction fuel65536 and block fuel8192 are unchanged.",
+    "The two word sizes are numeric profiles in a common64-bit ordinary ABI. No new source, native, VM, compiler, guest or shared runtime qualification is claimed."
+  ],
+  "qualification": {
+    "stage": "unexecuted_source_candidate",
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "new_guest_boots": 0
+  },
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

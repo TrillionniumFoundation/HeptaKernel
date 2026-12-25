@@ -1,0 +1,26 @@
+(function compareExactRequests(parent,candidate,I) {
+ const same=(a,b)=>I.canonical(a)===I.canonical(b),copy=x=>JSON.parse(JSON.stringify(x));
+ function walk(a,b,path,out) {
+  if(same(a,b))return;
+  if(a!==null&&b!==null&&typeof a==="object"&&typeof b==="object"&&
+     Array.isArray(a)===Array.isArray(b)&&Object.keys(a).sort().join(",")===Object.keys(b).sort().join(",")){
+   for(const key of Object.keys(a))walk(a[key],b[key],path.concat(Array.isArray(a)?Number(key):key),out);
+  }else out.push({path,old:a,new:b});
+ }
+ const rows=[];
+ for(const [phase,field]of [["PREP","prep_request_raw"],["SOURCE","source_request_raw"]]){
+  const before=JSON.parse(parent[field]),after=JSON.parse(candidate[field]),edits=[];
+  walk(before,after,[],edits);
+  const apply=(base,list,reverse)=>{let obj=copy(base);for(const edit of list){let node=obj;for(const key of edit.path.slice(0,-1))node=node[key];const last=edit.path.at(-1),expected=reverse?edit.new:edit.old;if(!same(node[last],expected))throw Error("exact request field preimage");node[last]=copy(reverse?edit.old:edit.new);}return obj;};
+  if(I.canonical(apply(before,edits,false))!==candidate[field]||
+     I.canonical(apply(after,[...edits].reverse(),true))!==parent[field])throw Error("whole exact request inverse");
+  for(const key of ["host","executable","env","memory_max_bytes","nice","timeout_seconds"]){
+   if(!same(before[key],after[key]))throw Error("unchanged resource or invocation boundary "+key);
+  }
+  if("cpu_quota_percent"in before||"cpu_quota_percent"in after||phase==="SOURCE"&&("stdin"in before||"stdin"in after))throw Error("omission changed");
+  rows.push({phase,parent:I.identity(parent[field]),candidate:I.identity(candidate[field]),edits,
+             forward_whole_equal:true,reverse_whole_equal:true,source_stdin:"OMITTED",cpu_quota:"OMITTED"});
+ }
+ return{schema:"heptakernel.bitmap-cut-source-exact-request-reverses.v1",status:"UNEXECUTED",rows,
+        scope:"Pure deterministic request-data assembly. No process/tool dispatch."};
+})

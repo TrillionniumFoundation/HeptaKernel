@@ -1,0 +1,121 @@
+function buildCut(width) {
+ const E=[],B=[], W=width/8, LOG=width===32?5:6, MASK="18446744073709551615";
+ const C=[["a","mutbuf"],["s","u64"],["d","u64"],["cut","u64"],["n","u64"],["final","u64"],["rem","u64"]];
+ const K=C.concat([["keep","u64"]]);
+ const CP=[["a","mutbuf"],["sc","usize"],["dc","usize"],["stop","usize"],["tail","usize"],["end","usize"],["final","usize"],["rem","u64"],["keep","u64"],["cut","u64"],["one","usize"]];
+ const CT=CP.filter(([n])=>n!=="stop");
+ const SG=[["a","mutbuf"],["final","usize"],["end","usize"],["rem","u64"],["keep","u64"],["cut","u64"]];
+ const FIN=[["a","mutbuf"],["final","usize"],["rem","u64"],["keep","u64"]];
+ const Z=[["a","mutbuf"],["at","usize"],["end","usize"],["final","usize"],["rem","u64"],["keep","u64"],["zero","u8"],["one","usize"]];
+ const RC=[["a","mutbuf"],["src","usize"],["dst","usize"],["end","usize"],["firstrem","u64"],["keep","u64"],["final","usize"],["shift","u64"],["back","u64"],["prev","u64"],["one","usize"]];
+ const RL=RC.filter(([n])=>!["src","back"].includes(n));
+ function block(label,params,body) {
+   const v=Object.fromEntries(params.map(([n])=>[n,label+"_"+n])), lines=[], locals=[];
+   const op=(n,t,f,args=[],ann)=>{const name=label+"_v_"+n;lines.push(name+":"+t+" = "+f+"("+args.join(",")+")"+(ann?" "+JSON.stringify(ann):""));locals.push({name,type:t,op:f,args,annotation:ann});return name;};
+   const cn=(n,t,val)=>op(n,t,"const",[],{value:val});
+   const konst=(n,t,val)=>{if(typeof val==="string"){const name=label+"_v_"+n;lines.push(name+":"+t+' = const() {"value":'+val+'}');locals.push({name,type:t,op:"const",args:[],literal:val});return name;}return cn(n,t,val);};
+   const jump=(target,args)=>lines.push("jump "+target+"("+args.join(",")+")");
+   const branch=(cond,yes,ya,no,na)=>lines.push("branch "+cond+" "+yes+"("+ya.join(",")+") "+no+"("+na.join(",")+")");
+   const store=(at,value)=>lines.push("_ = buffer.store("+v.a+","+at+","+value+")");
+   const ret=x=>lines.push("ret("+x+")");
+   body({v,op,cn,konst,jump,branch,store,ret});
+   B.push({label,parameters:params.map(([n,t])=>[v[n],t]),locals,lines});
+   E.push("block "+label+"("+params.map(([n,t])=>v[n]+":"+t).join(",")+")",...lines.map(l=>"  "+l));
+ }
+ const val=(v,params)=>params.map(([n])=>v[n]);
+ block("start",[["a","mutbuf"],["packed","u64"],["first","u64"],["cut","u64"],["nbits","u64"]],({v,op,cn,branch})=>{
+   const len=op("len","usize","buffer.len",[v.a]),cap=cn("cap","usize",8192),ok=op("ok","bool","compare.le",[len,cap]);
+   branch(ok,"normalize",[v.a,v.packed,v.first,v.cut,v.nbits,len],"invalid",[]);
+ });
+ block("normalize",[["a","mutbuf"],["packed","u64"],["first","u64"],["cut","u64"],["nbits","u64"],["len","usize"]],({v,op,cn,branch})=>{
+   const mask=cn("mask","u64",4294967295),sh=cn("sh","u64",32),s=op("s","u64","bit.and",[v.packed,mask]),d=op("d","u64","int.shr.checked",[v.packed,sh]),f=op("first","u64","bit.and",[v.first,mask]),cut=op("cut","u64","bit.and",[v.cut,mask]),n=op("n","u64","bit.and",[v.nbits,mask]),len=op("len","u64","int.cast",[v.len],{mode:"wrap"}),cap=cn("cap","u64",32768),ok=op("ok","bool","compare.le",[n,cap]);
+   branch(ok,"source_offset",[v.a,s,d,f,cut,n,len],"invalid",[]);
+ });
+ const A=[["a","mutbuf"],["s","u64"],["d","u64"],["first","u64"],["cut","u64"],["nbits","u64"],["len","u64"]];
+ block("source_offset",A,({v,op,branch})=>{const ok=op("ok","bool","compare.le",[v.s,v.len]);branch(ok,"destination_offset",val(v,A),"invalid",[]);});
+ block("destination_offset",A,({v,op,branch})=>{const ok=op("ok","bool","compare.le",[v.d,v.len]);branch(ok,"layout",val(v,A),"invalid",[]);});
+ const G=C.concat([["need","u64"],["source_left","u64"],["dest_left","u64"]]);
+ block("layout",A,({v,op,cn,branch})=>{
+   const mask=cn("mask","u64",width-1),log=cn("log","u64",LOG),wb=cn("wb","u64",W),round=op("round","u64","int.add.wrap",[v.nbits,mask]),words=op("words","u64","int.shr.checked",[round,log]),n=op("n","u64","int.mul.wrap",[words,wb]),fw=op("fw","u64","int.shr.checked",[v.first,log]),fb=op("fb","u64","int.mul.wrap",[fw,wb]),rem=op("rem","u64","bit.and",[v.first,mask]),need=op("need","u64","int.add.wrap",[fb,wb]),final=op("final","u64","int.add.wrap",[v.d,fb]),sl=op("sl","u64","int.sub.wrap",[v.len,v.s]),dl=op("dl","u64","int.sub.wrap",[v.len,v.d]),ok=op("ok","bool","compare.ge",[sl,n]);
+   branch(ok,"destination_prefix",[v.a,v.s,v.d,v.cut,n,final,rem,need,sl,dl],"invalid",[]);
+ });
+ block("destination_prefix",G,({v,op,branch})=>{const ok=op("ok","bool","compare.ge",[v.dest_left,v.n]);branch(ok,"final_extent",val(v,G),"invalid",[]);});
+ block("final_extent",G,({v,op,branch})=>{const ok=op("ok","bool","compare.ge",[v.dest_left,v.need]);branch(ok,"keep_test",val(v,G),"invalid",[]);});
+ block("keep_test",G,({v,op,cn,branch})=>{const z=cn("zero","u64",0),empty=op("empty","bool","compare.eq",[v.rem,z]);branch(empty,"copy_gate",[...val(v,C),z],"keep_extent",val(v,G));});
+ block("keep_extent",G,({v,op,branch})=>{const ok=op("ok","bool","compare.ge",[v.source_left,v.need]);branch(ok,"keep_setup",val(v,C),"invalid",[]);});
+ const KR=C.concat([["at","usize"],["end","usize"],["acc","u64"],["shift","u64"]]);
+ block("keep_setup",C,({v,op,cn,jump})=>{
+   const wb=cn("wb","u64",W),fb=op("fb","u64","int.sub.wrap",[v.final,v.d]),address=op("address","u64","int.add.wrap",[v.s,fb]),at=op("at","usize","int.cast",[address],{mode:"wrap"}),end64=op("end64","u64","int.add.wrap",[address,wb]),end=op("end","usize","int.cast",[end64],{mode:"wrap"}),z=cn("zero","u64",0);jump("keep_read",[...val(v,C),at,end,z,z]);
+ });
+ block("keep_read",KR,({v,op,cn,branch})=>{
+   const byte=op("byte","u8","buffer.load",[v.a,v.at]),wide=op("wide","u64","int.cast",[byte],{mode:"wrap"}),shifted=op("shifted","u64","int.shl.checked",[wide,v.shift]),acc=op("acc","u64","bit.or",[v.acc,shifted]),one=cn("one","usize",1),eight=cn("eight","u64",8),next=op("next","usize","int.add.wrap",[v.at,one]),sh=op("shift","u64","int.add.wrap",[v.shift,eight]),more=op("more","bool","compare.lt",[next,v.end]);
+   branch(more,"keep_read",[...val(v,C),next,v.end,acc,sh],"keep_mask",[...val(v,C),acc]);
+ });
+ block("keep_mask",C.concat([["acc","u64"]]),({v,op,cn,jump})=>{const one=cn("one","u64",1),power=op("power","u64","int.shl.checked",[one,v.rem]),mask=op("mask","u64","int.sub.wrap",[power,one]),keep=op("keep","u64","bit.and",[v.acc,mask]);jump("copy_gate",[...val(v,C),keep]);});
+ block("copy_gate",K,({v,op,cn,branch})=>{const z=cn("zero","u64",0),empty=op("empty","bool","compare.eq",[v.n,z]);const final=op("final","usize","int.cast",[v.final],{mode:"wrap"});branch(empty,"final_setup",[v.a,final,v.rem,v.keep],"copy_arithmetic",val(v,K));});
+ const D=[["a","mutbuf"],["s","usize"],["d","usize"],["bulk","usize"],["tail","usize"],["end","usize"],["final","usize"],["rem","u64"],["keep","u64"],["cut","u64"]];
+ block("copy_arithmetic",K,({v,op,cn,jump})=>{
+   const magic=cn("magic","u64",2863311531),prod=op("prod","u64","int.mul.wrap",[v.n,magic]),sh=cn("sh","u64",33),groups=op("groups","u64","int.shr.checked",[prod,sh]),three=cn("three","u64",3),bulk=op("bulk","u64","int.mul.wrap",[groups,three]),tail=op("tail","u64","int.sub.wrap",[v.n,bulk]),s=op("s","usize","int.cast",[v.s],{mode:"wrap"}),d=op("d","usize","int.cast",[v.d],{mode:"wrap"}),bi=op("bulk_i","usize","int.cast",[bulk],{mode:"wrap"}),ti=op("tail_i","usize","int.cast",[tail],{mode:"wrap"}),end64=op("end64","u64","int.add.wrap",[v.d,v.n]),end=op("end","usize","int.cast",[end64],{mode:"wrap"}),final=op("final","usize","int.cast",[v.final],{mode:"wrap"});
+   jump("copy_direction",[v.a,s,d,bi,ti,end,final,v.rem,v.keep,v.cut]);
+ });
+ block("copy_direction",D,({v,op,branch})=>{const fw=op("forward","bool","compare.le",[v.d,v.s]);branch(fw,"forward_setup",val(v,D),"backward_setup",val(v,D));});
+ block("forward_setup",D,({v,op,cn,jump})=>{const stop=op("stop","usize","int.add.wrap",[v.s,v.bulk]),one=cn("one","usize",1);jump("copy_forward",[v.a,v.s,v.d,stop,v.tail,v.end,v.final,v.rem,v.keep,v.cut,one]);});
+ block("backward_setup",D,({v,op,cn,jump})=>{
+   const n=op("n","usize","int.sub.wrap",[v.end,v.d]),se=op("se","usize","int.add.wrap",[v.s,n]),one=cn("one","usize",1),sc=op("sc","usize","int.sub.wrap",[se,one]),dc=op("dc","usize","int.sub.wrap",[v.end,one]),stop=op("stop","usize","int.sub.wrap",[sc,v.bulk]);
+   jump("copy_backward",[v.a,sc,dc,stop,v.tail,v.end,v.final,v.rem,v.keep,v.cut,one]);
+ });
+ for(const dir of ["forward","backward"]) {
+  const arithmetic=dir==="forward"?"int.add.wrap":"int.sub.wrap";
+  block("copy_"+dir,CP,({v,op,branch,store})=>{
+   let sc=v.sc,dc=v.dc;
+   for(let j=0;j<3;j++){const byte=op("byte"+j,"u8","buffer.load",[v.a,sc]);store(dc,byte);sc=op("src"+j,"usize",arithmetic,[sc,v.one]);dc=op("dst"+j,"usize",arithmetic,[dc,v.one]);}
+   const more=op("more","bool","compare.ne",[sc,v.stop]);
+   branch(more,"copy_"+dir,[v.a,sc,dc,v.stop,v.tail,v.end,v.final,v.rem,v.keep,v.cut,v.one],dir+"_tail_check",[v.a,sc,dc,v.tail,v.end,v.final,v.rem,v.keep,v.cut,v.one]);
+  });
+  block(dir+"_tail_check",CT,({v,op,cn,branch})=>{const z=cn("zero","usize",0),done=op("done","bool","compare.eq",[v.tail,z]);branch(done,"shift_gate",[v.a,v.final,v.end,v.rem,v.keep,v.cut],dir+"_tail",val(v,CT));});
+  block(dir+"_tail",CT,({v,op,cn,branch,store})=>{
+   const byte=op("byte","u8","buffer.load",[v.a,v.sc]);store(v.dc,byte);const sc=op("sc","usize",arithmetic,[v.sc,v.one]),dc=op("dc","usize",arithmetic,[v.dc,v.one]),tail=op("tail","usize","int.sub.wrap",[v.tail,v.one]),z=cn("zero","usize",0),more=op("more","bool","compare.ne",[tail,z]);
+   branch(more,dir+"_tail",[v.a,sc,dc,tail,v.end,v.final,v.rem,v.keep,v.cut,v.one],"shift_gate",[v.a,v.final,v.end,v.rem,v.keep,v.cut]);
+  });
+ }
+ block("shift_gate",SG,({v,op,branch})=>{const active=op("active","bool","compare.lt",[v.final,v.end]);branch(active,"shift_cut_check",val(v,SG),"final_setup",[v.a,v.final,v.rem,v.keep]);});
+ block("shift_cut_check",SG,({v,op,cn,branch})=>{const z=cn("zero","u64",0),none=op("none","bool","compare.eq",[v.cut,z]);branch(none,"final_setup",[v.a,v.final,v.rem,v.keep],"shift_setup",val(v,SG));});
+ block("shift_setup",SG,({v,op,cn,branch})=>{
+   const n=op("n","usize","int.sub.wrap",[v.end,v.final]),wide=op("wide","u64","int.cast",[n],{mode:"wrap"}),three=cn("three","u64",3),bits=op("bits","u64","int.shl.checked",[wide,three]),zero=op("zero","bool","compare.ge",[v.cut,bits]);
+   branch(zero,"zero_setup",[v.a,v.final,v.end,v.rem,v.keep],"right_setup",val(v,SG));
+ });
+ block("zero_setup",SG.filter(([n])=>n!=="cut"),({v,cn,jump})=>{const z=cn("zero","u8",0),one=cn("one","usize",1);jump("zero_loop",[v.a,v.final,v.end,v.final,v.rem,v.keep,z,one]);});
+ block("zero_loop",Z,({v,op,store,branch})=>{store(v.at,v.zero);const next=op("next","usize","int.add.wrap",[v.at,v.one]),more=op("more","bool","compare.lt",[next,v.end]);branch(more,"zero_loop",[v.a,next,v.end,v.final,v.rem,v.keep,v.zero,v.one],"final_setup",[v.a,v.final,v.rem,v.keep]);});
+ block("right_setup",SG,({v,op,cn,branch})=>{
+   const three=cn("three","u64",3),seven=cn("seven","u64",7),eight=cn("eight","u64",8),off=op("off","u64","int.shr.checked",[v.cut,three]),rem=op("rem","u64","bit.and",[v.cut,seven]),back=op("back","u64","int.sub.wrap",[eight,rem]),oi=op("off_i","usize","int.cast",[off],{mode:"wrap"}),at=op("at","usize","int.add.wrap",[v.final,oi]),byte=op("byte","u8","buffer.load",[v.a,at]),prev=op("prev","u64","int.cast",[byte],{mode:"wrap"}),one=cn("one","usize",1),next=op("next","usize","int.add.wrap",[at,one]),more=op("more","bool","compare.lt",[next,v.end]);
+   branch(more,"right_loop",[v.a,next,v.final,v.end,v.rem,v.keep,v.final,rem,back,prev,one],"right_last",[v.a,v.final,v.end,v.rem,v.keep,v.final,rem,prev,one]);
+ });
+ block("right_loop",RC,({v,op,store,branch})=>{
+   const byte=op("byte","u8","buffer.load",[v.a,v.src]),wide=op("wide","u64","int.cast",[byte],{mode:"wrap"}),lo=op("lo","u64","int.shr.checked",[v.prev,v.shift]),hi=op("hi","u64","int.shl.checked",[wide,v.back]),both=op("both","u64","bit.or",[lo,hi]),out=op("out","u8","int.cast",[both],{mode:"wrap"});store(v.dst,out);
+   const sn=op("sn","usize","int.add.wrap",[v.src,v.one]),dn=op("dn","usize","int.add.wrap",[v.dst,v.one]),more=op("more","bool","compare.lt",[sn,v.end]);branch(more,"right_loop",[v.a,sn,dn,v.end,v.firstrem,v.keep,v.final,v.shift,v.back,wide,v.one],"right_last",[v.a,dn,v.end,v.firstrem,v.keep,v.final,v.shift,wide,v.one]);
+ });
+ block("right_last",RL,({v,op,cn,store,branch})=>{
+   const lo=op("lo","u64","int.shr.checked",[v.prev,v.shift]),out=op("out","u8","int.cast",[lo],{mode:"wrap"});store(v.dst,out);
+   const next=op("next","usize","int.add.wrap",[v.dst,v.one]),more=op("more","bool","compare.lt",[next,v.end]),zero=cn("zero","u8",0);
+   branch(more,"zero_loop",[v.a,next,v.end,v.final,v.firstrem,v.keep,zero,v.one],"final_setup",[v.a,v.final,v.firstrem,v.keep]);
+ });
+ const FR=[["a","mutbuf"],["at","usize"],["end","usize"],["acc","u64"],["shift","u64"],["final","usize"],["rem","u64"],["keep","u64"]];
+ block("final_setup",FIN,({v,op,cn,jump})=>{const wb=cn("wb","usize",W),end=op("end","usize","int.add.wrap",[v.final,wb]),z=cn("zero","u64",0);jump("final_read",[v.a,v.final,end,z,z,v.final,v.rem,v.keep]);});
+ block("final_read",FR,({v,op,cn,branch})=>{
+   const byte=op("byte","u8","buffer.load",[v.a,v.at]),wide=op("wide","u64","int.cast",[byte],{mode:"wrap"}),sh=op("sh","u64","int.shl.checked",[wide,v.shift]),acc=op("acc","u64","bit.or",[v.acc,sh]),one=cn("one","usize",1),eight=cn("eight","u64",8),next=op("next","usize","int.add.wrap",[v.at,one]),shift=op("shift","u64","int.add.wrap",[v.shift,eight]),more=op("more","bool","compare.lt",[next,v.end]);
+   branch(more,"final_read",[v.a,next,v.end,acc,shift,v.final,v.rem,v.keep],"final_mask",[v.a,v.final,v.end,acc,v.rem,v.keep]);
+ });
+ block("final_mask",[["a","mutbuf"],["final","usize"],["end","usize"],["acc","u64"],["rem","u64"],["keep","u64"]],({v,op,cn,konst,jump})=>{
+   const all=konst("all","u64",MASK),mask=op("mask","u64","int.shl.checked",[all,v.rem]),high=op("high","u64","bit.and",[v.acc,mask]),value=op("value","u64","bit.or",[high,v.keep]),one=cn("one","usize",1),eight=cn("eight","u64",8);jump("final_write",[v.a,v.final,v.end,value,one,eight]);
+ });
+ block("final_write",[["a","mutbuf"],["at","usize"],["end","usize"],["word","u64"],["one","usize"],["eight","u64"]],({v,op,store,branch})=>{
+   const byte=op("byte","u8","int.cast",[v.word],{mode:"wrap"});store(v.at,byte);
+   const word=op("word","u64","int.shr.checked",[v.word,v.eight]),next=op("next","usize","int.add.wrap",[v.at,v.one]),more=op("more","bool","compare.lt",[next,v.end]);
+   branch(more,"final_write",[v.a,next,v.end,word,v.one,v.eight],"success",[]);
+ });
+ block("success",[],({cn,ret})=>ret(cn("return","u64",0)));
+ block("invalid",[],({konst,ret})=>ret(konst("return","u64","18446744073709551594")));
+ const exportName="native_linux_bitmap_cut"+width+"_v1";
+ const params=B[0].parameters.map(([n,t])=>n+":"+t).join(",");
+ return {source:"fn "+exportName+"("+params+") -> (u64) effects(read,write,trap) entry(start)\n"+E.join("\n")+"\nend\n",blocks:B,export:exportName};
+}

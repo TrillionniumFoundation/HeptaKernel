@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 203: bitmap_cut source qualification
+
+The HIA `bitmap_cut` implementation passes its original 20 source-control tests for 32-bit and 64-bit numeric word profiles. One captured mutable arena represents exact, partial and disjoint overlap; the implementation preserves Linux's keep-before-memmove order, padded-tail shift and final first-word merge.
+
+The qualified input set contains 47 files and 1,679,423 bytes, adding 46 paths while retaining the existing compiler lock. The two HIA exports contain 74 blocks and 456 instructions. Actual execution records 6,418 calls and 6,412 returns; two checked-shift controls and four instruction-fuel controls account for the six nonreturns. The longest ordinary path uses 64,503 instructions and 5,509 blocks within the original 65,536/8,192 budgets.
+
+Root review verifies 514 functional checks, 51 process checks and 35 complete original file records. Six raw streams totaling 40,010,747 bytes have original metadata pairs retained; complete body archival remains pending. The initial read-response gap from a tool runtime replacement and subsequent fresh captures are explicit. Ordinary native qualification is the next gate.
+
+Evidence: [root result](validation/native-linux-bitmap-cut-v1-20261223/source-r1/root-result.json), [complete row map](validation/native-linux-bitmap-cut-v1-20261223/source-r1/root-row-map.json), and [component contract](docs/native-linux-bitmap-cut-v1.md).
+
 ## Checkpoint 202: predicates R2 ordinary native qualification
 
 The HIA bitmap predicates now pass the ordinary native BUILD, HOST and SAVED stages after their recorded R2 source qualifications. Twelve exports cover empty, full, equal, intersects, subset and weight for 32-bit and 64-bit bitmap words on the x86-64 host. HOST completed 90,528 calls over 11,316 cases at offsets 0–7; SAVED checked all 90,528 recorded calls with no additional subject execution.

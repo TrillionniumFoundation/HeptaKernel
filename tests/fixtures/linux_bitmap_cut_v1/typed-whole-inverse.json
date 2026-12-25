@@ -1,0 +1,75 @@
+{
+  "schema": "heptakernel.complete-positioned-text-inverse.v1",
+  "state": "UNEXECUTED",
+  "parent_identity": {
+    "bytes": 18211,
+    "sha256": "d08f024dd4c63c724ed25b0cccd8110b052456d9e063c1272c0beaa2079bd872",
+    "git_blob": "8a41eb6719921261daa3bd8aaf44a027bc8e29df",
+    "mode": 420
+  },
+  "candidate_identity": {
+    "bytes": 18447,
+    "sha256": "9b0111805dc4e3f06f8e9454c19dc2c1792218082182fb08675256bbefc831ad",
+    "git_blob": "998cacf64d6a908de2e87c04b81bcb6ddb0801c5",
+    "mode": 420
+  },
+  "parent_fixture": "tests/fixtures/linux_bitmap_cut_v1/parent-range-typed.py.txt",
+  "candidate_path": "tests/linux_bitmap_cut_v1_text.py",
+  "edits": [
+    {
+      "label": "component module scope",
+      "position": 23,
+      "old": "\"\"\"Typed interpreter of bounded bitmap range HIA; no native code or oracle.\"\"\"",
+      "new": "\"\"\"Typed interpreter of bounded bitmap-cut HIA; no native code or oracle.\"\"\""
+    },
+    {
+      "label": "two public cut exports",
+      "position": 144,
+      "old": "EXPORTS = (\"native_linux_bitmap_set32_v1\",\"native_linux_bitmap_clear32_v1\",\"native_linux_bitmap_set64_v1\",\"native_linux_bitmap_clear64_v1\",)",
+      "new": "EXPORTS = (\"native_linux_bitmap_cut32_v1\", \"native_linux_bitmap_cut64_v1\")"
+    },
+    {
+      "label": "single arena and four words",
+      "position": 312,
+      "old": "SIGNATURES = {name: ((\"mutbuf\", \"u64\", \"u64\"), (\"read\", \"write\", \"trap\"))",
+      "new": "SIGNATURES = {name: ((\"mutbuf\", \"u64\", \"u64\", \"u64\", \"u64\"), (\"read\", \"write\", \"trap\"))"
+    },
+    {
+      "label": "explicit component block cap",
+      "position": 3799,
+      "old": "require(1 <= len(blocks) <= 32 and \"start\" in blocks, \"bounded blocks\")",
+      "new": "require(1 <= len(blocks) <= 40 and \"start\" in blocks, \"bounded bitmap-cut blocks\")"
+    },
+    {
+      "label": "qualified compiler dual block parameter cap",
+      "position": 4113,
+      "old": "        for block in blocks.values():\n            scope = dict(block[\"parameters\"])",
+      "new": "        for block in blocks.values():\n            require(len(block[\"parameters\"]) <= 16 and\n                    sum(2 if typ in (\"readbuf\", \"mutbuf\") else 1\n                        for _, typ in block[\"parameters\"]) <= 16,\n                    \"qualified compiler typed and physical block parameter caps\")\n            scope = dict(block[\"parameters\"])"
+    },
+    {
+      "label": "exact no-call graph count",
+      "position": 11182,
+      "old": "require(calls == {name: set() for name in EXPORTS}, \"exact four-function call-free graph\")",
+      "new": "require(calls == {name: set() for name in EXPORTS}, \"exact two-function call-free graph\")"
+    },
+    {
+      "label": "resident arena call arity",
+      "position": 12442,
+      "old": "    require(len(supplied_args) == 3 and type(supplied_args[0]) is memoryview,\n            \"one mutable bitmap view and two raw scalar words\")",
+      "new": "    require(len(supplied_args) == 5 and type(supplied_args[0]) is memoryview,\n            \"one mutable arena, packed offsets and three raw scalar words\")"
+    }
+  ],
+  "forward_whole_equal": true,
+  "reverse_whole_equal": true,
+  "unchanged_limits": {
+    "instruction_fuel": 65536,
+    "block_fuel": 8192,
+    "public_flattened_words": 6
+  },
+  "changed_component_block_count_limit": {
+    "parent": 32,
+    "candidate": 40,
+    "actual_per_function": 37
+  },
+  "checks_scope": "Pure text forward/reverse and signature review; no Python parser, HIA VM, compiler or subject execution."
+}
