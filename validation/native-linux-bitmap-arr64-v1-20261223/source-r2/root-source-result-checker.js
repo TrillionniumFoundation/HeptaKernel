@@ -1,0 +1,18 @@
+function verifyBitmapArraySourceResult(I,o,s,texts,sel,expectedInputs){
+const inputs=JSON.parse(texts.inputs),checks=[];function ck(check,v){checks.push({check,pass:!!v});if(!v)throw Error(check);}const same=(a,b)=>I.canonical(a)===I.canonical(b);
+ck("actual outer and inner PASS20 zero failure/error",o.status==="PASS"&&s.status==="PASS"&&o.tests===20&&s.tests_run===20&&o.errors===0&&o.failures===0&&s.errors===0&&s.failures===0&&o.fatal===null&&o.suite_returncode===0);
+ck("no forbidden observed attempts",Array.isArray(o.forbidden_attempts)&&o.forbidden_attempts.length===0);ck("actual exact five modules and all frozen inputs",o.loaded_project_module_count===5&&o.source_input_count===sel.files.length);
+ck("inner source snapshot is exact unique path rows",Array.isArray(s.source_inputs_after)&&s.source_inputs_after.length===sel.files.length&&new Set(s.source_inputs_after.map(x=>x.path)).size===sel.files.length);
+const innerAfter=Object.fromEntries(s.source_inputs_after.map(({path,...identity})=>[path,identity]));
+ck("all original source bytes and modes unchanged",o.source_bytes_modes_unchanged&&s.source_inputs_unchanged&&same(o.source_inputs_before,o.source_inputs_after)&&same(o.source_inputs_after,inputs.files)&&same(s.source_inputs_before,s.source_inputs_after)&&same(innerAfter,inputs.files));
+ck("original source manifest exact PREP/frozen",texts.inputs===expectedInputs);
+for(const r of sel.files)ck("qualified source "+r.path,["bytes","sha256","git_blob","mode"].every(k=>inputs.files[r.path][k]===r[k]));
+ck("all twenty original named tests observed",same(o.observed_original_methods,sel.test_methods));const logs=texts.inner_stderr.split("\n").filter(x=>/^test_/.test(x));ck("all twenty original test logs OK",logs.length===20&&logs.every((line,i)=>line.startsWith(sel.test_methods[i]+" ")&&line.endsWith(" ... ok"))&&/\nRan 20 tests in [0-9.]+s\n\nOK\n$/.test(texts.inner_stderr));
+ck("exact expected row census",same(o.actual_observation_counts,sel.planned_observation_counts));ck("all original VM counter values agree",same(o.vm_counters,s.counts));ck("exact calls/returns/parses/internal planned census",Object.entries(sel.planned_counter_subset).every(([k,v])=>o.vm_counters[k]===v));ck("twelve controlled nonreturns remain counted",o.vm_counters.calls-o.vm_counters.returns===12&&o.vm_calls_minus_returns===12&&Object.values(o.controlled_nonreturn_entries).flat().length===12);
+for(const kind of ["instruction-fuel","block-fuel","checked-shift"])ck("four actual controlled "+kind,o.actual_refusal_counts[kind]===4&&same(o.controlled_nonreturn_entries[kind],sel.export_order));
+ck("original domain and VM budgets unchanged",s.max_bits===32768&&s.max_captured_bytes===4096&&s.instruction_fuel===65536&&s.block_fuel===8192);
+ck("machine and guest counters remain zero",["compiler_invocations","decoder_invocations","gate_calls","guest_executions","native_calls","native_loads"].every(k=>s[k]===0)&&["compiler","decoder","gate","guest","subject_calls","subject_loads"].every(k=>o.execution[k]===0));
+const mapping={CORPUS_OBSERVATIONS:"corpus",GOLDEN_OBSERVATIONS:"goldens",MUTANT_OBSERVATIONS:"mutants",PARSER_OBSERVATIONS:"parser-refusals",PROPERTY_OBSERVATIONS:"properties",REFUSAL_OBSERVATIONS:"python-observer-pin-refusals"},streams=[];
+for(const[k,name]of Object.entries(mapping)){const x=o.raw_observations[k],y=s.observation_streams[name];ck("original complete stream identity agreement "+name,["bytes","sha256","git_blob","path","rows"].every(f=>x[f]===y[f])&&x.mode===384&&x.rows===o.actual_observation_counts[name]);streams.push({name,rows:x.rows,bytes:x.bytes,sha256:x.sha256,computed_git_blob:x.git_blob,physical_mode:x.mode,full_root_raw_body_archive:"PENDING_NO_BODY_READ"});}
+return{checks,streams};
+}

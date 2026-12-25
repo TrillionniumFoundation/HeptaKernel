@@ -1,0 +1,218 @@
+{
+  "admission_order": [
+    "Validate resident byte views and exact u64 carrier; source/output roots are separate.",
+    "Require destination length <=4096, then captured source length <=4096.",
+    "Normalize low32 nbits; zero succeeds without data access.",
+    "Require nonzero nbits<=32768 before subtracting one or rounding.",
+    "Require the complete direction-specific destination extent, then complete source extent.",
+    "Preserve the logical bits and zero all destination padding through its complete word boundary; keep all suffix and guard bytes unchanged."
+  ],
+  "default_runtime_integrated": false,
+  "exact_cost": {
+    "D": "complete destination byte extent",
+    "V": "ceil(nbits/8) for admitted nonzero count",
+    "empty": "15 instructions; 4 blocks; zero memory events",
+    "max_blocks": 4104,
+    "max_instructions32": 20531,
+    "max_instructions64": 20536,
+    "refusal_instructions": {
+      "count_bound": 18,
+      "destination_cap": 6,
+      "short_destination32": 29,
+      "short_destination64": 34,
+      "short_source32": 33,
+      "short_source64": 38,
+      "source_cap": 10
+    },
+    "word32": "51+V+4*D instructions; D+8 blocks; V loads, D stores",
+    "word64": "56+V+4*D instructions; D+8 blocks; V loads, D stores"
+  },
+  "expected_metadata_bytes": 1312,
+  "export_count": 4,
+  "exports": [
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "input_extent": "ceil(nbits/32)*4",
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_from_arr32_32_v1",
+      "normalization": "raw_nbits modulo 2^32",
+      "operation": "from_arr32",
+      "output_argument_index": 1,
+      "output_extent": "ceil(nbits/W)*(W/8)",
+      "parameter_codes": [
+        6,
+        7,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "input_extent": "ceil(nbits/W)*(W/8)",
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_to_arr32_32_v1",
+      "normalization": "raw_nbits modulo 2^32",
+      "operation": "to_arr32",
+      "output_argument_index": 1,
+      "output_extent": "ceil(nbits/32)*4",
+      "parameter_codes": [
+        6,
+        7,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 32
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "input_extent": "ceil(nbits/32)*4",
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_from_arr32_64_v1",
+      "normalization": "raw_nbits modulo 2^32",
+      "operation": "from_arr32",
+      "output_argument_index": 1,
+      "output_extent": "ceil(nbits/W)*(W/8)",
+      "parameter_codes": [
+        6,
+        7,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    },
+    {
+      "effect_mask": 14,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "input_extent": "ceil(nbits/W)*(W/8)",
+      "metadata_contract": 1,
+      "name": "native_linux_bitmap_to_arr32_64_v1",
+      "normalization": "raw_nbits modulo 2^32",
+      "operation": "to_arr32",
+      "output_argument_index": 1,
+      "output_extent": "ceil(nbits/32)*4",
+      "parameter_codes": [
+        6,
+        7,
+        1
+      ],
+      "parameters": [
+        "captured:readbuf",
+        "destination:mutbuf",
+        "raw_nbits:u64"
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "scalar_register_words": 5,
+      "unsigned_int_bits": 32,
+      "unsigned_long_bits": 64
+    }
+  ],
+  "failure_preserves_entire_output_root": true,
+  "full_linux_acceptance": "HOLD",
+  "import_count": 0,
+  "imports": [],
+  "input_domain": "Each source/output view <=4096 bytes, nonzero logical nbits<=32768; normalized zero permits empty views. Stable disjoint roots and explicit little-endian numeric serialization.",
+  "linux_reference": {
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-arr32-v1-linux-source-lock.json"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-arr32-v1-linux-source-lock.json",
+  "metadata_contract": 1,
+  "output": {
+    "dynamic_bytes": true,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "logical_tail": "All bits >=low32(nbits) within the destination word extent are zero on successful nonempty conversion.",
+    "output_argument_index": 1,
+    "outside_extent": "All bytes after the complete destination extent and both guards remain unchanged.",
+    "success_status": 0
+  },
+  "preconditions": [
+    "Output is an exclusive synchronous mutable borrow.",
+    "Source/output roots are disjoint; overlap semantics are not modeled.",
+    "No concurrent mutation, device memory, faulting pointers, kernel state, allocation or synchronization."
+  ],
+  "profile": "hepta.hia.program.disjoint.v1",
+  "qualification": {
+    "new_guest_boots": 0,
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "stage": "unexecuted_source_candidate"
+  },
+  "schema": "heptakernel.native-linux-bitmap-arr32-v1-abi.v1",
+  "source": "src/linux_bitmap_arr32_v1.hepta",
+  "source_counts": {
+    "blocks": 48,
+    "functions": 4,
+    "instructions": 278
+  },
+  "source_identity": {
+    "bytes": 19074,
+    "git_blob": "bed52b1611b08c985900c6ff634682eea5b43703",
+    "sha256": "308473021259b2ba8dc93bebb68417765c208d0a5a6ad983d51a1789059db9bf"
+  },
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "block_fuel": 8192,
+    "blocks_per_function": 32,
+    "instruction_fuel": 65536,
+    "instructions_per_block": 16,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024
+  },
+  "support_notes": [
+    "Linux functions are void; 0 and encoded EINVAL are explicit wrapper status values.",
+    "32/64 select numeric unsigned-long widths, not an executed 32-bit native ABI.",
+    "The common logical tail-clear result does not erase distinct input/output extents or original conditional implementations.",
+    "No compiler/profile/shared runner changes, bitmap allocation, cpumask integration or full-subsystem completion."
+  ]
+}

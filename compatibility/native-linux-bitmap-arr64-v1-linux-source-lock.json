@@ -1,0 +1,545 @@
+{
+  "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "definitions": [
+    {
+      "bytes": 1462,
+      "first_line": 848,
+      "git_blob": "2273653c4ea1dd6ea8c288fa1ddde8f7b718f55b",
+      "mode": 420,
+      "sha256": "cdfd277f00af7181edbb49156d985ae97207e5d23d45b9f98272e4d3387b8719",
+      "text": "#if BITS_PER_LONG == 32\n/**\n * bitmap_from_arr64 - copy the contents of u64 array of bits to bitmap\n *\t@bitmap: array of unsigned longs, the destination bitmap\n *\t@buf: array of u64 (in host byte order), the source bitmap\n *\t@nbits: number of bits in @bitmap\n */\nvoid bitmap_from_arr64(unsigned long *bitmap, const u64 *buf, unsigned int nbits)\n{\n\tint n;\n\n\tfor (n = nbits; n > 0; n -= 64) {\n\t\tu64 val = *buf++;\n\n\t\t*bitmap++ = val;\n\t\tif (n > 32)\n\t\t\t*bitmap++ = val >> 32;\n\t}\n\n\t/*\n\t * Clear tail bits in the last word beyond nbits.\n\t *\n\t * Negative index is OK because here we point to the word next\n\t * to the last word of the bitmap, except for nbits == 0, which\n\t * is tested implicitly.\n\t */\n\tif (nbits % BITS_PER_LONG)\n\t\tbitmap[-1] &= BITMAP_LAST_WORD_MASK(nbits);\n}\nEXPORT_SYMBOL(bitmap_from_arr64);\n\n/**\n * bitmap_to_arr64 - copy the contents of bitmap to a u64 array of bits\n *\t@buf: array of u64 (in host byte order), the dest bitmap\n *\t@bitmap: array of unsigned longs, the source bitmap\n *\t@nbits: number of bits in @bitmap\n */\nvoid bitmap_to_arr64(u64 *buf, const unsigned long *bitmap, unsigned int nbits)\n{\n\tconst unsigned long *end = bitmap + BITS_TO_LONGS(nbits);\n\n\twhile (bitmap < end) {\n\t\t*buf = *bitmap++;\n\t\tif (bitmap < end)\n\t\t\t*buf |= (u64)(*bitmap++) << 32;\n\t\tbuf++;\n\t}\n\n\t/* Clear tail bits in the last element of array beyond nbits. */\n\tif (nbits % 64)\n\t\tbuf[-1] &= GENMASK_ULL((nbits - 1) % 64, 0);\n}\nEXPORT_SYMBOL(bitmap_to_arr64);\n#endif\n",
+      "upstream_path": "lib/bitmap.c"
+    },
+    {
+      "bytes": 507,
+      "first_line": 855,
+      "git_blob": "5fcde3c36fa6e0385ad4c5e28fa45a7afbb7726f",
+      "mode": 420,
+      "sha256": "bcc9edaa832a93d2994bec2aaf1513e46579db9ce6cf0c9a34474a4ecbdc534c",
+      "text": "void bitmap_from_arr64(unsigned long *bitmap, const u64 *buf, unsigned int nbits)\n{\n\tint n;\n\n\tfor (n = nbits; n > 0; n -= 64) {\n\t\tu64 val = *buf++;\n\n\t\t*bitmap++ = val;\n\t\tif (n > 32)\n\t\t\t*bitmap++ = val >> 32;\n\t}\n\n\t/*\n\t * Clear tail bits in the last word beyond nbits.\n\t *\n\t * Negative index is OK because here we point to the word next\n\t * to the last word of the bitmap, except for nbits == 0, which\n\t * is tested implicitly.\n\t */\n\tif (nbits % BITS_PER_LONG)\n\t\tbitmap[-1] &= BITMAP_LAST_WORD_MASK(nbits);\n}\n",
+      "upstream_path": "lib/bitmap.c"
+    },
+    {
+      "bytes": 386,
+      "first_line": 885,
+      "git_blob": "23af60005f91a55b782ae6ace8f8744fda64b77f",
+      "mode": 420,
+      "sha256": "011d6b887b6cf5b05b1c6d323522bb6d66da7bcd719d2c29a69243bd3287253a",
+      "text": "void bitmap_to_arr64(u64 *buf, const unsigned long *bitmap, unsigned int nbits)\n{\n\tconst unsigned long *end = bitmap + BITS_TO_LONGS(nbits);\n\n\twhile (bitmap < end) {\n\t\t*buf = *bitmap++;\n\t\tif (bitmap < end)\n\t\t\t*buf |= (u64)(*bitmap++) << 32;\n\t\tbuf++;\n\t}\n\n\t/* Clear tail bits in the last element of array beyond nbits. */\n\tif (nbits % 64)\n\t\tbuf[-1] &= GENMASK_ULL((nbits - 1) % 64, 0);\n}\n",
+      "upstream_path": "lib/bitmap.c"
+    },
+    {
+      "bytes": 634,
+      "first_line": 317,
+      "git_blob": "927655950e258698d5813ff78c216db6b49793c0",
+      "mode": 420,
+      "sha256": "ed474968823806d470b3b6fbe9c81b4e24216370fd58587593962e8f499b938c",
+      "text": "/*\n * On 64-bit systems bitmaps are represented as u64 arrays internally. So,\n * the conversion is not needed when copying data from/to arrays of u64.\n */\n#if BITS_PER_LONG == 32\nvoid bitmap_from_arr64(unsigned long *bitmap, const u64 *buf, unsigned int nbits);\nvoid bitmap_to_arr64(u64 *buf, const unsigned long *bitmap, unsigned int nbits);\n#else\n#define bitmap_from_arr64(bitmap, buf, nbits)\t\t\t\\\n\tbitmap_copy_clear_tail((unsigned long *)(bitmap), (const unsigned long *)(buf), (nbits))\n#define bitmap_to_arr64(buf, bitmap, nbits)\t\t\t\\\n\tbitmap_copy_clear_tail((unsigned long *)(buf), (const unsigned long *)(bitmap), (nbits))\n#endif\n",
+      "upstream_path": "include/linux/bitmap.h"
+    },
+    {
+      "bytes": 242,
+      "first_line": 275,
+      "git_blob": "1f77d4b050352c9e28d088e01560466be3875c5c",
+      "mode": 420,
+      "sha256": "91c5c7f5b0c3420abe53b12a042ba1048fe105d91cbca899ed86c93e74d17b28",
+      "text": "static __always_inline\nvoid bitmap_copy_clear_tail(unsigned long *dst, const unsigned long *src, unsigned int nbits)\n{\n\tbitmap_copy(dst, src, nbits);\n\tif (nbits % BITS_PER_LONG)\n\t\tdst[nbits / BITS_PER_LONG] &= BITMAP_LAST_WORD_MASK(nbits);\n}\n",
+      "upstream_path": "include/linux/bitmap.h"
+    },
+    {
+      "bytes": 228,
+      "first_line": 261,
+      "git_blob": "149efa2958525cb889891cb84509bad8bb5d880c",
+      "mode": 420,
+      "sha256": "75d76ba7412ea627830c21cf90ad7e70532fdcfb44708f9afb44638724904547",
+      "text": "static __always_inline\nvoid bitmap_copy(unsigned long *dst, const unsigned long *src, unsigned int nbits)\n{\n\tunsigned int len = bitmap_size(nbits);\n\n\tif (small_const_nbits(nbits))\n\t\t*dst = *src;\n\telse\n\t\tmemcpy(dst, src, len);\n}\n",
+      "upstream_path": "include/linux/bitmap.h"
+    },
+    {
+      "bytes": 80,
+      "first_line": 237,
+      "git_blob": "331c8bff7f150d0dec07fba7c76829e2357d4c57",
+      "mode": 420,
+      "sha256": "e626f2369078bbd2075c42414af7e3925e1be418ff4aff85263dbf9348af061b",
+      "text": "#define BITMAP_LAST_WORD_MASK(nbits) (~0UL >> (-(nbits) & (BITS_PER_LONG - 1)))\n",
+      "upstream_path": "include/linux/bitmap.h"
+    },
+    {
+      "bytes": 73,
+      "first_line": 239,
+      "git_blob": "440b0351e892f391882e7389073517eacdabb2bb",
+      "mode": 420,
+      "sha256": "5f72d67a27c5815dcfd3811d7fcec48e1857fe00cdb936415a54deadf142028a",
+      "text": "#define bitmap_size(nbits)\t(ALIGN(nbits, BITS_PER_LONG) / BITS_PER_BYTE)\n",
+      "upstream_path": "include/linux/bitmap.h"
+    },
+    {
+      "bytes": 43,
+      "first_line": 49,
+      "git_blob": "8dd55136b4a786ff615b1a00d52da7ea35dd7d44",
+      "mode": 420,
+      "sha256": "39fcc528424348215e6dabdc4684c1c53497725d63e28d81f5dcfd083bf9500c",
+      "text": "#define DIV_ROUND_UP __KERNEL_DIV_ROUND_UP\n",
+      "upstream_path": "include/linux/math.h"
+    },
+    {
+      "bytes": 60,
+      "first_line": 51,
+      "git_blob": "543265e57a7d842f7944f5581769bf1ad8cefdce",
+      "mode": 420,
+      "sha256": "c0ee4615033348a7a630fdbeb9be51e18a7b5567c69a427eaca7f7b6e8df0b1e",
+      "text": "#define __KERNEL_DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))\n",
+      "upstream_path": "include/uapi/linux/const.h"
+    },
+    {
+      "bytes": 23,
+      "first_line": 10,
+      "git_blob": "a50906442665cfb9cf9fe5c31b5a7b5801f04abd",
+      "mode": 420,
+      "sha256": "2e743f3b13950bfe1e6bee4e37b65f21479547e107cb6eabfdfe4d196cb6d953",
+      "text": "#define UINT_MAX\t(~0U)\n",
+      "upstream_path": "include/vdso/limits.h"
+    },
+    {
+      "bytes": 73,
+      "first_line": 11,
+      "git_blob": "fc76272c276d9e3b4cca6edd5715841f346a37ce",
+      "mode": 420,
+      "sha256": "1ea243f410bc0597ec692f54b3554c7da69153ce373fe8d70c7902502ae9c16d",
+      "text": "#define BITS_TO_LONGS(nr)\t__KERNEL_DIV_ROUND_UP(nr, BITS_PER_TYPE(long))\n",
+      "upstream_path": "include/linux/bitops.h"
+    },
+    {
+      "bytes": 46,
+      "first_line": 8,
+      "git_blob": "beb974ca89762591b93a68304505d2909cbdb0bd",
+      "mode": 420,
+      "sha256": "52bb5d0a5ca124cf0c26bb71e3ac8c5224daa4dbf3a041d02f28cda069b21d90",
+      "text": "#define ALIGN(x, a)\t\t__ALIGN_KERNEL((x), (a))\n",
+      "upstream_path": "include/vdso/align.h"
+    },
+    {
+      "bytes": 42,
+      "first_line": 26,
+      "git_blob": "2c5711a2e225ee13df46b874d4384d34ee6c7b3f",
+      "mode": 420,
+      "sha256": "c52371d89f5c699e8366b35f9874a0e84f750453c8234c05e8d3e103add3280b",
+      "text": "#define\tEINVAL\t\t22\t/* Invalid argument */\n",
+      "upstream_path": "include/uapi/asm-generic/errno-base.h"
+    },
+    {
+      "bytes": 109,
+      "first_line": 44,
+      "git_blob": "dfff1006c5ef8398a63eb43474c7dd742b6219ea",
+      "mode": 420,
+      "sha256": "7a46d7baeb5b5baa6d6f24dc3ef2785c4514a609e71a95e1884b3c5a002b23ed",
+      "text": "#define small_const_nbits(nbits) \\\n\t(__builtin_constant_p(nbits) && (nbits) <= BITS_PER_LONG && (nbits) > 0)\n",
+      "upstream_path": "include/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 77,
+      "first_line": 48,
+      "git_blob": "fd4c3d65b1116af88b2b428522fbae9bfc7a07b8",
+      "mode": 420,
+      "sha256": "ada9fec85ac677be60f6943af151e97e7c6963005c80dc39a2e6e4a4281b2f15",
+      "text": "#define __ALIGN_KERNEL(x, a)\t\t__ALIGN_KERNEL_MASK(x, (__typeof__(x))(a) - 1)\n",
+      "upstream_path": "include/uapi/linux/const.h"
+    },
+    {
+      "bytes": 64,
+      "first_line": 49,
+      "git_blob": "c6a7687409aeac4ef82a7f8db38a63decf32ddfd",
+      "mode": 420,
+      "sha256": "9b39a451170eaa6d553dda8e73a1b5a49439be9f3ba9d61589b87732449c9c9f",
+      "text": "#define __ALIGN_KERNEL_MASK(x, mask)\t(((x) + (mask)) & ~(mask))\n",
+      "upstream_path": "include/uapi/linux/const.h"
+    },
+    {
+      "bytes": 25,
+      "first_line": 12,
+      "git_blob": "03b05dcdc7a1d3ae23bce50b5668467ab2c5dec2",
+      "mode": 420,
+      "sha256": "3b3f26306e090cd3488befd944b5c961e1ca589ca5d66f39b3358622b3115c08",
+      "text": "#define BITS_PER_BYTE\t\t8\n",
+      "upstream_path": "include/linux/bits.h"
+    },
+    {
+      "bytes": 28,
+      "first_line": 27,
+      "git_blob": "09be46ce71e17e3842898c8077247f13491d2229",
+      "mode": 420,
+      "sha256": "1ea6cb11b7ad6518162571d98bf5e3fb4ecdfcb104e0690e759f2c9a0678e095",
+      "text": "typedef unsigned int __u32;\n",
+      "upstream_path": "include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 19,
+      "first_line": 21,
+      "git_blob": "4c145009909e1ed950423e175ba8eb2779c98d1a",
+      "mode": 420,
+      "sha256": "12655a3619719455674e482735b80138fe9deeb919ca6bcacdde39396d624fdb",
+      "text": "typedef __u32 u32;\n",
+      "upstream_path": "include/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 149,
+      "first_line": 603,
+      "git_blob": "18df684ab420bf656a2e45826fd57d62d84868f0",
+      "mode": 420,
+      "sha256": "8d6eeb54ed4a856d9862546f451c062c9f81e4f45acdf71d51f06ff8a548e93a",
+      "text": "void *memcpy(void *dest, const void *src, size_t count)\n{\n\tchar *tmp = dest;\n\tconst char *s = src;\n\n\twhile (count--)\n\t\t*tmp++ = *s++;\n\treturn dest;\n}",
+      "upstream_path": "lib/string.c"
+    },
+    {
+      "bytes": 197,
+      "first_line": 29,
+      "git_blob": "0faaebd386bcf61bd0a97fc65c6b1a55d82e9848",
+      "mode": 420,
+      "sha256": "3f0769e2f7cf2f5ee950d178912e859216bfcaab294cab6b6fe13889e5d59cdc",
+      "text": "#ifdef __GNUC__\n__extension__ typedef __signed__ long long __s64;\n__extension__ typedef unsigned long long __u64;\n#else\ntypedef __signed__ long long __s64;\ntypedef unsigned long long __u64;\n#endif\n",
+      "upstream_path": "include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 19,
+      "first_line": 23,
+      "git_blob": "4b2400e8af12fd59233ba092e5161ef4544db6e5",
+      "mode": 420,
+      "sha256": "76fe7cad35171449b64f6f82db0e8365ae0525e540a323454d40e275ed955c48",
+      "text": "typedef __u64 u64;\n",
+      "upstream_path": "include/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 59,
+      "first_line": 13,
+      "git_blob": "425dd28030cb8e01bae441d218db66cb48d89207",
+      "mode": 420,
+      "sha256": "4a173e1089abfc4ae6036a168201d3c078275a074b5fd1c0910b4be2de261e3f",
+      "text": "#define BITS_PER_TYPE(type)\t(sizeof(type) * BITS_PER_BYTE)\n",
+      "upstream_path": "include/linux/bits.h"
+    },
+    {
+      "bytes": 75,
+      "first_line": 34,
+      "git_blob": "c9f7a9a77fb23c97ee94a6298b63ae97656ef9d3",
+      "mode": 420,
+      "sha256": "03cb77ad57b4d44d1a43612785cbcbbae580dc7f70443b4e418743925ef21c73",
+      "text": "#define GENMASK_INPUT_CHECK(h, l) BUILD_BUG_ON_ZERO(const_true((l) > (h)))\n",
+      "upstream_path": "include/linux/bits.h"
+    },
+    {
+      "bytes": 284,
+      "first_line": 46,
+      "git_blob": "74409ed4f738ef917870d6b1fe51493f00e278b5",
+      "mode": 420,
+      "sha256": "6cbb90a6667f33f433daee9ffa753955940eb5df3d72dc04ec9c9ac8721c0f0f",
+      "text": "#define GENMASK_TYPE(t, h, l)\t\t\t\t\t\\\n\t((t)(GENMASK_INPUT_CHECK(h, l) +\t\t\t\\\n\t     (type_max(t) << (l) &\t\t\t\t\\\n\t      type_max(t) >> (BITS_PER_TYPE(t) - 1 - (h)))))\n\n#define GENMASK(h, l)\t\tGENMASK_TYPE(unsigned long, h, l)\n#define GENMASK_ULL(h, l)\tGENMASK_TYPE(unsigned long long, h, l)\n",
+      "upstream_path": "include/linux/bits.h"
+    },
+    {
+      "bytes": 204,
+      "first_line": 33,
+      "git_blob": "c168353f297f9194655d1d3df07a314aa6afb7b7",
+      "mode": 420,
+      "sha256": "75463383725414f60693f016793c7e532eae6ff4bd05bc31316a67ea15ab41ad",
+      "text": "#define __type_half_max(type) ((type)1 << (8*sizeof(type) - 1 - is_signed_type(type)))\n#define __type_max(T) ((T)((__type_half_max(T) - 1) + __type_half_max(T)))\n#define type_max(t)\t__type_max(typeof(t))\n",
+      "upstream_path": "include/linux/overflow.h"
+    },
+    {
+      "bytes": 62,
+      "first_line": 329,
+      "git_blob": "eccd17bf5b1714c1f7d6eab1ed2371691a2911b5",
+      "mode": 420,
+      "sha256": "9beeb6a7a02faa4bf6e2e9a1a2fdf5a62c759689ed2ef2a39bca542fa98139af",
+      "text": "#define is_signed_type(type) (((type)(-1)) < (__force type)1)\n",
+      "upstream_path": "include/linux/compiler.h"
+    },
+    {
+      "bytes": 214,
+      "first_line": 196,
+      "git_blob": "f7b39047411800712c48f8a8d97f3984fec910d0",
+      "mode": 420,
+      "sha256": "e63978fef911a7e3e0b2937dbc24360815936bf0f8076f7f08d4582f8b877a75",
+      "text": "\n#ifdef __CHECKER__\n#define __BUILD_BUG_ON_ZERO_MSG(e, msg, ...) (0)\n#else /* __CHECKER__ */\n#define __BUILD_BUG_ON_ZERO_MSG(e, msg, ...) ((int)sizeof(struct {_Static_assert(!(e), msg);}))\n#endif /* __CHECKER__ */\n",
+      "upstream_path": "include/linux/compiler.h"
+    },
+    {
+      "bytes": 99,
+      "first_line": 322,
+      "git_blob": "854f97e7bc1261a2ba41b183a89e2e063cc38107",
+      "mode": 420,
+      "sha256": "66e662f74a29ce89a884026eaee7d8a45f1c69469ee1d5d9e91ab739fb107784",
+      "text": "#define __is_constexpr(x) \\\n\t(sizeof(int) == sizeof(*(8 ? ((void *)((long)(x) * 0l)) : (int *)8)))\n",
+      "upstream_path": "include/linux/compiler.h"
+    },
+    {
+      "bytes": 73,
+      "first_line": 361,
+      "git_blob": "faf4566d51dc9a63267b81de56af94964fb9a7d5",
+      "mode": 420,
+      "sha256": "1883683ac895d0e7979d744b2845b378e85d8080f7ca7f19650c062c25291a7d",
+      "text": "#define const_true(x) __builtin_choose_expr(__is_constexpr(x), x, false)\n",
+      "upstream_path": "include/linux/compiler.h"
+    },
+    {
+      "bytes": 94,
+      "first_line": 16,
+      "git_blob": "2bca31583e966f548cf1b2b112b835d8398c0d59",
+      "mode": 420,
+      "sha256": "451ac877e588d3d972a8a8cbff2741317cb51a4d3df4e6f115f46d75675bb7ac",
+      "text": "#define BUILD_BUG_ON_ZERO(e, ...) \\\n\t__BUILD_BUG_ON_ZERO_MSG(e, ##__VA_ARGS__, #e \" is true\")\n",
+      "upstream_path": "include/linux/build_bug.h"
+    }
+  ],
+  "exact_source_notes": [
+    "On BITS_PER_LONG==32 bitmap_from_arr64 reads ceil(nbits/64) complete u64 elements and writes ceil(nbits/32) unsigned-long words; n>32 controls the second word, and bitmap[-1] is masked only for a nonzero remainder modulo32.",
+    "On BITS_PER_LONG==32 bitmap_to_arr64 reads ceil(nbits/32) complete unsigned-long words and writes ceil(nbits/64) u64 elements; the last unpaired 32-bit word is zero extended. A nonzero remainder modulo64 masks buf[-1] with GENMASK_ULL((nbits-1)%64,0).",
+    "On BITS_PER_LONG==64 both names are macros into bitmap_copy_clear_tail; source and destination each require ceil(nbits/64)*8 bytes and clear the logical tail.",
+    "The array64 extent and bitmap32 extent are different for counts1..32 modulo64. Neither direction is replaced by an unconditional equal-sized raw copy.",
+    "The wrapper caps each view at4096 bytes, normalizes raw_nbits to low32, handles zero without data access and rejects nonzero counts above32768 before subtraction or rounding. The32-bit from_arr64 signed int loop variable is only modeled within this bounded positive range.",
+    "Each numeric u64/unsigned-long word is explicitly little-endian serialized, not a raw host-endian C ABI or an executed32-bit ABI. Source/output aliasing is excluded. Complete source extents are required even though the HIA reads only logical bytes.",
+    "The fixed GENMASK_ULL C definition and its type_max, unsigned-type, constant-expression and zero-valued compile-time assertion definitions are recorded as source evidence. This is not a complete preprocessor include closure or a C compiler execution."
+  ],
+  "files": [
+    {
+      "bytes": 31839,
+      "git_blob": "7df1573a409c3c4959d119c337672965e27d5102",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/bitmap.h",
+      "mode": 420,
+      "sha256": "394f0003abc46eae306b4eaacf1467aaa5afed74618b2585945a5848f822d38f",
+      "upstream_path": "include/linux/bitmap.h"
+    },
+    {
+      "bytes": 139,
+      "git_blob": "55debf105a5d610c592e5c53a4153018ea1ae2c6",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/align.h",
+      "mode": 420,
+      "sha256": "4da2b94e368dab1745dc81e83bd29f580c6620e4f3fa19c871a77b10c31bee36",
+      "upstream_path": "include/linux/align.h"
+    },
+    {
+      "bytes": 551,
+      "git_blob": "02dd8626b5c5aa59d2ee0b15799b6e9adb343f65",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/vdso/align.h",
+      "mode": 420,
+      "sha256": "8e7ce9486c193d4a46395d4f14d56c01a0f9e06e95fd4d5bdd9b35a236d98ff8",
+      "upstream_path": "include/vdso/align.h"
+    },
+    {
+      "bytes": 196,
+      "git_blob": "94b385ad438d3c0e1f120c89a9147cdbac1166b3",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/vdso/const.h",
+      "mode": 420,
+      "sha256": "063bec23979bceeb3207d1778776bd86eb44d0f5dd6e30b2b4c39cedc2e32490",
+      "upstream_path": "include/vdso/const.h"
+    },
+    {
+      "bytes": 2185,
+      "git_blob": "565f309b9df8b158b8c5f91ccec25b55e957480d",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/linux/const.h",
+      "mode": 420,
+      "sha256": "806c87c44e0a1a267b996c669ef36faeec94fee46bc4513f0d332d2169718855",
+      "upstream_path": "include/uapi/linux/const.h"
+    },
+    {
+      "bytes": 100,
+      "git_blob": "81b8aae5a8559c9fabf0665c48d8e8659db4f239",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/const.h",
+      "mode": 420,
+      "sha256": "17aaf8663019f1988881952a031fa12aefa9127af9ea1d546202af632b2f0adf",
+      "upstream_path": "include/linux/const.h"
+    },
+    {
+      "bytes": 1466,
+      "git_blob": "90e8aeebfd2f46bdbdced5651ada7cf7c521e3e0",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "sha256": "58688a0731af94e310110556ea672760474e07745ec38fb5d5217cccbe5b2f7b",
+      "upstream_path": "include/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 321,
+      "git_blob": "5d72c84588388793d0d54a21b8252c48af3347d6",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/arch/x86/include/uapi/asm/bitsperlong.h",
+      "mode": 420,
+      "sha256": "8ef5efeb3f25ae47ce03ba892f5caf77631b1257715fc12de72c21e61db17e43",
+      "upstream_path": "arch/x86/include/uapi/asm/bitsperlong.h"
+    },
+    {
+      "bytes": 1107,
+      "git_blob": "fadb3f857f2855db40dca88333d977e6a51b4c11",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/asm-generic/bitsperlong.h",
+      "mode": 420,
+      "sha256": "fa25db88dc972820b72f8baf9cea6f39ca7f5bd0cf39182089409f6676fa90b6",
+      "upstream_path": "include/uapi/asm-generic/bitsperlong.h"
+    },
+    {
+      "bytes": 2901,
+      "git_blob": "b7509f15718e620d5508040e84c456c9ce96618f",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/bits.h",
+      "mode": 420,
+      "sha256": "6a9733a90bf9287535cbe4b5da6362d7107c1fc505bf2b24186ac3c7f514a77c",
+      "upstream_path": "include/linux/bits.h"
+    },
+    {
+      "bytes": 10494,
+      "git_blob": "657eab2725ceff50516fd807458620c5ea5a1b86",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/bitops.h",
+      "mode": 420,
+      "sha256": "fdee528a2e2a17a568d305dd40cfa6f1bea510e155a0ed32df53bfda47a45209",
+      "upstream_path": "include/linux/bitops.h"
+    },
+    {
+      "bytes": 19201,
+      "git_blob": "5702daca4326b7ebbfcecf6a84f710fe75ef8542",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/string.h",
+      "mode": 420,
+      "sha256": "4dbc380b35f81d4e3992abae48fbb23b4f392fd28f633d0d96114be166d5dfd5",
+      "upstream_path": "include/linux/string.h"
+    },
+    {
+      "bytes": 18566,
+      "git_blob": "a3778d5aab4afd2a1f1449ef8984ee6e33d8d56c",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/lib/string.c",
+      "mode": 420,
+      "sha256": "708fd782a7c09e0b04b2eafa87007004ffb81283e0ac37941f59738a9288f497",
+      "upstream_path": "lib/string.c"
+    },
+    {
+      "bytes": 7039,
+      "git_blob": "53e0adca4b9fb516e5b7bbcaadeced855fa567b2",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/types.h",
+      "mode": 420,
+      "sha256": "d3870af29e62be164368398d5bd0a359ad93e4c1c9ee68ba0b6a5b3757e611b6",
+      "upstream_path": "include/linux/types.h"
+    },
+    {
+      "bytes": 863,
+      "git_blob": "a248545f1e18ca3919a3971fa2df23ec09194807",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/asm-generic/int-ll64.h",
+      "mode": 420,
+      "sha256": "6adf196af7b0af7c4175e8c749f2acfcda2ffb59b926bb6b665182b0d6d6720a",
+      "upstream_path": "include/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 879,
+      "git_blob": "1ed06964257c384b9a8cb0df90a650d043f8f232",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/asm-generic/int-ll64.h",
+      "mode": 420,
+      "sha256": "faca16150492e943a43c83e6b3069531dd498ef15dc612fb2051b88f7da83afc",
+      "upstream_path": "include/uapi/asm-generic/int-ll64.h"
+    },
+    {
+      "bytes": 248,
+      "git_blob": "7ad4dd01b8bf06ea32de159e04ab96bf2396dec0",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/asm-generic/types.h",
+      "mode": 420,
+      "sha256": "e768a8355242ccf2c18e629ff7cebd9cbeda19e7f6823e16f163efa02ce29d35",
+      "upstream_path": "include/uapi/asm-generic/types.h"
+    },
+    {
+      "bytes": 2035,
+      "git_blob": "48b933938877d95d6c2a412ed2d7b2e62ace2797",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/linux/types.h",
+      "mode": 420,
+      "sha256": "f22c5bf977c0bb939577ce7aaa3f69c74e2f5cfa4cd42ff6fb768ce119c9c6fd",
+      "upstream_path": "include/uapi/linux/types.h"
+    },
+    {
+      "bytes": 1481,
+      "git_blob": "8b0c754bab02562b28ac7e7a539c7652764cdbb7",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/errno.h",
+      "mode": 420,
+      "sha256": "e49469284a3014e6cbca27f852a75e4e540818d38b33edff7eb2c4fe8dd268c6",
+      "upstream_path": "include/linux/errno.h"
+    },
+    {
+      "bytes": 23,
+      "git_blob": "70f2bd34e3354bc551ae6d0481f752c642ad6a40",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/linux/errno.h",
+      "mode": 420,
+      "sha256": "a47fb2f49bce0546a1e88805cec954338abb1b2ac87de042166e8e3a74b23261",
+      "upstream_path": "include/uapi/linux/errno.h"
+    },
+    {
+      "bytes": 1612,
+      "git_blob": "9653140bff92dd2ee5a261a66dfe6c5687c3e956",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/asm-generic/errno-base.h",
+      "mode": 420,
+      "sha256": "2c148e92b8318deeb767fabd60822113e575ee664ff09a1873aed8f7a495793c",
+      "upstream_path": "include/uapi/asm-generic/errno-base.h"
+    },
+    {
+      "bytes": 5826,
+      "git_blob": "bd78e69e0a43f190dffb9870e9cc68d5391f2b8d",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/uapi/asm-generic/errno.h",
+      "mode": 420,
+      "sha256": "66a5ad60566fdd62e41701bcfc42bfeca5e5696ad1d47d78981575e0c51622be",
+      "upstream_path": "include/uapi/asm-generic/errno.h"
+    },
+    {
+      "bytes": 27989,
+      "git_blob": "ed685127a1073b175f8a15352b59749b790dd8d4",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/lib/bitmap.c",
+      "mode": 420,
+      "sha256": "6d4ec405b29e5392f5bbbc5d2314f2dd4e9a68c7aede1d0cbd6e1ed60882fa56",
+      "upstream_path": "lib/bitmap.c"
+    },
+    {
+      "bytes": 6091,
+      "git_blob": "1e8fb3efbc8ce9099e11f43db6ff3088f1570e46",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/math.h",
+      "mode": 420,
+      "sha256": "e0437f2850ef21b25d7f574830d2213cfc97441883624577d7bf1fd7e61adcf1",
+      "upstream_path": "include/linux/math.h"
+    },
+    {
+      "bytes": 809,
+      "git_blob": "38eb7f6f7e880125ca0afb02f71d4d440b87e8a9",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/limits.h",
+      "mode": 420,
+      "sha256": "0ed7dfdba324e0ce1fc732cd580338a2535727cc6a2103af9fbe027601092e33",
+      "upstream_path": "include/linux/limits.h"
+    },
+    {
+      "bytes": 564,
+      "git_blob": "0197888ad0e00b2f853d3f25ffa764f61cca7385",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/vdso/limits.h",
+      "mode": 420,
+      "sha256": "653708a73389bd7a9ef4dd85acf45f19227ac60f2dc133d6285af29cff774544",
+      "upstream_path": "include/vdso/limits.h"
+    },
+    {
+      "bytes": 20051,
+      "git_blob": "a8cb6319b4fb7cffea42067464e4de817f8c3761",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/overflow.h",
+      "mode": 420,
+      "sha256": "2fe83917dd2718dec8a52c5eb0bb20b4e4bf6e2b2588c9e1a4d36c8a7d97dd3d",
+      "upstream_path": "include/linux/overflow.h"
+    },
+    {
+      "bytes": 13352,
+      "git_blob": "cb2f6050bdf7dcada93e394d3c5a06f3f666126c",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/compiler.h",
+      "mode": 420,
+      "sha256": "7eeaa0a6fcc1839428b69ffb78b87d9580a5d2b2c81f0ee6b0797054b2ca72b7",
+      "upstream_path": "include/linux/compiler.h"
+    },
+    {
+      "bytes": 3184,
+      "git_blob": "d3dc5dc5f916ff4ecc2db640b253d2e6cdccb373",
+      "local_path": "tests/linux_reference/bitmap_arr64_locked/include/linux/build_bug.h",
+      "mode": 420,
+      "sha256": "b07d5766598af42aa57e398e9ceb89ee8f73da6efac2b81192426ebf43f46ec9",
+      "upstream_path": "include/linux/build_bug.h"
+    }
+  ],
+  "repository": "https://github.com/gregkh/linux",
+  "schema": "heptakernel.native-linux-bitmap-arr64-source-lock.v1",
+  "scope": "Four bounded captured-byte bitmap/arr64 conversion exports, unsigned-long value widths 32/64 and unsigned-int low32 nbits; disjoint source/output roots and explicit little-endian numeric serialization.",
+  "selected_functions": [
+    "bitmap_from_arr64",
+    "bitmap_to_arr64",
+    "bitmap_copy_clear_tail",
+    "bitmap_copy"
+  ]
+}

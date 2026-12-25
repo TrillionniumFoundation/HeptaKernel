@@ -28,6 +28,24 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 198 — bitmap/arr64 source behavior
+
+The four new conversions cover both directions and both bitmap word widths.
+Admission checks preserve distinct complete array and bitmap extents, low-32-bit
+count normalization, bounded refusals, zero-count behavior, tail clearing and
+unchanged suffixes. All 20 source tests passed on the exact 58 inputs after the
+preexecution correction of 20 short-buffer literal extent pairs. The earlier
+unexecuted source bundle and complete correction history remain identifiable.
+
+[Checkpoint 198 result](../validation/native-linux-bitmap-arr64-v1-20261223/source-r2/root-result.json) records
+2,182,198 interpreter instructions, 417,641 blocks, 275,210 loads and 319,848
+stores. Root verifies all original PREP/SOURCE process bodies and both complete
+reversible SOURCE capsules, including 766 original numeric lexemes. Six original
+streams totaling 54,202,898 bytes still need full archival; ordinary native
+execution is the next qualification stage. Seven completed Arr32 collector
+records are added without changing its original 55-file tuple. The existing
+source, syscall and system-gate inventories remain unchanged.
+
 ## Checkpoint 197 — bitmap/arr32 source behavior
 
 The four new conversions cover both directions and both 32-bit/64-bit bitmap

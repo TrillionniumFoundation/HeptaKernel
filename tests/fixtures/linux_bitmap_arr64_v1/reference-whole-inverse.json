@@ -1,0 +1,41 @@
+{
+  "candidate": {
+    "bytes": 2818,
+    "git_blob": "6a0b7cbec0cb03f92c9f890689fb7ac2bc19f8f9",
+    "mode": 420,
+    "sha256": "3b0b2209d3ccf6228adbc72035e4dc2215f2a7b16e21fd711621a8b64e49fe59"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "complete module explanation",
+      "new": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-or-later\n\"\"\"Independent integer model of bounded Linux bitmap/arr64 conversion.\n\nInput/output serialization is explicitly little endian for numeric u64 and\nunsigned-long value profiles; this is not a claim about native C pointer ABI.\nThe 64-bit macros and the 32-bit conversion definitions are bound separately:\nthe array extent is ceil(nbits/64)*8 and the bitmap extent is ceil(nbits/W)*W/8.\nOnly the logical nbits survive; every remaining destination word bit is zero.\n\"\"\"\n",
+      "old": "#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-2.0-or-later\n\"\"\"Independent integer model of bounded Linux bitmap/arr32 conversion.\n\nInput/output serialization is explicitly little endian for numeric u32 and\nunsigned-long value profiles; this is not a claim about native C pointer ABI.\nThe 32-bit macros and the 64-bit conversion definitions are bound separately:\nthe array extent is ceil(nbits/32)*4 and the bitmap extent is ceil(nbits/W)*W/8.\nOnly the logical nbits survive; every remaining destination word bit is zero.\n\"\"\"\n",
+      "position": 0
+    },
+    {
+      "count": 1,
+      "label": "complete four-entry value profiles",
+      "new": "ENTRIES = {\n    \"native_linux_bitmap_from_arr64_32_v1\": (32, \"from\"),\n    \"native_linux_bitmap_to_arr64_32_v1\": (32, \"to\"),\n    \"native_linux_bitmap_from_arr64_64_v1\": (64, \"from\"),\n    \"native_linux_bitmap_to_arr64_64_v1\": (64, \"to\"),\n}",
+      "old": "ENTRIES = {\n    \"native_linux_bitmap_from_arr32_32_v1\": (32, \"from\"),\n    \"native_linux_bitmap_to_arr32_32_v1\": (32, \"to\"),\n    \"native_linux_bitmap_from_arr32_64_v1\": (64, \"from\"),\n    \"native_linux_bitmap_to_arr32_64_v1\": (64, \"to\"),\n}",
+      "position": 619
+    },
+    {
+      "count": 1,
+      "label": "complete independent integer conversion model",
+      "new": "def expected(entry, *arguments):\n    if type(entry) is not str or entry not in ENTRIES:\n        raise ValueError(\"known bitmap-arr64 entry\")\n    if len(arguments) != 3:\n        raise ValueError(\"captured source, independent output, and raw count\")\n    captured, initial, raw_count = arguments\n    captured, initial = byte_view(captured), byte_view(initial)\n    count = raw_word(raw_count) % (1 << 32)\n    failure = {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None,\n               \"input_required_bytes\": None}\n    if len(initial) > MAX_CAPTURE_BYTES or len(captured) > MAX_CAPTURE_BYTES:\n        return failure\n    if count == 0:\n        return {\"return\": 0, \"output\": initial, \"required_bytes\": 0,\n                \"input_required_bytes\": 0}\n    if count > MAX_BITS:\n        return failure\n    width, direction = ENTRIES[entry]\n    array_bytes = ((count + 63) // 64) * 8\n    bitmap_bytes = ((count + width - 1) // width) * (width // 8)\n    if direction == \"from\":\n        input_bytes, output_bytes = array_bytes, bitmap_bytes\n    else:\n        input_bytes, output_bytes = bitmap_bytes, array_bytes\n    if len(initial) < output_bytes or len(captured) < input_bytes:\n        return failure\n    value = int.from_bytes(captured[:input_bytes], \"little\") % (1 << count)\n    result = value.to_bytes(output_bytes, \"little\") + initial[output_bytes:]\n    return {\"return\": 0, \"output\": result, \"required_bytes\": output_bytes,\n            \"input_required_bytes\": input_bytes}\n",
+      "old": "def expected(entry, *arguments):\n    if type(entry) is not str or entry not in ENTRIES:\n        raise ValueError(\"known bitmap-arr32 entry\")\n    if len(arguments) != 3:\n        raise ValueError(\"captured source, independent output, and raw count\")\n    captured, initial, raw_count = arguments\n    captured, initial = byte_view(captured), byte_view(initial)\n    count = raw_word(raw_count) % (1 << 32)\n    failure = {\"return\": EINVAL, \"output\": initial, \"required_bytes\": None,\n               \"input_required_bytes\": None}\n    if len(initial) > MAX_CAPTURE_BYTES or len(captured) > MAX_CAPTURE_BYTES:\n        return failure\n    if count == 0:\n        return {\"return\": 0, \"output\": initial, \"required_bytes\": 0,\n                \"input_required_bytes\": 0}\n    if count > MAX_BITS:\n        return failure\n    width, direction = ENTRIES[entry]\n    array_bytes = ((count + 31) // 32) * 4\n    bitmap_bytes = ((count + width - 1) // width) * (width // 8)\n    if direction == \"from\":\n        input_bytes, output_bytes = array_bytes, bitmap_bytes\n    else:\n        input_bytes, output_bytes = bitmap_bytes, array_bytes\n    if len(initial) < output_bytes or len(captured) < input_bytes:\n        return failure\n    value = int.from_bytes(captured[:input_bytes], \"little\") % (1 << count)\n    result = value.to_bytes(output_bytes, \"little\") + initial[output_bytes:]\n    return {\"return\": 0, \"output\": result, \"required_bytes\": output_bytes,\n            \"input_required_bytes\": input_bytes}\n",
+      "position": 1341
+    }
+  ],
+  "forward_whole_equal": true,
+  "parent": {
+    "bytes": 2818,
+    "git_blob": "d52109ab9c41596f243a2f301aa9dcebf0a4a885",
+    "mode": 420,
+    "sha256": "1a7097f338cc7181fbdd41ccd2af215decedcd7cc5848443ef5dc821a70cb6a4"
+  },
+  "reverse_whole_equal": true,
+  "schema": "heptakernel.complete-positioned-text-inverse.v1",
+  "scope": "immutable source transformation only; no candidate execution"
+}
