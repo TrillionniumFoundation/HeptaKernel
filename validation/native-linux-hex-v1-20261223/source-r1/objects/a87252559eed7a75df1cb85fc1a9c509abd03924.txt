@@ -1,0 +1,277 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_kstrtoull_v1)
+fn native_linux_kstrtoull_v1(captured:readbuf,raw_base:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,raw_base:u64,output:mutbuf)
+  output_size:usize = buffer.len(output)
+  output_exact:usize = const() {"value":8}
+  output_valid:bool = compare.eq(output_size,output_exact)
+  branch output_valid check_capture(captured,raw_base,output) invalid()
+block check_capture(cc_input:readbuf,cc_raw_base:u64,cc_output:mutbuf)
+  cc_size:usize = buffer.len(cc_input)
+  cc_empty_size:usize = const() {"value":0}
+  cc_nonempty:bool = compare.gt(cc_size,cc_empty_size)
+  branch cc_nonempty check_extent(cc_input,cc_raw_base,cc_output,cc_size) invalid()
+block check_extent(ce_input:readbuf,ce_raw_base:u64,ce_output:mutbuf,ce_size:usize)
+  ce_maximum:usize = const() {"value":4096}
+  ce_bounded:bool = compare.le(ce_size,ce_maximum)
+  branch ce_bounded check_base(ce_input,ce_raw_base,ce_output) invalid()
+block check_base(cb_input:readbuf,cb_raw_base:u64,cb_output:mutbuf)
+  cb_mask:u64 = const() {"value":4294967295}
+  cb_base:u64 = bit.and(cb_raw_base,cb_mask)
+  cb_maximum:u64 = const() {"value":16}
+  cb_valid:bool = compare.le(cb_base,cb_maximum)
+  branch cb_valid find_end(cb_input,cb_base,cb_output) invalid()
+block find_end(fe_input:readbuf,fe_base:u64,fe_output:mutbuf)
+  fe_end:u64 = call(fe_input) {"function":"kstrtoull_v1_nul"}
+  fe_missing:u64 = const() {"value":18446744073709551615}
+  fe_found:bool = compare.ne(fe_end,fe_missing)
+  branch fe_found prepare(fe_input,fe_base,fe_output,fe_end) invalid()
+block prepare(pr_input:readbuf,pr_base:u64,pr_output:mutbuf,pr_end:u64)
+  pr_token:u64 = call(pr_input,pr_end,pr_base) {"function":"kstrtoull_v1_radix"}
+  pr_mask:u64 = const() {"value":255}
+  pr_radix:u64 = bit.and(pr_token,pr_mask)
+  pr_shift:u64 = const() {"value":8}
+  pr_first:u64 = int.shr.checked(pr_token,pr_shift)
+  pr_zero:u64 = const() {"value":0}
+  jump digit_loop(pr_input,pr_output,pr_end,pr_radix,pr_first,pr_first,pr_zero,pr_zero)
+block digit_loop(dl_input:readbuf,dl_output:mutbuf,dl_end:u64,dl_radix:u64,dl_first:u64,dl_index:u64,dl_value:u64,dl_overflow:u64)
+  dl_char:u64 = call(dl_input,dl_end,dl_index) {"function":"kstrtoull_v1_at"}
+  dl_digit:u64 = call(dl_char) {"function":"kstrtoull_v1_digit"}
+  dl_valid:bool = compare.lt(dl_digit,dl_radix)
+  branch dl_valid sticky_check(dl_input,dl_output,dl_end,dl_radix,dl_first,dl_index,dl_value,dl_overflow,dl_digit) finish(dl_input,dl_output,dl_end,dl_first,dl_index,dl_value,dl_overflow,dl_char)
+block sticky_check(sc_input:readbuf,sc_output:mutbuf,sc_end:u64,sc_radix:u64,sc_first:u64,sc_index:u64,sc_value:u64,sc_overflow:u64,sc_digit:u64)
+  sc_zero:u64 = const() {"value":0}
+  sc_sticky:bool = compare.ne(sc_overflow,sc_zero)
+  branch sc_sticky saturate(sc_input,sc_output,sc_end,sc_radix,sc_first,sc_index) multiply(sc_input,sc_output,sc_end,sc_radix,sc_first,sc_index,sc_value,sc_digit)
+block multiply(mu_input:readbuf,mu_output:mutbuf,mu_end:u64,mu_radix:u64,mu_first:u64,mu_index:u64,mu_value:u64,mu_digit:u64)
+  mu_mask:u64 = const() {"value":4294967295}
+  mu_shift:u64 = const() {"value":32}
+  mu_low:u64 = bit.and(mu_value,mu_mask)
+  mu_high:u64 = int.shr.checked(mu_value,mu_shift)
+  mu_low_product:u64 = int.mul.wrap(mu_low,mu_radix)
+  mu_high_product:u64 = int.mul.wrap(mu_high,mu_radix)
+  mu_carry:u64 = int.shr.checked(mu_low_product,mu_shift)
+  mu_combined_high:u64 = int.add.wrap(mu_high_product,mu_carry)
+  mu_overflow:bool = compare.gt(mu_combined_high,mu_mask)
+  branch mu_overflow saturate(mu_input,mu_output,mu_end,mu_radix,mu_first,mu_index) add_digit(mu_input,mu_output,mu_end,mu_radix,mu_first,mu_index,mu_value,mu_digit)
+block add_digit(ad_input:readbuf,ad_output:mutbuf,ad_end:u64,ad_radix:u64,ad_first:u64,ad_index:u64,ad_value:u64,ad_digit:u64)
+  ad_product:u64 = int.mul.wrap(ad_value,ad_radix)
+  ad_sum:u64 = int.add.wrap(ad_product,ad_digit)
+  ad_overflow:bool = compare.lt(ad_sum,ad_product)
+  branch ad_overflow saturate(ad_input,ad_output,ad_end,ad_radix,ad_first,ad_index) accept_digit(ad_input,ad_output,ad_end,ad_radix,ad_first,ad_index,ad_sum)
+block accept_digit(ac_input:readbuf,ac_output:mutbuf,ac_end:u64,ac_radix:u64,ac_first:u64,ac_index:u64,ac_value:u64)
+  ac_one:u64 = const() {"value":1}
+  ac_next:u64 = int.add.wrap(ac_index,ac_one)
+  ac_clear:u64 = const() {"value":0}
+  jump digit_loop(ac_input,ac_output,ac_end,ac_radix,ac_first,ac_next,ac_value,ac_clear)
+block saturate(sa_input:readbuf,sa_output:mutbuf,sa_end:u64,sa_radix:u64,sa_first:u64,sa_index:u64)
+  sa_one:u64 = const() {"value":1}
+  sa_next:u64 = int.add.wrap(sa_index,sa_one)
+  sa_maximum:u64 = const() {"value":18446744073709551615}
+  jump digit_loop(sa_input,sa_output,sa_end,sa_radix,sa_first,sa_next,sa_maximum,sa_one)
+block finish(fi_input:readbuf,fi_output:mutbuf,fi_end:u64,fi_first:u64,fi_index:u64,fi_value:u64,fi_overflow:u64,fi_char:u64)
+  fi_zero:u64 = const() {"value":0}
+  fi_range:bool = compare.ne(fi_overflow,fi_zero)
+  branch fi_range range_error() check_digits(fi_input,fi_output,fi_end,fi_first,fi_index,fi_value,fi_char)
+block check_digits(cd_input:readbuf,cd_output:mutbuf,cd_end:u64,cd_first:u64,cd_index:u64,cd_value:u64,cd_char:u64)
+  cd_consumed:bool = compare.ne(cd_index,cd_first)
+  branch cd_consumed check_newline(cd_input,cd_output,cd_end,cd_index,cd_value,cd_char) invalid()
+block check_newline(cn_input:readbuf,cn_output:mutbuf,cn_end:u64,cn_index:u64,cn_value:u64,cn_char:u64)
+  cn_newline:u64 = const() {"value":10}
+  cn_match:bool = compare.eq(cn_char,cn_newline)
+  branch cn_match skip_newline(cn_input,cn_output,cn_end,cn_index,cn_value) check_tail(cn_output,cn_value,cn_char)
+block skip_newline(sn_input:readbuf,sn_output:mutbuf,sn_end:u64,sn_index:u64,sn_value:u64)
+  sn_one:u64 = const() {"value":1}
+  sn_after:u64 = int.add.wrap(sn_index,sn_one)
+  sn_char:u64 = call(sn_input,sn_end,sn_after) {"function":"kstrtoull_v1_at"}
+  jump check_tail(sn_output,sn_value,sn_char)
+block check_tail(ct_output:mutbuf,ct_value:u64,ct_char:u64)
+  ct_zero:u64 = const() {"value":0}
+  ct_valid:bool = compare.eq(ct_char,ct_zero)
+  branch ct_valid publish(ct_output,ct_value) invalid()
+block publish(pu_output:mutbuf,pu_value:u64)
+  pu_address_0:usize = const() {"value":0}
+  pu_shift_0:u64 = const() {"value":0}
+  pu_shifted_0:u64 = int.shr.checked(pu_value,pu_shift_0)
+  pu_octet_0:u8 = int.cast(pu_shifted_0) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_0,pu_octet_0)
+  pu_address_1:usize = const() {"value":1}
+  pu_shift_1:u64 = const() {"value":8}
+  pu_shifted_1:u64 = int.shr.checked(pu_value,pu_shift_1)
+  pu_octet_1:u8 = int.cast(pu_shifted_1) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_1,pu_octet_1)
+  pu_address_2:usize = const() {"value":2}
+  pu_shift_2:u64 = const() {"value":16}
+  pu_shifted_2:u64 = int.shr.checked(pu_value,pu_shift_2)
+  pu_octet_2:u8 = int.cast(pu_shifted_2) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_2,pu_octet_2)
+  pu_address_3:usize = const() {"value":3}
+  pu_shift_3:u64 = const() {"value":24}
+  pu_shifted_3:u64 = int.shr.checked(pu_value,pu_shift_3)
+  pu_octet_3:u8 = int.cast(pu_shifted_3) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_3,pu_octet_3)
+  pu_address_4:usize = const() {"value":4}
+  pu_shift_4:u64 = const() {"value":32}
+  pu_shifted_4:u64 = int.shr.checked(pu_value,pu_shift_4)
+  pu_octet_4:u8 = int.cast(pu_shifted_4) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_4,pu_octet_4)
+  pu_address_5:usize = const() {"value":5}
+  pu_shift_5:u64 = const() {"value":40}
+  pu_shifted_5:u64 = int.shr.checked(pu_value,pu_shift_5)
+  pu_octet_5:u8 = int.cast(pu_shifted_5) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_5,pu_octet_5)
+  pu_address_6:usize = const() {"value":6}
+  pu_shift_6:u64 = const() {"value":48}
+  pu_shifted_6:u64 = int.shr.checked(pu_value,pu_shift_6)
+  pu_octet_6:u8 = int.cast(pu_shifted_6) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_6,pu_octet_6)
+  pu_address_7:usize = const() {"value":7}
+  pu_shift_7:u64 = const() {"value":56}
+  pu_shifted_7:u64 = int.shr.checked(pu_value,pu_shift_7)
+  pu_octet_7:u8 = int.cast(pu_shifted_7) {"mode":"wrap"}
+  _ = buffer.store(pu_output,pu_address_7,pu_octet_7)
+  pu_success:u64 = const() {"value":0}
+  ret(pu_success)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+block range_error()
+  range_errno:u64 = const() {"value":18446744073709551582}
+  ret(range_errno)
+end
+fn kstrtoull_v1_nul(input:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf)
+  length:usize = buffer.len(input)
+  first:usize = const() {"value":0}
+  jump scan(input,length,first)
+block scan(sc_input:readbuf,sc_length:usize,sc_index:usize)
+  sc_inside:bool = compare.lt(sc_index,sc_length)
+  branch sc_inside inspect(sc_input,sc_length,sc_index) absent()
+block inspect(in_input:readbuf,in_length:usize,in_index:usize)
+  in_octet:u8 = buffer.load(in_input,in_index)
+  in_char:u64 = int.cast(in_octet) {"mode":"wrap"}
+  in_zero:u64 = const() {"value":0}
+  in_nul:bool = compare.eq(in_char,in_zero)
+  branch in_nul found(in_index) advance(in_input,in_length,in_index)
+block advance(ad_input:readbuf,ad_length:usize,ad_index:usize)
+  ad_one:usize = const() {"value":1}
+  ad_next:usize = int.add.wrap(ad_index,ad_one)
+  jump scan(ad_input,ad_length,ad_next)
+block found(fo_index:usize)
+  fo_result:u64 = int.cast(fo_index) {"mode":"wrap"}
+  ret(fo_result)
+block absent()
+  ab_missing:u64 = const() {"value":18446744073709551615}
+  ret(ab_missing)
+end
+fn kstrtoull_v1_at(input:readbuf,end_index:u64,index:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,end_index:u64,index:u64)
+  at_inside:bool = compare.le(index,end_index)
+  branch at_inside load(input,index) beyond()
+block load(lo_input:readbuf,lo_index:u64)
+  lo_address:usize = int.cast(lo_index) {"mode":"wrap"}
+  lo_octet:u8 = buffer.load(lo_input,lo_address)
+  lo_value:u64 = int.cast(lo_octet) {"mode":"wrap"}
+  ret(lo_value)
+block beyond()
+  be_zero:u64 = const() {"value":0}
+  ret(be_zero)
+end
+fn kstrtoull_v1_digit(character:u64) -> (u64) effects() entry(start)
+block start(character:u64)
+  ascii_zero:u64 = const() {"value":48}
+  decimal_candidate:u64 = int.sub.wrap(character,ascii_zero)
+  decimal_maximum:u64 = const() {"value":9}
+  is_decimal:bool = compare.le(decimal_candidate,decimal_maximum)
+  branch is_decimal decimal(decimal_candidate) hexadecimal(character)
+block decimal(de_digit:u64)
+  ret(de_digit)
+block hexadecimal(he_character:u64)
+  he_lower_mask:u64 = const() {"value":32}
+  he_lower:u64 = bit.or(he_character,he_lower_mask)
+  he_ascii_a:u64 = const() {"value":97}
+  he_candidate:u64 = int.sub.wrap(he_lower,he_ascii_a)
+  he_maximum:u64 = const() {"value":5}
+  he_valid:bool = compare.le(he_candidate,he_maximum)
+  branch he_valid alphabetic(he_candidate) invalid()
+block alphabetic(al_digit:u64)
+  al_ten:u64 = const() {"value":10}
+  al_result:u64 = int.add.wrap(al_digit,al_ten)
+  ret(al_result)
+block invalid()
+  in_sentinel:u64 = const() {"value":16}
+  ret(in_sentinel)
+end
+fn kstrtoull_v1_radix(input:readbuf,end_index:u64,base:u64) -> (u64) effects(read,trap) entry(start)
+block start(input:readbuf,end_index:u64,base:u64)
+  zero_index:u64 = const() {"value":0}
+  first_character:u64 = call(input,end_index,zero_index) {"function":"kstrtoull_v1_at"}
+  plus_character:u64 = const() {"value":43}
+  has_plus:bool = compare.eq(first_character,plus_character)
+  branch has_plus after_plus(input,end_index,base) choose(input,end_index,base,zero_index)
+block after_plus(ap_input:readbuf,ap_end:u64,ap_base:u64)
+  ap_first:u64 = const() {"value":1}
+  jump choose(ap_input,ap_end,ap_base,ap_first)
+block choose(ch_input:readbuf,ch_end:u64,ch_base:u64,ch_first:u64)
+  ch_zero:u64 = const() {"value":0}
+  ch_auto:bool = compare.eq(ch_base,ch_zero)
+  branch ch_auto autodetect(ch_input,ch_end,ch_first) prefix(ch_input,ch_end,ch_base,ch_first)
+block autodetect(au_input:readbuf,au_end:u64,au_first:u64)
+  au_char:u64 = call(au_input,au_end,au_first) {"function":"kstrtoull_v1_at"}
+  au_ascii_zero:u64 = const() {"value":48}
+  au_leading_zero:bool = compare.eq(au_char,au_ascii_zero)
+  branch au_leading_zero auto_prefix(au_input,au_end,au_first) decimal(au_first)
+block decimal(de_first:u64)
+  de_base:u64 = const() {"value":10}
+  jump encode(de_base,de_first)
+block auto_prefix(ax_input:readbuf,ax_end:u64,ax_first:u64)
+  ax_one:u64 = const() {"value":1}
+  ax_second:u64 = int.add.wrap(ax_first,ax_one)
+  ax_char:u64 = call(ax_input,ax_end,ax_second) {"function":"kstrtoull_v1_at"}
+  ax_lower_mask:u64 = const() {"value":32}
+  ax_lower:u64 = bit.or(ax_char,ax_lower_mask)
+  ax_x:u64 = const() {"value":120}
+  ax_is_x:bool = compare.eq(ax_lower,ax_x)
+  branch ax_is_x auto_digit(ax_input,ax_end,ax_first) octal(ax_first)
+block auto_digit(axd_input:readbuf,axd_end:u64,axd_first:u64)
+  axd_two:u64 = const() {"value":2}
+  axd_third:u64 = int.add.wrap(axd_first,axd_two)
+  axd_char:u64 = call(axd_input,axd_end,axd_third) {"function":"kstrtoull_v1_at"}
+  axd_digit:u64 = call(axd_char) {"function":"kstrtoull_v1_digit"}
+  axd_limit:u64 = const() {"value":16}
+  axd_valid:bool = compare.lt(axd_digit,axd_limit)
+  branch axd_valid hexadecimal(axd_input,axd_end,axd_first) octal(axd_first)
+block hexadecimal(he_input:readbuf,he_end:u64,he_first:u64)
+  he_base:u64 = const() {"value":16}
+  jump prefix(he_input,he_end,he_base,he_first)
+block octal(oc_first:u64)
+  oc_base:u64 = const() {"value":8}
+  jump encode(oc_base,oc_first)
+block prefix(pr_input:readbuf,pr_end:u64,pr_base:u64,pr_first:u64)
+  pr_sixteen:u64 = const() {"value":16}
+  pr_hex:bool = compare.eq(pr_base,pr_sixteen)
+  branch pr_hex prefix_zero(pr_input,pr_end,pr_base,pr_first) encode(pr_base,pr_first)
+block prefix_zero(pz_input:readbuf,pz_end:u64,pz_base:u64,pz_first:u64)
+  pz_char:u64 = call(pz_input,pz_end,pz_first) {"function":"kstrtoull_v1_at"}
+  pz_zero:u64 = const() {"value":48}
+  pz_match:bool = compare.eq(pz_char,pz_zero)
+  branch pz_match prefix_x(pz_input,pz_end,pz_base,pz_first) encode(pz_base,pz_first)
+block prefix_x(px_input:readbuf,px_end:u64,px_base:u64,px_first:u64)
+  px_one:u64 = const() {"value":1}
+  px_second:u64 = int.add.wrap(px_first,px_one)
+  px_char:u64 = call(px_input,px_end,px_second) {"function":"kstrtoull_v1_at"}
+  px_mask:u64 = const() {"value":32}
+  px_lower:u64 = bit.or(px_char,px_mask)
+  px_x:u64 = const() {"value":120}
+  px_match:bool = compare.eq(px_lower,px_x)
+  branch px_match skip_prefix(px_base,px_first) encode(px_base,px_first)
+block skip_prefix(sp_base:u64,sp_first:u64)
+  sp_two:u64 = const() {"value":2}
+  sp_next:u64 = int.add.wrap(sp_first,sp_two)
+  jump encode(sp_base,sp_next)
+block encode(en_base:u64,en_first:u64)
+  en_shift:u64 = const() {"value":8}
+  en_shifted:u64 = int.shl.checked(en_first,en_shift)
+  en_result:u64 = bit.or(en_shifted,en_base)
+  ret(en_result)
+end

@@ -1,0 +1,106 @@
+{
+  "actual_reports_read": false,
+  "child": {
+    "bytes": 9407,
+    "git_blob": "96ff9021acbb1d534088c0d9b12faad4352f0476",
+    "mode": 420,
+    "sha256": "68b96da690647733774c1d6047425c6f28f3af5f591eb65d7b51f50495665ebe"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "Hex synthetic entry",
+      "new": "function makeHexPreparationSyntheticFixtures(I,assembly,spec,bundle){",
+      "old": "function makeOntoPreparationSyntheticFixtures(I,assembly,spec,bundle){",
+      "state_before": {
+        "bytes": 7892,
+        "git_blob": "b92338e3258b586c6e727b1034e7e054756afca4",
+        "mode": 420,
+        "sha256": "0a5298299f995bc4e131242c1d90aa1e512f83722936f6188f632294ac3a5966"
+      }
+    },
+    {
+      "count": 1,
+      "label": "independent complete three-function block-cost shape",
+      "new": " function independentShapes(text){\n  const rows=[...text.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\\([^\\n]*\\)\\n([\\s\\S]*?)^end$/gm)];\n  const functions={},call_graph={},maximum={typed_parameters:0,physical_parameters:0,instructions_per_block:0};\n  const counts={functions:rows.length,blocks:0,instructions:0};\n  for(const match of rows){\n   const name=match[1],body=match[2],headers=[...body.matchAll(/^block (\\w+)\\(([^)]*)\\)$/gm)],defs=[],edges=[],calls=new Set();\n   let instructions=0;const block_costs={};\n   for(let n=0;n<headers.length;n++){\n    const h=headers[n],start=h.index+h[0].length+1,end=n+1<headers.length?headers[n+1].index:body.length;\n    const lines=body.slice(start,end).trimEnd().split(\"\\n\"),params=h[2]?h[2].split(\",\").map(x=>x.split(\":\")):[];\n    defs.push(...params.map(x=>x[0]));maximum.typed_parameters=Math.max(maximum.typed_parameters,params.length);\n    maximum.physical_parameters=Math.max(maximum.physical_parameters,params.reduce((v,x)=>v+(x[1]===\"mutbuf\"?2:1),0));\n    maximum.instructions_per_block=Math.max(maximum.instructions_per_block,lines.length);instructions+=lines.length;block_costs[h[1]]=lines.length;\n    for(const line of lines){\n     const a=line.match(/^  (\\w+):(u64|usize|u8|bool) = /);if(a)defs.push(a[1]);\n     const j=line.match(/^  jump (\\w+)\\(/),b=line.match(/^  branch \\w+ (\\w+)\\([^)]*\\) (\\w+)\\(/);\n     if(j)edges.push([h[1],j[1]]);if(b)edges.push([h[1],b[1]],[h[1],b[2]]);\n     const c=line.match(/ = call\\([^)]*\\) \\{\"function\"\\s*:\\s*\"([^\"]+)\"\\}$/);if(c)calls.add(c[1]);\n    }\n   }\n   if(defs.length!==new Set(defs).size)throw Error(\"synthetic fixture source has duplicate actual SSA\");\n   functions[name]={blocks:headers.length,instructions,edges,ssa_definitions:defs.length,block_costs};\n   call_graph[name]=[...calls].sort();counts.blocks+=headers.length;counts.instructions+=instructions;\n  }\n  function depth(name,active){if(active.includes(name)||!functions[name])throw Error(\"actual source call cycle\");return 1+Math.max(0,...call_graph[name].map(c=>depth(c,[...active,name])));}\n  const call_depths=Object.fromEntries(rows.map(m=>[m[1],depth(m[1],[])]));\n  return{counts,maximum,functions,call_graph,call_depths};\n }",
+      "old": " function independentShapes(text){\n  const rows=[...text.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\\([^\\n]*\\)\\n([\\s\\S]*?)^end$/gm)];\n  const functions={},call_graph={},maximum={typed_parameters:0,physical_parameters:0,instructions_per_block:0};\n  const counts={functions:rows.length,blocks:0,instructions:0};\n  for(const match of rows){\n   const name=match[1],body=match[2],headers=[...body.matchAll(/^block (\\w+)\\(([^)]*)\\)$/gm)],defs=[],edges=[],calls=new Set();\n   let instructions=0;\n   for(let n=0;n<headers.length;n++){\n    const h=headers[n],start=h.index+h[0].length+1,end=n+1<headers.length?headers[n+1].index:body.length;\n    const lines=body.slice(start,end).trimEnd().split(\"\\n\"),params=h[2]?h[2].split(\",\").map(x=>x.split(\":\")):[];\n    defs.push(...params.map(x=>x[0]));maximum.typed_parameters=Math.max(maximum.typed_parameters,params.length);\n    maximum.physical_parameters=Math.max(maximum.physical_parameters,params.reduce((v,x)=>v+(x[1]===\"mutbuf\"?2:1),0));\n    maximum.instructions_per_block=Math.max(maximum.instructions_per_block,lines.length);instructions+=lines.length;\n    for(const line of lines){\n     const a=line.match(/^  (\\w+):(u64|usize|u8|bool) = /);if(a)defs.push(a[1]);\n     const j=line.match(/^  jump (\\w+)\\(/),b=line.match(/^  branch \\w+ (\\w+)\\([^)]*\\) (\\w+)\\(/);\n     if(j)edges.push([h[1],j[1]]);if(b)edges.push([h[1],b[1]],[h[1],b[2]]);\n     const c=line.match(/ = call\\([^)]*\\) \\{\"function\"\\s*:\\s*\"([^\"]+)\"\\}$/);if(c)calls.add(c[1]);\n    }\n   }\n   if(defs.length!==new Set(defs).size)throw Error(\"synthetic fixture source has duplicate actual SSA\");\n   functions[name]={blocks:headers.length,instructions,edges,ssa_definitions:defs.length};\n   call_graph[name]=[...calls].sort();counts.blocks+=headers.length;counts.instructions+=instructions;\n  }\n  function depth(name,active){if(active.includes(name)||!functions[name])throw Error(\"actual source call cycle\");return 1+Math.max(0,...call_graph[name].map(c=>depth(c,[...active,name])));}\n  const call_depths=Object.fromEntries(rows.map(m=>[m[1],depth(m[1],[])]));\n  return{counts,maximum,functions,call_graph,call_depths};\n }",
+      "state_before": {
+        "bytes": 7891,
+        "git_blob": "2229e69fc65b898ceafa3e81a2c587f9ea4caab6",
+        "mode": 420,
+        "sha256": "0e257e46bfed0d512da6a8ee746fa630c5237339e3e77c9e2adda7207e8b7c91"
+      }
+    },
+    {
+      "count": 1,
+      "label": "actual source counts and graph",
+      "new": " if(!same(measured.counts,{functions:3,blocks:25,instructions:150})||!same(measured.call_graph,s.canonical_call_graph)||!same(measured.call_depths,s.canonical_call_depths))throw Error(\"independent fixture source shape\");",
+      "old": " if(!same(measured.counts,{functions:7,blocks:36,instructions:210})||!same(measured.call_graph,s.canonical_call_graph)||!same(measured.call_depths,s.canonical_call_depths))throw Error(\"independent fixture source shape\");",
+      "state_before": {
+        "bytes": 7955,
+        "git_blob": "13212e915f124b7abbd6098b6109126010d0d014",
+        "mode": 420,
+        "sha256": "baeea6f788355967bedac74e55acf6969248a1051add311059925370835026a1"
+      }
+    },
+    {
+      "count": 1,
+      "label": "actual frozen cost fixture path",
+      "new": " const abi=JSON.parse(byPath[s.paths.abi].text),cost=JSON.parse(byPath[s.paths.fixture+\"/static-structure-cost.json\"].text),plan=JSON.parse(byPath[s.paths.fixture+\"/control-plan.json\"].text);",
+      "old": " const abi=JSON.parse(byPath[s.paths.abi].text),cost=JSON.parse(byPath[s.paths.fixture+\"/static-cost.json\"].text),plan=JSON.parse(byPath[s.paths.fixture+\"/control-plan.json\"].text);",
+      "state_before": {
+        "bytes": 7955,
+        "git_blob": "a1a86822214628887d31750806eaead6c76952f8",
+        "mode": 420,
+        "sha256": "30f290e2181555fb015b88080eaff5cfaecf8f6f4f5f4e0e0d6c4b26272e7f3d"
+      }
+    },
+    {
+      "count": 1,
+      "label": "strictly synthetic actual Hex report contract and independent shape-derived costs",
+      "new": " const literalEntries=Object.fromEntries(s.export_order.map(e=>[e,0]));for(const row of JSON.parse(byPath[s.paths.fixture+\"/literal-goldens.json\"].text).rows)literalEntries[row.entry]++;\n const d=measured.functions[s.export_order[1]].block_costs,e=measured.functions[s.export_order[2]].block_costs;\n const names=[\"start\",\"zero_check\",\"count_check\",\"offset_check\",\"extent_check\",\"initialize\"],sum=(o,ks)=>ks.reduce((v,k)=>v+o[k],0),ds=sum(d,names),es=sum(e,names),dp=d.high+d.low+d.publish,ep=e.encode+e.publish_encoded;\n const maxima={decode_success:{instructions:ds+2048*dp+d.success,blocks:7+3*2048},decode_invalid_high:{instructions:ds+2047*dp+d.high+d.invalid_character,blocks:8+3*2047},decode_invalid_low:{instructions:ds+2047*dp+d.high+d.low+d.invalid_character,blocks:9+3*2047},encode_success:{instructions:es+2048*ep+e.finished,blocks:7+2*2048}};\n const costReplay={positive_count_lengths:2048,paths_per_length:4,maximum_instructions:Math.max(...Object.values(maxima).map(p=>p.instructions)),maximum_blocks:Math.max(...Object.values(maxima).map(p=>p.blocks)),separate_path_maxima:maxima,zero_paths:{zero_decode:{instructions:d.start+d.zero_check+d.success,blocks:3},zero_encode:{instructions:e.start+e.zero_check+e.zero_result,blocks:3}},original_fuel:{instructions:65536,blocks:8192},caller_profile:\"bounded-hex-caller-v1\",executed_subject:false};\n const prep={\n  _scope:\"SYNTHETIC_READER_INTERFACE_FIXTURE_NOT_A_PROCESS_RESULT\",\n  schema:\"heptakernel.linux-hex-v1-source-preparation.v1\",status:\"PREPARED\",root,\n  execution:{project_imports:0,project_calls:0,source_tests:0,compiler:0,decoder:0,gate:0,native_load:0,native_calls:0,guest:0},\n  source_count:59,source_inputs_before:clone(files),source_inputs_after:clone(files),\n  input_origin:\"Complete immutable Git byte bundle; no pre-existing remote source tree is asserted.\",\n  input_manifest:assembly.computed.inputs,future_source_request_file:assembly.computed.SOURCE,future_source_request:JSON.parse(assembly.source_request_raw),\n  ast_module_count:4,ast_modules:py,ast_import_edges:Object.fromEntries(py.map(p=>[p,p===s.paths.controls?py.filter(q=>q!==p):[]])),\n  stdlib_import_names:[],loaded_new_standard_library_modules:[],\n  test_class:\"HexControls\",test_methods:s.test_methods,metadata_bytes_expected_only:992,\n  abi_parameter_codes:Object.fromEntries(abi.exports.map(e=>[e.name,e.parameter_codes])),\n  abi_effect_masks:Object.fromEntries(abi.exports.map(e=>[e.name,e.effect_mask])),\n  linux_input_count:23,selected_linux_function_count:4,selected_linux_functions:clone(lock.selected_functions),\n  hia_source_counts:measured.counts,measured_static_function_shapes:measured,function_wide_ssa_unique:true,\n  canonical_internal_calls:measured.call_graph,canonical_call_depths:measured.call_depths,\n  complete_derivation_edits:s.whole_inverse_contracts.map(p=>({role:p.role,path:p.candidate,edits:p.edits,forward:true,reverse:true})),\n  whole_function_comparison:Object.fromEntries([...[\"require\",\"annotation\",\"parameters\",\"arguments\",\"checked_value\"].map(n=>[s.paths.vm+\":\"+n,true]),...[\"require\",\"exact_equal\",\"hex_bytes\",\"identity\",\"apply_function_edit\"].map(n=>[s.paths.controls+\":\"+n,true])]),\n  literal_rows:128,literal_entries:literalEntries,\n  static_resource_maximum:{instructions:costReplay.maximum_instructions,blocks:costReplay.maximum_blocks},\n  static_resource_scope:\"All positive counts1..2048 and separate late-invalid, zero and preflight paths. These are bounds within the new caller profile; they are not global Linux input limits.\",\n  static_cost_replay:costReplay,caller_profile:clone(s.caller_profile),source_execution_bounds:clone(s.source_execution_bounds),\n  raw_u64_preserved:true,admission_separate_from_numeric_return:true,\n  declared_core_manifest_identity:clone(s.core_manifest),\n  planned_observation_counts:s.planned_observation_counts,planned_counter_subset_not_execution:s.planned_counter_subset,\n  planned_controlled_nonreturns_not_execution:clone(plan.controlled_nonreturns),\n  review_inputs_before:fullReview,review_inputs_after:clone(fullReview),\n  source20:\"Prepared only; execution requires the separately reviewed exact request.\",\n  qualification_limit:\"No C build, HIA compilation, native call, constant-time result, full Linux input domain, default runtime adoption or global Linux acceptance.\"\n };",
+      "old": " const prep={\n  _scope:\"SYNTHETIC_READER_INTERFACE_FIXTURE_NOT_A_PROCESS_RESULT\",\n  schema:\"heptakernel.linux-bitmap-onto-v1-source-preparation.v1\",status:\"PREPARED\",root,\n  execution:{project_imports:0,project_calls:0,source_tests:0,compiler:0,decoder:0,gate:0,native_load:0,native_calls:0,guest:0},\n  source_count:78,source_inputs_before:clone(files),source_inputs_after:clone(files),\n  input_manifest:assembly.computed.inputs,future_source_request_file:assembly.computed.SOURCE,future_source_request:JSON.parse(assembly.source_request_raw),\n  ast_module_count:4,ast_modules:py,ast_import_edges:Object.fromEntries(py.map(p=>[p,p===s.paths.controls?py.filter(q=>q!==p):[]])),\n  test_class:\"OntoControls\",test_methods:s.test_methods,metadata_bytes_expected_only:672,\n  abi_parameter_codes:Object.fromEntries(s.export_order.map(e=>[e,[7,1,1,1,1]])),\n  abi_effect_masks:Object.fromEntries(s.export_order.map(e=>[e,14])),\n  linux_input_count:39,linux_definition_count:34,linux_definitions:lock.definitions,\n  hia_source_counts:measured.counts,measured_static_function_shapes:measured,function_wide_ssa_unique:true,\n  canonical_internal_calls:measured.call_graph,canonical_call_depths:measured.call_depths,\n  complete_derivation_edits:s.whole_inverse_contracts.map(p=>({path:p.path,edits:p.edits,forward:true,reverse:true})),\n  whole_function_comparison:Object.fromEntries([...[\"require\",\"annotation\",\"parameters\",\"arguments\",\"checked_value\"].map(n=>[s.paths.vm+\":\"+n,true]),...[\"require\",\"exact_equal\",\"hex_bytes\",\"identity\",\"apply_function_edit\"].map(n=>[s.paths.controls+\":\"+n,true])]),\n  literal_rows:128,literal_input_tuples:64,literal_entries:Object.fromEntries(s.export_order.map(e=>[e,64])),\n  static_resource_maximum:clone(cost.maxima),\n  static_resource_scope:\"Independent full-domain residue bounds with separate attaining witnesses; the maxima tuple is not claimed jointly attained. Only the explicit correctness profile fits; original performance stays BLOCKED.\",\n  static_cost_replay:{transitions:cost.byte_transitions.length,length_metric_checks:cost.path_bound_lengths_checked,attaining_metrics:[\"instructions\",\"blocks\",\"loads\"],maxima:clone(cost.maxima)},\n  source_correctness_profile:clone(abi.source_correctness_profile),original_performance_contract:clone(abi.original_performance_contract),\n  actual_inert_validation_profiles:{\"original-performance\":[65536,8192],\"onto-source-correctness-v1\":[524288,65536]},\n  default_vm_profile_preserved:true,declared_core_manifest_identity:clone(s.core_manifest),\n  planned_observation_counts:s.planned_observation_counts,planned_counter_subset_not_execution:s.planned_counter_subset,\n  planned_controlled_nonreturns_not_execution:clone(plan.nonreturn_kinds),planned_mutant_partition_not_execution:clone(plan.mutant_partition),\n  review_inputs_before:fullReview,review_inputs_after:clone(fullReview)\n };",
+      "state_before": {
+        "bytes": 7965,
+        "git_blob": "8897b26353222c0b734a5b55624f2fd340edab9f",
+        "mode": 420,
+        "sha256": "c312bf444898e88ebcaa108a40cf636027ef0b85e7fbb97f06e444995e3bd861"
+      }
+    },
+    {
+      "count": 1,
+      "label": "Hex original bootstrap schema",
+      "new": "  schema:\"heptakernel.linux-hex-v1-preparation-bootstrap-receipt.v1\",preparation_exit:0,unchanged:true,",
+      "old": "  schema:\"heptakernel.linux-bitmap-onto-v1-preparation-bootstrap-receipt.v1\",preparation_exit:0,unchanged:true,",
+      "state_before": {
+        "bytes": 9415,
+        "git_blob": "b413246b599658d156c959421d73df1ed4907ad1",
+        "mode": 420,
+        "sha256": "978dbc6ee77bb8c1b1fcadbde9a8f0c40e83c415f41500c42170494659c3e95b"
+      }
+    },
+    {
+      "count": 1,
+      "label": "one existing original bundle part",
+      "new": "  inline_file_count:3,external_original_file_count:1,review_file_count:4,",
+      "old": "  inline_file_count:3,external_original_file_count:2,review_file_count:4,",
+      "state_before": {
+        "bytes": 9407,
+        "git_blob": "691bebf9699fb9a8ba007c5bd304e5ea4761af20",
+        "mode": 420,
+        "sha256": "25e7cd81ec158e5ee94ce271f3fd35b9f539f09e2fe2af6a91979b7422330e35"
+      }
+    }
+  ],
+  "forward": true,
+  "parent": {
+    "bytes": 7892,
+    "git_blob": "b92338e3258b586c6e727b1034e7e054756afca4",
+    "mode": 420,
+    "sha256": "0a5298299f995bc4e131242c1d90aa1e512f83722936f6188f632294ac3a5966"
+  },
+  "producer_changed": false,
+  "reverse": true,
+  "role": "prep_fixture",
+  "schema": "heptakernel.hex-outer-functional-reader-whole-inverse.v1"
+}

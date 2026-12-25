@@ -1,0 +1,115 @@
+function buildLinuxHexHIA() {
+  const lines = ["hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf",
+    "exports(native_linux_hex_to_bin_v1,native_linux_hex2bin_v1,native_linux_bin2hex_v1)"];
+  const emit = (...s) => lines.push(...s);
+  const ins = s => emit("  " + s);
+  const decl = (name,type,op,args,attrs) => ins(name+":"+type+" = "+op+"("+args.join(",")+")"+(attrs?" "+JSON.stringify(attrs):""));
+  const c = (name,type,value) => decl(name,type,"const",[],{value});
+  const block = (name,args) => emit("block "+name+"("+args.map(x=>x.join(":")).join(",")+")");
+  const jump = (name,args) => ins("jump "+name+"("+args.join(",")+")");
+  const branch = (p,a,aa,b,ba) => ins("branch "+p+" "+a+"("+aa.join(",")+") "+b+"("+ba.join(",")+")");
+  const ret = v => ins("ret("+v+")");
+  const cast = (n,t,a) => decl(n,t,"int.cast",[a],{mode:"wrap"});
+  function classify(p,ch,K) {
+    decl(p+"fold","u8","bit.or",[ch,K.mask]);
+    decl(p+"dec","u8","int.sub.wrap",[ch,K.zero]);
+    decl(p+"isdec","bool","compare.le",[p+"dec",K.nine]);
+    decl(p+"alpha","u8","int.sub.wrap",[p+"fold",K.a]);
+    decl(p+"isalpha","bool","compare.le",[p+"alpha",K.five]);
+    decl(p+"valid","bool","bool.or",[p+"isdec",p+"isalpha"]);
+    decl(p+"alphav","u8","int.add.wrap",[p+"alpha",K.ten]);
+    decl(p+"value","u8","select",[p+"isdec",p+"dec",p+"alphav"]);
+  }
+  emit("fn native_linux_hex_to_bin_v1(raw_character:u64) -> (u64) effects() entry(start)");
+  block("start",[["raw_character","u64"]]);
+  cast("character","u8","raw_character");
+  for(const [n,v] of [["mask",32],["zero",48],["nine",9],["a",97],["five",5],["ten",10]]) c(n,"u8",v);
+  jump("classify",["character","mask","zero","nine","a","five","ten"]);
+  block("classify",[["c_character","u8"],["c_mask","u8"],["c_zero","u8"],["c_nine","u8"],["c_a","u8"],["c_five","u8"],["c_ten","u8"]]);
+  classify("s_","c_character",{mask:"c_mask",zero:"c_zero",nine:"c_nine",a:"c_a",five:"c_five",ten:"c_ten"});
+  cast("number","u64","s_value");
+  c("minus_one","u64",18446744073709551615n.toString());
+  // JSON numbers must be decimal integer lexemes, not strings.
+  lines[lines.length-1] = lines[lines.length-1].replace('"18446744073709551615"',"18446744073709551615");
+  decl("result","u64","select",["s_valid","number","minus_one"]);
+  ret("result"); emit("end");
+  for(const name of ["hex2bin","bin2hex"]) {
+    const hex = name === "hex2bin";
+    emit("fn native_linux_"+name+"_v1(arena:mutbuf,destination:u64,source:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)");
+    block("start",[["arena","mutbuf"],["destination","u64"],["source","u64"],["count","u64"]]);
+    decl("capture_length","usize","buffer.len",["arena"]); c("capture_cap","usize",8192);
+    decl("capture_ok","bool","compare.le",["capture_length","capture_cap"]);
+    branch("capture_ok","zero_check",["arena","destination","source","count","capture_length"],"refused",[]);
+    block("zero_check",[["zc_arena","mutbuf"],["zc_dst","u64"],["zc_src","u64"],["zc_count","u64"],["zc_length","usize"]]);
+    c("zc_zero","u64",0); decl("zc_empty","bool","compare.eq",["zc_count","zc_zero"]);
+    branch("zc_empty",hex?"success":"zero_result",hex?[]:["zc_dst"],"count_check",["zc_arena","zc_dst","zc_src","zc_count","zc_length"]);
+    block("count_check",[["cc_arena","mutbuf"],["cc_dst","u64"],["cc_src","u64"],["cc_count","u64"],["cc_length","usize"]]);
+    c("cc_cap","u64",2048); decl("cc_ok","bool","compare.le",["cc_count","cc_cap"]);
+    branch("cc_ok","offset_check",["cc_arena","cc_dst","cc_src","cc_count","cc_length"],"refused",[]);
+    block("offset_check",[["oc_arena","mutbuf"],["oc_dst","u64"],["oc_src","u64"],["oc_count","u64"],["oc_length","usize"]]);
+    cast("oc_size","u64","oc_length"); decl("oc_dst_ok","bool","compare.le",["oc_dst","oc_size"]); decl("oc_src_ok","bool","compare.le",["oc_src","oc_size"]);
+    decl("oc_ok","bool","bool.and",["oc_dst_ok","oc_src_ok"]);
+    branch("oc_ok","extent_check",["oc_arena","oc_dst","oc_src","oc_count","oc_size"],"refused",[]);
+    block("extent_check",[["ec_arena","mutbuf"],["ec_dst","u64"],["ec_src","u64"],["ec_count","u64"],["ec_length","u64"]]);
+    c("ec_two","u64",2); decl("ec_double","u64","int.mul.wrap",["ec_count","ec_two"]);
+    decl("ec_dst_left","u64","int.sub.wrap",["ec_length","ec_dst"]); decl("ec_src_left","u64","int.sub.wrap",["ec_length","ec_src"]);
+    decl("ec_dst_ok","bool","compare.le",[hex?"ec_count":"ec_double","ec_dst_left"]);
+    decl("ec_src_ok","bool","compare.le",[hex?"ec_double":"ec_count","ec_src_left"]);
+    decl("ec_ok","bool","bool.and",["ec_dst_ok","ec_src_ok"]);
+    branch("ec_ok","initialize",["ec_arena","ec_dst","ec_src","ec_count"],"refused",[]);
+    block("initialize",[["in_arena","mutbuf"],["in_dst","u64"],["in_src","u64"],["in_count","u64"]]);
+    cast("in_d","usize","in_dst");cast("in_s","usize","in_src");cast("in_n","usize","in_count");
+    c("in_zero","usize",0);c("in_one","usize",1);c("in_two","usize",2);
+    if(hex) {
+      const constants=[["mask",32],["ascii0",48],["nine",9],["asciia",97],["five",5],["ten",10],["sixteen",16]];
+      for(const[n,v]of constants)c("in_"+n,"u8",v);
+      const base=[["arena","mutbuf"],["d","usize"],["s","usize"],["n","usize"],["zero","usize"],["one","usize"],["two","usize"],...constants.map(([n])=>[n,"u8"])];
+      const params=p=>base.map(([n,t])=>[p+n,t]),args=p=>base.map(([n])=>p+n);
+      jump("high",args("in_"));
+      block("high",params("h_"));
+      decl("h_char","u8","buffer.load",["h_arena","h_s"]);
+      classify("hv_","h_char",{mask:"h_mask",zero:"h_ascii0",nine:"h_nine",a:"h_asciia",five:"h_five",ten:"h_ten"});
+      decl("h_upper","u8","int.mul.wrap",["hv_value","h_sixteen"]);
+      branch("hv_valid","low",[...args("h_"),"h_upper"],"invalid_character",[]);
+      block("low",[...params("l_"),["l_upper","u8"]]);
+      decl("l_at","usize","int.add.wrap",["l_s","l_one"]);decl("l_char","u8","buffer.load",["l_arena","l_at"]);
+      classify("lv_","l_char",{mask:"l_mask",zero:"l_ascii0",nine:"l_nine",a:"l_asciia",five:"l_five",ten:"l_ten"});
+      decl("l_byte","u8","bit.or",["l_upper","lv_value"]);
+      branch("lv_valid","publish",[...args("l_"),"l_byte"],"invalid_character",[]);
+      block("publish",[...params("p_"),["p_byte","u8"]]);
+      ins("_ = buffer.store(p_arena,p_d,p_byte)");
+      decl("p_dn","usize","int.add.wrap",["p_d","p_one"]);decl("p_sn","usize","int.add.wrap",["p_s","p_two"]);decl("p_nn","usize","int.sub.wrap",["p_n","p_one"]);
+      decl("p_more","bool","compare.ne",["p_nn","p_zero"]);
+      const next=args("p_").map(x=>({"p_d":"p_dn","p_s":"p_sn","p_n":"p_nn"}[x]||x));
+      branch("p_more","high",next,"success",[]);
+      block("success",[]);c("ok","u64",0);ret("ok");
+      block("invalid_character",[]);ins("invalid:u64 = const() {\"value\":18446744073709551594}");ret("invalid");
+    } else {
+      const constants=[["four",4],["mask",15],["nine",9],["ascii0",48],["alphabase",87]];
+      for(const[n,v]of constants)c("in_"+n,"u8",v);
+      const base=[["arena","mutbuf"],["d","usize"],["s","usize"],["n","usize"],["zero","usize"],["one","usize"],["two","usize"],...constants.map(([n])=>[n,"u8"])];
+      const params=p=>base.map(([n,t])=>[p+n,t]),args=p=>base.map(([n])=>p+n);
+      jump("encode",args("in_"));block("encode",params("e_"));
+      decl("e_byte","u8","buffer.load",["e_arena","e_s"]);
+      decl("e_high","u8","int.shr.checked",["e_byte","e_four"]);decl("e_low","u8","bit.and",["e_byte","e_mask"]);
+      for(const part of ["high","low"]){
+        decl("e_"+part+"_alpha","bool","compare.gt",["e_"+part,"e_nine"]);
+        decl("e_"+part+"_base","u8","select",["e_"+part+"_alpha","e_alphabase","e_ascii0"]);
+        decl("e_"+part+"_char","u8","int.add.wrap",["e_"+part,"e_"+part+"_base"]);
+      }
+      jump("publish_encoded",[...args("e_"),"e_high_char","e_low_char"]);
+      block("publish_encoded",[...params("w_"),["w_high_char","u8"],["w_low_char","u8"]]);
+      decl("e_low_at","usize","int.add.wrap",["w_d","w_one"]);
+      ins("_ = buffer.store(w_arena,w_d,w_high_char)");ins("_ = buffer.store(w_arena,e_low_at,w_low_char)");
+      decl("e_dn","usize","int.add.wrap",["w_d","w_two"]);decl("e_sn","usize","int.add.wrap",["w_s","w_one"]);decl("e_nn","usize","int.sub.wrap",["w_n","w_one"]);
+      decl("e_more","bool","compare.ne",["e_nn","w_zero"]);
+      const next=args("w_").map(x=>({"w_d":"e_dn","w_s":"e_sn","w_n":"e_nn"}[x]||x));
+      branch("e_more","encode",next,"finished",["e_dn"]);
+      block("finished",[["end_offset","usize"]]);cast("end_result","u64","end_offset");ret("end_result");
+      block("zero_result",[["original_destination","u64"]]);ret("original_destination");
+    }
+    block("refused",[]);ins("refusal:u64 = const() {\"value\":18446744073709551360}");ret("refusal");
+    emit("end");
+  }
+  return lines.join("\n")+"\n";
+}

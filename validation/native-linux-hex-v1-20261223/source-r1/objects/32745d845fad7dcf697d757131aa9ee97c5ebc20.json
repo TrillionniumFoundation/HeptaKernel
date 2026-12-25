@@ -1,0 +1,33 @@
+{
+  "branch_mutations": 0,
+  "child_identity": {
+    "bytes": 5607,
+    "git_blob": "0d4941b3acfdfceab86d1feeae5980397692e600",
+    "mode": 420,
+    "sha256": "2f6179203477a6d09913f1ba31e5e9a551d3bd457426980d6e450d5efe741bc1"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "new": " const contents=load(key+\"-exact-content-map\"),limit=3000000,batches=[];let batch=[],encoded=2;\n if(!contents||typeof contents!==\"object\")throw Error(\"missing exact text map\");\n for(const row of rows){\n  const text=contents[row.sha];if(typeof text!==\"string\"||I.identity(text).git_blob!==row.sha)throw Error(\"exact tree content \"+row.path);\n  const entry={path:row.path,mode:row.mode,type:row.type,content:text},bytes=I.utf8(JSON.stringify(entry)).length;\n  if(bytes+2>limit)throw Error(\"single text entry exceeds bounded tree payload \"+row.path);\n  if(batch.length&&encoded+1+bytes>limit){batches.push(batch);batch=[];encoded=2;}\n  encoded+=(batch.length?1:0)+bytes;batch.push(entry);\n }\n if(batch.length)batches.push(batch);\n store(key+\"-inline-tree-batch-plan\",batches.map((b,index)=>({index,paths:b.map(x=>x.path),encoded_entry_array_bytes:I.utf8(JSON.stringify(b)).length})));\n let intermediate=base;\n for(let i=0;i<batches.length;i++){\n  if(load(key+\"-inline-tree-batch-\"+i+\"-dispatched\"))throw Error(\"tree batch already dispatched; inspect original before resuming\");\n  const request={repository_full_name:repo,base_tree_sha:intermediate,tree_elements:batches[i]};\n  store(key+\"-inline-tree-batch-\"+i+\"-request\",request);store(key+\"-inline-tree-batch-\"+i+\"-dispatched\",true);\n  const tr=await tools.mcp__codex_apps__github_create_tree(request);store(key+\"-inline-tree-batch-\"+i+\"-original\",tr);\n  if(tr.isError)throw Error(\"exact inline tree batch error \"+i);\n  intermediate=U(tr).sha;store(key+\"-inline-tree-batch-\"+i+\"-tree\",intermediate);\n }\n const tree=intermediate;store(key+\"-created-tree\",tree);\n",
+      "old": " const tr=await tools.mcp__codex_apps__github_create_tree({repository_full_name:repo,base_tree_sha:base,tree_elements:rows.map(({path,mode,type,sha})=>({path,mode,type,sha}))});store(key+\"-tree-create-original\",tr);if(tr.isError)throw Error(\"tree create error\");const tree=U(tr).sha;store(key+\"-created-tree\",tree);\n",
+      "state_before": {
+        "bytes": 4313,
+        "git_blob": "dd2aefe25006dca3ad63093ce0a0a90a51f8adb4",
+        "mode": 420,
+        "sha256": "389354e29f5664ed850ade44e218437d612c36892373f92082df8fc6cc88ea44"
+      }
+    }
+  ],
+  "parent_identity": {
+    "bytes": 4313,
+    "git_blob": "dd2aefe25006dca3ad63093ce0a0a90a51f8adb4",
+    "mode": 420,
+    "sha256": "389354e29f5664ed850ade44e218437d612c36892373f92082df8fc6cc88ea44"
+  },
+  "reason": "Prior main232 tree construction returned two actual 422 invalid-blob responses despite successful blob CREATE/full GET; exact content materialization succeeded. This preserves identical intended file identities while avoiding dependence on disconnected object availability.",
+  "schema": "heptakernel.exact-text-tree-publication-helper-inverse.v1",
+  "scope": "Replace only Git tree object construction with bounded exact UTF8 content batches. All fresh-main, preimage, whole changed-tree, retained source, commit-parent and non-force CAS verification remains byte-for-byte unchanged.",
+  "stage": "HELPER_PREPARED_NOT_INVOKED",
+  "tree_mutations": 0
+}

@@ -1,0 +1,27 @@
+function inspectPythonText(source) {
+  const pairs={"(":")","[":"]","{":"}"},ends=new Set(Object.values(pairs)),stack=[];
+  let i=0,line=1,strings=0,comment=false;
+  while(i<source.length){
+    const c=source[i];
+    if(comment){if(c==="\n"){comment=false;line++}i++;continue}
+    if(c==="#"){comment=true;i++;continue}
+    if(c==="\n"){line++;i++;continue}
+    if(c==="'"||c==='"'){
+      const q=c,triple=source.slice(i,i+3)===q.repeat(3),marker=triple?q.repeat(3):q;strings++;i+=marker.length;
+      let closed=false;
+      while(i<source.length){
+        if(source[i]==="\\"){i+=2;continue}
+        if(source.slice(i,i+marker.length)===marker){i+=marker.length;closed=true;break}
+        if(source[i]==="\n"){if(!triple)throw Error("nontriple newline "+line);line++}
+        i++;
+      }
+      if(!closed)throw Error("unterminated string "+line);
+      continue;
+    }
+    if(pairs[c])stack.push({end:pairs[c],line});
+    else if(ends.has(c)){if(!stack.length||stack.pop().end!==c)throw Error("unbalanced bracket at "+line)}
+    i++;
+  }
+  if(stack.length)throw Error("unclosed bracket");
+  return {lines:line,strings,balanced_delimiters:true,python_executed:false,python_ast_validated:false};
+}

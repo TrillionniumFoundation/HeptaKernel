@@ -1,0 +1,108 @@
+function reviewLinuxHexStructure(source, opcodeContract, I) {
+  const checks=[],ok=(x,message)=>{checks.push({check:message,pass:!!x});if(!x)throw Error(message)};
+  const scalar=["u8","u64","usize"],types=[...scalar,"bool","mutbuf"];
+  const limits={u8:255n,u64:(1n<<64n)-1n,usize:(1n<<64n)-1n,bool:1n};
+  const names=["native_linux_hex_to_bin_v1","native_linux_hex2bin_v1","native_linux_bin2hex_v1"];
+  const signatures=[["u64"],["mutbuf","u64","u64","u64"],["mutbuf","u64","u64","u64"]];
+  const params=s=>s===""?[]:s.split(",").map(v=>{const m=/^([A-Za-z_][A-Za-z_0-9]*):(u8|u64|usize|bool|mutbuf)$/.exec(v);if(!m)throw Error("parameter "+v);return[m[1],m[2]]});
+  const args=s=>s===""?[]:s.split(",");
+  const physical=p=>p.reduce((a,[,t])=>a+(t==="mutbuf"?2:1),0);
+  const lines=source.trimEnd().split("\n");
+  ok(source.endsWith("\n")&&I.identity(source).bytes<=65536&&lines.length<=1024,"complete source within inherited text and line caps");
+  ok(lines[0]==="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf"&&lines[1]==="exports("+names.join(",")+")","exact existing HIA public profile");
+  const functions=[];let f=null,b=null;
+  for(const line of lines.slice(2)){
+    let m=/^fn (\w+)\(([^)]*)\) -> \(u64\) effects\(([^)]*)\) entry\(start\)$/.exec(line);
+    if(m){ok(f===null,"functions not nested");f={name:m[1],parameters:params(m[2]),effects:m[3]?m[3].split(","):[],blocks:[]};functions.push(f);continue}
+    if(line==="end"){ok(f!==null&&b!==null,"complete end");f=null;b=null;continue}
+    m=/^block (\w+)\(([^)]*)\)$/.exec(line);
+    if(m){ok(f!==null,"block inside function");b={name:m[1],parameters:params(m[2]),lines:[],edges:[]};f.blocks.push(b);continue}
+    ok(b!==null&&line.startsWith("  "),"instruction belongs to exact block");b.lines.push(line.slice(2));
+  }
+  ok(f===null&&JSON.stringify(functions.map(x=>x.name))===JSON.stringify(names),"three exact complete public functions");
+  const opCounts={}, summaries=[];
+  for(let fi=0;fi<functions.length;fi++){
+    f=functions[fi];const blocks=Object.fromEntries(f.blocks.map(b=>[b.name,b]));
+    ok(JSON.stringify(f.parameters.map(x=>x[1]))===JSON.stringify(signatures[fi]),f.name+" exact typed signature");
+    ok(JSON.stringify(f.effects)===JSON.stringify(fi?["read","write","trap"]:[]),f.name+" exact effects");
+    ok(physical(f.parameters)===(fi?5:1),f.name+" exact physical entry words");
+    ok(f.blocks.length===Object.keys(blocks).length&&f.blocks.length<=40,f.name+" unique inherited block bound");
+    ok(JSON.stringify(blocks.start.parameters)===JSON.stringify(f.parameters),f.name+" complete entry binding");
+    const definitions=new Set();let edges=0;
+    for(b of f.blocks){
+      ok(b.parameters.length<=16&&physical(b.parameters)<=16,f.name+"."+b.name+" typed and physical cap16");
+      ok(b.lines.length>=1&&b.lines.length<=16,f.name+"."+b.name+" inherited per-block instruction cap16");
+      const scope=new Map();
+      for(const[n,t]of b.parameters){ok(!definitions.has(n),f.name+" unique SSA parameter "+n);definitions.add(n);scope.set(n,t)}
+      const edge=(target,raw)=>{
+        const values=args(raw);ok(target in blocks&&target!=="start",f.name+"."+b.name+" known non-entry edge");
+        ok(values.every(x=>scope.has(x))&&JSON.stringify(values.map(x=>scope.get(x)))===JSON.stringify(blocks[target].parameters.map(x=>x[1])),f.name+"."+b.name+" complete ordered edge types "+target);
+        b.edges.push(target);edges++;
+      };
+      for(let n=0;n<b.lines.length;n++){
+        const line=b.lines[n],last=n===b.lines.length-1;
+        let m=/^(\w+):(u8|u64|usize|bool) = ([a-z.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(line);
+        if(m){
+          const[,name,t,op,raw,attr]=m,aa=args(raw),tt=aa.map(x=>scope.get(x));
+          ok(!last&&!definitions.has(name)&&aa.every(x=>scope.has(x)),f.name+"."+b.name+" local SSA "+name);
+          let valid=false;
+          if(op==="const"){const c=/^\{"value":([0-9]+)\}$/.exec(attr||"");valid=aa.length===0&&!!c&&BigInt(c[1])<=limits[t]}
+          else if(["int.add.wrap","int.sub.wrap","int.mul.wrap","bit.and","bit.or"].includes(op))valid=!attr&&scalar.includes(t)&&JSON.stringify(tt)===JSON.stringify([t,t]);
+          else if(op==="int.shr.checked")valid=!attr&&scalar.includes(t)&&JSON.stringify(tt)===JSON.stringify([t,t])&&f.effects.includes("trap");
+          else if(op.startsWith("compare."))valid=!attr&&["eq","ne","lt","le","gt","ge"].includes(op.slice(8))&&t==="bool"&&tt.length===2&&tt[0]===tt[1]&&scalar.includes(tt[0]);
+          else if(["bool.or","bool.and"].includes(op))valid=!attr&&t==="bool"&&JSON.stringify(tt)==='["bool","bool"]';
+          else if(op==="select")valid=!attr&&tt.length===3&&tt[0]==="bool"&&tt[1]===t&&tt[2]===t&&[...scalar,"bool"].includes(t);
+          else if(op==="int.cast")valid=attr==='{"mode":"wrap"}'&&scalar.includes(t)&&tt.length===1&&scalar.includes(tt[0]);
+          else if(op==="buffer.len")valid=!attr&&t==="usize"&&JSON.stringify(tt)==='["mutbuf"]'&&f.effects.includes("read");
+          else if(op==="buffer.load")valid=!attr&&t==="u8"&&JSON.stringify(tt)==='["mutbuf","usize"]'&&f.effects.includes("read")&&f.effects.includes("trap");
+          ok(valid,f.name+"."+b.name+" actual opcode typed contract "+op);
+          scope.set(name,t);definitions.add(name);opCounts[op]=(opCounts[op]||0)+1;continue;
+        }
+        m=/^_ = buffer.store\(([^)]*)\)$/.exec(line);
+        if(m){const aa=args(m[1]);ok(!last&&aa.every(x=>scope.has(x))&&JSON.stringify(aa.map(x=>scope.get(x)))==='["mutbuf","usize","u8"]'&&f.effects.includes("write")&&f.effects.includes("trap"),f.name+"."+b.name+" exact discard store");opCounts["buffer.store"]=(opCounts["buffer.store"]||0)+1;continue}
+        m=/^branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/.exec(line);
+        if(m){ok(last&&scope.get(m[1])==="bool",f.name+"."+b.name+" terminal bool branch");edge(m[2],m[3]);edge(m[4],m[5]);continue}
+        m=/^jump (\w+)\(([^)]*)\)$/.exec(line);if(m){ok(last,f.name+"."+b.name+" terminal jump");edge(m[1],m[2]);continue}
+        m=/^ret\((\w+)\)$/.exec(line);if(m){ok(last&&scope.get(m[1])==="u64",f.name+"."+b.name+" exact u64 return");continue}
+        throw Error("unknown HIA syntax "+line);
+      }
+    }
+    const reached=new Set(),queue=["start"];
+    while(queue.length){const label=queue.pop();if(reached.has(label))continue;reached.add(label);queue.push(...blocks[label].edges)}
+    ok(reached.size===f.blocks.length,f.name+" all blocks reachable");
+    summaries.push({entry:f.name,parameters:f.parameters.map(x=>x[1]),physical_words:physical(f.parameters),blocks:f.blocks.length,edges,instructions:f.blocks.reduce((s,b)=>s+b.lines.length,0),max_block_instructions:Math.max(...f.blocks.map(b=>b.lines.length)),max_typed_parameters:Math.max(...f.blocks.map(b=>b.parameters.length)),max_physical_parameters:Math.max(...f.blocks.map(b=>physical(b.parameters))),block_costs:Object.fromEntries(f.blocks.map(b=>[b.name,b.lines.length]))});
+  }
+  for(const s of [
+    'OpcodeSpec("select", ("bool", "scalar", "=1"), ("=1",)',
+    'for operator in ("add", "sub", "mul")',
+    'for operator in ("div", "rem", "shl", "shr")',
+    'for operator in ("eq", "ne", "lt", "le", "gt", "ge")',
+    'for operator in ("not", "and", "or")',
+    'for operator in ("and", "or", "xor")',
+    'for s in ("i", "u") for n in (8, 16, 32, 64)'
+  ])ok(opcodeContract.includes(s),"pinned existing opcode catalog "+s);
+  const h=summaries[1].block_costs,e=summaries[2].block_costs;
+  const sum=(m,names)=>names.reduce((a,n)=>a+m[n],0);
+  const admitted=["start","zero_check","count_check","offset_check","extent_check","initialize"];
+  const hs=sum(h,admitted),es=sum(e,admitted),hc=h.high+h.low+h.publish,ec=e.encode+e.publish_encoded;
+  const maxCount=2048;
+  const cost={
+    scalar:{instructions:summaries[0].instructions,blocks:2,loads:0,stores:0},
+    decode_success:{setup:hs,per_pair:hc,return:h.success,instructions:hs+hc*maxCount+h.success,blocks:admitted.length+3*maxCount+1,loads:2*maxCount,stores:maxCount},
+    decode_invalid_high:{formula_instructions:hs+" + "+hc+"*completed + "+h.high+" + "+h.invalid_character,max_instructions:hs+hc*(maxCount-1)+h.high+h.invalid_character,max_blocks:admitted.length+3*(maxCount-1)+2,loads_formula:"2*completed+1",stores_formula:"completed"},
+    decode_invalid_low:{formula_instructions:hs+" + "+hc+"*completed + "+h.high+" + "+h.low+" + "+h.invalid_character,max_instructions:hs+hc*(maxCount-1)+h.high+h.low+h.invalid_character,max_blocks:admitted.length+3*(maxCount-1)+3,loads_formula:"2*completed+2",stores_formula:"completed"},
+    encode_success:{setup:es,per_byte:ec,return:e.finished,instructions:es+ec*maxCount+e.finished,blocks:admitted.length+2*maxCount+1,loads:maxCount,stores:2*maxCount},
+    zero_decode:{instructions:h.start+h.zero_check+h.success,blocks:3},
+    zero_encode:{instructions:e.start+e.zero_check+e.zero_result,blocks:3},
+    refusal_prefixes:Object.fromEntries(["start","zero_check","count_check","offset_check","extent_check"].filter(n=>n!=="zero_check").map((n,i)=>[n,{decode:sum(h,admitted.slice(0,admitted.indexOf(n)+1))+h.refused,encode:sum(e,admitted.slice(0,admitted.indexOf(n)+1))+e.refused}]))
+  };
+  ok(hc===29&&ec===18&&hs===37&&es===35,"exact independent block-sum loop equations");
+  ok(cost.decode_success.instructions===59431&&cost.decode_success.blocks===6151,"full2048 worst decode cost");
+  ok(cost.encode_success.instructions===36901&&cost.encode_success.blocks===4103,"full2048 worst encode cost");
+  ok(cost.decode_success.instructions<65536&&cost.decode_success.blocks<8192&&cost.encode_success.instructions<65536&&cost.encode_success.blocks<8192,"existing fuel budgets unchanged");
+  const high=functions[1].blocks.find(b=>b.name==="high"),low=functions[1].blocks.find(b=>b.name==="low");
+  ok(high.lines.filter(x=>x.includes("buffer.load(")).length===1&&high.lines.at(-1).endsWith("invalid_character()"),"invalid high character exits before low block");
+  ok(low.lines.filter(x=>x.includes("buffer.load(")).length===1&&low.lines.at(-1).endsWith("invalid_character()"),"invalid low character exits before publish store");
+  ok(!source.includes("call(")&&!source.includes("buffer.new")&&!source.includes("borrow."),"no helper call allocation or fabricated alias view");
+  return {schema:"heptakernel.linux-hex-v1-static-structure-cost.v1",state:"UNEXECUTED_SOURCE_CANDIDATE",source_identity:I.identity(source),opcode_contract_identity:I.identity(opcodeContract),check_count:checks.length,checks,functions:summaries,opcode_counts:opCounts,dynamic_cost:cost,domain:{arena_max:8192,logical_prefix_max:4096,count_max:2048,raw_scalars:"full u64; only hex_to_bin explicitly narrows to low8"},budgets:{instructions:65536,blocks:8192,typed_parameters:16,physical_parameters:16},subject_executed:false,compiler_executed:false,native_executed:false,constant_time_claim:false};
+}

@@ -1,0 +1,83 @@
+{
+  "schema": "heptakernel.linux-hex-v1-existing-coverage-review.v1",
+  "baseline": {
+    "repository": "TrillionniumFoundation/HeptaKernel",
+    "commit": "bd098b41d354c1890a4717e7458056108e9a4c80",
+    "tree": "0c73220acb4dcfbad03defdc5a77f0f55c629c19"
+  },
+  "actual_src_directory": {
+    "request": {
+      "url": "https://api.github.com/repos/TrillionniumFoundation/HeptaKernel/contents/src?ref=bd098b41d354c1890a4717e7458056108e9a4c80"
+    },
+    "content_identity": {
+      "bytes": 668726,
+      "sha256": "e124b04532b6d4d67030b1387637a6276e68ba89dba1bcf7b83c58c229957bc9",
+      "git_blob": "6dba552171180df9f7baade53bc408ca4b1804ce",
+      "mode": 420
+    },
+    "entry_count": 564,
+    "hia_count": 564,
+    "matching_hex_component_filenames": [],
+    "completeness": "Complete one-level src directory, not a claim of full bodies for every source."
+  },
+  "actual_full_reads": [
+    {
+      "path": "src/linux_string_v1.hepta",
+      "bytes": 11944,
+      "sha256": "7fa2175f76472b8195bcc4543dda8415f4cef14198942345efdb712689dc71c9",
+      "git_blob": "ef68bf739f3b1d14fab3f508210df1f08159cc47",
+      "mode": 420
+    },
+    {
+      "path": "src/linux_kstrtoull_v1.hepta",
+      "bytes": 14965,
+      "sha256": "7f530550a77915c3ee650f1bcb90d17386ec726aa3956e9d4c9cc40246454f88",
+      "git_blob": "a87252559eed7a75df1cb85fc1a9c509abd03924",
+      "mode": 420
+    }
+  ],
+  "existing_internal_digit_helper": {
+    "identity": {
+      "bytes": 1005,
+      "sha256": "1ca575ef2fe566dba1cfd5b37fce22680d3d055e67be968e9dc3c03b1081a4e2",
+      "git_blob": "f6a40cc19f11a29c45624b236529f755103173dd",
+      "mode": 420
+    },
+    "text": "fn kstrtoull_v1_digit(character:u64) -> (u64) effects() entry(start)\nblock start(character:u64)\n  ascii_zero:u64 = const() {\"value\":48}\n  decimal_candidate:u64 = int.sub.wrap(character,ascii_zero)\n  decimal_maximum:u64 = const() {\"value\":9}\n  is_decimal:bool = compare.le(decimal_candidate,decimal_maximum)\n  branch is_decimal decimal(decimal_candidate) hexadecimal(character)\nblock decimal(de_digit:u64)\n  ret(de_digit)\nblock hexadecimal(he_character:u64)\n  he_lower_mask:u64 = const() {\"value\":32}\n  he_lower:u64 = bit.or(he_character,he_lower_mask)\n  he_ascii_a:u64 = const() {\"value\":97}\n  he_candidate:u64 = int.sub.wrap(he_lower,he_ascii_a)\n  he_maximum:u64 = const() {\"value\":5}\n  he_valid:bool = compare.le(he_candidate,he_maximum)\n  branch he_valid alphabetic(he_candidate) invalid()\nblock alphabetic(al_digit:u64)\n  al_ten:u64 = const() {\"value\":10}\n  al_result:u64 = int.add.wrap(al_digit,al_ten)\n  ret(al_result)\nblock invalid()\n  in_sentinel:u64 = const() {\"value\":16}\n  ret(in_sentinel)\nend\n",
+    "difference": "Internal radix-parser helper accepts an unnormalized u64 character and returns16 for invalid data. It is not the three Linux hex interfaces and does not supply partial-write or live-overlap conversion semantics."
+  },
+  "default_branch_symbol_searches": [
+    {
+      "request": {
+        "query": "hex_to_bin",
+        "repository_name": "HeptaKernel",
+        "org": "TrillionniumFoundation",
+        "topn": 10
+      },
+      "results": [],
+      "scope": "Actual code-search default branch; not a query pinned to main229."
+    },
+    {
+      "request": {
+        "query": "hex2bin",
+        "repository_name": "HeptaKernel",
+        "org": "TrillionniumFoundation",
+        "topn": 10
+      },
+      "results": [],
+      "scope": "Actual code-search default branch; not a query pinned to main229."
+    },
+    {
+      "request": {
+        "query": "bin2hex",
+        "repository_name": "HeptaKernel",
+        "org": "TrillionniumFoundation",
+        "topn": 10
+      },
+      "results": [],
+      "scope": "Actual code-search default branch; not a query pinned to main229."
+    }
+  ],
+  "conclusion": "No dedicated existing hex conversion HIA component found in the complete main229 filename inventory, the selected full related HIA bodies, or the actual default-branch symbol searches. New isolated linux_hex_v1 paths proposed; main publication must independently verify all path preimages.",
+  "no_full_564_body_census_claim": true
+}

@@ -1,0 +1,189 @@
+{
+  "child": {
+    "bytes": 11022,
+    "git_blob": "c80798ef8df66675355d97f818998c70ee362b33",
+    "mode": 420,
+    "sha256": "432efec07abd0c23cef96de9a56edbb777b127ad5256e2f4609faffa1dd58184"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "unique Hex assembler name",
+      "new": "assembleLinuxHexSource",
+      "old": "assembleBitmapOntoSource",
+      "state_before": {
+        "bytes": 10300,
+        "git_blob": "ec26212a8750ead9c09c7fc21bee058eada1d59e",
+        "mode": 420,
+        "sha256": "43513f22b2aa8b1f3784f64884fa1ffca25a1b2ac270d0b1aa55efed89acb3ae"
+      }
+    },
+    {
+      "count": 1,
+      "label": "new exact spec schema",
+      "new": "heptakernel.hex-source-r1.assembly-spec.v1",
+      "old": "heptakernel.bitmap-onto-source-r1.assembly-spec.v1",
+      "state_before": {
+        "bytes": 10298,
+        "git_blob": "83a36623edb5539fae8268ed142c6366cee48700",
+        "mode": 420,
+        "sha256": "eac625e63d975ebf0d688af7e2e12c5972991b387948412c2ad381cfb9393849"
+      }
+    },
+    {
+      "count": 1,
+      "label": "explicit binding order",
+      "new": "  require(I.canonical(spec.binding_order) === I.canonical([\"workspace\",\"base\",\"prep_key\",\"source_key\"]),\n          \"frozen private-binding iteration order\");\n  for (const name of spec.binding_order) {\n    require(typeof bindings[name] === \"string\" &&\n            I.sha256(I.utf8(bindings[name])) === spec.binding_sha256[name], \"exact private binding: \" + name);\n  }",
+      "old": "  for (const [name, wanted] of Object.entries(spec.binding_sha256)) {\n    require(typeof bindings[name] === \"string\" &&\n            I.sha256(I.utf8(bindings[name])) === wanted, \"exact private binding: \" + name);\n  }",
+      "state_before": {
+        "bytes": 10290,
+        "git_blob": "2f63074793cc0d8072f14b3148cda3ca70ced372",
+        "mode": 420,
+        "sha256": "aef5c04e62c7b00781cc0b7087c1a5d0707f2236e048d1a115c66e05fdee906d"
+      }
+    },
+    {
+      "count": 1,
+      "label": "new fixed base",
+      "new": "/linux-hex-v1-source-r1",
+      "old": "/linux-bitmap-onto-v1-source-r1",
+      "state_before": {
+        "bytes": 10440,
+        "git_blob": "b55060e772730c44b1742dd7805d0065ba539a90",
+        "mode": 420,
+        "sha256": "ec7a16c999b98fcb8a8f4c27adc04045785105243b242894f4cfef25a85c02f0"
+      }
+    },
+    {
+      "count": 1,
+      "label": "explicit complete role order",
+      "new": "  require(I.canonical(spec.input_order) === I.canonical([\"bootstrap.py\",\"prepare.py\",\"selection-template.json\",\n          \"source-audit.py\",\"source-bundle.json\",\"source-manifest.json\"]) &&\n          spec.input_order.length === Object.keys(spec.objects).length &&\n          spec.input_order.every(name=>Object.hasOwn(spec.objects,name)), \"frozen exact complete input order\");\n  for (const name of spec.input_order) {\n    const pin = spec.objects[name];\n    require(typeof texts[name] === \"string\" && identityEqual(I.identity(texts[name], pin.mode), pin),\n            \"complete original immutable text: \" + name);\n  }",
+      "old": "  for (const [name, pin] of Object.entries(spec.objects)) {\n    require(typeof texts[name] === \"string\" && identityEqual(I.identity(texts[name], pin.mode), pin),\n            \"complete original immutable text: \" + name);\n  }",
+      "state_before": {
+        "bytes": 10432,
+        "git_blob": "2c4f64d7553c1c8ea23ee3be1b85b8b5db7298f3",
+        "mode": 420,
+        "sha256": "e95d939ae241dc086411b024e89ef4dd472b4a707350c7bb6ee4da563e42ae55"
+      }
+    },
+    {
+      "count": 1,
+      "label": "Hex selection template schema",
+      "new": "heptakernel.linux-hex-source-selection-template.v1",
+      "old": "heptakernel.bitmap-onto-source-selection-template.v1",
+      "state_before": {
+        "bytes": 10824,
+        "git_blob": "d760960ddfe311a9e5af118b8c73a2bd96be1be8",
+        "mode": 420,
+        "sha256": "166e03ab4cac125a14aa76c80c3ad715e423fb249f9e0d8946e92eb91c068c1b"
+      }
+    },
+    {
+      "count": 1,
+      "label": "Hex bound selection schema",
+      "new": "heptakernel.linux-hex-source-selection.v1",
+      "old": "heptakernel.bitmap-onto-source-selection.v1",
+      "state_before": {
+        "bytes": 10822,
+        "git_blob": "554b5bc912598d664386092c686bf91891b63930",
+        "mode": 420,
+        "sha256": "5a67c9217bc9798359f41859fd1d92adeae10ec26317915e5ae6bee9f9ad8e98"
+      }
+    },
+    {
+      "count": 1,
+      "label": "real Hex bundle and manifest consumer",
+      "new": "  require(Object.keys(bundle).sort().join(\",\") === \"files,manifest_identity,schema,state\" &&\n          bundle.schema === \"heptakernel.linux-hex-v1-source-bundle.v1\" &&\n          bundle.state === \"UNEXECUTED_SOURCE_CANDIDATE\" &&\n          identityEqual(bundle.manifest_identity,spec.source_manifest_identity) &&\n          Array.isArray(bundle.files) && bundle.files.length === 59, \"complete actual Hex59 bundle schema\");\n  require(Object.keys(manifest).sort().join(\",\") ===\n          \"component,files,linux_original_count,new_component_paths,planned_source_controls,python_source_modules,qualification,qualified_donor,retained_shared_paths,review_base,schema,source_bytes,source_count,state\" &&\n          manifest.schema === \"heptakernel.linux-hex-v1-source-manifest.v1\" &&\n          manifest.state === bundle.state && manifest.source_count === 59 && manifest.source_bytes === 742311 &&\n          manifest.linux_original_count === 23 && manifest.new_component_paths === 58 &&\n          manifest.retained_shared_paths.length === 1 &&\n          manifest.retained_shared_paths[0] === \"compatibility/hia-link-disjoint-toolchain-lock.json\" &&\n          Array.isArray(manifest.files) && manifest.files.length === 59 &&\n          identityEqual(I.identity(texts[\"source-manifest.json\"]), spec.source_manifest_identity) &&\n          identityEqual(selection.core_manifest, spec.source_manifest_identity),\n          \"actual59 manifest with23 complete Linux originals and one unchanged shared lock\");\n",
+      "old": "  require(Object.keys(bundle).sort().join(\",\") === \"files,profile,schema,source_count,state\" &&\n          bundle.schema === \"heptakernel.bitmap-onto.source-correctness-bundle.v1\" &&\n          bundle.state === \"UNEXECUTED_CORRECTNESS_PROFILE_ORIGINAL_PERFORMANCE_BLOCKED\" &&\n          bundle.profile === \"onto-source-correctness-v1\" && bundle.source_count === 78 &&\n          Array.isArray(bundle.files) && bundle.files.length === 78,\n          \"complete actual Onto bundle schema; no invented manifest_identity field\");\n  require(Object.keys(manifest).sort().join(\",\") === \"count,files,schema,source_bytes,state\" &&\n          manifest.schema === \"heptakernel.bitmap-onto.source-correctness-manifest.v1\" &&\n          manifest.state === bundle.state && manifest.count === 78 && manifest.source_bytes === 1554768 &&\n          Array.isArray(manifest.files) && manifest.files.length === 78 &&\n          identityEqual(I.identity(texts[\"source-manifest.json\"]), spec.source_manifest_identity) &&\n          identityEqual(selection.core_manifest, spec.source_manifest_identity),\n          \"separately read complete actual source manifest\");\n",
+      "state_before": {
+        "bytes": 10820,
+        "git_blob": "2ee89e343f3d951cf8be8770cf259da0d12baf95",
+        "mode": 420,
+        "sha256": "17f1dbdcde5ec6b6cd0b9ec8259c172790405f115b3f74c2539345000434684e"
+      }
+    },
+    {
+      "count": 1,
+      "label": "source size declaration",
+      "new": "selected.size === 59 && selection.files.length === 59, \"fifty-nine complete source paths\"",
+      "old": "selected.size === 78 && selection.files.length === 78, \"seventy-eight complete source paths\"",
+      "state_before": {
+        "bytes": 11176,
+        "git_blob": "fab64226dd9fed8089f44fc8913ab7d8dbaabc4d",
+        "mode": 420,
+        "sha256": "8d3f65f57068e83c5292dc12d0f0efab6828f8658ca9bccd509d7f296f77d3f7"
+      }
+    },
+    {
+      "count": 1,
+      "label": "complete frozen source count",
+      "new": "  require(selected.size === 0 && sourceBytes === 742311 &&\n          spec.source_files === 59 && spec.source_file_bytes === sourceBytes,\n          \"all and only frozen59 complete source texts\");",
+      "old": "  require(selected.size === 0 && sourceBytes === 1554768 &&\n          spec.source_files === 78 && spec.source_file_bytes === sourceBytes,\n          \"all and only frozen78 complete source texts\");",
+      "state_before": {
+        "bytes": 11173,
+        "git_blob": "c2499f55561a836fbd97988d7c5ad59a0c1f3888",
+        "mode": 420,
+        "sha256": "4cffe53aa6171a32f23dfc2304deb1f9d18d1e3d57459db7befd7df7180d4c1c"
+      }
+    },
+    {
+      "count": 1,
+      "label": "new caller profile and unchanged execution bounds",
+      "new": "  require(I.canonical(selection.caller_profile) === I.canonical(spec.caller_profile) &&\n          I.canonical(selection.source_execution_bounds) === I.canonical(spec.source_execution_bounds) &&\n          spec.caller_profile.name === \"bounded-hex-caller-v1\" &&\n          spec.caller_profile.domain.count_max === 2048 && spec.caller_profile.domain.arena_max_bytes === 8192 &&\n          spec.caller_profile.domain.each_logical_prefix_max_bytes === 4096 &&\n          I.canonical(spec.source_execution_bounds) === I.canonical({instructions:65536,blocks:8192,\n             instructions_per_block:16,typed_parameters:16,physical_parameters:16,active_frames:1}),\n          \"new caller bounds are explicit and all original execution/compiler limits remain fixed\");\n",
+      "old": "  require(I.canonical(selection.explicit_source_correctness_profile) ===\n          I.canonical(spec.explicit_source_correctness_profile) &&\n          I.canonical(selection.original_performance_contract) === I.canonical(spec.original_performance_contract) &&\n          spec.explicit_source_correctness_profile.name === \"onto-source-correctness-v1\" &&\n          spec.explicit_source_correctness_profile.instruction_fuel === 524288 &&\n          spec.explicit_source_correctness_profile.block_fuel === 65536 &&\n          spec.original_performance_contract.name === \"original-performance\" &&\n          spec.original_performance_contract.instruction_fuel === 65536 &&\n          spec.original_performance_contract.block_fuel === 8192 &&\n          spec.original_performance_contract.state === \"BLOCKED\",\n          \"explicit source-correctness does not inherit original-performance qualification\");\n",
+      "state_before": {
+        "bytes": 11172,
+        "git_blob": "c14997de6189d570127270c1173011df80b2deb0",
+        "mode": 420,
+        "sha256": "8fe87c9bfca8da9eb1df34246e25841ccf7e0743d930a40d8de71bbb06c759e4"
+      }
+    },
+    {
+      "count": 1,
+      "label": "single complete external part",
+      "new": "spec.external_bundle.parts.length === 1",
+      "old": "spec.external_bundle.parts.length === 2",
+      "state_before": {
+        "bytes": 11038,
+        "git_blob": "0bba34cbd8db56fc4449014afccd0af5df8c50b1",
+        "mode": 420,
+        "sha256": "9f032778211ecdee7670afdbf6c2bfe8546570c2a87d403596494a5f0bce8a8c"
+      }
+    },
+    {
+      "count": 1,
+      "label": "new inputs schema",
+      "new": "heptakernel.linux-hex-v1-source-inputs.v1",
+      "old": "heptakernel.linux-bitmap-onto-v1-source-inputs.v1",
+      "state_before": {
+        "bytes": 11038,
+        "git_blob": "59888834401ce6920839f13679e947179cf948fe",
+        "mode": 420,
+        "sha256": "241d209da1c34d810454022ea672563f871974e5ad5e2b0ec54e7011e2074863"
+      }
+    },
+    {
+      "count": 1,
+      "label": "new bootstrap payload schema",
+      "new": "heptakernel.linux-hex-v1-preparation-bootstrap-input.v1",
+      "old": "heptakernel.linux-bitmap-onto-v1-preparation-bootstrap-input.v1",
+      "state_before": {
+        "bytes": 11030,
+        "git_blob": "9ca5e619595c5a284c2b611dc605b98e7eeaaded",
+        "mode": 420,
+        "sha256": "5c4abb124babbf28d0025ae97e5d2a9f7f70fc7c4e60feac45279f4a1b80105c"
+      }
+    }
+  ],
+  "executed": false,
+  "forward": true,
+  "label": "assembler from actual qualified Onto78",
+  "parent": {
+    "bytes": 10300,
+    "git_blob": "ec26212a8750ead9c09c7fc21bee058eada1d59e",
+    "mode": 420,
+    "sha256": "43513f22b2aa8b1f3784f64884fa1ffca25a1b2ac270d0b1aa55efed89acb3ae"
+  },
+  "reverse": true,
+  "schema": "heptakernel.hex-source-outer-complete-parent-inverse.v1"
+}

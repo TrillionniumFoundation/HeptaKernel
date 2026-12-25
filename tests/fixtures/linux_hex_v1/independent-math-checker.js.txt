@@ -1,0 +1,69 @@
+function reviewLinuxHexMathematics(T, I) {
+  const checks=[],ok=(v,label)=>{checks.push({check:label,pass:!!v});if(!v)throw Error(label)};
+  const build=eval("("+T.hia_builder+")"),generate=eval("("+T.case_generator+")"),oracle=eval("("+T.math_oracle+")");
+  ok(build()===T.hia,"complete reproducible HIA equals frozen source");
+  const rows=generate(),gold=JSON.parse(T.goldens),census=JSON.parse(T.case_census);
+  const literal=(name)=>{const m=new RegExp("^  "+name+':u8 = const\\(\\) \\{"value":([0-9]+)\\}$',"m").exec(T.hia);if(!m)throw Error("actual scalar literal "+name);return Number(m[1])};
+  const K=Object.fromEntries(["mask","zero","nine","a","five","ten"].map(n=>[n,literal(n)]));
+  ok(JSON.stringify(K)===JSON.stringify({mask:32,zero:48,nine:9,a:97,five:5,ten:10}),"complete scalar classification constants");
+  const formula=b=>{const folded=b|K.mask,decimal=(b-K.zero)&255,alpha=(folded-K.a)&255;return decimal<=K.nine?decimal:alpha<=K.five?((alpha+K.ten)&255):-1};
+  ok(T.hia.includes("s_dec:u8 = int.sub.wrap(c_character,c_zero)")&&T.hia.includes("hv_dec:u8 = int.sub.wrap(h_char,h_ascii0)")&&T.hia.includes("lv_dec:u8 = int.sub.wrap(l_char,l_ascii0)"),"all three decimal tests use original bytes, not case-folded control characters");
+  const symbols=b=>{const c=String.fromCharCode(b);if("0123456789".includes(c))return "0123456789".indexOf(c);if("ABCDEF".includes(c))return "ABCDEF".indexOf(c)+10;if("abcdef".includes(c))return "abcdef".indexOf(c)+10;return-1};
+  const pinnedC=b=>{const upper=b&0xdf;return -1+((b-47)&(((b-58)&(47-b))>>>8))+((upper-54)&(((upper-71)&(64-upper))>>>8))};
+  const values=[];let valid=0;
+  for(let b=0;b<256;b++){const a=formula(b),s=symbols(b),c=pinnedC(b);ok(a===s&&s===c,"all256 exact signed character "+b);values.push(a);if(a>=0)valid++}
+  ok(valid===22,"exact 22 accepted ASCII character bytes");
+  ok(T.upstream_hexdump.includes("hi = hex_to_bin(*src++);\n\t\tif (unlikely(hi < 0))\n\t\t\treturn -EINVAL;\n\t\tlo = hex_to_bin(*src++);"),"pinned Linux high rejection precedes low load");
+  ok(T.upstream_hexdump.includes('*dst++ = (hi << 4) | lo;')&&T.upstream_hexdump.includes('dst = hex_byte_pack(dst, *_src++);'),"pinned ordered decode store and encoder call");
+  ok(T.upstream_hex_header.includes("*buf++ = hex_asc_hi(byte);\n\t*buf++ = hex_asc_lo(byte);"),"pinned two lowercase stores order");
+  let badHigh=0,badLow=0,successful=0;const matrix=[];
+  for(let h=0;h<256;h++)for(let l=0;l<256;l++){
+    const hi=formula(h),lo=hi<0?null:formula(l),a=hi<0?{ret:-22,loads:1,stores:0}:lo<0?{ret:-22,loads:2,stores:0}:{ret:0,loads:2,stores:1,value:hi*16+lo};
+    const hs=pinnedC(h),ls=hs<0?null:pinnedC(l),b=hs<0?{ret:-22,loads:1,stores:0}:ls<0?{ret:-22,loads:2,stores:0}:{ret:0,loads:2,stores:1,value:16*hs+ls};
+    if(JSON.stringify(a)!==JSON.stringify(b))throw Error("all65536 pair "+h+","+l);
+    if(hi<0)badHigh++;else if(lo<0)badLow++;else successful++;
+    matrix.push([h,l,a.ret,a.loads,a.stores,a.value??-1].join(","));
+  }
+  ok(badHigh===59904&&badLow===5148&&successful===484,"all65536 pair outcomes and exact access counts");
+  for(let byte=0;byte<256;byte++){
+    const hi=byte>>>4,lo=byte&15,encoded=[hi+(hi>9?87:48),lo+(lo>9?87:48)];
+    ok(encoded[0]==="0123456789abcdef".charCodeAt(hi)&&encoded[1]==="0123456789abcdef".charCodeAt(lo),"all256 lower-case encoding "+byte);
+  }
+  const raw=rows.map(r=>I.canonical(r).trimEnd()).join("\n")+"\n";
+  ok(rows.length===3416&&I.canonical(I.identity(raw))===I.canonical(census.ordered_complete_rows_identity),"complete ordered finite inputs identity; multiline canonical record encoding");
+  const counters={},entryCounts={},outcomes=[],fullRootChecks=[];
+  for(let n=0;n<rows.length;n++){
+    const row=rows[n],a=oracle(row,"symbols"),b=oracle(row,"bits");
+    if(I.canonical(a)!==I.canonical(b))throw Error("independent complete arena "+n);
+    entryCounts[row.entry]=(entryCounts[row.entry]||0)+1;counters[a.path]=(counters[a.path]||0)+1;
+    outcomes.push([n,row.label,a.return,a.path,a.completed,I.sha256(I.utf8(a.after_hex)),I.sha256(I.utf8(JSON.stringify(a.memory_events)))].join("|"));
+    if(!a.admitted&&(a.after_hex!==row.arena_hex||a.memory_events.length))throw Error("refusal mutation "+n);
+    if(a.path==="zero-count"&&(a.after_hex!==row.arena_hex||a.memory_events.length))throw Error("zero access "+n);
+    if(a.path==="invalid-high"&&a.memory_events.filter(x=>x[0]==="load").length!==2*a.completed+1)throw Error("high reads");
+    if(a.path==="invalid-low"&&a.memory_events.filter(x=>x[0]==="load").length!==2*a.completed+2)throw Error("low reads");
+  }
+  ok(I.canonical(entryCounts)===I.canonical(census.entries),"all three corpus entry counts");
+  ok(outcomes.length===3416,"two independent full live-root and event references for all3416 inputs");
+  for(const row of gold.rows)ok(I.canonical(oracle(row,"symbols"))===I.canonical(row.expected)&&I.canonical(oracle(row,"bits"))===I.canonical(row.expected),"frozen full-arena literal "+row.label);
+  ok(gold.rows.length===128,"128 complete frozen literals");
+  const snapshot = row => {
+    const before=Array.from({length:row.arena_hex.length/2},(_,i)=>parseInt(row.arena_hex.slice(2*i,2*i+2),16)),out=[...before],D=Number(row.raw_words[0]),S=Number(row.raw_words[1]),N=Number(row.raw_words[2]),enc=row.entry.endsWith("_bin2hex_v1");
+    for(let n=0;n<N;n++){
+      if(enc){out[D+2*n]="0123456789abcdef".charCodeAt(before[S+n]>>>4);out[D+2*n+1]="0123456789abcdef".charCodeAt(before[S+n]&15)}
+      else{const hi=symbols(before[S+2*n]);if(hi<0)break;const lo=symbols(before[S+2*n+1]);if(lo<0)break;out[D+n]=hi*16+lo}
+    }
+    return out.map(x=>x.toString(16).padStart(2,"0")).join("");
+  };
+  const witnesses=[
+    {label:"decode-forward-feedback",entry:"native_linux_hex2bin_v1",arena_hex:"34313432343334345f5f5f5f5f5f5f5f",raw_words:["2","0","4"]},
+    {label:"encode-forward-feedback",entry:"native_linux_bin2hex_v1",arena_hex:"abcdef000000000000",raw_words:["1","0","3"]},
+    {label:"encode-exact-alias-feedback",entry:"native_linux_bin2hex_v1",arena_hex:"abcdef000000000000",raw_words:["0","0","3"]}
+  ].map(row=>{const live=oracle(row,"symbols"),wrong=snapshot(row);ok(live.after_hex!==wrong,"snapshot counterexample "+row.label);return{row,live,snapshot_after_hex:wrong}});
+  const scalarRawExamples=[];
+  for(let byte=0;byte<256;byte++)for(const rawWord of [BigInt(byte),(1n<<32n)|BigInt(byte),((1n<<64n)-256n)|BigInt(byte)]){
+    const row={label:"normalization",entry:"native_linux_hex_to_bin_v1",arena_hex:"",raw_words:[rawWord.toString()]},r=oracle(row);
+    if(BigInt(r.return)!==BigInt.asUintN(64,BigInt(symbols(byte))))throw Error("scalar exact raw");
+  }
+  ok(true,"768 complete raw-u64 scalar normalization witnesses");
+  return {schema:"heptakernel.linux-hex-v1-independent-mathematics.v1",state:"MATHEMATICAL_ONLY_NO_SUBJECT_EXECUTION",checks:checks.length,check_records:checks,scalar_values:values,pair_coverage:{combinations:65536,invalid_high:badHigh,invalid_low:badLow,success:successful,ordered_witness_identity:I.identity(matrix.join("\n")+"\n")},corpus:{count:rows.length,entries:entryCounts,paths:counters,ordered_input_identity:I.identity(raw),ordered_full_output_witness_identity:I.identity(outcomes.join("\n")+"\n")},snapshot_counterexamples:witnesses,subject_calls:0,project_imports:0,compiler_calls:0,native_calls:0,constant_time_claim:false};
+}

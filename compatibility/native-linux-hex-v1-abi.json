@@ -1,0 +1,223 @@
+{
+  "schema": "heptakernel.native-linux-hex-v1-abi.v1",
+  "state": "UNEXECUTED_SOURCE_CANDIDATE",
+  "component": "linux-hex-v1",
+  "declared_caller_profile": "bounded-hex-caller-v1",
+  "upstream_repository": "gregkh/linux",
+  "upstream_commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+  "upstream_functions": [
+    "hex_to_bin",
+    "hex2bin",
+    "bin2hex"
+  ],
+  "hia_profile": "hepta.hia.program.disjoint.v1",
+  "source_identity": {
+    "bytes": 9942,
+    "sha256": "f95c55c647ed08bfd3951e4acf60807172fa6f35e6203e352c07a1b47ea88c62",
+    "git_blob": "81e0ab57ccd868d6f878935ae658b6ac86367fee",
+    "mode": 420
+  },
+  "source_counts": {
+    "functions": 3,
+    "blocks": 25,
+    "instructions": 150
+  },
+  "expected_metadata_bytes": 992,
+  "metadata_expectation_only": true,
+  "compiler_lock": "compatibility/hia-link-disjoint-toolchain-lock.json",
+  "compiler_block_parameter_limit": 16,
+  "compiler_block_physical_words_limit": 16,
+  "source_interpreter_bounds": {
+    "instructions": 65536,
+    "blocks": 8192,
+    "instructions_per_block": 16,
+    "active_frames": 1
+  },
+  "exports": [
+    {
+      "name": "native_linux_hex_to_bin_v1",
+      "linux_function": "hex_to_bin",
+      "parameters": [
+        "u64"
+      ],
+      "parameter_codes": [
+        1
+      ],
+      "scalar_register_words": 1,
+      "effect_mask": 0,
+      "output_argument_index": null,
+      "result": "u64",
+      "normalization": "Explicit caller-profile unsigned-char conversion: raw_character modulo256. The full incoming u64 remains in every observation.",
+      "return_convention": "Mathematical Linux int in {-1,0..15} converted modulo2^64. This does not assert any unspecified high bits of a C int return register."
+    },
+    {
+      "name": "native_linux_hex2bin_v1",
+      "linux_function": "hex2bin",
+      "parameters": [
+        "mutbuf",
+        "u64",
+        "u64",
+        "u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1
+      ],
+      "scalar_register_words": 5,
+      "effect_mask": 14,
+      "output_argument_index": 0,
+      "result": "u64",
+      "raw_argument_order": [
+        "arena",
+        "destination_offset",
+        "source_offset",
+        "count"
+      ],
+      "return_convention": "0 on complete conversion; -EINVAL(-22) modulo2^64 on an invalid input character, retaining all preceding stores; separate caller refusal -256 modulo2^64 before any data load/store."
+    },
+    {
+      "name": "native_linux_bin2hex_v1",
+      "linux_function": "bin2hex",
+      "parameters": [
+        "mutbuf",
+        "u64",
+        "u64",
+        "u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1
+      ],
+      "scalar_register_words": 5,
+      "effect_mask": 14,
+      "output_argument_index": 0,
+      "result": "u64",
+      "raw_argument_order": [
+        "arena",
+        "destination_offset",
+        "source_offset",
+        "count"
+      ],
+      "return_convention": "Successful C end pointer represented by its offset relative to the one captured arena; count0 returns the incoming raw destination token. This is an explicit offset ABI, not a claim of C pointer ABI identity."
+    }
+  ],
+  "domain": {
+    "arena_max_bytes": 8192,
+    "each_logical_prefix_max_bytes": 4096,
+    "count_max": 2048,
+    "count_normalization": "none: complete unsigned64 size_t caller-profile value",
+    "offset_normalization": "none: two complete unsigned64 offsets",
+    "admission_order": [
+      "exact external types and u64 ranges",
+      "arena capacity <=8192",
+      "count==0 succeeds without data access",
+      "positive count <=2048",
+      "both offsets <=arena length",
+      "complete declared source and destination extents fit"
+    ],
+    "decode_extents": {
+      "source": "2*count",
+      "destination": "count"
+    },
+    "encode_extents": {
+      "source": "count",
+      "destination": "2*count"
+    },
+    "all_overlap_arrangements": "Allowed within the single arena, including exact and partial alias; no pairwise disjointness or snapshot restriction.",
+    "caller_profile_scope": "These are new bounded caller-profile limits, not limits imposed by the three upstream Linux functions. The profile requires both complete declared spans even when upstream might return after an early invalid character before reading the full source.",
+    "zero_count_offsets": "No offset validation or memory access after the arena-cap check; bin2hex preserves the raw destination token, so its numeric value alone does not distinguish admission.",
+    "outside_domain": "Reject before every load/store; complete arena unchanged."
+  },
+  "memory_order": {
+    "hex2bin": "read high character, convert and reject immediately if invalid; read low character, reject if invalid; write exactly one decoded byte; repeat against current live arena",
+    "bin2hex": "read one byte; write lowercase high character; write lowercase low character; repeat against current live arena",
+    "terminator": "No NUL terminator is appended or required.",
+    "observer": "Entire supplied arena and both outer guards are retained before/after; ordered loads/stores are checked against an independent live-memory reference, including partial failure."
+  },
+  "dynamic_cost": {
+    "scalar": {
+      "instructions": 20,
+      "blocks": 2,
+      "loads": 0,
+      "stores": 0
+    },
+    "decode_success": {
+      "setup": 37,
+      "per_pair": 29,
+      "return": 2,
+      "instructions": 59431,
+      "blocks": 6151,
+      "loads": 4096,
+      "stores": 2048
+    },
+    "decode_invalid_high": {
+      "formula_instructions": "37 + 29*completed + 11 + 2",
+      "max_instructions": 59413,
+      "max_blocks": 6149,
+      "loads_formula": "2*completed+1",
+      "stores_formula": "completed"
+    },
+    "decode_invalid_low": {
+      "formula_instructions": "37 + 29*completed + 11 + 12 + 2",
+      "max_instructions": 59425,
+      "max_blocks": 6150,
+      "loads_formula": "2*completed+2",
+      "stores_formula": "completed"
+    },
+    "encode_success": {
+      "setup": 35,
+      "per_byte": 18,
+      "return": 2,
+      "instructions": 36901,
+      "blocks": 4103,
+      "loads": 2048,
+      "stores": 4096
+    },
+    "zero_decode": {
+      "instructions": 9,
+      "blocks": 3
+    },
+    "zero_encode": {
+      "instructions": 8,
+      "blocks": 3
+    },
+    "refusal_prefixes": {
+      "start": {
+        "decode": 6,
+        "encode": 6
+      },
+      "count_check": {
+        "decode": 12,
+        "encode": 12
+      },
+      "offset_check": {
+        "decode": 17,
+        "encode": 17
+      },
+      "extent_check": {
+        "decode": 25,
+        "encode": 25
+      }
+    }
+  },
+  "qualified_donor": {
+    "component": "Fold69 SOURCE20",
+    "root_review": "48260dd9bcd4cd159c17d9197f9a075d04a6ebe5",
+    "main229": "bd098b41d354c1890a4717e7458056108e9a4c80",
+    "vm_parent": "5c0667b25b842a9671194a3b5f02e12b752b9833"
+  },
+  "qualification": {
+    "source_tests_executed": false,
+    "compiler_executed": false,
+    "native_executed": false,
+    "constant_time": false,
+    "full_linux_acceptance": "HOLD",
+    "default_runtime_integrated": false
+  },
+  "no_new_opcode": true,
+  "no_budget_extension": true
+}

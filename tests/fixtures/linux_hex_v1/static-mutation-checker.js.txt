@@ -1,0 +1,56 @@
+function reviewLinuxHexMutationWitnesses(T,I) {
+  const checks=[],ok=(v,s)=>{checks.push({check:s,pass:!!v});if(!v)throw Error(s)};
+  const items=JSON.parse(T.mutants).mutants,ref=eval("("+T.math_oracle+")"),shape=eval("("+T.structure_checker+")");
+  const edits=JSON.parse(T.parser_refusals).edits,records=[],negatives=[];
+  const names=["native_linux_hex_to_bin_v1","native_linux_hex2bin_v1","native_linux_bin2hex_v1"],M=(1n<<64n)-1n;
+  function fn(source,name){const a=source.indexOf("fn "+name+"("),b=source.indexOf("\nend",a);if(a<0||b<0)throw Error("full function");return source.slice(a,b+4)}
+  function apply(edit){const old=fn(T.hia,edit.function);ok(old.split(edit.old).length===2,"one complete function edit "+edit.label);return T.hia.replace(old,old.replace(edit.old,edit.new))}
+  function mathematicalVariant(row,body){
+    const entry=names.indexOf(row.entry),bytes=Array.from({length:row.arena_hex.length/2},(_,i)=>parseInt(row.arena_hex.slice(2*i,2*i+2),16)),words=row.raw_words.map(BigInt),events=[];
+    const c=name=>{const m=new RegExp("^  "+name+':(?:u8|u64|usize) = const\\(\\) \\{"value":([0-9]+)\\}$',"m").exec(body);if(!m)throw Error("declared arithmetic constant "+name);return BigInt(m[1])};
+    const digit=(x,mask,zero,nine,a,five,ten,useFold)=>{const folded=x|mask,decimal=((useFold?folded:x)-zero)&255,alpha=(folded-a)&255;return decimal<=nine?decimal:alpha<=five?(alpha+ten)&255:-1};
+    const result=n=>({return:BigInt.asUintN(64,BigInt(n)).toString(),after_hex:bytes.map(x=>x.toString(16).padStart(2,"0")).join(""),memory_events:events});
+    if(entry===0){
+      const value=digit(Number(words[0]&255n),Number(c("mask")),Number(c("zero")),Number(c("nine")),Number(c("a")),Number(c("five")),Number(c("ten")),false);
+      return result(value<0?c("minus_one"):BigInt(value));
+    }
+    const [d,s,n]=words.map(Number);
+    if(n<=0||n>2048||bytes.length>8192||d<0||s<0||d+(entry===1?n:2*n)>bytes.length||s+(entry===1?2*n:n)>bytes.length)throw Error("all mutant witnesses are fully admitted");
+    const read=p=>{if(p<0||p>=bytes.length)throw Error("variant load bound");events.push(["load",p,bytes[p]]);return bytes[p]};
+    const write=(p,v)=>{if(p<0||p>=bytes.length)throw Error("variant store bound");bytes[p]=v&255;events.push(["store",p,bytes[p]])};
+    if(entry===1){
+      const K=["mask","ascii0","nine","asciia","five","ten"].map(x=>Number(c("in_"+x)));
+      const highFold=body.includes("hv_dec:u8 = int.sub.wrap(hv_fold,h_ascii0)"),lowFold=body.includes("lv_dec:u8 = int.sub.wrap(lv_fold,l_ascii0)");
+      const sourceStep=body.includes("p_sn:usize = int.add.wrap(p_s,p_one)")?1:2,destinationStep=body.includes("p_dn:usize = int.add.wrap(p_d,p_two)")?2:1;
+      for(let i=0;i<n;i++){
+        const high=digit(read(s+sourceStep*i),...K,highFold);if(high<0)return result(c("invalid"));
+        const low=digit(read(s+sourceStep*i+1),...K,lowFold);if(low<0)return result(c("invalid"));
+        write(d+destinationStep*i,(high*Number(c("in_sixteen")))&255|low);
+      }
+      return result(c("ok"));
+    }
+    const step=body.includes("e_dn:usize = int.add.wrap(w_d,w_one)")?1:2;
+    for(let i=0;i<n;i++){
+      const value=read(s+i),high=value>>Number(c("in_four")),low=value&Number(c("in_mask"));
+      const char=v=>(v+Number(c(v>Number(c("in_nine"))?"in_alphabase":"in_ascii0")))&255;
+      write(d+step*i,char(high));write(d+step*i+1,char(low));
+    }
+    return result(d+step*n);
+  }
+  ok(items.length===16&&new Set(items.map(x=>x.label)).size===16,"sixteen distinct semantic mutation witnesses");
+  for(const item of items){
+    const changed=apply(item),f=fn(changed,item.function),structural=shape(changed,T.opcode_contract,I),baseline=ref(item.witness),alternate=mathematicalVariant(item.witness,f);
+    ok(structural.check_count===738&&structural.subject_executed===false,"unchanged typed grammar of semantic mutant "+item.label);
+    const expected={return:baseline.return,after_hex:baseline.after_hex,memory_events:baseline.memory_events};
+    ok(I.canonical(expected)!==I.canonical(alternate),"independent finite arithmetic witness differs "+item.label);
+    records.push({label:item.label,source_identity:I.identity(changed),source_identity_kind:"computed_only_reconstructible_from_complete_edit",typed_static_checks:structural.check_count,baseline:expected,mathematical_variant:alternate});
+  }
+  ok(edits.length===16&&new Set(edits.map(x=>x.label)).size===16,"sixteen distinct parser and type refusals");
+  for(const edit of edits){
+    const changed=apply(edit);let error=null;
+    try{shape(changed,T.opcode_contract,I)}catch(e){error=String(e.message)}
+    ok(error!==null,"independent structural checker rejects "+edit.label);
+    negatives.push({label:edit.label,source_identity:I.identity(changed),static_error:error,python_parser_executed:false});
+  }
+  return {schema:"heptakernel.linux-hex-v1-static-mutation-witnesses.v1",state:"UNEXECUTED_SOURCE_CANDIDATE",check_count:checks.length,checks,semantic_witnesses:records,parser_negative_witnesses:negatives,scope:"Independent arithmetic changes on finite witnesses plus static typed source analysis; neither candidate HIA nor the Python VM or controls were executed.",source_executed:false,python_executed:false,compiler_executed:false};
+}
