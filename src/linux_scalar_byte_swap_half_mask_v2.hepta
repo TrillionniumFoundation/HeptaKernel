@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_swab16_value_v1,native_linux_swab32_value_v1,native_linux_swab64_value_v1,native_linux_swahw32_value_v1,native_linux_swahb32_value_v1)
+fn native_linux_swab16_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  mask:u64 = const() {"value":65535}
+  initial:u64 = bit.and(value,mask)
+  lo0:u64 = const() {"value":255}
+  sh0:u64 = const() {"value":8}
+  low0:u64 = bit.and(initial,lo0)
+  left0:u64 = int.shl.checked(low0,sh0)
+  right0:u64 = int.shr.checked(initial,sh0)
+  stage0:u64 = bit.or(left0,right0)
+  ret(stage0)
+end
+fn native_linux_swab32_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  mask:u64 = const() {"value":4294967295}
+  initial:u64 = bit.and(value,mask)
+  lo0:u64 = const() {"value":16711935}
+  sh0:u64 = const() {"value":8}
+  low0:u64 = bit.and(initial,lo0)
+  left0:u64 = int.shl.checked(low0,sh0)
+  high0:u64 = int.shr.checked(initial,sh0)
+  right0:u64 = bit.and(high0,lo0)
+  stage0:u64 = bit.or(left0,right0)
+  lo1:u64 = const() {"value":65535}
+  sh1:u64 = const() {"value":16}
+  low1:u64 = bit.and(stage0,lo1)
+  left1:u64 = int.shl.checked(low1,sh1)
+  right1:u64 = int.shr.checked(stage0,sh1)
+  stage1:u64 = bit.or(left1,right1)
+  ret(stage1)
+end
+fn native_linux_swab64_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  mask:u64 = const() {"value":18446744073709551615}
+  initial:u64 = bit.and(value,mask)
+  lo0:u64 = const() {"value":71777214294589695}
+  sh0:u64 = const() {"value":8}
+  low0:u64 = bit.and(initial,lo0)
+  left0:u64 = int.shl.checked(low0,sh0)
+  high0:u64 = int.shr.checked(initial,sh0)
+  right0:u64 = bit.and(high0,lo0)
+  stage0:u64 = bit.or(left0,right0)
+  lo1:u64 = const() {"value":281470681808895}
+  sh1:u64 = const() {"value":16}
+  low1:u64 = bit.and(stage0,lo1)
+  left1:u64 = int.shl.checked(low1,sh1)
+  high1:u64 = int.shr.checked(stage0,sh1)
+  right1:u64 = bit.and(high1,lo1)
+  stage1:u64 = bit.or(left1,right1)
+  lo2:u64 = const() {"value":4294967295}
+  sh2:u64 = const() {"value":32}
+  low2:u64 = bit.and(stage1,lo2)
+  left2:u64 = int.shl.checked(low2,sh2)
+  right2:u64 = int.shr.checked(stage1,sh2)
+  stage2:u64 = bit.or(left2,right2)
+  ret(stage2)
+end
+fn native_linux_swahw32_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  mask:u64 = const() {"value":4294967295}
+  initial:u64 = bit.and(value,mask)
+  lo0:u64 = const() {"value":65535}
+  sh0:u64 = const() {"value":16}
+  low0:u64 = bit.and(initial,lo0)
+  left0:u64 = int.shl.checked(low0,sh0)
+  right0:u64 = int.shr.checked(initial,sh0)
+  stage0:u64 = bit.or(left0,right0)
+  ret(stage0)
+end
+fn native_linux_swahb32_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  mask:u64 = const() {"value":4294967295}
+  initial:u64 = bit.and(value,mask)
+  lo0:u64 = const() {"value":16711935}
+  sh0:u64 = const() {"value":8}
+  low0:u64 = bit.and(initial,lo0)
+  left0:u64 = int.shl.checked(low0,sh0)
+  high0:u64 = int.shr.checked(initial,sh0)
+  right0:u64 = bit.and(high0,lo0)
+  stage0:u64 = bit.or(left0,right0)
+  ret(stage0)
+end
