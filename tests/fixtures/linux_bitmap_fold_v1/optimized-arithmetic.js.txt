@@ -1,0 +1,37 @@
+function foldOptimizedArithmetic(row,W){
+ const initial=Uint8Array.from(row.arena_hex.match(/../g)||[],x=>parseInt(x,16)),a=new Uint8Array(initial),mask64=(1n<<64n)-1n;
+ const rawD=BigInt(row.dst),rawO=BigInt(row.orig),rawS=BigInt(row.raw_size),rawN=BigInt(row.raw_nbits),S=Number(rawS&0xffffffffn),N=Number(rawN&0xffffffffn),len=a.length;
+ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join(""),out=(r,b,path,extent=null)=>({return:r.toString(),after_hex:hex(b),path,size:String(S),nbits:String(N),extent});
+ const bad=path=>out(mask64-21n,initial,path);
+ if(len>8192)return bad("capture");if(rawD===rawO)return out(0n,a,"exact-alias");if(N===0)return out(0n,a,"zero-count");if(N>32768)return bad("count");
+ const B=Math.ceil(N/W)*(W/8);if(rawD>BigInt(len)||BigInt(B)>BigInt(len)-rawD)return bad("destination");if(rawO>BigInt(len)||BigInt(B)>BigInt(len)-rawO)return bad("source");
+ const D=Number(rawD),O=Number(rawO),lo=D<O?Math.min(N,Math.max(0,(D+B-O)*8)):0,hi=D>O?Math.min(N,(D-O)*8):N;
+ const mask=k=>(1n<<BigInt(k))-1n;
+ const get=(bit,count)=>{let v=0n;const at=Math.floor(bit/8),shift=bit%8,bytes=Math.ceil((shift+count)/8);for(let i=0;i<bytes;i++)v|=BigInt(a[at+i])<<BigInt(8*i);return(v>>BigInt(shift))&mask(count);};
+ const zero=(at,count)=>{for(let i=0;i<count;i++)a[at+i]=0;};
+ const put=(at,v,count)=>{for(let i=0;i<count;i++){a[at+i]=Number(v&255n);v>>=8n;}};
+ const copy=(dst,src,count)=>{let i=0;for(;i<Math.floor(count/8);i++)a[dst+i]=a[src+i];if(count%8)a[dst+i]=a[src+i]&((1<<(count%8))-1);};
+ const orbits=(dst,srcbit,count)=>{for(let i=0;i<Math.ceil(count/8);i++){const take=Math.min(8,count-8*i),v=Number(get(srcbit+8*i,take));a[dst+i]|=v;}};
+ const forward=(g,count)=>{const k=g%8,off=Math.floor(g/8);let carry=0,i=0;for(;i<Math.ceil(count/8);i++){const take=Math.min(8,count-8*i),v=a[D+i]&((1<<take)-1),joined=(v<<k)|carry;a[D+off+i]|=joined&255;carry=joined>>>8;}if(carry)a[D+off+i]|=carry;};
+ const shortForward=(g,prefix)=>{let carry=0,i=0;for(;i<Math.floor(prefix/8);i++){let v=a[D+i]|carry;v|=v<<g;v|=v<<(2*g);v|=v<<(4*g);v&=255;a[D+i]=v;carry=v>>>(8-g);}if(prefix%8){const old=a[D+i];let v=old|carry;v|=v<<g;v|=v<<(2*g);v|=v<<(4*g);a[D+i]=old|(v&((1<<(prefix%8))-1));}};
+ const feedback=()=>{if(D<=O)return;const d=8*(D-O);if(d>=N)return;const g=d%S;if(g===0)return;const t=N-d,q=S-g,forwardLength=Math.min(q,t);if(g<8)shortForward(g,g+forwardLength);else forward(g,forwardLength);const back=Math.max(0,Math.min(S,t)-q);if(back)orbits(D,8*D+q,back);};
+ if(S===0){for(let j=lo;j<hi;j++)if((a[O+Math.floor(j/8)]>>(j%8))&1)return bad("undefined-modulo");zero(D,B);return out(0n,a,"fold",B);}
+ if(S>=N){zero(D,B);copy(D,O,N);return out(0n,a,"fold",B);}
+ if(S<=64){
+  let acc=0n;for(let j=lo;j<hi;j+=64){let v=get(8*O+j,Math.min(64,hi-j));if(S<64){for(let step=S;step<64;step*=2)v|=v>>BigInt(step);v&=mask(S);}const r=j%S,inv=(S-r)&63;acc|=(((v<<BigInt(r))&mask64)|(v>>BigInt(inv)))&mask(S);}
+  zero(D,B);put(D,acc,B<8?4:8);feedback();return out(0n,a,"fold",B);
+ }
+ if(lo===hi){zero(D,B);return out(0n,a,"fold",B);}
+ if(hi<S){zero(D,B);copy(D,O,S);orbits(D,8*D+S-hi,Math.min(hi,N-S));return out(0n,a,"fold",B);}
+ if(hi<2*S){zero(D,B);copy(D,O,S);orbits(D,8*O+S,hi-S);feedback();return out(0n,a,"fold",B);}
+ const base=lo-(lo%S);let R=0;
+ for(;R<S;R+=64){
+  const width=Math.min(64,S-R);let j=base+R,acc=0n;
+  if(j+width<=lo)j+=S;
+  if(j<lo){const end=Math.min(j+width,hi);acc=get(8*O+lo,end-lo)<<BigInt(lo-j);j+=S;}
+  for(;j+width<=hi;j+=S)acc|=get(8*O+j,width);
+  if(j<hi)acc|=get(8*O+j,hi-j);
+  put(D+R/8,acc,8);
+ }
+ zero(D+R/8,B-R/8);feedback();return out(0n,a,"fold",B);
+}

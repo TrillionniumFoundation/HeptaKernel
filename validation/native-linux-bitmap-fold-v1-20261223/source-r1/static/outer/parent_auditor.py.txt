@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""One frozen WeightAndNot source suite, complete roots and six original observation streams."""
+import argparse
+import ast
+import contextlib
+import hashlib
+import importlib
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import time
+import traceback
+import unittest
+
+FIELDS = ("bytes", "sha256", "git_blob", "mode")
+LISTS = (("OBSERVATIONS", "corpus"), ("GOLDEN_OBSERVATIONS", "goldens"),
+         ("REFUSAL_OBSERVATIONS", "boundaries"), ("FUEL_OBSERVATIONS", "fuel-and-shift"),
+         ("PARSER_REFUSALS", "parser-refusals"), ("DOMAIN_REFUSALS", "domain-refusals"))
+MODULE = "linux_bitmap_weight_andnot_v1_controls"
+SELECTION_SHA256 = "66fadcc9aa91150d880a52bbe6180281e58c85427f7de28376e30b79e06ec4bf"
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw, mode):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "mode": mode}
+
+def stable(path):
+    path = Path(path)
+    before = path.lstat()
+    require(path.is_absolute() and path.resolve() == path and
+            stat.S_ISREG(before.st_mode) and before.st_nlink == 1, "canonical regular input: " + str(path))
+    raw = path.read_bytes()
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, k) == getattr(after, k) for k in fields), "changed during read: " + str(path))
+    return raw, identity(raw, stat.S_IMODE(before.st_mode))
+
+def inside(path, root):
+    return path == root or root in path.parents
+
+def inventory(root):
+    result = {}
+    for path in sorted(root.rglob("*")):
+        info = path.lstat()
+        require(not stat.S_ISLNK(info.st_mode), "symlink in source tree")
+        if stat.S_ISDIR(info.st_mode):
+            continue
+        require(stat.S_ISREG(info.st_mode), "special source-tree entry")
+        _, result[path.relative_to(root).as_posix()] = stable(path)
+    return result
+
+def write_json(path, value):
+    raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    path.write_bytes(raw)
+    path.chmod(0o644)
+    return identity(raw, 0o644)
+
+def readonly_mathematics(entry, data, raw_nbits, raw_right, exports):
+    require(entry in exports and type(data) is bytes, "known entry and complete immutable arena")
+    require(type(raw_nbits) is int and 0 <= raw_nbits < 1 << 64 and
+            type(raw_right) is int and 0 <= raw_right < 1 << 64, "exact original u64 carriers")
+    n = raw_nbits & 0xffffffff
+    width = 32 if entry == exports[0] else 64
+    invalid = (1 << 64) - 22
+    if len(data) > 8192:
+        return invalid, None, 6, 2
+    if n == 0:
+        return 0, 0, 11, 3
+    if n > 32768:
+        return invalid, None, 14, 4
+    required = ((n + width - 1) // width) * (width // 8)
+    if required > len(data):
+        return invalid, None, 23, 5
+    if raw_right > len(data):
+        return invalid, None, 25, 6
+    if required > len(data) - raw_right:
+        return invalid, None, 28, 7
+    # One complete integer per logical view and one logical mask; no HIA loop,
+    # original model, interpreter or validator is called by this calculation.
+    left = int.from_bytes(data[:required], "little")
+    right = int.from_bytes(data[raw_right:raw_right + required], "little")
+    result = (left & ~right & ((1 << n) - 1)).bit_count()
+    k = (n + 31) // 32
+    return result, required, 51 + 63 * k, 9 + 6 * k
+
+def inspect_observation(row, exports):
+    require(type(row) is dict and set(row) == {"label", "entry", "raw_nbits", "raw_right_offset",
+            "before", "after", "return", "required_bytes", "instructions", "blocks", "loads", "stores"},
+            "complete original source observation fields")
+    require(type(row["label"]) is str and row["label"] and type(row["before"]) is str and
+            type(row["after"]) is str, "original label and complete roots")
+    data = bytes.fromhex(row["before"])
+    require(data.hex() == row["before"] == row["after"], "canonical complete readonly arena unchanged")
+    result, required, instructions, blocks = readonly_mathematics(
+        row["entry"], data, row["raw_nbits"], row["raw_right_offset"], exports)
+    for name in ("return", "instructions", "blocks"):
+        require(type(row[name]) is int, "strict actual integer field")
+    require(row["return"] == result and row["required_bytes"] == required and
+            (required is None or type(row["required_bytes"]) is int) and
+            row["instructions"] == instructions and row["blocks"] == blocks and
+            row["stores"] == [] and type(row["loads"]) is list, "independent result, extent and exact resource path")
+    if required in (None, 0):
+        require(row["loads"] == [], "cap/refusal/zero has no byte read")
+    else:
+        n = row["raw_nbits"] & 0xffffffff
+        k = (n + 31) // 32
+        require(len(row["loads"]) == 8 * k, "all and only complete thirty-two-bit lane reads")
+        for ordinal, event in enumerate(row["loads"]):
+            require(type(event) in (tuple, list) and len(event) == 3 and
+                    event[0] == row["entry"] and type(event[1]) is int and type(event[2]) is int,
+                    "original typed interpreter load tuple")
+            byte_index = ordinal // 2
+            offset = byte_index + (row["raw_right_offset"] if ordinal % 2 else 0)
+            require(event[1] == offset and 0 <= offset < len(data) and event[2] == data[offset],
+                    "complete ordered left/right byte reads within captured root")
+        require(4 * k <= required, "last numeric half-lane never exceeds full profile extent")
+    return {"instructions": instructions, "blocks": blocks, "loads": len(row["loads"]),
+            "captured_bytes": len(data), "admitted": required is not None}
+
+class Audit:
+    def __init__(self, root, output, declared, modules):
+        self.root, self.output = root, output
+        self.declared, self.modules = set(declared), set(modules)
+        self.phase = "snapshot"
+        self.reads = {}
+        self.forbidden = []
+        self.python_exec_events = 0
+        self.stdlib_imports = set()
+        self.fd_reads = []
+        self.stdlib_roots = tuple(Path(p).resolve() for p in
+                                  (sys.base_prefix, sys.base_exec_prefix, "/usr/lib", "/usr/local/lib"))
+        self.enabled = True
+
+    def reject(self, event, args, reason):
+        self.forbidden.append({"phase": self.phase, "event": event,
+                               "arguments": repr(args), "reason": reason})
+        raise PermissionError(reason)
+
+    def __call__(self, event, args):
+        if not self.enabled:
+            return
+        if (event in ("subprocess.Popen", "os.system", "os.fork", "os.forkpty",
+                      "os.posix_spawn", "os.posix_spawnp", "pty.spawn") or
+                event.startswith(("os.exec", "os.spawn", "ctypes.", "socket."))):
+            self.reject(event, args, "source-only execution boundary")
+        if event == "exec":
+            self.python_exec_events += 1
+        if event == "import":
+            name = args[0]
+            top = name.split(".", 1)[0]
+            if name not in self.modules and top not in sys.stdlib_module_names and top not in sys.builtin_module_names:
+                self.reject(event, args, "undeclared Python module")
+            if name not in self.modules:
+                self.stdlib_imports.add(name)
+        if event == "open":
+            value, mode, flags = args
+            if isinstance(value, int):
+                self.fd_reads.append({"phase": self.phase, "fd": value, "mode": mode, "flags": flags})
+                if value not in (0, 1, 2):
+                    self.reject(event, args, "unexpected descriptor open")
+                return
+            if not isinstance(value, (str, bytes, os.PathLike)):
+                self.reject(event, args, "unrecognized path carrier")
+            path = Path(os.fsdecode(value))
+            if not path.is_absolute():
+                path = Path.cwd() / path
+            path = path.resolve()
+            writes = bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))
+            writes = writes or (isinstance(mode, str) and any(c in mode for c in "wax+"))
+            if inside(path, self.output):
+                return
+            if inside(path, self.root):
+                relative = path.relative_to(self.root).as_posix()
+                if writes or relative not in self.declared:
+                    self.reject(event, args, "source mutation or undeclared source read")
+                self.reads.setdefault(self.phase, set()).add(relative)
+                return
+            if not writes and any(inside(path, allowed) for allowed in self.stdlib_roots):
+                return
+            self.reject(event, args, "file access outside source/stdlib/fresh output")
+        if event in ("os.remove", "os.rmdir", "os.rename", "os.mkdir", "os.chmod", "os.link", "os.symlink", "os.truncate"):
+            values = args[:2] if event in ("os.rename", "os.link", "os.symlink") else args[:1]
+            for value in values:
+                if isinstance(value, (str, bytes, os.PathLike)):
+                    path = Path(os.fsdecode(value))
+                    if not path.is_absolute():
+                        path = Path.cwd() / path
+                    if not inside(path.resolve(), self.output):
+                        self.reject(event, args, "filesystem mutation outside fresh output")
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selection", required=True, type=Path)
+    parser.add_argument("--inputs", required=True, type=Path)
+    parser.add_argument("--inputs-sha256", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
+            "required -I -S -B process")
+    selection_raw, selection_identity = stable(args.selection)
+    require(selection_identity["sha256"] == SELECTION_SHA256, "exact selection")
+    selection = json.loads(selection_raw)
+    inputs_raw, inputs_identity = stable(args.inputs)
+    require(inputs_identity["sha256"] == args.inputs_sha256, "exact measured input manifest")
+    inputs = json.loads(inputs_raw)
+    expected = {row["path"]: {key: row[key] for key in FIELDS} for row in selection["files"]}
+    require(selection["schema"] == "heptakernel.bitmap-weight-andnot-source-selection.v1" and
+            inputs["schema"] == "heptakernel.linux-bitmap-weight-andnot-v1-source-inputs.v1" and
+            len(expected) == len(selection["files"]) == 68, "exact original declarations and schemas")
+    require(inputs["files"] == expected and inputs["root"] == selection["root"],
+            "prepared declaration equals selection")
+    root, base, output = Path(selection["root"]), Path(selection["base"]), args.output
+    require(base.is_absolute() and base.resolve() == base and
+            base.name == "linux-bitmap-weight-andnot-v1-source-r1" and
+            root == base / "HeptaKernel" and root.resolve() == root and root.is_dir(),
+            "canonical fixed source root")
+    require(output == base / "source-controls-r1" and output.resolve() == output and
+            not inside(output, root) and not inside(root, output) and not output.exists(),
+            "fresh separate exact source output")
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    suite_output = output / "suite"
+    suite_output.mkdir(mode=0o700)
+    original_cache = sys.pycache_prefix
+    sys.pycache_prefix = str(output / "unused-bytecode")
+    audit = Audit(root, output, expected, selection["expected_project_modules"])
+    sys.addaudithook(audit)
+    started = time.time_ns()
+    report = {"schema": "heptakernel.linux-bitmap-weight-andnot-v1-source-audit.v1",
+              "status": "FAILED", "scope": "One frozen Python source suite and independent integer evidence inspection",
+              "root": str(root), "output": str(output),
+              "selection": selection_identity, "inputs_manifest": inputs_identity,
+              "pycache_prefix": {"old": original_cache, "new": sys.pycache_prefix},
+              "started_unix_ns": started,
+              "source_read_scope": "Full outer snapshots are separate from the actual suite read set; neither is described as a minimal functional closure."}
+    module = result = None
+    fatal = None
+    before, after, observations, loaded = {}, {}, {}, {}
+    inner_report = inner_identity = suite_returncode = None
+    counters, totals, methods_before = {}, {}, []
+    stdout_path, stderr_path = output / "stdout.txt", output / "stderr.txt"
+    with stdout_path.open("w", encoding="utf-8", newline="") as stdout, \
+            stderr_path.open("w", encoding="utf-8", newline="") as stderr:
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            try:
+                before = inventory(root)
+                require(before == expected, "complete source tree before differs")
+                snapshots = output / "sources"
+                snapshots.mkdir()
+                for relative, pin in before.items():
+                    raw, actual = stable(root / relative)
+                    require(actual == pin, "snapshot input changed")
+                    target = snapshots / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(raw)
+                    target.chmod(pin["mode"])
+                    require(stable(target)[1] == pin, "snapshot bytes and mode")
+                sys.path[:0] = [str(root / "tools"), str(root / "tests")]
+                audit.phase = "suite"
+                module = importlib.import_module(MODULE)
+                control_class = getattr(module, "WeightAndNotControls")
+                methods_before = sorted(name for name in vars(control_class) if name.startswith("test_"))
+                require(methods_before == sorted(selection["test_methods"]) and len(methods_before) == 20,
+                        "exact twenty frozen methods")
+                require(all(value == 0 for value in module.vm.COUNTERS.values()),
+                        "no interpreter work before this single suite")
+                suite = unittest.defaultTestLoader.loadTestsFromTestCase(control_class)
+                require(suite.countTestCases() == 20, "complete original test collection")
+                result = unittest.TextTestRunner(stream=stderr, verbosity=2).run(suite)
+                suite_returncode = 0 if result.wasSuccessful() else 1
+            except BaseException as error:
+                fatal = {"type": type(error).__name__, "message": str(error)}
+                traceback.print_exc(file=stderr)
+            finally:
+                audit.phase = "evidence"
+                try:
+                    require(module is not None and result is not None, "suite imported and returned a real unittest result")
+                    for name, stem in LISTS:
+                        rows = getattr(module, name, None)
+                        require(type(rows) is list, "actual original list: " + name)
+                        path = suite_output / (stem + ".jsonl")
+                        with path.open("x", encoding="utf-8", newline="") as stream:
+                            for row in rows:
+                                stream.write(json.dumps(row, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n")
+                        path.chmod(0o644)
+                        raw, actual = stable(path)
+                        require(raw.count(b"\n") == len(rows) and (not raw or raw.endswith(b"\n")),
+                                "complete original JSONL line count")
+                        observations[name] = {"path": str(path), "rows": len(rows), **actual}
+                    actual_counts = {stem: observations[name]["rows"] for name, stem in LISTS}
+                    require(actual_counts == selection["planned_observation_counts"] ==
+                            {"corpus": 2042, "goldens": 220, "boundaries": 172, "fuel-and-shift": 6,
+                             "parser-refusals": 9, "domain-refusals": 22}, "six complete actual list counts")
+                    exports = tuple(selection["export_order"])
+                    require(tuple(module.vm.EXPORTS) == exports and len(exports) == 2, "two exact original exports")
+                    totals = {"instructions": 0, "blocks": 0, "loads": 0, "captured_bytes": 0,
+                              "admitted": 0, "refused": 0, "rows": 0}
+                    per_entry = {entry: 0 for entry in exports}
+                    for list_name in ("OBSERVATIONS", "GOLDEN_OBSERVATIONS", "REFUSAL_OBSERVATIONS"):
+                        for row in getattr(module, list_name):
+                            measured = inspect_observation(row, exports)
+                            for key in ("instructions", "blocks", "loads", "captured_bytes"):
+                                totals[key] += measured[key]
+                            totals["admitted" if measured["admitted"] else "refused"] += 1
+                            totals["rows"] += 1
+                            if list_name == "OBSERVATIONS":
+                                per_entry[row["entry"]] += 1
+                    require(totals["rows"] == 2434 and set(per_entry.values()) == {1021},
+                            "complete existing observation census without a repeated subject call")
+                    for ordinal, row in enumerate(module.OBSERVATIONS):
+                        require(row["label"].startswith(str(ordinal).zfill(6) + "/"),
+                                "original ordered corpus ordinal and label")
+                    literal_path = root / selection["paths"]["fixture"] / "semantic-corpus.json"
+                    literals = json.loads(stable(literal_path)[0])
+                    require(len(literals["rows"]) == len(module.GOLDEN_OBSERVATIONS) == 220 and
+                            literals["manual_literal_count"] == 44, "complete frozen golden data")
+                    for original, observed in zip(literals["rows"], module.GOLDEN_OBSERVATIONS):
+                        require(observed["label"] == original["id"] and observed["entry"] == original["entry"] and
+                                observed["before"] == original["data_hex"] and
+                                observed["raw_nbits"] == int(original["raw_nbits"]) and
+                                observed["raw_right_offset"] == int(original["raw_right_offset"]) and
+                                observed["return"] == int(original["expected_return"]),
+                                "each complete golden carrier, root and scalar result")
+                    actual_limits = []
+                    for row in module.FUEL_OBSERVATIONS:
+                        require(type(row) is dict and row["entry"] in exports and row["before"] == row["after"] ==
+                                "ffffffffffffffff0000000000000000", "complete controlled nonreturn readonly root")
+                        limit = row["limit"]
+                        require(limit in ("instructions", "blocks", "checked-shift"), "exact actual limit vocabulary")
+                        if limit == "checked-shift":
+                            require(set(row) == {"entry", "limit", "before", "after"}, "checked-shift original fields")
+                        else:
+                            exact = 177 if limit == "instructions" else 21
+                            require(set(row) == {"entry", "limit", "exact", "one_short", "before", "after"} and
+                                    type(row["exact"]) is int and type(row["one_short"]) is int and
+                                    row["exact"] == exact and row["one_short"] == exact - 1,
+                                    "actual exact and one-short fuel carriers")
+                        actual_limits.append([row["entry"], limit])
+                    require(actual_limits == [[entry, limit] for limit in
+                            ("instructions", "blocks", "checked-shift") for entry in exports],
+                            "all six actual ordered nonreturns")
+                    parser_rows = module.PARSER_REFUSALS
+                    require([row["ordinal"] for row in parser_rows] == list(range(9)), "nine ordered parser refusals")
+                    for row in parser_rows[:8]:
+                        require(set(row) == {"ordinal", "old", "new"} and type(row["old"]) is str and
+                                type(row["new"]) is str and row["old"] != row["new"], "complete parser mutant text")
+                    require(parser_rows[8] == {"ordinal": 8, "kind": "missing-terminal-LF"},
+                            "terminal-LF parser refusal")
+                    domain_rows = module.DOMAIN_REFUSALS
+                    expected_domain = [[slot, kind, value] for kind, value in
+                        (("bool", "True"), ("bool", "False"), ("NoneType", "None"), ("float", "1.0"),
+                         ("int", "-1"), ("int", "18446744073709551616"), ("str", "'1'"), ("list", "[]"), ("dict", "{}"))
+                        for slot in (1, 2)]
+                    expected_domain += [[0, kind, value] for kind, value in
+                                        (("list", "[]"), ("str", "'00'"), ("int", "1"), ("NoneType", "None"))]
+                    require(len(domain_rows) == 22 and
+                            all(set(row) == {"entry", "slot", "kind", "repr"} and row["entry"] == exports[0]
+                                for row in domain_rows) and
+                            [[row["slot"], row["kind"], row["repr"]] for row in domain_rows] == expected_domain,
+                            "all exact strict type, scalar and complete-buffer refusal witnesses")
+                    counters = dict(module.vm.COUNTERS)
+                    require(set(counters) == {"parses", "calls", "returns", "instructions", "blocks",
+                                             "internal_calls", "loads", "stores"} and
+                            all(type(value) is int and value >= 0 for value in counters.values()),
+                            "original complete interpreter counters")
+                    require({key: counters[key] for key in selection["planned_counter_subset"]} ==
+                            selection["planned_counter_subset"] ==
+                            {"parses": 12, "calls": 2444, "returns": 2438, "stores": 0, "internal_calls": 0},
+                            "exact attempted calls, successful returns and parse census")
+                    # Per profile: two exact calls, one instruction refusal (177 IR),
+                    # one block refusal before the final four-IR block (173 IR),
+                    # and one checked shift at extent IR4 (16 IR). The rejected
+                    # instruction/block attempt increments its counter before rejection.
+                    require(counters["instructions"] == totals["instructions"] + 1440 and
+                            counters["blocks"] == totals["blocks"] + 176 and
+                            counters["loads"] == totals["loads"] + 128 and
+                            counters["calls"] - counters["returns"] == len(actual_limits) == 6,
+                            "all actual counter residuals including failed attempts")
+                    report.update({"actual_observation_counts": actual_counts,
+                                   "ordinary_existing_rows_inspected": totals["rows"],
+                                   "ordinary_observation_totals": totals, "corpus_per_entry": per_entry,
+                                   "literal_facts": 220, "manual_literal_facts": 44,
+                                   "vm_counters": counters, "vm_calls_minus_returns": 6,
+                                   "controlled_nonreturns": actual_limits,
+                                   "counter_scope": "Existing original objects only; no additional model, parser, interpreter or subject call."})
+                except BaseException as error:
+                    fatal = fatal or {"type": type(error).__name__, "message": str(error)}
+                    traceback.print_exc(file=stderr)
+                try:
+                    for name, imported in sorted(sys.modules.items()):
+                        location = getattr(imported, "__file__", None)
+                        if not location:
+                            continue
+                        path = Path(location).resolve()
+                        if inside(path, root):
+                            relative = path.relative_to(root).as_posix()
+                            require(relative in expected, "undeclared project module path")
+                            loaded[name] = {"path": relative, **stable(path)[1]}
+                    audit.phase = "after"
+                    after = inventory(root)
+                    require(after == expected == before, "source input changed during suite")
+                    require(not audit.forbidden, "forbidden operations observed")
+                    require(set(loaded) == set(selection["expected_project_modules"]) and len(loaded) == 4,
+                            "exact four loaded project modules")
+                except BaseException as error:
+                    fatal = fatal or {"type": type(error).__name__, "message": str(error)}
+                    traceback.print_exc(file=stderr)
+                if result is not None:
+                    inner_report = {
+                        "schema": "heptakernel.linux-bitmap-weight-andnot-v1-source-controls.v1",
+                        "producer": "Outer unittest runner over the unchanged frozen WeightAndNotControls class",
+                        "status": "PASS" if result.wasSuccessful() and not result.skipped else "FAILED",
+                        "tests_run": result.testsRun, "failures": len(result.failures),
+                        "errors": len(result.errors), "skipped": len(result.skipped),
+                        "failure_details": [{"test": test.id(), "traceback": detail} for test, detail in result.failures],
+                        "error_details": [{"test": test.id(), "traceback": detail} for test, detail in result.errors],
+                        "skipped_details": [{"test": test.id(), "reason": reason} for test, reason in result.skipped],
+                        "methods_collected": methods_before, "suite_returncode": suite_returncode,
+                        "source_inputs_before": before, "source_inputs_after": after,
+                        "source_inputs_unchanged": before == after == expected,
+                        "observation_streams": {stem: observations.get(name) for name, stem in LISTS},
+                        "vm_counters": counters,
+                        "compiler_invocations": 0, "decoder_invocations": 0, "gate_calls": 0,
+                        "native_loads": 0, "native_calls": 0, "guest_executions": 0}
+                    inner_identity = write_json(suite_output / "report.json", inner_report)
+    audit.phase = "final"
+    stdout_raw, stdout_identity = stable(stdout_path)
+    stderr_raw, stderr_identity = stable(stderr_path)
+    test_lines = [line for line in stderr_raw.decode("utf-8").splitlines() if line.startswith("test_")]
+    observed_methods = [line.split(" ", 1)[0] for line in test_lines]
+    if inner_report is not None and inner_report["status"] == "PASS":
+        if (sorted(observed_methods) != sorted(selection["test_methods"]) or len(test_lines) != 20 or
+                not all(line.endswith(" ... ok") for line in test_lines)):
+            fatal = fatal or {"type": "EvidenceError", "message": "complete twenty original verbose method results"}
+    report.update({"source_inputs_before": before, "source_inputs_after": after,
+                   "source_input_count": len(expected), "source_bytes_modes_unchanged": before == after == expected,
+                   "source_reads_by_phase": {phase: sorted(paths) for phase, paths in audit.reads.items()},
+                   "suite_read_paths": sorted(audit.reads.get("suite", set())),
+                   "actual_read_paths": sorted(set().union(*audit.reads.values()) if audit.reads else set()),
+                   "loaded_project_modules": loaded, "loaded_project_module_count": len(loaded),
+                   "raw_observations": observations, "forbidden_attempts": audit.forbidden,
+                   "standard_library_imports": sorted(audit.stdlib_imports),
+                   "python_code_exec_events": audit.python_exec_events, "descriptor_open_events": audit.fd_reads,
+                   "tests": 0 if inner_report is None else inner_report["tests_run"],
+                   "failures": None if inner_report is None else inner_report["failures"],
+                   "errors": None if inner_report is None else inner_report["errors"],
+                   "observed_original_methods": observed_methods,
+                   "suite_returncode": suite_returncode,
+                   "original_suite_report": {"path": str(suite_output / "report.json"), "identity": inner_identity,
+                                             "origin": "Actual outer-runner serialization of the unittest result, not a pre-existing project main() report"},
+                   "fatal": fatal, "stdout": stdout_identity, "stderr": stderr_identity,
+                   "execution": {"compiler": 0, "decoder": 0, "gate": 0,
+                                 "subject_loads": 0, "subject_calls": 0, "guest": 0,
+                                 "observer": "Original qualified audit hook rejects subprocess/exec/spawn/fork/ctypes/socket events before project imports"}})
+    if (inner_report is not None and inner_report["status"] == "PASS" and
+            inner_report["tests_run"] == 20 and suite_returncode == 0 and fatal is None and
+            not audit.forbidden and before == after == expected):
+        report["status"] = "PASS"
+    report["finished_unix_ns"] = time.time_ns()
+    report_identity = write_json(output / "report.json", report)
+    print(json.dumps({"status": report["status"], "tests": report["tests"],
+                      "failures": report["failures"], "errors": report["errors"],
+                      "source_inputs": len(expected), "project_modules": len(loaded),
+                      "corpus_observations": observations.get("OBSERVATIONS", {}).get("rows", 0),
+                      "report": str(output / "report.json"), "report_sha256": report_identity["sha256"]}, sort_keys=True))
+    return 0 if report["status"] == "PASS" else 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,10 @@
+function addFoldCopy(builder){
+ const {F,decl}=builder;
+ F("fold_copy_bits",decl("a:mutbuf","dst:usize","src:usize","n:u64"),["read","write","trap"],B=>{
+  B("start",decl("a:mutbuf","dst:usize","src:usize","n:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),full64=x.op("full64","u64","int.shr.checked",[p.n,three]),full=x.cast("full","usize",full64),tail=x.op("tail","u64","bit.and",[p.n,seven]),end=x.op("end","usize","int.add.wrap",[p.src,full]),one=x.c("one","usize",1),any=x.op("any","bool","compare.lt",[p.src,end]);x.b(any,"full",[p.a,p.dst,p.src,end,one,tail],"tail_check",[p.a,p.dst,p.src,tail]);});
+  B("full",decl("a:mutbuf","dst:usize","src:usize","end:usize","one:usize","tail:u64"),x=>{const p=x.p,v=x.op("v","u8","buffer.load",[p.a,p.src]);x.store(p.a,p.dst,v);const src=x.op("src","usize","int.add.wrap",[p.src,p.one]),dst=x.op("dst","usize","int.add.wrap",[p.dst,p.one]),more=x.op("more","bool","compare.lt",[src,p.end]);x.b(more,"full",[p.a,dst,src,p.end,p.one,p.tail],"tail_check",[p.a,dst,src,p.tail]);});
+  B("tail_check",decl("a:mutbuf","dst:usize","src:usize","tail:u64"),x=>{const p=x.p,zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[p.tail,zero]);x.b(any,"tail",[p.a,p.dst,p.src,p.tail],"done",[]);});
+  B("tail",decl("a:mutbuf","dst:usize","src:usize","tail:u64"),x=>{const p=x.p,one=x.c("one","u64",1),up=x.op("up","u64","int.shl.checked",[one,p.tail]),mask64=x.op("mask","u64","int.sub.wrap",[up,one]),mask=x.cast("mask","u8",mask64),v=x.op("v","u8","buffer.load",[p.a,p.src]),r=x.op("r","u8","bit.and",[v,mask]);x.store(p.a,p.dst,r);x.j("done",[]);});
+  B("done",[],x=>x.r(x.c("z","u64",0)));
+ });
+}

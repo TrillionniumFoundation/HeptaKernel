@@ -1,0 +1,281 @@
+(function reviewFoldSourceOuter(T, bindings, I) {
+"use strict";
+const PINS = {
+  "spec": {
+    "bytes": 5345,
+    "sha256": "6ecbf82aea7c168c39173db7a03d9acb47301dac9610c2c32a10fb765aae5d5b",
+    "git_blob": "79a77015377c429bd77eb86832b12a5cbbc4e011",
+    "mode": 420
+  },
+  "assembler": {
+    "bytes": 7512,
+    "sha256": "4bf621ab0cf62c9f82e24f537280254019e71f4c29c92a0a7e381d14711ba0be",
+    "git_blob": "50973b5fd327ed52554748264ff8478cfd468930",
+    "mode": 420
+  },
+  "preparer": {
+    "bytes": 40641,
+    "sha256": "1ba90669b8e9b5548c912d3d1525f706889b99b8825612a4ed8851c40384b7ea",
+    "git_blob": "b0188bc40616c990f95b921a673e9e4db681495f",
+    "mode": 420
+  },
+  "auditor": {
+    "bytes": 42736,
+    "sha256": "529631fde415647bad7ff57a290a085f9462c16d05b866fd2a1e87b0c56fd9ba",
+    "git_blob": "e9fabf6cec159bdb9b94793abfd2076a19d578d3",
+    "mode": 420
+  },
+  "bootstrap": {
+    "bytes": 9205,
+    "sha256": "062b882d7aad347a91a7037c77ba6a6ae9550ef69c5edab5de339506f16eabd6",
+    "git_blob": "a4bcf59e570d32bab32fc9b23a959df1bc35b82e",
+    "mode": 420
+  },
+  "selection_template": {
+    "bytes": 31419,
+    "sha256": "423cfc937955d076c6fa238338291e7bdd55cd3c84142c757718d1d685c727e1",
+    "git_blob": "6019ba638ba24c41ce970cb7317b05a25a9df6cc",
+    "mode": 420
+  },
+  "source_bundle": {
+    "bytes": 1192893,
+    "sha256": "c98601b9cbc2d942a5d0cebea3dc6eaaf1cf7481a3d7df27b006d66e4d815d51",
+    "git_blob": "b663466cb38c680be7f5166cd9bbb909c2d70b93",
+    "mode": 420
+  },
+  "source_manifest": {
+    "bytes": 22998,
+    "sha256": "5c208f6ba26a8ec96fd1b557342e25e5ad183a32613c422978d323c3989f645c",
+    "git_blob": "c4bda13668c26e30968b5861798d6e463da9ddb4",
+    "mode": 420
+  },
+  "core_final": {
+    "bytes": 6875,
+    "sha256": "607e18f66c41e2c9c079d936d5dab84255048cb5fbd2d3ff76641a3145bfb8f5",
+    "git_blob": "2afbdddc26b3f02df975b2c439df2bdd447f5b98",
+    "mode": 420
+  },
+  "preparer_inverse": {
+    "bytes": 74751,
+    "sha256": "7ba094790438b4d5746274320c662f1b86c645ab29547e32e931276782148551",
+    "git_blob": "7ac4a92ca20aa0bb4547a25469e1a7eb1989ebd1",
+    "mode": 420
+  },
+  "auditor_inverse": {
+    "bytes": 67409,
+    "sha256": "f6569cf0e1685a697c9a4dd1ad8f032d7483faf635bd7fd9b750ba56737951a3",
+    "git_blob": "c4dd452b8902ac7ac2cf9d61a9cf9b9faac94094",
+    "mode": 420
+  },
+  "bootstrap_inverse": {
+    "bytes": 5612,
+    "sha256": "e9eef3ee6b3e53eaf02fd155a634227a15d97c0ce7508f52bac16b50d0544aa9",
+    "git_blob": "60bb5a2ba6ccd2917a5f33c6d3fa5fa7f39c994b",
+    "mode": 420
+  },
+  "assembler_inverse": {
+    "bytes": 4802,
+    "sha256": "8cb8450b7c682de755abe7c9fcee9c9af9e657723e5aa982ad3cc6dffc258594",
+    "git_blob": "6bfcffe06a6e2ee1c163560736b8e0bebd9e2988",
+    "mode": 420
+  },
+  "boundary_units": {
+    "bytes": 26805,
+    "sha256": "c50897e767334f537e5be7c559378aef0cef6b0dff6b67e9a65f2fa758d97034",
+    "git_blob": "10cccf095b58b0b02ee67eea176c0be59b0c3511",
+    "mode": 420
+  },
+  "request_projection": {
+    "bytes": 383581,
+    "sha256": "eed587b7f1632ba8a2916f5871cd49d7a6b85f7dc1d75d2bd6a0242cec111f9b",
+    "git_blob": "879c3d2c8fb7cd73a2e955d2b47f357e348ca9a3",
+    "mode": 420
+  },
+  "request_field_inverse": {
+    "bytes": 330250,
+    "sha256": "c1fec0d3b8efd4a59d1c54deba905ddd89070acb68d19f80e64a30baf8c51192",
+    "git_blob": "c6b3305b81598cfdc6c7ca3711d00fa2b2fbe62f",
+    "mode": 420
+  },
+  "projector": {
+    "bytes": 1828,
+    "sha256": "505fa632e4fa6966be8b875aa9ba999bbf3ca1847506caf24cd2c8b45d1e431c",
+    "git_blob": "f0cfdfd1a847e8675155e5630b46c32377364d97",
+    "mode": 420
+  },
+  "parent_spec": {
+    "bytes": 4645,
+    "sha256": "7438f986a50e7ee8a741592e73c02822db0f420d2a5b82afe1e675275df5b96a",
+    "git_blob": "d49132f6a802661aa318153e9c4ad62e42afba14",
+    "mode": 420
+  },
+  "parent_assembler": {
+    "bytes": 7406,
+    "sha256": "6f37acdf61622d3cfa457adf14e2e701cf1e6cbeeaa5de3ed973241c1e3118e4",
+    "git_blob": "72169b9cb5e87cfb195327470954012c18b62168",
+    "mode": 420
+  },
+  "parent_preparer": {
+    "bytes": 34716,
+    "sha256": "a507a455188e768e69019ee0ba620d58c54397710472659c53ef37d171a6477e",
+    "git_blob": "e9c3e2355a02a3dd15d71d548faee0748c1a2a5c",
+    "mode": 420
+  },
+  "parent_auditor": {
+    "bytes": 30767,
+    "sha256": "8ea37a18e6f6d6d393fe5a0f388c71a7a5cb46f44f4e351347f0352757e829a1",
+    "git_blob": "efc44cfe127b2934757722594e1d61d18e05574f",
+    "mode": 420
+  },
+  "parent_bootstrap": {
+    "bytes": 9250,
+    "sha256": "08e841ef2d24cc347d292d5276cff27a10082d052ff644036c456ba3e682b804",
+    "git_blob": "c2c4d6ff9cb19f24b404f71ecc8826999c6ebfc1",
+    "mode": 420
+  },
+  "parent_selection_template": {
+    "bytes": 30518,
+    "sha256": "28b46f629c81345810ad91f38e30bb9dd9f4441c5b79244312cbf025dae5abd2",
+    "git_blob": "ea17d63c74885db59cb2ab5f76c9b121c3a2d110",
+    "mode": 420
+  },
+  "parent_bundle": {
+    "bytes": 1468582,
+    "sha256": "9a7a0750fb19d55d57d468f4a74a4c2c67c870914b6a19e2fd349a3b9ca7260b",
+    "git_blob": "a502b92ba2baaf8764fc469b06750584981283ba",
+    "mode": 420
+  },
+  "parent_final": {
+    "bytes": 21717,
+    "sha256": "119da5e1772ab8c9c28bf5a2878f479176bae2292e489cf20643cd441bd2f784",
+    "git_blob": "9cb41fa344393d6a2f8534c419778530f098c6ef",
+    "mode": 420
+  },
+  "stage_planner": {
+    "bytes": 2357,
+    "sha256": "e71ff861192b00ebe4892ec09fdecc7913d3b509f478f06efbc2113e20a7bfc3",
+    "git_blob": "68362715efa4036ae071cbf134c9055ec9ac7790",
+    "mode": 420
+  }
+};
+const checks=[];
+function q(ok,label){checks.push({label,pass:!!ok});if(!ok)throw Error(label);}
+function equal(a,b){return I.canonical(a)===I.canonical(b);}
+function idEqual(a,b){return ["bytes","sha256","git_blob","mode"].every(k=>a[k]===b[k]);}
+q(equal(Object.keys(T).sort(),Object.keys(PINS).sort()),"complete fixed input role set");
+for(const [role,pin]of Object.entries(PINS))q(typeof T[role]==="string"&&idEqual(I.identity(T[role]),pin),"full immutable input:"+role);
+const S=JSON.parse(T.spec),PS=JSON.parse(T.parent_spec),B=JSON.parse(T.source_bundle),M=JSON.parse(T.source_manifest);
+const A=eval(T.assembler),PA=eval(T.parent_assembler),P=eval(T.projector);
+const currentTexts={"prepare.py":T.preparer,"source-audit.py":T.auditor,"bootstrap.py":T.bootstrap,"selection-template.json":T.selection_template,"source-bundle.json":T.source_bundle};
+const parentTexts={"prepare.py":T.parent_preparer,"source-audit.py":T.parent_auditor,"bootstrap.py":T.parent_bootstrap,"selection-template.json":T.parent_selection_template,"source-bundle.json":T.parent_bundle};
+const parentBindings={workspace:bindings.workspace,base:bindings.workspace+"/linux-bitmap-weight-andnot-v1-source-r1",prep_key:"hepta-bitmap-weight-andnot-68-preparation-r1-20261223",source_key:"hepta-bitmap-weight-andnot-68-source-controls-r1-20261223"};
+const a=A(S,currentTexts,bindings,I),pa=PA(PS,parentTexts,parentBindings,I);
+q(a.executed===false&&pa.executed===false,"only inert pure assemblers");
+q(equal(pa.computed,JSON.parse(T.parent_final).assembly.computed_only),"whole actual parent request identities");
+const projectionBindings={"<PRIVATE_FOLD_RUNTIME_WORKSPACE>":bindings.workspace,"<PRIVATE_FOLD_PREP_KEY>":bindings.prep_key,"<PRIVATE_FOLD_SOURCE_KEY>":bindings.source_key,"<PRIVATE_FOLD_PARENT_PREP_KEY>":parentBindings.prep_key,"<PRIVATE_FOLD_PARENT_SOURCE_KEY>":parentBindings.source_key};
+const envelopes=JSON.parse(T.request_projection),raws={PREP:a.prep_request_raw,SOURCE:a.source_request_raw,selection:a.selection_raw,inputs:a.predicted_inputs_raw,parent_PREP:pa.prep_request_raw,parent_SOURCE:pa.source_request_raw};
+for(const [role,raw]of Object.entries(raws)){const e=envelopes.records[role],back=P(e.projection,projectionBindings,"restore",I).text;q(back===raw&&idEqual(I.identity(back),e.original_identity),"entire exact serialization restored:"+role);}
+const F=Object.fromEntries(B.files.map(r=>[r.path,r])),sel=JSON.parse(a.selection_raw),input=JSON.parse(a.predicted_inputs_raw);
+q(B.state==="UNEXECUTED_SOURCE_CANDIDATE"&&B.files.length===69&&M.source_count===69&&M.source_bytes===1117617,"exact corrected unexecuted69 tuple");
+q(Object.keys(F).length===69&&idEqual(B.manifest_identity,I.identity(T.source_manifest)),"unique whole manifest identity");
+for(const row of M.files){q(F[row.path]&&idEqual(I.identity(F[row.path].text),row),"canonical full source:"+row.path);q(idEqual(input.files[row.path],row),"predicted input full identity:"+row.path);}
+q(Object.keys(input.files).length===69&&input.root===sel.root,"all source input identities and exact copied root");
+for(const role of ["preparer","auditor","bootstrap","assembler"]){
+ const proof=JSON.parse(T[role+"_inverse"]),parent=T["parent_"+role],candidate=T[role];
+ q(idEqual(proof.parent,I.identity(parent))&&idEqual(proof.candidate,I.identity(candidate)),"whole inverse endpoints:"+role);
+ let text=parent;
+ for(const e of proof.edits){q(Object.keys(e).sort().join(",")==="count,label,new,old,position"&&e.count===1&&Number.isSafeInteger(e.position)&&e.position>=0&&text.slice(e.position,e.position+e.old.length)===e.old&&text.split(e.old).length===2,"unique full forward span:"+role+":"+e.label);text=text.slice(0,e.position)+e.new+text.slice(e.position+e.old.length);}
+ q(text===candidate,"entire forward:"+role);
+ for(const e of [...proof.edits].reverse()){q(text.slice(e.position,e.position+e.new.length)===e.new,"full reverse span:"+role+":"+e.label);text=text.slice(0,e.position)+e.old+text.slice(e.position+e.new.length);}
+ q(text===parent,"entire original parent:"+role);
+}
+q(equal(["preparer","auditor","bootstrap","assembler"].map(r=>JSON.parse(T[r+"_inverse"]).edits.length),[3,3,4,9]),"all nineteen complete program edits");
+function pythonUnit(text,kind,name,indent=0){
+ const lines=text.split(/(?<=\n)/),mark=" ".repeat(indent)+kind+" "+name;
+ const start=lines.findIndex(x=>x.startsWith(mark+(kind==="class"?":":"(")));
+ q(start>=0,"declared whole Python unit:"+kind+":"+name);
+ let end=start+1;while(end<lines.length){const x=lines[end];if(x.trim()&&x.search(/\S/)<=indent)break;end++;}
+ return lines.slice(start,end).join("").trimEnd()+"\n";
+}
+const boundary=JSON.parse(T.boundary_units);
+q(boundary.standalone.length===19&&boundary.standalone_count===19,"nineteen retained I/O helpers");
+for(const row of boundary.standalone){const old=pythonUnit(T["parent_"+row.role],"def",row.name),now=pythonUnit(T[row.role],"def",row.name);q(old===now&&old===row.complete_body&&idEqual(I.identity(old),row.body_identity),"whole helper retained:"+row.role+":"+row.name);}
+const oldAudit=pythonUnit(T.parent_auditor,"class","Audit"),newAudit=pythonUnit(T.auditor,"class","Audit");
+q(oldAudit===newAudit&&newAudit===boundary.complete_Audit.complete_body&&I.identity(newAudit).bytes===3698,"entire3698-byte Audit class unchanged");
+q(pythonUnit(T.parent_preparer,"def","complete_function",4)===pythonUnit(T.preparer,"def","complete_function",4),"complete nested PREP AST helper unchanged");
+const rf=JSON.parse(T.request_field_inverse),restored=P(rf.projection,projectionBindings,"restore",I).text;
+q(idEqual(I.identity(restored),rf.original_identity),"complete request inverse original");
+const fields=JSON.parse(restored).records;
+function get(tree,path){return path.reduce((v,k)=>v[k],tree);}
+function set(tree,path,value){let v=tree;for(const k of path.slice(0,-1))v=v[k];v[path.at(-1)]=value;}
+for(const phase of ["PREP","SOURCE"]){
+ const row=fields[phase],old=JSON.parse(raws["parent_"+phase]),now=JSON.parse(raws[phase]);
+ q(row.edits.length===(phase==="PREP"?4:7),"exact changed request field count:"+phase);
+ for(const e of row.edits)q(equal(get(old,e.path),e.old)&&equal(get(now,e.path),e.new),"entire request field:"+phase+":"+e.path.join("."));
+ for(const e of row.unchanged_complete_subtrees)q(equal(get(old,e.path),e.value)&&equal(get(now,e.path),e.value),"whole unchanged request subtree:"+phase+":"+e.path.join("."));
+ const forward=JSON.parse(raws["parent_"+phase]);for(const e of row.edits)set(forward,e.path,e.new);
+ q(I.canonical(forward)===raws[phase],"complete request forward:"+phase);
+ for(const e of [...row.edits].reverse())set(forward,e.path,e.old);
+ q(I.canonical(forward)===raws["parent_"+phase],"complete request inverse:"+phase);
+}
+const prep=JSON.parse(a.prep_request_raw),source=JSON.parse(a.source_request_raw);
+for(const [name,r,seconds]of [["PREP",prep,300],["SOURCE",source,1200]]){
+ q(r.host==="desktop"&&r.executable==="/usr/bin/python3"&&equal(r.args.slice(0,3),["-I","-S","-B"]),"actual parent executable/flags:"+name);
+ q(r.memory_max_bytes===1073741824&&r.timeout_seconds===seconds&&r.nice===10&&equal(r.env,{LC_ALL:"C.UTF-8",TZ:"UTC"}),"complete resource/environment limits:"+name);
+ q(!("cpu_quota_percent"in r),"CPU remains omitted:"+name);
+}
+q("stdin"in prep&&!("stdin"in source)&&I.utf8(prep.stdin).length===124316&&I.utf8(prep.stdin).length<=1048576,"explicit bounded PREP stdin; SOURCE field absent");
+q(prep.idempotency_key===bindings.prep_key&&source.idempotency_key===sel.future_source_key&&sel.future_source_key===bindings.source_key,"exact future idempotency binding");
+const lock=JSON.parse(F[sel.paths.linux_lock].text),abi=JSON.parse(F[sel.paths.abi].text),hia=F[sel.paths.hia].text,vm=F[sel.paths.vm].text,controls=F[sel.paths.controls].text;
+q(lock.schema==="heptakernel.native-linux-bitmap-fold-v1-linux-source-lock.v1"&&lock.files.length===37&&lock.definitions.length===23,"actual flat Linux lock shape");
+q(equal(lock.selected_functions,["bitmap_fold","bitmap_zero","find_next_bit","_find_next_bit","set_bit","arch_set_bit"]),"all actual selected Linux functions");
+for(const row of lock.files){q(Object.keys(row).sort().join(",")==="bytes,git_blob,local_path,mode,sha256,upstream_path"&&row.local_path==="tests/linux_reference/bitmap_fold_locked/"+row.upstream_path&&idEqual(F[row.local_path],row),"full locked Linux original:"+row.upstream_path);}
+for(const row of lock.definitions){const file=lock.files.find(x=>x.upstream_path===row.upstream_path),body=F[file.local_path].text.split("\n").slice(row.start_line-1,row.end_line).join("\n");q(body===row.text&&idEqual(I.identity(body),row),"actual complete definition:"+row.upstream_path+":"+row.start_line);}
+q(abi.schema==="heptakernel.native-linux-bitmap-fold-v1-abi.v1"&&idEqual(abi.source_identity,I.identity(hia))&&abi.expected_metadata_bytes===672,"actual complete ABI and source identity");
+for(const [i,row]of abi.exports.entries())q(row.name===sel.export_order[i]&&row.unsigned_long_bits===[32,64][i]&&row.unsigned_int_bits===32&&equal(row.parameter_codes,[7,1,1,1,1])&&row.scalar_register_words===6&&row.effect_mask===14&&row.output_argument_index===0,"full mutable-arena ABI:"+row.name);
+q(abi.input_domain.arena_bytes_max===8192&&abi.input_domain.bitmap_prefix_bytes_max===4096&&abi.input_domain.nonalias_logical_bits_max===32768&&abi.input_domain.roots===1,"original complete alias/offset/count domain");
+q([...hia.matchAll(/^fn /gm)].length===19&&[...hia.matchAll(/^block /gm)].length===135&&[...hia.matchAll(/^  /gm)].length===792,"full optimized HIA static shape");
+const shapes=sel.function_contracts,contracts=Object.entries(shapes);
+q(contracts.length===19&&contracts.reduce((n,[,x])=>n+x.blocks,0)===135&&contracts.reduce((n,[,x])=>n+x.instructions,0)===792&&Math.max(...Object.values(sel.canonical_call_depths))===4,"entire nineteen static contracts");
+const py=Object.keys(F).filter(p=>p.endsWith(".py")),modules=Object.fromEntries(py.map(p=>[p.split("/").at(-1).slice(0,-3),p])),edges={};
+q(py.length===4&&equal(Object.keys(modules).sort(),[...sel.expected_project_modules].sort()),"four complete project module names");
+for(const p of py){const names=[...F[p].text.matchAll(/^(?:import ([A-Za-z_]\w*)|from ([A-Za-z_]\w*) import )/gm)].map(x=>x[1]||x[2]);edges[p]=names.filter(n=>modules[n]).map(n=>modules[n]);}
+const seen=new Set(),todo=[sel.paths.controls];while(todo.length){const p=todo.pop();if(!seen.has(p)){seen.add(p);todo.push(...edges[p]);}}
+q(equal([...seen].sort(),py.sort()),"complete inert actual Python import closure");
+const methods=[...controls.matchAll(/^    def (test_\w+)\(/gm)].map(x=>x[1]);
+q(methods.length===20&&equal(methods,sel.test_methods)&&controls.includes("class FoldControls(unittest.TestCase):"),"all twenty exact source test methods");
+const fix=sel.paths.fixture+"/",plan=JSON.parse(F[fix+"control-plan.json"].text),cost=JSON.parse(F[fix+"static-cost.json"].text),lit=JSON.parse(F[fix+"literal-goldens.json"].text);
+q(equal(plan.planned_stream_rows,[2618,1024,180,18,16,122])&&equal(plan.planned_counters,{parses:37,calls:3846,returns:3840}),"original six lists and full call/return plan");
+q(equal(plan.controlled_nonreturns,{total:6,instruction_fuel:2,block_fuel:2,checked_shift:2})&&lit.rows.length===128&&lit.tuple_count===64,"six original exceptional deltas and128 full facts");
+q(cost.state==="PROVEN_UPPER_ENVELOPES_NOT_EXECUTED"&&equal(cost.overall_upper,{instructions:64273,blocks:8047})&&cost.classes[4].blocks===6836&&cost.classes[5].blocks===7519,"current proof-only zero envelope correction");
+q(vm.includes("INSTRUCTION_FUEL = {name: 65536 for name in EXPORTS}")&&vm.includes("BLOCK_FUEL = {name: 8192 for name in EXPORTS}")&&vm.includes("0 <= depth <= 3"),"actual VM fuel and call-depth remain fixed");
+q(pythonUnit(T.preparer,"def","fold_mathematics")===pythonUnit(T.auditor,"def","fold_mathematics"),"same independent integer oracle on both static and actual-output readers");
+q(!/module\.vm\.(?:run|parse)\s*\(/.test(T.auditor)&&!T.auditor.includes("module.main("),"auditor does not rerun subject/VM/parser or inherit old main");
+q(T.auditor.includes('unittest.defaultTestLoader.loadTestsFromTestCase')&&T.auditor.includes('"FoldControls"'),"single unchanged frozen unittest class");
+q(T.auditor.includes('sum(row["counter_delta"][key] for row in exceptional)')&&T.auditor.includes('counters["returns"] == totals["rows"]')&&T.auditor.includes('set(row) == fields'),"original full exception-counter reconciliation without padding");
+q(T.auditor.includes('("ff" if kind == "checked-shift" else "a5") * 16')&&T.auditor.includes('"instruction-fuel", "block-fuel", "checked-shift"'),"actual singular exception labels and complete original roots");
+q(T.auditor.includes('suite_output = output / "suite"')&&T.auditor.includes('write_json(suite_output / "report.json", inner_report)')&&T.auditor.includes('stdout_path, stderr_path = output / "stdout.txt", output / "stderr.txt"'),"five actual SOURCE critical file topology");
+q(T.preparer.includes('dump(output / "inputs.json", inputs)')&&T.preparer.includes('dump(output / "future-source-request.json", source_request)')&&T.preparer.includes('dump(output / "report.json", report)')&&T.bootstrap.includes('BASE / "bootstrap-receipt.json"'),"five actual PREP critical file topology");
+function constant(name){const re=new RegExp(name+" = json\\.loads\\(r'''([\\s\\S]*?)'''\\)");const m=T.bootstrap.match(re);q(!!m,"full bootstrap constant:"+name);return JSON.parse(m[1]);}
+const expected=constant("EXPECTED"),parts=constant("EXTERNAL_BUNDLE_PARTS");
+for(const [name,text]of Object.entries({"prepare.py":T.preparer,"source-audit.py":T.auditor,"selection.json":a.selection_raw,"source-bundle.json":T.source_bundle}))q(idEqual(expected[name],I.identity(text)),"whole bootstrap reviewed body:"+name);
+q(equal(parts,S.external_bundle.parts.map(({name,identity})=>({name,identity}))),"exact original part metadata in all consumers");
+q(T.bootstrap.includes('BASE.name == "linux-bitmap-fold-v1-source-r1"')&&T.preparer.includes('base.name == "linux-bitmap-fold-v1-source-r1"'),"fresh base consumer names agree");
+q(T.preparer.includes('SELECTION_SHA256 = "'+a.computed.selection.sha256+'"')&&T.auditor.includes('SELECTION_SHA256 = "'+a.computed.selection.sha256+'"')&&T.preparer.includes('BUNDLE_SHA256 = "'+I.identity(T.source_bundle).sha256+'"')&&T.preparer.includes('AUDITOR_SHA256 = "'+I.identity(T.auditor).sha256+'"'),"entire frozen selection/bundle/auditor pin bridge");
+const stage=eval(T.stage_planner)(S,a,bindings.workspace,I);
+q(stage.parts.length===2&&stage.only_data===true&&stage.automatic_execution===false,"pure two-file data-only plan");
+let total=0,pages=0;
+for(const part of stage.parts){const raw=I.base64Decode(part.write_request.data_base64);q(raw.length===part.identity.bytes&&I.sha256(raw)===part.identity.sha256&&I.gitBlob(raw)===part.identity.git_blob,"complete staged original data:"+part.ordinal);q(part.write_request.expected_version==="absent"&&part.write_request.host==="desktop"&&part.expected_after.mode===384&&part.expected_after.nlink===1&&part.readback.page_bytes===65536,"create-only exact path and verification policy:"+part.ordinal);total+=raw.length;pages+=Math.ceil(raw.length/65536);}
+q(total===1192893&&pages===19&&stage.parts[0].identity.bytes===900000&&stage.parts[1].identity.bytes===292893,"entire original two slices and19 fixed pages");
+q(a.external_parts.map(p=>p.text).join("")===T.source_bundle,"no JSON rebuilding or byte separator at split");
+q(S.status==="UNEXECUTED"&&S.original_project_executions===0&&S.qualification_inherited===false&&S.stage_state==="NOT_INSTALLED","all new runtime qualifications remain pending");
+return {schema:"heptakernel.bitmap-fold-source-r1.independent-replay-result.v1",state:"STATIC_PASS",checks,check_count:checks.length,input_roles:Object.keys(PINS).length,
+ core:{source_count:69,source_file_bytes:1117617,bundle:I.identity(T.source_bundle),manifest:I.identity(T.source_manifest)},
+ programs:{PREP:I.identity(T.preparer),SOURCE:I.identity(T.auditor),bootstrap:I.identity(T.bootstrap)},
+ whole_inverse_edits:{PREP:3,SOURCE:3,bootstrap:4,assembler:9,request_PREP:4,request_SOURCE:7},
+ retained_boundary_units:{standalone:19,Audit_bytes:3698,nested_PREP_helpers:1},
+ computed_only:a.computed,raw_source_parts:stage.parts.map(p=>({ordinal:p.ordinal,name:p.name,identity:p.identity,pages:Math.ceil(p.identity.bytes/65536)})),
+ source_plan:{methods:20,modules:4,streams:[2618,1024,180,18,16,122],parses:37,calls:3846,returns:3840,controlled_nonreturns:6},
+ execution:{H:0,staging:0,process_starts:0,project_imports:0,project_calls:0,source_tests:0,VM:0,compiler:0,native:0,guest:0,main_writes:0},
+ scope:"Pure JS whole-byte identities, complete parent inverses, static actual-body consumers and exact request assembly. This is not Python/VM/SOURCE execution or phase release."};
+})

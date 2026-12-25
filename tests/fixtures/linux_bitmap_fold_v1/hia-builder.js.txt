@@ -1,0 +1,256 @@
+function generateBitmapFoldHia(){
+ const b=(function foldHiaBuilder(){
+ const functions=[],decl=(...v)=>v.map(x=>x.split(":"));
+ function F(name,signature,effects,build){
+  const blocks=[];
+  function B(label,parameters,body){
+   let counter=0;const p={},code=[],lines=[];
+   for(const [k,t]of parameters)p[k]={name:label+"_"+k,type:t};
+   const x={p,op:(k,type,op,args,annotation)=>{
+    const target={name:label+"_v"+counter++,type};let suffix="";
+    if(annotation)suffix=" "+(op==="const"&&typeof annotation.value==="string"?('{"value":'+annotation.value+'}'):JSON.stringify(annotation));
+    lines.push("  "+target.name+":"+type+" = "+op+"("+args.map(a=>a.name).join(",")+")"+suffix);
+    code.push({kind:"assign",target,op,args,annotation});return target;
+   },c:(k,t,v)=>x.op(k,t,"const",[],{value:v}),call:(k,fn,args)=>x.op(k,"u64","call",args,{function:fn}),cast:(k,t,v)=>x.op(k,t,"int.cast",[v],{mode:"wrap"}),
+   store:(a,at,v)=>{lines.push("  _ = buffer.store("+[a,at,v].map(z=>z.name).join(",")+")");code.push({kind:"store",args:[a,at,v]});},
+   j:(target,args)=>{lines.push("  jump "+target+"("+args.map(z=>z.name).join(",")+")");code.push({kind:"jump",target,args});},
+   b:(cond,y,ya,no,na)=>{lines.push("  branch "+cond.name+" "+y+"("+ya.map(z=>z.name).join(",")+") "+no+"("+na.map(z=>z.name).join(",")+")");code.push({kind:"branch",cond,yes:{target:y,args:ya},no:{target:no,args:na}});},
+   r:v=>{lines.push("  ret("+v.name+")");code.push({kind:"ret",value:v});}};
+   body(x);blocks.push({name:label,parameters:parameters.map(([k])=>p[k]),code,lines});
+  }
+  build(B,decl);const params=blocks[0].parameters;
+  if(params.map(p=>p.type).join(",")!==signature.map(p=>p[1]).join(","))throw Error("entry signature");
+  const source=["fn "+name+"("+params.map(p=>p.name+":"+p.type).join(",")+") -> (u64) effects("+effects.join(",")+") entry(start)",...blocks.flatMap(b=>["block "+b.name+"("+b.parameters.map(p=>p.name+":"+p.type).join(",")+")",...b.lines]),"end"].join("\n");
+  const value={name,signature,effects,blocks,source};functions.push(value);return value;
+ }
+ return {F,decl,functions,emit:exports=>"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports("+exports.join(",")+")\n"+functions.map(f=>f.source).join("\n")+"\n"};
+})();
+ (function addFoldPublic(builder){
+ const {F,decl}=builder;
+ for(const W of[32,64])F("native_linux_bitmap_fold"+W+"_v1",decl("a:mutbuf","dst:u64","orig:u64","raw_size:u64","raw_nbits:u64"),["read","write","trap"],B=>{
+  B("start",decl("a:mutbuf","dst:u64","orig:u64","raw_size:u64","raw_nbits:u64"),x=>{const p=x.p,shift=x.c("shift","u64",W===32?5:6),nb=x.call("nb","fold_validate",[p.a,p.dst,p.orig,p.raw_nbits,shift]),zero=x.c("zero","u64",0),empty=x.op("empty","bool","compare.eq",[nb,zero]);x.b(empty,"done",[nb],"check",[p.a,p.dst,p.orig,p.raw_size,nb]);});
+  B("check",decl("a:mutbuf","dst:u64","orig:u64","raw_size:u64","nb:u64"),x=>{const p=x.p,error=x.c("error","u64","18446744073709551594"),bad=x.op("bad","bool","compare.eq",[p.nb,error]);x.b(bad,"done",[p.nb],"run",[p.a,p.dst,p.orig,p.raw_size,p.nb]);});
+  B("run",decl("a:mutbuf","dst:u64","orig:u64","raw_size:u64","nb:u64"),x=>{const p=x.p,mask=x.c("mask","u64",4294967295),s=x.op("s","u64","bit.and",[p.raw_size,mask]),out=x.call("out","fold_engine",[p.a,p.dst,p.orig,s,p.nb]);x.r(out);});
+  B("done",decl("value:u64"),x=>x.r(x.p.value));
+ });
+ F("fold_validate",decl("a:mutbuf","d:u64","o:u64","raw_nbits:u64","shift:u64"),["read","trap"],B=>{
+  B("start",decl("a:mutbuf","d:u64","o:u64","raw_nbits:u64","shift:u64"),x=>{const p=x.p,len=x.op("len","usize","buffer.len",[p.a]),cap=x.c("cap","usize",8192),ok=x.op("ok","bool","compare.le",[len,cap]);x.b(ok,"alias",[p.d,p.o,p.raw_nbits,p.shift,len],"error",[]);});
+  B("alias",decl("d:u64","o:u64","raw_nbits:u64","shift:u64","len:usize"),x=>{const p=x.p,alias=x.op("alias","bool","compare.eq",[p.d,p.o]);x.b(alias,"zero",[],"count",[p.d,p.o,p.raw_nbits,p.shift,p.len]);});
+  B("count",decl("d:u64","o:u64","raw_nbits:u64","shift:u64","len:usize"),x=>{const p=x.p,mask=x.c("mask","u64",4294967295),n=x.op("n","u64","bit.and",[p.raw_nbits,mask]),zero=x.c("zero","u64",0),empty=x.op("empty","bool","compare.eq",[n,zero]);x.b(empty,"zero",[],"count_limit",[p.d,p.o,n,p.shift,p.len]);});
+  B("count_limit",decl("d:u64","o:u64","n:u64","shift:u64","len:usize"),x=>{const p=x.p,cap=x.c("cap","u64",32768),ok=x.op("ok","bool","compare.le",[p.n,cap]);x.b(ok,"extent",[p.d,p.o,p.n,p.shift,p.len],"error",[]);});
+  B("extent",decl("d:u64","o:u64","n:u64","shift:u64","len:usize"),x=>{const p=x.p,one=x.c("one","u64",1),word=x.op("word","u64","int.shl.checked",[one,p.shift]),last=x.op("last","u64","int.sub.wrap",[word,one]),sum=x.op("sum","u64","int.add.wrap",[p.n,last]),words=x.op("words","u64","int.shr.checked",[sum,p.shift]),three=x.c("three","u64",3),byte_shift=x.op("byte_shift","u64","int.sub.wrap",[p.shift,three]),bytes=x.op("bytes","u64","int.shl.checked",[words,byte_shift]),len=x.cast("len","u64",p.len),ok=x.op("ok","bool","compare.le",[p.d,len]);x.b(ok,"destination",[p.d,p.o,p.n,bytes,len],"error",[]);});
+  B("destination",decl("d:u64","o:u64","n:u64","bytes:u64","len:u64"),x=>{const p=x.p,remain=x.op("remain","u64","int.sub.wrap",[p.len,p.d]),ok=x.op("ok","bool","compare.le",[p.bytes,remain]);x.b(ok,"source_start",[p.o,p.n,p.bytes,p.len],"error",[]);});
+  B("source_start",decl("o:u64","n:u64","bytes:u64","len:u64"),x=>{const p=x.p,ok=x.op("ok","bool","compare.le",[p.o,p.len]);x.b(ok,"source",[p.o,p.n,p.bytes,p.len],"error",[]);});
+  B("source",decl("o:u64","n:u64","bytes:u64","len:u64"),x=>{const p=x.p,remain=x.op("remain","u64","int.sub.wrap",[p.len,p.o]),ok=x.op("ok","bool","compare.le",[p.bytes,remain]);x.b(ok,"pack",[p.n,p.bytes],"error",[]);});
+  B("pack",decl("n:u64","bytes:u64"),x=>{const p=x.p,s32=x.c("s32","u64",32),b=x.op("b","u64","int.shl.checked",[p.bytes,s32]),value=x.op("value","u64","bit.or",[b,p.n]);x.r(value);});
+  B("zero",[],x=>x.r(x.c("zero","u64",0)));
+  B("error",[],x=>x.r(x.c("error","u64","18446744073709551594")));
+ });
+})(b);
+ ((function(builder){
+(function addFoldLoad(builder){
+ const {F,decl}=builder;
+ F("fold_load8_last",decl("a:mutbuf","at:usize"),["read","trap"],B=>{
+  const parts=decl("a:mutbuf","at:usize","v:u64","one:usize","eight:u64");
+  const step=(x,p)=>{const at=x.op("at","usize","int.sub.wrap",[p.at,p.one]),b=x.op("b","u8","buffer.load",[p.a,at]),v=x.cast("v","u64",b),high=x.op("high","u64","int.shl.checked",[p.v,p.eight]),out=x.op("out","u64","bit.or",[high,v]);return {...p,at,v:out};};
+  B("start",decl("a:mutbuf","at:usize"),x=>{let p=x.p;const one=x.c("one","usize",1),eight=x.c("eight","u64",8),b=x.op("b","u8","buffer.load",[p.a,p.at]),v=x.cast("v","u64",b);p={...p,v,one,eight};for(let j=0;j<2;j++)p=step(x,p);x.j("middle",parts.map(([k])=>p[k]));});
+  B("middle",parts,x=>{let p=x.p;for(let j=0;j<3;j++)p=step(x,p);x.j("finish",parts.map(([k])=>p[k]));});
+  B("finish",parts,x=>{let p=x.p;for(let j=0;j<2;j++)p=step(x,p);x.r(p.v);});
+ });
+})(builder);
+(function addFoldStore(builder){
+ const {F,decl}=builder;
+ for(const bytes of [4,8])F("fold_store"+bytes,decl("a:mutbuf","at:usize","v:u64"),["write","trap"],B=>{
+  const parts=decl("a:mutbuf","at:usize","v:u64","one:usize","eight:u64");
+  const step=(x,p)=>{const out=x.cast("b","u8",p.v);x.store(p.a,p.at,out);const at=x.op("at","usize","int.add.wrap",[p.at,p.one]),v=x.op("v","u64","int.shr.checked",[p.v,p.eight]);return {...p,at,v};};
+  B("start",decl("a:mutbuf","at:usize","v:u64"),x=>{let p={...x.p,one:x.c("one","usize",1),eight:x.c("eight","u64",8)};for(let j=0;j<3;j++)p=step(x,p);x.j(bytes===4?"finish":"middle",parts.map(([k])=>p[k]));});
+  if(bytes===8)B("middle",parts,x=>{let p=x.p;for(let j=0;j<3;j++)p=step(x,p);x.j("finish",parts.map(([k])=>p[k]));});
+  B("finish",parts,x=>{let p=x.p;for(let j=0;j<(bytes===4?1:2);j++)p=step(x,p);x.r(x.c("z","u64",0));});
+ });
+})(builder);
+(function addFoldZero(builder){
+ const {F,decl}=builder;
+ F("fold_zero_bytes",decl("a:mutbuf","at:usize","count:usize"),["write","trap"],B=>{
+  const full=decl("a:mutbuf","at:usize","last:usize","end:usize","one:usize","zero:u8"),tail=decl("a:mutbuf","at:usize","end:usize","one:usize","zero:u8");
+  B("start",decl("a:mutbuf","at:usize","count:usize"),x=>{const p=x.p,end=x.op("end","usize","int.add.wrap",[p.at,p.count]),one=x.c("one","usize",1),zero=x.c("z","u8",0),seven=x.c("seven","usize",7),enough=x.op("enough","bool","compare.ge",[p.count,seven]);x.b(enough,"full_setup",[p.a,p.at,end,one,zero,seven],"tail_check",[p.a,p.at,end,one,zero]);});
+  B("full_setup",decl("a:mutbuf","at:usize","end:usize","one:usize","zero:u8","seven:usize"),x=>{const p=x.p,last=x.op("last","usize","int.sub.wrap",[p.end,p.seven]);x.j("full",[p.a,p.at,last,p.end,p.one,p.zero]);});
+  B("full",full,x=>{const p=x.p;let at=p.at;for(let j=0;j<7;j++){x.store(p.a,at,p.zero);at=x.op("at","usize","int.add.wrap",[at,p.one]);}const more=x.op("more","bool","compare.le",[at,p.last]);x.b(more,"full",[p.a,at,p.last,p.end,p.one,p.zero],"tail_check",[p.a,at,p.end,p.one,p.zero]);});
+  B("tail_check",tail,x=>{const p=x.p,more=x.op("more","bool","compare.lt",[p.at,p.end]);x.b(more,"tail",tail.map(([k])=>p[k]),"done",[]);});
+  B("tail",tail,x=>{const p=x.p;x.store(p.a,p.at,p.zero);const at=x.op("at","usize","int.add.wrap",[p.at,p.one]),more=x.op("more","bool","compare.lt",[at,p.end]);x.b(more,"tail",[p.a,at,p.end,p.one,p.zero],"done",[]);});
+  B("done",[],x=>x.r(x.c("z","u64",0)));
+ });
+})(builder);
+(function addFoldReduce(builder){
+ const {F,decl}=builder;
+ F("fold_reduce",decl("v:u64","s:u64"),["trap"],B=>{
+  const loop=decl("v:u64","s:u64","step:u64","limit:u64");
+  B("start",decl("v:u64","s:u64"),x=>{const p=x.p,limit=x.c("limit","u64",64),full=x.op("full","bool","compare.eq",[p.s,limit]);x.b(full,"done",[p.v],"loop",[p.v,p.s,p.s,limit]);});
+  B("loop",loop,x=>{const p=x.p,r=x.op("r","u64","int.shr.checked",[p.v,p.step]),v=x.op("v","u64","bit.or",[p.v,r]),step=x.op("step","u64","int.add.wrap",[p.step,p.step]),more=x.op("more","bool","compare.lt",[step,p.limit]);x.b(more,"loop",[v,p.s,step,p.limit],"mask",[v,p.s]);});
+  B("mask",decl("v:u64","s:u64"),x=>{const p=x.p,one=x.c("one","u64",1),upper=x.op("upper","u64","int.shl.checked",[one,p.s]),mask=x.op("mask","u64","int.sub.wrap",[upper,one]),v=x.op("v","u64","bit.and",[p.v,mask]);x.r(v);});
+  B("done",decl("v:u64"),x=>x.r(x.p.v));
+ });
+})(builder);
+(function addFoldBounds(builder){
+ const {F,decl}=builder;
+ F("fold_seed_bounds",decl("d:u64","o:u64","nb:u64"),["trap"],B=>{
+  B("start",decl("d:u64","o:u64","nb:u64"),x=>{const p=x.p,mask=x.c("mask","u64",4294967295),n=x.op("n","u64","bit.and",[p.nb,mask]),s32=x.c("s32","u64",32),b=x.op("B","u64","int.shr.checked",[p.nb,s32]),forward=x.op("f","bool","compare.gt",[p.d,p.o]);x.b(forward,"prefix",[p.d,p.o,n,s32],"suffix",[p.d,p.o,n,b,s32]);});
+  B("prefix",decl("d:u64","o:u64","n:u64","s32:u64"),x=>{const p=x.p,delta=x.op("delta","u64","int.sub.wrap",[p.d,p.o]),three=x.c("three","u64",3),hi=x.op("hi","u64","int.shl.checked",[delta,three]),inside=x.op("in","bool","compare.lt",[hi,p.n]),zero=x.c("zero","u64",0);x.b(inside,"pack",[zero,hi,p.s32],"pack",[zero,p.n,p.s32]);});
+  B("suffix",decl("d:u64","o:u64","n:u64","B:u64","s32:u64"),x=>{const p=x.p,end=x.op("end","u64","int.add.wrap",[p.d,p.B]),overlap=x.op("overlap","bool","compare.gt",[end,p.o]),zero=x.c("zero","u64",0);x.b(overlap,"lower",[end,p.o,p.n,p.s32],"pack",[zero,p.n,p.s32]);});
+  B("lower",decl("end:u64","o:u64","n:u64","s32:u64"),x=>{const p=x.p,diff=x.op("diff","u64","int.sub.wrap",[p.end,p.o]),three=x.c("three","u64",3),lo=x.op("lo","u64","int.shl.checked",[diff,three]),inside=x.op("in","bool","compare.lt",[lo,p.n]);x.b(inside,"pack",[lo,p.n,p.s32],"pack",[p.n,p.n,p.s32]);});
+  B("pack",decl("lo:u64","hi:u64","s32:u64"),x=>{const p=x.p,hi=x.op("hi","u64","int.shl.checked",[p.hi,p.s32]),v=x.op("v","u64","bit.or",[hi,p.lo]);x.r(v);});
+ });
+})(builder);
+(function addFoldSpan(builder){
+ const {F,decl}=builder;
+ F("fold_span",decl("a:mutbuf","start_bit:u64","count:u64"),["read","trap"],B=>{
+  B("start",decl("a:mutbuf","start_bit:u64","count:u64"),x=>{const p=x.p,one=x.c("one","u64",1),single=x.op("single","bool","compare.eq",[p.count,one]);x.b(single,"single",[p.a,p.start_bit,one],"setup",[p.a,p.start_bit,p.count]);});
+  B("single",decl("a:mutbuf","start_bit:u64","one:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),at64=x.op("at","u64","int.shr.checked",[p.start_bit,three]),at=x.cast("at","usize",at64),shift=x.op("shift","u64","bit.and",[p.start_bit,seven]),v8=x.op("v8","u8","buffer.load",[p.a,at]),v=x.cast("v","u64",v8),r=x.op("r","u64","int.shr.checked",[v,shift]),out=x.op("out","u64","bit.and",[r,p.one]);x.r(out);});
+  B("setup",decl("a:mutbuf","start_bit:u64","count:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),at64=x.op("at","u64","int.shr.checked",[p.start_bit,three]),at=x.cast("at","usize",at64),shift=x.op("shift","u64","bit.and",[p.start_bit,seven]),limit=x.c("limit","u64",64),full=x.op("full","bool","compare.eq",[p.count,limit]);x.b(full,"full",[p.a,at,shift],"partial",[p.a,at,shift,p.count]);});
+  B("full",decl("a:mutbuf","at:usize","shift:u64"),x=>{const p=x.p,zero=x.c("zero","u64",0),aligned=x.op("aligned","bool","compare.eq",[p.shift,zero]);x.b(aligned,"full_aligned",[p.a,p.at],"full_shift",[p.a,p.at,p.shift]);});
+  B("full_aligned",decl("a:mutbuf","at:usize"),x=>{const p=x.p,seven=x.c("seven","usize",7),last=x.op("last","usize","int.add.wrap",[p.at,seven]),v=x.call("v","fold_load8_last",[p.a,last]);x.r(v);});
+  B("full_shift",decl("a:mutbuf","at:usize","shift:u64"),x=>{const p=x.p,eight=x.c("eight","usize",8),last=x.op("last","usize","int.add.wrap",[p.at,eight]),rest=x.call("rest","fold_load8_last",[p.a,last]),b=x.op("b","u8","buffer.load",[p.a,p.at]),low=x.cast("low","u64",b),r=x.op("r","u64","int.shr.checked",[low,p.shift]),eight64=x.c("eight64","u64",8),inverse=x.op("inv","u64","int.sub.wrap",[eight64,p.shift]),h=x.op("h","u64","int.shl.checked",[rest,inverse]),v=x.op("v","u64","bit.or",[r,h]);x.r(v);});
+  B("partial",decl("a:mutbuf","at:usize","shift:u64","count:u64"),x=>{const p=x.p,v=x.call("v","fold_span_tail",[p.a,p.at,p.shift,p.count]);x.r(v);});
+ });
+ F("fold_span_tail",decl("a:mutbuf","at:usize","shift:u64","count:u64"),["read","trap"],B=>{
+  B("start",decl("a:mutbuf","at:usize","shift:u64","count:u64"),x=>{const p=x.p,b=x.op("b","u8","buffer.load",[p.a,p.at]),u=x.cast("u","u64",b),v=x.op("v","u64","int.shr.checked",[u,p.shift]),eight=x.c("eight","u64",8),got=x.op("got","u64","int.sub.wrap",[eight,p.shift]),one=x.c("one","usize",1),done=x.op("done","bool","compare.ge",[got,p.count]);x.b(done,"mask",[v,p.count],"loop",[p.a,p.at,v,got,p.count,one,eight]);});
+  const ld=decl("a:mutbuf","at:usize","v:u64","got:u64","count:u64","one:usize","eight:u64");
+  B("loop",ld,x=>{const p=x.p,at=x.op("at","usize","int.add.wrap",[p.at,p.one]),b=x.op("b","u8","buffer.load",[p.a,at]),u=x.cast("u","u64",b),shifted=x.op("shifted","u64","int.shl.checked",[u,p.got]),v=x.op("v","u64","bit.or",[p.v,shifted]),got=x.op("got","u64","int.add.wrap",[p.got,p.eight]),done=x.op("done","bool","compare.ge",[got,p.count]);x.b(done,"mask",[v,p.count],"loop",[p.a,at,v,got,p.count,p.one,p.eight]);});
+  B("mask",decl("v:u64","count:u64"),x=>{const p=x.p,one=x.c("one","u64",1),up=x.op("up","u64","int.shl.checked",[one,p.count]),mask=x.op("mask","u64","int.sub.wrap",[up,one]),out=x.op("out","u64","bit.and",[p.v,mask]);x.r(out);});
+ });
+})(builder);
+})
+)(b);
+ (function addFoldCopy(builder){
+ const {F,decl}=builder;
+ F("fold_copy_bits",decl("a:mutbuf","dst:usize","src:usize","n:u64"),["read","write","trap"],B=>{
+  B("start",decl("a:mutbuf","dst:usize","src:usize","n:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),full64=x.op("full64","u64","int.shr.checked",[p.n,three]),full=x.cast("full","usize",full64),tail=x.op("tail","u64","bit.and",[p.n,seven]),end=x.op("end","usize","int.add.wrap",[p.src,full]),one=x.c("one","usize",1),any=x.op("any","bool","compare.lt",[p.src,end]);x.b(any,"full",[p.a,p.dst,p.src,end,one,tail],"tail_check",[p.a,p.dst,p.src,tail]);});
+  B("full",decl("a:mutbuf","dst:usize","src:usize","end:usize","one:usize","tail:u64"),x=>{const p=x.p,v=x.op("v","u8","buffer.load",[p.a,p.src]);x.store(p.a,p.dst,v);const src=x.op("src","usize","int.add.wrap",[p.src,p.one]),dst=x.op("dst","usize","int.add.wrap",[p.dst,p.one]),more=x.op("more","bool","compare.lt",[src,p.end]);x.b(more,"full",[p.a,dst,src,p.end,p.one,p.tail],"tail_check",[p.a,dst,src,p.tail]);});
+  B("tail_check",decl("a:mutbuf","dst:usize","src:usize","tail:u64"),x=>{const p=x.p,zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[p.tail,zero]);x.b(any,"tail",[p.a,p.dst,p.src,p.tail],"done",[]);});
+  B("tail",decl("a:mutbuf","dst:usize","src:usize","tail:u64"),x=>{const p=x.p,one=x.c("one","u64",1),up=x.op("up","u64","int.shl.checked",[one,p.tail]),mask64=x.op("mask","u64","int.sub.wrap",[up,one]),mask=x.cast("mask","u8",mask64),v=x.op("v","u8","buffer.load",[p.a,p.src]),r=x.op("r","u8","bit.and",[v,mask]);x.store(p.a,p.dst,r);x.j("done",[]);});
+  B("done",[],x=>x.r(x.c("z","u64",0)));
+ });
+})(b);
+ (function addFoldOr(builder){
+ const {F,decl}=builder;
+ F("fold_or_bits",decl("a:mutbuf","dst:usize","src_bit:u64","n:u64"),["read","write","trap"],B=>{
+  const st=decl("a:mutbuf","d:usize","s:usize","end:usize","shift:u64","inverse:u64","tail:u64","one:usize");
+  B("start",decl("a:mutbuf","dst:usize","src_bit:u64","n:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),eight=x.c("eight","u64",8),one=x.c("one","usize",1),s64=x.op("s64","u64","int.shr.checked",[p.src_bit,three]),s=x.cast("s","usize",s64),shift=x.op("shift","u64","bit.and",[p.src_bit,seven]),inverse=x.op("inv","u64","int.sub.wrap",[eight,shift]),full64=x.op("full","u64","int.shr.checked",[p.n,three]),full=x.cast("full","usize",full64),end=x.op("end","usize","int.add.wrap",[p.dst,full]),tail=x.op("tail","u64","bit.and",[p.n,seven]),any=x.op("any","bool","compare.lt",[p.dst,end]);x.b(any,"route",[p.a,p.dst,s,end,shift,inverse,tail,one],"tail_check",[p.a,p.dst,s,shift,inverse,tail,one]);});
+  B("route",st,x=>{const p=x.p,zero=x.c("zero","u64",0),aligned=x.op("aligned","bool","compare.eq",[p.shift,zero]);x.b(aligned,"aligned",st.map(([k])=>p[k]),"shifted",st.map(([k])=>p[k]));});
+  B("aligned",st,x=>{const p=x.p,v=x.op("v","u8","buffer.load",[p.a,p.s]),old=x.op("old","u8","buffer.load",[p.a,p.d]),r=x.op("r","u8","bit.or",[v,old]);x.store(p.a,p.d,r);const s=x.op("s","usize","int.add.wrap",[p.s,p.one]),d=x.op("d","usize","int.add.wrap",[p.d,p.one]),more=x.op("more","bool","compare.lt",[d,p.end]);x.b(more,"aligned",[p.a,d,s,p.end,p.shift,p.inverse,p.tail,p.one],"tail_check",[p.a,d,s,p.shift,p.inverse,p.tail,p.one]);});
+  B("shifted",st,x=>{const p=x.p,lo8=x.op("lo8","u8","buffer.load",[p.a,p.s]),lo=x.cast("lo","u64",lo8),s=x.op("s","usize","int.add.wrap",[p.s,p.one]),hi8=x.op("hi8","u8","buffer.load",[p.a,s]),hi=x.cast("hi","u64",hi8),lr=x.op("lr","u64","int.shr.checked",[lo,p.shift]),hl=x.op("hl","u64","int.shl.checked",[hi,p.inverse]),v=x.op("v","u64","bit.or",[lr,hl]),v8=x.cast("v8","u8",v);x.j("merge",[p.a,p.d,s,p.end,p.shift,p.inverse,p.tail,p.one,v8]);});
+  B("merge",[...st,["v","u8"]],x=>{const p=x.p,old=x.op("old","u8","buffer.load",[p.a,p.d]),r=x.op("r","u8","bit.or",[p.v,old]);x.store(p.a,p.d,r);const d=x.op("d","usize","int.add.wrap",[p.d,p.one]),more=x.op("more","bool","compare.lt",[d,p.end]);x.b(more,"shifted",[p.a,d,p.s,p.end,p.shift,p.inverse,p.tail,p.one],"tail_check",[p.a,d,p.s,p.shift,p.inverse,p.tail,p.one]);});
+  const tail=decl("a:mutbuf","d:usize","s:usize","shift:u64","inverse:u64","tail:u64","one:usize");
+  B("tail_check",tail,x=>{const p=x.p,zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[p.tail,zero]);x.b(any,"tail_load",tail.map(([k])=>p[k]),"done",[]);});
+  B("tail_load",tail,x=>{const p=x.p,v8=x.op("v8","u8","buffer.load",[p.a,p.s]),v=x.cast("v","u64",v8),r=x.op("r","u64","int.shr.checked",[v,p.shift]),cross=x.op("cross","bool","compare.gt",[p.tail,p.inverse]);x.b(cross,"tail_cross",[p.a,p.d,p.s,p.inverse,p.tail,p.one,r],"tail_mask",[p.a,p.d,p.tail,r]);});
+  B("tail_cross",decl("a:mutbuf","d:usize","s:usize","inverse:u64","tail:u64","one:usize","v:u64"),x=>{const p=x.p,s=x.op("s","usize","int.add.wrap",[p.s,p.one]),v8=x.op("v8","u8","buffer.load",[p.a,s]),v=x.cast("v","u64",v8),hi=x.op("hi","u64","int.shl.checked",[v,p.inverse]),r=x.op("r","u64","bit.or",[p.v,hi]);x.j("tail_mask",[p.a,p.d,p.tail,r]);});
+  B("tail_mask",decl("a:mutbuf","d:usize","tail:u64","v:u64"),x=>{const p=x.p,one=x.c("one","u64",1),up=x.op("up","u64","int.shl.checked",[one,p.tail]),mask=x.op("mask","u64","int.sub.wrap",[up,one]),v=x.op("v","u64","bit.and",[p.v,mask]),v8=x.cast("v8","u8",v),old=x.op("old","u8","buffer.load",[p.a,p.d]),out=x.op("out","u8","bit.or",[old,v8]);x.store(p.a,p.d,out);x.j("done",[]);});
+  B("done",[],x=>x.r(x.c("zero","u64",0)));
+ });
+})(b);
+ (function addFoldForward(builder){
+ const {F,decl}=builder;
+ F("fold_forward",decl("a:mutbuf","dst:usize","g:u64","n:u64"),["read","write","trap"],B=>{
+  const st=decl("a:mutbuf","s:usize","d:usize","end:usize","shift:u64","carry:u64","tail:u64","one:usize","eight:u64");
+  B("start",decl("a:mutbuf","dst:usize","g:u64","n:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),eight=x.c("eight","u64",8),one=x.c("one","usize",1),zero=x.c("zero","u64",0),offset64=x.op("off","u64","int.shr.checked",[p.g,three]),offset=x.cast("off","usize",offset64),d=x.op("d","usize","int.add.wrap",[p.dst,offset]),shift=x.op("shift","u64","bit.and",[p.g,seven]),full64=x.op("full","u64","int.shr.checked",[p.n,three]),full=x.cast("full","usize",full64),end=x.op("end","usize","int.add.wrap",[p.dst,full]),tail=x.op("tail","u64","bit.and",[p.n,seven]),any=x.op("any","bool","compare.lt",[p.dst,end]);x.b(any,"full",[p.a,p.dst,d,end,shift,zero,tail,one,eight],"tail_check",[p.a,p.dst,d,shift,zero,tail,one,eight]);});
+  B("full",st,x=>{const p=x.p,v8=x.op("v8","u8","buffer.load",[p.a,p.s]),v=x.cast("v","u64",v8),left=x.op("left","u64","int.shl.checked",[v,p.shift]),joined=x.op("joined","u64","bit.or",[left,p.carry]),low=x.cast("low","u8",joined),old=x.op("old","u8","buffer.load",[p.a,p.d]),r=x.op("r","u8","bit.or",[old,low]);x.store(p.a,p.d,r);const carry=x.op("carry","u64","int.shr.checked",[joined,p.eight]),s=x.op("s","usize","int.add.wrap",[p.s,p.one]),d=x.op("d","usize","int.add.wrap",[p.d,p.one]),more=x.op("more","bool","compare.lt",[s,p.end]);x.b(more,"full",[p.a,s,d,p.end,p.shift,carry,p.tail,p.one,p.eight],"tail_check",[p.a,s,d,p.shift,carry,p.tail,p.one,p.eight]);});
+  const tail=decl("a:mutbuf","s:usize","d:usize","shift:u64","carry:u64","tail:u64","one:usize","eight:u64");
+  B("tail_check",tail,x=>{const p=x.p,zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[p.tail,zero]);x.b(any,"tail",tail.map(([k])=>p[k]),"flush",[p.a,p.d,p.carry]);});
+  B("tail",tail,x=>{const p=x.p,one64=x.c("one64","u64",1),up=x.op("up","u64","int.shl.checked",[one64,p.tail]),mask=x.op("mask","u64","int.sub.wrap",[up,one64]),v8=x.op("v8","u8","buffer.load",[p.a,p.s]),v=x.cast("v","u64",v8),masked=x.op("masked","u64","bit.and",[v,mask]),left=x.op("left","u64","int.shl.checked",[masked,p.shift]),joined=x.op("joined","u64","bit.or",[left,p.carry]),low=x.cast("low","u8",joined),old=x.op("old","u8","buffer.load",[p.a,p.d]),r=x.op("r","u8","bit.or",[old,low]);x.store(p.a,p.d,r);const carry=x.op("carry","u64","int.shr.checked",[joined,p.eight]),d=x.op("d","usize","int.add.wrap",[p.d,p.one]);x.j("flush",[p.a,d,carry]);});
+  B("flush",decl("a:mutbuf","d:usize","carry:u64"),x=>{const p=x.p,zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[p.carry,zero]);x.b(any,"flush_write",[p.a,p.d,p.carry],"done",[]);});
+  B("flush_write",decl("a:mutbuf","d:usize","carry:u64"),x=>{const p=x.p,old=x.op("old","u8","buffer.load",[p.a,p.d]),v=x.cast("v","u8",p.carry),r=x.op("r","u8","bit.or",[old,v]);x.store(p.a,p.d,r);x.j("done",[]);});
+  B("done",[],x=>x.r(x.c("zero","u64",0)));
+ });
+ F("fold_short_forward",decl("a:mutbuf","dst:usize","g:u64","n:u64"),["read","write","trap"],B=>{
+  const st=decl("a:mutbuf","d:usize","end:usize","g:u64","g2:u64","g4:u64","inverse:u64","carry:u64","mask:u64","one:usize","tail:u64");
+  B("start",decl("a:mutbuf","dst:usize","g:u64","n:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),eight=x.c("eight","u64",8),one=x.c("one","usize",1),zero=x.c("zero","u64",0),mask=x.c("mask","u64",255),g2=x.op("g2","u64","int.add.wrap",[p.g,p.g]),g4=x.op("g4","u64","int.add.wrap",[g2,g2]),inverse=x.op("inv","u64","int.sub.wrap",[eight,p.g]),full64=x.op("full","u64","int.shr.checked",[p.n,three]),full=x.cast("full","usize",full64),end=x.op("end","usize","int.add.wrap",[p.dst,full]),tail=x.op("tail","u64","bit.and",[p.n,seven]),any=x.op("any","bool","compare.lt",[p.dst,end]);x.b(any,"full",[p.a,p.dst,end,p.g,g2,g4,inverse,zero,mask,one,tail],"tail_check",[p.a,p.dst,p.g,g2,g4,zero,tail]);});
+  B("full",st,x=>{const p=x.p,raw=x.op("raw","u8","buffer.load",[p.a,p.d]),u=x.cast("u","u64",raw),v=x.op("v","u64","bit.or",[u,p.carry]),s1=x.op("s1","u64","int.shl.checked",[v,p.g]),v1=x.op("v1","u64","bit.or",[v,s1]),s2=x.op("s2","u64","int.shl.checked",[v1,p.g2]),v2=x.op("v2","u64","bit.or",[v1,s2]),s4=x.op("s4","u64","int.shl.checked",[v2,p.g4]),v4=x.op("v4","u64","bit.or",[v2,s4]),low=x.op("low","u64","bit.and",[v4,p.mask]),b=x.cast("b","u8",low);x.store(p.a,p.d,b);const carry=x.op("carry","u64","int.shr.checked",[low,p.inverse]),d=x.op("d","usize","int.add.wrap",[p.d,p.one]),more=x.op("more","bool","compare.lt",[d,p.end]);x.b(more,"full",[p.a,d,p.end,p.g,p.g2,p.g4,p.inverse,carry,p.mask,p.one,p.tail],"tail_check",[p.a,d,p.g,p.g2,p.g4,carry,p.tail]);});
+  const tail=decl("a:mutbuf","d:usize","g:u64","g2:u64","g4:u64","carry:u64","tail:u64");
+  B("tail_check",tail,x=>{const p=x.p,zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[p.tail,zero]);x.b(any,"tail",tail.map(([k])=>p[k]),"done",[]);});
+  B("tail",tail,x=>{const p=x.p,raw=x.op("raw","u8","buffer.load",[p.a,p.d]),u=x.cast("u","u64",raw),v=x.op("v","u64","bit.or",[u,p.carry]),s1=x.op("s1","u64","int.shl.checked",[v,p.g]),v1=x.op("v1","u64","bit.or",[v,s1]),s2=x.op("s2","u64","int.shl.checked",[v1,p.g2]),v2=x.op("v2","u64","bit.or",[v1,s2]),s4=x.op("s4","u64","int.shl.checked",[v2,p.g4]),v4=x.op("v4","u64","bit.or",[v2,s4]);x.j("tail_merge",[p.a,p.d,p.tail,u,v4]);});
+  B("tail_merge",decl("a:mutbuf","d:usize","tail:u64","old:u64","v:u64"),x=>{const p=x.p,one=x.c("one","u64",1),up=x.op("up","u64","int.shl.checked",[one,p.tail]),mask=x.op("mask","u64","int.sub.wrap",[up,one]),low=x.op("low","u64","bit.and",[p.v,mask]),out=x.op("out","u64","bit.or",[p.old,low]),b=x.cast("b","u8",out);x.store(p.a,p.d,b);x.j("done",[]);});
+  B("done",[],x=>x.r(x.c("zero","u64",0)));
+ });
+})(b);
+ (function addFoldFeedback(builder){
+ const {F,decl}=builder;
+ F("fold_feedback",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),["read","write","trap"],B=>{
+  B("start",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),x=>{const p=x.p,forward=x.op("forward","bool","compare.gt",[p.d,p.o]);x.b(forward,"range",[p.a,p.d,p.o,p.s,p.nb],"done",[]);});
+  B("range",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),x=>{const p=x.p,mask=x.c("mask","u64",4294967295),n=x.op("n","u64","bit.and",[p.nb,mask]),delta=x.op("delta","u64","int.sub.wrap",[p.d,p.o]),three=x.c("three","u64",3),dist=x.op("dist","u64","int.shl.checked",[delta,three]),inside=x.op("inside","bool","compare.lt",[dist,n]);x.b(inside,"mod",[p.a,p.d,p.s,n,dist,three],"done",[]);});
+  B("mod",decl("a:mutbuf","d:u64","s:u64","n:u64","dist:u64","three:u64"),x=>{const p=x.p,g=x.op("g","u64","int.rem.checked",[p.dist,p.s]),zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[g,zero]),t=x.op("t","u64","int.sub.wrap",[p.n,p.dist]);x.b(any,"length",[p.a,p.d,p.s,g,t,p.three],"done",[]);});
+  B("length",decl("a:mutbuf","d:u64","s:u64","g:u64","t:u64","three:u64"),x=>{const p=x.p,q=x.op("q","u64","int.sub.wrap",[p.s,p.g]),short=x.op("short","bool","compare.lt",[p.t,q]);x.b(short,"forward",[p.a,p.d,p.s,p.g,p.t,q,p.t,p.three],"forward",[p.a,p.d,p.s,p.g,p.t,q,q,p.three]);});
+  B("forward",decl("a:mutbuf","d:u64","s:u64","g:u64","t:u64","q:u64","length:u64","three:u64"),x=>{const p=x.p,eight=x.c("eight","u64",8),small=x.op("small","bool","compare.lt",[p.g,eight]),dst=x.cast("dst","usize",p.d),prefix=x.op("prefix","u64","int.add.wrap",[p.g,p.length]);x.b(small,"small",[p.a,p.d,dst,p.s,p.g,p.t,p.q,prefix,p.three],"normal",[p.a,p.d,dst,p.s,p.g,p.t,p.q,p.length,p.three]);});
+  const next=decl("a:mutbuf","d:u64","dst:usize","s:u64","g:u64","t:u64","q:u64","length:u64","three:u64");
+  B("small",next,x=>{const p=x.p;x.call("forward","fold_short_forward",[p.a,p.dst,p.g,p.length]);x.j("back_check",[p.a,p.d,p.dst,p.s,p.t,p.q,p.three]);});
+  B("normal",next,x=>{const p=x.p;x.call("forward","fold_forward",[p.a,p.dst,p.g,p.length]);x.j("back_check",[p.a,p.d,p.dst,p.s,p.t,p.q,p.three]);});
+  B("back_check",decl("a:mutbuf","d:u64","dst:usize","s:u64","t:u64","q:u64","three:u64"),x=>{const p=x.p,short=x.op("short","bool","compare.lt",[p.t,p.s]);x.b(short,"back",[p.a,p.d,p.dst,p.t,p.q,p.three],"back",[p.a,p.d,p.dst,p.s,p.q,p.three]);});
+  B("back",decl("a:mutbuf","d:u64","dst:usize","stop:u64","q:u64","three:u64"),x=>{const p=x.p,any=x.op("any","bool","compare.gt",[p.stop,p.q]);x.b(any,"back_write",[p.a,p.d,p.dst,p.stop,p.q,p.three],"done",[]);});
+  B("back_write",decl("a:mutbuf","d:u64","dst:usize","stop:u64","q:u64","three:u64"),x=>{const p=x.p,length=x.op("length","u64","int.sub.wrap",[p.stop,p.q]),base=x.op("base","u64","int.shl.checked",[p.d,p.three]),src=x.op("src","u64","int.add.wrap",[base,p.q]);x.call("back","fold_or_bits",[p.a,p.dst,src,length]);x.j("done",[]);});
+  B("done",[],x=>x.r(x.c("zero","u64",0)));
+ });
+})(b);
+ (function addFoldSmall(builder){
+ const {F,decl}=builder;
+ F("fold_small",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),["read","write","trap"],B=>{
+  B("start",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),x=>{const p=x.p,bounds=x.call("bounds","fold_seed_bounds",[p.d,p.o,p.nb]),m32=x.c("m32","u64",4294967295),s32=x.c("s32","u64",32),lo=x.op("lo","u64","bit.and",[bounds,m32]),hi=x.op("hi","u64","int.shr.checked",[bounds,s32]),length=x.op("length","u64","int.sub.wrap",[hi,lo]),zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[length,zero]);x.b(any,"setup",[p.a,p.d,p.o,p.s,p.nb,lo,length],"finish",[p.a,p.d,p.o,p.s,p.nb,zero]);});
+  B("setup",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","lo:u64","length:u64"),x=>{const p=x.p,three=x.c("three","u64",3),s64=x.c("s64","u64",64),m63=x.c("m63","u64",63),lo_byte=x.op("lo_byte","u64","int.shr.checked",[p.lo,three]),base=x.op("base","u64","int.add.wrap",[p.o,lo_byte]),at=x.cast("at","usize",base),tail=x.op("tail","u64","bit.and",[p.length,m63]),full_bits=x.op("full_bits","u64","int.sub.wrap",[p.length,tail]),full_bytes64=x.op("full_bytes","u64","int.shr.checked",[full_bits,three]),full_bytes=x.cast("full_bytes","usize",full_bytes64),end=x.op("end","usize","int.add.wrap",[at,full_bytes]),r=x.op("r","u64","int.rem.checked",[p.lo,p.s]),stride=x.op("stride","u64","int.rem.checked",[s64,p.s]);x.j("constants",[p.a,p.d,p.o,p.s,p.nb,at,end,r,stride,tail,s64,m63]);});
+  B("constants",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","at:usize","end:usize","r:u64","stride:u64","tail:u64","s64:u64","m63:u64"),x=>{const p=x.p,all=x.c("all","u64","18446744073709551615"),unused=x.op("unused","u64","int.sub.wrap",[p.s64,p.s]),mask=x.op("mask","u64","int.shr.checked",[all,unused]),zero=x.c("zero","u64",0),seven=x.c("seven","usize",7),eight=x.c("eight","usize",8),any=x.op("any","bool","compare.lt",[p.at,p.end]);x.b(any,"full",[p.a,p.d,p.o,p.s,p.nb,p.at,p.end,p.r,p.stride,zero,mask,seven,eight,p.m63,p.tail],"tail_check",[p.a,p.d,p.o,p.s,p.nb,p.at,p.r,zero,mask,p.m63,p.tail]);});
+  const st=decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","at:usize","end:usize","r:u64","stride:u64","acc:u64","mask:u64","seven:usize","eight:usize","m63:u64","tail:u64");
+  B("full",st,x=>{const p=x.p,last=x.op("last","usize","int.add.wrap",[p.at,p.seven]),word=x.call("word","fold_load8_last",[p.a,last]),v=x.call("v","fold_reduce",[word,p.s]),left=x.op("left","u64","int.shl.checked",[v,p.r]),raw_inv=x.op("raw_inv","u64","int.sub.wrap",[p.s,p.r]),inv=x.op("inv","u64","bit.and",[raw_inv,p.m63]),right=x.op("right","u64","int.shr.checked",[v,inv]),join=x.op("join","u64","bit.or",[left,right]),value=x.op("value","u64","bit.and",[join,p.mask]),acc=x.op("acc","u64","bit.or",[p.acc,value]),at=x.op("at","usize","int.add.wrap",[p.at,p.eight]),rawr=x.op("rawr","u64","int.add.wrap",[p.r,p.stride]),r=x.op("r","u64","int.rem.checked",[rawr,p.s]),more=x.op("more","bool","compare.lt",[at,p.end]);x.b(more,"full",[p.a,p.d,p.o,p.s,p.nb,at,p.end,r,p.stride,acc,p.mask,p.seven,p.eight,p.m63,p.tail],"tail_check",[p.a,p.d,p.o,p.s,p.nb,at,r,acc,p.mask,p.m63,p.tail]);});
+  const tail=decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","at:usize","r:u64","acc:u64","mask:u64","m63:u64","tail:u64");
+  B("tail_check",tail,x=>{const p=x.p,zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[p.tail,zero]);x.b(any,"tail",tail.map(([k])=>p[k]),"finish",[p.a,p.d,p.o,p.s,p.nb,p.acc]);});
+  B("tail",tail,x=>{const p=x.p,zero=x.c("zero","u64",0),word=x.call("word","fold_span_tail",[p.a,p.at,zero,p.tail]),v=x.call("v","fold_reduce",[word,p.s]),left=x.op("left","u64","int.shl.checked",[v,p.r]),raw_inv=x.op("raw_inv","u64","int.sub.wrap",[p.s,p.r]),inv=x.op("inv","u64","bit.and",[raw_inv,p.m63]),right=x.op("right","u64","int.shr.checked",[v,inv]),join=x.op("join","u64","bit.or",[left,right]),value=x.op("value","u64","bit.and",[join,p.mask]),acc=x.op("acc","u64","bit.or",[p.acc,value]);x.j("finish",[p.a,p.d,p.o,p.s,p.nb,acc]);});
+  B("finish",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","value:u64"),x=>{const p=x.p,s32=x.c("s32","u64",32),b64=x.op("b64","u64","int.shr.checked",[p.nb,s32]),bytes=x.cast("bytes","usize",b64),dst=x.cast("dst","usize",p.d);x.call("zero","fold_zero_bytes",[p.a,dst,bytes]);const eight=x.c("eight","usize",8),short=x.op("short","bool","compare.lt",[bytes,eight]);x.b(short,"store4",[p.a,p.d,p.o,p.s,p.nb,dst,p.value],"store8",[p.a,p.d,p.o,p.s,p.nb,dst,p.value]);});
+  const wr=decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","dst:usize","value:u64");
+  for(const z of[4,8])B("store"+z,wr,x=>{const p=x.p,out=x.call("store","fold_store"+z,[p.a,p.dst,p.value]);x.r(out);});
+ });
+})(b);
+ (function addFoldAny(builder){
+ const {F,decl}=builder;
+ F("fold_any_seed",decl("a:mutbuf","o:u64","bounds:u64"),["read","trap"],B=>{
+  B("start",decl("a:mutbuf","o:u64","bounds:u64"),x=>{const p=x.p,m32=x.c("m32","u64",4294967295),s32=x.c("s32","u64",32),lo=x.op("lo","u64","bit.and",[p.bounds,m32]),hi=x.op("hi","u64","int.shr.checked",[p.bounds,s32]),any=x.op("any","bool","compare.lt",[lo,hi]);x.b(any,"setup",[p.a,p.o,lo,hi],"zero",[]);});
+  B("setup",decl("a:mutbuf","o:u64","lo:u64","hi:u64"),x=>{const p=x.p,three=x.c("three","u64",3),seven=x.c("seven","u64",7),lo_byte=x.op("lo_byte","u64","int.shr.checked",[p.lo,three]),hi_byte=x.op("hi_byte","u64","int.shr.checked",[p.hi,three]),at64=x.op("at64","u64","int.add.wrap",[p.o,lo_byte]),end64=x.op("end64","u64","int.add.wrap",[p.o,hi_byte]),at=x.cast("at","usize",at64),end=x.cast("end","usize",end64),tail=x.op("tail","u64","bit.and",[p.hi,seven]),zero=x.c("zero","u8",0),one=x.c("one","usize",1),any=x.op("any","bool","compare.lt",[at,end]);x.b(any,"full",[p.a,at,end,tail,zero,one],"finish",[p.a,at,tail,zero]);});
+  B("full",decl("a:mutbuf","at:usize","end:usize","tail:u64","acc:u8","one:usize"),x=>{const p=x.p,v=x.op("v","u8","buffer.load",[p.a,p.at]),acc=x.op("acc","u8","bit.or",[p.acc,v]),at=x.op("at","usize","int.add.wrap",[p.at,p.one]),more=x.op("more","bool","compare.lt",[at,p.end]);x.b(more,"full",[p.a,at,p.end,p.tail,acc,p.one],"finish",[p.a,at,p.tail,acc]);});
+  B("finish",decl("a:mutbuf","at:usize","tail:u64","acc:u8"),x=>{const p=x.p,acc=x.cast("acc","u64",p.acc),zero=x.c("zero","u64",0),any=x.op("any","bool","compare.ne",[acc,zero]);x.b(any,"one",[],"tail_check",[p.a,p.at,p.tail,zero]);});
+  B("tail_check",decl("a:mutbuf","at:usize","tail:u64","zero:u64"),x=>{const p=x.p,any=x.op("any","bool","compare.ne",[p.tail,p.zero]);x.b(any,"tail",[p.a,p.at,p.tail,p.zero],"zero",[]);});
+  B("tail",decl("a:mutbuf","at:usize","tail:u64","zero:u64"),x=>{const p=x.p,one=x.c("one","u64",1),up=x.op("up","u64","int.shl.checked",[one,p.tail]),mask=x.op("mask","u64","int.sub.wrap",[up,one]),v8=x.op("v8","u8","buffer.load",[p.a,p.at]),v=x.cast("v","u64",v8),part=x.op("part","u64","bit.and",[v,mask]),any=x.op("any","bool","compare.ne",[part,p.zero]);x.b(any,"one",[],"zero",[]);});
+  B("one",[],x=>x.r(x.c("one","u64",1)));
+  B("zero",[],x=>x.r(x.c("zero","u64",0)));
+ });
+})(b);
+ (function addFoldEngine(builder){
+ const {F,decl}=builder;
+ F("fold_engine",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),["read","write","trap"],B=>{
+  B("start",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),x=>{const p=x.p,mask=x.c("mask","u64",4294967295),n=x.op("n","u64","bit.and",[p.nb,mask]),zero=x.c("zero","u64",0),z=x.op("z","bool","compare.eq",[p.s,zero]);x.b(z,"zero_probe",[p.a,p.d,p.o,p.nb,zero],"copy_check",[p.a,p.d,p.o,p.s,p.nb,n]);});
+  B("zero_probe",decl("a:mutbuf","d:u64","o:u64","nb:u64","zero:u64"),x=>{const p=x.p,bounds=x.call("bounds","fold_seed_bounds",[p.d,p.o,p.nb]),any=x.call("any","fold_any_seed",[p.a,p.o,bounds]),ok=x.op("ok","bool","compare.eq",[any,p.zero]),s32=x.c("s32","u64",32);x.b(ok,"empty",[p.a,p.d,p.nb,s32],"error",[]);});
+  B("copy_check",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","n:u64"),x=>{const p=x.p,copy=x.op("copy","bool","compare.ge",[p.s,p.n]);x.b(copy,"copy",[p.a,p.d,p.o,p.nb,p.n],"small_check",[p.a,p.d,p.o,p.s,p.nb]);});
+  B("copy",decl("a:mutbuf","d:u64","o:u64","nb:u64","n:u64"),x=>{const p=x.p,s32=x.c("s32","u64",32),b64=x.op("b64","u64","int.shr.checked",[p.nb,s32]),bytes=x.cast("bytes","usize",b64),dst=x.cast("dst","usize",p.d),src=x.cast("src","usize",p.o);x.call("zero","fold_zero_bytes",[p.a,dst,bytes]);const out=x.call("copy","fold_copy_bits",[p.a,dst,src,p.n]);x.r(out);});
+  B("small_check",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),x=>{const p=x.p,limit=x.c("limit","u64",64),small=x.op("small","bool","compare.le",[p.s,limit]);x.b(small,"small",[p.a,p.d,p.o,p.s,p.nb],"gather_start",[p.a,p.d,p.o,p.s,p.nb]);});
+  B("small",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),x=>{const p=x.p;x.call("small","fold_small",[p.a,p.d,p.o,p.s,p.nb]);const out=x.call("feedback","fold_feedback",[p.a,p.d,p.o,p.s,p.nb]);x.r(out);});
+  B("error",[],x=>x.r(x.c("error","u64","18446744073709551594")));
+  B("gather_start",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64"),x=>{const p=x.p,bounds=x.call("bounds","fold_seed_bounds",[p.d,p.o,p.nb]),m32=x.c("m32","u64",4294967295),s32=x.c("s32","u64",32),lo=x.op("lo","u64","bit.and",[bounds,m32]),hi=x.op("hi","u64","int.shr.checked",[bounds,s32]),empty=x.op("empty","bool","compare.eq",[lo,hi]);x.b(empty,"empty",[p.a,p.d,p.nb,s32],"classify",[p.a,p.d,p.o,p.s,p.nb,lo,hi,s32]);});
+  B("empty",decl("a:mutbuf","d:u64","nb:u64","s32:u64"),x=>{const p=x.p,b64=x.op("b64","u64","int.shr.checked",[p.nb,p.s32]),bytes=x.cast("bytes","usize",b64),dst=x.cast("dst","usize",p.d),out=x.call("zero","fold_zero_bytes",[p.a,dst,bytes]);x.r(out);});
+  B("classify",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","lo:u64","hi:u64","s32:u64"),x=>{const p=x.p,under=x.op("under","bool","compare.lt",[p.hi,p.s]);x.b(under,"q0",[p.a,p.d,p.o,p.s,p.nb,p.hi,p.s32],"q1_check",[p.a,p.d,p.o,p.s,p.nb,p.lo,p.hi,p.s32]);});
+  B("q1_check",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","lo:u64","hi:u64","s32:u64"),x=>{const p=x.p,twice=x.op("twice","u64","int.add.wrap",[p.s,p.s]),under=x.op("under","bool","compare.lt",[p.hi,twice]);x.b(under,"q1",[p.a,p.d,p.o,p.s,p.nb,p.hi,p.s32],"gather_setup",[p.a,p.d,p.o,p.s,p.nb,p.lo,p.hi]);});
+  B("q0",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","hi:u64","s32:u64"),x=>{const p=x.p,b64=x.op("b64","u64","int.shr.checked",[p.nb,p.s32]),bytes=x.cast("bytes","usize",b64),dst=x.cast("dst","usize",p.d),src=x.cast("src","usize",p.o);x.call("zero","fold_zero_bytes",[p.a,dst,bytes]);x.call("copy","fold_copy_bits",[p.a,dst,src,p.s]);const m32=x.c("m32","u64",4294967295),n=x.op("n","u64","bit.and",[p.nb,m32]),tail=x.op("tail","u64","int.sub.wrap",[n,p.s]),short=x.op("short","bool","compare.lt",[tail,p.hi]);x.b(short,"q0_back",[p.a,p.d,dst,p.s,p.hi,tail],"q0_back",[p.a,p.d,dst,p.s,p.hi,p.hi]);});
+  B("q0_back",decl("a:mutbuf","d:u64","dst:usize","s:u64","hi:u64","length:u64"),x=>{const p=x.p,three=x.c("three","u64",3),base=x.op("base","u64","int.shl.checked",[p.d,three]),offset=x.op("offset","u64","int.sub.wrap",[p.s,p.hi]),src=x.op("src","u64","int.add.wrap",[base,offset]),out=x.call("back","fold_or_bits",[p.a,p.dst,src,p.length]);x.r(out);});
+  B("q1",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","hi:u64","s32:u64"),x=>{const p=x.p,b64=x.op("b64","u64","int.shr.checked",[p.nb,p.s32]),bytes=x.cast("bytes","usize",b64),dst=x.cast("dst","usize",p.d),src=x.cast("src","usize",p.o);x.call("zero","fold_zero_bytes",[p.a,dst,bytes]);x.call("copy","fold_copy_bits",[p.a,dst,src,p.s]);const three=x.c("three","u64",3),base=x.op("base","u64","int.shl.checked",[p.o,three]),bit=x.op("bit","u64","int.add.wrap",[base,p.s]),length=x.op("length","u64","int.sub.wrap",[p.hi,p.s]);x.call("or","fold_or_bits",[p.a,dst,bit,length]);const out=x.call("feedback","fold_feedback",[p.a,p.d,p.o,p.s,p.nb]);x.r(out);});
+  B("gather_setup",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","lo:u64","hi:u64"),x=>{const p=x.p,three=x.c("three","u64",3),origin=x.op("origin","u64","int.shl.checked",[p.o,three]),lo=x.op("lo","u64","int.add.wrap",[origin,p.lo]),hi=x.op("hi","u64","int.add.wrap",[origin,p.hi]),rem=x.op("rem","u64","int.rem.checked",[p.lo,p.s]),base=x.op("base","u64","int.sub.wrap",[lo,rem]),r=x.c("r","u64",0),step=x.c("step","u64",64);x.j("outer",[p.a,p.d,p.o,p.s,p.nb,lo,hi,base,r,step]);});
+  const outer=decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","lo:u64","hi:u64","base:u64","r:u64","step:u64");
+  B("outer",outer,x=>{const p=x.p,left=x.op("left","u64","int.sub.wrap",[p.s,p.r]),short=x.op("short","bool","compare.lt",[left,p.step]);x.b(short,"first",[...outer.map(([k])=>p[k]),left],"first",[...outer.map(([k])=>p[k]),p.step]);});
+  const first=[...outer,["width","u64"]];
+  B("first",first,x=>{const p=x.p,j=x.op("j","u64","int.add.wrap",[p.base,p.r]),end=x.op("end","u64","int.add.wrap",[j,p.width]),skip=x.op("skip","bool","compare.le",[end,p.lo]),zero=x.c("zero","u64",0);x.b(skip,"skip",[...first.map(([k])=>p[k]),j,zero],"clip_check",[...first.map(([k])=>p[k]),j,zero]);});
+  const work=[...first,["j","u64"],["acc","u64"]];
+  B("skip",work,x=>{const p=x.p,j=x.op("j","u64","int.add.wrap",[p.j,p.s]);x.j("clip_check",[...first.map(([k])=>p[k]),j,p.acc]);});
+  B("clip_check",work,x=>{const p=x.p,clip=x.op("clip","bool","compare.lt",[p.j,p.lo]);x.b(clip,"clip_end",work.map(([k])=>p[k]),"full_setup",work.map(([k])=>p[k]));});
+  B("clip_end",work,x=>{const p=x.p,end=x.op("end","u64","int.add.wrap",[p.j,p.width]),past=x.op("past","bool","compare.gt",[end,p.hi]);x.b(past,"clip_read",[...work.map(([k])=>p[k]),p.hi],"clip_read",[...work.map(([k])=>p[k]),end]);});
+  B("clip_read",[...work,["end","u64"]],x=>{const p=x.p,count=x.op("count","u64","int.sub.wrap",[p.end,p.lo]),v=x.call("v","fold_span",[p.a,p.lo,count]),shift=x.op("shift","u64","int.sub.wrap",[p.lo,p.j]),left=x.op("left","u64","int.shl.checked",[v,shift]),j=x.op("j","u64","int.add.wrap",[p.j,p.s]);x.j("full_setup",[...first.map(([k])=>p[k]),j,left]);});
+  B("full_setup",work,x=>{const p=x.p,end=x.op("end","u64","int.sub.wrap",[p.hi,p.width]),any=x.op("any","bool","compare.le",[p.j,end]);x.b(any,"full",[...work.map(([k])=>p[k]),end],"tail_check",work.map(([k])=>p[k]));});
+  B("full",[...work,["end","u64"]],x=>{const p=x.p,v=x.call("v","fold_span",[p.a,p.j,p.width]),acc=x.op("acc","u64","bit.or",[p.acc,v]),j=x.op("j","u64","int.add.wrap",[p.j,p.s]),more=x.op("more","bool","compare.le",[j,p.end]);x.b(more,"full",[...first.map(([k])=>p[k]),j,acc,p.end],"tail_check",[...first.map(([k])=>p[k]),j,acc]);});
+  B("tail_check",work,x=>{const p=x.p,any=x.op("any","bool","compare.lt",[p.j,p.hi]);x.b(any,"tail",work.map(([k])=>p[k]),"write",[...outer.map(([k])=>p[k]),p.acc]);});
+  B("tail",work,x=>{const p=x.p,count=x.op("count","u64","int.sub.wrap",[p.hi,p.j]),v=x.call("v","fold_span",[p.a,p.j,count]),acc=x.op("acc","u64","bit.or",[p.acc,v]);x.j("write",[...outer.map(([k])=>p[k]),acc]);});
+  B("write",[...outer,["acc","u64"]],x=>{const p=x.p,three=x.c("three","u64",3),rbyte=x.op("rbyte","u64","int.shr.checked",[p.r,three]),at64=x.op("at64","u64","int.add.wrap",[p.d,rbyte]),at=x.cast("at","usize",at64);x.call("store","fold_store8",[p.a,at,p.acc]);const r=x.op("r","u64","int.add.wrap",[p.r,p.step]),more=x.op("more","bool","compare.lt",[r,p.s]);x.b(more,"outer",[p.a,p.d,p.o,p.s,p.nb,p.lo,p.hi,p.base,r,p.step],"finish",[p.a,p.d,p.o,p.s,p.nb,r,three]);});
+  B("finish",decl("a:mutbuf","d:u64","o:u64","s:u64","nb:u64","r:u64","three:u64"),x=>{const p=x.p,done_bytes=x.op("done_bytes","u64","int.shr.checked",[p.r,p.three]),at64=x.op("at64","u64","int.add.wrap",[p.d,done_bytes]),at=x.cast("at","usize",at64),s32=x.c("s32","u64",32),total=x.op("total","u64","int.shr.checked",[p.nb,s32]),remain64=x.op("remain","u64","int.sub.wrap",[total,done_bytes]),remain=x.cast("remain","usize",remain64);x.call("zero","fold_zero_bytes",[p.a,at,remain]);const out=x.call("feedback","fold_feedback",[p.a,p.d,p.o,p.s,p.nb]);x.r(out);});
+ });
+})(b);
+ return b.emit(["native_linux_bitmap_fold32_v1","native_linux_bitmap_fold64_v1"]);
+}

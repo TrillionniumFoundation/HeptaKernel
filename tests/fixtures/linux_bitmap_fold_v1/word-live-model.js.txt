@@ -1,0 +1,26 @@
+function foldMathOracle(row,W,kind){
+ const a=Uint8Array.from(row.arena_hex.match(/../g)||[],x=>parseInt(x,16)),initial=new Uint8Array(a);
+ const d=BigInt(row.dst),o=BigInt(row.orig),s=BigInt(row.raw_size)&0xffffffffn,n=BigInt(row.raw_nbits)&0xffffffffn;
+ const done=(status,bytes,path,extent=null)=>({return:status.toString(),after_hex:Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join(""),path,size:s.toString(),nbits:n.toString(),extent});
+ const bad=path=>done(18446744073709551594n,initial,path);
+ if(a.length>8192)return bad("capture");
+ if(d===o)return done(0n,a,"exact-alias");
+ if(n===0n)return done(0n,a,"zero-count");
+ if(n>32768n)return bad("count");
+ const unit=BigInt(W/8),B=((n+BigInt(W-1))/BigInt(W))*unit,L=BigInt(a.length);
+ if(d>L||B>L-d)return bad("destination");
+ if(o>L||B>L-o)return bad("source");
+ const D=Number(d),O=Number(o),b=Number(B),N=Number(n);a.fill(0,D,D+b);
+ if(kind==="live-bit"){
+  for(let i=0;i<N;i++){if(((a[O+(i>>3)]>>(i&7))&1)===0)continue;if(s===0n)return bad("undefined-modulo");const r=Number(BigInt(i)%s);a[D+(r>>3)]|=1<<(r&7);}
+ }else if(kind==="word-find"){
+  function read(at){let v=0n;for(let j=0;j<W/8;j++)v|=BigInt(a[at+j])<<BigInt(j*8);return v;}
+  function find(start){
+   while(start<N){const base=Math.floor(start/W)*W,at=O+base/8;let v=read(at)&(((1n<<BigInt(W))-1n)^((1n<<BigInt(start-base))-1n));
+    if(v){let bit=0;while((v&1n)===0n){v>>=1n;bit++;}return Math.min(base+bit,N);}start=base+W;
+   }return N;
+  }
+  for(let i=find(0);i<N;i=find(i+1)){if(s===0n)return bad("undefined-modulo");const r=Number(BigInt(i)%s),at=D+Math.floor(r/W)*(W/8),v=read(at)|(1n<<BigInt(r%W));for(let j=0;j<W/8;j++)a[at+j]=Number((v>>BigInt(8*j))&255n);}
+ }else throw Error("mathematical model kind");
+ return done(0n,a,"fold",b);
+}

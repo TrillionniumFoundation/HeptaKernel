@@ -1,0 +1,35 @@
+(function planFoldSourceStaging(spec, assembled, workspace, I) {
+  "use strict";
+  const require = (ok, message) => { if (!ok) throw new Error(message); };
+  const same = (a, b) => ["bytes","sha256","git_blob","mode"].every(k => a[k] === b[k]);
+  require(typeof workspace === "string" &&
+          I.sha256(I.utf8(workspace)) === spec.binding_sha256.workspace,
+          "exact original private workspace");
+  require(assembled.executed === false && assembled.external_parts.length === 2 &&
+          same(I.identity(assembled.external_bundle_raw), spec.external_bundle.logical_identity),
+          "only frozen complete original source data");
+  let next = 0;
+  const parts = assembled.external_parts.map((part, index) => {
+    const pin = spec.external_bundle.parts[index];
+    require(pin.offset === next && pin.identity.bytes <= 900000 && pin.identity.mode === 384 &&
+            part.name === pin.name && part.path === workspace + "/" + pin.name &&
+            same(I.identity(part.text,384), pin.identity) && same(part.identity,pin.identity),
+            "complete fixed original slice and path");
+    next += pin.identity.bytes;
+    return {ordinal:index,name:pin.name,offset:pin.offset,identity:pin.identity,
+      expected_after:{mode:384,nlink:1},
+      write_request:{host:"desktop",path:part.path,expected_version:"absent",
+                     data_base64:I.base64Encode(I.utf8(part.text))},
+      readback:{page_bytes:65536,complete_before_after_metadata:true,
+                fixed_actual_write_version:true,complete_original_requests_responses:true}};
+  });
+  require(next === spec.external_bundle.logical_identity.bytes &&
+          assembled.external_parts.map(p=>p.text).join("") === assembled.external_bundle_raw,
+          "all original bytes in exact order");
+  return {schema:"heptakernel.bitmap-fold-source-r1.create-only-stage-plan.v1",
+          state:"NOT_STAGED",parts,only_data:true,automatic_execution:false,
+          rules:["Require both targets absent before a separately authorized first write.",
+                 "Each published file must be mode384 and single-link, with complete fixed-version readback.",
+                 "Stop on an existing target, error or ambiguous ACK. Never retry an unknown write.",
+                 "No PREP, SOURCE, compiler, VM, native or main action is performed by this pure function."]};
+})

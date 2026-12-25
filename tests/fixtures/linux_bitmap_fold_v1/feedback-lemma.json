@@ -1,0 +1,27 @@
+{
+  "schema": "heptakernel.bitmap-fold-forward-feedback-lemma.v1",
+  "state": "STATIC_ARITHMETIC_NOT_HIA_EXECUTION",
+  "definitions": {
+    "d": "8*(dst-orig)>0 and d<N",
+    "S": "normalized positive unsigned size",
+    "A": "Fold surviving seed bits 0<=j<d to residues j%S",
+    "g": "d%S",
+    "t": "N-d",
+    "P": "min(S,t+g)",
+    "back": "max(0,min(S,t)-(S-g))"
+  },
+  "result": "g==0: A. Otherwise C=forward OR closure of A below P under shifts by g; F=A|C; final=F|((F>>(S-g)) & ((1<<back)-1)).",
+  "proof": [
+    "Initial complete-word clear erases every source bit in [d,N). Original seeds are confined to [0,d).",
+    "Every seed is scanned before every generated source index d+r. Seed OR result is A.",
+    "Feedback source d+r is processed for r<t and writes (r+g)%S.",
+    "For r<S-g the edge moves forward by g. For r>=S-g it moves backward by S-g; these latter writes cannot be reprocessed.",
+    "Every forward edge precedes every backward edge. A forward destination is valid iff it is below P=min(S,t+g). Doubling OR shifts masked below P yield exactly this closure.",
+    "Backward edges start at [S-g,min(S,t)); shifting the final forward result down by S-g and masking back bits preserves them without incorrectly propagating them again.",
+    "For dst<orig the clear removes a source prefix, while every later destination-relative write corresponds to source index 8*(dst-orig)+(j%S)<=j-8. No future seed is created.",
+    "For sz>=N mapping is j->j. Live byte-at-a-time copying after the required clear is equivalent, even for forward overlap; cached future bytes or initial memmove snapshots are not."
+  ],
+  "work_bound": "Forward feedback source length=min(S-g,t); backward source length=max(0,min(S,t)-(S-g)); their sum=min(S,t)<=N-d. Total seed-plus-feedback logical bits <=N. This is not yet an instruction/block bound.",
+  "saturation": "If [0,min(S,N)) is full AND all other required destination bytes/bits have already been cleared, every remaining set is idempotent. No earlier exit may skip the full destination clearing requirement.",
+  "limitations": "Actual optimized HIA pending; baseline868402/135181 remains blocked; no universal complexity impossibility claim."
+}

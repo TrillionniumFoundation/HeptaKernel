@@ -1,0 +1,25 @@
+function verifyOriginalCapturedRegularFile(a, expectedPath, I, VB, N) {
+ const U=I.U,checks=[],ck=(check,ok)=>{if(!ok)throw Error(check);checks.push({check,pass:true});};
+ ck("exact declared target path",a.path===expectedPath);
+ const rows=[a.before,...a.pages,a.after];
+ for(const [n,r]of rows.entries()){
+  ck("complete original response identity "+n,I.canonical(I.identity(r.original_response_text))===I.canonical(r.original_response_identity));
+  ck("exact recorded request text "+n,I.canonical(JSON.parse(r.request_text))===I.canonical(r.request));
+  ck("actual successful original response "+n,r.state==="ORIGINAL_RESPONSE_RETURNED"&&!r.is_error&&!JSON.parse(r.original_response_text).isError);
+  ck("exact original tool role "+n,r.tool===(n===0||n===rows.length-1?"mcp__codex_apps__h_file_info":"mcp__codex_apps__h_binary_read"));
+ }
+ ck("entire before after original strings equal",a.before.original_response_text===a.after.original_response_text);
+ ck("all original metadata number words equal",I.canonical(N(a.before.original_response_text,I))===I.canonical(N(a.after.original_response_text,I)));
+ const info={host:"desktop",path:expectedPath};
+ ck("exact before metadata request",I.canonical(a.before.request)===I.canonical(info));
+ ck("exact after metadata request",I.canonical(a.after.request)===I.canonical(info));
+ const version=U(JSON.parse(a.before.original_response_text)).version;
+ let offset=0;
+ for(const [n,p]of a.pages.entries()){
+  ck("exact fixed-version page request "+n,I.canonical(p.request)===I.canonical({host:"desktop",path:expectedPath,offset,limit:65536,expected_version:version}));
+  offset=U(JSON.parse(p.original_response_text)).next_offset;
+ }
+ const b=VB(JSON.parse(a.before.original_response_text),JSON.parse(a.after.original_response_text),a.pages.map(x=>({original_response:JSON.parse(x.original_response_text)})),{path:expectedPath,...a.identity});
+ ck("entire returned original bytes and version",I.utf8Decode(b.bytes)===a.body_text&&b.version===a.version);
+ return {text:a.body_text,identity:a.identity,version:b.version,pages:b.pages,original_responses:rows.length,checks};
+}

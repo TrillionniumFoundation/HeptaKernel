@@ -1,0 +1,166 @@
+{
+  "schema": "heptakernel.native-linux-bitmap-fold-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_bitmap_fold_v1.hepta",
+  "source_identity": {
+    "bytes": 63552,
+    "sha256": "0eeb76cdbba9a67240ab1521ccc5157aa1ce142bec5a58349dac6a1f1101aa07",
+    "git_blob": "a4f439450e1c9db910756c9b2a04274d46ffe40c",
+    "mode": 420
+  },
+  "source_counts": {
+    "functions": 19,
+    "blocks": 135,
+    "instructions": 792
+  },
+  "export_count": 2,
+  "expected_metadata_bytes": 672,
+  "metadata_contract": 1,
+  "imports": [],
+  "import_count": 0,
+  "exports": [
+    {
+      "name": "native_linux_bitmap_fold32_v1",
+      "operation": "bitmap_fold",
+      "unsigned_long_bits": 32,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "arena:mutbuf",
+        "destination:u64",
+        "source:u64",
+        "raw_size:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14,
+      "scalar_register_words": 6,
+      "output_argument_index": 0
+    },
+    {
+      "name": "native_linux_bitmap_fold64_v1",
+      "operation": "bitmap_fold",
+      "unsigned_long_bits": 64,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "arena:mutbuf",
+        "destination:u64",
+        "source:u64",
+        "raw_size:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14,
+      "scalar_register_words": 6,
+      "output_argument_index": 0
+    }
+  ],
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-fold-v1-linux-source-lock.json",
+    "function": "lib/bitmap.c:bitmap_fold",
+    "configuration": "Function is inside CONFIG_NUMA; this isolated numeric profile does not claim a Linux kernel configuration was built."
+  },
+  "input_domain": {
+    "arena_bytes_max": 8192,
+    "bitmap_prefix_bytes_max": 4096,
+    "nonalias_logical_bits_max": 32768,
+    "word_profiles": [
+      32,
+      64
+    ],
+    "offsets": "Two distinct complete unsigned64 byte offsets; do not truncate or pack them.",
+    "scalar_normalization": "raw_size and raw_nbits retain their exact unsigned64 carriers and are independently normalized to unsigned-int low32.",
+    "roots": 1,
+    "aliasing": "Exact and partial overlap are represented inside the same exclusively borrowed mutable arena.",
+    "alignment": "Little-endian byte-access numeric extension allows byte offsets. This is not a claim about portable misaligned C pointers or atomic/concurrent memory semantics."
+  },
+  "admission_order": [
+    "Require arena<=8192 bytes before every no-access shortcut.",
+    "If destination==source, return0 without access, independent of size/count/offset extent.",
+    "Normalize raw_nbits low32. If zero, return0 without access and ignore the offsets.",
+    "For positive nonalias count require nbits<=32768.",
+    "Compute B=ceil(nbits/W)*(W/8) in wide arithmetic; independently check the complete B-byte destination and source prefixes with full-u64 offsets before any access.",
+    "Normalize raw_size low32. If zero, inspect only surviving source seed bits before any store. A surviving set bit would cause undefined C modulo0: return encodedEINVAL and preserve the entire arena. If no surviving logical seed remains, clearing the destination is defined and succeeds.",
+    "For positive size, perform the value-equivalent of bitmap_zero(dst,nbits), then ascending live find_next_bit(orig,nbits,previous+1), then set_bit(oldbit%size,dst)."
+  ],
+  "output": {
+    "success_status": 0,
+    "failure_errno": -22,
+    "failure_return_u64": "18446744073709551594",
+    "in_place": true,
+    "dynamic_bytes": true,
+    "roots": 1,
+    "extent": "Successful nonalias positive-count calls clear the complete B-byte destination prefix, including all padded tail bits. Every byte outside that destination prefix is preserved.",
+    "feedback": "Later source scans observe earlier writes in the same arena. No full-source snapshot, no fixed-point propagation through already-scanned indices, and no implicit source-tail copy.",
+    "zero_count": "No reads or writes after capture admission.",
+    "exact_alias": "No reads or writes after capture admission.",
+    "undefined_size_zero": "A wrapper refusal for a surviving logical set bit. Full-root preservation is stronger than the undefined C branch; otherwise the original defined empty scan is retained."
+  },
+  "failure_preserves_entire_output_root": true,
+  "source_interpreter_bounds": {
+    "active_frames": 4,
+    "instruction_fuel": 65536,
+    "block_fuel": 8192,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024,
+    "blocks_per_function": 40,
+    "instructions_per_block": 16,
+    "typed_parameters_per_block": 16,
+    "physical_parameters_per_block": 16,
+    "actual_max_typed_parameters": 15,
+    "actual_max_physical_parameters": 16
+  },
+  "cost": {
+    "kind": "conservative static envelope, not an executed measurement or an asserted attaining tuple",
+    "instructions_upper": 64273,
+    "blocks_upper": 8047,
+    "proof": "tests/fixtures/linux_bitmap_fold_v1/static-cost.json",
+    "checker": "tests/fixtures/linux_bitmap_fold_v1/static-cost-checker.js.txt",
+    "inspector": "tests/fixtures/linux_bitmap_fold_v1/static-structure-checker.js.txt",
+    "baseline": "The preserved direct live-bit baseline exceeded unchanged fuel; only the optimized source is proposed for execution."
+  },
+  "preconditions": [
+    "One synchronous exclusively borrowed resident byte arena, no concurrent mutation or device memory.",
+    "No allocation, native library load, privileged operation, guest, kernel state or default-runtime integration.",
+    "A source caller must provide all five exact arguments. bool, float, negative and oversized scalar carriers are invalid typed inputs."
+  ],
+  "qualification": {
+    "state": "UNEXECUTED_SOURCE_CANDIDATE",
+    "project_runs": 0,
+    "vm_runs": 0,
+    "compilations": 0,
+    "native_calls": 0,
+    "guest_runs": 0
+  },
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

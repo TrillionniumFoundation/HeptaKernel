@@ -1,0 +1,39 @@
+function foldLiveWordOracle(row,W,trace=false){
+ if(W!==32&&W!==64)throw Error("word profile");
+ const original=Uint8Array.from(row.arena_hex.match(/../g)||[],x=>parseInt(x,16));
+ const a=new Uint8Array(original),D=BigInt(row.dst),O=BigInt(row.orig),S=Number(BigInt(row.raw_size)&0xffffffffn),N=Number(BigInt(row.raw_nbits)&0xffffffffn);
+ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+ const events=[],result=(r,b,path,extent=null)=>({value:{return:String(r),after_hex:hex(b),path,size:String(S),nbits:String(N),extent},events});
+ const refusal=path=>result(18446744073709551594n,original,path);
+ if(a.length>8192)return refusal("capture");
+ if(D===O)return result(0,a,"exact-alias");
+ if(N===0)return result(0,a,"zero-count");
+ if(N>32768)return refusal("count");
+ const bytes=Math.ceil(N/W)*(W/8),L=BigInt(a.length);
+ if(D>L||BigInt(bytes)>L-D)return refusal("destination");
+ if(O>L||BigInt(bytes)>L-O)return refusal("source");
+ const dst=Number(D),orig=Number(O),wordBytes=W/8,full=(1n<<BigInt(W))-1n;
+ a.fill(0,dst,dst+bytes);
+ function word(idx){
+  let value=0n;
+  for(let k=0;k<wordBytes;k++)value|=BigInt(a[orig+idx*wordBytes+k])<<BigInt(8*k);
+  return value;
+ }
+ function findNext(start){
+  if(start>=N)return N;
+  let idx=Math.floor(start/W),value=word(idx)&(full<<BigInt(start%W));
+  while(value===0n){
+   if((idx+1)*W>=N)return N;
+   idx++;value=word(idx);
+  }
+  let least=0;while((value&1n)===0n){value>>=1n;least++;}
+  return Math.min(idx*W+least,N);
+ }
+ for(let bit=0;(bit=findNext(bit))<N;bit++){
+  if(S===0)return refusal("undefined-modulo");
+  const r=bit%S,at=dst+Math.floor(r/8),mask=1<<(r%8);
+  if(trace)events.push({source_bit:bit,destination_bit:r,source_index_of_written_bit:8*(dst-orig)+r,previous_destination_bit:(a[at]&mask)!==0});
+  a[at]|=mask;
+ }
+ return result(0,a,"fold",bytes);
+}

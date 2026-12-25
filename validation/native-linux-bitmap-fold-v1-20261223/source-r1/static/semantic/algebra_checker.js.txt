@@ -1,0 +1,72 @@
+function checkFoldHelperAlgebra(I) {
+  const counts={}, proofs=[], M=(1n<<64n)-1n;
+  function c(k,ok,example){counts[k]=(counts[k]||0)+1;if(!ok)throw Error(k+" "+JSON.stringify(example));}
+  const low=n=>(1n<<BigInt(n))-1n;
+  for(let s=1;s<=64;s++)for(let j=0;j<64;j++){
+    let v=1n<<BigInt(j);
+    if(s!==64){for(let k=s;k<64;k*=2)v|=v>>BigInt(k);v&=low(s);}
+    c("reduction_basis",v===(1n<<BigInt(j%s)),{s,j});
+  }
+  proofs.push({family:"reduction_basis",domain:"1<=s<=64; every one-bit basis in u64",extension:"OR-linearity proves all u64 values for each s; fold_reduce has no state or data-dependent shift."});
+  for(let s=1;s<=64;s++)for(let r=0;r<s;r++)for(let j=0;j<s;j++){
+    const v=1n<<BigInt(j),inv=(s-r)&63;
+    const z=(((v<<BigInt(r))&M)|(v>>BigInt(inv)))&low(s);
+    c("rotation_basis",z===(1n<<BigInt((j+r)%s)),{s,r,j});
+  }
+  proofs.push({family:"rotation_basis",domain:"1<=s<=64; 0<=r,j<s",extension:"OR-linearity covers all low-s-bit accumulators; includes s64/r0 without shift64 and high-bit truncation."});
+  for(let shift=0;shift<8;shift++)for(let n=1;n<=64;n++)for(let j=0;j<72;j++){
+    const bytes=Array.from({length:9},(_,k)=>k===Math.floor(j/8)?1n<<BigInt(j%8):0n);
+    let z;
+    if(n===64){
+      if(shift===0)z=bytes.slice(0,8).reduce((v,b,k)=>v|(b<<BigInt(8*k)),0n);
+      else{
+        const rest=bytes.slice(1,9).reduce((v,b,k)=>v|(b<<BigInt(8*k)),0n);
+        z=(bytes[0]>>BigInt(shift))|((rest<<BigInt(8-shift))&M);
+      }
+    } else {
+      z=bytes[0]>>BigInt(shift);
+      for(let k=1;k<Math.ceil((shift+n)/8);k++)z|=(bytes[k]<<BigInt(8*k-shift))&M;
+      z&=low(n);
+    }
+    const want=j>=shift&&j<shift+n?1n<<BigInt(j-shift):0n;
+    c("span_basis",z===want,{shift,n,j});
+  }
+  proofs.push({family:"span_basis",domain:"8 alignments x 64 lengths x 72 input-bit basis positions",extension:"Covers aligned64, shifted64 and partial span formulas; OR-linearity extends to all nine-byte windows. Memory preconditions are separately proved from caller bounds."});
+  for(let j=0;j<64;j++){
+    const bytes=Array.from({length:8},(_,k)=>k===Math.floor(j/8)?1n<<BigInt(j%8):0n);
+    let v=bytes[7];for(let k=6;k>=0;k--)v=(v<<8n)|bytes[k];
+    c("load8_basis",v===(1n<<BigInt(j)),{j});
+    const encoded=Array.from({length:8},(_,k)=>(v>>BigInt(8*k))&255n);
+    c("store8_basis",encoded.every((x,k)=>x===bytes[k]),{j});
+    c("store4_basis",encoded.slice(0,4).every((x,k)=>x===bytes[k]),{j});
+  }
+  proofs.push({family:"byte_endianness",domain:"All64 one-bit basis values",extension:"Reverse-byte load and low-byte stores are exact little endian. Store4 intentionally writes only low32; its caller guarantees S<N<=32 when B4."});
+  for(let g=1;g<=7;g++)for(let old=0;old<256;old++)for(let carry=0;carry<(1<<g);carry++){
+    let v=BigInt(old|carry);for(const k of [g,2*g,4*g])v|=v<<BigInt(k);
+    const byte=Number(v&255n);
+    let want=old|carry;
+    for(let p=0;p<8;p++)if((want>>p)&1)want|=1<<(p+g);
+    c("short_forward_full",byte===(want&255),{g,old,carry});
+    c("short_forward_carry",(byte>>(8-g))===(want>>8),{g,old,carry});
+    for(let tail=1;tail<8;tail++){
+      const mask=(1<<tail)-1;
+      const out=old|(byte&mask);
+      let bounded=old|(carry&mask);
+      for(let p=0;p+g<tail;p++)if((bounded>>p)&1)bounded|=1<<(p+g);
+      c("short_forward_tail",out===bounded,{g,old,carry,tail});
+      c("short_forward_preserves_above_tail",(out&~mask)===(old&~mask),{g,old,carry,tail});
+    }
+  }
+  proofs.push({family:"short_forward",domain:"Every g1..7, old byte0..255, carry0..2^g-1, and tail1..7",extension:"Independent ascending bit propagation equals three algebraic shifts. Last-byte masking preserves all original A bits above P; no carry is emitted past P."});
+  for(const W of [32,64])for(let s=65;s<=16384;s++){
+    const writes=8*Math.ceil(s/64),B=(W/8)*Math.ceil((2*s)/W);
+    c("gather_store_extent_at_minimum_N",writes<=B,{W,s,writes,B});
+  }
+  proofs.push({family:"gather_store_extent_at_minimum_N",domain:"Both word profiles and all s65..16384",extension:"General gather requires N>=hi>=2S. B is monotone in N, so checking minimum N=2S establishes the 8-byte last-window store fits every admitted general-gather extent."});
+  for(let count=0;count<=4096;count++){
+    const full=Math.floor(count/7),tail=count%7;
+    c("zero_partition",7*full+tail===count&&tail>=0&&tail<7,{count});
+  }
+  proofs.push({family:"zero_partition",domain:"Every complete physical byte count0..4096",extension:"Seven-byte chunks followed by 0..6 single bytes form exactly [dst,dst+count); the actual caller-derived end is <=8192."});
+  return {schema:"heptakernel.bitmap-fold.helper-algebra-review.v1",status:"PASS",scope:"Finite pure mathematical identities and basis checks only; not HIA instruction execution, not an interpreter, not a dynamic fuel or native result.",source:"a4f439450e1c9db910756c9b2a04274d46ffe40c",counts,comparison_total:Object.values(counts).reduce((a,b)=>a+b,0),proofs};
+}

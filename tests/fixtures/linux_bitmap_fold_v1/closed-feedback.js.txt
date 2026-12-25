@@ -1,0 +1,23 @@
+function foldClosedFeedback(row,W){
+ const initial=Uint8Array.from(row.arena_hex.match(/../g)||[],x=>parseInt(x,16)),a=new Uint8Array(initial);
+ const D=BigInt(row.dst),O=BigInt(row.orig),S=BigInt(row.raw_size)&0xffffffffn,N=BigInt(row.raw_nbits)&0xffffffffn;
+ const out=(r,bytes,path,extent=null)=>({return:r.toString(),after_hex:Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join(""),path,size:S.toString(),nbits:N.toString(),extent});
+ const bad=p=>out(18446744073709551594n,initial,p),L=BigInt(a.length);
+ if(L>8192n)return bad("capture");if(D===O)return out(0n,a,"exact-alias");if(N===0n)return out(0n,a,"zero-count");if(N>32768n)return bad("count");
+ const B=((N+BigInt(W-1))/BigInt(W))*BigInt(W/8);
+ if(D>L||B>L-D)return bad("destination");if(O>L||B>L-O)return bad("source");
+ let lo=0n,hi=N;
+ if(D>O){hi=8n*(D-O)<N?8n*(D-O):N;}else if(D+B>O){lo=8n*(D+B-O);if(lo>N)lo=N;}
+ let A=0n;
+ for(let j=lo;j<hi;j++)if((initial[Number(O+j/8n)]&(1<<Number(j%8n)))!==0){if(S===0n)return bad("undefined-modulo");A|=1n<<(j%S);}
+ if(S!==0n&&D>O){
+  const d=8n*(D-O);
+  if(d<N){const g=d%S,t=N-d,P=S<t+g?S:t+g;
+   if(g!==0n){const mask=(1n<<P)-1n;let C=A&mask;for(let step=g;step<P;step*=2n)C|=(C<<step)&mask;A|=C;
+    const stop=S<t?S:t,back=stop-(S-g);if(back>0n)A|=(A>>(S-g))&((1n<<back)-1n);
+   }
+  }
+ }
+ for(let j=0n;j<B;j++)a[Number(D+j)]=Number((A>>(j*8n))&255n);
+ return out(0n,a,"fold",Number(B));
+}

@@ -1,0 +1,20 @@
+function foldCasesData(plan){
+ const M=(1n<<64n)-1n,rows=[],hex=a=>Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");
+ const fill=(length,f)=>Uint8Array.from({length},(_,i)=>f(i));
+ function add(W,label,a,d,o,s,N){rows.push({label,entry:"native_linux_bitmap_fold"+W+"_v1",word_bits:W,arena_hex:hex(a),dst:String(d),orig:String(o),raw_size:String(s),raw_nbits:String(N)});}
+ function arrangement(k,B){if(k==="disjoint-forward")return[B+3,1,2*B+16];if(k==="disjoint-reverse")return[1,B+3,2*B+16];if(k==="overlap-forward")return[2,1,B+16];if(k==="overlap-reverse")return[1,2,B+16];if(k==="alias")return[1,1,B+16];throw Error(k);}
+ for(const W of plan.word_profiles){
+  for(const N of plan.grid_counts){const B=Math.ceil(N/W)*(W/8);
+   for(const S of plan.grid_sizes)for(const [ai,kind]of plan.arrangements.entries()){const[D,O,L]=arrangement(kind,B),seed=(N*11+S*17+ai*31+W)&255;add(W,`grid/${N}/${S}/${kind}`,fill(L,i=>(i*37+seed)&255),D,O,S,N);}
+  }
+  for(const N of plan.feedback_counts){const B=Math.ceil(N/W)*(W/8);
+   for(const S of plan.feedback_sizes)for(const distance of plan.feedback_byte_distances){const a=new Uint8Array(B+distance+3);for(let i=0;i<Math.min(distance*8,N);i++)if([0,3].includes((i*13+N+S+distance)%11))a[1+(i>>3)]|=1<<(i&7);a[a.length-1]=0xa6;add(W,`feedback/${N}/${S}/${distance}`,a,1+distance,1,S,N);}
+  }
+  for(const L of plan.zero_lengths)for(const[hi,h]of plan.high_words.entries())for(const alias of[false,true])add(W,`zero/${L}/${hi}/${Number(alias)}`,fill(L,()=>90),M,alias?M:0,M,h);
+  for(const[hi,h]of plan.high_words.entries()){const H=BigInt(h);add(W,`raw-size-count/${hi}`,fill(32,()=>165),16,0,H|7n,H|17n);for(const off of[1n<<32n,(1n<<63n)+1n,M]){add(W,`raw-dst/${hi}/${off}`,fill(32,()=>129),off,0,H|7n,H|1n);add(W,`raw-orig/${hi}/${off}`,fill(32,()=>129),0,off,H|7n,H|1n);}}
+  for(const N of plan.extent_counts){const B=Math.ceil(N/W)*(W/8);for(const delta of[-1,0,1])for(const short of[false,true]){const[D,O]=short?[B+2,0]:[0,B+2];add(W,`extent/${N}/${delta}/${Number(short)}`,fill(2*B+2+delta,()=>255),D,O,7,N);}}
+  for(const N of[32769,0xffffffff])for(const alias of[false,true])add(W,`count-limit/${N}/${Number(alias)}`,new Uint8Array(32),0,alias?0:16,1,N);
+  for(const S of plan.maximum_sizes)for(const kind of plan.maximum_arrangements){let[D,O,L]=arrangement(kind,4096);if(kind==="disjoint-forward")[D,O,L]=[4096,0,8192];add(W,`maximum/${S}/${kind}`,fill(L,()=>255),D,O,S,32768);}
+ }
+ return rows;
+}

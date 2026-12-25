@@ -12,6 +12,12 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 228 — Linux bitmap_fold source20 with live overlap and complete phase records
+
+The new 32/64-bit bitmap_fold HIA subject passes all twenty original source methods: 37 parses, 3,846 calls and 3,840 returns, plus six deliberate fuel/checked-shift nonreturns. The 69 frozen inputs retain 1,117,617 bytes, including 68 new paths and one unchanged shared lock. Complete PREP18/SOURCE17 phase captures, exact process authority, the corrected physical-log-mode reader and independent semantic/cost reviews are preserved. Full-domain bounds remain 64,273 instructions / 8,047 blocks under unchanged 65,536 / 8,192 limits. Six raw streams bind 46,319,143 bytes and 3,978 reported rows; independent full-body archival is the next data-only step. Native, guest, default-route and whole-Linux gates retain their current states.
+
+Evidence: [root result](validation/native-linux-bitmap-fold-v1-20261223/source-r1/root-result.json), [root row map](validation/native-linux-bitmap-fold-v1-20261223/source-r1/root-row-map.json), [root final](validation/native-linux-bitmap-fold-v1-20261223/source-r1/root-final.json).
+
 ## Checkpoint 227 — AndNot source outputs preserved as complete byte archives
 
 The six existing AndNot SOURCE20 outputs now have complete lossless archives: 882,885 gzip bytes reconstruct 19,740,201 original bytes and 2,471 lines. Root independently replayed all six entire results against the original source-report identities. The evidence retains 18 original compressed pages, seven actual binary CREATE acknowledgements, 334 capture/byte checks, twelve exact metadata-pair checks, and the complete report plus thirteen durable files (63,032 bytes). Five gzip objects were created whole; corpus retains two actual parts and a computed whole identity. The one data-only archive job succeeded without rerunning SOURCE20. All 845 retained source paths and every whole-kernel, syscall and source-family status remain unchanged.

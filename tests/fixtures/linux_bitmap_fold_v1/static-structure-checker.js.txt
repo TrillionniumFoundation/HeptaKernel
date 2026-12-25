@@ -1,0 +1,66 @@
+function inspectFoldHia(source,I){
+ const checks=[],errors=[],check=(ok,label,detail=null)=>{checks.push({label,passed:!!ok,detail});if(!ok)errors.push({label,detail});};
+ const lines=source.split("\n");check(source.endsWith("\n"),"final LF");lines.pop();
+ check(I.identity(source).bytes<=65536&&lines.length<=1024,"unchanged source byte/line bounds");
+ check(lines[0]==="hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf","exact HIA profile");
+ const exports=["native_linux_bitmap_fold32_v1","native_linux_bitmap_fold64_v1"];
+ check(lines[1]==="exports("+exports.join(",")+")","two exact exports");
+ const funcs=[],types=new Set(["u64","usize","u8","bool","mutbuf"]),params=s=>s?s.split(",").map(v=>{const [name,type]=v.split(":");if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)||!types.has(type))throw Error("bad parameter "+v);return{name,type};}):[];
+ let fn=null,block=null;
+ for(const line of lines.slice(2)){
+  let m=/^fn ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\) -> \(u64\) effects\(([^)]*)\) entry\(start\)$/.exec(line);
+  if(m){if(fn)throw Error("nested function");fn={name:m[1],parameters:params(m[2]),effects:m[3].split(","),blocks:[]};funcs.push(fn);continue;}
+  if(line==="end"){if(!fn||!block)throw Error("unmatched end");fn=null;block=null;continue;}
+  m=/^block ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\)$/.exec(line);
+  if(m){if(!fn)throw Error("block outside");block={name:m[1],parameters:params(m[2]),lines:[]};fn.blocks.push(block);continue;}
+  if(!fn||!block||!line.startsWith("  "))throw Error("outside instruction");block.lines.push(line.slice(2));
+ }
+ check(fn===null,"complete functions");check(new Set(funcs.map(f=>f.name)).size===funcs.length,"unique function names");check(funcs.length<=128,"unchanged compiler payload function cap");
+ const by=Object.fromEntries(funcs.map(f=>[f.name,f])),calls={};let totalIR=0,totalBlocks=0,maxTyped=0,maxPhysical=0;
+ for(const f of funcs){
+  calls[f.name]=new Set();const blocks=Object.fromEntries(f.blocks.map(b=>[b.name,b])),seen=new Set(),edges={},units=[];
+  check(f.blocks.length>0&&f.blocks.length<=40,f.name+": bounded block count");
+  check(Object.keys(blocks).length===f.blocks.length&&f.blocks[0].name==="start",f.name+": unique entry blocks");
+  check(JSON.stringify(f.parameters)===JSON.stringify(blocks.start.parameters),f.name+": entry exact bindings");
+  const words=f.parameters.reduce((s,p)=>s+(p.type==="mutbuf"?2:1),0);check(words<=6,f.name+": at most six physical arguments");
+  if(exports.includes(f.name))check(words===6&&f.parameters.map(p=>p.type).join(",")==="mutbuf,u64,u64,u64,u64"&&f.effects.join(",")==="read,write,trap",f.name+": exact public ABI/effects");
+  for(const b of f.blocks){
+   totalBlocks++;totalIR+=b.lines.length;maxTyped=Math.max(maxTyped,b.parameters.length);maxPhysical=Math.max(maxPhysical,b.parameters.reduce((s,p)=>s+(p.type==="mutbuf"?2:1),0));
+   check(b.parameters.length<=16&&b.parameters.reduce((s,p)=>s+(p.type==="mutbuf"?2:1),0)<=16,f.name+":"+b.name+": typed and physical 16");
+   check(b.lines.length>0&&b.lines.length<=16,f.name+":"+b.name+": instruction cap");
+   const scope=Object.fromEntries(b.parameters.map(p=>[p.name,p.type]));for(const p of b.parameters){check(!seen.has(p.name),f.name+":"+p.name+": SSA parameter");seen.add(p.name);}
+   const unit={block:b.name,instructions:b.lines.length,loads:0,stores:0,internal_calls:0,call_targets:[]};edges[b.name]=[];
+   const edge=(name,raw)=>{const args=raw?raw.split(","):[],target=blocks[name];check(!!target&&name!=="start",f.name+":"+b.name+": known non-entry edge "+name);if(target)check(args.length===target.parameters.length&&args.every((a,i)=>scope[a]===target.parameters[i].type),f.name+":"+b.name+": all edge types "+name);edges[b.name].push(name);};
+   b.lines.forEach((line,index)=>{
+    const last=index===b.lines.length-1;let m=/^([A-Za-z_][A-Za-z_0-9]*):(u64|usize|u8|bool) = ([a-z.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(line);
+    if(m){
+     check(!last,f.name+":"+b.name+": assignment followed by terminator");const [,name,type,op,raw,ann]=m,args=raw?raw.split(","):[],ts=args.map(a=>scope[a]);check(!seen.has(name),f.name+":"+name+": unique SSA");check(args.every(a=>a in scope),f.name+":"+name+": defined arguments");seen.add(name);scope[name]=type;
+     let ok=false;
+     if(op==="const"){const c=/^\{"value":(0|[1-9][0-9]*)\}$/.exec(ann||"");ok=args.length===0&&!!c;if(c){const value=BigInt(c[1]),limit=type==="bool"?1n:type==="u8"?255n:18446744073709551615n;ok=ok&&value<=limit;}}
+     else if(op==="int.cast")ok=ann==='{"mode":"wrap"}'&&args.length===1&&["u64","usize","u8"].includes(type)&&["u64","usize","u8"].includes(ts[0]);
+     else if(["int.add.wrap","int.sub.wrap","int.mul.wrap"].includes(op))ok=!ann&&["u64","usize"].includes(type)&&ts.length===2&&ts.every(t=>t===type);
+     else if(["int.shl.checked","int.shr.checked","int.rem.checked"].includes(op))ok=!ann&&type==="u64"&&ts.join(",")==="u64,u64"&&f.effects.includes("trap");
+     else if(["bit.and","bit.or"].includes(op))ok=!ann&&["u64","u8"].includes(type)&&ts.length===2&&ts.every(t=>t===type);
+     else if(op.startsWith("compare."))ok=!ann&&["eq","ne","lt","le","gt","ge"].includes(op.slice(8))&&type==="bool"&&ts.length===2&&ts[0]===ts[1]&&["u64","usize"].includes(ts[0]);
+     else if(op==="buffer.len")ok=!ann&&type==="usize"&&ts.join(",")==="mutbuf";
+     else if(op==="buffer.load"){ok=!ann&&type==="u8"&&ts.join(",")==="mutbuf,usize"&&["read","trap"].every(e=>f.effects.includes(e));unit.loads++;}
+     else if(op==="call"){const a=JSON.parse(ann||"null"),callee=a&&by[a.function];ok=type==="u64"&&a&&Object.keys(a).join(",")==="function"&&!!callee&&ts.join(",")===callee.parameters.map(p=>p.type).join(",")&&callee.effects.every(e=>f.effects.includes(e));if(callee){calls[f.name].add(callee.name);unit.call_targets.push(callee.name);}unit.internal_calls++;}
+     check(ok,f.name+":"+name+": exact typed "+op);return;
+    }
+    m=/^_ = buffer.store\(([^)]*)\)$/.exec(line);
+    if(m){const args=m[1].split(",");check(!last&&args.map(a=>scope[a]).join(",")==="mutbuf,usize,u8"&&["write","trap"].every(e=>f.effects.includes(e)),f.name+":"+b.name+": typed byte store");unit.stores++;return;}
+    check(last,f.name+":"+b.name+": terminator is last");
+    m=/^ret\(([^)]+)\)$/.exec(line);if(m){check(scope[m[1]]==="u64",f.name+":"+b.name+": u64 return");return;}
+    m=/^jump ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\)$/.exec(line);if(m){edge(m[1],m[2]);return;}
+    m=/^branch ([A-Za-z_][A-Za-z_0-9]*) ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\) ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\)$/.exec(line);if(m){check(scope[m[1]]==="bool",f.name+":"+b.name+": bool branch");edge(m[2],m[3]);edge(m[4],m[5]);return;}
+    throw Error("unparsed instruction "+line);
+   });units.push(unit);
+  }
+  const reached=new Set(),visit=b=>{if(reached.has(b))return;reached.add(b);for(const to of edges[b]||[])visit(to);};visit("start");check(reached.size===f.blocks.length,f.name+": all blocks reachable");f.units=units;
+ }
+ const depths={},depth=(name,stack=[])=>{if(stack.includes(name))throw Error("recursive call graph");if(depths[name])return depths[name];return depths[name]=1+Math.max(0,...[...calls[name]].map(c=>depth(c,[...stack,name])));};
+ for(const f of funcs)depth(f.name);const maxFrames=Math.max(...exports.map(e=>depths[e]));check(maxFrames<=4,"unchanged four transitive frames");
+ const reachable=new Set(),reach=f=>{if(reachable.has(f))return;reachable.add(f);for(const c of calls[f])reach(c);};exports.forEach(reach);check(reachable.size===funcs.length,"all helper functions reached");
+ check(totalIR<=8192&&totalBlocks<=1536,"unchanged compiler payload IR/block caps");
+ return {schema:"heptakernel.bitmap-fold.hia-static-shape.v1",status:errors.length?"BLOCKED":"STATIC_SHAPE_PASS_NOT_EXECUTED",source:I.identity(source),checks,errors,shape:{functions:funcs.length,blocks:totalBlocks,instructions:totalIR,max_typed_parameters:maxTyped,max_physical_parameters:maxPhysical,max_active_frames:maxFrames,lines:lines.length},functions:funcs.map(f=>({name:f.name,signature:f.parameters.map(p=>p.type),effects:f.effects,blocks:f.units})),call_graph:Object.fromEntries(Object.entries(calls).map(([k,v])=>[k,[...v]])),depths};
+}

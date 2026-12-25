@@ -1,0 +1,44 @@
+function foldLiteralInputs(){
+ const rows=[],M=(1n<<64n)-1n,hex=a=>Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");
+ function add(label,L,D,O,S,N,fill=0,bits=[]){const a=Uint8Array.from({length:L},(_,i)=>typeof fill==="number"?fill:(i*37+90)&255);for(const j of bits)a[Number(O)+(j>>3)]|=1<<(j&7);rows.push({label,arena_hex:hex(a),dst:String(D),orig:String(O),raw_size:String(S),raw_nbits:String(N)});}
+ add("exact-alias-empty",0,0,0,0,M);
+ add("exact-alias-wide-offsets",8,M,M,0,M,165);
+ add("zero-count-wide-destination",0,M,0,1,0);
+ add("capture-before-zero",8193,M,0,1,0,90);
+ add("wide-zero-count",8,0,M,1,1n<<63n,129);
+ add("profile-word-destination",8,4,0,1,1,255);
+ add("nonalias-one",16,8,0,1,1,255);
+ add("backward-wrap-once-0x79",12,1,0,7,15,0,[3]);
+ add("seed-above-prefix-P-survives",24,2,0,15,17,0,[14]);
+ add("live-copy-final-byte-mask",16,1,0,17,17,0,[0,7]);
+ add("zero-size-cleared-source",16,0,1,0,17,255);
+ add("zero-size-surviving-seed",16,1,0,0,17,0,[0]);
+ add("zero-size-no-surviving-seed",16,1,0,0,17,0,[8,16]);
+ add("zero-size-source-tail-padding",16,0,1,0,33,255);
+ add("zero-size-surviving-last-byte",16,0,1,0,64,255);
+ add("zero-size-disjoint-empty",16,8,0,0,64);
+ add("zero-size-disjoint-set",16,8,0,0,64,0,[63]);
+ add("destination-full-u64",16,1n<<32n,0,7,1,129);
+ add("source-full-u64",16,0,(1n<<63n)+1n,7,1,129);
+ add("low32-size",32,16,0,(1n<<63n)|7n,17,165);
+ add("low32-count",32,16,0,7,(1n<<63n)|17n,165);
+ add("both-high-carriers",32,16,0,18446744069414584335n,18446744069414584353n,165);
+ add("over-count-noalias",32,16,0,1,32769,255);
+ add("over-count-alias",32,0,0,0,32769,255);
+ add("zero-bitmap-empty-offsets",0,0,1,0,0);
+ add("exact-cap-alias",8192,M,M,0,M,90);
+ add("capture-before-alias",8193,M,M,0,M,90);
+ add("source-profile-short",12,0,8,1,1,255);
+ add("destination-profile-short",12,8,0,1,1,255);
+ add("partial-padded-tail",24,8,0,3,33,255);
+ add("reverse-overlap-tail",24,0,1,31,65,255);
+ add("maximum-gather-size67",8192,4096,0,67,32768,"pattern");
+ for(const S of[1,7,15,63,64,65,67,119]){
+  add("forward-onehot/"+S,64,3,1,S,257,0,[3,14]);
+  add("reverse-pattern/"+S,64,1,3,S,257,"pattern");
+  add("disjoint-tail/"+S,96,48,0,S,259,"pattern");
+  add("forward-q-boundary/"+S,96,17,0,S,263,0,[0,7,63,127]);
+ }
+ if(rows.length!==64)throw Error("literal tuple count");
+ return rows;
+}

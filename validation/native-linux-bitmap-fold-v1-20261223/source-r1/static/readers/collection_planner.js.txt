@@ -1,0 +1,47 @@
+function planFoldOriginalCollection(I,phase,assembly,actualStart){
+ "use strict";
+ if(!["PREP","SOURCE"].includes(phase))throw Error("exact phase");
+ const request=JSON.parse(phase==="PREP"?assembly.prep_request_raw:assembly.source_request_raw);
+ const selection=JSON.parse(assembly.selection_raw),base=selection.base;
+ if(selection.schema!=="heptakernel.bitmap-fold-source-selection.v1"||selection.root!==base+"/HeptaKernel")throw Error("frozen source paths");
+ if(Object.hasOwn(request,"cpu_quota_percent")||request.memory_max_bytes!==1073741824||request.nice!==10)throw Error("frozen resources");
+ if(phase==="PREP"?(!Object.hasOwn(request,"stdin")||request.timeout_seconds!==300):(Object.hasOwn(request,"stdin")||request.timeout_seconds!==1200))throw Error("exact stdin presence and timeout");
+ const names=["child.json","exit.json","exit.witness.json","launch.json","launch.lock","owner-intent.json","owner.lock","request.json","runner.py","started.json","stderr.log","stdout.log"];
+ if(phase==="PREP")names.push("stdin.bin");
+ names.sort();
+ const files=phase==="PREP"?{
+  report:base+"/preparation-r1/report.json",
+  inputs:base+"/preparation-r1/inputs.json",
+  selection:base+"/review-r1/selection.json",
+  future:base+"/preparation-r1/future-source-request.json",
+  bootstrap:base+"/bootstrap-receipt.json"
+ }:{
+  report:base+"/source-controls-r1/report.json",
+  inner_report:base+"/source-controls-r1/suite/report.json",
+  inner_stdout:base+"/source-controls-r1/stdout.txt",
+  inner_stderr:base+"/source-controls-r1/stderr.txt",
+  inputs:base+"/preparation-r1/inputs.json"
+ };
+ let job=null,jobDir=null,durables=null;
+ if(actualStart!==undefined&&actualStart!==null){
+  const j=actualStart.job;
+  if(!j||typeof j.id!=="string"||!j.id||typeof j.remote_job_dir!=="string"||!j.remote_job_dir.startsWith("/")||j.remote_job_dir.includes("/../")||j.remote_job_dir.includes("/./")||j.remote_job_dir.endsWith("/"))throw Error("actual original job and directory required");
+  if(j.idempotency_key!==request.idempotency_key||typeof j.request_digest!=="string"||!/^[a-f0-9]{64}$/.test(j.request_digest))throw Error("original start frozen request binding");
+  job=j.id;jobDir=j.remote_job_dir;durables=Object.fromEntries(names.map(name=>[name,jobDir+"/"+name]));
+ }
+ return{
+  schema:"heptakernel.fold-original-collection-plan.v1",
+  state:job===null?"AWAITING_ACTUAL_START":"BOUND_TO_PROVIDED_ORIGINAL_START_NOT_READ",
+  phase,job,job_directory_from_actual_start:jobDir,
+  request_identity:I.identity(phase==="PREP"?assembly.prep_request_raw:assembly.source_request_raw),
+  critical_files:files,
+  expected_durable_names_pending_actual_directory_listing:names,
+  expected_durable_count:names.length,durable_paths:durables,
+  inherited_selection:phase==="SOURCE"?{path:base+"/review-r1/selection.json",identity:assembly.computed.selection,origin:"Qualified PREP original complete capture; explicit byte-identity reuse, no new SOURCE body read claimed."}:null,
+  raw_streams_metadata_only:phase==="SOURCE"?Object.fromEntries(Object.entries(selection.planned_observation_counts).map(([stem,planned])=>[stem,{path:base+"/source-controls-r1/suite/"+stem+".jsonl",planned_rows_not_actual:planned,mode:420,full_body_archive:"PENDING"}])):{},
+  page_limit_bytes:65536,actual_directory_listing_required:true,
+  private_original_responses_required:true,numeric_lexemes_preserved:true,
+  authorization:"No H call is made or authorized by this pure plan. Root must authorize the actual existing job before collection.",
+  producer_calls:0,H_calls:0,staging_writes:0,main_writes:0
+ };
+}

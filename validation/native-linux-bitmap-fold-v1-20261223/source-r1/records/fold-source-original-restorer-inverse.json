@@ -1,0 +1,98 @@
+{
+  "child_identity": {
+    "bytes": 5862,
+    "git_blob": "dabf9a4f46d407bcfcebfada087283893ccc92de",
+    "mode": 420,
+    "sha256": "0964f4d32bd1187ba2eefd5e5abaa963297716d8f75f1f0d1888d11381e8a8f6"
+  },
+  "complete_parent_text": "function restoreAndVerifyFoldPrepOriginals(T,bindings,I,F,factoring,verifyBinary,VB,N){\n const checks=[],same=(a,b)=>I.canonical(a)===I.canonical(b);\n const ck=(check,pass)=>{if(!pass)throw Error(check);checks.push({check,pass:true});};\n const kinds={status:\"mcp__codex_apps__h_process_status\",read:\"mcp__codex_apps__h_process_read\",info:\"mcp__codex_apps__h_file_info\",binary:\"mcp__codex_apps__h_binary_read\",batch:\"mcp__codex_apps__h_read_multiple_files\",view:\"mcp__codex_apps__h_view\"};\n const restored={},allRecords=[];\n for(const role of [\"authority\",\"report\",\"small\",\"durable\"]){\n  const envelope=JSON.parse(T[role]);\n  ck(role+\" capsule schema\",envelope.schema===\"heptakernel.original-archive-capsule-reversible.v1\"&&envelope.lexical_projector===\"f0cfdfd1a847e8675155e5630b46c32377364d97\");\n  for(const s of envelope.private_slots){const id=I.identity(bindings[s.marker]);ck(role+\" private slot binding \"+s.marker,id.bytes===s.bytes&&id.sha256===s.sha256);}\n  const raw=F(envelope.projection,bindings,\"restore\",I).text;\n  ck(role+\" complete restored capsule identity\",same(I.identity(raw),envelope.original_identity));\n  restored[role]=JSON.parse(raw);\n }\n const report=factoring.restore(restored.report.report),stdin=factoring.restore(restored.durable.stdin_factored);\n const critical={report:report.body_text},durables={\"stdin.bin\":stdin.body_text},fileIndex=[];\n for(const [role,file]of [[\"report\",report],[\"stdin.bin\",stdin]]){\n  const v=verifyBinary(file,file.path,I,VB,N);\n  ck(role+\" complete fixed-version original bytes\",same(v.identity,file.identity));\n  fileIndex.push({role,identity:file.identity,version:file.version,body_source:\"actual_binary_pages\",page_count:file.pages.length});\n  allRecords.push(file.before,...file.pages,file.after);\n }\n for(const [groupName,group,destination]of [[\"critical\",restored.small,critical],[\"durable\",restored.durable,durables]]){\n  const batch=group.complete_original_batch,value=I.U(JSON.parse(batch.original_response_text)),rows=Object.entries(group.files);\n  ck(groupName+\" full actual batch\",batch.kind===\"batch\"&&!value.truncated&&value.files.length===rows.length);\n  allRecords.push(batch);\n  const used=new Set();\n  for(const [role,row]of rows){\n   const d=row.complete_body_from_batch,f=value.files[d.file_index],b=I.U(JSON.parse(row.before.original_response_text));\n   ck(groupName+\" \"+role+\" exact batch provenance\",same(d.batch_response_identity,batch.original_response_identity)&&!used.has(d.file_index)&&f.path===d.path&&f.version===d.version);\n   used.add(d.file_index);\n   ck(groupName+\" \"+role+\" entire stable original metadata\",row.before.original_response_text===row.after.original_response_text&&b.metadata.link_count===1&&same(row.before.request,{host:\"desktop\",path:f.path})&&same(row.after.request,row.before.request));\n   ck(groupName+\" \"+role+\" complete original body identity\",f.eof&&f.size===b.size&&f.path===b.path&&f.version===b.version&&f.sha256===b.sha256&&same(I.identity(f.text,b.mode),row.original_identity)&&row.original_identity.bytes===b.size&&row.original_identity.sha256===b.sha256);\n   destination[role]=f.text;\n   fileIndex.push({role,identity:row.original_identity,version:b.version,body_source:\"actual_utf8_batch\",page_count:null,batch_response_identity:batch.original_response_identity,file_index:d.file_index});\n   allRecords.push(row.before,row.after);\n  }\n }\n const authority=restored.authority;\n const authorityRecords=Object.values(authority).filter(v=>v&&typeof v===\"object\"&&typeof v.original_response_text===\"string\");\n ck(\"three actual status stream and directory originals\",authorityRecords.length===3&&same(authorityRecords.map(r=>r.kind).sort(),[\"read\",\"status\",\"view\"]));\n allRecords.push(...authorityRecords);\n const seen=new Set();\n for(const record of allRecords){\n  ck(\"whole actual response \"+checks.length,same(I.identity(record.original_response_text),record.original_response_identity));\n  ck(\"actual original request and successful tool \"+checks.length,same(JSON.parse(record.request_text),record.request)&&record.tool===kinds[record.kind]&&record.state===\"RETURNED\"&&record.is_error===false&&JSON.parse(record.original_response_text).isError===false);\n  seen.add(record.original_response_identity.git_blob+\":\"+record.request_text);\n }\n ck(\"five critical and thirteen durable texts\",Object.keys(critical).length===5&&Object.keys(durables).length===13&&fileIndex.length===18);\n return{checks,critical,durables,authority,files:fileIndex,original_response_occurrences:allRecords.length,distinct_request_response_pairs:seen.size,total_original_file_bytes:fileIndex.reduce((n,r)=>n+r.identity.bytes,0)};\n}\n",
+  "edits": [
+    {
+      "count": 1,
+      "new": "function restoreAndVerifyFoldSourceOriginals(",
+      "old": "function restoreAndVerifyFoldPrepOriginals(",
+      "state_before": {
+        "bytes": 4620,
+        "git_blob": "fe58422b5d43721bb5a3c9b539505a6c5e5e9355",
+        "mode": 420,
+        "sha256": "70cc5c9343ee3f299db7bf6b19689f915f719aae9d2ad543353b6098ff34c295"
+      }
+    },
+    {
+      "count": 1,
+      "new": "for(const role of [\"authority\",\"report\",\"small\",\"durable\",\"raw_metadata\"])",
+      "old": "for(const role of [\"authority\",\"report\",\"small\",\"durable\"])",
+      "state_before": {
+        "bytes": 4622,
+        "git_blob": "364f1bc0382dfcba86bb01bca0c61b463975c05a",
+        "mode": 420,
+        "sha256": "01bb9a78bef72e779b66f2b0dfdc4c90d57640b038ec30479413e9e795d755d4"
+      }
+    },
+    {
+      "count": 1,
+      "new": "const report=factoring.restore(restored.report.report);",
+      "old": "const report=factoring.restore(restored.report.report),stdin=factoring.restore(restored.durable.stdin_factored);",
+      "state_before": {
+        "bytes": 4637,
+        "git_blob": "46055c1ba6c40c0e47ebf866633bb156f68c96ae",
+        "mode": 420,
+        "sha256": "c5787c29e3d11df74c3010f85ca62fbe8e396c8295d94f292bf43c5b388f1e7c"
+      }
+    },
+    {
+      "count": 1,
+      "new": "const critical={report:report.body_text},durables={},fileIndex=[];",
+      "old": "const critical={report:report.body_text},durables={\"stdin.bin\":stdin.body_text},fileIndex=[];",
+      "state_before": {
+        "bytes": 4580,
+        "git_blob": "fe2f480f31e35479c1bed00089840742ff607036",
+        "mode": 420,
+        "sha256": "d1307162875dde2326e0e82e28c5022a904885d996e8636512a7427d4efac7ae"
+      }
+    },
+    {
+      "count": 1,
+      "new": "for(const [role,file]of [[\"report\",report]])",
+      "old": "for(const [role,file]of [[\"report\",report],[\"stdin.bin\",stdin]])",
+      "state_before": {
+        "bytes": 4553,
+        "git_blob": "5cb95d520906b328b1f58e4600e7aa434cda649a",
+        "mode": 420,
+        "sha256": "49b4a4ced913f4a9ec0767aabdc53dd3d89f9766f48bd90affc00cf238f2b032"
+      }
+    },
+    {
+      "count": 1,
+      "new": "const actualReport=JSON.parse(report.body_text),rawMetadata=restored.raw_metadata;\n ck(\"raw metadata tied to complete original report\",same(rawMetadata.actual_report_original_identity,report.identity)&&Object.keys(rawMetadata.streams).length===6);\n for(const [stem,row]of Object.entries(rawMetadata.streams)){\n  const before=I.U(JSON.parse(row.before.original_response_text)),candidate=Object.values(actualReport.raw_observations).find(v=>v.path===before.path);\n  ck(\"raw \"+stem+\" stable original metadata and report identity\",!!candidate&&row.before.original_response_text===row.after.original_response_text&&same(row.before.request,{host:\"desktop\",path:before.path})&&same(row.after.request,row.before.request)&&before.size===candidate.bytes&&before.sha256===candidate.sha256&&before.mode===candidate.mode&&before.metadata.link_count===1&&same(row.producer_reported_identity,{bytes:candidate.bytes,sha256:candidate.sha256,git_blob:candidate.git_blob,mode:candidate.mode})&&row.producer_reported_rows===candidate.rows&&row.version===before.version);\n  ck(\"raw \"+stem+\" body and independent row enumeration pending\",row.body_transferred===false&&row.body_archive===\"PENDING\"&&row.row_count_independent_body_enumeration===false);\n  allRecords.push(row.before,row.after);\n }\n const seen=new Set();",
+      "old": "const seen=new Set();",
+      "state_before": {
+        "bytes": 4533,
+        "git_blob": "c518a34c11d44372c0ee1da30976cbffbbf15321",
+        "mode": 420,
+        "sha256": "313621f4917c08764853a45090a44ee063d409284752c1b7679700b2d792c970"
+      }
+    },
+    {
+      "count": 1,
+      "new": "ck(\"five critical and twelve durable texts with omitted stdin\",Object.keys(critical).length===5&&Object.keys(durables).length===12&&fileIndex.length===17&&!Object.hasOwn(durables,\"stdin.bin\"));",
+      "old": "ck(\"five critical and thirteen durable texts\",Object.keys(critical).length===5&&Object.keys(durables).length===13&&fileIndex.length===18);",
+      "state_before": {
+        "bytes": 5807,
+        "git_blob": "ca6bef3c0a7cb42dc8abb6a04590006238c5b6ba",
+        "mode": 420,
+        "sha256": "7f59bc60a92ce63aee0621ec36a75a64f625db0b9f7cb0e1114660811321ada0"
+      }
+    }
+  ],
+  "full_forward_and_reverse_verified": true,
+  "parent_git": "fe58422b5d43721bb5a3c9b539505a6c5e5e9355",
+  "parent_identity": {
+    "bytes": 4620,
+    "git_blob": "fe58422b5d43721bb5a3c9b539505a6c5e5e9355",
+    "mode": 420,
+    "sha256": "70cc5c9343ee3f299db7bf6b19689f915f719aae9d2ad543353b6098ff34c295"
+  },
+  "schema": "heptakernel.fold-source-original-capture-reader-inverse.v1",
+  "scope": "Read-only restoration and verification of actual SOURCE five outputs, twelve durables and six metadata-only raw pairs. No synthetic original responses."
+}

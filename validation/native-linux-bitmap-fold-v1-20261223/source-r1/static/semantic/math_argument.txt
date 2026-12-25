@@ -1,0 +1,124 @@
+# Independent review of bitmap_fold live feedback closure
+
+## Verdict and scope
+
+The feedback formula in d97e4652d285bb07a59054a2ebc48540aef2b919, as implemented by the complete mathematical model 8055453f120366a1d51ad40859a6029c7236571b, has no discovered semantic discrepancy within its declared byte-arena, low32 unsigned-count contract. The argument below is independent of that implementation. It starts with the actual Linux loop and its current-memory iterator.
+
+The completed peer replay contains 199,930 profile observations and 410,740 differential comparisons: 199,928 observations in eleven bounded batches, plus two explicit seed-preservation regressions. There are also 27 source-binding, arithmetic, and literal checks. These are finite controls supporting the argument, not exhaustive enumeration of the entire input domain.
+
+This is a static mathematical review. No Fold HIA, project interpreter, compiler, native function, or guest was executed. The frozen over-budget baseline remains blocked. The later optimized HIA a4f439450e1c9db910756c9b2a04274d46ffe40c is a separate subsequent review target and receives no qualification from this document.
+
+## Primary definitions actually read
+
+The complete original Git bodies were read, with complete original Git responses retained:
+
+- lib/bitmap.c: ed685127a1073b175f8a15352b59749b790dd8d4.
+- include/linux/bitmap.h: 7df1573a409c3c4959d119c337672965e27d5102.
+- include/linux/find.h: a129f8205fb6c6698db29195b841f353462b73d3.
+- lib/find_bit.c: 5ac52dfce73006660710a6fea5c761745b41ca49.
+
+The original bitmap_fold returns immediately for exact pointer equality, clears bitmap_size(nbits) bytes, then applies set_bit(oldbit % sz, dst) to for_each_set_bit(oldbit, orig, nbits). Both sz and nbits are unsigned int.
+
+This particular for_each_set_bit definition calls find_next_bit at the current index on every iteration and increments after the body. FIND_NEXT_BIT fetches the current word, masks positions before the current index, and clamps a found tail position to nbits. The small-constant find_next_bit branch also reads the current word with an index-to-size mask. No source-word snapshot survives across iterator invocations.
+
+Consequently, for defined positive sz, the value semantics are exactly an ascending loop over all logical source positions j: inspect the current bit at j; if set, OR the destination bit j mod S. Skipped zero positions are no-ops. A later write to an already inspected position does not restart the loop.
+
+The independent word oracle e09619b1545c8560b0efa7b9fc3743a64bbf817e implements fresh word fetch, first-word masking, least-set-bit selection, logical-tail clamping, and immediate mutation of one shared byte arena. A separately written ascending-bit oracle 1552fed092bd5b7e8bdb6f9ba01dc194857febf4 does not use the closure formula. The author's 9416544eb5eedd16bcfaa82e134d77685bdb7203 is only an additional comparison, not the sole oracle.
+
+## Domain and physical clearing
+
+Let W be 32 or 64, N the unsigned low32 nbits, and S the unsigned low32 size. The positive-count capture extent is
+
+    B = ceil(N / W) * (W / 8) bytes; E = 8B bits.
+
+The admitted arena is at most 8192 bytes and N at most 32768. Destination and source offsets are complete unsigned-u64 byte offsets; each complete B-byte view must fit. The mathematical wrapper's capture-first, exact-alias, zero-count, count-cap, destination-extent, source-extent order is retained.
+
+The lifted numeric contract permits byte offsets, including the configured unaligned cases. These are byte-arena numeric semantics; the peer does not claim that arbitrary unaligned C casts have portable native-C alignment validity. For aligned pointers the same live-memory argument applies directly.
+
+All B destination bytes are cleared, including bits N through E-1. Every subsequent destination index is j mod S <= j < N. Thus all destination tail bits stay zero. Counting only ceil(N/8) clearing bytes is insufficient when the last unsigned-long word is partial.
+
+For S=0, the C loop is defined only if no set source bit is reached after the clear. The model's -22 with the original arena unchanged for a surviving seed is an explicit transactional wrapper rule for the otherwise undefined modulo operation, not an assertion that C defines modulo-zero refusal. The empty post-clear source case remains successful.
+
+## Forward overlap: derivation
+
+Assume destination follows source and d = 8*(dst-orig) satisfies 0 < d < N. The full destination clear erases every logical source position in [d,N). Only original seeds j in [0,d) survive.
+
+Every surviving seed is inspected before every generated source position d+r. After the seed phase, the destination bit set is
+
+    A = OR of residues j mod S of surviving set seeds.
+
+A write to destination residue r is physically a write to source position d+r. That generated position is later inspected exactly when r < t = N-d. Since destination residues are below S, the only possible feedback source residues are
+
+    0 <= r < min(S,t).
+
+Let g = d mod S. At feedback source residue r, the operation is
+
+    destination[(r+g) mod S] |= destination[r].
+
+Feedback is processed in increasing r. If g=0, every operation is idempotent and the final set is A.
+
+For g>0, split the feedback edges:
+
+1. Forward edges: 0 <= r < min(t,S-g), with target r+g.
+2. Backward edges: S-g <= r < min(S,t), with target r-(S-g).
+
+Every forward source index precedes every backward source index. A forward target is valid exactly when it is below
+
+    P = min(S,t+g).
+
+The forward phase is therefore the ordinary non-wrapping reachability closure under +g, restricted to positions below P. Initialize C to A masked below P. Doubling shifts by g,2g,4g,..., each masked below P, enumerate all possible multiples of g below P. Every intermediate edge also satisfies the same target bound, so no path is introduced through an invalid source. Conversely, all valid finite forward chains are included by the doubling construction.
+
+The full result after this phase is F=A|C. Keeping A is essential: original seed residues at or above P may still belong to the final answer even though they have no permitted forward edge.
+
+For the backward phase define
+
+    back = max(0, min(S,t) - (S-g)).
+
+Each backward target is strictly smaller than its source r. It has already been inspected if it lies in a feedback source range. The backward phase therefore applies exactly one set of edges to F:
+
+    final = F | ((F >> (S-g)) & ((1 << back)-1)).
+
+It must not take another closure after this operation. This remains true when g exceeds S/2 and a backward target itself lies in the backward source interval: it is still an earlier index.
+
+Since g<=d, P<=t+d=N. All computed forward and backward destinations are below N, consistent with full-word tail clearing.
+
+## Remaining overlap arrangements
+
+If destination follows source but d>=N, the clear cannot erase logical source bits and no destination write can enter a later logical source position. Ordinary seed folding is sufficient.
+
+If destination precedes source, put q=8*(orig-dst)>0. The full-word clear erases the original source prefix
+
+    [0, min(N, max(0,E-q))).
+
+For an inspected source index j, the destination write corresponds to source index -q+(j mod S) <= j-q <= j-8. Every such write is behind the scan. Thus no future seed is created, and folding only the surviving original source suffix is exact. The amount erased uses E, not N.
+
+Exact alias returns unchanged before the clear. Zero N does not inspect source data. These branches must retain the wrapper's stated admission ordering.
+
+For S>=N, j mod S=j. After the required complete clear, a live increasing-byte copy with the final partial byte masked to N bits is equivalent. Reading a whole future source chunk before performing overlapping writes, or taking a pre-clear/memmove snapshot, is not generally equivalent for forward overlap.
+
+## Concrete regression witnesses
+
+All complete initial/final arenas and ordered events are retained in the literal result objects.
+
+- d=8, N=15, S=7, only original source bit3 set: events are 3->dst3, 11->dst4, 12->dst5, 13->dst6, 14->dst0. Final destination low bits are 0x79. Re-propagating the last backward write would incorrectly produce 0x7f.
+- d=8, N=17, S=9, only source bit7 set: final destination byte is 0xc0. The write from source15 to destination6 reaches source14, which has already been scanned.
+- d=8, N=S=17, first source byte0x81: final destination bytes are 81 81 01. A cached future-byte copy loses live feedback; an unmasked last byte gives an incorrect 81 instead of01.
+- dst=0, orig=7, N=S=1: the W64 complete-word clear erases source bit0, while W32 leaves it available. This is an allowed unaligned numeric-capture witness of physical-word clearing.
+- Source bits at or beyond N are ignored even if a fetched final word contains them; all required destination padding is still cleared.
+- d=16, N=17, S=15 gives g=1,t=1,P=2. Original source bit14 must survive as destination residue14. Masking the entire A down to P would wrongly delete it. Both profiles independently retain the complete original source byte and the correct destination byte.
+
+## Work and implementation boundary
+
+The forward feedback source interval has length min(S-g,t); the backward interval has length max(0,min(S,t)-(S-g)). Their sum is min(S,t)<=N-d. Together with at most d surviving seed positions, the logical seed-plus-feedback domain has length at most N.
+
+This counts logical bit positions, not typed instructions, blocks, stack depth, machine calls, or memory-load cost. Arbitrary-width BigInt shifts in the mathematical model are not HIA instructions.
+
+The unchanged baseline cost artifact c51887bb5a10da54d47b36a4fe414880e2331cbb reports 868402 instructions and135181 blocks for its attaining witness. Those maxima recompute from its stated formulas and exceed65536/8192. This peer did not independently derive those formulas from baseline HIA, prove a lower bound on all implementations, or qualify a future optimized HIA.
+
+Early saturation is valid only after every required destination byte has been cleared and every possibly written destination bit below min(S,N) is already set. It cannot excuse missing the full clearing phase.
+
+## Replay and preservation
+
+Replay entry 69b14ce7fe158eaf24840dcf329566f4409bb156 is runFoldIndependentBatch(T,I,phase,W). The finite replay index binds all complete input texts and eleven actual result objects. Primary-source checker891252b6b0f936ef1ed25f2f14ca2a226e9743cc binds the complete source units and the two additional preserved-seed vectors.
+
+A runtime reset interrupted an earlier, unreturned boundary run. No result from that run is counted. The two independent oracle bodies were restored exactly to their already computed identities, materialized to Git before subsequent testing, and all results in the final index were completed and materialized after recovery. The separate repository SOURCE16 collection was already finitely sealed before reset and required no additional H reads.

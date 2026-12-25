@@ -1,0 +1,118 @@
+function reviewFoldHiaSource(T,I) {
+return (function foldHiaStaticReviewImpl(T,I,expected) {
+  const checks=[];
+  const check=(id,ok,detail)=>{checks.push({id,status:ok?"PASS":"FAIL",detail});if(!ok)throw Error("static source check failed: "+id);};
+  for(const [role,pin]of Object.entries(expected)){
+    check("input:"+role,typeof T[role]==="string"&&I.canonical(I.identity(T[role]))===I.canonical(pin),pin);
+  }
+  const genIndex=JSON.parse(T.generation_index);
+  for(const r of genIndex.roles){
+    const key=r.role==="optimized-hia-draft"?"hia":r.role;
+    check("generation-pin:"+r.role,I.identity(T[key]).git_blob===r.git_blob&&I.identity(T[key]).sha256===r.sha256&&I.identity(T[key]).bytes===r.bytes,{bytes:r.bytes,git_blob:r.git_blob});
+  }
+  const order=["optimized-public-generator","helpers-v2","helper-copy","helper-or","helper-forward","helper-feedback","helper-small-v2","helper-any","helper-engine"];
+  // These hash-bound functions construct HIA text and static records only.
+  const builder=eval("("+T["optimized-builder"]+")")();
+  for(const role of order)eval("("+T[role]+")")(builder);
+  const reconstructed=builder.emit(["native_linux_bitmap_fold32_v1","native_linux_bitmap_fold64_v1"]);
+  check("complete-generation",reconstructed===T.hia,{bytes:I.identity(reconstructed).bytes,git_blob:I.identity(reconstructed).git_blob});
+  const f={};
+  for(const m of T.hia.matchAll(/^fn ([^(]+)\([^\n]*\n[\s\S]*?^end\n/gm))f[m[1]]=m[0];
+  const names=builder.functions.map(v=>v.name);
+  check("complete-function-order",JSON.stringify(Object.keys(f))===JSON.stringify(names),names);
+  for(const g of builder.functions)check("whole-function:"+g.name,g.source+"\n"===f[g.name],I.identity(f[g.name]));
+  const blocks=(fn,name)=>{const s=f[fn],start=s.indexOf("\nblock "+name+"(");if(start<0)throw Error("missing block "+fn+"."+name);let end=s.indexOf("\nblock ",start+1);if(end<0)end=s.indexOf("\nend",start+1);return s.slice(start+1,end)+"\n";};
+  const has=(id,fn,fragments)=>check(id,fragments.every(v=>f[fn].includes(v)),{function:fn,fragments});
+  const blockhas=(id,fn,b,fragments)=>check(id,fragments.every(v=>blocks(fn,b).includes(v)),{function:fn,block:b,fragments});
+  const sequence=(id,fn,b,fragments)=>{const text=blocks(fn,b);let previous=-1;let ok=true;for(const fragment of fragments){const at=text.indexOf(fragment,previous+1);if(at<0){ok=false;break;}previous=at;}check(id,ok,{function:fn,block:b,fragments});};
+  const graph=builder.functions;
+  check("19-functions",graph.length===19,graph.length);
+  check("135-static-blocks",graph.reduce((a,x)=>a+x.blocks.length,0)===135);
+  check("792-static-instructions-and-terminators",graph.reduce((a,x)=>a+x.blocks.reduce((n,b)=>n+b.code.length,0),0)===792);
+  check("39-static-call-sites",graph.reduce((a,x)=>a+x.blocks.reduce((n,b)=>n+b.code.filter(v=>v.kind==="assign"&&v.op==="call").length,0),0)===39);
+  check("no-allocation-view-or-bulk-copy",!/\b(buffer\.(?:new|try_new|copy|fill)|borrow\.|owner\.|chain\.)/.test(T.hia));
+  check("public-profiles-only-word-width-differ",f.native_linux_bitmap_fold32_v1.replace("fold32_v1","fold64_v1").replace('{"value":5}','{"value":6}')===f.native_linux_bitmap_fold64_v1);
+  for(const W of [32,64]){
+    const fn="native_linux_bitmap_fold"+W+"_v1";
+    blockhas("public-normalize-size:"+W,fn,"run",['{"value":4294967295}',"bit.and(run_raw_size,run_v0)",'"function":"fold_engine"']);
+    blockhas("public-error-propagation:"+W,fn,"check",['{"value":18446744073709551594}',"branch check_v1 done(check_nb) run("]);
+  }
+  blockhas("capture-cap-first","fold_validate","start",['{"value":8192}',"compare.le(start_v0,start_v1)","alias(","error()"]);
+  blockhas("alias-before-count-and-extents","fold_validate","alias",["compare.eq(alias_d,alias_o)","branch alias_v0 zero() count("]);
+  blockhas("unsigned-low32-count","fold_validate","count",['{"value":4294967295}',"bit.and(count_raw_nbits,count_v0)","branch count_v3 zero() count_limit("]);
+  blockhas("full-count-cap","fold_validate","count_limit",['{"value":32768}',"compare.le(count_limit_n,count_limit_v0)"]);
+  sequence("complete-word-rounding","fold_validate","extent",["int.shl.checked(extent_v0,extent_shift)","int.sub.wrap(extent_v1,extent_v0)","int.add.wrap(extent_n,extent_v2)","int.shr.checked(extent_v3,extent_shift)","int.shl.checked(extent_v4,extent_v6)","compare.le(extent_d,extent_v8)"]);
+  for(const [b,sub,cmp]of [["destination","int.sub.wrap(destination_len,destination_d)","compare.le(destination_bytes,destination_v0)"],["source","int.sub.wrap(source_len,source_o)","compare.le(source_bytes,source_v0)"]])blockhas("subtraction-extent:"+b,"fold_validate",b,[sub,cmp]);
+  blockhas("source-offset-before-subtract","fold_validate","source_start",["compare.le(source_start_o,source_start_len)","source("]);
+  check("admission-does-not-read-or-write-bytes",!/\bbuffer\.(load|store)\(/.test(f.fold_validate));
+  has("seed-prefix-and-suffix","fold_seed_bounds",["compare.gt(start_d,start_o)","int.sub.wrap(prefix_d,prefix_o)","int.add.wrap(suffix_d,suffix_B)","int.sub.wrap(lower_end,lower_o)","pack(lower_n,lower_n,lower_s32)"]);
+  check("pure-seed-bounds-and-reduction",!/\bbuffer\./.test(f.fold_seed_bounds+f.fold_reduce));
+  check("load8-exact-eight-byte-loads",(f.fold_load8_last.match(/buffer\.load\(/g)||[]).length===8);
+  for(const n of [4,8])check("store-exact-"+n,(f["fold_store"+n].match(/buffer\.store\(/g)||[]).length===n);
+  check("zero-seven-byte-body",(blocks("fold_zero_bytes","full").match(/buffer\.store\(/g)||[]).length===7);
+  blockhas("zero-no-empty-access","fold_zero_bytes","tail_check",["compare.lt(tail_check_at,tail_check_end)","done()"]);
+  blockhas("reduce64-no-shift64","fold_reduce","start",['{"value":64}',"branch start_v1 done(start_v) loop("]);
+  blockhas("reduce-shift-doubling","fold_reduce","loop",["int.shr.checked(loop_v,loop_step)","int.add.wrap(loop_step,loop_step)","compare.lt(loop_v2,loop_limit)"]);
+  blockhas("span-single-bit","fold_span","single",["buffer.load(single_a,single_v3)","bit.and(single_v7,single_one)"]);
+  blockhas("span64-separate-mask-path","fold_span","setup",['{"value":64}',"branch setup_v6 full(","partial("]);
+  blockhas("span-unaligned64-exact-ninth-byte","fold_span","full_shift",['{"value":8}',"int.add.wrap(full_shift_at,full_shift_v0)",'"function":"fold_load8_last"',"buffer.load(full_shift_a,full_shift_at)","int.sub.wrap(full_shift_v6,full_shift_shift)"]);
+  blockhas("span-partial-last-mask","fold_span_tail","mask",["int.shl.checked(mask_v0,mask_count)","bit.and(mask_v,mask_v2)"]);
+  sequence("live-copy-one-byte-before-next-load","fold_copy_bits","full",["buffer.load(full_a,full_src)","buffer.store(full_a,full_dst,full_v0)","int.add.wrap(full_src,full_one)","branch full_v3"]);
+  blockhas("copy-tail-mask","fold_copy_bits","tail",["bit.and(tail_v4,tail_v3)","buffer.store(tail_a,tail_dst,tail_v5)"]);
+  blockhas("or-zero-length-no-load","fold_or_bits","tail_check",["compare.ne(tail_check_tail,tail_check_v0)","done()"]);
+  sequence("or-two-source-bytes-before-merge","fold_or_bits","shifted",["buffer.load(shifted_a,shifted_s)","buffer.load(shifted_a,shifted_v2)","jump merge("]);
+  blockhas("or-tail-cross-only-if-required","fold_or_bits","tail_load",["compare.gt(tail_load_tail,tail_load_inverse)","tail_cross(","tail_mask("]);
+  blockhas("or-tail-preserves-old","fold_or_bits","tail_mask",["bit.and(tail_mask_v,tail_mask_v2)","bit.or(tail_mask_v5,tail_mask_v4)"]);
+  sequence("forward-load-then-store","fold_forward","full",["buffer.load(full_a,full_s)","bit.or(full_v2,full_carry)","buffer.store(full_a,full_d,full_v6)","int.shr.checked(full_v3,full_eight)","int.add.wrap(full_s,full_one)"]);
+  blockhas("forward-masked-last-source","fold_forward","tail",["bit.and(tail_v4,tail_v2)","int.shl.checked(tail_v5,tail_shift)"]);
+  blockhas("forward-flush-only-nonzero-carry","fold_forward","flush",["compare.ne(flush_carry,flush_v0)","done()"]);
+  blockhas("short-forward-doubled-shifts","fold_short_forward","start",["int.add.wrap(start_g,start_g)","int.add.wrap(start_v6,start_v6)","int.sub.wrap(start_v2,start_g)"]);
+  blockhas("short-forward-preserves-A-above-P","fold_short_forward","tail_merge",["bit.and(tail_merge_v,tail_merge_v2)","bit.or(tail_merge_old,tail_merge_v3)"]);
+  check("short-forward-no-post-tail-flush",!f.fold_short_forward.includes("flush"));
+  blockhas("feedback-only-forward-overlap","fold_feedback","start",["compare.gt(start_d,start_o)","done()"]);
+  blockhas("feedback-gap-below-N","fold_feedback","range",["int.shl.checked(range_v2,range_v3)","compare.lt(range_v4,range_v1)"]);
+  blockhas("feedback-g-zero-return","fold_feedback","mod",["int.rem.checked(mod_dist,mod_s)","branch mod_v2 length(","done()"]);
+  blockhas("feedback-min-t-q","fold_feedback","length",["int.sub.wrap(length_s,length_g)","compare.lt(length_t,length_v0)"]);
+  blockhas("short-forward-receives-P","fold_feedback","forward",["int.add.wrap(forward_g,forward_length)","small(","normal("]);
+  blockhas("one-backward-OR-then-return","fold_feedback","back_write",["int.add.wrap(back_write_v1,back_write_q)",'"function":"fold_or_bits"',"jump done()"]);
+  check("feedback-one-backward-call-site",(f.fold_feedback.match(/"function":"fold_or_bits"/g)||[]).length===1);
+  blockhas("small-before-writes-gets-seed-bounds","fold_small","start",['"function":"fold_seed_bounds"',"int.sub.wrap(start_v4,start_v3)"]);
+  blockhas("small-rotation-amount-bounded","fold_small","full",['"function":"fold_reduce"',"bit.and(full_v4,full_m63)","bit.and(full_v7,full_mask)","int.rem.checked(full_v11,full_s)"]);
+  sequence("small-zero-before-store-width-choice","fold_small","finish",['"function":"fold_zero_bytes"',"compare.lt(finish_v2,finish_v5)","store4(","store8("]);
+  check("size0-probe-no-writes",!f.fold_any_seed.includes("buffer.store"));
+  blockhas("seed-any-empty-no-load","fold_any_seed","start",["compare.lt(start_v2,start_v3)","zero()"]);
+  blockhas("seed-any-last-byte-mask","fold_any_seed","tail",["bit.and(tail_v4,tail_v2)","compare.ne(tail_v5,tail_zero)"]);
+  sequence("size0-probe-before-zero","fold_engine","zero_probe",['"function":"fold_seed_bounds"','"function":"fold_any_seed"',"empty(","error()"]);
+  blockhas("copy-at-S-ge-N","fold_engine","copy_check",["compare.ge(copy_check_s,copy_check_n)","copy(","small_check("]);
+  sequence("copy-full-clear-before-live-copy","fold_engine","copy",['"function":"fold_zero_bytes"','"function":"fold_copy_bits"']);
+  blockhas("small-classification","fold_engine","small_check",['{"value":64}',"compare.le(small_check_s,small_check_v0)"]);
+  sequence("small-before-feedback","fold_engine","small",['"function":"fold_small"','"function":"fold_feedback"']);
+  blockhas("empty-gather-clear","fold_engine","gather_start",["compare.eq(gather_start_v3,gather_start_v4)","empty(","classify("]);
+  blockhas("q0-hi-less-S","fold_engine","classify",["compare.lt(classify_hi,classify_s)","q0(","q1_check("]);
+  blockhas("q1-hi-less-2S","fold_engine","q1_check",["int.add.wrap(q1_check_s,q1_check_s)","compare.lt(q1_check_hi,q1_check_v0)"]);
+  sequence("q0-clear-live-copy","fold_engine","q0",['"function":"fold_zero_bytes"','"function":"fold_copy_bits"',"int.sub.wrap(q0_v7,q0_s)","compare.lt(q0_v8,q0_hi)"]);
+  blockhas("q0-one-wrap-backward","fold_engine","q0_back",["int.sub.wrap(q0_back_s,q0_back_hi)",'"function":"fold_or_bits"',"ret(q0_back_v4)"]);
+  sequence("q1-seeds-before-feedback","fold_engine","q1",['"function":"fold_zero_bytes"','"function":"fold_copy_bits"',"int.sub.wrap(q1_hi,q1_s)",'"function":"fold_or_bits"','"function":"fold_feedback"']);
+  blockhas("gather-congruence-base","fold_engine","gather_setup",["int.rem.checked(gather_setup_lo,gather_setup_s)","int.sub.wrap(gather_setup_v2,gather_setup_v4)",'{"value":64}']);
+  blockhas("gather-head-clip-shift","fold_engine","clip_read",["int.sub.wrap(clip_read_end,clip_read_lo)",'"function":"fold_span"',"int.sub.wrap(clip_read_lo,clip_read_j)","int.shl.checked(clip_read_v1,clip_read_v2)"]);
+  blockhas("gather-full-span-progression","fold_engine","full",['"function":"fold_span"',"bit.or(full_acc,full_v0)","int.add.wrap(full_j,full_s)"]);
+  blockhas("gather-tail-exact-length","fold_engine","tail",["int.sub.wrap(tail_hi,tail_j)",'"function":"fold_span"']);
+  sequence("gather-store-before-next-window","fold_engine","write",['"function":"fold_store8"',"int.add.wrap(write_r,write_step)","compare.lt(write_v5,write_s)"]);
+  sequence("gather-clear-remainder-before-feedback","fold_engine","finish",["int.sub.wrap(finish_v4,finish_v0)",'"function":"fold_zero_bytes"','"function":"fold_feedback"']);
+  const lock=JSON.parse(T.toolchain_lock),tree=JSON.parse(T.hepta_tree);
+  check("lock-commit",lock.core_authoring_commit==="f33d8da316de8fdf27b504371f1a5310997ff548");
+  check("lock-actual-core-source-SHA",I.identity(T.core_selfhost_hia).sha256===lock.core_authoring_source_sha256);
+  check("complete-pinned-Hepta-tree",tree.truncated===false&&tree.sha===lock.core_authoring_commit);
+  for(const [path,role]of [["examples/hia_bootstrap/selfhost.hepta","core_selfhost_hia"],["tools/generate_hia_selfhost.py","core_selfhost_generator"],["hepta/hia_program_native.py","core_program_native"],["hepta/hia_program_runtime.py","core_program_runtime"]])check("primary-tree:"+path,tree.tree.some(x=>x.path===path&&x.type==="blob"&&x.sha===expected[role].git_blob),{role});
+  check("generated-candidate-path-not-fabricated",!tree.tree.some(x=>x.path==="candidate/candidate-self.hepta"));
+  check("runtime-shift-count-only",T.core_program_runtime.includes('if not 0 <= b < WIDTHS[typ]:')&&T.core_program_runtime.includes('result = [_wrap(a << b, typ) if op == "int.shl.checked" else a >> b]'));
+  check("native-count-guard-and-wrap",T.core_program_native.includes('self.compare_imm("rcx", WIDTHS[typ]); self.fail_if("ae")\n            c.shift_cl(')&&T.core_program_native.includes('self.narrow_result(typ); self.store(out[0])'));
+  const contract=JSON.parse(T.shift_contract);
+  check("shift-contract-pins-current-HIA",contract.fold_source.git_blob===expected.hia.git_blob&&contract.pinned_core.sha256===lock.core_authoring_source_sha256);
+  for(const u of contract.core_source_units){const name=u.text.match(/^fn ([^(]+)\(/)[1];check("complete-primary-unit:"+name,I.identity(u.text).git_blob===u.identity.git_blob&&T.core_selfhost_hia.includes(u.text),{lines:[u.start_line,u.end_line],identity:u.identity});}
+  check("shift-contract-actual-404-retained",contract.original_404.response.isError===true&&contract.original_404.response.structuredContent.error_code==="NOT_FOUND");
+  const algebra=eval("("+T.algebra_checker+")")(I);
+  check("complete-algebra-result-replayed",I.canonical(algebra)===T.algebra_result,{comparison_total:algebra.comparison_total});
+  return {schema:"heptakernel.bitmap-fold.optimized-hia-independent-static-review.v1",status:"PASS_STATIC_SEMANTIC_REVIEW",scope:"Hash-bound full-text generation, selected static semantic obligations and separate pure algebra. This is not HIA execution, fuel qualification, SOURCE qualification, or native execution.",inputs:expected,checks,check_total:checks.length,source_units:Object.entries(f).map(([name,text])=>({name,identity:I.identity(text)})),reconstruction:I.identity(reconstructed),algebra:{identity:I.identity(T.algebra_result),counts:algebra.counts,comparison_total:algebra.comparison_total},prior_independent_live_Linux_math:{final:expected.math_final.git_blob,argument:expected.math_argument.git_blob,not_reexecuted_in_this_reader:true},limitations:["The independent handwritten refinement argument supplies call preconditions and live-memory ordering; selected source assertions are not a general formal HIA verifier.","Runtime agent owns typed/call-depth and full-domain fuel review; this reader makes no dynamic budget claim.","The separate generated 71bb candidate compiler source was not fetched; only the exact lock-bound core authoring HIA and primary implementation sources were read.","No H, process, compiler, VM, native, stage or main write."]};
+})(T,I,{"hia":{"bytes":63552,"sha256":"0eeb76cdbba9a67240ab1521ccc5157aa1ce142bec5a58349dac6a1f1101aa07","git_blob":"a4f439450e1c9db910756c9b2a04274d46ffe40c","mode":420},"generation_index":{"bytes":3965,"sha256":"e068ea858077ea2531ebd4a3e5fd2baaf82758b97f2ebffb710516ca35648bf7","git_blob":"3ddc7620faf01fa369a4ee069cb585fdfa17eb44","mode":420},"optimized-builder":{"bytes":2212,"sha256":"af10efda05f5dd00b60c4d3a6d1c5b3e542da50af3dc8a8c5cac4f76b5386e68","git_blob":"493f931e5c4a797f58e2ab4b5622740b8dfd9208","mode":420},"helpers-v2":{"bytes":9494,"sha256":"23e63b7386189cb18b19f2ea20d77c1394c9ac7cb6e3472f3702d40557a2a426","git_blob":"6d717cd7830c0476cf4988d898f30d43e3da4f63","mode":420},"helper-copy":{"bytes":1669,"sha256":"031ed5662c989bbddc80ff1a009be3fe9e19f2f6bcde5cd49a8bf8240ab8b103","git_blob":"46af23a530c451b1aec61ebeb2368795de9c7109","mode":420},"helper-or":{"bytes":3822,"sha256":"423dd0c2784a76f30aea1528c099762b2669106ea589773fda43ca1e9f459294","git_blob":"0778d9f14c4e08ac8e35e1dd71ac3f82d2412d45","mode":420},"helper-forward":{"bytes":5940,"sha256":"167d42f714308c911e0b6bb8738ddfa1d832778fbb110027dc1b1b6529b4afe2","git_blob":"eac191fd755d83162637ed724261b4e0877bf5da","mode":420},"helper-feedback":{"bytes":3006,"sha256":"f96e5379a21f2a8636aab473350efa2eebaabf9e0fa21caa606a62d73e7bfa70","git_blob":"61aae8c0235633b8826091476e3ee30b7e8fc26b","mode":420},"helper-small-v2":{"bytes":4674,"sha256":"1cfcfabe4ba8d1ac197713a7758e63b8a31af215c8739a0cc88e247de7837054","git_blob":"d5e72e65fad5186acb9bf16e6f631e53234988f8","mode":420},"helper-any":{"bytes":2348,"sha256":"6252a9a19ac03199a28832ca2aa1175b09f84497f43aff3fc9a1ff312fce45fc","git_blob":"45568497c6fe835021a7f329875df239871cb3c1","mode":420},"helper-engine":{"bytes":8889,"sha256":"8a04a63946cd046e0dccf22df7f719c3e82a9813b830725be2b71c35e810c8d6","git_blob":"a1f40539837f55fadb3c919494b4120b8cb6b579","mode":420},"optimized-public-generator":{"bytes":3787,"sha256":"d4f91af323d06ee62a4ae63a0eff6f3861a670efb1993906573e52a3e618a72e","git_blob":"73b9a717fb4c94d90e350e2fb7cbabf7134cd0bb","mode":420},"toolchain_lock":{"bytes":4436,"sha256":"c05b0f5e5b788eef41862db23e42f9111c34405211201d9b9099beb48768cf04","git_blob":"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f","mode":420},"core_program_native":{"bytes":52188,"sha256":"84f0ac31384218c0e9f3f0adb41f5551ce3aa6cf84ebec3a5eb70416a021d81a","git_blob":"892558f203f95ca8bd3e4eaf546c1a2556c66a2d","mode":420},"core_program_runtime":{"bytes":29957,"sha256":"ce39be78627f253447f1d4e4b3272ba6689c594c31b22e3be204b1fcfea2ca56","git_blob":"dd24880949eef55aa7516ddafe9e023c09ec48d6","mode":420},"core_selfhost_generator":{"bytes":86483,"sha256":"3c31aebb1114987142c14742cd10ee3efb6967fb25b74c7d1fdb5620947466a0","git_blob":"5a509c2592420c6fcb869be2dc41da2e1630a419","mode":420},"core_selfhost_hia":{"bytes":466227,"sha256":"388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627","git_blob":"c4c6ca0c9db815cc862d824915489c51cb4e3570","mode":420},"hepta_tree":{"bytes":762225,"sha256":"197f0eccd9c1db7c99922c4afc55df562ce2c5962356f126a80ac3b5ff18de87","git_blob":"d7974ba55c97c986d5144b9a722b50736e1da091","mode":420},"shift_contract":{"bytes":33315,"sha256":"7f385ca42bcb3f2208fefdeba193a00f672b99403c9fd6ad721a8fc8d344ac68","git_blob":"71786341fde3fdf39d1eef85307667bc1d47b08a","mode":420},"algebra_checker":{"bytes":4927,"sha256":"dbd007d9593eac718aefefd0c1f6f94eb512a923a60a82c8ac5aab9a96d8fdb9","git_blob":"e658e4626bd34f1b429e890acba49efab9dda8ae","mode":420},"algebra_result":{"bytes":2598,"sha256":"2882888c95209edf78f24b6bfb00ed5976c012200d0f8a377e5feb650cff90d7","git_blob":"d8b0e16c36cc4e58f6d2d4f8b7d7f7e92447feae","mode":420},"math_final":{"bytes":4644,"sha256":"3817c1c943aa9c0e6f5ffde862fe552fce7dcfb3bb467f4dd9efda204fe1487b","git_blob":"7919329a9a196cb433102deaf84bf45aa9828f34","mode":420},"math_argument":{"bytes":11066,"sha256":"427966cd6d21e1930dd05761cdc866471334e8d01df65883737d80cad3211679","git_blob":"a4e95a20c06ee883309e41fef81bddd3906c98e0","mode":420}});
+}

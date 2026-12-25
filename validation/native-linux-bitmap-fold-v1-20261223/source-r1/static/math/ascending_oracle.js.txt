@@ -1,0 +1,21 @@
+function foldLiveAscendingOracle(row,W){
+ const original=Uint8Array.from(row.arena_hex.match(/../g)||[],x=>parseInt(x,16)),a=new Uint8Array(original);
+ const D=BigInt(row.dst),O=BigInt(row.orig),S=Number(BigInt(row.raw_size)&0xffffffffn),N=Number(BigInt(row.raw_nbits)&0xffffffffn);
+ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+ const out=(r,b,path,extent=null)=>({return:String(r),after_hex:hex(b),path,size:String(S),nbits:String(N),extent});
+ const bad=p=>out(18446744073709551594n,original,p),L=BigInt(a.length);
+ if(a.length>8192)return bad("capture");
+ if(D===O)return out(0,a,"exact-alias");
+ if(N===0)return out(0,a,"zero-count");
+ if(N>32768)return bad("count");
+ const bytes=Math.ceil(N/W)*(W/8);
+ if(D>L||BigInt(bytes)>L-D)return bad("destination");
+ if(O>L||BigInt(bytes)>L-O)return bad("source");
+ const d=Number(D),o=Number(O);a.fill(0,d,d+bytes);
+ for(let j=0;j<N;j++){
+  if((a[o+Math.floor(j/8)]&(1<<(j%8)))===0)continue;
+  if(S===0)return bad("undefined-modulo");
+  const r=j%S;a[d+Math.floor(r/8)]|=1<<(r%8);
+ }
+ return out(0,a,"fold",bytes);
+}

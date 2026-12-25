@@ -1,0 +1,79 @@
+function verifyFoldPreparation(I,r,t,assembly,spec,bundle){
+ const checks=[],same=(a,b)=>I.canonical(a)===I.canonical(b),id4=f=>Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,f[k]]));
+ function ck(check,v){checks.push({check,pass:!!v});if(!v)throw Error(check);}
+ function integerLexemes(raw){let out="",q=false,escape=false;for(let i=0;i<raw.length;){const c=raw[i];if(q){out+=c;i++;if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')q=false;continue;}if(c==='"'){q=true;out+=c;i++;continue;}if(c==="-"||/[0-9]/.test(c)){const m=raw.slice(i).match(/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/);if(!m)throw Error("number token");out+=/[.eE]/.test(m[0])?m[0]:JSON.stringify("#integer:"+m[0]);i+=m[0].length;continue;}out+=c;i++;}return JSON.parse(out);}
+ const s=JSON.parse(t.selection),inputs=JSON.parse(t.inputs),future=JSON.parse(t.future),boot=JSON.parse(t.bootstrap),bootLex=integerLexemes(t.bootstrap);
+ ck("actual full report binding and schema",same(JSON.parse(t.report),r)&&r.schema==="heptakernel.linux-bitmap-fold-v1-source-preparation.v1"&&r.status==="PREPARED");
+ ck("all execution counters exactly zero",same(r.execution,{project_imports:0,project_calls:0,source_tests:0,compiler:0,decoder:0,gate:0,native_load:0,native_calls:0,guest:0}));
+ for(const [name,role]of [["selection","selection_raw"],["inputs","predicted_inputs_raw"],["future","source_request_raw"]])ck("complete frozen text "+name,t[name]===assembly[role]);
+ ck("full emitted input and future identities",same(r.input_manifest,I.identity(t.inputs))&&same(r.future_source_request_file,I.identity(t.future))&&same(r.future_source_request,future));
+ ck("exact source selection",s.schema==="heptakernel.bitmap-fold-source-selection.v1"&&inputs.schema==="heptakernel.linux-bitmap-fold-v1-source-inputs.v1"&&s.root===r.root&&inputs.root===r.root&&r.root===s.base+"/HeptaKernel");
+ const expected=Object.fromEntries(s.files.map(row=>[row.path,id4(row)]));
+ ck("complete actual array/text bundle schema",bundle.schema==="heptakernel.linux-bitmap-fold-v1-source-bundle.v1"&&bundle.state==="UNEXECUTED_SOURCE_CANDIDATE"&&Array.isArray(bundle.files)&&same(bundle.manifest_identity,spec.source_manifest_identity));
+ const bundleFiles=Object.fromEntries(bundle.files.map(row=>[row.path,row]));
+ ck("complete source census",r.source_count===69&&s.files.length===69&&Object.keys(expected).length===69&&bundle.files.length===69&&Object.keys(bundleFiles).length===69);
+ ck("all source identities before and after",same(r.source_inputs_before,expected)&&same(r.source_inputs_after,expected)&&same(inputs.files,expected));
+ let bytes=0;
+ for(const[path,row]of Object.entries(bundleFiles)){ck("complete immutable source "+path,typeof row.text==="string"&&same(I.identity(row.text,row.mode),id4(row))&&same(id4(row),expected[path])&&row.mode===420);bytes+=row.bytes;}
+ ck("all source bytes",bytes===1117617&&bytes===spec.source_file_bytes);
+ const py=Object.keys(bundleFiles).filter(p=>p.endsWith(".py")).sort();
+ ck("four actual AST modules",r.ast_module_count===4&&py.length===4&&same(r.ast_modules,py)&&same(Object.keys(r.ast_import_edges).sort(),py));
+ ck("four exact module names",same(py.map(p=>p.split("/").at(-1).slice(0,-3)).sort(),[...s.expected_project_modules].sort()));
+ const control=s.paths.controls,other=py.filter(p=>p!==control);
+ ck("actual full local import closure",same(r.ast_import_edges[control],other)&&other.every(p=>r.ast_import_edges[p].every(q=>py.includes(q))));
+ ck("twenty original methods",r.test_class==="FoldControls"&&same(r.test_methods,s.test_methods)&&r.test_methods.length===20&&new Set(r.test_methods).size===20);
+ const abi=JSON.parse(bundleFiles[s.paths.abi].text),lock=JSON.parse(bundleFiles[s.paths.linux_lock].text);
+ ck("two mutable-arena signatures",same(r.abi_parameter_codes,Object.fromEntries(s.export_order.map(e=>[e,[7,1,1,1,1]])))&&same(r.abi_effect_masks,Object.fromEntries(s.export_order.map(e=>[e,14])))&&r.metadata_bytes_expected_only===672&&abi.export_count===2&&abi.import_count===0&&same(abi.imports,[]));
+ ck("Linux37 and twenty-three definitions",r.linux_input_count===37&&r.linux_definition_count===23&&same(r.linux_definitions,lock.definitions)&&lock.files.length===37);
+ for(const pin of lock.files)ck("entire Linux pin "+pin.upstream_path,same(id4(pin),expected[pin.local_path]));
+ function inertShape(source){
+  const functions={},order=[];let entry=null,block=null;
+  const maximum={typed_parameters:0,physical_parameters:0,instructions_per_block:0};
+  const counts={functions:0,blocks:0,instructions:0};
+  for(const line of source.trimEnd().split("\n").slice(2)){
+   let m=line.match(/^fn ([A-Za-z_][A-Za-z_0-9]*)\(/);
+   if(m){if(entry!==null||functions[m[1]])throw Error("unique complete function");entry=m[1];order.push(entry);functions[entry]={blocks:{},defs:new Set(),calls:new Set(),edges:[],instructions:0};block=null;continue;}
+   if(line==="end"){if(entry===null||block===null)throw Error("complete function end");entry=block=null;continue;}
+   if(entry===null)throw Error("instruction outside function");
+   const fn=functions[entry];m=line.match(/^block ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\)$/);
+   if(m){if(fn.blocks[m[1]])throw Error("unique block");block=m[1];const ps=m[2]?m[2].split(",").map(v=>v.split(":")):[];fn.blocks[block]={parameters:ps,instructions:0};for(const[n]of ps){if(fn.defs.has(n))throw Error("unique complete block SSA");fn.defs.add(n);}maximum.typed_parameters=Math.max(maximum.typed_parameters,ps.length);maximum.physical_parameters=Math.max(maximum.physical_parameters,ps.reduce((n,p)=>n+(p[1]==="mutbuf"?2:1),0));continue;}
+   if(block===null||!line.startsWith("  "))throw Error("instruction within declared block");
+   fn.blocks[block].instructions++;fn.instructions++;
+   m=line.match(/^  ([A-Za-z_][A-Za-z_0-9]*):(u64|usize|u8|bool) = /);
+   if(m){if(fn.defs.has(m[1]))throw Error("unique complete assignment SSA");fn.defs.add(m[1]);}
+   m=line.match(/^  branch \w+ (\w+)\([^)]*\) (\w+)\([^)]*\)$/);
+   if(m)fn.edges.push([block,m[1]],[block,m[2]]);
+   m=line.match(/^  jump (\w+)\([^)]*\)$/);if(m)fn.edges.push([block,m[1]]);
+   m=line.match(/ = call\([^)]*\) (\{.*\})$/);if(m)fn.calls.add(JSON.parse(m[1]).function);
+  }
+  if(entry!==null||order.length!==19)throw Error("nineteen complete functions");
+  const shapes={},graph={};
+  for(const[name,fn]of Object.entries(functions)){const b=Object.values(fn.blocks);maximum.instructions_per_block=Math.max(maximum.instructions_per_block,...b.map(x=>x.instructions));shapes[name]={blocks:b.length,instructions:fn.instructions,edges:fn.edges,ssa_definitions:fn.defs.size};graph[name]=[...fn.calls].sort();counts.functions++;counts.blocks+=b.length;counts.instructions+=fn.instructions;}
+  function depth(name,active){if(active.has(name)||!functions[name])throw Error("complete acyclic call graph");return 1+Math.max(0,...graph[name].map(child=>depth(child,new Set([...active,name]))));}
+  return{counts,maximum,functions:shapes,call_graph:graph,call_depths:Object.fromEntries(order.map(name=>[name,depth(name,new Set())]))};
+ }
+ const measured=inertShape(bundleFiles[s.paths.hia].text);
+ ck("complete inert measured HIA shape",same(r.hia_source_counts,{functions:19,blocks:135,instructions:792})&&same(r.measured_static_function_shapes,measured)&&same(measured.counts,r.hia_source_counts)&&same(measured.maximum,{typed_parameters:15,physical_parameters:16,instructions_per_block:16})&&r.function_wide_ssa_unique===true);
+ ck("all nineteen function contracts",same(Object.keys(measured.functions).sort(),Object.keys(s.function_contracts).sort()));
+ for(const[name,contract]of Object.entries(s.function_contracts))ck("complete static function shape "+name,measured.functions[name].blocks===contract.blocks&&measured.functions[name].instructions===contract.instructions);
+ ck("complete canonical internal calls and four frames",same(r.canonical_internal_calls,measured.call_graph)&&same(r.canonical_internal_calls,s.canonical_call_graph)&&same(r.canonical_call_depths,measured.call_depths)&&same(r.canonical_call_depths,s.canonical_call_depths)&&Math.max(...Object.values(measured.call_depths))===4);
+ const contracts=s.whole_inverse_contracts;
+ ck("complete inverse report length",contracts.length===2&&r.complete_derivation_edits.length===2);
+ contracts.forEach((p,n)=>ck("whole forward/reverse "+p.path,same(r.complete_derivation_edits[n],{path:p.path,edits:p.edits??1,forward:true,reverse:true})));
+ const helpers=["require","annotation","parameters","arguments","checked_value"].map(n=>s.paths.vm+":"+n).sort();
+ ck("five complete actual VM helper comparisons",same(Object.keys(r.whole_function_comparison).sort(),helpers)&&Object.values(r.whole_function_comparison).every(v=>v===true));
+ const literals=JSON.parse(bundleFiles[s.paths.fixture+"/literal-goldens.json"].text),cost=JSON.parse(bundleFiles[s.paths.fixture+"/static-cost.json"].text);
+ ck("complete literal facts",r.literal_rows===128&&r.literal_input_tuples===64&&literals.rows.length===128&&literals.tuple_count===64&&same(r.literal_entries,Object.fromEntries(s.export_order.map(e=>[e,64]))));
+ ck("conservative full-domain resource facts",same(r.static_resource_maximum,{instructions:64273,blocks:8047})&&same(r.static_resource_maximum,cost.overall_upper)&&r.large_size_envelope_checks===16320&&r.static_resource_scope==="Conservative full-domain upper envelopes; no measured counters or attaining physical tuple.");
+ ck("plans separate from execution",same(r.planned_observation_counts,s.planned_observation_counts)&&same(r.planned_counter_subset_not_execution,s.planned_counter_subset)&&same(r.planned_controlled_nonreturns_not_execution,{"instruction-fuel":2,"block-fuel":2,"checked-shift":2}));
+ const review={"prepare.py":spec.objects["prepare.py"],"selection.json":assembly.computed.selection,"source-audit.py":spec.objects["source-audit.py"],"source-bundle.json":spec.objects["source-bundle.json"]};
+ const fullReview=Object.fromEntries(Object.entries(review).map(([name,pin])=>[s.base+"/review-r1/"+name,pin]));
+ ck("entire review inputs unchanged",same(r.review_inputs_before,fullReview)&&same(r.review_inputs_after,fullReview));
+ ck("bootstrap completed preparation",boot.schema==="heptakernel.linux-bitmap-fold-v1-preparation-bootstrap-receipt.v1"&&boot.preparation_exit===0&&boot.unchanged===true&&boot.inline_file_count===3&&boot.external_original_file_count===2&&boot.review_file_count===4);
+ ck("bootstrap stdin and review bytes",same(boot.stdin,Object.fromEntries(["bytes","sha256","git_blob"].map(k=>[k,assembly.computed.stdin[k]])))&&same(boot.review_before,review)&&same(boot.review_after,review));
+ ck("bootstrap project and machine execution zero",["project_functions_executed","compiler","decoder","gate","subject_load","subject_call","guest"].every(k=>boot[k]===0));
+ ck("whole external bundle unchanged",same(boot.external_bundle.logical_identity,spec.external_bundle.logical_identity)&&boot.external_bundle.ordered_join_equal===true&&boot.external_bundle.complete_original_bytes_unchanged===true&&boot.external_bundle.parts.length===2);
+ boot.external_bundle.parts.forEach((part,n)=>{const frozen=assembly.external_parts[n],lex=bootLex.external_bundle.parts[n];ck("whole original slice "+n,part.path===frozen.path&&same(part.before,frozen.identity)&&same(part.after,frozen.identity)&&same(lex.before_version,lex.after_version)&&same(Object.keys(lex.before_version).sort(),["st_ctime_ns","st_dev","st_ino","st_mode","st_mtime_ns","st_size"])&&part.complete_original_bytes_unchanged===true);});
+ ck("future omitted stdin and CPU",!Object.hasOwn(future,"stdin")&&!Object.hasOwn(future,"cpu_quota_percent")&&future.memory_max_bytes===1073741824&&future.timeout_seconds===1200&&future.nice===10&&same(future.env,{LC_ALL:"C.UTF-8",TZ:"UTC"}));
+ return{checks,complete_original_outputs:{report:I.identity(t.report),inputs:I.identity(t.inputs),selection:I.identity(t.selection),future:I.identity(t.future),bootstrap:I.identity(t.bootstrap)},source_execution:false,native_qualification:false};
+}

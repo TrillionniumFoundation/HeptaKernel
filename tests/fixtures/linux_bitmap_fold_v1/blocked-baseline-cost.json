@@ -1,0 +1,71 @@
+{
+  "schema": "heptakernel.bitmap-fold-baseline-static-cost.v1",
+  "state": "BLOCKED_FIXED_BUDGET_NOT_A_QUALIFIED_SOURCE_TUPLE",
+  "hia": {
+    "bytes": 30993,
+    "sha256": "12b49ee9c2f9f0d32ba6d9993fcd69ddda4c9a98a2bea0e5479b02c14bc97c94",
+    "git_blob": "035d7af21302f3051b9d33bbd43ef449be4512fe",
+    "mode": 420
+  },
+  "source_shape": {
+    "functions": 2,
+    "blocks": 60,
+    "instructions": 246,
+    "max_typed_parameters": 11,
+    "max_physical_parameters": 12,
+    "max_instructions_per_block": 11
+  },
+  "fixed_limits": {
+    "instructions": 65536,
+    "blocks": 8192,
+    "typed_parameters": 16,
+    "physical_parameters": 16,
+    "source_bytes": 65536,
+    "source_lines": 1024,
+    "blocks_per_function": 40
+  },
+  "positive_size_path": {
+    "variables": {
+      "n": "normalized nbits, 1..32768",
+      "B": "ceil(n / W) * W / 8 <=4096",
+      "H": "number of set bits observed in the live source, 0..n"
+    },
+    "instructions": "50 + 4*B + 16*n + 10*H",
+    "blocks": "13 + B + 3*n + H",
+    "loads": "n + H",
+    "stores": "B + H",
+    "attaining_witness": {
+      "arena_bytes": 8192,
+      "dst": "4096",
+      "orig": "0",
+      "raw_size": "1",
+      "raw_nbits": "32768",
+      "source_prefix": "4096 bytes FF",
+      "destination_prefix": "4096 arbitrary bytes",
+      "H": 32768,
+      "B": 4096
+    },
+    "maxima": {
+      "instructions": 868402,
+      "blocks": 135181,
+      "loads": 65536,
+      "stores": 36864
+    }
+  },
+  "zero_size_path": {
+    "max_nonzero_free_probe_instructions": 90174,
+    "max_blocks": 28687,
+    "witness": {
+      "dst": "0",
+      "orig": "4096",
+      "raw_size": "0",
+      "raw_nbits": "32767",
+      "arena_bytes": 8192,
+      "source_prefix": "4096 zero bytes"
+    },
+    "note": "Two extra setup instructions for partial last byte; all-byte outside case takes address/overlap/load/test/next/step, with one tail mask. No stores before modulo-domain probe succeeds."
+  },
+  "conclusion": "The full 4096-byte/32768-bit domain is retained. This correct sequential value baseline exceeds both unchanged fuel limits, may partially mutate a root before a fuel trap, and MUST NOT be admitted as a bounded qualified leaf. Neither source execution nor native execution was performed.",
+  "next_implementation": "Coalesce the byte zero loop, then replace per-bit scan/set with chunked folding. Separate destination-before-source (no forward feedback) and destination-after-source. For forward overlap first fold only the surviving source prefix; then preserve ascending live feedback with delta_bits % size, including sub-byte feedback. Do not cache pre-clear source or reject overlapping inputs to hide cost.",
+  "not_claimed": "No lower bound on all possible algorithms; these are exact costs of this frozen baseline."
+}

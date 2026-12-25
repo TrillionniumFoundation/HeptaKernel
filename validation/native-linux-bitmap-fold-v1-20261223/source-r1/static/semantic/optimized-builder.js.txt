@@ -1,0 +1,26 @@
+function foldHiaBuilder(){
+ const functions=[],decl=(...v)=>v.map(x=>x.split(":"));
+ function F(name,signature,effects,build){
+  const blocks=[];
+  function B(label,parameters,body){
+   let counter=0;const p={},code=[],lines=[];
+   for(const [k,t]of parameters)p[k]={name:label+"_"+k,type:t};
+   const x={p,op:(k,type,op,args,annotation)=>{
+    const target={name:label+"_v"+counter++,type};let suffix="";
+    if(annotation)suffix=" "+(op==="const"&&typeof annotation.value==="string"?('{"value":'+annotation.value+'}'):JSON.stringify(annotation));
+    lines.push("  "+target.name+":"+type+" = "+op+"("+args.map(a=>a.name).join(",")+")"+suffix);
+    code.push({kind:"assign",target,op,args,annotation});return target;
+   },c:(k,t,v)=>x.op(k,t,"const",[],{value:v}),call:(k,fn,args)=>x.op(k,"u64","call",args,{function:fn}),cast:(k,t,v)=>x.op(k,t,"int.cast",[v],{mode:"wrap"}),
+   store:(a,at,v)=>{lines.push("  _ = buffer.store("+[a,at,v].map(z=>z.name).join(",")+")");code.push({kind:"store",args:[a,at,v]});},
+   j:(target,args)=>{lines.push("  jump "+target+"("+args.map(z=>z.name).join(",")+")");code.push({kind:"jump",target,args});},
+   b:(cond,y,ya,no,na)=>{lines.push("  branch "+cond.name+" "+y+"("+ya.map(z=>z.name).join(",")+") "+no+"("+na.map(z=>z.name).join(",")+")");code.push({kind:"branch",cond,yes:{target:y,args:ya},no:{target:no,args:na}});},
+   r:v=>{lines.push("  ret("+v.name+")");code.push({kind:"ret",value:v});}};
+   body(x);blocks.push({name:label,parameters:parameters.map(([k])=>p[k]),code,lines});
+  }
+  build(B,decl);const params=blocks[0].parameters;
+  if(params.map(p=>p.type).join(",")!==signature.map(p=>p[1]).join(","))throw Error("entry signature");
+  const source=["fn "+name+"("+params.map(p=>p.name+":"+p.type).join(",")+") -> (u64) effects("+effects.join(",")+") entry(start)",...blocks.flatMap(b=>["block "+b.name+"("+b.parameters.map(p=>p.name+":"+p.type).join(",")+")",...b.lines]),"end"].join("\n");
+  const value={name,signature,effects,blocks,source};functions.push(value);return value;
+ }
+ return {F,decl,functions,emit:exports=>"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports("+exports.join(",")+")\n"+functions.map(f=>f.source).join("\n")+"\n"};
+}

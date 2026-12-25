@@ -1,0 +1,139 @@
+function reviewFoldControlObserver(T,I){
+ "use strict";
+ const checks=[],need=(label,ok)=>{if(!ok)throw Error(label);checks.push({check:label,pass:true});},same=(a,b)=>I.canonical(a)===I.canonical(b);
+ const required=["controls","vm","model","cases","plan","goldens","mutants","parser","counters_plan","hia"];
+ need("exact ten complete input roles",same(Object.keys(T).sort(),required.slice().sort()));
+ const identities=Object.fromEntries(required.map(k=>[k,I.identity(T[k])]));
+ const plan=JSON.parse(T.plan),gold=JSON.parse(T.goldens),mut=JSON.parse(T.mutants),par=JSON.parse(T.parser),count=JSON.parse(T.counters_plan);
+ const methodNames=[...T.controls.matchAll(/^    def (test_\d\d_[a-z0-9_]+)\(self\):$/gm)].map(m=>m[1]);
+ need("twenty actual unique test methods",methodNames.length===20&&new Set(methodNames).size===20);
+ need("ordered numbered methods 01 through 20",methodNames.every((n,i)=>n.startsWith("test_"+String(i+1).padStart(2,"0")+"_")));
+ const fn={},sourceLines=T.hia.trimEnd().split("\n");let current=null,block=null;
+ for(const line of sourceLines.slice(2)){
+  let m;if((m=/^fn (\w+)\(([^)]*)\)/.exec(line))){need("unique HIA function "+m[1],!fn[m[1]]);current={parameters:m[2]?m[2].split(","):[],blocks:{}};fn[m[1]]=current;block=null;}
+  else if((m=/^block (\w+)\(([^)]*)\)$/.exec(line))){need("unique block "+m[1],current&&!current.blocks[m[1]]);block={parameters:m[2]?m[2].split(","):[],instructions:[]};current.blocks[m[1]]=block;}
+  else if(line==="end"){current=null;block=null;}
+  else {need("HIA line has complete block context",!!block&&line.startsWith("  "));block.instructions.push(line.slice(2));}
+ }
+ const blocks=Object.values(fn).flatMap(f=>Object.values(f.blocks));
+ const words=p=>p.reduce((s,x)=>s+(/:(mutbuf|readbuf)$/.test(x)?2:1),0);
+ const shape={functions:Object.keys(fn).length,blocks:blocks.length,instructions:blocks.reduce((s,b)=>s+b.instructions.length,0),maximum_typed:Math.max(...blocks.map(b=>b.parameters.length)),maximum_physical:Math.max(...blocks.map(b=>words(b.parameters))),maximum_block_instructions:Math.max(...blocks.map(b=>b.instructions.length)),source_lines:sourceLines.length,source_bytes:identities.hia.bytes};
+ need("actual 19-function/135-block/792-instruction producer",shape.functions===19&&shape.blocks===135&&shape.instructions===792);
+ need("actual 15 typed / 16 physical cap",shape.maximum_typed===15&&shape.maximum_physical===16&&shape.maximum_block_instructions<=16);
+ need("full source fits unchanged parser source bound",shape.source_bytes<=65536&&shape.source_lines<=1024&&T.hia.endsWith("\n"));
+ need("counter plan pins exact subject",same(count.subject_source_identity,identities.hia));
+ const censusPerProfile={
+  grid:plan.grid_counts.length*plan.grid_sizes.length*plan.arrangements.length,
+  feedback:plan.feedback_counts.length*plan.feedback_sizes.length*plan.feedback_byte_distances.length,
+  zero:plan.zero_lengths.length*plan.high_words.length*2,
+  raw:plan.high_words.length*(1+3*2),extent:plan.extent_counts.length*3*2,count:2*2,maximum:plan.maximum_sizes.length*plan.maximum_arrangements.length
+ };
+ need("complete corpus formula per profile",same(censusPerProfile,{grid:765,feedback:378,zero:56,raw:28,extent:42,count:4,maximum:36}));
+ const corpus=Object.values(censusPerProfile).reduce((a,b)=>a+b,0)*2;
+ const properties={test04:2*4*2,test05:2*(4+3*2+1),test06:2*4+2,test07:2*4,test08:gold.rows.filter(r=>["backward-wrap-once-0x79","seed-above-prefix-P-survives","live-copy-final-byte-mask"].includes(r.label)).length,test09:2*7*2*3,test10:2*8,test11:2*4,test12:2*2,test13:2*2,test19:2};
+ const propertyCount=Object.values(properties).reduce((a,b)=>a+b,0);
+ const streams=[corpus,gold.rows.length*8,propertyCount,mut.rows.length,par.rows.length,2*9*4+2*6+2*16+2+2+2];
+ need("six independently counted stream sizes",same(streams,[2618,1024,180,18,16,122]));
+ need("planned six streams equal independent counts",same(streams,count.planned_stream_rows));
+ const returned=streams.slice(0,4).reduce((a,b)=>a+b,0),calls=returned+6,parses=1+2+mut.rows.length+par.rows.length;
+ need("calls/returns/parses algebra",returned===3840&&calls===3846&&parses===37);
+ need("declared actual-counter plan is only UNEXECUTED",count.state==="UNEXECUTED"&&same(count.planned_counters,{parses,calls,returns:returned}));
+ need("six controlled nonreturns independently partitioned",same(count.controlled_nonreturns,{total:6,instruction_fuel:2,block_fuel:2,checked_shift:2}));
+ need("domain/root/observer refusals independently partitioned",same(count.other_refusals,{argument_domain:72,root_domain:12,strict_observer:32}));
+ need("golden tuple/profile/record sizes",gold.tuple_count===64&&gold.profile_observations===128&&gold.rows.length===128);
+ need("exact typed semantic mutant count",mut.count===18&&mut.rows.length===18&&new Set(mut.rows.map(r=>r.id)).size===18);
+ need("exact parser negative count",par.count===16&&par.rows.length===16&&new Set(par.rows.map(r=>r.id)).size===16);
+ const snippets={
+  controls:[
+   'fields = {"return", "instructions", "blocks", "loads", "stores", "memory_events",',
+   'require(type(event) is tuple and len(event) == 3, "exact memory event tuple")',
+   'require(replay[offset] == value, "load observes preceding stores in the same arena")',
+   'replay[offset] = value',
+   'require(bytes(replay) == after and exact_equal(stores, result["stores"]), "ordered stores reproduce whole arena")',
+   'require(exact_equal(actual_loads, loads), "ordered complete loads")',
+   'require(guarded_before == b"\\xd3" * prefix + before + b"\\x6b" * 32, "original complete guarded allocation")',
+   'require(guarded_after == b"\\xd3" * prefix + after + b"\\x6b" * 32, "both guards and complete arena")',
+   'require(exact_equal(record["expected"], expected), "independent full reference fields")',
+   'require(after == before and not result["stores"], "all refusals preserve the whole arena")',
+   'require(not result["memory_events"] and after == before, "alias/zero no-access path")',
+   'require(all(type(value) is int and 0 <= value <= vm.LIMITS[expected_types[name]]',
+   'require(instruction_total == result["instructions"], "instruction count from full block trace")',
+   'require(sum(visits.values()) == result["blocks"], "all actual block visits")',
+   'counter_delta": {k: vm.COUNTERS[k] - counters_before[k]',
+   'self.assertEqual(sum(r["calls"] for r in exceptional), 6)',
+   'self.assertEqual(sum(r["returns"] for r in exceptional), 0)',
+   'self.assertEqual(len(exceptional), 6)',
+   'check_semantics=False',
+   'self.assertNotEqual((record["result"]["return"], record["after"]),',
+   'self.assertEqual(vm.COUNTERS[field], sum(r["result"][field] for r in returned) +',
+   'self.assertEqual(vm.COUNTERS[field], sum(len(r["result"][field]) for r in returned) +'
+  ],
+  vm:[
+   'COUNTERS["parses"] += 1',
+   'require(type(value) is int and 0 <= value <= LIMITS[typ], "typed scalar value")',
+   'require(type(limit) is int and 0 < limit <= INSTRUCTION_FUEL[entry],',
+   'require(type(depth) is int and 0 <= depth <= 3 and name in program, "four frames with shared transitive fuel")',
+   'require(context["blocks"] <= BLOCK_FUEL[entry], "transitive block fuel")',
+   'require(context["instructions"] <= limit, "transitive instruction fuel")',
+   'require(view is supplied_args[0], "load belongs to the complete supplied arena")',
+   'require(view is supplied_args[0], "store belongs to the complete supplied arena")',
+   'context["memory_events"].append(("load", offset, value))',
+   'context["memory_events"].append(("store", offset, value))',
+   'COUNTERS["returns"] += 1',
+   'INSTRUCTION_FUEL = {name: 65536 for name in EXPORTS}',
+   'BLOCK_FUEL = {name: 8192 for name in EXPORTS}'
+  ]
+ };
+ for(const [role,items]of Object.entries(snippets))for(let j=0;j<items.length;j++)need("complete frozen "+role+" guard "+j,T[role].includes(items[j]));
+ const run=T.vm.slice(T.vm.indexOf("\ndef run(")),parse=T.vm.slice(T.vm.indexOf("\ndef parse("));
+ need("domain rejection precedes counter call increment",run.indexOf('supplied_args.append(checked_value(value, typ))')<run.indexOf('COUNTERS["calls"] += 1'));
+ need("invalid parser cases increment parse counter",parse.indexOf('COUNTERS["parses"] += 1')<parse.indexOf('require(type(source)'));
+ need("load value capture precedes ordered memory event",run.indexOf('value = view[offset]')<run.indexOf('context["memory_events"].append(("load", offset, value))'));
+ need("store mutation precedes ordered memory event",run.indexOf('view[offset] = value')<run.indexOf('context["memory_events"].append(("store", offset, value))'));
+ need("both returned and exceptional counts included",T.controls.includes('returned = OBSERVATIONS + GOLDEN_OBSERVATIONS + PROPERTY_OBSERVATIONS + MUTANT_OBSERVATIONS')&&T.controls.includes('sum(r[field] for r in exceptional)'));
+ const ref=(function independentFold(row,width){
+ const initial=Uint8Array.from(row.arena_hex.match(/../g)||[],x=>parseInt(x,16));
+ const words=["dst","orig","raw_size","raw_nbits"].map(k=>BigInt(row[k]));
+ const [d,o,sr,nr]=words,size=sr&0xffffffffn,n=nr&0xffffffffn,E=(1n<<64n)-22n;
+ const base=(ret,after,path,extent=null)=>({return:String(ret),after_hex:Array.from(after,x=>x.toString(16).padStart(2,"0")).join(""),path,size:String(size),nbits:String(n),extent});
+ if(initial.length>8192)return base(E,initial,"capture");
+ if(d===o)return base(0,initial,"exact-alias");
+ if(n===0n)return base(0,initial,"zero-count");
+ if(n>32768n)return base(E,initial,"count");
+ const extent=Number((n+BigInt(width)-1n)/BigInt(width))*width/8;
+ if(d>BigInt(initial.length)||BigInt(extent)>BigInt(initial.length)-d)return base(E,initial,"destination");
+ if(o>BigInt(initial.length)||BigInt(extent)>BigInt(initial.length)-o)return base(E,initial,"source");
+ const after=initial.slice();after.fill(0,Number(d),Number(d)+extent);
+ for(let bit=0;bit<Number(n);bit++){
+  const at=Number(o)+Math.floor(bit/8);
+  if((after[at]&(1<<(bit%8)))===0)continue;
+  if(size===0n)return base(E,initial,"undefined-modulo");
+  const target=Number(BigInt(bit)%size);
+  after[Number(d)+Math.floor(target/8)]|=1<<(target%8);
+ }
+ return base(0,after,"fold",extent);
+});
+ const maths=[];
+ for(let j=0;j<gold.rows.length;j++){
+  const r=gold.rows[j];need("literal exact four raw-u64 strings "+j,["dst","orig","raw_size","raw_nbits"].every(k=>typeof r[k]==="string"&&/^\d+$/.test(r[k])&&BigInt(r[k])<1n<<64n));
+  const expected=ref(r,r.word_bits);need("independent live per-bit whole-arena literal "+j,same(expected,r.expected));
+  maths.push({ordinal:j,entry:r.entry,label:r.label,result_identity:I.identity(I.canonical(expected))});
+ }
+ const fnBody=(source,name)=>{const a=source.indexOf("fn "+name+"(");if(a<0)throw Error(name);const b=source.indexOf("\nend",a)+4;return {a,b,text:source.slice(a,b)};};
+ for(let j=0;j<mut.rows.length;j++){
+  const r=mut.rows[j],original=fnBody(T.hia,r.function);
+  need("mutant single complete original span "+r.id,original.text.split(r.old).length===2);
+  const changed=T.hia.slice(0,original.a)+original.text.replace(r.old,r.new)+T.hia.slice(original.b);
+  need("complete mutated source fixed identity "+r.id,same(I.identity(changed),r.mutated_source_identity));
+  const expected=ref(r.input,r.entry.endsWith("32_v1")?32:64);need("mutant input original independent full root "+r.id,same(expected,r.expected_original));
+ }
+ for(const entry of ["native_linux_bitmap_fold32_v1","native_linux_bitmap_fold64_v1"]){
+  const body=fnBody(T.hia,entry).text;
+  need("checked shift test exact original slot "+entry,body.split('start_v0:u64 = const() {"value":'+(entry.endsWith("32_v1")?5:6)+'}').length===2);
+ }
+ const negatives=(T.controls.match(/^                \("[a-z-]+", lambda r:/gm)||[]).length;
+ need("sixteen distinct observer mutations",negatives===16);
+ need("normal mutant parse/run not hidden by exception handler",T.controls.includes('program = vm.parse(source)\n            record = observe(program, item["id"], item["entry"],')&&T.controls.includes('check_semantics=False)\n            expected = record["expected"]'));
+ const paths=gold.rows.reduce((a,r)=>(a[r.expected.path]=(a[r.expected.path]||0)+1,a),{});
+ return {schema:"heptakernel.bitmap-fold-independent-control-observer-peer.v1",status:"STATIC_NARROW_PASS_NO_EXECUTION",inputs:identities,methods:methodNames,source_structure:shape,census:{per_profile:censusPerProfile,property_methods:properties,streams,parses,calls,returns:returned,nonreturns:6},literal_paths:paths,independent_full_root_results:maths,checks,check_count:checks.length,scope:"Pure JavaScript source-text/fixture/arithmetic review only. No Python import, candidate parser, VM or HIA execution. Checks that controls enforce ordered original event replay and guard/full-root comparisons; no actual event stream or tested runtime result is claimed.",limitations:["Full HIA semantic/cost review belongs to separate peer; this checker measures structure, not all algorithm paths.","No candidate source suite or native program executed.","Semantic mutant behavior must still return normally and differ during the future actual SOURCE suite.","No outer/preparer/auditor/exact request review included."],H_calls:0,producer_starts:0,main_writes:0};
+}

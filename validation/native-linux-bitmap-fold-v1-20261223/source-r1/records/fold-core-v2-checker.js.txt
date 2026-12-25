@@ -1,0 +1,139 @@
+function reviewFoldCore(bundleText, manifestText, I) {
+  let checks = 0;
+  const groups = [];
+  function check(ok, label) { checks++; if (!ok) throw Error("Fold static review: " + label); }
+  const equal = (a, b) => I.canonical(a) === I.canonical(b);
+  const bundle = JSON.parse(bundleText), manifest = JSON.parse(manifestText);
+  check(bundle.schema === "heptakernel.linux-bitmap-fold-v1-source-bundle.v1", "bundle schema");
+  check(manifest.schema === "heptakernel.linux-bitmap-fold-v1-source-manifest.v1", "manifest schema");
+  check(bundle.state === "UNEXECUTED_SOURCE_CANDIDATE" && manifest.state === bundle.state, "unexecuted state");
+  check(equal(bundle.manifest_identity, I.identity(manifestText)), "complete manifest identity");
+  check(Array.isArray(bundle.files) && bundle.files.length === 69 && manifest.files.length === 69, "all69 source bodies");
+  const T = {}, rows = [];
+  for (const r of bundle.files) {
+    check(typeof r.path === "string" && !r.path.startsWith("/") && !r.path.split("/").includes("..") && !(r.path in T), "unique safe source path");
+    check(typeof r.text === "string" && r.mode === 420, "complete UTF8 source and mode");
+    const id = I.identity(r.text);
+    for (const k of ["bytes", "sha256", "git_blob", "mode"]) check(r[k] === id[k], r.path + ":" + k);
+    check(typeof r.role === "string" && r.role.length > 0, "explicit source role");
+    T[r.path] = r.text;
+    rows.push({path:r.path, bytes:r.bytes, sha256:r.sha256, git_blob:r.git_blob, mode:r.mode, role:r.role});
+  }
+  check(equal(rows, manifest.files), "complete ordered manifest rows");
+  check(equal(rows.map(r => r.path), rows.map(r => r.path).sort()), "canonical path order");
+  check(rows.reduce((s,r) => s+r.bytes,0) === manifest.source_bytes && manifest.source_bytes === 1117617, "whole source bytes");
+  check(manifest.source_count === 69 && manifest.new_namespace_paths === 68, "namespace counts");
+  const shared = "compatibility/hia-link-disjoint-toolchain-lock.json";
+  check(manifest.existing_shared_path === shared && I.gitBlob(T[shared]) === "a4b8a2a59ba99c11187cd93c8b0ca402088cd28f", "unchanged shared lock");
+  check(rows.filter(r => r.path !== shared).every(r => r.path.includes("bitmap_fold") || r.path.includes("bitmap-fold")), "isolated Fold paths");
+  const prefix = "tests/fixtures/linux_bitmap_fold_v1/";
+  const text = leaf => { check(typeof T[prefix+leaf] === "string", "fixture " + leaf); return T[prefix+leaf]; };
+  const data = leaf => JSON.parse(text(leaf));
+  const pure = leaf => eval("(" + text(leaf) + ")");
+  const hia = T["src/linux_bitmap_fold_v1.hepta"], vm = T["tests/linux_bitmap_fold_v1_typed_vm.py"];
+  const abi = JSON.parse(T["compatibility/native-linux-bitmap-fold-v1-abi.json"]);
+  check(I.gitBlob(hia) === "a4f439450e1c9db910756c9b2a04274d46ffe40c", "only optimized HIA subject");
+  check(pure("hia-builder.js.txt")() === hia, "complete independent generation replay");
+  function inverse(proof, parent, candidate, count) {
+    check(proof.edits.length === count && equal(proof.parent,I.identity(parent)) && equal(proof.candidate,I.identity(candidate)), "whole inverse identities/count");
+    let current=parent;
+    for (const e of proof.edits) {
+      check(equal(Object.keys(e).sort(), ["count","label","new","old","position"]), "exact five edit fields");
+      check(Number.isSafeInteger(e.position) && e.position >= 0 && e.count === 1 && typeof e.count === "number", "exact position/count");
+      check(current.slice(e.position,e.position+e.old.length) === e.old && current.split(e.old).length === 2, "unique complete original span");
+      current=current.slice(0,e.position)+e.new+current.slice(e.position+e.old.length);
+    }
+    check(current === candidate, "complete forward body");
+    for (const e of [...proof.edits].reverse()) {
+      check(current.slice(e.position,e.position+e.new.length) === e.new, "exact reverse span");
+      current=current.slice(0,e.position)+e.old+current.slice(e.position+e.new.length);
+    }
+    check(current === parent, "complete inverse body");
+  }
+  inverse(data("hia-whole-inverse.json"),text("parent-direct.hepta.txt"),hia,1);
+  inverse(data("typed-vm-whole-inverse.json"),text("parent-bitremap-typed-vm.py.txt"),vm,13);
+  const blocked=data("blocked-baseline-cost.json");
+  check(I.gitBlob(text("parent-direct.hepta.txt")) === "035d7af21302f3051b9d33bbd43ef449be4512fe", "blocked direct baseline preserved");
+  groups.push({group:"complete source and lineage",sources:69,source_bytes:manifest.source_bytes,whole_inverse_edits:[1,13],original_baseline_executable:false});
+
+  const inspect=pure("static-structure-checker.js.txt"), shape=inspect(hia,I);
+  check(shape.errors.length === 0 && shape.checks.every(r=>r.passed), "complete typed/physical/CFG checks");
+  check(equal(shape.shape,{functions:19,blocks:135,instructions:792,max_typed_parameters:15,max_physical_parameters:16,max_active_frames:4,lines:967}), "actual optimized shape");
+  const cost=pure("static-cost-checker.js.txt")(hia,inspect,I);
+  check(equal(cost,data("static-cost.json")), "whole static cost proof regenerated");
+  check(equal(cost.overall_upper,{instructions:64273,blocks:8047}) && cost.all_checks_passed, "full-domain envelopes within unchanged budget");
+  check(blocked.state === "BLOCKED_FIXED_BUDGET_NOT_A_QUALIFIED_SOURCE_TUPLE" && blocked.positive_size_path.maxima.instructions > 65536 && blocked.positive_size_path.maxima.blocks > 8192, "old baseline remains blocked");
+  check(abi.schema === "heptakernel.native-linux-bitmap-fold-v1-abi.v1" && equal(abi.source_identity,I.identity(hia)), "ABI exact subject");
+  check(abi.exports.length === 2 && abi.imports.length === 0 && abi.expected_metadata_bytes === 672, "export/import metadata");
+  for (const [i,r] of abi.exports.entries()) {
+    check(r.name === "native_linux_bitmap_fold"+[32,64][i]+"_v1" && r.unsigned_long_bits === [32,64][i], "two numeric word profiles");
+    check(equal(r.parameter_codes,[7,1,1,1,1]) && r.scalar_register_words === 6 && r.effect_mask === 14 && r.output_argument_index === 0 && r.result_code === 1, "six-word single mutable arena ABI");
+  }
+  check(abi.input_domain.arena_bytes_max === 8192 && abi.input_domain.bitmap_prefix_bytes_max === 4096 && abi.input_domain.nonalias_logical_bits_max === 32768, "complete domain unchanged");
+  check(abi.source_interpreter_bounds.instruction_fuel === 65536 && abi.source_interpreter_bounds.block_fuel === 8192 && abi.source_interpreter_bounds.active_frames === 4, "VM fuel/frame caps");
+  check(abi.source_interpreter_bounds.typed_parameters_per_block === 16 && abi.source_interpreter_bounds.physical_parameters_per_block === 16, "compiler argument caps");
+  const linux=JSON.parse(T["compatibility/native-linux-bitmap-fold-v1-linux-source-lock.json"]);
+  check(linux.schema === "heptakernel.native-linux-bitmap-fold-v1-linux-source-lock.v1" && linux.repository === "gregkh/linux" && linux.commit === "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d", "pinned complete Linux lock");
+  check(linux.files.length === 37 && linux.definitions.length === 23, "all Linux files/definitions");
+  const upstream={};
+  for(const row of linux.files) {
+    check(row.local_path === "tests/linux_reference/bitmap_fold_locked/"+row.upstream_path, "exact upstream/local path binding");
+    const t=T[row.local_path];check(typeof t === "string", "complete locked original");
+    for(const k of ["bytes","sha256","git_blob","mode"])check(I.identity(t)[k] === row[k], "Linux full identity:"+row.upstream_path+":"+k);
+    upstream[row.upstream_path]=t;
+  }
+  for(const row of linux.definitions) {
+    const t=upstream[row.upstream_path].split("\n").slice(row.start_line-1,row.end_line).join("\n");
+    check(t === row.text, "complete original definition:"+row.name);
+    for(const k of ["bytes","sha256","git_blob","mode"])check(I.identity(t)[k] === row[k], "definition identity:"+row.name+":"+k);
+  }
+  const fold=linux.definitions.find(r=>r.name==="bitmap_fold").text;
+  check(fold.indexOf("if (dst == orig)") < fold.indexOf("bitmap_zero(dst, nbits)") &&
+        fold.indexOf("bitmap_zero(dst, nbits)") < fold.indexOf("for_each_set_bit(oldbit, orig, nbits)") &&
+        fold.includes("set_bit(oldbit % sz, dst);"), "real alias/clear/live scan/modulo order");
+  groups.push({group:"shape, cost, ABI, original Linux",shape:shape.shape,typed_checks:shape.checks.length,cost_checks:cost.checks,static_envelopes:cost.overall_upper,linux_files:37,complete_definitions:23});
+  const oracle=pure("word-live-model.js.txt"),closed=pure("closed-feedback.js.txt"),optimized=pure("optimized-arithmetic.js.txt");
+  const golden=data("literal-goldens.json"), inputs=pure("literal-input-generator.js.txt")();
+  check(inputs.length===64 && golden.tuple_count===64 && golden.profile_observations===128 && golden.rows.length===128, "64 complete tuples by two profiles");
+  const expectedGoldens=[];
+  for(const W of [32,64])for(const row of inputs) expectedGoldens.push({entry:"native_linux_bitmap_fold"+W+"_v1",word_bits:W,...row,expected:oracle(row,W,"word-find")});
+  check(equal(expectedGoldens,golden.rows), "all literal fields including complete output roots and exact raw words");
+  for(const row of golden.rows) {
+    check(equal(oracle(row,row.word_bits,"live-bit"),row.expected), "literal independent bit oracle:"+row.entry+"/"+row.label);
+    check(equal(closed(row,row.word_bits),row.expected), "literal feedback closure:"+row.entry+"/"+row.label);
+    check(equal(optimized(row,row.word_bits),row.expected), "literal optimized arithmetic:"+row.entry+"/"+row.label);
+  }
+  groups.push({group:"full literal mathematics",tuples:64,word_profiles:2,observations:128,independent_results_per_observation:4,vm_execution:false});
+
+  const plan=data("case-plan.json"), census=data("case-census.json"), cases=pure("case-generator.js.txt")(plan);
+  check(cases.length===2618 && equal(I.identity(JSON.stringify(cases)+"\n"),census.ordered_rows_identity), "complete original corpus ordered identity");
+  check(cases.filter(r=>r.word_bits===32).length===1309 && cases.filter(r=>r.word_bits===64).length===1309, "both complete profiles");
+  check(new Set(cases.map((r,i)=>r.entry+"/"+String(i).padStart(6,"0")+"/"+r.label)).size===2618, "ordinal preserves all original labels");
+  let span=0;
+  for(const row of cases) {
+    check(/^(?:[0-9a-f]{2})*$/.test(row.arena_hex), "complete canonical corpus arena");
+    for(const field of ["dst","orig","raw_size","raw_nbits"])check(typeof row[field]==="string" && /^(0|[1-9][0-9]*)$/.test(row[field]) && BigInt(row[field])<(1n<<64n), "full corpus u64:"+field);
+    span+=8*(row.arena_hex.length/2)+540;
+  }
+  check(span===7710168 && census.planned_native_eight_offsets.calls===20944 && census.planned_native_eight_offsets.single_guarded_arena_span===span, "eight-offset whole-root census only");
+  const control=T["tests/test_linux_bitmap_fold_v1.py"], methods=[...control.matchAll(/^    def (test_\w+)\(/gm)].map(m=>m[1]), cp=data("control-plan.json");
+  check(methods.length===20 && new Set(methods).size===20 && methods.every((s,i)=>s.startsWith("test_"+String(i+1).padStart(2,"0")+"_")), "20 exact ordered methods");
+  check(equal(cp.planned_stream_rows,[2618,1024,180,18,16,122]) && equal(cp.planned_counters,{parses:37,calls:3846,returns:3840}), "static six-stream/counter contract");
+  check(cp.controlled_nonreturns.total===6 && 3846-3840===6 && 2618+1024+180+18===3840, "six controlled exceptions remain distinct");
+  check(equal(manifest.python_modules,["tests/test_linux_bitmap_fold_v1.py","tests/linux_bitmap_fold_v1_typed_vm.py","tests/linux_bitmap_fold_v1_reference.py","tests/linux_bitmap_fold_v1_cases.py"]), "four functional Python modules");
+  check(manifest.python_modules.every(p=>typeof T[p]==="string"), "all functional module bodies included");
+  const mutants=data("semantic-mutants.json"), parser=data("parser-refusals.json");
+  check(mutants.count===18 && mutants.rows.length===18 && parser.count===16 && parser.rows.length===16, "exact mutation and parser plans");
+  for(const r of mutants.rows){
+    const start=hia.indexOf("fn "+r.function+"("),stop=hia.indexOf("\nend",start)+4,body=hia.slice(start,stop);
+    check(start>=0 && body.split(r.old).length===2, "one mutation span:"+r.id);
+    const candidate=hia.slice(0,start)+body.replace(r.old,r.new)+hia.slice(stop);
+    check(equal(I.identity(candidate),r.mutated_source_identity), "whole mutant source identity:"+r.id);
+    check(equal(oracle(r.input,r.word_bits,"live-bit"),r.expected_original), "mutant original full independent result:"+r.id);
+  }
+  check(control.includes('self.assertEqual(vm.COUNTERS["calls"], 3846)') && control.includes('self.assertEqual(vm.COUNTERS["returns"], 3840)'), "test20 original global counters");
+  check(control.includes('sum(r[field] for r in exceptional)') && control.includes('self.assertEqual(len(exceptional), 6)'), "unmodified exception deltas included");
+  check(!/(?:subprocess|ctypes|os\.system|Popen|eval\(|exec\()/.test(control), "controls do not launch native/system processes");
+  groups.push({group:"corpus and source-control contract",corpus_rows:2618,ordered_rows_identity:census.ordered_rows_identity,literal_rows:128,methods,planned_stream_rows:cp.planned_stream_rows,planned_counters:cp.planned_counters,controlled_nonreturns:cp.controlled_nonreturns,mutants:18,parser_refusals:16,planned_native_calls_only:20944,planned_guarded_span_only:span});
+  return {schema:"heptakernel.bitmap-fold.core-static-review.v1",state:"STATIC_SOURCE_DATA_PASS_UNEXECUTED",bundle:I.identity(bundleText),manifest:I.identity(manifestText),checks,all_checks_passed:true,groups,scope:"Complete source identities, source generation and inverses, existing shape/cost replay, literal arithmetic, ordered corpus identity/census and control accounting. No Python, HIA interpreter, compiler, native, guest or phase was executed.",runtime:{python:0,vm:0,compiler:0,native:0,guest:0},source_qualification:"PENDING_ACTUAL_SOURCE20"};
+}

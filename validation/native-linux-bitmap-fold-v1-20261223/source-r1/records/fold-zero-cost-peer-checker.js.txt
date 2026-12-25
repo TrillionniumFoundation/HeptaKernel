@@ -1,0 +1,52 @@
+function reviewFoldZeroCost(T,I){
+ let checks=0;const ck=(v,s)=>{checks++;if(!v)throw Error(s);};
+ const pins={proof:"d3c6c1f09d34d87c7fb742d0428a0936936e35ca",checker:"42e144fdf0e820b837909d22aea9419011f2f4aa",hia:"a4f439450e1c9db910756c9b2a04274d46ffe40c"};
+ for(const [k,v] of Object.entries(pins))ck(I.gitBlob(T[k])===v,"whole input "+k);
+ const p=JSON.parse(T.proof),at=T.hia.indexOf("fn fold_zero_bytes("),end=T.hia.indexOf("\nend\n",at)+5,body=T.hia.slice(at,end);
+ ck(I.gitBlob(body)==="6c5e8e63f740384858cdca678f4c7df3d532abbe","whole zero helper");
+ const bs={};let active;for(const line of body.split("\n")){const m=/^block (\w+)\(/.exec(line);if(m){active=m[1];bs[active]=[];}else if(active&&line.startsWith("  "))bs[active].push(line);}
+ const want={start:6,full_setup:2,full:16,tail_check:2,tail:4,done:2};
+ ck(Object.keys(bs).join()===Object.keys(want).join(),"all helper blocks");
+ for(const [k,n]of Object.entries(want))ck(bs[k].length===n,"block cost "+k);
+ ck(bs.full.filter(x=>x.includes(" = buffer.store(")).length===7,"full seven stores");
+ ck(bs.tail.filter(x=>x.includes(" = buffer.store(")).length===1,"tail one store");
+ ck(body.includes('const() {"value":7}')&&body.includes("compare.le(full_v6,full_last)")&&body.includes("compare.lt(tail_v0,tail_end)"),"literal stride and complete loop conditions");
+ ck(T.checker.includes("full zero9376/590"),"original local bound");
+ ck(T.checker.includes("SettingN=32768 and whole-wordB=4096 only enlarges each bound"),"original monotonicity wording");
+ const zero=n=>{const q=Math.floor(n/7),r=n%7;return {instructions:10+(q?2:0)+16*q+4*r,blocks:3+(q?1:0)+q+r};};
+ const loop=n=>Math.floor(n/7)+n%7;
+ const hull=z=>{let value=-1,witness;for(let k=0;k<=6&&z-4*k>=0;k++){const n=z-4*k,v=loop(n);if(v>value){value=v;witness=n;}}return {value,witness};};
+ ck(zero(4096).blocks===590&&zero(4092).blocks===592&&zero(4080).blocks===592,"admitted nonmonotone counterexamples");
+ ck(4092===Math.ceil(32736/32)*4&&4080===Math.ceil(32640/64)*8,"counterexamples have admitted count/word profiles");
+ let prefix=-1,prev=-1,maxZI={value:-1},maxZB={value:-1};
+ for(let B=0;B<=4096;B+=4){const z=zero(B);prefix=Math.max(prefix,loop(B));ck(hull(B).value===prefix,"complete physical lattice hull "+B);ck(z.instructions>=prev,"IR physical lattice monotonicity "+B);prev=z.instructions;if(z.instructions>maxZI.value)maxZI={value:z.instructions,B};if(z.blocks>maxZB.value)maxZB={value:z.blocks,B};}
+ ck(maxZI.value===9376&&maxZB.value===592,"correct complete zero maxima");
+ const gcd=(a,b)=>{while(b){const t=a%b;a=b;b=t;}return a;};
+ const ceil=(a,b)=>Number((BigInt(a)+BigInt(b)-1n)/BigInt(b));
+ let maxI={value:-1},oldB={value:-1},newB={value:-1},changed=0,count=0;
+ for(let S=65;S<=16384;S++){
+  const a=Math.floor(S/64),m=S%64,K=Math.ceil(S/64),g=gcd(S,8),extra=Math.max(0,Math.ceil((m-g)/8));
+  const ci=a*(g===8?65:72)+(m===0?0:m===1?18:31+8*extra),cb=a*8+(m===0?0:m===1?3:6+extra);
+  ck(ci<=2*S&&4*cb<=S,"cycle density "+S);
+  const H=Math.max(2*S,32768-S),feedback=Math.min(S,32768-H),Z=4096-8*K;
+  ck(Z>=0&&Z%4===0,"physical remainder "+S);
+  const ir=ceil(ci*H,S)+2*feedback+63*K+16*Math.floor(Z/7)+4*(Z%7)+500;
+  const common=ceil(cb*H,S)+Math.ceil(feedback/4)+10*K+100,ob=common+loop(Z),nb=common+hull(Z).value;
+  ck(nb>=ob,"corrected envelope never reduces "+S);
+  if(ir>maxI.value)maxI={value:ir,S,H,K,Z,feedback,ci};
+  if(ob>oldB.value)oldB={value:ob,S,H,K,Z,feedback,cb};
+  if(nb>newB.value)newB={value:nb,S,H,K,Z,feedback,cb,zero_witness:hull(Z).witness};
+  if(nb!==ob)changed++;count++;
+ }
+ ck(count===16320&&changed===9216,"complete size-domain census");
+ ck(maxI.value===64273&&oldB.value===8047&&newB.value===8047,"corrected gather maxima unchanged");
+ const q0={instructions:Math.ceil(11*32768/8)+9380+500,blocks:Math.ceil(3*32768/16)+592+100},q1={instructions:Math.ceil(38*32768/24)+9380+500,blocks:Math.ceil(5*32768/24)+592+100};
+ ck(q0.blocks===6836&&q1.blocks===7519,"q0/q1 displayed complete-zero correction");
+ const small={instructions:58553,blocks:6822},copy={instructions:34038,blocks:4707};
+ ck(small.instructions<58600&&small.blocks<7000,"previous routed small bound plus2 blocks remains below cap");
+ ck(copy.instructions<34100&&copy.blocks<4750,"previous routed copy bound plus2 blocks remains below cap");
+ const upper={instructions:Math.max(30100,34100,58600,q0.instructions,q1.instructions,maxI.value),blocks:Math.max(25,4750,7000,q0.blocks,q1.blocks,newB.value)};
+ ck(upper.instructions===p.overall_upper.instructions&&upper.blocks===p.overall_upper.blocks,"global result unchanged");
+ ck(upper.instructions<=65536&&upper.blocks<=8192,"original budgets unchanged");
+ return {schema:"heptakernel.bitmap-fold.independent-zero-cost-addendum.v1",state:"PROOF_CORRECTION_UNCHANGED_GLOBAL_BOUND_NOT_EXECUTED",inputs:Object.fromEntries(Object.keys(pins).map(k=>[k,I.identity(T[k])])),checks,all_checks_passed:true,finding:"Original local590 block bound and blanket B monotonicity are false; corrected complete zero maximum is592.",exact_zero_formula:{instructions:"10+2*[floor(B/7)>0]+16*floor(B/7)+4*(B mod7)",blocks:"3+[floor(B/7)>0]+floor(B/7)+(B mod7)"},counterexamples:[{B:4096,...zero(4096)},{B:4092,...zero(4092)},{B:4080,...zero(4080)}],monotone_hull:{domain:"nonnegative multiples of4 at most Z",formula:"max over k=0..6 with Z-4k>=0 of floor((Z-4k)/7)+(Z-4k)%7",proof:"Every lower lattice point is Z-4k-28t, with0<=k<=6,t>=0. Subtracting28 lowers the cost by4t. Seven representatives attain the full prefix maximum."},complete_zero:{instructions:maxZI,blocks:maxZB},general:{classes:count,changed_local_block_envelopes:changed,instructions:maxI,original_blocks:oldB,corrected_blocks:newB},corrected_local_classes:{q0,q1,small_routed_bound:small,copy_routed_bound:copy},overall_upper:upper,limits:{instructions:65536,blocks:8192},scope:["Pure exact source counting and integer arithmetic; no HIA interpretation or project/VM/compiler/native execution.","Original complete author proof/checker remain inputs without modification.","Small/copy routed constants are the prior independent source-path derivations, increased by2 blocks; other routed proof assumptions are not re-executed here.","H=32701,S=67 is an algebraic envelope point, not an attainable physical witness claim.","No frozen HIA source, instruction budget, or execution request changes."]};
+}

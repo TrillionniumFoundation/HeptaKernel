@@ -1,0 +1,28 @@
+function verifyFoldLogModeCorrection(I,T,assembly,spec,bundle,actual){
+ const checks=[],refusals=[],clone=x=>JSON.parse(JSON.stringify(x)),same=(a,b)=>I.canonical(a)===I.canonical(b);
+ const ck=(check,pass)=>{if(!pass)throw Error(check);checks.push({check,pass:true});};
+ const oldFixture=eval("("+T.parent_fixture+")")(I,assembly,spec,bundle),newFixture=eval("("+T.child_fixture+")")(I,assembly,spec,bundle);
+ const expected=clone(oldFixture);expected.source.r.stdout.mode=384;expected.source.r.stderr.mode=384;expected.source.t.report=I.canonical(expected.source.r);
+ ck("fixture changes only two original log modes and their serialized report",same(expected,newFixture));
+ ck("both synthetic original log identities now use mode 384",newFixture.source.r.stdout.mode===384&&newFixture.source.r.stderr.mode===384);
+ const prep=eval("("+T.prep_reader+")")(I,newFixture.prep.r,newFixture.prep.t,assembly,spec,bundle);
+ const read=eval("("+T.child_reader+")"),synthetic=read(I,newFixture.source.r,newFixture.source.t,newFixture.selection,newFixture.inputs,prep);
+ const measured=read(I,actual.r,actual.t,actual.selection,actual.inputs,actual.prep);
+ ck("corrected synthetic interface passes all returned checks",prep.checks.every(x=>x.pass)&&synthetic.checks.every(x=>x.pass));
+ ck("actual complete five-output interface passes all returned checks",measured.checks.every(x=>x.pass));
+ ck("synthetic scope remains nonexecution and grants no native result",newFixture.scope==="SYNTHETIC_INTERFACE_TESTS_ONLY_NO_SOURCE_OR_NATIVE_EXECUTION"&&synthetic.native_qualification===false);
+ function reject(label,reader,r,t,s,m,p){
+  let message=null;try{reader(I,r,t,s,m,p);}catch(error){message=String(error.message||error);}
+  ck(label,message==="whole original inner stdout and stderr");refusals.push({label,message});
+ }
+ reject("parent reader rejects actual-mode synthetic logs",eval("("+T.parent_reader+")"),newFixture.source.r,newFixture.source.t,newFixture.selection,newFixture.inputs,prep);
+ reject("corrected reader rejects legacy synthetic mode 420",read,oldFixture.source.r,oldFixture.source.t,oldFixture.selection,oldFixture.inputs,prep);
+ for(const domain of ["actual","synthetic"]){
+  const a=domain==="actual"?actual:{r:newFixture.source.r,t:newFixture.source.t,selection:newFixture.selection,inputs:newFixture.inputs,prep};
+  for(const fields of [["stdout"],["stderr"],["stdout","stderr"]]){
+   const r=clone(a.r),t={...a.t};for(const k of fields)r[k].mode=420;t.report=I.canonical(r);
+   reject(domain+" wrong 0644 "+fields.join("+"),read,r,t,a.selection,a.inputs,a.prep);
+  }
+ }
+ return{schema:"heptakernel.fold-source-log-mode-targeted-review.v1",checks,refusals,synthetic_PREP_checks:prep.checks.length,synthetic_SOURCE_checks:synthetic.checks.length,actual_SOURCE_checks:measured.checks.length,original_static_result_scope:"The earlier 677/53 result belongs to its frozen synthetic interface only; it is not reused as this correction's count.",new_H_calls:0,producer_runs:0,producer_changes:0};
+}

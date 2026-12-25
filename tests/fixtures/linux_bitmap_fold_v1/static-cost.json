@@ -1,0 +1,118 @@
+{
+  "all_checks_passed": true,
+  "checks": 33690,
+  "classes": [
+    {
+      "blocks": 25,
+      "derivation": "Only public and validate blocks; no load/store.",
+      "instructions": 100,
+      "name": "metadata refusal/exact alias/zero count"
+    },
+    {
+      "blocks": 4750,
+      "derivation": "At most 4096 full byte probes at 5 IR/1 block, one partial probe and exact zero bound. Undefined modulo rejects before all stores.",
+      "instructions": 30100,
+      "name": "size zero preflight and defined empty result"
+    },
+    {
+      "blocks": 4750,
+      "derivation": "At most 4096 live full bytes at 6 IR/1 block, one masked tail, and exact whole-word zero bound.",
+      "instructions": 34100,
+      "name": "size at least count"
+    },
+    {
+      "blocks": 7000,
+      "derivation": "At most512 full chunks at95 IR/12 blocks; bounded seed setup, one partial chunk118 IR/18 blocks, full zero9376/592, stores and feedback on at most64 output bits. This deliberately permits both512 full chunks and a tail as an upper envelope.",
+      "instructions": 58600,
+      "name": "positive size at most64"
+    },
+    {
+      "blocks": 6836,
+      "derivation": "copy costs6*floor(S/8)+22; wrapped OR costs16*floor(min(d,N-S)/8)+42. Maximize6S+16min(S,N-S) atS=N/2. Initial complete zero and fixed paths included.",
+      "instructions": 54936,
+      "name": "forward seed prefix below size (q0)"
+    },
+    {
+      "blocks": 7519,
+      "derivation": "For forward d=S+g<2S:6S+16g+16min(S,N-S-g) <=38N/3 in eighth-bit units; block counterpart S+2g+2min(S,N-S-g)<=5N/3. For g<8 short-forward prefix contributes at most16min(S,N-S), plus bounded7-bit excess. Nonforward q1 is no larger than q0. Constants500/100 cover all routed setup and partial bytes.",
+      "instructions": 61763,
+      "name": "one complete seed fold (q1)"
+    },
+    {
+      "block_envelope": {
+        "H": 32701,
+        "S": 67,
+        "cycle_cost": 15,
+        "feedback": 67,
+        "output_chunks": 2,
+        "value": 8047,
+        "zero_remainder_bytes": 4080
+      },
+      "blocks": 8047,
+      "derivation": "All S=65..16384; integer-rational envelope described in proof notes.",
+      "instruction_envelope": {
+        "H": 32701,
+        "S": 67,
+        "cycle_cost": 111,
+        "feedback": 67,
+        "output_chunks": 2,
+        "value": 64273,
+        "zero_remainder_bytes": 4080
+      },
+      "instructions": 64273,
+      "name": "at least two complete seed folds (gather)"
+    }
+  ],
+  "large_size_classes": 16320,
+  "limits": {
+    "blocks": 8192,
+    "frames": 4,
+    "instructions": 65536,
+    "physical": 16,
+    "typed": 16
+  },
+  "overall_upper": {
+    "blocks": 8047,
+    "instructions": 64273
+  },
+  "parameter_domain": {
+    "arena_bytes": 8192,
+    "logical_prefix_bytes": 4096,
+    "normalized_count": "unsigned low32;0..32768 for nonalias positive-count path",
+    "normalized_size": "full unsigned low32 including0",
+    "raw_scalars": "full u64",
+    "word_profiles": [
+      32,
+      64
+    ]
+  },
+  "proof_notes": [
+    "The proof uses complete actual block counts. It does not interpret HIA or execute a VM, project, compiler or native code.",
+    "Surviving seeds occupy one byte-aligned interval [lo,hi). Forward overlap hi=d is a multiple of8. Backward overlap lo is a multiple of8 unless empty. Logical seed bits plus feedback source bits are at most N.",
+    "General gather partitions residues into K=ceil(S/64) windows. All complete source windows start at q*S+64*k, so shifts are multiples of gcd(S,8). A64 window costs60IR aligned or67IR otherwise, plus5IR gather; both take7+1 blocks. A final width m=1 costs13+5IR and2+1 blocks; m in2..63 costs26+8*ceil(max(0,m-g)/8) plus5IR and5+ceil(max(0,m-g)/8) plus1 blocks.",
+    "Within a source cycle the64-bit windows have lower cost density than the short last window. A prefix therefore costs at most cycle_cost*prefix/S plus one boundary-span allowance. There is at most one clipped first window and one partial last window across the entire seed interval.",
+    "Per output window, outer/first/clip-check/full-setup/tail-check/write plus full store8 cost61IR/9blocks. A skipped first cycle adds at most2IR/1block:63IR/10blocks per window.",
+    "Clipping at a byte-aligned lower seed bound adds at most26IR/6blocks over the uncut span. A partial upper boundary adds at most94IR/14blocks. Dropped full source spans only reduce cost.",
+    "General fixed allowance500IR exceeds98 routed setup+10 finish+12 zero setup+129 feedback setup/tails+94 upper boundary+26 lower boundary=469. The100-block allowance exceeds23 routed setup+1 finish+4 zero setup+23 feedback setup/tails+14 upper boundary+6 lower boundary=71.",
+    "Feedback costs at most2*min(S,N-hi)+129IR and ceil(min(S,N-hi)/4)+23blocks. g<8 closes each byte before carrying and preserves the untouched high bits of the last byte; g>=8 uses live source bytes and one delayed carry. Backward wrap is performed once after the forward stage.",
+    "For fixedS, cycle IR density<=2 and block density<=1/4. The maximum envelope over H>=2S and H<=N occurs at H=max(2S,N-S). The IR zero cost is nondecreasing on legal four-byte lengths. For blocks, floor(Z/7)+Z%7 is not monotone: use its maximum over legal z<=Z, represented exactly by Z,Z-4,...,Z-24 with nonnegative terms. Earlier residues have the same remainder and a smaller quotient after28 bytes. This prefix envelope is nondecreasing, so settingN=32768 and the maximal whole-wordB=4096 enlarges the corrected bound.",
+    "The two envelope maxima need not be simultaneously attainable. H=32701 at S=67 is an algebraic envelope point, not a claim of a physical byte-offset witness. No actual execution counter is claimed."
+  ],
+  "schema": "heptakernel.bitmap-fold.optimized-static-cost.v1",
+  "shape": {
+    "blocks": 135,
+    "functions": 19,
+    "instructions": 792,
+    "lines": 967,
+    "max_active_frames": 4,
+    "max_physical_parameters": 16,
+    "max_typed_parameters": 15
+  },
+  "state": "PROVEN_UPPER_ENVELOPES_NOT_EXECUTED",
+  "subject": {
+    "bytes": 63552,
+    "git_blob": "a4f439450e1c9db910756c9b2a04274d46ffe40c",
+    "mode": 420,
+    "sha256": "0eeb76cdbba9a67240ab1521ccc5157aa1ce142bec5a58349dac6a1f1101aa07"
+  }
+}

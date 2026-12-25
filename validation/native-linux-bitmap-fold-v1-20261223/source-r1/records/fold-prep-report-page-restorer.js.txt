@@ -1,0 +1,45 @@
+function originalUtf8CaptureFactoringV1(I){
+ function eq(a,b,label){if(I.canonical(a)!==I.canonical(b))throw Error(label);}
+ function identity(text,id,label){eq(I.identity(text,id.mode),id,label);}
+ function replaceExactly(s,oldValue,newValue,count){
+  const parts=s.split(oldValue);if(parts.length-1!==count)throw Error("payload occurrence count");
+  return parts.join(newValue);
+ }
+ function factor(original){
+  const body=I.utf8(original.body_text);identity(original.body_text,original.identity,"whole UTF-8 body");
+  const template=JSON.parse(JSON.stringify(original)),references=[];
+  for(let i=0;i<template.pages.length;i++){
+   const page=template.pages[i],raw=page.original_response_text;
+   identity(raw,page.original_response_identity,"original MCP response");
+   const value=I.U(JSON.parse(raw)),part=I.base64Decode(value.data_base64);
+   const offset=value.offset,length=part.length;
+   if(offset<0||offset+length>body.length||I.sha256(part)!==I.sha256(body.slice(offset,offset+length)))throw Error("original byte range");
+   const marker=I.base64Encode(I.utf8("ORIGINAL_UTF8_PAGE_REFERENCE_V1:"+i+":"+offset+":"+length));
+   if(raw.includes(marker))throw Error("reference collision");
+   const count=raw.split(value.data_base64).length-1;
+   if(!value.data_base64||count<1)throw Error("missing original base64");
+   page.original_response_template=replaceExactly(raw,value.data_base64,marker,count);
+   delete page.original_response_text;
+   references.push({page_index:i,offset,bytes:length,reference_base64:marker,occurrences:count});
+  }
+  return{schema:"heptakernel.original-utf8-file-capture-factored.v1",original_capture_identity:I.identity(I.canonical(original)),capture_template:template,payload_references:references};
+ }
+ function restore(factored){
+  if(factored.schema!=="heptakernel.original-utf8-file-capture-factored.v1")throw Error("factored schema");
+  const original=JSON.parse(JSON.stringify(factored.capture_template)),body=I.utf8(original.body_text);
+  identity(original.body_text,original.identity,"restored full UTF-8 body");
+  if(factored.payload_references.length!==original.pages.length)throw Error("page cardinality");
+  for(let i=0;i<original.pages.length;i++){
+   const r=factored.payload_references[i],page=original.pages[i];
+   if(r.page_index!==i||r.offset<0||r.bytes<=0||r.offset+r.bytes>body.length)throw Error("page reference bounds");
+   page.original_response_text=replaceExactly(page.original_response_template,r.reference_base64,I.base64Encode(body.slice(r.offset,r.offset+r.bytes)),r.occurrences);
+   delete page.original_response_template;
+   identity(page.original_response_text,page.original_response_identity,"restored original MCP response");
+   const v=I.U(JSON.parse(page.original_response_text));
+   if(v.offset!==r.offset||I.base64Decode(v.data_base64).length!==r.bytes)throw Error("restored page range");
+  }
+  identity(I.canonical(original),factored.original_capture_identity,"complete original capture");
+  return original;
+ }
+ return{factor,restore};
+}
