@@ -1,0 +1,102 @@
+function assemblePosToOrdNativeSource(S,T,I){
+ const checks=[],eq=(a,b)=>I.canonical(a)===I.canonical(b),pin4=x=>Object.fromEntries(["bytes","sha256","git_blob","mode"].map(k=>[k,x[k]]));
+ function ck(check,condition){checks.push({check,pass:!!condition});if(!condition)throw Error(check);}
+ function body(role){const p=S.roles[role],t=T[p.actual_git];ck("complete role "+role,typeof t==="string"&&eq(I.identity(t,p.mode),pin4(p)));return t;}
+ function parsed(role){return JSON.parse(body(role));}
+ ck("exact Pos72 outer spec",S.schema==="heptakernel.pos-to-ord-native-adapter-source72-outer-spec.v1"&&S.state==="H0_FROZEN_CANDIDATE_NO_STAGE_OR_PRODUCER_AUTHORITY");
+ for(const p of S.inputs)ck("complete transitive input "+p.actual_git,typeof T[p.actual_git]==="string"&&p.actual_git===p.git_blob&&eq(I.identity(T[p.actual_git],p.mode),pin4(p)));
+ const parent=eval("("+body("parent_assembler")+")")(T,I);
+ ck("actual qualified parent PREP/source roots",parsed("parent_actual_PREP_root").status==="PASS"&&parsed("parent_actual_SOURCE16_root").status==="PASS");
+ ck("whole actual parent reconstruction",parent.static_checks.length===440&&parent.static_checks.every(x=>x.pass===true)&&eq(I.identity(parent.private_texts.preparation_request),S.actual_parent.PREP_request)&&eq(I.identity(parent.private_texts.source_request),S.actual_parent.SOURCE_request)&&eq(I.identity(parent.private_texts.preparation_stdin),S.actual_parent.PREP_stdin));
+ const W=parent.preparation_request.cwd,C=S.configuration;
+ ck("exact private workspace slot",typeof W==="string"&&W.startsWith("/")&&I.utf8(W).length===S.private_workspace_slot.bytes&&I.sha256(W)===S.private_workspace_slot.sha256);
+ ck("frozen base and exact phase keys",C.base_name==="linux-bitmap-pos-to-ord-native-adapter-source-r1"&&C.prep_output==="preparation-r1"&&C.source_output==="source-controls-r1"&&C.preparation_key==="hepta-bitmap-pos-to-ord-native-adapter-source-preparation-r1-20261223"&&C.source_key==="hepta-bitmap-pos-to-ord-native-adapter-16-source-controls-r1-20261223");
+ const base=W+"/"+C.base_name,root=base+"/HeptaKernel",review=base+"/review",out=base+"/"+C.prep_output,sourceOut=base+"/"+C.source_output;
+ const bundle=parsed("bundle"),manifest=parsed("manifest"),coreFinal=parsed("core_final"),sourceBundle=parsed("source_bundle61"),sourceFinal=parsed("source_runtime_final");
+ ck("frozen72 source object",bundle.schema==="heptakernel.pos-to-ord-native-adapter-source-bundle.v1"&&bundle.state==="H0_CANDIDATE_UNEXECUTED"&&bundle.source_count===72&&!Array.isArray(bundle.files)&&Object.keys(bundle.files).length===72);
+ ck("all original61 source object",!Array.isArray(sourceBundle.files)&&Object.keys(sourceBundle.files).length===61&&manifest.source_count===72&&manifest.original_source_count===61&&manifest.new_source_count===11);
+ const sources={},original={};let bytes=0,originalBytes=0;
+ for(const[path,f]of Object.entries(bundle.files)){ck("whole72 source "+path,eq(I.identity(f.content,f.mode),pin4(f))&&f.mode===420);sources[path]=pin4(f);bytes+=f.bytes;}
+ for(const[path,f]of Object.entries(sourceBundle.files)){ck("whole original61 retained "+path,eq(I.identity(f.content,f.mode),pin4(f))&&bundle.files[path].content===f.content&&eq(pin4(bundle.files[path]),pin4(f)));original[path]=pin4(f);originalBytes+=f.bytes;}
+ ck("complete72/61 census",bytes===1962073&&originalBytes===1386853&&eq(manifest.sources,sources)&&manifest.source_main===C.source_main&&manifest.source_root_final===S.roles.source_runtime_final.actual_git);
+ const rowmap=parsed("main211_rowmap"),publication=parsed("main211_publication");
+ ck("actual main211 publication receipt",publication.result.confirmed===true&&publication.result.commit===C.source_main&&publication.result.tree===C.source_tree&&publication.result.finalSourcePathsVerified===585&&publication.result.paths===260&&publication.force===false);
+ ck("complete original61 main211 rowmap",rowmap.source_count===61&&eq(Object.fromEntries(rowmap.source_rows.map(r=>[r.path,r.identity])),original));
+ const rootReplay=parsed("root_core_replay");
+ ck("independent root whole core/data review",rootReplay.status==="H0_COMPLETE_CORE_AND_DATA_REPLAY_SOURCE16_NOT_EXECUTED"&&rootReplay.source_count===72&&rootReplay.source_bytes===1962073&&rootReplay.new_source_count===11&&eq(rootReplay.complete_generated_bundle_equal,pin4(S.roles.bundle))&&eq(rootReplay.complete_generated_manifest_equal,pin4(S.roles.manifest))&&rootReplay.complete_generated_controls_inverse_equal.git_blob==="b986f114c320b08eb2e64f2892d9b183ff071d43"&&rootReplay.complete_literal_mapping_equal.git_blob==="87c79acd59c021a03f095a35f01ef4b0c3976926"&&rootReplay.complete_lossless_refusal_capsules_equal.git_blob==="99a3471029136e6fb13c44108b4af3df5d2ac185"&&rootReplay.root_actual_data_review.check_count===178658&&rootReplay.source_methods_executed===0&&rootReplay.native_calls===0&&rootReplay.H_calls===0);
+ ck("new core qualification remains pending",coreFinal.status==="FROZEN_H0_CORE_WITH_COMPLETE_PURE_DATA_REPLAY"&&coreFinal.new_qualification.SOURCE16==="HOLD_UNEXECUTED"&&coreFinal.new_qualification.producer_starts===0&&coreFinal.new_qualification.native_calls===0);
+ const projector=eval(body("pos_capture_projector"));
+ function restoreBody(role){const capsule=parsed(role),raw=projector(capsule.whole_file_projection,{"<PRIVATE_WORKSPACE>":W},"restore",I).text;ck("whole original body restoration "+role,eq(I.identity(raw),capsule.original_identity)&&projector(raw,{"<PRIVATE_WORKSPACE>":W},"project",I).text===capsule.whole_file_projection);return raw;}
+ const originalReportText=restoreBody("pos_report_capture"),originalInputsText=restoreBody("pos_inputs_capture"),q=JSON.parse(originalReportText),originalInputs=JSON.parse(originalInputsText),originalRoot=originalInputs.root;
+ ck("actual source root and full61 input manifest",originalRoot===W+"/linux-bitmap-pos-to-ord-v1-source-r1/HeptaKernel"&&eq(originalInputs.files,original)&&I.canonical(originalInputs)===originalInputsText&&eq(q.source_inputs_before,original)&&eq(q.source_inputs_after,original));
+ const process={job_id:"1a2aca876b5-d253-257ac",request_digest:"fdbab041f855b0d2c2ab6faf6b92f55b3735b38199d93a7aa14d78590fa74240",nonce:"5c2345a65ba16241ce0cf9f6c6fc3fde",state:"succeeded",exit_code:0};
+ ck("actual original SOURCE20 qualification",sourceFinal.status==="ACTUAL_SOURCE20_PASS_ROOT_VERIFIED"&&sourceFinal.actual_tests===20&&sourceFinal.actual_source_files===61&&sourceFinal.job===process.job_id&&sourceFinal.request_digest===process.request_digest&&sourceFinal.nonce===process.nonce&&sourceFinal.functional_checks===143&&sourceFinal.process_check_count===25&&q.status==="PASS"&&q.tests===20&&q.errors===0&&q.failures===0&&q.fatal===null&&q.source_input_count===61&&q.root===originalRoot);
+ ck("original raw report numeric bytes retained",I.gitBlob(originalReportText)==="45e9b35a8f652747b245686fdb9aa662d0766683"&&I.utf8(originalReportText).length===73193&&I.gitBlob(originalInputsText)==="74f0f98bad715387eb10ac320c8f231c52380837");
+ const preparer=body("preparer"),auditor=body("auditor");
+ function whole(parent,current,proof,expected,label){
+  ck(label+" whole endpoints",eq(I.identity(parent),proof.parent_identity)&&eq(I.identity(current),proof.candidate_identity)&&proof.edits.length===expected);
+  let x=parent;for(const[eidx,e]of proof.edits.entries()){ck(label+" exact record "+eidx,e.count===1&&Number.isInteger(e.position)&&e.position>=0&&eq(I.identity(x),e.state_before)&&I.utf8(x.slice(0,e.position)).length===e.byte_position&&x.slice(e.position,e.position+e.old.length)===e.old&&x.split(e.old).length===2);x=x.slice(0,e.position)+e.new+x.slice(e.position+e.old.length);ck(label+" whole postimage "+eidx,eq(I.identity(x),e.state_after));}ck(label+" whole forward",x===current);
+  for(const[eidx,e]of [...proof.edits].reverse().entries()){ck(label+" inverse span "+eidx,x.slice(e.position,e.position+e.new.length)===e.new);x=x.slice(0,e.position)+e.old+x.slice(e.position+e.new.length);}ck(label+" whole inverse",x===parent);
+ }
+ const pp=parsed("preparer_inverse"),ap=parsed("auditor_inverse"),prp=parsed("preparation_reader_inverse"),srp=parsed("source_reader_inverse");
+ const parentAuditor=JSON.parse(parent.private_texts.preparation_stdin).review_files.find(f=>f.path==="adapter-source-audit.py").text;
+ whole(body("parent_preparer"),preparer,pp,13,"preparer13");
+ whole(parentAuditor,auditor,ap,4,"auditor4");
+ whole(body("parent_preparation_reader"),body("preparation_reader"),prp,1,"preparation-reader");
+ whole(body("parent_source_reader"),body("source_reader"),srp,1,"source-reader");
+ ck("PREP fixed new base",preparer.includes('base.name == "'+C.base_name+'"'));
+ ck("PREP future key equals exact SOURCE key",preparer.includes('"idempotency_key": "'+C.source_key+'"'));
+ ck("producer inverse counts frozen13/4",preparer.includes('len(auditor_positions) == 4')&&preparer.includes('len(preparer_positions) == 13')&&body("preparation_reader").includes('preparerInverse.edits.length===13&&auditorInverse.edits.length===4'));
+ const partsIndex=parsed("parts_index"),bundleText=body("bundle"),partBodies=[body("part0"),body("part1"),body("part2")];
+ ck("three complete actual parts concatenate byte-exact",partBodies.join("")===bundleText&&eq(partsIndex.whole_identity,I.identity(bundleText))&&eq(C.part_basenames,[0,1,2].map(i=>C.base_name+"-source-bundle-r1.part"+i+".original")));
+ let offset=0;const parts=partBodies.map((text,i)=>{const physical=I.identity(text,384),name=C.part_basenames[i];ck("fixed part"+i+" producer consumer plan",preparer.includes('"'+name+'"')&&partsIndex.parts[i].byte_offset===offset&&eq(partsIndex.parts[i].identity,I.identity(text))&&physical.bytes===[900000,900000,316957][i]);const row={path:W+"/"+name,offset,...physical};offset+=physical.bytes;return row;});
+ const controls=bundle.files["tests/test_linux_bitmap_pos_to_ord_native_cases.py"].content;
+ const methods=[...controls.matchAll(/^    def (test_[A-Za-z0-9_]+)\(self\):/gm)].map(m=>m[1]);
+ ck("sixteen complete ordered source controls",methods.length===16&&new Set(methods).size===16&&methods.every((x,i)=>x.startsWith("test_"+String(i+1).padStart(2,"0")+"_")));
+ const modules={linux_bitmap_pos_to_ord_native_cases:"tests/linux_bitmap_pos_to_ord_native_cases.py",linux_bitmap_pos_to_ord_v1_cases:"tests/linux_bitmap_pos_to_ord_v1_cases.py",linux_bitmap_pos_to_ord_v1_reference:"tests/linux_bitmap_pos_to_ord_v1_reference.py",test_linux_bitmap_pos_to_ord_native_cases:"tests/test_linux_bitmap_pos_to_ord_native_cases.py"};
+ const parentPayload=JSON.parse(parent.private_texts.preparation_stdin),stdlib=parentPayload.expected_stdlib_files;
+ const selection={schema:"heptakernel.bitmap-pos-to-ord-adapter-source-selection.v1",source_basis_commit:C.source_main,repository_context_at_review:C.source_main,adapter_core_packet:S.roles.core_final.actual_git,fixed_private_native_parent:"435acc7f033cf04a27fc9eb84ff0b14dd9310d4c",base,root,source_context_commit:C.source_main,source_core_packet:S.roles.original_source_core.actual_git,source20_original_inputs_identity:I.identity(originalInputsText),source20_original_qualification_identity:I.identity(originalReportText),source20_original_report_is_complete:true,source20_publication:S.publication,source20_actual_process_binding:process,original_source_root:originalRoot,external_source_bundle_identity:I.identity(bundleText),files:Object.entries(sources).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([path,pin])=>({path,...pin})),functional_source_paths:Object.keys(sources).sort(),expected_project_modules:modules,test_methods:methods,stdlib_files:stdlib,new_project_imports:Object.keys(modules).sort(),source20_reruns:0,new_machine_executions:0,shared_registration:"Independent adapter only; no shared source proposal is installed, imported or executed."};
+ const selectionText=I.canonical(selection),selectionPin=I.identity(selectionText);
+ const inputs={schema:"heptakernel.bitmap-pos-to-ord-native-adapter-inputs.v1",root,files:sources},inputsText=I.canonical(inputs),inputsPin=I.identity(inputsText);
+ const sourceRequest=JSON.parse(parent.private_texts.source_request);
+ sourceRequest.args=["-I","-S","-B",review+"/adapter-source-audit.py","--selection",review+"/selection.json","--selection-sha256",selectionPin.sha256,"--driver-sha256",I.sha256(auditor),"--inputs",out+"/inputs.json","--inputs-sha256",inputsPin.sha256,"--output",sourceOut];
+ sourceRequest.cwd=base;sourceRequest.env.TMPDIR=sourceOut+"/temporary";sourceRequest.idempotency_key=C.source_key;
+ ck("complete original SOURCE request fields preserved",eq(Object.keys(sourceRequest).sort(),Object.keys(parent.source_request).sort())&&eq(Object.keys(sourceRequest.env).sort(),Object.keys(parent.source_request.env).sort())&&!Object.hasOwn(sourceRequest,"cpu_quota_percent")&&sourceRequest.stdin===""&&sourceRequest.timeout_seconds===1200&&sourceRequest.memory_max_bytes===1073741824&&sourceRequest.nice===10);
+ const reviewFiles=[
+  ["adapter16-auditor.parent.py.txt",parentAuditor],
+  ["adapter-source-audit.py",auditor],
+  ["auditor-whole-inverse.json",body("auditor_inverse")],
+  ["adapter-preparer.parent.py.txt",body("parent_preparer")],
+  ["preparer-whole-inverse.json",body("preparer_inverse")],
+  ["independent-expected-inputs.json",inputsText],
+  ["original-recording-result.parent.py.txt",parentPayload.review_files.find(r=>r.path==="original-recording-result.parent.py.txt").text],
+  ["source20-original-report.json",originalReportText],
+  ["source20-root-final.json",body("source_runtime_final")],
+  ["source20-root-result.json",body("pos_source_functional")],
+  ["source-publication-final.json",body("pos_main211_final")],
+  ["source-publication-result.json",body("pos_main211_result")]
+ ].map(([path,text])=>({path,...I.identity(text),text}));
+ const payload={schema:"heptakernel.bitmap-pos-to-ord-native-adapter-source-preparation-input.v1",base,original_root:originalRoot,driver:preparer,source_context_commit:C.source_main,repository_context_at_review:C.source_main,source_core_packet:S.roles.original_source_core.actual_git,source20_original_inputs_identity:I.identity(originalInputsText),source20_publication:S.publication,source20_actual_process_binding:process,adapter_core_packet:S.roles.core_final.actual_git,core_static_review_git:S.roles.root_core_replay.actual_git,adapter_full_bundle_git:S.roles.bundle.actual_git,original_files:Object.entries(original).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([path,pin])=>({path,...pin})),external_source_bundle:{parts,whole_identity:I.identity(bundleText)},review_files:reviewFiles,expected_stdlib_files:stdlib,expected_selection_identity:selectionPin,expected_inputs_identity:inputsPin,expected_source_request:sourceRequest};
+ const stdin=I.canonical(payload);ck("complete bounded PREP stdin",I.utf8(stdin).length>0&&I.utf8(stdin).length<=1048576&&reviewFiles.length===12);
+ const prepRequest=JSON.parse(parent.private_texts.preparation_request);prepRequest.args=["-I","-S","-B","-c",preparer];prepRequest.stdin=stdin;prepRequest.idempotency_key=C.preparation_key;
+ ck("complete original PREP fields preserved",eq(Object.keys(prepRequest).sort(),Object.keys(parent.preparation_request).sort())&&eq(prepRequest.env,parent.preparation_request.env)&&prepRequest.cwd===W&&!Object.hasOwn(prepRequest,"cpu_quota_percent")&&prepRequest.timeout_seconds===300&&prepRequest.memory_max_bytes===1073741824&&prepRequest.nice===10);
+ const prepText=I.canonical(prepRequest),sourceText=I.canonical(sourceRequest);
+ function requestInverse(oldText,newText,label){
+  const old=JSON.parse(oldText),neo=JSON.parse(newText),edits=[];
+  function walk(a,b,path){if(eq(a,b))return;if(Array.isArray(a)||Array.isArray(b)){ck(label+" same array shape "+path.join("."),Array.isArray(a)&&Array.isArray(b)&&a.length===b.length);for(let i=0;i<a.length;i++)walk(a[i],b[i],path.concat(i));return;}if(a!==null&&b!==null&&typeof a==="object"&&typeof b==="object"){ck(label+" no omitted fields added or removed "+path.join("."),eq(Object.keys(a).sort(),Object.keys(b).sort()));for(const k of Object.keys(a))walk(a[k],b[k],path.concat(k));return;}edits.push({path,old:a,new:b});}
+  walk(old,neo,[]);
+  function apply(value,reverse){const x=JSON.parse(JSON.stringify(value));for(const e of reverse?[...edits].reverse():edits){let at=x;for(const k of e.path.slice(0,-1))at=at[k];const k=e.path.at(-1);ck(label+" complete field preimage "+e.path.join("."),eq(at[k],reverse?e.new:e.old));at[k]=reverse?e.old:e.new;}return x;}
+  ck(label+" complete canonical original preserved",I.canonical(old)===oldText);
+  ck(label+" complete canonical forward and inverse",I.canonical(apply(old,false))===newText&&I.canonical(apply(neo,true))===oldText);
+  return{schema:"heptakernel.pos-to-ord-source72-exact-request-whole-inverse.v1",phase:label,parent_identity:I.identity(oldText),candidate_identity:I.identity(newText),edits,whole_forward_equal:true,whole_reverse_equal:true,omitted_fields_preserved:true,new_processes:0};
+ }
+ const prepInverse=requestInverse(parent.private_texts.preparation_request,prepText,"PREP"),sourceInverse=requestInverse(parent.private_texts.source_request,sourceText,"SOURCE16");
+ const exactPaths={PREP:["args.4","idempotency_key","stdin"],SOURCE16:["args.3","args.5","args.7","args.9","args.11","args.13","args.15","cwd","env.TMPDIR","idempotency_key"]};
+ ck("complete actual request diff inventory",eq(prepInverse.edits.map(e=>e.path.join(".")).sort(),exactPaths.PREP.slice().sort())&&eq(sourceInverse.edits.map(e=>e.path.join(".")).sort(),exactPaths.SOURCE16.slice().sort()));
+ const identities={preparer:I.identity(preparer),auditor:I.identity(auditor),bundle:I.identity(bundleText),selection:selectionPin,inputs:inputsPin,preparation_stdin:I.identity(stdin),preparation_request:I.identity(prepText),source_request:I.identity(sourceText),preparation_request_inverse:I.identity(I.canonical(prepInverse)),source_request_inverse:I.identity(I.canonical(sourceInverse))};
+ if(S.expected_identities)for(const[k,v]of Object.entries(S.expected_identities))ck("independently frozen exact identity "+k,eq(identities[k],v));
+ ck("exact frozen binary-write parent field set",parent.external_source_bundle_installation.parts.every(p=>eq(Object.keys(p.write_request).sort(),["data_base64","expected_version","host","path"])&&p.write_request.host==="desktop"&&p.write_request.expected_version==="absent"));
+ const stagePlan={schema:"heptakernel.pos-to-ord-source72-three-part-staging-plan.v1",authorized:false,performed:false,logical_bundle:I.identity(bundleText),base_name:C.base_name,parts:parts.map((p,i)=>({basename:C.part_basenames[i],byte_offset:p.offset,identity:pin4(p),actual_git:S.roles["part"+i].actual_git,path:p.path,expected_version:"absent",parent_directory_policy:"EXISTING_ONLY_NO_CREATION",readonly_role:"External frozen source slice consumed by exact PREP",write_request:{...parent.external_source_bundle_installation.parts[i].write_request,path:p.path,data_base64:I.base64Encode(partBodies[i])},required_postconditions:{complete_identity:pin4(p),full_readback:true,mode:384,stable_before_after_version:true,no_parent_creation:true}})),authorization:"Root must explicitly authorize these exact paths and byte identities after complete candidate review. This object does not call any tool."};
+ return{schema:"heptakernel.pos-to-ord-native-source72-assembly.v1",state:"H0_COMPLETE_REQUESTS_UNEXECUTED",preparation_request:prepRequest,source_request:sourceRequest,payload,selection,inputs,source_files:sources,source_methods:methods,source_modules:modules,stage_plan:stagePlan,private_texts:{selection:selectionText,inputs:inputsText,preparation_stdin:stdin,preparation_request:prepText,source_request:sourceText,preparation_request_inverse:I.canonical(prepInverse),source_request_inverse:I.canonical(sourceInverse)},expected_identities:identities,request_inverse_paths:exactPaths,static_checks:checks,execution:{H_calls:0,stage_writes:0,producer_starts:0,project_imports:0,compiler_invocations:0,VM_executions:0,native_calls:0,main_writes:0}};
+}
+

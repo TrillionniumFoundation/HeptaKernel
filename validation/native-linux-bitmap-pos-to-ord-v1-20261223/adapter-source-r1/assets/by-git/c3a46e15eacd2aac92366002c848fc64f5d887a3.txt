@@ -1,0 +1,265 @@
+{
+  "current_identity": {
+    "bytes": 49863,
+    "git_blob": "746f21f0e7de9086b605b375bafa89092b4083b5",
+    "mode": 420,
+    "sha256": "974a06a8e9ead0c18584db3679a160e505f0e076488e7013c36ce7db5431319b"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 1",
+      "new": "#!/usr/bin/env python3\n\"\"\"Prepare the fixed bitmap-bulk adapter with stdlib I/O and AST only.\"\"\"\nimport ast\n",
+      "old": "#!/usr/bin/env python3\n\"\"\"Prepare the fixed find-bit adapter with stdlib I/O and AST only.\"\"\"\nimport ast\n",
+      "position": 0
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 2",
+      "new": "\ndef core_inverse(parent, current, proof, *, nested):\n    \"\"\"Read the two exact frozen bulk proof schemas, retaining whole-file checks.\"\"\"\n    if nested:\n        require(type(proof.get(\"parent\")) is dict and\n                type(proof.get(\"candidate\")) is dict and\n                \"parent_identity\" not in proof and \"candidate_identity\" not in proof,\n                \"exact nested parent/candidate core proof\")\n        parent_pin = proof[\"parent\"][\"identity\"]\n        current_pin = proof[\"candidate\"][\"identity\"]\n    else:\n        require(\"parent\" not in proof and \"candidate\" not in proof and\n                \"parent_identity\" in proof and \"candidate_identity\" in proof,\n                \"exact direct private-runner core proof\")\n        parent_pin = proof[\"parent_identity\"]\n        current_pin = proof[\"candidate_identity\"]\n    require(type(parent_pin) is dict and type(current_pin) is dict and\n            set(parent_pin) == set(current_pin) == set(FIELDS) and\n            parent_pin[\"mode\"] == current_pin[\"mode\"] == 0o644,\n            \"exact four-field frozen core identities\")\n    normalized = {\"parent_identity\": parent_pin, \"current_identity\": current_pin, \"edits\": []}\n    require(type(proof[\"edits\"]) is list and proof[\"edits\"], \"complete core edit list\")\n",
+      "old": "\ndef core_inverse(parent, current, proof):\n    \"\"\"Admit the fixed complete core proof schema without altering its bytes.\"\"\"\n    parent_pin = proof[\"parent_identity\"]\n    current_pin = proof.get(\"current_identity\", proof.get(\"candidate_identity\"))\n    require(type(parent_pin) is dict and type(current_pin) is dict and\n            set(parent_pin) == set(current_pin) == {\"bytes\", \"sha256\", \"git_blob_sha\"},\n            \"exact core proof identity schema\")\n    normalized = {\"parent_identity\": {\"bytes\": parent_pin[\"bytes\"],\n                    \"sha256\": parent_pin[\"sha256\"], \"git_blob\": parent_pin[\"git_blob_sha\"]},\n                  \"current_identity\": {\"bytes\": current_pin[\"bytes\"],\n                    \"sha256\": current_pin[\"sha256\"], \"git_blob\": current_pin[\"git_blob_sha\"]},\n                  \"edits\": []}\n    require(type(proof[\"edits\"]) is list and proof[\"edits\"], \"complete core edit list\")\n",
+      "position": 4675
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 3",
+      "new": "    specs = (\n        {\"offset\": 0, \"bytes\": 900000, \"sha256\": \"9b99872e1550db3f6649da89c6b496bc295fe49d65bdcaac87b82791ff8876dd\",\n         \"git_blob\": \"4c52e1a959f05d696126953b0a091e83f6526e22\", \"mode\": 0o600},\n        {\"offset\": 900000, \"bytes\": 482183, \"sha256\": \"c860a6bedbeaca49f99e476d2680dca09b564600166ae3b83f2376e3e8dac530\",\n         \"git_blob\": \"7330a2e954427dfb92c22f1bcf0b698f724a2e13\", \"mode\": 0o600},\n    )\n    whole = {\"bytes\": 1382183,\n             \"sha256\": \"5ca058597b85c23c58f7b7791d78600ab82494173eb754273cdd0a8f27dbd200\",\n             \"git_blob\": \"f6f3517fb10f3a9e7529cc0db19ae96213887760\", \"mode\": 0o644}\n    source = payload[\"external_source_bundle\"]\n",
+      "old": "    specs = (\n        {\"offset\": 0, \"bytes\": 900000, \"sha256\": \"dbff5795e6678355a7f8c141c122488e8e45f96f4aea816d9fa189adb8ebbf78\",\n         \"git_blob\": \"62ddd94b3f25d2ca5a5df5cc6c097114816f575d\", \"mode\": 0o600},\n        {\"offset\": 900000, \"bytes\": 332227, \"sha256\": \"852d4903c7f1bf3e8d7a0f2f9513a71e09d7a203efe971d8e9ae29fdc14c3c42\",\n         \"git_blob\": \"5c735b3cfcfa5828de08062b93489496f5406a75\", \"mode\": 0o600},\n    )\n    whole = {\"bytes\": 1232227,\n             \"sha256\": \"e1765aebdb110693c352e6b5f0fae6a8a74f3834890c6819e1a9e76c6a22bfff\",\n             \"git_blob\": \"7cdf3923f16313176c5684571d062aa10ff0f21a\", \"mode\": 0o644}\n    source = payload[\"external_source_bundle\"]\n",
+      "position": 6455
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 4",
+      "new": "    for index, (row, spec) in enumerate(zip(source[\"parts\"], specs)):\n        path = base.parent / (base.name + \"-source-bundle-r3.part\" + str(index) + \".original\")\n        require(type(row) is dict and set(row) == {\"path\", \"offset\", *FIELDS}\n",
+      "old": "    for index, (row, spec) in enumerate(zip(source[\"parts\"], specs)):\n        path = base.parent / (base.name + \"-source-bundle-r1.part\" + str(index) + \".original\")\n        require(type(row) is dict and set(row) == {\"path\", \"offset\", *FIELDS}\n",
+      "position": 7407
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 5",
+      "new": "    bundle = json.loads(raw)\n    require(type(bundle) is dict and set(bundle) == {\"schema\", \"status\", \"source_qualification\", \"files\"}\n            and bundle[\"schema\"] == \"heptakernel.bitmap-bulk-native-adapter-complete-text-bundle.v1\"\n            and bundle[\"status\"] == \"UNEXECUTED_CANDIDATE\"\n            and bundle[\"source_qualification\"] == {\"actual_source_packet\":\"3f9e8c910c005f039c2a2452bad4d4824fd019ad\",\"complete_original_bindings\":\"81c72d20849c9df99c3f2ba444b56f70a1280d9d\",\"publication\":\"a03e8985452f817d838140bf0c161ebb03fd3dfb\",\"qualifies_this_adapter\":False,\"root_actual_review\":\"aed3a500c35df27a073ea64c3c259a2a71c583dc\",\"schema\":\"heptakernel.bitmap-bulk-original-source20-qualification.v1\",\"source_controls\":20,\"source_inputs\":39,\"status\":\"ACTUAL_SOURCE20_PASS\",\"tree\":\"cd32b7148a3f04ef0a5e77fc436afcfd84b9eebe\"} and type(bundle[\"files\"]) is list\n            and len(bundle[\"files\"]) == 50, \"exact fixed full50 source bundle\")\n    all_rows, new_rows = {}, []\n    for row in bundle[\"files\"]:\n        require(type(row) is dict and set(row) == {\"path\", *FIELDS, \"actual_git_blob\", \"lineage\", \"content\"}\n                and type(row[\"content\"]) is str and type(row[\"lineage\"]) is str, \"complete source bundle row\")\n        relative = Path(row[\"path\"])\n",
+      "old": "    bundle = json.loads(raw)\n    require(type(bundle) is dict and set(bundle) == {\"schema\", \"status\", \"files\"}\n            and bundle[\"schema\"] == \"heptakernel.find-bit-native-adapter-source-bundle.v1\"\n            and bundle[\"status\"] == \"UNEXECUTED_DRAFT\" and type(bundle[\"files\"]) is list\n            and len(bundle[\"files\"]) == 52, \"exact fixed full52 source bundle\")\n    all_rows, new_rows = {}, []\n    for row in bundle[\"files\"]:\n        require(type(row) is dict and set(row) == {\"path\", *FIELDS, \"actual_git\", \"content\"}\n                and type(row[\"content\"]) is str, \"complete source bundle row\")\n        relative = Path(row[\"path\"])\n",
+      "position": 8275
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 6",
+      "new": "        require(measured == {key: row[key] for key in FIELDS}\n                and row[\"actual_git_blob\"] == measured[\"git_blob\"], \"whole50 literal bytes and original Git\")\n        all_rows[row[\"path\"]] = measured\n        if row[\"path\"] in expected_original:\n            require(measured == expected_original[row[\"path\"]], \"complete unchanged original39 row\")\n        else:\n            new_rows.append({\"path\": row[\"path\"], **measured, \"text\": row[\"content\"]})\n    require(set(expected_original) <= set(all_rows) and len(expected_original) == 39\n            and len(new_rows) == 11 and len(all_rows) == 50, \"original39 plus exact11 new paths\")\n    return raw, before, all_rows, new_rows\n",
+      "old": "        require(measured == {key: row[key] for key in FIELDS}\n                and row[\"actual_git\"] == measured[\"git_blob\"], \"whole52 literal bytes and original Git\")\n        all_rows[row[\"path\"]] = measured\n        if row[\"path\"] in expected_original:\n            require(measured == expected_original[row[\"path\"]], \"complete unchanged original41 row\")\n        else:\n            new_rows.append({\"path\": row[\"path\"], **measured, \"text\": row[\"content\"]})\n    require(set(expected_original) <= set(all_rows) and len(expected_original) == 41\n            and len(new_rows) == 11 and len(all_rows) == 52, \"original41 plus exact11 new paths\")\n    return raw, before, all_rows, new_rows\n",
+      "position": 9868
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 7",
+      "new": "    require(base.is_absolute() and base.resolve() == base and not base.exists()\n            and base.name == \"linux-bitmap-bulk-native-adapter-source-r3\", \"fresh canonical fixed base\")\n    require(original.is_absolute() and original.resolve(strict=True) == original, \"canonical original root\")\n",
+      "old": "    require(base.is_absolute() and base.resolve() == base and not base.exists()\n            and base.name == \"linux-find-bit-native-adapter-source-r1\", \"fresh canonical fixed base\")\n    require(original.is_absolute() and original.resolve(strict=True) == original, \"canonical original root\")\n",
+      "position": 10983
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 8",
+      "new": "    expected_original = {row[\"path\"]: {k: row[k] for k in FIELDS} for row in payload[\"original_files\"]}\n    require(len(expected_original) == len(payload[\"original_files\"]) == 39, \"exact39 unique original rows\")\n    require(\"new_files\" not in payload, \"new files come only from the exact original external bundle\")\n",
+      "old": "    expected_original = {row[\"path\"]: {k: row[k] for k in FIELDS} for row in payload[\"original_files\"]}\n    require(len(expected_original) == len(payload[\"original_files\"]) == 41, \"exact41 unique original rows\")\n    require(\"new_files\" not in payload, \"new files come only from the exact original external bundle\")\n",
+      "position": 11387
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 9",
+      "new": "    require(before == expected_original, \"complete original source tree\")\n    original_inputs_raw = (json.dumps({\"schema\": \"heptakernel.linux-bitmap-bulk-v1-source-inputs.v1\",\n        \"root\": str(original), \"files\": before}, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n    require(identity(original_inputs_raw, 0o644) == payload[\"source20_original_inputs_identity\"],\n            \"complete exact actual SOURCE20 original input-manifest identity\")\n    replacements = {row[\"path\"]: row for row in payload[\"new_files\"] if row[\"path\"] in before}\n    require(not replacements, \"all39 core files are unchanged; no replacement is admitted\")\n    for relative, row in replacements.items():\n",
+      "old": "    require(before == expected_original, \"complete original source tree\")\n    replacements = {row[\"path\"]: row for row in payload[\"new_files\"] if row[\"path\"] in before}\n    require(not replacements, \"all41 core files are unchanged; no replacement is admitted\")\n    for relative, row in replacements.items():\n",
+      "position": 11887
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 10",
+      "new": "    base.mkdir(mode=0o700)\n    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r3\"\n    root.mkdir(); review.mkdir(); out.mkdir()\n",
+      "old": "    base.mkdir(mode=0o700)\n    root, review, out = base / \"HeptaKernel\", base / \"review\", base / \"preparation-r1\"\n    root.mkdir(); review.mkdir(); out.mkdir()\n",
+      "position": 13480
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 11",
+      "new": "    staged = inventory(root)\n    require(len(staged) == 50 and staged == bundle_rows\n            and set(staged) == set(before) | {row[\"path\"] for row in new_rows}, \"exact50 staged tree\")\n    require(all(staged[p] == pin for p, pin in before.items()),\n            \"all39 original bytes and modes retained\")\n    require(not replacements, \"zero fresh-target replacements\")\n",
+      "old": "    staged = inventory(root)\n    require(len(staged) == 52 and staged == bundle_rows\n            and set(staged) == set(before) | {row[\"path\"] for row in new_rows}, \"exact52 staged tree\")\n    require(all(staged[p] == pin for p, pin in before.items()),\n            \"all41 original bytes and modes retained\")\n    require(not replacements, \"zero fresh-target replacements\")\n",
+      "position": 14998
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 12",
+      "new": "        edges[p] = sorted(found)\n    test_path = \"tests/test_linux_bitmap_bulk_native_cases.py\"\n    pending, closure = [test_path], set()\n",
+      "old": "        edges[p] = sorted(found)\n    test_path = \"tests/test_linux_find_bit_native_cases.py\"\n    pending, closure = [test_path], set()\n",
+      "position": 16483
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 13",
+      "new": "    modules = {Path(p).stem: p for p in sorted(closure)}\n    require(set(modules) == {\"test_linux_bitmap_bulk_native_cases\",\n            \"linux_bitmap_bulk_native_cases\", \"linux_bitmap_bulk_v1_cases\",\n            \"linux_bitmap_bulk_v1_reference\"}, \"exact four functional modules\")\n    require(len(trees) == 7, \"exact seven source ASTs; only four functional modules\")\n",
+      "old": "    modules = {Path(p).stem: p for p in sorted(closure)}\n    require(set(modules) == {\"test_linux_find_bit_native_cases\",\n            \"linux_find_bit_native_cases\", \"linux_find_bit_v1_cases\",\n            \"linux_find_bit_v1_reference\"}, \"exact four functional modules\")\n    require(len(trees) == 7, \"exact seven source ASTs; only four functional modules\")\n",
+      "position": 16771
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 14",
+      "new": "    frozen = literal(trees[test_path], \"FROZEN_INPUTS\")\n    fixture = \"tests/fixtures/linux_bitmap_bulk_native_adapter/\"\n    require(literal(trees[test_path], \"FIXTURES\") == fixture\n            and literal(trees[test_path], \"DOC\") == \"docs/native-linux-bitmap-bulk-native-adapter.md\",\n            \"exact existing fixture and documentation paths\")\n    require(type(frozen) is list and len(frozen) == 47\n            and len({row[\"path\"] for row in frozen}) == 47, \"exact47 complete frozen input rows\")\n    frozen_map = {row[\"path\"]: {key: row[key] for key in FIELDS} for row in frozen}\n    require(set(before) <= set(frozen_map) and all(staged[path] == pin\n            for path, pin in frozen_map.items()), \"complete original39 plus eight nonself input identities\")\n    declared_nodes = [node for node in trees[test_path].body\n",
+      "old": "    frozen = literal(trees[test_path], \"FROZEN_INPUTS\")\n    fixture = \"tests/fixtures/linux_find_bit_native_adapter/\"\n    require(literal(trees[test_path], \"FIXTURES\") == fixture\n            and literal(trees[test_path], \"DOC\") == \"docs/native-linux-find-bit-native-adapter.md\",\n            \"exact existing fixture and documentation paths\")\n    require(type(frozen) is list and len(frozen) == 49\n            and len({row[\"path\"] for row in frozen}) == 49, \"exact49 complete frozen input rows\")\n    frozen_map = {row[\"path\"]: {key: row[key] for key in FIELDS} for row in frozen}\n    require(set(before) <= set(frozen_map) and all(staged[path] == pin\n            for path, pin in frozen_map.items()), \"complete original41 plus eight nonself input identities\")\n    declared_nodes = [node for node in trees[test_path].body\n",
+      "position": 17552
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 15",
+      "new": "                      and node.targets[0].id == \"ALL_INPUT_PATHS\"]\n    expected_declaration = ast.parse('ALL_INPUT_PATHS = tuple(sorted([pin[\"path\"] for pin in FROZEN_INPUTS] + [\"tests/linux_bitmap_bulk_native_cases.py\", \"tests/test_linux_bitmap_bulk_native_cases.py\", FIXTURES + \"controls-whole-inverse.json\"]))').body[0]\n    require(len(declared_nodes) == 1 and ast.dump(declared_nodes[0], include_attributes=False) ==\n            ast.dump(expected_declaration, include_attributes=False),\n            \"exact unevaluated complete50 input construction\")\n    declared = sorted(list(frozen_map) + [\"tests/linux_bitmap_bulk_native_cases.py\", test_path,\n                                         fixture + \"controls-whole-inverse.json\"])\n    require(len(declared) == len(set(declared)) == 50 and set(declared) == set(staged),\n            \"exact50 source-control declaration\")\n    functional = set(declared)\n    author_path = \"tools/author_linux_bitmap_bulk_v1.py\"\n    adapter_path = \"tests/linux_bitmap_bulk_native_cases.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    adapter_pins = literal(trees[adapter_path], \"AUTHOR_DATA_PINS\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 28 and adapter_pins == pins,\n            \"complete identical28 author/adapter data pins in original order\")\n    for row in pins:\n        require(staged[row[\"path\"]] == {key: row[key] for key in FIELDS}, \"complete author pin\")\n    source_path = \"src/linux_bitmap_bulk_v1.hepta\"\n    abi_path = \"compatibility/native-linux-bitmap-bulk-v1-abi.json\"\n    lock_path = \"compatibility/native-linux-bitmap-bulk-v1-linux-source-lock.json\"\n    source_raw = stable(root / source_path)[0]\n",
+      "old": "                      and node.targets[0].id == \"ALL_INPUT_PATHS\"]\n    expected_declaration = ast.parse('ALL_INPUT_PATHS = tuple(sorted([pin[\"path\"] for pin in FROZEN_INPUTS] + [\"tests/linux_find_bit_native_cases.py\", \"tests/test_linux_find_bit_native_cases.py\", FIXTURES + \"controls-whole-inverse.json\"]))').body[0]\n    require(len(declared_nodes) == 1 and ast.dump(declared_nodes[0], include_attributes=False) ==\n            ast.dump(expected_declaration, include_attributes=False),\n            \"exact unevaluated complete52 input construction\")\n    declared = sorted(list(frozen_map) + [\"tests/linux_find_bit_native_cases.py\", test_path,\n                                         fixture + \"controls-whole-inverse.json\"])\n    require(len(declared) == len(set(declared)) == 52 and set(declared) == set(staged),\n            \"exact52 source-control declaration\")\n    functional = set(declared)\n    author_path = \"tools/author_linux_find_bit_v1.py\"\n    adapter_path = \"tests/linux_find_bit_native_cases.py\"\n    pins = literal(trees[author_path], \"PINS\")\n    adapter_pins = literal(trees[adapter_path], \"AUTHOR_DATA_PINS\")\n    require(len(pins) == len({row[\"path\"] for row in pins}) == 30 and adapter_pins == pins,\n            \"complete identical30 author/adapter data pins in original order\")\n    for row in pins:\n        require(staged[row[\"path\"]] == {key: row[key] for key in FIELDS}, \"complete author pin\")\n    source_path = \"src/linux_find_bit_v1.hepta\"\n    abi_path = \"compatibility/native-linux-find-bit-v1-abi.json\"\n    lock_path = \"compatibility/native-linux-find-bit-v1-linux-source-lock.json\"\n    source_raw = stable(root / source_path)[0]\n",
+      "position": 18522
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 16",
+      "new": "            \"all three complete original author literals bind actual staged bytes\")\n    require(type(lock) is dict and set(lock) == {\"schema\", \"repository\", \"commit\", \"scope\",\n            \"selected_functions\", \"exact_source_notes\", \"definitions\", \"files\"}\n            and lock[\"schema\"] == \"heptakernel.native-linux-bitmap-bulk-source-lock.v1\"\n            and lock[\"commit\"] == abi[\"linux_reference\"][\"commit\"] ==\n                \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\"\n            and lock[\"repository\"] == \"gregkh/linux\", \"fixed original flat Linux lock and repository\")\n    require(abi[\"linux_reference\"][\"lock\"] == abi[\"linux_source_lock\"] == lock_path,\n            \"exact Linux discovery lock\")\n    require(type(lock[\"files\"]) is list and len(lock[\"files\"]) == 22,\n            \"twenty-two explicit Linux source-lock rows\")\n    author_by_path = {row[\"path\"]: row for row in pins}\n",
+      "old": "            \"all three complete original author literals bind actual staged bytes\")\n    require(lock[\"commit\"] == lock[\"linux\"][\"commit\"] == abi[\"linux_reference\"][\"commit\"] ==\n            \"7595a62d45ee1a2297eafa5f2ef5d0a45142d84d\"\n            and lock[\"linux\"][\"repository\"] == \"gregkh/linux\", \"fixed original Linux commit and repository\")\n    require(abi[\"linux_reference\"][\"lock\"] == abi[\"linux_source_lock\"] == lock_path,\n            \"exact Linux discovery lock\")\n    require(type(lock[\"files\"]) is list and len(lock[\"files\"]) == 24,\n            \"twenty-four explicit Linux source-lock rows\")\n    author_by_path = {row[\"path\"]: row for row in pins}\n",
+      "position": 20580
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 17",
+      "new": "    for row in lock[\"files\"]:\n        require(type(row) is dict and set(row) == {\"local_path\", \"upstream_path\", *FIELDS}\n                and type(row[\"local_path\"]) is str and type(row[\"upstream_path\"]) is str\n                and row[\"upstream_path\"] and row[\"local_path\"] ==\n                    \"tests/linux_reference/bitmap_bulk_locked/\" + row[\"upstream_path\"],\n                \"exact flat Linux rows inherit the verified whole-lock repository and commit\")\n        require({key: row[key] for key in FIELDS} ==\n",
+      "old": "    for row in lock[\"files\"]:\n        require(type(row[\"local_path\"]) is str and type(row[\"upstream_path\"]) is str\n                and row[\"repository\"] == \"gregkh/linux\" and row[\"commit\"] == lock[\"commit\"],\n                \"explicit original Linux local/upstream paths\")\n        require({key: row[key] for key in FIELDS} ==\n",
+      "position": 21488
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 18",
+      "new": "        linux_paths.append(row[\"local_path\"])\n    require(len(set(linux_paths)) == 22, \"unique22 locked Linux paths\")\n    require({key: identity(source_raw, 0o644)[key] for key in (\"bytes\", \"sha256\", \"git_blob\")} ==\n            abi[\"source_identity\"], \"complete immutable source/ABI identity\")\n    names = [\"native_linux_bitmap_zero32_v1\", \"native_linux_bitmap_fill32_v1\",\n             \"native_linux_bitmap_copy32_v1\", \"native_linux_bitmap_zero64_v1\",\n             \"native_linux_bitmap_fill64_v1\", \"native_linux_bitmap_copy64_v1\"]\n    require(abi[\"profile\"] == \"hepta.hia.program.disjoint.v1\" and abi[\"imports\"] == []\n            and abi[\"import_count\"] == 0, \"original Disjoint/no-import contract\")\n    require([row[\"name\"] for row in abi[\"exports\"]] == names and abi[\"export_count\"] == 6\n            and abi[\"expected_metadata_bytes\"] == 32 + 320 * 6 == 1952\n            and abi[\"output\"][\"dynamic_bytes\"] is True and abi[\"output\"][\"in_place\"] is True\n            and abi[\"metadata_contract\"] == 1, \"six exact mixed-signature records and whole variable output\")\n    for index, row in enumerate(abi[\"exports\"]):\n        operation = (\"zero\", \"fill\", \"copy\")[index % 3]\n        is_copy = operation == \"copy\"\n        require(row[\"operation\"] == operation and row[\"result\"] == \"u64\"\n                and row[\"result_code\"] == row[\"metadata_contract\"] == 1\n                and row[\"parameter_codes\"] == ([6, 7, 1] if is_copy else [7, 1])\n                and row[\"scalar_register_words\"] == (5 if is_copy else 3)\n                and row[\"effect_mask\"] == (14 if is_copy else 12)\n                and row[\"output_argument_index\"] == (1 if is_copy else 0)\n                and row[\"unsigned_long_bits\"] == (32 if index < 3 else 64)\n                and row[\"unsigned_int_bits\"] == 32,\n                \"six exact operations, view ownership, raw-u64 carrier and low32 count profiles\")\n    require(abi[\"failure_preserves_entire_output_root\"] is True\n            and abi[\"output\"][\"success_status\"] == 0\n            and abi[\"output\"][\"failure_return_u64\"] == {\"invalid\": \"18446744073709551594\"},\n            \"complete original allocation preservation on refusal\")\n    require(literal(trees[adapter_path], \"PLANNED_ALIGNMENTS\") == (0, 1, 2, 3, 4, 5, 6, 7),\n            \"eight planned byte offsets; no machine execution in preparation\")\n    adapter_parent = stable(root / (fixture + \"linux_find_bit_native_cases.py.txt\"))[0].decode()\n    adapter_text = stable(root / adapter_path)[0].decode()\n    adapter_proof = json.loads(stable(root / (fixture + \"adapter-whole-inverse.json\"))[0])\n    adapter_positions = core_inverse(adapter_parent, adapter_text, adapter_proof, nested=True)\n    native_parent_path = fixture + \"linux_time64_native.shared27.py.txt\"\n    native_parent = stable(root / native_parent_path)[0].decode()\n",
+      "old": "        linux_paths.append(row[\"local_path\"])\n    require(len(set(linux_paths)) == 24, \"unique24 locked Linux paths\")\n    require({key: identity(source_raw, 0o644)[key] for key in (\"bytes\", \"sha256\", \"git_blob\")} ==\n            abi[\"source_identity\"], \"complete immutable source/ABI identity\")\n    names = [\"native_linux_find_next_bit32_v1\", \"native_linux_find_next_zero_bit32_v1\",\n             \"native_linux_find_next_bit64_v1\", \"native_linux_find_next_zero_bit64_v1\"]\n    require(abi[\"profile\"] == \"hepta.hia.program.disjoint.v1\" and abi[\"imports\"] == []\n            and abi[\"import_count\"] == 0, \"original Disjoint/no-import contract\")\n    require([row[\"name\"] for row in abi[\"exports\"]] == names\n            and abi[\"export_count\"] == 4 and abi[\"expected_metadata_bytes\"] == 32 + 320 * 4 == 1312\n            and abi[\"output\"][\"bytes\"] == 8 and abi[\"metadata_contract\"] == 1,\n            \"exact four records, six words and eight-byte output\")\n    for index, row in enumerate(abi[\"exports\"]):\n        require(row[\"parameter_codes\"] == [6, 1, 1, 7] and row[\"result\"] == \"u64\"\n                and row[\"result_code\"] == row[\"metadata_contract\"] == 1\n                and row[\"scalar_register_words\"] == 6 and row[\"effect_mask\"] == 14\n                and row[\"unsigned_long_bits\"] == (32 if index < 2 else 64)\n                and type(row[\"find_zero\"]) is bool and row[\"find_zero\"] == bool(index % 2),\n                \"fixed four-export full-view/two-raw-word signature\")\n    require(abi[\"input_is_readonly\"] is True and abi[\"failure_preserves_entire_output_root\"] is True,\n            \"complete captured input and refusal-output preservation\")\n    require(literal(trees[adapter_path], \"PLANNED_ALIGNMENTS\") == (0, 1, 2, 3, 4, 5, 6, 7),\n            \"eight planned byte offsets; no machine execution in preparation\")\n    adapter_parent = stable(root / (fixture + \"linux_kstrtoull_native_cases.py.txt\"))[0].decode()\n    adapter_text = stable(root / adapter_path)[0].decode()\n    adapter_proof = json.loads(stable(root / (fixture + \"adapter-whole-inverse.json\"))[0])\n    adapter_positions = core_inverse(adapter_parent, adapter_text, adapter_proof)\n    native_parent_path = fixture + \"linux_time64_native.07948c50.py.txt\"\n    native_parent = stable(root / native_parent_path)[0].decode()\n",
+      "position": 22142
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 19",
+      "new": "    native_proof = json.loads(stable(root / (fixture + \"private-runner-proposal.json\"))[0])\n    native_positions = core_inverse(native_parent, native_candidate, native_proof, nested=False)\n    require(identity(native_parent.encode(), 0o644)[\"git_blob\"] ==\n",
+      "old": "    native_proof = json.loads(stable(root / (fixture + \"private-runner-proposal.json\"))[0])\n    native_positions = core_inverse(native_parent, native_candidate, native_proof)\n    require(identity(native_parent.encode(), 0o644)[\"git_blob\"] ==\n",
+      "position": 25042
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 20",
+      "new": "            and identity(native_candidate.encode(), 0o644)[\"git_blob\"] ==\n            \"2fca877a4ad116e574bb93e6120821f303c62d88\",\n            \"complete frozen shared27 parent and independent private candidate\")\n",
+      "old": "            and identity(native_candidate.encode(), 0o644)[\"git_blob\"] ==\n            \"334123f9840def288096480f5b3c9327aed7db89\",\n            \"complete frozen shared27 parent and independent private candidate\")\n",
+      "position": 25353
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 21",
+      "new": "            \"whole unchanged ordinary static helper\")\n    controls_parent = stable(root / (fixture + \"test_linux_find_bit_native_cases.py.txt\"))[0].decode()\n    controls_current = stable(root / test_path)[0].decode()\n    controls_identity = identity(controls_current.encode(), 0o644)\n    require(controls_identity[\"git_blob\"] == \"e88afb77db9555fa3c50895426fd5895f77fcdd3\",\n            \"complete reviewed adapter controls\")\n    controls_proof = json.loads(stable(root / (fixture + \"controls-whole-inverse.json\"))[0])\n    controls_positions = core_inverse(controls_parent, controls_current, controls_proof, nested=True)\n    auditor_parent = stable(review / \"adapter16-auditor.parent.py.txt\")[0].decode()\n",
+      "old": "            \"whole unchanged ordinary static helper\")\n    controls_parent = stable(root / (fixture + \"test_linux_kstrtoull_native_cases.py.txt\"))[0].decode()\n    controls_current = stable(root / test_path)[0].decode()\n    controls_identity = identity(controls_current.encode(), 0o644)\n    require(controls_identity[\"git_blob\"] == \"902ba6b7a3c13461bd558801c8e5b4c78c3e951a\",\n            \"complete reviewed adapter controls\")\n    controls_proof = json.loads(stable(root / (fixture + \"controls-whole-inverse.json\"))[0])\n    controls_positions = core_inverse(controls_parent, controls_current, controls_proof)\n    auditor_parent = stable(review / \"adapter16-auditor.parent.py.txt\")[0].decode()\n",
+      "position": 25746
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 22",
+      "new": "    unchanged_control_helpers = (\"git_blob\", \"identity\", \"read_frozen\", \"assignment\", \"literal\",\n                                 \"json_literal\", \"functions\", \"apply_edits\", \"typed_value\", \"guard\",\n                                 \"pure_subset\", \"changed_at\")\n    require(all(old_controls_helpers[name] == controls_helpers[name]\n                for name in unchanged_control_helpers), \"twelve entire control helpers unchanged\")\n    control_methods = []\n",
+      "old": "    unchanged_control_helpers = (\"git_blob\", \"identity\", \"read_frozen\", \"assignment\", \"literal\",\n                                 \"json_literal\", \"functions\", \"apply_edits\", \"typed_value\", \"guard\")\n    require(all(old_controls_helpers[name] == controls_helpers[name]\n                for name in unchanged_control_helpers), \"ten entire control helpers unchanged\")\n    control_methods = []\n",
+      "position": 27362
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 23",
+      "new": "        same = control_methods[0][parent_name] == control_methods[1][current_name]\n        require(not same, \"all sixteen methods have explicit bitmap-bulk adaptations\")\n        adapted_method_pairs.append({\"parent\": parent_name, \"current\": current_name,\n",
+      "old": "        same = control_methods[0][parent_name] == control_methods[1][current_name]\n        require(not same, \"all sixteen methods have explicit find-bit adaptations\")\n        adapted_method_pairs.append({\"parent\": parent_name, \"current\": current_name,\n",
+      "position": 29020
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 24",
+      "new": "    control_tree = trees[test_path]\n    literal_path = \"tests/fixtures/linux_bitmap_bulk_v1/literal-goldens.py.txt\"\n    literal_raw, literal_identity = stable(root / literal_path)\n",
+      "old": "    control_tree = trees[test_path]\n    literal_path = \"tests/fixtures/linux_find_bit_v1/literal-goldens.py.txt\"\n    literal_raw, literal_identity = stable(root / literal_path)\n",
+      "position": 31438
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 25",
+      "new": "    literal_rows = literal(literal_tree, \"LITERALS\")\n    require(type(literal_rows) is tuple and len(literal_rows) == 144, \"exact144 fixed LITERALS rows\")\n    literal_entry_counts = {name: 0 for name in names}\n    literal_labels = set()\n    by_entry = {row[\"name\"]: row for row in abi[\"exports\"]}\n    for row in literal_rows:\n        require(type(row) is tuple and len(row) == 8, \"eight-field original literal tuple\")\n        label, entry, captured_hex, initial_hex, raw_nbits, status, expected_hex, required = row\n        require(all(type(value) is str for value in (label, entry, initial_hex, expected_hex))\n                and label and label not in literal_labels and entry in literal_entry_counts,\n                \"exact literal labels, export and complete output hex carriers\")\n        is_copy = by_entry[entry][\"operation\"] == \"copy\"\n        require((is_copy and type(captured_hex) is str) or\n                (not is_copy and captured_hex is None), \"copy-only complete readonly captured root\")\n        require(type(raw_nbits) is int and 0 <= raw_nbits < (1 << 64)\n                and type(status) is int and status in (0, (1 << 64) - 22),\n                \"full raw-u64 count and raw status; bool is not an integer carrier\")\n        for value in (initial_hex, expected_hex) + ((captured_hex,) if is_copy else ()):\n            require(bytes.fromhex(value).hex() == value, \"complete canonical hex literal\")\n        require(len(bytes.fromhex(expected_hex)) == len(bytes.fromhex(initial_hex)),\n                \"complete original variable-sized allocation\")\n        if status == 0:\n            require(type(required) is int and 0 <= required <= len(bytes.fromhex(initial_hex)),\n                    \"successful exact whole-word extent\")\n            if is_copy:\n                require(required <= len(bytes.fromhex(captured_hex)), \"complete captured extent\")\n        else:\n            require(required is None and expected_hex == initial_hex,\n                    \"refusal preserves the complete output and original missing-extent marker\")\n        literal_labels.add(label)\n        literal_entry_counts[entry] += 1\n    require(all(count == 24 for count in literal_entry_counts.values()),\n            \"six complete24-row literal export groups\")\n    golden_methods = [node for node in cls[0].body if isinstance(node, ast.FunctionDef)\n                      and node.name == \"test_05_all_original_144_literals_at_every_alignment\"]\n    require(len(golden_methods) == 1, \"one complete golden control\")\n",
+      "old": "    literal_rows = literal(literal_tree, \"LITERALS\")\n    require(type(literal_rows) is tuple and len(literal_rows) == 128, \"exact128 fixed LITERALS rows\")\n    literal_entry_counts = {name: 0 for name in names}\n    literal_labels = set()\n    for row in literal_rows:\n        require(type(row) is tuple and len(row) == 8, \"eight-field original literal tuple\")\n        label, entry, captured_hex, size, offset, output_hex, status, expected_hex = row\n        require(all(type(value) is str for value in (label, entry, captured_hex, output_hex, expected_hex))\n                and label and label not in literal_labels and entry in literal_entry_counts,\n                \"exact literal labels/entry/hex string carriers\")\n        require(all(type(value) is int and 0 <= value < (1 << 64)\n                    for value in (size, offset, status))\n                and status in (0, (1 << 64) - 22), \"both full raw u64 words and original raw return\")\n        for text in (captured_hex, output_hex, expected_hex):\n            require(bytes.fromhex(text).hex() == text, \"complete canonical hex literal\")\n        require((status == 0 and len(bytes.fromhex(output_hex)) == 8\n                 and len(bytes.fromhex(expected_hex)) == 8)\n                or (status != 0 and expected_hex == output_hex),\n                \"success complete8 bytes or refusal entire output unchanged\")\n        literal_labels.add(label)\n        literal_entry_counts[entry] += 1\n    require(all(count == 32 for count in literal_entry_counts.values()),\n            \"four complete32-row literal export groups\")\n    golden_methods = [node for node in cls[0].body if isinstance(node, ast.FunctionDef)\n                      and node.name == \"test_05_all_original_eight_field_literals\"]\n    require(len(golden_methods) == 1, \"one complete golden control\")\n",
+      "position": 31695
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 26",
+      "new": "                     and node.func.id == \"literal\"]\n    expected_literal_source = ast.parse(\n        'self.raw[\"tests/fixtures/linux_bitmap_bulk_v1/literal-goldens.py.txt\"].decode()',\n        mode=\"eval\").body\n    require(len(literal_calls) == 1 and len(literal_calls[0].args) == 2 and not literal_calls[0].keywords\n            and ast.dump(literal_calls[0].args[0], include_attributes=False) ==\n                ast.dump(expected_literal_source, include_attributes=False)\n            and isinstance(literal_calls[0].args[1], ast.Constant)\n",
+      "old": "                     and node.func.id == \"literal\"]\n    require(len(literal_calls) == 1 and len(literal_calls[0].args) == 2 and not literal_calls[0].keywords\n            and isinstance(literal_calls[0].args[0], ast.Name) and literal_calls[0].args[0].id == \"source\"\n            and isinstance(literal_calls[0].args[1], ast.Constant)\n",
+      "position": 34343
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 27",
+      "new": "    require(len(adapter_positions) == 8 and len(native_positions) == 4\n            and len(controls_positions) == 3 and len(auditor_positions) == 4,\n            \"exact complete core/auditor derivation counts\")\n    qualification_raw, qualification_id = stable(review / \"source20-public-qualification.json\")\n    require(qualification_id[\"git_blob\"] == \"3f9e8c910c005f039c2a2452bad4d4824fd019ad\",\n            \"exact published SOURCE20 collection summary; not an original private process report\")\n    qualification = json.loads(qualification_raw)\n    require(qualification[\"schema\"] == \"heptakernel.bitmap-bulk-source20-r2.public-collection-summary.v1\"\n            and qualification[\"status\"] == \"ACTUAL_SOURCE20_PASS_ORIGINAL_COLLECTION_COMPLETE_RAW6_METADATA_ONLY\",\n            \"fixed labelled public SOURCE20 summary\")\n    qualified = qualification[\"source_qualification\"]\n    process = qualification[\"actual_process\"]\n    require(qualified[\"tests\"] == 20 and qualified[\"failures\"] == qualified[\"errors\"] == 0\n            and qualified[\"fatal\"] is None and qualified[\"source_inputs\"] == 39\n            and qualified[\"source_bytes_modes_unchanged\"] is True\n            and qualified[\"loaded_project_modules\"] == 5\n            and qualified[\"all_20_unique_inner_outcomes\"] == \"OK\"\n            and process[\"state\"] == \"succeeded\" and process[\"exit_code\"] == 0\n            and process[\"job_id\"] == \"1a2a9506a69-d253-1f2e3\"\n            and process[\"output_complete\"] is True and process[\"output_durable\"] is True\n            and process[\"stdout_eof\"] is True and process[\"stderr_eof\"] is True\n            and not process[\"cancelled\"] and not process[\"timed_out\"],\n            \"actual prior20 result with original counters and process scope retained\")\n    qualified_rows = qualification[\"frozen_source_bindings\"]\n    require(len(qualified_rows) == 39 and len({row[\"path\"] for row in qualified_rows}) == 39\n            and {row[\"path\"]: {key: row[key] for key in FIELDS} for row in qualified_rows} ==\n                expected_original\n            and qualification[\"original_collection\"][\"inputs_original_identity\"] ==\n                payload[\"source20_original_inputs_identity\"],\n            \"all39 original tested inputs and exact original manifest identity\")\n    stdlib_files = {str(Path(module.__file__).resolve()): stable(Path(module.__file__).resolve())[1]\n",
+      "old": "    require(len(adapter_positions) == 8 and len(native_positions) == 4\n            and len(controls_positions) == 3 and len(auditor_positions) == 10,\n            \"exact complete core/auditor derivation counts\")\n    qualification_raw, qualification_id = stable(review / \"source20-public-qualification.json\")\n    require(qualification_id[\"git_blob\"] == \"a0ff0a8b4950426ea3fe743cdaa85e87030c2994\",\n            \"exact published source20 qualification packet\")\n    qualification = json.loads(qualification_raw)\n    require(qualification[\"not_original\"] is True and qualification[\"status\"] == \"PASS\"\n            and qualification[\"tests\"] == 20 and qualification[\"failures\"] == qualification[\"errors\"] == 0\n            and qualification[\"source_inputs\"] == 41 and qualification[\"loaded_project_modules\"] == 5,\n            \"explicitly labelled published qualification; not an original process report\")\n    stdlib_files = {str(Path(module.__file__).resolve()): stable(Path(module.__file__).resolve())[1]\n",
+      "position": 37979
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 28",
+      "new": "    selection = {\n        \"schema\": \"heptakernel.bitmap-bulk-adapter-source-selection.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n",
+      "old": "    selection = {\n        \"schema\": \"heptakernel.find-bit-adapter-source-selection.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n",
+      "position": 40495
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 29",
+      "new": "    inputs_id = emit(out / \"inputs.json\", {\n        \"schema\": \"heptakernel.bitmap-bulk-native-adapter-inputs.v1\",\n        \"root\": str(root), \"files\": staged})\n",
+      "old": "    inputs_id = emit(out / \"inputs.json\", {\n        \"schema\": \"heptakernel.find-bit-native-adapter-inputs.v1\",\n        \"root\": str(root), \"files\": staged})\n",
+      "position": 42052
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 30",
+      "new": "            and stable(out / \"inputs.json\")[0] == expected_inputs_raw,\n            \"complete independent50 manifest bytes and identities\")\n    auditor_id = stable(review / \"adapter-source-audit.py\")[1]\n    source_output = base / \"source-controls-r3\"\n    request = {\n",
+      "old": "            and stable(out / \"inputs.json\")[0] == expected_inputs_raw,\n            \"complete independent52 manifest bytes and identities\")\n    auditor_id = stable(review / \"adapter-source-audit.py\")[1]\n    source_output = base / \"source-controls-r1\"\n    request = {\n",
+      "position": 42392
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 31",
+      "new": "        \"timeout_seconds\": 1200, \"memory_max_bytes\": 1073741824, \"nice\": 10,\n        \"idempotency_key\": \"hepta-bitmap-bulk-native-adapter-16-source-controls-r3-20261223\"\n    }\n",
+      "old": "        \"timeout_seconds\": 1200, \"memory_max_bytes\": 1073741824, \"nice\": 10,\n        \"idempotency_key\": \"hepta-find-bit-native-adapter-16-source-controls-r1-20261223\"\n    }\n",
+      "position": 43292
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 32",
+      "new": "    report = {\n        \"schema\": \"heptakernel.bitmap-bulk-native-adapter-preparation.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n",
+      "old": "    report = {\n        \"schema\": \"heptakernel.find-bit-native-adapter-preparation.v1\",\n        \"source_basis_commit\": payload[\"source_context_commit\"],\n",
+      "position": 44407
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 33",
+      "new": "        \"independent_controls\": controls_identity,\n        \"independent_controls_parentage\": \"Complete actual find-bit adapter controls restored by3 whole spans; all16 methods are explicit bitmap-bulk adaptations. Original bitmap-bulk source20 and typed interpreter remain data only.\",\n        \"original_control_helper_names\": sorted(old_controls_helpers),\n",
+      "old": "        \"independent_controls\": controls_identity,\n        \"independent_controls_parentage\": \"Complete actual unsigned adapter controls restored by3 whole spans; all16 methods are explicit find-bit adaptations. Original find-bit source20 and typed interpreter remain data only.\",\n        \"original_control_helper_names\": sorted(old_controls_helpers),\n",
+      "position": 46816
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 34",
+      "new": "            if old_controls_helpers[name] == controls_helpers[name]),\n        \"old_find_bit_source_or_adapter_suite_executions\": 0,\n        \"complete_generic_control_methods_unchanged\": [],\n",
+      "old": "            if old_controls_helpers[name] == controls_helpers[name]),\n        \"old_unsigned_source_or_adapter_suite_executions\": 0,\n        \"complete_generic_control_methods_unchanged\": [],\n",
+      "position": 47367
+    },
+    {
+      "count": 1,
+      "label": "find-bit actual adapter PREP to bulk R3 PREP complete gap 35",
+      "new": "        \"exact_source_request_state\": \"UNEXECUTED_PENDING_ROOT_REVIEW\",\n        \"planned_source_list_rows\": {\"OBSERVATIONS\": 24048, \"GOLDEN_OBSERVATIONS\": 1152,\n                                     \"REFUSAL_OBSERVATIONS\": 432, \"DOMAIN_OBSERVATIONS\": 976},\n        \"execution\": {\"project_imports\": 0, \"model_calls\": 0, \"source_tests\": 0,\n",
+      "old": "        \"exact_source_request_state\": \"UNEXECUTED_PENDING_ROOT_REVIEW\",\n        \"planned_source_list_rows\": {\"OBSERVATIONS\": 96224, \"GOLDEN_OBSERVATIONS\": 1024,\n                                     \"REFUSAL_OBSERVATIONS\": 70, \"DOMAIN_OBSERVATIONS\": 672},\n        \"execution\": {\"project_imports\": 0, \"model_calls\": 0, \"source_tests\": 0,\n",
+      "position": 48877
+    }
+  ],
+  "label": "find-bit actual adapter PREP to bulk R3 PREP",
+  "parent_identity": {
+    "bytes": 45123,
+    "git_blob": "a6b3e57380143babb93a01105b97885d955cf37b",
+    "mode": 420,
+    "sha256": "3204b209b16285a3ab6c1044ec66e3dd35f3a19693df4fa638582d4efa350106"
+  },
+  "schema": "heptakernel.complete-positioned-whole-file-inverse.v1",
+  "whole_forward_bytes_equal": true,
+  "whole_reverse_bytes_equal": true
+}

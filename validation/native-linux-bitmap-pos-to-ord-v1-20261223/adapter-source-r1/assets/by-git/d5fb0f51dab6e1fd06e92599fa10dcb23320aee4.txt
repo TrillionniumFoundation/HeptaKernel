@@ -1,0 +1,13 @@
+function verifyOriginalBatchCapture(capsule,expectedPaths,role,modeMap,I,N,VT){
+ const same=(a,b)=>I.canonical(a)===I.canonical(b),U=I.U,checks=[],ck=(check,pass)=>{if(!pass)throw Error(check);checks.push({check,pass:true});};
+ function rec(r,tool,request,label){ck(label+" original response identity",same(I.identity(r.original_response_text),r.original_response_identity));ck(label+" original request text",same(JSON.parse(r.request_text),r.request));ck(label+" exact original tool and request",r.tool===tool&&same(r.request,request));const raw=JSON.parse(r.original_response_text);ck(label+" original response successful",r.state==="ORIGINAL_RESPONSE_RETURNED"&&!r.is_error&&!raw.isError);return raw;}
+ const br=capsule.actual_small_file_batch,batch=U(rec(br,"mcp__codex_apps__h_read_multiple_files",{host:"desktop",paths:expectedPaths,max_file_bytes:65536,max_response_bytes:262144},role));
+ ck(role+" complete actual UTF8 batch",batch.encoding==="utf-8"&&!batch.truncated&&batch.atomic_snapshot===false&&batch.snapshot_scope==="independent_file"&&batch.files.length===expectedPaths.length);
+ const result={};
+ for(const[name,a]of Object.entries(capsule.files)){if(a.pages)continue;const n=a.actual_batch_item_index,path=expectedPaths[n];ck(name+" exact actual batch role/ordinal",Number.isSafeInteger(n)&&n>=0&&n<batch.files.length&&a.actual_batch_role===role&&path===a.path&&a.complete_body_from_batch===true);
+ const before=rec(a.before,"mcp__codex_apps__h_file_info",{host:"desktop",path},name+" before"),after=rec(a.after,"mcp__codex_apps__h_file_info",{host:"desktop",path},name+" after");
+ ck(name+" entire before/after strings and numeric words",a.before.original_response_text===a.after.original_response_text&&same(N(a.before.original_response_text,I),N(a.after.original_response_text,I)));
+ const v=VT(before,after,batch.files[n]);ck(name+" full original bytes identity physical mode version",v.text===a.body_text&&same(v.identity,a.identity)&&v.version===a.version&&v.identity.mode===modeMap[name]);result[name]={...v,method:"actual_batch",actual_batch_item_index:n};}
+ ck(role+" distinct original item assignments",Object.keys(result).length===expectedPaths.length&&new Set(Object.values(result).map(v=>v.actual_batch_item_index)).size===expectedPaths.length);
+ return{files:result,checks};
+}
