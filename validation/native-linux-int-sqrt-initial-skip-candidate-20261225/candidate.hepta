@@ -1,0 +1,99 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_int_sqrt32_v1,native_linux_int_sqrt64_v1)
+fn native_linux_int_sqrt32_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  normalized:u64 = bit.and(value,word_mask)
+  initial_power:u64 = call(normalized) {"function":"sqrt_initial_power"}
+  initial_result:u64 = const() {"value":0}
+  jump loop(normalized,initial_result,initial_power)
+block loop(loop_x:u64,loop_y:u64,loop_m:u64)
+  loop_zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_m,loop_zero)
+  branch more step(loop_x,loop_y,loop_m) done(loop_y)
+block step(step_x:u64,step_y:u64,step_m:u64)
+  trial:u64 = int.add.wrap(step_y,step_m)
+  one:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(step_y,one)
+  take:bool = compare.ge(step_x,trial)
+  branch take subtract(step_x,half,step_m,trial) skip(step_x,half,step_m)
+block subtract(sub_x:u64,sub_y:u64,sub_m:u64,sub_trial:u64)
+  remainder:u64 = int.sub.wrap(sub_x,sub_trial)
+  next_y:u64 = int.add.wrap(sub_y,sub_m)
+  two:u64 = const() {"value":2}
+  next_m:u64 = int.shr.checked(sub_m,two)
+  jump loop(remainder,next_y,next_m)
+block skip(skip_x:u64,skip_y:u64,skip_m:u64)
+  skip_two:u64 = const() {"value":2}
+  skip_next_m:u64 = int.shr.checked(skip_m,skip_two)
+  jump loop(skip_x,skip_y,skip_next_m)
+block done(done_y:u64)
+  ret(done_y)
+end
+fn native_linux_int_sqrt64_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  word_mask:u64 = const() {"value":18446744073709551615}
+  normalized:u64 = bit.and(value,word_mask)
+  initial_power:u64 = call(normalized) {"function":"sqrt_initial_power"}
+  initial_result:u64 = const() {"value":0}
+  jump loop(normalized,initial_result,initial_power)
+block loop(loop_x:u64,loop_y:u64,loop_m:u64)
+  loop_zero:u64 = const() {"value":0}
+  more:bool = compare.gt(loop_m,loop_zero)
+  branch more step(loop_x,loop_y,loop_m) done(loop_y)
+block step(step_x:u64,step_y:u64,step_m:u64)
+  trial:u64 = int.add.wrap(step_y,step_m)
+  one:u64 = const() {"value":1}
+  half:u64 = int.shr.checked(step_y,one)
+  take:bool = compare.ge(step_x,trial)
+  branch take subtract(step_x,half,step_m,trial) skip(step_x,half,step_m)
+block subtract(sub_x:u64,sub_y:u64,sub_m:u64,sub_trial:u64)
+  remainder:u64 = int.sub.wrap(sub_x,sub_trial)
+  next_y:u64 = int.add.wrap(sub_y,sub_m)
+  two:u64 = const() {"value":2}
+  next_m:u64 = int.shr.checked(sub_m,two)
+  jump loop(remainder,next_y,next_m)
+block skip(skip_x:u64,skip_y:u64,skip_m:u64)
+  skip_two:u64 = const() {"value":2}
+  skip_next_m:u64 = int.shr.checked(skip_m,skip_two)
+  jump loop(skip_x,skip_y,skip_next_m)
+block done(done_y:u64)
+  ret(done_y)
+end
+fn sqrt_initial_power(n:u64) -> (u64) effects(trap) entry(start)
+block start(n:u64)
+  z:u64 = const() {"value":0}
+  shift0:u64 = const() {"value":32}
+  upper0:u64 = int.shr.checked(n,shift0)
+  nonzero0:bool = compare.ne(upper0,z)
+  next_word0:u64 = select(nonzero0,upper0,n)
+  delta0:u64 = select(nonzero0,shift0,z)
+  next_count0:u64 = int.add.wrap(z,delta0)
+  shift1:u64 = const() {"value":16}
+  upper1:u64 = int.shr.checked(next_word0,shift1)
+  nonzero1:bool = compare.ne(upper1,z)
+  next_word1:u64 = select(nonzero1,upper1,next_word0)
+  delta1:u64 = select(nonzero1,shift1,z)
+  next_count1:u64 = int.add.wrap(next_count0,delta1)
+  shift2:u64 = const() {"value":8}
+  upper2:u64 = int.shr.checked(next_word1,shift2)
+  nonzero2:bool = compare.ne(upper2,z)
+  next_word2:u64 = select(nonzero2,upper2,next_word1)
+  delta2:u64 = select(nonzero2,shift2,z)
+  next_count2:u64 = int.add.wrap(next_count1,delta2)
+  shift3:u64 = const() {"value":4}
+  upper3:u64 = int.shr.checked(next_word2,shift3)
+  nonzero3:bool = compare.ne(upper3,z)
+  next_word3:u64 = select(nonzero3,upper3,next_word2)
+  delta3:u64 = select(nonzero3,shift3,z)
+  next_count3:u64 = int.add.wrap(next_count2,delta3)
+  shift4:u64 = const() {"value":2}
+  upper4:u64 = int.shr.checked(next_word3,shift4)
+  nonzero4:bool = compare.ne(upper4,z)
+  next_word4:u64 = select(nonzero4,upper4,next_word3)
+  delta4:u64 = select(nonzero4,shift4,z)
+  next_count4:u64 = int.add.wrap(next_count3,delta4)
+  one:u64 = const() {"value":1}
+  initial:u64 = int.shl.checked(one,next_count4)
+  ret(initial)
+end
