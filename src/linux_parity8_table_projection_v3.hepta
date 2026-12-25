@@ -1,0 +1,42 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_parity8_value_v1,native_linux_fns64_value_v1)
+import native_linux_ffs64_nonzero_v1(u64) -> (u64) effects(trap)
+fn native_linux_parity8_value_v1(value:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64)
+  four:u64 = const() {"value":4}
+  nibble:u64 = const() {"value":15}
+  table:u64 = const() {"value":27030}
+  one:u64 = const() {"value":1}
+  upper:u64 = int.shr.checked(value,four)
+  folded:u64 = bit.xor(value,upper)
+  index:u64 = bit.and(folded,nibble)
+  raw:u64 = int.shr.checked(table,index)
+  result:u64 = bit.and(raw,one)
+  ret(result)
+end
+fn native_linux_fns64_value_v1(word:u64,n:u64) -> (u64) effects(trap) entry(start)
+block start(word:u64,n:u64)
+  mask:u64 = const() {"value":4294967295}
+  count:u64 = bit.and(n,mask)
+  jump loop(word,count)
+block loop(lw:u64,ln:u64)
+  z:u64 = const() {"value":0}
+  live:bool = compare.ne(lw,z)
+  branch live check(lw,ln) absent()
+block check(cw:u64,cn:u64)
+  z2:u64 = const() {"value":0}
+  more:bool = compare.ne(cn,z2)
+  branch more clear(cw,cn) found(cw)
+block clear(sw:u64,sn:u64)
+  one:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(sw,one)
+  nextword:u64 = bit.and(sw,prev)
+  nextn:u64 = int.sub.wrap(sn,one)
+  jump loop(nextword,nextn)
+block found(fw:u64)
+  bit:u64 = call(fw) {"function":"native_linux_ffs64_nonzero_v1"}
+  ret(bit)
+block absent()
+  none:u64 = const() {"value":64}
+  ret(none)
+end
