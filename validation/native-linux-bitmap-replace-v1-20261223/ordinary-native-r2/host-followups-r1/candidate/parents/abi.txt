@@ -1,0 +1,180 @@
+{
+  "schema": "heptakernel.native-linux-bitmap-replace-v1-abi.v1",
+  "profile": "hepta.hia.program.disjoint.v1",
+  "source": "src/linux_bitmap_replace_v1.hepta",
+  "source_identity": {
+    "bytes": 24574,
+    "sha256": "c20b50cbf8027a48bcfe6097a41cb3ac63b4b7a8c9d77a172cf5592997038120",
+    "git_blob": "e3fa80f234e1491eb87803385f0aa121d4a7d5a9"
+  },
+  "source_counts": {
+    "functions": 2,
+    "blocks": 47,
+    "instructions": 279
+  },
+  "export_count": 2,
+  "expected_metadata_bytes": 672,
+  "metadata_contract": 1,
+  "imports": [],
+  "import_count": 0,
+  "exports": [
+    {
+      "name": "native_linux_bitmap_replace32_v1",
+      "operation": "bitmap_replace",
+      "unsigned_long_bits": 32,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "arena:mutbuf",
+        "packed_dst_old:u64",
+        "packed_new_mask:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14,
+      "scalar_register_words": 5,
+      "output_argument_index": 0,
+      "normalization": "raw_nbits retains its raw-u64 word and uses low32. Both halves of each packed offset word are distinct actual u32 offsets; no offset half is discarded."
+    },
+    {
+      "name": "native_linux_bitmap_replace64_v1",
+      "operation": "bitmap_replace",
+      "unsigned_long_bits": 64,
+      "unsigned_int_bits": 32,
+      "parameters": [
+        "arena:mutbuf",
+        "packed_dst_old:u64",
+        "packed_new_mask:u64",
+        "raw_nbits:u64"
+      ],
+      "parameter_codes": [
+        7,
+        1,
+        1,
+        1
+      ],
+      "result": "u64",
+      "result_code": 1,
+      "metadata_contract": 1,
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "effect_mask": 14,
+      "scalar_register_words": 5,
+      "output_argument_index": 0,
+      "normalization": "raw_nbits retains its raw-u64 word and uses low32. Both halves of each packed offset word are distinct actual u32 offsets; no offset half is discarded."
+    }
+  ],
+  "linux_reference": {
+    "repository": "gregkh/linux",
+    "commit": "7595a62d45ee1a2297eafa5f2ef5d0a45142d84d",
+    "lock": "compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json",
+    "generic": "lib/bitmap.c:__bitmap_replace",
+    "inline": "include/linux/bitmap.h:bitmap_replace"
+  },
+  "linux_source_lock": "compatibility/native-linux-bitmap-replace-v1-linux-source-lock.json",
+  "input_domain": {
+    "arena_bytes_max": 16384,
+    "logical_prefix_bytes_max": 4096,
+    "nbits_low32_max": 32768,
+    "roots": 1,
+    "full_capture": true
+  },
+  "offset_contract": {
+    "packed_dst_old": "destination_offset | (old_offset << 32)",
+    "packed_new_mask": "new_offset | (mask_offset << 32)",
+    "each_offset": "unsigned32 byte offset into the same arena",
+    "endianness": "little",
+    "alignment": "Explicit unaligned-safe numeric extension; not a 32-bit C ABI or arbitrary C pointer claim."
+  },
+  "admission_order": [
+    "Validate exact raw-u64 carriers and one contiguous mutable view at the source interface.",
+    "Require complete arena length<=16384 before even zero-count success.",
+    "Normalize raw_nbits low32. If zero return0 without decoding or checking offsets or accessing any byte.",
+    "For nonzero require nbits<=32768; decode all four offsets and compute N=ceil(nbits/W)*(W/8) in u64.",
+    "For destination, old, new and mask in that order require offset<=arena_length then N<=arena_length-offset. All four complete prefixes are checked before the first load.",
+    "Iterate ascending words. Read three complete current input words and compute every output byte before the first store of that word. Store the complete destination word; proceed to the next word using the resulting arena.",
+    "Preserve all bytes outside the complete destination prefix. Do not clear the last word's logical tail."
+  ],
+  "output": {
+    "success_status": 0,
+    "failure_errno": {
+      "invalid": -22
+    },
+    "failure_return_u64": {
+      "invalid": "18446744073709551594"
+    },
+    "dynamic_bytes": true,
+    "in_place": true,
+    "roots": 1,
+    "zero_nbits": "No accesses and unchanged arena after the arena cap; offset words ignored for access.",
+    "refusal": "Encoded EINVAL before all loads/stores; complete arena and guards unchanged."
+  },
+  "failure_preserves_entire_output_root": true,
+  "preconditions": [
+    "One exclusively borrowed resident mutable arena for the synchronous call; no other live view passed.",
+    "Input regions and destination may overlap partially or exactly within the same allocation; source bytes are not separately readonly roots.",
+    "No concurrent mutation, volatile/device memory, faults, allocation, kernel state, synchronization, guest or privileged action."
+  ],
+  "source_interpreter_bounds": {
+    "active_frames": 1,
+    "instruction_fuel": 65536,
+    "block_fuel": 8192,
+    "max_source_bytes": 65536,
+    "max_source_lines": 1024,
+    "blocks_per_function": 40,
+    "instructions_per_block": 16,
+    "typed_parameters_per_block": 16,
+    "physical_parameters_per_block": 16,
+    "actual_max_typed_parameters": 15,
+    "actual_max_physical_parameters": 16
+  },
+  "exact_cost": {
+    "nonzero_admitted_32": "57+54*ceil(nbits/32) instructions;15+5*ceil(nbits/32) blocks",
+    "nonzero_admitted_64": "57+107*ceil(nbits/64) instructions;15+10*ceil(nbits/64) blocks",
+    "zero": "11 instructions;3 blocks;0 loads;0 stores",
+    "refusal": "arena:6/2;nbits:14/4;offset of region j:31+5j instructions/7+2j blocks;prefix of region j:34+5j instructions/8+2j blocks, j=0..3",
+    "maximum_32": {
+      "instructions": 55353,
+      "blocks": 5135,
+      "loads": 12288,
+      "stores": 4096
+    },
+    "maximum_64": {
+      "instructions": 54841,
+      "blocks": 5135,
+      "loads": 12288,
+      "stores": 4096
+    },
+    "proof": "tests/fixtures/linux_bitmap_replace_v1/static-shape-cost.json"
+  },
+  "support_notes": [
+    "Linux functions return void; the bounded capture wrapper adds success0 and encodedEINVAL.",
+    "Byte-local bit.not/and/or use the existing same-width integer opcode contract, including u8. The source interpreter admits this existing subset explicitly; no compiler opcode or limit is changed.",
+    "Original VM instruction/block fuels65536/8192 and compiler typed/physical16 limits remain.",
+    "Original Cut source is the textual parent only. No prior execution qualifies this new tuple."
+  ],
+  "qualification": {
+    "stage": "unexecuted_source_candidate",
+    "new_hia_compilations": 0,
+    "new_library_loads": 0,
+    "new_native_calls": 0,
+    "new_guest_boots": 0
+  },
+  "default_runtime_integrated": false,
+  "full_linux_acceptance": "HOLD"
+}

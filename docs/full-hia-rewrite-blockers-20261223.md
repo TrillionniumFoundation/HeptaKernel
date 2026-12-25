@@ -56,6 +56,16 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 219 — Replace whole-state replay and complete original log archives
+
+The completed independent mathematical replay checks all 26,624 recorded Replace observations and 53,248 journal events across eight alignments. It retains sequential whole-word semantics, later-word alias feedback, low-32-bit counts and unmasked final-word behavior. The complete before-and-after arena comparison covers 9,165,760 bytes; every alignment preserves the same argument sequence.
+
+Both data-only jobs exited successfully. Their 28 complete text originals total 133,519 bytes. The two original logs contain 40,192,376 bytes and are retained as 3,962,541 compressed bytes. Full decompression verifies the original SHA256, byte count, line count, terminal newline and gzip CRC32/ISIZE. Root review also verifies all 61 original fixed-version compressed pages and ten actual binary CREATE acknowledgments. The journal archive is one whole Git blob; the observations archive has nine ordered binary parts with a verified whole-byte identity.
+
+The original SSH transport error and the separately issued successful recovery read remain available. This checkpoint adds reproducible evidence for the native qualification from checkpoint 214. It preserves the concurrent changes through 37d9b53 and all 636 tracked source paths. Default runtime, syscall completeness and full Linux acceptance retain their existing gates.
+
+Evidence: [root result](../validation/native-linux-bitmap-replace-v1-20261223/ordinary-native-r2/host-followups-r1/root-result.json), [root row map](../validation/native-linux-bitmap-replace-v1-20261223/ordinary-native-r2/host-followups-r1/root-row-map.json), [root final](../validation/native-linux-bitmap-replace-v1-20261223/ordinary-native-r2/host-followups-r1/root-final.json).
+
 ## Checkpoint 214 — bitmap_replace ordinary native execution and saved readback
 
 Qualified the frozen bitmap_replace 32/64 HIA implementation through actual PREP, BUILD, HOST and SAVED. PREP measured 125 source files, 52 parsed Python files and 9 qualified tools. BUILD completed two subject compiles and one Core admission gate, producing two exports, 672 ABI bytes and 18,353 machine-text bytes; the maximum stack frame is 22,240 bytes within the existing 65,536-byte bound.
