@@ -1,0 +1,77 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_slow_is_prime_number_v1,native_linux_slow_next_prime_number_v1)
+import native_linux_int_sqrt64_v1(u64) -> (u64) effects(trap)
+fn native_linux_slow_is_prime_number_v1(x:u64) -> (bool) effects(trap) entry(start)
+block start(x:u64)
+  two:u64 = const() {"value":2}
+  small:bool = compare.le(x,two)
+  branch small small_value(x) parity(x)
+block small_value(sx:u64)
+  z:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(sx,z)
+  ret(nonzero)
+block parity(px:u64)
+  parity_one:u64 = const() {"value":1}
+  low:u64 = bit.and(px,parity_one)
+  odd:bool = compare.eq(low,parity_one)
+  branch odd root(px) even_false()
+block even_false()
+  even_no:bool = const() {"value":false}
+  ret(even_no)
+block root(rootx:u64)
+  y:u64 = call(rootx) {"function":"native_linux_int_sqrt64_v1"}
+  root_zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(y,root_zero)
+  branch absent final(y) odd_root(rootx,y)
+block odd_root(ox:u64,oy:u64)
+  root_one:u64 = const() {"value":1}
+  root_low:u64 = bit.and(oy,root_one)
+  already:bool = compare.eq(root_low,root_one)
+  prev_odd:u64 = int.sub.wrap(oy,root_one)
+  selected:u64 = select(already,oy,prev_odd)
+  jump trial(ox,selected)
+block trial(tx:u64,ty:u64)
+  one:u64 = const() {"value":1}
+  more:bool = compare.lt(one,ty)
+  branch more residue(tx,ty) final(ty)
+block residue(rx:u64,ry:u64)
+  q:u64 = int.div.checked(rx,ry)
+  p:u64 = int.mul.wrap(q,ry)
+  rem:u64 = int.sub.wrap(rx,p)
+  zero:u64 = const() {"value":0}
+  factor:bool = compare.eq(rem,zero)
+  branch factor final(ry) decrement(rx,ry)
+block decrement(dx:u64,dy:u64)
+  d_one:u64 = const() {"value":2}
+  prev:u64 = int.sub.wrap(dy,d_one)
+  jump trial(dx,prev)
+block final(fy:u64)
+  f_one:u64 = const() {"value":1}
+  yes:bool = compare.eq(fy,f_one)
+  ret(yes)
+end
+fn native_linux_slow_next_prime_number_v1(x:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64)
+  jump advance(x)
+block advance(ax:u64)
+  one:u64 = const() {"value":1}
+  nx:u64 = int.add.wrap(ax,one)
+  overflow:bool = compare.lt(nx,ax)
+  branch overflow done(ax) root(nx)
+block root(rx:u64)
+  y:u64 = call(rx) {"function":"native_linux_int_sqrt64_v1"}
+  jump trial(rx,y)
+block trial(tx:u64,ty:u64)
+  one2:u64 = const() {"value":1}
+  more:bool = compare.lt(one2,ty)
+  branch more residue(tx,ty) done(tx)
+block residue(gx:u64,gy:u64)
+  q:u64 = int.div.checked(gx,gy)
+  p:u64 = int.mul.wrap(q,gy)
+  factor:bool = compare.eq(p,gx)
+  one3:u64 = const() {"value":1}
+  prev:u64 = int.sub.wrap(gy,one3)
+  branch factor advance(gx) trial(gx,prev)
+block done(v:u64)
+  ret(v)
+end
