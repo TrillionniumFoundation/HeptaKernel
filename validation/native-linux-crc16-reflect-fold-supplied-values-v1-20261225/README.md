@@ -1,0 +1,7 @@
+# Anonymous reflected CRC16 scalar fold candidate
+
+Independent candidate with exact old three exported entry points, unchanged code outside the prior reflected-byte helper and exact same two CCITT/ITU provider identities. For mixed local value v, let lo=v&255, hi=v>>8, p=parity(lo). The original reflected numeric map equals hi XOR (((lo XOR (lo<<1))&255)<<6) XOR ((p XOR (lo>>7))<<14) XOR ((p<<15)|p). This is verified for all 65,536 mixed values against eight original bit steps. Original bounds/NULL/empty behavior, exact imports and CRC-CCITT/ITU-T paths unchanged.
+
+Both full cold reports byte-identical: original 1,301 rows per algorithm, nine exact 1,000-row sequential host profiles, original complete corpus/hash and two-order guard, additional full 65,536 reflected mixed values against both native orders and three original C O0/O2/UBSan references. Compiled wrong fold bit-position legal-value witness. All five original conservative gates pass; outer CRC16/CCITT/ITU entries max 14,968 bytes.
+
+Two matched local copied-byte caller cost rounds each 41,632 actual calls and 37,389,856 supplied byte occurrences. Reflect fold / old HIA paired medians 0.331 and 0.392, all sampled pairs favor fold, but original C O2 remains 9.43 and 10.92x faster in paired medians. Shared host, same checked caller, no real data communication/security/file/device/kernel route or kernel performance claim. Original component and production unchanged; relative-C performance HOLD.
