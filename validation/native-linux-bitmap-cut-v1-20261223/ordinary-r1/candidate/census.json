@@ -1,0 +1,68 @@
+{
+  "admission_counts": {
+    "arena-cap": 2,
+    "destination-first-word": 428,
+    "destination-offset": 130,
+    "destination-prefix": 82,
+    "nbits-cap": 2,
+    "source-keep-word": 24,
+    "source-offset": 132,
+    "source-prefix": 898,
+    "success": 2846
+  },
+  "alignments": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "by_export": {
+    "native_linux_bitmap_cut32_v1": {
+      "cases": 2272,
+      "full_root_bytes": 2307440,
+      "payload_bytes": 135070,
+      "planned_calls": 18176,
+      "refusal_cases": 751,
+      "success_cases": 1521
+    },
+    "native_linux_bitmap_cut64_v1": {
+      "cases": 2272,
+      "full_root_bytes": 2361744,
+      "payload_bytes": 141858,
+      "planned_calls": 18176,
+      "refusal_cases": 947,
+      "success_cases": 1325
+    }
+  },
+  "cases": 4544,
+  "exact_census_and_layout_functions": "/* Pure JavaScript static reproduction for bitmap_cut adapter core.\n * No Python, HIA, VM, compiler, filesystem, network or producer invocation.\n * Input: complete UTF-8 Git texts keyed by actual Git blob SHA; integrity helper e3fce2dd.\n * This reproduces data/identity arithmetic only and confers no SOURCE16/native result.\n */\nfunction cutCorpusCensus(){const out=[],U=4294967295n,entries=[\"native_linux_bitmap_cut32_v1\",\"native_linux_bitmap_cut64_v1\"];function add(entry,label,length,s,d,f,k,n,seed=85,fill=null){out.push({entry,label:entry+\"/\"+label,length,source_offset:BigInt(s).toString(),destination_offset:BigInt(d).toString(),packed:(BigInt(s)|(BigInt(d)<<32n)).toString(),first:BigInt(f).toString(),cut:BigInt(k).toString(),nbits:BigInt(n).toString(),seed,fill});}\nfor(let e=0;e<2;e++){const entry=entries[e],w=32*(e+1),u=w/8;\nfor(const length of [0,3,4,7,8,17])for(const count of [0,1,w,w+1])for(const first of [0,1,w,w+1])for(const cut of [0,1,8,U])for(const [s,d]of [[0,0],[0,1],[1,0]])add(entry,`grid/${length}/${count}/${first}/${cut}/${s}/${d}`,length,s,d,first,cut,count);\nfor(const count of [w-1,w,w+1,2*w+1]){const required=Math.ceil(count/w)*u;for(const displacement of [-9,-4,-1,0,1,4,9])for(const first of [0,1,w-1,w,w+1,count+3])for(const cut of [0,1,w+1,U])add(entry,`overlap/${count}/${displacement}/${first}/${cut}`,required+48,24,24+displacement,first,cut,count,163);}\nconst alias=[[0,0,0],[1,1,1],[w-1,7,w+1],[w+1,w,2*w-1],[0,U,w],[2*w+1,1,1]];\nfor(let index=0;index<alias.length;index++){const [f,k,n]=alias[index];for(const high of [1n,0x7fffffffn,U])for(const field of [\"first\",\"cut\",\"nbits\",\"all\"]){const v=(x,key)=>BigInt(x)|((field===key||field===\"all\")?high<<32n:0n);add(entry,`raw-alias/${index}/${high}/${field}`,72,3,11,v(f,\"first\"),v(k,\"cut\"),v(n,\"nbits\"),37);}}\nfor(let byte=0;byte<256;byte++)add(entry,`dirty-padded-tail/${byte}`,2*u+3,0,u+1,0,1,1,85,byte);\nconst boundary=[\n[\"zero-no-arena\",0,0,0,0,0,0],[\"zero-source-one-past\",8,8,0,0,U,0],[\"zero-source-keep-missing\",8,8,0,1,0,0],[\"zero-destination-one-past\",8,0,8,0,0,0],[\"zero-destination-last-word\",64,64,64-u,0,0,0],[\"zero-needs-whole-word\",u-1,0,0,0,0,0],[\"first-beyond-prefix\",64,0,24,2*w+1,1,1],[\"first-beyond-logical-tail\",64,0,16,w+3,1,w+1],[\"first-aligned-beyond-prefix\",64,64,0,w,U,0],[\"source-prefix-short\",u,1,0,0,1,1],[\"destination-prefix-short\",u,0,1,0,1,1],[\"destination-first-short\",2*u,0,u,w,0,1],[\"source-keep-short\",2*u,u,0,w+1,0,1],[\"source-keep-not-needed\",2*u,u,0,w,0,1],[\"full-nbits\",4096,0,0,0,1,32768],[\"max-overlap-backward\",4097,0,1,1,1,32768],[\"max-overlap-forward\",4097,1,0,1,1,32768],[\"max-disjoint-backward\",8192,0,4096,1,1,32768],[\"max-disjoint-forward\",8192,4096,0,1,1,32768],[\"max-cut\",8192,4096,4096,0,U,32768],[\"first-after-prefix-extra-word\",8192,0,0,32768,1,32768],[\"first-at-arena-end\",8192,0,0,65535,U,0],[\"first-past-arena-end\",8192,0,0,65536,0,0],[\"first-full-u32\",64,0,0,U,0,1],[\"nbits-cap-refusal\",8192,0,0,0,0,32769],[\"arena-cap-before-zero\",8193,0,0,0,0,0],[\"source-offset-full-u32\",64,U,0,0,0,0],[\"destination-offset-full-u32\",64,0,U,0,0,0],[\"both-offsets-full-u32\",64,U,U,0,0,0],[\"nbits-zero-high-alias\",32,0,8,1,1,0xffffffff00000000n],[\"cut-zero-high-alias\",32,0,8,1,0xffffffff00000000n,1],[\"first-zero-high-alias\",32,0,8,0xffffffff00000000n,1,1]];\nfor(const [label,len,s,d,f,k,n]of boundary)add(entry,\"boundary/\"+label,len,s,d,f,k,n,201);\nfor(const count of [1,w+1,2*w+1]){const req=Math.ceil(count/w)*u;for(const first of [0,1,w-1,w]){const suffix=Math.max(0,req-Math.floor(first/w)*u)*8;for(const k of [0,7,8,Math.max(0,suffix-1),suffix,suffix+1,U])add(entry,`shift-boundary/${count}/${first}/${k}`,48,2,5,first,k,count,19);}}\nfor(let i=0;i<4;i++)add(entry,\"intentional-identical-duplicate\",24,0,1,1,1,33,111);\n}return out;}\n\nfunction cutLayout(width,length,packedWord,firstWord,cutWord,countWord){const M=0xffffffffn,packed=BigInt(packedWord),first=Number(BigInt(firstWord)&M),cut=Number(BigInt(cutWord)&M),count=Number(BigInt(countWord)&M),source=Number(packed&M),destination=Number(packed>>32n),unit=width/8,extent=Math.ceil(count/width)*unit,firstByte=Math.floor(first/width)*unit,remainder=first%width;const gates=[[length<=8192,\"arena-cap\"],[count<=32768,\"nbits-cap\"],[source<=length,\"source-offset\"],[destination<=length,\"destination-offset\"],[extent<=length-source,\"source-prefix\"],[extent<=length-destination,\"destination-prefix\"],[firstByte+unit<=length-destination,\"destination-first-word\"],[remainder===0||firstByte+unit<=length-source,\"source-keep-word\"]];return {width,length,source,destination,first,cut,count,unit,extent,firstByte,remainder,reason:gates.find(x=>!x[0])?.[1]??null};}\n\n",
+  "full_guarded_roots_per_case": 1,
+  "guard_bytes_per_side": 32,
+  "native_runner_git": "68c9fd969757a58eb657c40eae95c78b3522846b",
+  "one_state_full_root_bytes": 4669184,
+  "planned_journal_events": 72704,
+  "planned_native_calls": 36352,
+  "planned_roots": 36352,
+  "qualified_adapter_git": "fc66908038c8c499a84a84dacabbdd454c33d3b9",
+  "refusal_calls": 13584,
+  "refused_cases": 1698,
+  "schema": "heptakernel.bitmap-cut-ordinary-native-static-census.v1",
+  "scope": "Pure integer enumeration of the immutable finite corpus metadata and full-root lengths; no project, VM, compiler, native or guest execution.",
+  "shared_parent_git": "435acc7f033cf04a27fc9eb84ff0b14dd9310d4c",
+  "source_case_git": "d2eae33891c9255ee4179637a0d91c66464d0f64",
+  "source_of_two_pure_JS_functions": {
+    "bytes": 19727,
+    "git_blob": "c0122a3bc7bd574dd8005d967f88128e76a82672",
+    "mode": 420,
+    "sha256": "03f1488b27b006203056539fb39fe208bbc9e82d78e2e145fcb9cc1e9b63332b"
+  },
+  "source_payload_bytes": 276928,
+  "status": "PLANNED_NOT_NATIVE_MEASUREMENT",
+  "success_calls": 22768,
+  "success_cases": 2846,
+  "two_state_full_root_bytes": 9338368
+}

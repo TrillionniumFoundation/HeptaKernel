@@ -12,6 +12,16 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 209 — bitmap_cut four-phase ordinary-native qualification
+
+The 32-bit and 64-bit `bitmap_cut` exports now complete the actual PREP, BUILD, HOST and independent SAVED phases. Two subject compilations and one admission gate produce 38,466 bytes of machine text; the maximum 28,768-byte stack remains within the existing 65,536-byte budget. One sealed library load completes **36,352 calls across 4,544 cases and eight offsets**. The independent saved pass rechecks every call with no additional compilation, decoding, library loading or subject calls.
+
+Root verification covers 428 functional checks and 100 process checks. All 87 critical, binary and durable original files are preserved: 2,953,558 bytes, 116 fixed-version pages and 290 original file responses. The 11 binary artifacts total 778,234 bytes, bound to eight distinct actual Git create acknowledgments and the complete original reversible binary transport. Four original read-only preparation errors remain in the evidence; no producer was rerun.
+
+The two raw observation logs total 45,200,408 bytes. Their complete metadata remains unchanged across HOST and SAVED; full log archival and independent newline enumeration are the next evidence boundary. All 525 tracked source paths are retained. The shared runner, public component registration and whole-kernel acceptance statuses remain unchanged.
+
+Evidence: [root result](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/root-result.json), [complete row map](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/root-row-map.json), [root final](validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/root-final.json).
+
 ## Checkpoint 208 — bitmap_replace source implementation and original execution evidence
 
 The 32-bit and 64-bit `bitmap_replace` HIA exports now pass the actual 20-test source qualification. Their 53-file input set contains 52 new paths and the unchanged compiler lock. The operation uses one bounded 16 KiB arena with four 4 KiB bitmap prefixes; complete-word replacement, mask selection and overlapping-word execution order are retained. Existing VM and compiler limits remain unchanged.

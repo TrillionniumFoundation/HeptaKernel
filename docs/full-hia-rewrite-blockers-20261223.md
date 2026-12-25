@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 209 — bitmap_cut four-phase ordinary-native qualification
+
+The 32-bit and 64-bit `bitmap_cut` exports now complete the actual PREP, BUILD, HOST and independent SAVED phases. Two subject compilations and one admission gate produce 38,466 bytes of machine text; the maximum 28,768-byte stack remains within the existing 65,536-byte budget. One sealed library load completes **36,352 calls across 4,544 cases and eight offsets**. The independent saved pass rechecks every call with no additional compilation, decoding, library loading or subject calls.
+
+Root verification covers 428 functional checks and 100 process checks. All 87 critical, binary and durable original files are preserved: 2,953,558 bytes, 116 fixed-version pages and 290 original file responses. The 11 binary artifacts total 778,234 bytes, bound to eight distinct actual Git create acknowledgments and the complete original reversible binary transport. Four original read-only preparation errors remain in the evidence; no producer was rerun.
+
+The two raw observation logs total 45,200,408 bytes. Their complete metadata remains unchanged across HOST and SAVED; full log archival and independent newline enumeration are the next evidence boundary. All 525 tracked source paths are retained. The shared runner, public component registration and whole-kernel acceptance statuses remain unchanged.
+
+Evidence: [root result](../validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/root-result.json), [complete row map](../validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/root-row-map.json), [root final](../validation/native-linux-bitmap-cut-v1-20261223/ordinary-r1/root-final.json).
+
 ## Checkpoint 208 — bitmap_replace SOURCE20 closed; native and raw archive boundaries remain
 
 The actual PREP and SOURCE processes qualify both `bitmap_replace` exports against the unchanged 53-file source set. Twenty tests pass. Root review records 411 PREP and 131 SOURCE functional checks, three complete original-version checks, and 25 process checks per phase. The 35 original critical/durable files total 1,550,849 bytes, 54 fixed-version pages and 124 complete original file responses. Complete execution identities, raw metadata pairs, exact reader corrections and preimages are preserved.
