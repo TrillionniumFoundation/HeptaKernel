@@ -1,0 +1,188 @@
+{
+  "original_identity": {
+    "bytes": 20706,
+    "git_blob": "2af59f0b17988c0a155a34b20786828acae4a7b4",
+    "mode": 420,
+    "sha256": "e05eba33a69b1e3eb148182c13de3c668eeddedba4bf89f8a44c5796e9c13114"
+  },
+  "private_slot_identities": {
+    "<PRIVATE_ACCOUNT_HOME>": {
+      "bytes": 13,
+      "git_blob": "e2c9f6bd3e193c7a0c3afab7ad550f61c8f1c24e",
+      "mode": 420,
+      "sha256": "3b8c65abd8d86ce9b065fdd8ce0c567982fbb76b2fb68bdcccd7ec07d82282f1"
+    },
+    "<PRIVATE_SSH_ENDPOINT>": {
+      "bytes": 10,
+      "git_blob": "0bcad13350f1de749f92168210a81a31959732f3",
+      "mode": 420,
+      "sha256": "8335400f1c0efb3c140e388fcc342c9dac2b076c15b1286cfcd2c3bff95b3bb7"
+    },
+    "<PRIVATE_WORKSPACE>": {
+      "bytes": 38,
+      "git_blob": "1138ef4f85252b2b984bdb2b70e4a3eb00283146",
+      "mode": 420,
+      "sha256": "3d6770ca4226d9ec2e5c063a7a6ec0bf915ab2b454ebadaaaabeb6c7c610a1c7"
+    }
+  },
+  "projection": {
+    "fresh_target_metadata": [
+      {
+        "original_response": {
+          "content": [
+            {
+              "text": "{\"metadata\":{\"acl_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"gid\":1000,\"link_count\":1,\"metadata_platform\":\"linux\",\"mode\":384,\"uid\":1000,\"xattr_names\":[],\"xattr_sha256\":{}},\"mode\":384,\"path\":\"<PRIVATE_WORKSPACE>/linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/journal.jsonl\",\"sha256\":\"37caccbd709ee7693424c42ed6faf24f648a08206072d2f680165ca06bbe2ddc\",\"size\":9285248,\"version\":\"2050:51279069:9285248:1798150947355857785:1798150947355857785\"}",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "structuredContent": null
+        },
+        "request": {
+          "host": "desktop",
+          "path": "<PRIVATE_WORKSPACE>/linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/journal.jsonl"
+        }
+      },
+      {
+        "original_response": {
+          "content": [
+            {
+              "text": "{\"metadata\":{\"acl_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"gid\":1000,\"link_count\":1,\"metadata_platform\":\"linux\",\"mode\":384,\"uid\":1000,\"xattr_names\":[],\"xattr_sha256\":{}},\"mode\":384,\"path\":\"<PRIVATE_WORKSPACE>/linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/observations.jsonl\",\"sha256\":\"0c502f1fd82708ece1836390693ce4e9d2968fc3864e5cde8efd4a78ebe8aa5f\",\"size\":242156160,\"version\":\"2050:51279067:242156160:1798150947354857818:1798150947354857818\"}",
+              "type": "text"
+            }
+          ],
+          "isError": false,
+          "structuredContent": null
+        },
+        "request": {
+          "host": "desktop",
+          "path": "<PRIVATE_WORKSPACE>/linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/observations.jsonl"
+        }
+      }
+    ],
+    "full_process_durable_archive": false,
+    "original_start": {
+      "content": [
+        {
+          "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-B\",\n      \"-c\",\n      \"import os,sys,json,stat,hashlib,fcntl\\np=json.load(sys.stdin)\\nexpected_paths={'linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/journal.jsonl','linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/observations.jsonl'}\\nif len(p['files'])!=2 or {f['path'] for f in p['files']}!=expected_paths:raise RuntimeError('exact two archived raw leaves required')\\ndef version(s):return ':'.join(str(v) for v in (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns))\\ndef available():\\n    s=os.statvfs(p['workspace'])\\n    return s.f_bavail*s.f_frsize\\nrootfd=os.open(p['workspace'],os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)\\nheld=[]\\ninitial=available()\\ntry:\\n    for f in p['files']:\\n        parent=os.dup(rootfd)\\n        for component in f['path'].split('/')[:-1]:\\n            nxt=os.open(component,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent)\\n            os.close(parent)\\n            parent=nxt\\n        name=f['path'].split('/')[-1]\\n        fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW,dir_fd=parent)\\n        held.append((f,parent,name,fd))\\n        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)\\n        s=os.fstat(fd)\\n        if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_uid!=os.getuid() or stat.S_IMODE(s.st_mode)!=f['mode'] or version(s)!=f['version']:raise RuntimeError('metadata changed '+f['path'])\\n        h=hashlib.sha256()\\n        size=0\\n        rows=0\\n        last=b''\\n        while True:\\n            chunk=os.read(fd,1048576)\\n            if not chunk:break\\n            h.update(chunk)\\n            size+=len(chunk)\\n            rows+=chunk.count(b'\\\\n')\\n            last=chunk[-1:]\\n        if size!=f['bytes'] or h.hexdigest()!=f['sha256'] or rows!=f['rows'] or last!=b'\\\\n':raise RuntimeError('complete archived body differs '+f['path'])\\n        if version(os.fstat(fd))!=f['version']:raise RuntimeError('body changed during read '+f['path'])\\n        f['allocated_bytes']=s.st_blocks*512\\n    print(json.dumps({'schema':'heptakernel.exact-archived-raw-cleanup.v1','phase':'both_complete_raw_bodies_verified','files':2,'bytes':sum(f['bytes'] for f,_,_,_ in held),'initial_available_bytes':initial,'archive_main':p['archive_main']},sort_keys=True),flush=True)\\n    for f,parent,name,fd in held:\\n        s=os.stat(name,dir_fd=parent,follow_symlinks=False)\\n        if version(s)!=f['version'] or s.st_nlink!=1 or not stat.S_ISREG(s.st_mode):raise RuntimeError('namespace changed before unlink '+f['path'])\\n        os.unlink(name,dir_fd=parent)\\n        os.fsync(parent)\\n        try:\\n            os.stat(name,dir_fd=parent,follow_symlinks=False)\\n        except FileNotFoundError:\\n            absent=True\\n        else:\\n            absent=False\\n        print(json.dumps({'phase':'one_exact_archived_leaf_removed','path':f['path'],'original_version':f['version'],'bytes':f['bytes'],'sha256':f['sha256'],'rows':f['rows'],'allocated_bytes':f['allocated_bytes'],'absent_after':absent},sort_keys=True),flush=True)\\n        if not absent:raise RuntimeError('namespace recreated after unlink '+f['path'])\\nfinally:\\n    for _,parent,_,fd in held:\\n        os.close(fd)\\n        os.close(parent)\\n    os.close(rootfd)\\nprint(json.dumps({'phase':'finished','removed_files':2,'removed_logical_bytes':sum(f['bytes'] for f in p['files']),'final_available_bytes':available(),'compressed_archives_preserved':True,'recursive_deletion':False},sort_keys=True),flush=True)\\n\"\n    ],\n    \"created_unix_ms\": 1798204511287,\n    \"cwd\": \"<PRIVATE_WORKSPACE>\",\n    \"env_keys\": [\n      \"LC_ALL\",\n      \"TZ\"\n    ],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a2ad575437-d253-268f2\",\n    \"idempotency_key\": \"hepta-archived-binary189-two-raw-cleanup-r1-6caa\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"<PRIVATE_ACCOUNT_HOME>/.local/state/hepta-runtime-mac-worker/jobs/1a2ad575437-d253-268f2\",\n    \"request_digest\": \"8a322009e2059a9a87c0231685ad08592ee2fc6f3091fa2dd5c21aa621e77511\",\n    \"request_fingerprint\": 9958056952888400538,\n    \"ssh_target\": \"<PRIVATE_SSH_ENDPOINT>\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a2ad575437-d253-268f2\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a2ad575437-d253-268f2\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    },
+    "original_status": {
+      "content": [
+        {
+          "text": "{\n  \"at_unix_ms\": 1798204514784,\n  \"audit_recorded\": true,\n  \"automatic_retry\": false,\n  \"cancelled\": false,\n  \"exit_code\": 0,\n  \"job_id\": \"1a2ad575437-d253-268f2\",\n  \"launch_nonce\": \"8b3652e180c4c5c9ff28aa9c1c00ee60\",\n  \"log_bytes\": {\n    \"stderr\": {\n      \"seen\": 0,\n      \"stored\": 0\n    },\n    \"stdout\": {\n      \"seen\": 1169,\n      \"stored\": 1169\n    }\n  },\n  \"log_errors\": {\n    \"stderr\": null,\n    \"stdout\": null\n  },\n  \"log_synced\": {\n    \"stderr\": true,\n    \"stdout\": true\n  },\n  \"log_truncated\": {\n    \"stderr\": false,\n    \"stdout\": false\n  },\n  \"output_complete\": true,\n  \"output_durable\": true,\n  \"state\": \"succeeded\",\n  \"terminal_publication_confirmed\": true,\n  \"terminal_publication_protocol\": 1,\n  \"timed_out\": false\n}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    },
+    "original_streams": {
+      "content": [
+        {
+          "text": "{\n  \"audit_recorded\": true,\n  \"job_id\": \"1a2ad575437-d253-268f2\",\n  \"stderr\": {\n    \"bytes_hex\": \"\",\n    \"eof\": true,\n    \"next_offset\": 0,\n    \"offset\": 0,\n    \"size\": 0,\n    \"text\": \"\"\n  },\n  \"stdout\": {\n    \"bytes_hex\": \"7b22617263686976655f6d61696e223a202238333266623764346132373032396633306634646463656331643262386636663334363263613237222c20226279746573223a203235313434313430382c202266696c6573223a20322c2022696e697469616c5f617661696c61626c655f6279746573223a20323039323636363838302c20227068617365223a2022626f74685f636f6d706c6574655f7261775f626f646965735f7665726966696564222c2022736368656d61223a202268657074616b65726e656c2e65786163742d61726368697665642d7261772d636c65616e75702e7631227d0a7b22616273656e745f6166746572223a20747275652c2022616c6c6f63617465645f6279746573223a20393238393732382c20226279746573223a20393238353234382c20226f726967696e616c5f76657273696f6e223a2022323035303a35313237393036393a393238353234383a313739383135303934373335353835373738353a31373938313530393437333535383537373835222c202270617468223a20226c696e75782d6269746d61702d62696e6172792d6f7264696e6172792d6e61746976652d6465736b746f702d72312f686f73742d72312f6a6f75726e616c2e6a736f6e6c222c20227068617365223a20226f6e655f65786163745f61726368697665645f6c6561665f72656d6f766564222c2022726f7773223a2037343234302c2022736861323536223a202233376361636362643730396565373639333432346334326564366661663234663634386130383230363037326432663638303136356361303662626532646463227d0a7b22616273656e745f6166746572223a20747275652c2022616c6c6f63617465645f6279746573223a203234323136373830382c20226279746573223a203234323135363136302c20226f726967696e616c5f76657273696f6e223a2022323035303a35313237393036373a3234323135363136303a313739383135303934373335343835373831383a31373938313530393437333534383537383138222c202270617468223a20226c696e75782d6269746d61702d62696e6172792d6f7264696e6172792d6e61746976652d6465736b746f702d72312f686f73742d72312f6f62736572766174696f6e732e6a736f6e6c222c20227068617365223a20226f6e655f65786163745f61726368697665645f6c6561665f72656d6f766564222c2022726f7773223a2033373132302c2022736861323536223a202230633530326631666438323730386563653138333633393036393363653465396432393638666333383634653563646538656664346137386562653861613566227d0a7b22636f6d707265737365645f61726368697665735f707265736572766564223a20747275652c202266696e616c5f617661696c61626c655f6279746573223a20323334343038373535322c20227068617365223a202266696e6973686564222c20227265637572736976655f64656c6574696f6e223a2066616c73652c202272656d6f7665645f66696c6573223a20322c202272656d6f7665645f6c6f676963616c5f6279746573223a203235313434313430387d0a\",\n    \"eof\": true,\n    \"next_offset\": 1169,\n    \"offset\": 0,\n    \"size\": 1169,\n    \"text\": \"{\\\"archive_main\\\": \\\"832fb7d4a27029f30f4ddcec1d2b8f6f3462ca27\\\", \\\"bytes\\\": 251441408, \\\"files\\\": 2, \\\"initial_available_bytes\\\": 2092666880, \\\"phase\\\": \\\"both_complete_raw_bodies_verified\\\", \\\"schema\\\": \\\"heptakernel.exact-archived-raw-cleanup.v1\\\"}\\n{\\\"absent_after\\\": true, \\\"allocated_bytes\\\": 9289728, \\\"bytes\\\": 9285248, \\\"original_version\\\": \\\"2050:51279069:9285248:1798150947355857785:1798150947355857785\\\", \\\"path\\\": \\\"linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/journal.jsonl\\\", \\\"phase\\\": \\\"one_exact_archived_leaf_removed\\\", \\\"rows\\\": 74240, \\\"sha256\\\": \\\"37caccbd709ee7693424c42ed6faf24f648a08206072d2f680165ca06bbe2ddc\\\"}\\n{\\\"absent_after\\\": true, \\\"allocated_bytes\\\": 242167808, \\\"bytes\\\": 242156160, \\\"original_version\\\": \\\"2050:51279067:242156160:1798150947354857818:1798150947354857818\\\", \\\"path\\\": \\\"linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/observations.jsonl\\\", \\\"phase\\\": \\\"one_exact_archived_leaf_removed\\\", \\\"rows\\\": 37120, \\\"sha256\\\": \\\"0c502f1fd82708ece1836390693ce4e9d2968fc3864e5cde8efd4a78ebe8aa5f\\\"}\\n{\\\"compressed_archives_preserved\\\": true, \\\"final_available_bytes\\\": 2344087552, \\\"phase\\\": \\\"finished\\\", \\\"recursive_deletion\\\": false, \\\"removed_files\\\": 2, \\\"removed_logical_bytes\\\": 251441408}\\n\"\n  }\n}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": null
+    },
+    "plan_git": "47c7ee10370c6e8f6d93218273338e60e4e7bab1",
+    "request_exact_text": "{\"host\":\"desktop\",\"executable\":\"/usr/bin/python3\",\"args\":[\"-I\",\"-B\",\"-c\",\"import os,sys,json,stat,hashlib,fcntl\\np=json.load(sys.stdin)\\nexpected_paths={'linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/journal.jsonl','linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/observations.jsonl'}\\nif len(p['files'])!=2 or {f['path'] for f in p['files']}!=expected_paths:raise RuntimeError('exact two archived raw leaves required')\\ndef version(s):return ':'.join(str(v) for v in (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns))\\ndef available():\\n    s=os.statvfs(p['workspace'])\\n    return s.f_bavail*s.f_frsize\\nrootfd=os.open(p['workspace'],os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)\\nheld=[]\\ninitial=available()\\ntry:\\n    for f in p['files']:\\n        parent=os.dup(rootfd)\\n        for component in f['path'].split('/')[:-1]:\\n            nxt=os.open(component,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parent)\\n            os.close(parent)\\n            parent=nxt\\n        name=f['path'].split('/')[-1]\\n        fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW,dir_fd=parent)\\n        held.append((f,parent,name,fd))\\n        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)\\n        s=os.fstat(fd)\\n        if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_uid!=os.getuid() or stat.S_IMODE(s.st_mode)!=f['mode'] or version(s)!=f['version']:raise RuntimeError('metadata changed '+f['path'])\\n        h=hashlib.sha256()\\n        size=0\\n        rows=0\\n        last=b''\\n        while True:\\n            chunk=os.read(fd,1048576)\\n            if not chunk:break\\n            h.update(chunk)\\n            size+=len(chunk)\\n            rows+=chunk.count(b'\\\\n')\\n            last=chunk[-1:]\\n        if size!=f['bytes'] or h.hexdigest()!=f['sha256'] or rows!=f['rows'] or last!=b'\\\\n':raise RuntimeError('complete archived body differs '+f['path'])\\n        if version(os.fstat(fd))!=f['version']:raise RuntimeError('body changed during read '+f['path'])\\n        f['allocated_bytes']=s.st_blocks*512\\n    print(json.dumps({'schema':'heptakernel.exact-archived-raw-cleanup.v1','phase':'both_complete_raw_bodies_verified','files':2,'bytes':sum(f['bytes'] for f,_,_,_ in held),'initial_available_bytes':initial,'archive_main':p['archive_main']},sort_keys=True),flush=True)\\n    for f,parent,name,fd in held:\\n        s=os.stat(name,dir_fd=parent,follow_symlinks=False)\\n        if version(s)!=f['version'] or s.st_nlink!=1 or not stat.S_ISREG(s.st_mode):raise RuntimeError('namespace changed before unlink '+f['path'])\\n        os.unlink(name,dir_fd=parent)\\n        os.fsync(parent)\\n        try:\\n            os.stat(name,dir_fd=parent,follow_symlinks=False)\\n        except FileNotFoundError:\\n            absent=True\\n        else:\\n            absent=False\\n        print(json.dumps({'phase':'one_exact_archived_leaf_removed','path':f['path'],'original_version':f['version'],'bytes':f['bytes'],'sha256':f['sha256'],'rows':f['rows'],'allocated_bytes':f['allocated_bytes'],'absent_after':absent},sort_keys=True),flush=True)\\n        if not absent:raise RuntimeError('namespace recreated after unlink '+f['path'])\\nfinally:\\n    for _,parent,_,fd in held:\\n        os.close(fd)\\n        os.close(parent)\\n    os.close(rootfd)\\nprint(json.dumps({'phase':'finished','removed_files':2,'removed_logical_bytes':sum(f['bytes'] for f in p['files']),'final_available_bytes':available(),'compressed_archives_preserved':True,'recursive_deletion':False},sort_keys=True),flush=True)\\n\"],\"cwd\":\"<PRIVATE_WORKSPACE>\",\"env\":{\"LC_ALL\":\"C\",\"TZ\":\"UTC\"},\"idempotency_key\":\"hepta-archived-binary189-two-raw-cleanup-r1-6caa\",\"memory_max_bytes\":67108864,\"nice\":10,\"timeout_seconds\":120,\"stdin\":\"{\\n  \\\"archive_main\\\": \\\"832fb7d4a27029f30f4ddcec1d2b8f6f3462ca27\\\",\\n  \\\"files\\\": [\\n    {\\n      \\\"bytes\\\": 9285248,\\n      \\\"mode\\\": 384,\\n      \\\"name\\\": \\\"journal.jsonl\\\",\\n      \\\"path\\\": \\\"linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/journal.jsonl\\\",\\n      \\\"rows\\\": 74240,\\n      \\\"sha256\\\": \\\"37caccbd709ee7693424c42ed6faf24f648a08206072d2f680165ca06bbe2ddc\\\",\\n      \\\"version\\\": \\\"2050:51279069:9285248:1798150947355857785:1798150947355857785\\\"\\n    },\\n    {\\n      \\\"bytes\\\": 242156160,\\n      \\\"mode\\\": 384,\\n      \\\"name\\\": \\\"observations.jsonl\\\",\\n      \\\"path\\\": \\\"linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/observations.jsonl\\\",\\n      \\\"rows\\\": 37120,\\n      \\\"sha256\\\": \\\"0c502f1fd82708ece1836390693ce4e9d2968fc3864e5cde8efd4a78ebe8aa5f\\\",\\n      \\\"version\\\": \\\"2050:51279067:242156160:1798150947354857818:1798150947354857818\\\"\\n    }\\n  ],\\n  \\\"workspace\\\": \\\"<PRIVATE_WORKSPACE>\\\"\\n}\\n\"}",
+    "result": [
+      {
+        "archive_main": "832fb7d4a27029f30f4ddcec1d2b8f6f3462ca27",
+        "bytes": 251441408,
+        "files": 2,
+        "initial_available_bytes": 2092666880,
+        "phase": "both_complete_raw_bodies_verified",
+        "schema": "heptakernel.exact-archived-raw-cleanup.v1"
+      },
+      {
+        "absent_after": true,
+        "allocated_bytes": 9289728,
+        "bytes": 9285248,
+        "original_version": "2050:51279069:9285248:1798150947355857785:1798150947355857785",
+        "path": "linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/journal.jsonl",
+        "phase": "one_exact_archived_leaf_removed",
+        "rows": 74240,
+        "sha256": "37caccbd709ee7693424c42ed6faf24f648a08206072d2f680165ca06bbe2ddc"
+      },
+      {
+        "absent_after": true,
+        "allocated_bytes": 242167808,
+        "bytes": 242156160,
+        "original_version": "2050:51279067:242156160:1798150947354857818:1798150947354857818",
+        "path": "linux-bitmap-binary-ordinary-native-desktop-r1/host-r1/observations.jsonl",
+        "phase": "one_exact_archived_leaf_removed",
+        "rows": 37120,
+        "sha256": "0c502f1fd82708ece1836390693ce4e9d2968fc3864e5cde8efd4a78ebe8aa5f"
+      },
+      {
+        "compressed_archives_preserved": true,
+        "final_available_bytes": 2344087552,
+        "phase": "finished",
+        "recursive_deletion": false,
+        "removed_files": 2,
+        "removed_logical_bytes": 251441408
+      }
+    ],
+    "retained_current_main_archive_entries": [
+      {
+        "bytes": 242763,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/journal.jsonl.gz",
+        "sha": "c93131241c0c5314a486e603dc1b470625fcebf5"
+      },
+      {
+        "bytes": 458752,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/observations.jsonl.gz.part-000",
+        "sha": "36e265894c96ef01da06a27479ad61f615d6100c"
+      },
+      {
+        "bytes": 458752,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/observations.jsonl.gz.part-001",
+        "sha": "9094d54c2a7725c014e4b696c68a6ea18ba1de2c"
+      },
+      {
+        "bytes": 458752,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/observations.jsonl.gz.part-002",
+        "sha": "a5b5f51352a6b11f3e283a7e488d2b98132cc608"
+      },
+      {
+        "bytes": 458752,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/observations.jsonl.gz.part-003",
+        "sha": "d2aff94db979a9dc0c007c06a83939ea6e7f5adb"
+      },
+      {
+        "bytes": 458752,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/observations.jsonl.gz.part-004",
+        "sha": "3483acb91d786cfab3e63544cfecedb8b28ea60b"
+      },
+      {
+        "bytes": 458752,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/observations.jsonl.gz.part-005",
+        "sha": "e5cbe5e4906da360dd786dc3aad0eb7e1aadaa9c"
+      },
+      {
+        "bytes": 144948,
+        "mode": "100644",
+        "path": "validation/native-linux-bitmap-binary-v1-20261223/ordinary-native-r1/host-followups-r1/raw-gzip/files/observations.jsonl.gz.part-006",
+        "sha": "2661a0f34a3da2f2f35a40d38cc9e57753f397a5"
+      }
+    ],
+    "schema": "heptakernel.root-exact-cleanup-originals.v1"
+  },
+  "projection_program": "f0cfdfd1a847e8675155e5630b46c32377364d97",
+  "schema": "heptakernel.exact-reversible-cleanup-capsule.v1"
+}

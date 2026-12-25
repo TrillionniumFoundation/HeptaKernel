@@ -28,6 +28,18 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 214 — bitmap_replace ordinary native execution and saved readback
+
+Qualified the frozen bitmap_replace 32/64 HIA implementation through actual PREP, BUILD, HOST and SAVED. PREP measured 125 source files, 52 parsed Python files and 9 qualified tools. BUILD completed two subject compiles and one Core admission gate, producing two exports, 672 ABI bytes and 18,353 machine-text bytes; the maximum stack frame is 22,240 bytes within the existing 65,536-byte bound.
+
+HOST completed 26,624 machine calls across 3,328 cases and all eight byte offsets, with 13,312 calls per export. The single sealed load matched the entire compiled text. Complete root and guard comparison covered 4,582,880 bytes per state. SAVED rechecked the same calls with zero new compilers, decoders, library loads or subject calls.
+
+The 87 complete original files total 2,656,250 bytes and include all 52 process durable files. Eleven independently captured opaque artifact paths are backed by eight original binary Git CREATE acknowledgements. Collector recovery and unknown transient receipts remain explicitly recorded. The 40,192,376 raw log bytes retain exact HOST/SAVED metadata; full archival and independent numerical replay remain pending.
+
+All 607 existing source/test/reference paths are retained. Global source-family, syscall and gate statuses retain their previous values; default runtime integration, inventory completion and full rewrite completion remain false.
+
+Evidence: [root result](../validation/native-linux-bitmap-replace-v1-20261223/ordinary-native-r2/root-result.json), [root row map](../validation/native-linux-bitmap-replace-v1-20261223/ordinary-native-r2/root-row-map.json), [root final](../validation/native-linux-bitmap-replace-v1-20261223/ordinary-native-r2/root-final.json).
+
 ## Checkpoint 213 — bitmap_pos_to_ord native adapter source controls
 
 Qualified the bitmap_pos_to_ord native adapter's 72-file source snapshot, retaining all 61 previously qualified files and adding 11 adapter, control, fixture and documentation paths. The actual PREP and SOURCE16 runs succeeded; all 16 tests passed with 0 errors and 0 failures across 4 project modules and 42,528 corpus observations. Independent root checks passed 166/132 functional assertions and 26/26 process assertions. All 34 original files (1,592,172 bytes) are preserved through complete captures: 25 actual fixed-version binary pages and 30 actual batch-read files, with both 13-file process directories retained. The initial staging ENOSPC and successful exact-request retry remain recorded; the cause is unestablished and no cleanup was performed. Four raw streams have verified metadata totaling 83,879,238 bytes and 44,136 reported rows; their full bodies await archival. Ordinary native compilation, machine-code execution and guest qualification remain pending for this component. All 607 tracked source paths and all whole-kernel acceptance states are retained.
