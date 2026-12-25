@@ -12,6 +12,25 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 216 — public bitmap runner integration and native rank qualification
+
+The shared native runner now exposes 29 components, adding `bitmap_pos_to_ord`
+and `bitmap_replace` through four registration changes while retaining all
+original machine/observation functions and previous alignment behavior.
+The public Make entry completes **42,528 rank calls and 26,624 replacement
+calls**, followed by independent saved replay of every observation. The rank
+campaign closes its pending host-native execution step; replacement reproduces
+the preceding private-candidate result through the public shared runner.
+
+All **280 historical static controls**, eight new integration controls,
+17 original observer controls and 25 original replay controls pass. Historical
+comparisons use exact full-source inverses; separate controls inspect the live
+29-component implementation and reject altered inverses. Existing whole-Linux
+and default-runtime acceptance states are preserved.
+
+Details: [shared bitmap integration](docs/native-linux-bitmap-shared-integration.md).
+Evidence: [original reports and summary](validation/native-linux-bitmap-shared-integration-20261225/checkpoint/summary.json).
+
 ## Checkpoint 215 — native HIA byte and intrusive-list primitives
 
 Added fourteen ordinary native HIA exports: seven byte/string operations and

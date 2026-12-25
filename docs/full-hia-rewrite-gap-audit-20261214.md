@@ -1,5 +1,22 @@
 # Full HIA Linux Kernel Rewrite: Gap Audit
 
+## Current scope update — 2026-12-25
+
+The current `compatibility/coverage.json` contains 17 gates (13 in progress,
+four not implemented), 422 syscall rows (41 in progress, 381 not implemented)
+and 659 source-family rows (four in progress, 655 not implemented). Both
+completeness flags remain false; no whole-system gate is complete. These
+figures supersede earlier inventory totals for current planning. Historical
+dated records below retain their exact original source scope.
+
+New ordinary native qualification covers seven byte/string exports, seven
+owned-list exports, and public shared-runner bitmap rank/replacement. Their
+actual execution and saved verification are documented in
+[implementation status](implementation-status.md). Default kernel composition,
+the full current-image regression matrix, SMP ordering, upstream test suites,
+whole-system workloads and complete pinned-source coverage remain separate
+obligations.
+
 ## Runtime98 default startup integration — 2026-12-20
 
 The default disk-init path now selects `disk_init_syscall_start_boot.S`,

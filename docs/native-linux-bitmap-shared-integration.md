@@ -1,0 +1,93 @@
+# Native bitmap rank and replacement in the shared runner
+
+`bitmap_pos_to_ord` and `bitmap_replace` are registered in the ordinary native
+runner alongside the existing 27 components. Their original HIA sources, ABIs,
+adapters, reference functions and frozen source controls are unchanged. Each
+new component uses all eight byte offsets. The production change is four
+insertions in `tests/linux_time64_native.py`: component registration, corpus
+routing, author-input collection and alignment selection.
+
+The integration retains all 36 existing machine and observation functions and
+the guarded-root class byte for byte. The original 27 component routes and
+their alignment choices are preserved. Both new entries use the original Core
+admission gate, pinned disjoint compiler, static linker, stack checks, sealed
+library loading and complete-root observer.
+
+## Actual native qualification on 2026-12-25
+
+Both components completed two identical native compilations, one original Core
+admission gate invocation, one sealed subject-library load and their entire
+ordinary HOST corpus. A separate SAVED pass rechecked every recorded call
+under the existing no-execution barrier.
+
+| Measurement | `bitmap_pos_to_ord` | `bitmap_replace` |
+| --- | ---: | ---: |
+| Public exports | 2 | 2 |
+| Frozen build inputs | 135 | 125 |
+| Native machine text bytes | 15,134 | 18,353 |
+| Maximum standalone stack bytes | 16,864 | 22,240 |
+| Unchanged stack capacity | 65,536 | 65,536 |
+| Ordered corpus rows | 5,316 | 3,328 |
+| Alignment offsets | 0–7 | 0–7 |
+| Actual native calls | 42,528 | 26,624 |
+| Complete allocation/guard bytes counted once | 11,598,528 | 4,582,880 |
+| SAVED call records rechecked | 42,528 | 26,624 |
+| New native calls during SAVED | 0 | 0 |
+
+Every return, scalar carrier, complete captured root and both guards are
+checked. Rank retains the distinct full-width `-1` and `-22` results and counts
+only set positions strictly before the target. Replacement retains packed
+offsets and word-by-word overlap behavior; it does not substitute a whole-input
+snapshot for the original mutation order.
+
+These are host-native component results. They do not establish guest execution,
+default kernel routing, arbitrary Linux bitmap bounds, process ownership,
+concurrency or full Linux compatibility. The runner retains
+`default_runtime_integrated=false`, `syscall_complete=false` and full Linux
+acceptance `HOLD`.
+
+## Reproduce the complete machine campaign
+
+Use the original restore target to materialize the pinned tools, or supply
+already verified Core and disjoint compiler paths:
+
+```sh
+make -f tools/linux_time64_native.mk restore-linux-time64-native-tools TIME64_NATIVE_WORK=/absolute/fresh/work
+make -f tools/linux_time64_native.mk qualify-linux-bitmap-native TIME64_NATIVE_WORK=/absolute/fresh/work
+```
+
+With already restored tools:
+
+```sh
+make -f tools/linux_time64_native.mk qualify-linux-bitmap-native \
+  TIME64_NATIVE_WORK=/absolute/fresh/work \
+  TIME64_NATIVE_CORE_COMPILER=/absolute/tools/core/native-compiler-rebuilt-2 \
+  TIME64_NATIVE_DISJOINT_DIR=/absolute/tools/disjoint
+```
+
+The aggregate target first runs the eight integration controls, then runs
+BUILD, HOST and SAVED in order for each component. Each stage requires its own
+fresh output directory and preserves failures. Generic existing targets also
+accept `TIME64_NATIVE_COMPONENT=bitmap_pos_to_ord` or `bitmap_replace`.
+
+## Existing controls and source history
+
+`tests/test_linux_bitmap_native_integration.py` checks the live 29-component
+registry, old routes, complete unchanged machine functions, full ordered corpus
+counts, original author-input closures, all alignment offsets and strict
+observation rejection. The new source-inverse fixture is 11,989 bytes; it records
+only the added text and the narrow historical-control edits.
+
+The older static suite contains exact shared27 file identities and historical
+whole-file inverse assertions. Its compatibility helper recognizes only three
+exact measured shared29 inputs and restores their complete original bytes
+before those historical comparisons. Modified or unknown bytes are never
+normalized. The new integration suite separately verifies the live production
+source and every inverse, including altered-candidate refusal. This preserves
+the historical assertions without changing any native execution function or
+frozen adapter fixture.
+
+The original bitmap source and adapter documents retain their original stage
+descriptions as frozen qualification inputs. This document records the later
+shared-runner and actual native result; historical source-only results are not
+reclassified as machine execution.

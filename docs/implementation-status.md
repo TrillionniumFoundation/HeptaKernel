@@ -2,9 +2,30 @@
 
 The target remains the complete Linux 7.3.4 source, behavior, ABI, architecture
 and platform scope pinned in `compatibility/coverage.json`. All 17 whole-system
-gates, 422 x86 syscall-table rows and 347 source-family obligations remain
+gates, 422 x86 syscall-table rows and 659 source-family obligations remain
 in scope and pending. Full Linux acceptance is **HOLD**; no complete gate or
 syscall obligation has been marked verified.
+
+## Current native integration and scope — 2026-12-25
+
+The current coverage manifest has 13 `IN_PROGRESS` and four `NOT_IMPLEMENTED`
+whole-system gates, 41 `IN_PROGRESS` and 381 `NOT_IMPLEMENTED` syscall rows,
+and four `IN_PROGRESS` and 655 `NOT_IMPLEMENTED` source-family rows.
+`inventory_complete` and `full_rewrite_complete` remain false. Older dated
+sections below preserve their own inventories and candidate evidence.
+
+The shared ordinary runner now includes both bitmap rank and replacement;
+the public build/host/saved path passes 42,528 and 26,624 actual native calls.
+The original 27 routes and machine observers are unchanged. All 280 historical
+static controls and the new shared29 controls pass. See
+[shared bitmap integration](native-linux-bitmap-shared-integration.md).
+
+Fourteen new [byte/string](native-linux-string-v1.md) and
+[intrusive-list](native-linux-list-v1.md) exports pass complete host-native
+campaigns, protected-memory checks and independent saved verification. Their
+default-image adoption remains a separate integration task. These component
+results do not close the concurrency, upstream test compatibility, whole-system
+workload or complete HIA closure gates.
 
 ## Qualified local QEMU runtime restored — 2026-12-23
 

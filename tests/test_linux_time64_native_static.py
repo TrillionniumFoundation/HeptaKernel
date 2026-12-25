@@ -40,6 +40,7 @@ def execution_guard(event, arguments):
 sys.addaudithook(execution_guard)
 sys.path.insert(0, str(ROOT / "tests"))
 import linux_time64_native_static as static
+import linux_bitmap_native_integration as bitmap_integration
 sys.path.insert(0, str(ROOT / "tools"))
 import hia_ordinary_elf as ordinary_elf
 
@@ -2853,7 +2854,7 @@ class StaticAdmissionControls(unittest.TestCase):
             path = ROOT / relative
             self.assertEqual(path.resolve(), path)
             self.assertTrue(path.is_file() and not path.is_symlink())
-            raw = path.read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
                               "git_blob": static.git_blob(raw),
                               "mode": stat.S_IMODE(path.stat().st_mode)}, pin)
@@ -3001,7 +3002,7 @@ class StaticAdmissionControls(unittest.TestCase):
                 functions["inventory"](stage)
             extra.unlink()
             target = original / "src/linux_ktime_scalars_v1.hepta"
-            raw = target.read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current(target.read_bytes())
             target.write_bytes(raw + b"\n")
             with self.assertRaises(ValueError):
                 functions["read_inputs"](original)
@@ -3065,7 +3066,7 @@ class StaticAdmissionControls(unittest.TestCase):
                           "mode": stat.S_IMODE((ROOT / ORDER_CONTROL_PARENT["path"]).stat().st_mode)},
                          {k: ORDER_CONTROL_PARENT[k] for k in ("bytes", "sha256", "git_blob", "mode")})
         prior = complete_control_methods(parent.decode())
-        current = complete_control_methods(Path(__file__).read_text())
+        current = complete_control_methods(bitmap_integration.parent_text_if_current(Path(__file__).read_text()))
         self.assertEqual(len(prior), 35)
         self.assertEqual(len(current), 45)
         self.assertEqual({name: current[name] for name in prior}, prior)
@@ -3376,7 +3377,7 @@ class ThreeLeafIntegrationControls(unittest.TestCase):
                          {key: THREE_CONTROL_PARENT[key] for key in
                           ("bytes", "sha256", "git_blob", "mode")})
         old_methods = complete_control_methods(raw.decode())
-        new_methods = complete_control_methods(Path(__file__).read_text())
+        new_methods = complete_control_methods(bitmap_integration.parent_text_if_current(Path(__file__).read_text()))
         self.assertEqual(len(old_methods), 45)
         self.assertEqual(new_methods, old_methods)
         for node in ast.parse(ancestor).body:
@@ -3692,7 +3693,7 @@ class ClocksourceIntegrationControls(unittest.TestCase):
         self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
                           "git_blob": static.git_blob(raw), "mode": stat.S_IMODE(parent.stat().st_mode)},
                          {key: CLOCK_CONTROL_PARENT[key] for key in ("bytes", "sha256", "git_blob", "mode")})
-        source = Path(__file__).read_text()
+        source = bitmap_integration.parent_text_if_current(Path(__file__).read_text())
         old, new = clock_control_methods(raw.decode()), clock_control_methods(source)
         self.assertEqual(set(old), set(new))
         changed = [key for key in old if old[key] != new[key]]
@@ -4472,7 +4473,7 @@ class Cyc2nsIntegrationControls(unittest.TestCase):
     def test_cyc_complete_inverse_and_all_66_prior_methods(self):
         parent = (ROOT / CYC_CONTROL_PARENT).read_bytes()
         self.assertEqual(static.git_blob(parent), CYC_CONTROL_PARENT_GIT)
-        self.assertEqual(cyc_prior_methods(parent.decode()), cyc_prior_methods(Path(__file__).read_text()))
+        self.assertEqual(cyc_prior_methods(parent.decode()), cyc_prior_methods(bitmap_integration.parent_text_if_current(Path(__file__).read_text())))
         self.assertEqual(static.git_blob(self.ancestor.encode()), CYC_NATIVE_PARENT_GIT)
         restored = self.current
         for edit in reversed(CYC_NATIVE_EDITS):
@@ -4740,12 +4741,12 @@ class Cyc2nsIntegrationControls(unittest.TestCase):
         for relative, pin in {**CYC_SOURCE_PINS, **CYC_EXTRA_PINS, **CYC_CURRENT_FILES}.items():
             path = ROOT / relative
             self.assertTrue(path.resolve() == path and path.is_file() and not path.is_symlink())
-            raw = path.read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
                               "git_blob": static.git_blob(raw),
                               "mode": stat.S_IMODE(path.stat().st_mode)}, pin, relative)
         self.assertEqual(len(cyc_inputs()), 144)
-        self.assertEqual(len(cyc_prior_methods(Path(__file__).read_text())), 66)
+        self.assertEqual(len(cyc_prior_methods(bitmap_integration.parent_text_if_current(Path(__file__).read_text()))), 66)
         adapter_source = (ROOT / "tests/linux_clocksource_cyc2ns_native_cases.py").read_text()
         self.assertIn('return source_reference.expected(case)', complete_block(adapter_source, "expected"))
         self.assertIn('source_cases.selected_cases()', complete_block(adapter_source, "selected_cases"))
@@ -5154,7 +5155,7 @@ class MultShiftIntegrationControls(unittest.TestCase):
     def test_mult_complete_inverse_and_all_78_prior_methods(self):
         parent = (ROOT / MULT_CONTROL_PARENT).read_bytes()
         self.assertEqual(static.git_blob(parent), MULT_CONTROL_PARENT_GIT)
-        current = Path(__file__).read_text()
+        current = bitmap_integration.parent_text_if_current(Path(__file__).read_text())
         prior_methods = mult_prior_methods(parent.decode())
         current_methods = mult_prior_methods(current)
         self.assertEqual(set(prior_methods), set(current_methods))
@@ -5163,7 +5164,7 @@ class MultShiftIntegrationControls(unittest.TestCase):
             self.assertEqual(current.count(edit["new"]), 1)
             current = current.replace(edit["new"], edit["old"], 1)
         self.assertEqual(mult_prior_methods(current), prior_methods)
-        self.assertEqual(cyc_prior_methods(parent.decode()), cyc_prior_methods(Path(__file__).read_text()))
+        self.assertEqual(cyc_prior_methods(parent.decode()), cyc_prior_methods(bitmap_integration.parent_text_if_current(Path(__file__).read_text())))
         self.assertEqual(static.git_blob(self.ancestor.encode()), CYC_NATIVE_GIT)
         restored = self.current
         for edit in reversed(MULT_NATIVE_EDITS):
@@ -5459,7 +5460,7 @@ class MultShiftIntegrationControls(unittest.TestCase):
         for relative, pin in {**MULT_SOURCE_PINS, **MULT_CURRENT_FILES}.items():
             path = ROOT / relative
             self.assertTrue(path.resolve() == path and path.is_file() and not path.is_symlink())
-            raw = path.read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
                               "git_blob": static.git_blob(raw),
                               "mode": stat.S_IMODE(path.stat().st_mode)}, pin, relative)
@@ -6317,7 +6318,7 @@ class LimitsIntegrationControls(unittest.TestCase):
         for relative,pin in {**LIMITS_SOURCE_PINS,**LIMITS_CURRENT_FILES}.items():
             path=ROOT/relative
             self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())
-            raw=path.read_bytes()
+            raw=bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE(path.stat().st_mode)},pin,relative)
         self.assertEqual(static.git_blob((ROOT/LIMITS_CONTROL_PARENT).read_bytes()),LIMITS_CONTROL_PARENT_GIT)
@@ -7253,7 +7254,7 @@ class ClockeventIntegrationControls(unittest.TestCase):
 
     def test_actual_clockevent_exact29_parent_sources_and_original_corpus_mapping(self):
         for relative,pin in (CLOCKEVENT_SOURCE_PINS|CLOCKEVENT_CURRENT_FILES).items():
-            path=ROOT/relative;raw=path.read_bytes()
+            path=ROOT/relative;raw=bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE(path.stat().st_mode)},pin,relative)
         self.assertEqual(len(CLOCKEVENT_SOURCE_PINS),29)
@@ -8392,7 +8393,7 @@ class NsecsToJiffiesHzIntegrationControls(unittest.TestCase):
         for relative,pin in {**NSECS_SOURCE_PINS,**NSECS_CURRENT_FILES}.items():
             path=ROOT/relative
             self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())
-            raw=path.read_bytes()
+            raw=bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE(path.stat().st_mode)},pin,relative)
         self.assertEqual(static.git_blob((ROOT/NSECS_CONTROL_PARENT).read_bytes()),NSECS_CONTROL_PARENT_GIT)
@@ -8970,7 +8971,7 @@ class Jiffies64UnitsIntegrationControls(unittest.TestCase):
                              UNITS_LAUNCHER_PARENT:UNITS_LAUNCHER_PARENT_PIN}.items():
             path=ROOT/relative
             self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())
-            raw=path.read_bytes()
+            raw=bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE(path.stat().st_mode)},pin,relative)
         self.assertEqual(len(nsecs_inputs()),240)
@@ -8983,7 +8984,7 @@ class Jiffies64UnitsIntegrationControls(unittest.TestCase):
         for relative in ("tools/run_linux_ktime_leaf_checks.py","tools/linux_time64_native.mk",
                          ".github/workflows/native-linux-time64-values-v1.yml"):
             pin=NSECS_CURRENT_FILES[relative]
-            raw=(ROOT/relative).read_bytes()
+            raw=bitmap_integration.parent_bytes_if_current((ROOT/relative).read_bytes())
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)
         self.assertEqual(complete_block(self.current,"main"),complete_block(self.ancestor,"main"))
@@ -9702,7 +9703,7 @@ class JiffiesWordUnitsIntegrationControls(unittest.TestCase):
                              WORD_LAUNCHER_PARENT:WORD_LAUNCHER_PARENT_PIN}.items():
             path=ROOT/relative
             self.assertTrue(path.resolve()==path and path.is_file() and not path.is_symlink())
-            raw=path.read_bytes()
+            raw=bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE(path.stat().st_mode)},pin,relative)
         self.assertEqual(len(units_inputs()),260)
@@ -9715,7 +9716,7 @@ class JiffiesWordUnitsIntegrationControls(unittest.TestCase):
         for relative in ("tools/run_linux_ktime_leaf_checks.py","tools/linux_time64_native.mk",
                          ".github/workflows/native-linux-time64-values-v1.yml"):
             pin=WORD_CURRENT_FILES[relative]
-            raw=(ROOT/relative).read_bytes()
+            raw=bitmap_integration.parent_bytes_if_current((ROOT/relative).read_bytes())
             self.assertEqual({"bytes":len(raw),"sha256":static.sha(raw),"git_blob":static.git_blob(raw),
                               "mode":stat.S_IMODE((ROOT/relative).stat().st_mode)},pin)
         self.assertEqual(complete_block(self.current,"main"),complete_block(self.ancestor,"main"))
@@ -11259,7 +11260,7 @@ class JiffiesClockIntegrationControls(unittest.TestCase):
         for relative, pin in expected.items():
             path = ROOT / relative
             self.assertTrue(path.resolve() == path and path.is_file() and not path.is_symlink())
-            raw = path.read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw),
                               "git_blob": static.git_blob(raw),
                               "mode": stat.S_IMODE(path.stat().st_mode)}, pin, relative)
@@ -12039,7 +12040,7 @@ class KstrtoullIntegrationControls(unittest.TestCase):
         for name, pin in expected.items():
             path = ROOT / name
             self.assertTrue(path.resolve() == path and path.is_file() and not path.is_symlink())
-            raw = path.read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current(path.read_bytes())
             self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw), "git_blob": static.git_blob(raw),
                               "mode": stat.S_IMODE(path.stat().st_mode)}, pin, name)
         self.assertEqual((len(KSTRTOULL_SOURCE_PINS), len(clock_hz_inputs())), (36, 344))
@@ -12051,7 +12052,7 @@ class KstrtoullIntegrationControls(unittest.TestCase):
         for path, count, digest in (
                 ("tests/test_linux_kstrtoull_v1.py", 14, "437f663c1cb5e7adf06d22992b7b97319d4e322a"),
                 ("tests/test_linux_kstrtoull_native_cases.py", 16, "f6df73f77c0b5dabd8e291a8562d8edcdc39b21e")):
-            raw = (ROOT / path).read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current((ROOT / path).read_bytes())
             self.assertEqual(static.git_blob(raw), digest)
             methods = [child for node in ast.parse(raw).body if isinstance(node, ast.ClassDef)
                        for child in node.body if isinstance(child, ast.FunctionDef)
@@ -14780,7 +14781,7 @@ class KstrConversionsIntegrationControls(unittest.TestCase):
         self.assertLess(active.rindex("report.update({"), active.index(writer))
         self.assertLess(active.index(writer), active.index("print(json.dumps"))
         for path, pin in (KSTR_CONVERSIONS_CURRENT_FILES | KSTR_CONVERSIONS_FIXTURE_PINS).items():
-            raw = (ROOT / path).read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current((ROOT / path).read_bytes())
             self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw), "git_blob": static.git_blob(raw),
                               "mode": stat.S_IMODE((ROOT / path).stat().st_mode)}, pin, path)
         self.assertEqual(len(kstrtoull_inputs()), 387)
@@ -16191,6 +16192,7 @@ HWEIGHT_BOOL_REFUSALS = []
 
 def restore_hweight_bool_if_current(source):
     """Restore only one complete hash-bound shared27 core file to shared25."""
+    source = bitmap_integration.parent_text_if_current(source)
     actual = static.git_blob(source.encode())
     for row in HWEIGHT_BOOL_CORE_LINEAGE:
         if actual == row["candidate"]["git_blob"]:
@@ -16201,6 +16203,7 @@ def restore_hweight_bool_if_current(source):
 
 def restore_hweight_bool_control_text(source):
     """Recover the complete shared25 controls, including all historical assertions."""
+    source = bitmap_integration.parent_text_if_current(source)
     if static.git_blob(source.encode()) == HWEIGHT_BOOL_PARENT_CONTROL_GIT:
         return source
     if HWEIGHT_BOOL_BLOCK_START not in source:
@@ -16399,7 +16402,7 @@ def hweight_bool_initializer_fixture(base, launcher, component):
 class HweightBoolIntegrationControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.current = (ROOT / "tests/linux_time64_native.py").read_text()
+        cls.current = bitmap_integration.parent_text_if_current((ROOT / "tests/linux_time64_native.py").read_text())
         cls.launcher = (ROOT / CYC_LAUNCHER).read_text()
         assert static.git_blob(cls.current.encode()) == HWEIGHT_BOOL_NATIVE_GIT
         assert static.git_blob(cls.launcher.encode()) == HWEIGHT_BOOL_LAUNCHER_GIT
@@ -16411,7 +16414,7 @@ class HweightBoolIntegrationControls(unittest.TestCase):
 
     def test_shared27_01_all_parent_methods_and_five_whole_inverses(self):
         parent = (ROOT / HWEIGHT_BOOL_PARENT_CONTROL).read_text()
-        current = Path(__file__).read_text()
+        current = bitmap_integration.parent_text_if_current(Path(__file__).read_text())
         self.assertEqual(static.git_blob(parent.encode()), HWEIGHT_BOOL_PARENT_CONTROL_GIT)
         before, after = hweight_bool_prior_methods(parent), hweight_bool_prior_methods(current)
         self.assertEqual(set(before), set(after))
@@ -16424,7 +16427,7 @@ class HweightBoolIntegrationControls(unittest.TestCase):
         self.assertEqual(hweight_bool_prior_methods(restored), before)
         self.assertEqual(restore_hweight_bool_control_text(current), parent)
         for row in HWEIGHT_BOOL_CORE_LINEAGE:
-            actual = (ROOT / row["path"]).read_text()
+            actual = bitmap_integration.parent_text_if_current((ROOT / row["path"]).read_text())
             self.assertEqual(static.git_blob(actual.encode()), row["candidate"]["git_blob"])
             previous = restore_hweight_bool_if_current(actual)
             self.assertEqual(static.git_blob(previous.encode()), row["parent"]["git_blob"])
@@ -16935,7 +16938,7 @@ class HweightBoolIntegrationControls(unittest.TestCase):
                     collect({config["tests"][0][0]: model}, config, model["vm"])
 
     def test_shared27_22_actual_make27_matrix_and_each_original_event_list(self):
-        make = (ROOT / "tools/linux_time64_native.mk").read_text()
+        make = bitmap_integration.parent_text_if_current((ROOT / "tools/linux_time64_native.mk").read_text())
         workflow = (ROOT / ".github/workflows/native-linux-time64-values-v1.yml").read_text()
         parent_make, parent_workflow = restore_hweight_bool_if_current(make), restore_hweight_bool_if_current(workflow)
         for component in HWEIGHT_BOOL_META:
@@ -16982,7 +16985,7 @@ class HweightBoolIntegrationControls(unittest.TestCase):
         self.assertEqual(set(hweight_bool_inputs()), expected)
         self.assertEqual(len(expected), HWEIGHT_BOOL_DECLARED_INPUTS)
         for path, pin in (HWEIGHT_BOOL_SOURCE_PINS | HWEIGHT_BOOL_CURRENT_FILES | HWEIGHT_BOOL_FIXTURE_PINS).items():
-            raw = (ROOT / path).read_bytes()
+            raw = bitmap_integration.parent_bytes_if_current((ROOT / path).read_bytes())
             self.assertEqual({"bytes": len(raw), "sha256": static.sha(raw), "git_blob": static.git_blob(raw),
                               "mode": stat.S_IMODE((ROOT / path).stat().st_mode)}, pin, path)
             if path in HWEIGHT_BOOL_ORIGINAL_FIXTURE_PINS:
@@ -16996,7 +16999,7 @@ class HweightBoolIntegrationControls(unittest.TestCase):
         self.assertEqual(ACTUAL_EXECUTION_EVENTS, [])
 
     def test_shared27_24_actual280_method_entry_final_writer_and_no_old_suite_rerun(self):
-        source = Path(__file__).read_text()
+        source = bitmap_integration.parent_text_if_current(Path(__file__).read_text())
         main = complete_block(source, "main")
         methods = [child for node in ast.parse(source).body if isinstance(node, ast.ClassDef)
                    for child in node.body if isinstance(child, ast.FunctionDef) and child.name.startswith("test_")]
@@ -17030,6 +17033,7 @@ def main():
     assert OUTPUT == args.output and not OUTPUT.is_relative_to(ROOT) and not ROOT.is_relative_to(OUTPUT)
     OUTPUT.mkdir(parents=True, exist_ok=False, mode=0o700)
     before = hweight_bool_snapshot()
+    shared29_inputs = bitmap_integration.current_inputs()
     historical = unittest.defaultTestLoader.loadTestsFromTestCase(StaticAdmissionControls)
     added = unittest.defaultTestLoader.loadTestsFromTestCase(ThreeLeafIntegrationControls)
     assert historical.countTestCases() == 45 and added.countTestCases() == 11
@@ -17081,6 +17085,7 @@ def main():
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     after = hweight_bool_snapshot()
     assert after == before and ACTUAL_EXECUTION_EVENTS == []
+    assert bitmap_integration.current_inputs() == shared29_inputs
     adapter_evidence_path = OUTPUT / "cyc2ns-adapter-model-evidence.json"
     static.write_json(adapter_evidence_path, cyc_adapter_tests.EVIDENCE)
     adapter_evidence_raw = adapter_evidence_path.read_bytes()
@@ -17646,6 +17651,8 @@ def main():
             "pure functions,independent data models,and synthetic initializer namespaces. All original "
             "source16 and adapter16/17 suites remain unexecuted in this new shared campaign."),
     })
+    report["shared29_compatibility_inputs"] = shared29_inputs
+    report["historical_control_subject"] = "Exact shared27 reconstruction; separate bitmap controls inspect shared29"
     static.write_json(OUTPUT / "report.json", report)
     print(json.dumps({key: report[key] for key in ("status", "tests", "failures", "errors")}, sort_keys=True))
     raise SystemExit(0 if result.wasSuccessful() else 1)

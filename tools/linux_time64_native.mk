@@ -231,3 +231,16 @@ qualify-linux-time64-predicates-protected:
 
 verify-linux-time64-predicates-protected:
 	$(call time64_alias_logged,predicates-protected-replay,tests/linux_time64_predicates_protected_native.py verify --report "$(TIME64_PREDICATES_PROTECTED_OUTPUT)/report.json" --output "$(TIME64_PREDICATES_PROTECTED_REPLAY)")
+
+# The original 27 component routes retain their existing recipes.
+.PHONY: check-linux-bitmap-native-controls qualify-linux-bitmap-native
+
+check-linux-bitmap-native-controls:
+	"$(TIME64_NATIVE_PYTHON)" -I -S -B tests/test_linux_bitmap_native_integration.py
+
+qualify-linux-bitmap-native: check-linux-bitmap-native-controls
+	@set -eu; for component in bitmap_pos_to_ord bitmap_replace; do \
+	  $(MAKE) --no-print-directory -f tools/linux_time64_native.mk build-linux-time64-native TIME64_NATIVE_COMPONENT="$$component"; \
+	  $(MAKE) --no-print-directory -f tools/linux_time64_native.mk run-linux-time64-native TIME64_NATIVE_COMPONENT="$$component"; \
+	  $(MAKE) --no-print-directory -f tools/linux_time64_native.mk verify-linux-time64-native TIME64_NATIVE_COMPONENT="$$component"; \
+	done
