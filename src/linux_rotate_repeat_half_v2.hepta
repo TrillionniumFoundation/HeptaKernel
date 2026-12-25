@@ -1,0 +1,116 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_rol8_v1,native_linux_ror8_v1,native_linux_rol16_v1,native_linux_ror16_v1,native_linux_rol32_v1,native_linux_ror32_v1,native_linux_rol64_v1,native_linux_ror64_v1)
+fn native_linux_rol8_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":255}
+  shift_mask:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  inverse_raw:u64 = int.sub.wrap(zero,amount)
+  inverse:u64 = bit.and(inverse_raw,shift_mask)
+  left:u64 = int.shl.checked(word,amount)
+  right:u64 = int.shr.checked(word,inverse)
+  merged:u64 = bit.or(left,right)
+  result:u64 = bit.and(merged,width_mask)
+  ret(result)
+end
+fn native_linux_ror8_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":255}
+  shift_mask:u64 = const() {"value":7}
+  width:u64 = const() {"value":8}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  upper:u64 = int.shl.checked(word,width)
+  duplicated:u64 = bit.or(upper,word)
+  right:u64 = int.shr.checked(duplicated,amount)
+  result:u64 = bit.and(right,width_mask)
+  ret(result)
+end
+fn native_linux_rol16_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":65535}
+  shift_mask:u64 = const() {"value":15}
+  zero:u64 = const() {"value":0}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  inverse_raw:u64 = int.sub.wrap(zero,amount)
+  inverse:u64 = bit.and(inverse_raw,shift_mask)
+  left:u64 = int.shl.checked(word,amount)
+  right:u64 = int.shr.checked(word,inverse)
+  merged:u64 = bit.or(left,right)
+  result:u64 = bit.and(merged,width_mask)
+  ret(result)
+end
+fn native_linux_ror16_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":65535}
+  shift_mask:u64 = const() {"value":15}
+  width:u64 = const() {"value":16}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  upper:u64 = int.shl.checked(word,width)
+  duplicated:u64 = bit.or(upper,word)
+  right:u64 = int.shr.checked(duplicated,amount)
+  result:u64 = bit.and(right,width_mask)
+  ret(result)
+end
+fn native_linux_rol32_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":4294967295}
+  shift_mask:u64 = const() {"value":31}
+  zero:u64 = const() {"value":0}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  inverse_raw:u64 = int.sub.wrap(zero,amount)
+  inverse:u64 = bit.and(inverse_raw,shift_mask)
+  left:u64 = int.shl.checked(word,amount)
+  right:u64 = int.shr.checked(word,inverse)
+  merged:u64 = bit.or(left,right)
+  result:u64 = bit.and(merged,width_mask)
+  ret(result)
+end
+fn native_linux_ror32_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":4294967295}
+  shift_mask:u64 = const() {"value":31}
+  width:u64 = const() {"value":32}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  upper:u64 = int.shl.checked(word,width)
+  duplicated:u64 = bit.or(upper,word)
+  right:u64 = int.shr.checked(duplicated,amount)
+  result:u64 = bit.and(right,width_mask)
+  ret(result)
+end
+fn native_linux_rol64_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":18446744073709551615}
+  shift_mask:u64 = const() {"value":63}
+  zero:u64 = const() {"value":0}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  inverse_raw:u64 = int.sub.wrap(zero,amount)
+  inverse:u64 = bit.and(inverse_raw,shift_mask)
+  left:u64 = int.shl.checked(word,amount)
+  right:u64 = int.shr.checked(word,inverse)
+  merged:u64 = bit.or(left,right)
+  result:u64 = bit.and(merged,width_mask)
+  ret(result)
+end
+fn native_linux_ror64_v1(value:u64,shift:u64) -> (u64) effects(trap) entry(start)
+block start(value:u64,shift:u64)
+  width_mask:u64 = const() {"value":18446744073709551615}
+  shift_mask:u64 = const() {"value":63}
+  zero:u64 = const() {"value":0}
+  word:u64 = bit.and(value,width_mask)
+  amount:u64 = bit.and(shift,shift_mask)
+  inverse_raw:u64 = int.sub.wrap(zero,amount)
+  inverse:u64 = bit.and(inverse_raw,shift_mask)
+  left:u64 = int.shl.checked(word,inverse)
+  right:u64 = int.shr.checked(word,amount)
+  merged:u64 = bit.or(left,right)
+  result:u64 = bit.and(merged,width_mask)
+  ret(result)
+end
