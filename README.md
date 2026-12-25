@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 192: bitmap complement SOURCE20
+
+The bounded 32-bit and 64-bit bitmap-complement implementation now has 52 frozen inputs and 20 passing original source-control methods. It complements the entire rounded storage-word extent, including final-word padding, within 4,096-byte captured roots. The interpreter recorded 6,266 calls and 6,260 returns; the six nonreturns are the expected instruction-fuel, block-fuel and checked-shift refusals.
+
+Root verification covers 39 complete original files (1,643,194 bytes / 57 pages), both original starts, 25 durable process files, 48 process checks, 149 functional checks and all 52 source identities. Six labelled public projections preserve 2,234 numeric tokens, with three withheld request tokens retained as strings. The three smaller original streams, 556,956 bytes and 178 rows, are published. The remaining 26,959,045 raw bytes still require complete body archival. Native machine execution and whole-kernel acceptance remain open.
+
+Evidence: [root result](validation/native-linux-bitmap-complement-v1-20261223/source-r1/root-final.json), [complete root review](validation/native-linux-bitmap-complement-v1-20261223/source-r1/root-original-review.json), [exact publication map](validation/native-linux-bitmap-complement-v1-20261223/source-r1/root-row-map.json).
+
 ## Checkpoint 191: predicates HIA native-adapter source controls
 
 The predicates adapter now has an actual PREP and SOURCE16 PASS over 68 frozen source files: 57 preserved files and 11 new files. All 16 tests passed, covering 90,528 synthetic observations, 1,536 fixed goldens, 104 refusals and 1,368 domain observations for 12 readonly exports. Root checked 37 complete original files, both original starts, 26 durable files, 48 process checks, 154 functional checks, and all 68 source identities.

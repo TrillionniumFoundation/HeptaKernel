@@ -1,0 +1,122 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_bitmap_complement32_v1,native_linux_bitmap_complement64_v1)
+fn native_linux_bitmap_complement32_v1(captured:readbuf,destination:mutbuf,raw_nbits:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,destination:mutbuf,raw_nbits:u64)
+  st_length:usize = buffer.len(destination)
+  st_cap:usize = const() {"value":4096}
+  st_valid:bool = compare.le(st_length,st_cap)
+  branch st_valid capture_source(captured,destination,raw_nbits) invalid()
+block capture_source(cp_source:readbuf,cp_destination:mutbuf,cp_count:u64)
+  cp_length:usize = buffer.len(cp_source)
+  cp_cap:usize = const() {"value":4096}
+  cp_valid:bool = compare.le(cp_length,cp_cap)
+  branch cp_valid normalize(cp_source,cp_destination,cp_count) invalid()
+block normalize(no_source:readbuf,no_destination:mutbuf,no_count:u64)
+  no_mask:u64 = const() {"value":4294967295}
+  no_nbits:u64 = bit.and(no_count,no_mask)
+  no_zero:u64 = const() {"value":0}
+  no_empty:bool = compare.eq(no_nbits,no_zero)
+  branch no_empty success() bound(no_source,no_destination,no_nbits)
+block bound(bo_source:readbuf,bo_destination:mutbuf,bo_count:u64)
+  bo_limit:u64 = const() {"value":32768}
+  bo_valid:bool = compare.le(bo_count,bo_limit)
+  branch bo_valid extent(bo_source,bo_destination,bo_count) invalid()
+block extent(ex_source:readbuf,ex_destination:mutbuf,ex_count:u64)
+  ex_one:u64 = const() {"value":1}
+  ex_last:u64 = int.sub.wrap(ex_count,ex_one)
+  ex_log_word:u64 = const() {"value":5}
+  ex_last_word:u64 = int.shr.checked(ex_last,ex_log_word)
+  ex_words:u64 = int.add.wrap(ex_last_word,ex_one)
+  ex_log_bytes:u64 = const() {"value":2}
+  ex_required:u64 = int.shl.checked(ex_words,ex_log_bytes)
+  ex_length:usize = buffer.len(ex_destination)
+  ex_length64:u64 = int.cast(ex_length) {"mode":"wrap"}
+  ex_enough:bool = compare.ge(ex_length64,ex_required)
+  branch ex_enough source_extent(ex_source,ex_destination,ex_required) invalid()
+block source_extent(se_source:readbuf,se_destination:mutbuf,se_required:u64)
+  se_length:usize = buffer.len(se_source)
+  se_length64:u64 = int.cast(se_length) {"mode":"wrap"}
+  se_enough:bool = compare.ge(se_length64,se_required)
+  branch se_enough initialize(se_source,se_destination,se_required) invalid()
+block initialize(in_source:readbuf,in_destination:mutbuf,in_required:u64)
+  in_zero:usize = const() {"value":0}
+  in_limit:usize = int.cast(in_required) {"mode":"wrap"}
+  in_one:usize = const() {"value":1}
+  jump copy(in_source,in_destination,in_zero,in_limit,in_one)
+block copy(co_source:readbuf,co_destination:mutbuf,co_at:usize,co_limit:usize,co_one:usize)
+  co_value:u8 = buffer.load(co_source,co_at)
+  co_mask:u64 = const() {"value":255}
+  co_wide:u64 = int.cast(co_value) {"mode":"wrap"}
+  co_inverse:u64 = int.sub.wrap(co_mask,co_wide)
+  co_byte:u8 = int.cast(co_inverse) {"mode":"wrap"}
+  _ = buffer.store(co_destination,co_at,co_byte)
+  co_next:usize = int.add.wrap(co_at,co_one)
+  co_more:bool = compare.lt(co_next,co_limit)
+  branch co_more copy(co_source,co_destination,co_next,co_limit,co_one) success()
+block success()
+  success_status:u64 = const() {"value":0}
+  ret(success_status)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
+fn native_linux_bitmap_complement64_v1(captured:readbuf,destination:mutbuf,raw_nbits:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(captured:readbuf,destination:mutbuf,raw_nbits:u64)
+  st_length:usize = buffer.len(destination)
+  st_cap:usize = const() {"value":4096}
+  st_valid:bool = compare.le(st_length,st_cap)
+  branch st_valid capture_source(captured,destination,raw_nbits) invalid()
+block capture_source(cp_source:readbuf,cp_destination:mutbuf,cp_count:u64)
+  cp_length:usize = buffer.len(cp_source)
+  cp_cap:usize = const() {"value":4096}
+  cp_valid:bool = compare.le(cp_length,cp_cap)
+  branch cp_valid normalize(cp_source,cp_destination,cp_count) invalid()
+block normalize(no_source:readbuf,no_destination:mutbuf,no_count:u64)
+  no_mask:u64 = const() {"value":4294967295}
+  no_nbits:u64 = bit.and(no_count,no_mask)
+  no_zero:u64 = const() {"value":0}
+  no_empty:bool = compare.eq(no_nbits,no_zero)
+  branch no_empty success() bound(no_source,no_destination,no_nbits)
+block bound(bo_source:readbuf,bo_destination:mutbuf,bo_count:u64)
+  bo_limit:u64 = const() {"value":32768}
+  bo_valid:bool = compare.le(bo_count,bo_limit)
+  branch bo_valid extent(bo_source,bo_destination,bo_count) invalid()
+block extent(ex_source:readbuf,ex_destination:mutbuf,ex_count:u64)
+  ex_one:u64 = const() {"value":1}
+  ex_last:u64 = int.sub.wrap(ex_count,ex_one)
+  ex_log_word:u64 = const() {"value":6}
+  ex_last_word:u64 = int.shr.checked(ex_last,ex_log_word)
+  ex_words:u64 = int.add.wrap(ex_last_word,ex_one)
+  ex_log_bytes:u64 = const() {"value":3}
+  ex_required:u64 = int.shl.checked(ex_words,ex_log_bytes)
+  ex_length:usize = buffer.len(ex_destination)
+  ex_length64:u64 = int.cast(ex_length) {"mode":"wrap"}
+  ex_enough:bool = compare.ge(ex_length64,ex_required)
+  branch ex_enough source_extent(ex_source,ex_destination,ex_required) invalid()
+block source_extent(se_source:readbuf,se_destination:mutbuf,se_required:u64)
+  se_length:usize = buffer.len(se_source)
+  se_length64:u64 = int.cast(se_length) {"mode":"wrap"}
+  se_enough:bool = compare.ge(se_length64,se_required)
+  branch se_enough initialize(se_source,se_destination,se_required) invalid()
+block initialize(in_source:readbuf,in_destination:mutbuf,in_required:u64)
+  in_zero:usize = const() {"value":0}
+  in_limit:usize = int.cast(in_required) {"mode":"wrap"}
+  in_one:usize = const() {"value":1}
+  jump copy(in_source,in_destination,in_zero,in_limit,in_one)
+block copy(co_source:readbuf,co_destination:mutbuf,co_at:usize,co_limit:usize,co_one:usize)
+  co_value:u8 = buffer.load(co_source,co_at)
+  co_mask:u64 = const() {"value":255}
+  co_wide:u64 = int.cast(co_value) {"mode":"wrap"}
+  co_inverse:u64 = int.sub.wrap(co_mask,co_wide)
+  co_byte:u8 = int.cast(co_inverse) {"mode":"wrap"}
+  _ = buffer.store(co_destination,co_at,co_byte)
+  co_next:usize = int.add.wrap(co_at,co_one)
+  co_more:bool = compare.lt(co_next,co_limit)
+  branch co_more copy(co_source,co_destination,co_next,co_limit,co_one) success()
+block success()
+  success_status:u64 = const() {"value":0}
+  ret(success_status)
+block invalid()
+  invalid_errno:u64 = const() {"value":18446744073709551594}
+  ret(invalid_errno)
+end
