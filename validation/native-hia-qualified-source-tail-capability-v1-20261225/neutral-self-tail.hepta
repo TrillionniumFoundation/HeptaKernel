@@ -1,0 +1,16 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_neutral_scalar_self_tail_v1)
+fn native_neutral_scalar_self_tail_v1(n:u64,acc:u64) -> (u64) effects() entry(start)
+block start(n:u64,acc:u64)
+  zero:u64 = const() {"value":0}
+  done:bool = compare.eq(n,zero)
+  branch done finish(acc) recur(n,acc)
+block finish(result:u64)
+  ret(result)
+block recur(left:u64,value:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(left,one)
+  total:u64 = int.add.wrap(value,one)
+  answer:u64 = call(next,total) {"function":"native_neutral_scalar_self_tail_v1"}
+  ret(answer)
+end
