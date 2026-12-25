@@ -1,0 +1,5 @@
+# Updated six-draft path metadata and main ledger delta
+
+Compared with the prior immutable six-draft snapshot, all six complete changed-file enumerations add 141 distinct paths and remove none; the union grows 8,899→9,040. The same 18 shared paths are unchanged across both snapshots and have identical blob and mode at all the respective exact heads. No new shared changed path appears; all 141 additions belong to one draft each. This is not a merge or cross-file compatibility proof.
+
+The main coverage ledger gains one checkpoint, 197→198, with the previous checkpoint prefix exact. The 17 gate status vector remains 13 in progress and four not implemented; the inventory and full-rewrite flags remain false. The syscall and source-family counts remain unchanged. No status was promoted by this audit; no production or main update.
