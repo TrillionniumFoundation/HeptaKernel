@@ -1,0 +1,61 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_ewma_profile_valid_ilp32_v1,native_linux_ewma_add_copied_ilp32_v1,native_linux_ewma_read_copied_ilp32_v1)
+fn native_linux_ewma_profile_valid_ilp32_v1(precision:u64,weight_log:u64) -> (u64) effects(trap) entry(start)
+block start(precision:u64,weight_log:u64)
+  pmax:u64 = const() {"value":30}
+  wmax:u64 = const() {"value":31}
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  pp:bool = compare.le(precision,pmax)
+  ww:bool = compare.le(weight_log,wmax)
+  both:bool = bool.and(pp,ww)
+  result:u64 = select(both,one,z)
+  ret(result)
+end
+fn native_linux_ewma_add_copied_ilp32_v1(internal:u64,value:u64,precision:u64,weight_log:u64) -> (u64) effects(trap) entry(start)
+block start(internal:u64,value:u64,precision:u64,weight_log:u64)
+  pmax:u64 = const() {"value":30}
+  wmax:u64 = const() {"value":31}
+  pp:bool = compare.le(precision,pmax)
+  ww:bool = compare.le(weight_log,wmax)
+  both:bool = bool.and(pp,ww)
+  branch both calc(internal,value,precision,weight_log) refuse()
+block calc(i:u64,v:u64,p:u64,w:u64)
+  z:u64 = const() {"value":0}
+  mask:u64 = const() {"value":4294967295}
+  ii:u64 = bit.and(i,mask)
+  vv:u64 = bit.and(v,mask)
+  first:bool = compare.eq(ii,z)
+  raw_scale:u64 = int.shl.checked(vv,p)
+  scaled:u64 = bit.and(raw_scale,mask)
+  branch first initial(scaled) update(ii,scaled,w,mask)
+block initial(iv:u64)
+  ret(iv)
+block update(ii2:u64,scaled2:u64,w2:u64,mask2:u64)
+  shifted:u64 = int.shl.checked(ii2,w2)
+  decay:u64 = int.sub.wrap(shifted,ii2)
+  raw_num:u64 = int.add.wrap(decay,scaled2)
+  numerator:u64 = bit.and(raw_num,mask2)
+  mix:u64 = int.shr.checked(numerator,w2)
+  ret(mix)
+block refuse()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end
+fn native_linux_ewma_read_copied_ilp32_v1(internal:u64,precision:u64,weight_log:u64) -> (u64) effects(trap) entry(start)
+block start(internal:u64,precision:u64,weight_log:u64)
+  pmax:u64 = const() {"value":30}
+  wmax:u64 = const() {"value":31}
+  pp:bool = compare.le(precision,pmax)
+  ww:bool = compare.le(weight_log,wmax)
+  both:bool = bool.and(pp,ww)
+  branch both calc(internal,precision) refuse()
+block calc(i:u64,p:u64)
+  mask:u64 = const() {"value":4294967295}
+  ii:u64 = bit.and(i,mask)
+  result:u64 = int.shr.checked(ii,p)
+  ret(result)
+block refuse()
+  no:u64 = const() {"value":18446744073709551615}
+  ret(no)
+end
