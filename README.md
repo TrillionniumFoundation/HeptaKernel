@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 200: bitmap/arr32 adapter SOURCE16
+
+The Arr32 conversion adapter passes its actual SOURCE16 run: **16 tests, zero failures/errors, 66 unchanged input identities and four imported modules**. Eleven new adapter, fixture, control and documentation files extend the 55 previously qualified source inputs. Root verifies 117 functional checks and 24 process checks, including the original request, complete output streams and all 13 process durable files.
+
+The controls retain independent source and destination buffers, the complete raw-u64 count, both supplied extents and complete before/after allocations. They record 22,272 synthetic observations, 1,024 goldens, 65 refusal observations and 624 domain observations. The four raw JSONL files total 88,253,539 bytes; complete body archival remains pending. This source phase executes no compiler, native subject or guest. Ordinary native qualification follows as a separate campaign.
+
+The publication preserves all 394 previously retained source paths and adds the eleven new paths to a 405-path retention check. The original source qualification, transport diagnostics and reset receipt gaps remain recorded. See [the result](validation/native-linux-bitmap-arr32-v1-20261223/adapter-source-r1/root-result.json), [the original source review](validation/native-linux-bitmap-arr32-v1-20261223/adapter-source-r1/root-source-review.json) and [the publication map](validation/native-linux-bitmap-arr32-v1-20261223/adapter-source-r1/root-row-map.json). Whole-system Linux acceptance statuses remain unchanged.
+
 ## Checkpoint 199: predicates R2 adapter SOURCE16
 
 The predicates adapter now has an actual successful SOURCE16 run against the corrected SOURCE57 R2 inputs: **16 tests, zero failures/errors, 68 unchanged input identities and four imported modules**. The three published adapter changes preserve the original 16-parameter compiler limit and the 65 other source inputs. Root independently verifies 126 functional checks and 24 process checks, alongside the collector's 122 checks.

@@ -28,6 +28,16 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 200: Arr32 adapter source qualification
+
+**Closed:** the bitmap/arr32 adapter completes SOURCE16 with exit 0, sixteen successful methods, no failures/errors, 66 unchanged source identities and four project modules. Root verifies 117 functional and 24 process checks. Eighteen complete original files total 608,557 bytes, including the complete report, input manifest, inner logs, original issued/start record and all thirteen process durable files with explicit empty stdin.
+
+The new adapter keeps readonly source and independent destination buffers, full supplied extents, raw-u64 count carriers and complete guarded allocations. Its four observation streams contain 22,272 synthetic records, 1,024 goldens, 65 refusal records and 624 domain records. The publication adds eleven files, preserves all 55 original component inputs and verifies 405 retained source paths in the final tree.
+
+**Remaining:** ordinary native compilation, native execution and saved-result verification for this exact Arr32 tuple; complete archival of the 88,253,539-byte source observation corpus; other native campaigns, integrated boot/guest validation and full Linux replacement. Historical failures and receipt gaps remain explicit. Source-family, syscall and whole-gate status values are unchanged; full-rewrite, default-runtime and inventory completion remain false.
+
+Evidence: [root result](../validation/native-linux-bitmap-arr32-v1-20261223/adapter-source-r1/root-result.json), [original source review](../validation/native-linux-bitmap-arr32-v1-20261223/adapter-source-r1/root-source-review.json), [publication map](../validation/native-linux-bitmap-arr32-v1-20261223/adapter-source-r1/root-row-map.json).
+
 ## Checkpoint 199: predicates R2 adapter source qualification
 
 **Closed:** the new adapter controls now execute successfully against the actual SOURCE57 R2 source tuple. The unique SOURCE16 job completes with exit 0, 16 successful methods, no failures/errors, all 68 source identities unchanged and four imported project modules. Root's 126 functional and 24 process checks bind the original report, inputs, exact request, nonce, digest and complete EOF streams. All 13 process durable files, including empty stdin, are fully captured; the independent collector contributes 122 checks.
