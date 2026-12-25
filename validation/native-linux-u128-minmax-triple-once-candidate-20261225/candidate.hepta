@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_linux_u128_min3_low_v1,native_linux_u128_min3_high_v1,native_linux_u128_max3_low_v1,native_linux_u128_max3_high_v1,native_linux_u128_clamp_low_v1,native_linux_u128_clamp_high_v1)
+import native_linux_u128_less_value_v1(u64,u64,u64,u64) -> (bool) effects()
+import native_linux_u128_minmax_low_v1(u64,u64,u64,u64,u64) -> (u64) effects()
+import native_linux_u128_minmax_high_v1(u64,u64,u64,u64,u64) -> (u64) effects()
+fn native_linux_u128_min3_low_v1(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64) -> (u64) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64)
+  mode:u64 = const() {"value":0}
+  pickb:bool = call(bh,bl,ch,cl) {"function":"native_linux_u128_less_value_v1"}
+  branch pickb choose(mode,ah,al,bh,bl) choose(mode,ah,al,ch,cl)
+block choose(cm:u64,ca:u64,cal:u64,ih:u64,il:u64)
+  r:u64 = call(cm,ca,cal,ih,il) {"function":"native_linux_u128_minmax_low_v1"}
+  ret(r)
+end
+fn native_linux_u128_min3_high_v1(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64) -> (u64) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64)
+  mode:u64 = const() {"value":0}
+  pickb:bool = call(bh,bl,ch,cl) {"function":"native_linux_u128_less_value_v1"}
+  branch pickb choose(mode,ah,al,bh,bl) choose(mode,ah,al,ch,cl)
+block choose(cm:u64,ca:u64,cal:u64,ih:u64,il:u64)
+  r:u64 = call(cm,ca,cal,ih,il) {"function":"native_linux_u128_minmax_high_v1"}
+  ret(r)
+end
+fn native_linux_u128_max3_low_v1(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64) -> (u64) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64)
+  mode:u64 = const() {"value":1}
+  pickb:bool = call(ch,cl,bh,bl) {"function":"native_linux_u128_less_value_v1"}
+  branch pickb choose(mode,ah,al,bh,bl) choose(mode,ah,al,ch,cl)
+block choose(cm:u64,ca:u64,cal:u64,ih:u64,il:u64)
+  r:u64 = call(cm,ca,cal,ih,il) {"function":"native_linux_u128_minmax_low_v1"}
+  ret(r)
+end
+fn native_linux_u128_max3_high_v1(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64) -> (u64) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64)
+  mode:u64 = const() {"value":1}
+  pickb:bool = call(ch,cl,bh,bl) {"function":"native_linux_u128_less_value_v1"}
+  branch pickb choose(mode,ah,al,bh,bl) choose(mode,ah,al,ch,cl)
+block choose(cm:u64,ca:u64,cal:u64,ih:u64,il:u64)
+  r:u64 = call(cm,ca,cal,ih,il) {"function":"native_linux_u128_minmax_high_v1"}
+  ret(r)
+end
+fn u128_clamp_selection(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64) -> (u64) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64)
+  belowhi:bool = call(ah,al,ch,cl) {"function":"native_linux_u128_less_value_v1"}
+  branch belowhi lower(ah,al,bh,bl) upper()
+block lower(la:u64,lal:u64,lb:u64,lbl:u64)
+  abovelo:bool = call(lb,lbl,la,lal) {"function":"native_linux_u128_less_value_v1"}
+  branch abovelo value() low()
+block value()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block low()
+  one:u64 = const() {"value":1}
+  ret(one)
+block upper()
+  two:u64 = const() {"value":2}
+  ret(two)
+end
+fn native_linux_u128_clamp_low_v1(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64) -> (u64) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64)
+  pick:u64 = call(ah,al,bh,bl,ch,cl) {"function":"u128_clamp_selection"}
+  z:u64 = const() {"value":0}
+  isvalue:bool = compare.eq(pick,z)
+  branch isvalue done(al) other(pick,bl,cl)
+block other(op:u64,ol:u64,oh:u64)
+  one:u64 = const() {"value":1}
+  islow:bool = compare.eq(op,one)
+  branch islow done(ol) done(oh)
+block done(r:u64)
+  ret(r)
+end
+fn native_linux_u128_clamp_high_v1(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64) -> (u64) effects() entry(start)
+block start(ah:u64,al:u64,bh:u64,bl:u64,ch:u64,cl:u64)
+  pick:u64 = call(ah,al,bh,bl,ch,cl) {"function":"u128_clamp_selection"}
+  z:u64 = const() {"value":0}
+  isvalue:bool = compare.eq(pick,z)
+  branch isvalue done(ah) other(pick,bh,ch)
+block other(op:u64,ol:u64,oh:u64)
+  one:u64 = const() {"value":1}
+  islow:bool = compare.eq(op,one)
+  branch islow done(ol) done(oh)
+block done(r:u64)
+  ret(r)
+end
