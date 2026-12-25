@@ -1,0 +1,7 @@
+# Original signed32 sort real common-caller baseline
+
+The exact prior fixed signed32 HIA source/object, exact original C sort body and locked signed comparator convention are rebuilt independently in two fresh directories. All four linked artifacts (HIA, original C O0/O2/UBSan) reproduce byte-for-byte across these roots. Both observations regenerate all 908 prior rows, recovering the original transcript `f587bf7b20232be374bc86d945a0f98295d5bfe50d731fd619f2d47a60cd4c0c`. Each actual timed run compares 14,528 calls, checks sorted output, unchanged tail and both canaries, and separately asserts original caps, no-write refusal and trivial null/empty cases. Original KUnit subtraction-comparator strict UBSan failure remains separately recorded, not reclassified.
+
+Whole-sweep HIA/original C O2 paired median ratios: **18.453** (range 7.410–27.191) and **15.894** (9.721–23.188). All eight pairs are slower. By count band, median ratios for A/B: 0–4: 24.643/15.639; 5–128: 19.422/17.921; 129–1000: 23.623/15.548; 1001–8192: 17.737/15.893. Individual call timing includes clock overhead (especially small arrays) and excludes byte cloning/checking; shared-host variation retained. These are ordinary local arrays only, not kernel or production performance; no arbitrary comparator/callback added.
+
+Reports A `f58ec01641556f134926e5240fda2f2a24651d0395c8f606b9a6f4570a309a87`, B `35f636007a9291764b84c99f1ece1804fc836d8895711b2011a1fe6447d32c27`. Performance remains HOLD; no default replacement.
