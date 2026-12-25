@@ -12,6 +12,20 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 196: Predicates R2 original source evidence retained
+
+The existing 20-test SOURCE20 pass now has labelled public PREP, source, input
+and process evidence. Root verifies 200 data checks, all 57 executed source
+bindings, 11 original Git create/full-GET pairs and 12 complete projection
+reverses. All 1,698 original JSON-number lexemes in those reverses remain exact.
+The [archive review](validation/native-linux-bitmap-predicates-v1-20261223/source-r2/collector-r1/root-review.json)
+separates original root captures from the collector's partial archival work and
+preserves the issued-record mode correction and interrupted read history.
+
+No source or execution changes occur in this checkpoint. Complete original
+process archival, all 166,314,652 original JSONL bytes, the fresh adapter16 and
+ordinary native qualification remain pending. Kernel acceptance is unchanged.
+
 ## Checkpoint 195: Predicates fixed-arity repair passes fresh SOURCE20
 
 The 32-bit and 64-bit population-count exports now rematerialize five constants

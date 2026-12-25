@@ -28,6 +28,19 @@ ordinary-host corpus or standalone stack check does not satisfy a whole syscall,
 subsystem or platform obligation. Existing older checkpoints remain attributed
 to their original candidates.
 
+## Checkpoint 196: Preserve predicates R2 source evidence with explicit archive gaps
+
+The actual R2 SOURCE20 evidence is now public through lossless labelled
+projections: 200 root data checks, 12 whole-original reverses, 1,698 exact
+numeric tokens and all 57 source bindings. Eleven actual Git create/full-GET
+pairs are retained. The original0600 issued-record mode, collector correction
+and read-transport interruptions remain recorded. See the
+[archive review](../validation/native-linux-bitmap-predicates-v1-20261223/source-r2/collector-r1/root-review.json).
+
+Complete original process archival, the six raw JSONL streams totalling
+166,314,652 bytes, the new adapter16 and ordinary native phases remain pending.
+This evidence-only checkpoint changes no source, execution or acceptance state.
+
 ## Checkpoint 195: Predicates source arity repaired; native qualification pending
 
 The old weight functions exceeded the fixed compiler's 16-value block/edge
