@@ -260,7 +260,24 @@ def prove(folder):
         'context': '09a67224cc44a99f7173e9d819e513ef9239b561d7e7cc24e407980f1d1a4222',
         'registers': '86c80ecdc3fb13cf132b4c57f99e8f40e24bede6d2c5b9785decffc3a65015cf',
     }
-    receipts = linked.bind_observer(base, checked(folder / 'caller.o', caller_pin[profile]), images)
+    # Ubuntu GNU as 2.42 emits different object bytes for the same
+    # caller. Pin complete objects for both assembler families and still
+    # bind all relocations and linked bytes below.
+    ubuntu_242 = {
+        'observer': '110d780057914c9d9f069d8610559a02d0e6fc0511d4e481042dd8307037575b',
+        'publication': 'b9cbb95ed361cf84adfe30fd8e502a68c6c69c92217a0e218a894fabdf275fa3',
+        'terminal': '605804d960f4dae18a79155df651d690c1952c08eaccd74575467da9297f8329',
+        'reuse': '8bc2ffa06e12d90b466fe52ff69c95584865041a891dafb0f8e0dd197207ceb6',
+        'transition': '9b531463a69ddb293de31da140c0a2ce63c032b1b7559dc8c612a0cc1146e55c',
+        'pmm': 'e167f1fe9d26e55c9f13b1aa58670e18ecf348b92193626a339bde0fd4e8ea75',
+        'discovery': 'bd7489ba13f0685f60940a0f5646f2739fa36e22d189463962d655522cf00d46',
+        'context': 'a741bcfed14c57819d7997888169dccec5d7256ffe7dbf4f865efe79cbcb32d2',
+        'registers': 'f9982814ffcb58252c98d706108221286d7588b3c6fcceffe2b849efefee6395',
+    }
+    candidate = folder / 'caller.o'
+    digest_o = sha256(candidate.read_bytes()).hexdigest()
+    require(digest_o == caller_pin[profile] or digest_o == ubuntu_242.get(profile), 'unknown caller object')
+    receipts = linked.bind_observer(base, checked(candidate, digest_o), images)
     native_code, exports, spans = {}, set(), []
     starts = {}
     providers = {'discovery': DISCOVERY_PROVIDERS, 'context': CONTEXT_PROVIDERS,
