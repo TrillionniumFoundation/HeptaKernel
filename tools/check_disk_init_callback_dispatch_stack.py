@@ -21,8 +21,8 @@ LABELS={'callback_dispatch_guard_return','callback_finish_restore_frame_site',
         'callback_finish_restore_return','callback_finish_return_end',EXPORT,PROVIDER}
 
 
-def source_paths(*,launch=False,callback_exit=False,frame=False):
-    return set(prior.source_paths(callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit,frame=frame))|set(component.source_paths())|{
+def source_paths(*,launch=False,callback_exit=False,frame=False,frame_observe=False):
+    return set(prior.source_paths(callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe))|set(component.source_paths())|{
         Path(__file__).resolve(),POLICY,ROOT/'tests/test_disk_init_callback_dispatch_stack.py'}
 
 
@@ -65,7 +65,7 @@ def load_policy():
     return policy,binding
 
 
-def bind_restore(images,s,previous):
+def bind_restore(images,s,previous,*,frame_observe=False):
     require(len(images)==2 and [image['bits'] for image in images]==[64,32],
             'callback-dispatch return requires both ELF64 and ELF32 text bindings')
     require(LABELS<=set(s), 'missing callback-dispatch normal-return symbols')
@@ -82,7 +82,8 @@ def bind_restore(images,s,previous):
     require(base==s['callback_dispatch_guard_return']==dispatch['end'],
             'frame restoration is not adjacent to dispatch success')
     code,parts,emit,rip=prior.sequence(base)
-    rip('restore_frame',bytes.fromhex('48 8b 05'),s['captured_frame'])
+    slot=s['callback_recovery_slot' if frame_observe else 'captured_frame']
+    rip('restore_frame',bytes.fromhex('48 8b 05'),slot)
     require(base+len(code)==s['callback_finish_restore_return'],
             'callback-dispatch frame reload boundary changed')
     debt=previous['initial_stack_bytes']
@@ -100,22 +101,22 @@ def bind_restore(images,s,previous):
         require(image_binding.section_bytes(image,base,len(code))==code,
                 'callback-dispatch frame restoration or saved-register epilogue changed')
     return dict(site=base,end=base+len(code),bytes=len(code),hex=code.hex(),parts=parts,
-        returned_frame_register='rax',captured_slot=s['captured_frame'],
+        returned_frame_register='rax',captured_slot=slot,
         captured_frame_address=s['syscall_top']-160,callback_entry_debt_after_epilogue=previous['callback_entry_debt'],
         stack_debt_after_ret=debt,epilogue_pop_order=list(reversed(prior.SAVED)),
         captured_frame_reloaded_after_zero_status=True,original_saved_register_restore=True)
 
 
-def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercopy_sha256=None):
+def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False):
     frame=usercopy_sha256 is not None
-    before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths(launch=launch,callback_exit=callback_exit,frame=frame))}
+    before={str(path.relative_to(ROOT)):identity(path) for path in sorted(source_paths(launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe))}
     policy,binding=load_policy()
     input_hash=sha(json.dumps(dict(executable=executable,physical=physical_binding),
                               sort_keys=True,separators=(',',':')).encode())
     previous=prior.prove(executable,physical_binding,
         expected_exit_kind=policy['required_exit_kind'],
         expected_callback_kind=policy['required_observation_kind'],
-        callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit,usercopy_sha256=usercopy_sha256)
+        callback_kind='native-dispatch',launch=launch,callback_exit=callback_exit,usercopy_sha256=usercopy_sha256,frame_observe=frame_observe)
     require(previous['status']=='PASS' and
             previous['dispatch_complete_original_provider_chain_bound'] is True and
             previous['return_addresses_included'] is True,
@@ -124,7 +125,7 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
             'derived callback-dispatch stack debt changed')
     symbols=physical_binding['symbols']
     images,raw_images,rows=image_binding.bind_images(executable,symbols)
-    transport=bind_restore(images,symbols,previous)
+    transport=bind_restore(images,symbols,previous,frame_observe=frame_observe)
     owners=prior.bind_dispatch_objects(previous['complete_raw_object_binding'],symbols)
     caller,provider=owners[EXPORT],owners[PROVIDER]
     provider_functions=[row for row in previous['functions'] if row['name']==PROVIDER]
@@ -141,7 +142,7 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
     maximum=max(bounds.values())
     required=maximum*policy['minimum_capacity_multiple']+policy['additional_reserve_bytes']
     require(required<=policy['syscall_stack_bytes'], 'callback-dispatch stack margin exhausted')
-    require(set(before)=={str(path.relative_to(ROOT)) for path in source_paths(launch=launch,callback_exit=callback_exit,frame=frame)},
+    require(set(before)=={str(path.relative_to(ROOT)) for path in source_paths(launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe)},
             'callback-dispatch source inventory changed')
     for name,receipt in before.items():
         require(identity(ROOT/name)==receipt, 'callback-dispatch source changed during proof: '+name)

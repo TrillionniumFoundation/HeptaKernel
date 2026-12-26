@@ -14,18 +14,36 @@ SOURCE = ROOT / "src/disk_init_callback_frame.hepta"
 LOCK = ROOT / "compatibility/hia-framecall/toolchain-lock.json"
 SOURCE_SHA = "2f5cf6fe3e0df2f38fec3db57f40a7103ced46d5e5636ff707d781e59f17a599"
 EXTENT = 126864
+OBSERVE = ROOT / "src/disk_init_callback_observe_frame.inc.hepta"
+OBSERVED_SHA = "1d2b91d5b17d6d07b560e2d918753a5b5f8b78b3ccfe4cabf481f034802c2671"
+SLOTS = ("callback_frame_input", "callback_stack_input", "callback_recovery_slot")
 
 
-def compile_owner(output, compiler, previous):
+def owner_source(observe):
+    raw = SOURCE.read_bytes()
+    require(sha256(raw).hexdigest() == SOURCE_SHA, "callback frame source changed")
+    if not observe:
+        return raw
+    insert = raw.index(b"import native_disk_init_usercopy_frame")
+    start, end = raw.index(b"block observe("), raw.index(b"block bridge(")
+    data = (raw[:insert] +
+            b"import native_disk_init_callback_observe(mutbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)\n" +
+            raw[insert:start] + OBSERVE.read_bytes() + raw[end:])
+    require(sha256(data).hexdigest() == OBSERVED_SHA, "observed callback source differs")
+    return data
+
+
+def compile_owner(output, compiler, previous, *, observe=False):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == json.loads(LOCK.read_bytes())["compiler_sha256"] == contract.COMPILER and
             digest(previous) == completion.OBJECT, "frame compiler or exit predecessor differs")
-    source = SOURCE.read_bytes()
-    require(sha256(source).hexdigest() == SOURCE_SHA, "callback frame source changed")
+    source = owner_source(observe)
+    if observe:
+        (output / "callback-frame.hepta").write_bytes(source)
     raw = run(compiler, input=source, cwd=output, env={"PATH": ""})
     require(raw == run(compiler, input=source, cwd=output, env={"PATH": ""}) and
-            digest(compiler) == contract.COMPILER and digest(SOURCE) == SOURCE_SHA, "unstable frame build")
-    contract.inspect_object(raw)
+            digest(compiler) == contract.COMPILER and owner_source(observe) == source, "unstable frame build")
+    contract.inspect_object(raw, observe=observe)
     obj = output / "callback-frame.o"
     obj.write_bytes(raw)
     return obj
@@ -53,7 +71,55 @@ bridge_call_return:
 """ + assembly[b:]
 
 
-def bind(image, s):
+def observe_frame(assembly):
+    # Apply last, after any import request has occupied offsets 608..714.
+    start = "callback_observe_arguments_site:"
+    end = "    movl $160,%esi"
+    location = ".balign 4096\nsystem_context:"
+    restore = "    movq captured_frame(%rip),%rax"
+    require(all(assembly.count(label) == 1 for label in (start, location, restore)),
+            "frame observer layout changed")
+    a, b = assembly.index(start), assembly.index(end, assembly.index(start))
+    old = assembly[a:b]
+    require(old.count("    call " + contract.OBSERVER) == old.count("    jne fatal_status") == 1 and
+            old.endswith("    movq captured_frame(%rip),%rdi\n"), "observer adapter differs")
+    adapter = """callback_observe_arguments_site:
+    movq %rdi,callback_frame_input(%rip)
+    movq %rsp,callback_stack_input(%rip)
+callback_observe_guard_return:
+bridge_arguments_site:
+callback_dispatch_arguments_site:
+"""
+    slots = """.fill 720-(.-exec_fetch_context),1,0
+callback_frame_input: .quad 0
+callback_stack_input: .quad 0
+callback_recovery_slot: .quad 0
+"""
+    assembly = assembly[:a] + adapter + assembly[b:]
+    assembly = assembly.replace(restore, "    movq callback_recovery_slot(%rip),%rax")
+    return assembly.replace(location, slots + location)
+
+
+def bind_observation(image, s):
+    start = s["callback_observe_arguments_site"]
+    require(not ({"callback_observe_call_site", "callback_observe_call_return"} & (set(s) | set(image["symbols"]))),
+            "obsolete direct callback observer")
+    for i, name in enumerate(SLOTS):
+        at = s["runtime_state"] + 720 + 8 * i
+        symbol = image["symbols"][name]
+        require(s[name] == symbol["value"] == at and symbol["section"] == image["sections"][".data"]["index"] and
+                binding.section_bytes(image, at, 8, section=".data") == bytes(8), "observation storage differs")
+    code = bytes.fromhex("48 89 3d") + struct.pack("<i", s[SLOTS[0]] - start - 7)
+    code += bytes.fromhex("48 89 25") + struct.pack("<i", s[SLOTS[1]] - start - 14)
+    require(binding.section_bytes(image, start, 14) == code and start + 14 == s["callback_observe_guard_return"],
+            "callback inputs differ")
+    restore = s["callback_finish_restore_frame_site"]
+    require(binding.section_bytes(image, restore, 7) ==
+            bytes.fromhex("48 8b 05") + struct.pack("<i", s[SLOTS[2]] - restore - 7) and
+            restore + 7 == s["callback_finish_restore_return"], "callback recovery differs")
+
+
+def bind(image, s, *, observe=False):
     completion.bind(image, s, frame=True)
     start = s["bridge_arguments_site"]
     require(start == s["callback_observe_guard_return"] == s["callback_dispatch_arguments_site"] and
@@ -68,7 +134,10 @@ def bind(image, s):
         code.extend(bytes.fromhex(opcode))
         code.extend(struct.pack("<i", s[name] - start - len(code) - 4))
 
-    rel("48 8b 3d", "captured_frame")
+    if observe:
+        bind_observation(image, s)
+    else:
+        rel("48 8b 3d", "captured_frame")
     code.extend(b"\xbe" + struct.pack("<I", 160) + b"\xba" + struct.pack("<I", 0x600000))
     code.extend(b"\xb9" + struct.pack("<I", 4096))
     rel("4c 8d 05", "exec_fetch_context")
@@ -77,30 +146,35 @@ def bind(image, s):
             binding.section_bytes(image, start, len(code)) == code, "frame adapter differs")
 
 
-def verify(images, symbols, raw, bridge, prior):
+def verify(images, symbols, raw, bridge, prior, *, observer=None):
+    observe = observer is not None
+    owner_source(observe)
     require(sha256(prior).hexdigest() == completion.OBJECT and digest(SOURCE) == SOURCE_SHA,
             "post-bridge provider or frame source changed")
-    contract.providers(bridge, prior)
+    contract.providers(bridge, prior, observer=observer)
     for image in images:
-        bind(image, symbols)
-    return contract.bind_images(images, symbols, raw)
+        bind(image, symbols, observe=observe)
+    return contract.bind_images(images, symbols, raw, observe=observe)
 
 
-def bind_owners(images, symbols, bound, bridge_sha256):
+def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
     owners, payloads = {}, []
-    for name, expected in ((contract.SYMBOL, contract.OBJECT), (contract.BRIDGE, bridge_sha256),
-                           (contract.EXIT, completion.OBJECT)):
+    expected_objects = [(contract.SYMBOL, contract.object_sha(observe)), (contract.BRIDGE, bridge_sha256),
+                        (contract.EXIT, completion.OBJECT)]
+    if observe:
+        expected_objects.append((contract.OBSERVER, contract.OBSERVER_SHA))
+    for name, expected in expected_objects:
         matches = [row for row in bound if name in row["exports"]]
         require(len(matches) == 1 and matches[0]["object"]["sha256"] == expected, "frame provider differs")
         owners[name] = matches[0]
         raw = Path(matches[0]["object"]["path"]).read_bytes()
         require(sha256(raw).hexdigest() == expected, "changed frame object")
         payloads.append(raw)
-    verify(images, symbols, *payloads)
+    verify(images, symbols, *payloads[:3], observer=payloads[3] if observe else None)
     return owners
 
 
-def analyze(analyzer, symbols, owner, prior):
+def analyze(analyzer, symbols, owner, prior, *, observe=False):
     root = analyzer.function(symbols[contract.SYMBOL])
     require(root["return_sites"] > 0 and not analyzer.handoff_sites, "frame coordinator lacks a normal return")
     base = owner["text_base"]
@@ -110,6 +184,7 @@ def analyze(analyzer, symbols, owner, prior):
                 for call in row["calls"] if not base <= call["target"] < stop]
     expected = [(base + row["offset"] - 1, symbols[row["target"]]) for row in owner["relocations"]]
     require(sorted(external) == expected and
-            [row["target"] for row in owner["relocations"]] == [contract.BRIDGE, contract.EXIT],
+            [row["target"] for row in owner["relocations"]] == [
+                shape[0] for shape in contract.records(observe)[1:]],
             "frame coordinator calls differ from admitted targets")
     return dict(root, provider_call=prior["provider_call"])

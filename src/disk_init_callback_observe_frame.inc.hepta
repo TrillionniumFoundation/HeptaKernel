@@ -1,0 +1,33 @@
+block observe(observed_frame:mutbuf,window:mutbuf,storage:mutbuf)
+  frame_at:usize = const() {"value":720}
+  address:u64 = call(storage,frame_at) {"function":"callback_word"}
+  expected_frame:u64 = const() {"value":4722528}
+  frame_ok:bool = compare.eq(address,expected_frame)
+  rsp_at:usize = const() {"value":728}
+  rsp:u64 = call(storage,rsp_at) {"function":"callback_word"}
+  expected_rsp:u64 = const() {"value":4722464}
+  rsp_ok:bool = compare.eq(rsp,expected_rsp)
+  both:bool = bool.and(frame_ok,rsp_ok)
+  branch both publish(observed_frame,window,storage,address,rsp) invalid()
+block publish(raw:mutbuf,user_data:mutbuf,memory:mutbuf,capture:u64,current_rsp:u64)
+  root:usize = const() {"value":0}
+  runtime_bytes:usize = const() {"value":512}
+  slot_at:usize = const() {"value":736}
+  slot_bytes:usize = const() {"value":8}
+  runtime:mutbuf = borrow.mut_range(memory,root,runtime_bytes)
+  slot:mutbuf = borrow.mut_range(memory,slot_at,slot_bytes)
+  observation:u64 = call(runtime,slot,capture,current_rsp) {"function":"native_disk_init_callback_observe"}
+  _ = loan.end(slot)
+  _ = loan.end(runtime)
+  ok:u64 = const() {"value":0}
+  accepted:bool = compare.eq(observation,ok)
+  branch accepted bridge(raw,user_data,memory,capture) refuse(observation)
+block refuse(error:u64)
+  exit_action:u64 = const() {"value":16}
+  ambiguous:bool = compare.eq(error,exit_action)
+  branch ambiguous protocol_error() diagnose(error)
+block protocol_error()
+  eproto:u64 = const() {"value":18446744073709551545}
+  ret(eproto)
+block diagnose(diagnostic:u64)
+  ret(diagnostic)

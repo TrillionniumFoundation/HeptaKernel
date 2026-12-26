@@ -40,6 +40,7 @@ FAULT_CAPTURE = "native_disk_init_fault_capture"
 CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
 BRIDGE = "native_disk_init_usercopy_frame"
+FRAME_OBSERVER = "native_disk_init_callback_observe"
 DISPATCH = "native_disk_init_callback_dispatch"
 PUBLISH_EXIT = "native_disk_init_exit_publish"
 FINISH = "native_disk_init_callback_finish"
@@ -461,15 +462,35 @@ def terminal_status(case):
     return EXPECTED["exit" if case == RESUME else case]
 
 
+def frame_stack(s):
+    if FRAMECALL not in s:
+        return 0
+    return 1712 if "callback_recovery_slot" in s else 1408
+
+
+def check_frame_inputs(s, case, words):
+    frame = s["syscall_top"] - 160
+    expected = [frame, frame - 64, frame] if case in EXIT_CASES else [0, 0, 0]
+    require(words == expected, "callback input or recovery slot differs")
+
+
 def frame_trace(s, status, rows):
     if FRAMECALL not in s:
         return rows
     caller = s["syscall_top"] - 224
-    owner = caller - 1408
+    owner = caller - frame_stack(s)
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
     roots = dict(RDI=s["syscall_top"] - 160, RSI=160, RDX=s["COPY_BASE"], RCX=4096, **cpu)
+    observation = []
+    if "callback_recovery_slot" in s:
+        observation = [
+            (FRAME_OBSERVER, dict(RIP=s[FRAME_OBSERVER], RSP=owner - 8, RDI=s["runtime_state"], RSI=512,
+                                  RDX=s["callback_recovery_slot"], RCX=8, R8=roots["RDI"], R9=caller, **cpu)),
+            ("", dict(RIP=s["frame_observer_return"], RSP=owner, RAX=0, **cpu)),
+        ]
     return [
         (FRAMECALL, dict(RIP=s[FRAMECALL], RSP=caller - 8, R8=s["runtime_state"], R9=126864, **roots)),
+        *observation,
         (BRIDGE, dict(RIP=s[BRIDGE], RSP=owner - 8, R8=s["system_context"], R9=122880, **roots)),
         ("", dict(RIP=s["frame_bridge_return"], RSP=owner, RAX=status, **cpu)),
         *rows,
@@ -479,7 +500,7 @@ def frame_trace(s, status, rows):
 
 def callback_resume_trace(s):
     frame = s["syscall_top"] - 160
-    caller = s["syscall_top"] - 224 - (1408 if FRAMECALL in s else 0)
+    caller = s["syscall_top"] - 224 - frame_stack(s)
     owner = caller - 1360
     dispatch = owner - 1120
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
@@ -496,7 +517,7 @@ def callback_resume_trace(s):
 
 def callback_exit_trace(s):
     frame = s["syscall_top"] - 160
-    caller = s["syscall_top"] - 224 - (1408 if FRAMECALL in s else 0)
+    caller = s["syscall_top"] - 224 - frame_stack(s)
     owner = caller - 1360
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
     common = dict(RDI=frame, RSI=160, RDX=s["runtime_state"], R8=frame, R9=16, **cpu)
@@ -720,6 +741,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     tx = journal["transactions"]
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
     terminal_commands += CALLBACK_EXIT in symbols and case in EXIT_CASES
+    terminal_commands += "callback_recovery_slot" in symbols
     terminal_commands += FAULT_CAPTURE in symbols and case == "ud2"
     terminal_commands += HANDOFF in symbols
     terminal_commands += 2 * (DESCRIPTOR in symbols)
@@ -765,6 +787,9 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
+    if "callback_recovery_slot" in symbols:
+        read = f"xp /3gx 0x{symbols['callback_frame_input']:x}"
+        check_frame_inputs(symbols, case, physical_words(read, monitor(activation.pop(), read)))
     if CALLBACK_EXIT in symbols and case in EXIT_CASES:
         read = f"xp /4gx 0x{symbols['process_state']:x}"
         require(physical_words(read, monitor(activation[-1], read))[1:3] == state[27:29] == [42, 60],
@@ -917,6 +942,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["process_state"], 4)
         if FAULT_CAPTURE in symbols and case == "ud2":
             monitor.physical(symbols["fault_top"] - 176, 22)
+        if "callback_recovery_slot" in symbols:
+            check_frame_inputs(symbols, case, monitor.physical(symbols["callback_frame_input"], 3))
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -994,14 +1021,23 @@ def checked_symbols(build):
         bridge = build / "native/075-usercopy-frame.o"
         prior = build / "callback-exit.o"
         owner = build / "callback-frame.o"
-        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.OBJECT and
-                component["source_sha256"] == digest(delivery.SOURCE) == delivery.SOURCE_SHA and
+        embedded = "callback_recovery_slot" in symbols
+        require(embedded == ("observer_sha256" in component), "frame observation profile differs")
+        observer = None
+        if embedded:
+            observer = (build / "native/089-callback-observe.o").read_bytes()
+            require(component["observer_sha256"] == sha256(observer).hexdigest() == delivery.contract.OBSERVER_SHA and
+                    digest(build / "callback-frame.hepta") == delivery.OBSERVED_SHA, "callback observer changed")
+        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded) and
+                component["source_sha256"] == sha256(delivery.owner_source(embedded)).hexdigest() and
                 component["compiler_sha256"] == delivery.contract.COMPILER and
                 component["bridge_sha256"] == digest(bridge) and component["prior_sha256"] == digest(prior) and
-                component["metadata_sha256"] == sha256(delivery.contract.metadata()).hexdigest(),
+                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded)).hexdigest(),
                 "callback frame inputs differ")
         returns = delivery.verify([elf(kernel.read_bytes())], symbols, owner.read_bytes(),
-                                  bridge.read_bytes(), prior.read_bytes())
+                                  bridge.read_bytes(), prior.read_bytes(), observer=observer)
+        if embedded:
+            symbols["frame_observer_return"] = returns.pop(0)
         symbols["frame_bridge_return"], symbols["frame_completion_return"] = returns
     require((CALLBACK_EXIT in symbols) == ("callback_exit" in report), "callback exit profile mismatch")
     if CALLBACK_EXIT in symbols:

@@ -51,7 +51,8 @@ def controls(args):
                              loader_context=cls.loader, timer_roots=cls.fixed, pages_loader=cls.pages,
                              snapcall=cls.snapcall, import_exec=cls.imported, import_request=cls.initialized,
                              launch=guest.LAUNCH in cls.symbols, fault_capture=guest.FAULT_CAPTURE in cls.symbols,
-                             callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols)
+                             callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols,
+                             frame_observe="callback_recovery_slot" in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -129,16 +130,35 @@ def controls(args):
             s = self.symbols
             objects = [(args.build / name).read_bytes() for name in
                        ("callback-frame.o", "native/075-usercopy-frame.o", "callback-exit.o")]
-            returns = delivery.verify([self.image], s, *objects)
-            self.assertEqual(returns, [s["frame_bridge_return"], s["frame_completion_return"]])
+            observed = self.flags["frame_observe"]
+            observer = (args.build / "native/089-callback-observe.o").read_bytes() if observed else None
+            returns = delivery.verify([self.image], s, *objects, observer=observer)
+            expected_returns = [s["frame_bridge_return"], s["frame_completion_return"]]
+            additions = ["captured_frame"]
+            if observed:
+                additions = [*delivery.SLOTS, guest.FRAME_OBSERVER, "callback_observe_arguments_site",
+                             "callback_finish_restore_frame_site", "callback_finish_restore_return"]
+                expected_returns.insert(0, s["frame_observer_return"])
+                with self.assertRaises(ValueError):
+                    delivery.verify([self.image], s, *objects, observer=observer[:-1])
+                for case in ("dynamic", "exit", guest.RESUME):
+                    frame = s["syscall_top"] - 160
+                    expected = [frame, frame - 64, frame] if case != "dynamic" else [0, 0, 0]
+                    guest.check_frame_inputs(s, case, expected)
+                    for i in range(3):
+                        changed = expected.copy()
+                        changed[i] ^= 1 << 32
+                        with self.assertRaises(ValueError):
+                            guest.check_frame_inputs(s, case, changed)
+            self.assertEqual(returns, expected_returns)
             for field in (guest.FRAMECALL, guest.BRIDGE, guest.CALLBACK_EXIT, "syscall_top", "COPY_BASE",
-                          "system_context", "system_context_end", "captured_frame", "callback_observe_guard_return",
+                          "system_context", "system_context_end", *additions, "callback_observe_guard_return",
                           "bridge_arguments_site", "bridge_call_site", "bridge_call_return"):
                 with self.subTest(frame_root=field):
                     changed = dict(s)
                     changed[field] += 8
                     with self.assertRaises(ValueError):
-                        delivery.verify([self.image], changed, *objects)
+                        delivery.verify([self.image], changed, *objects, observer=observer)
             for index, label in enumerate((delivery.contract.SECTION, ".hia.uabi", ".hia.abi")):
                 section = guest.elf(objects[index])["sections"][label]
                 for position in (0, 8, 16, 24, 32, 56, 64, 72, 344):
@@ -148,8 +168,9 @@ def controls(args):
                         raw[section["offset"] + position] ^= 1
                         changed[index] = bytes(raw)
                         with self.assertRaises(ValueError):
-                            delivery.verify([self.image], s, *changed)
-            for address in [*range(s["bridge_arguments_site"], s["bridge_call_return"]),
+                            delivery.verify([self.image], s, *changed, observer=observer)
+            first = "callback_observe_arguments_site" if observed else "bridge_arguments_site"
+            for address in [*range(s[first], s["bridge_call_return"]),
                             *(end - 4 for end in returns), s[guest.FRAMECALL]]:
                 with self.subTest(frame_code=address):
                     image = deepcopy(self.image)
@@ -158,8 +179,9 @@ def controls(args):
                     data[address - section["address"]] ^= 1
                     section["data"] = bytes(data)
                     with self.assertRaises(ValueError):
-                        delivery.verify([image], s, *objects)
-            for offset in (0, 32, 344, 352, 488, 672, 984):
+                        delivery.verify([image], s, *objects, observer=observer)
+            offsets = (0, 32, 344, 352, 488, 672, 984) + ((992, 1304) if observed else ())
+            for offset in offsets:
                 with self.subTest(frame_metadata=offset):
                     image = deepcopy(self.image)
                     section = image["sections"][delivery.contract.SECTION]
@@ -167,7 +189,7 @@ def controls(args):
                     data[offset] ^= 1
                     section["data"] = bytes(data)
                     with self.assertRaises(ValueError):
-                        delivery.verify([image], s, *objects)
+                        delivery.verify([image], s, *objects, observer=observer)
 
         def test_callback_resume(self):
             if guest.CALLBACK_EXIT not in self.symbols:

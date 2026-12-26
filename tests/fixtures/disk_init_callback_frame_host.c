@@ -30,3 +30,22 @@ uint32_t native_disk_init_usercopy_frame(unsigned char *packet, size_t packet_le
     context[122879] ^= 16;
     return frame_status;
 }
+
+#ifdef CALLBACK_OBSERVE_STUB
+uint64_t observer_call[7];
+uint64_t observer_status;
+
+uint64_t native_disk_init_callback_observe(unsigned char *runtime, size_t runtime_len,
+                                          unsigned char *slot, size_t slot_len,
+                                          uint64_t frame, uint64_t callback_rsp)
+{
+    observer_call[0]++;
+    observer_call[1] = (uintptr_t)runtime;
+    observer_call[2] = runtime_len;
+    observer_call[3] = (uintptr_t)slot;
+    observer_call[4] = slot_len;
+    observer_call[5] = frame;
+    observer_call[6] = callback_rsp;
+    return observer_status;
+}
+#endif

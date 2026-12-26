@@ -115,7 +115,8 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
                    timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
-                   import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False):
+                   import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False,
+                   frame_observe=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -186,7 +187,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         loader.bind(image, s)
     if framecall:
         import disk_init_callback_frame as delivery
-        delivery.bind(image, s)
+        delivery.bind(image, s, observe=frame_observe)
     elif callback_exit:
         import disk_init_callback_exit as completion
         completion.bind(image, s)
@@ -194,6 +195,8 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         import disk_init_fault_capture as trap
         trap.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if frame_observe and name == "callback_observe":
+            continue
         if framecall and name == "bridge":
             continue
         if callback_exit and name in ("callback_dispatch", "exit_publish"):
@@ -239,7 +242,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
-          snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None):
+          snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -247,6 +250,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             "fixed timer roots require --timer-compiler")
     callback_exit = callback_compiler is not None
     framecall = framecall_compiler is not None
+    require(type(frame_observe) is bool and (not frame_observe or framecall),
+            "callback observation requires --framecall-compiler")
     require(not framecall or callback_exit, "frame delivery requires --callback-compiler")
     fault_capture = fault_compiler is not None
     launch = launch_compiler is not None
@@ -315,7 +320,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if framecall:
         import disk_init_callback_frame as delivery
         caller = delivery.compose(caller)
-        frame_object = delivery.compile_owner(output, framecall_compiler, callback_object)
+        frame_object = delivery.compile_owner(output, framecall_compiler, callback_object, observe=frame_observe)
     descriptor_part = None
     if descriptor:
         import disk_init_descriptor_activate as tables
@@ -395,6 +400,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         pages_object, pages_info = pages.compile_owner(output, pages_compiler, objects, loader_object)
     if import_exec:
         caller = importer.compose(caller, initialize=import_request)
+    if frame_observe:
+        caller = delivery.observe_frame(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -488,7 +495,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -536,9 +543,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if framecall:
         frame_index = objects.index(frame_object)
         require([call["target"] for call in rows[frame_index]["relocations"]] ==
-                [delivery.contract.BRIDGE, completion.SYMBOL] and pinned[frame_index] == delivery.contract.OBJECT,
+                [sig[0] for sig in delivery.contract.records(frame_observe)[1:]] and
+                pinned[frame_index] == delivery.contract.object_sha(frame_observe),
                 "frame closure differs")
-        delivery.verify(images, symbols, frame_object.read_bytes(), objects[75].read_bytes(), callback_object.read_bytes())
+        delivery.verify(images, symbols, frame_object.read_bytes(), objects[75].read_bytes(), callback_object.read_bytes(),
+                        observer=objects[89].read_bytes() if frame_observe else None)
     calls = sum(len(r["relocations"]) for r in rows)
     if coordinated:
         require([call["target"] for call in rows[-1]["relocations"]] == list(memory.PROVIDERS)
@@ -563,7 +572,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if frame_bridge is None:
         require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + launch + snapcall + import_exec +
                 3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context + 2 * pages_loader +
-                2 * callback_exit + 2 * framecall, "original call inventory differs")
+                2 * callback_exit + 2 * framecall + frame_observe, "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -592,9 +601,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                       fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch",
                                         launch=launch, callback_exit=callback_exit,
-                                        usercopy_sha256=pinned[75] if framecall else None),
+                                        frame_observe=frame_observe, usercopy_sha256=pinned[75] if framecall else None),
                   callback=callback.prove(executable, physical, launch=launch, callback_exit=callback_exit,
-                                          usercopy_sha256=pinned[75] if framecall else None))
+                                          frame_observe=frame_observe, usercopy_sha256=pinned[75] if framecall else None))
     summary = {}
     for name, proof in proofs.items():
         require(proof["status"] == "PASS" and proof["native_regions"] == len(objects), "stack scope differs")
@@ -612,7 +621,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - callback_exit - framecall,
+                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - callback_exit - framecall - frame_observe,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -688,13 +697,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 admitted_object_sha256=list(completion.PINS), admitted_records=7, admitted_relocations=3,
                 bytes_including_call=functions[completion.SYMBOL] + 8)
     if framecall:
-        require(all(shape[0] in functions for shape in delivery.contract.RECORDS) and
-                digest(delivery.SOURCE) == delivery.SOURCE_SHA and digest(frame_object) == delivery.contract.OBJECT
+        frame_source = delivery.owner_source(frame_observe)
+        require(all(shape[0] in functions for shape in delivery.contract.records(frame_observe)) and
+                digest(frame_object) == delivery.contract.object_sha(frame_observe)
                 and digest(framecall_compiler) == delivery.contract.COMPILER, "callback frame inputs differ")
-        report["callback_frame"] = dict(source_sha256=delivery.SOURCE_SHA, object_sha256=delivery.contract.OBJECT,
+        report["callback_frame"] = dict(source_sha256=boot.sha(frame_source), object_sha256=pinned[frame_index],
                 compiler_sha256=delivery.contract.COMPILER, bridge_sha256=pinned[75], prior_sha256=completion.OBJECT,
-                metadata_sha256=boot.sha(delivery.contract.metadata()),
+                metadata_sha256=boot.sha(delivery.contract.metadata(observe=frame_observe)),
                 bytes_including_call=functions[delivery.contract.SYMBOL] + 8)
+        if frame_observe:
+            report["callback_frame"]["observer_sha256"] = pinned[89]
     if fault_capture:
         captured = proofs["fault"]
         functions = {row["name"]: row["bytes"] for row in captured["functions"]}
@@ -830,6 +842,7 @@ if __name__ == "__main__":
     parser.add_argument("--stop-compiler", type=Path, help="tag unexpected user returns in the HIA stop caller")
     parser.add_argument("--anon-context", action="store_true", help="build the user context after the stack in HIA")
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
+    parser.add_argument("--frame-observe", action="store_true", help="publish frame observations inside HIA")
     parser.add_argument("--framecall-compiler", type=Path, help="call usercopy and callback exit from HIA")
     parser.add_argument("--callback-compiler", type=Path, help="dispatch and publish exit from one disjoint HIA call")
     parser.add_argument("--fault-compiler", type=Path, help="capture and publish a fault in one kernel-tlb entry")
@@ -856,4 +869,4 @@ if __name__ == "__main__":
                            import_block_size=args.import_block_size,
                            launch_compiler=args.launch_compiler, fault_compiler=args.fault_compiler,
                            callback_compiler=args.callback_compiler,
-                           framecall_compiler=args.framecall_compiler), sort_keys=True))
+                           framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))

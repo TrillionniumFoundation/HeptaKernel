@@ -26,7 +26,7 @@ LENGTHS = (160, 4096, 126864)
 ROOTS = (0x480F20, 0x480F60)
 
 
-def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, roots=ROOTS):
+def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, roots=ROOTS, *, observe=False):
     fn = getattr(module, delivery.contract.SYMBOL)
     trace = (C.c_uint64 * 7).in_dll(module, "frame_trace")
     trace[:] = [0] * 7
@@ -35,13 +35,22 @@ def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, root
     C.c_uint32.in_dll(module, "frame_status").value = status
     packet, user, work = [bytearray(bytes([i + 1]) * n) for i, n in enumerate(LENGTHS)]
     struct.pack_into("<Q", work, 40, count)
-    struct.pack_into("<QQ", work, 184, *roots)
+    if observe:
+        struct.pack_into("<Q", work, 32, count)
+        struct.pack_into("<QQQ", work, 720, roots[1], roots[0], value)
+    else:
+        struct.pack_into("<QQ", work, 184, *roots)
     views = [GuardedView(bytes(data), guard_end=True) for data in (packet, user, work)]
     try:
         if lengths != LENGTHS or roots != ROOTS:
             kind, expected, arguments = "invalid", -22 & MASK, [0] * 7
         else:
             arguments = [1, views[0].address, 160, views[1].address, 4096, views[2].address + 3984, 122880]
+            if observe:
+                struct.pack_into("<Q", work, 16, 12)
+                struct.pack_into("<Q", work, 32, (count + 1) & MASK)
+                struct.pack_into("<QQ", work, 184, *roots)
+                struct.pack_into("<Q", work, 736, roots[1])
             struct.pack_into("<Q", packet, 112, value)
             struct.pack_into("<QQ", work, 83264 + 8, value ^ MASK, count)
             packet[-1] ^= 1
@@ -63,8 +72,8 @@ def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, root
             view.close()
 
 
-def compiler_controls(compiler, directory):
-    data = delivery.SOURCE.read_bytes()
+def compiler_controls(compiler, directory, observe):
+    data = delivery.owner_source(observe)
     changes = [(b"native_disk_init_usercopy_frame", b"native_disk_init_foreign_frame"),
                (b"effects(privilege,read,write,trap)", b"effects(privilege,read,trap)"),
                (b"effects(privilege,read,write,trap)", b"effects(read,write,trap)"),
@@ -79,14 +88,49 @@ def compiler_controls(compiler, directory):
     return len(changes)
 
 
+def observed_refusals(output, obj, previous, objects):
+    library = output / "observer-refusal.so"
+    run("cc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic",
+        "-DCALLBACK_OBSERVE_STUB", "-o", library, STUB, obj, previous, *(objects[i] for i in completion.INDEX))
+    module = C.CDLL(str(library))
+    fn = getattr(module, delivery.contract.SYMBOL)
+    fn.argtypes = [C.c_void_p, C.c_size_t] * 3
+    fn.restype = C.c_uint64
+    trace = (C.c_uint64 * 7).in_dll(module, "frame_trace")
+    call = (C.c_uint64 * 7).in_dll(module, "observer_call")
+    status = C.c_uint64.in_dll(module, "observer_status")
+    failures = (1, 16, (1 << 32) + 16, 1 << 63, MASK)
+    data = [bytearray(n) for n in LENGTHS]
+    struct.pack_into("<QQ", data[2], 720, ROOTS[1], ROOTS[0])
+    views = [GuardedView(bytes(buf), guard_end=True) for buf in data]
+    try:
+        for refusal in failures:
+            status.value = refusal
+            call[:] = [0] * 7
+            work = views[2].address
+            action = fn(views[0].address, 160, views[1].address, 4096, work, 126864)
+            require(action == (-71 & MASK if refusal == 16 else refusal) and
+                    list(call) == [1, work, 512, work + 736, 8, ROOTS[1], ROOTS[0]] and not any(trace),
+                    "observer refusal or arguments differ")
+            for view, buf in zip(views, data, strict=True):
+                view.check(bytes(buf))
+    finally:
+        for view in views:
+            view.close()
+    return len(failures)
+
+
 def suite(output, args):
     _, objects, _ = inputs(output)
     previous, graph = completion.compile_owner(output, args.callback_compiler, args.core_compiler, objects)
-    obj = delivery.compile_owner(output, args.framecall_compiler, previous)
-    delivery.contract.providers(objects[75].read_bytes(), previous.read_bytes())
+    observe = args.frame_observe
+    obj = delivery.compile_owner(output, args.framecall_compiler, previous, observe=observe)
+    delivery.contract.providers(objects[75].read_bytes(), previous.read_bytes(),
+                                observer=objects[89].read_bytes() if observe else None)
+    observers = [objects[89]] if observe else []
     library = output / "frame.so"
     run("cc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic",
-        "-o", library, STUB, obj, previous, *(objects[i] for i in completion.INDEX))
+        "-o", library, STUB, obj, previous, *observers, *(objects[i] for i in completion.INDEX))
     module = C.CDLL(str(library))
     fn = getattr(module, delivery.contract.SYMBOL)
     fn.argtypes = [C.c_void_p, C.c_size_t] * 3
@@ -96,20 +140,23 @@ def suite(output, args):
     cases = dict(resume=0, exit=0, refused=0, invalid=0)
     words = (0, 1, (1 << 32) - 1, 1 << 63, MASK)
     for count, value, status in product(words, words, (0, 16, 1, 17, 1 << 31, 0xFFFFFFFF)):
-        cases[check(module, dispatch, publish, count, value, status)] += 1
+        cases[check(module, dispatch, publish, count, value, status, observe=observe)] += 1
     for template, name in ((LENGTHS, "lengths"), (ROOTS, "roots")):
         for i, field in enumerate(template):
             for bit in range(64):
                 fields = list(template)
                 fields[i] = field ^ (1 << bit)
-                cases[check(module, dispatch, publish, MASK, MASK, 16, **{name: tuple(fields)})] += 1
-    cases["compiler_refusals"] = compiler_controls(args.framecall_compiler, output)
+                cases[check(module, dispatch, publish, MASK, MASK, 16, observe=observe, **{name: tuple(fields)})] += 1
+    cases["compiler_refusals"] = compiler_controls(args.framecall_compiler, output, observe)
+    if observe:
+        cases["observer_refusals"] = observed_refusals(output, obj, previous, objects)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
                 privileged_host_executions=0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--frame-observe", action="store_true")
     parser.add_argument("--framecall-compiler", type=Path, required=True)
     parser.add_argument("--callback-compiler", type=Path, required=True)
     parser.add_argument("--core-compiler", type=Path, required=True)
