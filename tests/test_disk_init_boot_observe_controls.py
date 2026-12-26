@@ -25,6 +25,7 @@ def controls(args):
             cls.activated = guest.ACTIVATE in cls.symbols
             cls.combined = guest.RESOURCES in cls.symbols
             cls.phase = guest.PHASE in cls.symbols
+            cls.timer = guest.HANDOFF in cls.symbols
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -32,11 +33,11 @@ def controls(args):
             with tarfile.open(ARCHIVE) as archive:
                 cls.base = json.loads(archive.extractfile("candidate-build/report.json").read())
             bind_transport(cls.image, cls.symbols, cls.base, True, cls.coordinated, cls.activated,
-                           cls.combined, cls.phase)
+                           cls.combined, cls.phase, cls.timer)
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
-                     if event != "admitted" or not self.phase
+                     if (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
             if self.phase:
                 sites += ["memory_call_return"]
@@ -49,6 +50,8 @@ def controls(args):
             if self.combined:
                 sites += ["boot_resources_arguments_site", "boot_resources_call_site",
                           "boot_resources_call_return"]
+            if self.timer:
+                sites += ["timer_handoff_arguments_site", "timer_handoff_call_site", "timer_handoff_call_return"]
             for site in sites:
                 with self.subTest(boundary=site):
                     image = deepcopy(self.image)
@@ -59,7 +62,7 @@ def controls(args):
                     text["data"] = bytes(raw)
                     with self.assertRaises(ValueError):
                         bind_transport(image, self.symbols, self.base, True, self.coordinated,
-                                       self.activated, self.combined, self.phase)
+                                       self.activated, self.combined, self.phase, self.timer)
             if self.combined:
                 for field in ("memory_start_counters_end", "pmm_metadata", "boot_work", "paging_receipt",
                               "pic_mask_state", "CTX"):
@@ -68,7 +71,38 @@ def controls(args):
                         changed[field] += 8
                         with self.assertRaises(ValueError):
                             bind_transport(self.image, changed, self.base, True, resources=True,
-                                           resource_phase=self.phase)
+                                           resource_phase=self.phase, timer_handoff=self.timer)
+
+        def test_timer_handoff(self):
+            if not self.timer:
+                return
+            for field in ("irq_top", "gs_descriptor", "timer_start_state", "irq_state",
+                          "timer_activate_arguments_site", "initial_frame"):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, self.coordinated,
+                                       self.activated, self.combined, self.phase, self.timer)
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            guest.check_trace(trace, self.symbols, "exit")
+            entry, start, done, end = [m.start() for m in guest.TRACE.finditer(trace)][-4:]
+            mutations = [
+                trace[:entry],
+                trace[:start] + trace[done:],
+                trace[:done] + trace[end:],
+                trace.replace(guest.HANDOFF, guest.SYMBOL, 1),
+                trace.replace(guest.TIMER, guest.HANDOFF, 1),
+                trace[:entry] + trace[entry:].replace("RDI=00000000004c1600", "RDI=00000000004c1608", 1),
+                trace[:start] + trace[start:].replace("RDX=00000000004c1000", "RDX=00000000004c1008", 1),
+                trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=ffffffffffffffff", 1),
+                trace[:end] + trace[end:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),
+            ]
+            for index, changed in enumerate(mutations):
+                with self.subTest(timer=index):
+                    self.assertTrue(changed != trace, "mutation did not change the trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "exit")
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)

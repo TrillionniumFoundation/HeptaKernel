@@ -25,6 +25,8 @@ LOW_MEMORY = {"low-admit": "12288K", "low-claim": "12440K"}
 ENOMEM = 2**64 - 12
 ADMIT = "native_disk_init_memory_admit"
 PHASE = "boot_resources_owns_phase"
+HANDOFF = "native_disk_init_timer_handoff"
+TIMER = "native_disk_init_timer_start"
 RESOURCES = "native_disk_init_boot_resources"
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
@@ -95,12 +97,29 @@ def startup_trace(s):
     return rows
 
 
+def handoff_trace(s):
+    top = s["boot_top"]
+    # The three HIA call frames use 144 + 1024 + 928 bytes.
+    before = top - 2096
+    return [
+        (HANDOFF, dict(RIP=s[HANDOFF], RSP=top - 8, RDI=s["timer_start_state"], RSI=16,
+                       RDX=s["runtime_state"], RCX=512, R8=s["irq_state"], R9=s["gs_descriptor"])),
+        (TIMER, dict(RIP=s[TIMER], RSP=before - 8, RDI=s["irq_state"],
+                     RSI=s["gs_descriptor"], RDX=s["irq_top"])),
+        ("", dict(RIP=s["timer_terminal_return"], RSP=before, RAX=0)),
+        ("", dict(RIP=s["timer_handoff_call_return"], RSP=top, RAX=0)),
+    ]
+
+
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
-                                  if event != "admitted" or PHASE not in symbols)]
+                                  if (event != "admitted" or PHASE not in symbols) and
+                                  (event != "handoff" or HANDOFF not in symbols))]
     points.extend(expected["RIP"] for _, expected in startup_trace(symbols))
     if case in LOW_MEMORY or PHASE in symbols:
         points.extend((symbols[ADMIT], symbols["memory_call_return"]))
+    if HANDOFF in symbols:
+        points.extend(expected["RIP"] for _, expected in handoff_trace(symbols))
     require(len(points) == len(set(points)), "trace points overlap")
     return points
 
@@ -115,7 +134,9 @@ def check_trace(text, symbols, case):
     top = symbols["boot_top"]
     boundaries = []
     for event in events:
-        if event != 1 or PHASE not in symbols:
+        if event == 2 and HANDOFF in symbols:
+            boundaries.extend(handoff_trace(symbols))
+        elif event != 1 or PHASE not in symbols:
             return_site = symbols["boot_observe_" + EVENTS[event] + "_return"]
             boundaries.append((SYMBOL, dict(RIP=points[0], RSP=top - 8, RDI=symbols["runtime_state"],
                                             RSI=512, RDX=event, RCX=top if event == 0 else 0)))
@@ -201,6 +222,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
                             row["started_ns"], row["finished_ns"])
     tx = journal["transactions"]
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
+    terminal_commands += HANDOFF in symbols
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -237,7 +259,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     fault_read = f"xp /32gx 0x{symbols['fault_record']:x}"
     state = physical_words(poll, monitor(runtime, poll))
     record = physical_words(fault_read, monitor(fault, fault_read))
-    if activation:
+    if ACTIVATE in symbols or RESOURCES in symbols:
         reads = f"xp /4gx 0x{symbols['paging_reload_state']:x}"
         wanted = [0] * 4 if case in LOW_MEMORY else [1, 0, 1, 0]
         require(physical_words(reads, monitor(activation[0], reads)) == wanted and
@@ -251,6 +273,10 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         reads = f"xp /4gx 0x{symbols['paging_receipt']:x}"
         require(physical_words(reads, monitor(activation[2], reads)) == [0] * 4,
                 "unexpected paging receipt after memory refusal")
+    if HANDOFF in symbols:
+        reads = f"xp /2gx 0x{symbols['timer_start_state']:x}"
+        require(physical_words(reads, monitor(activation[-1], reads)) == [int(case in ("exit", "ud2")), 0],
+                "unexpected timer activation count or status")
     check_snapshot(case, state, monitor(cpu, "info registers"), symbols, record)
     trace = folder / "trace.log"
     expected = dict(board=board, case=case, started_ns=row["started_ns"], finished_ns=row["finished_ns"],
@@ -279,7 +305,8 @@ def guest(qemu, kernel, symbols, output, board, case):
         monitor = QMP(parent, folder / "qmp.jsonl")
         deadline = time.monotonic() + 120
         final_event = "handoff" if case in ("exit", "ud2") else "refusal"
-        last = symbols["boot_observe_" + final_event + "_return"]
+        last = (symbols["timer_handoff_call_return"] if final_event == "handoff" and HANDOFF in symbols
+                else symbols["boot_observe_" + final_event + "_return"])
         if case in LOW_MEMORY:
             last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
         marker = f"/{last:016x}/".encode()
@@ -311,6 +338,8 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["pmm_init_state"], 4)
         if case in LOW_MEMORY:
             monitor.physical(symbols["paging_receipt"], 4)
+        if HANDOFF in symbols:
+            monitor.physical(symbols["timer_start_state"], 2)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -345,8 +374,9 @@ def checked_symbols(build):
     coordinated = "memory_paging" in report
     activated = "device_activation" in report
     combined = "boot_resources" in report
+    timer = "timer_handoff" in report
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
-    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated + activated + combined and
+    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated + activated + combined + timer and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
             "expected an unchanged observer build")
@@ -388,6 +418,18 @@ def checked_symbols(build):
         observed = bootcall_contract.inspect_object(raw, imports=owner.IMPORTS, exports=owner.EXPORTS)
         for call in observed["relocations"]:
             symbols[returns[call["target"]]] = origin + call["offset"] + 4
+    require((HANDOFF in symbols) == timer and ("boot_observe_handoff_call" in symbols) != timer,
+            "timer handoff profile mismatch")
+    if timer:
+        import disk_init_timer_handoff as handoff
+        obj = build / "timer-handoff.o"
+        component = report["timer_handoff"]
+        require(component["source_sha256"] == sha256(handoff.source()).hexdigest() and
+                component["object_sha256"] == digest(obj), "timer source or object changed")
+        raw = obj.read_bytes()
+        origin = symbols[HANDOFF] - elf(raw)["symbols"][HANDOFF]["value"]
+        observed = handoff.contract.inspect_object(raw, imports=handoff.IMPORTS, exports=handoff.EXPORTS)
+        symbols["timer_terminal_return"] = origin + observed["relocations"][0]["offset"] + 4
     return kernel, report, symbols
 
 
