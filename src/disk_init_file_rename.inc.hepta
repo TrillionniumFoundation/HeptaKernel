@@ -1,0 +1,65 @@
+  branch file file_case(tu,tc,tb,tt,ts,td,te,tx,regular_source,regular_target) same(tu,tc,tb,tt,ts,td,te,tx)
+block file_case(fc_u:mutbuf,fc_c:mutbuf,fc_b:usize,fc_n:u64,fc_s:u64,fc_d:u64,fc_x:bool,fc_live:bool,fc_src:bool,fc_dst:bool)
+  fc_same:bool = compare.eq(fc_s,fc_d)
+  branch fc_same success() file_action(fc_u,fc_c,fc_b,fc_n,fc_s,fc_d,fc_x,fc_live,fc_src,fc_dst)
+block file_action(fa_u:mutbuf,fa_c:mutbuf,fa_b:usize,fa_n:u64,fa_s:u64,fa_d:u64,fa_x:bool,fa_live:bool,fa_src:bool,fa_dst:bool)
+  fa_free:bool = bool.not(fa_live)
+  fa_allowed:bool = bool.or(fa_free,fa_x)
+  fa_target:u64 = select(fa_live,fa_d,fa_s)
+  branch fa_allowed file_ready(fa_u,fa_c,fa_b,fa_n,fa_s,fa_target,fa_x) file_replace(fa_c,fa_s,fa_d,fa_src,fa_dst)
+block file_replace(fr_c:mutbuf,fr_s:u64,fr_d:u64,fr_src:bool,fr_dst:bool)
+  branch fr_src file_destination(fr_c,fr_s,fr_d,fr_dst) notdir()
+block file_destination(fd_c:mutbuf,fd_s:u64,fd_d:u64,fd_regular:bool)
+  branch fd_regular file_identity(fd_c,fd_s,fd_d) isdir()
+block file_identity(fi_c:mutbuf,fi_s:u64,fi_d:u64)
+  fi_source:u64 = call(fi_c,fi_s) {"function":"file_id"}
+  fi_dest:u64 = call(fi_c,fi_d) {"function":"file_id"}
+  fi_same:bool = compare.eq(fi_source,fi_dest)
+  branch fi_same success() unsupported()
+block file_ready(fg_u:mutbuf,fg_c:mutbuf,fg_b:usize,fg_n:u64,fg_s:u64,fg_d:u64,fg_x:bool)
+  fg_ok:bool = call(fg_c) {"function":"file_rename_ready"}
+  branch fg_ok file_commit(fg_u,fg_c,fg_b,fg_n,fg_s,fg_d,fg_x) internal()
+block file_commit(fp_u:mutbuf,fp_c:mutbuf,fp_b:usize,fp_n:u64,fp_s:u64,fp_d:u64,fp_x:bool)
+  fp_source:usize = call(fp_s) {"function":"file_row_at"}
+  fp_dest:usize = call(fp_d) {"function":"file_row_at"}
+  fp_replace:bool = const() {"value":false}
+  fp_result:u64 = call(fp_u,fp_c,fp_b,fp_n,fp_source,fp_dest,fp_x,fp_replace) {"function":"dir_relabel"}
+  ret(fp_result)
+fn file_row_at(slot:u64) -> (usize) effects(trap) entry(start)
+block start(slot:u64)
+  two:u64 = const() {"value":2}
+  regular:bool = compare.lt(slot,two)
+  files:u64 = const() {"value":65600}
+  directory_bias:u64 = const() {"value":118976}
+  base:u64 = select(regular,files,directory_bias)
+  span:u64 = const() {"value":48}
+  relative:u64 = int.mul.wrap(span,slot)
+  absolute:u64 = int.add.wrap(base,relative)
+  at:usize = int.cast(absolute) {"mode":"wrap"}
+  ret(at)
+end
+fn file_rename_ready(c:mutbuf) -> (bool) effects(read,trap) entry(start)
+block start(c:mutbuf)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  left:u64 = call(c,one) {"function":"file_get"}
+  right:u64 = call(c,two) {"function":"file_get"}
+  max:u64 = const() {"value":33791}
+  a:bool = compare.le(left,max)
+  b:bool = compare.le(right,max)
+  modes:bool = bool.and(a,b)
+  start_at:usize = const() {"value":70112}
+  count:usize = const() {"value":9024}
+  graph:mutbuf = borrow.mut_range(c,start_at,count)
+  sound:bool = call(graph) {"function":"lc_state_valid"}
+  pin:bool = call(graph) {"function":"eio_pin_valid"}
+  pointer:u64 = const() {"value":9008}
+  pinned:u64 = call(graph,pointer) {"function":"lc_state_at"}
+  writer:bool = call(graph,pinned) {"function":"eio_writable"}
+  _ = loan.end(graph)
+  stable:bool = bool.not(writer)
+  graph_ok:bool = bool.and(sound,pin)
+  usable:bool = bool.and(stable,modes)
+  ready:bool = bool.and(graph_ok,usable)
+  ret(ready)
+end

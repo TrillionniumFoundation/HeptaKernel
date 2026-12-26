@@ -17,6 +17,7 @@ import build_disk_init_directory_chmod as chmod
 import build_disk_init_access as access
 import build_disk_init_file_modes as modes
 import build_disk_init_openat2 as how
+import build_disk_init_file_rename as file_rename
 import build_disk_init_credential_queries as base
 from build_disk_init_credential_queries import digest, require
 
@@ -55,6 +56,8 @@ PROFILES = {
                           "cedaf3687c0607009335a13e570cceb786414261f511985c87df916e72e646fc"),
     "openat2": Profile(how.compose_openat2, how.compile_openat2,
                        "8c1787e353b8cceb5d48b4b94a74b56279a7adcaa97b7d293b7a8008f9fa8d5b"),
+    "file-rename": Profile(file_rename.compose_file_rename, file_rename.compile_file_rename,
+                           "656c4f864e5e9784e9cfc1a4c180a24ea7bf19cb66b7e88ea5c8902f923fc46a"),
 }
 
 
