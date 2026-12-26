@@ -15,7 +15,7 @@ import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
-            "mknod", "memfd", "tmpfile")
+            "mknod", "memfd", "tmpfile", "linkat")
 
 
 def workloads(profile="file-create"):
@@ -44,6 +44,9 @@ def workloads(profile="file-create"):
     if stage >= 7:
         import test_disk_init_tmpfile as tmpfile
         result["tmpfile"] = tmpfile.workload
+    if stage >= 8:
+        import test_disk_init_linkat as linkat
+        result["linkat"] = linkat.workload
     return result
 
 
@@ -52,8 +55,13 @@ def host_checks(library, profile="file-create"):
     prior = how.host_checks(library, files=True, creation=stage >= 2, tmpfile=stage >= 7)
     # The newer campaigns already exercise named creation and flock.
     # Reuse their observations when constructing the cumulative result.
-    nodes = anon = temporary = None
-    if stage >= 7:
+    nodes = anon = temporary = published = None
+    if stage >= 8:
+        import test_disk_init_linkat as linkat
+        published = linkat.host_checks(library)
+        temporary = published["retained"]
+        anon = temporary["retained"]
+    elif stage >= 7:
         import test_disk_init_tmpfile as tmpfile
         temporary = tmpfile.host_checks(library)
         anon = temporary["retained"]
@@ -85,7 +93,7 @@ def host_checks(library, profile="file-create"):
         latest = anon["flock"] if anon else flock.host_checks(library)
         latest["retained"] = nested
         nested = latest
-    for observation in (nodes, anon, temporary):
+    for observation in (nodes, anon, temporary, published):
         if observation:
             nested = dict(frames=observation["frames"], retained=nested)
     return nested

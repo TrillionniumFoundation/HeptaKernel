@@ -31,7 +31,7 @@ CALLS = (2, 257, 437)
 
 
 def verify(ns, nr, rc=0, *, flags=FLAGS, mode=0o666, mask=0o022, name=b".",
-           root=CWD, inode=1, resolve=0, pos=11):
+           root=CWD, inode=1, resolve=0, pos=11, linkat=False):
     page = bytearray(frames.PAGE)
     page[pos:pos + len(name) + 1] = name + b"\0"
     require(len(page) == 4096, "temporary file fixture")
@@ -62,7 +62,8 @@ def verify(ns, nr, rc=0, *, flags=FLAGS, mode=0o666, mask=0o022, name=b".",
         struct.pack_into("<2Q4096x", ctx, base, generation + 1, 0)
         effective = 0o100000 | mode & ~mask
         struct.pack_into("<Q", ctx, create.modes.MODES + 8 * (inode - 1), effective)
-        struct.pack_into("<Q", ctx, memfd.STATE + 8 * (inode - 1), TMP)
+        marker = TMP | (flags & os.O_EXCL if linkat else 0)
+        struct.pack_into("<Q", ctx, memfd.STATE + 8 * (inode - 1), marker)
     for i, (buf, data) in enumerate(zip(buffers, (struct.pack("<20Q", *frame), page, ctx),
                                         strict=True)):
         require(buf.raw[:64] == buf.raw[-64:] == frames.CANARY, "canary")
@@ -75,18 +76,18 @@ def verify(ns, nr, rc=0, *, flags=FLAGS, mode=0o666, mask=0o022, name=b".",
     ns.calls += 1
 
 
-def host_checks(path):
+def host_checks(path, *, linkat=False):
     ns = create.sx.namespace(path)
     for nr, mask in itertools.product(CALLS, range(512)):
         slot = mask % 2
         create.populate(ns, free=(slot,), mask=mask)
         ns.ctx[memfd.STATE:memfd.STATE + 16] = bytes(16)
-        verify(ns, nr, mask=mask, mode=0o1777, inode=slot + 1)
+        verify(ns, nr, mask=mask, mode=0o1777, inode=slot + 1, linkat=linkat)
         memfd.seal(ns, memfd.GET, 0, -22)
     for nr in CALLS:
         for flags in (TMP | 1, TMP | 2, TMP | 1 | os.O_TRUNC, TMP | 2 | os.O_EXCL):
             memfd.prepare(ns)
-            verify(ns, nr, flags=flags, mask=0o777, name=b"/", pos=4094, root=MASK)
+            verify(ns, nr, flags=flags, mask=0o777, name=b"/", pos=4094, root=MASK, linkat=linkat)
         memfd.prepare(ns)
         for flags in (TMP, TMP | os.O_CREAT | 2, 0x400001):
             verify(ns, nr, -22, flags=flags)
@@ -99,7 +100,7 @@ def host_checks(path):
             at = create.dirs.DIR
             ns.ctx[at:at + 48] = create.dirs.row(b"room", perm)
             rc = 0 if perm & 0o300 == 0o300 else -13
-            verify(ns, nr, rc, name=b"room", mask=0o777)
+            verify(ns, nr, rc, name=b"room", mask=0o777, linkat=linkat)
         ns.ctx[at:at + 48] = bytes(48)
         memfd.prepare(ns, free=())
         verify(ns, nr, -28)
@@ -113,7 +114,7 @@ def host_checks(path):
     verify(ns, 437, -9, resolve=16, root=MASK, name=b"/")
     verify(ns, 437, -9, root=MASK)
     verify(ns, 257, -9, root=MASK)
-    verify(ns, 437, mask=0o777, name=b".", resolve=8)
+    verify(ns, 437, mask=0o777, name=b".", resolve=8, linkat=linkat)
     return dict(frames=ns.calls, retained=memfd.host_checks(path))
 
 
