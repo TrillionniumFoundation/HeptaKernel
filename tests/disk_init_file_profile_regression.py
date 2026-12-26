@@ -15,7 +15,7 @@ import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
-            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks")
+            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner")
 
 
 def workloads(profile="file-create"):
@@ -65,6 +65,9 @@ def workloads(profile="file-create"):
     if stage >= 14:
         import test_disk_init_posix_locks as posix
         result["posix_locks"] = posix.workload
+    if stage >= 15:
+        import test_disk_init_fcntl_owner as owner
+        result["fcntl_owner"] = owner.workload
     return result
 
 
@@ -134,4 +137,7 @@ def host_checks(library, profile="file-create"):
     if stage >= 14:
         import test_disk_init_posix_locks as posix
         nested = dict(frames=posix.host_checks(library)["frames"], retained=nested)
+    if stage >= 15:
+        import test_disk_init_fcntl_owner as owner
+        nested = dict(frames=owner.host_checks(library)["frames"], retained=nested)
     return nested

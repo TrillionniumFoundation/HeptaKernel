@@ -1,0 +1,232 @@
+  metadata:bool = call(cmd) {"function":"owner_command"}
+  record:bool = bool.or(ofd,query)
+  yes:bool = bool.or(record,metadata)
+  info:bool = call(lk) {"function":"owner_command"}
+  branch live choose(lu,lc,lk,fd,inode,info) error(inode)
+block choose(fu:mutbuf,fc:mutbuf,fk:u64,ff:u64,fi:u64,fo:bool)
+  branch fo owner(fu,fc,fk,ff,fi) address(fu,fc,fk,ff,fi)
+block owner(ou:mutbuf,oc:mutbuf,ok:u64,of:u64,oi:u64)
+  owner_result:u64 = call(ou,oc,ok,of,oi) {"function":"owner_apply"}
+  ret(owner_result)
+  owner_begin:usize = const() {"value":121984}
+  owner_width:usize = const() {"value":16}
+  owner_skip:usize = int.mul.wrap(ofd_owner,owner_width)
+  owner_at:usize = int.add.wrap(owner_begin,owner_skip)
+  owner_clear:u64 = call(wc,owner_at,owner_width) {"function":"dir_clear"}
+  hint_left:usize = const() {"value":122128}
+  hint_right:usize = const() {"value":122136}
+  hint_field:usize = select(first,hint_left,hint_right)
+  hint_reset:u32 = call(c,hint_field,none) {"function":"uc_frame_write_word"}
+fn owner_command(cmd:u64) -> (bool) effects() entry(start)
+block start(cmd:u64)
+  setown:u64 = const() {"value":8}
+  getsig:u64 = const() {"value":11}
+  setex:u64 = const() {"value":15}
+  uids:u64 = const() {"value":17}
+  gethint:u64 = const() {"value":1035}
+  sethint:u64 = const() {"value":1036}
+  a:bool = compare.le(setown,cmd)
+  b:bool = compare.le(cmd,getsig)
+  c:bool = compare.le(setex,cmd)
+  d:bool = compare.le(cmd,uids)
+  e:bool = compare.eq(cmd,gethint)
+  f:bool = compare.eq(cmd,sethint)
+  basic:bool = bool.and(a,b)
+  extended:bool = bool.and(c,d)
+  hint:bool = bool.or(e,f)
+  owner:bool = bool.or(basic,extended)
+  ok:bool = bool.or(owner,hint)
+  ret(ok)
+end
+fn owner_apply(u:mutbuf,c:mutbuf,cmd:u64,fd:u64,id:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,cmd:u64,fd:u64,id:u64)
+  rdx:usize = const() {"value":79176}
+  arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  user:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(arg,user)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  end_at:u64 = const() {"value":4088}
+  in_range:bool = compare.le(offset,end_at)
+  hint:u64 = const() {"value":1035}
+  lifetime:bool = compare.le(hint,cmd)
+  branch lifetime hint_call(u,c,cmd,id,pos,in_range) owner_call(u,c,cmd,fd,arg,pos,in_range)
+block hint_call(hu:mutbuf,hc:mutbuf,hk:u64,hi:u64,hp:usize,hr:bool)
+  branch hr inode(hu,hc,hk,hi,hp) fault()
+block inode(iu:mutbuf,ic:mutbuf,ik:u64,ii:u64,ip:usize)
+  one:u64 = const() {"value":1}
+  left:usize = const() {"value":122128}
+  right:usize = const() {"value":122136}
+  first:bool = compare.eq(ii,one)
+  at:usize = select(first,left,right)
+  gethint:u64 = const() {"value":1035}
+  read:bool = compare.eq(ik,gethint)
+  branch read get(iu,ic,ip,at) set(iu,ic,ip,at)
+block get(gu:mutbuf,gc:mutbuf,gp:usize,ga:usize)
+  old:u64 = call(gc,ga) {"function":"uc_frame_read_frame"}
+  maximum:u64 = const() {"value":5}
+  valid:bool = compare.le(old,maximum)
+  branch valid emit(gu,gp,old) corrupt()
+block emit(ub:mutbuf,up:usize,out:u64)
+  pushed:u32 = call(ub,up,out) {"function":"uc_frame_write_word"}
+  success:u64 = const() {"value":0}
+  ret(success)
+block set(su:mutbuf,sc:mutbuf,sp:usize,sa:usize)
+  requested:u64 = call(su,sp) {"function":"uc_frame_read_frame"}
+  extreme:u64 = const() {"value":5}
+  legal:bool = compare.le(requested,extreme)
+  branch legal copy(sc,sa,requested) invalid()
+block copy(bytes:mutbuf,field:usize,data:u64)
+  put:u32 = call(bytes,field,data) {"function":"uc_frame_write_word"}
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block owner_call(ou:mutbuf,oc:mutbuf,ok:u64,of:u64,oa:u64,op:usize,orng:bool)
+  first_fd:u64 = const() {"value":70120}
+  step:u64 = const() {"value":32}
+  delta:u64 = int.mul.wrap(of,step)
+  address:u64 = int.add.wrap(first_fd,delta)
+  index:usize = int.cast(address) {"mode":"wrap"}
+  obj:u64 = call(oc,index) {"function":"uc_frame_read_frame"}
+  unit:u64 = const() {"value":16}
+  begin:u64 = const() {"value":121984}
+  skip:u64 = int.mul.wrap(obj,unit)
+  word:u64 = int.add.wrap(begin,skip)
+  base:usize = int.cast(word) {"mode":"wrap"}
+  result:u64 = call(ou,oc,ok,oa,op,base,orng) {"function":"owner_field"}
+  ret(result)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn owner_field(u:mutbuf,c:mutbuf,cmd:u64,arg:u64,pos:usize,at:usize,inside:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,cmd:u64,arg:u64,pos:usize,at:usize,inside:bool)
+  eight:usize = const() {"value":8}
+  sig:usize = int.add.wrap(at,eight)
+  owner:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  number:u64 = call(c,sig) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  type:u64 = bit.and(owner,low)
+  pid:u64 = int.shr.checked(owner,shift)
+  group:u64 = const() {"value":2}
+  last:u64 = const() {"value":1}
+  max:u64 = const() {"value":64}
+  known_kind:bool = compare.le(type,group)
+  known_pid:bool = compare.le(pid,last)
+  signal_ok:bool = compare.le(number,max)
+  known:bool = bool.and(known_kind,known_pid)
+  valid:bool = bool.and(known,signal_ok)
+  numeric:u64 = bit.and(arg,low)
+  branch valid route(u,c,cmd,numeric,pos,at,sig,owner,type,pid,number,inside) corrupt()
+block route(ru:mutbuf,rc:mutbuf,rk:u64,rv:u64,rp:usize,ra:usize,rs:usize,ro:u64,rt:u64,ri:u64,rn:u64,rin:bool)
+  legacy_cmd:u64 = const() {"value":11}
+  basic:bool = compare.le(rk,legacy_cmd)
+  branch basic scalar(rc,rk,rv,ra,rs,rt,ri,rn) extended(ru,rc,rk,rp,ra,ro,rin)
+block scalar(sc:mutbuf,sk:u64,sv:u64,sa:usize,ss:usize,st:u64,si:u64,sn:u64)
+  setown:u64 = const() {"value":8}
+  getown:u64 = const() {"value":9}
+  setsig:u64 = const() {"value":10}
+  change:bool = compare.eq(sk,setown)
+  query:bool = compare.eq(sk,getown)
+  select_sig:bool = compare.eq(sk,setsig)
+  branch change legacy(sc,sa,sv) report(sc,ss,sv,st,si,sn,query,select_sig)
+block report(gc:mutbuf,gs:usize,gv:u64,gt:u64,gi:u64,gn:u64,gq:bool,gset:bool)
+  branch gq owner_id(gt,gi) signal(gc,gs,gv,gn,gset)
+block signal(nc:mutbuf,ns:usize,nv:u64,nn:u64,nset:bool)
+  branch nset update(nc,ns,nv) current(nn)
+block current(value:u64)
+  ret(value)
+block update(wc:mutbuf,ws:usize,wv:u64)
+  limit:u64 = const() {"value":64}
+  allowed:bool = compare.le(wv,limit)
+  branch allowed put(wc,ws,wv) invalid()
+block owner_id(ot:u64,oi:u64)
+  pgrp:u64 = const() {"value":2}
+  grouped:bool = compare.eq(ot,pgrp)
+  none:u64 = const() {"value":0}
+  negative:u64 = int.sub.wrap(none,oi)
+  id:u64 = select(grouped,negative,oi)
+  ret(id)
+block legacy(lc:mutbuf,la:usize,lv:u64)
+  min:u64 = const() {"value":2147483648}
+  overflow:bool = compare.eq(lv,min)
+  pid1:u64 = const() {"value":1}
+  minus_one:u64 = const() {"value":4294967295}
+  by_id:bool = compare.le(lv,pid1)
+  by_group:bool = compare.eq(lv,minus_one)
+  exists:bool = bool.or(by_id,by_group)
+  gid:u64 = const() {"value":4294967298}
+  pid_one:u64 = const() {"value":4294967297}
+  cleared:bool = compare.lt(lv,pid1)
+  task:u64 = select(cleared,pid1,pid_one)
+  encoded:u64 = select(by_group,gid,task)
+  branch overflow invalid() lookup(lc,la,encoded,exists)
+block extended(eu:mutbuf,ec:mutbuf,ek:u64,ep:usize,ea:usize,eo:u64,ein:bool)
+  get_uids:u64 = const() {"value":17}
+  uids:bool = compare.eq(ek,get_uids)
+  branch uids credentials(eu,ep) required(eu,ec,ek,ep,ea,eo,ein)
+block credentials(cu:mutbuf,cp:usize)
+  four:usize = const() {"value":4}
+  second:usize = int.add.wrap(cp,four)
+  real:bool = call(cu,cp) {"function":"owner_uid"}
+  effective:bool = call(cu,second) {"function":"owner_uid"}
+  complete:bool = bool.and(real,effective)
+  branch complete ready() fault()
+block required(qu:mutbuf,qc:mutbuf,qk:u64,qp:usize,qa:usize,qo:u64,qin:bool)
+  branch qin user(qu,qc,qk,qp,qa,qo) fault()
+block user(xu:mutbuf,xc:mutbuf,xk:u64,xp:usize,xa:usize,xo:u64)
+  getex:u64 = const() {"value":16}
+  copy:bool = compare.eq(xk,getex)
+  branch copy emit(xu,xp,xo) request(xu,xc,xp,xa)
+block emit(ub:mutbuf,up:usize,out:u64)
+  pushed:u32 = call(ub,up,out) {"function":"uc_frame_write_word"}
+  jump ready()
+block request(bu:mutbuf,bc:mutbuf,bp:usize,ba:usize)
+  data:u64 = call(bu,bp) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  kind:u64 = bit.and(data,mask)
+  maximum:u64 = const() {"value":2}
+  legal:bool = compare.le(kind,maximum)
+  largest:u64 = const() {"value":4294967298}
+  found:bool = compare.le(data,largest)
+  branch legal lookup(bc,ba,data,found) invalid()
+block lookup(kc:mutbuf,ka:usize,kv:u64,ke:bool)
+  branch ke put(kc,ka,kv) missing()
+block put(buffer:mutbuf,field:usize,word:u64)
+  write:u32 = call(buffer,field,word) {"function":"uc_frame_write_word"}
+  jump ready()
+block ready()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block missing()
+  esrch:u64 = const() {"value":18446744073709551613}
+  ret(esrch)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn owner_uid(u:mutbuf,pos:usize) -> (bool) effects(write,trap) entry(start)
+block start(u:mutbuf,pos:usize)
+  limit:usize = const() {"value":4092}
+  inside:bool = compare.le(pos,limit)
+  branch inside put(u,pos) fault()
+block put(pu:mutbuf,pp:usize)
+  width:usize = const() {"value":4}
+  count:u64 = call(pu,pp,width) {"function":"dir_clear"}
+  yes:bool = const() {"value":true}
+  ret(yes)
+block fault()
+  no:bool = const() {"value":false}
+  ret(no)
+end
