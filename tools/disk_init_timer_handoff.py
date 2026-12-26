@@ -12,6 +12,7 @@ SYMBOL = "native_disk_init_timer_handoff"
 INNER = "native_disk_init_timer_activate"
 TIMER = "native_disk_init_timer_start"
 SOURCE = ROOT / "src/disk_init_timer_handoff.inc.hepta"
+FIXED_SOURCE = ROOT / "src/disk_init_timer_roots.inc.hepta"
 ACTIVATE = ROOT / "src/disk_init_timer_activate.hepta"
 ACTIVATE_SHA = "0241034faa5f9a48dff1015b865cf207ad8c8d67f254d2598fb51d38c72bf580"
 COMPILER = "04a20a8b458e8ce7fff5e1b87dc2adc4fd26998c024c3a2d656e6a0b509f4759"
@@ -19,34 +20,36 @@ PARENT = "210db95c1b08bd8906638c4cd20760285d68d0f5f392c0fbef8b612e21956cac"
 PROVIDER = "59ceac9cdeb1c7e48ed3efff83c00f6e3fcef3891c25304e610b8b66bf28ba80"
 IMPORTS = {TIMER: ([1, 1, 1], 1, 30, 1)}
 EXPORTS = {SYMBOL: ([7, 7, 1, 1], 1, 30, 0)}
+FIXED_EXPORTS = {SYMBOL: ([7, 7], 1, 30, 0)}
 PREVIOUS = {INNER: ([7, 1, 1, 1], 1, 30, 0)}
 
 
-def source():
+def source(fixed=False):
     old = ACTIVATE.read_bytes()
     require(sha256(old).hexdigest() == ACTIVATE_SHA, "timer activation source changed")
     header, body = old.split(b"fn ", 1)
-    return header.replace(INNER.encode(), SYMBOL.encode()) + SOURCE.read_bytes() + b"fn " + body
+    entry = FIXED_SOURCE if fixed else SOURCE
+    return header.replace(INNER.encode(), SYMBOL.encode()) + entry.read_bytes() + b"fn " + body
 
 
-def compile_timer(output, compiler):
+def compile_timer(output, compiler, *, fixed=False):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-timercall/toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER, "wrong Timer-call compiler")
-    data = source()
+    data = source(fixed)
     previous = run(compiler, input=ACTIVATE.read_bytes(), cwd=output, env={"PATH": ""})
     require(sha256(previous).hexdigest() == PARENT, "original timer coordinator differs")
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
-            digest(compiler) == COMPILER and source() == data, "unstable Timer-call inputs or outputs")
-    contract.inspect_object(raw, imports=IMPORTS, exports=EXPORTS)
+            digest(compiler) == COMPILER and source(fixed) == data, "unstable Timer-call inputs or outputs")
+    contract.inspect_object(raw, imports=IMPORTS, exports=FIXED_EXPORTS if fixed else EXPORTS)
     (output / "timer-handoff.hepta").write_bytes(data)
     obj = output / "timer-handoff.o"
     obj.write_bytes(raw)
     return obj
 
 
-def metadata(objects, pinned, images, timer_object):
+def metadata(objects, pinned, images, timer_object, *, fixed=False):
     require(pinned[43] == PROVIDER and pinned[98] == PARENT, "timer predecessor differs")
     current = objects.index(timer_object)
     blocks = []
@@ -57,7 +60,8 @@ def metadata(objects, pinned, images, timer_object):
         if contract.SECTION not in parsed["sections"]:
             continue
         require(i in (98, current), "unexpected Timer-call metadata contributor")
-        observed = contract.inspect_object(raw, imports=IMPORTS, exports=PREVIOUS if i == 98 else EXPORTS)
+        current_exports = FIXED_EXPORTS if fixed else EXPORTS
+        observed = contract.inspect_object(raw, imports=IMPORTS, exports=PREVIOUS if i == 98 else current_exports)
         require([r["target"] for r in observed["relocations"]] == [TIMER], "timer terminal differs")
         blocks.append(parsed["sections"][contract.SECTION]["data"])
     require([len(block) for block in blocks] == [672, 672], "missing Timer-call contributor")
@@ -68,11 +72,11 @@ def metadata(objects, pinned, images, timer_object):
                 section["data"] == combined, "ordered Timer-call metadata differs")
     return dict(metadata_sha256=sha256(combined).hexdigest(), metadata_records=4,
                 relocations=2, provider_sha256=pinned[43], previous_sha256=pinned[98],
-                compiler_sha256=COMPILER, source_sha256=sha256(source()).hexdigest(),
+                compiler_sha256=COMPILER, source_sha256=sha256(source(fixed)).hexdigest(),
                 object_sha256=pinned[current])
 
 
-def compose(assembly, observe):
+def compose(assembly, observe, *, fixed=False):
     start = "timer_activate_arguments_site:"
     after = "    leaq initial_frame(%rip),%rdi\nenter_call_site:"
     require(assembly.count(start) == assembly.count(after) == 1, "lost timer or user entry")
@@ -82,15 +86,17 @@ def compose(assembly, observe):
     expected = [INNER, "native_disk_init_boot_observe"] if observe else [INNER]
     require(names == expected and ("boot_observe_handoff_call:" if observe else "    PHASE 11") in original,
             "unexpected handoff sequence")
-    return assembly[:first] + """timer_activate_arguments_site:
+    roots = "" if fixed else """    leaq irq_state(%rip),%r8
+    leaq gs_descriptor(%rip),%r9
+"""
+    marker = "timer_fixed_roots:\n" if fixed else ""
+    return assembly[:first] + marker + f"""timer_activate_arguments_site:
 timer_handoff_arguments_site:
     leaq timer_start_state(%rip),%rdi
     movl $16,%esi
     leaq runtime_state(%rip),%rdx
     movl $512,%ecx
-    leaq irq_state(%rip),%r8
-    leaq gs_descriptor(%rip),%r9
-timer_handoff_call_site:
+{roots}timer_handoff_call_site:
     call native_disk_init_timer_handoff
 timer_handoff_call_return:
     testq %rax,%rax
@@ -98,7 +104,7 @@ timer_handoff_call_return:
 """ + assembly[last:]
 
 
-def bind(image, s):
+def bind(image, s, *, fixed=False):
     require(s["irq_top"] == s["gs_descriptor"] == 0x4C1000 and
             s["irq_state"] == 0x4C1500 and s["timer_start_state"] == s["irq_state"] + 256 and
             s["pmm_init_state"] == s["timer_start_state"] + 16 and
@@ -111,6 +117,8 @@ def bind(image, s):
     # boundary immediately after its own successful setup guard.
     require(start == s["timer_activate_arguments_site"] == s["syscall_start_guard_return"],
             "unexpected instruction before timer setup")
+    require((s.get("timer_fixed_roots") == start) if fixed else "timer_fixed_roots" not in s,
+            "timer argument profile differs")
     code = bytearray()
 
     def rel(prefix, name):
@@ -121,8 +129,9 @@ def bind(image, s):
     code.extend(b"\xbe" + struct.pack("<I", 16))
     rel(b"\x48\x8d\x15", "runtime_state")
     code.extend(b"\xb9" + struct.pack("<I", 512))
-    rel(b"\x4c\x8d\x05", "irq_state")
-    rel(b"\x4c\x8d\x0d", "gs_descriptor")
+    if not fixed:
+        rel(b"\x4c\x8d\x05", "irq_state")
+        rel(b"\x4c\x8d\x0d", "gs_descriptor")
     require(start + len(code) == s["timer_handoff_call_site"], "timer setup differs")
     rel(b"\xe8", SYMBOL)
     require(start + len(code) == s["timer_handoff_call_return"], "timer call differs")

@@ -67,3 +67,23 @@ low-memory refusals must leave the timer observation zero. The 12 guests
 produce 88 checked calls, with saved replay and 62 negative controls.
 These tests do not establish general IRQ scheduling, multicore behavior
 or full Linux compatibility. The default image remains unchanged.
+
+## Fixed IRQ addresses
+
+With `--timer-compiler "$TIMER" --timer-roots`, the HIA caller takes
+only the observation and runtime views. It supplies 0x4c1500 for IRQ
+state and 0x4c1000 for both the GS descriptor and the IRQ stack top.
+The linked image must still have these exact addresses. The two x86
+address loads disappear, reducing the timer path by 64 stack bytes
+to 6,544. Both ABI records and the machine argument sequence are
+checked against the selected profile. Omitting the option keeps the
+four-argument entry.
+
+Run the host test with `--timer-roots` as well. Its 257 cases cover all
+single-bit length changes for each view, counter wraparound and
+full-width terminal errors. Adding the flag to the combined build in
+[loader context](disk-init-loader-context.md) leaves the counts at
+110 native objects, 145 external native calls and 19 direct assembly
+calls. The PC and Q35 suite checks 318 calls across 16 boots and saved
+replay. The 286 rejection checks include changes to the fixed profile
+marker and the actual IRQ state and GS arguments at the terminal.

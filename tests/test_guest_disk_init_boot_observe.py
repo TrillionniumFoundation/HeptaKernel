@@ -130,11 +130,13 @@ def startup_trace(s):
 
 def handoff_trace(s):
     top = s["boot_top"]
-    # The three HIA call frames use 144 + 1024 + 928 bytes.
-    before = top - 2096
+    fixed = "timer_fixed_roots" in s
+    # The fixed caller drops two scalar parameters from two nested frames.
+    before = top - (2032 if fixed else 2096)
+    inputs = {} if fixed else dict(R8=s["irq_state"], R9=s["gs_descriptor"])
     return [
         (HANDOFF, dict(RIP=s[HANDOFF], RSP=top - 8, RDI=s["timer_start_state"], RSI=16,
-                       RDX=s["runtime_state"], RCX=512, R8=s["irq_state"], R9=s["gs_descriptor"])),
+                       RDX=s["runtime_state"], RCX=512, **inputs)),
         (TIMER, dict(RIP=s[TIMER], RSP=before - 8, RDI=s["irq_state"],
                      RSI=s["gs_descriptor"], RDX=s["irq_top"])),
         ("", dict(RIP=s["timer_terminal_return"], RSP=before, RAX=0)),
@@ -760,11 +762,14 @@ def checked_symbols(build):
         import disk_init_timer_handoff as handoff
         obj = build / "timer-handoff.o"
         component = report["timer_handoff"]
-        require(component["source_sha256"] == sha256(handoff.source()).hexdigest() and
+        fixed = "timer_fixed_roots" in symbols
+        require(component.get("fixed_roots", False) is fixed and
+                component["source_sha256"] == sha256(handoff.source(fixed)).hexdigest() and
                 component["object_sha256"] == digest(obj), "timer source or object changed")
         raw = obj.read_bytes()
         origin = symbols[HANDOFF] - elf(raw)["symbols"][HANDOFF]["value"]
-        observed = handoff.contract.inspect_object(raw, imports=handoff.IMPORTS, exports=handoff.EXPORTS)
+        exports = handoff.FIXED_EXPORTS if fixed else handoff.EXPORTS
+        observed = handoff.contract.inspect_object(raw, imports=handoff.IMPORTS, exports=exports)
         symbols["timer_terminal_return"] = origin + observed["relocations"][0]["offset"] + 4
     require((DESCRIPTOR in symbols) == descriptor and ("descriptors_call_site" in symbols) != descriptor,
             "descriptor activation profile mismatch")

@@ -26,6 +26,7 @@ def controls(args):
             cls.combined = guest.RESOURCES in cls.symbols
             cls.phase = guest.PHASE in cls.symbols
             cls.timer = guest.HANDOFF in cls.symbols
+            cls.fixed = "timer_fixed_roots" in cls.symbols
             cls.descriptor = guest.DESCRIPTOR in cls.symbols
             cls.snapshot = guest.SNAPSHOT in cls.symbols
             cls.anon = guest.ANON in cls.symbols
@@ -42,7 +43,7 @@ def controls(args):
                              resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
                              exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context,
-                             loader_context=cls.loader)
+                             loader_context=cls.loader, timer_roots=cls.fixed)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -111,6 +112,19 @@ def controls(args):
         def test_timer_handoff(self):
             if not self.timer:
                 return
+            if self.fixed:
+                for bad in (None, self.symbols["timer_fixed_roots"] + 8):
+                    with self.subTest(marker=bad):
+                        changed = dict(self.symbols)
+                        if bad is None:
+                            del changed["timer_fixed_roots"]
+                        else:
+                            changed["timer_fixed_roots"] = bad
+                        with self.assertRaises(ValueError):
+                            bind_transport(self.image, changed, self.base, True, **self.flags)
+                with self.assertRaises(ValueError):
+                    flags = dict(self.flags, timer_roots=False)
+                    bind_transport(self.image, self.symbols, self.base, True, **flags)
             for field in ("irq_top", "gs_descriptor", "timer_start_state", "irq_state",
                           "timer_activate_arguments_site", "initial_frame"):
                 with self.subTest(root=field):
@@ -132,6 +146,10 @@ def controls(args):
                 trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=ffffffffffffffff", 1),
                 trace[:end] + trace[end:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),
             ]
+            if self.fixed:
+                for a, b in (("RDI=00000000004c1500", "RDI=00000000004c1508"),
+                             ("RSI=00000000004c1000", "RSI=00000000004c1008")):
+                    mutations.append(trace[:start] + trace[start:].replace(a, b, 1))
             for index, changed in enumerate(mutations):
                 with self.subTest(timer=index):
                     self.assertTrue(changed != trace, "mutation did not change the trace")

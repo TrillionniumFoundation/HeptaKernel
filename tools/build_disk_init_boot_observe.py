@@ -113,7 +113,8 @@ def rows_for(images, objects, symbols):
 
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
-                   capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False):
+                   capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
+                   timer_roots=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -150,7 +151,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         resource.bind(image, s, resource_phase=resource_phase)
     if timer_handoff:
         import disk_init_timer_handoff as timer
-        timer.bind(image, s)
+        timer.bind(image, s, fixed=timer_roots)
     if descriptor:
         import disk_init_descriptor_activate as tables
         tables.bind(image, s)
@@ -204,8 +205,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           resource_compiler=None, resource_phase=False,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
-          exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None):
+          exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
+          timer_roots=False):
     timer_handoff = timer_compiler is not None
+    require(type(timer_roots) is bool and (not timer_roots or timer_handoff),
+            "fixed timer roots require --timer-compiler")
     descriptor = descriptor_compiler is not None
     snapshot = snapshot_compiler is not None
     anon_stack = anon_compiler is not None
@@ -275,8 +279,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                                                                objects, base, resource_phase=resource_phase)
     if timer_handoff:
         import disk_init_timer_handoff as timer
-        caller = timer.compose(caller, observe)
-        timer_object = timer.compile_timer(output, timer_compiler)
+        caller = timer.compose(caller, observe, fixed=timer_roots)
+        timer_object = timer.compile_timer(output, timer_compiler, fixed=timer_roots)
     if snapshot:
         import disk_init_snapshot_import as reader
         caller = reader.compose(caller)
@@ -378,9 +382,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
-                       stop_outcome, anon_context, loader_context)
+                       stop_outcome, anon_context, loader_context, timer_roots)
     if timer_handoff:
-        timer_info = timer.metadata(objects, pinned, images, timer_object)
+        timer_info = timer.metadata(objects, pinned, images, timer_object, fixed=timer_roots)
+        if timer_roots:
+            timer_info["fixed_roots"] = True
     if anon_stack:
         anon_info.update(anon.metadata(objects, pinned, images, anon_object, context=anon_context))
     if activation or resources or descriptor or stop_outcome:
@@ -512,7 +518,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(timer.SYMBOL in functions and timer.TIMER in functions and timer.INNER not in functions,
                 "timer handoff reachability differs")
-        require(sha256(timer.source()).hexdigest() == timer_info["source_sha256"] and
+        require(sha256(timer.source(timer_roots)).hexdigest() == timer_info["source_sha256"] and
                 digest(output / "timer-handoff.hepta") == timer_info["source_sha256"] and
                 digest(timer_compiler) == timer.COMPILER, "timer inputs changed during proof")
         report["timer_handoff"] = dict(timer_info, bytes_including_call=functions[timer.SYMBOL] + 8)
@@ -609,6 +615,7 @@ if __name__ == "__main__":
     parser.add_argument("--stop-compiler", type=Path, help="tag unexpected user returns in the HIA stop caller")
     parser.add_argument("--anon-context", action="store_true", help="build the user context after the stack in HIA")
     parser.add_argument("--loader-compiler", type=Path, help="transfer the context request after HIA alias retirement")
+    parser.add_argument("--timer-roots", action="store_true", help="bind IRQ and GS addresses in Timer-call HIA")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
@@ -619,4 +626,4 @@ if __name__ == "__main__":
                            snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,
                            stop_compiler=args.stop_compiler, anon_context=args.anon_context,
-                           loader_compiler=args.loader_compiler), sort_keys=True))
+                           loader_compiler=args.loader_compiler, timer_roots=args.timer_roots), sort_keys=True))
