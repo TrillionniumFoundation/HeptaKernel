@@ -38,11 +38,16 @@ def inventory(profile):
     families = matrix.FAMILIES.copy()
     cases = CASES
     if profile != "compat":
-        families.update(matrix.extra_programs("access"))
-    if profile == "snapshot":
+        families.update(matrix.extra_programs("openat2" if profile == "select" else "access"))
+    if profile in ("snapshot", "select"):
         import test_disk_init_poll as poll
         families["poll"] = poll
         cases += (base.boot.SHORT,)
+    if profile == "select":
+        from types import SimpleNamespace
+        import test_disk_init_select as select
+        families["directory-chmod"] = SimpleNamespace(workload=families["file-modes"].directory_workload)
+        families["select"] = select
     programs = {f"nolibc/group-{i:02}": Program(i) for i in GROUPS}
     return families, cases, families | programs
 
@@ -50,7 +55,8 @@ def inventory(profile):
 # Native providers, assembly entries, traced calls, workload syscalls, host frames, Linux checks.
 EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "access": (106, 25, 148, 666, 66302, 10414),
-            "snapshot": (107, 24, 202, 718, 70636, 11438)}
+            "snapshot": (107, 24, 202, 718, 70636, 11438),
+            "select": (108, 23, 218, 916, 90679, 18189)}
 
 
 def evidence_dir(profile):
@@ -110,8 +116,9 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
     report = matrix.verify(build)
     image = report["link"]["image_sha256"]
     require(report["link"]["native_objects"] == objects and report["link"]["assembly_calls"] == assembly
-            and report.get("poll", False) == (profile == "snapshot")
-            and report["link"]["task_controls"].get("profile") == (None if profile == "compat" else "access"),
+            and report.get("poll", False) == (profile in ("snapshot", "select"))
+            and report.get("select", False) == (profile == "select")
+            and report["link"]["task_controls"].get("profile") == {"compat": None, "select": "openat2"}.get(profile, "access"),
             "different capture profile")
     with TemporaryDirectory() as temp:
         boots, queries = base.restore(raw, build, wrapper, Path(temp), families=combined, cases=cases)
