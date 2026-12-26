@@ -113,7 +113,7 @@ def rows_for(images, objects, symbols):
 
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
                    resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
-                   capture_admit=False, exec_result=False, stop_outcome=False):
+                   capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -159,7 +159,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         reader.bind(image, s)
     if anon_stack:
         import disk_init_anon_stack as anon
-        anon.bind(image, s)
+        anon.bind(image, s, context=anon_context)
     if capture_admit:
         import disk_init_capture_admit as capture
         capture.bind(image, s)
@@ -173,6 +173,8 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
         if exec_result and name == "exec_start":
             continue
         if capture_admit and name == "memory":
+            continue
+        if anon_context and name == "user_context":
             continue
         if anon_stack and name in ("anon_init", "stack"):
             continue
@@ -197,11 +199,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           resource_compiler=None, resource_phase=False,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
-          exec_compiler=None, stop_compiler=None):
+          exec_compiler=None, stop_compiler=None, anon_context=False):
     timer_handoff = timer_compiler is not None
     descriptor = descriptor_compiler is not None
     snapshot = snapshot_compiler is not None
     anon_stack = anon_compiler is not None
+    require(type(anon_context) is bool and (not anon_context or anon_stack),
+            "user context startup requires an Anon-call compiler")
     capture_admit = capture_compiler is not None
     exec_result = exec_compiler is not None
     stop_outcome = stop_compiler is not None
@@ -272,8 +276,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         snapshot_object, reader_info = reader.compile_snapshot(output, snapshot_compiler, objects)
     if anon_stack:
         import disk_init_anon_stack as anon
-        caller = anon.compose(caller)
-        anon_object, anon_info = anon.compile_owner(output, anon_compiler, objects)
+        caller = anon.compose(caller, context=anon_context)
+        anon_object, anon_info = anon.compile_owner(output, anon_compiler, objects, context=anon_context)
     if capture_admit:
         import disk_init_capture_admit as capture
         caller = capture.compose(caller)
@@ -361,11 +365,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
-                       stop_outcome)
+                       stop_outcome, anon_context)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object)
     if anon_stack:
-        anon_info.update(anon.metadata(objects, pinned, images, anon_object))
+        anon_info.update(anon.metadata(objects, pinned, images, anon_object, context=anon_context))
     if activation or resources or descriptor or stop_outcome:
         from disk_init_device_activate import bind_metadata
         parts = dict(descriptor=descriptor_part, stop=stop_info)
@@ -404,7 +408,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require((SYMBOL not in symbols) == (not observe or folded), "observer link profile differs")
     if frame_bridge is None:
         require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff +
-                3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result,
+                3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context,
                 "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
@@ -414,6 +418,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         address = symbols[root["name"]]
         require(root["kind"] == "readonly" or address == root["start"], "writable storage moved")
         roots.append(dict(root, start=address, end=address + root["bytes"]))
+    if anon_context:
+        address = symbols["context_request_copy"]
+        roots.append(dict(name="context_request_copy", start=address, end=address + 80, bytes=80, kind="mutable"))
     if descriptor:
         for name, size, kind in tables.ROOTS:
             address = symbols[name]
@@ -440,7 +447,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
-                  - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot - anon_stack,
+                  - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
+                  - anon_stack - anon_context,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -521,7 +529,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(k in functions for k in (anon.SYMBOL, anon.INIT, anon.STACK, anon.PROVIDER)) and
                 anon.INNER not in functions, "anonymous initialization and user stack reachability differs")
-        require(sha256(anon.source()).hexdigest() == anon_info["source_sha256"] and
+        if anon_context:
+            require(anon.CONTEXT in functions and anon.CONSTRUCTOR in functions, "user context absent")
+        require(sha256(anon.source(anon_context)).hexdigest() == anon_info["source_sha256"] and
                 digest(output / "anon-stack.hepta") == anon_info["source_sha256"] and
                 digest(anon_compiler) == anon_info["compiler_sha256"] and
                 digest(anon_object) == anon_info["object_sha256"], "anonymous stack inputs changed")
@@ -576,6 +586,7 @@ if __name__ == "__main__":
     parser.add_argument("--capture-compiler", type=Path, help="capture BSP RSP and admit memory in HIA")
     parser.add_argument("--exec-compiler", type=Path, help="return full-width HIA exec diagnostics")
     parser.add_argument("--stop-compiler", type=Path, help="tag unexpected user returns in the HIA stop caller")
+    parser.add_argument("--anon-context", action="store_true", help="build the user context after the stack in HIA")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
@@ -585,4 +596,4 @@ if __name__ == "__main__":
                            descriptor_compiler=args.descriptor_compiler,
                            snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,
                            capture_compiler=args.capture_compiler, exec_compiler=args.exec_compiler,
-                           stop_compiler=args.stop_compiler), sort_keys=True))
+                           stop_compiler=args.stop_compiler, anon_context=args.anon_context), sort_keys=True))

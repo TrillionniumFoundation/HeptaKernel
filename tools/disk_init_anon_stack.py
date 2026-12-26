@@ -16,6 +16,9 @@ INIT = "native_disk_init_anon_init"
 STACK = "native_disk_init_stack_start"
 PROVIDER = "native_disk_exec_stack"
 SOURCE = ROOT / "src/disk_init_anon_stack.inc.hepta"
+CONTEXT_SOURCE = ROOT / "src/disk_init_anon_context.inc.hepta"
+CONTEXT = "native_disk_init_context_start"
+CONSTRUCTOR = "native_disk_init_user_context"
 ANON = ROOT / "src/disk_init_anon_start.hepta"
 ANON_SHA = "fe49863909dbea08cf2825a8c5a1b6e6d0968af7b47ec62ad8c79d6644ee1954"
 COMPILER = "73196576952764fbe49bc92a97fd451590a05608049008692fbf4260d739d594"
@@ -25,33 +28,48 @@ PINNED = {
     82: "890b6f1d84a728e7b28bf9d2a240af8ca0b1ce3f003b4aa42ef09ac0f71a87be",
     85: "adb76bbaf54e8971ee735cff6a1858a94dfe190c734035a258ea4fd4d433bd9e",
 }
+CONTEXT_PINNED = {
+    52: "f63c1af8dcaf0ddcfc0b93bf8c11e6ccd4b8df8999dc07720cc0f31003c4b472",
+    83: "c0830a098e5606a4b6d1e6ff8c7e03488041cdafc1fde359b8b95790bd2e443a",
+}
 PRIOR_IMPORTS = {INIT: ([6, 6, 7], 1, 30, 1)}
 PRIOR_EXPORTS = {INNER: ([7, 7], 1, 30, 0)}
 IMPORTS = {**PRIOR_IMPORTS, STACK: ([7, 7, 7], 1, 14, 1)}
 EXPORTS = {SYMBOL: ([7, 7, 7], 1, 30, 0)}
 
 
-def source():
+def imports(context):
+    return {**IMPORTS, CONTEXT: ([6, 7], 1, 14, 1)} if context else IMPORTS
+
+
+def source(context=False):
     old = ANON.read_bytes()
     require(sha256(old).hexdigest() == ANON_SHA, "anonymous initialization source changed")
     header, body = old.split(b"fn ", 1)
-    return header.replace(INNER.encode(), SYMBOL.encode()) + SOURCE.read_bytes() + b"fn " + body
+    entry = CONTEXT_SOURCE if context else SOURCE
+    return header.replace(INNER.encode(), SYMBOL.encode()) + entry.read_bytes() + b"fn " + body
 
 
-def compile_owner(output, compiler, objects):
+def compile_owner(output, compiler, objects, *, context=False):
     compiler = compiler.resolve(strict=True)
     lock = json.loads((ROOT / "compatibility/hia-anoncall/toolchain-lock.json").read_bytes())
     require(digest(compiler) == lock["compiler_sha256"] == COMPILER, "wrong Anon-call compiler")
     require(all(digest(objects[i]) == expected for i, expected in PINNED.items()), "provider differs")
     previous = run(compiler, input=ANON.read_bytes(), cwd=output, env={"PATH": ""})
     require(previous == objects[85].read_bytes(), "original anonymous initializer differs")
-    data = source()
+    if context:
+        require(all(digest(objects[i]) == v for i, v in CONTEXT_PINNED.items()), "context provider differs")
+    data = source(context)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw and raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
-            digest(compiler) == COMPILER and source() == data, "unstable Anon-call inputs or outputs")
-    observed = contract.inspect_object(raw, imports=IMPORTS, exports=EXPORTS)
-    ordinary = contract.bind_ordinary_providers(observed, abi_records(objects[82]))
-    require([row["name"] for row in ordinary] == [STACK], "ordinary stack binding differs")
+            digest(compiler) == COMPILER and source(context) == data, "unstable Anon-call inputs or outputs")
+    observed = contract.inspect_object(raw, imports=imports(context), exports=EXPORTS)
+    providers = abi_records(objects[82])
+    if context:
+        providers += abi_records(objects[83])
+    ordinary = contract.bind_ordinary_providers(observed, providers)
+    require({row["name"] for row in ordinary} == ({STACK, CONTEXT} if context else {STACK}),
+            "ordinary stack or context binding differs")
     provider = vm.contract.inspect_object(objects[63].read_bytes(), imports=vm.IMPORTS, exports=vm.EXPORTS)
     incoming, = [r for r in observed["records"] if r["name"] == INIT and r["kind"] == 1]
     outgoing, = [r for r in provider["records"] if r["name"] == INIT and r["kind"] == 2]
@@ -61,12 +79,15 @@ def compile_owner(output, compiler, objects):
     (output / "anon-stack.hepta").write_bytes(data)
     obj = output / "anon-stack.o"
     obj.write_bytes(raw)
-    return obj, dict(source_sha256=sha256(data).hexdigest(), compiler_sha256=COMPILER, ordinary_bindings=ordinary,
-                     object_sha256=digest(obj), previous_sha256=PINNED[85], vm_sha256=PINNED[63],
-                     stack_sha256=PINNED[82], stack_provider_sha256=PINNED[31])
+    info = dict(source_sha256=sha256(data).hexdigest(), compiler_sha256=COMPILER, ordinary_bindings=ordinary,
+                object_sha256=digest(obj), previous_sha256=PINNED[85], vm_sha256=PINNED[63],
+                stack_sha256=PINNED[82], stack_provider_sha256=PINNED[31])
+    if context:
+        info.update(context_sha256=CONTEXT_PINNED[83], context_provider_sha256=CONTEXT_PINNED[52])
+    return obj, info
 
 
-def metadata(objects, pinned, images, obj):
+def metadata(objects, pinned, images, obj, *, context=False):
     current = objects.index(obj)
     blocks = []
     for i, (path, expected) in enumerate(zip(objects, pinned, strict=True)):
@@ -79,28 +100,42 @@ def metadata(objects, pinned, images, obj):
         if i == 85:
             contract.inspect_object(raw, imports=PRIOR_IMPORTS, exports=PRIOR_EXPORTS)
         else:
-            contract.inspect_object(raw, imports=IMPORTS, exports=EXPORTS)
+            contract.inspect_object(raw, imports=imports(context), exports=EXPORTS)
         blocks.append(parsed["sections"][contract.SECTION]["data"])
-    require([len(x) for x in blocks] == [672, 992], "missing Anon-call metadata")
+    require([len(x) for x in blocks] == [672, 1312 if context else 992], "missing Anon-call metadata")
     records = b"".join(blocks)
     for image in images:
         section = image["sections"][contract.SECTION]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8) and
                 section["data"] == records, "Anon-call metadata differs in the loaded image")
-    return dict(metadata_sha256=sha256(records).hexdigest(), metadata_records=5, relocations=3)
+    return dict(metadata_sha256=sha256(records).hexdigest(), metadata_records=5 + context, relocations=3 + context)
 
 
-def compose(assembly):
-    first, after = "anon_init_arguments_site:", "user_context_arguments_site:"
+def compose(assembly, *, context=False):
+    first = "anon_init_arguments_site:"
+    after = "user_context_guard_return:" if context else "user_context_arguments_site:"
+    if context:
+        anchor = "exec_fetch_context_end:"
+        require(assembly.count(anchor) == 1, "lost context slot")
+        assembly = assembly.replace(anchor, anchor + "\ncontext_request_copy: .fill 80,1,0")
     require(assembly.count(first) == assembly.count(after) == 1, "lost initializer or user context")
     left, right = assembly.index(first), assembly.index(after)
+    calls = [INNER, STACK, CONTEXT] if context else [INNER, STACK]
     require([row.strip()[5:] for row in assembly[left:right].splitlines()
-             if row.startswith("    call ")] == [INNER, STACK], "old anonymous startup differs")
-    return assembly[:left] + """anon_stack_arguments_site:
+             if row.startswith("    call ")] == calls, "old anonymous startup differs")
+    copy = """context_request_copy_site:
+    cld
+    leaq user_context_request(%rip),%rsi
+    leaq context_request_copy(%rip),%rdi
+    movl $10,%ecx
+    rep movsq
+""" if context else ""
+    root, size = ("user_context", 1680) if context else ("startup", 1216)
+    return assembly[:left] + copy + f"""anon_stack_arguments_site:
     leaq runtime_state(%rip),%rdi
     movl $69584,%esi
-    leaq startup(%rip),%rdx
-    movl $1216,%ecx
+    leaq {root}(%rip),%rdx
+    movl ${size},%ecx
     movq user_memory_work+128(%rip),%r8
     movl $4096,%r9d
 anon_stack_call_site:
@@ -111,7 +146,7 @@ anon_stack_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s):
+def bind(image, s, *, context=False):
     early, late = s["runtime_state"], s["startup"]
     require(early == 0x400070 and early + 3984 == s["system_context"] and
             early + 44944 == s["anon_context_end"] == s["pmm_work"] and
@@ -122,7 +157,7 @@ def bind(image, s):
             s["stack_receipt"] == late + 72 and s["startup_end"] == late + 88 and
             s["anon_init_state"] == late + 1200 and late + 1216 == s["elf_envelope"] and
             "anon_init_call_site" not in s and "stack_call_site" not in s, "late observation layout differs")
-    start = s["anon_stack_arguments_site"]
+    start = s["context_request_copy_site" if context else "anon_stack_arguments_site"]
     require(start == s["loader_alias_retire_guard_return"], "unexpected pre-initialization code")
     code = bytearray()
 
@@ -130,10 +165,27 @@ def bind(image, s):
         code.extend(prefix)
         code.extend(struct.pack("<i", s[name] + offset - start - len(code) - 4))
 
+    if context:
+        require(s["context_request_copy"] == s["exec_fetch_context_end"] == early + 512 and
+                s["context_request_copy"] + 80 <= s["system_context"] and
+                s["user_context"] == 0x4C1000 == late - 464 and s["user_context_state"] == late + 800 and
+                s["user_context_guard_return"] == s["syscall_start_arguments_site"] and
+                "user_context_call_site" not in s, "context call or view geometry differs")
+        expected = struct.pack("<10Q", 2, s["__kernel_start"], s["__kernel_end"], s["syscall_callback"],
+                               s["syscall_stack"], s["syscall_top"], s["user_context"], 0,
+                               s["native_disk_init_timer_irq"], s["irq_state"])
+        require(binding.section_bytes(image, s["user_context_request"], 80, section=".rodata") == expected and
+                binding.section_bytes(image, s["context_request_copy"], 80, section=".data") == bytes(80),
+                "context request or destination differs")
+        code.extend(b"\xfc")
+        rel(b"\x48\x8d\x35", "user_context_request")
+        rel(b"\x48\x8d\x3d", "context_request_copy")
+        code.extend(b"\xb9\x0a\x00\x00\x00\xf3\x48\xa5")
+        require(start + len(code) == s["anon_stack_arguments_site"], "context copy differs")
     rel(b"\x48\x8d\x3d", "runtime_state")
     code.extend(b"\xbe" + struct.pack("<I", 69584))
-    rel(b"\x48\x8d\x15", "startup")
-    code.extend(b"\xb9" + struct.pack("<I", 1216))
+    rel(b"\x48\x8d\x15", "user_context" if context else "startup")
+    code.extend(b"\xb9" + struct.pack("<I", 1680 if context else 1216))
     rel(b"\x4c\x8b\x05", "user_memory_work", 128)
     code.extend(b"\x41\xb9" + struct.pack("<I", 4096))
     require(start + len(code) == s["anon_stack_call_site"], "claimed stack page transport differs")
@@ -141,5 +193,5 @@ def bind(image, s):
     require(start + len(code) == s["anon_stack_call_return"], "anonymous stack call differs")
     code.extend(b"\x48\x85\xc0")
     rel(b"\x0f\x85", "fatal_status")
-    require(start + len(code) == s["user_context_arguments_site"] and
+    require(start + len(code) == s["user_context_guard_return" if context else "user_context_arguments_site"] and
             binding.section_bytes(image, start, len(code)) == code, "anonymous stack return guard differs")

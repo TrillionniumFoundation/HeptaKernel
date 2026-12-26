@@ -32,6 +32,7 @@ def controls(args):
             cls.capture = guest.CAPTURE in cls.symbols
             cls.executed = guest.EXEC in cls.symbols
             cls.stopped = guest.OUTCOME in cls.symbols
+            cls.context = guest.CONTEXT_COPY in cls.symbols
             cls.stack_page = None
             if cls.anon:
                 saved = json.loads((args.output / "pc-exit/result.json").read_text())
@@ -39,7 +40,7 @@ def controls(args):
             cls.flags = dict(coordinated=cls.coordinated, activation=cls.activated, resources=cls.combined,
                              resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
                              snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture,
-                             exec_result=cls.executed, stop_outcome=cls.stopped)
+                             exec_result=cls.executed, stop_outcome=cls.stopped, anon_context=cls.context)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -54,6 +55,8 @@ def controls(args):
                      (event != "refusal" or not self.executed) and (event != "capture" or not self.capture) and
                      (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
+            if self.context:
+                sites += ["context_request_copy_site"]
             if self.stopped:
                 sites += ["stop_outcome_returned", "stop_outcome_fatal", "stop_report_arguments_site",
                           "stop_report_call_site", "stop_report_call_return"]
@@ -223,6 +226,7 @@ def controls(args):
                 (guest.STACK, guest.INIT),
                 (guest.STACK_PAGE, guest.STACK),
                 ("RSI=0000000000010fd0", "RSI=0000000000010fcf"),
+                ("RCX=0000000000000690", "RCX=000000000000068f") if self.context else
                 ("RCX=00000000000004c0", "RCX=00000000000004bf"),
                 ("RDX=000000000040e040", "RDX=000000000040e048"),
                 (f"RDX={self.stack_page:016x}", f"RDX={self.stack_page + 8:016x}"),
@@ -340,6 +344,61 @@ def controls(args):
                     self.assertTrue(changed != trace, "mutation did not change stop trace")
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "dynamic")
+
+        def test_anon_context(self):
+            if not self.context:
+                return
+            for field in (guest.CONTEXT_COPY, "user_context", "user_context_state", "user_context_request",
+                          "syscall_callback", "syscall_top", "native_disk_init_timer_irq", "user_context_guard_return"):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            for name, field in ((".data", guest.CONTEXT_COPY), (".rodata", "user_context_request")):
+                image = deepcopy(self.image)
+                section = image["sections"][name]
+                data = bytearray(section["data"])
+                data[self.symbols[field] - section["address"] + 79] ^= 1
+                section["data"] = bytes(data)
+                with self.assertRaises(ValueError):
+                    bind_transport(image, self.symbols, self.base, True, **self.flags)
+            trace = (args.output / "pc-exit/trace.log").read_text()
+            index = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.CONTEXT)
+            start, called, done, end = [m.start() for m in guest.TRACE.finditer(trace, index)][:4]
+            changes = [
+                trace[:start] + trace[called:],
+                trace[:called] + trace[end:],
+                trace[:done] + trace[end:],
+                trace.replace(guest.CONTEXT, guest.STACK, 1),
+                trace.replace(guest.USER_CONTEXT, guest.CONTEXT, 1),
+                trace[:start] + trace[start:].replace("RDI=0000000000400270", "RDI=0000000000400278", 1),
+                trace[:called] + trace[called:].replace("R9 =00000000000000c0", "R9 =00000000000000bf", 1),
+            ]
+            for i, changed in enumerate(changes):
+                with self.subTest(context=i):
+                    self.assertTrue(changed != trace, "mutation did not change context trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
+            s = self.symbols
+            request = [2, s["__kernel_start"], s["__kernel_end"], s["syscall_callback"], s["syscall_stack"],
+                       s["syscall_top"], s["user_context"], 0, s["native_disk_init_timer_irq"], s["irq_state"]]
+            frame = [request[i] for i in (3, 5, 8, 9)] + [0] * 15 + [guest.ENTRY, 67, 514, guest.USER_RSP, 59]
+            roots = {s["user_context_request"]: request, s[guest.CONTEXT_COPY]: request.copy(),
+                     s["user_context_state"]: [1, 0], s["user_context"]: frame}
+
+            def read(address, size):
+                self.assertEqual(len(roots[address]), size)
+                return roots[address]
+
+            guest.context_observations(read, s, True)
+            for address, values in roots.items():
+                for i in range(len(values)):
+                    with self.subTest(address=address, word=i):
+                        values[i] ^= 1
+                        with self.assertRaises(ValueError):
+                            guest.context_observations(read, s, True)
+                        values[i] ^= 1
 
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)

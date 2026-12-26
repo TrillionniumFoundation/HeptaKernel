@@ -45,6 +45,9 @@ SNAPSHOT = "native_disk_init_snapshot_import"
 IMPORT = "ext2_vfs_import"
 SHORT = "short-disk"
 EINVAL = 2**64 - 22
+CONTEXT_COPY = "context_request_copy"
+CONTEXT = "native_disk_init_context_start"
+USER_CONTEXT = "native_disk_init_user_context"
 ANON = "native_disk_init_anon_stack"
 INIT = "native_disk_init_anon_init"
 STACK = "native_disk_init_stack_start"
@@ -191,12 +194,14 @@ def snapshot_trace(s, short=False):
 
 def anon_trace(s, page):
     top = s["boot_top"]
-    owner = top - 1328
+    context = CONTEXT_COPY in s
+    owner = top - (1520 if context else 1328)
     vm = owner - 1104
     provider = owner - 1536
-    return [
+    root = s["user_context" if context else "startup"]
+    rows = [
         (ANON, dict(RIP=s[ANON], RSP=top - 8, RDI=s["runtime_state"], RSI=69584,
-                    RDX=s["startup"], RCX=1216, R8=page, R9=4096)),
+                    RDX=root, RCX=1680 if context else 1216, R8=page, R9=4096)),
         (INIT, dict(RIP=s[INIT], RSP=vm - 8, RDI=s["pmm_work"], RSI=12288,
                     RDX=s["user_memory_work"], RCX=12288, R8=s["system_context"], R9=40960)),
         ("", dict(RIP=s["anon_initializer_return"], RSP=vm, RAX=0)),
@@ -206,11 +211,36 @@ def anon_trace(s, page):
                           RDX=page, RCX=4096, R8=s["stack_receipt"], R9=16)),
         ("", dict(RIP=s["stack_page_return"], RSP=provider, RAX=0)),
         ("", dict(RIP=s["anon_stack_provider_return"], RSP=owner, RAX=0)),
-        ("", dict(RIP=s["anon_stack_call_return"], RSP=top, RAX=0)),
     ]
+    if context:
+        before = owner - 1184
+        rows.extend([
+            (CONTEXT, dict(RIP=s[CONTEXT], RSP=owner - 8, RDI=s[CONTEXT_COPY], RSI=80,
+                           RDX=root, RCX=1280)),
+            (USER_CONTEXT, dict(RIP=s[USER_CONTEXT], RSP=before - 8, RDI=s[CONTEXT_COPY], RSI=80,
+                                RDX=s["startup"], RCX=88, R8=root, R9=192)),
+            ("", dict(RIP=s["context_constructor_return"], RSP=before, RAX=0)),
+            ("", dict(RIP=s["context_provider_return"], RSP=owner, RAX=0)),
+        ])
+    rows.append(("", dict(RIP=s["anon_stack_call_return"], RSP=top, RAX=0)))
+    return rows
+
+
+def context_observations(read, s, entered):
+    request = [2, s["__kernel_start"], s["__kernel_end"], s["syscall_callback"], s["syscall_stack"],
+               s["syscall_top"], s["user_context"], 0, s["native_disk_init_timer_irq"], s["irq_state"]]
+    require(read(s["user_context_request"], 10) == request, "readonly context request changed")
+    require(read(s[CONTEXT_COPY], 10) == (request if entered else [0] * 10), "context request copy changed")
+    require(read(s["user_context_state"], 2) == [int(entered), 0], "context receipt differs")
+    descriptor = [request[i] for i in (3, 5, 8, 9)]
+    frame = [0] * 15 + [ENTRY, 67, 514, USER_RSP, 59]
+    require(read(s["user_context"], 24) == (descriptor + frame if entered else [0] * 24),
+            "GS descriptor or initial user frame differs")
 
 
 def anon_observations(read, symbols, state, entered):
+    if CONTEXT_COPY in symbols:
+        context_observations(read, symbols, entered)
     require(read(symbols["anon_init_state"], 2) == [int(entered), 0], "anonymous initializer receipt differs")
     require(read(symbols["stack_receipt"], 2) == ([USER_RSP, 192] if entered else [0, 0]),
             "stack receipt differs")
@@ -442,6 +472,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     terminal_commands += SNAPSHOT in symbols
     entered = case in ("exit", "ud2")
     anon_reads = (5 if entered else 2) if ANON in symbols else 0
+    anon_reads += 4 * (CONTEXT_COPY in symbols)
     terminal_commands += anon_reads + (OUTCOME in symbols)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
@@ -749,12 +780,16 @@ def checked_symbols(build):
         import disk_init_anon_stack as owner
         obj = build / "anon-stack.o"
         component = report["anon_stack"]
-        require(component["source_sha256"] == sha256(owner.source()).hexdigest() and
+        context = "context_sha256" in component
+        require(context == (CONTEXT_COPY in symbols) == ("user_context_call_site" not in symbols),
+                "user context profile mismatch")
+        require(component["source_sha256"] == sha256(owner.source(context)).hexdigest() and
                 component["object_sha256"] == digest(obj), "anonymous stack source or object changed")
         raw = obj.read_bytes()
         origin = symbols[ANON] - elf(raw)["symbols"][ANON]["value"]
-        observed = owner.contract.inspect_object(raw, imports=owner.IMPORTS, exports=owner.EXPORTS)
-        returns = {STACK: "anon_stack_provider_return", INIT: "anon_initializer_return"}
+        observed = owner.contract.inspect_object(raw, imports=owner.imports(context), exports=owner.EXPORTS)
+        returns = {STACK: "anon_stack_provider_return", INIT: "anon_initializer_return",
+                   CONTEXT: "context_provider_return"}
         for call in observed["relocations"]:
             symbols[returns[call["target"]]] = origin + call["offset"] + 4
         original = build / "native/082-stack-start.o"
@@ -764,6 +799,16 @@ def checked_symbols(build):
         offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
         require(addend == -4, "stack constructor displacement differs")
         symbols["stack_page_return"] = origin + offset + 4
+        if context:
+            original = build / "native/083-context-start.o"
+            require(digest(original) == component["context_sha256"] == owner.CONTEXT_PINNED[83] and
+                    digest(build / "native/052-user-context.o") ==
+                    component["context_provider_sha256"] == owner.CONTEXT_PINNED[52], "context provider changed")
+            body = elf(original.read_bytes())
+            origin = symbols[CONTEXT] - body["symbols"][CONTEXT]["value"]
+            offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
+            require(addend == -4, "context constructor displacement differs")
+            symbols["context_constructor_return"] = origin + offset + 4
     require((CAPTURE in symbols) == captured and ("boot_observe_capture_call" in symbols) != captured,
             "capture profile mismatch")
     if captured:
