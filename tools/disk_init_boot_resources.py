@@ -33,7 +33,7 @@ def source(resource_phase=False):
 
 
 def compile_resources(output, compiler, core, objects, base, *, resource_phase=False,
-                      compact_memory_compiler=None):
+                      compact_memory_compiler=None, compact12_compiler=None):
     compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
     memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
     memory.check_compiler(core, memory.CORE)
@@ -54,6 +54,13 @@ def compile_resources(output, compiler, core, objects, base, *, resource_phase=F
         objects[79] = compact.compile_memory(output, compact_memory_compiler, objects[79])
         pins[0] = compact.OBJECT
         extra["compact_memory"] = compact.evidence()
+    if compact12_compiler is not None:
+        import disk_init_compact12 as wide
+        require(compact_memory_compiler is not None and pins[5] == wide.PAGES_SHA,
+                "compact12 claim requires compact memory and sealed PMM pages")
+        objects[56] = wide.compile_provider(output, compact12_compiler, "claim", objects[56])
+        pins[3] = wide.OBJECTS["claim"]
+        extra["compact12_claim"] = wide.evidence("claim")
     providers = [objects[i] for i in OBJECT_INDICES]
     directory = output / "boot-resources-admission"
     directory.mkdir()

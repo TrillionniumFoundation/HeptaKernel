@@ -117,6 +117,17 @@ def stimulus(case):
     return image[:-512] if case == SHORT else image
 
 
+def compact12_trace(s, kind, before, status):
+    if "compact12_" + kind not in s:
+        return []
+    return [
+        ("", dict(RIP=s["compact12_" + kind], RSP=before - 88, RBP=before - 16,
+                  RDI=before - 80, RSI=before - 32)),
+        (CLAIM if kind == "claim" else "ext2_vfs_import",
+         dict(RIP=s["compact12_" + kind + "_return"], RSP=before - 80, RBP=before - 16, RAX=status)),
+    ]
+
+
 def allocation_trace(s, before, refusal):
     caller = before - (80 + 976)
     return [
@@ -125,6 +136,7 @@ def allocation_trace(s, before, refusal):
         ("", dict(RIP=s["memory_pmm_return"], RSP=caller, RAX=0)),
         (CLAIM, dict(RIP=s[CLAIM], RSP=caller - 8, RDI=s["pmm_work"], RSI=12288,
                      RDX=s["pmm_metadata"], RCX=4096, R8=s["user_memory_work"], R9=12288)),
+        *compact12_trace(s, "claim", caller, ENOMEM if refusal else 0),
         ("", dict(RIP=s["memory_claim_return"], RSP=caller, RAX=ENOMEM if refusal else 0)),
     ]
 
@@ -564,6 +576,7 @@ def exec_trace(s, case=None):
         rows.extend([
             (IMPORT, dict(RIP=s[IMPORT], RSP=owner - 8, RDI=s["DISK"], RSI=4194304,
                           RDX=s[IMPORT_COPY], RCX=107, R8=s["state"], R9=9024)),
+            *compact12_trace(s, "import", owner, result),
             ("", dict(RIP=s["exec_import_return"], RSP=owner, RAX=result)),
         ])
         if result:
@@ -1253,6 +1266,16 @@ def checked_symbols(build):
                 component["publisher_sha256"] == digest(build / "native/087-fault-publish.o") ==
                 fault.PUBLISH_OBJECT, "fault capture profile changed")
         symbols["fault_capture_origin"] = fault.bind_object([parsed], symbols, raw)
+    wide_claim = "compact12_claim" in report.get("boot_resources", {})
+    wide_import = "compact12_import" in report.get("exec_result", {})
+    require(wide_claim == wide_import, "incomplete compact12 profile")
+    if wide_claim:
+        import disk_init_compact12 as wide
+        require("compact_memory" in report["boot_resources"] and "compact_fetch" in report["exec_result"],
+                "compact12 requires both compact coordinators")
+        for kind, key in (("claim", "boot_resources"), ("import", "exec_result")):
+            sites = wide.bind(build, elf(kernel.read_bytes()), symbols, report[key], kind)
+            symbols["compact12_" + kind], symbols["compact12_" + kind + "_return"] = sites
     require((MEMORY in symbols) == coordinated, "memory profile mismatch")
     if coordinated:
         from disk_init_memory_paging import SOURCE as coordinator

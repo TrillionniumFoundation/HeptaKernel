@@ -71,12 +71,13 @@ def check_compact(candidate, archived):
                 earlier.invoke(fn, roots, sizes, (MASK - 21, roots))
 
 
-def check(directory, compiler, core, *, resource_phase=False, compact_memory_compiler=None):
+def check(directory, compiler, core, *, resource_phase=False, compact_memory_compiler=None, compact12_compiler=None):
     base, objects, _ = inputs(directory)
     reference_paths = [objects[i] for i in resources.OBJECT_INDICES]
     caller, report = resources.compile_resources(directory, compiler, core, objects, base,
                                                 resource_phase=resource_phase,
-                                                compact_memory_compiler=compact_memory_compiler)
+                                                compact_memory_compiler=compact_memory_compiler,
+                                                compact12_compiler=compact12_compiler)
     ordinary = [objects[i] for i in resources.OBJECT_INDICES]
     lib = directory / "transport.so"
     run("cc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic",
@@ -135,6 +136,7 @@ def check(directory, compiler, core, *, resource_phase=False, compact_memory_com
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compact12-compiler", type=Path)
     parser.add_argument("--compact-memory-compiler", type=Path)
     parser.add_argument("--resource-compiler", type=Path, required=True)
     parser.add_argument("--core-compiler", type=Path, required=True)
@@ -142,5 +144,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         print(json.dumps(check(Path(tmp), args.resource_compiler, args.core_compiler,
-                               resource_phase=args.resource_phase, compact_memory_compiler=args.compact_memory_compiler),
+                               resource_phase=args.resource_phase, compact_memory_compiler=args.compact_memory_compiler,
+                               compact12_compiler=args.compact12_compiler),
                          sort_keys=True))

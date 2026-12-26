@@ -865,6 +865,47 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             reader.bind(args.build, self.image, s, wrong)
 
+        def test_compact12(self):
+            s = self.symbols
+            if "compact12_import" not in s:
+                return
+            import disk_init_compact12 as wide
+            report = json.loads((args.build / "report.json").read_text())
+            for kind, key in (("claim", "boot_resources"), ("import", "exec_result")):
+                component = report[key]
+                sites = wide.bind(args.build, self.image, s, component, kind)
+                for field in wide.evidence(kind):
+                    wrong = deepcopy(component)
+                    wrong["compact12_" + kind][field] = 0
+                    with self.subTest(provider=kind, key=field), self.assertRaises(ValueError):
+                        wide.bind(args.build, self.image, s, wrong, kind)
+                for address in sites:
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    body = bytearray(text["data"])
+                    body[address - text["address"]] ^= 1
+                    text["data"] = bytes(body)
+                    with self.assertRaises(ValueError):
+                        wide.bind(args.build, image, s, component, kind)
+            with self.assertRaises(ValueError):
+                wide.bind(args.build, self.image, {**s, wide.PAGES: s[wide.PAGES] + 1}, report["boot_resources"], "claim")
+            for case in ("dynamic", guest.MISSING_VFS):
+                trace = (args.output / ("pc-" + case) / "trace.log").read_text()
+                markers = list(guest.TRACE.finditer(trace))
+                rows = guest.exec_trace(s, case)
+                first = next(i for i, row in enumerate(rows) if row[0] == guest.IMPORT)
+                at = next(i for i, row in enumerate(markers) if row[6] == guest.IMPORT)
+                for j in (1, 2):
+                    a, b = markers[at + j].start(), markers[at + j + 1].start()
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(trace[:a] + trace[b:], s, case)
+                    for field, value in rows[first + j][1].items():
+                        old, new = f"{field:3}={value:016x}", f"{field:3}={value ^ (1 << 32):016x}"
+                        section = trace[a:b].replace(old, new, 1)
+                        self.assertNotEqual(section, trace[a:b])
+                        with self.assertRaises(ValueError):
+                            guest.check_trace(trace[:a] + section + trace[b:], s, case)
+
         def test_import_exec(self):
             if not self.imported:
                 return
@@ -880,7 +921,9 @@ def controls(args):
             guest.check_trace(missing, s, guest.MISSING_VFS)
             start = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
             markers = [m.start() for m in guest.TRACE.finditer(missing, start)] + [len(missing)]
-            rows = [markers[0], *markers[9:13]] if self.initialized else markers[:5]
+            first = 9 if self.initialized else 1
+            returned = first + 1 + 2 * ("compact12_import" in s)
+            rows = [markers[0], markers[first], *markers[returned:returned + 3]]
             changes = [missing[:a] + missing[b:] for a, b in zip(rows, rows[1:])]
             for i, name, value in ((0, "RCX", 83120), (1, "RDX", s[guest.IMPORT_COPY]), (1, "RCX", 107),
                                    (1, "R8 ", s["state"]), (1, "R9 ", 9024), (2, "RAX", guest.ENOENT),
@@ -989,6 +1032,7 @@ def controls(args):
             start = next(m.start() for m in guest.TRACE.finditer(trace) if m[6] == guest.EXEC)
             index = next(m.start() for m in guest.TRACE.finditer(missing) if m[6] == guest.EXEC)
             skip = 10 if self.initialized else 2 if self.imported else 0
+            skip += 2 * ("compact12_import" in self.symbols)
             entry = start
             traced = "fetch_stat_return" in self.symbols
             positions = [m.start() for m in guest.TRACE.finditer(trace, start)]
@@ -1324,7 +1368,8 @@ def controls(args):
                 markers = [m.start() for m in guest.TRACE.finditer(data, start)]
                 rows = guest.startup_trace(s, memory_refusal=case == "low-claim")
                 first = next(i for i, (name, _) in enumerate(rows) if name == guest.PMM)
-                for i, (_, expected) in enumerate(rows[first:first + 4]):
+                count = 6 if "compact12_claim" in s else 4
+                for i, (_, expected) in enumerate(rows[first:first + count]):
                     a, b = markers[i:i + 2]
                     with self.assertRaises(ValueError):
                         guest.check_trace(data[:a] + data[b:], s, case)

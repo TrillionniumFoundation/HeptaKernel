@@ -194,7 +194,8 @@ def suite(output, args):
     archived = objects[25]
     _, current, info = owner.compile_owner(output, args.import_compiler, args.exec_compiler,
                                            args.core_compiler, objects, base, initialize=args.import_request,
-                                           block_size=args.import_block_size, compact_fetch=args.compact_fetch)
+                                           block_size=args.import_block_size, compact_fetch=args.compact_fetch,
+                                           compact12_compiler=args.compact12_compiler)
     old = function(previous["linked"]["path"])
     new = function(current["linked"]["path"])
     reference = reference_importer(output, args, archived) if args.import_block_size else current["linked"]["path"]
@@ -246,6 +247,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("import", "exec", "core"):
         parser.add_argument(f"--{name}-compiler", type=Path, required=True)
+    parser.add_argument("--compact12-compiler", type=Path)
     parser.add_argument("--compact-fetch", action="store_true")
     parser.add_argument("--import-block-size", action="store_true")
     parser.add_argument("--import-request", action="store_true")

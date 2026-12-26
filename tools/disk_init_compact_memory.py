@@ -64,11 +64,17 @@ def bind(output, image, symbols, component):
         obj, expected = output / "compact-memory.o", OBJECT
     else:
         obj, expected = archived, ARCHIVED
+    claim = CLAIM_SHA
+    if "compact12_claim" in component:
+        import disk_init_compact12 as wide
+        require("compact_memory" in component, "claim profile requires compact memory")
+        wide.bind(output, image, symbols, component, "claim")
+        claim = wide.OBJECTS["claim"]
     raw = obj.read_bytes()
     graph = json.loads((output / "boot-resources-admission/graph.json").read_bytes())
     admitted = graph["prelink"]["admitted_object_sha256"]
     require(len(admitted) == 8 and admitted[0] == expected == sha256(raw).hexdigest() and
-            admitted[2:4] == [PMM_SHA, CLAIM_SHA], "admitted memory inputs differ")
+            admitted[2:4] == [PMM_SHA, claim], "admitted memory inputs differ")
     parsed = compact_frames.elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     body = bytearray(parsed["sections"][".text"]["data"])

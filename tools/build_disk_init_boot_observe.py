@@ -255,7 +255,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
 
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
-          resource_compiler=None, resource_phase=False, compact_memory_compiler=None,
+          resource_compiler=None, resource_phase=False, compact_memory_compiler=None, compact12_compiler=None,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
           descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
@@ -313,6 +313,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         directory_statx = directory_rename and usercopy != "rename"
     resources = resource_compiler is not None
     compact_memory = compact_memory_compiler is not None
+    compact12 = compact12_compiler is not None
+    require(not compact12 or (compact_memory and compact_fetch and import_block_size),
+            "compact12 requires --compact-memory-compiler, --compact-fetch and --import-block-size")
     require(not compact_memory or resources, "compact allocation requires --resource-compiler")
     snapcall = snapcall_compiler is not None
     earlycall = early_compiler is not None
@@ -379,7 +382,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller = resource.compose(caller)
         resource_object, startup = resource.compile_resources(output, resource_compiler, core_compiler,
                                                                objects, base, resource_phase=resource_phase,
-                                                               compact_memory_compiler=compact_memory_compiler)
+                                                               compact_memory_compiler=compact_memory_compiler,
+                                                               compact12_compiler=compact12_compiler)
     if fault_capture:
         import disk_init_fault_capture as trap
         caller = trap.compose(caller)
@@ -420,7 +424,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         prior_exec = exec_info
         exec_object, exec_graph, exec_info = importer.compile_owner(
             output, import_compiler, exec_compiler, core_compiler, objects, base,
-            initialize=import_request, block_size=import_block_size, compact_fetch=compact_fetch)
+            initialize=import_request, block_size=import_block_size, compact_fetch=compact_fetch,
+            compact12_compiler=compact12_compiler)
         exec_info.update(previous_sha256=prior_exec["object_sha256"], disjoint_sha256=prior_exec["compiler_sha256"])
     stop_info = None
     if stop_outcome:
@@ -537,7 +542,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
         expected = frame_sha256 if index == 26 and frame_bridge is not None else original
         if index == 25 and import_block_size:
-            expected = exec_info["block_size"]["object_sha256"]
+            expected = exec_info["compact12_import" if compact12 else "block_size"]["object_sha256"]
+        if index == 56 and compact12:
+            expected = startup["compact12_claim"]["object_sha256"]
         if index == 79 and compact_memory:
             expected = startup["compact_memory"]["object_sha256"]
         if index == 77 and compact_fetch:
@@ -788,6 +795,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             report["boot_resources"] = dict(startup, bytes_including_call=functions[resource.SYMBOL] + 8,
                 metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
                 bootcall_relocations=metadata["external_call_sites"])
+        if compact12:
+            import disk_init_compact12 as wide
+            require(digest(compact12_compiler) == wide.COMPILER and pinned[25] == wide.OBJECTS["import"] and
+                    pinned[56] == wide.OBJECTS["claim"] and pinned[55] == wide.PAGES_SHA,
+                    "compact12 providers changed")
         if compact_memory:
             import disk_init_compact_memory as allocation
             require(digest(compact_memory_compiler) == allocation.COMPILER, "compact memory compiler changed")
@@ -991,6 +1003,7 @@ if __name__ == "__main__":
     parser.add_argument("--memory-compiler", type=Path, help="enable memory/paging with a disjoint compiler")
     parser.add_argument("--core-compiler", type=Path, help="core compiler for typed prelink admission")
     parser.add_argument("--activation-compiler", type=Path, help="enable combined CR3, PIC and device startup")
+    parser.add_argument("--compact12-compiler", type=Path, help="compact ext2 import and first physical claim")
     parser.add_argument("--compact-memory-compiler", type=Path, help="use compact frames for physical allocation")
     parser.add_argument("--resource-compiler", type=Path, help="one bootcall from allocation to device RAM")
     parser.add_argument("--resource-phase", action="store_true", help="publish phase 2 inside HIA resource startup")
@@ -1025,6 +1038,7 @@ if __name__ == "__main__":
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
                            activation_compiler=args.activation_compiler,
                            resource_compiler=args.resource_compiler, compact_memory_compiler=args.compact_memory_compiler,
+                           compact12_compiler=args.compact12_compiler,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,
