@@ -1,0 +1,420 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1,f2)
+fn f0(arena:u64,length:u64,cpu:u64,pool:u64,extent:u64,controllers:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,length:u64,cpu:u64,pool:u64,extent:u64,controllers:u64)
+  record:u64 = call(arena,length,cpu) {"function":"f4"}
+  base:u64 = call(arena,pool,cpu,controllers) {"function":"f3"}
+  total:u64 = const() {"value":49152}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  parity:u64 = bit.and(cpu,one)
+  sized:bool = compare.eq(extent,total)
+  first:bool = compare.eq(parity,zero)
+  present:bool = compare.ne(record,zero)
+  safe:bool = compare.ne(base,zero)
+  slot_ok:bool = bool.and(present,safe)
+  initial:bool = bool.and(sized,first)
+  accepted:bool = bool.and(slot_ok,initial)
+  branch accepted inspect(record,base,controllers,one) refuse()
+block inspect(p:u64,b:u64,low:u64,unit:u64)
+  phase_off:u64 = const() {"value":0}
+  phase:u64 = call(p,phase_off) {"function":"f6"}
+  ready_off:u64 = const() {"value":64}
+  ready:u64 = call(p,ready_off) {"function":"f6"}
+  epoch_off:u64 = const() {"value":576}
+  epoch:u64 = call(p,epoch_off) {"function":"f6"}
+  begin_off:u64 = const() {"value":584}
+  begin:u64 = call(p,begin_off) {"function":"f6"}
+  endptr_off:u64 = const() {"value":592}
+  endptr:u64 = call(p,endptr_off) {"function":"f6"}
+  pristine_off:u64 = const() {"value":600}
+  pristine:u64 = call(p,pristine_off) {"function":"f6"}
+  bytes:u64 = const() {"value":16384}
+  skip:u64 = const() {"value":64}
+  top:u64 = int.add.wrap(b,bytes)
+  expected:u64 = int.sub.wrap(top,skip)
+  word:u64 = const() {"value":16777472}
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  seven:u64 = const() {"value":7}
+  header:u64 = int.add.wrap(p,eight)
+  clear:u64 = call(header,seven) {"function":"f8"}
+  check0:bool = compare.eq(phase,unit)
+  check1:bool = compare.eq(ready,word)
+  check2:bool = compare.eq(epoch,two)
+  check3:bool = compare.eq(begin,b)
+  check4:bool = compare.eq(endptr,top)
+  check5:bool = compare.eq(pristine,expected)
+  check6:bool = compare.eq(clear,unit)
+  checks0:bool = bool.and(check0,check1)
+  checks1:bool = bool.and(checks0,check2)
+  checks2:bool = bool.and(checks1,check3)
+  checks3:bool = bool.and(checks2,check4)
+  checks4:bool = bool.and(checks3,check5)
+  valid:bool = bool.and(checks4,check6)
+  branch valid bind(p,b,low) refuse()
+block bind(ptr:u64,stack:u64,origin:u64)
+  addr_off:u64 = const() {"value":32}
+  source_off:u64 = const() {"value":40}
+  addr:u64 = int.add.wrap(ptr,addr_off)
+  source:u64 = int.add.wrap(ptr,source_off)
+  z:u64 = const() {"value":0}
+  before:u64 = x86.atomic.cmpxchg64(addr,z,stack)
+  fresh:bool = compare.eq(before,z)
+  branch fresh commit(source,z,origin,stack) refuse()
+block commit(destination:u64,blank:u64,cpus:u64,answer:u64)
+  old:u64 = x86.atomic.cmpxchg64(destination,blank,cpus)
+  ok:bool = compare.eq(old,blank)
+  branch ok finish(answer) fault()
+block finish(bound:u64)
+  ret(bound)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f1(arena:u64,length:u64,cpu:u64,generation:u64,pool:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,length:u64,cpu:u64,generation:u64,pool:u64,witness:u64)
+  record:u64 = call(arena,length,cpu,generation,pool,witness) {"function":"f10"}
+  zero:u64 = const() {"value":0}
+  admitted:bool = compare.ne(record,zero)
+  branch admitted confirm(record,cpu,generation,zero) refuse()
+block confirm(p:u64,id:u64,epoch:u64,z:u64)
+  bit:u64 = const() {"value":1}
+  mask:u64 = bit.and(id,bit)
+  width:u64 = const() {"value":8}
+  ack:u64 = const() {"value":16}
+  delta:u64 = int.mul.wrap(mask,width)
+  first:u64 = int.add.wrap(p,ack)
+  slot:u64 = int.add.wrap(first,delta)
+  prior:u64 = x86.atomic.cmpxchg64(slot,z,epoch)
+  fresh:bool = compare.eq(prior,z)
+  answer:u64 = select(fresh,epoch,z)
+  ret(answer)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f2(arena:u64,length:u64,cpu:u64,generation:u64,pool:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,length:u64,cpu:u64,generation:u64,pool:u64,witness:u64)
+  record:u64 = call(arena,length,cpu,generation,pool,witness) {"function":"f10"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  parity:u64 = bit.and(cpu,one)
+  retiring:u64 = bit.and(generation,one)
+  receiver:bool = compare.ne(parity,retiring)
+  present:bool = compare.ne(record,zero)
+  allowed:bool = bool.and(present,receiver)
+  branch allowed confirm(record,generation,zero,one) refuse()
+block confirm(p:u64,epoch:u64,z:u64,busy:u64)
+  left_off:u64 = const() {"value":16}
+  left:u64 = call(p,left_off) {"function":"f6"}
+  right_off:u64 = const() {"value":24}
+  right:u64 = call(p,right_off) {"function":"f6"}
+  base_off:u64 = const() {"value":32}
+  base:u64 = call(p,base_off) {"function":"f6"}
+  l:bool = compare.eq(left,epoch)
+  r:bool = compare.eq(right,epoch)
+  both:bool = bool.and(l,r)
+  branch both claim(p,epoch,base,z,busy) refuse()
+block claim(ptr:u64,gen:u64,stack:u64,blank:u64,mark:u64)
+  lock_off:u64 = const() {"value":48}
+  lock:u64 = int.add.wrap(ptr,lock_off)
+  before:u64 = x86.atomic.cmpxchg64(lock,blank,mark)
+  exclusive:bool = compare.eq(before,blank)
+  branch exclusive scrub(ptr,gen,stack,lock,mark,blank) refuse()
+block scrub(root:u64,target:u64,begin:u64,guard:u64,held:u64,free:u64)
+  words:u64 = const() {"value":2048}
+  n:u64 = call(begin,words) {"function":"f9"}
+  wiped:bool = compare.eq(n,held)
+  branch wiped clear(root,target,begin,guard,held,free) fault()
+block clear(t:u64,tg:u64,tb:u64,tl:u64,th:u64,tz:u64)
+  off:u64 = const() {"value":576}
+  row:u64 = int.add.wrap(t,off)
+  four:u64 = const() {"value":4}
+  ok:u64 = call(row,four) {"function":"f9"}
+  cleared:bool = compare.eq(ok,th)
+  branch cleared publish(t,tg,tb,tl,th,tz) fault()
+block publish(x:u64,xg:u64,xb:u64,xl:u64,xh:u64,xz:u64)
+  free_off:u64 = const() {"value":56}
+  location:u64 = int.add.wrap(x,free_off)
+  old:u64 = x86.atomic.cmpxchg64(location,xz,xb)
+  fresh:bool = compare.eq(old,xz)
+  branch fresh release(xl,xh,xg,xb) fault()
+block release(q:u64,qh:u64,qg:u64,qb:u64)
+  prior:u64 = x86.atomic.cmpxchg64(q,qh,qg)
+  done:bool = compare.eq(prior,qh)
+  branch done finish(qb) fault()
+block finish(answer:u64)
+  ret(answer)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f3(arena:u64,pool:u64,cpu:u64,controllers:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,pool:u64,cpu:u64,controllers:u64)
+  pool_size:u64 = const() {"value":49152}
+  cpu_size:u64 = const() {"value":262144}
+  arena_size:u64 = const() {"value":36864}
+  check_pool:u64 = call(pool,pool_size) {"function":"f7"}
+  check_cpu:u64 = call(controllers,cpu_size) {"function":"f7"}
+  end_pool:u64 = int.add.wrap(pool,pool_size)
+  end_cpu:u64 = int.add.wrap(controllers,cpu_size)
+  end_arena:u64 = int.add.wrap(arena,arena_size)
+  before1:bool = compare.le(end_pool,controllers)
+  after1:bool = compare.le(end_cpu,pool)
+  before2:bool = compare.le(end_pool,arena)
+  after2:bool = compare.le(end_arena,pool)
+  before3:bool = compare.le(end_cpu,arena)
+  after3:bool = compare.le(end_arena,controllers)
+  one:u64 = const() {"value":1}
+  check0:bool = bool.or(before1,after1)
+  check1:bool = bool.or(before2,after2)
+  check2:bool = bool.or(before3,after3)
+  check3:bool = compare.eq(check_pool,one)
+  check4:bool = compare.eq(check_cpu,one)
+  checks0:bool = bool.and(check0,check1)
+  checks1:bool = bool.and(checks0,check2)
+  checks2:bool = bool.and(checks1,check3)
+  valid:bool = bool.and(checks2,check4)
+  branch valid compute(pool,cpu,one) refuse()
+block compute(start:u64,id:u64,unit:u64)
+  pair:u64 = int.shr.checked(id,unit)
+  stride:u64 = const() {"value":24576}
+  guard:u64 = const() {"value":4096}
+  offset:u64 = int.mul.wrap(pair,stride)
+  first:u64 = int.add.wrap(start,guard)
+  stack:u64 = int.add.wrap(first,offset)
+  ret(stack)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f4(arena:u64,length:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,length:u64,cpu:u64)
+  bytes:u64 = const() {"value":36864}
+  cpus:u64 = const() {"value":4}
+  one:u64 = const() {"value":1}
+  shape:u64 = call(arena,bytes) {"function":"f7"}
+  check0:bool = compare.eq(length,bytes)
+  check1:bool = compare.lt(cpu,cpus)
+  check2:bool = compare.eq(shape,one)
+  checks0:bool = bool.and(check0,check1)
+  valid:bool = bool.and(checks0,check2)
+  branch valid compute(arena,cpu,one) refuse()
+block compute(root:u64,id:u64,unit:u64)
+  pair:u64 = int.shr.checked(id,unit)
+  counter:u64 = int.add.wrap(pair,unit)
+  size:u64 = const() {"value":4096}
+  delta:u64 = int.mul.wrap(counter,size)
+  location:u64 = int.add.wrap(root,delta)
+  ret(location)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f5(record:u64,cpu:u64,generation:u64,base:u64,controllers:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(record:u64,cpu:u64,generation:u64,base:u64,controllers:u64,witness:u64)
+  zero:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1}
+  width:u64 = const() {"value":65536}
+  guard:u64 = const() {"value":128}
+  stride:u64 = int.mul.wrap(cpu,width)
+  low:u64 = int.add.wrap(controllers,stride)
+  min_sp:u64 = int.add.wrap(low,guard)
+  end_sp:u64 = int.add.wrap(low,width)
+  mask:u64 = const() {"value":7}
+  misalign:u64 = bit.and(witness,mask)
+  two:u64 = const() {"value":2}
+  limit:u64 = const() {"value":549755813887}
+  nonempty:bool = compare.ne(base,zero)
+  legal:bool = compare.lt(generation,limit)
+  live:bool = compare.ge(generation,two)
+  under:bool = compare.lt(witness,end_sp)
+  over:bool = compare.ge(witness,min_sp)
+  aligned:bool = compare.eq(misalign,zero)
+  range_ok:bool = bool.and(under,over)
+  gen_ok:bool = bool.and(legal,live)
+  shape_ok:bool = bool.and(nonempty,aligned)
+  sane:bool = bool.and(range_ok,gen_ok)
+  proceed:bool = bool.and(sane,shape_ok)
+  branch proceed verify(record,generation,base,zero,unit) refuse()
+block verify(p:u64,g:u64,b:u64,z:u64,one:u64)
+  phase_off:u64 = const() {"value":0}
+  phase:u64 = call(p,phase_off) {"function":"f6"}
+  published_off:u64 = const() {"value":8}
+  published:u64 = call(p,published_off) {"function":"f6"}
+  registered_off:u64 = const() {"value":32}
+  registered:u64 = call(p,registered_off) {"function":"f6"}
+  status_off:u64 = const() {"value":48}
+  status:u64 = call(p,status_off) {"function":"f6"}
+  free_off:u64 = const() {"value":56}
+  free:u64 = call(p,free_off) {"function":"f6"}
+  word_off:u64 = const() {"value":64}
+  word:u64 = call(p,word_off) {"function":"f6"}
+  epoch_off:u64 = const() {"value":576}
+  epoch:u64 = call(p,epoch_off) {"function":"f6"}
+  begin_off:u64 = const() {"value":584}
+  begin:u64 = call(p,begin_off) {"function":"f6"}
+  upper_off:u64 = const() {"value":592}
+  upper:u64 = call(p,upper_off) {"function":"f6"}
+  saved_off:u64 = const() {"value":600}
+  saved:u64 = call(p,saved_off) {"function":"f6"}
+  scale:u64 = const() {"value":16777216}
+  identity:u64 = const() {"value":384}
+  terminal:u64 = int.mul.wrap(g,scale)
+  retired:u64 = bit.or(terminal,identity)
+  four:u64 = const() {"value":4}
+  step:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(g,step)
+  closed:u64 = int.sub.wrap(offset,four)
+  size:u64 = const() {"value":16384}
+  top:u64 = int.add.wrap(b,size)
+  check0:bool = compare.eq(phase,closed)
+  check1:bool = compare.eq(published,z)
+  check2:bool = compare.eq(registered,b)
+  check3:bool = compare.eq(status,z)
+  check4:bool = compare.eq(free,z)
+  check5:bool = compare.eq(word,retired)
+  check6:bool = compare.eq(epoch,g)
+  check7:bool = compare.eq(begin,b)
+  check8:bool = compare.eq(upper,top)
+  checks0:bool = bool.and(check0,check1)
+  checks1:bool = bool.and(checks0,check2)
+  checks2:bool = bool.and(checks1,check3)
+  checks3:bool = bool.and(checks2,check4)
+  checks4:bool = bool.and(checks3,check5)
+  checks5:bool = bool.and(checks4,check6)
+  checks6:bool = bool.and(checks5,check7)
+  valid:bool = bool.and(checks6,check8)
+  branch valid bounds(p,g,b,top,saved,one) refuse()
+block bounds(r:u64,gen:u64,lo:u64,hi:u64,sp:u64,success:u64)
+  bottom:u64 = const() {"value":128}
+  frame:u64 = const() {"value":56}
+  skip:u64 = const() {"value":64}
+  lower:u64 = int.add.wrap(lo,bottom)
+  last:u64 = int.sub.wrap(hi,frame)
+  pristine:u64 = int.sub.wrap(hi,skip)
+  first:u64 = const() {"value":2}
+  new_entry:bool = compare.eq(gen,first)
+  flags:u64 = const() {"value":15}
+  position:u64 = bit.and(sp,flags)
+  bias:u64 = const() {"value":8}
+  compared:u64 = select(new_entry,sp,position)
+  expected:u64 = select(new_entry,pristine,bias)
+  fits:bool = compare.eq(compared,expected)
+  inside:bool = compare.ge(sp,lower)
+  below:bool = compare.le(sp,last)
+  geometry:bool = bool.and(inside,below)
+  good:bool = bool.and(geometry,fits)
+  branch good unused(r,success) refuse()
+block unused(page:u64,yes:u64)
+  ready_pos:u64 = const() {"value":72}
+  table_pos:u64 = const() {"value":608}
+  ready:u64 = int.add.wrap(page,ready_pos)
+  table:u64 = int.add.wrap(page,table_pos)
+  count:u64 = const() {"value":63}
+  amount:u64 = const() {"value":252}
+  no_ready:u64 = call(ready,count) {"function":"f8"}
+  no_table:u64 = call(table,amount) {"function":"f8"}
+  result:u64 = bit.and(no_ready,no_table)
+  ret(result)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f6(base:u64,offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,offset:u64)
+  ptr:u64 = int.add.wrap(base,offset)
+  zero:u64 = const() {"value":0}
+  observed:u64 = x86.atomic.cmpxchg64(ptr,zero,zero)
+  ret(observed)
+end
+fn f7(base:u64,length:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,length:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  page_mask:u64 = const() {"value":4095}
+  ceiling:u64 = const() {"value":140737488355328}
+  floor:u64 = const() {"value":18446603336221196288}
+  endptr:u64 = int.add.wrap(base,length)
+  low:u64 = bit.and(base,page_mask)
+  user:bool = compare.le(endptr,ceiling)
+  kernel:bool = compare.ge(base,floor)
+  check0:bool = bool.or(user,kernel)
+  check1:bool = compare.ne(base,zero)
+  check2:bool = compare.eq(low,zero)
+  check3:bool = compare.gt(endptr,base)
+  checks0:bool = bool.and(check0,check1)
+  checks1:bool = bool.and(checks0,check2)
+  valid:bool = bool.and(checks1,check3)
+  result:u64 = select(valid,one,zero)
+  ret(result)
+end
+fn f8(base:u64,count:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,count:u64)
+  jump scan(base,count)
+block scan(p:u64,left:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  bytes:u64 = const() {"value":8}
+  item:u64 = x86.atomic.cmpxchg64(p,zero,zero)
+  clear:bool = compare.eq(item,zero)
+  next:u64 = int.add.wrap(p,bytes)
+  remaining:u64 = int.sub.wrap(left,one)
+  branch clear advance(next,remaining,zero,one) refuse()
+block advance(addr:u64,n:u64,z:u64,yes:u64)
+  more:bool = compare.ne(n,z)
+  branch more scan(addr,n) done(yes)
+block done(result:u64)
+  ret(result)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f9(base:u64,count:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,count:u64)
+  jump scrub(base,count)
+block scrub(p:u64,left:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  bytes:u64 = const() {"value":8}
+  prior:u64 = x86.atomic.cmpxchg64(p,zero,zero)
+  old:u64 = x86.atomic.cmpxchg64(p,prior,zero)
+  changed:bool = compare.eq(old,prior)
+  next:u64 = int.add.wrap(p,bytes)
+  remaining:u64 = int.sub.wrap(left,one)
+  branch changed advance(next,remaining,zero,one) refuse()
+block advance(addr:u64,n:u64,z:u64,yes:u64)
+  more:bool = compare.ne(n,z)
+  branch more scrub(addr,n) done(yes)
+block done(result:u64)
+  ret(result)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f10(arena:u64,length:u64,cpu:u64,generation:u64,pool:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,length:u64,cpu:u64,generation:u64,pool:u64,witness:u64)
+  record:u64 = call(arena,length,cpu) {"function":"f4"}
+  zero:u64 = const() {"value":0}
+  known:bool = compare.ne(record,zero)
+  branch known inspect(arena,record,cpu,generation,pool,witness) refuse()
+block inspect(a:u64,p:u64,id:u64,g:u64,b:u64,sp:u64)
+  origin_off:u64 = const() {"value":40}
+  origin:u64 = call(p,origin_off) {"function":"f6"}
+  expected:u64 = call(a,b,id,origin) {"function":"f3"}
+  valid:u64 = call(p,id,g,expected,origin,sp) {"function":"f5"}
+  empty:u64 = const() {"value":0}
+  matched:bool = compare.ne(valid,empty)
+  answer:u64 = select(matched,p,empty)
+  ret(answer)
+block refuse()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
