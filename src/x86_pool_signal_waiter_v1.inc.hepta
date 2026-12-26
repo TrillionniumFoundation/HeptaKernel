@@ -1,0 +1,69 @@
+fn f67(pool:u64,length:u64,sender:u64,ticket:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,sender:u64,ticket:u64,witness:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  lease:u64 = call(pool,length,sender,ticket,witness,one) {"function":"f57"}
+  active:bool = compare.ne(lease,zero)
+  branch active lock(pool,length,sender,ticket,witness,lease,zero,one) fail()
+block lock(b:u64,n:u64,c:u64,k:u64,w:u64,first:u64,z:u64,unit:u64)
+  page:u64 = call(b,n,c,k,w,unit) {"function":"f14"}
+  known:bool = compare.ne(page,z)
+  branch known acquire(b,k,first,page,z,unit) fail()
+block acquire(base:u64,key:u64,initial:u64,p:u64,nil:u64,step:u64)
+  cell:u64 = call(base,initial) {"function":"f11"}
+  locked:bool = compare.ne(cell,nil)
+  shift:u64 = const() {"value":24}
+  epoch:u64 = int.shr.checked(initial,shift)
+  branch locked inspect(base,key,initial,p,cell,epoch,nil,step) fail()
+block inspect(root:u64,t:u64,owner:u64,slot:u64,entry:u64,g:u64,blank:u64,inc:u64)
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  wait_off:u64 = const() {"value":16}
+  last_off:u64 = const() {"value":24}
+  state:u64 = call(slot,blank) {"function":"f16"}
+  armed:u64 = call(slot,wait_off) {"function":"f16"}
+  count:u64 = call(entry,eight) {"function":"f16"}
+  waiter:u64 = call(entry,wait_off) {"function":"f16"}
+  last:u64 = call(entry,last_off) {"function":"f16"}
+  address:u64 = call(slot,t) {"function":"f18"}
+  ready:u64 = call(address,blank) {"function":"f16"}
+  mask:u64 = const() {"value":18446744073692839935}
+  stripped:u64 = bit.and(t,mask)
+  parked:u64 = bit.or(stripped,inc)
+  expected:u64 = bit.or(owner,two)
+  first_wait:bool = compare.eq(t,owner)
+  generation:u64 = const() {"value":16777216}
+  preceding:u64 = int.sub.wrap(t,generation)
+  recent:u64 = select(first_wait,blank,preceding)
+  table:u64 = const() {"value":3576}
+  byte:u64 = const() {"value":255}
+  shifted:u64 = int.shr.checked(t,eight)
+  task:u64 = bit.and(shifted,byte)
+  pos:u64 = int.mul.wrap(task,eight)
+  offset:u64 = int.add.wrap(table,pos)
+  history:u64 = call(root,offset) {"function":"f16"}
+  request:u64 = bit.or(t,inc)
+  a0:bool = compare.eq(state,expected)
+  a1:bool = compare.eq(waiter,t)
+  a2:bool = compare.eq(armed,t)
+  a3:bool = compare.eq(count,blank)
+  a4:bool = compare.eq(last,recent)
+  a5:bool = compare.eq(ready,parked)
+  a6:bool = compare.eq(history,request)
+  b0:bool = bool.and(a0,a1)
+  b1:bool = bool.and(a2,a3)
+  b2:bool = bool.and(a4,a5)
+  c0:bool = bool.and(b0,b1)
+  c1:bool = bool.and(b2,a6)
+  valid:bool = bool.and(c0,c1)
+  branch valid grant(entry,g,t,last,inc) unlock(entry,g)
+block grant(record:u64,serial:u64,token:u64,former:u64,amount:u64)
+  result:u64 = call(record,serial,amount,token,former,token) {"function":"f22"}
+  ret(result)
+block unlock(held:u64,prior:u64)
+  released:u64 = call(held,prior) {"function":"f23"}
+  ret(released)
+block fail()
+  invalid:u64 = const() {"value":0}
+  ret(invalid)
+end
