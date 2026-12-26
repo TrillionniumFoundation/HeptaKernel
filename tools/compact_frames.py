@@ -26,9 +26,9 @@ SCALARS = {'u64', 'usize', 'u32', 'u8', 'bool', 'u16', 'i8', 'i16', 'i32', 'i64'
 
 
 def source_shapes(source, *, slots=4):
-    assert type(slots) is int and slots in (4, 12)
-    if slots == 12:
-        assert source.startswith(b'hia-asm.v1 hepta.hia.program.compact12.v1 selfhost_elf\n')
+    assert type(slots) is int and slots in (4, 12, 14)
+    if slots in (12, 14):
+        assert source.startswith(f'hia-asm.v1 hepta.hia.program.compact{slots}.v1 selfhost_elf\n'.encode())
     text = source.decode()
     exported = re.findall(r'^exports\(([^)]*)\)$', text, re.M)
     assert len(exported) == 1
