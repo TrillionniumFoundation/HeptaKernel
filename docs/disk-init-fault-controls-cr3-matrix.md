@@ -156,3 +156,21 @@ passing actual four-boot run and its saved replay are required before
 The remaining original consumers, normal caller acceptance, general recovery,
 initial-frame release, scheduling/SMP and default promotion remain separate
 obligations.
+
+## Actual runtime102 result, 2026-12-26
+
+All four original refusal cases passed on `pc` and `q35`: stale expected root
+returned status 9 and invalid physical width returned status 6 on both machines,
+without changing CR3. There were no syscalls, device-initialization calls or
+snapshot-provider calls. Producer replay and a separate fresh-process replay
+both passed with zero added guest, native-host or compiler executions.
+
+The authoritative successful job `1a2b48cfeb0-d253-35a49` used frozen commit
+`cd57ef72f268b0319f4320ae24e809f6dbce03b5` and exited zero after
+315.15974314999767 seconds. Its 4,251,967-byte aggregate has SHA-256
+`1a5b40e750a5993711fbaf95d303ee5fd879460c7367327a3cd59c701e49dcd7`.
+Earlier unsuccessful attempts remain separately recorded and receive no
+successful-campaign credit. Exact cases, ELF derivations, source/log identities,
+process states, retained failures and both replay receipts are published in
+[`validation/runtime102-cr34-20261226`](../validation/runtime102-cr34-20261226/README.md).
+Broader qualification gates remain false and whole-Linux acceptance is `HOLD`.
