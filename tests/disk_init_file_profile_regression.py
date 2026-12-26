@@ -14,7 +14,7 @@ import test_disk_init_file_lifetime as lifetime
 import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
-PROFILES = ("file-rename", "file-lifetime", "file-create")
+PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs")
 
 
 def workloads(profile="file-create"):
@@ -28,6 +28,9 @@ def workloads(profile="file-create"):
         result["file-lifetime"] = lifetime.workload
     if stage >= 2:
         result["file-create"] = create.workload
+    if stage >= 3:
+        import test_disk_init_statfs as statfs
+        result["statfs"] = statfs.workload
     return result
 
 
@@ -42,5 +45,10 @@ def host_checks(library, profile="file-create"):
         unlinked = latest["retained"] if stage >= 2 else latest
         require(unlinked["retained"] == changed["retained"], "directory controls diverged")
         unlinked["retained"] = nested
+        nested = latest
+    if stage >= 3:
+        import test_disk_init_statfs as statfs
+        latest = statfs.host_checks(library)
+        latest["retained"] = nested
         nested = latest
     return nested
