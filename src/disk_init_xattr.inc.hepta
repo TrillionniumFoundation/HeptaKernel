@@ -1,0 +1,473 @@
+  metadata_request:bool = call(n) {"function":"xattr_route"}
+  prior_call:bool = bool.or(time_request,others)
+  claim:bool = bool.or(metadata_request,prior_call)
+  xattr_first:usize = const() {"value":119696}
+  xattr_second:usize = const() {"value":120400}
+  xattr_base:usize = select(first,xattr_first,xattr_second)
+  xattr_extent:usize = const() {"value":704}
+  reset_xattrs:u64 = call(c,xattr_base,xattr_extent) {"function":"dir_clear"}
+fn xattr_route(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  first:u64 = const() {"value":188}
+  last:u64 = const() {"value":199}
+  lo:bool = compare.le(first,n)
+  hi:bool = compare.le(n,last)
+  ok:bool = bool.and(lo,hi)
+  ret(ok)
+end
+fn memfd_dispatch(u:mutbuf,c:mutbuf,n:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64)
+  attrs:bool = call(n) {"function":"xattr_route"}
+  branch attrs decode(u,c,n) older(u,c,n)
+block older(ou:mutbuf,oc:mutbuf,on:u64)
+  old:u64 = call(ou,oc,on) {"function":"before_xattr"}
+  ret(old)
+block decode(du:mutbuf,dc:mutbuf,dn:u64)
+  di:usize = const() {"value":79160}
+  si:usize = const() {"value":79168}
+  dx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  first:u64 = call(dc,di) {"function":"uc_frame_read_frame"}
+  second:u64 = call(dc,si) {"function":"uc_frame_read_frame"}
+  third:u64 = call(dc,dx) {"function":"uc_frame_read_frame"}
+  fourth:u64 = call(dc,r10) {"function":"uc_frame_read_frame"}
+  fifth:u64 = call(dc,r8) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  descriptor:u64 = bit.and(first,mask)
+  creation:u64 = bit.and(fifth,mask)
+  fset:u64 = const() {"value":190}
+  fget:u64 = const() {"value":193}
+  flist:u64 = const() {"value":196}
+  fremove:u64 = const() {"value":199}
+  by_set:bool = compare.eq(dn,fset)
+  by_get:bool = compare.eq(dn,fget)
+  by_list:bool = compare.eq(dn,flist)
+  by_remove:bool = compare.eq(dn,fremove)
+  by_pair:bool = bool.or(by_set,by_get)
+  by_other:bool = bool.or(by_list,by_remove)
+  byfd:bool = bool.or(by_pair,by_other)
+  cwd:u64 = const() {"value":4294967196}
+  zero:u64 = const() {"value":0}
+  minus_cwd:bool = compare.eq(descriptor,cwd)
+  actual_fd:u64 = select(minus_cwd,mask,descriptor)
+  fd:u64 = select(byfd,actual_fd,cwd)
+  path:u64 = select(byfd,zero,first)
+  read_limit:bool = compare.le(dn,fget)
+  list_limit:bool = compare.le(dn,flist)
+  writing:bool = compare.le(dn,fset)
+  op_set:u64 = const() {"value":188}
+  op_get:u64 = const() {"value":191}
+  op_list:u64 = const() {"value":194}
+  op_remove:u64 = const() {"value":197}
+  lower:u64 = select(writing,op_set,op_get)
+  upper:u64 = select(list_limit,op_list,op_remove)
+  op:u64 = select(read_limit,lower,upper)
+  listing:bool = compare.eq(op,op_list)
+  ptr:u64 = select(listing,second,third)
+  length:u64 = select(listing,third,fourth)
+  flags:u64 = select(writing,creation,zero)
+  result:u64 = call(du,dc,op,fd,path,zero,second,ptr,length,flags) {"function":"xattr_apply"}
+  ret(result)
+end
+fn xattr_apply(u:mutbuf,c:mutbuf,op:u64,fd:u64,path:u64,atflags:u64,name:u64,ptr:u64,size:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,op:u64,fd:u64,path:u64,atflags:u64,name:u64,ptr:u64,size:u64,flags:u64)
+  last:u64 = const() {"value":3}
+  valid:bool = compare.le(flags,last)
+  base:u64 = const() {"value":6291456}
+  pos:u64 = int.sub.wrap(name,base)
+  start_at:usize = int.cast(pos) {"mode":"wrap"}
+  list:u64 = const() {"value":194}
+  listing:bool = compare.eq(op,list)
+  branch valid names(u,c,op,fd,path,atflags,start_at,ptr,size,flags,listing) invalid()
+block names(nu:mutbuf,nc:mutbuf,no:u64,nf:u64,np:u64,na:u64,nn:usize,nv:u64,ns:u64,ng:u64,nl:bool)
+  zero:u64 = const() {"value":0}
+  branch nl lookup(nu,nc,no,nf,np,na,nn,nv,ns,ng,zero) scan(nu,nc,no,nf,np,na,nn,nv,ns,ng)
+block scan(su:mutbuf,sc:mutbuf,so:u64,sf:u64,sp:u64,sa:u64,sn:usize,sv:u64,ss:u64,sg:u64)
+  page:usize = const() {"value":4096}
+  count:u64 = call(su,sn,page) {"function":"xattr_length"}
+  max:u64 = const() {"value":255}
+  proper:bool = compare.le(count,max)
+  branch proper input(su,sc,so,sf,sp,sa,sn,sv,ss,sg,count) error(count)
+block input(iu:mutbuf,ic:mutbuf,io:u64,ifd:u64,ip:u64,ia:u64,iname:usize,iv:u64,isize:u64,ig:u64,ik:u64)
+  set:u64 = const() {"value":188}
+  write:bool = compare.eq(io,set)
+  none:u64 = const() {"value":0}
+  len:u64 = select(write,isize,none)
+  check:u64 = call(iv,len) {"function":"xattr_input"}
+  fits:bool = compare.eq(check,none)
+  branch fits lookup(iu,ic,io,ifd,ip,ia,iname,iv,isize,ig,ik) error(check)
+block lookup(lu:mutbuf,lc:mutbuf,lo:u64,lf:u64,lp:u64,la:u64,ln:usize,lv:u64,ls:u64,lg:u64,lk:u64)
+  id:u64 = call(lu,lc,lf,lp,la) {"function":"utimes_target"}
+  limit:u64 = const() {"value":2}
+  live:bool = compare.le(id,limit)
+  branch live access(lu,lc,lo,id,ln,lv,ls,lg,lk) error(id)
+block access(au:mutbuf,ac:mutbuf,ao:u64,ai:u64,an:usize,av:u64,asize:u64,ag:u64,ak:u64)
+  ready:bool = call(ac) {"function":"file_rename_ready"}
+  positive:u64 = const() {"value":1}
+  in_range:bool = compare.le(positive,ai)
+  good:bool = bool.and(ready,in_range)
+  branch good permit(au,ac,ao,ai,an,av,asize,ag,ak) corrupt()
+block permit(pu:mutbuf,pc:mutbuf,po:u64,pi:u64,pn:usize,pv:u64,ps:u64,pg:u64,pk:u64)
+  get:u64 = const() {"value":191}
+  reading:bool = compare.eq(po,get)
+  may_read:u64 = const() {"value":4}
+  may_write:u64 = const() {"value":2}
+  omit:u64 = const() {"value":0}
+  list_request:bool = compare.eq(pk,omit)
+  need:u64 = select(reading,may_read,may_write)
+  mask:u64 = select(list_request,omit,need)
+  access_rc:u64 = call(pc,pi,mask) {"function":"file_access"}
+  allowed:bool = compare.eq(access_rc,omit)
+  branch allowed scope(pu,pc,po,pi,pn,pv,ps,pg,pk,list_request) error(access_rc)
+block scope(bu:mutbuf,bc:mutbuf,bo:u64,bi:u64,bn:usize,bv:u64,bs:u64,bg:u64,bk:u64,bl:bool)
+  branch bl operate(bu,bc,bo,bi,bn,bv,bs,bg,bk) prefix(bu,bc,bo,bi,bn,bv,bs,bg,bk)
+block prefix(ru:mutbuf,rc:mutbuf,ro:u64,ri:u64,rn:usize,rv:u64,rs:u64,rg:u64,rk:u64)
+  user:bool = call(ru,rn,rk) {"function":"xattr_user"}
+  five:u64 = const() {"value":5}
+  empty:bool = compare.eq(rk,five)
+  branch user suffix(ru,rc,ro,ri,rn,rv,rs,rg,rk,empty) unsupported()
+block suffix(tu:mutbuf,tc:mutbuf,to:u64,ti:u64,tn:usize,tv:u64,ts:u64,tg:u64,tk:u64,te:bool)
+  branch te invalid() operate(tu,tc,to,ti,tn,tv,ts,tg,tk)
+block operate(wu:mutbuf,wc:mutbuf,wo:u64,wi:u64,wn:usize,wv:u64,ws:u64,wg:u64,wk:u64)
+  left:usize = const() {"value":119696}
+  right:usize = const() {"value":120400}
+  one:u64 = const() {"value":1}
+  first:bool = compare.eq(wi,one)
+  slot:usize = select(first,left,right)
+  status:u64 = call(wu,wc,wo,slot,wn,wv,ws,wg,wk) {"function":"xattr_slots"}
+  ret(status)
+block error(value:u64)
+  ret(value)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block unsupported()
+  eop:u64 = const() {"value":18446744073709551521}
+  ret(eop)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn xattr_length(u:mutbuf,pos:usize,limit:usize) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,pos:usize,limit:usize)
+  zero:u64 = const() {"value":0}
+  jump loop(u,pos,limit,zero)
+block loop(lu:mutbuf,lp:usize,le:usize,ln:u64)
+  inside:bool = compare.lt(lp,le)
+  branch inside load(lu,lp,le,ln) fault()
+block load(bu:mutbuf,bp:usize,be:usize,bn:u64)
+  byte:u8 = buffer.load(bu,bp)
+  nul:u8 = const() {"value":0}
+  end_name:bool = compare.eq(byte,nul)
+  branch end_name finish(bn) advance(bu,bp,be,bn)
+block advance(au:mutbuf,ap:usize,ae:usize,an:u64)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ap,one)
+  increment:u64 = const() {"value":1}
+  length:u64 = int.add.wrap(an,increment)
+  max:u64 = const() {"value":255}
+  fits:bool = compare.le(length,max)
+  branch fits loop(au,next,ae,length) range()
+block finish(n:u64)
+  empty_size:u64 = const() {"value":0}
+  empty:bool = compare.eq(n,empty_size)
+  branch empty range() valid(n)
+block valid(count:u64)
+  ret(count)
+block range()
+  erange:u64 = const() {"value":18446744073709551582}
+  ret(erange)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn xattr_user(u:mutbuf,p:usize,n:u64) -> (bool) effects(read,trap) entry(start)
+block start(u:mutbuf,p:usize,n:u64)
+  five:u64 = const() {"value":5}
+  enough:bool = compare.le(five,n)
+  branch enough prefix(u,p) short()
+block prefix(data:mutbuf,at:usize)
+  one:usize = const() {"value":1}
+  second:usize = int.add.wrap(at,one)
+  third:usize = int.add.wrap(second,one)
+  fourth:usize = int.add.wrap(third,one)
+  fifth:usize = int.add.wrap(fourth,one)
+  a:u8 = buffer.load(data,at)
+  b:u8 = buffer.load(data,second)
+  c:u8 = buffer.load(data,third)
+  d:u8 = buffer.load(data,fourth)
+  e:u8 = buffer.load(data,fifth)
+  letter_u:u8 = const() {"value":117}
+  letter_s:u8 = const() {"value":115}
+  letter_e:u8 = const() {"value":101}
+  letter_r:u8 = const() {"value":114}
+  dot:u8 = const() {"value":46}
+  uok:bool = compare.eq(a,letter_u)
+  sok:bool = compare.eq(b,letter_s)
+  eok:bool = compare.eq(c,letter_e)
+  rok:bool = compare.eq(d,letter_r)
+  separator:bool = compare.eq(e,dot)
+  us:bool = bool.and(uok,sok)
+  er:bool = bool.and(eok,rok)
+  user:bool = bool.and(us,er)
+  ok:bool = bool.and(user,separator)
+  ret(ok)
+block short()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn xattr_input(ptr:u64,size:u64) -> (u64) effects() entry(start)
+block start(ptr:u64,size:u64)
+  base:u64 = const() {"value":6291456}
+  pos:u64 = int.sub.wrap(ptr,base)
+  page:u64 = const() {"value":4096}
+  start_ok:bool = compare.le(pos,page)
+  room:u64 = int.sub.wrap(page,pos)
+  fits:bool = compare.le(size,room)
+  range_ok:bool = bool.and(start_ok,fits)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(size,zero)
+  safe:bool = bool.or(empty,range_ok)
+  limit:u64 = const() {"value":65536}
+  legal:bool = compare.le(size,limit)
+  capacity:u64 = const() {"value":80}
+  small:bool = compare.le(size,capacity)
+  e2big:u64 = const() {"value":18446744073709551609}
+  efault:u64 = const() {"value":18446744073709551602}
+  enospc:u64 = const() {"value":18446744073709551588}
+  storage:u64 = select(small,zero,enospc)
+  input:u64 = select(safe,storage,efault)
+  result:u64 = select(legal,input,e2big)
+  ret(result)
+end
+fn xattr_record(c:mutbuf,at:usize) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,at:usize)
+  length:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  eight:usize = const() {"value":8}
+  next:usize = int.add.wrap(at,eight)
+  name:usize = int.add.wrap(next,eight)
+  size:u64 = call(c,next) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  vacant:bool = compare.eq(length,zero)
+  no_data:bool = compare.eq(size,zero)
+  branch vacant unused(no_data) validate(c,name,length,size)
+block unused(none:bool)
+  branch none empty() corrupt()
+block validate(vc:mutbuf,vn:usize,vl:u64,vs:u64)
+  span:usize = const() {"value":256}
+  end_at:usize = int.add.wrap(vn,span)
+  actual:u64 = call(vc,vn,end_at) {"function":"xattr_length"}
+  matches:bool = compare.eq(actual,vl)
+  minimum:u64 = const() {"value":6}
+  maximum:u64 = const() {"value":255}
+  lo:bool = compare.le(minimum,vl)
+  hi:bool = compare.le(vl,maximum)
+  regular:bool = bool.and(lo,hi)
+  valid_name:bool = bool.and(matches,regular)
+  capacity:u64 = const() {"value":80}
+  valid_value:bool = compare.le(vs,capacity)
+  bounded:bool = bool.and(valid_name,valid_value)
+  user:bool = call(vc,vn,vl) {"function":"xattr_user"}
+  valid:bool = bool.and(user,bounded)
+  branch valid done(vl) corrupt()
+block done(count:u64)
+  ret(count)
+block empty()
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn xattr_equal(u:mutbuf,c:mutbuf,name:usize,slot:usize,len:u64,n:u64) -> (bool) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,name:usize,slot:usize,len:u64,n:u64)
+  same:bool = compare.eq(len,n)
+  header:usize = const() {"value":16}
+  position:usize = int.add.wrap(slot,header)
+  size:usize = int.cast(n) {"mode":"wrap"}
+  zero:usize = const() {"value":0}
+  branch same loop(u,c,name,position,size,zero) different()
+block loop(lu:mutbuf,lc:mutbuf,lp:usize,lb:usize,ln:usize,li:usize)
+  more:bool = compare.lt(li,ln)
+  branch more read(lu,lc,lp,lb,ln,li) identical()
+block read(ru:mutbuf,rc:mutbuf,rp:usize,rb:usize,rn:usize,ri:usize)
+  lhs:usize = int.add.wrap(rp,ri)
+  rhs:usize = int.add.wrap(rb,ri)
+  a:u8 = buffer.load(ru,lhs)
+  b:u8 = buffer.load(rc,rhs)
+  match:bool = compare.eq(a,b)
+  one:usize = const() {"value":1}
+  next:usize = int.add.wrap(ri,one)
+  branch match loop(ru,rc,rp,rb,rn,next) different()
+block identical()
+  yes:bool = const() {"value":true}
+  ret(yes)
+block different()
+  no:bool = const() {"value":false}
+  ret(no)
+end
+fn xattr_slots(u:mutbuf,c:mutbuf,op:u64,slot:usize,name:usize,ptr:u64,size:u64,flags:u64,len:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,op:u64,slot:usize,name:usize,ptr:u64,size:u64,flags:u64,len:u64)
+  span:usize = const() {"value":352}
+  other:usize = int.add.wrap(slot,span)
+  left:u64 = call(c,slot) {"function":"xattr_record"}
+  right:u64 = call(c,other) {"function":"xattr_record"}
+  max:u64 = const() {"value":255}
+  first_ok:bool = compare.le(left,max)
+  second_ok:bool = compare.le(right,max)
+  valid:bool = bool.and(first_ok,second_ok)
+  branch valid decide(u,c,op,slot,other,name,ptr,size,flags,len,left,right) corrupt()
+block decide(du:mutbuf,dc:mutbuf,do_:u64,da:usize,db:usize,dn:usize,dv:u64,ds:u64,dg:u64,dk:u64,dl:u64,dr:u64)
+  list:u64 = const() {"value":194}
+  listing:bool = compare.eq(do_,list)
+  branch listing names(du,dc,da,db,dv,ds,dl,dr) lookup(du,dc,do_,da,db,dn,dv,ds,dg,dk,dl,dr)
+block names(nu:mutbuf,nc:mutbuf,na:usize,nb:usize,nv:u64,ns:u64,nl:u64,nr:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  first:bool = compare.ne(nl,zero)
+  second:bool = compare.ne(nr,zero)
+  left_end:u64 = int.add.wrap(nl,one)
+  right_end:u64 = int.add.wrap(nr,one)
+  l_count:u64 = select(first,left_end,zero)
+  r_count:u64 = select(second,right_end,zero)
+  head:usize = const() {"value":16}
+  left_name:usize = int.add.wrap(na,head)
+  right_name:usize = int.add.wrap(nb,head)
+  bytes:u64 = call(nu,nc,nv,ns,left_name,l_count,right_name,r_count) {"function":"xattr_output"}
+  ret(bytes)
+block lookup(lu:mutbuf,lc:mutbuf,lo:u64,la:usize,lb:usize,ln:usize,lv:u64,ls:u64,lg:u64,lk:u64,ll:u64,lr:u64)
+  a:bool = call(lu,lc,ln,la,ll,lk) {"function":"xattr_equal"}
+  b:bool = call(lu,lc,ln,lb,lr,lk) {"function":"xattr_equal"}
+  duplicate:bool = bool.and(a,b)
+  hit:bool = bool.or(a,b)
+  found:usize = select(a,la,lb)
+  none:u64 = const() {"value":0}
+  free_a:bool = compare.eq(ll,none)
+  free_b:bool = compare.eq(lr,none)
+  vacant:bool = bool.or(free_a,free_b)
+  free:usize = select(free_a,la,lb)
+  target:usize = select(hit,found,free)
+  branch duplicate corrupt() route(lu,lc,lo,target,ln,lv,ls,lg,lk,hit,vacant)
+block route(ru:mutbuf,rc:mutbuf,ro:u64,rt:usize,rn:usize,rv:u64,rs:u64,rg:u64,rk:u64,rh:bool,room:bool)
+  set:u64 = const() {"value":188}
+  writing:bool = compare.eq(ro,set)
+  branch writing put(ru,rc,rt,rn,rv,rs,rg,rk,rh,room) require(ru,rc,ro,rt,rv,rs,rh)
+block put(pu:mutbuf,pc:mutbuf,pt:usize,pn:usize,pv:u64,ps:u64,pg:u64,pk:u64,ph:bool,pf:bool)
+  create:u64 = const() {"value":1}
+  replace:u64 = const() {"value":2}
+  bit:u64 = select(ph,create,replace)
+  requested:u64 = bit.and(pg,bit)
+  conflict:bool = compare.eq(requested,bit)
+  available:bool = bool.or(ph,pf)
+  branch conflict reject(ph) capacity(pu,pc,pt,pn,pv,ps,pk,available)
+block reject(present:bool)
+  branch present exists() absent()
+block capacity(cu:mutbuf,cc:mutbuf,ct:usize,cn:usize,cv:u64,cs:u64,ck:u64,ca:bool)
+  branch ca save(cu,cc,ct,cn,cv,cs,ck) full()
+block save(su:mutbuf,sc:mutbuf,st:usize,sn:usize,sv:u64,ss:u64,sk:u64)
+  status:u64 = call(su,sc,st,sn,sv,ss,sk) {"function":"xattr_store"}
+  ret(status)
+block require(qu:mutbuf,qc:mutbuf,qo:u64,qt:usize,qv:u64,qs:u64,qh:bool)
+  branch qh action(qu,qc,qo,qt,qv,qs) absent()
+block action(au:mutbuf,ac:mutbuf,ao:u64,at:usize,av:u64,asize:u64)
+  get:u64 = const() {"value":191}
+  reading:bool = compare.eq(ao,get)
+  branch reading load(au,ac,at,av,asize) clear(ac,at)
+block load(gu:mutbuf,gc:mutbuf,gt:usize,gv:u64,gs:u64)
+  eight:usize = const() {"value":8}
+  field:usize = int.add.wrap(gt,eight)
+  count:u64 = call(gc,field) {"function":"uc_frame_read_frame"}
+  begin:usize = const() {"value":272}
+  data:usize = int.add.wrap(gt,begin)
+  empty:u64 = const() {"value":0}
+  result:u64 = call(gu,gc,gv,gs,data,count,data,empty) {"function":"xattr_output"}
+  ret(result)
+block clear(ec:mutbuf,et:usize)
+  extent:usize = const() {"value":352}
+  erased:u64 = call(ec,et,extent) {"function":"dir_clear"}
+  ret(erased)
+block exists()
+  eexist:u64 = const() {"value":18446744073709551599}
+  ret(eexist)
+block absent()
+  enodata:u64 = const() {"value":18446744073709551555}
+  ret(enodata)
+block full()
+  enospc:u64 = const() {"value":18446744073709551588}
+  ret(enospc)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn xattr_store(u:mutbuf,c:mutbuf,target:usize,name:usize,ptr:u64,size:u64,len:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,target:usize,name:usize,ptr:u64,size:u64,len:u64)
+  stride:usize = const() {"value":352}
+  erased:u64 = call(c,target,stride) {"function":"dir_clear"}
+  eight:usize = const() {"value":8}
+  field:usize = int.add.wrap(target,eight)
+  n:u32 = call(c,target,len) {"function":"uc_frame_write_word"}
+  v:u32 = call(c,field,size) {"function":"uc_frame_write_word"}
+  key:usize = int.add.wrap(field,eight)
+  span:usize = const() {"value":256}
+  val:usize = int.add.wrap(key,span)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(ptr,base)
+  source:usize = int.cast(offset) {"mode":"wrap"}
+  key_copy:u64 = call(u,c,name,key,len) {"function":"xattr_copy"}
+  data_copy:u64 = call(u,c,source,val,size) {"function":"xattr_copy"}
+  ret(erased)
+end
+fn xattr_output(u:mutbuf,c:mutbuf,ptr:u64,size:u64,a:usize,n:u64,b:usize,m:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64,size:u64,a:usize,n:u64,b:usize,m:u64)
+  total:u64 = int.add.wrap(n,m)
+  zero:u64 = const() {"value":0}
+  query:bool = compare.eq(size,zero)
+  empty:bool = compare.eq(total,zero)
+  skip:bool = bool.or(query,empty)
+  fits:bool = compare.le(total,size)
+  branch skip done(total) capacity(u,c,ptr,a,n,b,m,total,fits)
+block capacity(cu:mutbuf,cc:mutbuf,cp:u64,ca:usize,cn:u64,cb:usize,cm:u64,ct:u64,cf:bool)
+  branch cf address(cu,cc,cp,ca,cn,cb,cm,ct) range()
+block address(au:mutbuf,ac:mutbuf,ap:u64,aa:usize,an:u64,ab:usize,am:u64,at:u64)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(ap,base)
+  page:u64 = const() {"value":4096}
+  limit:u64 = int.sub.wrap(page,at)
+  safe:bool = compare.le(offset,limit)
+  dest:usize = int.cast(offset) {"mode":"wrap"}
+  branch safe copy(au,ac,dest,aa,an,ab,am,at) fault()
+block copy(wu:mutbuf,wc:mutbuf,wd:usize,wa:usize,wn:u64,wb:usize,wm:u64,wt:u64)
+  shift:usize = int.cast(wn) {"mode":"wrap"}
+  next:usize = int.add.wrap(wd,shift)
+  first:u64 = call(wc,wu,wa,wd,wn) {"function":"xattr_copy"}
+  second:u64 = call(wc,wu,wb,next,wm) {"function":"xattr_copy"}
+  ret(wt)
+block done(result:u64)
+  ret(result)
+block range()
+  erange:u64 = const() {"value":18446744073709551582}
+  ret(erange)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn xattr_copy(src:mutbuf,dst:mutbuf,from_at:usize,to_at:usize,len:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(src:mutbuf,dst:mutbuf,from_at:usize,to_at:usize,len:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(src,dst,from_at,to_at,len,zero)
+block loop(ls:mutbuf,ld:mutbuf,la:usize,lb:usize,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more write(ls,ld,la,lb,ln,li) done(li)
+block write(ws:mutbuf,wd:mutbuf,wa:usize,wb:usize,wn:u64,wi:u64)
+  byte:u8 = buffer.load(ws,wa)
+  _ = buffer.store(wd,wb,byte)
+  step:usize = const() {"value":1}
+  a:usize = int.add.wrap(wa,step)
+  b:usize = int.add.wrap(wb,step)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wi,one)
+  jump loop(ws,wd,a,b,wn,next)
+block done(count:u64)
+  ret(count)
+end

@@ -15,7 +15,7 @@ import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
-            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes")
+            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr")
 
 
 def workloads(profile="file-create"):
@@ -53,6 +53,9 @@ def workloads(profile="file-create"):
     if stage >= 10:
         import test_disk_init_utimes as utimes
         result["utimes"] = utimes.workload
+    if stage >= 11:
+        import test_disk_init_xattr as xattr
+        result["xattr"] = xattr.workload
     return result
 
 
@@ -110,4 +113,7 @@ def host_checks(library, profile="file-create"):
     if stage >= 10:
         import test_disk_init_utimes as utimes
         nested = dict(frames=utimes.host_checks(library)["frames"], retained=nested)
+    if stage >= 11:
+        import test_disk_init_xattr as xattr
+        nested = dict(frames=xattr.host_checks(library)["frames"], retained=nested)
     return nested
