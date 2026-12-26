@@ -1,0 +1,219 @@
+fn fair_origin(rows:readbuf,count:u64) -> (u64) effects(read,trap) entry(start)
+block start(rows:readbuf,count:u64)
+  first:u64 = const() {"value":0}
+  limit:u64 = const() {"value":18446744073709551615}
+  jump scan(rows,count,first,limit)
+block scan(table:readbuf,n:u64,at:u64,best:u64)
+  stride:u64 = const() {"value":48}
+  delta:u64 = const() {"value":24}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  address:u64 = int.add.wrap(at,delta)
+  flag:u64 = call(table,at) {"function":"fair_get64"}
+  whole:u64 = call(table,address) {"function":"fair_get64"}
+  active:bool = compare.eq(flag,one)
+  earlier:bool = compare.lt(whole,best)
+  take:bool = bool.and(active,earlier)
+  next:u64 = select(take,whole,best)
+  offset:u64 = int.add.wrap(at,stride)
+  remaining:u64 = int.sub.wrap(n,one)
+  more:bool = compare.ne(remaining,zero)
+  branch more scan(table,remaining,offset,next) done(next)
+block done(origin:u64)
+  ret(origin)
+end
+fn fair_bound(rows:readbuf) -> (u64) effects(read,trap) entry(start)
+block start(rows:readbuf)
+  size:usize = buffer.len(rows)
+  length:u64 = int.cast(size) {"mode":"wrap"}
+  stride:u64 = const() {"value":48}
+  upper:u64 = const() {"value":3072}
+  zero:u64 = const() {"value":0}
+  count:u64 = int.div.checked(length,stride)
+  remaining:u64 = int.rem.checked(length,stride)
+  whole:bool = compare.eq(remaining,zero)
+  bounded:bool = compare.le(length,upper)
+  valid:bool = bool.and(whole,bounded)
+  answer:u64 = select(valid,count,zero)
+  ret(answer)
+end
+fn fair_stat(rows:readbuf,count:u64,origin:u64,field:u64) -> (u64) effects(read,trap) entry(start)
+block start(rows:readbuf,count:u64,origin:u64,field:u64)
+  first:u64 = const() {"value":0}
+  jump scan(rows,count,origin,field,first,first,first)
+block scan(table:readbuf,n:u64,base:u64,which:u64,at:u64,sum:u64,total:u64)
+  off_n:u64 = const() {"value":8}
+  off_t:u64 = const() {"value":16}
+  off_v:u64 = const() {"value":24}
+  off_r:u64 = const() {"value":32}
+  off_d:u64 = const() {"value":40}
+  one:u64 = const() {"value":1}
+  cap:u64 = const() {"value":100000000}
+  addr_n:u64 = int.add.wrap(at,off_n)
+  addr_t:u64 = int.add.wrap(at,off_t)
+  addr_v:u64 = int.add.wrap(at,off_v)
+  addr_r:u64 = int.add.wrap(at,off_r)
+  addr_d:u64 = int.add.wrap(at,off_d)
+  flag:u64 = call(table,at) {"function":"fair_get64"}
+  nice:u64 = call(table,addr_n) {"function":"fair_get64"}
+  cpu:u64 = call(table,addr_t) {"function":"fair_get64"}
+  whole:u64 = call(table,addr_v) {"function":"fair_get64"}
+  part:u64 = call(table,addr_r) {"function":"fair_get64"}
+  request:u64 = call(table,addr_d) {"function":"fair_get64"}
+  weight:u64 = call(nice) {"function":"native_fair_weight_v1"}
+  known:bool = compare.le(flag,one)
+  canonical:bool = compare.lt(part,weight)
+  bounded:bool = compare.le(request,cap)
+  possible:bool = bool.and(canonical,bounded)
+  valid:bool = bool.and(known,possible)
+  live:bool = compare.eq(flag,one)
+  branch valid route(table,n,base,which,at,sum,total,whole,part,weight,cpu,request,live) fail()
+block route(data:readbuf,remaining:u64,anchor:u64,op:u64,index:u64,acc:u64,size:u64,v:u64,r:u64,w:u64,used:u64,slice:u64,active:bool)
+  branch active check(data,remaining,anchor,op,index,acc,size,v,r,w,used,slice) next(data,remaining,anchor,op,index,acc,size)
+block check(q:readbuf,left:u64,low:u64,mode:u64,loc:u64,prior:u64,load:u64,value:u64,carry:u64,mass:u64,time:u64,period:u64)
+  span:u64 = const() {"value":1099511627776}
+  scale:u64 = const() {"value":1024}
+  nil:u64 = const() {"value":0}
+  gap:u64 = int.sub.wrap(value,low)
+  small:bool = compare.lt(gap,span)
+  after:u64 = int.add.wrap(time,period)
+  positive:bool = compare.ne(period,nil)
+  fits:bool = compare.ge(after,time)
+  scaled:u64 = int.mul.wrap(period,scale)
+  numerator:u64 = int.add.wrap(scaled,carry)
+  duration:u64 = int.div.checked(numerator,mass)
+  deadline:u64 = int.add.wrap(value,duration)
+  exact:bool = compare.ge(deadline,value)
+  safe:bool = bool.and(fits,exact)
+  finite:bool = bool.and(positive,small)
+  ready:bool = bool.and(safe,finite)
+  branch ready add(q,left,low,mode,loc,prior,load,gap,carry,mass) fail()
+block add(array:readbuf,k:u64,ref:u64,kind:u64,ptr:u64,before:u64,previous:u64,delta:u64,tail:u64,factor:u64)
+  product:u64 = int.mul.wrap(delta,factor)
+  weighted:u64 = int.add.wrap(product,tail)
+  combined:u64 = int.add.wrap(before,weighted)
+  larger:u64 = int.add.wrap(previous,factor)
+  jump next(array,k,ref,kind,ptr,combined,larger)
+block next(list:readbuf,items:u64,minimum:u64,type:u64,p:u64,number:u64,weight_sum:u64)
+  stride:u64 = const() {"value":48}
+  step:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  offset:u64 = int.add.wrap(p,stride)
+  remain:u64 = int.sub.wrap(items,step)
+  more:bool = compare.ne(remain,zero)
+  branch more scan(list,remain,minimum,type,offset,number,weight_sum) done(type,number,weight_sum,zero)
+block done(pick:u64,a:u64,b:u64,z:u64)
+  first_field:bool = compare.eq(pick,z)
+  answer:u64 = select(first_field,a,b)
+  ret(answer)
+block fail()
+  refused:u64 = const() {"value":18446744073709551615}
+  ret(refused)
+end
+fn native_fair_choose_v1(table:readbuf,cursor:u64,output:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(table:readbuf,cursor:u64,output:mutbuf)
+  width:usize = const() {"value":64}
+  capacity:usize = buffer.len(output)
+  count:u64 = call(table) {"function":"fair_bound"}
+  local:bool = compare.lt(cursor,count)
+  fits:bool = compare.eq(capacity,width)
+  valid:bool = bool.and(local,fits)
+  branch valid inspect(table,count,cursor,output) fail()
+block inspect(rows:readbuf,amount:u64,begin:u64,result:mutbuf)
+  field0:u64 = const() {"value":0}
+  field1:u64 = const() {"value":1}
+  invalid:u64 = const() {"value":18446744073709551615}
+  origin:u64 = call(rows,amount) {"function":"fair_origin"}
+  sum:u64 = call(rows,amount,origin,field0) {"function":"fair_stat"}
+  load:u64 = call(rows,amount,origin,field1) {"function":"fair_stat"}
+  proper:bool = compare.ne(load,invalid)
+  branch proper ready(rows,amount,begin,result,origin,sum,load,field0) fail()
+block ready(data:readbuf,slots:u64,head:u64,target:mutbuf,base:u64,total:u64,size:u64,blank:u64)
+  idle:bool = compare.eq(size,blank)
+  branch idle emit(target,blank,blank,blank,blank,blank,blank,blank,blank) average(data,slots,head,target,base,total,size,blank)
+block average(items:readbuf,limit:u64,first:u64,dest:mutbuf,low:u64,numerator:u64,mass:u64,z:u64)
+  whole:u64 = int.div.checked(numerator,mass)
+  rem:u64 = int.rem.checked(numerator,mass)
+  centre:u64 = int.add.wrap(low,whole)
+  jump scan(items,limit,first,dest,mass,centre,rem,limit,z,z,z,z,z)
+block scan(q:readbuf,n:u64,index:u64,out:mutbuf,weight_sum:u64,mean:u64,tail:u64,left:u64,bits:u64,best:u64,finish:u64,last:u64,divisor:u64)
+  nil:u64 = const() {"value":0}
+  unit:u64 = const() {"value":1}
+  stride:u64 = const() {"value":48}
+  off_n:u64 = const() {"value":8}
+  off_v:u64 = const() {"value":24}
+  off_r:u64 = const() {"value":32}
+  off_d:u64 = const() {"value":40}
+  scale:u64 = const() {"value":1024}
+  at:u64 = int.mul.wrap(index,stride)
+  flag:u64 = call(q,at) {"function":"fair_get64"}
+  addr_n:u64 = int.add.wrap(at,off_n)
+  addr_v:u64 = int.add.wrap(at,off_v)
+  addr_r:u64 = int.add.wrap(at,off_r)
+  addr_d:u64 = int.add.wrap(at,off_d)
+  nice:u64 = call(q,addr_n) {"function":"fair_get64"}
+  v:u64 = call(q,addr_v) {"function":"fair_get64"}
+  r:u64 = call(q,addr_r) {"function":"fair_get64"}
+  request:u64 = call(q,addr_d) {"function":"fair_get64"}
+  w:u64 = call(nice) {"function":"native_fair_weight_v1"}
+  active:bool = compare.eq(flag,unit)
+  relative:u64 = int.mul.wrap(r,weight_sum)
+  threshold:u64 = int.mul.wrap(tail,w)
+  lower:bool = compare.lt(v,mean)
+  equal:bool = compare.eq(v,mean)
+  within:bool = compare.le(relative,threshold)
+  exact:bool = bool.and(equal,within)
+  allowed:bool = bool.or(lower,exact)
+  eligible:bool = bool.and(active,allowed)
+  flag_bit:u64 = int.shl.checked(unit,index)
+  mask:u64 = select(eligible,flag_bit,nil)
+  next_bits:u64 = bit.or(bits,mask)
+  duration:u64 = select(active,request,nil)
+  charge:u64 = int.mul.wrap(duration,scale)
+  value:u64 = int.add.wrap(charge,r)
+  extra:u64 = int.div.checked(value,w)
+  residual:u64 = int.rem.checked(value,w)
+  deadline:u64 = int.add.wrap(v,extra)
+  a:u64 = int.mul.wrap(residual,divisor)
+  b:u64 = int.mul.wrap(last,w)
+  earlier:bool = compare.lt(deadline,finish)
+  tied:bool = compare.eq(deadline,finish)
+  smaller:bool = compare.lt(a,b)
+  precedes:bool = bool.and(tied,smaller)
+  prior:bool = bool.or(earlier,precedes)
+  empty:bool = compare.eq(best,nil)
+  prefer:bool = bool.or(empty,prior)
+  take:bool = bool.and(eligible,prefer)
+  slot:u64 = int.add.wrap(index,unit)
+  winner:u64 = select(take,slot,best)
+  whole_d:u64 = select(take,deadline,finish)
+  carry_d:u64 = select(take,residual,last)
+  weight_d:u64 = select(take,w,divisor)
+  end:bool = compare.eq(slot,n)
+  following:u64 = select(end,nil,slot)
+  remain:u64 = int.sub.wrap(left,unit)
+  again:bool = compare.ne(remain,nil)
+  branch again scan(q,n,following,out,weight_sum,mean,tail,remain,next_bits,winner,whole_d,carry_d,weight_d) emit(out,winner,next_bits,weight_sum,mean,tail,whole_d,carry_d,weight_d)
+block emit(output_row:mutbuf,selected:u64,eligible_set:u64,combined:u64,avg:u64,frac:u64,end_v:u64,end_r:u64,end_w:u64)
+  pos0:u64 = const() {"value":0}
+  put0:u32 = call(output_row,pos0,selected) {"function":"fair_put64"}
+  pos1:u64 = const() {"value":8}
+  put1:u32 = call(output_row,pos1,eligible_set) {"function":"fair_put64"}
+  pos2:u64 = const() {"value":16}
+  put2:u32 = call(output_row,pos2,combined) {"function":"fair_put64"}
+  pos3:u64 = const() {"value":24}
+  put3:u32 = call(output_row,pos3,avg) {"function":"fair_put64"}
+  pos4:u64 = const() {"value":32}
+  put4:u32 = call(output_row,pos4,frac) {"function":"fair_put64"}
+  pos5:u64 = const() {"value":40}
+  put5:u32 = call(output_row,pos5,end_v) {"function":"fair_put64"}
+  pos6:u64 = const() {"value":48}
+  put6:u32 = call(output_row,pos6,end_r) {"function":"fair_put64"}
+  pos7:u64 = const() {"value":56}
+  put7:u32 = call(output_row,pos7,end_w) {"function":"fair_put64"}
+  success:u64 = const() {"value":1}
+  ret(success)
+block fail()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
