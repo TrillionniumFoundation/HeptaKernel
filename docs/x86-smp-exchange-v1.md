@@ -1,4 +1,4 @@
-# Two-CPU HIA queue exchange
+# HIA queue exchange on two or four CPUs
 
 The [HIA extension](../src/x86_smp_exchange_v1.inc.hepta) runs on a
 bootstrap CPU and a secondary CPU. The [queue](x86-run-queue-v1.md)
@@ -49,6 +49,35 @@ leave all 4096 bytes unchanged. The harness checks one changed bit in every
 archive holds the raw 4120-byte records in report order. Replay rebuilds the
 images and checks the saved records without launching VMs.
 
-Only one request is outstanding at a time in this guest. Native multi-writer
+Only one request is outstanding at a time in the two-CPU guest. Native multi-writer
 stress is separate. Kernel preemption, contested migration, hardware
 delivery timing, independent memory-order proofs and RCU remain open.
+
+## Competing workers
+
+With `--workers`, [HIA](../src/x86_smp_workers_v1.inc.hepta) starts
+three APs with individual IPIs. The trampoline chooses a different stack
+from each CPUID and HIA verifies the corresponding APIC ID. All four
+participants publish readiness once before entering the shared ring.
+IDs 0 and 1 each submit 2048 distinct tokens. IDs 2 and 3 each consume
+2048 tokens. The independent per-token words initially contain zero.
+A producer must install the matching ticket before publishing work.
+Each consumer must atomically replace the original ticket with its own
+ID and ticket. There is no prescribed winner for a particular ticket.
+
+The [recorded contention suite](../validation/x86-smp-workers-20261226/summary.json)
+checks all 4096 identities, the exact counts for each consumer, all queue
+turns and slots, the ready flags, padding and CPU results in each run.
+The two refusal images cover wrong role and wrong span. The previous
+two-CPU ELF identities and archive replay remain unchanged.
+
+```sh
+python3 -I -S -B tests/test_x86_smp_exchange.py --workers \
+  --compiler "$K" --qemu "$Q" --output build/workers
+python3 -I -S -B tests/test_x86_smp_exchange.py --workers \
+  --compiler "$K" --qemu "$Q" --output validation/x86-smp-workers-20261226 --replay
+```
+
+These runs check work transfer on fixed CPU assignments. Scheduler
+placement, wakeups, interrupt delivery during operations and task context
+switching are independent requirements.

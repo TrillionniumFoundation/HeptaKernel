@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Two fixed xAPIC CPUs exchange sequence-tagged work through HIA queues."""
+"""Check sequence-tagged HIA queues on two or four fixed xAPIC CPUs."""
 import argparse
 import hashlib
 import json
@@ -24,6 +24,13 @@ IMAGES = {
     "short": (["--defsym", "extent=4095"], "e246d2b0e9260196f69713de57b0d6c19c0bfc478170e95b65be7298462adf9e"),
     "role": (["--defsym", "wrong_role=1"], "4e70f81d9b1a77ff42e44f51cd8dfe5c9dfd638895b13c6fc6f813e025298703"),
 }
+WORKERS = ROOT / "src/x86_smp_workers_v1.inc.hepta"
+WORKER_OBJECT = "3828d1ec64a2552220672e2640280c34571808069d4237895456b357e180dc83"
+WORKER_IMAGES = {
+    "exchange": ([], "eabdbede03d7ebd9ce3b95def5e903a13fbdacab4659962d383d503ee948434b"),
+    "short": (["--defsym", "extent=36863"], "ef653c083f53d08d0c5d8d93c5424bc63b4269a04b7169b8bacde10b524e3919"),
+    "role": (["--defsym", "wrong_role=1"], "432a51a1f6f0119d2d8fb9d19973ba5905f2933888a13665cd960e478839417b"),
+}
 ROUNDS = 4096
 
 
@@ -31,29 +38,37 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def source():
+def source(workers=False):
     base = SOURCE.read_bytes()
     require(base.count(b"exports(f0,f1)") == 1, "queue entry points")
-    return base.replace(b"exports(f0,f1)", b"exports(f0,f1,f3)") + EXTENSION.read_bytes()
+    program = base.replace(b"exports(f0,f1)", b"exports(f0,f1,f3)")
+    extra = EXTENSION.read_bytes()
+    if workers:
+        # Keep exactly the same bounded ring retry helper as the two-CPU guest.
+        require(extra.count(b"fn f6(") == 1, "missing queue retry function")
+        extra = WORKERS.read_bytes() + extra[extra.index(b"fn f6("):]
+    return program + extra
 
 
-def build(folder, compiler):
+def build(folder, compiler, workers=False):
     def run(*args, **kwargs):
         return subprocess.run(args, cwd=folder, check=True, stdout=subprocess.PIPE, timeout=90, **kwargs).stdout
 
-    program = source()
+    program = source(workers)
     require(digest(compiler.read_bytes()) == COMPILER, "kernel compiler")
     raw = run(compiler, input=program, env={"PATH": ""})
-    require(digest(raw) == OBJECT and raw == run(compiler, input=program, env={"PATH": ""})
-            and digest(compiler.read_bytes()) == COMPILER and program == source(), "native compilation")
+    require(digest(raw) == (WORKER_OBJECT if workers else OBJECT) and raw == run(compiler, input=program, env={"PATH": ""})
+            and digest(compiler.read_bytes()) == COMPILER and program == source(workers), "native compilation")
     (folder / "smp.o").write_bytes(raw)
     text = run("objdump", "-d", "smp.o")
-    require(text.count(b"lock cmpxchg") == text.count(b"cmpxchg") == 7 and text.count(b"rdmsr") == 1,
+    require(text.count(b"lock cmpxchg") == text.count(b"cmpxchg") == (14 if workers else 7) and text.count(b"rdmsr") == 1,
             "native queue and CPU admission")
     for name in ("start.S", "start.ld"):
         (folder / name).write_bytes((FIXTURE / name).read_bytes())
-    for name, (args, identity) in IMAGES.items():
-        run("as", "--64", *args, "start.S", "-o", "start.o")
+    images = WORKER_IMAGES if workers else IMAGES
+    flags = ["--defsym", "four_workers=1"] if workers else []
+    for name, (args, identity) in images.items():
+        run("as", "--64", *flags, *args, "start.S", "-o", "start.o")
         run("ld", "-z", "noexecstack", "-T", "start.ld", "-o", "smp64", "start.o", "smp.o")
         run("objcopy", "-O", "elf32-i386", "smp64", name)
         require(digest((folder / name).read_bytes()) == identity, "different " + name + " image")
@@ -78,27 +93,49 @@ def verify(raw, name):
     return ROUNDS
 
 
-def controls(raw, name):
+def verify_workers(raw, name):
+    require(len(raw) == 36896, "incomplete worker arena")
+    words = struct.unpack("<4612Q", raw)
+    if name != "exchange":
+        require(not any(words[:-4]) and words[-4:] == ((1 << 64) - 19, 0, 0, 0),
+                "refused worker launch changed state")
+        return 0
+    require(words[-4:] == (2048,) * 4 and words[136:140] == (1,) * 4, "worker completion")
+    require(not any(words[130:136] + words[140:512]), "state padding")
+    require(words[:2] == (4096, 4096) and words[2:130] == (128, 0) * 64, "queue retirement")
+    counts = [0, 0]
+    for task, result in enumerate(words[512:-4], 1):
+        owner, token = divmod(result, 65536)
+        require(token == task and owner in (2, 3), "token or owner changed")
+        counts[owner-2] += 1
+    require(counts == [2048, 2048], "missing consumption")
+    return 4096
+
+
+def controls(raw, name, checker):
     for offset in range(0, len(raw), 8):
         changed = bytearray(raw)
         changed[offset] ^= 1
         try:
-            verify(changed, name)
+            checker(changed, name)
         except ValueError:
             continue
         raise ValueError("unchecked word " + str(offset))
 
 
-def boot(wrapper, image, board, target):
+def boot(wrapper, image, board, target, cpus):
     cmd = [wrapper, "-machine", board, "-accel", "tcg,thread=multi", "-cpu", "qemu64",
-           "-smp", "2", "-m", "64M", "-nodefaults", "-no-reboot", "-display", "none",
+           "-smp", str(cpus), "-m", "64M", "-nodefaults", "-no-reboot", "-display", "none",
            "-serial", "none", "-monitor", "none", "-kernel", image,
            "-device", "isa-debug-exit,iobase=0xf4,iosize=4", "-debugcon", "file:" + target.name]
     result = subprocess.run(cmd, cwd=target.parent, capture_output=True, timeout=60)
     require(result.returncode == 33 and not result.stdout and not result.stderr, "guest exit or diagnostic")
 
 
-def campaign(compiler, wrapper, output, replay, repeats, pack):
+def campaign(compiler, wrapper, output, replay, repeats, pack, workers=False):
+    images = WORKER_IMAGES if workers else IMAGES
+    checker = verify_workers if workers else verify
+    cpus, size = (4, 36896) if workers else (2, 4120)
     require(digest(wrapper.read_bytes()) == QEMU and 1 <= repeats <= 100, "QEMU identity or repetitions")
     if not replay:
         output.mkdir(parents=True, exist_ok=False)
@@ -111,38 +148,42 @@ def campaign(compiler, wrapper, output, replay, repeats, pack):
     if packed:
         require(not archive.is_symlink() and not pack, "invalid archive path")
         data_set = lzma.decompress(archive.read_bytes())
-        require(len(data_set) == 4120 * (2 * repeats + 4), "arena count")
+        require(len(data_set) == size * (2 * repeats + 4), "arena count")
         files.add(archive.name)
     with TemporaryDirectory() as directory:
         work = Path(directory)
-        program = build(work, compiler)
-        for name in IMAGES:
+        program = build(work, compiler, workers)
+        for name in images:
             for board in ("pc", "q35"):
                 for i in range(repeats if name == "exchange" else 1):
                     path = output / f"{name}-{board}-{i:02}.bin"
                     if not packed:
                         files.add(path.name)
                     if not replay:
-                        boot(wrapper, work / name, board, path)
+                        boot(wrapper, work / name, board, path, cpus)
                     if packed:
-                        begin = len(rows) * 4120
-                        data = data_set[begin:begin+4120]
+                        begin = len(rows) * size
+                        data = data_set[begin:begin+size]
                     else:
                         require(not path.is_symlink() and path.is_file(), "missing observation")
                         data = path.read_bytes()
                     if pack:
                         retained.extend(data)
-                    count = verify(data, name)
+                    count = checker(data, name)
                     total += count
                     if not i:
-                        controls(data, name)
-                    rows.append(dict(board=board, case=name, rounds=count, file=path.name, sha256=digest(data)))
+                        controls(data, name, checker)
+                    metrics = dict(tasks=count) if workers else dict(rounds=count)
+                    rows.append(dict(board=board, case=name, file=path.name, sha256=digest(data), **metrics))
     require(digest(wrapper.read_bytes()) == QEMU, "wrapper changed")
-    report = dict(schema="heptakernel.x86-smp-exchange.v1", status="PASS", full_linux_acceptance="HOLD",
-                  scope="two fixed xAPIC CPUs, QEMU multi-threaded TCG, IF clear", compiler_sha256=COMPILER,
-                  qemu_sha256=QEMU, program_sha256=program, object_sha256=OBJECT, boots=len(rows),
-                  image_sha256={name: item[1] for name, item in IMAGES.items()}, observations=rows,
-                  mutated_words_rejected=515*len(IMAGES)*2, round_trips=total, transfers=2*total)
+    mode = "workers" if workers else "exchange"
+    scope = ("four" if workers else "two") + " fixed xAPIC CPUs, QEMU multi-threaded TCG, IF clear"
+    metrics = dict(transfers=total) if workers else dict(round_trips=total, transfers=2*total)
+    report = dict(schema=f"heptakernel.x86-smp-{mode}.v1", status="PASS", full_linux_acceptance="HOLD",
+                  scope=scope, compiler_sha256=COMPILER,
+                  qemu_sha256=QEMU, program_sha256=program, object_sha256=WORKER_OBJECT if workers else OBJECT, boots=len(rows),
+                  image_sha256={name: item[1] for name, item in images.items()}, observations=rows,
+                  mutated_words_rejected=size//8 * len(images)*2, **metrics)
     p = output / "summary.json"
     encoded = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode()
     if replay:
@@ -154,8 +195,8 @@ def campaign(compiler, wrapper, output, replay, repeats, pack):
         pack.mkdir(parents=True, exist_ok=False)
         (pack / archive.name).write_bytes(lzma.compress(retained))
         (pack / p.name).write_bytes(encoded)
-    print(json.dumps(dict(fresh_boots=0 if replay else len(rows), checked=len(rows), round_trips=total,
-                          transfers=total*2, full_linux_acceptance="HOLD")))
+    print(json.dumps(dict(fresh_boots=0 if replay else len(rows), checked=len(rows),
+                          full_linux_acceptance="HOLD", **metrics)))
 
 
 if __name__ == "__main__":
@@ -165,7 +206,8 @@ if __name__ == "__main__":
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--repeats", type=int, default=20)
     p.add_argument("--pack", type=Path, help="pack verified raw observations into a new directory")
+    p.add_argument("--workers", action="store_true", help="two producers and two consumers on four CPUs")
     p.add_argument("--replay", action="store_true")
     args = p.parse_args()
     campaign(args.compiler.resolve(strict=True), args.qemu.resolve(strict=True),
-             args.output.resolve(), args.replay, args.repeats, args.pack)
+             args.output.resolve(), args.replay, args.repeats, args.pack, args.workers)

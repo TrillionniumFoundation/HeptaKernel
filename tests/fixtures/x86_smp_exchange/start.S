@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-only
- * PC/Q35 test fixture only. Fixed Multiboot and SIPI entry, two stacks,
+ * PC/Q35 test fixture only. Fixed Multiboot and SIPI entry, per-CPU stacks,
  * no IDT or timers. HIA owns CPU admission, IPI delivery and all traffic.
  */
 .section .multiboot,"a"
@@ -68,13 +68,29 @@ enter64:
     mov %ax,%ds
     mov %ax,%es
     mov %ax,%ss
+    .ifdef four_workers
+    mov $1,%eax
+    cpuid
+    shr $24,%ebx
+    cmp $3,%ebx
+    ja park
+    mov %ebx,%ebp
+    shl $16,%ebx
+    lea bsp_top(%rip),%rsp
+    add %rbx,%rsp
+    .else
     lea bsp_top(%rip),%rsp
     lea ap_top(%rip),%rax
     test %ebp,%ebp
     cmovne %rax,%rsp
+    .endif
     mov $arena,%edi
     .ifndef extent
+    .ifdef four_workers
+    .set extent,36864
+    .else
     .set extent,4096
+    .endif
     .endif
     mov $extent,%esi
     mov %ebp,%edx
@@ -82,27 +98,50 @@ enter64:
     xor $1,%edx
     .endif
     call f3
+    .ifdef four_workers
+    lea results(%rip),%rdi
+    mov %rax,(%rdi,%rbp,8)
+    test %ebp,%ebp
+    jz collect
+    .else
     test %ebp,%ebp
     jz collect
     mov %rax,ap_return(%rip)
     movl $1,returned(%rip)
+    .endif
 park:
     cli
     hlt
     jmp park
 collect:
+    .ifndef four_workers
     mov %rax,bsp_return(%rip)
+    .endif
     test %rax,%rax
     js dump
     mov $10000000,%ecx
 wait_ap:
     pause
+    .ifdef four_workers
+    cmpq $0,results+8(%rip)
+    je .Lwaiting
+    cmpq $0,results+16(%rip)
+    je .Lwaiting
+    cmpq $0,results+24(%rip)
+    jne dump
+    .else
     cmpl $1,returned(%rip)
     je dump
+    .endif
+.Lwaiting:
     loop wait_ap
 dump:
     lea arena(%rip),%rsi
+    .ifdef four_workers
+    mov $36896,%ecx
+    .else
     mov $4120,%ecx
+    .endif
     mov $0xe9,%edx
     rep outsb
     mov $16,%eax
@@ -117,10 +156,15 @@ gdt_pointer:
     .long gdt
 .section .data,"aw"
 .balign 4096
+.ifdef four_workers
+arena: .zero 36864
+results: .zero 32
+.else
 arena: .zero 4096
 bsp_return: .quad 0
 ap_return: .quad 0
 returned: .quad 0
+.endif
 .section .bss,"aw",@nobits
 .balign 4096
 pml4: .skip 4096
@@ -129,6 +173,11 @@ ram: .skip 4096
 devices: .skip 4096
 bsp_stack: .skip 65536
 bsp_top:
-ap_stack: .skip 65536
+ap_stack:
+.ifdef four_workers
+    .skip 196608
+.else
+    .skip 65536
+.endif
 ap_top:
 .section .note.GNU-stack,"",@progbits
