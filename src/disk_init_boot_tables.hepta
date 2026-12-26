@@ -1,0 +1,105 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_boot_tables)
+fn native_disk_init_boot_tables(pages:mutbuf,root:u64) -> (u64) effects(write,trap) entry(start)
+block start(pages:mutbuf,root:u64)
+  bytes:usize = buffer.len(pages)
+  extent:usize = const() {"value":12288}
+  exact:bool = compare.eq(bytes,extent)
+  fixed:u64 = const() {"value":4321280}
+  layout:bool = compare.eq(root,fixed)
+  valid:bool = bool.and(exact,layout)
+  branch valid initialize(pages,root) invalid()
+block initialize(tables:mutbuf,base:u64)
+  first:usize = const() {"value":0}
+  page:u64 = const() {"value":4096}
+  pdpt:u64 = int.add.checked(base,page)
+  directory:u64 = int.add.checked(pdpt,page)
+  jump loop(tables,pdpt,directory,first)
+block loop(output:mutbuf,links:u64,leaves:u64,index:usize)
+  count:usize = const() {"value":512}
+  more:bool = compare.lt(index,count)
+  branch more entry(output,links,leaves,index) done()
+block entry(storage:mutbuf,upper:u64,lower:u64,slot:usize)
+  size:usize = const() {"value":8}
+  offset:usize = int.mul.checked(slot,size)
+  second:usize = const() {"value":4096}
+  third:usize = const() {"value":8192}
+  middle:usize = int.add.checked(second,offset)
+  last:usize = int.add.checked(third,offset)
+  flags:u64 = const() {"value":131}
+  shift:u64 = const() {"value":21}
+  ix:u64 = int.cast(slot) {"mode":"wrap"}
+  address:u64 = int.shl.checked(ix,shift)
+  huge:u64 = bit.or(address,flags)
+  top_value:u64 = call(upper,ix) {"function":"boot_pml4_word"}
+  next_value:u64 = call(lower,ix) {"function":"boot_pdpt_word"}
+  top_stored:u32 = call(storage,offset,top_value) {"function":"boot_table_store"}
+  middle_stored:u32 = call(storage,middle,next_value) {"function":"boot_table_store"}
+  low_stored:u32 = call(storage,last,huge) {"function":"boot_table_store"}
+  one:usize = const() {"value":1}
+  next:usize = int.add.checked(slot,one)
+  jump loop(storage,upper,lower,next)
+block done()
+  written:u64 = const() {"value":12288}
+  ret(written)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn boot_pml4_word(address:u64,index:u64) -> (u64) effects() entry(start)
+block start(address:u64,index:u64)
+  first:u64 = const() {"value":0}
+  low:bool = compare.eq(index,first)
+  branch low identity(address) high(address,index)
+block identity(base:u64)
+  low_flags:u64 = const() {"value":7}
+  public:u64 = bit.or(base,low_flags)
+  ret(public)
+block high(page:u64,slot:u64)
+  half:u64 = const() {"value":256}
+  kernel:bool = compare.eq(slot,half)
+  branch kernel alias(page) empty()
+block alias(target:u64)
+  high_flags:u64 = const() {"value":3}
+  private:u64 = bit.or(target,high_flags)
+  ret(private)
+block empty()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn boot_pdpt_word(address:u64,index:u64) -> (u64) effects() entry(start)
+block start(address:u64,index:u64)
+  first:u64 = const() {"value":0}
+  low:bool = compare.eq(index,first)
+  branch low identity(address) empty()
+block identity(base:u64)
+  link_flags:u64 = const() {"value":7}
+  link:u64 = bit.or(base,link_flags)
+  ret(link)
+block empty()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn boot_table_store(data:mutbuf,at:usize,value:u64) -> (u32) effects(write,trap) entry(start)
+block start(data:mutbuf,at:usize,value:u64)
+  first:usize = const() {"value":0}
+  jump loop(data,at,value,first)
+block loop(output:mutbuf,offset:usize,word:u64,index:usize)
+  count:usize = const() {"value":8}
+  more:bool = compare.lt(index,count)
+  branch more byte(output,offset,word,index) done()
+block byte(target:mutbuf,base:usize,number:u64,i:usize)
+  position:usize = int.add.wrap(base,i)
+  width:usize = const() {"value":8}
+  bits:usize = int.mul.wrap(i,width)
+  shift:u64 = int.cast(bits) {"mode":"wrap"}
+  shifted:u64 = int.shr.checked(number,shift)
+  b:u8 = int.cast(shifted) {"mode":"wrap"}
+  _ = buffer.store(target,position,b)
+  one:usize = const() {"value":1}
+  following:usize = int.add.wrap(i,one)
+  jump loop(target,base,number,following)
+block done()
+  saved:u32 = const() {"value":0}
+  ret(saved)
+end
