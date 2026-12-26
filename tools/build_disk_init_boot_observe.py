@@ -112,12 +112,12 @@ def rows_for(images, objects, symbols):
 
 
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
-                   resource_phase=False):
+                   resource_phase=False, timer_handoff=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
     for index, event in enumerate(EVENTS if observe else ()):
-        if resource_phase and event == "admitted":
+        if (resource_phase and event == "admitted") or (timer_handoff and event == "handoff"):
             continue
         label = "boot_observe_" + event
         start = s[label + "_arguments"]
@@ -143,7 +143,12 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if resources:
         import disk_init_boot_resources as resource
         resource.bind(image, s, resource_phase=resource_phase)
+    if timer_handoff:
+        import disk_init_timer_handoff as timer
+        timer.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if timer_handoff and name == "timer_activate":
+            continue
         if (coordinated or resources) and name in ("memory_start", "paging"):
             continue
         if (activation or resources) and name in ("paging_activate", "device_prepare"):
@@ -157,7 +162,8 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
           resource_compiler=None, resource_phase=False,
-          directory_rename=False, directory_statx=False):
+          directory_rename=False, directory_statx=False, timer_compiler=None):
+    timer_handoff = timer_compiler is not None
     resources = resource_compiler is not None
     require(type(resource_phase) is bool and (not resource_phase or resources),
             "HIA phase publication requires the resource profile")
@@ -171,7 +177,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require((coordinated or resources) == (core_compiler is not None),
             "memory or resource startup requires a core compiler")
     observe = compiler is not None
-    require(observe or frame_bridge is not None or coordinated or activation or resources,
+    require(observe or frame_bridge is not None or coordinated or activation or resources or timer_handoff,
             "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
@@ -200,6 +206,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         caller = resource.compose(caller)
         resource_object, startup = resource.compile_resources(output, resource_compiler, core_compiler,
                                                                objects, base, resource_phase=resource_phase)
+    if timer_handoff:
+        import disk_init_timer_handoff as timer
+        caller = timer.compose(caller, observe)
+        timer_object = timer.compile_timer(output, timer_compiler)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -223,6 +233,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if observe:
         observer = compile_observer(compiler, output)
         objects.append(observer)
+    if timer_handoff:
+        objects.append(timer_object)
     if activation:
         objects.append(activation_object)
     if coordinated:
@@ -252,7 +264,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     (0 if parsed["bits"] == 32 and k == "HIGH_ALIAS" and v == 0xffff800000000000 else v)
                     for k, v in symbols.items()),
                 "ELF symbols differ")
-        bind_transport(parsed, symbols, base, observe, coordinated, activation, resources, resource_phase)
+        bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
+                       resource_phase, timer_handoff)
+    if timer_handoff:
+        timer_info = timer.metadata(objects, pinned, images, timer_object)
     if activation:
         metadata = device.bind_metadata(objects, pinned, images, activated, activation_object)
     if resources:
@@ -271,7 +286,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 and [pinned[-1], *(pinned[i] for i in memory.OBJECT_INDICES)] ==
                 graph["prelink"]["admitted_object_sha256"], "memory/paging closure differs")
     if frame_bridge is None:
-        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources, "original call inventory differs")
+        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff,
+                "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -300,7 +316,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         summary["boot"]["observer_bytes_including_call"] = observer_rows[0]["bytes"] + 8
     require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
-                  assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources - (observe and resource_phase),
+                  assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
+                  - (observe and resource_phase) - (observe and timer_handoff),
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -345,6 +362,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             bootcall_relocations=metadata["external_call_sites"])
         if resource_phase:
             report["boot_resources"]["publishes_phase"] = True
+    if timer_handoff:
+        functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
+        require(timer.SYMBOL in functions and timer.TIMER in functions and timer.INNER not in functions,
+                "timer handoff reachability differs")
+        require(sha256(timer.source()).hexdigest() == timer_info["source_sha256"] and
+                digest(output / "timer-handoff.hepta") == timer_info["source_sha256"] and
+                digest(timer_compiler) == timer.COMPILER, "timer inputs changed during proof")
+        report["timer_handoff"] = dict(timer_info, bytes_including_call=functions[timer.SYMBOL] + 8)
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -360,9 +385,10 @@ if __name__ == "__main__":
     parser.add_argument("--activation-compiler", type=Path, help="enable combined CR3, PIC and device startup")
     parser.add_argument("--resource-compiler", type=Path, help="one bootcall from allocation to device RAM")
     parser.add_argument("--resource-phase", action="store_true", help="publish phase 2 inside HIA resource startup")
+    parser.add_argument("--timer-compiler", type=Path, help="publish phase 11 after timer success in HIA")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
                            activation_compiler=args.activation_compiler,
                            resource_compiler=args.resource_compiler,
-                           resource_phase=args.resource_phase), sort_keys=True))
+                           resource_phase=args.resource_phase, timer_compiler=args.timer_compiler), sort_keys=True))

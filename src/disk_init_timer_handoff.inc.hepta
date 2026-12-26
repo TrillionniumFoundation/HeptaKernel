@@ -1,0 +1,28 @@
+fn native_disk_init_timer_handoff(observation:mutbuf,runtime:mutbuf,state:u64,descriptor:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(observation:mutbuf,runtime:mutbuf,state:u64,descriptor:u64)
+  actual:usize = buffer.len(runtime)
+  wanted:usize = const() {"value":512}
+  valid:bool = compare.eq(actual,wanted)
+  branch valid activate(observation,runtime,state,descriptor) invalid()
+block activate(journal:mutbuf,records:mutbuf,irq:u64,gs:u64)
+  status:u64 = call(journal,irq,gs,gs) {"function":"native_disk_init_timer_activate"}
+  zero:u64 = const() {"value":0}
+  success:bool = compare.eq(status,zero)
+  branch success handoff(records) refused(status)
+block handoff(ready:mutbuf)
+  phase_at:usize = const() {"value":16}
+  phase:u64 = const() {"value":11}
+  written:u32 = call(ready,phase_at,phase) {"function":"timer_activate_write_word"}
+  count_at:usize = const() {"value":104}
+  old:u64 = call(ready,count_at) {"function":"timer_activate_read_word"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(old,one)
+  counted:u32 = call(ready,count_at,next) {"function":"timer_activate_write_word"}
+  done:u64 = const() {"value":0}
+  ret(done)
+block refused(reason:u64)
+  ret(reason)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
