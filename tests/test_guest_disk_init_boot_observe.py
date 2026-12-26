@@ -41,6 +41,7 @@ FAULT_CAPTURE = "native_disk_init_fault_capture"
 FAULTCALL = "faultcall_arguments_site"
 CALLBACK_EXIT = "native_disk_init_callback_exit"
 FRAMECALL = "native_disk_init_callback_frame"
+INGRESS = "callback_ingress_arguments_site"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
 DISPATCH = "native_disk_init_callback_dispatch"
@@ -720,6 +721,9 @@ def terminal_status(case):
 def frame_stack(s):
     if FRAMECALL not in s:
         return 0
+    if INGRESS in s:
+        # Two scalar arguments, the public wrapper and the private body.
+        return 16 + 160 + 1168
     return 1712 if "callback_recovery_slot" in s else 1408
 
 
@@ -732,15 +736,16 @@ def check_frame_inputs(s, case, words):
 def frame_trace(s, status, rows):
     if FRAMECALL not in s:
         return rows
-    caller = s["syscall_top"] - 224
-    owner = caller - frame_stack(s)
+    saved = s["syscall_top"] - 224
+    caller = saved - (16 if INGRESS in s else 0)
+    owner = saved - frame_stack(s)
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
     roots = dict(RDI=s["syscall_top"] - 160, RSI=160, RDX=s["COPY_BASE"], RCX=4096, **cpu)
     observation = []
     if "callback_recovery_slot" in s:
         observation = [
             (FRAME_OBSERVER, dict(RIP=s[FRAME_OBSERVER], RSP=owner - 8, RDI=s["runtime_state"], RSI=512,
-                                  RDX=s["callback_recovery_slot"], RCX=8, R8=roots["RDI"], R9=caller, **cpu)),
+                                  RDX=s["callback_recovery_slot"], RCX=8, R8=roots["RDI"], R9=saved, **cpu)),
             ("", dict(RIP=s["frame_observer_return"], RSP=owner, RAX=0, **cpu)),
         ]
     return [
@@ -1373,7 +1378,8 @@ def checked_symbols(build):
         returns = prepare.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         symbols["image_private"] = symbols[IMAGE_PREPARE] - elf(obj.read_bytes())["symbols"][IMAGE_PREPARE]["value"]
         symbols["exec_result_call_return"], symbols["pages_loader_call_return"] = returns
-    require((FRAMECALL in symbols) == ("callback_frame" in report), "callback frame profile mismatch")
+    require((FRAMECALL in symbols) == ("callback_frame" in report) and
+            (INGRESS not in symbols or FRAMECALL in symbols), "callback frame profile mismatch")
     if FRAMECALL in symbols:
         import disk_init_callback_frame as delivery
         component = report["callback_frame"]
@@ -1381,17 +1387,25 @@ def checked_symbols(build):
         prior = build / "callback-exit.o"
         owner = build / "callback-frame.o"
         embedded = "callback_recovery_slot" in symbols
+        ingress = INGRESS in symbols
+        require(ingress == ("stack_argument_bytes" in component) == ("previous_sha256" in component) and
+                (not ingress or embedded), "callback ingress profile differs")
+        if ingress:
+            require(component["previous_sha256"] == digest(build / "callback-frame.original.o") ==
+                    delivery.contract.OBSERVED_OBJECT and component["stack_argument_bytes"] == 16 and
+                    digest(build / "callback-ingress.hepta") == delivery.INGRESS_SHA, "callback ingress changed")
+        compiler = delivery.contract.INGRESS_COMPILER if ingress else delivery.contract.COMPILER
         require(embedded == ("observer_sha256" in component), "frame observation profile differs")
         observer = None
         if embedded:
             observer = (build / "native/089-callback-observe.o").read_bytes()
             require(component["observer_sha256"] == sha256(observer).hexdigest() == delivery.contract.OBSERVER_SHA and
                     digest(build / "callback-frame.hepta") == delivery.OBSERVED_SHA, "callback observer changed")
-        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded) and
-                component["source_sha256"] == sha256(delivery.owner_source(embedded)).hexdigest() and
-                component["compiler_sha256"] == delivery.contract.COMPILER and
+        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress) and
+                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress)).hexdigest() and
+                component["compiler_sha256"] == compiler and
                 component["bridge_sha256"] == digest(bridge) and component["prior_sha256"] == digest(prior) and
-                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded)).hexdigest(),
+                component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress)).hexdigest(),
                 "callback frame inputs differ")
         returns = delivery.verify([elf(kernel.read_bytes())], symbols, owner.read_bytes(),
                                   bridge.read_bytes(), prior.read_bytes(), observer=observer)

@@ -61,7 +61,7 @@ def dispatch_kind(callback_kind):
     return DISPATCH_KINDS[CALLBACK_MODES.index(callback_kind)]
 
 
-def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame=False,frame_observe=False,prepared=False,entrycall=False):
+def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame=False,frame_observe=False,prepared=False,entrycall=False,ingress=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
     paths=set(image_binding.source_paths()) | {
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
@@ -99,6 +99,8 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
                       delivery.SOURCE, delivery.LOCK})
         if frame_observe:
             paths.add(delivery.OBSERVE)
+            if ingress:
+                paths.add(delivery.INGRESS)
     return paths
 
 
@@ -542,7 +544,12 @@ def bind_dispatch_selection(images,s,instructions,*,callback_exit=False,frame=Fa
                 'callback dispatch argument or call boundary changed')
         emit('dispatch_call',b'\xe8'+struct.pack('<i',
              s[target]-s['callback_dispatch_call_return']),target=s[target])
-    require(base+len(code)==s['callback_dispatch_call_return']==s['callback_dispatch_action_site'],
+    require(base+len(code)==s['callback_dispatch_call_return'], 'dispatch return changed')
+    if 'callback_ingress_arguments_site' in s:
+        require(frame_observe and s['callback_ingress_release_site']==base+len(code),
+                'ingress stack arguments not adjacent to return')
+        emit('release_ingress',bytes.fromhex('48 83 c4 10'),stack_change=-16)
+    require(base+len(code)==s['callback_dispatch_action_site'],
             'dispatch action selector is not adjacent to returned RAX')
     comparison=instructions.get(s['callback_dispatch_action_site'])
     require(comparison is not None and comparison.raw==bytes.fromhex('48 83 f8 10') and
@@ -673,8 +680,12 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
         rip('phase12',bytes.fromhex('48 c7 05'),s['runtime_state']+16,struct.pack('<I',12))
     elif frame_observe:
         require(base+len(code)==s['callback_observe_arguments_site'], 'callback input address changed')
-        rip('save_callback_frame_input',bytes.fromhex('48 89 3d'),s['callback_frame_input'])
-        rip('save_callback_stack_input',bytes.fromhex('48 89 25'),s['callback_stack_input'])
+        if 'callback_ingress_arguments_site' in s:
+            emit('ingress_rsp',bytes.fromhex('54'),stack_change=8)
+            emit('ingress_frame',bytes.fromhex('57'),stack_change=8)
+        else:
+            rip('save_callback_frame_input',bytes.fromhex('48 89 3d'),s['callback_frame_input'])
+            rip('save_callback_stack_input',bytes.fromhex('48 89 25'),s['callback_stack_input'])
         require(base+len(code)==s['callback_observe_guard_return'], 'callback input extent changed')
     else:
         require(base+len(code)==s['callback_observe_arguments_site'],
@@ -748,12 +759,15 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
     # 224 is a checked consequence of actual capture and callback bytes, not
     # the starting assumption supplied to the native Analyzer.
     require(before_call==224, 'derived current callback checkpoint changed')
+    spills=sum(parts[name]['stack_change'] for name in ('ingress_rsp','ingress_frame') if name in parts)
+    require(spills==(16 if 'callback_ingress_arguments_site' in s else 0) and (before_call+spills)%16==0,
+            'callback scalar stack transport changed')
     result=dict(site=base,bytes=len(code),hex=code.hex(),parts=parts,
         observation_kind=kind,observer_call=observer_call,
         observer_scalar_frame=s['syscall_top']-capture['captured_frame_bytes'],
         observer_scalar_rsp=s['syscall_top']-before_call,
         capture_entry_debt=capture['callback_entry_debt'],callback_local_bytes=derived,
-        derived_before_native_call_bytes=before_call,bridge_call=s['bridge_call_site'],
+        derived_before_native_call_bytes=before_call+spills,bridge_call=s['bridge_call_site'],
         bridge_return=s['bridge_call_return'],bridge_export=bridge_target,
         terminal_compare=dict(address=comparison.address,hex=comparison.raw.hex()),
         terminal_branch=dict(address=exit_branch.address,hex=exit_branch.raw.hex(),target=s['process_exit']),
@@ -762,6 +776,8 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
             upper_exclusive=s['syscall_top'],separate_from_callback_and_native_frames=True),
         live_frame_root_is_intentionally_inside_owned_capture_prefix=True,
         callback_return_address_and_callee_saves_outside_raw_frame=True)
+    if spills:
+        result.update(ingress_stack_bytes=spills, restored_after_native_call_bytes=before_call)
     if dispatch_transport is not None:
         target=DISPATCH_EXPORT
         if callback_exit:
@@ -861,6 +877,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
         if frame_observe:
             names-={'callback_observe_call_site','callback_observe_call_return'}
             names.update(delivery.SLOTS)
+            if delivery.INGRESS_SITE in s:
+                names.update((delivery.INGRESS_SITE,delivery.INGRESS_RELEASE))
     require(names<=set(s), 'missing syscall exit symbol')
     for image in images:
         require(names<=set(image['symbols']) and
@@ -891,9 +909,11 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     return checked
 
 
-def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False,entrycall=False):
+def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False,entrycall=False,ingress=False):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
     frame=usercopy_sha256 is not None
+    require(type(ingress) is bool and ingress==('callback_ingress_arguments_site' in physical_binding['symbols'])
+            and (not ingress or frame_observe), 'callback ingress selection differs')
     require(type(entrycall) is bool and (not entrycall or prepared), 'entry requires user preparation')
     require(type(prepared) is bool and (not prepared or launch), 'prepared user entry requires launch')
     require(type(frame_observe) is bool and (not frame_observe or (frame and expected_callback_kind==CALLBACK_KINDS[1])),
@@ -908,7 +928,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
     expected_dispatch_kind=dispatch_kind(callback_kind)
     source_before={str(path.relative_to(ROOT)):identity(path)
-        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall))}
+        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall,ingress=ingress))}
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
@@ -955,8 +975,16 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
             target_name=OBSERVER_EXPORT,caller=delivery.contract.SYMBOL)
     exit_binding=bind_exit(images,s,expected_exit_kind,nested_publication=nested_publication)
     debt=callback['derived_before_native_call_bytes']
-    require(debt==policy['expected_derived_callback_debt'], 'callback debt differs from checked policy')
-    analyzer=stack.Analyzer(instructions,spans,s,-1,262144-debt)
+    spills=callback.get('ingress_stack_bytes',0)
+    require(debt-spills==policy['expected_derived_callback_debt'] and spills==(16 if ingress else 0),
+            'callback debt differs from checked policy')
+    arguments={}
+    if ingress:
+        # The exact bound wrapper pushes RBP and reserves 144 bytes.
+        # The two incoming words sit above saved RBP and the return PC.
+        site=s[delivery.contract.SYMBOL]
+        arguments={site+0x47:(site,152,16),site+0x55:(site,152,24)}
+    analyzer=stack.Analyzer(instructions,spans,s,-1,262144-debt,argument_sites=arguments)
     observer=None
     if callback['observer_call'] is not None:
         observer=analyzer.function(s[OBSERVER_EXPORT])
@@ -993,12 +1021,15 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
         reached.add(address)
         pending.extend(call['target'] for call in analyzer.functions[(address,'native')]['calls'])
     require(s['native_disk_init_stop_report'] in reached, 'same-stack refusal lost the original stop reporter')
+    require(analyzer.argument_loads==set(arguments), 'live callback input loads changed')
+    if ingress:
+        callback['ingress_argument_reads']=sorted(arguments)
     require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),
         bridge_call=debt+8+bridge['bytes'],
         terminal_publication=debt+(8+publisher['bytes'] if publisher else 0),
-        same_stack_fail_stop=debt+fatal['bytes'])
+        same_stack_fail_stop=debt-spills+fatal['bytes'])
     if dispatch is not None:bounds['callback_dispatch']=debt+8+dispatch['bytes']
     if callback_exit:
         # The caller and its private frame stay live across publication.
@@ -1012,7 +1043,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(required<=262144, 'syscall stack lacks the unchanged transitive-bound margin')
     require(identity(objdump)==decoder_before and identity(Path(sys.executable).resolve())==python_before,
             'syscall proof decoder/interpreter changed')
-    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall)}==set(source_before),
+    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall,ingress=ingress)}==set(source_before),
             'syscall checker input inventory changed')
     for relative,receipt in source_before.items():
         require(identity(ROOT/relative)==receipt, 'syscall checker/source/policy changed during proof')

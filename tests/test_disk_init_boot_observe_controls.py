@@ -59,7 +59,8 @@ def controls(args):
                              frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols,
                              descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
                              imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols, pipeline=cls.pipeline,
-                             bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols)
+                             bootflow=cls.bootflow, faultcall=guest.FAULTCALL in cls.symbols,
+                             ingress=guest.INGRESS in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -165,6 +166,15 @@ def controls(args):
                         changed[i] ^= 1 << 32
                         with self.assertRaises(ValueError):
                             guest.check_frame_inputs(s, case, changed)
+            section_name = delivery.contract.SECTION
+            if self.flags["ingress"]:
+                additions.extend((delivery.INGRESS_SITE, delivery.INGRESS_RELEASE, "callback_dispatch_action_site"))
+                section_name = delivery.contract.INGRESS_SECTION
+                with self.assertRaises(ValueError):
+                    delivery.contract.inspect_object(objects[0], observe=True)
+                with self.assertRaises(ValueError):
+                    delivery.contract.inspect_object((args.build / "callback-frame.original.o").read_bytes(),
+                                                     observe=True, ingress=True)
             self.assertEqual(returns, expected_returns)
             for field in (guest.FRAMECALL, guest.BRIDGE, guest.CALLBACK_EXIT, "syscall_top", "COPY_BASE",
                           "system_context", "system_context_end", *additions, "callback_observe_guard_return",
@@ -174,7 +184,7 @@ def controls(args):
                     changed[field] += 8
                     with self.assertRaises(ValueError):
                         delivery.verify([self.image], changed, *objects, observer=observer)
-            for index, label in enumerate((delivery.contract.SECTION, ".hia.uabi", ".hia.abi")):
+            for index, label in enumerate((section_name, ".hia.uabi", ".hia.abi")):
                 section = guest.elf(objects[index])["sections"][label]
                 for position in (0, 8, 16, 24, 32, 56, 64, 72, 344):
                     with self.subTest(frame_abi=label, offset=position):
@@ -185,7 +195,8 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             delivery.verify([self.image], s, *changed, observer=observer)
             first = "callback_observe_arguments_site" if observed else "bridge_arguments_site"
-            for address in [*range(s[first], s["bridge_call_return"]),
+            after = "callback_dispatch_action_site" if self.flags["ingress"] else "bridge_call_return"
+            for address in [*range(s[first], s[after]),
                             *(end - 4 for end in returns), s[guest.FRAMECALL]]:
                 with self.subTest(frame_code=address):
                     image = deepcopy(self.image)
@@ -199,7 +210,7 @@ def controls(args):
             for offset in offsets:
                 with self.subTest(frame_metadata=offset):
                     image = deepcopy(self.image)
-                    section = image["sections"][delivery.contract.SECTION]
+                    section = image["sections"][section_name]
                     data = bytearray(section["data"])
                     data[offset] ^= 1
                     section["data"] = bytes(data)
