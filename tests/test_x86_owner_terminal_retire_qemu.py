@@ -123,7 +123,8 @@ def launch(driver, built, qemu, board, folder, *, command_fn=command, finish_pha
         driver.write_json(folder / 'machine.json', machine)
 
 
-def terminal_trace(driver, built, raw, generation, halted, msr, ticks):
+def terminal_trace(driver, built, raw, generation, halted, msr, ticks, *, close=False):
+    sequence = SEQUENCE + (('hia_owner_release_close', 'owner_terminal_closed') if close else ())
     reader = driver.evidence
     data = built['binding']
     names = data['symbols']
@@ -143,11 +144,11 @@ def terminal_trace(driver, built, raw, generation, halted, msr, ticks):
             names['owner_terminal_park'] <= trace['hardware'][-1]['cpu']['rip'] < names['task0_end'],
             'last hardware IRQ did not interrupt the retirement loop')
     rows = list(reader.TRACE.finditer(tail))
-    require(len(rows) == len(SEQUENCE) == len(re.findall(r'(?mi)^Trace\b', tail)) and
+    require(len(rows) == len(sequence) == len(re.findall(r'(?mi)^Trace\b', tail)) and
             not reader.EVENT.search(tail) and not reader.STOPPED_TB.search(tail),
             'unexpected terminal interrupt, stopped block or missing CPU record')
     states = {}
-    for i, (key, row) in enumerate(zip(SEQUENCE, rows, strict=True)):
+    for i, (key, row) in enumerate(zip(sequence, rows, strict=True)):
         end = rows[i+1].start() if i+1 < len(rows) else len(tail)
         cpu = reader.cpu_state(tail[row.end():end])
         require(row[1] == '0' and int(row[3], 16) == names[key] == cpu['rip'] and
@@ -157,7 +158,8 @@ def terminal_trace(driver, built, raw, generation, halted, msr, ticks):
         else:
             reader.kernel_cpu(cpu, names, interrupts=False)
             debt = 8 if key in ('f5', 'hia_owner_terminal_quiet', 'hia_owner_terminal_retire',
-                                'owner_terminal_release', 'hia_owner_lease_step') else 0
+                                'owner_terminal_release', 'hia_owner_lease_step',
+                                'hia_owner_release_close') else 0
             require(cpu['rsp'] == names['stack64_top'] - debt, 'terminal control stack')
         states[key] = cpu
     require(all(states[SEQUENCE[0]][key] == states[SEQUENCE[1]][key] for key in reader.GPRS),
@@ -175,6 +177,10 @@ def terminal_trace(driver, built, raw, generation, halted, msr, ticks):
         require(tuple(states[key][r] for r in args[:len(expected)]) == expected, 'bad arguments: ' + key)
     require(tuple(states['owner_terminal_' + key]['rax'] for key in
                   ('stopped', 'quiet', 'retired', 'released')) == (0, 1, 1, 4), 'terminal return values')
+    if close:
+        entry, result = states['hia_owner_release_close'], states['owner_terminal_closed']
+        require((entry['rdi'], entry['rsi'], entry['rdx'], result['rax']) ==
+                (names['task0_frame'], 3, 4, 4), 'terminal lease closure')
     return trace
 
 

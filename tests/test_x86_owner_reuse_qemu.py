@@ -44,16 +44,17 @@ def check_arguments(state, values):
     require(tuple(state[r] for r in registers[:len(values)]) == values, 'fresh job ABI mismatch')
 
 
-def jobs(driver, built, raw, n, cpu, msr, ticks, word, read):
+def jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close=False):
     reader = driver.evidence
     names = built['binding']['symbols']
     text = raw.decode()
     split, = [row.start() for row in reader.TRACE.finditer(text)
               if int(row[3], 16) == names['owner_reuse_begin']]
-    trace = retired.terminal_trace(driver, built, text[:split].encode(), n, cpu, msr, ticks)
+    trace = retired.terminal_trace(driver, built, text[:split].encode(), n, cpu, msr, ticks, close=close)
     tail = text[split:]
     rows = list(reader.TRACE.finditer(tail))
-    chain = STALE + JOB * 2
+    sequence = JOB + (('hia_owner_release_close', 'owner_reuse_closed') if close else ())
+    chain = STALE + sequence * 2
     require(len(rows) == len(chain) == len(re.findall(r'(?mi)^Trace\b', tail)) and
             not reader.EVENT.search(tail) and not reader.STOPPED_TB.search(tail) and
             'Servicing hardware' not in tail, 'fresh-job trace boundary count')
@@ -75,12 +76,13 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read):
     for state in states[1:3]:
         check_arguments(state, (registration, 3, 1))
     for i, token in enumerate((5, 7)):
-        at = len(STALE) + i * len(JOB)
-        job = states[at:at+len(JOB)]
+        at = len(STALE) + i * len(sequence)
+        job = states[at:at+len(sequence)]
         sp = stacks[i]
         require([s['rsp'] for s in job] ==
                 [control-8, control-8, control, control-8, control, control-8, sp, sp-8,
-                 sp, sp-8, sp, control, control-8, control, control-8, control-8, control],
+                 sp, sp-8, sp, control, control-8, control, control-8, control-8, control] +
+                ([control-8, control] if close else []),
                 'fresh work did not run on its own reserved stack or left it late')
         for state in job[:2]:
             check_arguments(state, (registration, token-1, 0))
@@ -99,6 +101,9 @@ def jobs(driver, built, raw, n, cpu, msr, ticks, word, read):
         require(job[13]['rax'] == 1 and job[16]['rax'] == token + 1, 'job release')
         for state in job[14:16]:
             check_arguments(state, (registration, token, 1))
+        if close:
+            check_arguments(job[17], (slots, token, token + 1))
+            require(job[18]['rax'] == token + 1, 'job lease closure')
     expected = [0] * 20
     expected[9:11] = [slots, 7]
     expected[15:] = [jobip, 24, 2, stacks[1], 16]
