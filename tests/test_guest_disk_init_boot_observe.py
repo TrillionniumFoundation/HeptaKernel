@@ -79,6 +79,7 @@ CONTEXT = "native_disk_init_context_start"
 USER_CONTEXT = "native_disk_init_user_context"
 ANON = "native_disk_init_anon_stack"
 INIT = "native_disk_init_anon_init"
+OWNERSHIP = "native_disk_init_anon_ownership"
 STACK = "native_disk_init_stack_start"
 STACK_PAGE = "native_disk_exec_stack"
 USER_RSP = 0x40002F40
@@ -126,6 +127,17 @@ def compact12_trace(s, kind, before, status):
                   RDI=before - 80, RSI=before - 32)),
         (CLAIM if kind == "claim" else "ext2_vfs_import",
          dict(RIP=s["compact12_" + kind + "_return"], RSP=before - 80, RBP=before - 16, RAX=status)),
+    ]
+
+
+def compact14_trace(s, kind, before, status):
+    if "compact14_" + kind not in s:
+        return []
+    return [
+        ("", dict(RIP=s["compact14_" + kind], RSP=before - 88, RBP=before - 16,
+                  RDI=before - 80, RSI=before - 32)),
+        (PARSER if kind == "parser" else OWNERSHIP,
+         dict(RIP=s["compact14_" + kind + "_return"], RSP=before - 80, RBP=before - 16, RAX=status)),
     ]
 
 
@@ -432,6 +444,15 @@ def anon_trace(s, page):
         ("", dict(RIP=s["stack_page_return"], RSP=provider, RAX=0)),
         ("", dict(RIP=s["anon_stack_provider_return"], RSP=owner, RAX=0)),
     ]
+    if "compact14_ownership" in s:
+        # VM export, initial setup and staged owner-set check.
+        stage = vm - (128 + 1488 + 720)
+        rows[2:2] = [
+            (OWNERSHIP, dict(RIP=s[OWNERSHIP], RSP=stage - 8, RDI=s["pmm_work"], RSI=12288,
+                             RDX=s["user_memory_work"], RCX=12288, R8=s["system_context"] + 12288, R9=4640)),
+            *compact14_trace(s, "ownership", stage, 0),
+            ("", dict(RIP=s["staged_ownership_return"], RSP=stage, RAX=0)),
+        ]
     if context:
         before = owner - 1184
         rows.extend([
@@ -563,12 +584,14 @@ def parser_trace(s, fetch, missing):
     rows = [
         (PARSER, dict(RIP=s[PARSER], RSP=stat - 8, RDI=s["DISK"], RSI=4194304,
                       RDX=runtime + 320, RCX=41, R8=runtime + 416, R9=48)),
+        *compact14_trace(s, "parser", stat, ENOENT if missing else 48),
         ("", dict(RIP=s["fetch_stat_return"], RSP=stat, RAX=ENOENT if missing else 48)),
     ]
     if not missing:
         rows.extend([
             (PARSER, dict(RIP=s[PARSER], RSP=read - 8, RDI=s["DISK"], RSI=4194304,
                           RDX=runtime + 368, RCX=41, R8=s["elf_file"], R9=65536)),
+            *compact14_trace(s, "parser", read, 4352),
             ("", dict(RIP=s["fetch_read_return"], RSP=read, RAX=4352)),
         ])
     return rows
@@ -783,18 +806,21 @@ def trace_points(symbols, case=None):
     if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols):
         points.extend(expected["RIP"] for _, expected in snapshot_trace(symbols))
     if EXEC in symbols:
-        parser_seen = False
-        for label, expected in exec_trace(symbols):
-            # Stat and read enter the same HIA parser. Register its address only once.
-            if label == PARSER:
-                if parser_seen:
+        parser_sites = {symbols.get(key) for key in (PARSER, "compact14_parser", "compact14_parser_return")}
+        parser_seen = set()
+        for _, expected in exec_trace(symbols):
+            # Both operations visit the same parser wrapper and private body.
+            if expected["RIP"] in parser_sites:
+                if expected["RIP"] in parser_seen:
                     continue
-                parser_seen = True
+                parser_seen.add(expected["RIP"])
             points.append(expected["RIP"])
     if LOADER in symbols or PAGES_LOADER in symbols:
         points.extend(expected["RIP"] for _, expected in loader_trace(symbols))
     if ANON in symbols:
         points.extend(expected["RIP"] for _, expected in anon_trace(symbols, None))
+        if "live_ownership_return" in symbols:
+            points.append(symbols["live_ownership_return"])
     require(len(points) == len(set(points)), "trace points overlap")
     return points
 
@@ -1316,6 +1342,19 @@ def checked_symbols(build):
                 component["publisher_sha256"] == digest(build / "native/087-fault-publish.o") ==
                 fault.PUBLISH_OBJECT, "fault capture profile changed")
         symbols["fault_capture_origin"] = fault.bind_object([parsed], symbols, raw)
+    parser_profile = "compact14_parser" in report.get("exec_result", {})
+    owner_profile = "compact14_ownership" in report.get("anon_stack", {})
+    require(parser_profile == owner_profile, "incomplete compact14 profile")
+    if parser_profile:
+        import disk_init_compact14 as deep
+        require("compact_fetch" in report["exec_result"] and READY in symbols,
+                "compact14 requires compact fetch and prepared context")
+        image = elf(kernel.read_bytes())
+        for kind, key in (("parser", "exec_result"), ("ownership", "anon_stack")):
+            sites = deep.bind(build, image, symbols, report[key], kind)
+            symbols["compact14_" + kind], symbols["compact14_" + kind + "_return"] = sites
+        symbols["live_ownership_return"], symbols["staged_ownership_return"] = deep.ownership_returns(
+            build, image, symbols)
     wide_claim = "compact12_claim" in report.get("boot_resources", {})
     wide_import = "compact12_import" in report.get("exec_result", {})
     require(wide_claim == wide_import, "incomplete compact12 profile")
@@ -1661,6 +1700,9 @@ def checked_symbols(build):
         symbols["_trace_one_instruction"] = ("exit",)
     if report.get("file_operations", {}).get("profile") == "scheduler_policy" and CALLBACK_EXIT in symbols:
         symbols["_trace_one_instruction"] = ("ud2", "dynamic")
+    if (report.get("file_operations", {}).get("profile") == "thread_addresses" and
+            "pipeline" in report and "compact14_parser" not in report.get("exec_result", {})):
+        symbols["_trace_one_instruction"] = (*USER_CASES, "dynamic")
     return kernel, report, symbols
 
 

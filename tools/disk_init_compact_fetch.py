@@ -46,23 +46,29 @@ def compile_fetch(output, disjoint, compact, archived):
     return obj
 
 
-def evidence():
+def evidence(*, parser=PARSER_SHA):
     return dict(source_sha256=SOURCE, object_sha256=OBJECT, original_sha256=ORIGINAL_SHA,
-                archived_sha256=ARCHIVED, parser_sha256=PARSER_SHA)
+                archived_sha256=ARCHIVED, parser_sha256=parser)
 
 
 def bind(output, image, symbols, component):
     archived = output / "native/077-exec-fetch.o"
     require(digest(archived) == ARCHIVED and digest(output / "native/027-parser.o") == PARSER_SHA,
             "archived fetch inputs differ")
+    parser = PARSER_SHA
+    if "compact14_parser" in component:
+        import disk_init_compact14 as deep
+        require("compact_fetch" in component, "missing parser caller")
+        deep.bind(output, image, symbols, component, "parser")
+        parser = deep.OBJECTS["parser"]
     if "compact_fetch" in component:
-        require(component["compact_fetch"] == evidence() and (output / "compact-fetch.hepta").read_bytes() == source(),
+        require(component["compact_fetch"] == evidence(parser=parser) and (output / "compact-fetch.hepta").read_bytes() == source(),
                 "fetch profile differs")
         obj, expected = output / "compact-fetch.o", OBJECT
     else:
         obj, expected = archived, ARCHIVED
     raw = obj.read_bytes()
-    require(component["admitted_object_sha256"][2:4] == [expected, PARSER_SHA] and
+    require(component["admitted_object_sha256"][2:4] == [expected, parser] and
             sha256(raw).hexdigest() == expected, "admitted fetch differs")
     parsed = compact_frames.elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]

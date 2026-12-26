@@ -264,7 +264,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -316,6 +316,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         directory_statx = directory_rename and usercopy != "rename"
     resources = resource_compiler is not None
     compact_memory = compact_memory_compiler is not None
+    compact14 = compact14_compiler is not None
+    require(not compact14 or (compact_fetch and prepared),
+            "compact14 requires --compact-fetch and --ready-compiler")
     compact12 = compact12_compiler is not None
     require(not compact12 or (compact_memory and compact_fetch and import_block_size),
             "compact12 requires --compact-memory-compiler, --compact-fetch and --import-block-size")
@@ -415,6 +418,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_anon_stack as anon
         caller = anon.compose(caller, context=anon_context)
         anon_object, anon_info = anon.compile_owner(output, anon_compiler, objects, context=anon_context, prepared=prepared)
+        if compact14:
+            import disk_init_compact14 as deep
+            objects[60] = deep.compile_provider(output, compact14_compiler, "ownership", objects[60])
+            anon_info["compact14_ownership"] = deep.evidence("ownership")
     if capture_admit:
         import disk_init_capture_admit as capture
         caller = capture.compose(caller)
@@ -431,7 +438,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         exec_object, exec_graph, exec_info = importer.compile_owner(
             output, import_compiler, exec_compiler, core_compiler, objects, base,
             initialize=import_request, block_size=import_block_size, compact_fetch=compact_fetch,
-            compact12_compiler=compact12_compiler)
+            compact12_compiler=compact12_compiler, compact14_compiler=compact14_compiler)
         exec_info.update(previous_sha256=prior_exec["object_sha256"], disjoint_sha256=prior_exec["compiler_sha256"])
     stop_info = None
     if stop_outcome:
@@ -555,6 +562,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         expected = frame_sha256 if index == 26 and frame_bridge is not None else original
         if index == 25 and import_block_size:
             expected = exec_info["compact12_import" if compact12 else "block_size"]["object_sha256"]
+        if index in (27, 60) and compact14:
+            expected = deep.OBJECTS["parser" if index == 27 else "ownership"]
         if index == 56 and compact12:
             expected = startup["compact12_claim"]["object_sha256"]
         if index == 79 and compact_memory:
@@ -905,6 +914,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(output / "anon-stack.hepta") == anon_info["source_sha256"] and
                 digest(anon_compiler) == anon_info["compiler_sha256"] and
                 digest(anon_object) == anon_info["object_sha256"], "anonymous stack inputs changed")
+        if compact14:
+            require(digest(compact14_compiler) == deep.COMPILER and pinned[27] == deep.OBJECTS["parser"] and
+                    pinned[60] == deep.OBJECTS["ownership"] and pinned[63] == deep.VM and
+                    all(name in functions for name in deep.SYMBOLS.values()), "compact14 providers differ")
+            for candidate in images:
+                deep.bind(output, candidate, symbols, anon_info, "ownership")
+                deep.ownership_returns(output, candidate, symbols)
         report["anon_stack"] = dict(anon_info, bytes_including_call=functions[anon.SYMBOL] + 8)
     if prepared:
         require(ready.contract.SYMBOL in functions and timer.SYMBOL in functions and
@@ -1030,6 +1046,7 @@ if __name__ == "__main__":
     parser.add_argument("--memory-compiler", type=Path, help="enable memory/paging with a disjoint compiler")
     parser.add_argument("--core-compiler", type=Path, help="core compiler for typed prelink admission")
     parser.add_argument("--activation-compiler", type=Path, help="enable combined CR3, PIC and device startup")
+    parser.add_argument("--compact14-compiler", type=Path, help="compact ext2 parser and VM ownership checker")
     parser.add_argument("--compact12-compiler", type=Path, help="compact ext2 import and first physical claim")
     parser.add_argument("--compact-memory-compiler", type=Path, help="use compact frames for physical allocation")
     parser.add_argument("--resource-compiler", type=Path, help="one bootcall from allocation to device RAM")
@@ -1066,7 +1083,7 @@ if __name__ == "__main__":
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
                            activation_compiler=args.activation_compiler,
                            resource_compiler=args.resource_compiler, compact_memory_compiler=args.compact_memory_compiler,
-                           compact12_compiler=args.compact12_compiler,
+                           compact12_compiler=args.compact12_compiler, compact14_compiler=args.compact14_compiler,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler, admit_compiler=args.admit_compiler,
                            snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,

@@ -931,6 +931,43 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             reader.bind(args.build, self.image, s, wrong)
 
+        def test_compact14(self):
+            s = self.symbols
+            if "compact14_parser" not in s:
+                return
+            import disk_init_compact14 as deep
+            report = json.loads((args.build / "report.json").read_text())
+            for kind, key in (("ownership", "anon_stack"), ("parser", "exec_result")):
+                component = report[key]
+                sites = deep.bind(args.build, self.image, s, component, kind)
+                for field in deep.evidence(kind):
+                    wrong = deepcopy(component)
+                    wrong["compact14_" + kind][field] = 0
+                    with self.subTest(provider=kind, key=field), self.assertRaises(ValueError):
+                        deep.bind(args.build, self.image, s, wrong, kind)
+                for address in sites:
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    body = bytearray(text["data"])
+                    body[address - text["address"]] ^= 1
+                    text["data"] = bytes(body)
+                    with self.assertRaises(ValueError):
+                        deep.bind(args.build, image, s, component, kind)
+            self.assertEqual(deep.ownership_returns(args.build, self.image, s),
+                             [s["live_ownership_return"], s["staged_ownership_return"]])
+            for name in (guest.INIT, guest.OWNERSHIP):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    deep.ownership_returns(args.build, self.image, {**s, name: s[name] + 1})
+            for name in ("live_ownership_return", "staged_ownership_return"):
+                for byte in range(5):
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    body = bytearray(text["data"])
+                    body[s[name] - 5 + byte - text["address"]] ^= 1
+                    text["data"] = bytes(body)
+                    with self.subTest(site=name, byte=byte), self.assertRaises(ValueError):
+                        deep.ownership_returns(args.build, image, s)
+
         def test_compact12(self):
             s = self.symbols
             if "compact12_import" not in s:
@@ -1103,8 +1140,9 @@ def controls(args):
             traced = "fetch_stat_return" in self.symbols
             positions = [m.start() for m in guest.TRACE.finditer(trace, start)]
             fetch = positions[1 + skip]
-            normal_end = 2 + skip + 4 * traced
-            missing_end = 2 + skip + 2 * traced
+            parser_points = 2 * traced + 2 * ("compact14_parser" in self.symbols)
+            normal_end = 2 + skip + 2 * parser_points
+            missing_end = 2 + skip + parser_points
             done, prepare, finished, end = positions[normal_end:normal_end + 4]
             failed, left = [m.start() for m in guest.TRACE.finditer(missing, index)][missing_end:missing_end + 2]
             changes = [

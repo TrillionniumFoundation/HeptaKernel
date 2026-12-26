@@ -45,7 +45,8 @@ def request():
 
 
 def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
-                  initialize=False, block_size=False, compact_fetch=False, compact12_compiler=None):
+                  initialize=False, block_size=False, compact_fetch=False, compact12_compiler=None,
+                  compact14_compiler=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == COMPILER, "wrong compact compiler")
     data = source(initialize)
@@ -80,6 +81,11 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
                 "wrong archived exec fetch inputs")
         objects[77] = fetch.compile_fetch(output, disjoint, compiler, objects[77])
         pins[2] = fetch.OBJECT
+    if compact14_compiler is not None:
+        import disk_init_compact14 as deep
+        require(compact_fetch, "compact14 parser requires compact fetch")
+        objects[27] = deep.compile_provider(output, compact14_compiler, "parser", objects[27])
+        pins[3] = deep.OBJECTS["parser"]
     paths = [obj, *(objects[i] for i in OBJECT_INDICES)]
     directory = output / "import-exec-admission"
     directory.mkdir()
@@ -101,7 +107,9 @@ def compile_owner(output, compiler, disjoint, core, objects, baseline, *,
     if compact12_compiler is not None:
         info["compact12_import"] = wide.evidence("import")
     if compact_fetch:
-        info["compact_fetch"] = fetch.evidence()
+        info["compact_fetch"] = fetch.evidence(parser=pins[3])
+    if compact14_compiler is not None:
+        info["compact14_parser"] = deep.evidence("parser")
     if initialize:
         info["initializes_request"] = True
     return obj, graph, info
