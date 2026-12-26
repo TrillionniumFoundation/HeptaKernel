@@ -1,0 +1,225 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1,f2,f3)
+fn f0(base:u64,size:u64,task:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,size:u64,task:u64)
+  ptr:u64 = call(base,size,task) {"function":"f4"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(ptr,zero)
+  branch valid create(ptr,task,zero) invalid()
+block create(addr:u64,t:u64,z:u64)
+  scale:u64 = const() {"value":256}
+  initial:u64 = const() {"value":16777216}
+  id:u64 = int.mul.wrap(t,scale)
+  word:u64 = bit.or(id,initial)
+  old:u64 = x86.atomic.cmpxchg64(addr,z,word)
+  free:bool = compare.eq(old,z)
+  yes:u64 = const() {"value":1}
+  rc:u64 = select(free,yes,z)
+  ret(rc)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn f1(base:u64,size:u64,task:u64,mask:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,size:u64,task:u64,mask:u64)
+  ptr:u64 = call(base,size,task) {"function":"f4"}
+  zero:u64 = const() {"value":0}
+  max:u64 = const() {"value":3}
+  valid:bool = compare.ne(ptr,zero)
+  nonempty:bool = compare.ne(mask,zero)
+  normal:bool = compare.le(mask,max)
+  kind:bool = bool.and(nonempty,normal)
+  ok:bool = bool.and(valid,kind)
+  branch ok read(ptr,mask,zero) invalid()
+block read(p:u64,m:u64,z:u64)
+  current:u64 = x86.atomic.cmpxchg64(p,z,z)
+  flags:u64 = bit.and(current,m)
+  sleeping:bool = compare.ne(flags,z)
+  branch sleeping wake(p,current,z) same(z)
+block wake(wp:u64,wc:u64,wz:u64)
+  upper:u64 = const() {"value":18446744073709551360}
+  running:u64 = bit.and(wc,upper)
+  old:u64 = x86.atomic.cmpxchg64(wp,wc,running)
+  applied:bool = compare.eq(old,wc)
+  one:u64 = const() {"value":1}
+  branch applied same(one) released(wp,wc,old,running,wz,one)
+block released(rp:u64,rc:u64,ro:u64,rr:u64,rz:u64,ri:u64)
+  no_cpu:u64 = const() {"value":18446744073692839935}
+  parked:u64 = bit.and(rc,no_cpu)
+  runnable:u64 = bit.and(rr,no_cpu)
+  committed:bool = compare.eq(parked,ro)
+  branch committed retry(rp,parked,runnable,rz,ri) same(rz)
+block retry(tp:u64,tc:u64,tr:u64,tz:u64,ti:u64)
+  prior:u64 = x86.atomic.cmpxchg64(tp,tc,tr)
+  won:bool = compare.eq(prior,tc)
+  result:u64 = select(won,ti,tz)
+  ret(result)
+block same(status:u64)
+  ret(status)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn f2(base:u64,size:u64,cpu:u64,start_id:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,size:u64,cpu:u64,start_id:u64)
+  ptr:u64 = call(base,size,start_id) {"function":"f4"}
+  zero:u64 = const() {"value":0}
+  width:u64 = const() {"value":64}
+  valid:bool = compare.ne(ptr,zero)
+  inside:bool = compare.lt(cpu,width)
+  ok:bool = bool.and(valid,inside)
+  branch ok begin(base,cpu,start_id,width,zero) invalid()
+block begin(ba:u64,bc:u64,bt:u64,bl:u64,bz:u64)
+  scale:u64 = const() {"value":65536}
+  one:u64 = const() {"value":1}
+  owner:u64 = int.add.wrap(bc,one)
+  tag:u64 = int.mul.wrap(owner,scale)
+  jump scan(ba,tag,bt,bl,bz)
+block scan(a:u64,o:u64,id:u64,left:u64,z:u64)
+  eight:u64 = const() {"value":8}
+  start_off:u64 = int.mul.wrap(id,eight)
+  relative:u64 = int.sub.wrap(start_off,eight)
+  location:u64 = int.add.wrap(a,relative)
+  word:u64 = x86.atomic.cmpxchg64(location,z,z)
+  mask:u64 = const() {"value":16711935}
+  busy:u64 = bit.and(word,mask)
+  available:bool = compare.eq(busy,z)
+  live:bool = compare.ne(word,z)
+  eligible:bool = bool.and(available,live)
+  branch eligible admit(a,o,id,left,z,location,word) advance(a,o,id,left,z)
+block admit(aa:u64,ao:u64,ai:u64,al:u64,az:u64,ap:u64,aw:u64)
+  idmask:u64 = const() {"value":65280}
+  unit:u64 = const() {"value":256}
+  generation:u64 = const() {"value":16777216}
+  expected:u64 = int.mul.wrap(ai,unit)
+  found:u64 = bit.and(aw,idmask)
+  self:bool = compare.eq(found,expected)
+  active:bool = compare.ge(aw,generation)
+  valid_word:bool = bool.and(self,active)
+  branch valid_word limit(aa,ao,ai,al,az,ap,aw,generation) error()
+block limit(la:u64,lo:u64,li:u64,ll:u64,lz:u64,lp:u64,lw:u64,lg:u64)
+  stop:u64 = const() {"value":9223372036837998592}
+  room:bool = compare.lt(lw,stop)
+  branch room claim(la,lo,li,ll,lz,lp,lw,lg) overflow()
+block claim(ca:u64,co:u64,ci:u64,cl:u64,cz:u64,cp:u64,cw:u64,cg:u64)
+  next:u64 = int.add.wrap(cw,cg)
+  ticket:u64 = bit.or(next,co)
+  previous:u64 = x86.atomic.cmpxchg64(cp,cw,ticket)
+  won:bool = compare.eq(previous,cw)
+  branch won done(ticket) advance(ca,co,ci,cl,cz)
+block advance(da:u64,do_:u64,di:u64,dl:u64,dz:u64)
+  mask_id:u64 = const() {"value":63}
+  incr:u64 = const() {"value":1}
+  low:u64 = bit.and(di,mask_id)
+  following:u64 = int.add.wrap(low,incr)
+  remaining:u64 = int.sub.wrap(dl,incr)
+  more:bool = compare.ne(remaining,dz)
+  branch more scan(da,do_,following,remaining,dz) done(dz)
+block done(v:u64)
+  ret(v)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block overflow()
+  eoverflow:u64 = const() {"value":18446744073709551541}
+  ret(eoverflow)
+block error()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn f3(base:u64,size:u64,ticket:u64,op:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,size:u64,ticket:u64,op:u64)
+  zero:u64 = const() {"value":0}
+  byte:u64 = const() {"value":255}
+  bits:u64 = const() {"value":8}
+  owner_mask:u64 = const() {"value":16711680}
+  owner:u64 = bit.and(ticket,owner_mask)
+  assigned:bool = compare.ne(owner,zero)
+  flags:u64 = bit.and(ticket,byte)
+  fresh:bool = compare.eq(flags,zero)
+  shifted:u64 = int.shr.checked(ticket,bits)
+  id:u64 = bit.and(shifted,byte)
+  ptr:u64 = call(base,size,id) {"function":"f4"}
+  valid:bool = compare.ne(ptr,zero)
+  live:bool = bool.and(assigned,fresh)
+  checks:bool = bool.and(live,valid)
+  branch checks select_op(ptr,ticket,op,zero) invalid()
+block select_op(p:u64,t:u64,kind:u64,z:u64)
+  commit:u64 = const() {"value":3}
+  retire:u64 = const() {"value":128}
+  apply:bool = compare.eq(kind,commit)
+  terminal:bool = compare.eq(kind,retire)
+  finish:bool = bool.or(apply,terminal)
+  branch finish release(p,t,terminal,z,retire) prepare(p,t,kind,z,commit)
+block prepare(pp:u64,pt:u64,po:u64,pz:u64,pc:u64)
+  nonzero:bool = compare.ne(po,pz)
+  bounded:bool = compare.lt(po,pc)
+  accepted:bool = bool.and(nonzero,bounded)
+  branch accepted set(pp,pt,po,pz) invalid()
+block set(sp:u64,st:u64,so:u64,sz:u64)
+  marked:u64 = bit.or(st,so)
+  before:u64 = x86.atomic.cmpxchg64(sp,st,marked)
+  changed:bool = compare.eq(before,st)
+  branch changed success() unchanged(sz)
+block release(rp:u64,rt:u64,dead:bool,rz:u64,rd:u64)
+  value:u64 = x86.atomic.cmpxchg64(rp,rz,rz)
+  upper:u64 = const() {"value":18446744073709551360}
+  held:u64 = bit.and(value,upper)
+  same:bool = compare.eq(held,rt)
+  branch same complete(rp,rt,dead,rz,rd,value) unchanged(rz)
+block complete(cp:u64,ct:u64,cd:bool,cz:u64,cr:u64,cv:u64)
+  no_cpu:u64 = const() {"value":18446744073692839935}
+  parked:u64 = bit.and(cv,no_cpu)
+  runnable:u64 = bit.and(ct,no_cpu)
+  stopped:u64 = bit.or(runnable,cr)
+  next:u64 = select(cd,stopped,parked)
+  actual:u64 = x86.atomic.cmpxchg64(cp,cv,next)
+  ok:bool = compare.eq(actual,cv)
+  branch ok success() check_wake(cp,ct,cd,cz,runnable,stopped,actual)
+block check_wake(wp:u64,wt:u64,wd:bool,wz:u64,wr:u64,ws:u64,wa:u64)
+  woken:bool = compare.eq(wa,wt)
+  after:u64 = select(wd,ws,wr)
+  branch woken retry(wp,wt,wz,after) unchanged(wz)
+block retry(ap:u64,at:u64,az:u64,an:u64)
+  previous:u64 = x86.atomic.cmpxchg64(ap,at,an)
+  won:bool = compare.eq(previous,at)
+  branch won success() unchanged(az)
+block success()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block unchanged(v:u64)
+  ret(v)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn f4(base:u64,size:u64,task:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,size:u64,task:u64)
+  bytes:u64 = const() {"value":512}
+  last:u64 = const() {"value":18446744073709551104}
+  low:u64 = const() {"value":1}
+  high:u64 = const() {"value":64}
+  align:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  offset:u64 = bit.and(base,align)
+  aligned:bool = compare.eq(offset,zero)
+  nonnull:bool = compare.ne(base,zero)
+  width:bool = compare.eq(size,bytes)
+  safe:bool = compare.le(base,last)
+  positive:bool = compare.ge(task,low)
+  bounded:bool = compare.le(task,high)
+  inrange:bool = bool.and(positive,bounded)
+  point:bool = bool.and(aligned,nonnull)
+  length:bool = bool.and(width,safe)
+  layout:bool = bool.and(point,length)
+  ok:bool = bool.and(layout,inrange)
+  branch ok slot(base,task,low) bad(zero)
+block slot(b:u64,t:u64,l:u64)
+  index:u64 = int.sub.wrap(t,l)
+  scale:u64 = const() {"value":8}
+  position:u64 = int.mul.wrap(index,scale)
+  addr:u64 = int.add.wrap(b,position)
+  ret(addr)
+block bad(z:u64)
+  ret(z)
+end
