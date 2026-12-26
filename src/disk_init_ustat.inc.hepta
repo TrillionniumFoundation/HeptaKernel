@@ -1,0 +1,55 @@
+  ustat_ops:bool = call(n) {"function":"ustat_call"}
+  before_ustat:bool = bool.or(before_handle,handle_ops)
+  claim:bool = bool.or(before_ustat,ustat_ops)
+  branch handle_request handle(ht_u,ht_c,ht_o) ustat_test(ht_u,ht_c,ht_n,ht_o,ht_a)
+block ustat_test(ut_u:mutbuf,ut_c:mutbuf,ut_n:u64,ut_o:u64,ut_a:u64)
+  ustat_request:bool = call(ut_n) {"function":"ustat_call"}
+  branch ustat_request ustat(ut_u,ut_c,ut_o) unknown()
+block ustat(us_u:mutbuf,us_c:mutbuf,us_o:u64)
+  ustat_result:u64 = call(us_u,us_c,us_o) {"function":"ustat_apply"}
+  ret(ustat_result)
+fn ustat_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  number:u64 = const() {"value":136}
+  selected:bool = compare.eq(n,number)
+  ret(selected)
+end
+fn ustat_apply(u:mutbuf,c:mutbuf,dev:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,dev:u64)
+  device:u64 = const() {"value":1}
+  known:bool = compare.eq(dev,device)
+  branch known capacity(u,c) invalid()
+block capacity(au:mutbuf,ac:mutbuf)
+  blocks:u64 = call(ac) {"function":"fs_free_blocks"}
+  total:u64 = const() {"value":2}
+  valid:bool = compare.le(blocks,total)
+  branch valid prepare(au,ac,blocks) error(blocks)
+block prepare(pu:mutbuf,pc:mutbuf,pb:u64)
+  dirs:u64 = call(pc) {"function":"fs_free_dirs"}
+  inodes:u64 = int.add.wrap(pb,dirs)
+  rsi:usize = const() {"value":79168}
+  target:u64 = call(pc,rsi) {"function":"uc_frame_read_frame"}
+  user:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4064}
+  offset:u64 = int.sub.wrap(target,user)
+  mapped:bool = compare.le(offset,last)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch mapped emit(pu,pos,pb,inodes) fault()
+block emit(eu:mutbuf,ep:usize,eb:u64,ei:u64)
+  size:usize = const() {"value":32}
+  word:usize = const() {"value":8}
+  half:usize = const() {"value":4}
+  at:usize = int.add.wrap(ep,word)
+  cleared:u64 = call(eu,ep,size) {"function":"dir_clear"}
+  tfree:u64 = call(eu,ep,half,eb) {"function":"mount_put"}
+  tinode:u64 = call(eu,at,word,ei) {"function":"mount_put"}
+  ret(cleared)
+block error(rc:u64)
+  ret(rc)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
