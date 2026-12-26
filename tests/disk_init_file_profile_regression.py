@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm", "process_ops", "rseq", "sigaltstack", "resident_pages", "madvise", "page_locks", "mempolicy", "mbind", "move_pages", "home_node", "migrate_pages", "kcmp", "memlock_limit", "lockall", "sysfs", "personality", "membarrier", "itimer", "accounting_ops", "cachestat", "file_attr", "file_attr_path", "listmount", "statmount", "listns", "file_handle", "ustat", "memory_seal", "task_policy", "private_resources", "mdwe", "semaphore", "semop")
 
 
 def workloads(profile="file-create"):
@@ -232,6 +232,9 @@ def workloads(profile="file-create"):
     if stage >= 69:
         import test_disk_init_semaphore as semaphore
         result["semaphore"] = semaphore.workload
+    if stage >= 70:
+        import test_disk_init_semop as semop
+        result["semop"] = semop.workload
     return result
 
 
@@ -472,4 +475,7 @@ def _host_checks(library, stage):
     if stage >= 69:
         import test_disk_init_semaphore as semaphore
         nested = dict(frames=semaphore.host_checks(library)["frames"], retained=nested)
+    if stage >= 70:
+        import test_disk_init_semop as semop
+        nested = dict(frames=semop.host_checks(library)["frames"], retained=nested)
     return nested

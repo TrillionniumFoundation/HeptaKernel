@@ -1,0 +1,195 @@
+  semop_ops:bool = call(n) {"function":"semop_call"}
+  before_semop:bool = bool.or(before_sem,sem_ops)
+  claim:bool = bool.or(before_semop,semop_ops)
+  branch sem_request semaphore(stm_u,stm_c,stm_n,stm_o) semop_test(stm_u,stm_c,stm_n,stm_o,stm_a)
+block semop_test(so_u:mutbuf,so_c:mutbuf,so_n:u64,so_o:u64,so_a:u64)
+  semop_request:bool = call(so_n) {"function":"semop_call"}
+  branch semop_request semop(so_u,so_c,so_n,so_o) unknown()
+block semop(sop_u:mutbuf,sop_c:mutbuf,sop_n:u64,sop_id:u64)
+  semop_result:u64 = call(sop_u,sop_c,sop_n,sop_id) {"function":"semop_apply"}
+  ret(semop_result)
+fn semop_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  plain:u64 = const() {"value":65}
+  timed:u64 = const() {"value":220}
+  simple:bool = compare.eq(n,plain)
+  wait:bool = compare.eq(n,timed)
+  selected:bool = bool.or(simple,wait)
+  ret(selected)
+end
+fn semop_apply(u:mutbuf,c:mutbuf,n:u64,id:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,id:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  ptr:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  count:u64 = call(c,rdx) {"function":"sched_read32"}
+  timeout:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  timed:u64 = const() {"value":220}
+  zero:u64 = const() {"value":0}
+  wait:bool = compare.eq(n,timed)
+  pointer:bool = compare.ne(timeout,zero)
+  explicit:bool = bool.and(wait,pointer)
+  unbounded:bool = const() {"value":false}
+  valid:bool = const() {"value":true}
+  branch explicit time_ptr(u,c,id,ptr,count,timeout) capacity(u,c,id,ptr,count,unbounded,valid)
+block time_ptr(tu:mutbuf,tc:mutbuf,ti:u64,tp:u64,tn:u64,tt:u64)
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4080}
+  offset:u64 = int.sub.wrap(tt,base)
+  fits:bool = compare.le(offset,last)
+  at:usize = int.cast(offset) {"mode":"wrap"}
+  branch fits timespec(tu,tc,ti,tp,tn,at) fault()
+block timespec(su:mutbuf,sc:mutbuf,si:u64,sp:u64,sn:u64,sa:usize)
+  word:usize = const() {"value":8}
+  nanosec:usize = int.add.wrap(sa,word)
+  sec:u64 = call(su,sa) {"function":"uc_frame_read_frame"}
+  nano:u64 = call(su,nanosec) {"function":"uc_frame_read_frame"}
+  max:u64 = const() {"value":9223372036854775807}
+  billion:u64 = const() {"value":1000000000}
+  blank:u64 = const() {"value":0}
+  together:u64 = bit.or(sec,nano)
+  seconds:bool = compare.le(sec,max)
+  fraction:bool = compare.lt(nano,billion)
+  legal:bool = bool.and(seconds,fraction)
+  immediate:bool = compare.eq(together,blank)
+  jump capacity(su,sc,si,sp,sn,immediate,legal)
+block capacity(au:mutbuf,ac:mutbuf,ai:u64,ap:u64,an:u64,aw:bool,av:bool)
+  limit:u64 = const() {"value":500}
+  empty:u64 = const() {"value":0}
+  small:bool = compare.le(an,limit)
+  some:bool = compare.ne(an,empty)
+  branch small vector(au,ac,ai,ap,an,aw,av,some) large()
+block vector(vu:mutbuf,vc:mutbuf,vi:u64,vp:u64,vn:u64,vw:bool,vv:bool,vs:bool)
+  user:u64 = const() {"value":6291456}
+  page:u64 = const() {"value":4096}
+  stride:u64 = const() {"value":6}
+  width:u64 = int.mul.wrap(vn,stride)
+  pos:u64 = int.sub.wrap(vp,user)
+  end:u64 = int.sub.wrap(page,width)
+  safe:bool = compare.le(pos,end)
+  begin:usize = int.cast(pos) {"mode":"wrap"}
+  size:usize = int.cast(width) {"mode":"wrap"}
+  stop:usize = int.add.wrap(begin,size)
+  branch vs address(vu,vc,vi,begin,stop,vw,vv,safe) invalid()
+block address(bu:mutbuf,bc:mutbuf,bi:u64,bb:usize,be:usize,bw:bool,bv:bool,bs:bool)
+  branch bs timeout_ok(bu,bc,bi,bb,be,bw,bv) fault()
+block timeout_ok(xu:mutbuf,xc:mutbuf,xi:u64,xb:usize,xe:usize,xw:bool,xv:bool)
+  branch xv lookup(xu,xc,xi,xb,xe,xw) invalid()
+block lookup(lu:mutbuf,lc:mutbuf,li:u64,lb:usize,le:usize,lw:bool)
+  mode:u64 = call(lc) {"function":"sem_mode"}
+  maximum:u64 = const() {"value":1023}
+  healthy:bool = compare.le(mode,maximum)
+  id_at:usize = const() {"value":119680}
+  current:u64 = call(lc,id_at) {"function":"sched_read32"}
+  vacant:u64 = const() {"value":0}
+  matched:bool = compare.eq(li,current)
+  active:bool = compare.ne(mode,vacant)
+  live:bool = bool.and(matched,active)
+  branch healthy object(lu,lc,lb,le,lw,mode,live) done(mode)
+block object(ou:mutbuf,oc:mutbuf,ob:usize,oe:usize,ow:bool,om:u64,ol:bool)
+  branch ol execute(ou,oc,ob,oe,ow,om) invalid()
+block execute(eu:mutbuf,ec:mutbuf,eb:usize,ee:usize,ew:bool,em:u64)
+  rc:u64 = call(eu,ec,eb,ee,ew,em) {"function":"semop_vector"}
+  ret(rc)
+block done(value:u64)
+  ret(value)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block large()
+  e2big:u64 = const() {"value":18446744073709551609}
+  ret(e2big)
+end
+fn semop_vector(u:mutbuf,c:mutbuf,begin:usize,end:usize,immediate:bool,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,begin:usize,end:usize,immediate:bool,mode:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(u,c,begin,end,immediate,mode,begin,zero,zero)
+block scan(su:mutbuf,sc:mutbuf,sb:usize,se:usize,sw:bool,sm:u64,sp:usize,sd:u64,sf:u64)
+  more:bool = compare.lt(sp,se)
+  branch more inspect(su,sc,sb,se,sw,sm,sp,sd,sf) permission(su,sc,sb,se,sw,sm,sd,sf)
+block inspect(iu:mutbuf,ic:mutbuf,ib:usize,ie:usize,iw:bool,im:u64,ip:usize,id:u64,iflag:u64)
+  half:usize = const() {"value":2}
+  op_at:usize = int.add.wrap(ip,half)
+  flag_at:usize = int.add.wrap(op_at,half)
+  next:usize = int.add.wrap(flag_at,half)
+  index:u64 = call(iu,ip) {"function":"sem_read16"}
+  op:u64 = call(iu,op_at) {"function":"sem_read16"}
+  flags:u64 = call(iu,flag_at) {"function":"sem_read16"}
+  first:u64 = const() {"value":0}
+  same:bool = compare.eq(index,first)
+  delta:u64 = bit.or(op,id)
+  options:u64 = bit.or(flags,iflag)
+  branch same scan(iu,ic,ib,ie,iw,im,next,delta,options) bad_index()
+block permission(pu:mutbuf,pc:mutbuf,pb:usize,pe:usize,pw:bool,pm:u64,pd:u64,pf:u64)
+  read:u64 = const() {"value":256}
+  write:u64 = const() {"value":128}
+  none:u64 = const() {"value":0}
+  undo:u64 = const() {"value":4096}
+  alters:bool = compare.ne(pd,none)
+  needed:u64 = select(alters,write,read)
+  bits:u64 = bit.and(pm,needed)
+  allowed:bool = compare.eq(bits,needed)
+  unsupported_bit:u64 = bit.and(pf,undo)
+  direct:bool = compare.eq(unsupported_bit,none)
+  branch allowed prepare(pu,pc,pb,pe,pw,direct) denied()
+block prepare(au:mutbuf,ac:mutbuf,ab:usize,ae:usize,aw:bool,ad:bool)
+  value_at:usize = const() {"value":119688}
+  initial:u64 = call(ac,value_at) {"function":"sched_read32"}
+  branch ad apply(au,ac,ab,ae,aw,initial) unsupported()
+block apply(ru:mutbuf,rc:mutbuf,rp:usize,re:usize,rw:bool,rv:u64)
+  left:bool = compare.lt(rp,re)
+  branch left step(ru,rc,rp,re,rw,rv) commit(rc,rv)
+block step(tu:mutbuf,tc:mutbuf,tp:usize,te:usize,tw:bool,tv:u64)
+  width:usize = const() {"value":2}
+  command:usize = int.add.wrap(tp,width)
+  option:usize = int.add.wrap(command,width)
+  after:usize = int.add.wrap(option,width)
+  raw:u64 = call(tu,command) {"function":"sem_read16"}
+  raw_flags:u64 = call(tu,option) {"function":"sem_read16"}
+  sign:u64 = const() {"value":32768}
+  scale:u64 = const() {"value":65536}
+  empty:u64 = const() {"value":0}
+  nowait:u64 = const() {"value":2048}
+  negative:bool = compare.le(sign,raw)
+  magnitude:u64 = int.sub.wrap(scale,raw)
+  under:bool = compare.lt(tv,magnitude)
+  missing:bool = bool.and(negative,under)
+  test:bool = compare.eq(raw,empty)
+  occupied:bool = compare.ne(tv,empty)
+  nonzero:bool = bool.and(test,occupied)
+  blocked:bool = bool.or(missing,nonzero)
+  flag:u64 = bit.and(raw_flags,nowait)
+  no_wait:bool = compare.eq(flag,nowait)
+  timeout:bool = bool.or(tw,no_wait)
+  increased:u64 = int.add.wrap(tv,raw)
+  decreased:u64 = int.sub.wrap(tv,magnitude)
+  candidate:u64 = select(negative,decreased,increased)
+  fits:bool = compare.lt(candidate,sign)
+  branch blocked wait(timeout) trial(tu,tc,after,te,tw,candidate,fits)
+block trial(vu:mutbuf,vc:mutbuf,vp:usize,ve:usize,vw:bool,vv:u64,vf:bool)
+  branch vf apply(vu,vc,vp,ve,vw,vv) overflow()
+block wait(short:bool)
+  branch short again() unsupported()
+block commit(cc:mutbuf,cv:u64)
+  result:u64 = call(cc,cv) {"function":"sem_set"}
+  ret(result)
+block bad_index()
+  efbig:u64 = const() {"value":18446744073709551589}
+  ret(efbig)
+block denied()
+  eacces:u64 = const() {"value":18446744073709551603}
+  ret(eacces)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block overflow()
+  erange:u64 = const() {"value":18446744073709551582}
+  ret(erange)
+block again()
+  eagain:u64 = const() {"value":18446744073709551605}
+  ret(eagain)
+end
