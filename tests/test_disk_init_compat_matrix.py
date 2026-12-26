@@ -83,6 +83,12 @@ def verify(build):
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     framecall = "callback_frame" in link
+    compact12 = "compact12_claim" in link["boot_resources"]
+    require(compact12 == ("compact12_import" in link.get("exec_result", {})), "partial compact providers")
+    if compact12:
+        import disk_init_compact12 as wide
+        require("compact_memory" in link["boot_resources"] and "compact_fetch" in link["exec_result"]
+                and "block_size" in link["exec_result"], "incomplete compact profile")
     early_start = "early_start" in link
     imagecall = "image_prepare" in link
     entrycall = "user_entry" in link
@@ -179,6 +185,13 @@ def verify(build):
                     and info["block_size"] == block.evidence(), "importer source identity")
             objects[25] = image / "import-block-size.o"
             require(matrix.hash_file(objects[25]) == block.OBJECT, "boot importer identity")
+        if compact12:
+            require(info["compact12_import"] == wide.evidence("import")
+                    and matrix.hash_file(objects[25]) == wide.PREVIOUS["import"]
+                    and (image / "compact12-import.hepta").read_bytes() == wide.source("import")[1],
+                    "compact importer source")
+            objects[25] = image / "compact12-import.o"
+            require(matrix.hash_file(objects[25]) == wide.OBJECTS["import"], "compact importer identity")
         if "compact_fetch" in info:
             import disk_init_compact_fetch as fetch
             require(matrix.hash_file(objects[77]) == fetch.ARCHIVED and matrix.hash_file(objects[27]) == fetch.PARSER_SHA
@@ -353,6 +366,13 @@ def verify(build):
                 and link["boot_resources"]["compact_memory"] == allocation.evidence(), "allocator source identity")
         objects[79] = image / "compact-memory.o"
         require(matrix.hash_file(objects[79]) == allocation.OBJECT, "physical allocator identity")
+    if compact12:
+        require(link["boot_resources"]["compact12_claim"] == wide.evidence("claim")
+                and matrix.hash_file(objects[56]) == wide.PREVIOUS["claim"]
+                and (image / "compact12-claim.hepta").read_bytes() == wide.source("claim")[1],
+                "compact page claim source")
+        objects[56] = image / "compact12-claim.o"
+        require(matrix.hash_file(objects[56]) == wide.OBJECTS["claim"], "compact page claim identity")
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
