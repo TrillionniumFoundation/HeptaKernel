@@ -41,7 +41,8 @@ def verify_build(build):
     image = build / "image"
     link = report["link"]
     require(link == strict_json((image / "report.json").read_bytes()), "different link report")
-    require(link["status"] == "PASS" and link["native_objects"] == 104
+    count = 104 + int("device_activation" in link)
+    require(link["status"] == "PASS" and link["native_objects"] == count
             and link["replaced_frame_bridge"] is True and link["full_linux_acceptance"] == "HOLD"
             and link["default_profile_changed"] is False, "wrong integration lane")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
@@ -51,7 +52,22 @@ def verify_build(build):
             and report["functions"] == source.count(b"\nfn "), "frame source drift")
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / "memory-paging.o"]
-    require(len(objects) == len(report["providers"]) == 104 and
+    if "device_activation" in link:
+        import disk_init_device_activate as device
+        activation = link["device_activation"]
+        objects.insert(-1, image / "device-activate.o")
+        require(hash_file(objects[-2]) == activation["object_sha256"]
+                and digest(device.source()) == activation["source_sha256"]
+                and activation["bootcall_records"] == 12 and activation["bootcall_relocations"] == 8,
+                "device activation differs")
+    if "task_controls" in link:
+        import build_disk_init_task_controls as task
+        controls = link["task_controls"]
+        require(hash_file(objects[75]) == controls["object_sha256"]
+                and hash_file(image / "task.hepta") == digest(task.compose_task()) == controls["source_sha256"]
+                and (controls["offset"], controls["size"]) == (task.OFFSET, task.SIZE),
+                "task controls differ")
+    require(len(objects) == len(report["providers"]) == count and
             {p.name: hash_file(p) for p in objects} == report["providers"], "object inventory")
     require(hash_file(build / "frame.o") == hash_file(objects[26]) == link["frame_bridge_sha256"],
             "frame identity")
@@ -64,7 +80,7 @@ def verify_build(build):
     return report
 
 
-def host(library):
+def host(library, with_task):
     # Run the limit oracle in a separate process so the runner keeps its descriptor budget.
     oracle = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", limit.__file__,
                                          "--linux-child", library], timeout=30))
@@ -84,7 +100,18 @@ def host(library):
     linux = dict(nofile=oracle, cpu=topology["linux"]["comparisons"],
                  credentials=identity["host_linux_order"])
     require(linux == dict(nofile=38, cpu=40, credentials=8), "Linux checks")
-    return dict(frame_cases=counts, total_frames=sum(counts.values()), linux_checks=linux)
+    result = dict(frame_cases=counts, linux_checks=linux)
+    if with_task:
+        import test_disk_init_task_controls as task
+        task_report = task.host_checks(library)
+        linux["task"] = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", task.__file__,
+                                                     "--linux-child", library], timeout=30))
+        require(linux["task"] == 528 and task_report == dict(frames=4771, shapes=18, stopped=12),
+                "task checks")
+        counts["task"] = task_report["frames"]
+        result["task_refusals"] = {k: task_report[k] for k in ("stopped", "shapes")}
+    result["total_frames"] = sum(counts.values())
+    return result
 
 
 def campaign(build, output, wrapper, replay):
@@ -93,7 +120,11 @@ def campaign(build, output, wrapper, replay):
     if not replay:
         output.mkdir(parents=True, exist_ok=False)
     jobs = []
-    for name, module in FAMILIES.items():
+    families = dict(FAMILIES)
+    if "task_controls" in link:
+        import test_disk_init_task_controls as task
+        families["task"] = task
+    for name, module in families.items():
         folder = output / name
         if not replay:
             folder.mkdir()
@@ -117,7 +148,7 @@ def campaign(build, output, wrapper, replay):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(execute, jobs))
-    checks = host(build / "providers.so")
+    checks = host(build / "providers.so", "task_controls" in link)
     require(verify_build(build) == report, "build changed during campaign")
     result = dict(status="PASS", full_linux_acceptance="HOLD", image_sha256=link["image_sha256"],
                   build_sha256=hash_file(build / "integrated.json"), qemu_sha256=hash_file(wrapper),
