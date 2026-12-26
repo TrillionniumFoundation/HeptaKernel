@@ -1,0 +1,15 @@
+async function verifyHexRaw6CapturedFile(indexText,reportText,readCapsule,T,I,bindings,spec,pinText){
+ "use strict";
+ const same=(a,b)=>I.canonical(a)===I.canonical(b);
+ if(I.identity(T.byte_helper).git_blob!=="61010f3acf30ce85565148d6442db9ff5d42d67d")throw Error("exact unchanged complete-byte helper");
+ if(!same(I.identity(pinText),spec.private_pin_text_identity))throw Error("exact complete raw pin text");
+ const pins=JSON.parse(pinText);
+ if(!same(pins,spec.six_pins))throw Error("all frozen source pins");
+ const original=await eval("("+T.byte_helper+")")(indexText,reportText,readCapsule,T,I,bindings);
+ const pin=pins.find(p=>p.name===original.name);
+ if(!pin||original.status!=="PASS_COMPLETE_CAPTURE_AND_INDEPENDENT_GZIP_BYTES")throw Error("actual complete byte result/name");
+ const raw=original.byte_verification.raw;
+ if(raw.git_blob!==pin.git_blob||raw.sha256!==pin.sha256||raw.bytes!==pin.bytes||raw.newline_count!==pin.rows||raw.ends_with_newline!==true)throw Error("complete raw Git/SHA/length/line identity");
+ const checks=[...original.checks,{check:"full decompressed Git identity equals the actual SOURCE frozen pin",pass:true},{check:"full decompressed SHA/bytes/LF/final byte equals the actual SOURCE frozen pin",pass:true}];
+ return {...original,schema:"heptakernel.hex-source-raw6-captured-file-review.v1",checks,check_count:checks.length,parent_helper_git:"61010f3acf30ce85565148d6442db9ff5d42d67d",parent_complete_result_identity:I.identity(I.canonical(original)),actual_source_raw_git_verified:true};
+}

@@ -1,0 +1,18 @@
+async function appendQualifiedCheckpoint(key,prefix,number,title,body,scope){
+ const I=eval(load("recovery-integrity-helpers").content),C=eval("("+load("root-create-verified-source")+")"),scan=eval("("+load("root-json-lexical-scan-source")+")"),oldCoverage=load("current-coverage-text"),root=scan(oldCoverage).root,arr=root.entries.find(x=>x.key.value==="progress_checkpoints").child;
+ if(arr.kind!=="array"||!arr.children.length)throw Error("checkpoint array");
+ const evidence=["final","result","row-map"].map(k=>({path:prefix+"/root-"+k+".json",git_blob:load(key+"-root-"+k+"-sha")}));
+ if(evidence.some(x=>!x.git_blob))throw Error("root evidence must be complete");
+ const cp={evidence,scope},point=arr.children[arr.children.length-1].end,addition=",\n    "+JSON.stringify(cp,null,2).split("\n").join("\n    "),newCoverage=oldCoverage.slice(0,point)+addition+oldCoverage.slice(point);
+ if(newCoverage.slice(0,point)+newCoverage.slice(point+addition.length)!==oldCoverage)throw Error("coverage complete byte inverse");
+ const parsed=JSON.parse(newCoverage),last=parsed.progress_checkpoints.pop();
+ if(I.canonical(last)!==I.canonical(cp)||I.canonical(parsed)!==I.canonical(JSON.parse(oldCoverage)))throw Error("coverage changed noncheckpoint field");
+ const inv=[{path:"compatibility/coverage.json",old:I.identity(oldCoverage),next:I.identity(newCoverage),position:point,inserted_bytes:I.utf8(addition).length,complete_old_bytes_retained:true}];
+ store(key+"-new-coverage-text",newCoverage);
+ for(const kind of ["readme","ledger"]){const old=load("current-"+kind+"-text"),at=old.indexOf("\n## Checkpoint ");if(at<0||old.includes("\n## Checkpoint "+number+" "))throw Error("markdown checkpoint insertion");const rel=kind==="ledger"?"../":"";const add="\n## Checkpoint "+number+" — "+title+"\n\n"+body+"\n\nEvidence: [root result]("+rel+prefix+"/root-result.json), [root row map]("+rel+prefix+"/root-row-map.json), [root final]("+rel+prefix+"/root-final.json).\n";
+ const next=old.slice(0,at)+add+old.slice(at);if(next.slice(0,at)+next.slice(at+add.length)!==old)throw Error(kind+" complete byte inverse");store(key+"-new-"+kind+"-text",next);inv.push({path:kind==="readme"?"README.md":"docs/full-hia-rewrite-blockers-20261223.md",old:I.identity(old),next:I.identity(next),position:at,inserted_bytes:I.utf8(add).length,complete_old_bytes_retained:true});
+ }
+ store(key+"-global-additions-proof",inv);
+ for(const kind of ["coverage","readme","ledger"])await C(key+"-new-"+kind,load(key+"-new-"+kind+"-text"));
+ return {evidence,checkpoint:cp,global_full_inverse:inv};
+}

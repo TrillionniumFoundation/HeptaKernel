@@ -45,7 +45,7 @@ The complete original Git response replay contains 31 PREP records and 28 SOURCE
 
 ## Raw observations and current scope
 
-The six raw streams report 23,645,304 bytes and 5,744 LF rows. Their actual before/after metadata and reported complete identities are verified. Independent full-body capture and lossless archive publication are the next step; this checkpoint does not claim that archive has already completed.
+The six raw streams have now been captured and losslessly archived: 23,645,304 uncompressed bytes and 5,744 LF rows, represented by 1,558,772 gzip bytes. Independent root replay passed all 513 byte checks, including complete compressed and uncompressed SHA256/Git identities, gzip CRC/ISIZE and LF counts. The archive contains nine actual binary objects; the corpus gzip is stored as four ordered parts. One data-only archive process returned exit 0; the SOURCE producer was not rerun. See the [archive replay guide](../validation/linux-hex-source-raw-archives-v1/hex59-r1/REPLAY.md), [root result](../validation/linux-hex-source-raw-archives-v1/hex59-r1/root-result.json) and [complete object map](../validation/linux-hex-source-raw-archives-v1/hex59-r1/root-row-map.json).
 
 This qualification covers the bounded SOURCE semantics and the captured process provenance. Native compilation, native execution, constant-time behavior, the default kernel integration and full Linux acceptance remain open. The global completion gates are unchanged.
 
