@@ -55,7 +55,9 @@ def compose():
     return bridge + lookup + patch[cut:]
 
 
-def build(output, kernel, disjoint, core, resource, task, extended=False):
+def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None):
+    require(not (usercopy or timer) or extended, "timer and usercopy profiles require --extended")
+    require(usercopy not in ("task", "directories", "rename"), "need the paired statx usercopy layout")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     disjoint = disjoint.resolve(strict=True)
@@ -66,16 +68,22 @@ def build(output, kernel, disjoint, core, resource, task, extended=False):
     frame.write_bytes(compile_bridge(disjoint, source))
     image = output / "image"
     link = boot.build(image, kernel, frame, digest(frame.read_bytes()), core_compiler=core,
-                      resource_compiler=resource, task_compiler=task, directory_rename=True,
-                      resource_phase=extended, directory_statx=extended)
-    require(link["native_objects"] == 104 and link["assembly_calls"] == 28 - int(extended)
+                      resource_compiler=resource, task_compiler=task, directory_rename=usercopy is None,
+                      resource_phase=extended, directory_statx=extended and usercopy is None,
+                      timer_compiler=timer, usercopy=usercopy)
+    count = 104 + int(timer is not None)
+    require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - int(timer is not None)
+            and ("timer_handoff" in link) == (timer is not None)
+            and link["task_controls"].get("profile") == usercopy
             and ("directory_statx" in link["task_controls"]) == extended
             and ("publishes_phase" in link["boot_resources"]) == extended
             and link["task_controls"]["directory_rename"] and "boot_resources" in link,
             "provider profile")
     objects = [*sorted((image / "native").glob("*.o")), image / "boot-observe.o",
                image / "boot-resources.o"]
-    require(len(objects) == 104 and objects[26].read_bytes() == frame.read_bytes()
+    if timer is not None:
+        objects.insert(-1, image / "timer-handoff.o")
+    require(len(objects) == count and objects[26].read_bytes() == frame.read_bytes()
             and compose() == source, "source or inventory drift")
     library = output / "providers.so"
     run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", library, *objects)
@@ -92,6 +100,9 @@ if __name__ == "__main__":
     for profile in ("kernel", "disjoint", "core", "resource", "task"):
         parser.add_argument("--" + profile + "-compiler", required=True, type=Path)
     parser.add_argument("--extended", action="store_true", help="include live statx and native phase 2")
+    parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
+    parser.add_argument("--usercopy", help="paired usercopy profile from disk_init_usercopy_profiles")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.kernel_compiler, args.disjoint_compiler, args.core_compiler,
-                           args.resource_compiler, args.task_compiler, args.extended)["link"], sort_keys=True))
+                           args.resource_compiler, args.task_compiler, args.extended,
+                           timer=args.timer_compiler, usercopy=args.usercopy)["link"], sort_keys=True))

@@ -162,8 +162,14 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
           resource_compiler=None, resource_phase=False,
-          directory_rename=False, directory_statx=False, timer_compiler=None):
+          directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None):
     timer_handoff = timer_compiler is not None
+    if usercopy is not None:
+        from disk_init_usercopy_profiles import PROFILES
+        require(task_compiler is not None and usercopy in PROFILES, "unknown or incomplete usercopy selection")
+        require(not directory_rename and not directory_statx, "select the usercopy provider once")
+        directory_rename = usercopy not in ("task", "directories")
+        directory_statx = directory_rename and usercopy != "rename"
     resources = resource_compiler is not None
     require(type(resource_phase) is bool and (not resource_phase or resources),
             "HIA phase publication requires the resource profile")
@@ -225,6 +231,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if directory_statx:
             import build_disk_init_directory_statx as sx
             compose_task, compile_task = sx.compose_directory_statx, sx.compile_directory_statx
+        if usercopy is not None:
+            profile = PROFILES[usercopy]
+            compose_task, compile_task = profile.compose, profile.compile
         task_input = compose_task()
         (output / "task.hepta").write_bytes(task_input)
         task_raw = compile_task(task_compiler)
@@ -336,6 +345,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             report["task_controls"]["directory_rename"] = True
         if directory_statx:
             report["task_controls"]["directory_statx"] = True
+        if usercopy is not None:
+            report["task_controls"]["profile"] = usercopy
     if coordinated:
         owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]
         require(len(owners) == 1, "memory coordinator absent from boot graph")
