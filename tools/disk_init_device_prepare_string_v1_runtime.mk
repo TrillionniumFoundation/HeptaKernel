@@ -15,6 +15,7 @@ DPS_V1_QEMU_BINARY ?= build/qualified-qemu/runtime/usr/bin/qemu-system-x86_64
 check-disk-init-device-string-source:
 	$(PYTHON) -I -S -B tools/author_disk_init_device_prepare_string_v1_runtime.py --check
 	$(PYTHON) -I -S -B tests/test_disk_init_device_prepare_string_v1_runtime_binding.py
+	$(PYTHON) -I -S -B tests/test_runtime103_qmp_binding.py
 
 build-disk-init-device-string-runtime:
 	$(PYTHON) -I -S -B tools/build_disk_init_device_prepare_string_v1_runtime.py \

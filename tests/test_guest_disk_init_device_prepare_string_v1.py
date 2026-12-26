@@ -18,6 +18,7 @@ if sys.flags.optimize or not __debug__:
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 import build_disk_init_device_prepare_string_v1_runtime as candidate
+import runtime103_qmp_binding as qmp_binding
 
 SCHEMA = 'heptakernel.disk-init-device-prepare-string-guest.v1'
 identity, require, read_receipt = candidate.identity, candidate.require, candidate.read_receipt
@@ -75,6 +76,7 @@ def source_inputs(built):
     for path in legacy.source_paths():
         result[str(path)] = identity(path)
     result[str(Path(__file__).resolve())] = identity(__file__)
+    result[str(Path(qmp_binding.__file__).resolve())] = identity(qmp_binding.__file__)
     return dict(sorted(result.items()))
 
 
@@ -83,10 +85,97 @@ def artifacts(output):
             if p.is_file() and p != Path(output) / 'report.json'}
 
 
+def stimulus_binding(case_dir, case, fixture, module):
+    """Bind the selected case to the complete syscall table in the real ELF."""
+    program = fixture['program']
+    process = case['group'] == 'process'
+    plan = (process_observer.process_plan(case['number'], case['exit_status']) if process
+            else support.stimulus(case['variant']))
+    total = len(plan) if process else (66 if case['variant'] == 'a' else 88)
+    require(program['variant'] == case['variant'] and program['plan'] == plan and
+            program['actual_syscall_goal'] == total, 'Selected case syscall stimulus differs')
+    require(fixture['block_size'] == case['block_size'] and
+            fixture['missing_second'] is (case['kind'] == 'missing-second') and
+            program['bad_magic'] is (case['kind'] == 'bad-elf') and
+            program['elf_kind'] == (3 if case['kind'] == 'bad-layout' else 2),
+            'Selected case disk or ELF stimulus differs')
+    require(program['full_stat_records_observed'] is process and
+            program['stat_record_bytes'] == (144 if process else 0) and
+            program['stat_records_offset'] == (8192 if process else None),
+            'Selected case stat observation differs')
+    expected_module_bytes = case.get('module_bytes', 0)
+    require((module is not None) == bool(expected_module_bytes), 'Selected case module presence differs')
+    if module is not None:
+        require(module['path'] == str(case_dir / 'module.bin') and
+                len(read_receipt(module)) == expected_module_bytes, 'Selected case module extent differs')
+    plan_bytes = support.syscall_plan_bytes(plan)
+    require((case_dir / 'program/syscall-plan.bin').read_bytes() == plan_bytes,
+            'Saved syscall plan differs from selected case')
+    linked = support.elf(read_receipt(program['linked']))
+    code = linked['sections']['.text']
+    table = linked['symbols']['user_plan']['value'] - code['address']
+    require(0 <= table <= len(code['data']) - len(plan_bytes) and
+            code['data'][table:table + len(plan_bytes)] == plan_bytes,
+            'Linked user ELF contains another syscall table')
+    image = read_receipt({key: program[key] for key in ('path', 'bytes', 'sha256')})
+    require(program['entry_offset'] == (0x100 if case['variant'] == 'a' else 0x180) and
+            program['entry'] == support.CODE + program['entry_offset'] and
+            len(code['data']) == program['code_bytes'] and
+            candidate.sha(code['data']) == program['code_sha256'] and
+            image[program['entry_offset']:program['code_file_bytes']] == code['data'] and
+            int.from_bytes(image[16:18], 'little') == program['elf_kind'] and
+            image[:4] == (b'\0ELF' if program['bad_magic'] else b'\x7fELF'),
+            'Loaded user ELF stimulus differs from its linked text')
+    if case['group'] == 'timer':
+        expected_registers = dict(zip(timer_observer.ORDER, timer_observer.CANARIES + (program['token'],)))
+        require(program['timer_idle_registers'] == expected_registers and
+                program['timer_idle_flags'] == 0x202 and program['user_delay_iterations'] == 262144,
+                'Selected timer stimulus differs')
+    return dict(selected_case_stimulus_bound=True, syscall_plan_rows=len(plan),
+                complete_linked_syscall_table_bound=True)
+
+
+def qmp_observation_binding(case_dir, case, built, journal, snapshots, observation_rows):
+    """Account for every monitor read, including the original loader prediction."""
+    symbols = built['physical_binding']['symbols']
+    allowed = {'xp /32gx 0x%x' % symbols['runtime_state']}
+    if case['group'] == 'timer':
+        allowed.add('xp /1gx 0x%x' % (symbols['irq_state'] + 8))
+    prediction_dumps = []
+    path = case_dir / 'user-memory-prediction/prediction.json'
+    if path.is_file():
+        prediction = qmp_binding.strict_json(path.read_bytes())
+        require(prediction['from_actual_loader_records_and_independent_allocator'] is True and
+                prediction['from_native_claim_receipt'] is False and
+                prediction['physical_frame_contents_used_for_prediction'] is False,
+                'Loader prediction provenance differs')
+        ranges = {'low-memory': (0, 1048576),
+            'extra-metadata': (symbols['__kernel_end'], 0x5df000 - symbols['__kernel_end']),
+            'boot-request': (symbols['boot_request'], 32), 'boot-work': (symbols['boot_work'], 16384)}
+        require(set(prediction['inputs']) == set(ranges), 'Loader prediction read inventory differs')
+        for name, (address, size) in ranges.items():
+            row = prediction['inputs'][name]
+            require(row['address'] == address and row['bytes'] == size and
+                    row['file']['path'] == str(path.parent / (name + '.bin')) and
+                    len(read_receipt(row['file'])) == size, 'Loader prediction dump differs')
+            prediction_dumps.append(row)
+        pages = prediction['physical_pages']
+        require(type(pages) is list and len(pages) == len(set(pages)) == 6 and
+                all(type(page) is int and 0 < page < case['ram_mib'] * 1048576 and page % 4096 == 0
+                    for page in pages), 'Loader prediction frame inventory differs')
+        require(all(snapshot['user_memory_dump_prediction']['physical_pages'] == pages for snapshot in snapshots),
+                'Polling reads and saved user frames use different predictions')
+        for offset in (support.DONE_OFFSET, support.COUNTER_OFFSET):
+            allowed.add('xp /1gx 0x%x' % support.data_word_address(pages, offset))
+    return qmp_binding.bind_observations(journal, observation_rows,
+        prediction_dumps=prediction_dumps, allowed_physical_reads=allowed)
+
+
 def machine_binding(case_dir, case, machine, built, fixture, qemu, module):
     require(json.loads((case_dir / 'machine.json').read_bytes()) == machine and machine['returncode'] == 0,
             'Original machine report changed')
     require(machine['image'] == built['executable']['image'], 'Guest used another image')
+    stimulus = stimulus_binding(case_dir, case, fixture, module)
     timer = case['group'] == 'timer'
     snapshots = machine['snapshots'] if timer else [machine]
     require(len(snapshots) == (2 if timer else 1) and
@@ -119,23 +208,9 @@ def machine_binding(case_dir, case, machine, built, fixture, qemu, module):
     require(machine['timeout_seconds'] == 180 and machine['started_monotonic_ns'] <
             snapshots[0]['stopped_monotonic_ns'] <= snapshots[-1]['stopped_monotonic_ns'] <
             machine['finished_monotonic_ns'], 'Guest timing scope changed')
-    log = [json.loads(line) for line in (case_dir / 'qmp.jsonl').read_text().splitlines()]
-    requests = [r['value'] for r in log if r['kind'] == 'request']
-    replies = {r['value']['id']: r['value']['return'] for r in log
-               if r['kind'] == 'response' and 'id' in r['value'] and 'return' in r['value']}
-    require([r['id'] for r in requests] == list(range(1, len(requests) + 1)) and
-            set(replies) == set(range(1, len(requests) + 1)), 'QMP request/reply inventory differs')
-    require(requests[0]['execute'] == 'qmp_capabilities' and requests[-1]['execute'] == 'quit',
-            'QMP session boundaries changed')
-    reads = []
-    for request in requests:
-        require(request['execute'] in ('qmp_capabilities', 'query-status', 'stop', 'cont', 'quit',
-                                      'human-monitor-command'), 'Unaccounted QMP operation')
-        if request['execute'] == 'human-monitor-command':
-            cmd = request['arguments']['command-line']
-            require(cmd.startswith(('xp /', 'pmemsave ', 'info registers', 'info pic')),
-                    'Unaccounted monitor operation')
-            reads.append((cmd, replies[request['id']]))
+    journal = qmp_binding.read_journal((case_dir / 'qmp.jsonl').read_bytes(),
+        machine['started_monotonic_ns'], machine['finished_monotonic_ns'])
+    observation_rows = []
     for ordinal, snapshot in enumerate(snapshots):
         if timer:
             saved = json.loads((case_dir / ('snapshot-' + str(ordinal)) / 'machine.json').read_bytes())
@@ -144,18 +219,17 @@ def machine_binding(case_dir, case, machine, built, fixture, qemu, module):
         cpu = read_receipt(snapshot['cpu_registers_snapshot']).decode()
         require(support.cpu_registers(cpu) == snapshot['cpu'], 'CPU register parse changed')
         pic = read_receipt(snapshot['pic_registers_snapshot']).decode()
-        require(('info registers', cpu) in reads and ('info pic', pic) in reads,
-                'CPU or PIC snapshot not bound to QMP')
         for row in snapshot['dumps'].values():
             raw = read_receipt(row['file'])
             require(len(raw) == row['bytes'], 'Saved physical dump extent changed')
-            command = 'pmemsave 0x%x %d "%s"' % (row['address'], row['bytes'], row['file']['path'])
-            require((command, row['monitor_response']) in reads, 'Saved physical dump not bound to QMP')
+        observation_rows.append(dict(stopped_monotonic_ns=snapshot['stopped_monotonic_ns'],
+            cpu_text=cpu, pic_text=pic, dumps=list(snapshot['dumps'].values())))
+    strict = qmp_observation_binding(case_dir, case, built, journal, snapshots, observation_rows)
     if timer:
         require(read_receipt(machine['trace']) == (case_dir / 'hardware.log').read_bytes() and
                 read_receipt(machine['debug']) == (case_dir / 'debug.log').read_bytes() == b'',
                 'Timer trace/debug capture changed')
-    return dict(exact_guest_command_bound=True, qmp_requests=len(requests), all_saved_dumps_bound=True,
+    return dict(exact_guest_command_bound=True, all_saved_dumps_bound=True, **strict, **stimulus,
         complete_cpu_and_pic_bound=True, saved_snapshots=len(snapshots), readonly_media=case['readonly'],
         guest_image=built['executable']['image'], production_text_patch_commands=0,
         internal_import_calls_directly_traced=False)
@@ -269,6 +343,7 @@ def verify(report, *, verify_runtime=True):
     with tempfile.TemporaryDirectory(prefix='runtime103-guest-saved-') as temp:
         for row in report['results']:
             case, result = row['case'], row['result']
+            require(result['fixture']['program'] == result['program'], 'Case and disk use different programs')
             case_dir = output / case['name']
             require(result['status'] == 'PASS' and json.loads(read_receipt(row['original_case_report'])) == result and
                     row['original_case_report']['path'] == str(case_dir / 'report.json'),
