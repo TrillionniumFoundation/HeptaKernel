@@ -44,7 +44,8 @@ EXTRA = {
 }
 
 
-FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888)}
+FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888),
+               "linkat": (1930, 372), "hardlinks": (2029, 372)}
 
 
 def extra_programs(selection):
@@ -64,6 +65,7 @@ def verify(build):
     link, image = report["link"], build / "image"
     admit = "capture_admit" in link
     execute = "exec_result" in link
+    imported = link.get("exec_result", {}).get("imports_vfs", False)
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     split = "file_operations" in link
@@ -78,7 +80,7 @@ def verify(build):
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
             and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + pages
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall, "profile mismatch")
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -141,7 +143,21 @@ def verify(build):
                 and matrix.hash_file(capture.SOURCE) == info["source_sha256"]
                 and (info["admitted_records"], info["admitted_relocations"]) == (11, 5),
                 "memory admission identity")
-    if execute:
+    if imported:
+        import disk_init_import_exec as importer
+        objects.insert(-1, image / "import-exec.o")
+        info = link["exec_result"]
+        hashes = [matrix.hash_file(objects[i]) for i in (-2, *importer.OBJECT_INDICES)]
+        require(execute and info["object_sha256"] == hashes[0] == importer.OBJECT
+                and info["compiler_sha256"] == importer.COMPILER and info["admitted_object_sha256"] == hashes
+                and digest(importer.source()) == matrix.hash_file(image / "import-exec.hepta") == info["source_sha256"]
+                and info["previous_sha256"] == matrix.hash_file(image / "exec-result.o")
+                == "cd6eef51e959e485cc736749771846fd8763c43a53139d606c1225399aed7679"
+                and info["disjoint_sha256"] == "f890e615797ba5c11496ce45f3fb98eb4acaee05fb62c9fee48149fe6c137c07"
+                and info["request_sha256"] == digest(importer.request())
+                and (info["admitted_records"], info["admitted_relocations"]) == (13, 7),
+                "import and exec identity")
+    elif execute:
         import disk_init_exec_result as startup
         objects.insert(-1, image / "exec-result.o")
         info = link["exec_result"]
@@ -274,8 +290,11 @@ def host(library, extra, volume, file_profile=None):
                         checks["frame_cases"][name] = nested["frames"]
                         nested = nested["retained"]
                         module = importlib.import_module("test_disk_init_" + name)
+                        option = "--linux-child"
+                        if name == "tmpfile" and "linkat" in added[:added.index(file_profile)+1]:
+                            option = "--linux-child-linkat"
                         refs = int(subprocess.check_output([sys.executable, "-I", "-S", "-B", module.__file__,
-                                                            "--linux-child", library], timeout=150))
+                                                            option, library], timeout=150))
                         require(refs == FILE_COUNTS[name][1], "file Linux coverage differs")
                         checks["linux_checks"][name] = refs
                 for name in ("sigmask", "signal-wait"):

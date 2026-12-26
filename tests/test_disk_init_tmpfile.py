@@ -118,7 +118,7 @@ def host_checks(path, *, linkat=False):
     return dict(frames=ns.calls, retained=memfd.host_checks(path))
 
 
-def linux_child(path):
+def linux_child(path, *, linkat=False):
     linux = C.CDLL(None, use_errno=True)
     linux.syscall.restype = C.c_long
     ns = create.sx.namespace(path)
@@ -145,7 +145,7 @@ def linux_child(path):
                         "Linux temporary file flags")
                 require(os.write(fd, b"tmp") == 3 and not os.listdir("."),
                         "Linux anonymous write")
-                verify(ns, nr, mask=mask, flags=flags, mode=mode)
+                verify(ns, nr, mask=mask, flags=flags, mode=mode, linkat=linkat)
             finally:
                 os.close(fd)
     print(json.dumps(ns.calls))
@@ -243,8 +243,8 @@ def campaign(compiler, disjoint, qemu, output):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--linux-child":
-        linux_child(Path(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] in ("--linux-child", "--linux-child-linkat"):
+        linux_child(Path(sys.argv[2]), linkat=sys.argv[1] == "--linux-child-linkat")
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--compiler", type=Path, required=True)

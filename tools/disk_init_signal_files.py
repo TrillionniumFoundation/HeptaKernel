@@ -15,6 +15,10 @@ OBJECTS = {
               "dae2f207bd912bf70cb37201addeda86d3793e4e6c0f852f5cccc0dc31d0e8cf"),
     "tmpfile": ("13187b2afedb9265ee202f7d72e4e5b3ac7908152f63a8894ce3cdd03f9ba526",
                 "b166bd9eb058183a43b1be0e3aa18de1843be9747b9c82310f62743ec069fc52"),
+    "linkat": ("5d5834229a4b19f5c68fceb0d7fbc64518e288c598a33026d7a422ae7e0dfbda",
+               "18efc876584774d3e93a12cce8081ff62fdf9e0e36c4e42e90123dfc7938c836"),
+    "hardlinks": ("90d91b77c46a7b441d51909a4351d840f0590c45a679c3e88b3734c2802611d5",
+                  "10cc68a50e259183a834f413f1cd5bf027ce870246d80e5bccf6b1ee6c80ade7"),
 }
 
 
@@ -24,12 +28,19 @@ def source(profile="mknod"):
     require(digest(parent) == "76ec5e8ce88bf7a25da0f236173af36ad60233a67f2913cb7efb7c81f5d5305a",
             "signal frame drift")
     pair = node.augment(*split.partition(parent))
-    if profile in ("memfd", "tmpfile"):
+    stage = tuple(OBJECTS).index(profile)
+    if stage >= 1:
         import build_disk_init_memfd as memfd
         pair = memfd.augment(*pair)
-    if profile == "tmpfile":
+    if stage >= 2:
         import build_disk_init_tmpfile as tmpfile
         pair = tmpfile.augment(*pair)
+    if stage >= 3:
+        import build_disk_init_linkat as linkat
+        pair = linkat.augment(*pair)
+    if stage >= 4:
+        import build_disk_init_hardlinks as links
+        pair = links.augment(*pair)
     return pair
 
 
