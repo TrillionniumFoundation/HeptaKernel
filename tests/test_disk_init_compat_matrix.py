@@ -79,7 +79,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "mbind": (9031, 818),
                "move_pages": (5943, 139),
                "home_node": (6055, 585),
-               "migrate_pages": (6701, 216)}
+               "migrate_pages": (6701, 216),
+               "kcmp": (5348, 1251)}
 
 
 def extra_programs(selection):
