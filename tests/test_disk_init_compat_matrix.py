@@ -52,7 +52,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "nonblock_open": (1631, 1056),
                "fd_queries": (3700, 1782),
                "ram_advice": (3270, 3228),
-               "memfd_shrink": (3280, 720)}
+               "memfd_shrink": (3280, 720),
+               "memfd_write": (1769, 864)}
 
 
 def extra_programs(selection):
@@ -340,8 +341,9 @@ def verify(build):
             module = importlib.import_module("test_disk_init_" + file_profile)
             binding = module.abi_checks(image, image / "native", objects[103])
             routed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("metadata_route")
-            require(binding["bindings"] == 15 + routed and binding["metadata_bindings"] == 5
-                    and binding["relocations"] == 51 + routed, "metadata linkage")
+            sealed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("memfd_write")
+            require(binding["bindings"] == 15 + routed + sealed and binding["metadata_bindings"] == 5
+                    and binding["relocations"] == 51 + routed + sealed, "metadata linkage")
         elif file_profile == "mknod":
             binding = split_abi.abi_checks(image, image / "native")
             require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2

@@ -52,6 +52,9 @@ OBJECTS = {
     "memfd_shrink": ("d5ced4d10c5ee19764fa9224c829cc490cadcb91a7ed05059ca8e751e7e893da",
                     "a960e26f5e7b1e2e2b008310d171e4630a37830f1589fa2e433fed3009e6da11",
                     "312ad6c15579309fe843e9bc24e55ede695015fa12ce99c8c65a5635ca1d87a0"),
+    "memfd_write": ("46231e89a2b91bccfc56a96103c74ffc3dc0fa63eee388cfdc2a38d32e2ab55c",
+                    "20e48efd43f1979f79750fdfeb92fec7632c66adf8d6bffe66ec5e7a1f1c2908",
+                    "79c9985144f8fbf085171f3028aec13cf2d6eb5634b57a0d7219d3989ae74d2d"),
 }
 
 
@@ -111,6 +114,9 @@ def source(profile="mknod"):
     if stage >= 16:
         import build_disk_init_memfd_shrink as shrink
         pair = shrink.augment(*pair)
+    if stage >= 17:
+        import build_disk_init_memfd_write as writes
+        pair = writes.augment(*pair)
     return pair
 
 
