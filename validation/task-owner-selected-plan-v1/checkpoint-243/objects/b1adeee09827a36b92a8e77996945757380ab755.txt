@@ -1,0 +1,94 @@
+function reviewSelectedRequestOriginalDataConsumer(T,I,bindings){
+ "use strict";
+ const records=[],check=(ok,label,detail=null)=>{if(!ok)throw Error("selected-request-static: "+label);records.push({check:label,passed:true,details:detail});};
+ const sourceRoles=["math","parent_reader","framer","jssha","driver","subject","vm","fixture","abi"],S={};for(const r of sourceRoles)S[r]=T[r];
+ for(const[role,pin]of Object.entries({parent_consumer:"75dbc515a31e1b3c33d57bf718e5da82dbb75ff5",parent_actual_result:"b825507f2c9335f52140488bb0ada1dd1a65145a",report_capture:"180a7b6065613c166c92d1cfc744f23ddda34f1d"}))check(I.gitBlob(T[role])===pin,"whole fixed additional input/"+role);
+ const M=eval("("+T.math+")")(I),C=eval("("+T.consumer+")")(S,I),D=C.describe(),P=M.staticProgram(T.subject),CTOR="native_task_aggregate_selected_request_v1";
+ const clone=x=>M.exactJSON(M.stringify(x)).value,reject=(label,fn)=>{let caught=false;try{fn();}catch(e){caught=true;}check(caught,"reject/"+label);};
+ check(D.frozen_cases===102&&D.mixed_attempt_order.length===160,"complete frozen model order");
+ check(M.same(D.expected_counts,{REQUEST_READY:58,REFUSE:39,ARGUMENT_REFUSAL:5}),"independent102 input classification");
+ check(D.actual_binding===null,"actual raw binding remains external");
+ for(const[k,p]of Object.entries(D.source_pins))check(I.gitBlob(T[k])===p,"complete source pin/"+k);
+ for(const name of["exactCounters","readLine","dataObject","operationCensus","verifyReturned"])check(D.whole_preserved_data_helpers[name]&&T.consumer.includes('whole("'+name+'"'),"whole original data helper/"+name,D.whole_preserved_data_helpers[name]);
+ const getWhole=(text,start,end)=>{const a=text.indexOf(start),b=text.indexOf(end,a);check(a>=0&&b>a,"whole parent unit/"+start);return text.slice(a,b);};
+ for(const[start,end]of[["function W(","const SHAPE="],["function relation(","function id3("],["function id3(","const cases="],["function frameLoads(","function frameCheck("],["function frameCheck(","function gateVisits("],["function gateVisits(","function inspectObservation("]]){
+  const parent=getWhole(T.parent_consumer,start,end);
+  const childStart=T.consumer.indexOf(start);check(childStart>=0&&T.consumer.slice(childStart,childStart+parent.length)===parent,"unchanged parent implementation/"+start,I.identity(parent));
+ }
+ const oldActual=JSON.parse(T.parent_actual_result);
+ check(oldActual.status==="PASS_COMPLETE_CAPTURE_GZIP_BYTES_AND_INDEPENDENT_DATA_SEMANTICS"&&oldActual.independent_data_result.counts.observations===462,"actual qualified parent data result only, not rerun");
+ const zero=()=>Object.fromEntries(["parses","calls","returns","instructions","blocks","internal_calls","loads","stores","loans_started","loans_ended"].map(k=>[k,0]));
+ const components=[],admission=[],shapeRows=[];
+ for(const a of D.mixed_attempt_order){
+  const c=C.componentAttempt(a.call_ordinal);
+  check(c.id===a.id&&c.case_ordinal===a.ordinal&&c.phase===a.phase,"entire fixed mixed plan/"+a.call_ordinal);
+  if(a.phase==="gate"){
+   const frame=Number(BigInt("0x"+c.authority_hex.slice(48,64).match(/../g).reverse().join("")))===0?320:480;
+   const aa=M.bytes(c.authority_hex),rr=M.bytes(c.second_hex),loads=[];
+   for(let j=0;j<160;j++)loads.push(["asr_frame_equal",0,frame+j,aa[frame+j]],["asr_frame_equal",1,144+j,rr[144+j]]);
+   const component={loads,block_visits:{"asr_frame_equal:start":1,"asr_frame_equal:loop":161,"asr_frame_equal:byte":160,"asr_frame_equal:yes":1}};
+   C.checkFramePrefix(a.call_ordinal,M.stringify(component));check(true,"synthetic/full-frame-prefix/"+a.call_ordinal);
+   const bad=clone(component);bad.loads[0][3]^=1n;reject("frame-byte/"+a.call_ordinal,()=>C.checkFramePrefix(a.call_ordinal,bad));
+   continue;
+  }
+  if(c.expected.kind==="REQUEST_READY"){
+   const w=C.componentSuffix(c.case_ordinal),component={memory_events:w.events,loads:w.loads,stores:w.stores};
+   C.checkSuccessfulSuffix(c.case_ordinal,M.stringify(component));check(true,"synthetic/full-568-event-write-suffix/"+c.case_ordinal);
+   check(w.events.length===568&&w.loads.length===264&&w.stores.length===304,"complete output width/"+c.case_ordinal);
+   const bad=clone(component);bad.stores[0][2]^=1n;reject("write-byte/"+c.case_ordinal,()=>C.checkSuccessfulSuffix(c.case_ordinal,bad));
+   const re=clone(component),at=re.memory_events.findIndex(e=>e[0]==="load");
+   [re.memory_events[at],re.memory_events[at+1]]=[re.memory_events[at+1],re.memory_events[at]];
+   [re.loads[0],re.loads[1]]=[re.loads[1],re.loads[0]];
+   reject("reordered-coherent-read-suffix/"+c.case_ordinal,()=>C.checkSuccessfulSuffix(c.case_ordinal,re));
+  }
+  if(!["shape","admission"].includes(c.expected.stage))continue;
+  const denied=c.expected.stage==="admission",delta=zero(),r={ordinal:c.case_ordinal,id:c.id,entry:CTOR,views:c.views,guards:c.guards,counter_delta:delta};
+  if(denied){r.failure_context_returned=false;r.exception={type:"ValueError",module:"builtins",message:c.expected.error,traceback:"Traceback (most recent call last):\n  Synthetic component data only, no SOURCE execution\nValueError: "+c.expected.error+"\n"};}
+  else{
+   const ir=P.functions[CTOR].blocks.start.instructions.length+P.functions[CTOR].blocks.shape.instructions.length;Object.assign(delta,{calls:1,returns:1,instructions:ir,blocks:2});
+   r.result={"return":BigInt(c.expected.return_u64),active_loans_final:0,instructions:ir,blocks:2,loads:[],stores:[],memory_events:[],loan_events:[],block_visits:{[CTOR+":start"]:1,[CTOR+":shape"]:1},active_frames_max:1,loans_started:0,loans_ended:0,instruction_fuel:65536,block_fuel:8192,root_lengths:{"0":c.authority_hex.length/2,"1":c.second_hex.length/2}};
+  }
+  const envelope={schema:"heptakernel.task-aggregate-selected-request-source.actual-call.v1",phase:"constructor",call_ordinal:a.call_ordinal,returned:!denied,record:r},line=M.stringify(envelope),v=clone(envelope);
+  const summary=C.inspectObservation(line,a.call_ordinal);C.inspectCheck(M.stringify(summary.check),a.call_ordinal,summary);
+  check(true,"synthetic/complete-"+c.expected.stage+"-record/"+a.call_ordinal);
+  components.push({call_ordinal:a.call_ordinal,kind:c.expected.kind,line_identity:I.identity(line),check_identity:I.identity(M.stringify(summary.check))});
+  (denied?admission:shapeRows).push({ordinal:a.call_ordinal,value:v,summary});
+ }
+ check(admission.length===5&&shapeRows.length===15,"exact synthetic complete-record scope, no successful VM contexts invented");
+ const mutate=(row,label,fn)=>{const x=clone(row.value);fn(x);reject(label,()=>C.inspectObservation(x,row.ordinal));};
+ for(const row of admission){
+  for(const key of Object.keys(row.value.record.counter_delta))mutate(row,"admission/"+row.ordinal+"/charge-"+key,x=>x.record.counter_delta[key]=1n);
+  for(const[key,value]of[["result",{}],["failure_context_returned",true]])mutate(row,"admission/"+row.ordinal+"/"+key,x=>x.record[key]=value);
+  mutate(row,"admission/"+row.ordinal+"/returned",x=>x.returned=true);
+  mutate(row,"admission/"+row.ordinal+"/message",x=>x.record.exception.message="other error");
+  mutate(row,"admission/"+row.ordinal+"/module",x=>x.record.exception.module="other");
+  mutate(row,"admission/"+row.ordinal+"/missing-traceback",x=>delete x.record.exception.traceback);
+ }
+ const first=shapeRows[0];
+ for(const[title,fn]of[
+  ["extra-envelope",x=>x.extra=true],["wrong-global-ordinal",x=>x.call_ordinal++],["wrong-case-ordinal",x=>x.record.ordinal++],["wrong-phase",x=>x.phase="gate"],
+  ["wrong-id",x=>x.record.id+="x"],["readonly-view",x=>x.record.views[1].readonly=true],["offset",x=>x.record.views[0].offset++],
+  ["backing-index",x=>x.record.views[0].backing_index=1n],["guard-before",x=>x.record.guards[0].before_hex="00"+x.record.guards[0].before_hex.slice(2)],
+  ["guard-after",x=>x.record.guards[1].after_hex="00"+x.record.guards[1].after_hex.slice(2)],["return",x=>x.record.result.return++],
+  ["call-charge",x=>x.record.counter_delta.calls++],["IR-charge",x=>x.record.result.instructions++],["block-charge",x=>x.record.result.blocks++],
+  ["frame-bound",x=>x.record.result.active_frames_max=4n],["shape-root-length",x=>x.record.result.root_lengths["0"]++],
+  ["loan",x=>x.record.result.loan_events.push(["loan.end",1n,CTOR+":ledger"])],["store",x=>x.record.result.stores.push([1n,0n,0n])],
+  ["numeric-string",x=>x.record.result.instructions=String(x.record.result.instructions)]
+ ])mutate(first,"shape/"+title,fn);
+ const checkBad=clone(first.summary.check);checkBad.stores=1n;reject("check-not-observation",()=>C.inspectCheck(checkBad,first.ordinal,first.summary));
+ reject("duplicate-JSON-key",()=>C.inspectObservation('{"schema":"x","schema":"y"}',first.ordinal));
+ reject("rounded-u64",()=>C.inspectObservation(M.stringify(first.value).replace('"return":18446744073709551594','"return":18446744073709552000'),first.ordinal));
+ check(bindings&&Object.keys(bindings).join(",")==="workspace"&&I.utf8(bindings.workspace).length===38&&I.sha256(bindings.workspace)==="3d6770ca4226d9ec2e5c063a7a6ec0bf915ab2b454ebadaaaabeb6c7c610a1c7","explicit private restoration binding");
+ const markers=[...new Set(T.report_capture.match(/<PRIVATE_[^<>]+>/g)||[])];check(M.same(markers,["<PRIVATE_AGGREGATE238_VALUE_00>"]),"complete actual report marker set");
+ const cap=JSON.parse(T.report_capture.split(markers[0]).join(bindings.workspace));let body=[];
+ for(const p of cap.pages){const u=I.U(JSON.parse(p.original_response_text)),projected=I.utf8Decode(I.base64Decode(u.data_base64)),b=I.utf8(projected.split(markers[0]).join(bindings.workspace));const restored=p.original_response_text.split(u.data_base64).join(I.base64Encode(b));check(I.canonical(I.identity(restored))===I.canonical(p.original_response_identity),"original report page response identity after explicit UTF8 payload restoration");check(I.sha256(b)===u.chunk_sha256,"exact actual report page bytes");body.push(...b);}
+ const text=I.utf8Decode(body).split(markers[0]).join(bindings.workspace),pin={bytes:cap.identity.bytes,sha256:cap.identity.sha256,git_blob:cap.identity.git_blob};
+ check(I.gitBlob(text)==="45ea3685307f299245243ef067a239d37f435be2"&&I.sha256(text)===pin.sha256,"full actual report original bytes");
+ const actual=C.inspectReport(text,pin);check(actual.report.actual_attempts===160n&&actual.report.actual_returns===155n,"actual report-only binding passes; raw still pending");
+ const changed=clone(actual.report);changed.observed_admission_refusals=4n;const altered=M.stringify(changed)+"\n";
+ reject("report-admission-census",()=>C.inspectReport(altered,{bytes:I.utf8(altered).length,sha256:I.sha256(altered),git_blob:I.gitBlob(altered)}));
+ return{schema:"heptakernel.selected-request-data-consumer-static-review.v1",status:"PASS_STATIC_MODEL_COMPONENTS_AND_ACTUAL_REPORT_ONLY",checks:records.length,check_records:records,
+  negative_controls:records.filter(x=>x.check.startsWith("reject/")).length,synthetic_complete_records:components,synthetic_scope:{admission_records:5,shape_return_records:15,successful_write_suffix_components:58,gate_frame_prefix_components:58,actual_source_contexts_generated:0},
+  actual_report_identity:pin,actual_report_numeric_tokens:actual.report_numeric_tokens,actual_report_counters_decimal:Object.fromEntries(Object.entries(actual.report.counters).map(([k,v])=>[k,v.toString()])),
+  actual_raw_replay:null,actual_gzip_binding:null,description:D,H_calls:0,Python_HIA_VM_native_executions:0,producer_starts:0,main_writes:0};
+}

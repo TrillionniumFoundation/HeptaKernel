@@ -1,0 +1,25 @@
+async function stageOwnerPlanLargeFixture(key,role,path,body,expectedGit){
+ const I=eval(load("recovery-integrity-helpers").content),U=I.U,C=eval("("+load("root-create-verified-source")+")"),P=eval("("+load("root-lexical-projector-text")+")"),bytes=I.utf8(body),identity=I.identity(body,384);
+ if(identity.git_blob!==expectedGit||bytes.length<=1048576||bytes.length>2097152||load(key+"-upload-dispatched"))throw Error("fixed large fixture identity/range/already dispatched");
+ const upload_id="b70cb212-4174-42c1-9183-b40c81067a57",records=[];
+ store(key+"-upload-dispatched",true);store(key+"-upload-id",upload_id);
+ async function record(label,q,payloadRange){
+  const requestText=JSON.stringify(q),marker=I.base64Encode(I.utf8("HEPTAKERNEL_LARGE_STAGE_PAYLOAD:"+identity.git_blob+":"+(q.offset??"commit"))),template=payloadRange?requestText.replace(q.data_base64,marker):requestText;
+  if(payloadRange&&template.replace(marker,q.data_base64)!==requestText)throw Error("upload request complete inverse");
+  const r={label,tool:"mcp__codex_apps__h_binary_upload",request_template_text:template,request_identity:I.identity(requestText),payload_reference:payloadRange?{source_identity:I.identity(body),offset:payloadRange.offset,length:payloadRange.length,marker_base64:marker,reconstruction:"Replace marker with strict base64 of the specified byte slice of the entire pinned UTF8 source."}:null,state:"DISPATCHED"};
+  records.push(r);store(key+"-upload-records",records);const raw=await tools.mcp__codex_apps__h_binary_upload(q);r.state="RETURNED";r.original_response_text=JSON.stringify(raw);r.original_response_identity=I.identity(r.original_response_text);r.is_error=!!raw.isError;store(key+"-upload-records",records);
+  if(raw.isError)throw Error("large upload "+label+" failed; retain original and inspect without automatic retry");return raw;
+ }
+ for(let offset=0;offset<bytes.length;offset+=1048576){const chunk=bytes.slice(offset,Math.min(offset+1048576,bytes.length));await record("chunk-"+offset,{action:"chunk",host:"desktop",path,upload_id,expected_version:"absent",size:bytes.length,sha256:identity.sha256,offset,data_base64:I.base64Encode(chunk)},{offset,length:chunk.length});}
+ await record("commit",{action:"commit",host:"desktop",path,upload_id,expected_version:"absent",size:bytes.length,sha256:identity.sha256},null);store(key+"-commit-returned",true);
+ const q={host:"desktop",path},raw=await tools.mcp__codex_apps__h_file_info(q);store(key+"-readback-before-request",q);store(key+"-readback-before-original",raw);
+ if(raw.isError)throw Error("large fixture metadata readback");
+ const b=U(raw);if(b.mode!==384||b.metadata.link_count!==1||b.size!==identity.bytes||b.sha256!==identity.sha256)throw Error("large fixture committed metadata");
+ const capture=eval("("+load("root-capture-UTF8-from-before-source")+")"),read=await capture(key+"-readback",path,q,raw);
+ if(load(key+"-readback-body-text")!==body||read.identity.git_blob!==expectedGit)throw Error("entire committed fixture differs");
+ const capsule={schema:"heptakernel.create-only-chunked-source-original-stage.v1",role,path,source_identity:I.identity(body),physical_identity:identity,version:b.version,chunk_bytes:1048576,chunks:2,atomic_create_only_commit:true,upload_records:records,complete_readback_capture:read.capture,complete_readback_pages:read.pages,complete_readback_checks:read.checks,entire_readback_equals_frozen_source:true};
+ const privateText=I.canonical(capsule),bindings=load("aggregate-source-238-projection-bindings"),pub=P(privateText,bindings,"project",I).text;
+ if(P(pub,bindings,"restore",I).text!==privateText)throw Error("chunked stage original inverse");
+ store(key+"-capsule",capsule);store(key+"-qualified",true);await C(key+"-capture-public",pub);
+ return{role,path,identity,version:b.version,pages:read.pages,checks:read.checks,capture:load(key+"-capture-public-identity"),readback_capture:read.capture,write_attempts:3,atomic_publications:1,upload_chunks:2};
+}

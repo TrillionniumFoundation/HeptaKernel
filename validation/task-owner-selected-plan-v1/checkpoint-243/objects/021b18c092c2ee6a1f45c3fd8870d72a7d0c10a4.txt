@@ -1,0 +1,123 @@
+function reviewOwnerSelectedPlanIndependent(T,I){
+"use strict";
+const checks=[],need=(v,n)=>{if(!v)throw Error("owner-plan-peer: "+n);checks.push(n);},same=(a,b)=>I.canonical(a)===I.canonical(b);
+const pins={hia:"6f56daa113db592d98b91c9c7f231cd2f74d6fdb",abi:"777e2ebde728dbf5ac8c202004c4c65090555d00",documentation:"d7ef123c5152c837ee4ff8f5d8dd5ba2d554a0b6",inverse:"088d744086ada939550fdae6a9587419e097bd7f",parent_hia:"280cc334348f6279c33cddbe338ddf4642fb3f21",parent_abi:"1bac4a7c0e20aabefb6f2e66455aad3df3e09287",parent_fixture:"a9fc6b8e7ccf3e49fb8667f44c4e15ac1a8e9b47",cases:"ce01b45adefa8fa152535238cdde83d8309fc822",aggregate_reference:"72a7eb80f7aac59ca153696d33bd0ea8d43f5908",dispatch:"12d96b77abf8df12e00cde4ab5b653dda228024f",dispatch_fixture:"e0186c31a62bdd4698a7b7db7b11160d94a7f8d4",dispatch_alias:"601f81ccb19e5516617312efaae2ba6eaca1a3a5",tls_abi:"ef880ecfc24d5f181bbecab24ca5519a31e3ee6b",irq_abi:"633054e9fafea0ea6bc1c56e60c117e7200d4236",audit:"13d3616e7d8128ae9d9cdabec002023a7db88196"};
+for(const [n,g]of Object.entries(pins))need(I.gitBlob(T[n])===g,"complete input "+n);
+const abi=JSON.parse(T.abi),pa=JSON.parse(T.parent_abi),fixture=JSON.parse(T.cases),pf=JSON.parse(T.parent_fixture),inv=JSON.parse(T.inverse);
+need(same(I.identity(T.parent_hia),inv.parent)&&same(I.identity(T.hia),inv.child),"exact whole inverse endpoint identities");
+let forward=T.parent_hia,reverse=T.hia;
+for(const e of [...inv.edits].sort((a,b)=>b.position-a.position)){need(forward.slice(e.position,e.position+e.old.length)===e.old,"forward span "+e.label);forward=forward.slice(0,e.position)+e.new+forward.slice(e.position+e.old.length);}
+for(const e of [...inv.edits].sort((a,b)=>b.child_position-a.child_position)){need(reverse.slice(e.child_position,e.child_position+e.new.length)===e.new,"reverse span "+e.label);reverse=reverse.slice(0,e.child_position)+e.old+reverse.slice(e.child_position+e.new.length);}
+need(inv.edits.length===2&&forward===T.hia&&reverse===T.parent_hia,"entire two-position parent inverse");
+function functions(t){return Object.fromEntries([...t.matchAll(/^fn (\w+)[^\n]*\n[\s\S]*?^end\n/gm)].map(m=>[m[1],m[0]]));}
+function blocks(body){return [...body.matchAll(/^block ([^(]+)\(([^)]*)\)\n([\s\S]*?)(?=^block |^end\n)/gm)].map(m=>({name:m[1],params:m[2]?m[2].split(",").map(x=>x.split(":")):[],lines:m[3].trim().split("\n").filter(Boolean).map(x=>x.trim())}));}
+const fs=functions(T.hia),old=functions(T.parent_hia),newNames=["osp_window","osp_geometry","osp_request_match","native_task_owner_selected_plan_v1"];
+need(Object.keys(old).length===22&&Object.keys(fs).length===26,"22 original and four new functions");
+for(const [n,b]of Object.entries(old))need(fs[n]===b,"unchanged entire function "+n);
+need(same(Object.keys(fs).filter(n=>!old[n]),newNames),"only four independent protocol functions");
+need(T.hia.startsWith("hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports(native_task_aggregate_selected_frame_v1,native_task_aggregate_selected_request_v1,native_task_owner_selected_plan_v1)\n"),"independent unchanged profile with three explicit exports");
+const main=fs.native_task_owner_selected_plan_v1;
+need(main.startsWith("fn native_task_owner_selected_plan_v1(a:readbuf,b:readbuf,out:mutbuf) -> (u64) effects(read,write,trap) entry(start)\n"),"six-word three-view public ABI");
+need(same(abi.export.parameter_type_ids,[6,6,7])&&abi.export.physical_words===6&&abi.export.effect_mask===14,"exact numeric ABI effect and type mapping");
+need(same(abi.export.parameters.map(x=>x.bytes),[1960,464,304]),"exact three buffer lengths");
+const typeWords=t=>t==="readbuf"||t==="mutbuf"?2:1;
+let totalIR=0,totalBlocks=0,maxIR=0,maxWords=0;const shapes={},graph={};
+for(const [n,b]of Object.entries(fs)){
+ const bs=blocks(b),calls=[...b.matchAll(/"function":"([^"]+)"/g)].map(m=>m[1]);
+ shapes[n]={instructions:bs.reduce((v,x)=>v+x.lines.length,0),blocks:bs.length,gao_reads:calls.filter(x=>x==="gao_read").length};graph[n]=[...new Set(calls)];
+ totalIR+=shapes[n].instructions;totalBlocks+=bs.length;
+ need(bs.length<=96,"unchanged per-function block capacity "+n);
+ for(const x of bs){maxIR=Math.max(maxIR,x.lines.length);maxWords=Math.max(maxWords,x.params.reduce((v,p)=>v+typeWords(p[1]),0));}
+}
+need(maxIR<=64&&maxWords<=16&&Object.keys(fs).length<=32&&I.utf8(T.hia).length<=131072&&T.hia.split("\n").length-1<=4096,"original component limits remain unchanged");
+need(same([I.utf8(T.hia).length,T.hia.split("\n").length-1,Object.keys(fs).length,totalBlocks,totalIR,maxIR,maxWords],[129820,3286,26,194,3038,61,7]),"complete actual source shape");
+function depth(n,stack=[]){need(!stack.includes(n),"acyclic call graph "+stack.concat(n).join("/"));return 1+Math.max(0,...graph[n].map(c=>{need(!!fs[c],"closed call "+n+"->"+c);return depth(c,stack.concat(n));}));}
+const depths={};
+for(const n of ["native_task_aggregate_selected_frame_v1","native_task_aggregate_selected_request_v1","native_task_owner_selected_plan_v1"])depths[n]=depth(n);
+need(same(depths,{native_task_aggregate_selected_frame_v1:4,native_task_aggregate_selected_request_v1:3,native_task_owner_selected_plan_v1:4}),"separate entries retain four-frame ceiling");
+for(const n of newNames){const bs=blocks(fs[n]),edges={};for(const b of bs){const last=b.lines.at(-1);edges[b.name]=last.startsWith("branch ")?[...last.matchAll(/(?:^branch \w+ | )(\w+)\(/g)].map(x=>x[1]):last.startsWith("jump ")?[last.match(/^jump (\w+)\(/)[1]]:[];}function visit(x,st){need(!st.includes(x),"acyclic new block graph "+n+"/"+x);for(const y of edges[x]||[])visit(y,st.concat(x));}visit(bs[0].name,[]);}
+const sumNew=newNames.reduce((a,n)=>a+shapes[n].instructions,0),blockNew=newNames.reduce((a,n)=>a+shapes[n].blocks,0),reads=newNames.reduce((a,n)=>a+shapes[n].gao_reads,0);
+need(sumNew===469&&blockNew===42&&reads===82&&shapes.osp_window.instructions===27&&shapes.osp_window.blocks===1&&shapes.gao_read.instructions===53,"independent complete direct-path counts");
+const cost={instructions:pa.bounds.constructor_static_upper_bound.instructions+sumNew+27+reads*53+1928,blocks:pa.bounds.constructor_static_upper_bound.blocks+blockNew+1+reads+323,loads:pa.bounds.constructor_static_upper_bound.loads+reads*8+320,stores:304,active_frames:4};
+need(same(cost,{instructions:32917,blocks:1728,loads:4200,stores:304,active_frames:4}),"conservative full new cost including second window and frozen constructor");
+need(Object.entries(cost).every(([k,v])=>abi.bounds.static_upper[k]===v)&&abi.bounds.instruction_fuel===65536&&abi.bounds.block_fuel===8192,"static cost and original budget ABI agree");
+need(newNames.every(n=>!/\b(?:store|buffer\.copy|buffer\.fill_range|x86\.)\(/.test(fs[n])),"new ordinary protocol contains no memory write or privileged primitive");
+need([...main.matchAll(/"function":"native_task_aggregate_selected_request_v1"/g)].length===1&&graph.native_task_owner_selected_plan_v1.every(x=>["gao_read","osp_geometry","osp_request_match","native_task_aggregate_selected_request_v1"].includes(x)),"only frozen constructor can write");
+const bm=Object.fromEntries(blocks(main).map(x=>[x.name,x]));
+need(bm.request.lines.slice(-2).join("\n")==="_ = loan.end(p76)\nbranch p77 construct(qa,qo,qframe) stale()","complete readonly request loan ends on both paths before any construction");
+need(bm.request.lines.includes('p76:readbuf = borrow.read_range(qb,p74,p75)')&&bm.request.lines.includes('p74:usize = const() {"value":160}')&&bm.request.lines.includes('p75:usize = const() {"value":304}'),"exact borrowed embedded304 range");
+need(bm.construct.lines[0]==='p78:u64 = call(ca,co) {"function":"native_task_aggregate_selected_request_v1"}'&&bm.construct.lines.at(-1)==="ret(p87)"&&!bm.construct.lines.some(x=>/^branch |^jump /.test(x)),"postconstruction path only selects propagated result or physical frame");
+need(bm.construct.lines.includes('p87:u64 = select(p86,p78,cf)')&&["18446744073709551594","18446744073709551611","18446744073709551605"].every(v=>bm.construct.lines.some(x=>x.includes('{"value":'+v+'}'))),"all three frozen ordinary refusal values propagate");
+need(fs.osp_window.includes('p14:bool = compare.gt(top,p13)')&&fs.osp_window.includes('p13:u64 = const() {"value":16376}')&&T.dispatch.includes('s0:bool = compare.gt(srctop,span)')&&T.dispatch.includes('d0:bool = compare.gt(dsttop,span)'),"strict physical top lower bound matches actual original f2");
+need(bm.room.lines.includes('p47:u64 = const() {"value":18446744073709551613}')&&bm.room.lines.includes("p48:bool = compare.le(p46,p47)")&&bm.next.lines.includes("p54:u64 = int.add.wrap(p52,p53)"),"old<=MAX-2 dominates nonwrapping successor");
+need(bm.mapping.lines.includes('p63:u64 = const() {"value":80}')&&bm.mapping.lines.includes('p64:u64 = const() {"value":72}')&&bm.mapping.lines.includes("p65:u64 = select(p62,p63,p64)")&&bm.mapping.lines.includes('p67:u64 = const() {"value":96}')&&bm.mapping.lines.includes('p68:u64 = const() {"value":88}')&&bm.mapping.lines.includes("p69:u64 = select(p62,p67,p68)")&&bm.mapping.lines.includes("branch p73 request(ma,mb,mo,p70) stale()"),"old-generation target chooses explicit logical mapping and physical frame separately");
+const requestBlocks=Object.fromEntries(blocks(fs.osp_request_match).map(b=>[b.name,b]));
+const consts=b=>b.lines.map(l=>l.match(/= const\(\) \{"value":([0-9]+|true|false)\}/)).filter(Boolean).map(m=>m[1]);
+const expectedConstants=[
+["3544425563450458440","0"],["1","8"],["16","16"],["656","24"],["24","32"],
+["24","0","192","256","40"],["24","0","200","264","48"],["24","0","1080","1464","56"],["24","0","1088","1472","64"],["1744","72"],
+["24","0","1744","320","480","80"],["24","0","1752","1760","88"],["24","0","240","304","96"],["24","0","1096","1480","104"],["24","0","1104","1488","112"],["24","0","1112","1496","120"],["0","128"],["0","136"]];
+for(let n=0;n<18;n++){const b=requestBlocks["w"+n];need(!!b&&same(consts(b),expectedConstants[n]),"full request word scalar constants "+n);need(b.lines.at(-1).endsWith(" no()")&&b.lines.at(-2).includes("compare.eq("),"full u64 equality guards request word "+n);}
+need(same(consts(requestBlocks.frame),["24","0","320","480"])&&requestBlocks.frame.lines.includes('p160:bool = call(fa,fr,p159) {"function":"asr_frame_equal"}'),"both complete160-byte frame images use frozen comparison");
+need(fs.asr_frame_equal===old.asr_frame_equal&&fs.gao_read===old.gao_read&&!fs.osp_request_match.includes("cast."),"full-u64 words and complete original frame comparison unchanged");
+const tls=JSON.parse(T.tls_abi),irq=JSON.parse(T.irq_abi),words=tls.original.full_abi.config.words;
+need(words.some(x=>x[0]==="syscall_stack_top"&&x[1]===168)&&words.some(x=>x[0]==="irq_stack_top"&&x[1]===184),"actual inherited resource names fix A1784/A1800");
+need(!fs.osp_geometry.includes('{"value":1784}')&&!fs.osp_geometry.includes('{"value":1800}')&&fs.osp_geometry.includes('{"value":104}')&&fs.osp_geometry.includes('{"value":112}'),"new physical windows remain independent of syscall and IRQ resources");
+for(const pair of ["f2=hia_switch_frames","f3=hia_publish_owner","f4=hia_select_parked_slot"])need(T.dispatch_alias.includes(pair),"actual linker alias "+pair);
+need(T.dispatch.includes("branch even chosen_b(sb) chosen_a(sa)")&&T.dispatch.includes("ret(ra)")&&T.dispatch.includes("ret(rb)"),"actual old selector returns alternate slot cell");
+const selectAt=T.dispatch_fixture.indexOf("    call hia_select_parked_slot\n    cmpq txn_dst_slot(%rip),%rax\n    jne abort\n    movq (%rax),%r13");
+const cacheAt=T.dispatch_fixture.indexOf("movq (%rax),%r13",selectAt),switchAt=T.dispatch_fixture.indexOf("    movq txn_src_slot(%rip),%rdi\n    movq %rbp,%rsi\n    movq txn_src_top(%rip),%rdx\n    movq txn_dst_slot(%rip),%rcx\n    movq %r13,%r8\n    movq txn_dst_top(%rip),%r9\n    call hia_switch_frames",cacheAt),publishAt=T.dispatch_fixture.indexOf("call hia_publish_owner",switchAt),returnAt=T.dispatch_fixture.indexOf("movq %r13,%rax",publishAt);
+need(selectAt>=0&&selectAt<cacheAt&&cacheAt<switchAt&&switchAt<publishAt&&publishAt<returnAt,"actual pinned selector/cached frame/transaction/publication/return source order");
+need(T.dispatch_fixture.indexOf("call f4",publishAt)>publishAt&&T.dispatch_fixture.includes("/* Return selected original frame"),"later timer EOI symbol is separate from renamed owner f4");
+need(T.dispatch.includes('maxgen:u64 = const() {"value":18446744073709551615}')&&T.dispatch.includes("valid_old:bool = compare.lt(prior,maxgen)")&&T.dispatch.includes("fresh:bool = compare.lt(prior,maxgen)"),"actual old f3 permits MAX-1 but f4 rejects MAX");
+need(irq.raw_frame.alignment===16&&irq.callback.returns.includes("frame pointer")&&irq.scope.default_runtime_adopted===false,"actual separate IRQ consumer geometry remains external");
+const A=eval(T.aggregate_reference)(),MAX=(1n<<64n)-1n,CEIL=1n<<30n;
+const word=(b,o)=>{if(o<0||o+8>b.length)throw Error("independent finite word extent");let x=0n;for(let n=0;n<8;n++)x|=BigInt(b[o+n])<<BigInt(n*8);return x;};
+const put=(b,o,x)=>{x&=MAX;for(let n=0;n<8;n++){b[o+n]=Number(x&255n);x>>=8n;}};
+const raw=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16)),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join(""),eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+function request(a){const slot=word(a,24),p=slot===0n,fr=p?320:480,r=new Uint8Array(304),values=[3544425563450458440n,1n,word(a,16),word(a,656),slot,word(a,p?192:256),word(a,p?200:264),word(a,p?1080:1464),word(a,p?1088:1472),word(a,1744),(word(a,1744)+BigInt(fr))&MAX,word(a,p?1752:1760),word(a,p?240:304),word(a,p?1096:1480),word(a,p?1104:1488),word(a,p?1112:1496),0n,0n];values.forEach((v,n)=>put(r,n*8,v));r.set(a.subarray(fr,fr+160),144);return r;}
+function geometry(b){const cells=[48,56,64].map(o=>word(b,o)),tops=[104,112].map(o=>word(b,o)),frames=[88,96].map(o=>word(b,o));if(cells.some(c=>c<8n||c%8n||c>CEIL-8n)||new Set(cells.map(String)).size!==3)return null;let ranges=[];for(let n=0;n<2;n++){const t=tops[n],f=frames[n];if(t<=16376n||t>CEIL||t%8n||f===0n||f%8n||f+160n>t||f<t-16376n)return null;ranges.push([t-16376n,t]);}if(ranges[0][1]>ranges[1][0]&&ranges[1][1]>ranges[0][0])return null;if(cells.some(c=>ranges.some(([lo,hi])=>c<hi&&lo<c+8n)))return null;return{cells,tops,frames,ranges};}
+function independent(a,b,o,layout){
+const fail=(kind,value)=>({kind,return_u64:value,output_hex:hex(o),authority_unchanged:true,binding_unchanged:true,stores:0,physical_transition_proved:false});
+if(layout){if(layout.output_readonly)return fail("ARGUMENT_REFUSAL",null);for(const n of["authority","binding"]){const x=layout[n],z=layout.output;if(x.backing===z.backing&&x.length&&z.length&&BigInt(x.offset)<BigInt(z.offset)+BigInt(z.length)&&BigInt(z.offset)<BigInt(x.offset)+BigInt(x.length))return fail("ARGUMENT_REFUSAL",null);}}
+if(a.length!==1960||b.length!==464||o.length!==304)return fail("REFUSE","18446744073709551594");
+if(word(b,0)!==3552848952062857032n||word(b,8)!==1n||word(b,144)!==0n||word(b,152)!==0n)return fail("REFUSE","18446744073709551594");
+const prior=word(b,16),epoch=word(b,32);
+if(prior!==word(b,24)||epoch===0n||epoch!==word(b,40))return fail("REFUSE","18446744073709551500");
+if(prior>MAX-2n)return fail("REFUSE","18446744073709551541");
+if(word(b,136)!==prior+1n)return fail("REFUSE","18446744073709551594");
+const g=geometry(b);if(!g)return fail("REFUSE","18446744073709551594");
+const active=Number(prior%2n),target=1-active,mapping=[word(b,72),word(b,80)],values=[word(b,120),word(b,128)];
+if(mapping.some(v=>v>1n)||mapping[0]===mapping[1]||values[active]!==0n||values[target]!==g.frames[target])return fail("REFUSE","18446744073709551594");
+const slot=word(a,24);
+if(slot!==mapping[target])return fail("REFUSE","18446744073709551500");
+const built=request(a);
+if(!eq(built,b.slice(160)))return fail("REFUSE","18446744073709551500");
+if(A.validate(a).status!=="0")return fail("REFUSE","18446744073709551611");
+const p=slot===0n,owner=p?1040:1424;
+if(slot>1n||word(a,56)!==slot||word(a,p?232:296)!==1n||word(a,owner+8)!==2n||word(a,owner+48)===0n)return fail("REFUSE","18446744073709551605");
+return{kind:"OWNER_HANDOFF_PLAN",return_u64:String(g.frames[target]),logical_frame_u64:String(word(a,1744)+BigInt(p?320:480)),slot_cell_u64:String(g.cells[target+1]),active_physical_slot:active,target_physical_slot:target,selected_logical_slot:String(mapping[target]),prior_generation:String(prior),next_generation:String(prior+1n),binding_epoch:String(epoch),output_hex:hex(built),authority_unchanged:true,binding_unchanged:true,stores:304,physical_transition_proved:false};
+}
+const images={};
+for(const [id,image]of Object.entries(fixture.images)){need(id===I.gitBlob(image.hex)&&same(I.identity(image.hex),image.hex_text_identity),"complete retained image hex identity "+id);need(/^(?:[0-9a-f]{2})*$/.test(image.hex)&&image.hex.length===image.raw_bytes*2,"complete image byte extent "+id);images[id]=raw(image.hex);}
+const outcomes={OWNER_HANDOFF_PLAN:0,REFUSE:0,ARGUMENT_REFUSAL:0},records=[];
+for(let n=0;n<fixture.cases.length;n++){const row=fixture.cases[n],a=images[row.input.authority_image],b=images[row.input.binding_image],o=images[row.input.output_image];need(a&&b&&o,"full three inputs "+n);const before=[hex(a),hex(b),hex(o)],got=independent(a,b,o,row.input.layout),expected=Object.fromEntries(Object.entries(row.expected).filter(([k])=>k!=="reason"));need(same(got,expected),"independent complete semantic record "+row.id);need(same(before,[hex(a),hex(b),hex(o)]),"pure reference leaves input roots intact "+row.id);if(got.kind!=="OWNER_HANDOFF_PLAN")need(got.output_hex===before[2]&&got.stores===0,"complete refused output unchanged "+row.id);else need(got.output_hex===hex(b.slice(160))&&got.stores===304,"exact full304 output "+row.id);
+if(row.input.layout?.backing_image){const backing=images[row.input.layout.backing_image];for(const [r,bytes]of[["authority",a],["binding",b],["output",o]]){const v=row.input.layout[r];need(eq(bytes,backing.slice(v.offset,v.offset+v.length)),"coherent full shared backing "+row.id+"/"+r);}}
+outcomes[got.kind]++;records.push({id:row.id,semantic_identity:I.identity(I.canonical(got))});}
+need(same(outcomes,{OWNER_HANDOFF_PLAN:71,REFUSE:262,ARGUMENT_REFUSAL:5})&&fixture.cases.length===338,"all338 independent complete planned outcomes");
+for(const oldCase of pf.cases.filter(c=>c.expected.kind!=="ARGUMENT_REFUSAL")){const r=fixture.cases.find(c=>c.origin?.parent_case===oldCase.id);need(!!r&&hex(images[r.input.authority_image])===oldCase.input.authority_hex&&hex(images[r.input.output_image])===oldCase.input.output_hex,"all97 complete retained constructor inputs "+oldCase.id);}
+const originals=fixture.cases.filter(r=>r.expected.kind==="OWNER_HANDOFF_PLAN"),baseline=originals[0],baseA=images[baseline.input.authority_image],baseB=images[baseline.input.binding_image],baseO=images[baseline.input.output_image],probes=[];
+function probe(name,a,b,o,expect){const got=independent(a,b,o,null);need(got.return_u64===expect,"independent boundary "+name);probes.push({name,return_u64:got.return_u64,kind:got.kind,input_identities:[a,b,o].map(x=>I.identity(Array.from(x))),output_identity:I.identity(raw(got.output_hex))});return got;}
+for(const slot of[0n,1n]){const row=originals.find(r=>word(images[r.input.authority_image],24)===slot),a=images[row.input.authority_image],b=images[row.input.binding_image],o=images[row.input.output_image];for(let w=0;w<18;w++){const changed=b.slice();changed[160+w*8+4]^=128;probe("slot"+slot+"/high32-request-word"+w,a,changed,o,"18446744073709551500");}for(let j=0;j<160;j++){const changed=b.slice();changed[304+j]^=1;probe("slot"+slot+"/frame-byte"+j,a,changed,o,"18446744073709551500");}}
+for(const prior of[0n,1n,2n,(1n<<32n)+1n,(1n<<53n)+1n,MAX-2n,MAX-1n,MAX]){
+ const b=baseB.slice(),active=Number(prior&1n),target=1-active;put(b,16,prior);put(b,24,prior);put(b,136,(prior+1n)&MAX);put(b,72,target===0?0n:1n);put(b,80,target===1?0n:1n);put(b,120,active===0?0n:word(b,88));put(b,128,active===1?0n:word(b,96));
+ probe("exact-generation/"+prior,baseA,b,baseO,prior<=MAX-2n?String(word(b,target===0?88:96)):"18446744073709551541");
+ const stale=b.slice();put(stale,24,prior^ (1n<<32n));probe("same-low32-stale-generation/"+prior,baseA,stale,baseO,"18446744073709551500");
+}
+for(const epoch of[0n,1n,(1n<<32n)+1n,(1n<<53n)+1n,MAX]){const b=baseB.slice();put(b,32,epoch);put(b,40,epoch);probe("independent-binding-epoch/"+epoch,baseA,b,baseO,epoch===0n?"18446744073709551500":baseline.expected.return_u64);}
+const boundary=fixture.cases.find(r=>r.id==="boundary/same-frame-bytes-different-physical-address-is-only-data"),boundaryResult=independent(images[boundary.input.authority_image],images[boundary.input.binding_image],images[boundary.input.output_image],null);
+need(boundaryResult.kind==="OWNER_HANDOFF_PLAN"&&BigInt(boundaryResult.return_u64)%8n===0n&&BigInt(boundaryResult.return_u64)%16n===8n,"concrete accepted8-aligned data candidate is not a16-aligned IRQ return");
+need(abi.consumer_boundary.physical_owner_producer_implemented===false&&abi.consumer_boundary.default_runtime_integrated===false&&abi.qualification.physical_transition_proved===false,"producer and physical transition remain unimplemented");
+need(abi.roles.out.includes("never directly return")&&abi.real_owner_obligations.some(s=>s.startsWith("Only after actual frame/context/TLS/TSS/CR3/IRQ requirements"))&&T.documentation.replace(/\s+/g," ").includes("does not automatically establish"),"contract preserves external owner and IRQ obligations");
+return{schema:"heptakernel.owner-selected-plan-independent-static-peer.v1",status:"PASS_WITHIN_DATA_ONLY_SCOPE_NO_SOURCE_EXECUTION",checks:checks.length,complete_check_names_identity:I.identity(I.canonical(checks)),inputs:Object.fromEntries(Object.entries(T).map(([k,v])=>[k,I.identity(v)])),source:{bytes:129820,spare_bytes:1252,LF_terminated_lines:3286,split_entries_including_terminal_empty:3287,functions:26,blocks:194,static_IR:3038,max_block_IR:61,max_physical_block_words:7,public_physical_words:6,complete_parent_functions:22,whole_inverse_edits:2,cost,depths},finite:{original_cases:338,outcomes,retained_parent_cases:97,images:465,extra_independent_probes:probes.length,complete_case_results_identity:I.identity(I.canonical(records)),complete_probe_results_identity:I.identity(I.canonical(probes)),probe_reconstruction:"Exact inputs derive inside this checker from the complete original fixture; no fixture or subject bytes are modified."},interpretations:["The new generation and nonzero epoch are separate physical-owner protocol lanes, not aliases for aggregate revision, registry, PID/incarnation or TLS fields.","The old generation selects the alternate physical slot cell; the real caller caches its frame before park/take and owner CAS. The planner returns a numeric frame candidate and writes the original logical304 request.","Alignment proves each nonzero8-aligned cell below2^30 has a complete8-byte extent; aligned window boundaries make the start-outside test equivalent to full-cell disjointness. Frame and generation arithmetic cannot overflow on accepted inputs.","All new refusals and the readonly loan end precede the sole constructor call. The unchanged constructor alone stores304 bytes; its ordinary refusals propagate without output writes."],remaining_boundaries:[{kind:"REAL_IRQ_GEOMETRY_STILL_EXTERNAL",fixture_id:boundary.id,accepted_numeric_frame:boundaryResult.return_u64,planner_alignment:8,irq_raw_frame_alignment:irq.raw_frame.alignment,explanation:"Existing data-only success1048408 is8 mod16. It is not an accepted raw IRQ return pointer. The documented actual owner/IRQ revalidation must reject or supply a suitably aligned real frame; this is not a planner-contract violation."},{kind:"PHYSICAL_OWNER_STILL_EXTERNAL",explanation:"No producer authenticity, mapped frame bytes, stability, interrupt/CR3/TLS/TSS installation, park/take/CAS, quiescence, reclamation or old accounting history is proved by these ordinary inputs."},{kind:"SOURCE_PENDING",explanation:"This peer executes independent BigInt/byte data only. It does not invoke any HIA parser, interpreter, compiler, native code or process. Old gate/constructor/default bytes remain unchanged."}],execution:{H:0,Python:0,VM:0,HIA:0,compiler:0,process:0,native:0,main:0}};
+}

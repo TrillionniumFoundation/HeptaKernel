@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 243 — Owner-selected plans and complete constructor raw review
+
+The new HIA owner-selected-plan component binds the aggregate, a complete owner binding, and the generated request before returning a numeric physical-frame candidate. Its first SOURCE run passed all three tests: 338 plan attempts contained 71 successes, 262 ordinary refusals and five pre-entry argument refusals. The 71 successes each received a separate retained logical-frame gate call, producing 404 actual VM calls and returns and 409 observed rows per stream. All successful outputs contained 304 bytes, totaling 21,584 stores; 427 loans were balanced. The core and driver each passed author and independent complete-input reviews.
+
+The selected-request constructor now also has complete independent raw-data qualification: 19,967,130 original bytes and 320 rows, with 827 capture checks over 35 compressed pages. The finite result binds 155 real return contexts and five context-free admission refusals. Root restored all nine original public Git read replies and checked the 17 frozen inputs without repeating SOURCE or archive execution.
+
+Owner-plan independent raw review and live physical-owner/IRQ integration remain open. Full Linux completion and every unrelated acceptance gate retain their previous state. See [checkpoint evidence](validation/task-owner-selected-plan-v1/checkpoint-243/root-final.json), [owner-plan documentation](docs/TASK_OWNER_SELECTED_PLAN_V1.md), and [the complete row map](validation/task-owner-selected-plan-v1/checkpoint-243/row-map.json).
+
 ## Checkpoint 242 — Complete gate raw review and constructor SOURCE
 
 The selected-frame gate now has a complete original-data qualification. Its one SOURCE run produced 462 readonly calls: 45 selected addresses and 417 refusals. The separate data-only archive and frozen independent reader covered 64,339,946 raw bytes, 924 rows, 109 original compressed pages and 19 actual binary CREATE acknowledgements. All 2,127 capture checks passed; root verified the finite result against 17 complete inputs and restored 21 original Git read replies. The gate performs zero stores.

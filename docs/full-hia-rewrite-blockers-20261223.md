@@ -56,6 +56,16 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 243 — Bind owner plans and close constructor raw evidence
+
+The owner-selected-plan HIA component and its SOURCE driver are now integrated as separate, reproducible components. The 338 frozen plan inputs produced 71 complete requests and numeric physical-frame candidates, 262 ordinary refusals before any output store, and five argument-admission refusals. Every success passed the retained logical-frame gate independently. The actual 404 calls/returns, 409 observed attempts, 21,584 stores and 427 balanced loans are bound to complete input and process originals.
+
+The earlier constructor raw-data boundary is closed: both full mixed streams, 19,967,130 bytes and 320 rows, passed the independent data consumer and original-capture checks. Its SOURCE and archive were each executed once; this checkpoint consumes those original runs.
+
+Next obligations are the complete original owner-plan raw review, live production of the owner binding, same-generation stability of real frames and stack windows, and a same-transaction IRQ capture/return handoff. The new plan's numeric result does not establish physical provenance. The retained default callback, native/guest integration, whole-system gates, syscall rows, source-family obligations, inventory completeness and full-Linux completion remain unchanged.
+
+Evidence: [finite root result](../validation/task-owner-selected-plan-v1/checkpoint-243/root-result.json), [row map](../validation/task-owner-selected-plan-v1/checkpoint-243/row-map.json), and [SOURCE qualification](../compatibility/task-owner-selected-plan-v1-source-qualification.json).
+
 ## Checkpoint 242 — Gate raw qualification and first constructor SOURCE
 
 Closed within the bounded SOURCE/data scope: the selected-frame gate's complete 924-row original-data review, and the selected-request constructor's first actual 155-call SOURCE execution. Gate capture review passed 2,127 checks; root bound 21 original Git read replies and six result-materialization strings. Constructor report/process verification passed 376/24 checks with 160 attempted observations, including five real pre-entry refusals. The full original artifacts are indexed in [checkpoint 242](../validation/task-aggregate-selected-return-v1/checkpoint-242/row-map.json).

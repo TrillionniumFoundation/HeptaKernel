@@ -1,0 +1,51 @@
+async function reviewSelectedRequestArchiveReplayPreparation(T,I,bindings){
+"use strict";
+const PINS={"consumer":"45e71b54c92969cd8ec6e55f10556f5db50dab96","math":"96ee9bb667c7ac7162e8863df6148e9b4e6ed711","parent_reader":"8a4c3b4906054ef164db7195bc8293f511dec778","framer":"0f879ed57f82fa17e40e4167be38ae6d8a8f9582","jssha":"65dc584be7ff14356dd2a9936c37605141b28283","driver":"3ec29d7cdf60ed1af8f6c671ae4288380660fa3f","subject":"280cc334348f6279c33cddbe338ddf4642fb3f21","vm":"7704818d957f205892305e6d6560899382b31ce8","fixture":"a9fc6b8e7ccf3e49fb8667f44c4e15ac1a8e9b47","abi":"1bac4a7c0e20aabefb6f2e66455aad3df3e09287","gzip_callback":"46a689dd3d95b7c653dda544dbde899159814eb8","pako":"e1bfb8f41b13481aee59177aa305b237ba7c296a","capture_writer":"66bef8f3e04336d5c98d2bb97770925a4c582a33","actual_binding":"353f94d656aab40e059ac97682fa94d666787d66","raw_pairs":"374bfaa9c7c35f63ec4de7ace52e7482985d704b","archive_report_capture":"6db8d3c8021b9ac7d74d4077f51aa5326cf106db","archive_process_review":"2b224059eeb7ec62dbf17fa0fba4646f8e7c1737","entry":"b9325de68cd7345bcf2c84dcfae92e7b4a93043b","inverse":"4386a47c00f72f1c9de3181c2752616cc70163de"},ORDER=["consumer","math","parent_reader","framer","jssha","driver","subject","vm","fixture","abi","gzip_callback","pako","capture_writer","actual_binding","raw_pairs","archive_report_capture","archive_process_review","entry","inverse"];
+const records=[],ok=(value,label,detail=null)=>{if(!value)throw Error("constructor archive preparation: "+label);records.push({label,pass:true,detail});};
+ok(T&&Object.keys(T).length===ORDER.length,"exact complete preparation input roles");
+for(const role of ORDER)ok(typeof T[role]==="string"&&I.gitBlob(T[role])===PINS[role],"entire immutable input "+role,I.identity(T[role]));
+const proof=JSON.parse(T.inverse),same=(a,b)=>I.canonical(a)===I.canonical(b);
+ok(proof.schema==="heptakernel.selected-request-archive-replay-complete-parent-inverse.v1"&&proof.edits.length===10,"ten explicit complete source spans");
+ok(I.gitBlob(proof.parent_text)==="3f8ba544e484afcf17ec009587b402eb28237f0f"&&same(I.identity(proof.parent_text),proof.parent_identity),"entire actual qualified gate replay parent");
+let forward=proof.parent_text;
+for(const e of proof.edits){
+ ok(same(I.identity(forward),e.state_before)&&e.count===1,"forward whole intermediate identity "+e.label);
+ ok(forward.slice(e.offset,e.offset+e.old.length)===e.old,"forward complete old span "+e.label);
+ forward=forward.slice(0,e.offset)+e.new+forward.slice(e.offset+e.old.length);
+ ok(same(I.identity(forward),e.state_after),"forward child intermediate identity "+e.label);
+}
+ok(forward===T.entry&&same(I.identity(forward),proof.child_identity),"complete parent-to-child equality");
+let reverse=T.entry;
+for(const e of [...proof.edits].reverse()){
+ ok(same(I.identity(reverse),e.state_after)&&reverse.slice(e.offset,e.offset+e.new.length)===e.new,"reverse complete intermediate and span "+e.label);
+ reverse=reverse.slice(0,e.offset)+e.old+reverse.slice(e.offset+e.new.length);
+ ok(same(I.identity(reverse),e.state_before),"reverse full parent state "+e.label);
+}
+ok(reverse===proof.parent_text,"complete child-to-parent equality");
+const spans=[
+ ["restoreText","function restoreText(text){","function smallObject("],
+ ["smallObject","function smallObject(text,label){","function expectedIdentity("],
+ ["expectedIdentity","function expectedIdentity(v,label){","function equalIdentity("],
+ ["equalIdentity","function equalIdentity(body,pin,label,mode=420){","function unwrapLossless("],
+ ["unwrapLossless","function unwrapLossless(text){","function original("],
+ ["original","function original(r,kind=null){","function fixedInfo("],
+ ["fixedInfo","function fixedInfo(r,path,identity,version,label){","const consumerRoles="],
+ ["canonicalCaptureHash","function canonicalCaptureHash(ix){","for(let fi=0;fi<2;fi++){"]
+];
+const units=[];
+for(const[name,start,end]of spans){
+ const whole=s=>{const a=s.indexOf(start),b=s.indexOf(end,a+start.length);ok(a>=0&&b>a&&s.indexOf(start,a+start.length)<0,"unique whole unit "+name);return s.slice(a,b);};
+ const a=whole(proof.parent_text),b=whole(T.entry);ok(a===b,"whole generic unit unchanged "+name);units.push({name,...I.identity(a)});
+}
+ok(typeof eval("("+T.entry+")")==="function","pure JS replay entry syntax; function not run");
+const marker="require(Array.isArray(indexPins)&&indexPins.length===2,";
+const stop=T.entry.indexOf(marker);ok(stop>0&&T.entry.indexOf(marker,stop+marker.length)<0,"explicit pre-index original-report and metadata boundary");
+const sourceReportLine=T.entry.split("\n").find(line=>line.startsWith("require(same(report.source_report.identity,"));
+ok(typeof sourceReportLine==="string","exact original SOURCE-report binding assertion is retained");
+const prefix=T.entry.slice(0,stop)+sourceReportLine+"\nreturn {schema:'heptakernel.selected-request-original-report-and-metadata-preflight.v1',checks:checks.length,check_records:checks,source_report_identity:actualBinding.report_identity,archive_report_identity:reportCap.identity,root_source_review_identity:actualBinding.root_source_review_identity,raw_metadata_original_responses:4,archive_report_pages:reportCap.pages.length,raw_pins:source.pins,actual_gzip_bytes_read:0,actual_raw_semantic_result:null};\n}";
+const material=Object.fromEntries(ORDER.filter(x=>x!=="entry"&&x!=="inverse").map(x=>[x,T[x]]));
+const preflight=await eval("("+prefix+")")(material,I,bindings,null,()=>{throw Error("No compressed packet reads in preparation");});
+ok(preflight.actual_gzip_bytes_read===0&&preflight.actual_raw_semantic_result===null,"preflight cannot qualify unseen raw bodies");
+ok(preflight.archive_report_identity.git_blob==="24b6a6014efce1c679a5d8a5c6349ba24bb9efd4"&&preflight.root_source_review_identity.git_blob==="f7d5e05e46814c05b916f4c2b043e789e08035ad","actual constructor archive and SOURCE qualification");
+return {schema:"heptakernel.selected-request-archive-preparation-review.v1",status:"PASS_SOURCE_TRANSFORM_AND_ACTUAL_SMALL_ORIGINALS_ONLY",checks:records.length,check_records:records,whole_preserved_generic_units:units,actual_preflight:preflight,actual_compressed_indices:null,actual_raw_semantic_result:null,H_calls:0,producer_starts:0,subject_VM_native_executions:0,main_writes:0};
+}

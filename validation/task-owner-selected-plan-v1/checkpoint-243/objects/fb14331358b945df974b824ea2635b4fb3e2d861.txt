@@ -1,0 +1,1733 @@
+#!/usr/bin/env python3
+"""Archive two existing selected-request SOURCE raw files. No subject execution."""
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import struct
+import sys
+import traceback
+import zlib
+
+BASE_SHA256 = "9816e33ffee741d6a1e223be41ba0689ed243786604ca4b03e44639afe23a0eb"
+INPUT_SCHEMA = "heptakernel.task-aggregate-selected-request-source-raw-archive.inputs.v1"
+REPORT_SCHEMA = "heptakernel.task-aggregate-selected-request-source-raw-archive.actual.v1"
+SOURCE_SCHEMA = "heptakernel.task-aggregate-selected-request-source.actual-report.v1"
+SOURCE_FILES = (("observations.jsonl", 160), ("checks.jsonl", 160))
+CHUNK_BYTES = 1048576
+MAX_PIN_BYTES = 65536
+MAX_REPORT_BYTES = 1048576
+SOURCE_INPUTS = {
+    "subject": {
+        "basename": "task-aggregate-selected-request-v1.hepta",
+        "identity": {
+            "bytes": 111094,
+            "sha256": "ebadc77d12f48c51f4156cdb53ec05a17d2e0047042a3338432af51dd3c0b50b",
+            "git_blob": "280cc334348f6279c33cddbe338ddf4642fb3f21"
+        }
+    },
+    "vm": {
+        "basename": "aggregate-owner-source-vm.py",
+        "identity": {
+            "bytes": 41198,
+            "sha256": "c246d5c8884de1a53bde28603a10cccebaae5f2e8fb00d84e42e5e3c9ed6bdc6",
+            "git_blob": "7704818d957f205892305e6d6560899382b31ce8"
+        }
+    },
+    "fixture": {
+        "basename": "task-aggregate-selected-request-v1-cases.json",
+        "identity": {
+            "bytes": 654558,
+            "sha256": "514242ef35fdffb98e4c620479b01a0f12cd145e11948dc08b5aad5fc0c64481",
+            "git_blob": "a9fc6b8e7ccf3e49fb8667f44c4e15ac1a8e9b47"
+        }
+    },
+    "abi": {
+        "basename": "task-aggregate-selected-request-v1-abi.json",
+        "identity": {
+            "bytes": 15673,
+            "sha256": "e5db40ce2e1d0d92e5a24a6a7680dc1e01d4258f9275ac1d8203e2f9f81f50da",
+            "git_blob": "1bac4a7c0e20aabefb6f2e66455aad3df3e09287"
+        }
+    },
+    "driver": {
+        "basename": "task-aggregate-selected-request-source-r1-3ec29d7c.py",
+        "identity": {
+            "bytes": 66106,
+            "sha256": "c6124a72de9511cc840379b15f28491d21ac5232d0d82c39564af88b4c1fd8e4",
+            "git_blob": "3ec29d7cdf60ed1af8f6c671ae4288380660fa3f"
+        }
+    }
+}
+SOURCE_REPORT_KEYS = [
+    "actual_attempts",
+    "actual_constructor_attempts",
+    "actual_constructor_returns",
+    "actual_gate_attempts",
+    "actual_gate_returns",
+    "actual_returns",
+    "attempt_summaries",
+    "bounds",
+    "counters",
+    "default_runtime_integrated",
+    "error_details",
+    "errors",
+    "expected_counts",
+    "failure_details",
+    "failure_scope",
+    "failures",
+    "fatal_error",
+    "files",
+    "hardware_tls_installed",
+    "inputs",
+    "last_stage",
+    "native_or_guest_qualification",
+    "observed_admission_refusals",
+    "observer_passes",
+    "observer_scope",
+    "physical_origin_attested",
+    "schema",
+    "scope",
+    "static_constructor_bound",
+    "static_gate_bound",
+    "status",
+    "synthetic_observer_rejections",
+    "tests_run"
+]
+SOURCE_EXPECTED_COUNTS = {
+    "VM_calls": 155,
+    "VM_returns": 155,
+    "argument_refusals": 5,
+    "cases": 102,
+    "constructor_returns": 97,
+    "gate_postcondition_calls": 58,
+    "ordinary_refusals": 39,
+    "requests_ready": 58
+}
+SOURCE_CASES = [
+    [
+        0,
+        "frozen-gate-authority/97697af1c990c9604136d9550a2bc7e590b711fc",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        0,
+        "frozen-gate-authority/97697af1c990c9604136d9550a2bc7e590b711fc/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        1,
+        "frozen-gate-authority/2a8d6a0b2684bec710d85bf64b9d7947d5e1cef6",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        2,
+        "frozen-gate-authority/a983905279af975763541165ea7a749810e79bd9",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        2,
+        "frozen-gate-authority/a983905279af975763541165ea7a749810e79bd9/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        3,
+        "frozen-gate-authority/8bd6fbee47ddc7381f7ba10878235c3d90875cc6",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        4,
+        "frozen-gate-authority/050d63d5f2133602980e3fc01b346410a07d00ec",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        5,
+        "frozen-gate-authority/6c7f0afebaf80a3310205dee66b3f17acc6759cb",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        5,
+        "frozen-gate-authority/6c7f0afebaf80a3310205dee66b3f17acc6759cb/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        6,
+        "frozen-gate-authority/29cbdd99c9b6c890eba2a3df9bfb7263277dc306",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        6,
+        "frozen-gate-authority/29cbdd99c9b6c890eba2a3df9bfb7263277dc306/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        7,
+        "frozen-gate-authority/1270e051f4e765b13f94d8b42cdaeed13425df7f",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        7,
+        "frozen-gate-authority/1270e051f4e765b13f94d8b42cdaeed13425df7f/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        8,
+        "frozen-gate-authority/8e63b800466b693a30705b83db64897f3517e991",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        8,
+        "frozen-gate-authority/8e63b800466b693a30705b83db64897f3517e991/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        9,
+        "frozen-gate-authority/373e24ce9a361c052bb06ad1f23534a888c9816b",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        9,
+        "frozen-gate-authority/373e24ce9a361c052bb06ad1f23534a888c9816b/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        10,
+        "frozen-gate-authority/1308d07716c3cf051f36644c6880e4de3b9d5514",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        10,
+        "frozen-gate-authority/1308d07716c3cf051f36644c6880e4de3b9d5514/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        11,
+        "frozen-gate-authority/5a753be5b307be123cf3032ca47615f9cbbb3493",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        11,
+        "frozen-gate-authority/5a753be5b307be123cf3032ca47615f9cbbb3493/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        12,
+        "frozen-gate-authority/6ad459be34bc82f0ab2673cdbceeffd259bbfd2f",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        12,
+        "frozen-gate-authority/6ad459be34bc82f0ab2673cdbceeffd259bbfd2f/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        13,
+        "frozen-gate-authority/c9763564a48f37851c621e8dae0d05365c47e044",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        13,
+        "frozen-gate-authority/c9763564a48f37851c621e8dae0d05365c47e044/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        14,
+        "frozen-gate-authority/5d7417319bf2c3c4bd9357b60aaa3b5aa9043af6",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        14,
+        "frozen-gate-authority/5d7417319bf2c3c4bd9357b60aaa3b5aa9043af6/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        15,
+        "frozen-gate-authority/cc809a208ceefd6e6718465bab2af47347766d70",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        15,
+        "frozen-gate-authority/cc809a208ceefd6e6718465bab2af47347766d70/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        16,
+        "frozen-gate-authority/be9b1cb9ceb98b1d9f1cb830b6b24524dba73ee6",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        16,
+        "frozen-gate-authority/be9b1cb9ceb98b1d9f1cb830b6b24524dba73ee6/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        17,
+        "frozen-gate-authority/c27a0c099f909210f00b4caca7530b3765fd0b81",
+        "constructor",
+        "REQUEST_READY",
+        "4416"
+    ],
+    [
+        17,
+        "frozen-gate-authority/c27a0c099f909210f00b4caca7530b3765fd0b81/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "4416"
+    ],
+    [
+        18,
+        "frozen-gate-authority/cae4abc32c8be973dd380607db21b4bcad02c72b",
+        "constructor",
+        "REQUEST_READY",
+        "67107216"
+    ],
+    [
+        18,
+        "frozen-gate-authority/cae4abc32c8be973dd380607db21b4bcad02c72b/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "67107216"
+    ],
+    [
+        19,
+        "frozen-gate-authority/3927dd650f2245e2581e60c09bc465aa62fa4377",
+        "constructor",
+        "REQUEST_READY",
+        "655680"
+    ],
+    [
+        19,
+        "frozen-gate-authority/3927dd650f2245e2581e60c09bc465aa62fa4377/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "655680"
+    ],
+    [
+        20,
+        "frozen-gate-authority/55c0bc997cf6c404ff79a917e2f2eb05e64a5401",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        20,
+        "frozen-gate-authority/55c0bc997cf6c404ff79a917e2f2eb05e64a5401/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        21,
+        "frozen-gate-authority/b27765f7aff05644411f4313974e5f2314c947f4",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        21,
+        "frozen-gate-authority/b27765f7aff05644411f4313974e5f2314c947f4/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        22,
+        "frozen-gate-authority/3f766ad1997ce4b49cb6150c5010e78b3110934a",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        23,
+        "frozen-gate-authority/431ba41734f4c668a3ab2c768937007d35b7f663",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        24,
+        "frozen-gate-authority/e0533d96ac2377525fe2c18877c578a9c9eb6800",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        25,
+        "frozen-gate-authority/c3f705886e6e4509ae06263b360d150bff0805a9",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        26,
+        "frozen-gate-authority/b8efe669ab9a8062e5476dc25362023733d09c1d",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        26,
+        "frozen-gate-authority/b8efe669ab9a8062e5476dc25362023733d09c1d/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        27,
+        "frozen-gate-authority/75930560b0ed09875d546cd31a1bec12871fb046",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        27,
+        "frozen-gate-authority/75930560b0ed09875d546cd31a1bec12871fb046/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        28,
+        "frozen-gate-authority/ad2e72163484d347d858f2afbe5df7ae4d41ecb3",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        29,
+        "frozen-gate-authority/6c3ff89daf3c982660e2e02cafda170b2ade6a92",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        30,
+        "frozen-gate-authority/f09894ead2a573dd61953dacf98e6c26204d9696",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        31,
+        "frozen-gate-authority/3f6e6191cfc15383b315bfa42345720a87897e3a",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        32,
+        "frozen-gate-authority/8a267227199dfeafae69adebea9c211e7ee349c4",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        33,
+        "frozen-gate-authority/f99102ec894b8f0406dd4600c45f2920078f0690",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        33,
+        "frozen-gate-authority/f99102ec894b8f0406dd4600c45f2920078f0690/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        34,
+        "frozen-gate-authority/0fc862df35f328785e79ac5fcaf9a75d68e01213",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        35,
+        "frozen-gate-authority/af81c03ef38dd02a59673fd96736d0201d967f86",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        35,
+        "frozen-gate-authority/af81c03ef38dd02a59673fd96736d0201d967f86/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        36,
+        "frozen-gate-authority/5dae23bd44b211b9063b525bdc2c09ad3a178499",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        37,
+        "frozen-gate-authority/0265d3b29fa2653fad2773704310c2e283c5bda4",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        38,
+        "frozen-gate-authority/5abc914062aee3d29a35f6e5331c4bcb48eda5b8",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        38,
+        "frozen-gate-authority/5abc914062aee3d29a35f6e5331c4bcb48eda5b8/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        39,
+        "frozen-gate-authority/d199323361425e1abeddeec8b189277afdfa4783",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        39,
+        "frozen-gate-authority/d199323361425e1abeddeec8b189277afdfa4783/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        40,
+        "frozen-gate-authority/d6452cfa7d01ef4b579bb90a6d8e5934977e96a8",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        40,
+        "frozen-gate-authority/d6452cfa7d01ef4b579bb90a6d8e5934977e96a8/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        41,
+        "frozen-gate-authority/a3724259c4a4a4e98e938ce2bcdea9ac997a32ea",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        41,
+        "frozen-gate-authority/a3724259c4a4a4e98e938ce2bcdea9ac997a32ea/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        42,
+        "frozen-gate-authority/289b919c7fe13a3dd57b5f19dc2812db74dd05b1",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        42,
+        "frozen-gate-authority/289b919c7fe13a3dd57b5f19dc2812db74dd05b1/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        43,
+        "frozen-gate-authority/9fc68ec9b698f307902d535c2661b1ad2a569387",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        43,
+        "frozen-gate-authority/9fc68ec9b698f307902d535c2661b1ad2a569387/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        44,
+        "frozen-gate-authority/c0765cad543a774ef8325a83209b27d986dce44f",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        44,
+        "frozen-gate-authority/c0765cad543a774ef8325a83209b27d986dce44f/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        45,
+        "frozen-gate-authority/c223af76ea474d11fc952c62877ea97f6b188a5d",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        45,
+        "frozen-gate-authority/c223af76ea474d11fc952c62877ea97f6b188a5d/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        46,
+        "frozen-gate-authority/76bb500cfbae08825aa5a2303987ca8de0028675",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        46,
+        "frozen-gate-authority/76bb500cfbae08825aa5a2303987ca8de0028675/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        47,
+        "frozen-gate-authority/a7f8601dbd08711c29394ec8ae355815530c1092",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        47,
+        "frozen-gate-authority/a7f8601dbd08711c29394ec8ae355815530c1092/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        48,
+        "frozen-gate-authority/4eb1c17d1e6793d1684a6831be8953ce7f0d8e19",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        48,
+        "frozen-gate-authority/4eb1c17d1e6793d1684a6831be8953ce7f0d8e19/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        49,
+        "frozen-gate-authority/9c239fa79c555cc0edb51eba00bafa6a81714ea0",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        49,
+        "frozen-gate-authority/9c239fa79c555cc0edb51eba00bafa6a81714ea0/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        50,
+        "frozen-gate-authority/144b4cc1cfc3b256a17dcc0444b0d1be7c93216f",
+        "constructor",
+        "REQUEST_READY",
+        "4576"
+    ],
+    [
+        50,
+        "frozen-gate-authority/144b4cc1cfc3b256a17dcc0444b0d1be7c93216f/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "4576"
+    ],
+    [
+        51,
+        "frozen-gate-authority/d18bb1aba1fc5a4789cb5c1d7743470d9253981e",
+        "constructor",
+        "REQUEST_READY",
+        "67107376"
+    ],
+    [
+        51,
+        "frozen-gate-authority/d18bb1aba1fc5a4789cb5c1d7743470d9253981e/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "67107376"
+    ],
+    [
+        52,
+        "frozen-gate-authority/831b0bcc7a7dc4fb4d93af71f8d1fac587d65729",
+        "constructor",
+        "REQUEST_READY",
+        "655840"
+    ],
+    [
+        52,
+        "frozen-gate-authority/831b0bcc7a7dc4fb4d93af71f8d1fac587d65729/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "655840"
+    ],
+    [
+        53,
+        "frozen-gate-authority/2ce3e2d37e16e76f2cfe8aef2a9015e795874b4c",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        53,
+        "frozen-gate-authority/2ce3e2d37e16e76f2cfe8aef2a9015e795874b4c/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        54,
+        "frozen-gate-authority/87a8f88c746befd50c33bd469ef371bbd2cdc79b",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        54,
+        "frozen-gate-authority/87a8f88c746befd50c33bd469ef371bbd2cdc79b/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        55,
+        "frozen-gate-authority/77cc50550a3c76ca5b1eeb4477470a8033942527",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        56,
+        "frozen-gate-authority/e843ac926239917e82208a3a99d64ed38fc63c92",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        57,
+        "frozen-gate-authority/8a26f9dce24fff89b7036df636292ebfe900b89a",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        58,
+        "frozen-gate-authority/6e9133baec50739aa76b458b6e1f81569f9913fc",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        59,
+        "frozen-gate-authority/f8a863af854bab08331ec21e82d5432f604ea513",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        59,
+        "frozen-gate-authority/f8a863af854bab08331ec21e82d5432f604ea513/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        60,
+        "frozen-gate-authority/0ab3db3fefe4d47438d5c8bac3d1e4d8bc864c02",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        60,
+        "frozen-gate-authority/0ab3db3fefe4d47438d5c8bac3d1e4d8bc864c02/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        61,
+        "frozen-gate-authority/6368b3a4fa731213d9bb01f9948439f2bbc67bd2",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        62,
+        "frozen-gate-authority/1dcfcaf675a0e6014e9ed7fe98c38e6012086563",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        63,
+        "frozen-gate-authority/afbe893349fbc230423ad8bd68b132039384ab79",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        64,
+        "frozen-gate-authority/760153c46adc237d05b35b6a3b83c081fedea5df",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        65,
+        "frozen-gate-authority/a322fae87ed82938972bc033a904ad974900ac7b",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        66,
+        "frozen-gate-authority/9494aa92f3281b4f012976ed199ad672f8967329",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        66,
+        "frozen-gate-authority/9494aa92f3281b4f012976ed199ad672f8967329/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        67,
+        "frozen-gate-authority/72ae47efc0b79effc3dff6057b55bc93ebb80f3d",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        67,
+        "frozen-gate-authority/72ae47efc0b79effc3dff6057b55bc93ebb80f3d/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        68,
+        "frozen-gate-authority/83265a08299530c02c96ed3ab6ba2679cda7f2c6",
+        "constructor",
+        "REFUSE",
+        "18446744073709551611"
+    ],
+    [
+        69,
+        "frozen-gate-authority/96efcc962ba35951ced5cba7a6bb8002477ec2f1",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        70,
+        "frozen-gate-authority/d6b5d9925a9709676f00e96ce06126a5ec8f897e",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        70,
+        "frozen-gate-authority/d6b5d9925a9709676f00e96ce06126a5ec8f897e/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        71,
+        "slot0/initial-output-0",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        71,
+        "slot0/initial-output-0/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        72,
+        "slot0/initial-output-255",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        72,
+        "slot0/initial-output-255/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        73,
+        "slot0/output-size-0",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        74,
+        "slot0/output-size-1",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        75,
+        "slot0/output-size-303",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        76,
+        "slot0/output-size-305",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        77,
+        "slot0/complete-registers-byte-ramp",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        77,
+        "slot0/complete-registers-byte-ramp/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        78,
+        "slot0/complete-registers-all-ff",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        78,
+        "slot0/complete-registers-all-ff/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        79,
+        "slot0/overwrite-complete-stale-request",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        79,
+        "slot0/overwrite-complete-stale-request/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        80,
+        "slot0/refusal-preserves-prior-valid-request",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        81,
+        "slot1/initial-output-0",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        81,
+        "slot1/initial-output-0/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        82,
+        "slot1/initial-output-255",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        82,
+        "slot1/initial-output-255/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        83,
+        "slot1/output-size-0",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        84,
+        "slot1/output-size-1",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        85,
+        "slot1/output-size-303",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        86,
+        "slot1/output-size-305",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        87,
+        "slot1/complete-registers-byte-ramp",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        87,
+        "slot1/complete-registers-byte-ramp/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        88,
+        "slot1/complete-registers-all-ff",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        88,
+        "slot1/complete-registers-all-ff/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        89,
+        "slot1/overwrite-complete-stale-request",
+        "constructor",
+        "REQUEST_READY",
+        "66016"
+    ],
+    [
+        89,
+        "slot1/overwrite-complete-stale-request/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "66016"
+    ],
+    [
+        90,
+        "slot1/refusal-preserves-prior-valid-request",
+        "constructor",
+        "REFUSE",
+        "18446744073709551605"
+    ],
+    [
+        91,
+        "authority-size-0",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        92,
+        "authority-size-1",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ],
+    [
+        93,
+        "argument-overlap/0",
+        "constructor",
+        "ARGUMENT_REFUSAL",
+        ""
+    ],
+    [
+        94,
+        "argument-overlap/4",
+        "constructor",
+        "ARGUMENT_REFUSAL",
+        ""
+    ],
+    [
+        95,
+        "argument-overlap/1656",
+        "constructor",
+        "ARGUMENT_REFUSAL",
+        ""
+    ],
+    [
+        96,
+        "argument-overlap/1959",
+        "constructor",
+        "ARGUMENT_REFUSAL",
+        ""
+    ],
+    [
+        97,
+        "argument-output-readonly",
+        "constructor",
+        "ARGUMENT_REFUSAL",
+        ""
+    ],
+    [
+        98,
+        "disjoint-shared-backing/0/1960",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        98,
+        "disjoint-shared-backing/0/1960/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        99,
+        "disjoint-shared-backing/304/0",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        99,
+        "disjoint-shared-backing/304/0/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        100,
+        "disjoint-shared-backing/1/1961",
+        "constructor",
+        "REQUEST_READY",
+        "65856"
+    ],
+    [
+        100,
+        "disjoint-shared-backing/1/1961/gate",
+        "gate",
+        "FRAME_ADDRESS",
+        "65856"
+    ],
+    [
+        101,
+        "empty-output-at-authority-start",
+        "constructor",
+        "REFUSE",
+        "18446744073709551594"
+    ]
+]
+SOURCE_COUNTER_KEYS = ("parses", "calls", "returns", "instructions", "blocks",
+                       "internal_calls", "loads", "stores", "loans_started", "loans_ended")
+SOURCE_BOUNDS = {
+    "active_frames": 4,
+    "blocks": 8192,
+    "blocks_per_function": 96,
+    "component_bytes": 131072,
+    "component_functions": 32,
+    "component_lines": 4096,
+    "instructions": 65536,
+    "instructions_per_block": 64,
+    "physical_parameters": 16,
+    "public_physical_parameters": 6
+}
+SOURCE_CTOR_BOUND = {
+    "blocks": 1280,
+    "instructions": 26147,
+    "loads": 3224,
+    "stores": 304
+}
+SOURCE_GATE_BOUND = {
+    "blocks": 1267,
+    "instructions": 27106,
+    "loads": 3536,
+    "stores": 0
+}
+SOURCE_OUTPUT_NAMES = ("inputs.json", "observations.jsonl", "checks.jsonl",
+                       "unittest.stdout.txt", "unittest.stderr.txt", "unittest.log")
+SOURCE_OBSERVER_CONTROLS = [
+    "constructor/return",
+    "constructor/store",
+    "constructor/load-byte",
+    "constructor/guard",
+    "constructor/instruction-charge",
+    "constructor/loan-end",
+    "constructor/root-length",
+    "constructor/block-charge",
+    "constructor/write-suffix-order",
+    "gate/return",
+    "gate/store",
+    "gate/load-byte",
+    "gate/guard",
+    "gate/instruction-charge",
+    "gate/loan-end",
+    "gate/root-length",
+    "gate/block-charge",
+    "ordinary-refusal/output-mutation",
+    "admission/fabricated-context",
+    "admission/charged-call"
+]
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                      allow_nan=False)
+
+
+def unique_json(data):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, "duplicate JSON key")
+            result[key] = value
+        return result
+    def no_constant(value):
+        raise ValueError("nonfinite JSON constant: " + value)
+    return json.loads(data, object_pairs_hook=unique, parse_constant=no_constant)
+
+
+def identity(data):
+    require(type(data) is bytes, "identity requires exact bytes")
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode("ascii") +
+                                    b"\0" + data).hexdigest()}
+
+
+def metadata(info):
+    return {"bytes": info.st_size, "mode": stat.S_IMODE(info.st_mode),
+            "nlink": info.st_nlink,
+            "version": ":".join(str(x) for x in
+                (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))}
+
+
+def current_metadata(path):
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "existing canonical path without symlinks")
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o600 and
+            info.st_nlink == 1, "regular private single-link file")
+    return metadata(info)
+
+
+def validate_pin(pin, relative_path, rows=None):
+    expected = {"relative_path", "identity", "mode", "nlink", "version"}
+    if rows is not None:
+        expected.add("rows")
+    require(type(pin) is dict and set(pin) == expected, "exact file-pin shape")
+    require(pin["relative_path"] == relative_path, "fixed source relative path and order")
+    ident = pin["identity"]
+    require(type(ident) is dict and set(ident) == {"bytes", "sha256", "git_blob"},
+            "three-field original identity")
+    require(type(ident["bytes"]) is int and ident["bytes"] > 0, "positive exact original size")
+    require(type(ident["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", ident["sha256"]) and
+            type(ident["git_blob"]) is str and re.fullmatch(r"[0-9a-f]{40}", ident["git_blob"]),
+            "full lowercase hash identities")
+    require(type(pin["mode"]) is int and pin["mode"] == 0o600 and
+            type(pin["nlink"]) is int and pin["nlink"] == 1, "fixed private mode and link count")
+    require(type(pin["version"]) is str and
+            re.fullmatch(r"[0-9]+:[0-9]+:[0-9]+:[0-9]+:[0-9]+", pin["version"]),
+            "complete stable version")
+    require(int(pin["version"].split(":")[2]) == ident["bytes"], "version size agrees")
+    if rows is not None:
+        require(type(pin["rows"]) is int and pin["rows"] == rows, "fixed expected LF rows")
+
+
+def frozen_metadata(path, pin):
+    got = current_metadata(path)
+    require(got == {"bytes": pin["identity"]["bytes"], "mode": pin["mode"],
+                    "nlink": pin["nlink"], "version": pin["version"]},
+            "actual source metadata equals frozen pin")
+    return got
+
+
+def open_fixed(path, before):
+    fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and metadata(info) == before,
+                "opened descriptor equals complete before metadata")
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+class Digest:
+    def __init__(self, expected_size):
+        require(type(expected_size) is int and expected_size >= 0, "exact expected digest length")
+        self.expected_size = expected_size
+        self.bytes = 0
+        self.lines = 0
+        self.crc = 0
+        self.sha = hashlib.sha256()
+        self.git = hashlib.sha1(b"blob " + str(expected_size).encode("ascii") + b"\0")
+
+    def update(self, chunk):
+        require(type(chunk) is bytes, "opaque byte chunk")
+        require(self.bytes + len(chunk) <= self.expected_size, "stream does not exceed pinned size")
+        self.bytes += len(chunk)
+        self.lines += chunk.count(b"\n")
+        self.crc = zlib.crc32(chunk, self.crc) & 0xffffffff
+        self.sha.update(chunk)
+        self.git.update(chunk)
+
+    def finish(self):
+        require(self.bytes == self.expected_size, "complete stream length")
+        return {"identity": {"bytes": self.bytes, "sha256": self.sha.hexdigest(),
+                             "git_blob": self.git.hexdigest()},
+                "lines": self.lines, "crc32": self.crc}
+
+
+def reported_metadata(value, expected_size):
+    require(type(value) is dict and set(value) ==
+            {"device", "inode", "bytes", "mtime_ns", "ctime_ns", "mode", "st_mode", "nlink"} and
+            all(type(x) is int and x >= 0 for x in value.values()),
+            "all original reported integer stat fields")
+    require(value["bytes"] == expected_size and value["mode"] == 0o600 and
+            value["nlink"] == 1 and stat.S_ISREG(value["st_mode"]) and
+            stat.S_IMODE(value["st_mode"]) == value["mode"],
+            "reported ordinary single-link 0600 file")
+    return {"bytes": value["bytes"], "mode": value["mode"], "nlink": value["nlink"],
+            "version": ":".join(str(value[key]) for key in
+                ("device", "inode", "bytes", "mtime_ns", "ctime_ns"))}
+
+
+def read_source_report(path, pin):
+    require(pin["identity"]["bytes"] <= MAX_REPORT_BYTES, "bounded source report")
+    before = frozen_metadata(path, pin)
+    with open_fixed(path, before) as handle:
+        raw = handle.read(MAX_REPORT_BYTES + 1)
+        descriptor_after = metadata(os.fstat(handle.fileno()))
+    require(identity(raw) == pin["identity"], "complete original source-report bytes")
+    after = frozen_metadata(path, pin)
+    require(before == descriptor_after == after, "source-report before/descriptor/after stable")
+    report = unique_json(raw)
+    require(type(report) is dict and set(report) == set(SOURCE_REPORT_KEYS) and
+            report.get("schema") == SOURCE_SCHEMA and report.get("status") == "PASS" and
+            report.get("last_stage") == "ordinary-source-completed" and
+            report.get("fatal_error") is None, "actual complete selected-request SOURCE report")
+    require(all(type(report.get(key)) is int for key in
+                ("tests_run", "errors", "failures", "actual_attempts", "actual_returns", "observer_passes",
+                 "actual_constructor_attempts", "actual_constructor_returns",
+                 "actual_gate_attempts", "actual_gate_returns", "observed_admission_refusals")) and
+            (report["tests_run"], report["errors"], report["failures"]) == (3, 0, 0) and
+            report["error_details"] == [] and report["failure_details"] == [],
+            "actual three-test success without errors")
+    require(type(report["inputs"]) is dict and set(report["inputs"]) == set(SOURCE_INPUTS),
+            "complete five-entry SOURCE input map")
+    for role, expected in SOURCE_INPUTS.items():
+        record = report["inputs"][role]
+        fields = {"path", "identity", "before", "after", "complete"}
+        if role == "driver":
+            fields.add("identity_source")
+        require(type(record) is dict and set(record) == fields and record["complete"] is True and
+                record["path"] == str(path.parent.parent / expected["basename"]) and
+                record["identity"] == expected["identity"] and record["before"] == record["after"],
+                "frozen complete SOURCE input identity and path: " + role)
+        reported_metadata(record["before"], expected["identity"]["bytes"])
+        if role == "driver":
+            require(record["identity_source"] ==
+                    "actual self-read; root dispatch must bind the frozen full driver",
+                    "actual self-read driver provenance")
+    require(report["expected_counts"] == SOURCE_EXPECTED_COUNTS and
+            (report["actual_attempts"], report["actual_returns"], report["observer_passes"]) ==
+            (160, 155, 160) and
+            (report["actual_constructor_attempts"], report["actual_constructor_returns"],
+             report["actual_gate_attempts"], report["actual_gate_returns"],
+             report["observed_admission_refusals"]) == (102, 97, 58, 58, 5),
+            "reported constructor, separate gate, and pre-entry refusal census")
+    require(report["bounds"] == SOURCE_BOUNDS and
+            report["static_constructor_bound"] == SOURCE_CTOR_BOUND and
+            report["static_gate_bound"] == SOURCE_GATE_BOUND,
+            "reported original interpreter, constructor and gate bounds unchanged")
+    require(type(report["files"]) is dict and set(report["files"]) == set(SOURCE_OUTPUT_NAMES),
+            "actual six-output map; report is written afterwards")
+    for name, record in report["files"].items():
+        require(type(record) is dict and set(record) ==
+                {"path", "identity", "mode", "before", "after", "rows"},
+                "complete original output-file record")
+        ident = record["identity"]
+        require(type(ident) is dict and set(ident) == {"bytes", "sha256", "git_blob"} and
+                type(ident["bytes"]) is int and ident["bytes"] >= 0 and
+                type(ident["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", ident["sha256"]) and
+                type(ident["git_blob"]) is str and re.fullmatch(r"[0-9a-f]{40}", ident["git_blob"]),
+                "complete reported output identity")
+        require(record["path"] == str(path.parent / name) and
+                type(record["mode"]) is int and record["mode"] == 0o600 and
+                record["before"] == record["after"], "original output path/mode/stability")
+        reported_metadata(record["before"], ident["bytes"])
+        if name in ("observations.jsonl", "checks.jsonl"):
+            require(type(record["rows"]) is int and record["rows"] == 160, "exact original raw row count")
+        else:
+            require(record["rows"] is None, "non-JSONL output has no row count")
+    require(all(type(report[key]) is str for key in ("scope", "observer_scope", "failure_scope")),
+            "complete declared report scope strings")
+    require(all(report[key] is False for key in
+                ("physical_origin_attested", "hardware_tls_installed",
+                 "native_or_guest_qualification", "default_runtime_integrated")),
+            "ordinary SOURCE only; no physical or machine qualification")
+
+    counters = report["counters"]
+    require(type(counters) is dict and set(counters) == set(SOURCE_COUNTER_KEYS) and
+            all(type(value) is int and value >= 0 for value in counters.values()),
+            "all actual integer SOURCE counters")
+    require(all(counters[key] == value for key, value in
+                (("parses", 1), ("calls", 155), ("returns", 155), ("stores", 17632))) and
+            counters["loans_started"] == counters["loans_ended"] <= 155 and
+            counters["internal_calls"] <= counters["instructions"],
+            "reported actual constructor and separate gate counters")
+    summaries = report["attempt_summaries"]
+    require(type(summaries) is list and len(summaries) == 160, "all original attempt summaries")
+    summed = {"instructions": 0, "blocks": 0, "loads": 0, "stores": 0}
+    outcomes = {"REQUEST_READY": 0, "REFUSE": 0, "ARGUMENT_REFUSAL": 0, "FRAME_ADDRESS": 0}
+    common = {"ordinal", "id", "returned", "observer_passed", "return_u64", "kind",
+              "stores", "ordered_load_bytes", "instructions", "blocks", "call_ordinal", "phase"}
+    for call_ordinal, row in enumerate(summaries):
+        ordinal, expected_id, phase, kind, result = SOURCE_CASES[call_ordinal]
+        fields = set(common)
+        if phase == "gate":
+            fields.add("complete_roots_unchanged")
+        else:
+            fields.update(("entry", "context_returned"))
+            if kind != "ARGUMENT_REFUSAL":
+                fields.update(("complete_output", "authority_unchanged", "complete_write_prefix"))
+        require(type(row) is dict and set(row) == fields, "complete phase-specific attempt summary")
+        require(type(row["ordinal"]) is int and row["ordinal"] == ordinal and
+                type(row["call_ordinal"]) is int and row["call_ordinal"] == call_ordinal and
+                row["id"] == expected_id and row["phase"] == phase and row["kind"] == kind and
+                row["observer_passed"] is True, "exact frozen fixture and separate-call order")
+        require(all(type(row[key]) is int and row[key] >= 0 for key in
+                    ("stores", "ordered_load_bytes", "instructions", "blocks")),
+                "all exact per-attempt integer counts")
+        if phase == "constructor":
+            require(row["entry"] == "native_task_aggregate_selected_request_v1",
+                    "exact constructor entry")
+        if kind == "ARGUMENT_REFUSAL":
+            require(phase == "constructor" and row["returned"] is False and
+                    row["context_returned"] is False and row["return_u64"] is None and
+                    all(row[key] == 0 for key in
+                        ("stores", "ordered_load_bytes", "instructions", "blocks")),
+                    "actual pre-entry refusal has no fabricated result or access counts")
+        else:
+            require(row["returned"] is True and type(row["return_u64"]) is str and
+                    row["return_u64"] == result, "full-u64 ordinary return identity")
+            bound = SOURCE_GATE_BOUND if phase == "gate" else SOURCE_CTOR_BOUND
+            require(0 < row["instructions"] <= bound["instructions"] and
+                    0 < row["blocks"] <= bound["blocks"] and
+                    row["ordered_load_bytes"] <= bound["loads"],
+                    "actual ordinary return within original static bound")
+            if phase == "gate":
+                require(kind == "FRAME_ADDRESS" and row["complete_roots_unchanged"] is True and
+                        row["stores"] == 0, "separate readonly gate postcondition")
+            else:
+                ready = kind == "REQUEST_READY"
+                require(row["context_returned"] is True and row["complete_output"] is True and
+                        row["authority_unchanged"] is True and
+                        row["complete_write_prefix"] is ready and
+                        row["stores"] == (304 if ready else 0),
+                        "complete request write or unchanged ordinary refusal output")
+        summed["instructions"] += row["instructions"]
+        summed["blocks"] += row["blocks"]
+        summed["loads"] += row["ordered_load_bytes"]
+        summed["stores"] += row["stores"]
+        outcomes[kind] += 1
+    require(all(summed[key] == counters[key] for key in summed),
+            "all available per-attempt instruction/block/load/store totals")
+    require(outcomes == {"REQUEST_READY": 58, "REFUSE": 39, "ARGUMENT_REFUSAL": 5,
+                         "FRAME_ADDRESS": 58}, "all exact constructor and gate outcomes")
+    negatives = report["synthetic_observer_rejections"]
+    require(type(negatives) is list and len(negatives) == 20, "twenty original pure observer controls")
+    for row, name in zip(negatives, SOURCE_OBSERVER_CONTROLS):
+        require(type(row) is dict and set(row) == {"id", "rejected", "scope"} and
+                row["id"] == name and row["rejected"] is True and
+                row["scope"] == "synthetic observer mutation only",
+                "original observer-control identity and rejection")
+    # This validates the original report binding/census only. Raw-record
+    # semantic replay remains a separate reader; this program never reruns it.
+    # Internal-call and loan counters are pinned report facts, not reconstructed
+    # from the attempt summaries, which do not contain those fields.
+    return report, {"relative_path": pin["relative_path"], "identity": pin["identity"],
+                    "before": before, "descriptor_after": descriptor_after, "after": after}
+
+
+def stable_compressed_identity(path):
+    before = current_metadata(path)
+    digest = Digest(before["bytes"])
+    with open_fixed(path, before) as handle:
+        while True:
+            chunk = handle.read(CHUNK_BYTES)
+            if not chunk:
+                break
+            digest.update(chunk)
+        descriptor_after = metadata(os.fstat(handle.fileno()))
+    after = current_metadata(path)
+    require(before == descriptor_after == after, "complete gzip hash uses one stable file")
+    return {"identity": digest.finish()["identity"], "before": before,
+            "descriptor_after": descriptor_after, "after": after}
+
+
+def archive_one(base, output, pin):
+    source = base / pin["relative_path"]
+    target = output / (source.name + ".gz")
+    before = frozen_metadata(source, pin)
+    digest = Digest(pin["identity"]["bytes"])
+    with open_fixed(source, before) as raw:
+        fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as sink:
+            with gzip.GzipFile(filename="", mode="wb", fileobj=sink,
+                               compresslevel=6, mtime=0) as archive:
+                while True:
+                    chunk = raw.read(CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    digest.update(chunk)
+                    archive.write(chunk)
+            sink.flush()
+            os.fsync(sink.fileno())
+            target_after_write = metadata(os.fstat(sink.fileno()))
+        descriptor_after = metadata(os.fstat(raw.fileno()))
+    original = digest.finish()
+    after = frozen_metadata(source, pin)
+    require(before == descriptor_after == after, "raw before/descriptor/after stable")
+    require(original["identity"] == pin["identity"] and original["lines"] == pin["rows"],
+            "complete raw identity and LF count")
+
+    compressed_before = stable_compressed_identity(target)
+    require(compressed_before["before"] == target_after_write, "gzip has not changed since creation")
+    restored_digest = Digest(pin["identity"]["bytes"])
+    with open_fixed(target, compressed_before["after"]) as compressed:
+        with gzip.GzipFile(fileobj=compressed, mode="rb") as decoded:
+            while True:
+                chunk = decoded.read(CHUNK_BYTES)
+                if not chunk:
+                    break
+                restored_digest.update(chunk)
+        compressed.seek(-8, os.SEEK_END)
+        footer = compressed.read(8)
+        require(len(footer) == 8, "complete gzip footer")
+        crc32, isize = struct.unpack("<II", footer)
+        inflate_descriptor_after = metadata(os.fstat(compressed.fileno()))
+    restored = restored_digest.finish()
+    require(restored == original, "full inflated size/SHA/Git/LF/CRC equals original stream")
+    require(crc32 == original["crc32"] and isize == (original["identity"]["bytes"] & 0xffffffff),
+            "gzip footer CRC32 and ISIZE agree")
+    compressed_after = stable_compressed_identity(target)
+    require(compressed_before == compressed_after and
+            inflate_descriptor_after == compressed_before["after"],
+            "whole gzip identity and complete version unchanged across inflate")
+    final_source = frozen_metadata(source, pin)
+    require(final_source == before, "source remains the frozen original after verification")
+    return {"source_relative_path": pin["relative_path"], "source_identity": pin["identity"],
+            "source_before": before, "source_descriptor_after": descriptor_after,
+            "source_after": after, "source_final": final_source,
+            "source_lines": original["lines"], "source_crc32": original["crc32"],
+            "gzip_relative_path": target.name, "gzip_identity": compressed_before["identity"],
+            "gzip_hash_before_inflate": compressed_before,
+            "gzip_hash_after_inflate": compressed_after,
+            "gzip_inflate_descriptor_after": inflate_descriptor_after,
+            "gzip_footer": {"crc32": crc32, "isize": isize},
+            "inflated": restored,
+            "git_identity_scope": "computed byte identity; no Git CREATE performed"}
+
+
+def main():
+    require(len(sys.argv) == 3, "base and actual stdin SHA256 arguments")
+    raw_base, stdin_sha256 = sys.argv[1], sys.argv[2]
+    base = Path(raw_base)
+    require(str(base) == raw_base and base.is_absolute() and base.resolve(strict=True) == base and
+            base.name == "task-aggregate-selected-request-v1-source-r1" and base.is_dir(),
+            "fixed existing canonical aggregate base")
+    require(hashlib.sha256(raw_base.encode("utf-8")).hexdigest() == BASE_SHA256,
+            "fixed aggregate base identity")
+    require(re.fullmatch(r"[0-9a-f]{64}", stdin_sha256), "actual stdin SHA256 bound by frozen request")
+    pin_raw = sys.stdin.buffer.read(MAX_PIN_BYTES + 1)
+    require(0 < len(pin_raw) <= MAX_PIN_BYTES and
+            hashlib.sha256(pin_raw).hexdigest() == stdin_sha256, "complete frozen explicit stdin bytes")
+    pins = unique_json(pin_raw)
+    require(type(pins) is dict and set(pins) == {"schema", "source_report", "files"} and
+            pins["schema"] == INPUT_SCHEMA, "exact aggregate archive input contract")
+    validate_pin(pins["source_report"], "report.json")
+    require(type(pins["files"]) is list and len(pins["files"]) == 2, "exactly two original selected-request streams")
+    for pin, (name, rows) in zip(pins["files"], SOURCE_FILES):
+        validate_pin(pin, name, rows)
+    report, source_report_capture = read_source_report(base / pins["source_report"]["relative_path"],
+                                                      pins["source_report"])
+    require(type(report.get("files")) is dict, "actual SOURCE file map")
+    original_before = {}
+    for pin, (name, rows) in zip(pins["files"], SOURCE_FILES):
+        path = base / pin["relative_path"]
+        record = report["files"][name]
+        require(record["path"] == str(path) and record["identity"] == pin["identity"] and
+                record["mode"] == pin["mode"] and record["rows"] == pin["rows"],
+                "actual report and actual raw metadata pin agree: " + name)
+        original_before[name] = frozen_metadata(path, pin)
+        require(reported_metadata(record["before"], pin["identity"]["bytes"]) == original_before[name],
+                "all reported raw stat integers equal the actual frozen version: " + name)
+
+    output = base / "source-raw-gzip-archive-r1"
+    require(not os.path.lexists(str(output)), "fresh archive directory must be absent")
+    os.umask(0o077)
+    output.mkdir(mode=0o700, exist_ok=False)
+    output_before = output.lstat()
+    require(stat.S_ISDIR(output_before.st_mode) and stat.S_IMODE(output_before.st_mode) == 0o700 and
+            output.resolve(strict=True) == output, "created private canonical output directory")
+    archives = [archive_one(base, output, pin) for pin in pins["files"]]
+    original_after = {name: frozen_metadata(base / pin["relative_path"], pin)
+                      for pin, (name, rows) in zip(pins["files"], SOURCE_FILES)}
+    report_after = frozen_metadata(base / pins["source_report"]["relative_path"], pins["source_report"])
+    require(original_before == original_after and
+            report_after == source_report_capture["before"], "all original metadata unchanged")
+    result = {"schema": REPORT_SCHEMA, "status": "LOSSLESS_ARCHIVE_PASS",
+              "input_pin_identity": identity(pin_raw), "source_report": source_report_capture,
+              "source_report_after_all_archives": report_after,
+              "original_before": original_before, "original_after": original_after,
+              "files": archives,
+              "total_raw_bytes": sum(x["source_identity"]["bytes"] for x in archives),
+              "total_gzip_bytes": sum(x["gzip_identity"]["bytes"] for x in archives),
+              "total_lines": sum(x["source_lines"] for x in archives),
+              "method": {"compression": "stdlib gzip", "level": 6, "mtime": 0,
+                         "filename": "", "chunk_bytes": CHUNK_BYTES,
+                         "verification": "complete SHA256/Git/size/LF/CRC32/ISIZE; no direct memcmp"},
+              "independent_raw_semantic_validation": False, "git_archive_complete": False,
+              "source_or_native_reexecuted": False}
+    report_raw = (canonical(result) + "\n").encode("utf-8")
+    destination = output / "report.json"
+    fd = os.open(str(destination), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(report_raw)
+        handle.flush()
+        os.fsync(handle.fileno())
+    directory_fd = os.open(str(output), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
+    print(canonical({"status": result["status"], "files": 2, "rows": result["total_lines"],
+                     "raw_bytes": result["total_raw_bytes"], "gzip_bytes": result["total_gzip_bytes"],
+                     "report": str(destination), "report_identity": identity(report_raw)}))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception:
+        traceback.print_exc()
+        raise SystemExit(1)

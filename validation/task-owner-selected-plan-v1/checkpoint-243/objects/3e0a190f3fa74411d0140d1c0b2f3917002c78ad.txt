@@ -1,0 +1,224 @@
+(function reviewOwnerSelectedPlanSourceDriver(T,I){
+"use strict";
+const checks=[];
+const ok=(name,condition,detail=null)=>{if(!condition)throw Error(name+(detail===null?"":" "+JSON.stringify(detail)));checks.push({name,pass:true,...(detail===null?{}:{detail})});};
+const eq=(a,b)=>I.canonical(a)===I.canonical(b);
+const id=s=>I.identity(s);
+const required={
+ parent_driver:"3ec29d7cdf60ed1af8f6c671ae4288380660fa3f",
+ driver:"dab1e3e402de537571305db146d8e33cf0cf4cfa",
+ inverse:"49e3df008d10c27366ee1bd7eff00ddf2d9725a6",
+ subject:"6f56daa113db592d98b91c9c7f231cd2f74d6fdb",
+ abi:"777e2ebde728dbf5ac8c202004c4c65090555d00",
+ fixture:"ce01b45adefa8fa152535238cdde83d8309fc822",
+ vm:"7704818d957f205892305e6d6560899382b31ce8",
+ parent_subject:"280cc334348f6279c33cddbe338ddf4642fb3f21"};
+ok("exact8-role input set",eq(Object.keys(T).sort(),Object.keys(required).sort()));
+for(const role of Object.keys(required))ok("whole input "+role,typeof T[role]==="string"&&id(T[role]).git_blob===required[role],id(T[role]));
+const d=T.driver,p=T.parent_driver,inv=JSON.parse(T.inverse),abi=JSON.parse(T.abi),fixture=JSON.parse(T.fixture);
+ok("complete inverse schema",inv.schema==="heptakernel.task-owner-selected-source-driver.whole-inverse.v1"&&inv.edits.length===7&&inv.status==="UNEXECUTED_SOURCE_CANDIDATE");
+ok("parent child whole pins",eq(inv.parent,id(p))&&eq(inv.child,id(d)));
+let forward=p;
+for(const e of inv.edits){
+ ok("exact edit "+e.label,eq(Object.keys(e).sort(),["count","label","new","old","position"])&&e.count===1&&Number.isInteger(e.position)&&forward.slice(e.position,e.position+e.old.length)===e.old&&forward.split(e.old).length===2);
+ forward=forward.slice(0,e.position)+e.new+forward.slice(e.position+e.old.length);
+}
+ok("complete forward bytes",forward===d);
+for(const e of [...inv.edits].reverse()){
+ ok("inverse position "+e.label,forward.slice(e.position,e.position+e.new.length)===e.new);
+ forward=forward.slice(0,e.position)+e.old+forward.slice(e.position+e.new.length);
+}
+ok("complete reverse bytes",forward===p);
+function units(s){
+ const ms=[...s.matchAll(/^def (\w+)\(/gm)],r={};
+ for(let j=0;j<ms.length;j++)r[ms[j][1]]=s.slice(ms[j].index,j+1<ms.length?ms[j+1].index:s.length);
+ return r;
+}
+const old=units(p),nu=units(d),preserved=["require","canonical","unique_json","identity","stat_fields","exact_read","counter_delta","append_record","snapshot_backings","new_text","new_json","decode_hex","readonly_closure","observe","self_record"];
+for(const name of preserved)ok("full preserved unit "+name,old[name]===nu[name],id(nu[name]));
+ok("21 complete top-level functions",Object.keys(nu).length===21);
+function lexical(s){
+ const stack=[],pairs={")":"(","]":"[","}":"{"};let i=0,line=1,strings=0,comments=0;
+ while(i<s.length){
+  let c=s[i];
+  if(c==="\n"){line++;i++;continue;}
+  if(c==="#"){comments++;while(i<s.length&&s[i]!=="\n")i++;continue;}
+  if(c==="'"||c==='"'){
+   strings++;const q=c,triple=s.slice(i,i+3)===c.repeat(3),start=line;i+=triple?3:1;let done=false;
+   while(i<s.length){
+    if(s[i]==="\\"){i+=2;continue;}
+    if(triple?s.slice(i,i+3)===q.repeat(3):s[i]===q){i+=triple?3:1;done=true;break;}
+    if(s[i]==="\n"){if(!triple)throw Error("unescaped single-line string newline at "+start);line++;}
+    i++;
+   }
+   if(!done)throw Error("unclosed string at "+start);
+   continue;
+  }
+  if("([{".includes(c))stack.push(c);
+  if(")]}".includes(c)){if(stack.pop()!==pairs[c])throw Error("unbalanced delimiter at "+line);}
+  i++;
+ }
+ if(stack.length)throw Error("unclosed delimiters");
+ return {lines:line,strings,comments};
+}
+const lex=lexical(d);ok("finite Python string and delimiter scan",true,lex);
+ok("no unrequested process/backend imports",![/\bsubprocess\b/,/\bos\.(?:system|exec\w*|spawn\w*|fork)\s*\(/,/\b(?:socket|ctypes|cffi|mmap)\b/,/\bimport\s+(?:hepta|heptakernel)\b/,/\bexec_module\s*\(/].some(r=>r.test(d)));
+ok("verified VM bytes only",d.includes('exec(compile(raw["vm"], str(input_dir / MATERIAL["vm"]["basename"]), "exec",\n                     dont_inherit=True), vm.__dict__)')&&d.includes('importlib.util.spec_from_loader("owner_selected_plan_source_vm", loader=None)'));
+for(const token of ['"fresh root region validation"','"mutable public backing permission"','"runtime exclusive roots overlap"','COUNTERS["calls"] += 1']){
+ ok("frozen VM admission token "+token,T.vm.includes(token));
+}
+ok("capability validation precedes charged call",T.vm.indexOf('"mutable public backing permission"')<T.vm.indexOf('COUNTERS["calls"] += 1')&&T.vm.indexOf('_disjoint(supplied_args, types)')<T.vm.indexOf('COUNTERS["calls"] += 1'));
+ok("no new VM/opcode implementation",id(T.vm).git_blob===required.vm&&!d.includes("def execute("));
+const material=JSON.parse(d.match(/MATERIAL = (\{[\s\S]*?\n\})\n\nCOMPONENT_SIGNATURES/)[1]);
+const materialRoles={subject:"subject",vm:"vm",fixture:"fixture",abi:"abi"};
+const basenames={subject:"task-owner-selected-plan-v1.hepta",vm:"aggregate-owner-source-vm.py",fixture:"task-owner-selected-plan-v1-cases.json",abi:"task-owner-selected-plan-v1-abi.json"};
+for(const r of Object.keys(materialRoles)){
+ const x=material[r],w=id(T[materialRoles[r]]);
+ ok("complete material pin "+r,eq(x,{basename:basenames[r],bytes:w.bytes,sha256:w.sha256,git_blob:w.git_blob}));
+}
+ok("fresh output boundary",d.includes('BASE_NAME = "task-owner-selected-plan-v1-source-r1"')&&d.includes('not output.exists() and not output.is_symlink()')&&d.includes('output.mkdir(mode=0o700, parents=False, exist_ok=False)')&&d.includes('.open("x", encoding="utf-8", newline="\\n")'));
+function funcs(s){
+ const r={};
+ for(const m of s.matchAll(/^fn ([A-Za-z_]\w*)\(([^)]*)\) -> \((\w+)\) effects\(([^)]*)\) entry\((\w+)\)\n[\s\S]*?^end(?=\n|$)/gm)){
+  r[m[1]]={text:m[0],types:m[2]?m[2].split(",").map(x=>x.split(":")[1]):[],result:m[3],effects:m[4].split(",")};
+ }
+ return r;
+}
+const sf=funcs(T.subject),pf=funcs(T.parent_subject);
+ok("26 closed functions",Object.keys(sf).length===26&&Object.keys(pf).length===22);
+for(const n of Object.keys(pf))ok("full frozen core parent unit "+n,sf[n].text===pf[n].text,id(sf[n].text));
+const sigsrc=d.match(/COMPONENT_SIGNATURES = \{([\s\S]*?)\n\}/)[1],sig={};
+for(const m of sigsrc.matchAll(/^    "(\w+)": \(\(([^)]*)\), "(\w+)", \(([^)]*)\)\),$/gm)){
+ const words=s=>[...s.matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+ sig[m[1]]={types:words(m[2]),result:m[3],effects:words(m[4])};
+}
+ok("26 explicit ordered signatures",eq(Object.keys(sig),Object.keys(sf)));
+for(const name of Object.keys(sf))ok("exact function signature "+name,eq(sig[name],{types:sf[name].types,result:sf[name].result,effects:sf[name].effects}));
+const PLAN="native_task_owner_selected_plan_v1",CTOR="native_task_aggregate_selected_request_v1",GATE="native_task_aggregate_selected_frame_v1";
+ok("three exact exports",d.includes("exports = (ENTRY, CONSTRUCTOR, PLAN)")&&eq(sf[PLAN].types,["readbuf","readbuf","mutbuf"]));
+const edges={};for(const [name,f]of Object.entries(sf))edges[name]=[...f.text.matchAll(/= call\([^\n]*\) \{"function":"([^"]+)"\}/g)].map(m=>m[1]);
+function closure(n,s=new Set()){if(s.has(n))return s;s.add(n);for(const callee of edges[n])closure(callee,s);return s;}
+function depth(n,stack=[]){ok("acyclic call path "+[...stack,n].join("/"),!stack.includes(n));return 1+Math.max(0,...edges[n].map(c=>depth(c,[...stack,n])));}
+const depths={};for(const n of [PLAN,CTOR,GATE])depths[n]=depth(n);
+ok("exact independent entry depths",eq(depths,{[PLAN]:4,[CTOR]:3,[GATE]:4}));
+ok("gate absent from plan closure",!closure(PLAN).has(GATE));
+ok("one preserved constructor call",edges[PLAN].filter(n=>n===CTOR).length===1);
+ok("original limits preserved",d.includes('vm.INSTRUCTION_FUEL == 65536 and vm.BLOCK_FUEL == 8192')&&d.includes('"bytes": 131072, "lines": 4096, "functions": 32,')&&d.includes('"typed_parameters": 16, "physical_parameters": 16,')&&d.includes('"public_physical_parameters": 6, "active_frames": 4}'));
+ok("ABI finite and source pin",abi.source_identity.git_blob===required.subject&&abi.finite_data.cases.git_blob===required.fixture&&abi.bounds.depths[PLAN]===4);
+ok("exact6-word effect14 ABI",eq(abi.export.parameter_type_ids,[6,6,7])&&abi.export.physical_words===6&&abi.export.effect_mask===14);
+ok("no physical transition qualification",d.includes('"physical_origin_attested": False')&&d.includes('"hardware_tls_installed": False')&&d.includes('"native_or_guest_qualification": False')&&d.includes('"default_runtime_integrated": False'));
+const expectedCounts={cases:338,ready:71,ordinary_refusals:262,argument_refusals:5,planned_returned_calls:333,planned_store_bytes:21584,raw_images:465};
+ok("original fixture identity and counts",fixture.schema==="heptakernel.task-owner-selected-plan-cases.v1"&&fixture.subject_executed===false&&eq(fixture.counts,expectedCounts)&&eq(abi.finite_data.counts,expectedCounts));
+function decode(hex){if(typeof hex!=="string"||!/^(?:[0-9a-f]{2})*$/.test(hex))throw Error("invalid hex");return Uint8Array.from(hex.match(/../g)||[],x=>parseInt(x,16));}
+function hex(bytes){return Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("");}
+function word(b,o){let n=0n;for(let j=7;j>=0;j--)n=(n<<8n)|BigInt(b[o+j]);return n;}
+function put(b,o,n){if(n<0n||n>=(1n<<64n))throw Error("u64");for(let j=0;j<8;j++){b[o+j]=Number(n&255n);n>>=8n;}}
+const images={};for(const [key,image]of Object.entries(fixture.images)){
+ const iid=id(image.hex);
+ ok("complete image "+key,eq(image.hex_text_identity,iid)&&key===iid.git_blob&&image.raw_bytes*2===iid.bytes&&image.raw_bytes<=2800);
+ images[key]=decode(image.hex);
+}
+const referenced=new Set(),rowFacts=[];let ready=0,refuse=0,admission=0,stores=0,sharedCount=0,wideGeneration=0,distinctAddress=0;
+const ids=new Set();
+for(let ordinal=0;ordinal<fixture.cases.length;ordinal++){
+ const row=fixture.cases[ordinal],inp=row.input,ex=row.expected,b=images[inp.binding_image],a=images[inp.authority_image],o=images[inp.output_image],layout=inp.layout;
+ ok("ordered complete row "+ordinal,!ids.has(row.id)&&eq(Object.keys(row).sort(),["expected","id","input","origin"])&&eq(Object.keys(inp).sort(),["authority_image","binding_image","layout","output_image"]));
+ ids.add(row.id);for(const n of ["authority","binding","output"])referenced.add(inp[n+"_image"]);
+ ok("full bounded image extents "+ordinal,a.length<=1961&&b.length<=465&&o.length<=305);
+ let overlap=false,shared=null;
+ if(layout?.backing_image){
+  sharedCount++;referenced.add(layout.backing_image);shared=images[layout.backing_image];
+  for(const [name,bytes]of [["authority",a],["binding",b],["output",o]]){
+   const v=layout[name];
+   ok("coherent shared view "+ordinal+"/"+name,v.backing==="shared"&&v.length===bytes.length&&v.offset>=0&&v.offset+v.length<=shared.length&&hex(shared.slice(v.offset,v.offset+v.length))===hex(bytes));
+  }
+  for(const name of ["authority","binding"]){const x=layout[name],y=layout.output;overlap||=x.length>0&&y.length>0&&x.offset<y.offset+y.length&&y.offset<x.offset+x.length;}
+ }
+ const denied=Boolean(layout?.output_readonly)||overlap;
+ ok("independent pre-entry capability "+ordinal,(ex.kind==="ARGUMENT_REFUSAL")===denied);
+ ok("unmodified original expectations "+ordinal,ex.authority_unchanged===true&&ex.binding_unchanged===true&&ex.physical_transition_proved===false&&typeof ex.reason==="string");
+ if(ex.kind==="OWNER_HANDOFF_PLAN"){
+  ready++;stores+=304;
+  const slot=Number(word(a,24)),selected=slot===0?"parent":"child",frame=slot===0?320:480,logical=word(a,1744)+BigInt(frame),wanted=new Uint8Array(304);
+  for(let j=0;j<18;j++){
+   const f=abi.exact_request_identity.source_map[j];let value;
+   if(Object.hasOwn(f,"value"))value=BigInt(f.value);
+   else if(Object.hasOwn(f,"a"))value=word(a,f.a);
+   else if(Object.hasOwn(f,"parent"))value=word(a,f[selected]);
+   else {ok("logical address field "+ordinal,f.address===true&&f.q===80);value=logical;}
+   if(f.q!==j*8)throw Error("word ordering");put(wanted,f.q,value);
+  }
+  wanted.set(a.slice(frame,frame+160),144);
+  const prior=word(b,16),epoch=word(b,32),active=Number(prior&1n),target=1-active,physical=word(b,88+8*target),cell=word(b,56+8*target);
+  ok("complete304 byte contract "+ordinal,hex(wanted)===ex.output_hex&&hex(b.slice(160,464))===ex.output_hex&&ex.stores===304);
+  ok("separate physical logical cell full u64 "+ordinal,ex.return_u64===String(physical)&&ex.logical_frame_u64===String(logical)&&ex.slot_cell_u64===String(cell)&&ex.selected_logical_slot===String(slot));
+  ok("old generation parity no wrap "+ordinal,prior===word(b,24)&&prior<=(1n<<64n)-3n&&word(b,136)===prior+1n&&ex.prior_generation===String(prior)&&ex.next_generation===String(prior+1n)&&ex.active_physical_slot===active&&ex.target_physical_slot===target&&word(b,72+8*target)===BigInt(slot)&&epoch>0n&&epoch===word(b,40)&&ex.binding_epoch===String(epoch));
+  if(prior>9007199254740991n)wideGeneration++;
+  if(physical!==logical)distinctAddress++;
+  if(shared){
+   const after=shared.slice();after.set(wanted,layout.output.offset);
+   for(const [name,bytes]of [["authority",a],["binding",b]])ok("shared readonly view unchanged "+ordinal+"/"+name,hex(after.slice(layout[name].offset,layout[name].offset+bytes.length))===hex(bytes));
+  }
+ }else{
+  if(ex.kind==="REFUSE")refuse++;else if(ex.kind==="ARGUMENT_REFUSAL")admission++;else throw Error("unknown kind");
+  ok("full no-write expectation "+ordinal,ex.stores===0&&ex.output_hex===hex(o)&&(denied?ex.return_u64===null:["18446744073709551594","18446744073709551500","18446744073709551541","18446744073709551611","18446744073709551605"].includes(ex.return_u64)));
+ }
+ rowFacts.push({ordinal,id:row.id,kind:ex.kind,return_u64:ex.return_u64,logical_frame_u64:ex.logical_frame_u64??null,stores:ex.stores,root_bytes:[a.length,b.length,o.length],shared_backing:shared!==null});
+}
+ok("465 exact image references",eq([...referenced].sort(),Object.keys(images).sort()));
+ok("338 full row census",fixture.cases.length===338&&ready===71&&refuse===262&&admission===5&&stores===21584&&sharedCount===5);
+ok("full-width discriminator cases",wideGeneration>0&&distinctAddress===71,{wideGeneration,distinctAddress});
+const selectedChecks=[
+ ["PLAN full roots",'result["root_lengths"] == {"0": len(inputs["authority"]), "1": len(inputs["binding"]),'],
+ ["output logical root2",'wanted_stores = [(2, offset, byte)'],
+ ["full readonly byte replay",'require(root in (0, 1) and 0 <= offset < len(inputs[name])'],
+ ["full physical backing rule",'"every backing byte unchanged except the exact successful output"'],
+ ["both readonly views",'for index, name in enumerate(("authority", "binding")):'],
+ ["exact request loan",'(PLAN, "request", 1, 160, 304)'],
+ ["exact ledger loan",'(CONSTRUCTOR, "ledger", 0, 640, 128)'],
+ ["no fifth frame",'require(ENTRY not in reachable, "planner never nests the four-frame gate")'],
+ ["all prefix checks",'"all planner preflights precede its sole constructor call"'],
+ ["exact successful suffix",'len(suffix) == 568 and len(suffix_loads) == 264'],
+ ["output copy root2",'suffix.append(("store", 2, 144 + index, byte))'],
+ ["full proper frame bound",'1 <= result["active_frames_max"] <= 4'],
+ ["propagated refusal",'"propagated original constructor refusal"'],
+ ["preconstructor refusal",'"planner refuses before construction at its exact source exit"'],
+ ["actual admission no context",'record["failure_context_returned"] is False'],
+ ["ten exact zero counters",'"refusal precedes call admission and every logical access"'],
+ ["compile raw VM",'compile(raw["vm"]'],
+ ["full pre-entry exception",'"traceback": traceback.format_exc()'],
+ ["source gate roots0/2",'for index in (0, 2)]'],
+ ["separate physical vs logical",'"separate logical gate return, numeric physical plan return and304 bytes"'],
+ ["no false physical proof",'"physical_transition_proved": False'],
+ ["original scalar expected inputs",'value = int.from_bytes(authority[offset:offset + 8], "little")']
+];
+for(const [name,token]of selectedChecks)ok("consumer "+name,d.includes(token));
+const main=nu.main;
+ok("real plan recorded before observers",main.indexOf('append_record(handles["observations"]')<main.indexOf('check = observe_admission(case, record)')&&main.indexOf('try:\n                            result = vm.run(program, PLAN, *roots)')<main.indexOf('append_record(handles["observations"]'));
+ok("real gate recorded before observation",main.lastIndexOf('append_record(handles["observations"]')<main.indexOf('check = observe(program, reachable, gate_case, gate_record)'));
+ok("no gate on unsuccessful plan",main.indexOf('if row["expected"]["kind"] != "OWNER_HANDOFF_PLAN":\n                            continue')<main.indexOf('gate_result = vm.run(program, ENTRY, *gate_roots)'));
+ok("exact2 VM call sites", [...d.matchAll(/vm\.run\(/g)].length===2);
+ok("finite3 tests",eq([...d.matchAll(/^            def (test_\w+)\(self\):/gm)].map(x=>x[1]),["test_00_exact_component","test_01_complete_frozen_cases","test_02_observer_rejections_and_census"]));
+const baseKinds=["return","store","load-byte","guard","instruction-charge","loan-end","root-length","block-charge"],newKinds=["write-suffix-order","binding-byte","binding-guard","logical-return","binding-store","loan-root"];
+for(const kind of [...baseKinds,...newKinds])ok("explicit future observer mutation "+kind,d.includes('kind == "'+kind+'"'));
+const negativeCount=baseKinds.length*2+newKinds.length+1+2;
+ok("25 finite observer negatives",negativeCount===25&&d.includes('self.assertEqual(len(negative_checks), 25)'));
+ok("409 records404 returns21584stores",d.includes('self.assertEqual(len(attempts), 409)')&&d.includes('{"parses": 1, "calls": 404, "returns": 404, "stores": 21584}'));
+const fields=abi.exact_request_identity.source_map;
+ok("18word104metadata160frame suffix",fields.length===18&&fields.filter(x=>"a"in x||"parent"in x).length*8===104&&304+104+160===568);
+const bound=abi.bounds.static_upper;
+ok("unchanged actual conservative plan bound",bound.instructions===32917&&bound.blocks===1728&&bound.loads===4200&&bound.stores===304&&bound.active_frames===4&&d.includes('PLAN_BOUND = {"instructions": 32917, "blocks": 1728, "loads": 4200, "stores": 304}'));
+const result={
+ schema:"heptakernel.task-owner-selected-source-driver.static-review.v1",
+ status:"STATIC_PASS_SUBJECT_UNEXECUTED",inputs:Object.fromEntries(Object.keys(required).map(r=>[r,id(T[r])])),
+ checks,check_count:checks.length,preserved_complete_units:preserved,
+ planned:{cases:338,plans:333,ordinary_refusals:262,pre_entry_refusals:5,successful_plans:71,separate_gate_calls:71,total_VM_calls:404,total_VM_returns:404,total_actual_records:409,stores:21584,tests:3,synthetic_observer_rejections:25},
+ entry_depths:depths,finite_case_facts:rowFacts,
+ qualifications:{H:0,Python:0,VM:0,HIA:0,compiler:0,native:0,guest:0,process:0,main:0},
+ limitations:["This checker reads Python and HIA as text; the finite lexical scan is not Python compilation.",
+ "No target VM, parser or HIA function was executed. All SOURCE results remain pending root authorization.",
+ "The planner numeric physical frame, logical image address and cell address are different identities.",
+ "Exact304 stores and successful568-event suffix are checked by the future SOURCE observer; complete preflight load order and cross memory/loan order are not independently reconstructed.",
+ "Actual owner provenance, physical resources, IRQ/TLS installation and publish/park/take remain outside this data-only candidate."]};
+return result;
+})
