@@ -28,6 +28,24 @@ def sources(candidate, matrix, built, selection):
     return dict(sorted(result.items()))
 
 
+def preload_observers(campaign, selection):
+    """Authenticate and import all original readers before freezing sources.
+
+    This only loads their definitions. Original mains and saved semantic
+    readers are not called here; the complete source census remains intact.
+    """
+    indexed = campaign['results']
+    require(type(indexed) is list and [row['target'] for row in indexed] ==
+            [row[0] for row in retained.CONSUMERS], 'Retained observer preload catalog differs')
+    result = {}
+    for (target, script, _), row in zip(retained.CONSUMERS, indexed, strict=True):
+        report = roles.strict_json(read(row['report']))
+        require(report['status'] == 'PASS', 'Retained observer preload report is not an original pass')
+        module = retained.original_module(script, selection, report)
+        result[target] = dict(original_report=row['report'], original_observer=identity(module.__file__))
+    return result
+
+
 def scope(report):
     require(report['schema'] == SCHEMA and report['status'] == 'PASS' and
             report['full_linux_acceptance'] == 'HOLD' and report['candidate_native_objects'] == 102 and
@@ -48,6 +66,10 @@ def verify(report):
     require(report['runtime_report'] == selection['runtime_selection']['runtime_report'] and
             report['runtime_image'] == built['executable']['image'] and report['selection'] == selection,
             'Retained native candidate or component selection changed')
+    campaign = retained.campaign_rows(report['original_campaign'], selection, built)
+    require(campaign == report['campaign_binding'], 'Retained original campaign binding changed')
+    require(preload_observers(campaign, selection) == report['observer_preload'],
+            'Retained original observer preload changed')
     inputs = sources(candidate, matrix, built, selection)
     require(inputs == report['source_inputs'] and set(inputs) == set(report['input_snapshots']),
             'Retained native source inventory changed')
@@ -60,8 +82,6 @@ def verify(report):
             report['readback_started_monotonic_ns'] > built['image_frozen_monotonic_ns'] and
             report['artifact_files'] == native.census(output, ('report.json',)),
             'Retained native complete output census changed')
-    campaign = retained.campaign_rows(report['original_campaign'], selection, built)
-    require(campaign == report['campaign_binding'], 'Retained original campaign binding changed')
     for row, indexed, observed in zip(retained.CONSUMERS, campaign['results'], report['results'], strict=True):
         require(observed == retained.check_report(row, indexed['report'], selection),
                 'Retained complete original native report or semantic replay changed')
@@ -106,11 +126,11 @@ def main(argv=None):
     def save():
         candidate.write_json(output / 'report.json', report)
     try:
+        campaign = retained.campaign_rows(report['original_campaign'], selection, built)
+        report.update(campaign_binding=campaign, observer_preload=preload_observers(campaign, selection))
         inputs = sources(candidate, matrix, built, selection)
         report.update(source_inputs=inputs, input_snapshots=candidate.save_inputs(output, inputs),
             tools={'python': identity(sys.executable)}, readback_started_monotonic_ns=time.monotonic_ns())
-        campaign = retained.campaign_rows(report['original_campaign'], selection, built)
-        report['campaign_binding'] = campaign
         save()
         for row, indexed in zip(retained.CONSUMERS, campaign['results'], strict=True):
             report['results'].append(retained.check_report(row, indexed['report'], selection))
