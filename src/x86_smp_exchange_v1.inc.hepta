@@ -1,0 +1,146 @@
+fn f3(arena:u64,extent:u64,cpu:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(arena:u64,extent:u64,cpu:u64)
+  base:u64 = const() {"value":4194304}
+  size:u64 = const() {"value":4096}
+  max:u64 = const() {"value":1}
+  addr_ok:bool = compare.eq(arena,base)
+  span_ok:bool = compare.eq(extent,size)
+  role_ok:bool = compare.le(cpu,max)
+  shape:bool = bool.and(addr_ok,span_ok)
+  valid:bool = bool.and(shape,role_ok)
+  branch valid check_mode(arena,cpu) bad()
+block check_mode(ma:u64,mc:u64)
+  msr:u32 = const() {"value":27}
+  apic:u64 = x86.msr.read(msr)
+  bsp:u64 = const() {"value":4276095232}
+  ap:u64 = const() {"value":4276094976}
+  zero:u64 = const() {"value":0}
+  first:bool = compare.eq(mc,zero)
+  expected:u64 = select(first,bsp,ap)
+  modeok:bool = compare.eq(apic,expected)
+  branch modeok check_id(ma,first) bad()
+block check_id(ia:u64,ib:bool)
+  idaddr:u64 = const() {"value":4276092960}
+  raw:u32 = x86.mmio.read32(idaddr)
+  id0:u32 = const() {"value":0}
+  id1:u32 = const() {"value":16777216}
+  a0:bool = compare.eq(raw,id0)
+  a1:bool = compare.eq(raw,id1)
+  primary:bool = bool.and(ib,a0)
+  branch primary wake(ia) secondary(ia,ib,a1)
+block secondary(sa:u64,sb:bool,match:bool)
+  branch sb bad() ap_enter(sa,match)
+block ap_enter(ea:u64,ok:bool)
+  branch ok online(ea) bad()
+block wake(wa:u64)
+  init:u32 = const() {"value":50432}
+  e1:u64 = call(init) {"function":"f4"}
+  wzero:u64 = const() {"value":0}
+  sent:bool = compare.eq(e1,wzero)
+  branch sent deassert(wa,wzero) bad()
+block deassert(da:u64,dz:u64)
+  drop:u32 = const() {"value":34048}
+  e2:u64 = call(drop) {"function":"f4"}
+  dropped:bool = compare.eq(e2,dz)
+  branch dropped sipi(da,dz) bad()
+block sipi(pa:u64,pz:u64)
+  command:u32 = const() {"value":17928}
+  e3:u64 = call(command) {"function":"f4"}
+  started:bool = compare.eq(e3,pz)
+  branch started primary_loop(pa) bad()
+block primary_loop(ba:u64)
+  on:u64 = const() {"value":1}
+  done:u64 = call(ba,on) {"function":"f5"}
+  ret(done)
+block online(oa:u64)
+  off:u64 = const() {"value":0}
+  result:u64 = call(oa,off) {"function":"f5"}
+  ret(result)
+block bad()
+  error:u64 = const() {"value":18446744073709551597}
+  ret(error)
+end
+fn f4(command:u32) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(command:u32)
+  high:u64 = const() {"value":4276093712}
+  low:u64 = const() {"value":4276093696}
+  target:u32 = const() {"value":16777216}
+  _ = x86.mmio.write32(high,target)
+  _ = x86.mmio.write32(low,command)
+  budget:u64 = const() {"value":1000000}
+  jump poll(low,budget)
+block poll(addr:u64,left:u64)
+  status:u32 = x86.mmio.read32(addr)
+  busy:u32 = const() {"value":4096}
+  pending:u32 = bit.and(status,busy)
+  z:u32 = const() {"value":0}
+  idle:bool = compare.eq(pending,z)
+  branch idle success() again(addr,left)
+block again(p:u64,n:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(n,one)
+  repeat:bool = compare.gt(n,one)
+  branch repeat poll(p,next) fail()
+block success()
+  yes:u64 = const() {"value":0}
+  ret(yes)
+block fail()
+  no:u64 = const() {"value":1}
+  ret(no)
+end
+fn f5(root:u64,role:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(root:u64,role:u64)
+  stride:u64 = const() {"value":1088}
+  answer:u64 = int.add.wrap(root,stride)
+  first:u64 = const() {"value":1}
+  is_bsp:bool = compare.eq(role,first)
+  jump loop(root,answer,first,is_bsp)
+block loop(q:u64,r:u64,i:u64,b:bool)
+  off:u64 = const() {"value":65536}
+  ack:u64 = int.add.wrap(i,off)
+  none:u64 = const() {"value":0}
+  task:u64 = select(b,i,none)
+  first_step_value:u64 = const() {"value":1}
+  accept:u64 = select(b,first_step_value,i)
+  job:u64 = call(q,task) {"function":"f6"}
+  ok:bool = compare.eq(job,accept)
+  branch ok second(q,r,i,b,ack,none) fail()
+block second(sq:u64,sr:u64,si:u64,sb:bool,sa:u64,sz:u64)
+  one:u64 = const() {"value":1}
+  response:u64 = select(sb,sz,sa)
+  expect:u64 = select(sb,sa,one)
+  out:u64 = call(sr,response) {"function":"f6"}
+  pass:bool = compare.eq(out,expect)
+  branch pass advance(sq,sr,si,sb,one) fail()
+block advance(aq:u64,ar:u64,ai:u64,ab:bool,ao:u64)
+  turns:u64 = const() {"value":4096}
+  next:u64 = int.add.wrap(ai,ao)
+  more:bool = compare.lt(ai,turns)
+  branch more loop(aq,ar,next,ab) done(ai)
+block done(count:u64)
+  ret(count)
+block fail()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn f6(base:u64,task:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(base:u64,task:u64)
+  attempts:u64 = const() {"value":16777216}
+  jump attempt(base,task,attempts)
+block attempt(addr:u64,token:u64,left:u64)
+  bytes:u64 = const() {"value":1040}
+  zero:u64 = const() {"value":0}
+  val:u64 = call(addr,bytes,token) {"function":"f2"}
+  used:bool = compare.ne(val,zero)
+  branch used done(val) retry(addr,token,left)
+block retry(a:u64,t:u64,n:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(n,one)
+  more:bool = compare.gt(n,one)
+  branch more attempt(a,t,next) expired()
+block done(result:u64)
+  ret(result)
+block expired()
+  error:u64 = const() {"value":18446744073709551506}
+  ret(error)
+end
