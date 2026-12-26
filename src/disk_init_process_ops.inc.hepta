@@ -1,0 +1,104 @@
+import process_route(u64,u64) -> (bool) effects()
+import process_dispatch(mutbuf,mutbuf,u64) -> (u64) effects(read,write,trap)
+  ordinary:bool = bool.or(prior_claim,ram_claim)
+  delegated:bool = call(n,command) {"function":"process_route"}
+  claim:bool = bool.or(ordinary,delegated)
+  ret(claim)
+end
+block delegate(du:mutbuf,dc:mutbuf,dn:u64)
+  command_at:usize = const() {"value":79160}
+  command_raw:u64 = call(dc,command_at) {"function":"uc_frame_read_frame"}
+  command_mask:u64 = const() {"value":4294967295}
+  command:u64 = bit.and(command_raw,command_mask)
+  process:bool = call(dn,command) {"function":"process_route"}
+  branch process tasks(du,dc,dn) previous_call(du,dc,dn)
+block tasks(process_u:mutbuf,process_c:mutbuf,process_n:u64)
+  process_result:u64 = call(process_u,process_c,process_n) {"function":"process_dispatch"}
+  ret(process_result)
+fn process_route(n:u64,command:u64) -> (bool) effects() entry(start)
+block start(n:u64,command:u64)
+  priority:bool = call(n) {"function":"priority_call"}
+  family:bool = call(n,command) {"function":"family_call"}
+  pr_base:bool = bool.or(family,priority)
+  sched:bool = call(n) {"function":"sched_call"}
+fn process_dispatch(du:mutbuf,dc:mutbuf,dn:u64) -> (u64) effects(read,write,trap) entry(delegate)
+  family_request:bool = call(dn,id_option) {"function":"family_call"}
+  branch family_request family(du,dc,id_option) prior(du,dc,dn,id_option,id_arg)
+block family(fau:mutbuf,fac:mutbuf,fao:u64)
+  family_result:u64 = call(fau,fac,fao) {"function":"family_apply"}
+  ret(family_result)
+block prior(pdu:mutbuf,pdc:mutbuf,pdn:u64,pdo:u64,pda:u64)
+  identity_request:bool = call(pdn,pdo) {"function":"identity_call"}
+  branch identity_request identities(pdc,pdn,pdo) chown_test(pdu,pdc,pdn,pda)
+block previous_call(pu:mutbuf,pc:mutbuf,pn:u64)
+  enosys:u64 = const() {"value":18446744073709551578}
+  ret(enosys)
+end
+fn family_call(n:u64,option:u64) -> (bool) effects() entry(start)
+block start(n:u64,option:u64)
+  prctl:u64 = const() {"value":157}
+  one:u64 = const() {"value":1}
+  reaper:u64 = const() {"value":36}
+  control:bool = compare.eq(n,prctl)
+  signal_index:u64 = int.sub.wrap(option,one)
+  child_index:u64 = int.sub.wrap(option,reaper)
+  signal:bool = compare.le(signal_index,one)
+  child:bool = compare.le(child_index,one)
+  family:bool = bool.or(signal,child)
+  selected:bool = bool.and(control,family)
+  ret(selected)
+end
+fn family_apply(u:mutbuf,c:mutbuf,option:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,option:u64)
+  rsi:usize = const() {"value":79168}
+  argument:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  signal_set:u64 = const() {"value":1}
+  signal_get:u64 = const() {"value":2}
+  child_set:u64 = const() {"value":36}
+  signal:bool = compare.le(option,signal_get)
+  set_signal:bool = compare.eq(option,signal_set)
+  set_child:bool = compare.eq(option,child_set)
+  writing:bool = bool.or(set_signal,set_child)
+  sig_at:usize = const() {"value":122408}
+  flag_at:usize = const() {"value":122416}
+  at:usize = select(signal,sig_at,flag_at)
+  old:u64 = call(c,at) {"function":"uc_frame_read_frame"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  last:u64 = const() {"value":64}
+  maximum:u64 = select(signal,last,one)
+  valid:bool = compare.le(old,maximum)
+  flag:bool = compare.ne(argument,zero)
+  normalized:u64 = select(flag,one,zero)
+  value:u64 = select(signal,argument,normalized)
+  legal:bool = compare.le(value,maximum)
+  branch valid command(u,c,argument,at,old,value,writing,legal) corrupt()
+block command(cu:mutbuf,cc:mutbuf,ca:u64,cp:usize,co:u64,cv:u64,cw:bool,cl:bool)
+  branch cw check(cc,cp,cv,cl) read(cu,ca,co)
+block check(kc:mutbuf,kp:usize,kv:u64,kl:bool)
+  branch kl write(kc,kp,kv) invalid()
+block write(wc:mutbuf,wp:usize,wv:u64)
+  written:u32 = call(wc,wp,wv) {"function":"uc_frame_write_word"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block read(ru:mutbuf,ra:u64,ro:u64)
+  user:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(ra,user)
+  limit:u64 = const() {"value":4092}
+  fits:bool = compare.le(offset,limit)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch fits put(ru,pos,ro) fault()
+block put(pu:mutbuf,pp:usize,po:u64)
+  four:usize = const() {"value":4}
+  answer:u64 = call(pu,pp,four,po) {"function":"attr_partial"}
+  ret(answer)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
