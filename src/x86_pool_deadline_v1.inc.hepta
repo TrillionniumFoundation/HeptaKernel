@@ -1,0 +1,205 @@
+fn f0(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,record:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,record:u64)
+  page:u64 = call(pool,length,cpu,lease,ticket,record) {"function":"f7"}
+  off:u64 = const() {"value":24}
+  last:u64 = int.add.wrap(record,off)
+  complete:u64 = call(pool,length,cpu,last) {"function":"f10"}
+  none0:u64 = const() {"value":0}
+  valid:bool = compare.ne(page,none0)
+  entire:bool = compare.ne(complete,none0)
+  safe:bool = bool.and(valid,entire)
+  branch safe inspect(pool,length,cpu,lease,ticket,record,page,off,none0) refuse()
+block inspect(b:u64,l:u64,c:u64,k:u64,t:u64,r:u64,p:u64,d:u64,z:u64)
+  sixteen:u64 = const() {"value":16}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":65535}
+  armed:u64 = call(p,sixteen) {"function":"f13"}
+  deadline:u64 = call(p,d) {"function":"f13"}
+  existing:u64 = bit.or(armed,deadline)
+  kind:u64 = call(r,sixteen) {"function":"f13"}
+  delay:u64 = call(r,d) {"function":"f13"}
+  clean:bool = compare.eq(existing,z)
+  class_ok:bool = compare.eq(kind,one)
+  positive:bool = compare.gt(delay,z)
+  bounded:bool = compare.le(delay,max)
+  ok0:bool = bool.and(clean,class_ok)
+  ok1:bool = bool.and(positive,bounded)
+  approved:bool = bool.and(ok0,ok1)
+  branch approved prepare(b,l,c,k,t,r,p,delay,one) refuse()
+block prepare(root:u64,size:u64,core:u64,first:u64,key:u64,request:u64,ptr:u64,ticks:u64,flag:u64)
+  result:u64 = call(root,size,core,first,key,request) {"function":"f4"}
+  marker:u64 = bit.or(key,flag)
+  marked:bool = compare.eq(result,marker)
+  branch marked release(root,size,core,first,key,request,ptr,ticks) check(result)
+block check(code:u64)
+  no:u64 = const() {"value":0}
+  refused:bool = compare.eq(code,no)
+  branch refused refuse() fault()
+block release(a:u64,n:u64,owner:u64,token:u64,prior:u64,address:u64,slot:u64,period:u64)
+  step:u64 = const() {"value":16777216}
+  clock_off:u64 = const() {"value":16}
+  start_tick:u64 = call(a,clock_off) {"function":"f13"}
+  due:u64 = int.add.wrap(start_tick,period)
+  expected:u64 = int.add.wrap(prior,step)
+  next:u64 = call(a,n,owner,token,prior,address) {"function":"f5"}
+  parked:bool = compare.eq(next,expected)
+  branch parked publish(slot,prior,due,next) fault()
+block publish(target:u64,tag:u64,at:u64,future:u64)
+  id_off:u64 = const() {"value":16}
+  due_off:u64 = const() {"value":24}
+  blank:u64 = const() {"value":0}
+  id_ptr:u64 = int.add.wrap(target,id_off)
+  due_ptr:u64 = int.add.wrap(target,due_off)
+  old_due:u64 = x86.atomic.cmpxchg64(due_ptr,blank,at)
+  old_id:u64 = x86.atomic.cmpxchg64(id_ptr,blank,tag)
+  previous:u64 = bit.or(old_due,old_id)
+  empty:bool = compare.eq(previous,blank)
+  branch empty done(future) fault()
+block done(value:u64)
+  ret(value)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f1(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,witness:u64)
+  one:u64 = const() {"value":1}
+  page:u64 = call(pool,length,cpu,lease,witness,one) {"function":"f11"}
+  none0:u64 = const() {"value":0}
+  bits:u64 = const() {"value":16777215}
+  limit:u64 = const() {"value":9223372036837998592}
+  key:u64 = bit.and(lease,bits)
+  actual:u64 = bit.and(ticket,bits)
+  same:bool = compare.eq(key,actual)
+  current:bool = compare.ge(ticket,lease)
+  bounded:bool = compare.lt(ticket,limit)
+  valid:bool = compare.ne(page,none0)
+  shape:bool = bool.and(same,valid)
+  interval:bool = bool.and(current,bounded)
+  safe:bool = bool.and(shape,interval)
+  branch safe inspect(pool,length,cpu,lease,ticket,witness,page,one,none0) refuse()
+block inspect(b:u64,l:u64,c:u64,k:u64,t:u64,w:u64,p:u64,unit:u64,z:u64)
+  ticket_off:u64 = const() {"value":16}
+  due_off:u64 = const() {"value":24}
+  active:u64 = const() {"value":2}
+  mask:u64 = const() {"value":18446744073692839935}
+  phase:u64 = call(p,z) {"function":"f13"}
+  expected:u64 = bit.or(k,active)
+  handle:u64 = call(p,ticket_off) {"function":"f13"}
+  due:u64 = call(p,due_off) {"function":"f13"}
+  location:u64 = call(p,k) {"function":"f21"}
+  ready:u64 = call(location,z) {"function":"f13"}
+  tag:u64 = bit.or(t,unit)
+  parked:u64 = bit.and(tag,mask)
+  now:u64 = call(b,ticket_off) {"function":"f13"}
+  elapsed:u64 = int.sub.wrap(now,due)
+  half:u64 = const() {"value":9223372036854775808}
+  live:bool = compare.eq(phase,expected)
+  exact:bool = compare.eq(handle,t)
+  waiting:bool = compare.eq(ready,parked)
+  reached:bool = compare.lt(elapsed,half)
+  state:bool = bool.and(live,exact)
+  time:bool = bool.and(waiting,reached)
+  allow:bool = bool.and(state,time)
+  branch allow acquire(b,l,c,k,t,w,p,due,tag,z) refuse()
+block acquire(root:u64,size:u64,peer:u64,first:u64,id:u64,proof:u64,ptr:u64,deadline:u64,signal:u64,nil:u64)
+  locked:u64 = const() {"value":18446744073709551615}
+  off:u64 = const() {"value":16}
+  slot:u64 = int.add.wrap(ptr,off)
+  observed:u64 = x86.atomic.cmpxchg64(slot,id,locked)
+  won:bool = compare.eq(observed,id)
+  branch won clear(root,size,peer,first,id,proof,ptr,deadline,signal,nil,slot,locked) refuse()
+block clear(a:u64,n:u64,controller:u64,token:u64,prior:u64,address:u64,q:u64,at:u64,marked:u64,blank:u64,owner_ptr:u64,busy:u64)
+  delta:u64 = const() {"value":24}
+  target:u64 = int.add.wrap(q,delta)
+  before:u64 = x86.atomic.cmpxchg64(target,at,blank)
+  removed:u64 = x86.atomic.cmpxchg64(owner_ptr,busy,blank)
+  ok0:bool = compare.eq(before,at)
+  ok1:bool = compare.eq(removed,busy)
+  clean:bool = bool.and(ok0,ok1)
+  branch clean notify(a,n,controller,token,prior,address,marked) fault()
+block notify(memory:u64,bytes:u64,core:u64,reserved:u64,held:u64,anchor:u64,armed:u64)
+  step:u64 = const() {"value":16777216}
+  future:u64 = int.add.wrap(held,step)
+  result:u64 = call(memory,bytes,core,reserved,armed,anchor) {"function":"f6"}
+  woke:bool = compare.eq(result,future)
+  branch woke done(result) fault()
+block done(value:u64)
+  ret(value)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f2(pool:u64,length:u64,cpu:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,witness:u64)
+  capacity:u64 = call(pool,length,cpu,witness) {"function":"f10"}
+  none0:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  mapped:bool = compare.ne(capacity,none0)
+  designated:bool = compare.eq(cpu,one)
+  admitted:bool = bool.and(mapped,designated)
+  branch admitted measure(pool,one,none0) refuse()
+block measure(base:u64,unit:u64,z:u64)
+  offset:u64 = const() {"value":16}
+  limit:u64 = const() {"value":262144}
+  before:u64 = call(base,offset) {"function":"f13"}
+  samples:u64 = call(limit) {"function":"f46"}
+  address:u64 = int.add.wrap(base,offset)
+  next:u64 = int.add.wrap(before,unit)
+  pulse:bool = compare.ne(samples,z)
+  branch pulse publish(address,before,next,samples) refuse()
+block publish(ptr:u64,prior:u64,after:u64,n:u64)
+  old:u64 = x86.atomic.cmpxchg64(ptr,prior,after)
+  ok:bool = compare.eq(old,prior)
+  branch ok done(n) fault()
+block done(value:u64)
+  ret(value)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f3(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,witness:u64)
+  peer:u64 = const() {"value":1}
+  page:u64 = call(pool,length,cpu,lease,witness,peer) {"function":"f11"}
+  none0:u64 = const() {"value":0}
+  known:bool = compare.ne(page,none0)
+  bound:bool = compare.ne(ticket,none0)
+  valid:bool = bool.and(known,bound)
+  branch valid inspect(pool,length,cpu,lease,ticket,witness,page) refuse()
+block inspect(b:u64,l:u64,c:u64,k:u64,t:u64,w:u64,p:u64)
+  off:u64 = const() {"value":16}
+  due_off:u64 = const() {"value":24}
+  key:u64 = call(p,off) {"function":"f13"}
+  target:u64 = call(p,due_off) {"function":"f13"}
+  limit:u64 = const() {"value":10000000}
+  same:bool = compare.eq(key,t)
+  branch same poll(b,l,c,k,t,w,target,limit) refuse()
+block poll(root:u64,size:u64,core:u64,first:u64,id:u64,proof:u64,due:u64,left:u64)
+  index:u64 = const() {"value":16}
+  half:u64 = const() {"value":9223372036854775808}
+  unit:u64 = const() {"value":1}
+  now:u64 = call(root,index) {"function":"f13"}
+  elapsed:u64 = int.sub.wrap(now,due)
+  expired:bool = compare.lt(elapsed,half)
+  more:bool = compare.gt(left,unit)
+  remaining:u64 = int.sub.wrap(left,unit)
+  branch expired fire(root,size,core,first,id,proof) retry(root,size,core,first,id,proof,due,remaining,more)
+block retry(a:u64,n:u64,receiver:u64,token:u64,held:u64,anchor:u64,time:u64,budget:u64,again:bool)
+  branch again poll(a,n,receiver,token,held,anchor,time,budget) refuse()
+block fire(addr:u64,bytes:u64,who:u64,reserved:u64,request:u64,local:u64)
+  result:u64 = call(addr,bytes,who,reserved,request,local) {"function":"f1"}
+  ret(result)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
