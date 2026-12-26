@@ -3,6 +3,8 @@
 """Exercise anonymous RAM files, seal state and descriptor reuse."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 import ctypes as C
 import fcntl
 import itertools
@@ -28,6 +30,18 @@ BASE, MASK, TAG, CWD = create.BASE, create.MASK, create.TAG, create.CWD
 GRAPH, STATE = create.GRAPH, 119592
 ADD, GET = 1033, 1034
 FLAGS = (0, 1, 2, 3, 16, 17, 18, 19)
+
+
+EXPECT_SHRINK = ContextVar("expect_shrink", default=False)
+
+
+@contextmanager
+def shrink_expectations(enabled):
+    token = EXPECT_SHRINK.set(enabled)
+    try:
+        yield
+    finally:
+        EXPECT_SHRINK.reset(token)
 
 
 def abi_checks(output, directory=None):
@@ -111,11 +125,13 @@ def host_checks(path):
         if size in (0, 1, 248, 249):
             seal(ns, GET, 0, 0 if flags & 2 else 1)
             seal(ns, ADD, 64, -22)
+            shrink = bool(flags & 2) and EXPECT_SHRINK.get()
             if flags & 2:
-                seal(ns, ADD, 2, -95)
-                seal(ns, ADD, 1, 0, inode=slot + 1, marker=2)
+                seal(ns, ADD, 2, 0 if shrink else -95, inode=slot + 1,
+                     marker=3 if shrink else None)
+                seal(ns, ADD, 1, 0, inode=slot + 1, marker=4 if shrink else 2)
             seal(ns, ADD, 1, -1)
-            seal(ns, GET, 0, 1)
+            seal(ns, GET, 0, 3 if shrink else 1)
     prepare(ns)
     make(ns, 0, -22, name=b"x" * 250)
     for address in (0, BASE - 1, BASE + 4096, MASK):
@@ -149,7 +165,7 @@ def host_checks(path):
         make(ns, 0, -5)
     prepare(ns)
     make(ns, 2)
-    ns.ctx[STATE] = 3
+    ns.ctx[STATE] = 5 if EXPECT_SHRINK.get() else 3
     seal(ns, GET, 0, -5)
     return dict(frames=ns.calls, mknod=node.host_checks(path), flock=flock.host_checks(path))
 
@@ -191,7 +207,7 @@ def linux_child(path):
     print(json.dumps(ns.calls))
 
 
-def workload():
+def workload(*, shrink=False):
     code = ["cld", "movl $4096, %ecx", "movl $0x600000, %edi", "movb $0xa5, %al",
             "rep stosb"]
     page = bytearray(frames.PAGE)
@@ -211,13 +227,13 @@ def workload():
         (2, (fresh, 0, 0), -2),
         (5, (0, BASE + 71), 0),
         (32, (0,), 1),
-        (72, (1, ADD, 2), -95),
+        (72, (1, ADD, 2), 0 if shrink else -95),
         (72, (1, ADD, 1), 0),
-        (72, (0, GET, 0), 1),
+        (72, (0, GET, 0), 3 if shrink else 1),
         (72, (0, ADD, 1), -1),
         (1, (0, b, 4), 4),
         (3, (0,), 0),
-        (72, (1, GET, 0), 1),
+        (72, (1, GET, 0), 3 if shrink else 1),
         (17, (1, BASE + 249, 8, 0), 4),
         (319, (fresh, 0), -28),
         (87, (b,), 0),

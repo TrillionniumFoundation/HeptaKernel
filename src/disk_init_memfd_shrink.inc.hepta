@@ -1,0 +1,103 @@
+  path_nr:u64 = const() {"value":76}
+  ftruncate:u64 = const() {"value":77}
+  path_call:bool = compare.eq(n,path_nr)
+  fd_call:bool = compare.eq(n,ftruncate)
+  selected:bool = bool.or(path_call,fd_call)
+  trs_fd:u64 = const() {"value":77}
+  trs_direct:bool = compare.eq(trs_n,trs_fd)
+  trs_path:bool = compare.eq(trs_n,trs_nr)
+  trs_hit:bool = bool.or(trs_path,trs_direct)
+  branch nonnegative classify(u,c,ptr,length) invalid()
+block classify(du:mutbuf,dc:mutbuf,dp:u64,dl:u64)
+  saved:usize = const() {"value":79136}
+  number:u64 = call(dc,saved) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  nr:u64 = bit.and(number,low)
+  fd:u64 = bit.and(dp,low)
+  ftruncate:u64 = const() {"value":77}
+  direct:bool = compare.eq(nr,ftruncate)
+  branch direct descriptor(dc,fd,dl) name(du,dc,dp,dl)
+block descriptor(fc:mutbuf,ff:u64,fl:u64)
+  status:u64 = call(fc,ff,fl) {"function":"fd_resize"}
+  ret(status)
+  limit:u64 = const() {"value":4}
+  known:bool = compare.le(cs,limit)
+  seal_bit:u64 = const() {"value":1}
+  locked:u64 = bit.and(sm,seal_bit)
+  allowed:bool = compare.eq(locked,none)
+  branch allowed admit(sc,sa,sm,sr) denied()
+block admit(bc:mutbuf,ba:usize,bm:u64,br:u64)
+  supported:u64 = const() {"value":3}
+  one_bit:u64 = const() {"value":1}
+  available:bool = compare.le(br,supported)
+  combined:u64 = bit.or(bm,br)
+  next:u64 = int.add.wrap(combined,one_bit)
+  mem_last:u64 = const() {"value":4}
+  mem_present:bool = compare.ge(tagged,mem_a)
+  mem_known:bool = compare.le(tagged,mem_last)
+  external:bool = bool.and(mem_present,mem_known)
+fn fd_resize(c:mutbuf,fd:u64,length:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(c:mutbuf,fd:u64,length:u64)
+  inode:u64 = call(c,fd) {"function":"file_fd"}
+  two:u64 = const() {"value":2}
+  open:bool = compare.le(inode,two)
+  branch open access(c,fd,inode,length) error(inode)
+block access(ac:mutbuf,af:u64,ai:u64,al:u64)
+  first:u64 = const() {"value":70128}
+  stride:u64 = const() {"value":32}
+  skip:u64 = int.mul.wrap(af,stride)
+  field:u64 = int.add.wrap(first,skip)
+  at:usize = int.cast(field) {"mode":"wrap"}
+  mode:u64 = call(ac,at) {"function":"uc_frame_read_frame"}
+  write:u64 = const() {"value":2}
+  bits:u64 = bit.and(mode,write)
+  allowed:bool = compare.eq(bits,write)
+  invalid:u64 = const() {"value":18446744073709551594}
+  branch allowed inspect(ac,ai,al) error(invalid)
+block inspect(ic:mutbuf,ii:u64,il:u64)
+  location:usize = call(ii) {"function":"memfd_position"}
+  marker:u64 = call(ic,location) {"function":"uc_frame_read_frame"}
+  min:u64 = const() {"value":3}
+  max:u64 = const() {"value":4}
+  lower:bool = compare.ge(marker,min)
+  upper:bool = compare.le(marker,max)
+  protected:bool = bool.and(lower,upper)
+  tmp:u64 = const() {"value":4259840}
+  published:u64 = const() {"value":4259848}
+  exclusive:u64 = const() {"value":4259968}
+  from_tmp:bool = compare.ge(marker,tmp)
+  to_link:bool = compare.le(marker,published)
+  special:bool = compare.eq(marker,exclusive)
+  linked:bool = bool.and(from_tmp,to_link)
+  ordinary:bool = bool.or(upper,special)
+  valid:bool = bool.or(ordinary,linked)
+  corrupt:u64 = const() {"value":18446744073709551611}
+  branch valid size(ic,ii,il,protected) error(corrupt)
+block size(vc:mutbuf,vi:u64,vl:u64,vp:bool)
+  branch vp sealed(vc,vi,vl) change(vc,vi,vl)
+block sealed(sc:mutbuf,si:u64,sl:u64)
+  hidden:u64 = call(sc) {"function":"file_unlinked"}
+  unlinked:u64 = bit.and(hidden,si)
+  anonymous:bool = compare.eq(unlinked,si)
+  one:u64 = const() {"value":1}
+  left:bool = compare.eq(si,one)
+  small:usize = const() {"value":70888}
+  large:usize = const() {"value":75000}
+  size_at:usize = select(left,small,large)
+  old:u64 = call(sc,size_at) {"function":"uc_frame_read_frame"}
+  permitted:bool = compare.ge(sl,old)
+  healthy:bool = bool.and(anonymous,permitted)
+  denied:u64 = const() {"value":18446744073709551615}
+  internal:u64 = const() {"value":18446744073709551611}
+  failure:u64 = select(anonymous,denied,internal)
+  branch healthy change(sc,si,sl) error(failure)
+block change(cc:mutbuf,ci:u64,cl:u64)
+  origin:usize = const() {"value":70112}
+  count:usize = const() {"value":9024}
+  graph:mutbuf = borrow.mut_range(cc,origin,count)
+  rc:u64 = call(graph,ci,cl) {"function":"path_resize"}
+  _ = loan.end(graph)
+  ret(rc)
+block error(code:u64)
+  ret(code)
+end

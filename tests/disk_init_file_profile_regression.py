@@ -15,7 +15,9 @@ import test_disk_init_file_create as create
 from build_disk_init_credential_queries import require
 
 PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
-            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open", "fd_queries", "ram_advice", "metadata_route")
+            "mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat",
+            "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open",
+            "fd_queries", "ram_advice", "metadata_route", "memfd_shrink")
 
 
 def workloads(profile="file-create"):
@@ -40,7 +42,7 @@ def workloads(profile="file-create"):
         result["mknod"] = nodes.workload
     if stage >= 6:
         import test_disk_init_memfd as memfd
-        result["memfd"] = memfd.workload
+        result["memfd"] = partial(memfd.workload, shrink=stage >= 21)
     if stage >= 7:
         import test_disk_init_tmpfile as tmpfile
         result["tmpfile"] = tmpfile.workload
@@ -80,12 +82,16 @@ def workloads(profile="file-create"):
     if stage >= 19:
         import test_disk_init_ram_advice as ram
         result["ram_advice"] = ram.workload
+    if stage >= 21:
+        import test_disk_init_memfd_shrink as shrink
+        result["memfd_shrink"] = shrink.workload
     return result
 
 
 def host_checks(library, profile="file-create"):
     stage = PROFILES.index(profile)
-    with create.creation_markers(stage >= 18):
+    import test_disk_init_memfd as memfd
+    with create.creation_markers(stage >= 18), memfd.shrink_expectations(stage >= 21):
         return _host_checks(library, stage)
 
 
@@ -170,4 +176,7 @@ def _host_checks(library, stage):
     if stage >= 19:
         import test_disk_init_ram_advice as ram
         nested = dict(frames=ram.host_checks(library)["frames"], retained=nested)
+    if stage >= 21:
+        import test_disk_init_memfd_shrink as shrink
+        nested = dict(frames=shrink.host_checks(library)["frames"], retained=nested)
     return nested
