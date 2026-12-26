@@ -111,7 +111,7 @@ def rows_for(images, objects, symbols):
     return rows
 
 
-def bind_transport(image, s, base, observe, coordinated=False):
+def bind_transport(image, s, base, observe, coordinated=False, activation=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -134,8 +134,13 @@ def bind_transport(image, s, base, observe, coordinated=False):
     if coordinated:
         import disk_init_memory_paging as memory
         memory.bind(image, s)
+    if activation:
+        import disk_init_device_activate as device
+        device.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
         if coordinated and name in ("memory_start", "paging"):
+            continue
+        if activation and name in ("paging_activate", "device_prepare"):
             continue
         start = s[name + "_call_site"]
         code = b"\xe8" + struct.pack("<i", s[call["target"]] - start - 5)
@@ -144,11 +149,12 @@ def bind_transport(image, s, base, observe, coordinated=False):
 
 
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
-          memory_compiler=None, core_compiler=None):
+          memory_compiler=None, core_compiler=None, activation_compiler=None):
+    activation = activation_compiler is not None
     coordinated = memory_compiler is not None
     require(coordinated == (core_compiler is not None), "supply both disjoint and core compilers")
     observe = compiler is not None
-    require(observe or frame_bridge is not None or coordinated, "select a candidate profile")
+    require(observe or frame_bridge is not None or coordinated or activation, "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
         replacement = frame_bridge.read_bytes()
@@ -163,6 +169,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_memory_paging as memory
         caller = memory.compose(caller)
         coordinator, graph = memory.compile_coordinator(output, memory_compiler, core_compiler, objects, base)
+    if activation:
+        import disk_init_device_activate as device
+        caller = device.compose(caller)
+        activation_object, activated = device.compile_activation(output, activation_compiler, objects[95])
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -170,6 +180,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if observe:
         observer = compile_observer(compiler, output)
         objects.append(observer)
+    if activation:
+        objects.append(activation_object)
     if coordinated:
         objects.append(coordinator)
     pinned = [digest(path) for path in objects]
@@ -193,7 +205,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     (0 if parsed["bits"] == 32 and k == "HIGH_ALIAS" and v == 0xffff800000000000 else v)
                     for k, v in symbols.items()),
                 "ELF symbols differ")
-        bind_transport(parsed, symbols, base, observe, coordinated)
+        bind_transport(parsed, symbols, base, observe, coordinated, activation)
+    if activation:
+        metadata = device.bind_metadata(objects, pinned, images, activated, activation_object)
+        (output / "bootcall.json").write_text(json.dumps(metadata, sort_keys=True, indent=2) + "\n")
     rows = rows_for(images, objects, symbols)
     require([r["object_sha256"] for r in rows] == pinned, "provider changed before proof")
     original = base["executable"]["executable_binding"]["images"][0]["native"]
@@ -205,7 +220,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 and [pinned[-1], *(pinned[i] for i in memory.OBJECT_INDICES)] ==
                 graph["prelink"]["admitted_object_sha256"], "memory/paging closure differs")
     if frame_bridge is None:
-        require(calls == 130 + 2 * coordinated, "original call inventory differs")
+        require(calls == 130 + 2 * coordinated + 3 * activation, "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -234,7 +249,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         summary["boot"]["observer_bytes_including_call"] = observer_rows[0]["bytes"] + 8
     require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
-                  assembly_calls=(31 if observe else 26) - coordinated, caller_sha256=digest(source),
+                  assembly_calls=(31 if observe else 26) - coordinated - activation, caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
                   compiler_sha256=digest(compiler) if observe else None,
@@ -249,6 +264,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             compiler_sha256=digest(memory_compiler), core_sha256=digest(core_compiler),
             bytes_including_call=owners[0]["bytes"] + 8, admitted_objects=graph["prelink"]["objects"],
             admitted_relocations=graph["prelink"]["relocations"])
+    if activation:
+        functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
+        require(all(name in functions for name in (*device.IMPORTS, device.SYMBOL)) and
+                device.INNER not in functions, "activation reachability differs")
+        report["device_activation"] = dict(activated, bytes_including_call=functions[device.SYMBOL] + 8,
+            metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
+            bootcall_relocations=metadata["external_call_sites"])
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -261,6 +283,8 @@ if __name__ == "__main__":
     parser.add_argument("--frame-sha256", help="exact SHA-256 of the selected frame bridge object")
     parser.add_argument("--memory-compiler", type=Path, help="enable memory/paging with a disjoint compiler")
     parser.add_argument("--core-compiler", type=Path, help="core compiler for typed prelink admission")
+    parser.add_argument("--activation-compiler", type=Path, help="enable combined CR3, PIC and device startup")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
-                           memory_compiler=args.memory_compiler, core_compiler=args.core_compiler), sort_keys=True))
+                           memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
+                           activation_compiler=args.activation_compiler), sort_keys=True))
