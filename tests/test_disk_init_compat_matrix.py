@@ -69,6 +69,7 @@ def verify(build):
     imported = link.get("exec_result", {}).get("imports_vfs", False)
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
+    fault = "fault_capture" in link
     split = "file_operations" in link
     pages = "pages_loader" in link
     transfer = "loader_context" in link
@@ -81,8 +82,8 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + pages
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + pages + fault
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -198,6 +199,15 @@ def verify(build):
                 and info["pages_sha256"] == matrix.hash_file(objects[84]) == startup.contract.PAGE_OBJECT
                 and info["views_sha256"] == matrix.hash_file(objects[-3]) == startup.contract.VIEW_OBJECT
                 and all(info[k] == v for k, v in record.items()), "page loader identity")
+    if fault:
+        import disk_init_fault_capture as trap
+        info = link["fault_capture"]
+        objects.insert(-1, image / "fault-capture.o")
+        require(matrix.hash_file(objects[-2]) == info["object_sha256"] == trap.OBJECT
+                and digest(trap.source()) == info["source_sha256"] == matrix.hash_file(image / "fault-capture.hepta")
+                and info["previous_sha256"] == matrix.hash_file(objects[101]) == trap.PREVIOUS
+                and info["publisher_sha256"] == matrix.hash_file(objects[87]) == trap.PUBLISH_OBJECT
+                and info["compiler_sha256"] == trap.COMPILER, "fault capture identity")
     if launch:
         import disk_init_launch as setup
         info = link["timer_handoff"]
