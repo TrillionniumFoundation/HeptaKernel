@@ -52,8 +52,8 @@ def compile_activation(output, compiler, device):
                      ordinary_bindings=ordinary)
 
 
-def bind_metadata(objects, pinned, images, report, activation_object, *,
-                  imports=IMPORTS, exports=EXPORTS):
+def bind_metadata(objects, pinned, images, report=None, activation_object=None, *,
+                  imports=IMPORTS, exports=EXPORTS, descriptor=None):
     specs = [
         (91, {"native_disk_init_stop_report": ([1, 1], 1, 24, 1)},
          {"native_disk_init_stop_start": ([7, 7, 1], 1, 30, 0)}),
@@ -61,17 +61,32 @@ def bind_metadata(objects, pinned, images, report, activation_object, *,
               "native_disk_init_tss_activate": ([10], 1, 24, 1)},
          {"native_disk_init_activation_start": ([7, 1, 10], 1, 30, 0)}),
         (93, PAGING_IMPORTS, {INNER: ([7, 1, 1, 1], 1, 30, 0)}),
-        (objects.index(activation_object), imports, exports),
     ]
+    require((report is None) == (activation_object is None) and
+            (report is not None or descriptor is not None), "incomplete Boot-call selection")
+    if descriptor is not None:
+        import disk_init_descriptor_activate as tables
+        obj, info = descriptor
+        index = objects.index(obj)
+        require(pinned[index] == info["object_sha256"] and pinned[94] == info["provider_sha256"],
+                "descriptor metadata differs")
+        specs.append((index, tables.IMPORTS, tables.EXPORTS))
+    if report is not None:
+        index = objects.index(activation_object)
+        require(pinned[index] == report["object_sha256"] and pinned[95] == report["provider_sha256"],
+                "activation metadata differs")
+        specs.append((index, imports, exports))
     callers = [aggregate.caller_spec(dict(path=str(objects[i]), object_sha256=pinned[i]),
                                      imports=imports, exports=exports) for i, imports, exports in specs]
     inputs = aggregate.make_inputs([str(path) for path in objects], pinned, callers)
     proofs = [aggregate.bind_image(inputs, img) for img in images]
     first = proofs[0]
-    require(first == proofs[1] and first["metadata_records"] == 8 + len(imports) + len(exports) and
-            first["external_call_sites"] == 5 + sum(row[3] for row in imports.values()) and
-            first["callers"][-1]["object_sha256"] == report["object_sha256"] and
-            pinned[95] == report["provider_sha256"], "activation metadata differs")
+    records = sum(len(i) + len(e) for _, i, e in specs)
+    calls = sum(row[3] for _, i, _ in specs for row in i.values())
+    require(first == proofs[1] and first["metadata_records"] == records and
+            first["external_call_sites"] == calls and
+            [c["object_sha256"] for c in first["callers"]] == [pinned[i] for i, _, _ in specs],
+            "Boot-call metadata differs")
     return first
 
 

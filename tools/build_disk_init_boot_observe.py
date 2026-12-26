@@ -112,7 +112,7 @@ def rows_for(images, objects, symbols):
 
 
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
-                   resource_phase=False, timer_handoff=False):
+                   resource_phase=False, timer_handoff=False, descriptor=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -146,7 +146,12 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if timer_handoff:
         import disk_init_timer_handoff as timer
         timer.bind(image, s)
+    if descriptor:
+        import disk_init_descriptor_activate as tables
+        tables.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if descriptor and name in ("descriptors", "activation_start"):
+            continue
         if timer_handoff and name == "timer_activate":
             continue
         if (coordinated or resources) and name in ("memory_start", "paging"):
@@ -162,8 +167,10 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
           resource_compiler=None, resource_phase=False,
-          directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None):
+          directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
+          descriptor_compiler=None):
     timer_handoff = timer_compiler is not None
+    descriptor = descriptor_compiler is not None
     if usercopy is not None:
         from disk_init_usercopy_profiles import PROFILES
         require(task_compiler is not None and usercopy in PROFILES, "unknown or incomplete usercopy selection")
@@ -183,7 +190,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require((coordinated or resources) == (core_compiler is not None),
             "memory or resource startup requires a core compiler")
     observe = compiler is not None
-    require(observe or frame_bridge is not None or coordinated or activation or resources or timer_handoff,
+    require(observe or frame_bridge is not None or coordinated or activation or resources or timer_handoff or descriptor,
             "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
@@ -195,6 +202,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     source = output / "runtime.S"
     caller = caller_source() if observe else PARENT.read_text()
     base, objects, linker = inputs(output)
+    descriptor_part = None
+    if descriptor:
+        import disk_init_descriptor_activate as tables
+        caller = tables.compose(caller)
+        descriptor_part = tables.compile_descriptor(output, descriptor_compiler, objects)
     if coordinated:
         import disk_init_memory_paging as memory
         caller = memory.compose(caller)
@@ -242,6 +254,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if observe:
         observer = compile_observer(compiler, output)
         objects.append(observer)
+    if descriptor:
+        objects.append(descriptor_part[0])
     if timer_handoff:
         objects.append(timer_object)
     if activation:
@@ -274,15 +288,19 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     for k, v in symbols.items()),
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
-                       resource_phase, timer_handoff)
+                       resource_phase, timer_handoff, descriptor)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object)
     if activation:
-        metadata = device.bind_metadata(objects, pinned, images, activated, activation_object)
-    if resources:
+        metadata = device.bind_metadata(objects, pinned, images, activated, activation_object,
+                                        descriptor=descriptor_part)
+    elif resources:
         metadata = resource.device.bind_metadata(objects, pinned, images, startup, resource_object,
-                                                  imports=resource.IMPORTS, exports=resource.EXPORTS)
-    if activation or resources:
+                                                  imports=resource.IMPORTS, exports=resource.EXPORTS,
+                                                  descriptor=descriptor_part)
+    elif descriptor:
+        metadata = tables.device.bind_metadata(objects, pinned, images, descriptor=descriptor_part)
+    if activation or resources or descriptor:
         (output / "bootcall.json").write_text(json.dumps(metadata, sort_keys=True, indent=2) + "\n")
     rows = rows_for(images, objects, symbols)
     require([r["object_sha256"] for r in rows] == pinned, "provider changed before proof")
@@ -295,7 +313,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 and [pinned[-1], *(pinned[i] for i in memory.OBJECT_INDICES)] ==
                 graph["prelink"]["admitted_object_sha256"], "memory/paging closure differs")
     if frame_bridge is None:
-        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff,
+        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + 3 * descriptor,
                 "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
@@ -305,6 +323,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         address = symbols[root["name"]]
         require(root["kind"] == "readonly" or address == root["start"], "writable storage moved")
         roots.append(dict(root, start=address, end=address + root["bytes"]))
+    if descriptor:
+        for name, size, kind in tables.ROOTS:
+            address = symbols[name]
+            roots.append(dict(name=name, start=address, end=address + size, bytes=size, kind=kind))
     physical = dict(symbols=symbols, resident_roots=roots,
                     allocated_load_segments=[r for r in images[0]["segments"] if r["type"] == 1])
     proofs = dict(boot=boot.prove(executable, symbols),
@@ -326,7 +348,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
-                  - (observe and resource_phase) - (observe and timer_handoff),
+                  - (observe and resource_phase) - (observe and timer_handoff) - descriptor,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -381,6 +403,18 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(output / "timer-handoff.hepta") == timer_info["source_sha256"] and
                 digest(timer_compiler) == timer.COMPILER, "timer inputs changed during proof")
         report["timer_handoff"] = dict(timer_info, bytes_including_call=functions[timer.SYMBOL] + 8)
+    if descriptor:
+        functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
+        obj, info = descriptor_part
+        require(all(name in functions for name in (*tables.IMPORTS, tables.SYMBOL, tables.TABLES))
+                and tables.INNER not in functions, "descriptor reachability differs")
+        require(sha256(tables.source()).hexdigest() == info["source_sha256"] and
+                digest(output / "descriptor-activate.hepta") == info["source_sha256"] and
+                digest(descriptor_compiler) == info["compiler_sha256"] and
+                digest(obj) == info["object_sha256"], "descriptor inputs changed during proof")
+        report["descriptor_activation"] = dict(info, bytes_including_call=functions[tables.SYMBOL] + 8,
+            metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
+            bootcall_relocations=metadata["external_call_sites"])
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -397,9 +431,11 @@ if __name__ == "__main__":
     parser.add_argument("--resource-compiler", type=Path, help="one bootcall from allocation to device RAM")
     parser.add_argument("--resource-phase", action="store_true", help="publish phase 2 inside HIA resource startup")
     parser.add_argument("--timer-compiler", type=Path, help="publish phase 11 after timer success in HIA")
+    parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS in one HIA entry")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
                            activation_compiler=args.activation_compiler,
                            resource_compiler=args.resource_compiler,
-                           resource_phase=args.resource_phase, timer_compiler=args.timer_compiler), sort_keys=True))
+                           resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
+                           descriptor_compiler=args.descriptor_compiler), sort_keys=True))

@@ -27,6 +27,11 @@ ADMIT = "native_disk_init_memory_admit"
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
 TIMER = "native_disk_init_timer_start"
+DESCRIPTOR = "native_disk_init_descriptor_activate"
+DESCRIPTOR_START = "native_disk_init_descriptor_start"
+TABLES = "native_disk_init_descriptor_tables"
+IDT = "native_disk_init_idt_activate"
+TSS = "native_disk_init_tss_activate"
 RESOURCES = "native_disk_init_boot_resources"
 MEMORY = "native_disk_init_memory_paging"
 ALLOCATE = "native_disk_init_memory_start"
@@ -111,6 +116,37 @@ def handoff_trace(s):
     ]
 
 
+def descriptor_trace(s):
+    top = s["boot_top"]
+    # Wrapper and owner use 128 + 1168 bytes. The table constructor is
+    # reached through two more frames. Activation uses a private body.
+    owner = top - 1296
+    provider = owner - 1264
+    active = owner - 1104
+    addresses = dict(RDI=s["descriptor_request"], RDX=s["idt"], R8=s["gdt"], R9=72)
+    return [
+        (DESCRIPTOR, dict(RIP=s[DESCRIPTOR], RSP=top - 8, RSI=2136, RCX=4248, **addresses)),
+        (DESCRIPTOR_START, dict(RIP=s[DESCRIPTOR_START], RSP=owner - 8, RSI=2128, RCX=4216, **addresses)),
+        (TABLES, dict(RIP=s[TABLES], RSP=provider - 8, RSI=2128, RCX=4200, **addresses)),
+        ("", dict(RIP=s["descriptor_tables_return"], RSP=provider, RAX=0)),
+        ("", dict(RIP=s["descriptor_start_return"], RSP=owner, RAX=0)),
+        (IDT, dict(RIP=s[IDT], RSP=active - 8, RDI=s["idt_ptr"])),
+        ("", dict(RIP=s["descriptor_idt_return"], RSP=active, RAX=0)),
+        (TSS, dict(RIP=s[TSS], RSP=active - 8, RDI=32)),
+        ("", dict(RIP=s["descriptor_tss_return"], RSP=active, RAX=0)),
+        ("", dict(RIP=s["descriptor_activate_call_return"], RSP=top, RAX=0)),
+    ]
+
+
+def check_descriptor_registers(block, symbols, index):
+    expected_idt = (symbols["idt"], 4095) if index >= 6 else (0, 1023)
+    expected_tr = (32, symbols["tss"], 103) if index >= 8 else (0, 0, 65535)
+    for name, expected in (("GDT", (symbols["gdt"], 71)), ("IDT", expected_idt), ("TR", expected_tr)):
+        rows = re.findall(r"^" + name + r" *= *(.+)$", block, re.M)
+        require(len(rows) == 1 and tuple(int(word, 16) for word in rows[0].split()[:len(expected)]) == expected,
+                f"unexpected {name} register at boundary {index}")
+
+
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
                                   if (event != "admitted" or PHASE not in symbols) and
@@ -120,6 +156,8 @@ def trace_points(symbols, case=None):
         points.extend((symbols[ADMIT], symbols["memory_call_return"]))
     if HANDOFF in symbols:
         points.extend(expected["RIP"] for _, expected in handoff_trace(symbols))
+    if DESCRIPTOR in symbols:
+        points.extend(expected["RIP"] for _, expected in descriptor_trace(symbols))
     require(len(points) == len(set(points)), "trace points overlap")
     return points
 
@@ -132,7 +170,7 @@ def check_trace(text, symbols, case):
         events = (0,) if case == "low-admit" else (0, 1)
     points = trace_points(symbols, case)
     top = symbols["boot_top"]
-    boundaries = []
+    boundaries = descriptor_trace(symbols) if DESCRIPTOR in symbols else []
     for event in events:
         if event == 2 and HANDOFF in symbols:
             boundaries.extend(handoff_trace(symbols))
@@ -167,6 +205,8 @@ def check_trace(text, symbols, case):
         require((match[6] or "") == label, "trace label differs")
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         block = text[match.end():end]
+        if DESCRIPTOR in symbols:
+            check_descriptor_registers(block, symbols, i)
         expected["CPL"] = 0
         for register, wanted in expected.items():
             actual = re.findall(r"\b" + register + r"\s*=([0-9a-f]+)", block, re.I)
@@ -205,7 +245,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
              "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
-    if RESOURCES in symbols:
+    if RESOURCES in symbols or DESCRIPTOR in symbols:
         args += ["-icount", "shift=0,align=off,sleep=on"]
     return args
 
@@ -223,6 +263,7 @@ def replay(row, qemu, kernel, symbols, output, board, case):
     tx = journal["transactions"]
     terminal_commands = 6 + (ACTIVATE in symbols) + 2 * (RESOURCES in symbols) + (case in LOW_MEMORY)
     terminal_commands += HANDOFF in symbols
+    terminal_commands += 2 * (DESCRIPTOR in symbols)
     require(len(tx) >= terminal_commands + 2 and tx[0]["request"]["execute"] == "qmp_capabilities", "QMP startup differs")
     poll = f"xp /32gx 0x{symbols['runtime_state']:x}"
 
@@ -273,6 +314,14 @@ def replay(row, qemu, kernel, symbols, output, board, case):
         reads = f"xp /4gx 0x{symbols['paging_receipt']:x}"
         require(physical_words(reads, monitor(activation[2], reads)) == [0] * 4,
                 "unexpected paging receipt after memory refusal")
+    if DESCRIPTOR in symbols:
+        reads = f"xp /6gx 0x{symbols['descriptor_state']:x}"
+        require(physical_words(reads, monitor(activation[-2], reads)) == [1, 0] * 3,
+                "descriptor construction or activation observation differs")
+        reads = f"xp /4gx 0x{symbols['activation_state']:x}"
+        require(physical_words(reads, monitor(activation[-1], reads)) == [0] * 4,
+                "former activation receipt changed")
+        activation = activation[:-2]
     if HANDOFF in symbols:
         reads = f"xp /2gx 0x{symbols['timer_start_state']:x}"
         require(physical_words(reads, monitor(activation[-1], reads)) == [int(case in ("exit", "ud2")), 0],
@@ -340,6 +389,9 @@ def guest(qemu, kernel, symbols, output, board, case):
             monitor.physical(symbols["paging_receipt"], 4)
         if HANDOFF in symbols:
             monitor.physical(symbols["timer_start_state"], 2)
+        if DESCRIPTOR in symbols:
+            monitor.physical(symbols["descriptor_state"], 6)
+            monitor.physical(symbols["activation_state"], 4)
         monitor.command("quit")
         require(proc.wait(timeout=10) == 0, "QEMU quit failed")
     finally:
@@ -375,8 +427,10 @@ def checked_symbols(build):
     activated = "device_activation" in report
     combined = "boot_resources" in report
     timer = "timer_handoff" in report
+    descriptor = "descriptor_activation" in report
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
-    require(report["status"] == "PASS" and report["native_objects"] == 103 + coordinated + activated + combined + timer and
+    expected_objects = 103 + coordinated + activated + combined + timer + descriptor
+    require(report["status"] == "PASS" and report["native_objects"] == expected_objects and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
             "expected an unchanged observer build")
@@ -430,6 +484,29 @@ def checked_symbols(build):
         origin = symbols[HANDOFF] - elf(raw)["symbols"][HANDOFF]["value"]
         observed = handoff.contract.inspect_object(raw, imports=handoff.IMPORTS, exports=handoff.EXPORTS)
         symbols["timer_terminal_return"] = origin + observed["relocations"][0]["offset"] + 4
+    require((DESCRIPTOR in symbols) == descriptor and ("descriptors_call_site" in symbols) != descriptor,
+            "descriptor activation profile mismatch")
+    if descriptor:
+        import disk_init_descriptor_activate as tables
+        obj = build / "descriptor-activate.o"
+        component = report["descriptor_activation"]
+        require(component["source_sha256"] == sha256(tables.source()).hexdigest() and
+                component["object_sha256"] == digest(obj), "descriptor source or object changed")
+        raw = obj.read_bytes()
+        origin = symbols[DESCRIPTOR] - elf(raw)["symbols"][DESCRIPTOR]["value"]
+        observed = tables.contract.inspect_object(raw, imports=tables.IMPORTS, exports=tables.EXPORTS)
+        returns = {DESCRIPTOR_START: "descriptor_start_return", IDT: "descriptor_idt_return",
+                   TSS: "descriptor_tss_return"}
+        for call in observed["relocations"]:
+            symbols[returns[call["target"]]] = origin + call["offset"] + 4
+        original = build / "native/094-descriptor-start.o"
+        require(digest(original) == component["provider_sha256"] == tables.PINNED[94],
+                "descriptor provider changed")
+        body = elf(original.read_bytes())
+        origin = symbols[DESCRIPTOR_START] - body["symbols"][DESCRIPTOR_START]["value"]
+        offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
+        require(addend == -4, "descriptor constructor displacement differs")
+        symbols["descriptor_tables_return"] = origin + offset + 4
     return kernel, report, symbols
 
 
