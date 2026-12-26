@@ -282,6 +282,8 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=No
     with TemporaryDirectory() as directory:
         work = Path(directory)
         program_sha = build(work, compiler, gate, entry, syscall, impl)
+        if hasattr(impl, "image_reference"):
+            reference["image"] = impl.image_reference(work)
         for case in impl.IMAGES:
             size = impl.SIZE if case == "wait" else 4096
             for board in ("pc", "q35"):

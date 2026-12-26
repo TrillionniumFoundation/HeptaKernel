@@ -111,6 +111,8 @@ def verify(raw, key, profile=None):
     words[2564:2568] = [0xFEEDCAFE11223344] * 4
     words[2568:2588] = final
     words[2588] = 0x401000
+    if hasattr(impl, "check_exec"):
+        impl.check_exec(words, calls)
     if hasattr(impl, "check_reuse"):
         impl.check_reuse(words, calls)
     require(raw == struct.pack("<2589Q", *words), f"process state {case} shift {shift}")
