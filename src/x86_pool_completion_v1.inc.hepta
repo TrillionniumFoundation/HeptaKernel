@@ -1,0 +1,249 @@
+fn f0(pool:u64,length:u64,cpu:u64,lease:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,witness:u64)
+  page:u64 = call(pool,length,cpu,lease,lease,witness) {"function":"f9"}
+  none0:u64 = const() {"value":0}
+  known:bool = compare.ne(page,none0)
+  branch known locate(pool,lease,none0) refuse()
+block locate(b:u64,k:u64,z:u64)
+  base:u64 = const() {"value":1024}
+  extent:u64 = const() {"value":2048}
+  bits:u64 = const() {"value":8}
+  byte:u64 = const() {"value":255}
+  shift:u64 = const() {"value":24}
+  table:u64 = int.add.wrap(b,base)
+  high:u64 = int.shr.checked(k,bits)
+  slot:u64 = bit.and(high,byte)
+  epoch:u64 = int.shr.checked(k,shift)
+  cell:u64 = call(table,extent,slot) {"function":"f32"}
+  old:u64 = call(cell,z) {"function":"f37"}
+  newer:bool = compare.lt(old,epoch)
+  branch newer lock(cell,old,epoch,z) refuse()
+block lock(addr:u64,prior:u64,serial:u64,blank:u64)
+  bit:u64 = const() {"value":9223372036854775808}
+  busy:u64 = bit.or(prior,bit)
+  observed:u64 = x86.atomic.cmpxchg64(addr,prior,busy)
+  won:bool = compare.eq(observed,prior)
+  branch won inspect(addr,prior,serial,blank) refuse()
+block inspect(p:u64,g:u64,s:u64,nil:u64)
+  sixteen:u64 = const() {"value":16}
+  current:u64 = call(p,sixteen) {"function":"f37"}
+  free:bool = compare.eq(current,nil)
+  branch free reset(p,g,s,nil) unlock(p,g)
+block reset(ptr:u64,from:u64,to:u64,empty:u64)
+  result:u64 = call(ptr,from,to,empty,empty,empty) {"function":"f34"}
+  one:u64 = const() {"value":1}
+  ok:bool = compare.eq(result,one)
+  answer:u64 = select(ok,to,result)
+  ret(answer)
+block unlock(rec0:u64,g0:u64)
+  refused:u64 = call(rec0,g0) {"function":"f36"}
+  ret(refused)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f1(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,record:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,record:u64)
+  page:u64 = call(pool,length,cpu,lease,ticket,record) {"function":"f9"}
+  none0:u64 = const() {"value":0}
+  known:bool = compare.ne(page,none0)
+  branch known lock(pool,length,cpu,lease,ticket,record,none0) refuse()
+block lock(b:u64,l:u64,c:u64,k:u64,t:u64,r:u64,z:u64)
+  context:u64 = call(b,k) {"function":"f4"}
+  shift:u64 = const() {"value":24}
+  serial:u64 = int.shr.checked(k,shift)
+  locked:bool = compare.ne(context,z)
+  branch locked inspect(b,l,c,k,t,r,context,serial,z,shift) refuse()
+block inspect(root:u64,size:u64,core:u64,token:u64,key:u64,addr:u64,ptr:u64,g:u64,blank:u64,bits:u64)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  maximum:u64 = const() {"value":4294967295}
+  count:u64 = call(ptr,eight) {"function":"f37"}
+  current:u64 = call(ptr,sixteen) {"function":"f37"}
+  last:u64 = call(ptr,bits) {"function":"f37"}
+  idle:bool = compare.eq(current,blank)
+  fresh:bool = compare.gt(key,last)
+  valid:bool = compare.le(count,maximum)
+  ready:bool = bool.and(idle,fresh)
+  enough:bool = bool.and(valid,ready)
+  branch enough prepare(root,size,core,token,key,addr,ptr,g,count,last,blank) unlock(ptr,g)
+block prepare(a:u64,n:u64,owner:u64,first:u64,id:u64,req:u64,cell:u64,epoch:u64,credits:u64,prior:u64,nil:u64)
+  next:u64 = call(a,n,owner,first,id,req) {"function":"f5"}
+  step:u64 = const() {"value":16777216}
+  expected:u64 = int.add.wrap(id,step)
+  parked:bool = compare.eq(next,expected)
+  branch parked register(cell,epoch,credits,id,prior,next) failed(cell,epoch,next,nil)
+block failed(fa:u64,fg:u64,code:u64,empty:u64)
+  normal:bool = compare.eq(code,empty)
+  branch normal unlock(fa,fg) fault()
+block register(base:u64,version:u64,done:u64,waiter:u64,previous:u64,value:u64)
+  result:u64 = call(base,version,done,waiter,previous,value) {"function":"f35"}
+  ret(result)
+block unlock(rec0:u64,g0:u64)
+  refused:u64 = call(rec0,g0) {"function":"f36"}
+  ret(refused)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f2(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,ticket:u64,witness:u64)
+  one:u64 = const() {"value":1}
+  page:u64 = call(pool,length,cpu,lease,witness,one) {"function":"f12"}
+  none0:u64 = const() {"value":0}
+  active:bool = compare.ne(page,none0)
+  held:bool = compare.ge(ticket,lease)
+  known:bool = bool.and(active,held)
+  branch known lock(pool,length,cpu,lease,ticket,witness,page,none0) refuse()
+block lock(b:u64,l:u64,c:u64,k:u64,t:u64,w:u64,p:u64,z:u64)
+  context:u64 = call(b,k) {"function":"f4"}
+  shift:u64 = const() {"value":24}
+  serial:u64 = int.shr.checked(k,shift)
+  locked:bool = compare.ne(context,z)
+  branch locked decide(b,l,c,k,t,w,p,context,serial,z) refuse()
+block decide(root:u64,size:u64,peer:u64,first:u64,id:u64,proof:u64,ptr:u64,cell:u64,epoch:u64,empty:u64)
+  off:u64 = const() {"value":16}
+  now:u64 = call(root,off) {"function":"f14"}
+  status:u64 = call(cell,epoch,ptr,id,now,first) {"function":"f38"}
+  chosen:bool = compare.ne(status,empty)
+  branch chosen verify(root,size,peer,first,id,proof,status) refuse()
+block verify(a:u64,n:u64,core:u64,key:u64,prior:u64,address:u64,result:u64)
+  signal:u64 = const() {"value":1}
+  timeout:u64 = const() {"value":2}
+  marked:u64 = bit.or(prior,signal)
+  expired:u64 = bit.or(prior,timeout)
+  posted:bool = compare.eq(result,marked)
+  due:bool = compare.eq(result,expired)
+  success:bool = bool.or(posted,due)
+  branch success wake(a,n,core,key,prior,address,result,marked) fault()
+block wake(mem:u64,bytes:u64,who:u64,initial:u64,old:u64,anchor:u64,answer:u64,tag:u64)
+  step:u64 = const() {"value":16777216}
+  expected:u64 = int.add.wrap(old,step)
+  woke:u64 = call(mem,bytes,who,initial,tag,anchor) {"function":"f8"}
+  exact:bool = compare.eq(woke,expected)
+  branch exact done(answer) fault()
+block done(payload:u64)
+  ret(payload)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f3(pool:u64,length:u64,cpu:u64,lease:u64,operation:u64,witness:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,length:u64,cpu:u64,lease:u64,operation:u64,witness:u64)
+  capacity:u64 = call(pool,length,cpu,witness) {"function":"f11"}
+  eight:u64 = const() {"value":8}
+  byte:u64 = const() {"value":255}
+  none0:u64 = const() {"value":0}
+  high:u64 = int.shr.checked(lease,eight)
+  id:u64 = bit.and(high,byte)
+  flags:u64 = bit.and(lease,byte)
+  clean:bool = compare.eq(flags,none0)
+  live:bool = compare.gt(id,none0)
+  bounded:bool = compare.le(id,capacity)
+  known:bool = bool.and(live,bounded)
+  valid:bool = bool.and(clean,known)
+  branch valid check(pool,lease,operation,id,none0) refuse()
+block check(b:u64,k:u64,op:u64,i:u64,z:u64)
+  page:u64 = call(b,i) {"function":"f13"}
+  state:u64 = call(page,z) {"function":"f14"}
+  stage:u64 = const() {"value":2}
+  expected:u64 = bit.or(k,stage)
+  active:bool = compare.eq(state,expected)
+  branch active post(b,k,op,i) refuse()
+block post(root:u64,token:u64,mode:u64,slot:u64)
+  first:u64 = const() {"value":1024}
+  extent:u64 = const() {"value":2048}
+  shift:u64 = const() {"value":24}
+  table:u64 = int.add.wrap(root,first)
+  epoch:u64 = int.shr.checked(token,shift)
+  result:u64 = call(table,extent,slot,epoch,mode) {"function":"f31"}
+  ret(result)
+block refuse()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+end
+fn f4(pool:u64,lease:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(pool:u64,lease:u64)
+  first:u64 = const() {"value":1024}
+  extent:u64 = const() {"value":2048}
+  eight:u64 = const() {"value":8}
+  byte:u64 = const() {"value":255}
+  high:u64 = int.shr.checked(lease,eight)
+  id:u64 = bit.and(high,byte)
+  shift:u64 = const() {"value":24}
+  table:u64 = int.add.wrap(pool,first)
+  epoch:u64 = int.shr.checked(lease,shift)
+  result:u64 = call(table,extent,id,epoch) {"function":"f33"}
+  ret(result)
+end
+fn f38(entry:u64,epoch:u64,page:u64,ticket:u64,clock:u64,lease:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(entry:u64,epoch:u64,page:u64,ticket:u64,clock:u64,lease:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twentyfour:u64 = const() {"value":24}
+  count:u64 = call(entry,eight) {"function":"f37"}
+  waiter:u64 = call(entry,sixteen) {"function":"f37"}
+  state:u64 = call(page,z) {"function":"f14"}
+  tag:u64 = call(page,sixteen) {"function":"f14"}
+  due:u64 = call(page,twentyfour) {"function":"f14"}
+  active:u64 = bit.or(lease,two)
+  location:u64 = call(page,lease) {"function":"f19"}
+  observed:u64 = call(location,z) {"function":"f14"}
+  remove_cpu:u64 = const() {"value":18446744073692839935}
+  idle:u64 = bit.and(ticket,remove_cpu)
+  parked:u64 = bit.or(idle,one)
+  max:u64 = const() {"value":4294967295}
+  a0:bool = compare.eq(state,active)
+  a1:bool = compare.eq(ticket,waiter)
+  a2:bool = compare.eq(ticket,tag)
+  a3:bool = compare.eq(parked,observed)
+  a4:bool = compare.le(count,max)
+  b0:bool = bool.and(a0,a1)
+  b1:bool = bool.and(a2,a3)
+  c0:bool = bool.and(b0,b1)
+  valid:bool = bool.and(c0,a4)
+  branch valid choose(entry,epoch,page,ticket,clock,due,count,max,z,one,two) unlock(entry,epoch)
+block choose(e:u64,g:u64,p:u64,k:u64,t:u64,d:u64,n:u64,cap:u64,nil:u64,unit:u64,timeout:u64)
+  half:u64 = const() {"value":9223372036854775808}
+  elapsed:u64 = int.sub.wrap(t,d)
+  reached:bool = compare.lt(elapsed,half)
+  posted:bool = compare.ne(n,nil)
+  finite:bool = compare.ne(n,cap)
+  take:bool = bool.and(posted,finite)
+  ready:bool = bool.or(posted,reached)
+  result:u64 = select(posted,unit,timeout)
+  tagged:u64 = bit.or(k,result)
+  dec:u64 = int.sub.wrap(n,unit)
+  left:u64 = select(take,dec,n)
+  branch ready claim(e,g,p,k,d,left,tagged,nil) unlock(e,g)
+block claim(cell:u64,serial:u64,ptr:u64,key:u64,at:u64,total:u64,value:u64,blank:u64)
+  id_off:u64 = const() {"value":16}
+  due_off:u64 = const() {"value":24}
+  id_ptr:u64 = int.add.wrap(ptr,id_off)
+  due_ptr:u64 = int.add.wrap(ptr,due_off)
+  before:u64 = x86.atomic.cmpxchg64(id_ptr,key,blank)
+  won:bool = compare.eq(before,key)
+  branch won clear(cell,serial,key,due_ptr,at,total,value,blank) fault()
+block clear(row:u64,gen:u64,owner:u64,addr:u64,deadline:u64,credits:u64,payload:u64,empty:u64)
+  previous:u64 = x86.atomic.cmpxchg64(addr,deadline,empty)
+  clean:bool = compare.eq(previous,deadline)
+  branch clean publish(row,gen,owner,credits,payload,empty) fault()
+block publish(base:u64,version:u64,done:u64,remaining:u64,code:u64,none0:u64)
+  answer:u64 = call(base,version,remaining,none0,done,code) {"function":"f35"}
+  ret(answer)
+block unlock(rec0:u64,g0:u64)
+  refused:u64 = call(rec0,g0) {"function":"f36"}
+  ret(refused)
+block fault()
+  conflict:u64 = const() {"value":18446744073709551615}
+  ret(conflict)
+end
