@@ -85,6 +85,12 @@ def verify(build):
     anon = "anon_stack" in link
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     framecall = "callback_frame" in link
+    prepared = "prepare_user" in link
+    compact14 = "compact14_parser" in link.get("exec_result", {})
+    require(compact14 == ("compact14_ownership" in link.get("anon_stack", {})), "partial fourteen-slot profile")
+    if compact14:
+        import disk_init_compact14 as deep
+        require("compact_fetch" in link["exec_result"] and prepared, "incomplete fourteen-slot profile")
     compact12 = "compact12_claim" in link["boot_resources"]
     require(compact12 == ("compact12_import" in link.get("exec_result", {})), "partial compact providers")
     if compact12:
@@ -96,7 +102,6 @@ def verify(build):
     imagecall = "image_prepare" in link
     entrycall = "user_entry" in link
     combined_admit = "descriptor_admit" in link
-    prepared = "prepare_user" in link
     observed = "observer_sha256" in link.get("callback_frame", {})
     callback = "callback_exit" in link
     fault = "fault_capture" in link
@@ -158,6 +163,14 @@ def verify(build):
         import disk_init_anon_stack as stack
         objects.insert(-1, image / "anon-stack.o")
         info = link["anon_stack"]
+        if compact14:
+            require(info["compact14_ownership"] == deep.evidence("ownership")
+                    and matrix.hash_file(objects[60]) == deep.PREVIOUS["ownership"]
+                    and matrix.hash_file(objects[63]) == deep.VM
+                    and (image / "compact14-ownership.hepta").read_bytes() == deep.source("ownership")[1],
+                    "page ownership source")
+            objects[60] = image / "compact14-ownership.o"
+            require(matrix.hash_file(objects[60]) == deep.OBJECTS["ownership"], "page ownership identity")
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
                 and digest(stack.source(context, prepared=prepared)) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
                 and info["metadata_records"] == 5 + context and info["relocations"] == 3 + context
@@ -197,11 +210,19 @@ def verify(build):
             require(matrix.hash_file(objects[25]) == wide.OBJECTS["import"], "compact importer identity")
         if "compact_fetch" in info:
             import disk_init_compact_fetch as fetch
+            parser = deep.OBJECTS["parser"] if compact14 else fetch.PARSER_SHA
             require(matrix.hash_file(objects[77]) == fetch.ARCHIVED and matrix.hash_file(objects[27]) == fetch.PARSER_SHA
                     and (image / "compact-fetch.hepta").read_bytes() == fetch.source()
-                    and info["compact_fetch"] == fetch.evidence(), "fetch source identity")
+                    and info["compact_fetch"] == fetch.evidence(parser=parser), "fetch source identity")
             objects[77] = image / "compact-fetch.o"
             require(matrix.hash_file(objects[77]) == fetch.OBJECT, "compact fetch identity")
+        if compact14:
+            require(info["compact14_parser"] == deep.evidence("parser")
+                    and matrix.hash_file(objects[27]) == deep.PREVIOUS["parser"]
+                    and (image / "compact14-parser.hepta").read_bytes() == deep.source("parser")[1],
+                    "ext2 parser source")
+            objects[27] = image / "compact14-parser.o"
+            require(matrix.hash_file(objects[27]) == deep.OBJECTS["parser"], "ext2 parser identity")
         initializes = info.get("initializes_request", False)
         expected = importer.INITIALIZED_OBJECT if initializes else importer.OBJECT
         hashes = [matrix.hash_file(objects[i]) for i in (-2, *importer.OBJECT_INDICES)]

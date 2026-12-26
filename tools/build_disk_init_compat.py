@@ -58,7 +58,7 @@ def compose():
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
           descriptor=None, poll=False, snapshot=False, select=False, anon=None, capture=False, exec_result=False,
           stop=False, anon_context=False, loader_context=False, timer_roots=False, file_ops=False,
-          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, pipeline=None):
+          pages=None, file_profile="mknod", snapcall=None, importer=None, import_request=False, import_block_size=False, launch=None, fault=None, callback=False, framecall=None, frame_observe=False, ready=None, early=None, entry=None, compact_fetch=False, imagecall=None, memory=None, early_start=None, wide=None, pipeline=None, deep=None):
     require(importer is None or exec_result, "combined import needs --exec-result")
     require(snapcall is None or (snapshot and descriptor and extended),
             "Snap-call requires the extended snapshot and descriptor profile")
@@ -104,7 +104,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                       import_block_size=import_block_size, compact_fetch=compact_fetch, launch_compiler=launch, fault_compiler=fault,
                       callback_compiler=disjoint if callback else None, framecall_compiler=framecall,
                       frame_observe=frame_observe, ready_compiler=ready, admit_compiler=early,
-                      entry_compiler=entry, image_compiler=imagecall, compact_memory_compiler=memory, early_compiler=early_start, compact12_compiler=wide, pipeline_compiler=pipeline)
+                      entry_compiler=entry, image_compiler=imagecall, compact_memory_compiler=memory, early_compiler=early_start, compact12_compiler=wide, pipeline_compiler=pipeline, compact14_compiler=deep)
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
@@ -114,6 +114,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - callback - (framecall is not None) - frame_observe - (ready is not None) - (early is not None) - (entry is not None) - (imagecall is not None) - (early_start is not None) - (pipeline is not None)
             and ("pipeline" in link) == (pipeline is not None)
             and ("early_start" in link) == (early_start is not None)
+            and ("compact14_parser" in link.get("exec_result", {})) == (deep is not None)
+            and ("compact14_ownership" in link.get("anon_stack", {})) == (deep is not None)
             and ("compact12_claim" in link["boot_resources"]) == (wide is not None)
             and ("compact12_import" in link.get("exec_result", {})) == (wide is not None)
             and ("compact_memory" in link["boot_resources"]) == (memory is not None)
@@ -158,6 +160,11 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     if compact_fetch:
         require(objects[77] == image / "native/077-exec-fetch.o", "missing archived fetch")
         objects[77] = image / "compact-fetch.o"
+    if deep is not None:
+        require(objects[27].name == "027-parser.o" and objects[60].name == "060-ownership.o",
+                "missing original parser or page ownership object")
+        objects[27] = image / "compact14-parser.o"
+        objects[60] = image / "compact14-ownership.o"
     if import_block_size:
         require(objects[25] == image / "native/025-importer.o", "missing archived importer")
         objects[25] = image / "import-block-size.o"
@@ -225,6 +232,7 @@ if __name__ == "__main__":
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
     parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
+    parser.add_argument("--compact14-compiler", type=Path, help="compact parser and anonymous page ownership")
     parser.add_argument("--compact12-compiler", type=Path, help="compact importer and first user page claim")
     parser.add_argument("--compact-memory-compiler", type=Path, help="bind compact physical allocation")
     parser.add_argument("--compact-fetch", action="store_true", help="use the compact exec fetch path")
@@ -269,4 +277,4 @@ if __name__ == "__main__":
                            import_request=args.import_request, import_block_size=args.import_block_size,
                            launch=args.launch_compiler, fault=args.fault_compiler, callback=args.callback_exit,
                            framecall=args.framecall_compiler, frame_observe=args.frame_observe, ready=args.ready_compiler,
-                           early=args.admit_compiler, entry=args.entry_compiler, compact_fetch=args.compact_fetch, imagecall=args.image_compiler, memory=args.compact_memory_compiler, early_start=args.early_compiler, wide=args.compact12_compiler, pipeline=args.pipeline_compiler)["link"], sort_keys=True))
+                           early=args.admit_compiler, entry=args.entry_compiler, compact_fetch=args.compact_fetch, imagecall=args.image_compiler, memory=args.compact_memory_compiler, early_start=args.early_compiler, wide=args.compact12_compiler, pipeline=args.pipeline_compiler, deep=args.compact14_compiler)["link"], sort_keys=True))
