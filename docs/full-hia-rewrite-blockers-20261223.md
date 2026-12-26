@@ -56,6 +56,12 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 242 — Gate raw qualification and first constructor SOURCE
+
+Closed within the bounded SOURCE/data scope: the selected-frame gate's complete 924-row original-data review, and the selected-request constructor's first actual 155-call SOURCE execution. Gate capture review passed 2,127 checks; root bound 21 original Git read replies and six result-materialization strings. Constructor report/process verification passed 376/24 checks with 160 attempted observations, including five real pre-entry refusals. The full original artifacts are indexed in [checkpoint 242](../validation/task-aggregate-selected-return-v1/checkpoint-242/row-map.json).
+
+Next: preserve and independently consume the constructor's existing 320 raw rows; finish the versioned owner binding that distinguishes logical frame images, physical slot cells and real park/take frames. The existing physical dispatcher selects with f4 before park/take and f3 generation publication. Syscall/IRQ stack tops are not substitutes for per-task park/take stack tops. Native execution, owner transaction stability, actual hardware state and default integration remain separate gates. The full-Linux acceptance inventory is unchanged.
+
 ## Checkpoint 241 — Bounded HIA request construction and concrete consumer gap
 
 The closed selected-request component now produces all 18 full-u64 fields and all 160 frame bytes in HIA. Complete size, aggregate, ledger and selected-owner preflight precedes its first store. Its success schedule is exactly 304 ascending byte stores; ordinary shape, invalid-aggregate and unsettled-owner returns leave the output unchanged. The output must be a disjoint mutable view of the full aggregate.

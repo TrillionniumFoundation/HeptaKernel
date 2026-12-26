@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 242 — Complete gate raw review and constructor SOURCE
+
+The selected-frame gate now has a complete original-data qualification. Its one SOURCE run produced 462 readonly calls: 45 selected addresses and 417 refusals. The separate data-only archive and frozen independent reader covered 64,339,946 raw bytes, 924 rows, 109 original compressed pages and 19 actual binary CREATE acknowledgements. All 2,127 capture checks passed; root verified the finite result against 17 complete inputs and restored 21 original Git read replies. The gate performs zero stores.
+
+The selected-request constructor's first actual SOURCE run also passed all three tests. Its 102 attempts comprise 58 successful 304-byte requests, 39 ordinary refusals and 5 argument-admission refusals. Each success received one separate gate call, giving 155 VM calls and returns, 160 recorded attempts, 17,632 stores and 125 balanced ledger loans. Root completed 376 report checks and 24 process-binding checks. Complete constructor raw-data review remains pending.
+
+The new constructor SOURCE driver is `tests/task_aggregate_selected_request_source_v1.py`. The [checkpoint 242 evidence map](validation/task-aggregate-selected-return-v1/checkpoint-242/row-map.json) retains all material and the original failed invocations without converting them into successes. Updated component documents and qualification files describe their exact scope. Physical owner mappings, native/default-runtime integration and the remaining Linux gates continue to be open.
+
 ## Checkpoint 241 — HIA selected-return request constructor
 
 The new `native_task_aggregate_selected_request_v1` constructs the complete 304-byte selected-return request from the validated aggregate. It writes every output byte once on success and leaves the entire output unchanged on ordinary refusal. The closed 111,094-byte component preserves the complete selected-frame gate closure and fits the original budgets; its constructor requires three active frames.
