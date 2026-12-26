@@ -63,6 +63,9 @@ PROFILES = {
     "faultcall": ("compatibility/hia-faultcall/toolchain-lock.json", "tools/hia_faultcall_overlay.py",
                   "src/disk_init_faultcall.hepta",
                   "6807d6951f5919f67c802aa766edc4b0f89bcb1870a2408b1507a6572719fa4f"),
+    "bootvector": ("compatibility/hia-bootvector/toolchain-lock.json", "tools/hia_bootvector_overlay.py",
+                   "src/disk_init_bootflow.hepta",
+                   "f138e73eaa78464f58534636345f4e62d70b454e39832ca05247ef048ff51662"),
     "bootflow": ("compatibility/hia-bootflow/toolchain-lock.json", "tools/hia_bootflow_overlay.py",
                  "src/disk_init_bootflow.hepta",
                  "f7f42f01b6552a576a992af70c5ca47cb733554363ea98094df0dc28aa155ff9"),
@@ -85,6 +88,11 @@ BOOTFLOW_INPUTS = {
     "src/disk_init_bootflow.hepta": "a694fc502c8f7b15c80931b899ab204898c944abd88a33df23474a8929537cf8",
     "tools/hia_imagecall_overlay.py": "146f5c68aadab5e4b4f1211bcd790551084972606ac6ff3d60665708a72ac8c7",
     "tools/hia_pipeline_overlay.py": "752be07f3a79d2f77263623cfb39ba69513e0c884b3d0fb5a3a0565db0f2e0c3",
+}
+BOOTVECTOR_INPUTS = {
+    **BOOTFLOW_INPUTS,
+    "compatibility/hia-bootvector/toolchain-lock.json": "07b23d5ce1a54a6dab4273ce7e08a8058bf50330cff67fe5e84a751fdfae1daf",
+    "tools/hia_bootvector_overlay.py": "337643a66dea0b421fd13fe1fa9e118ebbf7714ad4e8e0c5707bd2f10b4398b5",
 }
 PIPELINE_INPUTS = {
     "compatibility/hia-pipeline/toolchain-lock.json": "8aaa6ee0cac9e3a5761d755e05b6a4b14855fbdd888643233757f40256e42dfb",
@@ -170,7 +178,7 @@ def checked(path, expected):
 def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
-           with_faultcall=False, with_ingresscall=False):
+           with_faultcall=False, with_ingresscall=False, with_bootvector=False):
     manifest = json.loads(checked(MANIFEST, MANIFEST_SHA))
     if with_timer:
         manifest["kernel"].update(TIMER_INPUTS)
@@ -192,6 +200,8 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
         manifest["kernel"].update(INGRESSCALL_INPUTS)
     if with_faultcall:
         manifest["kernel"].update(FAULTCALL_INPUTS)
+    if with_bootvector:
+        manifest["kernel"].update(BOOTVECTOR_INPUTS)
     if with_bootflow:
         manifest["kernel"].update(BOOTFLOW_INPUTS)
     if with_pipeline:
@@ -221,6 +231,7 @@ def inputs(root, kernel_compiler, *, with_timer=False, with_anon=False, with_loa
                 or (name == "entrycall" and not with_entrycall) or (name == "imagecall" and not with_imagecall)
                 or (name == "earlycall" and not with_earlycall) or (name == "pipeline" and not with_pipeline)
                 or (name == "bootflow" and not with_bootflow) or (name == "faultcall" and not with_faultcall)
+                or (name == "bootvector" and not with_bootvector)
                 or (name == "ingresscall" and not with_ingresscall)):
             continue
         lock = locks[name] = json.loads(files["kernel/" + lock_path])
@@ -286,7 +297,12 @@ def profile(name, output, lock, stage=None):
     target = directory / "reference.o"
     if stage:
         checked(compiler, compiler_hash)
-        native(compiler, (stage / "kernel" / probe).read_bytes(), target, reference, executable=False)
+        payload = (stage / "kernel" / probe).read_bytes()
+        if name == "bootvector":
+            payload = payload.replace(b"hepta.hia.program.bootflow.v1", b"hepta.hia.program.bootvector.v1", 1)
+            require(sha256(payload).hexdigest() == "ce8c0047f0d160d6e0a8b8bf6322266e4eb4f9dd49434636ca19c2a8c5e301e3",
+                    "bootvector smoke source differs")
+        native(compiler, payload, target, reference, executable=False)
     checked(target, reference)
     return dict(stages=stages, compiler_sha256=compiler_hash, probe=probe, reference_sha256=reference)
 
@@ -317,7 +333,7 @@ def check_tree(output, locks):
 def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, with_anon=False, with_loader=False,
            with_snapcall=False, with_launchcall=False, with_framecall=False, with_readycall=False, with_admitcall=False, with_entrycall=False,
            with_imagecall=False, with_earlycall=False, with_pipeline=False, with_bootflow=False,
-           with_faultcall=False, with_ingresscall=False):
+           with_faultcall=False, with_ingresscall=False, with_bootvector=False):
     require(not output.is_symlink(), "linked compiler root")
     output = output.resolve()
     options = dict(with_timer=with_timer, with_anon=with_anon, with_loader=with_loader,
@@ -325,7 +341,7 @@ def restore(root, kernel_compiler, output, verify=False, *, with_timer=False, wi
                    with_readycall=with_readycall, with_admitcall=with_admitcall,
                    with_entrycall=with_entrycall, with_imagecall=with_imagecall, with_earlycall=with_earlycall,
                    with_pipeline=with_pipeline, with_bootflow=with_bootflow, with_faultcall=with_faultcall,
-                   with_ingresscall=with_ingresscall)
+                   with_ingresscall=with_ingresscall, with_bootvector=with_bootvector)
     files, producer, locks = inputs(root, kernel_compiler, **options)
     if not verify:
         if output.exists():
@@ -369,6 +385,7 @@ if __name__ == "__main__":
     parser.add_argument("--with-launchcall", action="store_true", help="also reproduce the Launch-call compiler")
     parser.add_argument("--with-ingresscall", action="store_true", help="also reproduce the callback ingress compiler")
     parser.add_argument("--with-faultcall", action="store_true", help="also reproduce the fault and stop compiler")
+    parser.add_argument("--with-bootvector", action="store_true", help="also reproduce the boot view vector ABI")
     parser.add_argument("--with-bootflow", action="store_true", help="also reproduce the eight-view boot compiler")
     parser.add_argument("--with-pipeline", action="store_true", help="also reproduce the boot pipeline compiler")
     parser.add_argument("--with-earlycall", action="store_true", help="also reproduce the Early-call compiler")
@@ -386,4 +403,5 @@ if __name__ == "__main__":
                               with_admitcall=args.with_admitcall, with_entrycall=args.with_entrycall,
                               with_imagecall=args.with_imagecall, with_earlycall=args.with_earlycall,
                               with_pipeline=args.with_pipeline, with_bootflow=args.with_bootflow,
-                              with_faultcall=args.with_faultcall, with_ingresscall=args.with_ingresscall), sort_keys=True))
+                              with_faultcall=args.with_faultcall, with_ingresscall=args.with_ingresscall,
+                              with_bootvector=args.with_bootvector), sort_keys=True))
