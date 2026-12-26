@@ -81,7 +81,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "home_node": (6055, 585),
                "migrate_pages": (6701, 216),
                "kcmp": (5348, 1251),
-               "memlock_limit": (8419, 126)}
+               "memlock_limit": (8419, 126),
+               "lockall": (4216, 118)}
 
 
 def extra_programs(selection):
