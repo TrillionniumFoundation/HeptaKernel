@@ -135,7 +135,10 @@ def negative_checks(raw, linked, exports, imports):
     return len(mutations)
 
 
-def abi_checks(output, directory=None, metadata_object=None):
+def abi_checks(output, directory=None, metadata_object=None, *, inner=INNER):
+    require(inner.keys() == INNER.keys() and
+            all(inner[name][:3] == spec[:3] and inner[name][3] > 0 for name, spec in INNER.items()),
+            "metadata signatures changed")
     directory = directory or output / "native-objects"
     core = directory / "102-file-ops.o"
     extra = metadata_object or directory / "103-metadata-ops.o"
@@ -147,7 +150,7 @@ def abi_checks(output, directory=None, metadata_object=None):
     binding = contract.linked_binding(front, executable, **specs)
     reports = {}
     for key, path, exports, imports in (("files", core, split.BOUNDARY | INNER, split.OPEN),
-                                       ("metadata", extra, DISPATCH, INNER)):
+                                       ("metadata", extra, DISPATCH, inner)):
         raw = path.read_bytes()
         reports[key] = ordinary(raw, linked, exports, imports)
         reports[key]["rejected"] = negative_checks(raw, linked, exports, imports)
