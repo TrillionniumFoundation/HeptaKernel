@@ -1,0 +1,163 @@
+  mbind_ops:bool = call(n) {"function":"mbind_call"}
+  before_mbind:bool = bool.or(before_mpol,mpol_ops)
+  claim:bool = bool.or(before_mbind,mbind_ops)
+  branch mpol_request mpol(mpt_u,mpt_c,mpt_n,mpt_a) mbind_test(mpt_u,mpt_c,mpt_n,mpt_o,mpt_a)
+block mbind_test(mbt_u:mutbuf,mbt_c:mutbuf,mbt_n:u64,mbt_o:u64,mbt_a:u64)
+  mbind_request:bool = call(mbt_n) {"function":"mbind_call"}
+  branch mbind_request mbind(mbt_u,mbt_c,mbt_a) family_test(mbt_u,mbt_c,mbt_n,mbt_o,mbt_a)
+block mbind(mb_u:mutbuf,mb_c:mutbuf,mb_a:u64)
+  mbind_result:u64 = call(mb_u,mb_c,mb_a) {"function":"mbind_apply"}
+  ret(mbind_result)
+fn mbind_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  nr:u64 = const() {"value":237}
+  selected:bool = compare.eq(n,nr)
+  ret(selected)
+end
+fn mbind_get(u:mutbuf,c:mutbuf,policy:u64,ptr:u64,maxnode:u64,current:u64,addr:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,policy:u64,ptr:u64,maxnode:u64,current:u64,addr:u64,flags:u64)
+  page:u64 = const() {"value":6291456}
+  size:u64 = const() {"value":4096}
+  offset:u64 = int.sub.wrap(addr,page)
+  owned:bool = compare.lt(offset,size)
+  query:u64 = const() {"value":2}
+  node:u64 = const() {"value":3}
+  mode:bool = compare.eq(flags,query)
+  target:bool = compare.eq(flags,node)
+  by_address:bool = bool.or(mode,target)
+  zero:u64 = const() {"value":0}
+  skip:bool = compare.eq(ptr,zero)
+  provided:bool = compare.lt(zero,maxnode)
+  sized:bool = bool.or(skip,provided)
+  direct:bool = bool.and(by_address,owned)
+  accepted:bool = bool.and(direct,sized)
+  branch accepted local(u,c,policy,ptr,maxnode,mode) fallback(u,policy,ptr,maxnode,current,addr,flags)
+block fallback(fu:mutbuf,fp:u64,fm:u64,fnodes:u64,fv:u64,fa:u64,ff:u64)
+  result:u64 = call(fu,fp,fm,fnodes,fv,fa,ff) {"function":"mpol_get"}
+  ret(result)
+block local(lu:mutbuf,lc:mutbuf,lp:u64,lm:u64,ln:u64,lmode:bool)
+  at:usize = const() {"value":122752}
+  value:u64 = call(lc,at) {"function":"uc_frame_read_frame"}
+  last:u64 = const() {"value":6}
+  known:bool = compare.le(value,last)
+  first:u64 = const() {"value":1}
+  none:u64 = const() {"value":0}
+  local_id:u64 = const() {"value":4}
+  reset:bool = compare.eq(value,none)
+  near:bool = compare.eq(value,local_id)
+  empty:bool = bool.or(reset,near)
+  mask:u64 = select(empty,none,first)
+  answer:u64 = select(lmode,value,none)
+  branch known emit(lu,lp,lm,ln,answer,mask) corrupt()
+block emit(eu:mutbuf,ep:u64,em:u64,en:u64,ev:u64,ew:u64)
+  rc:u64 = call(eu,ep,em,en,ev,ew) {"function":"mpol_emit"}
+  ret(rc)
+block corrupt()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+end
+fn mbind_apply(u:mutbuf,c:mutbuf,addr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,addr:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  r9:usize = const() {"value":79192}
+  length:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  arg:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  ptr:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  maxnode:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  bits:u64 = call(c,r9) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  mode:u64 = bit.and(arg,mask)
+  flags:u64 = bit.and(bits,mask)
+  decoded:u64 = call(u,mode,ptr,maxnode) {"function":"mpol_decode"}
+  last:u64 = const() {"value":6}
+  basic:bool = compare.le(mode,last)
+  zero:u64 = const() {"value":0}
+  null:bool = compare.eq(ptr,zero)
+  lower:bool = compare.lt(zero,maxnode)
+  max:u64 = const() {"value":32769}
+  upper:bool = compare.le(maxnode,max)
+  sane:bool = bool.and(lower,upper)
+  width:bool = bool.or(null,sane)
+  shape:bool = bool.and(basic,width)
+  einval:u64 = const() {"value":18446744073709551594}
+  deferred:bool = compare.eq(decoded,einval)
+  success:bool = compare.le(decoded,last)
+  semantic:bool = bool.or(success,deferred)
+  ready:bool = bool.and(shape,semantic)
+  branch ready validate(c,addr,length,flags,decoded,success) failed(decoded)
+block validate(vc:mutbuf,va:u64,vl:u64,vf:u64,vd:u64,vs:bool)
+  allowed:u64 = const() {"value":7}
+  move_all:u64 = const() {"value":4}
+  valid:bool = compare.le(vf,allowed)
+  ordinary:bool = compare.lt(vf,move_all)
+  branch valid permissions(vc,va,vl,vf,vd,vs,ordinary) invalid()
+block permissions(pc:mutbuf,pa:u64,pl:u64,pf:u64,pd:u64,ps:bool,po:bool)
+  branch po range(pc,pa,pl,pf,pd,ps) denied()
+block range(rc:mutbuf,ra:u64,rl:u64,rf:u64,rd:u64,rs:bool)
+  pad:u64 = const() {"value":4095}
+  align:u64 = const() {"value":18446744073709547520}
+  padded:u64 = int.add.wrap(rl,pad)
+  span:u64 = bit.and(padded,align)
+  start_addr:u64 = bit.and(ra,align)
+  aligned:bool = compare.eq(start_addr,ra)
+  stop:u64 = int.add.wrap(ra,span)
+  fits:bool = compare.le(ra,stop)
+  range_ok:bool = bool.and(aligned,fits)
+  empty:bool = compare.eq(ra,stop)
+  branch range_ok check(rc,ra,span,rf,rd,rs,empty) invalid()
+block check(xc:mutbuf,xa:u64,xl:u64,xf:u64,xd:u64,xs:bool,xe:bool)
+  branch xe ok() policy(xc,xa,xl,xf,xd,xs)
+block policy(yc:mutbuf,ya:u64,yl:u64,yf:u64,yd:u64,ys:bool)
+  branch ys lookup(yc,ya,yl,yf,yd) invalid()
+block lookup(lc:mutbuf,la:u64,ll:u64,lf:u64,ld:u64)
+  user:u64 = const() {"value":6291456}
+  high:u64 = const() {"value":140737488355328}
+  below:bool = compare.lt(la,user)
+  above:bool = compare.le(high,la)
+  absent:bool = bool.or(below,above)
+  size:u64 = const() {"value":4096}
+  correct:bool = compare.eq(la,user)
+  page:bool = compare.eq(ll,size)
+  owned:bool = bool.and(correct,page)
+  branch absent unmapped() admit(lc,lf,ld,owned)
+block admit(ac:mutbuf,af:u64,ad:u64,ao:bool)
+  branch ao strict(ac,af,ad) unsupported()
+block strict(sc:mutbuf,sf:u64,sd:u64)
+  local:u64 = const() {"value":4}
+  verify:u64 = const() {"value":1}
+  implicit:bool = compare.eq(sd,local)
+  no_move:bool = compare.eq(sf,verify)
+  mismatch:bool = bool.and(implicit,no_move)
+  state:usize = const() {"value":122752}
+  before:u64 = call(sc,state) {"function":"uc_frame_read_frame"}
+  maximum:u64 = const() {"value":6}
+  corrupt:bool = compare.lt(maximum,before)
+  bad:bool = bool.or(mismatch,corrupt)
+  branch bad error() commit(sc,state,sd)
+block commit(wc:mutbuf,ws:usize,wv:u64)
+  stored:u32 = call(wc,ws,wv) {"function":"uc_frame_write_word"}
+  jump ok()
+block ok()
+  result:u64 = const() {"value":0}
+  ret(result)
+block failed(code:u64)
+  ret(code)
+block invalid()
+  badarg:u64 = const() {"value":18446744073709551594}
+  ret(badarg)
+block unmapped()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block error()
+  eio:u64 = const() {"value":18446744073709551611}
+  ret(eio)
+block unsupported()
+  enotsupp:u64 = const() {"value":18446744073709551521}
+  ret(enotsupp)
+end
