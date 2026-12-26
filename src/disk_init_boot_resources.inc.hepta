@@ -1,0 +1,57 @@
+import native_disk_init_memory_start(readbuf,mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+import native_disk_init_paging_start(mutbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_boot_resources(startup:mutbuf,observations:mutbuf,device:mutbuf) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(startup:mutbuf,observations:mutbuf,device:mutbuf)
+  startup_bytes:usize = buffer.len(startup)
+  observation_bytes:usize = buffer.len(observations)
+  device_bytes:usize = buffer.len(device)
+  startup_size:usize = const() {"value":184240}
+  observation_size:usize = const() {"value":464}
+  device_size:usize = const() {"value":256}
+  startup_ok:bool = compare.eq(startup_bytes,startup_size)
+  observation_ok:bool = compare.eq(observation_bytes,observation_size)
+  device_ok:bool = compare.eq(device_bytes,device_size)
+  roots_ok:bool = bool.and(startup_ok,observation_ok)
+  valid:bool = bool.and(roots_ok,device_ok)
+  branch valid allocate(startup,observations,device) invalid()
+block allocate(work:mutbuf,journal:mutbuf,pending:mutbuf)
+  boot_at:usize = const() {"value":167856}
+  boot_size:usize = const() {"value":16384}
+  memory_at:usize = const() {"value":8112}
+  memory_size:usize = const() {"value":61504}
+  counters_at:usize = const() {"value":432}
+  counters_size:usize = const() {"value":32}
+  boot:readbuf = borrow.read_range(work,boot_at,boot_size)
+  memory:mutbuf = borrow.mut_range(work,memory_at,memory_size)
+  counters:mutbuf = borrow.mut_range(journal,counters_at,counters_size)
+  allocated:u64 = call(boot,memory,counters) {"function":"native_disk_init_memory_start"}
+  _ = loan.end(counters)
+  _ = loan.end(memory)
+  _ = loan.end(boot)
+  zero:u64 = const() {"value":0}
+  allocated_ok:bool = compare.eq(allocated,zero)
+  branch allocated_ok publish(work,journal,pending) failed(allocated)
+block publish(claimed:mutbuf,entries:mutbuf,control:mutbuf)
+  receipt_at:usize = const() {"value":0}
+  receipt_size:usize = const() {"value":32}
+  receipt:mutbuf = borrow.mut_range(entries,receipt_at,receipt_size)
+  paged:u64 = call(claimed,receipt) {"function":"native_disk_init_paging_start"}
+  _ = loan.end(receipt)
+  none:u64 = const() {"value":0}
+  paged_ok:bool = compare.eq(paged,none)
+  branch paged_ok activate(claimed,entries,control) failed(paged)
+block activate(published:mutbuf,log:mutbuf,ram:mutbuf)
+  slot:usize = const() {"value":32}
+  runtime_size:usize = const() {"value":512}
+  activation_log:mutbuf = borrow.mut_range(log,slot,slot)
+  runtime:mutbuf = borrow.mut_range(published,slot,runtime_size)
+  status:u64 = call(activation_log,runtime,ram) {"function":"native_disk_init_device_activate"}
+  _ = loan.end(runtime)
+  _ = loan.end(activation_log)
+  ret(status)
+block failed(result:u64)
+  ret(result)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end

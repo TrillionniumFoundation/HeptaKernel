@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""One native startup call from physical allocation through device admission."""
+from hashlib import sha256
+import json
+import struct
+
+from disk_init_boot_observe import ROOT, digest, require, run
+import disk_init_device_activate as device
+import disk_init_memory_paging as memory
+import check_disk_init_fault_stack as binding
+from hia_link_views_support import abi_records
+
+SYMBOL = "native_disk_init_boot_resources"
+ALLOCATE, PUBLISH = memory.PROVIDERS
+SOURCE = ROOT / "src/disk_init_boot_resources.inc.hepta"
+IMPORTS = {**device.IMPORTS, ALLOCATE: ([6, 7, 7], 1, 14, 1), PUBLISH: ([7, 7], 1, 14, 1)}
+EXPORTS = {SYMBOL: ([7, 7, 7], 1, 30, 0)}
+OBJECT_INDICES = (*memory.OBJECT_INDICES, 95)
+
+
+def source():
+    public = f"exports({device.SYMBOL})".encode()
+    template = device.source()
+    require(template.count(public) == 1, "unexpected device export")
+    header, body = template.replace(public, f"exports({SYMBOL})".encode()).split(b"fn ", 1)
+    return header + SOURCE.read_bytes() + b"fn " + body
+
+
+def compile_resources(output, compiler, core, objects, base):
+    compiler, core = compiler.resolve(strict=True), core.resolve(strict=True)
+    memory.check_compiler(compiler, ("compatibility/hia-bootcall/toolchain-lock.json", device.COMPILER))
+    memory.check_compiler(core, memory.CORE)
+    data = source()
+    (output / "boot-resources.hepta").write_bytes(data)
+    raw = run(compiler, cwd=output, input=data, env={"PATH": ""})
+    require(raw and raw == run(compiler, cwd=output, input=data, env={"PATH": ""}),
+            "resource compiler outputs differ")
+    obj = output / "boot-resources.o"
+    obj.write_bytes(raw)
+    observed = device.contract.inspect_object(raw, imports=IMPORTS, exports=EXPORTS)
+    providers = [objects[i] for i in OBJECT_INDICES]
+    pins = [base["sealed_inputs"]["object_sha256"][i] for i in OBJECT_INDICES]
+    directory = output / "boot-resources-admission"
+    directory.mkdir()
+    graph = memory.admission.admit_and_link(core, directory, providers, exported=ALLOCATE,
+                                            expected_object_sha256=pins)
+    gate = graph["prelink"]
+    require((gate["code"], gate["objects"], gate["records"], gate["relocations"]) == (0, 8, 14, 6)
+            and gate["admitted_object_sha256"] == pins, "resource provider closure differs")
+    records = [row for path in providers for row in abi_records(path)]
+    ordinary = device.contract.bind_ordinary_providers(observed, records)
+    require({row["name"] for row in ordinary} == {ALLOCATE, PUBLISH, device.PREPARE} and
+            [digest(path) for path in providers] == pins, "ordinary startup providers differ")
+    require(source() == data and digest(compiler) == device.COMPILER and digest(core) == memory.CORE[1],
+            "resource inputs changed")
+    (directory / "graph.json").write_text(json.dumps(graph, sort_keys=True, indent=2) + "\n")
+    return obj, dict(compiler_sha256=device.COMPILER, core_sha256=digest(core),
+                     object_sha256=observed["object_sha256"], source_sha256=sha256(data).hexdigest(),
+                     provider_sha256=digest(objects[95]), ordinary_bindings=ordinary,
+                     admitted_objects=gate["objects"], admitted_records=gate["records"],
+                     admitted_relocations=gate["relocations"])
+
+
+def compose(assembly):
+    first = "    /* HIA owns PMM publication, first claim, and both observation records."
+    after = "snapshot_arguments_site:"
+    require(assembly.count(first) == assembly.count(after) == 1, "lost startup span")
+    left, right = assembly.index(first), assembly.index(after)
+    require([row.strip()[5:] for row in assembly[left:right].splitlines()
+             if row.startswith("    call ")] == [ALLOCATE, PUBLISH, device.INNER, device.PREPARE],
+            "original startup calls differ")
+    return assembly[:left] + """    /* Only zero reaches the snapshot. HIA releases the PMM loans
+     * before paging, then reloads CR3 and masks the PIC before
+     * preparing the admitted device context. IF remains clear. */
+boot_resources_arguments_site:
+    leaq boot_request(%rip),%rdi
+    movl $184240,%esi
+    leaq paging_receipt(%rip),%rdx
+    movl $464,%ecx
+    movl $CTX,%r8d
+    movl $256,%r9d
+boot_resources_call_site:
+    call native_disk_init_boot_resources
+boot_resources_call_return:
+    testq %rax,%rax
+    jne fatal_status
+""" + assembly[right:]
+
+
+def bind(image, s):
+    startup, late = s["boot_request"], s["paging_receipt"]
+    require(startup + 32 == s["runtime_state"] == 0x400070 and
+            startup + 8112 == s["pmm_metadata"] and startup + 69616 == s["user_memory_work_end"] and
+            startup + 57264 == s["paging_request"] and startup + 57328 == s["user_memory_work"] and
+            startup + 126896 == s["pml4"] == 0x41F000 and startup + 167856 == s["boot_work"] and
+            startup + 184240 == s["boot_stack"] and s["irq_top"] <= late == 0x4C1460 and
+            late + 32 == s["paging_reload_state"] and late + 48 == s["pic_mask_state"] and
+            late + 432 == s["pmm_init_state"] and late + 448 == s["user_memory_claim_state"] and
+            late + 464 == s["memory_start_counters_end"] <= s["__kernel_end"] <= 0x5EF000 and
+            s["CTX"] == 0x5F0000, "startup roots or subviews moved")
+    require(not any(name + "_call_site" in s for name in
+                    ("memory_start", "paging", "paging_activate", "device_prepare")),
+            "duplicate assembly startup call")
+    start = s["boot_resources_arguments_site"]
+    code = bytearray()
+
+    def rel(prefix, name):
+        code.extend(prefix)
+        code.extend(struct.pack("<i", s[name] - start - len(code) - 4))
+
+    rel(b"\x48\x8d\x3d", "boot_request")
+    code.extend(b"\xbe" + struct.pack("<I", 184240))
+    rel(b"\x48\x8d\x15", "paging_receipt")
+    code.extend(b"\xb9" + struct.pack("<I", 464))
+    code.extend(b"\x41\xb8" + struct.pack("<I", s["CTX"]))
+    code.extend(b"\x41\xb9" + struct.pack("<I", 256))
+    require(start + len(code) == s["boot_resources_call_site"], "startup arguments differ")
+    rel(b"\xe8", SYMBOL)
+    require(start + len(code) == s["boot_resources_call_return"], "startup call differs")
+    code.extend(b"\x48\x85\xc0")
+    rel(b"\x0f\x85", "fatal_status")
+    require(start + len(code) == s["snapshot_arguments_site"] and
+            binding.section_bytes(image, start, len(code)) == code, "startup transport differs")

@@ -52,7 +52,8 @@ def compile_activation(output, compiler, device):
                      ordinary_bindings=ordinary)
 
 
-def bind_metadata(objects, pinned, images, report, activation_object):
+def bind_metadata(objects, pinned, images, report, activation_object, *,
+                  imports=IMPORTS, exports=EXPORTS):
     specs = [
         (91, {"native_disk_init_stop_report": ([1, 1], 1, 24, 1)},
          {"native_disk_init_stop_start": ([7, 7, 1], 1, 30, 0)}),
@@ -60,15 +61,15 @@ def bind_metadata(objects, pinned, images, report, activation_object):
               "native_disk_init_tss_activate": ([10], 1, 24, 1)},
          {"native_disk_init_activation_start": ([7, 1, 10], 1, 30, 0)}),
         (93, PAGING_IMPORTS, {INNER: ([7, 1, 1, 1], 1, 30, 0)}),
-        (objects.index(activation_object), IMPORTS, EXPORTS),
+        (objects.index(activation_object), imports, exports),
     ]
     callers = [aggregate.caller_spec(dict(path=str(objects[i]), object_sha256=pinned[i]),
                                      imports=imports, exports=exports) for i, imports, exports in specs]
     inputs = aggregate.make_inputs([str(path) for path in objects], pinned, callers)
     proofs = [aggregate.bind_image(inputs, img) for img in images]
     first = proofs[0]
-    require(first == proofs[1] and first["metadata_records"] == 12 and
-            first["external_call_sites"] == 8 and
+    require(first == proofs[1] and first["metadata_records"] == 8 + len(imports) + len(exports) and
+            first["external_call_sites"] == 5 + sum(row[3] for row in imports.values()) and
             first["callers"][-1]["object_sha256"] == report["object_sha256"] and
             pinned[95] == report["provider_sha256"], "activation metadata differs")
     return first

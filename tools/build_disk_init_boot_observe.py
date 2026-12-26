@@ -111,7 +111,7 @@ def rows_for(images, objects, symbols):
     return rows
 
 
-def bind_transport(image, s, base, observe, coordinated=False, activation=False):
+def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -137,10 +137,13 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False)
     if activation:
         import disk_init_device_activate as device
         device.bind(image, s)
+    if resources:
+        import disk_init_boot_resources as resource
+        resource.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
-        if coordinated and name in ("memory_start", "paging"):
+        if (coordinated or resources) and name in ("memory_start", "paging"):
             continue
-        if activation and name in ("paging_activate", "device_prepare"):
+        if (activation or resources) and name in ("paging_activate", "device_prepare"):
             continue
         start = s[name + "_call_site"]
         code = b"\xe8" + struct.pack("<i", s[call["target"]] - start - 5)
@@ -149,12 +152,17 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False)
 
 
 def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
-          memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None):
+          memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
+          resource_compiler=None):
+    resources = resource_compiler is not None
     activation = activation_compiler is not None
     coordinated = memory_compiler is not None
-    require(coordinated == (core_compiler is not None), "supply both disjoint and core compilers")
+    require(not (resources and (coordinated or activation)), "select one startup implementation")
+    require((coordinated or resources) == (core_compiler is not None),
+            "memory or resource startup requires a core compiler")
     observe = compiler is not None
-    require(observe or frame_bridge is not None or coordinated or activation, "select a candidate profile")
+    require(observe or frame_bridge is not None or coordinated or activation or resources,
+            "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
         replacement = frame_bridge.read_bytes()
@@ -173,6 +181,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_device_activate as device
         caller = device.compose(caller)
         activation_object, activated = device.compile_activation(output, activation_compiler, objects[95])
+    if resources:
+        import disk_init_boot_resources as resource
+        caller = resource.compose(caller)
+        resource_object, startup = resource.compile_resources(output, resource_compiler, core_compiler,
+                                                               objects, base)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -193,6 +206,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         objects.append(activation_object)
     if coordinated:
         objects.append(coordinator)
+    if resources:
+        objects.append(resource_object)
     pinned = [digest(path) for path in objects]
     caller_digest = digest(source)
     for index, original in enumerate(base["sealed_inputs"]["object_sha256"]):
@@ -216,9 +231,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     (0 if parsed["bits"] == 32 and k == "HIGH_ALIAS" and v == 0xffff800000000000 else v)
                     for k, v in symbols.items()),
                 "ELF symbols differ")
-        bind_transport(parsed, symbols, base, observe, coordinated, activation)
+        bind_transport(parsed, symbols, base, observe, coordinated, activation, resources)
     if activation:
         metadata = device.bind_metadata(objects, pinned, images, activated, activation_object)
+    if resources:
+        metadata = resource.device.bind_metadata(objects, pinned, images, startup, resource_object,
+                                                  imports=resource.IMPORTS, exports=resource.EXPORTS)
+    if activation or resources:
         (output / "bootcall.json").write_text(json.dumps(metadata, sort_keys=True, indent=2) + "\n")
     rows = rows_for(images, objects, symbols)
     require([r["object_sha256"] for r in rows] == pinned, "provider changed before proof")
@@ -231,7 +250,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 and [pinned[-1], *(pinned[i] for i in memory.OBJECT_INDICES)] ==
                 graph["prelink"]["admitted_object_sha256"], "memory/paging closure differs")
     if frame_bridge is None:
-        require(calls == 130 + 2 * coordinated + 3 * activation, "original call inventory differs")
+        require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources, "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -260,7 +279,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         summary["boot"]["observer_bytes_including_call"] = observer_rows[0]["bytes"] + 8
     require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
-                  assembly_calls=(31 if observe else 26) - coordinated - activation, caller_sha256=digest(source),
+                  assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources,
+                  caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
                   compiler_sha256=digest(compiler) if observe else None,
@@ -288,6 +308,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         report["device_activation"] = dict(activated, bytes_including_call=functions[device.SYMBOL] + 8,
             metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
             bootcall_relocations=metadata["external_call_sites"])
+    if resources:
+        functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
+        require(all(name in functions for name in (*resource.IMPORTS, resource.SYMBOL)) and
+                resource.device.INNER not in functions, "startup reachability differs")
+        require(sha256(resource.source()).hexdigest() == startup["source_sha256"] and
+                digest(resource_compiler) == startup["compiler_sha256"] and
+                digest(core_compiler) == startup["core_sha256"], "startup inputs changed during proof")
+        report["boot_resources"] = dict(startup, bytes_including_call=functions[resource.SYMBOL] + 8,
+            metadata_sha256=metadata["metadata_sha256"], bootcall_records=metadata["metadata_records"],
+            bootcall_relocations=metadata["external_call_sites"])
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -301,7 +331,9 @@ if __name__ == "__main__":
     parser.add_argument("--memory-compiler", type=Path, help="enable memory/paging with a disjoint compiler")
     parser.add_argument("--core-compiler", type=Path, help="core compiler for typed prelink admission")
     parser.add_argument("--activation-compiler", type=Path, help="enable combined CR3, PIC and device startup")
+    parser.add_argument("--resource-compiler", type=Path, help="one bootcall from allocation to device RAM")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
-                           activation_compiler=args.activation_compiler), sort_keys=True))
+                           activation_compiler=args.activation_compiler,
+                           resource_compiler=args.resource_compiler), sort_keys=True))
