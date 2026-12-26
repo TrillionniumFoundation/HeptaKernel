@@ -66,6 +66,7 @@ def controls(args):
                              boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
                              trap_stubs=guest.TRAP_STUBS in cls.symbols,
                              bootvector=guest.BOOTVECTOR in cls.symbols,
+                             bootpair=guest.BOOTPAIR in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols,
                              framepair=guest.FRAMEPAIR in cls.symbols,
                              direct_frame=guest.DIRECT_FRAME in cls.symbols,
@@ -822,6 +823,12 @@ def controls(args):
                 pending = [s["bootflow_entry_return"]]
                 entry, returned = guest.bootflow_trace, guest.bootflow_return
                 extra = owner.CALL + owner.RETURN
+                if self.flags["bootpair"]:
+                    extra += (guest.BOOTPAIR,)
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, s, self.base, True, **{**self.flags, "bootpair": False})
+                    self.assertEqual(s["bootflow_call_return"], s["stop_outcome_returned"])
+                    self.assertEqual(s["boot_flow_end"] - s["bootflow_call_return"], 6)
             else:
                 import disk_init_pipeline as owner
                 prefix = "pipeline"
@@ -842,14 +849,15 @@ def controls(args):
                 ranges.append((body + 0x96d, body + 0x9ae))
             if self.flags["bootvector"]:
                 first = s[owner.contract.SYMBOL]
-                ranges.append((first, body + 0x14f8))
+                ranges.append((first, body + (0x158b if self.flags["bootpair"] else 0x14f8)))
                 with self.assertRaises(ValueError):
                     owner.verify([self.image], {k: v for k, v in s.items() if k != guest.BOOTVECTOR}, raw)
             else:
                 for offset, _ in owner.READS:
                     first = s[owner.contract.SYMBOL] + offset
                     ranges.append((first, first + 14))
-            for first, call, _ in owner.contract.STACK_EDGES.values():
+            edges = owner.contract.PAIR_EDGES if self.flags["bootpair"] else owner.contract.STACK_EDGES
+            for first, call, _ in edges.values():
                 ranges.append((body + first, body + call + 9))
             for first, end in ranges:
                 for address in range(first, end):
@@ -862,6 +870,8 @@ def controls(args):
                         owner.verify([image], s, raw)
             sections = guest.elf(raw)["sections"]
             abi = owner.contract.VECTOR_SECTION if self.flags["bootvector"] else owner.contract.SECTION
+            if self.flags["bootpair"]:
+                abi = owner.contract.PAIR_SECTION
             for name in (abi, ".rela.text"):
                 section = sections[name]
                 for offset in range(0, section["size"], 8):
@@ -1686,6 +1696,17 @@ def controls(args):
             with self.assertRaises(ValueError):
                 shared.contract.inspect_object(raw)
             image = deepcopy(self.image)
+            if self.flags["bootpair"]:
+                for address in (*range(s[guest.BOOTPAIR], s["boot_flow_end"]),
+                                *range(s["fatal_status"], s[guest.STOPVECTOR])):
+                    row = image["sections"][".text"]
+                    data = bytearray(row["data"])
+                    offset = address - row["address"]
+                    data[offset] ^= 1
+                    row["data"] = bytes(data)
+                    with self.subTest(boot_pair_byte=address), self.assertRaises(ValueError):
+                        shared.bind(image, s)
+                    image = deepcopy(self.image)
             for section, first, end in ((".rodata", s[vectors.STOP], s[vectors.STOP] + vectors.STOP_EXTENT),
                                         (".text", s[guest.STOPVECTOR], s["halt_forever"] + 4),
                                         (".text", s[guest.STOP], s[guest.STOP] + 0x73)):

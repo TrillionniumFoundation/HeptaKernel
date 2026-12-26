@@ -119,7 +119,9 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False,
                    pipeline=False, bootflow=False, faultcall=False, ingress=False, bootstrap=False, boot_records=False,
                    early_records=False, boot_arguments=False, trap_stubs=False, bootvector=False, framevector=False, stopvector=False,
-                   framepair=False, direct_frame=False):
+                   framepair=False, direct_frame=False, bootpair=False):
+    require(bootpair == ("bootpair_site" in s) and (not bootpair or (bootvector and stopvector)),
+            "boot pair selection differs")
     require(direct_frame == ("callback_direct_site" in s) and (not direct_frame or framepair),
             "direct frame selection differs")
     require(framepair == ("callback_framepair_site" in s) and (not framepair or framevector),
@@ -304,7 +306,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None, pipeline_compiler=None, compact14_compiler=None, bootflow_compiler=None, faultcall_compiler=None, ingress_compiler=None, bootstrap_compiler=None, boot_records=False, early_records=False, ownership_spans=False, compact_pmm=False, boot_arguments=False, trap_stubs=False, bootvector_compiler=None, framevector_compiler=None, stopvector_compiler=None, framepair_compiler=None, direct_frame=False, bootpair_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     require(type(trap_stubs) is bool and (not trap_stubs or boot_records), "--trap-stubs requires --boot-records")
@@ -357,7 +359,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(not import_exec or exec_result, "the compact import path requires --exec-compiler")
     stop_outcome = stop_compiler is not None
     stopvector = stopvector_compiler is not None
-    require(not stopvector or (framevector and bootvector_compiler is not None and faultcall_compiler is None),
+    bootpair = bootpair_compiler is not None
+    require(not bootpair or (bootvector_compiler is None and stopvector),
+            "--bootpair-compiler replaces --bootvector-compiler and requires --stopvector-compiler")
+    require(not stopvector or (framevector and (bootpair or bootvector_compiler is not None) and faultcall_compiler is None),
             "--stopvector-compiler replaces --faultcall-compiler and needs both boot and frame vectors")
     nested_compiler = stopvector_compiler if stopvector else faultcall_compiler
     faultcall = nested_compiler is not None
@@ -392,10 +397,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(type(early_records) is bool and (not early_records or earlycall),
             "live initializers require --early-compiler")
     pipeline = pipeline_compiler is not None
-    bootvector = bootvector_compiler is not None
+    bootvector = bootpair or bootvector_compiler is not None
     require(not bootvector or (bootflow_compiler is None and boot_arguments),
             "--bootvector-compiler replaces --bootflow-compiler and requires --boot-arguments")
-    flow_compiler = bootvector_compiler if bootvector else bootflow_compiler
+    flow_compiler = bootpair_compiler if bootpair else bootvector_compiler if bootvector else bootflow_compiler
     bootflow = flow_compiler is not None
     require(type(boot_arguments) is bool and (not boot_arguments or (bootflow and boot_records)),
             "--boot-arguments requires a bootflow compiler and --boot-records")
@@ -590,8 +595,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_bootflow as flow
         caller = flow.compose(caller)
         flow_object = flow.compile_owner(output, flow_compiler, early_object, image_object, entry_object,
-                                         initialized=early_records, vector=bootvector)
-        flow_hash = flow.pins(early_records, vector=bootvector)[0]
+                                         initialized=early_records, vector=bootvector, pair=bootpair)
+        flow_hash = flow.pins(early_records, vector=bootvector, pair=bootpair)[0]
     if bootstrap:
         import disk_init_boot_tables as initial_tables
         initial_tables.materialize(output, bootstrap_compiler)
@@ -613,6 +618,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if stopvector:
             vectors.materialize(output, bootstrap_compiler, stop=True)
             caller = nested.compose_vector(caller)
+            if bootpair:
+                caller = nested.compose_pair(caller)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -747,7 +754,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall, pipeline, bootflow, faultcall, ingress, bootstrap, boot_records, early_records, boot_arguments, trap_stubs, bootvector, framevector, stopvector, framepair, direct_frame, bootpair)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -1176,7 +1183,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(symbol in functions for symbol in initial.EXTERNAL) and
                 digest(early_compiler) == initial.contract.COMPILER and
-                digest(early_object) == early_pins[0] and proofs["boot"]["early_call_debt"] == (968 if bootflow else 696 if pipeline else 32),
+                digest(early_object) == early_pins[0] and proofs["boot"]["early_call_debt"] == (456 if bootpair else 968 if bootflow else 696 if pipeline else 32),
                 "early startup stack or inputs differ")
         report["early_start"] = dict(source_sha256=live.SOURCE_SHA if early_records else initial.SOURCE_SHA,
                 object_sha256=early_pins[0],
@@ -1208,19 +1215,24 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 bytes_including_arguments_and_call=functions[sequence.contract.SYMBOL] + 72)
     if bootflow:
         debt = 0 if bootvector else 80
-        expected = flow.contract.VECTOR_COMPILER if bootvector else flow.contract.COMPILER
+        expected = (flow.contract.PAIR_COMPILER if bootpair else
+                    flow.contract.VECTOR_COMPILER if bootvector else flow.contract.COMPILER)
         require(all(name in functions for name in flow.EXTERNAL) and digest(flow_compiler) == expected
                 and digest(flow_object) == flow_hash and proofs["boot"]["bootflow_call_debt"] == debt
-                and proofs["boot"]["user_entry_call_debt"] == 936, "bootflow inputs or stack differ")
-        report["bootflow"] = dict(source_sha256=boot.sha(flow.source(bootvector)), object_sha256=flow_hash,
+                and proofs["boot"]["user_entry_call_debt"] == (424 if bootpair else 936), "bootflow inputs or stack differ")
+        report["bootflow"] = dict(source_sha256=boot.sha(flow.source(bootvector, bootpair)), object_sha256=flow_hash,
                 compiler_sha256=expected, early_sha256=early_pins[0], image_sha256=flow.PINS[2],
-                entry_sha256=flow.PINS[3], metadata_sha256=boot.sha(flow.contract.metadata(bootvector)),
+                entry_sha256=flow.PINS[3], metadata_sha256=boot.sha(flow.contract.metadata(bootvector, bootpair)),
                 stack_argument_bytes=debt, bytes_including_arguments_and_call=functions[flow.contract.SYMBOL] + 8 + debt)
         if bootvector:
             require(len(proofs["boot"]["bootflow_vector_reads"]) == 16 and
                     proofs["boot"]["bootflow_argument_reads"] == [] and
-                    (output / "bootvector.hepta").read_bytes() == flow.source(True), "vector loads or source differ")
+                    (output / ("bootpair.hepta" if bootpair else "bootvector.hepta")).read_bytes() ==
+                    flow.source(True, bootpair), "vector loads or source differ")
             report["bootflow"]["vector_words"] = 16
+            if bootpair:
+                require(len(proofs["boot"]["boot_result_reads"]) == 2, "boot pair loads differ")
+                report["bootflow"].update(status_register="rax", tag_register="rdx", entry_frame_bytes=416)
     if exec_result:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(name in functions for name in (execute.SYMBOL, *graph_owner.PROVIDERS))
@@ -1322,6 +1334,7 @@ if __name__ == "__main__":
     parser.add_argument("--stopvector-compiler", type=Path, help="load fixed stop views in the HIA export")
     parser.add_argument("--faultcall-compiler", type=Path, help="carry the fault frame through the tagged stop entry")
     parser.add_argument("--fault-compiler", type=Path, help="capture and publish a fault in one kernel-tlb entry")
+    parser.add_argument("--bootpair-compiler", type=Path, help="classify the stop tag in the HIA bootflow")
     parser.add_argument("--bootvector-compiler", type=Path, help="load the boot views directly in the HIA export")
     parser.add_argument("--bootflow-compiler", type=Path, help="bind startup through initial HIA user entry")
     parser.add_argument("--pipeline-compiler", type=Path, help="combine early startup and image preparation")
@@ -1358,6 +1371,7 @@ if __name__ == "__main__":
                            image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            pipeline_compiler=args.pipeline_compiler, bootflow_compiler=args.bootflow_compiler,
                            bootvector_compiler=args.bootvector_compiler, framevector_compiler=args.framevector_compiler,
+                           bootpair_compiler=args.bootpair_compiler,
                            framepair_compiler=args.framepair_compiler, direct_frame=args.direct_frame,
                            bootstrap_compiler=args.bootstrap_compiler, boot_records=args.boot_records,
                            boot_arguments=args.boot_arguments, trap_stubs=args.trap_stubs,

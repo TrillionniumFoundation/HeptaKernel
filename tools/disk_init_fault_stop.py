@@ -94,6 +94,23 @@ halt_forever:
 """)
 
 
+def compose_pair(assembly):
+    # The two-word boot result already carries a classified tag in RDX.
+    # A synchronous trap supplies its live frame address in the same lane.
+    # A callback refusal is the only remaining ordinary fatal entry.
+    changes = (
+        ("timer_handoff_call_return:\n    testq %rax,%rax\n    jne fatal_status\ndescriptor_activate_return:",
+         "timer_handoff_call_return:\nbootpair_site:\ndescriptor_activate_return:"),
+        ("stop_outcome_returned:\n    cli\n    movl $1,%r9d\n", "stop_outcome_returned:\n    cli\n"),
+        ("    movq %rsp,%r9\n    xorl %eax,%eax\n", "    movq %rsp,%rdx\n    xorl %eax,%eax\n"),
+        ("stop_outcome_fatal:\n    xorl %r9d,%r9d\n", "stop_outcome_fatal:\n    xorl %edx,%edx\n"),
+        ("stopvector_site:\n    movq %rax,%rsi\n    movq %r9,%rdx\n", "stopvector_site:\n    movq %rax,%rsi\n"))
+    for old, new in changes:
+        require(assembly.count(old) == 1, "boot and stop result transports differ")
+        assembly = assembly.replace(old, new)
+    return assembly
+
+
 def prefix(s):
     require(s["fault_stack"] == 0x43D000 and s["fault_top"] == 0x441000 and
             s["fault_record"] == 0x4C10D0 and s["runtime_state"] == s["exec_fetch_context"] == 0x400070,
@@ -103,8 +120,10 @@ def prefix(s):
     start = s["fatal_trap"]
     pushes = bytes.fromhex("50 53 51 52 56 57 55 41 50 41 51 41 52 41 53 41 54 41 55 41 56 41 57 fc")
     require(start + len(pushes) == s[LABELS[0]] == s[LABELS[1]] == s[LABELS[2]], "fault entry differs")
-    code = pushes + bytes.fromhex("fa 48 83 ec 20 49 89 e1 31 c0 eb 04")
-    require(start + len(code) == s["fatal_status"] == s[LABELS[5]] == s["stop_report_arguments_site"] - 4
+    pair = "bootpair_site" in s
+    code = pushes + bytes.fromhex("fa 48 83 ec 20 48 89 e2 31 c0 eb 03" if pair else
+                                   "fa 48 83 ec 20 49 89 e1 31 c0 eb 04")
+    require(start + len(code) == s["fatal_status"] == s[LABELS[5]] == s["stop_report_arguments_site"] - (3 if pair else 4)
             and s[LABELS[3]] == s["stop_report_call_site"] and s[LABELS[4]] == s["stop_report_call_return"],
             "exception continuation differs")
     return dict(site=start, end=start + len(code), bytes=len(code), hex=code.hex(),

@@ -76,14 +76,22 @@ def bind(image, s):
             "stop roots differ")
     start = s["stop_outcome_returned"]
     target = s["stop_report_arguments_site"]
-    returned = b"\xfa\x41\xb9\x01\x00\x00\x00\xe9" + struct.pack("<i", target - start - 12)
+    pair = "bootpair_site" in s
+    require(pair == ("bootpair_site" in image["symbols"]), "boot pair marker differs")
+    if pair:
+        require("stopvector_site" in s and "bootvector_site" in s and
+                start == s["bootflow_call_return"] == s["bootpair_site"] == image["symbols"]["bootpair_site"]["value"],
+                "unexpected boot pair boundary")
+        returned = b"\xfa\xe9" + struct.pack("<i", target - start - 6)
+    else:
+        returned = b"\xfa\x41\xb9\x01\x00\x00\x00\xe9" + struct.pack("<i", target - start - 12)
     after = s.get("exec_start_refusal", s["boot_flow_end"])
     require(start == s["enter_call_return"] and start + len(returned) == after and
             "boot_observe_returned_call" not in s and binding.section_bytes(image, start, len(returned)) == returned,
             "unexpected user return tag")
     start = s["fatal_status"]
     require(start == s["fault_publish_restore_return"] == s["stop_outcome_fatal"] - 1 and
-            start + 4 == target, "unexpected fatal tag site")
+            start + (3 if pair else 4) == target, "unexpected fatal tag site")
     vector = "stopvector_site" in s
     require(vector == ("stopvector_site" in image["symbols"]) == ("stop_words" in s) ==
             ("stop_words" in image["symbols"]), "stop vector selection differs")
@@ -97,7 +105,7 @@ def bind(image, s):
         vectors.bind_stop(image, s)
         require(binding.section_bytes(image, s["halt_forever"], 4) == bytes.fromhex("fa f4 eb fc"),
                 "lost stop return halt")
-        code = bytearray(bytes.fromhex("fa 45 31 c9 48 89 c6 4c 89 ca"))
+        code = bytearray(bytes.fromhex("fa 31 d2 48 89 c6" if pair else "fa 45 31 c9 48 89 c6 4c 89 ca"))
     else:
         code = bytearray(b"\xfa\x45\x31\xc9\x41\x54\x49\x89\xe4\x48\x83\xe4\xf0\x49\x89\xc0")
 

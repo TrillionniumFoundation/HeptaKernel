@@ -455,14 +455,16 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     require(type(bootflow) is bool and bootflow == ('native_disk_init_bootflow' in symbols) and
             (not bootflow or (imagecall and earlycall and entrycall and not pipeline)),
             'incomplete boot flow transport')
+    bootpair = 'bootpair_site' in symbols
+    require(not bootpair or (bootvector and 'stopvector_site' in symbols), 'unbound boot result pair')
     profiles = {}
     nested = {}
     if bootflow:
         import disk_init_bootflow as coordinator
         profiles['bootflow'] = (coordinator, 0 if bootvector else 80, 200)
-        nested = coordinator.contract.STACK_EDGES
+        nested = coordinator.contract.PAIR_EDGES if bootpair else coordinator.contract.STACK_EDGES
         origin = coordinator.contract.private_address(symbols)
-        native_frames = {coordinator.contract.EARLY: 928, coordinator.contract.IMAGE: 352}
+        native_frames = {coordinator.contract.EARLY: 416 if bootpair else 928, coordinator.contract.IMAGE: 352}
     if pipeline:
         import disk_init_pipeline as coordinator
         profiles['pipeline'] = (coordinator, 64, 184)
@@ -701,6 +703,12 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         if bootvector and key == 'bootflow':
             argument_proof['bootflow_vector_reads'] = [owner + 11 + i * 14 for i in range(16)]
             argument_proof['bootflow_argument_reads'] = []
+            if bootpair:
+                result_reads = [owner + 0xfe, owner + 0x105]
+                require(all(site in analyzer.decoded_reachable for site in result_reads) and
+                        symbols['bootpair_site'] == symbols['bootflow_call_return'] == symbols['enter_call_return'],
+                        'unreachable boot pair or unexpected return guard')
+                argument_proof['boot_result_reads'] = result_reads
         else:
             argument_proof[key + '_argument_reads'] = [owner + offset for offset, _ in profile.READS]
         argument_proof[key + '_call_site'] = sites[0]['address']
@@ -711,7 +719,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         calls = [call for row in analyzer.functions.values() for call in row['calls']
                  if lo <= call['target'] < hi and not lo <= call['address'] < hi]
         require(len(calls) == 1 and calls[0]['target'] == target and calls[0]['address'] == origin + 0x9a9
-                and calls[0]['caller_debt'] == 936, 'unbound user entry caller')
+                and calls[0]['caller_debt'] == (424 if bootpair else 936), 'unbound user entry caller')
         require(not any(ins.operation in ('jmp', *CONDITIONAL) and
                         origin + 0x96d < direct_target(ins) <= origin + 0x9a9
                         for ins in (instructions[at] for at in analyzer.decoded_reachable)),

@@ -51,6 +51,7 @@ BOOT_RECORDS = "boot_records_verified"
 EARLY_RECORDS = "early_records_site"
 BOOT_ARGUMENTS = "bootflow_words"
 BOOTVECTOR = "bootvector_site"
+BOOTPAIR = "bootpair_site"
 TRAP_STUBS = "trap_stubs_start"
 BRIDGE = "native_disk_init_usercopy_frame"
 FRAME_OBSERVER = "native_disk_init_callback_observe"
@@ -246,8 +247,12 @@ def bootflow_caller(s):
     return s["boot_top"] - (0 if BOOTVECTOR in s else 80)
 
 
+def boot_private_size(s):
+    return 416 if BOOTPAIR in s else 928
+
+
 def bootflow_top(s):
-    return bootflow_caller(s) - 208 - 944 if BOOTFLOW in s else s["boot_top"]
+    return bootflow_caller(s) - 208 - 16 - boot_private_size(s) if BOOTFLOW in s else s["boot_top"]
 
 
 def bootflow_trace(s):
@@ -268,10 +273,14 @@ def bootflow_trace(s):
 
 def bootflow_return(s, status):
     top = bootflow_caller(s)
+    pair = BOOTPAIR in s
+    tag = int(status == 0)
+    private = dict(RAX=tag, RDX=top - 80) if pair else dict(RAX=status)
+    public = dict(RAX=status, RDX=tag) if pair else dict(RAX=status)
     return [
         (BOOTFLOW, dict(RIP=s["bootflow_private_return"], RSP=top - 208, RBP=top - 16,
-                        RAX=status, CR3=s["pml4"])),
-        ("", dict(RIP=s["bootflow_call_return"], RSP=top, RAX=status, CR3=s["pml4"])),
+                        CR3=s["pml4"], **private)),
+        ("", dict(RIP=s["bootflow_call_return"], RSP=top, CR3=s["pml4"], **public)),
     ]
 
 
@@ -465,7 +474,7 @@ def descriptor_trace(s):
         end = s["__kernel_end"]
         last = dict(RAX=256, RBP=pipeline_top(s) + 656) if PIPELINE in s else dict(R10=s["paging_receipt"])
         if BOOTFLOW in s:
-            last = dict(RAX=256, RBP=bootflow_top(s) + 928)
+            last = dict(RAX=256, RBP=bootflow_top(s) + boot_private_size(s))
         rows[:0] = [
             (EARLY_START, dict(RIP=s[EARLY_START], RSP=caller - 8, RDI=0, RSI=s["user_context_request"],
                                RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, **last,
@@ -528,10 +537,10 @@ def image_return(s, status):
     if BOOTFLOW in s:
         top = bootflow_top(s)
         rows.extend([
-            ("", dict(RIP=s["bootflow_image_return"], RSP=top, RBP=top + 928, RAX=status)),
-            ("", dict(RIP=s["bootflow_offset"], RSP=top - 8, RBP=top + 928, RDI=top, RSI=top + 128)),
-            ("", dict(RIP=s["bootflow_offset_return"], RSP=top, RBP=top + 928)),
-            ("", dict(RIP=s["bootflow_check_return"], RSP=top, RBP=top + 928, RAX=status)),
+            ("", dict(RIP=s["bootflow_image_return"], RSP=top, RBP=top + boot_private_size(s), RAX=status)),
+            ("", dict(RIP=s["bootflow_offset"], RSP=top - 8, RBP=top + boot_private_size(s), RDI=top, RSI=top + 128)),
+            ("", dict(RIP=s["bootflow_offset_return"], RSP=top, RBP=top + boot_private_size(s))),
+            ("", dict(RIP=s["bootflow_check_return"], RSP=top, RBP=top + boot_private_size(s), RAX=status)),
         ])
     return rows + pipeline_return(s, status)
 
@@ -628,7 +637,7 @@ def anon_trace(s, page):
         rows.insert(0, (ENTRYCALL, dict(RIP=s[ENTRYCALL], RSP=bootflow_top(s) - 8, RDI=s["runtime_state"], RSI=69584,
                                         RDX=root, RCX=1680, R8=page, R9=4096, CR3=s["pml4"], EFER=0xD00)))
         if BOOTFLOW in s:
-            rows[0][1].update(RAX=4096, RBP=bootflow_top(s) + 928)
+            rows[0][1].update(RAX=4096, RBP=bootflow_top(s) + boot_private_size(s))
     rows.append(("", dict(RIP=s["ready_anon_return" if READY in s else "anon_stack_call_return"], RSP=top, RAX=0)))
     return rows
 
@@ -1129,7 +1138,14 @@ def trace_points(symbols, case=None):
     if ENTRYCALL in symbols:
         # Any post-handoff continuation in these successful guests is an error.
         require(symbols["enter_call_return"] == symbols[OUTCOME], "unexpected user-return boundary")
-        points.extend((symbols["entry_terminal_return"], symbols["timer_handoff_call_return"]))
+        points.append(symbols["entry_terminal_return"])
+        if BOOTPAIR in symbols:
+            # Both labels now denote the same instruction. Its single
+            # trace block must carry the actual status and classified tag.
+            require(symbols["timer_handoff_call_return"] == symbols[OUTCOME] ==
+                    symbols["bootflow_call_return"] == symbols[BOOTPAIR], "boot pair return point differs")
+        else:
+            points.append(symbols["timer_handoff_call_return"])
         if BOOTFLOW in symbols:
             points.extend((symbols["bootflow_entry_return"], symbols["bootflow_private_return"]))
     if DESCRIPTOR in symbols:
@@ -1717,8 +1733,13 @@ def checked_symbols(build):
     initialized = EARLY_RECORDS in symbols
     require(initialized == ("initialized_bytes" in report.get("early_start", {})) and
             (not initialized or EARLY_START in symbols), "early record profile differs")
+    bootpair = BOOTPAIR in symbols
+    boot_input = "bootpair.hepta" if bootpair else "bootvector.hepta"
     require((BOOTVECTOR in symbols) == ("vector_words" in report.get("bootflow", {})) ==
-            (build / "bootvector.hepta").is_file(), "boot vector profile differs")
+            (build / boot_input).is_file(), "boot vector profile differs")
+    require(bootpair == (build / "bootpair.hepta").is_file() == ("tag_register" in report.get("bootflow", {}))
+            and (not bootpair or (BOOTVECTOR in symbols and STOPVECTOR in symbols and
+                                  not (build / "bootvector.hepta").exists())), "boot pair profile differs")
     require((BOOTFLOW in symbols) == ("bootflow" in report), "bootflow profile mismatch")
     if BOOTFLOW in symbols:
         import disk_init_bootflow as flow
@@ -1727,21 +1748,25 @@ def checked_symbols(build):
         vector = BOOTVECTOR in symbols
         if vector:
             require(BOOT_ARGUMENTS in symbols and meta["vector_words"] == 16 and
-                    (build / "bootvector.hepta").read_bytes() == flow.source(True), "boot vector source differs")
+                    (build / boot_input).read_bytes() == flow.source(True, bootpair), "boot vector source differs")
         compiler = flow.contract.VECTOR_COMPILER if vector else flow.contract.COMPILER
+        if bootpair:
+            require(meta["status_register"] == "rax" and meta["tag_register"] == "rdx" and
+                    meta["entry_frame_bytes"] == boot_private_size(symbols), "boot pair metadata differs")
+            compiler = flow.contract.PAIR_COMPILER
         require(PIPELINE not in symbols and ENTRYCALL in symbols and IMAGE_PREPARE in symbols and EARLY_START in symbols
                 and "compact12_import" in report.get("exec_result", {}) and "compact14_parser" in report["exec_result"]
-                and meta["source_sha256"] == sha256(flow.source(vector)).hexdigest() and meta["compiler_sha256"] == compiler
-                and meta["metadata_sha256"] == sha256(flow.contract.metadata(vector)).hexdigest()
+                and meta["source_sha256"] == sha256(flow.source(vector, bootpair)).hexdigest() and meta["compiler_sha256"] == compiler
+                and meta["metadata_sha256"] == sha256(flow.contract.metadata(vector, bootpair)).hexdigest()
                 and meta["stack_argument_bytes"] == (0 if vector else 80)
                 and (meta["object_sha256"], meta["early_sha256"], meta["image_sha256"], meta["entry_sha256"])
-                == flow.pins(initialized, vector=vector), "bootflow metadata differs")
+                == flow.pins(initialized, vector=vector, pair=bootpair), "bootflow metadata differs")
         returns = flow.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
         origin = flow.contract.private_address(symbols)
         symbols["bootflow_private"] = origin
-        symbols["bootflow_private_return"] = origin + (0x14ef if vector else 0x14d7)
+        symbols["bootflow_private_return"] = origin + (0x157b if bootpair else 0x14ef if vector else 0x14d7)
         symbols["bootflow_image_return"] = origin + 0x677
-        symbols["bootflow_offset"] = origin + 0x1043
+        symbols["bootflow_offset"] = origin + (0x10cf if bootpair else 0x1043)
         symbols["bootflow_offset_return"] = origin + 0x6b4
         symbols["bootflow_check_return"] = origin + 0x6f1
         symbols["early_start_call_return"], symbols["bootflow_entry_return"], symbols["image_prepare_call_return"] = returns
