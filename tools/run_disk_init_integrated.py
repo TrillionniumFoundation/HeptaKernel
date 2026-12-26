@@ -28,9 +28,11 @@ def main():
     mode.add_argument("--loader-profile", action="store_true", help="check the 84-boot loader and signal suite")
     mode.add_argument("--pages-profile", action="store_true", help="check 86 boots with HIA page installation and split files")
     mode.add_argument("--snapcall-profile", action="store_true", help="check 90 boots with HIA resource to snapshot handoff")
+    mode.add_argument("--request-profile", action="store_true", help="check 96 boots with compact import and inode aliases")
     parser.add_argument("--linux-volume", type=Path, help="directory on a ZERO_RANGE-capable Linux filesystem")
     args = parser.parse_args()
-    uses_pages = args.pages_profile or args.snapcall_profile
+    uses_snapshot_call = args.snapcall_profile or args.request_profile
+    uses_pages = args.pages_profile or uses_snapshot_call
     uses_loader = args.loader_profile or uses_pages
     uses_anon = args.exec_profile or uses_loader
     uses_timer = args.snapshot or uses_anon
@@ -54,7 +56,7 @@ def main():
         inputs.append("--with-anon")
     if uses_pages:
         inputs.append("--with-loader")
-    if args.snapcall_profile:
+    if uses_snapshot_call:
         inputs.append("--with-snapcall")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
@@ -89,10 +91,20 @@ def main():
             opts.extend(["--timer-roots", "--file-ops", "--pages-compiler", profiles / "loadcall/compiler-rebuilt-2"])
             profile = "pages"
             nboot, nqueries, ncalls, nsys = 16, 52, 326, 1426
-        if args.snapcall_profile:
-            opts.extend(["--snapcall-compiler", profiles / "snapcall/compiler-rebuilt-2", "--file-profile", "tmpfile"])
+        if uses_snapshot_call:
+            opts.extend(["--snapcall-compiler", profiles / "snapcall/compiler-rebuilt-2", "--file-profile",
+                         "hardlinks" if args.request_profile else "tmpfile"])
             profile = "snapcall"
             nboot, nqueries, ncalls, nsys = 16, 56, 326, 1588
+        if args.request_profile:
+            directory = out / "compact"
+            compact = ["--root", hepta, "--output", directory, "--disjoint-compiler",
+                       tools / "qualified-tools/disjoint/compiler-rebuilt-2"]
+            invoke("tools/rebuild_disk_init_compact.py", *compact)
+            invoke("tools/rebuild_disk_init_compact.py", *compact, "--verify")
+            opts.extend(["--import-compiler", directory / "compiler-rebuilt-2", "--import-request"])
+            profile = "request"
+            nboot, nqueries, ncalls, nsys = 18, 60, 412, 1734
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
