@@ -14,6 +14,7 @@ import build_disk_init_directory_statx as statx
 import build_disk_init_fallocate as fallocate
 import build_disk_init_truncate as truncate
 import build_disk_init_directory_chmod as chmod
+import build_disk_init_access as access
 import build_disk_init_credential_queries as base
 from build_disk_init_credential_queries import digest, require
 
@@ -46,6 +47,8 @@ PROFILES = {
                         "9077ae73ac79246d34432cabaa67469a9307e8c9ea6c822c9ecbdf550d9f24de"),
     "directory-chmod": Profile(chmod.compose_directory_chmod, chmod.compile_directory_chmod,
                                "59b29495deefd2b1a4a4e0bf2369da47986ee41684d9a2f49c2b6c41688f9ecc"),
+    "access": Profile(access.compose_access, access.compile_access,
+                      "6c338a3a04347bfa8397160c5f9e7e4ced1f55c2269d8e6a3c669ce0143af21e"),
 }
 
 
