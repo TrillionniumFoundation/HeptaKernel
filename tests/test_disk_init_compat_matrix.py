@@ -73,7 +73,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "rseq": (5513, 396),
                "sigaltstack": (3351, 216),
                "resident_pages": (7196, 360),
-               "madvise": (7218, 216)}
+               "madvise": (7218, 216),
+               "page_locks": (12779, 476)}
 
 
 def extra_programs(selection):
