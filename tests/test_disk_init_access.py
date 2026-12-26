@@ -38,7 +38,7 @@ def arguments(nr, mode, flags=0, fd=CWD, ptr=P):
     return args if nr == 269 else (*args, TAG | flags)
 
 
-def host_checks(path):
+def host_checks(path, *, file_modes=False):
     ns = sx.namespace(path)
     for i, mode in itertools.product(range(8), range(8)):
         name = f"dir{i}".encode()
@@ -74,7 +74,7 @@ def host_checks(path):
         ns.verify(269, arguments(269, 0), result, name)
     ns.ctx[dirs.DIR + 1] = 0xff
     ns.verify(21, arguments(21, 0), -5, b"dir0")
-    return dict(frames=ns.calls, retained=chmod.host_checks(path))
+    return dict(frames=ns.calls, retained=chmod.host_checks(path, file_modes=file_modes))
 
 
 def linux_child(path):

@@ -32,6 +32,8 @@ EXTRA = {
     "truncate": (4339, 222),
     "directory-chmod": (8232, 4100),
     "access": (5088, 398),
+    "file-modes": (10545, 5142),
+    "openat2": (4665, 585),
 }
 
 
@@ -50,13 +52,14 @@ def extra_programs(selection):
 def verify(build):
     report = strict_json((build / "compat.json").read_bytes())
     link, image = report["link"], build / "image"
+    anon = "anon_stack" in link
     timer = "timer_handoff" in link
     descriptor = "descriptor_activation" in link
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot
-            and link["assembly_calls"] == 27 - timer - descriptor - snapshot, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -82,6 +85,16 @@ def verify(build):
                 and info["prepare_sha256"] == matrix.hash_file(objects[96])
                 and info["previous_sha256"] == matrix.hash_file(objects[36])
                 and all(info[key] == value for key, value in prior.items()), "snapshot identity")
+    if anon:
+        import disk_init_anon_stack as stack
+        objects.insert(-1, image / "anon-stack.o")
+        info = link["anon_stack"]
+        require(matrix.hash_file(objects[-2]) == info["object_sha256"]
+                and digest(stack.source()) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
+                and info["metadata_records"] == 5 and info["relocations"] == 3
+                and all(info[k] == matrix.hash_file(objects[i]) for k,i in (
+                    ("previous_sha256",85), ("vm_sha256",63), ("stack_sha256",82),
+                    ("stack_provider_sha256",31))), "anonymous stack identity")
     if timer:
         import disk_init_timer_handoff as handoff
         objects.insert(-1, image / "timer-handoff.o")
@@ -92,7 +105,12 @@ def verify(build):
     require(len(objects) == len(report["providers"]) == link["native_objects"] and
             {p.name: matrix.hash_file(p) for p in objects} == report["providers"], "provider inventory")
     source = compat.compose
-    if "poll" in report:
+    if "select" in report:
+        import disk_init_select
+        require(report["select"] is True and report.get("poll") is True and link["frame_bridge_sha256"] ==
+                "ca8ae4f8841d2b439aea879655088f0ba68bd015af951fe834e1452e9eba4adb", "select frame identity")
+        source = disk_init_select.compose
+    elif "poll" in report:
         import disk_init_poll
         require(report["poll"] is True and link["frame_bridge_sha256"] ==
                 "3819edc00e781dbb8b9fbcb75eb2681cf4ea331797c0207d2ac5770711c0920f", "poll frame identity")
@@ -134,12 +152,25 @@ def host(library, extra, volume):
             require(nested["frames"] == EXTRA[name][0], "provider frame count")
             checks["frame_cases"][name] = nested["frames"]
             nested = nested["retained"]
+            if name == "file-modes":
+                combined = extra["access"].host_checks(library, file_modes=True)
+                require(combined["retained"]["retained"] == nested, "divergent truncate regression")
+                nested = combined
             cmd = [sys.executable, "-I", "-S", "-B", extra[name].__file__, "--linux-child", library]
             if name == "fallocate":
                 outcome = strict_json(subprocess.check_output([*cmd, volume], timeout=60))
                 require(outcome["matches"] == (770 if outcome["zero_range"] else 550), "fallocate oracle")
                 checks["linux_checks"][name] = outcome["matches"]
                 checks["linux_zero_range"] = outcome["zero_range"]
+            elif name == "openat2":
+                result = strict_json(subprocess.check_output(cmd, timeout=60))
+                require(result == {"matches": EXTRA[name][1], "opens": 336}, "openat2 oracle")
+                checks["linux_checks"][name] = result["matches"]
+            elif name == "file-modes":
+                result = strict_json(subprocess.check_output(cmd, timeout=60))
+                require(result == {"frames": EXTRA[name][1], "modes": 5120, "dac_override": False},
+                        "file mode oracle requires a host without DAC overrides")
+                checks["linux_checks"][name] = result["frames"]
             elif name == "access":
                 outcome = strict_json(subprocess.check_output(cmd, timeout=60))
                 require(outcome == {"matches": EXTRA[name][1], "dac_override": False},
@@ -178,6 +209,9 @@ def campaign(build, output, wrapper, replay, volume=None):
     extra = extra_programs(selection)
     checks = host(build / "providers.so", extra, volume or output)
     families = FAMILIES | extra
+    if "file-modes" in extra:
+        from types import SimpleNamespace
+        families["directory-chmod"] = SimpleNamespace(workload=extra["file-modes"].directory_workload)
     if manifest.get("poll"):
         import test_disk_init_poll as poll
         library = build / "providers.so"
@@ -187,6 +221,14 @@ def campaign(build, output, wrapper, replay, volume=None):
         checks["linux_checks"]["poll"] = refs
         checks["total_frames"] += frames
         families["poll"] = poll
+    if manifest.get("select"):
+        import test_disk_init_select as select
+        frames, refs = select.host_checks(library), select.linux_checks(library)
+        require((frames, refs) == (4833, 1024), "select coverage")
+        checks["frame_cases"]["select"] = frames
+        checks["linux_checks"]["select"] = refs
+        checks["total_frames"] += frames
+        families["select"] = select
     rows = matrix.programs(build, output, wrapper, replay, families, manifest["link"])
     require(verify(build) == manifest and len(rows) == len(families)*2, "image drift or incomplete matrix")
     result = dict(status="PASS", full_linux_acceptance="HOLD", image_sha256=manifest["link"]["image_sha256"],

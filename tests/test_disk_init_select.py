@@ -110,6 +110,60 @@ def linux_checks(library):
     return completed
 
 
+def workload():
+    page = bytearray(frames.PAGE)
+    code = ["cld", "movl $4096,%ecx", "movl $0x600000,%edi", "movb $0xa5,%al", "rep stosb"]
+    calls = 0
+
+    def put(offset, value):
+        code.extend([f"movabs ${value:#x},%rax", f"movq %rax,{BASE+offset:#x}"])
+        struct.pack_into("<Q", page, offset, value)
+
+    def issue(result, *args):
+        nonlocal calls
+        for reg, value in zip(("rax", "rdi", "rsi", "rdx", "r10", "r8", "r9"), args):
+            code.append(f"movabs ${value:#x},%{reg}")
+        offset = 2048 + calls * 8
+        code.extend(["syscall", f"movq %rax,{BASE+offset:#x}"])
+        struct.pack_into("<q", page, offset, result)
+        calls += 1
+
+    put(0, int.from_bytes(b"alpha", "little"))
+    put(8, int.from_bytes(b"beta", "little"))
+    put(65, 0)
+    put(73, 0)
+    put(81, 0)
+    put(89, 1000000000)
+    issue(0, 23, 0, MASK, MASK, MASK, NOW)
+    issue(-22, 23, MASK, 0, 0, 0, NOW)
+    issue(-14, 23, 1, 1, 0, 0, 0)
+    issue(-95, 270, 0, 0, 0, 0, NOW, BASE)
+    issue(-22, 270, 0, 0, 0, 0, BASE+81, 0)
+    issue(0, 2, BASE, 0)
+    issue(1, 2, BASE+8, 1)
+    issue(2, 32, 1)
+    for i, bits in enumerate((7, 6, 4, 0)):
+        at = 129 + 64*i
+        for j in range(3):
+            put(at + 8*j, (1 << 63) | bits)
+        pointers = [BASE+at+8*j for j in range(3)]
+        issue(2*bits.bit_count(), TAG|270, TAG|3, *pointers, NOW, 0)
+        struct.pack_into("<QQQ", page, at, bits, bits, 0)
+        if bits:
+            issue(2*bits.bit_count(), 23, 3, *pointers, 0)
+            issue(0, 3, i)
+            issue(-9, 23, 3, *pointers, NOW)
+    put(4088, 1)
+    issue(-9, 270, 64, 0, 0, BASE+4088, NOW, 0)
+    issue(-14, 270, 1, BASE+4088, BASE+4089, 0, NOW, 0)
+    issue(0, 2, BASE, 2)
+    issue(2, 23, 1, BASE+4088, BASE+4088, BASE+4088, NOW)
+    struct.pack_into("<Q", page, 4088, 0)
+    issue(0, 3, 0)
+    code.extend(["movl $60,%eax", "movl $42,%edi", "syscall", "ud2"])
+    return "\n".join(code) + "\n", page, calls
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--library", type=Path, required=True)

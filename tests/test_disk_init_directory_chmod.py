@@ -35,7 +35,7 @@ def arguments(mode):
     return 452, (CWD | TAG, P, raw, 0x1100 | TAG)
 
 
-def host_checks(path):
+def host_checks(path, *, file_modes=False):
     ns = sx.namespace(path)
     ns.verify(95, (0o777,), 0o22)
     for mode in range(4096):
@@ -57,10 +57,18 @@ def host_checks(path):
         ns.verify(268, (CWD, pointer, 0), -14)
     for name, rc in ((b"gone", -2), (b"", -2), (b"/", -95), (b"alpha", -95),
                      (b"/beta", -95), (b"nested/file", -95), (b"x" * 32, -36)):
-        ns.verify(90, (P, 0o755), rc, name)
+        if file_modes and name in (b"alpha", b"/beta"):
+            from test_disk_init_file_modes import verify
+            verify(ns, 90, (P, 0o755), name, inode=1 if name == b"alpha" else 2, mode=0o755)
+        else:
+            ns.verify(90, (P, 0o755), rc, name)
     for fd, name, rc in ((0, b"dir2", -20), (6, b"dir2", -9), (CWD, b"", -95),
                          (1, b"", -95), (6, b"", -9)):
-        ns.verify(452, (fd, P, 0o777, 0x1000), rc, name)
+        if file_modes and fd == 1 and not name:
+            from test_disk_init_file_modes import verify
+            verify(ns, 452, (fd, P, 0o777, 0x1000), name, inode=2, mode=0o777)
+        else:
+            ns.verify(452, (fd, P, 0o777, 0x1000), rc, name)
     ns.ctx[dirs.DIR + 1] = 0xff
     ns.verify(90, (P, 0o755), -5, b"dir0")
     return dict(frames=ns.calls, retained=truncate.host_checks(path))
