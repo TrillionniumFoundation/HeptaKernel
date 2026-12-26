@@ -56,8 +56,8 @@ def compose():
 
 
 def build(output, kernel, disjoint, core, resource, task, extended=False, *, timer=None, usercopy=None,
-          descriptor=None, poll=False):
-    require(not (usercopy or timer or descriptor or poll) or extended, "extra providers require --extended")
+          descriptor=None, poll=False, snapshot=False):
+    require(not (usercopy or timer or descriptor or poll or snapshot) or extended, "extra providers require --extended")
     require(usercopy not in ("task", "directories", "rename"), "need the paired statx usercopy layout")
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -78,10 +78,12 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     link = boot.build(image, kernel, frame, digest(frame.read_bytes()), core_compiler=core,
                       resource_compiler=resource, task_compiler=task, directory_rename=usercopy is None,
                       resource_phase=extended, directory_statx=extended and usercopy is None,
-                      timer_compiler=timer, usercopy=usercopy, descriptor_compiler=descriptor)
-    extras = int(timer is not None) + int(descriptor is not None)
+                      timer_compiler=timer, usercopy=usercopy, descriptor_compiler=descriptor,
+                      snapshot_compiler=kernel if snapshot else None)
+    extras = int(timer is not None) + int(descriptor is not None) + int(snapshot)
     count = 104 + extras
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras
+            and ("snapshot_import" in link) == snapshot
             and ("descriptor_activation" in link) == (descriptor is not None)
             and ("timer_handoff" in link) == (timer is not None)
             and link["task_controls"].get("profile") == usercopy
@@ -93,6 +95,8 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
                image / "boot-resources.o"]
     if descriptor is not None:
         objects.insert(-1, image / "descriptor-activate.o")
+    if snapshot:
+        objects.insert(-1, image / "snapshot-import.o")
     if timer is not None:
         objects.insert(-1, image / "timer-handoff.o")
     require(len(objects) == count and objects[26].read_bytes() == frame.read_bytes()
@@ -116,10 +120,12 @@ if __name__ == "__main__":
     parser.add_argument("--extended", action="store_true", help="include live statx and native phase 2")
     parser.add_argument("--timer-compiler", type=Path, help="also fold in the native timer handoff")
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS from HIA")
+    parser.add_argument("--snapshot", action="store_true", help="combine snapshot transfer and import preparation")
     parser.add_argument("--poll", action="store_true", help="include zero-timeout regular-file poll and ppoll")
     parser.add_argument("--usercopy", help="paired usercopy profile from disk_init_usercopy_profiles")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.kernel_compiler, args.disjoint_compiler, args.core_compiler,
                            args.resource_compiler, args.task_compiler, args.extended,
                            timer=args.timer_compiler, usercopy=args.usercopy,
-                           descriptor=args.descriptor_compiler, poll=args.poll)["link"], sort_keys=True))
+                           descriptor=args.descriptor_compiler, poll=args.poll,
+                           snapshot=args.snapshot)["link"], sort_keys=True))

@@ -52,10 +52,11 @@ def verify(build):
     link, image = report["link"], build / "image"
     timer = "timer_handoff" in link
     descriptor = "descriptor_activation" in link
+    snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor
-            and link["assembly_calls"] == 27 - timer - descriptor, "profile mismatch")
+            and link["native_objects"] == 104 + timer + descriptor + snapshot
+            and link["assembly_calls"] == 27 - timer - descriptor - snapshot, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
     matrix.verify_images(image, link)
@@ -71,6 +72,16 @@ def verify(build):
                 and info["previous_sha256"] == matrix.hash_file(objects[92])
                 and info["bootcall_records"] == 18 and info["bootcall_relocations"] == 13
                 and info["metadata_sha256"] == link["boot_resources"]["metadata_sha256"], "descriptor identity")
+    if snapshot:
+        import disk_init_snapshot_import as reader
+        objects.insert(-1, image / "snapshot-import.o")
+        info = link["snapshot_import"]
+        prior = reader.private_binding(objects[36], objects[-2])
+        require(matrix.hash_file(objects[-2]) == info["object_sha256"]
+                and digest(reader.source()) == matrix.hash_file(image / "snapshot-import.hepta") == info["source_sha256"]
+                and info["prepare_sha256"] == matrix.hash_file(objects[96])
+                and info["previous_sha256"] == matrix.hash_file(objects[36])
+                and all(info[key] == value for key, value in prior.items()), "snapshot identity")
     if timer:
         import disk_init_timer_handoff as handoff
         objects.insert(-1, image / "timer-handoff.o")
