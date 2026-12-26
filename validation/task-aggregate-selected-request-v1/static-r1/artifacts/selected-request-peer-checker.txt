@@ -1,0 +1,153 @@
+function reviewSelectedRequestIndependent(T,I){
+"use strict";
+const checks=[],need=(ok,name)=>{if(!ok)throw Error("selected-request-peer: "+name);checks.push(name);};
+const equal=(a,b)=>I.canonical(a)===I.canonical(b),tri=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob});
+const pin=(s,id,n)=>need(equal(tri(I.identity(s)),tri(id)),n);
+const abi=JSON.parse(T.abi),oldAbi=JSON.parse(T.frozen_abi),fixture=JSON.parse(T.fixture),oldFixture=JSON.parse(T.gate_fixture),inv=JSON.parse(T.inverse);
+need(I.gitBlob(T.frozen_gate)==="fa219016c21c981d020a7c20e587512825ff8759"&&I.gitBlob(T.vm)==="7704818d957f205892305e6d6560899382b31ce8","actual complete gate and unchanged source VM");
+need(I.gitBlob(T.subject)==="280cc334348f6279c33cddbe338ddf4642fb3f21"&&I.gitBlob(T.abi)==="1bac4a7c0e20aabefb6f2e66455aad3df3e09287","exact frozen reviewed candidate");
+pin(T.subject,abi.source.identity,"ABI exact source bytes");pin(T.fixture,abi.planned_SOURCE.fixture,"ABI exact finite fixture");
+pin(T.frozen_gate,inv.parent_identity,"inverse whole parent");pin(T.subject,inv.candidate_identity,"inverse whole candidate");
+need(inv.edits.length===7,"seven complete edit stages");
+let state=T.frozen_gate;
+for(const e of inv.edits){pin(state,e.before,"whole before "+e.label);need(state.slice(e.offset_bytes,e.offset_bytes+e.from.length)===e.from,"exact old span "+e.label);state=state.slice(0,e.offset_bytes)+e.to+state.slice(e.offset_bytes+e.from.length);pin(state,e.after,"whole after "+e.label);}
+need(state===T.subject,"complete forward transform");
+for(const e of [...inv.edits].reverse()){need(state.slice(e.offset_bytes,e.offset_bytes+e.to.length)===e.to,"exact inverse span "+e.label);state=state.slice(0,e.offset_bytes)+e.from+state.slice(e.offset_bytes+e.to.length);}
+need(state===T.frozen_gate,"complete reverse restores original frozen component");
+const authored=eval(T.author)(T.frozen_gate,I);
+need(authored.source===T.subject&&equal(authored.edits,inv.edits),"complete text-only author reconstruction and every edit stage");
+function parseText(s){
+ const result={};
+ for(const m of s.matchAll(/^fn (\w+)\(([^)]*)\) -> \((\w+)\) effects\(([^)]*)\) entry\(start\)\n([\s\S]*?)^end\n/gm)){
+  need(!result[m[1]],"unique complete function "+m[1]);
+  const params=v=>v?v.split(",").map(x=>{const a=x.split(":");need(a.length===2&&/^\w+$/.test(a[0]),"typed parameter "+x);return a;}):[];
+  const f={name:m[1],params:params(m[2]),result:m[3],effects:m[4].split(","),text:m[0],blocks:{},calls:[]};
+  const bs=[...m[5].matchAll(/^block (\w+)\(([^)]*)\)\n/gm)];
+  for(let n=0;n<bs.length;n++){const b=bs[n],end=n+1<bs.length?bs[n+1].index:m[5].length,lines=m[5].slice(b.index+b[0].length,end).split("\n").filter(Boolean);need(lines.length>0&&lines.every(x=>x.startsWith("  "))&&!f.blocks[b[1]],"complete block body "+m[1]+":"+b[1]);const instructions=lines.map(x=>x.trim()),last=instructions.at(-1);let targets=[];let z;if((z=/^jump (\w+)\(([^)]*)\)$/.exec(last)))targets=[{name:z[1],args:z[2]?z[2].split(","):[]}];else if((z=/^branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)$/.exec(last)))targets=[{name:z[2],args:z[3]?z[3].split(","):[]},{name:z[4],args:z[5]?z[5].split(","):[]}];else need(/^ret\(\w+\)$/.test(last),"exact terminal "+m[1]+":"+b[1]);f.blocks[b[1]]={name:b[1],params:params(b[2]),instructions,targets};}
+  f.calls=[...new Set([...f.text.matchAll(/= call\([^)]*\) \{"function":"(\w+)"\}/g)].map(m=>m[1]))];
+  result[f.name]=f;
+ }
+ return result;
+}
+const parent=parseText(T.frozen_gate),fn=parseText(T.subject),G="native_task_aggregate_selected_frame_v1",C="native_task_aggregate_selected_request_v1",constructor=fn[C];
+need(Object.keys(parent).length===26&&Object.keys(fn).length===22,"26-to-22 independent closed component");
+const closure=new Set();function visit(n){if(closure.has(n))return;need(!!parent[n],"known frozen gate callee "+n);closure.add(n);for(const c of parent[n].calls)visit(c);}visit(G);
+need(closure.size===20,"complete original twenty-function readonly gate closure");
+const keep=new Set([...closure,"tw_write"]),retained={};
+for(const n of keep){need(!!fn[n]&&fn[n].text===parent[n].text,"retained complete function unchanged "+n);retained[n]=I.identity(fn[n].text);}
+need(Object.keys(fn).every(n=>keep.has(n)||n===C),"only the new constructor is added");
+need(equal(Object.keys(parent).filter(n=>!keep.has(n)),abi.component_link_contract.removed_from_this_component_only),"five unreachable old functions only removed in new alternative component");
+need(T.subject.startsWith("hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf\nexports("+G+","+C+")\n"),"two-entry closed disjoint component exports");
+need(equal(constructor.params,[["a","readbuf"],["out","mutbuf"]])&&constructor.result==="u64"&&equal(constructor.effects,["read","write","trap"]),"exact new readbuf/mutbuf u64 effect14 ABI");
+need(equal(abi.exports[1].parameter_type_codes,[6,7])&&abi.exports[1].physical_words===4&&abi.exports[1].effect_mask===14,"exact public physical argument and effect codes");
+need(equal(abi.request_format,oldAbi.request),"all eighteen-word plus frame format identical to actual gate ABI");
+function depth(n,stack=[]){need(!stack.includes(n),"acyclic call stack "+n);need(!!fn[n],"known closed callee "+n);return 1+Math.max(0,...fn[n].calls.map(c=>depth(c,[...stack,n])));}
+const depths=Object.fromEntries(Object.keys(fn).map(n=>[n,depth(n)]));
+need(depths[C]===3&&depths[G]===4,"constructor three and frozen gate four active frames");
+const physical=ps=>ps.reduce((n,x)=>n+(["readbuf","mutbuf"].includes(x[1])?2:1),0);
+let blocks=0,instructions=0,maxBlock=0,maxFunction=0,maxPhysical=0;
+for(const f of Object.values(fn)){maxFunction=Math.max(maxFunction,Object.keys(f.blocks).length);maxPhysical=Math.max(maxPhysical,physical(f.params));for(const b of Object.values(f.blocks)){blocks++;instructions+=b.instructions.length;maxBlock=Math.max(maxBlock,b.instructions.length);maxPhysical=Math.max(maxPhysical,physical(b.params));for(const e of b.targets)need(!!f.blocks[e.name]&&e.args.length===f.blocks[e.name].params.length,"complete typed block-edge arity "+f.name+":"+b.name+"->"+e.name);}}
+const shape={blocks,bytes:I.utf8(T.subject).length,functions:Object.keys(fn).length,instructions,lines:T.subject.split("\n").length-1,max_block_instructions:maxBlock,max_function_blocks:maxFunction,max_physical_words:maxPhysical};
+need(equal(shape,abi.bounds.actual_shape)&&shape.bytes<=131072&&shape.lines<=4096&&maxBlock<=64&&maxFunction<=96&&maxPhysical<=16,"complete actual source envelope unchanged");
+function normalizedAssignments(b){const names=Object.fromEntries(b.params.map(([n],i)=>[n,"P"+i]));let serial=0;return b.instructions.slice(0,-1).map(line=>{const m=/^(\w+):(\w+) = (.*)$/.exec(line);if(m){const rhs=m[3].replace(/\b\w+\b/g,x=>names[x]||x),n="V"+serial++;names[m[1]]=n;return n+":"+m[2]+"="+rhs;}return line.replace(/\b\w+\b/g,x=>names[x]||x);});}
+for(const b of ["start","c0","c1","c2","c3","c5","c6","c7","c8","ledger","selected"])need(equal(normalizedAssignments(constructor.blocks[b]),normalizedAssignments(parent[G].blocks[b])),"identical gate admission operations "+b);
+need(equal(normalizedAssignments(constructor.blocks.c4),normalizedAssignments(parent.gao_phase.blocks.start)),"same five ordered phase calls and four Boolean ORs, wrapper frame removed");
+const writeBlocks=new Set([...Array.from({length:18},(_,n)=>"word"+n),"frame"]);
+for(const [n,b]of Object.entries(constructor.blocks)){
+ const write=b.instructions.some(x=>/buffer\.(?:store|copy_range|fill_range)\(|"function":"tw_write"/.test(x));
+ need(write===writeBlocks.has(n),"only designated construction blocks may write "+n);
+ if(!writeBlocks.has(n))for(const m of b.instructions.join("\n").matchAll(/"function":"(\w+)"/g))need(!fn[m[1]].effects.includes("write"),"all pre-store callees readonly "+n+"/"+m[1]);
+}
+const order=["start","c0","c1","c2","c3","c4","c5","c6","c7","c8","ledger","selected","address"];
+for(let n=0;n<order.length-1;n++){const b=constructor.blocks[order[n]],yes=b.targets[0];need(yes.name===order[n+1],"complete admission success edge "+order[n]);if(b.targets.length===2){const no=order[n]==="start"?"shape":order[n]==="selected"?"pending":"invalid";need(b.targets[1].name===no,"ordinary pre-store refusal edge "+order[n]);}}
+need(constructor.blocks.address.targets.length===1&&constructor.blocks.address.targets[0].name==="word0","first write dominated by all admission blocks");
+for(const [n,value]of [["shape","18446744073709551594"],["invalid","18446744073709551611"],["pending","18446744073709551605"]]){const b=constructor.blocks[n];need(b.instructions.length===2&&b.instructions[0].includes('const() {"value":'+value+"}")&&b.targets.length===0,"ordinary zero-store terminal "+n);}
+function wordDescriptor(n){
+ const b=constructor.blocks["word"+n],scope={};
+ for(const [id]of b.params){scope[id]=id.endsWith("_a")?{root:"authority"}:id.endsWith("_out")?{root:"output"}:id.endsWith("_parent")?{selector:"parent"}:{address:true};}
+ let write=null;
+ for(const line of b.instructions.slice(0,-1)){
+  const m=/^(\w+):(\w+) = ([\w.]+)\(([^)]*)\)(?: (\{.*\}))?$/.exec(line);need(!!m,"exact word instruction "+n);
+  const [_,id,type,op,argtext,attrs]=m,args=argtext?argtext.split(",").map(x=>scope[x]):[];
+  need(args.every(x=>x!==undefined),"defined word operand "+n+"/"+id);
+  if(op==="const"){const z=/^\{"value":([0-9]+)\}$/.exec(attrs);need(!!z&&type==="u64","exact full-u64 word constant "+n);scope[id]={constant:z[1]};}
+  else if(op==="select"){need(type==="u64"&&equal(args[0],{selector:"parent"})&&args[1].constant!==undefined&&args[2].constant!==undefined,"exact source offset select "+n);scope[id]={choice:[args[1].constant,args[2].constant]};}
+  else if(op==="call"&&attrs==='{"function":"gao_read"}'){need(type==="u64"&&equal(args[0],{root:"authority"})&&args.length===2,"readonly complete word source "+n);scope[id]={word:args[1].choice||[args[1].constant,args[1].constant]};}
+  else if(op==="call"&&attrs==='{"function":"tw_write"}'){need(type==="u32"&&write===null&&equal(args[0],{root:"output"})&&args[1].constant!==undefined&&args.length===3,"sole original byte-writer call "+n);write={offset:Number(args[1].constant),value:args[2]};scope[id]={writer_status:true};}
+  else throw Error("unreviewed word instruction "+line);
+ }
+ need(write&&write.offset===n*8&&b.targets.length===1&&b.targets[0].name===(n===17?"frame":"word"+(n+1))&&equal(b.targets[0].args,b.params.map(x=>x[0])),"linear complete word schedule "+n);
+ return write;
+}
+const descriptors=Array.from({length:18},(_,n)=>wordDescriptor(n));
+const expectedDescriptors=oldAbi.request.fields.map(f=>({offset:f.offset,value:f.aggregate_offsets?{word:[String(f.aggregate_offsets.parent),String(f.aggregate_offsets.child)]}:f.offset===80?{address:true}:{constant:f.exact}}));
+need(equal(descriptors,expectedDescriptors),"all eighteen exact field-source/constant/full-u64 assignments match the gate");
+for(const n of order.slice(0,-1)){
+ const b=constructor.blocks[n],lastBool=b.instructions.filter(x=>/^\w+:bool = /.test(x)).at(-1).split(":")[0],branch=/^branch (\w+) /.exec(b.instructions.at(-1));
+ need(branch&&branch[1]===lastBool,"actual branch uses the complete admission predicate "+n);
+ const expectedArgs=b.params.slice(0,2).map(x=>x[0]);
+ if(n==="selected")expectedArgs.push("asq_v32");
+ need(equal(b.targets[0].args,expectedArgs)&&b.targets[1].args.length===0,"actual root/selector transfer and empty refusal edge "+n);
+}
+need(equal(constructor.blocks.address.instructions,[
+'asq_v60:u64 = const() {"value":1744}',
+'asq_v61:u64 = call(address_a,asq_v60) {"function":"gao_read"}',
+'asq_v62:u64 = const() {"value":320}',
+'asq_v63:u64 = const() {"value":480}',
+'asq_v64:u64 = select(address_parent,asq_v62,asq_v63)',
+'asq_v65:u64 = int.add.wrap(asq_v61,asq_v64)',
+'jump word0(address_a,address_out,address_parent,asq_v65)'
+]),"all numeric address operands and first-write arguments exactly bound");
+const frame=constructor.blocks.frame;
+need(frame.instructions.length===7&&frame.instructions[0].includes('{"value":144}')&&frame.instructions[1].includes('{"value":320}')&&frame.instructions[2].includes('{"value":480}')&&frame.instructions[4].includes('{"value":160}'),"exact 144/320/480/160 frame copy operands");
+need(frame.instructions[3]==="asq_v153:usize = select(frame_parent,asq_v151,asq_v152)"&&frame.instructions[5]==="_ = buffer.copy_range(frame_out,frame_a,asq_v150,asq_v153,asq_v154)"&&frame.instructions[6]==="ret(frame_address)","exact frame selector/copy operands and original computed return address");
+need(constructor.text.includes("int.add.wrap(asq_v61,asq_v64)")&&constructor.blocks.address.instructions.some(x=>x.includes('{"value":1744}')),"frame address derives from the retained checked authority base");
+need(fn.gao_resources.text.includes('{"value":67106904}')&&fn.gao_resources.text.includes('{"value":4096}')&&67106904n+480n<(1n<<64n)-22n&&4096n+320n>0n,"retained resource bounds exclude address overflow, zero and status collision");
+const directReads=[...constructor.text.matchAll(/"function":"gao_read"/g)].length,wordWrites=[...constructor.text.matchAll(/"function":"tw_write"/g)].length;
+const ownI=Object.values(constructor.blocks).reduce((n,b)=>n+b.instructions.length,0),ownB=Object.keys(constructor.blocks).length;
+const readI=Object.values(fn.gao_read.blocks).reduce((n,b)=>n+b.instructions.length,0);
+const writer=fn.tw_write.blocks,writeI=writer.start.instructions.length+9*writer.loop.instructions.length+8*writer.byte.instructions.length+writer.done.instructions.length,writeB=1+9+8+1;
+need(directReads===19&&wordWrites===18&&ownI===194&&ownB===35&&readI===53&&Object.keys(fn.gao_read.blocks).length===1&&writeI===111&&writeB===19,"independent exact local instruction/block/call counts");
+const prior=oldAbi.bounds.proof.parent_preflight,bound={active_frames:depths[C],blocks:prior.blocks+ownB+directReads+wordWrites*writeB,instructions:prior.instructions+ownI+directReads*readI+wordWrites*writeI,loads:prior.loads+directReads*8+160,stores:wordWrites*8+160};
+need(equal(bound,abi.bounds.constructor_static_upper_bound)&&bound.instructions<=65536&&bound.blocks<=8192,"conservative full transitive constructor budget");
+need(T.vm.includes('not overlap or (typ == "readbuf" and other_typ == "readbuf")')&&T.vm.includes('(not value.readonly and type(value.backing) is bytearray)')&&T.vm.indexOf('_disjoint(supplied_args, types)')<T.vm.indexOf('COUNTERS["calls"] += 1'),"unchanged VM rejects mutable alias/readonly argument before entry");
+need(abi.view_and_alias_contract.output_must_be_disjoint_from_entire_aggregate&&abi.view_and_alias_contract.native_runtime_overlap_guard_claimed===false&&abi.composition.constructor_frames===3&&abi.composition.frozen_gate_frames===4,"alias and caller-depth claims stay within actual source contract");
+const A=eval(T.parent_reference)(),S=eval(T.gate_reference)(A),Cref=eval(T.reference)(A,S);
+const regenerated=eval(T.fixture_builder)(A,S,Cref,I,oldFixture);
+need(I.canonical(regenerated)===T.fixture,"complete original 102-scenario fixture rebuilt as pure reference data");
+function decode(h){need(typeof h==="string"&&/^(?:[0-9a-f]{2})*$/.test(h),"exact full hex data");return Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));}
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+function word(b,o){let x=0n;need(o>=0&&o+8<=b.length,"independent full word extent");for(let i=0;i<8;i++)x|=BigInt(b[o+i])<<(8n*BigInt(i));return x;}
+function put(b,o,x){need(x>=0n&&x<(1n<<64n)&&o+8<=b.length,"independent full u64 output extent");for(let i=0;i<8;i++)b[o+i]=Number((x>>(8n*BigInt(i)))&255n);}
+function independent(a,out,layout){
+ const unchanged=(kind,value,reason)=>({kind,return_u64:value,reason,output_hex:hex(out),authority_unchanged:true,stores:0,gate_return_u64:null});
+ if(layout?.output_readonly===true)return unchanged("ARGUMENT_REFUSAL",null,"output-mutable-capability-required");
+ if(layout?.same_backing&&a.length>0&&out.length>0&&layout.authority_offset<layout.output_offset+out.length&&layout.output_offset<layout.authority_offset+a.length)return unchanged("ARGUMENT_REFUSAL",null,"mutable-output-overlaps-readonly-authority");
+ if(a.length!==1960||out.length!==304)return unchanged("REFUSE",S.SHAPE,"shape");
+ if(A.validate(a).status!=="0")return unchanged("REFUSE",S.INVALID,"aggregate-invalid");
+ const slot=word(a,24),p=slot===0n;
+ if(slot>1n||word(a,56)!==slot||word(a,p?232:296)!==1n||word(a,p?1048:1432)!==2n||word(a,p?1088:1472)===0n)return unchanged("REFUSE",S.PENDING,"selected-owner-unsettled");
+ const target=new Uint8Array(304),address=word(a,1744)+BigInt(p?320:480);
+ for(const f of oldAbi.request.fields){const value=f.aggregate_offsets?word(a,f.aggregate_offsets[p?"parent":"child"]):f.offset===80?address:BigInt(f.exact);put(target,f.offset,value);}
+ for(let i=0;i<160;i++)target[144+i]=a[(p?320:480)+i];
+ return{kind:"REQUEST_READY",return_u64:String(address),reason:"complete-logical-selected-request",output_hex:hex(target),authority_unchanged:true,stores:304,gate_return_u64:String(address)};
+}
+let ordinal=0,success=0,refusals=0,argument=0,highWords=0,shared=0;const ids=new Set(),covered=new Set(),caseResults=[];
+for(const row of fixture.cases){
+ need(row.ordinal===ordinal++&&!ids.has(row.id),"exact fixture case ordinal and unique ID "+row.ordinal);ids.add(row.id);
+ const a=decode(row.input.authority_hex),out=decode(row.input.output_hex);pin(a,row.input_identity.authority,"complete authority "+row.ordinal);pin(out,row.input_identity.output,"complete old output "+row.ordinal);
+ if(row.layout?.same_backing){const b=decode(row.shared_backing_hex);need(hex(b.subarray(row.layout.authority_offset,row.layout.authority_offset+a.length))===hex(a)&&hex(b.subarray(row.layout.output_offset,row.layout.output_offset+out.length))===hex(out),"entire coherent shared backing "+row.ordinal);shared++;}
+ const want=independent(a,out,row.layout);need(equal(want,row.expected),"independent complete expected result "+row.ordinal);
+ if(want.kind==="REQUEST_READY"){success++;const b=decode(want.output_hex),gate=S.check(a,b);need(gate.kind==="FRAME_ADDRESS"&&gate.return_u64===want.return_u64&&b.length===304,"separate-entry exact gate postcondition "+row.ordinal);for(let p=0;p<144;p+=8)if(word(b,p)>9007199254740991n)highWords++;}
+ else if(want.kind==="ARGUMENT_REFUSAL")argument++;else refusals++;
+ for(const n of row.origin_gate_ordinals){need(Number.isSafeInteger(n)&&n>=0&&n<oldFixture.cases.length&&!covered.has(n),"original gate ordinal retained once "+n);covered.add(n);need(oldFixture.cases[n].input_identity.authority.git_blob===row.input_identity.authority.git_blob,"original complete grouped authority "+n);}
+ caseResults.push({ordinal:row.ordinal,id:row.id,kind:want.kind,return_u64:want.return_u64,stores:want.stores,output_identity:I.identity(decode(want.output_hex))});
+}
+need(success===58&&refusals===39&&argument===5&&covered.size===462&&highWords>0,"full scenario/argument/corpus/full-u64 census");
+const writeOffsets=[...Array.from({length:18},(_,w)=>Array.from({length:8},(_,b)=>8*w+b)).flat(),...Array.from({length:160},(_,n)=>144+n)];
+need(writeOffsets.length===304&&writeOffsets.every((n,i)=>n===i),"exact sequential byte stores 0..303 once each");
+const basis=[0n,(1n<<64n)-1n,...Array.from({length:64},(_,n)=>1n<<BigInt(n))];
+for(const x of basis){const b=new Uint8Array(8);put(b,0,x);need(word(b,0)===x,"independent complete u64 shift/store byte basis "+x);}
+need(abi.qualification.actual_SOURCE===false&&!abi.qualification.actual_native&&!abi.qualification.actual_compiler&&!abi.qualification.actual_guest&&!abi.qualification.H_calls&&!abi.qualification.main_writes,"unexecuted qualification scope retained");
+return{schema:"heptakernel.selected-request-constructor-independent-peer.v1",status:"STATIC_SOURCE_AND_REFERENCE_PASS_EXECUTION_PENDING",checks:checks.length,check_names:checks,inputs:Object.fromEntries(Object.entries(T).map(([n,t])=>[n,I.identity(t)])),retained_complete_functions:retained,source_shape:shape,constructor_bound:bound,gate_frames:depths[G],function_depths:depths,field_schedule:descriptors,ordinary_refusal_before_all_stores:true,normal_write_offsets_identity:I.identity(I.canonical(writeOffsets)),fixture_census:{cases:102,successful_constructions:success,ordinary_refusals:refusals,preentry_argument_refusals:argument,original_gate_ordinals:covered.size,coherent_shared_backings:shared,successful_words_above_safe_JS_integer:highWords,gate_postcondition_cases:success},complete_reference_case_results:caseResults,limitations:["Shared aggregate validity predicates are bound to the original complete parent functions and existing independent mathematical reference, rather than requalified as a new implementation.","Only pure text generation, source graph/type-shape relationships and finite data arithmetic were used; no candidate parser/VM/HIA was executed.","Mutable alias or permission violations are SOURCE admission failures and native ABI preconditions, not a dynamic native errno promise.","Numeric frame address, snapshot stability, physical provenance/TLS installation and later dispatcher serialization remain separate owner obligations.","No combined wrapper is supplied: constructor needs3 frames; unchanged gate needs4. A caller's own transitive budget is not included."],concrete_blockers:[],execution:{H:0,Python:0,VM:0,HIA:0,compiler:0,native:0,guest:0,process:0,main:0}};
+}

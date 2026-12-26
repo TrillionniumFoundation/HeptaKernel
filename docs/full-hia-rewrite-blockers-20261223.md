@@ -56,6 +56,16 @@ The current workflow contains 83 named Make targets, adding the large-directory
 campaign to the historical 82-target audit. The 34 boots are cases within four
 guest campaigns and are never subtracted from the target inventory.
 
+## Checkpoint 241 — Bounded HIA request construction and concrete consumer gap
+
+The closed selected-request component now produces all 18 full-u64 fields and all 160 frame bytes in HIA. Complete size, aggregate, ledger and selected-owner preflight precedes its first store. Its success schedule is exactly 304 ascending byte stores; ordinary shape, invalid-aggregate and unsettled-owner returns leave the output unchanged. The output must be a disjoint mutable view of the full aggregate.
+
+Both complete static results were reproduced: 14,760 source/reference checks and 7,269 independent checks. The constructor's bound is 26,147 instructions, 1,280 blocks, 3,224 loads, 304 stores and three frames. The retained gate stays at four frames; an additional caller above that gate is not qualified. Actual constructor SOURCE execution is pending the new driver.
+
+The read-only interface audit identifies the next integration contract: the old callback consumes 1,408-byte authority plus 256-byte receipt, while this path uses 1,960-byte aggregate plus 304-byte request. A versioned consumer must bind full task identity, owner/TLS generation and frame, then reconcile the actual dispatcher's owner generation and park/take/rollback semantics. The old slot-cell return and new frame-address return are distinct. Snapshot bytes alone do not establish real CR3/TLS or protected physical origin.
+
+Evidence: [root result](../validation/task-aggregate-selected-request-v1/static-r1/root-result.json), [row map including interface audit](../validation/task-aggregate-selected-request-v1/static-r1/row-map.json), [current qualification](../compatibility/task-aggregate-selected-request-v1-source-qualification.json). All previous whole-system, syscall and source-family status values are preserved.
+
 ## Checkpoint 240 — Selected-frame admission has an actual SOURCE result
 
 The readonly `native_task_aggregate_selected_frame_v1` component preserves all 24 original aggregate functions and adds the selected-frame gate plus its bounded byte comparator. Its new entry uses four physical argument words. Full aggregate and ledger validation precede selected-task/TLS state and exact 304-byte request checks; all ordinary returns preserve both roots and have zero stores.

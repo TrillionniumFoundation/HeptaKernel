@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 241 — HIA selected-return request constructor
+
+The new `native_task_aggregate_selected_request_v1` constructs the complete 304-byte selected-return request from the validated aggregate. It writes every output byte once on success and leaves the entire output unchanged on ordinary refusal. The closed 111,094-byte component preserves the complete selected-frame gate closure and fits the original budgets; its constructor requires three active frames.
+
+Root reproduced the complete 14,760-check source/reference result and the independent 7,269-check result. The fixture has 58 ready requests, 39 ordinary refusals and five pre-entry argument refusals. A new ordinary SOURCE driver is the next execution step; this checkpoint records static and finite-data validation. The real owner's versioned callback and dispatcher bindings remain integration work.
+
+See [constructor contract](docs/TASK_AGGREGATE_SELECTED_REQUEST_V1.md), [qualification](compatibility/task-aggregate-selected-request-v1-source-qualification.json), and [checkpoint evidence](validation/task-aggregate-selected-request-v1/static-r1/root-result.json).
+
 ## Checkpoint 240 — Readonly aggregate selected-frame gate executed in SOURCE
 
 The new HIA entry `native_task_aggregate_selected_frame_v1` validates the 1,960-byte aggregate, selected RUNNING task, logical TLS owner, all 18 full-u64 request words and the complete 160-byte frame. It returns the numeric selected frame address and performs zero stores. The complete component fits the unchanged 131,072-byte and four-frame SOURCE limits.
