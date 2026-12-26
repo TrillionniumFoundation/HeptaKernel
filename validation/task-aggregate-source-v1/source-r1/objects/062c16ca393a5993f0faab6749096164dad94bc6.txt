@@ -1,0 +1,156 @@
+function inspectFrozenAggregateRepoBoundary(T,I){
+"use strict";
+const PINS={"driver":{"bytes":43180,"sha256":"fc7962a898743b535529bcbd061546df90d03a52a41c178f8fba187e677c6503","git_blob":"41d3555ba82bd848fee3fb1619169993a2e2bfb7","mode":420},"vm":{"bytes":41198,"sha256":"c246d5c8884de1a53bde28603a10cccebaae5f2e8fb00d84e42e5e3c9ed6bdc6","git_blob":"7704818d957f205892305e6d6560899382b31ce8","mode":420},"spec":{"bytes":9026,"sha256":"5f26dffb62d344911b752d67257488045340851a6e8d0a9a26989d3d959b3d40","git_blob":"26d624a355cca825584bfd656538f28527d44900","mode":420},"selection":{"bytes":3285,"sha256":"9053bbaed1a6f051c5e1c67af514136d06ae5963a163726280c26539f48a6ff0","git_blob":"e997eea766ec0fd6a600ac758805f12c3715048c","mode":420},"frozen_contract":{"bytes":8838,"sha256":"c058f7c658f4d8c074553f858eab31777c6679dc00be36016b3c9b415759c94e","git_blob":"ca71b0603f73f382f7a42c7d86b85b75ee150ca7","mode":420},"expectations":{"bytes":23676,"sha256":"ba10baeae0da85feda197149a3ada59c7cd380dedffbe65a40f085e928c9e53a","git_blob":"f60634434589f6c363a43473fa82b085592a8196","mode":420},"canonical_manifest":{"bytes":5973,"sha256":"22fc98590fe8aa79205734860c03b33a7a2b4eb8f90d783d2296627e698404c3","git_blob":"260951e92f4daa816e4ef0382a57524c49cd4ecd","mode":420},"conformance":{"bytes":297463,"sha256":"a4c6d9d5478e5e8e4b1fa4b570c27f1d4a5afc4cc5142bbc5fc2d6906c321875","git_blob":"f14660bf354ee73bd591db92236df2d6a1bbd722","mode":420},"request_public":{"bytes":5775,"sha256":"fdb08740ecf60b6b926fe7c6758afbf199d6fcedf45abc9fafcd5989430b13b4","git_blob":"684f43f30a6df446f14541c334675e18aaacf76e","mode":420}};
+const checks=[];
+function ok(v,name){if(!v)throw Error(name);checks.push({name,pass:true});}
+function eq(a,b){return I.canonical(a)===I.canonical(b);}
+function id(text){return I.identity(text);}
+for(const role of Object.keys(PINS))ok(eq(id(T[role]),PINS[role]),"complete original "+role);
+const spec=JSON.parse(T.spec),selection=JSON.parse(T.selection),contract=JSON.parse(T.frozen_contract),expected=JSON.parse(T.expectations),manifest=JSON.parse(T.canonical_manifest),conf=JSON.parse(T.conformance);
+const publicEnvelope=JSON.parse(T.request_public),request=JSON.parse(publicEnvelope.projection);
+function jsonAssignment(text,name,nextName){
+ const start=text.indexOf(name+" = ")+name.length+3,end=text.indexOf("\n"+nextName,start);
+ ok(start>name.length+2&&end>start,"literal assignment "+name);
+ return JSON.parse(text.slice(start,end).trim());
+}
+const material=jsonAssignment(T.driver,"MATERIAL","HELPER_SHA256");
+const expectedCounts=jsonAssignment(T.driver,"EXPECTED_COUNTS","EXPECTED_OUTCOMES");
+const expectedOutcomes=jsonAssignment(T.driver,"EXPECTED_OUTCOMES","SUBJECT_COST");
+ok(Object.keys(material).length===8&&Object.keys(selection.input_files).length===9,"eight data materials plus exact driver");
+ok(eq(Object.keys(material).sort(),spec.material.map(x=>x.role).sort()),"complete frozen functional-read enumeration");
+const canonicalByGit=new Map(manifest.files.map(row=>[row.git_blob,row]));
+const inputMapping=[];
+for(const [role,pin]of Object.entries(material)){
+ ok(eq(selection.input_files[role],pin),"selection exact pin "+role);
+ const row=canonicalByGit.get(pin.git_blob);
+ ok(!!row&&row.bytes===pin.bytes&&row.sha256===pin.sha256,"canonical source identity "+role);
+ inputMapping.push({role,repository_path:row.path,staged_basename:pin.basename,identity:pin});
+}
+const driverPin=selection.input_files.driver;
+ok(driverPin.git_blob===id(T.driver).git_blob&&driverPin.sha256===id(T.driver).sha256&&driverPin.bytes===id(T.driver).bytes,"driver exact self pin");
+ok(driverPin.basename==="task-aggregate-owner-source-r1.py","fixed staged driver basename");
+inputMapping.push({role:"driver",repository_path:canonicalByGit.get(driverPin.git_blob).path,staged_basename:driverPin.basename,identity:driverPin});
+ok(eq(spec.case_identity,selection.case_identity)&&selection.case_identity.bytes===4131162,"complete original five-part case identity");
+ok(spec.material.filter(x=>x.role.startsWith("complete260_part")).map(x=>x.role).join(",")==="complete260_part0,complete260_part1,complete260_part2,complete260_part3,complete260_part4","five original parts remain in exact concatenation order");
+ok(eq(spec.expected_counts,expectedCounts)&&eq(selection.expected_counts,expectedCounts),"all frozen input counts agree");
+const requiredDriverSpans=[
+'len(sys.argv) == 2',
+'base.is_absolute() and base.name == "task-aggregate-owner-plan-v1-source-r1"',
+'base.resolve() == base',
+'inputs_root, output = base.parent, base / "source-controls-r1"',
+'selection_raw = sys.stdin.buffer.read()',
+'0 < len(selection_raw) <= 65536',
+'set(selection["input_files"]) == set(MATERIAL) | {"driver"}',
+'raw_by_role[role], input_records[role] = exact_read(inputs_root / pin["basename"], pin)',
+'Path(__file__).resolve() == (inputs_root / driver_pin["basename"]).resolve()',
+'b"".join(raw_by_role["complete260_part" + str(i)] for i in range(5))',
+'identity(case_raw) == CASE_IDENTITY',
+'require(not base.exists(), "fresh source base; never overwrite an earlier attempt")',
+'os.umask(0o077)',
+'base.mkdir(mode=0o700)',
+'output.mkdir(mode=0o700)',
+'exec(compile(raw_by_role["vm"], str(vm_path), "exec", dont_inherit=True), vm.__dict__)',
+'sys.modules[spec.name] = vm',
+'vm = importlib.util.module_from_spec(spec)',
+'stat.S_ISREG(before.st_mode) and before.st_nlink == 1',
+'stat.S_IMODE(before.st_mode) == 0o600',
+'stat_fields(before) == stat_fields(descriptor_after) == stat_fields(after)',
+'with path.open("rb") as handle:',
+'raw = handle.read()',
+'for case in cases["cases"]:',
+'for entry_index, entry in enumerate(EXPORTS):',
+'case["contract"]',
+'with self.assertRaisesRegex(ValueError, re.escape(expected["error"]))',
+'self.assertEqual(delta, {"parses": 0, **expected["delta"]})',
+'"failure_context_returned": False',
+'TextTestRunner(stream=test_log, verbosity=2)',
+'self.assertEqual(complete_delta, summed)',
+'No returned failure context or fabricated event trace is reconstructed.',
+'Source load order and execution order across memory and loan lists are not independently proved.'
+];
+for(const s of requiredDriverSpans)ok(T.driver.includes(s),"driver preserves "+s);
+ok(!T.driver.includes("loader.exec_module("),"VM never reloaded by loader/cache");
+ok(T.driver.indexOf("exact_read(inputs_root / driver_pin")<T.driver.indexOf("require(not base.exists()"),"all frozen bytes read before source base creation");
+const methods=[...T.driver.matchAll(/^        def (test_\w+)\(self\):/gm)].map(m=>m[1]);
+ok(eq(methods,expected.unittest_methods),"all five frozen methods and order");
+ok(methods.length===5,"single five-method test class");
+const critical=["report.json","inputs.json","unittest.stdout.txt","unittest.stderr.txt","unittest.log"];
+const raw=["task-cases.jsonl","language-conformance.jsonl","observer-refusals.jsonl"];
+ok(eq(spec.output_roles.critical,critical),"five critical exact names");
+ok(eq(spec.output_roles.raw,raw),"three raw exact names");
+ok(eq(contract.critical.map(x=>x.role),critical),"contract critical role mapping");
+ok(contract.critical.every(x=>x.expected_mode===384),"all five SOURCE critical modes 0600");
+ok(eq(expected.report_file_names.slice().sort(),[...critical.filter(x=>x!=="report.json"),...raw].sort()),"report enumerates seven preceding files, not itself");
+ok(critical.length+raw.length===8,"frozen driver creates eight SOURCE files");
+ok(contract.durables.length===13&&contract.durables.some(x=>x.basename==="stdin.bin"),"thirteen process durables are a separate class");
+ok(contract.durables.filter(x=>x.expected_mode===448).map(x=>x.basename).join(",")==="runner.py","sole durable executable mode");
+ok(contract.durables.filter(x=>x.basename!=="runner.py").every(x=>x.expected_mode===384),"other durable modes 0600");
+ok(eq(Object.keys(request).sort(),contract.ordinary_request_fields.slice().sort())&&Object.keys(request).length===10,"ten-field ordinary SOURCE request");
+ok(eq(request.args.slice(0,3),["-I","-S","-B"]),"isolated no-site no-bytecode Python flags");
+ok(request.executable==="/usr/bin/python3","original executable");
+ok(request.stdin===T.selection&&I.utf8(request.stdin).length===3285,"complete explicit selection bytes 3285");
+ok(request.memory_max_bytes===1073741824&&request.timeout_seconds===1200&&request.nice===10,"original 1GiB 1200s nice10");
+ok(eq(request.env,{LC_ALL:"C.UTF-8",TZ:"UTC"})&&!Object.prototype.hasOwnProperty.call(request,"cpu_max_percent"),"original LC_ALL/TZ and CPU omission");
+ok(!Object.keys(request).some(k=>/^cpu/i.test(k)),"no alternate CPU request field");
+const vmSpans=[
+'INSTRUCTION_FUEL = 65536',
+'BLOCK_FUEL = 8192',
+'"instructions_per_block": 64',
+'"typed_parameters": 16, "physical_parameters": 16',
+'"public_physical_parameters": 6, "active_frames": 4',
+'type(limit) is int and 0 < limit <= INSTRUCTION_FUEL',
+'type(block_limit) is int and 0 < block_limit <= BLOCK_FUEL',
+'type(value) is bool',
+'type(value) is int and 0 <= value <= LIMITS[typ]',
+'offset <= view.length and size <= view.length - offset',
+'value.backing is other.backing',
+'(typ == "readbuf" and other_typ == "readbuf")',
+'COUNTERS["calls"] += 1',
+'return absolute - origin.offset'
+];
+for(const s of vmSpans)ok(T.vm.includes(s),"VM bound/interface "+s);
+ok(T.vm.indexOf('COUNTERS["calls"] += 1')>T.vm.indexOf('bounded requested block fuel'),"pre-entry refusals precede counted calls");
+const normal=conf.runtime_cases.filter(x=>!("error" in x.expected));
+const exceptional=conf.runtime_cases.filter(x=>"error" in x.expected);
+const pre=exceptional.filter(x=>x.expected.delta.calls===0),entered=exceptional.filter(x=>x.expected.delta.calls===1);
+ok(conf.runtime_cases.length===71&&normal.length===34&&pre.length===13&&entered.length===24,"independent 71-runtime partition 34/13/24");
+ok(conf.parse_refusals.length===63,"all 63 parser refusal rows");
+const exceptionalSum=Object.fromEntries(expected.counter_keys.map(name=>[name,entered.reduce((s,c)=>s+(c.expected.delta[name]||0),0)]));
+ok(eq(exceptionalSum,{parses:0,calls:24,returns:0,instructions:90,blocks:26,internal_calls:2,loads:4,stores:10,loans_started:2,loans_ended:0}),"complete entered-failure delta");
+ok(pre.every(c=>Object.values(c.expected.delta).every(v=>v===0)),"pre-entry failures have zero call/effect deltas");
+const normalStores=normal.reduce((s,c)=>s+c.expected.stores.length,0);
+const normalLoans=normal.reduce((s,c)=>s+c.expected.loans,0);
+ok(normalStores===18&&normalLoans===15,"normal language stores and loans");
+const counts={parses:1+conf.runtime_cases.length+conf.parse_refusals.length,calls:520+normal.length+entered.length,returns:520+normal.length,stores:55*3096+normalStores+exceptionalSum.stores};
+ok(eq(counts,{parses:135,calls:578,returns:554,stores:170308})&&eq(counts,expected.expected_counters),"independent frozen counter sum");
+const rowCounts={"task-cases.jsonl":260*2,"language-conformance.jsonl":conf.runtime_cases.length+conf.parse_refusals.length,"observer-refusals.jsonl":expected.observer_labels.length};
+ok(eq(rowCounts,expected.raw_reported_rows)&&Object.values(rowCounts).reduce((a,b)=>a+b,0)===667,"three complete original streams total 667 rows");
+ok(expected.observer_labels.length===13,"thirteen unchanged corruption fixtures");
+ok(eq(expected.task_counts.outcomes,expectedOutcomes),"full-u64 outcome distributions retained as decimal keys");
+for(const [entry,rows]of Object.entries(expectedOutcomes))ok(Object.values(rows).reduce((a,b)=>a+b,0)===260,"all 260 outcomes for "+entry);
+ok(expected.task_counts.ordered_stores===55*3096,"exact successful planning store sequence size");
+return {
+ schema:"heptakernel-task-aggregate-repository-frozen-boundary-review.v1",
+ state:"FROZEN_BOUNDARY_STATIC_PASS_ADAPTER_REVIEW_PENDING",
+ checks,check_count:checks.length,
+ inputs:Object.fromEntries(Object.keys(PINS).map(role=>[role,id(T[role])])),
+ source_driver:id(T.driver),source_vm:id(T.vm),
+ exact_repository_to_staged_input_mapping:inputMapping,
+ selection:id(T.selection),complete_cases:selection.case_identity,
+ frozen_base:{basename:"task-aggregate-owner-plan-v1-source-r1",input_root:"base.parent",output_leaf:"source-controls-r1",must_be_absolute_resolved_and_absent:true},
+ outputs:{driver_source_files:[...critical,...raw],driver_source_file_count:8,source_report_embeds_seven_prior_files:true,process_durables:contract.durables.map(x=>x.basename),process_durable_count:13,repository_thirteen_file_plan:"If the repository adapter exposes 13 outputs, explicitly name and account for its five additional wrapper artifacts. Do not conflate them with process durables."},
+ frozen_semantic_census:{original_inputs:260,entries:2,subject_rows:520,runtime_rows:71,parser_rows:63,observer_rows:13,raw_rows:667,normal_language_returns:34,preentry_refusals:13,entered_exceptions:24,expected_counters:counts,entered_exception_delta:exceptionalSum},
+ execution_boundary:{Python_flags:request.args.slice(0,3),original_executable:request.executable,memory_max_bytes:request.memory_max_bytes,timeout_seconds:request.timeout_seconds,nice:request.nice,env:request.env,CPU:"OMITTED",stdin_bytes:3285,VM_fuel:65536,VM_blocks:8192,frames:4,physical_parameters:16,public_physical_parameters:6,instructions_per_block:64},
+ adapter_constraints:[
+ "Copy the nine pinned original files without editing bytes; retain all five case-part bytes and their original order. Do not regenerate or reserialize case data or selection.",
+ "Use an isolated fresh workspace containing the fixed input basenames and a fresh child base with the original required leaf. Original staged inputs must be ordinary single-link 0600 files, and __file__ must name the staged driver.",
+ "Keep the frozen driver and VM unchanged, including compile of verified VM bytes, module registration, five tests, both public entries, full roots, partial-failure counters, source-site checks and the explicit observer limitations.",
+ "Preserve full-u64 values and all 667 raw rows as original bytes. Report any wrapper paths and resource envelope separately; no summary replaces the raw files.",
+ "A repository entry is an explicit source-only target. Do not attach it to all/test/native, shared time64/native/default-runtime launchers, guest or historical denied harnesses.",
+ "Keep failure artifacts and the failed attempt directory. A wrapper must not synthesize PASS, fabricate missing logs, automatically rerun the subject, or overwrite an existing source base.",
+ "If repository invocation does not independently enforce the original OS memory/time/nice/environment envelope, document that distinction and use an explicitly reviewed runtime release rather than claiming equivalence."
+ ],
+ qualification:"No source, parser, VM, HIA, compiler, native, scheduler or physical reclamation execution occurred in this review. The fixed aggregate candidate remains governed by root's separate actual release.",
+ execution:{H:0,process:0,dispatch:0,producer:0,main:0,Python:0,VM:0,HIA:0,compiler:0}
+};
+}

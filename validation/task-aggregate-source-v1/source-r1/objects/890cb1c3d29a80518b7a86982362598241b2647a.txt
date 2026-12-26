@@ -1,0 +1,44 @@
+function createAggregateOriginalCaptureReaders(T,I){
+ "use strict";
+ const pins={
+  parent_capture_helpers:"2e4c35e3d0e95a791b1db9c2b890b594212bd493",
+  parent_batch_reader:"5070978237b9f21c2a2ec91b6efd15a45f820a03",
+  capture_verifier:"901d224126b11b4a5ff2b2dda2774f48023d0576",
+  numeric_lexemes:"cad922aa166d753199fa6715a35d93931ecee20e",
+  portable_text_reader:"29a16d1bc5b1d4803253944f2684d8bf3fd1b2a3"
+ };
+ const same=(a,b)=>I.canonical(a)===I.canonical(b);
+ if(!same(Object.keys(T).sort(),Object.keys(pins).sort()))throw Error("exact original-capture helper sources");
+ for(const[role,pin]of Object.entries(pins))if(I.gitBlob(T[role])!==pin)throw Error("whole original helper "+role);
+ const p=JSON.parse(T.parent_capture_helpers).sources,U=I.U;
+ const VB=eval("("+p["root-verify-complete-captured-binary-source"]+")");
+ const PV=eval("("+p["root-verify-current-issued-process-source"]+")");
+ const TW=eval("("+T.portable_text_reader+")");
+ const N=eval(T.numeric_lexemes),V=eval("("+T.capture_verifier+")");
+ const BATCH=eval("("+T.parent_batch_reader+")");
+ const durables=["exit.json","exit.witness.json","request.json","owner-intent.json","launch.json","started.json","runner.py","child.json","stdout.log","stderr.log","stdin.bin","launch.lock","owner.lock"];
+ const mode=n=>n==="runner.py"?448:384;
+ function verifyBinary(capture,path,expectedMode){
+  if(![384,448].includes(expectedMode)||capture.identity.mode!==expectedMode)throw Error("exact original mode");
+  if(!Array.isArray(capture.pages)||capture.pages.length===0)throw Error("actual complete read including real zero-byte EOF required");
+  return V(capture,path,I,VB,N);
+ }
+ function verifyDurableBatch(capsule,directory,names,indexRows){
+  if(!Array.isArray(names)||names.length===0||new Set(names).size!==names.length||names.some(n=>!durables.includes(n)))throw Error("actual unique durable batch subset");
+  const r=BATCH(capsule,I,(b,a,f)=>TW(I,b,a,f),N,directory,names,indexRows);
+  for(const x of r.reviews)if(x.identity.mode!==mode(x.name))throw Error("actual durable mode "+x.name);
+  return r;
+ }
+ function verifyIssuedProcess(rootText,files,statusRaw,streamRaw,expected){
+  if(!same(Object.keys(files).sort(),durables.slice().sort()))throw Error("exact complete thirteen durable original texts");
+  const q=expected.request,fields=["args","cwd","env","executable","host","idempotency_key","memory_max_bytes","nice","stdin","timeout_seconds"];
+  if(!same(Object.keys(q).sort(),fields)||I.gitBlob(I.canonical(q))!=="78f98e88355c4648320683f93b420e7b62546eec"||expected.exact!=="78f98e88355c4648320683f93b420e7b62546eec")throw Error("same frozen aggregate ten-field exact request");
+  if(!same(q.env,{LC_ALL:"C.UTF-8",TZ:"UTC"})||I.gitBlob(q.stdin)!=="e997eea766ec0fd6a600ac758805f12c3715048c")throw Error("original explicit environment and3285-byte stdin");
+  return PV(rootText,files,statusRaw,streamRaw,expected);
+ }
+ return {
+  verifyBinary,verifyDurableBatch,verifyIssuedProcess,originalNumericLexemes:N,
+  durable_names:durables,
+  boundary:"These pure readers verify supplied original captures only. Caller must additionally bind the original issued start, root release, original job directory/SSH target, status/read/listing/final authority and complete18-file role set. They do not create captures, request H tools, or qualify a raw JSONL body from metadata."
+ };
+}

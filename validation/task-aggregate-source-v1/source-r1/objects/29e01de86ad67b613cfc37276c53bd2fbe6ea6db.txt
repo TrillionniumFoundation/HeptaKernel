@@ -1,0 +1,89 @@
+(function reviewAggregateSourceCI(T,I){
+ const checks=[],check=(name,v)=>{if(!v)throw Error(name);checks.push({name,passed:true});};
+ const roles=["manifest","host_spec","host_assembler","host_final","driver","vm","parent_workflow","parent_make","adapter","workflow","make","docs","inverse","adapter_draft","literal_fix"];
+ check("explicit role order",I.canonical(Object.keys(T))===I.canonical(roles));
+ const pins={manifest:"260951e92f4daa816e4ef0382a57524c49cd4ecd",host_spec:"26d624a355cca825584bfd656538f28527d44900",host_assembler:"4d6d45a37684536d7f0d9da6700d0c660d74ff8d",host_final:"e412a886a814f2f1191c5932253d0c7ec5ae8e70",driver:"41d3555ba82bd848fee3fb1619169993a2e2bfb7",vm:"7704818d957f205892305e6d6560899382b31ce8",parent_workflow:"817299d39b709b40cbf7fae8c4226b15c3173aac",parent_make:"bb0c788ee29ec1d37539f4e1db6ee2b9c0de77ad",adapter_draft:"378301e587a1031d27f2ce6d94abafde57e0cf45"};
+ for(const [role,sha] of Object.entries(pins))check("whole original "+role,I.gitBlob(T[role])===sha);
+ const manifest=JSON.parse(T.manifest),spec=JSON.parse(T.host_spec),host=JSON.parse(T.host_final),inv=JSON.parse(T.inverse),fix=JSON.parse(T.literal_fix);
+ const table=T.adapter.match(/INPUTS = (\[[\s\S]*?\])\nSELECTION = b'''([\s\S]*?)'''\nSELECTION_IDENTITY/);
+ check("explicit multiline bytes selection",!!table);
+ const inputs=JSON.parse(table[1]),selection=table[2];
+ check("literal has no Python escape transformation",/^[\x00-\x7f]*$/.test(selection)&&!selection.includes("\\")&&!selection.includes("'''"));
+ const originalFiles={};
+ for(const row of spec.material){const p=spec.inputs[row.content_role];originalFiles[row.role]={basename:row.basename,bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob};}
+ const d=spec.inputs.driver;originalFiles.driver={basename:spec.driver_basename,bytes:d.bytes,sha256:d.sha256,git_blob:d.git_blob};
+ const expected={schema:"heptakernel.task-aggregate-source-validation.selection.v1",input_files:originalFiles,case_identity:spec.case_identity,subject_candidate:spec.core_final,expected_counts:spec.expected_counts};
+ check("original3285 selection all bytes",selection===I.canonical(expected)&&I.identity(selection).bytes===3285);
+ check("selection actual frozen host identity",I.canonical(I.identity(selection))===I.canonical(host.ordinary_request.selection_identity));
+ check("nine unique source files",inputs.length===9&&new Set(inputs.map(x=>x.path)).size===9&&new Set(inputs.map(x=>x.basename)).size===9);
+ for(const row of inputs){
+   const c=manifest.files.find(x=>x.path===row.path),p=originalFiles[row.role];
+   check("canonical mapping "+row.role,!!c&&!!p);
+   check("all three byte identities "+row.role,["bytes","sha256","git_blob"].every(k=>row[k]===c[k]&&row[k]===p[k]));
+   check("fixed original basename "+row.role,row.basename===p.basename&&!/[\\/]/.test(row.basename));
+   check("bounded relative checkout path "+row.role,!row.path.startsWith("/")&&!row.path.split("/").some(x=>!x||x==="."||x===".."));
+ }
+ check("complete nine source bytes",inputs.reduce((n,x)=>n+x.bytes,0)===4629993);
+ check("five case part order",inputs.filter(x=>x.role.startsWith("complete260_part")).map(x=>x.role).join(",")===[0,1,2,3,4].map(x=>"complete260_part"+x).join(","));
+ function fun(src,name){const start=src.indexOf("def "+name+"(");if(start<0)throw Error(name);const tail=src.slice(start),m=/\n(?=def |class |if __name__)/.exec(tail);return (m?tail.slice(0,m.index+1):tail).trimEnd()+"\n";}
+ check("six preserved generic helpers",inv.unchanged_helpers.length===6);
+ for(const h of inv.unchanged_helpers){
+   check("complete parent helper "+h.name,h.complete_text.trimEnd()+"\n"===fun(T.driver,h.name));
+   check("complete new helper "+h.name,fun(T.driver,h.name)===fun(T.adapter,h.name)&&T.adapter.includes(h.complete_text));
+   check("original helper byte identity "+h.name,I.canonical(I.identity(h.complete_text))===I.canonical(h.identity));
+ }
+ check("two complete donor transformations",inv.transformations.length===2);
+ for(const t of inv.transformations){
+   check("exact parent "+t.role,t.parent_text===T["parent_"+t.role]);
+   check("exact child "+t.role,t.new_text===T[t.role]);
+   let text=t.parent_text;
+   for(const e of t.edits){check("full old span "+t.role,text.slice(e.offset,e.offset+e.old_text.length)===e.old_text);text=text.slice(0,e.offset)+e.new_text+text.slice(e.offset+e.old_text.length);}
+   check("whole forward "+t.role,text===T[t.role]);
+   for(const e of [...t.edits].reverse()){check("full new span "+t.role,text.slice(e.offset,e.offset+e.new_text.length)===e.new_text);text=text.slice(0,e.offset)+e.old_text+text.slice(e.offset+e.new_text.length);}
+   check("whole reverse "+t.role,text===T["parent_"+t.role]);
+ }
+ for(const [path,role] of [["tools/run_task_aggregate_source_ci.py","adapter"],["docs/TASK_AGGREGATE_SOURCE_CI.md","docs"]]){
+   const r=inv.new_files.find(x=>x.path===path);
+   check("whole new addition "+role,!!r&&r.old_exists===false&&r.new_text===T[role]&&I.canonical(r.identity)===I.canonical(I.identity(T[role])));
+ }
+ check("original syntax blocker explicitly retained",fix.old_state==="UNEXECUTED_HOLD_SYNTAX_BLOCKER"&&T.adapter_draft.includes("SELECTION = b'{\n"));
+ check("literal fix exactly one full span",fix.edits.length===1);
+ const e=fix.edits[0];
+ check("literal fix old/new identity",I.canonical(fix.before)===I.canonical(I.identity(T.adapter_draft))&&I.canonical(fix.after)===I.canonical(I.identity(T.adapter)));
+ check("literal complete forward",T.adapter_draft.slice(e.offset,e.offset+e.old_text.length)===e.old_text&&T.adapter_draft.slice(0,e.offset)+e.new_text+T.adapter_draft.slice(e.offset+e.old_text.length)===T.adapter);
+ check("literal complete reverse",T.adapter.slice(e.offset,e.offset+e.new_text.length)===e.new_text&&T.adapter.slice(0,e.offset)+e.old_text+T.adapter.slice(e.offset+e.new_text.length)===T.adapter_draft);
+ check("manual-only workflow",/on:\n  workflow_dispatch:\n\npermissions:/.test(T.workflow)&&!/^  (push|pull_request|schedule|workflow_call):/m.test(T.workflow));
+ check("ordinary runner and outer timeout",T.workflow.includes("runs-on: ubuntu-24.04")&&T.workflow.includes("timeout-minutes: 25"));
+ check("token read-only and no checkout credentials",T.workflow.includes("contents: read")&&T.workflow.includes("persist-credentials: false")&&!T.workflow.includes("secrets."));
+ check("complete parent checkout block unchanged",T.workflow.slice(T.workflow.indexOf("      - uses: actions/checkout"),T.workflow.indexOf("      - name: Run the frozen"))===T.parent_workflow.slice(T.parent_workflow.indexOf("      - uses: actions/checkout"),T.parent_workflow.indexOf("      - name: Verify deterministic")));
+ check("two actual pinned actions",I.canonical([...T.workflow.matchAll(/uses: ([^\s#]+)/g)].map(x=>x[1]))===I.canonical(["actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803","actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"]));
+ check("one fixed Make command",(T.workflow.match(/^        run:/gm)||[]).length===1&&T.workflow.includes("make -f tools/task_aggregate_source.mk check-task-aggregate-source"));
+ check("one isolated Python recipe",(T.make.match(/\$\(PYTHON\) -I -S -B /g)||[]).length===1&&T.make.includes("tools/run_task_aggregate_source_ci.py --output"));
+ check("one child and no shell",(T.adapter.match(/subprocess\.run\(/g)||[]).length===1&&!/subprocess\.(Popen|call|check_call|check_output)\(|shell\s*=\s*True/.test(T.adapter));
+ check("fixed driver argv",T.adapter.includes('command = [sys.executable, "-I", "-S", "-B", str(driver), str(base)]'));
+ check("original base leaf",T.adapter.includes('BASE_LEAF = "task-aggregate-owner-plan-v1-source-r1"'));
+ for(const line of ["CHILD_MEMORY_BYTES = 1073741824","CHILD_TIMEOUT_SECONDS = 1200","CHILD_NICE = 10",'CHILD_ENV = {"LC_ALL": "C.UTF-8", "TZ": "UTC"}'])check("resource/env "+line,T.adapter.includes(line));
+ check("memory applied before exec",T.adapter.includes("resource.setrlimit(resource.RLIMIT_AS, (CHILD_MEMORY_BYTES, CHILD_MEMORY_BYTES))")&&T.adapter.includes("preexec_fn=child_limits"));
+ check("nice applied and checked",T.adapter.includes("current_nice <= CHILD_NICE")&&T.adapter.includes("os.getpriority(os.PRIO_PROCESS, 0) == CHILD_NICE"));
+ check("stdin env cwd timeout explicit",T.adapter.includes("input=SELECTION, cwd=workspace,")&&T.adapter.includes("env=CHILD_ENV, stdout=stdout, stderr=stderr,")&&T.adapter.includes("timeout=CHILD_TIMEOUT_SECONDS, check=False"));
+ check("CPU quota omitted",!T.adapter.includes("resource.RLIMIT_CPU")&&!T.adapter.includes("cpu.max"));
+ check("raw output spelling checked",T.adapter.includes('parser.add_argument("--output", required=True,')&&!T.adapter.includes("type=Path")&&T.adapter.includes("str(output) == raw"));
+ check("canonical absent output and parent",T.adapter.includes("output.resolve(strict=False) == output")&&T.adapter.includes("not os.path.lexists(output)")&&T.adapter.includes("output.parent.resolve(strict=True) == output.parent"));
+ check("output disjoint from checkout",T.adapter.includes("repository not in output.parents")&&T.adapter.includes("output not in repository.parents"));
+ check("all checkout checks precede output writes",T.adapter.indexOf('source_raw[pin["role"]], source_before[pin["role"]] = read_checkout')<T.adapter.indexOf("output.mkdir(mode=0o700)"));
+ check("private create-only stage",T.adapter.includes("os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600")&&T.adapter.includes("workspace.mkdir(mode=0o700)"));
+ check("stage full reads before child",T.adapter.indexOf('_, staged[pin["role"]] = exact_read')<T.adapter.indexOf("completed = subprocess.run"));
+ check("complete after identity checks",T.adapter.includes("checkout metadata unchanged after child")&&T.adapter.includes("private input metadata unchanged after child"));
+ check("no deletion retries or data generation",!/rmtree\(|unlink\(|shutil\.|os\.system\(|vm\.parse\(|vm\.run\(/.test(T.adapter));
+ check("five actual unittest methods",T.adapter.includes('report["tests_run"] == 5')&&T.adapter.includes('report["errors"] == 0 and report["failures"] == 0'));
+ check("three exact row counts",T.adapter.includes('report["task_cases_returned"] == 520')&&T.adapter.includes('report["language_records"] == 134')&&T.adapter.includes('report["observer_refusals"] == 13'));
+ check("actual counter subset unchanged",T.adapter.includes('{"parses": 135, "calls": 578, "returns": 554, "stores": 170308}'));
+ check("unchanged VM bounds no native promotion",T.adapter.includes('"instruction_fuel": 65536, "block_fuel": 8192')&&T.adapter.includes('report["native_or_privileged_qualification"] is False'));
+ check("eight driver files checked",T.adapter.includes('"exact eight driver files"')&&T.adapter.includes('expected_files | {"report.json"}'));
+ check("four distinct wrapper files",["selection.json","driver.stdout.txt","driver.stderr.txt","ci-run.json"].every(x=>T.adapter.includes('"'+x+'"')));
+ check("timeout failure retained",T.adapter.includes("except subprocess.TimeoutExpired:")&&T.adapter.includes("returncode = 124")&&T.adapter.includes("returncode = 125"));
+ check("artifacts retained on failure",T.workflow.includes("if: always()")&&T.workflow.includes("compression-level: 0"));
+ check("no actual result claimed",T.docs.includes("unexecuted CI candidate")&&T.docs.includes("host SOURCE request remain unchanged"));
+ check("host13durables not fabricated",T.docs.includes("not the host runtime's thirteen process durables")&&T.adapter.includes('"host_runtime_equivalence": False'));
+ return{schema:"heptakernel.task-aggregate-source-ci.static-review.v1",state:"UNEXECUTED_CI_CANDIDATE",checks_passed:checks.length,checks,input_identities:Object.fromEntries(roles.map(r=>[r,I.identity(T[r])])),new_files:4,original_dependencies:9,dependency_bytes:4629993,selection_identity:I.identity(selection),planned_raw_rows:667,actual_source_result:null,actual_ci_run:null,host_process_durables_emulated:0,python_or_vm_executed:false,h_calls:0,dispatches:0,main_writes:0};
+})

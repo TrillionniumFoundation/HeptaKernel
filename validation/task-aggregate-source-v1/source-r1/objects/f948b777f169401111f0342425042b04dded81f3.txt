@@ -1,0 +1,26 @@
+function makeSyntheticAggregateSource(I,expectationText,B,variant){
+ "use strict";
+ const S=JSON.parse(expectationText),id3=x=>({bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob}),out=B.base+"/"+S.output_leaf;
+ function compact(x){if(typeof x==="bigint")return x.toString();if(x===null||typeof x!=="object")return JSON.stringify(x);if(Array.isArray(x))return"["+x.map(compact).join(",")+"]";return"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+compact(x[k])).join(",")+"}";}
+ const inputs={schema:S.inputs_schema,root:B.workspace,files:{},selection:id3(S.selection_identity),case_identity:S.complete_cases_identity};
+ let ordinal=0;for(const[role,pin]of Object.entries(S.input_pins)){
+  const stat={device:2050,inode:9007199254740993n+BigInt(ordinal),bytes:pin.bytes,mtime_ns:1798240000000000001n+BigInt(ordinal),ctime_ns:1798240000000000007n+BigInt(ordinal),mode:384,st_mode:33152,nlink:1};
+  inputs.files[role]={path:B.workspace+"/"+pin.basename,identity:id3(pin),before:{...stat},after:{...stat},complete:true};ordinal++;
+ }
+ const log=S.unittest_methods.map(m=>m+" (__main__.main.<locals>.AggregateOwnerSourceControls."+m+") ... ok").join("\n")+"\n\n"+"-".repeat(70)+"\nRan 5 tests in 0.125s\n\nOK\n";
+ const texts={"inputs.json":compact(inputs)+"\n","unittest.stdout.txt":variant==="captured-inner-text"?"synthetic captured inner stdout\n":"","unittest.stderr.txt":variant==="captured-inner-text"?"synthetic captured inner stderr\n":"","unittest.log":log};
+ const rawBodies={};for(const[name,count]of Object.entries(S.raw_reported_rows))rawBodies[name]='{"synthetic_interface_row":true}\n'.repeat(count);
+ const files={};for(const name of S.report_file_names){const text=Object.hasOwn(texts,name)?texts[name]:rawBodies[name];files[name]={path:out+"/"+name,identity:id3(I.identity(text)),mode:384};}
+ const report={schema:S.report_schema,status:"PASS",tests_run:5,errors:0,failures:0,error_details:[],failure_details:[],source_identity:S.source_identity,consumer_identity:S.consumer_identity,selection_identity:id3(S.selection_identity),complete_cases_identity:S.complete_cases_identity,original_inputs:S.task_counts.original_inputs,entries:S.task_counts.entries,task_cases_returned:S.task_counts.returned,task_outcomes:S.task_counts.outcomes,language_records:S.raw_reported_rows["language-conformance.jsonl"],observer_refusals:S.raw_reported_rows["observer-refusals.jsonl"],counters:{...S.expected_counters,instructions:4000000,blocks:500000,internal_calls:30000,loads:500000,loans_started:20000,loans_ended:19998},bounds:S.bounds,source_inventory_bounds:S.source_inventory_bounds,files,scope:S.scope,observer_scope:S.observer_scope,failure_scope:S.failure_scope,physical_reclamation:S.physical_reclamation,native_or_privileged_qualification:false};
+ texts["report.json"]=compact(report)+"\n";
+ const capturedIdentities=Object.fromEntries(S.critical_names.map(n=>[n,I.identity(texts[n],384)]));
+ function record(path,info){
+  const request={host:"desktop",path},raw={structuredContent:info,content:[],isError:false},response=JSON.stringify(raw);
+  return{synthetic_interface_only:true,kind:"info",tool:"mcp__codex_apps__h_file_info",state:"RETURNED",is_error:false,request,request_text:JSON.stringify(request),original_response_text:response,original_response_identity:I.identity(response)};
+ }
+ const rawCaptures={};let ri=0;
+ for(const[name,text]of Object.entries(rawBodies)){const pin=I.identity(text),path=out+"/"+name,info={path,size:pin.bytes,sha256:pin.sha256,mode:384,version:"2050:"+(7000+ri)+":"+pin.bytes+":1798240000000000001:1798240000000000007",metadata:{link_count:1,mode:384,uid:1000,gid:1000,metadata_platform:"linux",xattr_names:[],xattr_sha256:{},acl_sha256:I.sha256("")}};rawCaptures[name]={before:record(path,info),after:record(path,info)};ri++;}
+ const summary={status:"PASS",tests:5,task_cases:S.task_counts.returned,outcomes:S.task_counts.outcomes,report:out+"/report.json"};
+ const stdout=compact(summary)+"\n",stream={structuredContent:{job_id:"SYNTHETIC_NOT_A_JOB",stdout:{text:stdout,bytes_hex:I.bytes(stdout).map(b=>b.toString(16).padStart(2,"0")).join(""),offset:0,next_offset:I.identity(stdout).bytes,size:I.identity(stdout).bytes,eof:true},stderr:{text:"",bytes_hex:"",offset:0,next_offset:0,size:0,eof:true}},content:[],isError:false};
+ return{schema:"heptakernel.task-aggregate-source.synthetic-interface-fixture.v1",state:"SYNTHETIC_ONLY_NOT_ACTUAL_REPORT_OR_MCP",source_or_VM_executed:false,H_calls:0,raw_full_body_qualification:false,texts,capturedIdentities,reportObject:report,inputsObject:inputs,rawCaptures,streamRaw:stream,compact};
+}

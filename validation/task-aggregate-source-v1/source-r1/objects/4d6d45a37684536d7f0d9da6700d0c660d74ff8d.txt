@@ -1,0 +1,51 @@
+(function assembleAggregateOwnerSource(spec,T,B,I){
+  const checks=[],check=(name,v)=>{if(!v)throw Error(name);checks.push({name,passed:true});};
+  check("spec schema",spec.schema==="heptakernel.task-aggregate-source-validation.ordinary-request-spec.v1");
+  check("explicit complete input order",I.canonical(Object.keys(T))===I.canonical(spec.input_insertion_order));
+  for(const role of spec.input_insertion_order)check("complete input "+role,typeof T[role]==="string"&&I.canonical(I.identity(T[role]))===I.canonical(spec.inputs[role]));
+  check("complete private binding set",I.canonical(Object.keys(B).sort())===I.canonical(Object.keys(spec.binding_identities).sort()));
+  for(const[name,pin]of Object.entries(spec.binding_identities))check("private binding "+name,typeof B[name]==="string"&&I.identity(B[name]).bytes===pin.bytes&&I.identity(B[name]).sha256===pin.sha256);
+  check("isolated aggregate base",B.base===B.workspace+"/task-aggregate-owner-plan-v1-source-r1");
+  check("actual task-slot R2 parent base",B.parent_base===B.workspace+"/task-terminal-slot-rearm-v1-source-r2");
+  const P=eval(T.projector),envelope=JSON.parse(T.parent_request);
+  const parentRaw=P(envelope.projection,{"<PRIVATE_TASK_SLOT_WORKSPACE>":B.workspace,"<PRIVATE_TASK_SLOT_BASE>":B.parent_base,"<PRIVATE_TASK_SLOT_SOURCE_KEY>":B.parent_source_key},"restore",I).text;
+  check("whole actual R2 parent exact request",I.canonical(I.identity(parentRaw))===I.canonical(envelope.original_identity)&&I.identity(parentRaw).git_blob==="23eb94f01a270956f2b72e2f55b52bf28afd4dab");
+  const old=JSON.parse(parentRaw),keys=["args","cwd","env","executable","host","idempotency_key","memory_max_bytes","nice","stdin","timeout_seconds"];
+  check("original ten request fields",I.canonical(Object.keys(old).sort())===I.canonical(keys));
+  check("original ordinary Python transport",old.host==="desktop"&&old.executable==="/usr/bin/python3"&&I.canonical(old.args)===I.canonical(["-I","-S","-B",B.workspace+"/task-slot-rearm-source-r2.py",B.parent_base])&&old.cwd===B.workspace);
+  check("unchanged ordinary resources and environment",old.memory_max_bytes===1073741824&&old.timeout_seconds===1200&&old.nice===10&&I.canonical(old.env)===I.canonical({LC_ALL:"C.UTF-8",TZ:"UTC"}));
+  check("original explicit stdin retained",typeof old.stdin==="string"&&I.identity(old.stdin).git_blob==="b744ca12ff4075b7c1b4abcc27e60792d7596327");
+  const files={};
+  for(const material of spec.material){
+    const pin=spec.inputs[material.content_role];
+    check("material exact identity "+material.role,I.canonical(pin)===I.canonical(material.identity));
+    check("safe unique input basename "+material.role,/^task-aggregate-source-r1-[a-zA-Z0-9_.-]+$/.test(material.basename)&&!Object.values(files).some(x=>x.basename===material.basename));
+    files[material.role]={basename:material.basename,bytes:pin.bytes,sha256:pin.sha256,git_blob:pin.git_blob};
+  }
+  const d=spec.inputs.driver;files.driver={basename:spec.driver_basename,bytes:d.bytes,sha256:d.sha256,git_blob:d.git_blob};
+  check("unique driver basename",spec.driver_basename==="task-aggregate-owner-source-r1.py");
+  const complete=[0,1,2,3,4].map(i=>T["case_part"+i]).join(""),whole=I.identity(complete);
+  check("complete original260 data bytes",whole.bytes===spec.case_identity.bytes&&whole.sha256===spec.case_identity.sha256&&whole.git_blob===spec.case_identity.git_blob);
+  const cases=JSON.parse(complete),conformance=JSON.parse(T.conformance);
+  check("260 inputs and both exports",cases.case_count===260&&cases.cases.length===260&&cases.planned_subject_calls===520&&I.canonical(cases.entries)===I.canonical(["native_task_aggregate_owner_check_v1","native_task_aggregate_rearm_plan_v1"]));
+  check("independent134 language fixtures",conformance.runtime_cases.length===71&&conformance.parse_refusals.length===63&&conformance.subject_or_vm_executed===false);
+  check("exact selection counts",I.canonical(spec.expected_counts)===I.canonical({original_inputs:260,subject_calls:520,authority_valid:103,rearm_plans:55,runtime_conformance:71,parse_refusals:63,observer_refusals:13}));
+  const selection={schema:"heptakernel.task-aggregate-source-validation.selection.v1",input_files:files,case_identity:spec.case_identity,subject_candidate:spec.core_final,expected_counts:spec.expected_counts};
+  const stdin=I.canonical(selection),request={...old,args:["-I","-S","-B",B.workspace+"/"+spec.driver_basename,B.base],idempotency_key:B.source_key,stdin};
+  const raw=I.canonical(request),fields=["args","idempotency_key","stdin"];
+  check("only three full request fields change",I.canonical(Object.keys(old).filter(n=>I.canonical(old[n])!==I.canonical(request[n])).sort())===I.canonical(fields.slice().sort()));
+  check("request field set unchanged",I.canonical(Object.keys(request).sort())===I.canonical(keys));
+  const edits=fields.map(field=>({field,old_present:true,old_value:old[field],new_present:true,new_value:request[field]})),reverse=JSON.parse(raw);
+  for(const e of edits){check("complete new field "+e.field,I.canonical(reverse[e.field])===I.canonical(e.new_value));reverse[e.field]=e.old_value;}
+  check("complete original request field inverse",I.canonical(reverse)===parentRaw);
+  for(const name of keys.filter(n=>!fields.includes(n)))check("unchanged parent request field "+name,I.canonical(old[name])===I.canonical(request[name]));
+  check("explicit bounded stdin and13durables",I.identity(stdin).bytes>0&&I.identity(stdin).bytes<=65536&&spec.output_roles.durables===13);
+  check("CPU remains omitted",!Object.hasOwn(request,"cpu_max_percent")&&!Object.hasOwn(request,"cpu_quota_percent"));
+  const staged=spec.material.map(x=>({role:x.role,content_role:x.content_role,basename:x.basename,identity:x.identity}));
+  staged.push({role:"driver",content_role:"driver",basename:spec.driver_basename,identity:d});
+  const staging_manifest=staged.map(x=>({...x,host:"desktop",path:B.workspace+"/"+x.basename,expected_version:"absent",required_mode:384,required_nlink:1,authorization:"NOT_AUTHORIZED_NOT_WRITTEN"}));
+  check("nine bounded future source files",staging_manifest.length===9&&staging_manifest.every(x=>x.identity.bytes<=900000));
+  const stage_write_requests=staging_manifest.map(x=>({role:x.role,request:{host:x.host,path:x.path,expected_version:"absent",data_base64:I.base64Encode(T[x.content_role])}}));
+  check("staging request decoded bodies",stage_write_requests.every((x,i)=>I.utf8Decode(I.base64Decode(x.request.data_base64))===T[staging_manifest[i].content_role]));
+  return{schema:"heptakernel.task-aggregate-source-validation.frozen-ordinary-assembly.v1",state:"UNEXECUTED_NO_STAGE_OR_START",source_request_exact_text:raw,source_request_identity:I.identity(raw),selection_exact_text:stdin,selection_identity:I.identity(stdin),parent_request_exact_text:parentRaw,parent_request_identity:I.identity(parentRaw),request_field_inverse:edits,staging_manifest,stage_write_requests,output_base:B.base+"/source-controls-r1",output_roles:spec.output_roles,checks,subject_hia_or_vm_executed:false,producer_starts:0,h_writes:0,main_writes:0};
+})

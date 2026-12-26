@@ -1,0 +1,52 @@
+function buildAggregateSyntheticRawRows(I,M,reader){
+ "use strict";
+ const need=M.need,info=reader.fixtureInfo,C=reader.COUNTERS;
+ const exact=x=>M.exactJSON(M.stringify(x)).value,id=s=>{const a=I.identity(s);return{bytes:a.bytes,sha256:a.sha256,git_blob:a.git_blob};};
+ const zero=()=>Object.fromEntries(C.map(k=>[k,0]));
+ function counts(program,visits){
+  const d=zero();d.calls=1;d.returns=1;
+  for(const [site,n]of Object.entries(visits)){const [f,b]=site.split(":"),ins=program.functions[f].blocks[b].instructions;d.blocks+=n;d.instructions+=n*ins.length;for(const x of ins){if(x.op==="call")d.internal_calls+=n;if(x.op==="buffer.load")d.loads+=n;if(x.op==="store")d.stores+=n;if(x.op==="borrow.read"||x.op==="borrow.read_range")d.loans_started+=n;if(x.op==="copy_range"||x.op==="fill_range"){const target=x.args[x.op==="copy_range"?4:2],constant=ins.find(y=>y.targetName===target&&y.op==="const"),bytes=Number(constant.literal.value);d.stores+=n*bytes;if(x.op==="copy_range")d.loads+=n*bytes;}if(x.op==="end")d.loans_ended+=n;}}
+  return d;
+ }
+ function result(ret,delta,visits,frames,rootLengths,loads,stores,memory,loans,fuel=65536,blockFuel=8192){
+  return{return:ret,active_loans_final:0,instructions:delta.instructions,blocks:delta.blocks,loads,stores,memory_events:memory,loan_events:loans,block_visits:visits,active_frames_max:frames,loans_started:delta.loans_started,loans_ended:delta.loans_ended,instruction_fuel:fuel,block_fuel:blockFuel,root_lengths:rootLengths};
+ }
+ const task=[];
+ for(const c of info.task)for(let eIndex=0;eIndex<2;eIndex++){
+  const entry=info.entries[eIndex],e=M.reference(c.input,entry);if(e.reason!=="shape")continue;
+  const visits={[entry+":start"]:1,[entry+":shape"]:1},delta=counts(info.subject,visits),roots=eIndex===0?["authority"]:["authority","request","output"];
+  const guards=roots.map((name,j)=>{const offset=16+(c.ordinal+j+eIndex)%8,prefix=(160+j).toString(16).repeat(offset),suffix=(208+j).toString(16).repeat(17);return{offset,before_hex:prefix+c.input[name+"_hex"]+suffix,after_hex:prefix+e.after[name+"_hex"]+suffix};});
+  const lengths=Object.fromEntries(roots.map((name,j)=>[String(j),c.input[name+"_hex"].length/2]));
+  task.push({ordinal:2*c.ordinal+eIndex,row:exact({ordinal:c.ordinal,id:c.id,entry,result:result(BigInt(e.status_u64),delta,visits,1,lengths,[],[],[],[]),after:e.after,guards,counter_delta:delta})});
+ }
+ const language=[];
+ info.language.forEach((c,j)=>{
+  const row={id:c.id,source_identity:id(c.source)},after=c.expected_backings||c.backings.map(x=>x.hex);
+  if(c.expected.error){Object.assign(row,{exception:c.expected.error,counter_delta:{parses:0,...c.expected.delta},failure_context_returned:false,after_backings:after});}
+  else{
+   const p=info.compiled[j],visits={};for(const [fn,f]of Object.entries(p.functions))visits[fn+":start"]=1;
+   if(c.id==="four-frames-bool-u32-u64-returns")visits["level2:yes"]=1;
+   const delta=counts(p,visits),lengths={};c.arguments.forEach((a,n)=>{if("region"in a)lengths[String(n)]=c.regions[a.region].length;});
+   const memory=c.expected.memory_events,stores=c.expected.stores,loads=memory.filter(x=>x[0]==="load").map(x=>[c.id==="callee-local-borrow-preserves-caller-loan"?"child":"probe",...x.slice(1)]);
+   let loans=[];
+   if(c.id==="borrow-parent-length-end-store")loans=[["borrow.read",1,null,0,0,1,"probe:start"],["loan.end",1,"probe:start"]];
+   if(c.id==="readonly-siblings-and-nested-reborrow")loans=[["borrow.read",1,null,0,0,1,"probe:start"],["borrow.read",2,null,0,0,1,"probe:start"],["borrow.read",3,1,0,0,1,"probe:start"],["loan.end",3,"probe:start"],["loan.end",2,"probe:start"],["loan.end",1,"probe:start"]];
+   if(c.id==="callee-local-borrow-preserves-caller-loan")loans=[["borrow.read",1,null,0,0,1,"probe:start"],["borrow.read",2,1,0,0,1,"child:start"],["loan.end",2,"child:start"],["loan.end",1,"probe:start"]];
+   if(c.id==="three-disjoint-regions-full-ordered-events")loans=[["borrow.read",1,null,1,0,1,"probe:start"],["loan.end",1,"probe:start"]];
+   const rangeLoans={
+    "range/root-relative-offset":[["borrow.read_range",1,null,0,1,3,"probe:start"],["loan.end",1,"probe:start"]],
+    "range/nested-offsets-preserve-root":[["borrow.read_range",1,null,0,1,4,"probe:start"],["borrow.read_range",2,1,0,2,2,"probe:start"],["loan.end",2,"probe:start"],["loan.end",1,"probe:start"]],
+    "range/readonly-siblings-parent-metadata-and-resume":[["borrow.read_range",1,null,0,1,3,"probe:start"],["borrow.read_range",2,null,0,2,2,"probe:start"],["loan.end",2,"probe:start"],["loan.end",1,"probe:start"]],
+    "range/exact-end-zero":[["borrow.read_range",1,null,0,5,0,"probe:start"],["loan.end",1,"probe:start"]],
+    "range/empty-parent-zero":[["borrow.read_range",1,null,0,0,0,"probe:start"],["loan.end",1,"probe:start"]],
+    "copy/from-readonly-subview":[["borrow.read_range",1,null,1,1,3,"probe:start"],["loan.end",1,"probe:start"]]
+   };if(rangeLoans[c.id])loans=rangeLoans[c.id];
+   const ret=c.expected.return.type==="bool"?c.expected.return.value:BigInt(c.expected.return.value);
+   Object.assign(row,{result:result(ret,delta,visits,c.expected.frames,lengths,loads,stores,memory,loans,c.fuel===undefined?65536:c.fuel,c.block_fuel===undefined?8192:c.block_fuel),counter_delta:delta,after_backings:after});
+  }
+  language.push({ordinal:j,row:exact(row)});
+ });
+ info.parser.forEach((c,j)=>language.push({ordinal:71+j,row:exact({id:c.id,source_identity:id(c.source),exception:c.expected_error,counter_delta:{...zero(),parses:1},subject_run:false})}));
+ const observers=reader.OBSERVERS.map(([id,exception],j)=>({ordinal:j,row:exact({id,exception,subject_rerun:false})}));
+ return{schema:"heptakernel.aggregate-raw-data.synthetic-fixtures.v1",state:"SYNTHETIC_INTERFACE_DATA_NOT_ACTUAL_RAW",task_shape_refusals:task,language,observers,scope:"Explicit hand-selected static block counts and complete fixed mathematical fixtures. No subject or VM executed; no admitted task trace fabricated.",no_actual_raw_bytes:true};
+}

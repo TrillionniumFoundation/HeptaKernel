@@ -1,0 +1,136 @@
+(function reviewAggregateSourceConsumer(T,I){
+  const checks=[],check=(name,v)=>{if(!v)throw Error(name);checks.push({name,passed:true});},same=(a,b)=>I.canonical(a)===I.canonical(b),id=s=>I.identity(s);
+  const fn=(s,n)=>{const a=s.indexOf("fn "+n+"(");if(a<0)throw Error("missing HIA function "+n);const b=s.indexOf("\nend\n",a);if(b<0)throw Error("function end "+n);return s.slice(a,b+5);};
+  const py=(s,n)=>{const a=s.indexOf("def "+n+"(");if(a<0)throw Error("missing Python function "+n);const m=/\n(?:def |class |if __name__)/g;m.lastIndex=a+1;const b=m.exec(s);return s.slice(a,b?b.index+1:s.length);};
+  const inverse=(role,parent,child,n)=>{
+    const p=JSON.parse(T[role]);check(role+" parent",same(p.parent,id(parent)));check(role+" child",same(p.child,id(child)));check(role+" edit count",p.edits.length===n);
+    let f=parent;
+    for(let j=0;j<p.edits.length;j++){const e=p.edits[j];check(role+" edit schema "+j,same(Object.keys(e).sort(),["count","label","new","old","position"]));check(role+" exact old "+j,Number.isSafeInteger(e.position)&&e.position>=0&&e.count===1&&f.slice(e.position,e.position+e.old.length)===e.old);f=f.slice(0,e.position)+e.new+f.slice(e.position+e.old.length);}
+    check(role+" full forward",f===child);
+    for(let j=p.edits.length-1;j>=0;j--){const e=p.edits[j];check(role+" exact new "+j,f.slice(e.position,e.position+e.new.length)===e.new);f=f.slice(0,e.position)+e.old+f.slice(e.position+e.new.length);}
+    check(role+" full reverse",f===parent);return p.edits.map(x=>({label:x.label,position:x.position,old:id(x.old),new:id(x.new)}));
+  };
+  const inv={vm:inverse("vm_inverse",T.parent_vm,T.vm,23),driver:inverse("driver_inverse",T.parent_driver,T.driver,4),conformance:inverse("conformance_inverse",T.parent_conformance,T.conformance,1),assembler:inverse("assembler_inverse",T.parent_assembler,T.assembler,1)};
+  check("frozen subject",id(T.subject).git_blob==="61e004b33c91a8a4e34abd02273dd14a0f01aa49");
+  check("frozen VM parent",id(T.parent_vm).git_blob==="7043aba5c975f71358606a86874d9ad7aaaf2265");
+  check("actual R2 driver parent",id(T.parent_driver).git_blob==="da960a6eaf70ef1aac005f3cdfcee421dbcb9257");
+  const inspect=eval(T.shape_reader),contract=JSON.parse(T.shape_contract),shape=inspect(T.subject,contract),binding=JSON.parse(T.language_binding);
+  check("complete24 subject functions",shape.functions===24&&contract.functions.length===24&&binding.functions.length===24);
+  check("fixed subject shape",shape.blocks===189&&shape.instruction_and_terminal_lines===2737&&shape.max_block_lines===61&&shape.active_call_frames===4);
+  check("subject compiler parameter limit",shape.max_physical_parameters<=16&&shape.max_typed_parameters<=16);
+  for(const x of binding.functions){
+    const body=fn(T.subject,x.function),ops={};
+    for(const m of body.matchAll(/(?:\w+:(?:u64|usize|u32|u8|bool|readbuf|mutbuf)|_) = ([a-z._]+)\(/g))ops[m[1]]=(ops[m[1]]||0)+1;
+    check("whole function binding "+x.function,same(id(body),x.identity));
+    check("every actual opcode "+x.function,same(ops,x.opcodes));
+  }
+  check("language binding complete subject/VM",same(binding.subject,id(T.subject))&&same(binding.consumer,id(T.vm))&&same(binding.parent_consumer,id(T.parent_vm)));
+  for(const[r,pin]of Object.entries(binding.language_sources))check("full actual language source "+r,same(id(T[r]),pin));
+  const lock=JSON.parse(T.toolchain_lock),sublock=JSON.parse(T.subviews_lock);
+  check("actual pinned prelink source",T.toolchain_lock.includes(id(T.locked_prelink).sha256));
+  check("actual subview parent lock",T.toolchain_lock.includes(id(T.subviews_lock).sha256));
+  check("no generated compiler claim",binding.scope_limits.some(x=>x.includes("No missing candidate-self.hepta")));
+  const languageFragments={
+    subviews_overlay:["def subview_operation(","def subview_result(","bulk_range_guard","loan_borrow"],
+    disjoint_overlay:["subviews.source(gen, byte_author)","def subview_operation(","loan_borrow","parent"],
+    compiler_generator:["def bulk_range_guard(","def bulk_buffer(","emit_bytes(o, w, 10810364, 3)","emit_bytes(o, w, 11203580, 3)","select"],
+    locked_runtime:["buffer.copy_range","buffer.fill_range","select"],
+    opcodes:["copy_range","fill_range","select"]
+  };
+  for(const[r,terms]of Object.entries(languageFragments))for(const term of terms)check("existing language implementation "+r+" "+term,T[r].includes(term));
+  const sigText=T.vm.slice(T.vm.indexOf("SIGNATURES = {"),T.vm.indexOf("\nINSTRUCTION_FUEL"));
+  const tuple=a=>"("+a.map(x=>JSON.stringify(x)).join(", ")+(a.length===1?",":"")+")";
+  for(const f of contract.functions)check("exact interpreter signature "+f.name,sigText.includes(JSON.stringify(f.name)+": ("+tuple(f.parameters)+", "+JSON.stringify(f.result)+", "+tuple(f.effects)+"),"));
+  for(const [name,value]of Object.entries({INSTRUCTION_FUEL:65536,BLOCK_FUEL:8192}))check("unchanged execution cap "+name,T.vm.includes(name+" = "+value)&&T.parent_vm.includes(name+" = "+value));
+  for(const [key,value]of Object.entries({instructions_per_block:64,physical_parameters:16,public_physical_parameters:6,active_frames:4}))check("unchanged shape execution bound "+key,T.vm.includes('"'+key+'": '+value)&&T.parent_vm.includes('"'+key+'": '+value));
+  for(const [key,value]of Object.entries({bytes:131072,lines:4096,functions:32,blocks_per_function:96}))check("isolated component inventory "+key,T.vm.includes('"'+key+'": '+value));
+  const preserved=["require","canonical","unique_json","identity","stat_fields","exact_read","counter_delta","append_record","snapshot_backings"];
+  for(const n of preserved)check("complete original driver helper "+n,py(T.driver,n)===py(T.parent_driver,n));
+  check("verified raw VM compiled",T.driver.includes('exec(compile(raw_by_role["vm"], str(vm_path), "exec", dont_inherit=True), vm.__dict__)'));
+  check("no VM loader reread",!T.driver.includes("loader.exec_module")&&!T.driver.includes("__pycache__"));
+  check("module filename and registration retained",T.driver.includes("importlib.util.spec_from_file_location")&&T.driver.includes("importlib.util.module_from_spec(spec)")&&T.driver.includes("sys.modules[spec.name] = vm"));
+  check("no subject outputs embedded in VM",!T.vm.includes("CASE_IDENTITY")&&!T.vm.includes("expected_outcomes")&&!T.vm.includes("expected_backings"));
+  check("full-width scalar operations",T.vm.includes("LIMITS[typ]")&&T.vm.includes("WIDTHS[typ]")&&T.vm.includes('type(value) is int')&&T.vm.includes('type(value) is bool'));
+  const range=py(T.vm,"_range");
+  for(const part of ["0 <= offset <= MASK","0 <= size <= MASK","offset <= view.length","size <= view.length - offset","view.offset <= MASK - offset"])check("range preflight "+part,range.includes(part));
+  const bulk=T.vm.slice(T.vm.indexOf('elif kind in ("copy_range", "fill_range"):'),T.vm.indexOf('elif kind in ("branch", "jump"):'));
+  check("bulk full preflight before loop",bulk.indexOf("_range(destination, dst_offset, size)")<bulk.indexOf("for index in range(size)")&&bulk.indexOf("_range(source, src_offset, size)")<bulk.indexOf("for index in range(size)"));
+  check("copy distinct live roots",bulk.includes("destination.root != source.root"));
+  check("bulk per-byte ordered observations",bulk.includes('context["memory_events"].append(("load", source.root, at, byte))')&&bulk.includes('context["memory_events"].append(("store", destination.root, at, byte))'));
+  check("bulk no scalar slice shortcut",!bulk.includes("memoryview")&&!bulk.includes("] = bytes("));
+  check("public-root relative records",T.vm.includes("absolute = view.offset + offset")&&T.vm.includes("origin = supplied_args[view.root]")&&T.vm.includes("return absolute - origin.offset"));
+  check("future physical boundary explicit",T.driver.includes("Real serialized ownership, quiescence, teardown/allocation and atomic installation remain external prerequisites"));
+  check("observer limitation explicit",T.driver.includes("Source load order and execution order across memory and loan lists are not independently proved."));
+  const sourceData=JSON.parse(T.source_inputs),rebuilt=eval(T.input_builder)(T.reference,T.case_builder,I);
+  check("complete260 independent materialization",I.canonical(rebuilt)===T.source_inputs);
+  check("complete original260 input count",sourceData.case_count===260&&sourceData.cases.length===260&&sourceData.planned_subject_calls===520);
+  const counts=Object.fromEntries(sourceData.entries.map(n=>[n,{}]));let writeBytes=0;
+  const decode=h=>{if(typeof h!=="string"||!/^(?:[0-9a-f]{2})*$/.test(h))throw Error("hex");return Array.from(h.match(/../g)||[],s=>parseInt(s,16));},hex=a=>a.map(x=>x.toString(16).padStart(2,"0")).join("");
+  for(let i=0;i<sourceData.cases.length;i++){
+    const c=sourceData.cases[i];check("case original ordinal "+i,c.ordinal===i);
+    for(const entry of sourceData.entries){
+      const e=c.expected[entry];check("u64 expected status "+i+"/"+entry,typeof e.status_u64==="string"&&/^(0|[1-9][0-9]*)$/.test(e.status_u64)&&BigInt(e.status_u64)<(1n<<64n));
+      counts[entry][e.status_u64]=(counts[entry][e.status_u64]||0)+1;
+      if(entry.endsWith("check_v1"))check("authority entry unchanged "+i,e.authority_unchanged===true&&e.ordered_store_segments.length===0);
+      else{
+        const out=decode(c.input.output_hex);
+        for(const s of e.ordered_store_segments){const bytes=decode(s.hex);check("bounded original store segment "+i+"/"+s.offset,s.root==="output"&&Number.isSafeInteger(s.offset)&&s.offset>=0&&s.offset+bytes.length<=out.length);out.splice(s.offset,bytes.length,...bytes);writeBytes+=bytes.length;}
+        check("full expected roots and stored bytes "+i,hex(out)===e.output_hex&&e.readonly_inputs_unchanged===true);
+        check("zero-write refusal or complete fixed plan "+i,e.status_u64==="0"?e.ordered_store_segments.reduce((n,s)=>n+s.hex.length/2,0)===3096:e.ordered_store_segments.length===0&&e.output_hex===c.input.output_hex);
+      }
+    }
+  }
+  check("complete expected outcome histogram",same(counts,sourceData.expected_outcomes));
+  check("planned subject write bytes",writeBytes===170280);
+  const conformance=JSON.parse(T.conformance),oldConformance=JSON.parse(T.parent_conformance),made=eval(T.conformance_author)(T.parent_conformance,I);
+  check("complete134 independently authored fixtures",I.canonical(made)===T.conformance);
+  check("exact71/63 fixtures",conformance.runtime_cases.length===71&&conformance.parse_refusals.length===63);
+  for(let i=0;i<37;i++)check("unchanged parent runtime row "+i,same(conformance.runtime_cases[i],oldConformance.runtime_cases[i]));
+  for(let i=0;i<42;i++){
+    const c=conformance.parse_refusals[i],p=oldConformance.parse_refusals[i],expected=JSON.parse(JSON.stringify(p));
+    if(p.id==="source-over-byte-bound")expected.source+=" ".repeat(65536);
+    if(p.id==="source-over-line-bound")expected.source+="\n".repeat(3072);
+    check("retained parent parser row "+p.id,same(c,expected));
+  }
+  const fixtureShape=[],fixtureCosts=[];let returns=0,precall=0,entered=0,fixtureStores=0;
+  function straight(source){
+    const fns={};for(const m of source.matchAll(/^fn (\w+)\([^\n]*\n([\s\S]*?)^end$/gm)){const body=m[2],blocks=[...body.matchAll(/^block /gm)].length;if(blocks!==1)return null;const lines=body.split("\n").filter(x=>x.startsWith("  "));fns[m[1]]={own:lines.length,calls:[...body.matchAll(/= call\([^)]*\) \{"function":"([^"]+)"\}/g)].map(x=>x[1])};}
+    function cost(n,stack){if(stack.includes(n)||!fns[n])throw Error("straight cost graph");const cs=fns[n].calls.map(c=>cost(c,[...stack,n]));return{ir:fns[n].own+cs.reduce((a,x)=>a+x.ir,0),blocks:1+cs.reduce((a,x)=>a+x.blocks,0),frames:Math.max(1,...cs.map(x=>1+x.frames))};}return cost("probe",[]);
+  }
+  for(const c of conformance.runtime_cases){
+    const sh=inspect(c.source,c.contract);check("static fixture shape "+c.id,sh.functions===c.contract.functions.length&&sh.active_call_frames<=4);
+    fixtureShape.push({id:c.id,status:"STATIC_TEXT_ACCEPT",shape:sh});
+    const e=c.expected,backings=c.backings.map(x=>decode(x.hex));
+    if(e.error){check("actual error guard exists "+c.id,T.vm.includes(e.error));check("exception counts nonnegative "+c.id,Object.values(e.delta).every(x=>Number.isSafeInteger(x)&&x>=0));if(e.delta.calls===0){precall++;check("precall zero work "+c.id,Object.values(e.delta).every(x=>x===0));}else{entered++;check("entered exception no return "+c.id,e.delta.calls===1&&e.delta.returns===0);}fixtureStores+=e.delta.stores;continue;}
+    returns++;const stores=[];
+    for(const event of e.memory_events){
+      const [kind,r,offset,value]=event,region=c.regions[r];check("fixture event bounds "+c.id+"/"+stores.length,region&&Number.isSafeInteger(offset)&&offset>=0&&offset<region.length&&Number.isInteger(value)&&value>=0&&value<=255);
+      const backing=backings[region.backing],at=region.offset+offset;
+      if(kind==="load")check("fixture live expected load "+c.id+"/"+at,backing[at]===value);else{check("fixture store permission "+c.id+"/"+at,kind==="store"&&!region.readonly&&c.backings[region.backing].mutable);backing[at]=value;stores.push([r,offset,value]);}
+    }
+    check("fixture exact original store list "+c.id,same(stores,e.stores));
+    check("fixture complete backing comparison "+c.id,same(backings.map(hex),c.expected_backings||c.backings.map(x=>x.hex)));
+    fixtureStores+=e.stores.length;
+    const n=straight(c.source);
+    if(n){check("straight fixture exact costs "+c.id,n.ir===e.instructions&&n.blocks===e.blocks&&n.frames===e.frames);fixtureCosts.push({id:c.id,status:"STATIC_STRAIGHT_LINE_COST",...n});}
+    else fixtureCosts.push({id:c.id,status:"RETAINED_MULTIBLOCK_PARENT_COST_NOT_REEXECUTED",expected:{ir:e.instructions,blocks:e.blocks,frames:e.frames}});
+    check("expected scalar lexical width "+c.id,e.return.type==="bool"?typeof e.return.value==="boolean":typeof e.return.value==="string"&&BigInt(e.return.value)>=0n&&BigInt(e.return.value)<(1n<<BigInt(e.return.type==="u8"?8:e.return.type==="u32"?32:64)));
+  }
+  const parserShape=[];
+  for(const c of conformance.parse_refusals){let error=null;try{inspect(c.source,c.contract);}catch(e){error=String(e);}check("independent static refusal "+c.id,error!==null);check("actual parser guard text "+c.id,T.vm.includes(c.expected_error));parserShape.push({id:c.id,status:"STATIC_TEXT_REFUSE",independent_error:error,planned_python_error:c.expected_error});}
+  check("planned language runtime partition",returns===34&&precall===13&&entered===24&&returns+precall+entered===71);
+  check("planned fixture store total",fixtureStores===28);
+  const totals={parses:1+71+63,calls:520+71-precall,returns:520+returns,stores:writeBytes+fixtureStores};
+  check("planned global counter subset",same(totals,{parses:135,calls:578,returns:554,stores:170308}));
+  check("exact five SOURCE methods",(T.driver.match(/^        def test_[0-9]+_/gm)||[]).length===5);
+  const labels=[...T.driver.matchAll(/mutations\.append\(\("([^"]+)"/g)].map(x=>x[1]);
+  check("eleven literal and two range observer corruptions",labels.length===11&&T.driver.includes('(4, "wrong-root-relative-range-offset"), (5, "wrong-range-extent")'));
+  for(const x of ["paired-idempotent-extra-store","load-function-without-load-opcode","loan-block-without-loan-opcode","return-is-not-an-integer"])check("specific observer corruption "+x,labels.includes(x));
+  check("actual framework log separated",T.driver.includes("unittest.TextTestRunner(stream=test_log, verbosity=2)")&&T.driver.includes('"unittest.stdout.txt": inner_stdout.getvalue()')&&T.driver.includes('"unittest.log": test_log.getvalue()'));
+  check("counter closure derives every returned/failed row",T.driver.includes('for row in task_rows + language_rows:')&&T.driver.includes('summed["parses"] += 1 + len(conformance["runtime_cases"])'));
+  check("failure context not fabricated",T.driver.includes('"failure_context_returned": False')&&!T.driver.includes('"failure_context": result'));
+  const selection=JSON.parse(T.selection),spec=JSON.parse(T.spec);
+  check("driver exact nine input pins",same(selection.case_identity,spec.case_identity)&&same(selection.expected_counts,spec.expected_counts)&&Object.keys(selection.input_files).length===9);
+  check("no private paths in source data",![T.vm,T.driver,T.conformance,T.source_inputs,T.documentation].some(x=>/\/home\/qian-qi|<PRIVATE_AGGREGATE238_VALUE_06>/.test(x)));
+  return{schema:"heptakernel.task-aggregate-source-validation.static-consumer-review.v1",status:"STATIC_PASS_SUBJECT_AND_PYTHON_UNEXECUTED",inputs:Object.fromEntries(Object.entries(T).map(([r,s])=>[r,id(s)])),checks,check_count:checks.length,subject_shape:shape,whole_inverses:inv,preserved_driver_helpers:preserved,planned_subject_outcomes:counts,planned_global_counter_subset:totals,language_fixture_partition:{runtime:71,returns,precall_refusals:precall,entered_exceptions:entered,parser_refusals:63,stores:fixtureStores},fixture_static_shape:fixtureShape,fixture_static_cost:fixtureCosts,parser_static_refusals:parserShape,execution_limits:{instructions:65536,blocks:8192,frames:4,block_lines:64,physical_parameters:16},claims:{python_parser_or_vm:false,subject_execution:false,native:false,physical_reclamation:false,independent_source_load_order:false,cross_list_event_order:false},h_calls:0,process_starts:0,main_writes:0};
+})

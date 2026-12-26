@@ -1,0 +1,51 @@
+function reviewAggregateSourceCollection(T,I,B){
+ "use strict";
+ const checks=[],same=(a,b)=>I.canonical(a)===I.canonical(b),ck=(check,pass)=>{if(!pass)throw Error("aggregate collection replay: "+check);checks.push({check,pass:true});};
+ const selection=JSON.parse(T.selection),spec=JSON.parse(T.spec),C=JSON.parse(T.collection_contract_r1_final),A=JSON.parse(T.collection_adaptation),S=JSON.parse(T.expectations);
+ ck("frozen producer candidate unchanged",I.gitBlob(T.driver)==="41d3555ba82bd848fee3fb1619169993a2e2bfb7"&&I.gitBlob(T.vm)==="7704818d957f205892305e6d6560899382b31ce8"&&I.gitBlob(T.spec)==="26d624a355cca825584bfd656538f28527d44900");
+ ck("original collection ca71 unchanged",I.gitBlob(T.collection_contract_r1_final)==="ca71b0603f73f382f7a42c7d86b85b75ee150ca7");
+ ck("only source report readers adapted",A.H_calls===0&&A.producer_starts===0&&A.main_writes===0&&A.state==="FROZEN_READERS_ONLY_SOURCE_NOT_EXECUTED");
+ ck("exact private reader bindings",same(Object.keys(B).sort(),["base","source_key","workspace"])&&Object.entries(B).every(([name,text])=>typeof text==="string"&&I.identity(text).bytes===spec.binding_identities[name].bytes&&I.sha256(text)===spec.binding_identities[name].sha256));
+ const pairs=[
+  ["parent_deriver","deriver","deriver_inverse"],
+  ["parent_expectations","expectations","expectations_inverse"],
+  ["parent_reader","reader","reader_inverse"],
+  ["parent_synthetic","synthetic","synthetic_inverse"],
+  ["parent_reader_review","reader_review","reader_review_inverse"]
+ ];
+ for(const[p,c,q]of pairs){
+  const proof=JSON.parse(T[q]);ck(c+" complete parent and child identities",same(I.identity(T[p]),proof.parent)&&same(I.identity(T[c]),proof.child));
+  let f=T[p];for(const [j,e]of proof.edits.entries()){ck(c+" original span "+j,f.slice(e.position,e.position+e.old.length)===e.old);f=f.slice(0,e.position)+e.new+f.slice(e.position+e.old.length);}
+  ck(c+" whole forward",f===T[c]);
+  for(const[j,e]of proof.edits.slice().reverse().entries()){ck(c+" new span "+j,f.slice(e.position,e.position+e.new.length)===e.new);f=f.slice(0,e.position)+e.old+f.slice(e.position+e.new.length);}
+  ck(c+" whole reverse",f===T[p]);
+ }
+ const pack=JSON.parse(T.parent_capture_helpers),pt=pack.sources["root-verify-complete-captured-text-file-source"],proof=JSON.parse(T.portable_text_reader_inverse),edit=proof.edits[0];
+ ck("explicit integrity injection exact complete parent and child",same(I.identity(pt),proof.parent)&&same(I.identity(T.portable_text_reader),proof.child)&&pt.slice(edit.position,edit.position+edit.old.length)===edit.old&&pt.slice(0,edit.position)+edit.new+pt.slice(edit.position+edit.old.length)===T.portable_text_reader);
+ ck("UTF8 helper inverse complete",T.portable_text_reader.slice(0,edit.position)+edit.old+T.portable_text_reader.slice(edit.position+edit.new.length)===pt);
+ const d=eval("("+T.deriver+")")(Object.fromEntries(["driver","spec","selection","core_abi","subject","vm","conformance","case_part0","case_part1","case_part2","case_part3","case_part4"].map(r=>[r,T[r]])),I);
+ ck("complete frozen derivation result",I.canonical(d)===T.derivation_result);
+ ck("complete independently derived report expectations",I.canonical(d.contract)===T.expectations);
+ ck("planned counter subset matches original ca71 and specification",same(S.expected_counters,C.success_requirements.planned_counter_subset)&&same(S.expected_counters,spec.planned_counter_subset));
+ ck("two complete outcome maps match original ca71",same(S.task_counts.outcomes,C.success_requirements.expected_outcomes));
+ ck("18 complete originals plus raw3 only metadata",C.critical.length===5&&C.durables.length===13&&C.raw_streams.length===3&&A.topology.complete_files===18);
+ ck("exact original critical filenames and mode",same(C.critical.map(x=>x.role),S.critical_names)&&C.critical.every(x=>x.expected_mode===384));
+ ck("raw names and expected667 rows",same(Object.fromEntries(C.raw_streams.map(x=>[x.name,x.planned_rows])),S.raw_reported_rows)&&Object.values(S.raw_reported_rows).reduce((a,b)=>a+b,0)===667);
+ ck("actual framework log separated from printed summary",S.framework_log_role==="unittest.log"&&T.driver.includes("TextTestRunner(stream=test_log, verbosity=2)")&&S.unittest_methods.length===5);
+ ck("partial failures retain actual byte/counter boundary",S.language_partition.entered_exceptions===24&&S.language_partition.preentry_refusals===13&&S.language_partition.exceptional_delta.loads===4&&S.language_partition.exception_stores===10&&S.language_partition.loans_started-S.language_partition.loans_ended===2);
+ ck("range batch effects do not imply one IR per byte",T.reader.includes("call loan return counts fit charged operations")&&!T.reader.includes("r.counters.loads+r.counters.stores+r.counters.internal_calls"));
+ ck("exact original numeric scanner unchanged",T.reader.includes(T.lexical_helper)&&pack.sources["root-json-lexical-scan-source"]===T.lexical_helper);
+ const rr=eval("("+T.reader_review+")")({expectations:T.expectations,reader:T.reader,synthetic:T.synthetic,lexical_helper:T.lexical_helper},I,{workspace:B.workspace,base:B.base});
+ ck("complete synthetic report-reader result",I.canonical(rr)===T.reader_result);
+ ck("synthetic report interface not actual SOURCE",rr.status==="PASS_SYNTHETIC_INTERFACE_ONLY"&&rr.execution_boundary.actual_SOURCE_result===false&&rr.negative_count===136);
+ const ct=Object.fromEntries(["parent_capture_helpers","parent_batch_reader","capture_verifier","numeric_lexemes","portable_text_reader","capture_adapters","selection"].map(r=>[r,T[r]]));
+ const cr=eval("("+T.capture_review+")")(ct,I,B);
+ ck("complete capture-only synthetic result",I.canonical(cr)===T.capture_result);
+ ck("original process helper retains all24 checks",cr.process_helper_checks.length===24&&cr.actual_H_calls===0&&cr.actual_processes===0);
+ ck("helper directory and authority binding remain explicit",A.process.authority_required.includes("exact13-name actual listing")&&A.original_captures.strict_boundary.includes("separate preserved transports"));
+ ck("frozen stdin and CPU/env semantics retained",I.identity(T.selection).bytes===3285&&A.process.expected_PV_checks===24&&A.process.CPU==="OMITTED"&&A.process.explicit_env===true&&same(C.ordinary_request_fields,["args","cwd","env","executable","host","idempotency_key","memory_max_bytes","nice","stdin","timeout_seconds"]));
+ ck("source and reader expected common bounds unchanged",same(S.bounds,{instruction_fuel:65536,block_fuel:8192,active_frames:4,physical_parameters:16,public_physical_parameters:6,instructions_per_block:64})&&same(S.source_inventory_bounds,spec.source_inventory_bounds));
+ ck("no qualification or future job invented",A.topology.no_actual_job_or_nonce_assumed===true&&!Object.hasOwn(A,"actual_job")&&C.state==="FROZEN_PLAN_UNEXECUTED");
+ for(const role of["deriver","reader","synthetic","reader_review","capture_adapters","capture_review"])ck(role+" pure data-only code",!/\b(?:tools|process_start|exec_command|child_process)\s*[.(]/.test(T[role]));
+ return {schema:"heptakernel.task-aggregate-source.collection-adaptation-static-replay.v1",status:"PASS_PURE_JS_ONLY",checks,check_count:checks.length,derivation_checks:d.check_count,report_reader_checks:rr.check_count,report_negative_cases:rr.negative_count,synthetic_report_checks:rr.positive_cases.map(p=>({variant:p.variant,report:p.report.check_count,metadata:p.metadata.check_count,summary:p.summary.check_count})),capture_review_checks:cr.check_count,capture_negative_cases:cr.negative_count,synthetic_capture_checks:{binary:cr.complete_binary_positive.checks,empty:cr.empty_binary_positive.checks,batch:cr.batch_positive.checks,process:cr.process_helper_checks.length},plan:S.expected_counters,expected_language_partition:S.language_partition,complete_original_file_count:18,raw_stream_count:3,reported_raw_rows:667,H_calls:0,Python_calls:0,VM_calls:0,subject_calls:0,process_starts:0,main_writes:0,actual_SOURCE_result:false,source_unchanged:true};
+}

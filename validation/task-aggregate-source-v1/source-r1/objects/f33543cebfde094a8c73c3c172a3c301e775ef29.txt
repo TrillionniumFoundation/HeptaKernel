@@ -1,0 +1,159 @@
+function reviewAggregateSourceConsumer(T,I){
+ "use strict";
+ const checks=[],ck=(label,ok,details=null)=>{if(!ok)throw Error("aggregate independent peer: "+label);checks.push({check:label,pass:true,...(details===null?{}:{details})});},same=(a,b)=>I.canonical(a)===I.canonical(b);
+ const pins={
+ vm:"7704818d957f205892305e6d6560899382b31ce8",driver:"41d3555ba82bd848fee3fb1619169993a2e2bfb7",
+ vm_inverse:"a4b45a800013a3b936db2e9d8d07658d6d6aa11a",driver_inverse:"4a0c984f3acb234e8d82b4933b95e3f599551d52",
+ language:"898ebcf97bd75ae456842aa008cd48e00cc41403",fixtures:"f14660bf354ee73bd591db92236df2d6a1bbd722",cases:"2f028c467af0fdb50ca55a5dc65d3a332f0bd864",
+ parent_vm:"7043aba5c975f71358606a86874d9ad7aaaf2265",parent_driver:"da960a6eaf70ef1aac005f3cdfcee421dbcb9257",
+ subject:"61e004b33c91a8a4e34abd02273dd14a0f01aa49",
+ language_subviews:"3410d72ab0ab5e41f813cf7e7cd10bc497673308",language_disjoint:"53524b17d126dce551c69d81f4610210a2629d6a",
+ language_opcodes:"eb2d086258503e6e4e9b5aa16ccb059eebe1d4b3",language_runtime:"dd24880949eef55aa7516ddafe9e023c09ec48d6",
+ language_prelink:"62bd5e8820c744ee08b3aa509603200948e15cac",language_generator:"5a509c2592420c6fcb869be2dc41da2e1630a419",
+ language_toolchain_lock:"a4b8a2a59ba99c11187cd93c8b0ca402088cd28f",language_subviews_lock:"69fe70f1f9cce616b0dbd088778d9f73a94cd493"};
+ for(const [role,sha]of Object.entries(pins))ck("complete immutable input "+role,typeof T[role]==="string"&&I.gitBlob(T[role])===sha);
+ const V=T.vm,D=T.driver,L=JSON.parse(T.language),F=JSON.parse(T.fixtures),C=JSON.parse(T.cases),MAX=(1n<<64n)-1n;
+ function inverse(role,parent,child,count){const p=JSON.parse(T[role]);ck(role+" complete parent and child",same(I.identity(parent),p.parent)&&same(I.identity(child),p.child)&&p.edits.length===count);let x=parent;for(const [i,e]of p.edits.entries()){ck(role+" exact forward span "+i,e.count===1&&Number.isSafeInteger(e.position)&&x.slice(e.position,e.position+e.old.length)===e.old&&x.split(e.old).length===2);x=x.slice(0,e.position)+e.new+x.slice(e.position+e.old.length);}ck(role+" whole forward bytes",x===child);for(let i=p.edits.length-1;i>=0;i--){const e=p.edits[i];ck(role+" exact reverse span "+i,x.slice(e.position,e.position+e.new.length)===e.new);x=x.slice(0,e.position)+e.old+x.slice(e.position+e.new.length);}ck(role+" whole reverse bytes",x===parent);}
+ inverse("vm_inverse",T.parent_vm,V,23);inverse("driver_inverse",T.parent_driver,D,4);
+ function unit(source,name,kind="def"){const re=new RegExp("^"+kind+" "+name.replace(/[.*+?^$()|[\]\\]/g,"\\$&")+"(?:\\(|:)","m"),m=re.exec(source);if(!m)throw Error("missing whole unit "+name);const next=/^(?:def|class) [A-Za-z_]/gm;next.lastIndex=m.index+1;const e=next.exec(source);return source.slice(m.index,e?e.index:source.length);}
+ const vmSame=[["require","def"],["annotation","def"],["parameters","def"],["arguments","def"],["Program","class"],["_View","class"],["checked_value","def"],["_disjoint","def"]];
+ for(const [n,k]of vmSame)ck("complete parent VM retained "+n,unit(V,n,k)===unit(T.parent_vm,n,k),I.identity(unit(V,n,k)));
+ const io=JSON.parse(T.driver_inverse).retained_io_units;ck("nine complete parent I/O units declared",same(io,["require","canonical","unique_json","identity","stat_fields","exact_read","counter_delta","append_record","snapshot_backings"]));
+ for(const n of io)ck("complete parent driver retained "+n,unit(D,n)===unit(T.parent_driver,n),I.identity(unit(D,n)));
+ const fragments=[
+ ["VM default and maximum fuel",V,'INSTRUCTION_FUEL = 65536\nBLOCK_FUEL = 8192'],
+ ["VM physical and active frame caps",V,'"typed_parameters": 16, "physical_parameters": 16,\n                 "public_physical_parameters": 6, "active_frames": 4'],
+ ["closed declared disjoint profile",V,'"hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf"'],
+ ["source parser counts even refused parse",V,'COUNTERS["parses"] += 1'],
+ ["all functions match explicit signatures and order",V,'require(function is None and tuple(functions) == tuple(signatures),'],
+ ["callee complete type and effect checks",V,'require(typ == result and types == formal, "complete typed call")\n                        require(set(effects) <= set(function["effects"]), "call effect inclusion")'],
+ ["view child access suspension",V,'require(not self.children, "runtime parent suspended until all child loans end")'],
+ ["formal clone retains root backing offset extent and upstream",V,'formals.append(_View(value.root, value.backing, value.offset, value.length,\n                                 typ == "readbuf", frame, upstream=value)'],
+ ["root origin uses public argument",V,'origin = supplied_args[view.root]'],
+ ["root-relative observation result",V,'return absolute - origin.offset'],
+ ["range preserves parent and physical region",V,'value = _View(parent.root, parent.backing, parent.offset + offset, size,\n                                      True, frame, parent=parent, loan_id=loan_id)'],
+ ["nearest upstream loan is used as parent",V,'while ancestor.loan_id is None and ancestor.upstream is not None:\n                            ancestor = ancestor.upstream'],
+ ["callee cannot end a formal",V,'require(caps[name]["parent"] is not None, "callee cannot end a formal loan")'],
+ ["end requires frame ownership and no live children",V,'require(view.frame is frame and view.parent is not None and\n                            not view.children, "end only this frame\'s childless local loan")'],
+ ["closed loan counters only on normal return",V,'require(context["loans_started"] == context["loans_ended"], "balanced ordinary-return loans")'],
+ ["typed scalar selection",V,'types == ("bool", typ, typ), "typed scalar selection")'],
+ ["exact unsigned subtraction",V,'value = (operands[0] - operands[1]) & LIMITS[typ]'],
+ ["range offset subtraction bound",V,'offset <= view.length and size <= view.length - offset'],
+ ["derived pointer carry check",V,'require(view.offset <= MASK - offset, "derived region index does not wrap")'],
+ ["copy rejects identical capability roots",V,'require(destination.root != source.root,\n                                "runtime range copy requires distinct roots")'],
+ ["all byte effects follow complete preflight",V,'_range(destination, dst_offset, size)\n                        _range(source, src_offset, size)'],
+ ["byte store follows live source read",V,'byte = source.backing[source.offset + src_offset + index]'],
+ ["range memory load count per byte",V,'COUNTERS["loads"] += 1\n                        destination.backing'],
+ ["range memory store count per byte",V,'COUNTERS["stores"] += 1\n                elif kind in ("branch", "jump"):'],
+ ["full pinned raw module compile",D,'exec(compile(raw_by_role["vm"], str(vm_path), "exec", dont_inherit=True), vm.__dict__)'],
+ ["isolated module assignment before raw compile",D,'sys.modules[spec.name] = vm'],
+ ["all exact input bytes before execution",D,'raw_by_role[role], input_records[role] = exact_read(inputs_root / pin["basename"], pin)'],
+ ["subject complete original ASCII passed to parser",D,'source = raw_by_role["subject"].decode("ascii")'],
+ ["original expected data remains driver-only",D,'cases = unique_json(case_raw.decode("ascii"))'],
+ ["fresh base refuses previous attempt",D,'require(not base.exists(), "fresh source base; never overwrite an earlier attempt")'],
+ ["full original cases both exports called",D,'for case in cases["cases"]:\n                for entry_index, entry in enumerate(EXPORTS):'],
+ ["event guards use varied nonzero offsets",D,'prefix = bytes([0xA0 + i]) * (16 + (case["ordinal"] + i + entry_index) % 8)'],
+ ["two readonly roots",D,'readonly=(entry_index == 0 or i < 2)'],
+ ["full failure backing retained without invented context",D,'"failure_context_returned": False,\n                                       "after_backings": snapshot_backings(backings)'],
+ ["real TextTestRunner",D,'outcome = unittest.TextTestRunner(stream=test_log, verbosity=2).run(\n                unittest.defaultTestLoader.loadTestsFromTestCase(AggregateOwnerSourceControls))'],
+ ["real runner log distinct from redirected stdout",D,'"unittest.stderr.txt": inner_stderr.getvalue(), "unittest.log": test_log.getvalue()'],
+ ["all counters include failed runtime and parse rows",D,'for row in task_rows + language_rows:'],
+ ["successful parse adjustment is explicit",D,'summed["parses"] += 1 + len(conformance["runtime_cases"])'],
+ ["no fabricated source load-order proof",D,'Source load order and execution order across memory and loan lists are not independently proved.'],
+ ["no fabricated failure trace",D,'No returned failure context or fabricated event trace is reconstructed.'],
+ ["no native or privileged qualification",D,'"native_or_privileged_qualification": False'],
+ ["upstream subtype preserves root",T.language_subviews,'loan_produce(w, v, a)'],
+ ["upstream subview full range before pointer",T.language_subviews,'bulk_range_guard(o, w, a, offset, size)'],
+ ["upstream empty pointer carry requirement",T.language_subviews,'Even an empty derived pointer must not wrap.'],
+ ["upstream copy requires distinct checked roots",T.language_generator,'get(w, CAPBASE + a * 24) == get(w, CAPBASE + b * 24)'],
+ ["upstream two ranges guarded",T.language_generator,'bulk_range_guard(o, w, a, c, e)\n                bulk_range_guard(o, w, b, d, e)'],
+ ["upstream zero still validates ranges",T.language_generator,'Validate even empty ranges, then skip derived pointers when count is zero.'],
+ ["upstream disjoint profile refuses block-crossing local loans",T.language_disjoint,'if get(w, 736) == 1 and get(w, 280) != 0:'],
+ ["catalog copy signature and effects",T.language_opcodes,'OpcodeSpec("buffer.copy_range", ("mutbuf", "readbuf", "usize", "usize", "usize"), (), effects=("read", "write", "trap")'],
+ ["catalog fill signature and effects",T.language_opcodes,'OpcodeSpec("buffer.fill_range", ("mutbuf", "usize", "usize", "u8"), (), effects=("write", "trap")'],
+ ["catalog select",T.language_opcodes,'OpcodeSpec("select", ("bool", "scalar", "=1"), ("=1",)'],
+ ["reference runtime preflights source and destination",T.language_runtime,'size > dst_size - dst_offset or size > src_size - src_offset'],
+ ["reference runtime rejects same owner",T.language_runtime,'or not isinstance(src_view, _View) or destination is source)']
+ ];
+ for(const [label,text,part]of fragments)ck(label,text.includes(part));
+ ck("no module loader execution path",!D.includes("spec.loader.exec_module")&&!D.includes("SourceFileLoader"));
+ const mainCompile=D.indexOf('exec(compile(raw_by_role["vm"]');ck("complete verified input reads precede compile",D.indexOf('raw_by_role[role], input_records[role] = exact_read')<mainCompile&&D.indexOf("vm.parse(source)")>mainCompile);
+ ck("VM contains no fixed case oracle file access",!V.includes("expected_outcomes")&&!V.includes("complete260")&&!V.includes("exact_read(")&&!V.includes("open("));
+ const rng=unit(V,"_range"),bulk=V.slice(V.indexOf('elif kind in ("copy_range", "fill_range"):'),V.indexOf('elif kind in ("branch", "jump"):',V.indexOf('elif kind in ("copy_range", "fill_range"):')));
+ for(const p of ["destination.access(True)","source.access()","destination.root != source.root","_range(destination, dst_offset, size)","_range(source, src_offset, size)","checked_value(byte, \"u8\")"])ck("range preflight before any access "+p,bulk.indexOf(p)>=0&&bulk.indexOf(p)<bulk.indexOf("for index in range(size):"));
+ ck("range helper itself has no memory access",!rng.includes(".backing[")&&!rng.includes('COUNTERS["loads"]')&&!rng.includes('COUNTERS["stores"]'));
+ const matched=[...T.subject.matchAll(/^fn ([A-Za-z_][A-Za-z_0-9]*)\(([^\n]*)\) -> \(([^)]+)\) effects\(([^)]*)\) entry\(start\)\n[\s\S]*?^end\n/gm)];
+ const fs=new Map(matched.map(m=>[m[1],{name:m[1],body:m[0],parameters:m[2]?m[2].split(",").map(x=>x.split(":")):[],result:m[3],effects:m[4]?m[4].split(","):[]}]));
+ ck("all 24 complete function units bound",fs.size===24&&matched.length===24&&L.functions.length===24);
+ let totalBlocks=0,totalIR=0,maxPhysical=0,maxTyped=0,maxIR=0,borrowSites=0,copySites=0,fillSites=0;
+ const calls=new Map(),blockCensus=[];
+ for(const row of L.functions){const f=fs.get(row.function);ck("complete function identity "+row.function,!!f&&same(I.identity(f.body),row.identity));const bm=[...f.body.matchAll(/^block ([A-Za-z_][A-Za-z_0-9]*)\(([^\n]*)\)\n([\s\S]*?)(?=^block |^end\n)/gm)];ck("bounded blocks "+f.name,bm.length>0&&bm.length<=96);calls.set(f.name,new Set());const allNames=new Set(bm.map(m=>m[1])),opCounts={};
+  const words=f.parameters.reduce((n,p)=>n+(["readbuf","mutbuf"].includes(p[1])?2:1),0);ck("complete function parameter budget "+f.name,f.parameters.length<=16&&words<=16);if(f.name.startsWith("native_"))ck("public six-word boundary "+f.name,words<=6);
+  for(const b of bm){const params=b[2]?b[2].split(",").map(x=>x.split(":")):[],ir=b[3].trimEnd().split("\n"),physical=params.reduce((n,p)=>n+(["readbuf","mutbuf"].includes(p[1])?2:1),0);ck("block budget "+f.name+":"+b[1],params.length<=16&&physical<=16&&ir.length>0&&ir.length<=64);totalBlocks++;totalIR+=ir.length;maxPhysical=Math.max(maxPhysical,physical);maxTyped=Math.max(maxTyped,params.length);maxIR=Math.max(maxIR,ir.length);
+   for(const line of ir){const op=/^\s+(?:[A-Za-z_][A-Za-z_0-9]*:[a-z0-9]+|_) = ([a-z._]+)\(/.exec(line);if(op)opCounts[op[1]]=(opCounts[op[1]]||0)+1;const call=/ = call\([^)]*\) \{"function":"([^"]+)"\}/.exec(line);if(call){ck("declared actual call "+f.name+" to "+call[1],fs.has(call[1]));calls.get(f.name).add(call[1]);}const edge=/^\s*jump ([A-Za-z_][A-Za-z_0-9]*)\(/.exec(line);if(edge)ck("actual jump target "+f.name+":"+edge[1],allNames.has(edge[1]));const branch=/^\s*branch \w+ (\w+)\([^)]*\) (\w+)\(/.exec(line);if(branch)ck("both actual branch targets "+f.name+":"+b[1],allNames.has(branch[1])&&allNames.has(branch[2]));}
+   blockCensus.push({function:f.name,block:b[1],typed:params.length,physical,ir:ir.length});
+  }
+  ck("full actual opcode census "+f.name,same(opCounts,row.opcodes));borrowSites+=opCounts["borrow.read_range"]||0;copySites+=opCounts["buffer.copy_range"]||0;fillSites+=opCounts["buffer.fill_range"]||0;
+ }
+ const reach=new Set();function frames(n,stack=[]){if(stack.includes(n))throw Error("actual source call cycle");reach.add(n);return Math.max(stack.length+1,...[...calls.get(n)].map(x=>frames(x,[...stack,n])));}
+ const entries=C.entries,maxFrames=Math.max(...entries.map(x=>frames(x)));ck("complete source reaches all functions in four frames",reach.size===24&&maxFrames===4);
+ ck("three read ranges and five complete bulk operations",borrowSites===3&&copySites===3&&fillSites===2);
+ const hex=s=>{if(typeof s!=="string"||s.length%2||!/^[0-9a-f]*$/.test(s))throw Error("canonical hex");return Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));},hexOf=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+ const outcomes=Object.fromEntries(entries.map(x=>[x,{}]));let expectedStores=0,plans=0;
+ ck("all 260 ordered inputs and both entries",C.cases.length===260&&C.case_count===260&&C.planned_subject_calls===520&&new Set(C.cases.map(x=>x.id)).size===260);
+ for(const [ordinal,c]of C.cases.entries()){ck("fixed case ordinal "+ordinal,c.ordinal===ordinal&&same(Object.keys(c.expected).sort(),[...entries].sort()));for(const n of ["authority","request","output"])hex(c.input[n+"_hex"]);
+  for(const entry of entries){const e=c.expected[entry],status=BigInt(e.status_u64);ck("full unsigned expected status "+ordinal+"/"+entry,status>=0n&&status<=MAX);outcomes[entry][e.status_u64]=(outcomes[entry][e.status_u64]||0)+1;let n=0;const output=hex(c.input.output_hex);
+   for(const seg of e.ordered_store_segments){const b=hex(seg.hex);if(seg.root!=="output"||!Number.isSafeInteger(seg.offset)||seg.offset<0||seg.offset+b.length>output.length)throw Error("whole expected segment domain");output.set(b,seg.offset);n+=b.length;}
+   if(entry===entries[0])ck("owner check all fixed cases zero write "+ordinal,e.authority_unchanged===true&&n===0);
+   else{ck("complete ordered data writes reconstruct fixed expected output "+ordinal,hexOf(output)===e.output_hex&&e.readonly_inputs_unchanged===true);ck("all nonzero planning statuses zero-write "+ordinal,status===0n||n===0&&e.output_hex===c.input.output_hex);if(status===0n){plans++;ck("each admitted plan complete ordered byte count "+ordinal,n===3096);}}
+   expectedStores+=n;
+  }
+ }
+ ck("independent expected outcome census",same(outcomes,C.expected_outcomes)&&outcomes[entries[0]]["0"]===103&&plans===55&&expectedStores===170280&&expectedStores===C.expected_write_count);
+ const runtime=F.runtime_cases,success=runtime.filter(x=>!("error"in x.expected)),failure=runtime.filter(x=>"error"in x.expected),entered=failure.filter(x=>x.expected.delta.calls===1),pre=failure.filter(x=>x.expected.delta.calls===0),keys=["blocks","calls","instructions","internal_calls","loads","loans_ended","loans_started","returns","stores"];
+ ck("134 independent language fixture census",runtime.length===71&&F.parse_refusals.length===63&&success.length===34&&entered.length===24&&pre.length===13);
+ const exceptional=Object.fromEntries(keys.map(k=>[k,entered.reduce((n,x)=>n+x.expected.delta[k],0)]));
+ for(const c of pre)ck("before-entry refusal has zero actual delta "+c.id,keys.every(k=>c.expected.delta[k]===0)&&!c.expected_backings);
+ for(const c of failure)ck("all failure fixture deltas typed and complete "+c.id,same(Object.keys(c.expected.delta).sort(),keys.slice().sort())&&Object.values(c.expected.delta).every(v=>Number.isSafeInteger(v)&&v>=0)&&c.expected.delta.returns===0);
+ let normalStores=0,normalLoads=0;
+ for(const c of success){const b=c.backings.map(x=>hex(x.hex)),expected=c.expected,stores=[];for(const event of expected.memory_events){const [op,root,offset,value]=event,arg=c.arguments[root],region=arg&&c.regions[arg.region];if(!region||!["load","store"].includes(op)||!Number.isInteger(offset)||offset<0||offset>=region.length||!Number.isInteger(value)||value<0||value>255)throw Error("complete typed synthetic memory event");const at=region.offset+offset;if(op==="load"){if(b[region.backing][at]!==value)throw Error("independent expected live byte");normalLoads++;}else{if(region.readonly||!c.backings[region.backing].mutable)throw Error("readonly synthetic expected store");b[region.backing][at]=value;stores.push([root,offset,value]);normalStores++;}}
+  ck("expected ordered memory and complete backing replay "+c.id,same(stores,expected.stores)&&same(b.map(hexOf),c.expected_backings||c.backings.map(x=>x.hex)));const value=expected.return.type==="bool"?expected.return.value:BigInt(expected.return.value);ck("full exact scalar expected return "+c.id,expected.return.type==="bool"?typeof value==="boolean":value>=0n&&value<=({u8:255n,u32:(1n<<32n)-1n,u64:MAX,usize:MAX})[expected.return.type]);
+ }
+ ck("real planned loop totals from fixtures",1+runtime.length+F.parse_refusals.length===135&&520+success.length+entered.length===578&&520+success.length===554&&170280+normalStores+exceptional.stores===170308);
+ ck("all nonzero exceptional memory and loan totals retained",same(exceptional,{blocks:26,calls:24,instructions:90,internal_calls:2,loads:4,loans_ended:0,loans_started:2,returns:0,stores:10})&&normalStores===18);
+ const byId=Object.fromEntries(runtime.map(x=>[x.id,x]));
+ for(const [id,action]of [["fuel-abort-preserves-actual-prior-write","store"],["copy/fuel-after-complete-copy","copy"],["copy/failed-range-preserves-prior-store","prior-store"],["fill/fuel-after-full-byte-effects","fill"]]){
+  const c=byId[id],b=c.backings.map(x=>hex(x.hex)),dst=c.regions[c.arguments[0].region],at=dst.offset;
+  if(action==="store")b[dst.backing][at]=42;if(action==="prior-store")b[dst.backing][at]=77;
+  if(action==="fill")b[dst.backing].fill(165,at,at+4);
+  if(action==="copy"){const src=c.regions[c.arguments[1].region];for(let k=0;k<4;k++)b[dst.backing][at+k]=b[src.backing][src.offset+k];}
+  ck("independent pre-failure backing consequence "+id,same(b.map(hexOf),c.expected_backings));
+ }
+ for(const c of F.parse_refusals)ck("parser refusal retains source and real guard vocabulary "+c.id,typeof c.source==="string"&&typeof c.expected_error==="string"&&V.includes(c.expected_error)&&c.contract.exports.length>0);
+ function range(extent,offset,size,origin=0n){return [extent,offset,size,origin].every(x=>typeof x==="bigint"&&x>=0n&&x<=MAX)&&offset<=extent&&size<=extent-offset&&origin<=MAX-offset;}
+ let rangeFacts=0;for(let extent=0n;extent<=8n;extent++)for(let off=0n;off<=10n;off++)for(let count=0n;count<=10n;count++){const a=range(extent,off,count),b=off+count<=extent;ck("independent complete range "+rangeFacts,a===b);rangeFacts++;}
+ ck("exact-end zero admitted but beyond-end zero refused",range(4n,4n,0n)&&!range(4n,5n,0n));
+ ck("full-u64 no overflowing count or offset",!range(4n,MAX,0n)&&!range(4n,0n,MAX)&&!range(4n,1n,1n,MAX));
+ function overlap(a,b){return a.backing===b.backing&&a.length>0&&b.length>0&&a.offset<b.offset+b.length&&b.offset<a.offset+a.length;}
+ let aliasFacts=0;for(let a=0;a<=5;a++)for(let b=0;b<=5;b++)for(let al=0;al<=5-a;al++)for(let bl=0;bl<=5-b;bl++){const x={backing:"one",offset:a,length:al},y={backing:"one",offset:b,length:bl},set=new Set(Array.from({length:al},(_,k)=>a+k));ck("independent bounded alias intervals "+aliasFacts,overlap(x,y)===Array.from({length:bl},(_,k)=>b+k).some(x=>set.has(x)));aliasFacts++;}
+ ck("empty region and separate backing nonalias",!overlap({backing:0,offset:2,length:0},{backing:0,offset:0,length:5})&&!overlap({backing:0,offset:0,length:5},{backing:1,offset:0,length:5}));
+ const root={root:2,base:13,offset:13,length:8,readonly:false,active:true,children:new Set(),parent:null,upstream:null,id:null};
+ function alive(v){if(!v.active)throw Error("ended");if(v.parent)alive(v.parent);if(v.upstream)alive(v.upstream);}
+ function access(v,write=false){alive(v);if(v.children.size||write&&v.readonly)throw Error("suspended or readonly");}
+ function child(v,off,len,id){alive(v);if(!range(BigInt(v.length),BigInt(off),BigInt(len),BigInt(v.offset)))throw Error("range");const c={...v,offset:v.offset+off,length:len,readonly:true,parent:v,upstream:null,id,children:new Set(),active:true};v.children.add(c);return c;}
+ function formal(v){access(v);return {...v,parent:null,upstream:v,children:new Set(),active:true,id:null};}
+ function end(v){alive(v);if(!v.parent||v.children.size)throw Error("not local childless");v.parent.children.delete(v);v.active=false;}
+ function rejects(label,fn){let ok=false;try{fn();}catch(_){ok=true;}ck(label,ok);}
+ const c=child(root,2,4,1);rejects("synthetic parent memory suspended with child",()=>access(root));const f=formal(c),g=child(f,1,2,2);
+ ck("synthetic callee retains public root and root-relative offset",g.root===2&&g.offset-root.offset===3&&g.length===2&&f.upstream===c);
+ rejects("synthetic callee formal cannot be ended",()=>end(f));rejects("synthetic readonly cannot write",()=>access(g,true));end(g);f.active=false;access(c);end(c);access(root,true);
+ ck("callee formal lifetime does not end caller root or loan",root.active&&root.children.size===0);rejects("synthetic double end rejected",()=>end(c));
+ ck("read-only sibling loans share an unchanged origin",(()=>{const a=child(root,0,2,3),b=child(root,4,2,4);const ok=a.root===b.root&&a.parent===b.parent;end(b);end(a);return ok;})());
+ const parentLoan=child(root,1,6,5),nestedLoan=child(parentLoan,2,2,6);rejects("synthetic true local parent requires nested child end first",()=>end(parentLoan));end(nestedLoan);end(parentLoan);access(root,true);
+ ck("u64 and u32 arithmetic fixture results use exact modular integers",BigInt(byId["scalar/u64-sub-ge-select-no-rounding"].expected.return.value)===((0n-1n)&MAX)&&BigInt(byId["scalar/u32-sub-wrap"].expected.return.value)===((0n-1n)&((1n<<32n)-1n)));
+
+ const obs=["paired-idempotent-extra-store","paired-missing-load","wrong-live-load","end-nonexistent-loan","instruction-count-drift","open-loan-at-ordinary-return","readonly-root-changed","suffix-guard-changed","load-function-without-load-opcode","loan-block-without-loan-opcode","wrong-root-relative-range-offset","wrong-range-extent","return-is-not-an-integer"];
+ for(const label of obs)ck("explicit observer corruption control "+label,D.includes('"'+label+'"'));
+ ck("observer corruption calls validator only and does not rerun subject",D.includes('row = {"id": label, "exception": str(caught.exception), "subject_rerun": False}')&&D.slice(D.indexOf("def test_04_"),D.indexOf("test_log, inner_stdout")).indexOf("vm.run(")===-1);
+ return {schema:"heptakernel.task-aggregate-source-independent-static-peer.v1",status:"PASS_STATIC_DATA_SCOPE",checks,check_count:checks.length,complete_inputs:Object.fromEntries(Object.entries(pins).map(([k,sha])=>[k,I.identity(T[k])])),whole_inverse_spans:{vm:23,driver:4},whole_retained_units:{vm:vmSame.map(x=>x[0]),driver:io},source_structure:{functions:fs.size,blocks:totalBlocks,instructions:totalIR,max_typed:maxTyped,max_physical:maxPhysical,max_block_instructions:maxIR,max_active_frames:maxFrames,read_range_sites:borrowSites,copy_range_sites:copySites,fill_range_sites:fillSites,block_census:blockCensus},fixed_expected_data:{original_inputs:260,both_entry_calls:520,outcomes,plans,ordered_stores:expectedStores},fixture_census:{runtime:runtime.length,success:success.length,pre_entry_refusals:pre.length,entered_failures:entered.length,parse_refusals:F.parse_refusals.length,exceptional_delta:exceptional,normal_expected_loads:normalLoads,normal_expected_stores:normalStores,planned_all_parses:135,planned_all_calls:578,planned_all_returns:554,planned_all_stores:170308},synthetic_scope:{range_facts:rangeFacts,alias_facts:aliasFacts,model:"Independent bounded interval/set arithmetic, expected memory replay and explicit capability lifecycle examples; no HIA or VM instruction execution."},boundaries:{Python_VM_HIA_compiler_native_executed:false,H_calls:0,producer_starts:0,staging:0,main_writes:0,source_qualification:"UNEXECUTED_CANDIDATE",actual_fixture_passes:"NOT_CLAIMED",source_load_order:"NOT_INDEPENDENTLY_PROVED",memory_loan_cross_list_order:"NOT_INDEPENDENTLY_PROVED",physical_reclamation:"NOT_PROVED",native_qualification:false,review_excludes:"New process request/staging/assembler not in this independent consumer scope."}};
+}

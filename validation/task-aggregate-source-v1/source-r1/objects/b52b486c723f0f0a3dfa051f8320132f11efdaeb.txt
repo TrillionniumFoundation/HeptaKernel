@@ -1,0 +1,179 @@
+function reviewAggregateRawSemanticCandidate(T,I){
+ "use strict";
+ const checks=[],yes=(v,label,details=null)=>{if(!v)throw Error(label);checks.push({label,pass:true,details});};
+ const wholeInputs={"driver":"41d3555ba82bd848fee3fb1619169993a2e2bfb7","vm":"7704818d957f205892305e6d6560899382b31ce8","subject":"61e004b33c91a8a4e34abd02273dd14a0f01aa49","conformance":"f14660bf354ee73bd591db92236df2d6a1bbd722","cases":"2f028c467af0fdb50ca55a5dc65d3a332f0bd864","reference":"72a7eb80f7aac59ca153696d33bd0ea8d43f5908","case_builder":"cae2a1631896193ed9a9ea81f6346a08002b174b","math":"96ee9bb667c7ac7162e8863df6148e9b4e6ed711","reader":"970bc8ef1d8746115b5f4e459d9a85ff01abfe3c","spec":"99bab83caccbf98507ae6f9ac5c9fad80947a435","range_model":"a2ba733953f5deab17ed6aebd64c52e7b995e25b","synthetic_builder":"771317d57a42089240dac854f5aa2edef6bc8c9a","synthetic":"13071d3dda7deedbc1df72494d86d8d9eb66564c","stream":"d5e859eed14b8d19bd41cf62cbe86729d8eddfc6","entry":"b7332b7deb107cf2b2757eccd083dcd6a81938d0","inverse":"f82ecb528b1b6d5cadfd2fe60a4acce88f78dae3","entry_inverse":"fa5d4b929adb8ac71d302a69d78c8fc1b7c6cbb1","framer":"0f879ed57f82fa17e40e4167be38ae6d8a8f9582","gzip_callback":"46a689dd3d95b7c653dda544dbde899159814eb8","jssha":"65dc584be7ff14356dd2a9936c37605141b28283","pako":"e1bfb8f41b13481aee59177aa305b237ba7c296a","functional_reader":"fcd7b40a12686073acadec6893d158c3de3852ee","functional_expectations":"f60634434589f6c363a43473fa82b085592a8196"};
+ yes(Object.keys(T).length===Object.keys(wholeInputs).length,"exact whole input role set");
+ for(const [role,git] of Object.entries(wholeInputs))yes(typeof T[role]==="string"&&I.gitBlob(T[role])===git,"whole immutable dependency "+role);
+ const M=eval("("+T.math+")")(I),spec=JSON.parse(T.spec),material=Object.fromEntries(["driver","vm","subject","conformance","cases"].map(k=>[k,T[k]])),R=eval("("+T.reader+")")(I,M,material,spec);
+ const model=eval("("+T.range_model+")")(M),reference=eval(T.reference)(),F=R.fixtureInfo,synthetic=M.exactJSON(T.synthetic.trimEnd()).value;
+ const normalize=x=>M.exactJSON(M.stringify(x)).value,clone=x=>normalize(x),id3=x=>{const z=I.identity(x);return{bytes:z.bytes,sha256:z.sha256,git_blob:z.git_blob};};
+ const reject=(label,f,fragment=null)=>{let error=null;try{f();}catch(e){error=String(e.message||e);}yes(error!==null&&(!fragment||error.includes(fragment)),label,{rejected:true,error});};
+ function invert(tr,label){
+  yes(I.gitBlob(tr.parent_text)===tr.parent_identity.git_blob&&I.gitBlob(tr.child_text)===tr.child_identity.git_blob,label+" complete parent/child identities");
+  let text=tr.parent_text;
+  for(const [j,e]of tr.edits.entries()){yes(M.same(I.identity(text),e.state_before)&&text.slice(e.offset,e.offset+e.old.length)===e.old,label+" forward old span "+j);text=text.slice(0,e.offset)+e.new+text.slice(e.offset+e.old.length);yes(M.same(I.identity(text),e.state_after),label+" complete forward state "+j);}
+  yes(text===tr.child_text,label+" complete child equality");
+  for(const [j,e]of tr.edits.slice().reverse().entries()){yes(text.slice(e.offset,e.offset+e.new.length)===e.new,label+" reverse new span "+j);text=text.slice(0,e.offset)+e.old+text.slice(e.offset+e.new.length);yes(M.same(I.identity(text),e.state_before),label+" complete reverse state "+j);}
+  yes(text===tr.parent_text,label+" complete original parent equality");
+ }
+ const inverse=JSON.parse(T.inverse);
+ for(const [role,tr]of Object.entries(inverse.transforms)){invert(tr,role);yes(tr.child_text===T[role],"frozen consumer uses exact inverse child "+role);}
+ invert(JSON.parse(T.entry_inverse),"archive entry");yes(JSON.parse(T.entry_inverse).child_text===T.entry,"entry inverse child exact");
+ yes(spec.state==="STATIC_READER_ACTUAL_RAW_PENDING"&&spec.actual_source_report===null&&spec.actual_raw_files===null&&spec.actual_archive===null,"no invented actual report, metadata, archive or qualification");
+ yes(M.same(R.scope,{source_load_order_independently_proved:false,memory_loan_cross_list_order_independently_proved:false,failure_execution_trace_reconstructed:false,subject_executed:false}),"preserve independent evidence boundaries");
+ const oldMath=JSON.parse(T.inverse).transforms.math.parent_text;
+ for(const [from,to]of [[" function exactJSON("," function stringify("],[" function stringify("," function staticProgram("]]){
+  const a=oldMath.slice(oldMath.indexOf(from),oldMath.indexOf(to)),b=T.math.slice(T.math.indexOf(from),T.math.indexOf(to));yes(a===b,"complete inherited exact numeric/shape helper region "+from);
+ }
+ let taskStores=0,mathRows=0;
+ for(const c of F.task)for(const entry of F.entries){
+  const e=M.reference(c.input,entry),fixed=c.expected[entry],authority=Uint8Array.from(M.bytes(c.input.authority_hex));
+  const old=entry===F.entries[0]?reference.validate(authority):reference.plan(authority,Uint8Array.from(M.bytes(c.input.request_hex)),Uint8Array.from(M.bytes(c.input.output_hex)));
+  yes(e.status_u64===old.status&&e.status_u64===fixed.status_u64,"two independent complete-word models and frozen outcome "+c.ordinal+"/"+entry,{id:c.id,status_u64:e.status_u64});
+  if(entry===F.entries[1])yes(e.after.output_hex===old.output_hex&&e.after.output_hex===fixed.output_hex,"full output allocation against both immutable expectations "+c.ordinal);
+  const stores=fixed.ordered_store_segments.flatMap(s=>M.bytes(s.hex).map((value,j)=>({root:s.root,offset:s.offset+j,value})));
+  yes(M.same(e.ordered_byte_stores,stores),"independent exact ordered byte writes "+c.ordinal+"/"+entry,{bytes:stores.length});
+  taskStores+=stores.length;mathRows++;
+ }
+ yes(mathRows===520&&taskStores===170280&&R.taskTotals.zero_store_calls===465,"entire independent task census");
+ const built=eval("("+T.synthetic_builder+")")(I,M,R);
+ yes(M.stringify(built)+"\n"===T.synthetic,"finite synthetic fixture reproduced byte-for-byte");
+ const groups=[["task_shape_refusals","task"],["language","language"],["observers","observer"]];let positive=0;
+ for(const [group,method]of groups)for(const x of synthetic[group]){R[method](x.row,Number(x.ordinal));yes(true,"synthetic "+method+" contract "+x.ordinal,{id:x.row.id});positive++;}
+ yes(positive===155&&synthetic.task_shape_refusals.length===8&&synthetic.language.length===134&&synthetic.observers.length===13,"explicit partial synthetic interface coverage; no admitted task trace manufactured");
+ for(const item of synthetic.task_shape_refusals){
+  const row=item.row,ordinal=Number(item.ordinal);
+  for(const [label,mutation]of [
+   ["wrong-case",x=>x.ordinal++],["wrong-entry",x=>x.entry=x.entry===F.entries[0]?F.entries[1]:F.entries[0]],
+   ["string-return",x=>x.result.return=x.result.return.toString()],["unsafe-number-return",x=>x.result.return=Number(x.result.return)],
+   ["extra-store",x=>x.result.stores.push([0n,0n,0n])],["charged-instruction",x=>x.result.instructions++],
+   ["wrong-delta",x=>x.counter_delta.loads++],["root-length",x=>x.result.root_lengths["0"]++],
+   ["guard-prefix",x=>x.guards[0].before_hex="00"+x.guards[0].before_hex.slice(2)],
+   ["guard-offset",x=>x.guards[0].offset++],["extra-field",x=>x.expected=fixedPlaceholder()],
+   ["logical-root",x=>x.after.authority_hex="00"+x.after.authority_hex.slice(2)]
+  ]){const bad=clone(row);mutation(bad);reject("task negative "+ordinal+"/"+label,()=>R.task(bad,ordinal));}
+ }
+ function fixedPlaceholder(){return "raw expected fields cannot replace independently fixed input";}
+ let failures=0,entered=0,preentry=0;
+ for(const item of synthetic.language){
+  const row=item.row,ordinal=Number(item.ordinal);
+  if(ordinal>=71){const bad=clone(row);bad.subject_run=true;reject("parser refusal cannot be relabeled executed "+row.id,()=>R.language(bad,ordinal));continue;}
+  if("exception"in row){
+   failures++;const bad=clone(row);bad.failure_context_returned=true;reject("no invented failure context "+row.id,()=>R.language(bad,ordinal));
+   const altered=clone(row);altered.counter_delta.stores++;reject("actual partial stores remain exact "+row.id,()=>R.language(altered,ordinal));
+   const enteredRow=row.counter_delta.calls===1n;entered+=enteredRow;preentry+=!enteredRow;
+   const changed=clone(row);changed.counter_delta.calls=enteredRow?0n:1n;reject("preentry and entered failure partition "+row.id,()=>R.language(changed,ordinal));
+   if(row.after_backings.length&&row.after_backings.some(x=>x.length)){const b=clone(row),at=b.after_backings.findIndex(x=>x.length),a=M.bytes(b.after_backings[at]);a[a.length-1]^=1;b.after_backings[at]=M.hex(a);reject("entire failed backing including guards "+row.id,()=>R.language(b,ordinal));}
+  }else{
+   const bad=clone(row);bad.result.return=typeof bad.result.return==="boolean"?0n:bad.result.return.toString();reject("declared scalar return type "+row.id,()=>R.language(bad,ordinal));
+   if(row.result.memory_events.length){const b=clone(row);b.result.memory_events[0][3]^=1n;reject("recorded live byte value "+row.id,()=>R.language(b,ordinal));}
+   if(row.result.loan_events.length){
+    const b=clone(row);b.result.loan_events.find(x=>x[0]!=="loan.end")[4]++;reject("exact public root-relative subview interval "+row.id,()=>R.language(b,ordinal));
+    const d=clone(row);d.result.loan_events.find(x=>x[0]==="loan.end")[1]=999n;reject("end only a real live loan "+row.id,()=>R.language(d,ordinal));
+   }
+  }
+ }
+ yes(failures===37&&entered===24&&preentry===13,"complete runtime failure classification");
+ const failSum=R.zero(),languageSum=R.zero();
+ for(const item of synthetic.language){const d=item.row.counter_delta;for(const k of R.COUNTERS){languageSum[k]+=d[k];if(item.row.failure_context_returned===false&&d.calls===1n)failSum[k]+=d[k];}}
+ yes(M.same(failSum,{parses:0,calls:24,returns:0,instructions:90,blocks:26,internal_calls:2,loads:4,stores:10,loans_started:2,loans_ended:0}),"all twenty-four exceptional deltas independently aggregated");
+ yes(languageSum.instructions===282n&&languageSum.blocks===66n&&languageSum.loads===25n&&languageSum.stores===28n&&languageSum.loans_started===17n&&languageSum.loans_ended===15n,"normal plus exceptional language memory and two-loan imbalance");
+ for(const item of synthetic.observers){
+  const a=clone(item.row);a.subject_rerun=true;reject("observer no rerun "+a.id,()=>R.observer(a,Number(item.ordinal)));
+  const b=clone(item.row);b.exception+=" ";reject("observer exact original diagnostic "+b.id,()=>R.observer(b,Number(item.ordinal)));
+ }
+ const copyRows={
+  "copy/full-exact-end":[0n,0n,4n],"copy/zero-exact-end":[4n,4n,0n],"copy/two-empty-roots":[0n,0n,0n],
+  "copy/bad-destination-zero":[5n,0n,0n],"copy/bad-source-zero":[0n,5n,0n],"copy/destination-short":[1n,0n,4n],"copy/source-short":[0n,1n,4n],"copy/size-u64-max":[0n,0n,(1n<<64n)-1n],
+  "copy/overlap-refused-before-call":[0n,0n,3n],"copy/readonly-destination-before-call":[0n,0n,4n],"copy/disjoint-regions-shared-backing":[0n,0n,3n],
+  "copy/from-readonly-subview":[0n,1n,3n],"copy/fuel-after-complete-copy":[0n,0n,4n],"copy/failed-range-preserves-prior-store":[5n,0n,1n]
+ };
+ const fillRows={"fill/full-exact-end":[0n,4n],"fill/zero-exact-end":[4n,0n],"fill/beyond-end-zero":[5n,0n],"fill/end-nonzero":[4n,1n],"fill/count-u64-max":[0n,(1n<<64n)-1n],"fill/readonly-root-refused-before-call":[0n,4n],"fill/fuel-after-full-byte-effects":[0n,4n]};
+ for(const [name,tuple]of [...Object.entries(copyRows),...Object.entries(fillRows)]){
+  const c=F.language.find(x=>x.id===name);yes(!!c,"independent data operation has a fixed language fixture "+name);
+  const inputs=c.backings.map(x=>({...x})),copy=name.startsWith("copy/");
+  if(name==="copy/failed-range-preserves-prior-store"){const b=M.bytes(inputs[0].hex);b[1]=77;inputs[0].hex=M.hex(b);}
+  const result=model.apply(inputs,c.regions,copy?"copy":"fill",{destination:0,source:1,dst_offset:tuple[0],src_offset:copy?tuple[1]:0n,count:tuple[copy?2:1],byte:165n});
+  const expectedBackings=c.expected_backings||c.backings.map(x=>x.hex);
+  yes(M.same(result.after_backings,expectedBackings),"all independent checked-range byte effects "+name);
+  if(!c.expected.error){yes(result.error===null&&M.same(result.memory_events,c.expected.memory_events)&&M.same(result.stores,c.expected.stores),"full ordered range effects from independent data "+name);}
+  else if(!name.includes("fuel-after"))yes(result.error===c.expected.error&&result.memory_events.length===0,"complete permission/bounds checks before range access "+name);
+ }
+ for(const length of [0,1,3,4,1960])for(const offset of [0n,BigInt(length),BigInt(length)+1n,(1n<<64n)-1n])for(const count of [0n,1n,BigInt(length),(1n<<64n)-1n]){
+  const independent=offset<=BigInt(length)&&count<=BigInt(length)-offset;
+  yes(model.validExtent(length,offset,count)===independent,"full subtraction extent mathematics "+length+"/"+offset+"/"+count);
+ }
+ const parent={root:0,offset:1n,length:4n},child=model.loan(parent,1n,2n);
+ yes(child.error===null&&child.offset===2n&&child.length===2n&&child.root===0,"nested offsets retain public root");
+ yes(model.loan(child,2n,1n).error==="complete checked range bounds","nested range checks child extent");
+ yes(model.loan({root:0,offset:0n,length:5n},5n,0n).error===null,"exact-end empty readonly range");
+ const functional=JSON.parse(T.functional_expectations),fixedCorpus=JSON.parse(T.cases);
+ yes(I.gitBlob(T.reference)===fixedCorpus.reference_identity.git_blob&&I.gitBlob(T.case_builder)===fixedCorpus.case_builder_identity.git_blob,"both actual original mathematical provenance roles pinned to frozen cases");
+ yes(M.same(functional.expected_counters,{calls:578,parses:135,returns:554,stores:170308}),"functional report consumer uses same independently fixed totals");
+ yes(M.same(functional.language_partition.exceptional_delta,failSum),"functional consumer exceptional counters equal independent complete fixture sum");
+ yes(functional.language_partition.loans_started-functional.language_partition.loans_ended===2&&languageSum.loans_started-languageSum.loans_ended===2n,"functional and row consumers preserve two unfinished exceptional loans");
+ yes(T.functional_reader.includes('r.counters.loads>=L.loads&&r.counters.loads<=S.aggregate_upper_bounds.loads')&&T.functional_reader.includes('r.counters.loans_started-r.counters.loans_ended===L.loans_started-L.loans_ended'),"actual report consumer preserves byte upper bound and exact exceptional loan imbalance");
+ const numCases=["0","1","4294967296","9007199254740993","18446744073709551615"];
+ for(const word of numCases){const text='{"n":'+word+'}',p=M.exactJSON(text);yes(p.value.n===BigInt(word)&&p.numbers[0].raw===word&&M.stringify(p.value)===text,"unaltered original unsigned numeric lexeme "+word);}
+ for(const text of ['{"n":-1}','{"n":1.0}','{"n":1e3}','{"n":01}','{"n":1,"n":2}','{"__proto__":0}','{"constructor":0}','{"n":NaN}','{"n":Infinity}','{"n":0}x'])reject("strict exact JSON refuses "+text,()=>M.exactJSON(text));
+ reject("raw integer overflow",()=>R.readLine('{"n":18446744073709551616}'));
+ reject("noncanonical original whitespace",()=>R.readLine('{"n": 1}'));
+ reject("duplicate integer key",()=>R.readLine('{"n":1,"n":2}'));
+ const makeFrame=eval("("+T.framer+")"),bytes=Uint8Array.from(I.utf8('{"x":18446744073709551615}\n{"x":0}\n')),lines=[];
+ const frame=makeFrame(100,2,l=>lines.push(l));
+ for(let i=0;i<bytes.length;i+=3)frame.push(bytes.slice(i,i+3));
+ const framed=frame.finish();yes(framed.rows===2&&framed.bytes===bytes.length&&lines.length===2&&M.exactJSON(lines[0]).value.x===((1n<<64n)-1n),"bounded chunk framing preserves wide token across page splits");
+ for(const [label,raw,maxRows,maxLine]of [["missing-lf",'{"x":0}',1,100],["empty-line","\n",1,100],["carriage-return",'{"x":0}\r\n',1,100],["nonascii","é\n",1,100],["extra-row",'{}\n{}\n',1,100],["line-bound",'{"long":1}\n',1,4]]){
+  reject("framing "+label,()=>{const f=makeFrame(maxLine,maxRows,()=>{});f.push(Uint8Array.from(I.utf8(raw)));f.finish();});
+ }
+ const entry=eval("("+T.entry+")");reject("actual replay requires independent actual bindings",()=>entry(T,I,null));
+ const tampered={...T,reader:T.reader+" "};reject("complete source pin precedes any reader evaluation",()=>entry(tampered,I,null),"exact frozen data-reader dependency reader");
+ const readerLibrary=JSON.parse(T.entry_inverse).child_text;
+ for(const role of ["framer","gzip_callback","jssha","pako"])yes(readerLibrary.includes(I.gitBlob(T[role])),"exact already qualified streaming library pin "+role);
+ const jmodule={exports:{}};new Function("module","exports",T.jssha)(jmodule,jmodule.exports);const JsSHA=jmodule.exports;
+ const pmodule={exports:{}};new Function("module","exports",T.pako)(pmodule,pmodule.exports);const pako=pmodule.exports;
+ const gzipFactory=eval("("+T.gzip_callback+")");
+ function storedGzip(raw){
+  const data=Uint8Array.from(I.utf8(raw)),n=data.length;yes(n<65536,"bounded explicitly synthetic stored-block gzip");
+  let crc=0xffffffff;for(const byte of data){crc^=byte;for(let i=0;i<8;i++)crc=(crc&1)?(0xedb88320^(crc>>>1)):(crc>>>1);}crc=(crc^0xffffffff)>>>0;
+  const b=new Uint8Array(10+5+n+8);b.set([31,139,8,0,0,0,0,0,0,255,1,n&255,n>>>8,(~n)&255,((~n)>>>8)&255]);b.set(data,15);
+  for(let j=0;j<4;j++){b[15+n+j]=(crc>>>(8*j))&255;b[19+n+j]=(n>>>(8*j))&255;}return b;
+ }
+ for(const raw of ['{"wide":18446744073709551615}\n','{"value":false}\n{}\n']){
+  const gzip=storedGzip(raw),expected={compressed:id3(gzip),raw:{...id3(raw),newline_count:raw.split("\n").length-1,ends_with_newline:true}};
+  let got="",out=0;const verifier=gzipFactory(pako,JsSHA,expected,(chunk,offset)=>{yes(offset===out,"synthetic synchronous raw callback absolute offset");got+=I.utf8Decode(chunk);out+=chunk.length;});
+  for(let at=0;at<gzip.length;at+=7)verifier.push(gzip.slice(at,at+7),at);
+  const result=verifier.finish();yes(got===raw&&result.raw.bytes===I.utf8(raw).length&&result.raw.sha256===I.sha256(raw)&&result.raw.git_blob===I.gitBlob(raw),"unchanged opaque byte codec roundtrip and full identity");
+  for(const [label,index]of [["CRC",gzip.length-8],["ISIZE",gzip.length-4],["payload",15]]){const bad=gzip.slice();bad[index]^=1;reject("synthetic gzip corrupt "+label,()=>{const v=gzipFactory(pako,JsSHA,expected,()=>{});v.push(bad,0);v.finish();});}
+  reject("gzip offset mismatch",()=>gzipFactory(pako,JsSHA,expected,()=>{}).push(gzip,1));
+  reject("gzip opaque type is never UTF8 text",()=>gzipFactory(pako,JsSHA,expected,()=>{}).push(Array.from(gzip),0));
+ }
+ const names=spec.declared_stream_order,marker=id3("EXPLICIT_SYNTHETIC_INTERFACE_PROVENANCE_NOT_ACTUAL_OR_MATERIALIZED\n");
+ const fakeFiles=names.map((name,j)=>({name,...id3("{}\n"),rows:[520,134,13][j],mode:384,version:"SYNTHETIC-VERSION-NOT-ACTUAL",metadata_before_identity:marker,metadata_after_identity:marker}));
+ const fakeReport={schema:"heptakernel.task-aggregate-source-validation.actual-report.v1",status:"PASS",tests_run:5,errors:0,failures:0,error_details:[],failure_details:[],source_identity:spec.materials.subject,consumer_identity:spec.materials.vm,complete_cases_identity:spec.materials.cases,original_inputs:260,task_cases_returned:520,language_records:134,observer_refusals:13,entries:F.entries,task_outcomes:spec.expected_task_outcomes,native_or_privileged_qualification:false,
+ counters:{parses:135,calls:578,returns:554,stores:170308,loads:25,instructions:282,blocks:66,internal_calls:7,loans_started:17,loans_ended:15},
+ bounds:{instruction_fuel:65536,block_fuel:8192,active_frames:4,physical_parameters:16,public_physical_parameters:6,instructions_per_block:64},
+ files:Object.fromEntries(fakeFiles.map(x=>[x.name,{identity:{bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob},mode:x.mode}]))};
+ const reportText=M.stringify(fakeReport)+"\n",sampleGzip=storedGzip("{}\n");
+ const fakeBinding={schema:"heptakernel.aggregate-actual-original-data-binding.v1",report_text:reportText,report_identity:id3(reportText),root_source_review_identity:marker,raw_metadata_index_identity:marker,raw_files:fakeFiles,archive_root_byte_review_identity:marker,gzip_files:fakeFiles.map(x=>({name:x.name,identity:id3(sampleGzip),capture_index_identity:marker}))};
+ const makeStream=eval("("+T.stream+")"),newStream=b=>makeStream(I,M,R,spec,b,JsSHA,makeFrame);
+ const s=newStream(fakeBinding);yes(s.begin(names[0]).expected_rows===520,"stream constructor and first-file gate exercised with explicitly synthetic, non-actual binding");
+ reject("stream rejects noncontiguous raw offset",()=>s.push(Uint8Array.from([123]),1));
+ reject("stream remains poisoned after failed offset",()=>s.push(Uint8Array.from([123]),0));
+ reject("stream original file order",()=>newStream(fakeBinding).begin(names[1]));
+ reject("stream complete data required for finish",()=>newStream(fakeBinding).finish());
+ for(const [label,mutate]of [
+  ["report-identity",b=>b.report_identity.sha256="0".repeat(64)],
+  ["raw-mode",b=>b.raw_files[0].mode=420],
+  ["raw-hash",b=>b.raw_files[0].sha256="0".repeat(64)],
+  ["row-count",b=>b.raw_files[0].rows=519],
+  ["wide-version",b=>b.raw_files[0].version=0],
+  ["missing-original-before",b=>delete b.raw_files[0].metadata_before_identity],
+  ["missing-root-review",b=>delete b.root_source_review_identity]
+ ]){const b=JSON.parse(JSON.stringify(fakeBinding));mutate(b);reject("actual-binding consumer negative "+label,()=>newStream(b));}
+ const integrated=entry(T,I,fakeBinding);yes(integrated.begin(names[0],id3(sampleGzip)).raw.newline_count===520,"exact opaque entry wires the frozen semantic stream");
+ reject("synthetic empty JSON cannot masquerade as an original task row",()=>integrated.push(sampleGzip,0));
+ yes(true,"synthetic binding never finalized and was not used as actual report or raw evidence",{actual:false,complete_archive_result:false});
+ const totals={checks:checks.length,mathematical_task_rows:mathRows,synthetic_positive_rows:positive,synthetic_task_shape_rows:8,synthetic_language_rows:134,synthetic_observer_rows:13,negative_checks:checks.filter(x=>x.details&&x.details.rejected).length};
+ return{schema:"heptakernel.aggregate-independent-raw-data.static-review.v1",status:"PASS_STATIC_BINDING_AND_EXPLICIT_SYNTHETIC_INTERFACES_ONLY",totals,task_totals:R.taskTotals,language_delta_decimal:Object.fromEntries(R.COUNTERS.map(k=>[k,languageSum[k].toString()])),entered_failure_delta_decimal:Object.fromEntries(R.COUNTERS.map(k=>[k,failSum[k].toString()])),checks,scope:R.scope,actual_raw_metadata_bound:false,actual_report_bound:false,actual_raw_bytes_enumerated:false,admitted_task_trace_synthetic:false,actual_13_observer_mutation_replays:"PENDING_FIRST_ACTUAL_ADMITTED_ROW",SOURCE_or_VM_runs:0,H_calls:0};
+}

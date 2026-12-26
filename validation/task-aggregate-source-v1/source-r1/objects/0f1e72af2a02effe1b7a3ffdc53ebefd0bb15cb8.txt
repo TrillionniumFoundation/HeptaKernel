@@ -1,0 +1,222 @@
+function reviewAggregateRepositoryAdapter(T,I){
+"use strict";
+const PINS={"driver":{"bytes":43180,"sha256":"fc7962a898743b535529bcbd061546df90d03a52a41c178f8fba187e677c6503","git_blob":"41d3555ba82bd848fee3fb1619169993a2e2bfb7","mode":420},"vm":{"bytes":41198,"sha256":"c246d5c8884de1a53bde28603a10cccebaae5f2e8fb00d84e42e5e3c9ed6bdc6","git_blob":"7704818d957f205892305e6d6560899382b31ce8","mode":420},"spec":{"bytes":9026,"sha256":"5f26dffb62d344911b752d67257488045340851a6e8d0a9a26989d3d959b3d40","git_blob":"26d624a355cca825584bfd656538f28527d44900","mode":420},"selection":{"bytes":3285,"sha256":"9053bbaed1a6f051c5e1c67af514136d06ae5963a163726280c26539f48a6ff0","git_blob":"e997eea766ec0fd6a600ac758805f12c3715048c","mode":420},"frozen_contract":{"bytes":8838,"sha256":"c058f7c658f4d8c074553f858eab31777c6679dc00be36016b3c9b415759c94e","git_blob":"ca71b0603f73f382f7a42c7d86b85b75ee150ca7","mode":420},"expectations":{"bytes":23676,"sha256":"ba10baeae0da85feda197149a3ada59c7cd380dedffbe65a40f085e928c9e53a","git_blob":"f60634434589f6c363a43473fa82b085592a8196","mode":420},"canonical_manifest":{"bytes":5973,"sha256":"22fc98590fe8aa79205734860c03b33a7a2b4eb8f90d783d2296627e698404c3","git_blob":"260951e92f4daa816e4ef0382a57524c49cd4ecd","mode":420},"conformance":{"bytes":297463,"sha256":"a4c6d9d5478e5e8e4b1fa4b570c27f1d4a5afc4cc5142bbc5fc2d6906c321875","git_blob":"f14660bf354ee73bd591db92236df2d6a1bbd722","mode":420},"request_public":{"bytes":5775,"sha256":"fdb08740ecf60b6b926fe7c6758afbf199d6fcedf45abc9fafcd5989430b13b4","git_blob":"684f43f30a6df446f14541c334675e18aaacf76e","mode":420},"frozen_boundary_checker":{"bytes":14913,"sha256":"81a72320a37314d0c44ba45dac461117f35fd009ae1523963fe1266e073af20c","git_blob":"062c16ca393a5993f0faab6749096164dad94bc6","mode":420},"frozen_boundary_result":{"bytes":23045,"sha256":"5e3ed368ef24ab2b0187fcbd7f793187b04564392b1d3b837919a40e9ecd5411","git_blob":"219f1101e4f1b4f40df3ada043be1fd804cdd513","mode":420},"repo_launcher":{"bytes":20361,"sha256":"6d1600e2d0c9870588f281398ce974a19c793747b9df6e83cf3d2990f6a254f4","git_blob":"378301e587a1031d27f2ce6d94abafde57e0cf45","mode":420},"repo_launcher_fixed":{"bytes":20365,"sha256":"62c791022dc54271a1603c4ff7fdc308b176c07920fafceb2ae1e2aab590ef81","git_blob":"8f013b290824e771eab289699b72a0aba5f6ed54","mode":420},"repo_launcher_fix_inverse":{"bytes":8173,"sha256":"04e947930974c2413096ebff1cc76d498c9fe330c7d9a6a83917f19a412ec80f","git_blob":"84a99b3f07f10dea7406c5f7bcf24d818babc35c","mode":420},"repo_derivation_fixed":{"bytes":43728,"sha256":"3eb54a1b899de17311c893606eea17bb98e8a3e552b28c60b4ce79b52522f31e","git_blob":"c29c2209dd935d419d38674ff81d1ad741556301","mode":420},"repo_workflow":{"bytes":1259,"sha256":"78ef9a44bbf62be1ba4eebe4b26463f952f12138b0d1f80252f8957a21640804","git_blob":"d9bd43cbde8b7b873082ba10ac623d9f5b77d057","mode":420},"repo_makefile":{"bytes":486,"sha256":"3de893bea59f0ff3477cb8bfe55f4c08ef2e5aaab4e0972a245d18bfab8c568a","git_blob":"17d758c1ed81116c7fa379ea915cb9368f6f2290","mode":420},"repo_docs":{"bytes":5465,"sha256":"5802360afeeb9c9c101fe25d2d0483d56a02113173e8711fb3dd9bfe2d5d7a22","git_blob":"4530289444059ce7b6651482473af7964c818b17","mode":420},"parent_repo_workflow":{"bytes":1201,"sha256":"8df3d7380281b9e1895f4efb5d3d2c9c5e3d154eb9f9f01ad771d8478229ce4f","git_blob":"817299d39b709b40cbf7fae8c4226b15c3173aac","mode":420},"parent_repo_makefile":{"bytes":1602,"sha256":"33ca0e635f0b2e1fb40d010a5656ff7e56e4bd26f030274e1542ede94b63f9d4","git_blob":"bb0c788ee29ec1d37539f4e1db6ee2b9c0de77ad","mode":420},"repo_policy_capsule":{"bytes":5011,"sha256":"a485ece250a3586bc4c426346530ed8c9d0c628f0f4d8689ca2374d10c4414aa","git_blob":"9d01bf696b5b4199122a47f58f9fc55284dac0fd","mode":420}};
+const checks=[];
+function ok(v,name){if(!v)throw Error(name);checks.push({name,pass:true});}
+function same(a,b){return I.canonical(a)===I.canonical(b);}
+function identity(s){return I.identity(s);}
+for(const role of Object.keys(PINS))ok(same(identity(T[role]),PINS[role]),"complete fixed input "+role);
+const frozen=eval("("+T.frozen_boundary_checker+")")(T,I);
+ok(I.canonical(frozen)===T.frozen_boundary_result,"115 prior frozen boundary checks full result equality");
+const s=T.repo_launcher_fixed,old=T.repo_launcher,derivation=JSON.parse(T.repo_derivation_fixed),fix=JSON.parse(T.repo_launcher_fix_inverse);
+ok(fix.edits.length===1,"single exact syntax correction span");
+const e=fix.edits[0];
+ok(old.slice(e.offset,e.offset+e.old_text.length)===e.old_text,"old faulty literal exact span");
+ok(old.slice(0,e.offset)+e.new_text+old.slice(e.offset+e.old_text.length)===s,"whole corrected launcher forward");
+ok(s.slice(0,e.offset)+e.old_text+s.slice(e.offset+e.new_text.length)===old,"whole corrected launcher reverse");
+ok(same(identity(old),fix.before)&&same(identity(s),fix.after),"both launcher endpoint identities");
+const intro="SELECTION = b'''",a=s.indexOf(intro),b=s.indexOf("'''",a+intro.length);
+ok(a>=0&&b>a,"unambiguous triple-quoted byte literal");
+const selection=s.slice(a+intro.length,b);
+ok(selection===T.selection&&identity(selection).bytes===3285,"exact original selection represented by fixed literal");
+ok([...selection].every(x=>x.charCodeAt(0)<128)&&!selection.includes("\\")&&!selection.includes("'''"),"literal requires no escapes and no closing delimiter inside");
+ok(old.includes("SELECTION = b'{\n")&&!old.includes(intro),"old physical newline blocker preserved as unexecuted history");
+function lexicalContainers(text){
+ const stack=[];let quote=null,triple=false,line=1;
+ const matching={")":"(","]":"[","}":"{"};
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(quote!==null){
+   if(c==="\\"){if(text[i+1]==="\n")line++;i++;continue;}
+   if(triple){if(text.slice(i,i+3)===quote.repeat(3)){quote=null;triple=false;i+=2;continue;}}
+   else if(c===quote){quote=null;continue;}
+   if(c==="\n"){if(!triple)return {ok:false,line,reason:"physical newline inside a short quoted literal"};line++;}
+   continue;
+  }
+  if(c==="#"){while(i+1<text.length&&text[i+1]!=="\n")i++;continue;}
+  if(c==="'"||c==='"'){quote=c;triple=text.slice(i,i+3)===c.repeat(3);if(triple)i+=2;continue;}
+  if(c==="\n"){line++;continue;}
+  if("([{".includes(c))stack.push({c,line});
+  if(")]}".includes(c)){if(!stack.length||stack.pop().c!==matching[c])return {ok:false,line,reason:"mismatched delimiter"};}
+ }
+ return quote!==null||stack.length?{ok:false,line,reason:"unfinished quote or delimiter"}:{ok:true,lines:line};
+}
+const oldLex=lexicalContainers(old),newLex=lexicalContainers(s);
+ok(!oldLex.ok&&oldLex.line===94&&oldLex.reason==="physical newline inside a short quoted literal","independent lexical discriminator rejects old source");
+ok(newLex.ok,"corrected source quoted literals and delimiters close");
+const start=s.indexOf("INPUTS = [")+"INPUTS = ".length,end=s.indexOf("\nSELECTION = ",start),inputs=JSON.parse(s.slice(start,end));
+ok(inputs.length===9&&new Set(inputs.map(x=>x.role)).size===9&&new Set(inputs.map(x=>x.basename)).size===9,"nine distinct original input mappings");
+const frozenMap=frozen.exact_repository_to_staged_input_mapping;
+for(const row of inputs){
+ const f=frozenMap.find(x=>x.role===row.role);
+ ok(!!f&&f.repository_path===row.path&&f.staged_basename===row.basename,"exact canonical path and staged basename "+row.role);
+ ok(row.bytes===f.identity.bytes&&row.sha256===f.identity.sha256&&row.git_blob===f.identity.git_blob,"complete unchanged source bytes "+row.role);
+}
+ok(inputs.reduce((n,x)=>n+x.bytes,0)===4629993,"all nine original inputs total 4629993 bytes");
+ok(inputs.filter(x=>x.role.startsWith("complete260_part")).map(x=>x.role).join(",")==="complete260_part0,complete260_part1,complete260_part2,complete260_part3,complete260_part4","five case parts original order");
+ok(derivation.unchanged_helpers.length===6,"six original I/O helpers listed");
+for(const h of derivation.unchanged_helpers){
+ ok(h.parent_driver===identity(T.driver).git_blob,"helper direct frozen parent "+h.name);
+ ok(same(identity(h.complete_text),h.identity),"helper full text identity "+h.name);
+ ok(T.driver.includes(h.complete_text)&&s.includes(h.complete_text),"helper full exact body retained "+h.name);
+ ok((s.match(new RegExp("^def "+h.name+"\\(","gm"))||[]).length===1,"helper has single declaration "+h.name);
+}
+for(const row of derivation.transformations){
+ const parent=row.role==="workflow"?T.parent_repo_workflow:T.parent_repo_makefile;
+ const output=row.role==="workflow"?T.repo_workflow:T.repo_makefile;
+ ok(parent===row.parent_text&&output===row.new_text,"whole actual parent and child "+row.role);
+ let current=parent;
+ for(const edit of row.edits){
+  ok(same(identity(current),edit.before),"parent transform preimage "+row.role);
+  ok(current.slice(edit.offset,edit.offset+edit.old_text.length)===edit.old_text,"exact parent transform position "+row.role);
+  current=current.slice(0,edit.offset)+edit.new_text+current.slice(edit.offset+edit.old_text.length);
+  ok(same(identity(current),edit.after),"parent transform postimage "+row.role);
+ }
+ ok(current===output,"whole parent transform forward "+row.role);
+ for(const edit of [...row.edits].reverse())current=current.slice(0,edit.offset)+edit.old_text+current.slice(edit.offset+edit.new_text.length);
+ ok(current===parent,"whole parent transform reverse "+row.role);
+}
+for(const n of derivation.new_files){
+ const actual=n.path.endsWith(".py")?s:T.repo_docs;
+ ok(n.new_text===actual&&same(identity(actual),n.identity)&&n.old_exists===false,"new additive file recorded "+n.path);
+}
+function body(name){
+ const at=s.indexOf("def "+name+"("),end=s.indexOf("\ndef ",at+1);
+ ok(at>=0,"launcher function exists "+name);
+ return s.slice(at,end<0?s.indexOf('\nif __name__',at):end);
+}
+const pathBody=body("canonical_output"),readBody=body("read_checkout"),writeBody=body("write_private"),limitBody=body("child_limits"),reportBody=body("verify_completed_report"),main=body("main");
+const required={
+ path:[
+  'output.is_absolute() and str(output) == raw',
+  'output.resolve(strict=False) == output',
+  'not os.path.lexists(output)',
+  'output.parent.is_dir() and output.parent.resolve(strict=True) == output.parent',
+  'output != repository and repository not in output.parents',
+  'output not in repository.parents'
+ ],
+ read:[
+  'path.resolve(strict=True) == path and repository in path.parents',
+  'stat.S_ISREG(before.st_mode) and before.st_nlink == 1',
+  'os.O_RDONLY | os.O_NOFOLLOW',
+  'raw = handle.read(pin["bytes"] + 1)',
+  'stat_fields(before) == stat_fields(descriptor_after) == stat_fields(after)',
+  'identity(raw) == {key: pin[key] for key in ("bytes", "sha256", "git_blob")}'
+ ],
+ write:[
+  'os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600',
+  'handle.write(raw)',
+  'handle.flush()',
+  'os.fsync(handle.fileno())',
+  'stat.S_IMODE(info.st_mode) == 0o600',
+  'info.st_nlink == 1 and info.st_size == len(raw)'
+ ],
+ limits:[
+  'resource.setrlimit(resource.RLIMIT_AS, (CHILD_MEMORY_BYTES, CHILD_MEMORY_BYTES))',
+  'resource.getrlimit(resource.RLIMIT_AS)',
+  'os.getpriority(os.PRIO_PROCESS, 0)',
+  'current_nice <= CHILD_NICE',
+  'os.nice(CHILD_NICE - current_nice)',
+  'os.getpriority(os.PRIO_PROCESS, 0) == CHILD_NICE'
+ ]
+};
+for(const [name,spans]of Object.entries(required)){
+ const text={path:pathBody,read:readBody,write:writeBody,limits:limitBody}[name];
+ for(const span of spans)ok(text.includes(span),"launcher "+name+" "+span);
+}
+ok(!/resource\.setrlimit\(resource\.RLIMIT_CPU/.test(s),"no added CPU quota");
+ok(s.includes("CHILD_MEMORY_BYTES = 1073741824")&&s.includes("CHILD_TIMEOUT_SECONDS = 1200")&&s.includes("CHILD_NICE = 10"),"same declared memory wall-time and nice targets");
+ok(s.includes('CHILD_ENV = {"LC_ALL": "C.UTF-8", "TZ": "UTC"}'),"same exact locale and timezone");
+ok(main.indexOf("read_checkout(repository, pin)")<main.indexOf("output.mkdir("),"all pinned repository input reads precede any output creation");
+ok(main.includes('workspace = output / "workspace"')&&main.includes('workspace.mkdir(mode=0o700)')&&main.includes('base = workspace / BASE_LEAF'),"isolated private staging layout");
+ok(s.includes('BASE_LEAF = "task-aggregate-owner-plan-v1-source-r1"'),"driver required base leaf unchanged");
+ok(main.includes("source_raw[pin[\"role\"]]")&&main.includes('write_private(path, source_raw[pin["role"]])')&&main.includes('_, staged[pin["role"]] = exact_read(path, pin)'),"copy and reread each original byte sequence");
+ok(main.includes('write_private(output / "selection.json", SELECTION)'),"wrapper retains original selection bytes");
+ok(main.includes('require(not os.path.lexists(base), "frozen driver owns the fresh base")'),"frozen driver retains sole base creation");
+ok(main.includes('command = [sys.executable, "-I", "-S", "-B", str(driver), str(base)]'),"one ordinary isolated Python command with one base argument");
+ok((s.match(/subprocess\.run\(/g)||[]).length===1,"single subprocess invocation site");
+ok(main.includes('subprocess.run(command, input=SELECTION, cwd=workspace,')&&main.includes('env=CHILD_ENV, stdout=stdout, stderr=stderr,')&&main.includes('timeout=CHILD_TIMEOUT_SECONDS, check=False, preexec_fn=child_limits)'),"exact selection environment cwd limits and timeout");
+ok(!/shell\s*=\s*True/.test(s)&&!/(?:os\.system|subprocess\.(?:Popen|call|check_call|check_output))\s*\(/.test(s),"no shell or alternate subprocess route");
+ok(!/\b(?:eval|exec|compile|__import__)\s*\(/.test(s),"adapter does not interpret or alter code bytes");
+ok(!/\b(?:requests|socket|urllib|httpx)\b/.test(s),"no runtime network importer");
+ok(main.includes('except subprocess.TimeoutExpired:')&&main.includes('returncode = 124'),"one timeout is retained as failure");
+ok(main.includes('except Exception as error:')&&main.includes('record["source_pass"] = False')&&main.includes('returncode = 125'),"launcher errors fail without retry");
+ok(main.includes('if returncode == 0:')&&main.includes('record["source_report"] = verify_completed_report(base / "source-controls-r1/report.json")'),"only successful child enters source report verification");
+ok(main.indexOf('verify_completed_report(')<main.indexOf('record["source_pass"] = True'),"source success only after report checks");
+ok(main.includes('record["checkout_after"]')&&main.includes('record["staged_after"]')&&main.includes('"checkout metadata unchanged after child"')&&main.includes('"private input metadata unchanged after child"'),"all inputs retain complete post-child readback and metadata");
+ok(main.includes('finally:\n        write_private(output / "ci-run.json"'),"final wrapper run record retained");
+ok(!/\b(?:unlink|rmdir|rmtree|remove|replace)\s*\(/.test(s),"no removal overwrite or cleanup method");
+const reportSpans=[
+ 'report["status"] == "PASS"',
+ 'report["tests_run"] == 5',
+ 'report["errors"] == 0 and report["failures"] == 0',
+ 'report["original_inputs"] == 260 and report["task_cases_returned"] == 520',
+ 'report["language_records"] == 134 and report["observer_refusals"] == 13',
+ '{"parses": 135, "calls": 578, "returns": 554, "stores": 170308}',
+ 'report["selection_identity"] == SELECTION_IDENTITY',
+ '("source_identity", "subject"), ("consumer_identity", "vm")',
+ 'report["complete_cases_identity"] == unique_json(SELECTION.decode("ascii"))["case_identity"]',
+ 'report["native_or_privileged_qualification"] is False',
+ '{item.name for item in path.parent.iterdir()} == expected_files | {"report.json"}',
+ 'stat_fields(before) == stat_fields(after_fd) == stat_fields(after)'
+];
+for(const span of reportSpans)ok(reportBody.includes(span),"report gate "+span);
+const wrapperNames=["selection.json","driver.stdout.txt","driver.stderr.txt","ci-run.json"];
+for(const name of wrapperNames)ok(main.includes('output / "'+name+'"'),"wrapper artifact "+name);
+ok(frozen.outputs.driver_source_file_count===8&&wrapperNames.length===4,"12 reporting/output files plus nine staged inputs");
+ok(!s.includes("exit.witness.json")&&!s.includes("owner-intent.json"),"wrapper does not forge host runtime process durables");
+const wf=T.repo_workflow,mk=T.repo_makefile,docs=T.repo_docs;
+ok(/^on:\n  workflow_dispatch:\n/m.test(wf)&&!/^  (?:push|pull_request|schedule|workflow_run|workflow_call)\s*:/m.test(wf),"manual-only workflow trigger");
+ok(/^permissions:\n  contents: read\n/m.test(wf),"read-only GitHub token permission");
+ok(wf.includes("runs-on: ubuntu-24.04")&&!wf.includes("self-hosted"),"ordinary hosted runner");
+ok(wf.includes("timeout-minutes: 25"),"workflow overhead bounded separately");
+const actionRefs=[...wf.matchAll(/uses: ([^\n#]+)/g)].map(x=>x[1].trim());
+const parentActions=[...T.parent_repo_workflow.matchAll(/uses: ([^\n#]+)/g)].map(x=>x[1].trim());
+ok(parentActions.length===1&&actionRefs.length===2&&actionRefs[0]===parentActions[0]&&actionRefs.every(x=>/@[0-9a-f]{40}$/.test(x))&&actionRefs[1]==="actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02","parent checkout action retained and one explicitly pinned artifact action added");
+ok(wf.includes("persist-credentials: false")&&wf.includes("if: always()")&&wf.includes("compression-level: 0"),"checkout credential and complete artifact retention boundaries");
+ok((wf.match(/run:/g)||[]).length===1&&wf.includes("make -f tools/task_aggregate_source.mk check-task-aggregate-source"),"single explicit source-only workflow run step");
+ok(mk.includes(".PHONY: check-task-aggregate-source\ncheck-task-aggregate-source:")&&mk.includes('$(PYTHON) -I -S -B tools/run_task_aggregate_source_ci.py --output "$(TASK_AGGREGATE_SOURCE_OUTPUT)"'),"dedicated Make entry exact launcher command");
+ok(!/^(?:all|test|native|check-native|guest)\s*:/m.test(mk)&&!/^include /m.test(mk),"no old default/test/native target wiring");
+for(const text of [wf,mk])ok(!/(?:qemu|sudo|process_start|native_execute|guest_execute|kernel-boot|lease-adopt|default-runtime)/i.test(text),"no alternate machine or privileged entry");
+ok(docs.includes("unexecuted CI candidate")&&docs.includes("Root owns publication and any later dispatch"),"documentation retains execution boundary");
+ok(docs.includes("The launcher adds four files")&&docs.includes("thirteen process durables"),"output accounting distinguished from host durables");
+ok(docs.includes("not a claim of identical host cgroup/accounting")&&main.includes('"host_runtime_equivalence": False'),"RLIMIT_AS CI mechanism accurately separated from host envelope");
+ok(docs.includes("actual Python executable/version is recorded")&&main.includes('"python": {"executable": sys.executable, "version": sys.version}'),"current CI Python executable difference recorded");
+ok(docs.includes("independent raw-data reader is a separate gate"),"report acceptance does not claim independent raw replay");
+ok(docs.includes("These are future assertions, not measured results"),"667 rows and counters remain future adapter execution assertions");
+const policy=JSON.parse(T.repo_policy_capsule);
+ok(policy.records.length===5,"all applicable ancestor policy lookups preserved");
+for(const row of policy.records){
+ const response=JSON.parse(row.original_response_text),request=JSON.parse(row.original_request_text);
+ ok(response.isError===true&&response.structuredContent.error_code==="NOT_FOUND","actual missing policy "+row.path);
+ ok(request.url.endsWith("?ref="+policy.fixed_commit),"policy lookup fixed commit "+row.path);
+}
+return {
+ schema:"heptakernel-task-aggregate-repository-adapter-independent-peer.v1",
+ status:"STATIC_PASS_CORRECTED_FIXED_CANDIDATE_NO_FURTHER_CONCRETE_BLOCKER",
+ independent_checks:checks.length,checks,
+ frozen_boundary_checks:frozen.check_count,
+ frozen_boundary_result:identity(T.frozen_boundary_result),
+ inputs:Object.fromEntries(Object.keys(PINS).map(role=>[role,identity(T[role])])),
+ current_files:[
+  {path:"tools/run_task_aggregate_source_ci.py",identity:identity(s)},
+  {path:".github/workflows/task-aggregate-source.yml",identity:identity(wf)},
+  {path:"tools/task_aggregate_source.mk",identity:identity(mk)},
+  {path:"docs/TASK_AGGREGATE_SOURCE_CI.md",identity:identity(docs)}
+ ],
+ original_blocker:{old_launcher:identity(old),classification:"UNEXECUTED_HOLD",line:94,lexical_diagnostic:oldLex,one_span_fix:identity(T.repo_launcher_fix_inverse),fixed_literal_body:identity(selection),fixed_delimiter_lexical_result:newLex},
+ invariant_inputs:frozen.exact_repository_to_staged_input_mapping,
+ invariant_counts:frozen.frozen_semantic_census,
+ output_accounting:{frozen_driver_files:8,wrapper_files:wrapperNames,wrapper_file_count:4,total_source_and_wrapper_files:12,staged_inputs:9,host_runtime_durables:"Not generated or claimed by this repository wrapper."},
+ resource_boundary:{VM_fuel:65536,VM_blocks:8192,frames:4,parameters:16,public_words:6,block_lines:64,child_address_space_bytes:1073741824,child_wall_seconds:1200,nice:10,env:{LC_ALL:"C.UTF-8",TZ:"UTC"},CPU_quota:"OMITTED",Python_flags:["-I","-S","-B"],child_executable:"current sys.executable, recorded",host_runtime_equivalence:false},
+ observations:[
+ "The only fixed correction changes the representation of the exact selection bytes. All nine source inputs, frozen driver/VM logic and the five methods are byte-identical to their pinned inputs.",
+ "No independent SOURCE or Python syntax execution occurred. The JS lexical discriminator checks quote/delimiter closure and rejects the known short-literal newline defect; it is not a general Python parser.",
+ "The adapter would trust the unchanged frozen driver's report after its one child returns zero. It checks original identities, counts, bounds and the eight-file name set. Independent complete raw-byte and event verification remains a separate root gate.",
+ "The original logical owner/plan guarantees do not establish real scheduler ownership, physical quiescence, reclamation or installation into old selected-return contracts.",
+ "New-file absence was author-reported at fixed main f64d2db. This review does not replace root's fresh current-main preimage and publication checks."
+ ],
+ execution:{H:0,Python:0,VM:0,HIA:0,compiler:0,process:0,dispatch:0,producer:0,main:0},
+ prior_inputs_modified:false
+};
+}

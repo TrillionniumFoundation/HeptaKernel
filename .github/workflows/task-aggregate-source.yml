@@ -1,0 +1,41 @@
+name: Aggregate owner Python SOURCE checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aggregate-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /src/
+            /arch/
+            /tools/
+            /tests/
+            /docs/
+            /.github/
+            /compatibility/
+            !/compatibility/evidence/
+            /third_party/
+      - name: Run the frozen aggregate Python SOURCE tests once
+        run: >-
+          make -f tools/task_aggregate_source.mk check-task-aggregate-source
+          TASK_AGGREGATE_SOURCE_OUTPUT="$RUNNER_TEMP/task-aggregate-source-ci"
+      - name: Retain complete SOURCE records and launcher output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: task-aggregate-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/task-aggregate-source-ci
+          if-no-files-found: warn
+          compression-level: 0

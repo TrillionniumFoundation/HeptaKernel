@@ -1,0 +1,76 @@
+function reviewAggregateOriginalCaptureReaders(T,I,B){
+ "use strict";
+ const capRoles=["parent_capture_helpers","parent_batch_reader","capture_verifier","numeric_lexemes","portable_text_reader"],C=eval("("+T.capture_adapters+")")(Object.fromEntries(capRoles.map(r=>[r,T[r]])),I),same=(a,b)=>I.canonical(a)===I.canonical(b),checks=[],negative=[];
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ function ck(check,pass){if(!pass)throw Error("aggregate capture synthetic: "+check);checks.push({check,pass:true});}
+ function compact(x){if(typeof x==="bigint")return String(x);if(x===null||typeof x!=="object")return JSON.stringify(x);if(Array.isArray(x))return"["+x.map(compact).join(",")+"]";return"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+compact(x[k])).join(",")+"}";}
+ function rec(kind,request,body){
+  const raw={structuredContent:body,content:[],isError:false},text=compact(raw);
+  return {synthetic_interface_only:true,kind,tool:kind==="info"?"mcp__codex_apps__h_file_info":kind==="binary"?"mcp__codex_apps__h_binary_read":"mcp__codex_apps__h_read_multiple_files",state:"RETURNED",is_error:false,request,request_text:JSON.stringify(request),original_response_text:text,original_response_identity:I.identity(text)};
+ }
+ function info(path,text,mode=384,ordinal=0){
+  const id=I.identity(text,mode);
+  return {path,size:id.bytes,sha256:id.sha256,mode,version:"2050:"+(7001+ordinal)+":"+id.bytes+":1798240000000000001:1798240000000000007",metadata:{link_count:1,inode:9007199254740993n+BigInt(ordinal),mtime_ns:1798240000000000001n,ctime_ns:1798240000000000007n}};
+ }
+ function binary(text){
+  const path=B.base+"/source-controls-r1/unittest.log",b=info(path,text),bytes=I.utf8(text),pages=[];
+  for(let offset=0;offset<bytes.length||pages.length===0;offset+=65536){
+   const data=bytes.slice(offset,offset+65536),next=offset+data.length;
+   pages.push(rec("binary",{host:"desktop",path,offset,limit:65536,expected_version:b.version},{path,version:b.version,offset,next_offset:next,size:bytes.length,eof:next===bytes.length,data_base64:I.base64Encode(data),chunk_sha256:I.sha256(data)}));
+   if(next===bytes.length)break;
+  }
+  return {synthetic_interface_only:true,path,identity:I.identity(text,384),version:b.version,body_text:text,before:rec("info",{host:"desktop",path},b),pages,after:rec("info",{host:"desktop",path},b)};
+ }
+ function reject(label,fn){let error=null;try{fn();}catch(e){error=String(e);}ck("reject "+label,error!==null);negative.push({label,error});}
+ const cross=binary("a".repeat(65535)+"λz"),v=C.verifyBinary(cross,cross.path,384);
+ ck("UTF8 crossing fixed page reconstructed as complete original bytes",v.text===cross.body_text&&v.pages===2);
+ ck("wide original binary metadata lexemes kept",C.originalNumericLexemes(cross.before.original_response_text,I).includes("9007199254740993"));
+ const empty=binary(""),ev=C.verifyBinary(empty,empty.path,384);ck("real empty-page interface has EOF and exact zero bytes",ev.identity.bytes===0&&ev.pages===1);
+ reject("no invented zero-byte page",()=>C.verifyBinary({...empty,pages:[]},empty.path,384));
+ reject("wrong original expected mode",()=>C.verifyBinary(cross,cross.path,448));
+ reject("wrong expected capture path",()=>C.verifyBinary(cross,cross.path+"x",384));
+ reject("truncated body pages",()=>C.verifyBinary({...cross,pages:[cross.pages[0]]},cross.path,384));
+ const badPage=clone(cross);badPage.pages[1].request.offset++;
+ badPage.pages[1].request_text=JSON.stringify(badPage.pages[1].request);
+ reject("fixed request offset drift",()=>C.verifyBinary(badPage,cross.path,384));
+ const badWide=clone(cross);badWide.after.original_response_text=badWide.after.original_response_text.replace("9007199254740993","9007199254740994");badWide.after.original_response_identity=I.identity(badWide.after.original_response_text);
+ reject("one-unit wide inode drift",()=>C.verifyBinary(badWide,cross.path,384));
+ const dir=B.workspace+"/synthetic-only/jobs/SYNTHETIC_NOT_A_JOB",names=C.durable_names.slice(),texts=Object.fromEntries(names.map(n=>[n,n==="stdin.bin"?T.selection:"synthetic "+n+"\n"])),batchFiles=[],before=[],after=[],indexRows=[];
+ names.forEach((name,j)=>{const path=dir+"/"+name,mode=name==="runner.py"?448:384,b=info(path,texts[name],mode,j);before.push(rec("info",{host:"desktop",path},b));after.push(rec("info",{host:"desktop",path},b));batchFiles.push({path,version:b.version,text:texts[name],size:b.size,sha256:b.sha256,eof:true});indexRows.push({role:name,capture:"actual complete UTF8 batch",pages:null,batch_file_index:j,identity:I.identity(texts[name],mode),version:b.version,actual_mode:mode});});
+ const batch=rec("utf8_batch",{host:"desktop",paths:names.map(n=>dir+"/"+n),max_file_bytes:65536,max_response_bytes:262144},{encoding:"utf-8",atomic_snapshot:false,snapshot_scope:"independent_file",truncated:false,files:batchFiles});
+ const bc={synthetic_interface_only:true,batch_original_record:batch,files:names.map((name,j)=>({role:name,path:dir+"/"+name,before_record:before[j],after_record:after[j],binary_pages:null,complete_body_from_batch:{batch_response_identity:batch.original_response_identity,extraction:"I.U(JSON.parse(batch_original_record.original_response_text)).files[file_index].text",file_index:j,path:dir+"/"+name},identity:indexRows[j].identity,version:indexRows[j].version,mode:indexRows[j].actual_mode,complete_original_read:true}))};
+ const bv=C.verifyDurableBatch(bc,dir,names,indexRows);
+ ck("complete thirteen-file real batch shape and explicit donor extraction",bv.complete_file_count===13&&bv.original_response_records===27&&same(bv.files,texts));
+ ck("separate executable runner permission",bv.reviews.find(r=>r.name==="runner.py").identity.mode===448);
+ reject("batch not mislabeled binary",()=>C.verifyDurableBatch({...bc,batch_original_record:{...batch,kind:"binary"}},dir,names,indexRows));
+ reject("duplicate durable batch request role",()=>C.verifyDurableBatch(bc,dir,[...names,"stdin.bin"],indexRows));
+ const wrongIndex=clone(indexRows);wrongIndex[0].batch_file_index=1;
+ reject("wrong complete batch donor index",()=>C.verifyDurableBatch(bc,dir,names,wrongIndex));
+ const fakePages=clone(bc);fakePages.files[0].binary_pages=[];
+ reject("invented binary pages for batch",()=>C.verifyDurableBatch(fakePages,dir,names,indexRows));
+ const batchWide=clone(bc);batchWide.files[0].after_record.original_response_text=batchWide.files[0].after_record.original_response_text.replace("9007199254740993","9007199254740994");batchWide.files[0].after_record.original_response_identity=I.identity(batchWide.files[0].after_record.original_response_text);
+ reject("batch wide before-after drift",()=>C.verifyDurableBatch(batchWide,dir,names,indexRows));
+ const q={args:["-I","-S","-B",B.workspace+"/task-aggregate-owner-source-r1.py",B.base],cwd:B.workspace,env:{LC_ALL:"C.UTF-8",TZ:"UTC"},executable:"/usr/bin/python3",host:"desktop",idempotency_key:B.source_key,memory_max_bytes:1073741824,nice:10,stdin:T.selection,timeout_seconds:1200};
+ ck("synthetic process uses exact frozen future request bytes",I.gitBlob(I.canonical(q))==="78f98e88355c4648320683f93b420e7b62546eec");
+ const expected={request:q,exact:I.gitBlob(I.canonical(q)),job:"SYNTHETIC_NOT_AN_ACTUAL_JOB",nonce:"SYNTHETIC_NOT_AN_ACTUAL_NONCE",digest:"1".repeat(64),release:"2".repeat(40),stdout_bytes:3,stderr_bytes:0};
+ const launch={backend:"synthetic",unit:"synthetic",launcher_pid:1},start={structuredContent:{job:{id:expected.job,request_digest:expected.digest,idempotency_key:q.idempotency_key},launch},isError:false,content:[]};
+ const root={schema:"heptakernel.root-issued-process-original.v1",request_exact_text:I.canonical(q),release_git:expected.release,request_identity:I.identity(I.canonical(q)),original_start:start},rootText=I.canonical(root);
+ expected.issued_start=I.gitBlob(rootText);
+ const common={job_id:expected.job,launch_nonce:expected.nonce},exit={...common,exit_code:0,output_complete:true,output_durable:true,cancelled:false,timed_out:false};
+ const pf=Object.fromEntries(names.map(n=>[n,""]));
+ pf["request.json"]=I.canonical({...q,...common,request_digest:expected.digest,request_fingerprint:expected.digest,cpu_quota_percent:null});
+ pf["exit.json"]=I.canonical(exit);pf["exit.witness.json"]=I.canonical({...common,exit_sha256:I.sha256(pf["exit.json"])});
+ pf["started.json"]=pf["owner-intent.json"]=I.canonical(common);pf["launch.json"]=I.canonical(launch);pf["stdin.bin"]=q.stdin;pf["stdout.log"]="ok\n";pf["stderr.log"]="";
+ const status={structuredContent:{...common,state:"succeeded",exit_code:0,output_complete:true,output_durable:true},isError:false,content:[]},stream={structuredContent:{job_id:expected.job,stdout:{offset:0,size:3,text:"ok\n",eof:true},stderr:{offset:0,size:0,text:"",eof:true}},isError:false,content:[]};
+ const pv=C.verifyIssuedProcess(rootText,pf,status,stream,expected);ck("unchanged actual Task R2 process helper twenty-four checks",pv.length===24&&pv.every(x=>x.pass));
+ reject("omitted original environment",()=>{const x=clone(expected);delete x.request.env;C.verifyIssuedProcess(rootText,pf,status,stream,x);});
+ reject("introduced CPU field",()=>{const x=clone(expected);x.request.cpu_quota_percent=100;C.verifyIssuedProcess(rootText,pf,status,stream,x);});
+ reject("changed explicit stdin",()=>{const x=clone(expected);x.request.stdin+=" ";C.verifyIssuedProcess(rootText,pf,status,stream,x);});
+ reject("missing stdin durable",()=>{const x={...pf};delete x["stdin.bin"];C.verifyIssuedProcess(rootText,x,status,stream,expected);});
+ reject("same count wrong durable names",()=>{const x={...pf};x.other=x["owner.lock"];delete x["owner.lock"];C.verifyIssuedProcess(rootText,x,status,stream,expected);});
+ reject("truncated original durable stdin",()=>C.verifyIssuedProcess(rootText,{...pf,"stdin.bin":q.stdin.slice(0,-1)},status,stream,expected));
+ reject("unbound actual process nonce",()=>{const x=clone(expected);x.nonce+="x";C.verifyIssuedProcess(rootText,pf,status,stream,x);});
+ reject("actual unsuccessful terminal",()=>{const x=clone(status);x.structuredContent.exit_code=1;C.verifyIssuedProcess(rootText,pf,x,stream,expected);});
+ reject("missing complete stderr EOF",()=>{const x=clone(stream);x.structuredContent.stderr.eof=false;C.verifyIssuedProcess(rootText,pf,status,x,expected);});
+ return {schema:"heptakernel.task-aggregate-source.capture-adapter-synthetic-review.v1",status:"PASS_SYNTHETIC_INTERFACE_ONLY",checks,check_count:checks.length,negative,negative_count:negative.length,complete_binary_positive:{checks:v.checks.length,bytes:v.identity.bytes,pages:v.pages},empty_binary_positive:{checks:ev.checks.length,bytes:ev.identity.bytes,pages:ev.pages},batch_positive:{checks:bv.checks.length,complete_files:bv.complete_file_count,original_response_records:bv.original_response_records},process_helper_checks:pv,actual_H_calls:0,actual_processes:0,actual_SOURCE_executed:false,scope:"Only explicitly constructed capture/process interfaces are checked. No synthetic request, MCP response, nonce, job, version or file is presented as an actual observation."};
+}

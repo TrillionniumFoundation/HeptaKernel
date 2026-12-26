@@ -1,0 +1,33 @@
+function createAggregateRangeDataModel(M){
+ "use strict";
+ const need=M.need,MAX=(1n<<64n)-1n;
+ const exact=x=>typeof x==="bigint"&&x>=0n&&x<=MAX;
+ function validExtent(length,offset,count,backingOffset=0n){
+  return exact(offset)&&exact(count)&&exact(backingOffset)&&offset<=BigInt(length)&&count<=BigInt(length)-offset&&backingOffset<=MAX-offset;
+ }
+ function apply(input,views,kind,fields){
+  need(Array.isArray(input)&&Array.isArray(views)&&["copy","fill"].includes(kind),"explicit mathematical byte operation");
+  const before=input.map(x=>M.bytes(x.hex)),after=before.map(x=>x.slice()),events=[],stores=[],loads=[];
+  const done=error=>({error,after_backings:after.map(M.hex),memory_events:events,stores,loads});
+  for(const v of views)need(Number.isSafeInteger(v.backing)&&v.backing>=0&&v.backing<input.length&&Number.isSafeInteger(v.offset)&&v.offset>=0&&Number.isSafeInteger(v.length)&&v.length>=0&&v.offset+v.length<=before[v.backing].length&&typeof v.readonly==="boolean","complete explicit byte-region metadata");
+  const dst=views[fields.destination],src=kind==="copy"?views[fields.source]:null;
+  need(dst&& (kind==="fill"||src),"fixed operation view indices");
+  if(dst.readonly||input[dst.backing].mutable!==true)return done("mutable public backing permission");
+  if(kind==="copy"&&dst.length>0&&src.length>0&&dst.backing===src.backing&&dst.offset<src.offset+src.length&&src.offset<dst.offset+dst.length)return done("runtime exclusive roots overlap");
+  if(kind==="copy"&&fields.destination===fields.source)return done("runtime range copy requires distinct roots");
+  if(kind==="fill"&&(!exact(fields.byte)||fields.byte>255n))return done("exact typed unsigned scalar");
+  if(!validExtent(dst.length,fields.dst_offset,fields.count,BigInt(dst.offset))||(kind==="copy"&&!validExtent(src.length,fields.src_offset,fields.count,BigInt(src.offset))))return done("complete checked range bounds");
+  const n=Number(fields.count),d=Number(fields.dst_offset),s=kind==="copy"?Number(fields.src_offset):0;
+  for(let j=0;j<n;j++){
+   let byte;if(kind==="copy"){byte=after[src.backing][src.offset+s+j];loads.push([fields.source,s+j,byte]);events.push(["load",fields.source,s+j,byte]);}else byte=Number(fields.byte);
+   after[dst.backing][dst.offset+d+j]=byte;stores.push([fields.destination,d+j,byte]);events.push(["store",fields.destination,d+j,byte]);
+  }
+  return done(null);
+ }
+ function loan(parent,offset,count){
+  need(parent&&exact(parent.offset)&&exact(parent.length),"complete mathematical ancestor interval");
+  if(!validExtent(parent.length,offset,count,parent.offset))return{error:"complete checked range bounds"};
+  return{error:null,root:parent.root,offset:parent.offset+offset,length:count,readonly:true};
+ }
+ return{validExtent,apply,loan,scope:"Pure byte/interval mathematics only; does not execute any HIA source and does not create failed execution traces."};
+}
