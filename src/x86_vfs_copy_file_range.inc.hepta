@@ -1,0 +1,248 @@
+hia-asm.v1 hepta.hia.program.v8 selfhost_elf
+fn vfs_transfer_syscalls(q:readbuf,u:mutbuf,s:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(q:readbuf,u:mutbuf,s:mutbuf)
+  ql:usize = buffer.len(q)
+  ul:usize = buffer.len(u)
+  sl:usize = buffer.len(s)
+  qn:usize = const() {"value":128}
+  un:usize = const() {"value":4096}
+  sn:usize = const() {"value":9024}
+  qa:bool = compare.eq(ql,qn)
+  ua:bool = compare.eq(ul,un)
+  sa:bool = compare.eq(sl,sn)
+  qu:bool = bool.and(qa,ua)
+  exact:bool = bool.and(qu,sa)
+  branch exact number(q,u,s) internal()
+block number(nq:readbuf,nu:mutbuf,ns:mutbuf)
+  nr_at:u64 = const() {"value":0}
+  nr:u64 = call(nq,nr_at) {"function":"lc_request_at"}
+  wanted:u64 = const() {"value":326}
+  match:bool = compare.eq(nr,wanted)
+  branch match validate(nq,nu,ns) stream(nq,nu,ns)
+block stream(eq:readbuf,eu:mutbuf,es:mutbuf)
+  old:u32 = call(eq,eu,es) {"function":"vfs_stream_syscalls"}
+  ret(old)
+block validate(vq:readbuf,vu:mutbuf,vs:mutbuf)
+  graph:bool = call(vs) {"function":"lc_state_valid"}
+  pin_ok:bool = call(vs) {"function":"eio_pin_valid"}
+  pinned_at:u64 = const() {"value":9008}
+  pinned:u64 = call(vs,pinned_at) {"function":"lc_state_at"}
+  busy:bool = call(vs,pinned) {"function":"eio_writable"}
+  no:bool = const() {"value":false}
+  idle:bool = compare.eq(busy,no)
+  valid:bool = bool.and(graph,pin_ok)
+  safe:bool = bool.and(valid,idle)
+  branch safe slots(vq,vu,vs) internal()
+block slots(fq:readbuf,fu:mutbuf,fs:mutbuf)
+  rdi:u64 = const() {"value":24}
+  rdx:u64 = const() {"value":40}
+  raw_in:u64 = call(fq,rdi) {"function":"lc_request_at"}
+  raw_out:u64 = call(fq,rdx) {"function":"lc_request_at"}
+  mask:u64 = const() {"value":4294967295}
+  fd_in:u64 = bit.and(raw_in,mask)
+  fd_out:u64 = bit.and(raw_out,mask)
+  stat:u64 = const() {"value":2}
+  in_slot:u64 = call(fs,fd_in,stat) {"function":"io_fd_route"}
+  out_slot:u64 = call(fs,fd_out,stat) {"function":"io_fd_route"}
+  either:u64 = bit.or(in_slot,out_slot)
+  zero:u64 = const() {"value":0}
+  opened:bool = compare.eq(either,zero)
+  branch opened pointers(fq,fu,fs,fd_in,fd_out) badfd()
+block pointers(pq:readbuf,pu:mutbuf,ps:mutbuf,pin:u64,pout:u64)
+  rsi:u64 = const() {"value":32}
+  r10:u64 = const() {"value":64}
+  src_ptr:u64 = call(pq,rsi) {"function":"lc_request_at"}
+  dst_ptr:u64 = call(pq,r10) {"function":"lc_request_at"}
+  src_valid:bool = call(src_ptr) {"function":"cf_pointer"}
+  dst_valid:bool = call(dst_ptr) {"function":"cf_pointer"}
+  pointers_ok:bool = bool.and(src_valid,dst_valid)
+  branch pointers_ok flags(pq,pu,ps,pin,pout,src_ptr,dst_ptr) fault()
+block flags(tq:readbuf,tu:mutbuf,ts:mutbuf,tin:u64,tout:u64,ta:u64,tb:u64)
+  r9:u64 = const() {"value":56}
+  raw:u64 = call(tq,r9) {"function":"lc_request_at"}
+  low:u64 = const() {"value":4294967295}
+  flags_value:u64 = bit.and(raw,low)
+  none:u64 = const() {"value":0}
+  accepted:bool = compare.eq(flags_value,none)
+  branch accepted access(tq,tu,ts,tin,tout,ta,tb) invalid()
+block access(aq:readbuf,au:mutbuf,as:mutbuf,ain:u64,aout:u64,ap:u64,aqp:u64)
+  read:u64 = const() {"value":0}
+  write:u64 = const() {"value":1}
+  src:u64 = call(as,ain) {"function":"sf_ofd"}
+  dst:u64 = call(as,aout) {"function":"sf_ofd"}
+  rd:u64 = call(as,ain,read) {"function":"io_fd_route"}
+  wr:u64 = call(as,aout,write) {"function":"io_fd_route"}
+  flags_at:u64 = const() {"value":32}
+  append:u64 = call(as,dst,flags_at) {"function":"lc_field"}
+  modes:u64 = bit.or(rd,wr)
+  access_bits:u64 = bit.or(modes,append)
+  ok:bool = compare.eq(access_bits,read)
+  branch ok dispatch(aq,au,as,src,dst,ap,aqp) badfd()
+block dispatch(dq:readbuf,du:mutbuf,ds:mutbuf,di:u64,dout:u64,dp:u64,dqptr:u64)
+  r8:u64 = const() {"value":48}
+  count:u64 = call(dq,r8) {"function":"lc_request_at"}
+  x:u64 = call(du,ds,di,dp) {"function":"cf_position"}
+  y:u64 = call(du,ds,dout,dqptr) {"function":"cf_position"}
+  result:u32 = call(du,ds,di,dout,dp,dqptr,x,y,count) {"function":"cf_move"}
+  ret(result)
+block internal()
+  eio:u32 = const() {"value":4294967291}
+  ret(eio)
+block badfd()
+  ebadf:u32 = const() {"value":4294967287}
+  ret(ebadf)
+block fault()
+  efault:u32 = const() {"value":4294967282}
+  ret(efault)
+block invalid()
+  einval:u32 = const() {"value":4294967274}
+  ret(einval)
+end
+fn cf_pointer(address:u64) -> (bool) effects() entry(start)
+block start(address:u64)
+  zero:u64 = const() {"value":0}
+  base:u64 = const() {"value":6291456}
+  last:u64 = const() {"value":4088}
+  implicit:bool = compare.eq(address,zero)
+  relative:u64 = int.sub.wrap(address,base)
+  inside:bool = compare.le(relative,last)
+  allowed:bool = bool.or(implicit,inside)
+  ret(allowed)
+end
+fn cf_position(u:mutbuf,s:mutbuf,ofd:u64,ptr:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,s:mutbuf,ofd:u64,ptr:u64)
+  zero:u64 = const() {"value":0}
+  implicit:bool = compare.eq(ptr,zero)
+  branch implicit cursor(s,ofd) user(u,ptr)
+block cursor(cs:mutbuf,co:u64)
+  at:u64 = const() {"value":16}
+  pos:u64 = call(cs,co,at) {"function":"lc_field"}
+  ret(pos)
+block user(uu:mutbuf,up:u64)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(up,base)
+  value:u64 = call(uu,offset) {"function":"lc_state_at"}
+  ret(value)
+end
+fn cf_move(u:mutbuf,s:mutbuf,src:u64,dst:u64,p:u64,q:u64,x:u64,y:u64,count:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(u:mutbuf,s:mutbuf,src:u64,dst:u64,p:u64,q:u64,x:u64,y:u64,count:u64)
+  xend:u64 = int.add.wrap(x,count)
+  yend:u64 = int.add.wrap(y,count)
+  xwrap:bool = compare.lt(xend,x)
+  ywrap:bool = compare.lt(yend,y)
+  wraps:bool = bool.or(xwrap,ywrap)
+  branch wraps overflow() signed(u,s,src,dst,p,q,x,y,count)
+block signed(su:mutbuf,ss:mutbuf,si:u64,so:u64,sp:u64,sq:u64,sx:u64,sy:u64,sc:u64)
+  max:u64 = const() {"value":9223372036854775807}
+  nonnegative_x:bool = compare.le(sx,max)
+  nonnegative_y:bool = compare.le(sy,max)
+  nonnegative:bool = bool.and(nonnegative_x,nonnegative_y)
+  branch nonnegative eof(su,ss,si,so,sp,sq,sx,sy,sc) negative(sy,sc,max)
+block negative(ny:u64,nc:u64,nmax:u64)
+  zero:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(nc,zero)
+  max_write:bool = compare.eq(ny,nmax)
+  write_limit:bool = bool.and(nonempty,max_write)
+  branch write_limit too_big() invalid()
+block eof(eu:mutbuf,es:mutbuf,ei:u64,eo:u64,ep:u64,eq:u64,ex:u64,ey:u64,ec:u64)
+  eight:u64 = const() {"value":8}
+  a_id:u64 = call(es,ei,eight) {"function":"lc_field"}
+  b_id:u64 = call(es,eo,eight) {"function":"lc_field"}
+  a:u64 = call(a_id) {"function":"io_inode_base"}
+  b:u64 = call(b_id) {"function":"io_inode_base"}
+  size:u64 = call(es,a,eight) {"function":"lc_field"}
+  nothing:u64 = const() {"value":0}
+  has_data:bool = compare.lt(ex,size)
+  requested:bool = compare.gt(ec,nothing)
+  copying:bool = bool.and(has_data,requested)
+  available:u64 = int.sub.wrap(size,ex)
+  short:bool = compare.lt(available,ec)
+  wanted:u64 = select(short,available,ec)
+  branch copying limits(eu,es,ei,eo,ep,eq,ex,ey,a,b,wanted) empty()
+block limits(lu:mutbuf,ls:mutbuf,li:u64,lo:u64,lp:u64,lq:u64,lx:u64,ly:u64,la:u64,lb:u64,ln:u64)
+  limit:u64 = const() {"value":9223372036854775807}
+  at_limit:bool = compare.eq(ly,limit)
+  branch at_limit too_big() capacity(lu,ls,li,lo,lp,lq,lx,ly,la,lb,ln)
+block capacity(cu:mutbuf,cs:mutbuf,ci:u64,co:u64,cp:u64,cq:u64,cx:u64,cy:u64,ca:u64,cb:u64,cn:u64)
+  cap:u64 = const() {"value":4096}
+  inside:bool = compare.lt(cy,cap)
+  room:u64 = int.sub.wrap(cap,cy)
+  limited:bool = compare.lt(room,cn)
+  n:u64 = select(limited,room,cn)
+  branch inside ranges(cu,cs,ci,co,cp,cq,cx,cy,ca,cb,cn,n) full()
+block ranges(ru:mutbuf,rs:mutbuf,ri:u64,ro:u64,rp:u64,rq:u64,rx:u64,ry:u64,ra:u64,rb:u64,rw:u64,rn:u64)
+  same:bool = compare.eq(ra,rb)
+  from_end:u64 = int.add.wrap(rx,rw)
+  to_end:u64 = int.add.wrap(ry,rw)
+  lower:bool = compare.lt(rx,to_end)
+  upper:bool = compare.lt(ry,from_end)
+  overlap:bool = bool.and(lower,upper)
+  intersect:bool = bool.and(same,overlap)
+  branch intersect invalid() reserve(ru,rs,ri,ro,rp,rq,rx,ry,ra,rb,rn)
+block reserve(gu:mutbuf,gs:mutbuf,gi:u64,go:u64,gp:u64,gq:u64,gx:u64,gy:u64,ga:u64,gb:u64,gn:u64)
+  ceiling:u64 = const() {"value":18446744073709551615}
+  in_ok:bool = call(gs,gi,gp) {"function":"cf_room"}
+  out_ok:bool = call(gs,go,gq) {"function":"cf_room"}
+  version:u64 = call(gs,gb) {"function":"lc_state_at"}
+  version_ok:bool = compare.ne(version,ceiling)
+  both:bool = bool.and(in_ok,out_ok)
+  ready:bool = bool.and(both,version_ok)
+  branch ready publish(gu,gs,gi,go,gp,gq,gx,gy,ga,gb,gn) internal()
+block publish(pu:mutbuf,ps:mutbuf,pi:u64,po:u64,pp:u64,pq:u64,px:u64,py:u64,pa:u64,pb:u64,pn:u64)
+  size_at:u64 = const() {"value":8}
+  before:u64 = call(ps,pb,size_at) {"function":"lc_field"}
+  gap:u32 = call(ps,pb,before,py) {"function":"io_zero_gap"}
+  copy:u32 = call(ps,pa,pb,px,py,pn) {"function":"sf_copy"}
+  next_x:u64 = int.add.wrap(px,pn)
+  next_y:u64 = int.add.wrap(py,pn)
+  grows:bool = compare.gt(next_y,before)
+  after:u64 = select(grows,next_y,before)
+  inode:u32 = call(ps,pb,size_at,after) {"function":"sf_commit"}
+  from:u32 = call(pu,ps,pi,pp,next_x) {"function":"cf_advance"}
+  to:u32 = call(pu,ps,po,pq,next_y) {"function":"cf_advance"}
+  result:u32 = int.cast(pn) {"mode":"wrap"}
+  ret(result)
+block empty()
+  none:u32 = const() {"value":0}
+  ret(none)
+block full()
+  enospc:u32 = const() {"value":4294967268}
+  ret(enospc)
+block invalid()
+  einval:u32 = const() {"value":4294967274}
+  ret(einval)
+block overflow()
+  eoverflow:u32 = const() {"value":4294967221}
+  ret(eoverflow)
+block too_big()
+  efbig:u32 = const() {"value":4294967269}
+  ret(efbig)
+block internal()
+  eio:u32 = const() {"value":4294967291}
+  ret(eio)
+end
+fn cf_room(s:mutbuf,ofd:u64,ptr:u64) -> (bool) effects(read,trap) entry(start)
+block start(s:mutbuf,ofd:u64,ptr:u64)
+  zero:u64 = const() {"value":0}
+  max:u64 = const() {"value":18446744073709551615}
+  explicit:bool = compare.ne(ptr,zero)
+  epoch:u64 = call(s,ofd) {"function":"lc_state_at"}
+  room:bool = compare.lt(epoch,max)
+  good:bool = bool.or(explicit,room)
+  ret(good)
+end
+fn cf_advance(u:mutbuf,s:mutbuf,ofd:u64,ptr:u64,value:u64) -> (u32) effects(read,write,trap) entry(start)
+block start(u:mutbuf,s:mutbuf,ofd:u64,ptr:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  implicit:bool = compare.eq(ptr,zero)
+  branch implicit cursor(s,ofd,value) user(u,ptr,value)
+block cursor(cs:mutbuf,co:u64,cv:u64)
+  at:u64 = const() {"value":16}
+  written:u32 = call(cs,co,at,cv) {"function":"sf_commit"}
+  ret(written)
+block user(uu:mutbuf,up:u64,uv:u64)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(up,base)
+  updated:u32 = call(uu,offset,uv) {"function":"lc_put"}
+  ret(updated)
+end
