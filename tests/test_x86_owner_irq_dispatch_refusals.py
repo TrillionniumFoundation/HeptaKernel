@@ -21,7 +21,7 @@ EXPECTED = {
 }
 
 
-def partial(driver, built, mode, raw, halted, read):
+def partial_begin(driver, built, mode, raw, halted, read, *, scenarios=EXPECTED, confirmed=irq.checked_prefix):
     reader = driver.evidence
     names = built['binding']['symbols']
     points = built['binding']['points']
@@ -30,12 +30,12 @@ def partial(driver, built, mode, raw, halted, read):
     require(first and not re.search(r'(?mi)^[ \t]*(Trace|Stopped)\b', text[:first.start()]),
             'unexpected execution prefix')
     events = list(reader.EVENT.finditer(text, first.start()))
-    require(len(events) == EXPECTED[mode][-1], 'wrong partial IRQ count')
+    require(len(events) == scenarios[mode][-1], 'wrong partial IRQ count')
     event = events[-1]
-    task = int(mode == 'recapture')
+    task = len(events)-1
     prefix = text[:event.start()]
     if task:
-        earlier = irq.checked_prefix(reader, prefix, points, names, halted, 1)
+        earlier = confirmed(reader, prefix, points, names, halted, 1)
         require(read(names['task0_stack_top']-160, 160).hex() == earlier['hardware'][0]['frame_hex'],
                 'first saved frame differs before refused recapture')
     else:
@@ -56,6 +56,11 @@ def partial(driver, built, mode, raw, halted, read):
             (hardware['rip'], hardware['rip'], hardware['rsp']) and
             all(hardware[k] == halted[k] for k in reader.CONTROL_FIELDS), 'hardware event coordinates')
     current = names[f'task{task}_stack_top']-160
+    return reader, names, points, text[row.start():], hardware, current, task
+
+
+def partial(driver, built, mode, raw, halted, read):
+    reader, names, points, trace, hardware, current, task = partial_begin(driver, built, mode, raw, halted, read)
     supplied = current + {'frame': 8, 'recapture': 16}.get(mode, 0)
     table = names['owner_frame_contracts'] + (8 if mode == 'table' else 0)
     msr = 0 if mode == 'msr' else 0xfee00900
@@ -74,7 +79,7 @@ def partial(driver, built, mode, raw, halted, read):
         chain.append(role+'-result')
     chain.append('dispatch-return')
     addresses = [points[key] for key in chain] + [names[key] for key in refused.HALT]
-    states = refused.ordered(reader, text[row.start():], addresses, halted, names)
+    states = refused.ordered(reader, trace, addresses, halted, names)
     rows = dict(zip(chain, states[:-3], strict=True))
     reader.task_cpu(rows['irq-enter'], names, task, hardware_entry=True)
     capture = rows['irq-capture-flags']
@@ -103,29 +108,30 @@ def physical(driver, built, mode, snapshot, raw):
                             partial=partial, check_cycles=irq.check_cycles)
 
 
-def campaign(output, qemu, compiler, core, verify):
+def campaign(output, qemu, compiler, core, verify, *, provider=dispatch, binding=irq.bind,
+             scenarios=EXPECTED, checker=physical, summary='dispatch-refusals.json'):
     output, qemu = output.resolve(), qemu.resolve()
     result = {'clock': 'icount-shift-4', 'images': {}, 'original_stack_reclamation': False}
     if not verify:
         require(compiler is not None and core is not None, '--compiler and --core required')
-        dispatch.build(compiler, core, output)
-    normal, base = irq.bind(output)
+        provider.build(compiler, core, output)
+    normal, base = binding(output)
     result['reference_image'] = base['image']['sha256']
-    for mode in EXPECTED:
+    for mode in scenarios:
         image = output / mode
         if not verify:
             image.mkdir()
-            dispatch.link(compiler.resolve(), output / 'quarantine', image, mode)
-        driver, built = irq.bind(image, mode)
+            provider.link(compiler.resolve(), output / 'quarantine', image, mode)
+        driver, built = binding(image, mode)
         observations = []
         for board in ('pc', 'q35'):
             folder = image / board
             if not verify:
                 retired.launch(driver, built, qemu, board, folder, command_fn=irq.command, finish_phase=4)
             observations.append(refused.verify_negative(driver, built, qemu, board, folder, mode,
-                                                       command_fn=irq.command, check=physical))
+                                                       command_fn=irq.command, check=checker))
         result['images'][mode] = {'image_sha256': built['image']['sha256'], 'boards': observations}
-    path = output / 'dispatch-refusals.json'
+    path = output / summary
     if verify:
         require(strict_json(path.read_bytes()) == result, 'dispatch refusal summary differs')
     else:

@@ -69,8 +69,20 @@ DISPATCH_CALLERS = {
     'job1': 'a543175f4826aa1dc2ef78ad25a0809cf3ca563ba27bc6be2a7be8afaf42b217',
 }
 GS_TEXT = '995257c6a002f82b88e5769df5ca6fc84ea79a8a0f5fa28264b0891245b984f6'
+GS_IMAGES = {
+    'normal': GS_TEXT,
+    'misaligned': 'a56dd87876badaaa6125c793d6690187f760da006af15402f40cfca116a806f6',
+    'peer': '7b843333df6fd0289970f56a016014edb16aa137248a95b9443521c496ebdfc7',
+    'second': '2ab0be2f53d7d7a3d09076a0b99b590cc2c4bbfe292347414b11ad3abcdba9d4',
+}
+GS_CALLERS = {
+    'normal': '794de133456b71f678cc21cf1b4f601afa1d2fe562cf834d034c92eda49a44dd',
+    'misaligned': '1a833869104722292698353237ca621513dd631e5d3a3abd5e4437ab4ca239f9',
+    'peer': '611efe04fe1404c13ced194c12044038911c6fc61ab4ef1cbfc804f808edf5e8',
+    'second': '809b17c02b339df9a069ec33eb366b5535fb5d8dbad25c6340bc6df7bb1ed445',
+}
 PROFILES = {
-    GS_TEXT: 'gs',
+    **{text: 'gs' for text in GS_IMAGES.values()},
     **{text: 'dispatch' for text in DISPATCH_IMAGES.values()},
     **{text: 'quarantine' for text in REFUSAL_TEXT.values()},
     'a80955dbfeddad5253dd5f83cbabacf7db0fa72e0e8a6e70c9b7c402d7f3e7d1': 'result',
@@ -373,7 +385,7 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    images_by_mode = DISPATCH_IMAGES if profile == 'dispatch' else REFUSAL_TEXT
+    images_by_mode = {'dispatch': DISPATCH_IMAGES, 'gs': GS_IMAGES}.get(profile, REFUSAL_TEXT)
     mode = next((name for name, value in images_by_mode.items() if digest == value), 'normal')
     count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23, 'result': 24, 'quarantine': 25, 'dispatch': 20, 'gs': 20}[profile]
     publish = terminal.publish
@@ -384,7 +396,7 @@ def prove(folder):
                 'pmm': pmm.caller(), 'discovery': discovery.caller(),
                 'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller(), 'contract': contract.caller(), 'result': result_gate.caller(),
                 'quarantine': quarantine_gate.caller(mode if profile == 'quarantine' else 'normal'), 'dispatch': dispatch.caller(mode if profile == 'dispatch' else 'normal'),
-                'gs': gs.caller()}[profile]
+                'gs': gs.caller(mode if profile == 'gs' else 'normal')}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
@@ -395,7 +407,7 @@ def prove(folder):
     caller_pin = {
         'quarantine': REFUSAL_CALLERS.get(mode),
         'dispatch': DISPATCH_CALLERS.get(mode),
-        'gs': '794de133456b71f678cc21cf1b4f601afa1d2fe562cf834d034c92eda49a44dd',
+        'gs': GS_CALLERS.get(mode),
         'result': 'ef4e64b43cb909133359e9a2a516bfefbbd90b62a8cc4617e3762fc903a39d5d',
         'contract': '81c948773b416a5f0fbbf2468f307decfae9c80904a40feb5696fc112d528437',
         'apic': '4611794b786096031ba323c63db9e7656cbdb917182a6d63729f1d5bd56e9932',

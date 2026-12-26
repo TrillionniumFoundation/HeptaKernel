@@ -64,3 +64,29 @@ linked owner, all single-bit changes to both pointers, IF and DF, and
 out-of-range addresses. It accepted 24 inputs and rejected 100,149.
 Changed register traces were refused in 89 cases per board. The default
 runtime and the lifetime of the original task stacks remain unchanged.
+
+## Three refused hardware paths
+
+~~~sh
+python3 tests/test_x86_owner_irq_gs_refusals.py --compiler "$HIA_COMPILER" --core "$CORE_COMPILER" --qemu "$QEMU" --output build/gs-refusals
+python3 tests/test_x86_owner_irq_gs_refusals.py --qemu "$QEMU" --output build/gs-refusals --verify
+python3 tests/test_x86_owner_composed_stack.py build/gs-refusals/{misaligned,peer,second}
+~~~
+
+Three separate bridges each change only the incoming pointer. All use the
+same GS provider, RF save path and quarantine gate. The reader compares the
+actual hardware frame with the physical bytes at the original address and
+checks the altered argument independently.
+
+| Case | Stop point | Hardware IRQs | Held token | Accepted EOIs |
+| --- | --- | ---: | ---: | ---: |
+| Eight-byte offset | GS frame check | 1 | 0 | 0 |
+| Other task's exact frame | Generation-specific contract | 1 | 3 | 0 |
+| Sixteen-byte offset on second IRQ | GS frame check | 2 | 3 | 1 |
+
+The peer case satisfies the arithmetic frame geometry. The generation
+contract detects the wrong task before capture is committed. The second
+IRQ case preserves the first completed dispatch and first saved frame.
+All six PC and Q35 boots and replays reached the exact tagged halt with
+the appropriate held or free epoch. The stack proof rejected 72 altered
+inputs across these images.

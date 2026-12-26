@@ -23,9 +23,9 @@ CALLS = {
 }
 
 
-def bind(output):
-    driver, built = irq.bind(output, provider=gs, profile='gs', providers=stack.GS_PROVIDERS,
-                             text=stack.GS_TEXT, wrapper_offset=WRAPPER)
+def bind(output, mode='normal'):
+    driver, built = irq.bind(output, mode, provider=gs, profile='gs', providers=stack.GS_PROVIDERS,
+                             text=stack.GS_IMAGES[mode], wrapper_offset=WRAPPER)
     data = built['binding']
     names, points = data['symbols'], data['points']
     start = names['hia_owner_irq_dispatch'] - WRAPPER
@@ -44,8 +44,8 @@ def bind(output):
     return driver, built
 
 
-def wrapper(names, rows, current, chosen):
-    fresh.check_arguments(rows['dispatch-enter'], (current,))
+def wrapper(names, rows, current, chosen, *, supplied=None):
+    fresh.check_arguments(rows['dispatch-enter'], (current if supplied is None else supplied,))
     for key in ('gs-check', 'gs-dispatch'):
         state = rows[key]
         require((state['rsp'], state['rbp'], state['rdi'], state['rsi']) ==

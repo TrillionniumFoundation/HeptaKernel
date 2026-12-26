@@ -236,8 +236,8 @@ def physical(driver, built, mode, snapshot, raw, *, scenarios=EXPECTED, partial=
 
     idt.physical(names, word, read)
     detached = interrupts == 9
-    before_capture = mode in ('msr', 'frame', 'table')
-    held = 0 if mode == 'msr' else epoch
+    before_capture = phase == 1 or (phase == 2 and mode != 'selection')
+    held = 0 if phase == 1 else epoch
     generation = 0 if before_capture else (9 if detached else 1)
     published = 0 if mode == 'selection' else generation
     selected = names['task1_stack_top'] - 160 if published else 0

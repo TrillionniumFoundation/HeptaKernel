@@ -32,13 +32,20 @@ def compose():
     return normalized.encode()
 
 
+FAULTS = {
+    'misaligned': '    leaq 8(%rdi),%rdi\n',
+    'peer': '    leaq 16400(%rdi),%rdi\n',
+    'second': '    orq $16,%rdi\n',
+}
+
+
 def caller(mode='normal'):
-    require(mode == 'normal', 'unexpected GS caller mode')
+    require(mode == 'normal' or mode in FAULTS, 'unexpected GS caller mode')
     text = dispatch.caller()
     table = 'owner_frame_contracts:\n'
     require(text.count(OLD) == text.count(table) == 1, 'IRQ bridge or table shape')
     # Place the two contracts at the start of the last page before .bss.
-    return text.replace(OLD, '').replace(table, '.balign 4096\n' + table)
+    return text.replace(OLD, FAULTS.get(mode, '')).replace(table, '.balign 4096\n' + table)
 
 
 def layout(names):
