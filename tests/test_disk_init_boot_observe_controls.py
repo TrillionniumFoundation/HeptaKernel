@@ -29,13 +29,14 @@ def controls(args):
             cls.descriptor = guest.DESCRIPTOR in cls.symbols
             cls.snapshot = guest.SNAPSHOT in cls.symbols
             cls.anon = guest.ANON in cls.symbols
+            cls.capture = guest.CAPTURE in cls.symbols
             cls.stack_page = None
             if cls.anon:
                 saved = json.loads((args.output / "pc-exit/result.json").read_text())
                 cls.stack_page, = [row["R8"] for row in saved["boundaries"] if row["RIP"] == cls.symbols[guest.ANON]]
             cls.flags = dict(coordinated=cls.coordinated, activation=cls.activated, resources=cls.combined,
                              resource_phase=cls.phase, timer_handoff=cls.timer, descriptor=cls.descriptor,
-                             snapshot=cls.snapshot, anon_stack=cls.anon)
+                             snapshot=cls.snapshot, anon_stack=cls.anon, capture_admit=cls.capture)
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
             if digest(ARCHIVE) != ARCHIVE_SHA:
@@ -46,9 +47,12 @@ def controls(args):
 
         def test_machine_transport(self):
             sites = [f"boot_observe_{event}_{suffix}" for event in guest.EVENTS
-                     if (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
+                     if (event != "capture" or not self.capture) and
+                     (event != "admitted" or not self.phase) and (event != "handoff" or not self.timer)
                      for suffix in ("arguments", "call", "return")]
-            if self.phase:
+            if self.capture:
+                sites += ["capture_admit_arguments_site", "capture_admit_call_site"]
+            if self.phase or self.capture:
                 sites += ["memory_call_return"]
             if self.coordinated:
                 sites += ["memory_paging_arguments_site", "memory_paging_call_site",
@@ -222,6 +226,36 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
 
+        def test_capture_admit(self):
+            if not self.capture:
+                return
+            for field in ("boot_request", "runtime_state", "boot_work", "boot_stack", "boot_top",
+                          "__kernel_end", "descriptor_activate_return", "memory_rsp_capture_site"):
+                with self.subTest(root=field):
+                    changed = dict(self.symbols)
+                    changed[field] += 8
+                    with self.assertRaises(ValueError):
+                        bind_transport(self.image, changed, self.base, True, **self.flags)
+            trace = self.trace
+            rows = list(guest.TRACE.finditer(trace))
+            i = next(i for i, row in enumerate(rows) if row[6] == guest.CAPTURE)
+            start, provider, done, leave = [row.start() for row in rows[i:i + 4]]
+            mutations = [
+                trace[:start] + trace[provider:],
+                trace[:provider] + trace[done:],
+                trace[:done] + trace[leave:],
+                trace.replace(guest.CAPTURE, guest.ADMIT, 1),
+                trace[:provider] + trace[provider:].replace(guest.ADMIT, guest.CAPTURE, 1),
+                trace[:provider] + trace[provider:].replace("R9 =000000000002cfb0", "R9 =000000000002cfaf", 1),
+                trace[:done] + trace[done:].replace("RAX=0000000000000000", "RAX=0000000100000000", 1),
+                trace[:leave] + trace[leave:].replace("RAX=0000000000000000", "RAX=0000000000000001", 1),
+            ]
+            for index, changed in enumerate(mutations):
+                with self.subTest(capture=index):
+                    self.assertTrue(changed != trace, "mutation did not change capture trace")
+                    with self.assertRaises(ValueError):
+                        guest.check_trace(changed, self.symbols, "dynamic")
+
         def test_cpu_and_order(self):
             first, second, *_ = guest.TRACE.finditer(self.trace)
             changes = [
@@ -229,7 +263,8 @@ def controls(args):
                 self.trace[first.start():second.start()] + self.trace,
                 self.trace.replace("Trace 0:", "Trace 1:", 1),
                 self.trace.replace("CPL=0", "CPL=3", 1),
-                self.trace.replace("RCX=000000000043d000", "RCX=000000000043cff8", 1),
+                self.trace.replace("R9 =000000000002cfb0", "R9 =000000000002cfaf", 1)
+                if self.capture else self.trace.replace("RCX=000000000043d000", "RCX=000000000043cff8", 1),
                 self.trace.replace("RAX=fffffffffffffff8", "RAX=00000000fffffff8"),
             ]
             if self.coordinated or self.combined:

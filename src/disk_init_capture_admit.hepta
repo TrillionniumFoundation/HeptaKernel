@@ -1,0 +1,40 @@
+hia-asm.v1 hepta.hia.program.disjoint.v1 selfhost_elf
+exports(native_disk_init_capture_admit)
+import native_disk_init_memory_admit(readbuf,readbuf,mutbuf) -> (u64) effects(read,write,trap)
+fn native_disk_init_capture_admit(low:readbuf,extra:readbuf,startup:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(low:readbuf,extra:readbuf,startup:mutbuf)
+  bytes:usize = buffer.len(startup)
+  wanted:usize = const() {"value":184240}
+  span_ok:bool = compare.eq(bytes,wanted)
+  low_bytes:usize = buffer.len(low)
+  low_wanted:usize = const() {"value":1048576}
+  low_ok:bool = compare.eq(low_bytes,low_wanted)
+  valid:bool = bool.and(span_ok,low_ok)
+  branch valid capture(low,extra,startup,bytes) invalid()
+block capture(loader:readbuf,metadata:readbuf,work:mutbuf,span:usize)
+  root:u64 = const() {"value":4194384}
+  reservation:u64 = const() {"value":65536}
+  width:u64 = int.cast(span) {"mode":"wrap"}
+  bottom:u64 = int.add.wrap(root,width)
+  rsp:u64 = int.add.wrap(bottom,reservation)
+  first:usize = const() {"value":0}
+  jump publish(loader,metadata,work,rsp,first)
+block publish(input:readbuf,auxiliary:readbuf,storage:mutbuf,remaining:u64,at:usize)
+  offset:usize = const() {"value":264}
+  position:usize = int.add.wrap(offset,at)
+  octet:u8 = int.cast(remaining) {"mode":"wrap"}
+  _ = buffer.store(storage,position,octet)
+  step:usize = const() {"value":1}
+  next:usize = int.add.wrap(at,step)
+  bits:u64 = const() {"value":8}
+  rest:u64 = int.shr.checked(remaining,bits)
+  size:usize = const() {"value":8}
+  more:bool = compare.lt(next,size)
+  branch more publish(input,auxiliary,storage,rest,next) admit(input,auxiliary,storage)
+block admit(view:readbuf,late:readbuf,observations:mutbuf)
+  status:u64 = call(view,late,observations) {"function":"native_disk_init_memory_admit"}
+  ret(status)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end

@@ -112,11 +112,14 @@ def rows_for(images, objects, symbols):
 
 
 def bind_transport(image, s, base, observe, coordinated=False, activation=False, resources=False,
-                   resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False):
+                   resource_phase=False, timer_handoff=False, descriptor=False, snapshot=False, anon_stack=False,
+                   capture_admit=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
     for index, event in enumerate(EVENTS if observe else ()):
+        if capture_admit and event == "capture":
+            continue
         if (resource_phase and event == "admitted") or (timer_handoff and event == "handoff"):
             continue
         label = "boot_observe_" + event
@@ -155,7 +158,12 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if anon_stack:
         import disk_init_anon_stack as anon
         anon.bind(image, s)
+    if capture_admit:
+        import disk_init_capture_admit as capture
+        capture.bind(image, s)
     for name, call in base["physical_transport"]["all_actual_direct_calls"].items():
+        if capture_admit and name == "memory":
+            continue
         if anon_stack and name in ("anon_init", "stack"):
             continue
         if snapshot and name in ("snapshot", "import_prepare"):
@@ -178,11 +186,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           memory_compiler=None, core_compiler=None, activation_compiler=None, task_compiler=None,
           resource_compiler=None, resource_phase=False,
           directory_rename=False, directory_statx=False, timer_compiler=None, usercopy=None,
-          descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None):
+          descriptor_compiler=None, snapshot_compiler=None, anon_compiler=None, capture_compiler=None):
     timer_handoff = timer_compiler is not None
     descriptor = descriptor_compiler is not None
     snapshot = snapshot_compiler is not None
     anon_stack = anon_compiler is not None
+    capture_admit = capture_compiler is not None
     if usercopy is not None:
         from disk_init_usercopy_profiles import PROFILES
         require(task_compiler is not None and usercopy in PROFILES, "unknown or incomplete usercopy selection")
@@ -201,11 +210,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     activation = activation_compiler is not None
     coordinated = memory_compiler is not None
     require(not (resources and (coordinated or activation)), "select one startup implementation")
-    require((coordinated or resources) == (core_compiler is not None),
-            "memory or resource startup requires a core compiler")
+    require((coordinated or resources or capture_admit) == (core_compiler is not None),
+            "memory admission, coordination or resource startup requires a core compiler")
     observe = compiler is not None
     require(observe or frame_bridge is not None or coordinated or activation or resources or
-            timer_handoff or descriptor or snapshot or anon_stack,
+            timer_handoff or descriptor or snapshot or anon_stack or capture_admit,
             "select a candidate profile")
     require((frame_bridge is None) == (frame_sha256 is None), "explicit frame object and SHA-256 required")
     if frame_bridge is not None:
@@ -251,6 +260,11 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_anon_stack as anon
         caller = anon.compose(caller)
         anon_object, anon_info = anon.compile_owner(output, anon_compiler, objects)
+    if capture_admit:
+        import disk_init_capture_admit as capture
+        caller = capture.compose(caller)
+        capture_object, admission, capture_info = capture.compile_capture(
+            output, capture_compiler, core_compiler, objects, base)
     source.write_text(caller)
     if frame_bridge is not None:
         require(objects[26].name == "026-frame-bridge.o", "frame bridge index differs")
@@ -283,6 +297,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         objects.append(snapshot_object)
     if anon_stack:
         objects.append(anon_object)
+    if capture_admit:
+        objects.append(capture_object)
     if timer_handoff:
         objects.append(timer_object)
     if activation:
@@ -315,7 +331,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                     for k, v in symbols.items()),
                 "ELF symbols differ")
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
-                       resource_phase, timer_handoff, descriptor, snapshot, anon_stack)
+                       resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit)
     if timer_handoff:
         timer_info = timer.metadata(objects, pinned, images, timer_object)
     if anon_stack:
@@ -341,9 +357,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         require([call["target"] for call in rows[-1]["relocations"]] == list(memory.PROVIDERS)
                 and [pinned[-1], *(pinned[i] for i in memory.OBJECT_INDICES)] ==
                 graph["prelink"]["admitted_object_sha256"], "memory/paging closure differs")
+    if capture_admit:
+        index = objects.index(capture_object)
+        require([call["target"] for call in rows[index]["relocations"]] == [capture.PROVIDER]
+                and [pinned[index], *(pinned[i] for i in capture.OBJECT_INDICES)] ==
+                admission["prelink"]["admitted_object_sha256"], "capture closure differs")
     if frame_bridge is None:
         require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff +
-                3 * descriptor + 2 * anon_stack,
+                3 * descriptor + 2 * anon_stack + capture_admit,
                 "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
@@ -378,7 +399,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     require(digest(source) == caller_digest and digest(PARENT) == PARENT_SHA, "caller changed")
     report = dict(status="PASS", native_objects=len(objects), external_native_calls=calls,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
-                  - (observe and resource_phase) - (observe and timer_handoff) - descriptor - snapshot - anon_stack,
+                  - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
+                  - descriptor - snapshot - anon_stack,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -464,6 +486,14 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 digest(anon_compiler) == anon_info["compiler_sha256"] and
                 digest(anon_object) == anon_info["object_sha256"], "anonymous stack inputs changed")
         report["anon_stack"] = dict(anon_info, bytes_including_call=functions[anon.SYMBOL] + 8)
+    if capture_admit:
+        functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
+        require(capture.SYMBOL in functions and capture.PROVIDER in functions, "capture reachability differs")
+        require(digest(capture.SOURCE) == capture_info["source_sha256"] and
+                digest(capture_compiler) == capture_info["compiler_sha256"] and
+                digest(core_compiler) == capture_info["core_sha256"] and
+                digest(capture_object) == capture_info["object_sha256"], "capture inputs changed")
+        report["capture_admit"] = dict(capture_info, bytes_including_call=functions[capture.SYMBOL] + 8)
     (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report
 
@@ -483,6 +513,7 @@ if __name__ == "__main__":
     parser.add_argument("--descriptor-compiler", type=Path, help="construct and activate IDT/TSS in one HIA entry")
     parser.add_argument("--snapshot-compiler", type=Path, help="read the disk and publish import readiness in HIA")
     parser.add_argument("--anon-compiler", type=Path, help="initialize anonymous memory and the initial stack in HIA")
+    parser.add_argument("--capture-compiler", type=Path, help="capture BSP RSP and admit memory in HIA")
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.compiler, args.frame_bridge, args.frame_sha256,
                            memory_compiler=args.memory_compiler, core_compiler=args.core_compiler,
@@ -490,4 +521,5 @@ if __name__ == "__main__":
                            resource_compiler=args.resource_compiler,
                            resource_phase=args.resource_phase, timer_compiler=args.timer_compiler,
                            descriptor_compiler=args.descriptor_compiler,
-                           snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler), sort_keys=True))
+                           snapshot_compiler=args.snapshot_compiler, anon_compiler=args.anon_compiler,
+                           capture_compiler=args.capture_compiler), sort_keys=True))

@@ -24,6 +24,7 @@ from virtio_blk_legacy_support import elf
 LOW_MEMORY = {"low-admit": "12288K", "low-claim": "12440K"}
 ENOMEM = 2**64 - 12
 ADMIT = "native_disk_init_memory_admit"
+CAPTURE = "native_disk_init_capture_admit"
 PHASE = "boot_resources_owns_phase"
 HANDOFF = "native_disk_init_timer_handoff"
 TIMER = "native_disk_init_timer_start"
@@ -215,12 +216,29 @@ def anon_observations(read, symbols, state, entered):
     return page
 
 
+def capture_trace(s, low=False):
+    top, end = s["boot_top"], s["__kernel_end"]
+    # The public wrapper occupies 128 bytes and the private body 1,232.
+    before = top - 1360
+    status = ENOMEM if low else 0
+    arguments = dict(RDI=0, RSI=1048576, RDX=end, RCX=0x5DF000 - end, R8=s["boot_request"], R9=184240)
+    return [
+        (CAPTURE, dict(RIP=s[CAPTURE], RSP=top - 8, **arguments)),
+        (ADMIT, dict(RIP=s[ADMIT], RSP=before - 8, **arguments)),
+        ("", dict(RIP=s["capture_provider_return"], RSP=before, RAX=status)),
+        ("", dict(RIP=s["memory_call_return"], RSP=top, RAX=status)),
+    ]
+
+
 def trace_points(symbols, case=None):
     points = [symbols[SYMBOL], *(symbols["boot_observe_" + event + "_return"] for event in EVENTS
-                                  if (event != "admitted" or PHASE not in symbols) and
+                                  if (event != "capture" or CAPTURE not in symbols) and
+                                  (event != "admitted" or PHASE not in symbols) and
                                   (event != "handoff" or HANDOFF not in symbols))]
     points.extend(expected["RIP"] for _, expected in startup_trace(symbols))
-    if case in LOW_MEMORY or PHASE in symbols:
+    if CAPTURE in symbols:
+        points.extend(expected["RIP"] for _, expected in capture_trace(symbols))
+    elif case in LOW_MEMORY or PHASE in symbols:
         points.extend((symbols[ADMIT], symbols["memory_call_return"]))
     if HANDOFF in symbols:
         points.extend(expected["RIP"] for _, expected in handoff_trace(symbols))
@@ -247,6 +265,9 @@ def check_trace(text, symbols, case, *, stack_page=None):
     top = symbols["boot_top"]
     boundaries = descriptor_trace(symbols) if DESCRIPTOR in symbols else []
     for event in events:
+        if event == 0 and CAPTURE in symbols:
+            boundaries.extend(capture_trace(symbols, case == "low-admit"))
+            continue
         if event == 2 and ANON in symbols:
             require(stack_page is not None, "missing physical stack binding")
             boundaries.extend(anon_trace(symbols, stack_page))
@@ -329,7 +350,7 @@ def command(qemu, board, kernel, folder, symbols, fd, case=None):
     args += ["-chardev", "socket,id=qmp,fd=" + str(fd), "-mon", "chardev=qmp,mode=control",
              "-d", "exec,cpu,nochain", "-dfilter", ",".join(f"0x{x:x}+1" for x in trace_points(symbols, case)),
              "-D", str(folder / "trace.log")]
-    if RESOURCES in symbols or DESCRIPTOR in symbols or SNAPSHOT in symbols or ANON in symbols:
+    if any(name in symbols for name in (RESOURCES, DESCRIPTOR, SNAPSHOT, ANON, CAPTURE)):
         args += ["-icount", "shift=0,align=off,sleep=on"]
     return args
 
@@ -543,8 +564,9 @@ def checked_symbols(build):
     descriptor = "descriptor_activation" in report
     snapshot = "snapshot_import" in report
     anon = "anon_stack" in report
+    captured = "capture_admit" in report
     require(not (combined and (coordinated or activated)), "conflicting resource profiles")
-    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot + anon
+    expected_objects = 103 + coordinated + activated + combined + timer + descriptor + snapshot + anon + captured
     require(report["status"] == "PASS" and report["native_objects"] == expected_objects and
             report["helper_sha256"] == digest(build / "boot-observe.o") and
             report["source_sha256"] == digest(SOURCE) and report["image_sha256"] == digest(kernel),
@@ -656,6 +678,20 @@ def checked_symbols(build):
         offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
         require(addend == -4, "stack constructor displacement differs")
         symbols["stack_page_return"] = origin + offset + 4
+    require((CAPTURE in symbols) == captured and ("boot_observe_capture_call" in symbols) != captured,
+            "capture profile mismatch")
+    if captured:
+        import disk_init_capture_admit as capture
+        obj = build / "capture-admit.o"
+        component = report["capture_admit"]
+        require(component["source_sha256"] == digest(capture.SOURCE) and
+                component["object_sha256"] == component["admitted_object_sha256"][0] == digest(obj),
+                "capture source or object changed")
+        body = elf(obj.read_bytes())
+        origin = symbols[CAPTURE] - body["symbols"][CAPTURE]["value"]
+        offset, _, addend = struct.unpack("<QQq", body["sections"][".rela.text"]["data"])
+        require(addend == -4, "admission displacement differs")
+        symbols["capture_provider_return"] = origin + offset + 4
     return kernel, report, symbols
 
 
