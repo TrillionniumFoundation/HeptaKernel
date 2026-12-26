@@ -97,6 +97,9 @@ OBJECTS = {
     "child_processes": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "2dbee5271acd458629c396c33afd3f002853bbcd2c3d2963480af45573b0a671"),
+    "process_vm": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "311a02533c0bc0fd90a5b34c466675d14aa85a06e13847b4c6ccefd62fa9c611"),
 }
 
 
@@ -201,6 +204,9 @@ def source(profile="mknod"):
     if stage >= 31:
         import build_disk_init_child_processes as child_ops
         pair = child_ops.augment(*pair)
+    if stage >= 32:
+        import build_disk_init_process_vm as self_io
+        pair = self_io.augment(*pair)
     return pair
 
 
