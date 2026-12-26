@@ -194,6 +194,15 @@ The first actual interrupt campaign exposed a separate execution problem in
 the retained IRQ provider: it refuses RF bit 16 in the captured hardware frame
 and reaches its original `UD2` guard before the owner callback. That failed
 campaign is retained. The repository's separately locked RF-preserving provider
-is being qualified as a successor; no earlier failed execution is counted as
-successful, and neither host predicate execution nor stack analysis alone closes
-the real IRQ scheduling gate.
+has now completed its full 344-boot contract campaign. A separate actual IRQ
+campaign with the unchanged owner caller completed on PC and Q35, recording
+185 hardware IRQs, 185 native selected-frame returns and 183 handoffs confirmed
+by a following hardware IRQ. Each board's final return is excluded from the
+handoff-confirmation count.
+
+[The RF guest qualification](x86-owner-current-frame-rf-guest.md) records the
+whole-object, raw saved-flag, loaded-image and exact-wire QMP bindings, together
+with 24 reader controls and 22 corruptions of copied actual evidence. Its
+separate RF linked-stack proof binds the same successful images. The fixture
+holds epoch 3 permanently; release/reclamation, concurrent CPUs, nested
+exceptions and production caller integration remain distinct gates.
