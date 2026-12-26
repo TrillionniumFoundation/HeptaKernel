@@ -26,6 +26,10 @@ LENGTHS = (160, 4096, 126864)
 ROOTS = (0x480F20, 0x480F60)
 
 
+class Pair(C.Structure):
+    _fields_ = [("value", C.c_uint64), ("action", C.c_uint64)]
+
+
 def invoke(fn, views, lengths, scalars, *, guard_end):
     table = (lengths[0], views[1].address, lengths[1], views[2].address, lengths[2])
     if len(fn.argtypes) != 4:
@@ -35,6 +39,10 @@ def invoke(fn, views, lengths, scalars, *, guard_end):
     try:
         action = fn(views[0].address, packed.address, *scalars)
         packed.check(raw)
+        if isinstance(action, Pair):
+            require(action.value == (action.action if action.action else ROOTS[1]),
+                    "paired resume frame or full-width diagnostic changed")
+            return action.action
         return action
     finally:
         packed.close()
@@ -89,8 +97,8 @@ def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, root
             view.close()
 
 
-def compiler_controls(compiler, directory, observe, ingress, vector):
-    data = delivery.owner_source(observe, ingress and not vector, vector=vector)
+def compiler_controls(compiler, directory, observe, ingress, vector, pair):
+    data = delivery.owner_source(observe, ingress and not vector, vector=vector, pair=pair)
     changes = [(b"native_disk_init_usercopy_frame", b"native_disk_init_foreign_frame"),
                (b"effects(privilege,read,write,trap)", b"effects(privilege,read,trap)"),
                (b"effects(privilege,read,write,trap)", b"effects(read,write,trap)"),
@@ -101,7 +109,14 @@ def compiler_controls(compiler, directory, observe, ingress, vector):
         changes += [(name, name[:i] + b"x" + name[i+1:]) for i in range(len(name))]
         changes += [(b"frame_input:u64", b"frame_input:usize"), (b"stack_input:u64", b"stack_input:u32"),
                     (b"frame_input:u64,stack_input:u64", b"frame_input:u64,stack_input:u64,extra:u64")]
-    if vector:
+    if pair:
+        changes += [(b"hepta.hia.program.framepair.v1", b"hepta.hia.program.framevector.v1"),
+                    (b"-> (u64,u64)", b"-> (u64)"), (b"-> (u64,u64)", b"-> (u64,u32)"),
+                    (b"-> (u64,u64)", b"-> (u32,u64)"), (b"-> (u64,u64)", b"-> (u64,u64,u64)"),
+                    (b"ret(recovery,action)", b"ret(recovery)"), (b"ret(einval,einval)", b"ret(einval)"),
+                    (b"ret(recovery,action)", b"ret(recovery,resume_ok)"),
+                    (b"-> (u32) effects(write,trap)", b"-> (u32,u32) effects(write,trap)")]
+    elif vector:
         changes.append((b"hepta.hia.program.framevector.v1", b"hepta.hia.program.ingresscall.v1"))
     for old, new in changes:
         require(old in data, "missing compiler control")
@@ -112,18 +127,20 @@ def compiler_controls(compiler, directory, observe, ingress, vector):
     return len(changes)
 
 
-def observed_refusals(output, obj, previous, objects, ingress, vector):
+def observed_refusals(output, obj, previous, objects, ingress, vector, pair):
     library = output / "observer-refusal.so"
     run("cc", "-O2", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-Wl,-z,defs,-Bsymbolic",
         "-DCALLBACK_OBSERVE_STUB", "-o", library, STUB, obj, previous, *(objects[i] for i in completion.INDEX))
     module = C.CDLL(str(library))
     fn = getattr(module, delivery.contract.SYMBOL)
     fn.argtypes = ([C.c_void_p] * 2 if vector else [C.c_void_p, C.c_size_t] * 3) + ([C.c_uint64] * 2 if ingress else [])
-    fn.restype = C.c_uint64
+    fn.restype = Pair if pair else C.c_uint64
     trace = (C.c_uint64 * 7).in_dll(module, "frame_trace")
     call = (C.c_uint64 * 7).in_dll(module, "observer_call")
     status = C.c_uint64.in_dll(module, "observer_status")
     failures = (1, 16, (1 << 32) + 16, 1 << 63, MASK)
+    if pair:
+        failures += (*ROOTS, (1 << 32) + ROOTS[1])
     data = [bytearray(n) for n in LENGTHS]
     struct.pack_into("<QQ", data[2], 720, ROOTS[1], ROOTS[0])
     views = [GuardedView(bytes(buf), guard_end=True) for buf in data]
@@ -149,10 +166,12 @@ def suite(output, args):
     _, objects, _ = inputs(output)
     previous, graph = completion.compile_owner(output, args.callback_compiler, args.core_compiler, objects)
     observe = args.frame_observe
-    vector = args.framevector_compiler is not None
+    pair = args.framepair_compiler is not None
+    vector = pair or args.framevector_compiler is not None
     ingress = vector or args.ingress_compiler is not None
     obj = delivery.compile_owner(output, args.framecall_compiler, previous, observe=observe,
-                                 ingress_compiler=args.ingress_compiler, framevector_compiler=args.framevector_compiler)
+                                 ingress_compiler=args.ingress_compiler, framevector_compiler=args.framevector_compiler,
+                                 framepair_compiler=args.framepair_compiler)
     delivery.contract.providers(objects[75].read_bytes(), previous.read_bytes(),
                                 observer=objects[89].read_bytes() if observe else None)
     observers = [objects[89]] if observe else []
@@ -162,7 +181,7 @@ def suite(output, args):
     module = C.CDLL(str(library))
     fn = getattr(module, delivery.contract.SYMBOL)
     fn.argtypes = ([C.c_void_p] * 2 if vector else [C.c_void_p, C.c_size_t] * 3) + ([C.c_uint64] * 2 if ingress else [])
-    fn.restype = C.c_uint64
+    fn.restype = Pair if pair else C.c_uint64
     original = C.CDLL(str(graph["linked"]["path"]))
     dispatch, publish = [function(original, name) for name in (completion.DISPATCH, completion.PUBLISH)]
     cases = dict(resume=0, exit=0, refused=0, invalid=0)
@@ -176,10 +195,10 @@ def suite(output, args):
                 fields[i] = field ^ (1 << bit)
                 cases[check(module, dispatch, publish, MASK, MASK, 16, observe=observe,
                             ingress=ingress, **{name: tuple(fields)})] += 1
-    compiler = args.framevector_compiler or args.ingress_compiler or args.framecall_compiler
-    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress, vector)
+    compiler = args.framepair_compiler or args.framevector_compiler or args.ingress_compiler or args.framecall_compiler
+    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress, vector, pair)
     if observe:
-        cases["observer_refusals"] = observed_refusals(output, obj, previous, objects, ingress, vector)
+        cases["observer_refusals"] = observed_refusals(output, obj, previous, objects, ingress, vector, pair)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
                 privileged_host_executions=0)
 
@@ -189,6 +208,7 @@ if __name__ == "__main__":
     choices = parser.add_mutually_exclusive_group()
     choices.add_argument("--ingress-compiler", type=Path)
     choices.add_argument("--framevector-compiler", type=Path)
+    choices.add_argument("--framepair-compiler", type=Path)
     parser.add_argument("--frame-observe", action="store_true")
     parser.add_argument("--framecall-compiler", type=Path, required=True)
     parser.add_argument("--callback-compiler", type=Path, required=True)

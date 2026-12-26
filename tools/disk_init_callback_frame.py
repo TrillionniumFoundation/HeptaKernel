@@ -17,6 +17,10 @@ EXTENT = 126864
 OBSERVE = ROOT / "src/disk_init_callback_observe_frame.inc.hepta"
 INGRESS = ROOT / "src/disk_init_callback_ingress.hepta"
 INGRESS_SHA = "73ed5c5a34ba601fbcf40ecdeb05b33a90d10f04820b920c539c8a4bf051d631"
+PAIR_SOURCE = ROOT / "src/disk_init_frame_pair.hepta"
+PAIR_LOCK = ROOT / "compatibility/hia-framepair/toolchain-lock.json"
+PAIR_SHA = "40a12460720d97956883493d5374018087abdec8fbff775972dd9fd66178463c"
+PAIR_LOCK_SHA = "4100706ae8e58e9bb5a0325e0577baf8bd1638a1f63cabf78ba5cdd14f347ca9"
 VECTOR_SITE = "callback_framevector_site"
 VECTOR_SHA = "084314be0538cc27299e3553eb50b6389248a973100d2916b430984af40b0fc7"
 VECTOR_LOCK = ROOT / "compatibility/hia-framevector/toolchain-lock.json"
@@ -27,7 +31,17 @@ OBSERVED_SHA = "1d2b91d5b17d6d07b560e2d918753a5b5f8b78b3ccfe4cabf481f034802c2671
 SLOTS = ("callback_frame_input", "callback_stack_input", "callback_recovery_slot")
 
 
-def owner_source(observe, ingress=False, *, vector=False):
+def owner_source(observe, ingress=False, *, vector=False, pair=False):
+    if pair:
+        require(vector and observe and not ingress and digest(PAIR_LOCK) == PAIR_LOCK_SHA, "invalid pair profile")
+        prior = owner_source(True, vector=True)
+        data = PAIR_SOURCE.read_bytes()
+        # Keep the exact previous observation, memory borrows and provider calls.
+        for start, end in ((b"block publish(", b"  ret(eproto"), (b"block bridge(", b"  _ = loan.end(readonly)")):
+            require(data[data.index(start):data.index(end)] == prior[prior.index(start):prior.index(end)],
+                    "callback pair provider sequence differs")
+        require(sha256(data).hexdigest() == PAIR_SHA, "callback pair source differs")
+        return data
     if vector:
         require(observe and not ingress and digest(VECTOR_LOCK) == VECTOR_LOCK_SHA, "invalid vector selection")
         payload = owner_source(True, True).replace(b"hepta.hia.program.ingresscall.v1",
@@ -56,7 +70,12 @@ def owner_source(observe, ingress=False, *, vector=False):
     return data
 
 
-def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler=None, framevector_compiler=None):
+def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler=None, framevector_compiler=None,
+                  framepair_compiler=None):
+    pair = framepair_compiler is not None
+    require(not pair or framevector_compiler is None, "mixed frame result conventions")
+    if pair:
+        framevector_compiler = framepair_compiler
     require(ingress_compiler is None or framevector_compiler is None, "mixed frame calling conventions")
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == json.loads(LOCK.read_bytes())["compiler_sha256"] == contract.COMPILER and
@@ -72,14 +91,15 @@ def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler
         require(observe, "frame vector needs --frame-observe")
         (output / "callback-frame.original.o").write_bytes(raw)
         compiler = framevector_compiler.resolve(strict=True)
-        require(digest(compiler) == contract.VECTOR_COMPILER, "wrong frame vector compiler")
-        source = owner_source(True, vector=True)
+        expected = contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER
+        require(digest(compiler) == expected, "wrong frame vector compiler")
+        source = owner_source(True, vector=True, pair=pair)
         raw = run(compiler, input=source, cwd=output, env={"PATH": ""})
-        contract.inspect_object(raw, observe=True, vector=True)
+        contract.inspect_object(raw, observe=True, vector=True, pair=pair)
         require(raw == run(compiler, input=source, cwd=output, env={"PATH": ""}) and
-                digest(compiler) == contract.VECTOR_COMPILER and owner_source(True, vector=True) == source,
+                digest(compiler) == expected and owner_source(True, vector=True, pair=pair) == source,
                 "unstable frame vector build")
-        (output / "callback-vector.hepta").write_bytes(source)
+        (output / ("callback-pair.hepta" if pair else "callback-vector.hepta")).write_bytes(source)
     if ingress_compiler is not None:
         require(observe, "ingress requires --frame-observe")
         (output / "callback-frame.original.o").write_bytes(raw)
@@ -173,6 +193,32 @@ callback_dispatch_arguments_site:
 """)
 
 
+def pair_frame(assembly):
+    old = """callback_dispatch_action_site:
+    cmpq $16,%rax
+    je process_exit
+callback_dispatch_action_return:
+    testq %rax,%rax
+    jne fatal_status
+callback_dispatch_guard_return:
+callback_finish_restore_frame_site:
+    movq callback_recovery_slot(%rip),%rax
+callback_finish_restore_return:
+"""
+    require(assembly.count(old) == 1 and assembly.count(VECTOR_SITE + ":") == 1, "wrong frame return path")
+    return assembly.replace(old, """callback_dispatch_action_site:
+callback_framepair_site:
+    cmpq $16,%rdx
+    je process_exit
+callback_dispatch_action_return:
+    testq %rdx,%rdx
+    jne fatal_status
+callback_dispatch_guard_return:
+callback_finish_restore_frame_site:
+callback_finish_restore_return:
+""")
+
+
 def ingress_frame(assembly):
     stores = """callback_observe_arguments_site:
     movq %rdi,callback_frame_input(%rip)
@@ -227,6 +273,18 @@ def bind_observation(image, s):
     require(binding.section_bytes(image, start, len(code)) == code and
             start + len(code) == s["callback_observe_guard_return"], "callback inputs differ")
     restore = s["callback_finish_restore_frame_site"]
+    require((contract.PAIR in s) == (contract.PAIR in image["symbols"]), "mixed callback result transport")
+    if contract.PAIR in s:
+        site = s[contract.PAIR]
+        code = bytes.fromhex("48 83 fa 10 74")
+        code += struct.pack("<b", s["process_exit"] - site - 6)
+        code += bytes.fromhex("48 85 d2 0f 85") + struct.pack("<i", s["fatal_status"] - site - 15)
+        require(vector and site == s["callback_dispatch_action_site"] == image["symbols"][contract.PAIR]["value"]
+                and image["symbols"][contract.PAIR]["section"] == image["sections"][".text"]["index"]
+                and site + 6 == s["callback_dispatch_action_return"]
+                and site + len(code) == restore == s["callback_finish_restore_return"] == s["callback_dispatch_guard_return"]
+                and binding.section_bytes(image, site, len(code)) == code, "paired callback decision differs")
+        return
     require(binding.section_bytes(image, restore, 7) ==
             bytes.fromhex("48 8b 05") + struct.pack("<i", s[SLOTS[2]] - restore - 7) and
             restore + 7 == s["callback_finish_restore_return"], "callback recovery differs")
@@ -269,18 +327,19 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
     observe = observer is not None
     ingress = INGRESS_SITE in symbols
     vector = VECTOR_SITE in symbols
-    owner_source(observe, ingress, vector=vector)
+    pair = contract.PAIR in symbols
+    owner_source(observe, ingress, vector=vector, pair=pair)
     require(sha256(prior).hexdigest() == completion.OBJECT and digest(SOURCE) == SOURCE_SHA,
             "post-bridge provider or frame source changed")
     contract.providers(bridge, prior, observer=observer)
     for image in images:
         bind(image, symbols, observe=observe)
-    return contract.bind_images(images, symbols, raw, observe=observe, ingress=ingress, vector=vector)
+    return contract.bind_images(images, symbols, raw, observe=observe, ingress=ingress, vector=vector, pair=pair)
 
 
 def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
     owners, payloads = {}, []
-    expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector=VECTOR_SITE in symbols)
+    expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector=VECTOR_SITE in symbols, pair=contract.PAIR in symbols)
     expected_objects = [(contract.SYMBOL, expected), (contract.BRIDGE, bridge_sha256),
                         (contract.EXIT, completion.OBJECT)]
     if observe:

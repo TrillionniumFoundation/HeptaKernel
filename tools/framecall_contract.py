@@ -8,6 +8,10 @@ import check_disk_init_fault_stack as binding
 from hia_link_scalar_support import elf
 
 SECTION = ".hia.fabi"
+PAIR = "callback_framepair_site"
+PAIR_SECTION = ".hia.2abi"
+PAIR_OBJECT = "baab7059a886b3544a50d6d36f27874cb2dd853b87a5ef84fe4bfe36c3bcfade"
+PAIR_COMPILER = "14fdd89a3f90fbc814a4398a4f77e9600b35c24eb90ecce221e683829066ecae"
 VECTOR_SECTION = ".hia.cabi"
 VECTOR_COMPILER = "228970db4136c0ca52501bdf601432d6d2271afadd2f65172d0bd4d269c39376"
 VECTOR_OBJECT = "b4b29b29f7da134afbcbe556ba55c0d860ba088635068928e30843bbded69f83"
@@ -37,10 +41,11 @@ def records(observe, ingress=False):
     return OBSERVED_RECORDS if observe else RECORDS
 
 
-def object_sha(observe, ingress=False, *, vector=False):
+def object_sha(observe, ingress=False, *, vector=False, pair=False):
     if vector:
         require(observe and not ingress, "vector callback requires the dedicated observation ABI")
-        return VECTOR_OBJECT
+        return PAIR_OBJECT if pair else VECTOR_OBJECT
+    require(not pair, "pair requires frame vector")
     if ingress:
         require(observe, "callback ingress requires observation")
         return INGRESS_OBJECT
@@ -54,12 +59,17 @@ def record(signature, index, contract):
                        effects, *slots, name.encode(), index, int(index != 2), contract)
 
 
-def metadata(*, observe=False, ingress=False, vector=False):
+def metadata(*, observe=False, ingress=False, vector=False, pair=False):
     signatures = records(observe, ingress or vector)
     magic, contract = (b"HIAIGW01", 23) if ingress else (b"HIAFRW01", 14)
     if vector:
         require(not ingress, "mixed callback argument conventions")
         magic, contract = b"HIAFVW01", 25
+    if pair:
+        require(vector and observe, "pair requires callback observation and frame vector")
+        magic, contract = b"HIAFPW01", 27
+        name, arguments, result, effects = signatures[0]
+        signatures = ((name, arguments, result | (result << 32), effects), *signatures[1:])
     data = bytearray(struct.pack("<8s3Q", magic, 1, len(signatures), 320))
     for index, shape in enumerate(signatures, 2):
         data.extend(record(shape, index, contract))
@@ -85,8 +95,8 @@ def providers(bridge, completion, *, observer=None):
                 symbol["info"] == 18, "callback provider export differs")
 
 
-def inspect_object(raw, *, observe=False, ingress=False, vector=False):
-    section_name = VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
+def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=False):
+    section_name = PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
     signatures = records(observe, ingress or vector)
     parsed = elf(raw)
     sections = parsed["sections"]
@@ -94,7 +104,7 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False):
                               ".note.GNU-stack", ".rela.text", section_name}, "Frame-call section set changed")
     section = sections[section_name]
     require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8) and
-            section["data"] == metadata(observe=observe, ingress=ingress, vector=vector), "Frame-call metadata differs")
+            section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair), "Frame-call metadata differs")
     symbols = parsed["records"]
     require([row["name"] for row in symbols[2:]] == [row[0] for row in signatures]
             and all((row["info"], row["other"]) == (18, 0) for row in symbols[2:])
@@ -110,13 +120,13 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False):
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
                 text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Frame-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector), "callback frame implementation differs")
+    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector, pair=pair), "callback frame implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 
-def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False):
-    section_name = VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
-    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector)
+def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False, pair=False):
+    section_name = PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
+    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -127,11 +137,12 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
         returns.append(after)
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
-        require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == vector,
+        require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == vector
+                and (PAIR in image["symbols"]) == pair == (PAIR in symbols),
                 "callback convention mismatch")
         section = image["sections"][section_name]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)
-                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector), "linked Frame-call metadata differs")
+                and section["data"] == metadata(observe=observe, ingress=ingress, vector=vector, pair=pair), "linked Frame-call metadata differs")
         require(binding.section_bytes(image, origin, len(wanted)) == wanted, "linked callback frame body differs")
         if vector:
             wrapper = bytearray(bytes.fromhex("55 48 89 e5 48 81 ec 90 00 00 00"))
@@ -141,8 +152,12 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
             for src, slot in zip(sources, (0, 8, 16, 24, 32, 40, 48, 64), strict=True):
                 wrapper += src + b"\x48\x89\x85" + struct.pack("<i", slot - 144)
             wrapper += bytes.fromhex("48 8d bd 70 ff ff ff 48 8d b5 c0 ff ff ff e8")
-            wrapper += struct.pack("<i", -0xda9)
-            wrapper += bytes.fromhex("48 8b 85 c0 ff ff ff c9 c3")
-            require(wanted[0xd27:] == wrapper and origin + 0xd27 == symbols[SYMBOL],
+            offset = 0xcef if pair else 0xd27
+            wrapper += struct.pack("<i", -(offset + 0x82))
+            wrapper += bytes.fromhex("48 8b 85 c0 ff ff ff")
+            if pair:
+                wrapper += bytes.fromhex("48 8b 95 d0 ff ff ff")
+            wrapper += bytes.fromhex("c9 c3")
+            require(wanted[offset:] == wrapper and origin + offset == symbols[SYMBOL],
                     "frame vector loads, private call or cleanup changed")
     return returns
