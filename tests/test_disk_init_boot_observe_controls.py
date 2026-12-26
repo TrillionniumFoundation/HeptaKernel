@@ -68,6 +68,7 @@ def controls(args):
                              bootvector=guest.BOOTVECTOR in cls.symbols,
                              framevector=guest.FRAMEVECTOR in cls.symbols,
                              framepair=guest.FRAMEPAIR in cls.symbols,
+                             direct_frame=guest.DIRECT_FRAME in cls.symbols,
                              stopvector=guest.STOPVECTOR in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
@@ -356,7 +357,7 @@ def controls(args):
                     delivery.verify([self.image], s, *objects, observer=observer[:-1])
                 for case in ("dynamic", "exit", guest.RESUME):
                     frame = s["syscall_top"] - 160
-                    expected = [frame, frame - 64, frame] if case != "dynamic" else [0, 0, 0]
+                    expected = [frame, guest.callback_rsp(s), frame] if case != "dynamic" else [0, 0, 0]
                     guest.check_frame_inputs(s, case, expected)
                     for i in range(3):
                         changed = expected.copy()
@@ -434,6 +435,42 @@ def controls(args):
                     section["data"] = bytes(data)
                     with self.assertRaises(ValueError):
                         delivery.verify([image], s, *objects, observer=observer)
+
+        def test_direct_frame(self):
+            if not self.flags["direct_frame"]:
+                return
+            from types import SimpleNamespace
+            import disk_init_direct_frame as leaf
+            import disk_init_callback_frame as delivery
+            s = self.symbols
+            leaf.bind(self.image, s)
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "direct_frame": False})
+            with self.assertRaises(ValueError):
+                delivery.contract.inspect_object((args.build / "callback-frame.o").read_bytes(),
+                                                 observe=True, vector=True, pair=True)
+            for name in (leaf.SITE, "syscall_callback", "callback_observe_arguments_site",
+                         "callback_finish_restore_return", "callback_finish_return_end", "process_exit"):
+                with self.subTest(direct_root=name), self.assertRaises(ValueError):
+                    leaf.bind(self.image, {**s, name: s[name] + 8})
+            for base, code in ((s[leaf.SITE], leaf.ENTRY), (s["callback_finish_restore_return"], leaf.RETURN)):
+                for address in range(base, base + len(code)):
+                    image = deepcopy(self.image)
+                    row = image["sections"][".text"]
+                    data = bytearray(row["data"])
+                    data[address - row["address"]] ^= 1
+                    row["data"] = bytes(data)
+                    with self.subTest(direct_code=address), self.assertRaises(ValueError):
+                        leaf.bind(image, s)
+            names = ["rbx", "ebx", "bx", "bl", "bh"]
+            names += [f"r{number}{size}" for number in range(12, 16) for size in ("", "d", "w", "b")]
+            for name in names:
+                with self.subTest(callee_save=name), self.assertRaises(ValueError):
+                    leaf.check_instruction(SimpleNamespace(operation="xor", operands=f"{name},{name}"))
+            with self.assertRaises(ValueError):
+                leaf.check_instruction(SimpleNamespace(operation="pop", operands="rbp"))
+            with self.assertRaises(ValueError):
+                leaf.check_instruction(SimpleNamespace(operation="push", operands="rax", raw=b"\x50"))
 
         def test_frame_vector(self):
             if not self.flags["framevector"]:

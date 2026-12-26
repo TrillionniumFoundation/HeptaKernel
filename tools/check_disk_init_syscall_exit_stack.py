@@ -104,6 +104,8 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
             if framevector:
                 import disk_init_entry_vectors as vectors
                 import disk_init_fault_stop as nested
+                import disk_init_direct_frame as leaf
+                paths.add(Path(leaf.__file__).resolve())
                 paths.update(vectors.source_paths() | nested.source_paths())
                 paths.update((delivery.VECTOR_LOCK,delivery.PAIR_LOCK,delivery.PAIR_SOURCE))
     return paths
@@ -667,12 +669,20 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
     expected_dispatch_kind=dispatch_kind(callback_kind)
     base=s['syscall_callback'];code,parts,emit,rip=sequence(base)
     derived=0
-    for register in SAVED:
+    direct='callback_direct_site' in s
+    saved=() if direct else SAVED
+    if direct:
+        import disk_init_direct_frame as leaf
+        require(frame_observe and frame and 'callback_framepair_site' in s, 'unqualified direct callback')
+        for image in images:
+            leaf.bind(image,s)
+    for register in saved:
         index=stack.REG64.index(register)
         raw=(b'\x41' if index>=8 else b'')+bytes([0x50+index%8])
         emit('push_'+register,raw,stack_change=8);derived+=8
     emit('align_callback',bytes.fromhex('48 83 ec 08'),stack_change=8);derived+=8
-    emit('clear_direction',b'\xfc')
+    if not direct:
+        emit('clear_direction',b'\xfc')
     require(expected_callback_kind in CALLBACK_KINDS, 'unknown requested callback observation kind')
     new_names={'callback_observe_arguments_site','callback_observe_call_site',
         'callback_observe_call_return','callback_observe_guard_return',OBSERVER_EXPORT}
@@ -773,10 +783,8 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
     require(s['boot_flow_end']==base<s['bridge_call_site']<s['bridge_call_return']<
             s['process_exit']<s['process_halt']<s['trap_0'], 'callback/exit text ordering changed')
     before_call=capture['callback_entry_debt']+derived
-    require(derived==8*len(SAVED)+8 and before_call%16==0, 'callback ABI stack alignment changed')
-    # 224 is a checked consequence of actual capture and callback bytes, not
-    # the starting assumption supplied to the native Analyzer.
-    require(before_call==224, 'derived current callback checkpoint changed')
+    require(derived==8*len(saved)+8 and before_call%16==0, 'callback ABI stack alignment changed')
+    require(before_call==(176 if direct else 224), 'derived current callback checkpoint changed')
     spills=sum(parts[name]['stack_change'] for name in ('ingress_rsp','ingress_frame') if name in parts)
     require(spills==(16 if 'callback_ingress_arguments_site' in s else 0) and (before_call+spills)%16==0,
             'callback scalar stack transport changed')
@@ -897,6 +905,8 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
             names.update(delivery.SLOTS)
             if delivery.contract.PAIR in s:
                 names.add(delivery.contract.PAIR)
+                if 'callback_direct_site' in s:
+                    names.add('callback_direct_site')
             if delivery.INGRESS_SITE in s:
                 names.update((delivery.INGRESS_SITE,delivery.INGRESS_RELEASE))
     require(names<=set(s), 'missing syscall exit symbol')
@@ -998,7 +1008,11 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     exit_binding=bind_exit(images,s,expected_exit_kind,nested_publication=nested_publication)
     debt=callback['derived_before_native_call_bytes']
     spills=callback.get('ingress_stack_bytes',0)
-    require(debt-spills==policy['expected_derived_callback_debt'] and spills==(16 if ingress else 0),
+    direct='callback_direct_site' in s
+    omitted=8*len(SAVED) if direct else 0
+    require(not direct or (framevector and delivery.contract.PAIR in s and omitted==48 and debt==176),
+            'direct callback stack contract differs')
+    require(debt-spills+omitted==policy['expected_derived_callback_debt'] and spills==(16 if ingress else 0),
             'callback debt differs from checked policy')
     arguments={}
     if ingress:
@@ -1032,7 +1046,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     stopvector='stopvector_site' in s
     if stopvector:
         import disk_init_fault_stop as nested
-        require(framevector and debt==224 and spills==0 and s['syscall_top']%16==0,
+        require(framevector and debt+omitted==224 and spills==0 and s['syscall_top']%16==0,
                 'unaligned callback stop convention')
         for image in images:
             nested.bind(image,s)
@@ -1065,6 +1079,9 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
                     s['callback_finish_restore_return']==s['callback_finish_restore_frame_site'],
                     'unreachable pair load or obsolete recovery read')
             callback['result_reads']=result
+            if direct:
+                import disk_init_direct_frame as leaf
+                callback['direct_frame']=leaf.audit(analyzer,instructions,s,capture,SAVED)
     require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),

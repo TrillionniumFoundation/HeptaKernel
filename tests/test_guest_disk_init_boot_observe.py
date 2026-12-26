@@ -45,6 +45,7 @@ FRAMECALL = "native_disk_init_callback_frame"
 INGRESS = "callback_ingress_arguments_site"
 FRAMEVECTOR = "callback_framevector_site"
 FRAMEPAIR = "callback_framepair_site"
+DIRECT_FRAME = "callback_direct_site"
 BOOT_TABLES = "boot_tables_ready"
 BOOT_RECORDS = "boot_records_verified"
 EARLY_RECORDS = "early_records_site"
@@ -828,6 +829,10 @@ def terminal_status(case):
     return EXPECTED["exit" if case == RESUME else case]
 
 
+def callback_rsp(s):
+    return s["syscall_top"] - (176 if DIRECT_FRAME in s else 224)
+
+
 def frame_stack(s):
     if FRAMECALL not in s:
         return 0
@@ -902,7 +907,7 @@ def check_initial_table_samples(read, s):
 
 def check_frame_inputs(s, case, words):
     frame = s["syscall_top"] - 160
-    expected = [frame, frame - 64, frame] if case in EXIT_CASES else [0, 0, 0]
+    expected = [frame, callback_rsp(s), frame] if case in EXIT_CASES else [0, 0, 0]
     require(words == expected, "callback input or recovery slot differs")
 
 
@@ -910,7 +915,7 @@ def callback_argument_samples(s, case):
     if FRAMEVECTOR in s and case in EXIT_CASES:
         import disk_init_entry_vectors as vectors
         frame = s["syscall_top"] - 160
-        saved = frame - 64
+        saved = callback_rsp(s)
         base = saved - 160
         # The two scalars occupy separate 16-byte compiler slots. Skip the
         # unused padding after the first one.
@@ -930,7 +935,7 @@ def check_callback_arguments(read, s, case):
 def frame_trace(s, status, rows):
     if FRAMECALL not in s:
         return rows
-    saved = s["syscall_top"] - 224
+    saved = callback_rsp(s)
     caller = saved - (16 if INGRESS in s else 0)
     owner = saved - frame_stack(s)
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
@@ -957,6 +962,16 @@ def frame_trace(s, status, rows):
                              RDI=caller - 160, RSI=caller - 80, RAX=saved, **cpu))]
         returned = [(FRAMECALL, dict(RIP=s[FRAMECALL] + 0x82, RSP=caller - 160, RBP=caller - 16,
                                      RAX=status, **cpu))]
+    if DIRECT_FRAME in s:
+        # This workload enters the syscall with all six callee saves zero.
+        # Their live values are compared before, during and after the callback.
+        preserved = dict(RBX=0, RBP=0, R12=0, R13=0, R14=0, R15=0)
+        arguments.update(preserved)
+        result.update(preserved)
+        if not status:
+            resumed[0][1].update(preserved)
+            high = 0xffff800000000000 + s["native_syscall_capture"] + 0x178
+            resumed.append(("", dict(RIP=high, RSP=roots["RDI"], **result, **cpu)))
     return [
         (FRAMECALL, dict(RIP=s[FRAMECALL], RSP=caller - 8, **arguments)),
         *private,
@@ -972,7 +987,7 @@ def frame_trace(s, status, rows):
 
 def callback_resume_trace(s):
     frame = s["syscall_top"] - 160
-    caller = s["syscall_top"] - 224 - frame_stack(s)
+    caller = callback_rsp(s) - frame_stack(s)
     owner = caller - 1360
     dispatch = owner - 1120
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
@@ -989,7 +1004,7 @@ def callback_resume_trace(s):
 
 def callback_exit_trace(s):
     frame = s["syscall_top"] - 160
-    caller = s["syscall_top"] - 224 - frame_stack(s)
+    caller = callback_rsp(s) - frame_stack(s)
     owner = caller - 1360
     cpu = dict(CR3=s["pml4"], EFER=0xD01)
     common = dict(RDI=frame, RSI=160, RDX=s["runtime_state"], R8=frame, R9=16, **cpu)
@@ -1263,7 +1278,7 @@ def check_snapshot(case, state, cpu, symbols, record):
     if CALLBACK_EXIT in symbols and case in EXIT_CASES:
         resumed = int(case == RESUME)
         require(state[4:6] == [1 + resumed, resumed] and state[14] == resumed and
-                state[23:26] == [symbols["syscall_top"] - 224, symbols["syscall_top"] - 160,
+                state[23:26] == [callback_rsp(symbols), symbols["syscall_top"] - 160,
                                  symbols["syscall_top"] - 160 if resumed else 0], "callback publication differs")
     if case == "ud2":
         require(record[15:19] == [6, 0, ENTRY, 0x43], "guest fault was not a CPL3 UD2")
@@ -1762,8 +1777,21 @@ def checked_symbols(build):
         symbols["exec_result_call_return"], symbols["pages_loader_call_return"] = returns
     require((FRAMECALL in symbols) == ("callback_frame" in report) and
             (INGRESS not in symbols or FRAMECALL in symbols), "callback frame profile mismatch")
+    direct = DIRECT_FRAME in symbols
     framepair = FRAMEPAIR in symbols
     framevector = FRAMEVECTOR in symbols
+    require(direct == ("direct_frame" in report.get("callback_frame", {})) and (not direct or framepair),
+            "direct frame selection differs")
+    if direct:
+        import disk_init_direct_frame as leaf
+        proof = strict_json((build / "syscall.json").read_bytes())
+        observed = report["callback_frame"]["direct_frame"]
+        require(observed == proof["callback"]["direct_frame"] and
+                observed["capture_return"] == symbols["native_syscall_capture"] + 0x178 and
+                observed["omitted_saves"] == list(leaf.CALLEE_SAVES) and observed["checked_instructions"] > 0 and
+                observed["call_debt"] == proof["initial_stack_bytes"] == 176 and observed["original_debt"] == 224,
+                "direct frame receipt differs")
+        leaf.bind(parsed, symbols)
     frame_input = "callback-pair.hepta" if framepair else "callback-vector.hepta"
     require(framepair == (build / "callback-pair.hepta").is_file() ==
             ("action_register" in report.get("callback_frame", {})) ==
@@ -1805,7 +1833,7 @@ def checked_symbols(build):
             require(component["previous_sha256"] == digest(build / "callback-frame.original.o") ==
                     delivery.contract.OBSERVED_OBJECT and component["stack_argument_bytes"] == 0 and
                     component["vector_words"] == 5 and
-                    digest(build / frame_input) == (delivery.PAIR_SHA if framepair else delivery.VECTOR_SHA),
+                    digest(build / frame_input) == (leaf.SOURCE if direct else delivery.PAIR_SHA if framepair else delivery.VECTOR_SHA),
                     "callback vector changed")
             compiler = delivery.contract.PAIR_COMPILER if framepair else delivery.contract.VECTOR_COMPILER
             if framepair:
@@ -1817,8 +1845,8 @@ def checked_symbols(build):
             observer = (build / "native/089-callback-observe.o").read_bytes()
             require(component["observer_sha256"] == sha256(observer).hexdigest() == delivery.contract.OBSERVER_SHA and
                     digest(build / "callback-frame.hepta") == delivery.OBSERVED_SHA, "callback observer changed")
-        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector, pair=framepair) and
-                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector, pair=framepair)).hexdigest() and
+        require(CALLBACK_EXIT in symbols and component["object_sha256"] == delivery.contract.object_sha(embedded, ingress, vector=framevector, pair=framepair, direct=direct) and
+                component["source_sha256"] == sha256(delivery.owner_source(embedded, ingress, vector=framevector, pair=framepair, direct=direct)).hexdigest() and
                 component["compiler_sha256"] == compiler and
                 component["bridge_sha256"] == digest(bridge) and component["prior_sha256"] == digest(prior) and
                 component["metadata_sha256"] == sha256(delivery.contract.metadata(observe=embedded, ingress=ingress, vector=framevector, pair=framepair)).hexdigest(),
@@ -2329,6 +2357,11 @@ def main():
         entries = sum(case == "ud2" for _, case in cases)
         result["trap_entries"] = entries
         result["native_calls"] -= entries * (len(trap_trace(symbols)) // 2)
+    if DIRECT_FRAME in symbols:
+        # The resume epilogue and its return to native capture are two
+        # extra CPU boundaries, with no additional call in the guest.
+        result["capture_returns"] = sum(case == RESUME for _, case in cases)
+        result["native_calls"] -= result["capture_returns"]
     if args.replay:
         require(result == saved, "campaign report differs")
     else:

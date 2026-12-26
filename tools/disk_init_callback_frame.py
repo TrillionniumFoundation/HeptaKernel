@@ -31,7 +31,11 @@ OBSERVED_SHA = "1d2b91d5b17d6d07b560e2d918753a5b5f8b78b3ccfe4cabf481f034802c2671
 SLOTS = ("callback_frame_input", "callback_stack_input", "callback_recovery_slot")
 
 
-def owner_source(observe, ingress=False, *, vector=False, pair=False):
+def owner_source(observe, ingress=False, *, vector=False, pair=False, direct=False):
+    if direct:
+        import disk_init_direct_frame as leaf
+        require(pair, "direct frame requires a pair")
+        return leaf.source(owner_source(observe, ingress, vector=vector, pair=True))
     if pair:
         require(vector and observe and not ingress and digest(PAIR_LOCK) == PAIR_LOCK_SHA, "invalid pair profile")
         prior = owner_source(True, vector=True)
@@ -71,8 +75,9 @@ def owner_source(observe, ingress=False, *, vector=False, pair=False):
 
 
 def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler=None, framevector_compiler=None,
-                  framepair_compiler=None):
+                  framepair_compiler=None, direct=False):
     pair = framepair_compiler is not None
+    require(not direct or pair, "direct frame requires the pair compiler")
     require(not pair or framevector_compiler is None, "mixed frame result conventions")
     if pair:
         framevector_compiler = framepair_compiler
@@ -93,11 +98,11 @@ def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler
         compiler = framevector_compiler.resolve(strict=True)
         expected = contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER
         require(digest(compiler) == expected, "wrong frame vector compiler")
-        source = owner_source(True, vector=True, pair=pair)
+        source = owner_source(True, vector=True, pair=pair, direct=direct)
         raw = run(compiler, input=source, cwd=output, env={"PATH": ""})
-        contract.inspect_object(raw, observe=True, vector=True, pair=pair)
+        contract.inspect_object(raw, observe=True, vector=True, pair=pair, direct=direct)
         require(raw == run(compiler, input=source, cwd=output, env={"PATH": ""}) and
-                digest(compiler) == expected and owner_source(True, vector=True, pair=pair) == source,
+                digest(compiler) == expected and owner_source(True, vector=True, pair=pair, direct=direct) == source,
                 "unstable frame vector build")
         (output / ("callback-pair.hepta" if pair else "callback-vector.hepta")).write_bytes(source)
     if ingress_compiler is not None:
@@ -293,6 +298,10 @@ def bind_observation(image, s):
 
 def bind(image, s, *, observe=False):
     completion.bind(image, s, frame=True)
+    require(("callback_direct_site" in s) == ("callback_direct_site" in image["symbols"]), "mixed callback prefix")
+    if "callback_direct_site" in s:
+        import disk_init_direct_frame as leaf
+        leaf.bind(image, s)
     start = s["bridge_arguments_site"]
     require(start == s["callback_observe_guard_return"] == s["callback_dispatch_arguments_site"] and
             s["bridge_call_site"] == s["callback_dispatch_call_site"] and
@@ -329,7 +338,7 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
     ingress = INGRESS_SITE in symbols
     vector = VECTOR_SITE in symbols
     pair = contract.PAIR in symbols
-    owner_source(observe, ingress, vector=vector, pair=pair)
+    owner_source(observe, ingress, vector=vector, pair=pair, direct="callback_direct_site" in symbols)
     require(sha256(prior).hexdigest() == completion.OBJECT and digest(SOURCE) == SOURCE_SHA,
             "post-bridge provider or frame source changed")
     contract.providers(bridge, prior, observer=observer)
@@ -340,7 +349,8 @@ def verify(images, symbols, raw, bridge, prior, *, observer=None):
 
 def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
     owners, payloads = {}, []
-    expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector=VECTOR_SITE in symbols, pair=contract.PAIR in symbols)
+    expected = contract.object_sha(observe, INGRESS_SITE in symbols, vector=VECTOR_SITE in symbols, pair=contract.PAIR in symbols,
+                                   direct="callback_direct_site" in symbols)
     expected_objects = [(contract.SYMBOL, expected), (contract.BRIDGE, bridge_sha256),
                         (contract.EXIT, completion.OBJECT)]
     if observe:

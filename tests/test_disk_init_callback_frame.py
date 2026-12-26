@@ -48,7 +48,8 @@ def invoke(fn, views, lengths, scalars, *, guard_end):
         packed.close()
 
 
-def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, roots=ROOTS, *, observe=False, ingress=False):
+def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, roots=None, *, observe=False, ingress=False):
+    roots = ROOTS if roots is None else roots
     fn = getattr(module, delivery.contract.SYMBOL)
     trace = (C.c_uint64 * 7).in_dll(module, "frame_trace")
     trace[:] = [0] * 7
@@ -97,8 +98,8 @@ def check(module, dispatch, publish, count, value, status, lengths=LENGTHS, root
             view.close()
 
 
-def compiler_controls(compiler, directory, observe, ingress, vector, pair):
-    data = delivery.owner_source(observe, ingress and not vector, vector=vector, pair=pair)
+def compiler_controls(compiler, directory, observe, ingress, vector, pair, direct):
+    data = delivery.owner_source(observe, ingress and not vector, vector=vector, pair=pair, direct=direct)
     changes = [(b"native_disk_init_usercopy_frame", b"native_disk_init_foreign_frame"),
                (b"effects(privilege,read,write,trap)", b"effects(privilege,read,trap)"),
                (b"effects(privilege,read,write,trap)", b"effects(read,write,trap)"),
@@ -171,7 +172,7 @@ def suite(output, args):
     ingress = vector or args.ingress_compiler is not None
     obj = delivery.compile_owner(output, args.framecall_compiler, previous, observe=observe,
                                  ingress_compiler=args.ingress_compiler, framevector_compiler=args.framevector_compiler,
-                                 framepair_compiler=args.framepair_compiler)
+                                 framepair_compiler=args.framepair_compiler, direct=args.direct_frame)
     delivery.contract.providers(objects[75].read_bytes(), previous.read_bytes(),
                                 observer=objects[89].read_bytes() if observe else None)
     observers = [objects[89]] if observe else []
@@ -195,8 +196,12 @@ def suite(output, args):
                 fields[i] = field ^ (1 << bit)
                 cases[check(module, dispatch, publish, MASK, MASK, 16, observe=observe,
                             ingress=ingress, **{name: tuple(fields)})] += 1
+    if args.direct_frame:
+        cases["previous_stack_refused"] = int(check(module, dispatch, publish, 1, 1, 0, roots=(0x480F20, 0x480F60),
+                                                   observe=observe, ingress=ingress) == "invalid")
+        require(cases["previous_stack_refused"] == 1, "old frame debt accepted")
     compiler = args.framepair_compiler or args.framevector_compiler or args.ingress_compiler or args.framecall_compiler
-    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress, vector, pair)
+    cases["compiler_refusals"] = compiler_controls(compiler, output, observe, ingress, vector, pair, args.direct_frame)
     if observe:
         cases["observer_refusals"] = observed_refusals(output, obj, previous, objects, ingress, vector, pair)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
@@ -213,5 +218,9 @@ if __name__ == "__main__":
     parser.add_argument("--framecall-compiler", type=Path, required=True)
     parser.add_argument("--callback-compiler", type=Path, required=True)
     parser.add_argument("--core-compiler", type=Path, required=True)
+    parser.add_argument("--direct-frame", action="store_true")
+    args = parser.parse_args()
+    if args.direct_frame:
+        ROOTS = (0x480F50, 0x480F60)
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(suite(Path(tmp), parser.parse_args()), sort_keys=True))
+        print(json.dumps(suite(Path(tmp), args), sort_keys=True))

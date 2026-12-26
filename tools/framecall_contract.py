@@ -41,7 +41,11 @@ def records(observe, ingress=False):
     return OBSERVED_RECORDS if observe else RECORDS
 
 
-def object_sha(observe, ingress=False, *, vector=False, pair=False):
+def object_sha(observe, ingress=False, *, vector=False, pair=False, direct=False):
+    if direct:
+        import disk_init_direct_frame as leaf
+        require(pair and vector and observe and not ingress, "direct frame requires the paired ABI")
+        return leaf.OBJECT
     if vector:
         require(observe and not ingress, "vector callback requires the dedicated observation ABI")
         return PAIR_OBJECT if pair else VECTOR_OBJECT
@@ -95,7 +99,7 @@ def providers(bridge, completion, *, observer=None):
                 symbol["info"] == 18, "callback provider export differs")
 
 
-def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=False):
+def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=False, direct=False):
     section_name = PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
     signatures = records(observe, ingress or vector)
     parsed = elf(raw)
@@ -120,13 +124,14 @@ def inspect_object(raw, *, observe=False, ingress=False, vector=False, pair=Fals
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
                 text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Frame-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector, pair=pair), "callback frame implementation differs")
+    require(sha256(raw).hexdigest() == object_sha(observe, ingress, vector=vector, pair=pair, direct=direct), "callback frame implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 
 def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=False, pair=False):
     section_name = PAIR_SECTION if pair else VECTOR_SECTION if vector else INGRESS_SECTION if ingress else SECTION
-    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair)
+    direct = 'callback_direct_site' in symbols
+    observed = inspect_object(raw, observe=observe, ingress=ingress, vector=vector, pair=pair, direct=direct)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -138,7 +143,8 @@ def bind_images(images, symbols, raw, *, observe=False, ingress=False, vector=Fa
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
         require(section_name in image["sections"] and ("callback_framevector_site" in image["symbols"]) == vector
-                and (PAIR in image["symbols"]) == pair == (PAIR in symbols),
+                and (PAIR in image["symbols"]) == pair == (PAIR in symbols)
+                and ('callback_direct_site' in image['symbols']) == direct,
                 "callback convention mismatch")
         section = image["sections"][section_name]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)

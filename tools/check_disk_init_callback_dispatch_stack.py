@@ -95,7 +95,13 @@ def bind_restore(images,s,previous,*,frame_observe=False):
             'callback-dispatch frame reload boundary changed')
     debt=previous['initial_stack_bytes']-previous['callback'].get('ingress_stack_bytes',0)
     emit('restore_alignment',bytes.fromhex('48 83 c4 08'),stack_change=-8);debt-=8
-    for register in reversed(prior.SAVED):
+    direct='callback_direct_site' in s
+    if direct:
+        require(paired and previous['callback']['direct_frame']['omitted_saves']==list(prior.SAVED)
+                and previous['callback']['direct_frame']['call_debt']==176 and debt==168,
+                'unverified callee saves on direct return')
+    saved=() if direct else prior.SAVED
+    for register in reversed(saved):
         index=stack.REG64.index(register)
         raw=(b'\x41' if index>=8 else b'')+bytes([0x58+index%8])
         emit('pop_'+register,raw,stack_change=-8);debt-=8
@@ -110,8 +116,8 @@ def bind_restore(images,s,previous,*,frame_observe=False):
     return dict(site=base,end=base+len(code),bytes=len(code),hex=code.hex(),parts=parts,
         returned_frame_register='rax',captured_slot=slot,
         captured_frame_address=s['syscall_top']-160,callback_entry_debt_after_epilogue=previous['callback_entry_debt'],
-        stack_debt_after_ret=debt,epilogue_pop_order=list(reversed(prior.SAVED)),
-        captured_frame_reloaded_after_zero_status=not paired,original_saved_register_restore=True)
+        stack_debt_after_ret=debt,epilogue_pop_order=list(reversed(saved)),
+        captured_frame_reloaded_after_zero_status=not paired,original_saved_register_restore=not direct)
 
 
 def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False,entrycall=False,ingress=False,framevector=False):
@@ -132,7 +138,9 @@ def prove(executable,physical_binding,*,launch=False,callback_exit=False,usercop
             (not framevector or len(previous['callback']['framevector_reads'])==5),
             'frame vector proof differs')
     spills=previous['callback'].get('ingress_stack_bytes',0)
-    require(spills==(16 if ingress else 0) and previous['initial_stack_bytes']-spills==policy['expected_callback_debt'],
+    omitted=8*len(previous['callback'].get('direct_frame',{}).get('omitted_saves',[]))
+    require(omitted==(48 if 'callback_direct_site' in physical_binding['symbols'] else 0) and
+            spills==(16 if ingress else 0) and previous['initial_stack_bytes']-spills+omitted==policy['expected_callback_debt'],
             'derived callback-dispatch stack debt changed')
     symbols=physical_binding['symbols']
     images,raw_images,rows=image_binding.bind_images(executable,symbols)
