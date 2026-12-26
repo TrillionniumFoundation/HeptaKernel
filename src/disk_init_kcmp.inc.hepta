@@ -1,0 +1,116 @@
+  compare_ops:bool = call(n) {"function":"kcmp_call"}
+  before_compare:bool = bool.or(before_migration,migration_ops)
+  claim:bool = bool.or(before_compare,compare_ops)
+  branch migration_request migrate(mig_u,mig_c,mig_o) kcmp_test(mig_u,mig_c,mig_n,mig_o,mig_a)
+block kcmp_test(kct_u:mutbuf,kct_c:mutbuf,kct_n:u64,kct_o:u64,kct_a:u64)
+  kcmp_request:bool = call(kct_n) {"function":"kcmp_call"}
+  branch kcmp_request kcmp(kct_u,kct_c,kct_o) family_test(kct_u,kct_c,kct_n,kct_o,kct_a)
+block kcmp(kc_u:mutbuf,kc_c:mutbuf,kc_pid:u64)
+  comparison:u64 = call(kc_u,kc_c,kc_pid) {"function":"kcmp_apply"}
+  ret(comparison)
+fn kcmp_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  nr:u64 = const() {"value":312}
+  selected:bool = compare.eq(n,nr)
+  ret(selected)
+end
+fn process_file_inode(c:mutbuf,fd:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64)
+  id:u64 = call(c,fd) {"function":"file_fd"}
+  ret(id)
+end
+fn kcmp_object(c:mutbuf,fd:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64)
+  id:u64 = call(c,fd) {"function":"process_file_inode"}
+  last:u64 = const() {"value":2}
+  present:bool = compare.le(id,last)
+  branch present lookup(c,fd) failed(id)
+block lookup(lc:mutbuf,lf:u64)
+  first:usize = const() {"value":70120}
+  stride:usize = const() {"value":32}
+  slot:usize = int.cast(lf) {"mode":"wrap"}
+  offset:usize = int.mul.wrap(slot,stride)
+  at:usize = int.add.wrap(first,offset)
+  obj:u64 = call(lc,at) {"function":"uc_frame_read_frame"}
+  ret(obj)
+block failed(error:u64)
+  ret(error)
+end
+fn kcmp_apply(u:mutbuf,c:mutbuf,pid:u64) -> (u64) effects(read,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,pid:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  r8:usize = const() {"value":79184}
+  raw_pid:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  raw_kind:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  raw_index:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  other:u64 = call(c,r8) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  pid2:u64 = bit.and(raw_pid,mask)
+  kind:u64 = bit.and(raw_kind,mask)
+  index:u64 = bit.and(raw_index,mask)
+  init:u64 = const() {"value":1}
+  first:bool = compare.eq(pid,init)
+  second:bool = compare.eq(pid2,init)
+  current:bool = bool.and(first,second)
+  branch current choose(u,c,kind,index,other) missing()
+block choose(cu:mutbuf,cc:mutbuf,ck:u64,ci:u64,co:u64)
+  file:u64 = const() {"value":0}
+  by_fd:bool = compare.eq(ck,file)
+  low:u64 = const() {"value":4294967295}
+  target:u64 = bit.and(co,low)
+  no:bool = const() {"value":false}
+  branch by_fd compare(cc,ci,target,no) resource(cu,cc,ck,ci,co)
+block resource(ru:mutbuf,rc:mutbuf,rk:u64,ri:u64,ro:u64)
+  epoll:u64 = const() {"value":7}
+  ordinary:bool = compare.lt(rk,epoll)
+  slot:bool = compare.eq(rk,epoll)
+  branch ordinary equal() check(ru,rc,ri,ro,slot)
+block check(xu:mutbuf,xc:mutbuf,xi:u64,xo:u64,xs:bool)
+  branch xs address(xu,xc,xi,xo) invalid()
+block address(au:mutbuf,ac:mutbuf,ai:u64,ao:u64)
+  user:u64 = const() {"value":6291456}
+  end:u64 = const() {"value":4084}
+  offset:u64 = int.sub.wrap(ao,user)
+  inside:bool = compare.le(offset,end)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  branch inside read(au,ac,ai,pos) fault()
+block read(su:mutbuf,sc:mutbuf,si:u64,sa:usize)
+  efd:u64 = call(su,sa) {"function":"sched_read32"}
+  yes:bool = const() {"value":true}
+  jump compare(sc,si,efd,yes)
+block compare(mc:mutbuf,mi:u64,mj:u64,me:bool)
+  left:u64 = call(mc,mi) {"function":"kcmp_object"}
+  max:u64 = const() {"value":8}
+  opened:bool = compare.le(left,max)
+  branch opened pair(mc,left,mj,me) failed(left)
+block pair(pc:mutbuf,pl:u64,pj:u64,pe:bool)
+  right:u64 = call(pc,pj) {"function":"kcmp_object"}
+  last:u64 = const() {"value":8}
+  valid:bool = compare.le(right,last)
+  branch valid regular(pl,right,pe) failed(right)
+block regular(gl:u64,gr:u64,ge:bool)
+  branch ge invalid() order(gl,gr)
+block order(ol:u64,orr:u64)
+  less:bool = compare.lt(ol,orr)
+  same:bool = compare.eq(ol,orr)
+  before:u64 = const() {"value":1}
+  after:u64 = const() {"value":2}
+  rc_order:u64 = select(less,before,after)
+  branch same equal() failed(rc_order)
+block equal()
+  zero:u64 = const() {"value":0}
+  ret(zero)
+block failed(result:u64)
+  ret(result)
+block missing()
+  esrch:u64 = const() {"value":18446744073709551613}
+  ret(esrch)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
