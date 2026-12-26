@@ -18,6 +18,10 @@ LAUNCH = {
     "fault": ("xattrat", 18, 66, 424, 1912),
     "ofd": ("ofd_locks", 18, 68, 424, 1978),
     "callback": ("posix_locks", 20, 70, 514, 2042),
+    "frame": ("fcntl_owner", 20, 72, 526, 2114),
+    "observe": ("file_status", 20, 74, 532, 2186),
+    "prepare": ("nonblock_open", 20, 76, 538, 2254),
+    "fdquery": ("fd_queries", 20, 78, 538, 2340),
 }
 
 
@@ -76,8 +80,15 @@ def main():
         inputs.append("--with-loader")
     if uses_snapshot_call:
         inputs.append("--with-snapcall")
+    def uses(first):
+        return args.launch is not None and tuple(LAUNCH).index(args.launch) >= tuple(LAUNCH).index(first)
+
     if args.launch:
         inputs.append("--with-launchcall")
+    if uses("frame"):
+        inputs.append("--with-framecall")
+    if uses("prepare"):
+        inputs.append("--with-readycall")
     invoke("tools/rebuild_disk_init_compilers.py", *inputs)
     invoke("tools/rebuild_disk_init_compilers.py", *inputs, "--verify")
     common = ["--output", image, "--kernel-compiler", kernel,
@@ -140,8 +151,14 @@ def main():
             opts.extend(["--launch-compiler", profiles / "launchcall/compiler-rebuilt-2"])
             if profile != "launch":
                 opts.extend(["--fault-compiler", kernel])
-            if profile == "callback":
+            if uses("callback"):
                 opts.append("--callback-exit")
+            if uses("frame"):
+                opts.extend(["--framecall-compiler", profiles / "framecall/compiler-rebuilt-2"])
+            if uses("observe"):
+                opts.append("--frame-observe")
+            if uses("prepare"):
+                opts.extend(["--ready-compiler", profiles / "readycall/compiler-rebuilt-2"])
         invoke("tools/build_disk_init_compat.py", *common, *opts)
         invoke("tests/replay_disk_init_compat.py", "--build", image, "--qemu", qemu,
                "--profile", profile, *oracle)
