@@ -1,0 +1,97 @@
+  ram_claim:bool = call(n) {"function":"ram_file_call"}
+  prior_claim:bool = bool.or(attrs,before)
+  claim:bool = bool.or(prior_claim,ram_claim)
+  ram:bool = call(n) {"function":"ram_file_call"}
+  previous:bool = bool.or(status_entry,fcntl_owned)
+  take:bool = bool.or(ram,previous)
+  branch take lookup(u,c,cmd,n,ram) delegate(u,c,n)
+block lookup(lu:mutbuf,lc:mutbuf,lk:u64,ln:u64,lr:bool)
+  branch live ram_gate(lu,lc,lk,fd,inode,info,io_get,ln,lr) error(inode)
+block ram_gate(gu:mutbuf,gc:mutbuf,gk:u64,gf:u64,gi:u64,go:bool,gs:bool,gn:u64,gr:bool)
+  branch gr resident(gc,gf,gn) status_gate(gu,gc,gk,gf,gi,go,gs)
+block resident(ram_ctx:mutbuf,ram_fd:u64,ram_nr:u64)
+  ram_rc:u64 = call(ram_ctx,ram_fd,ram_nr) {"function":"ram_file_apply"}
+  ret(ram_rc)
+fn ram_file_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  fsync:u64 = const() {"value":74}
+  datasync:u64 = const() {"value":75}
+  readahead:u64 = const() {"value":187}
+  advise:u64 = const() {"value":221}
+  range:u64 = const() {"value":277}
+  syncfs:u64 = const() {"value":306}
+  file:bool = compare.eq(n,fsync)
+  data:bool = compare.eq(n,datasync)
+  read:bool = compare.eq(n,readahead)
+  hint:bool = compare.eq(n,advise)
+  segment:bool = compare.eq(n,range)
+  all:bool = compare.eq(n,syncfs)
+  flush:bool = bool.or(file,data)
+  cache:bool = bool.or(read,hint)
+  target:bool = bool.or(segment,all)
+  sync:bool = bool.or(flush,target)
+  handle:bool = bool.or(sync,cache)
+  ret(handle)
+end
+fn ram_file_apply(c:mutbuf,fd:u64,n:u64) -> (u64) effects(read,trap) entry(start)
+block start(c:mutbuf,fd:u64,n:u64)
+  rsi:usize = const() {"value":79168}
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  offset:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  count:u64 = call(c,rdx) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(c,r10) {"function":"uc_frame_read_frame"}
+  low:u64 = const() {"value":4294967295}
+  flags:u64 = bit.and(raw,low)
+  sign:u64 = const() {"value":9223372036854775808}
+  length_ok:bool = compare.lt(count,sign)
+  readahead:u64 = const() {"value":187}
+  read:bool = compare.eq(n,readahead)
+  branch read access(c,fd,length_ok) check(n,offset,count,flags,length_ok)
+block access(ac:mutbuf,af:u64,al:bool)
+  obj:u64 = call(ac,af) {"function":"query_object"}
+  base:usize = call(obj) {"function":"ofd_graph"}
+  field:usize = const() {"value":24}
+  at:usize = int.add.wrap(base,field)
+  mode:u64 = call(ac,at) {"function":"uc_frame_read_frame"}
+  bit:u64 = const() {"value":1}
+  allowed:u64 = bit.and(mode,bit)
+  readable:bool = compare.eq(allowed,bit)
+  branch readable length(al) denied()
+block length(ll:bool)
+  branch ll done() invalid()
+block check(cn:u64,co:u64,cl:u64,cf:u64,cv:bool)
+  fadvise:u64 = const() {"value":221}
+  advice:bool = compare.eq(cn,fadvise)
+  range:u64 = const() {"value":277}
+  segment:bool = compare.eq(cn,range)
+  branch advice hint(cf,cv) sync(co,cl,cf,segment)
+block hint(hf:u64,hv:bool)
+  noreuse:u64 = const() {"value":5}
+  known:bool = compare.le(hf,noreuse)
+  accepted:bool = bool.and(hv,known)
+  branch accepted done() invalid()
+block sync(so:u64,sl:u64,sf:u64,ss:bool)
+  branch ss bounds(so,sl,sf) done()
+block bounds(bo:u64,bl:u64,bf:u64)
+  all:u64 = const() {"value":7}
+  supported:bool = compare.le(bf,all)
+  stop:u64 = int.add.wrap(bo,bl)
+  maximum:u64 = const() {"value":9223372036854775807}
+  positive:bool = compare.le(bo,maximum)
+  representable:bool = compare.le(stop,maximum)
+  forward:bool = compare.ge(stop,bo)
+  positions:bool = bool.and(positive,representable)
+  legal:bool = bool.and(supported,forward)
+  valid:bool = bool.and(positions,legal)
+  branch valid done() invalid()
+block done()
+  success:u64 = const() {"value":0}
+  ret(success)
+block denied()
+  ebadf:u64 = const() {"value":18446744073709551607}
+  ret(ebadf)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
