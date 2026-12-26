@@ -1,0 +1,177 @@
+  stack_ops:bool = call(n) {"function":"sas_call"}
+  before_stack:bool = bool.or(before_rseq,rseq_ops)
+  claim:bool = bool.or(before_stack,stack_ops)
+  branch rseq_request rseq(du,dc,id_arg) stack_test(du,dc,dn,id_option,id_arg)
+block stack_test(stu:mutbuf,stc:mutbuf,stn:u64,sto:u64,sta:u64)
+  stack_request:bool = call(stn) {"function":"sas_call"}
+  branch stack_request stack(stu,stc,sta) family_test(stu,stc,stn,sto,sta)
+block stack(sau:mutbuf,sac:mutbuf,sap:u64)
+  stack_result:u64 = call(sau,sac,sap) {"function":"sas_apply"}
+  ret(stack_result)
+fn sas_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  number:u64 = const() {"value":131}
+  selected:bool = compare.eq(n,number)
+  ret(selected)
+end
+fn sas_apply(u:mutbuf,c:mutbuf,ptr:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64)
+  rsi:usize = const() {"value":79168}
+  rsp:usize = const() {"value":79256}
+  stack_at:usize = const() {"value":122704}
+  flags_at:usize = const() {"value":122712}
+  size_at:usize = const() {"value":122720}
+  dest:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  sp:u64 = call(c,rsp) {"function":"uc_frame_read_frame"}
+  stack:u64 = call(c,stack_at) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(c,flags_at) {"function":"uc_frame_read_frame"}
+  size:u64 = call(c,size_at) {"function":"uc_frame_read_frame"}
+  old:u64 = call(stack,flags,size,sp) {"function":"sas_status"}
+  limit:u64 = const() {"value":2147483650}
+  consistent:bool = compare.le(old,limit)
+  one:u64 = const() {"value":1}
+  busy:bool = compare.eq(old,one)
+  branch consistent change(u,c,ptr,dest,stack,old,size,busy) error(old)
+block change(xu:mutbuf,xc:mutbuf,xp:u64,xd:u64,xs:u64,xf:u64,xn:u64,xb:bool)
+  status:u64 = call(xu,xc,xp,xb) {"function":"sas_install"}
+  zero:u64 = const() {"value":0}
+  success:bool = compare.eq(status,zero)
+  branch success report(xu,xd,xs,xf,xn) error(status)
+block report(ru:mutbuf,rd:u64,rs:u64,rf:u64,rn:u64)
+  result:u64 = call(ru,rd,rs,rf,rn) {"function":"sas_copy"}
+  ret(result)
+block error(value:u64)
+  ret(value)
+end
+fn sas_status(stack:u64,flags:u64,size:u64,sp:u64) -> (u64) effects() entry(start)
+block start(stack:u64,flags:u64,size:u64,sp:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  auto:u64 = const() {"value":2147483648}
+  minimum:u64 = const() {"value":2048}
+  bit:u64 = bit.and(flags,auto)
+  mode:u64 = bit.xor(flags,bit)
+  empty:bool = compare.eq(size,zero)
+  null:bool = compare.eq(stack,zero)
+  fresh:bool = compare.eq(flags,zero)
+  disabled:bool = compare.eq(mode,two)
+  empty_flags:bool = bool.or(fresh,disabled)
+  inactive:bool = bool.and(null,empty_flags)
+  enough:bool = compare.ge(size,minimum)
+  running:bool = compare.le(mode,one)
+  active:bool = bool.and(enough,running)
+  valid:bool = select(empty,inactive,active)
+  after:bool = compare.gt(sp,stack)
+  delta:u64 = int.sub.wrap(sp,stack)
+  before:bool = compare.le(delta,size)
+  inside:bool = bool.and(after,before)
+  enabled:bool = compare.eq(bit,zero)
+  on_stack:bool = bool.and(inside,enabled)
+  live:u64 = select(on_stack,one,zero)
+  state:u64 = select(empty,two,live)
+  reported:u64 = bit.or(state,bit)
+  eio:u64 = const() {"value":18446744073709551611}
+  result:u64 = select(valid,reported,eio)
+  ret(result)
+end
+fn sas_install(u:mutbuf,c:mutbuf,ptr:u64,busy:bool) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,ptr:u64,busy:bool)
+  zero:u64 = const() {"value":0}
+  query:bool = compare.eq(ptr,zero)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(ptr,base)
+  last:u64 = const() {"value":4072}
+  inside:bool = compare.le(offset,last)
+  at:usize = int.cast(offset) {"mode":"wrap"}
+  branch query success() address(u,c,at,inside,busy)
+block address(au:mutbuf,ac:mutbuf,aa:usize,ai:bool,ab:bool)
+  branch ai check(au,ac,aa,ab) fault()
+block check(ku:mutbuf,kc:mutbuf,ka:usize,kb:bool)
+  branch kb denied() read(ku,kc,ka)
+block read(ru:mutbuf,rc:mutbuf,ra:usize)
+  eight:usize = const() {"value":8}
+  attr:usize = int.add.wrap(ra,eight)
+  count:usize = int.add.wrap(attr,eight)
+  stack:u64 = call(ru,ra) {"function":"uc_frame_read_frame"}
+  raw:u64 = call(ru,attr) {"function":"uc_frame_read_frame"}
+  size:u64 = call(ru,count) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  mode_mask:u64 = const() {"value":2147483647}
+  flags:u64 = bit.and(raw,mask)
+  mode:u64 = bit.and(raw,mode_mask)
+  two:u64 = const() {"value":2}
+  valid:bool = compare.le(mode,two)
+  disable:bool = compare.eq(mode,two)
+  blank:u64 = const() {"value":0}
+  target:u64 = select(disable,blank,stack)
+  actual:u64 = select(disable,blank,size)
+  min:u64 = const() {"value":2048}
+  enough:bool = compare.ge(size,min)
+  acceptable:bool = bool.or(disable,enough)
+  branch valid capacity(rc,target,flags,actual,acceptable) invalid()
+block capacity(cc:mutbuf,cs:u64,cf:u64,cn:u64,ok:bool)
+  branch ok publish(cc,cs,cf,cn) small()
+block publish(pc:mutbuf,ps:u64,pf:u64,pn:u64)
+  first:usize = const() {"value":122704}
+  second:usize = const() {"value":122712}
+  third:usize = const() {"value":122720}
+  a:u32 = call(pc,first,ps) {"function":"uc_frame_write_word"}
+  b:u32 = call(pc,second,pf) {"function":"uc_frame_write_word"}
+  d:u32 = call(pc,third,pn) {"function":"uc_frame_write_word"}
+  jump success()
+block success()
+  done:u64 = const() {"value":0}
+  ret(done)
+block denied()
+  eperm:u64 = const() {"value":18446744073709551615}
+  ret(eperm)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block small()
+  enomem:u64 = const() {"value":18446744073709551604}
+  ret(enomem)
+end
+fn sas_copy(u:mutbuf,dest:u64,stack:u64,flags:u64,size:u64) -> (u64) effects(write,trap) entry(start)
+block start(u:mutbuf,dest:u64,stack:u64,flags:u64,size:u64)
+  zero:u64 = const() {"value":0}
+  null:bool = compare.eq(dest,zero)
+  user:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(dest,user)
+  pos:usize = int.cast(offset) {"mode":"wrap"}
+  index:usize = const() {"value":0}
+  branch null success() loop(u,pos,index,stack,flags,size)
+block loop(lu:mutbuf,la:usize,li:usize,ls:u64,lf:u64,ln:u64)
+  page:usize = const() {"value":4096}
+  inside:bool = compare.lt(la,page)
+  remaining:usize = int.sub.wrap(page,la)
+  eight:usize = const() {"value":8}
+  short:bool = compare.lt(remaining,eight)
+  bytes:usize = select(short,remaining,eight)
+  branch inside put(lu,la,li,ls,lf,ln,bytes,short) fault()
+block put(pu:mutbuf,pa:usize,pi:usize,ps:u64,pf:u64,pn:u64,plen:usize,partial:bool)
+  none:usize = const() {"value":0}
+  one:usize = const() {"value":1}
+  two:usize = const() {"value":2}
+  first:bool = compare.eq(pi,none)
+  second:bool = compare.eq(pi,one)
+  later:u64 = select(second,pf,pn)
+  word:u64 = select(first,ps,later)
+  stored:u64 = call(pu,pa,plen,word) {"function":"attr_partial"}
+  next:usize = int.add.wrap(pa,plen)
+  following:usize = int.add.wrap(pi,one)
+  last:bool = compare.eq(pi,two)
+  branch partial fault() advance(pu,next,following,ps,pf,pn,last)
+block advance(au:mutbuf,aa:usize,ai:usize,ast:u64,af:u64,an:u64,done:bool)
+  branch done success() loop(au,aa,ai,ast,af,an)
+block success()
+  result:u64 = const() {"value":0}
+  ret(result)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
