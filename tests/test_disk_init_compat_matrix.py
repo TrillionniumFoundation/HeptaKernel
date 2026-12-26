@@ -460,15 +460,23 @@ def verify(build):
         import disk_init_bootflow as startup
         info = link["bootflow"]
         objects.insert(-1, image / "bootflow.o")
-        startup.contract.inspect_object(objects[-2].read_bytes())
-        require(early_start and imagecall and entrycall and compact12 and compact14 and not pipeline and info["stack_argument_bytes"] == 80
-                and matrix.hash_file(objects[-2]) == info["object_sha256"] == startup.contract.OBJECT
-                and matrix.hash_file(startup.SOURCE) == info["source_sha256"] == startup.SOURCE_SHA
+        vector = "vector_words" in info
+        if vector:
+            proof = strict_json((image / "boot.json").read_bytes())
+            require("boot_arguments" in link and info["vector_words"] == 16 and
+                    len(proof["bootflow_vector_reads"]) == 16 and not proof["bootflow_argument_reads"] and
+                    proof["bootflow_call_debt"] == 0 and
+                    (image / "bootvector.hepta").read_bytes() == startup.source(True), "boot vector access")
+        startup.contract.inspect_object(objects[-2].read_bytes(), vector=vector)
+        require(early_start and imagecall and entrycall and compact12 and compact14 and not pipeline and info["stack_argument_bytes"] == (0 if vector else 80)
+                and matrix.hash_file(objects[-2]) == info["object_sha256"] == startup.pins(initialized, vector=vector)[0]
+                and matrix.hash_file(startup.SOURCE) == startup.SOURCE_SHA
+                and digest(startup.source(vector)) == info["source_sha256"]
                 and matrix.hash_file(image / "early-start.o") == info["early_sha256"] == initial.pins(initialized)[0]
                 and matrix.hash_file(image / "image-prepare.o") == info["image_sha256"] == startup.PINS[2]
                 and matrix.hash_file(image / "user-entry.o") == info["entry_sha256"] == startup.PINS[3]
-                and info["compiler_sha256"] == startup.contract.COMPILER
-                and info["metadata_sha256"] == digest(startup.contract.metadata()), "bootflow identity")
+                and info["compiler_sha256"] == (startup.contract.VECTOR_COMPILER if vector else startup.contract.COMPILER)
+                and info["metadata_sha256"] == digest(startup.contract.metadata(vector)), "bootflow identity")
     if "compact_memory" in link["boot_resources"]:
         import disk_init_compact_memory as allocation
         require(matrix.hash_file(objects[79]) == allocation.ARCHIVED
