@@ -2308,6 +2308,9 @@ def checked_symbols(build):
             "cachestat", "file_attr_path"):
         # Disk timing can move the refill among distinct loader and callback returns.
         symbols["_trace_one_instruction"] = (*EXPECTED, MISSING, MISSING_VFS, SHORT, RESUME)
+    if ("direct_frame" in report.get("callback_frame", {}) and "tag_register" not in report.get("bootflow", {})
+            and report.get("file_operations", {}).get("profile") == "statmount"):
+        symbols["_trace_one_instruction"] = ("exit", "getpid-exit")
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "sysfs":
         symbols["_trace_one_instruction"] = ("bad-magic",)
     if "stop_vector" in report and report.get("file_operations", {}).get("profile") == "memlock_limit":
