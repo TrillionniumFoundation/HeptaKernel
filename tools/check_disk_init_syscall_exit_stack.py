@@ -61,7 +61,7 @@ def dispatch_kind(callback_kind):
     return DISPATCH_KINDS[CALLBACK_MODES.index(callback_kind)]
 
 
-def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame=False,frame_observe=False,prepared=False,entrycall=False,ingress=False):
+def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame=False,frame_observe=False,prepared=False,entrycall=False,ingress=False,framevector=False):
     expected_dispatch_kind=dispatch_kind(callback_kind)
     paths=set(image_binding.source_paths()) | {
         Path(__file__).resolve(), POLICY, CAPTURE_LOCK, CAPTURE_OVERLAY,
@@ -99,8 +99,12 @@ def source_paths(*,callback_kind='legacy',launch=False,callback_exit=False,frame
                       delivery.SOURCE, delivery.LOCK})
         if frame_observe:
             paths.add(delivery.OBSERVE)
-            if ingress:
+            if ingress or framevector:
                 paths.add(delivery.INGRESS)
+            if framevector:
+                import disk_init_entry_vectors as vectors
+                paths.update(vectors.source_paths())
+                paths.add(delivery.VECTOR_LOCK)
     return paths
 
 
@@ -680,7 +684,10 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
         rip('phase12',bytes.fromhex('48 c7 05'),s['runtime_state']+16,struct.pack('<I',12))
     elif frame_observe:
         require(base+len(code)==s['callback_observe_arguments_site'], 'callback input address changed')
-        if 'callback_ingress_arguments_site' in s:
+        if 'callback_framevector_site' in s:
+            emit('live_frame_address',bytes.fromhex('48 89 fa'))
+            emit('live_callback_rsp',bytes.fromhex('48 89 e1'))
+        elif 'callback_ingress_arguments_site' in s:
             emit('ingress_rsp',bytes.fromhex('54'),stack_change=8)
             emit('ingress_frame',bytes.fromhex('57'),stack_change=8)
         else:
@@ -710,15 +717,19 @@ def bind_callback(images,s,capture,instructions,expected_callback_kind,callback_
     require(base+len(code)==s['bridge_arguments_site'], 'callback prefix boundary changed')
     if not frame_observe:
         rip('bridge_frame',bytes.fromhex('48 8b 3d'),s['captured_frame'])
-    emit('bridge_frame_length',b'\xbe'+struct.pack('<I',160))
-    emit('bridge_user_window',b'\xba'+struct.pack('<I',0x600000))
-    emit('bridge_user_length',b'\xb9'+struct.pack('<I',4096))
     bridge_target,context,extent=BRIDGE_EXPORT,'system_context',122880
     if frame:
         import disk_init_callback_frame as delivery
         bridge_target,context,extent=delivery.contract.SYMBOL,'exec_fetch_context',delivery.EXTENT
-    rip('bridge_context',bytes.fromhex('4c 8d 05'),s[context])
-    emit('bridge_context_length',bytes.fromhex('41 b9')+struct.pack('<I',extent))
+    if 'callback_framevector_site' in s:
+        require(frame and frame_observe and 'callback_ingress_arguments_site' not in s, 'mixed frame conventions')
+        rip('callback_vector',bytes.fromhex('48 8d 35'),s['callback_words'])
+    else:
+        emit('bridge_frame_length',b'\xbe'+struct.pack('<I',160))
+        emit('bridge_user_window',b'\xba'+struct.pack('<I',0x600000))
+        emit('bridge_user_length',b'\xb9'+struct.pack('<I',4096))
+        rip('bridge_context',bytes.fromhex('4c 8d 05'),s[context])
+        emit('bridge_context_length',bytes.fromhex('41 b9')+struct.pack('<I',extent))
     require(base+len(code)==s['bridge_call_site'] and
             s['bridge_call_return']==s['bridge_call_site']+5, 'native bridge call boundary changed')
     emit('bridge_call',b'\xe8'+struct.pack('<i',s[bridge_target]-s['bridge_call_return']),
@@ -909,9 +920,11 @@ def bind_relevant_symbols(images,physical,expected_kind,expected_callback_kind,c
     return checked
 
 
-def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False,entrycall=False,ingress=False):
+def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_callback_kind=CALLBACK_KINDS[1],callback_kind='legacy',launch=False,callback_exit=False,usercopy_sha256=None,frame_observe=False,prepared=False,entrycall=False,ingress=False,framevector=False):
     """Prove a verified exact image; legacy baseline mode is always explicit."""
     frame=usercopy_sha256 is not None
+    require(type(framevector) is bool and framevector==('callback_framevector_site' in physical_binding['symbols'])
+            and (not framevector or (frame_observe and not ingress)), 'callback vector selection differs')
     require(type(ingress) is bool and ingress==('callback_ingress_arguments_site' in physical_binding['symbols'])
             and (not ingress or frame_observe), 'callback ingress selection differs')
     require(type(entrycall) is bool and (not entrycall or prepared), 'entry requires user preparation')
@@ -928,7 +941,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(expected_callback_kind in CALLBACK_KINDS, 'unsupported explicit callback proof kind')
     expected_dispatch_kind=dispatch_kind(callback_kind)
     source_before={str(path.relative_to(ROOT)):identity(path)
-        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall,ingress=ingress))}
+        for path in sorted(source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall,ingress=ingress,framevector=framevector))}
     policy=load_policy();s=physical_binding['symbols']
     before_digest=sha(json.dumps(dict(executable=executable,physical=physical_binding,
         expected_exit_kind=expected_exit_kind,expected_callback_kind=expected_callback_kind,
@@ -1024,6 +1037,12 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(analyzer.argument_loads==set(arguments), 'live callback input loads changed')
     if ingress:
         callback['ingress_argument_reads']=sorted(arguments)
+    if framevector:
+        base=s[delivery.contract.SYMBOL]
+        loads=[base+0x15+i*14 for i in range(5)]
+        require(not arguments and spills==0 and all(address in analyzer.decoded_reachable for address in loads),
+                'frame vector load unreachable or extra argument spills')
+        callback['framevector_reads']=loads
     require(not analyzer.handoff_sites, 'syscall-exit native path reaches an unmodeled stack handoff')
     bounds=dict(capture_and_guard=capture['maximum_before_callback'],
         callback_prefix=debt,callback_observation=debt+(8+observer['bytes'] if observer else 0),
@@ -1043,7 +1062,7 @@ def prove(executable,physical_binding,*,expected_exit_kind=KINDS[1],expected_cal
     require(required<=262144, 'syscall stack lacks the unchanged transitive-bound margin')
     require(identity(objdump)==decoder_before and identity(Path(sys.executable).resolve())==python_before,
             'syscall proof decoder/interpreter changed')
-    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall,ingress=ingress)}==set(source_before),
+    require({str(path.relative_to(ROOT)) for path in source_paths(callback_kind=callback_kind,launch=launch,callback_exit=callback_exit,frame=frame,frame_observe=frame_observe,prepared=prepared,entrycall=entrycall,ingress=ingress,framevector=framevector)}==set(source_before),
             'syscall checker input inventory changed')
     for relative,receipt in source_before.items():
         require(identity(ROOT/relative)==receipt, 'syscall checker/source/policy changed during proof')

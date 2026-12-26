@@ -65,7 +65,8 @@ def controls(args):
                              early_records=guest.EARLY_RECORDS in cls.symbols,
                              boot_arguments=guest.BOOT_ARGUMENTS in cls.symbols,
                              trap_stubs=guest.TRAP_STUBS in cls.symbols,
-                             bootvector=guest.BOOTVECTOR in cls.symbols)
+                             bootvector=guest.BOOTVECTOR in cls.symbols,
+                             framevector=guest.FRAMEVECTOR in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -361,6 +362,13 @@ def controls(args):
                         with self.assertRaises(ValueError):
                             guest.check_frame_inputs(s, case, changed)
             section_name = delivery.contract.SECTION
+            if self.flags["framevector"]:
+                additions.extend((delivery.VECTOR_SITE, "callback_words", "callback_dispatch_action_site"))
+                section_name = delivery.contract.VECTOR_SECTION
+                with self.assertRaises(ValueError):
+                    delivery.contract.inspect_object(objects[0], observe=True, ingress=True)
+                with self.assertRaises(ValueError):
+                    delivery.contract.inspect_object(objects[0], observe=True)
             if self.flags["ingress"]:
                 additions.extend((delivery.INGRESS_SITE, delivery.INGRESS_RELEASE, "callback_dispatch_action_site"))
                 section_name = delivery.contract.INGRESS_SECTION
@@ -390,7 +398,8 @@ def controls(args):
                             delivery.verify([self.image], s, *changed, observer=observer)
             first = "callback_observe_arguments_site" if observed else "bridge_arguments_site"
             after = "callback_dispatch_action_site" if self.flags["ingress"] else "bridge_call_return"
-            for address in [*range(s[first], s[after]),
+            wrapper = range(s[guest.FRAMECALL], s[guest.FRAMECALL] + 0x8b) if self.flags["framevector"] else ()
+            for address in [*range(s[first], s[after]), *wrapper,
                             *(end - 4 for end in returns), s[guest.FRAMECALL]]:
                 with self.subTest(frame_code=address):
                     image = deepcopy(self.image)
@@ -410,6 +419,44 @@ def controls(args):
                     section["data"] = bytes(data)
                     with self.assertRaises(ValueError):
                         delivery.verify([image], s, *objects, observer=observer)
+
+        def test_frame_vector(self):
+            if not self.flags["framevector"]:
+                return
+            import disk_init_entry_vectors as vectors
+            s = self.symbols
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "framevector": False})
+            with self.assertRaises(ValueError):
+                bind_transport(self.image, s, self.base, True, **{**self.flags, "ingress": True})
+            self.assertEqual(vectors.bind(self.image, s), vectors.DATA_SHA)
+            for name in (vectors.FRAME, "COPY_BASE", "exec_fetch_context", "runtime_state", "system_context_end"):
+                with self.subTest(frame_root=name), self.assertRaises(ValueError):
+                    vectors.bind(self.image, {**s, name: s[name] + 8})
+            image = deepcopy(self.image)
+            section = image["sections"][".rodata"]
+            data = bytearray(section["data"])
+            start = s[vectors.FRAME] - section["address"]
+            for index in range(start, start + vectors.EXTENT):
+                data[index] ^= 1
+                section["data"] = bytes(data)
+                with self.subTest(frame_word=index - start), self.assertRaises(ValueError):
+                    vectors.bind(image, s)
+                data[index] ^= 1
+            for case in guest.EXIT_CASES:
+                samples = dict(guest.callback_argument_samples(s, case))
+
+                def read(address, words):
+                    self.assertEqual(len(samples[address]), words)
+                    return samples[address]
+
+                guest.check_callback_arguments(read, s, case)
+                for address, words in samples.items():
+                    for i in range(len(words)):
+                        words[i] ^= 1 << 32
+                        with self.subTest(frame_word=address + 8 * i, case=case), self.assertRaises(ValueError):
+                            guest.check_callback_arguments(read, s, case)
+                        words[i] ^= 1 << 32
 
         def test_callback_resume(self):
             if guest.CALLBACK_EXIT not in self.symbols:
