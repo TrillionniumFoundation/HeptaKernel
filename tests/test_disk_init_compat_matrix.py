@@ -186,13 +186,20 @@ def verify(build):
         objects.insert(-1, image / "anon-stack.o")
         info = link["anon_stack"]
         if compact14:
-            require(info["compact14_ownership"] == deep.evidence("ownership")
+            scanned = "scan_sha256" in info["compact14_ownership"]
+            if scanned:
+                import disk_init_ownership_spans as spans
+                spans.bind_inputs(image, info)
+            require(info["compact14_ownership"] == (spans.evidence() if scanned else deep.evidence("ownership"))
                     and matrix.hash_file(objects[60]) == deep.PREVIOUS["ownership"]
                     and matrix.hash_file(objects[63]) == deep.VM
                     and (image / "compact14-ownership.hepta").read_bytes() == deep.source("ownership")[1],
                     "page ownership source")
             objects[60] = image / "compact14-ownership.o"
             require(matrix.hash_file(objects[60]) == deep.OBJECTS["ownership"], "page ownership identity")
+            if scanned:
+                objects[60] = image / "ownership-spans.o"
+                require(matrix.hash_file(objects[60]) == spans.OBJECT, "scanned ownership identity")
         require(matrix.hash_file(objects[-2]) == info["object_sha256"]
                 and digest(stack.source(context, prepared=prepared)) == matrix.hash_file(image / "anon-stack.hepta") == info["source_sha256"]
                 and info["metadata_records"] == 5 + context and info["relocations"] == 3 + context
