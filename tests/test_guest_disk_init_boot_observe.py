@@ -2063,6 +2063,11 @@ def checked_symbols(build):
     if (report.get("file_operations", {}).get("profile") == "thread_addresses" and
             "pipeline" in report and "compact14_parser" not in report.get("exec_result", {})):
         symbols["_trace_one_instruction"] = (*USER_CASES, "dynamic")
+    if (report.get("file_operations", {}).get("profile") == "madvise" and "compact_pmm" in
+            report["boot_resources"] and "boot_arguments" not in report):
+        # Q35 can log a second entry at the missing-VFS discovery return
+        # before executing it. Keep the exact raw trace and register checks.
+        symbols["_trace_one_instruction"] = ("missing-vfs",)
     if initialized and report.get("file_operations", {}).get("profile") == "process_vm":
         # Q35 crosses a TCG refill at a tracked return with live startup writes.
         # Preserve the strict raw count by using single-instruction blocks.
