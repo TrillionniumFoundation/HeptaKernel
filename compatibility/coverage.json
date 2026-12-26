@@ -2241,11 +2241,28 @@
     },
     {
       "acceptance": "Interrupt/SMP races, preemption, lock ordering, RCU, atomics, barriers and device ordering checked using independent litmus/torture tests and documented HIA semantics.",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/x86-smp-exchange-20261226/summary.json",
+          "sha256": "ab76880ea0fa25ca737ddb15728be4ab0f4c0e8c517f735fac3d9ab48ea0a7f6"
+        },
+        {
+          "path": "validation/x86-smp-exchange-20261226/arena.bin.xz",
+          "sha256": "9f248b32c867219cc8737dc89c3f2fda2ba1d65d292f1b108888238c4bd99df2"
+        },
+        {
+          "path": "validation/x86-run-queue-20261226/threads.json",
+          "sha256": "66fddb2494fc271231a587c1dc3ef292a6cb15857b4e9f913dd2177a741a6177"
+        }
+      ],
       "id": "concurrency-ordering",
-      "implementation_paths": [],
-      "status": "NOT_IMPLEMENTED",
-      "title": "Concurrency correctness"
+      "implementation_paths": [
+        "src/x86_run_queue_v1.hepta",
+        "src/x86_smp_exchange_v1.inc.hepta"
+      ],
+      "status": "IN_PROGRESS",
+      "title": "Concurrency correctness",
+      "verified_subset": "A bounded sequence queue transferred ten million tokens under x86-64 pthreads. Two fixed xAPIC CPUs exchanged 163,840 request and response pairs on PC and Q35 with interrupts off. The guest admits one request at a time. Kernel preemption, migrations, interrupt races, RCU, independent memory model tests and general device ordering remain open."
     },
     {
       "acceptance": "Run selected then complete applicable kselftest and LTP manifests and subsystem suites on reference Linux and HeptaKernel. Preserve all expected IDs, failures, skips, unsupported and timeouts separately.",
@@ -6267,6 +6284,38 @@
         }
       ],
       "scope": "Single-task masks, synchronous signals and file locks. 84 captured boots, 110 native providers and 19 direct assembly calls. No gate or ABI row accepted as complete."
+    },
+    {
+      "commit": "6b8376235351ec79b8651ec36c437cc290e2ba5d",
+      "evidence": [
+        {
+          "path": "validation/disk-init-snapcall-20261226/summary.json",
+          "sha256": "baaca0bb5dee283df545cf6025a44d656af3e265275e6c993854bdfc720d1fe2"
+        },
+        {
+          "path": "validation/disk-init-snapcall-20261226/observations.json.xz",
+          "sha256": "c683c068241c1a6078fd288836522584ff5a768dd101a0c82f2e19b52be770ff"
+        }
+      ],
+      "scope": "HIA snapshot and split file providers. 90 boots and 28,006 host comparisons. No full ABI acceptance."
+    },
+    {
+      "commit": "971eb3f685878c53633187b1301990496005023c",
+      "evidence": [
+        {
+          "path": "validation/x86-smp-exchange-20261226/summary.json",
+          "sha256": "ab76880ea0fa25ca737ddb15728be4ab0f4c0e8c517f735fac3d9ab48ea0a7f6"
+        },
+        {
+          "path": "validation/x86-smp-exchange-20261226/arena.bin.xz",
+          "sha256": "9f248b32c867219cc8737dc89c3f2fda2ba1d65d292f1b108888238c4bd99df2"
+        },
+        {
+          "path": "validation/x86-run-queue-20261226/threads.json",
+          "sha256": "66fddb2494fc271231a587c1dc3ef292a6cb15857b4e9f913dd2177a741a6177"
+        }
+      ],
+      "scope": "Fixed two-CPU bring-up with HIA queues and separate native stress. No concurrency gate acceptance."
     }
   ],
   "schema": "heptakernel.linux-coverage.v1",
@@ -15207,12 +15256,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_mknod",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-snapcall-20261226/summary.json",
+          "sha256": "baaca0bb5dee283df545cf6025a44d656af3e265275e6c993854bdfc720d1fe2"
+        },
+        {
+          "path": "validation/disk-init-snapcall-20261226/observations.json.xz",
+          "sha256": "c683c068241c1a6078fd288836522584ff5a768dd101a0c82f2e19b52be770ff"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_mknod.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "mknod",
       "number": 133,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Regular file creation on the resident directory only. No FIFO, special devices or general path traversal."
     },
     {
       "abi": "64",
@@ -16890,12 +16952,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_mknodat",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-snapcall-20261226/summary.json",
+          "sha256": "baaca0bb5dee283df545cf6025a44d656af3e265275e6c993854bdfc720d1fe2"
+        },
+        {
+          "path": "validation/disk-init-snapcall-20261226/observations.json.xz",
+          "sha256": "c683c068241c1a6078fd288836522584ff5a768dd101a0c82f2e19b52be770ff"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_mknod.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "mknodat",
       "number": 259,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Regular files in the resident directory. Descriptor and access checks for a bounded set of paths."
     },
     {
       "abi": "common",
@@ -17818,12 +17893,25 @@
       "abi": "common",
       "baseline_behavior": "ENTRY_PRESENT_REQUIRES_SEMANTIC_TESTS",
       "entry": "sys_memfd_create",
-      "evidence": [],
+      "evidence": [
+        {
+          "path": "validation/disk-init-snapcall-20261226/summary.json",
+          "sha256": "baaca0bb5dee283df545cf6025a44d656af3e265275e6c993854bdfc720d1fe2"
+        },
+        {
+          "path": "validation/disk-init-snapcall-20261226/observations.json.xz",
+          "sha256": "c683c068241c1a6078fd288836522584ff5a768dd101a0c82f2e19b52be770ff"
+        }
+      ],
       "extra": [],
-      "implementation_paths": [],
+      "implementation_paths": [
+        "src/disk_init_memfd.inc.hepta",
+        "src/disk_init_usercopy_frame.hepta"
+      ],
       "name": "memfd_create",
       "number": 319,
-      "status": "NOT_IMPLEMENTED"
+      "status": "IN_PROGRESS",
+      "verified_subset": "Single-task x86-64 snapshot image. Two RAM inode slots with descriptor flags, aliases and a limited seal mask. No shmem mount, procfs or file-backed mmap."
     },
     {
       "abi": "common",
