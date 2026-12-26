@@ -1,0 +1,37 @@
+hia-asm.v1 hepta.hia.program.earlycall.v1 selfhost_elf
+exports(native_disk_init_early_start)
+import native_disk_init_descriptor_admit(readbuf,readbuf,mutbuf) -> (u64) effects(privilege,read,write,trap)
+import native_disk_init_boot_resources(mutbuf,mutbuf,mutbuf) -> (u64) effects(privilege,atomic,read,write,trap)
+fn native_disk_init_early_start(low:readbuf,high:readbuf,storage:mutbuf,log:mutbuf,device:mutbuf) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(low:readbuf,high:readbuf,storage:mutbuf,log:mutbuf,device:mutbuf)
+  valid:bool = call(log,device) {"function":"early_shape"}
+  branch valid admit(low,high,storage,log,device) invalid()
+block admit(first:readbuf,upper:readbuf,area:mutbuf,records:mutbuf,control:mutbuf)
+  status:u64 = call(first,upper,area) {"function":"native_disk_init_descriptor_admit"}
+  zero:u64 = const() {"value":0}
+  active:bool = compare.eq(status,zero)
+  branch active allocate(area,records,control) failed(status)
+block allocate(owned:mutbuf,receipts:mutbuf,ram:mutbuf)
+  at:usize = const() {"value":80}
+  size:usize = const() {"value":184240}
+  startup:mutbuf = borrow.mut_range(owned,at,size)
+  result:u64 = call(startup,receipts,ram) {"function":"native_disk_init_boot_resources"}
+  _ = loan.end(startup)
+  ret(result)
+block failed(reason:u64)
+  ret(reason)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
+fn early_shape(log:mutbuf,device:mutbuf) -> (bool) effects(read) entry(start)
+block start(log:mutbuf,device:mutbuf)
+  journal_size:usize = buffer.len(log)
+  journal_wanted:usize = const() {"value":464}
+  journal_ok:bool = compare.eq(journal_size,journal_wanted)
+  device_size:usize = buffer.len(device)
+  device_wanted:usize = const() {"value":256}
+  device_ok:bool = compare.eq(device_size,device_wanted)
+  valid:bool = bool.and(journal_ok,device_ok)
+  ret(valid)
+end

@@ -102,15 +102,7 @@ boot_resources_call_return:
 """ + assembly[right:]
 
 
-def bind(image, s, *, resource_phase=False):
-    require(("boot_resources_owns_phase" in s) == resource_phase, "phase ownership differs")
-    if resource_phase:
-        start = s["memory_call_return"]
-        guard = b"\x48\x85\xc0\x0f\x85" + struct.pack("<i", s["fatal_status"] - start - 9)
-        require(start + len(guard) == s["boot_resources_owns_phase"] == s["boot_resources_arguments_site"] and
-                not any(name.startswith("boot_observe_admitted_") for name in s) and
-                binding.section_bytes(image, start, len(guard)) == guard,
-                "assembly admission guard is not immediately followed by resource setup")
+def bind_roots(s):
     startup, late = s["boot_request"], s["paging_receipt"]
     require(startup + 32 == s["runtime_state"] == 0x400070 and
             startup + 8112 == s["pmm_metadata"] and startup + 69616 == s["user_memory_work_end"] and
@@ -124,6 +116,18 @@ def bind(image, s, *, resource_phase=False):
     require(not any(name + "_call_site" in s for name in
                     ("memory_start", "paging", "paging_activate", "device_prepare")),
             "duplicate assembly startup call")
+
+
+def bind(image, s, *, resource_phase=False):
+    require(("boot_resources_owns_phase" in s) == resource_phase, "phase ownership differs")
+    if resource_phase:
+        start = s["memory_call_return"]
+        guard = b"\x48\x85\xc0\x0f\x85" + struct.pack("<i", s["fatal_status"] - start - 9)
+        require(start + len(guard) == s["boot_resources_owns_phase"] == s["boot_resources_arguments_site"] and
+                not any(name.startswith("boot_observe_admitted_") for name in s) and
+                binding.section_bytes(image, start, len(guard)) == guard,
+                "assembly admission guard is not immediately followed by resource setup")
+    bind_roots(s)
     start = s["boot_resources_arguments_site"]
     code = bytearray()
 

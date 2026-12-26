@@ -63,7 +63,7 @@ descriptor_activate_return:
 """ + assembly[b:]
 
 
-def bind(image, s):
+def bind_roots(image, s):
     tables.bind_roots(image, s)
     capture.bind_roots(s)
     require(s["__kernel_start"] == 1048576 and
@@ -81,6 +81,11 @@ def bind(image, s):
     require(start == s["memory_rsp_capture_site"] == s["capture_admit_arguments_site"] and
             "memory_call_site" not in s and "boot_observe_capture_call" not in s,
             "duplicate or misplaced early admission")
+
+
+def bind(image, s):
+    bind_roots(image, s)
+    start = s["descriptor_activate_arguments_site"]
     code = bytearray(bytes.fromhex("31 ff"))
 
     def rel(opcode, target):
@@ -103,11 +108,14 @@ def bind(image, s):
             binding.section_bytes(image, start, len(code)) == code, "descriptor admission guard differs")
 
 
-def verify(images, symbols, raw, descriptor, admit):
+def verify(images, symbols, raw, descriptor, admit, *, earlycall=False):
     require(sha256(descriptor).hexdigest() == contract.DESCRIPTOR_SHA and
             sha256(admit).hexdigest() == contract.CAPTURE_SHA and digest(SOURCE) == SOURCE_SHA,
             "descriptor-admit provider or source differs")
     contract.providers(descriptor, admit)
+    transport = bind
+    if earlycall:
+        from disk_init_early_start import bind as transport
     for image in images:
-        bind(image, symbols)
+        transport(image, symbols)
     return contract.bind_images(images, symbols, raw)

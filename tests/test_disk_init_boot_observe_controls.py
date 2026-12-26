@@ -55,7 +55,7 @@ def controls(args):
                              callback_exit=guest.CALLBACK_EXIT in cls.symbols, framecall=guest.FRAMECALL in cls.symbols,
                              frame_observe="callback_recovery_slot" in cls.symbols, prepared=guest.READY in cls.symbols,
                              descriptor_admit=guest.EARLY in cls.symbols, entrycall=guest.ENTRYCALL in cls.symbols,
-                             imagecall=cls.imagecall)
+                             imagecall=cls.imagecall, earlycall=guest.EARLY_START in cls.symbols)
             cls.callback_start = guest.FRAMECALL if cls.flags["framecall"] else guest.CALLBACK_EXIT
             cls.trace = (args.output / "pc-dynamic/trace.log").read_text()
             guest.check_trace(cls.trace, cls.symbols, "dynamic")
@@ -84,9 +84,11 @@ def controls(args):
                           "stop_report_call_site", "stop_report_call_return"]
             if self.executed and not self.imagecall:
                 sites += ["exec_result_arguments_site", "exec_result_call_site", "exec_result_call_return"]
-            if self.capture:
+            if self.flags["earlycall"]:
+                sites += ["early_start_arguments_site", "early_start_call_site", "early_start_call_return"]
+            elif self.capture:
                 sites += ["capture_admit_arguments_site", "capture_admit_call_site"]
-            if self.phase or self.capture:
+            if (self.phase or self.capture) and not self.flags["earlycall"]:
                 sites += ["memory_call_return"]
             if self.coordinated:
                 sites += ["memory_paging_arguments_site", "memory_paging_call_site",
@@ -94,12 +96,12 @@ def controls(args):
             if self.activated:
                 sites += ["device_activate_arguments_site", "device_activate_call_site",
                           "device_activate_call_return"]
-            if self.combined:
+            if self.combined and not self.flags["earlycall"]:
                 sites += ["boot_resources_arguments_site", "boot_resources_call_site",
                           "boot_resources_call_return"]
             if self.timer:
                 sites += ["timer_handoff_arguments_site", "timer_handoff_call_site", "timer_handoff_call_return"]
-            if self.descriptor:
+            if self.descriptor and not self.flags["earlycall"]:
                 sites += ["descriptor_activate_arguments_site", "descriptor_activate_call_site",
                           "descriptor_activate_call_return"]
             if self.snapcall:
@@ -443,6 +445,56 @@ def controls(args):
                     with self.assertRaises(ValueError):
                         guest.check_trace(changed, self.symbols, "exit", stack_page=self.stack_page)
 
+        def test_early_start(self):
+            if not self.flags["earlycall"]:
+                return
+            import disk_init_early_start as owner
+            s = self.symbols
+            raw = (args.build / "early-start.o").read_bytes()
+            self.assertEqual(owner.verify([self.image], s, raw),
+                             [s["memory_call_return"], s["boot_resources_call_return"]])
+            for name in (*owner.SITES, *owner.EXTERNAL):
+                with self.subTest(site=name), self.assertRaises(ValueError):
+                    owner.verify([self.image], {**s, name: s[name] + 1}, raw)
+            for offset, _ in owner.READS:
+                for index in range(14):
+                    image = deepcopy(self.image)
+                    text = image["sections"][".text"]
+                    changed = bytearray(text["data"])
+                    changed[s[guest.EARLY_START] + offset + index - text["address"]] ^= 1
+                    text["data"] = bytes(changed)
+                    with self.subTest(load=offset, byte=index), self.assertRaises(ValueError):
+                        owner.verify([image], s, raw)
+            sections = guest.elf(raw)["sections"]
+            for name in (owner.contract.SECTION, ".rela.text"):
+                section = sections[name]
+                for position in range(0, section["size"], 8):
+                    changed = bytearray(raw)
+                    changed[section["offset"] + position] ^= 1
+                    with self.subTest(section=name, index=position), self.assertRaises(ValueError):
+                        owner.verify([self.image], s, bytes(changed))
+            for case in ("dynamic", guest.SHORT, "low-admit", "low-claim"):
+                path = args.output / ("pc-" + case) / "trace.log"
+                if case in guest.LOW_MEMORY and not path.exists():
+                    continue
+                data = path.read_text()
+                guest.check_trace(data, s, case)
+                status = 0 if case == "dynamic" else guest.EINVAL if case == guest.SHORT else guest.ENOMEM
+                markers = list(guest.TRACE.finditer(data))
+                point = s["early_start_call_return"]
+                index, = [i for i, marker in enumerate(markers) if int(marker[3], 16) == point]
+                a = markers[index].start()
+                b = markers[index + 1].start() if index + 1 < len(markers) else len(data)
+                with self.assertRaises(ValueError):
+                    guest.check_trace(data[:a] + data[b:], s, case)
+                for key, value in guest.early_return(s, status)[0][1].items():
+                    with self.subTest(case=case, register=key):
+                        old, new = f"{key:3}={value:016x}", f"{key:3}={value ^ (1 << 32):016x}"
+                        section = data[a:b].replace(old, new, 1)
+                        self.assertNotEqual(section, data[a:b])
+                        with self.assertRaises(ValueError):
+                            guest.check_trace(data[:a] + section + data[b:], s, case)
+
         def test_descriptor_admission(self):
             if not self.flags["descriptor_admit"]:
                 return
@@ -450,7 +502,7 @@ def controls(args):
             s = self.symbols
             objects = [(args.build / name).read_bytes() for name in
                        ("descriptor-admit.o", "descriptor-activate.o", "capture-admit.o")]
-            returned = early.verify([self.image], s, *objects)
+            returned = early.verify([self.image], s, *objects, earlycall=self.flags["earlycall"])
             self.assertEqual(returned, [s["early_descriptor_return"], s["early_capture_return"]])
             for name in (guest.EARLY, guest.DESCRIPTOR, guest.CAPTURE, "user_context_request", "__kernel_start",
                          "__writable_start", "native_disk_init_irq_user", "trap_0", "trap_255"):
@@ -458,7 +510,7 @@ def controls(args):
                     changed = dict(s)
                     changed[name] += 8
                     with self.assertRaises(ValueError):
-                        early.verify([self.image], changed, *objects)
+                        early.verify([self.image], changed, *objects, earlycall=self.flags["earlycall"])
             for label, addresses in (
                     (".rodata", range(s["descriptor_request"], s["user_context_request"], 8)),
                     (".text", [*range(s["memory_rsp_capture_site"], s["descriptor_activate_return"]),
@@ -472,7 +524,7 @@ def controls(args):
                         image = dict(self.image, sections=self.image["sections"].copy())
                         image["sections"][label] = dict(original, data=bytes(data))
                         with self.assertRaises(ValueError):
-                            early.verify([image], s, *objects)
+                            early.verify([image], s, *objects, earlycall=self.flags["earlycall"])
             rows = list(guest.TRACE.finditer(self.trace))
             for i, (_, expected) in enumerate(guest.descriptor_trace(s) + guest.capture_trace(s)):
                 start, end = rows[i].start(), rows[i + 1].start()

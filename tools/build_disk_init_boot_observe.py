@@ -116,7 +116,7 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
                    capture_admit=False, exec_result=False, stop_outcome=False, anon_context=False, loader_context=False,
                    timer_roots=False, pages_loader=False, snapcall=False, import_exec=False,
                    import_request=False, launch=False, fault_capture=False, callback_exit=False, framecall=False,
-                   frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False):
+                   frame_observe=False, prepared=False, descriptor_admit=False, entrycall=False, imagecall=False, earlycall=False):
     def rel(opcode, target):
         return opcode + struct.pack("<i", target - (start + len(code) + len(opcode) + 4))
 
@@ -148,7 +148,11 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if activation:
         import disk_init_device_activate as device
         device.bind(image, s)
-    if resources:
+    if earlycall:
+        import disk_init_early_start as initial
+        require(descriptor_admit and resources and resource_phase and snapcall, "incomplete early startup")
+        initial.bind(image, s)
+    elif resources:
         import disk_init_boot_resources as resource
         resource.bind(image, s, resource_phase=resource_phase)
     if launch:
@@ -165,7 +169,8 @@ def bind_transport(image, s, base, observe, coordinated=False, activation=False,
     if descriptor_admit:
         import disk_init_descriptor_admit as early
         require(descriptor and capture_admit, "combined admission needs both providers")
-        early.bind(image, s)
+        if not earlycall:
+            early.bind(image, s)
     elif descriptor:
         import disk_init_descriptor_activate as tables
         tables.bind(image, s)
@@ -256,7 +261,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
           exec_compiler=None, stop_compiler=None, anon_context=False, loader_compiler=None,
           timer_roots=False, file_ops_compiler=None, pages_compiler=None, file_profile="mknod",
           snapcall_compiler=None, import_compiler=None, import_request=False, import_block_size=False, compact_fetch=False, launch_compiler=None, fault_compiler=None, callback_compiler=None, framecall_compiler=None, frame_observe=False,
-          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None):
+          ready_compiler=None, admit_compiler=None, entry_compiler=None, image_compiler=None, early_compiler=None):
     require(file_ops_compiler is not None or file_profile == "mknod", "missing split provider")
     require(file_ops_compiler is None or usercopy == "signal-wait", "file operations require signal-wait")
     timer_handoff = timer_compiler is not None
@@ -310,6 +315,9 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     compact_memory = compact_memory_compiler is not None
     require(not compact_memory or resources, "compact allocation requires --resource-compiler")
     snapcall = snapcall_compiler is not None
+    earlycall = early_compiler is not None
+    require(not earlycall or (descriptor_admit and resource_phase and snapcall and compact_memory),
+            "early startup requires --admit-compiler, --resource-phase, --snapcall-compiler and --compact-memory-compiler")
     require(not snapcall or (resources and snapshot),
             "Snap-call requires --resource-compiler and --snapshot-compiler")
     require(type(resource_phase) is bool and (not resource_phase or resources),
@@ -443,6 +451,10 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         import disk_init_descriptor_admit as early
         caller = early.compose(caller)
         admit_object = early.compile_owner(output, admit_compiler, descriptor_part[0], capture_object)
+    if earlycall:
+        import disk_init_early_start as initial
+        caller = initial.compose(caller)
+        early_object = initial.compile_owner(output, early_compiler, admit_object, resource_object)
     if entrycall:
         import disk_init_user_entry as entry
         caller = entry.compose(caller)
@@ -510,6 +522,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         objects.append(ready_object)
     if descriptor_admit:
         objects.append(admit_object)
+    if earlycall:
+        objects.append(early_object)
     if entrycall:
         objects.append(entry_object)
     if activation:
@@ -552,7 +566,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         bind_transport(parsed, symbols, base, observe, coordinated, activation, resources,
                        resource_phase, timer_handoff, descriptor, snapshot, anon_stack, capture_admit, exec_result,
                        stop_outcome, anon_context, loader_context, timer_roots, pages_loader, snapcall, import_exec,
-                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall)
+                       import_request, launch, fault_capture, callback_exit, framecall, frame_observe, prepared, descriptor_admit, entrycall, imagecall, earlycall)
     if timer_handoff:
         if launch:
             timer_info = setup.metadata(objects, pinned, images, symbols, timer_object)
@@ -620,7 +634,13 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         index = objects.index(admit_object)
         require([call["target"] for call in rows[index]["relocations"]] == [tables.SYMBOL, capture.SYMBOL] and
                 pinned[index] == early.contract.OBJECT, "descriptor admission closure differs")
-        early.verify(images, symbols, admit_object.read_bytes(), descriptor_part[0].read_bytes(), capture_object.read_bytes())
+        early.verify(images, symbols, admit_object.read_bytes(), descriptor_part[0].read_bytes(),
+                     capture_object.read_bytes(), earlycall=earlycall)
+    if earlycall:
+        index = objects.index(early_object)
+        require([call["target"] for call in rows[index]["relocations"]] == list(initial.EXTERNAL[1:]) and
+                pinned[index] == initial.contract.OBJECT, "early startup closure differs")
+        initial.bind_owners(images, symbols, rows)
     if entrycall:
         index = objects.index(entry_object)
         require([call["target"] for call in rows[index]["relocations"]] ==
@@ -651,7 +671,8 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
     if frame_bridge is None:
         require(calls == 130 + 2 * coordinated + 3 * activation + 5 * resources + timer_handoff + launch + snapcall + import_exec +
                 3 * descriptor + 2 * anon_stack + capture_admit + 2 * exec_result + anon_context + 2 * pages_loader +
-                2 * callback_exit + 2 * framecall + frame_observe + 2 * prepared + 2 * descriptor_admit + 2 * entrycall + 2 * imagecall, "original call inventory differs")
+                2 * callback_exit + 2 * framecall + frame_observe + 2 * prepared + 2 * descriptor_admit + 2 * entrycall + 2 * imagecall +
+                2 * earlycall, "original call inventory differs")
     bindings = [dict(bits=parsed["bits"], native=rows) for parsed in images]
     executable = dict(linked=boot.identity(linked), image=boot.identity(image),
                       executable_binding=dict(images=bindings))
@@ -679,7 +700,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             roots.append(dict(name=name, start=address, end=address + 8, bytes=8, kind="mutable"))
     physical = dict(symbols=symbols, resident_roots=roots,
                     allocated_load_segments=[r for r in images[0]["segments"] if r["type"] == 1])
-    proofs = dict(boot=boot.prove(executable, symbols, entrycall=entrycall, imagecall=imagecall),
+    proofs = dict(boot=boot.prove(executable, symbols, entrycall=entrycall, imagecall=imagecall, earlycall=earlycall),
                   fault=fault.prove(executable, physical, expected_capture_kind=(
                       fault.COMBINED_KIND if fault_capture else fault.CAPTURE_KINDS[2])),
                   syscall=syscall.prove(executable, physical, callback_kind="native-dispatch",
@@ -704,7 +725,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                   assembly_calls=(31 if observe else 26) - coordinated - activation - 3 * resources
                   - (observe and resource_phase) - (observe and timer_handoff) - (observe and capture_admit)
                   - (observe and exec_result) - (observe and stop_outcome) - descriptor - snapshot
-                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - callback_exit - framecall - frame_observe - prepared - descriptor_admit - entrycall - imagecall,
+                  - anon_stack - anon_context - pages_loader - snapcall - import_exec - launch - fault_capture - callback_exit - framecall - frame_observe - prepared - descriptor_admit - entrycall - imagecall - earlycall,
                   caller_sha256=digest(source),
                   frame_bridge_sha256=pinned[26], replaced_frame_bridge=frame_bridge is not None,
                   source_sha256=digest(SOURCE) if observe else None,
@@ -890,6 +911,16 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
                 compiler_sha256=early.contract.COMPILER, descriptor_sha256=early.contract.DESCRIPTOR_SHA,
                 capture_sha256=early.contract.CAPTURE_SHA, metadata_sha256=boot.sha(early.contract.metadata()),
                 bytes_including_call=functions[early.contract.SYMBOL] + 8)
+    if earlycall:
+        functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
+        require(all(symbol in functions for symbol in initial.EXTERNAL) and
+                digest(early_compiler) == initial.contract.COMPILER and
+                digest(early_object) == initial.contract.OBJECT and proofs["boot"]["early_call_debt"] == 32,
+                "early startup stack or inputs differ")
+        report["early_start"] = dict(source_sha256=initial.SOURCE_SHA, object_sha256=initial.contract.OBJECT,
+                compiler_sha256=initial.contract.COMPILER, descriptor_sha256=initial.PINS[1],
+                resources_sha256=initial.PINS[2], metadata_sha256=boot.sha(initial.contract.metadata()),
+                stack_argument_bytes=32, bytes_including_arguments_and_call=functions[initial.contract.SYMBOL] + 40)
     if imagecall:
         functions = {row["name"]: row["bytes"] for row in proofs["boot"]["functions"]}
         require(all(symbol in functions for symbol in prepare.EXTERNAL) and
@@ -977,6 +1008,7 @@ if __name__ == "__main__":
     parser.add_argument("--framecall-compiler", type=Path, help="call usercopy and callback exit from HIA")
     parser.add_argument("--callback-compiler", type=Path, help="dispatch and publish exit from one disjoint HIA call")
     parser.add_argument("--fault-compiler", type=Path, help="capture and publish a fault in one kernel-tlb entry")
+    parser.add_argument("--early-compiler", type=Path, help="admit memory and start devices in one HIA call")
     parser.add_argument("--image-compiler", type=Path, help="prepare the user image from four disjoint views")
     parser.add_argument("--entry-compiler", type=Path, help="transfer the fixed initial frame to user mode from HIA")
     parser.add_argument("--ready-compiler", type=Path, help="initialize user context and launch from one HIA entry")
@@ -1004,6 +1036,6 @@ if __name__ == "__main__":
                            import_block_size=args.import_block_size, compact_fetch=args.compact_fetch,
                            launch_compiler=args.launch_compiler, fault_compiler=args.fault_compiler,
                            ready_compiler=args.ready_compiler, entry_compiler=args.entry_compiler,
-                           image_compiler=args.image_compiler,
+                           image_compiler=args.image_compiler, early_compiler=args.early_compiler,
                            callback_compiler=args.callback_compiler,
                            framecall_compiler=args.framecall_compiler, frame_observe=args.frame_observe), sort_keys=True))

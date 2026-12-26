@@ -58,6 +58,7 @@ SYSCALL_SETUP = "native_disk_init_syscall_start"
 TIMER = "native_disk_init_timer_start"
 DESCRIPTOR = "native_disk_init_descriptor_activate"
 EARLY = "native_disk_init_descriptor_admit"
+EARLY_START = "native_disk_init_early_start"
 DESCRIPTOR_START = "native_disk_init_descriptor_start"
 TABLES = "native_disk_init_descriptor_tables"
 IDT = "native_disk_init_idt_activate"
@@ -128,8 +129,18 @@ def allocation_trace(s, before, refusal):
     ]
 
 
+def early_top(s):
+    # Four stack words, a 144-byte export wrapper and a 480-byte HIA frame.
+    return s["boot_top"] - (32 + 160 + 496 if EARLY_START in s else 0)
+
+
+def early_return(s, status):
+    return [("", dict(RIP=s["early_start_call_return"], RSP=s["boot_top"] - 32,
+                      RAX=status, CR3=s["pml4"]))] if EARLY_START in s else []
+
+
 def startup_trace(s, *, memory_refusal=False):
-    top = s["boot_top"]
+    top = early_top(s)
     combined = RESOURCES in s
     owner_bytes = 1552 if PHASE in s else 1504
     rows = []
@@ -230,7 +241,7 @@ def handoff_trace(s):
 
 
 def descriptor_trace(s):
-    top = s["boot_top"] - (1440 if EARLY in s else 0)
+    top = early_top(s) - (1440 if EARLY in s else 0)
     # Wrapper and owner use 128 + 1168 bytes. The table constructor is
     # reached through two more frames. Activation uses a private body.
     owner = top - 1296
@@ -252,14 +263,24 @@ def descriptor_trace(s):
     ]
     if EARLY in s:
         end = s["__kernel_end"]
-        rows.insert(0, (EARLY, dict(RIP=s[EARLY], RSP=s["boot_top"] - 8, RDI=0, RSI=s["user_context_request"],
+        rows.insert(0, (EARLY, dict(RIP=s[EARLY], RSP=early_top(s) - 8, RDI=0, RSI=s["user_context_request"],
                                     RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320,
                                     CR3=s["pml4"], EFER=0xD00)))
+    if EARLY_START in s:
+        caller = s["boot_top"] - 32
+        end = s["__kernel_end"]
+        rows[:0] = [
+            (EARLY_START, dict(RIP=s[EARLY_START], RSP=caller - 8, RDI=0, RSI=s["user_context_request"],
+                               RDX=end, RCX=0x5DF000 - end, R8=s["gdt"], R9=184320, R10=s["paging_receipt"],
+                               CR3=s["pml4"], EFER=0xD00)),
+            ("", dict(RIP=s["early_start_private"], RSP=caller - 168, RBP=caller - 16, RDI=caller - 160,
+                      RSI=caller - 80, RAX=256, CR3=s["pml4"], EFER=0xD00)),
+        ]
     return rows
 
 
 def check_descriptor_registers(block, symbols, index):
-    index -= int(EARLY in symbols)
+    index -= int(EARLY in symbols) + 2 * (EARLY_START in symbols)
     expected_idt = (symbols["idt"], 4095) if index >= 6 else (0, 1023)
     expected_tr = (32, symbols["tss"], 103) if index >= 8 else (0, 0, 65535)
     for name, expected in (("GDT", (symbols["gdt"], 71)), ("IDT", expected_idt), ("TR", expected_tr)):
@@ -269,7 +290,7 @@ def check_descriptor_registers(block, symbols, index):
 
 
 def snapshot_trace(s, short=False):
-    top = s["boot_top"]
+    top = early_top(s)
     # kernel-tlb uses separate argument and result areas for its private calls.
     views = SNAPSHOT_VIEWS in s
     name = SNAPSHOT_VIEWS if views else SNAPSHOT
@@ -286,7 +307,9 @@ def snapshot_trace(s, short=False):
         calls.append(("", dict(RIP=s["snapshot_views_return"], RSP=root, RAX=result, CR3=s["pml4"])))
     end = "boot_resources_call_return" if views else "snapshot_import_call_return"
     calls.append(("", dict(RIP=s[end], RSP=top, RAX=result)))
+    calls.extend(early_return(s, result))
     if not short and IMPORT_COPY not in s:
+        top = s["boot_top"]
         calls.extend([
             (IMPORT, dict(RIP=s[IMPORT], RSP=top - 8, RDI=s["DISK"], RSI=4194304,
                           RDX=s["import_request"], RCX=107, R8=s["state"], R9=9024)),
@@ -431,7 +454,7 @@ def anon_observations(read, symbols, state, entered):
 
 
 def capture_trace(s, low=False):
-    top, end = s["boot_top"] - (1440 if EARLY in s else 0), s["__kernel_end"]
+    top, end = early_top(s) - (1440 if EARLY in s else 0), s["__kernel_end"]
     # The public wrapper occupies 128 bytes and the private body 1,232.
     before = top - 1360
     status = ENOMEM if low else 0
@@ -443,8 +466,10 @@ def capture_trace(s, low=False):
         ("", dict(RIP=s["early_capture_return" if EARLY in s else "memory_call_return"], RSP=top, RAX=status)),
     ]
     if EARLY in s:
-        rows.append(("", dict(RIP=s["memory_call_return"], RSP=s["boot_top"], RAX=status,
+        rows.append(("", dict(RIP=s["memory_call_return"], RSP=early_top(s), RAX=status,
                               CR3=s["pml4"], EFER=0xD00)))
+        if low:
+            rows.extend(early_return(s, status))
     return rows
 
 
@@ -776,6 +801,7 @@ def check_trace(text, symbols, case, *, stack_page=None):
                 end = next(i for i, row in enumerate(startup) if row[1]["RIP"] == symbols["allocate_return"])
                 startup = [*startup[:end + 1], startup[-1]]
                 startup[-1][1]["RAX"] = ENOMEM
+                startup.extend(early_return(symbols, ENOMEM))
             boundaries.extend(startup)
             if (SNAPSHOT in symbols or SNAPSHOT_VIEWS in symbols) and case not in LOW_MEMORY:
                 boundaries.extend(snapshot_trace(symbols, case == SHORT))
@@ -1018,7 +1044,9 @@ def guest(qemu, kernel, symbols, output, board, case):
         monitor = QMP(parent, folder / "qmp.jsonl")
         deadline = time.monotonic() + 120
         final_event = "handoff" if case in USER_CASES else "refusal"
-        if case in LOW_MEMORY:
+        if EARLY_START in symbols and (case in LOW_MEMORY or case == SHORT):
+            last = symbols["early_start_call_return"]
+        elif case in LOW_MEMORY:
             last = symbols["memory_call_return" if case == "low-admit" else "boot_resources_call_return"]
         elif case == SHORT:
             last = symbols["boot_resources_call_return" if SNAPSHOT_VIEWS in symbols else "snapshot_import_call_return"]
@@ -1129,6 +1157,7 @@ def checked_symbols(build):
     require(type(linked) is bool, "invalid observer selection")
     expected_objects = 102 + linked + coordinated + activated + combined + timer + descriptor + snapshot
     expected_objects += anon + captured + executed + loader + pages + ("prepare_user" in report)
+    expected_objects += ("early_start" in report)
     expected_objects += ("descriptor_admit" in report) + ("user_entry" in report) + ("image_prepare" in report)
     expected_objects += ("fault_capture" in report) + ("callback_exit" in report) + ("callback_frame" in report)
     if "file_operations" in report:
@@ -1346,6 +1375,19 @@ def checked_symbols(build):
         exports = handoff.FIXED_EXPORTS if fixed else handoff.EXPORTS
         observed = handoff.contract.inspect_object(raw, imports=handoff.IMPORTS, exports=exports)
         symbols["timer_terminal_return"] = origin + observed["relocations"][0]["offset"] + 4
+    require((EARLY_START in symbols) == ("early_start" in report), "early startup profile mismatch")
+    if EARLY_START in symbols:
+        import disk_init_early_start as initial
+        obj = build / "early-start.o"
+        meta = report["early_start"]
+        require(phase and snapcall and EARLY in symbols and "compact_memory" in report["boot_resources"] and
+                meta["source_sha256"] == initial.SOURCE_SHA and meta["compiler_sha256"] == initial.contract.COMPILER
+                and meta["metadata_sha256"] == sha256(initial.contract.metadata()).hexdigest() and
+                meta["stack_argument_bytes"] == 32 and (meta["object_sha256"], meta["descriptor_sha256"],
+                meta["resources_sha256"]) == initial.PINS, "early startup metadata differs")
+        returns = initial.verify([elf(kernel.read_bytes())], symbols, obj.read_bytes())
+        symbols["early_start_private"] = symbols[EARLY_START] - elf(obj.read_bytes())["symbols"][EARLY_START]["value"]
+        symbols["memory_call_return"], symbols["boot_resources_call_return"] = returns
     require((EARLY in symbols) == ("descriptor_admit" in report), "descriptor admission profile mismatch")
     if EARLY in symbols:
         import disk_init_descriptor_admit as early
@@ -1358,7 +1400,8 @@ def checked_symbols(build):
                 component["metadata_sha256"] == sha256(early.contract.metadata()).hexdigest(),
                 "descriptor admission inputs differ")
         returns = early.verify([elf(kernel.read_bytes())], symbols, (build / "descriptor-admit.o").read_bytes(),
-                               (build / "descriptor-activate.o").read_bytes(), (build / "capture-admit.o").read_bytes())
+                               (build / "descriptor-activate.o").read_bytes(), (build / "capture-admit.o").read_bytes(),
+                               earlycall=EARLY_START in symbols)
         symbols["early_descriptor_return"], symbols["early_capture_return"] = returns
     require((DESCRIPTOR in symbols) == descriptor and ("descriptors_call_site" in symbols) != descriptor,
             "descriptor activation profile mismatch")

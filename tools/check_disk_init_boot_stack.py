@@ -208,7 +208,7 @@ class Analyzer:
     not guessed prologues. Every reachable instruction belongs to a fully bound
     native object or one of the two explicitly modeled assembly regions.
     """
-    def __init__(self, instructions, spans, symbols, terminal, limit, *, image_arguments=None):
+    def __init__(self, instructions, spans, symbols, terminal, limit, *, argument_sites=None):
         self.instructions = instructions
         self.spans = spans
         self.symbols = symbols
@@ -219,7 +219,7 @@ class Analyzer:
         self.decoded_reachable = set()
         self.trap_sites = set()
         self.handoff_sites = set()
-        self.image_arguments = image_arguments
+        self.argument_sites = argument_sites or {}
         self.argument_loads = set()
 
     def _span(self, address):
@@ -369,12 +369,12 @@ class Analyzer:
                             address == self.symbols['stop_report_arguments_site'] + 2,
                             'callee can clobber the fail-stop saved stack pointer')
                     r12 = debt
-                if self.image_arguments and address in self.image_arguments['loads']:
-                    disp = self.image_arguments['loads'][address]
-                    require(mode == 'native' and start == self.image_arguments['owner'] and bp == 8 and debt == 136 and
+                if address in self.argument_sites:
+                    owner, depth, disp = self.argument_sites[address]
+                    require(mode == 'native' and start == owner and bp == 8 and debt == depth and
                             op == 'mov' and args == f'rax,QWORD PTR [rbp+{disp:#x}]' and
                             instruction.raw == b'\x48\x8b\x85' + struct.pack('<I', disp),
-                            'unbound image argument read')
+                            'unbound incoming stack argument read')
                     self.argument_loads.add(address)
                 else:
                     _frame_access(instruction, debt, bp)
@@ -415,11 +415,18 @@ def bootstrap_prefix(symbols):
     return bytes(value)
 
 
-def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False):
+def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imagecall=False, earlycall=False):
     require(type(imagecall) is bool, 'invalid image transport profile')
+    require(type(earlycall) is bool, 'invalid early startup transport profile')
+    profiles = {}
     if imagecall:
         import disk_init_image_prepare as prepare
-        image_sources = {path: identity(path) for path in prepare.source_paths()}
+        profiles['image'] = (prepare, 16, 136)
+    if earlycall:
+        import disk_init_early_start as startup
+        profiles['early'] = (startup, 32, 152)
+    profile_sources = {path: identity(path) for profile, _, _ in profiles.values()
+                       for path in profile.source_paths()}
     require(type(entrycall) is bool, 'invalid handoff profile')
     if entrycall:
         import disk_init_user_entry as entry
@@ -457,8 +464,12 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         require('boot_flow_end' in symbols and 'enter_call_site' not in symbols, 'ambiguous HIA handoff profile')
         symbol_names = tuple(name for name in symbol_names if name != 'enter_call_site') + (
             'enter_call_return', 'stop_outcome_returned', entry.contract.SYMBOL, entry.contract.READY, entry.contract.TERMINAL)
+    for profile, _, _ in profiles.values():
+        symbol_names += profile.SITES + profile.EXTERNAL
     if imagecall:
-        symbol_names += prepare.SITES + prepare.EXTERNAL + ('USER_LOAD',)
+        symbol_names += ('USER_LOAD',)
+    if earlycall:
+        symbol_names += ('CTX', 'paging_receipt', 'user_context_request')
     if 'boot_flow_end' in symbols:
         require('invoke_parser' not in symbols, 'ambiguous assembly parser boundary')
         require(symbols['boot_flow_end'] == symbols['syscall_callback'],
@@ -532,12 +543,16 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
     # domain. 32-bit bytes are handled only by the exact prefix binding above.
     start = symbols['long64']
     instructions = decode(take(start, text_base + len(text) - start), start, objdump)
-    arguments = None
-    if imagecall:
-        image_returns = prepare.bind_owners(parsed_images, symbols, rows)
-        owner = symbols[prepare.contract.SYMBOL]
-        arguments = dict(owner=owner, loads={owner + offset: disp for offset, disp in prepare.READS})
-    analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, image_arguments=arguments)
+    profiles_bound, argument_sites = {}, {}
+    for key, (profile, stack_bytes, depth) in profiles.items():
+        owner = symbols[profile.contract.SYMBOL]
+        profiles_bound[key] = profile.bind_owners(parsed_images, symbols, rows)
+        require(tuple(disp for _, disp in profile.READS) == tuple(range(16, 16 + stack_bytes, 8)),
+                'unexpected incoming stack layout')
+        for offset, disp in profile.READS:
+            require(owner + offset not in argument_sites, 'overlapping stack loads')
+            argument_sites[owner + offset] = (owner, depth, disp)
+    analyzer = Analyzer(instructions, spans, symbols, terminal, wanted, argument_sites=argument_sites)
     root = analyzer.function(start + len(long_prefix), 'boot')
     require(analyzer.handoff_sites == {terminal}, 'user handoff was not reached by boot graph')
     require(enter_arguments in analyzer.decoded_reachable and enter_call in analyzer.decoded_reachable,
@@ -547,22 +562,27 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         if instruction.operation in ('jmp', *CONDITIONAL):
             require(not (enter_arguments < direct_target(instruction) <= enter_call),
                     'user handoff call can bypass its bound frame argument')
-            if imagecall:
-                require(not (symbols['image_prepare_arguments_site'] < direct_target(instruction)
-                             < symbols['loader_alias_retire_guard_return']),
-                        'image call bypasses its argument or return sequence')
-    if imagecall:
+            for profile, _, _ in profiles.values():
+                first, _, _, end, _ = profile.SITES
+                require(not (symbols[first] < direct_target(instruction) < symbols[end]),
+                        'boot call bypasses its argument or return sequence')
+    require(analyzer.argument_loads == set(argument_sites), 'unreachable stack argument load')
+    argument_proof = {}
+    for key, (profile, stack_bytes, _) in profiles.items():
+        owner = symbols[profile.contract.SYMBOL]
         lo, hi = analyzer._span(owner)
         sites = [call for row in analyzer.functions.values() for call in row['calls']
                  if lo <= call['target'] < hi and not lo <= call['address'] < hi]
-        require(len(sites) == 1 and sites[0]['address'] == symbols['image_prepare_call_site'] and
-                sites[0]['target'] == owner and sites[0]['caller_debt'] == 16 and
-                analyzer.argument_loads == set(arguments['loads']) and
-                all(symbols[name] in analyzer.decoded_reachable for name in prepare.SITES),
-                'expected one complete two-word stack argument')
-        require(all(identity(path) == receipt for path, receipt in image_sources.items()) and
-                prepare.bind_owners(parsed_images, symbols, rows) == image_returns,
-                'image sources or owners changed')
+        require(len(sites) == 1 and sites[0]['address'] == symbols[profile.SITES[1]] and
+                sites[0]['target'] == owner and sites[0]['caller_debt'] == stack_bytes and
+                all(symbols[name] in analyzer.decoded_reachable for name in profile.SITES),
+                'expected one complete stack argument transport')
+        require(profile.bind_owners(parsed_images, symbols, rows) == profiles_bound[key],
+                'stack argument bindings changed')
+        argument_proof[key + '_argument_reads'] = [owner + offset for offset, _ in profile.READS]
+        argument_proof[key + '_call_site'] = sites[0]['address']
+        argument_proof[key + '_call_debt'] = stack_bytes
+    require(all(identity(path) == receipt for path, receipt in profile_sources.items()), 'stack profiles changed')
     enter_calls = [call for row in analyzer.functions.values() for call in row['calls']
                    if enter_region[0] <= call['target'] < enter_region[1] and
                    not enter_region[0] <= call['address'] < enter_region[1]]
@@ -604,8 +624,7 @@ def prove(executable, symbols, *, candidate_bytes=None, entrycall=False, imageca
         all_reachable_direct_calls_analyzed=True, return_addresses_included=True,
         fixed_frame_spills_and_manual_alignment_included=True,
         interrupt_flag_cannot_be_enabled_before_handoff=True,
-        **(dict(image_argument_reads=sorted(analyzer.argument_loads),
-                image_call_site=sites[0]['address'], image_call_debt=sites[0]['caller_debt']) if imagecall else {}),
+        **argument_proof,
         bootstrap_32bit_stack_accesses=0, bootstrap_prefix_sha256=sha(prefix),
         enter_user_handoff=dict(address=terminal, complete_object_text_sha256=ENTER_TEXT_SHA256,
             tail_hex=ENTER_TAIL.hex(), external_frame_bytes=160, terminal_for_boot_stack=True,
