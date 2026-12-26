@@ -1,0 +1,113 @@
+fn sem_metadata(u:mutbuf,c:mutbuf,id:u64,index:u64,cmd:u64,arg:u64,current:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64,index:u64,cmd:u64,arg:u64,current:u64,mode:u64)
+  ipc_set:u64 = const() {"value":1}
+  ipc_stat:u64 = const() {"value":2}
+  sem_stat:u64 = const() {"value":18}
+  sem_stat_any:u64 = const() {"value":20}
+  update:bool = compare.eq(cmd,ipc_set)
+  query:bool = compare.eq(cmd,ipc_stat)
+  indexed:bool = compare.eq(cmd,sem_stat)
+  any:bool = compare.eq(cmd,sem_stat_any)
+  direct:bool = bool.or(update,query)
+  indirect:bool = bool.or(indexed,any)
+  metadata:bool = bool.or(direct,indirect)
+  branch metadata lookup(u,c,id,arg,current,mode,update,indirect,any) other(u,c,id,index,cmd,arg,current,mode)
+block other(ou:mutbuf,oc:mutbuf,oi:u64,on:u64,ot:u64,oa:u64,oid:u64,om:u64)
+  result:u64 = call(ou,oc,oi,on,ot,oa,oid,om) {"function":"sem_ctl"}
+  ret(result)
+block lookup(lu:mutbuf,lc:mutbuf,li:u64,la:u64,lid:u64,lm:u64,lw:bool,ln:bool,ly:bool)
+  top:u64 = const() {"value":2147483647}
+  index_mask:u64 = const() {"value":32767}
+  mask:u64 = select(ln,index_mask,top)
+  original:u64 = bit.and(lid,mask)
+  requested:u64 = bit.and(li,mask)
+  equal:bool = compare.eq(original,requested)
+  zero:u64 = const() {"value":0}
+  exists:bool = compare.ne(lm,zero)
+  live:bool = bool.and(equal,exists)
+  nonnegative:bool = compare.le(li,top)
+  base:u64 = const() {"value":6291456}
+  limit:u64 = const() {"value":3992}
+  delta:u64 = int.sub.wrap(la,base)
+  mapped:bool = compare.le(delta,limit)
+  offset:usize = int.cast(delta) {"mode":"wrap"}
+  answer:u64 = select(ln,lid,zero)
+  read:u64 = const() {"value":256}
+  bits:u64 = bit.and(lm,read)
+  readable:bool = compare.eq(bits,read)
+  allowed:bool = bool.or(readable,ly)
+  branch nonnegative route(lu,lc,offset,lid,lm,lw,live,mapped,allowed,answer) invalid()
+block route(ru:mutbuf,rc:mutbuf,rp:usize,ri:u64,rm:u64,rw:bool,rl:bool,rv:bool,ra:bool,rr:u64)
+  branch rw input(ru,rc,rp,rv,rl) output(ru,rp,ri,rm,rl,rv,ra,rr)
+block input(iu:mutbuf,ic:mutbuf,ip:usize,iv:bool,il:bool)
+  branch iv target(iu,ic,ip,il) fault()
+block target(tu:mutbuf,tc:mutbuf,tp:usize,tl:bool)
+  branch tl owner(tu,tc,tp) invalid()
+block owner(su:mutbuf,sc:mutbuf,sp:usize)
+  four:usize = const() {"value":4}
+  eight:usize = const() {"value":8}
+  ua:usize = int.add.wrap(sp,four)
+  ga:usize = int.add.wrap(sp,eight)
+  uid:u64 = call(su,ua) {"function":"sched_read32"}
+  gid:u64 = call(su,ga) {"function":"sched_read32"}
+  sentinel:u64 = const() {"value":4294967295}
+  bad_user:bool = compare.eq(uid,sentinel)
+  bad_group:bool = compare.eq(gid,sentinel)
+  bad:bool = bool.or(bad_user,bad_group)
+  same:u64 = bit.or(uid,gid)
+  nil:u64 = const() {"value":0}
+  own:bool = compare.eq(same,nil)
+  branch bad invalid() identity(su,sc,sp,own)
+block identity(eu:mutbuf,ec:mutbuf,ep:usize,eo:bool)
+  branch eo change(eu,ec,ep) unsupported()
+block change(wu:mutbuf,wc:mutbuf,wp:usize)
+  field:usize = const() {"value":20}
+  at:usize = int.add.wrap(wp,field)
+  perms:u64 = call(wu,at) {"function":"sem_read16"}
+  bits_mask:u64 = const() {"value":511}
+  active:u64 = const() {"value":512}
+  low:u64 = bit.and(perms,bits_mask)
+  new_mode:u64 = bit.or(low,active)
+  address:usize = const() {"value":119684}
+  width:usize = const() {"value":4}
+  wrote:u64 = call(wc,address,width,new_mode) {"function":"mount_put"}
+  ok:u64 = const() {"value":0}
+  ret(ok)
+block output(bu:mutbuf,bp:usize,bi:u64,bm:u64,bl:bool,bv:bool,ba:bool,br:u64)
+  branch bl access(bu,bp,bi,bm,bv,ba,br) invalid()
+block access(au:mutbuf,ap:usize,ai:u64,am:u64,av:bool,aa:bool,ar:u64)
+  branch aa pointer(au,ap,ai,am,av,ar) denied()
+block pointer(pu:mutbuf,pp:usize,pi:u64,pm:u64,pv:bool,pr:u64)
+  branch pv emit(pu,pp,pi,pm,pr) fault()
+block emit(xu:mutbuf,xp:usize,xi:u64,xm:u64,xr:u64)
+  size:usize = const() {"value":104}
+  cleared:u64 = call(xu,xp,size) {"function":"dir_clear"}
+  mode_at:usize = const() {"value":20}
+  count_at:usize = const() {"value":80}
+  count_pos:usize = int.add.wrap(xp,count_at)
+  mode_pos:usize = int.add.wrap(xp,mode_at)
+  seq_mask:u64 = const() {"value":2147450880}
+  seq_part:u64 = bit.and(xi,seq_mask)
+  scale:u64 = const() {"value":131072}
+  high:u64 = int.mul.wrap(seq_part,scale)
+  permission_mask:u64 = const() {"value":511}
+  perm:u64 = bit.and(xm,permission_mask)
+  packed:u64 = bit.or(high,perm)
+  word:usize = const() {"value":8}
+  saved:u64 = call(xu,mode_pos,word,packed) {"function":"mount_put"}
+  one:u8 = const() {"value":1}
+  _ = buffer.store(xu,count_pos,one)
+  ret(xr)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block denied()
+  eacces:u64 = const() {"value":18446744073709551603}
+  ret(eacces)
+block unsupported()
+  eopnotsupp:u64 = const() {"value":18446744073709551521}
+  ret(eopnotsupp)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end

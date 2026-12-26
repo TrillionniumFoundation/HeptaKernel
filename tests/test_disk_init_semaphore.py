@@ -59,7 +59,7 @@ def valid(identity, mode, value, pid):
             and (pid == 1 or pid == value == 0))
 
 
-def apply(ctx, page, nr, args):
+def apply(ctx, page, nr, args, metadata=None):
     first, second, cmd = (q & LOW for q in args[:3])
     arg = args[3]
     ident, mode, value, pid = state(ctx)
@@ -78,6 +78,8 @@ def apply(ctx, page, nr, args):
             return -75
         update(ctx, ident, 512 | (cmd & 511), 0, 0)
         return ident
+    if metadata is not None and cmd in metadata.COMMAND_SET:
+        return metadata.apply(ctx, page, first, cmd, arg)
     if first >= 1 << 31:
         return -22
     if cmd == SET and arg & LOW > MAX:
@@ -139,13 +141,13 @@ def syscall(libc, nr, *args):
     return -C.get_errno() if result == -1 else result
 
 
-def verify(ns, nr, first, second, third, arg=0, *, item=0, linux=None):
+def verify(ns, nr, first, second, third, arg=0, *, item=0, linux=None, metadata=None):
     args = TAG | first, TAG | second, TAG | third, arg
     page = bytearray(frames.PAGE)
     if nr == CTL and third == SETALL and BASE <= arg <= BASE + 4094:
         struct.pack_into("<H", page, arg - BASE, item)
     ctx, expected = bytearray(ns.ctx), page.copy()
-    rc = apply(ctx, expected, nr, args)
+    rc = apply(ctx, expected, nr, args, metadata)
     if linux:
         libc, real = linux
         require(nr == CTL and third != REMOVE, "private Linux control only")
@@ -178,7 +180,7 @@ def private_set(ns):
     require(verify(ns, CTL, ident, 0, REMOVE) == 0, "remove guest semaphore")
 
 
-def host_checks(library):
+def host_checks(library, *, metadata=None):
     ns = fixture(library)
     for mode in range(512):
         ident = verify(ns, GET, 0, 1, mode)
@@ -193,7 +195,7 @@ def host_checks(library):
         verify(ns, CTL, ident, 1, SETALL, BASE + at, item=at)
         verify(ns, CTL, ident, 1, GETALL, BASE + at)
     for index, cmd, value in itertools.product((0, 1, LOW), range(1, 22), (0, 32767, 32768, MASK)):
-        verify(ns, CTL, ident, index, cmd, value)
+        verify(ns, CTL, ident, index, cmd, value, metadata=metadata)
     for key, count, flags in itertools.product((0, 1, LOW), (0, 1, 2, LOW), (0, 512, LOW)):
         verify(ns, GET, key, count, flags)
     for raw in ((0, 1, 0, 0), (1, 0, 1, 0), (0, 512, 9, 0), (0, 512, 32768, 1),
