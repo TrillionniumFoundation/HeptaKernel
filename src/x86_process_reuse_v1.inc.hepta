@@ -1,0 +1,91 @@
+fn f22(second:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(second:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  tag:u64 = const() {"value":4195904}
+  marker:u64 = const() {"value":4195864}
+  pid:u64 = x86.atomic.cmpxchg64(tag,z,z)
+  status:u64 = x86.atomic.cmpxchg64(marker,z,z)
+  unused:bool = compare.eq(second,z)
+  branch unused initial(pid,status,z,one) retired(second,pid,status,z,one)
+block initial(n:u64,slot:u64,zero:u64,unit:u64)
+  any:u64 = bit.or(n,slot)
+  clean:bool = compare.eq(any,zero)
+  branch clean ok(unit) fail()
+block retired(ticket:u64,previous:u64,exit:u64,blank:u64,bit:u64)
+  low:u64 = const() {"value":16777215}
+  dead:u64 = const() {"value":640}
+  consumed:u64 = const() {"value":18446744073709551615}
+  high:u64 = const() {"value":2147483647}
+  shape:u64 = bit.and(ticket,low)
+  expected:bool = compare.eq(shape,dead)
+  collected:bool = compare.eq(exit,consumed)
+  range:bool = compare.lt(previous,high)
+  known:bool = compare.gt(previous,bit)
+  valid:bool = bool.and(known,range)
+  bound:u64 = const() {"value":9223372036837998592}
+  live:u64 = const() {"value":16777216}
+  no_wrap:bool = compare.lt(ticket,bound)
+  nonzero:bool = compare.ge(ticket,live)
+  generation:bool = bool.and(no_wrap,nonzero)
+  tagged:bool = bool.and(expected,generation)
+  reclaim:bool = bool.and(tagged,collected)
+  safe:bool = bool.and(valid,reclaim)
+  branch safe ok(bit) fail()
+block ok(result:u64)
+  ret(result)
+block fail()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn f23(z:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(z:u64)
+  id:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  tag:u64 = const() {"value":4195904}
+  second:u64 = const() {"value":4194312}
+  ticket:u64 = x86.atomic.cmpxchg64(second,z,z)
+  previous:u64 = x86.atomic.cmpxchg64(tag,z,z)
+  first:bool = compare.eq(ticket,z)
+  branch first create(tag,id,one,z) prepare(tag,previous,one,z,ticket,second)
+block create(at:u64,number:u64,unit:u64,nil:u64)
+  base:u64 = const() {"value":4194304}
+  extent:u64 = const() {"value":512}
+  seen:u64 = x86.atomic.cmpxchg64(at,nil,number)
+  created:u64 = call(base,extent,number) {"function":"f0"}
+  fresh:bool = compare.eq(seen,nil)
+  owned:bool = compare.eq(created,unit)
+  ok:bool = bool.and(fresh,owned)
+  branch ok done(number) fail()
+block prepare(addr:u64,pid:u64,step:u64,empty:u64,old:u64,slot:u64)
+  marker:u64 = const() {"value":4195864}
+  sleep:u64 = const() {"value":4195880}
+  wake:u64 = const() {"value":4195888}
+  consumed:u64 = const() {"value":18446744073709551615}
+  next:u64 = int.add.wrap(pid,step)
+  parked:u64 = x86.atomic.cmpxchg64(sleep,empty,empty)
+  woken:u64 = x86.atomic.cmpxchg64(wake,empty,empty)
+  prior:u64 = x86.atomic.cmpxchg64(addr,pid,next)
+  status:u64 = x86.atomic.cmpxchg64(marker,consumed,empty)
+  a:u64 = x86.atomic.cmpxchg64(sleep,parked,empty)
+  b:u64 = x86.atomic.cmpxchg64(wake,woken,empty)
+  exact:bool = compare.eq(prior,pid)
+  reaped:bool = compare.eq(status,consumed)
+  stable:bool = compare.eq(a,parked)
+  ready:bool = compare.eq(b,woken)
+  owner:bool = bool.and(exact,reaped)
+  clean:bool = bool.and(stable,ready)
+  valid:bool = bool.and(owner,clean)
+  branch valid publish(slot,old,next) fail()
+block publish(where:u64,word:u64,child:u64)
+  mask:u64 = const() {"value":18446744073709551487}
+  runnable:u64 = bit.and(word,mask)
+  was:u64 = x86.atomic.cmpxchg64(where,word,runnable)
+  released:bool = compare.eq(was,word)
+  branch released done(child) fail()
+block done(result:u64)
+  ret(result)
+block fail()
+  error:u64 = const() {"value":18446744073709551605}
+  ret(error)
+end

@@ -264,6 +264,10 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=No
     reference = linux_reference(blocking)
     if blocking:
         reference["collect_options"] = 0
+    switches = getattr(impl, "SWITCHES", 66)
+    reaps = getattr(impl, "REAPS", 1)
+    if hasattr(impl, "reuse_reference"):
+        reference["successive_wait_status"] = impl.reuse_reference()
     if hasattr(impl, "pipe_reference"):
         reference["pipe"] = impl.pipe_reference()
     require(digest(wrapper.read_bytes()) == QEMU, "QEMU identity")
@@ -317,9 +321,9 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=No
     report = dict(schema=impl.SCHEMA, status="PASS", full_linux_acceptance="HOLD",
                   compiler_sha256=COMPILER, qemu_sha256=QEMU, program_sha256=program_sha,
                   object_sha256=impl.OBJECT, image_sha256={k: v[1] for k, v in impl.IMAGES.items()},
-                  observations=rows, boots=len(rows), switches=66*positive, cr3_changes=66*positive, altered_logs_rejected=6*positive,
+                  observations=rows, boots=len(rows), switches=switches*positive, cr3_changes=switches*positive, altered_logs_rejected=6*positive,
                   divisor=1193, channel=0, mutated_words_rejected=mutations, interrupts=impl.TICKS*positive,
-                  linux_reference=reference, syscalls=impl.SYSCALLS*positive, reaped=positive, yields=2*positive,
+                  linux_reference=reference, syscalls=impl.SYSCALLS*positive, reaped=reaps*positive, yields=2*positive,
                   syscall_sha256=digest(syscall.read_bytes()),
                   gate_sha256=digest(gate.read_bytes()), entry_sha256=digest(entry.read_bytes()),
                   scope="one CPU, hardware IRQ0 in deterministic TCG, CPL3 loops, private stack and data pages, identical user VAs")
@@ -331,7 +335,7 @@ def campaign(compiler, wrapper, gate, entry, syscall, output, replay, profile=No
         summary.write_bytes(encoded)
     require(set(output.iterdir()) == {summary, archive}, "inventory")
     print(json.dumps(dict(fresh_boots=0 if replay else len(rows), checked=len(rows),
-                          switches=66*positive, mutated_words_rejected=mutations, full_linux_acceptance="HOLD")))
+                          switches=switches*positive, mutated_words_rejected=mutations, full_linux_acceptance="HOLD")))
 
 
 def main(profile=None):
