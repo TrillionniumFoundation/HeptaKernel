@@ -1697,3 +1697,13 @@ Complete owner-plan raw semantics are now reviewed: 37,267,376 bytes, 818 rows, 
 Next: real registration/epoch allocation, cooperating owner writers, transaction stability, frame lifetime and terminal handoff; then physical qualification and default integration. IRQ complete raw consumption is in progress separately. Existing Linux gate, syscall, family and inventory states remain unchanged.
 
 Evidence: [row map](../validation/x86-owner-binding-capture-v1/checkpoint-245/row-map.json), [root result](../validation/x86-owner-binding-capture-v1/checkpoint-245/root-result.json), [replay guide](../validation/x86-owner-binding-capture-v1/checkpoint-245/REPLAY.md).
+
+## Checkpoint 246 — Exact registration epochs and IRQ raw closure
+
+R80 initialization, exact full-u64 epoch acquisition/release and held capture are implemented as an isolated HIA candidate, preserving eighteen parent functions. Author, shape and independent static reviews pass 2,115, 13,247 and 6,367 checks. Full guarded stacks are excluded from registration/capture buffers. Late magic is not initialization success; old uncooperative writes remain an explicit external race.
+
+The existing IRQ SOURCE and archive now have one independent complete raw replay: 35,693,593 bytes, 1,564 rows, 782 outcomes, 162 eligible inputs, 620 refusals, and zero stores/loans. The full reader passed 1,340 checks. Root's 775 finite checks preserve the previous 289 and restore all fourteen complete original callback responses, binding 62 pages and twelve actual binary parts. No completed producer was restarted.
+
+Next: cooperating mutations and actual caller binding, frame lifetime across callback/IRET, authentic same-transaction capture/plan/gate, physical execution and default integration. Existing full Linux gates, syscalls and source-family states remain unchanged.
+
+Evidence: [row map](../validation/x86-owner-registration-lease-v1/checkpoint-246/row-map.json), [root result](../validation/x86-owner-registration-lease-v1/checkpoint-246/root-result.json), [replay guide](../validation/x86-owner-registration-lease-v1/checkpoint-246/REPLAY.md).

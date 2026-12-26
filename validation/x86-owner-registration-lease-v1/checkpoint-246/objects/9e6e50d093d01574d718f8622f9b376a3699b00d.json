@@ -1,0 +1,50 @@
+{
+  "actual_parent_allocation": "e018 two .skip 16384 followed by a .skip 8 high guard; first8 bytes are also a low guard",
+  "additional_output_fix": "New f24 and f22 extents gate exclude Q304 and out624 from both complete stack/guard allocations.",
+  "after": "fn f18(r:u64,e:u64,c:u64,t0:u64,t1:u64) -> (u64) effects(trap) entry(start)\nblock start(r:u64,e:u64,c:u64,t0:u64,t1:u64)\n  rn:u64 = const() {\"value\":80}\n  en:u64 = const() {\"value\":8}\n  cn:u64 = const() {\"value\":24}\n  one:u64 = const() {\"value\":1}\n  rs:u64 = call(r,rn) {\"function\":\"f5\"}\n  es:u64 = call(e,en) {\"function\":\"f5\"}\n  cs:u64 = call(c,cn) {\"function\":\"f5\"}\n  ra:bool = compare.eq(rs,one)\n  ea:bool = compare.eq(es,one)\n  ca:bool = compare.eq(cs,one)\n  re:bool = bool.and(ra,ea)\n  ok:bool = bool.and(re,ca)\n  branch ok tops(r,e,c,t0,t1) no()\nblock tops(r:u64,e:u64,c:u64,t0:u64,t1:u64)\n  zero:u64 = const() {\"value\":0}\n  mask:u64 = const() {\"value\":15}\n  span:u64 = const() {\"value\":16384}\n  limit:u64 = const() {\"value\":1073741816}\n  merged:u64 = bit.or(t0,t1)\n  bits:u64 = bit.and(merged,mask)\n  aligned:bool = compare.eq(bits,zero)\n  a0:bool = compare.gt(t0,span)\n  a1:bool = compare.le(t0,limit)\n  b0:bool = compare.gt(t1,span)\n  b1:bool = compare.le(t1,limit)\n  aa:bool = bool.and(a0,a1)\n  bb:bool = bool.and(b0,b1)\n  cc:bool = bool.and(aa,bb)\n  ok:bool = bool.and(cc,aligned)\n  branch ok separate(r,e,c,t0,t1) no()\nblock separate(r:u64,e:u64,c:u64,t0:u64,t1:u64)\n  span:u64 = const() {\"value\":16384}\n  lo0:u64 = int.sub.wrap(t0,span)\n  lo1:u64 = int.sub.wrap(t1,span)\n  one:u64 = const() {\"value\":1}\n  an0:u64 = const() {\"value\":80}\n  bn0:u64 = const() {\"value\":8}\n  v0:u64 = call(r,an0,e,bn0) {\"function\":\"f6\"}\n  ok0:bool = compare.eq(v0,one)\n  an1:u64 = const() {\"value\":80}\n  bn1:u64 = const() {\"value\":24}\n  v1:u64 = call(r,an1,c,bn1) {\"function\":\"f6\"}\n  ok1:bool = compare.eq(v1,one)\n  all1:bool = bool.and(ok0,ok1)\n  an2:u64 = const() {\"value\":8}\n  bn2:u64 = const() {\"value\":24}\n  v2:u64 = call(e,an2,c,bn2) {\"function\":\"f6\"}\n  ok2:bool = compare.eq(v2,one)\n  all2:bool = bool.and(all1,ok2)\n  an3:u64 = const() {\"value\":16392}\n  bn3:u64 = const() {\"value\":16392}\n  v3:u64 = call(lo0,an3,lo1,bn3) {\"function\":\"f6\"}\n  ok3:bool = compare.eq(v3,one)\n  all3:bool = bool.and(all2,ok3)\n  an4:u64 = const() {\"value\":80}\n  bn4:u64 = const() {\"value\":16392}\n  v4:u64 = call(r,an4,lo0,bn4) {\"function\":\"f6\"}\n  ok4:bool = compare.eq(v4,one)\n  all4:bool = bool.and(all3,ok4)\n  branch all4 remaining(r,e,c,t0,t1,lo0,lo1) no()\nblock remaining(r:u64,e:u64,c:u64,t0:u64,t1:u64,lo0:u64,lo1:u64)\n  one:u64 = const() {\"value\":1}\n  an5:u64 = const() {\"value\":80}\n  bn5:u64 = const() {\"value\":16392}\n  v5:u64 = call(r,an5,lo1,bn5) {\"function\":\"f6\"}\n  ok5:bool = compare.eq(v5,one)\n  an6:u64 = const() {\"value\":8}\n  bn6:u64 = const() {\"value\":16392}\n  v6:u64 = call(e,an6,lo0,bn6) {\"function\":\"f6\"}\n  ok6:bool = compare.eq(v6,one)\n  all6:bool = bool.and(ok5,ok6)\n  an7:u64 = const() {\"value\":8}\n  bn7:u64 = const() {\"value\":16392}\n  v7:u64 = call(e,an7,lo1,bn7) {\"function\":\"f6\"}\n  ok7:bool = compare.eq(v7,one)\n  all7:bool = bool.and(all6,ok7)\n  an8:u64 = const() {\"value\":24}\n  bn8:u64 = const() {\"value\":16392}\n  v8:u64 = call(c,an8,lo0,bn8) {\"function\":\"f6\"}\n  ok8:bool = compare.eq(v8,one)\n  all8:bool = bool.and(all7,ok8)\n  an9:u64 = const() {\"value\":24}\n  bn9:u64 = const() {\"value\":16392}\n  v9:u64 = call(c,an9,lo1,bn9) {\"function\":\"f6\"}\n  ok9:bool = compare.eq(v9,one)\n  all9:bool = bool.and(all8,ok9)\n  branch all9 yes() no()\nblock yes()\n  one:u64 = const() {\"value\":1}\n  ret(one)\nblock no()\n  zero:u64 = const() {\"value\":0}\n  ret(zero)\nend\n",
+  "before": "fn f18(r:u64,e:u64,c:u64,t0:u64,t1:u64) -> (u64) effects(trap) entry(start)\nblock start(r:u64,e:u64,c:u64,t0:u64,t1:u64)\n  rn:u64 = const() {\"value\":80}\n  en:u64 = const() {\"value\":8}\n  cn:u64 = const() {\"value\":24}\n  one:u64 = const() {\"value\":1}\n  rs:u64 = call(r,rn) {\"function\":\"f5\"}\n  es:u64 = call(e,en) {\"function\":\"f5\"}\n  cs:u64 = call(c,cn) {\"function\":\"f5\"}\n  ra:bool = compare.eq(rs,one)\n  ea:bool = compare.eq(es,one)\n  ca:bool = compare.eq(cs,one)\n  re:bool = bool.and(ra,ea)\n  ok:bool = bool.and(re,ca)\n  branch ok tops(r,e,c,t0,t1) no()\nblock tops(r:u64,e:u64,c:u64,t0:u64,t1:u64)\n  zero:u64 = const() {\"value\":0}\n  mask:u64 = const() {\"value\":15}\n  span:u64 = const() {\"value\":16376}\n  limit:u64 = const() {\"value\":1073741824}\n  merged:u64 = bit.or(t0,t1)\n  bits:u64 = bit.and(merged,mask)\n  aligned:bool = compare.eq(bits,zero)\n  a0:bool = compare.gt(t0,span)\n  a1:bool = compare.le(t0,limit)\n  b0:bool = compare.gt(t1,span)\n  b1:bool = compare.le(t1,limit)\n  aa:bool = bool.and(a0,a1)\n  bb:bool = bool.and(b0,b1)\n  cc:bool = bool.and(aa,bb)\n  ok:bool = bool.and(cc,aligned)\n  branch ok separate(r,e,c,t0,t1) no()\nblock separate(r:u64,e:u64,c:u64,t0:u64,t1:u64)\n  span:u64 = const() {\"value\":16376}\n  lo0:u64 = int.sub.wrap(t0,span)\n  lo1:u64 = int.sub.wrap(t1,span)\n  one:u64 = const() {\"value\":1}\n  an0:u64 = const() {\"value\":80}\n  bn0:u64 = const() {\"value\":8}\n  v0:u64 = call(r,an0,e,bn0) {\"function\":\"f6\"}\n  ok0:bool = compare.eq(v0,one)\n  an1:u64 = const() {\"value\":80}\n  bn1:u64 = const() {\"value\":24}\n  v1:u64 = call(r,an1,c,bn1) {\"function\":\"f6\"}\n  ok1:bool = compare.eq(v1,one)\n  all1:bool = bool.and(ok0,ok1)\n  an2:u64 = const() {\"value\":8}\n  bn2:u64 = const() {\"value\":24}\n  v2:u64 = call(e,an2,c,bn2) {\"function\":\"f6\"}\n  ok2:bool = compare.eq(v2,one)\n  all2:bool = bool.and(all1,ok2)\n  an3:u64 = const() {\"value\":16376}\n  bn3:u64 = const() {\"value\":16376}\n  v3:u64 = call(lo0,an3,lo1,bn3) {\"function\":\"f6\"}\n  ok3:bool = compare.eq(v3,one)\n  all3:bool = bool.and(all2,ok3)\n  an4:u64 = const() {\"value\":80}\n  bn4:u64 = const() {\"value\":16376}\n  v4:u64 = call(r,an4,lo0,bn4) {\"function\":\"f6\"}\n  ok4:bool = compare.eq(v4,one)\n  all4:bool = bool.and(all3,ok4)\n  branch all4 remaining(r,e,c,t0,t1,lo0,lo1) no()\nblock remaining(r:u64,e:u64,c:u64,t0:u64,t1:u64,lo0:u64,lo1:u64)\n  one:u64 = const() {\"value\":1}\n  an5:u64 = const() {\"value\":80}\n  bn5:u64 = const() {\"value\":16376}\n  v5:u64 = call(r,an5,lo1,bn5) {\"function\":\"f6\"}\n  ok5:bool = compare.eq(v5,one)\n  an6:u64 = const() {\"value\":8}\n  bn6:u64 = const() {\"value\":16376}\n  v6:u64 = call(e,an6,lo0,bn6) {\"function\":\"f6\"}\n  ok6:bool = compare.eq(v6,one)\n  all6:bool = bool.and(ok5,ok6)\n  an7:u64 = const() {\"value\":8}\n  bn7:u64 = const() {\"value\":16376}\n  v7:u64 = call(e,an7,lo1,bn7) {\"function\":\"f6\"}\n  ok7:bool = compare.eq(v7,one)\n  all7:bool = bool.and(all6,ok7)\n  an8:u64 = const() {\"value\":24}\n  bn8:u64 = const() {\"value\":16376}\n  v8:u64 = call(c,an8,lo0,bn8) {\"function\":\"f6\"}\n  ok8:bool = compare.eq(v8,one)\n  all8:bool = bool.and(all7,ok8)\n  an9:u64 = const() {\"value\":24}\n  bn9:u64 = const() {\"value\":16376}\n  v9:u64 = call(c,an9,lo1,bn9) {\"function\":\"f6\"}\n  ok9:bool = compare.eq(v9,one)\n  all9:bool = bool.and(all8,ok9)\n  branch all9 yes() no()\nblock yes()\n  one:u64 = const() {\"value\":1}\n  ret(one)\nblock no()\n  zero:u64 = const() {\"value\":0}\n  ret(zero)\nend\n",
+  "example": {
+    "epoch_equals_top": "a CAS epoch cell at the high guard could pass old 16376B usable-window disjointness; initialization then changes the guard",
+    "low_guard": "top-16384 lies below the old top-16376 scan window"
+  },
+  "final_author": {
+    "bytes": 14611,
+    "git_blob": "fcaee6743d1aa78e95d26c8c681422cf8c4a1fe9",
+    "mode": 420,
+    "sha256": "382803e5b9927e70acd289773b188d425105d8512deff92c9088d83be1bffe82"
+  },
+  "final_source": {
+    "bytes": 72496,
+    "git_blob": "cbf9493201e48f6e390097bbd1f1c2ea8514b888",
+    "mode": 420,
+    "sha256": "8a480ae170b87c162a9137aad52524cbefa3efa0ef0f9b838731ef5b36bdb79a"
+  },
+  "fix": "Only new f18 geometry now excludes full [top-16384,top+8) extents, uses positive low bound and top<=2^30-8. Old f0-f17 body unchanged.",
+  "initial_author": {
+    "bytes": 13141,
+    "git_blob": "b75f9b11e04c3f81a8123a3a873a43a2a7d6bd05",
+    "mode": 420,
+    "sha256": "a0fc50b5a1cd745e739e3ac831e27bdada1aae23b5f81246397fdfaaa0c7d6d6"
+  },
+  "intermediate_computed_only_guard_source": {
+    "bytes": 72496,
+    "git_blob": "cbf9493201e48f6e390097bbd1f1c2ea8514b888",
+    "mode": 420,
+    "sha256": "8a480ae170b87c162a9137aad52524cbefa3efa0ef0f9b838731ef5b36bdb79a"
+  },
+  "old_author": {
+    "bytes": 13141,
+    "git_blob": "b75f9b11e04c3f81a8123a3a873a43a2a7d6bd05",
+    "mode": 420,
+    "sha256": "a0fc50b5a1cd745e739e3ac831e27bdada1aae23b5f81246397fdfaaa0c7d6d6"
+  },
+  "old_source": {
+    "bytes": 70857,
+    "git_blob": "bce39bd809684d79a1827aeafe35c7b80b959801",
+    "mode": 420,
+    "sha256": "a79981d81f4bb2e483c8b5361e657bfdfb466b0ea25796f8bd5aaf9b14b8f062"
+  },
+  "schema": "heptakernel.owner-registration-guard-diagnostic.v1",
+  "status": "AUTHOR_STATIC_FINDING_OLD_UNEXECUTED",
+  "subject_executed": false
+}

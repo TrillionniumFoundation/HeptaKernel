@@ -57,6 +57,14 @@ The actual run parsed the source once, with 4,424,009 instructions, 490,630 bloc
 
 Root checked the complete original report against five staged inputs and exact file versions, all 782 summaries, four original auxiliary files and two original raw metadata replies: 822 report checks. Complete captures also retain thirteen process files; 24 process checks bind the one-time request, launch, nonce, stdin, exit witness and complete output. The original report is 290,616 bytes.
 
-The raw observations are 35,426,283 bytes and the checks are 267,310 bytes, each with 782 rows. Independent complete raw-data review remains pending. Its reader has passed 12,760 static and generic-data checks. Separate author and independent reviews passed for the HIA component (3,247 and 10,234 checks) and driver (8,898 and 23,651 checks).
+The raw observations are 35,426,283 bytes and the checks are 267,310 bytes, each with 782 rows. Independent complete raw-data review passed at checkpoint 246: all 35,693,593 raw bytes and 1,564 rows were consumed once, with 1,340 checks. Root subsequently passed 775 finite receipt checks, restoring all 14 original callback requests and complete responses without repeating the raw replay. Its reader has passed 12,760 static and generic-data checks. Separate author and independent reviews passed for the HIA component (3,247 and 10,234 checks) and driver (8,898 and 23,651 checks).
 
 See [SOURCE qualification](../compatibility/native-task-owner-irq-eligibility-v1-source-qualification.json), [checkpoint result](../validation/task-owner-irq-eligibility-v1/checkpoint-244/root-result.json) and [replay map](../validation/task-owner-irq-eligibility-v1/checkpoint-244/row-map.json). These results qualify the data predicate and ordinary SOURCE behavior. Same-transaction owner capture, physical stability, live IRQ return and default-runtime integration remain open.
+
+## Complete raw review at checkpoint 246
+
+The original observations and checks were archived once and captured in 62 pages across 12 created binary parts (4,013,024 gzip bytes). The observations whole identity is computed over eleven parts; checks occupies one actual created part. All public capture bodies and exact binary paths are recorded in the checkpoint row map.
+
+The independent reader consumed the complete two streams and reproduced all 782 SOURCE outcomes and counters: 162 eligible and 620 refused, with zero stores and loans. The finite root acceptance preserves the earlier 289 checks and adds 486 checks for every complete original callback request/response, including 11,078,022 response bytes and 28 complete body copies. Later evidence-acquisition GETs are distinct from the original 14 callback GETs. SOURCE, archive and raw replay were not restarted.
+
+The remaining implementation work is physical registration, cooperating owner mutation, stable capture/plan/gate/IRQ state through terminal return, and default integration. See [checkpoint 246 replay material](../validation/x86-owner-registration-lease-v1/checkpoint-246/REPLAY.md).

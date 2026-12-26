@@ -12,6 +12,14 @@ syscalls. Independent host oracles check descriptor operations and IPv4/IPv6
 protocol components. Full Linux compatibility and a completely HIA kernel
 remain unfinished.
 
+## Checkpoint 246 — Registration lease source and complete IRQ raw review
+
+The HIA registration lease candidate initializes the concrete owner triad and guarded stack geometry, advances exact full-width epoch tokens without wrap/reset, and gates capture on the held token. Author and independent static reviews pass; the physical candidate remains unexecuted. Late-initialization and legacy-writer counterexamples are retained.
+
+The existing IRQ SOURCE run now has complete independent raw review: 35,693,593 bytes and 1,564 rows with all 782 outcomes reproduced. Root verified every historical callback request and complete response through 775 finite checks. Completed producers and the successful full replay were not repeated.
+
+See [registration lease](docs/X86_OWNER_REGISTRATION_LEASE_V1.md), [IRQ qualification](compatibility/native-task-owner-irq-eligibility-v1-source-qualification.json) and [complete replay material](validation/x86-owner-registration-lease-v1/checkpoint-246/REPLAY.md). Actual owner writers, frame lifetime and terminal return remain integration work.
+
 ## Checkpoint 245 — Physical owner capture source and complete owner raw review
 
 The new HIA capture candidate reads the selected physical slot frame, constructs the 624-byte binding/frame output and publishes its marker last. Its full source passed author and independent static reviews: 5,162 checks plus 9,824 source-shape checks, and 29,500 independent checks. The candidate requires genuine registration and stable owner resources; it has not executed in a native or VM context.

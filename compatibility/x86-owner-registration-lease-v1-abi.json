@@ -1,0 +1,233 @@
+{
+  "epoch": {
+    "exhausted_free": "18446744073709551614",
+    "first_free": "2",
+    "first_held": "3",
+    "fresh": "0",
+    "initializing": "1",
+    "max_u64_never_issued": "18446744073709551615",
+    "normal_free": "even from2 through18446744073709551612",
+    "normal_held": "odd from3 through18446744073709551613",
+    "reset_or_reuse_supported": false,
+    "retirement": "No resource reclamation or epoch-cell reset exists. Retire exhausted cell permanently. Replacement requires a separately owned fresh lifetime and stale-pointer protection outside this component."
+  },
+  "exports": {
+    "f19": {
+      "arguments": [
+        "r:u64",
+        "epoch_cell:u64",
+        "triad:u64",
+        "top0:u64",
+        "top1:u64"
+      ],
+      "bootstrap_state": "triad[0]=0; triad[1]=top1-160; triad[2]=0; all ten R words zero; epoch=0",
+      "late_failure": "No rollback or reset. Partial private R and initializing epoch1 remain; if final release fails, R.magic may already be published but this call returned0. Quarantine; not a successful registration.",
+      "mutations": "CAS registration payload, magic, and epoch only; never owner or slot values",
+      "name": "initialize_owner_registration",
+      "publication": "epoch 0\u21921, recheck bootstrap triad, nine R payload CAS, verify epoch still1, R.magic last, epoch 1\u21922",
+      "return_refusal": "0",
+      "return_success": "2"
+    },
+    "f21": {
+      "arguments": [
+        "r:u64",
+        "expected:u64",
+        "op:u64"
+      ],
+      "atomicity": "One compare-exchange of the R16-named actual epoch cell with exact expected token. MFENCE before and after success.",
+      "authenticity": "Token is a nonreused sequence number, not a secret, ownership grant or authentication capability.",
+      "name": "step_exact_owner_lease",
+      "operations": {
+        "0": "acquire free-even\u2192held-odd",
+        "1": "release held-odd\u2192free-even"
+      },
+      "precondition": "2<=expected<18446744073709551614, op in {0,1}, expected&1==op",
+      "return_refusal": "0",
+      "return_success": "expected+1"
+    },
+    "f22": {
+      "arguments": [
+        "r:u64",
+        "prior:u64",
+        "held:u64",
+        "current:u64",
+        "q:u64",
+        "out:u64"
+      ],
+      "delegation": "After new registration/hardware/full-stack Q/out exclusion checks and CAS(held,held), calls unchanged f17. Does not acquire or release lease.",
+      "name": "capture_under_exact_held_lease",
+      "nested_calls": "Maximum4 frames. Do not wrap this entry with another HIA caller or nest the4-frame plan/gate.",
+      "output": "Fresh exclusive zero624B output; unchanged original f17 partial-failure and final B.magic semantics",
+      "precondition": "3<=held<=18446744073709551613 and held odd; exact current epoch match",
+      "return_refusal": "0",
+      "return_success": "actual selected numeric frame returned by f17, not an IRQ permission"
+    }
+  },
+  "geometry": {
+    "address_ceiling_exclusive": "1073741824",
+    "all_five_ranges_pairwise_disjoint": true,
+    "capture_q_and_out": "New f24 checks full Q304/out624 spans and excludes both complete [top-16384,top+8) stack allocations before delegation. Unchanged f17 checks all Q/out/R/epoch/owner/slot mutual exclusions before any output publication.",
+    "epoch_bytes": 8,
+    "high_guard": "[top,top+8)",
+    "low_guard": "[top-16384,top-16376)",
+    "pointers_alignment": 8,
+    "r_bytes": 80,
+    "stack_reserved_bytes": 16392,
+    "stack_reserved_interval": "[top-16384,top+8)",
+    "stack_top_alignment": 16,
+    "stack_top_lower_exclusive": 16384,
+    "stack_top_upper_inclusive": 1073741816,
+    "triad_bytes": 24,
+    "usable_park_take_interval": "[top-16376,top)"
+  },
+  "hardware_checks": {
+    "all_new_exports": "IF=0, fixed local APIC mode, APIC ID0",
+    "capture_additional": "Original active periodic IRQ checks retained in f17/f4",
+    "not_checked": [
+      "ownership or provenance of pointer values",
+      "NMI exclusion",
+      "DMA exclusion",
+      "other CPU exclusion",
+      "actual mapped resident RW lifetime",
+      "absence of old noncooperating f0-f4 callers"
+    ]
+  },
+  "integration": {
+    "actual_owner_callsite_modified": false,
+    "capture_point": "After successful old f4 and selected-cell load, before f2. Use f22 with the same old generation/current IRQ frame, freshly constructed stable Q, and private624B output. Compare returned frame to the cached physical frame.",
+    "data_calls": "Plan, logical gate and IRQ bridge remain separate independent entry calls with stable authentic A/Q/B/raw. Their pure data results do not perform owner mutation.",
+    "existing_default_modified": false,
+    "hold_point": "Acquire before deriving old generation/source/target and before the successful old f4 select. Preserve old f4\u2192load selected cell frame\u2192f2\u2192f3 ordering.",
+    "initialization_point": "After e018 has constructed both raw kernel frames and cleared task0_frame before hia_restore_frame. Pass linker-derived actual symbols, never a caller-supplied ownership receipt.",
+    "new_initialization_resources_needed": "A fresh owned80B R plus persistent owned8B epoch outside both whole stacks and existing owner triad; neither is present in e018.",
+    "new_source_calls_old_f17": true,
+    "old_owner_and_capture_paths_modified": false,
+    "release_point": "Not inserted into any old caller. Only a real owner can choose a verified clean-abort or committed-handoff safe point while preserving physical frame lifetime through terminal revalidation/IRET. f2 status13 requires quarantine, not automatic release.",
+    "remaining_blockers": [
+      "e018 supplies kernel CS24/SS16 frames, not the user CS67/SS59 IRQ contract",
+      "no authentic current A1960 producer at this old callsite",
+      "no implemented same-transaction physical/current-aggregate/Q producer binding",
+      "old f0-f4 and other writers do not acquire this new lease",
+      "no proven release/physical lifetime handoff through actual terminal return",
+      "default callback remains1408B and is not wired to this component"
+    ]
+  },
+  "parents": {
+    "actual_caller": "e0186c31a62bdd4698a7b7db7b11160d94a7f8d4",
+    "caller_aliases": "601f81ccb19e5516617312efaae2ba6eaca1a3a5",
+    "capture": "7e45859998da3e1a2ae8106f4c6dc5a3f9cb71d0",
+    "original_owner": "12d96b77abf8df12e00cde4ab5b653dda228024f",
+    "percpu_lease": "9844258ddf2ad0b7da81a4bd26e0fa332575678b",
+    "rflags_source": "3e76d14d496895980845c247ed120e9af7d6719d"
+  },
+  "profile": "hepta.hia.program.kernel-tlb.v1",
+  "registration": {
+    "bytes": 80,
+    "derivation": "Concrete existing e018 contiguous task0_frame/task1_frame/active_task layout. It is deliberately not a generic arbitrary logical map.",
+    "immutable_after_publication": true,
+    "magic": "3544411269800087368",
+    "version": 1,
+    "words": [
+      "magic",
+      "version1",
+      "epoch cell",
+      "triad+16 owner cell",
+      "triad slot0 cell",
+      "triad+8 slot1 cell",
+      "logical slot0=0",
+      "logical slot1=1",
+      "actual stack0 top",
+      "actual stack1 top"
+    ]
+  },
+  "resources_not_reused_as_authority": [
+    {
+      "reason": "GS-bound callback/low/top/lease descriptor describes a different per-CPU stack. e018 GS instead names its8B irq_dispatch_slot; no valid descriptor conversion is implied.",
+      "source": {
+        "bytes": 5104,
+        "git_blob": "9844258ddf2ad0b7da81a4bd26e0fa332575678b",
+        "mode": 420,
+        "sha256": "6945b5495aadb8b236b017516a21d1cb8ef2207344e5e90b8854aa3f2dc7afde"
+      }
+    },
+    {
+      "reason": "Slab/page pool lock and 54-bit page generation operate at a different owner and allocation boundary.",
+      "source": {
+        "bytes": 21635,
+        "git_blob": "1443111068ce0ac42846783a2e2983c7ae1694e3",
+        "mode": 420,
+        "sha256": "99b60f2b9e90f055521b3b63237af2f187593421d7a5ae825e6ff4ab48d81b33"
+      }
+    },
+    {
+      "reason": "Spec explicitly says transferable_task_lease=false, physical_release=false and requires genuine original claim/retirement.",
+      "source": {
+        "bytes": 4268,
+        "git_blob": "78616b056b6da329c159e11f926ae77d3aa3229f",
+        "mode": 420,
+        "sha256": "ff7b9b3d7b2cfab74434ffa16987f07dffaff182a717448478d41746f0832e4d"
+      }
+    },
+    {
+      "reason": "Ordinary49408B allocation record is not firmware provenance or a live grant. Its stack role is one4096B page and does not supply e018 two16384B stack allocations.",
+      "source": {
+        "bytes": 16572,
+        "git_blob": "b7a69a313d223546408bd5837605c186b6c2a205",
+        "mode": 420,
+        "sha256": "72f140c0e877446f1b47ff16a37c369fd7c7f20cd5084778b7b1fae8f8168027"
+      }
+    }
+  ],
+  "schema": "heptakernel.x86-owner-registration-lease-abi.v1",
+  "scope": {
+    "cooperative_lease_only": true,
+    "full_runtime_qualification": false,
+    "main_writes": 0,
+    "multiword_atomic_snapshot": false,
+    "physical_ownership_proved": false,
+    "physical_runs": 0,
+    "source_only_static": true,
+    "subject_runs": 0,
+    "uncooperative_counterexample_retained": true
+  },
+  "source": "src/x86_owner_registration_lease_v1.hepta",
+  "source_identity": {
+    "bytes": 72496,
+    "git_blob": "cbf9493201e48f6e390097bbd1f1c2ea8514b888",
+    "mode": 420,
+    "sha256": "8a480ae170b87c162a9137aad52524cbefa3efa0ef0f9b838731ef5b36bdb79a"
+  },
+  "source_limits": {
+    "block_fuel": 8192,
+    "bounds": {
+      "f19": {
+        "blocks": 118,
+        "depth": 3,
+        "instructions": 583
+      },
+      "f21": {
+        "blocks": 102,
+        "depth": 4,
+        "instructions": 572
+      },
+      "f22": {
+        "blocks": 1584,
+        "depth": 4,
+        "instructions": 6217
+      }
+    },
+    "frames": 4,
+    "functions": 25,
+    "instruction_fuel": 65536,
+    "max_new_block_instructions": 50,
+    "new_entries_do_not_call_f2": true,
+    "old_f2_start_66_preserved": true,
+    "ordinary_VM_supported": false,
+    "parameter_words_limit": 16,
+    "public_max_words": 6,
+    "retained_functions": 18,
+    "source_bytes_limit": 131072,
+    "source_size": 72496
+  },
+  "status": "UNEXECUTED_SOURCE_CANDIDATE"
+}
