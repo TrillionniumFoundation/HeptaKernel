@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Partition the signal-enabled task frame and add regular or anonymous file creation."""
+"""Compose the signal-enabled task frame and one or two ordinary file providers."""
 import build_disk_init_file_ops_split as split
 import build_disk_init_mknod as node
 import disk_init_signal_wait as signals
@@ -25,6 +25,9 @@ OBJECTS = {
               "ee3039f471cadbfd31e39f59a4a0c8a192ccce8080a1a310580c258d695dfe8d"),
     "xattrat": ("5667e07dc75525b8245e91503a7b5c69b8c92a13b19b7e21b2566fbcc299e674",
                 "891d93797055bdd209215e8876ef93018509cfee018ed1b5ad99e851502f61d5"),
+    "ofd_locks": ("c0fd46d79bd0ae3b14ec1cb991d428b1472d070db12febe9bfa8fa4d88f52213",
+                  "fbe2721ab7149f8c0d62a390605a8044273a760da2069bb1a5b2503764cefa37",
+                  "f2ee2aae825da62cf04c0ce6ae54862750b28fad3427169408308ad813aa79b1"),
 }
 
 
@@ -56,6 +59,10 @@ def source(profile="mknod"):
     if stage >= 7:
         import build_disk_init_xattrat as at
         pair = at.augment(*pair)
+    if stage >= 8:
+        import build_disk_init_metadata_ops as metadata
+        import build_disk_init_ofd_locks as ofd
+        pair = ofd.augment(*metadata.augment(*pair))
     return pair
 
 
@@ -68,14 +75,41 @@ def build(directory, compiler, disjoint, profile="mknod"):
     disjoint = disjoint.resolve(strict=True)
     require(digest(compiler.read_bytes()) == split.task.COMPILER and digest(disjoint.read_bytes()) == COMPILER,
             "split compiler identity")
-    user, files = source(profile)
-    front, back = OBJECTS[profile]
-    raw, secondary = compile_bridge(compiler, user), compile_bridge(disjoint, files)
-    require((user, files) == source(profile) and digest(raw) == front and digest(secondary) == back,
+    sources = source(profile)
+    expected = OBJECTS[profile]
+    require(len(sources) == len(expected) and len(expected) in (2, 3), "unexpected file partition")
+    raw = compile_bridge(compiler, sources[0])
+    others = [compile_bridge(disjoint, s) for s in sources[1:]]
+    require(sources == source(profile) and tuple(map(digest, (raw, *others))) == expected,
             "split object drift")
-    path = directory / "native/102-file-ops.o"
-    path.write_bytes(secondary)
-    (directory / "file-ops.hepta").write_bytes(files)
-    return raw, path, dict(source_sha256=digest(files), object_sha256=back,
-                           **({} if profile == 'mknod' else dict(profile=profile)),
-                           compiler_sha256=COMPILER, frame=split.measure(user), files=split.measure(files))
+    info = dict(compiler_sha256=COMPILER, frame=split.measure(sources[0]), files=split.measure(sources[1]))
+    if profile != "mknod":
+        info["profile"] = profile
+    paths = []
+    for index, data in enumerate(others, 1):
+        kind = "file" if index == 1 else "metadata"
+        path = directory / f"native/{101 + index}-{kind}-ops.o"
+        path.write_bytes(data)
+        paths.append(path)
+        (directory / f"{kind}-ops.hepta").write_bytes(sources[index])
+        item = dict(source_sha256=digest(sources[index]), object_sha256=expected[index])
+        if index == 1:
+            info.update(item)
+        else:
+            info["metadata"] = dict(item, shape=split.measure(sources[index]))
+    return raw, paths, info
+
+
+def verify_metadata(image, info):
+    profile = info.get("profile", "mknod")
+    expected = OBJECTS[profile]
+    require(("metadata" in info) == (len(expected) == 3), "metadata profile mismatch")
+    if len(expected) == 2:
+        return
+    unit = source(profile)[2]
+    extra = info["metadata"]
+    require(extra["shape"] == split.measure(unit)
+            and (image / "metadata-ops.hepta").read_bytes() == unit
+            and digest(unit) == extra["source_sha256"]
+            and digest((image / "native/103-metadata-ops.o").read_bytes()) == extra["object_sha256"] == expected[2],
+            "metadata identity")

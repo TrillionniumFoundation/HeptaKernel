@@ -402,7 +402,7 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
             task_raw = compile_task(task_compiler)
         else:
             task_raw, file_ops, file_info = split.build(output, task_compiler, file_ops_compiler, file_profile)
-            objects.append(file_ops)
+            objects.extend(file_ops)
         require(task_input == compose_task(), "task inputs changed")
         objects[75].write_bytes(task_raw)
     if observe:
@@ -595,9 +595,12 @@ def build(output, compiler=None, frame_bridge=None, frame_sha256=None, *,
         if usercopy is not None:
             report["task_controls"]["profile"] = usercopy
         if file_ops_compiler is not None:
-            require(objects[102] == file_ops and pinned[102] == file_info["object_sha256"]
+            require(objects[102:102 + len(file_ops)] == file_ops and pinned[102] == file_info["object_sha256"]
                     and digest(output / "file-ops.hepta") == file_info["source_sha256"]
                     and digest(file_ops_compiler) == file_info["compiler_sha256"], "file provider drift")
+            split.verify_metadata(output, file_info)
+            if "metadata" in file_info:
+                require(pinned[103] == file_info["metadata"]["object_sha256"], "metadata provider drift")
             report["file_operations"] = file_info
     if coordinated:
         owners = [r for r in proofs["boot"]["functions"] if r["name"] == memory.SYMBOL]

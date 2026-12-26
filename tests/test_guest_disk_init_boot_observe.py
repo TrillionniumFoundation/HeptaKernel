@@ -888,8 +888,10 @@ def checked_symbols(build):
         expected_objects += 1
         extra = report["file_operations"]
         profile = extra.get("profile", "mknod")
-        front, ordinary = files.source(profile)
-        frame_hash, file_hash = files.OBJECTS[profile]
+        files.verify_metadata(build, extra)
+        expected_objects += "metadata" in extra
+        front, ordinary = files.source(profile)[:2]
+        frame_hash, file_hash = files.OBJECTS[profile][:2]
         require(report["task_controls"].get("profile") == "signal-wait"
                 and digest(build / "native/075-usercopy-frame.o") == frame_hash
                 and digest(build / "native/102-file-ops.o") == extra["object_sha256"] == file_hash

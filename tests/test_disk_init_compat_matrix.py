@@ -46,7 +46,7 @@ EXTRA = {
 
 FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 888),
                "linkat": (1930, 372), "hardlinks": (2029, 372), "utimes": (2632, 512),
-               "xattr": (5208, 1134), "xattrat": (2810, 1053)}
+               "xattr": (5208, 1134), "xattrat": (2810, 1053), "ofd_locks": (4180, 923)}
 
 
 def extra_programs(selection):
@@ -71,6 +71,7 @@ def verify(build):
     snapcall = link["boot_resources"].get("reads_snapshot", False)
     fault = "fault_capture" in link
     split = "file_operations" in link
+    metadata = "metadata" in link.get("file_operations", {})
     pages = "pages_loader" in link
     transfer = "loader_context" in link
     context = "context_sha256" in link.get("anon_stack", {})
@@ -82,7 +83,7 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + pages + fault
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault
             and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
@@ -254,8 +255,9 @@ def verify(build):
         import test_disk_init_file_ops_split as split_abi
         info = link["file_operations"]
         file_profile = info.get("profile", "mknod")
-        user, ordinary = files.source(file_profile)
-        frame_hash, file_hash = files.OBJECTS[file_profile]
+        files.verify_metadata(image, info)
+        user, ordinary = files.source(file_profile)[:2]
+        frame_hash, file_hash = files.OBJECTS[file_profile][:2]
         require(controls.get("profile") == "signal-wait"
                 and matrix.hash_file(objects[75]) == frame_hash
                 and matrix.hash_file(objects[102]) == info["object_sha256"] == file_hash
@@ -263,7 +265,12 @@ def verify(build):
                 and info["compiler_sha256"] == files.COMPILER
                 and info["frame"] == files.split.measure(user)
                 and info["files"] == files.split.measure(ordinary), "file operations identity")
-        if file_profile == "mknod":
+        if metadata:
+            module = importlib.import_module("test_disk_init_" + file_profile)
+            binding = module.abi_checks(image, image / "native", objects[103])
+            require(binding["bindings"] == 15 and binding["metadata_bindings"] == 5
+                    and binding["relocations"] == 51, "metadata linkage")
+        elif file_profile == "mknod":
             binding = split_abi.abi_checks(image, image / "native")
             require(binding["ordinary_bindings"] == 31 and binding["file_bindings"] == 2
                     and binding["new_exports"] == 14 and binding["relocations"] == 50, "split linkage")

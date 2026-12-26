@@ -105,7 +105,9 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     extras = int(timer is not None) + int(descriptor is not None) + int(snapshot) + int(anon is not None)
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
-    count = 104 + extras - omit_observer + loader_context + file_ops + (pages is not None) + (fault is not None)
+    import disk_init_signal_files as providers
+    metadata = len(providers.OBJECTS[file_profile]) == 3
+    count = 104 + extras - omit_observer + loader_context + file_ops + metadata + (pages is not None) + (fault is not None)
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None)
             and ("fault_capture" in link) == (fault is not None)
             and link.get("timer_handoff", {}).get("launch", False) == (launch is not None)
@@ -118,6 +120,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and (not stop or link["stop_outcome"]["observer_linked"] == (not omit_observer))
             and ("capture_admit" in link) == capture and ("exec_result" in link) == exec_result
             and ("file_operations" in link) == file_ops
+            and ("metadata" in link.get("file_operations", {})) == metadata
             and link.get("file_operations", {}).get("profile", "mknod") == file_profile
             and link.get("timer_handoff", {}).get("fixed_roots", False) == timer_roots
             and ("loader_context" in link) == loader_context
@@ -187,7 +190,7 @@ if __name__ == "__main__":
     parser.add_argument("--import-compiler", type=Path, help="join the VFS import and exec paths")
     parser.add_argument("--snapcall-compiler", type=Path, help="install the resource to snapshot handoff")
     parser.add_argument("--pages-compiler", type=Path, help="join page startup to the loader through Load-call")
-    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat"), default="mknod")
+    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks"), default="mknod")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
     parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")
