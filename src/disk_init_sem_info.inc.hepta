@@ -1,0 +1,60 @@
+fn sem_info(u:mutbuf,c:mutbuf,id:u64,index:u64,cmd:u64,arg:u64,current:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,id:u64,index:u64,cmd:u64,arg:u64,current:u64,mode:u64)
+  ipc_info:u64 = const() {"value":3}
+  sem_info_nr:u64 = const() {"value":19}
+  config:bool = compare.eq(cmd,ipc_info)
+  use:bool = compare.eq(cmd,sem_info_nr)
+  query:bool = bool.or(config,use)
+  branch query report(u,id,arg,current,mode,use) other(u,c,id,index,cmd,arg,current,mode)
+block other(ou:mutbuf,oc:mutbuf,oi:u64,on:u64,ot:u64,oa:u64,oid:u64,om:u64)
+  result:u64 = call(ou,oc,oi,on,ot,oa,oid,om) {"function":"sem_ctl"}
+  ret(result)
+block report(ru:mutbuf,ri:u64,ra:u64,rid:u64,rm:u64,rs:bool)
+  top:u64 = const() {"value":2147483647}
+  positive:bool = compare.le(ri,top)
+  branch positive pointer(ru,ra,rid,rm,rs) invalid()
+block pointer(pu:mutbuf,pa:u64,pi:u64,pm:u64,ps:bool)
+  base:u64 = const() {"value":6291456}
+  limit:u64 = const() {"value":4056}
+  delta:u64 = int.sub.wrap(pa,base)
+  mapped:bool = compare.le(delta,limit)
+  pos:usize = int.cast(delta) {"mode":"wrap"}
+  branch mapped output(pu,pos,pi,pm,ps) fault()
+block output(xu:mutbuf,xp:usize,xi:u64,xm:u64,xs:bool)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  mask:u64 = const() {"value":32767}
+  active:bool = compare.ne(xm,zero)
+  used:u64 = select(active,one,zero)
+  current_index:u64 = bit.and(xi,mask)
+  last:u64 = select(active,current_index,zero)
+  undo_size:u64 = const() {"value":20}
+  scale:u64 = const() {"value":4294967296}
+  semusz:u64 = select(xs,used,undo_size)
+  semaem:u64 = select(xs,used,mask)
+  high_used:u64 = int.mul.wrap(semusz,scale)
+  high_adjust:u64 = int.mul.wrap(semaem,scale)
+  semume:u64 = const() {"value":500}
+  undo:u64 = bit.or(high_used,semume)
+  value:u64 = bit.or(high_adjust,mask)
+  map_sets:u64 = const() {"value":5318967296}
+  total_undos:u64 = const() {"value":4398046511104000001}
+  max_ops:u64 = const() {"value":2147483648001}
+  eight:usize = const() {"value":8}
+  second:usize = int.add.wrap(xp,eight)
+  third:usize = int.add.wrap(second,eight)
+  fourth:usize = int.add.wrap(third,eight)
+  fifth:usize = int.add.wrap(fourth,eight)
+  stored1:u64 = call(xu,xp,eight,map_sets) {"function":"mount_put"}
+  stored2:u64 = call(xu,second,eight,total_undos) {"function":"mount_put"}
+  stored3:u64 = call(xu,third,eight,max_ops) {"function":"mount_put"}
+  stored4:u64 = call(xu,fourth,eight,undo) {"function":"mount_put"}
+  stored5:u64 = call(xu,fifth,eight,value) {"function":"mount_put"}
+  ret(last)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
