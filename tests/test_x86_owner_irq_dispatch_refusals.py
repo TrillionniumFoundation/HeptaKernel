@@ -109,7 +109,7 @@ def physical(driver, built, mode, snapshot, raw):
 
 
 def campaign(output, qemu, compiler, core, verify, *, provider=dispatch, binding=irq.bind,
-             scenarios=EXPECTED, checker=physical, summary='dispatch-refusals.json'):
+             scenarios=EXPECTED, checker=physical, summary='dispatch-refusals.json', command=irq.command):
     output, qemu = output.resolve(), qemu.resolve()
     result = {'clock': 'icount-shift-4', 'images': {}, 'original_stack_reclamation': False}
     if not verify:
@@ -127,9 +127,9 @@ def campaign(output, qemu, compiler, core, verify, *, provider=dispatch, binding
         for board in ('pc', 'q35'):
             folder = image / board
             if not verify:
-                retired.launch(driver, built, qemu, board, folder, command_fn=irq.command, finish_phase=4)
+                retired.launch(driver, built, qemu, board, folder, command_fn=command, finish_phase=4)
             observations.append(refused.verify_negative(driver, built, qemu, board, folder, mode,
-                                                       command_fn=irq.command, check=checker))
+                                                       command_fn=command, check=checker))
         result['images'][mode] = {'image_sha256': built['image']['sha256'], 'boards': observations}
     path = output / summary
     if verify:

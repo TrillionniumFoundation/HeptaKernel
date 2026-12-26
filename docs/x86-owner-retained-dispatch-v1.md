@@ -65,3 +65,34 @@ The host exercised the readiness function on a guarded mapping. Twelve
 accepted inputs and 3,309 refusals left the complete mapping unchanged.
 The stack controls rejected 23 changed inputs. The trace controls rejected
 172 changed register observations per board.
+
+## Refused retained transitions
+
+~~~sh
+python3 tests/test_x86_owner_retained_dispatch_refusals.py --compiler "$HIA_COMPILER" --core "$CORE_COMPILER" --qemu "$QEMU" --output build/retained-refusals
+python3 tests/test_x86_owner_retained_dispatch_refusals.py --qemu "$QEMU" --output build/retained-refusals --verify
+python3 tests/test_x86_owner_composed_stack.py build/retained-refusals/{epoch4,epoch6,epoch8,oldip,job0,job1}
+~~~
+
+All six variants use the normal HIA object. The bridge changes one argument
+before a public call. Both PC and Q35 completed the nine hardware timer IRQs
+and nine accepted EOIs before each failure. The verifier replays all earlier
+completed jobs, checks the failing call's arguments and private return slots
+and binds the halt tag to the exact stack and physical refusal record.
+
+| Mode | Changed argument | Quarantine tag | Prior phase | Epoch | Latch | Completed jobs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| epoch4 | Request 6 at 4 | 1 | 6 | 4 | 0 | 0 |
+| epoch6 | Request 4 at 6 | 1 | 8 | 6 | 0 | 1 |
+| epoch8 | Mask final 8 to 0 | 1 | 10 | 8 | 0 | 2 |
+| oldip | Prior task IP plus one | 1 | 6 | 5 | 0 | 0 |
+| job0 | First job RSP plus eight | 4 | 7 | 5 | 5 | 0 |
+| job1 | Replay token 5 on the second stack | 5 | 9 | 7 | 7 | 1 |
+
+In the oldip case the lease CAS has already advanced the epoch. The prior
+resume record fails verification before the separate latch or launch frame
+is published. The odd epoch stays reserved. Recovery from this fail-stop
+requires a separate protocol. The other two post-acquisition refusals
+retain both the odd epoch and matching latch. The normal boot, all twelve
+refusal boots and the three prior GS refusal modes replayed successfully.
+The six refusal images rejected 138 altered stack-proof inputs.

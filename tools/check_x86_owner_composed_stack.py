@@ -70,6 +70,24 @@ DISPATCH_CALLERS = {
     'job1': 'a543175f4826aa1dc2ef78ad25a0809cf3ca563ba27bc6be2a7be8afaf42b217',
 }
 RETAINED_TEXT = '01e14be4766e0aea1a15d380532bbcc713c9fd5ac21897db66c6c0b0a1174b8b'
+RETAINED_IMAGES = {
+    'normal': RETAINED_TEXT,
+    'epoch4': '6475cc6fa56d3e22d0d80f1b817e921c78b72d1130d580425f0be0e735f14cd9',
+    'epoch6': '9c8aff0d1b01253a01300bee4da2743ebc6987c85fa8e40c6aa9f2645177d7fd',
+    'epoch8': 'f721ca71e2488beeef0d43acd5d75f0b5d97a0ec8598af4b3dcb1c94be44b780',
+    'oldip': '21bb46d08b61f7a634cc3720f79321082426d75478b4f820eb296b03d46e72d9',
+    'job0': '0ac882b308064ce86a0fbadd912da0121f7d6c47a6c1db6e381cce5d031bfb60',
+    'job1': 'b532421f35d43b8a88138615f8f5b8f9aac7ea3fb5fcfe0d30f06fac03a556c7',
+}
+RETAINED_CALLERS = {
+    'normal': 'cac7fe332886bf45c14f1ba709244f502763471bf28a0025b83cbe63a23b3f2c',
+    'epoch4': '15c0d8ea9c84e817aa349bd8dafe544241401c61f65aa7b90a304b9696e0f04a',
+    'epoch6': '48d3ee0e35a9b48400827b02d482c19ab95d280d0af69282a2efbbc38eee136f',
+    'epoch8': '9e5bd47f02da7bf75680fad7b4de616f8f82ad403615928453f0edd763d775ee',
+    'oldip': 'a47a81c69b0183e630bf051582cf1e67ca69dcb0f5d965b7062e74968ad212df',
+    'job0': '898dea7163bae6aa93b87cf4676aeb535bfdece8c4dde32bed079f39ea4d0e8c',
+    'job1': '71d2944817020fae554568a315ac31611bd33a5e888e2f8759f1ae1c7e641c2b',
+}
 GS_TEXT = '995257c6a002f82b88e5769df5ca6fc84ea79a8a0f5fa28264b0891245b984f6'
 GS_IMAGES = {
     'normal': GS_TEXT,
@@ -84,7 +102,7 @@ GS_CALLERS = {
     'second': '809b17c02b339df9a069ec33eb366b5535fb5d8dbad25c6340bc6df7bb1ed445',
 }
 PROFILES = {
-    RETAINED_TEXT: 'retained',
+    **{text: 'retained' for text in RETAINED_IMAGES.values()},
     **{text: 'gs' for text in GS_IMAGES.values()},
     **{text: 'dispatch' for text in DISPATCH_IMAGES.values()},
     **{text: 'quarantine' for text in REFUSAL_TEXT.values()},
@@ -327,6 +345,8 @@ def fresh_paths(base, names, assembly, native):
                 continue
         elif 'hia_owner_quarantine' in names and ins.raw == bytes.fromhex('4883e105'):
             require(stack == 'job', 'job1 token refusal site')
+        elif 'hia_owner_retained_next' in names and ins.raw in (bytes.fromhex('4883e605'), bytes.fromhex('4883e606')):
+            require((ins.raw[-1], stack) in ((5, 'job'), (6, 'control')), 'retained refusal site')
         elif pos in samples:
             # PUSHFQ and POP RCX are adjacent, with an eight-byte transient
             # charge fully discharged before the next native call.
@@ -399,7 +419,7 @@ def prove(folder):
     digest = sha256(code['data']).hexdigest()
     require(digest in PROFILES, 'unknown linked code')
     profile = PROFILES[digest]
-    images_by_mode = {'dispatch': DISPATCH_IMAGES, 'gs': GS_IMAGES}.get(profile, REFUSAL_TEXT)
+    images_by_mode = {'dispatch': DISPATCH_IMAGES, 'gs': GS_IMAGES, 'retained': RETAINED_IMAGES}.get(profile, REFUSAL_TEXT)
     mode = next((name for name, value in images_by_mode.items() if digest == value), 'normal')
     count = {'observer': 5, 'publication': 6, 'terminal': 7, 'reuse': 8, 'transition': 9, 'pmm': 11, 'discovery': 14, 'context': 15, 'registers': 16, 'live': 17, 'idt': 20, 'apic': 22, 'contract': 23, 'result': 24, 'quarantine': 25, 'dispatch': 20, 'gs': 20, 'retained': 19}[profile]
     publish = terminal.publish
@@ -411,7 +431,7 @@ def prove(folder):
                 'context': context.caller(), 'registers': registers.caller(), 'live': temporary.caller(), 'idt': idt.caller(), 'apic': apic.caller(), 'contract': contract.caller(), 'result': result_gate.caller(),
                 'quarantine': quarantine_gate.caller(mode if profile == 'quarantine' else 'normal'), 'dispatch': dispatch.caller(mode if profile == 'dispatch' else 'normal'),
                 'gs': gs.caller(mode if profile == 'gs' else 'normal'),
-                'retained': retained.caller()}[profile]
+                'retained': retained.caller(mode if profile == 'retained' else 'normal')}[profile]
     require((folder / 'caller.S').read_text() == expected, 'caller source')
     {'observer': observer.check_layout, 'publication': publish.layout,
      'terminal': terminal.layout, 'reuse': reuse.layout, 'transition': transition.layout,
@@ -423,7 +443,7 @@ def prove(folder):
         'quarantine': REFUSAL_CALLERS.get(mode),
         'dispatch': DISPATCH_CALLERS.get(mode),
         'gs': GS_CALLERS.get(mode),
-        'retained': 'cac7fe332886bf45c14f1ba709244f502763471bf28a0025b83cbe63a23b3f2c',
+        'retained': RETAINED_CALLERS.get(mode),
         'result': 'ef4e64b43cb909133359e9a2a516bfefbbd90b62a8cc4617e3762fc903a39d5d',
         'contract': '81c948773b416a5f0fbbf2468f307decfae9c80904a40feb5696fc112d528437',
         'apic': '4611794b786096031ba323c63db9e7656cbdb917182a6d63729f1d5bd56e9932',

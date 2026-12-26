@@ -138,7 +138,9 @@ frame preparation into a single HIA call on the independent control stack.
 This uses 7,392 bytes including the return PC, leaving 800 bytes. The HIA
 entry call on each retained stack uses 5,616 bytes. The allocator still
 determines the retained work peak of 10,704 bytes. The bootstrap, terminal,
-IRQ and temporary stack peaks are unchanged.
+IRQ and temporary stack peaks are unchanged. Six retained refusal callers
+have independent pins and identical bounds. Their stack controls rejected
+138 changed proof inputs.
 
 The checker rejects different objects or linked text, including a changed
 relocation placeholder overwritten during linking. One development control

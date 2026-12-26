@@ -35,8 +35,21 @@ ADMITTED = '3ad7895b7bde10c6f98c16a95a00297f6ae9dab9dfd6dc38610127e3faeab01c'
 RAW = '7420f8358b1959c2fda1ed35b5171d0b2a3dfdcdf3ddad904e582a844fecc99c'
 
 
+FAULTS = {
+    'epoch4': ('    movq $4,%rsi\nowner_reuse_acquire:', '    movq $6,%rsi\nowner_reuse_acquire:'),
+    'epoch6': ('    movq %rax,%rsi\n    jmp owner_reuse_acquire',
+               '    movq $4,%rsi\n    jmp owner_reuse_acquire'),
+    'epoch8': ('    movq %rax,%rsi\n    jmp owner_reuse_acquire',
+               '    movq %rax,%rsi\n    andq $6,%rsi\n    jmp owner_reuse_acquire'),
+    'oldip': ('    leaq task_done(%rip),%rdx\n    leaq owner_reuse_job',
+              '    leaq task_done+1(%rip),%rdx\n    leaq owner_reuse_job'),
+    'job0': ('    call hia_owner_retained_enter', '    leaq 8(%rdx),%rdx\n    call hia_owner_retained_enter'),
+    'job1': ('    call hia_owner_retained_enter', '    andq $5,%rsi\n    call hia_owner_retained_enter'),
+}
+
+
 def caller(mode='normal'):
-    require(mode == 'normal', 'unknown retained mode')
+    require(mode == 'normal' or mode in FAULTS, 'unknown retained mode')
     text = gs.caller()
     first = text.index('    movq $4,%r12\n', text.index('owner_reuse_stale:\n'))
     prepared = text.index('    leaq resume_frame(%rip),%rdi\n', first)
@@ -46,7 +59,7 @@ def caller(mode='normal'):
     halt = text.index('owner_terminal_halt:\n', closed)
     require(text[first:prepared].count('    call ') == 2 and text[job:accounted].count('    call ') == 3
             and text[closed:halt].count('    jmp ') == 2, 'retained bridge shape')
-    return text[:first] + """\
+    bridge = text[:first] + """\
     movq $4,%rsi
 owner_reuse_acquire:
     leaq task0_frame(%rip),%rdi
@@ -68,6 +81,11 @@ owner_reuse_closed:
     movq %rax,%rsi
     jmp owner_reuse_acquire
 """ + text[halt:]
+    if mode in FAULTS:
+        old, new = FAULTS[mode]
+        require(bridge.count(old) == 1, 'retained refusal site')
+        bridge = bridge.replace(old, new)
+    return bridge
 
 
 def layout(names):

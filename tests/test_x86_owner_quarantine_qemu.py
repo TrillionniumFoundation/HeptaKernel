@@ -196,7 +196,8 @@ def later_failure(driver, built, mode, raw, halted, word, read, *, check_cycles=
     return states[-3:]
 
 
-def physical(driver, built, mode, snapshot, raw, *, scenarios=EXPECTED, partial=partial_irq, check_cycles=None):
+def physical(driver, built, mode, snapshot, raw, *, scenarios=EXPECTED, partial=partial_irq, check_cycles=None,
+             later=later_failure, expected_held=None, expected_work=None):
     reader = driver.evidence
     names = built['binding']['symbols']
     tag, phase, epoch, eois, interrupts = scenarios[mode]
@@ -237,16 +238,16 @@ def physical(driver, built, mode, snapshot, raw, *, scenarios=EXPECTED, partial=
     idt.physical(names, word, read)
     detached = interrupts == 9
     before_capture = phase == 1 or (phase == 2 and mode != 'selection')
-    held = 0 if phase == 1 else epoch
+    held = (0 if phase == 1 else epoch) if expected_held is None else expected_held
     generation = 0 if before_capture else (9 if detached else 1)
     published = 0 if mode == 'selection' else generation
     selected = names['task1_stack_top'] - 160 if published else 0
-    prior_work = 4 if mode == 'job1' else 0
+    prior_work = (4 if mode == 'job1' else 0) if expected_work is None else expected_work
     for key, value in {
         'owner_lease_phase': 4, 'owner_lease_failure_phase': phase, 'owner_refusal_sp': sp,
         'owner_refusal_source': tag, 'owner_epoch': epoch, 'owner_lease_held': held,
         'owner_eoi_completed': eois, 'eoi_status': 9 if mode == 'eoi' else 0,
-        'interrupt_count': 0 if not held else max(1, generation), 'captured_frames': generation, 'active_task': generation,
+        'interrupt_count': 0 if not held and not detached else max(1, generation), 'captured_frames': generation, 'active_task': generation,
         'actual_switches': published, 'native_owner_publications': published,
         'owner_lease_prior': max(0, generation-1),
         'owner_lease_selected_cell': 0 if before_capture else names['task1_frame'],
@@ -274,7 +275,7 @@ def physical(driver, built, mode, snapshot, raw, *, scenarios=EXPECTED, partial=
     replay = idt.prepare(driver, built, replay, cpu)
     replay = boot.bootstrap(driver, built, replay, cpu)
     if detached:
-        states = later_failure(driver, built, mode, replay, cpu, word, read, check_cycles=check_cycles)
+        states = later(driver, built, mode, replay, cpu, word, read, check_cycles=check_cycles)
     else:
         states = partial(driver, built, mode, replay, cpu, read)
     before, gate, halt = states

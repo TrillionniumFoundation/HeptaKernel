@@ -38,7 +38,7 @@ IDLE = (*READY, 'owner_reuse_prepared')
 
 def bind(output, mode='normal'):
     driver, built = live.bind(output, mode, provider=retained, profile='retained',
-                              providers=stack.RETAINED_PROVIDERS, text=stack.RETAINED_TEXT,
+                              providers=stack.RETAINED_PROVIDERS, text=stack.RETAINED_IMAGES[mode],
                               wrapper_offset=WRAPPER)
     data = built['binding']
     start = data['symbols']['hia_owner_irq_dispatch'] - WRAPPER
@@ -105,21 +105,8 @@ def ready(names, states, free):
         private(states['prepared'], 'prepared', sp-160, 1360, names['resume_frame'])
 
 
-def retained_jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close, work, check_cycles):
-    reader = driver.evidence
-    names, points = built['binding']['symbols'], built['binding']['points']
-    text = raw.decode()
-    split = next((row.start() for row in reader.TRACE.finditer(text)
-                  if int(row[3], 16) == names['owner_reuse_begin']), None)
-    require(close and split is not None, 'missing closed work entry')
-    trace = retired.terminal_trace(driver, built, text[:split].encode(), n, cpu, msr, ticks,
-                                   close=True, check_cycles=check_cycles)
+def completed(names, reader, states, work, msr, word, read, count):
     extension, check_work, discovery = work
-    first = (*HEAD, *discovery, *extension, *TAIL)
-    second = (*HEAD, *extension, *TAIL)
-    chain = (*fresh.STALE, *first, *second, *IDLE)
-    addresses = [points[key] if key in points else names[key] for key in chain]
-    states = irq.refused.ordered(reader, text[split:], addresses, cpu, names)
     control = names['stack64_top']
     registration = names['owner_registration']
     slots = names['task0_frame']
@@ -129,9 +116,9 @@ def retained_jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close, 
     for state in states[1:3]:
         fresh.check_arguments(state, (registration, 3, 1))
     at = len(fresh.STALE)
-    for i, token in enumerate((5, 7)):
+    for i, token in enumerate((5, 7)[:count]):
         sp = stacks[i]
-        end = at + len(first if i == 0 else second)
+        end = at + len(HEAD) + (len(discovery) if i == 0 else 0) + len(extension) + len(TAIL)
         job = dict(zip(HEAD, states[at:at+len(HEAD)], strict=True))
         ready(names, job, token-1)
         restore = job['hia_restore_frame']
@@ -159,6 +146,27 @@ def retained_jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close, 
             fresh.check_arguments(state, (registration, token, 1))
         fresh.check_arguments(tail[6], (slots, token, token+1))
         at = end
+    return at
+
+
+def retained_jobs(driver, built, raw, n, cpu, msr, ticks, word, read, *, close, work, check_cycles):
+    reader = driver.evidence
+    names, points = built['binding']['symbols'], built['binding']['points']
+    text = raw.decode()
+    split = next((row.start() for row in reader.TRACE.finditer(text)
+                  if int(row[3], 16) == names['owner_reuse_begin']), None)
+    require(close and split is not None, 'missing closed work entry')
+    trace = retired.terminal_trace(driver, built, text[:split].encode(), n, cpu, msr, ticks,
+                                   close=True, check_cycles=check_cycles)
+    extension, _, discovery = work
+    first = (*HEAD, *discovery, *extension, *TAIL)
+    second = (*HEAD, *extension, *TAIL)
+    chain = (*fresh.STALE, *first, *second, *IDLE)
+    addresses = [points[key] if key in points else names[key] for key in chain]
+    states = irq.refused.ordered(reader, text[split:], addresses, cpu, names)
+    at = completed(names, reader, states, work, msr, word, read, 2)
+    slots = names['task0_frame']
+    stacks = [names[f'task{i}_stack_top']-160 for i in (0, 1)]
     ready(names, dict(zip(IDLE, states[at:], strict=True)), 8)
     expected = [0] * 20
     expected[9:11] = [slots, 7]
