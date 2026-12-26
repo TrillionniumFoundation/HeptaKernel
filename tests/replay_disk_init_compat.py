@@ -146,11 +146,12 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "image": (120, 7, 606, 2656, 178614, 43301),
             "execseal": (120, 7, 606, 2736, 191192, 55719),
             "memory": (120, 7, 642, 2736, 191192, 55719),
-            "status": (120, 7, 642, 2808, 205000, 69447)}
+            "status": (120, 7, 642, 2808, 205000, 69447),
+            "early": (121, 6, 676, 2808, 205000, 69447)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
              "snapcall": "signal-wait", "request": "signal-wait", "utimes": "signal-wait",
-             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait", "grow": "signal-wait", "image": "signal-wait", "execseal": "signal-wait", "memory": "signal-wait", "status": "signal-wait"}
+             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait", "fdquery": "signal-wait", "ram": "signal-wait", "admit": "signal-wait", "route": "signal-wait", "shrink": "signal-wait", "entry": "signal-wait", "write": "signal-wait", "fetch": "signal-wait", "grow": "signal-wait", "image": "signal-wait", "execseal": "signal-wait", "memory": "signal-wait", "status": "signal-wait", "early": "signal-wait"}
 
 
 # Each named campaign retains the preceding boot and user workloads.
@@ -233,7 +234,8 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
             and ("file_operations" in report["link"]) == includes(profile, "pages")
             and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
             and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write", "grow": "memfd_grow", "image": "memfd_grow", "execseal": "memfd_exec", "memory": "memfd_exec", "status": "open_status"}.get(profile)
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open", "fdquery": "fd_queries", "ram": "ram_advice", "admit": "ram_advice", "route": "metadata_route", "shrink": "memfd_shrink", "entry": "memfd_shrink", "write": "memfd_write", "fetch": "memfd_write", "grow": "memfd_grow", "image": "memfd_grow", "execseal": "memfd_exec", "memory": "memfd_exec", "status": "open_status", "early": "open_status"}.get(profile)
+            and ("early_start" in report["link"]) == includes(profile, "early")
             and ("compact_memory" in report["link"]["boot_resources"]) == includes(profile, "memory")
             and ("image_prepare" in report["link"]) == includes(profile, "image")
             and ("compact_fetch" in report["link"].get("exec_result", {})) == includes(profile, "fetch")
