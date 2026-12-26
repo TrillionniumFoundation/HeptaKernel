@@ -20,7 +20,7 @@ PROFILES = ("file-rename", "file-lifetime", "file-create", "statfs", "flock",
             "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow",
             "memfd_exec", "open_status", "priorities", "scheduler_policy",
             "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words",
-            "futex_vector", "capabilities", "identity_controls", "chown")
+            "futex_vector", "capabilities", "identity_controls", "chown", "child_processes")
 
 
 def workloads(profile="file-create"):
@@ -130,6 +130,9 @@ def workloads(profile="file-create"):
     if stage >= 35:
         import test_disk_init_chown as chown
         result["chown"] = chown.workload
+    if stage >= 36:
+        import test_disk_init_child_processes as child_processes
+        result["child_processes"] = child_processes.workload
     return result
 
 
@@ -268,4 +271,7 @@ def _host_checks(library, stage):
     if stage >= 35:
         import test_disk_init_chown as chown
         nested = dict(frames=chown.host_checks(library)["frames"], retained=nested)
+    if stage >= 36:
+        import test_disk_init_child_processes as child_processes
+        nested = dict(frames=child_processes.host_checks(library)["frames"], retained=nested)
     return nested

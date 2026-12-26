@@ -1,0 +1,119 @@
+  child_ops:bool = call(n) {"function":"child_call"}
+  before_child:bool = bool.or(before_chown,chown_ops)
+  claim:bool = bool.or(before_child,child_ops)
+  branch chown_request ownership(chu,chc,chn,cha) child_test(chu,chc,chn,cha)
+block child_test(chdu:mutbuf,chdc:mutbuf,chdn:u64,chda:u64)
+  child_request:bool = call(chdn) {"function":"child_call"}
+  branch child_request child(chdu,chdc,chdn,chda) cap_test(chdu,chdc,chdn)
+block child(child_u:mutbuf,child_c:mutbuf,child_n:u64,child_a:u64)
+  child_response:u64 = call(child_u,child_c,child_n,child_a) {"function":"child_apply"}
+  ret(child_response)
+fn child_call(n:u64) -> (bool) effects() entry(start)
+block start(n:u64)
+  setpgid:u64 = const() {"value":109}
+  setsid:u64 = const() {"value":112}
+  waitid:u64 = const() {"value":247}
+  group:bool = compare.eq(n,setpgid)
+  session:bool = compare.eq(n,setsid)
+  wait:bool = compare.eq(n,waitid)
+  control:bool = bool.or(group,session)
+  selected:bool = bool.or(control,wait)
+  ret(selected)
+end
+fn child_apply(u:mutbuf,c:mutbuf,n:u64,first:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(u:mutbuf,c:mutbuf,n:u64,first:u64)
+  rsi:usize = const() {"value":79168}
+  second:u64 = call(c,rsi) {"function":"uc_frame_read_frame"}
+  mask:u64 = const() {"value":4294967295}
+  a:u64 = bit.and(first,mask)
+  b:u64 = bit.and(second,mask)
+  waitid:u64 = const() {"value":247}
+  wait:bool = compare.eq(n,waitid)
+  branch wait request(u,c,a,b,mask) group(n,a,b)
+block group(gn:u64,pid:u64,pgid:u64)
+  setpgid:u64 = const() {"value":109}
+  set:bool = compare.eq(gn,setpgid)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  self:bool = compare.le(pid,one)
+  default:bool = compare.eq(pgid,zero)
+  effective:u64 = select(default,pid,pgid)
+  sign:u64 = const() {"value":2147483648}
+  invalid:bool = compare.ge(effective,sign)
+  eperm:u64 = const() {"value":18446744073709551615}
+  esrch:u64 = const() {"value":18446744073709551613}
+  einval:u64 = const() {"value":18446744073709551594}
+  found:u64 = select(self,eperm,esrch)
+  result:u64 = select(invalid,einval,found)
+  answer:u64 = select(set,result,eperm)
+  ret(answer)
+block request(ru:mutbuf,rc:mutbuf,which:u64,id:u64,rm:u64)
+  rdx:usize = const() {"value":79176}
+  r10:usize = const() {"value":79200}
+  info:u64 = call(rc,rdx) {"function":"uc_frame_read_frame"}
+  flags:u64 = call(rc,r10) {"function":"uc_frame_read_frame"}
+  opts:u64 = bit.and(flags,rm)
+  status:u64 = call(which,id,opts) {"function":"child_wait"}
+  none:u64 = const() {"value":0}
+  blank:bool = compare.eq(info,none)
+  base:u64 = const() {"value":6291456}
+  offset:u64 = int.sub.wrap(info,base)
+  branch blank done(status) copy(ru,offset,none,status)
+block copy(cu:mutbuf,ca:u64,index:u64,cs:u64)
+  three:u64 = const() {"value":3}
+  step:u64 = const() {"value":1}
+  later:bool = compare.ge(index,three)
+  next:u64 = int.add.wrap(index,step)
+  field:u64 = select(later,next,index)
+  four:u64 = const() {"value":4}
+  delta:u64 = int.mul.wrap(field,four)
+  position:u64 = int.add.wrap(ca,delta)
+  last:u64 = const() {"value":4092}
+  inside:bool = compare.le(position,last)
+  at:usize = int.cast(position) {"mode":"wrap"}
+  branch inside store(cu,ca,next,cs,at) fault()
+block store(su:mutbuf,sa:u64,si:u64,ss:u64,sp:usize)
+  bytes:usize = const() {"value":4}
+  value:u64 = const() {"value":0}
+  written:u64 = call(su,sp,bytes,value) {"function":"attr_partial"}
+  count:u64 = const() {"value":6}
+  more:bool = compare.lt(si,count)
+  branch more copy(su,sa,si,ss) done(ss)
+block done(code:u64)
+  ret(code)
+block fault()
+  efault:u64 = const() {"value":18446744073709551602}
+  ret(efault)
+end
+fn child_wait(which:u64,id:u64,options:u64) -> (u64) effects() entry(start)
+block start(which:u64,id:u64,options:u64)
+  all:u64 = const() {"value":0}
+  pid:u64 = const() {"value":1}
+  last:u64 = const() {"value":3}
+  sign:u64 = const() {"value":2147483648}
+  allowed:u64 = const() {"value":3774873615}
+  events:u64 = const() {"value":14}
+  bits:u64 = bit.and(options,allowed)
+  interest:u64 = bit.and(options,events)
+  clean:bool = compare.eq(options,bits)
+  watching:bool = compare.ne(interest,all)
+  flags:bool = bool.and(clean,watching)
+  any:bool = compare.eq(which,all)
+  specific:bool = compare.eq(which,pid)
+  supported:bool = compare.le(which,last)
+  byfd:bool = compare.eq(which,last)
+  empty:bool = compare.eq(id,all)
+  negative:bool = compare.ge(id,sign)
+  missing:bool = bool.and(specific,empty)
+  invalid:bool = bool.or(missing,negative)
+  valid_id:bool = bool.not(invalid)
+  target:bool = bool.or(any,valid_id)
+  request:bool = bool.and(supported,target)
+  valid:bool = bool.and(flags,request)
+  einval:u64 = const() {"value":18446744073709551594}
+  ebadf:u64 = const() {"value":18446744073709551607}
+  echild:u64 = const() {"value":18446744073709551606}
+  lookup:u64 = select(byfd,ebadf,echild)
+  result:u64 = select(valid,lookup,einval)
+  ret(result)
+end
