@@ -15,11 +15,16 @@ LOCK = ROOT / "compatibility/hia-framecall/toolchain-lock.json"
 SOURCE_SHA = "2f5cf6fe3e0df2f38fec3db57f40a7103ced46d5e5636ff707d781e59f17a599"
 EXTENT = 126864
 OBSERVE = ROOT / "src/disk_init_callback_observe_frame.inc.hepta"
+INGRESS = ROOT / "src/disk_init_callback_ingress.hepta"
+INGRESS_SHA = "73ed5c5a34ba601fbcf40ecdeb05b33a90d10f04820b920c539c8a4bf051d631"
+INGRESS_SITE = "callback_ingress_arguments_site"
+INGRESS_RELEASE = "callback_ingress_release_site"
 OBSERVED_SHA = "1d2b91d5b17d6d07b560e2d918753a5b5f8b78b3ccfe4cabf481f034802c2671"
 SLOTS = ("callback_frame_input", "callback_stack_input", "callback_recovery_slot")
 
 
-def owner_source(observe):
+def owner_source(observe, ingress=False):
+    require(observe or not ingress, "ingress requires the embedded observer")
     raw = SOURCE.read_bytes()
     require(sha256(raw).hexdigest() == SOURCE_SHA, "callback frame source changed")
     if not observe:
@@ -30,10 +35,18 @@ def owner_source(observe):
             b"import native_disk_init_callback_observe(mutbuf,mutbuf,u64,u64) -> (u64) effects(read,write,trap)\n" +
             raw[insert:start] + OBSERVE.read_bytes() + raw[end:])
     require(sha256(data).hexdigest() == OBSERVED_SHA, "observed callback source differs")
+    if ingress:
+        updated = INGRESS.read_bytes()
+        # Keep every observation, refusal, subview and completion operation.
+        common = data[data.index(b"  root:usize ="):data.index(b"fn callback_word(")]
+        require(sha256(updated).hexdigest() == INGRESS_SHA and
+                updated[updated.index(b"  root:usize ="):updated.index(b"fn callback_save(")] == common,
+                "callback ingress or observer sequence differs")
+        return updated
     return data
 
 
-def compile_owner(output, compiler, previous, *, observe=False):
+def compile_owner(output, compiler, previous, *, observe=False, ingress_compiler=None):
     compiler = compiler.resolve(strict=True)
     require(digest(compiler) == json.loads(LOCK.read_bytes())["compiler_sha256"] == contract.COMPILER and
             digest(previous) == completion.OBJECT, "frame compiler or exit predecessor differs")
@@ -44,6 +57,18 @@ def compile_owner(output, compiler, previous, *, observe=False):
     require(raw == run(compiler, input=source, cwd=output, env={"PATH": ""}) and
             digest(compiler) == contract.COMPILER and owner_source(observe) == source, "unstable frame build")
     contract.inspect_object(raw, observe=observe)
+    if ingress_compiler is not None:
+        require(observe, "ingress requires --frame-observe")
+        (output / "callback-frame.original.o").write_bytes(raw)
+        compiler = ingress_compiler.resolve(strict=True)
+        require(digest(compiler) == contract.INGRESS_COMPILER, "wrong ingress compiler")
+        source = owner_source(True, True)
+        raw = run(compiler, input=source, cwd=output, env={"PATH": ""})
+        contract.inspect_object(raw, observe=True, ingress=True)
+        require(raw == run(compiler, input=source, cwd=output, env={"PATH": ""}) and
+                digest(compiler) == contract.INGRESS_COMPILER and owner_source(True, True) == source,
+                "unstable callback ingress build")
+        (output / "callback-ingress.hepta").write_bytes(source)
     obj = output / "callback-frame.o"
     obj.write_bytes(raw)
     return obj
@@ -100,6 +125,23 @@ callback_recovery_slot: .quad 0
     return assembly.replace(location, slots + location)
 
 
+def ingress_frame(assembly):
+    stores = """callback_observe_arguments_site:
+    movq %rdi,callback_frame_input(%rip)
+    movq %rsp,callback_stack_input(%rip)
+"""
+    release = "callback_dispatch_call_return:\ncallback_dispatch_action_site:"
+    require(assembly.count(stores) == assembly.count(release) == 1, "unexpected callback ingress")
+    return assembly.replace(stores, """callback_observe_arguments_site:
+callback_ingress_arguments_site:
+    pushq %rsp
+    pushq %rdi
+""").replace(release, """callback_dispatch_call_return:
+callback_ingress_release_site:
+    addq $16,%rsp
+callback_dispatch_action_site:""")
+
+
 def bind_observation(image, s):
     start = s["callback_observe_arguments_site"]
     require(not ({"callback_observe_call_site", "callback_observe_call_return"} & (set(s) | set(image["symbols"]))),
@@ -109,10 +151,25 @@ def bind_observation(image, s):
         symbol = image["symbols"][name]
         require(s[name] == symbol["value"] == at and symbol["section"] == image["sections"][".data"]["index"] and
                 binding.section_bytes(image, at, 8, section=".data") == bytes(8), "observation storage differs")
-    code = bytes.fromhex("48 89 3d") + struct.pack("<i", s[SLOTS[0]] - start - 7)
-    code += bytes.fromhex("48 89 25") + struct.pack("<i", s[SLOTS[1]] - start - 14)
-    require(binding.section_bytes(image, start, 14) == code and start + 14 == s["callback_observe_guard_return"],
-            "callback inputs differ")
+    ingress = INGRESS_SITE in s
+    for name in (INGRESS_SITE, INGRESS_RELEASE):
+        require((name in s) == (name in image["symbols"]) == ingress, "partial callback ingress")
+        if ingress:
+            symbol = image["symbols"][name]
+            require(symbol["value"] == s[name] and symbol["section"] == image["sections"][".text"]["index"],
+                    "callback stack marker differs")
+    if ingress:
+        release = s[INGRESS_RELEASE]
+        require(s[INGRESS_SITE] == start and release == s["callback_dispatch_call_return"] and
+                release + 4 == s["callback_dispatch_action_site"] and
+                binding.section_bytes(image, release, 4) == bytes.fromhex("48 83 c4 10"),
+                "callback stack release differs")
+        code = bytes.fromhex("54 57")
+    else:
+        code = bytes.fromhex("48 89 3d") + struct.pack("<i", s[SLOTS[0]] - start - 7)
+        code += bytes.fromhex("48 89 25") + struct.pack("<i", s[SLOTS[1]] - start - 14)
+    require(binding.section_bytes(image, start, len(code)) == code and
+            start + len(code) == s["callback_observe_guard_return"], "callback inputs differ")
     restore = s["callback_finish_restore_frame_site"]
     require(binding.section_bytes(image, restore, 7) ==
             bytes.fromhex("48 8b 05") + struct.pack("<i", s[SLOTS[2]] - restore - 7) and
@@ -148,18 +205,19 @@ def bind(image, s, *, observe=False):
 
 def verify(images, symbols, raw, bridge, prior, *, observer=None):
     observe = observer is not None
-    owner_source(observe)
+    ingress = INGRESS_SITE in symbols
+    owner_source(observe, ingress)
     require(sha256(prior).hexdigest() == completion.OBJECT and digest(SOURCE) == SOURCE_SHA,
             "post-bridge provider or frame source changed")
     contract.providers(bridge, prior, observer=observer)
     for image in images:
         bind(image, symbols, observe=observe)
-    return contract.bind_images(images, symbols, raw, observe=observe)
+    return contract.bind_images(images, symbols, raw, observe=observe, ingress=ingress)
 
 
 def bind_owners(images, symbols, bound, bridge_sha256, *, observe=False):
     owners, payloads = {}, []
-    expected_objects = [(contract.SYMBOL, contract.object_sha(observe)), (contract.BRIDGE, bridge_sha256),
+    expected_objects = [(contract.SYMBOL, contract.object_sha(observe, INGRESS_SITE in symbols)), (contract.BRIDGE, bridge_sha256),
                         (contract.EXIT, completion.OBJECT)]
     if observe:
         expected_objects.append((contract.OBSERVER, contract.OBSERVER_SHA))
@@ -185,6 +243,6 @@ def analyze(analyzer, symbols, owner, prior, *, observe=False):
     expected = [(base + row["offset"] - 1, symbols[row["target"]]) for row in owner["relocations"]]
     require(sorted(external) == expected and
             [row["target"] for row in owner["relocations"]] == [
-                shape[0] for shape in contract.records(observe)[1:]],
+                shape[0] for shape in contract.records(observe, INGRESS_SITE in symbols)[1:]],
             "frame coordinator calls differ from admitted targets")
     return dict(root, provider_call=prior["provider_call"])

@@ -8,6 +8,9 @@ import check_disk_init_fault_stack as binding
 from hia_link_scalar_support import elf
 
 SECTION = ".hia.fabi"
+INGRESS_SECTION = ".hia.iabi"
+INGRESS_COMPILER = "d5ff0acdb931c391128986a8574b483f552fc15ef14d7f955c0acc737dfac274"
+INGRESS_OBJECT = "d45e74df3232c0a78c80d8697a0f2ea4d93323cc01d015ea5c0846ce455dd028"
 COMPILER = "c267bff701a9fbab472caba84435d067359c5bb0146e7fff5338ea0266ead6fa"
 OBJECT = "aa59d741c152bbcf4a20bf6fc24b16105749e58772e4806a255af671811d73a7"
 SYMBOL = "native_disk_init_callback_frame"
@@ -24,11 +27,17 @@ OBSERVED_OBJECT = "1004f09fd356f6ac059fc033db306697b15f0341f44b8394a006c6ba9c7c5
 OBSERVED_RECORDS = (RECORDS[0], (OBSERVER, [7, 7, 1, 1], 1, 14), *RECORDS[1:])
 
 
-def records(observe):
+def records(observe, ingress=False):
+    if ingress:
+        require(observe, "callback ingress requires observation")
+        return ((SYMBOL, [7, 7, 7, 1, 1], 1, 30), *OBSERVED_RECORDS[1:])
     return OBSERVED_RECORDS if observe else RECORDS
 
 
-def object_sha(observe):
+def object_sha(observe, ingress=False):
+    if ingress:
+        require(observe, "callback ingress requires observation")
+        return INGRESS_OBJECT
     return OBSERVED_OBJECT if observe else OBJECT
 
 
@@ -39,10 +48,12 @@ def record(signature, index, contract):
                        effects, *slots, name.encode(), index, int(index != 2), contract)
 
 
-def metadata(*, observe=False):
-    data = bytearray(struct.pack("<8s3Q", b"HIAFRW01", 1, len(records(observe)), 320))
-    for index, shape in enumerate(records(observe), 2):
-        data.extend(record(shape, index, 14))
+def metadata(*, observe=False, ingress=False):
+    signatures = records(observe, ingress)
+    magic, contract = (b"HIAIGW01", 23) if ingress else (b"HIAFRW01", 14)
+    data = bytearray(struct.pack("<8s3Q", magic, 1, len(signatures), 320))
+    for index, shape in enumerate(signatures, 2):
+        data.extend(record(shape, index, contract))
     return bytes(data)
 
 
@@ -65,15 +76,16 @@ def providers(bridge, completion, *, observer=None):
                 symbol["info"] == 18, "callback provider export differs")
 
 
-def inspect_object(raw, *, observe=False):
-    signatures = records(observe)
+def inspect_object(raw, *, observe=False, ingress=False):
+    section_name = INGRESS_SECTION if ingress else SECTION
+    signatures = records(observe, ingress)
     parsed = elf(raw)
     sections = parsed["sections"]
     require(set(sections) == {"", ".text", ".symtab", ".strtab", ".shstrtab",
-                              ".note.GNU-stack", ".rela.text", SECTION}, "Frame-call section set changed")
-    section = sections[SECTION]
+                              ".note.GNU-stack", ".rela.text", section_name}, "Frame-call section set changed")
+    section = sections[section_name]
     require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8) and
-            section["data"] == metadata(observe=observe), "Frame-call metadata differs")
+            section["data"] == metadata(observe=observe, ingress=ingress), "Frame-call metadata differs")
     symbols = parsed["records"]
     require([row["name"] for row in symbols[2:]] == [row[0] for row in signatures]
             and all((row["info"], row["other"]) == (18, 0) for row in symbols[2:])
@@ -89,12 +101,13 @@ def inspect_object(raw, *, observe=False):
         require(info == ((n << 32) | 4) and addend == -4 and 1 <= at <= len(text) - 4 and
                 text[at - 1:at + 4] == b"\xe8" + bytes(4), "unexpected Frame-call relocation")
         calls.append(dict(target=symbols[n]["name"], offset=at))
-    require(sha256(raw).hexdigest() == object_sha(observe), "callback frame implementation differs")
+    require(sha256(raw).hexdigest() == object_sha(observe, ingress), "callback frame implementation differs")
     return dict(relocations=calls, metadata_sha256=sha256(section["data"]).hexdigest())
 
 
-def bind_images(images, symbols, raw, *, observe=False):
-    observed = inspect_object(raw, observe=observe)
+def bind_images(images, symbols, raw, *, observe=False, ingress=False):
+    section_name = INGRESS_SECTION if ingress else SECTION
+    observed = inspect_object(raw, observe=observe, ingress=ingress)
     parsed = elf(raw)
     origin = symbols[SYMBOL] - parsed["symbols"][SYMBOL]["value"]
     wanted = bytearray(parsed["sections"][".text"]["data"])
@@ -105,8 +118,8 @@ def bind_images(images, symbols, raw, *, observe=False):
         returns.append(after)
         struct.pack_into("<i", wanted, offset, symbols[relocation["target"]] - after)
     for image in images:
-        section = image["sections"][SECTION]
+        section = image["sections"][section_name]
         require((section["type"], section["flags"], section["alignment"]) == (1, 0, 8)
-                and section["data"] == metadata(observe=observe), "linked Frame-call metadata differs")
+                and section["data"] == metadata(observe=observe, ingress=ingress), "linked Frame-call metadata differs")
         require(binding.section_bytes(image, origin, len(wanted)) == wanted, "linked callback frame body differs")
     return returns
