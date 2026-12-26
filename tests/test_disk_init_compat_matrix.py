@@ -112,6 +112,11 @@ def verify(build):
                 and "block_size" in link["exec_result"], "incomplete compact profile")
     pipeline = "pipeline" in link
     bootflow = "bootflow" in link
+    if "boot_arguments" in link:
+        require("boot_records" in link and bootflow and
+                strict_json((image / "boot.json").read_bytes())["boot_arguments_sha256"] ==
+                matrix.hash_file(image / "boot-arguments.bin") == link["boot_arguments"]["data_sha256"],
+                "HIA boot argument provenance")
     if "boot_records" in link:
         from test_guest_disk_init_boot_observe import checked_symbols
         _, boot_report, boot_symbols = checked_symbols(image)
