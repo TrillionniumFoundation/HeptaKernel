@@ -75,6 +75,9 @@ def inventory(profile):
             if includes(profile, "observe"):
                 import test_disk_init_file_status as status
                 families["file_status"] = status
+            if includes(profile, "prepare"):
+                import test_disk_init_nonblock_open as nonblock
+                families["nonblock_open"] = nonblock
         import test_disk_init_poll as poll
         families["poll"] = poll
         cases += (base.boot.SHORT,)
@@ -116,11 +119,12 @@ EXPECTED = {"compat": (104, 27, 84, 462, 44159, 4924),
             "ofd": (114, 14, 424, 1978, 153312, 32372),
             "callback": (115, 13, 514, 2042, 155996, 33815),
             "frame": (116, 12, 526, 2114, 159398, 34145),
-            "observe": (116, 11, 532, 2186, 163053, 34685)}
+            "observe": (116, 11, 532, 2186, 163053, 34685),
+            "prepare": (117, 10, 538, 2254, 164684, 35741)}
 USER_COPY = {"compat": None, "access": "access", "snapshot": "access", "select": "openat2",
              "exec": "openat2", "stop": "statfs", "context": "sigmask", "loader": "signal-wait", "pages": "signal-wait",
              "snapcall": "signal-wait", "request": "signal-wait", "utimes": "signal-wait",
-             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait"}
+             "xattr": "signal-wait", "launch": "signal-wait", "fault": "signal-wait", "ofd": "signal-wait", "callback": "signal-wait", "frame": "signal-wait", "observe": "signal-wait", "prepare": "signal-wait"}
 
 
 # Each named campaign retains the preceding boot and user workloads.
@@ -203,7 +207,8 @@ def verify(raw, build, wrapper, profile="compat", volume=None):
             and ("file_operations" in report["link"]) == includes(profile, "pages")
             and report["link"].get("timer_handoff", {}).get("fixed_roots", False) == includes(profile, "pages")
             and report["link"]["boot_resources"].get("reads_snapshot", False) == includes(profile, "snapcall")
-            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status"}.get(profile)
+            and report["link"].get("file_operations", {}).get("profile") == {"snapcall": "tmpfile", "request": "hardlinks", "utimes": "utimes", "xattr": "xattr", "launch": "xattrat", "fault": "xattrat", "ofd": "ofd_locks", "callback": "posix_locks", "frame": "fcntl_owner", "observe": "file_status", "prepare": "nonblock_open"}.get(profile)
+            and ("prepare_user" in report["link"]) == includes(profile, "prepare")
             and ("observer_sha256" in report["link"].get("callback_frame", {})) == includes(profile, "observe")
             and ("callback_frame" in report["link"]) == includes(profile, "frame")
             and ("callback_exit" in report["link"]) == includes(profile, "callback")
