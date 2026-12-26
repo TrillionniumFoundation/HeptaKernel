@@ -1,0 +1,263 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0,f1)
+fn f0(slots:u64,dispatch:u64,frame0:u64,frame1:u64,parklo:u64,parkhi:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(slots:u64,dispatch:u64,frame0:u64,frame1:u64,parklo:u64,parkhi:u64)
+  z:u64 = const() {"value":0}
+  mask:u64 = const() {"value":7}
+  fmask:u64 = const() {"value":15}
+  extent:u64 = const() {"value":160}
+  maxslots:u64 = const() {"value":1073741424}
+  maxframe:u64 = const() {"value":1073741664}
+  maxcode:u64 = const() {"value":1073741824}
+  rem:u64 = bit.and(slots,mask)
+  pair:u64 = bit.or(frame0,frame1)
+  frem:u64 = bit.and(pair,fmask)
+  sa:bool = compare.eq(rem,z)
+  fa:bool = compare.eq(frem,z)
+  fnz:bool = compare.ne(frame0,z)
+  f0fit:bool = compare.le(frame0,maxframe)
+  f1fit:bool = compare.le(frame1,maxframe)
+  sfit:bool = compare.le(slots,maxslots)
+  stop0:u64 = int.add.wrap(frame0,extent)
+  stop1:u64 = int.add.wrap(frame1,extent)
+  before:bool = compare.le(stop0,frame1)
+  after:bool = compare.le(stop1,slots)
+  lo:bool = compare.gt(parklo,z)
+  order:bool = compare.lt(parklo,parkhi)
+  hi:bool = compare.le(parkhi,maxcode)
+  dnz:bool = compare.ne(dispatch,z)
+  dfits:bool = compare.lt(dispatch,maxcode)
+  aligned:bool = bool.and(sa,fa)
+  fits:bool = bool.and(f0fit,f1fit)
+  nonempty:bool = bool.and(fnz,sfit)
+  ordered:bool = bool.and(before,after)
+  code:bool = bool.and(lo,hi)
+  validcode:bool = bool.and(code,order)
+  callback:bool = bool.and(dnz,dfits)
+  pointers:bool = bool.and(aligned,fits)
+  ranges:bool = bool.and(nonempty,ordered)
+  labels:bool = bool.and(validcode,callback)
+  data:bool = bool.and(pointers,ranges)
+  valid:bool = bool.and(labels,data)
+  branch valid parked(slots,dispatch,frame0,frame1,parklo,parkhi) refuse()
+block parked(p1:u64,d1:u64,a1:u64,b1:u64,l1:u64,h1:u64)
+  rawrip:u64 = const() {"value":120}
+  ip:u64 = call(a1,rawrip) {"function":"f2"}
+  lower:bool = compare.ge(ip,l1)
+  upper:bool = compare.lt(ip,h1)
+  stopped:bool = bool.and(lower,upper)
+  branch stopped retirement(p1,d1,a1,b1) refuse()
+block retirement(p2:u64,d2:u64,a2:u64,b2:u64)
+  taskzeroindex:u64 = const() {"value":0}
+  taskzero:u64 = call(p2,taskzeroindex) {"function":"f2"}
+  taskzerook:bool = compare.eq(taskzero,a2)
+  taskoneindex:u64 = const() {"value":8}
+  taskone:u64 = call(p2,taskoneindex) {"function":"f2"}
+  taskonewant:u64 = const() {"value":0}
+  taskoneok:bool = compare.eq(taskone,taskonewant)
+  taskonepass:bool = bool.and(taskzerook,taskoneok)
+  requestindex:u64 = const() {"value":64}
+  request:u64 = call(p2,requestindex) {"function":"f2"}
+  requestwant:u64 = const() {"value":1}
+  requestok:bool = compare.eq(request,requestwant)
+  requestpass:bool = bool.and(taskonepass,requestok)
+  offstackindex:u64 = const() {"value":72}
+  offstack:u64 = call(p2,offstackindex) {"function":"f2"}
+  offstackwant:u64 = const() {"value":1}
+  offstackok:bool = compare.eq(offstack,offstackwant)
+  offstackpass:bool = bool.and(requestpass,offstackok)
+  handlerindex:u64 = const() {"value":128}
+  handler:u64 = call(p2,handlerindex) {"function":"f2"}
+  handlerok:bool = compare.eq(handler,d2)
+  handlerpass:bool = bool.and(offstackpass,handlerok)
+  branch handlerpass guards(p2,d2,a2,b2) refuse()
+block guards(p3:u64,d3:u64,a3:u64,b3:u64)
+  regloindex:u64 = const() {"value":216}
+  reglo:u64 = call(p3,regloindex) {"function":"f2"}
+  reglowant:u64 = const() {"value":826366246}
+  reglook:bool = compare.eq(reglo,reglowant)
+  reghiindex:u64 = const() {"value":304}
+  reghi:u64 = call(p3,reghiindex) {"function":"f2"}
+  reghiwant:u64 = const() {"value":655894552}
+  reghiok:bool = compare.eq(reghi,reghiwant)
+  reghipass:bool = bool.and(reglook,reghiok)
+  epochloindex:u64 = const() {"value":312}
+  epochlo:u64 = call(p3,epochloindex) {"function":"f2"}
+  epochlowant:u64 = const() {"value":370672441}
+  epochlook:bool = compare.eq(epochlo,epochlowant)
+  epochlopass:bool = bool.and(reghipass,epochlook)
+  epochhiindex:u64 = const() {"value":328}
+  epochhi:u64 = call(p3,epochhiindex) {"function":"f2"}
+  epochhiwant:u64 = const() {"value":336863541}
+  epochhiok:bool = compare.eq(epochhi,epochhiwant)
+  epochhipass:bool = bool.and(epochlopass,epochhiok)
+  branch epochhipass lease(p3,d3,a3,b3) refuse()
+block lease(p4:u64,d4:u64,a4:u64,b4:u64)
+  epochindex:u64 = const() {"value":320}
+  epoch:u64 = call(p4,epochindex) {"function":"f2"}
+  epochwant:u64 = const() {"value":3}
+  epochok:bool = compare.eq(epoch,epochwant)
+  heldindex:u64 = const() {"value":344}
+  held:u64 = call(p4,heldindex) {"function":"f2"}
+  heldwant:u64 = const() {"value":3}
+  heldok:bool = compare.eq(held,heldwant)
+  heldpass:bool = bool.and(epochok,heldok)
+  phaseindex:u64 = const() {"value":352}
+  phase:u64 = call(p4,phaseindex) {"function":"f2"}
+  phasewant:u64 = const() {"value":3}
+  phaseok:bool = compare.eq(phase,phasewant)
+  phasepass:bool = bool.and(heldpass,phaseok)
+  failureindex:u64 = const() {"value":360}
+  failure:u64 = call(p4,failureindex) {"function":"f2"}
+  failurewant:u64 = const() {"value":0}
+  failureok:bool = compare.eq(failure,failurewant)
+  failurepass:bool = bool.and(phasepass,failureok)
+  bootfreeindex:u64 = const() {"value":336}
+  bootfree:u64 = call(p4,bootfreeindex) {"function":"f2"}
+  bootfreewant:u64 = const() {"value":2}
+  bootfreeok:bool = compare.eq(bootfree,bootfreewant)
+  bootfreepass:bool = bool.and(failurepass,bootfreeok)
+  branch bootfreepass selection(p4,d4,a4,b4) refuse()
+block selection(p5:u64,d5:u64,a5:u64,b5:u64)
+  selectedindex:u64 = const() {"value":384}
+  selected:u64 = call(p5,selectedindex) {"function":"f2"}
+  selectedok:bool = compare.eq(selected,b5)
+  resultindex:u64 = const() {"value":392}
+  result:u64 = call(p5,resultindex) {"function":"f2"}
+  resultok:bool = compare.eq(result,b5)
+  resultpass:bool = bool.and(selectedok,resultok)
+  branch resultpass counts(p5,d5,a5) refuse()
+block counts(p6:u64,d6:u64,a6:u64)
+  genindex:u64 = const() {"value":16}
+  oldindex:u64 = const() {"value":368}
+  capindex:u64 = const() {"value":136}
+  switchesindex:u64 = const() {"value":80}
+  pubindex:u64 = const() {"value":192}
+  cellindex:u64 = const() {"value":376}
+  increment:u64 = const() {"value":1}
+  minimum:u64 = const() {"value":9}
+  last:u64 = const() {"value":18446744073709551614}
+  stride:u64 = const() {"value":8}
+  gen:u64 = call(p6,genindex) {"function":"f2"}
+  old:u64 = call(p6,oldindex) {"function":"f2"}
+  captured:u64 = call(p6,capindex) {"function":"f2"}
+  switches:u64 = call(p6,switchesindex) {"function":"f2"}
+  published:u64 = call(p6,pubindex) {"function":"f2"}
+  cell:u64 = call(p6,cellindex) {"function":"f2"}
+  expected:u64 = int.add.wrap(p6,stride)
+  pred:u64 = int.sub.wrap(gen,increment)
+  bit:u64 = bit.and(gen,increment)
+  reached:bool = compare.ge(gen,minimum)
+  bounded:bool = compare.le(gen,last)
+  odd:bool = compare.eq(bit,increment)
+  priorok:bool = compare.eq(old,pred)
+  capok:bool = compare.eq(captured,gen)
+  switchesok:bool = compare.eq(switches,gen)
+  pubok:bool = compare.eq(published,gen)
+  cellok:bool = compare.eq(cell,expected)
+  enough:bool = bool.and(reached,bounded)
+  taskok:bool = bool.and(odd,priorok)
+  counters:bool = bool.and(capok,switchesok)
+  state:bool = bool.and(pubok,cellok)
+  ownerok:bool = bool.and(enough,taskok)
+  countsok:bool = bool.and(counters,state)
+  ready:bool = bool.and(ownerok,countsok)
+  branch ready detach(p6,d6,a6) refuse()
+block detach(p7:u64,d7:u64,a7:u64)
+  handleroffset:u64 = const() {"value":128}
+  handlerptr:u64 = int.add.wrap(p7,handleroffset)
+  null:u64 = const() {"value":0}
+  _ = x86.fence.mfence()
+  oldhandler:u64 = x86.atomic.cmpxchg64(handlerptr,d7,null)
+  detached:bool = compare.eq(oldhandler,d7)
+  branch detached discard(p7,a7) refuse()
+block discard(p8:u64,a8:u64)
+  empty:u64 = const() {"value":0}
+  previous:u64 = x86.atomic.cmpxchg64(p8,a8,empty)
+  discarded:bool = compare.eq(previous,a8)
+  branch discarded retire(p8) refuse()
+block retire(p9:u64)
+  latch:u64 = const() {"value":352}
+  phaseptr:u64 = int.add.wrap(p9,latch)
+  pending:u64 = const() {"value":3}
+  retired:u64 = const() {"value":5}
+  seen:u64 = x86.atomic.cmpxchg64(phaseptr,pending,retired)
+  done:bool = compare.eq(seen,pending)
+  branch done success() refuse()
+block success()
+  _ = x86.fence.mfence()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block refuse()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn f1(saved:u64) -> (u64) effects(privilege,read,trap) entry(start)
+block start(saved:u64)
+  flags:u64 = x86.rflags.read()
+  ifmask:u64 = const() {"value":512}
+  zero:u64 = const() {"value":0}
+  bits:u64 = bit.and(flags,ifmask)
+  quiet:bool = compare.eq(bits,zero)
+  branch quiet mode(saved) reject()
+block mode(expect:u64)
+  msr:u32 = const() {"value":27}
+  actual:u64 = x86.msr.read(msr)
+  mask:u64 = const() {"value":18446744073709550592}
+  filtered:u64 = bit.and(actual,mask)
+  want:u64 = const() {"value":4276094976}
+  match:bool = compare.eq(actual,expect)
+  legacy:bool = compare.eq(filtered,want)
+  ok:bool = bool.and(match,legacy)
+  branch ok timer() reject()
+block timer()
+  idaddr:u64 = const() {"value":4276092960}
+  lvtaddr:u64 = const() {"value":4276093728}
+  initaddr:u64 = const() {"value":4276093824}
+  curaddr:u64 = const() {"value":4276093840}
+  idraw:u32 = x86.mmio.read32(idaddr)
+  lvt:u32 = x86.mmio.read32(lvtaddr)
+  initial:u32 = x86.mmio.read32(initaddr)
+  current:u32 = x86.mmio.read32(curaddr)
+  high:u32 = const() {"value":4278190080}
+  id:u32 = bit.and(idraw,high)
+  masked:u32 = const() {"value":196689}
+  z:u32 = const() {"value":0}
+  bsp:bool = compare.eq(id,z)
+  disabled:bool = compare.eq(lvt,masked)
+  unarmed:bool = compare.eq(initial,z)
+  stopped:bool = compare.eq(current,z)
+  context:bool = bool.and(bsp,disabled)
+  inactive:bool = bool.and(unarmed,stopped)
+  valid:bool = bool.and(context,inactive)
+  first:u64 = const() {"value":4276093184}
+  branch valid banks(first) reject()
+block banks(israddr:u64)
+  distance:u64 = const() {"value":256}
+  stride:u64 = const() {"value":16}
+  endaddr:u64 = const() {"value":4276093312}
+  null:u32 = const() {"value":0}
+  irraddr:u64 = int.add.wrap(israddr,distance)
+  isr:u32 = x86.mmio.read32(israddr)
+  irr:u32 = x86.mmio.read32(irraddr)
+  any:u32 = bit.or(isr,irr)
+  clear:bool = compare.eq(any,null)
+  next:u64 = int.add.wrap(israddr,stride)
+  branch clear advance(next,endaddr) reject()
+block advance(cursor:u64,limit:u64)
+  more:bool = compare.lt(cursor,limit)
+  branch more banks(cursor) accept()
+block accept()
+  one:u64 = const() {"value":1}
+  ret(one)
+block reject()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
+fn f2(ptr:u64,offset:u64) -> (u64) effects(privilege,atomic,read,write,trap) entry(start)
+block start(ptr:u64,offset:u64)
+  zero:u64 = const() {"value":0}
+  address:u64 = int.add.wrap(ptr,offset)
+  observed:u64 = x86.atomic.cmpxchg64(address,zero,zero)
+  ret(observed)
+end
