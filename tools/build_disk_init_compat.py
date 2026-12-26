@@ -109,8 +109,9 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
     extras += int(capture) + int(exec_result)
     omit_observer = stop and capture and exec_result and timer is not None
     import disk_init_signal_files as providers
-    metadata = len(providers.OBJECTS[file_profile]) == 3
-    count = 104 + extras - omit_observer + loader_context + file_ops + metadata + callback + (framecall is not None) + (ready is not None) + (early is not None) + (entry is not None) + (imagecall is not None) + (early_start is not None) + (pipeline is not None) + (flow is not None) + (pages is not None) + (fault is not None)
+    metadata = len(providers.OBJECTS[file_profile]) >= 3
+    process = len(providers.OBJECTS[file_profile]) == 4
+    count = 104 + extras - omit_observer + loader_context + file_ops + metadata + process + callback + (framecall is not None) + (ready is not None) + (early is not None) + (entry is not None) + (imagecall is not None) + (early_start is not None) + (pipeline is not None) + (flow is not None) + (pages is not None) + (fault is not None)
     require(link["native_objects"] == count and link["assembly_calls"] == 28 - int(extended) - extras - stop - anon_context - (pages is not None) - (snapcall is not None) - (importer is not None) - (launch is not None) - (fault is not None) - (faultcall is not None) - callback - (framecall is not None) - frame_observe - (ready is not None) - (early is not None) - (entry is not None) - (imagecall is not None) - (early_start is not None) - (pipeline is not None) - 2 * (flow is not None)
             and ("bootflow" in link) == (flow is not None)
             and ("pipeline" in link) == (pipeline is not None)
@@ -145,6 +146,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
             and ("capture_admit" in link) == capture and ("exec_result" in link) == exec_result
             and ("file_operations" in link) == file_ops
             and ("metadata" in link.get("file_operations", {})) == metadata
+            and ("process" in link.get("file_operations", {})) == process
             and link.get("file_operations", {}).get("profile", "mknod") == file_profile
             and link.get("timer_handoff", {}).get("fixed_roots", False) == timer_roots
             and ("loader_context" in link) == loader_context
@@ -234,6 +236,7 @@ def build(output, kernel, disjoint, core, resource, task, extended=False, *, tim
 
 
 if __name__ == "__main__":
+    from disk_init_signal_files import OBJECTS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     for profile in ("kernel", "disjoint", "core", "resource", "task"):
@@ -268,7 +271,7 @@ if __name__ == "__main__":
     parser.add_argument("--import-compiler", type=Path, help="join the VFS import and exec paths")
     parser.add_argument("--snapcall-compiler", type=Path, help="install the resource to snapshot handoff")
     parser.add_argument("--pages-compiler", type=Path, help="join page startup to the loader through Load-call")
-    parser.add_argument("--file-profile", choices=("mknod", "memfd", "tmpfile", "linkat", "hardlinks", "utimes", "xattr", "xattrat", "ofd_locks", "posix_locks", "fcntl_owner", "file_status", "nonblock_open", "fd_queries", "ram_advice", "metadata_route", "memfd_shrink", "memfd_write", "memfd_grow", "memfd_exec", "open_status", "priorities", "scheduler_policy", "scheduler_attr", "scheduler_cpu", "thread_addresses", "futex_words", "futex_vector", "capabilities", "identity_controls", "chown", "child_processes", "process_vm"), default="mknod")
+    parser.add_argument("--file-profile", choices=tuple(OBJECTS), default="mknod")
     parser.add_argument("--file-ops", action="store_true", help="split file operations and add mknod to signal-wait")
     parser.add_argument("--timer-roots", action="store_true", help="use fixed timer hardware roots")
     parser.add_argument("--loader-context", action="store_true", help="transfer the context during alias retirement")

@@ -1420,6 +1420,7 @@ def checked_symbols(build):
         profile = extra.get("profile", "mknod")
         files.verify_metadata(build, extra)
         expected_objects += "metadata" in extra
+        expected_objects += "process" in extra
         front, ordinary = files.source(profile)[:2]
         frame_hash, file_hash = files.OBJECTS[profile][:2]
         require(report["task_controls"].get("profile") == "signal-wait"

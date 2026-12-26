@@ -68,7 +68,8 @@ FILE_COUNTS = {"mknod": (3191, 2054), "memfd": (2196, 339), "tmpfile": (3142, 88
                "identity_controls": (4788, 448),
                "chown": (5663, 882),
                "child_processes": (7950, 1918),
-               "process_vm": (4110, 734)}
+               "process_vm": (4110, 734),
+               "process_ops": (4638, 294)}
 
 
 def extra_programs(selection):
@@ -123,6 +124,8 @@ def verify(build):
     faultcall = "faultcall" in link
     split = "file_operations" in link
     metadata = "metadata" in link.get("file_operations", {})
+    process = "process" in link.get("file_operations", {})
+    require(not process or metadata, "process provider needs metadata")
     pages = "pages_loader" in link
     transfer = "loader_context" in link
     context = "context_sha256" in link.get("anon_stack", {})
@@ -134,7 +137,7 @@ def verify(build):
     snapshot = "snapshot_import" in link
     require(link == strict_json((image / "report.json").read_bytes()) and link["status"] == "PASS"
             and link["full_linux_acceptance"] == "HOLD" and not link["default_profile_changed"]
-            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
+            and link["native_objects"] == 104 + timer + descriptor + snapshot + anon + admit + execute - omit_observer + transfer + split + metadata + process + pages + fault + callback + framecall + prepared + combined_admit + entrycall + imagecall + early_start + pipeline + bootflow
             and link["assembly_calls"] == 27 - timer - descriptor - snapshot - anon - admit - execute - stop - context - pages - snapcall - imported - launch - fault - faultcall - callback - framecall - observed - prepared - combined_admit - entrycall - imagecall - early_start - pipeline - 2 * bootflow, "profile mismatch")
     require(set(link["stacks"]) == {"boot", "fault", "syscall", "callback"}
             and all(r["status"] == "PASS" for r in link["stacks"].values()), "stack evidence")
@@ -496,10 +499,15 @@ def verify(build):
                 and info["files"] == files.split.measure(ordinary), "file operations identity")
         if metadata:
             module = importlib.import_module("test_disk_init_" + file_profile)
-            binding = module.abi_checks(image, image / "native", objects[103])
+            if process:
+                binding = module.abi_checks(image, image / "native", objects[103], objects[104])
+                require(binding["process_bindings"] == 2 and binding["process"]["relocations"] == 2
+                        and binding["metadata"]["relocations"] == 10, "process linkage")
+            else:
+                binding = module.abi_checks(image, image / "native", objects[103])
             routed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("metadata_route")
             sealed = tuple(files.OBJECTS).index(file_profile) >= tuple(files.OBJECTS).index("memfd_write")
-            require(binding["bindings"] == 15 + routed + sealed and binding["metadata_bindings"] == 5
+            require(binding["bindings"] == 15 + routed + sealed and binding["metadata_bindings"] == 5 + 2 * process
                     and binding["relocations"] == 51 + routed + sealed, "metadata linkage")
         elif file_profile == "mknod":
             binding = split_abi.abi_checks(image, image / "native")
@@ -546,6 +554,10 @@ def verify(build):
         run("ld", "-shared", "-z", "noexecstack", "-z", "defs", "-o", lib, *objects)
         require(matrix.hash_file(lib) == report["host_sha256"] == matrix.hash_file(build / "providers.so"),
                 "different host projection")
+        if process:
+            selectors = module.selector_checks(lib)
+            require(selectors["cases"] == 537111 and selectors["process_cases"] == 66177,
+                    "process selector coverage")
     return report
 
 
