@@ -1,0 +1,100 @@
+hia-asm.v1 hepta.hia.program.kernel-tlb.v1 selfhost_elf
+exports(f0)
+fn f0(runtime:u64,length:u64,event:u64,rsp:u64) -> (u64) effects(privilege,read,write,trap) entry(start)
+block start(runtime:u64,length:u64,event:u64,rsp:u64)
+  root:u64 = const() {"value":4194416}
+  bytes:u64 = const() {"value":512}
+  top:u64 = const() {"value":4444160}
+  zero:u64 = const() {"value":0}
+  last:u64 = const() {"value":4}
+  root_ok:bool = compare.eq(runtime,root)
+  size_ok:bool = compare.eq(length,bytes)
+  event_ok:bool = compare.le(event,last)
+  capture:bool = compare.eq(event,zero)
+  other:bool = compare.ne(event,zero)
+  exact_rsp:bool = compare.eq(rsp,top)
+  no_rsp:bool = compare.eq(rsp,zero)
+  capture_ok:bool = bool.and(capture,exact_rsp)
+  other_ok:bool = bool.and(other,no_rsp)
+  arg_ok:bool = bool.or(capture_ok,other_ok)
+  shape_ok:bool = bool.and(root_ok,size_ok)
+  op_ok:bool = bool.and(event_ok,arg_ok)
+  accepted:bool = bool.and(shape_ok,op_ok)
+  branch accepted select_event(runtime,event,rsp,capture) invalid()
+block select_event(base:u64,action:u64,caller_rsp:u64,is_capture:bool)
+  branch is_capture save_rsp(base,caller_rsp) classify(base,action)
+block save_rsp(rsp_base:u64,rsp_value:u64)
+  rsp_offset:u64 = const() {"value":232}
+  rsp_address:u64 = int.add.wrap(rsp_base,rsp_offset)
+  rsp_status:u64 = const() {"value":0}
+  jump write_word(rsp_address,rsp_value,rsp_status)
+block classify(action_base:u64,action_id:u64)
+  refusal_id:u64 = const() {"value":4}
+  is_refusal:bool = compare.eq(action_id,refusal_id)
+  branch is_refusal diagnostic(action_base) phase(action_base,action_id)
+block diagnostic(diag_base:u64)
+  diag_offset:u64 = const() {"value":24}
+  diag_address:u64 = int.add.wrap(diag_base,diag_offset)
+  jump read_word(diag_address,diag_offset)
+block phase(phase_base:u64,phase_id:u64)
+  memory_id:u64 = const() {"value":1}
+  handoff_id:u64 = const() {"value":2}
+  memory:bool = compare.eq(phase_id,memory_id)
+  handoff:bool = compare.eq(phase_id,handoff_id)
+  phase_offset:u64 = const() {"value":16}
+  phase_address:u64 = int.add.wrap(phase_base,phase_offset)
+  branch memory memory_admitted(phase_address) entry(phase_address,phase_base,handoff)
+block memory_admitted(memory_address:u64)
+  memory_phase:u64 = const() {"value":2}
+  memory_status:u64 = const() {"value":0}
+  jump write_word(memory_address,memory_phase,memory_status)
+block entry(entry_address:u64,entry_base:u64,prepare:bool)
+  branch prepare handing_off(entry_address,entry_base) returned(entry_address)
+block returned(return_address:u64)
+  return_phase:u64 = const() {"value":14}
+  return_status:u64 = const() {"value":1}
+  jump write_word(return_address,return_phase,return_status)
+block handing_off(phase_at:u64,count_base:u64)
+  phase_low:u32 = const() {"value":11}
+  phase_high:u32 = const() {"value":0}
+  phase_stride:u64 = const() {"value":4}
+  phase_upper:u64 = int.add.wrap(phase_at,phase_stride)
+  _ = x86.mmio.write32(phase_at,phase_low)
+  _ = x86.mmio.write32(phase_upper,phase_high)
+  count_offset:u64 = const() {"value":104}
+  count_address:u64 = int.add.wrap(count_base,count_offset)
+  jump read_word(count_address,count_offset)
+block read_word(read_at:u64,field:u64)
+  read_stride:u64 = const() {"value":4}
+  read_upper:u64 = int.add.wrap(read_at,read_stride)
+  low:u32 = x86.mmio.read32(read_at)
+  high:u32 = x86.mmio.read32(read_upper)
+  low_word:u64 = int.cast(low) {"mode":"wrap"}
+  high_word:u64 = int.cast(high) {"mode":"wrap"}
+  left:u64 = const() {"value":32}
+  shifted:u64 = int.shl.checked(high_word,left)
+  word:u64 = bit.or(shifted,low_word)
+  counter_field:u64 = const() {"value":104}
+  do_increment:bool = compare.eq(field,counter_field)
+  branch do_increment count(read_at,word) refused(word)
+block refused(diagnostic_word:u64)
+  ret(diagnostic_word)
+block count(count_at:u64,prior:u64)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(prior,one)
+  count_status:u64 = const() {"value":0}
+  jump write_word(count_at,next,count_status)
+block write_word(write_at:u64,value:u64,status:u64)
+  write_stride:u64 = const() {"value":4}
+  write_upper:u64 = int.add.wrap(write_at,write_stride)
+  right:u64 = const() {"value":32}
+  upper:u64 = int.shr.checked(value,right)
+  lower_bits:u32 = int.cast(value) {"mode":"wrap"}
+  upper_bits:u32 = int.cast(upper) {"mode":"wrap"}
+  _ = x86.mmio.write32(write_at,lower_bits)
+  _ = x86.mmio.write32(write_upper,upper_bits)
+  ret(status)
+block invalid()
+  einval:u64 = const() {"value":18446744073709551594}
+  ret(einval)
+end
