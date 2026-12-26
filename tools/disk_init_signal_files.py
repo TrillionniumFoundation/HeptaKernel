@@ -91,6 +91,9 @@ OBJECTS = {
     "identity_controls": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
                     "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
                     "79fb0892cda49949b2b1df49a34ee1a8a349a2df7a25ca3d9cb6c69515ad840b"),
+    "chown": ("9430c49dee67b3b8e784d32c3f39296446527808685b481e53cb1c4b7d7b0847",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "fb25fac31853bfa02a5a35a20d2a6f041ce14a393c3b6ecb530688206d098ebd"),
 }
 
 
@@ -189,6 +192,9 @@ def source(profile="mknod"):
     if stage >= 29:
         import build_disk_init_identity_controls as identity_changes
         pair = identity_changes.augment(*pair)
+    if stage >= 30:
+        import build_disk_init_chown as chown_ops
+        pair = chown_ops.augment(*pair)
     return pair
 
 
