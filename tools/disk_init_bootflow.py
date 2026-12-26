@@ -14,6 +14,10 @@ import bootflow_contract as contract
 
 SOURCE = ROOT / "src/disk_init_bootflow.hepta"
 SOURCE_SHA = "a694fc502c8f7b15c80931b899ab204898c944abd88a33df23474a8929537cf8"
+PAIR_SOURCE = ROOT / "src/disk_init_boot_pair.hepta"
+PAIR_SHA = "1604808b09a3ad9bd3491ec8fb4afa982f02a330782231bd01bf2c6a5ce6a66f"
+PAIR_LOCK = ROOT / "compatibility/hia-bootpair/toolchain-lock.json"
+PAIR_LOCK_SHA = "544c0de06d4315ebb24429904af3a330473730c746ea7ff232986ba6382fc00f"
 VECTOR_SOURCE_SHA = "ce8c0047f0d160d6e0a8b8bf6322266e4eb4f9dd49434636ca19c2a8c5e301e3"
 VECTOR_LOCK = ROOT / "compatibility/hia-bootvector/toolchain-lock.json"
 VECTOR_LOCK_SHA = "07b23d5ce1a54a6dab4273ce7e08a8058bf50330cff67fe5e84a751fdfae1daf"
@@ -36,39 +40,47 @@ END = ("descriptor_activate_return", "boot_resources_owns_phase", "snapshot_argu
 
 
 def source_paths():
-    return ({Path(__file__).resolve(), Path(contract.__file__).resolve(), SOURCE, LOCK, VECTOR_LOCK} |
+    return ({Path(__file__).resolve(), Path(contract.__file__).resolve(), SOURCE, LOCK, VECTOR_LOCK, PAIR_SOURCE, PAIR_LOCK} |
             initial.source_paths() | prepare.source_paths() | entry.source_paths())
 
 
-def pins(initialized, *, vector=False):
-    return (contract.VECTOR_OBJECT if vector else contract.OBJECT, initial.pins(initialized)[0], *PINS[2:])
+def pins(initialized, *, vector=False, pair=False):
+    return (contract.PAIR_OBJECT if pair else contract.VECTOR_OBJECT if vector else contract.OBJECT, initial.pins(initialized)[0], *PINS[2:])
 
 
-def source(vector=False):
+def source(vector=False, pair=False):
     data = SOURCE.read_bytes()
     require(sha256(data).hexdigest() == SOURCE_SHA, "bootflow source changed")
+    if pair:
+        candidate = PAIR_SOURCE.read_bytes()
+        require(vector and sha256(candidate).hexdigest() == PAIR_SHA and
+                candidate.split(b"fn bootflow_shape(")[1] == data.split(b"fn bootflow_shape(")[1],
+                "paired boot source differs")
+        return candidate
     if vector:
         data = data.replace(b"hepta.hia.program.bootflow.v1", b"hepta.hia.program.bootvector.v1", 1)
         require(sha256(data).hexdigest() == VECTOR_SOURCE_SHA, "boot vector source differs")
     return data
 
 
-def compile_owner(output, compiler, startup, image, user, *, initialized=False, vector=False):
+def compile_owner(output, compiler, startup, image, user, *, initialized=False, vector=False, pair=False):
     compiler = compiler.resolve(strict=True)
     lock, lock_hash = (VECTOR_LOCK, VECTOR_LOCK_SHA) if vector else (LOCK, LOCK_SHA)
-    expected = contract.VECTOR_COMPILER if vector else contract.COMPILER
+    if pair:
+        lock, lock_hash = PAIR_LOCK, PAIR_LOCK_SHA
+    expected = contract.PAIR_COMPILER if pair else contract.VECTOR_COMPILER if vector else contract.COMPILER
     require(digest(lock) == lock_hash and digest(compiler) == json.loads(lock.read_bytes())["compiler_sha256"]
             == expected and (digest(startup), digest(image), digest(user)) == pins(initialized)[1:], "bootflow inputs differ")
     initial.contract.inspect_object(startup.read_bytes(), initialized=initialized)
     prepare.contract.inspect_object(image.read_bytes())
     entry.contract.inspect_object(user.read_bytes())
-    data = source(vector)
+    data = source(vector, pair)
     raw = run(compiler, input=data, cwd=output, env={"PATH": ""})
     require(raw == run(compiler, input=data, cwd=output, env={"PATH": ""}) and
-            digest(compiler) == expected and source(vector) == data, "unstable bootflow build")
-    contract.inspect_object(raw, vector=vector)
+            digest(compiler) == expected and source(vector, pair) == data, "unstable bootflow build")
+    contract.inspect_object(raw, vector=vector, pair=pair)
     if vector:
-        (output / "bootvector.hepta").write_bytes(data)
+        (output / ("bootpair.hepta" if pair else "bootvector.hepta")).write_bytes(data)
     obj = output / "bootflow.o"
     obj.write_bytes(raw)
     return obj
@@ -194,8 +206,14 @@ def bind(image, s):
     require(start + len(code) == after, "bootflow call differs")
     if contract.VECTOR not in s:
         code.extend(bytes.fromhex("48 83 c4 50"))
-    code.extend(bytes.fromhex("48 85 c0"))
-    rel("0f 85", "fatal_status")
+    if contract.PAIR in s:
+        require(s[contract.PAIR] == after == end and "stopvector_site" in s and
+                image["symbols"][contract.PAIR]["value"] == after and
+                image["symbols"][contract.PAIR]["section"] == image["sections"][".text"]["index"],
+                "boot pair return differs")
+    else:
+        code.extend(bytes.fromhex("48 85 c0"))
+        rel("0f 85", "fatal_status")
     require(start + len(code) == end and binding.section_bytes(image, start, len(code)) == code,
             "bootflow arguments or guard differ")
 
@@ -204,6 +222,8 @@ def verify(images, symbols, raw):
     require(digest(SOURCE) == SOURCE_SHA and digest(LOCK) == LOCK_SHA, "bootflow source changed")
     if contract.VECTOR in symbols:
         require(digest(VECTOR_LOCK) == VECTOR_LOCK_SHA and "bootflow_words" in symbols, "boot vector profile changed")
+    if contract.PAIR in symbols:
+        require(digest(PAIR_LOCK) == PAIR_LOCK_SHA and digest(PAIR_SOURCE) == PAIR_SHA, "paired boot owner changed")
     returns = contract.bind_images(images, symbols, raw)
     for image in images:
         bind(image, symbols)
@@ -218,7 +238,7 @@ def verify(images, symbols, raw):
 
 def bind_owners(images, symbols, rows):
     payloads = []
-    expected_objects = pins(initial.LIVE in symbols, vector=contract.VECTOR in symbols)
+    expected_objects = pins(initial.LIVE in symbols, vector=contract.VECTOR in symbols, pair=contract.PAIR in symbols)
     for name, expected in zip(EXTERNAL, expected_objects, strict=True):
         owners = [row for row in rows if name in row["exports"]]
         require(len(owners) == 1 and owners[0]["object_sha256"] == expected and

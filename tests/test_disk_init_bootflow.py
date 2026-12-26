@@ -22,6 +22,10 @@ LOW, HIGH = 0xc01000, 0x4000000
 MASK = (1 << 64) - 1
 
 
+class Pair(C.Structure):
+    _fields_ = [("status", C.c_uint64), ("tag", C.c_uint64)]
+
+
 def check(module, views, results, sizes=LENGTHS, page=LOW, guard=None):
     fn = getattr(module, owner.contract.SYMBOL)
     calls = C.c_uint64.in_dll(module, "startup_calls")
@@ -69,12 +73,15 @@ def check(module, views, results, sizes=LENGTHS, page=LOW, guard=None):
                 probe.close()
     else:
         actual = fn(*lanes)
+    if isinstance(actual, Pair):
+        require(actual.tag == int(result == 0), "wrong boot return tag")
+        actual = actual.status
     require(actual == result and calls.value == len(expected) and
             [list(row) for row in trace[:calls.value]] == expected, "wrong bootflow status, order or arguments")
 
 
-def compiler_controls(compiler, output, vector):
-    data = owner.source(vector)
+def compiler_controls(compiler, output, vector, pair):
+    data = owner.source(vector, pair)
     changes = []
     for terminal in (owner.contract.EARLY, owner.contract.IMAGE, owner.contract.ENTRY):
         name = terminal.encode()
@@ -99,6 +106,14 @@ end
     if vector:
         controls.append(owner.source())
         template = template.replace("hepta.hia.program.bootflow.v1", "hepta.hia.program.bootvector.v1")
+    if pair:
+        controls.append(owner.source(True))
+        template = template.replace("program.bootvector", "program.bootpair")
+        controls.append(template.format(params="a:readbuf,b:readbuf,c:mutbuf,d:mutbuf,e:mutbuf,f:mutbuf,g:mutbuf,h:mutbuf").encode())
+        template = template.replace("-> (u64)", "-> (u64,u64)").replace("ret(zero)", "ret(zero,zero)")
+        controls += [data.replace(b"ret(reason,tag)", b"ret(reason)"),
+                     data.replace(b"-> (u64,u64)", b"-> (u64,u32)"),
+                     data.replace(b"-> (u64,u64)", b"-> (u32,u64)")]
     allowed = ("readbuf", "readbuf") + ("mutbuf",) * 6
     for types in product(("mutbuf", "readbuf"), repeat=8):
         if types != allowed:
@@ -114,6 +129,13 @@ end
         controls.append(minimal.replace(b"fn check(", b"import helper(" + types + b") -> (u64) "
                         b"effects(read,write,trap)\nfn check(").replace(
                         b'const() {"value":0}', b'call(' + values + b') {"function":"helper"}'))
+    if pair:
+        # Eight inputs and eight locals occupy all sixteen entry slots.
+        # The next local would overwrite an existing live block variable.
+        extra = [f'  x{i}:u64 = const() {{"value":{i}}}\n'.encode() for i in range(8)]
+        full = minimal.replace(b"  ret(", b"".join(extra[:7]) + b"  ret(")
+        require(run(compiler.resolve(), input=full, cwd=output, env={"PATH": ""}), "valid slot limit refused")
+        controls.append(full.replace(b"  ret(", extra[7] + b"  ret("))
     for index, modified in enumerate(controls):
         proc = subprocess.run([compiler.resolve()], input=modified, cwd=output,
                               env={"PATH": ""}, capture_output=True, timeout=60)
@@ -131,11 +153,12 @@ def suite(output, args):
         path = output / (name + ".o")
         path.write_bytes(run(compiler.resolve(), input=source, cwd=output, env={"PATH": ""}))
         objects.append(path)
-    vector = args.bootvector_compiler is not None
-    compiler = args.bootvector_compiler if vector else args.bootflow_compiler
-    obj = owner.compile_owner(output, compiler, *objects, vector=vector)
+    pair = args.bootpair_compiler is not None
+    vector = args.bootvector_compiler is not None or pair
+    compiler = args.bootpair_compiler or args.bootvector_compiler or args.bootflow_compiler
+    obj = owner.compile_owner(output, compiler, *objects, vector=vector, pair=pair)
     if vector:
-        require((output / "bootvector.hepta").read_bytes() == owner.source(True),
+        require((output / ("bootpair.hepta" if pair else "bootvector.hepta")).read_bytes() == owner.source(True, pair),
                 "compiled vector source differs")
         try:
             owner.contract.inspect_object(obj.read_bytes())
@@ -149,7 +172,7 @@ def suite(output, args):
     lib = C.CDLL(str(library))
     fn = getattr(lib, owner.contract.SYMBOL)
     fn.argtypes = [C.c_void_p] if vector else [C.c_void_p, C.c_size_t] * 8
-    fn.restype = C.c_uint64
+    fn.restype = Pair if pair else C.c_uint64
     cases = dict(early_refusal=0, image_refusal=0, entry=0, extents=0, page_selection=0)
     words = (0, 1, 16, (1 << 32) - 1, 1 << 32, 1 << 63, MASK)
     roots = [bytes([i + 1]) * n for i, n in enumerate(LENGTHS)]
@@ -183,7 +206,7 @@ def suite(output, args):
         finally:
             for view in views:
                 view.close()
-    cases["compiler_refusals"] = compiler_controls(compiler, output, vector)
+    cases["compiler_refusals"] = compiler_controls(compiler, output, vector, pair)
     return dict(status="PASS", cases=cases, total=sum(cases.values()), object_sha256=digest(obj),
                 privileged_host_executions=0)
 
@@ -193,6 +216,7 @@ if __name__ == "__main__":
     entry = parser.add_mutually_exclusive_group(required=True)
     entry.add_argument("--bootflow-compiler", type=Path)
     entry.add_argument("--bootvector-compiler", type=Path)
+    entry.add_argument("--bootpair-compiler", type=Path)
     for name in ("early", "image", "entry"):
         parser.add_argument(f"--{name}-compiler", type=Path, required=True)
     with tempfile.TemporaryDirectory() as tmp:
