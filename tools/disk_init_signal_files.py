@@ -61,6 +61,9 @@ OBJECTS = {
     "memfd_exec": ("46231e89a2b91bccfc56a96103c74ffc3dc0fa63eee388cfdc2a38d32e2ab55c",
                     "2c07c516b61d2336a7f8fe10b3e76e7fb10571afb205043ecb0f63125be8ba1b",
                     "2ab74e7915e9dc609e617fab246fc4d9e5d9b6e96952bc6f9acc39c32665c93a"),
+    "open_status": ("84d522403d7a1413f3e9107e8b9c9ce781f2c3cbf85636f4c56cccdc9578805e",
+                    "617fd693d6f0a81e8abdb4bf14f9ffcc8c651e8f02d624b04960b3c0f3487026",
+                    "c31d8cc4af1c20d2fcba6800d79cf5d28e22218be4942c92baca6b26cfe1eafb"),
 }
 
 
@@ -129,6 +132,9 @@ def source(profile="mknod"):
     if stage >= 19:
         import build_disk_init_memfd_exec as execution
         pair = execution.augment(*pair)
+    if stage >= 20:
+        import build_disk_init_open_status as ostatus
+        pair = ostatus.augment(*pair)
     return pair
 
 
